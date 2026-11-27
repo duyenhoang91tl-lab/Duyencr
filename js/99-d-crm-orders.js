@@ -271,3 +271,23 @@ async function _croLoad(){
   _cro.loading = false; _croRender();
 }
 registerExtraTab('crmorders', '🧾 Đơn CRM', function(){ if (!_cro.init){ _cro.init = true; _cro.from = _croToday().slice(0, 8) + '01'; _cro.to = _croToday(); } if (_cro.data) _croRender(); _croLoad(); });
+// ── Hồ sơ khách: nút "🧾 Đơn CRM của khách" (không gọi GAS khi mở hồ sơ; bấm mới sang tab Đơn CRM lọc theo SĐT). Gỡ = xoá khối này.
+function _croDpHost(){
+  var host = document.getElementById('dp-cro');
+  if (!host){
+    var tabs = document.querySelector('#dp .dp-tabs'); if (!tabs) return null;
+    host = document.createElement('div'); host.id = 'dp-cro'; host.style.cssText = 'margin:8px 12px';
+    tabs.parentNode.insertBefore(host, tabs);
+  }
+  return host;
+}
+function _croDpRender(){ var h = _croDpHost(); if (h) h.innerHTML = '<button class="btn sm" onclick="_croDpOpen()">🧾 Đơn CRM của khách</button>'; }
+function _croDpOpen(){
+  var ph = (typeof currentPhone !== 'undefined') ? currentPhone : ''; if (!ph) return;
+  if (typeof closeDp === 'function'){ try { closeDp(); } catch(e){} }
+  croOpen({ phone: ph });
+}
+(function(){
+  if (typeof openDp === 'function'){ var _o = openDp; openDp = function(p){ var r = _o.apply(this, arguments); try { _croDpRender(); } catch(e){ console.warn('[crm-orders]', e); } return r; }; }
+  if (typeof renderDpTab === 'function'){ var _r = renderDpTab; renderDpTab = function(t){ var r = _r.apply(this, arguments); try { _croDpRender(); } catch(e){ console.warn('[crm-orders]', e); } return r; }; }
+})();

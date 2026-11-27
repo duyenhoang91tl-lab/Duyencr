@@ -91,6 +91,11 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   ok(/&phone=0912345678/.test(calls[calls.length - 1]) && !/from=/.test(calls[calls.length - 1]) && !/to=/.test(calls[calls.length - 1]), 'croOpen(phone): gửi phone, mọi thời gian');
   ok(wrap.innerHTML.includes('Chỉ đơn của khách') && wrap.innerHTML.includes('Bỏ lọc khách'), 'hiện chip lọc khách');
   run('_croClearPhone()'); ok(run('_cro.phone') === '' && !/phone=/.test(calls[calls.length - 1]), 'bỏ lọc khách → tải lại không có phone');
+  // ── nút trong hồ sơ khách
+  const dp = { id: '', style: {}, innerHTML: '' }; ctx.currentPhone = '0987654321'; ctx.closeDp = () => ctx.closed = (ctx.closed || 0) + 1;
+  ctx.document.querySelector = q => q === '#dp .dp-tabs' ? { parentNode: { insertBefore: h => {} } } : null; ctx.document.createElement = () => dp;
+  run('_croDpRender()'); ok(dp.innerHTML.includes('Đơn CRM của khách') && dp.innerHTML.includes('_croDpOpen()'), 'hồ sơ khách có nút Đơn CRM');
+  const n2 = calls.length; run('_croDpOpen()'); ok(ctx.closed === 1 && run('_cro.phone') === '0987654321' && ctx.switchTabCalls.slice(-1)[0] === 'crmorders' && calls.length === n2, 'bấm nút: đóng hồ sơ, sang tab lọc theo SĐT, KHÔNG gọi GAS lúc mở hồ sơ');
   // đăng ký tab
   ok(reg.crmorders && reg.crmorders.label.includes('Đơn CRM'), 'đăng ký tab crmorders');
   console.log('ALL CRM ORDERS TAB TESTS PASSED');
