@@ -8,8 +8,8 @@ let reply = null, confirmAns = true;
 const ctx = { console, Date, JSON, Math, Number, String, Object, Array, setTimeout, encodeURIComponent, Error,
   gsUrl: 'https://x/exec', localStorage: { getItem: k => k === 'ome_sess_token' ? 'TK en' : null },
   registerExtraTab: (id, label, fn) => { reg[id] = { label, fn }; },
-  uiConfirm: async () => confirmAns,
-  document: { getElementById: id => id === 'xt-wrap-crmorders' ? wrap : id === 'cro-list' ? list : id === 'cro-reason' ? reasonEl : null },
+  uiConfirm: async () => confirmAns, switchTabCalls: [], switchTab: (t, el) => ctx.switchTabCalls.push(t),
+  document: { querySelector: () => null, createElement: () => ({}), getElementById: id => id === 'xt-wrap-crmorders' ? wrap : id === 'cro-list' ? list : id === 'cro-reason' ? reasonEl : null },
   fetch: (url, o) => { calls.push(url); if (o && o.body) bodies.push(JSON.parse(o.body)); const rp = reply; return new Promise(res => resolvers.push(() => res({ json: async () => rp(url) }))); } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', '99-d-crm-orders.js'), 'utf8'), ctx, { filename: '99-d-crm-orders.js' });
@@ -82,6 +82,15 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   reply = () => ({ ok: true, unchanged: false, order: Object.assign({}, O1, { status: 'Hủy', statusBy: 'duyen', statusAt: '' + Date.now(), statusNote: 'khách <b>đổi</b> ý' }) }); run('_croSubmitReason()'); resolvers.shift()(); await flush();
   h = list.innerHTML; ok(h.includes('Trạng thái: Hủy') && h.includes('khách &lt;b&gt;đổi&lt;/b&gt; ý') && h.includes('Trạng thái cuối') && !h.includes('→ '), 'Hủy: hiện lý do (escape), trạng thái cuối, hết nút');
   run('_croSel("CRM261127-0001")'); run('_croSel("CRM261127-0001")'); ok(!list.innerHTML.includes('Đã chuyển sang') && !list.innerHTML.includes('Ban chi doi'), 'mở lại đơn: xoá thông báo cũ');
+  // ── croOpen: từ màn Tạo đơn (đơn vừa lưu) và từ hồ sơ khách (lọc theo SĐT)
+  reply = () => ({ ok: true, total: 1, orders: [O1] }); run('croOpen({orderId:"CRM261127-0001"})');
+  ok(ctx.switchTabCalls.slice(-1)[0] === 'crmorders' && run('_cro.sel') === 'CRM261127-0001' && run('_cro.from') === run('_croToday()') && run('_cro.to') === run('_croToday()') && run('_cro.phone') === '', 'croOpen(orderId): sang tab, chọn đơn, khoảng hôm nay');
+  run('_croLoad()'); ok(!/phone=/.test(calls[calls.length - 1]) && /from=\d{4}/.test(calls[calls.length - 1]), 'không lọc SĐT');
+  resolvers.shift()(); await flush();
+  run('croOpen({phone:"0912345678"})'); run('_croLoad()'); resolvers.shift()(); await flush();
+  ok(/&phone=0912345678/.test(calls[calls.length - 1]) && !/from=/.test(calls[calls.length - 1]) && !/to=/.test(calls[calls.length - 1]), 'croOpen(phone): gửi phone, mọi thời gian');
+  ok(wrap.innerHTML.includes('Chỉ đơn của khách') && wrap.innerHTML.includes('Bỏ lọc khách'), 'hiện chip lọc khách');
+  run('_croClearPhone()'); ok(run('_cro.phone') === '' && !/phone=/.test(calls[calls.length - 1]), 'bỏ lọc khách → tải lại không có phone');
   // đăng ký tab
   ok(reg.crmorders && reg.crmorders.label.includes('Đơn CRM'), 'đăng ký tab crmorders');
   console.log('ALL CRM ORDERS TAB TESTS PASSED');

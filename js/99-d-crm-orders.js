@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
-var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{} };
+var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false };
 function _croTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _croPad(n){ return (n < 10 ? '0' : '') + n; }
 function _croYmd(d){ return d.getFullYear() + '-' + _croPad(d.getMonth() + 1) + '-' + _croPad(d.getDate()); }
@@ -199,8 +199,17 @@ function _croRender(){
     '<div class="ml-bar"><span style="font-size:12px;color:var(--muted)">Từ</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.from) + '" onchange="_croSetDate(\'from\',this.value)">' +
     '<span style="font-size:12px;color:var(--muted)">đến</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.to) + '" onchange="_croSetDate(\'to\',this.value)">' +
     btn('Hôm nay', 'today') + btn('7 ngày', '7d') + btn('Tháng này', 'month') + btn('Tất cả', 'all') + '<button class="btn sm" onclick="_croLoad()">↻ Làm mới</button></div>' +
+    (_cro.phone ? '<div class="ml-bar"><span style="font-size:12px">Chỉ đơn của khách <b>' + _croEsc(_cro.phone) + '</b></span><button class="btn sm" onclick="_croClearPhone()">✕ Bỏ lọc khách</button></div>' : '') +
     '<div class="ml-bar"><input id="cro-q" class="ml-q" placeholder="Tìm mã đơn, tên/SĐT khách, sale, sản phẩm…" value="' + _croEsc(_cro.q) + '" oninput="_croSetQ(this.value)"></div>' +
     '<div id="cro-list">' + _croListHtml() + '</div></div>';
+}
+function _croClearPhone(){ _cro.phone = ''; _croLoad(); }
+// Mở tab Đơn CRM từ chỗ khác. opts: { orderId } (đơn vừa lưu → khoảng hôm nay, tự mở chi tiết) | { phone } (mọi đơn của 1 khách, mọi thời gian).
+function croOpen(opts){
+  opts = opts || {}; _cro.init = true; _cro.q = ''; _cro.pend = null; _cro.msg = ''; _cro.sel = '';
+  if (opts.phone){ _cro.phone = String(opts.phone); _cro.from = ''; _cro.to = ''; }
+  else { _cro.phone = ''; _cro.from = _croToday(); _cro.to = _cro.from; if (opts.orderId) _cro.sel = String(opts.orderId); }
+  if (typeof switchTab === 'function') switchTab('crmorders', document.querySelector('[data-bar-id="crmorders"]') || document.createElement('div'));
 }
 function _croSel(id){ _cro.sel = (_cro.sel === id) ? '' : id; _cro.pend = null; _cro.msg = ''; _croRenderList(); }
 function _croCancelPend(){ _cro.pend = null; _croRenderList(); }
@@ -252,7 +261,7 @@ async function _croLoad(){
   _croRender();
   try {
     if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
-    var url = gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=crmOrders&limit=500&token=' + encodeURIComponent(_croTok()) +
+    var url = gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=crmOrders&limit=500&token=' + encodeURIComponent(_croTok()) + (_cro.phone ? '&phone=' + encodeURIComponent(_cro.phone) : '') +
       (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '');
     var r = await fetch(url, { redirect:'follow' }), d = await r.json();
     if (my !== _cro.seq) return;   // đã có lần tải mới hơn → bỏ kết quả cũ
@@ -261,4 +270,4 @@ async function _croLoad(){
   } catch(e){ if (my !== _cro.seq) return; _cro.err = 'Lỗi kết nối: ' + (e && e.message || e); }
   _cro.loading = false; _croRender();
 }
-registerExtraTab('crmorders', '🧾 Đơn CRM', function(){ if (!_cro.from && !_cro.to) _cro.from = _croToday().slice(0, 8) + '01', _cro.to = _croToday(); if (_cro.data) _croRender(); _croLoad(); });
+registerExtraTab('crmorders', '🧾 Đơn CRM', function(){ if (!_cro.init){ _cro.init = true; _cro.from = _croToday().slice(0, 8) + '01'; _cro.to = _croToday(); } if (_cro.data) _croRender(); _croLoad(); });
