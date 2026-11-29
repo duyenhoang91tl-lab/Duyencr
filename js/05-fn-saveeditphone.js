@@ -842,7 +842,8 @@ function _saveTabCustomize_(){
 // TAI KHOAN TEST (role demo): AN cac man ma may chu khong phuc vu cho tai khoan nay (action doc khong co trong DEMO_SESSION_GET_, hoac man chi de ghi) — Duyen chot 2026-11-28.
 // NGUYEN NHAN GOC: tai khoan test mac dinh thay moi man nen bam Zalo AI / Chat / Thu vien / Cong viec / Giai doan / Kho san pham / Don CRM chi gap "khong duoc phep".
 // Muon mo lai 1 man: mo action doc (co loc theo sale) o GAS truoc, roi bo id khoi danh sach nay.
-var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-teamchat', 'tab-task', 'stageboard', 'plib', 'crmorders', 'uploaddata'];
+// 29/11: 'tab-teamchat' (chat thu) + 'crmorders' da mo lai vi may chu phuc vu (tai khoan test v2); 'kenhboard' + 'ticket' chua duoc may chu phuc vu nen an.
+var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket', 'uploaddata'];
 function _demoTabHidden_(id){ return !!(currentUser && currentUser.role === 'demo') && _DEMO_HIDDEN_TABS_.indexOf(id) !== -1; }
 function _tabAllowedForUser(id){
   if (!currentUser || currentUser.role === 'admin') return true;

@@ -162,6 +162,14 @@ r = get('chatHistory', tokOf('tester'), { channel: 'demo-test' });
 ok(r.chat === 'chatHistory', 'GET chatHistory di qua nhanh chat');
 r = get('crmOrders', tokOf('tester'));
 ok(r.crmOrders === true, 'GET crmOrders di qua (pham vi do crmOrderDoGet_ quyet)');
+const _crmStub = ctx.crmOrderDoGet_;
+ctx.crmOrderDoGet_ = () => jsonOut_({ ok: true, orders: [{ orderId: 'CRM1', phone: '0911222333', note: 'goi 0911222333' }] });
+r = get('crmOrders', tokOf('tester'));
+ok(r.orders[0].phone === '0911222333', 'crmOrders: mac dinh khong che SDT o may chu (nhu cac danh sach khac)');
+settings.demoMaskPhone = '1';
+r = get('crmOrders', tokOf('tester'));
+ok(r.orders[0].phone === '0911220000' && r.orders[0].note === 'goi 0911220000', 'demoMaskPhone=1: SDT trong Don CRM cung bi che');
+settings.demoMaskPhone = ''; ctx.crmOrderDoGet_ = _crmStub;
 r = get('getSettings', tokOf('tester'), { keys: 'promoConfig' });
 ok(coreCalls.indexOf('getSettings') !== -1, 'GET getSettings cho phep (khoa nhay cam da loc san)');
 // 13) DON THU

@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — 3 VIỆC CÒN LẠI: TÀI KHOẢN TEST ĐỎ → SỬA/XOÁ CÔNG VIỆC TRONG ĐƠN KÊNH → CHUÔNG KHI VIỆC XONG)
+- ĐỀ BÀI Duyên (29/11 14:36): "Ok xử lý tiếp" 3 việc còn lại. Phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.
+- ✅ **ĐÃ XONG:** (1) Tài khoản test: NGUYÊN NHÂN GỐC — bản test v2 cho chat thử + tạo đơn thử nhưng KHÔNG bỏ 'tab-teamchat'/'crmorders' khỏi `_DEMO_HIDDEN_TABS_` (js/05) nên 2 màn đó vẫn bị ẩn. Đã mở lại; ẩn thêm 'kenhboard' + 'ticket' (máy chủ chưa phục vụ cho demo); js/14 tôn trọng quyền riêng admin đặt (phần giao, không mở thêm); demoMaskPhone=1 nay che cả SĐT trong Đơn CRM. Test demo (3 file) xanh, docs/TAI-KHOAN-TEST.md cập nhật. Chưa thử trên Sheet/trình duyệt thật.
+- 🔧 **ĐANG LÀM:** (2) Sửa / xoá công việc trong đơn (Đơn các kênh).
+- ➡️ **BƯỚC KẾ TIẾP:** (3) chuông báo khi công việc hoàn thành → kiểm tra cuối.
+
 ## 2026-11-29 (phiên Claude — TICKET 11b-3: NÚT "🎫 TICKET" TRONG HỒ SƠ KHÁCH) — XONG + ĐÃ PUSH
 - Thanh thao tác nhanh của hồ sơ khách (js/33) thêm nút "🎫 Ticket" → `_tktOpenFromProfile(phone)` (js/99-g): đóng hồ sơ → tab Ticket, ô SĐT điền sẵn, con trỏ vào Tiêu đề. Thiếu tab/hàm → không làm gì (không lỗi). `test-ticket-ui` thêm ca này; test-ui-pro-profile/budget/check-health xanh. Web only, Ctrl+F5.
 - [ ] **VIỆC KẾ TIẾP (tuỳ chọn):** thông báo chuông khi ticket trễ; nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (cần tách hoa hồng từng đơn ở server — rủi ro cao, làm cẩn thận có test so sánh trước/sau).

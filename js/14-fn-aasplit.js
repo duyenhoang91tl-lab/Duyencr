@@ -1291,7 +1291,10 @@ function _applyAuthIdentity(acct){
     document.body.classList.add('demo-mode');
     // Tai khoan test v2 (27/11): xem du cac hang muc DU LIEU + bao cao + Chat noi bo (kenh demo-test) + Tao don thu; KHONG co Cai dat/Team/Nhat ky/Up du lieu va khong cap
     // chat Pancake/Zalo AI/Cong viec/Thu vien (khach that / may chu khong phuc vu). Chan that nam o may chu; day chi la an giao dien.
-    currentUser.perms = ['overview','tab-kh','tab-schedule','tab-overdue','tab-mydata','tab-teamchat','dashboard','salesreport','pancake','kpipancake','mktchecklist','dailybrief'];
+    var _demoAll = ['overview','tab-kh','tab-schedule','tab-overdue','tab-mydata','tab-teamchat','dashboard','salesreport','pancake','kpipancake','mktchecklist','dailybrief'];
+    // Admin thu hep quyen rieng cho tai khoan test thi van ton trong (chi lay phan giao, khong mo rong). Giao rong -> chi Danh sach KH (mang rong = khong gioi han).
+    var _demoOwn = (currentUser.perms && currentUser.perms.length) ? _demoAll.filter(function(id){ return currentUser.perms.indexOf(id) !== -1; }) : null;
+    currentUser.perms = !_demoOwn ? _demoAll : (_demoOwn.length ? _demoOwn : ['tab-kh']);
     // Xoa cache CSKH-Duyen/don cua phien truoc tren cung trinh duyet + bo du lieu dang giu trong bo nho: test chi duoc thay 5 dong tu may chu.
     try { cskhData = {}; cskhMeta = { found: null, total: 0, noPhone: 0 }; ['ome_cskh_duyen', 'ome_cskh_duyen_meta'].forEach(function(k){ localStorage.removeItem(k); }); } catch(eC){}
     try { if (typeof _idbDel_ === 'function') { _idbDel_('cskh_lite_v1').catch(function(){}); _idbDel_('orders_v1').catch(function(){}); } } catch(eI){}

@@ -964,7 +964,12 @@ function _demoSessionGet_(action, p, e, user) {
     if (!ph || _scopeVerdict_(user, ph) !== true) return jsonOut_({ error: 'Khach nay khong thuoc pham vi cua ban.', code: 'FORBIDDEN', action: action });
   }
   if (CHAT_GET_ACTIONS_[action] === 1) return chatDoGet_(action, p);   // chat thu: _chatAccess_ chi cho tai khoan test vao kenh 'demo-test'
-  if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // Don CRM: pham vi 'own' (don cua sale duoc chon + don test tu tao)
+  if (CRM_ORDER_GET_ACTIONS_[action] === 1) {   // Don CRM: pham vi 'own' (don cua sale duoc chon + don test tu tao); demoMaskPhone=1 thi che SDT nhu cac danh sach khac
+    var _dco = crmOrderDoGet_(action, p);
+    if (!_demoMaskOn_()) return _dco;
+    var _dcj; try { _dcj = JSON.parse(_dco.getContent()); } catch (eCo) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }
+    return jsonOut_(_demoMaskDeep_(_dcj));
+  }
   if (!SCOPE_LIST_ACTIONS_[action]) return _demoClip_(doGetCore_(e), action);   // bao cao tong hop / bang gia: cat dong chi tiet + che SDT nhu cu
   var resp = doGetCore_(e), obj;
   try { obj = JSON.parse(resp.getContent()); } catch (e1) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }

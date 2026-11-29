@@ -79,7 +79,7 @@ vm.createContext(ctx51); vm.runInContext(rd('js/51-demo-guard.js'), ctx51);
 
   // ── 3) js/14: nhanh demo da do phien khac sua (perms theo vai tro) — chi kiem khong ep nhay vao bao cao & khong cong viewNames
   const s14 = rd('js/14-fn-aasplit.js');
-  const pm = (s14.match(/currentUser\.perms = \[('overview'[^\]]*)\]/) || [])[1] || ''; const pl = pm.split(',').map(x => x.replace(/['\s]/g, ''));
+  const pm = (s14.match(/var _demoAll = \[('overview'[^\]]*)\]/) || [])[1] || ''; const pl = pm.split(',').map(x => x.replace(/['\s]/g, ''));
   ok(['tab-kh', 'tab-mydata', 'tab-teamchat', 'dashboard', 'salesreport'].every(x => pl.indexOf(x) !== -1), 'js/14: demo thay KH, Data cua toi, Chat noi bo, Dashboard, bao cao');
   ok(['team', 'audit', 'uploaddata', 'tab-chat', 'tab-zaloai', 'tab-task', 'tab-media'].every(x => pl.indexOf(x) === -1), 'js/14: demo KHONG co Team/Nhat ky/Up du lieu/chat Pancake/Zalo/Cong viec/Thu vien');
   const css = rd('css/01-base.css'); ok(/body\.demo-mode \[data-bar-id="config"\]/.test(css) && /body\.demo-mode \[data-bar-id="audit"\]/.test(css), 'css: an tab Cau hinh/Nhat ky o che do test');
