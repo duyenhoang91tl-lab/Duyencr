@@ -344,11 +344,11 @@ function _coEarnPoints(total, cfg){
   return Math.floor(Math.round(total * rate * 1000000) / 1000000 / pv);
 }
 function _coYmdVn(ymd){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
-function _coEarnRow(total){   // dòng "Sẽ tích" trong ô tóm tắt; chỉ khi đã tải điểm của đúng SĐT đang nhập
+function _coEarnRow(total){   // dòng "Sẽ tích" trong ô tóm tắt; `total` = TIỀN HÀNG (Cần thu − ship − phụ thu; Duyên chốt 28/11); chỉ khi đã tải điểm của đúng SĐT đang nhập
   var d = _coLoy.data; if (!d || _coLoy.phone !== _coPhoneKey(_co.phone)) return '';
   var p = _coEarnPoints(total, d.config); if (!p) return '';
   var exp = _coYmdVn((d.points || {}).expiresOn);
-  return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#1e8449;margin-top:4px"><span>🎖️ Sẽ tích</span><span>+' + p + ' điểm' + (exp ? ' (hạn ' + exp + ')' : '') + '</span></div>';
+  return '<div title="Tính trên tiền hàng, không gồm ship và phụ thu" style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#1e8449;margin-top:4px"><span>🎖️ Sẽ tích</span><span>+' + p + ' điểm' + (exp ? ' (hạn ' + exp + ')' : '') + '</span></div>';
 }
 function _coEarnSavedHtml(){   // màn "Đã lưu đơn": điểm server vừa tích (GAS cũ không trả → không hiện gì)
   var e = _co.earned; if (!e) return '';
@@ -665,7 +665,7 @@ function _coSummaryHtml(c){
   var row = function(l, v, b){ return '<div style="display:flex;justify-content:space-between;font-size:13px;' + (b ? 'font-weight:800;font-size:15px;' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
   return row('Tạm tính (' + c.qty + ' sp)', _coVnd(c.gross)) + (c.itemDiscount ? row('Giảm giá dòng', '-' + _coVnd(c.itemDiscount)) : '') + (c.tax ? row('Thuế', _coVnd(c.tax)) : '') + (c.orderDiscount ? row('Giảm giá đơn', '-' + _coVnd(c.orderDiscount)) : '') + (c.pointsUsed ? row('Dùng ' + c.pointsUsed + ' điểm', '-' + _coVnd(c.pointsDiscount)) : '') +
     (c.shipFee ? row('Phí vận chuyển', _coVnd(c.shipFee)) : '') + (c.surcharge ? row('Phụ thu', _coVnd(c.surcharge)) : '') +
-    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + _coEarnRow(c.total);
+    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + _coEarnRow(Math.max(0, c.total - c.shipFee - c.surcharge));
 }
 function _coSummary(){   // cập nhật số tiền KHÔNG dựng lại form (giữ nguyên ô đang gõ)
   _coPromoSync(); _coCodeWarn();

@@ -279,8 +279,9 @@ function _croSubmitReason(){
 }
 // Câu báo điểm sau khi Hủy/Hoàn: điểm khách ĐÃ DÙNG được trả lại, điểm đơn ĐÃ TÍCH bị trừ (không để âm).
 function _croPtsMsg(d){
-  var back = Number(d.pointsRefunded) || 0, off = Number(d.pointsRevoked) || 0, s = '';
+  var back = Number(d.pointsRefunded) || 0, off = Number(d.pointsRevoked) || 0, wait = Number(d.pointsRevokePending) || 0, s = '';
   if (back > 0) s += ' Đã hoàn ' + back + ' điểm cho khách.';
+  if (wait > 0) s += ' ' + wait + ' điểm đã tích của đơn này sẽ được trừ khi chốt tháng.';   // Duyên chốt 28/11: Hủy/Hoàn KHÔNG trừ ngay, chỉ trừ lúc chốt tháng
   if (off > 0) s += ' Đã trừ lại ' + off + ' điểm đã tích' + (d.pointsRevokeCapped ? ' (khách đã dùng bớt nên chỉ trừ phần còn lại).' : '.');
   else if (d.pointsRevokeCapped) s += ' Khách đã dùng hết điểm tích của đơn nên không trừ thêm.';
   return s;
