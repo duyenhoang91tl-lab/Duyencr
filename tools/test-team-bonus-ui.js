@@ -11,6 +11,7 @@ w.localStorage.setItem('ome_sess_token', 'TOK123');
 w.eval('var gsUrl = "https://gs.example/exec"; var _srState = {}; var currentUser = { role: "admin", name: "Admin" };');
 w.eval(R('js/60-team-bonus.js'));
 w.confirm = () => true; w.alert = () => {};
+  if (typeof w.uiConfirm !== 'function') w.uiConfirm = async () => true;   // js/60 dung uiConfirm (js/96) thay confirm; jsdom khong nap js/96 ky kip
 const cfg = { dailyMinOrders: 6, dailyReward: 50000, weeklyReward: 50000, monthlyReward: 100000, penalties: [
   { type: 1, label: 'Tin trôi', amount: 50000 }, { type: 2, label: 'BC', amount: 50000 }, { type: 3, label: 'Đọc', amount: 50000 }, { type: 4, label: 'Đơn gộp', amount: 200000 }, { type: 5, label: 'Mong cầu', amount: 50000 }] };
 const D = { ok: true, month: '2026-10', today: '2026-10-20', cfg, canEdit: true, seeAll: true, team: [{ name: 'Hoa', group: 'online' }, { name: 'Nam<b>', group: 'offline' }],
