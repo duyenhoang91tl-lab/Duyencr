@@ -361,10 +361,50 @@ export async function sbNativeCustomersTry(request, env, ctx) {
   } catch (e) { return null; }
 }
 
+// ===== donPhones: TRA SAN TU SUPABASE (S2c; mac dinh TAT, bat bang bien SB_BLOB=1) =====
+// NGUYEN NHAN GOC them: action donPhones MISS tren Apps Script mat ~7,3 giay (doc ca sheet \"du lieu don\" + 5 ham tong hop) va lai bi goi 2 lan luc mo app. GAS KHONG thay doi
+// cach tinh: nhip tim GAS (sbBlobTick_) tinh bang CHINH _donPhonesBuild_ roi ghi nguyen JSON vao bang sb_blob; Worker chi dan chuoi (KHONG JSON.parse, Worker free ~10ms CPU).
+// Khong viet lai bang SQL vi donPhones phu thuoc cau hinh nam trong Sheet (danh sach sale, trang thai loai tru) -> se lech ngam.
+// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen GAS nhu cu): (1) SB_BLOB=1 + du SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY; (2) chi GET action=donPhones va CHI
+// co cac tham so action/token/src/ek (co demo/adminKey/tham so la -> GAS); (3) token phien hop le, user khong thuoc PK_DENY_USERS; (4) ham SQL sb_blob_get() tu loc: chi tra khi ok=true
+// (GAS huy ngay khi don doi) VA updated_at moi hon SB_BLOB_MAX_AGE_SEC (mac dinh 1200s — GAS chet/ngung nhip tim thi dong); (5) ket qua phai la 1 doi tuong JSON co khoa \"phones\"; moi loi -> GAS.
+const SB_BLOB_ALLOWED_PARAMS = ['action', 'token', 'src', 'ek'];
+export async function sbNativeBlobTry(request, env, ctx) {
+  env = env || {};
+  if (request.method !== 'GET' || String(env.SB_BLOB || '') !== '1' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  const sp = new URL(request.url).searchParams;
+  if ((sp.get('action') || '') !== 'donPhones') return null;
+  for (const k of sp.keys()) if (SB_BLOB_ALLOWED_PARAMS.indexOf(k) === -1) return null;
+  const tok = sp.get('token');
+  if (!(await verifySessToken(tok, env.SESS_SECRET))) return null;
+  const who = tokenUser(tok).toLowerCase();
+  const deny = String(env.PK_DENY_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (!who || deny.indexOf(who) !== -1) return null;
+  const ttl = (parseInt(env.SB_BLOB_TTL_SEC, 10) || 30) * 1000, maxAgeSec = parseInt(env.SB_BLOB_MAX_AGE_SEC, 10) || 1200;
+  const out = (text, note, at) => cors(new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'x-crm-cache': note, 'x-crm-at': String(at) } }));
+  const cache = caches.default, ck = new Request(cacheKeyUrl(request.url) + '&_sbblob=1', { method: 'GET' });
+  try {
+    const hit = await cache.match(ck);
+    if (hit) { const at = parseInt(hit.headers.get('x-crm-at') || '0', 10); if (at && Date.now() - at < ttl) return out(await hit.text(), 'NATIVE-BLOB-HIT', at); }
+    const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/';
+    const hdr = { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' };
+    const r = await fetch(base + 'rpc/sb_blob_get', { method: 'POST', headers: hdr, body: JSON.stringify({ k: 'donPhones', max_age_sec: maxAgeSec }) });
+    if (!r.ok) return null;
+    const text = (await r.text()).trim();
+    if (text.charAt(0) !== '{' || text.charAt(text.length - 1) !== '}' || text.indexOf('"phones"') === -1) return null;   // null (khong co/cu/da huy) hoac sai dang -> GAS
+    if (text.length > MAX_CACHE_BYTES) return null;
+    const now = Date.now();
+    const put = cache.put(ck, new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + Math.ceil(ttl / 1000), 'x-crm-at': String(now) } }));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(put.catch(() => {})); else await put.catch(() => {});
+    return out(text, 'NATIVE-BLOB', now);
+  } catch (e) { return null; }
+}
+
 export async function handle(request, env, ctx) {
   if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }));
   if (new URL(request.url).pathname === PK_WEBHOOK_PATH) return pancakeWebhook(request, env || {});
-  const sbn = await sbNativeCustomersTry(request, env, ctx); if (sbn) return sbn;   // customers FULL doc thang Supabase (neu SB_NATIVE=1 va cong mo)
+  const sbn = await sbNativeCustomersTry(request, env, ctx); if (sbn) return sbn;
+  const sbb = await sbNativeBlobTry(request, env, ctx); if (sbb) return sbb;   // donPhones tra san tu Supabase (neu SB_BLOB=1 va ban sao con moi)   // customers FULL doc thang Supabase (neu SB_NATIVE=1 va cong mo)
   const nat = await pkChatNativeTry(request, env); if (nat) return nat;   // hop thu Pancake doc thang Supabase (neu PK_NATIVE=1), khong tinh han muc UrlFetch cua GAS
   const gas = env && env.GAS_URL;
   if (!gas) return cors(jsonRes({ error: 'Worker chua cau hinh bien GAS_URL.' }, 500));
