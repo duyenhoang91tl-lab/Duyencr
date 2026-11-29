@@ -408,3 +408,18 @@ create table if not exists pk_tags (
 );
 create index if not exists pk_tags_page_idx on pk_tags (page_id);
 alter table pk_tags enable row level security;
+
+-- 8) sb_state — "cổng" 1 dòng (id=1) do GAS ghi (sbPublishState_, S1a) để Cloudflare Worker biết CÓ ĐƯỢC đọc care_data từ Supabase không
+--    mà không gọi Apps Script. care_full_ok/care_delta_ok = mode=read AND không STALE AND không dirty AND công tắc đọc bật.
+--    Worker PHẢI coi cổng là ĐÓNG nếu updated_at cũ quá ngưỡng (xem docs/SUPABASE-PLAN.md, S1) hoặc không có dòng.
+create table if not exists sb_state (
+  id             integer primary key,
+  mode           text not null default 'off',
+  stale          text,
+  dirty_count    integer not null default 0,
+  care_full_ok   boolean not null default false,
+  care_delta_ok  boolean not null default false,
+  ord_read       boolean not null default false,
+  updated_at     timestamptz default now()
+);
+alter table sb_state enable row level security;
