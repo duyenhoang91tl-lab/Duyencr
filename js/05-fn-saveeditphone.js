@@ -136,6 +136,9 @@ function _lovSync_() {
   var onList = !!list && list.style.display !== 'none';
   document.body.classList.toggle('lov-on-list', onList);
   document.body.classList.toggle('lov-open', _lovIsOpen_());
+  // Hàng 6 ô thống kê khách chỉ có nghĩa ở Lịch gọi / Quá hạn (và Danh sách KH khi mở thanh Tổng quan); các màn khác ẩn (css/16).
+  var shown = function (id) { var e = document.getElementById(id); return !!e && e.style.display !== 'none' && e.style.display !== ''; };
+  document.body.classList.toggle('stats-ok', shown('tab-schedule') || shown('tab-overdue'));
   var co = _colsIsOpen_();
   document.body.classList.toggle('cols-open', co);
   var cb = document.getElementById('col-toggle-btn'); if (cb) cb.textContent = '📋 Cột hiển thị ' + (co ? '▴' : '▾');
