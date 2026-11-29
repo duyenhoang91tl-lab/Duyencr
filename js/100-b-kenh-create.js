@@ -1,10 +1,11 @@
 // ════════════════════════════════════════════════════════════════════
 //  ĐƠN CÁC KÊNH — bước B3/8: hộp "Tạo nhiệm vụ mới" (form lên đơn kiểu Base: SĐT = tên nhiệm vụ).
 //  Backend: GAS POST kenhSave {refKey, order} (khối 36_CrmStage). Server kiểm lại toàn bộ; refKey giữ nguyên khi lỗi/thử lại → không tạo 2 đơn.
-//  Bản nháp giữ trong _knf: lỡ bấm ra ngoài hộp thì mở lại vẫn còn; chỉ xoá khi bấm "Huỷ" hoặc tạo xong.
+//  Cùng hộp này dùng để SỬA đơn từ trang chi tiết (_knOpenEdit → kenhUpdate, chỉ gửi trường đã đổi).
+//  Bản nháp tạo mới giữ trong _knfNew: lỡ bấm ra ngoài hộp thì mở lại vẫn còn; chỉ xoá khi bấm "Huỷ" hoặc tạo xong.
 //  Nạp SAU js/100-a (dùng _knEsc, _knPost, _knModal, _knLoad). Test: tools/test-kenh-create-ui.js
 // ════════════════════════════════════════════════════════════════════
-var _knf = null;
+var _knf = null, _knfNew = null;   // _knf = form đang mở (tạo mới hoặc sửa); _knfNew = nháp tạo mới
 function _knfMyName(){ try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || ''); } catch(e){ return ''; } }
 function _knfBlank(){
   return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', followers:[], refKey:'', busy:false, err:'' };
@@ -68,7 +69,7 @@ function _knfHtml(){
   var channels = (d.channels || []).map(function(c){ return '<option value="' + E(c.name) + '">'; }).join('');
   var sales = _knPeople().map(function(p){ return '<option value="' + E(p.name) + '">'; }).join('');
   var kinds = (d.phanLoai || ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD']).map(function(k){ return '<option value="' + E(k) + '"' + (f.phanLoai === k ? ' selected' : '') + '>' + E(k) + '</option>'; }).join('');
-  return '<div style="padding:16px 18px"><div style="font-weight:700;font-size:16px;margin-bottom:12px">Tạo nhiệm vụ mới</div>' +
+  return '<div style="padding:16px 18px"><div style="font-weight:700;font-size:16px;margin-bottom:12px">' + (f.editId ? 'Sửa thông tin đơn' : 'Tạo nhiệm vụ mới') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
     lab('Tên nhiệm vụ (SĐT khách)', true, text('phone', '09…', 'inputmode="tel" autocomplete="off"')) +
     lab('Tên khách', false, text('custName')) +
@@ -80,22 +81,33 @@ function _knfHtml(){
     lab('Tổng giá trị đơn (không ship)', false, money('total')) +
     lab('Giá trị chênh đơn đổi', false, money('diffExchange')) +
     lab('Mô tả', false, area('description', 2), true) +
-    '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">Người theo dõi<div id="knf-follow">' + _knfFollowHtml() + '</div></div></div>' +
+    (f.editId ? '' : '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">Người theo dõi<div id="knf-follow">' + _knfFollowHtml() + '</div></div>') + '</div>' +
     '<div id="knf-err" style="color:#b91c1c;font-size:12px;min-height:18px;margin-top:8px">' + E(f.err) + '</div>' +
-    '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="_knfCancel()">Huỷ</button><button id="knf-save" class="btn primary" onclick="_knfSave()"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? '⏳ Đang tạo…' : 'Tạo nhiệm vụ') + '</button></div></div>';
+    '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="_knfCancel()">Huỷ</button><button id="knf-save" class="btn primary" onclick="_knfSave()"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? (f.editId ? '⏳ Đang lưu…' : '⏳ Đang tạo…') : (f.editId ? 'Lưu' : 'Tạo nhiệm vụ')) + '</button></div></div>';
 }
 function _knfRender(){ _knModal(_knfHtml(), { wide: 640 }); }
 function _knOpenCreate(){
-  if (!_knf) _knf = _knfBlank();
-  _knfRender();
+  if (!_knfNew) _knfNew = _knfBlank();
+  _knf = _knfNew; _knfRender();
   var t = document.getElementById('knf-phone'); if (t && t.focus) t.focus();
 }
-function _knfCancel(){ _knf = null; _knModalClose(); }
+function _knOpenEdit(o){
+  var money = function(n, signed){ return Number(n) ? _knMoneyText(String(Math.round(Number(n))), signed) : ''; }, s = function(v){ return String(v == null ? '' : v); };
+  _knf = { editId:String(o.id), phone:s(o.phone), custName:s(o.custName), kenh:s(o.kenh), saleName:s(o.saleName), product:s(o.product), phanLoai:s(o.phanLoai), total:money(o.total), deposit:money(o.deposit),
+    diffExchange:money(o.diffExchange, true), description:s(o.description), followers:[], refKey:'', busy:false, err:'' };
+  _knf.orig = _knfPayload(_knf); _knfRender();
+}
+function _knfBackToDetail(id){ if (typeof _knOpenDetail === 'function') _knOpenDetail(id); else _knModalClose(); }
+function _knfCancel(){
+  var id = _knf && _knf.editId; _knf = null;
+  if (id) _knfBackToDetail(id); else { _knfNew = null; _knModalClose(); }
+}
 function _knfOpenNow(){ return !!document.getElementById('knf-save'); }
 async function _knfSave(){
   var f = _knf; if (!f || f.busy) return;
   f.err = _knfValidate(f);
   if (f.err){ _knfRender(); return; }
+  if (f.editId) return _knfSaveEdit(f);
   if (!f.refKey) f.refKey = 'kn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   f.busy = true; _knfRender();
   var d = null, err = '';
@@ -103,6 +115,7 @@ async function _knfSave(){
   catch(e){ err = 'Lỗi kết nối: ' + (e && e.message || e) + '. Bấm "Tạo nhiệm vụ" lại (không bị tạo trùng).'; }
   f.busy = false;
   if (d && d.ok && d.order){
+    if (_knfNew === f) _knfNew = null;
     if (_knf === f){ _knf = null; if (_knfOpenNow()) _knModalClose(); }
     // Đơn mới phải nhìn thấy ngay: bỏ lọc kênh khác / chữ tìm, nới ngày đến hôm nay.
     if (_kn.kenh && _kn.kenh !== d.order.kenh) _kn.kenh = '';
@@ -111,5 +124,22 @@ async function _knfSave(){
     _knLoad(); return;
   }
   f.err = err || (d && (d.error || d.message)) || 'Không tạo được (GAS chưa deploy kenhSave?).';
+  if (_knf === f && _knfOpenNow()) _knfRender(); else _knToast('❌ ' + f.err);
+}
+async function _knfSaveEdit(f){
+  var now = _knfPayload(f), patch = {};
+  Object.keys(now).forEach(function(k){ if (k !== 'followers' && now[k] !== f.orig[k]) patch[k] = now[k]; });
+  if (!Object.keys(patch).length){ _knf = null; _knfBackToDetail(f.editId); return; }
+  f.busy = true; _knfRender();
+  var d = null, err = '';
+  try { d = await _knPost('kenhUpdate', { id:f.editId, patch:patch }); }
+  catch(e){ err = 'Lỗi kết nối: ' + (e && e.message || e); }
+  f.busy = false;
+  if (d && d.ok){
+    _knToast('✓ Đã lưu thay đổi');
+    if (_knf === f){ var still = _knfOpenNow(); _knf = null; if (still) _knfBackToDetail(f.editId); }
+    _knLoad(); return;
+  }
+  f.err = err || (d && (d.error || d.message)) || 'Không lưu được.';
   if (_knf === f && _knfOpenNow()) _knfRender(); else _knToast('❌ ' + f.err);
 }
