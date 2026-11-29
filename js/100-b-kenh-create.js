@@ -1,152 +1,115 @@
 // ════════════════════════════════════════════════════════════════════
-//  ĐƠN CÁC KÊNH — bước B3/8: form "TẠO NHIỆM VỤ MỚI" đúng như Base (ảnh 2–3 Duyên gửi) — nút "＋ Tạo nhiệm vụ" của tab 📦 Đơn các kênh (js/100-a) gọi _knOpenCreate().
-//  Trường: Tên nhiệm vụ = SĐT khách (viết liền) · Kênh bán * · Sale bán * (chọn nhiều nếu chung đơn) · Sản phẩm order * · Phân loại * (Thanh toán toàn bộ / Cọc trước / Thu COD)
-//          · Giá trị cọc đơn hàng (số tiền CK) * · Tổng giá trị đơn hàng (KHÔNG ship) * · Giá trị chênh đơn đổi (+ tăng / − giảm)
-//          · ĐẦU VÀO giai đoạn Tiếp nhận đơn: Hình ảnh chuyển khoản · Mô tả nhiệm vụ · Người theo dõi · Tài liệu đính kèm (ảnh/tệp: tải lên ở B7 — hiện ô bị khoá).
-//  Ô tiền nhập kiểu Base được: 15tr · 14tr5 · 500k · 2.250.000 · 1,5tr (hàm _knParseMoney). Bấm Lưu 2 lần không tạo 2 đơn (refKey cố định mỗi lần mở form; server chống trùng).
-//  Lưu → GAS kenhSave (sheet riêng "Đơn Kênh"). Xong: đóng form, tải lại bảng, mở chi tiết đơn nếu đã có _knOpenDetail (B4). Test: tools/test-kenh-create-ui.js
-//  Dùng hàm chung của js/100-a (_knPost/_knGet/_knModal/_knEsc/_knVnd…) nên nạp SAU js/100-a. Gỡ = xoá file + thẻ script.
+//  ĐƠN CÁC KÊNH — bước B3/8: hộp "Tạo nhiệm vụ mới" (form lên đơn kiểu Base: SĐT = tên nhiệm vụ).
+//  Backend: GAS POST kenhSave {refKey, order} (khối 36_CrmStage). Server kiểm lại toàn bộ; refKey giữ nguyên khi lỗi/thử lại → không tạo 2 đơn.
+//  Bản nháp giữ trong _knf: lỡ bấm ra ngoài hộp thì mở lại vẫn còn; chỉ xoá khi bấm "Huỷ" hoặc tạo xong.
+//  Nạp SAU js/100-a (dùng _knEsc, _knPost, _knModal, _knLoad). Test: tools/test-kenh-create-ui.js
 // ════════════════════════════════════════════════════════════════════
-var _knf = null;   // trạng thái form đang mở
-// "14tr5" → 14.500.000 · "500k" → 500.000 · "1,5tr" → 1.500.000 · "2.250.000" → 2.250.000 · "15 triệu" · "2tr250" → 2.250.000. Không hiểu → NaN. Rỗng → 0.
-function _knParseMoney(v){
-  var s = String(v == null ? '' : v).toLowerCase().replace(/đ|vnd|vnđ/g, '').replace(/\s+/g, '').trim(); if (!s) return 0;
-  var neg = false; if (s.charAt(0) === '-' || s.charAt(0) === '−') { neg = true; s = s.slice(1); }
-  var m;
-  if ((m = /^(\d+)(?:tr|triệu|trieu|m)(\d{1,3})?$/.exec(s))) { var frac = m[2] ? Number('0.' + m[2]) : 0; if (m[2] && m[2].length === 3) frac = Number(m[2]) / 1000; return (neg ? -1 : 1) * Math.round((Number(m[1]) + frac) * 1e6); }
-  if ((m = /^(\d+)[.,](\d+)(?:tr|triệu|trieu|m)$/.exec(s))) return (neg ? -1 : 1) * Math.round(Number(m[1] + '.' + m[2]) * 1e6);
-  if ((m = /^(\d+)(?:k|nghìn|nghin|ngàn|ngan)(\d{1,3})?$/.exec(s))) { var f2 = m[2] ? Number('0.' + m[2]) : 0; return (neg ? -1 : 1) * Math.round((Number(m[1]) + f2) * 1000); }
-  if ((m = /^(\d+)[.,](\d+)(?:k|nghìn|nghin|ngàn|ngan)$/.exec(s))) return (neg ? -1 : 1) * Math.round(Number(m[1] + '.' + m[2]) * 1000);
-  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return (neg ? -1 : 1) * Number(s.replace(/[.,]/g, ''));   // 2.250.000 hoặc 2,250,000
-  if (/^\d+$/.test(s)) return (neg ? -1 : 1) * Number(s);
-  return NaN;
+var _knf = null;
+function _knfMyName(){ try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || ''); } catch(e){ return ''; } }
+function _knfBlank(){
+  return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', followers:[], refKey:'', busy:false, err:'' };
 }
-function _knFormBlank(){
-  var who = ''; try { if (typeof currentUser !== 'undefined' && currentUser) who = String(currentUser.name || currentUser.username || ''); } catch(e){}
-  return { phone:'', kenh:(_kn && _kn.lastKenh) || (_kn && _kn.kenh) || '', sales: who ? [who] : [], product:'', phanLoai:'', deposit:'', total:'', diff:'', description:'', followers:[],
-    refKey: 'kn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), busy:false, err:'', depTouched:false };
+// Người dùng đang hoạt động (danh sách tài khoản đã tải sẵn của app) → dùng cho Sale bán / Người theo dõi / Người được giao.
+function _knPeople(){
+  var l = (typeof accounts !== 'undefined' && Array.isArray(accounts)) ? accounts : [];
+  return l.filter(function(u){ return u && u.username && u.active !== false && u.role !== 'demo'; })
+    .map(function(u){ return { username:String(u.username), name:String(u.name || u.username) }; })
+    .sort(function(a, b){ return a.name.localeCompare(b.name, 'vi'); });
 }
-async function _knLoadUsers(){
-  if (_kn.users) return _kn.users;
-  try { var d = await _knGet('users', {}); _kn.users = (d && d.users) || []; } catch(e){ _kn.users = []; }
-  return _kn.users;
+function _knPersonName(username){ var p = _knPeople().filter(function(x){ return x.username.toLowerCase() === String(username || '').toLowerCase(); })[0]; return p ? p.name : String(username || ''); }
+function _knDigits(v){ return String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, ''); }
+// Số tiền có dấu chấm ngăn nghìn; signed = cho phép dấu trừ ở đầu (chênh đơn đổi). Trả chuỗi hiển thị.
+function _knMoneyText(v, signed){
+  var s = String(v == null ? '' : v).trim(), neg = signed && s.charAt(0) === '-', d = _knDigits(s);
+  return (neg ? '-' : '') + d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
-function _knOpenCreate(){
-  _knf = _knFormBlank(); _knFormRender();
-  _knLoadUsers().then(function(){ if (_knf) _knFormRender(true); });
-}
-// Ô nhập chung. Nhập tới đâu ghi vào _knf tới đó (KHÔNG vẽ lại cả form → không mất con trỏ/chữ đang gõ).
-function _knFld(label, req, inner, hint){
-  return '<div style="display:flex;gap:12px;padding:8px 0;align-items:flex-start;flex-wrap:wrap"><div style="flex:0 0 150px;font-size:12px;font-weight:600">' + _knEsc(label) + (req ? ' *' : '') + (hint ? '<div style="font-weight:400;color:var(--muted);font-size:11px">' + _knEsc(hint) + '</div>' : '') + '</div><div style="flex:1;min-width:220px">' + inner + '</div></div>';
-}
-function _knIn(key, ph, extra){ return '<input id="knf-' + key + '" value="' + _knEsc(_knf[key]) + '" placeholder="' + _knEsc(ph || '') + '" oninput="_knFSet(\'' + key + '\',this.value)" ' + (extra || '') + ' style="width:100%;box-sizing:border-box">'; }
-function _knChips(key, listId, ph){
-  var arr = _knf[key];
-  return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + arr.map(function(n, i){ return '<span style="background:var(--surface2,#eef2ff);border:1px solid var(--border);border-radius:14px;padding:2px 8px;font-size:12px">' + _knEsc(n) + ' <a href="javascript:void 0" onclick="_knChipDel(\'' + key + '\',' + i + ')" style="text-decoration:none;color:#b91c1c">×</a></span>'; }).join('') +
-    '<input id="knf-' + key + '-in" list="' + listId + '" placeholder="' + _knEsc(ph) + '" onkeydown="if(event.key===\'Enter\'||event.key===\',\'){event.preventDefault();_knChipAdd(\'' + key + '\',this.value)}" onchange="_knChipAdd(\'' + key + '\',this.value)" style="flex:1;min-width:140px"></div>';
-}
-function _knMoneyIn(key, ph){ return _knIn(key, ph, 'inputmode="text"') + '<div id="knf-' + key + '-hint" style="font-size:11px;color:var(--muted);min-height:14px">' + _knMoneyHint(key) + '</div>'; }
-function _knMoneyHint(key){ var raw = _knf[key]; if (!String(raw).trim()) return ''; var n = _knParseMoney(raw); return isNaN(n) ? '<span style="color:#b91c1c">Không hiểu số này — nhập kiểu 15tr, 14tr5, 500k hoặc 2.250.000</span>' : '= ' + _knVnd(n); }
-function _knRestHint(){
-  var t = _knParseMoney(_knf.total), d = _knParseMoney(_knf.deposit); if (isNaN(t) || isNaN(d) || !_knf.phanLoai) return '';
-  if (_knf.phanLoai === 'Cọc trước' || _knf.phanLoai === 'Thu COD') return 'Còn phải thu khi giao hàng (COD): <b>' + _knVnd(Math.max(0, t - d)) + '</b>';
-  return '';
-}
-function _knFormRender(keepFocus){
-  if (!_knf) return;
-  var users = _kn.users || [], channels = (_kn.data && _kn.data.channels) || [];
-  var names = {}; users.forEach(function(u){ [u.name, u.username].forEach(function(x){ x = String(x || '').trim(); if (x) names[x] = 1; }); });
-  var dlSale = Object.keys(names).map(function(n){ return '<option value="' + _knEsc(n) + '">'; }).join('');
-  var dlFollow = users.map(function(u){ var v = String(u.username || '').trim(); return v ? '<option value="' + _knEsc(v) + '">' + _knEsc(u.name || '') + '</option>' : ''; }).join('');
-  var dlKenh = channels.map(function(c){ return '<option value="' + _knEsc(c.name) + '">'; }).join('');
-  var phanLoai = ((_kn.data && _kn.data.phanLoai) || ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD']);
-  var sel = '<select id="knf-phanLoai" onchange="_knFSet(\'phanLoai\',this.value);_knPhanLoaiChanged()" style="width:100%"><option value="">-- Lựa chọn --</option>' + phanLoai.map(function(p){ return '<option value="' + _knEsc(p) + '"' + (_knf.phanLoai === p ? ' selected' : '') + '>' + _knEsc(p) + '</option>'; }).join('') + '</select>';
-  var sec = function(t){ return '<div style="text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);border-top:1px solid var(--border);margin-top:8px;padding-top:10px">' + t + '</div>'; };
-  var html = '<div style="padding:0">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--surface2,#f3f4f6);border-radius:12px 12px 0 0"><div style="font-weight:800;font-size:15px">TẠO NHIỆM VỤ MỚI</div><a href="javascript:void 0" onclick="_knFormClose()" style="font-size:20px;text-decoration:none;color:var(--muted)">×</a></div>' +
-    '<div style="background:#ecfdf0;color:#166534;padding:14px 18px;font-size:12px;line-height:1.9">Cú pháp tạo đơn: <b>SĐT Khách hàng viết liền tiếp</b><br><i>VD: 0987181670</i><br>Lưu ý khai báo đủ thông tin đơn hàng.</div>' +
-    '<div style="padding:6px 18px 14px">' +
-    _knFld('Tên nhiệm vụ', true, _knIn('phone', 'SĐT khách (VD: 0987181670)', 'inputmode="tel"')) +
-    sec('TRƯỜNG DỮ LIỆU KHI NHẬP MỚI') +
-    _knFld('Kênh bán', true, '<input id="knf-kenh" list="kn-dl-kenh" value="' + _knEsc(_knf.kenh) + '" placeholder="Chọn kênh hoặc gõ kênh mới" oninput="_knFSet(\'kenh\',this.value)" style="width:100%;box-sizing:border-box"><datalist id="kn-dl-kenh">' + dlKenh + '</datalist>') +
-    _knFld('Sale bán', true, _knChips('sales', 'kn-dl-sale', 'Thêm sale (Enter)…') + '<datalist id="kn-dl-sale">' + dlSale + '</datalist>', 'Chọn nhiều nếu chung đơn') +
-    _knFld('Sản phẩm order', true, '<textarea id="knf-product" rows="5" oninput="_knFSet(\'product\',this.value)" placeholder="Tên-số đt-địa chỉ&#10;Tên sản phẩm, số lượng kèm giá tiền từng SP, chất liệu, loại vàng, màu sắc, size, ctkm, quà tặng, có free ship không…" style="width:100%;box-sizing:border-box">' + _knEsc(_knf.product) + '</textarea>') +
-    _knFld('Phân loại', true, sel) +
-    _knFld('Giá trị cọc đơn hàng (số tiền ck)', true, _knMoneyIn('deposit', 'Vui lòng nhập một số (VD: 1tr, 500k)')) +
-    _knFld('Tổng giá trị đơn hàng (ko ship)', true, _knMoneyIn('total', 'Vui lòng nhập một số (VD: 14tr5)') + '<div id="knf-rest" style="font-size:12px;margin-top:2px">' + _knRestHint() + '</div>') +
-    _knFld('Giá trị chênh của đơn đổi', false, _knMoneyIn('diff', 'Số dương nếu giá trị đơn tăng, số âm nếu giá trị đơn giảm'), 'Số dương nếu giá trị đơn tăng, số âm nếu giảm') +
-    sec('ĐẦU VÀO CHO GIAI ĐOẠN <span style="background:var(--surface2,#eef2ff);padding:2px 8px;border-radius:4px">TIẾP NHẬN ĐƠN</span>') +
-    _knFld('Hình ảnh chuyển khoản', false, '<input type="file" disabled style="width:100%"><div style="font-size:11px;color:var(--muted)">Tải ảnh lên sẽ có ở bước B7 — tạm thời gửi ảnh bằng bình luận trong đơn.</div>') +
-    _knFld('Mô tả nhiệm vụ', false, '<textarea id="knf-description" rows="4" oninput="_knFSet(\'description\',this.value)" placeholder="Mô tả nhiệm vụ" style="width:100%;box-sizing:border-box">' + _knEsc(_knf.description) + '</textarea>', 'Mô tả ngắn về nhiệm vụ') +
-    _knFld('Người theo dõi', false, _knChips('followers', 'kn-dl-follow', 'Thêm người theo dõi…') + '<datalist id="kn-dl-follow">' + dlFollow + '</datalist>', 'Người theo dõi') +
-    _knFld('Tài liệu đính kèm', false, '<input type="file" disabled style="width:100%"><div style="font-size:11px;color:var(--muted)">Đính kèm tối đa 10 tài liệu — có ở bước B7.</div>') +
-    '<div id="knf-err" style="color:#b91c1c;font-size:12px;min-height:18px;margin-top:4px">' + _knEsc(_knf.err) + '</div>' +
-    '<div style="display:flex;gap:10px;border-top:1px dashed var(--border);padding-top:12px;margin-top:6px"><button class="btn" style="flex:1" onclick="_knFormClose()">Bỏ qua</button><button class="btn" id="knf-save" style="flex:2;background:#22a722;color:#fff;font-weight:700" onclick="_knFormSave()"' + (_knf.busy ? ' disabled' : '') + '>' + (_knf.busy ? 'Đang tạo…' : 'Tạo nhiệm vụ mới') + '</button></div>' +
-    '</div></div>';
-  var active = keepFocus && document.activeElement && document.activeElement.id;
-  _knModal(html, { wide: 700 });
-  if (active) { var a = document.getElementById(active); if (a && a.focus) a.focus(); }
-}
-function _knFSet(key, v){
-  if (!_knf) return; _knf[key] = v;
-  if (key === 'deposit') _knf.depTouched = true;
-  if (key === 'deposit' || key === 'total' || key === 'diff') {
-    var h = document.getElementById('knf-' + key + '-hint'); if (h) h.innerHTML = _knMoneyHint(key);
-    var r = document.getElementById('knf-rest'); if (r) r.innerHTML = _knRestHint();
-    if (key === 'total') _knAutoDeposit();
+function _knMoneyVal(v){ var s = String(v == null ? '' : v).trim(), n = Number(_knDigits(s) || 0); return s.charAt(0) === '-' ? -n : n; }
+function _knfMoney(el, key){
+  var raw = String(el.value || ''), pos = el.selectionStart == null ? raw.length : el.selectionStart, before = raw.slice(0, pos).replace(/[^\d-]/g, '').length;
+  var out = _knMoneyText(raw, key === 'diffExchange');
+  if (out !== raw){
+    el.value = out;
+    var p = 0, c = 0; while (p < out.length && c < before){ if (out.charAt(p) !== '.') c++; p++; }   // giữ con trỏ sau đúng chừng ấy ký tự
+    try { el.setSelectionRange(p, p); } catch(e){}
   }
+  _knf[key] = out;
 }
-// Thanh toán toàn bộ → CK mặc định = tổng; Thu COD → 0. Chỉ tự điền khi người dùng CHƯA tự sửa ô cọc.
-function _knAutoDeposit(){
-  if (!_knf || _knf.depTouched) return;
-  var t = _knParseMoney(_knf.total), v = '';
-  if (_knf.phanLoai === 'Thanh toán toàn bộ' && !isNaN(t) && t > 0) v = String(t); else if (_knf.phanLoai === 'Thu COD') v = '0'; else return;
-  _knf.deposit = v; var el = document.getElementById('knf-deposit'); if (el) el.value = v;
-  var h = document.getElementById('knf-deposit-hint'); if (h) h.innerHTML = _knMoneyHint('deposit');
-}
-function _knPhanLoaiChanged(){ if (!_knf) return; _knf.depTouched = false; _knAutoDeposit(); var r = document.getElementById('knf-rest'); if (r) r.innerHTML = _knRestHint(); }
-function _knChipAdd(key, v){
-  if (!_knf) return; v = String(v || '').trim().replace(/[,;]+$/, ''); if (!v) return;
-  if (_knf[key].map(function(x){ return x.toLowerCase(); }).indexOf(v.toLowerCase()) < 0) _knf[key].push(v);
-  _knFormRender(false); var i = document.getElementById('knf-' + key + '-in'); if (i && i.focus) i.focus();
-}
-function _knChipDel(key, i){ if (!_knf) return; _knf[key].splice(i, 1); _knFormRender(false); }
-function _knFormClose(){ _knf = null; _knModalClose(); }
-// Kiểm tra giống server (server vẫn là nơi quyết định) → báo lỗi ngay, khỏi chờ mạng.
-function _knFormCheck(f){
-  var phone = String(f.phone || '').replace(/[\s.\-]/g, '');
-  if (!/^(\+?84|0)\d{9}$/.test(phone)) return 'Tên nhiệm vụ phải là SĐT khách (10 số, viết liền — VD: 0987181670).';
-  if (!String(f.kenh || '').trim()) return 'Chưa chọn Kênh bán.';
-  if (!f.sales.length) return 'Chưa chọn Sale bán.';
-  if (!String(f.product || '').trim()) return 'Chưa nhập Sản phẩm order.';
-  if (!f.phanLoai) return 'Chưa chọn Phân loại.';
-  var dep = _knParseMoney(f.deposit), tot = _knParseMoney(f.total), diff = _knParseMoney(f.diff);
-  if (String(f.deposit).trim() === '' || isNaN(dep) || dep < 0) return 'Giá trị cọc (số tiền CK) phải là một số (nhập 0 nếu chưa CK).';
-  if (String(f.total).trim() === '' || isNaN(tot) || tot < 0) return 'Tổng giá trị đơn hàng (không ship) phải là một số.';
-  if (isNaN(diff)) return 'Giá trị chênh đơn đổi không hiểu được.';
-  if (dep > tot && f.phanLoai !== 'Thanh toán toàn bộ') return 'Giá trị cọc không được lớn hơn tổng giá trị đơn.';
+function _knfSet(key, v){ if (_knf) _knf[key] = v; }
+// Kiểm trước khi gửi (cùng điều kiện với server _kenhNormalize_). Trả câu báo lỗi hoặc ''.
+function _knfValidate(f){
+  var ph = (typeof normPhone === 'function') ? normPhone(f.phone) : String(f.phone || '').replace(/\D/g, '');
+  if (!ph || String(ph).length < 9) return 'Nhập số điện thoại khách.';
+  if (!String(f.kenh).trim()) return 'Chọn Kênh bán.';
+  if (!String(f.saleName).trim()) return 'Chọn Sale bán.';
+  if (!String(f.product).trim()) return 'Nhập Sản phẩm order.';
+  if (!String(f.phanLoai).trim()) return 'Chọn Phân loại.';
+  if (_knMoneyVal(f.deposit) > _knMoneyVal(f.total) && f.phanLoai !== 'Thanh toán toàn bộ') return 'Giá trị cọc không được lớn hơn tổng giá trị đơn.';
   return '';
 }
-function _knFormPayload(f){
-  return { phone: String(f.phone).replace(/[\s.\-]/g, ''), kenh: String(f.kenh).trim(), saleName: f.sales.join(', '), product: String(f.product).trim(), phanLoai: f.phanLoai,
-    deposit: _knParseMoney(f.deposit), total: _knParseMoney(f.total), diffExchange: String(f.diff).trim() ? _knParseMoney(f.diff) : 0, description: String(f.description || '').trim(), followers: f.followers.slice() };
+function _knfPayload(f){
+  return { phone:String(f.phone).trim(), custName:String(f.custName).trim(), kenh:String(f.kenh).trim(), saleName:String(f.saleName).trim(), product:String(f.product).trim(), phanLoai:f.phanLoai,
+    total:_knMoneyVal(f.total), deposit:_knMoneyVal(f.deposit), diffExchange:_knMoneyVal(f.diffExchange), description:String(f.description).trim(), followers:f.followers.slice() };
 }
-async function _knFormSave(){
-  if (!_knf || _knf.busy) return;
-  var err = _knFormCheck(_knf); _knf.err = err;
-  var e = document.getElementById('knf-err'); if (e) e.textContent = err;
-  if (err) return;
-  _knf.busy = true; var b = document.getElementById('knf-save'); if (b){ b.disabled = true; b.textContent = 'Đang tạo…'; }
-  try {
-    var d = await _knPost('kenhSave', { refKey: _knf.refKey, order: _knFormPayload(_knf) });
-    if (d && d.ok && d.order){
-      _kn.lastKenh = d.order.kenh; var id = d.order.id; _knf = null; _knModalClose();
-      _knToast(d.duplicate ? 'Đơn đã được tạo trước đó (bấm 2 lần).' : '✓ Đã tạo nhiệm vụ ' + d.order.maBoDem);
-      if (typeof _knLoad === 'function') await _knLoad();
-      if (typeof _knOpenDetail === 'function') _knOpenDetail(id);
-      return;
-    }
-    _knf.err = '❌ ' + ((d && (d.error || d.message)) || 'Không tạo được đơn (GAS chưa deploy kenhSave?).');
-  } catch(ex){ _knf.err = '❌ Lỗi kết nối: ' + (ex && ex.message || ex); }
-  _knf.busy = false; _knFormRender(true);
+function _knfFollowHtml(){
+  var chips = _knf.followers.map(function(u, i){ return '<span class="btn sm" style="cursor:default">' + _knEsc(_knPersonName(u)) + ' <b style="cursor:pointer" title="Bỏ" onclick="_knfUnfollow(' + i + ')">✕</b></span>'; }).join('');
+  var opts = _knPeople().filter(function(p){ return _knf.followers.indexOf(p.username) < 0; }).map(function(p){ return '<option value="' + _knEsc(p.username) + '">' + _knEsc(p.name) + '</option>'; }).join('');
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + chips + '<select onchange="_knfFollow(this.value)" style="max-width:220px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit"><option value="">＋ Thêm người</option>' + opts + '</select></div>';
+}
+function _knfFollowRender(){ var b = document.getElementById('knf-follow'); if (b) b.innerHTML = _knfFollowHtml(); }
+function _knfFollow(u){ if (u && _knf.followers.indexOf(u) < 0) _knf.followers.push(u); _knfFollowRender(); }
+function _knfUnfollow(i){ _knf.followers.splice(i, 1); _knfFollowRender(); }
+function _knfHtml(){
+  var f = _knf, E = _knEsc, d = (typeof _kn !== 'undefined' && _kn.data) || {};
+  var inp = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit';
+  var lab = function(t, req, body, full){ return '<label style="display:block;font-size:12px;color:var(--muted);' + (full ? 'grid-column:1/-1' : '') + '">' + t + (req ? ' <b style="color:#dc2626">*</b>' : '') + body + '</label>'; };
+  var text = function(k, ph, extra){ return '<input id="knf-' + k + '" value="' + E(f[k]) + '" placeholder="' + E(ph || '') + '" ' + (extra || '') + ' oninput="_knfSet(\'' + k + '\',this.value)" style="' + inp + '">'; };
+  var money = function(k){ return '<input id="knf-' + k + '" type="text" inputmode="' + (k === 'diffExchange' ? 'text' : 'numeric') + '" autocomplete="off" value="' + E(f[k]) + '" placeholder="0" oninput="_knfMoney(this,\'' + k + '\')" style="' + inp + '">'; };
+  var area = function(k, rows){ return '<textarea id="knf-' + k + '" rows="' + rows + '" oninput="_knfSet(\'' + k + '\',this.value)" style="' + inp + '">' + E(f[k]) + '</textarea>'; };
+  var channels = (d.channels || []).map(function(c){ return '<option value="' + E(c.name) + '">'; }).join('');
+  var sales = _knPeople().map(function(p){ return '<option value="' + E(p.name) + '">'; }).join('');
+  var kinds = (d.phanLoai || ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD']).map(function(k){ return '<option value="' + E(k) + '"' + (f.phanLoai === k ? ' selected' : '') + '>' + E(k) + '</option>'; }).join('');
+  return '<div style="padding:16px 18px"><div style="font-weight:700;font-size:16px;margin-bottom:12px">Tạo nhiệm vụ mới</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
+    lab('Tên nhiệm vụ (SĐT khách)', true, text('phone', '09…', 'inputmode="tel" autocomplete="off"')) +
+    lab('Tên khách', false, text('custName')) +
+    lab('Kênh bán', true, text('kenh', 'Chọn hoặc gõ kênh mới', 'list="knf-kenh-list" autocomplete="off"') + '<datalist id="knf-kenh-list">' + channels + '</datalist>') +
+    lab('Sale bán', true, text('saleName', '', 'list="knf-sale-list" autocomplete="off"') + '<datalist id="knf-sale-list">' + sales + '</datalist>') +
+    lab('Sản phẩm order', true, area('product', 3), true) +
+    lab('Phân loại', true, '<select id="knf-phanLoai" onchange="_knfSet(\'phanLoai\',this.value)" style="' + inp + '"><option value="">— Chọn —</option>' + kinds + '</select>') +
+    lab('Giá trị cọc', false, money('deposit')) +
+    lab('Tổng giá trị đơn (không ship)', false, money('total')) +
+    lab('Giá trị chênh đơn đổi', false, money('diffExchange')) +
+    lab('Mô tả', false, area('description', 2), true) +
+    '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">Người theo dõi<div id="knf-follow">' + _knfFollowHtml() + '</div></div></div>' +
+    '<div id="knf-err" style="color:#b91c1c;font-size:12px;min-height:18px;margin-top:8px">' + E(f.err) + '</div>' +
+    '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="_knfCancel()">Huỷ</button><button id="knf-save" class="btn primary" onclick="_knfSave()"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? '⏳ Đang tạo…' : 'Tạo nhiệm vụ') + '</button></div></div>';
+}
+function _knfRender(){ _knModal(_knfHtml(), { wide: 640 }); }
+function _knOpenCreate(){
+  if (!_knf) _knf = _knfBlank();
+  _knfRender();
+  var t = document.getElementById('knf-phone'); if (t && t.focus) t.focus();
+}
+function _knfCancel(){ _knf = null; _knModalClose(); }
+function _knfOpenNow(){ return !!document.getElementById('knf-save'); }
+async function _knfSave(){
+  var f = _knf; if (!f || f.busy) return;
+  f.err = _knfValidate(f);
+  if (f.err){ _knfRender(); return; }
+  if (!f.refKey) f.refKey = 'kn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  f.busy = true; _knfRender();
+  var d = null, err = '';
+  try { d = await _knPost('kenhSave', { refKey:f.refKey, order:_knfPayload(f) }); }
+  catch(e){ err = 'Lỗi kết nối: ' + (e && e.message || e) + '. Bấm "Tạo nhiệm vụ" lại (không bị tạo trùng).'; }
+  f.busy = false;
+  if (d && d.ok && d.order){
+    if (_knf === f){ _knf = null; if (_knfOpenNow()) _knModalClose(); }
+    // Đơn mới phải nhìn thấy ngay: bỏ lọc kênh khác / chữ tìm, nới ngày đến hôm nay.
+    if (_kn.kenh && _kn.kenh !== d.order.kenh) _kn.kenh = '';
+    _kn.q = ''; if (_kn.to && _kn.to < _knToday()) _kn.to = _knToday();
+    _knToast('✓ Đã tạo nhiệm vụ ' + (d.order.maBoDem || d.order.id));
+    _knLoad(); return;
+  }
+  f.err = err || (d && (d.error || d.message)) || 'Không tạo được (GAS chưa deploy kenhSave?).';
+  if (_knf === f && _knfOpenNow()) _knfRender(); else _knToast('❌ ' + f.err);
 }

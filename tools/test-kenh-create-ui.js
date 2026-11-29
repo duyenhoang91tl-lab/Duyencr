@@ -1,77 +1,57 @@
-#!/usr/bin/env node
-// Test form TẠO NHIỆM VỤ MỚI của Đơn các kênh (js/100-b-kenh-create.js, cần js/100-a nạp trước): đủ trường như Base, nhập tiền kiểu 14tr5, kiểm tra, chống bấm 2 lần, payload gửi GAS.
+// Test hộp "Tạo nhiệm vụ mới" (js/100-b-kenh-create.js): kiểm lỗi, payload khớp server thật (_kenhNormalize_), chống tạo trùng, giữ bản nháp.
 // Chạy: node tools/test-kenh-create-ui.js -> "ALL KENH CREATE UI TESTS PASSED".
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
-const els = {}; const el = id => (els[id] = els[id] || { id, innerHTML: '', style: {}, value: '', textContent: '', disabled: false, focus() {} });
-const posts = [], gets = [], toasts = []; let saveDelay = 0, saveResp = null;
-const w = { gsUrl: 'https://gs/exec', toast: m => toasts.push(m), registerExtraTab() {}, currentUser: { name: 'Hoa', username: 'hoa' }, localStorage: { getItem: () => 'TOK' },
-  document: { activeElement: null, getElementById: id => els[id] || (id.startsWith('knf-') || id === 'kn-modal' ? el(id) : null), createElement: () => el('kn-modal'), body: { appendChild() {} } },
-  fetch: async (u, o) => {
-    if (o && o.method === 'POST') { const b = JSON.parse(o.body); posts.push(b); if (saveDelay) await new Promise(r => setTimeout(r, saveDelay)); return { json: async () => saveResp || ({ ok: true, order: { id: '100005', maBoDem: '5T11/2026', kenh: b.order.kenh } }) }; }
-    gets.push(u); if (/action=users/.test(u)) return { json: async () => ({ users: [{ username: 'ketoan1', name: 'Kế toán Oanh' }, { username: 'hoa', name: 'Hoa' }] }) };
-    return { json: async () => ({ ok: true, scope: 'all', stages: [], channels: [{ name: 'Page HT3', count: 1 }, { name: 'Zalo cá nhân', count: 0 }], orders: [] }) };
-  }, Math, Date, Number, String, Object, JSON, isFinite, isNaN, setTimeout, console, encodeURIComponent, Promise, Array, parseInt, RegExp };
+const root = path.join(__dirname, '..'), R = p => fs.readFileSync(path.join(root, p), 'utf8');
+const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } console.log('OK   ' + m); };
+const fnSrc = (src, name) => { const i = src.indexOf('function ' + name + '('); if (i < 0) throw new Error('khong thay ' + name); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
+// server thật
+const gas = R('gas_v13.js'), g = {};
+vm.createContext(g);
+vm.runInContext("var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];" + ['_kenhList_', '_crmStr_', '_crmNum_', 'normPhone_', '_kenhNormalize_'].map(n => fnSrc(gas, n)).join('\n'), g);
+const els = {}; const el = id => (els[id] = els[id] || { id, innerHTML: '', style: {}, value: '', textContent: '', focus() {} });
+let modal = null, posts = [], toasts = [], gets = 0, reply = null;
+const doc = { getElementById: id => id === 'kn-modal' ? modal : id === 'knf-save' ? (modal && /id="knf-save"/.test(modal.innerHTML) ? el(id) : null) : /^knf-|^xt-wrap/.test(id) ? el(id) : null,
+  createElement: () => ({ style: {}, innerHTML: '' }), body: { appendChild(o) { modal = o; o.parentNode = { removeChild() { modal = null; } }; } } };
+const w = { gsUrl: 'https://gs/exec', toast: m => toasts.push(m), registerExtraTab: () => {}, localStorage: { getItem: () => 'TOK' }, document: doc,
+  currentUser: { name: 'Hoa' }, accounts: [{ username: 'hoa', name: 'Hoa' }, { username: 'nam', name: 'Nam <b>' }, { username: 'off', name: 'Nghỉ', active: false }, { username: 'demo1', name: 'Test', role: 'demo' }],
+  fetch: async (u, o) => { if (o && o.method === 'POST') { posts.push(JSON.parse(o.body)); const r = typeof reply === 'function' ? reply() : reply; return { json: async () => r }; } gets++; return { json: async () => ({ ok: true, stages: ['Tiếp nhận đơn'], channels: [], orders: [] }) }; },
+  Math, Date, Number, String, Object, JSON, isFinite, setTimeout, console, encodeURIComponent, Promise, Array, parseInt };
 w.window = w; vm.createContext(w);
-['js/100-a-kenh-board.js', 'js/100-b-kenh-create.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), w));
-const run = c => vm.runInContext(c, w), flush = (n) => new Promise(r => setTimeout(r, n || 8));
-const P = v => run('_knParseMoney(' + JSON.stringify(v) + ')');
+vm.runInContext(fnSrc(R('js/05-fn-saveeditphone.js'), 'normPhone'), w);
+vm.runInContext(R('js/100-a-kenh-board.js'), w); vm.runInContext(R('js/100-b-kenh-create.js'), w);
+const run = c => vm.runInContext(c, w), flush = () => new Promise(r => setTimeout(r, 5));
 (async () => {
-  // 1) nhập tiền kiểu Base
-  const cases = [['15tr', 15000000], ['14tr5', 14500000], ['14tr540', 14540000], ['2tr250', 2250000], ['1,5tr', 1500000], ['1.5tr', 1500000], ['500k', 500000], ['2k5', 2500], ['2.250.000', 2250000], ['2,250,000', 2250000], ['1500000', 1500000], ['15 triệu', 15000000], [' 40k ', 40000], ['', 0], ['-500k', -500000], ['−1tr', -1000000], ['1.000.000đ', 1000000]];
-  cases.forEach(([i, o]) => ok(P(i) === o, 'parse "' + i + '" = ' + o + ' (được ' + P(i) + ')'));
-  ['abc', '12ab', '1.5', 'tr5'].forEach(x => ok(isNaN(P(x)), 'không hiểu "' + x + '" → NaN'));
-  // ví dụ trong ảnh Base: đơn gốc 15tr giảm 500k còn 14tr5 + ship 40k → tổng giá trị (ko ship) 14tr500k
-  ok(P('14tr5') === P('14.500.000') && P('14tr5') === P('15tr') - P('500k'), 'ví dụ Base: 15tr − 500k = 14tr5 = 14.500.000');
-  // 2) mở form: đủ trường như ảnh Base
-  run("_kn.data = { channels:[{name:'Page HT3',count:1},{name:'Zalo cá nhân',count:0}], phanLoai:['Thanh toán toàn bộ','Cọc trước','Thu COD'], stages:[], orders:[] }");
-  w._knOpenCreate(); await flush();
-  const h = els['kn-modal'].innerHTML;
-  ['TẠO NHIỆM VỤ MỚI', 'SĐT Khách hàng viết liền tiếp', '0987181670', 'Tên nhiệm vụ', 'Kênh bán', 'Sale bán', 'Chọn nhiều nếu chung đơn', 'Sản phẩm order', 'Phân loại', 'Giá trị cọc đơn hàng (số tiền ck)', 'Tổng giá trị đơn hàng (ko ship)', 'Giá trị chênh của đơn đổi', 'TIẾP NHẬN ĐƠN', 'Hình ảnh chuyển khoản', 'Mô tả nhiệm vụ', 'Người theo dõi', 'Tài liệu đính kèm', 'Bỏ qua', 'Tạo nhiệm vụ mới', 'Thanh toán toàn bộ', 'Cọc trước', 'Thu COD']
-    .forEach(t => ok(h.indexOf(t) >= 0, 'form có mục "' + t + '"'));
-  ok(/value="Hoa"|>Hoa </.test(h) && run("_knf.sales.join()") === 'Hoa', 'Sale mặc định = người đang đăng nhập');
-  ok(/Page HT3/.test(h) && /Zalo cá nhân/.test(h) === true, 'ô Kênh bán gợi ý các kênh có sẵn');
-  ok(gets.some(u => /action=users/.test(u)) && /Kế toán Oanh/.test(els['kn-modal'].innerHTML), 'tải danh sách tài khoản để gợi ý Sale/Người theo dõi');
-  // 3) kiểm tra từng lỗi (client)
-  const chk = (patch) => run('(function(){var f=Object.assign(_knFormBlank(),{phone:"0987181670",kenh:"Page HT3",sales:["hoa"],product:"Nhẫn",phanLoai:"Cọc trước",deposit:"1tr",total:"14tr5",diff:""},' + JSON.stringify(patch) + ');return _knFormCheck(f);})()');
-  ok(chk({}) === '', 'dữ liệu đủ → hợp lệ');
-  ok(/SĐT/.test(chk({ phone: '098718' })) && /SĐT/.test(chk({ phone: '' })), 'SĐT sai/thiếu');
-  ok(chk({ phone: '0987 181.670' }) === '' && chk({ phone: '+84987181670' }) === '', 'SĐT có khoảng trắng/chấm/+84 vẫn nhận');
-  ok(/Kênh/.test(chk({ kenh: ' ' })) && /Sale/.test(chk({ sales: [] })) && /Sản phẩm/.test(chk({ product: '' })) && /Phân loại/.test(chk({ phanLoai: '' })), 'thiếu kênh/sale/sản phẩm/phân loại');
-  ok(/cọc/.test(chk({ deposit: '' })) && /cọc/.test(chk({ deposit: 'xx' })) && /Tổng/.test(chk({ total: '' })) && /chênh/.test(chk({ diff: 'abc' })), 'thiếu/sai số tiền');
-  ok(/không được lớn hơn/.test(chk({ deposit: '20tr' })) && chk({ deposit: '14tr540', phanLoai: 'Thanh toán toàn bộ' }) === '', 'cọc > tổng bị chặn, trừ Thanh toán toàn bộ (CK gồm ship)');
-  // 4) tự điền cọc theo phân loại
-  w._knOpenCreate(); await flush();
-  w._knFSet('total', '14tr5'); w._knFSet('phanLoai', 'Thanh toán toàn bộ'); w._knPhanLoaiChanged();
-  ok(run('_knf.deposit') === '14500000', 'Thanh toán toàn bộ → CK tự = tổng');
-  w._knFSet('phanLoai', 'Thu COD'); w._knPhanLoaiChanged(); ok(run('_knf.deposit') === '0', 'Thu COD → CK = 0');
-  w._knFSet('phanLoai', 'Cọc trước'); w._knPhanLoaiChanged(); w._knFSet('deposit', '1tr'); w._knFSet('total', '15tr');
-  ok(run('_knf.deposit') === '1tr' && /14\.000\.000đ/.test(els['knf-rest'] ? els['knf-rest'].innerHTML : ''), 'đã tự gõ CK thì không bị ghi đè; hiện "còn phải thu COD" = tổng − cọc');
-  // 5) chips Sale / người theo dõi
-  w._knChipAdd('sales', 'minhquach1995'); w._knChipAdd('sales', 'MINHQUACH1995'); w._knChipAdd('sales', '  '); ok(run('_knf.sales.join("|")') === 'Hoa|minhquach1995', 'thêm sale (không trùng, bỏ rỗng)');
-  w._knChipDel('sales', 0); ok(run('_knf.sales.join("|")') === 'minhquach1995', 'xoá sale');
-  w._knChipAdd('followers', 'ketoan1'); ok(run('_knf.followers.join()') === 'ketoan1', 'thêm người theo dõi');
-  // 6) lưu: payload, chống bấm 2 lần, đóng form + tải lại bảng
-  w._knFSet('phone', '0987 181.670'); w._knFSet('kenh', 'Page HT3'); w._knFSet('product', 'Chị Lan - nhẫn bạc'); w._knFSet('diff', '-200k'); w._knFSet('description', 'khách gấp');
-  saveDelay = 30; const ref = run('_knf.refKey'); const loads0 = gets.filter(u => /action=kenhBoard/.test(u)).length;
-  const p1 = w._knFormSave(); const p2 = w._knFormSave(); await Promise.all([p1, p2]); await flush(40);
-  ok(posts.length === 1, 'bấm Lưu 2 lần liên tiếp chỉ gửi 1 lần');
-  const o = posts[0].order;
-  ok(posts[0].action === 'kenhSave' && posts[0].token === 'TOK' && posts[0].refKey === ref && /^kn-/.test(ref), 'gửi POST kenhSave kèm token + refKey cố định');
-  ok(o.phone === '0987181670' && o.kenh === 'Page HT3' && o.saleName === 'minhquach1995' && o.phanLoai === 'Cọc trước' && o.deposit === 1000000 && o.total === 15000000 && o.diffExchange === -200000 && o.description === 'khách gấp' && o.followers.join() === 'ketoan1', 'payload đúng: SĐT sạch, tiền ra số, chênh âm, người theo dõi: ' + JSON.stringify(o));
-  ok(run('_knf') === null && /Đã tạo nhiệm vụ 5T11\/2026/.test(toasts[toasts.length - 1]), 'tạo xong: đóng form + báo mã bộ đếm');
-  ok(gets.filter(u => /action=kenhBoard/.test(u)).length === loads0 + 1, 'tạo xong tải lại bảng');
-  ok(run('_kn.lastKenh') === 'Page HT3', 'nhớ kênh vừa chọn cho lần tạo sau');
-  w._knOpenCreate(); ok(run('_knf.kenh') === 'Page HT3', 'mở form mới tự điền kênh lần trước');
-  // 7) mở chi tiết nếu B4 đã có
-  run('var _det=[]; function _knOpenDetail(id){ _det.push(id); }');
-  w._knFSet('phone', '0987181670'); w._knFSet('product', 'x'); w._knFSet('phanLoai', 'Thu COD'); w._knPhanLoaiChanged(); w._knFSet('total', '1tr');
-  await w._knFormSave(); await flush(); ok(run('_det.join()') === '100005', 'tạo xong thì mở chi tiết đơn (khi có B4)');
-  // 8) lỗi server: giữ form + dữ liệu đã nhập
-  saveResp = { ok: false, error: 'Chua chon Kenh ban.' }; w._knOpenCreate(); w._knFSet('phone', '0987181670'); w._knFSet('kenh', 'K'); w._knFSet('product', 'x'); w._knFSet('phanLoai', 'Thu COD'); w._knPhanLoaiChanged(); w._knFSet('total', '1tr');
-  await w._knFormSave(); await flush();
-  ok(run('_knf') !== null && /Chua chon Kenh ban/.test(els['kn-modal'].innerHTML) && run('_knf.busy') === false && run('_knf.product') === 'x', 'server từ chối → form giữ nguyên, hiện lỗi, bấm lại được');
-  // 9) chống chèn HTML
-  w._knFSet('product', '<img src=x onerror=alert(1)>'); w._knFormRender(); ok(els['kn-modal'].innerHTML.indexOf('<img src=x') < 0, 'thoát HTML trong ô sản phẩm');
+  run("_kn.data = { stages:['Tiếp nhận đơn'], channels:[{name:'Page HT3',count:1}], phanLoai:['Thanh toán toàn bộ','Cọc trước','Thu COD'], orders:[] }; _kn.kenh = 'Zalo'");
+  w._knOpenCreateSafe();
+  let h = modal.innerHTML;
+  ok(['Tên nhiệm vụ (SĐT khách)', 'Kênh bán', 'Sale bán', 'Sản phẩm order', 'Phân loại', 'Giá trị cọc', 'Tổng giá trị đơn (không ship)', 'Giá trị chênh đơn đổi', 'Mô tả', 'Người theo dõi'].every(t => h.includes(t)), 'đủ các trường của form Base');
+  ok(w._knf.saleName === 'Hoa' && w._knf.kenh === 'Zalo', 'điền sẵn Sale = mình, Kênh = kênh đang lọc');
+  ok(h.includes('Page HT3') && h.includes('Nam &lt;b&gt;') && !h.includes('Nghỉ') && !h.includes('value="demo1"'), 'gợi ý kênh + người đang hoạt động (đã thoát HTML, bỏ tài khoản nghỉ/test)');
+  // định dạng tiền
+  ok(w._knMoneyText('2250000') === '2.250.000' && w._knMoneyText('-500000', true) === '-500.000' && w._knMoneyText('-500000') === '500.000' && w._knMoneyVal('-500.000') === -500000, 'tiền có dấu chấm; chỉ ô chênh đổi nhận số âm');
+  // validate
+  const base = { phone: '0943 028 399', custName: 'Lan', kenh: 'Page HT3', saleName: 'Hoa, Nam', product: 'Vòng', phanLoai: 'Cọc trước', total: '2.250.000', deposit: '1.000.000', diffExchange: '-100.000', description: 'm', followers: ['nam'] };
+  const bad = [['phone', '', /điện thoại/], ['kenh', ' ', /Kênh/], ['saleName', '', /Sale/], ['product', '', /Sản phẩm/], ['phanLoai', '', /Phân loại/], ['deposit', '3.000.000', /cọc/]];
+  ok(bad.every(([k, v, re]) => re.test(w._knfValidate(Object.assign({}, base, { [k]: v })))), 'chặn thiếu SĐT/kênh/sale/sản phẩm/phân loại, cọc > tổng');
+  ok(w._knfValidate(base) === '' && w._knfValidate(Object.assign({}, base, { phanLoai: 'Thanh toán toàn bộ', deposit: '3.000.000' })) === '', 'dữ liệu đúng qua; thanh toán toàn bộ không chặn cọc');
+  const n = g._kenhNormalize_(w._knfPayload(base), false);
+  ok(!n.error && n.v.phone === '0943028399' && n.v.total === 2250000 && n.v.deposit === 1000000 && n.v.diffExchange === -100000 && n.v.followers === 'nam' && n.v.saleName === 'Hoa, Nam', 'payload được server thật _kenhNormalize_ nhận đúng');
+  // lưu: thiếu → không gửi
+  await w._knfSave(); ok(posts.length === 0 && /điện thoại/.test(modal.innerHTML), 'thiếu dữ liệu: không gọi máy chủ, báo tại chỗ');
+  // bản nháp giữ khi đóng nhầm
+  Object.assign(w._knf, base); w._knfFollow('nam'); ok(w._knf.followers.length === 1, 'không thêm trùng người theo dõi');
+  w._knModalClose(); w._knOpenCreate(); ok(modal.innerHTML.includes('0943 028 399') && w._knf.product === 'Vòng', 'bấm ra ngoài rồi mở lại: còn bản nháp');
+  // lỗi server → giữ refKey; thử lại cùng refKey
+  reply = { ok: false, error: 'Khong co quyen' }; await w._knfSave();
+  ok(posts[0].action === 'kenhSave' && posts[0].token === 'TOK' && posts[0].refKey && /Khong co quyen/.test(modal.innerHTML) && !w._knf.busy, 'server báo lỗi: hiện lỗi, giữ form');
+  reply = () => { throw new Error('mat mang'); }; await w._knfSave(); ok(posts[1].refKey === posts[0].refKey && /không bị tạo trùng/.test(modal.innerHTML), 'mất mạng rồi thử lại: cùng refKey');
+  // bấm đúp khi đang gửi
+  let release; reply = null; const orig = w.fetch; w.fetch = async (u, o) => { if (o && o.method === 'POST') { posts.push(JSON.parse(o.body)); return new Promise(r => { release = () => r({ json: async () => ({ ok: true, order: { id: '100005', maBoDem: '5T11/2026', kenh: 'Page HT3' } }) }); }); } return orig(u, o); };
+  const g0 = gets, p1 = w._knfSave(); w._knfSave(); ok(posts.length === 3 && /Đang tạo/.test(modal.innerHTML), 'bấm đúp: chỉ gửi 1 lần');
+  release(); await p1; await flush();
+  ok(w._knf === null && modal === null && /5T11\/2026/.test(toasts.pop()) && gets === g0 + 1 && w._kn.kenh === '', 'tạo xong: đóng hộp, báo mã, tải lại bảng, bỏ lọc kênh khác');
+  w._knOpenCreate(); ok(w._knf.phone === '' && w._knf.refKey === '', 'lần sau là form trống');
+  Object.assign(w._knf, base); w._knfCancel(); ok(w._knf === null && modal === null, 'Huỷ: xoá nháp');
+  ok(/js\/100-a-kenh-board\.js[\s\S]*js\/100-b-kenh-create\.js\?v=/.test(R('index.html')), 'index.html nạp 100-b sau 100-a');
   console.log('ALL KENH CREATE UI TESTS PASSED');
-})();
+})().catch(e => { console.error('FAIL (exception): ' + (e && e.stack || e)); process.exit(1); });

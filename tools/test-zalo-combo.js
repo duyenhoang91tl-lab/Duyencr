@@ -16,6 +16,12 @@ ok(/throw new Error\('GAS_NO_COMBO'\)/.test(src) && /GAS_NO_FLAT\|GAS_NO_CTKM\|G
 ok(/<div id="zaib-combo"><\/div>\s*<div id="zaib-dyn">/.test(src), 'HTML: #zaib-combo nam ngoai #zaib-dyn (renderBuilderDynZai_ khong xoa)');
 ok(/if \(_zaiComboRows === null && !_zaiComboLoading\) loadCombosZai_\(\);/.test(src), 'initBuilderZai_ tai combo 1 lan');
 ok(/filter\(\(r\) => r && r\.usable\)/.test(src), 'chi giu combo DANG AP DUNG (usable)');
+// ---- ANH COMBO (parity voi Pancake 08f838b): proxy GET_COMBO_IMAGE + dan anh vao o chat bang paste ----
+ok(/type === 'GET_COMBO_IMAGE'\) \{[\s\S]{0,260}\^\[A-Za-z0-9_-\]\{15,\}\$[\s\S]{0,260}action=comboImage&id=/.test(src), 'proxy: GET_COMBO_IMAGE kiem dinh dang ID (>=15 ky tu) roi goi GAS action=comboImage');
+ok(/GAS chưa lên bản có ảnh combo/.test(src) && /ảnh combo\|Máy chủ không trả dữ liệu ảnh/.test(src), 'GAS cu (chua co comboImage): thong bao ro, khong bi doi thanh "Loi API" chung');
+{ const i = src.indexOf('async function sendComboImagesZai_'); const body = src.slice(i, i + 1900);
+  ok(i > 0 && /findZaloComposeInput_\(\)/.test(body) && /new ClipboardEvent\('paste'/.test(body) && /new DataTransfer\(\)/.test(body), 'content: sendComboImagesZai_ dan anh vao o chat Zalo bang paste (DataTransfer nhieu file)');
+  ok(!/clickZaloSendOrEnter_|\.click\(\)/.test(body), 'KHONG tu bam Gui — chi dan anh, CS kiem tra roi gui'); }
 // Y DINH: manifest da duoc bump khi them combo. KHONG ghim cung dung 1 so (truoc day === 2026.11.18.1 nen moi lan bump phien ban Zalo deu lam test do) — chi doi KHONG CU HON moc do.
 const _zv = (/"version":\s*"([\d.]+)"/.exec(fs.readFileSync(__dirname + '/../extension-zalo/manifest.json', 'utf8')) || [, '0'])[1].split('.').map(Number);
 const _zmin = [2026, 11, 18, 1]; let _zcmp = 0; for (let i = 0; i < 4 && !_zcmp; i++) _zcmp = Math.sign((_zv[i] || 0) - _zmin[i]);
@@ -28,12 +34,12 @@ const dom = new JSDOM('<body><div id="zaib-combo"></div></body>');
 const { document } = dom.window;
 const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');   // y nhu escHtml cua Zalo: KHONG escape dau nhay
 const _zaiLocalStripVN_ = s => String(s).replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const cart = []; let status = '';
+const cart = []; let status = ''; const sent = [];
 const addToCartZai_ = (it) => cart.push(it);
 const _zaiCartStatus_ = (t) => { status = t; };
-const body = [cst('_zaiItemFold_'), cst('escAttrZai_'), cst('_zaiComboVndOf_'), cst('_zaiFmtVnd_'), fn('_zaiComboMatches_'), fn('renderBuilderCombosZai_'), fn('addComboToCartZai_'),
+const body = [cst('_zaiItemFold_'), cst('escAttrZai_'), cst('_zaiComboVndOf_'), cst('_zaiFmtVnd_'), fn('_zaiComboMatches_'), fn('_zaiComboImgIds_'), fn('renderBuilderCombosZai_'), fn('addComboToCartZai_'),
   'return { setRows: (r) => { _zaiComboRows = r; }, setQ: (q) => { _zaiBld.q = q; }, render: renderBuilderCombosZai_, match: _zaiComboMatches_, add: addComboToCartZai_ };'].join('\n');
-const api = new Function('document', 'escHtml', '_zaiLocalStripVN_', 'addToCartZai_', '_zaiCartStatus_', 'let _zaiComboRows = null; let _zaiBld = { q: "" };\n' + body)(document, escHtml, _zaiLocalStripVN_, addToCartZai_, _zaiCartStatus_);
+const api = new Function('document', 'escHtml', '_zaiLocalStripVN_', 'addToCartZai_', '_zaiCartStatus_', '_zaiGetComboImageFile_', 'sendComboImagesZai_', '_copyComboImageZai_', 'let _zaiComboRows = null; let _zaiBld = { q: "" };\n' + body)(document, escHtml, _zaiLocalStripVN_, addToCartZai_, _zaiCartStatus_, () => Promise.reject(new Error('stub')), (c) => { sent.push(c.code); }, () => {});
 
 const combos = [
   { code: 'CB1', name: 'Combo Tỳ hưu đôi', priceVnd: 850000, usable: true, statusLabel: '✅ Đang áp dụng', keywords: 'ty huu cap', itemsText: '2 x Tỳ hưu', note: 'Tặng dây',
@@ -81,4 +87,21 @@ ok(/Đã thêm combo/.test(status), 'bao da them');
 cart.length = 0; api.add(combos[2], 1);
 ok(cart.length === 0 && /thiếu món hoặc giá/.test(status), 'combo thieu mon/gia → bao loi, khong them');
 
+// ── ẢNH COMBO: nút "📷 Gửi N ảnh" + dải ảnh nhỏ chỉ khi combo có ảnh Drive; bấm nút → sendComboImagesZai_(combo) ──
+{
+  const ID1 = '1AbCdEfGhIjKlMnOpQrSt', ID2 = '1ZyXwVuTsRqPoNmLkJiHg';
+  const withImg = { code: 'CBI', name: 'Combo ảnh', priceVnd: 500000, usable: true, statusLabel: '', keywords: '', itemsText: '', note: '', items: [{ name: 'Nhẫn', qty: 1 }],
+    images: ['https://drive.google.com/thumbnail?id=' + ID1 + '&sz=w600', 'https://drive.google.com/thumbnail?id=' + ID2 + '&sz=w600', 'https://example.com/x.jpg'] };
+  api.setRows([withImg, combos[1]]); api.setQ(''); api.render();
+  const host2 = document.getElementById('zaib-combo');
+  const sendBtns = host2.querySelectorAll('.zaib-combo-send');
+  ok(sendBtns.length === 1 && /Gửi 2 ảnh/.test(sendBtns[0].textContent), 'combo co anh -> nut "Gui 2 anh" (link ngoai Drive bi bo); combo khong anh -> khong co nut: ' + sendBtns.length);
+  const strip = host2.querySelectorAll('.zaib-combo-img');
+  ok(strip.length === 2 && strip[0].getAttribute('data-id') === ID1 && strip[1].getAttribute('data-id') === ID2, 'dai anh nho dung 2 o, dung id');
+  sendBtns[0].click(); ok(sent.join() === 'CBI', 'bam nut -> goi sendComboImagesZai_ dung combo: ' + sent.join());
+  // an toan: ma combo co dau " + onmouseover khong chen duoc thuoc tinh vao nut gui anh / o anh
+  const evil = { code: 'X" onmouseover="alert(1)', name: 'E', priceVnd: 1000, usable: true, items: [{ name: 'a', qty: 1 }], images: ['https://drive.google.com/thumbnail?id=' + ID1] };
+  api.setRows([evil]); api.render();
+  ok(host2.querySelectorAll('[onmouseover]').length === 0 && host2.querySelector('.zaib-combo-send').getAttribute('data-code') === evil.code, 'ma combo chua dau " khong chen duoc onmouseover vao nut gui anh');
+}
 console.log(bad ? ('\n' + bad + ' LOI') : '\nTAT CA DAT'); process.exit(bad ? 1 : 0);
