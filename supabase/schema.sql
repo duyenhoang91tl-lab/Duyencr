@@ -473,6 +473,8 @@ where c.phone is not null and c.phone <> '';
 create or replace function sb_care_full() returns jsonb language sql stable security invoker as $$
   select coalesce(jsonb_agg(to_jsonb(v) order by v."phone"), '[]'::jsonb) from care_obj_v v
 $$;
+-- Hàm mới mặc định cấp EXECUTE cho PUBLIC (gồm cả anon) nên `revoke ... from anon` một mình không đủ -> thu hồi thêm từ PUBLIC (cùng cách đã dùng cho sb_blob_get ở mục 10, service_role vẫn gọi được).
+revoke all on function sb_care_full() from public;
 
 -- Chặn anon/authenticated (Supabase mặc định cấp quyền cho 2 vai này trên mọi object public). Chỉ service_role (GAS/Worker) được dùng.
 -- Bọc DO + kiểm tra role tồn tại: workflow deploy-supabase chạy file này trên Postgres TRẦN (không có role anon/authenticated) để kiểm cú pháp.
