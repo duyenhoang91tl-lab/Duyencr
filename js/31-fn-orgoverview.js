@@ -115,11 +115,41 @@ async function _ovLoad(refresh){
     var d = await r.json();
     if (!d || d.ok === false || d.error) throw new Error((d && d.error) || 'Không có dữ liệu trả về');
     if (d.deptList && d.deptList.length && typeof DEPT_LIST !== 'undefined') DEPT_LIST = d.deptList;
-    _ov.data = d; _ov.key = key; _ov.mem[key] = { t: Date.now(), d: d }; _ov.dept = ''; _ov.team = ''; _ovRender();
+    // Bản "cũ" (máy chủ trả ngay số liệu gần nhất, không tính lại): vẫn lưu tạm nhưng chỉ ~1 phút để lần sau kiểm tra lại; số mới được kéo về nền (bên dưới).
+    _ov.data = d; _ov.key = key; _ov.mem[key] = { t: d.stale ? Date.now() - 240000 : Date.now(), d: d }; _ov.dept = ''; _ov.team = ''; _ovRender();
+    if (d.stale && !refresh) _ovBgRefresh_(from, to, key);
   } catch (e) {
+    // Đang có số liệu cũ trên màn hình mà lần cập nhật bị lỗi/quá lâu (vd Cloudflare cắt 100 s): GIỮ số cũ, không đè bằng thông báo lỗi.
+    // Apps Script vẫn tính xong và lưu cache ⇒ hỏi lại sau ~70 giây sẽ ra số mới.
+    if (_ov.data && _ov.key === key) {
+      if (typeof toast === 'function') toast('Số liệu mới đang được tính — giữ số hiện tại, sẽ tự cập nhật.');
+      setTimeout(function(){ if (_ov.key === key && document.getElementById('ov-body')) _ovLoad(false); }, 70000);
+      return;
+    }
     // NGUYÊN NHÂN GỐC: người dùng thường thấy nguyên lỗi máy ("Cannot read properties…", "deploy bản GAS") và không có gì để bấm. Nay: câu thường + nút Thử lại; chi tiết kỹ thuật chỉ admin thấy.
     body.innerHTML = _ovErrorHtml_(e, _ovIsAdmin());
   } finally { if (timer) clearTimeout(timer); _ov.busy = false; }
+}
+// Cập nhật NỀN sau khi đã hiện số liệu cũ: gọi refresh=1 (có thể 50–100 s). Bị cắt/lỗi thì im lặng chờ ~70 s rồi hỏi lại (máy chủ đã tính xong và lưu cache).
+function _ovApplyFresh_(d, key){
+  if (!d || d.ok === false || d.error || d.stale) return false;
+  if (!document.getElementById('ov-body')) return true;
+  _ov.mem[key] = { t: Date.now(), d: d };
+  if (_ov.key === key && !_ov.busy) { _ov.data = d; _ovRender(); }
+  return true;
+}
+function _ovBgRefresh_(from, to, key){
+  if (_ov.bg || typeof gsUrl === 'undefined' || !gsUrl) return;
+  _ov.bg = true;
+  var sep = gsUrl.indexOf('?') > -1 ? '&' : '?', base = gsUrl + sep + 'action=orgOverview&from=' + from + '&to=' + to;
+  var ask = function(refresh){
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null, timer = ac ? setTimeout(function(){ ac.abort(); }, 150000) : null;
+    return fetch(base + (refresh ? '&refresh=1' : ''), { redirect: 'follow', signal: ac ? ac.signal : undefined }).then(function(r){ return r.json(); }).finally(function(){ if (timer) clearTimeout(timer); });
+  };
+  ask(true).then(function(d){ if (!_ovApplyFresh_(d, key)) throw new Error('chua co so moi'); })
+    .catch(function(){ return new Promise(function(res){ setTimeout(res, 70000); }).then(function(){ return ask(false); }).then(function(d){ _ovApplyFresh_(d, key); }); })
+    .catch(function(){ /* không làm phiền người dùng: số cũ vẫn dùng được */ })
+    .finally(function(){ _ov.bg = false; });
 }
 function _ovErrorHtml_(e, isAdmin){
   var slow = !!e && e.name === 'AbortError', detail = String(e && e.message || e || '');
@@ -165,7 +195,7 @@ function _ovRender(){
   var d = _ov.data, body = document.getElementById('ov-body'); if (!d || !body) return;
   try { if (typeof hsRender === 'function') hsRender(); } catch(e){}   // js/42: 4 thẻ + phân bổ giai đoạn + nguồn khách (theo cùng bộ lọc)
   var s = _ovScope(d), c = s.company || {}, h = '';
-  var sc = document.getElementById('ov-scope'); if (sc) sc.textContent = '· ' + s.label + ' · ' + d.from + ' → ' + d.to + ' (' + d.days + ' ngày)' + (d.cached ? ' · lưu tạm' : '');
+  var sc = document.getElementById('ov-scope'); if (sc) sc.textContent = '· ' + s.label + ' · ' + d.from + ' → ' + d.to + ' (' + d.days + ' ngày)' + (d.stale ? ' · số liệu cách đây ' + (d.staleAgeMin === null || d.staleAgeMin === undefined ? '?' : d.staleAgeMin) + ' phút — đang cập nhật…' : (d.cached ? ' · lưu tạm' : ''));
   if (s.mode === 'self') {
     var me = s.people[0];
     if (!me) { body.innerHTML = '<div style="color:var(--muted)">Chưa có số liệu cho tài khoản này trong kỳ (tên sale của tài khoản chưa khớp với báo cáo). Bấm ☰ Menu để vào các màn hình làm việc.</div>'; return; }
