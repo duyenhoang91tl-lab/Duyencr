@@ -25513,7 +25513,7 @@ var KENH_CMT_HEADERS_ = ['id', 'orderId', 'at', 'by', 'byName', 'kind', 'text', 
 var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơn', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'Hoàn thành', 'Thất bại'];
 var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
-var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1 };
+var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1, kenhFlow: 1 };
 var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1 };
 // Tep dinh kem (hinh chuyen khoan, tai lieu, anh trong binh luan): luu folder Drive 'CRM_DonKenh' (hoac Script Property KENH_FOLDER_ID), chia se 'ai co link xem' giong thu vien anh.
 var KENH_FILE_MAX_BYTES_ = 6 * 1024 * 1024, KENH_FILE_SLOTS_ = { transferImages: 'hình chuyển khoản', attachments: 'tài liệu' }, KENH_MAX_FILES_ = 20;
@@ -25625,9 +25625,54 @@ function _kenhChannels_(orders) {
   orders.forEach(function (o) { var k = String(o.kenh || '').trim(); if (k && !set[k]) { set[k] = 1; out.push(k); } });
   return out;
 }
+// ═══ B1 (2026-11-27): CAU HINH LUONG LEN DON — bo phan nao tham gia o tung giai doan ═══
+// Settings 'kenhFlow' (JSON, admin luu o Cau hinh -> Luong len don; setSetting_ tu ghi AuditLog):
+//   { stages: { '<giai doan>': { depts: ['<key phong ban>', ...] } }, moneyDept: '<key>', printDept: '<key>', approveDepts: ['<key>', ...] }
+// Key phong ban lay tu deptList (Settings 🏢 Phong ban); nguoi thuoc phong lay tu saleDepts {ten nguoi: key phong} (khop ten dang nhap / ten / bi danh cua tai khoan).
+// moneyDept = bo phan check tien (B3), printDept = bo phan in don (B9), approveDepts = bo phan DUYET yeu cau sua don sau khi da tao don (B8; quan ly + admin luon duoc duyet).
+// Chua cau hinh -> mac dinh: Tiep nhan don = phong 'sale', check tien = 'ketoan', con lai de trong (khong tu doan ai lam gi).
+function _kenhFlowKeys_(v) {
+  var seen = {}, out = [];
+  (Object.prototype.toString.call(v) === '[object Array]' ? v : []).forEach(function (k) { k = String(k == null ? '' : k).trim().slice(0, 40); if (k && !seen[k]) { seen[k] = 1; out.push(k); } });
+  return out;
+}
+function kenhFlowRead_() {
+  var raw = null;
+  try { var t = getSetting_('kenhFlow'); raw = t ? JSON.parse(String(t)) : null; } catch (e) { raw = null; }
+  var has = raw && typeof raw === 'object', st = has && raw.stages && typeof raw.stages === 'object' ? raw.stages : {}, out = { stages: {}, moneyDept: '', printDept: '', approveDepts: [] };
+  KENH_STAGES_.forEach(function (name) {
+    if (KENH_FINAL_[name]) return;
+    var v = st[name]; out.stages[name] = _kenhFlowKeys_(v && v.depts ? v.depts : v);
+  });
+  if (!has) { out.stages[KENH_STAGES_[0]] = ['sale']; out.moneyDept = 'ketoan'; return out; }
+  out.moneyDept = String(raw.moneyDept == null ? '' : raw.moneyDept).trim().slice(0, 40);
+  out.printDept = String(raw.printDept == null ? '' : raw.printDept).trim().slice(0, 40);
+  out.approveDepts = _kenhFlowKeys_(raw.approveDepts);
+  return out;
+}
+// Nguoi (tai khoan) thuoc 1 phong ban: [{username, name}] — theo saleDepts, khop ten dang nhap / ten / bi danh. Chi lay tai khoan con hoat dong neu co co khoa.
+function _kenhDeptUsers_(deptKey, users, sd) {
+  deptKey = String(deptKey || ''); if (!deptKey) return [];
+  users = users || readUsers_(getCrmSS_().getSheetByName(SH_USER)); sd = sd || readSaleDepts_();
+  var want = {}; Object.keys(sd.byNorm).forEach(function (k) { if (sd.byNorm[k].key === deptKey) want[k] = 1; });
+  var out = [], seen = {};
+  users.forEach(function (u) {
+    if (u.active === false || u.locked === true) return;
+    var un = String(u.username || '').trim(); if (!un || seen[un.toLowerCase()]) return;
+    var names = [u.username, u.name].concat(u.names || []);
+    for (var i = 0; i < names.length; i++) { var k = _normTxt_(String(names[i] || '')); if (k && want[k]) { seen[un.toLowerCase()] = 1; out.push({ username: un, name: String(u.name || un) }); return; } }
+  });
+  return out;
+}
+function _kenhFlowInfo_() {
+  var flow = kenhFlowRead_(), users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), sd = readSaleDepts_();
+  return { flow: flow, stages: KENH_STAGES_.filter(function (x) { return !KENH_FINAL_[x]; }),
+    depts: readDeptList_().map(function (d) { return { key: d.key, label: d.label, users: _kenhDeptUsers_(d.key, users, sd) }; }) };
+}
 function kenhDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
+    if (action === 'kenhFlow') { var fi = _kenhFlowInfo_(); fi.ok = true; fi.canEdit = _kenhIsAdmin_(a.user); return jsonOut_(fi); }   // cau hinh luong (moi tai khoan dang nhap doc duoc; chi admin luu qua setSetting)
     var sc = _crmScopeFor_(a.user), all = _kenhLoadAll_();
     if (action === 'kenhOrder') {
       var id = String(p && p.id || ''), o = all.orders.rows.filter(function (x) { return x.id === id; })[0];
