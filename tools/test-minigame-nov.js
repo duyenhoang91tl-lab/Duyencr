@@ -70,4 +70,13 @@ ok(tr3 && tr3.amount === Math.round((1109e6 + 865e6 + 710e6) * 0.001), 'base=tea
 settings.teamBonusCfg = undefined;
 const rep4 = vm.runInContext('teamBonusReport_', ctx)({ month: '2026-11', nocache: '1' }, { admin: true, seeAll: true, u: {} });
 ok(!rep4.rewards.some(r => r.kind === 'dayTarget') && rep4.rewards.some(r => r.kind === 'monthTarget'), 'mac dinh: khong co thuong DS ngay (tranh trung Bao cao G), van co thuong moc thang');
+// Thoi gian ap dung do admin dat: chi tinh DS tu 10/11 den 30/11 -> bo Hoa 03-04/11, Nam 05/11
+settings.teamBonusCfg = { programFrom: '2026-11-10', programTo: '2026-11-30' };
+const rep5 = vm.runInContext('teamBonusReport_', ctx)({ month: '2026-11', nocache: '1' }, { admin: true, seeAll: true, u: {} });
+const mt5 = {}; rep5.rewards.filter(r => r.kind === 'monthTarget').forEach(r => mt5[r.name] = r.amount);
+ok(mt5.Nam === 1.5e6 && mt5.Hoa === 7e5 && mt5.Mai === 7e5, 'ap dung tu 10/11: Nam 1,05 ty (bo 59tr) = 1,5tr; Hoa chi con 700tr (bo 165tr) = 700k (moc 600tr); Mai 710tr = 700k: ' + J(mt5));
+settings.teamBonusCfg = { programFrom: '2026-11-10', programTo: '2026-11-12' };
+const rep6 = vm.runInContext('teamBonusReport_', ctx)({ month: '2026-11', nocache: '1' }, { admin: true, seeAll: true, u: {} });
+const m6 = {}; rep6.monthTargets.forEach(x => m6[x.name] = x.revenue); const t6 = rep6.rewards.filter(r => r.kind === 'topRevenue');
+ok(m6.Nam === 1050e6 && m6.Hoa === 500e6 && !m6.Mai && t6.length === 1 && t6[0].amount === 1050000, 'khoang 10-12/11: Nam 1,05 ty (700+350), Hoa 500tr (12/11), Mai 0 (14/11 ngoai khoang); Top 1 DT = Nam 0,1% = 1.050.000: ' + J(m6));
 process.exit(fail ? 1 : 0);

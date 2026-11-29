@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 // 26/11/2026: trần cũ (15/11) đã bị VƯỢT từ lâu (js 107%, gzip 109%, 119/110 thẻ script) mà test KHÔNG nằm trong CI nên không ai hay → đặt lại ≈ +6% trên số đo hôm đó
 // (js 3.30 MB, gzip 1.05 MB, 119 thẻ, css 329 KB/86 KB gz, index 150 KB, 104 !important) và đưa vào .github/workflows/deploy-web.yml để có hiệu lực. Bản NÉN (thứ người dùng thật tải) kiểm riêng bằng tools/measure-load.js.
 // 28/11/2026: NÂNG trần jsGzip 1.110.000→1.180.000 và scriptTags 126→134 vì tính năng "Đơn các kênh" (bảng giai đoạn kiểu Base) thêm 6–7 file js/100-*.js (B2–B7, mỗi bước 1 file theo yêu cầu Duyên). Đã đo: file B2 làm gzip 1.113.445 (vượt trần cũ 0,3%), 127 thẻ script.
+// 28/11/2026 (B3): nâng thêm jsBytes 3.500.000→3.600.000 (đo 3.515.290 sau khi thêm js/100-a,b + code phiên khác); gzip/thẻ script vẫn trong trần.
 // 28/11/2026: NÂNG trần jsBytes 3.500.000→3.600.000: trước khi thêm ô gắn thẻ Pos (js/99-f, ~9 KB) tổng JS đã 3.499.809 (còn 191 byte).
 // 29/11/2026: NÂNG trần jsBytes 3.600.000→3.650.000: sau B4 "Đơn các kênh" tổng JS đã 3.587.912, còn B5–B8 (công việc, thảo luận, ảnh, thông báo) ≈ 30 KB.
 // 29/11/2026: NÂNG trần scriptTags 134→137: gộp "Đơn các kênh" B6 (js/100-e) với ô chọn ở Tạo đơn (js/99-f-crm-order-pick, phiên khác) thành 135 thẻ; còn B7, B8 mỗi bước tối đa 1 file.

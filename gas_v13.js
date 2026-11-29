@@ -2212,9 +2212,11 @@ function _demoClip_(out, action) {
 //    khong co ngoai le via=search); tra cuu 1 SDT ngoai pham vi bi tu choi. Bao cao tong hop (khong loc duoc theo SDT) giu cat dong + che SDT nhu cu.
 //  - POST: tu choi MOI thao tac ghi (ke ca khong kem demoToken). getGasSource/setGasSource/setSetting... da can adminKey nen tai khoan test khong lay duoc ma Apps Script.
 //  - SDT khong bi che trong du lieu da loc (de tra cuu / mo ho so hoat dong); admin bat che bang Settings demoMaskPhone=1.
+// POST duy nhat tai khoan test duoc gui (2026-11-27, Duyen yeu cau): chat thu (kenh rieng 'demo-test') + tao don thu (khong diem, khong tich diem, ghi chu [TEST], trang thai Moi)
+var DEMO_POST_OK_ = { chatSend: 1, crmOrderSave: 1 };
 var DEMO_SESSION_EXTRA_GET_ = ['customers', 'lookup', 'cskhDetail', 'donOrdersByPhone', 'reminders', 'cskhDuyen', 'users', 'roleConfig',
   'priceSearch', 'priceCatalogFlat', 'priceCatalogTree', 'ctkmCatalog', 'ctkmSearch', 'comboList', 'comboSearch', 'topProducts', 'csStats', 'dashboard',
-  'teamAnalysis', 'orgOverview', 'posMonthK'];
+  'teamAnalysis', 'orgOverview', 'posMonthK', 'getSettings', 'crmOrders', 'chatPoll', 'chatChannels', 'chatHistory'];
 var DEMO_SESSION_GET_ = (function() {
   var o = {};
   Object.keys(DEMO_ALLOWED_GET_).forEach(function(k) { o[k] = 1; });
@@ -2245,6 +2247,8 @@ function _demoSessionGet_(action, p, e, user) {
     var ph = String(p.phone || '');
     if (!ph || _scopeVerdict_(user, ph) !== true) return jsonOut_({ error: 'Khach nay khong thuoc pham vi cua ban.', code: 'FORBIDDEN', action: action });
   }
+  if (CHAT_GET_ACTIONS_[action] === 1) return chatDoGet_(action, p);   // chat thu: _chatAccess_ chi cho tai khoan test vao kenh 'demo-test'
+  if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // Don CRM: pham vi 'own' (don cua sale duoc chon + don test tu tao)
   if (!SCOPE_LIST_ACTIONS_[action]) return _demoClip_(doGetCore_(e), action);   // bao cao tong hop / bang gia: cat dong chi tiet + che SDT nhu cu
   var resp = doGetCore_(e), obj;
   try { obj = JSON.parse(resp.getContent()); } catch (e1) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }
@@ -3117,6 +3121,7 @@ function doGet(e) {
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
   if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // danh sach Don CRM (sheet rieng, token): admin xem tat ca, tai khoan khac chi don cua minh
   if (KENH_GET_ACTIONS_[action] === 1) return kenhDoGet_(action, p);   // Don cac kenh theo giai doan kieu Base (sheet rieng 'Don Kenh', token)
+  if (POS_ORDER_GET_ACTIONS_[action] === 1) return posOrderDoGet_(action, p);   // Don POS (sheet 'du lieu don') CHI XEM, token, phan quyen nhu Don CRM
   if (TEAMBONUS_GET_ACTIONS_[action] === 1) return teamBonusDoGet_(action, p);   // thuong phat doi Sale Online/Van phong (Bao cao B): token -> phan quyen
   if (SPLIT_GET_ACTIONS_[action] === 1) return splitDoGet_(action, p);   // don chia (bao cao M + danh sach don chia): token -> phan quyen theo vai tro
   if (CHAT_GET_ACTIONS_[action] === 1) return chatDoGet_(action, p);   // chat noi bo: tu kiem token, khong qua doGetCore_
@@ -8685,8 +8690,8 @@ function doPost(e) {
   if (d0 && typeof d0 === 'object') {
     if (d0.action === 'demoLogin') return demoLogin_(d0);
     if (d0.action === 'webLogin') return webLogin_(d0);
-    if (d0.demo) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.' });
-    if (d0.token && _demoSessionUser_(d0.token)) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.', code: 'FORBIDDEN' });   // ke ca khi bo truong demo, chi gui token phien
+    if (d0.demo && !DEMO_POST_OK_[d0.action]) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.' });
+    if (d0.token && !DEMO_POST_OK_[d0.action] && _demoSessionUser_(d0.token)) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.', code: 'FORBIDDEN' });   // ke ca khi bo truong demo, chi gui token phien
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
@@ -20959,6 +20964,7 @@ function _chatActiveUsers_() {
 // Tra mo ta kenh neu u duoc vao, nguoc lai null. customs = _chatCustomChannels_().
 function _chatAccess_(u, chId, customs) {
   chId = String(chId || '');
+  if (u && u.role === 'demo') return chId === 'demo-test' ? { id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test, nhan vien khong thay' } : null;   // tai khoan test CHI vao kenh nay
   if (chId === 'general') return { id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien' };
   if (chId.indexOf('team:') === 0) {
     var tn = chId.slice(5);
@@ -20976,6 +20982,7 @@ function _chatAccess_(u, chId, customs) {
   return null;
 }
 function _chatListFor_(u) {
+  if (u && u.role === 'demo') return [{ id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test', members: [], canManage: false }];
   var customs = _chatCustomChannels_(), out = [];
   out.push({ id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien', members: [], canManage: false });
   var teams = {};
@@ -21024,7 +21031,7 @@ function _chatSince_(since) {
 
 function chatChannels_(p) {
   var au = _chatUser_(p.token); if (!au.ok) return au;
-  var users = _chatActiveUsers_().map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
+  var users = (au.u.role === 'demo' ? [] : _chatActiveUsers_()).map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
   return { ok: true, me: au.u, channels: _chatListFor_(au.u), users: users, chver: _chatVer_('chver'), last: _chatLastId_() };
 }
 function chatPoll_(p) {
@@ -21070,7 +21077,7 @@ function chatSend_(d) {
   try {
     var customs = _chatCustomChannels_();
     var ch = _chatAccess_(u, chId, customs);
-    if (!ch && chId.indexOf('dm:') === 0) {              // tin nhan 1-1 dau tien -> tao kenh
+    if (!ch && chId.indexOf('dm:') === 0 && u.role !== 'demo') {              // tin nhan 1-1 dau tien -> tao kenh
       var pair = chId.slice(3).split('|');
       var okPair = pair.length === 2 && pair[0] && pair[1] && pair[0] < pair[1] && pair.indexOf(u.username) !== -1 && pair[0] !== pair[1];
       if (okPair) {
@@ -23446,6 +23453,8 @@ var TEAMBONUS_POST_ACTIONS_ = { teamPenaltySave: 1, teamPenaltyDelete: 1, teamPe
 // thưởng DS ngày ở đây (dayTargetsEnabled) MẶC ĐỊNH TẮT để không trả 2 lần. Mục D (mốc tháng, Top 1 DT, phụ cấp Online) CHỈ có ở đây.
 var TEAM_BONUS_DEFAULT_ = {
   dayTargetsEnabled: false,
+  programFrom: '',   // Thời gian áp dụng Mini game (Phụ lục 02 để trống "…/…/2026"): admin nhập YYYY-MM-DD; trống = không giới hạn đầu/cuối. Chỉ DS trong khoảng này mới tính cho mục C/D.
+  programTo: '',
   dailyTiers: [ { min: 60000000, reward: 50000 }, { min: 100000000, reward: 100000 } ],
   monthTiers: [ { min: 500000000, reward: 500000 }, { min: 600000000, reward: 700000 }, { min: 800000000, reward: 1000000 }, { min: 1000000000, reward: 1500000 }, { min: 1200000000, reward: 2000000 },
                 { min: 1500000000, reward: 2500000 }, { min: 1800000000, reward: 3000000 }, { min: 2000000000, reward: 3500000 }, { min: 2500000000, reward: 4500000 }, { min: 3000000000, reward: 5000000 } ],
@@ -23477,6 +23486,7 @@ function teamBonusCfg_() {
       if (a.length) cfg[k] = a;
     });
     if (typeof raw.dayTargetsEnabled === 'boolean') cfg.dayTargetsEnabled = raw.dayTargetsEnabled;
+    ['programFrom', 'programTo'].forEach(function (k) { if (typeof raw[k] === 'string' && (raw[k] === '' || /^\d{4}-\d{2}-\d{2}$/.test(raw[k].trim()))) cfg[k] = raw[k].trim(); });
     if (raw.topRevenue && typeof raw.topRevenue === 'object') {
       var tr = raw.topRevenue, nm = Number(tr.minRevenue), np = Number(tr.pct);
       if (isFinite(nm) && nm >= 0) cfg.topRevenue.minRevenue = nm; if (isFinite(np) && np >= 0) cfg.topRevenue.pct = np;
@@ -23589,13 +23599,14 @@ function _tbComputeRewards_(month, cfg) {
   out.dayTargets = []; var monthRev = {}, totalRev = 0;
   for (var dd = from; dd <= to; dd = _tbYmdAdd_(dd, 1)) {
     var dy = dc[dd] || { rev: {} };
+    if ((cfg.programFrom && dd < cfg.programFrom) || (cfg.programTo && dd > cfg.programTo)) continue;   // ngoài thời gian áp dụng Mini game
     Object.keys(dy.rev || {}).forEach(function (n) {
       var rv = dy.rev[n] || 0; monthRev[n] = (monthRev[n] || 0) + rv; totalRev += rv;
       var tr = cfg.dayTargetsEnabled ? _tbTierFor_(cfg.dailyTiers, rv) : null;
       if (tr) out.dayTargets.push({ date: dd, name: n, revenue: Math.round(rv), min: tr.min, reward: tr.reward, partial: dd === today });
     });
   }
-  var mPartial = mEnd > today, grpOf = {}; team.list.forEach(function (m) { grpOf[m.name] = m.group; });
+  var mPartial = (cfg.programTo && cfg.programTo < mEnd ? cfg.programTo : mEnd) > today, grpOf = {}; team.list.forEach(function (m) { grpOf[m.name] = m.group; });
   out.monthTargets = Object.keys(monthRev).map(function (n) { var t = _tbTierFor_(cfg.monthTiers, monthRev[n]); return { name: n, revenue: Math.round(monthRev[n]), min: t ? t.min : 0, reward: t ? t.reward : 0, partial: mPartial }; })
     .filter(function (x) { return x.reward > 0; }).sort(function (a, b) { return b.revenue - a.revenue; });
   var elig2 = Object.keys(monthRev).filter(function (n) { return monthRev[n] >= cfg.topRevenue.minRevenue; }).sort(function (a, b) { return monthRev[b] - monthRev[a]; });
@@ -23637,7 +23648,7 @@ function teamBonusReport_(p, acc) {
   var month = String(p.month || '').trim();
   if (!/^\d{4}-\d{2}$/.test(month)) month = _vnYmd_(new Date()).substring(0, 7);
   var cfg = teamBonusCfg_(), today = _vnYmd_(new Date()), mEnd = _tbMonthEnd_(month);
-  var ck = 'tb_rw_v2_' + month + '_' + JSON.stringify([cfg.dayTargetsEnabled, cfg.dailyMinOrders, cfg.dailyMinRevenue, cfg.excludeRe, cfg.dailyTiers, cfg.monthTiers, cfg.topRevenue, cfg.onlineAllowance]), rw = null;
+  var ck = 'tb_rw_v2_' + month + '_' + JSON.stringify([cfg.dayTargetsEnabled, cfg.programFrom, cfg.programTo, cfg.dailyMinOrders, cfg.dailyMinRevenue, cfg.excludeRe, cfg.dailyTiers, cfg.monthTiers, cfg.topRevenue, cfg.onlineAllowance]), rw = null;
   try { var raw = _cacheGetBig_(ck); if (raw) rw = JSON.parse(raw); } catch (e0) {}
   if (!rw || p.nocache === '1') {
     rw = _tbComputeRewards_(month, cfg);
@@ -24752,11 +24763,13 @@ function crmOrderDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var n = _crmOrderNormalize_(d && d.order); if (n.error) return jsonOut_({ ok: false, error: n.error });
+    var isDemoU = String(a.user.role || '') === 'demo';   // don thu: khong dung/tich diem, ghi chu [TEST]
+    if (isDemoU) { d.pointsUse = 0; n.order.note = '[TEST - tai khoan test] ' + String(n.order.note || ''); }
     return _khoWithLock_(function () {
       var all = _crmReadAll_(), refKey = _crmStr_(d.refKey, 80);
       if (refKey) for (var i = 0; i < all.length; i++) if (String(all[i].refKey) === refKey) {
         var dup = all[i], de = { points: 0 };   // bấm Lưu lại (cùng refKey): trả đơn cũ; nếu lần trước ghi đơn xong mà tích điểm lỗi thì tích bù ở đây (khoá cố định nên không tích 2 lần)
-        try { if (String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
+        try { if (!isDemoU && String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
         return jsonOut_({ ok: true, duplicate: true, pointsEarned: de.points, pointsExpireOn: de.expiresOn || '', order: dup });
       }
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
@@ -24785,7 +24798,7 @@ function crmOrderDoPost_(action, d) {
       }
       // Tích điểm cho đơn (sau khi đơn đã ghi): lỗi chỉ báo `pointsEarnError`, KHÔNG làm hỏng đơn (bấm Lưu lại cùng refKey sẽ tích bù).
       var earn = { points: 0 };
-      try { earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
+      try { if (!isDemoU) earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
       return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
@@ -25439,4 +25452,62 @@ function kenhDoPost_(action, d) {
       return jsonOut_({ ok: false, error: 'Action khong hop le.' });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi don kenh: ' + (err && err.message || err) }); }
+}
+
+//  ĐƠN POS — CHỈ XEM (Duyên 27/11/2026: chi tiết đơn CRM và đơn POS chỉ để XEM, KHÔNG gộp chung 1 danh sách).
+//  Nguồn: sheet "dữ liệu đơn" (export từ Pancake POS) qua readDonChiTiet_ (cache 90s). CRM KHÔNG ghi vào sheet này; action này cũng KHÔNG ghi gì.
+//  Dữ liệu POS KHÔNG có: người nhận/địa chỉ, ĐVVC/mã vận đơn, phí ship/phụ thu, tách giảm giá, thuế → không trả những trường đó.
+//  Dòng sản phẩm tách từ 3 chuỗi nối (tên ',' | mã ';' | SL ','); ghép theo VỊ TRÍ chỉ khi số phần tử khớp nhau (tên có dấu phẩy sẽ lệch → lineMismatch).
+//  Action: GET posOrders {token, phone?, from?, to?, limit?}. Phạm vi xem dùng ĐÚNG luật của Đơn CRM (_crmScopeFor_/_crmCanSee_) theo tên sale trong cột Thẻ.
+// ═══════════════════════════════════════════════════════════════
+var POSORDER_SECTION_ = 1;
+var POS_ORDER_GET_ACTIONS_ = { posOrders: 1 };
+function _posSplit_(s, sep) { return String(s == null ? '' : s).split(sep).map(function (x) { return String(x).replace(/^\s+|\s+$/g, ''); }).filter(String); }
+// Tách dòng sản phẩm của 1 đơn POS. Trả { items:[{code,name,qty}], lineMismatch }.
+function _posOrderItems_(r) {
+  var codes = _posSplit_(r.maSanPham, ';'), names = _posSplit_(r.sanPham, ','), qtys = _posSplit_(r.soLuong, ',').map(function (x) { var n = Math.floor(_crmNum_(x)); return n >= 1 ? n : 1; });
+  var nn = names.length, nc = codes.length, nq = qtys.length, items = [], i;
+  if (nn && nq === nn && (nc === 0 || nc === nn)) {
+    for (i = 0; i < nn; i++) items.push({ code: codes[i] || '', name: names[i], qty: qtys[i] });
+    return { items: items, lineMismatch: false };
+  }
+  if (nc === 1 && nq === 1) return { items: [{ code: codes[0], name: String(r.sanPham || '').replace(/^\s+|\s+$/g, ''), qty: qtys[0] }], lineMismatch: nn > 1 };   // 1 sản phẩm mà tên có dấu phẩy → giữ nguyên chuỗi tên
+  if (nc && nq === nc) {   // tên lệch (vd tên có dấu phẩy) nhưng mã + SL khớp → hiện mã + SL, tên gốc nằm ở productRaw
+    for (i = 0; i < nc; i++) items.push({ code: codes[i], name: '', qty: qtys[i] });
+    return { items: items, lineMismatch: true };
+  }
+  var raw = String(r.sanPham || '').replace(/^\s+|\s+$/g, '') || codes.join('; ');
+  if (!raw) return { items: [], lineMismatch: false };
+  var sum = 0; qtys.forEach(function (q) { sum += q; });
+  return { items: [{ code: codes.join('; '), name: raw, qty: sum }], lineMismatch: true };
+}
+// 1 dòng "dữ liệu đơn" (đã qua _donConvertRows_ + posRow) → dạng hiển thị. Hàm thuần.
+function _posOrderToView_(r) {
+  var dt = parseVNDate_(r.ngayTaoDon), it = _posOrderItems_(r), sales = _donSaleNamesFromThe_(r.theSale);
+  var total = Number(r.giaTriSauGiam) || 0, list = Number(r.giaNiemYet) || 0, q = 0;
+  it.items.forEach(function (x) { q += x.qty; });
+  var mCode = /\bM\d{4,7}\b/.exec(String(r.ghiChu || ''));
+  return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: mCode ? mCode[0] : '', date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
+    custName: String(r.khachHang || ''), phone: normPhone_(String(r.soDienThoai || '')), saleName: sales.join(', '), marketer: String(r.marketer || ''), nguon: String(r.nguonDon || ''),
+    status: String(r.trangThai || ''), items: it.items, itemCount: it.items.length, qty: q, lineMismatch: it.lineMismatch, productRaw: String(r.sanPham || ''),
+    listTotal: list, discount: list > 0 ? Math.max(0, list - total) : 0, total: total, cod: Number(r.cod) || 0, paid: Number(r.tienTraTruoc) || 0, note: String(r.ghiChu || '') };
+}
+function posOrderDoGet_(action, p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
+    var from = _crmStr_(p && p.from, 10), to = _crmStr_(p && p.to, 10), limit = Math.max(1, Math.min(500, parseInt(p && p.limit, 10) || 100));
+    var rows = [], src = readDonChiTiet_();
+    for (var i = 0; i < src.length; i++) {
+      var r = src[i];
+      if (ph && normPhone_(String(r.soDienThoai || '')) !== ph) continue;
+      var v = _posOrderToView_(r);
+      if ((from || to) && !v.date) continue;
+      if (from && v.date < from) continue; if (to && v.date > to) continue;
+      if (!_crmCanSee_(sc, { createdBy: '', saleName: v.saleName })) continue;
+      rows.push(v);
+    }
+    rows.sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : (y.posRow - x.posRow); });
+    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: rows.slice(0, limit) });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don POS: ' + (err && err.message || err) }); }
 }
