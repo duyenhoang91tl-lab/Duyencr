@@ -1,0 +1,87 @@
+// ════════════════════════════════════════════════════════════════════
+//  ĐƠN CÁC KÊNH — bước B5/8: công việc trong đơn (giao bộ phận check tiền, đánh dấu xong, mở lại).
+//  Backend: GAS POST kenhTaskSave {id, task} / kenhTaskDone {taskId, done, note} (khối 36_CrmStage).
+//  Cắm vào trang chi tiết (js/100-c) qua _knTasksHtml(d). Bản nháp nằm trong _knd nên đóng đơn là bỏ.
+//  Nạp SAU js/100-c. Test: tools/test-kenh-tasks-ui.js
+// ════════════════════════════════════════════════════════════════════
+var KNT_DEPTS = ['Kế toán', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'CSKH'];
+function _kntMe(d){ return String((d.me && d.me.username) || '').toLowerCase(); }
+// Cùng luật với server: admin, người được giao, hoặc người tạo việc.
+function _kntCanTick(d, t){ var me = _kntMe(d); return !!d.isAdmin || (!!me && (String(t.assignee || '').toLowerCase() === me || String(t.createdBy || '').toLowerCase() === me)); }
+// Việc chưa xong lên trước (hạn gần nhất trước, không hạn sau cùng), rồi việc đã xong (mới xong trước).
+function _kntSort(list){
+  return (list || []).slice().sort(function(a, b){
+    var da = a.status === 'done', db = b.status === 'done';
+    if (da !== db) return da ? 1 : -1;
+    if (da) return (Number(b.doneAt) || 0) - (Number(a.doneAt) || 0);
+    return (Number(a.dueAt) || Infinity) - (Number(b.dueAt) || Infinity) || (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+  });
+}
+function _kntRow(d, t){
+  var E = _knEsc, done = t.status === 'done', late = !done && Number(t.dueAt) && Number(t.dueAt) < Date.now(), can = _kntCanTick(d, t), dis = _knd.busy ? ' disabled' : '';
+  var meta = [E(t.assigneeName || (t.assignee ? _knPersonName(t.assignee) : 'Chưa giao ai'))];
+  if (t.dept) meta.push(E(t.dept));
+  if (Number(t.dueAt)) meta.push('<span' + (late ? ' style="color:#dc2626;font-weight:700"' : '') + '>' + (late ? '⚠ Quá hạn ' : 'Hạn ') + E(_knDmyHm(t.dueAt)) + '</span>');
+  var id = E(JSON.stringify(String(t.id)));
+  var btn = !can ? '' : done ? '<button class="btn sm"' + dis + ' onclick="_kntReopen(' + id + ')">Mở lại</button>' : '<button class="btn sm"' + dis + ' onclick="_kntAsk(' + id + ')">✓ Xong</button>';
+  var ask = (!done && can && _knd.tick && _knd.tick.id === String(t.id)) ?
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="knt-note" value="' + E(_knd.tick.note) + '" oninput="_knd.tick.note=this.value" placeholder="Ghi chú (vd: đã nhận đủ tiền)" style="flex:1 1 180px;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit">' +
+    '<button class="btn sm primary"' + dis + ' onclick="_kntDone()">Xác nhận xong</button><button class="btn sm" onclick="_kntAsk(\'\')">Bỏ qua</button></div>' : '';
+  return '<div style="border:1px solid ' + (late ? '#dc2626' : 'var(--border)') + ';border-radius:8px;padding:8px 10px;margin-bottom:6px">' +
+    '<div style="display:flex;gap:8px;justify-content:space-between;align-items:flex-start"><div style="min-width:0;word-break:break-word"><div style="font-size:13px;font-weight:700' + (done ? ';text-decoration:line-through;opacity:.7' : '') + '">' + (done ? '✅ ' : '⬜ ') + E(t.title) + '</div>' +
+    '<div style="font-size:11px;color:var(--muted)">' + meta.join(' · ') + '</div>' +
+    (t.note ? '<div style="font-size:12px;white-space:pre-wrap;margin-top:2px">' + E(t.note) + '</div>' : '') +
+    (done ? '<div style="font-size:11px;margin-top:2px">Xong bởi ' + E(_knPersonName(t.doneBy)) + ' · ' + E(_knDmyHm(t.doneAt)) + (t.doneNote ? ' — ' + E(t.doneNote) : '') + '</div>' : '') +
+    '</div>' + btn + '</div>' + ask + '</div>';
+}
+function _kntForm(){
+  var f = _knd.task, E = _knEsc;
+  var inp = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit';
+  var lab = function(t, body, full){ return '<label style="display:block;font-size:12px;color:var(--muted);' + (full ? 'grid-column:1/-1' : '') + '">' + t + body + '</label>'; };
+  var input = function(k, extra){ return '<input id="knt-' + k + '" value="' + E(f[k]) + '" ' + (extra || '') + ' oninput="_kntSet(\'' + k + '\',this.value)" style="' + inp + '">'; };
+  var opts = _knPeople().map(function(p){ return '<option value="' + E(p.username) + '"' + (f.assignee === p.username ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('');
+  return '<div id="knt-form" style="border:1px dashed var(--border);border-radius:8px;padding:10px">' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">' +
+    lab('Tên công việc <b style="color:#dc2626">*</b>', input('title', 'placeholder="vd: Check tiền cọc" autocomplete="off"'), true) +
+    lab('Giao cho', '<select id="knt-assignee" onchange="_kntSet(\'assignee\',this.value)" style="' + inp + '"><option value="">— Chưa giao —</option>' + opts + '</select>') +
+    lab('Bộ phận', input('dept', 'list="knt-dept-list" autocomplete="off"') + '<datalist id="knt-dept-list">' + KNT_DEPTS.map(function(x){ return '<option value="' + E(x) + '">'; }).join('') + '</datalist>') +
+    lab('Hạn xong', input('due', 'type="datetime-local"')) +
+    lab('Ghi chú', input('note', 'autocomplete="off"'), true) + '</div>' +
+    (f.err ? '<div style="color:#b91c1c;font-size:12px;margin-top:6px">' + E(f.err) + '</div>' : '') +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn sm" onclick="_kntCancel()">Huỷ</button><button id="knt-save" class="btn sm primary"' + (_knd.busy ? ' disabled' : '') + ' onclick="_kntSave()">' + (_knd.busy ? '⏳ Đang lưu…' : 'Giao việc') + '</button></div></div>';
+}
+function _knTasksHtml(d){
+  var list = d.tasks || [], open = list.filter(function(t){ return t.status !== 'done'; }).length;
+  var add = !d.canEdit ? '' : _knd.task ? _kntForm() :
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="_kntNew(\'money\')">💰 Giao check tiền</button><button class="btn sm" onclick="_kntNew()">＋ Thêm công việc</button></div>';
+  return '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">CÔNG VIỆC' + (list.length ? ' · còn ' + open + '/' + list.length + ' chưa xong' : '') + '</div>' +
+    (_kntSort(list).map(function(t){ return _kntRow(d, t); }).join('') || '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Chưa có công việc nào.</div>') + add + '</div>';
+}
+function _kntNew(kind){
+  if (!_knd || !_knd.data) return;
+  var money = kind === 'money';
+  _knd.task = { title:money ? 'Check tiền' : '', assignee:'', dept:money ? 'Kế toán' : '', due:'', note:'', err:'' };
+  _kndRender(); var el = document.getElementById(money ? 'knt-assignee' : 'knt-title'); if (el && el.focus) el.focus();
+}
+function _kntSet(k, v){ if (_knd && _knd.task) _knd.task[k] = v; }
+function _kntCancel(){ if (!_knd) return; _knd.task = null; _kndRender(); }
+async function _kntSave(){
+  var s = _knd; if (!s || !s.data || !s.task || s.busy) return;
+  var f = s.task, title = String(f.title).trim();
+  if (!title){ f.err = '⚠ Nhập tên công việc.'; _kndRender(); return; }
+  var dueAt = f.due ? new Date(f.due).getTime() : 0;
+  f.err = '';
+  var good = await _kndSend('kenhTaskSave', { id:s.id, task:{ title:title, assignee:f.assignee, dept:String(f.dept).trim(), dueAt:isFinite(dueAt) ? dueAt : 0, note:String(f.note).trim() } }, '✓ Đã giao công việc.');
+  if (_knd !== s || s.task !== f) return;
+  if (good) s.task = null;
+  // Lỗi mạng có thể xảy ra SAU khi máy chủ đã lưu → nhắc kiểm tra để không giao trùng.
+  else { f.err = '❌ ' + s.err + (/kết nối/i.test(s.err) ? ' — bấm ↻ kiểm tra đã có việc chưa rồi hãy giao lại.' : ''); s.err = ''; }
+  if (_kndOpenNow()) _kndRender();
+}
+function _kntAsk(id){ if (!_knd) return; _knd.tick = id ? { id:String(id), note:'' } : null; _kndRender(); var el = document.getElementById('knt-note'); if (el && el.focus) el.focus(); }
+async function _kntDone(){
+  var s = _knd; if (!s || !s.tick || s.busy) return;
+  var t = s.tick, good = await _kndSend('kenhTaskDone', { taskId:t.id, done:true, note:String(t.note).trim() }, '✓ Đã đánh dấu xong.');
+  if (good && s.tick === t){ s.tick = null; if (_knd === s && _kndOpenNow()) _kndRender(); }
+}
+function _kntReopen(id){ if (!_knd || !_knd.data) return; return _kndSend('kenhTaskDone', { taskId:String(id), done:false, note:'' }, '✓ Đã mở lại công việc.'); }
