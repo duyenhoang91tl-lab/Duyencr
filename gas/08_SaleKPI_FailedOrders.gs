@@ -122,7 +122,7 @@ function _computeSaleMonthlyRevenue_(months, known) {
     var list = known && known[ym] ? known[ym] : null, mKey = 'saleMonthlyRevMo_v1_' + ym;
     if (!list) { try { var cm = _cacheGetBig_(mKey); if (cm) list = JSON.parse(cm); } catch (e1) {} }
     if (!list) {
-      var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym) });
+      var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), skipCloseRate: true });   // chi dung bySale
       list = (res.bySale || []).map(function(s) { return { name: s.name, giaTri: s.giaTri }; });
       try { _cachePutBig_(mKey, JSON.stringify(list), ym < curYm ? 1800 : 300); } catch (e2) {}
     }
@@ -255,7 +255,7 @@ function salarySaveWorkdays_(d) {
 
 // preB (TUY CHON): ket qua buildSalesReportB_ da tinh san cho CUNG ky/bo loc (orgOverview_ da goi posMetrics_ -> tranh tinh B lan 2). Khong truyen = hanh vi cu.
 function buildSaleKpiReport_(filters, preB, monthKnown) {
-  var a = preB || buildSalesReportB_(filters);
+  var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));   // chi dung bySale/totalGiaTri/totalOrders cua B
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();

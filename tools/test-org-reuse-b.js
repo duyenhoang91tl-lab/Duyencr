@@ -12,7 +12,7 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
 
 // ── Phan 1: buildSaleKpiReport_ that — co preB thi KHONG goi lai buildSalesReportB_ va ra cung ket qua ──
-vm.runInContext('var __origCMR = _computeSaleMonthlyRevenue_;', ctx);
+vm.runInContext('var __origCMR = _computeSaleMonthlyRevenue_; var __origPM = posMetrics_; var __origKPI = buildSaleKpiReport_;', ctx);
 vm.runInContext(`
   var __bCalls = 0, __B = { bySale: [{ name: 'A', giaTri: 1000, orders: 3 }, { name: 'B', giaTri: 500, orders: 1 }], totalGiaTri: 1500, totalOrders: 4 };
   buildSalesReportB_ = function() { __bCalls++; return JSON.parse(JSON.stringify(__B)); };
@@ -98,3 +98,23 @@ ok(mk('2026-11-01', '2026-11-15') === 'null', 'ky ngan hon thang va khong toi ho
 ok(mk('2026-11-05', '2026-11-29') === 'null', 'ky khong bat dau ngay 1: khong dung');
 ok(mk('2026-10-01', '2026-11-29') === 'null', 'ky vat qua 2 thang: khong dung');
 console.log('ALL ORG-REUSE-B PART3 PASSED');
+
+// ── Phan 4: skipCloseRate — caller chi can doanh thu/so don khong phai doc lai Pancake+Base (Ty le chot) moi lan goi B ──
+const src = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
+ok(/filters\.skipCloseRate \? _srCloseRateSections_\(\[\], filters\) : _srCloseRateSectionsFromBase_\(filters\)/.test(src), 'B bo qua Ty le chot khi co skipCloseRate (va giu nguyen khi khong co)');
+vm.runInContext(`
+  var __bf = [];
+  buildSalesReportB_ = function(f) { __bf.push(f); return { bySale: [{ name: 'A', giaTri: 1, orders: 1 }], totalGiaTri: 1, totalOrders: 1, orders: [] }; };
+  _cacheGetBig_ = function() { return null; }; _cachePutBig_ = function() {};
+  readSaleKpiConfig_ = function() { return { trackingStartMonth: '2026-11', startTier: {}, overrides: {}, tierTargets: {}, startMonth: {}, commit: {}, targets: {} }; };
+  _computeSaleMonthlyRevenue_ = __origCMR; buildSaleKpiReport_ = __origKPI; _todayYm_ = function() { return '2026-11'; };
+  getSetting_ = function() { return ''; }; readSaleGroups_ = function() { return []; }; _kpiCommitCfg_ = function() { return {}; }; _kpiCommitReadAll_ = function() { return []; }; _kpiCommitCfgNormalize_ = function() { return {}; };
+`, ctx);
+vm.runInContext('_computeSaleMonthlyRevenue_(["2026-10"])', ctx);
+ok(vm.runInContext('__bf[0].skipCloseRate === true', ctx), 'doanh thu theo thang goi B voi skipCloseRate');
+vm.runInContext('__bf = []; buildSaleKpiReport_({ dateFrom: "2026-11-01", dateTo: "2026-11-29", sale: [], kenh: [], sanPham: "" });', ctx);
+ok(vm.runInContext('__bf.length >= 1 && __bf[0].skipCloseRate === true && __bf[0].dateFrom === "2026-11-01"', ctx), 'KPI Sale goi B voi skipCloseRate va giu nguyen bo loc cu');
+ok(vm.runInContext('(function(){ var f = { dateFrom: "x" }; buildSaleKpiReport_(f); return f.skipCloseRate === undefined; })()', ctx), 'KPI Sale KHONG sua doi object filters cua caller');
+vm.runInContext('__bf = []; posMetrics_ = __origPM; posMetrics_({ from: "2026-11-01", to: "2026-11-29", parts: ["revenue"] });', ctx);
+ok(vm.runInContext('__bf[0].skipCloseRate === true', ctx), 'posMetrics_ goi B voi skipCloseRate');
+console.log('ALL ORG-REUSE-B PART4 PASSED');

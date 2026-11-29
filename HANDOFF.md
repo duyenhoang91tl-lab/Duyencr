@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỔNG QUAN 524: BỎ TÍNH "TỶ LỆ CHỐT" TRONG MỖI LẦN GỌI B) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
+- 📊 SỐ ĐO SAU BẢN CACHE THÁNG (Duyên chạy 2 lần): nguội **113,6 s** (`posMetrics` 41,1 · `kpiSale` 58,0 · `kpiPancake` 12,0) → ấm **88,3 s** (`posMetrics` 63,9 · `kpiSale` 1,4 · `kpiPancake` 20,9). `kpiSale` đã hết nặng; còn `posMetrics` (B + G) và `kpiPancake` (dao động 12–21 s). Log vẫn thấy `readDTTong_` 4902 dòng ~1,9 s đọc + 0,7–0,9 s đổi, lặp nhiều lần.
+- NGUYÊN NHÂN GỐC: MỖI lần `buildSalesReportB_` chạy còn tính thêm `saleCloseRate` (`_srCloseRateSectionsFromBase_` → đọc dữ liệu Pancake + `readDTTong_(true)` toàn bộ sheet Base) dù KPI Sale / Tổng quan / doanh thu theo tháng / `posMetrics_` CHỈ dùng `bySale`, `totalGiaTri`, `totalOrders`, `orders`, `bySaleDay`.
+- ✅ ĐÃ LÀM (kết quả không đổi): `buildSalesReportB_` nhận `filters.skipCloseRate` (TUỲ CHỌN, mặc định giữ y cũ → Báo cáo B trên giao diện vẫn có Tỷ lệ chốt). Bật ở: `posMetrics_`, `buildSaleKpiReport_` (copy filters, không sửa object caller), `_computeSaleMonthlyRevenue_`.
+- 🧪 `tools/test-org-reuse-b.js` phần 4 (thử phá 4 chỗ đều đỏ); 6 test liên quan B/KPI/posMetrics xanh; split-gas --check OK.
+- [ ] VIỆC KẾ TIẾP: Duyên chạy lại `xemThoiGianOrgOverview` 2 lần, gửi 2 dòng timing. Nếu còn gần/vượt 100 s: (1) đo riêng B vs G trong `posMetrics_` (thêm timing) rồi tối ưu bước nặng hơn; (2) `kpiPancake` 12–21 s (`buildKpiReport_` dùng `readAllOrders_` đọc cả Base — thử cache/dùng chung); (3) memo `readDTTong_`/`readDonChiTiet_` trong 1 lần chạy.
+
 ## 2026-11-30 (phiên Claude — TỔNG QUAN 524: ĐÃ CÓ SỐ ĐO, TỐI ƯU DOANH THU THEO THÁNG) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
 - 📊 SỐ ĐO (Duyên chạy `xemThoiGianOrgOverview`, kỳ 01–30/11, SAU khi bỏ tính B lần 2): `posMetrics` 57,3 s · `kpiSale` **94,4 s** · `kpiPancake` 11,3 s · `failedOrders` 1 ms · `careLeads` 0,2 s · **total 164,3 s** (> 100 s của Cloudflare ⇒ 524). Log còn thấy `readDTTong_` 4902 dòng đọc ~1,4–1,8 s + đổi ~0,5 s, lặp nhiều lần.
 - NGUYÊN NHÂN GỐC (suy từ số đo + code): `kpiSale` vẫn 94 s dù đã dùng lại B vì `_computeSaleMonthlyRevenue_` chạy `buildSalesReportB_` ĐẦY ĐỦ cho TỪNG THÁNG từ tháng bắt đầu theo dõi (9, 10, 11 = 3 lần × ~30 s); cache chỉ 300 s cho cả cụm. `posMetrics` 57 s ≈ B (~30 s) + G (~25 s).
