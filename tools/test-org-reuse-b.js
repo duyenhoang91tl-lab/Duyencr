@@ -12,6 +12,7 @@ vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
 
 // ── Phan 1: buildSaleKpiReport_ that — co preB thi KHONG goi lai buildSalesReportB_ va ra cung ket qua ──
+vm.runInContext('var __origCMR = _computeSaleMonthlyRevenue_;', ctx);
 vm.runInContext(`
   var __bCalls = 0, __B = { bySale: [{ name: 'A', giaTri: 1000, orders: 3 }, { name: 'B', giaTri: 500, orders: 1 }], totalGiaTri: 1500, totalOrders: 4 };
   buildSalesReportB_ = function() { __bCalls++; return JSON.parse(JSON.stringify(__B)); };
@@ -65,3 +66,35 @@ vm.runInContext('__kpiArgs = [];', ctx);
 vm.runInContext("buildTeamMetrics_('2026-11-01', '2026-11-29')", ctx);
 ok(vm.runInContext('__kpiArgs[0] === null', ctx), 'buildTeamMetrics_ khong co pos: preB null (cach cu)');
 console.log('ALL ORG-REUSE-B TESTS PASSED');
+
+// ── Phan 3: _computeSaleMonthlyRevenue_ — cache tung thang + dung lai B da co (kpiSale 94 s = 3 thang x ~30 s) ──
+vm.runInContext(`
+  _computeSaleMonthlyRevenue_ = __origCMR;
+  var __store = {}, __ttl = {}, __bm = [];
+  _cacheGetBig_ = function(k) { return __store[k] || null; };
+  _cachePutBig_ = function(k, v, t) { __store[k] = v; __ttl[k] = t; };
+  _todayYm_ = function() { return '2026-11'; };
+  buildSalesReportB_ = function(f) { __bm.push(f.dateFrom.substring(0, 7)); return { bySale: [{ name: 'A', giaTri: f.dateFrom.substring(5, 7) * 100, orders: 1 }] }; };
+`, ctx);
+const months = ['2026-09', '2026-10', '2026-11'];
+const cold = JSON.parse(JSON.stringify(vm.runInContext("_computeSaleMonthlyRevenue_(['2026-09','2026-10','2026-11'])", ctx)));
+ok(JSON.stringify(cold) === JSON.stringify({ A: { '2026-09': 900, '2026-10': 1000, '2026-11': 1100 } }), 'ket qua thang giong cach cu: ' + JSON.stringify(cold));
+ok(vm.runInContext('__bm.length', ctx) === 3, 'lan dau (nguoi) tinh 3 thang');
+ok(vm.runInContext("__ttl['saleMonthlyRevMo_v1_2026-09'] === 1800 && __ttl['saleMonthlyRevMo_v1_2026-11'] === 300", ctx), 'thang da qua cache 30 phut, thang hien tai 5 phut');
+// het cache tong (5 phut) nhung cache tung thang con: chi thang hien tai bi tinh lai? -> thang hien tai cache 300 s cung con => 0 lan
+vm.runInContext("delete __store['saleMonthlyRev_v2_2026-09_2026-11']; delete __store['saleMonthlyRevMo_v1_2026-11']; __bm = [];", ctx);
+const warm = JSON.parse(JSON.stringify(vm.runInContext("_computeSaleMonthlyRevenue_(['2026-09','2026-10','2026-11'])", ctx)));
+ok(JSON.stringify(warm) === JSON.stringify(cold), 'ket qua khong doi khi dung cache thang');
+ok(vm.runInContext('__bm.join()', ctx) === '2026-11', 'chi thang hien tai bi tinh lai, thang da qua lay tu cache: ' + vm.runInContext('__bm.join()', ctx));
+// known: thang hien tai da co B -> KHONG tinh lai
+vm.runInContext("__store = {}; __bm = [];", ctx);
+const kn = JSON.parse(JSON.stringify(vm.runInContext("_computeSaleMonthlyRevenue_(['2026-09','2026-10','2026-11'], { '2026-11': [{ name: 'A', giaTri: 1100 }] })", ctx)));
+ok(JSON.stringify(kn) === JSON.stringify(cold) && vm.runInContext('__bm.join()', ctx) === '2026-09,2026-10', 'known: bo qua tinh lai thang hien tai, ket qua y het');
+// _monthKnownFromB_: chi nhan khi ky = ca thang tinh den hom nay
+const mk = (f, t) => JSON.stringify(vm.runInContext(`_monthKnownFromB_('${f}', '${t}', { bySale: [{ name: 'A', giaTri: 5, orders: 1 }] })`, ctx));
+vm.runInContext("_vnYmd_ = function() { return '2026-11-29'; };", ctx);
+ok(mk('2026-11-01', '2026-11-29') === '{"2026-11":[{"name":"A","giaTri":5}]}', 'ky 1->hom nay: dung');
+ok(mk('2026-11-01', '2026-11-15') === 'null', 'ky ngan hon thang va khong toi hom nay: khong dung');
+ok(mk('2026-11-05', '2026-11-29') === 'null', 'ky khong bat dau ngay 1: khong dung');
+ok(mk('2026-10-01', '2026-11-29') === 'null', 'ky vat qua 2 thang: khong dung');
+console.log('ALL ORG-REUSE-B PART3 PASSED');

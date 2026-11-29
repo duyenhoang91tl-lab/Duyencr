@@ -299,6 +299,15 @@ function _taMedian_(arr) {
   var m = Math.floor(a.length / 2);
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
+// B (ky from..to, khong loc) CHINH LA doanh thu ca thang neu ky bat dau ngay 1 va phu den het thang/hom nay -> dung cho _computeSaleMonthlyRevenue_ khoi tinh lai thang hien tai.
+function _monthKnownFromB_(from, to, rawB) {
+  if (!rawB || !rawB.bySale || !from || !to) return null;
+  var ym = String(from).substring(0, 7);
+  if (String(to).substring(0, 7) !== ym || from !== _ymFirstDay_(ym)) return null;
+  if (to < _ymLastDay_(ym) && to < _vnYmd_(new Date())) return null;   // ky ngan hon thang va khong toi hom nay -> khong phai ca thang
+  var o = {}; o[ym] = rawB.bySale.map(function(x) { return { name: x.name, giaTri: x.giaTri }; });
+  return o;
+}
 // pos (tuy chon) = ket qua posMetrics_ da co san: lay don huy/hoan tu do (cung so voi Bao cao G) thay vi goi G lan nua.
 function buildTeamMetrics_(from, to, pos, timing) {
   var warnings = [], people = {};
@@ -312,7 +321,7 @@ function buildTeamMetrics_(from, to, pos, timing) {
     return people[k];
   }
   try {
-    var k1 = buildSaleKpiReport_({ dateFrom: from, dateTo: to, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false }, pos && pos._rawB ? pos._rawB : null);   // dung lai B cua posMetrics_ (cung ky, khong loc) thay vi tinh lai
+    var k1 = buildSaleKpiReport_({ dateFrom: from, dateTo: to, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false }, pos && pos._rawB ? pos._rawB : null, _monthKnownFromB_(from, to, pos && pos._rawB));   // dung lai B cua posMetrics_ (cung ky, khong loc) thay vi tinh lai
     (k1.rows || []).forEach(function(r) {
       var p = P(r.name); if (!p) return;
       // 1 nguoi co the co NHIEU dong KPI (moi ten 1 dong) -> CONG don doanh thu/so don; nhom/bac/muc tieu lay dong dau co gia tri (1 nguoi chi co 1 muc tieu)

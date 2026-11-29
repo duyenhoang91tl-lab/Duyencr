@@ -1,5 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỔNG QUAN 524: ĐÃ CÓ SỐ ĐO, TỐI ƯU DOANH THU THEO THÁNG) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
+- 📊 SỐ ĐO (Duyên chạy `xemThoiGianOrgOverview`, kỳ 01–30/11, SAU khi bỏ tính B lần 2): `posMetrics` 57,3 s · `kpiSale` **94,4 s** · `kpiPancake` 11,3 s · `failedOrders` 1 ms · `careLeads` 0,2 s · **total 164,3 s** (> 100 s của Cloudflare ⇒ 524). Log còn thấy `readDTTong_` 4902 dòng đọc ~1,4–1,8 s + đổi ~0,5 s, lặp nhiều lần.
+- NGUYÊN NHÂN GỐC (suy từ số đo + code): `kpiSale` vẫn 94 s dù đã dùng lại B vì `_computeSaleMonthlyRevenue_` chạy `buildSalesReportB_` ĐẦY ĐỦ cho TỪNG THÁNG từ tháng bắt đầu theo dõi (9, 10, 11 = 3 lần × ~30 s); cache chỉ 300 s cho cả cụm. `posMetrics` 57 s ≈ B (~30 s) + G (~25 s).
+- ✅ ĐÃ LÀM (kết quả không đổi): `_computeSaleMonthlyRevenue_(months, known)` cache TỪNG THÁNG (tháng đã qua 30 phút, tháng hiện tại 5 phút) + `known` = B đã có của đúng cả tháng hiện tại (`_monthKnownFromB_` trong `buildTeamMetrics_`, chỉ khi kỳ bắt đầu ngày 1 và phủ đến hôm nay/hết tháng). Hệ quả: tháng cũ sửa tay trong sheet có thể chậm tới 30 phút mới thấy ở bảng bậc KPI.
+- 🧪 `tools/test-org-reuse-b.js` phần 3 (thử phá 4 chỗ đều đỏ); test-kpi-commit-report, test-sale-tier-2, test-org-timing, test-metrics, test-sale-match-reports, test-gas-ping, test-overview-error xanh; split-gas --check OK.
+- ⏳ DỰ KIẾN: lần đầu (cache nguội) còn ≈ B (30) + G (25) + 2 tháng cũ (60) + Pancake (11) ≈ 125 s vẫn có thể 524; từ lần 2 trong 30 phút chỉ còn ≈ 70 s. Cloudflare bỏ chờ nhưng Apps Script vẫn chạy xong và LƯU cache 5 phút ⇒ bấm lại sau ~2 phút sẽ ra ngay.
+- [ ] VIỆC KẾ TIẾP: Duyên chạy lại `xemThoiGianOrgOverview` 2 lần liên tiếp, gửi cả 2 dòng timing. Nếu còn > 100 s: (1) làm nóng cache tháng cũ bằng nhịp tim; (2) cache/parse `readDTTong_` + `readDonChiTiet_` 1 lần mỗi lần chạy; (3) tối ưu G (`buildFailedOrderReport_`) hoặc gộp B+G thành 1 lần quét.
+
 ## 2026-11-30 (phiên Claude — TỔNG QUAN: BỎ TÍNH BÁO CÁO B LẦN 2) — XONG (GAS tự deploy qua Actions; CHƯA đo trên máy thật)
 - NGUYÊN NHÂN GỐC (đọc code, chưa có số đo): `orgOverview_` gọi `posMetrics_` → `buildSalesReportB_`, rồi `buildTeamMetrics_` → `buildSaleKpiReport_` lại gọi `buildSalesReportB_` với CÙNG kỳ/bộ lọc → đọc + parse ~10k đơn và tính B hai lần. Kết quả B không đổi giữa 2 lần nên tính lại là thừa.
 - ✅ ĐÃ LÀM (kết quả không đổi): `posMetrics_` có tuỳ chọn `keepRawB` → `out._rawB`; `buildSaleKpiReport_(filters, preB)` tham số 2 TUỲ CHỌN; `buildTeamMetrics_` truyền `pos._rawB` khi có. `teamAnalysis` (không có pos) và kỳ > 93 ngày giữ cách cũ. `_rawB` không lọt ra JSON client.
