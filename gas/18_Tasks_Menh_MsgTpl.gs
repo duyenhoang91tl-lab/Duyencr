@@ -311,7 +311,7 @@ function _taskMentionNames_(text, clientMentions) {
 // ── THONG BAO SU KIEN QUY TRINH (M6): ghi vao sheet Notifications co san (cung kenh voi thong bao @tag; client js/39-fn-notify.js hien) ──
 // names = TEN HIEN THI nguoi nhan (assignees luu theo ten) -> doi sang username qua sheet Users. Khong bao chinh nguoi thao tac.
 // kind: task_assign | task_turn | task_request | task_decision | task_done. Loi bi nuot — thong bao KHONG BAO GIO lam hong thao tac that.
-function _notifyTaskEvent_(names, actor, kind, task, text) {
+function _notifyTaskEvent_(names, actor, kind, task, text, refType) {   // refType mac dinh 'task'; 'ticket' = bam chuong mo tab Ticket
   try {
     var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), tos = {}, order = [];
     var self = actor || { aliases: [] };
@@ -330,7 +330,7 @@ function _notifyTaskEvent_(names, actor, kind, task, text) {
     var snip = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
     var rows = order.map(function (to, i) {
       return ['nt_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000), to, (actor && actor.name) || 'Hệ thống', kind,
-              'task', String(task.id), '', snip, now, ''];
+              refType || 'task', String(task.id), '', snip, now, ''];
     });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEADERS.length).setValues(rows);
     return rows.length;

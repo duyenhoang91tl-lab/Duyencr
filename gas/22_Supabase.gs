@@ -216,25 +216,191 @@ function sbWriteOn_() { return sbMode_() !== 'off' && sbCfg_().ok; }
 function sbStaleInfo_() { try { return PropertiesService.getScriptProperties().getProperty('SB_STALE') || ''; } catch (e) { return ''; } }
 function sbMarkStale_(why) {
   try { PropertiesService.getScriptProperties().setProperty('SB_STALE', new Date().toISOString() + ' ' + String(why || '').slice(0, 200)); } catch (e) {}
+  sbPublishState_();
 }
 function sbDirtyList_() {
   var a = [];
   try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty('SB_DIRTY_CARE') || '[]'); } catch (e) { a = []; }
   return Array.isArray(a) ? a : [];
 }
+// S1a: dong "cong" 1 dong trong bang Supabase sb_state de Cloudflare Worker biet CO DUOC doc care_data tu Supabase hay khong ma khong
+// phai goi Apps Script. Gate khach = cung dieu kien voi _sbCareListGate_ (mode=read, khong STALE, khong dirty, cong tac bat).
+// BEST-EFFORT: khong bao gio nem loi (khong duoc lam hong luong ghi chinh). Loi publish -> Script Property SB_STATE_PUB_ERR (hien o sbStatus_).
+// Bo qua neu noi dung khong doi so voi lan publish truoc (SB_STATE_HASH) tru khi force=true (nhip tim dinh ky / chay tay).
+var SB_PUB_SUSPEND_ = false;   // true khi 1 ham dang doi nhieu cong tac lien tiep -> chi publish 1 lan o cuoi
+function sbBuildState_() {
+  var pr = PropertiesService.getScriptProperties().getProperties();
+  var mode = String(pr.SB_MODE || '').toLowerCase();
+  if (mode !== 'write' && mode !== 'read') mode = 'off';
+  var dirty = [];
+  try { dirty = JSON.parse(pr.SB_DIRTY_CARE || '[]'); } catch (e0) { dirty = []; }
+  if (!Array.isArray(dirty)) dirty = [];
+  var on = function (k) { return String(pr[k] || '').toLowerCase() === 'on'; };
+  var clean = mode === 'read' && !pr.SB_STALE && dirty.length === 0;
+  return {
+    id: 1, mode: mode, stale: pr.SB_STALE ? String(pr.SB_STALE).slice(0, 200) : null, dirty_count: dirty.length,
+    care_full_ok: clean && on('SB_CARE_FULL_READ'), care_delta_ok: clean && on('SB_CARE_DELTA_READ'), ord_read: on('SB_ORD_READ')
+  };
+}
+function sbPublishState_(force) {
+  if (SB_PUB_SUSPEND_) return false;
+  try {
+    if (!sbCfg_().ok) return false;
+    var st = sbBuildState_();
+    var pr = PropertiesService.getScriptProperties();
+    var h = JSON.stringify(st);
+    if (!force && pr.getProperty('SB_STATE_HASH') === h) return true;
+    st.updated_at = new Date().toISOString();
+    if (force) {   // nhip tim / chay tay: kem careStatus (cay trang thai CS, nam trong Settings cua Sheets) de Worker dung cho customers FULL
+      try { var cst = readCareStatus_(getCrmSS_()); if (cst) st.care_status = cst; } catch (eCs) {}
+    }
+    sb_('POST', 'sb_state?on_conflict=id', [st], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    pr.setProperty('SB_STATE_HASH', h);
+    pr.deleteProperty('SB_STATE_PUB_ERR');
+    return true;
+  } catch (e) {
+    try { PropertiesService.getScriptProperties().setProperty('SB_STATE_PUB_ERR', new Date().toISOString() + ' ' + String(e && e.message || e).slice(0, 200)); } catch (e1) {}
+    return false;
+  }
+}
+// ── S2c: "BAN SAO TINH SAN" cho Worker (bang sb_blob, schema.sql muc 10). Hien chi co action donPhones (MISS ~7,3s tren Apps Script).
+// NGUYEN NHAN GOC thiet ke: GAS tinh (1 nguon logic: _donPhonesBuild_) -> ghi nguyen JSON vao Supabase -> Worker dan chuoi ra. KHONG viet lai bang SQL vi donPhones
+// phu thuoc cau hinh trong Sheet (_donSaleNamesFromThe_, bizRules.posExcludedStatuses) -> SQL se lech ngam. Cong tac Script Property SB_BLOB_DON=on (mac dinh TAT).
+// AN TOAN: don doi -> sbBlobDrop_ dat ok=false (Worker bo qua, ve GAS) + tang SB_BLOB_GEN; tick chi ghi neu GEN khong doi trong luc tinh (khong ghi de ban cu len ban huy).
+var SB_BLOB_DON_KEY_ = 'donPhones';
+var SB_BLOB_REFRESH_MS_ = 10 * 60 * 1000;   // tinh lai khi ban cu hon 10 phut (Worker chi dung ban < SB_BLOB_MAX_AGE_SEC=1200s)
+var SB_BLOB_MAX_BYTES_ = 8 * 1024 * 1024;
+function sbBlobOn_() { return String(PropertiesService.getScriptProperties().getProperty('SB_BLOB_DON') || '').toLowerCase() === 'on'; }
+function sbBlobGen_() { return String(PropertiesService.getScriptProperties().getProperty('SB_BLOB_GEN') || '0'); }
+// Don vua doi: huy ban sao tren Supabase. Best-effort, KHONG BAO GIO nem loi (nam trong luong ghi don). Tat cong tac / chua cau hinh Supabase -> khong goi mang.
+function sbBlobDrop_(key) {
+  try {
+    if (!sbBlobOn_() || !sbCfg_().ok) return false;
+    var pr = PropertiesService.getScriptProperties();
+    pr.setProperty('SB_BLOB_GEN', String((parseInt(pr.getProperty('SB_BLOB_GEN') || '0', 10) || 0) + 1));
+    sb_('PATCH', 'sb_blob?key=eq.' + encodeURIComponent(key || SB_BLOB_DON_KEY_), { ok: false, updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
+    return true;
+  } catch (e) {
+    try { PropertiesService.getScriptProperties().setProperty('SB_BLOB_ERR', new Date().toISOString() + ' drop: ' + String(e && e.message || e).slice(0, 200)); } catch (e1) {}
+    return false;
+  }
+}
+// Ghi ban sao (ok=true). Tra { ok, bytes, reason }.
+function sbPublishBlob_(key, obj) {
+  var text = JSON.stringify(obj);
+  if (text.length > SB_BLOB_MAX_BYTES_) return { ok: false, bytes: text.length, reason: 'qua lon (' + text.length + ' > ' + SB_BLOB_MAX_BYTES_ + ')' };
+  sb_('POST', 'sb_blob?on_conflict=key', [{ key: key, body: obj, ok: true, n_bytes: text.length, updated_at: new Date().toISOString() }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  return { ok: true, bytes: text.length };
+}
+// Nhip tim: chi tinh lai khi chua co / ok=false / cu hon 10 phut (<= ~144 lan/ngay, moi lan ~7s). Tinh xong ma don vua doi (GEN khac) thi BO, lan sau tinh lai.
+function sbBlobTick_(force) {
+  try {
+    if (!sbBlobOn_() || !sbCfg_().ok) return { ok: false, reason: 'tat' };
+    if (!force) {
+      var cur = sb_('GET', 'sb_blob?key=eq.' + SB_BLOB_DON_KEY_ + '&select=ok,updated_at&limit=1').json;
+      var row = cur && cur[0], at = row ? Date.parse(row.updated_at || '') : 0;
+      if (row && row.ok === true && at && Date.now() - at < SB_BLOB_REFRESH_MS_) return { ok: true, skipped: 'con moi' };
+    }
+    var gen0 = sbBlobGen_();
+    var res = sbPublishBlobGuarded_(gen0);
+    try { PropertiesService.getScriptProperties().deleteProperty('SB_BLOB_ERR'); } catch (e2) {}
+    return res;
+  } catch (e) {
+    try { PropertiesService.getScriptProperties().setProperty('SB_BLOB_ERR', new Date().toISOString() + ' tick: ' + String(e && e.message || e).slice(0, 200)); } catch (e1) {}
+    return { ok: false, reason: String(e && e.message || e).slice(0, 200) };
+  }
+}
+function sbPublishBlobGuarded_(gen0) {
+  var obj = _donPhonesBuild_();
+  if (sbBlobGen_() !== gen0) return { ok: false, reason: 'don vua doi trong luc tinh -> bo, lan sau tinh lai' };
+  return sbPublishBlob_(SB_BLOB_DON_KEY_, obj);
+}
+// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
+function sbBlobDonBat() {
+  PropertiesService.getScriptProperties().setProperty('SB_BLOB_DON', 'on');
+  Logger.log(JSON.stringify(sbBlobTick_(true)));
+}
+function sbBlobDonTat() {
+  var pr = PropertiesService.getScriptProperties(), was = sbBlobOn_();
+  pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat
+  sbBlobDrop_(SB_BLOB_DON_KEY_);
+  pr.setProperty('SB_BLOB_DON', 'off');
+  Logger.log(JSON.stringify({ tat: true, truocDo: was }));
+}
+
+// ── DANH SACH QUYEN CHO WORKER (2026-11-30, sb_blob key 'acl') ──
+// NGUYEN NHAN GOC: Worker doc thang Supabase chi kiem token, khong biet vai tro/pham vi nen tra ban DAY DU cho ca tai khoan test va nguoi bi gioi han pham vi.
+// GAS (noi DUY NHAT biet quyen) tinh san: staff = dang hoat dong, khong phai 'demo'; full = trong staff VA _scopeListServe_ KHONG loc danh sach khach cua nguoi do
+// (dung chinh _scopeMode_ / _leadMonths_ / _scopeAllowedNames_ de khong lech). Loi -> huy ban cu de Worker dong duong Supabase.
+var SB_ACL_KEY_ = 'acl';
+function sbBuildAcl_() {
+  var users = readUsers_(getCrmSS_().getSheetByName(SH_USER));
+  var enforce = _scopeMode_() === 'enforce';
+  var seen = {}, staff = [], full = [];
+  users.forEach(function (u) {
+    var un = String(u.username || '').trim().toLowerCase();
+    if (!un || seen[un]) return;   // trung ten: _sessUser_ lay dong DAU
+    seen[un] = 1;
+    if (u.active === false || String(u.role || '') === 'demo') return;
+    staff.push(un);
+    var monthLimited = !!(u.viewMonths && u.viewMonths.length && _leadMonths_(u).length);
+    if ((enforce || monthLimited) && _scopeAllowedNames_(u)) return;
+    full.push(un);
+  });
+  return { staff: staff, full: full };
+}
+function sbPublishAcl_() {
+  try {
+    if (!sbCfg_().ok) return { ok: false, reason: 'chua cau hinh Supabase' };
+    var acl = sbBuildAcl_();
+    var res = sbPublishBlob_(SB_ACL_KEY_, acl);
+    res.staff = acl.staff.length; res.full = acl.full.length;
+    PropertiesService.getScriptProperties().deleteProperty('SB_ACL_ERR');
+    return res;
+  } catch (e) {
+    try { sb_('PATCH', 'sb_blob?key=eq.' + SB_ACL_KEY_, { ok: false, updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); } catch (e1) {}
+    try { PropertiesService.getScriptProperties().setProperty('SB_ACL_ERR', new Date().toISOString() + ' ' + String(e && e.message || e).slice(0, 200)); } catch (e2) {}
+    return { ok: false, reason: String(e && e.message || e).slice(0, 200) };
+  }
+}
+// Chay tay trong Apps Script Editor: ghi ngay danh sach quyen va xem so nguoi (khong log ten).
+function sbQuyenWorkerGhi() { Logger.log(JSON.stringify(sbPublishAcl_())); }
+
+// Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
+var SB_HEARTBEAT_MINUTES_ = 5;
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } try { orgOverviewWarm_(false); } catch (eW) { Logger.log('orgOverviewWarm loi: ' + eW); } }
+function installSbHeartbeatTrigger_() {
+  var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
+  if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';
+  ScriptApp.newTrigger('sbNhipTimTick_').timeBased().everyMinutes(SB_HEARTBEAT_MINUTES_).create();
+  return 'Da tao trigger sbNhipTimTick_ chay moi ' + SB_HEARTBEAT_MINUTES_ + ' phut.';
+}
+function removeSbHeartbeatTrigger_() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sbNhipTimTick_') { ScriptApp.deleteTrigger(t); n++; } });
+  return 'Da go ' + n + ' trigger sbNhipTimTick_.';
+}
+function sbNhipTimCaiTrigger() { Logger.log(installSbHeartbeatTrigger_()); }
+function sbNhipTimGoTrigger()  { Logger.log(removeSbHeartbeatTrigger_()); }
+// Chay tay / trigger nhip tim: ep ghi lai dong sb_state (de Worker thay "du lieu cong con song").
+function sbPublishStateNow() { var ok = sbPublishState_(true); Logger.log(JSON.stringify({ ok: ok, state: sbBuildState_(), err: PropertiesService.getScriptProperties().getProperty('SB_STATE_PUB_ERR') || null })); }
+
 // Them SDT vao danh sach dirty (can khoa de tranh 2 luot ghi de nhau). Khong khoa duoc -> danh dau STALE (an toan hon la mat dau).
 function sbMarkDirty_(phones, why) {
-  var lock = LockService.getScriptLock(), got = false;
+  var lock = LockService.getScriptLock(), got = false, wasEmptyDirty = false, added = false;
   try { got = lock.tryLock(3000); } catch (e) { got = false; }
   try {
     if (!got) { sbMarkStale_('khong khoa duoc de ghi dirty: ' + why); return; }
-    var set = {};
-    sbDirtyList_().forEach(function (p) { set[p] = 1; });
+    var set = {}, prevDirty = sbDirtyList_();
+    wasEmptyDirty = prevDirty.length === 0;
+    prevDirty.forEach(function (p) { set[p] = 1; });
     (phones || []).forEach(function (p) { if (p) set[p] = 1; });
     var list = Object.keys(set);
     if (list.length > SB_DIRTY_MAX_) { sbMarkStale_('qua nhieu dong dirty (' + list.length + '): ' + why); return; }
     PropertiesService.getScriptProperties().setProperty('SB_DIRTY_CARE', JSON.stringify(list));
+    added = list.length > 0;
   } finally { if (got) { try { lock.releaseLock(); } catch (e2) {} } }
+  if (wasEmptyDirty && added) sbPublishState_();   // chi publish luc 0 -> >0 (dong dau tien); cac lan them sau khong doi gate nen khong ton lenh goi
 }
 
 function _sbInList_(phones) {
@@ -331,6 +497,7 @@ function sbResyncCare_() {
       sb_('DELETE', 'care_data?phone=in.(' + _sbInList_(gone.slice(g, g + 100)) + ')', null, { Prefer: 'return=minimal' });
     }
     PropertiesService.getScriptProperties().deleteProperty('SB_DIRTY_CARE');   // dang giu khoa nen khong co ai them dirty xen vao
+    sbPublishState_();
     out.resynced = recs.length; out.removed = gone.length;
     return out;
   } catch (e) {
@@ -340,7 +507,8 @@ function sbResyncCare_() {
 
 function sbStatus_() {
   var dirty = sbDirtyList_();
-  return { ok: true, mode: sbMode_(), configured: sbCfg_().ok, stale: sbStaleInfo_() || null, dirtyCount: dirty.length, dirtySample: dirty.slice(0, 10) };
+  return { ok: true, mode: sbMode_(), configured: sbCfg_().ok, stale: sbStaleInfo_() || null, dirtyCount: dirty.length, dirtySample: dirty.slice(0, 10),
+    statePubErr: (function () { try { return PropertiesService.getScriptProperties().getProperty('SB_STATE_PUB_ERR') || null; } catch (e) { return null; } })() };
 }
 
 // Doi che do. mode: 'off' | 'write' | 'read'. 'read' khi dang STALE bi tu choi tru khi clearStale:true (nguoi dung xac nhan da backfill + compare ok).
@@ -353,9 +521,13 @@ function sbSetMode_(mode, clearStale) {
   if (mode === 'read' && sbStaleInfo_() && !clear) {
     return { ok: false, error: 'Supabase dang STALE (' + sbStaleInfo_() + '). Backfill lai (reset:true) + sbCompareCare ok:true roi goi lai voi clearStale:true.' };
   }
+  SB_PUB_SUSPEND_ = true;   // doi nhieu cong tac lien tiep -> chi publish 1 lan o cuoi (S1a)
+  try {
   if (clear) pr.deleteProperty('SB_STALE');
   if (mode === 'off') { _sbSetReadOff_(pr, 'SB_ORD_READ'); _sbSetReadOff_(pr, 'SB_CARE_DELTA_READ'); _sbSetReadOff_(pr, 'SB_CARE_FULL_READ'); }   // 4c: rollback = ve Sheets hoan toan (ca doc don hang)
   pr.setProperty('SB_MODE', mode);
+  } finally { SB_PUB_SUSPEND_ = false; }
+  sbPublishState_();
   return sbStatus_();
 }
 
@@ -1335,6 +1507,15 @@ function sbReadCareAll_() {
     var m = String(_sbHeader_(res.headers, 'content-range') || '').match(/\/(\d+)$/);
     if (!m) return undefined;
     var total = parseInt(m[1], 10);
+    // S1b-3: thu 1 lenh RPC sb_care_full() (Postgres dung san careObj, test doi chieu voi careObjFromRow_ o tools/test-supabase-view.js) thay cho ~10 lenh phan trang.
+    // Ham chua co tren Supabase (chua ap schema muc 9) / loi / khong phai mang -> roi ve cach cu (phan trang + sbRecToCareObj_), khong mat tinh nang.
+    var viaRpc = null;
+    try { var rp = sb_('POST', 'rpc/sb_care_full', {}); if (rp.json && Array.isArray(rp.json)) viaRpc = rp.json; } catch (eRpc) { viaRpc = null; }
+    if (viaRpc) {
+      if (viaRpc.length !== total) { Logger.log('sbReadCareAll_: RPC lech so dong (' + viaRpc.length + ' vs dem ' + total + ') — doc Sheets thay the'); return undefined; }
+      if (!_sbCareListGate_('SB_CARE_FULL_READ')) return undefined;
+      return viaRpc.filter(function (o) { return o && o.phone; });
+    }
     var recs = _sbGetAllRows_('care_data?select=*&order=phone.asc', total);
     if (recs.length !== total) { Logger.log('sbReadCareAll_: lech so dong (tai ' + recs.length + ' vs dem ' + total + ') — doc Sheets thay the'); return undefined; }
     if (!_sbCareListGate_('SB_CARE_FULL_READ')) return undefined;   // trong luc tai co dirty/STALE/tat -> bo, doc Sheets
@@ -1408,8 +1589,9 @@ var SB_SOAK_DAYS_ = 7;   // phai bat doc lien tuc it nhat chung nay ngay moi coi
 function _sbSetReadOn_(pr, key) {
   pr.setProperty(key, 'on');
   if (!pr.getProperty(key + '_AT')) pr.setProperty(key + '_AT', String(Date.now()));   // giu moc dau tien neu bat lai khi dang bat
+  sbPublishState_();   // S1a: doi cong tac doc -> cap nhat cong cho Worker (bi bo qua khi sbSetMode_ dang doi nhieu cong tac)
 }
-function _sbSetReadOff_(pr, key) { pr.deleteProperty(key); pr.deleteProperty(key + '_AT'); }
+function _sbSetReadOff_(pr, key) { pr.deleteProperty(key); pr.deleteProperty(key + '_AT'); sbPublishState_(); }
 
 // CareData: toi da tuoi du lieu dong bo dinh ky (Buoc B) duoc coi la "moi" = 3 chu ky trigger (giong SB_ORD_MAX_AGE_MS_ cua don hang).
 var SB_CARE_MAX_AGE_MS_ = 3 * SB_CARE_SYNC_TICK_MINUTES_ * 60000;
@@ -2162,7 +2344,10 @@ function buildStoreCaseReport_(filters) {
   // (cung bo giai quyet team voi Bao cao B: _makeTeamResolver_) de client gop dung team, khong phai tu doan team phia web.
   var teamOfStoreSale_ = null;
   try { teamOfStoreSale_ = _makeTeamResolver_('(chưa có Team)'); } catch (eTm) { teamOfStoreSale_ = null; }
-  var acct = _loadAcctCodeSet_(fresh);   // file ke toan: tap Ma bo dem da ghi (moi tab)
+  // BAO CAO E KHONG doi chieu ke toan (Duyen chot 29/11/2026): E chi can tien chia cua hang; doc MOI tab file ke toan lam E (cung goi storeCaseReport) cham/treo. noAcct=1 -> bo qua doc file KT + bo phan loai o.acct;
+  // doi chieu chi chay khi mo Bao cao L / bam "Excel doi soat" (khong gui noAcct). So lieu chia (credits/totals/bySale) KHONG phu thuoc doi chieu nen E ra y het.
+  var skipAcct = !!filters.noAcct;
+  var acct = skipAcct ? { codes: {}, noYear: {}, phones: {}, tabs: [], err: '', skipped: true } : _loadAcctCodeSet_(fresh);   // file ke toan: tap Ma bo dem da ghi (moi tab)
 
   // 3) Ghep tung dong + tinh chia
   var stats = {}, unresolved = {}, uniqueOrders = {}, totals = { dongHen: 0, dongCoDon: 0, soDon: 0, doanhThuDon: 0, daTinh: 0, trungBoQua: 0 };
@@ -2231,6 +2416,7 @@ function buildStoreCaseReport_(filters) {
     orders.forEach(function(o) {   // doi chieu file ke toan (chi don co Sale duoc chia: tinh / trung / mot-phan)
       var byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : _storeCodesFromNote_(o.ghiChu);   // cot R la khoa chinh thuc; ghi chu Pos chi khi R trong
       o.codesAll = all;
+      if (skipAcct) return;   // noAcct (Bao cao E): khong doi chieu file ke toan
       if (o.excluded || (o.status !== 'tinh' && o.status !== 'trung' && o.status !== 'mot-phan')) return;
       o.acct = _storeAcctClassify_(all, acct, byR, r.phoneNorm);
       if (o.acct.status === 'da-ghi') {   // da co ma o file KT -> doi chieu SO TIEN (tong, phan sale, thieu dong sale, sai sale)
@@ -2245,7 +2431,7 @@ function buildStoreCaseReport_(filters) {
     });
     // Ma cot R KHONG co trong file ke toan nhung khong nam o don Pos nao cua dong (khong SDT / khong ghep duoc don) -> van liet ke de ke toan bo sung
     var onlyRefund = orders.length > 0 && !orders.some(function(o) { return !o.excluded; });   // chi co don hoan -> khong co doanh thu de ghi
-    if (!acct.err && !onlyRefund) (r.maDonCodes || []).forEach(function(code) {
+    if (!skipAcct && !acct.err && !onlyRefund) (r.maDonCodes || []).forEach(function(code) {
       if (_storeAcctClassify_([code], acct, true).status === 'da-ghi') return;
       var covered = orders.some(function(o) { return o.acct && o.acct.status === 'chua-ghi' && (o.acct.missingCodes || []).indexOf(code) !== -1; });
       if (covered) return;
@@ -2321,7 +2507,7 @@ function buildStoreCaseReport_(filters) {
     ok: true, sheetId: sheet.sheetId, sheetName: sheet.sheetName, dateFrom: from, dateTo: to, sharePct: Math.round(share * 1000) / 10,
     rows: outRows, bySale: bySale, totals: totals, dataQuality: dq,
     unresolved: Object.keys(unresolved).map(function(k) { return unresolved[k]; }),
-    acctCheck: { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
+    acctCheck: skipAcct ? { ok: true, skipped: true, tabs: [], soMa: 0, summary: acctSum, missing: [], lech: [], sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ } : { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
                  sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ },
     note: 'Nguồn đơn: Pos ("dữ liệu đơn", cùng nguồn Báo cáo B). Doanh thu chia = giá trị sau giảm giá × ' + Math.round(share * 100) + '% (nhiều Sale chia đều); Sale đã có thẻ trên đơn Pos được coi là đơn trùng (bỏ qua).'
   };

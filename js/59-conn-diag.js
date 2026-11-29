@@ -20,11 +20,58 @@ function _gsDedupable_(url, o) {
   } catch (e) { return false; }
 }
 function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.clone() : r; } catch (e) { return r; } }
+// GỘP getSetting (29/11/2026): nhiều `getSetting&key=…` phát ra CÙNG LÚC (khoảng 40 ms) → gửi 1 lần `getSettings&keys=a,b,c` rồi chia kết quả lại từng nơi gọi (mỗi nơi nhận đúng `{value}` như cũ).
+// NGUYÊN NHÂN GỐC: lúc mở app ~10 hàm _sync…FromGAS (khStatusTree, closeRateThresholds, goldUnitAmount, customFields, individualRates, saleChannels, bonusPrograms, nickZaloList…) mỗi hàm tự gọi 1 `getSetting`;
+// mỗi lời gọi Apps Script ~2,5–3 s (ping≈count, đo 29/11) và chạy song song tranh nhau → 10 lần chờ thay vì 1. GAS đã có sẵn `getSettings` (tối đa 30 khóa, bỏ khóa nhạy cảm → trả null như getSetting).
+// AN TOÀN: chỉ gộp GET thuần `action=getSetting&key=<tên chữ-số>` (+tham số khác giống hệt nhau); không gộp khi có AbortSignal/_noBatch/_noFb/body; chỉ 1 khóa thì gọi thường; lỗi/không phải JSON/thiếu `values`/không có Response → mỗi nơi gọi lại RIÊNG như cũ (giữ nguyên cả đường lùi Worker).
+var _gsSetQ = {};
+function _gsSetParse_(url, o) {
+  try {
+    if (o && (o.signal || o._noBatch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
+    var m = url.match(/^([^?#]*)\?([^#]*)$/); if (!m) return null;
+    var key = null, act = null, other = [], ps = m[2].split('&');
+    for (var i = 0; i < ps.length; i++) {
+      var kv = ps[i].split('='), k = kv[0], v = kv.slice(1).join('=');
+      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (ps[i]) other.push(ps[i]);
+    }
+    if (act !== 'getSetting' || !key || !/^[A-Za-z0-9_.\-]{1,80}$/.test(key)) return null;
+    return { base: m[1], other: other.join('&'), key: key };
+  } catch (e) { return null; }
+}
+function _gsSetEnqueue_(sk, u, o) {
+  var gk = sk.base + '?' + sk.other, q = _gsSetQ[gk];
+  if (!q) { q = _gsSetQ[gk] = { sk: sk, items: [], timer: setTimeout(function () { _gsSetFlush_(gk); }, 40) }; }
+  return new Promise(function (res, rej) { q.items.push({ key: sk.key, u: u, o: o, res: res, rej: rej }); });
+}
+function _gsSetSolo_(it) {
+  var o2 = {}; try { for (var k in (it.o || {})) o2[k] = it.o[k]; } catch (e) {} o2._noBatch = true;
+  window.fetch(it.u, o2).then(it.res, it.rej);
+}
+function _gsSetFlush_(gk) {
+  var q = _gsSetQ[gk]; delete _gsSetQ[gk]; if (!q) return;
+  var uniq = [], seen = {}; q.items.forEach(function (it) { if (!seen[it.key]) { seen[it.key] = 1; uniq.push(it.key); } });
+  if (uniq.length < 2 || typeof Response !== 'function') { q.items.forEach(_gsSetSolo_); return; }
+  var chunks = []; for (var i = 0; i < uniq.length; i += 30) chunks.push(uniq.slice(i, i + 30));
+  chunks.forEach(function (keys) {
+    var items = q.items.filter(function (it) { return keys.indexOf(it.key) >= 0; });
+    var burl = q.sk.base + '?action=getSettings&keys=' + keys.map(encodeURIComponent).join(',') + (q.sk.other ? '&' + q.sk.other : '');
+    window.fetch(burl, { redirect: 'follow', _noBatch: true }).then(function (r) {
+      if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+      return r.json();
+    }).then(function (d) {
+      if (!d || typeof d.values !== 'object' || d.values === null || d.error) throw new Error('khong co values');
+      items.forEach(function (it) {
+        var v = d.values[it.key]; it.res(new Response(JSON.stringify({ value: v === undefined ? null : v }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      });
+    }).catch(function () { items.forEach(_gsSetSolo_); });
+  });
+}
 (function () {
   var f = window.fetch; if (!f) return;
   window.fetch = function (u, o) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
+    var sk = _gsSetParse_(url, o); if (sk) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
     if (_gsEarly.length < 45) _gsEarly.push(rec);

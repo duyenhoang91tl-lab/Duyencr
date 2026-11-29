@@ -45,6 +45,13 @@ ok(n.items[0].tax === 72000 && n.items[1].tax === 0 && n.tax === 72000 && n.tota
 n = ctx._crmOrderNormalize_({ phone: '0912345678', items: [{ name: 'A', qty: 1, price: 1000, taxPct: 999 }, { name: 'B', qty: 1, price: 1000, taxPct: -5 }] }).order;
 ok(n.items[0].taxPct === 100 && n.items[0].tax === 1000 && n.items[1].taxPct === 0 && n.total === 3000, 'thuế bị chặn 0–100: ' + JSON.stringify([n.items[0].taxPct, n.items[1].taxPct, n.total]));
 
+// 2c) clip Pancake POS: NV đóng hàng + mã vận đơn (lưu), kích thước kiện dài×rộng×cao (cm), "Chỉ thu phí nếu hoàn" (cờ, KHÔNG đổi tiền)
+n = ctx._crmOrderNormalize_({ phone: '0912345678', items: [{ name: 'A', qty: 1, price: 100000 }], shipFee: 40000, packerName: 'Kho An', shipCode: 'GHN123', dimL: '30', dimW: 20.55, dimH: 10, shipOnlyIfReturn: true }).order;
+ok(n.packerName === 'Kho An' && n.shipCode === 'GHN123' && n.dims === '30x20.6x10' && n.shipOnlyIfReturn === true && n.total === 140000, 'kích thước + cờ hoàn + NV đóng hàng + mã vận đơn: ' + JSON.stringify([n.packerName, n.shipCode, n.dims, n.shipOnlyIfReturn, n.total]));
+n = ctx._crmOrderNormalize_({ phone: '0912345678', items: [{ name: 'A', qty: 1, price: 100000 }], shipFee: 40000, freeShip: true, shipOnlyIfReturn: true, dimL: -5, dimW: 99999 }).order;
+ok(n.dims === '0x9999x0' && n.shipOnlyIfReturn === false && n.total === 100000, 'miễn phí giao thì bỏ cờ hoàn; kích thước chặn 0–9999: ' + JSON.stringify([n.dims, n.shipOnlyIfReturn]));
+n = ctx._crmOrderNormalize_({ phone: '0912345678', items: [{ name: 'A', qty: 1, price: 1 }] }).order; ok(n.dims === '' && n.shipOnlyIfReturn === false, 'không nhập → rỗng/false');
+
 // 3) từ chối dữ liệu sai
 const bad = o => ctx._crmOrderNormalize_(o).error;
 ok(/so dien thoai/.test(bad({ items: [{ name: 'A', qty: 1, price: 1 }] })), 'thiếu SĐT');
@@ -79,6 +86,12 @@ ok(/ngung ho tro/.test(J(ctx.saveOrders_([{}])).error), 'saveOrders vẫn tắt'
 // 8) dispatch qua doGet/doPost
 tokenUser = { role: 'sale', username: 'hoa' };
 ctx._sessUser_ = () => tokenUser;
+// 8b) ghi sheet + đọc lại 2 cột mới (cờ lưu 'Có', đọc về boolean; kích thước giữ chuỗi)
+r = save({ phone: '0955000111', items: [{ name: 'Z', qty: 1, price: 1000 }], dimL: 25, dimW: 15, dimH: 8, shipOnlyIfReturn: true, shipCode: 'VT999', packerName: 'Kho B' }, 'KDIM');
+ok(r.ok && r.order.dims === '25x15x8' && r.order.shipOnlyIfReturn === true, 'lưu đơn có kích thước: ' + JSON.stringify(r).slice(0, 150));
+const hdr = sheets['Đơn CRM'].rows[0], lastRow = sheets['Đơn CRM'].rows[sheets['Đơn CRM'].rows.length - 1];
+ok(lastRow[hdr.indexOf('dims')] === '25x15x8' && lastRow[hdr.indexOf('shipOnlyIfReturn')] === 'Có' && lastRow[hdr.indexOf('shipCode')] === 'VT999' && lastRow[hdr.indexOf('packerName')] === 'Kho B', 'ghi đúng cột trong sheet');
+const gg = list({ phone: '0955000111' }); ok(gg.orders[0].dims === '25x15x8' && gg.orders[0].shipOnlyIfReturn === true && gg.orders[0].shipCode === 'VT999', 'đọc lại 2 cột mới: ' + JSON.stringify(gg.orders[0]).slice(0, 120));
 const viaPost = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'crmOrderSave', token: 't', order: base, refKey: 'K50' }) }, parameter: {} }));
 ok(viaPost.ok && viaPost.order.orderId, 'doPost điều hướng crmOrderSave: ' + JSON.stringify(viaPost).slice(0, 120));
 const viaGet = J(ctx.doGet({ parameter: { action: 'crmOrders', token: 't' } }));
@@ -111,4 +124,19 @@ tokenUser = Object.assign(U('tp2', 'Trưởng Phòng 2', 'tp', ''), {}); ok(list
 tokenUser = U('tp3', 'TP3', 'tp', 'phong2'); const rsv = ctx.readUsers_; ctx.readUsers_ = () => users.concat([tokenUser]);
 m = list({ limit: 500 }); ok(m.scope === 'dept' && m.orders.map(o => o.phone).sort().join(',') === [ph('102'), ph('104')].sort().join(','), 'Trưởng phòng 2 chỉ thấy phòng 2: ' + JSON.stringify(m.orders.map(o => o.phone)));
 ctx.readUsers_ = rsv;
+
+// 10) QUYEN DOI TRANG THAI (Duyen chot 29/11): admin + chu don luon duoc; truong nhom/truong phong doi duoc don TRONG pham vi; viewer va nhan vien thuong thi khong.
+const stOf = (orderId, status) => J(ctx.crmOrderDoPost_('crmOrderStatus', { token: 't', orderId, status }));
+const idOf = (code) => { as('boss'); return list({ limit: 500 }).orders.find(o => o.phone === ph(code)).orderId; };
+const oMai = idOf('100'), oNam = idOf('101'), oBinh = idOf('102'), oTruongA = idOf('103');
+as('truonga'); ok(stOf(oMai, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Mai (trong team)');
+ok(stOf(oNam, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Nam (trong team)');
+ok(stOf(oTruongA, 'Đã xác nhận').ok, 'Truong team A doi duoc don chinh minh tao');
+let rr = stOf(oBinh, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Truong team A KHONG doi duoc don team B: ' + JSON.stringify(rr));
+as('truongb'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'Truong team B KHONG doi duoc don team A');
+as('tp1'); ok(stOf(oBinh, 'Đã xác nhận').ok === false, 'Truong phong 1 KHONG doi duoc don phong 2');
+{ const x = stOf(oMai, 'Đã xác nhận'); ok(x.ok && x.unchanged, 'Truong phong 1 qua duoc cua quyen voi don phong 1: ' + JSON.stringify(x).slice(0, 120)); }
+as('mai'); rr = stOf(oNam, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Nhan vien thuong KHONG doi duoc don dong nghiep');
+as('ceo1'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'viewer (CEO chi xem) KHONG doi duoc trang thai');
+as('boss'); ok(stOf(oBinh, 'Đã xác nhận').ok, 'admin doi duoc moi don');
 console.log('ALL CRM ORDER TESTS PASSED');

@@ -1184,7 +1184,9 @@ function updateAdvCount() {
 function countAdvFilters() {
   return advFilters.cs.size + advFilters.products.size + advFilters.sources.size +
     advFilters.careStatus.size + advFilters.zaloStatus.size + _advCfCount() +
-    (advFilters.yearFrom?1:0) + (advFilters.yearTo?1:0);
+    (advFilters.yearFrom?1:0) + (advFilters.yearTo?1:0) +
+    // Giờ đặt hàng (ymf-hour-from/to) nay nằm TRONG Lọc nâng cao → tính vào số bộ lọc đang bật (hiện trên nút ⚙ Lọc nâng cao khi hộp đóng)
+    (((document.getElementById('ymf-hour-from')||{}).value || (document.getElementById('ymf-hour-to')||{}).value) ? 1 : 0);
 }
 function applyAdvFilters() {
   // Read date fields
@@ -1200,7 +1202,7 @@ function applyAdvFilters() {
 }
 function clearAdvFilters() {
   advFilters = { cs:new Set(), products:new Set(), sources:new Set(), careStatus:new Set(), zaloStatus:new Set(), custom:{}, yearFrom:'', monthFrom:'', yearTo:'', monthTo:'' };
-  ['adv-year-from','adv-month-from','adv-year-to','adv-month-to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['adv-year-from','adv-month-from','adv-year-to','adv-month-to','ymf-hour-from','ymf-hour-to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   openAdvModal(); // rebuild chips
   applyFilters();
 }
