@@ -98,6 +98,7 @@ function _coPayload(o){
   var P = {};
   ['phone','custName','gender','birthday','recvName','recvPhone','province','district','ward','address','expectedDate','carrier','source','saleName','careName','marketer','tags','note','printNote','discType']
     .forEach(function(k){ P[k] = String(o[k] == null ? '' : o[k]).trim(); });
+  P.tags = P.tags.split(',').map(function(t){ return t.replace(/^\s*@/, '').trim(); }).filter(Boolean).join(', ');   // thẻ: bỏ "@" gọi tên, bỏ dấu phẩy treo/trống
   P.discValue = Math.max(0, _coNum(o.discValue)); P.freeShip = !!o.freeShip; P.shipFee = Math.max(0, _coNum(o.shipFee));
   P.surcharge = Math.max(0, _coNum(o.surcharge)); P.paid = Math.max(0, _coNum(o.paid));
   P.items = (o.items || []).map(function(it){
@@ -632,6 +633,8 @@ function _coField(label, key, opt){
     '<input id="co-f-' + key + '" type="' + (opt.type || 'text') + '" value="' + _coEsc(_co[key]) + '" placeholder="' + _coEsc(opt.ph || '') + '" ' +
     'oninput="_coSet(\'' + key + '\',this.value)"' + (opt.onchange ? ' onchange="' + opt.onchange + '"' : '') + ' style="' + _coInp + '"></label>';
 }
+// Thông tin đơn: ô chọn có tìm kiếm (js/99-f-crm-order-pick.js); thiếu file đó thì quay về ô chữ thường
+function _coInfoField(label, key){ return typeof _coPickField === 'function' ? _coPickField(label, key) : _coField(label, key); }
 function _coMoneyField(label, key, ph){
   return '<label style="display:block;font-size:12px;color:var(--muted)">' + label + '<input id="co-f-' + key + '" type="text" inputmode="numeric" autocomplete="off" value="' + (_co[key] ? _coFmtMoney(_co[key]) : '') + '" placeholder="' + (ph || '0') + '" oninput="_coMoneyNum(this,\'' + key + '\')" style="' + _coInp + '"></label>';
 }
@@ -706,7 +709,7 @@ function _coRender(keepFocus){
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +
     '<div style="' + grid + '">' + _coField('Người nhận', 'recvName') + _coField('SĐT nhận', 'recvPhone', { type:'tel' }) + '<div id="co-addr" style="display:contents">' + _coAddrHtml() + '</div>' + _coField('Địa chỉ cụ thể', 'address') + _coField('Ngày giao dự kiến', 'expectedDate', { type:'date' }) + _coField('Đơn vị vận chuyển', 'carrier') + '</div>' +
-    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coField('Nguồn đơn', 'source') + _coField('Sale', 'saleName') + _coField('NV chăm sóc', 'careName') + _coField('Marketer', 'marketer') + _coField('Thẻ (cách nhau dấu phẩy)', 'tags') + '</div>' +
+    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coInfoField('Nguồn đơn', 'source') + _coInfoField('Sale', 'saleName') + _coInfoField('NV chăm sóc', 'careName') + _coInfoField('Marketer', 'marketer') + _coInfoField('Thẻ (chọn hoặc gõ @tên, cách nhau dấu phẩy)', 'tags') + '</div>' +
     '<div style="' + grid + ';margin-top:8px">' + _coField('Ghi chú nội bộ', 'note') + _coField('Ghi chú in trên đơn', 'printNote') + '</div>' +
     '</div><div style="flex:1;min-width:260px;position:sticky;top:8px">' +
     sec('💰 Thanh toán') + '<div style="border:1px solid var(--border);border-radius:10px;padding:10px">' +
