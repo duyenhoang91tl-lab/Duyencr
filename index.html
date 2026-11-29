@@ -28,7 +28,7 @@ html.ev-boot #empty-view .ev-spin{display:flex}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/00-tokens.css?v=20261114b"><!-- R1: mã thiết kế --ui-* (chỉ thêm biến, chưa đổi giao diện); PHẢI nạp trước 01-base -->
-<link rel="stylesheet" href="css/01-base.css?v=20261128k2">
+<link rel="stylesheet" href="css/01-base.css?v=20261129a">
 <link rel="stylesheet" href="css/02-style.css?v=20261126a">
 </head>
 <body>
@@ -963,7 +963,8 @@ window.addEventListener('load',function(){var s=document.createElement('script')
       <div class="dp-name" id="dp-name"></div>
       <div class="dp-meta" id="dp-meta"></div>
     </div>
-    <button class="close-btn" onclick="closeDp()">✕</button>
+    <button class="close-btn" id="dp-full-btn" onclick="toggleDpFull()" title="Phóng to toàn màn hình" aria-label="Phóng to toàn màn hình">⛶</button>
+  <button class="close-btn" onclick="closeDp()">✕</button>
   </div>
   <div class="dp-tabs">
     <div class="dp-tab active" onclick="switchDpTab('care',this)">Chăm sóc</div>
@@ -982,7 +983,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/01-fn-splitmulti.js?v=20261126b"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
 <script src="js/03-fn-refreshopendptab.js?v=20261126b"></script>
-<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261117a"></script>
+<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261129a"></script>
 <script src="js/05-fn-saveeditphone.js?v=20261129z"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 

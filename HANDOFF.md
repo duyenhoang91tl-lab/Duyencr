@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — HỒ SƠ KHÁCH: NÚT PHÓNG TO TOÀN MÀN HÌNH / THU NHỎ) — XONG (chỉ web, Ctrl+F5)
+- ĐỀ BÀI Duyên: "mục chi tiết KH khi bấm vào có thể để full màn hoặc tích vào thu nhỏ như hiện tại, mặc định thu nhỏ, có ô bấm full màn".
+- ✅ **XONG:** panel hồ sơ khách (`#dp`, ngăn 500px bên phải) có nút **⛶** (trước nút ✕) → phóng to phủ kín màn hình, nút đổi **🗗** (Thu nhỏ) → bấm lại về 500px. MẶC ĐỊNH luôn THU NHỎ: `closeDp` (chỗ DUY NHẤT gỡ lớp `open`, js/04) gỡ luôn `dp-full`, nên mở khách khác/lần sau đều thu nhỏ (mọi lối mở đều gọi `openDp`, không cần sửa từng lối). Full: `.dp-overlay.dp-full` (css/01 sau `.dp{…}`): nền trắng, `.dp` 100%, MỌI khối con (đầu, "Hạng & điểm tích luỹ" js/33, nút Đơn CRM/POS, tab, nội dung) căn giữa tối đa 1000px (`margin auto !important` vì vài khối có margin inline). Nút ẨN khi hồ sơ gắn cạnh chat (`.sc-dock`, đã full chiều rộng) và trên điện thoại ≤640px (đã full sẵn). Không lưu lựa chọn (đúng ý "mặc định thu nhỏ").
+- Đã bấm thử bằng Chromium 1200px: mặc định 500px → bấm ⛶ = 1200px (nội dung 1000px căn giữa) → bấm 🗗 = 500px → đóng khi đang full rồi mở lại = 500px; 390px: nút ẩn, panel 390px. Test mới `node tools/test-dp-fullscreen.js` (11) + test-budget, test-dp-mobile-scroll, test-order-from-profile, test-crm-orders-tab xanh. Bump `?v=20261129a` css/01, js/04. (4 test `test-pk-chat-*` đỏ do máy thiếu `jsdom`, có sẵn từ trước, không liên quan.)
+- ⚠️ Chưa thử với dữ liệu khách thật nên chưa biết các tab (Lịch sử đơn, Chat Pancake…) trông thế nào ở bề rộng 1000px — nếu có tab nào bị lệch/rỗng ở chế độ full, nói tên tab để chỉnh.
+- [ ] **VIỆC KẾ TIẾP:** không. Duyên: Ctrl+F5 → bấm 1 khách → thấy ⛶ cạnh ✕.
+
 ## 2026-11-29 (phiên Claude — TÀI KHOẢN TEST: XEM ĐƯỢC MỌI THỨ TRỪ SĐT) — XONG (GAS + web, chưa thử trên GAS/trình duyệt thật)
 - ĐỀ BÀI Duyên: "chỉnh tk test vẫn xem đc mọi thứ trừ sdt" (= chọn phương án (b) ở mục chờ chốt: mở quyền đọc thay vì ẩn).
 - NGUYÊN NHÂN GỐC các màn bị ẩn: `DEMO_SESSION_GET_` không có action đọc của Công việc/Giai đoạn/Kênh/Ticket/Kho SP/Thư viện (và `_mlibUser_` chặn cứng role demo) nên bấm vào chỉ gặp "không được phép" → phiên 28/11 ẩn các tab đó (`_DEMO_HIDDEN_TABS_`).
