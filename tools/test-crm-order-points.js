@@ -79,7 +79,7 @@ ok(J(ctx.loyaltyDoPost_('loyaltyUndo', { token: 't', phone: PH, key: 'redeem|' +
 r = st(D, 'Hủy', 'sau khi admin hoàn tác'); ok(r.ok && r.order.status === 'Hủy' && r.pointsRefunded === 0 && bal() === 110, 'Hủy sau hoàn tác tay: không hoàn lần 2: ' + JSON.stringify(r).slice(0, 140));
 // 8) ghi đơn lỗi sau khi đã trừ điểm → điểm được hoàn lại, không mất
 const shO = sheets['Đơn CRM'], origGR = shO.getRange; let boom = false;
-shO.getRange = function (r, c, nr, nc) { const x = origGR.call(this, r, c, nr, nc); if (boom && nc === 45) return Object.assign({}, x, { setValues() { throw new Error('sheet loi'); } }); return x; };
+shO.getRange = function (r, c, nr, nc) { const x = origGR.call(this, r, c, nr, nc); if (boom && nc === ctx.CRM_ORDER_HEADERS_.length) return Object.assign({}, x, { setValues() { throw new Error('sheet loi'); } }); return x; };
 const before = bal(); boom = true; r = saveP(40, 'P9'); boom = false;
 ok(!r.ok && /sheet loi/.test(r.error) && bal() === before, 'ghi đơn lỗi → điểm hoàn lại: ' + JSON.stringify(r).slice(0, 140) + ' bal=' + bal());
 shO.getRange = origGR;
