@@ -7,7 +7,7 @@ function run(display, store){
   const els = {}; Object.keys(display).forEach(k => els[k] = { style: { display: display[k] } });
   const ctx = { localStorage: { getItem: k => (k in (store || {}) ? store[k] : null) }, _lovSum_: () => {},
     document: { body: { classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c) } }, getElementById: id => els[id] || null } };
-  vm.createContext(ctx); vm.runInContext(['_lovIsOpen_', '_colsIsOpen_', '_lovSync_'].map(n => fn(js5, n)).join('\n'), ctx); ctx._lovSync_(); return cls;
+  vm.createContext(ctx); vm.runInContext(['_lovIsOpen_', '_colsIsOpen_', '_hourVal_', '_hourIsOpen_', '_lovSync_'].map(n => fn(js5, n)).join('\n'), ctx); ctx._lovSync_(); return cls;
 }
 let fail = 0; function ok(c, m){ if (!c){ fail++; console.log('FAIL', m); } else console.log('ok  ', m); }
 const T = (on) => ({ 'tab-list': on === 'list' ? 'flex' : 'none', 'tab-schedule': on === 'schedule' ? 'flex' : 'none', 'tab-overdue': on === 'overdue' ? 'flex' : 'none', 'tab-task': on === 'task' ? 'flex' : 'none' });

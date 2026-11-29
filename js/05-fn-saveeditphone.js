@@ -131,6 +131,15 @@ function toggleColBar() {
   try { localStorage.setItem('ome_list_cols_open', _colsIsOpen_() ? '0' : '1'); } catch (e) {}
   _lovSync_();
 }
+// Lọc theo giờ (ít dùng): ẩn mặc định, mở bằng nút; TỰ MỞ khi đang có lọc giờ (không giấu bộ lọc đang chạy); đóng lại = xoá lọc giờ.
+function _hourVal_() { var a = document.getElementById('ymf-hour-from'), b = document.getElementById('ymf-hour-to'); return !!((a && a.value) || (b && b.value)); }
+function _hourIsOpen_() { try { return localStorage.getItem('ome_list_hour_open') === '1'; } catch (e) { return false; } }
+function toggleHourBar() {
+  var open = _hourIsOpen_() || _hourVal_();
+  try { localStorage.setItem('ome_list_hour_open', open ? '0' : '1'); } catch (e) {}
+  if (open && _hourVal_()) { document.getElementById('ymf-hour-from').value = ''; document.getElementById('ymf-hour-to').value = ''; if (typeof applyFilters === 'function') applyFilters(); }
+  _lovSync_();
+}
 function _lovSync_() {
   var list = document.getElementById('tab-list');
   var onList = !!list && list.style.display !== 'none';
@@ -139,6 +148,8 @@ function _lovSync_() {
   // Hàng 6 ô thống kê khách chỉ có nghĩa ở Lịch gọi / Quá hạn (và Danh sách KH khi mở thanh Tổng quan); các màn khác ẩn (css/16).
   var shown = function (id) { var e = document.getElementById(id); return !!e && e.style.display !== 'none' && e.style.display !== ''; };
   document.body.classList.toggle('stats-ok', shown('tab-schedule') || shown('tab-overdue'));
+  var ho = _hourIsOpen_() || _hourVal_(); document.body.classList.toggle('hour-open', ho);
+  var hb = document.getElementById('hour-toggle-btn'); if (hb) hb.textContent = '⏰ Lọc theo giờ ' + (ho ? '▴' : '▾');
   var co = _colsIsOpen_();
   document.body.classList.toggle('cols-open', co);
   var cb = document.getElementById('col-toggle-btn'); if (cb) cb.textContent = '📋 Cột hiển thị ' + (co ? '▴' : '▾');

@@ -514,6 +514,7 @@ function applyFilters() {
   const ymMonth = document.getElementById('ymf-month')?.value || '';
   const hourFrom = document.getElementById('ymf-hour-from')?.value;
   const hourTo = document.getElementById('ymf-hour-to')?.value;
+  if ((hourFrom || hourTo) && !document.body.classList.contains('hour-open')) { document.body.classList.add('hour-open'); const hb = document.getElementById('hour-toggle-btn'); if (hb) hb.textContent = '⏰ Lọc theo giờ ▴'; }   // đang lọc giờ → luôn hiện bộ lọc
   const dateFrom = document.getElementById('ymf-date-from')?.value || '';
   const dateTo = document.getElementById('ymf-date-to')?.value || '';
   const campaignF = document.getElementById('campaign-filter')?.value || '';

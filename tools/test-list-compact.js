@@ -7,7 +7,7 @@ function env(store){
   const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     document: { body: { classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c) } }, getElementById: id => id === 'tab-list' ? { style: { display: 'flex' } } : id === 'col-toggle-btn' ? btn : null },
     _lovSum_: () => {} };
-  vm.createContext(ctx); vm.runInContext(['_lovIsOpen_', '_colsIsOpen_', 'toggleColBar', '_lovSync_'].map(n => fn(js5, n)).join('\n'), ctx);
+  vm.createContext(ctx); vm.runInContext(['_lovIsOpen_', '_colsIsOpen_', '_hourVal_', '_hourIsOpen_', 'toggleColBar', '_lovSync_'].map(n => fn(js5, n)).join('\n'), ctx);
   return { ctx, cls, btn, store };
 }
 let fail = 0; function ok(c, m){ if (!c){ fail++; console.log('FAIL', m); } else console.log('ok  ', m); }
