@@ -1404,6 +1404,15 @@ function sbReadCareAll_() {
     var m = String(_sbHeader_(res.headers, 'content-range') || '').match(/\/(\d+)$/);
     if (!m) return undefined;
     var total = parseInt(m[1], 10);
+    // S1b-3: thu 1 lenh RPC sb_care_full() (Postgres dung san careObj, test doi chieu voi careObjFromRow_ o tools/test-supabase-view.js) thay cho ~10 lenh phan trang.
+    // Ham chua co tren Supabase (chua ap schema muc 9) / loi / khong phai mang -> roi ve cach cu (phan trang + sbRecToCareObj_), khong mat tinh nang.
+    var viaRpc = null;
+    try { var rp = sb_('POST', 'rpc/sb_care_full', {}); if (rp.json && Array.isArray(rp.json)) viaRpc = rp.json; } catch (eRpc) { viaRpc = null; }
+    if (viaRpc) {
+      if (viaRpc.length !== total) { Logger.log('sbReadCareAll_: RPC lech so dong (' + viaRpc.length + ' vs dem ' + total + ') — doc Sheets thay the'); return undefined; }
+      if (!_sbCareListGate_('SB_CARE_FULL_READ')) return undefined;
+      return viaRpc.filter(function (o) { return o && o.phone; });
+    }
     var recs = _sbGetAllRows_('care_data?select=*&order=phone.asc', total);
     if (recs.length !== total) { Logger.log('sbReadCareAll_: lech so dong (tai ' + recs.length + ' vs dem ' + total + ') — doc Sheets thay the'); return undefined; }
     if (!_sbCareListGate_('SB_CARE_FULL_READ')) return undefined;   // trong luc tai co dirty/STALE/tat -> bo, doc Sheets
