@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
-var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm' };
+var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false };
 function _croTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _croPad(n){ return (n < 10 ? '0' : '') + n; }
 function _croYmd(d){ return d.getFullYear() + '-' + _croPad(d.getMonth() + 1) + '-' + _croPad(d.getDate()); }
@@ -168,7 +168,7 @@ function _croCardHtml(o, open){
   return '<div style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden">' +
     '<div data-id="' + _croEsc(o.orderId) + '" onclick="_croSel(this.dataset.id)" style="cursor:pointer;padding:8px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
     '<b style="font-size:13px">' + _croEsc(o.orderId) + '</b>' +
-    '<span style="font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--border)">' + _croEsc(o.status || 'Mới') + '</span>' +
+    _croPill(o.status || 'Mới') +
     '<span style="font-size:12px;color:var(--muted)">' + _croEsc(_croDmyHm(o.createdAt)) + '</span>' +
     '<span style="font-size:12px">' + _croEsc(o.custName || '(chưa có tên)') + ' · ' + _croEsc(o.phone) + '</span>' +
     (o.saleName ? '<span style="font-size:12px;color:var(--muted)">Sale: ' + _croEsc(o.saleName) + '</span>' : '') +
@@ -215,7 +215,7 @@ function _croPosCardHtml(o, open){
   return '<div style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden">' +
     '<div data-id="' + _croEsc(o.orderId) + '" onclick="_croSel(this.dataset.id)" style="cursor:pointer;padding:8px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
     '<b style="font-size:13px">' + _croEsc(o.orderCode || o.orderId) + '</b>' +
-    (o.status ? '<span style="font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--border)">' + _croEsc(o.status) + '</span>' : '') +
+    (o.status ? _croPill(o.status) : '') +
     '<span style="font-size:12px;color:var(--muted)">' + _croEsc(_croYmdToDmy(o.date) || o.dateRaw) + '</span>' +
     '<span style="font-size:12px">' + _croEsc(o.custName || '(chưa có tên)') + ' · ' + _croEsc(o.phone) + '</span>' +
     (o.saleName ? '<span style="font-size:12px;color:var(--muted)">Sale: ' + _croEsc(o.saleName) + '</span>' : '') +
@@ -230,6 +230,42 @@ function _croSumHtml(list){
   var t = _croTotals(list), cell = function(l, v, c){ return '<div style="padding:6px 12px;border:1px solid var(--border);border-radius:8px"><div style="font-size:11px;color:var(--muted)">' + l + '</div><div style="font-size:15px;font-weight:700;' + (c ? 'color:' + c : '') + '">' + v + '</div></div>'; };
   return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">' + cell('Số đơn', t.n) + cell('Tổng cần thu', _croVnd(t.total)) + cell('Đã chuyển khoản', _croVnd(t.paid)) + cell('Còn thiếu', _croVnd(t.due), t.due > 0 ? '#c0392b' : '') + '</div>';
 }
+// ── Nhãn trạng thái dạng viên thuốc + chân phân trang (UI-LAYOUT-PLAN L2, kiểu clip "CRM mẫu") ──
+// Màu DỊU theo nhóm trạng thái; trạng thái đơn POS là chữ tự do nên nhận nhóm theo từ khoá (không dấu). Chỉ đổi cách HIỂN THỊ, không đổi dữ liệu/luật trạng thái.
+var _CRO_PILL = { grey:['#eef1f5', '#475569'], blue:['#e0ecff', '#1d4ed8'], orange:['#fff1dc', '#b45309'], green:['#dcf5e4', '#15803d'], red:['#fde4e4', '#b91c1c'], purple:['#f0e6fb', '#7e22ce'] };
+function _croPillKind(status){
+  var f = _croFold(status);
+  if (!f) return 'grey';
+  // "huy"/"hoan" phải khớp NGUYÊN TỪ: "van c-huy-en" chứa "huy" (đã từng tô đỏ nhầm "Đang vận chuyển")
+  if (/(^| )huy( |$)/.test(f) || f.indexOf('khong thanh') > -1 || f.indexOf('that bai') > -1) return 'red';
+  if (f.indexOf('hoan thanh') > -1 || f.indexOf('da giao') > -1 || f.indexOf('thanh cong') > -1 || f.indexOf('da nhan') > -1) return 'green';
+  if (/(^| )hoan( |$)/.test(f) || f.indexOf('tra hang') > -1 || f.indexOf('tra lai') > -1) return 'purple';
+  if (f.indexOf('dang giao') > -1 || f.indexOf('van chuyen') > -1 || f.indexOf('dang chuyen') > -1) return 'orange';
+  if (f.indexOf('xac nhan') > -1 || f.indexOf('xu ly') > -1 || f.indexOf('chuan bi') > -1 || f.indexOf('dong goi') > -1) return 'blue';
+  return 'grey';
+}
+function _croPill(status){
+  var c = _CRO_PILL[_croPillKind(status)];
+  return '<span class="cro-pill" style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:999px;background:' + c[0] + ';color:' + c[1] + ';white-space:nowrap">' + _croEsc(status || 'Mới') + '</span>';
+}
+var _CRO_PAGE_SIZES = [10, 20, 50, 100];
+// Hàm thuần: tổng số dòng + trang hiện tại + cỡ trang → { size, pages, page (đã kẹp), from, to (1-based, 0 nếu rỗng) }
+function _croPageInfo(total, page, size){
+  total = Math.max(0, Math.floor(Number(total) || 0)); size = Number(size); if (_CRO_PAGE_SIZES.indexOf(size) < 0) size = 20;
+  var pages = Math.max(1, Math.ceil(total / size)); page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+  return { size: size, pages: pages, page: page, from: total ? (page - 1) * size + 1 : 0, to: Math.min(total, page * size), total: total };
+}
+function _croPagerHtml(pi){
+  var nav = function(label, to, off, title){ return '<button class="btn sm" title="' + title + '" onclick="_croGoPage(' + to + ')"' + (off ? ' disabled' : '') + '>' + label + '</button>'; };
+  return '<div class="cro-pager" style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 2px;font-size:12px;color:var(--muted)">' +
+    '<span>' + pi.from + '–' + pi.to + ' trên ' + pi.total + ' đơn</span>' +
+    '<span>Dòng / trang <select onchange="_croSetPageSize(this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px">' +
+      _CRO_PAGE_SIZES.map(function(n){ return '<option value="' + n + '"' + (n === pi.size ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></span>' +
+    '<span style="display:inline-flex;gap:4px;align-items:center">' + nav('«', 1, pi.page <= 1, 'Trang đầu') + nav('‹', pi.page - 1, pi.page <= 1, 'Trang trước') +
+      '<span style="padding:0 6px">Trang <b>' + pi.page + '</b> / ' + pi.pages + '</span>' + nav('›', pi.page + 1, pi.page >= pi.pages, 'Trang sau') + nav('»', pi.pages, pi.page >= pi.pages, 'Trang cuối') + '</span></div>';
+}
+function _croGoPage(n){ _cro.page = Math.max(1, Math.floor(Number(n) || 1)); _croRenderList(); }
+function _croSetPageSize(v){ _cro.pageSize = _CRO_PAGE_SIZES.indexOf(Number(v)) > -1 ? Number(v) : 20; _cro.page = 1; _croRenderList(); }
 function _croListHtml(){
   var all = (_cro.data && _cro.data.orders) || [], list = _croFiltered(all, _cro.q);
   if (_cro.loading && !_cro.data) return '<div class="ml-empty">Đang tải…</div>';
@@ -238,8 +274,13 @@ function _croListHtml(){
   var pos = _cro.mode === 'pos', h = pos ? _croPosSumHtml(list) : _croSumHtml(list);
   if (_cro.data.total > all.length) h += '<div style="font-size:12px;color:#b45309;margin-bottom:6px">⚠ Có ' + _cro.data.total + ' đơn trong khoảng này, chỉ hiện ' + all.length + ' đơn mới nhất — thu hẹp khoảng ngày để xem đủ.</div>';
   if (!list.length) return h + '<div class="ml-empty">' + (all.length ? 'Không có đơn nào khớp ô tìm.' : (pos ? 'Không có đơn POS nào trong khoảng ngày này (hoặc ngoài phạm vi bạn được xem).' : 'Chưa có đơn CRM nào trong khoảng ngày này.')) + '</div>';
-  list.forEach(function(o){ h += (pos ? _croPosCardHtml : _croCardHtml)(o, _cro.sel === o.orderId); });
-  return h;
+  if (_cro.focusSel){   // vừa mở từ nơi khác với 1 đơn cụ thể → nhảy tới trang có đơn đó (1 lần)
+    _cro.focusSel = false;
+    for (var k = 0; k < list.length; k++) if (list[k].orderId === _cro.sel){ _cro.page = Math.floor(k / _croPageInfo(list.length, 1, _cro.pageSize).size) + 1; break; }
+  }
+  var pi = _croPageInfo(list.length, _cro.page, _cro.pageSize); _cro.page = pi.page;
+  list.slice(pi.from - 1, pi.to).forEach(function(o){ h += (pos ? _croPosCardHtml : _croCardHtml)(o, _cro.sel === o.orderId); });
+  return h + _croPagerHtml(pi);
 }
 function _croScopeHtml(){ var sc = _cro.data && _cro.data.scope; return sc ? 'Bạn đang xem: <b>' + _croEsc(_CRO_SCOPE[sc] || sc) + '</b>.' : ''; }
 function _croRenderList(){ var l = document.getElementById('cro-list'); if (l) l.innerHTML = _croListHtml(); }
@@ -258,13 +299,13 @@ function _croRender(){
     '<div class="ml-bar"><input id="cro-q" class="ml-q" placeholder="' + (pos ? 'Tìm mã đơn, tên/SĐT khách, sale, nguồn, sản phẩm…' : 'Tìm mã đơn, tên/SĐT khách, sale, sản phẩm…') + '" value="' + _croEsc(_cro.q) + '" oninput="_croSetQ(this.value)"></div>' +
     '<div id="cro-list">' + _croListHtml() + '</div></div>';
 }
-function _croClearPhone(){ _cro.phone = ''; _croLoad(); }
-function _croSetMode(m){ m = (m === 'pos') ? 'pos' : 'crm'; if (_cro.mode === m) return; _cro.mode = m; _cro.data = null; _cro.sel = ''; _cro.pend = null; _cro.msg = ''; _cro.err = ''; _croLoad(); }
+function _croClearPhone(){ _cro.phone = ''; _cro.page = 1; _croLoad(); }
+function _croSetMode(m){ m = (m === 'pos') ? 'pos' : 'crm'; if (_cro.mode === m) return; _cro.mode = m; _cro.page = 1; _cro.data = null; _cro.sel = ''; _cro.pend = null; _cro.msg = ''; _cro.err = ''; _croLoad(); }
 // Mở tab Đơn CRM từ chỗ khác. opts: { orderId } (đơn vừa lưu → khoảng hôm nay, tự mở chi tiết) | { phone } (mọi đơn của 1 khách, mọi thời gian).
 function croOpen(opts){
-  opts = opts || {}; _cro.mode = (opts.mode === 'pos') ? 'pos' : 'crm'; _cro.data = null; _cro.init = true; _cro.q = ''; _cro.pend = null; _cro.msg = ''; _cro.sel = '';
+  opts = opts || {}; _cro.mode = (opts.mode === 'pos') ? 'pos' : 'crm'; _cro.data = null; _cro.init = true; _cro.q = ''; _cro.page = 1; _cro.pend = null; _cro.msg = ''; _cro.sel = '';
   if (opts.phone){ _cro.phone = String(opts.phone); _cro.from = ''; _cro.to = ''; }
-  else { _cro.phone = ''; _cro.from = _croToday(); _cro.to = _cro.from; if (opts.orderId) _cro.sel = String(opts.orderId); }
+  else { _cro.phone = ''; _cro.from = _croToday(); _cro.to = _cro.from; if (opts.orderId){ _cro.sel = String(opts.orderId); _cro.focusSel = true; } }
   if (typeof switchTab === 'function') switchTab('crmorders', document.querySelector('[data-bar-id="crmorders"]') || document.createElement('div'));
 }
 function _croSel(id){ _cro.sel = (_cro.sel === id) ? '' : id; _cro.pend = null; _cro.msg = ''; _croRenderList(); }
@@ -303,10 +344,10 @@ async function _croSetStatus(id, to, note){
   } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
   _cro.busy = false; _croRenderList();
 }
-function _croSetQ(v){ _cro.q = String(v || ''); _croRenderList(); }
-function _croSetDate(k, v){ _cro[k] = String(v || ''); _croLoad(); }
+function _croSetQ(v){ _cro.q = String(v || ''); _cro.page = 1; _croRenderList(); }
+function _croSetDate(k, v){ _cro[k] = String(v || ''); _cro.page = 1; _croLoad(); }
 function _croSetRange(k){
-  var t = _croToday();
+  var t = _croToday(); _cro.page = 1;
   if (k === 'today'){ _cro.from = t; _cro.to = t; }
   else if (k === '7d'){ _cro.from = _croAddDays(t, -6); _cro.to = t; }
   else if (k === 'month'){ _cro.from = t.slice(0, 8) + '01'; _cro.to = t; }
