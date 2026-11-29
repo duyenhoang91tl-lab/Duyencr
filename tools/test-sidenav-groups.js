@@ -10,7 +10,8 @@ const BEFORE = ['act:notif','overview','tab-kh','taodon','crmorders','ticket','k
 const all = [].concat(...G.map(g => g.ids));
 ok(BEFORE.every(id => all.includes(id)), 'không mất mục nào so với bản cũ');
 ok(new Set(all).size === all.length, 'không mục nào nằm trong 2 nhóm');
-ok(all.length === BEFORE.length, 'không thêm mục lạ (' + all.length + ' = ' + BEFORE.length + ')');
+const ADDED = ['act:kenhflow'];   // mục MỚI có chủ đích: 🔀 Luồng lên đơn (Settings, 27/11)
+ok(all.length === BEFORE.length + ADDED.length && ADDED.every(id => all.includes(id)), 'không thêm mục lạ ngoài ' + ADDED.join(',') + ' (' + all.length + ' = ' + BEFORE.length + '+' + ADDED.length + ')');
 const ui = G.find(g => g.k === 'ui'), st = G.find(g => g.k === 'st');
 ok(ui && ['act:theme', 'act:help', 'act:sakura', 'act:mascot', 'act:garden'].every(id => ui.ids.includes(id)), 'nhóm Giao diện & trợ giúp có chế độ tối, hướng dẫn, cánh đào, linh vật, vườn');
 ok(st && !['act:theme', 'act:help', 'act:sakura', 'act:mascot', 'act:garden'].some(id => st.ids.includes(id)), 'Settings không còn mục giao diện');
