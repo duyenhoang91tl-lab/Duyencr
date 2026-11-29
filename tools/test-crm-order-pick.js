@@ -22,6 +22,7 @@ ok(sale.indexOf('Hòa') >= 0 && sale.indexOf('Trang') >= 0 && sale.indexOf('Ngh�
 const care = w._copOptions('careName');
 ok(care[0] === 'Nga' && care[1] === 'Đức', 'NV chăm sóc: tài khoản CS lên đầu danh sách');
 
+ok(w._copOptions('carrier').indexOf('GHN') >= 0 && w._copOptions('carrier').indexOf('EMS') >= 0 && w._copList('carrier', 'viettel').join() === 'Viettel Post', 'Đơn vị vận chuyển: gợi ý các đơn vị phổ biến, gõ "viettel" tìm ra "Viettel Post"');
 // 2) lọc không dấu, gọi bằng @
 ok(JSON.stringify(w._copList('saleName', 'hoa')) === JSON.stringify(['Hòa']), 'gõ "hoa" (không dấu) tìm ra "Hòa"');
 ok(JSON.stringify(w._copList('saleName', '@tran')) === JSON.stringify(['Trang']), 'gõ "@tran" tìm ra "Trang" (bỏ @)');
@@ -39,7 +40,7 @@ ok(w._copApply('source', 'mess', 'Messenger') === 'Messenger', 'ô 1 giá trị:
 // 4) hiển thị ô
 w._co = w._coBlank(); w._coRender();
 const html = w.document.getElementById('xt-wrap-taodon').innerHTML;
-['source', 'saleName', 'careName', 'marketer', 'tags'].forEach(k => ok(new RegExp('id="co-f-' + k + '" data-cop="' + k + '"').test(html), 'ô ' + k + ' là ô chọn có tìm kiếm'));
+['carrier', 'source', 'saleName', 'careName', 'marketer', 'tags'].forEach(k => ok(new RegExp('id="co-f-' + k + '" data-cop="' + k + '"').test(html), 'ô ' + k + ' là ô chọn có tìm kiếm'));
 ok(/Chọn hoặc gõ để tìm/.test(html) && /Chọn hoặc gõ @tên/.test(html) && html.indexOf('▾') > 0, 'có gợi ý "Chọn hoặc gõ" và mũi tên xổ xuống');
 ok(/value="Hoa"/.test(html), 'Sale mặc định vẫn là người đang đăng nhập');
 

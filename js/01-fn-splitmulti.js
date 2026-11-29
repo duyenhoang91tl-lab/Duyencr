@@ -123,11 +123,10 @@ async function _saveCloseRateThresholds(levels){
 async function _syncHiddenPageSaleFromGAS() {
   if (!gsUrl) return;
   try {
-    var r1 = await fetch(gsUrl + '?action=getSetting&key=hiddenChannels', {redirect:'follow'});
-    var d1 = await r1.json();
+    // Gọi ĐỒNG THỜI (trước là 2 lần await nối đuôi ≈ 2×3 s): js/59 tự gộp thành 1 getSettings. Lỗi từng khóa không làm mất khóa kia (như bản tuần tự cũ).
+    var _hq = await Promise.all(['hiddenChannels', 'hiddenSales'].map(function (k) { return fetch(gsUrl + '?action=getSetting&key=' + k, {redirect:'follow'}).then(function (r) { return r.json(); }).catch(function () { return null; }); }));
+    var d1 = _hq[0], d2 = _hq[1];
     if (d1 && d1.value) { var hc = JSON.parse(d1.value); if (Array.isArray(hc)) { HIDDEN_CHANNELS = hc; saveLS('ome_hidden_channels', HIDDEN_CHANNELS); } }
-    var r2 = await fetch(gsUrl + '?action=getSetting&key=hiddenSales', {redirect:'follow'});
-    var d2 = await r2.json();
     if (d2 && d2.value) { var hs = JSON.parse(d2.value); if (Array.isArray(hs)) { HIDDEN_SALES = hs; saveLS('ome_hidden_sales', HIDDEN_SALES); } }
     if (typeof renderDashboard === 'function' && _activeV9Tab === 'dashboard') renderDashboard();
     if (typeof renderSalesReportTab === 'function' && _activeV9Tab === 'salesreport') renderSalesReportTab();
@@ -173,17 +172,12 @@ function openGoldUnitModal(){
 async function _syncFieldLabelsFromGAS() {
   if (!gsUrl) return;
   try {
-    var r1 = await fetch(gsUrl + '?action=getSetting&key=fieldLabelCS', {redirect:'follow'});
-    var d1 = await r1.json();
+    // 4 khóa gọi ĐỒNG THỜI (trước là 4 lần await nối đuôi ≈ 4×3 s trên Apps Script); js/59 gộp thành 1 getSettings.
+    var _fq = await Promise.all(['fieldLabelCS', 'fieldLabelKH', 'fieldLabelZalo', 'zaloStatusOpts'].map(function (k) { return fetch(gsUrl + '?action=getSetting&key=' + k, {redirect:'follow'}).then(function (r) { return r.json(); }).catch(function () { return null; }); }));
+    var d1 = _fq[0], d2 = _fq[1], d3 = _fq[2], d4 = _fq[3];
     if (d1 && d1.value) { FIELD_LABEL_CS = d1.value; saveLS('ome_field_label_cs', FIELD_LABEL_CS); }
-    var r2 = await fetch(gsUrl + '?action=getSetting&key=fieldLabelKH', {redirect:'follow'});
-    var d2 = await r2.json();
     if (d2 && d2.value) { FIELD_LABEL_KH = d2.value; saveLS('ome_field_label_kh', FIELD_LABEL_KH); }
-    var r3 = await fetch(gsUrl + '?action=getSetting&key=fieldLabelZalo', {redirect:'follow'});
-    var d3 = await r3.json();
     if (d3 && d3.value) { FIELD_LABEL_ZALO = d3.value; saveLS('ome_field_label_zalo', FIELD_LABEL_ZALO); }
-    var r4 = await fetch(gsUrl + '?action=getSetting&key=zaloStatusOpts', {redirect:'follow'});
-    var d4 = await r4.json();
     if (d4 && d4.value) { var arr = JSON.parse(d4.value); if (Array.isArray(arr) && arr.length) { _zaloApplyOpts_(arr); saveLS('ome_zalo_status_opts', ZALO_STATUS.slice()); } }
   } catch(e) {}
   _applyFieldLabels();

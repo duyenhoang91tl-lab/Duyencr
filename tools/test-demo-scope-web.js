@@ -53,10 +53,12 @@ const decl = s05.match(/\nvar _DEMO_HIDDEN_TABS_ = \[[^\]]*\];/);
 const one = s05.match(/\nfunction _demoTabHidden_\(id\)\{[^\n]*\}/);
 ok(!!decl && !!one, 'js/05 co danh sach man an cua tai khoan test');
 vm.runInContext(decl[0] + one[0] + '\n' + fn(s05, '_tabAllowedForUser') + fn(s05, '_applyUserTabPermissions'), tab);
-const HID = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket', 'uploaddata'];
+const HID = ['tab-zaloai', 'tab-chat', 'uploaddata'];   // 29/11: Thu vien/Cong viec/Giai doan/Kho SP/Kenh/Ticket da MO LAI (chi xem, SDT che); con an: Zalo AI, Chat khach, Up du lieu
+const OPENED_VIEW = ['tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket'];
 tab.currentUser = { role: 'demo', perms: null };
 tab._applyUserTabPermissions();
-ok(HID.every((id) => els[id].style.display === 'none'), 'demo: 9 man khong dung duoc deu bi an (ca man phu stageboard/plib/kenhboard/ticket)');
+ok(HID.every((id) => els[id].style.display === 'none'), 'demo: 3 man khong dung duoc (Zalo AI, Chat khach, Up du lieu) van bi an');
+ok(OPENED_VIEW.every((id) => els[id].style.display !== 'none'), 'demo: Thu vien, Cong viec, Giai doan, Kho SP, Don cac kenh, Ticket HIEN LAI (chi xem)');
 ok(['tab-kh', 'salesreport', 'combo', 'tab-teamchat', 'crmorders', 'taodon'].every((id) => els[id].style.display !== 'none'), 'demo: Danh sach KH / Bao cao / Combo / Chat noi bo / Don CRM / Tao don van hien');
 tab.currentUser = { role: 'demo', perms: ['tab-kh', 'tab-chat'] };
 ok(tab._tabAllowedForUser('tab-chat') === false && tab._tabAllowedForUser('tab-kh') === true, 'demo: cap quyen rieng cung khong mo duoc man may chu khong phuc vu');
@@ -72,8 +74,11 @@ ok(['chatChannels', 'chatPoll', 'chatHistory', 'crmOrders'].every((a) => served.
 // Neu may chu mo action doc cho 1 man dang an thi phai nghi lai danh sach
 const gas = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
 const lists = (gas.match(/var DEMO_ALLOWED_GET_ = \{[\s\S]*?\};/) || [''])[0] + (gas.match(/var DEMO_SESSION_EXTRA_GET_ = \[[\s\S]*?\];/) || [''])[0];
-const opened = ['vietTat', 'messageTemplates', 'pkChatInbox', 'mlibList', 'tasks', 'stageBoard', 'plibList', 'kenhBoard', 'kenhOrder', 'ticketList'].filter((a) => new RegExp('\\b' + a + '\\b').test(lists));
-ok(lists.length > 100 && opened.length === 0, 'may chu van chua mo action doc cua cac man dang an (neu mo, bo id khoi _DEMO_HIDDEN_TABS_): ' + opened.join(','));
+const viewList = (gas.match(/var DEMO_VIEW_GET_ = \{[\s\S]*?\};/) || [''])[0];
+const stillHiddenOpened = ['pkChatInbox', 'pkChat', 'pkChatConv', 'pkChatFind'].filter((a) => new RegExp('\\b' + a + '\\b').test(lists + viewList));
+ok(lists.length > 100 && stillHiddenOpened.length === 0, 'Chat khach Pancake (tin nhan tho cua moi khach) van KHONG mo cho tai khoan test: ' + stillHiddenOpened.join(','));
+const needView = ['mlibList', 'tasks', 'stageBoard', 'plibList', 'kenhBoard', 'kenhOrder', 'ticketList'].filter((a) => !new RegExp('\\b' + a + '\\b').test(viewList));
+ok(needView.length === 0, 'may chu mo (DEMO_VIEW_GET_) action doc cua cac man da hien lai: thieu ' + needView.join(','));
 // May chu tu choi quyen khong duoc hien khung "Apps Script ban cu"
 const s07 = read('07-openassignmodal.js');
 let banner = 0;

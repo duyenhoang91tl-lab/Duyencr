@@ -1007,9 +1007,16 @@ function closeDp(e) {
   }
   if (!e || e.target===document.getElementById('dp-overlay')) {
     if (typeof _dpAutoFlush_ === 'function') _dpAutoFlush_(true);   // lưu nốt thay đổi chờ lưu rồi vẽ lại danh sách 1 lần
-    document.getElementById('dp-overlay').classList.remove('open');
+    document.getElementById('dp-overlay').classList.remove('open', 'dp-full');   // lần mở sau luôn thu nhỏ (mặc định)
+    _dpFullSync_();
   }
 }
+// Hồ sơ khách: mặc định ngăn 500px bên phải; nút ⛶ phóng to toàn màn hình, bấm lại (🗗) thu nhỏ. Mỗi lần mở lại là thu nhỏ (reset ở closeDp).
+function _dpFullSync_() {
+  var b = document.getElementById('dp-full-btn'), f = document.getElementById('dp-overlay').classList.contains('dp-full');
+  if (b) { b.textContent = f ? '🗗' : '⛶'; b.title = b.ariaLabel = f ? 'Thu nhỏ' : 'Phóng to toàn màn hình'; }
+}
+function toggleDpFull() { document.getElementById('dp-overlay').classList.toggle('dp-full'); _dpFullSync_(); }
 
 // ═══════════════════════════════════════════════════════
 //  STATS + SIDEBAR

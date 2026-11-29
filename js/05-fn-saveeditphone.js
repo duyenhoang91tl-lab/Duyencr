@@ -136,6 +136,9 @@ function _lovSync_() {
   var onList = !!list && list.style.display !== 'none';
   document.body.classList.toggle('lov-on-list', onList);
   document.body.classList.toggle('lov-open', _lovIsOpen_());
+  // Hàng 6 ô thống kê khách chỉ có nghĩa ở Lịch gọi / Quá hạn (và Danh sách KH khi mở thanh Tổng quan); các màn khác ẩn (css/16).
+  var shown = function (id) { var e = document.getElementById(id); return !!e && e.style.display !== 'none' && e.style.display !== ''; };
+  document.body.classList.toggle('stats-ok', shown('tab-schedule') || shown('tab-overdue'));
   var co = _colsIsOpen_();
   document.body.classList.toggle('cols-open', co);
   var cb = document.getElementById('col-toggle-btn'); if (cb) cb.textContent = '📋 Cột hiển thị ' + (co ? '▴' : '▾');
@@ -843,7 +846,9 @@ function _saveTabCustomize_(){
 // NGUYEN NHAN GOC: tai khoan test mac dinh thay moi man nen bam Zalo AI / Chat / Thu vien / Cong viec / Giai doan / Kho san pham / Don CRM chi gap "khong duoc phep".
 // Muon mo lai 1 man: mo action doc (co loc theo sale) o GAS truoc, roi bo id khoi danh sach nay.
 // 29/11: 'tab-teamchat' (chat thu) + 'crmorders' da mo lai vi may chu phuc vu (tai khoan test v2); 'kenhboard' + 'ticket' chua duoc may chu phuc vu nen an.
-var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket', 'uploaddata'];
+// 29/11 (Duyên: "tk test xem được mọi thứ trừ SĐT"): MỞ LẠI (chỉ xem, SĐT che) Thư viện, Công việc, Giai đoạn, Kho sản phẩm, Đơn các kênh, Ticket — máy chủ đã cho đọc (DEMO_VIEW_GET_ ở GAS).
+// Còn ẩn: Zalo AI (tiện ích Zalo), Chat khách Pancake (tin nhắn thô của mọi khách), Up dữ liệu (chỉ để ghi).
+var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'uploaddata'];
 function _demoTabHidden_(id){ return !!(currentUser && currentUser.role === 'demo') && _DEMO_HIDDEN_TABS_.indexOf(id) !== -1; }
 function _tabAllowedForUser(id){
   if (!currentUser || currentUser.role === 'admin') return true;
@@ -1179,7 +1184,9 @@ function updateAdvCount() {
 function countAdvFilters() {
   return advFilters.cs.size + advFilters.products.size + advFilters.sources.size +
     advFilters.careStatus.size + advFilters.zaloStatus.size + _advCfCount() +
-    (advFilters.yearFrom?1:0) + (advFilters.yearTo?1:0);
+    (advFilters.yearFrom?1:0) + (advFilters.yearTo?1:0) +
+    // Giờ đặt hàng (ymf-hour-from/to) nay nằm TRONG Lọc nâng cao → tính vào số bộ lọc đang bật (hiện trên nút ⚙ Lọc nâng cao khi hộp đóng)
+    (((document.getElementById('ymf-hour-from')||{}).value || (document.getElementById('ymf-hour-to')||{}).value) ? 1 : 0);
 }
 function applyAdvFilters() {
   // Read date fields
@@ -1195,7 +1202,7 @@ function applyAdvFilters() {
 }
 function clearAdvFilters() {
   advFilters = { cs:new Set(), products:new Set(), sources:new Set(), careStatus:new Set(), zaloStatus:new Set(), custom:{}, yearFrom:'', monthFrom:'', yearTo:'', monthTo:'' };
-  ['adv-year-from','adv-month-from','adv-year-to','adv-month-to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['adv-year-from','adv-month-from','adv-year-to','adv-month-to','ymf-hour-from','ymf-hour-to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   openAdvModal(); // rebuild chips
   applyFilters();
 }

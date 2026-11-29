@@ -16,7 +16,8 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'custName', 'phone', 'gender', 'email', 'birthday', 'recvName', 'recvPhone', 'province', 'district', 'ward', 'address', 'expectedDate',
   'carrier', 'shipCode', 'items', 'itemCount', 'qty', 'gross', 'itemDiscount', 'orderDiscount', 'shipFee', 'surcharge', 'total', 'paid', 'due', 'note', 'printNote', 'tax',   // 'tax' ở CUỐI (bước 1b)
   'statusAt', 'statusBy', 'statusNote',
-  'pointsUsed', 'pointsDiscount'];   // 2 cột cuối thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
+  'pointsUsed', 'pointsDiscount',
+  'dims', 'shipOnlyIfReturn'];   // 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
 var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1 };
 var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
@@ -64,6 +65,10 @@ function _crmOrderNormalize_(raw) {
   var freeShip = raw.freeShip === true || raw.freeShip === 'true' || raw.freeShip === 1;
   var shipFee = freeShip ? 0 : Math.max(0, Math.round(_crmNum_(raw.shipFee)));
   var surcharge = Math.max(0, Math.round(_crmNum_(raw.surcharge)));
+  // Kích thước kiện (dài×rộng×cao, cm) → chuỗi 'LxWxH' (rỗng nếu không nhập gì); 'Chỉ thu phí nếu hoàn' chỉ là CỜ ghi nhận (KHÔNG đổi tiền cần thu — chờ Duyên xác nhận cách tính).
+  var dm = [raw.dimL, raw.dimW, raw.dimH].map(function (v) { return Math.min(9999, Math.max(0, Math.round(_crmNum_(v) * 10) / 10)); });
+  var dims = (dm[0] || dm[1] || dm[2]) ? dm.join('x') : '';
+  var shipOnlyIfReturn = !freeShip && (raw.shipOnlyIfReturn === true || raw.shipOnlyIfReturn === 'true' || raw.shipOnlyIfReturn === 1);
   var total = afterItems + taxTotal - orderDiscount + shipFee + surcharge;
   var paid = Math.max(0, Math.round(_crmNum_(raw.paid)));
   var tags = raw.tags; if (Object.prototype.toString.call(tags) === '[object Array]') tags = tags.map(function (t) { return _crmStr_(t, 60); }).filter(String).join(', ');
@@ -74,7 +79,7 @@ function _crmOrderNormalize_(raw) {
     recvName: _crmStr_(raw.recvName, 120), recvPhone: normPhone_(String(raw.recvPhone || '')) || phone, province: _crmStr_(raw.province, 80), district: _crmStr_(raw.district, 80),
     ward: _crmStr_(raw.ward, 80), address: _crmStr_(raw.address, 300), expectedDate: _crmStr_(raw.expectedDate, 20), carrier: _crmStr_(raw.carrier, 60), shipCode: _crmStr_(raw.shipCode, 60),
     items: items, itemCount: items.length, qty: qty, gross: gross, itemDiscount: itemDiscount, orderDiscount: orderDiscount, shipFee: shipFee, surcharge: surcharge,
-    tax: taxTotal, total: total, paid: paid, due: Math.max(0, total - paid), note: _crmStr_(raw.note, 1000), printNote: _crmStr_(raw.printNote, 1000) } };
+    tax: taxTotal, dims: dims, shipOnlyIfReturn: shipOnlyIfReturn, total: total, paid: paid, due: Math.max(0, total - paid), note: _crmStr_(raw.note, 1000), printNote: _crmStr_(raw.printNote, 1000) } };
 }
 // Mã đơn: CRM + yyMMdd + '-' + số thứ tự trong ngày (4 chữ số). existingIds: mã đã có (để không trùng).
 // Khoá sổ điểm của lần dùng điểm cho 1 đơn CRM (cố định theo mã đơn → Hủy/Hoàn tìm đúng dòng để hoàn tác).
@@ -88,6 +93,7 @@ function _crmOrderRowToObj_(r) {
   var o = {}; CRM_ORDER_HEADERS_.forEach(function (h, i) { o[h] = r[i]; });
   var items = []; try { items = JSON.parse(String(o.items || '[]')); } catch (e) {}
   o.items = items; ['itemCount', 'qty', 'gross', 'itemDiscount', 'orderDiscount', 'shipFee', 'surcharge', 'total', 'paid', 'due', 'tax', 'pointsUsed', 'pointsDiscount'].forEach(function (k) { o[k] = Number(o[k]) || 0; });
+  o.shipOnlyIfReturn = String(o.shipOnlyIfReturn) === 'Có'; o.dims = String(o.dims || '');
   o.phone = normPhone_(String(o.phone || '')); o.createdAt = Object.prototype.toString.call(o.createdAt) === '[object Date]' ? o.createdAt.getTime() : o.createdAt;
   return o;
 }
@@ -165,7 +171,7 @@ function crmOrderDoPost_(action, d) {
         redeemKey = _crmRedeemKey_(o.phone, o.orderId);
         _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[redeemKey, o.phone, 'redeem', o.orderId, _vnYmd_(now), rd.points, rd.discount + o.total, 'Don CRM ' + o.orderId, who, now]]);
       }
-      var row = CRM_ORDER_HEADERS_.map(function (h) { return h === 'items' ? JSON.stringify(o.items) : (o[h] == null ? '' : o[h]); });
+      var row = CRM_ORDER_HEADERS_.map(function (h) { return h === 'items' ? JSON.stringify(o.items) : (h === 'shipOnlyIfReturn' ? (o.shipOnlyIfReturn ? 'Có' : '') : (o[h] == null ? '' : o[h])); });
       try {
         var sh = getSheet_(SH_CRM_ORDER_, CRM_ORDER_HEADERS_), rng = sh.getRange(sh.getLastRow() + 1, 1, 1, row.length);
         if (rng.setNumberFormat) rng.setNumberFormat('@');   // SĐT/ngày giữ dạng chữ (khỏi mất số 0 đầu)
@@ -277,7 +283,17 @@ function crmOrderStockRetryDoPost_(d) {
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi chay lai tru kho: ' + (err && err.message || err) }); }
 }
-// POST crmOrderStatus {token, orderId, status, note?}: admin đổi mọi đơn; tài khoản khác chỉ đơn mình tạo. Ghi statusAt/statusBy/statusNote (lý do huỷ ở statusNote).
+// Quyền ĐỔI trạng thái đơn (Duyên chốt 29/11: "chủ đơn + admin luôn được; trưởng nhóm/trưởng bộ phận được đổi đơn trong phạm vi của mình"):
+// admin = mọi đơn | người tạo đơn = đơn mình tạo | vai trò leader (trưởng nhóm) / manager (trưởng bộ phận) = đơn nằm trong phạm vi XEM của họ (_crmScopeFor_).
+// KHÔNG mở cho viewer (CEO chỉ xem) và nhân viên thường (chỉ đơn mình tạo).
+function _crmCanChangeStatus_(user, o) {
+  var base = _roleBase_(user.role);
+  if (base === 'admin') return true;
+  if (String(o.createdBy || '').toLowerCase() === String(user.username || user.name || '').toLowerCase()) return true;
+  if (base === 'leader' || base === 'manager') { try { return _crmCanSee_(_crmScopeFor_(user), o); } catch (e) { return false; } }
+  return false;
+}
+// POST crmOrderStatus {token, orderId, status, note?}: quyền theo _crmCanChangeStatus_ (admin / chủ đơn / trưởng nhóm-bộ phận trong phạm vi). Ghi statusAt/statusBy/statusNote (lý do huỷ ở statusNote).
 function crmOrderStatusDoPost_(d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
@@ -288,7 +304,7 @@ function crmOrderStatusDoPost_(d) {
       for (var i = 0; i < all.length; i++) if (String(all[i].orderId) === id) { idx = i; break; }
       if (idx < 0) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
       var o = all[idx], who = String(a.user.username || a.user.name || '');
-      if (_roleBase_(a.user.role) !== 'admin' && String(o.createdBy).toLowerCase() !== who.toLowerCase()) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao.' });   // CEO/viewer chi xem; Truong team/phong xem duoc nhung CHUA duoc doi don cua team (cho Duyen chot)
+      if (!_crmCanChangeStatus_(a.user, o)) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao hoac don thuoc pham vi nhom/phong cua ban (truong nhom/truong phong).' });   // CEO/viewer chi xem; Truong team/phong xem duoc nhung CHUA duoc doi don cua team (cho Duyen chot)
       if (String(o.status) === to) return jsonOut_({ ok: true, unchanged: true, order: o });   // bấm 2 lần cùng trạng thái: không lỗi, không ghi
       var err = _crmStatusCheck_(o.status, to, note); if (err) return jsonOut_({ ok: false, error: err });
       // Hủy/Hoàn đơn có dùng điểm → hoàn lại điểm TRƯỚC khi đổi trạng thái (lỗi thật thì dừng, trạng thái giữ nguyên; đã hoàn tác tay rồi/không thấy dòng = bỏ qua).
@@ -297,11 +313,9 @@ function crmOrderStatusDoPost_(d) {
         var ur = _loyaltyUndoApply_({ phone: o.phone, key: _crmRedeemKey_(o.phone, o.orderId), note: (to === 'Hủy' ? 'Huy' : 'Hoan') + ' don CRM ' + o.orderId }, who);
         if (ur.ok) refunded = ur.undone.points; else if (ur.code !== 'DUPLICATE' && ur.code !== 'NOTFOUND') return jsonOut_({ ok: false, error: 'Khong hoan duoc diem, don giu nguyen trang thai: ' + ur.error });
       }
-      // Hủy/Hoàn đơn đã TÍCH điểm → trừ lại đúng số điểm đã tích, không âm (xem _loyaltyCrmRevoke_). Lỗi thật thì dừng, trạng thái giữ nguyên; làm lại được (khoá cố định, không trừ 2 lần).
-      var revoke = { points: 0, earned: 0 };
-      if (to === 'Hủy' || to === 'Hoàn') {
-        try { revoke = _loyaltyCrmRevoke_(o, to, who); } catch (eR) { return jsonOut_({ ok: false, error: 'Khong tru duoc diem da tich, don giu nguyen trang thai: ' + (eR && eR.message || eR) }); }
-      }
+      // Hủy/Hoàn đơn đã TÍCH điểm: KHÔNG trừ ngay — điểm bị trừ khi CHỐT THÁNG (_loyaltyCrmCloseMonth_, Duyên chốt 28/11). Ở đây chỉ báo số điểm đang CHỜ trừ (đọc lỗi → bỏ qua, không chặn đổi trạng thái).
+      var pending = 0;
+      if (to === 'Hủy' || to === 'Hoàn') { try { pending = _loyaltyCrmPending_(o); } catch (eP) {} }
       // Bước 4c: Đã xác nhận → trừ kho; Hủy/Hoàn → cộng trả kho đã trừ. Lỗi thật (sheet kho hỏng) thì DỪNG, trạng thái giữ nguyên; kho tắt/đơn bị giữ KHÔNG chặn đổi trạng thái (xem `stock` trong kết quả).
       var stock = null;
       try {
@@ -313,9 +327,31 @@ function crmOrderStatusDoPost_(d) {
       var set = function (h, v) { var r = sh.getRange(idx + 2, col(h), 1, 1); if (r.setNumberFormat) r.setNumberFormat('@'); r.setValues([[v]]); };
       set('status', to); set('statusAt', now); set('statusBy', who); set('statusNote', note);
       o.status = to; o.statusAt = now; o.statusBy = who; o.statusNote = note;
-      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevoked: revoke.points, pointsRevokeCapped: !!revoke.capped, stock: stock, order: o });
+      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevokePending: pending, stock: stock, order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doi trang thai don CRM: ' + (err && err.message || err) }); }
+}
+// Điểm của đơn Hủy/Hoàn (để màn Đơn CRM hiện rõ "đã tích X điểm — sẽ trừ khi chốt tháng" / "đã trừ"): đọc sổ điểm 1 LẦN cho cả trang trả về,
+// chỉ gắn cho đơn Hủy/Hoàn. Lỗi đọc sổ chỉ bỏ phần thông tin này, KHÔNG làm hỏng danh sách đơn.
+function _crmAttachPointsInfo_(rows) {
+  try {
+    var want = {}, any = false;
+    rows.forEach(function (o) { var s = String(o.status); if (s === 'Hủy' || s === 'Hoàn') { want['crm|' + o.orderId] = 1; any = true; } });
+    if (!any) return;
+    var sh = getSheet_(SH_LOYALTY_, LOYALTY_HEADERS_), last = sh.getLastRow(), earn = {}, ref = {};
+    if (last >= 2) {
+      var ki = LOYALTY_HEADERS_.indexOf('key'), pi = LOYALTY_HEADERS_.indexOf('points');
+      sh.getRange(2, 1, last - 1, LOYALTY_HEADERS_.length).getValues().forEach(function (r) {
+        var k = String(r[ki] || ''), pts = Math.max(0, Math.floor(Number(r[pi]) || 0));
+        if (k.indexOf('earn|') === 0) earn[k.slice(5)] = pts; else if (k.indexOf('refund|') === 0) ref[k.slice(7)] = pts;
+      });
+    }
+    rows.forEach(function (o) {
+      var oid = 'crm|' + o.orderId, e = earn[oid] || 0; if (!want[oid] || !e) return;
+      o.pointsEarned = e;
+      if (Object.prototype.hasOwnProperty.call(ref, oid)) { o.pointsRevoked = ref[oid]; o.pointsRevokePending = 0; } else { o.pointsRevokePending = e; }
+    });
+  } catch (e) {}
 }
 function crmOrderDoGet_(action, p) {
   try {
@@ -330,7 +366,8 @@ function crmOrderDoGet_(action, p) {
       return true;
     });
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
-    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: rows.slice(0, limit) });
+    var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
+    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: page });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don CRM: ' + (err && err.message || err) }); }
 }
 

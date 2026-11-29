@@ -78,7 +78,7 @@ ok(!('pointsUse' in w._coPayload(Object.assign({}, clip, { pointsUse: 50 }))) &&
   w._coNew(); w._co.phone = '0943028399'; w._co.items = [Object.assign({}, clip.items[0])]; w._co.shipFee = 40000;
   w._coSummary(); ok(!/Sẽ tích/.test(fakeEl('co-sum').innerHTML), 'chưa tải điểm → không hiện "Sẽ tích"');
   replyGet = LOY2(160); await w._coLoyLoad(); w._coPtsSet('100');
-  ok(/Sẽ tích<\/span><span>\+8 điểm \(hạn 31\/12\/2026\)/.test(fakeEl('co-sum').innerHTML), 'tóm tắt: tính trên cần thu SAU trừ điểm (831.000 → +8), ghi hạn 31/12/2026');
+  ok(/Sẽ tích<\/span><span>\+7 điểm \(hạn 31\/12\/2026\)/.test(fakeEl('co-sum').innerHTML) && /không gồm ship và phụ thu/.test(fakeEl('co-sum').innerHTML), 'tóm tắt: tính trên TIỀN HÀNG sau trừ điểm (Cần thu 831.000 − ship 40.000 = 791.000 → +7, không tính ship), ghi hạn 31/12/2026');
   ok(/hạn 31\/12\/2026/.test(w._coLoyHtml()), 'ô Dùng điểm ghi hạn của số dư');
   // 11) màn đã lưu hiện điểm vừa tích; lỗi tích → nút tích lại gửi ĐÚNG refKey cũ
   const ORD = { orderId: 'CRM2', phone: '0943028399', total: 831000, due: 831000, pointsUsed: 0, itemCount: 1, qty: 1 };
@@ -97,6 +97,7 @@ ok(!('pointsUse' in w._coPayload(Object.assign({}, clip, { pointsUse: 50 }))) &&
   const o = { window: {}, document: { getElementById: () => null, addEventListener() {} }, registerExtraTab: () => {}, console, Number, String };
   vm.createContext(o); const src = fs.readFileSync(path.join(root, 'js/99-d-crm-orders.js'), 'utf8'), i = src.indexOf('function _croPtsMsg'); vm.runInContext(src.slice(i, src.indexOf('\n}\n', i) + 2), o);
   ok(o._croPtsMsg({ pointsRefunded: 100, pointsRevoked: 8 }) === ' Đã hoàn 100 điểm cho khách. Đã trừ lại 8 điểm đã tích.', 'Hủy: hoàn 100 + trừ 8');
+  ok(o._croPtsMsg({ pointsRefunded: 100, pointsRevokePending: 7 }) === ' Đã hoàn 100 điểm cho khách. 7 điểm đã tích của đơn này sẽ được trừ khi chốt tháng.' && o._croPtsMsg({ pointsRevokePending: 0 }) === '', 'Hủy: hoàn ngay điểm đã dùng + báo điểm đã tích CHỜ trừ khi chốt tháng (0 thì không nói gì)');
   ok(/trừ lại 3 điểm đã tích \(khách đã dùng bớt/.test(o._croPtsMsg({ pointsRevoked: 3, pointsRevokeCapped: true })) && /không trừ thêm/.test(o._croPtsMsg({ pointsRevoked: 0, pointsRevokeCapped: true })) && o._croPtsMsg({}) === '', 'trừ một phần / đã dùng hết / không có điểm');
   console.log('ALL CRM-ORDER-POINTS-WEB TESTS PASSED');
 })().catch(e => { console.error('FAIL (exception): ' + (e && e.stack || e)); process.exit(1); });

@@ -115,11 +115,31 @@ coreFixture.cskhDuyenLite = { ok: true, rows: [{ phone: '0911000001' }, { phone:
 r = get('cskhDuyenLite', tokOf('tester'));
 ok(r.rows.length === 1 && r.total === 1 && r.noPhone === 0 && r.noPhoneSample.length === 0, 'cskhDuyenLite: total=so dong da loc, khong lo noPhoneSample');
 // 6) Action khong cho phep: ma GAS, tac vu, hop thu, thao luan...
-['getGasSource', 'ntlReport', 'tasks', 'saveSingle', 'dedupeCare', 'runFollowUpScan', 'audit', 'pkChatInbox', 'donDaily', 'donPhones', 'staffOverview', 'profileGet', 'notifications', 'kpiCommitList'].forEach(a => {
+['getGasSource', 'ntlReport', 'saveTask', 'saveSingle', 'dedupeCare', 'runFollowUpScan', 'audit', 'pkChatInbox', 'donDaily', 'donPhones', 'staffOverview', 'profileGet', 'notifications', 'kpiCommitList'].forEach(a => {
   coreCalls = [];
   const x = get(a, tokOf('tester'));
   ok(!!x.error && coreCalls.length === 0, 'GET ' + a + ': bi chan (' + (x.code || 'can adminKey') + ') va KHONG chay xu ly');
 });
+// 6b) 29/11: cac man chi XEM (Cong viec, Giai doan, Kenh, Ticket, Kho SP, Thu vien) duoc mo, SDT LUON bi che (khong can demoMaskPhone), man nhay cam van chan
+settings.demoMaskPhone = '';
+coreFixture.tasks = { tasks: [{ id: 't1', title: 'Goi khach 0912345678', note: 'khach 0912345678 hen', customerPhone: '0912345678' }] };
+r = get('tasks', tokOf('tester'));
+ok(!r.error && r._demo === true && r.tasks.length === 1 && r.tasks[0].customerPhone === '0912340000' && r.tasks[0].note === 'khach 0912340000 hen', 'tasks: xem duoc, SDT trong truong va trong cau chu bi che du demoMaskPhone tat: ' + JSON.stringify(r.tasks && r.tasks[0]));
+['ticketList', 'kenhBoard', 'kenhOrder', 'taskComments', 'plibList', 'plibFolderImages', 'mlibList', 'taskFlows', 'taskRequests'].forEach(a => {
+  coreFixture[a] = { ok: true, items: [{ phone: '0987654321', name: 'A' }] };
+  const x = get(a, tokOf('tester'));
+  ok(!x.error && x.items && x.items[0].phone === '0987650000' && x.items[0].name === 'A', 'GET ' + a + ': mo cho tai khoan test, SDT bi che, ten giu nguyen');
+});
+// Giai doan / nhac viec: ep theo sale duoc chon, KHONG tin tham so names cua trinh duyet
+coreFixture.stageBoard = { ok: true, stages: [] };
+let capturedNames = null; const prevCore = ctx.doGetCore_;
+ctx.doGetCore_ = e => { capturedNames = e.parameter.names; return prevCore(e); };
+get('stageBoard', tokOf('tester'), { names: 'AI_DO_KHAC|NGUOI_LA' });
+ok(capturedNames !== 'AI_DO_KHAC|NGUOI_LA' && !/NGUOI_LA/.test(capturedNames) && capturedNames.length > 0, 'stageBoard: names bi GHI DE bang cac sale duoc chon (nhan duoc: ' + capturedNames + ')');
+get('todayTasks', tokOf('tester'), { names: 'AI_DO_KHAC' });
+ok(!/AI_DO_KHAC/.test(capturedNames), 'todayTasks: cung ep theo sale duoc chon');
+ctx.doGetCore_ = prevCore;
+['pkChat', 'pkChatConv', 'saveTask', 'taskAdvance', 'plibUpload', 'kenhSave', 'ticketSave', 'uploadData'].forEach(a => { coreCalls = []; const x = get(a, tokOf('tester')); ok(!!x.error && coreCalls.length === 0, 'GET ' + a + ': van chan (chat khach / thao tac ghi)'); });
 // 7) Bao cao tong hop van xem duoc nhung chi tiet bi cat 5 dong + che SDT
 coreFixture.salesReportA = { total: 123, ordersDetail: Array.from({ length: 8 }, (_, i) => ({ phone: '09123456' + String(10 + i), source: 'fb' })) };
 r = get('salesReportA', tokOf('tester'));

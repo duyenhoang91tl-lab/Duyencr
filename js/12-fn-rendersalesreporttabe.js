@@ -1780,8 +1780,14 @@ function _kcPeriod_(){
   if (/^\d{4}-\d{2}/.test(f)) return f.slice(0, 7);
   var d = new Date(Date.now() + 7*3600*1000); return d.toISOString().slice(0, 7);
 }
+// Cam kết là mục tiêu của 1 THÁNG: chỉ gộp khi báo cáo xem ĐÚNG 1 tháng (fDateTo cùng tháng với fDateFrom, hoặc chưa đặt). Xem nhiều tháng → giữ Commit
+// do SERVER trả (cách cũ: commit riêng 1 số) — doanh thu nhiều tháng không được so với cam kết của 1 tháng. Khớp luật ở buildSaleKpiReport_.
+function _kcSingleMonth_(){
+  var t = String((typeof _srState !== 'undefined' && _srState.fDateTo) || '');
+  return !/^\d{4}-\d{2}/.test(t) || t.slice(0, 7) === _kcPeriod_();
+}
 function _srKpiMergeCommit_(rows){
-  var data = _kcState.data; if (!data || !data.ok || _kcState.period !== _kcPeriod_()) return rows;
+  var data = _kcState.data; if (!data || !data.ok || _kcState.period !== _kcPeriod_() || !_kcSingleMonth_()) return rows;
   var eff = {}; (data.rows||[]).forEach(function(c){ if (c.effective && c.effective.commit > 0) eff[_kcFold_(c.sale)] = c.effective.commit; });
   return rows.map(function(r){
     var c = eff[_kcFold_(r.name)]; if (!c) return r;

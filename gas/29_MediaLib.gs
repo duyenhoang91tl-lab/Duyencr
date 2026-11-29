@@ -14,7 +14,7 @@ var MLIB_POST_ACTIONS_ = { mlibUpload: 1, mlibAddDrive: 1, mlibSaveTpl: 1, mlibD
 function _mlibUser_(token) {
   var a = _sessUser_(token);
   if (!a) return { err: { ok: false, code: 'AUTH', error: 'Phien dang nhap het han hoac chua dang nhap.' } };
-  if (String(a.role || '') === 'demo') return { err: { ok: false, error: 'Tai khoan test khong dung duoc thu vien.' } };
+  // 2026-11-29: tai khoan test XEM duoc thu vien (mlibList); ghi (upload/xoa...) van bi chan o doPost (DEMO_POST_OK_ chi chatSend + crmOrderSave).
   return { u: { username: String(a.username || '').toLowerCase(), name: String(a.name || a.username || ''), admin: a.role === 'admin' } };
 }
 function _mlibSheet_() { return getSheet_(SH_MLIB_, MLIB_HEADERS_); }
