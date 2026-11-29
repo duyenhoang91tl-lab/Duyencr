@@ -1,8 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
-## 2026-11-29 (phiên Claude — TICKET 11b-3: NÚT "🎫 TICKET" TRONG HỒ SƠ KHÁCH) — XONG, CHỜ PUSH (cần token mới)
+## 2026-11-29 (phiên Claude — TICKET 11b-3: NÚT "🎫 TICKET" TRONG HỒ SƠ KHÁCH) — XONG + ĐÃ PUSH
 - Thanh thao tác nhanh của hồ sơ khách (js/33) thêm nút "🎫 Ticket" → `_tktOpenFromProfile(phone)` (js/99-g): đóng hồ sơ → tab Ticket, ô SĐT điền sẵn, con trỏ vào Tiêu đề. Thiếu tab/hàm → không làm gì (không lỗi). `test-ticket-ui` thêm ca này; test-ui-pro-profile/budget/check-health xanh. Web only, Ctrl+F5.
 - [ ] **VIỆC KẾ TIẾP (tuỳ chọn):** thông báo chuông khi ticket trễ; nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (cần tách hoa hồng từng đơn ở server — rủi ro cao, làm cẩn thận có test so sánh trước/sau).
+## 2026-11-29 (phiên Claude — ĐƠN CRM 4c: ĐÃ CÓ SẴN TRÊN main, CHỈ THÊM TEST TỔNG HỢP ĐIỂM + KHO) — XONG (chỉ thêm test, không đổi code chạy)
+- Duyên bảo "làm 4c" nhưng kiểm `origin/main` thấy 4c đã xong từ phiên khác (4c-1 GAS `_crmStockApply_/_crmStockReverse_/crmOrderStockRetry`, 4c-2a ô Mã SP ở Tạo đơn, 4c-2b hiện kết quả kho + nút Chạy lại trừ kho; cả 4d "🖨 In đơn") → KHÔNG làm lại để khỏi trùng/đè code. Bảng trạng thái phía dưới đã đúng (4a–4d ✅).
+- ✅ Thêm `tools/test-crm-order-combined.js` (chưa ai test chéo 4b × 4c): đơn vừa DÙNG ĐIỂM vừa TRỪ KHO → Hủy/Hoàn thì trả CẢ điểm lẫn kho (số dư điểm về đúng ban đầu, kể cả điểm đơn CRM tự tích rồi bị thu hồi); bấm Hủy lần 2 không trả thêm; **lỗi kho thật khi Hủy → trạng thái giữ nguyên, thử lại thì điểm hoàn ĐÚNG 1 lần** (điểm đã hoàn ở lần lỗi, lần sau bỏ qua vì đã hoàn tác). Đã thử bỏ cộng trả kho / bỏ hoàn điểm → test đỏ. Toàn bộ test đơn CRM, kho, điểm xanh trên bản gộp; `split-gas --check` OK 40 file; `check-health` 0 lỗi 0 cảnh báo.
+- ⏳ **DUYÊN CẦN LÀM:** không có việc mới (deploy GAS + Ctrl+F5 như các mục trước nếu chưa làm). Kho vẫn mặc định TẮT (`KhoCauHinh.mode`), chỉ bật sau khi khai mã SP/combo — xem `docs/KHO-TRU-TON.md` mục "Đơn tạo từ CRM".
+- ⚠ LƯU Ý nhỏ: khi Hủy/Hoàn bị lỗi kho rồi thử lại, kết quả lần thử lại báo `pointsRefunded: 0` (điểm đã hoàn ở lần lỗi) — đúng, không phải thiếu điểm; xem số dư trong hồ sơ khách.
 
 ## 2026-11-29 (phiên Claude — 3 CHỮ "HẰNG NGÀY / DOANH SỐ / MARKETING" Ở MENU TRÁI KHÔNG BẤM ĐƯỢC) — XONG (CSS)
 - Duyên hỏi: 3 chữ này ở menu trái có tác dụng gì mà không bấm được. TRẢ LỜI: chúng là nhãn phụ (`.rg-head`, js/14-fn-aasplit.js ~dòng 1107) của dropdown "📊 Báo cáo ▾" cũ, chia các báo cáo thành Hằng ngày (Báo cáo ngày) / Doanh số (Báo cáo doanh số) / Marketing (Pancake, KPI Pancake, Checklist MKT); CỐ Ý không bấm được (`onclick=stopPropagation`).
