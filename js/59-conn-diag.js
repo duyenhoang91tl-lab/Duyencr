@@ -6,6 +6,7 @@
 //  JSON hợp lệ?, có báo lỗi?), trạng thái đăng nhập, số khách trong bộ nhớ, 12 request gần nhất → bấm Sao chép gửi cho mình.
 // ═══════════════════════════════════════════════════════
 var _gsNetLog = [];
+var _gsEarly = [];   // 45 request ĐẦU TIÊN sau khi tải trang (không bị đẩy ra như _gsNetLog 40 dòng) — để vẽ dòng thời gian lúc mở app (29/11/2026): log cũ chỉ cho biết mỗi lệnh mất bao lâu, KHÔNG cho biết lệnh nào chặn màn đầu.
 // GOP LỜI GỌI TRÙNG (single-flight, 29/11/2026): 2 GET đọc dữ liệu GIỐNG HỆT nhau đang bay cùng lúc → chỉ gửi 1 lần, cả hai nhận bản sao phản hồi.
 // NGUYÊN NHÂN GỐC: log Duyên gửi 29/11 cho thấy lúc mở app `donPhones` bị gọi 2 lần cùng giây (mỗi lần 7,3 s trên Apps Script), `priceCatalogFlat` 2 lần, `getSetting` lặp — mỗi lần Apps Script ~2,5–7 s và các lần chạy song song tranh nhau nên kéo chậm cả cụm.
 // KHÔNG gộp khi: không phải GET, có body, có AbortSignal (một bên hủy sẽ làm hỏng bên kia), cache no-store, action ghi (save/add/delete/set/update…), hoặc _noFb (phép đo chẩn đoán).
@@ -26,6 +27,7 @@ function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.cl
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
+    if (_gsEarly.length < 45) _gsEarly.push(rec);
     var self = this, args = arguments, dkey = _gsDedupable_(url, o) ? url : '';
     if (dkey && _gsInflight[dkey]) {   // đã có lời gọi y hệt đang bay → dùng chung kết quả
       rec.dd = 1;
@@ -89,6 +91,17 @@ function _cdFmtLog() {
     return '  ' + when + ' ' + r.a + ' → ' + (r.err ? 'LỖI MẠNG: ' + r.err : ('HTTP ' + r.st + (r.cache ? ' (' + r.cache + ')' : ''))) + (r.fb ? ' [đã thử lại thẳng Apps Script]' : '') + (r.ms != null ? ' · ' + r.ms + 'ms' : ' · đang chờ…');
   }).join('\n') || '  (chưa có request)';
 }
+function _cdTimeline() {
+  try {
+    var t0 = (window.performance && (performance.timeOrigin || (performance.timing && performance.timing.navigationStart))) || (_gsEarly[0] && _gsEarly[0].t) || 0;
+    if (!_gsEarly.length) return '  (chưa có request)';
+    var f = function (ms) { return (ms / 1000).toFixed(1) + 's'; };
+    return _gsEarly.map(function (r) {
+      var st = Math.max(0, r.t - t0), en = r.ms != null ? st + r.ms : null;   // Date.now() làm tròn có thể nhỏ hơn timeOrigin vài phần ms → kẹp ≥0 (tránh "+-0.0s")
+      return '  +' + f(st) + (en != null ? ' → +' + f(en) : ' → (chưa xong)') + '  ' + r.a + ' · ' + (r.err ? 'LỖI' : (r.st != null ? r.st : '…')) + (r.cache ? ' ' + r.cache : '') + (r.dd ? ' [gộp với lời gọi trùng]' : '') + (r.fb ? ' [lùi Apps Script]' : '');
+    }).join('\n');
+  } catch (e) { return '  (không dựng được: ' + e.message + ')'; }
+}
 function _cdState() {
   var L = [], tok = '', exp = 0;
   try { tok = localStorage.getItem('ome_sess_token') || ''; exp = Number(localStorage.getItem('ome_sess_exp') || 0); } catch (e) {}
@@ -106,6 +119,7 @@ function _cdState() {
   } catch (e) {}
   var b = document.getElementById('sync-err-banner'); if (b) L.push('Thanh báo lỗi đồng bộ: ' + b.innerText.replace(/\s+/g, ' ').slice(0, 220));
   L.push('Request gần nhất:\n' + _cdFmtLog());
+  L.push('Dòng thời gian mở app (45 request đầu, giây tính từ lúc tải trang):\n' + _cdTimeline());
   return L.join('\n');
 }
 async function _cdTest(label, url, opts) {

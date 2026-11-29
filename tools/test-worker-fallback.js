@@ -34,6 +34,10 @@ function boot(net) {
   await t.w.fetch(WORKER, { method: 'POST', body: '{}' }); ok(t.calls.length === 1, 'POST KHONG thu lai');
   t = boot(() => 200);
   await t.w.fetch(WORKER + '?action=orders'); ok(t.calls.length === 1 && t.w.eval('gsUrl') === WORKER, 'Worker tot -> khong dong gi');
+  t = boot(() => 200);
+  await Promise.all([t.w.fetch(WORKER + '?action=donPhones&token=X'), t.w.fetch(WORKER + '?action=donPhones&token=X')]); await t.w.fetch(WORKER + '?action=count');
+  const tl = t.w.eval('_cdState()');
+  ok(/Dòng thời gian mở app/.test(tl) && /\+\d+\.\ds → \+\d+\.\ds  donPhones · 200/.test(tl) && /donPhones · 200 \[gộp với lời gọi trùng\]/.test(tl) && /count · 200/.test(tl), 'Chan doan co dong thoi gian mo app (bat dau/ket thuc, danh dau goi gop)');
   // ── GỘP LỜI GỌI TRÙNG (single-flight) ──
   t = boot(() => 200);
   let [d1, d2] = await Promise.all([t.w.fetch(WORKER + '?action=donPhones&token=X'), t.w.fetch(WORKER + '?action=donPhones&token=X')]);
