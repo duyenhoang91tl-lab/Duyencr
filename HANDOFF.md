@@ -204,9 +204,9 @@
 
 ## 2026-11-29 (phiên Claude — 3 VIỆC CÒN LẠI: TÀI KHOẢN TEST ĐỎ → SỬA/XOÁ CÔNG VIỆC TRONG ĐƠN KÊNH → CHUÔNG KHI VIỆC XONG)
 - ĐỀ BÀI Duyên (29/11 14:36): "Ok xử lý tiếp" 3 việc còn lại. Phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.
-- ✅ **ĐÃ XONG:** (1) Tài khoản test: NGUYÊN NHÂN GỐC — bản test v2 cho chat thử + tạo đơn thử nhưng KHÔNG bỏ 'tab-teamchat'/'crmorders' khỏi `_DEMO_HIDDEN_TABS_` (js/05) nên 2 màn đó vẫn bị ẩn. Đã mở lại; ẩn thêm 'kenhboard' + 'ticket' (máy chủ chưa phục vụ cho demo); js/14 tôn trọng quyền riêng admin đặt (phần giao, không mở thêm); demoMaskPhone=1 nay che cả SĐT trong Đơn CRM. Test demo (3 file) xanh, docs/TAI-KHOAN-TEST.md cập nhật. Chưa thử trên Sheet/trình duyệt thật.
-- 🔧 **ĐANG LÀM:** (2) Sửa / xoá công việc trong đơn (Đơn các kênh).
-- ➡️ **BƯỚC KẾ TIẾP:** (3) chuông báo khi công việc hoàn thành → kiểm tra cuối.
+- ✅ **ĐÃ XONG:** (1) Tài khoản test — đã đẩy (bf41e25); sau đó phiên khác mở rộng quyền xem (mục 'TÀI KHOẢN TEST: XEM ĐƯỢC MỌI THỨ TRỪ SĐT') thay phần ẩn màn của phiên này. (2) Sửa / xoá công việc trong đơn: GAS `kenhTaskEdit`/`kenhTaskDelete` (người tạo việc hoặc admin), js/100-d nút ✎ Sửa / 🗑 Xoá, mã việc đổi sang mốc thời gian (không cấp lại mã đã xoá). (3) Chuông `kenh_done` khi việc xong → người giao, người tạo đơn, Sale, người theo dõi. Test `test-kenh-tasks-ui.js`, `test-kenh-notify-ui.js`, `test-kenh-gas.js` mục 11. Thử trên dữ liệu giả, CHƯA thử trên Sheet thật.
+- 🔧 **ĐANG LÀM:** Không còn việc dở trong đợt này. Nếu đang đọc dòng này trên origin/main thì (2)(3) đã lên (GAS tự deploy; web Ctrl+F5).
+- ➡️ **BƯỚC KẾ TIẾP:** Chưa nhận việc mới. Ghi nhận khi chạy test (đỏ SẴN trên main 17705ad, không do phiên này, CHƯA sửa): `test-config-hub.js` (thiếu lối tắt `kenhflow`), `test-mlib.js`, `test-plib.js`.
 
 ## 2026-11-29 (phiên Claude — TICKET 11b-3: NÚT "🎫 TICKET" TRONG HỒ SƠ KHÁCH) — XONG + ĐÃ PUSH
 - Thanh thao tác nhanh của hồ sơ khách (js/33) thêm nút "🎫 Ticket" → `_tktOpenFromProfile(phone)` (js/99-g): đóng hồ sơ → tab Ticket, ô SĐT điền sẵn, con trỏ vào Tiêu đề. Thiếu tab/hàm → không làm gì (không lỗi). `test-ticket-ui` thêm ca này; test-ui-pro-profile/budget/check-health xanh. Web only, Ctrl+F5.

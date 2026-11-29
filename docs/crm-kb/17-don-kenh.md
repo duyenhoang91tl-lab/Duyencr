@@ -11,7 +11,7 @@ Menu 👤 Hồ sơ → **📦 Đơn các kênh** (tab `kenhboard`). Thực thể
 | `100-d-kenh-tasks.js` | công việc trong đơn (giao check tiền…) | `test-kenh-tasks-ui.js` |
 | `100-e-kenh-comments.js` | thảo luận + dòng hệ thống | `test-kenh-comments-ui.js` |
 | `100-f-kenh-files.js` | hình chuyển khoản, tài liệu, ảnh trong bình luận | `test-kenh-files-ui.js` |
-| `39-fn-notify.js` | chuông: kind `kenh_task` / `kenh_comment` / `kenh_mention`, refType `kenh` | `test-kenh-notify-ui.js` |
+| `39-fn-notify.js` | chuông: kind `kenh_task` / `kenh_done` / `kenh_comment` / `kenh_mention`, refType `kenh` | `test-kenh-notify-ui.js` |
 
 Backend: khối `36_CrmStage` cuối `gas_v13.js` (test `test-kenh-gas.js`). Test web chạy cùng server thật trên sheet giả: `tools/kenh-test-world.js`.
 
@@ -26,10 +26,10 @@ Backend: khối `36_CrmStage` cuối `gas_v13.js` (test `test-kenh-gas.js`). Tes
 - Thất bại bắt buộc lý do; đơn Hoàn thành / Thất bại chỉ admin mở lại.
 - Đánh dấu việc xong / mở lại: người được giao, người tạo việc, admin.
 - Sửa / xoá việc: người tạo việc, admin. Việc đã xong phải mở lại mới sửa được; xoá là xoá hẳn dòng (lịch sử còn trong bình luận hệ thống). Đổi người được giao → chuông cho người mới. Mã việc = mốc thời gian tạo (không cấp lại mã đã xoá).
-- Chuông: giao việc → người được giao; bình luận → người tạo, Sale, người theo dõi, người còn việc mở + người được @tag. Không tự báo mình, không báo người không xem được đơn.
+- Chuông: việc vừa chuyển sang xong → người giao việc, người tạo đơn, Sale bán, người theo dõi (không báo lại nếu bấm Xong trên việc đã xong, không báo khi mở lại); giao việc → người được giao; bình luận → người tạo, Sale, người theo dõi, người còn việc mở + người được @tag. Không tự báo mình, không báo người không xem được đơn.
 
 ## Bẫy
 - Tệp lưu ở thư mục Drive `CRM_DonKenh` (đổi bằng Script Property `KENH_FOLDER_ID`), **ai có link thì xem được** (như thư viện ảnh). Tối đa 6MB/tệp, 20 tệp mỗi mục; web thu ảnh lớn còn 1600px. Gỡ tệp khỏi đơn không xoá file trên Drive.
 - Server không lọc giao thức link trong bình luận → web chỉ hiện link `http/https`.
 - `kenhUpload` chạy ngoài khoá script; `kenhAttach` gộp trong khoá (đừng ghi đè cả mảng bằng `kenhUpdate`).
-- Chưa có: xoá bình luận, chuông khi việc hoàn thành.
+- Chưa có: xoá bình luận.

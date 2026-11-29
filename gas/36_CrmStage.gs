@@ -104,7 +104,7 @@ function _kenhAccess_(user, sc, o, tasks) {
 function _kenhSysComment_(sh, orderId, who, text, now, idN) {
   _kenhAppend_(sh, KENH_CMT_HEADERS_, { id: idN, orderId: orderId, at: now, by: who.username, byName: who.name, kind: 'sys', text: text, attach: '[]' });
 }
-// Chuong thong bao (sheet Notifications co san, web js/39): giao viec -> nguoi duoc giao; binh luan -> nguoi tao, Sale, nguoi theo doi, nguoi con viec chua xong
+// Chuong thong bao (sheet Notifications co san, web js/39): viec xong -> nguoi giao viec, nguoi tao don, Sale, nguoi theo doi; giao viec -> nguoi duoc giao; binh luan -> nguoi tao, Sale, nguoi theo doi, nguoi con viec chua xong
 // + nguoi duoc @tag. Chi bao nguoi XEM DUOC don, khong tu bao minh. Loi bi nuot: thong bao khong duoc lam hong thao tac that. texts = { <kind>: noi dung }.
 function _kenhNotify_(o, tasks, who, names, kind, texts, mentionText) {
   try {
@@ -377,10 +377,12 @@ function kenhDoPost_(action, d) {
         if (!tt) return jsonOut_({ ok: false, error: 'Khong tim thay cong viec.' });
         var meL = who.username.toLowerCase();
         if (!(_kenhIsAdmin_(user) || String(tt.assignee || '').toLowerCase() === meL || String(tt.createdBy || '').toLowerCase() === meL)) return jsonOut_({ ok: false, error: 'Chi nguoi duoc giao, nguoi tao viec hoac admin moi danh dau duoc.', code: 'FORBIDDEN' });
-        var done = !(d.done === false || d.done === 'false' || d.done === 0);
+        var done = !(d.done === false || d.done === 'false' || d.done === 0), wasDone = String(tt.status) === 'done';
         tt.status = done ? 'done' : 'open'; tt.doneAt = done ? nowMs : ''; tt.doneBy = done ? who.username : ''; tt.doneNote = done ? _crmStr_(d.note, 500) : '';
         _kenhWrite_(all.tasks.sh, KENH_TASK_HEADERS_, tt);
         sys(o2.id, (done ? 'đã hoàn thành' : 'mở lại') + ' công việc "' + tt.title + '"' + (done && tt.doneNote ? ' — ' + tt.doneNote : ''));
+        // Chuông khi việc vừa chuyển sang xong (bấm lại việc đã xong không báo lần nữa): người giao việc, người tạo đơn, Sale bán, người theo dõi.
+        if (done && !wasDone) _kenhNotify_(o2, all.tasks.rows, who, [tt.createdBy, o2.createdBy].concat(_kenhList_(o2.saleName), _kenhList_(o2.followers)), 'kenh_done', { kenh_done: 'đã xong việc "' + tt.title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' + (tt.doneNote ? ': ' + tt.doneNote : '') });
         return jsonOut_({ ok: true, task: _kenhTaskObj_(tt) });
       }
       return jsonOut_({ ok: false, error: 'Action khong hop le.' });
