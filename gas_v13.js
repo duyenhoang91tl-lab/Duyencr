@@ -25267,6 +25267,25 @@ function _kenhAccess_(user, sc, o, tasks) {
 function _kenhSysComment_(sh, orderId, who, text, now, idN) {
   _kenhAppend_(sh, KENH_CMT_HEADERS_, { id: idN, orderId: orderId, at: now, by: who.username, byName: who.name, kind: 'sys', text: text, attach: '[]' });
 }
+// Chuong thong bao (sheet Notifications co san, web js/39): giao viec -> nguoi duoc giao; binh luan -> nguoi tao, Sale, nguoi theo doi, nguoi con viec chua xong
+// + nguoi duoc @tag. Chi bao nguoi XEM DUOC don, khong tu bao minh. Loi bi nuot: thong bao khong duoc lam hong thao tac that. texts = { <kind>: noi dung }.
+function _kenhNotify_(o, tasks, who, names, kind, texts, mentionText) {
+  try {
+    var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), want = {}, rows = [], now = new Date().toISOString(), me = String(who.username || '').toLowerCase();
+    (names || []).forEach(function (n) { n = String(n || '').trim().toLowerCase(); if (n) want[n] = kind; });
+    var tagged = {}; if (mentionText) _notifParseMentions_(mentionText, users).forEach(function (un) { tagged[String(un).toLowerCase()] = 1; });
+    users.forEach(function (u) {
+      var un = String(u.username || ''), low = un.toLowerCase();
+      if (!un || u.active === false || low === me || String(u.role || '') === 'demo') return;
+      var k = tagged[low] ? 'kenh_mention' : '';
+      if (!k && [un, u.name].concat(u.names || []).some(function (a) { return want[String(a || '').trim().toLowerCase()]; })) k = kind;
+      if (!k || !_kenhAccess_(u, _crmScopeFor_(u), o, tasks).see) return;
+      rows.push(['nt_' + Date.now() + '_dk' + rows.length + '_' + Math.floor(Math.random() * 1000), un, who.name, k, 'kenh', String(o.id), '', String(texts[k] || '').replace(/\s+/g, ' ').slice(0, 160), now, '']);
+    });
+    if (rows.length) { var sh = getSheet_(SH_NOTIF, NOTIF_HEADERS); sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEADERS.length).setValues(rows); }
+    return rows.length;
+  } catch (e) { return 0; }
+}
 function _kenhWho_(user) { return { username: _kenhMe_(user), name: String(user.name || user.username || '') }; }
 function _kenhLoadAll_() {
   return { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt']),
@@ -25371,6 +25390,9 @@ function kenhDoPost_(action, d) {
         if (!text && !att.length) return jsonOut_({ ok: false, error: 'Binh luan trong.' });
         var cid = nextCmt(), c = { id: cid, orderId: o2.id, at: nowMs, by: who.username, byName: who.name, kind: 'user', text: text, attach: JSON.stringify(att.map(function (x) { return { name: _crmStr_(x && x.name, 200), url: _crmStr_(x && x.url, 500) }; })) };
         _kenhAppend_(all.cmts.sh, KENH_CMT_HEADERS_, c);
+        var joined = [o2.createdBy].concat(_kenhList_(o2.saleName), _kenhList_(o2.followers), all.tasks.rows.filter(function (t) { return t.orderId === o2.id && t.status !== 'done'; }).map(function (t) { return t.assignee; }));
+        var tail = 'đơn ' + o2.phone + ' (' + o2.maBoDem + '): ' + (text || 'đã gửi ảnh / tệp');
+        _kenhNotify_(o2, all.tasks.rows, who, joined, 'kenh_comment', { kenh_comment: 'bình luận ' + tail, kenh_mention: 'nhắc bạn ở ' + tail }, text);
         return jsonOut_({ ok: true, comment: _kenhCmtObj_(c) });
       }
       if (action === 'kenhFollow') {
@@ -25436,6 +25458,7 @@ function kenhDoPost_(action, d) {
         var t2 = { id: _kenhNextId_(all.tasks.rows, 'id', 0), orderId: o2.id, title: title, assignee: asg, assigneeName: asgName, dept: _crmStr_(tk.dept, 80), dueAt: dueAt || '', note: _crmStr_(tk.note, 1000), status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '' };
         _kenhAppend_(all.tasks.sh, KENH_TASK_HEADERS_, t2);
         sys(o2.id, 'đã tạo công việc "' + title + '"' + (asgName ? ' giao cho ' + asgName : '') + (t2.dept ? ' (' + t2.dept + ')' : ''));
+        if (asg) _kenhNotify_(o2, all.tasks.rows.concat([t2]), who, [asg], 'kenh_task', { kenh_task: 'giao bạn việc "' + title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' });
         return jsonOut_({ ok: true, task: _kenhTaskObj_(t2) });
       }
       if (action === 'kenhTaskDone') {

@@ -107,4 +107,23 @@ r = post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/1' 
 tokenUser = { role: 'sale', username: 'nguoila', name: 'La' };
 ok(post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/2' }).code === 'FORBIDDEN', 'người ngoài không gắn/gỡ được');
 tokenUser = null; ok(post('kenhUpload', { mimeType: 'image/jpeg', base64: 'YWJj' }).code === 'AUTH', 'chưa đăng nhập không tải lên được');
+// 10) chuông thông báo: giao việc + bình luận
+ctx.readUsers_ = () => [{ username: 'hoa', name: 'Hoa', role: 'sale' }, { username: 'sep', name: 'Sếp', role: 'admin' }, { username: 'mai', name: 'Mai', role: 'cs' }, { username: 'linh', name: 'Linh', role: 'sale' }];
+const noti = () => { const sh = sheets['Notifications']; return sh ? sh.rows.slice(1).map(r => ({ to: r[1], from: r[2], kind: r[3], refType: r[4], refId: r[5], text: r[7] })) : []; };
+tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
+const idN = post('kenhSave', { refKey: 'K-noti', order: Object.assign({}, form, { saleName: 'Hoa' }) }).order.id;
+ok(noti().filter(n => n.refId === idN).length === 0, 'tạo đơn chưa báo chuông');
+r = post('kenhTaskSave', { id: idN, task: { title: 'Check tiền', assignee: 'mai' } }); ok(r.ok, 'giao việc');
+let nn = noti().filter(n => n.refId === idN);
+ok(nn.length === 1 && nn[0].to === 'mai' && nn[0].kind === 'kenh_task' && nn[0].refType === 'kenh' && nn[0].from === 'Hoa' && /^giao bạn việc "Check tiền" — đơn 0\d+ \(\d+T\d+\/\d{4}\)$/.test(nn[0].text), 'báo đúng người được giao: ' + JSON.stringify(nn));
+post('kenhTaskSave', { id: idN, task: { title: 'Tự làm', assignee: 'hoa' } }); ok(noti().filter(n => n.refId === idN).length === 1, 'tự giao cho mình không báo');
+tokenUser = { role: 'cs', username: 'mai', name: 'Mai' };
+r = post('kenhComment', { id: idN, text: 'Đã nhận tiền @Sếp @linh' }); ok(r.ok, 'bình luận');
+nn = noti().filter(n => n.refId === idN).slice(1);
+ok(nn.some(n => n.to === 'hoa' && n.kind === 'kenh_comment' && /^bình luận đơn .*Đã nhận tiền/.test(n.text)) && nn.some(n => n.to === 'sep' && n.kind === 'kenh_mention' && /^nhắc bạn ở đơn/.test(n.text)), 'báo sale tạo đơn + người được @tag: ' + JSON.stringify(nn));
+ok(!nn.some(n => n.to === 'mai') && !nn.some(n => n.to === 'linh') && nn.length === 2, 'không tự báo mình, không báo người không xem được đơn');
+tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
+post('kenhFollow', { id: idN, followers: ['linh'] }); post('kenhComment', { id: idN, text: '', attach: [{ name: 'a.jpg', url: 'https://x/a' }] });
+nn = noti().filter(n => n.refId === idN).slice(3);
+ok(nn.map(n => n.to).sort().join() === 'linh,mai' && /đã gửi ảnh \/ tệp$/.test(nn[0].text), 'bình luận chỉ có ảnh: báo người theo dõi + người còn việc mở: ' + JSON.stringify(nn));
 console.log('ALL KENH GAS TESTS PASSED');
