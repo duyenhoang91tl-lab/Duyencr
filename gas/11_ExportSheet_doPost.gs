@@ -301,6 +301,7 @@ function doPostCore_(e) {
     if (action === 'tonKhoItemDelete')    return tonKhoItemDelete_(data);
     if (action === 'tonKhoImport')        return tonKhoImport_(data);
     if (action === 'tonKhoLink')          return tonKhoLink_(data);
+    if (action === 'tonKhoLinkAuto')      return tonKhoLinkAuto_(data);
     if (action === 'khoComboSave')        return khoComboSave_(data);
     if (action === 'comboSave')           return comboSave_(data);
     if (action === 'comboDelete')         return comboDelete_(data);

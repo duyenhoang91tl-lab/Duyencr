@@ -98,6 +98,19 @@ const setv = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
   ok(/khác kho đang chọn/.test(q(d, '#tk-prev').innerHTML) && !q(d, '#tk-d-ok').disabled, 'canh bao ten kho trong file khac kho dang chon');
   click(w, q(d, '#tk-d-ok')); await sleep(30); const ic = t.calls.filter(x => x.action === 'tonKhoImport').pop();
   ok(ic && ic.body.khoId === 'K1' && ic.body.mode === 'set' && ic.body.items.length === 2, 'gui import dung kho/che do/so dong');
+  // Gắn sẵn file kho: gọi 1 lần mỗi lần tải trang; admin thấy lý do chưa lấy được; đã lấy được thì chuyển sang kho đó
+  ok(t.calls.filter(x => x.action === 'tonKhoLinkAuto').length === 1, 'mo ton kho -> goi gan file 1 lan');
+  {
+    const a = boot('admin', 'admin'); a.w.__respond = act => act === 'tonKhoLinkAuto' ? { ok: true, changed: false, error: 'CRM chưa thấy file <b>x</b>' } : null;
+    await a.w.openKhoModal(); await sleep(30); ok(/CRM chưa thấy file/.test(q(a.d, '.tk-autonote').textContent) && !q(a.d, '.tk-autonote b'), 'admin thay ly do');
+    await a.w.openKhoModal(); await sleep(30); ok(a.calls.filter(x => x.action === 'tonKhoLinkAuto').length === 1, 'khong goi lai');
+    const b = boot('staff', 'nv1'); b.w.__respond = act => act === 'tonKhoLinkAuto' ? { ok: true, changed: false, error: 'loi rieng' } : null;
+    await b.w.openKhoModal(); await sleep(30); ok(!q(b.d, '.tk-autonote'), 'nhan vien (da co kho) khong thay loi ky thuat');
+    let made = false; const c = boot('staff', 'nv1');
+    c.w.__respond = act => act === 'tonKhoLinkAuto' ? (made = true, { ok: true, changed: true, khoId: 'K3', error: '' }) : (act === 'khoList' && made) ? { ok: true, kho: [{ id: 'K1', name: 'A', active: true }, { id: 'K3', name: 'KHO SẢN XUẤT', active: true }] } : null;
+    const n0 = c.calls.length; await c.w.openKhoModal(); await sleep(40);
+    ok(c.calls.slice(n0).filter(x => x.action === 'khoList').length === 2 && c.w.eval('_tk.cur') === 'K3' && c.toasts.some(x => /Đã tự lấy tồn/.test(x)), 'lay xong -> tai lai va chon kho do: ' + JSON.stringify(c.calls.map(x => x.action)) + c.w.eval('_tk.cur'));
+  }
   // ô "Cuối kỳ" trống = 0 (Duyên chốt 29/11)
   const pb = w._tkParseSheet([['Mã hàng', 'Tên hàng', 'Cuối kỳ'], ['E1', 'a', ''], ['E2', 'b', '  '], ['E3', 'c'], ['E4', 'd', 4], ['E5', 'e', 'abc']]);
   ok(pb.blank === 3 && pb.items.map(x => x.ton).join() === '0,0,0,4,abc', 'o trong = 0, chu giu nguyen de server bo qua: ' + JSON.stringify(pb));

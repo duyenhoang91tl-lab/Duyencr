@@ -714,9 +714,32 @@ function proLooksLikeProduct_(q){
   if (!n || n.length>80 || /^[\d\s.+()-]+$/.test(n)) return false;
   var w = n.split(/\s+/).length; return w>=2 && w<=8;
 }
+// Hỏi TỒN KHO (Duyên 29/11 "cho AI check tồn kho"): số lấy thẳng từ kho qua GAS action=tonKhoAsk (máy chủ nhận diện mặt hàng, không qua AI nên không bịa số).
+function proStockIntent_(q){   // chỉ nhận câu hỏi kho rõ ràng, tránh nuốt câu kiểu "còn việc gì chưa làm không"
+  var n = proNorm_(q), raw = String(q==null?'':q).normalize('NFC').toLowerCase().trim();
+  if (/(^|[^a-z])(con hang|het hang|ton kho|ton bao nhieu|check ton|check kho|kiem kho|kiem tra kho)([^a-z]|$)/.test(n)) return true;
+  if (/(^|\s)(còn (không|ko)|con (khong|ko))\s*\??$/.test(raw)) return true;
+  return /[a-z0-9]{2,}-[a-z0-9]{2,}/.test(n) && /(^|[^a-z])(con|ton)([^a-z]|$)/.test(n);
+}
+async function proStockRequest_(gsUrl, question, fetchFn){
+  if (!gsUrl) return '⚠ Chưa kết nối Google Sheets (chưa có link GAS).';
+  try {
+    var r = await fetchFn(gsUrl + (String(gsUrl).indexOf('?')>=0 ? '&' : '?') + 'action=tonKhoAsk&q=' + encodeURIComponent(String(question||'').slice(0,200)), { redirect:'follow' });
+    var d = await r.json();
+    if (d && d.ok) return d.text || 'Chưa có dữ liệu tồn kho cho câu hỏi này — mở 📦 Tồn kho để xem.';
+    return '⚠ ' + ((d && d.error) || 'Không tra được tồn kho');
+  } catch(e){ return '⚠ Không tra được tồn kho: ' + String(e&&e.message||e); }
+}
 async function proAiSend_(){
   if (_proDock.busy) return;
   var q = document.getElementById('pro-ai-q'), question = (q.value||'').trim(); if (!question) return;
+  if (proStockIntent_(question)){
+    _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.busy = true;
+    _proDock.log.push({ role:'bot', text:'⏳ Đang tra tồn kho…' }); proAiLogRender_();
+    var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch);
+    _proDock.log.pop(); _proDock.log.push({ role:'bot', text:st, provider:'Tồn kho (tra trực tiếp, không dùng AI)' });
+    _proDock.busy = false; proAiLogRender_(); return;
+  }
   // Hỏi GIÁ: ở chế độ 💰, hoặc câu có từ "giá" mà các chế độ khác "chưa hiểu" → tra thẳng bảng giá (không cần mở khách/Tổng quan)
   if (_proDock.mode==='price' || (proPriceIntent_(question) && !proIntent_(_proDock.mode, question))){
     _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.busy = true;

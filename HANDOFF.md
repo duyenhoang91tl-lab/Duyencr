@@ -1,5 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — KHO SẢN XUẤT TỰ GẮN FILE + AI TRA TỒN KHO) — XONG (GAS tự deploy; CHƯA chạy trên Drive / AI thật)
+- ĐỀ BÀI Duyên (29/11 15:34): "chỉ có link này, lấy luôn, đừng hỏi dán link mới; cho AI check tồn kho nữa" (hiểu "ai" = AI; mọi tài khoản đăng nhập vẫn xem được Tồn kho như cũ, trừ khi Phân quyền tắt).
+- ✅ **Tự gắn file:** mở 📦 Tồn kho → POST `tonKhoLinkAuto` (1 lần/tải trang). Server tìm file trong Drive tài khoản chạy script theo **SHA-256 của ID** (`TKLINK_AUTO_`; repo công khai nên KHÔNG ghi link/ID), tự tạo kho "KHO SẢN XUẤT" nếu thiếu, lấy tồn + bật tự cập nhật. Đã gắn / admin đã tắt / kho ngưng → không làm gì.
+- ✅ **AI tra tồn:** `callAI_` nối khối tồn kho khi câu hỏi còn hàng (khách: chỉ CÒN/HẾT; trợ lý `crmAsk`: số lượng); `priceQa_` (ô "Hỏi AI" cả 2 extension) nối số tồn; trợ lý web (chế độ quy tắc) → GET `tonKhoAsk`. Không phải sửa extension, không cần reload extension. Chi tiết docs/KHO-TRU-TON.md.
+- 🧪 `tools/test-tonkho-link.js` + `tools/test-kho-ui.js` mở rộng; đối chiếu 282 mã file thật; trình duyệt (máy tính + điện thoại) chạy code GAS thật trên Drive/sheet giả. 536 file test xanh; 3 đỏ SẴN trên main trước thay đổi này: `test-config-hub` (còn rời mục `kenhflow`), `test-mlib`, `test-plib` — chưa sửa.
+- ⏳ **DUYÊN THỬ:** chờ Actions deploy xanh → Ctrl+F5 → mở 📦 Tồn kho, đợi vài giây. Báo "chưa thấy file" ⇒ mở link bằng tài khoản Google chạy CRM (hoặc chia sẻ file cho tài khoản đó), 10 phút sau mở lại.
+- [ ] VIỆC KẾ TIẾP: theo phản hồi của Duyên sau khi thử thật (tìm thấy file chưa; AI nhận đúng mặt hàng chưa).
+
 ## 2026-11-30 (phiên Claude — TỔNG QUAN 524: ĐO LẠI SAU BẢN skipCloseRate) — ĐÃ DƯỚI 100 s (cache tháng đang ấm)
 - 📊 Duyên chạy 2 lần (xemThoiGianOrgOverview, kỳ 01–30/11): lần 1 **58,6 s** (`posMetrics` 41,2 · `kpiSale` 1,7 · `kpiPancake` 14,2 · `careLeads` 0,3); lần 2 **51,0 s** (33,8 · 1,5 · 13,1 · 0,2). Trước đó: 164 s → 113 s (nguội) / 88 s (ấm).
 - ⚠️ CHƯA đo được trường hợp NGUỘI hoàn toàn (hết cache tháng cũ 30 phút ⇒ 2 lần B tháng 9, 10 không còn tỷ lệ chốt): ước ~90–100 s, có thể vẫn sát 100 s. Nếu Duyên còn báo "load mãi" lúc mở đầu ngày/sau >30 phút: đo `xemThoiGianOrgOverview` ngay lúc cache nguội.

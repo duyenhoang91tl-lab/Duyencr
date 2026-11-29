@@ -88,6 +88,23 @@ async function openKhoModal(){
   var ov = _tkEnsure(); ov.classList.add('open');
   document.getElementById('tk-list').innerHTML = '<div class="tk-empty">Đang tải…</div>';
   await tkLoadKho();
+  tkAutoLink();   // không await: tồn hiện ngay, file kho gắn nền
+}
+// Gắn sẵn file kho sản xuất (Duyên 29/11: không phải dán link). Server tự tìm đúng file trong Drive, chỉ làm khi kho chưa gắn link. Mỗi lần tải trang gọi 1 lần.
+var _tkAutoDone = false;
+async function tkAutoLink(){
+  if (_tkAutoDone) return; _tkAutoDone = true;
+  var j; try { j = await _tkPost('tonKhoLinkAuto'); } catch(e){ _tkAutoDone = false; return; }
+  if (!j || !j.ok) return;   // máy chủ bản cũ / hết phiên: bỏ qua
+  if (j.changed) {
+    _tk.cur = j.khoId; await tkLoadKho();
+    if (!j.error) _tkToast('Đã tự lấy tồn kho từ file Drive');
+  }
+  var note = j.error || j.warning;
+  if (note && (_tkIsAdmin() || !_tk.kho.length)) {
+    var box = document.getElementById(_tk.cur ? 'tk-info' : 'tk-list');
+    if (box) { var d = document.createElement('div'); d.className = 'tk-autonote'; d.style.color = 'var(--red,#d93025)'; d.textContent = '⚠ ' + note; box.appendChild(d); }
+  }
 }
 async function tkLoadKho(keep){
   try {
