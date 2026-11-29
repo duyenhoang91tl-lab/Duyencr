@@ -1,5 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — `orgOverview` 524: THÊM ĐO THỜI GIAN TỪNG BƯỚC) — XONG (GAS tự deploy qua Actions; CHƯA tối ưu — cần số đo)
+- VẤN ĐỀ: `action=orgOverview&from=2026-11-01&to=2026-11-29` lỗi **524 sau 2,1 phút** (Cloudflare chỉ chờ Apps Script ~100 s). `orgOverview_` chạy TUẦN TỰ 5 báo cáo nặng: `posMetrics_` (Báo cáo B + G) → `buildSaleKpiReport_` → `buildKpiReport_` (Pancake) → (G lặp nếu pos lỗi) → `buildCareLeadReport_`; cache kết quả chỉ 300 s nên lần đầu/hết hạn luôn chậm.
+- ✅ ĐÃ LÀM (không đổi kết quả): `orgOverview_` trả thêm trường `timing` {posMetrics,kpiSale,kpiPancake,failedOrders,careLeads,total} (ms), ghi Logger, thêm hàm chạy tay `xemThoiGianOrgOverview` (bỏ qua cache). `buildTeamMetrics_` thêm tham số 4 `timing` TUỲ CHỌN (callers cũ như `teamAnalysis` không truyền). Test `tools/test-org-timing.js` (mutation: bỏ `out.timing` → đỏ); test-metrics, test-sale-match-reports, test-gas-ping, test-overview-error vẫn xanh; split-gas --check OK.
+- ⏳ **DUYÊN CẦN LÀM:** Apps Script Editor → chọn `xemThoiGianOrgOverview` → Run → gửi dòng Execution log `timing(ms)=…`. Chưa có số thì KHÔNG tối ưu mò.
+- [ ] **VIỆC KẾ TIẾP:** theo số đo, tối ưu ĐÚNG bước chậm nhất (ứng viên: `buildSalesReportB_`/`buildSaleKpiReport_` đọc cả sheet đơn; có thể cache chung kết quả B giữa orgOverview/teamAnalysis; hoặc chạy làm nóng cache theo trigger). Client cũng nên hiện thông báo "chọn khoảng ngày ngắn hơn" khi 524 (đã có gợi ý ở `test-overview-error`).
+- 📌 LƯU Ý QUY TRÌNH: hướng dẫn Project cũ ghi "rebase" và "đồng bộ khối gas-code-v9" — repo ĐÃ đổi: CHỈ merge (`tools/safe-push.sh`), khối `gas-code-v9` đã xoá từ 10/2026. Phiên mới theo `docs/crm-kb/01-rules-and-deploy.md`.
+
+
 ## 2026-11-29 (phiên Claude — SUPABASE S2c: ĐÃ BẬT VÀ ĐO XONG TRÊN MÁY THẬT) — XONG, ĐANG CHẠY
 - ✅ Duyên đã bật theo "BƯỚC 4/4" (Actions deploy-supabase/deploy-gas/deploy-worker đều xanh trước khi bật): chạy `sbBlobDonBat` → log `bytes=3101473; blob=true` (chuỗi `donPhones` ≈3,1 MB), Cloudflare Worker thêm biến `SB_BLOB=1`.
 - 📊 SỐ ĐO (DevTools, Disable cache, 29/11 16:29 GMT): `donPhones` header `x-crm-cache: NATIVE-BLOB`; lần 1 **1,65 s**, lần 2 **91 ms** (trước S2c: **7,3 s mỗi lần**, gọi 2 lần lúc mở app). Truyền ~841 kB (nén zstd). Chưa thấy lỗi 1102 (CPU Worker free) với chuỗi 3,1 MB.
