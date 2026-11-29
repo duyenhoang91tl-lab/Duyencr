@@ -1,13 +1,13 @@
-// Test: bảng khách mặc định chỉ 8 cột chính (gồm Mức nóng/ấm/nguội); người đã chỉnh cột giữ nguyên bố cục (js/06 _colVisDefault + Object.assign).
+// Test: bảng khách mặc định chỉ 7 cột chính (Mức nóng/ấm/nguội ẨN mặc định, bật ở Cột hiển thị); người đã chỉnh cột giữ nguyên bố cục (js/06 _colVisDefault + Object.assign).
 const fs = require('fs'), vm = require('vm');
 const js6 = fs.readFileSync('js/06-main-renew-sources.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
 const m = js6.match(/const _colVisDefault = (\{[^}]*\});/); if (!m){ console.log('FAIL không thấy _colVisDefault'); process.exit(1); }
 const D = vm.runInNewContext('(' + m[1] + ')');
 let fail = 0; function ok(c, msg){ if (!c){ fail++; console.log('FAIL', msg); } else console.log('ok  ', msg); }
-const MAIN = ['lastpos', 'name', 'tier', 'level', 'care', 'order', 'cs', 'sched'];
+const MAIN = ['lastpos', 'name', 'tier', 'care', 'order', 'cs', 'sched'];
 const shown = Object.keys(D).filter(k => D[k]).sort();
-ok(JSON.stringify(shown) === JSON.stringify(MAIN.slice().sort()), 'mặc định đúng 8 cột chính (có Mức): ' + shown.join(', '));
-['hang', 'zalo', 'product', 'carecs', 'source', 'bcstatus', 'note', 'lastact', 'tacdong'].forEach(k => ok(D[k] === false, 'cột "' + k + '" ẩn mặc định (vẫn bật được ở Cột hiển thị)'));
+ok(JSON.stringify(shown) === JSON.stringify(MAIN.slice().sort()), 'mặc định đúng 7 cột chính: ' + shown.join(', '));
+['hang', 'level', 'zalo', 'product', 'carecs', 'source', 'bcstatus', 'note', 'lastact', 'tacdong'].forEach(k => ok(D[k] === false, 'cột "' + k + '" ẩn mặc định (vẫn bật được ở Cột hiển thị)'));
 // mọi cột đều còn ô chọn trong index.html (không xoá tính năng) và 'checked' khớp mặc định
 Object.keys(D).forEach(k => {
   const re = new RegExp('<input type="checkbox"( checked)? onchange="toggleCol\\(\'' + k + '\',this\\)">'), mm = html.match(re);

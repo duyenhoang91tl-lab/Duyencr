@@ -196,7 +196,8 @@ function isValidVnPhone_(p) {
 // Bo dau tieng Viet de tim kiem khong phan biet co dau/khong dau, hoa/thuong.
 function _stripVN_(s) {
   if (!s) return '';
-  s = String(s).toLowerCase();
+  // NFC truoc: chu tu Mac/iOS (hay dan vao sheet bang gia / tin nhan) co the o dang TO HOP (a + dau roi) -> gop ve dang DUNG SAN de cac bang ky tu ben duoi khop.
+  s = String(s).normalize('NFC').toLowerCase();
   s = s.replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g, 'a');
   s = s.replace(/[èéẹẻẽêềếệểễ]/g, 'e');
   s = s.replace(/[ìíịỉĩ]/g, 'i');
@@ -204,6 +205,7 @@ function _stripVN_(s) {
   s = s.replace(/[ùúụủũưừứựửữ]/g, 'u');
   s = s.replace(/[ỳýỵỷỹ]/g, 'y');
   s = s.replace(/[đð]/g, 'd');   // ð = Eth U+00F0 (Ð) hay lẫn trong tên SP, trông giống đ — gõ "điếu" mới ra "ÐIẾU" (18/11/2026)
+  s = s.replace(/[\u0300-\u036f]/g, '');   // dau roi con sot (to hop la/hiem)
   return s;
 }
 
@@ -3095,6 +3097,9 @@ function xemLogKhongToken() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var action = p.action || '';
+  // ping (28/11/2026): trả lời NGAY, KHÔNG mở Sheet nào, KHÔNG đọc Script Properties — để ĐO độ trễ thuần của Apps Script (so với `count` mở 2 bảng tính ≈3,9 s đo từ máy Duyên).
+  // NGUYÊN NHÂN GỐC cần có: doGetCore_ luôn `getCrmSS_()` (mở bảng tính) trước MỌI action nên không biết 3,9 s là do mở Sheet hay do nền tảng Apps Script. Hai hướng xử lý khác nhau hoàn toàn.
+  if (action === 'ping') return jsonOut_({ ok: true, ver: PK_GAS_VER_, t: Date.now() });
   if (action === 'ntlReport') return _adminKeyOk_(p.adminKey) ? jsonOut_(_ntlReport_()) : jsonOut_({ error: 'Can khoa quan tri (adminKey).' });
   if (action === 'getSetting' && _isSensitiveSettingKey_(p.key)) return jsonOut_({ value: null });
   if (action === 'getGasSource' && !_adminKeyOk_(p.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de lay ma nguon GAS.' });
@@ -3107,7 +3112,9 @@ function doGet(e) {
   if (PLIB_GET_ACTIONS_[action] === 1) return plibDoGet_(action, p);   // thu vien san pham (thu muc anh theo SP/combo): tu kiem token
   if (MLIB_GET_ACTIONS_[action] === 1) return mlibDoGet_(action, p);   // thu vien anh/ghi am/mau tin: tu kiem token
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
-  if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
+  if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
+  if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
+  if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
   if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // danh sach Don CRM (sheet rieng, token): admin xem tat ca, tai khoan khac chi don cua minh
   if (KENH_GET_ACTIONS_[action] === 1) return kenhDoGet_(action, p);   // Don cac kenh theo giai doan kieu Base (sheet rieng 'Don Kenh', token)
   if (TEAMBONUS_GET_ACTIONS_[action] === 1) return teamBonusDoGet_(action, p);   // thuong phat doi Sale Online/Van phong (Bao cao B): token -> phan quyen
@@ -3423,6 +3430,7 @@ function doGetCore_(e) {
         sale: pK.sale ? pK.sale.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : []
       }));
     }
+    if (action === 'salaryReport') return jsonOut_(buildSalaryReport_((e && e.parameter) || {}));
     if (action === 'saleKpiReport') {
       var pF = e.parameter || {};
       var fF = { dateFrom: pF.dateFrom || '', dateTo: pF.dateTo || '',
@@ -6252,6 +6260,104 @@ function _computeSaleTierTimeline_(startTier, months, monthlyRevenue, tierTarget
   return timeline;
 }
 
+// ═══ LƯƠNG CƠ BẢN (LCB) SALE OFFLINE — Quy chế lương, hoa hồng và phân ca (26/10/2026, áp dụng 01/11/2026), PHẦN I mục 1 ═══
+//  LCB theo TỶ LỆ ĐẠT KPI của tháng: < 65% = 3.000.000 · 65% → <85% = 3.500.000 · 85% → <100% = 4.250.000 · ≥ 100% = 5.000.000
+//  (KPI Chính thức 500tr ⇒ mốc 325tr / 425tr / 500tr; KPI Thử việc 100tr — bậc lấy từ Báo cáo F: bậc + tháng bắt đầu, xem SALE_TIER_ORDER_).
+//  LCB thực nhận = (LCB theo tỷ lệ đạt KPI / NGÀY CÔNG CHUẨN của tháng) × NGÀY CÔNG THỰC TẾ đi làm.
+//  Ngày công chuẩn + ngày công thực tế do ADMIN NHẬP TAY cuối tháng (Settings 'salaryWorkdays' = { 'YYYY-MM': { standard: n, byName: { tên: ngày } } });
+//  chưa nhập ngày công của ai → hiện LCB theo tỷ lệ (chưa chia ngày công) và đánh dấu "chưa nhập ngày công".
+//  ⚠ Thử việc "KPI 100tr tính theo ngày làm việc thực tế, không gồm thời gian đào tạo": hiện KPI giữ nguyên 100tr/tháng (chưa quy theo ngày công) — Duyên chốt lại nếu cần.
+//  Chỉ các Sale thuộc kênh trong cfg.channels (mặc định offline + thử việc) — Sale Online không lương cứng (xem phụ cấp ở Team Bonus).
+var SALARY_DEFAULT_CFG_ = {
+  standardDays: 26,
+  lcbTiers: [ { minPct: 0, amount: 3000000 }, { minPct: 65, amount: 3500000 }, { minPct: 85, amount: 4250000 }, { minPct: 100, amount: 5000000 } ],
+  channels: ['offline', 'probation']
+};
+function readSalaryConfig_() {
+  var out = JSON.parse(JSON.stringify(SALARY_DEFAULT_CFG_)), raw = null;
+  try { var r0 = getSetting_('salaryConfig'); if (r0) raw = JSON.parse(r0); } catch (e) { raw = null; }
+  if (raw && typeof raw === 'object') {
+    var sd = Number(raw.standardDays); if (isFinite(sd) && sd >= 1 && sd <= 31) out.standardDays = sd;
+    if (Array.isArray(raw.lcbTiers)) {
+      var t = raw.lcbTiers.map(function (x) { return { minPct: Number(x && x.minPct), amount: Number(x && x.amount) }; }).filter(function (x) { return isFinite(x.minPct) && x.minPct >= 0 && isFinite(x.amount) && x.amount >= 0; }).sort(function (a, b) { return a.minPct - b.minPct; });
+      if (t.length) out.lcbTiers = t;
+    }
+    if (Array.isArray(raw.channels)) { var ch = raw.channels.map(function (x) { return String(x || '').trim(); }).filter(Boolean); if (ch.length) out.channels = ch; }
+  }
+  return out;
+}
+function readSalaryWorkdays_() {
+  var out = {};
+  try { var raw = getSetting_('salaryWorkdays'); if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') out = o; } } catch (e) { out = {}; }
+  return out;
+}
+// Mức LCB theo tỷ lệ đạt KPI (%): lấy mốc cao nhất có minPct <= pct; pct null/NaN → null (chưa có KPI để so).
+function _lcbFor_(pct, tiers) {
+  if (pct === null || pct === undefined || !isFinite(Number(pct))) return null;
+  var hit = null; (tiers || []).forEach(function (t) { if (Number(pct) >= t.minPct) hit = t; });
+  return hit ? hit.amount : null;
+}
+// LCB thực nhận theo ngày công; wd = null (chưa nhập) → trả LCB nguyên (chưa chia ngày công).
+function _lcbNet_(lcb, standard, wd) {
+  if (lcb === null) return null;
+  if (wd === null || wd === undefined || wd === '') return lcb;
+  return Math.round(lcb / standard * Number(wd));
+}
+// GET action=salaryReport&month=YYYY-MM&all=1 — CHỈ ADMIN (là bảng lương).
+function buildSalaryReport_(p) {
+  var viewer = _sessUser_(p.token);
+  if (!viewer) return { ok: false, error: 'Cần đăng nhập.', code: 'AUTH' };
+  if (viewer.role !== 'admin') return { ok: false, error: 'Chỉ admin xem được bảng lương cơ bản.', code: 'FORBIDDEN' };
+  var month = String(p.month || '').trim() || _todayYm_();
+  if (!/^\d{4}-\d{2}$/.test(month)) return { ok: false, error: 'Tháng không hợp lệ (YYYY-MM).' };
+  var cfg = readSalaryConfig_(), wdMap = readSalaryWorkdays_(), wm = wdMap[month] || {};
+  var standard = Number(wm.standard); if (!isFinite(standard) || standard < 1 || standard > 31) standard = cfg.standardDays;
+  var byName = (wm.byName && typeof wm.byName === 'object') ? wm.byName : {};
+  var from = month + '-01', to = _tbMonthEnd_(month);
+  var k = buildSaleKpiReport_({ dateFrom: from, dateTo: to, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false });
+  var all = String(p.all || '') === '1', rows = [];
+  (k.rows || []).forEach(function (r) {
+    if (!r.tier) return;                                        // chưa gán bậc / chưa bắt đầu → chưa có KPI
+    if (!all && cfg.channels.indexOf(r.nhomKey) === -1) return; // chỉ Sale Offline / Thử việc
+    var lcb = _lcbFor_(r.pct, cfg.lcbTiers);
+    var wdRaw = byName[r.name], wd = (wdRaw === undefined || wdRaw === null || wdRaw === '') ? null : Number(wdRaw);
+    rows.push({ name: r.name, tier: r.tier, channel: r.nhomKey || '', revenue: r.revenue, target: r.target, pct: r.pct, lcbTier: lcb,
+                workdays: wd, lcbNet: _lcbNet_(lcb, standard, wd), missingWorkdays: wd === null });
+  });
+  rows.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'vi'); });
+  return { ok: true, month: month, standardDays: standard, lcbTiers: cfg.lcbTiers, channels: cfg.channels, rows: rows,
+           total: rows.reduce(function (s0, r) { return s0 + (r.lcbNet || 0); }, 0), missingCount: rows.filter(function (r) { return r.missingWorkdays; }).length };
+}
+// POST action=salarySaveWorkdays { token, month, standard, byName:{tên:ngày} } — CHỈ ADMIN; gộp vào tháng đã có (tên nào gửi mới ghi đè; ngày trống = xoá).
+function salarySaveWorkdays_(d) {
+  var viewer = _sessUser_(d.token);
+  if (!viewer) return jsonOut_({ ok: false, error: 'Cần đăng nhập.', code: 'AUTH' });
+  if (viewer.role !== 'admin') return jsonOut_({ ok: false, error: 'Chỉ admin nhập ngày công.', code: 'FORBIDDEN' });
+  var month = String(d.month || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(month)) return jsonOut_({ ok: false, error: 'Tháng không hợp lệ (YYYY-MM).' });
+  var std = Number(d.standard);
+  if (d.standard !== undefined && d.standard !== '' && (!isFinite(std) || std < 1 || std > 31)) return jsonOut_({ ok: false, error: 'Ngày công chuẩn phải từ 1 đến 31.' });
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var map = readSalaryWorkdays_(), cur = map[month] || {};
+    var by = (cur.byName && typeof cur.byName === 'object') ? cur.byName : {};
+    var bad = '';
+    Object.keys(d.byName || {}).forEach(function (n) {
+      var name = String(n || '').replace(/\s+/g, ' ').trim(); if (!name || name.length > 60) return;
+      var v = d.byName[n];
+      if (v === '' || v === null) { delete by[name]; return; }
+      var num = Number(v);
+      if (!isFinite(num) || num < 0 || num > 31) { bad = bad || ('Ngày công của "' + name + '" phải từ 0 đến 31.'); return; }
+      by[name] = Math.round(num * 2) / 2;   // bước 0,5 ngày (nghỉ nửa ngày)
+    });
+    if (bad) return jsonOut_({ ok: false, error: bad });
+    map[month] = { standard: (d.standard !== undefined && d.standard !== '') ? std : (cur.standard || null), byName: by };
+    if (map[month].standard === null) delete map[month].standard;
+    setSetting_('salaryWorkdays', JSON.stringify(map));   // setSetting_ tự ghi AuditLog (người đổi theo token)
+  } finally { try { lock.releaseLock(); } catch (eL) {} }
+  return jsonOut_({ ok: true, month: month });
+}
+
 function buildSaleKpiReport_(filters) {
   var a = buildSalesReportB_(filters);
   var cfg = readSaleKpiConfig_();
@@ -8611,7 +8717,9 @@ function doPostCore_(e) {
     if (MLIB_POST_ACTIONS_[action] === 1) return mlibDoPost_(action, data);   // thu vien anh/ghi am/mau tin
     if (KHD_POST_ACTIONS_[action] === 1) return khdDoPost_(action, data);   // thao luan khach (noi bo)
     if (SPLIT_POST_ACTIONS_[action] === 1) return splitDoPost_(action, data);   // xuat bao cao M (don chia) ra Sheet: Admin
-    if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);   // dung diem tru vao don (token)
+    if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);
+    if (TICKET_POST_ACTIONS_[action] === 1) return ticketDoPost_(action, data);   // Ticket: tao / dong (token)
+    if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);   // KPI tu cam ket: gui / duyet (token)   // dung diem tru vao don (token)
     if (CRM_ORDER_POST_ACTIONS_[action] === 1) return crmOrderDoPost_(action, data);   // len Don CRM (sheet rieng 'Don CRM', KHONG ghi DT Tong; token)
     if (KENH_POST_ACTIONS_[action] === 1) return kenhDoPost_(action, data);   // Don cac kenh theo giai doan: tao/sua/chuyen giai doan/viec con/binh luan (token)
     if (TEAMBONUS_POST_ACTIONS_[action] === 1) return teamBonusDoPost_(action, data);   // ghi/xoa nhat ky phat doi Sale (chi admin)
@@ -8703,6 +8811,7 @@ function doPostCore_(e) {
     if (action === 'pkChatTag') return pkChatTag_(data);
     if (action === 'pkChatRead') return pkChatRead_(data);
     if (action === 'profileSave') return profileSave_(data);
+    if (action === 'salarySaveWorkdays') return salarySaveWorkdays_(data);
     if (action === 'splitFeedbackSave') return jsonOut_(saveSplitFeedback_(data));   // Sale phan hoi o Chi tiet don chia (Bao cao M)
     if (action === 'saveRoleConfig') return saveRoleConfig_(data.config, data.token);
     if (action === 'notifRead') { var _nu = _sessUser_(data.token); if (!_nu) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }); return jsonOut_(markNotifRead_(_nu.username, data.ids, !!data.all)); }
@@ -23333,7 +23442,12 @@ var TEAMBONUS_POST_ACTIONS_ = { teamPenaltySave: 1, teamPenaltyDelete: 1, teamPe
 //  D3. Top 1 tỷ lệ chốt tháng 1.000.000đ (monthlyReward, cơ chế sẵn có: tương tác >= TB team).
 //  D4. Sale ONLINE không lương cứng: doanh số tháng >= 700tr → +1.000.000đ phụ cấp.
 //  Doanh số tính theo NGƯỜI TẠO ĐƠN trên đơn Base (cùng nguồn với thưởng ngày hiện có: _dtOrderRevenue_, đã loại đơn đổi trả/bảo hành/thay dây/trạng thái loại).
+// ⚠ 27/11: mục A (SP trọng điểm), B (bill combo/vòng mix) và C (DS ngày 60tr/100tr) ĐÃ CÓ SẴN ở Báo cáo G (BONUS_PROGRAMS, seed js/13, đúng số Phụ lục 02) →
+// thưởng DS ngày ở đây (dayTargetsEnabled) MẶC ĐỊNH TẮT để không trả 2 lần. Mục D (mốc tháng, Top 1 DT, phụ cấp Online) CHỈ có ở đây.
 var TEAM_BONUS_DEFAULT_ = {
+  dayTargetsEnabled: false,
+  programFrom: '',   // Thời gian áp dụng Mini game (Phụ lục 02 để trống "…/…/2026"): admin nhập YYYY-MM-DD; trống = không giới hạn đầu/cuối. Chỉ DS trong khoảng này mới tính cho mục C/D.
+  programTo: '',
   dailyTiers: [ { min: 60000000, reward: 50000 }, { min: 100000000, reward: 100000 } ],
   monthTiers: [ { min: 500000000, reward: 500000 }, { min: 600000000, reward: 700000 }, { min: 800000000, reward: 1000000 }, { min: 1000000000, reward: 1500000 }, { min: 1200000000, reward: 2000000 },
                 { min: 1500000000, reward: 2500000 }, { min: 1800000000, reward: 3000000 }, { min: 2000000000, reward: 3500000 }, { min: 2500000000, reward: 4500000 }, { min: 3000000000, reward: 5000000 } ],
@@ -23364,6 +23478,8 @@ function teamBonusCfg_() {
       var a = raw[k].map(function (x) { return { min: Number(x && x.min), reward: Number(x && x.reward) }; }).filter(function (x) { return isFinite(x.min) && x.min > 0 && isFinite(x.reward) && x.reward >= 0; }).sort(function (a1, b1) { return a1.min - b1.min; });
       if (a.length) cfg[k] = a;
     });
+    if (typeof raw.dayTargetsEnabled === 'boolean') cfg.dayTargetsEnabled = raw.dayTargetsEnabled;
+    ['programFrom', 'programTo'].forEach(function (k) { if (typeof raw[k] === 'string' && (raw[k] === '' || /^\d{4}-\d{2}-\d{2}$/.test(raw[k].trim()))) cfg[k] = raw[k].trim(); });
     if (raw.topRevenue && typeof raw.topRevenue === 'object') {
       var tr = raw.topRevenue, nm = Number(tr.minRevenue), np = Number(tr.pct);
       if (isFinite(nm) && nm >= 0) cfg.topRevenue.minRevenue = nm; if (isFinite(np) && np >= 0) cfg.topRevenue.pct = np;
@@ -23476,13 +23592,14 @@ function _tbComputeRewards_(month, cfg) {
   out.dayTargets = []; var monthRev = {}, totalRev = 0;
   for (var dd = from; dd <= to; dd = _tbYmdAdd_(dd, 1)) {
     var dy = dc[dd] || { rev: {} };
+    if ((cfg.programFrom && dd < cfg.programFrom) || (cfg.programTo && dd > cfg.programTo)) continue;   // ngoài thời gian áp dụng Mini game
     Object.keys(dy.rev || {}).forEach(function (n) {
       var rv = dy.rev[n] || 0; monthRev[n] = (monthRev[n] || 0) + rv; totalRev += rv;
-      var tr = _tbTierFor_(cfg.dailyTiers, rv);
+      var tr = cfg.dayTargetsEnabled ? _tbTierFor_(cfg.dailyTiers, rv) : null;
       if (tr) out.dayTargets.push({ date: dd, name: n, revenue: Math.round(rv), min: tr.min, reward: tr.reward, partial: dd === today });
     });
   }
-  var mPartial = mEnd > today, grpOf = {}; team.list.forEach(function (m) { grpOf[m.name] = m.group; });
+  var mPartial = (cfg.programTo && cfg.programTo < mEnd ? cfg.programTo : mEnd) > today, grpOf = {}; team.list.forEach(function (m) { grpOf[m.name] = m.group; });
   out.monthTargets = Object.keys(monthRev).map(function (n) { var t = _tbTierFor_(cfg.monthTiers, monthRev[n]); return { name: n, revenue: Math.round(monthRev[n]), min: t ? t.min : 0, reward: t ? t.reward : 0, partial: mPartial }; })
     .filter(function (x) { return x.reward > 0; }).sort(function (a, b) { return b.revenue - a.revenue; });
   var elig2 = Object.keys(monthRev).filter(function (n) { return monthRev[n] >= cfg.topRevenue.minRevenue; }).sort(function (a, b) { return monthRev[b] - monthRev[a]; });
@@ -23524,7 +23641,7 @@ function teamBonusReport_(p, acc) {
   var month = String(p.month || '').trim();
   if (!/^\d{4}-\d{2}$/.test(month)) month = _vnYmd_(new Date()).substring(0, 7);
   var cfg = teamBonusCfg_(), today = _vnYmd_(new Date()), mEnd = _tbMonthEnd_(month);
-  var ck = 'tb_rw_v2_' + month + '_' + JSON.stringify([cfg.dailyMinOrders, cfg.dailyMinRevenue, cfg.excludeRe, cfg.dailyTiers, cfg.monthTiers, cfg.topRevenue, cfg.onlineAllowance]), rw = null;
+  var ck = 'tb_rw_v2_' + month + '_' + JSON.stringify([cfg.dayTargetsEnabled, cfg.programFrom, cfg.programTo, cfg.dailyMinOrders, cfg.dailyMinRevenue, cfg.excludeRe, cfg.dailyTiers, cfg.monthTiers, cfg.topRevenue, cfg.onlineAllowance]), rw = null;
   try { var raw = _cacheGetBig_(ck); if (raw) rw = JSON.parse(raw); } catch (e0) {}
   if (!rw || p.nocache === '1') {
     rw = _tbComputeRewards_(month, cfg);
@@ -24213,6 +24330,288 @@ function _ticketStatus_(dueMs, nowMs, doneMs) {
 }
 // Người được giao/được báo khi trễ theo loại (cấu hình; chưa chốt → []).
 function _ticketOwners_(type, cfg) { return (_ticketCfgNormalize_(cfg).owners[String(type || '')] || []).slice(); }
+
+// ── Bước 11b: SỔ TICKET (sheet Ticket) + action ticketList / ticketSave / ticketDone (token). ──
+//  Ai tạo: mọi tài khoản đăng nhập. Người được giao: cấu hình Settings 'ticketConfig'.owners[loại][0] (CHƯA chốt → rỗng thì giao cho CHÍNH người tạo);
+//  owners[loại] (toàn bộ danh sách) = người được BÁO khi trễ (`escalateTo`). Ai xem: admin/manager/leader thấy tất cả; người khác chỉ ticket mình tạo hoặc được giao.
+//  Ai đóng (ticketDone): quản lý, người tạo hoặc người được giao. Hạn = _ticketDueMs_ (giờ thực theo loại); trạng thái = _ticketStatus_.
+var SH_TICKET_ = 'Ticket';
+var TICKET_HEADERS_ = ['id', 'type', 'status', 'createdAt', 'createdBy', 'phone', 'custName', 'title', 'note', 'assignee', 'dueAt', 'doneAt', 'doneBy', 'doneNote', 'updatedAt'];
+var TICKET_GET_ACTIONS_ = { ticketList: 1 };
+var TICKET_POST_ACTIONS_ = { ticketSave: 1, ticketDone: 1 };
+function _ticketIsMgr_(user) { var r = String(user && user.role || '').trim().toLowerCase(); return r === 'admin' || r === 'manager' || r === 'leader'; }
+function _ticketRowToObj_(r, cfg, nowMs) {
+  var o = { id: String(r[0]), type: String(r[1]), status: String(r[2] || 'open'), createdAt: Number(r[3]) || 0, createdBy: String(r[4] || ''), phone: String(r[5] || ''), custName: String(r[6] || ''),
+    title: String(r[7] || ''), note: String(r[8] || ''), assignee: String(r[9] || ''), dueAt: Number(r[10]) || 0, doneAt: Number(r[11]) || 0, doneBy: String(r[12] || ''), doneNote: String(r[13] || '') };
+  o.typeLabel = TICKET_TYPES_[o.type] || o.type;
+  o.sla = _ticketStatus_(o.dueAt, nowMs, o.status === 'done' ? (o.doneAt || nowMs) : 0);
+  o.escalateTo = o.sla.needEscalate ? _ticketOwners_(o.type, cfg) : [];
+  return o;
+}
+function _ticketReadAll_(cfg, nowMs) {
+  var sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, TICKET_HEADERS_.length).getValues().map(function (r) { return _ticketRowToObj_(r, cfg, nowMs); });
+}
+function _ticketWriteRow_(rowIdx, o) {
+  var sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), rng = sh.getRange(rowIdx || sh.getLastRow() + 1, 1, 1, TICKET_HEADERS_.length);
+  if (rng.setNumberFormat) rng.setNumberFormat('@');
+  rng.setValues([[o.id, o.type, o.status, o.createdAt, o.createdBy, o.phone, o.custName, o.title, o.note, o.assignee, o.dueAt || '', o.doneAt || '', o.doneBy || '', o.doneNote || '', new Date().toISOString()]]);
+}
+function _ticketVisible_(t, user) {
+  if (_ticketIsMgr_(user)) return true;
+  var mine = _kpiMyNames_(user).map(_kpiFold_);
+  return mine.indexOf(_kpiFold_(t.createdBy)) >= 0 || mine.indexOf(_kpiFold_(t.assignee)) >= 0;
+}
+function ticketDoGet_(action, p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var cfg = _ticketCfgNormalize_(getSetting_('ticketConfig')), now = Date.now(), want = String((p && p.status) || ''), ph = normPhone_(String((p && p.phone) || ''));
+    var rows = _ticketReadAll_(cfg, now).filter(function (t) { return _ticketVisible_(t, a.user) && (!want || t.status === want) && (!ph || normPhone_(t.phone) === ph); });
+    rows.sort(function (x, y) { return (x.status === y.status ? 0 : (x.status === 'open' ? -1 : 1)) || x.dueAt - y.dueAt; });
+    return jsonOut_({ ok: true, canManage: _ticketIsMgr_(a.user), myNames: _kpiMyNames_(a.user), types: TICKET_TYPES_, overdue: rows.filter(function (t) { return t.sla.state === 'overdue'; }).length, rows: rows.slice(0, 500) });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc ticket: ' + (err && err.message || err) }); }
+}
+function ticketDoPost_(action, d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    return _khoWithLock_(function () {
+      var cfg = _ticketCfgNormalize_(getSetting_('ticketConfig')), now = Date.now(), who = _kpiMyNames_(a.user)[0] || '';
+      if (action === 'ticketSave') {
+        var type = String(d.type || '').trim(), title = String(d.title || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (!TICKET_TYPES_[type]) return jsonOut_({ ok: false, error: 'Loai ticket khong hop le', code: 'TYPE' });
+        if (!title) return jsonOut_({ ok: false, error: 'Thieu tieu de ticket', code: 'TITLE' });
+        var owners = _ticketOwners_(type, cfg), asked = String(d.assignee || '').trim().slice(0, 80);
+        var o = { id: 'TK' + Utilities.formatDate(new Date(now), 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 90 + 10)), type: type, status: 'open', createdAt: now, createdBy: who,
+          phone: normPhone_(String(d.phone || '')), custName: String(d.custName || '').trim().slice(0, 80), title: title, note: String(d.note || '').slice(0, 1000),
+          assignee: (_ticketIsMgr_(a.user) && asked) ? asked : (owners[0] || who), dueAt: _ticketDueMs_(now, type, cfg) || 0 };
+        _ticketWriteRow_(0, o);
+        _loyaltyAudit_(who, 'ticket:create', o.id, '', type + '|' + o.assignee);
+        return jsonOut_({ ok: true, ticket: _ticketRowToObj_([o.id, o.type, o.status, o.createdAt, o.createdBy, o.phone, o.custName, o.title, o.note, o.assignee, o.dueAt, '', '', ''], cfg, now) });
+      }
+      var id = String(d.id || '').trim(), sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, TICKET_HEADERS_.length).getValues(), idx = -1;
+      for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === id) { idx = i; break; }
+      if (idx < 0) return jsonOut_({ ok: false, error: 'Khong tim thay ticket', code: 'NOTFOUND' });
+      var t = _ticketRowToObj_(vals[idx], cfg, now);
+      if (t.status === 'done') return jsonOut_({ ok: false, error: 'Ticket da dong', code: 'DONE' });
+      var mine = _kpiMyNames_(a.user).map(_kpiFold_);
+      if (!_ticketIsMgr_(a.user) && mine.indexOf(_kpiFold_(t.createdBy)) < 0 && mine.indexOf(_kpiFold_(t.assignee)) < 0) return jsonOut_({ ok: false, error: 'Khong co quyen dong ticket nay', code: 'FORBIDDEN' });
+      t.status = 'done'; t.doneAt = now; t.doneBy = who; t.doneNote = String(d.note || '').slice(0, 500);
+      _ticketWriteRow_(idx + 2, t);
+      _loyaltyAudit_(who, 'ticket:done', t.id, 'open', 'done' + (t.dueAt && now > t.dueAt ? ' (tre)' : ''));
+      return jsonOut_({ ok: true, ticket: _ticketRowToObj_([t.id, t.type, t.status, t.createdAt, t.createdBy, t.phone, t.custName, t.title, t.note, t.assignee, t.dueAt, t.doneAt, t.doneBy, t.doneNote], cfg, now) });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi ticket: ' + (err && err.message || err) }); }
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════
+//  CHỐT KỲ HOA HỒNG + TRỪ ĐƠN HOÀN Ở KỲ SAU (mục 7, docs/CRM-11-HANG-MUC-TRANG-THAI.md) — bước 7b: HÀM THUẦN, chưa có sheet/UI,
+//  CHƯA nối vào báo cáo hoa hồng hiện có (các hàm báo cáo vẫn tính như cũ).
+//  Quy tắc chốt (Duyên 2026-11-27): kỳ = THÁNG theo NGÀY LÊN ĐƠN; đầu tháng sau chốt tháng trước, thường ngày 1–5; đơn hủy/hoàn KHÔNG có hoa hồng;
+//  đơn HOÀN SAU KHI ĐÃ TRẢ hoa hồng → TRỪ LẠI ở kỳ sau. Số tiền âm không mất: phần trừ không hết được CHUYỂN sang kỳ kế tiếp (carry).
+//  Dữ liệu vào: lines = hoa hồng TỪNG ĐƠN của từng sale (đã chia doanh thu theo mục 10), ledger = sổ đã trả/đã trừ của các kỳ ĐÃ CHỐT.
+// ════════════════════════════════════════════════════════════════════════════════════════
+var COMMCLOSE_SECTION_ = 1;
+var COMMCLOSE_DEFAULT_ = { closeDay: 5 };   // "thường từ 1–5": quá ngày này mà chưa chốt → báo 'overdue'
+function _commPeriodOf_(ymd) { var m = /^(\d{4})-(\d{2})-\d{2}/.exec(String(ymd || '')); return m ? m[1] + '-' + m[2] : ''; }
+function _commNextPeriod_(period) {
+  var m = /^(\d{4})-(\d{2})$/.exec(String(period || '')); if (!m) return '';
+  var y = +m[1], mo = +m[2] + 1; if (mo > 12) { mo = 1; y++; } return y + '-' + String(mo).padStart(2, '0');
+}
+// Trạng thái kỳ so với hôm nay: open (tháng chưa kết thúc) · closing (đang trong cửa sổ chốt 1..closeDay của tháng sau)
+// · overdue (quá cửa sổ mà CHƯA chốt) · closed (đã chốt). closedPeriods = danh sách kỳ đã chốt.
+function _commPeriodState_(period, todayYmd, closedPeriods, closeDay) {
+  if ((closedPeriods || []).indexOf(period) >= 0) return 'closed';
+  var next = _commNextPeriod_(period), today = String(todayYmd || '').slice(0, 10), cd = Number(closeDay);
+  if (!next || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return 'open';
+  if (today < next + '-01') return 'open';
+  return (_commPeriodOf_(today) === next && Number(today.slice(8, 10)) <= (cd >= 1 && cd <= 28 ? cd : COMMCLOSE_DEFAULT_.closeDay)) ? 'closing' : 'overdue';
+}
+// Quyết toán 1 kỳ CHO MỌI SALE.
+//  lines:  [{orderId, sale, date:'YYYY-MM-DD' (ngày lên đơn), commission (đồng, phần của sale này), refunded:bool (trạng thái HIỆN TẠI: hủy/hoàn)}]
+//  ledger: [{orderId, sale, period, type:'pay'|'claw', amount}]  — pay = đã trả (dương), claw = đã trừ lại (ÂM) ở các kỳ trước
+//  carryIn: {sale: số âm} — phần trừ chưa hết từ kỳ trước (tuỳ chọn)
+// Trả { period, sales: {sale: {commission, clawback, carryIn, net, payable, carryOut, payItems, clawItems}}, totals }.
+//  • commission: đơn của KỲ NÀY, chưa hủy/hoàn, chưa từng trả → trả lần này (mỗi đơn chỉ trả 1 lần dù chốt lại)
+//  • clawback: đơn đã TRẢ ở kỳ trước nhưng NAY đã hủy/hoàn, chưa trừ → trừ đúng số đã trả (mỗi đơn chỉ trừ 1 lần)
+//  • net = commission + clawback + carryIn; payable = max(0, net); carryOut = min(0, net) (chuyển sang kỳ sau)
+function _commSettle_(lines, ledger, period, carryIn) {
+  var paid = {}, clawed = {}, sales = {}, byOrder = {};
+  function key(o, s) { return String(o) + '|' + String(s); }
+  (ledger || []).forEach(function (e) {
+    if (!e || String(e.period) > String(period)) return;   // sổ của kỳ SAU kỳ đang chốt không liên quan
+    var k = key(e.orderId, e.sale), same = String(e.period) === String(period);
+    if (e.type === 'pay') paid[k] = same ? (paid[k] || 0) : (paid[k] || 0) + (Number(e.amount) || 0);   // đã trả TRONG kỳ này (chốt lại) → không trả lại, cũng không trừ lại
+    else if (e.type === 'claw') clawed[k] = true;
+  });
+  function S(name) { return sales[name] || (sales[name] = { commission: 0, clawback: 0, carryIn: Math.min(0, Math.round(Number((carryIn || {})[name]) || 0)), net: 0, payable: 0, carryOut: 0, payItems: [], clawItems: [] }); }
+  (lines || []).forEach(function (l) {
+    if (!l) return; var k = key(l.orderId, l.sale), c = Math.round(Number(l.commission) || 0); byOrder[k] = l;
+    if (_commPeriodOf_(l.date) !== period || l.refunded || c <= 0 || paid[k] !== undefined) return;
+    var s = S(l.sale); s.commission += c; s.payItems.push({ orderId: l.orderId, amount: c });
+  });
+  Object.keys(paid).forEach(function (k) {
+    var amt = Math.round(paid[k]); if (amt <= 0 || clawed[k]) return;
+    var l = byOrder[k]; if (!l || !l.refunded) return;
+    var s = S(l.sale); s.clawback -= amt; s.clawItems.push({ orderId: l.orderId, amount: -amt });
+  });
+  Object.keys(carryIn || {}).forEach(function (n) { S(n); });
+  var totals = { commission: 0, clawback: 0, payable: 0, carryOut: 0 };
+  Object.keys(sales).forEach(function (n) {
+    var s = sales[n]; s.net = s.commission + s.clawback + s.carryIn; s.payable = Math.max(0, s.net); s.carryOut = Math.min(0, s.net);
+    totals.commission += s.commission; totals.clawback += s.clawback; totals.payable += s.payable; totals.carryOut += s.carryOut;
+  });
+  return { period: period, sales: sales, totals: totals };
+}
+// Dòng sổ cần GHI khi chốt kỳ (để kỳ sau không trả/trừ trùng): pay cho từng đơn trả lần này, claw cho từng đơn trừ lần này.
+function _commLedgerRows_(settle) {
+  var rows = [];
+  Object.keys(settle.sales).forEach(function (n) {
+    var s = settle.sales[n];
+    s.payItems.forEach(function (i) { rows.push({ orderId: i.orderId, sale: n, period: settle.period, type: 'pay', amount: i.amount }); });
+    s.clawItems.forEach(function (i) { rows.push({ orderId: i.orderId, sale: n, period: settle.period, type: 'claw', amount: i.amount }); });
+  });
+  return rows;
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════
+//  KPI TỰ CAM KẾT (mục 8, docs/CRM-11-HANG-MUC-TRANG-THAI.md) — bước 8b-1: HÀM THUẦN, chưa có sheet/UI, chưa nối báo cáo KPI.
+//  Duyên chốt (27/11): CS TỰ cam kết. File Word đề xuất thêm bước quản lý duyệt → để CẤU HÌNH (requireApproval, mặc định BẬT): tắt thì cam kết có hiệu lực ngay.
+//  Cam kết theo THÁNG, là mục tiêu "Commit" song song KPI theo bậc (cột Commit / %HT Commit trong buildSaleKpiReport_; hiện lấy từ cfg.overrides = commit riêng
+//  cố định do admin đặt). Cam kết ĐÃ DUYỆT của tháng đó được ưu tiên hơn commit riêng cố định (commitPriority 'commitment'); đổi 'override' để ngược lại.
+//  Mọi thay đổi ghi nhật ký: ai, lúc nào, giá trị cũ → mới. Quản lý = vai trò trong approverRoles (mặc định admin, leader).
+// ════════════════════════════════════════════════════════════════════════════════════════
+var KPICOMMIT_SECTION_ = 1;
+var KPICOMMIT_DEFAULT_ = { requireApproval: true, allowSelfApprove: false, maxAmount: 20000000000, approverRoles: ['admin', 'leader'], commitPriority: 'commitment' };
+function _kpiCommitCfgNormalize_(raw) {
+  var o = raw; if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { o = null; } }
+  o = (o && typeof o === 'object') ? o : {}; var d = KPICOMMIT_DEFAULT_, mx = Number(o.maxAmount);
+  var roles = Array.isArray(o.approverRoles) ? o.approverRoles.map(function (r) { return String(r).trim().toLowerCase(); }).filter(Boolean) : [];
+  return { requireApproval: o.requireApproval === false ? false : true, allowSelfApprove: o.allowSelfApprove === true,
+           maxAmount: (isFinite(mx) && mx > 0) ? mx : d.maxAmount, approverRoles: roles.length ? roles : d.approverRoles.slice(),
+           commitPriority: o.commitPriority === 'override' ? 'override' : 'commitment' };
+}
+function _kpiFold_(s) { return String(s == null ? '' : s).toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function _kpiPeriodOf_(ymd) { var m = /^(\d{4})-(\d{2})-\d{2}/.exec(String(ymd || '')); return m ? m[1] + '-' + m[2] : ''; }
+function _kpiCommitKey_(period, sale) { return String(period) + '|' + _kpiFold_(sale); }
+function _kpiIsApprover_(role, cfg) { return cfg.approverRoles.indexOf(String(role || '').trim().toLowerCase()) >= 0; }
+function _kpiNewRec_(period, sale) { return { key: _kpiCommitKey_(period, sale), period: period, sale: String(sale || '').trim(), amount: 0, approvedAmount: null, status: 'none', history: [] }; }
+function _kpiLog_(rec, at, by, action, oldAmt, oldSt, note) {
+  rec.history = (rec.history || []).concat([{ at: at, by: by, action: action, old: { amount: oldAmt, status: oldSt }, new: { amount: rec.amount, status: rec.status }, note: note || '' }]).slice(-50);
+}
+// Gửi / sửa cam kết. args: {period:'YYYY-MM', sale, amount, by, role, nowMs, todayYmd}. rec = bản ghi cũ (hoặc null).
+//  • Sale chỉ gửi cho CHÍNH MÌNH và chỉ cho tháng hiện tại hoặc tháng sau; quản lý nhập hộ / sửa tháng cũ → có hiệu lực ngay (action 'set').
+//  • requireApproval bật: sale gửi → 'pending' (cam kết đã duyệt trước đó VẪN hiệu lực tới khi duyệt bản mới).
+function _kpiCommitSubmit_(rec, args, cfg) {
+  cfg = _kpiCommitCfgNormalize_(cfg); args = args || {};
+  var period = String(args.period || ''), sale = String(args.sale || '').trim(), by = String(args.by || '').trim(), amt = Math.round(Number(args.amount));
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return { error: 'Ky khong hop le (YYYY-MM).' };
+  if (!sale || !by) return { error: 'Thieu ten sale hoac nguoi gui.' };
+  if (!isFinite(amt) || amt <= 0) return { error: 'Muc tieu cam ket phai la so lon hon 0.' };
+  if (amt > cfg.maxAmount) return { error: 'Muc tieu vuot gioi han cho phep (' + cfg.maxAmount + 'd).' };
+  var mgr = _kpiIsApprover_(args.role, cfg), self = _kpiFold_(by) === _kpiFold_(sale);
+  if (!self && !mgr) return { error: 'Chi duoc cam ket cho chinh minh.', code: 'FORBIDDEN' };
+  var cur = _kpiPeriodOf_(args.todayYmd), nextP = (function () { var m = /^(\d{4})-(\d{2})$/.exec(cur); if (!m) return ''; var y = +m[1], mo = +m[2] + 1; if (mo > 12) { mo = 1; y++; } return y + '-' + String(mo).padStart(2, '0'); })();
+  if (!mgr && cur && period !== cur && period !== nextP) return { error: 'Chi duoc cam ket cho thang nay hoac thang sau.', code: 'PERIOD' };
+  var r = JSON.parse(JSON.stringify(rec || _kpiNewRec_(period, sale))), oldA = r.amount, oldS = r.status, at = Number(args.nowMs) || 0;
+  if (oldA === amt && (oldS === 'pending' || oldS === 'approved')) return { error: 'Cam ket khong doi.', code: 'NOCHANGE' };
+  r.amount = amt; r.submittedBy = by; r.submittedAt = at;
+  if (!cfg.requireApproval || (mgr && !self)) { r.status = 'approved'; r.approvedAmount = amt; r.decidedBy = by; r.decidedAt = at; _kpiLog_(r, at, by, self ? 'submit' : 'set', oldA, oldS); }
+  else { r.status = 'pending'; _kpiLog_(r, at, by, 'submit', oldA, oldS); }
+  return { ok: true, rec: r };
+}
+// Duyệt / từ chối bản đang chờ. args: {decision:'approve'|'reject', by, role, nowMs, note}. Không tự duyệt cam kết của chính mình (trừ khi cấu hình cho phép).
+function _kpiCommitDecide_(rec, args, cfg) {
+  cfg = _kpiCommitCfgNormalize_(cfg); args = args || {};
+  if (!rec || rec.status !== 'pending') return { error: 'Khong co cam ket nao dang cho duyet.', code: 'NOTPENDING' };
+  if (!_kpiIsApprover_(args.role, cfg)) return { error: 'Chi quan ly moi duoc duyet cam ket.', code: 'FORBIDDEN' };
+  var by = String(args.by || '').trim(); if (!by) return { error: 'Thieu nguoi duyet.' };
+  if (!cfg.allowSelfApprove && _kpiFold_(by) === _kpiFold_(rec.sale)) return { error: 'Khong tu duyet cam ket cua chinh minh.', code: 'SELF' };
+  var d = args.decision; if (d !== 'approve' && d !== 'reject') return { error: 'Quyet dinh khong hop le.' };
+  var r = JSON.parse(JSON.stringify(rec)), oldA = r.amount, oldS = r.status, at = Number(args.nowMs) || 0;
+  if (d === 'approve') { r.status = 'approved'; r.approvedAmount = r.amount; } else r.status = 'rejected';
+  r.decidedBy = by; r.decidedAt = at; _kpiLog_(r, at, by, d, oldA, oldS, args.note);
+  return { ok: true, rec: r };
+}
+// Mục tiêu Commit hiệu lực của 1 sale trong 1 tháng: cam kết ĐÃ DUYỆT của tháng đó và commit riêng cố định (cfg.overrides) — cái nào ưu tiên theo commitPriority.
+function _kpiCommitEffective_(rec, overrideValue, cfg) {
+  cfg = _kpiCommitCfgNormalize_(cfg);
+  var ap = (rec && Number(rec.approvedAmount) > 0) ? Number(rec.approvedAmount) : 0, ov = Number(overrideValue) > 0 ? Number(overrideValue) : 0;
+  var pend = (rec && rec.status === 'pending') ? Number(rec.amount) : 0, first = cfg.commitPriority === 'override' ? ['override', ov] : ['commitment', ap], second = cfg.commitPriority === 'override' ? ['commitment', ap] : ['override', ov];
+  var pick = first[1] > 0 ? first : (second[1] > 0 ? second : null);
+  return { commit: pick ? pick[1] : null, source: pick ? pick[0] : null, pendingAmount: pend > 0 ? pend : 0 };
+}
+
+// ── Bước 8b-2: SỔ CAM KẾT (sheet KpiCommit) + action kpiCommitList / kpiCommitSubmit / kpiCommitDecide ──
+// Mỗi (tháng, sale) đúng 1 dòng (key = kỳ|tên bỏ dấu); sửa = ghi đè dòng + nối `history` (JSON). Mọi thay đổi ghi thêm AuditLog 'kpi-commit:<hành động>'.
+// "Sale" của tài khoản = tên hiển thị (user.name) hoặc 1 trong các tên gắn kèm (user.names). Chỉ admin/leader (approverRoles) thấy cam kết của người khác.
+var SH_KPICOMMIT_ = 'KpiCommit';
+var KPICOMMIT_HEADERS_ = ['key', 'period', 'sale', 'amount', 'approvedAmount', 'status', 'submittedBy', 'submittedAt', 'decidedBy', 'decidedAt', 'history', 'updatedAt'];
+var KPICOMMIT_GET_ACTIONS_ = { kpiCommitList: 1 };
+var KPICOMMIT_POST_ACTIONS_ = { kpiCommitSubmit: 1, kpiCommitDecide: 1 };
+function _kpiCommitCfg_() { var c = null; try { c = getSetting_('kpiCommitConfig'); } catch (e) {} return _kpiCommitCfgNormalize_(c); }
+function _kpiMyNames_(user) {
+  var out = [], seen = {};
+  [user && user.name].concat(Array.isArray(user && user.names) ? user.names : []).forEach(function (n) { n = String(n || '').trim(); if (n && !seen[_kpiFold_(n)]) { seen[_kpiFold_(n)] = 1; out.push(n); } });
+  if (!out.length && user && user.username) out.push(String(user.username));
+  return out;
+}
+function _kpiCommitRowToRec_(r) {
+  var h = []; try { h = r[10] ? JSON.parse(r[10]) : []; } catch (e) { h = []; }
+  return { key: String(r[0]), period: String(r[1]), sale: String(r[2]), amount: Number(r[3]) || 0, approvedAmount: (r[4] === '' || r[4] === null || r[4] === undefined) ? null : Number(r[4]),
+           status: String(r[5] || 'none'), submittedBy: String(r[6] || ''), submittedAt: Number(r[7]) || 0, decidedBy: String(r[8] || ''), decidedAt: Number(r[9]) || 0, history: h };
+}
+function _kpiCommitRecToRow_(rec, now) {
+  return [rec.key, rec.period, rec.sale, rec.amount, rec.approvedAmount === null || rec.approvedAmount === undefined ? '' : rec.approvedAmount, rec.status, rec.submittedBy || '', rec.submittedAt || '', rec.decidedBy || '', rec.decidedAt || '', JSON.stringify(rec.history || []), now];
+}
+function _kpiCommitReadAll_() {
+  var sh = getSheet_(SH_KPICOMMIT_, KPICOMMIT_HEADERS_), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, KPICOMMIT_HEADERS_.length).getValues().map(_kpiCommitRowToRec_);
+}
+function _kpiCommitUpsert_(rec) {
+  var sh = getSheet_(SH_KPICOMMIT_, KPICOMMIT_HEADERS_), last = sh.getLastRow(), row = 0, now = new Date();
+  if (last >= 2) { var keys = sh.getRange(2, 1, last - 1, 1).getValues(); for (var i = 0; i < keys.length; i++) if (String(keys[i][0]) === rec.key) { row = i + 2; break; } }
+  var rng = sh.getRange(row || last + 1, 1, 1, KPICOMMIT_HEADERS_.length);
+  if (rng.setNumberFormat) rng.setNumberFormat('@');
+  rng.setValues([_kpiCommitRecToRow_(rec, now)]);
+}
+function _kpiOverrideOf_(overrides, sale) {
+  var f = _kpiFold_(sale), v = null; Object.keys(overrides || {}).forEach(function (n) { if (v === null && _kpiFold_(n) === f) v = overrides[n]; }); return v;
+}
+function kpiCommitDoGet_(action, p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var cfg = _kpiCommitCfg_(), period = String((p && p.period) || _kpiPeriodOf_(_vnYmd_(new Date()))), mgr = _kpiIsApprover_(a.user.role, cfg), mine = _kpiMyNames_(a.user).map(_kpiFold_);
+    var ov = {}; try { ov = readSaleKpiConfig_().overrides || {}; } catch (e) {}
+    var rows = _kpiCommitReadAll_().filter(function (r) { return r.period === period && (mgr || mine.indexOf(_kpiFold_(r.sale)) >= 0); })
+      .map(function (r) { r.effective = _kpiCommitEffective_(r, _kpiOverrideOf_(ov, r.sale), cfg); return r; });
+    return jsonOut_({ ok: true, period: period, canApprove: mgr, myNames: _kpiMyNames_(a.user), requireApproval: cfg.requireApproval, pending: rows.filter(function (r) { return r.status === 'pending'; }).length, rows: rows });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc cam ket KPI: ' + (err && err.message || err) }); }
+}
+function kpiCommitDoPost_(action, d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    return _khoWithLock_(function () {
+      var cfg = _kpiCommitCfg_(), names = _kpiMyNames_(a.user), role = a.user.role, now = new Date(), nowMs = now.getTime(), today = _vnYmd_(now), period = String((d && d.period) || ''), res;
+      var all = _kpiCommitReadAll_();
+      function find(sale) { var k = _kpiCommitKey_(period, sale); return all.filter(function (r) { return r.key === k; })[0] || null; }
+      if (action === 'kpiCommitSubmit') {
+        var asked = String(d.sale || '').trim(), mineHit = names.filter(function (n) { return _kpiFold_(n) === _kpiFold_(asked); })[0];
+        var sale = asked ? (mineHit || asked) : (names[0] || ''), by = mineHit || names[0] || '';
+        var old = find(sale); res = _kpiCommitSubmit_(old, { period: period, sale: sale, amount: d.amount, by: by, role: role, nowMs: nowMs, todayYmd: today }, cfg);
+        if (!res.ok) return jsonOut_({ ok: false, error: res.error, code: res.code || '' });
+        _kpiCommitUpsert_(res.rec);
+        _loyaltyAudit_(by, 'kpi-commit:' + res.rec.history[res.rec.history.length - 1].action, period + '|' + sale, (old ? old.amount + 'd/' + old.status : '(chua co)'), res.rec.amount + 'd/' + res.rec.status);
+        return jsonOut_({ ok: true, rec: res.rec });
+      }
+      var sale2 = String(d.sale || '').trim(), old2 = find(sale2), by2 = names[0] || '';
+      res = _kpiCommitDecide_(old2, { decision: d.decision, by: by2, role: role, nowMs: nowMs, note: String(d.note || '').slice(0, 200) }, cfg);
+      if (!res.ok) return jsonOut_({ ok: false, error: res.error, code: res.code || '' });
+      _kpiCommitUpsert_(res.rec);
+      _loyaltyAudit_(by2, 'kpi-commit:' + d.decision, period + '|' + sale2, old2.amount + 'd/' + old2.status, res.rec.amount + 'd/' + res.rec.status);
+      return jsonOut_({ ok: true, rec: res.rec });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi cam ket KPI: ' + (err && err.message || err) }); }
+}
 
 // ═══════════════════════════════════════════════════════════════
 //  ĐƠN CRM (bước 1, backend): CRM tự LÊN ĐƠN theo màn "Tạo đơn" của Pancake POS (clip 27/11/2026) và ghi vào sheet RIÊNG "Đơn CRM"

@@ -533,7 +533,7 @@ function renderAcctModal(){
       formHead+
       '<div class="v9-field"><label>Tài khoản (để đăng nhập)</label><input id="acct-username" placeholder="vd: thaomt" '+
         (ed ? 'value="'+esc(ed.username)+'" readonly style="background:var(--surface2);color:var(--muted)"' : '')+'></div>'+
-      '<div class="v9-field"><label>Mật khẩu</label><input id="acct-password" type="text" placeholder="'+(ed?'để trống nếu không đổi mật khẩu':'đặt mật khẩu cho tài khoản mới')+'"></div>'+
+      '<div class="v9-field"><label>Mật khẩu</label><div style="position:relative"><input id="acct-password" type="password" autocomplete="new-password" style="padding-right:44px" placeholder="'+(ed?'để trống nếu không đổi mật khẩu':'đặt mật khẩu cho tài khoản mới')+'"><button type="button" id="acct-pw-eye" onclick="_acctTogglePw()" title="Hiện / ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:16px;line-height:1;padding:4px">👁</button></div></div>'+
       '<div class="v9-field"><label>Vai trò</label><select id="acct-role" onchange="_acctRoleChange()">'+roleOpts+'</select></div>'+
       '<div class="v9-field" id="acct-name-wrap"><label>Sale mà tài khoản này được nhìn thấy (gõ để tìm, tích để chọn NHIỀU — bỏ tích là cắt bớt). Để TRỐNG = dùng chính tên tài khoản làm tên CS (tạo tk đội CSKH rồi chia data sau)</label>'+
         '<input id="acct-name-search" autocomplete="off" placeholder="🔍 Gõ tên sale để tìm… (Enter = tích dòng đầu tiên)" oninput="_acctNameFilter(this.value)" onkeydown="_acctNameSearchKey(event,this)" style="margin-bottom:6px">'+
@@ -619,6 +619,24 @@ function _acctPancakeFirst_(names){
   var f = orig.toLowerCase();
   return [orig].concat((names || []).filter(function(n){ return String(n).trim().toLowerCase() !== f; }));
 }
+// 2026-11-26 ("chuyên nghiệp hóa"): ô mật khẩu từng hiện CHỮ RÕ (type=text) → nay là type=password + nút 👁 hiện/ẩn; cảnh báo (không chặn) khi đặt mật khẩu yếu.
+function _acctTogglePw(){
+  var el = document.getElementById('acct-password'); if (!el) return;
+  var show = el.type === 'password'; el.type = show ? 'text' : 'password';
+  var b = document.getElementById('acct-pw-eye'); if (b) b.textContent = show ? '🙈' : '👁';
+}
+// Trả lý do nếu mật khẩu yếu, '' nếu ổn. Chỉ để CẢNH BÁO: đội CSKH vẫn có thể chọn "Vẫn dùng".
+function _pwWeak_(pw, username){
+  pw = String(pw == null ? '' : pw); var u = String(username || '').trim().toLowerCase(), low = pw.toLowerCase();
+  if (!pw) return '';
+  var COMMON = ['12345678','123456789','1234567890','123456','1234567','12345','11111111','00000000','88888888','66666666','99999999','87654321','password','password1','matkhau','matkhau123','abcd1234','abc12345','qwerty123','qwertyui','iloveyou','admin123','admin1234','123123123','12341234'];
+  if (COMMON.indexOf(low) >= 0) return 'quá phổ biến (rất dễ bị đoán)';
+  if (/^(.)\1+$/.test(pw)) return 'chỉ lặp 1 ký tự';
+  if (u && u.length >= 3 && low.indexOf(u) >= 0) return 'chứa tên đăng nhập';
+  if (pw.length < 8) return 'ngắn hơn 8 ký tự';
+  if (/^\d+$/.test(pw) && pw.length < 10) return 'chỉ toàn chữ số và ngắn';
+  return '';
+}
 async function addAccount(){
   var u = (_aval('acct-username')||'').trim();
   var p = _aval('acct-password');
@@ -635,6 +653,10 @@ async function addAccount(){
   }
   if (!u){ toast('Nhập tên tài khoản.'); return; }
   if (/\s/.test(u)){ toast('Tên tài khoản không nên có dấu cách.'); return; }
+  if (p){   // cảnh báo mật khẩu yếu (không chặn — Duyên tạo hàng loạt tk CSKH, có thể chủ ý đặt đơn giản)
+    var weak_ = _pwWeak_(p, u);
+    if (weak_ && !(await uiConfirm('Mật khẩu yếu: ' + weak_ + '.\nNgười lạ có thể đoán được và đăng nhập tài khoản này.\n\nVẫn dùng mật khẩu này?', { ok: 'Vẫn dùng', cancel: 'Đổi mật khẩu', danger: false }))) return;
+  }
   if (role === 'admin'){ name = name || 'Admin'; namesArr = ['Admin']; team = ''; }
   if (_roleBaseOf(role) === 'manager'){   // Quan ly: phong phu trach luu o cot team (key phong, cach nhau dau phay); ten sale la TUY CHON
     team = Array.prototype.slice.call(document.querySelectorAll('.acct-dept-chk:checked')).map(function(o){ return o.getAttribute('data-key'); }).join(',');
@@ -689,6 +711,8 @@ async function resetPassword(u){
   var np = prompt('Mật khẩu mới cho tài khoản "'+u+'":');
   if (np === null) return;
   if (!String(np).trim()){ toast('Mật khẩu trống.'); return; }
+  var weakR_ = _pwWeak_(np, u);
+  if (weakR_ && !(await uiConfirm('Mật khẩu yếu: ' + weakR_ + '.\nNgười lạ có thể đoán được và đăng nhập tài khoản này.\n\nVẫn dùng mật khẩu này?', { ok: 'Vẫn dùng', cancel: 'Đổi mật khẩu', danger: false }))) return;
   acct._setPw = np;   // may chu tu bam (pushUsers xoa truong tam sau khi gui)
   var _rp = await pushUsers();
   if (_rp && _rp.error){ toast('Lỗi đổi mật khẩu: ' + _rp.error); return; }

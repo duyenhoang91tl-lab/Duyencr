@@ -46,6 +46,8 @@ const PARTS = [
   ['33_TeamBonus', 'var TEAM_BONUS_SECTION_ ='],
   ['34_Loyalty', 'var LOYALTY_SECTION_ ='],
   ['34b_Ticket', 'var TICKET_SECTION_ ='],
+  ['34c_CommClose', 'var COMMCLOSE_SECTION_ ='],
+  ['34d_KpiCommit', 'var KPICOMMIT_SECTION_ ='],
   ['35_CrmOrder', 'var CRMORDER_SECTION_ ='],
   ['36_CrmStage', 'var CRMSTAGE_SECTION_ =']
 ];
