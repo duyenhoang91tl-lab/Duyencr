@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — 3 CHỮ "HẰNG NGÀY / DOANH SỐ / MARKETING" Ở MENU TRÁI KHÔNG BẤM ĐƯỢC) — XONG (CSS)
+- Duyên hỏi: 3 chữ này ở menu trái có tác dụng gì mà không bấm được. TRẢ LỜI: chúng là nhãn phụ (`.rg-head`, js/14-fn-aasplit.js ~dòng 1107) của dropdown "📊 Báo cáo ▾" cũ, chia các báo cáo thành Hằng ngày (Báo cáo ngày) / Doanh số (Báo cáo doanh số) / Marketing (Pancake, KPI Pancake, Checklist MKT); CỐ Ý không bấm được (`onclick=stopPropagation`).
+- NGUYÊN NHÂN GỐC thấy "3 chữ trơ trọi": menu dọc (js/29-sidenav + css/05) xếp mục bằng `style.order`, nhưng `.rg-head` không có order → order 0 → bị đẩy lên ĐẦU menu, tách khỏi mục báo cáo thật; và khi nhóm "📊 Báo cáo" thu gọn (mục thật bị `sn-hide`) thì nhãn vẫn hiện.
+- ✅ Sửa: `css/05-sidenav.css` thêm `#data-view .tabs #reportsgroup-list .rg-head{display:none!important}` (menu dọc đã có tiêu đề nhóm "📊 Báo cáo" nên bỏ nhãn phụ). KHÔNG đổi JS/GAS. index.html css/05-sidenav.css ?v=20261129a. Gỡ = xoá 1 dòng đó.
+- Duyên: Ctrl+F5, mở ☰ Menu — 3 chữ phải biến mất; các báo cáo vẫn nằm dưới "📊 Báo cáo". Không cần deploy GAS / reload extension.
+- [ ] Việc kế tiếp: không có; chờ Duyên xác nhận.
 ## 2026-11-28 (phiên Claude — TẠO ĐƠN: "THÔNG TIN ĐƠN" CHỌN TỪ DANH SÁCH / TÌM KIẾM / @TÊN) — XONG, ĐÃ PUSH
 - Yêu cầu Duyên: 5 ô Nguồn đơn, Sale, NV chăm sóc, Marketer, Thẻ không gõ tay trống nữa mà lấy từ dữ liệu có sẵn: dropdown, tìm kiếm hoặc @tag.
 - Nguyên nhân gốc: các ô là ô chữ thường (`_coField`), gõ tay dễ sai chính tả/khác tên so với dữ liệu báo cáo → đơn bị tách sai nguồn/sale/marketer khi lọc báo cáo.
