@@ -47,7 +47,8 @@ const code = [
   fn('_demoMaskPhone_'), fn('_demoMaskText_'), varLine('DEMO_PHONE_STR_RE_'), fn('_demoMaskDeep_'), fn('_demoClip_'),
   src.slice(src.indexOf('var DEMO_SESSION_EXTRA_GET_'), src.indexOf('// Dang nhap tai khoan test: kiem tra user role "demo"')),
   fn('_scopeSameNameKeys_'), fn('_scopeVerdict_'), fn('_scopeAllowedNames_'), fn('_scopeHit_'), fn('_scopeFilterObj_'),
-  fn('doGet'), fn('doPost')
+  fn('doGet'), fn('doPost'), fn('_chatAccess_'), fn('_chatListFor_'), fn('crmOrderDoPost_'),
+  varLine('DEMO_POST_OK_'), varLine('CHAT_GET_ACTIONS_'), varLine('CRM_ORDER_GET_ACTIONS_')
 ].join('\n');
 vm.runInContext(code, ctx);
 
@@ -63,7 +64,19 @@ Object.assign(ctx, {
 });
 // Moi bang action GET theo tinh nang (X_GET_ACTIONS_) ma doGet tham chieu deu gia lap rong: them tinh nang moi khong lam do khung test nay.
 (fn('doGet').match(/\b[A-Z0-9_]+_GET_ACTIONS_\b/g) || []).forEach(n => { if (ctx[n] === undefined) ctx[n] = {}; });
-let postCore = false;
+let postCore = false, earnCalls = 0, savedRows = [], lastNorm = null;
+Object.assign(ctx, {
+  chatDoGet_: (a) => jsonOut_({ ok: true, chat: a }), crmOrderDoGet_: (a) => jsonOut_({ ok: true, crmOrders: true }),
+  _chatCustomChannels_: () => [], _chatActiveUsers_: () => [], CRM_STOCK_PREFIX_: 'CRM|',
+  _khoAuth_: d => { const u = users[String(d.token).slice(4)]; return u ? { user: u } : { err: jsonOut_({ error: 'AUTH' }) }; },
+  _crmOrderNormalize_: o => { lastNorm = { order: Object.assign({ total: 100, paid: 0, items: [], phone: '0911000001' }, o) }; return lastNorm; },
+  _khoWithLock_: f => f(), _crmReadAll_: () => [], _crmStr_: v => String(v || ''), _crmNum_: v => Number(v) || 0,
+  _vnYmd_: () => '20261127', _crmNextOrderId_: () => 'CRM1', loyaltySync_: () => ({}), loyaltyState_: () => ({}), _loyaltyRedeem_: () => ({ points: 0 }),
+  _loyaltyAppend_() {}, _crmRedeemKey_: () => 'k', SH_LOYALTY_: 'x', LOYALTY_HEADERS_: [], SH_CRM_ORDER_: 'o',
+  CRM_ORDER_HEADERS_: ['orderId', 'note', 'createdBy', 'pointsUsed'],
+  getSheet_: () => ({ getLastRow: () => 1, getRange: () => ({ setNumberFormat() {}, setValues: r => { savedRows.push(r[0]); } }) }),
+  _loyaltyCrmEarn_: () => { earnCalls++; return { points: 5 }; }, _loyaltyUndoApply_() {}
+});
 const post = body => { postCore = false; const r = ctx.doPost({ postData: { contents: JSON.stringify(body) } }); return JSON.parse(r.getContent()); };
 
 // 1) Loc theo sale da chon: customers chi tra khach cua salea, KHONG cat 5 dong, KHONG thay khach ten Quay (ten cong them)
@@ -102,7 +115,7 @@ coreFixture.cskhDuyenLite = { ok: true, rows: [{ phone: '0911000001' }, { phone:
 r = get('cskhDuyenLite', tokOf('tester'));
 ok(r.rows.length === 1 && r.total === 1 && r.noPhone === 0 && r.noPhoneSample.length === 0, 'cskhDuyenLite: total=so dong da loc, khong lo noPhoneSample');
 // 6) Action khong cho phep: ma GAS, tac vu, hop thu, thao luan...
-['getGasSource', 'ntlReport', 'tasks', 'saveSingle', 'dedupeCare', 'runFollowUpScan', 'audit', 'pkChatInbox', 'getSettings', 'donDaily', 'donPhones', 'staffOverview', 'profileGet', 'notifications', 'kpiCommitList'].forEach(a => {
+['getGasSource', 'ntlReport', 'tasks', 'saveSingle', 'dedupeCare', 'runFollowUpScan', 'audit', 'pkChatInbox', 'donDaily', 'donPhones', 'staffOverview', 'profileGet', 'notifications', 'kpiCommitList'].forEach(a => {
   coreCalls = [];
   const x = get(a, tokOf('tester'));
   ok(!!x.error && coreCalls.length === 0, 'GET ' + a + ': bi chan (' + (x.code || 'can adminKey') + ') va KHONG chay xu ly');
@@ -132,6 +145,32 @@ ok(postCore === true && r.wrote === true, 'POST cua tai khoan CS thuong van ghi 
 // 11) Lay ma GAS: khong adminKey thi tai khoan test khong lay duoc (nhanh demo chan truoc; thuong chan boi adminKey)
 r = get('getGasSource', tokOf('tester'), { adminKey: 'doan' });
 ok(!!r.error && coreCalls.length === 0, 'getGasSource kem adminKey doan mo: bi chan, khong tra ma nguon');
+
+// 12) CHAT THU: tai khoan test CHI vao kenh demo-test, khong thay nhan vien, khong tao DM
+let ch = ctx._chatAccess_({ username: 'tester', role: 'demo' }, 'demo-test', []);
+ok(ch && ch.id === 'demo-test', 'chat: tai khoan test vao duoc kenh demo-test');
+ok(ctx._chatAccess_({ username: 'tester', role: 'demo' }, 'general', []) === null && ctx._chatAccess_({ username: 'tester', role: 'demo' }, 'team:abc', []) === null, 'chat: tai khoan test KHONG vao kenh chung/team');
+ok(ctx._chatAccess_({ username: 'csuser', role: 'cs', team: '' }, 'demo-test', []) === null, 'chat: nhan vien thuong KHONG thay kenh demo-test');
+ok(JSON.stringify(ctx._chatListFor_({ username: 'tester', role: 'demo' }).map(x => x.id)) === '["demo-test"]', 'chat: danh sach kenh cua tai khoan test chi co demo-test');
+r = post({ action: 'chatSend', token: tokOf('tester'), channel: 'demo-test', text: 'hi' });
+ok(postCore === true, 'POST chatSend cua tai khoan test duoc di qua');
+['chatDelete', 'chatCreateChannel', 'chatUpdateChannel', 'saveOrders', 'crmOrderStatus', 'crmOrderStockRetry', 'saveSingle'].forEach(a => {
+  r = post({ action: a, token: tokOf('tester'), demo: 'x' });
+  ok(r.error && postCore === false, 'POST ' + a + ' cua tai khoan test van bi chan');
+});
+r = get('chatHistory', tokOf('tester'), { channel: 'demo-test' });
+ok(r.chat === 'chatHistory', 'GET chatHistory di qua nhanh chat');
+r = get('crmOrders', tokOf('tester'));
+ok(r.crmOrders === true, 'GET crmOrders di qua (pham vi do crmOrderDoGet_ quyet)');
+r = get('getSettings', tokOf('tester'), { keys: 'promoConfig' });
+ok(coreCalls.indexOf('getSettings') !== -1, 'GET getSettings cho phep (khoa nhay cam da loc san)');
+// 13) DON THU
+let res = JSON.parse(ctx.crmOrderDoPost_('crmOrderSave', { token: tokOf('tester'), order: { note: 'abc' }, pointsUse: 50 }).getContent());
+ok(res.ok === true && /^\[TEST/.test(savedRows[0][1]) && savedRows[0][3] === 0, 'don thu: ghi chu bat dau [TEST], khong dung diem');
+ok(earnCalls === 0 && res.pointsEarned === 0, 'don thu: KHONG tich diem cho khach');
+earnCalls = 0; savedRows = [];
+res = JSON.parse(ctx.crmOrderDoPost_('crmOrderSave', { token: tokOf('csuser'), order: { note: 'abc' } }).getContent());
+ok(res.ok === true && savedRows[0][1] === 'abc' && earnCalls === 1, 'don cua tai khoan thuong: khong doi (khong [TEST], van tich diem)');
 
 console.log(fails ? '\n' + fails + ' TEST FAIL' : '\nALL DEMO SCOPE TESTS PASSED');
 process.exit(fails ? 1 : 0);

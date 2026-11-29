@@ -388,6 +388,12 @@
 - 🔧 **ĐANG LÀM:** Không còn việc code; chờ Duyên thử thật
 - ➡️ **BƯỚC KẾ TIẾP:** Duyên: chờ Actions xanh (deploy-gas + deploy-web) → Ctrl+F5 mọi máy → thử: tích ở Pancake rồi tích ở web (cả 2 còn); xoá 1 đợt, máy nhân viên tự mất sau ~15 giây khi đang đồng bộ. Chưa sửa: web chưa tự hiện dấu tích Pancake cho đợt đã tải; xoá đợt không trả lại CS chăm sóc.
 
+## 2026-11-27 (phiên Claude — TÀI KHOẢN TEST v2: XEM ĐỦ HẠNG MỤC, KHÔNG THẤY SĐT/TẢI FILE/CÀI ĐẶT; ĐƯỢC CHAT THỬ + TẠO ĐƠN THỬ) — BƯỚC 1/2 GAS XONG; BƯỚC 2/2 WEB ĐANG LÀM
+- ĐỀ BÀI Duyên: tk test xem full các hạng mục trừ tải SĐT / nhìn thấy SĐT / cài đặt; được chat thử hoặc tạo mới đơn thử.
+- ✅ **GAS:** POST tài khoản test chỉ được `chatSend` + `crmOrderSave` (`DEMO_POST_OK_`); mọi POST khác vẫn bị chặn (kể cả khi kèm trường `demo`). **Chat thử:** `_chatAccess_`/`_chatListFor_` cho role demo CHỈ vào kênh `demo-test` (nhân viên thường KHÔNG thấy kênh này), không thấy danh sách nhân viên, không tạo DM; xoá/tạo/sửa kênh vẫn bị chặn. **Đơn thử:** `crmOrderSave` của demo ép `pointsUse=0`, KHÔNG tích điểm, ghi chú bắt đầu `[TEST - tai khoan test]`, trạng thái Mới; đổi trạng thái / trừ kho (`crmOrderStatus`, `crmOrderStockRetry`) vẫn bị chặn nên KHÔNG đụng kho. Cho GET thêm `getSettings` (khoá nhạy cảm đã lọc), `crmOrders` (phạm vi 'own' = đơn của sale được chọn + đơn thử tự tạo), `chatPoll/chatChannels/chatHistory`. Test `tools/test-demo-scope.js` (thử làm hỏng 4 chỗ → đỏ cả 4).
+- ➡️ **BƯỚC 2/2 WEB:** che SĐT trên giao diện (js/51), chặn tải file (thay mã hoá .enc), ẩn tab Cài đặt/Up data/Team + cho chat nội bộ, Tạo đơn, Đơn CRM; cho `chatSend`/`crmOrderSave` đi qua chốt chặn POST của js/51.
+- ⚠ GIỚI HẠN: SĐT vẫn nằm trong dữ liệu mạng (DevTools thấy được) vì tra cứu/mở hồ sơ cần số thật — chỉ che ở giao diện; copy-paste chữ chưa chặn.
+
 ## 2026-11-27 (phiên Claude — TÀI KHOẢN TEST: LỌC THEO SALE ĐÃ CHỌN + CHỈ XEM + KHÔNG LẤY ĐƯỢC MÃ GAS) — XONG 2/2 (GAS + web)
 - ĐỀ BÀI Duyên: "tài khoản test vẫn xem được hết danh sách KH trong khi mình chọn có mỗi 1 sale; vẫn muốn tk test xem được thông tin + các tính năng đầy đủ nhưng không có quyền tác động vào CRM hay lấy được Apps Script".
 - NGUYÊN NHÂN GỐC (3 chỗ): (1) role `demo` đi nhánh riêng bằng `demoToken` DÙNG CHUNG nên máy chủ không biết là ai → không lọc được theo sale đã chọn; `_scopeVerdict_`/`_scopeAllowedNames_` coi demo là "không giới hạn"; (2) client `_inUserScope` (js/08) cuối hàm `return true` cho role demo → thấy hết; (3) POST chỉ bị chặn khi body có trường `demo` → bỏ trường đó, chỉ gửi token phiên là GHI được.

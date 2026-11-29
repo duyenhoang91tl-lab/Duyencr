@@ -2212,9 +2212,11 @@ function _demoClip_(out, action) {
 //    khong co ngoai le via=search); tra cuu 1 SDT ngoai pham vi bi tu choi. Bao cao tong hop (khong loc duoc theo SDT) giu cat dong + che SDT nhu cu.
 //  - POST: tu choi MOI thao tac ghi (ke ca khong kem demoToken). getGasSource/setGasSource/setSetting... da can adminKey nen tai khoan test khong lay duoc ma Apps Script.
 //  - SDT khong bi che trong du lieu da loc (de tra cuu / mo ho so hoat dong); admin bat che bang Settings demoMaskPhone=1.
+// POST duy nhat tai khoan test duoc gui (2026-11-27, Duyen yeu cau): chat thu (kenh rieng 'demo-test') + tao don thu (khong diem, khong tich diem, ghi chu [TEST], trang thai Moi)
+var DEMO_POST_OK_ = { chatSend: 1, crmOrderSave: 1 };
 var DEMO_SESSION_EXTRA_GET_ = ['customers', 'lookup', 'cskhDetail', 'donOrdersByPhone', 'reminders', 'cskhDuyen', 'users', 'roleConfig',
   'priceSearch', 'priceCatalogFlat', 'priceCatalogTree', 'ctkmCatalog', 'ctkmSearch', 'comboList', 'comboSearch', 'topProducts', 'csStats', 'dashboard',
-  'teamAnalysis', 'orgOverview', 'posMonthK'];
+  'teamAnalysis', 'orgOverview', 'posMonthK', 'getSettings', 'crmOrders', 'chatPoll', 'chatChannels', 'chatHistory'];
 var DEMO_SESSION_GET_ = (function() {
   var o = {};
   Object.keys(DEMO_ALLOWED_GET_).forEach(function(k) { o[k] = 1; });
@@ -2245,6 +2247,8 @@ function _demoSessionGet_(action, p, e, user) {
     var ph = String(p.phone || '');
     if (!ph || _scopeVerdict_(user, ph) !== true) return jsonOut_({ error: 'Khach nay khong thuoc pham vi cua ban.', code: 'FORBIDDEN', action: action });
   }
+  if (CHAT_GET_ACTIONS_[action] === 1) return chatDoGet_(action, p);   // chat thu: _chatAccess_ chi cho tai khoan test vao kenh 'demo-test'
+  if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // Don CRM: pham vi 'own' (don cua sale duoc chon + don test tu tao)
   if (!SCOPE_LIST_ACTIONS_[action]) return _demoClip_(doGetCore_(e), action);   // bao cao tong hop / bang gia: cat dong chi tiet + che SDT nhu cu
   var resp = doGetCore_(e), obj;
   try { obj = JSON.parse(resp.getContent()); } catch (e1) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }
@@ -8685,8 +8689,8 @@ function doPost(e) {
   if (d0 && typeof d0 === 'object') {
     if (d0.action === 'demoLogin') return demoLogin_(d0);
     if (d0.action === 'webLogin') return webLogin_(d0);
-    if (d0.demo) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.' });
-    if (d0.token && _demoSessionUser_(d0.token)) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.', code: 'FORBIDDEN' });   // ke ca khi bo truong demo, chi gui token phien
+    if (d0.demo && !DEMO_POST_OK_[d0.action]) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.' });
+    if (d0.token && !DEMO_POST_OK_[d0.action] && _demoSessionUser_(d0.token)) return jsonOut_({ error: 'Tai khoan test chi duoc xem, khong duoc ghi du lieu.', code: 'FORBIDDEN' });   // ke ca khi bo truong demo, chi gui token phien
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
@@ -20959,6 +20963,7 @@ function _chatActiveUsers_() {
 // Tra mo ta kenh neu u duoc vao, nguoc lai null. customs = _chatCustomChannels_().
 function _chatAccess_(u, chId, customs) {
   chId = String(chId || '');
+  if (u && u.role === 'demo') return chId === 'demo-test' ? { id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test, nhan vien khong thay' } : null;   // tai khoan test CHI vao kenh nay
   if (chId === 'general') return { id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien' };
   if (chId.indexOf('team:') === 0) {
     var tn = chId.slice(5);
@@ -20976,6 +20981,7 @@ function _chatAccess_(u, chId, customs) {
   return null;
 }
 function _chatListFor_(u) {
+  if (u && u.role === 'demo') return [{ id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test', members: [], canManage: false }];
   var customs = _chatCustomChannels_(), out = [];
   out.push({ id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien', members: [], canManage: false });
   var teams = {};
@@ -21024,7 +21030,7 @@ function _chatSince_(since) {
 
 function chatChannels_(p) {
   var au = _chatUser_(p.token); if (!au.ok) return au;
-  var users = _chatActiveUsers_().map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
+  var users = (au.u.role === 'demo' ? [] : _chatActiveUsers_()).map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
   return { ok: true, me: au.u, channels: _chatListFor_(au.u), users: users, chver: _chatVer_('chver'), last: _chatLastId_() };
 }
 function chatPoll_(p) {
@@ -21070,7 +21076,7 @@ function chatSend_(d) {
   try {
     var customs = _chatCustomChannels_();
     var ch = _chatAccess_(u, chId, customs);
-    if (!ch && chId.indexOf('dm:') === 0) {              // tin nhan 1-1 dau tien -> tao kenh
+    if (!ch && chId.indexOf('dm:') === 0 && u.role !== 'demo') {              // tin nhan 1-1 dau tien -> tao kenh
       var pair = chId.slice(3).split('|');
       var okPair = pair.length === 2 && pair[0] && pair[1] && pair[0] < pair[1] && pair.indexOf(u.username) !== -1 && pair[0] !== pair[1];
       if (okPair) {
@@ -24756,11 +24762,13 @@ function crmOrderDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var n = _crmOrderNormalize_(d && d.order); if (n.error) return jsonOut_({ ok: false, error: n.error });
+    var isDemoU = String(a.user.role || '') === 'demo';   // don thu: khong dung/tich diem, ghi chu [TEST]
+    if (isDemoU) { d.pointsUse = 0; n.order.note = '[TEST - tai khoan test] ' + String(n.order.note || ''); }
     return _khoWithLock_(function () {
       var all = _crmReadAll_(), refKey = _crmStr_(d.refKey, 80);
       if (refKey) for (var i = 0; i < all.length; i++) if (String(all[i].refKey) === refKey) {
         var dup = all[i], de = { points: 0 };   // bấm Lưu lại (cùng refKey): trả đơn cũ; nếu lần trước ghi đơn xong mà tích điểm lỗi thì tích bù ở đây (khoá cố định nên không tích 2 lần)
-        try { if (String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
+        try { if (!isDemoU && String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
         return jsonOut_({ ok: true, duplicate: true, pointsEarned: de.points, pointsExpireOn: de.expiresOn || '', order: dup });
       }
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
@@ -24789,7 +24797,7 @@ function crmOrderDoPost_(action, d) {
       }
       // Tích điểm cho đơn (sau khi đơn đã ghi): lỗi chỉ báo `pointsEarnError`, KHÔNG làm hỏng đơn (bấm Lưu lại cùng refKey sẽ tích bù).
       var earn = { points: 0 };
-      try { earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
+      try { if (!isDemoU) earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
       return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
