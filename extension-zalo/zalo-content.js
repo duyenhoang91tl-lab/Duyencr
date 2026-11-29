@@ -1660,7 +1660,7 @@
   const ZAI_API_ERR = 'Lỗi API';
   function _zaiApiErr_(tag, raw) {
     raw = String(raw || '');
-    if (/GAS_NO_FLAT|GAS_NO_CTKM|GAS_NO_COMBO|Chưa cài đặt URL|Chưa chọn CS|Thiếu link ảnh/i.test(raw)) return { ok: false, error: raw };
+    if (/GAS_NO_FLAT|GAS_NO_CTKM|GAS_NO_COMBO|Chưa cài đặt URL|Chưa chọn CS|Thiếu link ảnh|ID ảnh không hợp lệ|ảnh combo|Máy chủ không trả dữ liệu ảnh/i.test(raw)) return { ok: false, error: raw };
     try { console.warn('[Zalo AI] ' + ZAI_API_ERR + ' —', tag, raw); } catch (_) {}
     return { ok: false, error: ZAI_API_ERR, errorRaw: raw };
   }
@@ -1683,10 +1683,16 @@
       if (type === 'GET_PRICE_FLAT') url = GAS_URL + sep + 'action=priceCatalogFlat';
       else if (type === 'GET_CTKM') url = GAS_URL + sep + 'action=ctkmCatalog';
       else if (type === 'GET_COMBOS') url = GAS_URL + sep + 'action=comboList';
+      else if (type === 'GET_COMBO_IMAGE') {   // anh combo (Drive): lay byte qua GAS comboImage — server chi tra anh thuoc combo DANG AP DUNG (y het Pancake handleGetComboImage)
+        const id = String(p?.id || '');
+        if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) throw new Error('ID ảnh không hợp lệ.');
+        url = GAS_URL + sep + 'action=comboImage&id=' + encodeURIComponent(id);
+      }
       else { const q = p?.q || ''; url = GAS_URL + sep + 'action=priceSearch' + (q ? '&q=' + encodeURIComponent(q) : ''); }
       const res = await fetch(url, { redirect: 'follow' });
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      if (data.error) throw new Error(type === 'GET_COMBO_IMAGE' && /unknown action|comboImage/i.test(String(data.error)) ? String(data.error) + ' (GAS chưa lên bản có ảnh combo — chờ deploy xong rồi thử lại)' : data.error);
+      if (type === 'GET_COMBO_IMAGE') { if (data.ok === false || !data.base64) throw new Error('Máy chủ không trả dữ liệu ảnh combo.'); return { ok: true, data: { base64: data.base64, mimeType: data.mimeType || 'image/jpeg' } }; }
       if (type === 'GET_PRICE_FLAT') { if (!Array.isArray(data.items)) throw new Error('GAS_NO_FLAT'); return { ok: true, data: { items: data.items } }; }
       if (type === 'GET_CTKM') { if (!Array.isArray(data.rows)) throw new Error('GAS_NO_CTKM'); return { ok: true, data: { rows: data.rows } }; }
       // GAS ban cu chua co comboList tra {} (khong co rows) -> bao rieng GAS_NO_COMBO de client an khoi combo, khong bao loi om
@@ -1838,6 +1844,54 @@
       return words.every((w) => h.indexOf(w) !== -1);
     });
   }
+  // ── ẢNH COMBO (y hệt Pancake AI, giống viết tắt kèm ảnh): lấy byte qua GAS comboImage (chỉ ảnh thuộc combo đang áp dụng) → File → dán vào ô chat bằng sự kiện paste ──
+  // NGUYÊN NHÂN GỐC: ảnh combo chỉ là link Drive, trang Zalo không tải/dán được trực tiếp; viết tắt (zalo-viettat.js) đã có cơ chế paste nên dùng lại cách đó. KHÔNG tự bấm Gửi — CS kiểm tra rồi gửi.
+  const _zaiComboImgCache_ = new Map();
+  function _zaiComboImgIds_(c) {
+    const out = [];
+    (Array.isArray(c && c.images) ? c.images : []).forEach((u) => { const m = /[?&]id=([A-Za-z0-9_-]{15,})/.exec(String(u || '')); if (m && out.indexOf(m[1]) < 0) out.push(m[1]); });
+    return out.slice(0, 4);
+  }
+  function _zaiGetComboImageFile_(id) {
+    if (_zaiComboImgCache_.has(id)) return Promise.resolve(_zaiComboImgCache_.get(id));
+    return _zaiBldCall_('GET_COMBO_IMAGE', { id }).then((resp) => {
+      if (!resp?.ok || !resp.data?.base64) throw new Error(resp?.error || ZAI_API_ERR);
+      const bin = atob(resp.data.base64), u = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+      const mime = resp.data.mimeType || 'image/jpeg', ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'jpg';
+      const f = new File([u], 'combo-' + id.slice(0, 6) + '.' + ext, { type: mime });
+      if (_zaiComboImgCache_.size >= 30) _zaiComboImgCache_.delete(_zaiComboImgCache_.keys().next().value);
+      _zaiComboImgCache_.set(id, f); return f;
+    });
+  }
+  async function sendComboImagesZai_(combo) {
+    const ids = _zaiComboImgIds_(combo);
+    if (!ids.length) { _zaiCartStatus_('⚠ Combo chưa có ảnh Drive để gửi.'); return; }
+    const box = findZaloComposeInput_();
+    if (!box) { _zaiCartStatus_('⚠ Chưa thấy ô chat — mở cuộc chat (bấm vào ô soạn tin) rồi thử lại.'); return; }
+    _zaiCartStatus_('Đang lấy ' + ids.length + ' ảnh combo…');
+    const got = await Promise.all(ids.map((id) => _zaiGetComboImageFile_(id).then((f) => ({ f }), (e) => ({ err: String((e && e.message) || e) }))));
+    const files = got.filter((x) => x.f).map((x) => x.f), errs = got.filter((x) => x.err).map((x) => x.err);
+    if (!files.length) { _zaiCartStatus_('⚠ Không lấy được ảnh combo — ' + errs[0]); return; }
+    let done = false;
+    try {
+      const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      done = true;
+    } catch (e) {}
+    _zaiCartStatus_((done ? '✅ Đã dán ' + files.length + ' ảnh combo vào ô chat' : 'Không dán tự động được') + (errs.length ? ' · lỗi ' + errs.length + ' ảnh' : '') + ' — nếu ảnh chưa hiện: bấm vào ảnh nhỏ để copy rồi Ctrl+V. Kiểm tra rồi tự bấm Gửi.');
+  }
+  function _copyComboImageZai_(file) {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+        c.toBlob((b) => { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(() => _zaiCartStatus_('✅ Đã copy ảnh — Ctrl+V vào ô chat'), () => _zaiCartStatus_('⚠ Không copy được ảnh')); URL.revokeObjectURL(url); }, 'image/png');
+      } catch (e) { _zaiCartStatus_('⚠ Không copy được ảnh'); }
+    };
+    img.onerror = () => _zaiCartStatus_('⚠ Không đọc được ảnh'); img.src = url;
+  }
   function renderBuilderCombosZai_() {
     const host = document.getElementById('zaib-combo');
     if (!host) return;
@@ -1850,7 +1904,9 @@
       const items = (c.items || []).map((it) => (Number(it.qty) > 1 ? it.qty + ' x ' : '') + it.name + [it.chatLieu, it.size].filter(Boolean).map((v) => ' · ' + v).join('')).join('; ');
       html += `<div class="zai-builder-ctkm-row"><b>${escAttrZai_(c.name)}</b> — ${escAttrZai_(_zaiFmtVnd_(_zaiComboVndOf_(c)))}${c.statusLabel ? ' · ' + escAttrZai_(c.statusLabel) : ''}<br>${escAttrZai_(items)}${c.note ? '<br><i>' + escAttrZai_(c.note) + '</i>' : ''}<br>` +
         `<input type="number" min="1" value="1" class="zaib-combo-qty" data-code="${escAttrZai_(c.code)}" style="width:52px" title="Số bộ combo" /> ` +
-        `<button type="button" class="zai-price-addbtn zaib-combo-add" data-code="${escAttrZai_(c.code)}">+ Thêm combo</button></div>`;
+        `<button type="button" class="zai-price-addbtn zaib-combo-add" data-code="${escAttrZai_(c.code)}">+ Thêm combo</button>` +
+        (_zaiComboImgIds_(c).length ? ` <button type="button" class="zai-price-addbtn zaib-combo-send" data-code="${escAttrZai_(c.code)}" title="Dán ảnh combo vào ô chat (giống viết tắt kèm ảnh) — CS kiểm tra rồi tự bấm Gửi">📷 Gửi ${_zaiComboImgIds_(c).length} ảnh</button>` +
+          `<div class="zaib-combo-imgs">${_zaiComboImgIds_(c).map((id) => `<span class="zaib-combo-img" data-id="${escAttrZai_(id)}" title="Bấm để copy ảnh">⏳</span>`).join('')}</div>` : '') + '</div>';
     });
     if (hits.length > MAX) html += `<div class="zai-builder-ctkm-row">…còn ${hits.length - MAX} combo nữa — gõ thêm ở ô tìm để lọc.</div>`;
     html += '</div>';
@@ -1862,6 +1918,19 @@
       const qEl = Array.from(host.querySelectorAll('.zaib-combo-qty')).find((el) => el.getAttribute('data-code') === code);
       addComboToCartZai_(combo, Math.max(1, Math.floor(Number(qEl && qEl.value) || 1)));
     }));
+    host.querySelectorAll('.zaib-combo-send').forEach((btn) => btn.addEventListener('click', () => {
+      const combo = _zaiComboRows.find((x) => String(x.code) === btn.getAttribute('data-code'));
+      if (combo) sendComboImagesZai_(combo);
+    }));
+    host.querySelectorAll('.zaib-combo-img').forEach((sp) => {   // dải ảnh nhỏ: nạp từng ảnh, bấm để copy vào clipboard
+      const id = sp.getAttribute('data-id');
+      _zaiGetComboImageFile_(id).then((f) => {
+        if (!sp.isConnected) return;
+        const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; im.draggable = false;
+        sp.textContent = ''; sp.appendChild(im);
+        sp.addEventListener('click', () => _copyComboImageZai_(f));
+      }, () => { if (sp.isConnected) sp.textContent = '⚠'; });
+    });
   }
   // Thêm cả combo vào giỏ: 1 dòng TIÊU ĐỀ mang GIÁ COMBO (× số bộ) + mỗi món 1 dòng giá 0đ (SL = SL món × số bộ) → tổng đơn = đúng giá combo,
   // vẫn đủ món để CS chọn chất liệu/size/màu từng món như bình thường.
