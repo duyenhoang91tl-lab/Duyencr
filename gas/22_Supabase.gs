@@ -263,9 +263,74 @@ function sbPublishState_(force) {
     return false;
   }
 }
+// ── S2c: "BAN SAO TINH SAN" cho Worker (bang sb_blob, schema.sql muc 10). Hien chi co action donPhones (MISS ~7,3s tren Apps Script).
+// NGUYEN NHAN GOC thiet ke: GAS tinh (1 nguon logic: _donPhonesBuild_) -> ghi nguyen JSON vao Supabase -> Worker dan chuoi ra. KHONG viet lai bang SQL vi donPhones
+// phu thuoc cau hinh trong Sheet (_donSaleNamesFromThe_, bizRules.posExcludedStatuses) -> SQL se lech ngam. Cong tac Script Property SB_BLOB_DON=on (mac dinh TAT).
+// AN TOAN: don doi -> sbBlobDrop_ dat ok=false (Worker bo qua, ve GAS) + tang SB_BLOB_GEN; tick chi ghi neu GEN khong doi trong luc tinh (khong ghi de ban cu len ban huy).
+var SB_BLOB_DON_KEY_ = 'donPhones';
+var SB_BLOB_REFRESH_MS_ = 10 * 60 * 1000;   // tinh lai khi ban cu hon 10 phut (Worker chi dung ban < SB_BLOB_MAX_AGE_SEC=1200s)
+var SB_BLOB_MAX_BYTES_ = 8 * 1024 * 1024;
+function sbBlobOn_() { return String(PropertiesService.getScriptProperties().getProperty('SB_BLOB_DON') || '').toLowerCase() === 'on'; }
+function sbBlobGen_() { return String(PropertiesService.getScriptProperties().getProperty('SB_BLOB_GEN') || '0'); }
+// Don vua doi: huy ban sao tren Supabase. Best-effort, KHONG BAO GIO nem loi (nam trong luong ghi don). Tat cong tac / chua cau hinh Supabase -> khong goi mang.
+function sbBlobDrop_(key) {
+  try {
+    if (!sbBlobOn_() || !sbCfg_().ok) return false;
+    var pr = PropertiesService.getScriptProperties();
+    pr.setProperty('SB_BLOB_GEN', String((parseInt(pr.getProperty('SB_BLOB_GEN') || '0', 10) || 0) + 1));
+    sb_('PATCH', 'sb_blob?key=eq.' + encodeURIComponent(key || SB_BLOB_DON_KEY_), { ok: false, updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
+    return true;
+  } catch (e) {
+    try { PropertiesService.getScriptProperties().setProperty('SB_BLOB_ERR', new Date().toISOString() + ' drop: ' + String(e && e.message || e).slice(0, 200)); } catch (e1) {}
+    return false;
+  }
+}
+// Ghi ban sao (ok=true). Tra { ok, bytes, reason }.
+function sbPublishBlob_(key, obj) {
+  var text = JSON.stringify(obj);
+  if (text.length > SB_BLOB_MAX_BYTES_) return { ok: false, bytes: text.length, reason: 'qua lon (' + text.length + ' > ' + SB_BLOB_MAX_BYTES_ + ')' };
+  sb_('POST', 'sb_blob?on_conflict=key', [{ key: key, body: obj, ok: true, n_bytes: text.length, updated_at: new Date().toISOString() }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  return { ok: true, bytes: text.length };
+}
+// Nhip tim: chi tinh lai khi chua co / ok=false / cu hon 10 phut (<= ~144 lan/ngay, moi lan ~7s). Tinh xong ma don vua doi (GEN khac) thi BO, lan sau tinh lai.
+function sbBlobTick_(force) {
+  try {
+    if (!sbBlobOn_() || !sbCfg_().ok) return { ok: false, reason: 'tat' };
+    if (!force) {
+      var cur = sb_('GET', 'sb_blob?key=eq.' + SB_BLOB_DON_KEY_ + '&select=ok,updated_at&limit=1').json;
+      var row = cur && cur[0], at = row ? Date.parse(row.updated_at || '') : 0;
+      if (row && row.ok === true && at && Date.now() - at < SB_BLOB_REFRESH_MS_) return { ok: true, skipped: 'con moi' };
+    }
+    var gen0 = sbBlobGen_();
+    var res = sbPublishBlobGuarded_(gen0);
+    try { PropertiesService.getScriptProperties().deleteProperty('SB_BLOB_ERR'); } catch (e2) {}
+    return res;
+  } catch (e) {
+    try { PropertiesService.getScriptProperties().setProperty('SB_BLOB_ERR', new Date().toISOString() + ' tick: ' + String(e && e.message || e).slice(0, 200)); } catch (e1) {}
+    return { ok: false, reason: String(e && e.message || e).slice(0, 200) };
+  }
+}
+function sbPublishBlobGuarded_(gen0) {
+  var obj = _donPhonesBuild_();
+  if (sbBlobGen_() !== gen0) return { ok: false, reason: 'don vua doi trong luc tinh -> bo, lan sau tinh lai' };
+  return sbPublishBlob_(SB_BLOB_DON_KEY_, obj);
+}
+// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
+function sbBlobDonBat() {
+  PropertiesService.getScriptProperties().setProperty('SB_BLOB_DON', 'on');
+  Logger.log(JSON.stringify(sbBlobTick_(true)));
+}
+function sbBlobDonTat() {
+  var pr = PropertiesService.getScriptProperties(), was = sbBlobOn_();
+  pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat
+  sbBlobDrop_(SB_BLOB_DON_KEY_);
+  pr.setProperty('SB_BLOB_DON', 'off');
+  Logger.log(JSON.stringify({ tat: true, truocDo: was }));
+}
+
 // Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
 var SB_HEARTBEAT_MINUTES_ = 5;
-function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } }
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } }
 function installSbHeartbeatTrigger_() {
   var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
   if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';
