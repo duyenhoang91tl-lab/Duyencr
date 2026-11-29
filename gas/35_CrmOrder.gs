@@ -315,6 +315,28 @@ function crmOrderStatusDoPost_(d) {
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doi trang thai don CRM: ' + (err && err.message || err) }); }
 }
+// Điểm của đơn Hủy/Hoàn (để màn Đơn CRM hiện rõ "đã tích X điểm — sẽ trừ khi chốt tháng" / "đã trừ"): đọc sổ điểm 1 LẦN cho cả trang trả về,
+// chỉ gắn cho đơn Hủy/Hoàn. Lỗi đọc sổ chỉ bỏ phần thông tin này, KHÔNG làm hỏng danh sách đơn.
+function _crmAttachPointsInfo_(rows) {
+  try {
+    var want = {}, any = false;
+    rows.forEach(function (o) { var s = String(o.status); if (s === 'Hủy' || s === 'Hoàn') { want['crm|' + o.orderId] = 1; any = true; } });
+    if (!any) return;
+    var sh = getSheet_(SH_LOYALTY_, LOYALTY_HEADERS_), last = sh.getLastRow(), earn = {}, ref = {};
+    if (last >= 2) {
+      var ki = LOYALTY_HEADERS_.indexOf('key'), pi = LOYALTY_HEADERS_.indexOf('points');
+      sh.getRange(2, 1, last - 1, LOYALTY_HEADERS_.length).getValues().forEach(function (r) {
+        var k = String(r[ki] || ''), pts = Math.max(0, Math.floor(Number(r[pi]) || 0));
+        if (k.indexOf('earn|') === 0) earn[k.slice(5)] = pts; else if (k.indexOf('refund|') === 0) ref[k.slice(7)] = pts;
+      });
+    }
+    rows.forEach(function (o) {
+      var oid = 'crm|' + o.orderId, e = earn[oid] || 0; if (!want[oid] || !e) return;
+      o.pointsEarned = e;
+      if (Object.prototype.hasOwnProperty.call(ref, oid)) { o.pointsRevoked = ref[oid]; o.pointsRevokePending = 0; } else { o.pointsRevokePending = e; }
+    });
+  } catch (e) {}
+}
 function crmOrderDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
@@ -328,7 +350,8 @@ function crmOrderDoGet_(action, p) {
       return true;
     });
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
-    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: rows.slice(0, limit) });
+    var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
+    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: page });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don CRM: ' + (err && err.message || err) }); }
 }
 

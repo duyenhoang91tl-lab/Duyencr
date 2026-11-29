@@ -53,6 +53,9 @@ function _croMoneyHtml(o){
   if (Number(o.orderDiscount)) h += row('Giảm giá đơn', '-' + _croVnd(o.orderDiscount));
   if (Number(o.tax)) h += row('Thuế', _croVnd(o.tax));
   if (Number(o.pointsUsed)) h += row('Dùng ' + Number(o.pointsUsed) + ' điểm' + (String(o.status) === 'Hủy' || String(o.status) === 'Hoàn' ? ' (đã hoàn lại cho khách)' : ''), '-' + _croVnd(o.pointsDiscount));
+  // Đơn Hủy/Hoàn: điểm ĐÃ TÍCH của đơn không trừ ngay mà trừ lúc chốt tháng (Duyên chốt 28/11) → nói rõ để nhân viên không tưởng điểm bị sai
+  if (Number(o.pointsRevokePending) > 0) h += row('Điểm đã tích ' + Number(o.pointsRevokePending) + ' ⏳ sẽ trừ khi chốt tháng', '');
+  else if (Number(o.pointsRevoked) > 0) h += row('Điểm đã tích ' + Number(o.pointsEarned || o.pointsRevoked) + ' ✓ đã trừ khi chốt tháng', '-' + Number(o.pointsRevoked) + ' điểm');
   h += row('Phí vận chuyển', _croVnd(o.shipFee));
   if (Number(o.surcharge)) h += row('Phụ thu', _croVnd(o.surcharge));
   h += row('Tiền cần thu', _croVnd(o.total), true);

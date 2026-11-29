@@ -54,7 +54,10 @@ ok(e1 > 0, 'đơn A có tích điểm (' + e1 + ') — để bước chốt thá
 const MONTH = String(ctx._vnYmd_(new Date())).slice(0, 7), closeM = () => ctx._loyaltyCrmCloseMonth_(MONTH, 'boss'); ok(a1 >= b0 - 50 && a1 <= b0 - 50 + 3, 'dùng 50 điểm (đơn CRM còn tích thêm ≤3 điểm): ' + a1);
 let r = st(A, 'Đã xác nhận'); ok(r.ok && r.stock.status === 'deducted' && ton('K1', 'A') === 8 && bal() === a1, 'xác nhận: kho trừ 2, điểm giữ nguyên');
 r = st(A, 'Hủy', 'khách đổi ý'); ok(r.ok && r.pointsRefunded === 50 && r.stock.status === 'returned' && ton('K1', 'A') === 10 && bal() === b0 + e1, 'Hủy: hoàn 50 điểm đã dùng + trả kho 2; điểm ĐÃ TÍCH (' + e1 + ') giữ đến chốt tháng: ' + JSON.stringify({ p: r.pointsRefunded, s: r.stock, b: bal() }));
+// màn Đơn CRM (action crmOrders) phải báo rõ điểm đã tích đang CHỜ trừ lúc chốt tháng
+let oA = list().orders.filter(x => x.orderId === A)[0]; ok(oA && oA.pointsEarned === e1 && oA.pointsRevokePending === e1 && !oA.pointsRevoked, 'danh sách đơn: đơn Hủy báo điểm đã tích ' + e1 + ' đang chờ trừ khi chốt tháng: ' + JSON.stringify({ e: oA && oA.pointsEarned, w: oA && oA.pointsRevokePending }));
 let cm = closeM(); ok(cm.ok && bal() === b0, 'chốt tháng: trừ điểm đã tích của đơn Hủy, số dư về ' + b0 + ': ' + bal());
+oA = list().orders.filter(x => x.orderId === A)[0]; ok(oA.pointsRevokePending === 0 && oA.pointsRevoked === e1, 'sau chốt tháng: danh sách đơn báo đã trừ ' + e1 + ' điểm, hết chờ');
 r = st(A, 'Hủy', 'bấm lại'); ok(r.ok && r.unchanged && ton('K1', 'A') === 10 && bal() === b0, 'bấm Hủy lần 2 không trả thêm');
 // 2) đơn đã giao rồi Hoàn: cũng trả cả điểm lẫn kho (tổng điểm về đúng số ban đầu dù đơn có tích điểm khi giao)
 let B = saveP([itx('A', 3)], 60, 'C2').order.orderId; const e2 = bal() - (b0 - 60);
@@ -69,4 +72,5 @@ r = st(C, 'Hủy', 'x'); ctx._crmStockReverse_ = keep;
 ok(!r.ok && /Loi kho/.test(r.error) && get(C).status === 'Đã xác nhận', 'lỗi kho: báo lỗi, trạng thái giữ nguyên: ' + JSON.stringify(r).slice(0, 120));
 r = st(C, 'Hủy', 'thử lại'); ok(r.ok && get(C).status === 'Hủy' && r.stock.status === 'returned' && ton('K1', 'A') === 10 && bal() === b0 + e3, 'thử lại: kho trả, điểm đã dùng hoàn đúng 1 lần (số dư ' + bal() + ' = ' + b0 + ' + điểm tích ' + e3 + ')');
 cm = closeM(); ok(cm.ok && bal() === b0, 'chốt tháng xong số dư về ' + b0 + ' (không hoàn đôi): ' + bal());
+let oB0 = save({ phone: PH, custName: 'An', items: [itx('A', 1)] }, 'C9'); ok(!(list().orders.filter(x => x.orderId === oB0.order.orderId)[0] || {}).pointsRevokePending, 'đơn bình thường (không Hủy/Hoàn) không gắn thông tin điểm chờ trừ');   // (đặt cuối: tạo thêm 1 đơn nên làm đổi số dư điểm)
 console.log('ALL CRM ORDER COMBINED TESTS PASSED');

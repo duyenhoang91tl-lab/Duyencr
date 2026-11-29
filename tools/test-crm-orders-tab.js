@@ -125,5 +125,15 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   reply = () => ({ ok: false }); run('_croSetMode("pos")'); resolvers.splice(0).pop()(); await flush(); ok(wrap.innerHTML.includes('chưa có action posOrders'), 'GAS chưa deploy posOrders → nhắc deploy');
   // đăng ký tab
   ok(reg.crmorders && reg.crmorders.label.includes('Đơn CRM'), 'đăng ký tab crmorders');
-  console.log('ALL CRM ORDERS TAB TESTS PASSED');
+  // Đơn Hủy/Hoàn: điểm ĐÃ TÍCH chờ trừ lúc chốt tháng phải hiện rõ; đã trừ thì báo đã trừ; đơn thường không hiện
+{
+  const base = { qty: 1, gross: 100000, total: 100000, shipFee: 0, status: 'Hủy' };
+  const hWait = ctx._croMoneyHtml(Object.assign({}, base, { pointsEarned: 3, pointsRevokePending: 3 }));
+  ok(/Điểm đã tích 3/.test(hWait) && /sẽ trừ khi chốt tháng/.test(hWait), 'Hủy chưa chốt tháng: hiện "Điểm đã tích 3 … sẽ trừ khi chốt tháng"');
+  const hDone = ctx._croMoneyHtml(Object.assign({}, base, { pointsEarned: 3, pointsRevoked: 3, pointsRevokePending: 0 }));
+  ok(/đã trừ khi chốt tháng/.test(hDone) && /-3 điểm/.test(hDone) && !/sẽ trừ/.test(hDone), 'Hủy đã chốt tháng: hiện "đã trừ khi chốt tháng" -3 điểm, không còn "sẽ trừ"');
+  const hNorm = ctx._croMoneyHtml(Object.assign({}, base, { status: 'Đã giao' }));
+  ok(!/chốt tháng/.test(hNorm), 'đơn bình thường không hiện dòng chốt tháng');
+}
+console.log('ALL CRM ORDERS TAB TESTS PASSED');
 })();
