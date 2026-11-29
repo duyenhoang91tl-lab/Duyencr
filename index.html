@@ -172,6 +172,67 @@ window.addEventListener('load',function(){var s=document.createElement('script')
       </div>
     </div>
     <div class="adv-section">
+      <div class="adv-section-label">⏰ Giờ đặt hàng (lọc theo giờ trong ngày)</div>
+      <div class="adv-date-row">
+        <span style="font-size:11px;color:var(--muted)">Từ giờ</span>
+        <select class="ymf-sel" id="ymf-hour-from" onchange="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="0">0:00</option>
+          <option value="1">1:00</option>
+          <option value="2">2:00</option>
+          <option value="3">3:00</option>
+          <option value="4">4:00</option>
+          <option value="5">5:00</option>
+          <option value="6">6:00</option>
+          <option value="7">7:00</option>
+          <option value="8">8:00</option>
+          <option value="9">9:00</option>
+          <option value="10">10:00</option>
+          <option value="11">11:00</option>
+          <option value="12">12:00</option>
+          <option value="13">13:00</option>
+          <option value="14">14:00</option>
+          <option value="15">15:00</option>
+          <option value="16">16:00</option>
+          <option value="17">17:00</option>
+          <option value="18">18:00</option>
+          <option value="19">19:00</option>
+          <option value="20">20:00</option>
+          <option value="21">21:00</option>
+          <option value="22">22:00</option>
+          <option value="23">23:00</option>
+        </select>
+        <span style="font-size:11px;color:var(--muted)">đến giờ</span>
+        <select class="ymf-sel" id="ymf-hour-to" onchange="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="0">0:00</option>
+          <option value="1">1:00</option>
+          <option value="2">2:00</option>
+          <option value="3">3:00</option>
+          <option value="4">4:00</option>
+          <option value="5">5:00</option>
+          <option value="6">6:00</option>
+          <option value="7">7:00</option>
+          <option value="8">8:00</option>
+          <option value="9">9:00</option>
+          <option value="10">10:00</option>
+          <option value="11">11:00</option>
+          <option value="12">12:00</option>
+          <option value="13">13:00</option>
+          <option value="14">14:00</option>
+          <option value="15">15:00</option>
+          <option value="16">16:00</option>
+          <option value="17">17:00</option>
+          <option value="18">18:00</option>
+          <option value="19">19:00</option>
+          <option value="20">20:00</option>
+          <option value="21">21:00</option>
+          <option value="22">22:00</option>
+          <option value="23">23:00</option>
+        </select>
+      </div>
+    </div>
+    <div class="adv-section">
       <div class="adv-section-label">👤 CS phụ trách (chọn nhiều)</div>
       <input type="text" class="col-dd-search" id="adv-cs-search" placeholder="Tìm tên CS..." style="margin:0 0 6px;width:100%;box-sizing:border-box" oninput="filterAdvChipList('cs', this.value)">
       <div class="adv-chips" id="adv-cs-chips"></div>
@@ -524,63 +585,6 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <span style="font-size:11px;color:var(--hint)">–</span>
         <input class="ymf-date" type="date" id="ymf-date-to" onchange="document.getElementById('ymf-quick').value='custom';applyFilters()" title="Đến ngày">
         <button class="ymf-clear-date" id="ymf-clear-date" onclick="clearDateFilter()" title="Xóa lọc ngày" style="display:none">✕</button>
-        <span class="ymf-sep">|</span>
-        <span class="ymf-label">⏰ Giờ</span>
-        <select class="ymf-sel" id="ymf-hour-from" onchange="applyFilters()">
-          <option value="">Từ giờ</option>
-          <option value="0">0:00</option>
-          <option value="1">1:00</option>
-          <option value="2">2:00</option>
-          <option value="3">3:00</option>
-          <option value="4">4:00</option>
-          <option value="5">5:00</option>
-          <option value="6">6:00</option>
-          <option value="7">7:00</option>
-          <option value="8">8:00</option>
-          <option value="9">9:00</option>
-          <option value="10">10:00</option>
-          <option value="11">11:00</option>
-          <option value="12">12:00</option>
-          <option value="13">13:00</option>
-          <option value="14">14:00</option>
-          <option value="15">15:00</option>
-          <option value="16">16:00</option>
-          <option value="17">17:00</option>
-          <option value="18">18:00</option>
-          <option value="19">19:00</option>
-          <option value="20">20:00</option>
-          <option value="21">21:00</option>
-          <option value="22">22:00</option>
-          <option value="23">23:00</option>
-        </select>
-        <span style="font-size:11px;color:var(--hint)">–</span>
-        <select class="ymf-sel" id="ymf-hour-to" onchange="applyFilters()">
-          <option value="">Đến giờ</option>
-          <option value="0">0:00</option>
-          <option value="1">1:00</option>
-          <option value="2">2:00</option>
-          <option value="3">3:00</option>
-          <option value="4">4:00</option>
-          <option value="5">5:00</option>
-          <option value="6">6:00</option>
-          <option value="7">7:00</option>
-          <option value="8">8:00</option>
-          <option value="9">9:00</option>
-          <option value="10">10:00</option>
-          <option value="11">11:00</option>
-          <option value="12">12:00</option>
-          <option value="13">13:00</option>
-          <option value="14">14:00</option>
-          <option value="15">15:00</option>
-          <option value="16">16:00</option>
-          <option value="17">17:00</option>
-          <option value="18">18:00</option>
-          <option value="19">19:00</option>
-          <option value="20">20:00</option>
-          <option value="21">21:00</option>
-          <option value="22">22:00</option>
-          <option value="23">23:00</option>
-        </select>
          <button class="btn sm" id="adv-filter-btn" onclick="openAdvModal()" title="Bộ lọc nâng cao">
            ⚙ Lọc nâng cao
          </button>
@@ -984,7 +988,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
 <script src="js/03-fn-refreshopendptab.js?v=20261126b"></script>
 <script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261129a"></script>
-<script src="js/05-fn-saveeditphone.js?v=20261129a"></script>
+<script src="js/05-fn-saveeditphone.js?v=20261129b"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 
 <!-- ASSIGN DATA MODAL -->
