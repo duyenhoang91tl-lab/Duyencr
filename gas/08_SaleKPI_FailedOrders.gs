@@ -187,6 +187,9 @@ function buildSaleKpiReport_(filters) {
   var rangeTo = filters.dateTo || _ymLastDay_(months[months.length - 1]);
   var monthsInRange = months.filter(function(ym) { return _ymLastDay_(ym) >= rangeFrom && _ymFirstDay_(ym) <= rangeTo; });
   if (!monthsInRange.length) monthsInRange = [months[months.length - 1]]; // ky loc nam ngoai pham vi theo doi -> tam lay thang gan nhat de van co so hien thi
+  // KPI TU CAM KET (muc 8, 8b-3): xem DUNG 1 THANG thi Commit = cam ket DA DUYET cua thang do (uu tien hon commit rieng co dinh theo kpiCommitConfig.commitPriority); xem nhieu thang giu nguyen cach cu (commit rieng 1 so).
+  var kcRecs = {}, kcCfg = _kpiCommitCfgNormalize_(null);
+  try { kcCfg = _kpiCommitCfg_(); if (monthsInRange.length === 1) _kpiCommitReadAll_().forEach(function(r) { if (r.period === monthsInRange[0]) kcRecs[r.key] = r; }); } catch (eKc) { kcRecs = {}; }
 
   var rows = Object.keys(rowsMap).map(function(name) {
     var r = rowsMap[name];
@@ -206,13 +209,18 @@ function buildSaleKpiReport_(filters) {
     if (cfg.overrides[name] !== undefined && cfg.overrides[name] !== null && cfg.overrides[name] !== '') {
       commit = Number(cfg.overrides[name]) || 0;
     }
+    var commitSource = commit ? 'override' : null, commitPending = 0;
+    if (monthsInRange.length === 1) {
+      var kr = kcRecs[_kpiCommitKey_(monthsInRange[0], name)];
+      if (kr) { var eff = _kpiCommitEffective_(kr, commit, kcCfg); if (eff.commit) { commit = eff.commit; commitSource = eff.source; } commitPending = eff.pendingAmount; }
+    }
     var meta = tierNow ? SALE_TIER_META_[tierNow] : null;
     var nhom = meta ? (meta.probation ? 'Thử việc' : 'Chính thức') : '(chưa gán bậc)';
     var pct = (target && target > 0) ? Math.round(r.revenue / target * 1000) / 10 : null;
     var pctCommit = (commit && commit > 0) ? Math.round(r.revenue / commit * 1000) / 10 : null;
     return { name: name, nhom: nhom, tier: tierNow, revenue: r.revenue, orders: r.orders,
       target: target, source: source, pct: pct, passed: (pct !== null) ? pct >= 100 : null,
-      commit: commit, pctCommit: pctCommit, passedCommit: (pctCommit !== null) ? pctCommit >= 100 : null,
+      commit: commit, commitSource: commitSource, commitPending: commitPending, pctCommit: pctCommit, passedCommit: (pctCommit !== null) ? pctCommit >= 100 : null,
       timeline: timeline, startMonth: cfg.startMonth[name] || '',
       // Doi chung (Online/Van phong/CSKH/Quay...) — rieng cho LOC/hien thi, khong dinh gi den
       // target/tier/commit phia tren. nhomChung = '' neu chua phan loai o "🏷️ Phân loại đội Sale".
