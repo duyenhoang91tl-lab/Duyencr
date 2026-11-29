@@ -236,7 +236,6 @@ html[data-theme="dark"] [style*="background:#d1d5db;" i],html[data-theme="dark"]
 html[data-theme="dark"] [style*="background:#dbeafe;" i],html[data-theme="dark"] [style$="background:#dbeafe" i]{background:#18293f!important}
 html[data-theme="dark"] [style*="background:#dcfce7;" i],html[data-theme="dark"] [style$="background:#dcfce7" i]{background:#183f25!important}
 html[data-theme="dark"] [style*="background:#e0e7ff;" i],html[data-theme="dark"] [style$="background:#e0e7ff" i]{background:#18213f!important}
-html[data-theme="dark"] [style*="background:#ecfdf0;" i],html[data-theme="dark"] [style$="background:#ecfdf0" i]{background:var(--surface2)!important}
 html[data-theme="dark"] [style*="background:#ede9fe;" i],html[data-theme="dark"] [style$="background:#ede9fe" i]{background:var(--surface3)!important}
 html[data-theme="dark"] [style*="background:#eef6f0;" i],html[data-theme="dark"] [style$="background:#eef6f0" i]{background:var(--surface2)!important}
 html[data-theme="dark"] [style*="background:#eff6ff;" i],html[data-theme="dark"] [style$="background:#eff6ff" i]{background:var(--surface2)!important}
@@ -260,7 +259,6 @@ html[data-theme="dark"] [style*="background:var(--bg2,#f6f5f2);" i],html[data-th
 html[data-theme="dark"] [style*="background:var(--card,#fff);" i],html[data-theme="dark"] [style$="background:var(--card,#fff)" i]{background:var(--card,var(--surface))!important}
 html[data-theme="dark"] [style*="background:var(--red-bg,#fff1f2);" i],html[data-theme="dark"] [style$="background:var(--red-bg,#fff1f2)" i]{background:var(--red-bg,var(--surface2))!important}
 html[data-theme="dark"] [style*="background:var(--surface,#fff);" i],html[data-theme="dark"] [style$="background:var(--surface,#fff)" i]{background:var(--surface,var(--surface))!important}
-html[data-theme="dark"] [style*="background:var(--surface2,#eef2ff);" i],html[data-theme="dark"] [style$="background:var(--surface2,#eef2ff)" i]{background:var(--surface2,var(--surface3))!important}
 html[data-theme="dark"] [style*="background:var(--surface2,#f3f4f6);" i],html[data-theme="dark"] [style$="background:var(--surface2,#f3f4f6)" i]{background:var(--surface2,var(--surface2))!important}
 html[data-theme="dark"] [style*="background:var(--tn-bg,#fff7ed);" i],html[data-theme="dark"] [style$="background:var(--tn-bg,#fff7ed)" i]{background:var(--tn-bg,var(--surface2))!important}
 html[data-theme="dark"] [style*="border-bottom:1px solid #e5e7eb;" i],html[data-theme="dark"] [style$="border-bottom:1px solid #e5e7eb" i]{border-bottom-color:var(--border-md)!important}

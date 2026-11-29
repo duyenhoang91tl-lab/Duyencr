@@ -9,6 +9,12 @@
 - Không đổi gas_v13.js: không cần deploy GAS (dùng action `salesReportOptions` sẵn có). Chỉ cần Ctrl+F5.
 - [ ] **VIỆC KẾ TIẾP:** Duyên thử trên giao diện thật (nhất là danh sách có đủ người/nguồn không, hộp gợi ý có bị che trên điện thoại không). Cùng cách làm có thể áp cho "Hãng vận chuyển" và Tỉnh/Quận/Phường ở khối Nhận hàng, và các ô tương tự ở màn khác — nói tên màn nào cần thì làm tiếp bằng chính `_coPickField`.
 
+## 2026-11-28 (phiên Claude — ĐƠN CÁC KÊNH B3: THÊM 2 KIỂU NHẬP) — XONG, ĐÃ PUSH (chỉ web, Ctrl+F5)
+- ĐỀ BÀI Duyên: "thêm 2 mục nhập mà bản hiện tại chưa có" (bản B3 của phiên kia thiếu 2 thứ của bản nháp phiên này).
+- ✅ `js/100-b-kenh-create.js`: (1) ô tiền nhập kiểu Base: 15tr · 14tr5 · 2tr250 · 1,5tr · 500k · 2.250.000 · -200k (`_knParseMoney`); đang gõ chữ thì KHÔNG định dạng (trước đây gõ "14tr5" bị cắt thành 145 vì bộ lọc chỉ giữ chữ số), hiện gợi ý "= 14.500.000đ" dưới ô, rời ô thì đổi ra 14.500.000; số không hiểu → báo, chặn lưu. (2) Sale bán chọn NHIỀU người (chip, Enter/chọn gợi ý, không trùng): lưu `saleName` dạng "A, B" (server `_kenhList_` đã tách theo dấu phẩy, không đổi backend).
+- NGUYÊN NHÂN GỐC: ô tiền cũ dùng `_knDigits` (xoá mọi ký tự không phải số) nên không thể nhập 14tr5/500k như Base; Sale bán là ô chữ 1 giá trị nên chung đơn phải gõ tay dấu phẩy.
+- Test mới `tools/test-kenh-create-input.js`; test cũ `test-kenh-create-ui` vẫn xanh. KHÔNG sửa backend/KB khác.
+
 ## 2026-11-28 (phiên Claude — KIỂM TRA & SỬA LỖI HIỆN HÀNH, tiếp) — ĐANG LÀM
 - ĐỀ BÀI Duyên: "kiểm tra và fix các lỗi hiện hành" → "tiếp". Chạy toàn bộ test trên main: 3 test đỏ do test chưa theo kịp 2 lần sắp lại menu/báo cáo (không phải lỗi chức năng). Tài khoản test bước 2/2 đã XONG (xem mục "TÀI KHOẢN TEST: LỌC THEO SALE ĐÃ CHỌN").
 - ✅ Đã xong: (1) `tools/test-mascot-samoyed.js` kiểm linh vật/vườn ở nhóm menu `ui` thay vì ⚙ Settings.
