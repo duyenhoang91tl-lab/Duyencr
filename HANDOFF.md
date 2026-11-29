@@ -1,5 +1,9 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-27 (phiên Claude — LUỒNG LÊN ĐƠN Sale→Kế toán→Lên đơn→Kho→In→Giao) — CHỈ LẬP KẾ HOẠCH, CHƯA CODE
+- Duyên yêu cầu lập kế hoạch từng bước trước. Kế hoạch đầy đủ: `docs/KE-HOACH-LUONG-LEN-DON.md` (11 bước B1–B11 + 4 câu hỏi chờ chốt). Đã có sẵn: tab Đơn các kênh (`17-don-kenh.md`) + Tạo đơn CRM. Còn thiếu: ô ghi chú chia tỷ lệ, tự giao Kế toán khi có ảnh CK, nút Chuyển tiếp theo bộ phận, nối đơn kênh↔Đơn CRM, chia đơn theo từng sản phẩm, Sale sửa cần duyệt, bước In, trạng thái giao hàng theo Base.
+- ➡️ VIỆC KẾ TIẾP: chờ Duyên trả lời 4 câu hỏi cuối file kế hoạch rồi làm B1.
+
 ## 2026-11-29 (phiên Claude — "XEM ĐANG DỞ GÌ LÀM NỐT": ĐƠN CRM NHÃN TRẠNG THÁI VIÊN THUỐC + CHÂN PHÂN TRANG) — XONG, ĐÃ PUSH (chỉ web, Ctrl+F5)
 - ĐỀ BÀI Duyên: "xem đang dở cái gì làm nốt đi". Quét HANDOFF: B4–B8 đơn kênh + tài khoản test + chuông đã có phiên khác làm xong/đang làm (KHÔNG đụng); test-config-hub đã sửa từ trước; việc còn dở mà KHÔNG cần Duyên quyết = L2 (docs/UI-LAYOUT-PLAN.md) phần "nhãn trạng thái viên thuốc + chân phân trang" ở màn Đơn CRM (HANDOFF nhiều mục ghi "mục giao diện còn dở").
 - NGUYÊN NHÂN GỐC: màn 🧾 Đơn CRM vẽ TẤT CẢ đơn (tối đa 500) thành thẻ liền nhau, không chia trang → cuộn rất dài; trạng thái chỉ là chữ trong khung viền xám nên Mới/Đang giao/Hủy… nhìn giống hệt nhau.
