@@ -124,4 +124,19 @@ tokenUser = Object.assign(U('tp2', 'Trưởng Phòng 2', 'tp', ''), {}); ok(list
 tokenUser = U('tp3', 'TP3', 'tp', 'phong2'); const rsv = ctx.readUsers_; ctx.readUsers_ = () => users.concat([tokenUser]);
 m = list({ limit: 500 }); ok(m.scope === 'dept' && m.orders.map(o => o.phone).sort().join(',') === [ph('102'), ph('104')].sort().join(','), 'Trưởng phòng 2 chỉ thấy phòng 2: ' + JSON.stringify(m.orders.map(o => o.phone)));
 ctx.readUsers_ = rsv;
+
+// 10) QUYEN DOI TRANG THAI (Duyen chot 29/11): admin + chu don luon duoc; truong nhom/truong phong doi duoc don TRONG pham vi; viewer va nhan vien thuong thi khong.
+const stOf = (orderId, status) => J(ctx.crmOrderDoPost_('crmOrderStatus', { token: 't', orderId, status }));
+const idOf = (code) => { as('boss'); return list({ limit: 500 }).orders.find(o => o.phone === ph(code)).orderId; };
+const oMai = idOf('100'), oNam = idOf('101'), oBinh = idOf('102'), oTruongA = idOf('103');
+as('truonga'); ok(stOf(oMai, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Mai (trong team)');
+ok(stOf(oNam, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Nam (trong team)');
+ok(stOf(oTruongA, 'Đã xác nhận').ok, 'Truong team A doi duoc don chinh minh tao');
+let rr = stOf(oBinh, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Truong team A KHONG doi duoc don team B: ' + JSON.stringify(rr));
+as('truongb'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'Truong team B KHONG doi duoc don team A');
+as('tp1'); ok(stOf(oBinh, 'Đã xác nhận').ok === false, 'Truong phong 1 KHONG doi duoc don phong 2');
+{ const x = stOf(oMai, 'Đã xác nhận'); ok(x.ok && x.unchanged, 'Truong phong 1 qua duoc cua quyen voi don phong 1: ' + JSON.stringify(x).slice(0, 120)); }
+as('mai'); rr = stOf(oNam, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Nhan vien thuong KHONG doi duoc don dong nghiep');
+as('ceo1'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'viewer (CEO chi xem) KHONG doi duoc trang thai');
+as('boss'); ok(stOf(oBinh, 'Đã xác nhận').ok, 'admin doi duoc moi don');
 console.log('ALL CRM ORDER TESTS PASSED');

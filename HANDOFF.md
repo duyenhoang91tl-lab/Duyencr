@@ -1,5 +1,9 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — QUYỀN ĐỔI TRẠNG THÁI ĐƠN CRM CHO TRƯỞNG NHÓM/BỘ PHẬN) — XONG (GAS: CẦN DEPLOY)
+- Duyên chốt: chủ đơn + admin luôn được; trưởng nhóm (`leader`) / trưởng bộ phận (`manager`) đổi được đơn TRONG phạm vi XEM của mình (`_crmScopeFor_`/`_crmCanSee_`); viewer (CEO) và nhân viên thường thì không (chỉ đơn mình tạo). Hàm mới `_crmCanChangeStatus_` dùng trong `crmOrderStatusDoPost_`. Test thêm mục 10 trong `tools/test-crm-order.js` (9 tình huống). Web không đổi (server báo lỗi quyền nếu không đủ).
+- Danh sách việc Duyên giao tiếp (làm lần lượt, mỗi việc 1 commit): ✅ quyền đơn → mã tồn 0 "Hết hàng" → Zalo "+ Thêm vào giỏ" từ kết quả tìm giá → Ticket (nút tạo từ hồ sơ khách + chuông trễ) → 7c chốt kỳ hoa hồng. Supabase để yên chờ Duyên có máy (chưa biết ngày).
+
 ## 2026-11-29 (phiên Claude — SUPABASE S1a: BẢNG CỔNG `sb_state`) — XONG (GAS: CẦN DEPLOY; chạy SQL schema mục 8)
 - ✅ **S1a XONG:** `gas_v13.js` thêm `sbBuildState_`/`sbPublishState_(force)`/`sbPublishStateNow` — ghi 1 dòng `sb_state` (id=1: mode, stale, dirty_count, care_full_ok, care_delta_ok, ord_read, updated_at) mỗi khi cổng đổi: `sbSetMode_` (1 lần ở cuối), `_sbSetReadOn_/Off_`, `sbMarkStale_`, dirty 0→>0 (các lần thêm dirty sau KHÔNG gọi mạng), xoá dirty sau resync. Best-effort: lỗi publish không ném lỗi, ghi `SB_STATE_PUB_ERR` (hiện ở `sbStatus_().statePubErr`). Bỏ qua nếu nội dung không đổi (`SB_STATE_HASH`). `care_*_ok` = đúng điều kiện `_sbCareListGate_` (mode=read, không STALE, không dirty, công tắc đọc bật).
 - `supabase/schema.sql` mục 8: bảng `sb_state` (RLS bật, không policy). `tools/test-supabase-state.js` mới (+ `test-supabase-dual.js` bỏ qua POST vào `sb_state`). Cả 10 test supabase đều xanh; `split-gas --check` OK.

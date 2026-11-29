@@ -25290,7 +25290,17 @@ function crmOrderStockRetryDoPost_(d) {
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi chay lai tru kho: ' + (err && err.message || err) }); }
 }
-// POST crmOrderStatus {token, orderId, status, note?}: admin đổi mọi đơn; tài khoản khác chỉ đơn mình tạo. Ghi statusAt/statusBy/statusNote (lý do huỷ ở statusNote).
+// Quyền ĐỔI trạng thái đơn (Duyên chốt 29/11: "chủ đơn + admin luôn được; trưởng nhóm/trưởng bộ phận được đổi đơn trong phạm vi của mình"):
+// admin = mọi đơn | người tạo đơn = đơn mình tạo | vai trò leader (trưởng nhóm) / manager (trưởng bộ phận) = đơn nằm trong phạm vi XEM của họ (_crmScopeFor_).
+// KHÔNG mở cho viewer (CEO chỉ xem) và nhân viên thường (chỉ đơn mình tạo).
+function _crmCanChangeStatus_(user, o) {
+  var base = _roleBase_(user.role);
+  if (base === 'admin') return true;
+  if (String(o.createdBy || '').toLowerCase() === String(user.username || user.name || '').toLowerCase()) return true;
+  if (base === 'leader' || base === 'manager') { try { return _crmCanSee_(_crmScopeFor_(user), o); } catch (e) { return false; } }
+  return false;
+}
+// POST crmOrderStatus {token, orderId, status, note?}: quyền theo _crmCanChangeStatus_ (admin / chủ đơn / trưởng nhóm-bộ phận trong phạm vi). Ghi statusAt/statusBy/statusNote (lý do huỷ ở statusNote).
 function crmOrderStatusDoPost_(d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
@@ -25301,7 +25311,7 @@ function crmOrderStatusDoPost_(d) {
       for (var i = 0; i < all.length; i++) if (String(all[i].orderId) === id) { idx = i; break; }
       if (idx < 0) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
       var o = all[idx], who = String(a.user.username || a.user.name || '');
-      if (_roleBase_(a.user.role) !== 'admin' && String(o.createdBy).toLowerCase() !== who.toLowerCase()) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao.' });   // CEO/viewer chi xem; Truong team/phong xem duoc nhung CHUA duoc doi don cua team (cho Duyen chot)
+      if (!_crmCanChangeStatus_(a.user, o)) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao hoac don thuoc pham vi nhom/phong cua ban (truong nhom/truong phong).' });   // CEO/viewer chi xem; Truong team/phong xem duoc nhung CHUA duoc doi don cua team (cho Duyen chot)
       if (String(o.status) === to) return jsonOut_({ ok: true, unchanged: true, order: o });   // bấm 2 lần cùng trạng thái: không lỗi, không ghi
       var err = _crmStatusCheck_(o.status, to, note); if (err) return jsonOut_({ ok: false, error: err });
       // Hủy/Hoàn đơn có dùng điểm → hoàn lại điểm TRƯỚC khi đổi trạng thái (lỗi thật thì dừng, trạng thái giữ nguyên; đã hoàn tác tay rồi/không thấy dòng = bỏ qua).
