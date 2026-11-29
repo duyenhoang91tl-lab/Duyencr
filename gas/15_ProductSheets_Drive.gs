@@ -848,6 +848,15 @@ function orgOverview_(p) {
   return jsonOut_(out);
 }
 // Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan thang nay, bo qua cache. Gui dong log cho nguoi sua.
+// Chay tay trong Apps Script Editor: do thoi gian tung buoc Bao cao L/E (storeCaseReport) cho thang nay, doc dong log "storeCase timing". Gui dong do cho Claude de toi uu dung cho cham.
+function xemThoiGianStoreCase() {
+  var today = _vnYmd_(new Date()), f = { dateFrom: today.substring(0, 8) + '01', dateTo: today };
+  var full = buildStoreCaseReport_(Object.assign({ fresh: true, acctFresh: true }, f));
+  var cached = buildStoreCaseReport_(Object.assign({ fresh: true }, f));
+  var lite = buildStoreCaseReport_(Object.assign({ fresh: true, noAcct: true }, f));
+  Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
+  return { full: full.timing, cached: cached.timing, lite: lite.timing };
+}
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());
   var r = JSON.parse(orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }).getContent());

@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TỐI ƯU BÁO CÁO L/B/DOCK: ĐỌC FILE KẾ TOÁN) — XONG, ĐÃ PUSH (GAS tự deploy; web Ctrl+F5) — CẦN ĐO THẬT
+- ĐỀ BÀI Duyên: "tiếp tục tối ưu báo cáo" sau khi E đã bỏ đối chiếu KT.
+- PHÁT HIỆN THÊM (từ code): Báo cáo L LUÔN gửi `fresh:'1'` (để thấy ngay cột R cửa hàng vừa điền) và `fresh` cũng bỏ cache file KT → MỖI LẦN mở L đều đọc lại TOÀN BỘ tab file kế toán. Cache cũ lại là `cache.put` thường (60s, tối đa 100KB) nên file nhiều tab thường không lưu được.
+- ✅ (1) `acctFresh` tách khỏi `fresh`: `fresh` chỉ lấy lại TRANG TÍNH CỬA HÀNG; file KT dùng cache chunk `acct_codes_v4` (`_cachePutBig_`, 180s). Excel đối soát (js/61) gửi `acctFresh:'1'` để lấy ngay. Hệ quả: kế toán vừa ghi mã thì tối đa ~3 phút sau L mới hiện "đã ghi". (2) Báo cáo B (js/11 dòng ~41) và Dock (js/38) gửi `noAcct:'1'` — chỉ dùng `rows` (`_srMergeStoreIntoBySale_`), không dùng đối chiếu. (3) `storeCaseReport` trả thêm `timing{sheetMs, acctMs, acctFromCache, acctTabs, rows, totalMs}` + hàm chạy tay `xemThoiGianStoreCase` trong Apps Script (log "storeCase timing").
+- ⏳ CHỜ Duyên: chạy `xemThoiGianStoreCase` (Apps Script Editor → chọn hàm → Run → xem Execution log) và gửi dòng log; nếu `sheetMs` (trang tính cửa hàng) hoặc `acctMs` lần đầu vẫn lớn thì tối ưu đúng bước đó (KHÔNG tối ưu mò).
+- Test: `tools/test-store-acct-check.js` thêm ca cache/acctFresh/timing; `test-store-acct-money|rows` thêm 2 hàm cache vào danh sách hàm nạp.
+
 ## 2026-11-30 (phiên Claude — BÁO CÁO TỔNG QUAN: TRẢ NGAY SỐ LIỆU GẦN NHẤT + LÀM NÓNG BẰNG NHỊP TIM) — XONG (GAS tự deploy + Ctrl+F5; CHƯA đo trên máy thật)
 - ĐỀ BÀI Duyên: "xử lý báo cáo load nhanh ko lỗi". Số đo trước đó (HANDOFF mục trên): ấm 51–59 s, NGUỘI ước 90–100 s (sát giới hạn 100 s Cloudflare ⇒ 524).
 - NGUYÊN NHÂN GỐC: `orgOverview_` tính LẠI TỪ ĐẦU mỗi khi cache 5 phút hết (chậm vì đọc Base/Pos + tính KPI nhiều bước), nên người mở ra sau >5 phút luôn phải chờ 50–100 s hoặc gặp lỗi 524. Tối ưu từng bước (các mục trước) đã giảm nhưng không thể bảo đảm < 100 s lúc nguội.
