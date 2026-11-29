@@ -299,8 +299,10 @@ function _taMedian_(arr) {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 // pos (tuy chon) = ket qua posMetrics_ da co san: lay don huy/hoan tu do (cung so voi Bao cao G) thay vi goi G lan nua.
-function buildTeamMetrics_(from, to, pos) {
+function buildTeamMetrics_(from, to, pos, timing) {
   var warnings = [], people = {};
+  var _tm0 = Date.now();   // do thoi gian tung buoc (chi ghi khi co `timing`, vd orgOverview_) — khong doi ket qua
+  function _tk(label) { var n = Date.now(); if (timing) timing[label] = n - _tm0; _tm0 = n; }
   var pkeyTM = _salePersonKeyFn_();   // KHOP SALE: KPI Sale (Pos/Base), KPI Pancake, don huy, CS them KH co the goi CUNG 1 nguoi bang cac ten khac nhau -> gom ve 1 nguoi
   function P(name) {
     var k = pkeyTM(name); if (!k) return null;
@@ -326,6 +328,7 @@ function buildTeamMetrics_(from, to, pos) {
       q.pctCommit = (q.commit && q.commit > 0) ? Math.round(q.revenue / q.commit * 1000) / 10 : null;
     });
   } catch (e1) { warnings.push('Không đọc được KPI Sale: ' + e1.message); }
+  _tk('kpiSale');
   try {
     var k2 = buildKpiReport_(from, to, []);
     var tcW = {};   // tong (ty le chot x tuong tac) de tinh trung binh co trong so khi 1 nguoi co nhieu ten tren Pancake
@@ -338,16 +341,19 @@ function buildTeamMetrics_(from, to, pos) {
       // KHONG con lay doanh thu/so don tu Pancake khi Pos chua co (Duyen chot 2026-10-12: bao cao tinh tu Pos; Base chi check nguoc cho don GHEP/TACH, viec do nam trong buildSalesReportB_). Pancake chi cho chi so hoi thoai (tongTT/sdtMangVe/tyLeChot).
     });
   } catch (e2) { warnings.push('Không đọc được KPI Pancake: ' + e2.message); }
+  _tk('kpiPancake');
   if (pos && pos.total && pos.total.failedOrders !== null && pos.total.failedOrders !== undefined) {
     (pos.bySale || []).forEach(function(r) { if (!r.failedOrders) return; var p = P(r.name); if (p) p.failedOrders += _taNum_(r.failedOrders); });   // chi nguoi CO don huy/hoan, giong G (khong tao them nguoi chi co doanh thu)
   } else try {
     var k3 = buildFailedOrderReport_({ dateFrom: from, dateTo: to, sale: [], nguon: [], marketer: [], sanPham: '' });
     (k3.bySale || []).forEach(function(r) { var p = P(r.name); if (p) p.failedOrders += _taNum_(r.orders); });
   } catch (e3) { warnings.push('Không đọc được báo cáo đơn thất bại: ' + e3.message); }
+  _tk('failedOrders');
   try {
     var k4 = buildCareLeadReport_({ dateFrom: from, dateTo: to, cs: [] });
     (k4.byCS || []).forEach(function(r) { var p = P(r.name); if (p) p.careLeads += _taNum_(r.count); });
   } catch (e4) { warnings.push('Không đọc được báo cáo CS thêm KH: ' + e4.message); }
+  _tk('careLeads');
   return { list: Object.keys(people).map(function(k) { return people[k]; }), warnings: warnings };
 }
 // Cham diem 0-100 + xep loai. Diem = trung binh co trong so cua cac thanh phan CO DU LIEU (khong phat nguoi thieu 1 nguon so lieu).
@@ -728,10 +734,11 @@ function orgOverview_(p) {
   var days = Math.max(1, Math.round((Date.parse(effTo + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000) + 1);
   // Chi so Pos (don huy/hoan + don theo ngay tung nguoi) lay qua posMetrics_ DUNG CHUNG (P0d) — 1 lan doc Pos thay vi tu goi B/G rieng. Doanh thu/so don/KPI van tu KPI Sale (Base), KHONG doi.
   var dailySkipped = days > 93, daily = {}, posWarn = [];
-  var pos = null;
+  var pos = null, tmOrg = {}, _tO0 = Date.now();   // tmOrg = ms tung buoc (tra ve o `timing`, ghi Logger) — de tim buoc gay 524 (Cloudflare cho Apps Script >100 s)
   try { pos = posMetrics_({ from: from, to: to, parts: dailySkipped ? ['failed'] : ['revenue', 'failed'], withDaily: !dailySkipped }); } catch (eP) { posWarn.push('Không đọc được chỉ số Pos: ' + eP.message); }
+  tmOrg.posMetrics = Date.now() - _tO0;
   if (pos) posWarn = posWarn.concat(pos.warnings || []);
-  var m = buildTeamMetrics_(from, to, pos && pos.ok ? pos : null), sc = scoreTeam_(m.list), warnings = m.warnings.concat(posWarn);
+  var m = buildTeamMetrics_(from, to, pos && pos.ok ? pos : null, tmOrg), sc = scoreTeam_(m.list), warnings = m.warnings.concat(posWarn);
   var people = sc.people, byKey = {};
   people.forEach(function(x) { byKey[nkOrg(x.name)] = x; });
   // Don theo ngay tung nguoi (chi khi ky <= 93 ngay de payload gon)
@@ -791,8 +798,17 @@ function orgOverview_(p) {
   var out = { ok: true, from: from, to: to, days: days, generatedAt: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'),
     company: _orgAgg_(people, days), depts: deptOut, teams: teamOut, people: people, deptList: deptList, saleDepts: saleDeptsCfg.raw, dailySkipped: dailySkipped, warnings: warnings,
     note: 'Phòng = cài đặt riêng ở nút “Cài đặt phòng” (không liên quan Online/Văn phòng/Thử việc và không ảnh hưởng thưởng). Một người thuộc nhiều team thì được tính ở cả các team đó (tổng các team có thể lớn hơn tổng phòng/công ty). Đơn/ngày = số đơn ÷ số ngày trong kỳ (tính đến hôm nay). Điểm & xếp loại: xem quy tắc ở "AI phân tích team".' };
+  tmOrg.total = Date.now() - _tO0; out.timing = tmOrg;
+  try { Logger.log('orgOverview ' + from + '..' + to + ' ms: ' + JSON.stringify(tmOrg)); } catch (el) {}
   try { _cachePutBig_(cacheKey, JSON.stringify(out), 300); } catch (ec) {}
   return jsonOut_(out);
+}
+// Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan thang nay, bo qua cache. Gui dong log cho nguoi sua.
+function xemThoiGianOrgOverview() {
+  var today = _vnYmd_(new Date());
+  var r = JSON.parse(orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }).getContent());
+  Logger.log('orgOverview ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
+  return r.timing || null;
 }
 
 // ═══════════════════════════════════════════════════════════════

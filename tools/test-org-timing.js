@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Test `timing` cua orgOverview_ (do ms tung buoc de tim nguyen nhan 524: Cloudflare chi cho Apps Script 100 s).
+// Chay: node tools/test-org-timing.js -> "ALL ORG-TIMING TESTS PASSED". Khong goi mang/sheet that: thay cac ham DOC nang bang ham gia.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
+const handler = { get: (t, p) => (p in t ? t[p] : (p === 'then' ? undefined : new Proxy(function () {}, handler))), apply: () => new Proxy(function () {}, handler) };
+const svc = () => new Proxy(function () {}, handler);
+const logs = [];
+const ctx = { SpreadsheetApp: svc(), CacheService: svc(), PropertiesService: svc(), LockService: svc(), UrlFetchApp: svc(), Utilities: svc(), Session: svc(), DriveApp: svc(),
+  DocumentApp: svc(), ContentService: svc(), HtmlService: svc(), MailApp: svc(), ScriptApp: svc(), Logger: { log: m => logs.push(String(m)) }, console };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
+vm.runInContext(`
+  var __calls = [];
+  jsonOut_ = function(o) { return { getContent: function() { return JSON.stringify(o); } }; };
+  _cacheGetBig_ = function() { return null; }; _cachePutBig_ = function(k, v) { __calls.push('cachePut'); };
+  _vnYmd_ = function() { return '2026-11-29'; };
+  _salePersonKeyFn_ = function() { return function(n) { return String(n || '').trim().toLowerCase(); }; };
+  getCrmSS_ = function() { return { getSheetByName: function() { return null; } }; };
+  readTeams_ = function() { return []; }; readDeptList_ = function() { return []; }; readSaleDepts_ = function() { return { raw: {} }; };
+  _orgApplyDepts_ = function() {}; _orgAgg_ = function() { return { revenue: 0 }; };
+  scoreTeam_ = function(l) { return { people: l.slice() }; };
+  posMetrics_ = function() { __calls.push('pos'); return { ok: true, total: { failedOrders: 1 }, bySale: [], bySaleDay: {}, warnings: [] }; };
+  buildSaleKpiReport_ = function() { __calls.push('kpiSale'); return { rows: [{ name: 'A', revenue: 100, orders: 2 }] }; };
+  buildKpiReport_ = function() { __calls.push('kpiPk'); return { bySale: [] }; };
+  buildFailedOrderReport_ = function() { __calls.push('failed'); return { bySale: [] }; };
+  buildCareLeadReport_ = function() { __calls.push('care'); return { byCS: [] }; };
+  Utilities = { formatDate: function() { return '29/11/2026 10:00'; } };
+`, ctx);
+const r = JSON.parse(vm.runInContext("orgOverview_({ from: '2026-11-01', to: '2026-11-29' }).getContent()", ctx));
+ok(r.ok === true, 'orgOverview_ van ok: ' + JSON.stringify(r).slice(0, 200));
+ok(r.timing && typeof r.timing === 'object', 'co truong timing');
+['posMetrics', 'kpiSale', 'kpiPancake', 'failedOrders', 'careLeads', 'total'].forEach(k => ok(typeof r.timing[k] === 'number' && r.timing[k] >= 0, 'timing.' + k + ' la so ms >= 0: ' + JSON.stringify(r.timing)));
+ok(r.timing.total >= r.timing.posMetrics, 'total >= posMetrics');
+ok(logs.some(l => l.indexOf('orgOverview 2026-11-01..2026-11-29 ms:') === 0), 'ghi Logger de gui lai khi chay tay');
+ok(r.people.length === 1 && r.people[0].revenue === 100, 'ket qua cu khong doi (nguoi A doanh thu 100)');
+// buildTeamMetrics_ goi KIEU CU (3 tham so, vd teamAnalysis) van chay, khong can timing
+const m = vm.runInContext("buildTeamMetrics_('2026-11-01', '2026-11-29', null)", ctx);
+ok(m.list.length === 1 && m.list[0].revenue === 100, 'buildTeamMetrics_ 3 tham so (cach goi cu) khong doi ket qua');
+// xemThoiGianOrgOverview chay tay (bo qua cache)
+const t = vm.runInContext('xemThoiGianOrgOverview()', ctx);
+ok(t && typeof t.total === 'number', 'xemThoiGianOrgOverview tra timing');
+console.log('ALL ORG-TIMING TESTS PASSED');
