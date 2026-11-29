@@ -313,9 +313,58 @@ export async function pkChatNativeTry(request, env) {
   } catch (e) { return null; }                                       // Supabase loi -> thu GAS (khong de nguoi dung thay trang loi)
 }
 
+// ===== CUSTOMERS FULL: DOC THANG SUPABASE (S1b-2; mac dinh TAT, bat bang bien SB_NATIVE=1) =====
+// NGUYEN NHAN GOC them: moi lan keo FULL khach (~9.500 dong) di qua Apps Script mat ~3-4 giay (ca khi GAS co cache). Postgres co san ham sb_care_full()
+// (supabase/schema.sql muc 9) dung SAN dung dinh dang careObjFromRow_ cua GAS -> Worker chi DAN CHUOI, KHONG JSON.parse mang khach (Worker free ~10ms CPU).
+// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen cho GAS nhu cu): (1) SB_NATIVE=1 + du bien SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY;
+// (2) chi action=customers KHONG co since (delta van qua GAS), khong demo/adminKey; (3) token phien hop le, user khong thuoc PK_DENY_USERS;
+// (4) hang "cong" sb_state (do GAS ghi): care_full_ok=true VA updated_at moi hon SB_STATE_MAX_AGE_SEC (mac dinh 900s; nhip tim GAS 5 phut) — GAS chet/Supabase lech thi dong;
+// (5) moi loi mang/HTTP/dinh dang -> GAS. Ket qua duoc cache SB_NATIVE_TTL_SEC (mac dinh 15s, giong TTL customers) trong Cache API.
+const SB_NATIVE_PARAM_BLOCK = ['demo', 'adminKey', 'since'];
+export async function sbNativeCustomersTry(request, env, ctx) {
+  env = env || {};
+  if (request.method !== 'GET' || String(env.SB_NATIVE || '') !== '1' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  const sp = new URL(request.url).searchParams;
+  if ((sp.get('action') || '') !== 'customers') return null;
+  for (const k of SB_NATIVE_PARAM_BLOCK) if (sp.has(k)) return null;
+  const tok = sp.get('token');
+  if (!(await verifySessToken(tok, env.SESS_SECRET))) return null;
+  const who = tokenUser(tok).toLowerCase();
+  const deny = String(env.PK_DENY_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (!who || deny.indexOf(who) !== -1) return null;
+  const ttl = (parseInt(env.SB_NATIVE_TTL_SEC, 10) || 15) * 1000, maxAge = (parseInt(env.SB_STATE_MAX_AGE_SEC, 10) || 900) * 1000;
+  const out = (text, note, at) => cors(new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'x-crm-cache': note, 'x-crm-at': String(at) } }));
+  const cache = caches.default, ck = new Request(cacheKeyUrl(request.url) + '&_sbnative=1', { method: 'GET' });
+  try {
+    const hit = await cache.match(ck);
+    if (hit) { const at = parseInt(hit.headers.get('x-crm-at') || '0', 10); if (at && Date.now() - at < ttl) return out(await hit.text(), 'NATIVE-HIT', at); }
+    const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/';
+    const hdr = { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY };
+    const [rs, rr] = await Promise.all([
+      fetch(base + 'sb_state?id=eq.1&select=care_full_ok,updated_at,care_status&limit=1', { headers: hdr }),
+      fetch(base + 'rpc/sb_care_full', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, hdr), body: '{}' })
+    ]);
+    if (!rs.ok || !rr.ok) return null;
+    const st = (await rs.json())[0];
+    // Cong phai MO va MOI. Doc gate SAU/CUNG LUC voi du lieu: gate dong luc nay -> bo, GAS lo.
+    if (!st || st.care_full_ok !== true) return null;
+    const upd = Date.parse(st.updated_at || '');
+    if (!upd || Date.now() - upd > maxAge) return null;
+    const rows = (await rr.text()).trim();
+    if (rows.charAt(0) !== '[' || rows.charAt(rows.length - 1) !== ']') return null;   // khong phai mang JSON
+    const text = '{"rows":' + rows + ',"careStatus":' + JSON.stringify(st.care_status == null ? null : st.care_status) + '}';
+    if (text.length > MAX_CACHE_BYTES) return null;
+    const now = Date.now();
+    const put = cache.put(ck, new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + Math.ceil(ttl / 1000), 'x-crm-at': String(now) } }));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(put.catch(() => {})); else await put.catch(() => {});
+    return out(text, 'NATIVE', now);
+  } catch (e) { return null; }
+}
+
 export async function handle(request, env, ctx) {
   if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }));
   if (new URL(request.url).pathname === PK_WEBHOOK_PATH) return pancakeWebhook(request, env || {});
+  const sbn = await sbNativeCustomersTry(request, env, ctx); if (sbn) return sbn;   // customers FULL doc thang Supabase (neu SB_NATIVE=1 va cong mo)
   const nat = await pkChatNativeTry(request, env); if (nat) return nat;   // hop thu Pancake doc thang Supabase (neu PK_NATIVE=1), khong tinh han muc UrlFetch cua GAS
   const gas = env && env.GAS_URL;
   if (!gas) return cors(jsonRes({ error: 'Worker chua cau hinh bien GAS_URL.' }, 500));

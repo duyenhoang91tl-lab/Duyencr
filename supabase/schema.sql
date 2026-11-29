@@ -475,7 +475,16 @@ create or replace function sb_care_full() returns jsonb language sql stable secu
 $$;
 
 -- Chặn anon/authenticated (Supabase mặc định cấp quyền cho 2 vai này trên mọi object public). Chỉ service_role (GAS/Worker) được dùng.
-revoke all on care_obj_v from anon, authenticated;
-revoke all on function sb_care_full() from anon, authenticated;
-revoke all on function sb_safe_jsonb(text, jsonb) from anon, authenticated;
+-- Bọc DO + kiểm tra role tồn tại: workflow deploy-supabase chạy file này trên Postgres TRẦN (không có role anon/authenticated) để kiểm cú pháp.
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on care_obj_v from %I', r);
+      execute format('revoke all on function sb_care_full() from %I', r);
+      execute format('revoke all on function sb_safe_jsonb(text, jsonb) from %I', r);
+    end if;
+  end loop;
+end $$;
 
