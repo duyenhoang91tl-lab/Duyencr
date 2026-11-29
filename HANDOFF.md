@@ -1,9 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
-## 2026-11-29 (phiên Claude — TỒN KHO SẢN XUẤT LẤY THẲNG TỪ LINK DRIVE) — ĐANG LÀM, phiên khác ĐỪNG làm trùng
+## 2026-11-29 (phiên Claude — TỒN KHO SẢN XUẤT LẤY THẲNG TỪ LINK DRIVE) — XONG
 - ĐỀ BÀI Duyên (29/11 15:02): xác nhận ô "Cuối kỳ" TRỐNG = tồn 0; "kho sản xuất lấy trực tiếp từ link cho mình" (file .xlsx Pos trên Drive). ⚠ Repo công khai: KHÔNG ghi link/ID file thật vào code, test, tài liệu.
-- ✅ **BƯỚC 1/2 XONG (GAS, khối 24_TonKho):** POST `tonKhoLink` {khoId, op: info|preview|sync|off, link, auto}. Link lưu ở KhoCauHinh `link:<khoId>`; gắn/đổi link + bật/tắt tự cập nhật = admin, leader chỉ xem trước/lấy theo link đã lưu. Trigger `tonKhoLinkTick` mỗi giờ, CHỈ ghi khi dữ liệu file đổi (giữ số CRM đã trừ). Chốt an toàn không ghi gì: không có dòng, >50% ô trống, tên kho trong file khác, file thiếu >50% mặt hàng của kho (kho ≥20 mã). `tonKhoImport_` tách lõi `_tonkhoImportApply_` (kết quả không đổi). Test mới `tools/test-tonkho-link.js`; đối chiếu file thật: 282 mã, 42 ô trống → 0, tổng 133.678, khớp 100% thư viện xlsx. Chưa chạy trên Apps Script thật.
-- ➡️ **BƯỚC KẾ TIẾP (2/2):** `js/46-fn-kho.js` — Nhập Excel coi ô trống = 0 + nút "🔗 Lấy từ link"; bump ?v; kiểm tra trình duyệt.
+- ✅ **1/2 GAS (khối 24_TonKho):** POST `tonKhoLink` {khoId, op: info|preview|sync|off, link, auto}. Link lưu ở KhoCauHinh `link:<khoId>`; gắn/đổi link + bật/tắt tự cập nhật = admin, leader chỉ xem trước/lấy theo link đã lưu. Trigger `tonKhoLinkTick` mỗi giờ, CHỈ ghi khi dữ liệu file đổi (giữ số CRM đã trừ). Chốt an toàn không ghi gì: không có dòng, >50% ô trống, tên kho trong file khác, file thiếu >50% mặt hàng của kho (kho ≥20 mã). `tonKhoImport_` tách lõi `_tonkhoImportApply_` (kết quả không đổi). Test `tools/test-tonkho-link.js`.
+- ✅ **2/2 Web (`js/46-fn-kho.js` ?v=20261129a):** nút "🔗 Lấy từ link" (xem trước → xác nhận → lấy; trạng thái lần lấy gần nhất; tắt tự cập nhật); "📥 Nhập Excel" ô trống = 0 + cảnh báo khi quá nửa trống. docs/KHO-TRU-TON.md thêm mục.
+- Kiểm: 519 file test xanh; file thật 282 mã, 42 trống → 0, tổng 133.678; trình duyệt (máy tính + điện thoại) chạy web + code GAS thật trên sheet giả, không lỗi trang. CHƯA chạy trên Apps Script / Drive thật.
+- ⏳ **DUYÊN CẦN LÀM (sau khi lên main, chờ deploy GAS tự động):** Ctrl+F5 → 📦 Tồn kho → (nếu chưa có) ⚙ Quản lý kho tạo kho tên đúng "KHO SẢN XUẤT" → 🔗 Lấy từ link → dán link → Xem trước → Lấy số tồn. Nếu báo không mở được file: chia sẻ file cho tài khoản chạy CRM.
+- [ ] Việc kế tiếp (chờ Duyên đồng ý): mã tồn 0 đang hiện "Còn hàng" khi chưa đặt mức cảnh báo → đổi thành "Hết hàng".
 
 ## 2026-11-29 (phiên Claude — 3 VIỆC CÒN LẠI: TÀI KHOẢN TEST ĐỎ → SỬA/XOÁ CÔNG VIỆC TRONG ĐƠN KÊNH → CHUÔNG KHI VIỆC XONG)
 - ĐỀ BÀI Duyên (29/11 14:36): "Ok xử lý tiếp" 3 việc còn lại. Phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.

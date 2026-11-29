@@ -51,7 +51,7 @@ const setv = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
   ok(qa(d, '.tk-row').length === 3, 'render 3 mat hang');
   ok(!d.querySelector('.tk-name img'), 'XSS: ten hang khong tao the img');
   ok(qa(d, '[data-tk-edit]').length === 3, 'nhan vien thay nut Sua');
-  ok(q(d, '#tk-new').style.display === 'none' && q(d, '#tk-imp').style.display === 'none' && q(d, '#tk-manage').style.display === 'none', 'nhan vien khong thay Them/Nhap Excel/Quan ly kho');
+  ok(q(d, '#tk-new').style.display === 'none' && q(d, '#tk-imp').style.display === 'none' && q(d, '#tk-manage').style.display === 'none' && q(d, '#tk-link').style.display === 'none', 'nhan vien khong thay Them/Nhap Excel/Lay link/Quan ly kho');
   ok(qa(d, '.tk-row.low').length === 1 && /sắp hết/.test(q(d, '.tk-row.low').textContent), 'canh bao sap het (B2: 2 <= 5)');
   // tìm kiếm không dấu + lọc sắp hết
   setv(w, q(d, '#tk-q'), 'quan'); ok(qa(d, '.tk-row').length === 1 && /B2/.test(q(d, '.tk-row').textContent), 'tim "quan" khong dau ra Quan');
@@ -98,6 +98,44 @@ const setv = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
   ok(/khác kho đang chọn/.test(q(d, '#tk-prev').innerHTML) && !q(d, '#tk-d-ok').disabled, 'canh bao ten kho trong file khac kho dang chon');
   click(w, q(d, '#tk-d-ok')); await sleep(30); const ic = t.calls.filter(x => x.action === 'tonKhoImport').pop();
   ok(ic && ic.body.khoId === 'K1' && ic.body.mode === 'set' && ic.body.items.length === 2, 'gui import dung kho/che do/so dong');
+  // ô "Cuối kỳ" trống = 0 (Duyên chốt 29/11)
+  const pb = w._tkParseSheet([['Mã hàng', 'Tên hàng', 'Cuối kỳ'], ['E1', 'a', ''], ['E2', 'b', '  '], ['E3', 'c'], ['E4', 'd', 4], ['E5', 'e', 'abc']]);
+  ok(pb.blank === 3 && pb.items.map(x => x.ton).join() === '0,0,0,4,abc', 'o trong = 0, chu giu nguyen de server bo qua: ' + JSON.stringify(pb));
+
+  // Lấy từ link — leader: dùng link đã lưu, không thấy ô link
+  const LINFO = { link: 'https://docs.google.com/x', auto: true, at: '2026-11-29T01:00:00Z', by: 'he-thong', checkedAt: '2026-11-29T02:00:00Z', result: { total: 5, created: 0, updated: 2, unchanged: 3, blank: 1 }, error: '' };
+  const PREV = { ok: true, blocked: '', preview: { total: 5, blank: 1, created: 1, changed: 2, toZero: 1, unchanged: 2, invalid: 0, notInFile: 0, samples: [{ maHang: '<b>A1</b>', before: 10, after: 0 }] } };
+  let blocked = '';
+  const linkSrv = info => (a, b) => a !== 'tonKhoLink' ? null : b.op === 'info' ? { ok: true, info } : b.op === 'preview' ? Object.assign({}, PREV, { blocked }) :
+    b.op === 'off' ? { ok: true, info: Object.assign({}, info, { auto: false }) } : { ok: true, info: Object.assign({}, info, { by: 'trang' }), result: info.result || LINFO.result, warning: '' };
+  const linkCalls = () => t.calls.filter(x => x.action === 'tonKhoLink');
+  w.__respond = linkSrv(LINFO);
+  ok(q(d, '#tk-link').style.display !== 'none', 'leader thay nut Lay tu link');
+  click(w, q(d, '#tk-link')); await sleep(20);
+  ok(!q(d, '#tk-url') && !q(d, '#tk-auto') && !q(d, '#tk-d-off') && /đang BẬT/.test(q(d, '#tk-lstat').textContent) && /tự động/.test(q(d, '#tk-lstat').textContent), 'leader: chi xem trang thai');
+  ok(q(d, '#tk-d-ok').disabled && !q(d, '#tk-d-prev').disabled, 'phai xem truoc roi moi lay');
+  click(w, q(d, '#tk-d-prev')); await sleep(20);
+  ok(!q(d, '#tk-d-ok').disabled && /1 mã về 0/.test(q(d, '#tk-prev').textContent) && !q(d, '#tk-prev b b'), 'xem truoc (ma hang duoc escape)');
+  let asked = ''; w.confirm = m => { asked = m; return false; }; click(w, q(d, '#tk-d-ok')); await sleep(20);
+  ok(/ghi đè/.test(asked) && !linkCalls().some(x => x.body.op === 'sync'), 'khong dong y -> khong ghi');
+  w.confirm = () => true; const nLoad = t.calls.filter(x => x.action === 'tonKho').length; click(w, q(d, '#tk-d-ok')); await sleep(30);
+  let sc = linkCalls().pop(); ok(sc.body.op === 'sync' && sc.body.khoId === 'K1' && !('link' in sc.body) && !('auto' in sc.body) && /Đã cập nhật/.test(q(d, '#tk-res').textContent) && t.calls.filter(x => x.action === 'tonKho').length === nLoad + 1, 'leader lay: khong gui link/auto, tai lai ton');
+  blocked = 'File có quá nửa ô trống'; click(w, q(d, '#tk-d-prev')); await sleep(20); ok(q(d, '#tk-d-ok').disabled && /quá nửa/.test(q(d, '#tk-prev').textContent), 'bi chan -> khong cho lay'); blocked = '';
+
+  // admin: gắn link, mặc định bật tự cập nhật khi chưa có link; đổi link phải xem trước lại
+  t = boot('admin', 'admin'); await t.w.openKhoModal(); await sleep(20); ({ w, d } = t);
+  w.__respond = linkSrv({ link: '', auto: false });
+  click(w, q(d, '#tk-link')); await sleep(20);
+  ok(q(d, '#tk-url') && q(d, '#tk-auto').checked && !q(d, '#tk-d-prev').disabled && /chưa gắn link/.test(q(d, '#tk-lstat').textContent) && q(d, '#tk-d-off').style.display === 'none', 'admin: form gan link');
+  setv(w, q(d, '#tk-url'), ' https://docs.google.com/spreadsheets/d/abc '); click(w, q(d, '#tk-d-prev')); await sleep(20); ok(!q(d, '#tk-d-ok').disabled, 'xem truoc ok');
+  setv(w, q(d, '#tk-url'), 'https://docs.google.com/spreadsheets/d/khac'); ok(q(d, '#tk-d-ok').disabled, 'doi link -> phai xem truoc lai');
+  click(w, q(d, '#tk-d-prev')); await sleep(20); click(w, q(d, '#tk-d-ok')); await sleep(30);
+  sc = linkCalls().pop(); ok(sc.body.op === 'sync' && sc.body.link === 'https://docs.google.com/spreadsheets/d/khac' && sc.body.auto === true, 'admin gui link + auto: ' + JSON.stringify(sc.body));
+  w.__respond = linkSrv(LINFO); click(w, q(d, '#tk-d-x')); click(w, q(d, '#tk-link')); await sleep(20);
+  ok(q(d, '#tk-url').value === LINFO.link && q(d, '#tk-d-off').style.display !== 'none', 'mo lai: dien san link, co nut Tat');
+  click(w, q(d, '#tk-d-off')); await sleep(20); ok(linkCalls().pop().body.op === 'off' && !q(d, '#tk-auto').checked && /đang tắt/.test(q(d, '#tk-lstat').textContent), 'tat tu cap nhat');
+  w.__respond = a => a === 'tonKhoLink' ? { error: 'Unknown action' } : null; click(w, q(d, '#tk-d-x')); click(w, q(d, '#tk-link')); await sleep(20);
+  ok(/Unknown action/.test(q(d, '#tk-lstat').textContent) && q(d, '#tk-d-prev').disabled, 'server cu / loi -> bao, khong cho bam'); w.__respond = null;
 
   // 5) Admin: quản lý kho — staff không trùng leader
   t = boot('admin', 'admin'); await t.w.openKhoModal(); await sleep(20); ({ w, d } = t);
