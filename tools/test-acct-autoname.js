@@ -9,8 +9,8 @@ function mk(form, existing) {
   const ctx = { accounts, toasts, console, gsUrl: 'x', _acctOpen: {}, _acctEditing: '', _authAccount: null,
     _aval: id => form[id] == null ? '' : form[id], _acctCollectNames: () => form.names || [], _roleBaseOf: r => r === 'cskh' ? 'cs' : r,
     _findAccount: u => accounts.find(a => a.username.toLowerCase() === u.toLowerCase()), _teamOf: () => null, document: { querySelectorAll: () => [] },
-    pushUsers: async () => { pushed++; return {}; }, toast: m => toasts.push(m), logAudit() {}, _acctKey: u => String(u).toLowerCase(), renderAcctModal() {}, _renderAuthHeader() {} };
-  vm.createContext(ctx); vm.runInContext(grab('15-fn-hidelogin.js', 'addAccount'), ctx); return ctx;
+    pushUsers: async () => { pushed++; return {}; }, toast: m => toasts.push(m), uiConfirm: async () => true, logAudit() {}, _acctKey: u => String(u).toLowerCase(), renderAcctModal() {}, _renderAuthHeader() {} };
+  vm.createContext(ctx); vm.runInContext(grab('15-fn-hidelogin.js', '_pwWeak_') + '\n' + grab('15-fn-hidelogin.js', 'addAccount'), ctx); return ctx;
 }
 (async () => {
   let c = mk({ 'acct-username': 'cskh01', 'acct-password': '12345678', 'acct-role': 'cs', names: [] });

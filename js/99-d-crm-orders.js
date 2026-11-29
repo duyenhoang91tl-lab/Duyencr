@@ -1,14 +1,15 @@
 // ════════════════════════════════════════════════════════════════════
 //  ĐƠN CRM — bước 3/4: tab "🧾 Đơn CRM" liệt kê + xem chi tiết các đơn CRM tự lên (sheet riêng "Đơn CRM").
 //  Backend: GAS crmOrders (gas/35_CrmOrder.gs). Phạm vi xem do SERVER quyết theo cấp bậc (trả `scope`): all (admin/CEO) | dept (trưởng phòng) | team (trưởng team) | own (còn lại).
-//  Xem + ĐỔI TRẠNG THÁI/HUỶ (GAS crmOrderStatus, 4a). Tạo đơn = js/99-d-crm-order.js (bước 2/4); in/trừ kho/dùng điểm = 4b–4d (chưa làm).
+//  Xem + ĐỔI TRẠNG THÁI/HUỶ (GAS crmOrderStatus, 4a). Tạo đơn = js/99-d-crm-order.js (bước 2/4). Kho (4c-2): hiện `stock` server trả sau khi đổi trạng thái;
+//  admin bấm "Chạy lại trừ kho" (GAS crmOrderStockRetry) cho đơn bị giữ / lúc đó kho tắt — server tự chống trừ 2 lần. In đơn (4d): nút "🖨 In đơn" mở cửa sổ phiếu đơn (_croPrintHtml) rồi gọi in.
 //  Đường đi trạng thái ở client CHỈ để hiện nút đúng; server (CRM_ORDER_FLOW_) mới là chỗ quyết định + kiểm quyền (admin hoặc người tạo).
 //  Mọi số tiền lấy từ server (đã tự tính lại), client KHÔNG tính lại tiền.
 //  Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'crmorders' trong js/29.
 // ════════════════════════════════════════════════════════════════════
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
-var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'' };
+var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{} };
 function _croTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _croPad(n){ return (n < 10 ? '0' : '') + n; }
 function _croYmd(d){ return d.getFullYear() + '-' + _croPad(d.getMonth() + 1) + '-' + _croPad(d.getDate()); }
@@ -59,6 +60,81 @@ function _croMoneyHtml(o){
   h += row('Còn thiếu', _croVnd(o.due), true, Number(o.due) > 0 ? '#c0392b' : '');
   return '<div style="max-width:340px;margin-left:auto">' + h + '</div>';
 }
+// Kết quả kho server trả (`stock`) → câu tiếng Việt. Trả { text, warn } hoặc null.
+var _CRO_STOCK_OK = ['Đã xác nhận', 'Đang giao', 'Đã giao'];
+function _croStockInfo(st){
+  if (!st || !st.status) return null;
+  var n = Number(st.lines) || 0, unk = (st.unknown && st.unknown.length) ? ' Mã không thuộc kho nào (bỏ qua): ' + st.unknown.join(', ') + '.' : '';
+  if (st.status === 'off') return { text: 'Kho: đang TẮT trừ kho — tồn kho không đổi.', warn: false };
+  if (st.status === 'already') return { text: 'Kho: đơn đã trừ trước đó (' + n + ' dòng) — không trừ lần 2.', warn: false };
+  if (st.status === 'held') return { text: '⚠ Kho GIỮ đơn, CHƯA trừ: ' + ((st.reasons || []).join('; ') || 'không rõ lý do') + '.', warn: true };
+  if (st.status === 'no_stock') return { text: 'Kho: không có dòng nào thuộc kho đang theo dõi — không trừ.' + unk, warn: !!unk };
+  if (st.status === 'deducted'){
+    var sh = (st.shortage && st.shortage.length) ? ' ⚠ Thiếu tồn: ' + [].concat(st.shortage).join('; ') + '.' : '';
+    return { text: '✓ Kho: đã trừ ' + n + ' dòng.' + sh + unk, warn: !!(sh || unk) };
+  }
+  if (st.status === 'returned') return { text: '✓ Kho: đã cộng trả ' + n + ' dòng.', warn: false };
+  if (st.status === 'none') return { text: 'Kho: đơn chưa trừ nên không phải cộng trả.', warn: false };
+  return { text: 'Kho: ' + st.status, warn: true };
+}
+function _croIsAdmin(){ try { return !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin'); } catch(e){ return false; } }
+function _croStockHtml(o){
+  var info = _croStockInfo(_cro.stock[o.orderId]), canRetry = _croIsAdmin() && _CRO_STOCK_OK.indexOf(String(o.status)) > -1;
+  var h = info ? '<div style="font-size:12px;margin-top:6px;word-break:break-word;' + (info.warn ? 'color:#b45309;font-weight:600' : '') + '">' + _croEsc(info.text) + '</div>' : '';
+  if (canRetry) h += '<div style="margin-top:6px"><button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croStockRetry(this.dataset.id)" title="Dùng khi đơn bị giữ (thiếu mã, combo chưa khai báo…) hoặc lúc xác nhận kho đang tắt. Đơn đã trừ sẽ không bị trừ lần 2."' + (_cro.busy ? ' disabled' : '') + '>🔁 Chạy lại trừ kho</button></div>';
+  return h;
+}
+async function _croStockRetry(id){
+  if (_cro.busy || !_croIsAdmin()) return;
+  var q = 'Chạy lại trừ kho cho đơn ' + id + '?';
+  var okc = (typeof uiConfirm === 'function') ? await uiConfirm(q) : (typeof confirm === 'function' ? confirm(q) : true);
+  if (!okc || _cro.busy) return;
+  _cro.busy = true; _cro.msg = ''; _croRenderList();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderStockRetry', token:_croTok(), orderId:id }) }), d = await r.json();
+    if (d && d.ok && d.stock) _cro.stock[id] = d.stock;
+    else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không chạy được trừ kho (GAS chưa deploy crmOrderStockRetry?).');
+  } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
+  _cro.busy = false; _croRenderList();
+}
+// ── IN ĐƠN (4d): phiếu gửi theo đơn — chỉ thông tin khách cần (KHÔNG in ghi chú nội bộ, sale, nguồn, thẻ). Khổ giấy chọn ở hộp thoại in.
+function _croPrintHtml(o){
+  var E = _croEsc, money = function(v){ return _croVnd(v); }, st = String(o.status || 'Mới');
+  var addr = [o.address, o.ward, o.district, o.province].filter(function(x){ return x && String(x).trim(); }).join(', ');
+  var rows = (o.items || []).map(function(i, k){
+    return '<tr><td class="c">' + (k + 1) + '</td><td>' + E(i.name || '') + (i.code ? ' <small>[' + E(i.code) + ']</small>' : '') + (i.note ? '<br><small>' + E(i.note) + '</small>' : '') + '</td><td class="c">' + (Number(i.qty) || 0) + '</td><td class="r">' + money(i.price) + '</td><td class="r">' + money(i.amount) + '</td></tr>';
+  }).join('');
+  var line = function(l, v, b){ return '<tr' + (b ? ' class="b"' : '') + '><td>' + l + '</td><td class="r">' + v + '</td></tr>'; };
+  var sum = line('Tạm tính', money(o.gross));
+  var disc = (Number(o.itemDiscount) || 0) + (Number(o.orderDiscount) || 0); if (disc) sum += line('Giảm giá', '-' + money(disc));
+  if (Number(o.tax)) sum += line('Thuế', money(o.tax));
+  if (Number(o.pointsUsed)) sum += line('Dùng ' + Number(o.pointsUsed) + ' điểm', '-' + money(o.pointsDiscount));
+  if (Number(o.shipFee)) sum += line('Phí vận chuyển', money(o.shipFee));
+  if (Number(o.surcharge)) sum += line('Phụ thu', money(o.surcharge));
+  sum += line('Tổng cộng', money(o.total), true);
+  if (Number(o.paid)) sum += line('Đã chuyển khoản', money(o.paid));
+  sum += line('CÒN PHẢI THU', money(o.due), true);
+  var kv = function(l, v){ return v && String(v).trim() ? '<div><b>' + l + ':</b> ' + E(v) + '</div>' : ''; };
+  return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + E(o.orderId) + '</title><style>' +
+    '@page{margin:8mm}body{font:13px/1.45 Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0;padding:12px}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:8px}' +
+    '.it th,.it td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}.c{text-align:center!important}.r{text-align:right!important;white-space:nowrap}.sum{max-width:320px;margin-left:auto}.sum td{padding:2px 6px}.sum tr.b td{font-weight:bold;border-top:1px solid #000;font-size:14px}' +
+    '.void{border:3px solid #000;text-align:center;font-size:20px;font-weight:bold;padding:4px;margin:8px 0}.note{margin-top:10px;white-space:pre-wrap;border:1px dashed #000;padding:6px}.bar{margin-bottom:10px}@media print{.bar{display:none}body{padding:0}}</style></head><body>' +
+    '<div class="bar"><button onclick="window.print()">🖨 In</button> <button onclick="window.close()">Đóng</button></div>' +
+    '<h1>ĐƠN HÀNG ' + E(o.orderId) + '</h1><div>' + E(_croDmyHm(o.createdAt)) + '</div>' +
+    (st === 'Hủy' || st === 'Hoàn' ? '<div class="void">ĐƠN ĐÃ ' + (st === 'Hủy' ? 'HUỶ' : 'HOÀN') + ' — KHÔNG GỬI</div>' : '') +
+    '<div style="margin-top:8px">' + kv('Người nhận', o.recvName || o.custName) + kv('Điện thoại', o.recvPhone || o.phone) + kv('Địa chỉ', addr) + kv('Đơn vị vận chuyển', o.carrier) + kv('Mã vận đơn', o.shipCode) + kv('Ngày giao dự kiến', o.expectedDate) + '</div>' +
+    '<table class="it"><thead><tr><th class="c">#</th><th>Sản phẩm</th><th class="c">SL</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<table class="sum"><tbody>' + sum + '</tbody></table>' +
+    (o.printNote ? '<div class="note"><b>Ghi chú:</b> ' + E(o.printNote) + '</div>' : '') + '</body></html>';
+}
+function _croPrint(id){
+  var o = ((_cro.data && _cro.data.orders) || []).filter(function(x){ return x.orderId === id; })[0]; if (!o) return;
+  var w = null; try { w = window.open('', '_blank'); } catch(e){}
+  if (!w){ _cro.msg = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.'; _croRenderList(); return; }
+  w.document.open(); w.document.write(_croPrintHtml(o)); w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 300);
+}
 function _croStatusHtml(o){
   var cur = String(o.status || 'Mới'), next = _CRO_FLOW[cur] || [], pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
   var h = '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px"><b>Trạng thái: ' + _croEsc(cur) + '</b>' +
@@ -70,11 +146,11 @@ function _croStatusHtml(o){
   else h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + next.map(function(to){ var bad = to === 'Hủy' || to === 'Hoàn';
     return '<button class="btn sm" data-id="' + _croEsc(o.orderId) + '" data-to="' + _croEsc(to) + '" onclick="_croAskStatus(this.dataset.id,this.dataset.to)" style="' + (bad ? 'color:#c0392b;border-color:#c0392b' : '') + '"' + (_cro.busy ? ' disabled' : '') + '>' + (bad ? '' : '→ ') + _croEsc(to) + '</button>'; }).join('') + '</div>';
   if (_cro.msg && _cro.sel === o.orderId) h += '<div style="font-size:12px;font-weight:600;margin-top:6px">' + _croEsc(_cro.msg) + '</div>';
-  return h + '</div>';
+  return h + _croStockHtml(o) + '</div>';
 }
 function _croDetailHtml(o){
   var addr = [o.address, o.ward, o.district, o.province].filter(function(x){ return x && String(x).trim(); }).join(', ');
-  var h = '<div style="padding:8px 12px 12px;border-top:1px solid var(--border);background:var(--bg2,transparent)">' + _croStatusHtml(o) + _croItemsHtml(o.items) + '<div style="margin-top:8px">' + _croMoneyHtml(o) + '</div>' +
+  var h = '<div style="padding:8px 12px 12px;border-top:1px solid var(--border);background:var(--bg2,transparent)">' + _croStatusHtml(o) + '<div style="text-align:right;margin-bottom:6px"><button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croPrint(this.dataset.id)">🖨 In đơn</button></div>' + _croItemsHtml(o.items) + '<div style="margin-top:8px">' + _croMoneyHtml(o) + '</div>' +
     '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">' +
     _croBlock('Khách hàng', _croKv('Tên', o.custName) + _croKv('SĐT', o.phone) + _croKv('Giới tính', o.gender) + _croKv('Email', o.email) + _croKv('Sinh nhật', o.birthday)) +
     _croBlock('Nhận hàng', _croKv('Người nhận', o.recvName) + _croKv('SĐT nhận', o.recvPhone) + _croKv('Địa chỉ', addr) + _croKv('Ngày dự kiến', o.expectedDate) + _croKv('ĐVVC', o.carrier) + _croKv('Mã vận đơn', o.shipCode)) +
@@ -155,6 +231,7 @@ async function _croSetStatus(id, to, note){
     if (d && d.ok && d.order){
       var l = (_cro.data && _cro.data.orders) || [];
       for (var k = 0; k < l.length; k++) if (l[k].orderId === id){ var keep = l[k]; l[k] = Object.assign({}, keep, d.order, { items: (d.order.items && d.order.items.length) ? d.order.items : keep.items }); break; }
+      if (d.stock) _cro.stock[id] = d.stock;
       _cro.pend = null; _cro.msg = d.unchanged ? 'Đơn đã ở trạng thái "' + to + '" rồi.' : '✓ Đã chuyển sang "' + to + '".' + _croPtsMsg(d);
     } else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không đổi được trạng thái (GAS chưa deploy crmOrderStatus?).');
   } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
