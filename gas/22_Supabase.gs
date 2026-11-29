@@ -251,6 +251,9 @@ function sbPublishState_(force) {
     var h = JSON.stringify(st);
     if (!force && pr.getProperty('SB_STATE_HASH') === h) return true;
     st.updated_at = new Date().toISOString();
+    if (force) {   // nhip tim / chay tay: kem careStatus (cay trang thai CS, nam trong Settings cua Sheets) de Worker dung cho customers FULL
+      try { var cst = readCareStatus_(getCrmSS_()); if (cst) st.care_status = cst; } catch (eCs) {}
+    }
     sb_('POST', 'sb_state?on_conflict=id', [st], { Prefer: 'resolution=merge-duplicates,return=minimal' });
     pr.setProperty('SB_STATE_HASH', h);
     pr.deleteProperty('SB_STATE_PUB_ERR');
@@ -260,6 +263,22 @@ function sbPublishState_(force) {
     return false;
   }
 }
+// Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
+var SB_HEARTBEAT_MINUTES_ = 5;
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } }
+function installSbHeartbeatTrigger_() {
+  var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
+  if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';
+  ScriptApp.newTrigger('sbNhipTimTick_').timeBased().everyMinutes(SB_HEARTBEAT_MINUTES_).create();
+  return 'Da tao trigger sbNhipTimTick_ chay moi ' + SB_HEARTBEAT_MINUTES_ + ' phut.';
+}
+function removeSbHeartbeatTrigger_() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sbNhipTimTick_') { ScriptApp.deleteTrigger(t); n++; } });
+  return 'Da go ' + n + ' trigger sbNhipTimTick_.';
+}
+function sbNhipTimCaiTrigger() { Logger.log(installSbHeartbeatTrigger_()); }
+function sbNhipTimGoTrigger()  { Logger.log(removeSbHeartbeatTrigger_()); }
 // Chay tay / trigger nhip tim: ep ghi lai dong sb_state (de Worker thay "du lieu cong con song").
 function sbPublishStateNow() { var ok = sbPublishState_(true); Logger.log(JSON.stringify({ ok: ok, state: sbBuildState_(), err: PropertiesService.getScriptProperties().getProperty('SB_STATE_PUB_ERR') || null })); }
 

@@ -23,11 +23,15 @@ const ctx = {
     net.posts.push({ url, body: JSON.parse(o.payload), prefer: o.headers.Prefer });
     return { getResponseCode: () => 201, getContentText: () => '', getAllHeaders: () => ({}) };
   } },
-  SB_DIRTY_MAX_: 300
+  SB_DIRTY_MAX_: 300,
+  getCrmSS_: () => ({}), readCareStatus_: () => ctxCare.v,
+  ScriptApp: { _t: [], getProjectTriggers() { return this._t; }, deleteTrigger(t) { this._t = this._t.filter(x => x !== t); },
+    newTrigger(fn) { const self = this; return { timeBased: () => ({ everyMinutes: m => ({ create: () => { self._t.push({ getHandlerFunction: () => fn, m }); } }) }) }; } }
 };
+const ctxCare = { v: { a: 1 } };
 vm.createContext(ctx);
-vm.runInContext(['var SB_PUB_SUSPEND_ = false;', 'var SB_DIRTY_MAX_ = 300;', ...['sbCfg_', 'sb_', 'sbMode_', 'sbStaleInfo_', 'sbMarkStale_', 'sbDirtyList_', 'sbMarkDirty_', 'sbBuildState_', 'sbPublishState_',
-  'sbStatus_', 'sbSetMode_', '_sbSetReadOn_', '_sbSetReadOff_', 'sbCareListStatus_'].map(n => { try { return fnSrc(n); } catch (e) { return 'function ' + n + '(){return {};}'; } })].join('\n'), ctx);
+vm.runInContext(['var SB_PUB_SUSPEND_ = false; var SB_HEARTBEAT_MINUTES_ = 5;', 'var SB_DIRTY_MAX_ = 300;', ...['sbCfg_', 'sb_', 'sbMode_', 'sbStaleInfo_', 'sbMarkStale_', 'sbDirtyList_', 'sbMarkDirty_', 'sbBuildState_', 'sbPublishState_',
+  'sbNhipTimTick_', 'installSbHeartbeatTrigger_', 'removeSbHeartbeatTrigger_', 'sbStatus_', 'sbSetMode_', '_sbSetReadOn_', '_sbSetReadOff_', 'sbCareListStatus_'].map(n => { try { return fnSrc(n); } catch (e) { return 'function ' + n + '(){return {};}'; } })].join('\n'), ctx);
 const last = () => net.posts[net.posts.length - 1];
 
 // 1) chua publish gi -> bat write: 1 lan publish, mode=write, cong dong
@@ -77,4 +81,14 @@ ok(!props.SB_STATE_PUB_ERR, 'publish lai ok thi xoa loi');
 // 8) chua cau hinh -> khong goi mang
 delete props.SUPABASE_URL; const n0 = net.posts.length; ctx.sbPublishState_(true);
 ok(net.posts.length === n0, 'khong cau hinh -> khong goi');
+// 9) nhip tim: force kem care_status; publish thuong KHONG kem (khong ghi de cot do); nhip tim luon ghi du hash khong doi
+delete props.SB_STATE_HASH; props.SUPABASE_URL = 'https://x.supabase.co';
+const np = net.posts.length; ctx.sbNhipTimTick_();
+ok(net.posts.length === np + 1 && JSON.stringify(last().body[0].care_status) === '{"a":1}', 'nhip tim kem care_status');
+ctx.sbNhipTimTick_(); ok(net.posts.length === np + 2, 'nhip tim ghi lai du noi dung khong doi (de updated_at moi)');
+ctxCare.v = null; ctx.sbNhipTimTick_(); ok(!('care_status' in last().body[0]), 'careStatus null -> khong ghi de cot (giu ban cu)');
+ctx.sbMarkStale_('lai'); ok(!('care_status' in last().body[0]), 'publish thuong khong kem care_status');
+// 10) trigger nhip tim: cai 1 lan, khong nhan doi, go duoc
+ok(/Da tao/.test(ctx.installSbHeartbeatTrigger_()) && /da ton tai/.test(ctx.installSbHeartbeatTrigger_()) && ctx.ScriptApp._t.length === 1, 'cai trigger 1 lan');
+ok(/Da go 1/.test(ctx.removeSbHeartbeatTrigger_()) && ctx.ScriptApp._t.length === 0, 'go trigger');
 console.log('ALL SB_STATE TESTS PASSED');

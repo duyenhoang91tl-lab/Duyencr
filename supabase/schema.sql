@@ -422,4 +422,60 @@ create table if not exists sb_state (
   ord_read       boolean not null default false,
   updated_at     timestamptz default now()
 );
+alter table sb_state add column if not exists care_status jsonb;   -- cay trạng thái CS (Settings.careStatus) do nhịp tim GAS ghi, để Worker trả kèm customers FULL
 alter table sb_state enable row level security;
+
+-- 9) care_obj_v + sb_care_full() — S1b: Cloudflare Worker lấy `customers` FULL thẳng từ Supabase (1 lệnh RPC, KHÔNG qua Apps Script).
+--    NGUYÊN NHÂN GỐC thiết kế dạng view/hàm SQL: Worker free chỉ có ~10ms CPU, parse + map ~9.500 dòng bằng JS sẽ vượt -> để Postgres dựng
+--    sẵn ĐÚNG định dạng careObjFromRow_ của GAS (camelCase, nickZalos/custom/zaloPhones là JSON, tag lấy từ custom.tag) rồi Worker chỉ
+--    dán chuỗi (không JSON.parse). Test đối chiếu từng dòng với careObjFromRow_: tools/test-supabase-view.js.
+--    JSON hỏng/rỗng -> giá trị mặc định (giống try/catch trong GAS), không làm cả truy vấn lỗi.
+create or replace function sb_safe_jsonb(t text, dflt jsonb) returns jsonb language plpgsql immutable as $$
+begin
+  if t is null or btrim(t) = '' then return dflt; end if;
+  return t::jsonb;
+exception when others then
+  return dflt;
+end $$;
+
+create or replace view care_obj_v with (security_invoker = on) as
+select
+  c.phone                              as "phone",
+  coalesce(c.status, '')               as "status",
+  coalesce(c.zalo, '')                 as "zalo",
+  coalesce(c.cs, '')                   as "cs",
+  coalesce(c.note, '')                 as "note",
+  coalesce(c.schedules, '')            as "schedules",
+  coalesce(c.sched_goi, '')            as "schedGoi",
+  coalesce(c.sched_goi_note, '')       as "schedGoiNote",
+  coalesce(c.sched_sp, '')             as "schedSP",
+  coalesce(c.sched_sp_note, '')        as "schedSPNote",
+  coalesce(c.sched_cs, '')             as "schedCS",
+  coalesce(c.sched_cs_note, '')        as "schedCSNote",
+  coalesce(c.sched_hen, '')            as "schedHen",
+  coalesce(c.sched_hen_note, '')       as "schedHenNote",
+  coalesce(c.updated, '')              as "updated",
+  coalesce(c.kh_status, '')            as "khStatus",
+  sb_safe_jsonb(c.nick_zalos, '[]'::jsonb)  as "nickZalos",
+  coalesce(c.birthday, '')             as "birthday",
+  sb_safe_jsonb(c.zalo_set_by, 'null'::jsonb) as "zaloSetBy",
+  coalesce(c.name, '')                 as "name",
+  case when jsonb_typeof(sb_safe_jsonb(c.custom, '{}'::jsonb)) in ('object', 'array') then sb_safe_jsonb(c.custom, '{}'::jsonb) else '{}'::jsonb end as "custom",   -- GAS: typeof [] === 'object' nen mang van GIU NGUYEN
+  case when jsonb_typeof(sb_safe_jsonb(c.custom, '{}'::jsonb)) = 'object'
+        and sb_safe_jsonb(c.custom, '{}'::jsonb) -> 'tag' is not null
+        and (sb_safe_jsonb(c.custom, '{}'::jsonb) -> 'tag') not in ('null'::jsonb, '""'::jsonb, '0'::jsonb, 'false'::jsonb)
+       then sb_safe_jsonb(c.custom, '{}'::jsonb) -> 'tag' #>> '{}' else '' end as "tag",
+  case when jsonb_typeof(sb_safe_jsonb(c.zalo_phones, '[]'::jsonb)) = 'array' then sb_safe_jsonb(c.zalo_phones, '[]'::jsonb) else '[]'::jsonb end as "zaloPhones"
+from care_data c
+where c.phone is not null and c.phone <> '';
+
+-- Cả mảng khách (sắp theo phone như sbReadCareAll_) trong 1 giá trị jsonb: không dính giới hạn 1000 dòng/lần của PostgREST.
+create or replace function sb_care_full() returns jsonb language sql stable security invoker as $$
+  select coalesce(jsonb_agg(to_jsonb(v) order by v."phone"), '[]'::jsonb) from care_obj_v v
+$$;
+
+-- Chặn anon/authenticated (Supabase mặc định cấp quyền cho 2 vai này trên mọi object public). Chỉ service_role (GAS/Worker) được dùng.
+revoke all on care_obj_v from anon, authenticated;
+revoke all on function sb_care_full() from anon, authenticated;
+revoke all on function sb_safe_jsonb(text, jsonb) from anon, authenticated;
+
