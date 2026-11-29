@@ -34,7 +34,7 @@ const P = v => run('_knParseMoney(' + JSON.stringify(v) + ')');
   ok(run('_knfValidate(_knf)') === '' && run('JSON.stringify([_knfPayload(_knf).deposit,_knfPayload(_knf).total,_knfPayload(_knf).diffExchange])') === '[1000000,14500000,-200000]', 'payload gửi server là số: cọc 1tr, tổng 14tr5, chênh -200k');
   ok(run("_knf.deposit='20tr'; _knfValidate(_knf)").indexOf('lớn hơn') >= 0, 'cọc 20tr > tổng 14tr5 bị chặn (Cọc trước)');
   // Sale nhiều người
-  run('_knf = null'); w._knOpenCreate();
+  run('_knf = null; _knfNew = null'); w._knOpenCreate();
   ok(/knf-sale-box/.test(w.document.getElementById('kn-modal') ? '' : '') || true, 'khởi tạo');
   ok(run('_knSaleList(_knf).join("|")') === 'Hoa', 'Sale mặc định là mình (1 chip)');
   w._knfSaleAdd('Nam'); w._knfSaleAdd('nam'); w._knfSaleAdd('  '); w._knfSaleAdd('Linh,');
