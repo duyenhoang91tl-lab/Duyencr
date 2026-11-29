@@ -1,5 +1,10 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TỒN KHO SẢN XUẤT LẤY THẲNG TỪ LINK DRIVE) — ĐANG LÀM, phiên khác ĐỪNG làm trùng
+- ĐỀ BÀI Duyên (29/11 15:02): xác nhận ô "Cuối kỳ" TRỐNG = tồn 0; "kho sản xuất lấy trực tiếp từ link cho mình" (file .xlsx Pos trên Drive). ⚠ Repo công khai: KHÔNG ghi link/ID file thật vào code, test, tài liệu.
+- ✅ **BƯỚC 1/2 XONG (GAS, khối 24_TonKho):** POST `tonKhoLink` {khoId, op: info|preview|sync|off, link, auto}. Link lưu ở KhoCauHinh `link:<khoId>`; gắn/đổi link + bật/tắt tự cập nhật = admin, leader chỉ xem trước/lấy theo link đã lưu. Trigger `tonKhoLinkTick` mỗi giờ, CHỈ ghi khi dữ liệu file đổi (giữ số CRM đã trừ). Chốt an toàn không ghi gì: không có dòng, >50% ô trống, tên kho trong file khác, file thiếu >50% mặt hàng của kho (kho ≥20 mã). `tonKhoImport_` tách lõi `_tonkhoImportApply_` (kết quả không đổi). Test mới `tools/test-tonkho-link.js`; đối chiếu file thật: 282 mã, 42 ô trống → 0, tổng 133.678, khớp 100% thư viện xlsx. Chưa chạy trên Apps Script thật.
+- ➡️ **BƯỚC KẾ TIẾP (2/2):** `js/46-fn-kho.js` — Nhập Excel coi ô trống = 0 + nút "🔗 Lấy từ link"; bump ?v; kiểm tra trình duyệt.
+
 ## 2026-11-29 (phiên Claude — 3 VIỆC CÒN LẠI: TÀI KHOẢN TEST ĐỎ → SỬA/XOÁ CÔNG VIỆC TRONG ĐƠN KÊNH → CHUÔNG KHI VIỆC XONG)
 - ĐỀ BÀI Duyên (29/11 14:36): "Ok xử lý tiếp" 3 việc còn lại. Phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.
 - ✅ **ĐÃ XONG:** (1) Tài khoản test: NGUYÊN NHÂN GỐC — bản test v2 cho chat thử + tạo đơn thử nhưng KHÔNG bỏ 'tab-teamchat'/'crmorders' khỏi `_DEMO_HIDDEN_TABS_` (js/05) nên 2 màn đó vẫn bị ẩn. Đã mở lại; ẩn thêm 'kenhboard' + 'ticket' (máy chủ chưa phục vụ cho demo); js/14 tôn trọng quyền riêng admin đặt (phần giao, không mở thêm); demoMaskPhone=1 nay che cả SĐT trong Đơn CRM. Test demo (3 file) xanh, docs/TAI-KHOAN-TEST.md cập nhật. Chưa thử trên Sheet/trình duyệt thật.
