@@ -89,4 +89,22 @@ ok(get('kenhBoard', {}).orders.length === 1, 'người theo dõi thấy đúng �
 // 7) admin thấy tất cả, danh sách kênh lấy từ Settings + đơn
 tokenUser = { role: 'admin', username: 'admin', name: 'Admin' };
 ok(get('kenhBoard', {}).orders.length === 3, 'admin thấy cả 3 đơn');
+// 8) sửa từng phần không kèm Phân loại (đơn Thanh toán toàn bộ, cọc gồm ship > tổng) không bị chặn oan
+r = post('kenhSave', { refKey: 'K-full', order: Object.assign({}, form, { phanLoai: 'Thanh toán toàn bộ', total: 1000000, deposit: 1040000 }) }); ok(r.ok, 'tạo đơn thanh toán toàn bộ cọc > tổng');
+r = post('kenhUpdate', { id: r.order.id, patch: { total: 2000000, deposit: 2040000 } }); ok(r.ok && r.order.deposit === 2040000, 'sửa cả tổng lẫn cọc của đơn thanh toán toàn bộ: ' + JSON.stringify(r).slice(0, 120));
+// 9) tệp đính kèm: tải lên Drive + gắn / gỡ
+const made = []; ctx.DriveApp = { Access: { ANYONE_WITH_LINK: 'L' }, Permission: { VIEW: 'V' }, getFolderById: () => folder, getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => folder };
+const folder = { getId: () => 'FOLDER', createFile: b => { made.push(b); return { setSharing() {}, getId: () => 'FILEID' + made.length + 'abcdefgh' }; } };
+ctx.Utilities.base64Decode = s => Array.from(Buffer.from(s, 'base64')); ctx.Utilities.newBlob = (bytes, mime, name) => ({ bytes, mime, name });
+r = post('kenhUpload', { name: '../bill\u0001.jpg', mimeType: 'image/jpeg', base64: Buffer.from('abc').toString('base64') });
+ok(r.ok && r.file.name === '..bill.jpg' && r.file.url === 'https://drive.google.com/file/d/FILEID1abcdefgh/view' && made[0].mime === 'image/jpeg', 'tải ảnh lên Drive: ' + JSON.stringify(r));
+ok(!post('kenhUpload', { name: 'x.svg', mimeType: 'image/svg+xml', base64: 'YWJj' }).ok && !post('kenhUpload', { name: 'x.html', mimeType: 'text/html', base64: 'YWJj' }).ok && !post('kenhUpload', { name: 'x.jpg', mimeType: 'image/jpeg' }).ok, 'loại tệp lạ / thiếu dữ liệu bị từ chối');
+ok(!post('kenhUpload', { name: 'to.pdf', mimeType: 'application/pdf', base64: Buffer.alloc(6 * 1024 * 1024 + 1).toString('base64') }).ok && made.length === 1, 'quá 6MB bị từ chối');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', add: [{ name: 'bill.jpg', url: 'https://x/1' }, { name: 'xấu', url: 'javascript:alert(1)' }] }); ok(r.ok && r.order.transferImages.length === 1, 'gắn hình CK, bỏ link javascript:');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', add: [{ name: 'bill.jpg', url: 'https://x/1' }, { name: 'bill2.jpg', url: 'https://x/2' }] }); ok(r.order.transferImages.map(x => x.url).join() === 'https://x/1,https://x/2', 'thêm tiếp: giữ tệp cũ, không trùng');
+ok(!post('kenhAttach', { id: id1, slot: 'stage', add: [] }).ok && !post('kenhAttach', { id: id1, slot: 'attachments', add: Array.from({ length: 21 }, (_, i) => ({ url: 'https://y/' + i })) }).ok, 'mục lạ / quá 20 tệp bị từ chối');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/1' }); ok(r.ok && r.order.transferImages.length === 1 && get('kenhOrder', { id: id1 }).comments.some(c => /đã gỡ hình chuyển khoản "bill.jpg"/.test(c.text)), 'gỡ tệp + ghi dòng hệ thống');
+tokenUser = { role: 'sale', username: 'nguoila', name: 'La' };
+ok(post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/2' }).code === 'FORBIDDEN', 'người ngoài không gắn/gỡ được');
+tokenUser = null; ok(post('kenhUpload', { mimeType: 'image/jpeg', base64: 'YWJj' }).code === 'AUTH', 'chưa đăng nhập không tải lên được');
 console.log('ALL KENH GAS TESTS PASSED');

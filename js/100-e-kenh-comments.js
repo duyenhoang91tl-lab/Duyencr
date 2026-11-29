@@ -12,6 +12,7 @@ function _kncText(t){
   }).join('');
 }
 function _kncAttachHtml(list){
+  if (typeof _knFileTile === 'function'){ var t = (list || []).map(function(a){ return _knFileTile(a); }).join(''); return t ? '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">' + t + '</div>' : ''; }
   var l = (list || []).map(function(a){
     var url = _kncSafeUrl(typeof a === 'string' ? a : a && a.url), name = (a && a.name) || 'Tệp đính kèm';
     return url ? '<a href="' + _knEsc(url) + '" target="_blank" rel="noopener noreferrer" style="font-size:12px;margin-right:10px">📎 ' + _knEsc(name) + '</a>' : '';
@@ -34,7 +35,7 @@ function _knCommentsHtml(d){
     '<span style="font-size:11px;font-weight:700;color:var(--muted)">THẢO LUẬN' + (users ? ' · ' + users + ' bình luận' : '') + '</span>' +
     '<label style="font-size:11px;color:var(--muted);cursor:pointer"><input type="checkbox"' + (f.onlyUser ? ' checked' : '') + ' onchange="_kncOnly(this.checked)"> Chỉ xem bình luận</label></div>' +
     (list.map(function(c){ return _kncRow(d, c); }).join('') || '<div style="font-size:12px;color:var(--muted);padding:3px 0">Chưa có bình luận nào.</div>') +
-    '<textarea id="knc-text" rows="2" placeholder="Viết bình luận… (Ctrl+Enter để gửi)" oninput="_kncDraft().text=this.value" onkeydown="_kncKey(event)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface,#fff);color:inherit">' + _knEsc(f.text) + '</textarea>' +
+    '<textarea id="knc-text" rows="2" placeholder="Viết bình luận… (Ctrl+Enter để gửi)" oninput="_kncDraft().text=this.value" onkeydown="_kncKey(event)" onpaste="if(typeof _knPaste===\'function\')_knPaste(event,\'cmt\')" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface,#fff);color:inherit">' + _knEsc(f.text) + '</textarea>' +
     (typeof _knPickerHtml === 'function' ? _knPickerHtml('cmt') : '') +
     (f.err ? '<div style="color:#b91c1c;font-size:12px;margin-top:4px">' + _knEsc(f.err) + '</div>' : '') +
     '<div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn sm primary"' + (_knd.busy ? ' disabled' : '') + ' onclick="_kncSend()">' + (_knd.busy ? '⏳ Đang lưu…' : 'Gửi bình luận') + '</button></div></div>';

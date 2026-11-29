@@ -23,7 +23,11 @@ function makeServer(users) {
   ctx._sessUser_ = () => S.user;
   ctx.readUsers_ = () => users;
   const call = (fn, action, d) => JSON.parse(ctx[fn](action, Object.assign({}, d, { token: 't' })).getContent());
-  return { S, sheets, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
+  // Drive giả (chỉ khi test cần tải tệp)
+  const useDrive = folder => { const f = Object.assign({ getId: () => 'FOLDER' }, folder);
+    ctx.DriveApp = { Access: { ANYONE_WITH_LINK: 'L' }, Permission: { VIEW: 'V' }, getFolderById: () => f, getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => f };
+    ctx.Utilities.base64Decode = s => Array.from(Buffer.from(s, 'base64')); ctx.Utilities.newBlob = (bytes, mime, name) => ({ bytes, mime, name }); };
+  return { S, sheets, useDrive, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
 }
 
 function makeKenhWorld() {

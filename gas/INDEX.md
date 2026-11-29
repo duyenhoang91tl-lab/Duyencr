@@ -164,6 +164,6 @@ Tìm nhanh: `node tools/split-gas.js --where <tên hàm>`
 - Hằng/biến: `CRMORDER_SECTION_`, `SH_CRM_ORDER_`, `CRM_ORDER_HEADERS_`, `CRM_ORDER_GET_ACTIONS_`, `CRM_ORDER_POST_ACTIONS_`, `CRM_ORDER_FLOW_`, `CRM_ORDER_MAX_ITEMS_`, `CRM_STOCK_PREFIX_`, `SH_VT_PROP`, `VT_PROP_HEADERS`, `VT_PROP_MAX_PENDING`
 
 ## 36_CrmStage.gs
-- Hàm: `_kenhIsAdmin_`, `_kenhMe_`, `_kenhList_`, `_kenhJsonArr_`, `_kenhRead_`, `_kenhRowOf_`, `_kenhAppend_`, `_kenhWrite_`, `_kenhOrderObj_`, `_kenhNextId_`, `_kenhMaBoDem_`, `_kenhNormalize_`, `_kenhAccess_`, `_kenhSysComment_`, `_kenhWho_`, `_kenhLoadAll_`, `_kenhChannels_`, `kenhDoGet_`, `_kenhTaskObj_`, `_kenhCmtObj_`, `kenhDoPost_`
-- Hằng/biến: `CRMSTAGE_SECTION_`, `SH_KENH_ORDER_`, `KENH_ORDER_HEADERS_`, `KENH_LOG_HEADERS_`, `KENH_TASK_HEADERS_`, `KENH_CMT_HEADERS_`, `KENH_STAGES_`, `KENH_FINAL_`, `KENH_PHAN_LOAI_`, `KENH_GET_ACTIONS_`, `KENH_POST_ACTIONS_`, `KENH_BOARD_LIMIT_`
+- Hàm: `_kenhIsAdmin_`, `_kenhMe_`, `_kenhList_`, `_kenhJsonArr_`, `_kenhRead_`, `_kenhRowOf_`, `_kenhAppend_`, `_kenhWrite_`, `_kenhOrderObj_`, `_kenhNextId_`, `_kenhMaBoDem_`, `_kenhNormalize_`, `_kenhAccess_`, `_kenhSysComment_`, `_kenhWho_`, `_kenhLoadAll_`, `_kenhChannels_`, `kenhDoGet_`, `_kenhTaskObj_`, `_kenhCmtObj_`, `_kenhFolder_`, `_kenhUpload_`, `kenhDoPost_`
+- Hằng/biến: `CRMSTAGE_SECTION_`, `SH_KENH_ORDER_`, `KENH_ORDER_HEADERS_`, `KENH_LOG_HEADERS_`, `KENH_TASK_HEADERS_`, `KENH_CMT_HEADERS_`, `KENH_STAGES_`, `KENH_FINAL_`, `KENH_PHAN_LOAI_`, `KENH_GET_ACTIONS_`, `KENH_POST_ACTIONS_`, `KENH_FILE_MAX_BYTES_`, `KENH_FILE_MIME_`, `KENH_BOARD_LIMIT_`
 

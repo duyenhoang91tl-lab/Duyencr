@@ -9,6 +9,7 @@
 //  Action: GET kenhBoard {token, from?, to?, kenh?, q?} | GET kenhOrder {token, id}
 //          POST kenhSave {token, refKey?, order} | kenhUpdate {token, id, patch} | kenhMove {token, id, stage, note?} | kenhComment {token, id, text}
 //                kenhTaskSave {token, id, task:{title, assignee?, dept?, dueAt?, note?}} | kenhTaskDone {token, taskId, done, note?} | kenhFollow {token, id, followers:[username]}
+//                kenhUpload {token, name, mimeType, base64} → {file:{name,url}} | kenhAttach {token, id, slot:'transferImages'|'attachments', add?:[{name,url}], remove?:url}
 //  Mã bộ đếm = "<số thứ tự trong tháng>T<mm>/<yyyy>" (vd 1036T11/2026); mã nhiệm vụ = số tăng dần (vd 100001).
 // ═══════════════════════════════════════════════════════════════
 var CRMSTAGE_SECTION_ = 1;
@@ -22,7 +23,10 @@ var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơ
 var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1 };
-var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskDone: 1, kenhFollow: 1 };
+var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1 };
+// Tep dinh kem (hinh chuyen khoan, tai lieu, anh trong binh luan): luu folder Drive 'CRM_DonKenh' (hoac Script Property KENH_FOLDER_ID), chia se 'ai co link xem' giong thu vien anh.
+var KENH_FILE_MAX_BYTES_ = 6 * 1024 * 1024, KENH_FILE_SLOTS_ = { transferImages: 'hình chuyển khoản', attachments: 'tài liệu' }, KENH_MAX_FILES_ = 20;
+var KENH_FILE_MIME_ = /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/(pdf|msword|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)))$/;
 var KENH_BOARD_LIMIT_ = 800, KENH_CMT_LIMIT_ = 300, KENH_MAX_TASKS_ = 30;
 function _kenhIsAdmin_(u) { return _roleBase_(u.role) === 'admin'; }
 function _kenhMe_(u) { return String(u.username || u.name || '').trim(); }
@@ -82,7 +86,8 @@ function _kenhNormalize_(raw, partial) {
     var a = Object.prototype.toString.call(raw[k]) === '[object Array]' ? raw[k] : [];
     v[k] = JSON.stringify(a.slice(0, 20).map(function (x) { return typeof x === 'string' ? _crmStr_(x, 500) : { name: _crmStr_(x && x.name, 200), url: _crmStr_(x && x.url, 500) }; }));
   });
-  if (v.total !== undefined && v.deposit !== undefined && v.deposit > v.total && v.phanLoai !== 'Thanh toán toàn bộ') return { error: 'Gia tri coc khong duoc lon hon tong gia tri don.' };
+  // Sua tung phan (partial) khong kem Phan loai → khong kiem o day; kenhUpdate da kiem tren don DA GOP (du 3 truong).
+  if (!partial && v.deposit > v.total && v.phanLoai !== 'Thanh toán toàn bộ') return { error: 'Gia tri coc khong duoc lon hon tong gia tri don.' };
   return { v: v };
 }
 // Quyền thao tác trên 1 đơn → { see, edit, tasks }. tasks = các việc của đơn (đã đọc sẵn) để biết người được giao.
@@ -154,9 +159,30 @@ function kenhDoGet_(action, p) {
 }
 function _kenhTaskObj_(t) { var r = {}; KENH_TASK_HEADERS_.forEach(function (h) { r[h] = t[h]; }); r.id = String(t.id); r.orderId = String(t.orderId); return r; }
 function _kenhCmtObj_(c) { return { id: String(c.id), at: c.at, by: c.by, byName: c.byName, kind: c.kind, text: c.text, attach: _kenhJsonArr_(c.attach) }; }
+function _kenhFolder_() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('KENH_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var it = DriveApp.getFoldersByName('CRM_DonKenh'), f = it.hasNext() ? it.next() : DriveApp.createFolder('CRM_DonKenh');
+  pr.setProperty('KENH_FOLDER_ID', f.getId());
+  return f;
+}
+// Tai 1 tep len Drive (CHUA gan vao don — gan bang kenhSave / kenhAttach / kenhComment). Chay NGOAI khoa de khong chan nguoi khac khi tep nang.
+function _kenhUpload_(d) {
+  var mime = String(d.mimeType || '').toLowerCase().split(';')[0].trim();
+  if (!KENH_FILE_MIME_.test(mime)) return jsonOut_({ ok: false, error: 'Chi nhan anh, PDF, Word, Excel.' });
+  if (!d.base64) return jsonOut_({ ok: false, error: 'Thieu du lieu tep.' });
+  var bytes; try { bytes = Utilities.base64Decode(String(d.base64)); } catch (e) { return jsonOut_({ ok: false, error: 'Du lieu tep khong hop le.' }); }
+  if (!bytes || !bytes.length) return jsonOut_({ ok: false, error: 'Tep rong.' });
+  if (bytes.length > KENH_FILE_MAX_BYTES_) return jsonOut_({ ok: false, error: 'Tep qua lon (toi da ' + Math.round(KENH_FILE_MAX_BYTES_ / 1048576) + 'MB).' });
+  var name = String(d.name || '').replace(/[\u0000-\u001F\/\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) || ('tep_' + Date.now());
+  var file = _kenhFolder_().createFile(Utilities.newBlob(bytes, mime, name));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return jsonOut_({ ok: true, file: { name: name, url: 'https://drive.google.com/file/d/' + file.getId() + '/view' } });
+}
 function kenhDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
+    if (action === 'kenhUpload') return _kenhUpload_(d);
     return _khoWithLock_(function () {
       var user = a.user, who = _kenhWho_(user), now = new Date(), nowMs = now.getTime(), sc = _crmScopeFor_(user), all = _kenhLoadAll_();
       var findOrder = function (id) { return all.orders.rows.filter(function (x) { return x.id === String(id || ''); })[0]; };
@@ -187,6 +213,24 @@ function kenhDoPost_(action, d) {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen sua don nay.', code: 'FORBIDDEN' });
         o2.followers = _kenhList_(Object.prototype.toString.call(d.followers) === '[object Array]' ? d.followers.join(',') : d.followers).join(', ').slice(0, 600); o2.updatedAt = nowMs;
         _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o2); return jsonOut_({ ok: true, order: _kenhOrderObj_(o2) });
+      }
+      if (action === 'kenhAttach') {   // them / go tep cua don: gop tren du lieu MOI NHAT trong khoa → 2 nguoi cung them khong de mat tep cua nhau
+        if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen sua don nay.', code: 'FORBIDDEN' });
+        var slot = String(d.slot || ''); if (!KENH_FILE_SLOTS_.hasOwnProperty(slot)) return jsonOut_({ ok: false, error: 'Loai tep dinh kem khong hop le.' });
+        var cur = _kenhJsonArr_(o2[slot]), urlOf = function (x) { return String(typeof x === 'string' ? x : (x && x.url) || ''); }, have = {}, added = 0, removed = '';
+        var rm = String(d.remove || '');
+        if (rm) cur = cur.filter(function (x) { if (urlOf(x) !== rm) return true; removed = (x && x.name) || 'tệp'; return false; });
+        cur.forEach(function (x) { have[urlOf(x)] = 1; });
+        (Object.prototype.toString.call(d.add) === '[object Array]' ? d.add : []).forEach(function (x) {
+          var url = _crmStr_(x && x.url, 500); if (!/^https?:\/\//i.test(url) || have[url]) return;
+          have[url] = 1; added++; cur.push({ name: _crmStr_(x.name, 200), url: url });
+        });
+        if (cur.length > KENH_MAX_FILES_) return jsonOut_({ ok: false, error: 'Toi da ' + KENH_MAX_FILES_ + ' tep moi muc.' });
+        if (!added && !removed) return jsonOut_({ ok: true, unchanged: true, order: _kenhOrderObj_(o2) });
+        o2[slot] = JSON.stringify(cur); o2.updatedAt = nowMs; _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o2);
+        if (added) sys(o2.id, 'đã thêm ' + added + ' ' + KENH_FILE_SLOTS_[slot]);
+        if (removed) sys(o2.id, 'đã gỡ ' + KENH_FILE_SLOTS_[slot] + ' "' + removed + '"');
+        return jsonOut_({ ok: true, order: _kenhOrderObj_(o2) });
       }
       if (action === 'kenhUpdate') {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen sua don nay.', code: 'FORBIDDEN' });

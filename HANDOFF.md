@@ -64,9 +64,9 @@
 
 ## 2026-11-28 (phiên Claude — LÀM NỐT CÁC VIỆC DANG DỞ: CỘT BẢNG KH → ĐIỂM ĐƠN CRM → ĐƠN CÁC KÊNH B3-B8 → MÀN CAM KẾT KPI)
 - ĐỀ BÀI Duyên (28/11 20:11): "Làm tiếp các bước còn dang dở". 4 việc trên đã dừng >5 tiếng, phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.
-- ✅ **ĐÃ XONG:** (1/4) Danh sách KH mặc định 7 cột. (2/4) Điểm tích/trừ trên web đơn CRM. (3/4) Đơn các kênh B3 tạo nhiệm vụ, B4 chi tiết đơn, B5 công việc, B6 thảo luận. (4/4) Màn cam kết KPI: phiên khác đã làm.
-- 🔧 **ĐANG LÀM:** Đơn các kênh B7: ảnh/tệp đính kèm.
-- ➡️ **BƯỚC KẾ TIẾP:** B7 → B8. Đã nâng trần scriptTags 134→137 sau khi gộp main (B6 + js/99-f-crm-order-pick của phiên khác = 135 > 134 làm đỏ test ngân sách, chặn deploy web; lý do ghi trong tools/test-budget.js). Việc 'CRM đơn giản' bước 3 còn để sau.
+- ✅ **ĐÃ XONG:** (1/4) Danh sách KH mặc định 7 cột. (2/4) Điểm tích/trừ trên web đơn CRM. (3/4) Đơn các kênh B3–B7 (tạo, chi tiết, công việc, thảo luận, ảnh/tệp đính kèm — B7 có sửa GAS, workflow tự deploy sau khi push). (4/4) Màn cam kết KPI: phiên khác đã làm.
+- 🔧 **ĐANG LÀM:** Đơn các kênh B8: thông báo + KB.
+- ➡️ **BƯỚC KẾ TIẾP:** B8 → kiểm tra cuối. Việc 'CRM đơn giản' bước 3 còn để sau.
 
 ## 2026-11-28 (phiên Claude — SỬA 4 TEST ĐỎ CÓ SẴN TRÊN MAIN)
 - ĐỀ BÀI Duyên: "Tiếp" → xử lý test-demo-scope, test-team-daily-revenue, test-team-bonus-ui, test-srb-filter-menu (mỗi file một bước, push ngay).
@@ -112,9 +112,9 @@
 - [x] **B4 XONG (đã push)** `js/100-c-kenh-detail.js`: trang chi tiết (← Quay lại, thanh giai đoạn, thất bại bắt buộc lý do, sửa đơn qua hộp B3 chỉ gửi trường đã đổi, người theo dõi, thời gian từng giai đoạn). Test tools/test-kenh-detail-ui.js (server thật qua tools/kenh-test-world.js).
 - [x] **B5 XONG (đã push)** `js/100-d-kenh-tasks.js`: công việc trong đơn (nút 💰 Giao check tiền, giao người + bộ phận + hạn, quá hạn tô đỏ, đánh dấu xong kèm ghi chú, mở lại). Nâng trần jsBytes 3.600.000→3.650.000 (tools/test-budget.js; lý do: B5–B8 thêm ~30 KB). Test tools/test-kenh-tasks-ui.js.
 - [x] **B6 XONG (đã push)** `js/100-e-kenh-comments.js`: thảo luận trong đơn (dòng hệ thống + bình luận, Ctrl+Enter gửi, lọc chỉ bình luận, chỉ cho bấm link http/https). scriptTags 134/134. Test tools/test-kenh-comments-ui.js.
-- [ ] **B7** Ảnh/tệp đính kèm (hình chuyển khoản, tài liệu, ảnh trong bình luận) — tái dùng cách upload Drive của thư viện ảnh.
+- [x] **B7 XONG (đã push)** `js/100-f-kenh-files.js` + GAS `kenhUpload`/`kenhAttach`: hình chuyển khoản, tài liệu (khi tạo đơn và ở trang chi tiết), ảnh trong bình luận (chọn tệp hoặc Ctrl+V). Tệp ở thư mục Drive CRM_DonKenh, ai có link thì xem được (giống thư viện ảnh). Sửa lỗi B1: sửa cùng lúc tổng + cọc của đơn 'Thanh toán toàn bộ' bị chặn oan. Test tools/test-kenh-files-ui.js + test-kenh-gas.js.
 - [ ] **B8** Thông báo (chuông) khi được giao công việc / có bình luận; KB `docs/crm-kb/17-don-kenh.md` + dòng định tuyến trong 00-READ-FIRST.
-- 🔧 **ĐANG LÀM:** B7 (ảnh/tệp đính kèm).
+- 🔧 **ĐANG LÀM:** B8 (thông báo + tài liệu KB).
 - ➡️ **BƯỚC KẾ TIẾP:** B3 → B4 → B5 → B6 → B7 → B8. B2 đã có: tab `kenhboard` (menu nhóm Hồ sơ, sau 'Đơn hàng'), hàm dùng chung `_knGet/_knPost/_knModal/_knModalClose/_knEsc/_knVnd/_knDmyHm/_knAgo/_knStageColor`, điểm nối B3 = định nghĩa `function _knOpenCreate()` (nút "＋ Tạo nhiệm vụ" gọi nó), B4 = `function _knOpenDetail(id)` (bấm thẻ gọi nó); sau khi lưu/đổi dữ liệu gọi `_knLoad()` để bảng tải lại. ⚠ Mỗi file js mới phải thêm thẻ `<script>` vào index.html SAU dòng js/100-a và nạp TRƯỚC khi dùng (thứ tự a→b→c…). NGÂN SÁCH: `tools/test-budget.js` đã NÂNG trần (jsGzip 1.180.000, scriptTags 134) cho 7 file js/100-* của tính năng này — thêm quá nữa thì phải nâng tiếp + ghi lý do. Test dist cần `npm i --no-save jsdom@24 terser@5 clean-css@5` (cài CÙNG LÚC) rồi `node tools/build-dist.js`. B1 đã có đủ API cho cả bảng/chi tiết/việc/bình luận; phiên khác chỉ cần gọi: GET kenhBoard {token,from,to,kenh,q} trả {stages, channels:[{name,count}], stageCount, orders[thẻ]}; GET kenhOrder {token,id} trả {order, canEdit, isAdmin, me, log, tasks, comments}; POST kenhSave/kenhUpdate/kenhMove/kenhComment/kenhTaskSave/kenhTaskDone/kenhFollow (chi tiết đầu khối `36_CrmStage`). Kênh mặc định lấy từ Settings key `kenhBanList` (phân cách bằng dấu phẩy/xuống dòng) + các kênh đã có đơn. GAS: workflow tự deploy (không nhắc deploy). Test: `node tools/test-kenh-gas.js`.
 
 ## 2026-11-28 (phiên Claude — ĐƠN CRM TÍCH ĐIỂM + HỦY/HOÀN TRỪ ĐIỂM, KHÔNG ÂM) — XONG (GAS bước 1: CẦN DEPLOY GAS; web bước 2 đã có trên main do phiên khác làm: Ctrl+F5)

@@ -8,7 +8,7 @@
 var _knf = null, _knfNew = null;   // _knf = form đang mở (tạo mới hoặc sửa); _knfNew = nháp tạo mới
 function _knfMyName(){ try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || ''); } catch(e){ return ''; } }
 function _knfBlank(){
-  return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', followers:[], refKey:'', busy:false, err:'' };
+  return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', followers:[], transferImages:[], attachments:[], refKey:'', busy:false, err:'' };
 }
 // Người dùng đang hoạt động (danh sách tài khoản đã tải sẵn của app) → dùng cho Sale bán / Người theo dõi / Người được giao.
 function _knPeople(){
@@ -81,6 +81,8 @@ function _knfHtml(){
     lab('Tổng giá trị đơn (không ship)', false, money('total')) +
     lab('Giá trị chênh đơn đổi', false, money('diffExchange')) +
     lab('Mô tả', false, area('description', 2), true) +
+    // Sửa đơn: tệp đính kèm thêm / gỡ ngay ở trang chi tiết, không nằm trong hộp này.
+    (f.editId || typeof _knPickerHtml !== 'function' ? '' : ['transferImages', 'attachments'].map(function(k){ return '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">' + KNF_TITLES[k] + _knPickerHtml('f:' + k) + '</div>'; }).join('')) +
     (f.editId ? '' : '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">Người theo dõi<div id="knf-follow">' + _knfFollowHtml() + '</div></div>') + '</div>' +
     '<div id="knf-err" style="color:#b91c1c;font-size:12px;min-height:18px;margin-top:8px">' + E(f.err) + '</div>' +
     '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="_knfCancel()">Huỷ</button><button id="knf-save" class="btn primary" onclick="_knfSave()"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? (f.editId ? '⏳ Đang lưu…' : '⏳ Đang tạo…') : (f.editId ? 'Lưu' : 'Tạo nhiệm vụ')) + '</button></div></div>';
@@ -108,10 +110,11 @@ async function _knfSave(){
   f.err = _knfValidate(f);
   if (f.err){ _knfRender(); return; }
   if (f.editId) return _knfSaveEdit(f);
+  if (typeof _knUploading === 'function' && (_knUploading('f:transferImages') || _knUploading('f:attachments'))){ f.err = '⏳ Đợi tải ảnh / tệp xong rồi bấm tạo.'; _knfRender(); return; }
   if (!f.refKey) f.refKey = 'kn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   f.busy = true; _knfRender();
   var d = null, err = '';
-  try { d = await _knPost('kenhSave', { refKey:f.refKey, order:_knfPayload(f) }); }
+  try { d = await _knPost('kenhSave', { refKey:f.refKey, order:Object.assign(_knfPayload(f), { transferImages:(f.transferImages || []).slice(), attachments:(f.attachments || []).slice() }) }); }
   catch(e){ err = 'Lỗi kết nối: ' + (e && e.message || e) + '. Bấm "Tạo nhiệm vụ" lại (không bị tạo trùng).'; }
   f.busy = false;
   if (d && d.ok && d.order){
