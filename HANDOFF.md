@@ -1,5 +1,10 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỔNG QUAN 524: ĐO LẠI SAU BẢN skipCloseRate) — ĐÃ DƯỚI 100 s (cache tháng đang ấm)
+- 📊 Duyên chạy 2 lần (xemThoiGianOrgOverview, kỳ 01–30/11): lần 1 **58,6 s** (`posMetrics` 41,2 · `kpiSale` 1,7 · `kpiPancake` 14,2 · `careLeads` 0,3); lần 2 **51,0 s** (33,8 · 1,5 · 13,1 · 0,2). Trước đó: 164 s → 113 s (nguội) / 88 s (ấm).
+- ⚠️ CHƯA đo được trường hợp NGUỘI hoàn toàn (hết cache tháng cũ 30 phút ⇒ 2 lần B tháng 9, 10 không còn tỷ lệ chốt): ước ~90–100 s, có thể vẫn sát 100 s. Nếu Duyên còn báo "load mãi" lúc mở đầu ngày/sau >30 phút: đo `xemThoiGianOrgOverview` ngay lúc cache nguội.
+- [ ] VIỆC KẾ TIẾP (chỉ làm nếu còn chậm lúc nguội): làm nóng cache tháng cũ bằng nhịp tim; đo B vs G trong `posMetrics_`; tối ưu `kpiPancake` (~13 s); memo `readDTTong_`/`readDonChiTiet_` trong 1 lần chạy.
+
 ## 2026-11-30 (phiên Claude — TỔNG QUAN 524: BỎ TÍNH "TỶ LỆ CHỐT" TRONG MỖI LẦN GỌI B) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
 - 📊 SỐ ĐO SAU BẢN CACHE THÁNG (Duyên chạy 2 lần): nguội **113,6 s** (`posMetrics` 41,1 · `kpiSale` 58,0 · `kpiPancake` 12,0) → ấm **88,3 s** (`posMetrics` 63,9 · `kpiSale` 1,4 · `kpiPancake` 20,9). `kpiSale` đã hết nặng; còn `posMetrics` (B + G) và `kpiPancake` (dao động 12–21 s). Log vẫn thấy `readDTTong_` 4902 dòng ~1,9 s đọc + 0,7–0,9 s đổi, lặp nhiều lần.
 - NGUYÊN NHÂN GỐC: MỖI lần `buildSalesReportB_` chạy còn tính thêm `saleCloseRate` (`_srCloseRateSectionsFromBase_` → đọc dữ liệu Pancake + `readDTTong_(true)` toàn bộ sheet Base) dù KPI Sale / Tổng quan / doanh thu theo tháng / `posMetrics_` CHỈ dùng `bySale`, `totalGiaTri`, `totalOrders`, `orders`, `bySaleDay`.
