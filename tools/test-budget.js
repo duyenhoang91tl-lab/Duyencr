@@ -10,7 +10,8 @@ const root = path.join(__dirname, '..');
 // 28/11/2026: NÂNG trần jsGzip 1.110.000→1.180.000 và scriptTags 126→134 vì tính năng "Đơn các kênh" (bảng giai đoạn kiểu Base) thêm 6–7 file js/100-*.js (B2–B7, mỗi bước 1 file theo yêu cầu Duyên). Đã đo: file B2 làm gzip 1.113.445 (vượt trần cũ 0,3%), 127 thẻ script.
 // 28/11/2026: NÂNG trần jsBytes 3.500.000→3.600.000: trước khi thêm ô gắn thẻ Pos (js/99-f, ~9 KB) tổng JS đã 3.499.809 (còn 191 byte).
 // 29/11/2026: NÂNG trần jsBytes 3.600.000→3.650.000: sau B4 "Đơn các kênh" tổng JS đã 3.587.912, còn B5–B8 (công việc, thảo luận, ảnh, thông báo) ≈ 30 KB.
-const BUDGET = { jsBytes: 3650000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1180000, cssGzip: 90000, scriptTags: 134, important: 108 };
+// 29/11/2026: NÂNG trần scriptTags 134→137: gộp "Đơn các kênh" B6 (js/100-e) với ô chọn ở Tạo đơn (js/99-f-crm-order-pick, phiên khác) thành 135 thẻ; còn B7, B8 mỗi bước tối đa 1 file.
+const BUDGET = { jsBytes: 3650000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1180000, cssGzip: 90000, scriptTags: 137, important: 108 };
 const ls = d => fs.readdirSync(path.join(root, d)).filter(n => n.endsWith('.' + d));
 const read = f => fs.readFileSync(path.join(root, f));
 const sum = (d) => { let b = 0, g = 0; ls(d).forEach(n => { const buf = read(d + '/' + n); b += buf.length; g += zlib.gzipSync(buf, { level: 6 }).length; }); return { b, g }; };

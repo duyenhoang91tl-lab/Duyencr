@@ -66,7 +66,7 @@
 - ĐỀ BÀI Duyên (28/11 20:11): "Làm tiếp các bước còn dang dở". 4 việc trên đã dừng >5 tiếng, phiên NÀY đang nhận — phiên khác ĐỪNG làm trùng.
 - ✅ **ĐÃ XONG:** (1/4) Danh sách KH mặc định 7 cột. (2/4) Điểm tích/trừ trên web đơn CRM. (3/4) Đơn các kênh B3 tạo nhiệm vụ, B4 chi tiết đơn, B5 công việc, B6 thảo luận. (4/4) Màn cam kết KPI: phiên khác đã làm.
 - 🔧 **ĐANG LÀM:** Đơn các kênh B7: ảnh/tệp đính kèm.
-- ➡️ **BƯỚC KẾ TIẾP:** B7 → B8. scriptTags đã chạm trần 134/134: B7 phải nâng trần (ghi lý do) trong tools/test-budget.js. Việc 'CRM đơn giản' bước 3 còn để sau.
+- ➡️ **BƯỚC KẾ TIẾP:** B7 → B8. Đã nâng trần scriptTags 134→137 sau khi gộp main (B6 + js/99-f-crm-order-pick của phiên khác = 135 > 134 làm đỏ test ngân sách, chặn deploy web; lý do ghi trong tools/test-budget.js). Việc 'CRM đơn giản' bước 3 còn để sau.
 
 ## 2026-11-28 (phiên Claude — SỬA 4 TEST ĐỎ CÓ SẴN TRÊN MAIN)
 - ĐỀ BÀI Duyên: "Tiếp" → xử lý test-demo-scope, test-team-daily-revenue, test-team-bonus-ui, test-srb-filter-menu (mỗi file một bước, push ngay).
