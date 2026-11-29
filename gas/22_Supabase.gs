@@ -2162,7 +2162,10 @@ function buildStoreCaseReport_(filters) {
   // (cung bo giai quyet team voi Bao cao B: _makeTeamResolver_) de client gop dung team, khong phai tu doan team phia web.
   var teamOfStoreSale_ = null;
   try { teamOfStoreSale_ = _makeTeamResolver_('(chưa có Team)'); } catch (eTm) { teamOfStoreSale_ = null; }
-  var acct = _loadAcctCodeSet_(fresh);   // file ke toan: tap Ma bo dem da ghi (moi tab)
+  // BAO CAO E KHONG doi chieu ke toan (Duyen chot 29/11/2026): E chi can tien chia cua hang; doc MOI tab file ke toan lam E (cung goi storeCaseReport) cham/treo. noAcct=1 -> bo qua doc file KT + bo phan loai o.acct;
+  // doi chieu chi chay khi mo Bao cao L / bam "Excel doi soat" (khong gui noAcct). So lieu chia (credits/totals/bySale) KHONG phu thuoc doi chieu nen E ra y het.
+  var skipAcct = !!filters.noAcct;
+  var acct = skipAcct ? { codes: {}, noYear: {}, phones: {}, tabs: [], err: '', skipped: true } : _loadAcctCodeSet_(fresh);   // file ke toan: tap Ma bo dem da ghi (moi tab)
 
   // 3) Ghep tung dong + tinh chia
   var stats = {}, unresolved = {}, uniqueOrders = {}, totals = { dongHen: 0, dongCoDon: 0, soDon: 0, doanhThuDon: 0, daTinh: 0, trungBoQua: 0 };
@@ -2231,6 +2234,7 @@ function buildStoreCaseReport_(filters) {
     orders.forEach(function(o) {   // doi chieu file ke toan (chi don co Sale duoc chia: tinh / trung / mot-phan)
       var byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : _storeCodesFromNote_(o.ghiChu);   // cot R la khoa chinh thuc; ghi chu Pos chi khi R trong
       o.codesAll = all;
+      if (skipAcct) return;   // noAcct (Bao cao E): khong doi chieu file ke toan
       if (o.excluded || (o.status !== 'tinh' && o.status !== 'trung' && o.status !== 'mot-phan')) return;
       o.acct = _storeAcctClassify_(all, acct, byR, r.phoneNorm);
       if (o.acct.status === 'da-ghi') {   // da co ma o file KT -> doi chieu SO TIEN (tong, phan sale, thieu dong sale, sai sale)
@@ -2245,7 +2249,7 @@ function buildStoreCaseReport_(filters) {
     });
     // Ma cot R KHONG co trong file ke toan nhung khong nam o don Pos nao cua dong (khong SDT / khong ghep duoc don) -> van liet ke de ke toan bo sung
     var onlyRefund = orders.length > 0 && !orders.some(function(o) { return !o.excluded; });   // chi co don hoan -> khong co doanh thu de ghi
-    if (!acct.err && !onlyRefund) (r.maDonCodes || []).forEach(function(code) {
+    if (!skipAcct && !acct.err && !onlyRefund) (r.maDonCodes || []).forEach(function(code) {
       if (_storeAcctClassify_([code], acct, true).status === 'da-ghi') return;
       var covered = orders.some(function(o) { return o.acct && o.acct.status === 'chua-ghi' && (o.acct.missingCodes || []).indexOf(code) !== -1; });
       if (covered) return;
@@ -2321,7 +2325,7 @@ function buildStoreCaseReport_(filters) {
     ok: true, sheetId: sheet.sheetId, sheetName: sheet.sheetName, dateFrom: from, dateTo: to, sharePct: Math.round(share * 1000) / 10,
     rows: outRows, bySale: bySale, totals: totals, dataQuality: dq,
     unresolved: Object.keys(unresolved).map(function(k) { return unresolved[k]; }),
-    acctCheck: { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
+    acctCheck: skipAcct ? { ok: true, skipped: true, tabs: [], soMa: 0, summary: acctSum, missing: [], lech: [], sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ } : { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
                  sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ },
     note: 'Nguồn đơn: Pos ("dữ liệu đơn", cùng nguồn Báo cáo B). Doanh thu chia = giá trị sau giảm giá × ' + Math.round(share * 100) + '% (nhiều Sale chia đều); Sale đã có thẻ trên đơn Pos được coi là đơn trùng (bỏ qua).'
   };

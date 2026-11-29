@@ -84,7 +84,7 @@ async function _srLoad(useCache){
     // {saleBan, giaTriDon} ma _computeCommissionData_()/_computeBonusData_() can, de CACH TINH
     // (splitMulti_ + chia deu/theo nguong) dung chung y het, khong viet lai.
     // storeCaseReport (don chia voi cua hang) chay SONG SONG voi salesReportB thay vi cho B xong (Duyen 2026-11-16: tai bao cao cham); ket qua doc o cuoi nhu cu.
-    var _pStoreE = _srFetch('storeCaseReport', { dateFrom: _srState.eDateFrom, dateTo: _srState.eDateTo, sale: (_srState.eSale||[]).join(',') }, UC);
+    var _pStoreE = _srFetch('storeCaseReport', { dateFrom: _srState.eDateFrom, dateTo: _srState.eDateTo, sale: (_srState.eSale||[]).join(','), noAcct: '1' }, UC);   // noAcct: E KHÔNG đối chiếu file kế toán (chậm/treo) — đối chiếu chỉ ở Báo cáo L / Excel đối soát
     _pStoreE.catch(function(){});   // tranh canh bao unhandled khi store loi truoc luc doc ket qua
     var dPos = await _srFetch('salesReportB', {
       dateFrom: _srState.eDateFrom, dateTo: _srState.eDateTo,

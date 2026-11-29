@@ -120,4 +120,13 @@ ok(R(6).orders.length === 0 && R(6).flags.some(f => /Chưa có đơn Pos/.test(f
 ok(r3.totals.soDon === 4, 'tong so don duy nhat dung (4)');
 { const rf = makeCtx().buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31', fresh: true });
   ok(rf.ok && typeof rf.dataQuality.coMaDon === 'number' && rf.dataQuality.coMaDon === 0 && rf.dataQuality.tongDong === CASE_ROWS.length, 'fresh=true van chay; dataQuality co coMaDon (0 vi cac dong test khong co ma) va tongDong'); }
+// ---- Bao cao E: noAcct=1 -> KHONG doc file ke toan, so lieu chia GIONG HET ban day du ----
+{ let opened = 0; const cn = makeCtx(); const orig = cn.SpreadsheetApp.openById; cn.SpreadsheetApp.openById = function () { opened++; return orig.apply(this, arguments); };
+  const full = cn.buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31' }), openedFull = opened; opened = 0;
+  const lite = cn.buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31', noAcct: true });
+  ok(openedFull >= 1 && opened === 0, 'noAcct=1: KHONG mo file ke toan (ban day du mo ' + openedFull + ' lan, ban E mo ' + opened + ' lan)');
+  ok(lite.ok && lite.acctCheck && lite.acctCheck.skipped === true && lite.acctCheck.missing.length === 0 && lite.acctCheck.lech.length === 0, 'noAcct: acctCheck danh dau skipped, khong co danh sach thieu/lech');
+  ok(lite.rows.every(r => (r.orders || []).every(o => !o.acct)) && !lite.rows.some(r => r.flags.some(f => /KT chưa ghi|Thiếu mã bộ đếm/.test(f))), 'noAcct: khong gan nhan KT chua ghi / thieu ma vao dong nao');
+  ok(JSON.stringify(lite.totals) === JSON.stringify(full.totals) && JSON.stringify(lite.bySale) === JSON.stringify(full.bySale), 'noAcct: totals + bySale (so lieu hoa hong Bao cao E) GIONG HET ban day du');
+  ok(full.acctCheck.missing.length > 0, 'ban day du (Bao cao L) van doi chieu nhu cu'); }
 process.exit(bad ? 1 : 0);
