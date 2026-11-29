@@ -1986,13 +1986,15 @@ function _srPosMonthPanelHtml_(){
 async function _srPosMonthClose_(force){
   var month = (document.getElementById('sr-posm-close')||{}).value;
   if (!month){ toast('Chọn tháng cần chốt'); return; }
-  if (!force && !(await uiConfirm('Chốt doanh thu Pos tháng '+month+' làm mốc?\n\nChỉ nên chốt khi đã cập nhật ĐỦ dữ liệu tháng này. Sau khi chốt, đơn tháng '+month+' bị hoàn/hủy về sau sẽ bị trừ vào doanh thu tháng kế tiếp.'))) return;
+  if (!force && !(await uiConfirm('Chốt doanh thu Pos tháng '+month+' làm mốc?\n\nChỉ nên chốt khi đã cập nhật ĐỦ dữ liệu tháng này. Sau khi chốt, đơn tháng '+month+' bị hoàn/hủy về sau sẽ bị trừ vào doanh thu tháng kế tiếp.\n\nĐồng thời TRỪ điểm đã tích của các đơn CRM bị Hủy/Hoàn đến hết tháng này.'))) return;
   try {
     var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'closePosMonth', month: month, force: !!force }) });
     var d = await r.json();
     if (d && d.needForce){ if ((await uiConfirm(d.error+'\n\nGhi đè mốc cũ?'))) return _srPosMonthClose_(true); return; }
     if (!d || !d.ok){ toast('❌ '+((d&&d.error)||'Chốt thất bại')); return; }
-    toast('✓ Đã chốt tháng '+d.month+' — tổng '+_srMoney(d.total)+' ('+d.saleCount+' sale)');
+    var ly = d.loyalty, lyMsg = (ly && ly.ok && Number(ly.orders) > 0) ? ' · đã trừ '+Number(ly.points)+' điểm của '+Number(ly.orders)+' đơn CRM Hủy/Hoàn' : '';
+    toast('✓ Đã chốt tháng '+d.month+' — tổng '+_srMoney(d.total)+' ('+d.saleCount+' sale)'+lyMsg);
+    if (ly && ly.ok === false) toast('⚠ Chốt doanh thu xong nhưng CHƯA trừ được điểm đơn CRM Hủy/Hoàn: '+(ly.error||'lỗi')+'. Báo quản trị chạy lại (action loyaltyCloseMonth).');
     try { _srLoad(); } catch(e2){}   // tải lại màn đang xem (K); Báo cáo B không còn bị trừ nên không cần nhảy theo mốc
   } catch(e){ toast('❌ Lỗi: '+e.message); }
 }

@@ -120,14 +120,12 @@ function switchTab(tab, el) {
 }
 
 // ── Thanh "Tổng quan & tác vụ" của tab Danh sách KH (xem css/01-base.css, khối .lov-bar) ──
-// Mở/đóng được nhớ trong localStorage 'ome_list_ov_open' ('1' mở, '0' đóng). Chưa chọn lần nào: THU GỌN ở mọi màn hình (trước đây màn rộng mở sẵn → ~110px
-// đầu trang bị 6 ô thống kê chiếm, người mới không biết bắt đầu từ đâu; số liệu đó đã có ở trang Tổng quan). Ai đã chọn mở ('1') thì giữ nguyên.
-// Máy tính (>900px): thanh công cụ (sắp xếp, chiến dịch, Thêm KH, Xuất CSV) LUÔN hiện, chỉ 6 ô thống kê được thu gọn (css/16).
+// Nhớ trong localStorage 'ome_list_ov_open' ('1' mở). Chưa chọn: thu gọn mọi cỡ màn hình (6 ô thống kê đã có ở trang Tổng quan); máy tính vẫn luôn thấy thanh công cụ (css/16).
 function _lovIsOpen_() {
   var v = null; try { v = localStorage.getItem('ome_list_ov_open'); } catch (e) {}
   return v === '1';
 }
-// Thanh "📋 Cột hiển thị" (15+ ô chọn cột): ẩn mặc định, mở bằng nút cạnh "Lọc nâng cao"; nhớ lựa chọn trong 'ome_list_cols_open' ('1' mở).
+// Thanh "📋 Cột hiển thị": ẩn mặc định, mở bằng nút cạnh "Lọc nâng cao"; nhớ 'ome_list_cols_open'.
 function _colsIsOpen_() { try { return localStorage.getItem('ome_list_cols_open') === '1'; } catch (e) { return false; } }
 function toggleColBar() {
   try { localStorage.setItem('ome_list_cols_open', _colsIsOpen_() ? '0' : '1'); } catch (e) {}
@@ -768,6 +766,10 @@ function reapplyColVisibility() {
     const col = cb.getAttribute('onchange')?.match(/toggleCol\('(\w+)'/)?.[1];
     if (col && col in colVisible) cb.checked = colVisible[col];
   });
+  // table-layout:fixed: ô trải ngang (dòng đệm cuộn ảo, "Không có kết quả") phải đúng SỐ CỘT ĐANG HIỆN, thừa colspan sinh cột trống bên phải.
+  let shown = 0;
+  document.querySelectorAll('#main-table thead th').forEach(th => { if (th.style.display !== 'none') shown++; });
+  if (shown) document.querySelectorAll('#main-table tbody td[colspan]').forEach(td => td.colSpan = shown);
 }
 
 function _tabVisAcctKey(){
@@ -840,7 +842,8 @@ function _saveTabCustomize_(){
 // TAI KHOAN TEST (role demo): AN cac man ma may chu khong phuc vu cho tai khoan nay (action doc khong co trong DEMO_SESSION_GET_, hoac man chi de ghi) — Duyen chot 2026-11-28.
 // NGUYEN NHAN GOC: tai khoan test mac dinh thay moi man nen bam Zalo AI / Chat / Thu vien / Cong viec / Giai doan / Kho san pham / Don CRM chi gap "khong duoc phep".
 // Muon mo lai 1 man: mo action doc (co loc theo sale) o GAS truoc, roi bo id khoi danh sach nay.
-var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-teamchat', 'tab-task', 'stageboard', 'plib', 'crmorders', 'uploaddata'];
+// 29/11: 'tab-teamchat' (chat thu) + 'crmorders' da mo lai vi may chu phuc vu (tai khoan test v2); 'kenhboard' + 'ticket' chua duoc may chu phuc vu nen an.
+var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket', 'uploaddata'];
 function _demoTabHidden_(id){ return !!(currentUser && currentUser.role === 'demo') && _DEMO_HIDDEN_TABS_.indexOf(id) !== -1; }
 function _tabAllowedForUser(id){
   if (!currentUser || currentUser.role === 'admin') return true;

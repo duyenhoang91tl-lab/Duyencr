@@ -141,11 +141,13 @@ function crmOrderDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var n = _crmOrderNormalize_(d && d.order); if (n.error) return jsonOut_({ ok: false, error: n.error });
+    var isDemoU = String(a.user.role || '') === 'demo';   // don thu: khong dung/tich diem, ghi chu [TEST]
+    if (isDemoU) { d.pointsUse = 0; n.order.note = '[TEST - tai khoan test] ' + String(n.order.note || ''); }
     return _khoWithLock_(function () {
       var all = _crmReadAll_(), refKey = _crmStr_(d.refKey, 80);
       if (refKey) for (var i = 0; i < all.length; i++) if (String(all[i].refKey) === refKey) {
         var dup = all[i], de = { points: 0 };   // bấm Lưu lại (cùng refKey): trả đơn cũ; nếu lần trước ghi đơn xong mà tích điểm lỗi thì tích bù ở đây (khoá cố định nên không tích 2 lần)
-        try { if (String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
+        try { if (!isDemoU && String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
         return jsonOut_({ ok: true, duplicate: true, pointsEarned: de.points, pointsExpireOn: de.expiresOn || '', order: dup });
       }
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
@@ -174,7 +176,7 @@ function crmOrderDoPost_(action, d) {
       }
       // Tích điểm cho đơn (sau khi đơn đã ghi): lỗi chỉ báo `pointsEarnError`, KHÔNG làm hỏng đơn (bấm Lưu lại cùng refKey sẽ tích bù).
       var earn = { points: 0 };
-      try { earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
+      try { if (!isDemoU) earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
       return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
@@ -295,11 +297,9 @@ function crmOrderStatusDoPost_(d) {
         var ur = _loyaltyUndoApply_({ phone: o.phone, key: _crmRedeemKey_(o.phone, o.orderId), note: (to === 'Hủy' ? 'Huy' : 'Hoan') + ' don CRM ' + o.orderId }, who);
         if (ur.ok) refunded = ur.undone.points; else if (ur.code !== 'DUPLICATE' && ur.code !== 'NOTFOUND') return jsonOut_({ ok: false, error: 'Khong hoan duoc diem, don giu nguyen trang thai: ' + ur.error });
       }
-      // Hủy/Hoàn đơn đã TÍCH điểm → trừ lại đúng số điểm đã tích, không âm (xem _loyaltyCrmRevoke_). Lỗi thật thì dừng, trạng thái giữ nguyên; làm lại được (khoá cố định, không trừ 2 lần).
-      var revoke = { points: 0, earned: 0 };
-      if (to === 'Hủy' || to === 'Hoàn') {
-        try { revoke = _loyaltyCrmRevoke_(o, to, who); } catch (eR) { return jsonOut_({ ok: false, error: 'Khong tru duoc diem da tich, don giu nguyen trang thai: ' + (eR && eR.message || eR) }); }
-      }
+      // Hủy/Hoàn đơn đã TÍCH điểm: KHÔNG trừ ngay — điểm bị trừ khi CHỐT THÁNG (_loyaltyCrmCloseMonth_, Duyên chốt 28/11). Ở đây chỉ báo số điểm đang CHỜ trừ (đọc lỗi → bỏ qua, không chặn đổi trạng thái).
+      var pending = 0;
+      if (to === 'Hủy' || to === 'Hoàn') { try { pending = _loyaltyCrmPending_(o); } catch (eP) {} }
       // Bước 4c: Đã xác nhận → trừ kho; Hủy/Hoàn → cộng trả kho đã trừ. Lỗi thật (sheet kho hỏng) thì DỪNG, trạng thái giữ nguyên; kho tắt/đơn bị giữ KHÔNG chặn đổi trạng thái (xem `stock` trong kết quả).
       var stock = null;
       try {
@@ -311,9 +311,31 @@ function crmOrderStatusDoPost_(d) {
       var set = function (h, v) { var r = sh.getRange(idx + 2, col(h), 1, 1); if (r.setNumberFormat) r.setNumberFormat('@'); r.setValues([[v]]); };
       set('status', to); set('statusAt', now); set('statusBy', who); set('statusNote', note);
       o.status = to; o.statusAt = now; o.statusBy = who; o.statusNote = note;
-      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevoked: revoke.points, pointsRevokeCapped: !!revoke.capped, stock: stock, order: o });
+      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevokePending: pending, stock: stock, order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doi trang thai don CRM: ' + (err && err.message || err) }); }
+}
+// Điểm của đơn Hủy/Hoàn (để màn Đơn CRM hiện rõ "đã tích X điểm — sẽ trừ khi chốt tháng" / "đã trừ"): đọc sổ điểm 1 LẦN cho cả trang trả về,
+// chỉ gắn cho đơn Hủy/Hoàn. Lỗi đọc sổ chỉ bỏ phần thông tin này, KHÔNG làm hỏng danh sách đơn.
+function _crmAttachPointsInfo_(rows) {
+  try {
+    var want = {}, any = false;
+    rows.forEach(function (o) { var s = String(o.status); if (s === 'Hủy' || s === 'Hoàn') { want['crm|' + o.orderId] = 1; any = true; } });
+    if (!any) return;
+    var sh = getSheet_(SH_LOYALTY_, LOYALTY_HEADERS_), last = sh.getLastRow(), earn = {}, ref = {};
+    if (last >= 2) {
+      var ki = LOYALTY_HEADERS_.indexOf('key'), pi = LOYALTY_HEADERS_.indexOf('points');
+      sh.getRange(2, 1, last - 1, LOYALTY_HEADERS_.length).getValues().forEach(function (r) {
+        var k = String(r[ki] || ''), pts = Math.max(0, Math.floor(Number(r[pi]) || 0));
+        if (k.indexOf('earn|') === 0) earn[k.slice(5)] = pts; else if (k.indexOf('refund|') === 0) ref[k.slice(7)] = pts;
+      });
+    }
+    rows.forEach(function (o) {
+      var oid = 'crm|' + o.orderId, e = earn[oid] || 0; if (!want[oid] || !e) return;
+      o.pointsEarned = e;
+      if (Object.prototype.hasOwnProperty.call(ref, oid)) { o.pointsRevoked = ref[oid]; o.pointsRevokePending = 0; } else { o.pointsRevokePending = e; }
+    });
+  } catch (e) {}
 }
 function crmOrderDoGet_(action, p) {
   try {
@@ -328,7 +350,8 @@ function crmOrderDoGet_(action, p) {
       return true;
     });
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
-    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: rows.slice(0, limit) });
+    var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
+    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: page });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don CRM: ' + (err && err.message || err) }); }
 }
 

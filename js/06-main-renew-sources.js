@@ -437,8 +437,7 @@ let _filterDebounceTimer = null;
 //  VIRTUAL TABLE — chỉ render ~50-100 dòng đang nhìn thấy.
 //  Xử lý mượt 39.000+ KH vì DOM luôn nhỏ bất kể cuộn sâu.
 // ═══════════════════════════════════════════════════════
-// Chiều cao 1 dòng (px) — PHẢI khớp CSS: 58px (css/01) trên máy tính; ≤640px (điện thoại) dòng là "thẻ khách" 3 dòng cao 88px (css/16, khối "THẺ KHÁCH").
-// Dùng CÙNG điều kiện @media (max-width:640px) với CSS (matchMedia) để JS và CSS không bao giờ lệch nhau; xoay màn hình/đổi cỡ cửa sổ thì cập nhật và vẽ lại cửa sổ ảo.
+// Chiều cao 1 dòng (px) PHẢI khớp CSS: 58 (css/01) máy tính; ≤640px là thẻ khách 88 (css/16). Cùng điều kiện matchMedia với CSS; đổi cỡ màn hình thì vẽ lại cửa sổ ảo.
 function _vtRowH_(){ try { return window.matchMedia('(max-width:640px)').matches ? 88 : 58; } catch(e){ return 58; } }
 let VT_ROW_H = _vtRowH_();
 window.addEventListener('resize', function(){ var h = _vtRowH_(); if (h === VT_ROW_H) return; VT_ROW_H = h; try { if (typeof _renderVirtualWindow === 'function') _renderVirtualWindow(true); } catch(e){} });
@@ -557,7 +556,9 @@ var NAME_ALLOWED_CHARS_RE = /^[a-zA-ZÀ-ỹ\s.'-]+$/;
 // ═══════════════════════════════════════════════════════
 var PTS_RATE = 0.01, PTS_VALUE = 1000;
 // Column visibility state
-const _colVisDefault = { lastpos:true, name:true, tier:true, hang:true, level:true, care:true, zalo:true, order:true, product:true, cs:true, source:false, note:true, sched:true, lastact:true, tacdong:true, carecs:true, bcstatus:true };
+// Mặc định chỉ 7 cột chính (Ngày mua, Khách, Phân loại, Tình trạng CS, Đơn/DT, CS phụ trách, Lịch kế tiếp); cột khác bật ở nút "📋 Cột hiển thị".
+// Ai đã từng bật/tắt cột thì giữ nguyên bố cục đã lưu (localStorage + tài khoản).
+const _colVisDefault = { lastpos:true, name:true, tier:true, hang:false, level:false, care:true, zalo:false, order:true, product:false, cs:true, source:false, note:false, sched:true, lastact:false, tacdong:false, carecs:false, bcstatus:false };
 const colVisible = Object.assign({}, _colVisDefault, loadLS('ome_col_visible') || {});
 
 // ── Tab chính (Dashboard/Quản lý Team/Nhật ký/Báo cáo doanh số/Báo cáo Pancake/KPI

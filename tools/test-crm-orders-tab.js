@@ -8,8 +8,8 @@ let reply = null, confirmAns = true;
 const ctx = { console, Date, JSON, Math, Number, String, Object, Array, setTimeout, encodeURIComponent, Error,
   gsUrl: 'https://x/exec', localStorage: { getItem: k => k === 'ome_sess_token' ? 'TK en' : null },
   registerExtraTab: (id, label, fn) => { reg[id] = { label, fn }; },
-  uiConfirm: async () => confirmAns,
-  document: { getElementById: id => id === 'xt-wrap-crmorders' ? wrap : id === 'cro-list' ? list : id === 'cro-reason' ? reasonEl : null },
+  uiConfirm: async () => confirmAns, switchTabCalls: [], switchTab: (t, el) => ctx.switchTabCalls.push(t),
+  document: { querySelector: () => null, createElement: () => ({}), getElementById: id => id === 'xt-wrap-crmorders' ? wrap : id === 'cro-list' ? list : id === 'cro-reason' ? reasonEl : null },
   fetch: (url, o) => { calls.push(url); if (o && o.body) bodies.push(JSON.parse(o.body)); const rp = reply; return new Promise(res => resolvers.push(() => res({ json: async () => rp(url) }))); } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', '99-d-crm-orders.js'), 'utf8'), ctx, { filename: '99-d-crm-orders.js' });
@@ -82,7 +82,58 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   reply = () => ({ ok: true, unchanged: false, order: Object.assign({}, O1, { status: 'Hủy', statusBy: 'duyen', statusAt: '' + Date.now(), statusNote: 'khách <b>đổi</b> ý' }) }); run('_croSubmitReason()'); resolvers.shift()(); await flush();
   h = list.innerHTML; ok(h.includes('Trạng thái: Hủy') && h.includes('khách &lt;b&gt;đổi&lt;/b&gt; ý') && h.includes('Trạng thái cuối') && !h.includes('→ '), 'Hủy: hiện lý do (escape), trạng thái cuối, hết nút');
   run('_croSel("CRM261127-0001")'); run('_croSel("CRM261127-0001")'); ok(!list.innerHTML.includes('Đã chuyển sang') && !list.innerHTML.includes('Ban chi doi'), 'mở lại đơn: xoá thông báo cũ');
+  // ── croOpen: từ màn Tạo đơn (đơn vừa lưu) và từ hồ sơ khách (lọc theo SĐT)
+  reply = () => ({ ok: true, total: 1, orders: [O1] }); run('croOpen({orderId:"CRM261127-0001"})');
+  ok(ctx.switchTabCalls.slice(-1)[0] === 'crmorders' && run('_cro.sel') === 'CRM261127-0001' && run('_cro.from') === run('_croToday()') && run('_cro.to') === run('_croToday()') && run('_cro.phone') === '', 'croOpen(orderId): sang tab, chọn đơn, khoảng hôm nay');
+  run('_croLoad()'); ok(!/phone=/.test(calls[calls.length - 1]) && /from=\d{4}/.test(calls[calls.length - 1]), 'không lọc SĐT');
+  resolvers.shift()(); await flush();
+  run('croOpen({phone:"0912345678"})'); run('_croLoad()'); resolvers.shift()(); await flush();
+  ok(/&phone=0912345678/.test(calls[calls.length - 1]) && !/from=/.test(calls[calls.length - 1]) && !/to=/.test(calls[calls.length - 1]), 'croOpen(phone): gửi phone, mọi thời gian');
+  ok(wrap.innerHTML.includes('Chỉ đơn của khách') && wrap.innerHTML.includes('Bỏ lọc khách'), 'hiện chip lọc khách');
+  run('_croClearPhone()'); ok(run('_cro.phone') === '' && !/phone=/.test(calls[calls.length - 1]), 'bỏ lọc khách → tải lại không có phone');
+  // ── nút trong hồ sơ khách
+  const dp = { id: '', style: {}, innerHTML: '' }; ctx.currentPhone = '0987654321'; ctx.closeDp = () => ctx.closed = (ctx.closed || 0) + 1;
+  ctx.document.querySelector = q => q === '#dp .dp-tabs' ? { parentNode: { insertBefore: h => {} } } : null; ctx.document.createElement = () => dp;
+  run('_croDpRender()'); ok(dp.innerHTML.includes('Đơn CRM của khách') && dp.innerHTML.includes('Đơn POS của khách') && dp.innerHTML.includes("_croDpOpen('crm')") && dp.innerHTML.includes("_croDpOpen('pos')"), 'hồ sơ khách có nút Đơn CRM');
+  const n2 = calls.length; run("_croDpOpen('crm')"); ok(ctx.closed === 1 && run('_cro.phone') === '0987654321' && ctx.switchTabCalls.slice(-1)[0] === 'crmorders' && calls.length === n2, 'bấm nút: đóng hồ sơ, sang tab lọc theo SĐT, KHÔNG gọi GAS lúc mở hồ sơ');
+  // ── ĐƠN POS (chỉ xem, tách riêng)
+  const P1 = { source: 'pos', orderId: 'POS-R10', posRow: 10, orderCode: 'M44756', date: '2026-11-27', dateRaw: '27/11/2026', custName: 'Lan <i>', phone: '0912345678', saleName: 'anhNP1999', marketer: 'mkt1', nguon: 'Facebook', status: 'Đang giao hàng',
+    items: [{ code: 'N01', name: 'Nhẫn A', qty: 1 }, { code: 'V02', name: 'Vòng B', qty: 2 }], qty: 3, lineMismatch: false, productRaw: 'Nhẫn A, Vòng B', listTotal: 1700000, discount: 200000, total: 1500000, cod: 1200000, paid: 300000, note: 'Ghép <b>' };
+  const P2 = { source: 'pos', orderId: 'POS-R11', posRow: 11, orderCode: '', date: '2026-11-26', dateRaw: '26/11/2026', custName: 'Mai', phone: '0987654321', saleName: 'dungnguyen1995', nguon: 'Zalo', status: 'Hoàn', items: [{ code: 'D1', name: 'Dây treo, thân tài', qty: 1 }], qty: 1, lineMismatch: true, productRaw: 'Dây treo, thân tài', listTotal: 0, discount: 0, total: 500000, cod: 0, paid: 0, note: '' };
+  ok(run('_croYmdToDmy("2026-11-27")') === '27/11/2026' && run('_croYmdToDmy("")') === '', 'định dạng ngày POS');
+  const pt = run('_croPosTotals(' + JSON.stringify([P1, P2]) + ')'); ok(pt.n === 2 && pt.total === 2000000 && pt.cod === 1200000 && pt.paid === 300000, 'tổng POS');
+  ok(run('_croFiltered(' + JSON.stringify([P1, P2]) + ', "zalo")').length === 1 && run('_croFiltered(' + JSON.stringify([P1, P2]) + ', "m44756")').length === 1 && run('_croFiltered(' + JSON.stringify([P1, P2]) + ', "mkt1")').length === 1, 'tìm theo nguồn / mã đơn POS / marketer');
+  h = run('_croPosCardHtml(' + JSON.stringify(P1) + ', false)');
+  ok(h.includes('M44756') && h.includes('27/11/2026') && h.includes('Lan &lt;i&gt;') && h.includes('1.500.000đ') && h.includes('COD 1.200.000đ') && !h.includes('Nhẫn A'), 'thẻ POS đóng: mã đơn, ngày, escape, tiền + COD');
+  h = run('_croPosCardHtml(' + JSON.stringify(P1) + ', true)');
+  ok(h.includes('Nhẫn A') && h.includes('Vòng B') && h.includes('Tổng giá niêm yết') && h.includes('1.700.000đ') && h.includes('-200.000đ') && h.includes('Giá trị đơn (sau giảm)') && h.includes('Khách đã chuyển trước') && h.includes('Ghép &lt;b&gt;') && !h.includes('Ghép <b>'), 'chi tiết POS: SP, niêm yết, giảm, sau giảm, trả trước, escape ghi chú');
+  ok(!h.includes('_croAskStatus') && !h.includes('→ ') && h.includes('chỉ xem') && !h.includes('Cần thu') && !h.includes('Còn thiếu') && !h.includes('Phí vận chuyển'), 'POS: KHÔNG có nút đổi trạng thái, không có khối tiền/ship của đơn CRM');
+  ok(!h.includes('không tách chắc'), 'đơn tách khớp: không cảnh báo');
+  h = run('_croPosCardHtml(' + JSON.stringify(P2) + ', true)'); ok(h.includes('không tách chắc từng dòng') && h.includes('Dây treo, thân tài') && !h.includes('Tổng giá niêm yết') && !h.includes('Giảm giá'), 'đơn lệch dòng: cảnh báo + chuỗi gốc; không niêm yết thì ẩn dòng niêm yết/giảm');
+  // chuyển chế độ → gọi posOrders, danh sách TÁCH RIÊNG
+  reply = () => ({ ok: true, scope: 'own', total: 2, orders: [P1, P2] }); run('_croSetMode("pos")');
+  ok(/action=posOrders/.test(calls[calls.length - 1]) && !/action=crmOrders/.test(calls[calls.length - 1]) && run('_cro.mode') === 'pos' && run('_cro.data') === null, 'sang Đơn POS: gọi posOrders, xoá dữ liệu CRM cũ');
+  resolvers.splice(0).pop()(); await flush();
+  ok(wrap.innerHTML.includes('M44756') && wrap.innerHTML.includes('Tổng COD') && wrap.innerHTML.includes('Đơn POS (chỉ xem)') && wrap.innerHTML.includes('đơn của chính bạn') && !wrap.innerHTML.includes('Tổng cần thu'), 'danh sách POS: tổng COD, không trộn tổng CRM');
+  run('_croSel("POS-R10")'); ok(list.innerHTML.includes('Giá trị đơn (sau giảm)'), 'bấm đơn POS → chi tiết');
+  reply = () => ({ ok: true, scope: 'all', total: 1, orders: [O1] }); run('_croSetMode("crm")'); ok(/action=crmOrders/.test(calls[calls.length - 1]) && run('_cro.sel') === '', 'về Đơn CRM: gọi crmOrders, bỏ chọn đơn'); resolvers.splice(0).pop()(); await flush();
+  ok(!wrap.innerHTML.includes('Tổng COD') && wrap.innerHTML.includes('Tổng cần thu'), 'Đơn CRM không lẫn đơn POS');
+  const nm = calls.length; run('_croSetMode("crm")'); ok(calls.length === nm, 'bấm lại đúng chế độ đang xem: không tải lại');
+  run('croOpen({phone:"0912345678", mode:"pos"})'); run('_croLoad()'); resolvers.splice(0).pop()(); await flush();
+  ok(/action=posOrders/.test(calls[calls.length - 1]) && /&phone=0912345678/.test(calls[calls.length - 1]) && run('_cro.mode') === 'pos', 'croOpen({phone, mode:pos}): đơn POS của khách');
+  run('croOpen({orderId:"CRM261127-0001"})'); ok(run('_cro.mode') === 'crm', 'croOpen đơn vừa lưu luôn mở chế độ CRM');
+  reply = () => ({ ok: false }); run('_croSetMode("pos")'); resolvers.splice(0).pop()(); await flush(); ok(wrap.innerHTML.includes('chưa có action posOrders'), 'GAS chưa deploy posOrders → nhắc deploy');
   // đăng ký tab
   ok(reg.crmorders && reg.crmorders.label.includes('Đơn CRM'), 'đăng ký tab crmorders');
-  console.log('ALL CRM ORDERS TAB TESTS PASSED');
+  // Đơn Hủy/Hoàn: điểm ĐÃ TÍCH chờ trừ lúc chốt tháng phải hiện rõ; đã trừ thì báo đã trừ; đơn thường không hiện
+{
+  const base = { qty: 1, gross: 100000, total: 100000, shipFee: 0, status: 'Hủy' };
+  const hWait = ctx._croMoneyHtml(Object.assign({}, base, { pointsEarned: 3, pointsRevokePending: 3 }));
+  ok(/Điểm đã tích 3/.test(hWait) && /sẽ trừ khi chốt tháng/.test(hWait), 'Hủy chưa chốt tháng: hiện "Điểm đã tích 3 … sẽ trừ khi chốt tháng"');
+  const hDone = ctx._croMoneyHtml(Object.assign({}, base, { pointsEarned: 3, pointsRevoked: 3, pointsRevokePending: 0 }));
+  ok(/đã trừ khi chốt tháng/.test(hDone) && /-3 điểm/.test(hDone) && !/sẽ trừ/.test(hDone), 'Hủy đã chốt tháng: hiện "đã trừ khi chốt tháng" -3 điểm, không còn "sẽ trừ"');
+  const hNorm = ctx._croMoneyHtml(Object.assign({}, base, { status: 'Đã giao' }));
+  ok(!/chốt tháng/.test(hNorm), 'đơn bình thường không hiện dòng chốt tháng');
+}
+console.log('ALL CRM ORDERS TAB TESTS PASSED');
 })();

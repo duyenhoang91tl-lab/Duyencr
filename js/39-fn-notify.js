@@ -47,8 +47,8 @@ function _ntAgo(iso){
   return new Date(t).toLocaleDateString('vi-VN');
 }
 // Sự kiện quy trình công việc: kind = task_assign | task_turn | task_request | task_decision | task_done (js/44-fn-taskflow.js, GAS _notifyTaskEvent_)
-function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
-function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁' })[it.kind] || '🔔'; }
+function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
+function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_comment:'💬', kenh_mention:'💬' })[it.kind] || '🔔'; }
 function _ntWhere(it){
   if (it.kind === 'note') return 'trong ghi chú khách ' + (it.refId || '');
   if (it.kind === 'khthread') return 'trong thảo luận về khách ' + (it.refId || '');
@@ -112,6 +112,8 @@ function ntOpenItem(id){
       if (it.kind === 'khthread') { var dt = document.querySelector('#dp .dp-tab[data-tab="discuss"]'); if (dt && typeof switchDpTab === 'function') switchDpTab('discuss', dt); }   // mở thẳng tab Thảo luận
     } else if (it.refType === 'tpl') {
       _ntOpenTpl_(it.refId);   // mau tin cho duyet -> Zalo AI > Quan ly mau, loc 'Cho duyet'
+    } else if (it.refType === 'kenh') {
+      _ntOpenKenh(it.refId);   // giao việc / bình luận trong "Đơn các kênh" -> mở trang chi tiết đơn (js/100-c)
     } else if (it.refType === 'task') {
       _ntOpenTask(it.refId, it.kind === 'comment');
     } else if (it.refType === 'chatviolation') {
@@ -194,6 +196,11 @@ function _ntOpenResale_(phone, day, text){
     })
     .catch(function(e){ body.innerHTML = '<div class="nt-rs-sum">' + esc(text || '') + '</div><div class="nt-empty">Lỗi tải đơn: ' + esc(e && e.message || e) + '</div>'; });
 }
+function _ntOpenKenh(id){
+  if (typeof _knOpenDetail !== 'function') { toast('Chưa mở được đơn — tải lại trang (Ctrl+F5)'); return; }
+  if (typeof switchTab === 'function') { try { switchTab('kenhboard', document.querySelector('[data-bar-id="kenhboard"]') || document.createElement('div')); } catch(e){} }
+  _knOpenDetail(id);
+}
 function _ntOpenTask(taskId, discuss){
   var tab = document.querySelector('#data-view .tabs .tab[data-bar-id="tab-task"]');
   if (tab) tab.click(); else if (typeof switchTab === 'function') { try { switchTab('task', document.querySelector('.tab')); } catch(e){} }
@@ -214,7 +221,7 @@ function ntNoteMention(phone, text){
 }
 
 // ── Gợi ý @tên ──
-var _NT_FIELDS = { 'khd-input':1, 'khd-input-sc':1, 'sc-note-new':1, 'cs-note-new':1, 'new-snote':1, 'task-cm-input':1, 'task-f-title':1, 'task-f-desc':1 };
+var _NT_FIELDS = { 'khd-input':1, 'khd-input-sc':1, 'sc-note-new':1, 'cs-note-new':1, 'new-snote':1, 'knc-text':1, 'task-cm-input':1, 'task-f-title':1, 'task-f-desc':1 };
 var _ntSug = { el:null, list:[], idx:0, start:-1 };
 function _ntNames(){
   var out = [], seen = {};
@@ -250,6 +257,7 @@ function _ntPick(i){
   var pos = el.selectionStart, ins = '@' + n + (/^\s/.test(el.value.slice(pos)) ? '' : ' ');
   el.value = el.value.slice(0, _ntSug.start) + ins + el.value.slice(pos);
   var c = _ntSug.start + ins.length; el.focus(); el.setSelectionRange(c, c);
+  if (el.id === 'knc-text' && el.oninput) el.oninput();   // ô bình luận đơn kênh giữ nháp qua oninput: gán value không tự báo
   _ntHide();
 }
 document.addEventListener('input', function(e){ var t = e.target; if (t && t.id && _NT_FIELDS[t.id]) _ntUpdateSug(t); });

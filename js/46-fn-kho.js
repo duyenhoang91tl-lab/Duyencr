@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════
 //  TỒN KHO (2026-10-12) — CRM thay Pos làm nơi cập nhật tồn thật. Backend: gas_v13.js (khối KHO, docs/crm-kb/07 + 08-kho.md).
 //  Menu "📦 Tồn kho" (js/29-sidenav.js, ACTS.kho) mở modal này. Mọi người xem; sửa tồn: nhân viên/leader của kho + admin;
-//  thêm/xoá mặt hàng + nhập Excel: leader + admin; tạo/sửa kho: admin. SERVER kiểm quyền thật — client chỉ ẩn/hiện nút.
+//  thêm/xoá mặt hàng + nhập Excel + lấy theo link đã lưu: leader + admin; tạo/sửa kho + gắn link Drive: admin. SERVER kiểm quyền thật — client chỉ ẩn/hiện nút.
 //  Token phiên do bộ bọc fetch (js/06-main-renew-sources.js) tự gắn vào GET/POST.
 // ═══════════════════════════════════════════════════════
 var _tk = { kho: [], cur: '', items: [], q: '', low: false, shown: 200, busy: false, loaded: false };
@@ -48,6 +48,7 @@ function _tkEnsure(){
         '<label class="tk-chk"><input type="checkbox" id="tk-low"> Sắp hết</label>' +
         '<button type="button" class="btn secondary sm" id="tk-new" style="display:none">＋ Mặt hàng</button>' +
         '<button type="button" class="btn secondary sm" id="tk-imp" style="display:none">📥 Nhập Excel</button>' +
+        '<button type="button" class="btn secondary sm" id="tk-link" style="display:none">🔗 Lấy từ link</button>' +
         '<button type="button" class="btn secondary sm" id="tk-exp">📤 Xuất Excel</button>' +
         '<button type="button" class="btn secondary sm" id="tk-hist">📜 Lịch sử</button></div>' +
       '<div class="tk-info" id="tk-info"></div>' +
@@ -63,6 +64,7 @@ function _tkEnsure(){
   document.getElementById('tk-low').addEventListener('change', function(){ _tk.low = this.checked; _tk.shown = 200; _tkRenderList(); });
   document.getElementById('tk-new').addEventListener('click', function(){ tkItemDlg(null); });
   document.getElementById('tk-imp').addEventListener('click', tkImportDlg);
+  document.getElementById('tk-link').addEventListener('click', tkLinkDlg);
   document.getElementById('tk-hist').addEventListener('click', function(){ tkHistDlg(''); });
   document.getElementById('tk-exp').addEventListener('click', tkExportDlg);
   document.getElementById('tk-manage').addEventListener('click', tkManageDlg);
@@ -117,6 +119,7 @@ function _tkRenderTools(){
   var k = _tkCurKho(), m = k && _tkCanManage(k);
   document.getElementById('tk-new').style.display = (m && k.active) ? '' : 'none';
   document.getElementById('tk-imp').style.display = (m && k.active) ? '' : 'none';
+  document.getElementById('tk-link').style.display = (m && k.active) ? '' : 'none';
 }
 function _tkFiltered(){ return _tkFilterItems_(_tk.items); }
 function _tkFilterItems_(items){   // cùng bộ lọc (ô tìm + "Sắp hết") dùng cho danh sách và Xuất Excel
@@ -246,14 +249,16 @@ function _tkParseSheet(rows){
     if (ma >= 0 && ton >= 0) { h = i; cMa = ma; cTen = ten; cTon = ton; cKho = kho; }
   }
   if (h < 0) return { error: 'Không thấy dòng tiêu đề có “Mã hàng” và “Cuối kỳ”. Dùng đúng file Pos “Tổng hợp tồn kho”.' };
-  var items = [], khos = {};
+  var items = [], khos = {}, blank = 0;
   for (var j = h + 1; j < rows.length; j++) {
     var row = rows[j] || [], code = String(row[cMa] == null ? '' : row[cMa]).trim();
     if (!code || /^(tong|cong|total)\b/i.test(_tkNorm(code))) continue;
     if (cKho >= 0 && row[cKho]) khos[String(row[cKho]).trim()] = true;
-    items.push({ maHang: code, tenHang: cTen >= 0 ? String(row[cTen] == null ? '' : row[cTen]).trim() : '', ton: row[cTon] });
+    var q = row[cTon];
+    if (q == null || String(q).trim() === '') { q = 0; blank++; }   // Duyên chốt 29/11: ô "Cuối kỳ" trống = tồn 0 (cùng quy tắc _tkLinkParse_ ở server)
+    items.push({ maHang: code, tenHang: cTen >= 0 ? String(row[cTen] == null ? '' : row[cTen]).trim() : '', ton: q });
   }
-  return { items: items, khos: Object.keys(khos) };
+  return { items: items, khos: Object.keys(khos), blank: blank };
 }
 async function tkImportDlg(){
   var k = _tkCurKho(); if (!k) return;
@@ -276,7 +281,8 @@ async function tkImportDlg(){
       if (!p.items.length) { prev.textContent = 'File không có dòng hàng nào.'; return; }
       parsed = p;
       var warn = (p.khos.length && !(p.khos.length === 1 && _tkNorm(p.khos[0]) === _tkNorm(k.name))) ? '<br><b style="color:var(--red,#d93025)">⚠ Tên kho trong file: ' + esc(p.khos.slice(0, 4).join(', ')) + ' — khác kho đang chọn “' + esc(k.name) + '”. Kiểm tra lại trước khi nhập.</b>' : '';
-      prev.innerHTML = 'Đọc được <b>' + p.items.length + '</b> dòng hàng. Mẫu: ' + p.items.slice(0, 3).map(function(x){ return esc(x.maHang) + ' = ' + esc(String(x.ton)); }).join('; ') + warn;
+      prev.innerHTML = 'Đọc được <b>' + p.items.length + '</b> dòng hàng. Mẫu: ' + p.items.slice(0, 3).map(function(x){ return esc(x.maHang) + ' = ' + esc(String(x.ton)); }).join('; ') +
+        (p.blank ? '<br>' + p.blank + ' dòng để trống cột tồn → tính là <b>0</b>.' + (p.blank * 2 > p.items.length ? ' <b style="color:var(--red,#d93025)">⚠ Quá nửa số dòng bị trống — kiểm tra file đã điền xong chưa.</b>' : '') : '') + warn;
       box.querySelector('#tk-d-ok').disabled = false;
     } catch(e){ prev.textContent = 'Không đọc được file: ' + e.message; }
   };
@@ -296,6 +302,78 @@ async function tkImportDlg(){
       await tkLoadItems();
     } catch(e){ res.textContent = 'Lỗi mạng: ' + e.message; btn.disabled = false; }
   };
+}
+// ── Lấy tồn thẳng từ link Drive (Duyên 29/11): server đọc file, ô trống = 0, đặt số ĐÚNG theo file; tự cập nhật chỉ ghi khi file đổi. Action tonKhoLink. ──
+function _tkWhen_(iso){ var d = new Date(iso); return iso && !isNaN(d.getTime()) ? d.toLocaleString('vi-VN') : ''; }
+function _tkLinkResultText_(r){
+  if (!r) return '';
+  return _tkNum(r.total) + ' mã · mới ' + _tkNum(r.created) + ' · cập nhật ' + _tkNum(r.updated) + ' · không đổi ' + _tkNum(r.unchanged) + ' · ' + _tkNum(r.blank) + ' ô trống tính 0' +
+    (r.skipped ? ' · bỏ qua ' + _tkNum(r.skipped) : '') + (r.notInFile ? ' · ' + _tkNum(r.notInFile) + ' mã không có trong file (giữ nguyên)' : '');
+}
+function _tkLinkStatusHtml_(info){
+  if (!info || !info.link) return 'Kho này chưa gắn link.';
+  var by = info.by === 'he-thong' ? 'tự động' : info.by;
+  return 'Tự cập nhật: <b>' + (info.auto ? 'đang BẬT (kiểm tra mỗi giờ)' : 'đang tắt') + '</b>' +
+    (info.at ? '<br>Lần lấy gần nhất: ' + esc(_tkWhen_(info.at)) + (by ? ' (' + esc(by) + ')' : '') + ' — ' + esc(_tkLinkResultText_(info.result)) : '') +
+    (info.checkedAt && info.checkedAt !== info.at ? '<br>Kiểm tra file gần nhất: ' + esc(_tkWhen_(info.checkedAt)) : '') +
+    (info.error ? '<br><b style="color:var(--red,#d93025)">⚠ ' + esc(info.error) + '</b>' : '');
+}
+function _tkLinkPreviewHtml_(j){
+  var p = j.preview || {};
+  var h = 'File có <b>' + _tkNum(p.total) + '</b> mã (' + _tkNum(p.blank) + ' ô trống tính 0). Mã mới ' + _tkNum(p.created) + ' · đổi số ' + _tkNum(p.changed) + (p.toZero ? ' (' + _tkNum(p.toZero) + ' mã về 0)' : '') +
+    ' · giữ nguyên ' + _tkNum(p.unchanged) + (p.invalid ? ' · không đọc được / trùng ' + _tkNum(p.invalid) : '') + (p.notInFile ? ' · ' + _tkNum(p.notInFile) + ' mã trong kho không có trong file (giữ nguyên)' : '');
+  if ((p.samples || []).length) h += '<br>Ví dụ đổi: ' + p.samples.map(function(x){ return esc(x.maHang) + ' ' + _tkNum(x.before) + ' → ' + _tkNum(x.after); }).join('; ');
+  if (j.blocked) h += '<br><b style="color:var(--red,#d93025)">⚠ ' + esc(j.blocked) + '</b>';
+  return h;
+}
+async function tkLinkDlg(){
+  var k = _tkCurKho(); if (!k) return;
+  var admin = _tkIsAdmin();
+  var box = _tkDlg('<div class="tk-head"><b>🔗 Lấy từ link — ' + esc(k.name) + '</b><span class="tk-sp"></span><button type="button" class="btn secondary sm" id="tk-d-x">✕</button></div>' +
+    '<div class="tk-form"><div class="tk-muted">File “Tổng hợp tồn kho” trên Google Drive (.xlsx hoặc Google Sheet). Số tồn trong CRM được đặt <b>đúng theo file</b>, ô “Cuối kỳ” trống = 0.</div>' +
+    (admin ? '<label>Link file</label><input id="tk-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">' +
+      '<label class="tk-chk"><input type="checkbox" id="tk-auto" checked> Tự cập nhật khi file thay đổi (kiểm tra mỗi giờ)</label>' : '<div class="tk-muted">Chỉ admin gắn hoặc đổi link.</div>') +
+    '<div id="tk-lstat" class="tk-muted">Đang tải…</div><div id="tk-prev" class="tk-muted"></div>' +
+    '<div class="tk-btns"><button type="button" class="btn" id="tk-d-prev" disabled>Xem trước</button><button type="button" class="btn primary" id="tk-d-ok" disabled>Lấy số tồn</button>' +
+    (admin ? '<button type="button" class="btn secondary" id="tk-d-off" style="display:none">Tắt tự cập nhật</button>' : '') + '</div><div id="tk-res" class="tk-muted"></div></div>');
+  var q = function(id){ return box.querySelector('#' + id); };
+  var url = q('tk-url'), auto = q('tk-auto'), stat = q('tk-lstat'), prev = q('tk-prev'), res = q('tk-res'), bPrev = q('tk-d-prev'), bOk = q('tk-d-ok'), bOff = q('tk-d-off');
+  var info = null;
+  q('tk-d-x').onclick = tkDlgClose;
+  function body(op){ var b = { khoId: k.id, op: op }; if (url) b.link = url.value.trim(); if (auto) b.auto = auto.checked; return b; }
+  function show(i){ info = i || {}; stat.innerHTML = _tkLinkStatusHtml_(info); if (bOff) bOff.style.display = info.auto ? '' : 'none'; }
+  async function call(op){
+    try { return await _tkPost('tonKhoLink', body(op)); } catch(e){ return { error: 'Lỗi mạng: ' + e.message }; }
+  }
+  if (url) url.oninput = function(){ bOk.disabled = true; prev.textContent = ''; res.textContent = ''; };
+  bPrev.onclick = async function(){
+    bPrev.disabled = true; bOk.disabled = true; res.textContent = ''; prev.textContent = 'Đang đọc file…';
+    var asked = url ? url.value : '';
+    var j = await call('preview'); bPrev.disabled = false;
+    if (url && url.value !== asked) { prev.textContent = ''; return; }
+    if (!j || !j.ok) { prev.textContent = _tkErr(j); return; }
+    prev.innerHTML = _tkLinkPreviewHtml_(j); bOk.disabled = !!j.blocked;
+  };
+  bOk.onclick = async function(){
+    if (!(await uiConfirm('Đặt số tồn kho “' + k.name + '” đúng theo file? Số đã sửa / trừ trong CRM của các mã có trong file sẽ bị ghi đè.'))) return;
+    bOk.disabled = true; bPrev.disabled = true; res.textContent = 'Đang cập nhật…';
+    var j = await call('sync'); bPrev.disabled = false;
+    if (!j || !j.ok) { res.textContent = _tkErr(j); bOk.disabled = false; return; }
+    prev.textContent = ''; show(j.info);
+    res.innerHTML = '✅ Đã cập nhật: ' + esc(_tkLinkResultText_(j.result)) + (j.warning ? '<br><b style="color:var(--red,#d93025)">⚠ ' + esc(j.warning) + '</b>' : '');
+    await tkLoadItems();
+  };
+  if (bOff) bOff.onclick = async function(){
+    bOff.disabled = true; var j = await call('off'); bOff.disabled = false;
+    if (!j || !j.ok) { res.textContent = _tkErr(j); return; }
+    show(j.info); if (auto) auto.checked = false; res.textContent = 'Đã tắt tự cập nhật.';
+  };
+  var first = await call('info');
+  if (!first || !first.ok) { stat.textContent = _tkErr(first); return; }
+  show(first.info);
+  if (url && !url.value) url.value = info.link || '';
+  if (auto) auto.checked = info.link ? !!info.auto : true;
+  bPrev.disabled = !(admin || info.link);
 }
 // ── Xuất Excel (R7c-4, Duyên chốt 15/11: đủ cột Mã · Tên · Tồn · Tình trạng; xuất kho đang xem HOẶC mọi kho; vẫn áp bộ lọc tìm/sắp hết như màn hình) ──
 var TK_EXPORT_HEAD = ['Kho', 'Mã hàng', 'Tên hàng', 'Tồn', 'Tình trạng'];

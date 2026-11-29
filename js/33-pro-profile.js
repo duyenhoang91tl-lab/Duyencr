@@ -187,14 +187,17 @@ function proQuickActionsHtml_(phone){
     + '<a class="pro-qa" href="https://zalo.me/'+d+'" target="_blank" rel="noopener" data-pro-qa="zalo">💬 Zalo</a>'
     + '<button type="button" class="pro-qa" data-pro-qa="note">📝 Ghi chú</button>'
     + '<button type="button" class="pro-qa" data-pro-qa="sched">📅 Đặt lịch</button>'
-    + '<button type="button" class="pro-qa" data-pro-qa="order">🛒 Tạo đơn</button></div>';
+    + '<button type="button" class="pro-qa" data-pro-qa="order">🛒 Tạo đơn</button>'
+    + '<button type="button" class="pro-qa" data-pro-qa="ticket">🎫 Ticket</button></div>';
 }
 // Chỉ số tab trong #dp .dp-tab (khớp _order trong renderDpTab): care 0 · schedule 1 · history 2
 function proQuickGo_(kind){
   var tabs = document.querySelectorAll('#dp .dp-tab'), go = function(i, key){ if (tabs[i] && typeof switchDpTab==='function') switchDpTab(key, tabs[i]); };
   if (kind==='note'){ go(0,'care'); if (typeof dpAccShow_==='function') dpAccShow_('care'); var n = document.getElementById('cs-note-new'); if (n){ n.focus(); if (n.scrollIntoView) n.scrollIntoView({ block:'center' }); } }
   else if (kind==='sched'){ go(1,'schedule'); if (typeof dpAccShow_==='function') dpAccShow_('sched'); var t = document.getElementById('new-snote'); if (t) t.focus(); }
-  else if (kind==='order'){ go(2,'history'); var f = document.getElementById('add-order-form');
+  else if (kind==='ticket'){ var _tp = (typeof currentPhone!=='undefined' && currentPhone) ? currentPhone : ''; if (typeof _tktOpenFromProfile==='function') _tktOpenFromProfile(_tp); }   // tab 🎫 Ticket (js/99-g), điền sẵn SĐT
+  else if (kind==='order'){ var _ph = (typeof currentPhone!=='undefined' && currentPhone) ? currentPhone : ''; if (_ph && typeof _coOpenFromProfile==='function' && _coOpenFromProfile(_ph)) return;   // mở màn ➕ Tạo đơn thật (js/99-g); không có thì rơi về form cũ ở tab Lịch sử
+    go(2,'history'); var f = document.getElementById('add-order-form');
     if (f && f.style.display==='none' && typeof _toggleAddOrderForm==='function') _toggleAddOrderForm();   // đã mở rồi thì KHÔNG bật/tắt lại (hàm gốc là toggle)
     var pr = document.getElementById('mo-product'); if (pr){ pr.focus(); if (pr.scrollIntoView) pr.scrollIntoView({ block:'center' }); } }
 }

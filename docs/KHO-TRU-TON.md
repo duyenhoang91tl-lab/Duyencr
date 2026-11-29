@@ -31,3 +31,13 @@ Mặc định **TẮT**. Nguồn: sheet Pos `dữ liệu đơn`, cột I (Sản 
 ## Đơn tạo từ CRM (bước 4c, 27/11/2026)
 - Đơn CRM (sheet `Đơn CRM`) cũng trừ kho: đổi sang **Đã xác nhận** → trừ; **Hủy/Hoàn** → cộng trả đúng số đã trừ. Cùng sổ cái `TonKhoTruDon` nhưng khoá riêng `CRM|<mã đơn>` (không lẫn đơn POS, không bị báo "mồ côi"). Cùng công tắc `mode` (off → không đổi gì; cộng trả vẫn chạy dù đã tắt).
 - Mã SP lấy từ cột `code` của từng dòng đơn. Dòng thiếu mã / combo chưa khai báo / mã 2 kho chưa đặt `priority` → giữ cả đơn (sổ cái `cho_duyet`, KHÔNG chặn đổi trạng thái). Admin sửa cấu hình rồi chạy lại bằng action `crmOrderStockRetry` {orderId}. Code: `_crmStockPlan_/_crmStockApply_/_crmStockReverse_` (gas/35_CrmOrder.gs). Test: `node tools/test-crm-order-stock.js`.
+
+## Lấy số tồn thẳng từ link Drive (29/11/2026)
+Web: 📦 Tồn kho → chọn kho → **🔗 Lấy từ link** → (admin) dán link file “Tổng hợp tồn kho” (.xlsx trên Drive hoặc Google Sheet) → **Xem trước** → **Lấy số tồn**.
+- Số tồn đặt ĐÚNG theo file; ô “Cuối kỳ” trống = 0 (áp dụng cả “📥 Nhập Excel”). Mã chỉ có trong CRM, không có trong file → giữ nguyên.
+- Tích “Tự cập nhật” → trigger `tonKhoLinkTick` kiểm tra mỗi giờ, CHỈ ghi khi dữ liệu file đổi. File không đổi thì số CRM đã trừ / sửa tay được giữ. File đổi thì ghi đè theo file.
+- ⚠ Dùng chung với trừ kho tự động: sau khi file ghi đè, đơn đã trừ TRƯỚC đó mà bị hoàn/hủy vẫn được cộng trả — nếu file đã tính hàng hoàn thì số bị dư, kiểm tra lại.
+- Không ghi gì khi: file không có dòng hàng, quá nửa ô trống, cột “Tên kho” khác tên kho CRM, file thiếu quá nửa mặt hàng của kho (kho từ 20 mã).
+- Quyền: gắn/đổi link, bật/tắt tự cập nhật = admin; leader kho xem trước + lấy theo link đã lưu. File phải mở được bằng tài khoản chạy Apps Script (hoặc chia sẻ “ai có đường liên kết đều xem được”).
+- Lưu ở `KhoCauHinh` khoá `link:<khoId>`; **không ghi link vào code** (repo công khai). Test: `node tools/test-tonkho-link.js`.
+

@@ -83,6 +83,7 @@ function _chatActiveUsers_() {
 // Tra mo ta kenh neu u duoc vao, nguoc lai null. customs = _chatCustomChannels_().
 function _chatAccess_(u, chId, customs) {
   chId = String(chId || '');
+  if (u && u.role === 'demo') return chId === 'demo-test' ? { id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test, nhan vien khong thay' } : null;   // tai khoan test CHI vao kenh nay
   if (chId === 'general') return { id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien' };
   if (chId.indexOf('team:') === 0) {
     var tn = chId.slice(5);
@@ -100,6 +101,7 @@ function _chatAccess_(u, chId, customs) {
   return null;
 }
 function _chatListFor_(u) {
+  if (u && u.role === 'demo') return [{ id: 'demo-test', name: 'Chat thử', type: 'public', desc: 'Kenh rieng cho tai khoan test', members: [], canManage: false }];
   var customs = _chatCustomChannels_(), out = [];
   out.push({ id: 'general', name: 'Chung', type: 'general', desc: 'Kenh chung cho tat ca nhan vien', members: [], canManage: false });
   var teams = {};
@@ -148,7 +150,7 @@ function _chatSince_(since) {
 
 function chatChannels_(p) {
   var au = _chatUser_(p.token); if (!au.ok) return au;
-  var users = _chatActiveUsers_().map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
+  var users = (au.u.role === 'demo' ? [] : _chatActiveUsers_()).map(function (x) { return { username: String(x.username).trim().toLowerCase(), name: x.name || x.username, team: x.team || '', role: x.role || 'cs' }; });
   return { ok: true, me: au.u, channels: _chatListFor_(au.u), users: users, chver: _chatVer_('chver'), last: _chatLastId_() };
 }
 function chatPoll_(p) {
@@ -194,7 +196,7 @@ function chatSend_(d) {
   try {
     var customs = _chatCustomChannels_();
     var ch = _chatAccess_(u, chId, customs);
-    if (!ch && chId.indexOf('dm:') === 0) {              // tin nhan 1-1 dau tien -> tao kenh
+    if (!ch && chId.indexOf('dm:') === 0 && u.role !== 'demo') {              // tin nhan 1-1 dau tien -> tao kenh
       var pair = chId.slice(3).split('|');
       var okPair = pair.length === 2 && pair[0] && pair[1] && pair[0] < pair[1] && pair.indexOf(u.username) !== -1 && pair[0] !== pair[1];
       if (okPair) {

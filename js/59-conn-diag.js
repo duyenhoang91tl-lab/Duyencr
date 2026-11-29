@@ -6,6 +6,20 @@
 //  JSON hợp lệ?, có báo lỗi?), trạng thái đăng nhập, số khách trong bộ nhớ, 12 request gần nhất → bấm Sao chép gửi cho mình.
 // ═══════════════════════════════════════════════════════
 var _gsNetLog = [];
+var _gsEarly = [];   // 45 request ĐẦU TIÊN sau khi tải trang (không bị đẩy ra như _gsNetLog 40 dòng) — để vẽ dòng thời gian lúc mở app (29/11/2026): log cũ chỉ cho biết mỗi lệnh mất bao lâu, KHÔNG cho biết lệnh nào chặn màn đầu.
+// GOP LỜI GỌI TRÙNG (single-flight, 29/11/2026): 2 GET đọc dữ liệu GIỐNG HỆT nhau đang bay cùng lúc → chỉ gửi 1 lần, cả hai nhận bản sao phản hồi.
+// NGUYÊN NHÂN GỐC: log Duyên gửi 29/11 cho thấy lúc mở app `donPhones` bị gọi 2 lần cùng giây (mỗi lần 7,3 s trên Apps Script), `priceCatalogFlat` 2 lần, `getSetting` lặp — mỗi lần Apps Script ~2,5–7 s và các lần chạy song song tranh nhau nên kéo chậm cả cụm.
+// KHÔNG gộp khi: không phải GET, có body, có AbortSignal (một bên hủy sẽ làm hỏng bên kia), cache no-store, action ghi (save/add/delete/set/update…), hoặc _noFb (phép đo chẩn đoán).
+var _gsInflight = {};
+function _gsDedupable_(url, o) {
+  try {
+    if (o && (o.signal || o._noFb || o.cache || o.body || (o.method && String(o.method).toUpperCase() !== 'GET'))) return false;
+    var act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '';
+    if (!act || /^(save|add|delete|set|update|replace|broadcastMark|sync|import|merge|upload|remove|create|clear|chatSend|chatMark|login|auth)/i.test(act)) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.clone() : r; } catch (e) { return r; } }
 (function () {
   var f = window.fetch; if (!f) return;
   window.fetch = function (u, o) {
@@ -13,8 +27,13 @@ var _gsNetLog = [];
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
-    var self = this, args = arguments;
-    return f.apply(self, args).then(function (r) {
+    if (_gsEarly.length < 45) _gsEarly.push(rec);
+    var self = this, args = arguments, dkey = _gsDedupable_(url, o) ? url : '';
+    if (dkey && _gsInflight[dkey]) {   // đã có lời gọi y hệt đang bay → dùng chung kết quả
+      rec.dd = 1;
+      return _gsInflight[dkey].then(function (r) { rec.ms = Date.now() - t0; rec.st = r && r.status; return _gsShare_(r); }, function (e) { rec.ms = Date.now() - t0; rec.err = String((e && e.message) || e); throw e; });
+    }
+    var chain = f.apply(self, args).then(function (r) {
       rec.ms = Date.now() - t0; rec.st = r.status; try { rec.cache = r.headers.get('x-crm-cache') || ''; } catch (e) {}
       if (_wkShouldFallback_(url, o, r.status)) return _wkRetryDirect_(f, self, url, o, rec, 'HTTP ' + r.status, r);
       return r;
@@ -23,6 +42,13 @@ var _gsNetLog = [];
       if (_wkShouldFallback_(url, o, 0)) return _wkRetryDirect_(f, self, url, o, rec, 'lỗi mạng', null, e);
       throw e;
     });
+    if (dkey) {
+      _gsInflight[dkey] = chain;
+      var done = function () { if (_gsInflight[dkey] === chain) delete _gsInflight[dkey]; };
+      chain.then(done, done);
+      return chain.then(_gsShare_);
+    }
+    return chain;
   };
 })();
 
@@ -31,6 +57,7 @@ var _gsNetLog = [];
 // đều đi Worker và không thử lại khi Worker lỗi. Nay: GET đọc-dữ-liệu qua Worker mà gặp 5xx/404/lỗi mạng → gọi lại đúng request đó THẲNG Apps Script; thành công thì
 // các request sau trong phiên này đi thẳng luôn (KHÔNG ghi nhớ: Worker sống lại thì lần mở sau tự dùng lại). Không thử lại POST và các action ghi (tránh ghi 2 lần).
 var _wkFellBack = false;
+var _wkLastFb = null;   // {t, act, why, hdr, body}: LÝ DO Worker bị bỏ (28/11/2026). NGUYÊN NHÂN GỐC cần ghi: log chỉ giữ 12 request gần nhất nên khi phiên đã lùi về Apps Script, request Worker lỗi đã trôi mất → không biết Worker hỏng vì gì (520/1102/404?).
 function _wkShouldFallback_(url, o, st) {
   try {
     if (typeof WORKER_URL === 'undefined' || typeof GAS_URL_DIRECT === 'undefined' || !GAS_URL_DIRECT || gsUrl !== WORKER_URL || url.indexOf(WORKER_URL) !== 0) return false;
@@ -41,6 +68,12 @@ function _wkShouldFallback_(url, o, st) {
   } catch (e) { return false; }
 }
 function _wkRetryDirect_(f, self, url, o, rec, why, origRes, origErr) {
+  try {
+    _wkLastFb = { t: Date.now(), act: (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '?', why: why, hdr: '', body: '' };
+    if (origRes) { try { _wkLastFb.hdr = origRes.headers.get('x-crm-cache') || ''; } catch (eh) {} try { var cl = origRes.clone(); cl.text().then(function (t) { if (_wkLastFb) _wkLastFb.body = String(t || '').slice(0, 140).replace(/\s+/g, ' '); }, function () {}); } catch (ec) {} }
+    if (origErr) _wkLastFb.body = String((origErr && origErr.message) || origErr).slice(0, 140);
+    try { sessionStorage.setItem('ome_wk_fb', JSON.stringify(_wkLastFb)); } catch (es) {}
+  } catch (e0) {}
   var direct = GAS_URL_DIRECT + url.slice(WORKER_URL.length);
   if (!_wkFellBack) gsUrl = GAS_URL_DIRECT;   // đổi cả phiên để request sau khỏi qua Worker lỗi; chỉ khi thử lại thành công mới giữ (xem dưới)
   var prevUrl = WORKER_URL;
@@ -58,6 +91,17 @@ function _cdFmtLog() {
     return '  ' + when + ' ' + r.a + ' → ' + (r.err ? 'LỖI MẠNG: ' + r.err : ('HTTP ' + r.st + (r.cache ? ' (' + r.cache + ')' : ''))) + (r.fb ? ' [đã thử lại thẳng Apps Script]' : '') + (r.ms != null ? ' · ' + r.ms + 'ms' : ' · đang chờ…');
   }).join('\n') || '  (chưa có request)';
 }
+function _cdTimeline() {
+  try {
+    var t0 = (window.performance && (performance.timeOrigin || (performance.timing && performance.timing.navigationStart))) || (_gsEarly[0] && _gsEarly[0].t) || 0;
+    if (!_gsEarly.length) return '  (chưa có request)';
+    var f = function (ms) { return (ms / 1000).toFixed(1) + 's'; };
+    return _gsEarly.map(function (r) {
+      var st = Math.max(0, r.t - t0), en = r.ms != null ? st + r.ms : null;   // Date.now() làm tròn có thể nhỏ hơn timeOrigin vài phần ms → kẹp ≥0 (tránh "+-0.0s")
+      return '  +' + f(st) + (en != null ? ' → +' + f(en) : ' → (chưa xong)') + '  ' + r.a + ' · ' + (r.err ? 'LỖI' : (r.st != null ? r.st : '…')) + (r.cache ? ' ' + r.cache : '') + (r.dd ? ' [gộp với lời gọi trùng]' : '') + (r.fb ? ' [lùi Apps Script]' : '');
+    }).join('\n');
+  } catch (e) { return '  (không dựng được: ' + e.message + ')'; }
+}
 function _cdState() {
   var L = [], tok = '', exp = 0;
   try { tok = localStorage.getItem('ome_sess_token') || ''; exp = Number(localStorage.getItem('ome_sess_exp') || 0); } catch (e) {}
@@ -69,14 +113,19 @@ function _cdState() {
   L.push('Đăng nhập: ' + (tok ? 'có token phiên' + (exp ? ' (hết hạn ' + new Date(exp).toLocaleString('vi-VN') + (exp < Date.now() ? ' — ĐÃ HẾT HẠN' : '') + ')' : '') : 'KHÔNG có token') + ' · tài khoản=' + (acc ? ((acc.username || '?') + '/' + (acc.role || '?')) : 'chưa'));
   try { L.push('Dữ liệu trong bộ nhớ: allCustomers=' + (allCustomers || []).length + ' · customerMap=' + Object.keys(customerMap || {}).length + ' · cskhData=' + (Array.isArray(cskhData) ? cskhData.length : Object.keys(cskhData || {}).length)); } catch (e) { L.push('Dữ liệu trong bộ nhớ: (không đọc được: ' + e.message + ')'); }
   try { L.push('Đồng bộ: số lần lỗi liên tiếp=' + _autoSyncFailCount + ' · careSince=' + (_careSince || '(chưa có → sẽ kéo FULL)') + ' · cskhFail=' + _cskhFailCount); } catch (e) {}
+  try {
+    var fbr = _wkLastFb || JSON.parse(sessionStorage.getItem('ome_wk_fb') || 'null');
+    if (fbr) L.push('Worker từng bị bỏ lúc ' + new Date(fbr.t).toTimeString().slice(0, 8) + ': action=' + fbr.act + ' · ' + fbr.why + (fbr.hdr ? ' · x-crm-cache=' + fbr.hdr : '') + (fbr.body ? ' · nội dung: ' + fbr.body : ''));
+  } catch (e) {}
   var b = document.getElementById('sync-err-banner'); if (b) L.push('Thanh báo lỗi đồng bộ: ' + b.innerText.replace(/\s+/g, ' ').slice(0, 220));
   L.push('Request gần nhất:\n' + _cdFmtLog());
+  L.push('Dòng thời gian mở app (45 request đầu, giây tính từ lúc tải trang):\n' + _cdTimeline());
   return L.join('\n');
 }
 async function _cdTest(label, url, opts) {
   opts = opts || {}; var ctl = new AbortController(), t0 = Date.now(), tm = setTimeout(function () { ctl.abort(); }, opts.timeout || 45000);
   try {
-    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
+    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true, cache: opts.noStore ? 'no-store' : 'default' }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
     try { j = JSON.parse(text); } catch (e) { jerr = 'KHÔNG phải JSON (' + text.slice(0, 80).replace(/\s+/g, ' ') + '…)'; }
     var extra = j ? (j.error ? ' · BÁO LỖI: ' + j.error : (j.rows ? ' · rows=' + j.rows.length : '') + (j.ver ? ' · ver=' + j.ver : '') + (j.orders ? ' · orders=' + j.orders.length : '')) : ' · ' + jerr;
     var out = { ok: r.ok && !!j && !j.error, line: label + ': HTTP ' + r.status + ' · ' + ms + 'ms (có phản hồi sau ' + ms1 + 'ms) · ' + (text.length > 1048576 ? (text.length / 1048576).toFixed(1) + 'MB' : Math.round(text.length / 1024) + 'KB') + (r.headers.get('x-crm-cache') ? ' · cache=' + r.headers.get('x-crm-cache') : '') + extra };
@@ -89,6 +138,15 @@ async function _cdRun(deep, pre) {
   function flush() { pre.textContent = out.join('\n'); }
   flush();
   var direct = (typeof GAS_URL_DIRECT !== 'undefined') ? GAS_URL_DIRECT : '', viaWorker = (typeof WORKER_URL !== 'undefined' && gsUrl === WORKER_URL);
+  // 0) ping: Apps Script trả lời ngay, KHÔNG mở Sheet → đo độ trễ thuần. Đọc kết quả: ping≈count ⇒ chậm do nền tảng Apps Script (cần Worker đọc thẳng Supabase); ping << count ⇒ chậm do mở/đọc Sheet (có thể tối ưu trong GAS).
+  var t0p = await _cdTest('0) ping (Apps Script, không mở Sheet) qua ' + (viaWorker ? 'Worker' : 'máy chủ hiện tại'), gsUrl + sep + 'action=ping&_=' + Date.now(), { timeout: 20000 }); out.push(t0p.line); flush();
+  // W) Worker sống không + có cache không (kể cả khi phiên này đang gọi thẳng Apps Script): ping qua Worker, rồi priceCatalogFlat 2 lần (lần 2 phải là HIT, vài chục ms).
+  var tw0 = null, tw1 = null, tw2 = null;
+  if (typeof WORKER_URL !== 'undefined' && WORKER_URL) {
+    tw0 = await _cdTest('W0) ping qua WORKER', WORKER_URL + '?action=ping&_=' + Date.now(), { timeout: 20000 }); out.push(tw0.line); flush();
+    tw1 = await _cdTest('W1) priceCatalogFlat qua WORKER lần 1', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw1.line); flush();
+    tw2 = await _cdTest('W2) priceCatalogFlat qua WORKER lần 2 (phải HIT)', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw2.line); flush();
+  }
   var t1 = await _cdTest('1) count qua ' + (viaWorker ? 'Worker' : 'máy chủ hiện tại'), gsUrl + sep + 'action=count&_=' + Date.now(), { timeout: 20000 }); out.push(t1.line); flush();
   var t2 = null;
   if (direct && gsUrl !== direct) { t2 = await _cdTest('2) count gọi THẲNG Apps Script', direct + '?action=count&src=web&_=' + Date.now(), { timeout: 30000 }); out.push(t2.line); flush(); }
@@ -106,6 +164,8 @@ async function _cdRun(deep, pre) {
   if (/KHÔNG có token/.test(out[0])) tips.push('Chưa có token đăng nhập trên máy này → đăng nhập lại.');
   if (/ĐÃ HẾT HẠN/.test(out[0])) tips.push('Phiên đăng nhập đã hết hạn → đăng nhập lại.');
   if (t1.ok && t3.ok && /allCustomers=0/.test(out[0])) tips.push('Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang (gửi nguyên báo cáo này cho mình).');
+  if (tw0 && !tw0.ok) tips.push('Worker KHÔNG trả lời ping → Worker đang hỏng/hết hạn mức; CRM sẽ lùi về Apps Script (chậm). Xem dòng "Worker từng bị bỏ" ở trên để biết lỗi gì.');
+  if (tw0 && tw0.ok && tw2 && !/cache=(HIT|SWR)/i.test(tw2.line)) tips.push('Worker sống nhưng priceCatalogFlat lần 2 KHÔNG phải HIT → Worker không giữ được cache (thường do phản hồi quá lớn/CPU Worker vượt hạn mức gói free); gửi mình dòng W1/W2.');
   if (!tips.length) tips.push('Các phép đo đều OK.');
   tips.forEach(function (t) { out.push('• ' + t); }); flush();
   return out.join('\n');

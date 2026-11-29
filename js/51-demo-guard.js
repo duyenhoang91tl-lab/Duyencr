@@ -13,8 +13,10 @@
   function isDemo() { return !!tok(); }
 
   // ── (1) Che SĐT trên giao diện ──
-  var PH_RE = /(^|[^\d])((?:0|84)\d{5})0000(?!\d)/g;
-  function maskText(s) { return String(s).replace(PH_RE, function (m, pre, head) { return pre + head + '••••'; }); }
+  // 2026-11-27: tai khoan test KHONG duoc thay SDT. Che MOI day 9-12 chu so bat dau bang 0/84 tren giao dien (giu 4 so dau). Luu y: so that van nam trong du lieu mang
+  // (tra cuu/mo ho so can) nen day la lop giao dien, khong phai chong lay trom bang DevTools.
+  var PH_RE = /(^|[^\d])((?:0|84)\d{2,3})(\d{5,8})(?!\d)/g;
+  function maskText(s) { return String(s).replace(PH_RE, function (m, pre, head, rest) { return pre + head + new Array(rest.length + 1).join('•'); }); }
   function maskTree(root) {
     if (!root) return;
     if (root.nodeType === 3) { fixNode(root); return; }
@@ -30,7 +32,7 @@
   }
   function fixNode(n) {
     var v = n.nodeValue;
-    if (v && v.length >= 10 && v.indexOf('0000') >= 0) { var m = maskText(v); if (m !== v) n.nodeValue = m; }
+    if (v && v.length >= 9 && /\d{9}/.test(v)) { var m = maskText(v); if (m !== v) n.nodeValue = m; }
   }
   var _pending = [], _raf = 0;
   function flush() {
@@ -79,15 +81,11 @@
     setTimeout(function () { try { _origRevoke.call(URL, url); a.remove(); } catch (e) {} }, 4000);
   }
   function fail(e) { console.warn('demo-guard:', e); alert('Tài khoản test: không tải được file (lỗi mã hóa).'); }
+  var _dlToast = 0;
+  function noDownload() { var now = Date.now(); if (now - _dlToast > 3000) { _dlToast = now; try { if (typeof toast === 'function') toast('Tài khoản test không được tải file.'); else alert('Tài khoản test không được tải file.'); } catch (e) {} } }
   HTMLAnchorElement.prototype.click = function () {
     var a = this, href = a.href || '';
-    if (isDemo() && a.hasAttribute('download') && /^(blob|data):/.test(href)) {
-      var name = (a.getAttribute('download') || 'data') + '.enc';
-      var blob = _blobs.get(href);
-      var getBuf = blob ? blob.arrayBuffer() : fetch(href).then(function (r) { return r.arrayBuffer(); });
-      getBuf.then(function (buf) { return encBytes(new Uint8Array(buf)); }).then(function (out) { saveEnc(out, name); }).catch(fail);
-      return;
-    }
+    if (isDemo() && a.hasAttribute('download') && /^(blob|data):/.test(href)) { noDownload(); return; }   // chan tai file (truoc day ma hoa .enc)
     return _origClick.apply(this, arguments);
   };
   // XLSX.writeFile: thư viện nạp defer nên đợi có rồi mới bọc
@@ -97,10 +95,7 @@
     var ow = XLSX.writeFile;
     XLSX.writeFile = function (wb, name, opts) {
       if (!isDemo()) return ow.apply(XLSX, arguments);
-      var ext = String(name || '').split('.').pop().toLowerCase();
-      var bt = (opts && opts.bookType) || (/^(xlsx|xls|csv|ods)$/.test(ext) ? ext : 'xlsx');
-      var data = XLSX.write(wb, { bookType: bt, type: 'array' });
-      encBytes(new Uint8Array(data)).then(function (out) { saveEnc(out, String(name || 'data.xlsx') + '.enc'); }).catch(fail);
+      noDownload();
     };
     XLSX.__demoPatched = true; return true;
   }
@@ -109,7 +104,7 @@
   // ── (3) CHI XEM (2026-11-27): chan moi POST len may chu ngay o trinh duyet, bao 1 cau de hieu thay vi loi chung chung. ──
   // Day chi la lop giao dien (nguoi co token tu goi duoc fetch rieng): may chu moi la noi chan that (gas_v13.js doPost: token cua tai khoan test -> tu choi het).
   // Chi cho qua dang nhap (webLogin/demoLogin). Giu body nguyen ven, khong cham den request cua tai khoan thuong.
-  var _POST_OK = /"action"\s*:\s*"(webLogin|demoLogin)"/, _lastToast = 0, _origFetch = window.fetch.bind(window);
+  var _POST_OK = /"action"\s*:\s*"(webLogin|demoLogin|chatSend|crmOrderSave)"/, _lastToast = 0, _origFetch = window.fetch.bind(window);
   window.fetch = function (u, o) {
     try {
       if (isDemo() && o && o.method && String(o.method).toUpperCase() === 'POST' && typeof gsUrl !== 'undefined' && gsUrl && typeof u === 'string' && u.indexOf(gsUrl) === 0 &&

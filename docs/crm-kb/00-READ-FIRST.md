@@ -31,6 +31,7 @@ Gồm: 1 backend Google Apps Script (`gas_v13.js`) + web app (`index.html`) + 2 
 | Top sản phẩm bán (menu Báo cáo: xếp hạng SP theo SỐ LƯỢNG, lọc ngày + nhiều team, danh sách SP loại trừ; action topProducts / saveTopSpExclude) | `14-top-san-pham-ban.md` | `gas_v13.js`, `js/95-top-sp-tab.js` |
 | Tốc độ tải & ổn định (số đo dung lượng, ngân sách CI, những thứ ĐÃ cân nhắc và không làm: bundle/defer/lazy-load/immutable) | `15-toc-do-va-on-dinh.md` | `tools/measure-load.js`, `.github/workflows/deploy-web.yml` |
 | Tài khoản Trưởng nhóm (Lead): nhận data, chia lại cho team, báo cáo nhân viên, giới hạn tháng xem (action leadAssignInfo / leadAssign, cột Users.viewMonths) | `16-tai-khoan-lead.md` | `gas_v13.js`, `js/96-lead-assign.js`, `js/08`, `js/14`, `js/15`, `js/29` |
+| Đơn các kênh (bảng đơn theo giai đoạn kiểu Base: tạo, chi tiết, công việc check tiền, bình luận, ảnh, chuông; action kenh*) | `17-don-kenh.md` | `gas_v13.js` (khối 36_CrmStage), `js/100-a…f`, `js/39-fn-notify.js` |
 | Tìm lại lịch sử làm việc cũ (HANDOFF trước 26/11/2026 đã chuyển nguyên văn vào kho, chia 5 file, có mục lục + cách grep) | `docs/handoff-archive/README.md` | — |
 | Tra bảng nhanh: action GAS, 20 cột CareData, storage key, tiền tố CSS, quyền manifest | `07-reference-tables.md` | — |
 | Báo lỗi lặp lại / dò lịch sử lỗi đã sửa | `06-bug-history.md` | — |

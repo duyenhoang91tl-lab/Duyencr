@@ -33,13 +33,13 @@ c = mk({ role: 'viewer', names: ['a'] });   // (viewer names rong tra false ca o
 ok(c._inUserScope(cust('saleb')) === true, 'viewer/CEO khong doi: thay het');
 
 // ── 2) js/51 chan POST o trinh duyet ──
-const calls = [], toasts = [];
+const calls = [], toasts = []; let origClicks = 0;
 const win = { fetch: (u, o) => { calls.push([u, o]); return Promise.resolve({ fromNetwork: true }); } };
 const store = { ome_demo_token: 'tok' };
 const ctx51 = {
   window: win, document: { documentElement: {}, body: {}, createTreeWalker() {}, createElement() { return {}; } }, console,
   localStorage: { getItem: k => store[k] ?? null }, URL: { createObjectURL() { return 'blob:x'; }, revokeObjectURL() {} },
-  HTMLAnchorElement: { prototype: { click() {} } }, Blob: function () {}, NodeFilter: { SHOW_TEXT: 4 }, crypto: {}, TextEncoder,
+  HTMLAnchorElement: { prototype: { click() { origClicks++; } } }, Blob: function () {}, NodeFilter: { SHOW_TEXT: 4 }, crypto: {}, TextEncoder,
   setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, Response, Promise, Date, JSON, String,
   gsUrl: 'https://gas.example/exec', toast: m => toasts.push(m)
 };
@@ -59,6 +59,19 @@ vm.createContext(ctx51); vm.runInContext(rd('js/51-demo-guard.js'), ctx51);
   ok(r.fromNetwork === true, 'demo: webLogin van duoc gui');
   r = await win.fetch('https://other.example/x', { method: 'POST', body: '{"action":"saveSingle"}' });
   ok(r.fromNetwork === true, 'POST toi domain khac GAS khong bi dung toi');
+  // che SDT + chan tai file + cho chat/don thu di qua
+  const mt = win.__demoGuard.maskText;
+  ok(mt('Khach 0912345678 mua') === 'Khach 0912•••••• mua' && mt('84912345678') === '84912••••••', 'che SDT: 0912345678 -> 0912••••••, 84912345678 -> 84912••••••');
+  ok(mt('Doanh thu 1.000.000 va don CRM20261127') === 'Doanh thu 1.000.000 va don CRM20261127', 'che SDT: khong che so tien / ma don');
+  ok(mt('0911000001, 0922111222') === '0911•••••, 0922••••••' || /^0911•+, 0922•+$/.test(mt('0911000001, 0922111222')), 'che SDT: nhieu SDT trong 1 cau');
+  const proto = ctx51.HTMLAnchorElement.prototype; toasts.length = 0; origClicks = 0;
+  proto.click.call({ href: 'blob:abc', hasAttribute: () => true, getAttribute: () => 'x.xlsx' });
+  ok(origClicks === 0 && toasts.length === 1, 'tai file (a.download blob) bi chan, bao khong duoc tai');
+  proto.click.call({ href: 'https://x/y', hasAttribute: () => false });
+  ok(origClicks === 1, 'link thuong van bam duoc');
+  store.ome_demo_token = 'tok';
+  calls.length = 0;
+  for (const act of ['chatSend', 'crmOrderSave']) { const rr = await win.fetch(GS, { method: 'POST', body: '{"src":"web","token":"t","action":"' + act + '"}' }); ok(rr.fromNetwork === true, 'demo: POST ' + act + ' duoc gui (chat thu / don thu)'); }
   delete store.ome_demo_token;
   const n0 = calls.length;
   r = await win.fetch(GS, { method: 'POST', body: '{"action":"saveSingle"}' });
@@ -66,6 +79,10 @@ vm.createContext(ctx51); vm.runInContext(rd('js/51-demo-guard.js'), ctx51);
 
   // ── 3) js/14: nhanh demo da do phien khac sua (perms theo vai tro) — chi kiem khong ep nhay vao bao cao & khong cong viewNames
   const s14 = rd('js/14-fn-aasplit.js');
+  const pm = (s14.match(/var _demoAll = \[('overview'[^\]]*)\]/) || [])[1] || ''; const pl = pm.split(',').map(x => x.replace(/['\s]/g, ''));
+  ok(['tab-kh', 'tab-mydata', 'tab-teamchat', 'dashboard', 'salesreport'].every(x => pl.indexOf(x) !== -1), 'js/14: demo thay KH, Data cua toi, Chat noi bo, Dashboard, bao cao');
+  ok(['team', 'audit', 'uploaddata', 'tab-chat', 'tab-zaloai', 'tab-task', 'tab-media'].every(x => pl.indexOf(x) === -1), 'js/14: demo KHONG co Team/Nhat ky/Up du lieu/chat Pancake/Zalo/Cong viec/Thu vien');
+  const css = rd('css/01-base.css'); ok(/body\.demo-mode \[data-bar-id="config"\]/.test(css) && /body\.demo-mode \[data-bar-id="audit"\]/.test(css), 'css: an tab Cau hinh/Nhat ky o che do test');
   ok(s14.indexOf("switchTab('salesreport'") === -1 || !/acct\.role === 'demo'\) \{[\s\S]{0,900}switchTab\('salesreport'/.test(s14), 'js/14: demo khong bi ep nhay vao bao cao');
   // index.html: dung ban cache-bust moi de trinh duyet tai file da sua
   const idx = rd('index.html');
