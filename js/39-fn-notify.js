@@ -48,7 +48,7 @@ function _ntAgo(iso){
 }
 // Sự kiện quy trình công việc: kind = task_assign | task_turn | task_request | task_decision | task_done (js/44-fn-taskflow.js, GAS _notifyTaskEvent_)
 function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k.indexOf('ticket_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
-function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', ticket_assign:'🎫', ticket_done:'✅', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_comment:'💬', kenh_mention:'💬' })[it.kind] || '🔔'; }
+function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', ticket_assign:'🎫', ticket_done:'✅', ticket_overdue:'⚠️', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_comment:'💬', kenh_mention:'💬' })[it.kind] || '🔔'; }
 function _ntWhere(it){
   if (it.kind === 'note') return 'trong ghi chú khách ' + (it.refId || '');
   if (it.kind === 'khthread') return 'trong thảo luận về khách ' + (it.refId || '');

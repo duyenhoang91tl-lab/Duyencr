@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TICKET 11b-5: CHUÔNG KHI TICKET QUÁ HẠN, KHÔNG CẦN TRIGGER) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
+- `ticketOverdueSweep_` (gas_v13.js, khối Ticket): ticket MỞ + quá hạn + chưa báo → chuông `ticket_overdue` cho người được giao + người được BÁO (`ticketConfig.owners[loại]`), rồi ghi cột mới **`escalatedAt`** (cột 16 sheet Ticket, `getSheet_` tự thêm cột) → mỗi ticket chỉ báo 1 LẦN. Chạy khi có người mở app (action `notifications` — máy mở app tự hỏi 60 giây/lần) hoặc mở danh sách ticket; tối đa 3 phút/lần (Cache), lỗi bị nuốt. Không thêm trigger GAS nào. Client: icon ⚠️ cho `ticket_overdue`, bấm chuông → tab Ticket.
+- Cũng đổi: mã ticket thêm 1 chữ số ngẫu nhiên (3 chữ số) vì cùng 1 giây có thể trùng. Test `test-ticket-sheet.js` (thêm ca quá hạn: báo 1 lần, ghi escalatedAt).
+- [ ] **CÒN LẠI:** hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`, chưa nối chat — cần Duyên nói rõ lấy mốc "khách nhắn" từ đâu: Pancake/Zalo extension hay sheet chat); 7c chốt kỳ hoa hồng (rủi ro cao, cần tách hoa hồng từng đơn ở server).
+
+
 ## 2026-11-29 (phiên Claude — TICKET 11b-4: CHUÔNG 🔔 KHI GIAO / ĐÓNG TICKET) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
 - `ticketSave` → chuông `ticket_assign` cho NGƯỜI ĐƯỢC GIAO ("giao bạn ticket … (hạn dd/MM HH:mm)"; không báo nếu giao cho chính người tạo); `ticketDone` → chuông `ticket_done` cho NGƯỜI TẠO. Dùng `_notifyTaskEvent_` (thêm tham số cuối `refType`, mặc định 'task' → không đổi hành vi cũ; 'ticket' để bấm chuông mở tab Ticket). Client js/39: nhận kind `ticket_*` như sự kiện quy trình, icon 🎫/✅, bấm → mở tab 🎫 Ticket. Test: test-ticket-sheet (thêm ca chuông), test-notify*, test-task-flow*, test-kenh-* xanh; split-gas --check OK 40 file.
 - [ ] **CÒN LẠI:** chuông khi ticket QUÁ HẠN cần trigger theo giờ trên GAS (chưa làm — cần Duyên đồng ý thêm trigger); nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (rủi ro cao).

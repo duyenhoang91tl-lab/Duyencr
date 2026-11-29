@@ -460,6 +460,7 @@ function doGetCore_(e) {
       var _gu = _sessUser_(e && e.parameter && e.parameter.token);
       if (!_gu) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
       _rbScanMaybe_();   // thong bao khach mua lai o sale khac (toi da 10 phut/lan; loi bi nuot)
+      ticketOverdueSweep_(false);   // ticket qua han -> chuong (moi ticket 1 lan; toi da 3 phut/lan; loi bi nuot)
       return jsonOut_(readNotifications_(_gu.username));
     }
     if (action === 'importBatches') return jsonOut_(_impWho_(e && e.parameter && e.parameter.token) ? importBatchesList_() : { error: 'Cần đăng nhập.', code: 'AUTH' });   // OWNER_ONLY_ACTIONS_ da chan nguoi khong phai chu so huu o doGet

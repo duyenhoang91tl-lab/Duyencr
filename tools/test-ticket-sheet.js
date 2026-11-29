@@ -62,7 +62,17 @@ const nt = () => (sheets[ctx.SH_NOTIF] ? sheets[ctx.SH_NOTIF].rows.slice(1) : []
 ok(nt().some(x => x[3] === 'ticket_assign' && x[4] === 'ticket' && /Bảo hành lắc|BH 2/.test(x[7])), 'chuông ticket_assign refType ticket: ' + JSON.stringify(nt()));
 const n0 = nt().length; r = save('s1', { title: 'Tự giao mình' }); ok(nt().length === n0, 'giao cho chính mình -> không có chuông');
 const rr = save('ld', { type: 'bao_hanh', title: 'Lắc gãy', assignee: 'Lan Phạm' }); const n1 = nt().length;
-ok(J(ctx.ticketDoPost_('ticketDone', { token: 's2', id: rr.ticket.id })).ok === true && nt().length === n1 + 1 && nt()[nt().length - 1][3] === 'ticket_done', 'đóng -> chuông cho người tạo');
+ok(J(ctx.ticketDoPost_('ticketDone', { token: 's2', id: rr.ticket.id })).ok === true && nt().length === n1 + 1 && nt()[nt().length - 1][3] === 'ticket_done', 'đóng -> chuông cho người tạo: ' + JSON.stringify(nt().slice(-3)));
+// 5c) QUÁ HẠN → chuông 1 lần cho người được giao + người được báo
+ctx.CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, removeAll() {} }) };
+CFG = JSON.stringify({ owners: { khieu_nai: ['Lan Phạm'] } });
+const ov = save('s1', { title: 'Sắp trễ' }); const ovRow = sheets.Ticket.rows.findIndex(x => x[0] === ov.ticket.id); sheets.Ticket.rows[ovRow][10] = Date.now() - 2 * 3600000;
+const nb = nt().length; const cnt = ctx.ticketOverdueSweep_(true);
+const od = nt().slice(nb).filter(x => x[3] === 'ticket_overdue');
+ok(cnt >= 1 && od.length >= 1 && od.some(x => /QUÁ HẠN/.test(x[7]) && x[4] === 'ticket'), 'quét quá hạn cnt=' + cnt + ' ' + JSON.stringify(od));
+ok(od.some(x => x[1] === 'lan') , 'báo người được báo (owners): ' + JSON.stringify(od.map(x => x[1])));
+const nb2 = nt().length; ok(ctx.ticketOverdueSweep_(true) === 0 && nt().length === nb2, 'lần quét sau KHÔNG báo lại (escalatedAt)');
+ok(Number(sheets.Ticket.rows[ovRow][15]) > 0, 'ghi cột escalatedAt');
 // 6) route
 ok(J(ctx.doGet({ parameter: { action: 'ticketList', token: 'ad' } })).ok === true, 'doGet route ticketList');
 ok(J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'ticketSave', token: 'ad', type: 'ho_tro', title: 'x' }) } })).ok === true, 'doPost route ticketSave');

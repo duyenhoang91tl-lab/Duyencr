@@ -3584,6 +3584,7 @@ function doGetCore_(e) {
       var _gu = _sessUser_(e && e.parameter && e.parameter.token);
       if (!_gu) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
       _rbScanMaybe_();   // thong bao khach mua lai o sale khac (toi da 10 phut/lan; loi bi nuot)
+      ticketOverdueSweep_(false);   // ticket qua han -> chuong (moi ticket 1 lan; toi da 3 phut/lan; loi bi nuot)
       return jsonOut_(readNotifications_(_gu.username));
     }
     if (action === 'importBatches') return jsonOut_(_impWho_(e && e.parameter && e.parameter.token) ? importBatchesList_() : { error: 'Cần đăng nhập.', code: 'AUTH' });   // OWNER_ONLY_ACTIONS_ da chan nguoi khong phai chu so huu o doGet
@@ -24812,13 +24813,13 @@ function _ticketOwners_(type, cfg) { return (_ticketCfgNormalize_(cfg).owners[St
 //  owners[loại] (toàn bộ danh sách) = người được BÁO khi trễ (`escalateTo`). Ai xem: admin/manager/leader thấy tất cả; người khác chỉ ticket mình tạo hoặc được giao.
 //  Ai đóng (ticketDone): quản lý, người tạo hoặc người được giao. Hạn = _ticketDueMs_ (giờ thực theo loại); trạng thái = _ticketStatus_.
 var SH_TICKET_ = 'Ticket';
-var TICKET_HEADERS_ = ['id', 'type', 'status', 'createdAt', 'createdBy', 'phone', 'custName', 'title', 'note', 'assignee', 'dueAt', 'doneAt', 'doneBy', 'doneNote', 'updatedAt'];
+var TICKET_HEADERS_ = ['id', 'type', 'status', 'createdAt', 'createdBy', 'phone', 'custName', 'title', 'note', 'assignee', 'dueAt', 'doneAt', 'doneBy', 'doneNote', 'updatedAt', 'escalatedAt'];
 var TICKET_GET_ACTIONS_ = { ticketList: 1 };
 var TICKET_POST_ACTIONS_ = { ticketSave: 1, ticketDone: 1 };
 function _ticketIsMgr_(user) { var r = String(user && user.role || '').trim().toLowerCase(); return r === 'admin' || r === 'manager' || r === 'leader'; }
 function _ticketRowToObj_(r, cfg, nowMs) {
   var o = { id: String(r[0]), type: String(r[1]), status: String(r[2] || 'open'), createdAt: Number(r[3]) || 0, createdBy: String(r[4] || ''), phone: String(r[5] || ''), custName: String(r[6] || ''),
-    title: String(r[7] || ''), note: String(r[8] || ''), assignee: String(r[9] || ''), dueAt: Number(r[10]) || 0, doneAt: Number(r[11]) || 0, doneBy: String(r[12] || ''), doneNote: String(r[13] || '') };
+    title: String(r[7] || ''), note: String(r[8] || ''), assignee: String(r[9] || ''), dueAt: Number(r[10]) || 0, doneAt: Number(r[11]) || 0, doneBy: String(r[12] || ''), doneNote: String(r[13] || ''), escalatedAt: Number(r[15]) || 0 };
   o.typeLabel = TICKET_TYPES_[o.type] || o.type;
   o.sla = _ticketStatus_(o.dueAt, nowMs, o.status === 'done' ? (o.doneAt || nowMs) : 0);
   o.escalateTo = o.sla.needEscalate ? _ticketOwners_(o.type, cfg) : [];
@@ -24831,16 +24832,38 @@ function _ticketReadAll_(cfg, nowMs) {
 function _ticketWriteRow_(rowIdx, o) {
   var sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), rng = sh.getRange(rowIdx || sh.getLastRow() + 1, 1, 1, TICKET_HEADERS_.length);
   if (rng.setNumberFormat) rng.setNumberFormat('@');
-  rng.setValues([[o.id, o.type, o.status, o.createdAt, o.createdBy, o.phone, o.custName, o.title, o.note, o.assignee, o.dueAt || '', o.doneAt || '', o.doneBy || '', o.doneNote || '', new Date().toISOString()]]);
+  rng.setValues([[o.id, o.type, o.status, o.createdAt, o.createdBy, o.phone, o.custName, o.title, o.note, o.assignee, o.dueAt || '', o.doneAt || '', o.doneBy || '', o.doneNote || '', new Date().toISOString(), o.escalatedAt || '']]);
 }
 function _ticketVisible_(t, user) {
   if (_ticketIsMgr_(user)) return true;
   var mine = _kpiMyNames_(user).map(_kpiFold_);
   return mine.indexOf(_kpiFold_(t.createdBy)) >= 0 || mine.indexOf(_kpiFold_(t.assignee)) >= 0;
 }
+// Quét ticket QUÁ HẠN → chuông `ticket_overdue` cho người được giao + người được BÁO (owners[loại]); MỖI ticket chỉ báo 1 lần (cột escalatedAt).
+// Không cần trigger giờ: chạy khi có người mở app (action notifications, 60 giây/lần/máy) hoặc mở danh sách ticket; tối đa 3 phút/lần (Cache), lỗi bị nuốt.
+function ticketOverdueSweep_(force) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (!force && cache.get('tk_sweep')) return 0;
+    cache.put('tk_sweep', '1', 180);
+    var ss = getCrmSS_(); if (!ss.getSheetByName(SH_TICKET_)) return 0;
+    var cfg = _ticketCfgNormalize_(getSetting_('ticketConfig')), now = Date.now(), sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), last = sh.getLastRow(), n = 0;
+    if (last < 2) return 0;
+    var vals = sh.getRange(2, 1, last - 1, TICKET_HEADERS_.length).getValues();
+    for (var i = 0; i < vals.length; i++) {
+      var t = _ticketRowToObj_(vals[i], cfg, now);
+      if (t.status !== 'open' || t.sla.state !== 'overdue' || t.escalatedAt) continue;
+      var who = [t.assignee].concat(_ticketOwners_(t.type, cfg));
+      _notifyTaskEvent_(who, { name: 'Hệ thống', aliases: [] }, 'ticket_overdue', t, 'ticket "' + t.title + '" QUÁ HẠN ' + Math.round(t.sla.overdueMinutes) + ' phút (giao ' + (t.assignee || '—') + ')', 'ticket');
+      sh.getRange(i + 2, 16, 1, 1).setValues([[now]]); n++;
+    }
+    return n;
+  } catch (e) { return 0; }
+}
 function ticketDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
+    ticketOverdueSweep_(false);
     var cfg = _ticketCfgNormalize_(getSetting_('ticketConfig')), now = Date.now(), want = String((p && p.status) || ''), ph = normPhone_(String((p && p.phone) || ''));
     var rows = _ticketReadAll_(cfg, now).filter(function (t) { return _ticketVisible_(t, a.user) && (!want || t.status === want) && (!ph || normPhone_(t.phone) === ph); });
     rows.sort(function (x, y) { return (x.status === y.status ? 0 : (x.status === 'open' ? -1 : 1)) || x.dueAt - y.dueAt; });
@@ -24857,7 +24880,7 @@ function ticketDoPost_(action, d) {
         if (!TICKET_TYPES_[type]) return jsonOut_({ ok: false, error: 'Loai ticket khong hop le', code: 'TYPE' });
         if (!title) return jsonOut_({ ok: false, error: 'Thieu tieu de ticket', code: 'TITLE' });
         var owners = _ticketOwners_(type, cfg), asked = String(d.assignee || '').trim().slice(0, 80);
-        var o = { id: 'TK' + Utilities.formatDate(new Date(now), 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 90 + 10)), type: type, status: 'open', createdAt: now, createdBy: who,
+        var o = { id: 'TK' + Utilities.formatDate(new Date(now), 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100)), type: type, status: 'open', createdAt: now, createdBy: who,
           phone: normPhone_(String(d.phone || '')), custName: String(d.custName || '').trim().slice(0, 80), title: title, note: String(d.note || '').slice(0, 1000),
           assignee: (_ticketIsMgr_(a.user) && asked) ? asked : (owners[0] || who), dueAt: _ticketDueMs_(now, type, cfg) || 0 };
         _ticketWriteRow_(0, o);
