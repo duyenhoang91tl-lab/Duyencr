@@ -65,7 +65,7 @@ function _tktRender(){
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + tb('Đang mở', 'open') + tb('Đã đóng', 'done') + tb('Tất cả', 'all') + '<button class="btn sm" onclick="_tktLoad()">↻ Làm mới</button></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:8px;background:var(--surface2);border-radius:8px">' +
     '<select id="tk-type" style="' + inp + '">' + Object.keys(types).map(function(k){ return '<option value="' + _tktEsc(k) + '">' + _tktEsc(types[k]) + '</option>'; }).join('') + '</select>' +
-    '<input id="tk-title" placeholder="Tiêu đề *" style="' + inp + ';flex:1 1 200px"><input id="tk-phone" placeholder="SĐT khách" style="' + inp + ';width:130px"><input id="tk-note" placeholder="Ghi chú" style="' + inp + ';flex:1 1 180px">' +
+    '<input id="tk-title" placeholder="Tiêu đề *" style="' + inp + ';flex:1 1 200px"><input id="tk-phone" placeholder="SĐT khách" value="' + _tktEsc(_tkt.prefill || '') + '" style="' + inp + ';width:130px"><input id="tk-note" placeholder="Ghi chú" style="' + inp + ';flex:1 1 180px">' +
     (d && d.canManage ? '<input id="tk-assignee" placeholder="Giao cho (tuỳ chọn)" style="' + inp + ';width:150px">' : '') +
     '<button class="btn primary" onclick="_tktCreate()">＋ Tạo ticket</button></div>' +
     '<div id="tk-list">' + _tktListHtml() + '</div></div>';
@@ -94,5 +94,16 @@ async function _tktCreate(){
 async function _tktDone(id){
   var note = prompt('Ghi chú xử lý (tuỳ chọn):', ''); if (note === null) return;
   if (await _tktPost({ action:'ticketDone', id: id, note: note })){ toast('✓ Đã đóng ticket'); await _tktLoad(); }
+}
+// Hồ sơ khách → nút "🎫 Ticket": mở tab Ticket, điền sẵn SĐT, con trỏ vào ô Tiêu đề. Thiếu tab/hàm → trả false.
+function _tktOpenFromProfile(phone){
+  var ph = String(phone == null ? '' : phone).replace(/\D/g, '');
+  if (typeof switchTab !== 'function' || typeof registerExtraTab !== 'function') return false;
+  try { if (typeof closeDp === 'function') closeDp(); } catch(e){}
+  _tkt.prefill = ph;
+  var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="ticket"]');
+  try { if (bar) bar.click(); else switchTab('ticket', document.querySelector('.tab')); } catch(e){ console.warn('[ticket]', e); return false; }
+  _tktRender(); setTimeout(function(){ var t = document.getElementById('tk-title'); if (t && t.focus) t.focus(); }, 50);
+  return true;
 }
 if (typeof registerExtraTab === 'function') registerExtraTab('ticket', '🎫 Ticket', function(){ if (_tkt.data) _tktRender(); _tktLoad(); });
