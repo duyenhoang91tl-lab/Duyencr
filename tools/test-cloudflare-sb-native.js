@@ -10,13 +10,14 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   const store = new Map();
   globalThis.caches = { default: { async match(r) { const e = store.get(r.url); return e ? new Response(e.text, { status: 200, headers: e.headers }) : undefined; },
     async put(r, res) { store.set(r.url, { text: await res.text(), headers: [...res.headers.entries()] }); } } };
-  const calls = []; let st, rows, sbFail = null, stateHttp = 200, rpcHttp = 200;
-  const reset = () => { store.clear(); calls.length = 0; sbFail = null; stateHttp = 200; rpcHttp = 200;
+  const calls = []; let acl, st, rows, sbFail = null, stateHttp = 200, rpcHttp = 200;
+  const reset = () => { mod.sbAclClear && mod.sbAclClear(); acl = { staff: ['lan', 'hoa'], full: ['lan'] }; store.clear(); calls.length = 0; sbFail = null; stateHttp = 200; rpcHttp = 200;
     st = { care_full_ok: true, updated_at: new Date(now - 60000).toISOString(), care_status: { tree: [1] } }; rows = '[{"phone":"0900000001","cs":"Lan"},{"phone":"0900000002","cs":""}]'; };
   globalThis.fetch = async (url, init) => {
     url = String(url); calls.push({ url, init: init || {} });
     if (url.indexOf(SB) === 0) {
       if (sbFail) throw new Error('mang chet');
+      if (url.indexOf('/rest/v1/rpc/sb_blob_get') !== -1) return new Response(JSON.stringify(acl), { status: 200 });
       if (url.indexOf('/rest/v1/sb_state') !== -1) return new Response(JSON.stringify(st ? [st] : []), { status: stateHttp });
       if (url.indexOf('/rest/v1/rpc/sb_care_full') !== -1) return new Response(rows, { status: rpcHttp });
     }
@@ -28,7 +29,7 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   const T = mkTok('lan', now + 1e6), TD = mkTok('Demo1', now + 1e6), TX = mkTok('lan', now - 1);
   const env = { GAS_URL: GAS, SESS_SECRET: SEC, SUPABASE_URL: SB + '/', SUPABASE_SERVICE_KEY: 'svc', SB_NATIVE: '1', PK_DENY_USERS: 'demo1' };
   const go = async (qs, e) => { const r = await worker.fetch(new Request(W + '?' + qs), e || env, ctx); await Promise.all(pending.splice(0)); return r; };
-  const gas = () => calls.filter(c => c.url.indexOf(GAS) === 0), sb = () => calls.filter(c => c.url.indexOf(SB) === 0);
+  const gas = () => calls.filter(c => c.url.indexOf(GAS) === 0), sb = () => calls.filter(c => c.url.indexOf(SB) === 0 && c.url.indexOf('sb_blob_get') === -1);
 
   // 1) duong chinh: MISS -> doc Supabase, KHONG goi GAS, dinh dang {rows, careStatus}, dung key service
   reset(); let r = await go('action=customers&token=' + T), j = JSON.parse(await r.text());
@@ -38,10 +39,10 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   ok(sb().some(c => c.url === SB + '/rest/v1/rpc/sb_care_full' && c.init.method === 'POST'), 'goi RPC sb_care_full');
   ok(r.headers.get('access-control-allow-origin') === '*', 'co CORS');
   // 2) cache: trong TTL -> HIT khong goi gi; het TTL -> doc lai
-  const n0 = calls.length; now += 5000; r = await go('action=customers&token=' + T);
-  ok(r.headers.get('x-crm-cache') === 'NATIVE-HIT' && calls.length === n0, 'trong 15s: HIT, khong goi mang');
+  const n0 = sb().length; now += 5000; r = await go('action=customers&token=' + T);
+  ok(r.headers.get('x-crm-cache') === 'NATIVE-HIT' && sb().length === n0, 'trong 15s: HIT, khong goi mang');
   now += 20000; st.updated_at = new Date(now - 1000).toISOString(); r = await go('action=customers&token=' + T);
-  ok(r.headers.get('x-crm-cache') === 'NATIVE' && calls.length === n0 + 2, 'het TTL: doc lai Supabase');
+  ok(r.headers.get('x-crm-cache') === 'NATIVE' && sb().length === n0 + 2, 'het TTL: doc lai Supabase');
   // 3) careStatus null -> null
   reset(); st.care_status = null; j = JSON.parse(await (await go('action=customers&token=' + T)).text()); ok(j.careStatus === null, 'careStatus null');
   // 4) cac truong hop PHAI ve GAS (khong cache native, khong loi)
@@ -67,5 +68,12 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   // 6) rollback: cong mo lai thi native chay lai (khong ket o trang thai loi)
   reset(); st.care_full_ok = false; await go('action=customers&token=' + T); st.care_full_ok = true; now += 20000; st.updated_at = new Date(now - 1000).toISOString();
   r = await go('action=customers&token=' + T); ok(r.headers.get('x-crm-cache') === 'NATIVE', 'cong mo lai -> native lai');
+  // 7) QUYEN (2026-11-30): nguoi bi GAS loc pham vi (co trong staff, khong co trong full) phai ve GAS, ke ca khi ban cache dung chung dang nong
+  const TH = mkTok('hoa', now + 3e6), TL = mkTok('lan', now + 3e6), TT = mkTok('khachtest', now + 3e6);
+  reset(); await toGas('bi gioi han pham vi', 'action=customers&token=' + TH);
+  reset(); await toGas('khong co trong danh sach', 'action=customers&token=' + TT, Object.assign({}, env, { PK_DENY_USERS: '' }));
+  reset(); st.updated_at = new Date(now - 1000).toISOString(); r = await go('action=customers&token=' + TL); ok(r.headers.get('x-crm-cache') === 'NATIVE', 'nguoi xem tat ca: native');
+  r = await go('action=customers&token=' + TH); ok(r.headers.get('x-crm-cache') !== 'NATIVE-HIT' && (await r.text()).indexOf('0900000001') === -1, 'cache native nong khong den nguoi bi gioi han');
+  reset(); acl = null; await toGas('chua co danh sach quyen', 'action=customers&token=' + TL);
   console.log('ALL SB NATIVE CUSTOMERS TESTS PASSED');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -328,9 +328,47 @@ function sbBlobDonTat() {
   Logger.log(JSON.stringify({ tat: true, truocDo: was }));
 }
 
+// ── DANH SACH QUYEN CHO WORKER (2026-11-30, sb_blob key 'acl') ──
+// NGUYEN NHAN GOC: Worker doc thang Supabase chi kiem token, khong biet vai tro/pham vi nen tra ban DAY DU cho ca tai khoan test va nguoi bi gioi han pham vi.
+// GAS (noi DUY NHAT biet quyen) tinh san: staff = dang hoat dong, khong phai 'demo'; full = trong staff VA _scopeListServe_ KHONG loc danh sach khach cua nguoi do
+// (dung chinh _scopeMode_ / _leadMonths_ / _scopeAllowedNames_ de khong lech). Loi -> huy ban cu de Worker dong duong Supabase.
+var SB_ACL_KEY_ = 'acl';
+function sbBuildAcl_() {
+  var users = readUsers_(getCrmSS_().getSheetByName(SH_USER));
+  var enforce = _scopeMode_() === 'enforce';
+  var seen = {}, staff = [], full = [];
+  users.forEach(function (u) {
+    var un = String(u.username || '').trim().toLowerCase();
+    if (!un || seen[un]) return;   // trung ten: _sessUser_ lay dong DAU
+    seen[un] = 1;
+    if (u.active === false || String(u.role || '') === 'demo') return;
+    staff.push(un);
+    var monthLimited = !!(u.viewMonths && u.viewMonths.length && _leadMonths_(u).length);
+    if ((enforce || monthLimited) && _scopeAllowedNames_(u)) return;
+    full.push(un);
+  });
+  return { staff: staff, full: full };
+}
+function sbPublishAcl_() {
+  try {
+    if (!sbCfg_().ok) return { ok: false, reason: 'chua cau hinh Supabase' };
+    var acl = sbBuildAcl_();
+    var res = sbPublishBlob_(SB_ACL_KEY_, acl);
+    res.staff = acl.staff.length; res.full = acl.full.length;
+    PropertiesService.getScriptProperties().deleteProperty('SB_ACL_ERR');
+    return res;
+  } catch (e) {
+    try { sb_('PATCH', 'sb_blob?key=eq.' + SB_ACL_KEY_, { ok: false, updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); } catch (e1) {}
+    try { PropertiesService.getScriptProperties().setProperty('SB_ACL_ERR', new Date().toISOString() + ' ' + String(e && e.message || e).slice(0, 200)); } catch (e2) {}
+    return { ok: false, reason: String(e && e.message || e).slice(0, 200) };
+  }
+}
+// Chay tay trong Apps Script Editor: ghi ngay danh sach quyen va xem so nguoi (khong log ten).
+function sbQuyenWorkerGhi() { Logger.log(JSON.stringify(sbPublishAcl_())); }
+
 // Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
 var SB_HEARTBEAT_MINUTES_ = 5;
-function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } }
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } }
 function installSbHeartbeatTrigger_() {
   var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
   if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';
