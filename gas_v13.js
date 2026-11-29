@@ -1484,7 +1484,9 @@ function closePosMonth_(month, force) {
   var cur = _posRevenueBySale_(month);
   snaps[month] = { closedAt: _vnYmd_(new Date()), total: cur.total, bySale: cur.bySale };
   setSetting_('posMonthSnapshots', JSON.stringify(snaps));
-  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length };
+  // Chốt tháng cũng là lúc TRỪ ĐIỂM đã tích của đơn CRM bị Hủy/Hoàn (Duyên 28/11); lỗi phần điểm KHÔNG làm hỏng việc chốt — báo trong `loyalty`, chạy lại bằng action loyaltyCloseMonth.
+  var loy; try { loy = _loyaltyCrmCloseMonth_(month, 'chot thang'); } catch (eL) { loy = { ok: false, error: String(eL && eL.message || eL) }; }
+  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length, loyalty: loy };
 }
 function posMonthAdjust_(month) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = _todayYm_();
@@ -24270,7 +24272,7 @@ var LOYALTY_HEADERS_ = ['key', 'phone', 'type', 'orderId', 'date', 'points', 'am
 var SH_LOYALTY_TIER_ = 'LoyaltyTier';
 var LOYALTY_TIER_HEADERS_ = ['key', 'phone', 'date', 'orderId', 'from', 'to', 'cumulative', 'at'];
 var LOYALTY_GET_ACTIONS_ = { loyaltyGet: 1 };
-var LOYALTY_POST_ACTIONS_ = { loyaltyRedeem: 1, loyaltyUndo: 1, loyaltyBenefitQuote: 1 };
+var LOYALTY_POST_ACTIONS_ = { loyaltyRedeem: 1, loyaltyUndo: 1, loyaltyBenefitQuote: 1, loyaltyCloseMonth: 1 };
 function _loyaltyCfg_() { var c = null; try { c = getSetting_('loyaltyConfig'); } catch (e) {} return _loyaltyCfgNormalize_(c); }
 function _loyaltyYmdCell_(v) { if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? '' : _vnYmd_(v); return String(v || '').slice(0, 10); }
 function _loyaltyOrdersOfPhone_(phone, rows) {
@@ -24348,6 +24350,12 @@ function loyaltyDoPost_(action, d) {
     var a = _khoAuth_(d); if (a.err) return a.err;
     if (action === 'loyaltyBenefitQuote') return loyaltyBenefitQuote_(d);
     if (action === 'loyaltyUndo') return _khoWithLock_(function () { return _loyaltyUndo_(d, a); });
+    // Chạy riêng phần TRỪ ĐIỂM khi chốt tháng (CHỈ ADMIN; cùng luật ngày với nút Chốt tháng): dùng khi lúc chốt phần điểm báo lỗi hoặc chốt trước khi deploy bản này. Idempotent.
+    if (action === 'loyaltyCloseMonth') return _khoWithLock_(function () {
+      if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin moi chot diem thang.', code: 'FORBIDDEN' });
+      var cm = _posCanCloseMonth_(String(d && d.month || '')); if (!cm.ok) return jsonOut_({ ok: false, error: cm.error });
+      return jsonOut_(_loyaltyCrmCloseMonth_(String(d.month), String(a.user.username || a.user.name || '')));
+    });
     return _khoWithLock_(function () {
       var ph = normPhone_(String(d && d.phone || '')); if (!ph) return jsonOut_({ ok: false, error: 'Thieu so dien thoai.' });
       var s = loyaltySync_(ph); if (s.error) return jsonOut_({ ok: false, error: s.error });
@@ -24386,33 +24394,75 @@ function _loyaltyUndo_(d, a) {
   return jsonOut_(_loyaltyUndoApply_(d, String(a.user.username || a.user.name || '')));
 }
 
-// ── Điểm TÍCH của ĐƠN CRM (Duyên 28/11: "tạo đơn trên CRM tích được điểm; đơn hoàn/hủy thì trừ điểm, không tính âm") ──
-// Đơn CRM tích như đơn POS: floor(tiền khách phải trả SAU khi trừ điểm × rate ÷ pointValue) (cùng `_loyaltyEarnPoints_`, mặc định 1%), ghi sổ 'earn' NGÀY TẠO ĐƠN
-// → dùng được từ đơn sau và HẾT HẠN 31/12 NĂM TẠO ĐƠN (luật quỹ theo năm của `_loyaltyBalance_`). Khoá cố định earn|crm|<mã đơn> / refund|crm|<mã đơn> → gọi lại bao nhiêu lần vẫn 1 dòng.
-// Hủy/Hoàn → ghi 'refund' đúng số điểm đơn đó đã tích, nhưng KHÔNG ÂM: nếu cùng năm khách đã tiêu bớt thì chỉ trừ tới phần còn lại (không để "nợ điểm" tự trừ vào điểm tích về sau).
-// Đơn tích từ năm trước: quỹ đó đã hết hạn nên ghi nhận đủ số điểm, không ảnh hưởng số dư năm nay.
-// GIẢ ĐỊNH chờ Duyên xác nhận: tích ngay khi tạo đơn (như đơn POS), không chờ "Đã giao"; tính trên Cần thu gồm ship/phụ thu (cùng cách tính tiền dùng điểm).
+// ── Điểm TÍCH của ĐƠN CRM (Duyên 28/11) ──
+// TÍCH NGAY khi tạo đơn: floor(TIỀN HÀNG × rate ÷ pointValue) (cùng `_loyaltyEarnPoints_`, mặc định 1%), TIỀN HÀNG = Cần thu (sau khi trừ điểm) − phí ship − phụ thu
+// (Duyên chốt 28/11: "không tính tích tiền ship hay phụ thu"; thuế GTGT vẫn nằm trong tiền hàng). Sổ 'earn' ngày tạo đơn → dùng được từ đơn sau và HẾT HẠN 31/12 NĂM TẠO ĐƠN.
+// Khoá cố định earn|crm|<mã đơn> / refund|crm|<mã đơn> (orderId = 'crm|<mã đơn>') → gọi lại bao nhiêu lần vẫn 1 dòng.
+// Đơn SAU ĐÓ bị Hủy/Hoàn: KHÔNG trừ ngay lúc đổi trạng thái — chỉ ĐÁNH DẤU CHỜ (crmOrderStatus trả pointsRevokePending); điểm bị trừ khi CHỐT THÁNG (nút "Chốt tháng" → closePosMonth_ →
+// _loyaltyCrmCloseMonth_: mọi đơn Hủy/Hoàn có statusAt ≤ ngày cuối tháng chốt mà chưa trừ). Trong lúc chờ khách vẫn dùng được số điểm đó; KHÔNG ÂM: nếu cùng năm khách đã tiêu bớt thì lúc chốt chỉ trừ tới
+// phần còn lại (không để "nợ điểm" tự trừ vào điểm tích về sau). Đơn tích từ năm trước: quỹ đã hết hạn nên ghi nhận đủ số điểm, không ảnh hưởng số dư năm nay. Điểm ĐÃ DÙNG ở đơn Hủy/Hoàn vẫn hoàn lại NGAY.
+function _loyaltyCrmBase_(o) { return Math.max(0, (Number(o && o.total) || 0) - (Number(o && o.shipFee) || 0) - (Number(o && o.surcharge) || 0)); }
 function _loyaltyCrmEarn_(o, who, atMs) {
   var ph = normPhone_(String(o && o.phone || '')); if (!ph) return { points: 0 };
   var oid = 'crm|' + o.orderId, key = 'earn|' + oid, rows = _loyaltyRead_(SH_LOYALTY_, LOYALTY_HEADERS_, ph);
   var when = atMs && isFinite(Number(atMs)) ? new Date(Number(atMs)) : new Date(), ymd = _vnYmd_(when), exp = _loyaltyYearOf_(ymd) + '-12-31';
   for (var i = 0; i < rows.length; i++) if (String(rows[i].key) === key) return { points: Number(rows[i].points) || 0, duplicate: true, expiresOn: exp };
-  var p = _loyaltyEarnPoints_(o.total, _loyaltyCfg_()); if (p <= 0) return { points: 0 };
-  _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[key, ph, 'earn', oid, ymd, p, Number(o.total) || 0, 'Don CRM ' + o.orderId, String(who || ''), new Date()]]);
+  var base = _loyaltyCrmBase_(o), p = _loyaltyEarnPoints_(base, _loyaltyCfg_()); if (p <= 0) return { points: 0 };
+  _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[key, ph, 'earn', oid, ymd, p, base, 'Don CRM ' + o.orderId, String(who || ''), new Date()]]);
   return { points: p, expiresOn: exp };
 }
-function _loyaltyCrmRevoke_(o, to, who) {
-  var ph = normPhone_(String(o && o.phone || '')); if (!ph) return { points: 0, earned: 0, skipped: true };
-  var oid = 'crm|' + o.orderId, ek = 'earn|' + oid, rk = 'refund|' + oid, now = new Date(), today = _vnYmd_(now), rows = _loyaltyRead_(SH_LOYALTY_, LOYALTY_HEADERS_, ph), earn = null, done = false;
-  rows.forEach(function (r) { if (String(r.key) === ek) earn = r; if (String(r.key) === rk) done = true; });
-  if (!earn || done) return { points: 0, earned: earn ? (Number(earn.points) || 0) : 0, skipped: true };   // đơn chưa từng tích / đã trừ rồi → không trừ lần 2
+// Hàm THUẦN: dòng 'refund' cần ghi cho 1 đơn Hủy/Hoàn, dựa trên sổ điểm của SĐT đó (`rows` = các dòng sổ, đã gồm mọi dòng vừa tính trong cùng lượt chốt). Không ghi sheet.
+function _loyaltyCrmRevokeRow_(o, to, rows, today, who) {
+  var ph = normPhone_(String(o && o.phone || '')), oid = 'crm|' + o.orderId, ek = 'earn|' + oid, rk = 'refund|' + oid, earn = null, done = false;
+  (rows || []).forEach(function (r) { if (String(r.key) === ek) earn = r; if (String(r.key) === rk) done = true; });
+  if (!ph || !earn || done) return { skipped: true, points: 0, earned: earn ? (Number(earn.points) || 0) : 0 };   // đơn chưa từng tích / đã trừ rồi → không trừ lần 2
   var ep = Math.max(0, Math.floor(Number(earn.points) || 0)), take = ep;
   if (_loyaltyYearOf_(_loyaltyYmdCell_(earn.date)) === _loyaltyYearOf_(today)) {   // cùng năm → số dư không bao giờ âm
     var led = rows.map(function (r) { return { type: String(r.type), key: String(r.key), orderId: String(r.orderId), date: _loyaltyYmdCell_(r.date), points: Number(r.points) || 0 }; });
     take = Math.min(ep, _loyaltyBalance_(led, today).balance);
   }
-  _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[rk, ph, 'refund', oid, today, take, Number(earn.amount) || 0, (to === 'Hủy' ? 'Huy' : 'Hoan') + ' don CRM ' + o.orderId + (take < ep ? ' (khach da dung bot, chi tru ' + take + '/' + ep + ' diem)' : ''), String(who || ''), now]]);
-  return { points: take, earned: ep, capped: take < ep };
+  var note = (to === 'Hủy' ? 'Huy' : 'Hoan') + ' don CRM ' + o.orderId + ' (chot thang)' + (take < ep ? ' (khach da dung bot, chi tru ' + take + '/' + ep + ' diem)' : '');
+  return { skipped: false, points: take, earned: ep, capped: take < ep, row: [rk, ph, 'refund', oid, today, take, Number(earn.amount) || 0, note, String(who || ''), new Date()] };
+}
+// Trừ NGAY 1 đơn (đọc + ghi sổ). Luồng bình thường KHÔNG gọi (chờ chốt tháng); giữ cho gọi lẻ/test.
+function _loyaltyCrmRevoke_(o, to, who) {
+  var ph = normPhone_(String(o && o.phone || '')); if (!ph) return { points: 0, earned: 0, skipped: true };
+  var r = _loyaltyCrmRevokeRow_(o, to, _loyaltyRead_(SH_LOYALTY_, LOYALTY_HEADERS_, ph), _vnYmd_(new Date()), who);
+  if (!r.skipped) _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [r.row]);
+  return { points: r.points, earned: r.earned, capped: !!r.capped, skipped: !!r.skipped };
+}
+// Số điểm đơn này ĐÃ TÍCH mà CHƯA bị trừ (để báo "sẽ trừ khi chốt tháng"); 0 nếu chưa từng tích / đã trừ rồi.
+function _loyaltyCrmPending_(o) {
+  var ph = normPhone_(String(o && o.phone || '')); if (!ph) return 0;
+  var oid = 'crm|' + o.orderId, ek = 'earn|' + oid, rk = 'refund|' + oid, p = 0, done = false;
+  _loyaltyRead_(SH_LOYALTY_, LOYALTY_HEADERS_, ph).forEach(function (r) { if (String(r.key) === ek) p = Math.max(0, Math.floor(Number(r.points) || 0)); if (String(r.key) === rk) done = true; });
+  return done ? 0 : p;
+}
+function _loyaltyCrmStatusYmd_(o) {   // ngày (giờ VN) đơn được chuyển sang trạng thái hiện tại; '' nếu không đọc được
+  var ms = Number(o && o.statusAt); if (!isFinite(ms) || ms <= 0) { ms = Date.parse(String(o && o.statusAt || '')); }
+  return isFinite(ms) && ms > 0 ? _vnYmd_(new Date(ms)) : '';
+}
+// CHỐT THÁNG: trừ điểm đã tích của mọi đơn CRM Hủy/Hoàn có ngày đổi trạng thái ≤ ngày cuối `month` mà chưa trừ (gồm cả đơn tháng trước chưa kịp chốt). Idempotent (khoá refund|crm|…).
+// Đọc sổ điểm 1 lần, gom theo SĐT, ghi 1 lượt → nhanh kể cả nhiều đơn. Trả {ok, month, orders (số đơn bị trừ), points (tổng điểm trừ), capped (số đơn chỉ trừ được 1 phần/0), skipped (đơn chưa tích/đã trừ)}.
+function _loyaltyCrmCloseMonth_(month, who) {
+  if (!/^\d{4}-\d{2}$/.test(String(month || ''))) return { ok: false, error: 'Thang khong hop le (can dang YYYY-MM).' };
+  var end = _ymLastDay_(month), today = _vnYmd_(new Date()), res = { ok: true, month: month, orders: 0, points: 0, capped: 0, skipped: 0 };
+  var list = _crmReadAll_().filter(function (o) { var st = String(o.status); if (st !== 'Hủy' && st !== 'Hoàn') return false; var y = _loyaltyCrmStatusYmd_(o); return !!y && y <= end; })
+    .sort(function (a, b) { return (Number(a.statusAt) || 0) - (Number(b.statusAt) || 0); });
+  if (!list.length) return res;
+  var sh = getSheet_(SH_LOYALTY_, LOYALTY_HEADERS_), last = sh.getLastRow(), pi = LOYALTY_HEADERS_.indexOf('phone'), byPhone = {}, add = [];
+  if (last >= 2) sh.getRange(2, 1, last - 1, LOYALTY_HEADERS_.length).getValues().forEach(function (r) {
+    var p = normPhone_(String(r[pi] || '')); if (!p) return; var ob = {}; LOYALTY_HEADERS_.forEach(function (h, i) { ob[h] = r[i]; }); (byPhone[p] = byPhone[p] || []).push(ob);
+  });
+  list.forEach(function (o) {
+    var ph = normPhone_(String(o.phone || '')), rows = ph ? (byPhone[ph] = byPhone[ph] || []) : [];
+    var r = _loyaltyCrmRevokeRow_(o, String(o.status), rows, today, who);
+    if (r.skipped) { res.skipped++; return; }
+    add.push(r.row); var ob = {}; LOYALTY_HEADERS_.forEach(function (h, i) { ob[h] = r.row[i]; }); rows.push(ob);   // đơn sau của cùng SĐT thấy số dư đã trừ
+    res.orders++; res.points += r.points; if (r.capped) res.capped++;
+  });
+  _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, add);
+  return res;
 }
 
 // ── Bước 9b: QUYỀN LỢI THEO THẺ (docx mục 9, Duyên chốt 27/11) — HÀM THUẦN, chưa nối đơn/UI ──
@@ -25146,11 +25196,9 @@ function crmOrderStatusDoPost_(d) {
         var ur = _loyaltyUndoApply_({ phone: o.phone, key: _crmRedeemKey_(o.phone, o.orderId), note: (to === 'Hủy' ? 'Huy' : 'Hoan') + ' don CRM ' + o.orderId }, who);
         if (ur.ok) refunded = ur.undone.points; else if (ur.code !== 'DUPLICATE' && ur.code !== 'NOTFOUND') return jsonOut_({ ok: false, error: 'Khong hoan duoc diem, don giu nguyen trang thai: ' + ur.error });
       }
-      // Hủy/Hoàn đơn đã TÍCH điểm → trừ lại đúng số điểm đã tích, không âm (xem _loyaltyCrmRevoke_). Lỗi thật thì dừng, trạng thái giữ nguyên; làm lại được (khoá cố định, không trừ 2 lần).
-      var revoke = { points: 0, earned: 0 };
-      if (to === 'Hủy' || to === 'Hoàn') {
-        try { revoke = _loyaltyCrmRevoke_(o, to, who); } catch (eR) { return jsonOut_({ ok: false, error: 'Khong tru duoc diem da tich, don giu nguyen trang thai: ' + (eR && eR.message || eR) }); }
-      }
+      // Hủy/Hoàn đơn đã TÍCH điểm: KHÔNG trừ ngay — điểm bị trừ khi CHỐT THÁNG (_loyaltyCrmCloseMonth_, Duyên chốt 28/11). Ở đây chỉ báo số điểm đang CHỜ trừ (đọc lỗi → bỏ qua, không chặn đổi trạng thái).
+      var pending = 0;
+      if (to === 'Hủy' || to === 'Hoàn') { try { pending = _loyaltyCrmPending_(o); } catch (eP) {} }
       // Bước 4c: Đã xác nhận → trừ kho; Hủy/Hoàn → cộng trả kho đã trừ. Lỗi thật (sheet kho hỏng) thì DỪNG, trạng thái giữ nguyên; kho tắt/đơn bị giữ KHÔNG chặn đổi trạng thái (xem `stock` trong kết quả).
       var stock = null;
       try {
@@ -25162,7 +25210,7 @@ function crmOrderStatusDoPost_(d) {
       var set = function (h, v) { var r = sh.getRange(idx + 2, col(h), 1, 1); if (r.setNumberFormat) r.setNumberFormat('@'); r.setValues([[v]]); };
       set('status', to); set('statusAt', now); set('statusBy', who); set('statusNote', note);
       o.status = to; o.statusAt = now; o.statusBy = who; o.statusNote = note;
-      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevoked: revoke.points, pointsRevokeCapped: !!revoke.capped, stock: stock, order: o });
+      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevokePending: pending, stock: stock, order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doi trang thai don CRM: ' + (err && err.message || err) }); }
 }
