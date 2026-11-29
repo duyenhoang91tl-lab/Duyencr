@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — SỬA TEST `test-crm-order-combined.js` ĐANG FAIL SẴN) — XONG, ĐÃ PUSH
+- Nguyên nhân gốc: KHÔNG phải lỗi chức năng. Commit `0531ad6` (Duyên chốt) đổi thiết kế điểm đơn CRM: điểm TÍCH ngay khi tạo đơn trên tiền hàng (không tính ship/phụ thu); Hủy/Hoàn chỉ HOÀN điểm đã DÙNG ngay, còn điểm đã TÍCH chỉ bị trừ lúc CHỐT THÁNG (`_loyaltyCrmCloseMonth_`). Test cũ vẫn đòi số dư về đúng số ban đầu ngay sau Hủy (160) trong khi thực tế còn giữ điểm tích (161) cho đến chốt tháng → FAIL.
+- ✅ Đã sửa `tools/test-crm-order-combined.js` (chỉ test, không đổi code): 3 tình huống (Hủy, Hoàn sau khi giao, lỗi kho rồi Hủy lại) nay kiểm: số dư sau Hủy/Hoàn = ban đầu + điểm đã tích; sau chốt tháng về đúng số ban đầu; điểm đã dùng hoàn đúng 1 lần (không hoàn đôi); thêm kiểm tra điểm tích > 0 để bước chốt tháng thật sự được thử. Toàn bộ `test-crm-order*.js`, `test-order-sale-ovr-ui.js`, `test-promo*.js` PASS.
+- Không đổi gas_v13.js / giao diện: không cần deploy, không cần reload.
+- [ ] **VIỆC KẾ TIẾP:** (1) Duyên xác nhận khách có bị nhầm không khi Hủy mà số điểm hiển thị chưa giảm tới cuối tháng (thiết kế đã chốt, màn Đơn CRM có báo "sẽ trừ khi chốt tháng" qua `_loyaltyCrmPending_`); (2) danh sách đơn vị vận chuyển thật (xem mục trước); (3) mục giao diện còn dở: nút "Bộ lọc", chân phân trang, nhãn trạng thái dạng viên thuốc.
+
 ## 2026-11-29 (phiên Claude — TẠO ĐƠN: Ô "ĐƠN VỊ VẬN CHUYỂN" CHỌN TỪ DANH SÁCH) — XONG, ĐÃ PUSH
 - Làm tiếp bước trước (ô Thông tin đơn): áp cùng ô chọn có tìm kiếm cho "Đơn vị vận chuyển" ở khối Nhận hàng (`carrier`). Nguyên nhân gốc: ô gõ tay nên cùng 1 hãng bị ghi nhiều kiểu (GHN / ghn / Giao hàng nhanh), khó lọc/đối soát vận chuyển.
 - ✅ Đã làm: `js/99-f-crm-order-pick.js` thêm key `carrier` + mảng `_COP_CARRIERS` (Viettel Post, GHN, GHTK, J&T Express, EMS, VNPost, Ninja Van, Grab/Ahamove nội thành, Tự giao, Khách tự lấy). CRM CHƯA có danh sách đơn vị vận chuyển riêng nên đây là DANH SÁCH GỢI Ý MẶC ĐỊNH do mình đặt — vẫn gõ tự do được; sửa mảng này để thêm/bớt. `js/99-d-crm-order.js`: ô dùng `_coInfoField`. Tăng `?v=20261129b` cho 2 script.
