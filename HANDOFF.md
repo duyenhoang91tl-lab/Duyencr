@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TẠO ĐƠN: Ô "ĐƠN VỊ VẬN CHUYỂN" CHỌN TỪ DANH SÁCH) — XONG, ĐÃ PUSH
+- Làm tiếp bước trước (ô Thông tin đơn): áp cùng ô chọn có tìm kiếm cho "Đơn vị vận chuyển" ở khối Nhận hàng (`carrier`). Nguyên nhân gốc: ô gõ tay nên cùng 1 hãng bị ghi nhiều kiểu (GHN / ghn / Giao hàng nhanh), khó lọc/đối soát vận chuyển.
+- ✅ Đã làm: `js/99-f-crm-order-pick.js` thêm key `carrier` + mảng `_COP_CARRIERS` (Viettel Post, GHN, GHTK, J&T Express, EMS, VNPost, Ninja Van, Grab/Ahamove nội thành, Tự giao, Khách tự lấy). CRM CHƯA có danh sách đơn vị vận chuyển riêng nên đây là DANH SÁCH GỢI Ý MẶC ĐỊNH do mình đặt — vẫn gõ tự do được; sửa mảng này để thêm/bớt. `js/99-d-crm-order.js`: ô dùng `_coInfoField`. Tăng `?v=20261129b` cho 2 script.
+- Test: `tools/test-crm-order-pick.js` 30 kiểm tra PASS (thêm gợi ý hãng + ô hiển thị). LƯU Ý: `tools/test-crm-order-combined.js` đang FAIL sẵn từ trước ("Hủy: hoàn 50 điểm + cộng trả kho 2" — đã chạy lại trên bản gốc vẫn fail), KHÔNG do thay đổi này, chưa sửa (thuộc phần điểm/kho của phiên khác).
+- Không đổi gas_v13.js: không cần deploy GAS. Chỉ cần Ctrl+F5.
+- [ ] **VIỆC KẾ TIẾP:** (1) Duyên xác nhận danh sách đơn vị vận chuyển thật đang dùng (và có muốn admin tự khai trong Settings thay vì sửa code không); khi tích hợp EMS (hạng mục 2) nên đổi sang mã đơn vị chuẩn; (2) Tỉnh/Quận/Phường đã là ô chọn của phiên khác (địa chỉ cũ/mới) nên không làm; (3) ai đó xem `test-crm-order-combined.js` đang fail.
+
 ## 2026-11-28 (phiên Claude — ĐIỂM ĐƠN CRM: TÍCH TIỀN HÀNG, HỦY/HOÀN CHỈ TRỪ KHI CHỐT THÁNG) — XONG (GAS: CẦN DEPLOY GAS · web: Ctrl+F5)
 - ĐỀ BÀI Duyên (chốt 3 giả định của mục "ĐƠN CRM TÍCH ĐIỂM" bên dưới): "tích điểm NGAY khi tạo đơn; nếu sau này đơn hoàn/hủy thì mới trừ KHI CHỐT THÁNG; KHÔNG tính tích tiền ship hay phụ thu".
 - QUY TẮC MỚI (thay các giả định cũ): (1) tích ngay khi TẠO đơn (giữ nguyên); (2) **cơ sở tích = TIỀN HÀNG** = Cần thu (sau khi trừ điểm) − phí ship − phụ thu (thuế GTGT vẫn tính) — VD đơn mẫu 931.000 = hàng 891.000 + ship 40.000 → **8 điểm** (trước đây 9); dùng 100 điểm → 791.000 → 7 điểm; (3) **Hủy/Hoàn KHÔNG trừ ngay**: chỉ đổi trạng thái + báo `pointsRevokePending` (điểm đã tích đang chờ trừ); điểm đã DÙNG vẫn hoàn lại NGAY (`pointsRefunded`); trong lúc chờ khách vẫn dùng được điểm đó.

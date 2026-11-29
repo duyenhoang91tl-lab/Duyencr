@@ -2,7 +2,9 @@
 // Bấm vào ô → xổ danh sách có sẵn (dropdown); gõ để lọc (không cần dấu); gõ "@" để gọi tên (ô Thẻ nhiều tên cách nhau dấu phẩy).
 // Vẫn cho gõ tự do (danh sách có thể thiếu). Nguồn dữ liệu: tài khoản CRM (accounts) + GAS `salesReportOptions` (nguồn đơn / sale / marketer thật trong dữ liệu).
 // Hàm lọc/ghép là hàm thuần (_copList, _copApply) để test bằng Node; phần DOM chỉ là lớp mỏng bên dưới. Dữ liệu lưu vẫn là chữ thường (tên, không kèm "@").
-var _COP_CFG = { source: { multi: false }, saleName: { multi: false }, careName: { multi: false }, marketer: { multi: false }, tags: { multi: true } };
+var _COP_CFG = { carrier: { multi: false }, source: { multi: false }, saleName: { multi: false }, careName: { multi: false }, marketer: { multi: false }, tags: { multi: true } };
+// Đơn vị vận chuyển: CRM chưa có danh sách riêng → gợi ý các đơn vị phổ biến (vẫn gõ tự do được). Muốn thêm/bớt chỉ sửa mảng này.
+var _COP_CARRIERS = ['Viettel Post', 'GHN', 'GHTK', 'J&T Express', 'EMS', 'VNPost', 'Ninja Van', 'Grab / Ahamove (nội thành)', 'Tự giao', 'Khách tự lấy'];
 var _copCache = { loaded: false, loading: false, sale: [], nguon: [], marketer: [] };
 function _copNorm(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase(); }
 function _copUniq(arr){ var seen = {}, out = []; (arr || []).forEach(function(n){ n = String(n == null ? '' : n).trim(); var k = _copNorm(n); if (n && !seen[k]){ seen[k] = 1; out.push(n); } }); return out; }
@@ -14,6 +16,7 @@ function _copAcc(csFirst){
 function _copState(){ try { return (typeof _srState !== 'undefined' && _srState) ? _srState : {}; } catch (e) { return {}; } }
 function _copOptions(key){
   var st = _copState(), c = _copCache;
+  if (key === 'carrier') return _copUniq(_COP_CARRIERS);
   if (key === 'source') return _copUniq([].concat(c.nguon, st.nguonOptions || []));
   if (key === 'marketer') return _copUniq([].concat(c.marketer, st.marketerOptions || []));
   if (key === 'careName') return _copUniq(_copAcc(true).concat(c.sale, st.saleOptions || []));
