@@ -22,6 +22,8 @@ function _tkCanEdit(k){ return !!_tkLevel(k); }
 function _tkCanManage(k){ var l = _tkLevel(k); return l === 'admin' || l === 'leader'; }
 function _tkCurKho(){ return _tk.kho.find(function(k){ return k.id === _tk.cur; }) || null; }
 function _tkIsLow(it){ return it.minTon != null && Number(it.minTon) > 0 && Number(it.ton) <= Number(it.minTon); }
+// Duyên chốt 29/11: tồn 0 (hoặc âm) mà CHƯA đặt mức cảnh báo thì hiện "Hết hàng", không phải "Còn hàng". Có mức cảnh báo và tồn ≤ mức → vẫn là "sắp hết (≤ x)" như cũ.
+function _tkIsOut(it){ return !_tkIsLow(it) && it.ton != null && String(it.ton).trim() !== '' && isFinite(Number(it.ton)) && Number(it.ton) <= 0; }
 
 function _tkOn(){
   try { if (typeof gsUrl === 'undefined' || !gsUrl) return false; if (localStorage.getItem('ome_demo_token')) return false; return !!localStorage.getItem('ome_sess_token'); } catch(e){ return false; }
@@ -150,10 +152,10 @@ function _tkRenderList(){
   var shownRows = rows.slice(0, _tk.shown), moreHtml = (rows.length > _tk.shown ? '<div class="tk-more"><button type="button" class="btn secondary sm" data-tk-more="1">Hiện thêm (' + (rows.length - _tk.shown) + ')</button></div>' : '');
   if (typeof uiChip_ === 'function'){   // R7c-2: BẢNG trên máy tính (mã · tên · tồn · tình trạng · thao tác); CSS tự xếp lại thành dòng trên điện thoại (≤640px). data-tk-edit / data-tk-hist / data-tk-more GIỮ NGUYÊN cho bộ bắt click ở _tkEnsure.
     list.innerHTML = '<table class="dash-table tk-table"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th class="tk-c-qty">Tồn</th><th>Tình trạng</th><th></th></tr></thead><tbody>' + shownRows.map(function(it){
-      var low = _tkIsLow(it);
-      return '<tr class="tk-trow' + (low ? ' low' : '') + '"><td class="tk-c-code">' + esc(it.maHang) + '</td><td class="tk-c-name">' + esc(it.tenHang || '—') + '</td>' +
+      var low = _tkIsLow(it), out = _tkIsOut(it);
+      return '<tr class="tk-trow' + (low ? ' low' : '') + (out ? ' out' : '') + '"><td class="tk-c-code">' + esc(it.maHang) + '</td><td class="tk-c-name">' + esc(it.tenHang || '—') + '</td>' +
         '<td class="tk-c-qty"><b>' + _tkNum(it.ton) + '</b></td>' +
-        '<td class="tk-c-st' + (low ? '' : ' tk-c-ok') + '">' + (low ? uiChip_('sắp hết (≤ ' + _tkNum(it.minTon) + ')', { tone: 'danger', dot: true }) : uiChip_('Còn hàng', { tone: 'success' })) + '</td>' +
+        '<td class="tk-c-st' + (low || out ? '' : ' tk-c-ok') + '">' + (low ? uiChip_('sắp hết (≤ ' + _tkNum(it.minTon) + ')', { tone: 'danger', dot: true }) : out ? uiChip_('Hết hàng', { tone: 'danger', dot: true }) : uiChip_('Còn hàng', { tone: 'success' })) + '</td>' +
         '<td class="tk-c-act">' + (can ? '<button type="button" class="btn sm" data-tk-edit="' + esc(it.maHang) + '">Sửa</button>' : '') +
         '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button></td></tr>';
     }).join('') + '</tbody></table>' + moreHtml;
@@ -161,7 +163,7 @@ function _tkRenderList(){
   }
   list.innerHTML = shownRows.map(function(it){
     return '<div class="tk-row' + (_tkIsLow(it) ? ' low' : '') + '"><div class="tk-main"><div class="tk-code">' + esc(it.maHang) + '</div><div class="tk-name">' + esc(it.tenHang || '—') + '</div></div>' +
-      '<div class="tk-qty"><b>' + _tkNum(it.ton) + '</b>' + (_tkIsLow(it) ? '<span class="tk-low">sắp hết (≤ ' + _tkNum(it.minTon) + ')</span>' : '') + '</div>' +
+      '<div class="tk-qty"><b>' + _tkNum(it.ton) + '</b>' + (_tkIsLow(it) ? '<span class="tk-low">sắp hết (≤ ' + _tkNum(it.minTon) + ')</span>' : _tkIsOut(it) ? '<span class="tk-low">hết hàng</span>' : '') + '</div>' +
       '<div class="tk-act">' + (can ? '<button type="button" class="btn sm" data-tk-edit="' + esc(it.maHang) + '">Sửa</button>' : '') +
       '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button></div></div>';
   }).join('') + moreHtml;
@@ -380,7 +382,7 @@ var TK_EXPORT_HEAD = ['Kho', 'Mã hàng', 'Tên hàng', 'Tồn', 'Tình trạng'
 function _tkExportRows_(khoName, items){   // thuần: items ĐÃ lọc → các dòng Excel (không gồm tiêu đề)
   return items.map(function(it){
     var low = _tkIsLow(it);
-    return [khoName, it.maHang, it.tenHang || '', isFinite(Number(it.ton)) ? Number(it.ton) : it.ton, low ? 'Sắp hết (≤ ' + _tkNum(it.minTon) + ')' : 'Còn hàng'];
+    return [khoName, it.maHang, it.tenHang || '', isFinite(Number(it.ton)) ? Number(it.ton) : it.ton, low ? 'Sắp hết (≤ ' + _tkNum(it.minTon) + ')' : _tkIsOut(it) ? 'Hết hàng' : 'Còn hàng'];
   });
 }
 function _tkExportName_(scope, khoName, d){

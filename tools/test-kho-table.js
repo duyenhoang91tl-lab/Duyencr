@@ -12,7 +12,7 @@ function run(src, kit, o) {
   o = o || {}; const el = { 'tk-list': { innerHTML: '' }, 'tk-info': { innerHTML: '' } };
   const ctx = { console, esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), _tkNum: n => String(n), _tk: { items: o.items || ITEMS, q: '', low: false, shown: o.shown || 200 },
     document: { readyState: 'complete', addEventListener() {}, getElementById: id => el[id] }, location: { search: '' }, _tkCurKho: () => ({ name: 'K', active: true, note: '' }), _tkLevel: () => 'admin', _tkCanEdit: () => o.can !== false, _tkCanManage: () => true,
-    _tkNorm: s => String(s).toLowerCase(), _tkIsLow: it => it.minTon > 0 && it.ton <= it.minTon };
+    _tkNorm: s => String(s).toLowerCase(), _tkIsLow: it => it.minTon > 0 && it.ton <= it.minTon, _tkIsOut: it => !(it.minTon > 0 && it.ton <= it.minTon) && it.ton != null && String(it.ton).trim() !== '' && Number(it.ton) <= 0 };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext((kit ? fs.readFileSync(path.join(root, 'js/68-ui-kit.js'), 'utf8') + '\n' : '') + fn(src, '_tkFiltered') + '\n' + (src.indexOf('function _tkFilterItems_(') >= 0 ? fn(src, '_tkFilterItems_') : '') + '\n' + fn(src, '_tkRenderList'), ctx);
   ctx._tkRenderList(); return el['tk-list'].innerHTML;
@@ -30,6 +30,9 @@ for (const [nm, o] of [['3 mặt hàng', {}], ['không quyền sửa', { can: fa
 const b = run(cur, true, {});
 t(/tk-trow low/.test(b) && (b.match(/tk-trow low/g) || []).length === 1, 'chỉ hàng sắp hết (A1) có class low');
 t(/ui-tone-danger/.test(b) && /sắp hết \(≤ 5\)/.test(b) && (b.match(/Còn hàng/g) || []).length === 2, 'chip đỏ "sắp hết (≤ 5)" cho A1, "Còn hàng" cho 2 hàng còn lại');
+{ const b0 = run(cur, true, { items: [{ maHang: 'Z0', tenHang: 'Het', ton: 0, minTon: 0 }, { maHang: 'Z1', tenHang: 'Am', ton: -2 }, { maHang: 'Z2', tenHang: 'Du', ton: 4, minTon: 0 }, { maHang: 'Z3', tenHang: 'Sap', ton: 0, minTon: 3 }] });
+  t((b0.match(/Hết hàng/g) || []).length === 2 && (b0.match(/Còn hàng/g) || []).length === 1 && /sắp hết \(≤ 3\)/.test(b0), 'tồn 0 / âm chưa đặt cảnh báo → "Hết hàng"; tồn>0 → "Còn hàng"; có cảnh báo và ≤ mức → vẫn "sắp hết"');
+  t((b0.match(/tk-trow out/g) || []).length === 2, 'hàng hết có class out'); }
 t(/Nhẫn &lt;vàng&gt;/.test(b) && !/<vàng>/.test(b), 'tên hàng được escape');
 t(/<td class="tk-c-name">—<\/td>/.test(b), 'tên trống hiện "—" như cũ');
 t(/@media \(max-width:640px\)[\s\S]*\.tk-table thead\{display:none;\}/.test(css) && /\.tk-c-ok\{display:none;\}/.test(css), 'CSS: ≤640px ẩn tiêu đề bảng, xếp lại thành dòng, ẩn chip "Còn hàng"');

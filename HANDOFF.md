@@ -1,5 +1,8 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TỒN 0 HIỆN "HẾT HÀNG") — XONG (chỉ web, Ctrl+F5)
+- `js/46-fn-kho.js` (?v=20261129b): hàm `_tkIsOut` — tồn ≤ 0 mà CHƯA đặt mức cảnh báo (hoặc có mức nhưng không tính là "sắp hết") hiện chip đỏ "Hết hàng" (bảng, thẻ điện thoại, xuất Excel). Có mức cảnh báo và tồn ≤ mức → vẫn "sắp hết (≤ x)" như cũ. Bộ đếm "Sắp hết" và bộ lọc không đổi. Test: `test-kho-table.js` thêm 2 ca; `test-kho-export.js`/`test-kho-info.js` thêm stub `_tkIsOut`.
+
 ## 2026-11-29 (phiên Claude — QUYỀN ĐỔI TRẠNG THÁI ĐƠN CRM CHO TRƯỞNG NHÓM/BỘ PHẬN) — XONG (GAS: CẦN DEPLOY)
 - Duyên chốt: chủ đơn + admin luôn được; trưởng nhóm (`leader`) / trưởng bộ phận (`manager`) đổi được đơn TRONG phạm vi XEM của mình (`_crmScopeFor_`/`_crmCanSee_`); viewer (CEO) và nhân viên thường thì không (chỉ đơn mình tạo). Hàm mới `_crmCanChangeStatus_` dùng trong `crmOrderStatusDoPost_`. Test thêm mục 10 trong `tools/test-crm-order.js` (9 tình huống). Web không đổi (server báo lỗi quyền nếu không đủ).
 - Danh sách việc Duyên giao tiếp (làm lần lượt, mỗi việc 1 commit): ✅ quyền đơn → mã tồn 0 "Hết hàng" → Zalo "+ Thêm vào giỏ" từ kết quả tìm giá → Ticket (nút tạo từ hồ sơ khách + chuông trễ) → 7c chốt kỳ hoa hồng. Supabase để yên chờ Duyên có máy (chưa biết ngày).
