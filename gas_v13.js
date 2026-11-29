@@ -3774,6 +3774,8 @@ var DON_CHITIET_SHEET = 'dữ liệu đơn';
 var DON_CHITIET_WIDTH = 17; // A:Q
 var DON_COL_GHICHU = 16;    // cot Q (thu 17) trong "dữ liệu đơn"
 // Cot S (thu 19) "Tiền trả trước" (KT yeu cau 2026-11-03): CHI doc them o readDonChiTiet_ (DON_CHITIET_WIDTH van 17 de khong doi khoa dedup/nhap file/Supabase).
+// Cot R (thu 18) "mã bộ đếm" (Duyen 2026-11-29) = MA DON CO DINH, dung lam khoa chot ky hoa hong (7c). CHI doc o _donConvertRows_ (khong doi DON_CHITIET_WIDTH).
+var DON_COL_MABODEM = 17;
 var DON_COL_TRATRUOC = 18;
 // Cot T (thu 20) "Đơn giá" (Duyen 2026-11-05) = GIA NIEM YET truoc giam cua tung san pham (cung thu tu voi cot Ma san pham ';' / So luong ','). CHI doc o readDonChiTiet_ (DON_CHITIET_WIDTH van 17).
 var DON_COL_DONGIA = 19;
@@ -5602,6 +5604,7 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
       cod:           _normMoney_(r[12]),
       marketer:      r[13] ? String(r[13]).trim() : '',
       ghiChu:        r[DON_COL_GHICHU] ? String(r[DON_COL_GHICHU]) : '', // cot Q — ghi chu don ("Ghép cùng đơn" + ma bo dem)
+      maBoDem:       r[DON_COL_MABODEM] ? String(r[DON_COL_MABODEM]).trim() : '', // cot R — ma don co dinh (khoa chot ky hoa hong 7c); '' neu thieu
       tienTraTruoc:  _normMoney_(r[DON_COL_TRATRUOC]),   // cot S — tien khach da chuyen khoan truoc (0 neu sheet khong co cot S / doc tu Supabase)
       giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot T — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
     } });

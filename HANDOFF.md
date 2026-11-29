@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 — 7c chốt kỳ hoa hồng, bước 1/4
+- ĐÃ XONG: `_donConvertRows_` đọc cột R "mã bộ đếm" (DON_COL_MABODEM=17) thành `obj.maBoDem` (rỗng nếu thiếu). Test: tools/test-don-mabodem.js.
+- Quyết định của Duyên: mã đơn cố định = cột R; bỏ mục hạn trả lời tin 30 phút/2 giờ.
+- VIỆC TIẾP: (2) tách dòng hoa hồng từng đơn x từng sale ra server, khớp đúng `_computeCommissionData_` ở js/01 (test so sánh trước/sau); (3) sheet CommLedger + action chốt kỳ dựa `_commSettle_`/`_commLedgerRows_` (đơn thiếu mã bộ đếm: loại và báo; hoàn đơn tra theo mã); (4) màn hình UI.
+- Cần deploy lại GAS sau khi push.
+
+
 ## 2026-11-29 (phiên Claude — TICKET 11b-5: CHUÔNG KHI TICKET QUÁ HẠN, KHÔNG CẦN TRIGGER) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
 - `ticketOverdueSweep_` (gas_v13.js, khối Ticket): ticket MỞ + quá hạn + chưa báo → chuông `ticket_overdue` cho người được giao + người được BÁO (`ticketConfig.owners[loại]`), rồi ghi cột mới **`escalatedAt`** (cột 16 sheet Ticket, `getSheet_` tự thêm cột) → mỗi ticket chỉ báo 1 LẦN. Chạy khi có người mở app (action `notifications` — máy mở app tự hỏi 60 giây/lần) hoặc mở danh sách ticket; tối đa 3 phút/lần (Cache), lỗi bị nuốt. Không thêm trigger GAS nào. Client: icon ⚠️ cho `ticket_overdue`, bấm chuông → tab Ticket.
 - Cũng đổi: mã ticket thêm 1 chữ số ngẫu nhiên (3 chữ số) vì cùng 1 giây có thể trùng. Test `test-ticket-sheet.js` (thêm ca quá hạn: báo 1 lần, ghi escalatedAt).
