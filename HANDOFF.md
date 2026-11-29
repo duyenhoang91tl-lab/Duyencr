@@ -1,5 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — SUPABASE S2c: ĐÃ BẬT VÀ ĐO XONG TRÊN MÁY THẬT) — XONG, ĐANG CHẠY
+- ✅ Duyên đã bật theo "BƯỚC 4/4" (Actions deploy-supabase/deploy-gas/deploy-worker đều xanh trước khi bật): chạy `sbBlobDonBat` → log `bytes=3101473; blob=true` (chuỗi `donPhones` ≈3,1 MB), Cloudflare Worker thêm biến `SB_BLOB=1`.
+- 📊 SỐ ĐO (DevTools, Disable cache, 29/11 16:29 GMT): `donPhones` header `x-crm-cache: NATIVE-BLOB`; lần 1 **1,65 s**, lần 2 **91 ms** (trước S2c: **7,3 s mỗi lần**, gọi 2 lần lúc mở app). Truyền ~841 kB (nén zstd). Chưa thấy lỗi 1102 (CPU Worker free) với chuỗi 3,1 MB.
+- 👀 THEO DÕI: (1) Cloudflare báo 1102 ⇒ đặt `SB_BLOB=0`; (2) Apps Script › Executions: trigger nhịp tim tính lại ~7 s/lần, tối đa ~144 lần/ngày — xem quota thời gian trigger; (3) độ tươi: đơn qua CRM huỷ bản sao ngay (Worker về GAS ≤5 phút), sửa tay sheet Pos có thể chậm ~15 phút.
+- 🔎 PHÁT HIỆN LÚC ĐO (chưa sửa ở mục này): `action=orgOverview&from=2026-11-01&to=2026-11-29` lỗi **524 sau 2,1 phút** (Cloudflare chờ Apps Script >100 s) và 1 request cùng action bị huỷ sau 24,95 s. Lệnh khác lúc mở app vẫn ~2–4,7 s/lệnh qua Apps Script (khớp số đo cũ). Xem mục điều tra `orgOverview` bên dưới/ở phiên kế.
+- [ ] **VIỆC KẾ TIẾP:** (1) điều tra `orgOverview` 524; (2) S2 (`customers` FULL qua Worker, `SB_NATIVE=1`) theo thứ tự bật ở mục S1b-2; (3) mở rộng `sb_blob` cho `priceCatalogFlat`/`orders`/`cskhDuyenLite` sau khi theo dõi S2c ổn vài ngày.
+
+
 ## 2026-11-29 (phiên Claude — TICKET 11b-5: CHUÔNG KHI TICKET QUÁ HẠN, KHÔNG CẦN TRIGGER) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
 - `ticketOverdueSweep_` (gas_v13.js, khối Ticket): ticket MỞ + quá hạn + chưa báo → chuông `ticket_overdue` cho người được giao + người được BÁO (`ticketConfig.owners[loại]`), rồi ghi cột mới **`escalatedAt`** (cột 16 sheet Ticket, `getSheet_` tự thêm cột) → mỗi ticket chỉ báo 1 LẦN. Chạy khi có người mở app (action `notifications` — máy mở app tự hỏi 60 giây/lần) hoặc mở danh sách ticket; tối đa 3 phút/lần (Cache), lỗi bị nuốt. Không thêm trigger GAS nào. Client: icon ⚠️ cho `ticket_overdue`, bấm chuông → tab Ticket.
 - Cũng đổi: mã ticket thêm 1 chữ số ngẫu nhiên (3 chữ số) vì cùng 1 giây có thể trùng. Test `test-ticket-sheet.js` (thêm ca quá hạn: báo 1 lần, ghi escalatedAt).
