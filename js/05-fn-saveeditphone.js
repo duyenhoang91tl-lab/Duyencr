@@ -843,7 +843,9 @@ function _saveTabCustomize_(){
 // NGUYEN NHAN GOC: tai khoan test mac dinh thay moi man nen bam Zalo AI / Chat / Thu vien / Cong viec / Giai doan / Kho san pham / Don CRM chi gap "khong duoc phep".
 // Muon mo lai 1 man: mo action doc (co loc theo sale) o GAS truoc, roi bo id khoi danh sach nay.
 // 29/11: 'tab-teamchat' (chat thu) + 'crmorders' da mo lai vi may chu phuc vu (tai khoan test v2); 'kenhboard' + 'ticket' chua duoc may chu phuc vu nen an.
-var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket', 'uploaddata'];
+// 29/11 (Duyên: "tk test xem được mọi thứ trừ SĐT"): MỞ LẠI (chỉ xem, SĐT che) Thư viện, Công việc, Giai đoạn, Kho sản phẩm, Đơn các kênh, Ticket — máy chủ đã cho đọc (DEMO_VIEW_GET_ ở GAS).
+// Còn ẩn: Zalo AI (tiện ích Zalo), Chat khách Pancake (tin nhắn thô của mọi khách), Up dữ liệu (chỉ để ghi).
+var _DEMO_HIDDEN_TABS_ = ['tab-zaloai', 'tab-chat', 'uploaddata'];
 function _demoTabHidden_(id){ return !!(currentUser && currentUser.role === 'demo') && _DEMO_HIDDEN_TABS_.indexOf(id) !== -1; }
 function _tabAllowedForUser(id){
   if (!currentUser || currentUser.role === 'admin') return true;

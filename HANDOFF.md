@@ -1,5 +1,13 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TÀI KHOẢN TEST: XEM ĐƯỢC MỌI THỨ TRỪ SĐT) — XONG (GAS + web, chưa thử trên GAS/trình duyệt thật)
+- ĐỀ BÀI Duyên: "chỉnh tk test vẫn xem đc mọi thứ trừ sdt" (= chọn phương án (b) ở mục chờ chốt: mở quyền đọc thay vì ẩn).
+- NGUYÊN NHÂN GỐC các màn bị ẩn: `DEMO_SESSION_GET_` không có action đọc của Công việc/Giai đoạn/Kênh/Ticket/Kho SP/Thư viện (và `_mlibUser_` chặn cứng role demo) nên bấm vào chỉ gặp "không được phép" → phiên 28/11 ẩn các tab đó (`_DEMO_HIDDEN_TABS_`).
+- ✅ **GAS (`gas_v13.js` → `gas/*.gs`, split --check OK):** `DEMO_VIEW_GET_` = ticketList, kenhBoard, kenhOrder, stageBoard, todayTasks, tasks, taskFlows, taskComments, taskRequests, plibList, plibFolderImages, mlibList → `_demoSessionGet_` gọi `doGetCore_` rồi `_demoMaskDeep_` (SĐT LUÔN che, không phụ thuộc Settings `demoMaskPhone`); `stageBoard`/`todayTasks` ÉP `names` = các sale được chọn của tài khoản (chưa chọn → không thấy gì); `_mlibUser_` cho demo đọc (ghi vẫn bị chặn ở `DEMO_POST_OK_`).
+- ✅ **Web `js/05`:** `_DEMO_HIDDEN_TABS_` còn ['tab-zaloai','tab-chat','uploaddata']; 6 tab kia hiện lại. Test: `test-demo-scope.js` (thêm ca: SĐT che dù demoMaskPhone tắt, ép names, các action ghi/chat khách vẫn chặn), `test-demo-scope-web.js`, `test-demo-scope-ui.js` xanh; docs/TAI-KHOAN-TEST.md cập nhật.
+- ⚠ **VẪN ẨN (chủ ý):** Chat khách Pancake (tin nhắn thô mọi khách, không lọc theo sale được), Zalo AI, Up dữ liệu. Muốn mở Chat khách phải lọc theo sale trước. ⚠ Chỉ SĐT bị che; tên khách/địa chỉ/ghi chú không phải số vẫn hiển thị. ⚠ Công việc (`tasks`) trả TOÀN BỘ việc nội bộ (không lọc theo sale được), SĐT trong chữ đã che.
+- ➡️ **Duyên làm:** xem Actions xanh → Ctrl+F5 → đăng nhập tài khoản test, mở thử Công việc / Giai đoạn / Đơn các kênh / Ticket / Kho SP / Thư viện.
+
 ## 2026-11-29 (phiên Claude — ĐƠN CRM: HIỆN RÕ "ĐIỂM ĐÃ TÍCH SẼ TRỪ KHI CHỐT THÁNG" Ở ĐƠN HỦY/HOÀN) — XONG, ĐÃ PUSH. **CẦN DEPLOY GAS**
 - Nguyên nhân gốc: thiết kế đã chốt (Hủy/Hoàn không trừ điểm đã tích ngay, chỉ trừ lúc chốt tháng) nhưng chỉ có câu báo thoáng qua (toast) lúc bấm Hủy; mở lại chi tiết đơn không thấy gì nên nhân viên dễ tưởng điểm khách bị sai/chưa hoàn.
 - ✅ Đã làm: GAS `crmOrders` gắn cho đơn Hủy/Hoàn: `pointsEarned`, `pointsRevokePending` (đang chờ trừ), `pointsRevoked` (đã trừ khi chốt tháng) — hàm mới `_crmAttachPointsInfo_` đọc sổ điểm 1 LẦN cho cả trang (không đọc từng đơn), lỗi đọc sổ chỉ bỏ phần này, không hỏng danh sách. Web `js/99-d-crm-orders.js` `_croMoneyHtml`: dưới dòng điểm đã dùng hiện "Điểm đã tích N ⏳ sẽ trừ khi chốt tháng" hoặc "Điểm đã tích N ✓ đã trừ khi chốt tháng  -N điểm". Đơn bình thường không đổi.
