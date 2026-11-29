@@ -31,6 +31,43 @@ const { makeKenhWorld } = require('./kenh-test-world');
   // người theo dõi chỉ xem
   await W.post('kenhFollow', { id, followers: ['nam'] }, 'hoa'); W.as('nam'); await w._knOpenDetail(id);
   ok(/Check tiền/.test(modal().innerHTML) && !/_kntAsk\(|_kntReopen\(|_kntNew\(/.test(modal().innerHTML), 'người theo dõi: xem việc, không có nút');
+  // ── sửa / xoá công việc ──
+  W.as('mai'); await w._knOpenDetail(id);
+  ok(!/_kntEdit\(|_kntDel\(/.test(modal().innerHTML), 'người được giao (không phải người tạo): không có nút Sửa / Xoá');
+  ok((await W.post('kenhTaskDelete', { id, taskId: tid }, 'mai')).code === 'FORBIDDEN' && (await W.post('kenhTaskEdit', { id, taskId: tid, task: { title: 'x' } }, 'mai')).code === 'FORBIDDEN', 'máy chủ cũng chặn người được giao sửa / xoá');
+  W.as('hoa'); await w._knOpenDetail(id);
+  ok(/_kntEdit\(/.test(modal().innerHTML) && /_kntDel\(/.test(modal().innerHTML), 'người tạo việc thấy nút Sửa / Xoá');
+  w._kntEdit(tid); h = modal().innerHTML;
+  ok(run('_knd.task.title') === 'Check tiền <cọc>' && run('_knd.task.due') === '2026-01-02T09:30' && run('_knd.task.assignee') === 'mai' && /Lưu thay đổi/.test(h) && !/Giao check tiền/.test(h) && !/_kntAsk\(/.test(h), 'ô sửa điền sẵn, thay đúng chỗ việc đó');
+  const cmts = () => run('_knd.data.comments.length'), c0 = cmts();
+  await w._kntSave(); await flush();
+  ok(posts[posts.length - 1].action === 'kenhTaskEdit' && posts[posts.length - 1].taskId === tid && run('_knd.task') === null && cmts() === c0, 'lưu không đổi gì: không ghi thêm dòng lịch sử');
+  w._kntEdit(tid); run("Object.assign(_knd.task, { title: '  ' })"); const n2 = posts.length; await w._kntSave(); ok(posts.length === n2 && /Nhập tên công việc/.test(modal().innerHTML), 'sửa: thiếu tên không gửi');
+  run("Object.assign(_knd.task, { title: 'Check tiền cọc', assignee: 'nam' })"); await w._kntSave(); await flush(); h = modal().innerHTML;
+  ok(run('_knd.data.tasks.length') === 1 && run('_knd.data.tasks[0].title') === 'Check tiền cọc' && run('_knd.data.tasks[0].assignee') === 'nam' && run('_knd.data.tasks[0].note') === 'VCB 1tr' && run('_knd.data.tasks[0].dueAt') === new Date('2026-01-02T09:30').getTime(), 'sửa đúng việc, không đẻ thêm việc, giữ ghi chú + hạn');
+  ok(/đã sửa công việc &quot;Check tiền cọc&quot;|đã sửa công việc "Check tiền cọc"/.test(h) && /giao cho Nam/.test(h), 'có dòng lịch sử ghi đổi gì');
+  const noti = () => (W.server.sheets.Notifications ? W.server.sheets.Notifications.rows.slice(1) : []);
+  ok(noti().filter(r => r[1] === 'nam' && r[3] === 'kenh_task').length === 1, 'đổi người: chuông cho người mới');
+  // người được giao không còn trong danh sách tài khoản vẫn hiện đúng tên
+  run("_knd.data.tasks[0].assignee = 'cu'; _knd.data.tasks[0].assigneeName = 'Người Cũ'"); w._kntEdit(tid); ok(/<option value="cu" selected>Người Cũ<\/option>/.test(modal().innerHTML), 'người đã nghỉ vẫn hiện trong ô Giao cho'); w._kntCancel(); await w._kndLoad(); w._kndRender();
+  // việc đã xong: không sửa, xoá được
+  await W.post('kenhTaskDone', { taskId: tid, done: true }, 'hoa'); W.as('hoa'); await w._knOpenDetail(id);
+  ok(!/_kntEdit\(/.test(modal().innerHTML) && /_kntDel\(/.test(modal().innerHTML) && /Mo lai|Mở lại/.test((await W.post('kenhTaskEdit', { id, taskId: tid, task: { title: 'x' } }, 'hoa')).error), 'việc đã xong: không sửa được (mở lại trước), vẫn xoá được');
+  await W.post('kenhTaskDone', { taskId: tid, done: false }, 'hoa');
+  // xoá
+  const t2 = (await W.post('kenhTaskSave', { id, task: { title: 'Đóng gói' } }, 'hoa')).task.id;
+  const id2 = (await W.post('kenhSave', { refKey: 'r2', order: { phone: '0900000002', kenh: 'Page HT3', saleName: 'Hoa', product: 'X', phanLoai: 'Thu COD', total: 1, deposit: 0 } }, 'hoa')).order.id;
+  ok(!(await W.post('kenhTaskDelete', { id: id2, taskId: tid }, 'hoa')).ok, 'mã việc không thuộc đơn đang mở: từ chối');
+  W.as('hoa'); await w._knOpenDetail(id);
+  let asked = ''; w.uiConfirm = async m => { asked = m; return false; }; const n3 = posts.length; await w._kntDel(tid); ok(posts.length === n3 && /Xoá công việc "Check tiền cọc"/.test(asked), 'xoá: hỏi lại, bấm Huỷ thì không gửi');
+  w.uiConfirm = async () => true; await w._kntDel(tid); await flush(); h = modal().innerHTML;
+  ok(run('_knd.data.tasks.length') === 1 && run('_knd.data.tasks[0].id') === t2 && /đã xoá công việc/.test(h) && /còn 1\/1/.test(h), 'xoá đúng 1 việc, việc khác còn nguyên, có dòng lịch sử');
+  // đang sửa thì người khác xoá → không kẹt
+  w._kntEdit(t2); await W.post('kenhTaskDelete', { id, taskId: t2 }, 'sep'); W.as('hoa'); await w._kndLoad(); w._kndRender(); h = modal().innerHTML;
+  ok(run('_knd.task') === null && /Giao check tiền/.test(h) && !/id="knt-form"/.test(h), 'việc đang sửa bị admin xoá: ô sửa tự đóng, nút giao việc hiện lại');
+  const t3 = (await W.post('kenhTaskSave', { id, task: { title: 'Việc mới' } }, 'hoa')).task.id;
+  ok(t3 !== tid && t3 !== t2 && !(await W.post('kenhTaskDone', { taskId: t2, done: true }, 'hoa')).ok, 'mã việc đã xoá không cấp lại: màn hình cũ bấm Xong không trúng việc mới');
+  ok((await W.post('kenhTaskEdit', { id, taskId: t3, task: { title: 'Admin sửa' } }, 'sep')).ok, 'admin sửa được việc người khác tạo');
   // thứ tự
   const s = w._kntSort([{ id: 'a', status: 'done', doneAt: 5 }, { id: 'b', status: 'open', createdAt: 1 }, { id: 'c', status: 'open', dueAt: 100, createdAt: 2 }, { id: 'd', status: 'done', doneAt: 9 }]).map(x => x.id).join('');
   ok(s === 'cbda', 'xếp: việc mở có hạn → không hạn → đã xong (mới trước)');
