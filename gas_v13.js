@@ -24463,7 +24463,17 @@ function _loyaltyOrdersOfPhone_(phone, rows) {
   });
   return out;
 }
+// Nhớ tạm kết quả đọc sổ điểm/hạng TRONG 1 lần gọi loyaltyGet (null = tắt, mọi nơi khác đọc như cũ): loyaltySync_ rồi loyaltyState_ đọc lại CÙNG sheet cho cùng SĐT → lúc ổn định (không có dòng mới) bỏ được 2 lần đọc sheet.
+// Mọi ghi vào sheet đều đi qua _loyaltyAppend_ (xoá nhớ tạm của sheet đó) nên không bao giờ đọc phải dữ liệu cũ.
+var _LOY_MEMO_ = null;
 function _loyaltyRead_(name, headers, phone) {
+  var mk = name + '|' + phone;
+  if (_LOY_MEMO_ && _LOY_MEMO_[mk]) return _LOY_MEMO_[mk].slice();
+  var rows = _loyaltyReadRaw_(name, headers, phone);
+  if (_LOY_MEMO_) _LOY_MEMO_[mk] = rows.slice();
+  return rows;
+}
+function _loyaltyReadRaw_(name, headers, phone) {
   var sh = getSheet_(name, headers), last = sh.getLastRow(), out = [];
   if (last < 2) return out;
   var pi = headers.indexOf('phone');
@@ -24475,6 +24485,7 @@ function _loyaltyRead_(name, headers, phone) {
 }
 function _loyaltyAppend_(name, headers, rows) {
   if (!rows.length) return;
+  if (_LOY_MEMO_) Object.keys(_LOY_MEMO_).forEach(function (k) { if (k.indexOf(name + '|') === 0) delete _LOY_MEMO_[k]; });
   var sh = getSheet_(name, headers), rng = sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length);
   if (rng.setNumberFormat) rng.setNumberFormat('@');   // SĐT/ngày giữ nguyên dạng chữ (khỏi mất số 0 đầu, khỏi thành Date)
   rng.setValues(rows);
@@ -24518,8 +24529,12 @@ function loyaltyState_(phone) {
 function loyaltyDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
-    return _khoWithLock_(function () { var s = loyaltySync_(p && p.phone); if (s.error) return jsonOut_({ ok: false, error: s.error }); var out = loyaltyState_(p.phone); out.synced = s; return jsonOut_(out); });
-  } catch (err) { return jsonOut_({ ok: false, error: 'Loi diem tich luy: ' + (err && err.message || err) }); }
+    return _khoWithLock_(function () {
+      _LOY_MEMO_ = {};   // chỉ bật trong lần gọi này (xem _loyaltyRead_); luôn tắt lại kể cả khi lỗi
+      try { var s = loyaltySync_(p && p.phone); if (s.error) return jsonOut_({ ok: false, error: s.error }); var out = loyaltyState_(p.phone); out.synced = s; return jsonOut_(out); }
+      finally { _LOY_MEMO_ = null; }
+    });
+  } catch (err) { _LOY_MEMO_ = null; return jsonOut_({ ok: false, error: 'Loi diem tich luy: ' + (err && err.message || err) }); }
 }
 // Dùng điểm cho 1 đơn: d = {token, phone, orderValue, points, refKey?}. refKey (tuỳ chọn) chống bấm 2 lần: cùng refKey → không trừ lần 2.
 function loyaltyDoPost_(action, d) {
