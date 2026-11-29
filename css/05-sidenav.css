@@ -34,6 +34,10 @@ body.rpt-mode #sn-toggle,html.db-standalone #sn-toggle{display:none!important;}
 #data-view .tabs #reportsgroup-list{display:contents!important;}
 #data-view .tabs #reportsgroup-list .tab{font-size:var(--ui-fs-base);color:var(--muted);}
 #data-view .tabs #reportsgroup-list .tab.active{color:var(--green);}
+/* Ẩn 3 nhãn "HẰNG NGÀY / DOANH SỐ / MARKETING" (.rg-head, js/14-fn-aasplit.js): chúng là nhãn phụ của dropdown "📊 Báo cáo ▾" cũ, không bấm được và KHÔNG có style.order
+   nên trong menu dọc bị đẩy lên ĐẦU menu (order 0), tách khỏi các mục báo cáo thật, lại vẫn hiện khi nhóm "📊 Báo cáo" đang thu gọn → 3 chữ trơ trọi, bấm không được.
+   Menu dọc đã có tiêu đề nhóm "📊 Báo cáo" nên bỏ hẳn nhãn phụ. Gỡ = xoá dòng này. */
+#data-view .tabs #reportsgroup-list .rg-head{display:none!important;}
 #data-view .tabs .sn-act{display:flex;align-items:center;padding:8px 12px 8px 22px;margin:0;border-left:3px solid transparent;border-radius:var(--ui-r-sm);font-size:var(--ui-fs-base);color:var(--muted);cursor:pointer;}
 #data-view .tabs .sn-act:hover{background:var(--surface2);color:var(--text);}
 #data-view .tabs .sn-act.sn-hide{display:none!important;}
