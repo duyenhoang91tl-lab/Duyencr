@@ -260,6 +260,7 @@ function posMetrics_(opts) {
     failRate: (orders !== null && failed !== null && (orders + failed)) ? Math.round(failed / (orders + failed) * 1000) / 10 : null
   };
   out.resale = resale;
+  if (opts.keepRawB && rb) out._rawB = rb;   // chi cho caller trong cung lan chay (orgOverview_) dung lai, khong dua ra JSON
   if (opts.withDaily && rb) out.bySaleDay = rb.bySaleDay || {};   // {ten sale: {YYYY-MM-DD: [so don, doanh thu]}} — nguyen tu Bao cao B
   out.bySale = Object.keys(bySale).map(function(k) {
     var s = bySale[k], n = s.orders + s.failedOrders;
@@ -311,7 +312,7 @@ function buildTeamMetrics_(from, to, pos, timing) {
     return people[k];
   }
   try {
-    var k1 = buildSaleKpiReport_({ dateFrom: from, dateTo: to, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false });
+    var k1 = buildSaleKpiReport_({ dateFrom: from, dateTo: to, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false }, pos && pos._rawB ? pos._rawB : null);   // dung lai B cua posMetrics_ (cung ky, khong loc) thay vi tinh lai
     (k1.rows || []).forEach(function(r) {
       var p = P(r.name); if (!p) return;
       // 1 nguoi co the co NHIEU dong KPI (moi ten 1 dong) -> CONG don doanh thu/so don; nhom/bac/muc tieu lay dong dau co gia tri (1 nguoi chi co 1 muc tieu)
@@ -735,7 +736,7 @@ function orgOverview_(p) {
   // Chi so Pos (don huy/hoan + don theo ngay tung nguoi) lay qua posMetrics_ DUNG CHUNG (P0d) — 1 lan doc Pos thay vi tu goi B/G rieng. Doanh thu/so don/KPI van tu KPI Sale (Base), KHONG doi.
   var dailySkipped = days > 93, daily = {}, posWarn = [];
   var pos = null, tmOrg = {}, _tO0 = Date.now();   // tmOrg = ms tung buoc (tra ve o `timing`, ghi Logger) — de tim buoc gay 524 (Cloudflare cho Apps Script >100 s)
-  try { pos = posMetrics_({ from: from, to: to, parts: dailySkipped ? ['failed'] : ['revenue', 'failed'], withDaily: !dailySkipped }); } catch (eP) { posWarn.push('Không đọc được chỉ số Pos: ' + eP.message); }
+  try { pos = posMetrics_({ from: from, to: to, parts: dailySkipped ? ['failed'] : ['revenue', 'failed'], withDaily: !dailySkipped, keepRawB: true }); } catch (eP) { posWarn.push('Không đọc được chỉ số Pos: ' + eP.message); }
   tmOrg.posMetrics = Date.now() - _tO0;
   if (pos) posWarn = posWarn.concat(pos.warnings || []);
   var m = buildTeamMetrics_(from, to, pos && pos.ok ? pos : null, tmOrg), sc = scoreTeam_(m.list), warnings = m.warnings.concat(posWarn);

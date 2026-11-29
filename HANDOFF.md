@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỔNG QUAN: BỎ TÍNH BÁO CÁO B LẦN 2) — XONG (GAS tự deploy qua Actions; CHƯA đo trên máy thật)
+- NGUYÊN NHÂN GỐC (đọc code, chưa có số đo): `orgOverview_` gọi `posMetrics_` → `buildSalesReportB_`, rồi `buildTeamMetrics_` → `buildSaleKpiReport_` lại gọi `buildSalesReportB_` với CÙNG kỳ/bộ lọc → đọc + parse ~10k đơn và tính B hai lần. Kết quả B không đổi giữa 2 lần nên tính lại là thừa.
+- ✅ ĐÃ LÀM (kết quả không đổi): `posMetrics_` có tuỳ chọn `keepRawB` → `out._rawB`; `buildSaleKpiReport_(filters, preB)` tham số 2 TUỲ CHỌN; `buildTeamMetrics_` truyền `pos._rawB` khi có. `teamAnalysis` (không có pos) và kỳ > 93 ngày giữ cách cũ. `_rawB` không lọt ra JSON client.
+- 🧪 `tools/test-org-reuse-b.js` (chạy hàm KPI thật; thử phá 3 chỗ đều đỏ); test-org-timing/metrics/sale-match-reports/gas-ping/overview-error xanh; split-gas --check OK.
+- ⏳ CHƯA CHẮC ĐỦ để hết 524: vẫn còn `_computeSaleMonthlyRevenue_` gọi B theo TỪNG THÁNG (từ tháng bắt đầu theo dõi, cache 300 s) và `readDonChiTiet_` parse ~3 MB mỗi lần gọi B. Vẫn cần số `xemThoiGianOrgOverview` để biết bước nặng nhất.
+- [ ] VIỆC KẾ TIẾP: Duyên chạy `xemThoiGianOrgOverview` gửi dòng `timing(ms)=…`; theo số đo tối ưu tiếp (ứng viên: gộp B theo tháng thành 1 lần quét, hoặc làm nóng cache bằng trigger).
+
 ## 2026-11-30 (phiên Claude — SUPABASE: CHẶN ĐƯỜNG ĐỌC QUA WORKER VƯỢT QUYỀN) — CODE XONG, đã push (CHƯA kiểm được Actions, CHƯA đo trên máy thật)
 - NGUYÊN NHÂN GỐC: Worker chỉ kiểm token đúng/sai, không biết vai trò/phạm vi (nằm trong sheet Users). (1) S2c `donPhones` (ĐANG BẬT) trả toàn bộ SĐT đơn cho cả tài khoản test (GAS từ chối FORBIDDEN) nếu tên không gõ tay trong `PK_DENY_USERS`; cache chung 30 s cũ của `donPhones` cũng vậy. (2) S2 `customers` (`SB_NATIVE`, theo ghi chép CHƯA bật) sẽ trả cả danh sách khách cho người GAS đang lọc (`scopeMode=enforce`, tài khoản giới hạn tháng).
 - ✅ GAS: `sbBuildAcl_`/`sbPublishAcl_` ghi `sb_blob` key `acl` = {staff, full}; gọi ở nhịp tim 5 phút, `saveUsers_`, `datPhamVi`; chạy tay `sbQuyenWorkerGhi`. Lỗi → huỷ bản cũ, ghi `SB_ACL_ERR`. KHÔNG đổi schema.

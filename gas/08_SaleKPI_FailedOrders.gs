@@ -245,8 +245,9 @@ function salarySaveWorkdays_(d) {
   return jsonOut_({ ok: true, month: month });
 }
 
-function buildSaleKpiReport_(filters) {
-  var a = buildSalesReportB_(filters);
+// preB (TUY CHON): ket qua buildSalesReportB_ da tinh san cho CUNG ky/bo loc (orgOverview_ da goi posMetrics_ -> tranh tinh B lan 2). Khong truyen = hanh vi cu.
+function buildSaleKpiReport_(filters, preB) {
+  var a = preB || buildSalesReportB_(filters);
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();
