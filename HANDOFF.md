@@ -1,5 +1,9 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TICKET 11b-3: NÚT "🎫 TICKET" TRONG HỒ SƠ KHÁCH) — XONG, CHỜ PUSH (cần token mới)
+- Thanh thao tác nhanh của hồ sơ khách (js/33) thêm nút "🎫 Ticket" → `_tktOpenFromProfile(phone)` (js/99-g): đóng hồ sơ → tab Ticket, ô SĐT điền sẵn, con trỏ vào Tiêu đề. Thiếu tab/hàm → không làm gì (không lỗi). `test-ticket-ui` thêm ca này; test-ui-pro-profile/budget/check-health xanh. Web only, Ctrl+F5.
+- [ ] **VIỆC KẾ TIẾP (tuỳ chọn):** thông báo chuông khi ticket trễ; nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (cần tách hoa hồng từng đơn ở server — rủi ro cao, làm cẩn thận có test so sánh trước/sau).
+
 ## 2026-11-29 (phiên Claude — 3 CHỮ "HẰNG NGÀY / DOANH SỐ / MARKETING" Ở MENU TRÁI KHÔNG BẤM ĐƯỢC) — XONG (CSS)
 - Duyên hỏi: 3 chữ này ở menu trái có tác dụng gì mà không bấm được. TRẢ LỜI: chúng là nhãn phụ (`.rg-head`, js/14-fn-aasplit.js ~dòng 1107) của dropdown "📊 Báo cáo ▾" cũ, chia các báo cáo thành Hằng ngày (Báo cáo ngày) / Doanh số (Báo cáo doanh số) / Marketing (Pancake, KPI Pancake, Checklist MKT); CỐ Ý không bấm được (`onclick=stopPropagation`).
 - NGUYÊN NHÂN GỐC thấy "3 chữ trơ trọi": menu dọc (js/29-sidenav + css/05) xếp mục bằng `style.order`, nhưng `.rg-head` không có order → order 0 → bị đẩy lên ĐẦU menu, tách khỏi mục báo cáo thật; và khi nhóm "📊 Báo cáo" thu gọn (mục thật bị `sn-hide`) thì nhãn vẫn hiện.
