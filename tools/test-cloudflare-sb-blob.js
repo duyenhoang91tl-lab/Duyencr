@@ -10,20 +10,21 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   const store = new Map();
   globalThis.caches = { default: { async match(r) { const e = store.get(r.url); return e ? new Response(e.text, { status: 200, headers: e.headers }) : undefined; },
     async put(r, res) { store.set(r.url, { text: await res.text(), headers: [...res.headers.entries()] }); } } };
-  const calls = []; let body, sbFail, rpcHttp;
-  const reset = () => { store.clear(); calls.length = 0; sbFail = false; rpcHttp = 200; body = '{"phones":["0900000001"],"saleByPhone":{"0900000001":["lan"]},"orderCountByPhone":{"0900000001":2},"lastDateByPhone":{},"statsByPhone":{"0900000001":{"n":2,"rev":3300000}}}'; };
+  const calls = []; let body, sbFail, rpcHttp, acl, aclHttp;
+  const reset = () => { mod.sbAclClear && mod.sbAclClear(); store.clear(); calls.length = 0; sbFail = false; rpcHttp = 200; aclHttp = 200; acl = '{"staff":["lan","hoa"],"full":["lan"]}'; body = '{"phones":["0900000001"],"saleByPhone":{"0900000001":["lan"]},"orderCountByPhone":{"0900000001":2},"lastDateByPhone":{},"statsByPhone":{"0900000001":{"n":2,"rev":3300000}}}'; };
   globalThis.fetch = async (url, init) => {
     url = String(url); calls.push({ url, init: init || {} });
-    if (url.indexOf(SB) === 0) { if (sbFail) throw new Error('mang chet'); if (url.indexOf('/rest/v1/rpc/sb_blob_get') !== -1) return new Response(body, { status: rpcHttp }); }
+    if (url.indexOf(SB) === 0) { if (sbFail) throw new Error('mang chet'); if (url.indexOf('/rest/v1/rpc/sb_blob_get') !== -1) { if (JSON.parse(init.body).k === 'acl') return new Response(acl, { status: aclHttp }); return new Response(body, { status: rpcHttp }); } }
     return new Response(JSON.stringify({ phones: [], via: 'gas' }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
+  const isAcl = c => !!(c.init && c.init.body && String(c.init.body).indexOf('"k":"acl"') !== -1);
   const pending = []; const ctx = { waitUntil: p => pending.push(p) };
   const b64w = b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   const mkTok = (u, e) => { const b = b64w(JSON.stringify({ u, e })); return b + '.' + b64w(crypto.createHmac('sha256', SEC).update(b).digest()); };
   const T = mkTok('lan', now + 1e6), TD = mkTok('Demo1', now + 1e6), TX = mkTok('lan', now - 1);
   const env = { GAS_URL: GAS, SESS_SECRET: SEC, SUPABASE_URL: SB + '/', SUPABASE_SERVICE_KEY: 'svc', SB_BLOB: '1', PK_DENY_USERS: 'demo1' };
   const go = async (qs, e) => { const r = await worker.fetch(new Request(W + '?' + qs), e || env, ctx); await Promise.all(pending.splice(0)); return r; };
-  const gas = () => calls.filter(c => c.url.indexOf(GAS) === 0), sb = () => calls.filter(c => c.url.indexOf(SB) === 0);
+  const gas = () => calls.filter(c => c.url.indexOf(GAS) === 0), sb = () => calls.filter(c => c.url.indexOf(SB) === 0 && !isAcl(c));
   const viaGas = (r, m) => ok(r.headers.get('x-crm-cache') !== 'NATIVE-BLOB' && r.headers.get('x-crm-cache') !== 'NATIVE-BLOB-HIT' && gas().length >= 1, m + ' -> chuyen GAS');
 
   // 1) duong chinh
@@ -34,9 +35,9 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   const sent = JSON.parse(sb()[0].init.body); ok(sent.k === 'donPhones' && sent.max_age_sec === 1200, 'RPC sb_blob_get(k=donPhones, max_age_sec=1200)');
   ok(r.headers.get('access-control-allow-origin') === '*', 'co CORS');
   // 2) cache 30s
-  const n0 = calls.length; now += 10000; r = await go('action=donPhones&token=' + T);
-  ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB-HIT' && calls.length === n0, 'trong 30s: HIT, khong goi mang');
-  now += 40000; r = await go('action=donPhones&token=' + T); ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB' && calls.length === n0 + 1, 'het TTL: doc lai Supabase');
+  let n0 = sb().length; now += 10000; r = await go('action=donPhones&token=' + T);
+  ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB-HIT' && sb().length === n0, 'trong 30s: HIT, khong doc lai blob');
+  now += 40000; r = await go('action=donPhones&token=' + T); ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB' && sb().length === n0 + 1, 'het TTL: doc lai Supabase');
   // 3) bien tuy chinh
   reset(); await go('action=donPhones&token=' + T, Object.assign({}, env, { SB_BLOB_MAX_AGE_SEC: '600' }));
   ok(JSON.parse(sb()[0].init.body).max_age_sec === 600, 'SB_BLOB_MAX_AGE_SEC tuy chinh duoc');
@@ -61,6 +62,27 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   reset(); r = await go('action=donPhones&token=' + T + '&src=web&ek=1'); ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB', 'src/ek (tham so he thong) van duoc phep');
   reset(); r = await go('action=customers&token=' + T, Object.assign({}, env, { SB_NATIVE: '0' })); ok(r.headers.get('x-crm-cache') !== 'NATIVE-BLOB' && !sb().some(c => c.url.indexOf('sb_blob_get') !== -1), 'action khac (customers) KHONG dung duong blob');
   reset(); r = await worker.fetch(new Request(W + '?action=donPhones&token=' + T, { method: 'POST', body: '{}' }), env, ctx); ok(!sb().some(c => c.url.indexOf('sb_blob_get') !== -1), 'POST khong dung duong blob');
+  // 6) QUYEN (2026-11-30): tai khoan test KHONG co trong PK_DENY_USERS van khong duoc nhan donPhones tu Supabase hay tu cache chung
+  const noDeny = Object.assign({}, env, { PK_DENY_USERS: '' });
+  const TT = mkTok('khachtest', now + 3e6), TL = mkTok('lan', now + 3e6);
+  const leaked = async r => (await r.text()).indexOf('0900000001') !== -1;
+  reset(); r = await go('action=donPhones&token=' + TT, noDeny); ok(r.headers.get('x-crm-cache') === 'BYPASS:acl' && !(await leaked(r)), 'ngoai danh sach: hoi thang GAS');
+  reset(); await go('action=donPhones&token=' + TL, noDeny); r = await go('action=donPhones&token=' + TT, noDeny); ok(!(await leaked(r)), 'nhan vien da lam nong cache blob: tai khoan test van khong nhan');
+  reset(); const off = Object.assign({}, noDeny, { SB_BLOB: '0' });
+  const gasData = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { const x = await gasData(url, init); return String(url).indexOf(GAS) === 0 && new URL(url).searchParams.get('token') !== TT ? new Response('{"phones":["0900000001"]}', { status: 200 }) : x; };
+  await go('action=donPhones&token=' + TL, off); r = await go('action=donPhones&token=' + TL, off); ok(r.headers.get('x-crm-cache') === 'HIT', 'SB_BLOB=0: nhan vien van dung cache chung');
+  r = await go('action=donPhones&token=' + TT, off); ok(r.headers.get('x-crm-cache') === 'BYPASS:acl' && !(await leaked(r)), 'SB_BLOB=0: tai khoan test KHONG nhan cache chung cua nhan vien');
+  globalThis.fetch = gasData;
+  // khong co danh sach -> duong Supabase dong
+  for (const [bad, label] of [['null', 'chua ghi/qua cu'], ['{"staff":["lan"]}', 'thieu full'], ['[1]', 'sai dang'], ['rac', 'khong phai JSON']]) {
+    reset(); acl = bad; r = await go('action=donPhones&token=' + TL); viaGas(r, 'danh sach quyen ' + label); ok(sb().length === 0, 'danh sach quyen ' + label + ': khong doc blob');
+  }
+  reset(); aclHttp = 500; r = await go('action=donPhones&token=' + TL); viaGas(r, 'doc danh sach quyen HTTP 500');
+  reset(); await go('action=donPhones&token=' + TL); ok(JSON.parse(calls.filter(isAcl)[0].init.body).max_age_sec === 900, 'danh sach quyen: toi da 900s');
+  const nAcl = calls.filter(isAcl).length; now += 30000; await go('action=donPhones&token=' + TL); ok(calls.filter(isAcl).length === nAcl, 'nho danh sach trong 60s');
+  acl = '{"staff":[],"full":[]}'; now += 61000; r = await go('action=donPhones&token=' + TL); ok(r.headers.get('x-crm-cache') === 'BYPASS:acl', 'bi khoa tai khoan: sau 60s mat quyen');
+
   // 5) khong lam hong duong customers native
   reset(); const envBoth = Object.assign({}, env, { SB_NATIVE: '1' }); r = await go('action=donPhones&token=' + T, envBoth); ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB', 'bat ca SB_NATIVE lan SB_BLOB: donPhones van di duong blob');
   if (fails) { console.error(fails + ' test FAIL'); process.exit(1); }

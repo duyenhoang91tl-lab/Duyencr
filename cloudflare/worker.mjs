@@ -313,6 +313,29 @@ export async function pkChatNativeTry(request, env) {
   } catch (e) { return null; }                                       // Supabase loi -> thu GAS (khong de nguoi dung thay trang loi)
 }
 
+// ===== QUYEN XEM BAN DOC TU SUPABASE (2026-11-30) =====
+// NGUYEN NHAN GOC: Worker chi biet token dung/sai, KHONG biet vai tro/pham vi (nam trong sheet Users) nen duong doc Supabase tra ban DAY DU cho moi token:
+// tai khoan test lay duoc donPhones (GAS tu choi), sale/truong nhom bi gioi han pham vi lay duoc ca danh sach khach (GAS loc). PK_DENY_USERS phai go tay nen de sot.
+// Nay GAS ghi sb_blob key 'acl' = {staff:[...], full:[...]} (sbPublishAcl_, nhip tim 5 phut + khi luu tai khoan / doi pham vi):
+//   staff = tai khoan dang hoat dong, khong phai 'demo' (duoc donPhones); full = trong staff VA GAS khong loc danh sach khach cua nguoi do (duoc customers FULL).
+// Khong doc duoc / qua cu / sai dang -> null -> duong Supabase DONG (ve GAS nhu cu).
+const SB_ACL_MEMO_MS = 60000;
+let _sbAclMemo = null;   // {key, at, v}
+export function sbAclClear() { _sbAclMemo = null; }
+export async function sbAcl(env) {
+  const base = String(env.SUPABASE_URL || '').replace(/\/+$/, '') + '/rest/v1/';
+  const maxAgeSec = parseInt(env.SB_ACL_MAX_AGE_SEC, 10) || 900, memoKey = base + '|' + maxAgeSec, m = _sbAclMemo;
+  if (m && m.key === memoKey && Date.now() - m.at < SB_ACL_MEMO_MS) return m.v;
+  try {
+    const r = await fetch(base + 'rpc/sb_blob_get', { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ k: 'acl', max_age_sec: maxAgeSec }) });
+    if (!r.ok) return null;
+    const v = await r.json();
+    if (!v || !Array.isArray(v.staff) || !Array.isArray(v.full)) return null;
+    _sbAclMemo = { key: memoKey, at: Date.now(), v: v };
+    return v;
+  } catch (e) { return null; }
+}
+
 // ===== CUSTOMERS FULL: DOC THANG SUPABASE (S1b-2; mac dinh TAT, bat bang bien SB_NATIVE=1) =====
 // NGUYEN NHAN GOC them: moi lan keo FULL khach (~9.500 dong) di qua Apps Script mat ~3-4 giay (ca khi GAS co cache). Postgres co san ham sb_care_full()
 // (supabase/schema.sql muc 9) dung SAN dung dinh dang careObjFromRow_ cua GAS -> Worker chi DAN CHUOI, KHONG JSON.parse mang khach (Worker free ~10ms CPU).
@@ -329,9 +352,11 @@ export async function sbNativeCustomersTry(request, env, ctx) {
   for (const k of SB_NATIVE_PARAM_BLOCK) if (sp.has(k)) return null;
   const tok = sp.get('token');
   if (!(await verifySessToken(tok, env.SESS_SECRET))) return null;
-  const who = tokenUser(tok).toLowerCase();
+  const who = tokenUser(tok).trim().toLowerCase();
   const deny = String(env.PK_DENY_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   if (!who || deny.indexOf(who) !== -1) return null;
+  const acl = await sbAcl(env);
+  if (!acl || acl.full.indexOf(who) === -1) return null;   // kiem TRUOC cache: ban cache dung chung khong duoc den nguoi bi gioi han
   const ttl = (parseInt(env.SB_NATIVE_TTL_SEC, 10) || 15) * 1000, maxAge = (parseInt(env.SB_STATE_MAX_AGE_SEC, 10) || 900) * 1000;
   const out = (text, note, at) => cors(new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'x-crm-cache': note, 'x-crm-at': String(at) } }));
   const cache = caches.default, ck = new Request(cacheKeyUrl(request.url) + '&_sbnative=1', { method: 'GET' });
@@ -377,9 +402,11 @@ export async function sbNativeBlobTry(request, env, ctx) {
   for (const k of sp.keys()) if (SB_BLOB_ALLOWED_PARAMS.indexOf(k) === -1) return null;
   const tok = sp.get('token');
   if (!(await verifySessToken(tok, env.SESS_SECRET))) return null;
-  const who = tokenUser(tok).toLowerCase();
+  const who = tokenUser(tok).trim().toLowerCase();
   const deny = String(env.PK_DENY_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   if (!who || deny.indexOf(who) !== -1) return null;
+  const acl = await sbAcl(env);
+  if (!acl || acl.staff.indexOf(who) === -1) return null;
   const ttl = (parseInt(env.SB_BLOB_TTL_SEC, 10) || 30) * 1000, maxAgeSec = parseInt(env.SB_BLOB_MAX_AGE_SEC, 10) || 1200;
   const out = (text, note, at) => cors(new Response(text, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'x-crm-cache': note, 'x-crm-at': String(at) } }));
   const cache = caches.default, ck = new Request(cacheKeyUrl(request.url) + '&_sbblob=1', { method: 'GET' });
@@ -417,6 +444,13 @@ export async function handle(request, env, ctx) {
 
   // Da cau hinh SESS_SECRET: chi phuc vu/ghi cache cho request co token phien HOP LE. Con lai chuyen thang GAS (GAS quyet dinh co cho qua khong) va KHONG cache.
   if (env.SESS_SECRET && !(await verifySessToken(url.searchParams.get('token'), env.SESS_SECRET))) return passThrough(request, originUrl.toString(), 'BYPASS:no-valid-token');
+
+  // donPhones dung cache CHUNG cho moi nguoi: nguoi KHONG co trong danh sach nhan vien (tai khoan test, tai khoan khoa) phai hoi thang GAS, khong duoc nhan ban cache cua nguoi khac.
+  // Chua co danh sach (Supabase chua cau hinh / loi) -> giu hanh vi cu.
+  if (url.searchParams.get('action') === 'donPhones' && env.SESS_SECRET && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
+    const acl = await sbAcl(env);
+    if (acl && acl.staff.indexOf(tokenUser(url.searchParams.get('token')).trim().toLowerCase()) === -1) return passThrough(request, originUrl.toString(), 'BYPASS:acl');
+  }
 
   let keyUrl = cacheKeyUrl(request.url);
   if (GATED_ACTIONS.indexOf(url.searchParams.get('action') || '') !== -1) {
