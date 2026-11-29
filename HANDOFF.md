@@ -1,5 +1,10 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-29 (phiên Claude — TICKET 11b-4: CHUÔNG 🔔 KHI GIAO / ĐÓNG TICKET) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
+- `ticketSave` → chuông `ticket_assign` cho NGƯỜI ĐƯỢC GIAO ("giao bạn ticket … (hạn dd/MM HH:mm)"; không báo nếu giao cho chính người tạo); `ticketDone` → chuông `ticket_done` cho NGƯỜI TẠO. Dùng `_notifyTaskEvent_` (thêm tham số cuối `refType`, mặc định 'task' → không đổi hành vi cũ; 'ticket' để bấm chuông mở tab Ticket). Client js/39: nhận kind `ticket_*` như sự kiện quy trình, icon 🎫/✅, bấm → mở tab 🎫 Ticket. Test: test-ticket-sheet (thêm ca chuông), test-notify*, test-task-flow*, test-kenh-* xanh; split-gas --check OK 40 file.
+- [ ] **CÒN LẠI:** chuông khi ticket QUÁ HẠN cần trigger theo giờ trên GAS (chưa làm — cần Duyên đồng ý thêm trigger); nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (rủi ro cao).
+
+
 ## 2026-11-29 (phiên Claude — TỐI ƯU `loyaltyGet`: BỎ 2 LẦN ĐỌC SHEET THỪA MỖI LẦN ĐỔI SĐT Ở TẠO ĐƠN) — XONG (GAS: tự deploy qua Actions, chưa đo trên GAS thật)
 - Duyên: "tiếp tục tối ưu". Phần lớn thread tốc độ (Supabase S2/S2c, `donPhones` 7,3 s) đang CHỜ DUYÊN BẬT công tắc + gửi số đo nên KHÔNG tối ưu thêm cho tới khi có số (tránh làm mò). Việc làm được ngay, thuộc phần của mình (mục "loyaltyGet quét sổ điểm mỗi lần đổi SĐT" đã nêu rủi ro ở bước 2c/4b): màn Tạo đơn gọi `loyaltyGet` mỗi lần đổi SĐT.
 - NGUYÊN NHÂN GỐC: mỗi lần `loyaltyGet` chạy `loyaltySync_` rồi `loyaltyState_`, hai hàm này đều đọc LẠI cùng sheet `LoyaltyPoints` + `LoyaltyTier` cho cùng SĐT (cả sheet, lọc SĐT) → 4 lần đọc sheet, trong đó 2 lần thừa khi không có dòng mới (trường hợp phổ biến: khách đã đồng bộ từ lần trước). POS đã có cache (`readDonChiTiet_`) nên không phải điểm nghẽn ở đây.

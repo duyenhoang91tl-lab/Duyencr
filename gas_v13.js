@@ -14743,7 +14743,7 @@ function _taskMentionNames_(text, clientMentions) {
 // ── THONG BAO SU KIEN QUY TRINH (M6): ghi vao sheet Notifications co san (cung kenh voi thong bao @tag; client js/39-fn-notify.js hien) ──
 // names = TEN HIEN THI nguoi nhan (assignees luu theo ten) -> doi sang username qua sheet Users. Khong bao chinh nguoi thao tac.
 // kind: task_assign | task_turn | task_request | task_decision | task_done. Loi bi nuot — thong bao KHONG BAO GIO lam hong thao tac that.
-function _notifyTaskEvent_(names, actor, kind, task, text) {
+function _notifyTaskEvent_(names, actor, kind, task, text, refType) {   // refType mac dinh 'task'; 'ticket' = bam chuong mo tab Ticket
   try {
     var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), tos = {}, order = [];
     var self = actor || { aliases: [] };
@@ -14762,7 +14762,7 @@ function _notifyTaskEvent_(names, actor, kind, task, text) {
     var snip = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
     var rows = order.map(function (to, i) {
       return ['nt_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000), to, (actor && actor.name) || 'Hệ thống', kind,
-              'task', String(task.id), '', snip, now, ''];
+              refType || 'task', String(task.id), '', snip, now, ''];
     });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEADERS.length).setValues(rows);
     return rows.length;
@@ -24862,6 +24862,7 @@ function ticketDoPost_(action, d) {
           assignee: (_ticketIsMgr_(a.user) && asked) ? asked : (owners[0] || who), dueAt: _ticketDueMs_(now, type, cfg) || 0 };
         _ticketWriteRow_(0, o);
         _loyaltyAudit_(who, 'ticket:create', o.id, '', type + '|' + o.assignee);
+        _notifyTaskEvent_([o.assignee], _taskActor_(d), 'ticket_assign', o, 'giao bạn ticket "' + o.title + '" (hạn ' + Utilities.formatDate(new Date(o.dueAt || now), 'GMT+7', 'dd/MM HH:mm') + ')', 'ticket');   // chuông cho người được giao (không báo chính người tạo)
         return jsonOut_({ ok: true, ticket: _ticketRowToObj_([o.id, o.type, o.status, o.createdAt, o.createdBy, o.phone, o.custName, o.title, o.note, o.assignee, o.dueAt, '', '', ''], cfg, now) });
       }
       var id = String(d.id || '').trim(), sh = getSheet_(SH_TICKET_, TICKET_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, TICKET_HEADERS_.length).getValues(), idx = -1;
@@ -24874,6 +24875,7 @@ function ticketDoPost_(action, d) {
       t.status = 'done'; t.doneAt = now; t.doneBy = who; t.doneNote = String(d.note || '').slice(0, 500);
       _ticketWriteRow_(idx + 2, t);
       _loyaltyAudit_(who, 'ticket:done', t.id, 'open', 'done' + (t.dueAt && now > t.dueAt ? ' (tre)' : ''));
+      _notifyTaskEvent_([t.createdBy], _taskActor_(d), 'ticket_done', t, 'ticket "' + t.title + '" đã ĐÓNG' + (t.doneNote ? ': ' + t.doneNote : ''), 'ticket');   // chuông cho người tạo
       return jsonOut_({ ok: true, ticket: _ticketRowToObj_([t.id, t.type, t.status, t.createdAt, t.createdBy, t.phone, t.custName, t.title, t.note, t.assignee, t.dueAt, t.doneAt, t.doneBy, t.doneNote], cfg, now) });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi ticket: ' + (err && err.message || err) }); }

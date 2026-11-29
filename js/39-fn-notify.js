@@ -47,8 +47,8 @@ function _ntAgo(iso){
   return new Date(t).toLocaleDateString('vi-VN');
 }
 // Sự kiện quy trình công việc: kind = task_assign | task_turn | task_request | task_decision | task_done (js/44-fn-taskflow.js, GAS _notifyTaskEvent_)
-function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
-function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_comment:'💬', kenh_mention:'💬' })[it.kind] || '🔔'; }
+function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k.indexOf('ticket_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
+function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', ticket_assign:'🎫', ticket_done:'✅', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_comment:'💬', kenh_mention:'💬' })[it.kind] || '🔔'; }
 function _ntWhere(it){
   if (it.kind === 'note') return 'trong ghi chú khách ' + (it.refId || '');
   if (it.kind === 'khthread') return 'trong thảo luận về khách ' + (it.refId || '');
@@ -114,6 +114,8 @@ function ntOpenItem(id){
       _ntOpenTpl_(it.refId);   // mau tin cho duyet -> Zalo AI > Quan ly mau, loc 'Cho duyet'
     } else if (it.refType === 'kenh') {
       _ntOpenKenh(it.refId);   // giao việc / bình luận trong "Đơn các kênh" -> mở trang chi tiết đơn (js/100-c)
+    } else if (it.refType === 'ticket') {
+      var _tb = document.querySelector('#data-view .tabs .tab[data-bar-id="ticket"]'); if (_tb) _tb.click(); else if (typeof switchTab === 'function') switchTab('ticket', document.querySelector('.tab'));   // 🎫 chuông ticket -> mở tab Ticket (js/99-g)
     } else if (it.refType === 'task') {
       _ntOpenTask(it.refId, it.kind === 'comment');
     } else if (it.refType === 'chatviolation') {

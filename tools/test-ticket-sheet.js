@@ -24,6 +24,7 @@ ctx.getSetting_ = () => '';
 ctx.SpreadsheetApp = { openById: () => ss };
 ctx._sessUser_ = t => USERS[t] || null;
 let CFG = '';
+ctx.readUsers_ = () => Object.keys(USERS).map(k => Object.assign({ active: true }, USERS[k]));
 ctx.getSetting_ = k => (k === 'ticketConfig' ? CFG : '');
 const J = o => JSON.parse(o.getContent());
 const save = (tok, b) => J(ctx.ticketDoPost_('ticketSave', Object.assign({ token: tok, type: 'khieu_nai', title: 'Khách khiếu nại dây đứt', phone: '0966 238 929' }, b)));
@@ -56,6 +57,12 @@ ok(done('ad', id1).code === 'DONE' && done('ad', 'TKnope').code === 'NOTFOUND', 
 ok(sheets.Ticket.rows.length === 5 && sheets.Ticket.rows[1][2] === 'done', 'đóng ghi ĐÈ cùng dòng, không thêm dòng');
 ok(list('s1').rows[list('s1').rows.length - 1].status === 'done', 'ticket đã đóng xếp cuối');
 ok(sheets.AuditLog.rows.some(x => x[2] === 'ticket:create') && sheets.AuditLog.rows.some(x => x[2] === 'ticket:done' && /tre/.test(x[5])), 'AuditLog tạo/đóng (ghi chú trễ)');
+// 5b) chuông: giao -> báo người được giao (không báo chính người tạo); đóng -> báo người tạo
+const nt = () => (sheets[ctx.SH_NOTIF] ? sheets[ctx.SH_NOTIF].rows.slice(1) : []);
+ok(nt().some(x => x[3] === 'ticket_assign' && x[4] === 'ticket' && /Bảo hành lắc|BH 2/.test(x[7])), 'chuông ticket_assign refType ticket: ' + JSON.stringify(nt()));
+const n0 = nt().length; r = save('s1', { title: 'Tự giao mình' }); ok(nt().length === n0, 'giao cho chính mình -> không có chuông');
+const rr = save('ld', { type: 'bao_hanh', title: 'Lắc gãy', assignee: 'Lan Phạm' }); const n1 = nt().length;
+ok(J(ctx.ticketDoPost_('ticketDone', { token: 's2', id: rr.ticket.id })).ok === true && nt().length === n1 + 1 && nt()[nt().length - 1][3] === 'ticket_done', 'đóng -> chuông cho người tạo');
 // 6) route
 ok(J(ctx.doGet({ parameter: { action: 'ticketList', token: 'ad' } })).ok === true, 'doGet route ticketList');
 ok(J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'ticketSave', token: 'ad', type: 'ho_tro', title: 'x' }) } })).ok === true, 'doPost route ticketSave');
