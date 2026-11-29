@@ -846,6 +846,7 @@ html.db-standalone #dailybrief-wrap .kpi-grid{grid-template-columns:repeat(auto-
 .zai-loading{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;padding:12px 0;}
 .zai-spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
 /* Tai khoan TEST: an moi nut cau hinh/Google Sheets/ma GAS, chi con Dang xuat */
+body.demo-mode [data-bar-id="config"], body.demo-mode [data-bar-id="audit"], body.demo-mode [data-bar-id="uploaddata"], body.demo-mode [data-bar-id="team"],
 body.demo-mode #gs-pill,
 body.demo-mode [data-bar-id^="hdr-"]:not([data-bar-id="hdr-logout"]){display:none!important}
 /* Da co GitHub Actions tu deploy GAS + FIXED_GS_URL cung codebase -> an o/nut "Ket noi Google Sheets" (pill + moi nut openGsModal, ke ca nut sinh dong trong JS). Xoa 2 dong duoi de hien lai. */
