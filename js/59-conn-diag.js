@@ -6,6 +6,19 @@
 //  JSON hợp lệ?, có báo lỗi?), trạng thái đăng nhập, số khách trong bộ nhớ, 12 request gần nhất → bấm Sao chép gửi cho mình.
 // ═══════════════════════════════════════════════════════
 var _gsNetLog = [];
+// GOP LỜI GỌI TRÙNG (single-flight, 29/11/2026): 2 GET đọc dữ liệu GIỐNG HỆT nhau đang bay cùng lúc → chỉ gửi 1 lần, cả hai nhận bản sao phản hồi.
+// NGUYÊN NHÂN GỐC: log Duyên gửi 29/11 cho thấy lúc mở app `donPhones` bị gọi 2 lần cùng giây (mỗi lần 7,3 s trên Apps Script), `priceCatalogFlat` 2 lần, `getSetting` lặp — mỗi lần Apps Script ~2,5–7 s và các lần chạy song song tranh nhau nên kéo chậm cả cụm.
+// KHÔNG gộp khi: không phải GET, có body, có AbortSignal (một bên hủy sẽ làm hỏng bên kia), cache no-store, action ghi (save/add/delete/set/update…), hoặc _noFb (phép đo chẩn đoán).
+var _gsInflight = {};
+function _gsDedupable_(url, o) {
+  try {
+    if (o && (o.signal || o._noFb || o.cache || o.body || (o.method && String(o.method).toUpperCase() !== 'GET'))) return false;
+    var act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '';
+    if (!act || /^(save|add|delete|set|update|replace|broadcastMark|sync|import|merge|upload|remove|create|clear|chatSend|chatMark|login|auth)/i.test(act)) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.clone() : r; } catch (e) { return r; } }
 (function () {
   var f = window.fetch; if (!f) return;
   window.fetch = function (u, o) {
@@ -13,8 +26,12 @@ var _gsNetLog = [];
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
-    var self = this, args = arguments;
-    return f.apply(self, args).then(function (r) {
+    var self = this, args = arguments, dkey = _gsDedupable_(url, o) ? url : '';
+    if (dkey && _gsInflight[dkey]) {   // đã có lời gọi y hệt đang bay → dùng chung kết quả
+      rec.dd = 1;
+      return _gsInflight[dkey].then(function (r) { rec.ms = Date.now() - t0; rec.st = r && r.status; return _gsShare_(r); }, function (e) { rec.ms = Date.now() - t0; rec.err = String((e && e.message) || e); throw e; });
+    }
+    var chain = f.apply(self, args).then(function (r) {
       rec.ms = Date.now() - t0; rec.st = r.status; try { rec.cache = r.headers.get('x-crm-cache') || ''; } catch (e) {}
       if (_wkShouldFallback_(url, o, r.status)) return _wkRetryDirect_(f, self, url, o, rec, 'HTTP ' + r.status, r);
       return r;
@@ -23,6 +40,13 @@ var _gsNetLog = [];
       if (_wkShouldFallback_(url, o, 0)) return _wkRetryDirect_(f, self, url, o, rec, 'lỗi mạng', null, e);
       throw e;
     });
+    if (dkey) {
+      _gsInflight[dkey] = chain;
+      var done = function () { if (_gsInflight[dkey] === chain) delete _gsInflight[dkey]; };
+      chain.then(done, done);
+      return chain.then(_gsShare_);
+    }
+    return chain;
   };
 })();
 
@@ -87,7 +111,7 @@ function _cdState() {
 async function _cdTest(label, url, opts) {
   opts = opts || {}; var ctl = new AbortController(), t0 = Date.now(), tm = setTimeout(function () { ctl.abort(); }, opts.timeout || 45000);
   try {
-    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
+    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true, cache: opts.noStore ? 'no-store' : 'default' }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
     try { j = JSON.parse(text); } catch (e) { jerr = 'KHÔNG phải JSON (' + text.slice(0, 80).replace(/\s+/g, ' ') + '…)'; }
     var extra = j ? (j.error ? ' · BÁO LỖI: ' + j.error : (j.rows ? ' · rows=' + j.rows.length : '') + (j.ver ? ' · ver=' + j.ver : '') + (j.orders ? ' · orders=' + j.orders.length : '')) : ' · ' + jerr;
     var out = { ok: r.ok && !!j && !j.error, line: label + ': HTTP ' + r.status + ' · ' + ms + 'ms (có phản hồi sau ' + ms1 + 'ms) · ' + (text.length > 1048576 ? (text.length / 1048576).toFixed(1) + 'MB' : Math.round(text.length / 1024) + 'KB') + (r.headers.get('x-crm-cache') ? ' · cache=' + r.headers.get('x-crm-cache') : '') + extra };
@@ -106,8 +130,8 @@ async function _cdRun(deep, pre) {
   var tw0 = null, tw1 = null, tw2 = null;
   if (typeof WORKER_URL !== 'undefined' && WORKER_URL) {
     tw0 = await _cdTest('W0) ping qua WORKER', WORKER_URL + '?action=ping&_=' + Date.now(), { timeout: 20000 }); out.push(tw0.line); flush();
-    tw1 = await _cdTest('W1) priceCatalogFlat qua WORKER lần 1', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000 }); out.push(tw1.line); flush();
-    tw2 = await _cdTest('W2) priceCatalogFlat qua WORKER lần 2 (phải HIT)', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000 }); out.push(tw2.line); flush();
+    tw1 = await _cdTest('W1) priceCatalogFlat qua WORKER lần 1', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw1.line); flush();
+    tw2 = await _cdTest('W2) priceCatalogFlat qua WORKER lần 2 (phải HIT)', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw2.line); flush();
   }
   var t1 = await _cdTest('1) count qua ' + (viaWorker ? 'Worker' : 'máy chủ hiện tại'), gsUrl + sep + 'action=count&_=' + Date.now(), { timeout: 20000 }); out.push(t1.line); flush();
   var t2 = null;
