@@ -1582,6 +1582,7 @@ function _scopeReport_() {
 function datPhamVi(mode) {
   if (mode !== 'off' && mode !== 'log' && mode !== 'enforce') throw new Error('datPhamVi("off" | "log" | "enforce")');
   PropertiesService.getScriptProperties().setProperty('scopeMode', mode);
+  try { sbPublishAcl_(); } catch (eAcl) {}
   return xemPhamVi();
 }
 function xemPhamVi() { var m = _scopeMode_(); Logger.log('Che do pham vi khach (lookup/donOrdersByPhone/cskhDetail): ' + m + '. Bat theo thu tu off -> log (xem xemLogPhamVi vai ngay) -> enforce.'); return m; }

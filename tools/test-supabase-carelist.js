@@ -34,12 +34,19 @@ const sheet = { getLastRow: () => rows.length, getDataRange: () => ({ getValues:
   getRange: (r, c, n, w) => ({ getValues: () => rows.slice(r - 1, r - 1 + n).map(x => { const y = x.slice(c - 1, c - 1 + w); while (y.length < w) y.push(''); return y; }) }) };
 
 // ---- Supabase gia ----
-const care = new Map(); const net = { gets: 0, fails: false, countLie: 0 };
+const care = new Map(); const net = { gets: 0, fails: false, countLie: 0, rpc: false, rpcCalls: 0, rpcLie: 0 };
 const props = { SUPABASE_URL: 'https://x.supabase.co/', SUPABASE_KEY: 'SECRETKEY', SB_MODE: 'read', SB_CARE_DELTA_READ: 'on', SB_CARE_FULL_READ: 'on' };
 const R = (code, body, h) => ({ getResponseCode: () => code, getContentText: () => body, getAllHeaders: () => h || {} });
 function fetchOne(url, o) {
   if (o.headers.apikey !== 'SECRETKEY') throw new Error('thieu key');
-  const u = new URL(url); if (!u.pathname.endsWith('/care_data')) return R(404, 'khong co bang');
+  const u = new URL(url);
+  if (u.pathname.endsWith('/rpc/sb_care_full')) {   // S1b-3: ham SQL tra san careObj (mo phong bang sbRecToCareObj_ cua chinh GAS)
+    if (!net.rpc) return R(404, 'Could not find the function');
+    net.rpcCalls++; if (net.fails) return R(500, 'boom');
+    const arr = [...care.values()].sort((a, b) => a.phone < b.phone ? -1 : a.phone > b.phone ? 1 : 0).map(r => JSON.parse(vm.runInContext('JSON.stringify(sbRecToCareObj_(' + JSON.stringify(r) + '))', ctx)));
+    return R(200, JSON.stringify(net.rpcLie ? arr.slice(net.rpcLie) : arr));
+  }
+  if (!u.pathname.endsWith('/care_data')) return R(404, 'khong co bang');
   const method = String(o.method || 'get').toUpperCase();
   if (method === 'POST') { for (const r of JSON.parse(o.payload)) care.set(r.phone, JSON.parse(JSON.stringify(r))); return R(201, ''); }
   net.gets++; if (net.fails) return R(500, 'boom');
@@ -74,6 +81,15 @@ const fullSheet = byPhone(normSheet(run('readCare_(__sh)')));
 { const g0 = gets(); const fullSb = run('sbReadCareAll_()');
   ok(fullSb && gets() > g0, 'FULL doc Supabase'); ok(fullSb.length === 2500, 'FULL du 2500 (3 trang song song)');
   ok(J(byPhone(fullSb)) === J(fullSheet), 'FULL giong het Sheets (JSON)'); }
+
+// ===== S1b-3: FULL qua 1 lenh RPC sb_care_full() =====
+{ net.rpc = true; const g0 = gets(), r0 = net.rpcCalls; const viaRpc = run('sbReadCareAll_()');
+  ok(net.rpcCalls === r0 + 1 && gets() === g0 + 1, 'RPC: 1 lenh RPC + 1 lenh dem (khong phan trang): rpc=' + (net.rpcCalls - r0) + ' gets=' + (gets() - g0));
+  ok(viaRpc && viaRpc.length === 2500 && J(byPhone(viaRpc)) === J(fullSheet), 'RPC giong het Sheets (JSON)');
+  net.rpcLie = 1; ok(run('sbReadCareAll_()') === undefined, 'RPC lech so dong -> undefined (doc Sheets)'); net.rpcLie = 0;
+  net.fails = true; ok(run('sbReadCareAll_()') === undefined, 'Supabase loi -> undefined'); net.fails = false;
+  net.rpc = false; const g1 = gets(); const fb = run('sbReadCareAll_()');
+  ok(fb && fb.length === 2500 && gets() > g1 + 1 && J(byPhone(fb)) === J(fullSheet), 'ham RPC chua co (404) -> ve cach phan trang cu, ket qua y het'); }
 
 // ===== 4e-1 DELTA: giong het Sheets, nhieu moc since =====
 const sample = run('readCare_(__sh)');

@@ -2,7 +2,7 @@
 // Bấm vào ô → xổ danh sách có sẵn (dropdown); gõ để lọc (không cần dấu); gõ "@" để gọi tên (ô Thẻ nhiều tên cách nhau dấu phẩy).
 // Vẫn cho gõ tự do (danh sách có thể thiếu). Nguồn dữ liệu: tài khoản CRM (accounts) + GAS `salesReportOptions` (nguồn đơn / sale / marketer thật trong dữ liệu).
 // Hàm lọc/ghép là hàm thuần (_copList, _copApply) để test bằng Node; phần DOM chỉ là lớp mỏng bên dưới. Dữ liệu lưu vẫn là chữ thường (tên, không kèm "@").
-var _COP_CFG = { carrier: { multi: false }, source: { multi: false }, saleName: { multi: false }, careName: { multi: false }, marketer: { multi: false }, tags: { multi: true } };
+var _COP_CFG = { carrier: { multi: false }, source: { multi: false }, saleName: { multi: false }, packerName: { multi: false }, careName: { multi: false }, marketer: { multi: false }, tags: { multi: true } };
 // Đơn vị vận chuyển: CRM chưa có danh sách riêng → gợi ý các đơn vị phổ biến (vẫn gõ tự do được). Muốn thêm/bớt chỉ sửa mảng này.
 var _COP_CARRIERS = ['Viettel Post', 'GHN', 'GHTK', 'J&T Express', 'EMS', 'VNPost', 'Ninja Van', 'Grab / Ahamove (nội thành)', 'Tự giao', 'Khách tự lấy'];
 var _copCache = { loaded: false, loading: false, sale: [], nguon: [], marketer: [] };

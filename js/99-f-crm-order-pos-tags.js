@@ -1,16 +1,19 @@
 // ════════════════════════════════════════════════════════════════════
-//  TẠO ĐƠN: gắn THẺ POS cho ô "NV chăm sóc" và "Marketer" (28/11/2026).
+//  TẠO ĐƠN: gắn THẺ dạng CHIP cho ô "NV chăm sóc", "Marketer" và "Thẻ" (28–29/11/2026).
+//  Ô "Thẻ" (29/11): trước đó đi qua dropdown của js/99-f-crm-order-pick.js nên chip KHÔNG hiện (cả 3 ô) khi nạp đủ file — nay _coInfoField trả chip cho cả 3 ô; ô Thẻ gợi ý = thẻ Pos + tài khoản CRM + tên sale (cùng nguồn _copOptions('tags')), tối đa 300 ký tự như server.
 //  Gõ để tìm (không dấu) → bấm / Enter để gắn, gắn được nhiều thẻ, ✕ để gỡ. Không có trong danh sách thì gõ tay rồi Enter / dấu phẩy / rời ô.
 //  Giá trị vẫn là CHUỖI "thẻ1, thẻ2" trong _co.careName / _co.marketer → backend giữ nguyên (tối đa 80 ký tự, xem gas/35_CrmOrder.gs).
 //  Nguồn thẻ: GAS salesReportOptions (saleB = cột Thẻ Pos, marketer) + Thẻ nhân viên (SALE_PERSON_TAGS) + tên CS đã có trên máy.
 //  Nạp SAU js/99-d-crm-order. Gỡ = xoá file này + thẻ <script> trong index.html (ô quay về gõ tay).
 // ════════════════════════════════════════════════════════════════════
-var _COT_KEYS = { careName: 1, marketer: 1 };
-var _COT_MAX = 80;
+var _COT_KEYS = { careName: 1, marketer: 1, tags: 1 };
+var _COT_MAX = 80;   // careName/marketer (server cắt 80); ô Thẻ 300 → _cotMax
+function _cotMax(key){ return key === 'tags' ? 300 : _COT_MAX; }
 var _cot = { sale: [], mkt: [], loaded: false, loading: false, f: {} };
 function _cotParse(s){
   var seen = {}, out = [];
-  String(s == null ? '' : s).split(',').forEach(function(x){ x = x.trim(); var k = x.toLowerCase(); if (x && !seen[k]){ seen[k] = 1; out.push(x); } });
+  String(s == null ? '' : s).split(',').forEach(function(x){ x = x.trim().replace(/^@+/, '');   // bỏ "@" gọi tên (server/payload cũng bỏ)
+    var k = x.toLowerCase(); if (x && !seen[k]){ seen[k] = 1; out.push(x); } });
   return out;
 }
 function _cotJoin(chips, draft){ return chips.concat(String(draft || '').trim() ? [String(draft).trim()] : []).join(', '); }
@@ -25,7 +28,8 @@ function _cotOptions(key, q, chips){
   var fold = function(v){ return _coFold(v).replace(/[^a-z0-9]/g, ''); };
   var words = _coFold(q).split(/\s+/).map(fold).filter(Boolean), seen = {};
   (chips || []).forEach(function(c){ seen[c.toLowerCase()] = 1; });
-  return (key === 'marketer' ? _cot.mkt.concat(_cot.sale) : _cot.sale).filter(function(n){
+  var base = key === 'marketer' ? _cot.mkt.concat(_cot.sale) : key === 'tags' ? _cot.sale.concat(typeof _copOptions === 'function' ? _copOptions('tags') : []) : _cot.sale;
+  return base.filter(function(n){
     var k = n.toLowerCase(), f = fold(n);
     if (seen[k] || !words.every(function(w){ return f.indexOf(w) >= 0; })) return false;
     seen[k] = 1; return true;
@@ -84,7 +88,7 @@ function _cotListRender(key){
 function _cotSync(key){ var s = _cot.f[key]; _co[key] = _cotJoin(s.chips, s.draft); }
 function _cotAdd(key, name){
   var s = _cotState(key), add = _cotParse(name), next = _cotParse(s.chips.concat(add).join(','));
-  if (next.join(', ').length > _COT_MAX){ if (typeof toast === 'function') toast('Ô này chỉ lưu được ' + _COT_MAX + ' ký tự — gỡ bớt thẻ.'); return false; }
+  if (next.join(', ').length > _cotMax(key)){ if (typeof toast === 'function') toast('Ô này chỉ lưu được ' + _cotMax(key) + ' ký tự — gỡ bớt thẻ.'); return false; }
   s.chips = next; s.draft = ''; _cotSync(key);
   var inp = document.getElementById('co-f-' + key); if (inp) inp.value = '';
   _cotChipsRender(key); _cotListRender(key);
@@ -97,7 +101,7 @@ function _cotInput(key, el){
   var s = _cotState(key), v = String(el.value || '');
   if (v.indexOf(',') >= 0){ if (_cotAdd(key, v)) return; v = v.replace(/,/g, ''); el.value = v; }
   // chữ đang gõ cũng nằm trong giá trị đơn (bấm F2 lưu ngay vẫn không mất)
-  var room = _COT_MAX - (s.chips.length ? s.chips.join(', ').length + 2 : 0);
+  var room = _cotMax(key) - (s.chips.length ? s.chips.join(', ').length + 2 : 0);
   if (v.length > room){ v = v.slice(0, Math.max(0, room)); el.value = v; }
   s.draft = v; s.open = true; _cotSync(key); _cotListRender(key);
 }
@@ -115,5 +119,8 @@ function _cotBlur(key){
   if (d) _cotAdd(key, _cotOptions(key, d, s.chips).filter(function(n){ return n.toLowerCase() === d.toLowerCase(); })[0] || d);
   _cotListRender(key);
 }
+// Ô thông tin đơn đi qua _coInfoField → (nếu có) _coPickField của js/99-f-crm-order-pick.js; chặn ở đây để 3 ô này luôn là chip.
+var _cotBaseInfo = typeof _coInfoField === 'function' ? _coInfoField : null;
+_coInfoField = function(label, key){ return _COT_KEYS[key] ? _cotHtml(label, key) : (_cotBaseInfo ? _cotBaseInfo(label, key) : _coField(label, key)); };
 var _cotBaseField = _coField;
 _coField = function(label, key, opt){ return _COT_KEYS[key] ? _cotHtml(label, key) : _cotBaseField(label, key, opt); };

@@ -37,6 +37,7 @@ const ctx = {
   UrlFetchApp: { fetch(url, o) {
     ok(o.headers.apikey === 'SECRETKEY', 'thieu key');
     const u = new URL(url); const ph = u.searchParams.get('phone');
+    if (url.includes('/rest/v1/sb_state')) return R(201, '');   // S1a: cong sb_state la bang khac, khong phai care_data
     if (o.method === 'POST') { net.posts++; if (net.failWrite) return R(500, 'boom'); const seen = new Set(); for (const r of JSON.parse(o.payload)) { if (seen.has(r.phone)) return R(400, 'ON CONFLICT row twice'); seen.add(r.phone); table.set(r.phone, Object.assign({}, r)); } return R(201, ''); }
     if (o.method === 'PATCH') { net.patches++; if (net.failWrite) return R(500, 'boom'); const f = JSON.parse(o.payload); inList(ph).forEach(p => { if (table.has(p)) Object.assign(table.get(p), f); }); return R(204, ''); }
     if (o.method === 'DELETE') { net.deletes++; if (net.failWrite) return R(500, 'boom'); inList(ph).forEach(p => table.delete(p)); return R(204, ''); }

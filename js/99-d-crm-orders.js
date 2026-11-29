@@ -156,7 +156,7 @@ function _croDetailHtml(o){
   var h = '<div style="padding:8px 12px 12px;border-top:1px solid var(--border);background:var(--bg2,transparent)">' + _croStatusHtml(o) + '<div style="text-align:right;margin-bottom:6px"><button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croPrint(this.dataset.id)">🖨 In đơn</button></div>' + _croItemsHtml(o.items) + '<div style="margin-top:8px">' + _croMoneyHtml(o) + '</div>' +
     '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">' +
     _croBlock('Khách hàng', _croKv('Tên', o.custName) + _croKv('SĐT', o.phone) + _croKv('Giới tính', o.gender) + _croKv('Email', o.email) + _croKv('Sinh nhật', o.birthday)) +
-    _croBlock('Nhận hàng', _croKv('Người nhận', o.recvName) + _croKv('SĐT nhận', o.recvPhone) + _croKv('Địa chỉ', addr) + _croKv('Ngày dự kiến', o.expectedDate) + _croKv('ĐVVC', o.carrier) + _croKv('Mã vận đơn', o.shipCode)) +
+    _croBlock('Nhận hàng', _croKv('Người nhận', o.recvName) + _croKv('SĐT nhận', o.recvPhone) + _croKv('Địa chỉ', addr) + _croKv('Ngày dự kiến', o.expectedDate) + _croKv('ĐVVC', o.carrier) + _croKv('Mã vận đơn', o.shipCode) + _croKv('Kích thước (cm)', o.dims ? String(o.dims).replace(/x/g, ' × ') : '') + _croKv('Phí ship', o.shipOnlyIfReturn ? 'Chỉ thu nếu hoàn' : '')) +
     _croBlock('Xử lý đơn', _croKv('Nguồn', o.source) + _croKv('Kho', o.warehouse) + _croKv('Sale', o.saleName) + _croKv('NV đóng hàng', o.packerName) + _croKv('NV CS', o.careName) + _croKv('Marketer', o.marketer) + _croKv('Thẻ', o.tags) + _croKv('Người tạo', o.createdBy) + _croKv('Mã tham chiếu', o.refKey)) +
     '</div>' +
     (o.note ? '<div style="margin-top:8px;font-size:12px"><b>Ghi chú nội bộ:</b> ' + _croEsc(o.note) + '</div>' : '') +
