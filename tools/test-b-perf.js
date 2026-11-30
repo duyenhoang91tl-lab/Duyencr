@@ -21,7 +21,11 @@ vm.runInContext(`var __f, __fs = [], __store = {}; _vnYmd_ = function() { return
 const perf = vm.runInContext('xemThoiGianBaoCaoB()', ctx);
 ok(perf && perf.tong === 12, 'tra perf');
 ok(vm.runInContext("__f.dateFrom === '2026-11-01' && __f.dateTo === '2026-11-30' && __f.withBaseProduct === true", ctx), 'dung ky thang nay + withBaseProduct giong man Bao cao B');
-ok(logs.length === 2 && /perf\(ms tich luy\)=\{"tong":12\}/.test(logs[0]), 'ghi dong log co perf (khong loc)');
-ok(vm.runInContext("__fs[1].sale.join() === 'An,Binh'", ctx), 'lan 2 loc dung nguoi cua Phong kinh doanh (giong man hinh that)');
-ok(/CO LOC phong="Phòng kinh doanh" sale=2 .*stringifyMs=\d+ cachePutMs=\d+ cacheGetMs=\d+ parseMs=\d+/.test(logs[1]), 'log do buoc dong goi tra ve (stringify/cache put/get/parse)');
+ok(logs.length === 1 && /perf\(ms tich luy\)=\{"tong":12\}/.test(logs[0]), 'xemThoiGianBaoCaoB: 1 lan B + 1 dong log (khong con lan 2 trong cung execution)');
+ok(vm.runInContext('__fs.length === 1', ctx), 'chi goi B 1 lan');
+vm.runInContext("__fs = []; readSaleDepts_ = function() { var r = {}; for (var i = 0; i < 40; i++) r['S' + i] = 'kd'; return { raw: r }; };", ctx);
+const p2 = vm.runInContext('xemThoiGianBaoCaoBLoc()', ctx);
+ok(p2 && p2.tong === 12, 'Loc: tra perf');
+ok(vm.runInContext('__fs.length === 1 && __fs[0].sale.length === 26 && __fs[0].sale[0] === "S0"', ctx), 'Loc: toi da 26 ten sale (giong man that), 1 lan B');
+ok(logs.length === 2 && /CO LOC sale=26 .*stringifyMs=\d+ cachePutMs=\d+ cacheGetMs=\d+ parseMs=\d+/.test(logs[1]), 'Loc: log do buoc dong goi tra ve');
 console.log('ALL B-PERF TESTS PASSED');

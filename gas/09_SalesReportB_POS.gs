@@ -486,8 +486,10 @@ function _acctIsOnlSheetName_(name) { return /^onl\s*t\s*\d{1,2}\b/.test(_stripV
 function _loadAcctSplit_() {
   var out = { rows: [], byCode: {}, byCodeNoYear: {}, err: '', sheets: [] };
   try {
-    var cache = CacheService.getScriptCache(), cached = cache.get('acct_split_v2');
-    var pack;
+    // TOI UU 2026-11-30 (do that xemThoiGianBaoCaoB: 2 lan chay cung 1 thang lech nhau ~15 s o doan nay): truoc day cache.put 1 key TTL 60 s — cache.put CHI nhan <= 100KB, vuot thi NEM LOI
+    // bi nuot im trong try/catch => KHONG BAO GIO cache; va 60 s qua ngan => hau het lan mo Bao cao B deu mo lai file ke toan NGOAI (openById + doc het cac tab onl). Nay luu theo CUM (_cachePutBig_) giu 300 s.
+    var cached = _cacheGetBig_('acct_split_v3'), pack;
+    out.cacheHit = !!cached;
     if (cached) { pack = JSON.parse(cached); }
     else {
       var shs = SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_).getSheets();
@@ -498,7 +500,7 @@ function _loadAcctSplit_() {
       } else {
         pack = { mode: 'legacy', sheets: [_acctShName_(shs[0])], rows: _acctParseSheet_(shs[0]) };
       }
-      try { cache.put('acct_split_v2', JSON.stringify(pack), 60); } catch (ec) {}
+      try { _cachePutBig_('acct_split_v3', JSON.stringify(pack), 300); } catch (ec) {}
     }
     out.sheets = pack.sheets || [];
     var rowsRaw = pack.mode === 'onl' ? [] : pack.rows;
@@ -506,15 +508,18 @@ function _loadAcctSplit_() {
     var sheetEx = pack.mode === 'onl' ? pack.rows.filter(function(rw) { return rw.code && rw.sales.length && rw.tong > 0; }).map(function(rw) {
       return { line: rw.sheet + '#' + rw.line, kenh: rw.kenh, sales: rw.sales, coc: rw.coc, tong: rw.tong, chenh: rw.chenh, code: rw.code, confirmed: true, extra: true, tyle: rw.tyle, sheet: rw.sheet };
     }) : [];
-    // Gop bang chia bo sung cua CRM: dong bo sung THAY cac dong cung ma trong file ke toan (khop ca khi khac nam /2026); bang CRM (Settings) thang tab onl neu cung ma.
-    var crmEx = _loadAcctExtra_(), crmNy = {};
-    crmEx.forEach(function(rw) { crmNy[_acctCodeNoYear_(rw.code)] = true; });
-    // Mac dinh lay theo KE TOAN; admin luu dong trong CRM thi DE len (Duyen chot lai 2026-11-16). out.crmOverrides = ma dang de len dong ke toan (de giao dien bao 'dang de len ke toan').
-    var ktNy = {}; out.crmOverrides = [];
+    // UU TIEN (Duyen chot 2026-11-29, DAO LAI luat 16/11): FILE KE TOAN (tab onl + dong da xac nhan) > bang CRM (acctSplitExtra) > ghep Base.
+    // Ke toan co dong cua don => dung dong ke toan (admin sua truc tiep tren link file; CRM doc lai sau <= 300 s hoac bam "Doc lai file ke toan"). Dong CRM cung ma bi "che" (khong co tac dung) —
+    // out.crmShadowed = cac ma do (de giao dien bao "file ke toan dang duoc uu tien"). Don CHUA co dong ke toan van dung bang CRM nhu cu. (Khop ma bo nam: 17T10 ~ 17T10/2026.)
+    var crmEx = _loadAcctExtra_(), ktNy = {}; out.crmShadowed = [];
     sheetEx.forEach(function(rw) { ktNy[_acctCodeNoYear_(rw.code)] = true; });
     rowsRaw.forEach(function(rw) { if (rw.code && rw.confirmed) ktNy[_acctCodeNoYear_(rw.code)] = true; });
-    crmEx.forEach(function(rw) { if (ktNy[_acctCodeNoYear_(rw.code)] && out.crmOverrides.indexOf(rw.code) === -1) out.crmOverrides.push(rw.code); });
-    var exRows = sheetEx.filter(function(rw) { return !crmNy[_acctCodeNoYear_(rw.code)]; }).concat(crmEx);
+    var crmKeep = crmEx.filter(function(rw) {
+      if (!ktNy[_acctCodeNoYear_(rw.code)]) return true;
+      if (out.crmShadowed.indexOf(rw.code) === -1) out.crmShadowed.push(rw.code);
+      return false;
+    });
+    var exRows = sheetEx.concat(crmKeep);
     out.exCount = exRows.length; out.exByCode = {}; out.exByCodeNoYear = {};
     if (exRows.length) {
       var exNy = {};
@@ -738,7 +743,8 @@ function buildSalesReportB_(filters) {
     catch (eG) { ghepErr = String(eG && eG.message || eG); baseIdx = { exact: {}, fuzzy: {}, colIdx: -2 }; }
   }
   _pf.docBaseGhep = Date.now() - _pf.t0; _pf.baseGhepMs = ghepMs;
-  var acctInfo = _loadAcctSplit_();
+  var _ta0 = Date.now(), acctInfo = _loadAcctSplit_();
+  _pf.acctMs = Date.now() - _ta0; _pf.acctHit = acctInfo.cacheHit ? 1 : 0;
   var acctUsedCodes = {};
   var bhPrepaid = { count: 0, total: 0 };   // don Bao hanh co the sale: tong "Tien tra truoc" da tru khoi doanh thu sale (xem _bhPrepaidDeduct_)
   var acctStats = { applied: 0, confirmed: 0, zeroed: 0, extraCount: acctInfo.exCount || 0, needConfirm: [], needConfirmCount: 0, unmatched: [], err: acctInfo.err, rowCount: acctInfo.rows.length };
@@ -754,8 +760,10 @@ function buildSalesReportB_(filters) {
   // cho hay khong — dung 2 bo dem nay moi la so that de hien thi/canh bao, 2 mang [] chi de liet
   // ke VI DU (toi da 30 dong) phia sau.
   var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
+  var _th0 = Date.now();
   var hiddenB_ = _donHiddenChecker_();
   var ovrSaleMap_ = _orderSaleOvrMap_();
+  _pf.hiddenOvrMs = Date.now() - _th0;
   var matched = [];
   for (var pj = 0; pj < pre.length; pj++) {
     var rowP = pre[pj];

@@ -7,7 +7,7 @@
 // ═══════════════════════════════════════════════════════
 var SPLIT_ORDER_MAX_ROWS_ = 3000;
 var SPLIT_DETAIL_MAX_ = 1500;
-var SPLIT_GET_ACTIONS_ = { splitOrderReport: 1, splitOrderMine: 1, splitOrderDetail: 1, splitFixList: 1 };
+var SPLIT_GET_ACTIONS_ = { splitOrderReport: 1, splitOrderMine: 1, splitOrderDetail: 1, splitFixList: 1, acctSplitRefresh: 1 };
 var SPLIT_POST_ACTIONS_ = { exportSplitOrderSheet: 1 };
 var SPLIT_UNASSIGNED_ = '(chưa gán sale)';
 
@@ -345,13 +345,22 @@ function splitFixList_(p, user) {
       posVal: Math.round(posVal), the: theNames, base: base, baseSum: Math.round(baseSum), lechTien: lechTien, lechSale: lechSale, current: cur, tong: Math.round(tot) });
   });
   rows.sort(function (a, b) { return Math.abs(b.lechTien) - Math.abs(a.lechTien); });
-  return { ok: true, from: r.from, to: r.to, total: total, truncated: total > rows.length, rows: rows, overrides: (function () { try { return _loadAcctSplit_().crmOverrides || []; } catch (eO) { return []; } })() };
+  return { ok: true, from: r.from, to: r.to, total: total, truncated: total > rows.length, rows: rows, shadowed: (function () { try { return _loadAcctSplit_().crmShadowed || []; } catch (eO) { return []; } })() };   // ma CRM dang BI che boi file ke toan (file ke toan uu tien)
+}
+// ADMIN bam "Doc lai file ke toan": xoa cache file ke toan (300 s) roi doc lai NGAY, tra so dong da doc theo tung tab — de sua tren link file xong la ap dung, khong phai cho.
+function acctSplitRefresh_(p, user) {
+  if (_roleBase_(user.role) !== 'admin') return { ok: false, code: 'FORBIDDEN', error: 'Chi admin moi doc lai file ke toan.' };
+  try { CacheService.getScriptCache().removeAll(['acct_split_v3_n']); } catch (e) {}
+  var a = _loadAcctSplit_();
+  if (a.err) return { ok: false, error: 'Khong doc duoc file ke toan: ' + a.err };
+  var per = {}; (a.rows || []).forEach(function(rw) { var k = rw.sheet || (a.sheets && a.sheets[0]) || ''; if (rw.extra && !rw.sheet) return; per[k] = (per[k] || 0) + 1; });
+  return { ok: true, sheets: a.sheets || [], perSheet: per, rows: (a.rows || []).length, crmRows: (a.rows || []).filter(function(rw) { return rw.extra && !rw.sheet; }).length, shadowed: a.crmShadowed || [] };
 }
 function splitDoGet_(action, p) {
   try {
     var u = p && p.token ? _sessUser_(p.token) : null;
     if (!u) return jsonOut_({ ok: false, code: 'AUTH', error: 'Can dang nhap (tai khoan that) de xem don chia.' });
-    return jsonOut_(action === 'splitFixList' ? splitFixList_(p, u) : action === 'splitOrderReport' ? splitOrderReport_(p, u) : action === 'splitOrderDetail' ? splitOrderDetail_(p, u) : splitOrderMine_(p, u));
+    return jsonOut_(action === 'acctSplitRefresh' ? acctSplitRefresh_(p, u) : action === 'splitFixList' ? splitFixList_(p, u) : action === 'splitOrderReport' ? splitOrderReport_(p, u) : action === 'splitOrderDetail' ? splitOrderDetail_(p, u) : splitOrderMine_(p, u));
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi don chia: ' + (err && err.message || err) }); }
 }
 

@@ -139,4 +139,17 @@ as('tp1'); ok(stOf(oBinh, 'Đã xác nhận').ok === false, 'Truong phong 1 KHON
 as('mai'); rr = stOf(oNam, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Nhan vien thuong KHONG doi duoc don dong nghiep');
 as('ceo1'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'viewer (CEO chi xem) KHONG doi duoc trang thai');
 as('boss'); ok(stOf(oBinh, 'Đã xác nhận').ok, 'admin doi duoc moi don');
+
+// 11) viewMonths cua TRUONG NHOM (Duyen chot 30/11): co danh sach thang -> chi xem don NHAN VIEN trong team phat sinh trong cac thang do; don cua CHINH MINH luon xem; rong = khong gioi han.
+{ const tA = users.find(x => x.username === 'truonga'), thisM = ctx._vnYmd_(new Date()).slice(0, 7);
+  const phs = () => { as('truonga'); return list({ limit: 500 }).orders.map(o => o.phone).sort().join(','); };
+  const all = phs(); ok(all === [ph('100'), ph('101'), ph('103'), ph('200'), ph('201')].sort().join(','), 'viewMonths rong: thay het team nhu cu');
+  tA.viewMonths = ['2000-01']; const old = phs();
+  ok(old === [ph('103')].join(','), 'viewMonths khong co thang cua don: chi con don CUA CHINH MINH (' + old + ')');
+  tA.viewMonths = [thisM]; ok(phs() === all, 'viewMonths gom thang hien tai: thay du don team');
+  tA.viewMonths = ['2000-01', thisM]; ok(phs() === all, 'nhieu thang, co thang hien tai: thay du');
+  tA.viewMonths = ['2000-01']; as('truonga'); const rr2 = stOf(oMai, 'Đã xác nhận'); ok(!rr2.ok, 'don ngoai thang xem cung khong doi duoc trang thai: ' + JSON.stringify(rr2).slice(0, 100));
+  const tB = users.find(x => x.username === 'truongb'); tB.viewMonths = []; as('truongb'); ok(list({ limit: 500 }).orders.length > 0, 'truong team B (khong gioi han) van thay don');
+  as('mai'); tA.viewMonths = []; ok(list({ limit: 500 }).orders.length > 0, 'nhan vien thuong khong bi anh huong');
+  tA.viewMonths = []; }
 console.log('ALL CRM ORDER TESTS PASSED');

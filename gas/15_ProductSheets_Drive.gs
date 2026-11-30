@@ -865,14 +865,14 @@ function xemThoiGianBaoCaoB() {
   var r = _rptMemoRun_(function () { return buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true }); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('salesReportB orders=' + r.totalOrders + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
-  // Lan 2: giong man hinh that — loc "Phong kinh doanh" (neu co) + do luon buoc dong goi tra ve (stringify + ghi cache cum 30KB + doc lai/parse), nghi ngo them vi ket qua ~2 MB.
-  var saleNames = [], phongDoan = '';
-  try {
-    var dl = readDeptList_() || [], key = '';
-    dl.forEach(function(d) { if (!key && /kinh doanh/i.test(String(d.label || ''))) { key = d.key; phongDoan = d.label; } });
-    var sd = (readSaleDepts_() || {}).raw || {};
-    Object.keys(sd).forEach(function(nm) { if (key && sd[nm] === key) saleNames.push(nm); });
-  } catch (eD) {}
+  return r.perf || null;
+}
+// Chay tay RIENG (1 lan chay Execution moi, tranh nhieu >1 lan B trong 1 execution lam bo nho day -> vong ghep cham gap ~9 lan, do 30/11): B co LOC SALE giong man that
+// (toi da 26 ten lay tu bang phong ban sale) + do buoc dong goi tra ve (stringify + ghi cache cum + doc lai + parse).
+function xemThoiGianBaoCaoBLoc() {
+  var today = _vnYmd_(new Date());
+  var saleNames = [];
+  try { saleNames = Object.keys((readSaleDepts_() || {}).raw || {}).slice(0, 26); } catch (eD) {}
   var t1 = Date.now();
   var r2 = buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: saleNames, nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true });
   var tBuilt = Date.now();
@@ -882,7 +882,15 @@ function xemThoiGianBaoCaoB() {
   var back = _cacheGetBig_(cKey); var tGet = Date.now();
   if (back) JSON.parse(back); var tParse = Date.now();
   try { CacheService.getScriptCache().remove(cKey); } catch (eR) {}
-  Logger.log('salesReportB CO LOC phong="' + phongDoan + '" sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
+  Logger.log('salesReportB CO LOC sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
+  return r2.perf || null;
+}
+// Chay tay RIENG (1 lan/ execution): KPI Sale (man F) thang nay, khong loc, giong man that. Moc TICH LUY ms.
+function xemThoiGianKpiSale() {
+  var today = _vnYmd_(new Date()), t0 = Date.now();
+  var r = buildSaleKpiReport_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false });
+  var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
+  Logger.log('saleKpiReport rows=' + (r.rows || []).length + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
   return r.perf || null;
 }
 // Chay tay trong Apps Script Editor: do tung doan cua bao cao KPI Pancake (thang nay, tat ca Sale). Moi so la ms RIENG cua doan do. Gui dong log cho nguoi sua.
@@ -892,6 +900,14 @@ function xemThoiGianKpiPancake() {
   var wall = Date.now() - t0, bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('kpiPancake ' + r.from + '..' + r.to + ' page=' + r.byPage.length + ' sale=' + r.bySale.length + ' bytes=' + bytes + ' wallMs=' + wall + ' perf(ms tung doan)=' + JSON.stringify(r.perf));
   return r.perf;
+}
+// Chay tay RIENG: Thuong doi Sale (teamBonusReport) thang nay, KHONG cache (nocache) — do tung buoc tinh thuong. Moc TICH LUY ms.
+function xemThoiGianTeamBonus() {
+  var month = _vnYmd_(new Date()).substring(0, 7), t0 = Date.now();
+  var out = _tbComputeRewards_(month, teamBonusCfg_());
+  var bytes = 0; try { bytes = JSON.stringify(out).length; } catch (e) {}
+  Logger.log('teamBonus month=' + month + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(out.perf || null));
+  return out.perf || null;
 }
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());

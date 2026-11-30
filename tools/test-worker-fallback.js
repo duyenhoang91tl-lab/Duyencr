@@ -21,6 +21,17 @@ function boot(net) {
   ok(t.w.eval('gsUrl') === DIRECT && (t.w.__t || []).length === 1, 'doi sang Apps Script cho ca phien + bao 1 lan');
   ok(t.w.eval('_wkLastFb') && t.w.eval('_wkLastFb.act') === 'orders' && t.w.eval('_wkLastFb.why') === 'HTTP 502', 'ghi LY DO bo Worker: action + HTTP 502');
   ok(/Worker từng bị bỏ lúc \d\d:\d\d:\d\d: action=orders · HTTP 502/.test(t.w.eval('_cdState()')), 'Chan doan hien dong "Worker tung bi bo" kem ly do');
+  // ── THU LAI WORKER SAU 90 s ──
+  t = boot(u => u.indexOf(WORKER) === 0 ? 502 : 200); let _now = Date.now();
+  t.w.eval('var __n=' + _now + '; Date.now=function(){return __n;}');
+  await t.w.fetch(WORKER + '?action=orders');   // lui ve Apps Script
+  ok(t.w.eval('gsUrl') === DIRECT, 'sau 502: dang goi thang Apps Script');
+  t.w.eval('__n+=60000'); await t.w.fetch(DIRECT + '?action=donPhones&token=X');
+  ok(t.w.eval('gsUrl') === DIRECT, 'moi 60 s: CHUA quay lai Worker');
+  t.w.eval('__n+=40000'); await t.w.fetch(DIRECT + '?action=donPhones&token=Y');
+  ok(t.w.eval('gsUrl') === WORKER && t.w.eval('_wkFellBack') === false, 'qua 90 s: request ke tiep tu quay ve Worker');
+  await t.w.fetch(WORKER + '?action=orders&z=1');   // Worker van loi -> lui lai, khong bao toast lan 2
+  ok(t.w.eval('gsUrl') === DIRECT && (t.w.__t || []).length === 1, 'Worker van loi: lui lai nhung chi bao toast 1 lan');
   t = boot(u => u.indexOf(WORKER) === 0 ? 404 : 200);
   r = await t.w.fetch(WORKER + '?action=donPhones&token=X'); ok(r.status === 200, 'Worker 404 -> thu lai thang, 200');
   t = boot(u => u.indexOf(WORKER) === 0 ? 'abort' : 200);

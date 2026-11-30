@@ -18,11 +18,12 @@ const run = async (d, r2, ans) => { toasts.length = 0; confirms.length = 0; bodi
   ok(toasts.length === 1 && /Đã chốt tháng 2026-11/.test(toasts[0]) && !/điểm/.test(toasts[0]), 'GAS cũ (chưa có loyalty): thông báo như cũ');
   const errD = { ok: true, month: '2026-11', total: 5000000, saleCount: 3, loyalty: { ok: false, error: 'so diem hong' } };
   await run(errD, { ok: true, orders: 2, points: 12 });
-  ok(/Đã chốt tháng 2026-11/.test(toasts[0]) && /CHƯA trừ được điểm/.test(toasts[1]) && /so diem hong/.test(toasts[1]) && /Chạy lại riêng phần trừ điểm/.test(confirms[confirms.length - 1]), 'phần điểm lỗi: vẫn báo đã chốt + cảnh báo + hỏi "Chạy lại riêng phần trừ điểm ngay?"');
-  ok(bodies.length === 2 && bodies[1].action === 'loyaltyCloseMonth' && bodies[1].month === '2026-11' && /Đã trừ 12 điểm của 2 đơn CRM Hủy\/Hoàn/.test(toasts[toasts.length - 1]), 'đồng ý → gọi loyaltyCloseMonth đúng tháng, báo "Đã trừ 12 điểm của 2 đơn"');
+  ok(/Đã chốt tháng 2026-11/.test(toasts[0]) && /lỗi \(so diem hong\)/.test(toasts[1]) && /tự chạy lại/.test(toasts[1]), 'phần điểm lỗi: vẫn báo đã chốt + báo lỗi + "hệ thống đang tự chạy lại"');
+  ok(confirms.length === 1 && !/Chạy lại/.test(confirms[0]), 'KHÔNG hỏi người dùng chạy lại (chỉ có hộp xác nhận chốt ban đầu)');
+  ok(bodies.length === 2 && bodies[1].action === 'loyaltyCloseMonth' && bodies[1].month === '2026-11' && /Đã trừ 12 điểm của 2 đơn CRM Hủy\/Hoàn/.test(toasts[toasts.length - 1]), 'tự gọi loyaltyCloseMonth đúng tháng, báo "Đã trừ 12 điểm của 2 đơn"');
   await run(errD, { ok: true, orders: 0, points: 0 }); ok(/Không còn đơn Hủy\/Hoàn nào chờ trừ điểm/.test(toasts[toasts.length - 1]), 'chạy lại mà không còn đơn chờ: báo "không còn đơn nào chờ trừ điểm"');
-  await run(errD, { ok: false, error: 'Chi admin moi chot diem thang.' }); ok(/Chưa trừ được điểm: Chi admin moi chot diem thang/.test(toasts[toasts.length - 1]), 'không phải admin / lỗi server: báo rõ lý do');
-  await run(errD, null, false); ok(bodies.length === 1 && bodies[0].action === 'closePosMonth', 'không đồng ý chạy lại → KHÔNG gọi loyaltyCloseMonth (không tự trừ điểm ngoài ý người dùng)');
+  await run(errD, { ok: false, error: 'Chi admin moi chot diem thang.' }); ok(/Chưa trừ được điểm đơn CRM Hủy\/Hoàn: Chi admin moi chot diem thang/.test(toasts[toasts.length - 1]) && /Bấm Chốt tháng lại/.test(toasts[toasts.length - 1]), 'chạy lại vẫn lỗi: báo rõ lý do + cách xử lý (bấm Chốt tháng lại sẽ trừ nốt)');
+  await run({ ok: true, month: '2026-11', total: 5000000, saleCount: 3, loyalty: { ok: true, orders: 1, points: 5 } }); ok(bodies.length === 1, 'chốt điểm thành công ngay lần đầu: KHÔNG gọi chạy lại');
   await run({ ok: false, error: 'chua ket thuc' }); ok(toasts.length === 1 && /❌/.test(toasts[0]), 'chốt thất bại: báo lỗi như cũ');
   console.log(fails ? '\n' + fails + ' LỖI' : '\nALL POS-MONTH-CLOSE-LOYALTY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

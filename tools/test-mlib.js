@@ -17,7 +17,7 @@ const run=s=>vm.runInContext(s,ctx);
 ctx.T=(f,...a)=>ctx[f](...a);
 const png=Buffer.from('hello').toString('base64');
 assert.strictEqual(ctx.mlibList_({}).ok,false);                                   // can token
-assert.strictEqual(ctx.mlibList_({token:'td'}).ok,false);                         // demo bi chan
+assert.strictEqual(ctx.mlibList_({token:'td'}).ok,true);                          // 29/11: tai khoan test XEM duoc; ghi bi chan o doPost (kiem o test-demo-scope.js)
 let r=ctx.mlibUpload_({token:'ta',type:'image',mimeType:'image/png',name:'=evil.png',base64:png});
 assert(r.ok&&r.item.name==="'=evil.png"&&/export=view/.test(r.item.url),'upload anh + chong cong thuc');
 assert.strictEqual(ctx.mlibUpload_({token:'ta',type:'image',mimeType:'audio/webm',base64:png}).ok,false);   // sai loai

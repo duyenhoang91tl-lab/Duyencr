@@ -154,14 +154,28 @@ function _crmScopeFor_(user) {
     });
   } catch (eU) {}
   usernames[String(user.username || '').trim().toLowerCase()] = 1;
-  return { level: level, keys: keys, usernames: usernames };
+  // Duyên chốt 30/11 (câu viewMonths): Trưởng nhóm có danh sách tháng (users.viewMonths) chỉ xem ĐƠN CỦA NHÂN VIÊN trong team khi đơn phát sinh trong các tháng đó
+  // (cùng nguyên tắc báo cáo: _leadMonths_); ĐƠN CỦA CHÍNH MÌNH luôn xem được. Danh sách rỗng = không giới hạn (như cũ). Chỉ áp cho đơn CRM (có orderId).
+  var months = _leadMonths_(user), ownKeys = {};
+  Object.keys(own).forEach(function (n) { ownKeys[_normTxt_(n)] = 1; ownKeys[_scopeNameKey_(n)] = 1; });
+  return { level: level, keys: keys, usernames: usernames, months: months, ownKeys: ownKeys, ownUser: String(user.username || '').trim().toLowerCase() };
 }
 function _crmCanSee_(sc, o) {
   if (sc.level === 'all') return true;
-  if (sc.usernames[String(o.createdBy || '').trim().toLowerCase()]) return true;
-  var names = String(o.saleName || '').split(',');
-  for (var i = 0; i < names.length; i++) { var n = names[i].trim(); if (n && (sc.keys[_normTxt_(n)] || sc.keys[_scopeNameKey_(n)])) return true; }
-  return false;
+  var mine = String(o.createdBy || '').trim().toLowerCase() === sc.ownUser, names = String(o.saleName || '').split(',');
+  var saleMatch = false, ownSale = false;
+  for (var i = 0; i < names.length; i++) {
+    var n = names[i].trim(); if (!n) continue;
+    if (sc.keys[_normTxt_(n)] || sc.keys[_scopeNameKey_(n)]) saleMatch = true;
+    if (sc.ownKeys && (sc.ownKeys[_normTxt_(n)] || sc.ownKeys[_scopeNameKey_(n)])) ownSale = true;
+  }
+  var inScope = saleMatch || !!sc.usernames[String(o.createdBy || '').trim().toLowerCase()];
+  if (!inScope) return false;
+  if (sc.months && sc.months.length && o.orderId && !mine && !ownSale) {
+    var ymd = o.createdAt ? _vnYmd_(new Date(Number(o.createdAt))) : '';
+    if (!ymd || sc.months.indexOf(ymd.slice(0, 7)) === -1) return false;   // đơn nhân viên ngoài các tháng được xem
+  }
+  return true;
 }
 // Tài khoản CHỈ XEM (vai trò gốc 'viewer', vd CEO/Giám đốc) không được lên/đổi đơn: chặn Ở SERVER (ẩn tab trên web không đủ, gọi thẳng API vẫn qua được).
 function _crmReadOnlyErr_(a) { return _roleBase_(a.user.role) === 'viewer' ? jsonOut_({ ok: false, error: 'Tai khoan chi xem, khong duoc len/doi don.', code: 'FORBIDDEN' }) : null; }
@@ -317,7 +331,7 @@ function _crmBriefCanSee_(user, sc, o) {
   if (_crmBriefIsEntry_(user)) return true;
   return _crmCanSee_(sc, o);
 }
-function _crmBriefForwardNow_(o, user, who) {
+function _crmBriefDoForward_(o, user, who) {
   o.status = 'Chờ lên đơn'; o.forwardedAt = Date.now(); o.forwardedBy = who; o.updatedAt = o.forwardedAt; o.updatedBy = who;
   return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Don mau can len don: ' + _crmBriefSummary_(o), who);
 }
@@ -343,7 +357,7 @@ function crmBriefDoPost_(action, d) {
           o.refKey = refKey; o.createdAt = Date.now(); o.createdBy = who; o.status = 'Nháp'; if (!o.saleName) o.saleName = String(a.user.name || who);
           o.forwardedAt = 0; o.forwardedBy = ''; o.orderId = ''; o.updatedAt = o.createdAt; o.updatedBy = who; o.statusNote = '';
         }
-        var notified = 0; if (d.forward) notified = _crmBriefForwardNow_(o, a.user, who);
+        var notified = 0; if (d.forward) notified = _crmBriefDoForward_(o, a.user, who);
         _crmBriefWrite_(o, cur ? cur._row : 0);
         return jsonOut_({ ok: true, duplicate: false, notified: notified, brief: o });
       }
@@ -353,7 +367,7 @@ function crmBriefDoPost_(action, d) {
         if (cur.status === 'Chờ lên đơn') return jsonOut_({ ok: true, unchanged: true, brief: cur });
         if (cur.status !== 'Nháp') return jsonOut_({ ok: false, error: 'Don mau dang o trang thai ' + cur.status + ', khong chuyen tiep duoc.' });
         var nf = _crmBriefNormalize_(cur, true); if (nf.error) return jsonOut_({ ok: false, error: nf.error });
-        var nt = _crmBriefForwardNow_(cur, a.user, who); _crmBriefWrite_(cur, cur._row);
+        var nt = _crmBriefDoForward_(cur, a.user, who); _crmBriefWrite_(cur, cur._row);
         return jsonOut_({ ok: true, notified: nt, brief: cur });
       }
       if (action === 'crmBriefStatus') {   // chỉ Hủy: người tạo / admin / bộ phận lên đơn / trưởng nhóm-phòng trong phạm vi; "Đã lên đơn" chỉ do crmOrderSave(fromBrief) đặt
