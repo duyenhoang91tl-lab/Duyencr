@@ -152,8 +152,8 @@ Tìm nhanh: `node tools/split-gas.js --where <tên hàm>`
 - Hằng/biến: `TICKET_SECTION_`, `TICKET_VN_OFFSET_MS_`, `TICKET_TYPES_`, `TICKET_DEFAULT_`, `SH_TICKET_`, `TICKET_HEADERS_`, `TICKET_GET_ACTIONS_`, `TICKET_POST_ACTIONS_`
 
 ## 34c_CommClose.gs
-- Hàm: `_commPeriodOf_`, `_commNextPeriod_`, `_commPeriodState_`, `_commSettle_`, `_commLedgerRows_`
-- Hằng/biến: `COMMCLOSE_SECTION_`, `COMMCLOSE_DEFAULT_`
+- Hàm: `_commPeriodOf_`, `_commNextPeriod_`, `_commPeriodState_`, `_commSettle_`, `_commLedgerRows_`, `_commCloseCompute_`, `_commLedgerReadAll_`, `_commClosedReadAll_`, `_commExcludedByCode_`, `commCloseDoGet_`, `commCloseDoPost_`
+- Hằng/biến: `COMMCLOSE_SECTION_`, `COMMCLOSE_DEFAULT_`, `SH_COMMLEDGER_`, `SH_COMMCLOSE_`, `COMMCLOSE_GET_ACTIONS_`, `COMMCLOSE_POST_ACTIONS_`
 
 ## 34d_KpiCommit.gs
 - Hàm: `_kpiCommitCfgNormalize_`, `_kpiFold_`, `_kpiPeriodOf_`, `_kpiCommitKey_`, `_kpiIsApprover_`, `_kpiNewRec_`, `_kpiLog_`, `_kpiCommitSubmit_`, `_kpiCommitDecide_`, `_kpiCommitEffective_`, `_kpiCommitCfg_`, `_kpiMyNames_`, `_kpiCommitRowToRec_`, `_kpiCommitRecToRow_`, `_kpiCommitReadAll_`, `_kpiCommitUpsert_`, `_kpiOverrideOf_`, `kpiCommitDoGet_`, `kpiCommitDoPost_`

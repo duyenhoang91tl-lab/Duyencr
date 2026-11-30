@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 3/4 (backend chốt kỳ)
+- ĐÃ XONG (gas/34c_CommClose.gs): sheet `CommLedger` (orderId,sale,period,type pay/claw,amount,createdAt,createdBy) + `CommClose` (period,closedAt,closedBy,totals,carryOut,rows). Hàm thuần `_commCloseCompute_` (chống trùng (maBoDem,sale), bỏ đơn thiếu mã, tra trạng thái HIỆN TẠI theo maBoDem qua `_commExcludedByCode_` để trừ lại đơn đã trả mà nay Hủy/Hoàn, nhận carryIn từ kỳ đã chốt gần nhất, chặn kỳ chưa kết thúc / đã chốt). Action: GET `commCloseState` (kỳ đã chốt), POST `commClosePreview` (không ghi) và `commCloseSave` (ghi sổ + AuditLog `comm-close`, trong khoá). CHỈ ADMIN. Body: {token, period:'YYYY-MM', lines:[{orderId,sale,date,commission}]}. Test tools/test-comm-close-api.js (có thử phá).
+- VIỆC TIẾP: (4) UI trong Báo cáo E: chọn tháng đã kết thúc → tải B cả tháng → `_cmlLinesFromOrders_` → hiện "Đơn thiếu mã bộ đếm" (không chốt được) → Xem trước (`commClosePreview`) bảng từng sale: hoa hồng, trừ hoàn, carry, thực trả → nút Chốt (`commCloseSave`), xác nhận 2 lần; hiện danh sách kỳ đã chốt.
+- Lưu ý: lines nên lấy từ B của CẢ THÁNG, không lọc sale (chốt thiếu sale thì kỳ coi như chốt luôn, sale bị sót không trả được trong kỳ này).
+- Cần deploy GAS (workflow tự động).
+
+
 ## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 2/4 (dòng hoa hồng từng đơn)
 - ĐÃ XONG: báo cáo B trả thêm `maBoDem` cho từng đơn; file mới js/99-h-comm-lines.js `_cmlLinesFromOrders_(orders)` gọi CHÍNH `_computeCommissionData_` cho từng đơn → dòng {orderId=maBoDem, sale, date YYYY-MM-DD, commission, refunded:false}; đơn thiếu mã bộ đếm vào `missing`. Test tools/test-comm-lines.js (tổng theo sale khớp Báo cáo E). Đổi thiết kế so với dự kiến: KHÔNG viết lại luật hoa hồng ở server (tránh lệch số), client gửi dòng lên.
 - VIỆC TIẾP: (3) GAS: sheet CommLedger + action chốt kỳ (admin): nhận lines từ client, đọc sổ, dò trạng thái hiện tại theo maBoDem trong readDonChiTiet_ để tạo dòng refunded cho đơn đã trả, chạy `_commSettle_`/`_commLedgerRows_`, ghi sổ trong `_khoWithLock_`, chống chốt trùng; (4) UI chốt kỳ trong Báo cáo E.

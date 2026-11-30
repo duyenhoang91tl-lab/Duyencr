@@ -3143,6 +3143,7 @@ function doGet(e) {
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
+  if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
   if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // danh sach Don CRM (sheet rieng, token): admin xem tat ca, tai khoan khac chi don cua minh
   if (KENH_GET_ACTIONS_[action] === 1) return kenhDoGet_(action, p);   // Don cac kenh theo giai doan kieu Base (sheet rieng 'Don Kenh', token)
@@ -8776,6 +8777,7 @@ function doPostCore_(e) {
     if (SPLIT_POST_ACTIONS_[action] === 1) return splitDoPost_(action, data);   // xuat bao cao M (don chia) ra Sheet: Admin
     if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);
     if (TICKET_POST_ACTIONS_[action] === 1) return ticketDoPost_(action, data);   // Ticket: tao / dong (token)
+    if (COMMCLOSE_POST_ACTIONS_[action] === 1) return commCloseDoPost_(action, data);   // chot ky hoa hong: xem truoc / luu (token, admin)
     if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);   // KPI tu cam ket: gui / duyet (token)   // dung diem tru vao don (token)
     if (CRM_ORDER_POST_ACTIONS_[action] === 1) return crmOrderDoPost_(action, data);   // len Don CRM (sheet rieng 'Don CRM', KHONG ghi DT Tong; token)
     if (KENH_POST_ACTIONS_[action] === 1) return kenhDoPost_(action, data);   // Don cac kenh theo giai doan: tao/sua/chuyen giai doan/viec con/binh luan (token)
@@ -25103,6 +25105,93 @@ function _commLedgerRows_(settle) {
     s.clawItems.forEach(function (i) { rows.push({ orderId: i.orderId, sale: n, period: settle.period, type: 'claw', amount: i.amount }); });
   });
   return rows;
+}
+
+// ── 7c bước 3: SỔ CHỐT KỲ (sheet CommLedger + CommClose) + action commCloseState / commClosePreview / commCloseSave (CHỈ ADMIN) ──
+// Dòng hoa hồng từng đơn do CLIENT gửi lên (tính bằng chính luật Báo cáo E, xem js/99-h-comm-lines.js). Server: chống trả trùng theo (maBoDem, sale),
+// tra trạng thái HIỆN TẠI của đơn theo mã bộ đếm (cột R "dữ liệu đơn") để trừ lại đơn đã trả mà nay Hủy/Hoàn, rồi _commSettle_. Chỉ GHI khi commCloseSave.
+var SH_COMMLEDGER_ = 'CommLedger', COMMLEDGER_HEADERS_ = ['orderId', 'sale', 'period', 'type', 'amount', 'createdAt', 'createdBy'];
+var SH_COMMCLOSE_ = 'CommClose', COMMCLOSE_HEADERS_ = ['period', 'closedAt', 'closedBy', 'totals', 'carryOut', 'rows'];
+var COMMCLOSE_GET_ACTIONS_ = { commCloseState: 1 };
+var COMMCLOSE_POST_ACTIONS_ = { commClosePreview: 1, commCloseSave: 1 };
+// Hàm thuần. in: {period, lines, ledger, closed:[{period,carryOut:{sale:số âm}}], excluded:{maBoDem:true nếu đơn nay Hủy/Hoàn}, todayYmd}
+// out: {ok, error?, settle, rows, dup, noCode, refundNow:[orderId...]}
+function _commCloseCompute_(a) {
+  var period = String(a.period || ''), closed = a.closed || [];
+  if (!/^\d{4}-\d{2}$/.test(period)) return { ok: false, error: 'Ky khong hop le (can YYYY-MM).' };
+  if (closed.some(function (c) { return c.period === period; })) return { ok: false, error: 'Ky ' + period + ' da chot roi.', code: 'CLOSED' };
+  if (_commPeriodState_(period, a.todayYmd, [], COMMCLOSE_DEFAULT_.closeDay) === 'open') return { ok: false, error: 'Ky ' + period + ' chua ket thuc, chua chot duoc.', code: 'OPEN' };
+  var ex = a.excluded || {}, seen = {}, lines = [], dup = 0, noCode = 0, refundNow = [];
+  (a.lines || []).forEach(function (l) {
+    var code = String(l && l.orderId || '').trim(), sale = String(l && l.sale || '').trim(), c = Math.round(Number(l && l.commission) || 0);
+    if (!code || !sale) { noCode++; return; }
+    var k = code + '|' + sale; if (seen[k]) { dup++; return; } seen[k] = 1;
+    var rf = !!ex[code]; if (rf) refundNow.push(code);
+    lines.push({ orderId: code, sale: sale, date: String(l.date || ''), commission: c, refunded: rf });
+  });
+  // đơn ĐÃ TRẢ ở kỳ trước nhưng không còn trong lines (B loại đơn Hủy/Hoàn) → thêm dòng refunded theo trạng thái hiện tại để _commSettle_ trừ lại
+  var inLines = {}; lines.forEach(function (l) { inLines[l.orderId + '|' + l.sale] = 1; });
+  (a.ledger || []).forEach(function (e) {
+    if (!e || e.type !== 'pay' || String(e.period) >= period) return;
+    var k = e.orderId + '|' + e.sale;
+    if (inLines[k] || !ex[e.orderId]) return;
+    inLines[k] = 1; lines.push({ orderId: e.orderId, sale: e.sale, date: '', commission: 0, refunded: true }); refundNow.push(e.orderId);
+  });
+  var prev = closed.filter(function (c) { return String(c.period) < period; }).sort(function (x, y) { return x.period < y.period ? -1 : 1; }).pop();
+  var settle = _commSettle_(lines, a.ledger || [], period, prev ? prev.carryOut : null);
+  return { ok: true, settle: settle, rows: _commLedgerRows_(settle), dup: dup, noCode: noCode, refundNow: refundNow, prevPeriod: prev ? prev.period : '' };
+}
+function _commLedgerReadAll_() {
+  var sh = getSheet_(SH_COMMLEDGER_, COMMLEDGER_HEADERS_), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, COMMLEDGER_HEADERS_.length).getValues().map(function (r) { return { orderId: String(r[0]), sale: String(r[1]), period: String(r[2]), type: String(r[3]), amount: Number(r[4]) || 0 }; });
+}
+function _commClosedReadAll_() {
+  var sh = getSheet_(SH_COMMCLOSE_, COMMCLOSE_HEADERS_), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, COMMCLOSE_HEADERS_.length).getValues().map(function (r) {
+    var co = {}; try { co = r[4] ? JSON.parse(r[4]) : {}; } catch (e) { co = {}; }
+    var tt = {}; try { tt = r[3] ? JSON.parse(r[3]) : {}; } catch (e2) { tt = {}; }
+    return { period: String(r[0]), closedAt: String(r[1]), closedBy: String(r[2]), totals: tt, carryOut: co };
+  });
+}
+// Trạng thái HIỆN TẠI theo mã bộ đếm: {maBoDem: true} nếu có dòng "dữ liệu đơn" mang mã đó đang Hủy/Hoàn/Đã hoàn/Đang hoàn.
+function _commExcludedByCode_(codes) {
+  var want = {}; (codes || []).forEach(function (c) { want[String(c)] = 1; });
+  var out = {}; if (!Object.keys(want).length) return out;
+  readDonChiTiet_().forEach(function (o) { var c = String(o.maBoDem || '').trim(); if (c && want[c] && _donHasExcludedStatus_(o.trangThai)) out[c] = true; });
+  return out;
+}
+function commCloseDoGet_(action, p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    if (String(a.user.role || '').toLowerCase() !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin xem/chot ky hoa hong.', code: 'FORBIDDEN' });
+    var closed = _commClosedReadAll_(), today = _vnYmd_(new Date());
+    return jsonOut_({ ok: true, closed: closed, today: today, closeDay: COMMCLOSE_DEFAULT_.closeDay });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc chot ky: ' + (err && err.message || err) }); }
+}
+function commCloseDoPost_(action, d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (String(a.user.role || '').toLowerCase() !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin chot ky hoa hong.', code: 'FORBIDDEN' });
+    return _khoWithLock_(function () {
+      var codes = []; (d.lines || []).forEach(function (l) { if (l && l.orderId) codes.push(String(l.orderId).trim()); });
+      var ledger = _commLedgerReadAll_(); ledger.forEach(function (e) { if (e.type === 'pay') codes.push(e.orderId); });
+      var res = _commCloseCompute_({ period: String(d.period || ''), lines: d.lines, ledger: ledger, closed: _commClosedReadAll_(), excluded: _commExcludedByCode_(codes), todayYmd: _vnYmd_(new Date()) });
+      if (!res.ok) return jsonOut_({ ok: false, error: res.error, code: res.code || '' });
+      var by = _kpiMyNames_(a.user)[0] || '', now = new Date();
+      if (action === 'commCloseSave') {
+        var sh = getSheet_(SH_COMMLEDGER_, COMMLEDGER_HEADERS_);
+        if (res.rows.length) {
+          var vals = res.rows.map(function (r) { return [r.orderId, r.sale, r.period, r.type, r.amount, now, by]; }), rng = sh.getRange(sh.getLastRow() + 1, 1, vals.length, COMMLEDGER_HEADERS_.length);
+          if (rng.setNumberFormat) rng.setNumberFormat('@');
+          rng.setValues(vals);
+        }
+        var co = {}; Object.keys(res.settle.sales).forEach(function (n) { var c = res.settle.sales[n].carryOut; if (c < 0) co[n] = c; });
+        getSheet_(SH_COMMCLOSE_, COMMCLOSE_HEADERS_).appendRow([res.settle.period, now, by, JSON.stringify(res.settle.totals), JSON.stringify(co), res.rows.length]);
+        _loyaltyAudit_(by, 'comm-close', res.settle.period, '', 'payable=' + res.settle.totals.payable + ' claw=' + res.settle.totals.clawback + ' rows=' + res.rows.length);
+      }
+      return jsonOut_({ ok: true, saved: action === 'commCloseSave', settle: res.settle, rows: res.rows.length, dup: res.dup, noCode: res.noCode, refundNow: res.refundNow.length, prevPeriod: res.prevPeriod });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi chot ky hoa hong: ' + (err && err.message || err) }); }
 }
 
 // ════════════════════════════════════════════════════════════════════════════════════════
