@@ -42,6 +42,8 @@ ok(r.ok === false, 'người ngoài không xác nhận được');
 as('hoa');
 r = sv.post('kenhMoneyOk', { id, ok: true, note: 'x' });
 ok(r.ok === false && r.code === 'FORBIDDEN', 'chính sale không tự xác nhận check tiền được');
+// 4b) sale (người tạo việc tự động) cũng không tick xong được việc Check tiền
+as('hoa'); r = sv.post('kenhTaskDone', { taskId: tasksOf(id)[0].id, done: true }); ok(r.ok === false && r.code === 'FORBIDDEN', 'sale không tự tick xong việc Check tiền (kể cả là người tạo việc)');
 // 5) kế toán xác nhận
 as('kt1');
 r = sv.post('kenhMoneyOk', { id, ok: true, note: 'Đủ 500.000đ' });

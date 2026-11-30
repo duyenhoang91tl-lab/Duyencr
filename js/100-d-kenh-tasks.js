@@ -7,7 +7,8 @@
 var KNT_DEPTS = ['Kế toán', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'CSKH'];
 function _kntMe(d){ return String((d.me && d.me.username) || '').toLowerCase(); }
 // Cùng luật với server: admin, người được giao, hoặc người tạo việc.
-function _kntCanTick(d, t){ var me = _kntMe(d); return !!d.isAdmin || (!!me && (String(t.assignee || '').toLowerCase() === me || String(t.createdBy || '').toLowerCase() === me)); }
+function _kntAsgHas(asg, me){ return !!me && String(asg || '').toLowerCase().split(',').some(function(x){ return x.trim() === me; }); }   // assignee có thể là DANH SÁCH username (việc Check tiền giao cả phòng)
+function _kntCanTick(d, t){ var me = _kntMe(d); return !!d.isAdmin || (!!me && (_kntAsgHas(t.assignee, me) || (t.kind !== 'money' && String(t.createdBy || '').toLowerCase() === me))); }   // việc Check tiền: người tạo (sale) KHÔNG tự tick
 // Việc chưa xong lên trước (hạn gần nhất trước, không hạn sau cùng), rồi việc đã xong (mới xong trước).
 function _kntSort(list){
   return (list || []).slice().sort(function(a, b){
@@ -20,6 +21,7 @@ function _kntSort(list){
 function _kntRow(d, t){
   var E = _knEsc, done = t.status === 'done', late = !done && Number(t.dueAt) && Number(t.dueAt) < Date.now(), can = _kntCanTick(d, t), dis = _knd.busy ? ' disabled' : '';
   var meta = [E(t.assigneeName || (t.assignee ? _knPersonName(t.assignee) : 'Chưa giao ai'))];
+  if (t.kind === 'money') meta.unshift('💰 tự động từ ảnh CK');
   if (t.dept) meta.push(E(t.dept));
   if (Number(t.dueAt)) meta.push('<span' + (late ? ' style="color:#dc2626;font-weight:700"' : '') + '>' + (late ? '⚠ Quá hạn ' : 'Hạn ') + E(_knDmyHm(t.dueAt)) + '</span>');
   var id = E(JSON.stringify(String(t.id)));
@@ -53,10 +55,36 @@ function _kntForm(){
 function _knTasksHtml(d){
   var list = d.tasks || [], open = list.filter(function(t){ return t.status !== 'done'; }).length;
   var add = !d.canEdit ? '' : _knd.task ? _kntForm() :
-    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="_kntNew(\'money\')">💰 Giao check tiền</button><button class="btn sm" onclick="_kntNew()">＋ Thêm công việc</button></div>';
-  return '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">CÔNG VIỆC' + (list.length ? ' · còn ' + open + '/' + list.length + ' chưa xong' : '') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (_kntMoneyTask(d) ? '' : '<button class="btn sm" onclick="_kntNew(\'money\')">💰 Giao check tiền</button>') + '<button class="btn sm" onclick="_kntNew()">＋ Thêm công việc</button></div>';
+  return _knMoneyHtml(d) + '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">CÔNG VIỆC' + (list.length ? ' · còn ' + open + '/' + list.length + ' chưa xong' : '') + '</div>' +
     (_kntSort(list).map(function(t){ return _kntRow(d, t); }).join('') || '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Chưa có công việc nào.</div>') + add + '</div>';
 }
+// ── B3b: khối "Check tiền" ở đầu mục công việc (ảnh chuyển khoản → kế toán xác nhận) ──
+function _kntMoneyTask(d){ var l = d.tasks || []; for (var i = 0; i < l.length; i++) if (l[i].kind === 'money') return l[i]; return null; }
+function _knMoneyCan(d){ var t = _kntMoneyTask(d); return !!t && (!!d.isAdmin || _kntAsgHas(t.assignee, _kntMe(d))); }
+function _knMoneyHtml(d){
+  var o = d.order || {}, E = _knEsc, t = _kntMoneyTask(d), imgs = []; try { imgs = JSON.parse(o.transferImages || '[]'); } catch(e){}
+  if (!t && !(Array.isArray(imgs) && imgs.length)) return '';
+  var can = _knMoneyCan(d), dis = _knd.busy ? ' disabled' : '', box = 'border-radius:8px;padding:9px 11px;margin-top:14px;font-size:13px';
+  if (Number(o.moneyOkAt)) {
+    return '<div style="' + box + ';background:#f0fdf4;border:1px solid #bbf7d0"><b style="color:#166534">✅ Đã check tiền chuyển khoản</b> <span style="color:var(--muted);font-size:12px">· ' + E(_knPersonName(o.moneyOkBy)) + ' · ' + E(_knDmyHm(o.moneyOkAt)) + '</span>' +
+      (o.moneyNote ? '<div style="margin-top:2px;white-space:pre-wrap">' + E(o.moneyNote) + '</div>' : '') +
+      (can ? '<div style="margin-top:6px"><button class="btn sm"' + dis + ' onclick="_knMoneyUndo()">Bỏ xác nhận</button></div>' : '') + '</div>';
+  }
+  var who = t ? E(t.assigneeName || 'phòng check tiền') : 'kế toán';
+  return '<div style="' + box + ';background:#fffbeb;border:1px solid #fde68a"><b style="color:#92400e">⏳ Chờ ' + who + ' check tiền chuyển khoản</b>' +
+    (can ? '<div style="font-size:12px;color:var(--muted);margin:3px 0 6px">Xem ảnh chuyển khoản ở mục Ảnh chuyển khoản bên dưới (có thể thêm ảnh), đối chiếu số tiền rồi xác nhận.</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="knt-mnote" value="' + E((_knd.money && _knd.money.note) || '') + '" oninput="_knMoneyNote(this.value)" placeholder="Ghi chú (vd: đủ 500.000đ)" style="flex:1 1 180px;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit">' +
+      '<button class="btn sm primary"' + dis + ' onclick="_knMoneyOk()">✅ Đã check tiền</button></div>' : '<div style="font-size:12px;color:var(--muted)">Đã tự giao việc cho phòng check tiền. Bạn vẫn chuyển tiếp đơn bình thường, không cần chờ.</div>') + '</div>';
+}
+function _knMoneyNote(v){ if (_knd) _knd.money = { note: v }; }
+async function _knMoneyOk(){
+  var s = _knd; if (!s || !s.data || s.busy) return;
+  var note = String((s.money && s.money.note) || '').trim();
+  var good = await _kndSend('kenhMoneyOk', { id: s.id, ok: true, note: note }, '✓ Đã xác nhận check tiền.');
+  if (good && _knd === s){ s.money = null; if (_kndOpenNow()) _kndRender(); }
+}
+function _knMoneyUndo(){ if (!_knd || !_knd.data) return; return _kndSend('kenhMoneyOk', { id: _knd.id, ok: false }, '✓ Đã bỏ xác nhận, việc check tiền mở lại.'); }
 function _kntNew(kind){
   if (!_knd || !_knd.data) return;
   var money = kind === 'money';
