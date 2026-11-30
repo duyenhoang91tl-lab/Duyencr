@@ -89,4 +89,41 @@ ok(get('kenhBoard', {}).orders.length === 1, 'người theo dõi thấy đúng �
 // 7) admin thấy tất cả, danh sách kênh lấy từ Settings + đơn
 tokenUser = { role: 'admin', username: 'admin', name: 'Admin' };
 ok(get('kenhBoard', {}).orders.length === 3, 'admin thấy cả 3 đơn');
+// 8) sửa từng phần không kèm Phân loại (đơn Thanh toán toàn bộ, cọc gồm ship > tổng) không bị chặn oan
+r = post('kenhSave', { refKey: 'K-full', order: Object.assign({}, form, { phanLoai: 'Thanh toán toàn bộ', total: 1000000, deposit: 1040000 }) }); ok(r.ok, 'tạo đơn thanh toán toàn bộ cọc > tổng');
+r = post('kenhUpdate', { id: r.order.id, patch: { total: 2000000, deposit: 2040000 } }); ok(r.ok && r.order.deposit === 2040000, 'sửa cả tổng lẫn cọc của đơn thanh toán toàn bộ: ' + JSON.stringify(r).slice(0, 120));
+// 9) tệp đính kèm: tải lên Drive + gắn / gỡ
+const made = []; ctx.DriveApp = { Access: { ANYONE_WITH_LINK: 'L' }, Permission: { VIEW: 'V' }, getFolderById: () => folder, getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => folder };
+const folder = { getId: () => 'FOLDER', createFile: b => { made.push(b); return { setSharing() {}, getId: () => 'FILEID' + made.length + 'abcdefgh' }; } };
+ctx.Utilities.base64Decode = s => Array.from(Buffer.from(s, 'base64')); ctx.Utilities.newBlob = (bytes, mime, name) => ({ bytes, mime, name });
+r = post('kenhUpload', { name: '../bill\u0001.jpg', mimeType: 'image/jpeg', base64: Buffer.from('abc').toString('base64') });
+ok(r.ok && r.file.name === '..bill.jpg' && r.file.url === 'https://drive.google.com/file/d/FILEID1abcdefgh/view' && made[0].mime === 'image/jpeg', 'tải ảnh lên Drive: ' + JSON.stringify(r));
+ok(!post('kenhUpload', { name: 'x.svg', mimeType: 'image/svg+xml', base64: 'YWJj' }).ok && !post('kenhUpload', { name: 'x.html', mimeType: 'text/html', base64: 'YWJj' }).ok && !post('kenhUpload', { name: 'x.jpg', mimeType: 'image/jpeg' }).ok, 'loại tệp lạ / thiếu dữ liệu bị từ chối');
+ok(!post('kenhUpload', { name: 'to.pdf', mimeType: 'application/pdf', base64: Buffer.alloc(6 * 1024 * 1024 + 1).toString('base64') }).ok && made.length === 1, 'quá 6MB bị từ chối');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', add: [{ name: 'bill.jpg', url: 'https://x/1' }, { name: 'xấu', url: 'javascript:alert(1)' }] }); ok(r.ok && r.order.transferImages.length === 1, 'gắn hình CK, bỏ link javascript:');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', add: [{ name: 'bill.jpg', url: 'https://x/1' }, { name: 'bill2.jpg', url: 'https://x/2' }] }); ok(r.order.transferImages.map(x => x.url).join() === 'https://x/1,https://x/2', 'thêm tiếp: giữ tệp cũ, không trùng');
+ok(!post('kenhAttach', { id: id1, slot: 'stage', add: [] }).ok && !post('kenhAttach', { id: id1, slot: 'attachments', add: Array.from({ length: 21 }, (_, i) => ({ url: 'https://y/' + i })) }).ok, 'mục lạ / quá 20 tệp bị từ chối');
+r = post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/1' }); ok(r.ok && r.order.transferImages.length === 1 && get('kenhOrder', { id: id1 }).comments.some(c => /đã gỡ hình chuyển khoản "bill.jpg"/.test(c.text)), 'gỡ tệp + ghi dòng hệ thống');
+tokenUser = { role: 'sale', username: 'nguoila', name: 'La' };
+ok(post('kenhAttach', { id: id1, slot: 'transferImages', remove: 'https://x/2' }).code === 'FORBIDDEN', 'người ngoài không gắn/gỡ được');
+tokenUser = null; ok(post('kenhUpload', { mimeType: 'image/jpeg', base64: 'YWJj' }).code === 'AUTH', 'chưa đăng nhập không tải lên được');
+// 10) chuông thông báo: giao việc + bình luận
+ctx.readUsers_ = () => [{ username: 'hoa', name: 'Hoa', role: 'sale' }, { username: 'sep', name: 'Sếp', role: 'admin' }, { username: 'mai', name: 'Mai', role: 'cs' }, { username: 'linh', name: 'Linh', role: 'sale' }];
+const noti = () => { const sh = sheets['Notifications']; return sh ? sh.rows.slice(1).map(r => ({ to: r[1], from: r[2], kind: r[3], refType: r[4], refId: r[5], text: r[7] })) : []; };
+tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
+const idN = post('kenhSave', { refKey: 'K-noti', order: Object.assign({}, form, { saleName: 'Hoa' }) }).order.id;
+ok(noti().filter(n => n.refId === idN).length === 0, 'tạo đơn chưa báo chuông');
+r = post('kenhTaskSave', { id: idN, task: { title: 'Check tiền', assignee: 'mai' } }); ok(r.ok, 'giao việc');
+let nn = noti().filter(n => n.refId === idN);
+ok(nn.length === 1 && nn[0].to === 'mai' && nn[0].kind === 'kenh_task' && nn[0].refType === 'kenh' && nn[0].from === 'Hoa' && /^giao bạn việc "Check tiền" — đơn 0\d+ \(\d+T\d+\/\d{4}\)$/.test(nn[0].text), 'báo đúng người được giao: ' + JSON.stringify(nn));
+post('kenhTaskSave', { id: idN, task: { title: 'Tự làm', assignee: 'hoa' } }); ok(noti().filter(n => n.refId === idN).length === 1, 'tự giao cho mình không báo');
+tokenUser = { role: 'cs', username: 'mai', name: 'Mai' };
+r = post('kenhComment', { id: idN, text: 'Đã nhận tiền @Sếp @linh' }); ok(r.ok, 'bình luận');
+nn = noti().filter(n => n.refId === idN).slice(1);
+ok(nn.some(n => n.to === 'hoa' && n.kind === 'kenh_comment' && /^bình luận đơn .*Đã nhận tiền/.test(n.text)) && nn.some(n => n.to === 'sep' && n.kind === 'kenh_mention' && /^nhắc bạn ở đơn/.test(n.text)), 'báo sale tạo đơn + người được @tag: ' + JSON.stringify(nn));
+ok(!nn.some(n => n.to === 'mai') && !nn.some(n => n.to === 'linh') && nn.length === 2, 'không tự báo mình, không báo người không xem được đơn');
+tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
+post('kenhFollow', { id: idN, followers: ['linh'] }); post('kenhComment', { id: idN, text: '', attach: [{ name: 'a.jpg', url: 'https://x/a' }] });
+nn = noti().filter(n => n.refId === idN).slice(3);
+ok(nn.map(n => n.to).sort().join() === 'linh,mai' && /đã gửi ảnh \/ tệp$/.test(nn[0].text), 'bình luận chỉ có ảnh: báo người theo dõi + người còn việc mở: ' + JSON.stringify(nn));
 console.log('ALL KENH GAS TESTS PASSED');

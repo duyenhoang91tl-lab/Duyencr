@@ -6,15 +6,81 @@
 //  JSON hợp lệ?, có báo lỗi?), trạng thái đăng nhập, số khách trong bộ nhớ, 12 request gần nhất → bấm Sao chép gửi cho mình.
 // ═══════════════════════════════════════════════════════
 var _gsNetLog = [];
+var _gsEarly = [];   // 45 request ĐẦU TIÊN sau khi tải trang (không bị đẩy ra như _gsNetLog 40 dòng) — để vẽ dòng thời gian lúc mở app (29/11/2026): log cũ chỉ cho biết mỗi lệnh mất bao lâu, KHÔNG cho biết lệnh nào chặn màn đầu.
+// GOP LỜI GỌI TRÙNG (single-flight, 29/11/2026): 2 GET đọc dữ liệu GIỐNG HỆT nhau đang bay cùng lúc → chỉ gửi 1 lần, cả hai nhận bản sao phản hồi.
+// NGUYÊN NHÂN GỐC: log Duyên gửi 29/11 cho thấy lúc mở app `donPhones` bị gọi 2 lần cùng giây (mỗi lần 7,3 s trên Apps Script), `priceCatalogFlat` 2 lần, `getSetting` lặp — mỗi lần Apps Script ~2,5–7 s và các lần chạy song song tranh nhau nên kéo chậm cả cụm.
+// KHÔNG gộp khi: không phải GET, có body, có AbortSignal (một bên hủy sẽ làm hỏng bên kia), cache no-store, action ghi (save/add/delete/set/update…), hoặc _noFb (phép đo chẩn đoán).
+var _gsInflight = {};
+function _gsDedupable_(url, o) {
+  try {
+    if (o && (o.signal || o._noFb || o.cache || o.body || (o.method && String(o.method).toUpperCase() !== 'GET'))) return false;
+    var act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '';
+    if (!act || /^(save|add|delete|set|update|replace|broadcastMark|sync|import|merge|upload|remove|create|clear|chatSend|chatMark|login|auth)/i.test(act)) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.clone() : r; } catch (e) { return r; } }
+// GỘP getSetting (29/11/2026): nhiều `getSetting&key=…` phát ra CÙNG LÚC (khoảng 40 ms) → gửi 1 lần `getSettings&keys=a,b,c` rồi chia kết quả lại từng nơi gọi (mỗi nơi nhận đúng `{value}` như cũ).
+// NGUYÊN NHÂN GỐC: lúc mở app ~10 hàm _sync…FromGAS (khStatusTree, closeRateThresholds, goldUnitAmount, customFields, individualRates, saleChannels, bonusPrograms, nickZaloList…) mỗi hàm tự gọi 1 `getSetting`;
+// mỗi lời gọi Apps Script ~2,5–3 s (ping≈count, đo 29/11) và chạy song song tranh nhau → 10 lần chờ thay vì 1. GAS đã có sẵn `getSettings` (tối đa 30 khóa, bỏ khóa nhạy cảm → trả null như getSetting).
+// AN TOÀN: chỉ gộp GET thuần `action=getSetting&key=<tên chữ-số>` (+tham số khác giống hệt nhau); không gộp khi có AbortSignal/_noBatch/_noFb/body; chỉ 1 khóa thì gọi thường; lỗi/không phải JSON/thiếu `values`/không có Response → mỗi nơi gọi lại RIÊNG như cũ (giữ nguyên cả đường lùi Worker).
+var _gsSetQ = {};
+function _gsSetParse_(url, o) {
+  try {
+    if (o && (o.signal || o._noBatch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
+    var m = url.match(/^([^?#]*)\?([^#]*)$/); if (!m) return null;
+    var key = null, act = null, other = [], ps = m[2].split('&');
+    for (var i = 0; i < ps.length; i++) {
+      var kv = ps[i].split('='), k = kv[0], v = kv.slice(1).join('=');
+      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (ps[i]) other.push(ps[i]);
+    }
+    if (act !== 'getSetting' || !key || !/^[A-Za-z0-9_.\-]{1,80}$/.test(key)) return null;
+    return { base: m[1], other: other.join('&'), key: key };
+  } catch (e) { return null; }
+}
+function _gsSetEnqueue_(sk, u, o) {
+  var gk = sk.base + '?' + sk.other, q = _gsSetQ[gk];
+  if (!q) { q = _gsSetQ[gk] = { sk: sk, items: [], timer: setTimeout(function () { _gsSetFlush_(gk); }, 40) }; }
+  return new Promise(function (res, rej) { q.items.push({ key: sk.key, u: u, o: o, res: res, rej: rej }); });
+}
+function _gsSetSolo_(it) {
+  var o2 = {}; try { for (var k in (it.o || {})) o2[k] = it.o[k]; } catch (e) {} o2._noBatch = true;
+  window.fetch(it.u, o2).then(it.res, it.rej);
+}
+function _gsSetFlush_(gk) {
+  var q = _gsSetQ[gk]; delete _gsSetQ[gk]; if (!q) return;
+  var uniq = [], seen = {}; q.items.forEach(function (it) { if (!seen[it.key]) { seen[it.key] = 1; uniq.push(it.key); } });
+  if (uniq.length < 2 || typeof Response !== 'function') { q.items.forEach(_gsSetSolo_); return; }
+  var chunks = []; for (var i = 0; i < uniq.length; i += 30) chunks.push(uniq.slice(i, i + 30));
+  chunks.forEach(function (keys) {
+    var items = q.items.filter(function (it) { return keys.indexOf(it.key) >= 0; });
+    var burl = q.sk.base + '?action=getSettings&keys=' + keys.map(encodeURIComponent).join(',') + (q.sk.other ? '&' + q.sk.other : '');
+    window.fetch(burl, { redirect: 'follow', _noBatch: true }).then(function (r) {
+      if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+      return r.json();
+    }).then(function (d) {
+      if (!d || typeof d.values !== 'object' || d.values === null || d.error) throw new Error('khong co values');
+      items.forEach(function (it) {
+        var v = d.values[it.key]; it.res(new Response(JSON.stringify({ value: v === undefined ? null : v }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      });
+    }).catch(function () { items.forEach(_gsSetSolo_); });
+  });
+}
 (function () {
   var f = window.fetch; if (!f) return;
   window.fetch = function (u, o) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
+    var sk = _gsSetParse_(url, o); if (sk) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
-    var self = this, args = arguments;
-    return f.apply(self, args).then(function (r) {
+    if (_gsEarly.length < 45) _gsEarly.push(rec);
+    var self = this, args = arguments, dkey = _gsDedupable_(url, o) ? url : '';
+    if (dkey && _gsInflight[dkey]) {   // đã có lời gọi y hệt đang bay → dùng chung kết quả
+      rec.dd = 1;
+      return _gsInflight[dkey].then(function (r) { rec.ms = Date.now() - t0; rec.st = r && r.status; return _gsShare_(r); }, function (e) { rec.ms = Date.now() - t0; rec.err = String((e && e.message) || e); throw e; });
+    }
+    var chain = f.apply(self, args).then(function (r) {
       rec.ms = Date.now() - t0; rec.st = r.status; try { rec.cache = r.headers.get('x-crm-cache') || ''; } catch (e) {}
       if (_wkShouldFallback_(url, o, r.status)) return _wkRetryDirect_(f, self, url, o, rec, 'HTTP ' + r.status, r);
       return r;
@@ -23,6 +89,13 @@ var _gsNetLog = [];
       if (_wkShouldFallback_(url, o, 0)) return _wkRetryDirect_(f, self, url, o, rec, 'lỗi mạng', null, e);
       throw e;
     });
+    if (dkey) {
+      _gsInflight[dkey] = chain;
+      var done = function () { if (_gsInflight[dkey] === chain) delete _gsInflight[dkey]; };
+      chain.then(done, done);
+      return chain.then(_gsShare_);
+    }
+    return chain;
   };
 })();
 
@@ -65,6 +138,17 @@ function _cdFmtLog() {
     return '  ' + when + ' ' + r.a + ' → ' + (r.err ? 'LỖI MẠNG: ' + r.err : ('HTTP ' + r.st + (r.cache ? ' (' + r.cache + ')' : ''))) + (r.fb ? ' [đã thử lại thẳng Apps Script]' : '') + (r.ms != null ? ' · ' + r.ms + 'ms' : ' · đang chờ…');
   }).join('\n') || '  (chưa có request)';
 }
+function _cdTimeline() {
+  try {
+    var t0 = (window.performance && (performance.timeOrigin || (performance.timing && performance.timing.navigationStart))) || (_gsEarly[0] && _gsEarly[0].t) || 0;
+    if (!_gsEarly.length) return '  (chưa có request)';
+    var f = function (ms) { return (ms / 1000).toFixed(1) + 's'; };
+    return _gsEarly.map(function (r) {
+      var st = Math.max(0, r.t - t0), en = r.ms != null ? st + r.ms : null;   // Date.now() làm tròn có thể nhỏ hơn timeOrigin vài phần ms → kẹp ≥0 (tránh "+-0.0s")
+      return '  +' + f(st) + (en != null ? ' → +' + f(en) : ' → (chưa xong)') + '  ' + r.a + ' · ' + (r.err ? 'LỖI' : (r.st != null ? r.st : '…')) + (r.cache ? ' ' + r.cache : '') + (r.dd ? ' [gộp với lời gọi trùng]' : '') + (r.fb ? ' [lùi Apps Script]' : '');
+    }).join('\n');
+  } catch (e) { return '  (không dựng được: ' + e.message + ')'; }
+}
 function _cdState() {
   var L = [], tok = '', exp = 0;
   try { tok = localStorage.getItem('ome_sess_token') || ''; exp = Number(localStorage.getItem('ome_sess_exp') || 0); } catch (e) {}
@@ -82,12 +166,13 @@ function _cdState() {
   } catch (e) {}
   var b = document.getElementById('sync-err-banner'); if (b) L.push('Thanh báo lỗi đồng bộ: ' + b.innerText.replace(/\s+/g, ' ').slice(0, 220));
   L.push('Request gần nhất:\n' + _cdFmtLog());
+  L.push('Dòng thời gian mở app (45 request đầu, giây tính từ lúc tải trang):\n' + _cdTimeline());
   return L.join('\n');
 }
 async function _cdTest(label, url, opts) {
   opts = opts || {}; var ctl = new AbortController(), t0 = Date.now(), tm = setTimeout(function () { ctl.abort(); }, opts.timeout || 45000);
   try {
-    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
+    var r = await fetch(url, { redirect: 'follow', signal: ctl.signal, _noFb: true, cache: opts.noStore ? 'no-store' : 'default' }), ms1 = Date.now() - t0, text = await r.text(), ms = Date.now() - t0, j = null, jerr = '';
     try { j = JSON.parse(text); } catch (e) { jerr = 'KHÔNG phải JSON (' + text.slice(0, 80).replace(/\s+/g, ' ') + '…)'; }
     var extra = j ? (j.error ? ' · BÁO LỖI: ' + j.error : (j.rows ? ' · rows=' + j.rows.length : '') + (j.ver ? ' · ver=' + j.ver : '') + (j.orders ? ' · orders=' + j.orders.length : '')) : ' · ' + jerr;
     var out = { ok: r.ok && !!j && !j.error, line: label + ': HTTP ' + r.status + ' · ' + ms + 'ms (có phản hồi sau ' + ms1 + 'ms) · ' + (text.length > 1048576 ? (text.length / 1048576).toFixed(1) + 'MB' : Math.round(text.length / 1024) + 'KB') + (r.headers.get('x-crm-cache') ? ' · cache=' + r.headers.get('x-crm-cache') : '') + extra };
@@ -106,8 +191,8 @@ async function _cdRun(deep, pre) {
   var tw0 = null, tw1 = null, tw2 = null;
   if (typeof WORKER_URL !== 'undefined' && WORKER_URL) {
     tw0 = await _cdTest('W0) ping qua WORKER', WORKER_URL + '?action=ping&_=' + Date.now(), { timeout: 20000 }); out.push(tw0.line); flush();
-    tw1 = await _cdTest('W1) priceCatalogFlat qua WORKER lần 1', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000 }); out.push(tw1.line); flush();
-    tw2 = await _cdTest('W2) priceCatalogFlat qua WORKER lần 2 (phải HIT)', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000 }); out.push(tw2.line); flush();
+    tw1 = await _cdTest('W1) priceCatalogFlat qua WORKER lần 1', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw1.line); flush();
+    tw2 = await _cdTest('W2) priceCatalogFlat qua WORKER lần 2 (phải HIT)', WORKER_URL + '?action=priceCatalogFlat', { timeout: 45000, noStore: true }); out.push(tw2.line); flush();
   }
   var t1 = await _cdTest('1) count qua ' + (viaWorker ? 'Worker' : 'máy chủ hiện tại'), gsUrl + sep + 'action=count&_=' + Date.now(), { timeout: 20000 }); out.push(t1.line); flush();
   var t2 = null;

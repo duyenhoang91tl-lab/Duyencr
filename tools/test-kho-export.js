@@ -16,7 +16,7 @@ function mk(o) {
     _tkGet: async qs => { log.gets.push(qs); const id = /khoId=([^&]+)/.exec(qs)[1]; return o.err ? { error: 'Hết phiên' } : { items: ITEMS[id] }; },
     XLSX: o.noXlsx ? undefined : { utils: { aoa_to_sheet: a => { log.aoa = a; return {}; }, book_new: () => ({}), book_append_sheet: (w, s, n) => { log.sheet = n; } }, writeFile: (w, f) => { log.file = f; } } };
   ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(['_tkNorm', '_tkNum', '_tkIsLow', '_tkCurKho', '_tkFiltered', '_tkFilterItems_', '_tkExportRows_', '_tkExportName_', '_tkFilterNote_', 'tkExportDlg'].map(n => fn(n)).join('\n') + '\nvar TK_EXPORT_HEAD = ' + JSON.stringify(['Kho', 'Mã hàng', 'Tên hàng', 'Tồn', 'Tình trạng']) + ';', ctx);
+  vm.runInContext(['_tkNorm', '_tkNum', '_tkIsLow', '_tkIsOut', '_tkCurKho', '_tkFiltered', '_tkFilterItems_', '_tkExportRows_', '_tkExportName_', '_tkFilterNote_', 'tkExportDlg'].map(n => fn(n)).join('\n') + '\nvar TK_EXPORT_HEAD = ' + JSON.stringify(['Kho', 'Mã hàng', 'Tên hàng', 'Tồn', 'Tình trạng']) + ';', ctx);
   return { ctx, log, btn };
 }
 (async () => {

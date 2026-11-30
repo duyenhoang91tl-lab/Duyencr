@@ -112,13 +112,21 @@ function _todayYm_() {
 // Cache 5 phut qua _cachePutBig_/_cacheGetBig_ (ho tro payload lon, khac CacheService.put thuong
 // bi am tham bo qua khi vuot ~100KB) — danh sach thang it doi trong ngay nen cache ngan la du,
 // tranh phai quet lai sheet don cho moi lan bam Loc/doi bo loc trong Bao cao F.
-function _computeSaleMonthlyRevenue_(months) {
+// TOI UU 2026-11-30 (do that: orgOverview kpiSale 94 s ~ 3 thang x ~30 s moi lan chay Bao cao B day du): (1) cache TUNG THANG — thang DA QUA giu 30 phut
+// (it doi), thang hien tai 5 phut nhu cu; (2) known (tuy chon) = {'YYYY-MM': bySale[]} B da tinh san cho DUNG ca thang do -> khong tinh lai. Ket qua KHONG doi.
+function _computeSaleMonthlyRevenue_(months, known) {
   var cKey = 'saleMonthlyRev_v2_' + months[0] + '_' + months[months.length - 1];
   try { var cached = _cacheGetBig_(cKey); if (cached) return JSON.parse(cached); } catch (e) {}
-  var out = {};
+  var out = {}, curYm = _todayYm_();
   months.forEach(function(ym) {
-    var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym) });
-    (res.bySale || []).forEach(function(s) {
+    var list = known && known[ym] ? known[ym] : null, mKey = 'saleMonthlyRevMo_v1_' + ym;
+    if (!list) { try { var cm = _cacheGetBig_(mKey); if (cm) list = JSON.parse(cm); } catch (e1) {} }
+    if (!list) {
+      var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), skipCloseRate: true });   // chi dung bySale
+      list = (res.bySale || []).map(function(s) { return { name: s.name, giaTri: s.giaTri }; });
+      try { _cachePutBig_(mKey, JSON.stringify(list), ym < curYm ? 1800 : 300); } catch (e2) {}
+    }
+    list.forEach(function(s) {
       if (!out[s.name]) out[s.name] = {};
       out[s.name][ym] = s.giaTri;
     });
@@ -245,14 +253,15 @@ function salarySaveWorkdays_(d) {
   return jsonOut_({ ok: true, month: month });
 }
 
-function buildSaleKpiReport_(filters) {
-  var a = buildSalesReportB_(filters);
+// preB (TUY CHON): ket qua buildSalesReportB_ da tinh san cho CUNG ky/bo loc (orgOverview_ da goi posMetrics_ -> tranh tinh B lan 2). Khong truyen = hanh vi cu.
+function buildSaleKpiReport_(filters, preB, monthKnown) {
+  var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));   // chi dung bySale/totalGiaTri/totalOrders cua B
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();
   var startYm = cfg.trackingStartMonth || '2026-09';
   var months = (startYm <= todayYm) ? _ymMonthsBetween_(startYm, todayYm) : [startYm];
-  var monthlyRevByName = _computeSaleMonthlyRevenue_(months);
+  var monthlyRevByName = _computeSaleMonthlyRevenue_(months, monthKnown);
 
   // Nhom chung (Online/Van phong/CSKH/Quay...) — CHI dung de LOC/hien thi trong bao cao nay, khac
   // hoan toan voi F-track/O-track cua he thong bac tu dong (van la nguon tinh KPI DUY NHAT, khong
@@ -285,6 +294,9 @@ function buildSaleKpiReport_(filters) {
   var rangeTo = filters.dateTo || _ymLastDay_(months[months.length - 1]);
   var monthsInRange = months.filter(function(ym) { return _ymLastDay_(ym) >= rangeFrom && _ymFirstDay_(ym) <= rangeTo; });
   if (!monthsInRange.length) monthsInRange = [months[months.length - 1]]; // ky loc nam ngoai pham vi theo doi -> tam lay thang gan nhat de van co so hien thi
+  // KPI TU CAM KET (muc 8, 8b-3): xem DUNG 1 THANG thi Commit = cam ket DA DUYET cua thang do (uu tien hon commit rieng co dinh theo kpiCommitConfig.commitPriority); xem nhieu thang giu nguyen cach cu (commit rieng 1 so).
+  var kcRecs = {}, kcCfg = _kpiCommitCfgNormalize_(null);
+  try { kcCfg = _kpiCommitCfg_(); if (monthsInRange.length === 1) _kpiCommitReadAll_().forEach(function(r) { if (r.period === monthsInRange[0]) kcRecs[r.key] = r; }); } catch (eKc) { kcRecs = {}; }
 
   var rows = Object.keys(rowsMap).map(function(name) {
     var r = rowsMap[name];
@@ -304,13 +316,18 @@ function buildSaleKpiReport_(filters) {
     if (cfg.overrides[name] !== undefined && cfg.overrides[name] !== null && cfg.overrides[name] !== '') {
       commit = Number(cfg.overrides[name]) || 0;
     }
+    var commitSource = commit ? 'override' : null, commitPending = 0;
+    if (monthsInRange.length === 1) {
+      var kr = kcRecs[_kpiCommitKey_(monthsInRange[0], name)];
+      if (kr) { var eff = _kpiCommitEffective_(kr, commit, kcCfg); if (eff.commit) { commit = eff.commit; commitSource = eff.source; } commitPending = eff.pendingAmount; }
+    }
     var meta = tierNow ? SALE_TIER_META_[tierNow] : null;
     var nhom = meta ? (meta.probation ? 'Thử việc' : 'Chính thức') : '(chưa gán bậc)';
     var pct = (target && target > 0) ? Math.round(r.revenue / target * 1000) / 10 : null;
     var pctCommit = (commit && commit > 0) ? Math.round(r.revenue / commit * 1000) / 10 : null;
     return { name: name, nhom: nhom, tier: tierNow, revenue: r.revenue, orders: r.orders,
       target: target, source: source, pct: pct, passed: (pct !== null) ? pct >= 100 : null,
-      commit: commit, pctCommit: pctCommit, passedCommit: (pctCommit !== null) ? pctCommit >= 100 : null,
+      commit: commit, commitSource: commitSource, commitPending: commitPending, pctCommit: pctCommit, passedCommit: (pctCommit !== null) ? pctCommit >= 100 : null,
       timeline: timeline, startMonth: cfg.startMonth[name] || '',
       // Doi chung (Online/Van phong/CSKH/Quay...) — rieng cho LOC/hien thi, khong dinh gi den
       // target/tier/commit phia tren. nhomChung = '' neu chua phan loai o "🏷️ Phân loại đội Sale".

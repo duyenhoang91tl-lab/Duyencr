@@ -341,6 +341,7 @@ function saveUsers_(users) {
   }
   sh.getRange(1, 1, matrix.length, USER_HEADERS.length).setValues(matrix);
   _auditCfg_(_uAudit);
+  try { sbPublishAcl_(); } catch (eAcl) {}   // khoa / doi vai tro co hieu luc o Worker ngay, khong doi nhip tim
   return jsonOut_({ ok: true, written: users.length });
 }
 

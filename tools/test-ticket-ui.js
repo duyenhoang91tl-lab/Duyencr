@@ -26,5 +26,11 @@ resp = { ok: true, canManage: true, overdue: 1, types: { doi_tra: 'Đổi trả'
   ok(calls.some(c => /"action":"ticketDone"/.test(c) && /"id":"TK1"/.test(c) && /"note":"xong"/.test(c)), 'dong gui dung id/ghi chu');
   vals['tk-title'] = '  '; calls.length = 0; await ctx._tktCreate(); ok(!calls.some(c => /POST/.test(c)) && calls.some(c => /tiêu đề/.test(c)), 'thieu tieu de khong gui');
   resp = { ok: false, error: 'unknown action ticketList' }; ctx._tkt.data = null; await ctx._tktLoad(); ok(/unknown action/.test(wrap.innerHTML), 'GAS cu bao loi trong tab');
+  // ho so khach -> mo tab Ticket co san SDT
+  const clicks = []; ctx.switchTab = () => clicks.push('switch'); ctx.closeDp = () => clicks.push('close');
+  ctx.document.querySelector = () => ({ click: () => clicks.push('tabclick') }); ctx.setTimeout = f => clicks.push('timer');
+  ok(ctx._tktOpenFromProfile('0966 238-929') === true && ctx._tkt.prefill === '0966238929' && clicks.join() === 'close,tabclick,timer', 'mo tu ho so: ' + clicks.join());
+  ok(/value="0966238929"/.test(wrap.innerHTML), 'o SDT duoc dien san');
+  ok(vm.runInContext("typeof _tktOpenFromProfile", vm.createContext({})) === 'undefined', 'ctx rong khong loi');
   console.log('ALL TICKET-UI TESTS PASSED');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

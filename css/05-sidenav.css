@@ -34,6 +34,10 @@ body.rpt-mode #sn-toggle,html.db-standalone #sn-toggle{display:none!important;}
 #data-view .tabs #reportsgroup-list{display:contents!important;}
 #data-view .tabs #reportsgroup-list .tab{font-size:var(--ui-fs-base);color:var(--muted);}
 #data-view .tabs #reportsgroup-list .tab.active{color:var(--green);}
+/* Ẩn 3 nhãn "HẰNG NGÀY / DOANH SỐ / MARKETING" (.rg-head, js/14-fn-aasplit.js): chúng là nhãn phụ của dropdown "📊 Báo cáo ▾" cũ, không bấm được và KHÔNG có style.order
+   nên trong menu dọc bị đẩy lên ĐẦU menu (order 0), tách khỏi các mục báo cáo thật, lại vẫn hiện khi nhóm "📊 Báo cáo" đang thu gọn → 3 chữ trơ trọi, bấm không được.
+   Menu dọc đã có tiêu đề nhóm "📊 Báo cáo" nên bỏ hẳn nhãn phụ. Gỡ = xoá dòng này. */
+#data-view .tabs #reportsgroup-list .rg-head{display:none!important;}
 #data-view .tabs .sn-act{display:flex;align-items:center;padding:8px 12px 8px 22px;margin:0;border-left:3px solid transparent;border-radius:var(--ui-r-sm);font-size:var(--ui-fs-base);color:var(--muted);cursor:pointer;}
 #data-view .tabs .sn-act:hover{background:var(--surface2);color:var(--text);}
 #data-view .tabs .sn-act.sn-hide{display:none!important;}
@@ -61,7 +65,7 @@ body.rpt-mode #sn-toggle,html.db-standalone #sn-toggle{display:none!important;}
 .nt-s{color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .nt-d{color:var(--muted);font-size:var(--ui-fs-xs);margin-top:2px;}
 .nt-empty{padding:28px 18px;color:var(--muted);font-size:var(--ui-fs-base);text-align:center;}
-.nt-sug{position:fixed;z-index:800;display:none;background:var(--surface);border:1px solid var(--border-md);border-radius:var(--ui-r-md);box-shadow:0 6px 20px rgba(0,0,0,.22);padding:4px;}
+.nt-sug{position:fixed;z-index:9100;display:none;background:var(--surface);border:1px solid var(--border-md);border-radius:var(--ui-r-md);box-shadow:0 6px 20px rgba(0,0,0,.22);padding:4px;}
 .nt-sg{padding:6px 10px;border-radius:var(--ui-r-sm);font-size:var(--ui-fs-base);cursor:pointer;color:var(--text);}
 .nt-sg.on,.nt-sg:hover{background:var(--surface2);}
 

@@ -27,6 +27,12 @@ listResp = { ok: true, period: '2026-11', canApprove: true, requireApproval: tru
   ok(m[0].commit === 100e6 && m[0].pctCommit === 50, 'ban cho duyet KHONG doi commit (van 100tr): ' + JSON.stringify(m[0]));
   ok(m[1].commit === 60e6 && m[1].pctCommit === 50, 'da duyet 60tr -> %HT = 30/60 = 50: ' + JSON.stringify(m[1]));
   ok(rows[1].commit === null, 'khong sua doi tuong goc');
+  // KHỚP server: chỉ gộp cam kết khi xem ĐÚNG 1 tháng; xem nhiều tháng giữ Commit do server trả
+  { const rs = [{ name: 'Hà', revenue: 30e6, commit: 100e6, pctCommit: 30 }];
+    ctx._srState.fDateTo = '2026-12-31'; ok(ctx._srKpiMergeCommit_(rs) === rs, 'xem 2 tháng (11→12): KHÔNG gộp cam kết 1 tháng, giữ Commit server');
+    ctx._srState.fDateTo = '2026-11-30'; ok(ctx._srKpiMergeCommit_(rs)[0].commit === 60e6, 'xem đúng tháng 11: gộp cam kết đã duyệt');
+    ctx._srState.fDateTo = ''; ok(ctx._srKpiMergeCommit_(rs)[0].commit === 60e6, 'chưa đặt ngày kết thúc: giữ hành vi cũ (gộp)');
+    delete ctx._srState.fDateTo; }
   const h = ctx._srKpiCommitCardHtml_(rows);
   ok(/Chờ duyệt/.test(h) && /Đã duyệt/.test(h) && /_kcDecide_\(this\.dataset\.s,'approve'\)/.test(h) && /kc-name/.test(h), 'quan ly: thay nut Duyet/Tu choi + o nhap ho');
   ok((h.match(/_kcDecide_\(this\.dataset\.s,'approve'\)/g) || []).length === 1, 'chi dong cho duyet co nut Duyet');

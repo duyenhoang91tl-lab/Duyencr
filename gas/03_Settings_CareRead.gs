@@ -200,7 +200,9 @@ function closePosMonth_(month, force) {
   var cur = _posRevenueBySale_(month);
   snaps[month] = { closedAt: _vnYmd_(new Date()), total: cur.total, bySale: cur.bySale };
   setSetting_('posMonthSnapshots', JSON.stringify(snaps));
-  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length };
+  // Chốt tháng cũng là lúc TRỪ ĐIỂM đã tích của đơn CRM bị Hủy/Hoàn (Duyên 28/11); lỗi phần điểm KHÔNG làm hỏng việc chốt — báo trong `loyalty`, chạy lại bằng action loyaltyCloseMonth.
+  var loy; try { loy = _loyaltyCrmCloseMonth_(month, 'chot thang'); } catch (eL) { loy = { ok: false, error: String(eL && eL.message || eL) }; }
+  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length, loyalty: loy };
 }
 function posMonthAdjust_(month) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = _todayYm_();
@@ -928,13 +930,21 @@ function _demoClip_(out, action) {
 //    khong co ngoai le via=search); tra cuu 1 SDT ngoai pham vi bi tu choi. Bao cao tong hop (khong loc duoc theo SDT) giu cat dong + che SDT nhu cu.
 //  - POST: tu choi MOI thao tac ghi (ke ca khong kem demoToken). getGasSource/setGasSource/setSetting... da can adminKey nen tai khoan test khong lay duoc ma Apps Script.
 //  - SDT khong bi che trong du lieu da loc (de tra cuu / mo ho so hoat dong); admin bat che bang Settings demoMaskPhone=1.
+// POST duy nhat tai khoan test duoc gui (2026-11-27, Duyen yeu cau): chat thu (kenh rieng 'demo-test') + tao don thu (khong diem, khong tich diem, ghi chu [TEST], trang thai Moi)
+var DEMO_POST_OK_ = { chatSend: 1, crmOrderSave: 1 };
 var DEMO_SESSION_EXTRA_GET_ = ['customers', 'lookup', 'cskhDetail', 'donOrdersByPhone', 'reminders', 'cskhDuyen', 'users', 'roleConfig',
   'priceSearch', 'priceCatalogFlat', 'priceCatalogTree', 'ctkmCatalog', 'ctkmSearch', 'comboList', 'comboSearch', 'topProducts', 'csStats', 'dashboard',
-  'teamAnalysis', 'orgOverview', 'posMonthK'];
+  'teamAnalysis', 'orgOverview', 'posMonthK', 'getSettings', 'crmOrders', 'chatPoll', 'chatChannels', 'chatHistory'];
+// 2026-11-29 (Duyên: "tk test vẫn xem được mọi thứ trừ SĐT"): các màn trước đây ẩn vì máy chủ không phục vụ nay được MỞ QUYỀN ĐỌC (chỉ GET; mọi POST vẫn bị chặn
+// ở DEMO_POST_OK_). SĐT luôn bị che ở máy chủ (_demoMaskDeep_, KHÔNG phụ thuộc Settings demoMaskPhone) + lớp giao diện js/51. Giai đoạn / Nhắc việc: ép theo các sale
+// được chọn cho tài khoản (không tin tham số names của trình duyệt); Đơn các kênh / Ticket: phạm vi 'own' của từng handler.
+// VẪN KHÔNG mở: Chat khách Pancake (pkChat*: tin nhắn thô của mọi khách, không lọc theo sale được), Zalo AI, Up dữ liệu (chỉ để ghi).
+var DEMO_VIEW_GET_ = { ticketList: 1, kenhBoard: 1, kenhOrder: 1, stageBoard: 1, todayTasks: 1, tasks: 1, taskFlows: 1, taskComments: 1, taskRequests: 1, plibList: 1, plibFolderImages: 1, mlibList: 1 };
 var DEMO_SESSION_GET_ = (function() {
   var o = {};
   Object.keys(DEMO_ALLOWED_GET_).forEach(function(k) { o[k] = 1; });
   DEMO_SESSION_EXTRA_GET_.forEach(function(k) { o[k] = 1; });
+  Object.keys(DEMO_VIEW_GET_).forEach(function(k) { o[k] = 1; });
   return o;
 })();
 // Tra user (sheet Users) neu token phien hop le VA vai tro la 'demo'; nguoc lai null. Cache 60s ket qua "khong phai demo" theo username de khong doc sheet Users moi request.
@@ -960,6 +970,24 @@ function _demoSessionGet_(action, p, e, user) {
   if (SCOPE_ACTIONS_[action]) {
     var ph = String(p.phone || '');
     if (!ph || _scopeVerdict_(user, ph) !== true) return jsonOut_({ error: 'Khach nay khong thuoc pham vi cua ban.', code: 'FORBIDDEN', action: action });
+  }
+  if (CHAT_GET_ACTIONS_[action] === 1) return chatDoGet_(action, p);   // chat thu: _chatAccess_ chi cho tai khoan test vao kenh 'demo-test'
+  if (CRM_ORDER_GET_ACTIONS_[action] === 1) {   // Don CRM: pham vi 'own' (don cua sale duoc chon + don test tu tao); demoMaskPhone=1 thi che SDT nhu cac danh sach khac
+    var _dco = crmOrderDoGet_(action, p);
+    if (!_demoMaskOn_()) return _dco;
+    var _dcj; try { _dcj = JSON.parse(_dco.getContent()); } catch (eCo) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }
+    return jsonOut_(_demoMaskDeep_(_dcj));
+  }
+  if (DEMO_VIEW_GET_[action] === 1) {   // man chi XEM (Cong viec, Giai doan, Kenh, Ticket, Kho SP, Thu vien): tra du lieu cua handler, SDT luon bi che
+    if (action === 'stageBoard' || action === 'todayTasks') {
+      var alN = _scopeAllowedNames_(user) || {}, nmCsv = Object.keys(alN).join('|');
+      e.parameter.names = nmCsv || '__khong_co_sale__';   // chua chon sale nao -> khong thay don nao
+    }
+    var rvw = doGetCore_(e), ovw;
+    try { ovw = JSON.parse(rvw.getContent()); } catch (eVw) { return jsonOut_({ error: 'Khong doc duoc du lieu.', action: action }); }
+    _demoMaskDeep_(ovw);
+    if (ovw && typeof ovw === 'object' && !Array.isArray(ovw)) ovw._demo = true;
+    return jsonOut_(ovw);
   }
   if (!SCOPE_LIST_ACTIONS_[action]) return _demoClip_(doGetCore_(e), action);   // bao cao tong hop / bang gia: cat dong chi tiet + che SDT nhu cu
   var resp = doGetCore_(e), obj;
@@ -1554,6 +1582,7 @@ function _scopeReport_() {
 function datPhamVi(mode) {
   if (mode !== 'off' && mode !== 'log' && mode !== 'enforce') throw new Error('datPhamVi("off" | "log" | "enforce")');
   PropertiesService.getScriptProperties().setProperty('scopeMode', mode);
+  try { sbPublishAcl_(); } catch (eAcl) {}
   return xemPhamVi();
 }
 function xemPhamVi() { var m = _scopeMode_(); Logger.log('Che do pham vi khach (lookup/donOrdersByPhone/cskhDetail): ' + m + '. Bat theo thu tu off -> log (xem xemLogPhamVi vai ngay) -> enforce.'); return m; }

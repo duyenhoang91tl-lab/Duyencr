@@ -28,7 +28,7 @@ html.ev-boot #empty-view .ev-spin{display:flex}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/00-tokens.css?v=20261114b"><!-- R1: mã thiết kế --ui-* (chỉ thêm biến, chưa đổi giao diện); PHẢI nạp trước 01-base -->
-<link rel="stylesheet" href="css/01-base.css?v=20261128k1">
+<link rel="stylesheet" href="css/01-base.css?v=20261129a">
 <link rel="stylesheet" href="css/02-style.css?v=20261126a">
 </head>
 <body>
@@ -168,6 +168,67 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <option value="4">T4</option><option value="5">T5</option><option value="6">T6</option>
           <option value="7">T7</option><option value="8">T8</option><option value="9">T9</option>
           <option value="10">T10</option><option value="11">T11</option><option value="12">T12</option>
+        </select>
+      </div>
+    </div>
+    <div class="adv-section">
+      <div class="adv-section-label">⏰ Giờ đặt hàng (lọc theo giờ trong ngày)</div>
+      <div class="adv-date-row">
+        <span style="font-size:11px;color:var(--muted)">Từ giờ</span>
+        <select class="ymf-sel" id="ymf-hour-from" onchange="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="0">0:00</option>
+          <option value="1">1:00</option>
+          <option value="2">2:00</option>
+          <option value="3">3:00</option>
+          <option value="4">4:00</option>
+          <option value="5">5:00</option>
+          <option value="6">6:00</option>
+          <option value="7">7:00</option>
+          <option value="8">8:00</option>
+          <option value="9">9:00</option>
+          <option value="10">10:00</option>
+          <option value="11">11:00</option>
+          <option value="12">12:00</option>
+          <option value="13">13:00</option>
+          <option value="14">14:00</option>
+          <option value="15">15:00</option>
+          <option value="16">16:00</option>
+          <option value="17">17:00</option>
+          <option value="18">18:00</option>
+          <option value="19">19:00</option>
+          <option value="20">20:00</option>
+          <option value="21">21:00</option>
+          <option value="22">22:00</option>
+          <option value="23">23:00</option>
+        </select>
+        <span style="font-size:11px;color:var(--muted)">đến giờ</span>
+        <select class="ymf-sel" id="ymf-hour-to" onchange="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="0">0:00</option>
+          <option value="1">1:00</option>
+          <option value="2">2:00</option>
+          <option value="3">3:00</option>
+          <option value="4">4:00</option>
+          <option value="5">5:00</option>
+          <option value="6">6:00</option>
+          <option value="7">7:00</option>
+          <option value="8">8:00</option>
+          <option value="9">9:00</option>
+          <option value="10">10:00</option>
+          <option value="11">11:00</option>
+          <option value="12">12:00</option>
+          <option value="13">13:00</option>
+          <option value="14">14:00</option>
+          <option value="15">15:00</option>
+          <option value="16">16:00</option>
+          <option value="17">17:00</option>
+          <option value="18">18:00</option>
+          <option value="19">19:00</option>
+          <option value="20">20:00</option>
+          <option value="21">21:00</option>
+          <option value="22">22:00</option>
+          <option value="23">23:00</option>
         </select>
       </div>
     </div>
@@ -524,63 +585,6 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <span style="font-size:11px;color:var(--hint)">–</span>
         <input class="ymf-date" type="date" id="ymf-date-to" onchange="document.getElementById('ymf-quick').value='custom';applyFilters()" title="Đến ngày">
         <button class="ymf-clear-date" id="ymf-clear-date" onclick="clearDateFilter()" title="Xóa lọc ngày" style="display:none">✕</button>
-        <span class="ymf-sep">|</span>
-        <span class="ymf-label">⏰ Giờ</span>
-        <select class="ymf-sel" id="ymf-hour-from" onchange="applyFilters()">
-          <option value="">Từ giờ</option>
-          <option value="0">0:00</option>
-          <option value="1">1:00</option>
-          <option value="2">2:00</option>
-          <option value="3">3:00</option>
-          <option value="4">4:00</option>
-          <option value="5">5:00</option>
-          <option value="6">6:00</option>
-          <option value="7">7:00</option>
-          <option value="8">8:00</option>
-          <option value="9">9:00</option>
-          <option value="10">10:00</option>
-          <option value="11">11:00</option>
-          <option value="12">12:00</option>
-          <option value="13">13:00</option>
-          <option value="14">14:00</option>
-          <option value="15">15:00</option>
-          <option value="16">16:00</option>
-          <option value="17">17:00</option>
-          <option value="18">18:00</option>
-          <option value="19">19:00</option>
-          <option value="20">20:00</option>
-          <option value="21">21:00</option>
-          <option value="22">22:00</option>
-          <option value="23">23:00</option>
-        </select>
-        <span style="font-size:11px;color:var(--hint)">–</span>
-        <select class="ymf-sel" id="ymf-hour-to" onchange="applyFilters()">
-          <option value="">Đến giờ</option>
-          <option value="0">0:00</option>
-          <option value="1">1:00</option>
-          <option value="2">2:00</option>
-          <option value="3">3:00</option>
-          <option value="4">4:00</option>
-          <option value="5">5:00</option>
-          <option value="6">6:00</option>
-          <option value="7">7:00</option>
-          <option value="8">8:00</option>
-          <option value="9">9:00</option>
-          <option value="10">10:00</option>
-          <option value="11">11:00</option>
-          <option value="12">12:00</option>
-          <option value="13">13:00</option>
-          <option value="14">14:00</option>
-          <option value="15">15:00</option>
-          <option value="16">16:00</option>
-          <option value="17">17:00</option>
-          <option value="18">18:00</option>
-          <option value="19">19:00</option>
-          <option value="20">20:00</option>
-          <option value="21">21:00</option>
-          <option value="22">22:00</option>
-          <option value="23">23:00</option>
-        </select>
          <button class="btn sm" id="adv-filter-btn" onclick="openAdvModal()" title="Bộ lọc nâng cao">
            ⚙ Lọc nâng cao
          </button>
@@ -963,7 +967,8 @@ window.addEventListener('load',function(){var s=document.createElement('script')
       <div class="dp-name" id="dp-name"></div>
       <div class="dp-meta" id="dp-meta"></div>
     </div>
-    <button class="close-btn" onclick="closeDp()">✕</button>
+    <button class="close-btn" id="dp-full-btn" onclick="toggleDpFull()" title="Phóng to toàn màn hình" aria-label="Phóng to toàn màn hình">⛶</button>
+  <button class="close-btn" onclick="closeDp()">✕</button>
   </div>
   <div class="dp-tabs">
     <div class="dp-tab active" onclick="switchDpTab('care',this)">Chăm sóc</div>
@@ -979,11 +984,11 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/96-ui-dialogs.js?v=20261127a"></script><!-- hop thoai thong nhat: ghi de window.alert (khong chan, xep hang, Esc/Enter dong); lui ve cu: localStorage ome_native_alert=1 -->
 <script src="js/97-write-guard.js?v=20261126a"></script>
-<script src="js/01-fn-splitmulti.js?v=20261126b"></script>
+<script src="js/01-fn-splitmulti.js?v=20261129a"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
 <script src="js/03-fn-refreshopendptab.js?v=20261126b"></script>
-<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261117a"></script>
-<script src="js/05-fn-saveeditphone.js?v=20261128k1"></script>
+<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261129a"></script>
+<script src="js/05-fn-saveeditphone.js?v=20261129b"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 
 <!-- ASSIGN DATA MODAL -->
@@ -1064,10 +1069,10 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/08-fn-invalidatefiltercache.js?v=20261127a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261127a"></script>
-<script src="js/11-fn-srload.js?v=20261128c"></script>
-<script src="js/12-fn-rendersalesreporttabe.js?v=20261128a"></script>
+<script src="js/11-fn-srload.js?v=20261128cxz"></script>
+<script src="js/12-fn-rendersalesreporttabe.js?v=20261128b"></script>
 <script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261128a"></script>
-<script src="js/14-fn-aasplit.js?v=20261128c"></script>
+<script src="js/14-fn-aasplit.js?v=20261129d1"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
 <script src="js/16-main-currentuser.js?v=20261121a"></script>
 
@@ -1271,7 +1276,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 </div>
 
 <link rel="stylesheet" href="css/04-style.css?v=20261126a">
-<link rel="stylesheet" href="css/05-sidenav.css?v=20261128d">
+<link rel="stylesheet" href="css/05-sidenav.css?v=20261129b">
 <link rel="stylesheet" href="css/06-pro.css?v=20261128d">
 <link rel="stylesheet" href="css/07-teamchat.css?v=20261115g">
 <link rel="stylesheet" href="css/08-kho.css?v=20261115g">
@@ -1284,7 +1289,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <link rel="stylesheet" href="css/13-shell.css?v=20261019c">
 <link rel="stylesheet" href="css/14-qrpills.css?v=20261126a">
 <link rel="stylesheet" href="css/15-mobile.css?v=20261128d">
-<link rel="stylesheet" href="css/16-mobile-list.css?v=20261128b">
+<link rel="stylesheet" href="css/16-mobile-list.css?v=20261129a">
 <link rel="stylesheet" href="css/17-reports-pro.css?v=20261128a">
 <link rel="stylesheet" href="css/18-list-pro.css?v=20261103a">
 <link rel="stylesheet" href="css/19-theme-sunset.css?v=20261105b"><!-- bảng màu hồng hoàng hôn (chỉ chế độ sáng); gỡ = xoá dòng này -->
@@ -1800,15 +1805,15 @@ function openBcLogModal(phone){
 <script src="js/42-fn-homesummary.js?v=20261128a"></script>
 <script src="js/43-fn-uxtools.js?v=20261115g"></script>
 <script src="js/30-fn-teamanalysis.js?v=20261116a"></script>
-<script src="js/29-sidenav.js?v=20261128d"></script>
+<script src="js/29-sidenav.js?v=20261129b"></script>
 <script src="js/31-fn-orgoverview.js?v=20261128a"></script>
 <script src="js/32-fn-furesult.js?v=20261115g"></script>
 <script src="js/33-fn-tierconfig.js?v=20261126a"></script>
-<script src="js/33-pro-profile.js?v=20261126a"></script>
+<script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261126a"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
 <script src="js/38-pro-dock.js?v=20261118b"></script>
-<script src="js/39-fn-notify.js?v=20261020a"></script>
+<script src="js/39-fn-notify.js?v=20261129c"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
 <script src="js/42-fn-socialchat.js?v=20261116a"></script>
@@ -1817,14 +1822,14 @@ function openBcLogModal(phone){
 <script src="js/43-teamchat.js?v=20261101a"></script>
 <script src="js/40-main-restorenav.js?v=20261126a"></script>
 <script src="js/43-fn-viewstate.js?v=20261126a"></script>
-<script src="js/46-fn-kho.js?v=20261126a"></script>
+<script src="js/46-fn-kho.js?v=20261129b"></script>
 <script src="js/47-staff-profile.js?v=20261126p"></script>
 <script src="js/48-filter-presets.js?v=20261110a"></script>
 <script src="js/48-pro-chatinfo.js?v=20261115h"></script>
 <script src="js/49-pro-discuss.js?v=20261126a"></script>
 <script src="js/50-split-orders.js?v=20261116a"></script>
 <script src="js/50-person-tags.js?v=20261115g"></script>
-<script src="js/51-demo-guard.js?v=20261127d"></script>
+<script src="js/51-demo-guard.js?v=20261127e"></script>
 <script src="js/52-fn-salematch.js?v=20261126a"></script>
 <script src="js/53-fn-promo-engine.js?v=20261126a"></script>
 <script src="js/54-fn-promo-admin.js?v=20261115g"></script>
@@ -1833,9 +1838,9 @@ function openBcLogModal(phone){
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
 <script src="js/57-viettat.js?v=20261116a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
-<script src="js/59-conn-diag.js?v=20261128b"></script>
+<script src="js/59-conn-diag.js?v=20261129c"></script>
 <script src="js/59-report-drill.js?v=20261115g"></script>
-<script src="js/60-team-bonus.js?v=20261127b"></script>
+<script src="js/60-team-bonus.js?v=20261128a"></script>
 <script src="js/61-recon-export.js?v=20261105b"></script>
 <script src="js/62-sale-channel-periods.js?v=20261102h"></script>
 <script src="js/63-fn-saleincome.js?v=20261126a"></script>
@@ -1879,13 +1884,19 @@ function openBcLogModal(phone){
 <script src="js/99-acct-pk-normalize.js?v=20261127a"></script><!-- XUAT DOANH THU B cả team/từng sale, hàm dựng file; gỡ = xoá dòng này + js/99 + 1 dòng menu trong js/13 -->
 <script src="js/99-b-export-sale-ui.js?v=20261126a"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
 <script src="js/99-c-loyalty-card.js?v=20261127b"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
-<script src="js/99-d-crm-order.js?v=20261128m1"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
-<script src="js/99-d-crm-orders.js?v=20261128m2"></script><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
+<script src="js/99-d-crm-order.js?v=20261129f"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
+<script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
+<script src="js/99-d-crm-orders.js?v=20261129e"></script><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261128a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
-<script src="js/100-b-kenh-create.js?v=20261128a"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->
+<script src="js/100-b-kenh-create.js?v=20261129a"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->
+<script src="js/100-c-kenh-detail.js?v=20261128a"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
+<script src="js/100-d-kenh-tasks.js?v=20261129a"></script><!-- DON CAC KENH B5/8: cong viec trong don (GAS kenhTaskSave/kenhTaskDone); nap SAU js/100-c; go = xoa dong nay + file js -->
+<script src="js/100-e-kenh-comments.js?v=20261129a"></script><!-- DON CAC KENH B6/8: thao luan trong don (GAS kenhComment); nap SAU js/100-c; go = xoa dong nay + file js -->
+<script src="js/100-f-kenh-files.js?v=20261129a"></script><!-- DON CAC KENH B7/8: anh/tep dinh kem (GAS kenhUpload/kenhAttach); nap SAU js/100-e; go = xoa dong nay + file js -->
+<script src="js/101-kenh-flow-config.js?v=20261129a"></script><!-- Luong len don B1b: Settings → Luong len don (admin chon bo phan tham gia tung giai doan; phong lay tu Phong ban) -->
 <script src="js/99-e-crm-card-benefit.js?v=20261128a"></script><!-- Muc 9 buoc 9c-2: quyen loi the (VIP 5% / Super VIP 10% / mien ship) tu dien o man Tao don, goi GAS loyaltyBenefitQuote; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
-<script src="js/99-f-crm-order-pos-tags.js?v=20261128a"></script><!-- Tao don: gan the Pos cho o NV cham soc + Marketer; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
-<script src="js/99-g-order-from-profile.js?v=20261128b"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
+<script src="js/99-f-crm-order-pos-tags.js?v=20261129a"></script><!-- Tao don: gan the Pos cho o NV cham soc + Marketer; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
+<script src="js/99-g-order-from-profile.js?v=20261129a"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
 <script src="js/100-assign-customers.js?v=20261126a"></script><!-- SDT duoc chia luon co trong Danh sach KH; nap SAU js/07 va js/89; go = xoa dong nay -->
 <script src="js/99-e-select-search.js?v=20261127a"></script><!-- o chon (dropdown) co o go tim nhanh cho MOI <select>; go = xoa dong nay + file js; tat khan cap: localStorage ome_native_select=1 -->
 <script src="js/101-salary-lcb.js?v=20261128a"></script><!-- LUONG CO BAN Sale Offline theo % KPI + ngay cong admin nhap tay (Bao cao F, menu gear); go = xoa dong nay + muc menu trong js/13 -->

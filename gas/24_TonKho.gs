@@ -253,20 +253,25 @@ function tonKhoImport_(data) {
   if (!items.length) return jsonOut_({ error: 'Khong co dong nao de nhap.' });
   if (items.length > TONKHO_IMPORT_MAX_) return jsonOut_({ error: 'Qua nhieu dong (toi da ' + TONKHO_IMPORT_MAX_ + ').' });
   return _khoWithLock_(function () {
-    var L = _tonkhoLoad_(), now = _khoNowIso_(), user = g.user.username, why = String(data.lyDo || '').trim() || ('Nhap Excel (' + mode + ')');
+    return jsonOut_(_tonkhoImportApply_(g.kho.id, items, mode, g.user.username, String(data.lyDo || '').trim() || ('Nhap Excel (' + mode + ')')));
+  });
+}
+// Loi nhap hang loat (PHAI goi trong _khoWithLock_). Dung chung: nhap Excel tu web va lay tu link Drive.
+function _tonkhoImportApply_(khoId, items, mode, user, why) {
+    var L = _tonkhoLoad_(), now = _khoNowIso_();
     var skipped = [], seenCode = {}, created = 0, updated = 0, unchanged = 0, dupInFile = 0, logs = [], newRows = [], dirtyRows = {};
     items.forEach(function (x, n) {
       var code = _tonkhoCode_(x && x.maHang), q = _khoNum_(x && x.ton);
       if (!code) { skipped.push({ n: n + 1, reason: 'thieu ma hang' }); return; }
       if (isNaN(q)) { skipped.push({ n: n + 1, maHang: code, reason: 'so luong khong hop le' }); return; }
-      var key = _tonkhoKey_(g.kho.id, code);
+      var key = _tonkhoKey_(khoId, code);
       if (seenCode[key]) { dupInFile++; skipped.push({ n: n + 1, maHang: code, reason: 'trung ma trong file (giu dong dau)' }); return; }
       seenCode[key] = true;
       var pos = L.idx[key], name = String((x && x.tenHang) || '').trim();
       if (pos === undefined) {
         var target = q;   // ma moi: 'set' va 'add' deu bat dau tu so trong file
         if (target < 0) { skipped.push({ n: n + 1, maHang: code, reason: 'ton am' }); return; }
-        var nit = { khoId: g.kho.id, maHang: code, tenHang: name, ton: target, minTon: null, updatedAt: now, updatedBy: user, ver: 1 };
+        var nit = { khoId: khoId, maHang: code, tenHang: name, ton: target, minTon: null, updatedAt: now, updatedBy: user, ver: 1 };
         L.idx[key] = L.items.length; nit.row = 0; L.items.push(nit); newRows.push(nit); created++;
         logs.push({ khoId: nit.khoId, maHang: code, tenHang: name, user: user, loai: 'import', before: null, after: target, delta: target, lyDo: why });
         return;
@@ -280,8 +285,7 @@ function tonKhoImport_(data) {
     Object.keys(dirtyRows).forEach(function (r) { L.sh.getRange(Number(r), 1, 1, TONKHO_HEADERS.length).setValues([_tonkhoItemToRow_(dirtyRows[r])]); });
     if (newRows.length) L.sh.getRange(L.sh.getLastRow() + 1, 1, newRows.length, TONKHO_HEADERS.length).setValues(newRows.map(_tonkhoItemToRow_));
     _tonkhoLog_(logs);
-    return jsonOut_({ ok: true, mode: mode, total: items.length, created: created, updated: updated, unchanged: unchanged, duplicatesInFile: dupInFile, skipped: skipped.slice(0, 50), skippedCount: skipped.length });
-  });
+    return { ok: true, mode: mode, total: items.length, created: created, updated: updated, unchanged: unchanged, duplicatesInFile: dupInFile, skipped: skipped.slice(0, 50), skippedCount: skipped.length };
 }
 
 
@@ -571,4 +575,221 @@ function tonKhoTruDonGoTrigger() {
   Logger.log('Da go trigger tru ton.');
 }
 function tonKhoTruDonXemTruocTay() { Logger.log(JSON.stringify(_tkdRun_({ apply: false }), null, 2)); }
+
+// ── TON KHO: LAY SO TON TU LINK DRIVE (Duyen 29/11/2026: "kho san xuat lay truc tiep tu link"; o "Cuoi ky" TRONG = 0) ──
+// File .xlsx Pos "Tong hop ton kho" (hoac Google Sheet) tren Drive. Link luu o KhoCauHinh khoa 'link:<khoId>' — KHONG ghi link vao code (repo cong khai).
+// Dong bo = dat ton DUNG theo file. Tu cap nhat (trigger moi gio) CHI ghi khi du lieu file DOI (so dau van tay) => giua 2 lan sua file, so CRM da tru / sua tay giu nguyen.
+// Chot an toan (_tkLinkGuard_): khong co dong, qua nua o trong, ten kho trong file khac kho, file thieu qua nua mat hang dang co => KHONG ghi gi.
+// POST tonKhoLink {khoId, op: info|preview|sync|off, link, auto}: doi link / bat-tat tu cap nhat = admin; xem + lay theo link da luu = leader kho.
+var TKLINK_TICK_FN_ = 'tonKhoLinkTick';
+var TKLINK_MAX_BLANK_ = 0.5;
+var TKLINK_MAX_BYTES_ = 10 * 1024 * 1024;
+
+function _tkLinkId_(s) {
+  var t = String(s == null ? '' : s).trim(), m;
+  if (/^[A-Za-z0-9_-]{25,}$/.test(t)) return t;
+  if (!/^https:\/\/(docs|drive)\.google\.com\//i.test(t)) return '';
+  m = t.match(/\/d\/([A-Za-z0-9_-]{20,})/) || t.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+  return m ? m[1] : '';
+}
+function _tkLinkNorm_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function _tkXmlText_(s) {
+  return String(s || '').replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(Number(d)); })
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+}
+function _tkXmlRuns_(xml) {   // ghep chu cua moi <t> (bo phien am <rPh>)
+  var x = String(xml || '').replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, ''), re = /<(?:\w+:)?t(?:\s[^>]*?)?(?<!\/)>([\s\S]*?)<\/(?:\w+:)?t>/g, m, out = '';
+  while ((m = re.exec(x))) out += m[1];
+  return _tkXmlText_(out);
+}
+function _tkXmlAttr_(attrs, name) { var m = String(attrs || '').match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"')); return m ? m[1] : ''; }
+// files = { 'xl/...xml': noi dung } cua 1 file .xlsx -> mang dong (nhu sheet_to_json header:1) cua sheet DAU TIEN theo thu tu trong workbook.
+function _tkXlsxRows_(files) {
+  var path = 'xl/worksheets/sheet1.xml', first = String(files['xl/workbook.xml'] || '').match(/<(?:\w+:)?sheet\b([^>]*?)\/?>/);
+  var rid = first ? _tkXmlAttr_(first[1], 'r:id') : '', re = /<Relationship\b([^>]*?)\/?>/g, m;
+  while (rid && (m = re.exec(String(files['xl/_rels/workbook.xml.rels'] || '')))) {
+    if (_tkXmlAttr_(m[1], 'Id') !== rid) continue;
+    var t = _tkXmlAttr_(m[1], 'Target').replace(/^\//, ''); path = t.indexOf('xl/') === 0 ? t : 'xl/' + t; break;
+  }
+  var sheet = files[path]; if (!sheet) throw new Error('Không đọc được sheet đầu tiên trong file Excel.');
+  var shared = [], reS = /<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g;
+  while ((m = reS.exec(String(files['xl/sharedStrings.xml'] || '')))) shared.push(_tkXmlRuns_(m[1]));
+  var rows = [], reR = /<(?:\w+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g, r;
+  while ((r = reR.exec(sheet))) {
+    var ri = (parseInt(_tkXmlAttr_(r[1], 'r'), 10) || rows.length + 1) - 1, row = [], reC = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, col = 0;
+    if (ri > 100000) throw new Error('File Excel quá lớn.');
+    while ((c = reC.exec(r[2] || ''))) {
+      var ref = _tkXmlAttr_(c[1], 'r').match(/^[A-Z]+/);
+      if (ref) { col = 0; for (var k = 0; k < ref[0].length; k++) col = col * 26 + ref[0].charCodeAt(k) - 64; col--; }
+      var type = _tkXmlAttr_(c[1], 't'), body = c[2] || '', vm = body.match(/<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/), v = vm ? _tkXmlText_(vm[1]) : '', val;
+      if (type === 'inlineStr') val = _tkXmlRuns_(body);
+      else if (!vm) val = /<(?:\w+:)?f\b/.test(body) ? '#CHUA_TINH' : '';   // cong thuc chua co ket qua: KHONG coi la trong (tranh dua ton ve 0)
+      else if (type === 's') val = shared[Number(v)] || '';
+      else if (type === 'str' || type === 'e' || type === 'b' || type === 'd') val = v;
+      else val = v === '' ? '' : Number(v);
+      row[col] = val; col++;
+    }
+    for (var j = 0; j < row.length; j++) if (row[j] === undefined) row[j] = '';
+    while (rows.length < ri) rows.push([]);
+    rows[ri] = row;
+  }
+  return rows;
+}
+// Cung quy tac voi _tkParseSheet cua web (js/46): tim dong tieu de "Ma hang" + "Cuoi ky"; o ton TRONG = 0.
+function _tkLinkParse_(rows) {
+  var h = -1, cMa = -1, cTen = -1, cTon = -1, cKho = -1;
+  for (var i = 0; i < Math.min(rows.length, 30) && h < 0; i++) {
+    var r = rows[i] || [], ma = -1, ton = -1, ten = -1, kho = -1;
+    for (var c = 0; c < r.length; c++) {
+      var t = _tkLinkNorm_(r[c]);
+      if (/^ma (hang|sp|san pham|hang hoa)$|^ma$/.test(t)) ma = c;
+      else if (/^ten (hang|san pham|hang hoa)$/.test(t)) ten = c;
+      else if (/cuoi ky|^ton cuoi|^ton kho$|^ton$|^so luong$/.test(t)) ton = ton < 0 ? c : ton;
+      else if (/^ten kho$|^kho$/.test(t)) kho = c;
+    }
+    if (ma >= 0 && ton >= 0) { h = i; cMa = ma; cTen = ten; cTon = ton; cKho = kho; }
+  }
+  if (h < 0) return { error: 'Không thấy dòng tiêu đề có "Mã hàng" và "Cuối kỳ" ở sheet đầu tiên.' };
+  var items = [], khos = {}, blank = 0;
+  for (var j = h + 1; j < rows.length; j++) {
+    var row = rows[j] || [], code = String(row[cMa] == null ? '' : row[cMa]).trim();
+    if (!code || /^(tong|cong|total)\b/i.test(_tkLinkNorm_(code))) continue;
+    if (cKho >= 0 && row[cKho]) khos[String(row[cKho]).trim()] = true;
+    var q = row[cTon];
+    if (q == null || String(q).trim() === '') { q = 0; blank++; }
+    items.push({ maHang: code, tenHang: cTen >= 0 ? String(row[cTen] == null ? '' : row[cTen]).trim() : '', ton: q });
+  }
+  return { items: items, khos: Object.keys(khos), blank: blank };
+}
+function _tkLinkGuard_(p, kho, existing) {
+  if (p.error) return p.error;
+  if (!p.items.length) return 'File không có dòng hàng nào — không cập nhật.';
+  if (p.blank / p.items.length > TKLINK_MAX_BLANK_) return 'File có ' + p.blank + '/' + p.items.length + ' dòng trống số tồn (quá nửa) — có thể chưa điền xong nên không cập nhật.';
+  var other = p.khos.filter(function (n) { return _tkLinkNorm_(n) !== _tkLinkNorm_(kho.name); });
+  if (other.length) return 'File ghi kho "' + other.slice(0, 3).join(', ') + '" khác kho "' + kho.name + '" — không cập nhật.';
+  if (existing.length >= 20) {
+    var inFile = {}; p.items.forEach(function (x) { inFile[_tonkhoCode_(x.maHang).toUpperCase()] = 1; });
+    var hit = existing.filter(function (x) { return inFile[_tonkhoCode_(x.maHang).toUpperCase()]; }).length;
+    if (hit < existing.length * 0.5) return 'File chỉ có ' + hit + '/' + existing.length + ' mặt hàng đang có trong kho — kiểm tra lại link, không cập nhật.';
+  }
+  return '';
+}
+function _tkLinkPlan_(p, existing) {
+  var by = {}, seen = {}, o = { total: p.items.length, blank: p.blank, created: 0, changed: 0, unchanged: 0, invalid: 0, toZero: 0, notInFile: 0, samples: [] };
+  existing.forEach(function (x) { by[_tonkhoCode_(x.maHang).toUpperCase()] = x; });
+  p.items.forEach(function (x) {
+    var key = _tonkhoCode_(x.maHang).toUpperCase(), q = _khoNum_(x.ton), it = by[key];
+    if (seen[key]) { o.invalid++; return; }
+    seen[key] = 1;
+    if (isNaN(q) || q < 0) { o.invalid++; return; }
+    if (!it) { o.created++; return; }
+    if (it.ton === q) { o.unchanged++; return; }
+    o.changed++; if (q === 0) o.toZero++;
+    if (o.samples.length < 10) o.samples.push({ maHang: it.maHang, before: it.ton, after: q });
+  });
+  o.notInFile = Object.keys(by).filter(function (k) { return !seen[k]; }).length;
+  return o;
+}
+function _tkLinkHash_(items) {   // dau van tay du lieu file (khong phu thuoc thu tu dong / dinh dang)
+  var s = items.map(function (x) { return _tonkhoCode_(x.maHang).toUpperCase() + '\u0001' + String(x.ton) + '\u0001' + x.tenHang; }).sort().join('\u0002'), h = 2166136261;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return items.length + '-' + h.toString(16);
+}
+function _tkLinkRead_(fileId) {
+  var blob = null;
+  try {
+    var f = DriveApp.getFileById(fileId);
+    if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') return SpreadsheetApp.openById(fileId).getSheets()[0].getDataRange().getValues();
+    blob = f.getBlob();
+  } catch (e) {}
+  if (!blob) {   // file chia se "ai co link" nhung tai khoan chay script chua mo bao gio
+    var res = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId), { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) blob = res.getBlob();
+  }
+  if (!blob) throw new Error('Không mở được file. Chia sẻ file cho tài khoản chạy CRM (hoặc "Ai có đường liên kết đều xem được").');
+  var b = blob.getBytes();
+  if (b.length > TKLINK_MAX_BYTES_) throw new Error('File quá lớn (trên 10 MB).');
+  if (!(b.length > 4 && b[0] === 80 && b[1] === 75)) throw new Error('Link không trả về file Excel (.xlsx) — kiểm tra quyền xem của file.');
+  var files = {};
+  Utilities.unzip(blob.setContentType('application/zip')).forEach(function (part) {
+    var n = part.getName();
+    if (/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^\/]+\.xml)$/.test(n)) files[n] = part.getDataAsString('UTF-8');
+  });
+  return _tkXlsxRows_(files);
+}
+function _tkLinkCfgAll_() {
+  var sh = getSheet_(SH_KHOCFG, KHOCFG_HEADERS), last = sh.getLastRow(), out = {};
+  if (last >= 2) sh.getRange(2, 1, last - 1, 2).getValues().forEach(function (r) {
+    var k = String(r[0] || ''); if (k.indexOf('link:') !== 0) return;
+    try { var v = JSON.parse(r[1] || '{}'); if (v && typeof v === 'object') out[k.slice(5)] = v; } catch (e) {}
+  });
+  return out;
+}
+function _tkLinkCfgSet_(khoId, cfg) { _tkdCfgSet_('link:' + khoId, JSON.stringify(cfg)); }
+// Doc file (ngoai khoa) roi kiem tra + ghi so ton + ghi cau hinh trong CUNG 1 khoa. tick = chay tu cap nhat; setup(cfg) = chinh cau hinh khi lay tay.
+// Tra { ok, result, cfg } | { ok, same } | { error } | { busy: response }.
+function _tkLinkRun_(kho, fileId, user, tick, setup) {
+  var p;
+  try { p = _tkLinkParse_(_tkLinkRead_(fileId)); } catch (e) { p = { error: String(e && e.message || e) }; }
+  var hash = p.error ? '' : _tkLinkHash_(p.items), out = null;
+  var busy = _khoWithLock_(function () {
+    var cfg = _tkLinkCfgAll_()[kho.id] || {}, now = _khoNowIso_();
+    if (tick && (!cfg.auto || cfg.fileId !== fileId)) { out = { ok: true, same: true }; return null; }   // vua bi tat / doi link
+    if (tick && hash && cfg.hash === hash) { cfg.checkedAt = now; cfg.error = ''; _tkLinkCfgSet_(kho.id, cfg); out = { ok: true, same: true }; return null; }
+    var existing = readTonKho_(kho.id), why = _tkLinkGuard_(p, kho, existing);
+    if (why) { if (tick) { cfg.checkedAt = now; cfg.error = why; _tkLinkCfgSet_(kho.id, cfg); } out = { error: why }; return null; }
+    var plan = _tkLinkPlan_(p, existing), r = _tonkhoImportApply_(kho.id, p.items, 'set', user, 'Lấy từ link Drive');
+    if (setup) setup(cfg);
+    cfg.fileId = fileId; cfg.hash = hash; cfg.at = cfg.checkedAt = now; cfg.by = user; cfg.error = '';
+    cfg.result = { total: r.total, created: r.created, updated: r.updated, unchanged: r.unchanged, blank: p.blank, skipped: r.skippedCount, toZero: plan.toZero, notInFile: plan.notInFile };
+    _tkLinkCfgSet_(kho.id, cfg);
+    out = { ok: true, result: cfg.result, cfg: cfg };
+    return null;
+  });
+  return out || { busy: busy };
+}
+function _tkLinkTrigger_() {   // co kho bat tu cap nhat -> dam bao co 1 trigger moi gio; khong con -> go
+  var all = _tkLinkCfgAll_(), want = Object.keys(all).some(function (k) { return all[k].auto; });
+  var have = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === TKLINK_TICK_FN_; });
+  if (want && !have.length) ScriptApp.newTrigger(TKLINK_TICK_FN_).timeBased().everyHours(1).create();
+  if (!want) have.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+}
+function tonKhoLinkTick() {
+  var all = _tkLinkCfgAll_();
+  Object.keys(all).forEach(function (id) {
+    var c = all[id], kho = _khoById_(id);
+    if (c.auto && c.fileId && kho && kho.active) _tkLinkRun_(kho, c.fileId, TKD_SYSTEM_USER_, true);
+  });
+}
+function _tkLinkInfo_(c) { c = c || {}; return { link: c.link || '', auto: !!c.auto, at: c.at || '', by: c.by || '', checkedAt: c.checkedAt || '', result: c.result || null, error: c.error || '' }; }
+function tonKhoLink_(data) {
+  var g = _khoGate_(data, 'manage'); if (g.err) return g.err;
+  var op = String(data.op || 'info'), admin = g.level === 'admin', id = g.kho.id, cfg = _tkLinkCfgAll_()[id] || {};
+  if (op === 'info') return jsonOut_({ ok: true, info: _tkLinkInfo_(cfg) });
+  if (op === 'off') {
+    if (!admin) return jsonOut_({ error: 'Chỉ admin mới bật/tắt tự cập nhật.', code: 'FORBIDDEN' });
+    return _khoWithLock_(function () { var c = _tkLinkCfgAll_()[id] || {}; c.auto = false; _tkLinkCfgSet_(id, c); try { _tkLinkTrigger_(); } catch (e) {} return jsonOut_({ ok: true, info: _tkLinkInfo_(c) }); });
+  }
+  if (op !== 'preview' && op !== 'sync') return jsonOut_({ error: 'Thao tác không hợp lệ.' });
+  var link = String(data.link || '').trim() || cfg.link || '', fileId = _tkLinkId_(link);
+  if (!fileId) return jsonOut_({ error: link ? 'Link không đúng. Dán link Google Drive / Google Sheet của file tồn kho.' : 'Kho này chưa có link. Admin dán link rồi bấm xem trước.' });
+  if (!admin && fileId !== cfg.fileId) return jsonOut_({ error: 'Chỉ admin mới đổi link.', code: 'FORBIDDEN' });
+  if (op === 'preview') {
+    var p; try { p = _tkLinkParse_(_tkLinkRead_(fileId)); } catch (e) { return jsonOut_({ error: String(e && e.message || e) }); }
+    if (p.error) return jsonOut_({ error: p.error });
+    var existing = readTonKho_(id);
+    return jsonOut_({ ok: true, preview: _tkLinkPlan_(p, existing), blocked: _tkLinkGuard_(p, g.kho, existing) });
+  }
+  var run = _tkLinkRun_(g.kho, fileId, g.user.username, false, function (c) {
+    if (admin) { c.link = link; if (data.auto !== undefined) c.auto = data.auto === true; }
+  });
+  if (run.busy) return run.busy;
+  if (!run.ok) return jsonOut_({ error: run.error });
+  var warning = '';
+  try { _tkLinkTrigger_(); } catch (e) {
+    warning = 'Đã cập nhật số tồn nhưng chưa bật được tự cập nhật: ' + (e && e.message || e);
+    _khoWithLock_(function () { var c = _tkLinkCfgAll_()[id] || {}; c.auto = false; _tkLinkCfgSet_(id, c); run.cfg = c; return null; });
+  }
+  return jsonOut_({ ok: true, result: run.result, info: _tkLinkInfo_(run.cfg), warning: warning });
+}
 

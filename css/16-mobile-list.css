@@ -99,3 +99,10 @@
 }
 #tab-list > .col-toggle-bar{display:none;}
 body.cols-open #tab-list > .col-toggle-bar{display:flex;}
+
+/* ═══ HÀNG 6 Ô THỐNG KÊ KHÁCH CHỈ HIỆN Ở MÀN CÓ NGHĨA (2026-11-29, Duyên giao Claude tự quyết) ═══
+   NGUYÊN NHÂN GỐC: .stats-row (KH hợp lệ/VIP/Thân thiết/Tiềm năng/Lịch hôm nay/Quá hạn) mặc định hiện ở MỌI tab, chỉ ẩn ở Tổng quan (ov-mode) và Báo cáo (rpt-mode) → nằm
+   phía trên Cấu hình, Công việc, Data của tôi… nơi số khách vô nghĩa, làm người mới rối. Nay ẩn mặc định; hiện khi: Danh sách KH mở thanh Tổng quan (lov-open),
+   hoặc đang ở Lịch gọi/Quá hạn (body.stats-ok, js/05 _lovSync_). Nếu có đường mở tab nào không qua switchTab thì class có thể cũ → rơi về hành vi cũ, không mất dữ liệu. */
+.stats-row{display:none;}
+body.stats-ok .stats-row,body.lov-on-list.lov-open .stats-row{display:flex;}
