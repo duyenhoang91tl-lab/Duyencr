@@ -508,15 +508,18 @@ function _loadAcctSplit_() {
     var sheetEx = pack.mode === 'onl' ? pack.rows.filter(function(rw) { return rw.code && rw.sales.length && rw.tong > 0; }).map(function(rw) {
       return { line: rw.sheet + '#' + rw.line, kenh: rw.kenh, sales: rw.sales, coc: rw.coc, tong: rw.tong, chenh: rw.chenh, code: rw.code, confirmed: true, extra: true, tyle: rw.tyle, sheet: rw.sheet };
     }) : [];
-    // Gop bang chia bo sung cua CRM: dong bo sung THAY cac dong cung ma trong file ke toan (khop ca khi khac nam /2026); bang CRM (Settings) thang tab onl neu cung ma.
-    var crmEx = _loadAcctExtra_(), crmNy = {};
-    crmEx.forEach(function(rw) { crmNy[_acctCodeNoYear_(rw.code)] = true; });
-    // Mac dinh lay theo KE TOAN; admin luu dong trong CRM thi DE len (Duyen chot lai 2026-11-16). out.crmOverrides = ma dang de len dong ke toan (de giao dien bao 'dang de len ke toan').
-    var ktNy = {}; out.crmOverrides = [];
+    // UU TIEN (Duyen chot 2026-11-29, DAO LAI luat 16/11): FILE KE TOAN (tab onl + dong da xac nhan) > bang CRM (acctSplitExtra) > ghep Base.
+    // Ke toan co dong cua don => dung dong ke toan (admin sua truc tiep tren link file; CRM doc lai sau <= 300 s hoac bam "Doc lai file ke toan"). Dong CRM cung ma bi "che" (khong co tac dung) —
+    // out.crmShadowed = cac ma do (de giao dien bao "file ke toan dang duoc uu tien"). Don CHUA co dong ke toan van dung bang CRM nhu cu. (Khop ma bo nam: 17T10 ~ 17T10/2026.)
+    var crmEx = _loadAcctExtra_(), ktNy = {}; out.crmShadowed = [];
     sheetEx.forEach(function(rw) { ktNy[_acctCodeNoYear_(rw.code)] = true; });
     rowsRaw.forEach(function(rw) { if (rw.code && rw.confirmed) ktNy[_acctCodeNoYear_(rw.code)] = true; });
-    crmEx.forEach(function(rw) { if (ktNy[_acctCodeNoYear_(rw.code)] && out.crmOverrides.indexOf(rw.code) === -1) out.crmOverrides.push(rw.code); });
-    var exRows = sheetEx.filter(function(rw) { return !crmNy[_acctCodeNoYear_(rw.code)]; }).concat(crmEx);
+    var crmKeep = crmEx.filter(function(rw) {
+      if (!ktNy[_acctCodeNoYear_(rw.code)]) return true;
+      if (out.crmShadowed.indexOf(rw.code) === -1) out.crmShadowed.push(rw.code);
+      return false;
+    });
+    var exRows = sheetEx.concat(crmKeep);
     out.exCount = exRows.length; out.exByCode = {}; out.exByCodeNoYear = {};
     if (exRows.length) {
       var exNy = {};

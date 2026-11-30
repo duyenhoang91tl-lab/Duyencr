@@ -65,8 +65,33 @@ B = run([don('999T10/2026', 'anhtrinh1995', 1000000)], ALL);
 ok(g(B, 'anhtrinh1995') === 1000000 && g(B, 'quaySale') === 0, 'tab "quầy t10" KHONG doc: 999T10 giu theo Pos');
 B = run([don('777T10/2026', 'anhtrinh1995', 2000000)], ALL);
 ok(g(B, 'anhtrinh1995') === 2000000 && B.totalGiaTri === 2000000, 'dong onl thieu tong (777T10) bi bo qua, don KHONG bi mat doanh thu');
+// ── UU TIEN 2026-11-29 (Duyen chot, DAO LAI luat 16/11): FILE KE TOAN (tab onl) > bang CRM (acctSplitExtra) > ghep Base ──
 B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000)], ALL, [{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }]);
-ok(g(B, 'huyenmaii1990') === 1000000 && g(B, 'ninhnga99') === 0, 'bang CRM (acctSplitExtra) thang tab onl khi cung ma');
+ok(g(B, 'huyenmaii1990') === 3350000 && g(B, 'ninhnga99') === 14058000 && B.totalGiaTri === 17408000, 'file ke toan (tab onl) CO dong cua don => UU TIEN hon bang CRM cung ma (CRM bi che)');
+B = run([don('17T10', 'ninhnga99, huyenmaii1990', 17332000)], ALL, [{ code: '17T10', sales: ['huyenmaii1990'], tong: 1000000 }]);
+ok(g(B, 'huyenmaii1990') === 3350000 && g(B, 'ninhnga99') === 14058000, 'khop ma bo nam: CRM "17T10" van bi che boi file "17T10/2026"');
+B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000)], ALL, [{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 0 }]);
+ok(g(B, 'ninhnga99') === 14058000 && B.totalGiaTri === 17408000, 'CRM ghi tong 0 (bo don) cung bi che neu file ke toan co dong cua don');
+B = run([don('888T10/2026', 'ninhnga99', 3000000)], ALL, [{ code: '888T10/2026', sales: ['huyenmaii1990'], tong: 2000000 }]);
+ok(g(B, 'huyenmaii1990') === 2000000 && g(B, 'ninhnga99') === 0, 'don CHUA co dong trong file ke toan => van dung bang CRM nhu cu');
+B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000), don('888T10/2026', 'ninhnga99', 3000000)], ALL, [{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }, { code: '888T10/2026', sales: ['huyenmaii1990'], tong: 2000000 }]);
+ok(g(B, 'ninhnga99') === 14058000 && g(B, 'huyenmaii1990') === 3350000 + 2000000, '2 don cung luc: don co trong file theo ke toan, don chua co theo CRM');
+// crmShadowed: giao dien biet ma CRM nao dang bi file ke toan che
+SHEETS = ALL; EXTRA = JSON.stringify([{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }, { code: '888T10/2026', sales: ['x'], tong: 5 }]); vm.runInContext('_acctExtraMemo_ = null;', ctx);
+const AS = J(vm.runInContext('_loadAcctSplit_()', ctx));
+ok(JSON.stringify(AS.crmShadowed) === JSON.stringify(['17T10/2026']), 'crmShadowed = chi cac ma CRM bi file ke toan che: ' + JSON.stringify(AS.crmShadowed));
+// legacy (khong co tab onl): dong ke toan DA XAC NHAN > CRM; dong CHUA xac nhan thi CRM (admin) van thay
+const LEG_OK = [mkSheet('Sheet1', [HEAD.concat(['Xác nhận'])].concat([[1, 'Fb', 'ninhnga99', '', 5000000, '', '17T10/2026', '', 'x']]))], LEG_NO = [mkSheet('Sheet1', [HEAD.concat(['Xác nhận'])].concat([[1, 'Fb', 'ninhnga99', '', 5000000, '', '17T10/2026', '', '']]))];
+B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000)], LEG_OK, [{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }]);
+ok(g(B, 'ninhnga99') === 5000000 && g(B, 'huyenmaii1990') === 0, 'legacy: dong ke toan DA XAC NHAN > CRM');
+B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000)], LEG_NO, [{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }]);
+ok(g(B, 'huyenmaii1990') === 1000000 && g(B, 'ninhnga99') === 0, 'legacy: dong ke toan CHUA xac nhan => bang CRM cua admin van duoc dung');
+// ADMIN "Doc lai file ke toan": xoa cache 300 s + doc lai ngay, tra so dong tung tab
+const removed = []; ctx.CacheService = { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {}, removeAll: ks => removed.push.apply(removed, ks) }) };
+SHEETS = ALL; EXTRA = JSON.stringify([{ code: '17T10/2026', sales: ['huyenmaii1990'], tong: 1000000 }, { code: '888T10/2026', sales: ['x'], tong: 5000 }]); vm.runInContext('_acctExtraMemo_ = null;', ctx);
+let RF = J(vm.runInContext('acctSplitRefresh_({}, { role: "admin" })', ctx));
+ok(RF.ok && removed.indexOf('acct_split_v3_n') >= 0 && JSON.stringify(RF.sheets) === JSON.stringify(['onl T10', 'onl T11']) && RF.perSheet['onl T10'] === 8 && RF.perSheet['onl T11'] === 1 && RF.crmRows === 1 && JSON.stringify(RF.shadowed) === JSON.stringify(['17T10/2026']), 'admin: xoa cache acct_split_v3 + doc lai ngay, tra so dong CO HIEU LUC tung tab (T10 8 = 9 dong tru dong 777T10 thieu tong, T11 1), dong CRM con hieu luc 1, ma bi che: ' + JSON.stringify(RF));
+RF = J(vm.runInContext('acctSplitRefresh_({}, { role: "sale" })', ctx)); ok(!RF.ok && RF.code === 'FORBIDDEN', 'khong phai admin: bi tu choi');
 B = run([don('17T10/2026', 'ninhnga99, huyenmaii1990', 17332000)], [mkSheet('Sheet1', [HEAD.concat(['Xác nhận'])].concat([[1, 'Fb', 'ninhnga99', '', 5000000, '', '17T10/2026', '', 'x']]))]);
 ok(g(B, 'ninhnga99') === 5000000, 'khong co tab onl => doc tab dau tien nhu cu (legacy)');
 console.log(fails ? 'FAILED ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
