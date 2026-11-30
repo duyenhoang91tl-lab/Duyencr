@@ -4,8 +4,9 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } console.log('OK   ' + m); };
 // ── server (GAS) ──
-const g = { normPhone_: p => String(p).replace(/\D/g, '').replace(/^84/, '0') };
-vm.createContext(g); vm.runInContext(fs.readFileSync(path.join(root, 'gas/35_CrmOrder.gs'), 'utf8'), g);
+// hàm SĐT THẬT trích từ gas_v13.js (không dùng bản giả: _crmOrderNormalize_ nay kiểm SĐT hợp lệ)
+const g = {};
+vm.createContext(g); require('./_gas-fn').load(g, ['normPhone_', 'isValidVnPhone_']); vm.runInContext(fs.readFileSync(path.join(root, 'gas/35_CrmOrder.gs'), 'utf8'), g);
 // ── web ──
 let posts = [], reply = null;
 const els = {}; const fakeEl = id => (els[id] = els[id] || { id, innerHTML: '', style: {}, textContent: '' });
@@ -40,6 +41,14 @@ ok(/số điện thoại/.test(w._coValidate(S([itm(1, 1)], { phone: '09' }))), 
 ok(/chưa có sản phẩm/.test(w._coValidate(S([]))), 'don rong bi chan');
 ok(/số lượng/.test(w._coValidate(S([itm(0, 1)]))), 'SL 0 bi chan');
 ok(w._coValidate(S([itm(1, 1000)])) === '', 'don hop le qua');
+// SĐT hợp lệ kiểu server: nạp hàm THẬT isValidVnPhone từ js/05 (khi chưa có hàm này thì chỉ kiểm độ dài như cũ)
+{ const src = fs.readFileSync(path.join(root, 'js/05-fn-saveeditphone.js'), 'utf8'), i = src.indexOf('function isValidVnPhone('); let d = 0, k = src.indexOf('{', i), e = k;
+  for (; e < src.length; e++) { if (src[e] === '{') d++; else if (src[e] === '}' && --d === 0) break; }
+  vm.runInContext(src.slice(i, e + 1), w);
+  ok(/không hợp lệ/.test(w._coValidate(S([itm(1, 1000)], { phone: '0123456789' }))), 'SĐT sai đầu số bị chặn sớm ở web');
+  ok(/không hợp lệ/.test(w._coValidate(S([itm(1, 1000)], { phone: '0943028399999' }))), 'SĐT quá dài bị chặn sớm ở web');
+  ok(/nhận hàng không hợp lệ/.test(w._coValidate(S([itm(1, 1000)], { recvPhone: '12345678' }))), 'SĐT nhận hàng sai bị chặn sớm');
+  ok(w._coValidate(S([itm(1, 1000)], { phone: '0943028399', recvPhone: '' })) === '' && w._coValidate(S([itm(1, 1000)], { phone: '+84943028399' })) === '', 'SĐT hợp lệ / để trống nhận hàng vẫn qua'); }
 const P = w._coPayload(S([{ name: ' Lac ', qty: '2', price: '100000', note: ' x ' }], { custName: ' An ', freeShip: true }));
 ok(P.items[0].name === 'Lac' && P.items[0].qty === 2 && P.items[0].price === 100000 && P.custName === 'An' && P.freeShip === true, 'payload lam sach chuoi/so');
 // 4) render

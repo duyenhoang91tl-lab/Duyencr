@@ -34,6 +34,17 @@ function _crmStatusCheck_(from, to, note) {
 var CRM_ORDER_MAX_ITEMS_ = 60;
 function _crmNum_(v) { var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
 function _crmStr_(v, max) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, '').slice(0, max || 200); }
+// Đọc số NGHIÊM NGẶT cho đơn CRM (khác _crmNum_ là cái nuốt mọi ký tự lạ: "1.500.000" → 0đ, "2,5" → 25 mà không báo gì).
+// Nhận: số, chuỗi số thường ("1500000", "12.5"), chuỗi nghìn kiểu Việt ("1.500.000"); rỗng/null → 0. Còn lại (có dấu phẩy, chữ, vô cực…) → NaN để báo lỗi.
+function _crmNumStrict_(v) {
+  if (v == null) return 0;
+  if (typeof v === 'number') return isFinite(v) ? v : NaN;
+  var t = String(v).replace(/^\s+|\s+$/g, '');
+  if (t === '') return 0;
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+}
+var CRM_ORDER_MAX_QTY_ = 9999, CRM_ORDER_MAX_PRICE_ = 1000000000, CRM_ORDER_MAX_TOTAL_ = 100000000000;   // chặn gõ thừa số 0 (đơn lớn nhất hợp lý: 100 tỷ)
 // Giảm giá của 1 dòng/đơn: type 'pct' (0-100%) hoặc 'amt' (đồng); luôn trong [0, base].
 function _crmDiscount_(base, type, value) {
   var v = Math.max(0, _crmNum_(value)); base = Math.max(0, base);
@@ -45,32 +56,43 @@ function _crmOrderNormalize_(raw) {
   raw = raw || {};
   var phone = normPhone_(String(raw.phone || ''));
   if (!phone) return { error: 'Thieu so dien thoai khach.' };
+  if (!isValidVnPhone_(phone)) return { error: 'So dien thoai khach khong hop le (can so di dong Viet Nam 10 so).' };
+  if (String(raw.recvPhone || '').trim() && !isValidVnPhone_(normPhone_(String(raw.recvPhone)))) return { error: 'So dien thoai nhan hang khong hop le (can so di dong Viet Nam 10 so).' };
+  var bad = function (label, v) { return isNaN(_crmNumStrict_(v)) ? 'Gia tri ' + label + ' khong hop le (chi nhap so).' : ''; };
+  var eNum = bad('giam gia don', raw.discValue) || bad('phi ship', raw.shipFee) || bad('phu thu', raw.surcharge) || bad('da chuyen khoan', raw.paid);
+  if (eNum) return { error: eNum };
   var src = raw.items; if (!src || !src.length) return { error: 'Don chua co san pham.' };
   if (src.length > CRM_ORDER_MAX_ITEMS_) return { error: 'Don co qua nhieu dong san pham (toi da ' + CRM_ORDER_MAX_ITEMS_ + ').' };
   var items = [], gross = 0, itemDiscount = 0, qty = 0, taxTotal = 0;
   for (var i = 0; i < src.length; i++) {
-    var it = src[i] || {}, q = Math.floor(_crmNum_(it.qty)), price = Math.round(_crmNum_(it.price));
+    var it = src[i] || {};
+    var eIt = bad('so luong dong ' + (i + 1), it.qty) || bad('don gia dong ' + (i + 1), it.price) || bad('giam gia dong ' + (i + 1), it.discValue) || bad('thue dong ' + (i + 1), it.taxPct);
+    if (eIt) return { error: eIt };
+    var q = Math.floor(_crmNumStrict_(it.qty)), price = Math.round(_crmNumStrict_(it.price));
     var name = _crmStr_(it.name, 200), code = _crmStr_(it.code, 60);
     if (!name && !code) return { error: 'Dong san pham ' + (i + 1) + ' thieu ten/ma.' };
     if (!(q >= 1)) return { error: 'Dong san pham ' + (i + 1) + ': so luong phai >= 1.' };
     if (price < 0) return { error: 'Dong san pham ' + (i + 1) + ': don gia am.' };
-    var line = q * price, dType = String(it.discType || '') === 'pct' ? 'pct' : 'amt', dVal = Math.max(0, _crmNum_(it.discValue));
+    if (q > CRM_ORDER_MAX_QTY_) return { error: 'Dong san pham ' + (i + 1) + ': so luong qua lon (toi da ' + CRM_ORDER_MAX_QTY_ + '), kiem tra lai.' };
+    if (price > CRM_ORDER_MAX_PRICE_) return { error: 'Dong san pham ' + (i + 1) + ': don gia qua lon (toi da ' + CRM_ORDER_MAX_PRICE_ + 'd), kiem tra lai.' };
+    var line = q * price, dType = String(it.discType || '') === 'pct' ? 'pct' : 'amt', dVal = Math.max(0, _crmNumStrict_(it.discValue));
     var dis = _crmDiscount_(line, dType, dVal);
-    var taxPct = Math.min(100, Math.max(0, _crmNum_(it.taxPct))), tax = Math.round((line - dis) * taxPct / 100);
+    var taxPct = Math.min(100, Math.max(0, _crmNumStrict_(it.taxPct))), tax = Math.round((line - dis) * taxPct / 100);
     items.push({ code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis });
     gross += line; itemDiscount += dis; qty += q; taxTotal += tax;
   }
   var afterItems = gross - itemDiscount;
-  var orderDiscount = _crmDiscount_(afterItems, raw.discType, raw.discValue);
+  var orderDiscount = _crmDiscount_(afterItems, raw.discType, _crmNumStrict_(raw.discValue));
   var freeShip = raw.freeShip === true || raw.freeShip === 'true' || raw.freeShip === 1;
-  var shipFee = freeShip ? 0 : Math.max(0, Math.round(_crmNum_(raw.shipFee)));
-  var surcharge = Math.max(0, Math.round(_crmNum_(raw.surcharge)));
+  var shipFee = freeShip ? 0 : Math.max(0, Math.round(_crmNumStrict_(raw.shipFee)));
+  var surcharge = Math.max(0, Math.round(_crmNumStrict_(raw.surcharge)));
   // Kích thước kiện (dài×rộng×cao, cm) → chuỗi 'LxWxH' (rỗng nếu không nhập gì); 'Chỉ thu phí nếu hoàn' chỉ là CỜ ghi nhận (KHÔNG đổi tiền cần thu — chờ Duyên xác nhận cách tính).
   var dm = [raw.dimL, raw.dimW, raw.dimH].map(function (v) { return Math.min(9999, Math.max(0, Math.round(_crmNum_(v) * 10) / 10)); });
   var dims = (dm[0] || dm[1] || dm[2]) ? dm.join('x') : '';
   var shipOnlyIfReturn = !freeShip && (raw.shipOnlyIfReturn === true || raw.shipOnlyIfReturn === 'true' || raw.shipOnlyIfReturn === 1);
   var total = afterItems + taxTotal - orderDiscount + shipFee + surcharge;
-  var paid = Math.max(0, Math.round(_crmNum_(raw.paid)));
+  if (total > CRM_ORDER_MAX_TOTAL_ || shipFee > CRM_ORDER_MAX_PRICE_ || surcharge > CRM_ORDER_MAX_PRICE_) return { error: 'Tong don qua lon (toi da ' + CRM_ORDER_MAX_TOTAL_ + 'd), kiem tra lai so luong/don gia/phi.' };
+  var paid = Math.max(0, Math.round(_crmNumStrict_(raw.paid)));
   var tags = raw.tags; if (Object.prototype.toString.call(tags) === '[object Array]') tags = tags.map(function (t) { return _crmStr_(t, 60); }).filter(String).join(', ');
   return { order: {
     source: _crmStr_(raw.source, 60), warehouse: _crmStr_(raw.warehouse, 60), saleName: _crmStr_(raw.saleName, 80), packerName: _crmStr_(raw.packerName, 80),
@@ -141,11 +163,14 @@ function _crmCanSee_(sc, o) {
   for (var i = 0; i < names.length; i++) { var n = names[i].trim(); if (n && (sc.keys[_normTxt_(n)] || sc.keys[_scopeNameKey_(n)])) return true; }
   return false;
 }
+// Tài khoản CHỈ XEM (vai trò gốc 'viewer', vd CEO/Giám đốc) không được lên/đổi đơn: chặn Ở SERVER (ẩn tab trên web không đủ, gọi thẳng API vẫn qua được).
+function _crmReadOnlyErr_(a) { return _roleBase_(a.user.role) === 'viewer' ? jsonOut_({ ok: false, error: 'Tai khoan chi xem, khong duoc len/doi don.', code: 'FORBIDDEN' }) : null; }
 function crmOrderDoPost_(action, d) {
   if (action === 'crmOrderStatus') return crmOrderStatusDoPost_(d);
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
+    var roErr = _crmReadOnlyErr_(a); if (roErr) return roErr;
     var n = _crmOrderNormalize_(d && d.order); if (n.error) return jsonOut_({ ok: false, error: n.error });
     var isDemoU = String(a.user.role || '') === 'demo';   // don thu: khong dung/tich diem, ghi chu [TEST]
     if (isDemoU) { d.pointsUse = 0; n.order.note = '[TEST - tai khoan test] ' + String(n.order.note || ''); }

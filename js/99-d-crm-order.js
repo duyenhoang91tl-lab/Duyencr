@@ -78,6 +78,9 @@ function _coPhoneKey(v){ var p = String(v || '').replace(/\D/g, ''); return p.le
 function _coValidate(o){
   var ph = String(o.phone || '').replace(/\D/g, '');
   if (ph.length < 9) return 'Nhập số điện thoại khách (ít nhất 9 số).';
+  if (typeof isValidVnPhone === 'function' && !isValidVnPhone(ph)) return 'Số điện thoại khách không hợp lệ — cần số di động Việt Nam 10 số (vd 0943028399).';   // cùng luật server (isValidVnPhone_); báo sớm khỏi chờ máy chủ
+  var rph = String(o.recvPhone || '').replace(/\D/g, '');
+  if (rph && typeof isValidVnPhone === 'function' && !isValidVnPhone(rph)) return 'Số điện thoại nhận hàng không hợp lệ — cần số di động Việt Nam 10 số.';
   if (!(o.items || []).length) return 'Đơn chưa có sản phẩm — tìm và bấm vào sản phẩm để thêm.';
   for (var i = 0; i < o.items.length; i++){
     var it = o.items[i];

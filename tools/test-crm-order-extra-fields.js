@@ -7,7 +7,8 @@ const root = path.join(__dirname, '..');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } console.log('OK   ' + m); };
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 // server
-const g = { normPhone_: p => String(p).replace(/\D/g, '').replace(/^84/, '0') }; vm.createContext(g); vm.runInContext(rd('gas/35_CrmOrder.gs'), g);
+// hàm SĐT THẬT trích từ gas_v13.js (không dùng bản giả: _crmOrderNormalize_ nay kiểm SĐT hợp lệ)
+const g = {}; vm.createContext(g); require('./_gas-fn').load(g, ['normPhone_', 'isValidVnPhone_']); vm.runInContext(rd('gas/35_CrmOrder.gs'), g);
 // web tạo đơn (+ picker)
 const els = {}; const el = id => (els[id] = els[id] || { id, innerHTML: '', style: {}, textContent: '', disabled: false, checked: true, parentNode: { style: {} } });
 const w = { gsUrl: 'https://gs/exec', currentUser: { name: 'Hoa' }, registerExtraTab: () => {}, toast: () => {}, confirm: () => true,

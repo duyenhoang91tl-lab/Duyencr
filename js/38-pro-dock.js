@@ -589,7 +589,7 @@ async function proSalesBLoad_(from, to, deps){
   var d = await fetchB('salesReportB', { dateFrom:from, dateTo:to });
   if (!d || d.error) return { ok:false, error: errFn() || (d && d.error) || 'Không tải được Báo cáo B — thử lại.' };
   var store = null;
-  try { var ds = await fetchB('storeCaseReport', { dateFrom:from, dateTo:to }); if (ds && ds.ok!==false && !ds.error) store = ds; } catch(e){ /* đơn quầy lỗi/thiếu quyền: B vẫn tính doanh thu Pos như cũ */ }
+  try { var ds = await fetchB('storeCaseReport', { dateFrom:from, dateTo:to, noAcct:'1' }); if (ds && ds.ok!==false && !ds.error) store = ds; } catch(e){ /* đơn quầy lỗi/thiếu quyền: B vẫn tính doanh thu Pos như cũ */ }
   var B = proSalesBBuild_(d, store, from, to);
   cache[key] = { t:Date.now(), B:B };
   return { ok:true, B:B };

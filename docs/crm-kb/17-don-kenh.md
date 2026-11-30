@@ -25,7 +25,7 @@ Backend: khối `36_CrmStage` cuối `gas_v13.js` (test `test-kenh-gas.js`). Tes
 - Sửa / chuyển giai đoạn / giao việc / gắn tệp: admin · người tạo · Sale bán · người còn việc CHƯA xong trong đơn.
 - Thất bại bắt buộc lý do; đơn Hoàn thành / Thất bại chỉ admin mở lại.
 - Đánh dấu việc xong / mở lại: người được giao, người tạo việc, admin.
-- Sửa / xoá việc: người tạo việc, admin. Việc đã xong phải mở lại mới sửa được; xoá là xoá hẳn dòng (lịch sử còn trong bình luận hệ thống). Đổi người được giao → chuông cho người mới. Mã việc = mốc thời gian tạo (không cấp lại mã đã xoá).
+- Sửa / xoá việc: người tạo việc, admin. Việc đã xong phải mở lại mới sửa được; xoá là xoá hẳn dòng (lịch sử còn trong bình luận hệ thống). Đổi người được giao → chuông cho người mới. Mã việc = mốc thời gian tạo (không cấp lại mã đã xoá). Riêng việc Check tiền tự động (`kind=money`): không sửa; chỉ admin xoá và chỉ khi còn chờ (đã check thì bấm Bỏ xác nhận trước); khi check xong dùng chuông "kế toán đã check tiền", không gửi `kenh_done`.
 - Chuông: việc vừa chuyển sang xong → người giao việc, người tạo đơn, Sale bán, người theo dõi (không báo lại nếu bấm Xong trên việc đã xong, không báo khi mở lại); giao việc → người được giao; bình luận → người tạo, Sale, người theo dõi, người còn việc mở + người được @tag. Không tự báo mình, không báo người không xem được đơn.
 
 ## Bẫy

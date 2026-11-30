@@ -68,6 +68,22 @@ const { makeKenhWorld } = require('./kenh-test-world');
   const t3 = (await W.post('kenhTaskSave', { id, task: { title: 'Việc mới' } }, 'hoa')).task.id;
   ok(t3 !== tid && t3 !== t2 && !(await W.post('kenhTaskDone', { taskId: t2, done: true }, 'hoa')).ok, 'mã việc đã xoá không cấp lại: màn hình cũ bấm Xong không trúng việc mới');
   ok((await W.post('kenhTaskEdit', { id, taskId: t3, task: { title: 'Admin sửa' } }, 'sep')).ok, 'admin sửa được việc người khác tạo');
+  // ── việc "Check tiền" tự động (kind=money): Sale tạo đơn KHÔNG được sửa / xoá / tự xác nhận ──
+  Object.assign(W.server.ctx, { kenhFlowRead_: () => ({ moneyDept: 'ketoan' }), _kenhDeptUsers_: () => [{ username: 'mai', name: 'Mai' }], readDeptList_: () => [] });
+  const mo = (await W.post('kenhSave', { refKey: 'rm', order: { phone: '0900000003', kenh: 'Page HT3', saleName: 'Hoa', product: 'X', phanLoai: 'Cọc trước', total: 900000, deposit: 100000, transferImages: ['https://x/ck.jpg'] } }, 'hoa')).order.id;
+  const mt = W.server.get('kenhOrder', { id: mo }).tasks.filter(t => t.kind === 'money')[0];
+  ok(mt && mt.createdBy === 'hoa' && mt.assignee === 'mai', 'đơn có ảnh CK: tự có việc Check tiền, người tạo là Sale');
+  const mid = mt.id, mpost = (a, extra, u) => W.post(a, Object.assign({ id: mo, taskId: mid }, extra), u);
+  ok((await mpost('kenhTaskEdit', { task: { title: 'x', assignee: 'hoa' } }, 'hoa')).code === 'FORBIDDEN' && (await mpost('kenhTaskDelete', {}, 'hoa')).code === 'FORBIDDEN' && (await mpost('kenhTaskDone', { done: true }, 'hoa')).code === 'FORBIDDEN', 'máy chủ chặn Sale sửa (đổi người nhận) / xoá / tự xác nhận việc Check tiền');
+  ok(!(await mpost('kenhTaskEdit', { task: { title: 'x' } }, 'sep')).ok, 'việc Check tiền: admin cũng không sửa tay');
+  W.as('hoa'); await w._knOpenDetail(mo); ok(!/_kntEdit\(|_kntDel\(/.test(modal().innerHTML), 'Sale không thấy nút Sửa / Xoá trên việc Check tiền');
+  W.as('sep'); await w._knOpenDetail(mo); ok(/_kntDel\(/.test(modal().innerHTML) && !/_kntEdit\(/.test(modal().innerHTML), 'admin chỉ thấy nút Xoá khi còn chờ check');
+  await W.post('kenhMoneyOk', { id: mo, ok: true }, 'mai'); W.as('sep'); await w._knOpenDetail(mo);
+  ok(!/_kntDel\(/.test(modal().innerHTML) && /Bo xac nhan/.test((await mpost('kenhTaskDelete', {}, 'sep')).error), 'đã check tiền: không xoá được (bỏ xác nhận trước) → đơn không mất dấu');
+  ok(!W.server.sheets.Notifications.rows.some(r => r[3] === 'kenh_done' && String(r[5]) === mo), 'check tiền dùng chuông riêng "kế toán đã check tiền", không báo trùng');
+  await W.post('kenhMoneyOk', { id: mo, ok: false }, 'mai');
+  ok((await mpost('kenhTaskDelete', {}, 'sep')).ok && !W.server.get('kenhOrder', { id: mo }).tasks.length, 'còn chờ check: admin xoá được');
+  W.as('hoa'); await w._knOpenDetail(id);
   // thứ tự
   const s = w._kntSort([{ id: 'a', status: 'done', doneAt: 5 }, { id: 'b', status: 'open', createdAt: 1 }, { id: 'c', status: 'open', dueAt: 100, createdAt: 2 }, { id: 'd', status: 'done', doneAt: 9 }]).map(x => x.id).join('');
   ok(s === 'cbda', 'xếp: việc mở có hạn → không hạn → đã xong (mới trước)');

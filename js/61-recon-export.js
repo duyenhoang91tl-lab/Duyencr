@@ -295,7 +295,7 @@ async function exportReconAll_(){
     toast('⏳ Đang tải Báo cáo L (khách qua cửa hàng) cho file đối soát…');
     var dL = null, lErr = '';
     try {
-      dL = await _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, fresh: '1', sale: (_srState.bSale || []).join(',') });
+      dL = await _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, fresh: '1', acctFresh: '1', sale: (_srState.bSale || []).join(',') });
       if (!dL) lErr = _srState.lastFetchError || 'không có phản hồi';
     } catch (eL){ lErr = (eL && eL.message) || String(eL); }
     var info = { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, filters: (typeof _srBFilterDesc_ === 'function') ? _srBFilterDesc_() : [], at: new Date().toLocaleString('vi-VN'),
