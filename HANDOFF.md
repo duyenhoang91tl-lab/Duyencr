@@ -1,5 +1,10 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — SỐ ĐO THẬT BÁO CÁO L/E (storeCaseReport) + ĐO THÊM 2 BƯỚC) — CODE XONG (GAS tự deploy)
+- SỐ ĐO THẬT Duyên chạy `xemThoiGianStoreCase` (tháng này, 100 dòng, 4 tab KT): L đầy đủ (bỏ mọi cache) tổng 9164 ms = trang cửa hàng 2647 + file KT 2340 + phần còn lại ~4177; L có cache KT 2183 ms (KT 12 ms từ cache); E noAcct 1880 ms (cửa hàng 316, còn lại ~1564). KẾT LUẬN: ở khoảng 1 tháng GAS chỉ mất ≤ 9 s (xa mức 55 s của trình duyệt) → nếu vẫn treo thì nghi KHOẢNG NGÀY RỘNG (nhiều tháng/cả năm), hoặc đường mạng/Cloudflare Worker, không phải đọc file KT nữa.
+- PHẦN "CÒN LẠI" 1,5–4 s nghi là `readDonChiTiet_()` (đọc sheet đơn Pos/DT Tổng) + `_storeCaseBuildCtx_` → đã thêm `timing.posMs` và `timing.ctxMs` (và `xemThoiGianStoreCase` in ra). CHƯA tối ưu gì thêm (không đoán). Phiên "tối ưu chung" đang sửa đọc lặp DT Tổng cho các báo cáo khác — đừng làm trùng.
+- ⏳ CHỜ Duyên: (a) chạy lại `xemThoiGianStoreCase` sau khi GAS deploy, gửi dòng log (giờ có posMs/ctxMs); (b) cho biết bấm L/E với khoảng ngày nào thì treo + màn hình hiện gì.
+
 ## 2026-11-30 (phiên "tối ưu chung" — KPI PANCAKE, BƯỚC 2: đo thời gian từng đoạn) — CODE XONG (GAS tự deploy; CHỜ số đo thật)
 - ✅ ĐÃ XONG: `buildKpiReport_` trả thêm `perf` (ms RIÊNG từng đoạn: docDonDtTong, vongLapDon, ngayCoPancake, bcTuongTac, bcSdt, bcTag, ghepPageSale, danhDauPhongKD, nhomVaMkt, soatNguonDuLieu, tong, kèm số đơn đọc/trong kỳ) + hàm chạy tay `xemThoiGianKpiPancake()`. Không đổi cách tính: 26 lượt báo cáo trên dữ liệu giả ra như trước, tools/test-*.js không thêm lỗi.
 - ĐANG LÀM: bước 3 — thêm kiểm trong `tools/test-report-speed.js`.

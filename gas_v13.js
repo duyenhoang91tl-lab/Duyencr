@@ -19821,7 +19821,7 @@ function buildStoreCaseReport_(filters) {
   });
 
   // 2) Don Pos khop SDT + ngay (1 luot qua sheet "dữ liệu đơn", cung nguon Bao cao B/ke toan)
-  var posRows = readDonChiTiet_();
+  var tPos0 = Date.now(); var posRows = readDonChiTiet_(); var tPos = Date.now() - tPos0;   // doc sheet don Pos (DT Tong) — buoc nghi la phan 'con lai' ~1.5-4s
   var posByKey = {}, posNameSet = {};
   for (var i = 0; i < posRows.length; i++) {
     var pr = posRows[i];
@@ -19836,7 +19836,7 @@ function buildStoreCaseReport_(filters) {
     if (wanted[key]) (posByKey[key] = posByKey[key] || []).push({ pr: pr, ymd: ymdP });
   }
 
-  var ctx = _storeCaseBuildCtx_(posNameSet);
+  var tCtx0 = Date.now(); var ctx = _storeCaseBuildCtx_(posNameSet); var tCtx = Date.now() - tCtx0;
   // TEAM CUA TUNG SALE (Duyen 2026-11-26, Bao cao B "Theo Team Sale" thieu phan 30% don quay): moi phan chia gan kem TEN TEAM
   // (cung bo giai quyet team voi Bao cao B: _makeTeamResolver_) de client gop dung team, khong phai tu doan team phia web.
   var teamOfStoreSale_ = null;
@@ -20009,7 +20009,7 @@ function buildStoreCaseReport_(filters) {
     ok: true, sheetId: sheet.sheetId, sheetName: sheet.sheetName, dateFrom: from, dateTo: to, sharePct: Math.round(share * 1000) / 10,
     rows: outRows, bySale: bySale, totals: totals, dataQuality: dq,
     unresolved: Object.keys(unresolved).map(function(k) { return unresolved[k]; }),
-    timing: { sheetMs: tSheet, acctMs: tAcct, acctFromCache: acctFromCache, acctSkipped: skipAcct, acctTabs: (acct.tabs || []).length, rows: sheet.rows.length, totalMs: Date.now() - tStart },
+    timing: { sheetMs: tSheet, posMs: tPos, ctxMs: tCtx, acctMs: tAcct, acctFromCache: acctFromCache, acctSkipped: skipAcct, acctTabs: (acct.tabs || []).length, rows: sheet.rows.length, totalMs: Date.now() - tStart },
     acctCheck: skipAcct ? { ok: true, skipped: true, tabs: [], soMa: 0, summary: acctSum, missing: [], lech: [], sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ } : { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
                  sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ },
     note: 'Nguồn đơn: Pos ("dữ liệu đơn", cùng nguồn Báo cáo B). Doanh thu chia = giá trị sau giảm giá × ' + Math.round(share * 100) + '% (nhiều Sale chia đều); Sale đã có thẻ trên đơn Pos được coi là đơn trùng (bỏ qua).'
