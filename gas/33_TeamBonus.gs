@@ -81,13 +81,14 @@ function _tbMonthEnd_(ym) { var q = ym.split('-'); return ym + '-' + _tbPad_(new
 function _tbFmtDm_(ymd) { var q = ymd.split('-'); return q[2] + '/' + q[1]; }
 // Doi sale: [{name, group, aliases}] (online/offline trong saleChannels, moi nguoi 1 dong) + memberOf[tenChuanHoa] = ten dai dien.
 function _tbTeam_() {
-  var chan = _csJsonSetting_('saleChannels', {}), id = _salePersonIdentity_(), team = [], seen = {}, memberOf = {};
+  var chan = _csJsonSetting_('saleChannels', {}), id = _salePersonIdentity_(), team = [], seen = {}, memberOf = {}, aliasSrc = null;
+  try { aliasSrc = _expandAliasSources_(); } catch (eSrc) {}   // nap 3 nguon alias 1 LAN cho ca doi (truoc day moi thanh vien nap lai)
   if (!chan || typeof chan !== 'object') chan = {};
   Object.keys(chan).forEach(function (n) {
     var g = String(chan[n] || '');
     if (g !== 'online' && g !== 'offline') return;
     var k = id.key(n); if (!k || seen[k]) return; seen[k] = 1;
-    var al = id.members(n); try { al = al.concat(_expandSaleFilterWithPancakeAliases_([n])); } catch (e) {}
+    var al = id.members(n); try { al = al.concat(_expandSaleFilterWithPancakeAliases_([n], aliasSrc)); } catch (e) {}
     var m = { name: String(n).trim(), group: g, aliases: al };
     team.push(m);
     al.concat([n]).forEach(function (a) { var ak = _normTxt_(a); if (ak && !memberOf[ak]) memberOf[ak] = m.name; });
@@ -156,8 +157,11 @@ function _tbTierFor_(tiers, v) { var hit = null; (tiers || []).forEach(function 
 // Phan THUONG (cache 10 phut; thang da qua cache lau hon). Nhat ky phat doc truc tiep, khong qua cache.
 function _tbComputeRewards_(month, cfg) {
   var today = _vnYmd_(new Date()), from = month + '-01', mEnd = _tbMonthEnd_(month), to = mEnd < today ? mEnd : today;
-  var team = _tbTeam_(), dtRows = readDTTong_(true), out = { daily: [], weekly: [], monthly: null, team: team.list.map(function (m) { return { name: m.name, group: m.group }; }) };
-  var dc = _tbDailyCounts_(dtRows, from, to, team.memberOf, cfg);
+  var _pf = { t0: Date.now() };   // perf: moc TICH LUY ms (xem xemThoiGianTeamBonus)
+  var team = _tbTeam_(); _pf.doiSale = Date.now() - _pf.t0;
+  var dtRows = readDTTong_(true); _pf.docBase = Date.now() - _pf.t0; _pf.soDongBase = dtRows.length;
+  var out = { daily: [], weekly: [], monthly: null, team: team.list.map(function (m) { return { name: m.name, group: m.group }; }) };
+  var dc = _tbDailyCounts_(dtRows, from, to, team.memberOf, cfg); _pf.demDonNgay = Date.now() - _pf.t0;
   for (var d = from; d <= to; d = _tbYmdAdd_(d, 1)) {
     var day = dc[d] || { counts: {}, rev: {}, total: 0, excluded: 0 };
     var arr = Object.keys(day.counts).map(function (k) { return { name: k, orders: day.counts[k], revenue: Math.round(day.rev[k] || 0) }; }).sort(function (a, b) { return b.orders - a.orders || (a.name < b.name ? -1 : 1); });
@@ -184,7 +188,8 @@ function _tbComputeRewards_(month, cfg) {
   out.topRevenue = { partial: mPartial, base: cfg.topRevenue.base, totalRevenue: Math.round(totalRev), winners: [] };
   if (elig2.length) { var best = Math.round(monthRev[elig2[0]]); elig2.forEach(function (n) { if (Math.round(monthRev[n]) === best) out.topRevenue.winners.push({ name: n, revenue: best, amount: Math.round((cfg.topRevenue.base === 'team' ? totalRev : monthRev[n]) * cfg.topRevenue.pct / 100) }); }); }
   out.allowances = Object.keys(monthRev).filter(function (n) { return grpOf[n] === 'online' && monthRev[n] >= cfg.onlineAllowance.minRevenue; }).map(function (n) { return { name: n, revenue: Math.round(monthRev[n]), amount: cfg.onlineAllowance.amount, partial: mPartial }; });
-  var pm = _tbCloseFor_(dtRows, from, to, team.memberOf), activeNames = pm.rows.map(function (x) { return x.name; });   // sale co tuong tac trong thang = tap tinh TB tuong tac (tuan + thang)
+  _pf.thuongNgayThang = Date.now() - _pf.t0;
+  var pm = _tbCloseFor_(dtRows, from, to, team.memberOf), activeNames = pm.rows.map(function (x) { return x.name; }); _pf.tyLeChotThang = Date.now() - _pf.t0;   // sale co tuong tac trong thang = tap tinh TB tuong tac (tuan + thang)
   // Tuan: Thu 2 -> Chu nhat; tinh vao thang chua ngay Chu nhat. Tuan chua ket thuc / chua bat dau xu ly theo "to".
   var mon = from; while (_tbDow_(mon) !== 0) mon = _tbYmdAdd_(mon, -1);
   for (; mon <= mEnd; mon = _tbYmdAdd_(mon, 7)) {
@@ -194,7 +199,9 @@ function _tbComputeRewards_(month, cfg) {
     var eff = sun < today ? sun : today, pk = _tbCloseFor_(dtRows, mon, eff, team.memberOf, activeNames);
     out.weekly.push({ from: mon, to: sun, effTo: eff, partial: sun > today, label: _tbFmtDm_(mon) + ' – ' + _tbFmtDm_(sun), avgHeld: pk.avgHeld, rows: pk.rows, winners: pk.winners, noData: !!pk.noData });
   }
+  _pf.tyLeChotTuan = Date.now() - _pf.t0; _pf.soTuan = out.weekly.length;
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
+  _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
 }
 function _tbReadPenalties_(from, to) {

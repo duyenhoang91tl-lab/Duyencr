@@ -601,11 +601,16 @@ function buildPancakeSdtReport_(from, to, split) {
 //  PANCAKE — KHOP TEN PAGE (pageId) <-> "Kenh ban" chuan trong DT TONG
 //  Cung co che voi PancakeNameMap (khop Nhan vien <-> Sale) o tren.
 // ═══════════════════════════════════════════════════════════════
+// Dong tho cua sheet PancakePageMap; trong 1 request bao cao chi doc 1 lan (Tong quan/KPI Sale goi toi 8 lan). Nguoi goi CHI doc.
+function _pkPageMapRows_() {
+  return _rptMemo_('rows:pkpagemap', function () {
+    var sh = getSheet_(SH_PK_PAGEMAP, PK_PAGEMAP_HEADERS);
+    return sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, PK_PAGEMAP_HEADERS.length).getValues();
+  });
+}
 function readPancakePageMap_() {
-  var sh = getSheet_(SH_PK_PAGEMAP, PK_PAGEMAP_HEADERS);
   var out = {};
-  if (sh.getLastRow() < 2) return out;
-  var v = sh.getRange(2, 1, sh.getLastRow() - 1, PK_PAGEMAP_HEADERS.length).getValues();
+  var v = _pkPageMapRows_();
   for (var i = 0; i < v.length; i++) {
     if (!v[i][0]) continue;
     out[String(v[i][0])] = String(v[i][2] || ''); // key = pageId -> kenhBan
@@ -620,10 +625,8 @@ function readPancakePageMap_() {
 // ma admin da tu tay ghi 1 dong vao PancakePageMap (pageId o day chi can la khoa duy nhat, khong
 // bat buoc la ID Pancake thuc). Nhieu pageName trung nhau (khac pageId) se lay dong doc sau cung.
 function readPancakePageMapByName_() {
-  var sh = getSheet_(SH_PK_PAGEMAP, PK_PAGEMAP_HEADERS);
   var out = {};
-  if (sh.getLastRow() < 2) return out;
-  var v = sh.getRange(2, 1, sh.getLastRow() - 1, PK_PAGEMAP_HEADERS.length).getValues();
+  var v = _pkPageMapRows_();
   for (var i = 0; i < v.length; i++) {
     var pname = String(v[i][1] || '').trim();
     if (!pname) continue;

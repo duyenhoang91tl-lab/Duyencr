@@ -139,6 +139,7 @@ html[data-theme="dark"].ui-pro #pro-ai .pro-pc.alt{color:var(--text)!important}
 /* ── 07-teamchat.css ── */
 /* ── 08-kho.css ── */
 html[data-theme="dark"] .tk-lowtxt{color:#ea8b85!important}
+html[data-theme="dark"] .tk-autonote{color:var(--red,#ea8b85)!important}
 html[data-theme="dark"] .tk-low{color:#ea8b85!important}
 /* ── 09-profile.css ── */
 html[data-theme="dark"] .sp-overlay{background:var(--bg,var(--surface2))!important}

@@ -41,3 +41,13 @@ Web: 📦 Tồn kho → chọn kho → **🔗 Lấy từ link** → (admin) dán
 - Quyền: gắn/đổi link, bật/tắt tự cập nhật = admin; leader kho xem trước + lấy theo link đã lưu. File phải mở được bằng tài khoản chạy Apps Script (hoặc chia sẻ “ai có đường liên kết đều xem được”).
 - Lưu ở `KhoCauHinh` khoá `link:<khoId>`; **không ghi link vào code** (repo công khai). Test: `node tools/test-tonkho-link.js`.
 
+### Gắn sẵn file kho sản xuất — không phải dán link (30/11/2026)
+- Mở 📦 Tồn kho (tài khoản bất kỳ) → web gọi `tonKhoLinkAuto` (1 lần mỗi lần tải trang). Nếu kho “KHO SẢN XUẤT” chưa gắn link: server tìm trong Drive của tài khoản chạy script, tự tạo kho nếu thiếu, lấy tồn, bật tự cập nhật.
+- Code chỉ giữ **SHA-256 của ID file** (`TKLINK_AUTO_.idHash`), không giữ link. Đổi sang file khác: admin dán link mới trong “🔗 Lấy từ link”.
+- Không thấy file → báo admin: mở link bằng tài khoản chạy CRM / chia sẻ file cho tài khoản đó; 10 phút sau thử lại. Admin đã tắt tự cập nhật hoặc ngưng kho thì không làm gì.
+
+## AI tra tồn kho (30/11/2026)
+- Gợi ý trả lời khách (cả 2 extension, action `ai`): khi tin khách hỏi còn hàng, prompt kèm **CÒN / HẾT** của mặt hàng khớp (không đưa số lượng). Không rõ mặt hàng → dặn AI không tự khẳng định.
+- Nhân viên: ô “Hỏi AI” giá (`priceQa`) và trợ lý trên web CRM (`tonKhoAsk`) trả **số lượng** theo từng kho, lấy thẳng từ sheet (không qua AI).
+- Nhận diện: mã hàng, hoặc ≥2 từ đặc trưng trong tên (có dấu hay không dấu), lọc theo loại (charm / hạt / vòng tay…) và size. Code: `_tkAi*` trong khối 24_TonKho.
+

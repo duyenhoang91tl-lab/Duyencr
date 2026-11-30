@@ -126,4 +126,12 @@ tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
 post('kenhFollow', { id: idN, followers: ['linh'] }); post('kenhComment', { id: idN, text: '', attach: [{ name: 'a.jpg', url: 'https://x/a' }] });
 nn = noti().filter(n => n.refId === idN).slice(3);
 ok(nn.map(n => n.to).sort().join() === 'linh,mai' && /đã gửi ảnh \/ tệp$/.test(nn[0].text), 'bình luận chỉ có ảnh: báo người theo dõi + người còn việc mở: ' + JSON.stringify(nn));
+// 11) chuông khi công việc hoàn thành: người giao, người tạo đơn, Sale, người theo dõi — trừ người bấm
+const before = noti().length;
+tokenUser = { role: 'sale', username: 'hoa', name: 'Hoa' };
+const tDone = post('kenhTaskSave', { id: idN, task: { title: 'Đóng hộp' } }).task.id;
+tokenUser = { role: 'admin', username: 'sep', name: 'Sếp' };
+ok(post('kenhTaskDone', { taskId: tDone, done: true }).ok, 'admin đánh dấu xong');
+nn = noti().slice(before).filter(n => n.kind === 'kenh_done');
+ok(nn.map(n => n.to).sort().join() === 'hoa,linh' && nn.every(n => n.refType === 'kenh' && n.refId === idN && /đã xong việc "Đóng hộp"/.test(n.text)), 'chuông xong việc tới người giao + người theo dõi: ' + JSON.stringify(nn).slice(0, 200));
 console.log('ALL KENH GAS TESTS PASSED');
