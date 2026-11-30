@@ -102,6 +102,23 @@ for (const [name, builder, p] of [['A', 'buildSalesReportA_', { action: 'salesRe
   fast.run(builder + ' = __real;');
 }
 
+// Ghép Base rồi tỷ lệ chốt (readDTTong_(true)) trong cùng request: DÙNG CHUNG 1 lần đọc khối DT TỔNG, kết quả không đổi
+const dtReads = (memoOn, reverse) => {
+  fast.store.clear(); fast.reset();
+  const g_ = "var a = _readBaseRowsByCounterCodes_({ '1T1/2026': true }, true); ", t_ = 'var b = readDTTong_(true); ';
+  const body = (reverse ? t_ + g_ : g_ + t_) + 'return JSON.stringify([a, b]);';
+  fast.run("_detectBaseCounterCol_(getDTSS_().getSheetByName(DT_TONG_SHEET), getDTSS_().getSheetByName(DT_TONG_SHEET).getLastRow())");   // do cột mã 1 lần (được cache 6 giờ)
+  fast.reset();
+  const out = fast.run(memoOn ? '_rptMemoRun_(function () { ' + body + ' })' : '(function () { ' + body + ' })()');
+  return { out, n: fast.C.bySheet['DT TỔNG '] || 0 };
+};
+const off = dtReads(false), on = dtReads(true), rev = dtReads(true, true);
+ok(rev.out === off.out && rev.n === 1, 'thứ tự ngược (tỷ lệ chốt trước, ghép sau): cùng kết quả, vẫn đọc 1 lần (' + rev.n + ')');
+fast.ctx.__sh = { getLastColumn: () => 30, getRange: (r, c, nr, nc) => ({ getValues: () => Array.from({ length: nr }, () => Array(nc).fill(1)) }) };
+ok(fast.run('_rptMemoRun_(function () { _dtBlock_(__sh, 2, 20); return _dtBlock_(__sh, 2, 25)[0].length; })') === 25, 'cần rộng hơn khối đã nhớ thì đọc lại, không trả khối hẹp');
+ok(off.out === on.out && JSON.parse(on.out)[1].some(r => r.maBoDem), 'ghép Base + tỷ lệ chốt: dùng chung khối đọc ra CÙNG kết quả (có mã bộ đếm)');
+ok(off.n === 3 && on.n === 1, 'DT TỔNG chỉ đọc 1 lần khi dùng chung (ngoài báo cáo ' + off.n + ', trong báo cáo ' + on.n + ')');
+
 // Ghi Settings giữa chừng -> đọc sau phải thấy giá trị mới
 fast.reset();
 const seen = fast.run("_rptMemoRun_(function () { var a = getSetting_('k1'); setSetting_('k1', 'moi'); var b = getSetting_('k1'); var c0 = getSetting_('khoaMoi'); setSetting_('khoaMoi', 'x'); return [a, b, c0, getSetting_('khoaMoi')].join('|'); })");
