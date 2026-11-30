@@ -1,5 +1,10 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên "tối ưu chung" — KPI PANCAKE, BƯỚC 3: thêm kiểm) — XONG 3 BƯỚC, CHỜ SỐ ĐO THẬT
+- ✅ ĐÃ XONG: `tools/test-report-speed.js` thêm dữ liệu Pancake giả và kiểm: PageMap đọc tối đa 1 lần, KPI Pancake đọc DT TỔNG 1 lần, `perf` đủ đoạn và đúng đoạn (làm chậm từng hàm), `xemThoiGianKpiPancake` ghi 1 dòng log. Thử phá 5 chỗ → test đỏ cả 5.
+- ĐANG LÀM: không.
+- ➡️ BƯỚC KẾ TIẾP: Duyên chạy `xemThoiGianKpiPancake` trong Apps Script, gửi dòng log `kpiPancake …` → tối ưu đúng đoạn chậm nhất (ứng viên CHƯA đo: `soatNguonDuLieu` đọc lại cột ngày 3 sheet Pancake). Báo cáo B / KPI thưởng / chia sale: phiên khác giữ.
+
 ## 2026-11-30 (phiên "tối ưu chung" — KPI PANCAKE, BƯỚC 2: đo thời gian từng đoạn) — CODE XONG (GAS tự deploy; CHỜ số đo thật)
 - ✅ ĐÃ XONG: `buildKpiReport_` trả thêm `perf` (ms RIÊNG từng đoạn: docDonDtTong, vongLapDon, ngayCoPancake, bcTuongTac, bcSdt, bcTag, ghepPageSale, danhDauPhongKD, nhomVaMkt, soatNguonDuLieu, tong, kèm số đơn đọc/trong kỳ) + hàm chạy tay `xemThoiGianKpiPancake()`. Không đổi cách tính: 26 lượt báo cáo trên dữ liệu giả ra như trước, tools/test-*.js không thêm lỗi.
 - ĐANG LÀM: bước 3 — thêm kiểm trong `tools/test-report-speed.js`.
