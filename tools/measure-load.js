@@ -3,7 +3,8 @@
 // In: số file, tổng gzip/minify, 8 file nặng nhất, số hẹn giờ lặp & số chỗ biết ẩn tab. Có --check → vượt NGÂN SÁCH thì exit 1 (chạy trong CI trước khi deploy).
 // Ngân sách (đặt ~13% trên số đo 26/11/2026: js 686 KB gz, css 54 KB gz, file nặng nhất 43 KB gz) — muốn nới thì sửa BUDGET ở đây KÈM lý do trong HANDOFF.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const BUDGET = { jsGzKB: 780, cssGzKB: 70, maxFileGzKB: 60 };
+// 30/11/2026: NỚI jsGzKB 780→800: main đã 782 KB (chặn deploy web) do các tính năng gộp 29–30/11 (Đơn các kênh, Chốt hoa hồng, đơn mẫu), thêm tự gắn file kho → 783 KB.
+const BUDGET = { jsGzKB: 800, cssGzKB: 70, maxFileGzKB: 60 };
 const dist = process.env.DIST_DIR || path.join(__dirname, '..', 'dist');
 function sizes(dir, ext) { const d = path.join(dist, dir); if (!fs.existsSync(d)) return []; return fs.readdirSync(d).filter(f => f.endsWith(ext)).map(f => { const b = fs.readFileSync(path.join(d, f)); return { f, min: b.length, gz: zlib.gzipSync(b, { level: 6 }).length }; }); }
 const js = sizes('js', '.js'), css = sizes('css', '.css');

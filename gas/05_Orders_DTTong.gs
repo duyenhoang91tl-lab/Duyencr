@@ -36,6 +36,8 @@ var DON_CHITIET_SHEET = 'dữ liệu đơn';
 var DON_CHITIET_WIDTH = 17; // A:Q
 var DON_COL_GHICHU = 16;    // cot Q (thu 17) trong "dữ liệu đơn"
 // Cot S (thu 19) "Tiền trả trước" (KT yeu cau 2026-11-03): CHI doc them o readDonChiTiet_ (DON_CHITIET_WIDTH van 17 de khong doi khoa dedup/nhap file/Supabase).
+// Cot R (thu 18) "mã bộ đếm" (Duyen 2026-11-29) = MA DON CO DINH, dung lam khoa chot ky hoa hong (7c). CHI doc o _donConvertRows_ (khong doi DON_CHITIET_WIDTH).
+var DON_COL_MABODEM = 17;
 var DON_COL_TRATRUOC = 18;
 // Cot T (thu 20) "Đơn giá" (Duyen 2026-11-05) = GIA NIEM YET truoc giam cua tung san pham (cung thu tu voi cot Ma san pham ';' / So luong ','). CHI doc o readDonChiTiet_ (DON_CHITIET_WIDTH van 17).
 var DON_COL_DONGIA = 19;
@@ -85,7 +87,10 @@ function _dtBoDemCol_() {
     if (sh) {
       var last = sh.getLastRow();
       if (last >= 2 && sh.getLastColumn() >= DT_COL_BODEM + 1) {
-        v = sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return (x[0] === null || x[0] === undefined) ? '' : String(x[0]); });
+        var blk = _RPT_MEMO_ && _RPT_MEMO_['dtblk:' + (last - 1)];   // da doc khoi toi cot U trong request nay thi lay luon, khong doc lai
+        var raw = (blk && blk.width > DT_COL_BODEM) ? blk.vals.map(function(r) { return r[DT_COL_BODEM]; })
+          : sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return x[0]; });
+        v = raw.map(function(c) { return (c === null || c === undefined) ? '' : String(c); });
       }
     }
   } catch (e) {}
@@ -492,9 +497,11 @@ function applyCustomerNameGuesses_(items) {
 }
 
 function getDTSS_() {
-  return DT_SS_ID
-    ? SpreadsheetApp.openById(DT_SS_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
+  return _rptMemo_('ss:dt', function () {
+    return DT_SS_ID
+      ? SpreadsheetApp.openById(DT_SS_ID)
+      : SpreadsheetApp.getActiveSpreadsheet();
+  });
 }
 
 // Chuyen 1 gia tri o "Ngay tao"/"Thoi gian hoan thanh" cua sheet DT TONG thanh chuoi
@@ -1092,7 +1099,7 @@ function readDTTong_(withBoDem, withPhone) {   // withBoDem=true: đọc thêm c
     if (!sh) return [];
     var last = sh.getLastRow();
     if (last < 2) return [];
-    vals = sh.getRange(2, 1, last - 1, 20).getValues();
+    vals = _dtBlock_(sh, last - 1, 20);
   }
   var _tRead = Date.now() - _t0;
   var hiddenSets = _hiddenPageSaleSets_();

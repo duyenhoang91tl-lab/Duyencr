@@ -4,20 +4,27 @@
 // getSetting/adminKey/demoToken/autoAssign... Nay chi doc COT A (ten key) roi doc dung 1 o gia tri cua key can lay.
 // Khop key giu nguyen: .trim() o CA 2 ve (copy-paste API key hay dinh khoang trang/xuong dong; thieu trim se bao "Invalid API Key"), lay dong DAU khop.
 function getSetting_(key) {
-  var ss = getCrmSS_();
-  var sh = ss.getSheetByName(SH_SET);
+  return _rptMemo_('set:' + key, function () {
+    var ix = _rptMemo_('set#idx', _settingsIndex_);
+    if (!ix) return null;
+    var keys = ix.keys;
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i][0]).trim() === key) {
+        var v = ix.sh.getRange(i + 2, 2).getValue();
+        if (v === '' || v === null || v === undefined) return null;
+        return String(v).trim() || null;
+      }
+    }
+    return null;
+  });
+}
+// Sheet Settings + cot A (ten key); null neu chua co du lieu.
+function _settingsIndex_() {
+  var sh = getCrmSS_().getSheetByName(SH_SET);
   if (!sh) return null;
   var last = sh.getLastRow();
   if (last < 2) return null;
-  var keys = sh.getRange(2, 1, last - 1, 1).getValues();
-  for (var i = 0; i < keys.length; i++) {
-    if (String(keys[i][0]).trim() === key) {
-      var v = sh.getRange(i + 2, 2).getValue();
-      if (v === '' || v === null || v === undefined) return null;
-      return String(v).trim() || null;
-    }
-  }
-  return null;
+  return { sh: sh, keys: sh.getRange(2, 1, last - 1, 1).getValues() };
 }
 // Lay NHIEU key trong 1 lan goi (doc cot A 1 lan) — dung cho FE can nhieu key cung luc (vd cau hinh + trang thai chia tu dong). Bo key nhay cam.
 function getSettingsMulti_(keyList) {
@@ -424,6 +431,7 @@ function setSetting_(key, value) {
   var _oldSet = rowIdx > 0 ? sh.getRange(rowIdx, 2).getValue() : '';
   if (rowIdx > 0) sh.getRange(rowIdx, 2).setValue(value);
   else sh.appendRow([key, value]);
+  _rptMemoClear_();   // vua ghi Settings -> cac lan doc sau trong cung request phai doc lai
   if (!AUDIT_SKIP_SETTING_.test(String(key)) && String(_oldSet) !== String(value == null ? '' : value)) {
     if (_isSensitiveSettingKey_(key)) _auditCfg_([['setting:' + key, '', '(đã đổi — ẩn giá trị)']]);
     else _auditCfg_([['setting:' + key, _oldSet, value]]);
@@ -434,6 +442,7 @@ function setSetting_(key, value) {
   // khong chi rieng cac bao cao doanh so.
   if (key === 'saleChannels') { try { _syncSaleChannelsToUsers_(value); } catch (eSync) {} }
   if (key === 'bannedWordsCfg') _bannedCacheClear_(); // cache tu cam (AI + quet chat) 30 phut -> bo ngay de ap dung liền
+  _rptMemoClear_();   // _syncSaleChannelsToUsers_ co the vua ghi Users
   return jsonOut_({ ok: true });
 }
 function _syncSaleChannelsToUsers_(rawValue) {
@@ -736,8 +745,8 @@ function _legacyReadOrdersUnused_(sh) {
 
 function readTeams_(sh) {
   var out = [];
-  if (!sh || sh.getLastRow() < 2) return out;
-  var v = sh.getDataRange().getValues();
+  if (!sh) return out;
+  var v = _rptMemo_('rows:teams', function () { return sh.getLastRow() < 2 ? [] : sh.getDataRange().getValues(); });   // gia tri tho; doi tuong tra ve van dung moi moi lan goi
   for (var i = 1; i < v.length; i++) {
     if (!v[i][0] && !v[i][1]) continue;
     var members = [];
@@ -758,8 +767,8 @@ function readTeams_(sh) {
 
 function readUsers_(sh) {
   var out = [];
-  if (!sh || sh.getLastRow() < 2) return out;
-  var v = sh.getDataRange().getValues();
+  if (!sh) return out;
+  var v = _rptMemo_('rows:users', function () { return sh.getLastRow() < 2 ? [] : sh.getDataRange().getValues(); });   // gia tri tho; doi tuong tra ve van dung moi moi lan goi
   for (var i = 1; i < v.length; i++) {
     if (!v[i][0]) continue;
     // Tài khoản CS có thể gắn NHIỀU tên (vd 1 tài khoản dùng chung, hoặc gộp nhiều bí danh của

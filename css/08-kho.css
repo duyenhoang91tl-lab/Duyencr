@@ -15,6 +15,7 @@
 .tk-meta{font-size:12px;color:var(--muted);}
 .tk-lowtxt{color:#d93025;font-weight:600;}
 .tk-list{overflow:auto;min-height:120px;}
+.tk-autonote{padding:6px 14px;color:var(--red,#d93025);font-size:12px;}
 .tk-empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:13px;}
 .tk-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);}
 .tk-row.low{background:rgba(217,48,37,.06);}

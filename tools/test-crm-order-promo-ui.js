@@ -2,7 +2,8 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } console.log('OK   ' + m); };
-const g = { normPhone_: p => String(p).replace(/\D/g, '').replace(/^84/, '0') }; vm.createContext(g); vm.runInContext(fs.readFileSync(path.join(root, 'gas/35_CrmOrder.gs'), 'utf8'), g);
+// hàm SĐT THẬT trích từ gas_v13.js (không dùng bản giả: _crmOrderNormalize_ nay kiểm SĐT hợp lệ)
+const g = {}; vm.createContext(g); require('./_gas-fn').load(g, ['normPhone_', 'isValidVnPhone_']); vm.runInContext(fs.readFileSync(path.join(root, 'gas/35_CrmOrder.gs'), 'utf8'), g);
 const els = {}; const fakeEl = id => (els[id] = els[id] || { id, innerHTML: '', style: {}, textContent: '', value: '' });
 const PROMOS = [
   { id: 'p10', name: 'Giảm 10% vòng', type: 'percent', value: 10, products: ['vong'], stackable: true },

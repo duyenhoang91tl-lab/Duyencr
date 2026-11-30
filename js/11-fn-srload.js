@@ -38,7 +38,7 @@ async function _srLoad(useCache){
     _srState.dataBStore = null;
     var _wantStoreB = (typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_());
     var _pStoreB = _wantStoreB
-      ? _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, sale: (_srState.bSale||[]).join(',') }, UC).catch(function(){ return null; })
+      ? _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, sale: (_srState.bSale||[]).join(','), noAcct: '1' }, UC).catch(function(){ return null; })
       : Promise.resolve(null);
     _srState.dataB = await _srFetch('salesReportB', {
       dateFrom: _srState.dateFrom, dateTo: _srState.dateTo,

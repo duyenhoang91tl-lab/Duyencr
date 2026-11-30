@@ -33,7 +33,7 @@ ok(h.includes('Vip &lt;b&gt;') && !h.includes('Vip <b>'), 'escape tên hạng');
 ok(h.includes('>240<') && h.includes('240.000đ') && h.includes('31/12/2026') && h.includes('Ưu tiên → <b>Vip</b>') && h.includes('tổng 31.000.000đ'), 'số dư + hết hạn + lịch sử hạng');
 ok(!h.includes('disabled'), 'còn điểm → nút Trừ bật');
 h = run('_loyBodyHtml(' + JSON.stringify(Object.assign({}, DATA, { points: { year: 2026, balance: 0, deficit: 30, earned: 0, refunded: 0, redeemed: 0 }, tierHistory: [], ledger: [] })) + ')');
-ok(h.includes('disabled') && h.includes('Thiếu 30 điểm') && h.includes('chưa có đơn đủ điều kiện'), 'hết điểm: nút tắt, báo thiếu hụt');
+ok(h.includes('Thiếu 30 điểm') && h.includes('chưa có đơn đủ điều kiện'), 'hết điểm: báo thiếu hụt');
 // ── tải lười
 run('_loyRender()'); ok(calls.length === 0 && host.innerHTML.includes('Hạng &amp; điểm') && !host.innerHTML.includes(' open'), 'mở hồ sơ KHÔNG gọi GAS, khối đóng');
 (async () => {
@@ -50,23 +50,8 @@ run('_loyRender()'); ok(calls.length === 0 && host.innerHTML.includes('Hạng &a
   ctx.currentPhone = '0912345678'; reply = () => ({ error: 'Unknown action' }); run('_loyLoad(true)'); resolvers.shift()(); await flush();
   ok(host.innerHTML.includes('Unknown action') && host.innerHTML.includes('Thử lại'), 'lỗi hiện + nút thử lại');
   reply = () => DATA; run('_loyLoad(true)'); resolvers.shift()(); await flush();
-  // ── trừ điểm
-  const set = (ov, pt) => { els['loy-ov'] = { value: ov }; els['loy-pt'] = { value: pt }; };
-  bodies.length = 0; set('2000000', '100'); confirmAns = false; await run('_loyRedeem()'); ok(!bodies.length, 'hủy xác nhận → không POST');
-  set('', '100'); confirmAns = true; await run('_loyRedeem()'); ok(!bodies.length && ctx._loy.msg.includes('Nhập giá trị đơn'), 'đơn trống → không POST');
-  set('2000000', '100'); reply = () => ({ error: 'loi tam' }); let pr = run('_loyRedeem()'); await flush(); resolvers.shift()(); await pr; const ref1 = bodies[0].refKey;
-  ok(bodies[0].action === 'loyaltyRedeem' && bodies[0].phone === '0912345678' && bodies[0].orderValue === 2000000 && bodies[0].points === 100 && ref1, 'POST đúng nội dung: ' + JSON.stringify(bodies[0]));
-  ok(ctx._loy.msg.includes('loi tam'), 'hiện lỗi server'); resolvers.shift && 0;
-  while (resolvers.length) resolvers.shift()();
-  await flush();
-  reply = u => /loyaltyGet/.test(u) ? DATA : { ok: true, redeemed: { points: 100, discount: 100000, payable: 1900000 }, points: { balance: 140 } };
-  pr = run('_loyRedeem()'); await flush(); resolvers.shift()(); await pr; await flush(); while (resolvers.length) resolvers.shift()(); await flush();
-  ok(bodies[1].refKey === ref1, 'thử lại sau lỗi DÙNG LẠI refKey (chống trừ 2 lần)');
-  ok(ctx._loy.msg.includes('Đã trừ 100 điểm') && ctx._loy.msg.includes('100.000đ') && ctx._loy.msg.includes('1.900.000đ') && toasts.some(t => t.includes('100 điểm')), 'báo thành công + số tiền');
-  ok(ctx._loy.refKey === '', 'thành công → đổi refKey cho lần sau');
-  reply = u => /loyaltyGet/.test(u) ? DATA : { ok: false, code: 'DUPLICATE' };
-  pr = run('_loyRedeem()'); await flush(); resolvers.shift()(); await pr; await flush(); while (resolvers.length) resolvers.shift()(); await flush();
-  ok(ctx._loy.msg.includes('đã được ghi trước đó'), 'DUPLICATE báo không trừ lại');
+  // ── ô "Dùng điểm cho đơn" thủ công ĐÃ BỎ (Duyên chốt 30/11): điểm chỉ dùng ở màn Tạo đơn
+  { const h0 = run('_loyBodyHtml(' + JSON.stringify(DATA) + ')'); ok(!h0.includes('Dùng điểm cho đơn') && !h0.includes('loy-go') && !h0.includes('loy-ov') && !h0.includes('Trừ điểm'), 'hồ sơ khách không còn ô dùng điểm thủ công'); ok(typeof ctx._loyRedeem === 'undefined' && typeof ctx._loyPrev === 'undefined', 'hàm dùng điểm thủ công đã gỡ'); }
   // ── hoàn tác (admin)
   const L2 = Object.assign({}, DATA, { ledger: [{ key: 'redeem|p|1', type: 'redeem', date: '2026-04-01', points: 40, amount: 2000000, note: '' }, { key: 'redeem|p|0', type: 'redeem', date: '2026-03-01', points: 10, amount: 500000, note: '', undone: true }, { type: 'undo', date: '2026-03-02', points: 10, amount: 500000, note: 'hoan tac' }] });
   ctx.currentUser = { role: 'sale' }; let hh = run('_loyBodyHtml(' + JSON.stringify(L2) + ')');

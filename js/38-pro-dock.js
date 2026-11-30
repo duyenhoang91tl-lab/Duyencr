@@ -589,7 +589,7 @@ async function proSalesBLoad_(from, to, deps){
   var d = await fetchB('salesReportB', { dateFrom:from, dateTo:to });
   if (!d || d.error) return { ok:false, error: errFn() || (d && d.error) || 'Không tải được Báo cáo B — thử lại.' };
   var store = null;
-  try { var ds = await fetchB('storeCaseReport', { dateFrom:from, dateTo:to }); if (ds && ds.ok!==false && !ds.error) store = ds; } catch(e){ /* đơn quầy lỗi/thiếu quyền: B vẫn tính doanh thu Pos như cũ */ }
+  try { var ds = await fetchB('storeCaseReport', { dateFrom:from, dateTo:to, noAcct:'1' }); if (ds && ds.ok!==false && !ds.error) store = ds; } catch(e){ /* đơn quầy lỗi/thiếu quyền: B vẫn tính doanh thu Pos như cũ */ }
   var B = proSalesBBuild_(d, store, from, to);
   cache[key] = { t:Date.now(), B:B };
   return { ok:true, B:B };
@@ -714,30 +714,29 @@ function proLooksLikeProduct_(q){
   if (!n || n.length>80 || /^[\d\s.+()-]+$/.test(n)) return false;
   var w = n.split(/\s+/).length; return w>=2 && w<=8;
 }
-// Hỏi TỒN KHO (Duyên 29/11 "cho AI check tồn kho"): số lấy thẳng từ kho qua GAS action=tonKhoAsk (máy chủ nhận diện mặt hàng, không qua AI nên không bịa số).
-function proStockIntent_(q){   // chỉ nhận câu hỏi kho rõ ràng, tránh nuốt câu kiểu "còn việc gì chưa làm không"
-  var n = proNorm_(q), raw = String(q==null?'':q).normalize('NFC').toLowerCase().trim();
+function proStockIntent_(q){
+  var n = proNorm_(q);
   if (/(^|[^a-z])(con hang|het hang|ton kho|ton bao nhieu|check ton|check kho|kiem kho|kiem tra kho)([^a-z]|$)/.test(n)) return true;
-  if (/(^|\s)(còn (không|ko)|con (khong|ko))\s*\??$/.test(raw)) return true;
+  if (/(^|\s)c[òo]n (không|khong|ko)\s*\??$/i.test(String(q).normalize().trim())) return true;
   return /[a-z0-9]{2,}-[a-z0-9]{2,}/.test(n) && /(^|[^a-z])(con|ton)([^a-z]|$)/.test(n);
 }
 async function proStockRequest_(gsUrl, question, fetchFn){
-  if (!gsUrl) return '⚠ Chưa kết nối Google Sheets (chưa có link GAS).';
   try {
-    var r = await fetchFn(gsUrl + (String(gsUrl).indexOf('?')>=0 ? '&' : '?') + 'action=tonKhoAsk&q=' + encodeURIComponent(String(question||'').slice(0,200)), { redirect:'follow' });
+    if (!gsUrl) throw 'chưa có link GAS';
+    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)));
     var d = await r.json();
-    if (d && d.ok) return d.text || 'Chưa có dữ liệu tồn kho cho câu hỏi này — mở 📦 Tồn kho để xem.';
-    return '⚠ ' + ((d && d.error) || 'Không tra được tồn kho');
-  } catch(e){ return '⚠ Không tra được tồn kho: ' + String(e&&e.message||e); }
+    if (d.ok) return d.text || 'Chưa rõ mặt hàng.';
+    throw d.error;
+  } catch(e){ return '⚠ Không tra được: ' + (e&&e.message||e); }
 }
 async function proAiSend_(){
   if (_proDock.busy) return;
   var q = document.getElementById('pro-ai-q'), question = (q.value||'').trim(); if (!question) return;
   if (proStockIntent_(question)){
     _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.busy = true;
-    _proDock.log.push({ role:'bot', text:'⏳ Đang tra tồn kho…' }); proAiLogRender_();
+    _proDock.log.push({ role:'bot', text:'⏳' }); proAiLogRender_();
     var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch);
-    _proDock.log.pop(); _proDock.log.push({ role:'bot', text:st, provider:'Tồn kho (tra trực tiếp, không dùng AI)' });
+    _proDock.log.pop(); _proDock.log.push({ role:'bot', text:st, provider:'Tồn kho' });
     _proDock.busy = false; proAiLogRender_(); return;
   }
   // Hỏi GIÁ: ở chế độ 💰, hoặc câu có từ "giá" mà các chế độ khác "chưa hiểu" → tra thẳng bảng giá (không cần mở khách/Tổng quan)
