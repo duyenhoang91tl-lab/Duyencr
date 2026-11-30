@@ -67,6 +67,11 @@
 - ⚠ CHƯA LÀM (cố ý, để từng bước): "sale không tạo đơn chuẩn trực tiếp" mới là QUY ƯỚC — chưa chặn ở server `crmOrderSave` (hiện ai cũng gọi được). B4 sẽ chặn theo quyền tab (`_featureAllowed_(user,'taodon')`) khi Duyên cấu hình tab cho sale.
 - [ ] **VIỆC KẾ TIẾP:** B2 web: tab "📝 Đơn mẫu" (form theo bảng quy trình, nháp/chuyển tiếp, danh sách); B3 chuông thông báo bấm `crmbrief` mở đơn mẫu + nút "Lên đơn chuẩn" mở Tạo đơn điền sẵn (gửi `fromBrief`); B4 chặn server + cấu hình người lên đơn (UI admin); (cũ:) B1 thiết kế + backend đơn mẫu (trạng thái "Đơn mẫu" + thông báo bộ phận lên đơn); B2 form đơn mẫu theo bảng quy trình; B3 chuyển tiếp → mở màn lên đơn đầy đủ điền sẵn; B4 phân quyền (sale chỉ tạo đơn mẫu).
 
+## 2026-11-30 (phiên Claude — ĐỐI CHIẾU DANH SÁCH VIỆC DUYÊN GIAO 29/11) — XONG, KHÔNG ĐỔI CODE
+- Duyên trả lời (29/11 20:41): quyền đổi trạng thái đơn = "1 và cả 2" → hiểu: admin + chủ đơn luôn được, trưởng nhóm/bộ phận đổi đơn TRONG phạm vi xem; viewer/nhân viên thường không. ✅ ĐÃ LÀM (`_crmCanChangeStatus_`, commit 07903d7) → **câu hỏi (2) ở mục dưới coi như ĐÃ CHỐT**. Câu (1) viewMonths, (3) đường đi trạng thái Pancake, (4) ô điểm thủ công, (5) đã CK > tổng đơn vẫn chờ Duyên.
+- 5 việc Duyên chọn làm tiếp: ✅ quyền đơn (07903d7) · ✅ tồn 0 "Hết hàng" (9c08336) · ✅ Zalo "+ Thêm" từ kết quả Tìm giá (phiên khác đã làm trước, commit 4bdb54a1) · ✅ Ticket nút tạo từ hồ sơ khách + chuông ticket trễ (phiên khác đã làm: js/33 + `ticketOverdueSweep_`) · ✅ 7c chốt kỳ hoa hồng (phiên khác đã làm đủ 4 bước). Chỉ còn: hạn trả lời tin 30 phút/2 giờ (cần Duyên nói mốc "khách nhắn" lấy từ đâu).
+- Supabase (S1a/S1b-1/2/3) để yên chờ Duyên có máy bật theo thứ tự trong mục SUPABASE.
+
 ## 2026-11-30 (phiên Claude — KIỂM TRA TRẠNG THÁI SAU 7c, KHÔNG ĐỔI CODE) — XONG
 - ĐÃ XONG: clone main mới nhất (16cc170), đối chiếu HANDOFF với main. Workflow deploy-gas xanh cho 16cc170/01dea8f/cfd0a53; deploy-supabase (26d1e18) và deploy-worker (6370444) xanh. `split-gas --check` khớp 40 file; `check-health` 0 lỗi 0 cảnh báo; test-comm-close-api / -ui / -lines / test-crm-order-hardening đều xanh.
 - ĐANG LÀM: không có việc code nào tự làm được mà không đoán — mọi mục còn lại cần Duyên chốt hoặc cần số đo.
