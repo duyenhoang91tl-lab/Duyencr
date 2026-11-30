@@ -4,6 +4,7 @@
 - ⚠⚠ **HAI PHIÊN ĐANG LÀM CÙNG VIỆC** (cùng log `xemThoiGianBaoCaoB` 30/11 09:28): trong lúc phiên này sửa, commit 469beaa của phiên khác đã đổi ghép Base sang đọc 1 khối (mục "BÁO CÁO B BƯỚC 2" bên dưới). Đã merge, GIỮ nguyên cách đọc khối + dự phòng từng cột của họ.
 - ✅ ĐÃ XONG (phần phiên này thêm): hàm `_dtBlock_` — ghép Base (của 469beaa), `readDTTong_` (tỷ lệ chốt, log thật đọc 1,6 s) và `_dtBoDemCol_` (cột U) trong cùng 1 request báo cáo DÙNG CHUNG một lần đọc. `test-report-speed` kiểm: cùng kết quả cả 2 thứ tự, DT TỔNG 3 → 1 lượt, thử phá 5 chỗ. `test-supabase-read` thêm `_dtBlock_` vào danh sách nạp. 26 lượt báo cáo ra kết quả giống 469beaa.
 - ĐANG LÀM: không. Phiên này DỪNG sửa Báo cáo B để tránh giẫm chân.
+- ⚠ Đọc log `xemThoiGianBaoCaoB`: lần 2 (dòng "CO LOC phong") KHÔNG bọc `_rptMemoRun_` nên không dùng chung lần đọc → chậm hơn đường web thật; muốn so đúng thì bọc cả lần 2.
 - ➡️ BƯỚC KẾ TIẾP (một phiên duy nhất làm): theo "VIỆC KẾ TIẾP (bước 3)" của mục bên dưới — Duyên chạy lại `xemThoiGianBaoCaoB`, gửi 2 dòng log. Còn thấy trong code (chưa đo): `_loadAcctSplit_` cache `acct_split_v2` bằng `cache.put` thường (file kế toán > 100KB thì không lưu được).
 
 ## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 2/2: TEST) — XONG
