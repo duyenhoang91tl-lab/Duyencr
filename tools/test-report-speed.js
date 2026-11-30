@@ -32,6 +32,16 @@ function make() {
   sheet('PancakeNameMap', [['a', 'b']].concat(sales.map((s, i) => ['PK ' + i, s])));
   sheet('CareData', [Array(25).fill('h')].concat(phones.slice(0, 800).map(p => [p].concat(Array(24).fill('')))));
 
+  // Dữ liệu Pancake giả (3 Page đã khớp Kênh bán, 1 Page chưa khớp)
+  const pkS = [Array(15).fill('h')], pkP = [Array(11).fill('h')], pkT = [Array(6).fill('h')];
+  for (let m = 6; m <= 11; m++) for (let dd = 1; dd <= 28; dd += 3) for (let g = 0; g < 4; g++) {
+    const d_ = '2026-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+    for (let st = 0; st < 5; st++) { pkS.push([d_, 'p' + g, 'Trang ' + g, 'PK ' + (st + g), 1, 2, 30, 4, 5, 6, 1, 1, 2, '', '']); pkP.push([d_, 'p' + g, 'Trang ' + g, 'PK ' + (st + g), 1, 1, 1, 1, 1, 3, 1]); }
+    pkT.push([d_, 'p' + g, 'Trang ' + g, 't1', 'L1 moi', 3]);
+  }
+  sheet('PancakeStats', pkS); sheet('PancakeSdtStats', pkP); sheet('PancakeTagStats', pkT);
+  sheet('PancakePageMap', [['pageId', 'pageName', 'kenhBan'], ['p0', 'Trang 0', 'Page A'], ['p1', 'Trang 1', 'Page B'], ['p2', 'Trang 2', 'Zalo']]);
+
   const loose = o => new Proxy(o, { get: (t, p) => p in t ? t[p] : () => loose(t) });   // hàm định dạng sheet: bỏ qua
   const range = (s, r, c, nr, nc) => {
     const read = () => { C.read++; C.bySheet[s.name] = (C.bySheet[s.name] || 0) + 1;
@@ -80,9 +90,11 @@ const CASES = [
 
 const fast = make(), plain = make();
 plain.run('_RPT_MEMO_ACTIONS_ = {};');   // bản đối chứng: tắt bộ nhớ tạm
+const seenBy = {};
 for (const [name, p] of CASES) {
   fast.store.clear(); plain.store.clear();
   const a = plain.call(p), b = fast.call(p);
+  seenBy[name] = { off: a.by, on: b.by, text: b.text };
   if (process.argv.includes('--in')) console.log(name, 'đọc', a.read, '->', b.read, JSON.stringify(b.by));
   ok(!JSON.parse(b.text).error && clean(a.text) === clean(b.text), name + ': bật/tắt bộ nhớ tạm ra CÙNG kết quả');
   // storeCaseReport còn đọc thêm Users/Teams qua đường riêng nên cho tối đa 2
@@ -91,6 +103,36 @@ for (const [name, p] of CASES) {
   ok((b.by['DT TỔNG '] || 0) <= 10, name + ': DT TỔNG đọc tối đa 10 lượt (thực: ' + (b.by['DT TỔNG '] || 0) + ')');
   ok(fast.run('_RPT_MEMO_ === null'), name + ': xong request thì bộ nhớ tạm đã tắt');
 }
+
+// KPI Pancake / Tổng quan: bảng khớp Page đọc 1 lần, DT TỔNG của KPI Pancake đọc 1 lần
+for (const name of ['C', 'KPI Sale', 'Pancake KPI', 'Tổng quan', 'Đánh giá team']) {
+  const n = seenBy[name].on.PancakePageMap || 0;
+  ok(n <= 1, name + ': PancakePageMap đọc tối đa 1 lần (' + (seenBy[name].off.PancakePageMap || 0) + ' -> ' + n + ')');
+}
+ok(seenBy['Tổng quan'].off.PancakePageMap > 1 && seenBy['Tổng quan'].on.PancakePageMap === 1, 'dữ liệu thử đủ để bắt lỗi đọc lặp PancakePageMap');
+ok(seenBy['Pancake KPI'].on['DT TỔNG '] === 1 && seenBy['Pancake KPI'].off['DT TỔNG '] > 1, 'KPI Pancake: DT TỔNG đọc 1 lần (' + seenBy['Pancake KPI'].off['DT TỔNG '] + ' -> ' + seenBy['Pancake KPI'].on['DT TỔNG '] + ')');
+// Đo thời gian từng đoạn KPI Pancake
+const kp = JSON.parse(seenBy['Pancake KPI'].text), SEG = ['docDonDtTong', 'vongLapDon', 'ngayCoPancake', 'bcTuongTac', 'bcSdt', 'bcTag', 'ghepPageSale', 'danhDauPhongKD', 'nhomVaMkt', 'soatNguonDuLieu'];
+ok(kp.byPage.length === 4 && kp.totalTongTT > 0 && kp.totalDonHang > 0, 'KPI Pancake: dữ liệu thử có tương tác và có đơn');
+ok(Object.keys(kp.perf).sort().join() === SEG.concat(['tong', 'soDonDtTong', 'soDonTrongKy']).sort().join(), 'KPI Pancake: perf đủ các đoạn');
+const sum = SEG.reduce((t, k) => t + kp.perf[k], 0);
+ok(SEG.every(k => kp.perf[k] >= 0) && sum <= kp.perf.tong && kp.perf.soDonTrongKy === kp.ordersDetail.length && kp.perf.soDonDtTong === 3000, 'KPI Pancake: ms từng đoạn cộng lại không quá tổng, số đơn đúng');
+// Từng mốc đo đúng đoạn của nó: làm chậm 1 hàm thì ms phải rơi vào đúng đoạn đó
+for (const [fn, seg] of [['readAllOrders_', 'docDonDtTong'], ['buildPancakeSdtReport_', 'bcSdt'], ['_srKdMark_', 'danhDauPhongKD'], ['_pkSheetDateSpan_', 'soatNguonDuLieu']]) {
+  fast.store.clear();
+  fast.run('var __slow = ' + fn + '; ' + fn + ' = function () { var t = Date.now(); while (Date.now() - t < 120) {} return __slow.apply(this, arguments); };');
+  const pf = JSON.parse(fast.call({ action: 'kpiReport', from: M.dateFrom, to: M.dateTo }).text).perf;
+  fast.run(fn + ' = __slow;');
+  ok(pf[seg] >= 110, 'perf: chậm ở ' + fn + ' thì hiện ở đoạn ' + seg + ' (' + pf[seg] + ' ms)');
+}
+// Hàm chạy tay: đúng 1 dòng log, đo theo đường web (có nhớ tạm), chạy xong tắt bộ nhớ
+fast.store.clear(); fast.reset();
+const logs = []; const oldLog = fast.ctx.Logger; fast.ctx.Logger = { log: m => logs.push(String(m)) };
+fast.run("var __ymd = _vnYmd_; _vnYmd_ = function () { return '2026-10-31'; }; xemThoiGianKpiPancake(); _vnYmd_ = __ymd;");
+fast.ctx.Logger = oldLog;
+const line = logs.filter(l => l.startsWith('kpiPancake '));
+ok(line.length === 1 && line[0].includes('2026-10-01..2026-10-31') && line[0].includes('"docDonDtTong"'), 'xemThoiGianKpiPancake ghi 1 dòng log có ms từng đoạn');
+ok(fast.C.bySheet['DT TỔNG '] === 1 && fast.C.bySheet.PancakePageMap === 1 && fast.run('_RPT_MEMO_ === null'), 'xemThoiGianKpiPancake đo đúng đường web (đọc 1 lần) và tắt bộ nhớ tạm');
 
 // Báo cáo lớn (> 100KB) vẫn lưu tạm được: lần 2 trả bản đã lưu, KHÔNG tính lại
 for (const [name, builder, p] of [['A', 'buildSalesReportA_', { action: 'salesReportA', ...WIDE }], ['C', 'buildSalesReportC_', CUSTOM], ['G', 'buildFailedOrderReport_', { action: 'failedOrderReport', ...WIDE }]]) {
