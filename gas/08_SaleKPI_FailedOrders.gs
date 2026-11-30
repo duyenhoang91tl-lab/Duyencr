@@ -255,13 +255,17 @@ function salarySaveWorkdays_(d) {
 
 // preB (TUY CHON): ket qua buildSalesReportB_ da tinh san cho CUNG ky/bo loc (orgOverview_ da goi posMetrics_ -> tranh tinh B lan 2). Khong truyen = hanh vi cu.
 function buildSaleKpiReport_(filters, preB, monthKnown) {
-  var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));   // chi dung bySale/totalGiaTri/totalOrders cua B
+  var _kp = { t0: Date.now() };   // perf: moc TICH LUY ms (B | cau hinh | doanh thu theo thang | xong) — xem xemThoiGianKpiSale
+  var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));
+  _kp.baoCaoB = Date.now() - _kp.t0; _kp.dungLaiB = preB ? 1 : 0;   // chi dung bySale/totalGiaTri/totalOrders cua B
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();
   var startYm = cfg.trackingStartMonth || '2026-09';
   var months = (startYm <= todayYm) ? _ymMonthsBetween_(startYm, todayYm) : [startYm];
+  _kp.cauHinh = Date.now() - _kp.t0;
   var monthlyRevByName = _computeSaleMonthlyRevenue_(months, monthKnown);
+  _kp.doanhThuThang = Date.now() - _kp.t0; _kp.soThang = months.length;
 
   // Nhom chung (Online/Van phong/CSKH/Quay...) — CHI dung de LOC/hien thi trong bao cao nay, khac
   // hoan toan voi F-track/O-track cua he thong bac tu dong (van la nguon tinh KPI DUY NHAT, khong
@@ -347,7 +351,8 @@ function buildSaleKpiReport_(filters, preB, monthKnown) {
   var totalRevenue = rows.reduce(function(s, r) { return s + r.revenue; }, 0);
   var totalTarget = rows.reduce(function(s, r) { return s + (r.target || 0); }, 0);
   var totalCommit = rows.reduce(function(s, r) { return s + (r.commit || 0); }, 0);
-  return { ok: true, rows: rows, config: cfg, trackedMonths: months, saleGroups: groupDefs,
+  _kp.tong = Date.now() - _kp.t0;
+  return { ok: true, perf: _kp, rows: rows, config: cfg, trackedMonths: months, saleGroups: groupDefs,
     totalRevenue: totalRevenue, totalTarget: totalTarget,
     totalCommit: totalCommit, totalPctCommit: totalCommit > 0 ? Math.round(totalRevenue / totalCommit * 1000) / 10 : null,
     totalPct: totalTarget > 0 ? Math.round(totalRevenue / totalTarget * 1000) / 10 : null,
