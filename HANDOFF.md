@@ -22,6 +22,13 @@
 - ⚠ GIỚI HẠN: chỉ làm nóng kỳ mặc định (tháng hiện tại → hôm nay); chọn kỳ khác lần đầu vẫn tính từ đầu (có thể lâu); số hiển thị có thể cũ tới ~8 phút (nhãn ghi rõ khi cũ).
 - ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở Tổng quan 2 lần cách nhau >5 phút: lần 2 phải hiện ngay (nhãn "cách đây N phút — đang cập nhật…") rồi tự đổi sang số mới. Nếu còn lỗi các báo cáo KHÁC (B, F, G…): gửi tên báo cáo + ảnh lỗi + chạy lại đo thời gian để làm tương tự.
 
+## 2026-11-30 (phiên Claude — BÁO CÁO B / KPI THƯỞNG / CHIA DATA: BƯỚC 1 ĐO BÁO CÁO B) — XONG bước 1 (GAS tự deploy)
+- 🎯 YÊU CẦU MỚI (Duyên): tối ưu "báo cáo B, các báo cáo KPI thưởng và chia data"; làm từng bước nhỏ, mỗi bước 1 file hoàn chỉnh, push main, cập nhật HANDOFF cuối mỗi bước.
+- TRIỆU CHỨNG: màn **Báo cáo B – Pos** (tháng này 01–30/11, Phòng kinh doanh 26 sale, Bộ lọc 22) báo "Yêu cầu quá 55 giây chưa có phản hồi nên đã huỷ" (client `_srFetchText_` js/10-fn-pkkpipct.js hủy sau 55 s). Nhật ký lỗi app: `salesReportB … signal is aborted` (qua Worker và GAS) lúc 02:07 30/11. Tổng quan thì đã < 100 s (xem mục dưới).
+- NGUYÊN NHÂN CÓ THỂ (chưa đo): `salesReportB` bật `withBaseProduct:true` → mỗi lần chạy đọc `readDonChiTiet_` + gộp tách đơn, đọc Base để ghép đơn (`_readBaseRowsByCounterCodes_`), vòng lọc/ghép từng đơn, rồi tính Tỷ lệ chốt (Pancake + Base). Cache kết quả chỉ 120 s.
+- ✅ ĐÃ LÀM: `buildSalesReportB_` trả thêm `perf` (mốc TÍCH LUY ms: docGopDon, docBaseGhep, vongLocGhep, gopBang, tyLeChot, tong + soDongPos, soDonKhop, baseGhepMs); hàm chạy tay `xemThoiGianBaoCaoB()` (file `gas/15_ProductSheets_Drive.gs`) log `salesReportB orders= bytes= wallMs= perf(ms tich luy)=…`. Test `tools/test-b-perf.js` (mutation đỏ); 6 test liên quan B xanh; split-gas OK.
+- [ ] VIỆC KẾ TIẾP (bước 2): Duyên chạy `xemThoiGianBaoCaoB` 2 lần (nguội + ấm), gửi dòng log → tối ưu đúng bước chậm nhất (ứng viên: bỏ Tỷ lệ chốt khỏi B khi màn chỉ cần doanh thu / tách thành request riêng; cache lâu hơn; giảm đọc Base). Sau B → bước 3: báo cáo KPI thưởng (saleKpiReport, màn E "Hoa hồng & Chương trình thưởng", teamBonus) → bước 4: "chia data" (assign / auto-assign / chia đơn).
+
 ## 2026-11-30 (phiên Claude — TỔNG QUAN 524: ĐO LẠI SAU BẢN skipCloseRate) — ĐÃ DƯỚI 100 s (cache tháng đang ấm)
 - 📊 Duyên chạy 2 lần (xemThoiGianOrgOverview, kỳ 01–30/11): lần 1 **58,6 s** (`posMetrics` 41,2 · `kpiSale` 1,7 · `kpiPancake` 14,2 · `careLeads` 0,3); lần 2 **51,0 s** (33,8 · 1,5 · 13,1 · 0,2). Trước đó: 164 s → 113 s (nguội) / 88 s (ấm).
 - ⚠️ CHƯA đo được trường hợp NGUỘI hoàn toàn (hết cache tháng cũ 30 phút ⇒ 2 lần B tháng 9, 10 không còn tỷ lệ chốt): ước ~90–100 s, có thể vẫn sát 100 s. Nếu Duyên còn báo "load mãi" lúc mở đầu ngày/sau >30 phút: đo `xemThoiGianOrgOverview` ngay lúc cache nguội.
