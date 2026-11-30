@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 2/2: TEST) — XONG
+- ✅ ĐÃ XONG: bước 1 (GAS, commit 339f459, mục ngay dưới) + bước 2 file mới `tools/test-report-speed.js`: nạp nguyên `gas_v13.js` với Sheet/Cache giả, kiểm (a) 10 báo cáo bật/tắt bộ nhớ tạm ra cùng kết quả, (b) trần số lượt đọc Settings/Users/Teams/DT TỔNG, (c) A/C/G xem lại không tính lại, (d) `setSetting_` xoá bộ nhớ, lỗi vẫn tắt, action ghi không bật. Thử phá 10 chỗ: bắt đủ 10; mã trước khi sửa (0955463) → đỏ. Xem bảng đếm: `node tools/test-report-speed.js --in`. Không đổi code chạy thật.
+- ĐANG LÀM: không còn việc code nào làm được mà chưa cần số đo thật.
+- ➡️ BƯỚC KẾ TIẾP: (1) Duyên xem Actions `deploy-gas` xanh cho 339f459; (2) mở thử KPI Sale, Báo cáo B, Tổng quan, so số và tốc độ; (3) Apps Script chạy `xemThoiGianBaoCaoB` (2 lần) + `xemThoiGianOrgOverview`, gửi dòng log → tối ưu đúng bước còn chậm (ứng viên theo lượt đọc: Báo cáo B còn đọc DT TỔNG 10 lượt; `readDonChiTiet_` còn giải mã lại đơn POS nhiều lần trong 1 request — CHƯA đo).
+- ⚠ Báo cáo thêm mới: thêm tên action vào `_RPT_MEMO_ACTIONS_` CHỈ khi nó không ghi Users/Teams/DT TỔNG (ghi Settings qua `setSetting_` thì được).
+
 ## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 1/2: GAS) — CODE XONG (GAS tự deploy qua Actions; CHƯA kiểm Actions, CHƯA đo trên máy thật)
 - ĐỀ BÀI Duyên: "cái mình cần tối ưu nhất là các báo cáo". Quy tắc phiên này: mỗi bước nhỏ push main ngay + cập nhật HANDOFF.
 - NGUYÊN NHÂN GỐC (đếm trên dữ liệu GIẢ, môi trường giả lập — đếm số lần đọc, KHÔNG phải giây thật): (1) mỗi lần cần 1 cài đặt / danh sách tài khoản / cột DT TỔNG, báo cáo đọc lại sheet từ đầu — KPI Sale: `Settings` 75 lần, `Users` 28 lần; Tổng quan: 70 + 27. (2) Báo cáo A, C, G lưu tạm bằng `cache.put` thường (tối đa 100KB) nên kết quả lớn không bao giờ được lưu (cùng lỗi Báo cáo B 09/11).
