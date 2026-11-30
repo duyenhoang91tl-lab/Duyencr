@@ -65,7 +65,8 @@ function _knCardHtml(o, stages){
     '<div><b>' + _knVnd(o.total) + '</b> · ' + _knEsc(o.phanLoai) + (Number(o.deposit) ? ' · CK ' + _knVnd(o.deposit) : '') + '</div>' +
     '<div style="display:flex;gap:8px;color:var(--muted);flex-wrap:wrap;margin-top:2px">' + (ago ? '<span>⏱ ' + _knEsc(ago) + '</span>' : '') +
       (o.taskTotal ? '<span style="' + (o.taskOpen ? 'color:#b45309;font-weight:700' : '') + '">☑ ' + (o.taskTotal - o.taskOpen) + '/' + o.taskTotal + (o.taskOpen ? ' việc chưa xong' : '') + '</span>' : '') +
-      (o.commentCount ? '<span>💬 ' + o.commentCount + '</span>' : '') + '</div>' + mine + '</div>';
+      (o.commentCount ? '<span>💬 ' + o.commentCount + '</span>' : '') +
+      (o.hasTransfer ? (o.moneyOk ? '<span style="color:#16a34a;font-weight:700" title="Kế toán đã check tiền chuyển khoản">💰 đã check ✓</span>' : '<span style="color:#b45309;font-weight:700" title="Có ảnh chuyển khoản, chờ kế toán check tiền">💰 chờ check</span>') : '') + '</div>' + mine + '</div>';
 }
 function _knColsHtml(){
   var d = _kn.data; if (!d) return '';

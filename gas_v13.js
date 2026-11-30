@@ -26227,7 +26227,8 @@ function kenhDoPost_(action, d) {
         var tt = all.tasks.rows.filter(function (t) { return t.id === String(d.taskId || ''); })[0];
         if (!tt) return jsonOut_({ ok: false, error: 'Khong tim thay cong viec.' });
         var meL = who.username.toLowerCase();
-        if (!(_kenhIsAdmin_(user) || _kenhAsgHas_(tt.assignee, meL) || String(tt.createdBy || '').toLowerCase() === meL)) return jsonOut_({ ok: false, error: 'Chi nguoi duoc giao, nguoi tao viec hoac admin moi danh dau duoc.', code: 'FORBIDDEN' });
+        // viec Check tien: NGUOI TAO (sale) khong tu danh dau xong — chi nguoi nhan viec (phong check tien) hoac admin
+        if (!(_kenhIsAdmin_(user) || _kenhAsgHas_(tt.assignee, meL) || (String(tt.kind) !== 'money' && String(tt.createdBy || '').toLowerCase() === meL))) return jsonOut_({ ok: false, error: 'Chi nguoi duoc giao, nguoi tao viec hoac admin moi danh dau duoc.', code: 'FORBIDDEN' });
         var done = !(d.done === false || d.done === 'false' || d.done === 0);
         if (String(tt.kind) === 'money') { _kenhMoneySet_(all, o2, tt, user, who, nowMs, done, _crmStr_(d.note, 500), sys); return jsonOut_({ ok: true, task: _kenhTaskObj_(tt), order: _kenhOrderObj_(o2) }); }
         tt.status = done ? 'done' : 'open'; tt.doneAt = done ? nowMs : ''; tt.doneBy = done ? who.username : ''; tt.doneNote = done ? _crmStr_(d.note, 500) : '';
