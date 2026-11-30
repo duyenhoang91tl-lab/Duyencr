@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude "tối ưu chung" — BÁO CÁO B: DÙNG CHUNG 1 LẦN ĐỌC DT TỔNG) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
+- ⚠⚠ **HAI PHIÊN ĐANG LÀM CÙNG VIỆC** (cùng log `xemThoiGianBaoCaoB` 30/11 09:28): trong lúc phiên này sửa, commit 469beaa của phiên khác đã đổi ghép Base sang đọc 1 khối (mục "BÁO CÁO B BƯỚC 2" bên dưới). Đã merge, GIỮ nguyên cách đọc khối + dự phòng từng cột của họ.
+- ✅ ĐÃ XONG (phần phiên này thêm): hàm `_dtBlock_` — ghép Base (của 469beaa), `readDTTong_` (tỷ lệ chốt, log thật đọc 1,6 s) và `_dtBoDemCol_` (cột U) trong cùng 1 request báo cáo DÙNG CHUNG một lần đọc. `test-report-speed` kiểm: cùng kết quả cả 2 thứ tự, DT TỔNG 3 → 1 lượt, thử phá 5 chỗ. `test-supabase-read` thêm `_dtBlock_` vào danh sách nạp. 26 lượt báo cáo ra kết quả giống 469beaa.
+- ĐANG LÀM: không. Phiên này DỪNG sửa Báo cáo B để tránh giẫm chân.
+- ⚠ Đọc log `xemThoiGianBaoCaoB`: lần 2 (dòng "CO LOC phong") KHÔNG bọc `_rptMemoRun_` nên không dùng chung lần đọc → chậm hơn đường web thật; muốn so đúng thì bọc cả lần 2.
+- ➡️ BƯỚC KẾ TIẾP (một phiên duy nhất làm): theo "VIỆC KẾ TIẾP (bước 3)" của mục bên dưới — Duyên chạy lại `xemThoiGianBaoCaoB`, gửi 2 dòng log. Còn thấy trong code (chưa đo): `_loadAcctSplit_` cache `acct_split_v2` bằng `cache.put` thường (file kế toán > 100KB thì không lưu được).
+
 ## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 2/2: TEST) — XONG
 - ✅ ĐÃ XONG: bước 1 (GAS, commit 339f459, mục ngay dưới) + bước 2 file mới `tools/test-report-speed.js`: nạp nguyên `gas_v13.js` với Sheet/Cache giả, kiểm (a) 10 báo cáo bật/tắt bộ nhớ tạm ra cùng kết quả, (b) trần số lượt đọc Settings/Users/Teams/DT TỔNG, (c) A/C/G xem lại không tính lại, (d) `setSetting_` xoá bộ nhớ, lỗi vẫn tắt, action ghi không bật. Thử phá 10 chỗ: bắt đủ 10; mã trước khi sửa (0955463) → đỏ. Xem bảng đếm: `node tools/test-report-speed.js --in`. Không đổi code chạy thật.
 - ĐANG LÀM: không còn việc code nào làm được mà chưa cần số đo thật.
@@ -87,6 +94,14 @@
 - ⏳ **PHỤ THUỘC:** nhịp tim phải ĐANG CHẠY (trigger `sbNhipTimTick_` 5 phút — đã dùng cho Supabase; nếu chưa có: chạy `sbNhipTimCaiTrigger` trong Apps Script). Không có nhịp tim vẫn chạy được: lần đầu sau 6 giờ vẫn chờ như cũ, các lần sau trong 6 giờ hiện số cũ ngay + tự cập nhật nền.
 - ⚠ GIỚI HẠN: chỉ làm nóng kỳ mặc định (tháng hiện tại → hôm nay); chọn kỳ khác lần đầu vẫn tính từ đầu (có thể lâu); số hiển thị có thể cũ tới ~8 phút (nhãn ghi rõ khi cũ).
 - ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở Tổng quan 2 lần cách nhau >5 phút: lần 2 phải hiện ngay (nhãn "cách đây N phút — đang cập nhật…") rồi tự đổi sang số mới. Nếu còn lỗi các báo cáo KHÁC (B, F, G…): gửi tên báo cáo + ảnh lỗi + chạy lại đo thời gian để làm tương tự.
+
+## 2026-11-30 (phiên Claude — BÁO CÁO B BƯỚC 2: ĐỌC BASE 1 KHỐI) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
+- 📊 SỐ ĐO `xemThoiGianBaoCaoB` (tháng 11, không lọc, 46.567 dòng Pos → 2.012 đơn khớp, 1,9 MB): tổng **19,3 s** (mốc tích luỹ ms: docGopDon 3.187 · docBaseGhep 10.615 trong đó đọc Base ghép **7.318** · vongLocGhep 14.225 · gopBang 14.314 · tyLeChot 19.150). Tức: đọc+gộp đơn 3,2 s · đọc Base ghép 7,4 s · vòng lọc/ghép 3,6 s · gộp bảng 0,1 s · Tỷ lệ chốt 4,8 s.
+- ⚠️ 19 s KHÔNG giải thích được việc màn Báo cáo B bị huỷ sau 55 s (02:07Z 30/11, lọc Phòng kinh doanh 26 sale, Bộ lọc 22). Còn nghi: bộ lọc làm chậm (careStatus → `_careMapByPhone_`), đóng gói kết quả 1,9 MB (stringify + ghi cache cụm 30 KB ≈ 64 lần put), storeCaseReport chạy song song cùng lúc, hoặc lần chạy nguội cache donChiTiet.
+- NGUYÊN NHÂN GỐC của bước đọc Base chậm: `_readBaseRowsByCounterCodes_` gọi `getRange().getValues()` RIÊNG cho từng cột (7–8 lần gọi Sheets, ~1 s/lần) trong khi `_RPT_MEMO_` chỉ có khi nhiều báo cáo cùng 1 request.
+- ✅ ĐÃ LÀM (kết quả không đổi): đọc 1 KHỐI cột A..cột lớn nhất cần (1 lần gọi) rồi cắt theo cột; khối lỗi → quay về đọc từng cột. Dự kiến giảm ~5 s (19 → ~14 s). Hàm đo `xemThoiGianBaoCaoB` giờ chạy thêm lần 2 **giống màn thật** (lọc "Phòng kinh doanh") và đo riêng stringify / cache put / cache get / parse.
+- 🧪 `tools/test-base-block-read.js` (so với bản đọc từng cột: kết quả GIỐNG HỆT, gọi Sheets 8 → 1, khối lỗi vẫn đúng; thử phá 3 chỗ đều đỏ); `tools/test-b-perf.js` cập nhật; 9 test B/KPI liên quan xanh; split-gas OK.
+- [ ] VIỆC KẾ TIẾP (bước 3): Duyên chạy lại `xemThoiGianBaoCaoB`, gửi 2 dòng log (dòng "salesReportB orders=…" và dòng "salesReportB CO LOC phong=…"). Từ số đó: (a) nếu `stringifyMs+cachePutMs` lớn → thu gọn kết quả/giảm cụm cache; (b) nếu lần CÓ LỌC chậm hơn nhiều → tối ưu đường lọc; (c) chia Tỷ lệ chốt (4,8 s) ra request riêng/bỏ khi màn không cần. Sau B → KPI thưởng (saleKpiReport, màn E Hoa hồng & Thưởng, teamBonus) → chia data (assign / auto-assign / chia đơn).
 
 ## 2026-11-30 (phiên Claude — BÁO CÁO B / KPI THƯỞNG / CHIA DATA: BƯỚC 1 ĐO BÁO CÁO B) — XONG bước 1 (GAS tự deploy)
 - 🎯 YÊU CẦU MỚI (Duyên): tối ưu "báo cáo B, các báo cáo KPI thưởng và chia data"; làm từng bước nhỏ, mỗi bước 1 file hoàn chỉnh, push main, cập nhật HANDOFF cuối mỗi bước.

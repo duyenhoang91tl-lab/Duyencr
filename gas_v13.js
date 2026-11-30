@@ -3858,7 +3858,10 @@ function _dtBoDemCol_() {
     if (sh) {
       var last = sh.getLastRow();
       if (last >= 2 && sh.getLastColumn() >= DT_COL_BODEM + 1) {
-        v = sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return (x[0] === null || x[0] === undefined) ? '' : String(x[0]); });
+        var blk = _RPT_MEMO_ && _RPT_MEMO_['dtblk:' + (last - 1)];   // da doc khoi toi cot U trong request nay thi lay luon, khong doc lai
+        var raw = (blk && blk.width > DT_COL_BODEM) ? blk.vals.map(function(r) { return r[DT_COL_BODEM]; })
+          : sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return x[0]; });
+        v = raw.map(function(c) { return (c === null || c === undefined) ? '' : String(c); });
       }
     }
   } catch (e) {}
@@ -4867,7 +4870,7 @@ function readDTTong_(withBoDem, withPhone) {   // withBoDem=true: đọc thêm c
     if (!sh) return [];
     var last = sh.getLastRow();
     if (last < 2) return [];
-    vals = sh.getRange(2, 1, last - 1, 20).getValues();
+    vals = _dtBlock_(sh, last - 1, 20);
   }
   var _tRead = Date.now() - _t0;
   var hiddenSets = _hiddenPageSaleSets_();
@@ -6719,6 +6722,16 @@ var _BASE_DETECT_DBG_ = null;
 // Chi doc 5 CAT can dung (ma bo dem, trang thai, sale, gia tri) thay vi ca 20 cot, va chi chay regex tren o
 // NGAN co dang "..T<so>" (bo qua o dai/so/ngay) -> nhanh hon rat nhieu. Khong xac dinh duoc cot -> colIdx = -1.
 // Tra ve { exact: {code: [row]}, fuzzy: {code: [row]}, colIdx } — fuzzy = lech dung phan "/nam" (1 ben co, 1 ben khong).
+// Khoi du lieu "DT TONG" tinh tu cot A, dong 2..n+1. Trong 1 request bao cao thi giu lai (doc toi cot U neu sheet co) de ghep don Base, readDTTong_ va ma bo dem DUNG CHUNG 1 lan doc;
+// ngoai bao cao thi doc dung do rong duoc yeu cau, khong giu. Nguoi goi CHI doc, khong sua mang tra ve.
+function _dtBlock_(sh, n, width) {
+  var m = _RPT_MEMO_, key = 'dtblk:' + n;
+  if (m && m[key] && m[key].width >= width) return m[key].vals;
+  var w = m ? Math.max(width, Math.min(DT_COL_BODEM + 1, sh.getLastColumn())) : width;
+  var vals = sh.getRange(2, 1, n, w).getValues();
+  if (m) m[key] = { width: w, vals: vals };
+  return vals;
+}
 function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   var res = { exact: {}, fuzzy: {}, colIdx: -1 };
   var wantedList = Object.keys(wantedCodes);
@@ -6735,7 +6748,22 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   res.colIdx = colIdx;
   if (colIdx < 0) return res;
   var n = last - 1;
-  function col_(ci) { return _rptMemo_('dtcol:' + ci + ':' + n, function () { return sh.getRange(2, ci + 1, n, 1).getValues(); }); }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
+  // TOI UU 2026-11-30 (do that xemThoiGianBaoCaoB: doc Base de ghep = 7,3 s tren 19 s): truoc day moi cot la 1 lan getRange (7-8 lan goi Sheets ~1 s/lan). Nay doc 1 KHOI cot A..cot lon nhat can (1 lan goi, ~1,5 s)
+  // roi cat theo cot — gia tri y het getValues tung cot. Khoi loi (vd sheet it cot hon du kien) -> roi ve doc tung cot nhu cu.
+  var needCols_ = [colIdx, DT_COL_TRANGTHAI, DT_COL_SALEBAN, DT_COL_GIATRIDON, 1, DT_COL_NGAYTAO].concat(withProduct ? [DT_COL_SANPHAM, DT_COL_KENHBAN] : []);
+  var blkW_ = Math.max.apply(null, needCols_) + 1, blk_ = null;
+  function getBlk_() {
+    if (blk_ !== null) return blk_;
+    try { blk_ = _dtBlock_(sh, n, blkW_); } catch (eBlk) { blk_ = false; }   // khoi dung chung voi readDTTong_ (ty le chot)
+    return blk_;
+  }
+  function col_(ci) {
+    return _rptMemo_('dtcol:' + ci + ':' + n, function () {
+      var b = getBlk_();
+      if (b) { var out = new Array(n); for (var r = 0; r < n; r++) out[r] = [b[r][ci]]; return out; }
+      return sh.getRange(2, ci + 1, n, 1).getValues();
+    });
+  }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
   var cCode = col_(colIdx), cTT = col_(DT_COL_TRANGTHAI), cSale = col_(DT_COL_SALEBAN), cGT = col_(DT_COL_GIATRIDON), cCreator = col_(1), cNgay = col_(DT_COL_NGAYTAO), cSP = withProduct ? col_(DT_COL_SANPHAM) : null, cKenh = withProduct ? col_(DT_COL_KENHBAN) : null;   // cSP: chi doc khi bao cao chi tiet don chia (splitOrderDetail) can "san pham" tren Base // cot B "Người tạo" cua DT TONG = NGUOI LEN DON (dung de tinh THUONG, xem _resolveGhepDon_)
   var re = new RegExp(COUNTER_CODE_RE_SRC_, 'g'), quick = /[Tt]\d/;
   function addHit_(bucket, key, rowObj) {
@@ -12812,6 +12840,24 @@ function xemThoiGianBaoCaoB() {
   var r = _rptMemoRun_(function () { return buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true }); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('salesReportB orders=' + r.totalOrders + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
+  // Lan 2: giong man hinh that — loc "Phong kinh doanh" (neu co) + do luon buoc dong goi tra ve (stringify + ghi cache cum 30KB + doc lai/parse), nghi ngo them vi ket qua ~2 MB.
+  var saleNames = [], phongDoan = '';
+  try {
+    var dl = readDeptList_() || [], key = '';
+    dl.forEach(function(d) { if (!key && /kinh doanh/i.test(String(d.label || ''))) { key = d.key; phongDoan = d.label; } });
+    var sd = (readSaleDepts_() || {}).raw || {};
+    Object.keys(sd).forEach(function(nm) { if (key && sd[nm] === key) saleNames.push(nm); });
+  } catch (eD) {}
+  var t1 = Date.now();
+  var r2 = buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: saleNames, nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true });
+  var tBuilt = Date.now();
+  var js = JSON.stringify(r2), tStr = Date.now();
+  var cKey = 'perfTestB_' + tStr;
+  _cachePutBig_(cKey, js, 60); var tPut = Date.now();
+  var back = _cacheGetBig_(cKey); var tGet = Date.now();
+  if (back) JSON.parse(back); var tParse = Date.now();
+  try { CacheService.getScriptCache().remove(cKey); } catch (eR) {}
+  Logger.log('salesReportB CO LOC phong="' + phongDoan + '" sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
   return r.perf || null;
 }
 function xemThoiGianOrgOverview() {
