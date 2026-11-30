@@ -247,7 +247,7 @@ function readAllOrders_() {
   }
   if (sh.getLastRow() < 2) return [];
   var last = sh.getLastRow();
-  var vals = sh.getRange(2, 1, last - 1, DT_TONG_WIDTH).getValues();
+  var vals = _dtBlock_(sh, last - 1, DT_TONG_WIDTH);   // trong request bao cao dung chung khoi DT TONG da doc (Tong quan: B ghep Base doc roi, KPI Pancake khong doc lai)
   var out = [];
   var errCount = 0, firstErr = '';
   for (var i = 0; i < vals.length; i++) {

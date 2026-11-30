@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude "tối ưu chung" — KPI PANCAKE / TỔNG QUAN, BƯỚC 1: bỏ đọc lặp) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
+- PHẠM VI (để không giẫm chân): phiên này làm **KPI Pancake** (`buildKpiReport_`, đo cũ 11–21 s trong Tổng quan). Báo cáo B / KPI thưởng / chia data để phiên "BÁO CÁO B" làm.
+- NGUYÊN NHÂN GỐC (đếm trên dữ liệu giả có bảng Pancake): `readAllOrders_` đọc lại cả DT TỔNG dù cùng request đã đọc; sheet `PancakePageMap` bị đọc 8 lần trong KPI Sale / Tổng quan.
+- ✅ ĐÃ XONG: `readAllOrders_` dùng `_dtBlock_` (ngoài báo cáo vẫn đọc A:T như cũ); `_pkPageMapRows_` đọc PageMap 1 lần/request cho cả `readPancakePageMap_` và `…ByName_`. Lượt đọc sheet: Tổng quan 25 → 17, KPI Sale 19 → 12, C 18 → 13. 26 lượt báo cáo ra kết quả giống trước; toàn bộ tools/test-*.js không thêm lỗi.
+- ĐANG LÀM: bước 2 — đo thời gian từng đoạn trong KPI Pancake.
+- ➡️ BƯỚC KẾ TIẾP: bước 2 (`perf` + hàm chạy tay `xemThoiGianKpiPancake`), bước 3 thêm kiểm trong `tools/test-report-speed.js`.
+
 ## 2026-11-30 (phiên Claude — KHO SẢN XUẤT TỰ GẮN FILE + AI TRA TỒN KHO) — XONG (GAS tự deploy; CHƯA chạy trên Drive / AI thật)
 - ĐỀ BÀI Duyên (29/11 15:34): "chỉ có link này, lấy luôn, đừng hỏi dán link mới; cho AI check tồn kho nữa" (hiểu "ai" = AI; mọi tài khoản đăng nhập vẫn xem được Tồn kho như cũ, trừ khi Phân quyền tắt).
 - ✅ **Tự gắn file:** mở 📦 Tồn kho → POST `tonKhoLinkAuto` (1 lần/tải trang). Server tìm file trong Drive tài khoản chạy script theo **SHA-256 của ID** (`TKLINK_AUTO_`; repo công khai nên KHÔNG ghi link/ID), tự tạo kho "KHO SẢN XUẤT" nếu thiếu, lấy tồn + bật tự cập nhật. Đã gắn / admin đã tắt / kho ngưng → không làm gì.
