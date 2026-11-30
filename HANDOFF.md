@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 2/4 (dòng hoa hồng từng đơn)
+- ĐÃ XONG: báo cáo B trả thêm `maBoDem` cho từng đơn; file mới js/99-h-comm-lines.js `_cmlLinesFromOrders_(orders)` gọi CHÍNH `_computeCommissionData_` cho từng đơn → dòng {orderId=maBoDem, sale, date YYYY-MM-DD, commission, refunded:false}; đơn thiếu mã bộ đếm vào `missing`. Test tools/test-comm-lines.js (tổng theo sale khớp Báo cáo E). Đổi thiết kế so với dự kiến: KHÔNG viết lại luật hoa hồng ở server (tránh lệch số), client gửi dòng lên.
+- VIỆC TIẾP: (3) GAS: sheet CommLedger + action chốt kỳ (admin): nhận lines từ client, đọc sổ, dò trạng thái hiện tại theo maBoDem trong readDonChiTiet_ để tạo dòng refunded cho đơn đã trả, chạy `_commSettle_`/`_commLedgerRows_`, ghi sổ trong `_khoWithLock_`, chống chốt trùng; (4) UI chốt kỳ trong Báo cáo E.
+- Cần deploy lại GAS (tự động qua workflow) + Ctrl+F5.
+
+
 ## 2026-11-29 — 7c chốt kỳ hoa hồng, bước 1/4
 - ĐÃ XONG: `_donConvertRows_` đọc cột R "mã bộ đếm" (DON_COL_MABODEM=17) thành `obj.maBoDem` (rỗng nếu thiếu). Test: tools/test-don-mabodem.js.
 - Quyết định của Duyên: mã đơn cố định = cột R; bỏ mục hạn trả lời tin 30 phút/2 giờ.
