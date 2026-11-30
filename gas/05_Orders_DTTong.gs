@@ -87,7 +87,10 @@ function _dtBoDemCol_() {
     if (sh) {
       var last = sh.getLastRow();
       if (last >= 2 && sh.getLastColumn() >= DT_COL_BODEM + 1) {
-        v = sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return (x[0] === null || x[0] === undefined) ? '' : String(x[0]); });
+        var blk = _RPT_MEMO_ && _RPT_MEMO_['dtblk:' + (last - 1)];   // da doc khoi toi cot U trong request nay thi lay luon, khong doc lai
+        var raw = (blk && blk.width > DT_COL_BODEM) ? blk.vals.map(function(r) { return r[DT_COL_BODEM]; })
+          : sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return x[0]; });
+        v = raw.map(function(c) { return (c === null || c === undefined) ? '' : String(c); });
       }
     }
   } catch (e) {}
@@ -1096,7 +1099,7 @@ function readDTTong_(withBoDem, withPhone) {   // withBoDem=true: đọc thêm c
     if (!sh) return [];
     var last = sh.getLastRow();
     if (last < 2) return [];
-    vals = sh.getRange(2, 1, last - 1, 20).getValues();
+    vals = _dtBlock_(sh, last - 1, 20);
   }
   var _tRead = Date.now() - _t0;
   var hiddenSets = _hiddenPageSaleSets_();

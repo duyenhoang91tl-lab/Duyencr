@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — BÁO CÁO B theo SỐ ĐO THẬT, BƯỚC 1: đọc DT TỔNG 1 lần) — XONG CODE (GAS tự deploy; CHƯA đo lại trên máy thật)
+- SỐ ĐO THẬT Duyên gửi (`xemThoiGianBaoCaoB`, 30/11 09:28, 1 lần chạy): tổng 19,2 s; orders=2012, dòng Pos=46567, kết quả 1,9 MB. Đọc+gộp đơn 3,2 s · ghép Base 7,3 s · vòng lọc/ghép + file KT 3,6 s · gộp bảng 0,1 s · tỷ lệ chốt 4,8 s. `readDTTong_` (5028 dòng): đọc 1,6 s.
+- NGUYÊN NHÂN GỐC: `_readBaseRowsByCounterCodes_` đọc DT TỔNG TỪNG CỘT (7–9 lượt getValues), rồi `readDTTong_` (tỷ lệ chốt) đọc lại cả khối, `_dtBoDemCol_` đọc thêm cột U.
+- ✅ ĐÃ XONG: hàm mới `_dtBlock_` — ghép Base đọc 1 khối liền; trong request báo cáo `readDTTong_` + `_dtBoDemCol_` dùng chung khối đó. Số lượt đọc DT TỔNG (dữ liệu giả): B 10 → 3, KPI Sale 8 → 3, Tổng quan 10 → 4. 26 lượt báo cáo ra kết quả giống bản trước. `test-supabase-read` thêm `_dtBlock_` vào danh sách nạp.
+- ĐANG LÀM: bước 2 — siết trần trong `tools/test-report-speed.js`.
+- ➡️ BƯỚC KẾ TIẾP: bước 3 — lưu tạm file kế toán theo cụm + tách nhỏ số đo (đọc đơn / gộp / file KT / tỷ lệ chốt) rồi Duyên chạy lại `xemThoiGianBaoCaoB`.
+
 ## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 2/2: TEST) — XONG
 - ✅ ĐÃ XONG: bước 1 (GAS, commit 339f459, mục ngay dưới) + bước 2 file mới `tools/test-report-speed.js`: nạp nguyên `gas_v13.js` với Sheet/Cache giả, kiểm (a) 10 báo cáo bật/tắt bộ nhớ tạm ra cùng kết quả, (b) trần số lượt đọc Settings/Users/Teams/DT TỔNG, (c) A/C/G xem lại không tính lại, (d) `setSetting_` xoá bộ nhớ, lỗi vẫn tắt, action ghi không bật. Thử phá 10 chỗ: bắt đủ 10; mã trước khi sửa (0955463) → đỏ. Xem bảng đếm: `node tools/test-report-speed.js --in`. Không đổi code chạy thật.
 - ĐANG LÀM: không còn việc code nào làm được mà chưa cần số đo thật.
