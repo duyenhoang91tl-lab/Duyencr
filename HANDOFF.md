@@ -2,9 +2,9 @@
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.
-- ✅ **ĐÃ XONG:** Bước 1/5: `test-demo-scope` (d274169). Bước 2/5: `test-mlib` (4fb2619). Bước 3/5: `tools/test-plib.js` (cùng nguyên nhân quyền xem 29/11).
-- 🔧 **ĐANG LÀM:** Bước 4/5: thêm lối tắt "Luồng lên đơn" ở trang Cấu hình.
-- ➡️ **BƯỚC KẾ TIẾP:** lối tắt → `_crmBriefForwardNow_` (test-gas-run-entrypoints).
+- ✅ **ĐÃ XONG:** Bước 1–3: `test-demo-scope`, `test-mlib`, `test-plib` (f2640b2). Bước 4/5: trang Cấu hình có nút "🔀 Luồng lên đơn" (js/37, nhóm Quy trình & mẫu tin) — `test-config-hub` xanh.
+- 🔧 **ĐANG LÀM:** Bước 5/5: `_crmBriefForwardNow_`.
+- ➡️ **BƯỚC KẾ TIẾP:** Đổi tên hàm nội bộ của Đơn mẫu cho `test-gas-run-entrypoints` xanh; chạy cả bộ test; kiểm workflow deploy.
 
 ## 2026-11-30 (phiên Claude "tối ưu chung" — KPI PANCAKE / TỔNG QUAN, BƯỚC 1: bỏ đọc lặp) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - PHẠM VI (để không giẫm chân): phiên này làm **KPI Pancake** (`buildKpiReport_`, đo cũ 11–21 s trong Tổng quan). Báo cáo B / KPI thưởng / chia data để phiên "BÁO CÁO B" làm.
