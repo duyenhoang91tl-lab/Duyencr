@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
+- ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
+- ✅ **ĐÃ XONG:** Chưa có file web nào.
+- 🔧 **ĐANG LÀM:** B2: đọc backend + viết `js/` màn Đơn mẫu.
+- ➡️ **BƯỚC KẾ TIẾP:** File js màn Đơn mẫu → gắn tab → test.
+
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.
 - ✅ **ĐÃ XONG:** Cả 5 bước, đã lên main (3111ca7): `test-demo-scope`, `test-mlib`, `test-plib`, nút "🔀 Luồng lên đơn" ở trang Cấu hình (`test-config-hub`), đổi tên `_crmBriefForwardNow_` → `_crmBriefDoForward_` (phiên Đơn mẫu dùng TÊN MỚI). deploy-gas 3111ca7 xanh, deploy-web 208a503 xanh. 554 file test xanh khi chạy `node` thường (`test-crm-order-pos-tags` chỉ đỏ khi đặt NODE_PATH sang bản playwright ngoài).
