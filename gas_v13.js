@@ -6735,7 +6735,22 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   res.colIdx = colIdx;
   if (colIdx < 0) return res;
   var n = last - 1;
-  function col_(ci) { return _rptMemo_('dtcol:' + ci + ':' + n, function () { return sh.getRange(2, ci + 1, n, 1).getValues(); }); }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
+  // TOI UU 2026-11-30 (do that xemThoiGianBaoCaoB: doc Base de ghep = 7,3 s tren 19 s): truoc day moi cot la 1 lan getRange (7-8 lan goi Sheets ~1 s/lan). Nay doc 1 KHOI cot A..cot lon nhat can (1 lan goi, ~1,5 s)
+  // roi cat theo cot — gia tri y het getValues tung cot. Khoi loi (vd sheet it cot hon du kien) -> roi ve doc tung cot nhu cu.
+  var needCols_ = [colIdx, DT_COL_TRANGTHAI, DT_COL_SALEBAN, DT_COL_GIATRIDON, 1, DT_COL_NGAYTAO].concat(withProduct ? [DT_COL_SANPHAM, DT_COL_KENHBAN] : []);
+  var blkW_ = Math.max.apply(null, needCols_) + 1, blk_ = null;
+  function getBlk_() {
+    if (blk_ !== null) return blk_;
+    try { blk_ = _rptMemo_('dtblk:' + blkW_ + ':' + n, function () { return sh.getRange(2, 1, n, blkW_).getValues(); }); } catch (eBlk) { blk_ = false; }
+    return blk_;
+  }
+  function col_(ci) {
+    return _rptMemo_('dtcol:' + ci + ':' + n, function () {
+      var b = getBlk_();
+      if (b) { var out = new Array(n); for (var r = 0; r < n; r++) out[r] = [b[r][ci]]; return out; }
+      return sh.getRange(2, ci + 1, n, 1).getValues();
+    });
+  }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
   var cCode = col_(colIdx), cTT = col_(DT_COL_TRANGTHAI), cSale = col_(DT_COL_SALEBAN), cGT = col_(DT_COL_GIATRIDON), cCreator = col_(1), cNgay = col_(DT_COL_NGAYTAO), cSP = withProduct ? col_(DT_COL_SANPHAM) : null, cKenh = withProduct ? col_(DT_COL_KENHBAN) : null;   // cSP: chi doc khi bao cao chi tiet don chia (splitOrderDetail) can "san pham" tren Base // cot B "Người tạo" cua DT TONG = NGUOI LEN DON (dung de tinh THUONG, xem _resolveGhepDon_)
   var re = new RegExp(COUNTER_CODE_RE_SRC_, 'g'), quick = /[Tt]\d/;
   function addHit_(bucket, key, rowObj) {
@@ -12812,6 +12827,24 @@ function xemThoiGianBaoCaoB() {
   var r = _rptMemoRun_(function () { return buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true }); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('salesReportB orders=' + r.totalOrders + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
+  // Lan 2: giong man hinh that — loc "Phong kinh doanh" (neu co) + do luon buoc dong goi tra ve (stringify + ghi cache cum 30KB + doc lai/parse), nghi ngo them vi ket qua ~2 MB.
+  var saleNames = [], phongDoan = '';
+  try {
+    var dl = readDeptList_() || [], key = '';
+    dl.forEach(function(d) { if (!key && /kinh doanh/i.test(String(d.label || ''))) { key = d.key; phongDoan = d.label; } });
+    var sd = (readSaleDepts_() || {}).raw || {};
+    Object.keys(sd).forEach(function(nm) { if (key && sd[nm] === key) saleNames.push(nm); });
+  } catch (eD) {}
+  var t1 = Date.now();
+  var r2 = buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: saleNames, nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true });
+  var tBuilt = Date.now();
+  var js = JSON.stringify(r2), tStr = Date.now();
+  var cKey = 'perfTestB_' + tStr;
+  _cachePutBig_(cKey, js, 60); var tPut = Date.now();
+  var back = _cacheGetBig_(cKey); var tGet = Date.now();
+  if (back) JSON.parse(back); var tParse = Date.now();
+  try { CacheService.getScriptCache().remove(cKey); } catch (eR) {}
+  Logger.log('salesReportB CO LOC phong="' + phongDoan + '" sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
   return r.perf || null;
 }
 function xemThoiGianOrgOverview() {

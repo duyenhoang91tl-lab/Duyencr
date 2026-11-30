@@ -112,7 +112,22 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   res.colIdx = colIdx;
   if (colIdx < 0) return res;
   var n = last - 1;
-  function col_(ci) { return _rptMemo_('dtcol:' + ci + ':' + n, function () { return sh.getRange(2, ci + 1, n, 1).getValues(); }); }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
+  // TOI UU 2026-11-30 (do that xemThoiGianBaoCaoB: doc Base de ghep = 7,3 s tren 19 s): truoc day moi cot la 1 lan getRange (7-8 lan goi Sheets ~1 s/lan). Nay doc 1 KHOI cot A..cot lon nhat can (1 lan goi, ~1,5 s)
+  // roi cat theo cot — gia tri y het getValues tung cot. Khoi loi (vd sheet it cot hon du kien) -> roi ve doc tung cot nhu cu.
+  var needCols_ = [colIdx, DT_COL_TRANGTHAI, DT_COL_SALEBAN, DT_COL_GIATRIDON, 1, DT_COL_NGAYTAO].concat(withProduct ? [DT_COL_SANPHAM, DT_COL_KENHBAN] : []);
+  var blkW_ = Math.max.apply(null, needCols_) + 1, blk_ = null;
+  function getBlk_() {
+    if (blk_ !== null) return blk_;
+    try { blk_ = _rptMemo_('dtblk:' + blkW_ + ':' + n, function () { return sh.getRange(2, 1, n, blkW_).getValues(); }); } catch (eBlk) { blk_ = false; }
+    return blk_;
+  }
+  function col_(ci) {
+    return _rptMemo_('dtcol:' + ci + ':' + n, function () {
+      var b = getBlk_();
+      if (b) { var out = new Array(n); for (var r = 0; r < n; r++) out[r] = [b[r][ci]]; return out; }
+      return sh.getRange(2, ci + 1, n, 1).getValues();
+    });
+  }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
   var cCode = col_(colIdx), cTT = col_(DT_COL_TRANGTHAI), cSale = col_(DT_COL_SALEBAN), cGT = col_(DT_COL_GIATRIDON), cCreator = col_(1), cNgay = col_(DT_COL_NGAYTAO), cSP = withProduct ? col_(DT_COL_SANPHAM) : null, cKenh = withProduct ? col_(DT_COL_KENHBAN) : null;   // cSP: chi doc khi bao cao chi tiet don chia (splitOrderDetail) can "san pham" tren Base // cot B "Người tạo" cua DT TONG = NGUOI LEN DON (dung de tinh THUONG, xem _resolveGhepDon_)
   var re = new RegExp(COUNTER_CODE_RE_SRC_, 'g'), quick = /[Tt]\d/;
   function addHit_(bucket, key, rowObj) {
