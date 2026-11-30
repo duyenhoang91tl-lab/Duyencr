@@ -1,5 +1,16 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — KIỂM TRA TRẠNG THÁI SAU 7c, KHÔNG ĐỔI CODE) — XONG
+- ĐÃ XONG: clone main mới nhất (16cc170), đối chiếu HANDOFF với main. Workflow deploy-gas xanh cho 16cc170/01dea8f/cfd0a53; deploy-supabase (26d1e18) và deploy-worker (6370444) xanh. `split-gas --check` khớp 40 file; `check-health` 0 lỗi 0 cảnh báo; test-comm-close-api / -ui / -lines / test-crm-order-hardening đều xanh.
+- ĐANG LÀM: không có việc code nào tự làm được mà không đoán — mọi mục còn lại cần Duyên chốt hoặc cần số đo.
+- ⏳ DUYÊN CẦN LÀM (theo thứ tự):
+  1. Ctrl+F5, tab "💵 Chốt hoa hồng": xem trước tháng 10 (KHÔNG bấm Chốt), đối chiếu tổng với Báo cáo E; báo lệch/thiếu mã bộ đếm.
+  2. Trả lời 5 câu còn mở về Tạo đơn: (1) giới hạn `viewMonths` của Trưởng nhóm lên đơn CRM? (2) Trưởng team/phòng đổi trạng thái đơn của team? (3) tên/đường đi trạng thái đã khớp Pancake POS? (4) bỏ hay giữ ô "Dùng điểm cho đơn" thủ công ở hồ sơ khách? (5) đã CK > tổng đơn: chặn/cảnh báo thừa tiền hay giữ "còn thiếu = 0"?
+  3. Chạy hàm `xemThoiGianOrgOverview` trong Apps Script, gửi dòng log (để tối ưu đúng bước chậm của lỗi 524).
+  4. Theo dõi S2c vài ngày (header `x-crm-cache: NATIVE-BLOB`); ổn thì mới tính S2 (`customers`). Lỗi 1102 → `SB_BLOB=0`.
+- ➡️ VIỆC KẾ TIẾP (phiên sau): có đáp án (2) thì sửa quyền đổi trạng thái/viewMonths; có log orgOverview thì tối ưu đúng bước chậm nhất; có kết quả đối chiếu hoa hồng thì xử lý lệch (cộng điều chỉnh storeCase của Báo cáo E vào dòng hoa hồng nếu cần).
+- Lưu ý bảo mật: token GitHub bị dán trong chat — nên revoke (Settings → Developer settings → Personal access tokens) và tạo token mới khi cần.
+
 ## 2026-11-29 (phiên Claude — RÀ SOÁT & CỨNG HOÁ LUỒNG LÊN ĐƠN CRM: 4 LỖ HỔNG TÌM THẤY BẰNG CÁCH BẮN CA BIÊN) — XONG (GAS + web; CẦN DEPLOY GAS + Ctrl+F5)
 - Duyên: "xử lý các bước lên đơn đã chuẩn chưa". Cách làm: chạy mọi test (xanh hết) RỒI bắn ~30 ca biên vào `crmOrderSave` (mô phỏng GAS) thay vì chỉ đọc code. Số liệu clip (931.000 / thiếu 631.000), trạng thái, điểm, kho, quyền xem đều ĐÚNG; tìm ra 4 lỗ hổng THẬT (đều đã sửa):
   1. **Tài khoản chỉ-xem (CEO, vai trò gốc `viewer`) tạo được đơn** qua API (chỉ ẩn tab trên web). Nay `crmOrderSave` trả `FORBIDDEN` (`_crmReadOnlyErr_`). Đổi trạng thái đã chặn sẵn bởi `_crmCanChangeStatus_` (test xác nhận); chạy lại trừ kho vốn chỉ admin.
