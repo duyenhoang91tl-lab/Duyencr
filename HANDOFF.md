@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 4/4 (UI) — XONG 7c (web Ctrl+F5 + GAS đã deploy bước 3)
+- ĐÃ XONG: js/99-i-comm-close-ui.js, tab admin "💵 Chốt hoa hồng" (nhóm 📊 Báo cáo): chọn tháng → ① tải B cả tháng (không lọc sale) → ② xem trước (commClosePreview) → ③ CHỐT KỲ (commCloseSave, xác nhận) + bảng các kỳ đã chốt; đơn thiếu mã bộ đếm liệt kê riêng, không chốt. Test tools/test-comm-close-ui.js.
+- ⚠ GIỚI HẠN đã biết: dòng hoa hồng lấy từ Báo cáo B thuần (chưa cộng điều chỉnh "đơn chia với cửa hàng"/storeCase của Báo cáo E nếu có) → so số tab này với Báo cáo E cùng tháng trước khi chốt thật; lệch thì cho mình biết. Kỳ chốt rồi không mở lại (muốn sửa phải xoá dòng CommClose/CommLedger trong sheet bằng tay).
+- ➡️ VIỆC KẾ TIẾP: Duyên thử xem trước tháng 10 (không bấm Chốt), đối chiếu tổng với Báo cáo E; báo lệch/thiếu mã.
+
+
 ## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 3/4 (backend chốt kỳ)
 - ĐÃ XONG (gas/34c_CommClose.gs): sheet `CommLedger` (orderId,sale,period,type pay/claw,amount,createdAt,createdBy) + `CommClose` (period,closedAt,closedBy,totals,carryOut,rows). Hàm thuần `_commCloseCompute_` (chống trùng (maBoDem,sale), bỏ đơn thiếu mã, tra trạng thái HIỆN TẠI theo maBoDem qua `_commExcludedByCode_` để trừ lại đơn đã trả mà nay Hủy/Hoàn, nhận carryIn từ kỳ đã chốt gần nhất, chặn kỳ chưa kết thúc / đã chốt). Action: GET `commCloseState` (kỳ đã chốt), POST `commClosePreview` (không ghi) và `commCloseSave` (ghi sổ + AuditLog `comm-close`, trong khoá). CHỈ ADMIN. Body: {token, period:'YYYY-MM', lines:[{orderId,sale,date,commission}]}. Test tools/test-comm-close-api.js (có thử phá).
 - VIỆC TIẾP: (4) UI trong Báo cáo E: chọn tháng đã kết thúc → tải B cả tháng → `_cmlLinesFromOrders_` → hiện "Đơn thiếu mã bộ đếm" (không chốt được) → Xem trước (`commClosePreview`) bảng từng sale: hoa hồng, trừ hoàn, carry, thực trả → nút Chốt (`commCloseSave`), xác nhận 2 lần; hiện danh sách kỳ đã chốt.
