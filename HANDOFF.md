@@ -2,9 +2,9 @@
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.
-- ✅ **ĐÃ XONG:** Cả 5 bước: `test-demo-scope`, `test-mlib`, `test-plib`, nút "🔀 Luồng lên đơn" ở trang Cấu hình (`test-config-hub`), đổi tên `_crmBriefForwardNow_` → `_crmBriefDoForward_` (`test-gas-run-entrypoints`; đuôi `Now_` dành cho hàm admin chạy tay, đây là hàm nội bộ Đơn mẫu — phiên Đơn mẫu dùng TÊN MỚI). Chạy cả bộ: 554 file, chỉ `test-crm-order-pos-tags` đỏ khi đặt NODE_PATH ngoài, chạy `node` thường thì xanh.
-- 🔧 **ĐANG LÀM:** Kiểm workflow deploy.
-- ➡️ **BƯỚC KẾ TIẾP:** Duyên Ctrl+F5 → ⚙ Cấu hình xem nút "Luồng lên đơn".
+- ✅ **ĐÃ XONG:** Cả 5 bước, đã lên main (3111ca7): `test-demo-scope`, `test-mlib`, `test-plib`, nút "🔀 Luồng lên đơn" ở trang Cấu hình (`test-config-hub`), đổi tên `_crmBriefForwardNow_` → `_crmBriefDoForward_` (phiên Đơn mẫu dùng TÊN MỚI). deploy-gas 3111ca7 xanh, deploy-web 208a503 xanh. 554 file test xanh khi chạy `node` thường (`test-crm-order-pos-tags` chỉ đỏ khi đặt NODE_PATH sang bản playwright ngoài).
+- 🔧 **ĐANG LÀM:** Không. Phiên này đã xong.
+- ➡️ **BƯỚC KẾ TIẾP:** Duyên Ctrl+F5 → ⚙ Cấu hình → "Quy trình & mẫu tin" xem nút "🔀 Luồng lên đơn".
 
 ## 2026-11-30 (phiên Claude "tối ưu chung" — KPI PANCAKE / TỔNG QUAN, BƯỚC 1: bỏ đọc lặp) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - PHẠM VI (để không giẫm chân): phiên này làm **KPI Pancake** (`buildKpiReport_`, đo cũ 11–21 s trong Tổng quan). Báo cáo B / KPI thưởng / chia data để phiên "BÁO CÁO B" làm.
