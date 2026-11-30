@@ -66,7 +66,7 @@ function _coCalc(o){
   var pv = _coNum(o.pointValue) > 0 ? _coNum(o.pointValue) : 1000, want = Math.max(0, Math.floor(_coNum(o.pointsUse)));
   var pMax = Math.max(0, Math.min(Math.max(0, Math.floor(_coNum(o.pointsBalance))), Math.floor(Math.max(0, total) / pv))), pUsed = Math.min(want, pMax), pDisc = pUsed * pv;
   var totalBefore = total; total -= pDisc;
-  return { lines: lines, gross: gross, itemDiscount: itemDiscount, tax: tax, orderDiscount: orderDiscount, shipFee: shipFee, surcharge: surcharge, totalBeforePoints: totalBefore, pointsWant: want, pointsMax: pMax, pointsUsed: pUsed, pointsDiscount: pDisc, total: total, paid: paid, due: Math.max(0, total - paid), qty: qty };
+  return { lines: lines, gross: gross, itemDiscount: itemDiscount, tax: tax, orderDiscount: orderDiscount, shipFee: shipFee, surcharge: surcharge, totalBeforePoints: totalBefore, pointsWant: want, pointsMax: pMax, pointsUsed: pUsed, pointsDiscount: pDisc, total: total, paid: paid, due: Math.max(0, total - paid), over: Math.max(0, paid - total), qty: qty };
 }
 // State đang soạn + số dư điểm của khách (đúng SĐT đang nhập; chưa tải được thì số dư 0).
 function _coNow(){
@@ -78,6 +78,9 @@ function _coPhoneKey(v){ var p = String(v || '').replace(/\D/g, ''); return p.le
 function _coValidate(o){
   var ph = String(o.phone || '').replace(/\D/g, '');
   if (ph.length < 9) return 'Nhập số điện thoại khách (ít nhất 9 số).';
+  if (typeof isValidVnPhone === 'function' && !isValidVnPhone(ph)) return 'Số điện thoại khách không hợp lệ — cần số di động Việt Nam 10 số (vd 0943028399).';   // cùng luật server (isValidVnPhone_); báo sớm khỏi chờ máy chủ
+  var rph = String(o.recvPhone || '').replace(/\D/g, '');
+  if (rph && typeof isValidVnPhone === 'function' && !isValidVnPhone(rph)) return 'Số điện thoại nhận hàng không hợp lệ — cần số di động Việt Nam 10 số.';
   if (!(o.items || []).length) return 'Đơn chưa có sản phẩm — tìm và bấm vào sản phẩm để thêm.';
   for (var i = 0; i < o.items.length; i++){
     var it = o.items[i];
@@ -681,7 +684,7 @@ function _coSummaryHtml(c){
   var row = function(l, v, b){ return '<div style="display:flex;justify-content:space-between;font-size:13px;' + (b ? 'font-weight:800;font-size:15px;' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
   return row('Tạm tính (' + c.qty + ' sp)', _coVnd(c.gross)) + (c.itemDiscount ? row('Giảm giá dòng', '-' + _coVnd(c.itemDiscount)) : '') + (c.tax ? row('Thuế', _coVnd(c.tax)) : '') + (c.orderDiscount ? row('Giảm giá đơn', '-' + _coVnd(c.orderDiscount)) : '') + (c.pointsUsed ? row('Dùng ' + c.pointsUsed + ' điểm', '-' + _coVnd(c.pointsDiscount)) : '') +
     (c.shipFee ? row('Phí vận chuyển', _coVnd(c.shipFee)) : '') + (c.surcharge ? row('Phụ thu', _coVnd(c.surcharge)) : '') +
-    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + _coEarnRow(Math.max(0, c.total - c.shipFee - c.surcharge));
+    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + (c.over > 0 ? '<div id="co-over" style="font-size:12px;color:#b9770e;background:#fef5e7;border-radius:6px;padding:6px 8px;margin:4px 0">⚠ Khách chuyển THỪA ' + _coVnd(c.over) + ' so với cần thu — kiểm tra lại số tiền đã chuyển khoản.</div>' : '') + _coEarnRow(Math.max(0, c.total - c.shipFee - c.surcharge));
 }
 function _coSummary(){   // cập nhật số tiền KHÔNG dựng lại form (giữ nguyên ô đang gõ)
   _coPromoSync(); _coCodeWarn();
@@ -703,7 +706,7 @@ function _coRender(keepFocus){
     w.innerHTML = '<div style="max-width:560px;margin:20px auto;padding:20px;border:1px solid var(--border);border-radius:12px;text-align:center">' +
       '<div style="font-size:34px">✅</div><div style="font-size:18px;font-weight:800;margin:6px 0">Đã lưu đơn ' + _coEsc(s.orderId) + '</div>' +
       '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">' + _coEsc(s.custName || '') + ' · ' + _coEsc(s.phone) + ' · ' + (s.itemCount || 0) + ' dòng / ' + (s.qty || 0) + ' sp</div>' +
-      '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b></div>' +
+      '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b>' + ((Number(s.paid) || 0) > (Number(s.total) || 0) ? ' · <b style="color:#b9770e">⚠ Thừa ' + _coVnd((Number(s.paid) || 0) - (Number(s.total) || 0)) + '</b>' : '') + '</div>' +
       (s.pointsUsed > 0 ? '<div style="font-size:12px;margin-top:4px">🎖️ Đã dùng <b>' + s.pointsUsed + '</b> điểm (−' + _coVnd(s.pointsDiscount) + ')</div>' : '') + _coEarnSavedHtml() +
       '<div style="font-size:11px;color:var(--muted);margin:10px 0">Đơn nằm ở sheet "Đơn CRM" (đang chạy thử — chưa đẩy sang Pancake POS / DT Tổng; kho chỉ trừ khi admin đã bật trừ kho và đơn chuyển "Đã xác nhận").</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
@@ -725,7 +728,7 @@ function _coRender(keepFocus){
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +
     '<div style="' + grid + '">' + _coField('Người nhận', 'recvName') + _coField('SĐT nhận', 'recvPhone', { type:'tel' }) + '<div id="co-addr" style="display:contents">' + _coAddrHtml() + '</div>' + _coField('Địa chỉ cụ thể', 'address') + _coField('Ngày giao dự kiến', 'expectedDate', { type:'date' }) + _coInfoField('Đơn vị vận chuyển', 'carrier') + _coField('Mã vận đơn', 'shipCode') + _coDimsHtml() + '</div>' +
-    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coInfoField('Nguồn đơn', 'source') + _coInfoField('Sale', 'saleName') + _coInfoField('NV đóng hàng', 'packerName') + _coInfoField('NV chăm sóc', 'careName') + _coInfoField('Marketer', 'marketer') + _coInfoField('Thẻ (chọn hoặc gõ @tên, cách nhau dấu phẩy)', 'tags') + '</div>' +
+    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coInfoField('Nguồn đơn', 'source') + _coInfoField('Sale', 'saleName') + _coInfoField('NV đóng hàng', 'packerName') + _coInfoField('NV chăm sóc', 'careName') + _coInfoField('Marketer', 'marketer') + _coInfoField('Thẻ (chọn hoặc gõ, Enter để gắn)', 'tags') + '</div>' +
     '<div style="' + grid + ';margin-top:8px">' + _coField('Ghi chú nội bộ', 'note') + _coField('Ghi chú in trên đơn', 'printNote') + '</div>' +
     '</div><div style="flex:1;min-width:260px;position:sticky;top:8px">' +
     sec('💰 Thanh toán') + '<div style="border:1px solid var(--border);border-radius:10px;padding:10px">' +

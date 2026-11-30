@@ -112,13 +112,21 @@ function _todayYm_() {
 // Cache 5 phut qua _cachePutBig_/_cacheGetBig_ (ho tro payload lon, khac CacheService.put thuong
 // bi am tham bo qua khi vuot ~100KB) — danh sach thang it doi trong ngay nen cache ngan la du,
 // tranh phai quet lai sheet don cho moi lan bam Loc/doi bo loc trong Bao cao F.
-function _computeSaleMonthlyRevenue_(months) {
+// TOI UU 2026-11-30 (do that: orgOverview kpiSale 94 s ~ 3 thang x ~30 s moi lan chay Bao cao B day du): (1) cache TUNG THANG — thang DA QUA giu 30 phut
+// (it doi), thang hien tai 5 phut nhu cu; (2) known (tuy chon) = {'YYYY-MM': bySale[]} B da tinh san cho DUNG ca thang do -> khong tinh lai. Ket qua KHONG doi.
+function _computeSaleMonthlyRevenue_(months, known) {
   var cKey = 'saleMonthlyRev_v2_' + months[0] + '_' + months[months.length - 1];
   try { var cached = _cacheGetBig_(cKey); if (cached) return JSON.parse(cached); } catch (e) {}
-  var out = {};
+  var out = {}, curYm = _todayYm_();
   months.forEach(function(ym) {
-    var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym) });
-    (res.bySale || []).forEach(function(s) {
+    var list = known && known[ym] ? known[ym] : null, mKey = 'saleMonthlyRevMo_v1_' + ym;
+    if (!list) { try { var cm = _cacheGetBig_(mKey); if (cm) list = JSON.parse(cm); } catch (e1) {} }
+    if (!list) {
+      var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), skipCloseRate: true });   // chi dung bySale
+      list = (res.bySale || []).map(function(s) { return { name: s.name, giaTri: s.giaTri }; });
+      try { _cachePutBig_(mKey, JSON.stringify(list), ym < curYm ? 1800 : 300); } catch (e2) {}
+    }
+    list.forEach(function(s) {
       if (!out[s.name]) out[s.name] = {};
       out[s.name][ym] = s.giaTri;
     });
@@ -245,14 +253,22 @@ function salarySaveWorkdays_(d) {
   return jsonOut_({ ok: true, month: month });
 }
 
-function buildSaleKpiReport_(filters) {
-  var a = buildSalesReportB_(filters);
+// preB (TUY CHON): ket qua buildSalesReportB_ da tinh san cho CUNG ky/bo loc (orgOverview_ da goi posMetrics_ -> tranh tinh B lan 2). Khong truyen = hanh vi cu.
+function buildSaleKpiReport_(filters, preB, monthKnown) {
+  var _kp = { t0: Date.now() };   // perf: moc TICH LUY ms (B | cau hinh | doanh thu theo thang | xong) — xem xemThoiGianKpiSale
+  var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));
+  _kp.baoCaoB = Date.now() - _kp.t0; _kp.dungLaiB = preB ? 1 : 0; _kp.perfB = a && a.perf ? a.perf : null;
+  // TOI UU 2026-11-30 (do xemThoiGianKpiSale: B ky 33 s + doanh thu 3 thang 40 s, trong do thang HIEN TAI bi tinh LAI y het B ky): khi ky = ca thang hien tai (ngay 1 -> hom nay), khong loc sale/kenh/san pham,
+  // B vua tinh CHINH LA doanh thu thang do -> dung lai (_monthKnownFromB_ kiem tra ky), khong goi B them lan nua.
+  if (!monthKnown && a && a.bySale && !(filters.sale && filters.sale.length) && !(filters.kenh && filters.kenh.length) && !filters.sanPham && !filters.byCreator && (!filters.dateField || filters.dateField === 'ngayTao')) monthKnown = _monthKnownFromB_(filters.dateFrom, filters.dateTo, a);   // chi dung bySale/totalGiaTri/totalOrders cua B
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();
   var startYm = cfg.trackingStartMonth || '2026-09';
   var months = (startYm <= todayYm) ? _ymMonthsBetween_(startYm, todayYm) : [startYm];
-  var monthlyRevByName = _computeSaleMonthlyRevenue_(months);
+  _kp.cauHinh = Date.now() - _kp.t0;
+  var monthlyRevByName = _computeSaleMonthlyRevenue_(months, monthKnown);
+  _kp.doanhThuThang = Date.now() - _kp.t0; _kp.soThang = months.length;
 
   // Nhom chung (Online/Van phong/CSKH/Quay...) — CHI dung de LOC/hien thi trong bao cao nay, khac
   // hoan toan voi F-track/O-track cua he thong bac tu dong (van la nguon tinh KPI DUY NHAT, khong
@@ -338,7 +354,8 @@ function buildSaleKpiReport_(filters) {
   var totalRevenue = rows.reduce(function(s, r) { return s + r.revenue; }, 0);
   var totalTarget = rows.reduce(function(s, r) { return s + (r.target || 0); }, 0);
   var totalCommit = rows.reduce(function(s, r) { return s + (r.commit || 0); }, 0);
-  return { ok: true, rows: rows, config: cfg, trackedMonths: months, saleGroups: groupDefs,
+  _kp.tong = Date.now() - _kp.t0;
+  return { ok: true, perf: _kp, rows: rows, config: cfg, trackedMonths: months, saleGroups: groupDefs,
     totalRevenue: totalRevenue, totalTarget: totalTarget,
     totalCommit: totalCommit, totalPctCommit: totalCommit > 0 ? Math.round(totalRevenue / totalCommit * 1000) / 10 : null,
     totalPct: totalTarget > 0 ? Math.round(totalRevenue / totalTarget * 1000) / 10 : null,

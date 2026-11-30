@@ -418,6 +418,18 @@ function buildDonDaily_(days) {
 
 // ── Chỉ tra cứu tập SDT co trong "dữ liệu đơn" (Bao cao B) — dung de LOC nguon o
 // man hinh chinh, KHONG keo chi tiet san pham vao danh sach khach ──
+// Ket qua action donPhones (5 map theo SDT tu "du lieu don"). TOI UU (v13.20): NGUYEN NHAN GOC cham — (1) goi readDonChiTiet_() NAM LAN (moi ham getDon*_ tu doc lai,
+// tuc 5 lan JSON.parse mang don lon, hoac 5 lan doc sheet khi cache 'donChiTiet_v4' het han); (2) cache.put 1 key duy nhat bi gioi han 100KB nen payload nay
+// (5 map theo SDT) gan nhu chac chan THAT BAI AM THAM -> khong bao gio duoc cache. Nay doc 1 LAN roi truyen rows vao 5 ham, va cache qua _cachePutBig_ (chia manh)
+// TTL DON_CACHE_TTL_ (600s) bang dung TTL cua 'donChiTiet_v4' (xoa cung luc, xem 'don_phones_v6_n').
+function _donPhonesBuild_() {
+  var cachedDP = _cacheGetBig_('don_phones_v6');
+  if (cachedDP) { try { return JSON.parse(cachedDP); } catch (ec) {} }
+  var rowsDP = readDonChiTiet_();
+  var resDP = { phones: readDonPhones_(rowsDP), saleByPhone: getDonSaleByPhone_(rowsDP), orderCountByPhone: getDonOrderCountByPhone_(rowsDP), lastDateByPhone: getDonLastDateByPhone_(rowsDP), statsByPhone: getDonStatsByPhone_(rowsDP) };
+  try { _cachePutBig_('don_phones_v6', JSON.stringify(resDP), DON_CACHE_TTL_); } catch (ec) {}
+  return resDP;
+}
 function readDonPhones_(rows) {
   rows = rows || readDonChiTiet_();   // tham so tuy chon: truyen san rows de khong doc lai (xem action donPhones)
   var set = {};
@@ -712,6 +724,7 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
       cod:           _normMoney_(r[12]),
       marketer:      r[13] ? String(r[13]).trim() : '',
       ghiChu:        r[DON_COL_GHICHU] ? String(r[DON_COL_GHICHU]) : '', // cot Q — ghi chu don ("Ghép cùng đơn" + ma bo dem)
+      maBoDem:       r[DON_COL_MABODEM] ? String(r[DON_COL_MABODEM]).trim() : '', // cot R — ma don co dinh (khoa chot ky hoa hong 7c); '' neu thieu
       tienTraTruoc:  _normMoney_(r[DON_COL_TRATRUOC]),   // cot S — tien khach da chuyen khoan truoc (0 neu sheet khong co cot S / doc tu Supabase)
       giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot T — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
     } });

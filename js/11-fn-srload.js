@@ -38,7 +38,7 @@ async function _srLoad(useCache){
     _srState.dataBStore = null;
     var _wantStoreB = (typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_());
     var _pStoreB = _wantStoreB
-      ? _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, sale: (_srState.bSale||[]).join(',') }, UC).catch(function(){ return null; })
+      ? _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, sale: (_srState.bSale||[]).join(','), noAcct: '1' }, UC).catch(function(){ return null; })
       : Promise.resolve(null);
     _srState.dataB = await _srFetch('salesReportB', {
       dateFrom: _srState.dateFrom, dateTo: _srState.dateTo,
@@ -1983,6 +1983,15 @@ function _srPosMonthPanelHtml_(){
       '<button class="btn sm" onclick="_srPosMonthClose_()">🔒 Chốt tháng này làm mốc</button>'+
     '</div>';
 }
+// Chạy lại RIÊNG phần trừ điểm khi chốt tháng (admin; idempotent: đơn đã trừ rồi thì bỏ qua) — hệ thống TỰ gọi khi lúc chốt phần điểm báo lỗi.
+async function _srLoyaltyCloseRetry_(month){
+  try {
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'loyaltyCloseMonth', month: month }) });
+    var d = await r.json();
+    if (!d || !d.ok){ toast('❌ Chưa trừ được điểm đơn CRM Hủy/Hoàn: '+((d&&d.error)||'lỗi')+'. Bấm Chốt tháng lại sau (sẽ tự trừ nốt).'); return; }
+    toast(Number(d.orders) > 0 ? '✓ Đã trừ '+Number(d.points)+' điểm của '+Number(d.orders)+' đơn CRM Hủy/Hoàn' : '✓ Không còn đơn Hủy/Hoàn nào chờ trừ điểm');
+  } catch(e){ toast('❌ Lỗi: '+e.message); }
+}
 async function _srPosMonthClose_(force){
   var month = (document.getElementById('sr-posm-close')||{}).value;
   if (!month){ toast('Chọn tháng cần chốt'); return; }
@@ -1994,7 +2003,11 @@ async function _srPosMonthClose_(force){
     if (!d || !d.ok){ toast('❌ '+((d&&d.error)||'Chốt thất bại')); return; }
     var ly = d.loyalty, lyMsg = (ly && ly.ok && Number(ly.orders) > 0) ? ' · đã trừ '+Number(ly.points)+' điểm của '+Number(ly.orders)+' đơn CRM Hủy/Hoàn' : '';
     toast('✓ Đã chốt tháng '+d.month+' — tổng '+_srMoney(d.total)+' ('+d.saleCount+' sale)'+lyMsg);
-    if (ly && ly.ok === false) toast('⚠ Chốt doanh thu xong nhưng CHƯA trừ được điểm đơn CRM Hủy/Hoàn: '+(ly.error||'lỗi')+'. Báo quản trị chạy lại (action loyaltyCloseMonth).');
+    if (ly && ly.ok === false){
+      // Hệ thống TỰ chạy lại 1 lần phần trừ điểm (action admin loyaltyCloseMonth, idempotent — đơn đã trừ thì bỏ qua), không bắt người dùng bấm gì thêm.
+      toast('⚠ Phần trừ điểm đơn CRM Hủy/Hoàn lỗi ('+(ly.error||'lỗi')+') — hệ thống đang tự chạy lại…');
+      await _srLoyaltyCloseRetry_(d.month);
+    }
     try { _srLoad(); } catch(e2){}   // tải lại màn đang xem (K); Báo cáo B không còn bị trừ nên không cần nhảy theo mốc
   } catch(e){ toast('❌ Lỗi: '+e.message); }
 }

@@ -84,6 +84,27 @@ function _cacheGetBig_(key) {
   } catch (e) { return null; }
 }
 
+// ─── NHO TAM TRONG 1 LAN GOI BAO CAO (2026-11-30, Duyen: "can toi uu nhat la cac bao cao") ────────────
+// NGUYEN NHAN GOC cham: moi lan can 1 cai dat / danh sach tai khoan / cot DT TONG, bao cao DOC LAI sheet tu dau. Do tren du lieu GIA (tools/test-report-speed.js):
+// KPI Sale doc sheet Settings 75 lan + Users 28 lan, Tong quan to chuc 102 + 41 lan — cung 1 noi dung, trong cung 1 lan chay.
+// Nay: CHI khi dang chay 1 action bao cao (_RPT_MEMO_ACTIONS_), lan doc dau duoc giu trong bien nho, cac lan sau dung lai; het request la bo (khong luu sang request khac => khong bao gio cu hon
+// so voi ban cu qua 1 lan chay). setSetting_ XOA bo nho (readSaleKpiConfig_ co the ghi Settings giua chung). Action khac (ghi/sua) KHONG bat => hanh vi y nhu cu.
+var _RPT_MEMO_ = null;
+var _RPT_MEMO_ACTIONS_ = { salesReportA: 1, salesReportB: 1, salesReportC: 1, salesReportOptions: 1, saleKpiReport: 1, failedOrderReport: 1, careLeadReport: 1, storeCaseReport: 1,
+  salaryReport: 1, teamAnalysis: 1, orgOverview: 1, posMonthK: 1, kpiReport: 1, topProducts: 1 };
+function _rptMemoRun_(fn) {
+  if (_RPT_MEMO_) return fn();
+  _RPT_MEMO_ = Object.create(null);
+  try { return fn(); } finally { _RPT_MEMO_ = null; }
+}
+function _rptMemo_(key, load) {
+  var m = _RPT_MEMO_;
+  if (!m) return load();
+  if (!(key in m)) m[key] = load();
+  return m[key];
+}
+function _rptMemoClear_() { if (_RPT_MEMO_) _RPT_MEMO_ = Object.create(null); }
+
 // Xoa cache action 'orders' (key 'orders_v1', chi can xoa '_n' — xem _cacheGetBig_). Goi sau MOI thao tac CRM ghi vao DT TONG.
 function _ordersCacheClear_() {
   try { CacheService.getScriptCache().remove('orders_v1_n'); } catch (e) {}

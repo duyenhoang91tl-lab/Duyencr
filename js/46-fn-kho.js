@@ -88,6 +88,23 @@ async function openKhoModal(){
   var ov = _tkEnsure(); ov.classList.add('open');
   document.getElementById('tk-list').innerHTML = '<div class="tk-empty">Đang tải…</div>';
   await tkLoadKho();
+  tkAutoLink();   // chạy nền
+}
+// Server tự gắn file kho sản xuất, 1 lần mỗi lần tải trang
+var _tkAutoDone = false;
+async function tkAutoLink(){
+  if (_tkAutoDone) return; _tkAutoDone = true;
+  var j; try { j = await _tkPost('tonKhoLinkAuto'); } catch(e){ _tkAutoDone = false; return; }
+  if (!j.ok) return;
+  if (j.changed) {
+    _tk.cur = j.khoId; await tkLoadKho();
+    if (!j.error) _tkToast('Đã tự lấy tồn kho');
+  }
+  var note = j.error || j.warning;
+  if (note && (_tkIsAdmin() || !_tk.kho.length)) {
+    var box = document.getElementById(_tk.cur ? 'tk-info' : 'tk-list');
+    if (box) box.appendChild(Object.assign(document.createElement('div'), { className:'tk-autonote', textContent:'⚠ ' + note }));
+  }
 }
 async function tkLoadKho(keep){
   try {

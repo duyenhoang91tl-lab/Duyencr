@@ -18,6 +18,7 @@ function doGet(e) {
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
+  if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
   if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // danh sach Don CRM (sheet rieng, token): admin xem tat ca, tai khoan khac chi don cua minh
   if (KENH_GET_ACTIONS_[action] === 1) return kenhDoGet_(action, p);   // Don cac kenh theo giai doan kieu Base (sheet rieng 'Don Kenh', token)
@@ -42,6 +43,8 @@ function doGet(e) {
 //  doGet
 // ═══════════════════════════════════════════════════════════════
 function doGetCore_(e) {
+  var aRpt_ = (e && e.parameter && e.parameter.action) || '';
+  if (!_RPT_MEMO_ && _RPT_MEMO_ACTIONS_[aRpt_] === 1) return _rptMemoRun_(function () { return doGetCore_(e); });   // bao cao: doc moi sheet cau hinh 1 lan / request
   try {
     var ss = getCrmSS_();
     var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
@@ -123,6 +126,7 @@ function doGetCore_(e) {
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
+    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200)) });
     if (action === 'tonKhoLog') return jsonOut_({ log: readTonKhoLog_((e && e.parameter) || {}) });
     // KHONG tra passHash (2026-10-11). Co token hop le -> du truong (perms...); khong token -> rut gon cho extension.
     if (action === 'users')     return jsonOut_({ users: _usersForClient_(readUsers_(ss.getSheetByName(SH_USER)), !!_sessUser_(e && e.parameter && e.parameter.token)) });
@@ -168,16 +172,8 @@ function doGetCore_(e) {
       return jsonOut_(resDPr);
     }
     if (action === 'donPhones') {
-      // TOI UU (v13.20): NGUYEN NHAN GOC cham — (1) goi readDonChiTiet_() NAM LAN (moi ham getDon*_ tu doc lai, tuc 5 lan
-      // JSON.parse mang don lon, hoac 5 lan doc sheet khi cache 'donChiTiet_v4' het han); (2) cache.put 1 key duy nhat bi gioi han
-      // 100KB nen payload nay (5 map theo SDT) gan nhu chac chan THAT BAI AM THAM -> khong bao gio duoc cache. Nay doc 1 LAN roi
-      // truyen rows vao 5 ham, va cache qua _cachePutBig_ (chia manh) TTL DON_CACHE_TTL_ (600s) bang dung TTL cua 'donChiTiet_v4' (xoa cung luc, xem 'don_phones_v6_n').
-      var cachedDP = _cacheGetBig_('don_phones_v6');
-      if (cachedDP) { try { return jsonOut_(JSON.parse(cachedDP)); } catch(ec) {} }
-      var rowsDP = readDonChiTiet_();
-      var resDP = { phones: readDonPhones_(rowsDP), saleByPhone: getDonSaleByPhone_(rowsDP), orderCountByPhone: getDonOrderCountByPhone_(rowsDP), lastDateByPhone: getDonLastDateByPhone_(rowsDP), statsByPhone: getDonStatsByPhone_(rowsDP) };
-      try { _cachePutBig_('don_phones_v6', JSON.stringify(resDP), DON_CACHE_TTL_); } catch(ec) {}
-      return jsonOut_(resDP);
+      // Logic tinh nam trong _donPhonesBuild_ (S2c: nhip tim Supabase dung CHUNG ham nay de Worker tra san ket qua — 1 nguon logic duy nhat, khong sao chep).
+      return jsonOut_(_donPhonesBuild_());
     }
     if (action === 'donDaily') {   // don POS THEO TUNG DON (xem _donDailyRows_) — ?days=90 (1..400). Chi cache ban mac dinh 90 ngay, key 'don_daily_v1' xoa CUNG LUC voi donChiTiet_v4/don_phones_v6.
       var daysDD = Math.floor(Number(e && e.parameter && e.parameter.days));
@@ -318,12 +314,11 @@ function doGetCore_(e) {
                  kenh: pA.kenh ? pA.kenh.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : [],
                  sanPham: pA.sanPham || '',
                  byCreator: pA.byCreator === '1' || pA.byCreator === 'true' };
-      var cacheA = CacheService.getScriptCache();
       var cKeyA = _reportCacheKey_('salesA_', fA);
-      var cachedA = cacheA.get(cKeyA);
+      var cachedA = _cacheGetBig_(cKeyA);   // luu theo cum: ket qua > 100KB truoc day khong bao gio luu duoc (cung loi Bao cao B 2026-11-09)
       if (cachedA) { try { return jsonOut_(JSON.parse(cachedA)); } catch(ec) {} }
       var resA = buildSalesReportA_(fA);
-      try { cacheA.put(cKeyA, JSON.stringify(resA), 120); } catch(ec) {}
+      try { _cachePutBig_(cKeyA, JSON.stringify(resA), 120); } catch(ec) {}
       return jsonOut_(resA);
     }
     if (action === 'teamAnalysis') return teamAnalysis_(e.parameter || {});
@@ -331,7 +326,7 @@ function doGetCore_(e) {
     if (action === 'storeCaseReport') {
       var pK = e.parameter || {};
       return jsonOut_(buildStoreCaseReport_({
-        dateFrom: pK.dateFrom || '', dateTo: pK.dateTo || '', pct: pK.pct || '', fresh: pK.fresh === '1', noAcct: pK.noAcct === '1',
+        dateFrom: pK.dateFrom || '', dateTo: pK.dateTo || '', pct: pK.pct || '', fresh: pK.fresh === '1', noAcct: pK.noAcct === '1', acctFresh: pK.acctFresh === '1',
         sale: pK.sale ? pK.sale.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : []
       }));
     }
@@ -353,12 +348,11 @@ function doGetCore_(e) {
       var fG = { dateFrom: pG.dateFrom || '', dateTo: pG.dateTo || '',
                  sale: splitG_(pG.sale), nguon: splitG_(pG.nguon), marketer: splitG_(pG.marketer),
                  sanPham: pG.sanPham || '' };
-      var cacheG = CacheService.getScriptCache();
       var cKeyG = _reportCacheKey_('salesG_pos3_', fG);
-      var cachedG = cacheG.get(cKeyG);
+      var cachedG = _cacheGetBig_(cKeyG);   // luu theo cum: ket qua > 100KB truoc day khong bao gio luu duoc (cung loi Bao cao B 2026-11-09)
       if (cachedG) { try { return jsonOut_(JSON.parse(cachedG)); } catch(ec) {} }
       var resG = buildFailedOrderReport_(fG);
-      try { cacheG.put(cKeyG, JSON.stringify(resG), 120); } catch(ec) {}
+      try { _cachePutBig_(cKeyG, JSON.stringify(resG), 120); } catch(ec) {}
       return jsonOut_(resG);
     }
     if (action === 'salesReportB') {
@@ -413,12 +407,11 @@ function doGetCore_(e) {
                  sanPham: pC.sanPham || '',
                  byCreator: pC.byCreator === '1' || pC.byCreator === 'true',
                  part: pC.part || '' };   // 'cur'/'prev' = chi khoi dong cache Pos cua 1 ky (client goi song song truoc khi lay ket qua)
-      var cacheC = CacheService.getScriptCache();
       var cKeyC = _reportCacheKey_('salesC2_', fC);
-      var cachedC = cacheC.get(cKeyC);
+      var cachedC = _cacheGetBig_(cKeyC);   // luu theo cum: ket qua > 100KB truoc day khong bao gio luu duoc (cung loi Bao cao B 2026-11-09)
       if (cachedC) { try { return jsonOut_(JSON.parse(cachedC)); } catch(ec) {} }
       var resC = buildSalesReportC_(fC);
-      try { cacheC.put(cKeyC, JSON.stringify(resC), 120); } catch(ec) {}
+      try { _cachePutBig_(cKeyC, JSON.stringify(resC), 120); } catch(ec) {}
       return jsonOut_(resC);
     }
 
@@ -468,6 +461,7 @@ function doGetCore_(e) {
       var _gu = _sessUser_(e && e.parameter && e.parameter.token);
       if (!_gu) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
       _rbScanMaybe_();   // thong bao khach mua lai o sale khac (toi da 10 phut/lan; loi bi nuot)
+      ticketOverdueSweep_(false);   // ticket qua han -> chuong (moi ticket 1 lan; toi da 3 phut/lan; loi bi nuot)
       return jsonOut_(readNotifications_(_gu.username));
     }
     if (action === 'importBatches') return jsonOut_(_impWho_(e && e.parameter && e.parameter.token) ? importBatchesList_() : { error: 'Cần đăng nhập.', code: 'AUTH' });   // OWNER_ONLY_ACTIONS_ da chan nguoi khong phai chu so huu o doGet

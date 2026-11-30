@@ -5,7 +5,7 @@ const src = fs.readFileSync(__dirname + '/../gas_v13.js', 'utf8');
 function fn(n) { const i = src.indexOf('function ' + n + '('); if (i < 0) throw new Error('thieu ' + n); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } }
 function line(prefix) { const i = src.indexOf(prefix); return src.slice(i, src.indexOf('\n', i)); }
 const code = [line("var COUNTER_CODE_INNER_ ="), line("var COUNTER_CODE_RE_SRC_ ="), line("var STORE_M_CODE_RE_ ="), line("var ACCT_SPLIT_SS_ID_ ="),
-  ...['_stripVN_', '_normCounterCode_', '_counterCodeNoYear_', '_counterCodeHasYear_', '_extractCounterCodes_', '_storeCodeTokens_', '_storeCaseMergeContinuation_', '_normMoney_', '_storeCodesFromNote_', '_loadAcctCodeSet_', '_storeAcctClassify_', '_storeAcctMoney_', '_storeCaseYmdAdd_', '_storeCaseDayList_', '_storeCaseDaysToYmd_', '_storeCaseVisitDates_', '_storeCaseArrivalDates_', 'buildStoreCaseReport_'].map(fn)].join('\n');
+  ...['_stripVN_', '_normCounterCode_', '_counterCodeNoYear_', '_counterCodeHasYear_', '_extractCounterCodes_', '_storeCodeTokens_', '_storeCaseMergeContinuation_', '_normMoney_', '_storeCodesFromNote_', '_loadAcctCodeSet_', '_cacheGetBig_', '_cachePutBig_', '_storeAcctClassify_', '_storeAcctMoney_', '_storeCaseYmdAdd_', '_storeCaseDayList_', '_storeCaseDaysToYmd_', '_storeCaseVisitDates_', '_storeCaseArrivalDates_', 'buildStoreCaseReport_'].map(fn)].join('\n');
 // ---- du lieu gia ----
 const ACCT_TABS = {   // file ke toan: nhieu tab; o gop -> dong thu 2 cua cap de trong
   'tháng 10': [['', '', ''], ['', 'Kênh bán', 'Sale bán', 'Giá trị cọc', 'Tổng giá trị', 'SDT', 'Mã bộ đếm', ''],
@@ -129,4 +129,15 @@ ok(r3.totals.soDon === 4, 'tong so don duy nhat dung (4)');
   ok(lite.rows.every(r => (r.orders || []).every(o => !o.acct)) && !lite.rows.some(r => r.flags.some(f => /KT chưa ghi|Thiếu mã bộ đếm/.test(f))), 'noAcct: khong gan nhan KT chua ghi / thieu ma vao dong nao');
   ok(JSON.stringify(lite.totals) === JSON.stringify(full.totals) && JSON.stringify(lite.bySale) === JSON.stringify(full.bySale), 'noAcct: totals + bySale (so lieu hoa hong Bao cao E) GIONG HET ban day du');
   ok(full.acctCheck.missing.length > 0, 'ban day du (Bao cao L) van doi chieu nhu cu'); }
+// ---- cache file KT (chunk) + acctFresh ----
+{ const store = {}; let opened = 0; const cc = makeCtx();
+  cc.CacheService = { getScriptCache: () => ({ get: k => (k in store ? store[k] : null), getAll: ks => { const o = {}; ks.forEach(k => { if (k in store) o[k] = store[k]; }); return o; }, put: (k, v) => { store[k] = v; }, putAll: o => Object.assign(store, o) }) };
+  const orig = cc.SpreadsheetApp.openById; cc.SpreadsheetApp.openById = function () { opened++; return orig.apply(this, arguments); };
+  const r1 = cc._loadAcctCodeSet_(false), n1 = opened, r2 = cc._loadAcctCodeSet_(false), n2 = opened, r3 = cc._loadAcctCodeSet_(true);
+  ok(n1 === 1 && r1.fromCache !== true, 'lan 1 doc file KT that (mo 1 lan)');
+  ok(n2 === 1 && r2.fromCache === true && Object.keys(r2.codes).length === Object.keys(r1.codes).length && r2.tabs.join('|') === r1.tabs.join('|'), 'lan 2 lay tu cache (khong mo lai file) va ra dung tap ma + tab');
+  ok(opened === 2 && r3.fromCache !== true, 'acctFresh/fresh=true bo qua cache, doc lai');
+  const big = cc.buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31', fresh: true });
+  ok(big.timing && typeof big.timing.totalMs === 'number' && big.timing.acctFromCache === true && big.timing.acctTabs === 2 && big.timing.acctSkipped === false, 'Bao cao L: fresh (trang tinh) KHONG con bo cache file KT; co truong timing');
+  const bigF = cc.buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31', fresh: true, acctFresh: true }); ok(bigF.timing.acctFromCache === false, 'acctFresh=true -> doc lai file KT'); }
 process.exit(bad ? 1 : 0);

@@ -3068,7 +3068,7 @@
     const isPriceKey = (k) => /gia|price/.test(zaiFold_(k));
     const isHiddenKey = (k) => { const s = zaiFold_(k); return s === 'stt' || s.indexOf('khoa') === 0; };
     const line = (row, k) => '<span class="zai-price-field"><b>' + escHtml(k) + ':</b> ' + escHtml(row[k]) + '</span>';
-    const info = (row) => {
+    const info = (row, idx) => {
       const keys = Object.keys(row).filter((k) => row[k] !== '' && row[k] !== null && row[k] !== undefined);
       const priceKeys = keys.filter(isPriceKey);
       const otherKeys = keys.filter((k) => !isPriceKey(k) && !isHiddenKey(k));
@@ -3079,6 +3079,8 @@
       const shownKeys = otherKeys.filter((k) => !(k !== nameKey && String(row[k]).trim() === name.trim() && /ten/.test(zaiFold_(k))));
       const chatLieuKey = otherKeys.find((k) => zaiFold_(k).indexOf('chat lieu') !== -1);
       const sizeKey = otherKeys.find((k) => { const s = zaiFold_(k); return s.indexOf('size') !== -1 || s.indexOf('kieu') !== -1; });
+      const mauKey = otherKeys.find((k) => { const s = zaiFold_(k); return s === 'mau' || s === 'mau sac' || /(^|\s)mau($|\s)/.test(s); });
+      const noteKey = otherKeys.filter((k) => k !== nameKey).map((k) => k + ': ' + row[k]).join(', ');
       const stoneKey = (kw) => priceKeys.find((k) => zaiFold_(k).indexOf(kw) !== -1);
       const defaultKey = priceKeys.find((k) => { const s = zaiFold_(k); return s.indexOf('saphia') === -1 && s.indexOf('ruby') === -1; });
       let chosenKey = defaultKey || priceKeys[0] || '', priceLabel = 'Giá thường', fallbackNote = '';
@@ -3089,10 +3091,16 @@
       }
       const priceNum = chosenKey ? parseK(row[chosenKey]) * 1000 : 0;   // cot gia ghi theo NGHIN d (7950 = 7.950.000d)
       const priceText = chosenKey ? (priceNum ? priceNum.toLocaleString('vi-VN') + 'đ' : String(row[chosenKey])) : '';
-      return { row, name, hasName: !!nameKeyMatched, shownKeys, chatLieuKey, sizeKey, priceText, priceLabel, fallbackNote, hasPrice: !!chosenKey };
+      // Nut "+ Them" (y het Pancake renderPriceRows_): moi nut mang data-* cua DUNG dong sheet -> addToCartZai_ (gio hang Zalo o khoi rieng #zai-cart-section, hien o ca 2 che do).
+      // DUNG escAttrZai_ (escHtml cua Zalo KHONG escape dau nhay -> ten/ghi chu co dau " se pha thuoc tinh).
+      const noteFull = noteKey + (chosenKey ? (noteKey ? ' · ' : '') + 'Loại giá: ' + priceLabel : '');
+      const addBtn = '<button type="button" class="zai-price-addbtn" data-name="' + escAttrZai_(name || ('Sản phẩm ' + (idx + 1))) + '" data-note="' + escAttrZai_(noteFull) + '" data-price="' + priceNum +
+        '" data-chatlieu="' + escAttrZai_(chatLieuKey ? row[chatLieuKey] : '') + '" data-mausac="' + escAttrZai_(mauKey ? row[mauKey] : '') + '" data-size="' + escAttrZai_(sizeKey ? row[sizeKey] : '') + '">' + (chosenKey ? '+ Thêm' : '+ Thêm (chưa có giá)') + '</button>';
+      return { row, name, hasName: !!nameKeyMatched, shownKeys, chatLieuKey, sizeKey, priceText, priceLabel, fallbackNote, hasPrice: !!chosenKey, addBtn };
     };
     const singleHtml = (it) => '<div class="zai-price-item">' + it.shownKeys.map((k) => line(it.row, k)).join(' ') +
-      (it.hasPrice ? '<div class="zai-price-amount"><span class="zai-price-field"><b>' + escHtml(it.priceLabel) + ':</b> ' + escHtml(it.priceText) + escHtml(it.fallbackNote) + '</span></div>' : '') + '</div>';
+      (it.hasPrice ? '<div class="zai-price-amount"><span class="zai-price-field"><b>' + escHtml(it.priceLabel) + ':</b> ' + escHtml(it.priceText) + escHtml(it.fallbackNote) + '</span></div>' : '') +
+      '<div class="zai-price-addrow">' + it.addBtn + '</div></div>';
     const groupHtml = (g) => {
       const f0 = g[0], skip = {}; [f0.sizeKey, f0.chatLieuKey].forEach((k) => { if (k) skip[k] = 1; });
       const val = (it, k) => (it.row[k] == null ? '' : String(it.row[k]).trim());
@@ -3112,18 +3120,21 @@
         if (/^\d+([.,]\d+)?$/.test(size)) size = 'Size ' + size;
         const extra = varyKeys.map((k) => (val(it, k) ? k + ': ' + val(it, k) : '')).filter(Boolean).join(', ');
         const price = it.hasPrice ? escHtml(it.priceText) + (it.fallbackNote ? '<small>' + escHtml(it.fallbackNote) + '</small>' : '') : '<i>chưa có giá</i>';
-        return '<div class="zai-price-var"><span class="zai-price-vlabel">' + escHtml(size) + (extra ? ' <small>(' + escHtml(extra) + ')</small>' : '') + '</span><span class="zai-price-vprice">' + price + '</span></div>';
+        return '<div class="zai-price-var"><span class="zai-price-vlabel">' + escHtml(size) + (extra ? ' <small>(' + escHtml(extra) + ')</small>' : '') + '</span><span class="zai-price-vprice">' + price + '</span>' + it.addBtn + '</div>';
       };
       const kind = g.some((it) => it.priceLabel !== 'Giá thường') ? '<div class="zai-price-kind"><b>Loại giá:</b> ' + escHtml(f0.priceLabel) + '</div>' : '';
       return '<div class="zai-price-item zai-price-group">' + common.map((k) => line(f0.row, k)).join(' ') + kind +
         mats.map((mg) => (mg.mat ? '<div class="zai-price-mat"><b>' + escHtml('Chất liệu') + ':</b> ' + escHtml(mg.mat) + '</div>' : '') + mg.items.map(varHtml).join('')).join('') + '</div>';
     };
     const groups = [], byName = {};
-    rows.slice(0, 30).map(info).forEach((it) => {
+    rows.slice(0, 30).map((r, i) => info(r, i)).forEach((it) => {
       const key = it.hasName ? zaiFold_(it.name) : '';
       if (key && byName[key]) byName[key].push(it); else { const g = [it]; groups.push(g); if (key) byName[key] = g; }
     });
     box.innerHTML = groups.map((g) => (g.length === 1 ? singleHtml(g[0]) : groupHtml(g))).join('');
+    box.querySelectorAll('.zai-price-addbtn').forEach((btn) => btn.addEventListener('click', () => {
+      addToCartZai_({ name: btn.dataset.name, note: btn.dataset.note, price: Number(btn.dataset.price) || 0, chatLieu: btn.dataset.chatlieu || '', mauSac: btn.dataset.mausac || '', size: btn.dataset.size || '', qty: 1 });
+    }));
   }
 
   // Nguồn dữ liệu thứ 3 "CSKH-Duyên" (khách VIP/SPV): GAS 'lookup' trả thêm d.cskh = các dòng của SĐT này. Lưu riêng theo SĐT

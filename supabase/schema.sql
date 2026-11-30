@@ -473,6 +473,8 @@ where c.phone is not null and c.phone <> '';
 create or replace function sb_care_full() returns jsonb language sql stable security invoker as $$
   select coalesce(jsonb_agg(to_jsonb(v) order by v."phone"), '[]'::jsonb) from care_obj_v v
 $$;
+-- Hàm mới mặc định cấp EXECUTE cho PUBLIC (gồm cả anon) nên `revoke ... from anon` một mình không đủ -> thu hồi thêm từ PUBLIC (cùng cách đã dùng cho sb_blob_get ở mục 10, service_role vẫn gọi được).
+revoke all on function sb_care_full() from public;
 
 -- Chặn anon/authenticated (Supabase mặc định cấp quyền cho 2 vai này trên mọi object public). Chỉ service_role (GAS/Worker) được dùng.
 -- Bọc DO + kiểm tra role tồn tại: workflow deploy-supabase chạy file này trên Postgres TRẦN (không có role anon/authenticated) để kiểm cú pháp.
@@ -488,3 +490,36 @@ begin
   end loop;
 end $$;
 
+
+-- 10) sb_blob + sb_blob_get() — S2c: Cloudflare Worker trả thẳng các kết quả GAS đã TÍNH SẴN (hiện: action `donPhones`, chậm nhất lúc mở app: ~7,3 giây khi MISS).
+--    NGUYÊN NHÂN GỐC thiết kế "GAS tính, Supabase giữ, Worker dán": `donPhones` phụ thuộc cấu hình nằm trong Sheet (`_donSaleNamesFromThe_` tra danh sách sale
+--    PancakeStats/PancakeNameMap; `_donHasExcludedStatus_` đọc bizRules.posExcludedStatuses) nên viết lại bằng SQL sẽ lệch ngầm khỏi GAS và làm sai phân loại khách.
+--    GAS (`sbPublishBlob_`) ghi nguyên chuỗi JSON đã tính vào `body`; `ok=false` khi đơn đổi (`sbBlobDrop_`) để Worker bỏ qua cho đến khi GAS ghi bản mới.
+--    sb_blob_get(k, max_age_sec) CHỈ trả body khi ok=true VÀ updated_at còn mới (1 lệnh, nguyên tử); ngược lại trả null -> Worker chuyển cho GAS.
+create table if not exists sb_blob (
+  key        text primary key,
+  body       jsonb,
+  ok         boolean not null default false,
+  n_bytes    integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table sb_blob enable row level security;
+
+create or replace function sb_blob_get(k text, max_age_sec integer default 1200) returns jsonb language sql stable security invoker as $$
+  select b.body from sb_blob b
+  where b.key = k and b.ok and b.body is not null
+    and b.updated_at > now() - make_interval(secs => greatest(coalesce(max_age_sec, 1200), 1))
+$$;
+
+-- Hàm mới mặc định cấp EXECUTE cho PUBLIC (gồm cả anon) nên `revoke ... from anon` một mình không đủ -> thu hồi từ PUBLIC (service_role vẫn có quyền riêng theo default privileges của Supabase).
+revoke all on function sb_blob_get(text, integer) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on sb_blob from %I', r);
+      execute format('revoke all on function sb_blob_get(text, integer) from %I', r);
+    end if;
+  end loop;
+end $$;

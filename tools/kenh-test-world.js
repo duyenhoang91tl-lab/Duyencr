@@ -6,7 +6,7 @@ const fnSrc = (src, name) => { const i = src.indexOf('function ' + name + '('); 
 
 function makeServer(users) {
   const sheets = {};
-  const mkSheet = () => ({ rows: [], getLastRow() { return this.rows.length; }, getMaxColumns() { return 30; }, getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }, appendRow(r) { this.rows.push(r.slice()); }, setFrozenRows() {},
+  const mkSheet = () => ({ rows: [], getLastRow() { return this.rows.length; }, getMaxColumns() { return 30; }, getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }, appendRow(r) { this.rows.push(r.slice()); }, deleteRow(r) { this.rows.splice(r - 1, 1); }, setFrozenRows() {},
     getRange(r, c, nr, nc) { const s = this; return { getValues: () => { const o = []; for (let i = 0; i < nr; i++) { const x = s.rows[r - 1 + i] || [], row = []; for (let j = 0; j < nc; j++) row.push(x[c - 1 + j] === undefined ? '' : x[c - 1 + j]); o.push(row); } return o; },
       setValues(v) { for (let i = 0; i < v.length; i++) { s.rows[r - 1 + i] = s.rows[r - 1 + i] || []; for (let j = 0; j < v[i].length; j++) s.rows[r - 1 + i][c - 1 + j] = v[i][j]; } return this; }, setNumberFormat() { return this; }, setFontWeight() { return this; } }; } });
   const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = mkSheet()) };
@@ -27,7 +27,7 @@ function makeServer(users) {
   const useDrive = folder => { const f = Object.assign({ getId: () => 'FOLDER' }, folder);
     ctx.DriveApp = { Access: { ANYONE_WITH_LINK: 'L' }, Permission: { VIEW: 'V' }, getFolderById: () => f, getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => f };
     ctx.Utilities.base64Decode = s => Array.from(Buffer.from(s, 'base64')); ctx.Utilities.newBlob = (bytes, mime, name) => ({ bytes, mime, name }); };
-  return { S, sheets, useDrive, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
+  return { S, sheets, ctx, users, useDrive, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
 }
 
 function makeKenhWorld() {
@@ -53,4 +53,4 @@ function makeKenhWorld() {
   const post = async (action, d, user) => { const keep = server.S.user; if (user) server.S.user = byName(user); const r = server.post(action, d); server.S.user = keep; return r; };
   return { w, server, run: c => vm.runInContext(c, w), flush: () => new Promise(r => setTimeout(r, 5)), modal: () => modal, posts, toasts, gets, as, post, el, R };
 }
-module.exports = { makeKenhWorld };
+module.exports = { makeKenhWorld, makeServer };

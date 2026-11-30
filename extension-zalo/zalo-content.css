@@ -904,6 +904,7 @@ textarea {
 .zai-price-vlabel small, .zai-price-vprice small { font-weight: 400; color: #64748b; font-size: 10.5px; }
 .zai-price-vprice { font-weight: 700; color: #b45309; white-space: nowrap; }
 .zai-price-kind { margin-top: 3px; font-size: 11px; color: #1e3a8a; }
+.zai-price-addrow { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 .zai-price-loading {
   color: #1e3a8a;
   font-size: 11.5px;

@@ -36,7 +36,7 @@ function mk(opts) {
   d.getElementById('zai-price-q').value = 'nhẫn vàng'; await api.doPriceSearchZai_();
   let html = d.getElementById('zai-price-result').innerHTML;
   ok(urls.length === 1 && /action=priceSearch/.test(urls[0]) && !urls.some(u => /messageTemplates/.test(u)), 'tra gia CHI goi priceSearch (khong tai mau tin nhan): ' + urls.join(' | '));
-  ok(/Nhẫn vàng 10K Type B/.test(html) && /Lắc tay bạc/.test(html) && /Giá thường/.test(html) && /4\.450\.000đ/.test(html) && !/4450/.test(html), 'hien san pham + gia QUY RA DONG (4450 nghin -> 4.450.000đ, y het Pancake; truoc day hien so nghin tho)');
+  ok(/Nhẫn vàng 10K Type B/.test(html) && /Lắc tay bạc/.test(html) && /Giá thường/.test(html) && /4\.450\.000đ/.test(html) && !/(^|[^\d.])4450(?![\d.])/.test(html), 'hien san pham + gia QUY RA DONG (4450 nghin -> 4.450.000đ, y het Pancake; truoc day hien so nghin tho)');
   ok(!/Tin nhắn gợi ý|zai-tpl-item|Dạ nhẫn vàng giá/.test(html), 'KHONG con tin nhan goi y / the mau trong ket qua tra gia');
   ({ d, api, urls } = mk({ priceFail: true })); await api.doPriceSearchZai_();
   ok(/Lỗi: sheet loi/.test(d.getElementById('zai-price-result').innerHTML), 'loi bang gia -> bao loi ro');
