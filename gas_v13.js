@@ -11229,6 +11229,9 @@ function _sumOrdersOnDates_(byKeyDateMap, key, datesSet) {
 }
 
 function buildKpiReport_(from, to, saleFilter) {
+  // Do thoi gian TUNG DOAN (ms rieng cua moi doan, khong cong don) -> tra ve o truong perf; xem bang xemThoiGianKpiPancake(). Chi do, khong doi cach tinh.
+  var perf = {}, tStart_ = Date.now(), tLast_ = tStart_;
+  function moc_(k) { var n = Date.now(); perf[k] = n - tLast_; tLast_ = n; }
   var saleFilterArr = Array.isArray(saleFilter) ? saleFilter.filter(function(s){return s;}) : [];
   var saleFilterSetKpi = saleFilterArr.length ? _saleFilterNameSet_(saleFilterArr) : null;   // ten da khop = cung 1 nguoi
   // Thieu khoang ngay -> KHONG im lang tinh toan bo lich su (so don/doanh thu ca nam ghep voi
@@ -11263,6 +11266,7 @@ function buildKpiReport_(from, to, saleFilter) {
   // khong dong cham toi (do la quyet dinh rieng, xem chu thich o dtRowToOrder_ dong ~994).
   var orders = readAllOrders_();
   _dtApplyBoDem_(orders);   // cột U mã bộ đếm → nhận đơn BH không doanh thu
+  moc_('docDonDtTong');
   var byPageOrders = {}, bySaleOrders = {};
   // MOI: gom them theo (kenh|sale) x NGAY — dung rieng cho tu so "Ty le chot", de chi cong don
   // trong dung nhung ngay Page/Sale do THUC SU co du lieu tuong tac Pancake (xem
@@ -11330,14 +11334,20 @@ function buildKpiReport_(from, to, saleFilter) {
       }
     }
   }
+  moc_('vongLapDon');
   var _trackedDates = _pkTrackedDatesByPageAndSale_(from, to);
+  moc_('ngayCoPancake');
   var datesByPage = _trackedDates.datesByPage, datesBySale = _trackedDates.datesBySale;
 
   // 2) Bao cao Pancake (tuong tac + SDT) — dung lai 2 ham da co, split='equal'
   var pInt = buildPancakeReport_(from, to, 'equal');
+  moc_('bcTuongTac');
   var pSdt = buildPancakeSdtReport_(from, to, 'equal');
+  moc_('bcSdt');
   var pageMap = readPancakePageMap_(); // pageId -> kenhBan
   var pTag = buildPancakeTagReport_(from, to); // tong hop tag L1-L7 theo Page (tu sheet PancakeTagStats)
+
+  moc_('bcTag');
 
   // 3) Ghep theo Page: hop cac pageId tung xuat hien o ca 2 bao cao Pancake
   var pageInfo = {}; // pageId -> {pageName}
@@ -11415,7 +11425,9 @@ function buildKpiReport_(from, to, saleFilter) {
   });
   // 2026-11-26: gan co kd:true/false (CUNG nguon voi Bao cao A/B: Online + Van phong + Thu viec + phong ban Sale, khop NGUOI) de tab KPI Pancake loc "phong kinh doanh"
   // dung nhu A/B. NGUYEN NHAN GOC: client chi tra SALE_CHANNELS/nhom S-O nen ban moi (ngocNM thuoc phong ban Sale, hoac Thu viec) bi xep vao "ngoai phong KD".
+  moc_('ghepPageSale');
   _srKdMark_(bySale, { dateTo: to });
+  moc_('danhDauPhongKD');
   bySale.sort(function(a, b) {
     // Thu tu nhom: Van phong (S) -> Online (O) -> ngoai danh sach, dung theo yeu cau; trong
     // tung nhom sap theo Ty le chot (tyLeChot) giam dan — Sale chot tot nhat len dau.
@@ -11496,6 +11508,7 @@ function buildKpiReport_(from, to, saleFilter) {
   var unmappedPages = byPage.filter(function(r) { return !r.mapped; }).map(function(r) { return { pageId: r.pageId, pageName: r.pageName }; });
   var unmappedSales = bySale.filter(function(r) { return !r.mapped; }).map(function(r) { return r.name; });
 
+  moc_('nhomVaMkt');
   // Chan doan nguon du lieu: bao ro "chua nap bao gio" vs "co du lieu nhung ngoai khoang ngay".
   var dataAvail = {
     tuongTac: _pkSheetDateSpan_(SH_PK_STATS, PK_STATS_HEADERS, from, to),
@@ -11514,6 +11527,9 @@ function buildKpiReport_(from, to, saleFilter) {
   // Phe do L1-L7 toan he thong: dung tong tag da gom san o buildPancakeTagReport_ (pTag.totals),
   // mau so tongTT/sdtMangVe la tong cong tat ca Page trong ky (khong phai cong ty le tung Page).
   var tagFunnelTotal = _tagFunnelRates_(pTag.totals, totalTongTT, totalSdtMangVe, totalDonHang);
+  moc_('soatNguonDuLieu');
+  perf.tong = Date.now() - tStart_;
+  perf.soDonDtTong = orders.length; perf.soDonTrongKy = ordersDetail.length;
 
   return {
     byPage: byPage, bySale: bySale, byMkt: byMkt,
@@ -11528,7 +11544,8 @@ function buildKpiReport_(from, to, saleFilter) {
     dataAvail: dataAvail,
     ordersDetail: ordersDetail, // danh sach tung don DT TONG khop khoang ngay -> doi chieu voi Base
     from: from, to: to,
-    warnings: warnings
+    warnings: warnings,
+    perf: perf
   };
 }
 
@@ -12864,6 +12881,14 @@ function xemThoiGianBaoCaoB() {
   try { CacheService.getScriptCache().remove(cKey); } catch (eR) {}
   Logger.log('salesReportB CO LOC phong="' + phongDoan + '" sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
   return r.perf || null;
+}
+// Chay tay trong Apps Script Editor: do tung doan cua bao cao KPI Pancake (thang nay, tat ca Sale). Moi so la ms RIENG cua doan do. Gui dong log cho nguoi sua.
+function xemThoiGianKpiPancake() {
+  var today = _vnYmd_(new Date()), t0 = Date.now();
+  var r = _rptMemoRun_(function () { return buildKpiReport_(today.substring(0, 8) + '01', today, []); });   // do dung nhu duong web (co nho tam)
+  var wall = Date.now() - t0, bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
+  Logger.log('kpiPancake ' + r.from + '..' + r.to + ' page=' + r.byPage.length + ' sale=' + r.bySale.length + ' bytes=' + bytes + ' wallMs=' + wall + ' perf(ms tung doan)=' + JSON.stringify(r.perf));
+  return r.perf;
 }
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());
