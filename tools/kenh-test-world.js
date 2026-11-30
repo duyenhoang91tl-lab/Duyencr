@@ -27,7 +27,7 @@ function makeServer(users) {
   const useDrive = folder => { const f = Object.assign({ getId: () => 'FOLDER' }, folder);
     ctx.DriveApp = { Access: { ANYONE_WITH_LINK: 'L' }, Permission: { VIEW: 'V' }, getFolderById: () => f, getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => f };
     ctx.Utilities.base64Decode = s => Array.from(Buffer.from(s, 'base64')); ctx.Utilities.newBlob = (bytes, mime, name) => ({ bytes, mime, name }); };
-  return { S, sheets, useDrive, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
+  return { S, sheets, ctx, users, useDrive, get: (a, p) => call('kenhDoGet_', a, p), post: (a, d) => call('kenhDoPost_', a, d) };
 }
 
 function makeKenhWorld() {
@@ -53,4 +53,4 @@ function makeKenhWorld() {
   const post = async (action, d, user) => { const keep = server.S.user; if (user) server.S.user = byName(user); const r = server.post(action, d); server.S.user = keep; return r; };
   return { w, server, run: c => vm.runInContext(c, w), flush: () => new Promise(r => setTimeout(r, 5)), modal: () => modal, posts, toasts, gets, as, post, el, R };
 }
-module.exports = { makeKenhWorld };
+module.exports = { makeKenhWorld, makeServer };
