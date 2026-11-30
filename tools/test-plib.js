@@ -31,7 +31,7 @@ vm.createContext(ctx);vm.runInContext(code,ctx);
 const b64=Buffer.from('hello').toString('base64');
 const up=(t,name,extra)=>ctx.plibUpload_(Object.assign({token:t,productName:name,mimeType:'image/png',name:'a.png',base64:b64},extra));
 assert.strictEqual(ctx.plibList_({}).ok,false);
-assert.strictEqual(ctx.plibList_({token:'td'}).ok,false);
+assert.strictEqual(ctx.plibList_({token:'td'}).ok,true);   // 29/11: tai khoan test XEM duoc; ghi + quet Drive bi chan o doGet/doPost (kiem o test-demo-scope.js)
 assert.strictEqual(ctx._plibKey_('  Vòng  Cuốn - Nam Bích! '),'vong cuon nam bich');
 let r=up('ta','Nhẫn Kim Tiền'); assert(r.ok&&r.n===1&&r.item.key==='nhan kim tien');
 assert.strictEqual(up('ta','nhan  kim TIEN').item.key,'nhan kim tien');           // cung thu muc du khac hoa/thuong/dau
@@ -65,7 +65,7 @@ svi('tad','Vòng Chưa Ảnh','Chi co thong tin'); let c2=ctx.plibList_({token:'
 svi('tad','Vòng Chưa Ảnh',''); assert(!ctx.plibList_({token:'tb'}).counts['vong chua anh'],'luu rong = xoa noi dung');
 // ── anh co san tren Drive ──
 assert.strictEqual(ctx.plibDriveScan_({}).ok,false);
-assert.strictEqual(ctx.plibDriveScan_({token:'td'}).ok,false,'demo khong dung');
+assert.strictEqual(ctx.plibDriveScan_({}).ok,false,'chua dang nhap khong quet duoc');   // tai khoan test bi chan quet Drive o doGet (DEMO_VIEW_GET_ khong co plibDriveScan) — kiem o test-demo-scope.js
 let sc=ctx.plibDriveScan_({token:'tb'}); assert(sc.ok&&sc.rootName==='Hình ảnh theo File Giá');
 assert.strictEqual(JSON.stringify(sc.folders.map(f=>f.path)),JSON.stringify(['Nhẫn','Vòng','Nhẫn / Nhẫn Kim Tiền','Vòng / Vòng cuốn Nam Bích','Vòng / Vòng cuốn Nam Bích / Cấp 3']),'quet toi 3 cap, kem duong dan');
 assert(!sc.folders.some(f=>f.name==='Cấp 4'),'khong quet qua cap toi da');
