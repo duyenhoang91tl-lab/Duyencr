@@ -47,7 +47,7 @@ const code = [
   fn('_demoMaskPhone_'), fn('_demoMaskText_'), varLine('DEMO_PHONE_STR_RE_'), fn('_demoMaskDeep_'), fn('_demoClip_'),
   src.slice(src.indexOf('var DEMO_SESSION_EXTRA_GET_'), src.indexOf('// Dang nhap tai khoan test: kiem tra user role "demo"')),
   fn('_scopeSameNameKeys_'), fn('_scopeVerdict_'), fn('_scopeAllowedNames_'), fn('_scopeHit_'), fn('_scopeFilterObj_'),
-  fn('doGet'), fn('doPost'), fn('_chatAccess_'), fn('_chatListFor_'), fn('crmOrderDoPost_'),
+  fn('doGet'), fn('doPost'), fn('_chatAccess_'), fn('_chatListFor_'), fn('_crmReadOnlyErr_'), fn('crmOrderDoPost_'),
   varLine('DEMO_POST_OK_'), varLine('CHAT_GET_ACTIONS_'), varLine('CRM_ORDER_GET_ACTIONS_')
 ].join('\n');
 vm.runInContext(code, ctx);
@@ -64,13 +64,15 @@ Object.assign(ctx, {
 });
 // Moi bang action GET theo tinh nang (X_GET_ACTIONS_) ma doGet tham chieu deu gia lap rong: them tinh nang moi khong lam do khung test nay.
 (fn('doGet').match(/\b[A-Z0-9_]+_GET_ACTIONS_\b/g) || []).forEach(n => { if (ctx[n] === undefined) ctx[n] = {}; });
+// Tuong tu cho bang action GHI ma doPost / crmOrderDoPost_ tham chieu (30/11: CRM_BRIEF_POST_ACTIONS_ cua Don mau lam do ca khung test).
+((fn('doPost') + fn('crmOrderDoPost_')).match(/\b[A-Z0-9_]+_POST_ACTIONS_\b/g) || []).forEach(n => { if (ctx[n] === undefined) ctx[n] = {}; });
 let postCore = false, earnCalls = 0, savedRows = [], lastNorm = null;
 Object.assign(ctx, {
   chatDoGet_: (a) => jsonOut_({ ok: true, chat: a }), crmOrderDoGet_: (a) => jsonOut_({ ok: true, crmOrders: true }),
   _chatCustomChannels_: () => [], _chatActiveUsers_: () => [], CRM_STOCK_PREFIX_: 'CRM|',
   _khoAuth_: d => { const u = users[String(d.token).slice(4)]; return u ? { user: u } : { err: jsonOut_({ error: 'AUTH' }) }; },
   _crmOrderNormalize_: o => { lastNorm = { order: Object.assign({ total: 100, paid: 0, items: [], phone: '0911000001' }, o) }; return lastNorm; },
-  _khoWithLock_: f => f(), _crmReadAll_: () => [], _crmStr_: v => String(v || ''), _crmNum_: v => Number(v) || 0,
+  _khoWithLock_: f => f(), _roleBase_: r => r, _crmReadAll_: () => [], _crmStr_: v => String(v || ''), _crmNum_: v => Number(v) || 0,
   _vnYmd_: () => '20261127', _crmNextOrderId_: () => 'CRM1', loyaltySync_: () => ({}), loyaltyState_: () => ({}), _loyaltyRedeem_: () => ({ points: 0 }),
   _loyaltyAppend_() {}, _crmRedeemKey_: () => 'k', SH_LOYALTY_: 'x', LOYALTY_HEADERS_: [], SH_CRM_ORDER_: 'o',
   CRM_ORDER_HEADERS_: ['orderId', 'note', 'createdBy', 'pointsUsed'],
@@ -140,6 +142,13 @@ get('todayTasks', tokOf('tester'), { names: 'AI_DO_KHAC' });
 ok(!/AI_DO_KHAC/.test(capturedNames), 'todayTasks: cung ep theo sale duoc chon');
 ctx.doGetCore_ = prevCore;
 ['pkChat', 'pkChatConv', 'saveTask', 'taskAdvance', 'plibUpload', 'kenhSave', 'ticketSave', 'uploadData'].forEach(a => { coreCalls = []; const x = get(a, tokOf('tester')); ok(!!x.error && coreCalls.length === 0, 'GET ' + a + ': van chan (chat khach / thao tac ghi)'); });
+// 6c) Thu vien: tai khoan test chi XEM — quet Drive va moi thao tac ghi deu bi chan (_mlibUser_ da cho role demo qua, nen CHOT nay la lop bao ve duy nhat)
+coreCalls = []; const scan = get('plibDriveScan', tokOf('tester'));
+ok(!!scan.error && coreCalls.length === 0, 'GET plibDriveScan: bi chan');
+['mlibUpload', 'mlibAddDrive', 'mlibSaveTpl', 'mlibDelete', 'plibUpload', 'plibDelete', 'plibInfoSave', 'plibLinkSave'].forEach(a => {
+  const x = post({ action: a, token: tokOf('tester') });
+  ok(x.code === 'FORBIDDEN' && postCore === false, 'POST ' + a + ' voi token test: bi chan, khong ghi');
+});
 // 7) Bao cao tong hop van xem duoc nhung chi tiet bi cat 5 dong + che SDT
 coreFixture.salesReportA = { total: 123, ordersDetail: Array.from({ length: 8 }, (_, i) => ({ phone: '09123456' + String(10 + i), source: 'fb' })) };
 r = get('salesReportA', tokOf('tester'));

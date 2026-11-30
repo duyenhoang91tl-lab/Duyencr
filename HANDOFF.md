@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
+- ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.
+- ✅ **ĐÃ XONG:** Bước 1/5: `tools/test-demo-scope.js` xanh lại (khung test thiếu bảng action của Đơn mẫu + hàm `_crmReadOnlyErr_`); thêm kiểm tài khoản test KHÔNG ghi được thư viện ảnh / không quét được Drive (đã phá thử).
+- 🔧 **ĐANG LÀM:** Bước 2/5: `tools/test-mlib.js`.
+- ➡️ **BƯỚC KẾ TIẾP:** test-mlib → test-plib → lối tắt "Luồng lên đơn" ở trang Cấu hình (test-config-hub) → `_crmBriefForwardNow_` (test-gas-run-entrypoints). `test-crm-order-pos-tags` chạy `node` thường thì xanh, không phải sửa.
+
 ## 2026-11-30 (phiên Claude "tối ưu chung" — KPI PANCAKE / TỔNG QUAN, BƯỚC 1: bỏ đọc lặp) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - PHẠM VI (để không giẫm chân): phiên này làm **KPI Pancake** (`buildKpiReport_`, đo cũ 11–21 s trong Tổng quan). Báo cáo B / KPI thưởng / chia data để phiên "BÁO CÁO B" làm.
 - NGUYÊN NHÂN GỐC (đếm trên dữ liệu giả có bảng Pancake): `readAllOrders_` đọc lại cả DT TỔNG dù cùng request đã đọc; sheet `PancakePageMap` bị đọc 8 lần trong KPI Sale / Tổng quan.
