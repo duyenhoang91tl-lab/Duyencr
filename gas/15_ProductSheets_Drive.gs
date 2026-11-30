@@ -762,7 +762,7 @@ function orgOverviewWarm_(force) {
   var cache = CacheService.getScriptCache();
   if (cache.get('orgWarmRun')) return 'running';
   cache.put('orgWarmRun', '1', 240);
-  try { orgOverview_({ from: from, to: today, refresh: '1' }); return 'warmed'; }
+  try { _rptMemoRun_(function () { return orgOverview_({ from: from, to: today, refresh: '1' }); }); return 'warmed'; }
   finally { try { cache.remove('orgWarmRun'); } catch (e2) {} }
 }
 // Chạy tay trong Apps Script Editor để làm nóng ngay (và xem kết quả trong Execution log).
@@ -851,9 +851,10 @@ function orgOverview_(p) {
 // Chay tay trong Apps Script Editor: do thoi gian tung buoc Bao cao L/E (storeCaseReport) cho thang nay, doc dong log "storeCase timing". Gui dong do cho Claude de toi uu dung cho cham.
 function xemThoiGianStoreCase() {
   var today = _vnYmd_(new Date()), f = { dateFrom: today.substring(0, 8) + '01', dateTo: today };
-  var full = buildStoreCaseReport_(Object.assign({ fresh: true, acctFresh: true }, f));
-  var cached = buildStoreCaseReport_(Object.assign({ fresh: true }, f));
-  var lite = buildStoreCaseReport_(Object.assign({ fresh: true, noAcct: true }, f));
+  function run_(o) { return _rptMemoRun_(function () { return buildStoreCaseReport_(Object.assign(o, f)); }); }   // moi lan = 1 request web rieng
+  var full = run_({ fresh: true, acctFresh: true });
+  var cached = run_({ fresh: true });
+  var lite = run_({ fresh: true, noAcct: true });
   Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
   return { full: full.timing, cached: cached.timing, lite: lite.timing };
 }
@@ -861,14 +862,14 @@ function xemThoiGianStoreCase() {
 function xemThoiGianBaoCaoB() {
   var today = _vnYmd_(new Date());
   var t0 = Date.now();
-  var r = buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true });
+  var r = _rptMemoRun_(function () { return buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true }); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('salesReportB orders=' + r.totalOrders + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
   return r.perf || null;
 }
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());
-  var r = JSON.parse(orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }).getContent());
+  var r = JSON.parse(_rptMemoRun_(function () { return orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }); }).getContent());
   Logger.log('orgOverview ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
   return r.timing || null;
 }

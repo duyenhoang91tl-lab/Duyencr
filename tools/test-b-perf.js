@@ -12,6 +12,8 @@ const logs = [];
 const ctx = { Logger: { log: m => logs.push(m) }, console };
 vm.createContext(ctx);
 vm.runInContext(src.slice(src.indexOf('function xemThoiGianBaoCaoB()'), src.indexOf('function xemThoiGianOrgOverview()')), ctx);
+const gfn = n => { const i = src.indexOf('\nfunction ' + n + '('); ok(i >= 0, 'co ham ' + n); return src.slice(i + 1, src.indexOf('\n}\n', i) + 3); };
+vm.runInContext('var _RPT_MEMO_ = null;\n' + gfn('_rptMemoRun_'), ctx);   // ham that: xemThoiGian do trong bo nho tam nhu duong web
 vm.runInContext(`var __f; _vnYmd_ = function() { return '2026-11-30'; }; buildSalesReportB_ = function(f) { __f = f; return { totalOrders: 3, perf: { tong: 12 } }; };`, ctx);
 const perf = vm.runInContext('xemThoiGianBaoCaoB()', ctx);
 ok(perf && perf.tong === 12, 'tra perf');

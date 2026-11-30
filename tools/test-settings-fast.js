@@ -12,7 +12,7 @@ const sheet = { getLastRow: () => rows.length, getDataRange: () => { throw new E
   getRange: (r, c, n, w) => { rangeReads.push([r, c, n || 1, w || 1]); return { getValues: () => rows.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + w)), getValue: () => { cellReads++; return rows[r - 1][c - 1]; } }; } };
 const ctx = { SH_SET: 'S', getCrmSS_: () => ({ getSheetByName: () => sheet }) };
 vm.createContext(ctx);
-vm.runInContext(fn(g, '_isSensitiveSettingKey_') + fn(g, 'getSetting_') + fn(g, 'getSettingsMulti_'), ctx);
+vm.runInContext('var _RPT_MEMO_ = null;\n' + fn(g, '_isSensitiveSettingKey_') + fn(g, '_rptMemo_') + fn(g, '_settingsIndex_') + fn(g, 'getSetting_') + fn(g, 'getSettingsMulti_'), ctx);
 ok(vm.runInContext("getSetting_('adminKey')", ctx) === 'KEY1', 'trim gia tri');
 ok(vm.runInContext("getSetting_('autoAssignCfg')", ctx) === '{"a":1}', 'lay dong DAU khop (key co khoang trang sau van la dong 7, khong lay)');
 ok(vm.runInContext("getSetting_('autoAssignState')", ctx) === null, 'rong -> null');

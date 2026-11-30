@@ -1,5 +1,16 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-11-30 (phiên Claude — TỐI ƯU CHUNG CÁC BÁO CÁO, BƯỚC 1/2: GAS) — CODE XONG (GAS tự deploy qua Actions; CHƯA kiểm Actions, CHƯA đo trên máy thật)
+- ĐỀ BÀI Duyên: "cái mình cần tối ưu nhất là các báo cáo". Quy tắc phiên này: mỗi bước nhỏ push main ngay + cập nhật HANDOFF.
+- NGUYÊN NHÂN GỐC (đếm trên dữ liệu GIẢ, môi trường giả lập — đếm số lần đọc, KHÔNG phải giây thật): (1) mỗi lần cần 1 cài đặt / danh sách tài khoản / cột DT TỔNG, báo cáo đọc lại sheet từ đầu — KPI Sale: `Settings` 75 lần, `Users` 28 lần; Tổng quan: 70 + 27. (2) Báo cáo A, C, G lưu tạm bằng `cache.put` thường (tối đa 100KB) nên kết quả lớn không bao giờ được lưu (cùng lỗi Báo cáo B 09/11).
+- ✅ (1) `_RPT_MEMO_`: chỉ trong 1 request của action báo cáo (`_RPT_MEMO_ACTIONS_` trong gas/02), mỗi cài đặt / Users / Teams / cột DT / file bảng tính chỉ đọc 1 lần; hết request là bỏ; `setSetting_` xoá bộ nhớ (vì `readSaleKpiConfig_` có thể ghi giữa chừng). Cũng bật cho làm nóng Tổng quan và các hàm `xemThoiGian*`. Action khác không đổi hành vi.
+- ✅ (2) A/C/G dùng `_cachePutBig_`/`_cacheGetBig_` (120 s). Hệ quả: bấm xem lại trong 2 phút ra bản đã lưu (như Báo cáo B), kể cả vừa sửa/nhập dữ liệu.
+- 📏 Số lượt đọc sheet trước → sau: Tổng quan 126 → 17 · KPI Sale 136 → 15 · C 76 → 16 · K 58 → 15 · B 46 → 17 · A 30 → 8.
+- 🧪 26 lượt báo cáo (A/B/C/G/KPI Sale/K/L/Tổng quan/Đánh giá team…) ra kết quả giống main 0955463 (bỏ trường đo thời gian). Toàn bộ tools/test-*.js: không thêm lỗi (46 file đỏ sẵn trên main trong máy này, giống hệt trước khi sửa). Sửa 2 test nạp từng hàm (`test-settings-fast`, `test-b-perf`). split-gas --check OK.
+- ➡️ ĐANG LÀM: bước 2/2 — thêm `tools/test-report-speed.js` giữ cho báo cáo không đọc lặp trở lại.
+- ⏳ DUYÊN CẦN LÀM: (1) Actions `deploy-gas` xanh; (2) mở thử KPI Sale, Báo cáo B, Tổng quan xem số và tốc độ; (3) chạy `xemThoiGianBaoCaoB` + `xemThoiGianOrgOverview`, gửi dòng log (số giây thật).
+- CHƯA LÀM: báo cáo M (chia đơn) chưa bật bộ nhớ tạm vì chưa đo được; chưa thêm cache cho KPI Sale.
+
 ## 2026-11-30 (phiên Claude — KIỂM TRA TRẠNG THÁI SAU 7c, KHÔNG ĐỔI CODE) — XONG
 - ĐÃ XONG: clone main mới nhất (16cc170), đối chiếu HANDOFF với main. Workflow deploy-gas xanh cho 16cc170/01dea8f/cfd0a53; deploy-supabase (26d1e18) và deploy-worker (6370444) xanh. `split-gas --check` khớp 40 file; `check-health` 0 lỗi 0 cảnh báo; test-comm-close-api / -ui / -lines / test-crm-order-hardening đều xanh.
 - ĐANG LÀM: không có việc code nào tự làm được mà không đoán — mọi mục còn lại cần Duyên chốt hoặc cần số đo.
