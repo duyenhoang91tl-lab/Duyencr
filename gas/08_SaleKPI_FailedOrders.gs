@@ -257,7 +257,10 @@ function salarySaveWorkdays_(d) {
 function buildSaleKpiReport_(filters, preB, monthKnown) {
   var _kp = { t0: Date.now() };   // perf: moc TICH LUY ms (B | cau hinh | doanh thu theo thang | xong) — xem xemThoiGianKpiSale
   var a = preB || buildSalesReportB_(Object.assign({}, filters, { skipCloseRate: true }));
-  _kp.baoCaoB = Date.now() - _kp.t0; _kp.dungLaiB = preB ? 1 : 0;   // chi dung bySale/totalGiaTri/totalOrders cua B
+  _kp.baoCaoB = Date.now() - _kp.t0; _kp.dungLaiB = preB ? 1 : 0; _kp.perfB = a && a.perf ? a.perf : null;
+  // TOI UU 2026-11-30 (do xemThoiGianKpiSale: B ky 33 s + doanh thu 3 thang 40 s, trong do thang HIEN TAI bi tinh LAI y het B ky): khi ky = ca thang hien tai (ngay 1 -> hom nay), khong loc sale/kenh/san pham,
+  // B vua tinh CHINH LA doanh thu thang do -> dung lai (_monthKnownFromB_ kiem tra ky), khong goi B them lan nua.
+  if (!monthKnown && a && a.bySale && !(filters.sale && filters.sale.length) && !(filters.kenh && filters.kenh.length) && !filters.sanPham && !filters.byCreator && (!filters.dateField || filters.dateField === 'ngayTao')) monthKnown = _monthKnownFromB_(filters.dateFrom, filters.dateTo, a);   // chi dung bySale/totalGiaTri/totalOrders cua B
   var cfg = readSaleKpiConfig_();
 
   var todayYm = _todayYm_();

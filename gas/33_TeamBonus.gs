@@ -81,13 +81,14 @@ function _tbMonthEnd_(ym) { var q = ym.split('-'); return ym + '-' + _tbPad_(new
 function _tbFmtDm_(ymd) { var q = ymd.split('-'); return q[2] + '/' + q[1]; }
 // Doi sale: [{name, group, aliases}] (online/offline trong saleChannels, moi nguoi 1 dong) + memberOf[tenChuanHoa] = ten dai dien.
 function _tbTeam_() {
-  var chan = _csJsonSetting_('saleChannels', {}), id = _salePersonIdentity_(), team = [], seen = {}, memberOf = {};
+  var chan = _csJsonSetting_('saleChannels', {}), id = _salePersonIdentity_(), team = [], seen = {}, memberOf = {}, aliasSrc = null;
+  try { aliasSrc = _expandAliasSources_(); } catch (eSrc) {}   // nap 3 nguon alias 1 LAN cho ca doi (truoc day moi thanh vien nap lai)
   if (!chan || typeof chan !== 'object') chan = {};
   Object.keys(chan).forEach(function (n) {
     var g = String(chan[n] || '');
     if (g !== 'online' && g !== 'offline') return;
     var k = id.key(n); if (!k || seen[k]) return; seen[k] = 1;
-    var al = id.members(n); try { al = al.concat(_expandSaleFilterWithPancakeAliases_([n])); } catch (e) {}
+    var al = id.members(n); try { al = al.concat(_expandSaleFilterWithPancakeAliases_([n], aliasSrc)); } catch (e) {}
     var m = { name: String(n).trim(), group: g, aliases: al };
     team.push(m);
     al.concat([n]).forEach(function (a) { var ak = _normTxt_(a); if (ak && !memberOf[ak]) memberOf[ak] = m.name; });
