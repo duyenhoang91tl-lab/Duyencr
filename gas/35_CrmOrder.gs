@@ -317,7 +317,7 @@ function _crmBriefCanSee_(user, sc, o) {
   if (_crmBriefIsEntry_(user)) return true;
   return _crmCanSee_(sc, o);
 }
-function _crmBriefForwardNow_(o, user, who) {
+function _crmBriefDoForward_(o, user, who) {
   o.status = 'Chờ lên đơn'; o.forwardedAt = Date.now(); o.forwardedBy = who; o.updatedAt = o.forwardedAt; o.updatedBy = who;
   return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Don mau can len don: ' + _crmBriefSummary_(o), who);
 }
@@ -343,7 +343,7 @@ function crmBriefDoPost_(action, d) {
           o.refKey = refKey; o.createdAt = Date.now(); o.createdBy = who; o.status = 'Nháp'; if (!o.saleName) o.saleName = String(a.user.name || who);
           o.forwardedAt = 0; o.forwardedBy = ''; o.orderId = ''; o.updatedAt = o.createdAt; o.updatedBy = who; o.statusNote = '';
         }
-        var notified = 0; if (d.forward) notified = _crmBriefForwardNow_(o, a.user, who);
+        var notified = 0; if (d.forward) notified = _crmBriefDoForward_(o, a.user, who);
         _crmBriefWrite_(o, cur ? cur._row : 0);
         return jsonOut_({ ok: true, duplicate: false, notified: notified, brief: o });
       }
@@ -353,7 +353,7 @@ function crmBriefDoPost_(action, d) {
         if (cur.status === 'Chờ lên đơn') return jsonOut_({ ok: true, unchanged: true, brief: cur });
         if (cur.status !== 'Nháp') return jsonOut_({ ok: false, error: 'Don mau dang o trang thai ' + cur.status + ', khong chuyen tiep duoc.' });
         var nf = _crmBriefNormalize_(cur, true); if (nf.error) return jsonOut_({ ok: false, error: nf.error });
-        var nt = _crmBriefForwardNow_(cur, a.user, who); _crmBriefWrite_(cur, cur._row);
+        var nt = _crmBriefDoForward_(cur, a.user, who); _crmBriefWrite_(cur, cur._row);
         return jsonOut_({ ok: true, notified: nt, brief: cur });
       }
       if (action === 'crmBriefStatus') {   // chỉ Hủy: người tạo / admin / bộ phận lên đơn / trưởng nhóm-phòng trong phạm vi; "Đã lên đơn" chỉ do crmOrderSave(fromBrief) đặt
