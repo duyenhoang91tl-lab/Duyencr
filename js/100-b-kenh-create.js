@@ -8,7 +8,7 @@
 var _knf = null, _knfNew = null;   // _knf = form đang mở (tạo mới hoặc sửa); _knfNew = nháp tạo mới
 function _knfMyName(){ try { return String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || ''); } catch(e){ return ''; } }
 function _knfBlank(){
-  return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', followers:[], transferImages:[], attachments:[], refKey:'', busy:false, err:'' };
+  return { phone:'', custName:'', kenh:(typeof _kn !== 'undefined' && _kn.kenh) || '', saleName:_knfMyName(), product:'', phanLoai:'', total:'', deposit:'', diffExchange:'', description:'', splitNote:'', followers:[], transferImages:[], attachments:[], refKey:'', busy:false, err:'' };
 }
 // Người dùng đang hoạt động (danh sách tài khoản đã tải sẵn của app) → dùng cho Sale bán / Người theo dõi / Người được giao.
 function _knPeople(){
@@ -76,7 +76,7 @@ function _knfValidate(f){
 }
 function _knfPayload(f){
   return { phone:String(f.phone).trim(), custName:String(f.custName).trim(), kenh:String(f.kenh).trim(), saleName:String(f.saleName).trim(), product:String(f.product).trim(), phanLoai:f.phanLoai,
-    total:_knMoneyVal(f.total), deposit:_knMoneyVal(f.deposit), diffExchange:_knMoneyVal(f.diffExchange), description:String(f.description).trim(), followers:f.followers.slice() };
+    total:_knMoneyVal(f.total), deposit:_knMoneyVal(f.deposit), diffExchange:_knMoneyVal(f.diffExchange), description:String(f.description).trim(), splitNote:String(f.splitNote || '').trim(), followers:f.followers.slice() };
 }
 function _knfFollowHtml(){
   var chips = _knf.followers.map(function(u, i){ return '<span class="btn sm" style="cursor:default">' + _knEsc(_knPersonName(u)) + ' <b style="cursor:pointer" title="Bỏ" onclick="_knfUnfollow(' + i + ')">✕</b></span>'; }).join('');
@@ -108,6 +108,7 @@ function _knfHtml(){
     lab('Tổng giá trị đơn (không ship)', false, money('total')) +
     lab('Giá trị chênh đơn đổi', false, money('diffExchange')) +
     lab('Mô tả', false, area('description', 2), true) +
+    lab('Ghi chú chia tỷ lệ <span style="font-weight:400">(sale tự ghi — VD: sản phẩm 1 chia 2 sale, sản phẩm 2 chỉ 1 sale; chia % chi tiết do bộ phận lên đơn làm)</span>', false, area('splitNote', 2), true) +
     // Sửa đơn: tệp đính kèm thêm / gỡ ngay ở trang chi tiết, không nằm trong hộp này.
     (f.editId || typeof _knPickerHtml !== 'function' ? '' : ['transferImages', 'attachments'].map(function(k){ return '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">' + KNF_TITLES[k] + _knPickerHtml('f:' + k) + '</div>'; }).join('')) +
     (f.editId ? '' : '<div style="grid-column:1/-1;font-size:12px;color:var(--muted)">Người theo dõi<div id="knf-follow">' + _knfFollowHtml() + '</div></div>') + '</div>' +
@@ -136,7 +137,7 @@ function _knOpenCreate(){
 function _knOpenEdit(o){
   var money = function(n, signed){ return Number(n) ? _knMoneyText(String(Math.round(Number(n))), signed) : ''; }, s = function(v){ return String(v == null ? '' : v); };
   _knf = { editId:String(o.id), phone:s(o.phone), custName:s(o.custName), kenh:s(o.kenh), saleName:s(o.saleName), product:s(o.product), phanLoai:s(o.phanLoai), total:money(o.total), deposit:money(o.deposit),
-    diffExchange:money(o.diffExchange, true), description:s(o.description), followers:[], refKey:'', busy:false, err:'' };
+    diffExchange:money(o.diffExchange, true), description:s(o.description), splitNote:s(o.splitNote), followers:[], refKey:'', busy:false, err:'' };
   _knf.orig = _knfPayload(_knf); _knfRender();
 }
 function _knfBackToDetail(id){ if (typeof _knOpenDetail === 'function') _knOpenDetail(id); else _knModalClose(); }

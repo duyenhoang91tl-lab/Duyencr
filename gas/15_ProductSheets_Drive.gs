@@ -730,15 +730,49 @@ function nhapHoSoNhanSu(apply, tenTabNguon) {
   return { add: add, upd: upd, same: same };
 }
 
+// ═══ TỔNG QUAN: TRẢ NGAY SỐ LIỆU GẦN NHẤT, CẬP NHẬT NỀN (Duyên 30/11: "xử lý báo cáo load nhanh ko lỗi") ═══
+// NGUYÊN NHÂN GỐC: orgOverview_ tính từ đầu mỗi khi cache 5 phút hết (đo thực: 51–59 s lúc ấm, ước 90–100 s lúc nguội) mà Cloudflare cắt ở 100 s (lỗi 524)
+// → người dùng chờ rất lâu hoặc gặp lỗi. Nay: (1) mỗi lần tính xong lưu thêm bản "gần nhất" TTL 6 giờ (orgOvLast_v2_*); (2) request thường mà hết cache 5 phút
+// → trả NGAY bản gần nhất (stale:true, staleAgeMin) KHÔNG tính lại; trình duyệt tự gọi refresh=1 chạy nền (js/31); (3) nhịp tim 5 phút (sbNhipTimTick_) gọi
+// orgOverviewWarm_ làm nóng kỳ mặc định (1 tháng hiện tại → hôm nay) nên thường luôn có bản mới. Chỉ tắt bằng Settings orgWarm = 0. Chưa có bản nào → tính như cũ.
+var ORG_OV_LAST_TTL_S_ = 21600;                 // 6 giờ (tối đa của CacheService)
+var ORG_WARM_MIN_AGE_MS_ = 8 * 60 * 1000;       // bản gần nhất mới hơn 8 phút thì nhịp tim không tính lại
+function _orgOvKeys_(from, to) { return { fresh: 'orgOv_v2_' + from + '_' + to, last: 'orgOvLast_v2_' + from + '_' + to }; }
+// Trả đối tượng đã cache (bản mới còn hạn 5 phút → cached; không thì bản gần nhất → stale), hoặc null (phải tính).
+function _orgOvServe_(from, to, refresh) {
+  if (refresh) return null;
+  var k = _orgOvKeys_(from, to), hit = _cacheGetBig_(k.fresh);
+  if (hit) { try { var o = JSON.parse(hit); o.cached = true; return o; } catch (eh) {} }
+  var last = _cacheGetBig_(k.last);
+  if (last) { try { var os = JSON.parse(last); os.cached = true; os.stale = true; os.staleAgeMin = os.generatedMs ? Math.max(0, Math.round((Date.now() - os.generatedMs) / 60000)) : null; return os; } catch (el) {} }
+  return null;
+}
+function _orgOvStore_(from, to, out) {
+  var k = _orgOvKeys_(from, to);
+  try { out.generatedMs = Date.now(); var str = JSON.stringify(out); _cachePutBig_(k.fresh, str, 300); _cachePutBig_(k.last, str, ORG_OV_LAST_TTL_S_); } catch (e) {}
+}
+// Làm nóng Tổng quan kỳ mặc định. Trả 'off' | 'fresh' | 'running' | 'warmed'. Không để 2 lần chạy chồng nhau (khoá cache 240 s).
+function orgOverviewWarm_(force) {
+  try { if (String(getSetting_('orgWarm') || '').trim() === '0') return 'off'; } catch (e0) {}
+  var today = _vnYmd_(new Date()), from = today.substring(0, 8) + '01', k = _orgOvKeys_(from, today);
+  if (!force) {
+    var cur = _cacheGetBig_(k.last);
+    if (cur) { try { var o = JSON.parse(cur); if (o.generatedMs && Date.now() - o.generatedMs < ORG_WARM_MIN_AGE_MS_) return 'fresh'; } catch (e1) {} }
+  }
+  var cache = CacheService.getScriptCache();
+  if (cache.get('orgWarmRun')) return 'running';
+  cache.put('orgWarmRun', '1', 240);
+  try { _rptMemoRun_(function () { return orgOverview_({ from: from, to: today, refresh: '1' }); }); return 'warmed'; }
+  finally { try { cache.remove('orgWarmRun'); } catch (e2) {} }
+}
+// Chạy tay trong Apps Script Editor để làm nóng ngay (và xem kết quả trong Execution log).
+function orgOverviewWarmNow() { var r = orgOverviewWarm_(true); Logger.log('orgOverviewWarm: ' + r); return r; }
 function orgOverview_(p) {
   var today = _vnYmd_(new Date());
   var from = p.from || p.dateFrom || (today.substring(0, 8) + '01'), to = p.to || p.dateTo || today;
   if (from > to) return jsonOut_({ ok: false, error: 'Khoảng ngày bị ngược (từ ' + from + ' sau đến ' + to + ').' });
-  var cacheKey = 'orgOv_v2_' + from + '_' + to;
-  if (p.refresh !== '1') {
-    var hit = _cacheGetBig_(cacheKey);
-    if (hit) { try { var o = JSON.parse(hit); o.cached = true; return jsonOut_(o); } catch (eh) {} }
-  }
+  var served = _orgOvServe_(from, to, p.refresh === '1');
+  if (served) return jsonOut_(served);
   var pkeyOrg = _salePersonKeyFn_(); function nkOrg(n) { return pkeyOrg(n); }   // KHOP SALE: ten khac nhau cua cung 1 nguoi (KPI, Pancake, Teams, ngay) -> 1 nguoi
   var effTo = to > today ? today : to;
   var days = Math.max(1, Math.round((Date.parse(effTo + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000) + 1);
@@ -810,13 +844,50 @@ function orgOverview_(p) {
     note: 'Phòng = cài đặt riêng ở nút “Cài đặt phòng” (không liên quan Online/Văn phòng/Thử việc và không ảnh hưởng thưởng). Một người thuộc nhiều team thì được tính ở cả các team đó (tổng các team có thể lớn hơn tổng phòng/công ty). Đơn/ngày = số đơn ÷ số ngày trong kỳ (tính đến hôm nay). Điểm & xếp loại: xem quy tắc ở "AI phân tích team".' };
   tmOrg.total = Date.now() - _tO0; out.timing = tmOrg;
   try { Logger.log('orgOverview ' + from + '..' + to + ' ms: ' + JSON.stringify(tmOrg)); } catch (el) {}
-  try { _cachePutBig_(cacheKey, JSON.stringify(out), 300); } catch (ec) {}
+  _orgOvStore_(from, to, out);   // bản mới 5 phút + bản gần nhất 6 giờ (trả ngay khi hết hạn 5 phút)
   return jsonOut_(out);
 }
 // Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan thang nay, bo qua cache. Gui dong log cho nguoi sua.
+// Chay tay trong Apps Script Editor: do thoi gian tung buoc Bao cao L/E (storeCaseReport) cho thang nay, doc dong log "storeCase timing". Gui dong do cho Claude de toi uu dung cho cham.
+function xemThoiGianStoreCase() {
+  var today = _vnYmd_(new Date()), f = { dateFrom: today.substring(0, 8) + '01', dateTo: today };
+  function run_(o) { return _rptMemoRun_(function () { return buildStoreCaseReport_(Object.assign(o, f)); }); }   // moi lan = 1 request web rieng
+  var full = run_({ fresh: true, acctFresh: true });
+  var cached = run_({ fresh: true });
+  var lite = run_({ fresh: true, noAcct: true });
+  Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
+  return { full: full.timing, cached: cached.timing, lite: lite.timing };
+}
+// Chay tay trong Apps Script Editor: do tung buoc cua Bao cao B (thang nay, khong loc, giong man Bao cao B - Pos). Moc TICH LUY (ms).
+function xemThoiGianBaoCaoB() {
+  var today = _vnYmd_(new Date());
+  var t0 = Date.now();
+  var r = _rptMemoRun_(function () { return buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true }); });   // do dung nhu duong web (co nho tam)
+  var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
+  Logger.log('salesReportB orders=' + r.totalOrders + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
+  // Lan 2: giong man hinh that — loc "Phong kinh doanh" (neu co) + do luon buoc dong goi tra ve (stringify + ghi cache cum 30KB + doc lai/parse), nghi ngo them vi ket qua ~2 MB.
+  var saleNames = [], phongDoan = '';
+  try {
+    var dl = readDeptList_() || [], key = '';
+    dl.forEach(function(d) { if (!key && /kinh doanh/i.test(String(d.label || ''))) { key = d.key; phongDoan = d.label; } });
+    var sd = (readSaleDepts_() || {}).raw || {};
+    Object.keys(sd).forEach(function(nm) { if (key && sd[nm] === key) saleNames.push(nm); });
+  } catch (eD) {}
+  var t1 = Date.now();
+  var r2 = buildSalesReportB_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, sale: saleNames, nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: true });
+  var tBuilt = Date.now();
+  var js = JSON.stringify(r2), tStr = Date.now();
+  var cKey = 'perfTestB_' + tStr;
+  _cachePutBig_(cKey, js, 60); var tPut = Date.now();
+  var back = _cacheGetBig_(cKey); var tGet = Date.now();
+  if (back) JSON.parse(back); var tParse = Date.now();
+  try { CacheService.getScriptCache().remove(cKey); } catch (eR) {}
+  Logger.log('salesReportB CO LOC phong="' + phongDoan + '" sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
+  return r.perf || null;
+}
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());
-  var r = JSON.parse(orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }).getContent());
+  var r = JSON.parse(_rptMemoRun_(function () { return orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }); }).getContent());
   Logger.log('orgOverview ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
   return r.timing || null;
 }

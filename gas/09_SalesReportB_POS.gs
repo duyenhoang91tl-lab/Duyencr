@@ -96,6 +96,16 @@ var _BASE_DETECT_DBG_ = null;
 // Chi doc 5 CAT can dung (ma bo dem, trang thai, sale, gia tri) thay vi ca 20 cot, va chi chay regex tren o
 // NGAN co dang "..T<so>" (bo qua o dai/so/ngay) -> nhanh hon rat nhieu. Khong xac dinh duoc cot -> colIdx = -1.
 // Tra ve { exact: {code: [row]}, fuzzy: {code: [row]}, colIdx } — fuzzy = lech dung phan "/nam" (1 ben co, 1 ben khong).
+// Khoi du lieu "DT TONG" tinh tu cot A, dong 2..n+1. Trong 1 request bao cao thi giu lai (doc toi cot U neu sheet co) de ghep don Base, readDTTong_ va ma bo dem DUNG CHUNG 1 lan doc;
+// ngoai bao cao thi doc dung do rong duoc yeu cau, khong giu. Nguoi goi CHI doc, khong sua mang tra ve.
+function _dtBlock_(sh, n, width) {
+  var m = _RPT_MEMO_, key = 'dtblk:' + n;
+  if (m && m[key] && m[key].width >= width) return m[key].vals;
+  var w = m ? Math.max(width, Math.min(DT_COL_BODEM + 1, sh.getLastColumn())) : width;
+  var vals = sh.getRange(2, 1, n, w).getValues();
+  if (m) m[key] = { width: w, vals: vals };
+  return vals;
+}
 function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   var res = { exact: {}, fuzzy: {}, colIdx: -1 };
   var wantedList = Object.keys(wantedCodes);
@@ -112,7 +122,22 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
   res.colIdx = colIdx;
   if (colIdx < 0) return res;
   var n = last - 1;
-  function col_(ci) { return sh.getRange(2, ci + 1, n, 1).getValues(); }
+  // TOI UU 2026-11-30 (do that xemThoiGianBaoCaoB: doc Base de ghep = 7,3 s tren 19 s): truoc day moi cot la 1 lan getRange (7-8 lan goi Sheets ~1 s/lan). Nay doc 1 KHOI cot A..cot lon nhat can (1 lan goi, ~1,5 s)
+  // roi cat theo cot — gia tri y het getValues tung cot. Khoi loi (vd sheet it cot hon du kien) -> roi ve doc tung cot nhu cu.
+  var needCols_ = [colIdx, DT_COL_TRANGTHAI, DT_COL_SALEBAN, DT_COL_GIATRIDON, 1, DT_COL_NGAYTAO].concat(withProduct ? [DT_COL_SANPHAM, DT_COL_KENHBAN] : []);
+  var blkW_ = Math.max.apply(null, needCols_) + 1, blk_ = null;
+  function getBlk_() {
+    if (blk_ !== null) return blk_;
+    try { blk_ = _dtBlock_(sh, n, blkW_); } catch (eBlk) { blk_ = false; }   // khoi dung chung voi readDTTong_ (ty le chot)
+    return blk_;
+  }
+  function col_(ci) {
+    return _rptMemo_('dtcol:' + ci + ':' + n, function () {
+      var b = getBlk_();
+      if (b) { var out = new Array(n); for (var r = 0; r < n; r++) out[r] = [b[r][ci]]; return out; }
+      return sh.getRange(2, ci + 1, n, 1).getValues();
+    });
+  }   // KPI Sale/C/K goi Bao cao B nhieu thang trong 1 request -> doc moi cot 1 lan
   var cCode = col_(colIdx), cTT = col_(DT_COL_TRANGTHAI), cSale = col_(DT_COL_SALEBAN), cGT = col_(DT_COL_GIATRIDON), cCreator = col_(1), cNgay = col_(DT_COL_NGAYTAO), cSP = withProduct ? col_(DT_COL_SANPHAM) : null, cKenh = withProduct ? col_(DT_COL_KENHBAN) : null;   // cSP: chi doc khi bao cao chi tiet don chia (splitOrderDetail) can "san pham" tren Base // cot B "Người tạo" cua DT TONG = NGUOI LEN DON (dung de tinh THUONG, xem _resolveGhepDon_)
   var re = new RegExp(COUNTER_CODE_RE_SRC_, 'g'), quick = /[Tt]\d/;
   function addHit_(bucket, key, rowObj) {
@@ -634,6 +659,8 @@ function _applyOrderSaleOvr_(effRow, codes, ovrMap) {
 }
 function buildSalesReportB_(filters) {
   filters = filters || {};
+  // perf (2026-11-30): moc thoi gian TICH LUY (ms tu luc bat dau B) de biet buoc nao cham — doc+gop don | doc Base de ghep | vong loc/ghep | gop bang | ty le chot. Chi them 1 truong nho trong ket qua.
+  var _pf = { t0: Date.now() };
   // Ho tro CA mang (multi-select) LAN chuoi don (tuong thich nguoc) cho ca 3 bo loc.
   function toArr(v){ return Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v).trim()] : []); }
   var saleFilterArr = _expandSaleFilterWithPancakeAliases_(toArr(filters.sale));
@@ -666,7 +693,7 @@ function buildSalesReportB_(filters) {
   var needCare = careStatusArr.length || khStatusArr.length || zaloStatusArr.length || nickZaloTerm;
   var careMap = needCare ? _careMapByPhone_() : null;
 
-  var rows = _mergeTachDon_(readDonChiTiet_()); // gop don Pos TACH (ghi chu "<ma>/2026/1", "/2") thanh 1 don truoc khi loc — xem _mergeTachDon_
+  var rows = _mergeTachDon_(readDonChiTiet_()); _pf.docGopDon = Date.now() - _pf.t0; // gop don Pos TACH (ghi chu "<ma>/2026/1", "/2") thanh 1 don truoc khi loc — xem _mergeTachDon_
   // VONG 1: loc theo ngay/trang thai/nguon/marketer/san pham/CRM (KHONG loc Sale o day — Sale phai xet SAU khi
   // ghep don Base, vi don ghep chia theo sale cua don goc Base chu khong theo cot "Thẻ" cua Pos).
   var pre = [];
@@ -710,6 +737,7 @@ function buildSalesReportB_(filters) {
     try { baseIdx = _readBaseRowsByCounterCodes_(wantedCodes, !!filters.withBaseProduct); ghepMs = Date.now() - tG0; }
     catch (eG) { ghepErr = String(eG && eG.message || eG); baseIdx = { exact: {}, fuzzy: {}, colIdx: -2 }; }
   }
+  _pf.docBaseGhep = Date.now() - _pf.t0; _pf.baseGhepMs = ghepMs;
   var acctInfo = _loadAcctSplit_();
   var acctUsedCodes = {};
   var bhPrepaid = { count: 0, total: 0 };   // don Bao hanh co the sale: tong "Tien tra truoc" da tru khoi doanh thu sale (xem _bhPrepaidDeduct_)
@@ -862,6 +890,7 @@ function buildSalesReportB_(filters) {
     if (!used && acctStats.unmatched.length < 50) acctStats.unmatched.push({ dong: rw.line, kenh: rw.kenh, sale: rw.sales.join(', '), tong: rw.tong, ma: rw.code || '(trống)' });
   });
 
+  _pf.vongLocGhep = Date.now() - _pf.t0; _pf.soDongPos = rows.length; _pf.soDonKhop = matched.length;
   var totalGiaTri = 0, totalCod = 0;
   var products = {}; // maSanPham -> { name, soLuong }
   var bySale = {};   // ten sale -> { orders, giaTri, cod } — tien CHIA DEU cho so sale/don, so don GIU NGUYEN
@@ -1020,8 +1049,10 @@ function buildSalesReportB_(filters) {
   // Don khong khop duoc o CA 2 cach (chua tung duoc admin khop Page nao trong PancakePageMap)
   // moi thuc su bi bo qua o buoc tinh ty le chot, giong cach A bo qua kenh chua khop Page.
   // filters.skipCloseRate (TUY CHON, mac dinh khong): caller CHI can doanh thu/so don (KPI Sale, Tong quan, doanh thu theo thang) -> bo qua phan Ty le chot (doc lai Pancake + Base 4902 dong MOI lan goi B, do 30/11: ~2,7 s doc + xu ly).
+  _pf.gopBang = Date.now() - _pf.t0;
   var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSections_([], filters) : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
 
+  _pf.tyLeChot = Date.now() - _pf.t0;
   var mismatchCount = products['__MISMATCH__'] ? products['__MISMATCH__'].mismatchRows : 0;
 
   // CHUAN HOA DANH TINH (Duyen 2026-10-15): moi ten cua CUNG 1 nguoi (2 the Pos, ten Base khac ten Pos...) -> 1 TEN CHINH ngay trong don tra ve cho
@@ -1029,7 +1060,9 @@ function buildSalesReportB_(filters) {
   // % hoa hong/kenh/ngay bat dau/team dat theo TEN nao cung duoc tra theo moi ten cung nguoi (client: saleIdentity -> _cfgAliasesOf).
   var _cn = _saleCanonOrders_(matched, _idB);
 
+  _pf.tong = Date.now() - _pf.t0;
   return {
+    perf: _pf,   // moc TICH LUY ms (xem xemThoiGianBaoCaoB)
     saleIdentity: _cn.aliasMap,   // ten chinh -> moi ten cung nguoi (client tra cau hinh % hoa hong/kenh/ngay bat dau theo ten bat ky)
     totalOrders: matched.length,
     totalGiaTri: totalGiaTri,
@@ -1057,6 +1090,7 @@ function buildSalesReportB_(filters) {
         bs: _drillPairs_(m.bs), bt: _drillPairsObj_(m.bt),   // dong gop vao bang Theo Sale / Team (cua so chi tiet khi bam o bao cao)
         bsx: _drillPairs2_(m.bs), bcx: _drillPairs2_(m.bc),   // phan chia CHINH XAC (gia tri / COD theo tung sale) — Excel doi chieu ke toan cong lai khop bang "Theo Sale"
         ngayTaoDon: m.ngayTaoDon, khachHang: m.khachHang, soDienThoai: m.soDienThoai,
+        maBoDem: m.maBoDem || undefined,   // cot R "mã bộ đếm" = ma don co dinh (khoa chot ky hoa hong 7c); don tach gop lay ma phan dau
         posRow: m.posRow || undefined,   // dong that trong sheet "dữ liệu đơn" (de doi chieu tung don voi file Pancake goc — xem sheet chi tiet cua nut Xuat Excel doi chieu Bao cao B)
         nguonDon: m.nguonDon, theSale: m.theSale, trangThai: m.trangThai, sanPham: m.sanPham, maSanPham: m.maSanPham, soLuong: m.soLuong,
         giaTriSauGiam: m.giaTriSauGiam, cod: m.cod, marketer: m.marketer,

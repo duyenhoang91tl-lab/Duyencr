@@ -62,9 +62,11 @@ function getOrderSS_() {
 }
 
 function getCrmSS_() {
-  return CRM_SS_ID
-    ? SpreadsheetApp.openById(CRM_SS_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
+  return _rptMemo_('ss:crm', function () {
+    return CRM_SS_ID
+      ? SpreadsheetApp.openById(CRM_SS_ID)
+      : SpreadsheetApp.getActiveSpreadsheet();
+  });
 }
 
 var ORDER_SHEETS = [

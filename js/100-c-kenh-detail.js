@@ -43,6 +43,7 @@ function _kndInfo(d){
     _kndField('Kênh bán', E(o.kenh)) + _kndField('Sale bán', E(o.saleName)) + _kndField('Sản phẩm order', E(o.product), true) +
     _kndField('Phân loại', E(o.phanLoai)) + _kndField('Giá trị cọc', _knVnd(o.deposit)) + _kndField('Tổng giá trị đơn (không ship)', '<b>' + _knVnd(o.total) + '</b>') + _kndField('Giá trị chênh đơn đổi', _knVnd(o.diffExchange)) +
     (o.description ? _kndField('Mô tả', E(o.description), true) : '') +
+    (o.splitNote ? _kndField('Ghi chú chia tỷ lệ (sale ghi)', E(o.splitNote), true) : '') +
     (o.stage === 'Thất bại' && o.failReason ? _kndField('Lý do thất bại', '<span style="color:#dc2626">' + E(o.failReason) + '</span>', true) : '') + '</div>' +
     (typeof _knFilesHtml === 'function' ? _knFilesHtml(d) : '');
 }
