@@ -447,7 +447,7 @@ function _auditUserSig_(u) {
     (u.viewMonths && u.viewMonths.length ? ', xem tháng [' + u.viewMonths.join(',') + ']' : '');
 }
 function setSetting_(key, value) {
-  _aliasSrcMemo_ = null;   // salePersonTags... co the doi -> bo nho alias (xem _expandAliasSources_)
+  _aliasSrcMemoClear_();   // salePersonTags... co the doi -> bo nho alias + danh tinh (xem _expandAliasSources_, _salePersonIdentity_)
   var sh = getSheet_(SH_SET, SET_HEADERS);
   var last = sh.getLastRow(); var rowIdx = -1;
   if (last >= 2) {

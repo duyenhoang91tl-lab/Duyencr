@@ -27,7 +27,7 @@ const withSrc = JSON.stringify(vm.runInContext("_expandSaleFilterWithPancakeAlia
 ok(withSrc === freshRes[0], 'truyen src tuong minh cho ket qua y het');
 vm.runInContext('_aliasSrcMemoClear_(); __ug = 0; _expandAliasSources_(); _aliasSrcMemoClear_(); _expandAliasSources_();', ctx);
 ok(vm.runInContext('__ug', ctx) === 2, 'xoa nho -> nap lai');
-ok(/function setSetting_\(key, value\) \{\n  _aliasSrcMemo_ = null;/.test(src), 'setSetting_ xoa nho alias');
+ok(/function setSetting_\(key, value\) \{\n  _aliasSrcMemoClear_\(\);/.test(src) && /function _aliasSrcMemoClear_\(\) \{ _aliasSrcMemo_ = null;/.test(src), 'setSetting_ xoa nho alias (qua _aliasSrcMemoClear_)');
 // _tbTeam_
 const chan = {}; for (let i = 0; i < 30; i++) chan['Sale' + i] = i % 2 ? 'online' : 'offline';
 vm.runInContext(`_csJsonSetting_ = function() { return JSON.parse(__chan); }; _salePersonIdentity_ = function() { return { key: function(n) { return String(n).toLowerCase(); }, members: function(n) { return []; } }; }; var __chan;`, Object.assign(ctx, { __chan: JSON.stringify(chan) }));

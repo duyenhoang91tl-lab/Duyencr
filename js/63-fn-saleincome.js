@@ -131,6 +131,7 @@ function _srIncomeExportXlsx() {
 // Hàm THUẦN để test bằng Node: tools/test-store-share-b.js.
 function _srStoreForBOk_() {
   var st = (typeof _srState !== 'undefined' && _srState) || {};
+  if (!st.bChiaQuay) return false;   // Duyen 2026-12-01: chi cong doanh thu chia quay khi tich o 'Chia quay' (khong tich = tinh Pos nhu binh thuong)
   return ['bNguon', 'bMarketer', 'bSanPham', 'bCareStatus', 'bKhStatus', 'bZaloStatus', 'bNickZalo'].every(function (k) {
     var v = st[k]; return Array.isArray(v) ? !v.length : !v;
   });   // đang lọc nguồn/marketer/sản phẩm/CS… thì KHÔNG cộng đơn quầy (đơn quầy không có các trường này)
@@ -187,4 +188,62 @@ function _srMergeStoreIntoBySale_(bySale, storeData) {
   });
   out.sort(function (a, b) { return (b.giaTri || 0) - (a.giaTri || 0); });
   return { rows: out, storeTotal: total, storeOrders: count };
+}
+
+// ── EXCEL B / ĐỐI SOÁT: 2 sheet "Chia quầy" khi đã tích ô "Chia quầy" (Duyên 2026-12-01) ──
+// NGUYÊN NHÂN GỐC: Excel B chỉ lấy d.bySale của GAS (Pos), phần Sale 30% đơn quầy chỉ cộng ở trình duyệt → Sale mở file không thấy doanh thu chia quầy.
+// Trả [{name, rows, widths}]: (1) "Theo Sale + quầy" = Pos + quầy + tổng từng Sale (cùng _srMergeStoreIntoBySale_ như màn hình), (2) "Chi tiết chia quầy" = từng khoản chia (SĐT, mã đơn, dòng Pos...).
+// Hàm THUẦN để test: tools/test-b-chia-quay-excel.js. storeData rỗng/lỗi → chỉ sheet báo lý do (không làm hỏng file).
+function _srBChiaQuaySheets_(dB, storeData, prefix) {
+  prefix = prefix || '';
+  if (!storeData || storeData.ok === false || storeData.error || !storeData.rows) {
+    return [{ name: prefix + 'Chia quầy (lỗi)', rows: [['Đã tích "Chia quầy" nhưng KHÔNG tải được dữ liệu đơn chia quầy (Báo cáo L): ' + ((storeData && storeData.error) || 'không có phản hồi') + '. Doanh thu từng Sale trong file này CHƯA gồm phần chia quầy — bấm "Lọc" lại rồi xuất.']] }];
+  }
+  var m = _srMergeStoreIntoBySale_((dB && dB.bySale) || [], storeData);
+  var sum = [['Doanh thu từng Sale = Pos + phần chia quầy (Sale 30%) — cùng số với bảng "Theo Sale" khi tích "Chia quầy"'], [], ['Sale', 'Doanh thu Pos', 'Doanh thu chia quầy', 'Tổng', 'Số lượt đơn quầy']];
+  var tP = 0, tS = 0;
+  m.rows.forEach(function (r) {
+    var st = Number(r.storeAmt) || 0, tot = Number(r.giaTri) || 0, pos = tot - st;
+    tP += pos; tS += st;
+    sum.push([r.name, Math.round(pos), Math.round(st), Math.round(tot), r.storeOrders || 0]);
+  });
+  sum.push(['TỔNG', Math.round(tP), Math.round(tS), Math.round(tP + tS), m.storeOrders]);
+  var det = [['Sale nhận', 'SĐT', 'Khách (trang tính CH)', 'Ngày đơn Pos', 'Nguồn đơn', 'Mã bộ đếm', 'Dòng Pos', 'Giá trị đơn', 'Doanh thu chia cho Sale', 'Dòng trang tính cửa hàng']], dTot = 0;
+  storeData.rows.forEach(function (row) {
+    if (row.koDen) return;
+    (row.orders || []).forEach(function (o) {
+      if (o.excluded) return;
+      (o.credits || []).forEach(function (cr) {
+        var amt = Number(cr.amount) || 0;
+        if (cr.dup || !(amt > 0) || !cr.sale) return;
+        dTot += amt;
+        det.push([cr.sale, row.phone || '', row.tenKh || '', o.ngay || '', o.nguonDon || '', (o.codes || []).join(' ; '), o.posRow || '', Number(o.giaTri) || 0, Math.round(amt), row.row || '']);
+      });
+    });
+  });
+  det.push(['TỔNG', '', '', '', '', '', '', '', Math.round(dTot), '']);
+  return [{ name: prefix + 'Theo Sale + quầy', rows: sum, widths: [30, 18, 20, 18, 16] }, { name: prefix + 'Chi tiết chia quầy', rows: det, widths: [24, 14, 24, 14, 22, 20, 10, 16, 22, 14] }];
+}
+
+// ── DÒ SĐT CHIA QUẦY ngay trên màn hình B (Duyên 2026-12-01): gõ SĐT → xem dòng trang tính "Khách Sale qua cửa hàng" + đơn Pos ghép được + phần chia / lý do bị bỏ. Hàm THUẦN (test: tools/test-b-chia-quay-tra.js).
+// Quy tắc đang áp (đúng như Duyên mô tả): dòng trang tính CH (cột B tháng, C ngày, G sale, I SĐT) + đơn Pos cùng SĐT, ngày lệch ≤ 1 → chia phần Sale cho tên ở cột G; Ko đến / hoàn / đã có thẻ Sale trên Pos thì bỏ.
+function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
+  var tail = function (p) { var d = String(p || '').replace(/[^0-9]/g, ''); return d.length > 9 ? d.slice(-9) : d; };
+  var want = [], seen = {};
+  String(text || '').split(/[^0-9+]+/).forEach(function (t) { var k = tail(t); if (k.length >= 8 && !seen[k]) { seen[k] = 1; want.push(k); } });
+  var out = [];
+  want.forEach(function (k) {
+    var rows = ((storeData && storeData.rows) || []).filter(function (r) { return tail(r.phone) === k; }), lines = [];
+    if (!rows.length) lines.push('KHÔNG có dòng nào trong dữ liệu trang tính cửa hàng đã tải cho SĐT này (khoảng ngày ' + (dateFrom || '...') + ' → ' + (dateTo || '...') + '). Kiểm tra: ngày qua CH (cột B tháng + C ngày) có nằm trong khoảng lọc / có điền không · cột I có đúng SĐT không · tên Sale cột G có nằm trong bộ lọc Sale đang chọn không.');
+    rows.forEach(function (r) {
+      lines.push('Dòng ' + r.row + ' · ngày qua CH ' + ((r.visitDates || []).join(' ; ') || '(thiếu)') + ' · Sale ghi "' + (r.saleRaw || '') + '" → ' + ((r.sales || []).map(function (x) { return x.name; }).join(', ') || 'KHÔNG khớp tên Sale nào') + ((r.flags || []).length ? ' · ⚠ ' + r.flags.join(' | ') : ''));
+      if (r.koDen) { lines.push('   → ghi "Ko đến" nên BỎ QUA, không tính doanh thu.'); return; }
+      if (!(r.orders || []).length) lines.push('   → CHƯA ghép được đơn Pos nào: cần đơn Pos cùng SĐT, ngày tạo đơn trùng ngày qua CH (±1 ngày; trước 03/11 chỉ +1 ngày).');
+      (r.orders || []).forEach(function (o) {
+        lines.push('   → Đơn Pos ' + (o.ngay || '') + ' · ' + (o.nguonDon || '') + ' · ' + (Number(o.giaTri) || 0).toLocaleString('vi-VN') + 'đ · thẻ Pos: ' + (o.theSale || '(trống)') + ' · [' + (o.status || '') + '] ' + ((o.credits || []).map(function (c) { return c.sale + ' +' + (Number(c.amount) || 0).toLocaleString('vi-VN') + (c.dup ? ' (trùng thẻ, bỏ)' : ''); }).join(', ') || 'không chia cho ai') + (o.note ? ' — ' + o.note : ''));
+      });
+    });
+    out.push({ phone: k, lines: lines });
+  });
+  return out;
 }

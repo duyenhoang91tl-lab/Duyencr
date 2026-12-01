@@ -32,6 +32,16 @@ function make() {
   sheet('PancakeNameMap', [['a', 'b']].concat(sales.map((s, i) => ['PK ' + i, s])));
   sheet('CareData', [Array(25).fill('h')].concat(phones.slice(0, 800).map(p => [p].concat(Array(24).fill('')))));
 
+  // Dữ liệu Pancake giả (3 Page đã khớp Kênh bán, 1 Page chưa khớp)
+  const pkS = [Array(15).fill('h')], pkP = [Array(11).fill('h')], pkT = [Array(6).fill('h')];
+  for (let m = 6; m <= 11; m++) for (let dd = 1; dd <= 28; dd += 3) for (let g = 0; g < 4; g++) {
+    const d_ = '2026-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+    for (let st = 0; st < 5; st++) { pkS.push([d_, 'p' + g, 'Trang ' + g, 'PK ' + (st + g), 1, 2, 30, 4, 5, 6, 1, 1, 2, '', '']); pkP.push([d_, 'p' + g, 'Trang ' + g, 'PK ' + (st + g), 1, 1, 1, 1, 1, 3, 1]); }
+    pkT.push([d_, 'p' + g, 'Trang ' + g, 't1', 'L1 moi', 3]);
+  }
+  sheet('PancakeStats', pkS); sheet('PancakeSdtStats', pkP); sheet('PancakeTagStats', pkT);
+  sheet('PancakePageMap', [['pageId', 'pageName', 'kenhBan'], ['p0', 'Trang 0', 'Page A'], ['p1', 'Trang 1', 'Page B'], ['p2', 'Trang 2', 'Zalo']]);
+
   const loose = o => new Proxy(o, { get: (t, p) => p in t ? t[p] : () => loose(t) });   // hàm định dạng sheet: bỏ qua
   const range = (s, r, c, nr, nc) => {
     const read = () => { C.read++; C.bySheet[s.name] = (C.bySheet[s.name] || 0) + 1;
@@ -80,9 +90,11 @@ const CASES = [
 
 const fast = make(), plain = make();
 plain.run('_RPT_MEMO_ACTIONS_ = {};');   // bản đối chứng: tắt bộ nhớ tạm
+const seenBy = {};
 for (const [name, p] of CASES) {
   fast.store.clear(); plain.store.clear();
   const a = plain.call(p), b = fast.call(p);
+  seenBy[name] = { off: a.by, on: b.by, text: b.text };
   if (process.argv.includes('--in')) console.log(name, 'đọc', a.read, '->', b.read, JSON.stringify(b.by));
   ok(!JSON.parse(b.text).error && clean(a.text) === clean(b.text), name + ': bật/tắt bộ nhớ tạm ra CÙNG kết quả');
   // storeCaseReport còn đọc thêm Users/Teams qua đường riêng nên cho tối đa 2
@@ -91,6 +103,36 @@ for (const [name, p] of CASES) {
   ok((b.by['DT TỔNG '] || 0) <= 10, name + ': DT TỔNG đọc tối đa 10 lượt (thực: ' + (b.by['DT TỔNG '] || 0) + ')');
   ok(fast.run('_RPT_MEMO_ === null'), name + ': xong request thì bộ nhớ tạm đã tắt');
 }
+
+// KPI Pancake / Tổng quan: bảng khớp Page đọc 1 lần, DT TỔNG của KPI Pancake đọc 1 lần
+for (const name of ['C', 'KPI Sale', 'Pancake KPI', 'Tổng quan', 'Đánh giá team']) {
+  const n = seenBy[name].on.PancakePageMap || 0;
+  ok(n <= 1, name + ': PancakePageMap đọc tối đa 1 lần (' + (seenBy[name].off.PancakePageMap || 0) + ' -> ' + n + ')');
+}
+ok(seenBy['Tổng quan'].off.PancakePageMap > 1 && seenBy['Tổng quan'].on.PancakePageMap === 1, 'dữ liệu thử đủ để bắt lỗi đọc lặp PancakePageMap');
+ok(seenBy['Pancake KPI'].on['DT TỔNG '] === 1 && seenBy['Pancake KPI'].off['DT TỔNG '] > 1, 'KPI Pancake: DT TỔNG đọc 1 lần (' + seenBy['Pancake KPI'].off['DT TỔNG '] + ' -> ' + seenBy['Pancake KPI'].on['DT TỔNG '] + ')');
+// Đo thời gian từng đoạn KPI Pancake
+const kp = JSON.parse(seenBy['Pancake KPI'].text), SEG = ['docDonDtTong', 'vongLapDon', 'ngayCoPancake', 'bcTuongTac', 'bcSdt', 'bcTag', 'ghepPageSale', 'danhDauPhongKD', 'nhomVaMkt', 'soatNguonDuLieu'];
+ok(kp.byPage.length === 4 && kp.totalTongTT > 0 && kp.totalDonHang > 0, 'KPI Pancake: dữ liệu thử có tương tác và có đơn');
+ok(Object.keys(kp.perf).sort().join() === SEG.concat(['tong', 'soDonDtTong', 'soDonTrongKy']).sort().join(), 'KPI Pancake: perf đủ các đoạn');
+const sum = SEG.reduce((t, k) => t + kp.perf[k], 0);
+ok(SEG.every(k => kp.perf[k] >= 0) && sum <= kp.perf.tong && kp.perf.soDonTrongKy === kp.ordersDetail.length && kp.perf.soDonDtTong === 3000, 'KPI Pancake: ms từng đoạn cộng lại không quá tổng, số đơn đúng');
+// Từng mốc đo đúng đoạn của nó: làm chậm 1 hàm thì ms phải rơi vào đúng đoạn đó
+for (const [fn, seg] of [['readAllOrders_', 'docDonDtTong'], ['buildPancakeSdtReport_', 'bcSdt'], ['_srKdMark_', 'danhDauPhongKD'], ['_pkSheetDateSpan_', 'soatNguonDuLieu']]) {
+  fast.store.clear();
+  fast.run('var __slow = ' + fn + '; ' + fn + ' = function () { var t = Date.now(); while (Date.now() - t < 120) {} return __slow.apply(this, arguments); };');
+  const pf = JSON.parse(fast.call({ action: 'kpiReport', from: M.dateFrom, to: M.dateTo }).text).perf;
+  fast.run(fn + ' = __slow;');
+  ok(pf[seg] >= 110, 'perf: chậm ở ' + fn + ' thì hiện ở đoạn ' + seg + ' (' + pf[seg] + ' ms)');
+}
+// Hàm chạy tay: đúng 1 dòng log, đo theo đường web (có nhớ tạm), chạy xong tắt bộ nhớ
+fast.store.clear(); fast.reset();
+const logs = []; const oldLog = fast.ctx.Logger; fast.ctx.Logger = { log: m => logs.push(String(m)) };
+fast.run("var __ymd = _vnYmd_; _vnYmd_ = function () { return '2026-10-31'; }; xemThoiGianKpiPancake(); _vnYmd_ = __ymd;");
+fast.ctx.Logger = oldLog;
+const line = logs.filter(l => l.startsWith('kpiPancake '));
+ok(line.length === 1 && line[0].includes('2026-10-01..2026-10-31') && line[0].includes('"docDonDtTong"'), 'xemThoiGianKpiPancake ghi 1 dòng log có ms từng đoạn');
+ok(fast.C.bySheet['DT TỔNG '] === 1 && fast.C.bySheet.PancakePageMap === 1 && fast.run('_RPT_MEMO_ === null'), 'xemThoiGianKpiPancake đo đúng đường web (đọc 1 lần) và tắt bộ nhớ tạm');
 
 // Báo cáo lớn (> 100KB) vẫn lưu tạm được: lần 2 trả bản đã lưu, KHÔNG tính lại
 for (const [name, builder, p] of [['A', 'buildSalesReportA_', { action: 'salesReportA', ...WIDE }], ['C', 'buildSalesReportC_', CUSTOM], ['G', 'buildFailedOrderReport_', { action: 'failedOrderReport', ...WIDE }]]) {
@@ -131,4 +173,23 @@ ok(fast.C.bySheet.Settings === 4, 'ngoài báo cáo: mỗi lần getSetting_ đ�
 ok(fast.run("_rptMemoRun_(function () { var s = getCrmSS_().getSheetByName(SH_USER), a = readUsers_(s); a[0].role = 'hong'; a[0].names.push('z'); var b = readUsers_(s); return b[0].role === 'admin' && b[0].names.length === 1; })"), 'sửa kết quả readUsers_ không làm hỏng lần đọc sau');
 // Action không phải báo cáo / có ghi dữ liệu không được bật bộ nhớ tạm
 ok(fast.run("['saveSingle','setSetting','users','lookup','customers','getSetting'].every(function (a) { return !_RPT_MEMO_ACTIONS_[a]; })"), 'chỉ action báo cáo mới bật bộ nhớ tạm');
+// Thưởng đội Sale (đi đường riêng, không qua doGetCore_): đọc mỗi sheet cấu hình 1 lần / lượt xem, tiền thưởng không đổi
+const TB = "{ month: '2026-10', nocache: '1' }", ACC = "{ ok: true, admin: true, seeAll: true, u: { username: 'a', name: 'a', names: [], role: 'admin' } }";
+const tbRun = code => { fast.store.clear(); fast.reset(); const text = fast.run(code); return { text, read: fast.C.read, by: { ...fast.C.bySheet } }; };
+fast.run('var __tbAcc = _tbAccess_; _tbAccess_ = function () { return ' + ACC + '; };');
+const tbOff = tbRun('jsonOut_(teamBonusReport_(' + TB + ', ' + ACC + ')).getContent()');
+const tbOn = tbRun("teamBonusDoGet_('teamBonusReport', " + TB + ").getContent()");
+if (process.argv.includes('--in')) console.log('Thưởng đội đọc', tbOff.read, '->', tbOn.read, JSON.stringify(tbOn.by));
+const tbJ = JSON.parse(tbOn.text);
+ok(tbJ.ok && tbJ.weekly.length >= 4 && tbJ.monthly.rows.length > 0 && tbJ.daily.length === 31 && tbJ.rewards.length > 0, 'Thưởng đội: dữ liệu thử có tỷ lệ chốt tháng, tuần và có người được thưởng');
+ok(clean(tbOff.text) === clean(tbOn.text), 'Thưởng đội: bật/tắt bộ nhớ tạm ra CÙNG kết quả');
+for (const [sh, max] of [['Settings', 3], ['Users', 2], ['PancakePageMap', 1], ['SaleDirectory', 1], ['PancakeNameMap', 1]]) {
+  ok((tbOn.by[sh] || 0) <= max, 'Thưởng đội: ' + sh + ' đọc tối đa ' + max + ' lần (' + (tbOff.by[sh] || 0) + ' -> ' + (tbOn.by[sh] || 0) + ')');
+}
+ok(tbOff.by.Settings > 3 && tbOff.by.PancakePageMap > 1, 'Thưởng đội: dữ liệu thử đủ để bắt lỗi đọc lặp');
+ok(fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: xong request thì bộ nhớ tạm đã tắt');
+ok(fast.run("var __seen = 'x'; var __sg = teamPenaltySuggest_; teamPenaltySuggest_ = function () { __seen = _RPT_MEMO_ === null; return { ok: true }; }; teamBonusDoGet_('teamPenaltySuggest', {}); teamPenaltySuggest_ = __sg; __seen") === true, 'Gợi ý phạt giữ như cũ (không bật bộ nhớ tạm)');
+fast.run('_tbAccess_ = function () { return { ok: false, code: "AUTH" }; };');
+ok(JSON.parse(tbRun("teamBonusDoGet_('teamBonusReport', {}).getContent()").text).code === 'AUTH' && fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: chưa đăng nhập vẫn bị chặn như cũ');
+fast.run('_tbAccess_ = __tbAcc;');
 console.log('ALL REPORT-SPEED TESTS PASSED');

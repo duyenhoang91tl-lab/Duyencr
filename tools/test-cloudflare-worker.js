@@ -291,6 +291,30 @@ const W = 'https://crm.example.workers.dev/';
     ok(rr.headers.get('x-crm-cache') === 'STALE' && calls.length === c0 + 1, 'con ban cu: tra STALE ngay, KHONG thu lai (khong bat nguoi dung cho them)');
     reset(); originFn = () => ({ status: 502, body: '<html>x</html>' }); const c1 = calls.length; await go('action=saveSingle&phone=0900000000'); ok(calls.length === 1, 'action ghi (khong cache) khong bao gio bi thu lai');
   }
+  // ===== 2026-11-29: LOI "promise created by a request that has since ended" KHONG duoc lan sang request khac =====
+  {
+    const CROSS = 'This promise was created by a request that has since ended, so it can never settle. With the handle_cross_request_promise_resolution compatibility flag';
+    ok(mod.isCrossRequestErr(new Error(CROSS)) && !mod.isCrossRequestErr(new Error('mang chet')), 'nhan dien dung loi "request da ket thuc"');
+    // (1) nguoi ghep (B) gap loi cua lan lam moi bi huy → tu goi GAS RIENG, tra 200 (truoc day: 502)
+    reset(); const realFetch = globalThis.fetch; let n = 0;
+    globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init: init || {} }); n++; if (n <= 2) { await new Promise(r => setTimeout(r, 5)); throw new Error(CROSS); } return new Response(J({ ok: true, n }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }); };
+    const pa = [], pb = [];
+    const [ra, rb] = await Promise.all([worker.fetch(req('action=priceCatalogFlat&k=1'), env, { waitUntil: x => pa.push(x) }), (async () => { await new Promise(r => setTimeout(r, 1)); return worker.fetch(req('action=priceCatalogFlat&k=1'), env, { waitUntil: x => pb.push(x) }); })()]);
+    await Promise.all(pa.concat(pb));
+    ok(ra.status === 502 && rb.status === 200 && JSON.parse(await rb.text()).ok === true && calls.length === 3, 'B ghep vao lan bi huy: tu lam moi rieng, 200 (A goc: ' + ra.status + ', B: ' + rb.status + ', goi GAS: ' + calls.length + ')');
+    // (2) muc _inflight treo qua INFLIGHT_MAX_MS bi bo: request moi KHONG doi no
+    reset(); n = 0; const t0 = now;
+    globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init: init || {} }); n++; if (n === 1) return new Promise(() => {}); return new Response(J({ ok: true, n }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }); };
+    worker.fetch(req('action=priceCatalogFlat&k=2'), env, { waitUntil() {} });   // A: treo mai (nhu bi huy giua chung), KHONG await
+    await new Promise(r => setTimeout(r, 5)); now = t0 + mod.INFLIGHT_MAX_MS + 5000;
+    const cb = []; const rb2 = await worker.fetch(req('action=priceCatalogFlat&k=2'), env, { waitUntil: x => cb.push(x) }); await Promise.all(cb);
+    ok(rb2.status === 200 && JSON.parse(await rb2.text()).n === 2 && calls.length === 2, 'muc treo > ' + mod.INFLIGHT_MAX_MS + 'ms bi bo: request moi tu lam moi, khong bi nhiem (goi GAS: ' + calls.length + ')');
+    // (3) lan lam moi duoc giu song bang waitUntil
+    reset(); globalThis.fetch = realFetch; const wu = []; await worker.fetch(req('action=priceCatalogFlat&k=3'), env, { waitUntil: x => wu.push(x) }); await Promise.all(wu);
+    ok(wu.length >= 2, 'refresh duoc giu song bang ctx.waitUntil (de request bi huy van chay tiep): ' + wu.length);
+    globalThis.fetch = realFetch;
+  }
+
   console.log('ALL CLOUDFLARE WORKER TESTS PASSED');
 })().catch(e => { console.error('LOI:', e); process.exit(1); });
 function J(x) { return JSON.stringify(x); }

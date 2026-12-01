@@ -35,6 +35,7 @@ const out = vm.runInContext("_tbComputeRewards_('2026-11', teamBonusCfg_())", ct
 ['doiSale', 'docBase', 'demDonNgay', 'thuongNgayThang', 'tyLeChotThang', 'tyLeChotTuan', 'tong'].forEach(k => ok(out.perf && typeof out.perf[k] === 'number', 'Team bonus perf.' + k));
 ok(out.perf.soDongBase === 3 && out.perf.soTuan === out.weekly.length, 'Team bonus perf: so dong Base, so tuan');
 ok(Array.isArray(out.daily) && out.monthly, 'ket qua tinh thuong van day du');
+ok(vm.runInContext('_identityMemoOn_ === false', ctx), 'bo nho danh tinh tat sau khi tinh xong');
 logs.length = 0; vm.runInContext('xemThoiGianTeamBonus()', ctx);
 ok(logs.length === 1 && /teamBonus month=\d{4}-\d{2} bytes=\d+ wallMs=\d+ perf\(ms tich luy\)=\{"t0":/.test(logs[0]), 'xemThoiGianTeamBonus ghi 1 dong log: ' + logs[0]);
 console.log('ALL KPI-THUONG-PERF TESTS PASSED');
