@@ -893,6 +893,14 @@ function xemThoiGianKpiSale() {
   Logger.log('saleKpiReport rows=' + (r.rows || []).length + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
   return r.perf || null;
 }
+// Chay tay trong Apps Script Editor: do tung doan cua bao cao KPI Pancake (thang nay, tat ca Sale). Moi so la ms RIENG cua doan do. Gui dong log cho nguoi sua.
+function xemThoiGianKpiPancake() {
+  var today = _vnYmd_(new Date()), t0 = Date.now();
+  var r = _rptMemoRun_(function () { return buildKpiReport_(today.substring(0, 8) + '01', today, []); });   // do dung nhu duong web (co nho tam)
+  var wall = Date.now() - t0, bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
+  Logger.log('kpiPancake ' + r.from + '..' + r.to + ' page=' + r.byPage.length + ' sale=' + r.bySale.length + ' bytes=' + bytes + ' wallMs=' + wall + ' perf(ms tung doan)=' + JSON.stringify(r.perf));
+  return r.perf;
+}
 // Chay tay RIENG: Thuong doi Sale (teamBonusReport) thang nay, KHONG cache (nocache) — do tung buoc tinh thuong. Moc TICH LUY ms.
 function xemThoiGianTeamBonus() {
   var month = _vnYmd_(new Date()).substring(0, 7), t0 = Date.now();

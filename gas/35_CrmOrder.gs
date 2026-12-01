@@ -154,14 +154,28 @@ function _crmScopeFor_(user) {
     });
   } catch (eU) {}
   usernames[String(user.username || '').trim().toLowerCase()] = 1;
-  return { level: level, keys: keys, usernames: usernames };
+  // Duyên chốt 30/11 (câu viewMonths): Trưởng nhóm có danh sách tháng (users.viewMonths) chỉ xem ĐƠN CỦA NHÂN VIÊN trong team khi đơn phát sinh trong các tháng đó
+  // (cùng nguyên tắc báo cáo: _leadMonths_); ĐƠN CỦA CHÍNH MÌNH luôn xem được. Danh sách rỗng = không giới hạn (như cũ). Chỉ áp cho đơn CRM (có orderId).
+  var months = _leadMonths_(user), ownKeys = {};
+  Object.keys(own).forEach(function (n) { ownKeys[_normTxt_(n)] = 1; ownKeys[_scopeNameKey_(n)] = 1; });
+  return { level: level, keys: keys, usernames: usernames, months: months, ownKeys: ownKeys, ownUser: String(user.username || '').trim().toLowerCase() };
 }
 function _crmCanSee_(sc, o) {
   if (sc.level === 'all') return true;
-  if (sc.usernames[String(o.createdBy || '').trim().toLowerCase()]) return true;
-  var names = String(o.saleName || '').split(',');
-  for (var i = 0; i < names.length; i++) { var n = names[i].trim(); if (n && (sc.keys[_normTxt_(n)] || sc.keys[_scopeNameKey_(n)])) return true; }
-  return false;
+  var mine = String(o.createdBy || '').trim().toLowerCase() === sc.ownUser, names = String(o.saleName || '').split(',');
+  var saleMatch = false, ownSale = false;
+  for (var i = 0; i < names.length; i++) {
+    var n = names[i].trim(); if (!n) continue;
+    if (sc.keys[_normTxt_(n)] || sc.keys[_scopeNameKey_(n)]) saleMatch = true;
+    if (sc.ownKeys && (sc.ownKeys[_normTxt_(n)] || sc.ownKeys[_scopeNameKey_(n)])) ownSale = true;
+  }
+  var inScope = saleMatch || !!sc.usernames[String(o.createdBy || '').trim().toLowerCase()];
+  if (!inScope) return false;
+  if (sc.months && sc.months.length && o.orderId && !mine && !ownSale) {
+    var ymd = o.createdAt ? _vnYmd_(new Date(Number(o.createdAt))) : '';
+    if (!ymd || sc.months.indexOf(ymd.slice(0, 7)) === -1) return false;   // đơn nhân viên ngoài các tháng được xem
+  }
+  return true;
 }
 // Tài khoản CHỈ XEM (vai trò gốc 'viewer', vd CEO/Giám đốc) không được lên/đổi đơn: chặn Ở SERVER (ẩn tab trên web không đủ, gọi thẳng API vẫn qua được).
 function _crmReadOnlyErr_(a) { return _roleBase_(a.user.role) === 'viewer' ? jsonOut_({ ok: false, error: 'Tai khoan chi xem, khong duoc len/doi don.', code: 'FORBIDDEN' }) : null; }
