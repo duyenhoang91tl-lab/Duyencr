@@ -909,6 +909,33 @@ function xemThoiGianTeamBonus() {
   Logger.log('teamBonus month=' + month + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(out.perf || null));
   return out.perf || null;
 }
+// Chay tay RIENG: do CHI TIET 1 lan tinh Ty le chot cua Thuong doi (thang nay) — lap lai tung buoc cua _srCloseRateSectionsFromBase_ voi dong ho rieng; lan 1 + lan 2 (cung ky) de thay phan nao nho/ca duoc.
+function xemThoiGianTyLeChot() {
+  var today = _vnYmd_(new Date()), from = today.substring(0, 8) + '01', to = today, f = { dateFrom: from, dateTo: to };
+  var T = {}, t = Date.now();
+  function mark(k) { var n = Date.now(); T[k] = n - t; t = n; }
+  var rows = readDTTong_(true); mark('readDTTong');
+  for (var pass = 1; pass <= 2; pass++) {
+    t = Date.now();
+    var tracked = _pkTrackedDatesByPageAndSale_(_dateStrToVnYmd_(from), _dateStrToVnYmd_(to)); mark('l' + pass + '_pkTracked');
+    var inRange = [];
+    for (var i = 0; i < rows.length; i++) { var r = rows[i]; if (r.bhZero || _isExcludedOrderStatus_(r.trangThai)) continue; if (!dateInRange_(parseVNDate_(r.ngayTao), from, to)) continue; inRange.push(r); }
+    mark('l' + pass + '_locDong');
+    var pkFn = _salePersonKeyFn_(); mark('l' + pass + '_danhTinh');
+    var byCS = []; try { byCS = buildPancakeReport_(from, to, 'equal').byCS || []; } catch (e1) {} mark('l' + pass + '_pancakeReport');
+    var anchor = byCS.filter(function(n) { return (n.tongTT || 0) > 0; }).map(function(n) { return n.name; });
+    var creators = inRange.map(function(x) { return x.nguoiTao ? String(x.nguoiTao).trim() : ''; }).filter(Boolean);
+    var foldFn = _salePersonKeyWithOrphanFold_(pkFn, anchor, creators), known = {};
+    byCS.forEach(function(n) { known[foldFn(n.name)] = 1; });
+    try { Object.keys(readSaleDirectory_().byName || {}).forEach(function(k) { known[foldFn(k)] = 1; }); } catch (e2) {}
+    var norm = [];
+    for (i = 0; i < inRange.length; i++) { var c = inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : ''; norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (c && known[foldFn(c)]) ? c : '' }); }
+    mark('l' + pass + '_gopTenMoCoi');
+    _srCloseRateSections_(norm, f); mark('l' + pass + '_sections');
+  }
+  Logger.log('tyLeChot dong=' + rows.length + ' ms(tung buoc)=' + JSON.stringify(T));
+  return T;
+}
 function xemThoiGianOrgOverview() {
   var today = _vnYmd_(new Date());
   var r = JSON.parse(_rptMemoRun_(function () { return orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }); }).getContent());
