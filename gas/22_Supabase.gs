@@ -315,18 +315,38 @@ function sbPublishBlobGuarded_(gen0) {
   if (sbBlobGen_() !== gen0) return { ok: false, reason: 'don vua doi trong luc tinh -> bo, lan sau tinh lai' };
   return sbPublishBlob_(SB_BLOB_DON_KEY_, obj);
 }
-// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
-function sbBlobDonBat() {
-  PropertiesService.getScriptProperties().setProperty('SB_BLOB_DON', 'on');
-  Logger.log(JSON.stringify(sbBlobTick_(true)));
+// Trang thai ban sao donPhones (cho giao dien CRM / Execution log): cong tac, so the he, loi gan nhat, dong sb_blob (ok, bytes, tuoi).
+function sbBlobStatus_() {
+  var o = { on: sbBlobOn_(), gen: sbBlobGen_(), err: PropertiesService.getScriptProperties().getProperty('SB_BLOB_ERR') || null, configured: !!sbCfg_().ok, row: null };
+  if (!o.configured) return o;
+  try {
+    var r = sb_('GET', 'sb_blob?key=in.(' + SB_BLOB_DON_KEY_ + ',acl)&select=key,ok,n_bytes,updated_at').json || [];
+    var age = function (x) { return x ? Math.max(0, Math.round((Date.now() - Date.parse(x.updated_at || '')) / 1000)) : null; };
+    r.forEach(function (x) { if (x && x.key === SB_BLOB_DON_KEY_) o.row = x; else if (x && x.key === 'acl') o.acl = x; });
+    if (o.row) o.ageSec = age(o.row);
+    if (o.acl) o.aclAgeSec = age(o.acl);   // Worker chi tra donPhones khi co ban quyen 'acl' con tuoi (sbPublishAcl_)
+  } catch (e) { o.rowErr = String(e && e.message || e).slice(0, 200); }   // vi du chua ap schema muc 10
+  return o;
 }
-function sbBlobDonTat() {
-  var pr = PropertiesService.getScriptProperties(), was = sbBlobOn_();
+// Bat/tat tu web (can adminKey, xem action sbBlobSet) hoac tu Editor. Bat = dat cong tac + tinh va ghi NGAY 1 ban (mat ~7s).
+// Tat = huy ban sao (Worker ve GAS ngay) roi tat cong tac.
+function sbBlobSet_(on) {
+  var pr = PropertiesService.getScriptProperties(), t0 = Date.now();
+  if (on) {
+    pr.setProperty('SB_BLOB_DON', 'on');
+    var aclRes; try { aclRes = sbPublishAcl_(); } catch (eA) { aclRes = { ok: false, reason: String(eA && eA.message || eA).slice(0, 200) }; }   // Worker can ban quyen 'acl' moi duoc tra donPhones
+    var res = sbBlobTick_(true);
+    return { on: true, publish: res, acl: aclRes, ms: Date.now() - t0, status: sbBlobStatus_() };
+  }
+  var was = sbBlobOn_();
   pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat
   sbBlobDrop_(SB_BLOB_DON_KEY_);
   pr.setProperty('SB_BLOB_DON', 'off');
-  Logger.log(JSON.stringify({ tat: true, truocDo: was }));
+  return { on: false, truocDo: was, status: sbBlobStatus_() };
 }
+// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
+function sbBlobDonBat() { Logger.log(JSON.stringify(sbBlobSet_(true))); }
+function sbBlobDonTat() { Logger.log(JSON.stringify(sbBlobSet_(false))); }
 
 // ── DANH SACH QUYEN CHO WORKER (2026-11-30, sb_blob key 'acl') ──
 // NGUYEN NHAN GOC: Worker doc thang Supabase chi kiem token, khong biet vai tro/pham vi nen tra ban DAY DU cho ca tai khoan test va nguoi bi gioi han pham vi.
@@ -2326,7 +2346,7 @@ function buildStoreCaseReport_(filters) {
   });
 
   // 2) Don Pos khop SDT + ngay (1 luot qua sheet "dữ liệu đơn", cung nguon Bao cao B/ke toan)
-  var posRows = readDonChiTiet_();
+  var tPos0 = Date.now(); var posRows = readDonChiTiet_(); var tPos = Date.now() - tPos0;   // doc sheet don Pos (DT Tong) — buoc nghi la phan 'con lai' ~1.5-4s
   var posByKey = {}, posNameSet = {};
   for (var i = 0; i < posRows.length; i++) {
     var pr = posRows[i];
@@ -2341,7 +2361,7 @@ function buildStoreCaseReport_(filters) {
     if (wanted[key]) (posByKey[key] = posByKey[key] || []).push({ pr: pr, ymd: ymdP });
   }
 
-  var ctx = _storeCaseBuildCtx_(posNameSet);
+  var tCtx0 = Date.now(); var ctx = _storeCaseBuildCtx_(posNameSet); var tCtx = Date.now() - tCtx0;
   // TEAM CUA TUNG SALE (Duyen 2026-11-26, Bao cao B "Theo Team Sale" thieu phan 30% don quay): moi phan chia gan kem TEN TEAM
   // (cung bo giai quyet team voi Bao cao B: _makeTeamResolver_) de client gop dung team, khong phai tu doan team phia web.
   var teamOfStoreSale_ = null;
@@ -2514,7 +2534,7 @@ function buildStoreCaseReport_(filters) {
     ok: true, sheetId: sheet.sheetId, sheetName: sheet.sheetName, dateFrom: from, dateTo: to, sharePct: Math.round(share * 1000) / 10,
     rows: outRows, bySale: bySale, totals: totals, dataQuality: dq,
     unresolved: Object.keys(unresolved).map(function(k) { return unresolved[k]; }),
-    timing: { sheetMs: tSheet, acctMs: tAcct, acctFromCache: acctFromCache, acctSkipped: skipAcct, acctTabs: (acct.tabs || []).length, rows: sheet.rows.length, totalMs: Date.now() - tStart },
+    timing: { sheetMs: tSheet, posMs: tPos, ctxMs: tCtx, acctMs: tAcct, acctFromCache: acctFromCache, acctSkipped: skipAcct, acctTabs: (acct.tabs || []).length, rows: sheet.rows.length, totalMs: Date.now() - tStart },
     acctCheck: skipAcct ? { ok: true, skipped: true, tabs: [], soMa: 0, summary: acctSum, missing: [], lech: [], sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ } : { ok: !acct.err, error: acct.err, tabs: acct.tabs, soMa: Object.keys(acct.codes).length, summary: acctSum, missing: missing, lech: lech,
                  sheetUrl: 'https://docs.google.com/spreadsheets/d/' + ACCT_SPLIT_SS_ID_ },
     note: 'Nguồn đơn: Pos ("dữ liệu đơn", cùng nguồn Báo cáo B). Doanh thu chia = giá trị sau giảm giá × ' + Math.round(share * 100) + '% (nhiều Sale chia đều); Sale đã có thẻ trên đơn Pos được coi là đơn trùng (bỏ qua).'

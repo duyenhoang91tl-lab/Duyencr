@@ -28,7 +28,7 @@ html.ev-boot #empty-view .ev-spin{display:flex}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/00-tokens.css?v=20261114b"><!-- R1: mã thiết kế --ui-* (chỉ thêm biến, chưa đổi giao diện); PHẢI nạp trước 01-base -->
-<link rel="stylesheet" href="css/01-base.css?v=20261129a">
+<link rel="stylesheet" href="css/01-base.css?v=20261130a">
 <link rel="stylesheet" href="css/02-style.css?v=20261126a">
 </head>
 <body>
@@ -688,7 +688,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <div class="assign-tab" data-scope="createdByMe" onclick="setTaskScope('createdByMe',this)">Tạo bởi tôi</div>
         <div class="assign-tab" data-scope="all" onclick="setTaskScope('all',this)">Tất cả</div>
       </div>
-      <input type="text" id="task-search" class="assign-input" placeholder="🔍 Tìm công việc..." style="min-width:180px" oninput="renderTaskTables()">
+      <input type="text" id="task-search" class="assign-input" placeholder="🔍 Tìm công việc..." style="min-width:180px" oninput="_pgReset_('taskManage');renderTaskTables()">
     </div>
     <div id="task-view-bar" class="tb-viewbar"><!-- R6a: chuyển kiểu xem (js/70-task-board.js) -->
       <div class="tb-seg"><button type="button" class="tb-seg-b active" id="task-vw-list" onclick="tbSetMode('list')">☰ Danh sách</button><button type="button" class="tb-seg-b" id="task-vw-board" onclick="tbSetMode('board')">▦ Bảng cột</button></div>
@@ -984,7 +984,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/96-ui-dialogs.js?v=20261127a"></script><!-- hop thoai thong nhat: ghi de window.alert (khong chan, xep hang, Esc/Enter dong); lui ve cu: localStorage ome_native_alert=1 -->
 <script src="js/97-write-guard.js?v=20261126a"></script>
-<script src="js/01-fn-splitmulti.js?v=20261129a"></script>
+<script src="js/01-fn-splitmulti.js?v=20261201a"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
 <script src="js/03-fn-refreshopendptab.js?v=20261126b"></script>
 <script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261129a"></script>
@@ -1069,12 +1069,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/08-fn-invalidatefiltercache.js?v=20261127a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261130b"></script>
-<script src="js/11-fn-srload.js?v=20261130b"></script>
+<script src="js/11-fn-srload.js?v=20261201g"></script>
 <script src="js/12-fn-rendersalesreporttabe.js?v=20261128b"></script>
-<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261128a"></script>
+<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261201c"></script>
 <script src="js/14-fn-aasplit.js?v=20261129d1"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
-<script src="js/16-main-currentuser.js?v=20261121a"></script>
+<script src="js/16-main-currentuser.js?v=20261201a"></script>
 
 <!-- CARE STATUS MANAGER MODAL -->
 <div class="modal-overlay" id="care-status-modal" style="display:none;align-items:flex-start;justify-content:center;padding-top:40px;z-index:700">
@@ -1790,7 +1790,7 @@ function openBcLogModal(phone){
   </div>
 </div>
 
-<script src="js/26-loadtasks.js?v=20261126a"></script>
+<script src="js/26-loadtasks.js?v=20261130a"></script>
 <script src="js/44-fn-taskflow.js?v=20261115g"></script>
 <script src="js/45-fn-taskflow-admin.js?v=20261115g"></script>
 <script src="js/27-fn-bonuscore.js?v=20261126a"></script>
@@ -1838,12 +1838,12 @@ function openBcLogModal(phone){
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
 <script src="js/57-viettat.js?v=20261116a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
-<script src="js/59-conn-diag.js?v=20261129c"></script>
+<script src="js/59-conn-diag.js?v=20261201a"></script>
 <script src="js/59-report-drill.js?v=20261115g"></script>
 <script src="js/60-team-bonus.js?v=20261128a"></script>
-<script src="js/61-recon-export.js?v=20261105b"></script>
+<script src="js/61-recon-export.js?v=20261201b"></script>
 <script src="js/62-sale-channel-periods.js?v=20261102h"></script>
-<script src="js/63-fn-saleincome.js?v=20261126a"></script>
+<script src="js/63-fn-saleincome.js?v=20261201e"></script>
 <script src="js/64-thidua.js?v=20261104d"></script>
 <script src="js/65-order-sale-ovr.js?v=20261115g"></script>
 <script src="js/67-report-k.js?v=20261115c"></script>
@@ -1889,8 +1889,8 @@ function openBcLogModal(phone){
 <script src="js/99-d-crm-orders.js?v=20261129e"></script><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261129c"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
 <script src="js/100-b-kenh-create.js?v=20261129b"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->
-<script src="js/100-c-kenh-detail.js?v=20261129b"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
-<script src="js/100-d-kenh-tasks.js?v=20261130b"></script><!-- DON CAC KENH B5/8: cong viec trong don (GAS kenhTaskSave/kenhTaskDone); nap SAU js/100-c; go = xoa dong nay + file js -->
+<script src="js/100-c-kenh-detail.js?v=20261129d"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
+<script src="js/100-d-kenh-tasks.js?v=20261129d"></script><!-- DON CAC KENH B5/8: cong viec trong don (GAS kenhTaskSave/kenhTaskDone); nap SAU js/100-c; go = xoa dong nay + file js -->
 <script src="js/100-e-kenh-comments.js?v=20261129a"></script><!-- DON CAC KENH B6/8: thao luan trong don (GAS kenhComment); nap SAU js/100-c; go = xoa dong nay + file js -->
 <script src="js/100-f-kenh-files.js?v=20261129a"></script><!-- DON CAC KENH B7/8: anh/tep dinh kem (GAS kenhUpload/kenhAttach); nap SAU js/100-e; go = xoa dong nay + file js -->
 <script src="js/101-kenh-flow-config.js?v=20261129a"></script><!-- Luong len don B1b: Settings → Luong len don (admin chon bo phan tham gia tung giai doan; phong lay tu Phong ban) -->
