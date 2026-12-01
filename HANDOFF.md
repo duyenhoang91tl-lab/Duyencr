@@ -1,3 +1,11 @@
+## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: 1 ĐƠN POS NẰM Ở NHIỀU DÒNG BỊ CHIA 30% NHIỀU LẦN — BƯỚC 3 GAS) — XONG (GAS tự deploy)
+- DUYÊN (14:58): "tính để chia doanh thu báo cáo B và sale qua cửa hàng cũng chuẩn".
+- NGUYÊN NHÂN GỐC: `buildStoreCaseReport_` chia 30% riêng cho TỪNG dòng trang tính. 1 đơn Pos khớp 2 dòng (khách ghi 2 lần, hoặc mỗi dòng 1 SĐT) ⇒ Báo cáo B/L/E cộng 60% cho Sale, trong khi file kế toán chỉ ghi 30%. Khớp được ô 2 SĐT (bước 1) làm tình huống này dễ gặp hơn.
+- ✅ Quy tắc mới trong GAS: mỗi đơn Pos phần Sale chỉ 1 lần (tổng 30%), chia đều cho mọi Sale trên các dòng ghép đơn đó; mỗi Sale tính 1 lần (dòng sau `credits[].lap` = số dòng đã tính, amount 0). Gom trên TOÀN trang tính nên không đổi theo lọc ngày/Sale. Dòng "Ko đến" không tham gia. Tab QUẦY kế toán lấy đủ các Sale đó. Đơn chỉ ở 1 dòng: số y như cũ. `traDonChiaQuayTheoSdt_` khớp mọi SĐT trong ô.
+- 🧪 tools/test-store-chia-1-lan.js (mới, chạy hàm thật + gộp web B + ghi tab quầy; mutation bắt đủ). So toàn bộ tools/test-*.js: không thêm test đỏ.
+- ⚠ Doanh thu chia quầy của Sale có đơn nằm ở nhiều dòng sẽ GIẢM so với trước (về đúng 30%). Ghi chú đơn ở Báo cáo L nêu rõ các dòng.
+- ➡️ KẾ TIẾP: bước 4 web (nhãn "đã tính ở dòng N" ở bảng L / Excel L / ô Dò SĐT).
+
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG Ô SĐT GHI 2 SỐ: BƯỚC 2 WEB B/L/EXCEL) — XONG (web, Ctrl+F5)
 - Phiên khác đã xong BƯỚC 1 (GAS): `_storePhones_` tách ô nhiều SĐT, `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào → phần chia vào doanh thu Sale (Báo cáo B, L) + tab QUẦY file kế toán. Doanh thu B lấy từ `credits` do GAS tính nên khách 2 SĐT đã được cộng khi tích "Chia quầy".
 ## 2026-12-01 (phiên Claude — ĐƠN MẪU → ĐƠN CHUẨN → DUYỆT ĐƠN)

@@ -903,10 +903,11 @@ function traDonChiaQuayTheoSdt_(phones, dateFrom, dateTo) {
   var l = _rptMemoRun_(function() { return buildStoreCaseReport_({ dateFrom: dateFrom, dateTo: dateTo, fresh: true, noAcct: true }); });
   out.storeErr = (l && (l.error || (l.ok === false ? 'ok=false' : ''))) || '';
   ((l && l.rows) || []).forEach(function(r) {
-    var n = normPhone_(r.phone);
+    (r.phones && r.phones.length ? r.phones : [normPhone_(r.phone)]).forEach(function(n) {
     if (!want[n]) return;
     out.byPhone[n].store.push({ dong: r.row, ngayQuaCH: (r.visitDates || []).join(';'), kenh: r.kenh, saleGhi: r.saleRaw, saleKhop: (r.sales || []).map(function(x) { return x.name; }).join(','), flags: (r.flags || []).join(' | '), koDen: !!r.koDen,
-      orders: (r.orders || []).map(function(o) { return { ngay: o.ngay, nguon: o.nguonDon, giaTri: o.giaTri, status: o.status, note: o.note, credits: (o.credits || []).map(function(c) { return c.sale + ':' + c.amount + (c.dup ? '(trung the)' : ''); }).join(', ') }; }) });
+      orders: (r.orders || []).map(function(o) { return { ngay: o.ngay, nguon: o.nguonDon, giaTri: o.giaTri, status: o.status, note: o.note, credits: (o.credits || []).map(function(c) { return c.sale + ':' + c.amount + (c.dup ? '(trung the)' : '') + (c.lap ? '(da tinh o dong ' + c.lap + ')' : ''); }).join(', ') }; }) });
+    });
   });
   // 3) Ket luan tung SDT (de doc nhanh)
   list.forEach(function(n) {
