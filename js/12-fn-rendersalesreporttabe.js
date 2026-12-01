@@ -220,11 +220,17 @@ function _bonusMergeGhep_(orders){
   var toks = orders.map(function(o){ return _bonusCodeTokens_(o.ghiChu); });
   var hasNG = function(t){ return Object.keys(t).some(function(c){ return /^NG/.test(c); }); };
   var any = false;
+  // 30/11/2026 (Duyên: "vào Báo cáo G là đơ luôn CRM"): bản cũ với MỖI đơn có "ghép/ship cùng đơn" lại duyệt TOÀN BỘ đơn và split+sort khoá sale 2 lần mỗi vòng → O(n²·log):
+  // đo 20.000 đơn = 32 s, 40.000 đơn = 127 s (trình duyệt đứng hình). Nay: khoá sale tính 1 lần/đơn + chỉ duyệt các đơn CÓ mã đó (tra theo mã) → kết quả y hệt, tuyến tính.
+  var sk = orders.map(sKey), byCode = {};
+  toks.forEach(function(t, j){ Object.keys(t).forEach(function(c){ (byCode[c] = byCode[c] || []).push(j); }); });
   orders.forEach(function(a, i){
     var m = GR.exec(String(a.ghiChu == null ? '' : a.ghiChu).normalize('NFC').toUpperCase()); if (!m) return;
-    orders.forEach(function(b, j){
-      if (j === i || sKey(b) !== sKey(a) || !toks[j][m[1]]) return;
-      if (/^NG/.test(m[1]) || hasNG(toks[i]) || hasNG(toks[j])) { par[find(i)] = find(j); any = true; }
+    var cand = byCode[m[1]]; if (!cand) return;
+    var ngCode = /^NG/.test(m[1]), ngI = hasNG(toks[i]);
+    cand.forEach(function(j){
+      if (j === i || sk[j] !== sk[i]) return;
+      if (ngCode || ngI || hasNG(toks[j])) { par[find(i)] = find(j); any = true; }
     });
   });
   if (!any) return orders;

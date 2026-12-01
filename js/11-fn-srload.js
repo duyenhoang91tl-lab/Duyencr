@@ -1437,6 +1437,7 @@ function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator, storeExtra){   // 
   return { orders: base.orders, giaTri: rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0), cod: rows.reduce(function(a, r){ return a + (r.cod || 0); }, 0) };
 }
 // Dòng báo TRẠNG THÁI ô \"Chia quầy\" ngay trên số liệu B (Duyên 2026-12-01: \"tích rồi mà số y như chưa tích — đã chia chưa?\"): luôn nói rõ ĐÃ CỘNG bao nhiêu hay VÌ SAO chưa cộng.
+function _srStPh_(r){ return (typeof _srStorePhonesText_ === 'function') ? _srStorePhonesText_(r) : String((r && r.phone) || ''); }   // hiển thị đủ SĐT khi ô ghi 2 số (hàm gốc ở js/63)
 function _srChiaQuayTra_(){
   var el = document.getElementById('sr-cq-tra-in'), out = document.getElementById('sr-cq-tra-out'); if (!el || !out) return;
   if (!_srState.dataBStore){ out.innerHTML = '<span style="color:#b91c1c">Chưa có dữ liệu đơn chia quầy (không tải được hoặc đang lọc Nguồn/Marketer/…) nên chưa dò được.</span>'; return; }
@@ -2767,7 +2768,7 @@ function _srLDetailTable_(rows){
     var cr = valid.reduce(function(s,o){ return s + (o.credits||[]).reduce(function(s2,c){ return s2 + (c.amount||0); }, 0); }, 0);
     h += '<tr'+(r.koDen?' style="opacity:.6"':'')+'>'+
       '<td style="white-space:nowrap">'+esc((r.visitDates||[]).map(_srLDmy_).join(', ') || esc(r.ngayHen))+(r.dateSrc==='den'?'<div style="font-size:10px;color:var(--green)" title="Dùng cột N Ngày KH đến'+(r.ngayHen?' (ngày hẹn ghi: '+esc(r.ngayHen)+')':'')+'">✔ ngày khách đến</div>':'')+'<div style="font-size:10px;color:var(--hint)">sheet dòng '+esc(r.row)+(r.stt?' · STT '+esc(r.stt):'')+'</div></td>'+
-      '<td>'+_custLinkHtml_(r.phone, '<b>'+esc(r.tenKh||'—')+'</b>')+'<div style="font-size:11px;color:var(--muted)">'+_custLinkHtml_(r.phone, esc(r.phone||''))+(r.kenh?' · '+esc(r.kenh):'')+'</div></td>'+
+      '<td>'+_custLinkHtml_(r.phone, '<b>'+esc(r.tenKh||'—')+'</b>')+'<div style="font-size:11px;color:var(--muted)">'+_custLinkHtml_(r.phone, esc(_srStPh_(r)))+(r.kenh?' · '+esc(r.kenh):'')+'</div></td>'+
       '<td>'+((r.sales||[]).map(function(x){ return '<b>'+esc(x.name)+'</b>'+(x.raw!==x.name?'<span style="font-size:10px;color:var(--hint)"> ('+esc(x.raw)+')</span>':''); }).join('<br>') || '<span style="color:var(--muted)">—</span>')+'</td>'+
       '<td style="font-size:11px;max-width:200px">'+esc([r.tinhTrang, r.capNhat].filter(Boolean).join(' · ')).substring(0,220)+'</td>'+
       '<td>'+((r.orders||[]).map(_srLOrderHtml_).join('') || '<span style="color:var(--muted);font-size:11px">— chưa có đơn Pos khớp —</span>')+'</td>'+
@@ -2820,7 +2821,7 @@ function _srLBuildRows_(d, kind){
   var out = [head];
   var statusLbl = { 'tinh':'Tính thêm cho Sale', 'trung':'Trùng thẻ Pos - bỏ qua', 'mot-phan':'Trùng một phần', 'hoan':'Đơn hoàn - không tính', 'khong-sale':'Chưa khớp tên Sale' };
   (d.rows||[]).forEach(function(r){
-    var base = [r.row, r.stt, (r.visitDates||[]).join(' ; ') + (r.dateSrc==='den' ? ' (ngày KH đến)' : ''), r.tenKh, r.phone, r.kenh, r.saleRaw, (r.sales||[]).map(function(x){return x.name;}).join(', '), [r.tinhTrang, r.capNhat].filter(Boolean).join(' · '), r.doanhThuSheet, r.nvCh];
+    var base = [r.row, r.stt, (r.visitDates||[]).join(' ; ') + (r.dateSrc==='den' ? ' (ngày KH đến)' : ''), r.tenKh, _srStPh_(r), r.kenh, r.saleRaw, (r.sales||[]).map(function(x){return x.name;}).join(', '), [r.tinhTrang, r.capNhat].filter(Boolean).join(' · '), r.doanhThuSheet, r.nvCh];
     var flags = (r.flags||[]).join(' · ');
     if (!(r.orders||[]).length){ out.push(base.concat(['','','','','','','','','','','','','','','', flags])); return; }
     r.orders.forEach(function(o){

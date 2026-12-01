@@ -131,12 +131,18 @@ function _croPrintHtml(o){
     '<table class="sum"><tbody>' + sum + '</tbody></table>' +
     (o.printNote ? '<div class="note"><b>Ghi chú:</b> ' + E(o.printNote) + '</div>' : '') + '</body></html>';
 }
-function _croPrint(id){
-  var o = ((_cro.data && _cro.data.orders) || []).filter(function(x){ return x.orderId === id; })[0]; if (!o) return;
-  var w = null; try { w = window.open('', '_blank'); } catch(e){}
-  if (!w){ _cro.msg = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.'; _croRenderList(); return; }
+// In 1 đơn (object đơn như `crmOrders` trả). `w` = cửa sổ ĐÃ mở sẵn (màn Tạo đơn mở ngay lúc bấm F4 rồi mới lưu, để trình duyệt không chặn popup);
+// bỏ trống thì tự mở. Trả true nếu đã gửi lệnh in, false nếu trình duyệt chặn cửa sổ.
+function _croPrintOrder(o, w){
+  if (!w){ try { w = window.open('', '_blank'); } catch(e){} }
+  if (!w) return false;
   w.document.open(); w.document.write(_croPrintHtml(o)); w.document.close();
   setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 300);
+  return true;
+}
+function _croPrint(id){
+  var o = ((_cro.data && _cro.data.orders) || []).filter(function(x){ return x.orderId === id; })[0]; if (!o) return;
+  if (!_croPrintOrder(o)){ _cro.msg = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.'; _croRenderList(); }
 }
 function _croStatusHtml(o){
   var cur = String(o.status || 'Mới'), next = _CRO_FLOW[cur] || [], pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;

@@ -318,7 +318,7 @@
     imgBody.style.display = 'none';
     imgBody.innerHTML =
       '<input type="text" id="zai-img-q" placeholder="Gõ tên sản phẩm (VD: tỷ hưu, nhẫn, charm) — có thể bỏ trống các mục dưới" autocomplete="off" />' +
-      '<div id="zai-img-status"></div><div id="zai-img-dyn"></div>';
+      '<div id="zai-img-status"></div><div id="zai-img-dyn"></div><div id="zai-img-lib"></div>';
     menuContent.appendChild(imgBody);
 
     // 📚 Mẫu tin nhắn tư vấn — giống Pancake AI
@@ -2373,7 +2373,27 @@
     });
   }
 
+  // Khối "📚 Thư viện sản phẩm" (ai-thuvien.js) — y hệt Pancake AI; Zalo gọi thẳng GAS. Vẽ SAU khi renderImgDynZai_ chốt xong lựa chọn.
+  async function _zaiPlibGet_(query) {
+    try {
+      if (!GAS_URL) throw new Error('Chưa cài đặt URL GAS. Nhấn ⚙.');
+      const sep = GAS_URL.includes('?') ? '&' : '?';
+      const res = await fetch(GAS_URL + sep + query, { redirect: 'follow' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Không đọc được Thư viện sản phẩm.');
+      return data;
+    } catch (e) { throw new Error(_zaiApiErr_('PLIB', e && e.message || e).error); }
+  }
+  const _zaiPlibApi_ = {
+    product: (q) => _zaiPlibGet_('action=plibProduct&q=' + encodeURIComponent(q || '')),
+    image: (id, w) => _zaiPlibGet_('action=plibImage&id=' + encodeURIComponent(id || '') + '&w=' + encodeURIComponent(w || '')),
+  };
+  function syncImgLibZai_() {
+    AiPlib.show(document.getElementById('zai-img-lib'), AiPlib.pairs(_zaiImgFlatItems || [], _zaiImgBld.ten), _zaiPlibApi_);
+  }
+
   function renderImgDynZai_() {
+    if (typeof AiPlib !== 'undefined') Promise.resolve().then(syncImgLibZai_);
     const dyn = document.getElementById('zai-img-dyn');
     if (!dyn || _zaiImgFlatLoading) return; // dang co thong bao loading roi, khong ghi de
     const items = _zaiImgFlatItems || [];
