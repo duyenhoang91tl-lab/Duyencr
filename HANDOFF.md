@@ -7,6 +7,10 @@
 - ➡️ CHỜ Duyên: Apps Script → chọn `xemViSaoDonKhongVaoB` → Run (sau khi deploy-gas xanh) → gửi các dòng log `SDT …`.
 - ➡️ BƯỚC 2 (sau khi có log): sửa đúng nguyên nhân thật (không đoán); cộng phần quầy vào Excel B/đối soát + báo cảnh báo khi `storeCaseReport` lỗi — xem mục 5 ngay dưới (phiên 5 SĐT trước).
 
+## 2026-12-01 (phiên Claude — Ô "CHIA QUẦY" RA NGOÀI THANH BỘ LỌC B) — XONG (web, Ctrl+F5)
+- ✅ Ô tích "🏪 Chia quầy" nay nằm NGAY TRÊN THANH Báo cáo B (cạnh nút Lọc, `c.extra` của `_srbSubCfg_` js/13), đổi là tải lại ngay; đã bỏ mục này khỏi menu "Bộ lọc" (tránh trùng). State `bChiaQuay` giữ nguyên, mặc định TẮT. Test `tools/test-b-chia-quay-toggle.js` cập nhật (đã thử phá → đỏ).
+- ➡️ KẾ TIẾP: như cũ — CHỜ log `xemDonChiaQuayTheoSdt` của 5 SĐT; cân nhắc mặc định BẬT.
+
 ## 2026-12-01 (phiên Claude — Ô TÍCH "CHIA QUẦY": BƯỚC 2/2 EXCEL) — XONG (web, Ctrl+F5)
 - ✅ Khi đã tích "Chia quầy": Excel B ("Xuất Excel") và "Excel đối soát B+E+G+L+N" thêm 2 sheet `Theo Sale + quầy` (Pos | chia quầy | tổng | số lượt) và `Chi tiết chia quầy` (từng khoản: Sale, SĐT, khách, ngày đơn Pos, nguồn, mã bộ đếm, dòng Pos, giá trị, tiền chia, dòng trang tính CH). Hàm thuần `_srBChiaQuaySheets_` (js/63); `_srBuildExportBSheets_` nhận thêm tham số TUỲ CHỌN `storeData` (không truyền = như cũ). Lỗi tải/đang lọc Nguồn… → sheet "Chia quầy (lỗi)" + cảnh báo ở Mục lục (recon) — không nuốt im. Màn hình B cũng hiện toast khi tích mà tải đơn quầy lỗi. Không tích = giữ nguyên hoàn toàn.
 - 🧪 `tools/test-b-chia-quay-excel.js` (đã thử phá bỏ lọc trùng thẻ → đỏ) + các test store-share/recon/sale-income xanh.

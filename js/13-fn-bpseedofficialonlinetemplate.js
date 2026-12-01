@@ -1088,7 +1088,6 @@ function _srbMenuCats_(){
     flatB('zalo', 'Kết bạn Zalo', '💬', 'Tìm trạng thái Zalo...');
     text('sanpham', 'Sản phẩm', '💍', 'bSanPham', 'vd: tỳ hưu, nhẫn 10k', HINT_SP);
     text('nickzalo', 'Nick Zalo', '🔖', 'bNickZalo', 'Tìm nick...', 'Gõ một phần tên nick Zalo');
-    cats.push({ key:'chiaQuay', label:'Chia quầy (cộng doanh thu chia quầy)', icon:'🏪', type:'toggle', stateKey:'bChiaQuay', apply:true, hint:'Bật: cộng thêm phần Sale 30% của đơn chia quầy/cửa hàng (Báo cáo L) vào doanh thu từng Sale/Team. Tắt: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng.' });
   }
   return cats;
 }
@@ -1138,6 +1137,7 @@ function _srbSubCfg_(){
     c.extra += '<button class="btn sm" title="Xem lại cả team (bỏ hết lựa chọn riêng)" onclick="_srState.'+f+'=_srState.leaderTeamOptions.slice();_srState.'+z+'=false;_srApply()">🔄 Cả team</button>';
   }
   if (sub === 'L' && admin) c.extra += '<span class="srb-pct">Tỷ lệ chia <input id="sr-l-pct" type="number" min="1" max="100" step="0.5" value="'+esc((_srState.dataL && _srState.dataL.sharePct) || 30)+'">%<button class="btn sm" onclick="_srLSavePct_()">Lưu</button></span>';
+  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srState.bChiaQuay=this.checked;_srApply()"> 🏪 Chia quầy</label>';   // Duyên 2026-12-01: ô tích ngay trên thanh, không nằm trong menu Bộ lọc
   if (sub === 'H') c.dateAfter = ';_srApply()';
   if (sub === 'I') c.dateAfter = ';renderSalesReportTab()';
   return c;
