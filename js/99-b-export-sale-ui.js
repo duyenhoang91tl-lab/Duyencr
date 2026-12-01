@@ -4,11 +4,22 @@
 //  dựng file bằng `_srBxPlan_` (js/98) nên số luôn khớp màn hình. Gỡ = xoá dòng menu trong js/13 + 2 thẻ script (js/98, js/99).
 // ═══════════════════════════════════════════════════════════════════════════════════════
 var _srBx = { names: [], q: '', mode: 'team', label: '', list: [], busy: false };
-function _srBxAllowed_(){
+// Duyên 2026-12-01: "cho sale quyền xuất" → MỌI tài khoản đăng nhập đều xuất được, nhưng Sale thường CHỈ xuất đơn của CHÍNH MÌNH (_srBxOwnNames_); admin + trưởng nhóm giữ hộp chọn team/sale như cũ.
+function _srBxPrivileged_(){
   try {
     if (typeof _srIsAdmin === 'function' && _srIsAdmin()) return true;
     return typeof currentUser !== 'undefined' && !!currentUser && currentUser.role === 'leader';
   } catch (e){ return false; }
+}
+function _srBxAllowed_(){ try { return _srBxPrivileged_() || (typeof currentUser !== 'undefined' && !!currentUser); } catch (e){ return false; } }
+// Tên Sale được phép xuất của tài khoản thường: tên mình (+ bộ lọc Sale đã khoá ở Báo cáo B, gồm tên Quầy/CSKH được xem thêm) ∩ sale có trong dữ liệu. THUẦN → test được.
+function _srBxOwnPick_(saleNames, myNames, lockedSel, aliasFn){
+  return _srBxTeamPick_(saleNames, (myNames || []).concat(lockedSel || []).filter(Boolean), aliasFn);
+}
+function _srBxOwnNames_(list){
+  var my = (typeof _srMyNames === 'function') ? _srMyNames() : [];
+  if (typeof currentUser !== 'undefined' && currentUser && currentUser.name) my = my.concat([currentUser.name]);
+  return _srBxOwnPick_((list || []).map(function(x){ return x.name; }), my, (typeof _srState !== 'undefined' && _srState.bSale) || [], (typeof _personAliases === 'function') ? _personAliases : null);
 }
 // Chọn các sale trong dữ liệu B thuộc 1 team: trùng tên (không phân biệt hoa/thường/dấu) hoặc cùng người theo `aliasFn` (_personAliases). THUẦN → test được.
 function _srBxTeamPick_(saleNames, members, aliasFn){
@@ -24,12 +35,17 @@ function _srBxInfo_(){
   return { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, filters: (typeof _srBFilterDesc_ === 'function') ? _srBFilterDesc_() : [], at: new Date().toLocaleString('vi-VN') };
 }
 function openBExportSale_(){
-  if (!_srBxAllowed_()){ alert('Chỉ admin hoặc trưởng nhóm được xuất doanh thu theo sale.'); return; }
+  if (!_srBxAllowed_()){ alert('Bạn cần đăng nhập để xuất.'); return; }
   var dB = _srState && _srState.dataB;
   if (!dB || !dB.orders){ alert('Chưa có dữ liệu Báo cáo B — bấm "Lọc" trước rồi xuất lại.'); return; }
   if (typeof XLSX === 'undefined'){ alert('Thư viện xuất Excel chưa tải xong — thử lại sau vài giây.'); return; }
   var xb = _srBuildExportB_(dB, { allocSheet: 'Chia theo Sale' });
   _srBx.list = _srBxSaleList_(dB, xb); _srBx.names = []; _srBx.q = ''; _srBx.mode = 'team'; _srBx.label = ''; _srBx.busy = false;
+  if (!_srBxPrivileged_()){   // Sale thường: xuất thẳng 1 file đơn của CHÍNH MÌNH, không hiện hộp chọn
+    var own = _srBxOwnNames_(_srBx.list);
+    if (!own.length){ alert('Không thấy đơn nào của bạn trong khoảng ngày/bộ lọc đang xem — chọn lại ngày, bấm \"Lọc\" rồi xuất lại.'); return; }
+    _srBx.names = own; _srBx.mode = 'team'; _srBx.label = own.join(', '); _srBxRun_(); return;
+  }
   var ov = document.getElementById('srbx-modal');
   if (!ov){ ov = document.createElement('div'); ov.id = 'srbx-modal'; ov.className = 'modal-overlay'; ov.style.cssText = 'align-items:flex-start;justify-content:center;padding-top:40px;z-index:800';
     ov.onclick = function(e){ if (e.target === ov) closeBExportSale_(); }; document.body.appendChild(ov); }
@@ -94,7 +110,9 @@ function _srBxRun_(){
   if (_srBx.busy) return;
   var dB = _srState.dataB; if (!dB || !dB.orders){ alert('Chưa có dữ liệu Báo cáo B — bấm "Lọc" trước.'); return; }
   var useStore = !!(_srState.bChiaQuay && typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_() && _srState.dataBStore && _srState.dataBStore.rows);
-  var plan = _srBxPlan_(dB, { mode: _srBx.mode, names: _srBx.names.slice(), label: _srBx.label, info: _srBxInfo_(), rich: true, storeData: useStore ? _srState.dataBStore : null });   // rich: thêm cột trạng thái Pos/Base, mã bộ đếm Pos/Base, sale chia, đơn quầy (Duyên 2026-12-01)
+  var priv = _srBxPrivileged_(), namesNow = _srBx.names.slice();
+  if (!priv){ namesNow = _srBxOwnNames_(_srBx.list.length ? _srBx.list : _srBxSaleList_(dB, null)); if (!namesNow.length){ alert('Không thấy đơn nào của bạn để xuất.'); return; } }   // chặn cứng: sale thường không bao giờ xuất người khác
+  var plan = _srBxPlan_(dB, { mode: _srBx.mode, names: namesNow, label: _srBx.label, info: _srBxInfo_(), rich: true, private: !priv, storeData: useStore ? _srState.dataBStore : null });   // rich: thêm cột trạng thái Pos/Base, mã bộ đếm Pos/Base, sale chia, đơn quầy (Duyên 2026-12-01)
   if (!plan.files.length){ alert('Không có sale nào để xuất.'); return; }
   _srBx.busy = true; var go = document.getElementById('srbx-go'); if (go){ go.disabled = true; go.textContent = '⏳ Đang xuất...'; }
   plan.files.forEach(function(f, i){

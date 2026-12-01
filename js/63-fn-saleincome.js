@@ -252,7 +252,7 @@ function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
 // NGUYÊN NHÂN GỐC: Excel đối chiếu cũ có 1 dòng/đơn (chi tiết) hoặc 1 dòng/đơn×sale (chia) nhưng THIẾU trạng thái đơn gốc Base, mã bộ đếm Base (cột U DT TỔNG),
 // mã bộ đếm Pos (cột R), danh sách sale chia và đơn quầy/doanh thu quầy tương ứng → sale không tự dò được vì sao tiền của mình ra con số đó.
 // Hàm THUẦN: dB = dữ liệu B (d.orders[] có bsx/ghepBase/maBoDem...), storeData = Báo cáo L (CÓ THỂ null = chưa tích Chia quầy). Test: tools/test-b-per-sale-excel.js.
-// opts.sales (tuỳ chọn) = chỉ giữ các Sale này; opts.perSaleSheets (mặc định true) = thêm 1 sheet/Sale (tối đa 60).
+// opts.private (tuỳ chọn) = file gửi cho Sale: ô "Đơn quầy tương ứng" chỉ ghi khoản quầy của CHÍNH Sale đó (không lộ khoản của sale khác). opts.sales (tuỳ chọn) = chỉ giữ các Sale này; opts.perSaleSheets (mặc định true) = thêm 1 sheet/Sale (tối đa 60).
 function _srBPerSaleSheets_(dB, storeData, opts) {
   opts = opts || {};
   var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
@@ -293,7 +293,7 @@ function _srBPerSaleSheets_(dB, storeData, opts) {
     list.forEach(function (p) {
       if (!ok(p[0])) return;
       var mySq = sq.filter(function (x) { return String(x.sale).toLowerCase() === String(p[0]).toLowerCase(); });
-      var sqTxt = sq.length ? sq.map(function (x) { return x.sale + ' +' + Math.round(x.amt); }).join(' ; ') : '';
+      var sqTxt = (opts.private ? mySq : sq).length ? (opts.private ? mySq : sq).map(function (x) { return x.sale + ' +' + Math.round(x.amt); }).join(' ; ') : '';
       rows.push({ sale: p[0], pos: r2(p[1]), store: 0, arr: [p[0], 'Pos', o.ngayTaoDon || '', o.posRow || '', o.maBoDem || '', o.ghiChu || '', o.trangThai || '', o.nguonDon || '', o.khachHang || '', o.soDienThoai || '',
         o.theSale || '', share, r2(pos), r2(val), r2(p[1]), bMa, bRow, bNgay, bSt, bSale, gb.length ? r2(bVal) : '', (typeof _srExportBLabel_ === 'function' ? _srExportBLabel_(o) : ''),
         sqTxt ? ('dòng ' + o.posRow + ' → ' + sqTxt) : '', mySq.length ? r2(mySq.reduce(function (s, x) { return s + x.amt; }, 0)) : ''] });

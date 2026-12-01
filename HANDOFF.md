@@ -1,3 +1,10 @@
+## 2026-12-01 (phiên Claude — MỞ QUYỀN XUẤT EXCEL B CHO SALE) — XONG (web, Ctrl+F5)
+- DUYÊN: "cho sale quyền xuất". Ảnh Duyên gửi (KHÔNG tích chia quầy): tổng 4.638.106.267 so với ảnh tích 4.692.858.367 → chênh ĐÚNG +54.752.100 = khoản chia quầy ⇒ chia quầy ĐÃ cộng đúng; "không đổi" trước đó là do so lúc đã tích.
+- ✅ `_srBxAllowed_` (js/99): mọi tài khoản đăng nhập được xuất; admin + trưởng nhóm giữ hộp chọn team/sale (`_srBxPrivileged_`). SALE THƯỜNG: menu "📤 Xuất Excel đơn của tôi (đối soát)" → xuất thẳng 1 file, CHỈ đơn của chính mình (`_srBxOwnNames_` = tên mình ∩ bộ lọc Sale đã khoá, theo alias); chặn cứng lại trong `_srBxRun_`; cột "Đơn quầy tương ứng" chỉ ghi khoản quầy của chính họ (`opts.private`).
+- 🧪 test-b-export-sale-rich.js thêm ca quyền riêng tư (thử phá private → đỏ).
+- ⚠ CHƯA kiểm trên máy thật: dataB của tài khoản sale do backend lọc theo sale; nếu thấy sale xuất ra đơn lạ/trống → gửi mình.
+- ➡️ KẾ TIẾP: Duyên Ctrl+F5, đăng nhập thử 1 tài khoản sale, tích Chia quầy → Lọc → xuất; gửi kết quả.
+
 ## 2026-12-01 (phiên Claude — EXCEL B THEO TỪNG SALE ĐỂ ĐỐI SOÁT ĐƠN: BASE/POS/QUẦY) — XONG (web, Ctrl+F5)
 - DUYÊN YÊU CẦU: xem biểu đồ B đã tính đơn chia quầy chưa (tìm vài đơn báo chia rồi mà doanh thu trước/sau không đổi) + cho xuất Excel từng Sale để check B: đơn gốc Base, đơn Pos, trạng thái Base/Pos, danh sách sale chia, đơn quầy + doanh thu quầy, mã đơn Base (cột U DT TỔNG), mã bộ đếm Pos (cột R).
 - TRẢ LỜI CÂU 1 (đọc code, CHƯA có số thật): biểu đồ/bảng Theo Sale ĐÃ cộng chia quầy khi tích "Chia quầy" (`_srMergeStoreIntoBySale_` → `giaTri` mỗi sale, khung xanh "+54.752.100đ"). Khi đang LỌC Sale thẻ KPI = tổng các sale được chọn (đã gồm quầy). Phần quầy chỉ CỘNG THÊM vào sale; đơn Pos quầy không thẻ vẫn nằm ở "(chưa gán sale)" nên tổng Pos không bớt đi. Nghi "không đổi": so tổng đang lọc Sale vs không lọc, hoặc chưa tích. CẦN Duyên gửi số tổng 2 lần (tick/không tick, cùng bộ lọc) để chốt.

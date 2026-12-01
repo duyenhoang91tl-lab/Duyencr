@@ -23,4 +23,13 @@ const bf=p.files[1].sheets.find(s=>s.name==='Đối soát đơn'); assert(bf.row
 // rich, mode sheets / team
 p=ctx._srBxPlan_(dB,{mode:'sheets',names:['an','binh'],info,rich:true,storeData:null}); assert(p.files[0].sheets.filter(s=>s.filter).length===2);
 p=ctx._srBxPlan_(dB,{mode:'team',names:[],info,rich:true,storeData:sd}); const t=p.files[0].sheets; assert(t.some(s=>s.name==='Pos + quầy theo Sale')&&t.some(s=>s.name==='Đối soát đơn'));
+// Sale thuong: chi xuat don cua minh; khong lo khoan quay cua sale khac
+vm.runInContext(fs.readFileSync(__dirname+'/../js/99-b-export-sale-ui.js','utf8'),ctx);
+assert.deepStrictEqual(Array.from(ctx._srBxOwnPick_(['An','binh','cu'],['an'],[],null)),['An']);
+assert.deepStrictEqual(Array.from(ctx._srBxOwnPick_(['An','binh'],[],[],null)),[],'khong co ten => khong xuat gi');
+const sd2={sharePct:30,rows:[{koDen:false,phone:'09',tenKh:'K',row:1,orders:[{ngay:'x',posRow:5,giaTri:1e7,codes:[],credits:[{sale:'an',amount:3e6},{sale:'binh',amount:2e6}]}]}]};
+let pv=ctx._srBxPlan_(dB,{mode:'files',names:['an'],info,rich:true,private:true,storeData:sd2}), pr=ctx._srBxPlan_(dB,{mode:'files',names:['an'],info,rich:true,private:false,storeData:sd2});
+const txt=x=>JSON.stringify(x.files[0].sheets.find(s=>s.name==='Đối soát đơn').rows);
+assert(!/binh \+2000000/.test(txt(pv)),'private: khong lo khoan quay cua binh'); assert(/binh \+2000000/.test(txt(pr)),'khong private: co');
+assert(/_srBxPrivileged_\(\)\)\{\s*\/\/ Sale thuong|!_srBxPrivileged_\(\)\)\{   \/\/ Sale thường/.test(fs.readFileSync(__dirname+'/../js/99-b-export-sale-ui.js','utf8')));
 console.log('TAT CA QUA');
