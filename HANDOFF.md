@@ -1,3 +1,8 @@
+## 2026-12-02 01:25 (phiên Claude — SALE QUA CỬA HÀNG 2 SĐT + CHIA 30% MỘT LẦN: ĐÃ XÁC NHẬN LÊN BẢN CHẠY THẬT)
+- ✅ ĐÃ XONG: GitHub Actions "Deploy GAS" xanh tại 280ebb4d, "Deploy web" xanh tại 9f0f127f — cả hai đã chứa 207071cf, 584cad88, da91de9d. 7 test liên quan (store-2-phones, store-chia-1-lan, acct-quay-*, store-acct-*) chạy lại trên 280ebb4d: đạt.
+- ĐANG LÀM: không (phiên này không sửa code thêm; việc tối ưu báo cáo do phiên khác đang làm — xem mục BƯỚC KẾ TIẾP của phiên đó).
+- ➡️ VIỆC KẾ TIẾP (Duyên): Apps Script `xemGhiQuayKeToan` → `ghiQuayKeToan` (nếu trigger giờ chưa tự ghi) → chạy lại xem thử phải ra 0 đơn mới; Ctrl+F5, Báo cáo B tích "Chia quầy" kiểm khách 2 SĐT; xác nhận quy tắc 2 Sale/2 dòng = mỗi người 15%.
+
 ## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — XONG 4/4 BƯỚC (ĐÃ LÊN main 2785ce5d; CẦN reload CẢ 2 extension; CHƯA chạy trên Drive thật)
 - ĐỀ BÀI Duyên (30/11): Pancake lấy được ảnh trong Thư viện sản phẩm; chọn cách **1 = không cần đăng nhập**, **kể cả nội dung tư vấn** cũng áp dụng. Duyên đã được báo: ai biết địa chỉ GAS (nằm trong repo công khai) cũng đọc được.
 ## 2026-12-01 (phiên Claude — BƯỚC 4: 3 hàm NỘI BỘ gọi B cũng bỏ Tỷ lệ chốt; rà soát các báo cáo thưởng)
