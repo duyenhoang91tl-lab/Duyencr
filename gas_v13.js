@@ -20443,18 +20443,26 @@ function ghiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: false }); _ac
 // Trigger moi gio chay ghiDonChiaQuayKeToan_ that. Khoang ngay mac dinh = dau thang truoc -> hom nay nen sang thang 12 tu ghi vao tab "QUẦY T12" (tab phai co san; chua co thi bo qua + log, khong tu tao).
 // An toan giu nguyen tu ham ghi: chi don chua-ghi co dung 1 ma bo dem, doc lai tab luc ghi nen khong ghi trung, toi da 40 don/luot, co khoa script.
 function ghiQuayTuDongTick_() {
-  var r = ghiDonChiaQuayKeToan_({ dryRun: false });
-  if (r && (r.written > 0 || r.error || r.ok === false)) _acctQuayLog_(r);   // luot khong co gi thi im, tranh day log
-  return r;
+  // Duyen 01/12: "bat ghi trigger chia don pos base tu dong vao file ke toan" => cung 1 trigger moi gio ghi CA quay (QUẦY T<n>) LAN onl (onl T<n>).
+  // Moi ham chay rieng trong try/catch: 1 ben loi khong chan ben kia. Ham ghi van giu moi chot an toan (chi them dong, chong trung, tab phai co san, toi da 40 don/luot).
+  var out = {};
+  [['quay', ghiDonChiaQuayKeToan_, _acctQuayLog_], ['onl', ghiDonChiaOnlKeToan_, _acctOnlLog_]].forEach(function(j) {
+    try {
+      var r = j[1]({ dryRun: false });
+      out[j[0]] = r;
+      if (r && (r.written > 0 || r.error || r.ok === false)) j[2](r);   // luot khong co gi thi im, tranh day log
+    } catch (e) { out[j[0]] = { ok: false, error: String(e && e.message || e) }; Logger.log('Ghi tự động (' + j[0] + ') LỖI: ' + out[j[0]].error); }
+  });
+  return out;
 }
 function _ghiQuayTriggers_() { return ScriptApp.getProjectTriggers().filter(function(t) { return t.getHandlerFunction() === 'ghiQuayTuDongTick_'; }); }
 function caiTriggerGhiQuayTuDong() {   // chay 1 lan trong Editor (cap quyen); goi lai khong tao trigger thu 2
   var have = _ghiQuayTriggers_();
   if (!have.length) ScriptApp.newTrigger('ghiQuayTuDongTick_').timeBased().everyHours(1).create();
-  Logger.log(have.length ? 'Trigger ghi quầy tự động ĐÃ có (' + have.length + ') — không tạo thêm.' : 'Đã cài trigger ghi quầy tự động mỗi giờ.');
+  Logger.log(have.length ? 'Trigger ghi quầy tự động ĐÃ có (' + have.length + ') — không tạo thêm.' : 'Đã cài trigger ghi tự động mỗi giờ (quầy + onl).');
 }
 function goTriggerGhiQuayTuDong() { var h = _ghiQuayTriggers_(); h.forEach(function(t) { ScriptApp.deleteTrigger(t); }); Logger.log('Đã gỡ ' + h.length + ' trigger ghi quầy tự động.'); }
-function kiemTraGhiQuayTuDong() { var h = _ghiQuayTriggers_(); Logger.log(h.length ? 'ĐANG BẬT tự động ghi quầy (' + h.length + ' trigger, mỗi giờ).' : 'CHƯA bật tự động — chạy caiTriggerGhiQuayTuDong 1 lần.'); return h.length; }
+function kiemTraGhiQuayTuDong() { var h = _ghiQuayTriggers_(); Logger.log(h.length ? 'ĐANG BẬT tự động ghi quầy + onl (' + h.length + ' trigger, mỗi giờ).' : 'CHƯA bật tự động — chạy caiTriggerGhiQuayTuDong 1 lần.'); return h.length; }
 
 // ═══════════════════════════════════════════════════════════════
 //  GHI DON CHIA ONLINE VAO TAB "onl T<thang>" CUA FILE KE TOAN (Duyen 01/12: "CRM check neu ke toan tinh thieu cac don Pos tu ma 2 don Base thi no se ghi vao")

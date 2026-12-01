@@ -1,3 +1,9 @@
+## 2026-12-01 (phiên Claude — TRIGGER TỰ ĐỘNG GHI CẢ QUẦY + onl VÀO FILE KẾ TOÁN) — XONG code (GAS tự deploy); Duyên PHẢI chạy `caiTriggerGhiQuayTuDong` 1 lần
+- DUYÊN YÊU CẦU: bật trigger ghi đơn chia Pos↔Base tự động vào file kế toán.
+- ✅ `ghiQuayTuDongTick_` (mỗi giờ) nay chạy `ghiDonChiaQuayKeToan_` RỒI `ghiDonChiaOnlKeToan_` (dryRun=false), mỗi hàm trong try/catch riêng (1 bên lỗi không chặn bên kia); chỉ log khi có ghi/lỗi. Giữ mọi chốt an toàn (chỉ thêm dòng, chống trùng theo mã, tab onl/quầy T<n> phải có sẵn — sang T12 dùng "ONL T12"/"QUẦY T12", tối đa 40 đơn/hàm/lượt, khoá script). 🧪 test-acct-quay-trigger (tick chạy cả onl; quầy ném lỗi không chặn onl), onl-write, quay-write xanh.
+- ⚠ Mình KHÔNG tự cài được trigger (cần Duyên cấp quyền trong Apps Script). ⚠ Chưa thấy log `ghiOnlKeToan` GHI THẬT lần nào (mới xem trước) — nên chạy tay `ghiOnlKeToan` 1 lần kiểm tab trước khi để tự chạy.
+- ➡️ VIỆC KẾ TIẾP: (1) deploy-gas xanh; (2) Duyên chạy `caiTriggerGhiQuayTuDong` (Editor, 1 lần, cấp quyền) → `kiemTraGhiQuayTuDong` phải báo "ĐANG BẬT ... quầy + onl"; (3) sau 1–2 giờ xem tab onl T11/ONL T12 + QUẦY T11 có dòng "CRM tự ghi"; gỡ bằng `goTriggerGhiQuayTuDong` nếu sai.
+
 ## 2026-12-01 (phiên Claude — xemGhiOnlKeToan: 31 ĐƠN SẼ GHI NHƯNG THIẾU KÊNH Ở MỌI DÒNG) — XONG (GAS tự deploy; CHƯA ghi thật)
 - Log 13:45: sẽ ghi 31 đơn Pos (mã đã đọc đúng sau sửa trước), 8 đơn bỏ vì "mã đã có trong file kế toán" (vd 117T11+NG39T11 — KT đã ghi, khớp ảnh tab onl T11). NHƯNG cột Kênh = "?" ở TẤT CẢ dòng.
 - NGUYÊN NHÂN GỐC: cột Kênh của đơn Base (`ghepBase[].kenh`) chỉ được đọc khi `buildSalesReportB_` chạy với `withBaseProduct=true` (`_readBaseRowsByCounterCodes_`); `ghiDonChiaOnlKeToan_` gọi không bật cờ này ⇒ kenh luôn undefined.
