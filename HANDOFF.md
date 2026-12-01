@@ -3,11 +3,12 @@
 - ✅ Mỗi đơn = 2 dòng: `Quầy Hào Nam | NV CH (trống nếu thiếu) | 70% | …` + `Kênh Sale | Sale | 30%`. Bỏ cảnh báo "thiếu NV cửa hàng" (không còn là lỗi). Giữ dòng log chẩn đoán cột NV CH. Test ghi quầy/store-acct xanh, split khớp 100%.
 - ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` (10 đơn, 20 dòng, dòng 49–68) rồi `ghiQuayKeToan`; kiểm tab QUẦY T11, nhờ KT điền cột NV quầy. Bước 2/2 nút/trigger sau.
 
-## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — BƯỚC 2/4 XONG (backend + AI)
+## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — BƯỚC 3/4 XONG (backend + AI + Pancake)
 - ĐỀ BÀI Duyên (30/11): Pancake lấy được ảnh trong Thư viện sản phẩm; chọn cách **1 = không cần đăng nhập**, **kể cả nội dung tư vấn** cũng áp dụng. Duyên đã được báo: ai biết địa chỉ GAS (nằm trong repo công khai) cũng đọc được.
 - ✅ Bước 1 (GAS, chỉ đọc): GET `plibProduct&q=[[tên SP, tên thương mại],...]` → `{products:[{key,name,info,images:[{id,name,src}],more}]}`; GET `plibImage&id=&w=` → byte ảnh, CHỈ ảnh thuộc thư viện. Test `tools/test-plib-ext.js` (đã thử phá 9 chỗ, đều đỏ).
 - ✅ Bước 2: `_buildAISystemPrompt_` nạp nội dung tư vấn của SP được nhắc (`_plibAiBlock_`: khớp nguyên cụm; tên ≥3 từ cho đảo thứ tự; ≤3 SP × 1500 ký tự; không cần bật "Tra cứu sản phẩm"; danh sách từ cấm vẫn áp dụng).
-- ⏳ BƯỚC KẾ TIẾP: 3) Pancake hiện ảnh + nội dung trong 🖼 Tìm ảnh sản phẩm (nút Copy); 4) Zalo làm giống. Sau đó thử thật (`plibImage` dùng ảnh thu nhỏ của Drive — CHƯA chạy trên Drive thật).
+- ✅ Bước 3: Pancake — khối "📚 Thư viện sản phẩm" dưới kết quả 🖼 Tìm ảnh khi đã chọn tên SP (`extension-pancake/ai-thuvien.js`: nội dung + Copy, ảnh + 📷 Copy ảnh, 6 ảnh/lượt). Manifest 2026.12.01.1. Test `tools/test-ai-thuvien.js`.
+- ⏳ BƯỚC KẾ TIẾP: 4) Zalo làm giống (chép nguyên `ai-thuvien.js`). Sau đó thử thật (`plibImage` dùng ảnh thu nhỏ của Drive — CHƯA chạy trên Drive thật).
 
 ## 2026-12-01 (phiên Claude — GHI QUẦY: 10 ĐƠN T11 SẴN SÀNG, CÒN THIẾU NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
 - Log `xemGhiQuayKeToan` 12:53 của Duyên: sẽ ghi 10 đơn vào QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), tab ok (dòng cuối 48). Số liệu khớp 30/70 (vd M47868: Quầy 7.618.800 + Sale 3.265.200 = 10.884.000). KHÔNG còn đơn bị bỏ qua `thieu-ma`.

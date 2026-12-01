@@ -325,6 +325,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Thu vien san pham (noi dung tu van + anh) cho muc "Tim anh san pham".
+  if (msg?.type === "GET_PLIB_PRODUCT" || msg?.type === "GET_PLIB_IMAGE") {
+    handlePlib(msg.type, msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Cay Nhom SP → Ten SP → Kieu/Size cho "Soan don" (bo loc dropdown nhieu tang thay vi go tim)
   // Danh muc PHANG (action priceCatalogFlat) cho "Soan don": go ten -> loc -> dropdown thu hep dan
   if (msg?.type === "GET_PRICE_FLAT") {
@@ -1292,6 +1300,20 @@ async function handleGetDriveImage(payload) {
   const res = await fetch(url, { redirect: "follow" });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Không đọc được ảnh.");
+  return data;
+}
+
+async function handlePlib(type, payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const query = type === "GET_PLIB_IMAGE"
+    ? "action=plibImage&id=" + encodeURIComponent(payload?.id || "") + "&w=" + encodeURIComponent(payload?.w || "")
+    : "action=plibProduct&q=" + encodeURIComponent(payload?.q || "");
+  const res = await fetch(cfg.gasUrl + sep + query, { redirect: "follow" });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Không đọc được Thư viện sản phẩm.");
   return data;
 }
 
