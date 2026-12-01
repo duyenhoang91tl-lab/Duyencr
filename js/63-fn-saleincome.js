@@ -38,7 +38,7 @@ function _computeSaleIncome_(orders, storeData) {
         if (cr.dup || !(Number(cr.amount) > 0)) return;
         var rate = _resolveCommissionRate_(cr.sale), above = Number(o.giaTri) >= COMMISSION_THRESHOLD, pct = above ? rate.above15 : rate.below15;
         add(ens(cr.sale), 'store', { group: 'Hoa hồng đơn chia với cửa hàng', source: 'Khách qua cửa hàng', bucket: (above ? '≥' : '<') + _commThrLabel_(), orders: 1, revenue: Number(cr.amount) || 0, rate: pct,
-          amount: (Number(cr.amount) || 0) * pct / 100, date: o.ymd || o.ngay || '', ref: [row.tenKh, row.phone, o.nguonDon, 'Pos dòng ' + o.posRow].filter(Boolean).join(' · ') });
+          amount: (Number(cr.amount) || 0) * pct / 100, date: o.ymd || o.ngay || '', ref: [row.tenKh, _srStorePhonesText_(row), o.nguonDon, 'Pos dòng ' + o.posRow].filter(Boolean).join(' · ') });
       });
     });
   });
@@ -217,7 +217,7 @@ function _srBChiaQuaySheets_(dB, storeData, prefix) {
         var amt = Number(cr.amount) || 0;
         if (cr.dup || !(amt > 0) || !cr.sale) return;
         dTot += amt;
-        det.push([cr.sale, row.phone || '', row.tenKh || '', o.ngay || '', o.nguonDon || '', (o.codes || []).join(' ; '), o.posRow || '', Number(o.giaTri) || 0, Math.round(amt), row.row || '']);
+        det.push([cr.sale, _srStorePhonesText_(row), row.tenKh || '', o.ngay || '', o.nguonDon || '', (o.codes || []).join(' ; '), o.posRow || '', Number(o.giaTri) || 0, Math.round(amt), row.row || '']);
       });
     });
   });
@@ -233,10 +233,10 @@ function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
   String(text || '').split(/[^0-9+]+/).forEach(function (t) { var k = tail(t); if (k.length >= 8 && !seen[k]) { seen[k] = 1; want.push(k); } });
   var out = [];
   want.forEach(function (k) {
-    var rows = ((storeData && storeData.rows) || []).filter(function (r) { return tail(r.phone) === k; }), lines = [];
+    var rows = ((storeData && storeData.rows) || []).filter(function (r) { return (r.phones && r.phones.length ? r.phones : [r.phone]).some(function (x) { return tail(x) === k; }); }), lines = [];
     if (!rows.length) lines.push('KHÔNG có dòng nào trong dữ liệu trang tính cửa hàng đã tải cho SĐT này (khoảng ngày ' + (dateFrom || '...') + ' → ' + (dateTo || '...') + '). Kiểm tra: ngày qua CH (cột B tháng + C ngày) có nằm trong khoảng lọc / có điền không · cột I có đúng SĐT không · tên Sale cột G có nằm trong bộ lọc Sale đang chọn không.');
     rows.forEach(function (r) {
-      lines.push('Dòng ' + r.row + ' · ngày qua CH ' + ((r.visitDates || []).join(' ; ') || '(thiếu)') + ' · Sale ghi "' + (r.saleRaw || '') + '" → ' + ((r.sales || []).map(function (x) { return x.name; }).join(', ') || 'KHÔNG khớp tên Sale nào') + ((r.flags || []).length ? ' · ⚠ ' + r.flags.join(' | ') : ''));
+      lines.push('Dòng ' + r.row + (r.phones && r.phones.length > 1 ? ' · SĐT: ' + r.phones.join(' / ') : '') + ' · ngày qua CH ' + ((r.visitDates || []).join(' ; ') || '(thiếu)') + ' · Sale ghi "' + (r.saleRaw || '') + '" → ' + ((r.sales || []).map(function (x) { return x.name; }).join(', ') || 'KHÔNG khớp tên Sale nào') + ((r.flags || []).length ? ' · ⚠ ' + r.flags.join(' | ') : ''));
       if (r.koDen) { lines.push('   → ghi "Ko đến" nên BỎ QUA, không tính doanh thu.'); return; }
       if (!(r.orders || []).length) lines.push('   → CHƯA ghép được đơn Pos nào: cần đơn Pos cùng SĐT, ngày tạo đơn trùng ngày qua CH (±1 ngày; trước 03/11 chỉ +1 ngày).');
       (r.orders || []).forEach(function (o) {
@@ -302,7 +302,7 @@ function _srBPerSaleSheets_(dB, storeData, opts) {
   storeList.forEach(function (it) {
     if (!ok(it.sale)) return;
     var o = it.o, row = it.row;
-    rows.push({ sale: it.sale, pos: 0, store: r2(it.amt), arr: [it.sale, 'Chia quầy', o.ngay || '', o.posRow || '', (o.codes || []).join(' ; '), '', o.status || '', o.nguonDon || '', row.tenKh || '', row.phone || '',
+    rows.push({ sale: it.sale, pos: 0, store: r2(it.amt), arr: [it.sale, 'Chia quầy', o.ngay || '', o.posRow || '', (o.codes || []).join(' ; '), '', o.status || '', o.nguonDon || '', row.tenKh || '', _srStorePhonesText_(row),
       o.theSale || '', '', r2(o.giaTri), r2(o.giaTri), '', '', '', '', '', '', '', 'Đơn quầy: Sale ' + Math.round((storeData && storeData.sharePct) || 30) + '% theo trang tính cửa hàng dòng ' + (row.row || ''),
       'dòng ' + (o.posRow || ''), r2(it.amt)] });
   });
@@ -335,3 +335,6 @@ function _srBPerSaleSheets_(dB, storeData, opts) {
   }
   return { sheets: sheets, totalPos: r2(tp), totalStore: r2(ts), sales: order.length };
 }
+
+// Ô SĐT của dòng trang tính cửa hàng có thể ghi 2 số ("0986921109 / 0979698511") — GAS tách sẵn r.phones (khớp đơn Pos theo BẤT KỲ số nào). Hiển thị đủ các số thay vì chỉ số đầu (r.phone).
+function _srStorePhonesText_(r) { return (r && r.phones && r.phones.length > 1) ? r.phones.join(' / ') : String((r && r.phone) || ''); }

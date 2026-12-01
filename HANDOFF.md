@@ -1,3 +1,8 @@
+## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG Ô SĐT GHI 2 SỐ: BƯỚC 2 WEB B/L/EXCEL) — XONG (web, Ctrl+F5)
+- Phiên khác đã xong BƯỚC 1 (GAS): `_storePhones_` tách ô nhiều SĐT, `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào → phần chia vào doanh thu Sale (Báo cáo B, L) + tab QUẦY file kế toán. Doanh thu B lấy từ `credits` do GAS tính nên khách 2 SĐT đã được cộng khi tích "Chia quầy".
+- ✅ BƯỚC 2 (web): trước đây web chỉ hiện/dò theo `r.phone` (= số ĐẦU) nên ô 2 số hiện thiếu và ô "Dò SĐT" không ra khi gõ số thứ 2. Nay `_srStorePhonesText_` (js/63) hiện đủ "số1 / số2" ở bảng L (js/11 qua `_srStPh_`), Excel L chi tiết, Excel B sheet "Chi tiết chia quầy", mô tả khoản chia; `_srChiaQuayTraSdt_` khớp theo BẤT KỲ số trong `r.phones` và ghi "SĐT: a / b". Test `tools/test-b-chia-quay-tra.js` thêm ca dòng 95 (0986921109 / 0979698511), mutation (chỉ khớp số đầu) → đỏ; test-recon-export nạp thêm 2 hàm mới (xanh).
+- ➡️ KẾ TIẾP: Duyên deploy-gas xanh → `xemGhiQuayKeToan` → `ghiQuayKeToan`; Ctrl+F5, tích Chia quầy, dò SĐT 979698511 / 986921109 xem phần chia; gửi ảnh 5 SĐT còn thiếu.
+
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: Ô SĐT GHI 2 SỐ, TRIGGER GHI QUẦY BỎ QUA KHÁCH) — Bước 1 XONG (GAS tự deploy)
 - DUYÊN (14:54): khách qua CH mà sale ghi 2 SĐT ("0986921109 / 0979698511") thì trigger ghi file kế toán không cập nhật theo SĐT thứ 2.
 - NGUYÊN NHÂN GỐC: `normPhone_` bỏ mọi ký tự không phải số ⇒ 2 số dính thành 1 chuỗi 20 chữ số ⇒ không khớp đơn Pos của số nào ⇒ đơn không vào Báo cáo L, trigger không ghi.
