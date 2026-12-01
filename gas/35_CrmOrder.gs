@@ -729,10 +729,12 @@ function crmOrderDoGet_(action, p) {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
     var from = _crmStr_(p && p.from, 10), to = _crmStr_(p && p.to, 10), limit = Math.max(1, Math.min(500, parseInt(p && p.limit, 10) || 100));
+    var only = _crmStr_(p && p.status, 30);   // lọc theo trạng thái (vd 'Mới' = đơn chờ duyệt)
     var users = _crmUsers_(), approvers = _crmApprovers_(users), isAp = _crmIsApprover_(a.user, approvers), hand = _crmHandoffRead_(), mine = _crmHandoffMine_(a.user, hand);
     var rows = _crmReadAll_().filter(function (o) {
       if (!isAp && !mine[o.orderId] && !_crmCanSee_(sc, o)) return false;
       if (ph && o.phone !== ph) return false;
+      if (only && String(o.status || 'Mới') !== only) return false;
       var ymd = o.createdAt ? _vnYmd_(new Date(Number(o.createdAt))) : '';
       if (from && ymd < from) return false; if (to && ymd > to) return false;
       return true;

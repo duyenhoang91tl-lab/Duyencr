@@ -93,6 +93,8 @@ g = list('thom'); ok(g.approver && g.scope === 'all' && g.total === list('boss')
 ok(list('boss').approverUsers.join() === 'thom', 'admin thấy người duyệt hiện tại');
 g = list('hoa'); ok(!g.approver && g.approvers.join() === 'Thơm XuXi' && !g.depts, 'người thường chỉ thấy tên người duyệt');
 
+{ as('thom'); const w = J(ctx.crmOrderDoGet_('crmOrders', { token: 't', status: 'Mới', limit: 500 })); ok(w.total > 0 && w.orders.every(o => o.status === 'Mới') && w.total === list('boss').orders.filter(o => o.status === 'Mới').length, 'lọc đơn chờ duyệt: ' + w.total); }
+
 // 9) đổi người duyệt: chỉ admin
 as('thom'); ok(post('crmOrderApprovers', { users: ['an'] }).code === 'FORBIDDEN' && !settings.crmOrderApprovers, 'người duyệt không tự đổi được cấu hình');
 as('boss'); r = post('crmOrderApprovers', { users: ['an'] }); ok(r.ok && r.approvers.join() === 'An', 'admin chọn An');
