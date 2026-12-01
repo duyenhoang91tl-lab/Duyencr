@@ -1,3 +1,9 @@
+## 2026-12-01 (phiên Claude — SỬA GHI QUẦY THEO ẢNH TAB "QUẦY T11" THẬT) — XONG (GAS tự deploy; CHƯA ghi thật)
+- NGUYÊN NHÂN GỐC: ảnh Duyên gửi cho thấy tab QUẦY T11 KHÁC tab "quầy t10": thêm cột D "Total đơn"; TIỀN kế toán gõ ở cột E ("Giá trị cọc đơn hàng"), cột F "Tổng giá trị đơn" gần như trống; cột STT trống; SĐT cột G, mã bộ đếm cột H; KHÔNG có cột Note. Bản ghi trước tìm cột tiền theo tiêu đề "Tổng" ⇒ sẽ ghi sai sang cột F.
+- ✅ `_acctQuayReadTab_` chọn cột tiền = cột (cọc / tổng) có NHIỀU ô tiền hơn; chỉ điền STT khi tab có STT; tab không có cột Note → ghi chú "CRM tự ghi" vào ô Mã bộ đếm (cell note). ✅ CÙNG LỖI ở `_loadAcctCodeSet_` (đối chiếu tiền Báo cáo L đọc cột "Tổng" ⇒ T11 ra 0đ ⇒ có thể báo "lệch tiền" oan): nay chọn cột tiền theo dữ liệu; cache `acct_codes_v4` → `v5`.
+- 🧪 test-acct-quay-write.js thêm ca bố cục T11 thật; test-store-*/test-acct-split* xanh.
+- ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` trong Apps Script, gửi log; Báo cáo L (nhóm "Đối soát & chốt kỳ") xem lại số "lệch tiền" của tháng 11 — có thể giảm sau sửa này.
+
 ## 2026-12-01 (phiên Claude — CRM GHI ĐƠN CHIA QUẦY VÀO TAB "QUẦY T11/T12" CỦA FILE KẾ TOÁN) — BƯỚC 1/2 XONG (GAS tự deploy; CHƯA ghi thật lần nào)
 - DUYÊN YÊU CẦU: khi kế toán QUÊN chia đơn cửa hàng ↔ sale thì CRM tự ghi vào tab "QUẦY T11", "QUẦY T12" của file "THEO DÕI ĐƠN CHIA SALE" (`ACCT_SPLIT_SS_ID_` = 1gJty…), đúng cách kế toán đang ghi. (Sheet 1zck… là "Khách Sale qua cửa hàng" — nguồn đọc, không ghi.)
 - NGUYÊN NHÂN GỐC cần: Báo cáo L chỉ báo "KT chưa ghi" (`acctCheck.missing`, status `chua-ghi`) mà CRM không có cách ghi bù → phải nhờ kế toán gõ tay từng cặp dòng.

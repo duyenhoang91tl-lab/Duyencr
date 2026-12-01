@@ -2095,12 +2095,12 @@ function _storeCodesFromNote_(text) {   // ma trong ghi chu Pos: dang 17T10/2026
 function _loadAcctCodeSet_(fresh) {
   var out = { codes: {}, noYear: {}, phones: {}, tabs: [], err: '' };
   try {
-    var cached = fresh ? null : _cacheGetBig_('acct_codes_v4'), data;   // v4: cache CHUNK (cache.put thuong toi da 100KB -> file KT nhieu tab khong luu duoc, lan nao cung doc lai)
+    var cached = fresh ? null : _cacheGetBig_('acct_codes_v5'), data;   // v4: cache CHUNK (cache.put thuong toi da 100KB -> file KT nhieu tab khong luu duoc, lan nao cung doc lai)
     if (cached) { data = JSON.parse(cached); out.fromCache = true; }
     else {
       data = { rows: [], ph: [], tabs: [] };
       SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_).getSheets().forEach(function (sh) {
-        var vals = sh.getDataRange().getValues(), hi = -1, cc = -1, pc = -1, kc = -1, sc = -1, tc = -1;
+        var vals = sh.getDataRange().getValues(), hi = -1, cc = -1, pc = -1, kc = -1, sc = -1, tc = -1, cocC = -1;
         for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) {
           for (var c = 0; c < vals[i].length; c++) { if (_stripVN_(String(vals[i][c] || '')).indexOf('ma bo dem') !== -1) { hi = i; cc = c; break; } }
         }
@@ -2112,6 +2112,7 @@ function _loadAcctCodeSet_(fresh) {
           else if (kc < 0 && hh.indexOf('kenh') !== -1) kc = c2;                         // Kenh ban (dong "Quay Hao Nam" = phan quay)
           else if (sc < 0 && hh.indexOf('sale') !== -1) sc = c2;                         // Sale ban
           else if (tc < 0 && hh.indexOf('tong') !== -1) tc = c2;                         // Tong gia tri don hang (ko ship) cua DONG do
+          else if (cocC < 0 && hh.indexOf('coc') !== -1) cocC = c2;                      // Gia tri coc: tab QUAY T11 ke toan go TIEN o cot nay (cot Tong de trong)
         }
         // O MA BO DEM GOP (2 dong cua 1 cap dung chung 1 o): chi o tren cung co gia tri -> dien ma xuong cac dong con lai de lay du TIEN cua ca cap
         var fill = {};
@@ -2121,6 +2122,8 @@ function _loadAcctCodeSet_(fresh) {
             for (var rr = r0 + 1; rr <= r1 && rr < vals.length; rr++) fill[rr] = tk;
           });
         } catch (em) {}
+        // 2026-12-01: tab "QUẦY T11" ke toan go tien o cot "Gia tri coc" (cot "Tong" trong; tab quay t10 thi nguoc lai) -> chon cot co NHIEU o tien hon, tranh doc 0d => bao lech tien oan
+        if (cocC >= 0 && cocC !== tc) { var nT = 0, nC = 0; for (var q = hi + 1; q < vals.length; q++) { if (tc >= 0 && _normMoney_(vals[q][tc]) > 0) nT++; if (_normMoney_(vals[q][cocC]) > 0) nC++; } if (nC > nT) tc = cocC; }
         var prevTok = [], prevPh = '';
         for (var r = hi + 1; r < vals.length; r++) {
           var tk2 = _storeCodeTokens_(vals[r][cc]), ph = pc >= 0 ? normPhone_(vals[r][pc]) : '';
@@ -2133,7 +2136,7 @@ function _loadAcctCodeSet_(fresh) {
           prevTok = tk2; prevPh = ph;
         }
       });
-      _cachePutBig_('acct_codes_v4', JSON.stringify(data), 180);
+      _cachePutBig_('acct_codes_v5', JSON.stringify(data), 180);
     }
     out.tabs = data.tabs || [];
     (data.ph || []).forEach(function (x) { if (!out.phones[x[0]]) out.phones[x[0]] = { sheet: x[1], line: x[2] }; });
@@ -2578,6 +2581,9 @@ function _acctQuayReadTab_(vals) {
   });
   var miss = ['kenh', 'sale', 'tong', 'sdt', 'code'].filter(function(k) { return col[k] === undefined; });
   if (miss.length) return { ok: false, err: 'thiếu cột: ' + miss.join(', ') };
+  var nTong = 0, nCoc = 0;   // tab QUAY T11: tien o cot "Gia tri coc"; tab quay t10: cot "Tong" -> chon cot co nhieu o tien hon
+  for (var q = hi + 1; q < vals.length; q++) { if (_normMoney_(vals[q][col.tong]) > 0) nTong++; if (col.coc !== undefined && _normMoney_(vals[q][col.coc]) > 0) nCoc++; }
+  col.money = nCoc > nTong ? col.coc : col.tong;
   var codes = {}, noYear = {}, lastRow = hi + 1, maxStt = 0;   // lastRow: dong tieu de neu chua co du lieu
   for (var r = hi + 1; r < vals.length; r++) {
     var v = vals[r], has = false;
@@ -2587,7 +2593,7 @@ function _acctQuayReadTab_(vals) {
     if (col.stt !== undefined) { var sn = parseInt(String(v[col.stt] || '').replace(/\D/g, ''), 10); if (sn > maxStt) maxStt = sn; }
     _storeCodeTokens_(v[col.code]).forEach(function(c) { codes[c] = true; noYear[_acctCodeNoYear_(c)] = true; });
   }
-  return { ok: true, hi: hi, col: col, codes: codes, noYear: noYear, lastRow: lastRow, nextStt: maxStt + 1 };
+  return { ok: true, hi: hi, col: col, codes: codes, noYear: noYear, lastRow: lastRow, nextStt: maxStt + 1, hasStt: maxStt > 0 };
 }
 // HAM THUAN (de test): report = ket qua buildStoreCaseReport_ (da doi chieu KT), tabs = { <thang>: { name, codes, noYear } } -> { items, skipped }.
 function _acctQuayPlan_(report, tabs, opts) {
@@ -2659,19 +2665,21 @@ function ghiDonChiaQuayKeToan_(opts) {
       var blocks = { stt: [], kenh: [], sale: [], coc: [], tong: [], sdt: [], code: [], note: [] };
       items.forEach(function(it) {
         it.rows.forEach(function(rw) {
-          blocks.stt.push([stt++]); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.coc.push(['']); blocks.tong.push([rw.tong]);
+          blocks.stt.push([info.hasStt ? stt++ : '']); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.coc.push(['']); blocks.tong.push([rw.tong]);
           blocks.sdt.push([normPhone_(it.phone)]); blocks.code.push([it.code]); blocks.note.push(['CRM tự ghi ' + stamp]);
         });
       });
       Object.keys(blocks).forEach(function(k) {
         if (c[k] === undefined || k === 'coc') return;
-        var rg = sh.getRange(r0, c[k] + 1, n, 1);
+        if (k === 'stt' && !info.hasStt) return;   // tab QUAY T11 ke toan khong danh STT
+        var rg = sh.getRange(r0, (k === 'tong' ? c.money : c[k]) + 1, n, 1);
         if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
         rg.setValues(blocks[k]);
       });
+      if (c.note === undefined) { for (var ni = 0; ni < n; ni += 2) { try { sh.getRange(r0 + ni, c.code + 1).setNote('CRM tự ghi ' + stamp); } catch (eN) {} } }   // tab khong co cot Note: de ghi chu o o Ma bo dem
       res.written += items.length;
     });
-    try { CacheService.getScriptCache().removeAll(['acct_codes_v4_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}   // lan xem sau thay ngay ma vua ghi
+    try { CacheService.getScriptCache().removeAll(['acct_codes_v5_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}   // lan xem sau thay ngay ma vua ghi
     return res;
   } finally { lock.releaseLock(); }
 }

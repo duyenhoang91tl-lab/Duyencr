@@ -21,15 +21,19 @@ function makeSheet(name, header, data, total) {   // header o dong 2 (dong 1 co 
 }
 const HDR = ['STT', 'Kênh bán', 'Sale bán', 'Giá trị cọc đơn hàng (số tiền ck)', 'Tổng giá trị đơn hàng (ko ship)', 'SDT', 'Mã bộ đếm', 'TP Kinh Doanh', 'Cửa hàng phản hồi', 'Kế toán chốt', 'Note'];
 
-function scenario(transform) {
+function scenario(transform, layout) {
   const SRC = transform ? transform(SRC0) : SRC0;
   const handler = { get: (t, p) => (p in t ? t[p] : (p === 'then' ? undefined : new Proxy(function () {}, handler))), apply: () => new Proxy(function () {}, handler) };
   const svc = () => new Proxy(function () {}, handler);
-  const t11 = makeSheet('QUẦY T11', HDR, [
+  const HDR2 = ['STT', 'Kênh bán', 'Sale bán', 'Total đơn', 'Giá trị cọc đơn hàng', 'Tổng giá trị đơn hàng (ko ship)', 'SDT', 'Mã bộ đếm', 'TP Kinh Doanh', 'Cửa hàng phản hồi', ''];
+  const t11 = layout === 'T11real' ? makeSheet('QUẦY T11', HDR2, [
+    ['', 'Quầy Hào Nam', 'Kim Thuy', '', 1163400, '', '974534503', 'M47871', '', '', ''],
+    ['', 'HT3', 'thuydinh95', '', 498600, '', '974534503', 'M47871', '', '', '']], 100) : makeSheet('QUẦY T11', HDR, [
     [1, 'Quầy Hào Nam', 'Lê Trà My', '', 3760000, '966321991', 'M44707', '', '', '', ''],
     [2, 'Hiền Phạm Tourmaline', 'ninhnga99', '', 690000, '966321991', '', '', '', '', '']], 100);
   const onl = makeSheet('onl T11', HDR, [[1, 'x', 'y', '', 1, '1', '1T11', '', '', '', '']], 20);
-  const sheets = [onl, t11], removed = [];
+  const sheets = [onl, t11], removed = [], notes = [];
+  t11.notes = notes; const gr = t11.getRange; t11.getRange = (r, c, nr, nc) => Object.assign(gr(r, c, nr, nc), { setNote: x => notes.push({ r, c, x }) });
   const ctx = { SpreadsheetApp: { openById: () => ({ getSheets: () => sheets }), CopyPasteType: { PASTE_FORMAT: 'F' } }, CacheService: { getScriptCache: () => ({ removeAll: k => removed.push(...k), get: () => null, put() {}, putAll() {} }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, Utilities: { formatDate: () => '01/12/2026 12:00' },
     PropertiesService: svc(), UrlFetchApp: svc(), Session: svc(), DriveApp: svc(), DocumentApp: svc(), ContentService: svc(), HtmlService: svc(), MailApp: svc(), ScriptApp: svc(), Logger: { log() {} }, console };
@@ -75,12 +79,22 @@ ok(/^CRM tự ghi /.test(row(5)[10]) && row(6)[10] === row(5)[10] && row(5)[9] =
 ok(row(7)[2] === '' && row(8)[2] === 'trangbeCSKH1995, linhNM1995' && row(7)[4] + row(8)[4] === 2700000 && row(8)[4] === 810000, 'don F: nhieu Sale 1 dong phay-phan-cach; quay + sale = tong 2.700.000; thieu NV de trong');
 ok(row(3)[2] === 'Lê Trà My' && row(3)[6] === 'M44707' && row(3)[4] === 3760000 && row(4)[2] === 'ninhnga99' && row(4)[4] === 690000, 'dong cu cua ke toan KHONG bi dong');
 ok(S.t11.copies.length === 1 && S.t11.copies[0].from === 4, 'sao dinh dang tu dong du lieu cuoi (dong 4)');
-ok(S.removed.indexOf('acct_codes_v4_n') !== -1, 'xoa cache ma ke toan sau khi ghi');
+ok(S.removed.indexOf('acct_codes_v5_n') !== -1, 'xoa cache ma ke toan sau khi ghi');
 // chay lai lan 2: khong ghi trung
 const snap = JSON.stringify(V); r = S.run({ dryRun: false, dateFrom: '2026-11-01', dateTo: '2026-12-01' });
 ok(r.written === 0 && JSON.stringify(S.t11.vals) === snap, 'chay lai lan 2: KHONG ghi trung (da co ma trong tab)');
 // admin key: action POST
 ok(/action === 'ghiQuayKeToan'/.test(SRC0) && /_adminKeyOk_\(data\.adminKey\)[^\n]*ghi vao file ke toan/.test(SRC0) && /dryRun: data\.dryRun !== false/.test(SRC0), 'action ghiQuayKeToan can adminKey, dryRun mac dinh true');
+
+
+// ── 2b) Tab QUAY T11 THAT (anh Duyen 2026-12-01): tien o cot \"Gia tri coc\" (E), cot Tong (F) trong, STT trong, khong co cot Note ──
+S = scenario(null, 'T11real'); r = S.run({ dryRun: false, dateFrom: '2026-11-01', dateTo: '2026-12-01' });
+const W = S.t11.vals;
+ok(r.written === 3 && r.items.some(i => i.code === 'M50001'), 'T11 that: ghi 3 don (A, B va F — tab nay chua co M44707)');
+ok(W[4][4] === 7000000 && W[5][4] === 3000000 && W[4][5] === '' && W[5][5] === '', 'T11 that: TIEN ghi vao cot E (cot co tien cua ke toan), cot F de trong');
+ok(W[4][0] === '' && W[5][0] === '', 'T11 that: tab khong dung STT -> khong dien STT');
+ok(W[4][1] === 'Quầy Hào Nam' && W[5][1] === 'Page HT3' && W[4][6] === '0912345678' && W[4][7] === 'M50001' && W[5][7] === 'M50001', 'T11 that: kenh/sale/SDT(cot G)/ma(cot H) dung cot');
+ok(S.t11.notes.length === 3 && /CRM tự ghi/.test(S.t11.notes[0].x) && S.t11.notes[0].c === 8, 'T11 that: khong co cot Note -> ghi chu o o Ma bo dem (1 ghi chu / don)');
 
 // ── 3) Mutation: pha source -> test PHAI do ──
 function mutantCaught(name, transform) {
