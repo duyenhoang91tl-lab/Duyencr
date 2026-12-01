@@ -25,9 +25,9 @@
 
 ## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
 - ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
-- ✅ **ĐÃ XONG:** File 1: `js/99-j-crm-brief.js` — màn 📝 Đơn mẫu (danh sách, form theo bảng quy trình, lưu nháp / chuyển tiếp / hủy). CHƯA gắn vào web. Nới trần `tools/test-budget.js`. Tiền tố hàm là `_dm` (`_cb` đã dùng ở js/93 Combo).
-- 🔧 **ĐANG LÀM:** File 2: `tools/test-crm-brief-ui.js`.
-- ➡️ **BƯỚC KẾ TIẾP:** Test màn → gắn tab (index.html, js/29, ẩn với tài khoản test) → B3.
+- ✅ **ĐÃ XONG:** File 1: `js/99-j-crm-brief.js` (d4d4490, đã lên main; phiên song song đã bỏ bản trùng của họ, giữ bản này). File 2: `tools/test-crm-brief-ui.js` (nối backend thật, đã phá thử 6 chỗ).
+- 🔧 **ĐANG LÀM:** File 3: cảnh báo chuyển khoản thừa/thiếu ở form.
+- ➡️ **BƯỚC KẾ TIẾP:** Cảnh báo → gắn tab → nút "Lên đơn chuẩn" → chuông.
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.
