@@ -1,5 +1,14 @@
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: NHÃN "ĐÃ TÍNH Ở DÒNG N" — BƯỚC 4 WEB) — XONG (web, Ctrl+F5)
 - ✅ Bảng L, Excel L chi tiết và ô "Dò SĐT" hiện "đã tính ở dòng N" thay vì "+0" khi đơn đã được chia ở dòng khác (js/11, js/63; version 20261201m). 🧪 tools/test-store-chia-1-lan.js thêm 3 ca.
+## 2026-12-01 (phiên Claude — `orgOverview` 524: SỐ ĐO CẢ THÁNG 11 + THÊM ĐO CHI TIẾT BƯỚC 2)
+- 📊 SỐ ĐO THÁNG 11 (`xemThoiGianOrgOverviewThangTruoc`, 01–30/11, 67 người, GAS chạy thẳng): total **70.927 ms** = **posMetrics 37.870 (53%)** + kpiPancake 18.624 (26%) + kpiSale 10.195 (14%) + careLeads 1.279 + failedOrders 0. ⇒ Cộng thêm thời gian Worker/khởi động lạnh thì dễ vượt 100 s ⇒ 524.
+- 📊 Kèm `xemThoiGianKpiSale` (kỳ tháng này = 1 ngày): Báo cáo B tốn ~7,3 s ngay cả 1 ngày — `docGopDon` 4.077 ms (đọc gộp đơn, 46.632 dòng Pos), `gopBang` +1.0 s, `tyLeChot` +2.0 s ⇒ phần lớn là chi phí CỐ ĐỊNH đọc sheet Pos, không phụ thuộc số ngày.
+- ✅ XONG (bước 2): `orgOverview_` timing thêm `posB`/`posG` (ms riêng Báo cáo B và G trong `posMetrics_`), `posBPerf` (perf từng đoạn của B), `kpiSalePerf`, `kpiPancakePerf` (perf từng đoạn của KPI Sale/Pancake). `posMetrics_` thêm `opts.timing` TUỲ CHỌN (callers cũ như xemChiSoPos, dòng ~23172 không truyền ⇒ không đổi). Test `tools/test-org-timing.js` thêm 4 ca (mutation bỏ `posG` ⇒ đỏ); test-metrics/gas-ping/overview-error/sale-match/report-speed xanh; split-gas OK.
+- 🔄 ĐANG LÀM: chờ 1 lần chạy lại để tách nhỏ 37,9 s của posMetrics (B hay G chậm hơn? đoạn nào của B?) và 18,6 s kpiPancake.
+- ⏳ **DUYÊN CẦN LÀM (sau khi deploy-gas xanh):** Apps Script chạy lại `xemThoiGianOrgOverviewThangTruoc` → gửi dòng `timing(ms)=…` (lần này dài hơn vì có posB/posG/posBPerf/kpiSalePerf/kpiPancakePerf).
+- [ ] **BƯỚC KẾ TIẾP (khi có số):** sửa ĐÚNG đoạn chậm nhất. Hướng ứng viên (chưa làm, chờ số): (a) `docGopDon` (đọc Pos 46k dòng ~4 s) bị gọi cho cả B và G ⇒ dùng chung 1 lần đọc qua `_rptMemo_`; (b) tính B 1 lần rồi G/KPI Sale dùng lại (orgOverview đã dùng `keepRawB`); (c) `kpiPancake` đọc lại sheet Pancake/DT TỔNG ⇒ xem `perf` từng đoạn.
+
+
 - ➡️ VIỆC KẾ TIẾP: Duyên xem deploy-gas + deploy-web xanh → Ctrl+F5 → Báo cáo L/B tích "Chia quầy" kiểm vài đơn 2 SĐT → Apps Script `xemGhiQuayKeToan` rồi `ghiQuayKeToan`.
 
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: 1 ĐƠN POS NẰM Ở NHIỀU DÒNG BỊ CHIA 30% NHIỀU LẦN — BƯỚC 3 GAS) — XONG (GAS tự deploy)

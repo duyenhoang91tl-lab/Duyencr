@@ -11,7 +11,7 @@ const ctx = { SpreadsheetApp: svc(), CacheService: svc(), PropertiesService: svc
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
 vm.runInContext(`
-  var __calls = [];
+  var __calls = []; var __realPos = posMetrics_;
   jsonOut_ = function(o) { return { getContent: function() { return JSON.stringify(o); } }; };
   _cacheGetBig_ = function() { return null; }; _cachePutBig_ = function(k, v) { __calls.push('cachePut'); };
   _vnYmd_ = function() { return '2026-11-29'; };
@@ -21,8 +21,8 @@ vm.runInContext(`
   _orgApplyDepts_ = function() {}; _orgAgg_ = function() { return { revenue: 0 }; };
   scoreTeam_ = function(l) { return { people: l.slice() }; };
   posMetrics_ = function() { __calls.push('pos'); return { ok: true, total: { failedOrders: 1 }, bySale: [], bySaleDay: {}, warnings: [] }; };
-  buildSaleKpiReport_ = function() { __calls.push('kpiSale'); return { rows: [{ name: 'A', revenue: 100, orders: 2 }] }; };
-  buildKpiReport_ = function() { __calls.push('kpiPk'); return { bySale: [] }; };
+  buildSaleKpiReport_ = function() { __calls.push('kpiSale'); return { rows: [{ name: 'A', revenue: 100, orders: 2 }], perf: { baoCaoB: 7 } }; };
+  buildKpiReport_ = function() { __calls.push('kpiPk'); return { bySale: [], perf: { bcTag: 5 } }; };
   buildFailedOrderReport_ = function() { __calls.push('failed'); return { bySale: [] }; };
   buildCareLeadReport_ = function() { __calls.push('care'); return { byCS: [] }; };
   Utilities = { formatDate: function() { return '29/11/2026 10:00'; } };
@@ -49,4 +49,19 @@ ok(vm.runInContext('__calls', ctx).indexOf('ORG 2026-11-01..2026-11-30') >= 0, '
 vm.runInContext("_vnYmd_ = function() { return '2027-01-15'; };", ctx);
 vm.runInContext('xemThoiGianOrgOverviewThangTruoc()', ctx);
 ok(vm.runInContext('__calls', ctx).indexOf('ORG 2026-12-01..2026-12-31') >= 0, 'thang truoc cua 01/2027 = 01..31/12/2026');
+// Chi tiet them: KPI Sale/Pancake perf di theo timing; posMetrics_ that do rieng B va G khi co opts.timing
+ok(r.timing.kpiPancakePerf && r.timing.kpiPancakePerf.bcTag === 5, 'timing.kpiPancakePerf mang perf tung doan cua KPI Pancake: ' + JSON.stringify(r.timing));
+ok(r.timing.kpiSalePerf && r.timing.kpiSalePerf.baoCaoB === 7, 'timing.kpiSalePerf mang perf cua KPI Sale');
+vm.runInContext(`
+  buildSalesReportB_ = function() { return { bySale: [{ name: 'A', orders: 1, giaTri: 50 }], orders: [], totalGiaTri: 50, totalOrders: 1, perf: { docGopDon: 9 } }; };
+  buildFailedOrderReport_ = function() { return { bySale: [], orders: [], totalGiaTri: 0, totalOrders: 0 }; };
+`, ctx);
+const tm = {};
+ctx.__tm = tm;
+const pm = vm.runInContext("__realPos({ from: '2026-11-01', to: '2026-11-30', parts: ['revenue', 'failed'], timing: __tm })", ctx);
+ok(pm.ok && pm.total.revenue === 50, 'posMetrics_ van tinh dung doanh thu 50');
+ok(typeof tm.posB === 'number' && typeof tm.posG === 'number', 'timing co posB va posG (ms): ' + JSON.stringify(tm));
+ok(tm.posBPerf && tm.posBPerf.docGopDon === 9, 'timing.posBPerf mang perf cua Bao cao B');
+const pm2 = vm.runInContext("__realPos({ from: '2026-11-01', to: '2026-11-30', parts: ['revenue', 'failed'] })", ctx);   // cach goi cu (khong timing)
+ok(pm2.ok && pm2.total.revenue === 50, 'posMetrics_ khong truyen timing van chay nhu cu');
 console.log('ALL ORG-TIMING TESTS PASSED');
