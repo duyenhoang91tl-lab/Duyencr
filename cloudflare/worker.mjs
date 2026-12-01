@@ -41,7 +41,14 @@ const STALE_MAX_SEC = 600;
 // thay vi bat nguoi dung cho GAS (vai giay -> hang chuc giay voi bao cao/orders/cskhDuyenLite lon). Cua so SWR = ttl x SWR_FACTOR
 // (toi da STALE_MAX_SEC): orders/customers 15s -> toi da 60s cu; bao cao 60s -> 240s; bang gia 120s -> 480s. Qua cua so thi cho ban moi nhu cu.
 const SWR_FACTOR = 4;
-const _inflight = new Map();   // khoa cache -> Promise lam moi dang chay (gop nhieu request cung luc thanh 1 lan goi GAS, trong cung isolate)
+const _inflight = new Map();   // khoa cache -> { p, at }: Promise lam moi dang chay (gop nhieu request cung luc thanh 1 lan goi GAS, trong cung isolate)
+// 2026-11-29 SUA LOI 502 LAN SANG NGUOI KHAC. Do that: customers qua Worker tra 502 {"error":"Khong ket noi duoc GAS: This promise was created by a request that has since ended, so it can never settle..."}
+// → CRM tu lui ve Apps Script TRUC TIEP ca phien (customers 5,3 s, orders 9 s, cskhDuyenLite 13 s thay vi HIT vai ms).
+// NGUYEN NHAN GOC: Promise trong _inflight duoc tao boi request A nhung request B (cung khoa, cung isolate) await chung. Neu A bi huy (khach dong app / tai lai trang giua luc keo GAS) thi runtime Workers huy luon
+// cong viec cua A → Promise khong bao gio xong → B nhan loi tren, VA muc _inflight khong bao gio bi xoa (p.then(done) khong chay) nen MOI request sau cung khoa deu bi nhiem cho toi khi isolate bi thu hoi.
+// Cach sua 3 lop: (1) giu request song cho toi khi lam moi xong (ctx.waitUntil) de A bi huy van chay tiep; (2) muc _inflight qua INFLIGHT_MAX_MS thi bo, tu lam moi; (3) nguoi ghep (B) gap loi "request da ket thuc" thi tu goi GAS RIENG, khong tra 502.
+export const INFLIGHT_MAX_MS = 25000;
+export const isCrossRequestErr = (e) => /promise was created by a request that has since ended|can never settle|cross_request/i.test(String((e && e.message) || e || ''));
 const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 const NO_CACHE_PARAMS = ['demo', 'adminKey'];
 // Tham so KHONG dua vao khoa cache (van chuyen tiep cho GAS): web client gan token phien + src cho moi request (buoc 3b bao mat) -> neu dua vao khoa thi moi nguoi 1 cache rieng, mat tac dung cache dung chung.
@@ -386,17 +393,18 @@ export async function sbNativeCustomersTry(request, env, ctx) {
   } catch (e) { return null; }
 }
 
-// ===== donPhones: TRA SAN TU SUPABASE (S2c; mac dinh TAT, bat bang bien SB_BLOB=1) =====
+// ===== donPhones: TRA SAN TU SUPABASE (S2c). MAC DINH DUNG DUONG NAY; tat khan cap bang bien SB_BLOB=0 =====
+// Cong tac that nam o GAS (SB_BLOB_DON, nut ⚡ trong CRM): chua bat thi khong co ban sao -> sb_blob_get tra null -> ve GAS nhu cu (chi ton them 1 lenh Supabase moi lan MISS).
 // NGUYEN NHAN GOC them: action donPhones MISS tren Apps Script mat ~7,3 giay (doc ca sheet \"du lieu don\" + 5 ham tong hop) va lai bi goi 2 lan luc mo app. GAS KHONG thay doi
 // cach tinh: nhip tim GAS (sbBlobTick_) tinh bang CHINH _donPhonesBuild_ roi ghi nguyen JSON vao bang sb_blob; Worker chi dan chuoi (KHONG JSON.parse, Worker free ~10ms CPU).
 // Khong viet lai bang SQL vi donPhones phu thuoc cau hinh nam trong Sheet (danh sach sale, trang thai loai tru) -> se lech ngam.
-// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen GAS nhu cu): (1) SB_BLOB=1 + du SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY; (2) chi GET action=donPhones va CHI
+// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen GAS nhu cu): (1) SB_BLOB khac '0' + du SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY; (2) chi GET action=donPhones va CHI
 // co cac tham so action/token/src/ek (co demo/adminKey/tham so la -> GAS); (3) token phien hop le, user khong thuoc PK_DENY_USERS; (4) ham SQL sb_blob_get() tu loc: chi tra khi ok=true
 // (GAS huy ngay khi don doi) VA updated_at moi hon SB_BLOB_MAX_AGE_SEC (mac dinh 1200s — GAS chet/ngung nhip tim thi dong); (5) ket qua phai la 1 doi tuong JSON co khoa \"phones\"; moi loi -> GAS.
 const SB_BLOB_ALLOWED_PARAMS = ['action', 'token', 'src', 'ek'];
 export async function sbNativeBlobTry(request, env, ctx) {
   env = env || {};
-  if (request.method !== 'GET' || String(env.SB_BLOB || '') !== '1' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  if (request.method !== 'GET' || String(env.SB_BLOB || '') === '0' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
   const sp = new URL(request.url).searchParams;
   if ((sp.get('action') || '') !== 'donPhones') return null;
   for (const k of sp.keys()) if (SB_BLOB_ALLOWED_PARAMS.indexOf(k) === -1) return null;
@@ -491,9 +499,15 @@ export async function handle(request, env, ctx) {
 export const RETRY_DELAY_MS = 600;
 const _isTransient = (r) => !!r && !r.ok && (r.status === 404 || r.status >= 500);
 function refresh(cache, key, keyUrl, originUrl, ttl, now, ctx, retry) {
-  let p = _inflight.get(keyUrl);
-  if (p) return p;
-  p = (async () => {
+  const ex = _inflight.get(keyUrl);
+  if (ex && Date.now() - ex.at < INFLIGHT_MAX_MS) {
+    // ghep vao lan lam moi dang chay; neu lan do bi huy (loi "request da ket thuc") thi tu lam moi RIENG (khong chia se nua)
+    return ex.p.catch((e) => { if (isCrossRequestErr(e)) return runRefresh(cache, key, keyUrl, originUrl, ttl, now, ctx, retry, false); throw e; });
+  }
+  return runRefresh(cache, key, keyUrl, originUrl, ttl, now, ctx, retry, true);
+}
+function runRefresh(cache, key, keyUrl, originUrl, ttl, now, ctx, retry, share) {
+  const p = (async () => {
     const pull = async () => { const rr = await fetch(originUrl, { redirect: 'follow' }); return { r: rr, text: await rr.text() }; };
     let got = null, firstErr = null;
     try { got = await pull(); } catch (e) { firstErr = e; }
@@ -511,9 +525,13 @@ function refresh(cache, key, keyUrl, originUrl, ttl, now, ctx, retry) {
     }
     return { text, status: r.status, ct: r.headers.get('content-type') };
   })();
-  _inflight.set(keyUrl, p);
-  const done = () => { if (_inflight.get(keyUrl) === p) _inflight.delete(keyUrl); };
-  p.then(done, done);
+  if (share) {
+    const ent = { p, at: Date.now() };
+    _inflight.set(keyUrl, ent);
+    const done = () => { if (_inflight.get(keyUrl) === ent) _inflight.delete(keyUrl); };
+    p.then(done, done);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p.catch(() => {}));   // giu request song toi khi xong: khach huy giua chung thi nguoi ghep sau VAN nhan ket qua that
+  }
   return p;
 }
 

@@ -286,6 +286,11 @@ function doPostCore_(e) {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbBackfillCare_({ dryRun: data.dryRun, reset: data.reset }));
     }
+    // ── SUPABASE (S2c): bat/tat ban sao tinh san donPhones (thay cho chay sbBlobDonBat/Tat trong Editor). Can adminKey ──
+    if (action === 'sbBlobSet') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobSet_(data.on === true || data.on === 'true' || data.on === 1 || data.on === '1'));
+    }
     // ── SUPABASE (buoc 3a): doi che do off/write/read; sua cac SDT dirty. Can adminKey ──
     if (action === 'sbSetMode' || action === 'sbResyncCare') {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });

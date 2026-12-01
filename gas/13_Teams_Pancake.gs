@@ -344,14 +344,18 @@ function _pkDailyRows_() {
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {
+  // 2026-12-01: trong 1 request bao cao giu nguyen dong PancakeStats (bao cao chi doc). Han 5 s ben duoi ngan hon 1 lan tinh Ty le chot (~3,4 s/ky) nen Thuong doi / KPI doc lai ca sheet giua chung.
+  var rptM_ = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
+  if (rptM_ && rptM_['rows:pkstats']) return rptM_['rows:pkstats'];
   var now = Date.now();
-  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) return _pkStatsRowsMemoCache_.rows;
+  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rptM_) rptM_['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
   var sh = getSheet_(SH_PK_STATS, PK_STATS_HEADERS);
   var rows = sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_STATS_HEADERS.length).getValues() : [];
   var hasMergedPk = false;
   for (var mgi = 0; mgi < rows.length; mgi++) { if (rows[mgi][13]) { hasMergedPk = true; break; } }
   if (hasMergedPk) { try { rows = _pkExpandMergedRows_(rows, _pkDailyRows_()); } catch (eMg) { /* loi rai -> giu nguyen dong goc nhu truoc (khong lam hong bao cao) */ } }
   _pkStatsRowsMemoCache_ = { time: now, rows: rows };
+  if (rptM_) rptM_['rows:pkstats'] = rows;
   return rows;
 }
 
