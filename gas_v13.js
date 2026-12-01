@@ -4762,7 +4762,7 @@ function _makeTeamResolver_(unassigned) {
 // Nho TRONG 1 LAN CHAY (30 s) — moi noi goi _expandSaleFilterWithPancakeAliases_ theo TUNG TEN (B co loc sale: aliasMemoB_ ~60 ten; _saleWantedFn_; _tbTeam_ ~30 nguoi) khong con doc lai Users/tag moi lan
 // (_userAliasGroups_ doc sheet Users + Settings ~0,5 s/lan — do 30/11: _tbTeam_ 15,3 s). Xoa nho khi ghi Settings / PancakeMap / SaleDirectory (_aliasSrcMemoClear_). Web app + trigger = moi request 1 global moi nen khong cu qua request khac.
 var _aliasSrcMemo_ = null;
-function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; }
+function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; _pkTrIdx_ = null; }
 function _expandAliasSources_() {
   if (_aliasSrcMemo_ && Date.now() - _aliasSrcMemo_.t < 30000) return _aliasSrcMemo_.v;
   var pkMap = {}, grp = {}, dirList = [];
@@ -11292,11 +11292,43 @@ function readSaleDirectory_() {
 // nhap 10 ngay thi ty le phai tinh tren dung 10 ngay do, khong phai ca thang).
 // Yeu cau Duyen 24/09/2026: "tỷ lệ chốt base sẽ chỉ tính trên những ngày có dữ liệu pancake...
 // tương tự với sale, tỷ lệ chốt của sale cũng chỉ tính những ngày sale có báo cáo pancake".
+var _pkTrIdx_ = null;
 function _pkTrackedDatesByPageAndSale_(from, to) {
   var datesByPage = {}, datesBySale = {};
   var v = _pkStatsRowsMemo_();
   if (!v.length) return { datesByPage: datesByPage, datesBySale: datesBySale };
   var mapPair = readPancakeMapCI_(), map = mapPair.map, mapCI = mapPair.mapCI;
+  // TOI UU 2026-12-01 (do xemThoiGianTyLeChot: moi ky ~1,1-1,7 s vi quet LAI toan bo dong PancakeStats + normOrderDate_ + tra map; Thuong doi tinh 6 ky): khi _identityMemoOn_ (chi trong
+  // _tbComputeRewards_) dung 1 lan danh sach (ngay, page, nguoi, [sale]) DA KHU TRUNG theo THU TU XUAT HIEN dau tien -> moi ky chi duyet danh sach rut gon; ket qua + thu tu khoa y het cach cu.
+  var useIdx = typeof _identityMemoOn_ !== 'undefined' && _identityMemoOn_;
+  if (useIdx) {
+    if (!_pkTrIdx_ || _pkTrIdx_.rows !== v) {
+      var seenT = {}, listT = [];
+      for (var q = 0; q < v.length; q++) {
+        var dq = normOrderDate_(v[q][0]), pq = String(v[q][1]), nq = String(v[q][3]), kq = dq + '|' + pq + '|' + nq;
+        if (seenT[kq]) continue; seenT[kq] = 1;
+        var rq = map[nq]; if (rq === undefined) rq = mapCI[_normTxt_(nq)];
+        var sq = String(rq || '').split('|').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
+        if (!sq.length) sq = [nq];
+        listT.push({ d: dq, p: pq, s: sq });
+      }
+      _pkTrIdx_ = { rows: v, list: listT };
+    }
+    var lt = _pkTrIdx_.list;
+    for (var j = 0; j < lt.length; j++) {
+      var e = lt[j];
+      if (from && e.d < from) continue;
+      if (to && e.d > to) continue;
+      if (!datesByPage[e.p]) datesByPage[e.p] = {};
+      datesByPage[e.p][e.d] = true;
+      for (var sj = 0; sj < e.s.length; sj++) {
+        var sNj = e.s[sj];
+        if (!datesBySale[sNj]) datesBySale[sNj] = {};
+        datesBySale[sNj][e.d] = true;
+      }
+    }
+    return { datesByPage: datesByPage, datesBySale: datesBySale };
+  }
   for (var i = 0; i < v.length; i++) {
     var d = normOrderDate_(v[i][0]);
     if (from && d < from) continue;
@@ -25227,7 +25259,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
-  } finally { _identityMemoOn_ = false; _identityMemo_ = null; }
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; _pkTrIdx_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];

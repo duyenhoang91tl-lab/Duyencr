@@ -205,7 +205,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
-  } finally { _identityMemoOn_ = false; _identityMemo_ = null; }
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; _pkTrIdx_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];

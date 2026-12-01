@@ -61,7 +61,7 @@ Tìm nhanh: `node tools/split-gas.js --where <tên hàm>`
 
 ## 13_Teams_Pancake.gs
 - Hàm: `saveTeams_`, `readMktTeams_`, `saveMktTeams_`, `_mktPageWeights_`, `_mktKenhWeights_`, `savePancakeStats_`, `_savePancakeDaily_`, `readPancakeMapCI_`, `readPancakeMap_`, `pancakeAllNames_`, `savePancakeNameMap_`, `_pkDaysBetween_`, `_pkApportion_`, `_pkExpandMergedRows_`, `_pkApplyRealDaily_`, `_pkDailyRows_`, `_pkStatsRowsMemo_`, `buildPancakeReport_`, `savePancakeSdtStats_`, `_savePancakeSdtDaily_`, `buildPancakeSdtReport_`, `_pkPageMapRows_`, `readPancakePageMap_`, `readPancakePageMapByName_`, `pancakeAllPages_`, `savePancakePageMap_`, `classifyPancakeTag_`, `savePancakeTagStats_`, `buildPancakeTagReport_`, `_tagFunnelRates_`, `_pkSheetDateSpan_`, `saveSaleDirectory_`, `readSaleDirectory_`, `_pkTrackedDatesByPageAndSale_`, `_sumOrdersOnDates_`
-- Hằng/biến: `_pancakeMapMemo_`, `_pkStatsRowsMemoCache_`, `_pkReportMemoCache_`, `PK_STATUS_CODES_`, `SALE_DIR_HEADERS`, `_saleDirMemo_`
+- Hằng/biến: `_pancakeMapMemo_`, `_pkStatsRowsMemoCache_`, `_pkReportMemoCache_`, `PK_STATUS_CODES_`, `SALE_DIR_HEADERS`, `_saleDirMemo_`, `_pkTrIdx_`
 
 ## 14_KpiReport_Users_Assign.gs
 - Hàm: `buildKpiReport_`, `saveUsers_`, `saveAudit_`, `saveCareStatus_`, `readAssign_`, `assignRowsOf_`, `saveAssignEntry_`, `toggleAssignDone_`, `saveAssignHistory_`, `_viewMonthsNorm_`, `_leadMonths_`, `_leadOwnNames_`, `_leadTeam_`, `_ymOfOrderDate_`, `_phoneHasOrderInMonths_`, `_leadMonthFilterSet_`, `_leadUser_`, `_leadNameResolver_`, `_leadOwnKeys_`, `leadAssignInfo_`, `leadAssign_`, `_assignDeletedIds_`, `_rememberAssignDeleted_`, `deleteAssign_`, `saveAssignHistoryGuarded_`, `readAIContext_`, `_pwHash_`, `verifyLogin_`, `saveAIContext_`
