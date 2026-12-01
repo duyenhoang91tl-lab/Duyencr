@@ -2489,6 +2489,36 @@ function _moreRowsShow_(key, total, rerenderFn){
   _moreRows_[key] = Math.min(total, _moreRowsLimit_(key) + _MORE_ROWS_PAGE_);
   if (typeof window[rerenderFn] === 'function') window[rerenderFn]();
 }
+// ── CHÂN PHÂN TRANG DÙNG CHUNG (kiểu clip: "1–20 trên 26 · Dòng / trang · « ‹ Trang x / y › »") ──
+// Cho bảng chi tiết có lọc/tìm (Công việc…): mỗi bảng 1 key riêng; đổi bộ lọc thì gọi _pgReset_(key) để về trang 1.
+// KHÔNG dùng cho bảng Danh sách KH chính (đã cuộn ảo riêng) và tab Đơn CRM (có chân trang riêng trong js/99-d-crm-orders.js).
+var _PG_SIZES_ = [10, 20, 50, 100], _pg_ = {};
+function _pgState_(key){ return _pg_[key] || (_pg_[key] = { page: 1, size: 20 }); }
+function _pgReset_(key){ if (_pg_[key]) _pg_[key].page = 1; }
+function _pgInfo_(total, page, size){
+  total = Math.max(0, Math.floor(Number(total) || 0)); size = Number(size); if (_PG_SIZES_.indexOf(size) < 0) size = 20;
+  var pages = Math.max(1, Math.ceil(total / size)); page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+  return { size: size, pages: pages, page: page, from: total ? (page - 1) * size + 1 : 0, to: Math.min(total, page * size), total: total };
+}
+// Cắt danh sách theo trang hiện tại của key → { items, info }
+function _pgSlice_(key, list){
+  var st = _pgState_(key), info = _pgInfo_(list.length, st.page, st.size); st.page = info.page;
+  return { items: list.slice(info.from - 1, info.to), info: info };
+}
+function _pgGo_(key, n, rerenderFn){ _pgState_(key).page = Math.max(1, Math.floor(Number(n) || 1)); if (typeof window[rerenderFn] === 'function') window[rerenderFn](); }
+function _pgSize_(key, v, rerenderFn){ var st = _pgState_(key); st.size = _PG_SIZES_.indexOf(Number(v)) > -1 ? Number(v) : 20; st.page = 1; if (typeof window[rerenderFn] === 'function') window[rerenderFn](); }
+// HTML chân trang; cols>0 → bọc trong <tr><td colspan> để chèn cuối <tbody>
+function _pgBarHtml_(key, info, rerenderFn, unit, cols){
+  if (!info.total) return '';
+  var nav = function(label, to, off, title){ return '<button class="btn sm" title="' + title + '" onclick="_pgGo_(\'' + key + '\',' + to + ',\'' + rerenderFn + '\')"' + (off ? ' disabled' : '') + '>' + label + '</button>'; };
+  var bar = '<div class="pg-bar" style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:8px 2px;font-size:12px;color:var(--muted)">' +
+    '<span>' + info.from + '–' + info.to + ' trên ' + info.total + ' ' + unit + '</span>' +
+    '<span>Dòng / trang <select onchange="_pgSize_(\'' + key + '\',this.value,\'' + rerenderFn + '\')" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px">' +
+      _PG_SIZES_.map(function(n){ return '<option value="' + n + '"' + (n === info.size ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></span>' +
+    '<span style="display:inline-flex;gap:4px;align-items:center">' + nav('«', 1, info.page <= 1, 'Trang đầu') + nav('‹', info.page - 1, info.page <= 1, 'Trang trước') +
+      '<span style="padding:0 6px">Trang <b>' + info.page + '</b> / ' + info.pages + '</span>' + nav('›', info.page + 1, info.page >= info.pages, 'Trang sau') + nav('»', info.pages, info.page >= info.pages, 'Trang cuối') + '</span></div>';
+  return cols ? '<tr><td colspan="' + cols + '" style="padding:0">' + bar + '</td></tr>' : bar;
+}
 // Báo cáo D: phần nội dung tách riêng (HTML GIỮ NGUYÊN so với bản cũ) để vẽ qua khuôn uiReportFrame_ (js/76).
 function _srRenderD_(d){
   if (!d) return _srNoDataHtml_();
