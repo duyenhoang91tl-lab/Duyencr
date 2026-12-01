@@ -7,6 +7,7 @@
 //  Mọi số tiền lấy từ server (đã tự tính lại), client KHÔNG tính lại tiền.
 //  Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'crmorders' trong js/29.
 // ════════════════════════════════════════════════════════════════════
+// Luồng trạng thái mặc định (dự phòng khi máy chủ chưa trả `flow`). Luồng THẬT do admin vẽ ở Settings → 🔁 Luồng trạng thái đơn, máy chủ trả kèm trong crmOrders (`_cro.data.flow`).
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
 var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false };
@@ -145,7 +146,7 @@ function _croPrint(id){
   if (!_croPrintOrder(o)){ _cro.msg = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.'; _croRenderList(); }
 }
 function _croStatusHtml(o){
-  var cur = String(o.status || 'Mới'), next = _CRO_FLOW[cur] || [], pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
+  var cur = String(o.status || 'Mới'), F = (_cro.data && _cro.data.flow && typeof _cro.data.flow === 'object') ? _cro.data.flow : _CRO_FLOW, next = Array.isArray(F[cur]) ? F[cur] : (_CRO_FLOW[cur] || []), pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
   var h = '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px"><b>Trạng thái: ' + _croEsc(cur) + '</b>' +
     (o.statusBy ? ' <span style="color:var(--muted)">· ' + _croEsc(o.statusBy) + (_croDmyHm(o.statusAt) ? ' · ' + _croEsc(_croDmyHm(o.statusAt)) : '') + '</span>' : '') + '</div>' +
     (o.statusNote ? '<div style="font-size:12px;margin-top:2px">Lý do: ' + _croEsc(o.statusNote) + '</div>' : '');

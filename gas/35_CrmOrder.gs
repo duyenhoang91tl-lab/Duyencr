@@ -18,16 +18,46 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'statusAt', 'statusBy', 'statusNote',
   'pointsUsed', 'pointsDiscount',
   'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
-var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1 };
-var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
+var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1, crmOrderFlow: 1 };
+var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
 // Hủy = đơn chưa giao thành công; Hoàn = hàng đã/đang giao nhưng khách trả lại. Hủy/Hoàn BẮT BUỘC có lý do (để tra cứu về sau).
 var CRM_ORDER_FLOW_ = { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đang giao', 'Hủy'], 'Đang giao': ['Đã giao', 'Hoàn', 'Hủy'], 'Đã giao': ['Hoàn'], 'Hủy': [], 'Hoàn': [] };
+// ── LUỒNG TRẠNG THÁI DO ADMIN VẼ (Duyên 30/11: "cho mình quyền vẽ luồng để CRM đi theo luồng mình vẽ") ──
+// Lưu ở Settings 'crmOrderFlow' = {"edges":{"Đã xác nhận":["Đang giao","Hủy"],"Đang giao":[...],"Đã giao":[...]}}. Không có/hỏng → luồng mặc định CRM_ORDER_FLOW_.
+// 6 trạng thái CỐ ĐỊNH (kho/điểm/duyệt/báo cáo gắn theo TÊN trạng thái) nên admin chỉ vẽ MŨI TÊN, các chặn an toàn khoá cứng trong code:
+//  • 'Mới' chỉ đi 'Đã xác nhận' (= bước DUYỆT, trừ kho) hoặc 'Hủy' · 'Đã xác nhận' CHỈ đến từ 'Mới' (không trừ kho 2 lần) · 'Hủy'/'Hoàn' là cuối (không mở lại: kho/điểm đã hoàn).
+//  • Admin chỉ chỉnh mũi tên ĐI RA của 'Đã xác nhận' / 'Đang giao' / 'Đã giao', tới 'Đang giao' / 'Đã giao' / 'Hủy' / 'Hoàn'.
+//  • 'Đã xác nhận' và 'Đang giao' phải còn ít nhất 1 đường ra (không kẹt đơn); 'Đã giao' phải đến được từ ít nhất 1 trạng thái (còn đường giao thành công).
+var CRM_FLOW_EDIT_FROM_ = ['Đã xác nhận', 'Đang giao', 'Đã giao'], CRM_FLOW_EDIT_TO_ = ['Đang giao', 'Đã giao', 'Hủy', 'Hoàn'];
+function _crmFlowDefault_() { var o = {}; Object.keys(CRM_ORDER_FLOW_).forEach(function (k) { o[k] = CRM_ORDER_FLOW_[k].slice(); }); return o; }
+// Trả { flow, error }: flow luôn dùng được (sai → mặc định); error = lý do cấu hình bị từ chối (dùng khi LƯU).
+function _crmFlowBuild_(edges) {
+  var flow = _crmFlowDefault_(), err = '';
+  if (!edges || typeof edges !== 'object') return { flow: flow, error: '' };
+  var cand = _crmFlowDefault_();
+  CRM_FLOW_EDIT_FROM_.forEach(function (from) {
+    if (!edges.hasOwnProperty(from)) return;
+    var raw = edges[from], list = [];
+    if (!Array.isArray(raw)) { err = err || 'Mũi tên của "' + from + '" không hợp lệ.'; return; }
+    CRM_FLOW_EDIT_TO_.forEach(function (to) { if (to !== from && raw.indexOf(to) >= 0) list.push(to); });
+    raw.forEach(function (x) { if (CRM_FLOW_EDIT_TO_.indexOf(x) < 0 || x === from) err = err || 'Không vẽ được mũi tên "' + from + '" → "' + x + '".'; });
+    cand[from] = list;
+  });
+  if (!cand['Đã xác nhận'].length) err = err || '"Đã xác nhận" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (!cand['Đang giao'].length) err = err || '"Đang giao" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (cand['Đã xác nhận'].indexOf('Đã giao') < 0 && cand['Đang giao'].indexOf('Đã giao') < 0) err = err || 'Phải còn đường tới "Đã giao" (từ "Đã xác nhận" hoặc "Đang giao").';
+  return err ? { flow: flow, error: err } : { flow: cand, error: '' };
+}
+function _crmFlow_() {
+  try { var raw = (typeof getSetting_ === 'function') ? getSetting_('crmOrderFlow') : null; if (!raw) return _crmFlowDefault_(); var c = JSON.parse(raw); return _crmFlowBuild_(c && c.edges).flow; } catch (e) { return _crmFlowDefault_(); }
+}
 function _crmStatusCheck_(from, to, note) {
   from = String(from || 'Mới'); to = String(to || '');
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(to)) return 'Trang thai khong hop le.';
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
-  if (CRM_ORDER_FLOW_[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
+  var F = _crmFlow_();
+  if (!F.hasOwnProperty(to)) return 'Trang thai khong hop le.';
+  if (!F.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
+  if (F[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
   if ((to === 'Hủy' || to === 'Hoàn') && !_crmStr_(note, 300)) return 'Huy/hoan don phai ghi ly do.';
   return '';
 }
@@ -253,6 +283,7 @@ function crmOrderDoPost_(action, d) {
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
   if (action === 'crmOrderForward') return crmOrderForwardDoPost_(d);
   if (action === 'crmOrderApprovers') return crmOrderApproversDoPost_(d);
+  if (action === 'crmOrderFlowSave') return crmOrderFlowSaveDoPost_(d);
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var roErr = _crmReadOnlyErr_(a); if (roErr) return roErr;
@@ -687,6 +718,28 @@ function crmOrderForwardDoPost_(d) {
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi chuyen don: ' + (err && err.message || err) }); }
 }
+// GET crmOrderFlow {token} — luồng đang áp dụng + luồng mặc định + phần admin chỉnh được (màn "🔀 Luồng trạng thái đơn" dựng từ đây). Mọi tài khoản đăng nhập xem được.
+function crmOrderFlowDoGet_(p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var raw = null; try { raw = getSetting_('crmOrderFlow'); } catch (e0) {}
+    var c = null; try { c = raw ? JSON.parse(raw) : null; } catch (e1) { c = null; }
+    var cur = _crmFlow_(), def = _crmFlowDefault_(), custom = JSON.stringify(cur) !== JSON.stringify(def);
+    return jsonOut_({ ok: true, flow: cur, defaults: def, custom: custom, editFrom: CRM_FLOW_EDIT_FROM_, editTo: CRM_FLOW_EDIT_TO_, statuses: Object.keys(def), canEdit: _roleBase_(a.user.role) === 'admin', updatedBy: c && c.updatedBy || '', updatedAt: c && c.updatedAt || 0 });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc luong trang thai: ' + (err && err.message || err) }); }
+}
+// POST crmOrderFlowSave {token, edges:{"Đã xác nhận":[...],"Đang giao":[...],"Đã giao":[...]}} — CHỈ ADMIN. edges rỗng/null = quay về luồng mặc định. Luật khoá cứng: xem _crmFlowBuild_.
+function crmOrderFlowSaveDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được vẽ luồng trạng thái đơn.' });
+    var edges = d && d.edges, who = String(a.user.username || a.user.name || '');
+    if (!edges || typeof edges !== 'object' || !Object.keys(edges).length) { setSetting_('crmOrderFlow', ''); return jsonOut_({ ok: true, reset: true, flow: _crmFlowDefault_() }); }
+    var b = _crmFlowBuild_(edges); if (b.error) return jsonOut_({ ok: false, error: b.error });
+    setSetting_('crmOrderFlow', JSON.stringify({ edges: b.flow, updatedBy: who, updatedAt: Date.now() }));
+    return jsonOut_({ ok: true, flow: b.flow });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu luong trang thai: ' + (err && err.message || err) }); }
+}
 // POST crmOrderApprovers {token, users:[username]} — ADMIN chọn người duyệt đơn; danh sách rỗng = quay về mặc định (tài khoản "Thơm Xuxi").
 function crmOrderApproversDoPost_(d) {
   try {
@@ -771,6 +824,7 @@ function _crmAttachPointsInfo_(rows) {
 }
 function crmOrderDoGet_(action, p) {
   if (action === 'crmBriefs') return crmBriefDoGet_(p);
+  if (action === 'crmOrderFlow') return crmOrderFlowDoGet_(p);
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
@@ -786,7 +840,7 @@ function crmOrderDoGet_(action, p) {
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
     page.forEach(function (o) { o.handoffs = _crmHandoffOf_(o.orderId, hand); });
-    var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers) };
+    var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers), flow: _crmFlow_() };
     if (isAp) {
       var sd = readSaleDepts_();
       res.depts = readDeptList_().map(function (x) { return { key: x.key, label: x.label, count: _kenhDeptUsers_(x.key, users, sd).length }; });
