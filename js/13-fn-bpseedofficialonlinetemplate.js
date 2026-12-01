@@ -1102,7 +1102,8 @@ function _srbSubCfg_(){
   if (sub === 'A' || sub === 'B'){
     t('📊 Xuất Excel', 'exportSalesReport()');
     if (sub === 'B' && typeof _reconAllowed_ === 'function' && _reconAllowed_()) t('<b>📗 Excel đối soát (B+E+G+L+N) — 1 file</b>', 'exportReconAll_()', 'Tải 1 file Excel duy nhất gồm Báo cáo B, E, G, L, N cùng khoảng ngày + bộ lọc đang xem, có sheet "Mục lục" đối chiếu chéo các báo cáo');
-    if (sub === 'B' && typeof _srBxAllowed_ === 'function' && _srBxAllowed_()) t('<b>📤 Xuất doanh thu (cả team / từng sale)</b>', 'openBExportSale_()', 'Chọn team hoặc từng sale rồi tải file Excel doanh thu để các bạn tự đối chiếu — số khớp bảng "Theo Sale" đang xem', 'sr-export-bsale-btn');
+    if (sub === 'B' && typeof _ktAllowed_ === 'function' && _ktAllowed_()) t('<b>🧾 Đối soát kế toán (up file)</b>', 'openKtRecon_()', 'Up file kế toán cuối tháng → CRM so theo mã bộ đếm → tải Excel: kế toán thiếu / CRM thiếu / lệch giá trị / lệch sale');
+    if (sub === 'B' && typeof _srBxAllowed_ === 'function' && _srBxAllowed_()) t((typeof _srBxPrivileged_ === 'function' && !_srBxPrivileged_()) ? '<b>📤 Xuất Excel đơn của tôi (đối soát)</b>' : '<b>📤 Xuất doanh thu (cả team / từng sale)</b>', 'openBExportSale_()', 'Chọn team hoặc từng sale rồi tải file Excel doanh thu để các bạn tự đối chiếu — số khớp bảng "Theo Sale" đang xem', 'sr-export-bsale-btn');
     if (admin) t(sub === 'A' ? '📌 Cập nhật Sheet Base' : '📄 Xuất ra Sheet', 'exportSalesReportToSheet()', sub === 'A' ? 'Ghi đè vào ĐÚNG 1 tab cố định (BC_A_Base) — không tạo tab mới mỗi lần xuất' : 'Tạo 1 tab mới có timestamp, giữ lại lịch sử các lần xuất trước', 'sr-export-sheet-btn');
     if (admin) t('👁 Ẩn/Hiện Page &amp; Sale', '_srToggleHiddenPanel()', 'Chọn Page/kênh và Sale không thuộc phạm vi quản lý để ẩn khỏi mọi báo cáo chung');
   } else if (sub === 'C'){
@@ -1137,6 +1138,7 @@ function _srbSubCfg_(){
     c.extra += '<button class="btn sm" title="Xem lại cả team (bỏ hết lựa chọn riêng)" onclick="_srState.'+f+'=_srState.leaderTeamOptions.slice();_srState.'+z+'=false;_srApply()">🔄 Cả team</button>';
   }
   if (sub === 'L' && admin) c.extra += '<span class="srb-pct">Tỷ lệ chia <input id="sr-l-pct" type="number" min="1" max="100" step="0.5" value="'+esc((_srState.dataL && _srState.dataL.sharePct) || 30)+'">%<button class="btn sm" onclick="_srLSavePct_()">Lưu</button></span>';
+  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srState.bChiaQuay=this.checked;_srApply()"> 🏪 Chia quầy</label>';   // Duyên 2026-12-01: ô tích ngay trên thanh, không nằm trong menu Bộ lọc
   if (sub === 'H') c.dateAfter = ';_srApply()';
   if (sub === 'I') c.dateAfter = ';renderSalesReportTab()';
   return c;
@@ -1479,7 +1481,7 @@ function _srBuildExportB_(dB, info){
 }
 // Danh sách sheet của Excel đối chiếu Báo cáo B: [{name, rows, widths}] — DÙNG CHUNG cho nút "Xuất Excel" của B và file gộp "Excel đối soát" (B+E+G+L+N, js/61-recon-export.js).
 // prefix = tiền tố tên sheet khi gộp (vd 'B '); công thức SUMIF của "Đối chiếu tổng" tự trỏ đúng tên sheet "Chia theo Sale" đã gắn tiền tố. admin = có sheet "Báo cáo sản phẩm".
-function _srBuildExportBSheets_(dB, info, prefix, admin){
+function _srBuildExportBSheets_(dB, info, prefix, admin, storeData){   // storeData (TUỲ CHỌN): chỉ truyền khi đã tích "Chia quầy" → thêm 2 sheet chia quầy; không truyền = như cũ
   prefix = prefix || '';
   var xb = _srBuildExportB_(dB, Object.assign({}, info || {}, { allocSheet: prefix + 'Chia theo Sale' }));
   var productRows = [['Mã sản phẩm','Tên sản phẩm','Tổng số lượng']];
@@ -1490,6 +1492,7 @@ function _srBuildExportBSheets_(dB, info, prefix, admin){
     { name: prefix + 'Chia theo Sale', rows: xb.allocRows, widths: [12, 10, 28, 22, 14, 26, 22, 10, 18, 16, 20, 30] },
     { name: prefix + 'Đối chiếu tổng', rows: xb.checkRows, widths: [46, 20, 24, 18, 18, 22, 16, 12] });
   if (xb.refundRows) sheets.push({ name: prefix + 'Hoàn hủy tháng trước', rows: xb.refundRows, widths: [12, 14, 20, 28, 16, 16, 24, 14, 34, 30] });   // chỉ khi đã chốt tháng trước
+  if (storeData !== undefined && typeof _srBChiaQuaySheets_ === 'function') _srBChiaQuaySheets_(dB, storeData, prefix).forEach(function(s){ sheets.push(s); });
   return { sheets: sheets, xb: xb };
 }
 // Mô tả bộ lọc Báo cáo B đang dùng (ghi vào sheet Tổng quan/Mục lục). DÙNG CHUNG cho nút "Xuất Excel" của B và "Excel đối soát" gộp (js/61).
@@ -1503,6 +1506,7 @@ function _srBFilterDesc_(){
   if ((_srState.bKhStatus||[]).length) f.push('Trạng thái KH: ' + _srState.bKhStatus.join(', '));
   if ((_srState.bZaloStatus||[]).length) f.push('Zalo: ' + _srState.bZaloStatus.join(', '));
   if (_srState.bNickZalo) f.push('Nick Zalo: ' + _srState.bNickZalo);
+  if (_srState.bChiaQuay) f.push('Chia quầy: CÓ cộng doanh thu chia quầy (Sale 30%)');
   return f;
 }
 function exportSalesReport(){
@@ -1552,7 +1556,7 @@ function exportSalesReport(){
     var dB = _srState.dataB;
     if (!dB){ alert('Chưa có dữ liệu để xuất — bấm "Lọc" trước.'); return; }
     var fB = _srBFilterDesc_();
-    var xbs = _srBuildExportBSheets_(dB, { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, filters: fB, at: new Date().toLocaleString('vi-VN') }, '', _srIsAdmin()), xb = xbs.xb;
+    var xbs = _srBuildExportBSheets_(dB, { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, filters: fB, at: new Date().toLocaleString('vi-VN') }, '', _srIsAdmin(), (_srState.bChiaQuay ? (_srStoreForBOk_() ? (_srState.dataBStore || { ok: false, error: 'chưa tải được' }) : { ok: false, error: 'đang lọc Nguồn/Marketer/Sản phẩm/CS… nên không cộng đơn chia quầy' }) : undefined)), xb = xbs.xb;
     var wbB = XLSX.utils.book_new();
     xbs.sheets.forEach(function(s){
       var ws = XLSX.utils.aoa_to_sheet(s.rows);

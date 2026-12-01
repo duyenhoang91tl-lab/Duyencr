@@ -8,7 +8,7 @@
 //  Mã SP từng dòng (bước 4c-2): gợi ý từ đơn POS gần nhất, sửa tay được; thiếu mã → cảnh báo (khi trừ kho server sẽ GIỮ đơn).
 //  Chống bấm Lưu 2 lần: refKey sinh 1 lần/đơn, GIỮ NGUYÊN khi lỗi/thử lại, chỉ đổi sau khi lưu thành công (server trả duplicate:true nếu trùng).
 //  Dùng điểm tích luỹ (bước 4b-2): ô "🎖️ Dùng điểm" (số dư từ GAS loyaltyGet theo SĐT khách; 1 điểm = pointValue đ, TRỪ THẲNG vào cần thu). Gửi `pointsUse` Ở CẤP NGOÀI order (server tự tính + từ chối nếu quá mức, code POINTS). Quá mức → báo lỗi, KHÔNG âm thầm cắt.
-//  F2 = Lưu (khi đang ở tab này). Danh sách đơn đã tạo = bước 3/4. Gỡ: xoá file này + thẻ <script> trong index.html + (không còn gì khác).
+//  F2 = Lưu, F4 = In (đã lưu: in ngay; chưa lưu: lưu rồi in) — khi đang ở tab này. Danh sách đơn đã tạo = bước 3/4. Gỡ: xoá file này + thẻ <script> trong index.html + (không còn gì khác).
 // ════════════════════════════════════════════════════════════════════
 function _coBlank(){
   var who = '';
@@ -656,6 +656,23 @@ async function _coSave(){
     if (d && d.code === 'POINTS') _coLoyLoad();   // số dư đã đổi (máy khác vừa dùng điểm) → tải lại để hiện mức tối đa đúng
   }
 }
+// In (F4): đơn ĐÃ lưu → in ngay; CHƯA lưu → lưu rồi in. Mở cửa sổ in NGAY lúc bấm (còn trong thao tác của người dùng) rồi mới chờ lưu,
+// nếu không trình duyệt sẽ chặn popup vì đã qua bước chờ mạng. Lưu lỗi (thiếu SĐT/SP…) thì đóng cửa sổ, thông báo lỗi như bấm Lưu.
+async function _coPrint(){
+  if (typeof _croPrintOrder !== 'function'){ _coNote('Chưa có chức năng in (thiếu js/99-d-crm-orders.js).'); return; }
+  var blocked = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.';
+  if (_co.saved){ if (!_croPrintOrder(_co.saved)) _coNote(blocked); return; }
+  if (_co.busy) return;
+  var w = null; try { w = window.open('', '_blank'); } catch(e){}
+  if (!w){ _coNote(blocked); return; }
+  await _coSave();
+  if (_co.saved) _croPrintOrder(_co.saved, w); else { try { w.close(); } catch(e){} }
+}
+// Báo lỗi nhỏ: form đang soạn có khung #co-msg; màn "Đã lưu đơn" thì dùng toast.
+function _coNote(msg){
+  if (document.getElementById('co-msg')){ _co.msg = msg; _co.msgOk = false; _coMsgRender(); }
+  else if (typeof toast === 'function') toast(msg);
+}
 function _coNew(){ _coLoy.phone = ''; _coLoy.data = null; _coLoy.err = ''; _coLoy.seq++; var keep = { saleName:_co.saleName, packerName:_co.packerName, careName:_co.careName, marketer:_co.marketer, source:_co.source, carrier:_co.carrier }; _co = Object.assign(_coBlank(), keep); _coPick.q = ''; _coRender(); }
 // ── Giao diện ──
 var _coInp = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--card,#fff);color:inherit';
@@ -702,6 +719,8 @@ function _coSummaryHtml(c){
 function _coSummary(){   // cập nhật số tiền KHÔNG dựng lại form (giữ nguyên ô đang gõ)
   _coPromoSync(); _coCodeWarn();
   var c = _coCalc(_coNow()), box = document.getElementById('co-sum'); if (box) box.innerHTML = _coSummaryHtml(c);
+  var isum = document.getElementById('co-itemsum');   // như clip POS: "Số mẫu mã: 1 · Số lượng SP: 1" (mẫu mã = số sản phẩm khác nhau, theo mã hoặc tên)
+  if (isum){ var kinds = {}; (_co.items || []).forEach(function(it){ var k = String(it.code || it.name || '').trim().toLowerCase(); if (k) kinds[k] = 1; }); isum.textContent = (_co.items || []).length ? 'Số mẫu mã: ' + Object.keys(kinds).length + ' · Số lượng SP: ' + c.qty : ''; }
   c.lines.forEach(function(l, i){ var el = document.getElementById('co-line-' + i); if (el) el.textContent = _coVnd(l.amount); });
   _coPromoResRender();
   var h = document.getElementById('co-disc-hint');
@@ -711,6 +730,7 @@ function _coMsgRender(){
   var m = document.getElementById('co-msg'); if (!m) return;
   m.style.display = _co.msg ? 'block' : 'none'; m.style.background = _co.msgOk ? '#eaf7ee' : '#fdecea'; m.style.color = _co.msgOk ? '#1e6b3a' : '#c0392b'; m.textContent = _co.msg || '';
   var b = document.getElementById('co-save'); if (b){ b.disabled = !!_co.busy; b.textContent = _co.busy ? '⏳ Đang lưu…' : '💾 Lưu đơn (F2)'; }
+  var pb = document.getElementById('co-print'); if (pb) pb.disabled = !!_co.busy;
 }
 function _coRender(keepFocus){
   var w = document.getElementById('xt-wrap-taodon'); if (!w) return;
@@ -722,7 +742,7 @@ function _coRender(keepFocus){
       '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b>' + ((Number(s.paid) || 0) > (Number(s.total) || 0) ? ' · <b style="color:#b9770e">⚠ Thừa ' + _coVnd((Number(s.paid) || 0) - (Number(s.total) || 0)) + '</b>' : '') + '</div>' +
       (s.pointsUsed > 0 ? '<div style="font-size:12px;margin-top:4px">🎖️ Đã dùng <b>' + s.pointsUsed + '</b> điểm (−' + _coVnd(s.pointsDiscount) + ')</div>' : '') + _coEarnSavedHtml() +
       '<div style="font-size:11px;color:var(--muted);margin:10px 0">Đơn nằm ở sheet "Đơn CRM" (đang chạy thử — chưa đẩy sang Pancake POS / DT Tổng; kho chỉ trừ khi admin đã bật trừ kho và đơn chuyển "Đã xác nhận").</div>' +
-      '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
+      '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button><button class="btn" onclick="_coPrint()">🖨 In đơn (F4)</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
     return;
   }
   var sec = function(t){ return '<div style="font-size:14px;font-weight:700;margin:14px 0 6px">' + t + '</div>'; };
@@ -736,7 +756,7 @@ function _coRender(keepFocus){
     '<input id="co-pick-q" type="text" placeholder="🔍 Tìm sản phẩm trong bảng giá (không cần dấu)…" value="' + _coEsc(_coPick.q) + '" oninput="_coPickQ(this.value)" onfocus="_coCatLoad()" style="' + _coInp + ';margin-bottom:6px">' +
     '<div id="co-pick-res"></div><div id="co-cmb" style="margin-bottom:6px"></div>' +
     '<div id="co-items">' + (_co.items.length ? _co.items.map(_coItemRow).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;border:1px dashed var(--border);border-radius:8px;text-align:center">Chưa có sản phẩm — tìm ở trên và bấm vào sản phẩm để thêm.</div>') + '</div>' +
-    '<div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button>' +
+    '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button>' +
     '<div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:14px 0 2px"><span style="font-size:14px;font-weight:700">📦 Nhận hàng</span>' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +
@@ -756,14 +776,17 @@ function _coRender(keepFocus){
     '<div id="co-sum"></div></div>' +
     '<div id="co-msg" style="display:none;font-size:12px;font-weight:600;border-radius:6px;padding:8px;margin-top:8px"></div>' +
     '<button id="co-save" class="btn primary" onclick="_coSave()" style="width:100%;margin-top:8px;padding:10px;font-size:14px">💾 Lưu đơn (F2)</button>' +
+    '<button id="co-print" class="btn" onclick="_coPrint()" style="width:100%;margin-top:6px">🖨 Lưu & in (F4)</button>' +
     '<button class="btn sm" onclick="if(confirm(\'Xoá hết nội dung đơn đang soạn?\'))_coNew()" style="width:100%;margin-top:6px">Làm lại từ đầu</button>' +
     '</div></div></div>';
   _coSummary(); _coMsgRender(); _coPickRender(); _coLoyRender(); _coPromoRender(); _coCmbRender();
 }
 document.addEventListener('keydown', function(e){
-  if (e.key !== 'F2') return;
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'F2' && e.key !== 'F4')) return;   // Alt+F4 = đóng cửa sổ: KHÔNG chặn
   var p = document.getElementById('tab-taodon');
-  if (!p || p.style.display === 'none' || !document.getElementById('co-save')) return;
-  e.preventDefault(); _coSave();
+  if (!p || p.style.display === 'none') return;
+  if (e.key === 'F2'){ if (!document.getElementById('co-save')) return; e.preventDefault(); _coSave(); return; }
+  if (!document.getElementById('co-save') && !_co.saved) return;   // F4: đang soạn (có nút Lưu) hoặc vừa lưu xong
+  e.preventDefault(); _coPrint();
 });
 registerExtraTab('taodon', '➕ Tạo đơn', function(){ _coRender(); _coCatLoad(); _coPromoLoad(); _coAddrLoad(_coAddrKey()); });

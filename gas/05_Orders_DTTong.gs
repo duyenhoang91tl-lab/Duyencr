@@ -943,7 +943,7 @@ function _makeTeamResolver_(unassigned) {
 // Nho TRONG 1 LAN CHAY (30 s) — moi noi goi _expandSaleFilterWithPancakeAliases_ theo TUNG TEN (B co loc sale: aliasMemoB_ ~60 ten; _saleWantedFn_; _tbTeam_ ~30 nguoi) khong con doc lai Users/tag moi lan
 // (_userAliasGroups_ doc sheet Users + Settings ~0,5 s/lan — do 30/11: _tbTeam_ 15,3 s). Xoa nho khi ghi Settings / PancakeMap / SaleDirectory (_aliasSrcMemoClear_). Web app + trigger = moi request 1 global moi nen khong cu qua request khac.
 var _aliasSrcMemo_ = null;
-function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; }
+function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; _pkTrIdx_ = null; }
 function _expandAliasSources_() {
   if (_aliasSrcMemo_ && Date.now() - _aliasSrcMemo_.t < 30000) return _aliasSrcMemo_.v;
   var pkMap = {}, grp = {}, dirList = [];

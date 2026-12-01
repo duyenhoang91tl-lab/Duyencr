@@ -281,10 +281,20 @@ function doPostCore_(e) {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de luu tru don cu.' });
       return jsonOut_(archiveOldOrders_({ months: data.months, which: data.which, dryRun: data.dryRun !== false }));
     }
+    // ── GHI DON CHIA QUAY vao tab QUẦY T<thang> cua file ke toan (xem ghiDonChiaQuayKeToan_). Can adminKey; dryRun mac dinh true ──
+    if (action === 'ghiQuayKeToan') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de ghi vao file ke toan.' });
+      return jsonOut_(ghiDonChiaQuayKeToan_({ dryRun: data.dryRun !== false, dateFrom: data.dateFrom, dateTo: data.dateTo, max: data.max }));
+    }
     // ── SUPABASE (buoc 2c): day CareData len Supabase theo lo (dryRun mac dinh true, resume bang con tro). Can adminKey ──
     if (action === 'sbBackfillCare') {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbBackfillCare_({ dryRun: data.dryRun, reset: data.reset }));
+    }
+    // ── SUPABASE (S2c): bat/tat ban sao tinh san donPhones (thay cho chay sbBlobDonBat/Tat trong Editor). Can adminKey ──
+    if (action === 'sbBlobSet') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobSet_(data.on === true || data.on === 'true' || data.on === 1 || data.on === '1'));
     }
     // ── SUPABASE (buoc 3a): doi che do off/write/read; sua cac SDT dirty. Can adminKey ──
     if (action === 'sbSetMode' || action === 'sbResyncCare') {

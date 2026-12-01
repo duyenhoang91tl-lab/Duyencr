@@ -50,7 +50,8 @@ const GAS = 'https://script.google.com/macros/s/AKFAKE/exec', W = 'https://crm.e
   reset(); rpcHttp = 404; r = await go('action=donPhones&token=' + T); viaGas(r, 'chua ap schema muc 10 (404)');
   reset(); sbFail = true; r = await go('action=donPhones&token=' + T); viaGas(r, 'loi mang toi Supabase');
   reset(); r = await go('action=donPhones&token=' + T, Object.assign({}, env, { SB_BLOB: '0' })); viaGas(r, 'SB_BLOB=0'); ok(sb().length === 0, 'SB_BLOB=0: khong cham Supabase');
-  reset(); const e2 = Object.assign({}, env); delete e2.SB_BLOB; r = await go('action=donPhones&token=' + T, e2); viaGas(r, 'khong dat SB_BLOB (mac dinh TAT)');
+  reset(); const e2 = Object.assign({}, env); delete e2.SB_BLOB; r = await go('action=donPhones&token=' + T, e2); ok(r.headers.get('x-crm-cache') === 'NATIVE-BLOB', 'khong dat SB_BLOB: MAC DINH dung duong Supabase');
+  reset(); body = 'null'; r = await go('action=donPhones&token=' + T, e2); viaGas(r, 'mac dinh bat nhung chua co ban sao (null) — chua bat nut trong CRM');
   for (const miss of ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'SESS_SECRET']) { reset(); const e3 = Object.assign({}, env); delete e3[miss]; r = await go('action=donPhones&token=' + T, e3); viaGas(r, 'thieu ' + miss); ok(sb().length === 0, 'thieu ' + miss + ': khong cham Supabase'); }
   reset(); r = await go('action=donPhones'); viaGas(r, 'khong co token');
   reset(); r = await go('action=donPhones&token=' + TX); viaGas(r, 'token het han');

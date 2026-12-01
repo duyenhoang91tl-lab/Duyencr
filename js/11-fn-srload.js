@@ -51,6 +51,7 @@ async function _srLoad(useCache){
     var _lastErrB = _srState.lastFetchError;   // loi cua chinh B (request store chay song song cung ghi lastFetchError nen chup lai ngay khi B xong)
     var dStoreB = await _pStoreB;
     if (dStoreB && dStoreB.ok !== false && !dStoreB.error) _srState.dataBStore = dStoreB;
+    else if (_wantStoreB && typeof toast === 'function') toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im
     _srState.lastFetchError = _srState.dataB ? '' : _lastErrB;   // B co du lieu thi khong hien loi cua store; B hong thi giu dung loi cua B
   } else if (_srState.sub === 'C') {
     // C tính theo Pos = tính 2 kỳ (mỗi kỳ chạy Báo cáo B, chậm): bắn 2 request SONG SONG để backend tính + cache từng kỳ, rồi mới lấy kết quả (1 request nối tiếp 2 kỳ vượt 55s → treo "Đang tải").
@@ -1416,12 +1417,30 @@ function _srPosAdjustBlockHtml_(a){
   return h;
 }
 // Thẻ KPI Báo cáo B khi có lọc Sale = tổng phần các sale được chọn (cùng nguồn với bảng Theo Sale). Hàm THUẦN: tools/test-b-kpi-sale-filter.js.
-function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator){
-  var base = { orders: d.totalOrders || 0, giaTri: d.totalGiaTri || 0, cod: d.totalCod || 0 };
+function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator, storeExtra){   // storeExtra (TUỲ CHỌN): tiền chia quầy đã cộng vào các dòng Sale — không lọc Sale thì cộng thêm vào tổng Pos (trước đây thẻ KPI bỏ sót)
+  var base = { orders: d.totalOrders || 0, giaTri: (d.totalGiaTri || 0) + (Number(storeExtra) || 0), cod: d.totalCod || 0 };
   if (!sel || !sel.length || byCreator) return base;
   var rows = _srKeepSelectedSales_(mergedRows || [], sel);
   if (!rows.length) return base;
   return { orders: base.orders, giaTri: rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0), cod: rows.reduce(function(a, r){ return a + (r.cod || 0); }, 0) };
+}
+// Dòng báo TRẠNG THÁI ô \"Chia quầy\" ngay trên số liệu B (Duyên 2026-12-01: \"tích rồi mà số y như chưa tích — đã chia chưa?\"): luôn nói rõ ĐÃ CỘNG bao nhiêu hay VÌ SAO chưa cộng.
+function _srChiaQuayTra_(){
+  var el = document.getElementById('sr-cq-tra-in'), out = document.getElementById('sr-cq-tra-out'); if (!el || !out) return;
+  if (!_srState.dataBStore){ out.innerHTML = '<span style="color:#b91c1c">Chưa có dữ liệu đơn chia quầy (không tải được hoặc đang lọc Nguồn/Marketer/…) nên chưa dò được.</span>'; return; }
+  var res = _srChiaQuayTraSdt_(_srState.dataBStore, el.value, _srState.dateFrom, _srState.dateTo);
+  out.innerHTML = res.length ? res.map(function(r){ return '<div style=\"margin-top:6px\"><b>SĐT …'+esc(r.phone)+'</b><br>'+r.lines.map(esc).join('<br>').replace(/ /g,' ')+'</div>'; }).join('') : '<i>Nhập 1 hay nhiều SĐT (cách nhau dấu cách/phẩy) rồi bấm Dò.</i>';
+}
+function _srChiaQuayNoteHtml_(merged){
+  if (!_srState.bChiaQuay) return '';
+  var tra = '<div style=\"margin-top:6px\"><input id=\"sr-cq-tra-in\" class=\"sr-input\" style=\"min-width:260px\" placeholder=\"🔎 Dò SĐT chia quầy (vd 0396116789, 972269139)\" onkeydown=\"if(event.key===\'Enter\')_srChiaQuayTra_()\"> <button class=\"btn sm\" onclick=\"_srChiaQuayTra_()\">Dò</button><div id=\"sr-cq-tra-out\" style=\"margin-top:4px;font-size:12px\"></div></div>';
+  var box = function(bg, bd, txt){ return '<div style=\"background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px\">🏪 <b>Chia quầy:</b> '+txt+tra+'</div>'; };
+  if (typeof _srStoreForBOk_ === 'function' && !_srStoreForBOk_()) return box('#fef3c7', '#f59e0b', 'đã tích nhưng <b>CHƯA cộng</b> vì đang lọc Nguồn / Marketer / Sản phẩm / Tình trạng CS / KH / Zalo / Nick (đơn quầy không có các trường này). Bỏ các bộ lọc đó rồi bấm Lọc.');
+  var st = _srState.dataBStore;
+  if (!st) return box('#fee2e2', '#ef4444', 'đã tích nhưng <b>KHÔNG tải được</b> đơn chia quầy (Báo cáo L) — số bên dưới CHỈ có Pos. Bấm Lọc lại; nếu vẫn lỗi gửi Claude xem log.');
+  var t = st.totals || {}, n = (merged && merged.storeOrders) || 0, tot = (merged && merged.storeTotal) || 0;
+  if (!(tot > 0)) return box('#fef3c7', '#f59e0b', 'đã tải dữ liệu nhưng <b>không có khoản chia quầy nào để cộng</b> trong kỳ (khách qua CH: '+fmt(t.dongHen||0)+' dòng · có đơn Pos: '+fmt(t.dongCoDon||0)+' · bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'). Xem Báo cáo L để biết từng dòng bị bỏ vì sao.');
+  return box('#dcfce7', '#16a34a', 'đã cộng <b>+'+_srMoney(tot)+'</b> ('+fmt(n)+' lượt chia, phần Sale '+(st.sharePct||30)+'%) vào doanh thu Sale/Team'+((_srState.bSale||[]).length ? '' : ' và thẻ Tổng giá trị')+'. Bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'.');
 }
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
@@ -1430,10 +1449,10 @@ function _srRenderB(d){
   // NGUYÊN NHÂN GỐC lệch (vd ngocNB2003saleoff 120.527.000 vs 113.812.000): backend giữ nguyên đơn có sale đó nên totalGiaTri/totalCod là cả đơn,
   // còn bySale chia theo frac cho đơn bán chung. Số đơn giữ nguyên (đơn đếm đủ cho từng sale). Không lọc Sale -> giữ nguyên số backend.
   var bSaleMerged_ = _srMergeStoreIntoBySale_(d.bySale||[], (typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_()) ? _srState.dataBStore : null);   // Pos + phần Sale 30% đơn quầy (Báo cáo L)
-  var kpi_ = _srBKpiForSaleFilter_(d, bSaleMerged_.rows, _srState.bSale, _srState.byCreator);
+  var kpi_ = _srBKpiForSaleFilter_(d, bSaleMerged_.rows, _srState.bSale, _srState.byCreator, bSaleMerged_.storeTotal);
   var bTb = kpi_.orders ? Math.round(kpi_.giaTri/kpi_.orders) : 0;
   var pAdj = d.posAdjust || null;   // Chốt tháng Pos: GAS giữ doanh thu CHUẨN, chỉ trả thêm phần trừ hoàn/hủy tháng trước (gas_v13.js applyPosMonthAdjustToReportB_) → hiện ở khối riêng dưới bảng Theo Sale
-  var html = _srPosAdjustBannerHtml_(pAdj) + '<div class="kpi-grid" style="margin-bottom:16px">' +
+  var html = _srPosAdjustBannerHtml_(pAdj) + _srChiaQuayNoteHtml_(bSaleMerged_) + '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+fmt(d.totalOrders)+'</div><div class="kpi-label"><b>Số lượng đơn</b></div></div>' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+_srMoney(kpi_.giaTri)+'</div><div class="kpi-label"><b>Tổng giá trị đơn hàng sau giảm giá</b></div></div>' +
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(bTb)+'</div><div class="kpi-label">Trung bình đơn</div></div>' +
@@ -2469,6 +2488,36 @@ function _moreRowsBtn_(key, shown, total, cols, rerenderFn){
 function _moreRowsShow_(key, total, rerenderFn){
   _moreRows_[key] = Math.min(total, _moreRowsLimit_(key) + _MORE_ROWS_PAGE_);
   if (typeof window[rerenderFn] === 'function') window[rerenderFn]();
+}
+// ── CHÂN PHÂN TRANG DÙNG CHUNG (kiểu clip: "1–20 trên 26 · Dòng / trang · « ‹ Trang x / y › »") ──
+// Cho bảng chi tiết có lọc/tìm (Công việc…): mỗi bảng 1 key riêng; đổi bộ lọc thì gọi _pgReset_(key) để về trang 1.
+// KHÔNG dùng cho bảng Danh sách KH chính (đã cuộn ảo riêng) và tab Đơn CRM (có chân trang riêng trong js/99-d-crm-orders.js).
+var _PG_SIZES_ = [10, 20, 50, 100], _pg_ = {};
+function _pgState_(key){ return _pg_[key] || (_pg_[key] = { page: 1, size: 20 }); }
+function _pgReset_(key){ if (_pg_[key]) _pg_[key].page = 1; }
+function _pgInfo_(total, page, size){
+  total = Math.max(0, Math.floor(Number(total) || 0)); size = Number(size); if (_PG_SIZES_.indexOf(size) < 0) size = 20;
+  var pages = Math.max(1, Math.ceil(total / size)); page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+  return { size: size, pages: pages, page: page, from: total ? (page - 1) * size + 1 : 0, to: Math.min(total, page * size), total: total };
+}
+// Cắt danh sách theo trang hiện tại của key → { items, info }
+function _pgSlice_(key, list){
+  var st = _pgState_(key), info = _pgInfo_(list.length, st.page, st.size); st.page = info.page;
+  return { items: list.slice(info.from - 1, info.to), info: info };
+}
+function _pgGo_(key, n, rerenderFn){ _pgState_(key).page = Math.max(1, Math.floor(Number(n) || 1)); if (typeof window[rerenderFn] === 'function') window[rerenderFn](); }
+function _pgSize_(key, v, rerenderFn){ var st = _pgState_(key); st.size = _PG_SIZES_.indexOf(Number(v)) > -1 ? Number(v) : 20; st.page = 1; if (typeof window[rerenderFn] === 'function') window[rerenderFn](); }
+// HTML chân trang; cols>0 → bọc trong <tr><td colspan> để chèn cuối <tbody>
+function _pgBarHtml_(key, info, rerenderFn, unit, cols){
+  if (!info.total) return '';
+  var nav = function(label, to, off, title){ return '<button class="btn sm" title="' + title + '" onclick="_pgGo_(\'' + key + '\',' + to + ',\'' + rerenderFn + '\')"' + (off ? ' disabled' : '') + '>' + label + '</button>'; };
+  var bar = '<div class="pg-bar" style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:8px 2px;font-size:12px;color:var(--muted)">' +
+    '<span>' + info.from + '–' + info.to + ' trên ' + info.total + ' ' + unit + '</span>' +
+    '<span>Dòng / trang <select onchange="_pgSize_(\'' + key + '\',this.value,\'' + rerenderFn + '\')" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px">' +
+      _PG_SIZES_.map(function(n){ return '<option value="' + n + '"' + (n === info.size ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></span>' +
+    '<span style="display:inline-flex;gap:4px;align-items:center">' + nav('«', 1, info.page <= 1, 'Trang đầu') + nav('‹', info.page - 1, info.page <= 1, 'Trang trước') +
+      '<span style="padding:0 6px">Trang <b>' + info.page + '</b> / ' + info.pages + '</span>' + nav('›', info.page + 1, info.page >= info.pages, 'Trang sau') + nav('»', info.pages, info.page >= info.pages, 'Trang cuối') + '</span></div>';
+  return cols ? '<tr><td colspan="' + cols + '" style="padding:0">' + bar + '</td></tr>' : bar;
 }
 // Báo cáo D: phần nội dung tách riêng (HTML GIỮ NGUYÊN so với bản cũ) để vẽ qua khuôn uiReportFrame_ (js/76).
 function _srRenderD_(d){

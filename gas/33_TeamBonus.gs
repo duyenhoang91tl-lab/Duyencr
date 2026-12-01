@@ -205,7 +205,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
-  } finally { _identityMemoOn_ = false; _identityMemo_ = null; }
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; _pkTrIdx_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];
@@ -260,6 +260,9 @@ function teamBonusReport_(p, acc) {
     rewards: rewards, penalties: pen, totals: totalList, note: 'Thuong tinh tren don goc Base (ngay tao), khong tinh theo Pos. Tuan tinh vao thang chua Chu nhat; ngay/tuan/thang chua ket thuc chi hien tam tinh, chua cong vao tien thuong.' };
 }
 function teamBonusDoGet_(action, p) {
+  // 2026-12-01: Thuong doi Sale KHONG di qua doGetCore_ nen chua duoc huong bo nho tam bao cao: moi lan tinh Ty le chot (thang + tung tuan) lai doc Settings / Users / PancakePageMap
+  // tu dau (~40 luot doc tren du lieu gia). Bao cao chi DOC nen doc moi sheet cau hinh 1 lan / request, nhu cac bao cao A-G. Goi y phat / ghi nhat ky phat giu nhu cu.
+  if (action === 'teamBonusReport' && typeof _RPT_MEMO_ !== 'undefined' && !_RPT_MEMO_) return _rptMemoRun_(function () { return teamBonusDoGet_(action, p); });
   try {
     var acc = _tbAccess_(p && p.token); if (!acc.ok) return jsonOut_(acc);
     // DUYEN 17/11: muc "Thuong phat doi Sale Online + Van phong" CHI ADMIN thay — sale (ke ca nguoi duoc thuong), quan ly, truong team, viewer deu KHONG xem.
