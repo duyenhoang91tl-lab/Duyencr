@@ -1,0 +1,88 @@
+// Test LOI doi soat CRM <-> ke toan (js/102-kt-recon-core.js). Chay: node tools/test-kt-recon.js
+// Du lieu GIA LAP (khong dung file ke toan that). Co "mutation": pha 4 cho trong ma nguon, test PHAI do.
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const SRC = fs.readFileSync(__dirname + '/../js/102-kt-recon-core.js', 'utf8');
+function load(src){ const ctx = {}; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx; }
+
+function suite(ctx){
+  // ---- ma / khoa ----
+  assert.strictEqual(ctx.ktKey_('NG102T10/202'), 'NG102T10');                       // go cut nam
+  assert.strictEqual(ctx.ktKey_('1346T10 + BH442T10/2026/5160'), '1346T10');          // ma dau tien
+  assert.strictEqual(ctx.ktKey_('1343T10/2026\nGHEP DON BH'), '1343T10');
+  assert.strictEqual(ctx.ktKey_('M44756'), 'M44756');                                 // ma quay
+  assert.strictEqual(ctx.ktKey_('khong co ma'), '');
+  assert.strictEqual(ctx.ktKey_('765T10/2026'), ctx.ktKey_('765t10'));                // khong phan biet hoa/thuong/nam
+  assert.deepStrictEqual(Array.from(ctx.ktSales_('anh1, bich2, Dang giao hang')), ['anh1', 'bich2']);   // cum trang thai co dau cach bi loai
+  assert.deepStrictEqual(Array.from(ctx.ktSales_('NguyenXoan, ')), ['NguyenXoan']);
+  assert.strictEqual(ctx.ktNum_('1.234.567'), 1234567); assert.strictEqual(ctx.ktNum_(5700000), 5700000); assert.strictEqual(ctx.ktNum_(null), 0);
+
+  // ---- workbook gia lap ----
+  const H_LED = ['The', null, null, null, null, null, null, null, 'Ghi chú nội bộ', 'Nguồn đơn', 'Giá trị đơn hàng sau giảm giá', null, null, null, null, null, null, 'Tên sale ', 'TỔNG '];
+  const led = (the, note, val, extra) => [the, null, null, null, null, null, null, null, note, 'FB', val, null, null, null, null, null, null].concat(extra || []);
+  const sheets = [
+    { name: 'Trang_tính1', rows: [[null], H_LED.map((x, i) => i === 0 ? 'Thẻ' : x),
+      led('a1', '1T10/2026', 1000000, ['a1', 1500000]),                    // khop
+      led('a1', '765T10/2026', 5700000, ['b2', 3000000]),                  // KT tach 2 dong
+      led('a1', '765T10/2026', 6033000),
+      led('b2', '3T10/2026', 2000000),                                     // lech gia tri (CRM 1.5tr)
+      led('a1, b2', '4T10/2026', 1000000),                                 // lech sale (CRM chi a1)
+      led('a1', '5T10/2026', 700000),                                      // chi KT
+      led('b2', 'M444', 800000),                                           // ma quay, chi KT
+      led('b2', '', 216000),                                               // khong co ma
+      led('b2', 'NG102T10/202', 300000)] },                                // go cut nam, khop voi NG102T10/2026
+    { name: 'ĐƠN PT', rows: [['STT', 'Thẻ', 'Mã đơn hàng', 'Ghi chú nội bộ', 'Giá trị đơn hàng sau giảm giá', 'Ngày tạo đơn', 'Trạng thái', 'Khách hàng', 'Số điện thoại'],
+      [1, 'a1', 'M1', '1T10/2026', 1000000, '02/10/2026', 'Mới', 'K1', '0901'], [2, 'a1', 'M2', '6T10/2026', 900000, '03/10/2026', 'Mới', 'K2', '0902'],
+      [3, 'b2', 'M3', '3T10/2026', 2000000, '31/10/2026', 'Đã nhận', 'K3', '0903']] },
+    { name: 'ĐƠN MP', rows: [['STT', 'Thẻ', 'Mã đơn hàng', 'Ghi chú nội bộ', 'Giá trị đơn hàng sau giảm giá', 'Ngày tạo đơn'], [1, 'x', 391, '343', 500000, '30/10/2026']] },
+    { name: 'đơn huỷ', rows: [['Sale', 'bán', null, null, null, null, 'Mã bộ đếm', 'Kênh bán', 'DTHU HUỶ'], ['a1', null, null, null, null, null, '9T09/2026', 'Zalo', 100000]] },
+  ];
+  const kt = ctx.ktParseWorkbook_(sheets);
+  assert.strictEqual(kt.ledger.length, 9); assert.strictEqual(kt.pos.length, 3); assert.strictEqual(kt.mp.length, 1); assert.strictEqual(kt.cancel.length, 1);
+  assert.strictEqual(kt.dateFrom, '2026-10-02'); assert.strictEqual(kt.dateTo, '2026-10-31');
+  assert.strictEqual(kt.saleTotals.length, 2);
+
+  const crm = [
+    { ghiChu: '1T10/2026', giaTriSauGiam: 1000000, theSale: 'a1', ngayTaoDon: '02/10/2026' },
+    { ghiChu: '765T10/2026', giaTriSauGiam: 99, giaTriPos: 11733000, theSale: 'a1' },        // gia Pos goc (giaTriPos) moi dung de so, khong phai gia bao cao
+    { ghiChu: '3T10/2026', giaTriSauGiam: 1500000, theSale: 'b2' },
+    { ghiChu: '4T10/2026', giaTriSauGiam: 1000000, theSale: 'a1' },
+    { ghiChu: '7T10/2026', giaTriSauGiam: 400000, theSale: 'a1' },                           // chi CRM
+    { ghiChu: 'NG102T10/2026', giaTriSauGiam: 300000, theSale: 'b2' },
+    { ghiChu: '8T10/2026', giaTriSauGiam: 700000, theSale: 'a1' },                           // KT go sai ma 5T10 -> goi y ghep (cung tien + sale)
+  ];
+  const r = ctx.ktReconcile_(kt, crm, [{ name: 'a1', giaTri: 123 }]);
+  const st = k => (r.rows.find(x => x.key === k) || {}).status;
+  assert.strictEqual(st('1T10'), 'KHOP');
+  assert.strictEqual(st('765T10'), 'KHOP');                 // KT tach 2 dong, CRM 1 dong: gop theo ma roi so tong
+  assert.strictEqual(st('3T10'), 'LECH_GIA_TRI'); assert.strictEqual(r.rows.find(x => x.key === '3T10').diff, 500000);
+  assert.strictEqual(st('4T10'), 'LECH_SALE');
+  assert.strictEqual(st('5T10'), 'CHI_KT'); assert.strictEqual(st('M444'), 'CHI_KT');
+  assert.strictEqual(st('7T10'), 'CHI_CRM');
+  assert.strictEqual(st('NG102T10'), 'KHOP');               // go cut nam van khop
+  assert.strictEqual(r.cnt.khop, 3); assert.strictEqual(r.cnt.chiKT, 2); assert.strictEqual(r.cnt.chiCRM, 2); assert.strictEqual(r.cnt.lechGiaTri, 1); assert.strictEqual(r.cnt.lechSale, 1);
+  assert.strictEqual(r.ktNoKey.length, 1); assert.strictEqual(r.tot.ktNoKeyValue, 216000);
+  assert.strictEqual(r.suggest.length, 1); assert.strictEqual(r.suggest[0].ktKey, '5T10'); assert.strictEqual(r.suggest[0].crmKey, '8T10');
+  assert.strictEqual(r.skipped.length, 1); assert.strictEqual(r.skipped[0].key, '6T10');      // Pos goc co, so chot khong co
+  assert.strictEqual(r.tot.mpRows, 1); assert.strictEqual(r.tot.cancelValue, 100000);
+  // theo sale: chia deu theo the; KT tinh lai phai bang dung o TONG ke toan ghi san (a1 1500000? khong - gia lap khong dung tong that, chi kiem co du lieu)
+  const a1 = r.bySale.find(x => x.sale === 'a1'); assert.ok(a1 && a1.crmReport === 123 && a1.ktChot === 1500000);
+  const both = ctx.ktReconcile_(ctx.ktParseWorkbook_([sheets[0]]), [], []);       // chi co so chot, CRM rong
+  assert.strictEqual(both.cnt.chiKT, both.rows.length);
+  return true;
+}
+suite(load(SRC)); console.log('✅ test-kt-recon: lõi đạt');
+
+// ---- MUTATION: pha code, test PHAI do ----
+const muts = [
+  ['khong gop theo ma (ghi de thay vi cong)', s => s.replace('g.value += Number(it.value) || 0;', 'g.value = Number(it.value) || 0;')],
+  ['khong bo nam khoi khoa', s => s.replace("return String(c).replace(/\\/\\d{2,4}$/, '');", 'return String(c);')],
+  ['sai so cho phep qua rong', s => s.replace('var KT_TOL_ = 1;', 'var KT_TOL_ = 1e9;')],
+  ['so voi gia bao cao thay vi gia Pos goc', s => s.replace('(o.giaTriPos != null) ? Number(o.giaTriPos) : Number(o.giaTriSauGiam)', 'Number(o.giaTriSauGiam)')],
+];
+let bad = 0;
+muts.forEach(([name, f]) => {
+  const m = f(SRC); if (m === SRC) { console.log('❌ mutation không áp dụng được:', name); bad++; return; }
+  let caught = false; try { suite(load(m)); } catch (e) { caught = true; }
+  console.log(caught ? '✅ bắt được' : '❌ KHÔNG bắt được', '—', name); if (!caught) bad++;
+});
+process.exit(bad ? 1 : 0);

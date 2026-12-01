@@ -504,6 +504,7 @@
             <div id="pk-img-body" style="display:none">
               <input type="text" id="pk-img-q" placeholder="Gõ tên sản phẩm (VD: tỷ hưu, nhẫn, charm) — có thể bỏ trống các mục dưới" autocomplete="off" />
               <div id="pk-img-dyn"></div>
+              <div id="pk-img-lib"></div>
             </div>
             <div id="pk-tpl-body" style="display:none">
               <div id="pk-tpl-row">
@@ -3437,7 +3438,20 @@
     });
   }
 
+  // Khối "📚 Thư viện sản phẩm" (ai-thuvien.js): vẽ theo tên sản phẩm đang chọn, SAU khi renderImgDyn_ chốt xong lựa chọn.
+  const _pkPlibCall_ = (type, payload) => new Promise((resolve, reject) => safeSendMessage_({ type, payload }, (resp) => {
+    if (resp?.ok) resolve(resp.data); else reject(new Error(resp?.error || PK_API_ERR));
+  }));
+  const _pkPlibApi_ = {
+    product: (q) => _pkPlibCall_('GET_PLIB_PRODUCT', { q }),
+    image: (id, w) => _pkPlibCall_('GET_PLIB_IMAGE', { id, w }),
+  };
+  function syncImgLib_() {
+    AiPlib.show(panelEl.querySelector('#pk-img-lib'), AiPlib.pairs(_imgFlatItems || [], _imgBld.ten), _pkPlibApi_);
+  }
+
   function renderImgDyn_() {
+    if (typeof AiPlib !== 'undefined') Promise.resolve().then(syncImgLib_);
     const dyn = panelEl.querySelector('#pk-img-dyn');
     if (!dyn || _imgFlatLoading) return; // dang co thong bao loading roi, khong ghi de
     const items = _imgFlatItems || [];

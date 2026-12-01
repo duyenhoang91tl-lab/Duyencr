@@ -40,4 +40,13 @@ ok(m.list.length === 1 && m.list[0].revenue === 100, 'buildTeamMetrics_ 3 tham s
 // xemThoiGianOrgOverview chay tay (bo qua cache)
 const t = vm.runInContext('xemThoiGianOrgOverview()', ctx);
 ok(t && typeof t.total === 'number', 'xemThoiGianOrgOverview tra timing');
+// Thang truoc: 2026-12-01 -> 2026-11-01..2026-11-30 (thang 30 ngay); dau nam 2027-01-15 -> 2026-12-01..2026-12-31
+const seen = [];
+vm.runInContext("orgOverview_ = (function(orig) { return function(p) { __calls.push('ORG ' + p.from + '..' + p.to); return orig(p); }; })(orgOverview_);", ctx);
+vm.runInContext("_vnYmd_ = function() { return '2026-12-01'; };", ctx);
+vm.runInContext('xemThoiGianOrgOverviewThangTruoc()', ctx);
+ok(vm.runInContext('__calls', ctx).indexOf('ORG 2026-11-01..2026-11-30') >= 0, 'thang truoc cua 12/2026 = 01..30/11/2026: ' + JSON.stringify(vm.runInContext('__calls', ctx)));
+vm.runInContext("_vnYmd_ = function() { return '2027-01-15'; };", ctx);
+vm.runInContext('xemThoiGianOrgOverviewThangTruoc()', ctx);
+ok(vm.runInContext('__calls', ctx).indexOf('ORG 2026-12-01..2026-12-31') >= 0, 'thang truoc cua 01/2027 = 01..31/12/2026');
 console.log('ALL ORG-TIMING TESTS PASSED');

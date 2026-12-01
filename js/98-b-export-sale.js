@@ -62,6 +62,13 @@ function _srBxSummaryRows_(list, info, titleLine){
   rows.push([], ['Cách đọc: "Số đơn / Giá trị" lấy đúng bảng "Theo Sale" của Báo cáo B (tiền chia đều cho số sale trên đơn). Sheet chi tiết liệt kê từng đơn × sale để đối chiếu; cột "Dòng trong sheet Pos" + "Ghi chú đơn" để dò lại đơn gốc.']);
   return rows;
 }
+// Sheet "Đối soát" GIÀU CỘT cho 1 hoặc nhiều sale (Duyên 2026-12-01): + trạng thái Pos/Base, mã bộ đếm Pos (cột R) / Base (cột U), danh sách sale chia, đơn quầy + doanh thu quầy.
+// NGUYÊN NHÂN GỐC: sheet chi tiết cũ (allocRows) không có các cột trên nên sale không tự dò được đơn. Hàm dựng: _srBPerSaleSheets_ (js/63). Trả null nếu hàm đó chưa nạp (giữ hành vi cũ).
+function _srBxRich_(dB, storeData, names, priv){
+  if (typeof _srBPerSaleSheets_ !== 'function') return null;
+  var r = _srBPerSaleSheets_(dB, storeData || null, { sales: names, perSaleSheets: false, private: !!priv });
+  return { rows: r.sheets[1].rows, sum: r.sheets[0].rows, widths: r.sheets[1].widths };
+}
 // KẾ HOẠCH XUẤT: trả về mảng file [{ file, sheets:[{name, rows, widths}] }]
 //   opts.mode  : 'team'  = 1 file: Tổng hợp theo sale + 1 sheet Chi tiết chung của các sale được chọn (cả team)
 //                'sheets'= 1 file: Tổng hợp + mỗi sale 1 sheet chi tiết
@@ -69,6 +76,7 @@ function _srBxSummaryRows_(list, info, titleLine){
 //   opts.names : tên sale được chọn (rỗng = tất cả sale có trong dữ liệu)
 //   opts.label : nhãn đặt tên (vd tên team) — chỉ dùng cho tên file / tiêu đề
 //   opts.info  : { dateFrom, dateTo, filters[], at }
+//   opts.rich  : (TUỲ CHỌN) true = sheet chi tiết dùng _srBxRich_ (thêm cột Base/Pos/quầy); opts.storeData = dữ liệu Báo cáo L (chỉ khi đã tích Chia quầy)
 // Trả thêm plan.missing = true nếu máy chủ chưa trả phần chia chính xác theo sale (xem _srBuildExportB_).
 function _srBxPlan_(dB, opts){
   opts = opts || {};
@@ -86,16 +94,23 @@ function _srBxPlan_(dB, opts){
       var webOk = rows.length ? Math.abs(_srBxR2_(rows.reduce(function(s, r){ return s + (Number(r[_SRBX_COL_.val]) || 0); }, 0)) - _srBxR2_(x.giaTri)) < 1 : true;
       sum.push([], [webOk ? '✅ KHỚP: tổng các dòng chi tiết = giá trị trên bảng "Theo Sale" (sai số < 1đ)' : '⚠ LỆCH giữa tổng chi tiết và bảng "Theo Sale" — báo admin kiểm tra']);
       var used = {};
-      files.push({ file: _srBxFileName_(['DoanhThuB', x.name, range]), sale: x.name, sheets: [
-        { name: _srBxSheetName_('Tổng quan', used), rows: sum, widths: [48, 14, 30, 18] },
-        { name: _srBxSheetName_('Chi tiết đơn', used), rows: _srBxDetailSheetRows_(xb, rows), widths: _SRBX_DETAIL_WIDTHS_ }] });
+      var rich = opts.rich ? _srBxRich_(dB, opts.storeData, [x.name], opts.private) : null;
+      var sh = [{ name: _srBxSheetName_('Tổng quan', used), rows: sum, widths: [48, 14, 30, 18] }];
+      if (rich){ sh.push({ name: _srBxSheetName_('Đối soát đơn', used), rows: rich.rows, widths: rich.widths, filter: true }, { name: _srBxSheetName_('Pos + quầy', used), rows: rich.sum, widths: [30, 18, 20, 18, 12, 12] }); }
+      else sh.push({ name: _srBxSheetName_('Chi tiết đơn', used), rows: _srBxDetailSheetRows_(xb, rows), widths: _SRBX_DETAIL_WIDTHS_ });
+      files.push({ file: _srBxFileName_(['DoanhThuB', x.name, range]), sale: x.name, sheets: sh });
     });
   } else {
     var used2 = {}, sheets = [{ name: _srBxSheetName_('Tổng hợp', used2), rows: _srBxSummaryRows_(chosen, info, 'DOANH THU BÁO CÁO B (Pos)' + (label ? ' — ' + label : ' — cả team')), widths: [48, 14, 30, 18] }];
     if (mode === 'sheets'){
-      chosen.forEach(function(x){ sheets.push({ name: _srBxSheetName_(x.name, used2), rows: _srBxDetailSheetRows_(xb, _srBxAllocOf_(xb, [x.name])), widths: _SRBX_DETAIL_WIDTHS_ }); });
+      chosen.forEach(function(x){
+        var rich = opts.rich ? _srBxRich_(dB, opts.storeData, [x.name], opts.private) : null;
+        sheets.push(rich ? { name: _srBxSheetName_(x.name, used2), rows: rich.rows, widths: rich.widths, filter: true } : { name: _srBxSheetName_(x.name, used2), rows: _srBxDetailSheetRows_(xb, _srBxAllocOf_(xb, [x.name])), widths: _SRBX_DETAIL_WIDTHS_ });
+      });
     } else {
-      sheets.push({ name: _srBxSheetName_('Chi tiết chia theo Sale', used2), rows: _srBxDetailSheetRows_(xb, _srBxAllocOf_(xb, chosen.map(function(x){ return x.name; }))), widths: _SRBX_DETAIL_WIDTHS_ });
+      var richAll = opts.rich ? _srBxRich_(dB, opts.storeData, chosen.map(function(x){ return x.name; }), opts.private) : null;
+      if (richAll){ sheets.push({ name: _srBxSheetName_('Pos + quầy theo Sale', used2), rows: richAll.sum, widths: [30, 18, 20, 18, 12, 12] }, { name: _srBxSheetName_('Đối soát đơn', used2), rows: richAll.rows, widths: richAll.widths, filter: true }); }
+      else sheets.push({ name: _srBxSheetName_('Chi tiết chia theo Sale', used2), rows: _srBxDetailSheetRows_(xb, _srBxAllocOf_(xb, chosen.map(function(x){ return x.name; }))), widths: _SRBX_DETAIL_WIDTHS_ });
     }
     files.push({ file: _srBxFileName_(['DoanhThuB', label || (mode === 'sheets' ? 'TungSale' : 'CaTeam'), range]), sale: '', sheets: sheets });
   }

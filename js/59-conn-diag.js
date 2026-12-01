@@ -27,16 +27,61 @@ function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.cl
 var _gsSetQ = {};
 function _gsSetParse_(url, o) {
   try {
-    if (o && (o.signal || o._noBatch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
+    if (o && (o.signal || o._noBatch || o._noPrefetch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
     var m = url.match(/^([^?#]*)\?([^#]*)$/); if (!m) return null;
-    var key = null, act = null, other = [], ps = m[2].split('&');
+    var key = null, keysRaw = null, act = null, other = [], ps = m[2].split('&');
     for (var i = 0; i < ps.length; i++) {
       var kv = ps[i].split('='), k = kv[0], v = kv.slice(1).join('=');
-      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (ps[i]) other.push(ps[i]);
+      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (k === 'keys') keysRaw = v; else if (ps[i]) other.push(ps[i]);
+    }
+    if (act === 'getSettings' && keysRaw !== null) {
+      var ks = keysRaw.split(',').map(function (x) { return decodeURIComponent(x || ''); });
+      if (!ks.length || ks.length > 30 || ks.some(function (x) { return !/^[A-Za-z0-9_.\-]{1,80}$/.test(x); })) return null;
+      return { base: m[1], other: other.join('&'), key: ks[0], keys: ks, multi: true };
     }
     if (act !== 'getSetting' || !key || !/^[A-Za-z0-9_.\-]{1,80}$/.test(key)) return null;
-    return { base: m[1], other: other.join('&'), key: key };
+    return { base: m[1], other: other.join('&'), key: key, keys: [key], multi: false };
   } catch (e) { return null; }
+}
+
+// NẠP TRƯỚC CÀI ĐẶT TĨNH (1/12/2026): lần đầu có ai đọc cài đặt → lấy LUÔN ~30 khóa cấu hình tĩnh trong 1 lệnh getSettings, các lần đọc sau (getSetting/getSettings) trả từ bộ nhớ 60 s, không gọi Apps Script nữa.
+// NGUYÊN NHÂN GỐC: số đo 1/12 cho thấy lúc mở app vẫn ~12 lệnh getSetting/getSettings LẺ trải ra trong 20 s (các hàm khởi tạo gọi nối đuôi nên gộp 40 ms không bắt được), mỗi lệnh Apps Script 3–5 s;
+// chúng tranh chỗ nên kéo users 9,5 s, todayTasks 8,7 s, roleConfig 8,6 s, orders 7,7 s. CHỈ khóa cấu hình ít đổi (danh sách dưới) — KHÔNG có khóa trạng thái đổi liên tục (chotOrders_, csLeaveH_, csLeave, autoAssignState,
+// assignReportManual_, csKhMap, orderSaleOverride, pancakeTagOverride, filter preset của người dùng…). Ghi cài đặt (POST setSetting…) xóa sạch bộ nhớ; nạp trước lỗi → đường cũ (gộp 40 ms/gọi riêng).
+var _GS_PF_KEYS = ['khStatusTree', 'closeRateThresholds', 'goldUnitAmount', 'customFields', 'individualRates', 'saleChannels', 'channelCommissionRates', 'bonusPrograms', 'nickZaloList', 'hiddenChannels',
+  'hiddenSales', 'fieldLabelCS', 'fieldLabelKH', 'fieldLabelZalo', 'zaloStatusOpts', 'zaloPhoneFieldLocked', 'zaloPhoneSaleCanAdd', 'fuStart', 'fuSources', 'fuOffDays', 'hmCycle', 'hmIdle', 'tierConfig',
+  'promoConfig', 'bizRules', 'reportsConfig', 'deptList', 'saleDepts', 'saleChannelPeriods', 'salePersonTags'];
+var _GS_PF_SET = {}; _GS_PF_KEYS.forEach(function (k) { _GS_PF_SET[k] = 1; });
+var _GS_PF_TTL = 60000, _gsSetCache = {}, _gsSetPf = null;
+function _gsSetFresh_(k) { var c = _gsSetCache[k]; return !!c && Date.now() - c.t < _GS_PF_TTL; }
+function _gsSetBust_() { _gsSetCache = {}; _gsSetPf = null; }
+function _gsSetBuild_(sk) {
+  if (!sk.multi) { var v = _gsSetCache[sk.key].v; return new Response(JSON.stringify({ value: v }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+  var vals = {}; sk.keys.forEach(function (k) { vals[k] = _gsSetCache[k].v; });
+  return new Response(JSON.stringify({ values: vals }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+function _gsSetPrefetch_(sk) {
+  if (_gsSetPf && Date.now() - _gsSetPf.t < _GS_PF_TTL) return _gsSetPf.p;
+  var url = sk.base + '?action=getSettings&keys=' + _GS_PF_KEYS.map(encodeURIComponent).join(',') + (sk.other ? '&' + sk.other : '');
+  var pf = { t: Date.now(), p: null };
+  pf.p = window.fetch(url, { redirect: 'follow', _noBatch: true, _noPrefetch: true }).then(function (r) {
+    if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+    return r.json();
+  }).then(function (d) {
+    if (!d || typeof d.values !== 'object' || d.values === null || d.error) throw new Error('khong co values');
+    var now = Date.now(); _GS_PF_KEYS.forEach(function (k) { _gsSetCache[k] = { v: d.values[k] === undefined ? null : d.values[k], t: now }; });
+    return true;
+  }).catch(function () { if (_gsSetPf === pf) _gsSetPf = null; return false; });
+  _gsSetPf = pf; return pf.p;
+}
+function _gsSetViaPrefetch_(sk, u, o) {
+  var serve = function () { return sk.keys.every(_gsSetFresh_) ? Promise.resolve(_gsSetBuild_(sk)) : null; };
+  var hit = serve(); if (hit) return hit;
+  return _gsSetPrefetch_(sk).then(function (okp) {
+    var r2 = okp ? serve() : null; if (r2) return r2;
+    var o2 = {}; try { for (var k in (o || {})) o2[k] = o[k]; } catch (e) {} o2._noBatch = true; o2._noPrefetch = true;   // nạp trước lỗi → gọi như cũ
+    return window.fetch(u, o2);
+  });
 }
 function _gsSetEnqueue_(sk, u, o) {
   var gk = sk.base + '?' + sk.other, q = _gsSetQ[gk];
@@ -72,7 +117,10 @@ function _gsSetFlush_(gk) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     _wkMaybeRecover_();
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
-    var sk = _gsSetParse_(url, o); if (sk) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
+    if (o && o.body && /"action"\s*:\s*"(set|save|update|delete|add)[A-Za-z]*Setting/i.test(String(o.body))) _gsSetBust_();   // ghi cài đặt → bỏ bộ nhớ nạp trước
+    var sk = _gsSetParse_(url, o);
+    if (sk && typeof Response === 'function' && sk.keys.every(function (k) { return _GS_PF_SET[k]; })) return _gsSetViaPrefetch_(sk, u, o);   // toàn khóa cấu hình tĩnh → bộ nhớ nạp trước
+    if (sk && !sk.multi) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
     if (_gsEarly.length < 45) _gsEarly.push(rec);

@@ -38,3 +38,14 @@ Duyên có thư mục Drive "Hình ảnh theo File Giá" (id mặc định `PLIB
 - **Điều kiện chạy** (hiện đã thỏa: tài khoản chạy script chính là chủ thư mục Drive — Duyên xác nhận 26/11/2026): tài khoản Google chạy Apps Script PHẢI có quyền xem thư mục gốc (không thì báo lỗi kèm email cần chia sẻ, quyền Người xem). Ảnh hiện cho nhân viên qua thumbnail Drive nên cần tệp chia sẻ dạng "ai có link" (hoặc nhân viên đăng nhập Google có quyền).
 - **Giới hạn 50 ảnh** chỉ áp cho ảnh TẢI LÊN CRM; thư mục Drive hiện tối đa 200 ảnh.
 - Bẫy test: mảng trả từ code chạy trong `vm` khác prototype → `deepStrictEqual` fail dù giống nhau, so bằng `JSON.stringify`. Cấu trúc thật của thư mục Drive CHƯA được xem (cần đăng nhập) — quét 3 cấp để chịu được "Nhóm / Sản phẩm" lẫn "Nhóm / Sản phẩm / Chất liệu".
+
+## Thư viện cho extension Pancake / Zalo AI (Duyên chốt 30/11/2026: KHÔNG cần đăng nhập, gồm cả nội dung tư vấn)
+| action | GET | trả về / ràng buộc |
+|---|---|---|
+| plibProduct | `q=[[tên SP, tên thương mại],...]` (≤5) | `products[{key,name,info,images[{id,name,src:'crm'\|'drive'}],more}]`, ≤60 ảnh/SP; ảnh CRM trước, rồi ảnh thư mục Drive (gắn tay thắng, không thì trùng tên, ≤3 thư mục). Lỗi Drive → `srcError`, vẫn trả ảnh CRM + nội dung |
+| plibImage | `id=&w=100..1600` | byte base64; **chỉ** ảnh thuộc thư viện (dòng `ThuVienSP` chưa xoá hoặc tệp trong cây gốc), còn lại `FORBIDDEN`. Ưu tiên ảnh thu nhỏ của Drive, lỗi thì tệp gốc ≤3MB |
+
+- Khớp tên ở đường này làm trên SERVER (`_plibSrcFoldersFor_`) — đổi quy tắc khớp ở `js/94` thì sửa cả hàm này.
+- Cây thư mục cache 30 phút (khoá `plibxScan_`), thư mục mới trên Drive có thể trễ tới 30 phút.
+- Đánh đổi đã báo Duyên: ai biết URL GAS (nằm trong repo công khai) đều đọc được ảnh + nội dung tư vấn. Muốn khoá lại thì thêm kiểm token ở `plibExtGet_` và đăng nhập trong extension.
+
