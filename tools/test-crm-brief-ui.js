@@ -27,7 +27,7 @@ const settings = { crmOrderEntryUsers: 'minh' };
 gas._sessUser_ = () => tokenUser; gas.readUsers_ = () => USERS; gas.getSetting_ = k => settings[k] || '';
 
 // ── Trình duyệt giả ──
-const els = { 'xt-wrap-crmbriefs': { innerHTML: '' }, 'dm-msg': { innerHTML: '' }, 'dm-list': { innerHTML: '' } };
+const els = { 'xt-wrap-crmbriefs': { innerHTML: '' }, 'dm-msg': { innerHTML: '' }, 'dm-warn': { innerHTML: '' }, 'dm-list': { innerHTML: '' } };
 const posts = [], toasts = []; let lose = 0, confirmAnswer = true, asked = 0, tab = null;
 const web = { console, Date, JSON, Math, Object, Array, String, Number, RegExp, encodeURIComponent, isFinite,
   gsUrl: 'https://gas/exec', currentUser: { role: 'cs' }, _authAccount: { username: 'hoa' },
@@ -76,6 +76,10 @@ const fill = o => Object.keys(o).forEach(k => run(`_dmSet(${JSON.stringify(k)}, 
   fill({ custName: 'Lê Thu', address: '12 Lê Lợi, Hải Phòng', productInfo: 'Vòng vàng 10k size 15', classification: 'Cọc trước' });
   const el = { value: '14500000đ' }; web.__el = el; run('_dmMoney(__el, "totalNoShip")'); ok(el.value === '14.500.000' && run('_dm.form.totalNoShip') === '14500000', 'ô tiền tự chấm hàng nghìn: ' + el.value);
   const n1 = posts.length; await run('_dmSave(true)'); ok(posts.length === n1 && /Cọc trước thì phải nhập/.test(els['dm-msg'].innerHTML), 'cọc trước chưa nhập tiền cọc → chặn');
+  ok(run('_dmWarnHtml()') === '', 'chưa thừa tiền thì không cảnh báo');
+  fill({ deposit: '15000000', shipFee: '40000' }); ok(/Thừa 460\.000đ/.test(els['dm-warn'].innerHTML), 'chuyển nhiều hơn tổng + ship → cảnh báo số thừa ngay khi gõ: ' + els['dm-warn'].innerHTML);
+  fill({ classification: 'Thanh toán toàn bộ', deposit: '5000000' }); ok(/mới ghi đã chuyển 5\.000\.000đ/.test(els['dm-warn'].innerHTML), 'toàn bộ mà chuyển thiếu → nhắc');
+  fill({ classification: 'Cọc trước', shipFee: '' }); ok(els['dm-warn'].innerHTML === '', 'hết sai thì mất cảnh báo');
   fill({ deposit: '5000000' }); run('_dmSetAtt("handsize", "https://x/a.jpg\\n\\n  https://x/b.jpg ")'); run('_dmSetAtt("product", "javascript:alert(1)")');
   await run('_dmSave(true)'); await tick(); await tick();
   let b = briefs()[0];
