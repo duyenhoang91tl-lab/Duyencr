@@ -1,3 +1,9 @@
+## 2026-12-01 (phiên Claude — xemGhiOnlKeToan: 31 ĐƠN SẼ GHI NHƯNG THIẾU KÊNH Ở MỌI DÒNG) — XONG (GAS tự deploy; CHƯA ghi thật)
+- Log 13:45: sẽ ghi 31 đơn Pos (mã đã đọc đúng sau sửa trước), 8 đơn bỏ vì "mã đã có trong file kế toán" (vd 117T11+NG39T11 — KT đã ghi, khớp ảnh tab onl T11). NHƯNG cột Kênh = "?" ở TẤT CẢ dòng.
+- NGUYÊN NHÂN GỐC: cột Kênh của đơn Base (`ghepBase[].kenh`) chỉ được đọc khi `buildSalesReportB_` chạy với `withBaseProduct=true` (`_readBaseRowsByCounterCodes_`); `ghiDonChiaOnlKeToan_` gọi không bật cờ này ⇒ kenh luôn undefined.
+- ✅ Bật `withBaseProduct` khi gọi. 🧪 test-acct-onl-write: kiểm cờ được truyền + mutation bỏ cờ → bị bắt (20 ca xanh).
+- ➡️ VIỆC KẾ TIẾP: Duyên chạy lại `xemGhiOnlKeToan` (sau deploy-gas xanh): cột Kênh phải ra tên (Page HT3, Fb Phạm Thu Hiền, Tiktok…); đối chiếu vài đơn với tab onl T11; ưng → `ghiOnlKeToan`. Lưu ý các đơn có ĐƠN BASE CÙNG SALE (vd ninhnga99 x2) vẫn ghi 2 dòng như mẫu KT. Sau đó mới gắn onl vào trigger tự động.
+
 ## 2026-12-01 (phiên Claude — SỬA xemGhiOnlKeToan: LUÔN BÁO "KHÔNG CÓ MÃ BỘ ĐẾM") — XONG (GAS tự deploy; CHƯA ghi thật)
 - Duyên chạy `xemGhiOnlKeToan` (13:38): 0 đơn sẽ ghi, ~38 đơn bị bỏ "không có mã bộ đếm" dù cột R Pos có mã (vd M49380). Tab đọc ok: onl T10 (dòng cuối 17), onl T11 (31), ONL T12 (3).
 - NGUYÊN NHÂN GỐC: `_acctOnlPlan_` lấy mã từ `o.ghepCodes`, nhưng `buildSalesReportB_` KHÔNG trả field đó ra `rb.orders` (chỉ dùng nội bộ) ⇒ mã luôn rỗng. Test cũ tự bơm `ghepCodes` nên không bắt được. Nay mã = `ghepBase[].ma` (bỏ trùng), thiếu thì cột R Pos (`maBoDem`); `maBoDem` cũng dùng chống trùng. Test KHÔNG còn bơm ghepCodes (đúng dữ liệu thật) + ca M49380 + ca maBoDem đã có ở tab.

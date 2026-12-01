@@ -28,12 +28,13 @@ function scenario(transform, orders) {
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, Utilities: { formatDate: () => '01/12/2026 12:00' },
     PropertiesService: svc(), UrlFetchApp: svc(), Session: svc(), DriveApp: svc(), DocumentApp: svc(), ContentService: svc(), HtmlService: svc(), MailApp: svc(), Logger: { log() {} } };
   vm.createContext(ctx); vm.runInContext(SRC, ctx, { filename: 'gas_v13.js' });
-  ctx.buildSalesReportB_ = () => ({ ok: true, orders });
+  ctx.buildSalesReportB_ = (f) => { ctx.lastFilters = f; return { ok: true, orders }; };
   return { ctx, onl };
 }
 function run(transform, orders, dry) { const s = scenario(transform, orders); return Object.assign(s, { r: s.ctx.ghiDonChiaOnlKeToan_({ dryRun: dry, dateFrom: '2026-11-01', dateTo: '2026-12-01' }) }); }
 
 let s = run(null, [ORD()], true);
+ok(s.ctx.lastFilters && s.ctx.lastFilters.withBaseProduct === true, 'goi Bao cao B voi withBaseProduct=true (de co cot Kenh cua don Base)');
 ok(s.r.ok && s.r.items.length === 1 && s.r.items[0].rows.length === 2, 'dry-run: 1 don Pos gop 2 Base -> 2 dong');
 ok(s.onl.vals[2][1] === '', 'dry-run KHONG ghi gi vao tab');
 s = run(null, [ORD()], false);
@@ -58,6 +59,7 @@ const again = scenario(null, [ORD()]); again.ctx.ghiDonChiaOnlKeToan_({ dryRun: 
 const r2 = again.ctx.ghiDonChiaOnlKeToan_({ dryRun: false, dateFrom: '2026-11-01', dateTo: '2026-12-01' });
 ok(r2.written === 0 && again.onl.vals[4][1] === '', 'chay lai lan 2 khong ghi trung');
 
+ok(run(src => { const o = src.replace('fB.withBaseProduct = true;', ''); if (o === src) throw new Error('mutation khong khop'); return o; }, [ORD()], true).ctx.lastFilters.withBaseProduct !== true, 'MUTATION bo withBaseProduct -> bi bat');
 const mut = (name, f, t) => { const rr = run(src => { const o = f(src); if (o === src) throw new Error('mutation khong khop: ' + name); return o; }, t, true); return rr.r; };
 ok(mut('bo chong trung', x => x.replace('if (dup.length) return skip(', 'if (false) return skip('), [ORD({ ghepBase: [mk('NG91T11', 'Page HT3', 'a', 5000), mk('NG134T11/2026', 'x', 'b', 90)] })]).items.length === 1, 'MUTATION bo chong trung -> test tren se do');
 ok(mut('bo loc dieuChinh', x => x.replace("if (o.dieuChinh !== 'base') return;", ''), [ORD({ dieuChinh: 'acct' })]).items.length === 1, 'MUTATION bo loc dieuChinh -> bi bat');

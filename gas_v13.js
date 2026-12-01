@@ -20530,7 +20530,9 @@ function ghiDonChiaOnlKeToan_(opts) {
       Object.keys(info.codes).forEach(function(c) { known.codes[c] = true; }); Object.keys(info.noYear).forEach(function(c) { known.noYear[c] = true; });
       if (mo) { tabs[mo] = info; shByMonth[mo] = sh; }
     });
-    var rb = buildSalesReportB_(_splitFilters_(from, to, []));
+    // NGUYEN NHAN GOC 31/31 don bi thieu Kenh (log 01/12 13:45): cot Kenh cua don Base chi duoc doc khi withBaseProduct=true (_readBaseRowsByCounterCodes_) ma luc truoc khong bat.
+    var fB = _splitFilters_(from, to, []); fB.withBaseProduct = true;
+    var rb = buildSalesReportB_(fB);
     if (!rb || rb.error) { res.ok = false; res.error = (rb && rb.error) || 'Không lấy được Báo cáo B'; return res; }
     var plan = _acctOnlPlan_(rb.orders || [], tabs, known, { max: opts.max });
     res.skipped = plan.skipped; res.items = plan.items;
