@@ -1,5 +1,14 @@
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG Ô SĐT GHI 2 SỐ: BƯỚC 2 WEB B/L/EXCEL) — XONG (web, Ctrl+F5)
 - Phiên khác đã xong BƯỚC 1 (GAS): `_storePhones_` tách ô nhiều SĐT, `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào → phần chia vào doanh thu Sale (Báo cáo B, L) + tab QUẦY file kế toán. Doanh thu B lấy từ `credits` do GAS tính nên khách 2 SĐT đã được cộng khi tích "Chia quầy".
+## 2026-12-01 (phiên Claude — `orgOverview` 524: ĐÃ CÓ SỐ ĐO ĐẦU TIÊN, ĐANG ĐO THÁNG ĐẦY ĐỦ)
+- 📊 SỐ ĐO Duyên gửi (`xemThoiGianOrgOverview`, kỳ **01/12..01/12 = 1 ngày**, 51 người): total **12.846 ms** = posMetrics 4.839 + kpiSale 548 + **kpiPancake 7.173 (56%)** + failedOrders 0 + careLeads 277. ⇒ bước chậm nhất = `buildKpiReport_` (KPI Pancake), kể cả khi chỉ lấy 1 ngày ⇒ có chi phí cố định (đọc/gộp cả sheet), không chỉ phụ thuộc số ngày.
+- ⚠️ Số này CHƯA phải kỳ gây 524 (01–29/11, >100 s). Đầu tháng "tháng này" chỉ có 1 ngày nên không tái hiện được.
+- ✅ XONG (bước 1): thêm hàm chạy tay `xemThoiGianOrgOverviewThangTruoc` (đo CẢ THÁNG TRƯỚC = đúng kỳ 524) + tách `_orgTimeRun_`; `xemThoiGianOrgOverview` giữ nguyên hành vi (tháng này). Test `tools/test-org-timing.js` thêm ca tháng trước (30/11, qua năm 31/12; mutation `Date.UTC(py,pm,0)`→`1` làm test đỏ). split-gas OK.
+- 🔄 ĐANG LÀM: chờ số đo tháng đầy đủ + chi tiết từng đoạn của KPI Pancake.
+- ⏳ **DUYÊN CẦN LÀM (2 hàm, Apps Script Editor → Run → gửi dòng Execution log):** (1) `xemThoiGianOrgOverviewThangTruoc` → dòng `timing(ms)=…`; (2) `xemThoiGianKpiPancake` → dòng `perf(ms tung doan)=…` (chia nhỏ 7,1 s thành docDonDtTong/vongLapDon/ngayCoPancake/bcTuongTac/bcSdt/bcTag…).
+- [ ] **BƯỚC KẾ TIẾP (khi có số):** tối ưu ĐÚNG đoạn chậm nhất của `buildKpiReport_` (ứng viên: `readAllOrders_` bị đọc lặp ở posMetrics_ và buildKpiReport_ → dùng chung bộ nhớ tạm `_rptMemoRun_`; `_pkTrackedDatesByPageAndSale_`/`buildPancake*Report_` đọc cả sheet). Mỗi lần sửa 1 file, test, push, cập nhật mục này.
+
+
 - ✅ BƯỚC 2 (web): trước đây web chỉ hiện/dò theo `r.phone` (= số ĐẦU) nên ô 2 số hiện thiếu và ô "Dò SĐT" không ra khi gõ số thứ 2. Nay `_srStorePhonesText_` (js/63) hiện đủ "số1 / số2" ở bảng L (js/11 qua `_srStPh_`), Excel L chi tiết, Excel B sheet "Chi tiết chia quầy", mô tả khoản chia; `_srChiaQuayTraSdt_` khớp theo BẤT KỲ số trong `r.phones` và ghi "SĐT: a / b". Test `tools/test-b-chia-quay-tra.js` thêm ca dòng 95 (0986921109 / 0979698511), mutation (chỉ khớp số đầu) → đỏ; test-recon-export nạp thêm 2 hàm mới (xanh).
 - ➡️ KẾ TIẾP: Duyên deploy-gas xanh → `xemGhiQuayKeToan` → `ghiQuayKeToan`; Ctrl+F5, tích Chia quầy, dò SĐT 979698511 / 986921109 xem phần chia; gửi ảnh 5 SĐT còn thiếu.
 
