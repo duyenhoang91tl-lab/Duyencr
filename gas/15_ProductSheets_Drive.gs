@@ -765,6 +765,89 @@ function orgOverviewWarm_(force) {
   try { _rptMemoRun_(function () { return orgOverview_({ from: from, to: today, refresh: '1' }); }); return 'warmed'; }
   finally { try { cache.remove('orgWarmRun'); } catch (e2) {} }
 }
+// ═══ BÁO CÁO B / F / G: CÙNG CƠ CHẾ "TRẢ NGAY SỐ GẦN NHẤT" (Duyên 30/11: "báo cáo B F G lỗi, quay tít") ═══
+// NGUYÊN NHÂN GỐC: F (saleKpiReport) KHÔNG có cache máy chủ nào nên lần nào cũng tính lại (đọc đơn nhiều tháng + KPI từng Sale); B và G (G gọi salesReportB kéo thêm 30 ngày Pos)
+// chỉ cache 120 s ⇒ mở sau 2 phút là chờ lâu, vượt 55 s của trình duyệt (G: 150 s) thì báo lỗi/quay mãi. Nay: mỗi lần tính xong lưu thêm bản "gần nhất" 6 giờ (L_<khoá>);
+// hết 120 s mà còn bản gần nhất → TRẢ NGAY (stale:true, staleAgeMin), trình duyệt tự gọi refresh=1 chạy nền (js/10 _srBgRefresh_); nhịp tim 5 phút làm nóng
+// MỖI LẦN 1 báo cáo (xoay vòng B → G → F, kỳ "Tháng này", bộ lọc mặc định) — tắt bằng Settings repWarm = 0.
+var REP_LAST_TTL_S_ = 21600;
+var REP_WARM_MIN_AGE_MS_ = 10 * 60 * 1000;
+function _repServe_(freshKey, refresh) {
+  if (refresh) return null;
+  var hit = _cacheGetBig_(freshKey);
+  if (hit) { try { var o = JSON.parse(hit); o.cached = true; return o; } catch (e1) {} }
+  var last = _cacheGetBig_('L_' + freshKey);
+  if (last) { try { var os = JSON.parse(last); os.cached = true; os.stale = true; os.staleAgeMin = os.generatedMs ? Math.max(0, Math.round((Date.now() - os.generatedMs) / 60000)) : null; return os; } catch (e2) {} }
+  return null;
+}
+function _repStore_(freshKey, obj, freshTtl) {
+  try { obj.generatedMs = Date.now(); var str = JSON.stringify(obj); _cachePutBig_(freshKey, str, freshTtl); _cachePutBig_('L_' + freshKey, str, REP_LAST_TTL_S_); } catch (e) {}
+}
+function _repLastAgeMs_(freshKey) {
+  var last = _cacheGetBig_('L_' + freshKey); if (!last) return null;
+  try { var o = JSON.parse(last); return o.generatedMs ? Date.now() - o.generatedMs : null; } catch (e) { return null; }
+}
+function _repSplit_(s) { return s ? String(s).split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : []; }
+function _reportBFilters_(pB) {
+  return { dateFrom: pB.dateFrom || '', dateTo: pB.dateTo || '',
+           sale: _repSplit_(pB.sale), nguon: _repSplit_(pB.nguon), marketer: _repSplit_(pB.marketer),
+           sanPham: pB.sanPham || '',
+           careStatus: _repSplit_(pB.careStatus), khStatus: _repSplit_(pB.khStatus),
+           zaloStatus: _repSplit_(pB.zaloStatus), nickZalo: pB.nickZalo || '',
+           withBaseProduct: true };   // Bao cao check nguoc Base can san pham + kenh cua tung don goc Base (Duyen 2026-11-09); co trong filters nen vao khoa cache luon
+}
+function _reportBKey_(fB) {
+  var snapB_ = _readPosSnapshots_();   // dau moc chot vao khoa cache: bam Chot/Chot lai la bang Theo Sale doi NGAY (khong doi het 120s cache cu)
+  return _reportCacheKey_('salesB6_' + Object.keys(snapB_).sort().map(function (k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);
+}
+function reportBCached_(fB, refresh) {
+  var cKeyB = _reportBKey_(fB), served = _repServe_(cKeyB, refresh);
+  if (served) return served;
+  var t0 = Date.now(), resB = buildSalesReportB_(fB), t1 = Date.now();
+  _repStore_(cKeyB, resB, 120);   // CacheService chi nhan <=100KB/gia tri nen luu theo cum (_cachePutBig_)
+  try { Logger.log('PERF salesReportB from=' + fB.dateFrom + ' to=' + fB.dateTo + ' buildMs=' + (t1 - t0) + ' totalMs=' + (Date.now() - t0) + ' orders=' + (resB.totalOrders || '')); } catch (eL) {}
+  return resB;
+}
+function _reportFFilters_(pF) {
+  return { dateFrom: pF.dateFrom || '', dateTo: pF.dateTo || '', dateField: pF.dateField || 'ngayTao',
+           sale: _repSplit_(pF.sale), kenh: _repSplit_(pF.kenh), sanPham: pF.sanPham || '', byCreator: false };
+}
+function _reportFKey_(fF) {
+  // F phu thuoc cau hinh KPI + phan loai doi => dau van tay vao khoa de doi cai dat la co hieu luc NGAY (khong doi het cache cu).
+  var raw = ''; try { raw = String(getSetting_('saleKpiConfig') || '') + '|' + String(getSetting_('saleChannels') || ''); } catch (e) {}
+  var h = 5381; for (var i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) | 0;
+  return _reportCacheKey_('kpiF1_x' + (h >>> 0) + '_', fF);
+}
+function reportFCached_(fF, refresh) {
+  var key = _reportFKey_(fF), served = _repServe_(key, refresh);
+  if (served) return served;
+  var t0 = Date.now(), res = buildSaleKpiReport_(fF);
+  _repStore_(key, res, 120);
+  try { Logger.log('PERF saleKpiReport from=' + fF.dateFrom + ' to=' + fF.dateTo + ' totalMs=' + (Date.now() - t0)); } catch (eL) {}
+  return res;
+}
+// Làm nóng 1 báo cáo mỗi lượt nhịp tim (xoay vòng B → G → F). Trả 'off' | 'fresh' | 'running' | 'B' | 'G' | 'F'.
+function reportsWarmTick_(force) {
+  try { if (String(getSetting_('repWarm') || '').trim() === '0') return 'off'; } catch (e0) {}
+  var today = _vnYmd_(new Date()), ym = today.substring(0, 7), from = ym + '-01', to = _tbMonthEnd_(ym);
+  var jobs = [
+    { name: 'B', key: function () { return _reportBKey_(_reportBFilters_({ dateFrom: from, dateTo: to })); }, run: function () { reportBCached_(_reportBFilters_({ dateFrom: from, dateTo: to }), true); } },
+    { name: 'G', key: function () { return _reportBKey_(_reportBFilters_({ dateFrom: from, dateTo: _tbYmdAdd_(to, 30) })); }, run: function () { reportBCached_(_reportBFilters_({ dateFrom: from, dateTo: _tbYmdAdd_(to, 30) }), true); } },
+    { name: 'F', key: function () { return _reportFKey_(_reportFFilters_({ dateFrom: from, dateTo: to })); }, run: function () { reportFCached_(_reportFFilters_({ dateFrom: from, dateTo: to }), true); } }
+  ];
+  var cache = CacheService.getScriptCache();
+  if (cache.get('repWarmRun')) return 'running';
+  var start = Number(cache.get('repWarmIdx') || 0) % jobs.length, pick = -1;
+  for (var n = 0; n < jobs.length; n++) {
+    var j = (start + n) % jobs.length, age = _repLastAgeMs_(jobs[j].key());
+    if (force || age === null || age >= REP_WARM_MIN_AGE_MS_) { pick = j; break; }
+  }
+  if (pick < 0) return 'fresh';
+  cache.put('repWarmRun', '1', 300);
+  try { jobs[pick].run(); cache.put('repWarmIdx', String((pick + 1) % jobs.length), 21600); return jobs[pick].name; }
+  finally { try { cache.remove('repWarmRun'); } catch (e2) {} }
+}
+function reportsWarmNow() { var r = reportsWarmTick_(true); Logger.log('reportsWarm: ' + r); return r; }
 // Chạy tay trong Apps Script Editor để làm nóng ngay (và xem kết quả trong Execution log).
 function orgOverviewWarmNow() { var r = orgOverviewWarm_(true); Logger.log('orgOverviewWarm: ' + r); return r; }
 function orgOverview_(p) {
