@@ -25,9 +25,9 @@
 
 ## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
 - ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
-- ✅ **ĐÃ XONG:** File 1–2 (d4d4490 đã lên main; test commit trên máy). File 3: cảnh báo khách chuyển khoản thừa / "toàn bộ" mà chuyển thiếu (không chặn) + gợi ý đủ mục ở ô thông tin đơn.
-- 🔧 **ĐANG LÀM:** File 4: gắn tab vào web.
-- ➡️ **BƯỚC KẾ TIẾP:** Gắn tab → nút "Lên đơn chuẩn" → chuông.
+- ✅ **ĐÃ XONG:** File 1–3 xong. File 4: tab "📝 Đơn mẫu" đã gắn vào web (nhóm Hồ sơ, trước "Tạo đơn"); tài khoản test bị ẩn tab này; đã thử trên trình duyệt (máy tính + điện thoại, backend thật + sheet giả). Người đang giới hạn tab riêng (perms) cần admin tick thêm tab.
+- 🔧 **ĐANG LÀM:** File 5: nút "Lên đơn chuẩn" (mở Tạo đơn điền sẵn).
+- ➡️ **BƯỚC KẾ TIẾP:** Lên đơn chuẩn → chuông bấm mở đơn mẫu. Chưa đẩy lên main từ File 2 (tin "tiếp" không kèm token). `test-sale-match` + `test-salematch` đang đỏ SẴN trên origin/main (3eece97), phiên này không sửa.
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.

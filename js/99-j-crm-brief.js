@@ -179,7 +179,7 @@ function _dmFormHtml(){
     _DM_CLASS.map(function(c){ return '<option' + (f.classification === c ? ' selected' : '') + '>' + _dmEsc(c) + '</option>'; }).join('') + '</select>', true) + _dmCash('Tiền khách đã chuyển / cọc (đ)', 'deposit'));
   h += _dmArea('Ghi chú đã thuyết phục khách chuyển khoản', 'persuasion', false, '', 2);
   h += '<div id="dm-warn">' + _dmWarnHtml() + '</div>';
-  h += '<div style="font-size:12px;font-weight:700">Đính kèm (dán link ảnh, mỗi dòng 1 link)</div>';
+  h += '<div style="font-size:12px;font-weight:700">Link ảnh đính kèm</div>';
   h += _dmRow(_DM_ATT.map(function(a){ return _dmLabel(a[1], '<textarea id="dm-a-' + a[0] + '" rows="2" placeholder="https://…" oninput="_dmSetAtt(\'' + a[0] + '\',this.value)" style="' + _dmInp + ';resize:vertical">' + _dmEsc(f.att[a[0]]) + '</textarea>'); }).join(''));
   h += _dmArea('Ghi chú khác', 'note', false, '', 2);
   h += '<div id="dm-msg">' + _dmMsgHtml() + '</div>';
@@ -244,9 +244,8 @@ function _dmHtml(){
   if (_dm.form) return _dmFormHtml();
   var all = (_dm.data && _dm.data.briefs) || [];
   var seg = function(s, t){ var n = all.filter(function(b){ return !s || b.status === s; }).length; return '<button class="btn sm' + (_dm.status === s ? ' primary' : '') + '" data-s="' + _dmEsc(s) + '" onclick="_dmFilter(this.dataset.s)">' + _dmEsc(t) + ' (' + n + ')</button>'; };
-  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><div style="font-size:18px;font-weight:700">📝 Đơn mẫu</div>' +
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="font-size:18px;font-weight:700">📝 Đơn mẫu</div>' +
     (_dmCanWrite() ? '<button class="btn primary sm" onclick="_dmNew()">+ Đơn mẫu mới</button>' : '') + '<button class="btn sm" onclick="_dmLoad()">↻ Làm mới</button></div>' +
-    '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Ghi thông tin khách đặt → bấm Chuyển tiếp → bộ phận lên đơn nhận chuông và lên đơn chuẩn.</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + seg('', 'Tất cả') + _DM_STATUS.map(function(s){ return seg(s, s); }).join('') + '</div>' +
     '<input type="text" placeholder="🔍 Tìm tên, SĐT, mã, sản phẩm…" value="' + _dmEsc(_dm.q) + '" oninput="_dmQ(this.value)" style="' + _dmInp + ';max-width:360px;margin-bottom:8px">' +
     '<div id="dm-msg" style="margin-bottom:6px">' + _dmMsgHtml() + '</div>' +
