@@ -3725,6 +3725,11 @@ function doGetCore_(e) {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbStatus_());
     }
+    // ── SUPABASE (S2c): xem ban sao tinh san donPhones (cong tac, tuoi, bytes, loi). Can adminKey ──
+    if (action === 'sbBlobStatus') {
+      if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobStatus_());
+    }
     // ── SUPABASE (buoc 2d): doi chieu CareData Sheet vs Supabase (&sample=1..300). Can adminKey ──
     if (action === 'sbCompareCare') {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
@@ -8912,6 +8917,11 @@ function doPostCore_(e) {
     if (action === 'sbBackfillCare') {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbBackfillCare_({ dryRun: data.dryRun, reset: data.reset }));
+    }
+    // ── SUPABASE (S2c): bat/tat ban sao tinh san donPhones (thay cho chay sbBlobDonBat/Tat trong Editor). Can adminKey ──
+    if (action === 'sbBlobSet') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobSet_(data.on === true || data.on === 'true' || data.on === 1 || data.on === '1'));
     }
     // ── SUPABASE (buoc 3a): doi che do off/write/read; sua cac SDT dirty. Can adminKey ──
     if (action === 'sbSetMode' || action === 'sbResyncCare') {
@@ -18008,18 +18018,38 @@ function sbPublishBlobGuarded_(gen0) {
   if (sbBlobGen_() !== gen0) return { ok: false, reason: 'don vua doi trong luc tinh -> bo, lan sau tinh lai' };
   return sbPublishBlob_(SB_BLOB_DON_KEY_, obj);
 }
-// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
-function sbBlobDonBat() {
-  PropertiesService.getScriptProperties().setProperty('SB_BLOB_DON', 'on');
-  Logger.log(JSON.stringify(sbBlobTick_(true)));
+// Trang thai ban sao donPhones (cho giao dien CRM / Execution log): cong tac, so the he, loi gan nhat, dong sb_blob (ok, bytes, tuoi).
+function sbBlobStatus_() {
+  var o = { on: sbBlobOn_(), gen: sbBlobGen_(), err: PropertiesService.getScriptProperties().getProperty('SB_BLOB_ERR') || null, configured: !!sbCfg_().ok, row: null };
+  if (!o.configured) return o;
+  try {
+    var r = sb_('GET', 'sb_blob?key=in.(' + SB_BLOB_DON_KEY_ + ',acl)&select=key,ok,n_bytes,updated_at').json || [];
+    var age = function (x) { return x ? Math.max(0, Math.round((Date.now() - Date.parse(x.updated_at || '')) / 1000)) : null; };
+    r.forEach(function (x) { if (x && x.key === SB_BLOB_DON_KEY_) o.row = x; else if (x && x.key === 'acl') o.acl = x; });
+    if (o.row) o.ageSec = age(o.row);
+    if (o.acl) o.aclAgeSec = age(o.acl);   // Worker chi tra donPhones khi co ban quyen 'acl' con tuoi (sbPublishAcl_)
+  } catch (e) { o.rowErr = String(e && e.message || e).slice(0, 200); }   // vi du chua ap schema muc 10
+  return o;
 }
-function sbBlobDonTat() {
-  var pr = PropertiesService.getScriptProperties(), was = sbBlobOn_();
+// Bat/tat tu web (can adminKey, xem action sbBlobSet) hoac tu Editor. Bat = dat cong tac + tinh va ghi NGAY 1 ban (mat ~7s).
+// Tat = huy ban sao (Worker ve GAS ngay) roi tat cong tac.
+function sbBlobSet_(on) {
+  var pr = PropertiesService.getScriptProperties(), t0 = Date.now();
+  if (on) {
+    pr.setProperty('SB_BLOB_DON', 'on');
+    var aclRes; try { aclRes = sbPublishAcl_(); } catch (eA) { aclRes = { ok: false, reason: String(eA && eA.message || eA).slice(0, 200) }; }   // Worker can ban quyen 'acl' moi duoc tra donPhones
+    var res = sbBlobTick_(true);
+    return { on: true, publish: res, acl: aclRes, ms: Date.now() - t0, status: sbBlobStatus_() };
+  }
+  var was = sbBlobOn_();
   pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat
   sbBlobDrop_(SB_BLOB_DON_KEY_);
   pr.setProperty('SB_BLOB_DON', 'off');
-  Logger.log(JSON.stringify({ tat: true, truocDo: was }));
+  return { on: false, truocDo: was, status: sbBlobStatus_() };
 }
+// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
+function sbBlobDonBat() { Logger.log(JSON.stringify(sbBlobSet_(true))); }
+function sbBlobDonTat() { Logger.log(JSON.stringify(sbBlobSet_(false))); }
 
 // ── DANH SACH QUYEN CHO WORKER (2026-11-30, sb_blob key 'acl') ──
 // NGUYEN NHAN GOC: Worker doc thang Supabase chi kiem token, khong biet vai tro/pham vi nen tra ban DAY DU cho ca tai khoan test va nguoi bi gioi han pham vi.
