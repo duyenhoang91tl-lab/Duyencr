@@ -156,6 +156,8 @@ function _tbCloseFor_(dtRows, from, to, memberOf, active) {
 function _tbTierFor_(tiers, v) { var hit = null; (tiers || []).forEach(function (t) { if (v >= t.min) hit = t; }); return hit; }
 // Phan THUONG (cache 10 phut; thang da qua cache lau hon). Nhat ky phat doc truc tiep, khong qua cache.
 function _tbComputeRewards_(month, cfg) {
+  _identityMemoOn_ = true; _identityMemo_ = null;   // bo nho danh tinh CHI trong luc tinh thuong doi (khong ghi cau hinh o giua); tat o finally ke ca khi loi
+  try {
   var today = _vnYmd_(new Date()), from = month + '-01', mEnd = _tbMonthEnd_(month), to = mEnd < today ? mEnd : today;
   var _pf = { t0: Date.now() };   // perf: moc TICH LUY ms (xem xemThoiGianTeamBonus)
   var team = _tbTeam_(); _pf.doiSale = Date.now() - _pf.t0;
@@ -203,6 +205,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];

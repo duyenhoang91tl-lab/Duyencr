@@ -24,7 +24,7 @@ var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơ
 var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1, kenhFlow: 1 };
-var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1 };
+var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1, kenhAdvance: 1 };
 // Tep dinh kem (hinh chuyen khoan, tai lieu, anh trong binh luan): luu folder Drive 'CRM_DonKenh' (hoac Script Property KENH_FOLDER_ID), chia se 'ai co link xem' giong thu vien anh.
 var KENH_FILE_MAX_BYTES_ = 6 * 1024 * 1024, KENH_FILE_SLOTS_ = { transferImages: 'hình chuyển khoản', attachments: 'tài liệu' }, KENH_MAX_FILES_ = 20;
 var KENH_FILE_MIME_ = /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/(pdf|msword|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)))$/;
@@ -204,7 +204,8 @@ function kenhDoGet_(action, p) {
       if (!o) return jsonOut_({ ok: false, error: 'Khong tim thay don.' });
       var acc = _kenhAccess_(a.user, sc, o, all.tasks.rows); if (!acc.see) return jsonOut_({ ok: false, error: 'Khong co quyen xem don nay.', code: 'FORBIDDEN' });
       var cm = all.cmts.rows.filter(function (c) { return c.orderId === id; }); cm.sort(function (x, y) { return x.at - y.at; });
-      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_,
+      var nxS = _kenhNextStage_(String(o.stage || KENH_STAGES_[0])), canAdv = false; try { canAdv = !!nxS && _kenhCanAdvance_(a.user, o, acc, all, kenhFlowRead_()); } catch (eA) {}
+      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_, nextStage: nxS, canAdvance: canAdv,
         log: all.log.rows.filter(function (l) { return l.orderId === id; }).map(function (l) { return { stage: l.stage, enterAt: l.enterAt, leaveAt: l.leaveAt, by: l.by }; }),
         tasks: all.tasks.rows.filter(function (t) { return t.orderId === id; }).map(_kenhTaskObj_),
         comments: cm.slice(-KENH_CMT_LIMIT_).map(_kenhCmtObj_) });
@@ -298,6 +299,55 @@ function _kenhMoneySet_(all, o, tt, user, who, nowMs, ok, note, sys) {
   sys(o.id, ok ? 'đã check tiền chuyển khoản' + (note ? ' — ' + note : '') : 'bỏ xác nhận check tiền (mở lại việc)');
   if (ok) _kenhNotify_(o, all.tasks.rows, who, _kenhMoneyNames_(o), 'kenh_task', { kenh_task: 'kế toán đã check tiền — đơn ' + o.phone + ' (' + o.maBoDem + ')' });
 }
+// ═══ B4 (2026-11-27): NUT "CHUYEN TIEP" + BAO BO PHAN GIAI DOAN KE TIEP ═══
+// kenhAdvance {id, note?}: chuyen don sang giai doan ke (Dong hang → Hoan thanh). Vao giai doan co cau hinh phong (Settings → Luong len don): tu giao 1 viec kind='stage'
+// "Tiep nhan: <giai doan>" cho CA PHONG + chuong; viec cua giai doan truoc tu dong dong. Giai doan dau (Tiep nhan don) khong tao viec (chinh sale lam).
+// Ai duoc bam Chuyen tiep: admin | nguoi tao/sale cua don (chi o giai doan dau) | nguoi dang giu viec 'stage' mo cua don | thanh vien phong cua giai doan hien tai (neu co cau hinh)
+//   | neu giai doan KHONG cau hinh phong: ai sua duoc don (nguoi tao, sale, nguoi dang giu viec). kenhMove (keo tha / chon giai doan) dung CHUNG phan bao + giao viec.
+function _kenhNextStage_(stage) {
+  var i = KENH_STAGES_.indexOf(stage); if (i < 0 || KENH_FINAL_[stage]) return '';
+  var nx = KENH_STAGES_[i + 1]; return (!nx || KENH_FINAL_[nx]) ? 'Hoàn thành' : nx;
+}
+function _kenhStageTasks_(all, o) { return all.tasks.rows.filter(function (t) { return String(t.orderId) === String(o.id) && String(t.kind) === 'stage' && String(t.status) !== 'done'; }); }
+function _kenhCanAdvance_(user, o, acc, all, flow) {
+  if (!_kenhNextStage_(String(o.stage || KENH_STAGES_[0]))) return false;
+  if (_kenhIsAdmin_(user)) return true;
+  var me = _kenhMe_(user).toLowerCase(), stage = String(o.stage || KENH_STAGES_[0]);
+  if (!acc.see) return false;
+  if (_kenhStageTasks_(all, o).some(function (t) { return _kenhAsgHas_(t.assignee, me); })) return true;
+  var own = String(o.createdBy || '').toLowerCase() === me || _kenhList_(o.saleName).some(function (n) { return n.toLowerCase() === me || n.toLowerCase() === String(user.name || '').toLowerCase(); });
+  if (stage === KENH_STAGES_[0] && own) return true;
+  var depts = (flow && flow.stages && flow.stages[stage]) || [];
+  if (depts.length) { var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), sd = readSaleDepts_(); return depts.some(function (k) { return _kenhDeptUsers_(k, users, sd).some(function (u) { return String(u.username).toLowerCase() === me; }); }); }
+  return !!acc.edit;
+}
+// Chuyen giai doan + dong viec 'stage' cu + giao viec 'stage' moi cho phong cua giai doan moi. verb = chu ghi vao nhat ky ('chuyển giai đoạn' | 'chuyển tiếp').
+function _kenhDoMove_(all, o, to, note, user, who, nowMs, sys, verb) {
+  var from = String(o.stage || KENH_STAGES_[0]);
+  all.log.rows.forEach(function (l) { if (l.orderId === o.id && !l.leaveAt) { l.leaveAt = nowMs; _kenhWrite_(all.log.sh, KENH_LOG_HEADERS_, l); } });
+  _kenhAppend_(all.log.sh, KENH_LOG_HEADERS_, { orderId: o.id, stage: to, enterAt: nowMs, leaveAt: '', by: who.username });
+  o.stage = to; o.stageAt = nowMs; o.stageBy = who.username; o.updatedAt = nowMs; o.failReason = to === 'Thất bại' ? note : '';
+  _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o);
+  sys(o.id, verb + ': ' + from + ' → ' + to + (note ? ' — ' + note : ''));
+  _kenhStageTasks_(all, o).forEach(function (t) { t.status = 'done'; t.doneAt = nowMs; t.doneBy = who.username; t.doneNote = 'Đã chuyển sang "' + to + '"'; _kenhWrite_(all.tasks.sh, KENH_TASK_HEADERS_, t); });
+  var made = 0;
+  try {
+    if (KENH_FINAL_[to] || to === KENH_STAGES_[0]) return { from: from, made: 0 };
+    var depts = (kenhFlowRead_().stages[to]) || []; if (!depts.length) return { from: from, made: 0 };
+    var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), sd = readSaleDepts_(), seen = {}, list = [], labels = [], dl = readDeptList_();
+    depts.forEach(function (k) {
+      var lb = k; dl.forEach(function (d) { if (d.key === k) lb = d.label || k; }); labels.push(lb);
+      _kenhDeptUsers_(k, users, sd).forEach(function (u) { var lo = String(u.username).toLowerCase(); if (!seen[lo]) { seen[lo] = 1; list.push(u); } });
+    });
+    var tag = 'đơn ' + o.phone + ' (' + o.maBoDem + ')';
+    var t = { id: _kenhNextId_(all.tasks.rows, 'id', 0), orderId: o.id, title: 'Tiếp nhận: ' + to, assignee: list.map(function (u) { return u.username; }).join(','), assigneeName: list.map(function (u) { return u.name; }).join(', '),
+      dept: labels.join(' + '), dueAt: '', note: 'Đơn đã chuyển tới giai đoạn "' + to + '". Làm xong bấm "Chuyển tiếp".', status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '', kind: 'stage' };
+    _kenhAppend_(all.tasks.sh, KENH_TASK_HEADERS_, t); all.tasks.rows.push(t); made = 1;
+    sys(o.id, 'tự giao việc "' + t.title + '" cho ' + t.dept + (list.length ? ' (' + t.assigneeName + ')' : ' — phòng này CHƯA có người, vào Settings → Phòng ban gán người'));
+    if (list.length) _kenhNotify_(o, all.tasks.rows, who, list.map(function (u) { return u.username; }), 'kenh_task', { kenh_task: tag + ' đã chuyển tới "' + to + '" — cần bạn tiếp nhận' });
+  } catch (e) { sys(o.id, 'lỗi tự giao việc giai đoạn: ' + (e && e.message || e)); }
+  return { from: from, made: made };
+}
 function kenhDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
@@ -378,12 +428,15 @@ function kenhDoPost_(action, d) {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen chuyen giai doan don nay.', code: 'FORBIDDEN' });
         if (KENH_FINAL_[from2] && !_kenhIsAdmin_(user)) return jsonOut_({ ok: false, error: 'Don da ' + from2 + ', chi admin moi mo lai duoc.', code: 'FORBIDDEN' });
         if (to === 'Thất bại' && !note) return jsonOut_({ ok: false, error: 'Chuyen sang That bai phai ghi ly do.' });
-        all.log.rows.forEach(function (l) { if (l.orderId === o2.id && !l.leaveAt) { l.leaveAt = nowMs; _kenhWrite_(all.log.sh, KENH_LOG_HEADERS_, l); } });
-        _kenhAppend_(all.log.sh, KENH_LOG_HEADERS_, { orderId: o2.id, stage: to, enterAt: nowMs, leaveAt: '', by: who.username });
-        o2.stage = to; o2.stageAt = nowMs; o2.stageBy = who.username; o2.updatedAt = nowMs; o2.failReason = to === 'Thất bại' ? note : '';
-        _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o2);
-        sys(o2.id, 'chuyển giai đoạn: ' + from2 + ' → ' + to + (note ? ' — ' + note : ''));
+        _kenhDoMove_(all, o2, to, note, user, who, nowMs, sys, 'chuyển giai đoạn');
         return jsonOut_({ ok: true, order: _kenhOrderObj_(o2) });
+      }
+      if (action === 'kenhAdvance') {
+        var adv = _kenhNextStage_(String(o2.stage || KENH_STAGES_[0]));
+        if (!adv) return jsonOut_({ ok: false, error: 'Don da o giai doan cuoi, khong the chuyen tiep.' });
+        if (!_kenhCanAdvance_(user, o2, acc, all, kenhFlowRead_())) return jsonOut_({ ok: false, error: 'Ban khong thuoc bo phan cua giai doan "' + o2.stage + '" nen chua chuyen tiep duoc (nhờ người của bộ phận hoặc admin).', code: 'FORBIDDEN' });
+        var fromA = String(o2.stage || KENH_STAGES_[0]), rr = _kenhDoMove_(all, o2, adv, _crmStr_(d.note, 500), user, who, nowMs, sys, 'chuyển tiếp');
+        return jsonOut_({ ok: true, from: fromA, to: adv, tasksCreated: rr.made, order: _kenhOrderObj_(o2) });
       }
       if (action === 'kenhTaskSave') {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen tao cong viec trong don nay.', code: 'FORBIDDEN' });

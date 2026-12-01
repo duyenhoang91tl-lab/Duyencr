@@ -29,6 +29,7 @@ function _kntRow(d, t){
   var E = _knEsc, done = t.status === 'done', late = !done && Number(t.dueAt) && Number(t.dueAt) < Date.now(), can = _kntCanTick(d, t), dis = _knd.busy ? ' disabled' : '';
   var meta = [E(t.assigneeName || (t.assignee ? _knPersonName(t.assignee) : 'Chưa giao ai'))];
   if (t.kind === 'money') meta.unshift('💰 tự động từ ảnh CK');
+  if (t.kind === 'stage') meta.unshift('➡ tự động theo luồng');
   if (t.dept) meta.push(E(t.dept));
   if (Number(t.dueAt)) meta.push('<span' + (late ? ' style="color:#dc2626;font-weight:700"' : '') + '>' + (late ? '⚠ Quá hạn ' : 'Hạn ') + E(_knDmyHm(t.dueAt)) + '</span>');
   var id = E(JSON.stringify(String(t.id)));
