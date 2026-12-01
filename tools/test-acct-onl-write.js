@@ -15,7 +15,8 @@ function makeSheet(name, data, total) {
       setNumberFormat: f => fmts.push(f), setNote: x => notes.push({ r, c, x }), copyTo() {} }) };
 }
 const mk = (ma, kenh, sale, gt, tinh = true) => ({ ma, kenh, saleBan: sale, giaTri: gt, tinh });
-const ORD = (over) => Object.assign({ ngayTaoDon: '05/11/2026', soDienThoai: '0912345678', dieuChinh: 'base', ghepCodes: ['453T11', '579T11/2026'],
+const ORD = (over) => Object.assign({ ngayTaoDon: '05/11/2026', soDienThoai: '0912345678', dieuChinh: 'base',   // KHONG co ghepCodes: dung nhu du lieu that cua buildSalesReportB_
+ 
   ghepBase: [mk('453T11', 'Page HT3', 'phuonglinhtran1995, Thuydinh1995', 6383000), mk('579T11/2026', 'Fb Phạm Thu Hiền', 'minhanh99', 95000)] }, over || {});
 function scenario(transform, orders) {
   const SRC = transform ? transform(SRC0) : SRC0;
@@ -41,11 +42,14 @@ ok(s.r.written === 1 && v[2][1] === 'Page HT3' && v[2][2] === 'phuonglinhtran199
 ok(v[3][1] === 'Fb Phạm Thu Hiền' && v[3][2] === 'minhanh99' && v[3][3] === 95000 && v[3][6] === '453T11 + 579T11/2026', 'ghi dong 2 cung chuoi ma');
 ok(v[2][0] === 2 && v[3][0] === 3, 'STT noi tiep sau dong cuoi that (1)');
 ok(s.onl.notes.length === 1 && /update đơn chia tỷ lệ là được nhé!/.test(s.onl.notes[0].x), 'ghi chu co dinh (tab khong co cot Note -> o Ma bo dem)');
-const s2 = run(null, [ORD({ ghepCodes: ['NG91T11', 'NG134T11/2026'] })], true);
+const s2 = run(null, [ORD({ ghepBase: [mk('NG91T11', 'Page HT3', 'a', 5000), mk('NG134T11/2026', 'x', 'b', 90)] })], true);
 ok(s2.r.items.length === 0 && /đã có/.test(s2.r.skipped[0].why), 'ma da co trong tab onl -> bo qua (khong ghi trung)');
 ok(run(null, [ORD({ dieuChinh: 'acct' })], true).r.items.length === 0, 'don da theo dong ke toan (acct) -> khong ghi');
 ok(run(null, [ORD({ ghepBase: [mk('453T11', 'Page HT3', 'a', 5000)] })], true).r.items.length === 0, 'chi 1 don Base -> khong phai ca chia gop');
 ok(run(null, [ORD({ ghepBase: [mk('453T11', 'Page HT3', 'a', 5000), mk('579T11/2026', 'x', 'b', 90, false)] })], true).r.items.length === 0, 'don Base thu 2 bi loai (tinh=false) -> con 1 -> khong ghi');
+ok(run(null, [ORD({ maBoDem: 'NG91T11' })], true).r.items.length === 0, 'cot R Pos (maBoDem) da co o tab -> bo qua');
+const s5 = run(null, [ORD({ ghepBase: [mk('', 'Page HT3', 'a', 5000), mk('', 'x', 'b', 90)], maBoDem: 'M49380' })], true);
+ok(s5.r.items.length === 1 && s5.r.items[0].codeText === 'M49380', 'Base khong co ma -> dung ma cot R Pos (M49380), khong con bao thieu ma');
 const s3 = run(null, [ORD({ ghepBase: [mk('453T11', 'Page HT3', 'a', 5000), mk('579T11/2026', 'x', '', 90)] })], true);
 ok(s3.r.items.length === 0 && /chưa có Sale/.test(s3.r.skipped[0].why), 'thieu Sale -> bo qua ca don, noi ly do');
 const s4 = run(null, [ORD({ ngayTaoDon: '05/12/2026' })], true);
@@ -55,7 +59,7 @@ const r2 = again.ctx.ghiDonChiaOnlKeToan_({ dryRun: false, dateFrom: '2026-11-01
 ok(r2.written === 0 && again.onl.vals[4][1] === '', 'chay lai lan 2 khong ghi trung');
 
 const mut = (name, f, t) => { const rr = run(src => { const o = f(src); if (o === src) throw new Error('mutation khong khop: ' + name); return o; }, t, true); return rr.r; };
-ok(mut('bo chong trung', x => x.replace('if (dup.length) return skip(', 'if (false) return skip('), [ORD({ ghepCodes: ['NG91T11', 'NG134T11/2026'] })]).items.length === 1, 'MUTATION bo chong trung -> test tren se do');
+ok(mut('bo chong trung', x => x.replace('if (dup.length) return skip(', 'if (false) return skip('), [ORD({ ghepBase: [mk('NG91T11', 'Page HT3', 'a', 5000), mk('NG134T11/2026', 'x', 'b', 90)] })]).items.length === 1, 'MUTATION bo chong trung -> test tren se do');
 ok(mut('bo loc dieuChinh', x => x.replace("if (o.dieuChinh !== 'base') return;", ''), [ORD({ dieuChinh: 'acct' })]).items.length === 1, 'MUTATION bo loc dieuChinh -> bi bat');
 ok(mut('bo loc >=2', x => x.replace('if (live.length < 2) return;', ''), [ORD({ ghepBase: [mk('453T11', 'Page HT3', 'a', 5000)] })]).items.length === 1, 'MUTATION bo loc >=2 Base -> bi bat');
 process.exit(fails ? 1 : 0);

@@ -1,3 +1,9 @@
+## 2026-12-01 (phiên Claude — SỬA xemGhiOnlKeToan: LUÔN BÁO "KHÔNG CÓ MÃ BỘ ĐẾM") — XONG (GAS tự deploy; CHƯA ghi thật)
+- Duyên chạy `xemGhiOnlKeToan` (13:38): 0 đơn sẽ ghi, ~38 đơn bị bỏ "không có mã bộ đếm" dù cột R Pos có mã (vd M49380). Tab đọc ok: onl T10 (dòng cuối 17), onl T11 (31), ONL T12 (3).
+- NGUYÊN NHÂN GỐC: `_acctOnlPlan_` lấy mã từ `o.ghepCodes`, nhưng `buildSalesReportB_` KHÔNG trả field đó ra `rb.orders` (chỉ dùng nội bộ) ⇒ mã luôn rỗng. Test cũ tự bơm `ghepCodes` nên không bắt được. Nay mã = `ghepBase[].ma` (bỏ trùng), thiếu thì cột R Pos (`maBoDem`); `maBoDem` cũng dùng chống trùng. Test KHÔNG còn bơm ghepCodes (đúng dữ liệu thật) + ca M49380 + ca maBoDem đã có ở tab.
+- ⚠ LƯU Ý: ~38 đơn này đều là `dieuChinh='base'` có ≥2 đơn Base còn tính. Sau sửa có thể ra nhiều đơn ứng viên — Duyên ĐỌC log trước, đơn nào KT không cần ghi thì báo để thêm điều kiện lọc.
+- ➡️ VIỆC KẾ TIẾP: Duyên chạy lại `xemGhiOnlKeToan` (sau deploy-gas xanh), gửi log (đơn sẽ ghi + lý do bỏ qua) để đối chiếu tab onl T11; ưng mới `ghiOnlKeToan`.
+
 ## 2026-12-01 (phiên Claude — CRM GHI ĐƠN POS GỘP NHIỀU ĐƠN BASE VÀO TAB "onl T<tháng>") — BƯỚC 1/2 XONG (GAS tự deploy; CHƯA ghi thật, CHƯA chạy trên sheet thật)
 - DUYÊN LÀM RÕ: "CRM check nếu kế toán tính thiếu các đơn Pos từ mã 2 đơn Base thì nó sẽ ghi vào" (tab onl T11/T12), ghi chú "update đơn chia tỷ lệ là được nhé!". Ảnh tab onl T11: mỗi ĐƠN BASE = 1 dòng (Kênh | Sale | giá trị ở cột "Giá trị cọc" | cột Mã bộ đếm = CHUỖI mã cả đơn Pos "453T11 + 579T11/2026 + BH141T11/2026/15318", lặp ở mọi dòng của đơn).
 - NGUYÊN NHÂN GỐC: CRM tự ghép Base (`dieuChinh='base'`) nên Báo cáo B vẫn đúng, nhưng file kế toán thiếu dòng và CRM chưa có hàm GHI vào tab onl (chỉ đọc).

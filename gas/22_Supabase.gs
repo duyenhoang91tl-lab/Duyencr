@@ -2735,13 +2735,19 @@ function _acctOnlPlan_(orders, tabs, known, opts) {
     if (o.dieuChinh !== 'base') return;   // don da co dong ke toan ('acct') hoac khong ghep Base: khong phai ca can ghi
     var live = (o.ghepBase || []).filter(function(b) { return b && b.tinh; });
     if (live.length < 2) return;           // 1 don Base: khong phai ca "1 Pos tach nhieu Base"
-    var codes = (o.ghepCodes || []).filter(Boolean), d = _splitDmy_(o.ngayTaoDon), mo = parseInt(d.month.substring(0, 2), 10);
+    // NGUYEN NHAN GOC loi 'khong co ma bo dem' (Duyen 01/12, log xemGhiOnlKeToan): buildSalesReportB_ KHONG tra field ghepCodes ra rb.orders (chi dung noi bo) nen ma luon rong.
+    // Nay lay ma tu CHINH cac don Base da ghep (ghepBase[].ma, da bo trung), thieu thi lay cot R Pos (maBoDem, vd quay M49380); maBoDem cung duoc dung de chong trung.
+    var codes = [], cSeen = {};
+    live.forEach(function(b) { var c = String(b.ma || '').trim(); if (c && !cSeen[c]) { cSeen[c] = true; codes.push(c); } });
+    var maR = String(o.maBoDem || '').trim();
+    if (!codes.length && maR) codes.push(maR);
+    var d = _splitDmy_(o.ngayTaoDon), mo = parseInt(d.month.substring(0, 2), 10);
     var tag = (codes.join(' + ') || o.soDienThoai || '?') + ' (' + (d.ymd || '?') + ')';
     function skip(why) { out.skipped.push({ code: codes.join(' + '), phone: String(o.soDienThoai || ''), ymd: d.ymd, why: why }); }
     if (!codes.length) return skip('không có mã bộ đếm');
     var tab = tabs[mo];
     if (!tab) return skip('chưa có tab "onl T' + mo + '" trong file kế toán');
-    var dup = codes.filter(function(c) { return _counterCodeHasYear_(c) ? known.codes[c] : known.noYear[_acctCodeNoYear_(c)]; });
+    var dup = codes.concat(maR && codes.indexOf(maR) === -1 ? [maR] : []).filter(function(c) { return _counterCodeHasYear_(c) ? known.codes[c] : known.noYear[_acctCodeNoYear_(c)]; });
     if (dup.length) return skip('mã đã có trong file kế toán (' + dup.join(', ') + ')');
     var key = codes.slice().sort().join('|'); if (seen[key]) return skip('trùng bộ mã trong cùng lượt');
     var rows = [], warn = [];
