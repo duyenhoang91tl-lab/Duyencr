@@ -173,6 +173,12 @@ function _saleWantedFn_(foldArr) {
     return (memo[k] = ok);
   };
 }
+// Ban RONG dung hinh voi ket qua cua _srCloseRateSections_ — cho nhanh filters.skipCloseRate cua Bao cao B. NGUYEN NHAN GOC (do 01/12, ky 01-30/11: buoc tyLeChot 4,2 s du da 'bo qua'):
+// truoc day nhanh nay van goi _srCloseRateSections_([], filters), ham do VAN doc Pancake (_pkTrackedDatesByPageAndSale_, readPancakePageMap_, buildPancakeReport_) du khong co don nao => khong that su bo qua.
+// Caller co skipCloseRate (posMetrics_/orgOverview_, KPI Sale, doanh thu theo thang) khong dung truong ty le chot nao => tra ban rong, khong doc gi.
+function _srCloseRateSectionsEmpty_() {
+  return { saleCloseRate: [], kenhCloseRate: [], saleCloseByPage: { pages: [], rows: [] }, closeFrom: null, closeExcluded: null };
+}
 function _srFilterCloseBySale_(sections, saleFilter) {
   if (!sections || !saleFilter || !saleFilter.length) return sections;
   var names = saleFilter;

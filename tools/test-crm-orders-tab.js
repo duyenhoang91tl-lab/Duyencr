@@ -181,8 +181,12 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
     await load(Object.assign({ approver: true, approverUsers: ['ship1'] }, extra)); ok(wrap.innerHTML.includes('Đổi người duyệt'), 'admin thấy nút đổi'); run('_croCfgOpen()'); run('_croCfgAdd("kt")'); run('_croCfgDel("ship1")'); ok(wrap.innerHTML.includes('Ai được duyệt đơn?') && wrap.innerHTML.includes('Kế &lt;Toán&gt; ✕') && !wrap.innerHTML.includes('Ship Một ✕'), 'bảng chọn người duyệt');
     nb = bodies.length; reply = () => ({ ok: true }); run('_croCfgSave()'); resolvers.splice(0).pop()(); await flush(); b = bodies[nb]; ok(b.action === 'crmOrderApprovers' && b.users.join() === 'kt' && run('_cro.cfg') === null, 'lưu người duyệt: ' + JSON.stringify(b)); resolvers.splice(0).forEach(f => f()); await flush();
     await load({ approver: false, approvers: [] }); ok(wrap.innerHTML.includes('Chưa tìm thấy tài khoản người duyệt'), 'chưa có người duyệt → cảnh báo');
+    // luồng do admin vẽ (máy chủ trả `flow`) phải tới được nút bấm; đơn chờ duyệt vẫn đi qua nút Duyệt
+    await load({ approver: false, approvers: ['Thơm XuXi'], flow: { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đã giao'], 'Đang giao': [], 'Đã giao': [], 'Hủy': [], 'Hoàn': [] } });
+    run('_cro.sel = "CRM261127-0002"; _croRenderList()'); ok(list.innerHTML.includes('data-to="Đã giao"') && !list.innerHTML.includes('data-to="Đang giao"') && !list.innerHTML.includes('data-to="Hủy"'), 'nút đi theo luồng máy chủ');
+    run('_cro.sel = "CRM261127-0001"; _croRenderList()'); ok(!list.innerHTML.includes('data-to="Đã xác nhận"'), 'luồng admin vẽ không mở lại đường tự xác nhận');
     // server cũ (chưa trả approvers): như trước
-    await load({}); run('_croSel("CRM261127-0001")'); ok(list.innerHTML.includes('data-to="Đã xác nhận"') && !list.innerHTML.includes('Chờ duyệt'), 'GAS cũ: giữ hành vi cũ');
+    await load({}); run('_cro.sel = "CRM261127-0001"; _croRenderList()'); ok(list.innerHTML.includes('data-to="Đã xác nhận"') && !list.innerHTML.includes('Chờ duyệt'), 'GAS cũ: giữ hành vi cũ');
   }
 console.log('ALL CRM ORDERS TAB TESTS PASSED');
 })();

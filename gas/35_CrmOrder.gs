@@ -18,16 +18,46 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'statusAt', 'statusBy', 'statusNote',
   'pointsUsed', 'pointsDiscount',
   'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
-var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1 };
-var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
+var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1, crmOrderFlow: 1 };
+var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
 // Hủy = đơn chưa giao thành công; Hoàn = hàng đã/đang giao nhưng khách trả lại. Hủy/Hoàn BẮT BUỘC có lý do (để tra cứu về sau).
 var CRM_ORDER_FLOW_ = { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đang giao', 'Hủy'], 'Đang giao': ['Đã giao', 'Hoàn', 'Hủy'], 'Đã giao': ['Hoàn'], 'Hủy': [], 'Hoàn': [] };
+// ── LUỒNG TRẠNG THÁI DO ADMIN VẼ (Duyên 30/11: "cho mình quyền vẽ luồng để CRM đi theo luồng mình vẽ") ──
+// Lưu ở Settings 'crmOrderFlow' = {"edges":{"Đã xác nhận":["Đang giao","Hủy"],"Đang giao":[...],"Đã giao":[...]}}. Không có/hỏng → luồng mặc định CRM_ORDER_FLOW_.
+// 6 trạng thái CỐ ĐỊNH (kho/điểm/duyệt/báo cáo gắn theo TÊN trạng thái) nên admin chỉ vẽ MŨI TÊN, các chặn an toàn khoá cứng trong code:
+//  • 'Mới' chỉ đi 'Đã xác nhận' (= bước DUYỆT, trừ kho) hoặc 'Hủy' · 'Đã xác nhận' CHỈ đến từ 'Mới' (không trừ kho 2 lần) · 'Hủy'/'Hoàn' là cuối (không mở lại: kho/điểm đã hoàn).
+//  • Admin chỉ chỉnh mũi tên ĐI RA của 'Đã xác nhận' / 'Đang giao' / 'Đã giao', tới 'Đang giao' / 'Đã giao' / 'Hủy' / 'Hoàn'.
+//  • 'Đã xác nhận' và 'Đang giao' phải còn ít nhất 1 đường ra (không kẹt đơn); 'Đã giao' phải đến được từ ít nhất 1 trạng thái (còn đường giao thành công).
+var CRM_FLOW_EDIT_FROM_ = ['Đã xác nhận', 'Đang giao', 'Đã giao'], CRM_FLOW_EDIT_TO_ = ['Đang giao', 'Đã giao', 'Hủy', 'Hoàn'];
+function _crmFlowDefault_() { var o = {}; Object.keys(CRM_ORDER_FLOW_).forEach(function (k) { o[k] = CRM_ORDER_FLOW_[k].slice(); }); return o; }
+// Trả { flow, error }: flow luôn dùng được (sai → mặc định); error = lý do cấu hình bị từ chối (dùng khi LƯU).
+function _crmFlowBuild_(edges) {
+  var flow = _crmFlowDefault_(), err = '';
+  if (!edges || typeof edges !== 'object') return { flow: flow, error: '' };
+  var cand = _crmFlowDefault_();
+  CRM_FLOW_EDIT_FROM_.forEach(function (from) {
+    if (!edges.hasOwnProperty(from)) return;
+    var raw = edges[from], list = [];
+    if (!Array.isArray(raw)) { err = err || 'Mũi tên của "' + from + '" không hợp lệ.'; return; }
+    CRM_FLOW_EDIT_TO_.forEach(function (to) { if (to !== from && raw.indexOf(to) >= 0) list.push(to); });
+    raw.forEach(function (x) { if (CRM_FLOW_EDIT_TO_.indexOf(x) < 0 || x === from) err = err || 'Không vẽ được mũi tên "' + from + '" → "' + x + '".'; });
+    cand[from] = list;
+  });
+  if (!cand['Đã xác nhận'].length) err = err || '"Đã xác nhận" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (!cand['Đang giao'].length) err = err || '"Đang giao" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (cand['Đã xác nhận'].indexOf('Đã giao') < 0 && cand['Đang giao'].indexOf('Đã giao') < 0) err = err || 'Phải còn đường tới "Đã giao" (từ "Đã xác nhận" hoặc "Đang giao").';
+  return err ? { flow: flow, error: err } : { flow: cand, error: '' };
+}
+function _crmFlow_() {
+  try { var raw = (typeof getSetting_ === 'function') ? getSetting_('crmOrderFlow') : null; if (!raw) return _crmFlowDefault_(); var c = JSON.parse(raw); return _crmFlowBuild_(c && c.edges).flow; } catch (e) { return _crmFlowDefault_(); }
+}
 function _crmStatusCheck_(from, to, note) {
   from = String(from || 'Mới'); to = String(to || '');
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(to)) return 'Trang thai khong hop le.';
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
-  if (CRM_ORDER_FLOW_[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
+  var F = _crmFlow_();
+  if (!F.hasOwnProperty(to)) return 'Trang thai khong hop le.';
+  if (!F.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
+  if (F[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
   if ((to === 'Hủy' || to === 'Hoàn') && !_crmStr_(note, 300)) return 'Huy/hoan don phai ghi ly do.';
   return '';
 }
@@ -52,6 +82,49 @@ function _crmDiscount_(base, type, value) {
   return Math.min(d, base);
 }
 // Chuẩn hoá + kiểm tra + TÍNH TIỀN. Trả { error } hoặc { order: {...đã chuẩn hoá + số tiền} }. Hàm thuần (không đụng sheet).
+// ═══ B6 (2026-11-27): CHIA DON THEO SAN PHAM — NGUON THAT tinh doanh so / hoa hong sau nay (Duyen chot 27/11) ═══
+// Moi dong san pham co the co `sales: [{name, pct}]` (luu trong items JSON, KHONG doi cot sheet). Khong co `sales` = chia DEU cho cac sale ghi o don (saleName, cach nhau dau phay).
+// Quy tac pct: de trong het = chia deu (2 nguoi 50/50, 3 nguoi 33,33/33,33/33,34); nhap thi PHAI du cho moi nguoi va cong lai = 100 (sai thi TU CHOI, khong am tham sua).
+// Doanh thu chia = thanh tien dong (sau giam gia dong) tru phan giam gia don chia theo ti le dong, truoc thue/ship. Lam tron dong, dong cuoi cua moi dong nhan phan du → tong luon khop.
+var CRM_ORDER_MAX_SALES_ = 10;
+function _crmEqualPct_(n) { var base = Math.floor(10000 / n) / 100, out = []; for (var i = 0; i < n; i++) out.push(base); out[n - 1] = Math.round((100 - base * (n - 1)) * 100) / 100; return out; }
+function _crmShareNorm_(raw, lineNo) {
+  if (!raw || Object.prototype.toString.call(raw) !== '[object Array]' || !raw.length) return { sales: [] };
+  if (raw.length > CRM_ORDER_MAX_SALES_) return { error: 'Dong san pham ' + lineNo + ': chia don toi da ' + CRM_ORDER_MAX_SALES_ + ' sale.' };
+  var seen = {}, names = [], pcts = [], blank = 0;
+  for (var i = 0; i < raw.length; i++) {
+    var r = raw[i] || {}, nm = _crmStr_(r.name, 80); if (!nm) return { error: 'Dong san pham ' + lineNo + ': co dong chia don thieu ten sale.' };
+    var key = _normTxt_(nm); if (seen[key]) return { error: 'Dong san pham ' + lineNo + ': sale "' + nm + '" bi trung trong chia don.' };
+    seen[key] = 1; names.push(nm);
+    if (r.pct === undefined || r.pct === null || String(r.pct).trim() === '') { blank++; pcts.push(null); continue; }
+    var v = _crmNumStrict_(r.pct); if (isNaN(v) || v < 0 || v > 100) return { error: 'Dong san pham ' + lineNo + ': ti le chia cua "' + nm + '" khong hop le (0-100).' };
+    pcts.push(Math.round(v * 100) / 100);
+  }
+  if (blank === raw.length) pcts = _crmEqualPct_(raw.length);
+  else if (blank > 0) return { error: 'Dong san pham ' + lineNo + ': nhap ti le cho TAT CA sale hoac de trong het (chia deu).' };
+  else { var sum = pcts.reduce(function (a, b) { return a + b; }, 0); if (Math.abs(sum - 100) > 0.05) return { error: 'Dong san pham ' + lineNo + ': ti le chia cong lai la ' + (Math.round(sum * 100) / 100) + '%, phai bang 100%.' }; pcts[pcts.length - 1] = Math.round((pcts[pcts.length - 1] + (100 - sum)) * 100) / 100; }
+  return { sales: names.map(function (n, k) { return { name: n, pct: pcts[k] }; }) };
+}
+// Chia doanh thu 1 don theo sale (ham thuan, dung chung cho bao cao sau nay). order.items: mang hoac chuoi JSON. Tra { bySale:[{name,revenue}], total, lines:[{idx,base,shares:[{name,pct,revenue}]}] }.
+function crmOrderSaleShares_(order) {
+  var items = order && order.items; if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = []; } }
+  items = items || [];
+  var defNames = String(order && order.saleName || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(String);
+  if (!defNames.length) defNames = [String(order && order.createdBy || '').trim() || '(chua ro sale)'];
+  var afterItems = items.reduce(function (a, it) { return a + (Number(it.amount) || 0); }, 0), disc = Math.max(0, Number(order && order.orderDiscount) || 0);
+  var acc = {}, order_ = [], lines = [], total = 0;
+  items.forEach(function (it, idx) {
+    var amt = Number(it.amount) || 0, base = Math.round(amt - (afterItems > 0 ? disc * amt / afterItems : 0));
+    var list = (it.sales && it.sales.length) ? it.sales : (function () { var e = _crmEqualPct_(defNames.length); return defNames.map(function (n, k) { return { name: n, pct: e[k] }; }); })();
+    var used = 0, sh = list.map(function (x, k) {
+      var rev = k === list.length - 1 ? base - used : Math.round(base * (Number(x.pct) || 0) / 100); used += rev;
+      return { name: x.name, pct: Number(x.pct) || 0, revenue: rev };
+    });
+    sh.forEach(function (x) { var key = _normTxt_(x.name); if (!acc[key]) { acc[key] = { name: x.name, revenue: 0 }; order_.push(key); } acc[key].revenue += x.revenue; });
+    total += base; lines.push({ idx: idx, base: base, shares: sh });
+  });
+  return { bySale: order_.map(function (k) { return acc[k]; }), total: total, lines: lines };
+}
 function _crmOrderNormalize_(raw) {
   raw = raw || {};
   var phone = normPhone_(String(raw.phone || ''));
@@ -78,7 +151,10 @@ function _crmOrderNormalize_(raw) {
     var line = q * price, dType = String(it.discType || '') === 'pct' ? 'pct' : 'amt', dVal = Math.max(0, _crmNumStrict_(it.discValue));
     var dis = _crmDiscount_(line, dType, dVal);
     var taxPct = Math.min(100, Math.max(0, _crmNumStrict_(it.taxPct))), tax = Math.round((line - dis) * taxPct / 100);
-    items.push({ code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis });
+    var shr = _crmShareNorm_(it.sales, i + 1); if (shr.error) return { error: shr.error };   // B6: chia don theo san pham
+    var itemOut = { code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis };
+    if (shr.sales.length) itemOut.sales = shr.sales;   // khong co = mac dinh chia deu cho cac sale cua don
+    items.push(itemOut);
     gross += line; itemDiscount += dis; qty += q; taxTotal += tax;
   }
   var afterItems = gross - itemDiscount;
@@ -105,6 +181,11 @@ function _crmOrderNormalize_(raw) {
 }
 // Mã đơn: CRM + yyMMdd + '-' + số thứ tự trong ngày (4 chữ số). existingIds: mã đã có (để không trùng).
 // Khoá sổ điểm của lần dùng điểm cho 1 đơn CRM (cố định theo mã đơn → Hủy/Hoàn tìm đúng dòng để hoàn tác).
+// Chuyển khoản (paid) KHÔNG được lớn hơn tổng đơn SAU KHI trừ điểm (Duyên chốt 1/12: chặn + cảnh báo thừa tiền). Trả '' nếu hợp lệ.
+function _crmOverpaidErr_(o) {
+  var over = Math.round(Number(o.paid) || 0) - Math.round(Number(o.total) || 0);
+  return over > 0 ? 'Da chuyen khoan ' + Math.round(o.paid) + 'd lon hon tong don ' + Math.round(o.total) + 'd (thua ' + over + 'd). Kiem tra lai so tien da chuyen khoan.' : '';
+}
 function _crmRedeemKey_(phone, orderId) { return 'redeem|' + phone + '|crm|' + orderId; }
 function _crmNextOrderId_(ymd, existingIds) {
   var pre = 'CRM' + String(ymd || '').replace(/-/g, '').slice(2), n = 0, re = new RegExp('^' + pre + '-(\\d+)$');
@@ -207,6 +288,7 @@ function crmOrderDoPost_(action, d) {
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
   if (action === 'crmOrderForward') return crmOrderForwardDoPost_(d);
   if (action === 'crmOrderApprovers') return crmOrderApproversDoPost_(d);
+  if (action === 'crmOrderFlowSave') return crmOrderFlowSaveDoPost_(d);
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var roErr = _crmReadOnlyErr_(a); if (roErr) return roErr;
@@ -237,9 +319,11 @@ function crmOrderDoPost_(action, d) {
         var st = loyaltyState_(o.phone), rd = _loyaltyRedeem_(o.total, st.points.balance, want, st.config);
         if (rd.points < want) return jsonOut_({ ok: false, code: 'POINTS', error: 'Khong du diem: muon dung ' + want + ' diem, toi da dung duoc ' + rd.points + ' diem (so du ' + st.points.balance + ', don ' + o.total + 'd).', maxPoints: rd.points, points: st.points });
         o.pointsUsed = rd.points; o.pointsDiscount = rd.discount; o.total = o.total - rd.discount; o.due = Math.max(0, o.total - o.paid);
+        var eOv = _crmOverpaidErr_(o); if (eOv) return jsonOut_({ ok: false, code: 'OVERPAID', error: eOv });   // kiểm TRƯỚC khi ghi sổ điểm
         redeemKey = _crmRedeemKey_(o.phone, o.orderId);
         _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[redeemKey, o.phone, 'redeem', o.orderId, _vnYmd_(now), rd.points, rd.discount + o.total, 'Don CRM ' + o.orderId, who, now]]);
       }
+      var eOv2 = _crmOverpaidErr_(o); if (eOv2) return jsonOut_({ ok: false, code: 'OVERPAID', error: eOv2 });
       var row = CRM_ORDER_HEADERS_.map(function (h) { return h === 'items' ? JSON.stringify(o.items) : (h === 'shipOnlyIfReturn' ? (o.shipOnlyIfReturn ? 'Có' : '') : (o[h] == null ? '' : o[h])); });
       try {
         var sh = getSheet_(SH_CRM_ORDER_, CRM_ORDER_HEADERS_), rng = sh.getRange(sh.getLastRow() + 1, 1, 1, row.length);
@@ -260,7 +344,7 @@ function crmOrderDoPost_(action, d) {
         var to = ap.length ? ap : users.filter(function (u) { return _roleBase_(u.role) === 'admin'; });
         if (!isDemoU) _crmBriefNotify_(to.map(function (u) { return u.username; }), String(a.user.name || who), 'crmorder', o.orderId, 'Đơn chờ duyệt: ' + _crmOrderSummary_(o), who, 'crmorder');
       } catch (eN) {}
-      return jsonOut_({ ok: true, approvers: apNames, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
+      return jsonOut_({ ok: true, approvers: apNames, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, saleShares: crmOrderSaleShares_(o), briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
 }
@@ -641,6 +725,28 @@ function crmOrderForwardDoPost_(d) {
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi chuyen don: ' + (err && err.message || err) }); }
 }
+// GET crmOrderFlow {token} — luồng đang áp dụng + luồng mặc định + phần admin chỉnh được (màn "🔀 Luồng trạng thái đơn" dựng từ đây). Mọi tài khoản đăng nhập xem được.
+function crmOrderFlowDoGet_(p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var raw = null; try { raw = getSetting_('crmOrderFlow'); } catch (e0) {}
+    var c = null; try { c = raw ? JSON.parse(raw) : null; } catch (e1) { c = null; }
+    var cur = _crmFlow_(), def = _crmFlowDefault_(), custom = JSON.stringify(cur) !== JSON.stringify(def);
+    return jsonOut_({ ok: true, flow: cur, defaults: def, custom: custom, editFrom: CRM_FLOW_EDIT_FROM_, editTo: CRM_FLOW_EDIT_TO_, statuses: Object.keys(def), canEdit: _roleBase_(a.user.role) === 'admin', updatedBy: c && c.updatedBy || '', updatedAt: c && c.updatedAt || 0 });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc luong trang thai: ' + (err && err.message || err) }); }
+}
+// POST crmOrderFlowSave {token, edges:{"Đã xác nhận":[...],"Đang giao":[...],"Đã giao":[...]}} — CHỈ ADMIN. edges rỗng/null = quay về luồng mặc định. Luật khoá cứng: xem _crmFlowBuild_.
+function crmOrderFlowSaveDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được vẽ luồng trạng thái đơn.' });
+    var edges = d && d.edges, who = String(a.user.username || a.user.name || '');
+    if (!edges || typeof edges !== 'object' || !Object.keys(edges).length) { setSetting_('crmOrderFlow', ''); return jsonOut_({ ok: true, reset: true, flow: _crmFlowDefault_() }); }
+    var b = _crmFlowBuild_(edges); if (b.error) return jsonOut_({ ok: false, error: b.error });
+    setSetting_('crmOrderFlow', JSON.stringify({ edges: b.flow, updatedBy: who, updatedAt: Date.now() }));
+    return jsonOut_({ ok: true, flow: b.flow });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu luong trang thai: ' + (err && err.message || err) }); }
+}
 // POST crmOrderApprovers {token, users:[username]} — ADMIN chọn người duyệt đơn; danh sách rỗng = quay về mặc định (tài khoản "Thơm Xuxi").
 function crmOrderApproversDoPost_(d) {
   try {
@@ -725,6 +831,7 @@ function _crmAttachPointsInfo_(rows) {
 }
 function crmOrderDoGet_(action, p) {
   if (action === 'crmBriefs') return crmBriefDoGet_(p);
+  if (action === 'crmOrderFlow') return crmOrderFlowDoGet_(p);
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
@@ -742,7 +849,7 @@ function crmOrderDoGet_(action, p) {
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
     page.forEach(function (o) { o.handoffs = _crmHandoffOf_(o.orderId, hand); });
-    var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers) };
+    var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers), flow: _crmFlow_() };
     if (isAp) {
       var sd = readSaleDepts_();
       res.depts = readDeptList_().map(function (x) { return { key: x.key, label: x.label, count: _kenhDeptUsers_(x.key, users, sd).length }; });

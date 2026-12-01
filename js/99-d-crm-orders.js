@@ -9,6 +9,7 @@
 //  Mọi số tiền lấy từ server (đã tự tính lại), client KHÔNG tính lại tiền.
 //  Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'crmorders' trong js/29.
 // ════════════════════════════════════════════════════════════════════
+// Luồng trạng thái mặc định (dự phòng khi máy chủ chưa trả `flow`). Luồng THẬT do admin vẽ ở Settings → 🔁 Luồng trạng thái đơn, máy chủ trả kèm trong crmOrders (`_cro.data.flow`).
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
 var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false, panel:null, onlyNew:false, want:'', cfg:null };
@@ -240,7 +241,7 @@ function _croToggleNew(){
   _cro.data = null; _croLoad();
 }
 function _croStatusHtml(o){
-  var cur = String(o.status || 'Mới'), next = _CRO_FLOW[cur] || [], pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
+  var cur = String(o.status || 'Mới'), F = (_cro.data && _cro.data.flow && typeof _cro.data.flow === 'object') ? _cro.data.flow : _CRO_FLOW, next = Array.isArray(F[cur]) ? F[cur] : (_CRO_FLOW[cur] || []), pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
   var gated = _croGated(), isAp = gated && _croIsApprover(), waiting = gated && cur === 'Mới', panel = isAp && _cro.panel && _cro.panel.id === o.orderId ? _cro.panel : null;
   if (waiting) next = next.filter(function(to){ return to !== 'Đã xác nhận'; });   // 'Mới' → 'Đã xác nhận' = DUYỆT, đi qua nút riêng
   var h = '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px"><b>Trạng thái: ' + _croEsc(waiting ? 'Chờ duyệt' : cur) + '</b>' +
@@ -474,7 +475,7 @@ async function _croLoad(){
       (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '') + (_cro.onlyNew && _cro.mode === 'crm' ? '&status=' + encodeURIComponent('Mới') : '');
     var r = await fetch(url, { redirect:'follow' }), d = await r.json();
     if (my !== _cro.seq) return;   // đã có lần tải mới hơn → bỏ kết quả cũ
-    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || ''), approver: !!d.approver, approvers: d.approvers, depts: d.depts, people: d.people, approverUsers: d.approverUsers };
+    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || ''), approver: !!d.approver, approvers: d.approvers, depts: d.depts, people: d.people, approverUsers: d.approverUsers, flow: d.flow };
       if (_cro.sel && !_cro.data.orders.some(function(o){ return o.orderId === _cro.sel; })){ if (_cro.focusSel) _cro.want = _cro.sel; _cro.sel = ''; _cro.focusSel = false; } }
     else { _cro.err = (d && (d.error || d.message)) || 'GAS chưa có action ' + (_cro.mode === 'pos' ? 'posOrders' : 'crmOrders') + ' — cần deploy lại GAS.'; }
   } catch(e){ if (my !== _cro.seq) return; _cro.err = 'Lỗi kết nối: ' + (e && e.message || e); }

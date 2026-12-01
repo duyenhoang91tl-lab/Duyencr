@@ -240,7 +240,7 @@ function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
       if (r.koDen) { lines.push('   → ghi "Ko đến" nên BỎ QUA, không tính doanh thu.'); return; }
       if (!(r.orders || []).length) lines.push('   → CHƯA ghép được đơn Pos nào: cần đơn Pos cùng SĐT, ngày tạo đơn trùng ngày qua CH (±1 ngày; trước 03/11 chỉ +1 ngày).');
       (r.orders || []).forEach(function (o) {
-        lines.push('   → Đơn Pos ' + (o.ngay || '') + ' · ' + (o.nguonDon || '') + ' · ' + (Number(o.giaTri) || 0).toLocaleString('vi-VN') + 'đ · thẻ Pos: ' + (o.theSale || '(trống)') + ' · [' + (o.status || '') + '] ' + ((o.credits || []).map(function (c) { return c.sale + ' +' + (Number(c.amount) || 0).toLocaleString('vi-VN') + (c.dup ? ' (trùng thẻ, bỏ)' : ''); }).join(', ') || 'không chia cho ai') + (o.note ? ' — ' + o.note : ''));
+        lines.push('   → Đơn Pos ' + (o.ngay || '') + ' · ' + (o.nguonDon || '') + ' · ' + (Number(o.giaTri) || 0).toLocaleString('vi-VN') + 'đ · thẻ Pos: ' + (o.theSale || '(trống)') + ' · [' + (o.status || '') + '] ' + ((o.credits || []).map(function (c) { return c.sale + ' +' + (Number(c.amount) || 0).toLocaleString('vi-VN') + (c.lap ? ' (đã tính ở dòng ' + c.lap + ')' : c.dup ? ' (trùng thẻ, bỏ)' : ''); }).join(', ') || 'không chia cho ai') + (o.note ? ' — ' + o.note : ''));
       });
     });
     out.push({ phone: k, lines: lines });

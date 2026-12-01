@@ -88,6 +88,8 @@ function _coValidate(o){
     if (!(Math.floor(_coNum(it.qty)) >= 1)) return 'Dòng sản phẩm ' + (i + 1) + ': số lượng phải từ 1.';
     if (_coNum(it.price) < 0) return 'Dòng sản phẩm ' + (i + 1) + ': đơn giá không được âm.';
   }
+  var cc0 = _coCalc(o);
+  if (cc0.over > 0) return 'Đã chuyển khoản ' + _coVnd(cc0.paid) + ' lớn hơn tổng đơn ' + _coVnd(cc0.total) + ' (thừa ' + _coVnd(cc0.over) + '). Sửa lại số tiền đã chuyển khoản mới lưu được.';   // cùng luật server (OVERPAID): CHẶN, không chỉ cảnh báo
   var want = Math.max(0, Math.floor(_coNum(o.pointsUse)));
   if (want > 0){
     if (o.pointsLoaded === false) return 'Chưa tải được điểm của khách — bấm "Thử lại" ở ô Dùng điểm, hoặc xoá số điểm đang nhập.';
@@ -715,7 +717,7 @@ function _coSummaryHtml(c){
   var row = function(l, v, b){ return '<div style="display:flex;justify-content:space-between;font-size:13px;' + (b ? 'font-weight:800;font-size:15px;' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
   return row('Tạm tính (' + c.qty + ' sp)', _coVnd(c.gross)) + (c.itemDiscount ? row('Giảm giá dòng', '-' + _coVnd(c.itemDiscount)) : '') + (c.tax ? row('Thuế', _coVnd(c.tax)) : '') + (c.orderDiscount ? row('Giảm giá đơn', '-' + _coVnd(c.orderDiscount)) : '') + (c.pointsUsed ? row('Dùng ' + c.pointsUsed + ' điểm', '-' + _coVnd(c.pointsDiscount)) : '') +
     (c.shipFee ? row('Phí vận chuyển', _coVnd(c.shipFee)) : '') + (c.surcharge ? row('Phụ thu', _coVnd(c.surcharge)) : '') +
-    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + (c.over > 0 ? '<div id="co-over" style="font-size:12px;color:#b9770e;background:#fef5e7;border-radius:6px;padding:6px 8px;margin:4px 0">⚠ Khách chuyển THỪA ' + _coVnd(c.over) + ' so với cần thu — kiểm tra lại số tiền đã chuyển khoản.</div>' : '') + _coEarnRow(Math.max(0, c.total - c.shipFee - c.surcharge));
+    '<div style="border-top:1px dashed var(--border);margin:6px 0"></div>' + row('Cần thu', _coVnd(c.total), true) + (c.paid ? row('Đã chuyển khoản', '-' + _coVnd(c.paid)) : '') + row('Còn thiếu', '<span style="color:' + (c.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(c.due) + '</span>', true) + (c.over > 0 ? '<div id="co-over" style="font-size:12px;color:#b9770e;background:#fef5e7;border-radius:6px;padding:6px 8px;margin:4px 0">⚠ Khách chuyển THỪA ' + _coVnd(c.over) + ' so với cần thu — không lưu được cho tới khi sửa lại số tiền đã chuyển khoản.</div>' : '') + _coEarnRow(Math.max(0, c.total - c.shipFee - c.surcharge));
 }
 function _coSummary(){   // cập nhật số tiền KHÔNG dựng lại form (giữ nguyên ô đang gõ)
   _coPromoSync(); _coCodeWarn();
