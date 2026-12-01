@@ -3964,6 +3964,12 @@ function _saleWantedFn_(foldArr) {
     return (memo[k] = ok);
   };
 }
+// Ban RONG dung hinh voi ket qua cua _srCloseRateSections_ — cho nhanh filters.skipCloseRate cua Bao cao B. NGUYEN NHAN GOC (do 01/12, ky 01-30/11: buoc tyLeChot 4,2 s du da 'bo qua'):
+// truoc day nhanh nay van goi _srCloseRateSections_([], filters), ham do VAN doc Pancake (_pkTrackedDatesByPageAndSale_, readPancakePageMap_, buildPancakeReport_) du khong co don nao => khong that su bo qua.
+// Caller co skipCloseRate (posMetrics_/orgOverview_, KPI Sale, doanh thu theo thang) khong dung truong ty le chot nao => tra ban rong, khong doc gi.
+function _srCloseRateSectionsEmpty_() {
+  return { saleCloseRate: [], kenhCloseRate: [], saleCloseByPage: { pages: [], rows: [] }, closeFrom: null, closeExcluded: null };
+}
 function _srFilterCloseBySale_(sections, saleFilter) {
   if (!sections || !saleFilter || !saleFilter.length) return sections;
   var names = saleFilter;
@@ -7733,7 +7739,7 @@ function buildSalesReportB_(filters) {
   // moi thuc su bi bo qua o buoc tinh ty le chot, giong cach A bo qua kenh chua khop Page.
   // filters.skipCloseRate (TUY CHON, mac dinh khong): caller CHI can doanh thu/so don (KPI Sale, Tong quan, doanh thu theo thang) -> bo qua phan Ty le chot (doc lai Pancake + Base 4902 dong MOI lan goi B, do 30/11: ~2,7 s doc + xu ly).
   _pf.gopBang = Date.now() - _pf.t0;
-  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSections_([], filters) : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
+  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSectionsEmpty_() : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
 
   _pf.tyLeChot = Date.now() - _pf.t0;
   var mismatchCount = products['__MISMATCH__'] ? products['__MISMATCH__'].mismatchRows : 0;
