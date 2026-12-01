@@ -1,3 +1,10 @@
+## 2026-12-01 (phiên Claude — GHI QUẦY: 10 ĐƠN T11 SẴN SÀNG, CÒN THIẾU NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
+- Log `xemGhiQuayKeToan` 12:53 của Duyên: sẽ ghi 10 đơn vào QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), tab ok (dòng cuối 48). Số liệu khớp 30/70 (vd M47868: Quầy 7.618.800 + Sale 3.265.200 = 10.884.000). KHÔNG còn đơn bị bỏ qua `thieu-ma`.
+- CẢNH BÁO duy nhất, cả 10 đơn: "thiếu NV cửa hàng" ⇒ dòng Quầy sẽ có ô Sale TRỐNG; "(?)" trong log chỉ nghĩa là tên NV trống (không liên quan số tiền).
+- NGUYÊN NHÂN: chưa biết (không mở được sheet thật). `nvCh` lấy từ cột có tiêu đề chứa "nhan vien ch" (dự phòng cột Q); nghi (a) ô NV cửa hàng của các dòng này thật sự trống, hoặc (b) tiêu đề khác ("NV cửa hàng") nên đọc sai cột.
+- ✅ ĐO TRƯỚC KHI SỬA: `xemGhiQuayKeToan` nay in thêm dòng "Cột NV cửa hàng đang đọc: <cột «tiêu đề»> — x/y dòng có giá trị" (`dataQuality.cotNvCh/coNvCh`). Test ghi quầy + store-acct xanh; split khớp 100%.
+- ➡️ VIỆC KẾ TIẾP: (1) Duyên chạy lại `xemGhiQuayKeToan` sau deploy-gas xanh, gửi dòng "Cột NV cửa hàng…". x/y ≈ 0 + tiêu đề đúng ⇒ NV chưa điền: điền tay hoặc chốt để trống rồi `ghiQuayKeToan`. Tiêu đề lạ ⇒ gửi mình sửa cách tìm cột. (2) Duyên cho biết ở dòng Quầy KT tay thường gõ gì vào cột Sale (tên NV hay "Hào Nam"?) để mình điền mặc định khi thiếu. (3) Sau khi ghi thật đúng: nút/trigger (bước 2/2).
+
 ## 2026-12-01 (phiên Claude — "THIẾU MÃ BỘ ĐẾM" OAN Ở GHI QUẦY / BÁO CÁO L: ĐỌC THÊM CỘT R CỦA POS) — XONG (GAS tự deploy)
 - Duyên chạy `xemGhiQuayKeToan` (ảnh log): nhiều đơn bị bỏ "chưa chắc mã bộ đếm (thieu-ma)" dù đơn Pos ĐÃ có mã. NGUYÊN NHÂN GỐC: `buildStoreCaseReport_` chỉ lấy mã từ cột R của TRANG TÍNH CỬA HÀNG hoặc GHI CHÚ Pos (cột Q), KHÔNG đọc cột R "mã bộ đếm" của sheet "dữ liệu đơn" (`DON_COL_MABODEM`, thêm 29/11) ⇒ đơn có mã ở cột R Pos vẫn ra thieu-ma (ảnh hưởng cả "Đơn KT chưa ghi / Thiếu mã" của Báo cáo L).
 - ✅ Thứ tự lấy mã nay: cột R trang tính cửa hàng > cột R Pos (`o.maBoDem`) > mã trong ghi chú Pos. 🧪 `tools/test-store-acct-check.js` thêm 2 ca (R Pos chưa có ở KT → chua-ghi; đã có → da-ghi); thử phá → đỏ. test-store-*/test-acct-* khác xanh.
