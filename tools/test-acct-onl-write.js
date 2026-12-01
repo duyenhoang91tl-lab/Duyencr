@@ -42,7 +42,7 @@ const v = s.onl.vals;
 ok(s.r.written === 1 && v[2][1] === 'Page HT3' && v[2][2] === 'phuonglinhtran1995, Thuydinh1995' && v[2][3] === 6383000 && v[2][6] === '453T11 + 579T11/2026', 'ghi dong 1: kenh | sale | gia tri coc | chuoi ma');
 ok(v[3][1] === 'Fb Phạm Thu Hiền' && v[3][2] === 'minhanh99' && v[3][3] === 95000 && v[3][6] === '453T11 + 579T11/2026', 'ghi dong 2 cung chuoi ma');
 ok(v[2][0] === 2 && v[3][0] === 3, 'STT noi tiep sau dong cuoi that (1)');
-ok(s.onl.notes.length === 1 && /update đơn chia tỷ lệ là được nhé!/.test(s.onl.notes[0].x), 'ghi chu co dinh (tab khong co cot Note -> o Ma bo dem)');
+ok(s.onl.notes.length === 0, 'KHONG ghi chu CRM/nhac vao file ke toan (Duyen 01/12)');
 const s2 = run(null, [ORD({ ghepBase: [mk('NG91T11', 'Page HT3', 'a', 5000), mk('NG134T11/2026', 'x', 'b', 90)] })], true);
 ok(s2.r.items.length === 0 && /đã có/.test(s2.r.skipped[0].why), 'ma da co trong tab onl -> bo qua (khong ghi trung)');
 ok(run(null, [ORD({ dieuChinh: 'acct' })], true).r.items.length === 0, 'don da theo dong ke toan (acct) -> khong ghi');

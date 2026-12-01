@@ -1,3 +1,10 @@
+## 2026-12-01 (phiên Claude — BỎ GHI CHÚ CRM KHI TỰ GHI VÀO FILE KẾ TOÁN) — XONG (GAS tự deploy)
+- DUYÊN: "bỏ dòng ghi chú CRM nhắc khi ghi". Trước đây: tab QUẦY ghi "CRM tự ghi <ngày giờ>" vào cột Note (hoặc ghi chú ô Mã bộ đếm nếu tab không có Note); tab onl ghi "update đơn chia tỷ lệ là được nhé!".
+- ✅ `ghiDonChiaQuayKeToan_` + `ghiDonChiaOnlKeToan_` (gas_v13.js, đã split-gas): KHÔNG ghi cột Note và KHÔNG setNote nữa (cột Note để nguyên). Chống trùng dựa vào mã bộ đếm, không phụ thuộc ghi chú (đã kiểm). Hằng `ACCT_ONL_NOTE_` còn nhưng không dùng.
+- 🧪 test-acct-onl-write / quay-write đổi ca "có ghi chú" → "không ghi chú" (xanh, mutation vẫn bắt).
+- LƯU Ý: dòng đã ghi trước đây vẫn còn ghi chú cũ (không tự xoá).
+- ➡️ KẾ TIẾP: như mục trigger bên dưới (xem → ghiOnlKeToan 1 lần → caiTriggerGhiQuayTuDong).
+
 ## 2026-12-01 (phiên Claude — TRIGGER TỰ ĐỘNG GHI CẢ QUẦY + onl VÀO FILE KẾ TOÁN) — XONG code (GAS tự deploy); Duyên PHẢI chạy `caiTriggerGhiQuayTuDong` 1 lần
 - DUYÊN YÊU CẦU: bật trigger ghi đơn chia Pos↔Base tự động vào file kế toán.
 - ✅ `ghiQuayTuDongTick_` (mỗi giờ) nay chạy `ghiDonChiaQuayKeToan_` RỒI `ghiDonChiaOnlKeToan_` (dryRun=false), mỗi hàm trong try/catch riêng (1 bên lỗi không chặn bên kia); chỉ log khi có ghi/lỗi. Giữ mọi chốt an toàn (chỉ thêm dòng, chống trùng theo mã, tab onl/quầy T<n> phải có sẵn — sang T12 dùng "ONL T12"/"QUẦY T12", tối đa 40 đơn/hàm/lượt, khoá script). 🧪 test-acct-quay-trigger (tick chạy cả onl; quầy ném lỗi không chặn onl), onl-write, quay-write xanh.
