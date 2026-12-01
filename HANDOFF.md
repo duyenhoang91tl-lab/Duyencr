@@ -1,8 +1,7 @@
-## 2026-12-01 (phiên Claude — GHI QUẦY: CHỈ GHI DÒNG SALE, BỎ DÒNG QUẦY/NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
-- DUYÊN: "bỏ qua nhân viên quầy, chỉ cần điền phần sale và doanh thu của sale". NGUYÊN NHÂN GỐC: log 10 đơn T11 đều thiếu NV cửa hàng nên dòng Quầy sẽ có ô Sale trống; Duyên không cần dòng Quầy.
-- ✅ `_acctQuayPlan_`: mỗi đơn CHỈ 1 dòng `Kênh của Sale | tên Sale (nhiều Sale: cách dấu phẩy) | doanh thu sale (30%)`, cùng SĐT + mã bộ đếm + Note "CRM tự ghi"; bỏ cảnh báo NV CH. Ghi/ghi chú ô/log đổi theo 1 dòng/đơn. 🧪 test-acct-quay-write.js sửa theo (kể cả bố cục T11 thật) + 3 mutation vẫn bắt được; test-store-acct-* xanh; split khớp 100%.
-- ⚠ Bỏ dòng Quầy ⇒ tab chỉ có phần Sale của các đơn này; KT tự lo phần Quầy 70% nếu cần.
-- ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` (sau deploy-gas xanh; log nay "mỗi đơn 1 dòng Sale") → thấy đúng 10 dòng thì chạy `ghiQuayKeToan`, kiểm tab QUẦY T11 (dòng 49–58). Bước 2/2 nút/trigger sau.
+## 2026-12-01 (phiên Claude — GHI QUẦY: VẪN GHI CẶP DÒNG, NV CỬA HÀNG TRỐNG ĐỂ KẾ TOÁN ĐIỀN) — GAS tự deploy; CHƯA ghi thật
+- DUYÊN làm rõ: vẫn điền mọi thông tin có, CHỈ thiếu tên NV quầy thì để trống cho kế toán điền; dòng Quầy vẫn có doanh thu 70%. (Bản 305d4535 chỉ ghi dòng Sale là hiểu sai → đã revert.)
+- ✅ Mỗi đơn = 2 dòng: `Quầy Hào Nam | NV CH (trống nếu thiếu) | 70% | …` + `Kênh Sale | Sale | 30%`. Bỏ cảnh báo "thiếu NV cửa hàng" (không còn là lỗi). Giữ dòng log chẩn đoán cột NV CH. Test ghi quầy/store-acct xanh, split khớp 100%.
+- ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` (10 đơn, 20 dòng, dòng 49–68) rồi `ghiQuayKeToan`; kiểm tab QUẦY T11, nhờ KT điền cột NV quầy. Bước 2/2 nút/trigger sau.
 
 ## 2026-12-01 (phiên Claude — GHI QUẦY: 10 ĐƠN T11 SẴN SÀNG, CÒN THIẾU NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
 - Log `xemGhiQuayKeToan` 12:53 của Duyên: sẽ ghi 10 đơn vào QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), tab ok (dòng cuối 48). Số liệu khớp 30/70 (vd M47868: Quầy 7.618.800 + Sale 3.265.200 = 10.884.000). KHÔNG còn đơn bị bỏ qua `thieu-ma`.
