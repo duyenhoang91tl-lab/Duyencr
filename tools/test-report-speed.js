@@ -191,5 +191,20 @@ ok(fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: xong request thì bộ nh
 ok(fast.run("var __seen = 'x'; var __sg = teamPenaltySuggest_; teamPenaltySuggest_ = function () { __seen = _RPT_MEMO_ === null; return { ok: true }; }; teamBonusDoGet_('teamPenaltySuggest', {}); teamPenaltySuggest_ = __sg; __seen") === true, 'Gợi ý phạt giữ như cũ (không bật bộ nhớ tạm)');
 fast.run('_tbAccess_ = function () { return { ok: false, code: "AUTH" }; };');
 ok(JSON.parse(tbRun("teamBonusDoGet_('teamBonusReport', {}).getContent()").text).code === 'AUTH' && fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: chưa đăng nhập vẫn bị chặn như cũ');
+// Mỗi bước chậm hơn 5 giây (như máy thật): trong 1 lượt xem, PancakeStats vẫn chỉ đọc 1 lần
+fast.run('_tbAccess_ = function () { return ' + ACC + '; };');
+const slowClock = on => fast.run(on ? 'var __dn = Date.now, __off = 0; Date.now = function () { return __dn() + (__off += 6000); };' : 'Date.now = __dn;');
+slowClock(true);
+const slowOff = tbRun('jsonOut_(teamBonusReport_(' + TB + ', ' + ACC + ')).getContent()');
+const slowOn = tbRun("teamBonusDoGet_('teamBonusReport', " + TB + ").getContent()");
+const slowKpi = (fast.store.clear(), fast.call({ action: 'saleKpiReport', ...M }));
+slowClock(false);
+ok(slowOff.by.PancakeStats > 1 && slowOn.by.PancakeStats === 1, 'Thưởng đội (mỗi bước > 5 giây): PancakeStats đọc 1 lần (' + slowOff.by.PancakeStats + ' -> ' + slowOn.by.PancakeStats + ')');
+ok((slowKpi.by.PancakeStats || 0) <= 1, 'KPI Sale (mỗi bước > 5 giây): PancakeStats đọc tối đa 1 lần (' + (slowKpi.by.PancakeStats || 0) + ')');
+ok(clean(slowOn.text) === clean(tbOn.text), 'Thưởng đội: máy chậm vẫn ra cùng kết quả');
+// Request sau phải đọc lại (không giữ số cũ sang lượt khác)
+fast.store.clear(); fast.reset();
+fast.run("_rptMemoRun_(function () { _pkStatsRowsMemo_(); }); _pkStatsRowsMemoCache_ = null; _rptMemoRun_(function () { _pkStatsRowsMemo_(); _pkStatsRowsMemoCache_ = null; _pkStatsRowsMemo_(); })");
+ok(fast.C.bySheet.PancakeStats === 2, 'PancakeStats: mỗi request đọc mới 1 lần (' + fast.C.bySheet.PancakeStats + ' lần cho 2 request)');
 fast.run('_tbAccess_ = __tbAcc;');
 console.log('ALL REPORT-SPEED TESTS PASSED');

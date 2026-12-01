@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 2/3: PancakeStats đọc 1 lần / lượt xem) — XONG (GAS tự deploy; CHƯA đo trên máy thật)
+- NGUYÊN NHÂN GỐC: `_pkStatsRowsMemo_` chỉ nhớ 5 s, ngắn hơn 1 lần tính Tỷ lệ chốt (~3,4 s/kỳ, 6 kỳ) ⇒ đọc lại cả sheet PancakeStats giữa chừng.
+- ✅ ĐÃ XONG: trong request báo cáo giữ dòng PancakeStats đến hết request (ngoài báo cáo giữ luật 5 s cũ). Kiểm "mỗi bước > 5 s" (ép đồng hồ chạy nhanh): Thưởng đội 35 → 1 lần đọc, kết quả y hệt, request sau đọc mới. Thử phá 2 chỗ đều đỏ; tools/test-*.js không thêm lỗi; 26 lượt báo cáo giống trước.
+- ĐANG LÀM: bước 3/3 — hàm đo thời gian chạy giống đường web.
+- ➡️ BƯỚC KẾ TIẾP: bước 3, rồi chờ Duyên gửi log đo.
+
 ## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 1/3: đọc sheet cấu hình 1 lần / lượt xem) — XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - Duyên 30/11 tối: "cần xử lý nhất là phần báo cáo thưởng" → phiên này nhận tiếp, nối sau bước 5c/5d của phiên "KPI THƯỞNG" (không đụng memo danh tính, hàm đo Tỷ lệ chốt, nhịp tim). Phiên KPI THƯỞNG đừng làm trùng 3 bước này.
 - NGUYÊN NHÂN GỐC: `teamBonusReport` đi đường riêng (`teamBonusDoGet_`, không qua `doGetCore_`) nên KHÔNG có bộ nhớ tạm báo cáo: trên dữ liệu giả, sau 5c vẫn 40 lượt đọc (Settings 22, PancakePageMap 10, Users 3).
