@@ -7,6 +7,11 @@
 - ➡️ CHỜ Duyên: Apps Script → chọn `xemViSaoDonKhongVaoB` → Run (sau khi deploy-gas xanh) → gửi các dòng log `SDT …`.
 - ➡️ BƯỚC 2 (sau khi có log): sửa đúng nguyên nhân thật (không đoán); cộng phần quầy vào Excel B/đối soát + báo cảnh báo khi `storeCaseReport` lỗi — xem mục 5 ngay dưới (phiên 5 SĐT trước).
 
+## 2026-12-01 (phiên Claude — Ô TÍCH "CHIA QUẦY": BƯỚC 2/2 EXCEL) — XONG (web, Ctrl+F5)
+- ✅ Khi đã tích "Chia quầy": Excel B ("Xuất Excel") và "Excel đối soát B+E+G+L+N" thêm 2 sheet `Theo Sale + quầy` (Pos | chia quầy | tổng | số lượt) và `Chi tiết chia quầy` (từng khoản: Sale, SĐT, khách, ngày đơn Pos, nguồn, mã bộ đếm, dòng Pos, giá trị, tiền chia, dòng trang tính CH). Hàm thuần `_srBChiaQuaySheets_` (js/63); `_srBuildExportBSheets_` nhận thêm tham số TUỲ CHỌN `storeData` (không truyền = như cũ). Lỗi tải/đang lọc Nguồn… → sheet "Chia quầy (lỗi)" + cảnh báo ở Mục lục (recon) — không nuốt im. Màn hình B cũng hiện toast khi tích mà tải đơn quầy lỗi. Không tích = giữ nguyên hoàn toàn.
+- 🧪 `tools/test-b-chia-quay-excel.js` (đã thử phá bỏ lọc trùng thẻ → đỏ) + các test store-share/recon/sale-income xanh.
+- ĐANG LÀM: không. ➡️ KẾ TIẾP: CHỜ Duyên chạy `xemDonChiaQuayTheoSdt` (5 SĐT) gửi log → sửa nguyên nhân thật từng đơn (không có dòng trang tính CH / Ko đến / tên Sale không khớp / lệch ngày > 1...). Cân nhắc: có muốn ô "Chia quầy" mặc định BẬT không (hiện mặc định TẮT).
+
 ## 2026-12-01 (phiên Claude — Ô TÍCH "CHIA QUẦY" Ở BÁO CÁO B) — BƯỚC 1/2 XONG (web, Ctrl+F5)
 - DUYÊN YÊU CẦU: đưa đơn chia quầy vào B, có ô chọn; tích = tính cả doanh thu chia quầy, không tích = tính như bình thường.
 - ✅ BƯỚC 1/2 (màn hình B): menu bộ lọc B có mục "🏪 Chia quầy (cộng doanh thu chia quầy)" (`bChiaQuay`, mặc định TẮT, đổi là tải lại ngay). `_srStoreForBOk_` (js/63) giờ trả false nếu chưa tích → không gọi `storeCaseReport`, bảng/biểu đồ Theo Sale + Theo Team chỉ Pos. Tích → cộng phần Sale 30% như trước (vẫn tắt khi đang lọc Nguồn/Marketer/Sản phẩm/CS…). `_srBFilterDesc_` ghi "Chia quầy" vào mô tả bộ lọc. Test mới `tools/test-b-chia-quay-toggle.js` (đã thử phá cổng → đỏ). LƯU Ý: trước đây B luôn cộng phần quầy; nay phải TÍCH mới cộng.

@@ -189,3 +189,38 @@ function _srMergeStoreIntoBySale_(bySale, storeData) {
   out.sort(function (a, b) { return (b.giaTri || 0) - (a.giaTri || 0); });
   return { rows: out, storeTotal: total, storeOrders: count };
 }
+
+// ── EXCEL B / ĐỐI SOÁT: 2 sheet "Chia quầy" khi đã tích ô "Chia quầy" (Duyên 2026-12-01) ──
+// NGUYÊN NHÂN GỐC: Excel B chỉ lấy d.bySale của GAS (Pos), phần Sale 30% đơn quầy chỉ cộng ở trình duyệt → Sale mở file không thấy doanh thu chia quầy.
+// Trả [{name, rows, widths}]: (1) "Theo Sale + quầy" = Pos + quầy + tổng từng Sale (cùng _srMergeStoreIntoBySale_ như màn hình), (2) "Chi tiết chia quầy" = từng khoản chia (SĐT, mã đơn, dòng Pos...).
+// Hàm THUẦN để test: tools/test-b-chia-quay-excel.js. storeData rỗng/lỗi → chỉ sheet báo lý do (không làm hỏng file).
+function _srBChiaQuaySheets_(dB, storeData, prefix) {
+  prefix = prefix || '';
+  if (!storeData || storeData.ok === false || storeData.error || !storeData.rows) {
+    return [{ name: prefix + 'Chia quầy (lỗi)', rows: [['Đã tích "Chia quầy" nhưng KHÔNG tải được dữ liệu đơn chia quầy (Báo cáo L): ' + ((storeData && storeData.error) || 'không có phản hồi') + '. Doanh thu từng Sale trong file này CHƯA gồm phần chia quầy — bấm "Lọc" lại rồi xuất.']] }];
+  }
+  var m = _srMergeStoreIntoBySale_((dB && dB.bySale) || [], storeData);
+  var sum = [['Doanh thu từng Sale = Pos + phần chia quầy (Sale 30%) — cùng số với bảng "Theo Sale" khi tích "Chia quầy"'], [], ['Sale', 'Doanh thu Pos', 'Doanh thu chia quầy', 'Tổng', 'Số lượt đơn quầy']];
+  var tP = 0, tS = 0;
+  m.rows.forEach(function (r) {
+    var st = Number(r.storeAmt) || 0, tot = Number(r.giaTri) || 0, pos = tot - st;
+    tP += pos; tS += st;
+    sum.push([r.name, Math.round(pos), Math.round(st), Math.round(tot), r.storeOrders || 0]);
+  });
+  sum.push(['TỔNG', Math.round(tP), Math.round(tS), Math.round(tP + tS), m.storeOrders]);
+  var det = [['Sale nhận', 'SĐT', 'Khách (trang tính CH)', 'Ngày đơn Pos', 'Nguồn đơn', 'Mã bộ đếm', 'Dòng Pos', 'Giá trị đơn', 'Doanh thu chia cho Sale', 'Dòng trang tính cửa hàng']], dTot = 0;
+  storeData.rows.forEach(function (row) {
+    if (row.koDen) return;
+    (row.orders || []).forEach(function (o) {
+      if (o.excluded) return;
+      (o.credits || []).forEach(function (cr) {
+        var amt = Number(cr.amount) || 0;
+        if (cr.dup || !(amt > 0) || !cr.sale) return;
+        dTot += amt;
+        det.push([cr.sale, row.phone || '', row.tenKh || '', o.ngay || '', o.nguonDon || '', (o.codes || []).join(' ; '), o.posRow || '', Number(o.giaTri) || 0, Math.round(amt), row.row || '']);
+      });
+    });
+  });
+  det.push(['TỔNG', '', '', '', '', '', '', '', Math.round(dTot), '']);
+  return [{ name: prefix + 'Theo Sale + quầy', rows: sum, widths: [30, 18, 20, 18, 16] }, { name: prefix + 'Chi tiết chia quầy', rows: det, widths: [24, 14, 24, 14, 22, 20, 10, 16, 22, 14] }];
+}
