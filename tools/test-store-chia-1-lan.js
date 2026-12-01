@@ -76,6 +76,18 @@ function suite(transform) {
   ok(S.report().totals.daTinh === 300000, '1 nguoi ghi 2 ten trong 1 o: van 30%');
 }
 suite();
+// 5) web: noi ro "da tinh o dong N" thay vi "+0"
+{
+  const rep = scenario([row(92, 'saleX', A, 18), row(95, 'saleX', A, 19)], [pos(301, A, 18, 'M50112')]).report();
+  const o = rep.rows.map(x => x.orders[0]).filter(o => o.credits[0].lap)[0], n = o.credits[0].lap;
+  const W = fs.readFileSync(path.join(__dirname, '..', 'js', '11-fn-srload.js'), 'utf8');
+  const fn = name => { const i = W.indexOf('function ' + name + '('); let j = W.indexOf('{', i), d = 0; for (; j < W.length; j++) { if (W[j] === '{') d++; else if (W[j] === '}' && !--d) break; } return W.slice(i, j + 1); };
+  const w2 = { esc: x => String(x == null ? '' : x), _srMoney: x => String(x), _srLAcctBadge_: () => '', _SR_L_STATUS_: {}, _srStPh_: r => r.phone, _srLDmy_: x => x, __o: o, __d: rep };
+  vm.createContext(w2); vm.runInContext(fn('_srLOrderHtml_') + '\n' + fn('_srLBuildRows_'), w2);
+  ok(vm.runInContext('_srLOrderHtml_(__o)', w2).indexOf('đã tính ở dòng ' + n) >= 0, 'bang L: nhan "da tinh o dong ' + n + '"');
+  ok(JSON.stringify(vm.runInContext("_srLBuildRows_(__d, 'detail')", w2)).indexOf('Đã tính ở dòng ' + n) >= 0, 'Excel L: cot trung ghi "Da tinh o dong"');
+  ok(vm.runInContext("_srChiaQuayTraSdt_(__d, '" + A + "')", Object.assign(web, { __d: rep })).toString().length > 0 && JSON.stringify(vm.runInContext("_srChiaQuayTraSdt_(__d, '" + A + "')", web)).indexOf('đã tính ở dòng ' + n) >= 0, 'o Do SDT: ghi "da tinh o dong"');
+}
 for (const [name, a, b] of [['moi dong tu chia 30%', 'per = pool / (grp.sales.length || sales.length)', 'per = pool / sales.length'],
   ['khong danh dau lap', 'var lap = (creditedAt[ck] && creditedAt[ck] !== r.row) ? creditedAt[ck] : 0;', 'var lap = 0;'],
   ['ke toan chi lay Sale trong khoang loc', '.concat(o.chiaCho || [])', '']]) {

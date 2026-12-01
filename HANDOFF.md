@@ -1,3 +1,7 @@
+## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: NHÃN "ĐÃ TÍNH Ở DÒNG N" — BƯỚC 4 WEB) — XONG (web, Ctrl+F5)
+- ✅ Bảng L, Excel L chi tiết và ô "Dò SĐT" hiện "đã tính ở dòng N" thay vì "+0" khi đơn đã được chia ở dòng khác (js/11, js/63; version 20261201m). 🧪 tools/test-store-chia-1-lan.js thêm 3 ca.
+- ➡️ VIỆC KẾ TIẾP: Duyên xem deploy-gas + deploy-web xanh → Ctrl+F5 → Báo cáo L/B tích "Chia quầy" kiểm vài đơn 2 SĐT → Apps Script `xemGhiQuayKeToan` rồi `ghiQuayKeToan`.
+
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: 1 ĐƠN POS NẰM Ở NHIỀU DÒNG BỊ CHIA 30% NHIỀU LẦN — BƯỚC 3 GAS) — XONG (GAS tự deploy)
 - DUYÊN (14:58): "tính để chia doanh thu báo cáo B và sale qua cửa hàng cũng chuẩn".
 - NGUYÊN NHÂN GỐC: `buildStoreCaseReport_` chia 30% riêng cho TỪNG dòng trang tính. 1 đơn Pos khớp 2 dòng (khách ghi 2 lần, hoặc mỗi dòng 1 SĐT) ⇒ Báo cáo B/L/E cộng 60% cho Sale, trong khi file kế toán chỉ ghi 30%. Khớp được ô 2 SĐT (bước 1) làm tình huống này dễ gặp hơn.

@@ -2687,7 +2687,7 @@ function _srLOrderHtml_(o){
     '<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-weight:600;background:'+st[2]+';color:'+st[1]+'">'+st[0]+'</span> '+
     '<b>'+_srMoney(o.giaTri)+'</b> · '+esc(o.ngay||'')+' · '+esc(o.nguonDon||'')+_srLAcctBadge_(o)+
     '<br><span style="color:var(--muted)">Mã bộ đếm: <b>'+esc(codes||'—')+'</b> · Dòng Pos: <b>'+esc(o.posRow)+'</b> · Thẻ Pos: '+esc(o.theSale||'(trống)')+'</span>'+
-    (o.credits && o.credits.length ? '<br>'+o.credits.map(function(c){ return esc(c.sale)+': '+(c.dup?'<span style="color:#92400e">đã có thẻ (bỏ qua '+_srMoney(c.wouldBe)+')</span>':'<b style="color:var(--green)">+'+_srMoney(c.amount)+'</b>'); }).join(' · ') : '')+
+    (o.credits && o.credits.length ? '<br>'+o.credits.map(function(c){ return esc(c.sale)+': '+(c.lap?'<span style="color:#92400e">đã tính ở dòng '+esc(c.lap)+'</span>':c.dup?'<span style="color:#92400e">đã có thẻ (bỏ qua '+_srMoney(c.wouldBe)+')</span>':'<b style="color:var(--green)">+'+_srMoney(c.amount)+'</b>'); }).join(' · ') : '')+
     (o.note ? '<br><span style="color:var(--hint)">'+esc(o.note)+'</span>' : '')+
   '</div>';
 }
@@ -2830,7 +2830,7 @@ function _srLBuildRows_(d, kind){
       var ord = [o.ngay, o.nguonDon, (o.codes||[]).join(' ; '), o.posRow, o.ghiChu, o.sanPham, o.giaTri, o.theSale];
       if (!(o.credits||[]).length){ out.push(base.concat(ord, [statusLbl[o.status]||o.status, '', '', 0, '', o.note, flags])); return; }
       o.credits.forEach(function(c){
-        out.push(base.concat(ord, [statusLbl[o.status]||o.status, c.sale, d.sharePct+'%', c.amount, c.dup?'Có':'', o.note, flags]));
+        out.push(base.concat(ord, [statusLbl[o.status]||o.status, c.sale, d.sharePct+'%', c.amount, c.lap?'Đã tính ở dòng '+c.lap:(c.dup?'Có':''), o.note, flags]));
       });
     });
   });
