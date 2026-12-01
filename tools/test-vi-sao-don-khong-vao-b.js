@@ -55,6 +55,13 @@ let r10 = run([base], { inB: [{ soDienThoai: '0393797463', ngayTaoDon: '2026-11-
 ok(/TRONG B: /.test(txt(r10)) && !/KHONG co don nao cua SDT/.test(txt(r10)), 'Đơn có trong B → hiện "TRONG B", không báo thiếu');
 ok(/KHONG co don nao cua SDT/.test(txt(run([base]))), 'Đơn không có trong B → kết luận "KHÔNG có đơn nào"');
 ok(/KHONG co dong nao trong sheet/.test(txt(run([]))), 'Không có dòng Pos → báo rõ');
+// TOM TAT dau tien: danh so buoc dung
+const tom = r => r.byPhone['0393797463'].tomTat.join(' | ');
+ok(/^BUOC 1: trang thai Pos "Đã hoàn" bi loai/.test(tom(run([Object.assign({}, base, { trangThai: 'Đã hoàn' })]))), 'Tóm tắt: Đã hoàn → BUOC 1');
+ok(/BUOC 2: MOI don Base khop ma ghi chu deu "That bai"/.test(tom(r5)), 'Tóm tắt: Base mã Thất bại → BUOC 2');
+ok(/BUOC 3: .*0d/.test(tom(run([base], { baseByCode: { '17T11/2026': [{ rowIndex: 9, code: '17T11/2026', ngayTao: 'x', trangThai: 'Đã nhận', saleBan: 'a', giaTriDon: 0 }] } }))), 'Tóm tắt: Base 0đ → BUOC 3');
+ok(/BUOC 4: BANG CHIA CRM GHI TONG 0/.test(tom(r7)), 'Tóm tắt: CRM ghi 0 → BUOC 4');
+ok(/DON CO TRONG B/.test(tom(r10)), 'Tóm tắt: đơn có trong B');
 // MUTATION: bo kiem tra trang thai Pos / bo kiem tra Base biLoai / bo ghi 0 -> test phai bat
 const mut = (name, from, to, re, rows, opt) => { let r; try { r = run(rows, opt, s => s.replace(from, to)); } catch (e) { ok(true, 'mutation ' + name + ' → test bắt được (lỗi chạy)'); return; } ok(!re.test(txt(r)), 'mutation ' + name + ' → test bắt được'); };
 mut('bo trang thai Pos', 'biLoaiTrangThaiPos: _donHasExcludedStatus_(r.trangThai)', 'biLoaiTrangThaiPos: false', /trang thai Pos "Đã hoàn".*LOAI/, [Object.assign({}, base, { trangThai: 'Đã hoàn' })]);
