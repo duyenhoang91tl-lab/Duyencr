@@ -8,7 +8,7 @@ var _DM_STATUS = ['Nháp', 'Chờ lên đơn', 'Đã lên đơn', 'Hủy'];
 var _DM_CLASS = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var _DM_ATT = [['persuasion', 'Ảnh khách chuyển khoản / đoạn chat đã thuyết phục'], ['handsize', 'Ảnh size tay của khách'], ['product', 'Ảnh sản phẩm']];
 var _DM_MONEY = ['priceOrig', 'priceAfter', 'totalNoShip', 'shipFee', 'deposit'];
-var _dm = { data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false };
+var _dm = { data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false, want: '' };
 
 function _dmEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function _dmTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
@@ -93,7 +93,21 @@ async function _dmLoad(){
   _dm.loading = false;
   if (d && d.ok) _dm.data = { briefs: d.briefs || [], total: Number(d.total) || (d.briefs || []).length, entry: !!d.entry };
   else _dm.err = err || (d && (d.error || d.message)) || 'Không tải được đơn mẫu.';
-  if (!_dm.form) _dmRender();   // đang gõ form thì không vẽ lại (mất con trỏ)
+  if (_dm.form) return;   // đang gõ form thì không vẽ lại (mất con trỏ)
+  var want = _dm.err ? '' : _dm.want;
+  if (want){ _dm.want = ''; if (!_dmFind(want)){ _dm.msg = 'Không thấy đơn mẫu ' + want + ' trong danh sách bạn được xem.'; _dm.msgOk = false; } }
+  _dmRender();
+  var el = want && document.querySelector && document.querySelector('#xt-wrap-crmbriefs [data-id="' + want.replace(/["\\]/g, '') + '"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+}
+// Bấm chuông đơn mẫu (js/39) → mở tab, bỏ bộ lọc, mở sẵn đúng đơn. Đang nhập dở một đơn mẫu thì giữ nguyên form.
+function _dmShow(id){
+  id = String(id || '');
+  var typing = !!(_dm.form && _dm.form.dirty);
+  if (!typing) _dm.form = null;
+  Object.assign(_dm, { status: '', q: '', open: id, cancel: '', want: id, msgOk: false, msg: typing ? 'Đang nhập dở — lưu nháp hoặc bấm "Đóng" rồi xem ' + id + '.' : '' });
+  var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="crmbriefs"]');
+  if (bar) bar.click(); else if (typeof switchTab === 'function') switchTab('crmbriefs', document.querySelector('.tab'));
 }
 function _dmSentText(id, n){ return '✓ Đã chuyển ' + id + (n > 0 ? ' tới bộ phận lên đơn (' + n + ' người nhận chuông).' : ' sang "Chờ lên đơn". Chưa có ai khác nhận chuông — nhắn trực tiếp người lên đơn.'); }
 async function _dmSave(forward){

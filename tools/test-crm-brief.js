@@ -81,7 +81,7 @@ let o = post('crmOrderSave', { order, refKey: 'O1', fromBrief: ID });
 ok(o.ok && o.briefConverted === true, 'lưu đơn chuẩn: ' + JSON.stringify(o).slice(0, 200));
 as('hoa'); const b1 = get().briefs.find(x => x.briefId === ID);
 ok(b1.status === 'Đã lên đơn' && b1.orderId === o.order.orderId, 'đơn mẫu liên kết mã đơn ' + o.order.orderId);
-ok(notifs().some(x => x[1] === 'hoa' && /da len thanh don/.test(x[7])), 'Hoa được báo đơn mẫu đã lên đơn');
+ok(notifs().some(x => x[1] === 'hoa' && /đã lên thành đơn/.test(x[7])), 'Hoa được báo đơn mẫu đã lên đơn');
 as('minh'); const o2 = post('crmOrderSave', { order, refKey: 'O2', fromBrief: ID });
 ok(!o2.ok && o2.code === 'BRIEF' && o2.error.includes(o.order.orderId), 'đơn mẫu đã lên đơn → từ chối đơn thứ 2: ' + JSON.stringify(o2));
 ok(post('crmOrderSave', { order, refKey: 'O1', fromBrief: ID }).duplicate === true, 'bấm lại đúng đơn đã lưu (cùng refKey) vẫn trả đơn cũ');

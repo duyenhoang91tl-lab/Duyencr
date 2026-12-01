@@ -26,12 +26,17 @@ gas._sessUser_ = () => tokenUser; gas.readUsers_ = () => USERS; gas.getSetting_ 
 
 // ── Trình duyệt giả ──
 const els = {}; const el = id => els[id] || (els[id] = { innerHTML: '', textContent: '', value: '', style: {} });
-const WRAPS = ['xt-wrap-crmbriefs', 'xt-wrap-taodon', 'co-brief-diff'];
+const WRAPS = ['xt-wrap-crmbriefs', 'xt-wrap-taodon', 'co-brief-diff', 'dm-msg'];
+let scrolled = '', shows = 0;
 const posts = [], tabs = {}; let confirmAnswer = true, asked = [], clicked = 0, lose = 0;
 const web = { console, Date, JSON, Math, Object, Array, String, Number, RegExp, encodeURIComponent, isFinite, setTimeout, Promise,
   gsUrl: 'https://gas/exec', currentUser: { role: 'cs', name: 'Minh' }, _authAccount: { username: 'minh' },
   localStorage: { getItem: () => 't', setItem() {} },
-  document: { getElementById: id => (WRAPS.indexOf(id) > -1 ? el(id) : null), addEventListener() {}, querySelector: sel => (/taodon/.test(sel) ? { click: () => { clicked++; tabs.taodon(); } } : null) },
+  document: { getElementById: id => (WRAPS.indexOf(id) > -1 ? el(id) : null), addEventListener() {}, querySelector: sel => {
+    if (/data-bar-id="taodon"/.test(sel)) return { click: () => { clicked++; tabs.taodon(); } };
+    if (/data-bar-id="crmbriefs"/.test(sel)) return { click: () => { shows++; tabs.crmbriefs(); } };
+    const m = sel.match(/^#xt-wrap-crmbriefs \[data-id="(.*)"\]$/); return m && el('xt-wrap-crmbriefs').innerHTML.includes('data-id="' + m[1] + '"') ? { scrollIntoView: () => { scrolled = m[1]; } } : null;
+  } },
   toast() {}, uiConfirm: async q => { asked.push(q); return confirmAnswer; }, confirm: () => true,
   switchTab() {}, _tabAllowedForUser: () => false,
   registerExtraTab: (id, label, render) => { tabs[id] = render; },
@@ -102,13 +107,30 @@ const box = () => els['xt-wrap-taodon'].innerHTML;
   run('_coNew()'); await openList(B); await run(`_dmOpenOrder("${B}")`); await wait();
   const first = server('duyen', 'crmOrderSave', { refKey: 'khac', fromBrief: B, order: { phone: '0912345678', items: [{ name: 'V', qty: 1, price: 1000 }] } }); ok(first.ok && first.briefConverted, 'người khác lên trước');
   const n = orders().length; as('minh', 'cs'); run('_co.items=[{ name:"V", qty:1, price:14500000, discType:"amt", discValue:0 }]'); await run('_coSave()'); await wait();
-  ok(orders().length === n && run('_co.saved') === null && /da duoc len don/.test(run('_co.msg')) && run('_co.items.length') === 1, 'đơn thứ 2 bị từ chối, giữ nội dung: ' + run('_co.msg'));
+  ok(orders().length === n && run('_co.saved') === null && /đã được lên đơn/.test(run('_co.msg')) && run('_co.items.length') === 1, 'đơn thứ 2 bị từ chối, giữ nội dung: ' + run('_co.msg'));
   const C = mk(); server('hoa', 'crmBriefStatus', { briefId: C, status: 'Hủy', note: 'khách bỏ' });
-  ok(/da huy/.test(server('minh', 'crmOrderSave', { refKey: 'c1', fromBrief: C, order: { phone: '0943028399', items: [{ name: 'V', qty: 1, price: 1000 }] } }).error || '') && orders().length === n, 'đơn mẫu đã hủy: không lên đơn');
+  ok(/đã hủy/.test(server('minh', 'crmOrderSave', { refKey: 'c1', fromBrief: C, order: { phone: '0943028399', items: [{ name: 'V', qty: 1, price: 1000 }] } }).error || '') && orders().length === n, 'đơn mẫu đã hủy: không lên đơn');
 
   // 8) Rớt mạng sau khi máy chủ đã ghi → bấm lại: không tạo trùng, không báo nhầm
   const D = mk(); as('minh', 'cs'); run('_coNew()'); await openList(D); await run(`_dmOpenOrder("${D}")`); await wait();
   run('_co.items=[{ name:"V", qty:1, price:14500000, discType:"amt", discValue:0 }]'); lose = 1; await run('_coSave()'); await run('_coSave()'); await wait();
   ok(orders().length === n + 1 && run('_co.saved') && run('_co.briefMiss') === false && /→ Đã lên đơn/.test(box()), 'bấm lại cùng đơn: trả đơn cũ: ' + run('_co.msg'));
+  // 9) Chuông: GAS ghi thông báo đúng loại → js/39 định tuyến → mở đúng đơn mẫu
+  const nt = (sheets['Notifications'].rows.slice(1)).map(r => ({ id: r[0], to: r[1], from: r[2], kind: r[3], refType: r[4], refId: r[5], text: r[7], read: false }));
+  const toMinh = nt.filter(x => x.to === 'minh' && x.refId === D)[0], toHoa = nt.filter(x => x.to === 'hoa' && x.refId === A)[0];
+  ok(toMinh && toMinh.kind === 'crmbrief' && toMinh.refType === 'crmbrief' && toMinh.text === 'Đơn mẫu cần lên đơn: ' + D + ' · Lê Thu · Cọc trước · 14.500.000đ', 'chuông cho bộ phận lên đơn: ' + JSON.stringify(toMinh));
+  ok(toHoa && /đã lên thành đơn/.test(toHoa.text), 'chuông báo người tạo');
+  const ntf = { console, Date, JSON, Math, Object, Array, String, Number, RegExp, setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, localStorage: { getItem: () => null }, gsUrl: '', esc: s => String(s), toast: m => { ntf.last = m; },
+    document: { readyState: 'loading', hidden: false, getElementById: () => null, querySelector: () => null, addEventListener() {}, createElement: () => ({ style: {} }), body: { appendChild() {} } }, _dmShow: id => run(`_dmShow(${JSON.stringify(id)})`) };
+  ntf.window = ntf; ntf.addEventListener = () => {}; vm.createContext(ntf); vm.runInContext(rd('js/39-fn-notify.js'), ntf); ntf.__it = [toMinh]; vm.runInContext('_ntItems = __it', ntf);
+  ok(ntf._ntIsTaskEvt(toMinh) && ntf._ntTaskIcon(toMinh) === '📝', 'chuông hiện nguyên câu + biểu tượng, không ghi "đã nhắc bạn"');
+  as('minh', 'cs'); run('_dm.status="Hủy"; _dm.q="zzz"');
+  ntf.ntOpenItem(toMinh.id); await wait();
+  ok(shows === 1 && run('_dm.status') === '' && run('_dm.q') === '' && run('_dm.open') === D && scrolled === D && run('_dm.want') === '', 'bấm chuông: mở tab, bỏ lọc, mở + cuộn tới đúng đơn: ' + scrolled);
+  ok(els['xt-wrap-crmbriefs'].innerHTML.includes('Mã đơn chuẩn'), 'chi tiết đơn đang mở');
+  run('_dmShow("DMKHONGCO")'); await wait(); ok(/Không thấy đơn mẫu DMKHONGCO/.test(els['xt-wrap-crmbriefs'].innerHTML), 'đơn ngoài quyền/không có → báo');
+  run('_dmNew(); _dmSet("phone","0900000000")'); run(`_dmShow("${D}")`); await wait();
+  ok(run('_dm.form && _dm.form.phone') === '0900000000' && /Đang nhập dở/.test(run('_dm.msg')), 'đang nhập dở: giữ form');
+  await run('_dmClose()'); await wait(); ok(run('_dm.form') === null && run('_dm.open') === D && scrolled === D, 'đóng form xong thấy đúng đơn');
   console.log('ALL CRM BRIEF ORDER TESTS PASSED');
 })().catch(e => { console.error(e); process.exit(1); });

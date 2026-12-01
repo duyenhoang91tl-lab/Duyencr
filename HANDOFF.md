@@ -25,9 +25,9 @@
 
 ## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
 - ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
-- ✅ **ĐÃ XONG:** File 1-5: màn tab Đơn mẫu (js/99-j) + test + cảnh báo tiền + gắn tab + nút "🧾 Lên đơn chuẩn" (js/99-g `_coOpenFromBrief`, GAS `_crmBriefBlock_` chống 2 đơn từ 1 đơn mẫu; test tools/test-crm-brief-order.js). Sửa: nút KHÔNG kiểm quyền tab vì `taodon`/`crmbriefs` không nằm trong `_PERM_TAB_DEFS` (menu hiện cho mọi người trừ tài khoản test) — kiểm thì chặn nhầm người đã bị giới hạn tab.
-- 🔧 **ĐANG LÀM:** File 6: bấm chuông đơn mẫu mở đúng đơn.
-- ➡️ **BƯỚC KẾ TIẾP:** Chuông → B4. **Lưu ý B4:** muốn chặn `crmOrderSave` theo quyền thì phải thêm `taodon` vào danh mục phân quyền trước (hiện `_featureAllowed_(user,'taodon')` = false với mọi vai trò đã cấu hình perms). Chưa đẩy lên main từ File 2 (các tin "tiếp" không kèm token). `test-sale-match` + `test-salematch` đỏ SẴN trên origin/main, phiên này không sửa.
+- ✅ **ĐÃ XONG:** File 1-6: tab 📝 Đơn mẫu (js/99-j) + cảnh báo tiền + gắn tab + nút "🧾 Lên đơn chuẩn" (js/99-g, GAS chống 2 đơn từ 1 đơn mẫu) + bấm chuông mở đúng đơn mẫu (js/39 → `_dmShow`), chữ thông báo có dấu. Nút Lên đơn chuẩn không kiểm quyền tab vì `taodon`/`crmbriefs` không nằm trong `_PERM_TAB_DEFS` (menu hiện cho mọi người trừ tài khoản test). Test: tools/test-crm-brief*.js.
+- 🔧 **ĐANG LÀM:** Chạy cả bộ test + thử trên trình duyệt thật.
+- ➡️ **BƯỚC KẾ TIẾP:** B4: màn admin chọn người lên đơn (Settings `crmOrderEntryUsers`); chặn `crmOrderSave` theo quyền cần Duyên chốt ai được tạo đơn chuẩn, và phải thêm `taodon` vào danh mục phân quyền trước (hiện `_featureAllowed_(user,'taodon')` = false với vai trò đã cấu hình perms). Chưa đẩy lên main từ File 2 (các tin "tiếp" không kèm token). `test-sale-match` + `test-salematch` đỏ SẴN trên origin/main, phiên này không sửa.
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.

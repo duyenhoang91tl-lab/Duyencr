@@ -329,14 +329,14 @@ function _crmBriefNotify_(usernames, fromName, kind, briefId, text, skipUser) {
     return rows.length;
   } catch (e) { return 0; }
 }
-function _crmBriefSummary_(o) { return 'Don mau ' + o.briefId + ' · ' + (o.custName || o.phone) + ' · ' + (o.classification || '') + ' · ' + Number(o.totalNoShip || 0).toLocaleString('en-US') + 'd'; }
+function _crmBriefSummary_(o) { return o.briefId + ' · ' + (o.custName || o.phone) + (o.classification ? ' · ' + o.classification : '') + ' · ' + String(Math.round(Number(o.totalNoShip) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
 function _crmBriefCanSee_(user, sc, o) {
   if (_crmBriefIsEntry_(user)) return true;
   return _crmCanSee_(sc, o);
 }
 function _crmBriefDoForward_(o, user, who) {
   o.status = 'Chờ lên đơn'; o.forwardedAt = Date.now(); o.forwardedBy = who; o.updatedAt = o.forwardedAt; o.updatedBy = who;
-  return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Don mau can len don: ' + _crmBriefSummary_(o), who);
+  return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Đơn mẫu cần lên đơn: ' + _crmBriefSummary_(o), who);
 }
 function crmBriefDoPost_(action, d) {
   try {
@@ -383,7 +383,7 @@ function crmBriefDoPost_(action, d) {
         if (cur.status === 'Đã lên đơn') return jsonOut_({ ok: false, error: 'Don mau da len don, khong huy duoc.' });
         if (!note) return jsonOut_({ ok: false, error: 'Huy don mau phai ghi ly do.' });
         cur.status = 'Hủy'; cur.statusNote = note; cur.updatedAt = Date.now(); cur.updatedBy = who; _crmBriefWrite_(cur, cur._row);
-        if (String(cur.createdBy).toLowerCase() !== who.toLowerCase()) _crmBriefNotify_([cur.createdBy], String(a.user.name || who), 'crmbrief', cur.briefId, 'Don mau bi huy: ' + _crmBriefSummary_(cur) + ' — ' + note, who);
+        if (String(cur.createdBy).toLowerCase() !== who.toLowerCase()) _crmBriefNotify_([cur.createdBy], String(a.user.name || who), 'crmbrief', cur.briefId, 'Đơn mẫu bị hủy: ' + _crmBriefSummary_(cur) + ' — ' + note, who);
         return jsonOut_({ ok: true, brief: cur });
       }
       return jsonOut_({ ok: false, error: 'Action khong hop le.' });
@@ -394,8 +394,8 @@ function crmBriefDoPost_(action, d) {
 function _crmBriefBlock_(briefId) {
   var id = _crmStr_(briefId, 40), all = id ? _crmBriefReadAll_() : [];
   for (var i = 0; i < all.length; i++) if (String(all[i].briefId) === id) {
-    if (all[i].status === 'Đã lên đơn') return 'Don mau ' + id + ' da duoc len don ' + all[i].orderId + ' — khong tao them don.';
-    if (all[i].status === 'Hủy') return 'Don mau ' + id + ' da huy — khong len don duoc.';
+    if (all[i].status === 'Đã lên đơn') return 'Đơn mẫu ' + id + ' đã được lên đơn ' + all[i].orderId + ' — không tạo thêm đơn.';
+    if (all[i].status === 'Hủy') return 'Đơn mẫu ' + id + ' đã hủy — không lên đơn được.';
   }
   return '';
 }
@@ -406,7 +406,7 @@ function _crmBriefMarkConverted_(briefId, order, who, userName) {
     for (var i = 0; i < all.length; i++) if (String(all[i].briefId) === id) {
       var b = all[i]; if (b.status !== 'Chờ lên đơn' && b.status !== 'Nháp') return false;
       b.status = 'Đã lên đơn'; b.orderId = String(order.orderId); b.updatedAt = Date.now(); b.updatedBy = who; _crmBriefWrite_(b, b._row);
-      _crmBriefNotify_([b.createdBy], userName || who, 'crmbrief', b.briefId, 'Don mau ' + b.briefId + ' da len thanh don ' + order.orderId, who);
+      _crmBriefNotify_([b.createdBy], userName || who, 'crmbrief', b.briefId, 'Đơn mẫu ' + b.briefId + ' đã lên thành đơn ' + order.orderId, who);
       return true;
     }
   } catch (e) {}
