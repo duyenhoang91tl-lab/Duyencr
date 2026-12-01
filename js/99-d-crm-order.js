@@ -744,7 +744,7 @@ function _coRender(keepFocus){
     '<label style="display:block;font-size:12px;margin:-2px 0 8px;' + (_co.freeShip ? 'opacity:.5' : '') + '"><input type="checkbox" id="co-soir"' + (_co.shipOnlyIfReturn && !_co.freeShip ? ' checked' : '') + (_co.freeShip ? ' disabled' : '') + ' onchange="_coSetBool(\'shipOnlyIfReturn\',this.checked)"> Chỉ thu phí nếu hoàn <span style="color:var(--muted)">(chỉ ghi nhận, không đổi tiền cần thu)</span></label>' +
     '<div style="margin-bottom:8px">' + _coMoneyField('Phụ thu', 'surcharge') + '</div>' +
     '<div id="co-loy" style="margin-bottom:8px;padding:8px;border:1px dashed var(--border);border-radius:8px"></div><div style="margin-bottom:10px">' + _coMoneyField('Đã chuyển khoản', 'paid') + '</div>' +
-    '<div id="co-sum"></div></div>' +
+    '<div id="co-sum"></div></div>' + (_co.brief ? '<div id="co-brief-diff" style="font-size:12px;font-weight:600;margin-top:8px"></div>' : '') +
     '<div id="co-msg" style="display:none;font-size:12px;font-weight:600;border-radius:6px;padding:8px;margin-top:8px"></div>' +
     '<button id="co-save" class="btn primary" onclick="_coSave()" style="width:100%;margin-top:8px;padding:10px;font-size:14px">💾 Lưu đơn (F2)</button>' +
     '<button class="btn sm" onclick="if(confirm(\'Xoá hết nội dung đơn đang soạn?\'))_coNew()" style="width:100%;margin-top:6px">Làm lại từ đầu</button>' +

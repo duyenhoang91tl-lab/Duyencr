@@ -82,7 +82,8 @@ const box = () => els['xt-wrap-taodon'].innerHTML;
   ok(co.paid === 5000000 && co.shipFee === 40000 && co.saleName === 'Hoa' && co.note === 'Đơn mẫu ' + A + ' — gói quà' && co.packerName === 'Kho A', 'tiền cọc, ship, doanh số cho Sale tạo đơn mẫu, ghi chú, giữ NV đóng hàng');
   ok(box().includes('Theo đơn mẫu ' + A) && box().includes('Vòng vàng 10k size 15 &lt;b&gt;x&lt;/b&gt;') && !box().includes('<b>x</b>') && /14\.500\.000đ/.test(box()), 'khung đối chiếu hiện nội dung, đã khử mã');
 
-  // 4) So tổng tiền + SĐT
+  // 4) So tổng tiền + SĐT (dòng nhắc nằm ngay trên nút Lưu, thấy được lúc chốt đơn trên điện thoại)
+  ok(box().indexOf('id="co-brief-diff"') > box().indexOf('id="co-sum"') && box().indexOf('id="co-brief-diff"') < box().indexOf('id="co-save"'), 'chỗ đặt dòng nhắc lệch tiền');
   run('_co.items=[{ name:"Vòng", qty:1, price:14000000, discType:"amt", discValue:0 }]; _coSummary()');
   ok(/14\.000\.000đ khác đơn mẫu 14\.500\.000đ/.test(els['co-brief-diff'].innerHTML), 'lệch tổng → nhắc: ' + els['co-brief-diff'].innerHTML);
   run('_co.items[0].price=14500000; _coSummary()'); ok(/khớp đơn mẫu/.test(els['co-brief-diff'].innerHTML) && !/⚠/.test(els['co-brief-diff'].innerHTML), 'khớp (ship không tính vào so sánh)');

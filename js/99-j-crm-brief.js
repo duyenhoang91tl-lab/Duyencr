@@ -166,8 +166,7 @@ async function _dmOpenOrder(id){
 function _dmRefHtml(b){
   return '<div style="border:2px solid #f59e0b;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:13px;font-weight:700;margin-bottom:2px">📝 Theo đơn mẫu ' + _dmEsc(b.briefId) + ' · Sale ' + _dmEsc(b.saleName || b.createdBy) + '</div>' +
     _dmKv('Đơn hàng', b.productInfo) + _dmKv('Phân loại', b.classification) + _dmKv('Giá gốc', b.priceOrig ? _dmVnd(b.priceOrig) : '') + _dmKv('Giá sau giảm', b.priceAfter ? _dmVnd(b.priceAfter) : '') +
-    _dmKv('Tổng, chưa ship', _dmVnd(b.totalNoShip)) + _dmKv('Phí ship', b.shipFee ? _dmVnd(b.shipFee) : '') + _dmKv('Đã chuyển / cọc', b.deposit ? _dmVnd(b.deposit) : '') + _dmKv('Thuyết phục', b.persuasion) + _dmKv('Ghi chú', b.note) + _dmAttHtml(b) +
-    '<div id="co-brief-diff" style="font-size:12px;font-weight:600"></div></div>';
+    _dmKv('Tổng, chưa ship', _dmVnd(b.totalNoShip)) + _dmKv('Phí ship', b.shipFee ? _dmVnd(b.shipFee) : '') + _dmKv('Đã chuyển / cọc', b.deposit ? _dmVnd(b.deposit) : '') + _dmKv('Thuyết phục', b.persuasion) + _dmKv('Ghi chú', b.note) + _dmAttHtml(b) + '</div>';
 }
 // So đơn đang soạn (o, c = _coCalc) với đơn mẫu — chỉ nhắc, không chặn.
 function _dmRefDiff(b, o, c){
