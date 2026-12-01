@@ -87,7 +87,10 @@ function _dtBoDemCol_() {
     if (sh) {
       var last = sh.getLastRow();
       if (last >= 2 && sh.getLastColumn() >= DT_COL_BODEM + 1) {
-        v = sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return (x[0] === null || x[0] === undefined) ? '' : String(x[0]); });
+        var blk = _RPT_MEMO_ && _RPT_MEMO_['dtblk:' + (last - 1)];   // da doc khoi toi cot U trong request nay thi lay luon, khong doc lai
+        var raw = (blk && blk.width > DT_COL_BODEM) ? blk.vals.map(function(r) { return r[DT_COL_BODEM]; })
+          : sh.getRange(2, DT_COL_BODEM + 1, last - 1, 1).getValues().map(function(x) { return x[0]; });
+        v = raw.map(function(c) { return (c === null || c === undefined) ? '' : String(c); });
       }
     }
   } catch (e) {}
@@ -244,7 +247,7 @@ function readAllOrders_() {
   }
   if (sh.getLastRow() < 2) return [];
   var last = sh.getLastRow();
-  var vals = sh.getRange(2, 1, last - 1, DT_TONG_WIDTH).getValues();
+  var vals = _dtBlock_(sh, last - 1, DT_TONG_WIDTH);   // trong request bao cao dung chung khoi DT TONG da doc (Tong quan: B ghep Base doc roi, KPI Pancake khong doc lai)
   var out = [];
   var errCount = 0, firstErr = '';
   for (var i = 0; i < vals.length; i++) {
@@ -494,9 +497,11 @@ function applyCustomerNameGuesses_(items) {
 }
 
 function getDTSS_() {
-  return DT_SS_ID
-    ? SpreadsheetApp.openById(DT_SS_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
+  return _rptMemo_('ss:dt', function () {
+    return DT_SS_ID
+      ? SpreadsheetApp.openById(DT_SS_ID)
+      : SpreadsheetApp.getActiveSpreadsheet();
+  });
 }
 
 // Chuyen 1 gia tri o "Ngay tao"/"Thoi gian hoan thanh" cua sheet DT TONG thanh chuoi
@@ -926,25 +931,39 @@ function _makeTeamResolver_(unassigned) {
     return unassigned;
   };
 }
-function _expandSaleFilterWithPancakeAliases_(names) {
+// TOI UU 2026-11-30 (do xemThoiGianTeamBonus: _tbTeam_ = 15,3 s tren 42,9 s): ham nay nap 3 nguon (PancakeMap, nhom ten Users/the, SaleDirectory) MOI LAN goi, ma _tbTeam_ goi cho TUNG thanh vien doi (~30 lan).
+// Nay tach buoc nap ra _expandAliasSources_() — caller goi nhieu lan nap 1 lan roi truyen vao tham so 2 (TUY CHON; khong truyen = tu nap nhu cu). Ket qua y het.
+// Nho TRONG 1 LAN CHAY (30 s) — moi noi goi _expandSaleFilterWithPancakeAliases_ theo TUNG TEN (B co loc sale: aliasMemoB_ ~60 ten; _saleWantedFn_; _tbTeam_ ~30 nguoi) khong con doc lai Users/tag moi lan
+// (_userAliasGroups_ doc sheet Users + Settings ~0,5 s/lan — do 30/11: _tbTeam_ 15,3 s). Xoa nho khi ghi Settings / PancakeMap / SaleDirectory (_aliasSrcMemoClear_). Web app + trigger = moi request 1 global moi nen khong cu qua request khac.
+var _aliasSrcMemo_ = null;
+function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; }
+function _expandAliasSources_() {
+  if (_aliasSrcMemo_ && Date.now() - _aliasSrcMemo_.t < 30000) return _aliasSrcMemo_.v;
+  var pkMap = {}, grp = {}, dirList = [];
+  try { pkMap = readPancakeMap_(); } catch (e0) {}
+  try { grp = _userAliasGroups_(); } catch (e1) {}
+  try { dirList = readSaleDirectory_().list || []; } catch (e2) {}
+  var pkEntries = Object.keys(pkMap).map(function(pn) {
+    return { pn: pn, sales: String(pkMap[pn] || '').split('|').map(function(x) { return x.trim(); }).filter(Boolean) };
+  });
+  var dirVariants = dirList.map(function(rec) { return [rec.maSale, rec.code, rec.tenFacebook, rec.userBase, rec.tenTagPancake].filter(Boolean); });
+  var v = { grp: grp, pkEntries: pkEntries, dirVariants: dirVariants };
+  _aliasSrcMemo_ = { t: Date.now(), v: v };
+  return v;
+}
+function _expandSaleFilterWithPancakeAliases_(names, src) {
   if (!names || !names.length) return names;
   // SUA 2026-10-15 (Duyen: "loc team van sai"): ban cu mo rong THEO TUNG BUOC 1 LAN (PancakeMap -> Users/the -> SaleDirectory) nen chuoi
   // A~B (the) roi B~C (SaleDirectory) chi noi duoc khi dung thu tu; ten them o buoc sau khong duoc mo rong lai bang buoc truoc. Nay nap 3 nguon
   // MOT LAN roi lap DEN KHI KHONG THEM DUOC TEN NAO NUA (dong day chuyen A~B~C bat ke thu tu) — ket qua 2 chieu: chon ten nao trong nhom
   // cung ra DU moi ten da khop. Nguon "Khop sale" = salePersonTags (xem _userAliasGroups_).
-  var pkMap = {}, grp = {}, dirList = [];
-  try { pkMap = readPancakeMap_(); } catch (e0) {}
-  try { grp = _userAliasGroups_(); } catch (e1) {}
-  try { dirList = readSaleDirectory_().list || []; } catch (e2) {}
+  src = src || _expandAliasSources_();
+  var grp = src.grp, pkEntries = src.pkEntries, dirVariants = src.dirVariants;
   var out = [], seen = {};
   function add(n) { var k = _normTxt_(n); if (!k || seen[k]) return false; seen[k] = true; out.push(n); return true; }
   names.forEach(function(n) { if (n) add(n); });
   // PancakeNameMap: ten Pancake -> "saleA" hoac "saleA|saleB". Chieu thuan: co sale trong bo loc -> them ten Pancake. Chieu nguoc: CHI khi 1-1
   // (giong _salePersonKeyFn_) — dong chia 2 nguoi khong duoc gop 2 nguoi do lam 1.
-  var pkEntries = Object.keys(pkMap).map(function(pn) {
-    return { pn: pn, sales: String(pkMap[pn] || '').split('|').map(function(x) { return x.trim(); }).filter(Boolean) };
-  });
-  var dirVariants = dirList.map(function(rec) { return [rec.maSale, rec.code, rec.tenFacebook, rec.userBase, rec.tenTagPancake].filter(Boolean); });
   var changed = true, guard = 0;
   while (changed && guard++ < 10) {
     changed = false;
@@ -1094,7 +1113,7 @@ function readDTTong_(withBoDem, withPhone) {   // withBoDem=true: đọc thêm c
     if (!sh) return [];
     var last = sh.getLastRow();
     if (last < 2) return [];
-    vals = sh.getRange(2, 1, last - 1, 20).getValues();
+    vals = _dtBlock_(sh, last - 1, 20);
   }
   var _tRead = Date.now() - _t0;
   var hiddenSets = _hiddenPageSaleSets_();

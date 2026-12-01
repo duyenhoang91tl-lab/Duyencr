@@ -14,7 +14,10 @@ const root = path.join(__dirname, '..');
 // 29/11/2026: NÂNG trần scriptTags 134→137: gộp "Đơn các kênh" B6 (js/100-e) với ô chọn ở Tạo đơn (js/99-f-crm-order-pick, phiên khác) thành 135 thẻ; còn B7, B8 mỗi bước tối đa 1 file.
 // 29/11/2026: NÂNG trần jsBytes 3.650.000→3.700.000: HEAD đã 3.664.977 (code phiên khác: Supabase S1b, Kho, Đơn CRM) trước khi thêm ~4 KB gộp getSetting ở js/59; gzip 1.171.806/1.180.000 vẫn trong trần.
 // 30/11/2026: NÂNG trần scriptTags 137→138: thêm js/99-h-comm-lines.js (7c chốt kỳ hoa hồng, dòng hoa hồng từng đơn); jsBytes/gzip vẫn trong trần.
-const BUDGET = { jsBytes: 3700000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1180000, cssGzip: 90000, scriptTags: 138, important: 108 };
+// 30/11/2026: NÂNG trần scriptTags 138→139: thêm js/99-i-comm-close-ui.js (tab admin Chốt hoa hồng, 7c bước 4).
+// 30/11/2026: NÂNG trần jsGzip 1.180.000→1.190.000: thêm tự gắn file kho + trợ lý web tra tồn (~600 byte gz) làm vượt trần; gộp main xong đã rút gọn còn 1.179.998 nhưng CI chạy Node khác (zlib lệch vài byte) nên cần khoảng đệm.
+// 30/11/2026: NÂNG trần jsBytes 3.700.000→3.750.000, jsGzip 1.190.000→1.200.000, scriptTags 139→140: màn 📝 Đơn mẫu (js/99-j-crm-brief.js, ~22 KB; còn chỗ cho B3 chuông + Lên đơn chuẩn).
+const BUDGET = { jsBytes: 3750000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1200000, cssGzip: 90000, scriptTags: 140, important: 108 };
 const ls = d => fs.readdirSync(path.join(root, d)).filter(n => n.endsWith('.' + d));
 const read = f => fs.readFileSync(path.join(root, f));
 const sum = (d) => { let b = 0, g = 0; ls(d).forEach(n => { const buf = read(d + '/' + n); b += buf.length; g += zlib.gzipSync(buf, { level: 6 }).length; }); return { b, g }; };

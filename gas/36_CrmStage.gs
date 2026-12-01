@@ -9,6 +9,7 @@
 //  Action: GET kenhBoard {token, from?, to?, kenh?, q?} | GET kenhOrder {token, id}
 //          POST kenhSave {token, refKey?, order} | kenhUpdate {token, id, patch} | kenhMove {token, id, stage, note?} | kenhComment {token, id, text}
 //                kenhTaskSave {token, id, task:{title, assignee?, dept?, dueAt?, note?}} | kenhTaskDone {token, taskId, done, note?} | kenhFollow {token, id, followers:[username]}
+//                kenhTaskEdit {token, id, taskId, task} (chỉ việc chưa xong) | kenhTaskDelete {token, id, taskId} — admin hoặc người tạo việc (việc Check tiền: không sửa, chỉ admin xoá khi còn chờ)
 //                kenhUpload {token, name, mimeType, base64} → {file:{name,url}} | kenhAttach {token, id, slot:'transferImages'|'attachments', add?:[{name,url}], remove?:url}
 //  Mã bộ đếm = "<số thứ tự trong tháng>T<mm>/<yyyy>" (vd 1036T11/2026); mã nhiệm vụ = số tăng dần (vd 100001).
 // ═══════════════════════════════════════════════════════════════
@@ -23,7 +24,7 @@ var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơ
 var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1, kenhFlow: 1 };
-var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1, kenhAdvance: 1 };
+var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1, kenhAdvance: 1 };
 // Tep dinh kem (hinh chuyen khoan, tai lieu, anh trong binh luan): luu folder Drive 'CRM_DonKenh' (hoac Script Property KENH_FOLDER_ID), chia se 'ai co link xem' giong thu vien anh.
 var KENH_FILE_MAX_BYTES_ = 6 * 1024 * 1024, KENH_FILE_SLOTS_ = { transferImages: 'hình chuyển khoản', attachments: 'tài liệu' }, KENH_MAX_FILES_ = 20;
 var KENH_FILE_MIME_ = /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/(pdf|msword|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)))$/;
@@ -106,7 +107,7 @@ function _kenhAccess_(user, sc, o, tasks) {
 function _kenhSysComment_(sh, orderId, who, text, now, idN) {
   _kenhAppend_(sh, KENH_CMT_HEADERS_, { id: idN, orderId: orderId, at: now, by: who.username, byName: who.name, kind: 'sys', text: text, attach: '[]' });
 }
-// Chuong thong bao (sheet Notifications co san, web js/39): giao viec -> nguoi duoc giao; binh luan -> nguoi tao, Sale, nguoi theo doi, nguoi con viec chua xong
+// Chuong thong bao (sheet Notifications co san, web js/39): viec xong -> nguoi giao viec, nguoi tao don, Sale, nguoi theo doi; giao viec -> nguoi duoc giao; binh luan -> nguoi tao, Sale, nguoi theo doi, nguoi con viec chua xong
 // + nguoi duoc @tag. Chi bao nguoi XEM DUOC don, khong tu bao minh. Loi bi nuot: thong bao khong duoc lam hong thao tac that. texts = { <kind>: noi dung }.
 function _kenhNotify_(o, tasks, who, names, kind, texts, mentionText) {
   try {
@@ -126,6 +127,18 @@ function _kenhNotify_(o, tasks, who, names, kind, texts, mentionText) {
   } catch (e) { return 0; }
 }
 function _kenhWho_(user) { return { username: _kenhMe_(user), name: String(user.name || user.username || '') }; }
+// Chuẩn hoá form công việc. cur = việc đang sửa: giữ nguyên người được giao thì không tra lại (tài khoản đó có thể đã bị xoá).
+function _kenhTaskFields_(raw, cur) {
+  raw = raw || {}; var title = _crmStr_(raw.title, 200); if (!title) return { error: 'Cong viec chua co ten.' };
+  var asg = _crmStr_(raw.assignee, 80), asgName = '';
+  if (asg && cur && asg.toLowerCase() === String(cur.assignee || '').toLowerCase()) { asg = String(cur.assignee); asgName = String(cur.assigneeName || cur.assignee); }
+  else if (asg) {
+    var u = null; try { u = readUsers_(getCrmSS_().getSheetByName(SH_USER)).filter(function (x) { return String(x.username || '').toLowerCase() === asg.toLowerCase(); })[0]; } catch (eU) {}
+    if (!u) return { error: 'Khong tim thay nguoi duoc giao (' + asg + ').' };
+    asg = String(u.username); asgName = String(u.name || u.username);
+  }
+  return { title: title, assignee: asg, assigneeName: asgName, dept: _crmStr_(raw.dept, 80), dueAt: (raw.dueAt ? Number(raw.dueAt) || 0 : 0) || '', note: _crmStr_(raw.note, 1000) };
+}
 function _kenhLoadAll_() {
   return { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt', 'moneyOkAt']),
     tasks: _kenhRead_(SH_KENH_TASK_, KENH_TASK_HEADERS_, ['createdAt', 'doneAt', 'dueAt']), log: _kenhRead_(SH_KENH_LOG_, KENH_LOG_HEADERS_, ['enterAt', 'leaveAt']),
@@ -269,7 +282,7 @@ function _kenhEnsureMoneyTask_(all, o, user, who, nowMs, sys, newImagesAdded) {
   if (!dk) { sys(o.id, 'chưa chọn phòng check tiền (Settings → Luồng lên đơn) nên chưa tự giao việc "Check tiền"'); return 'nodept'; }
   var label = dk; try { readDeptList_().forEach(function (d) { if (d.key === dk) label = d.label || dk; }); } catch (e1) {}
   var users = _kenhDeptUsers_(dk), names = users.map(function (u) { return u.name; }), unames = users.map(function (u) { return u.username; });
-  var t = { id: _kenhNextId_(all.tasks.rows, 'id', 0), orderId: o.id, title: 'Check tiền chuyển khoản', assignee: unames.join(','), assigneeName: names.join(', '), dept: label, dueAt: '',
+  var t = { id: _kenhNextId_(all.tasks.rows, 'id', nowMs - 1), orderId: o.id, title: 'Check tiền chuyển khoản', assignee: unames.join(','), assigneeName: names.join(', '), dept: label, dueAt: '',
     note: 'Đối chiếu ảnh chuyển khoản với số tiền cọc ' + (Number(o.deposit) || 0).toLocaleString('vi-VN') + 'đ (tổng ' + (Number(o.total) || 0).toLocaleString('vi-VN') + 'đ), rồi bấm "Đã check tiền".',
     status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '', kind: 'money' };
   _kenhAppend_(all.tasks.sh, KENH_TASK_HEADERS_, t); all.tasks.rows.push(t);
@@ -427,20 +440,42 @@ function kenhDoPost_(action, d) {
       }
       if (action === 'kenhTaskSave') {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen tao cong viec trong don nay.', code: 'FORBIDDEN' });
-        var tk = d.task || {}, title = _crmStr_(tk.title, 200); if (!title) return jsonOut_({ ok: false, error: 'Cong viec chua co ten.' });
+        var nf = _kenhTaskFields_(d.task, null); if (nf.error) return jsonOut_({ ok: false, error: nf.error });
         if (all.tasks.rows.filter(function (t) { return t.orderId === o2.id; }).length >= KENH_MAX_TASKS_) return jsonOut_({ ok: false, error: 'Don co qua nhieu cong viec (toi da ' + KENH_MAX_TASKS_ + ').' });
-        var asg = _crmStr_(tk.assignee, 80), asgName = '';
-        if (asg) {
-          var u = null; try { u = readUsers_(getCrmSS_().getSheetByName(SH_USER)).filter(function (x) { return String(x.username || '').toLowerCase() === asg.toLowerCase(); })[0]; } catch (eU) {}
-          if (!u) return jsonOut_({ ok: false, error: 'Khong tim thay nguoi duoc giao (' + asg + ').' });
-          asg = String(u.username); asgName = String(u.name || u.username);
-        }
-        var dueAt = tk.dueAt ? Number(tk.dueAt) || 0 : 0;
-        var t2 = { id: _kenhNextId_(all.tasks.rows, 'id', 0), orderId: o2.id, title: title, assignee: asg, assigneeName: asgName, dept: _crmStr_(tk.dept, 80), dueAt: dueAt || '', note: _crmStr_(tk.note, 1000), status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '' };
+        // Mã việc theo thời điểm tạo: xoá 1 việc thì mã đó không cấp lại (màn hình cũ của người khác không bấm trúng việc mới).
+        var t2 = Object.assign({ id: _kenhNextId_(all.tasks.rows, 'id', nowMs - 1), orderId: o2.id, status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '' }, nf);
         _kenhAppend_(all.tasks.sh, KENH_TASK_HEADERS_, t2);
-        sys(o2.id, 'đã tạo công việc "' + title + '"' + (asgName ? ' giao cho ' + asgName : '') + (t2.dept ? ' (' + t2.dept + ')' : ''));
-        if (asg) _kenhNotify_(o2, all.tasks.rows.concat([t2]), who, [asg], 'kenh_task', { kenh_task: 'giao bạn việc "' + title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' });
+        sys(o2.id, 'đã tạo công việc "' + t2.title + '"' + (t2.assigneeName ? ' giao cho ' + t2.assigneeName : '') + (t2.dept ? ' (' + t2.dept + ')' : ''));
+        if (t2.assignee) _kenhNotify_(o2, all.tasks.rows.concat([t2]), who, [t2.assignee], 'kenh_task', { kenh_task: 'giao bạn việc "' + t2.title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' });
         return jsonOut_({ ok: true, task: _kenhTaskObj_(t2) });
+      }
+      if (action === 'kenhTaskEdit' || action === 'kenhTaskDelete') {
+        var te = all.tasks.rows.filter(function (t) { return t.id === String(d.taskId || ''); })[0];
+        if (!te || te.orderId !== o2.id) return jsonOut_({ ok: false, error: 'Khong tim thay cong viec (co the da bi xoa).' });
+        // Viec Check tien tu dong: khong sua tay, chi admin xoa va chi khi con cho. Nguoi tao viec nay thuong la Sale — cho sua/xoa thi Sale doi nguoi nhan roi tu xac nhan tien.
+        if (String(te.kind) === 'money') {
+          if (action === 'kenhTaskEdit') return jsonOut_({ ok: false, error: 'Viec Check tien tu dong, khong sua tay.', code: 'FORBIDDEN' });
+          if (!_kenhIsAdmin_(user)) return jsonOut_({ ok: false, error: 'Chi admin moi xoa duoc viec Check tien.', code: 'FORBIDDEN' });
+          if (String(te.status) === 'done') return jsonOut_({ ok: false, error: 'Da check tien, bam "Bo xac nhan" truoc khi xoa.' });
+        } else if (!(_kenhIsAdmin_(user) || String(te.createdBy || '').toLowerCase() === who.username.toLowerCase())) return jsonOut_({ ok: false, error: 'Chi nguoi tao viec hoac admin moi sua / xoa duoc.', code: 'FORBIDDEN' });
+        if (action === 'kenhTaskDelete') {
+          all.tasks.sh.deleteRow(te._row);
+          sys(o2.id, 'đã xoá công việc "' + te.title + '"' + (te.assigneeName ? ' (giao cho ' + te.assigneeName + ')' : '') + (te.status === 'done' ? ' — việc đã xong' : ''));
+          return jsonOut_({ ok: true, deleted: te.id });
+        }
+        if (String(te.status) === 'done') return jsonOut_({ ok: false, error: 'Viec da xong, bam "Mo lai" truoc khi sua.' });
+        var ef = _kenhTaskFields_(d.task, te); if (ef.error) return jsonOut_({ ok: false, error: ef.error });
+        var diff = [], newAsg = String(ef.assignee).toLowerCase() !== String(te.assignee || '').toLowerCase();
+        if (ef.title !== String(te.title)) diff.push('đổi tên từ "' + te.title + '"');
+        if (newAsg) diff.push(ef.assigneeName ? 'giao cho ' + ef.assigneeName : 'bỏ người được giao');
+        if (ef.dept !== String(te.dept || '')) diff.push('bộ phận');
+        if ((Number(ef.dueAt) || 0) !== (Number(te.dueAt) || 0)) diff.push('hạn xong');
+        if (ef.note !== String(te.note || '')) diff.push('ghi chú');
+        if (!diff.length) return jsonOut_({ ok: true, unchanged: true, task: _kenhTaskObj_(te) });
+        Object.assign(te, ef); _kenhWrite_(all.tasks.sh, KENH_TASK_HEADERS_, te);
+        sys(o2.id, 'đã sửa công việc "' + te.title + '": ' + diff.join(', '));
+        if (newAsg && te.assignee) _kenhNotify_(o2, all.tasks.rows, who, [te.assignee], 'kenh_task', { kenh_task: 'giao bạn việc "' + te.title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' });
+        return jsonOut_({ ok: true, task: _kenhTaskObj_(te) });
       }
       if (action === 'kenhMoneyOk') {
         var mt = _kenhMoneyTask_(all, o2);
@@ -457,11 +492,13 @@ function kenhDoPost_(action, d) {
         var meL = who.username.toLowerCase();
         // viec Check tien: NGUOI TAO (sale) khong tu danh dau xong — chi nguoi nhan viec (phong check tien) hoac admin
         if (!(_kenhIsAdmin_(user) || _kenhAsgHas_(tt.assignee, meL) || (String(tt.kind) !== 'money' && String(tt.createdBy || '').toLowerCase() === meL))) return jsonOut_({ ok: false, error: 'Chi nguoi duoc giao, nguoi tao viec hoac admin moi danh dau duoc.', code: 'FORBIDDEN' });
-        var done = !(d.done === false || d.done === 'false' || d.done === 0);
+        var done = !(d.done === false || d.done === 'false' || d.done === 0), wasDone = String(tt.status) === 'done';
         if (String(tt.kind) === 'money') { _kenhMoneySet_(all, o2, tt, user, who, nowMs, done, _crmStr_(d.note, 500), sys); return jsonOut_({ ok: true, task: _kenhTaskObj_(tt), order: _kenhOrderObj_(o2) }); }
         tt.status = done ? 'done' : 'open'; tt.doneAt = done ? nowMs : ''; tt.doneBy = done ? who.username : ''; tt.doneNote = done ? _crmStr_(d.note, 500) : '';
         _kenhWrite_(all.tasks.sh, KENH_TASK_HEADERS_, tt);
         sys(o2.id, (done ? 'đã hoàn thành' : 'mở lại') + ' công việc "' + tt.title + '"' + (done && tt.doneNote ? ' — ' + tt.doneNote : ''));
+        // Chuông khi việc vừa chuyển sang xong (bấm lại việc đã xong không báo lần nữa): người giao việc, người tạo đơn, Sale bán, người theo dõi.
+        if (done && !wasDone) _kenhNotify_(o2, all.tasks.rows, who, [tt.createdBy, o2.createdBy].concat(_kenhList_(o2.saleName), _kenhList_(o2.followers)), 'kenh_done', { kenh_done: 'đã xong việc "' + tt.title + '" — đơn ' + o2.phone + ' (' + o2.maBoDem + ')' + (tt.doneNote ? ': ' + tt.doneNote : '') });
         return jsonOut_({ ok: true, task: _kenhTaskObj_(tt) });
       }
       return jsonOut_({ ok: false, error: 'Action khong hop le.' });

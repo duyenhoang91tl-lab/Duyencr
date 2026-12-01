@@ -32,12 +32,6 @@ function _loyBodyHtml(L){
     h += '<div style="font-size:12px;font-weight:600;margin:6px 0 2px">Lịch sử lên hạng</div><ul style="margin:0 0 6px 16px;padding:0;font-size:12px">' +
       L.tierHistory.map(function(t){ return '<li>' + E(_loyDmy(t.date)) + ' · ' + E(t.fromLabel || t.from) + ' → <b>' + E(t.toLabel || t.to) + '</b> (tổng ' + _loyVnd(t.cumulative) + ')</li>'; }).join('') + '</ul>';
   }
-  h += '<div style="border-top:1px dashed var(--border);margin-top:6px;padding-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">Dùng điểm cho đơn</div>' +
-       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="loy-ov" type="number" min="0" placeholder="Giá trị đơn (đ)" oninput="_loyPrev()" style="width:150px;padding:5px 8px;border:1px solid var(--border);border-radius:6px">' +
-       '<input id="loy-pt" type="number" min="0" placeholder="Số điểm dùng" oninput="_loyPrev()" style="width:120px;padding:5px 8px;border:1px solid var(--border);border-radius:6px">' +
-       '<button class="btn sm primary" id="loy-go" onclick="_loyRedeem()"' + (p.balance ? '' : ' disabled') + '>Trừ điểm</button></div>' +
-       '<div id="loy-prev" style="font-size:12px;margin-top:4px;color:var(--muted)">' + (p.balance ? '1 điểm = ' + _loyVnd(pv) + '. Nhập giá trị đơn và số điểm để xem giảm bao nhiêu.' : 'Khách chưa có điểm để dùng.') + '</div>' +
-       (_loy.msg ? '<div style="font-size:12px;margin-top:4px;font-weight:600">' + E(_loy.msg) + '</div>' : '') + '</div>';
   if (L.ledger && L.ledger.length){
     h += '<details style="margin-top:8px"><summary style="font-size:12px;cursor:pointer;color:var(--muted)">Sổ điểm gần đây (' + Math.min(L.ledger.length, 20) + ')</summary><ul style="margin:4px 0 0 16px;padding:0;font-size:12px">' +
       L.ledger.slice(0, 20).map(function(r, i){
@@ -87,28 +81,6 @@ async function _loyLoad(force){
     if (d && d.ok){ _loy.data = d; _loy.at = Date.now(); } else _loy.err = (d && d.error) || 'GAS chưa có action loyaltyGet — cần deploy lại GAS.';
   } catch(e){ if (_loy.phone !== ph || (typeof currentPhone !== 'undefined' && currentPhone !== ph)) return; _loy.err = 'Không tải được: ' + (e && e.message || e); }
   _loy.loading = false; _loyRender();
-}
-function _loyPrev(){
-  var ov = document.getElementById('loy-ov'), pt = document.getElementById('loy-pt'), pr = document.getElementById('loy-prev'); if (!ov || !pt || !pr || !_loy.data) return;
-  var p = _loy.data.points || {}, x = _loyPreview(ov.value, pt.value, p.balance, (_loy.data.config || {}).pointValue);
-  pr.textContent = x.points > 0 ? 'Trừ ' + x.points + ' điểm = giảm ' + _loyVnd(x.discount) + ' → khách trả ' + _loyVnd(x.payable) : 'Nhập giá trị đơn và số điểm (tối đa ' + (p.balance || 0) + ' điểm).';
-}
-async function _loyRedeem(){
-  if (_loy.busy || !_loy.data) return;
-  var ov = document.getElementById('loy-ov'), pt = document.getElementById('loy-pt');
-  var x = _loyPreview(ov && ov.value, pt && pt.value, (_loy.data.points || {}).balance, (_loy.data.config || {}).pointValue);
-  if (x.points <= 0){ _loy.msg = 'Nhập giá trị đơn > 0 và số điểm > 0 (trong số dư).'; _loyRender(); return; }
-  if (!(await uiConfirm('Trừ ' + x.points + ' điểm của khách này, giảm ' + _loyVnd(x.discount) + ' cho đơn ' + _loyVnd(Number(ov.value)) + '?\nĐiểm đã trừ không tự hoàn lại.'))) return;
-  _loy.busy = true; var ph = _loy.phone; if (!_loy.refKey) _loy.refKey = _loyNewRef();
-  try {
-    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'loyaltyRedeem', phone: ph, orderValue: Number(ov.value), points: x.points, refKey: _loy.refKey }) }), d = await r.json();
-    if (d && d.ok){
-      _loy.msg = '✅ Đã trừ ' + d.redeemed.points + ' điểm = ' + _loyVnd(d.redeemed.discount) + '. Nhập giảm ' + _loyVnd(d.redeemed.discount) + ' vào đơn (khách trả ' + _loyVnd(d.redeemed.payable) + ').';
-      _loy.refKey = ''; if (typeof toast === 'function') toast('Đã trừ ' + d.redeemed.points + ' điểm');
-    } else if (d && d.code === 'DUPLICATE'){ _loy.msg = 'Lần trừ này đã được ghi trước đó — không trừ lại.'; _loy.refKey = ''; }
-    else _loy.msg = '❌ ' + ((d && d.error) || 'Không trừ được điểm (GAS chưa deploy loyaltyRedeem?).');
-  } catch(e){ _loy.msg = '❌ Không trừ được: ' + (e && e.message || e); }
-  _loy.busy = false; _loyLoad(true);
 }
 async function _loyUndo(i){
   var r = _loy.data && _loy.data.ledger && _loy.data.ledger[i]; if (_loy.busy || !r || r.type !== 'redeem' || r.undone || !_loyIsAdmin()) return;

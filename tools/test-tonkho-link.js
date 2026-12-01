@@ -135,4 +135,75 @@ drive[FILE_ID] = { mime: 'application/vnd.google-apps.spreadsheet', values: [['T
 r = L('admintok', { op: 'sync' }); ok(r.ok && ton('A1') === 7, 'Google Sheet goc: ' + J(r));
 
 ok(src.indexOf("if (action === 'tonKhoLink')") > 0, 'action co trong doPost');
-console.log('ALL TONKHO LINK TESTS PASSED');
+// ===== gan san file (khong dan link) =====
+const crypto = require('crypto');
+const sha = s => Array.from(crypto.createHash('sha256').update(s).digest()).map(b => b > 127 ? b - 256 : b);   // GAS tra byte co dau
+ctx.Utilities.computeDigest = (a, s) => sha(s); ctx.Utilities.DigestAlgorithm = { SHA_256: 1 }; ctx.Utilities.Charset = { UTF_8: 1 };
+const cache = {}; ctx.CacheService = { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) };
+const REAL = 'REALFILE_cccccccccccccccccccccccc';
+ok(/idHash: '[0-9a-f]{64}'/.test(src) && !/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]{30}/.test(src.slice(src.indexOf('var TKLINK_AUTO_'), src.indexOf('var TKAI_MAX_'))), 'code chi giu dau van tay');
+ctx.__h = crypto.createHash('sha256').update(REAL).digest('hex'); vm.runInContext('TKLINK_AUTO_.idHash = __h', ctx);
+let searches = [], visible = [];
+ctx.DriveApp.searchFiles = q => { searches.push(q); const l = visible.slice(); return { hasNext: () => l.length > 0, next: () => { const id = l.shift(); return { getId: () => id }; } }; };
+const reset = () => { Object.keys(sheets).forEach(k => delete sheets[k]); Object.keys(cache).forEach(k => delete cache[k]); triggers = []; searches = []; };
+const auto = tok => plain(run('tonKhoLinkAuto_', { token: tok }));
+reset(); drive[REAL] = { files: report('KHO SẢN XUẤT', [['A1', 'Hang 1', 5], ['A2', 'Hang 2', '']]) }; drive[OTHER_ID] = { files: report('KHO SẢN XUẤT', [['Z', 'Z', 1]]) };
+ok(auto('').code === 'AUTH', 'chua dang nhap');
+visible = [OTHER_ID]; r = auto('s1tok');
+ok(r.ok && !r.changed && /chưa thấy file/.test(r.error) && run('readKho_').length === 0 && searches.length === 3, 'khong thay DUNG file -> khong tao kho, khong lay file la: ' + J(r));
+searches = []; r = auto('s1tok'); ok(/chưa thấy file/.test(r.error) && searches.length === 0, 'nghi 10 phut moi tim lai');
+delete cache.tklink_auto; visible = [OTHER_ID, REAL]; r = auto('s1tok');
+let ks = plain(run('readKho_'));
+ok(r.ok && r.changed && !r.error && r.result.created === 2 && ks.length === 1 && ks[0].name === 'KHO SẢN XUẤT' && r.khoId === ks[0].id && triggers.length === 1, 'nhan vien mo Ton kho -> tu tao kho + lay ton: ' + J(r));
+let cf = run('_tkLinkCfgAll_')[ks[0].id]; ok(cf.auto === true && cf.fileId === REAL && cf.link.indexOf(REAL) > 0, 'luu link trong Sheet');
+searches = []; r = auto('l1tok'); ok(r.ok && !r.changed && searches.length === 0, 'da gan -> khong lam lai');
+run('tonKhoLink_', { token: 'admintok', khoId: ks[0].id, op: 'off' }); r = auto('admintok'); ok(!r.changed && !run('_tkLinkCfgAll_')[ks[0].id].auto && triggers.length === 0, 'admin da tat thi giu nguyen');
+// kho co san + file bi chan -> van gan link de trigger thu lai
+reset(); const K2 = run('khoSave_', { token: 'admintok', kho: { name: 'Kho sản xuất' } }).kho.id;
+drive[REAL].files = report('KHO SẢN XUẤT', [['A1', 'Hang 1', ''], ['A2', 'Hang 2', '']]); visible = [REAL]; r = auto('admintok');
+cf = run('_tkLinkCfgAll_')[K2]; ok(r.changed && /quá nửa/.test(r.error) && cf.fileId === REAL && cf.auto && /quá nửa/.test(cf.error) && run('readKho_').length === 1 && run('readTonKho_', K2).length === 0 && triggers.length === 1, 'file chua dien: ' + J(r));
+drive[REAL].files = report('KHO SẢN XUẤT', [['A1', 'Hang 1', 3], ['A2', 'Hang 2', 4]]); run('tonKhoLinkTick'); ok(run('readTonKho_', K2).length === 2, 'trigger lay sau khi file dien xong');
+// trigger loi -> thu lai lan sau
+reset(); triggerFail = true; r = auto('admintok'); ks = plain(run('readKho_')); ok(r.changed && /khong du quyen/.test(r.warning) && run('_tkLinkCfgAll_')[ks[0].id].needTrigger === true, 'trigger loi');
+triggerFail = false; auto('s1tok'); ok(triggers.length === 1 && run('_tkLinkCfgAll_')[ks[0].id].needTrigger === false, 'cai lai trigger');
+// kho bi ngung -> khong dung
+reset(); const K3 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT', active: false } }).kho.id; r = auto('admintok'); ok(!r.changed && searches.length === 0 && !run('_tkLinkCfgAll_')[K3], 'kho ngung');
+ok(src.indexOf("if (action === 'tonKhoLinkAuto')") > 0 && src.indexOf("if (action === 'tonKhoAsk')") > 0, 'action co trong doPost / doGet');
+
+// ===== AI tra ton =====
+reset(); const K4 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT' } }).kho.id;
+const stock = [['CHLBB-CT', 'CHARM HỒ LY BABY (CẨM THẠCH)', 6], ['CHLBB-NB', 'CHARM HỒ LY BABY (NGỌC BÍCH)', 0], ['HD-MO-7li', 'HẠT ĐÁ MOON 7li', 26], ['HD-RB-9li', 'HẠT ĐÁ RUBY 9li', 12], ['CHMD-RU-VC-SIZE 2', 'CHARM HOA MẪU ĐƠN RUBY VÒNG CUỐN SIZE 2', 0],
+  ['VTKT-BOP', 'VÒNG TAY KIM TIỀN BÓP', 4], ['CKTT-A', 'CHARM KIM TIỀN MẪU A', 7], ['CC4L-OP-SIZE 1', 'CHARM CỎ 4 LÁ OPAL SIZE 1', 6], ['CC4L-OP-SIZE 2', 'CHARM CỎ 4 LÁ OPAL SIZE 2', 0], ['HN-NB-8li', 'HẠT NG BÍCH 8li', 186], ['CTHTL-TV-SIZE 1', 'CHARM TỲ HƯU THIÊN LỘC TÓC VG SIZE 1', 2], ['CTHTL-TV-SIZE 3', 'CHARM TỲ HƯU THIÊN LỘC TÓC VG SIZE 3', 0]];
+run('tonKhoImport_', { token: 'admintok', khoId: K4, items: stock.map(x => ({ maHang: x[0], tenHang: x[1], ton: x[2] })) });
+const codes = q => { const x = plain(run('_tkAiLookup_', q)); return x ? x.items.map(i => i.code).sort().join() : null; };
+[['charm hồ ly baby cẩm thạch còn không shop', 'CHLBB-CT'], ['charm ho ly baby con hang khong', 'CHLBB-CT,CHLBB-NB'], ['hạt moon 7 li còn ko', 'HD-MO-7li'], ['vòng ruby còn không', 'CHMD-RU-VC-SIZE 2,HD-RB-9li'], ['có vòng tay kim tiền không shop, còn hàng không', 'VTKT-BOP'],
+ ['Charm cỏ 4 lá opal còn không', 'CC4L-OP-SIZE 1,CC4L-OP-SIZE 2'], ['cỏ 4 lá opal size 2 còn ko', 'CC4L-OP-SIZE 2'], ['cỏ 4 lá opal size 3 còn ko', ''], ['hạt ngọc bích 8li còn hàng không', 'HN-NB-8li'], ['tỳ hưu thiên lộc tóc vàng size 3 còn không', 'CTHTL-TV-SIZE 3'], ['CHLBB-NB còn bao nhiêu', 'CHLBB-NB'], ['CTHTL-TV còn không', 'CTHTL-TV-SIZE 1,CTHTL-TV-SIZE 3'],
+ ['dạ chị ơi còn hàng không ạ', ''], ['chị chuyển tiền cho shop rồi nhé', null], ['em đeo được không chị', null], ['Sản phẩm này giá bao nhiêu', null]].forEach(c => ok(codes(c[0]) === c[1], 'nhan dien "' + c[0] + '": ' + codes(c[0])));
+const prompt = msg => '[KH] Tên: A | Sản phẩm đã mua: HẠT ĐÁ MOON 7li\n[Kênh] Pancake\n[TN khách] ' + msg + '\n[Giọng văn] Thân thiện\nSoạn 1 tin nhắn trả lời phù hợp.';
+let blk = run('_tkAiBlock_', prompt('CS: dạ charm hồ ly baby ngọc bích ạ\nKhách: còn hàng không em'), false);
+ok(/BABY \(NGỌC BÍCH\) \[CHLBB-NB\]: HẾT HÀNG/.test(blk) && !/MOON/.test(blk) && /KHÔNG nêu số lượng/.test(blk), 'goi y tra loi khach: chi con/het, khong lay SP da mua: ' + blk);
+blk = run('_tkAiBlock_', prompt('Khách: hạt moon 7li còn không'), false); ok(/CÒN HÀNG/.test(blk) && !/26/.test(blk), 'khong lo so luong cho khach');
+ok(run('_tkAiBlock_', prompt('CS: bên em còn hàng không ạ thì em báo'), false) === '', 'cau cua CS khong tinh la hoi ton');
+ok(/CHƯA xác định/.test(run('_tkAiBlock_', prompt('Khách: còn hàng không shop'), false)), 'khong ro mat hang -> dan khong khang dinh');
+blk = run('_tkAiBlock_', 'NGỮ CẢNH:\nKhách mua HẠT ĐÁ RUBY\n\nCÂU HỎI: hạt moon 7li còn bao nhiêu', true); ok(/\[HD-MO-7li\]: KHO SẢN XUẤT 26/.test(blk) && !/RUBY/.test(blk), 'tro ly CRM: co so luong: ' + blk);
+ok(/Tồn kho/.test(run('_tkAiAnswer_', 'CHLBB-NB còn không')) && /hết hàng/.test(run('_tkAiAnswer_', 'CHLBB-NB còn không')) && run('_tkAiAnswer_', 'giá charm hồ ly baby') === '', 'tra loi truc tiep');
+// noi vao priceQa_ / callAI_
+const gasFn = name => { const i = src.indexOf('\nfunction ' + name + '('), j = src.indexOf('\n}\n', i); return src.slice(i, j + 3); };
+let found = false, asked = [];
+vm.runInContext(gasFn('priceQa_'), ctx); ctx.priceAsk_ = q => { asked.push(q); return found ? { ok: true, found: true, text: 'GIA', unit: 'n' } : { ok: true, found: false, suggestions: ['x'] }; }; ctx.callAI_ = () => ({ getContent: () => J({ ok: true, text: 'Giá 100k' }) });
+let pq = plain(run('priceQa_', 'hạt moon 7li còn hàng không')); ok(pq.found && /KHO SẢN XUẤT 26/.test(pq.text), 'hoi ton o o Hoi AI (khong co gia): ' + J(pq));
+found = true; pq = plain(run('priceQa_', 'giá hạt moon 7li còn hàng không')); ok(/^Giá 100k\n\n📦 Tồn kho/.test(pq.text) && !/còn/.test(asked.pop()), 'gia + ton');
+pq = plain(run('priceQa_', 'giá hạt moon 7li')); ok(pq.text === 'Giá 100k', 'hoi gia thuong khong doi');
+found = false; pq = plain(run('priceQa_', 'giá abc')); ok(pq.found === false && pq.suggestions[0] === 'x', 'khong thay: giu nhu cu');
+ok(gasFn('callAI_').indexOf('if (!isPriceQa) { try { sys += _tkAiBlock_(userMsg, isCrmAsk); }') > 0, 'callAI_ noi khoi ton kho');
+// tro ly web (js/38)
+const dock = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');
+const w = vm.createContext({}); vm.runInContext(dock.slice(dock.indexOf('function proNorm_('), dock.indexOf('function proIntent_(')) + dock.slice(dock.indexOf('function proStockIntent_('), dock.indexOf('async function proAiSend_(')), w);
+['hạt moon 7li còn hàng không', 'tỳ hưu thiên lộc còn không?', 'CHLBB-NB còn bao nhiêu', 'ton kho charm ho ly', 'hết hàng chưa charm cỏ'].forEach(q => ok(w.proStockIntent_(q), 'web nhan cau hoi kho: ' + q));
+['còn việc gì chưa làm không', 'khách nào còn chưa mua', 'còn bao nhiêu khách quá hạn', 'giá charm hồ ly', 'tóm tắt khách này'].forEach(q => ok(!w.proStockIntent_(q), 'web khong nuot cau khac: ' + q));
+(async () => {
+  let url = ''; const res = await w.proStockRequest_('https://x/exec', 'CHLBB-NB còn không', async u => { url = u; return { json: async () => ({ ok: true, text: 'T' }) }; });
+  ok(res === 'T' && /\?action=tonKhoAsk&q=CHLBB-NB/.test(url), 'goi tonKhoAsk');
+  ok(/Unknown/.test(await w.proStockRequest_('https://x/exec', 'q', async () => ({ json: async () => ({ error: 'Unknown action' }) }))), 'loi may chu');
+  console.log('ALL TONKHO LINK TESTS PASSED');
+})();
