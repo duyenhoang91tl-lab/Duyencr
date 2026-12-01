@@ -1,3 +1,8 @@
+## 2026-12-01 18:xx (phiên Claude — XEM THỬ `xemGhiQuayKeToan` 01/11→01/12: SẠCH, CHỜ DUYÊN GHI THẬT)
+- 📋 Log xem thử Duyên gửi: "CHỈ XEM, CHƯA GHI" 10 đơn (mỗi đơn 2 dòng quầy+sale) vào tab QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), KHÔNG có cảnh báo ⚠. Mình kiểm tay 10/10 đơn: dòng Sale = đúng 30% tổng đơn, dòng Quầy = 70% (vd M49015 22.403.500 + 9.601.500 = 32.005.000). 2 cặp cùng SĐT (0972269139, 0392200158) là 2 đơn Pos khác mã nên ghi riêng đúng.
+- ℹ️ "(?)" cạnh số tiền Quầy = tên nhân viên cửa hàng TRỐNG, không phải lỗi: cột Q «Nhân viên CH lên đơn» chỉ có giá trị ở 1/105 dòng trang tính cửa hàng (log "Cột NV cửa hàng đang đọc"). Dòng quầy sẽ ghi với ô nhân viên rỗng; muốn có tên thì cửa hàng điền cột Q rồi chạy lại.
+- ➡️ VIỆC KẾ TIẾP (Duyên): Apps Script chạy `ghiQuayKeToan` (ghi thật; chạy 2 lần liên tiếp phải không ghi thêm — kiểm bằng chạy lại `xemGhiQuayKeToan` thấy 0 đơn). Sau đó quay lại đối soát T10 (nút 🧾 trong Báo cáo B) và gửi số CRM thiếu/KT thiếu/lệch.
+
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: NHÃN "ĐÃ TÍNH Ở DÒNG N" — BƯỚC 4 WEB) — XONG (web, Ctrl+F5)
 - ✅ Bảng L, Excel L chi tiết và ô "Dò SĐT" hiện "đã tính ở dòng N" thay vì "+0" khi đơn đã được chia ở dòng khác (js/11, js/63; version 20261201m). 🧪 tools/test-store-chia-1-lan.js thêm 3 ca.
 ## 2026-12-01 (phiên Claude — `orgOverview` 524: SỐ ĐO CẢ THÁNG 11 + THÊM ĐO CHI TIẾT BƯỚC 2)
