@@ -12980,16 +12980,6 @@ function _orgTimeRun_(from, to) {
   Logger.log('orgOverview ' + from + '..' + to + ' ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
   return r.timing || null;
 }
-function xemThoiGianOrgOverview() {   // THANG NAY (tu dau thang den hom nay)
-  var today = _vnYmd_(new Date());
-  return _orgTimeRun_(today.substring(0, 8) + '01', today);
-}
-function xemThoiGianOrgOverviewThangTruoc() {   // CA THANG TRUOC — dung ky gay loi 524 (vd 01-29/11); dau thang moi 'thang nay' chi co 1 ngay nen khong tai hien duoc
-  var t = _vnYmd_(new Date()), y = Number(t.substring(0, 4)), m = Number(t.substring(5, 7));
-  var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
-  var last = new Date(Date.UTC(py, pm, 0)).getUTCDate(), mm = ('0' + pm).slice(-2);
-  return _orgTimeRun_(py + '-' + mm + '-01', py + '-' + mm + '-' + last);
-}
 // Chay tay: KIEM TRA nhip tim lam nong cache co hoat dong khong (trigger co duoc cai? cache cac bao cao nang co dang co?). Doc-chi, khong tinh gi nang, khong ghi gi.
 // Gui dong log 'nhipTim ...' cho Claude. Neu thieu trigger sbNhipTimTick_ -> chay installSbHeartbeatTrigger_().
 function kiemTraNhipTim() {
@@ -13009,6 +12999,16 @@ function kiemTraNhipTim() {
   _ymMonthsBetween_(startYm, ym).forEach(function(m) { out.cache.doanhThuThang[m] = has('saleMonthlyRevMo_v1_' + m); });
   Logger.log('nhipTim ' + JSON.stringify(out));
   return out;
+}
+function xemThoiGianOrgOverview() {   // THANG NAY (tu dau thang den hom nay)
+  var today = _vnYmd_(new Date());
+  return _orgTimeRun_(today.substring(0, 8) + '01', today);
+}
+function xemThoiGianOrgOverviewThangTruoc() {   // CA THANG TRUOC — dung ky gay loi 524 (vd 01-29/11); dau thang moi 'thang nay' chi co 1 ngay nen khong tai hien duoc
+  var t = _vnYmd_(new Date()), y = Number(t.substring(0, 4)), m = Number(t.substring(5, 7));
+  var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  var last = new Date(Date.UTC(py, pm, 0)).getUTCDate(), mm = ('0' + pm).slice(-2);
+  return _orgTimeRun_(py + '-' + mm + '-01', py + '-' + mm + '-' + last);
 }
 // Chay tay trong Apps Script Editor (Duyen 2026-12-01: "don chia quay voi Sale khong thay doanh thu o CRM / Excel doi soat"): DO THEO TUNG SDT xem don Pos nam o dau, la don quay hay khong
 // (saleRatio 0.3), khach co trong trang tinh "Khach Sale qua cua hang" (Bao cao L) khong, phan chia 30% da duoc tinh cho ai / bi bo qua vi sao (trung the, hoan, Ko den, thieu ten Sale...).
