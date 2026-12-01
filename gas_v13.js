@@ -12893,6 +12893,54 @@ function xemThoiGianStoreCase() {
   Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
   return { full: full.timing, cached: cached.timing, lite: lite.timing };
 }
+// Chay tay trong Apps Script Editor (Duyen 2026-12-01: "don chia quay voi Sale khong thay doanh thu o CRM / Excel doi soat"): DO THEO TUNG SDT xem don Pos nam o dau, la don quay hay khong
+// (saleRatio 0.3), khach co trong trang tinh "Khach Sale qua cua hang" (Bao cao L) khong, phan chia 30% da duoc tinh cho ai / bi bo qua vi sao (trung the, hoan, Ko den, thieu ten Sale...).
+// Doi mang SDT_ hoac truyen vao: xemDonChiaQuayTheoSdt(['0986908365', ...], '2026-10-01'). KHONG ghi gi vao sheet (chi doc + Logger.log).
+function traDonChiaQuayTheoSdt_(phones, dateFrom, dateTo) {
+  var want = {}, list = [];
+  (phones || []).forEach(function(p) { var n = normPhone_(p); if (n && !want[n]) { want[n] = true; list.push(n); } });
+  var out = { dateFrom: dateFrom, dateTo: dateTo, phones: list, byPhone: {} };
+  list.forEach(function(n) { out.byPhone[n] = { pos: [], store: [], ketLuan: [] }; });
+  // 1) Don Pos trong Bao cao B (da qua ghep Base / file ke toan / quay 30-70)
+  var b = _rptMemoRun_(function() { return buildSalesReportB_({ dateFrom: dateFrom, dateTo: dateTo, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: false }); });
+  (b.orders || []).forEach(function(o) {
+    var n = normPhone_(o.soDienThoai);
+    if (!want[n]) return;
+    out.byPhone[n].pos.push({ ngay: o.ngayTaoDon, nguon: o.nguonDon, theSale: o.theSale, trangThai: o.trangThai, giaTriSauGiam: o.giaTriSauGiam, saleRatio: o.saleRatio || 1,
+      dieuChinh: o.dieuChinh || '', saleShares: o.saleShares || '', ghiChu: String(o.ghiChu || '').substring(0, 80), posRow: o.posRow });
+  });
+  // 2) Bao cao L (khach qua cua hang) — khong doi chieu ke toan cho nhanh
+  var l = _rptMemoRun_(function() { return buildStoreCaseReport_({ dateFrom: dateFrom, dateTo: dateTo, fresh: true, noAcct: true }); });
+  out.storeErr = (l && (l.error || (l.ok === false ? 'ok=false' : ''))) || '';
+  ((l && l.rows) || []).forEach(function(r) {
+    var n = normPhone_(r.phone);
+    if (!want[n]) return;
+    out.byPhone[n].store.push({ dong: r.row, ngayQuaCH: (r.visitDates || []).join(';'), kenh: r.kenh, saleGhi: r.saleRaw, saleKhop: (r.sales || []).map(function(x) { return x.name; }).join(','), flags: (r.flags || []).join(' | '), koDen: !!r.koDen,
+      orders: (r.orders || []).map(function(o) { return { ngay: o.ngay, nguon: o.nguonDon, giaTri: o.giaTri, status: o.status, note: o.note, credits: (o.credits || []).map(function(c) { return c.sale + ':' + c.amount + (c.dup ? '(trung the)' : ''); }).join(', ') }; }) });
+  });
+  // 3) Ket luan tung SDT (de doc nhanh)
+  list.forEach(function(n) {
+    var d = out.byPhone[n], k = d.ketLuan;
+    if (!d.pos.length) k.push('KHONG co don Pos nao trong khoang ngay (kiem tra SDT / ngay tao don / don bi an hoac hoan).');
+    d.pos.forEach(function(o) { k.push('Pos ' + o.ngay + ' | nguon=' + o.nguon + ' | the=' + (o.theSale || '(trong)') + ' | ' + o.giaTriSauGiam + 'd | saleRatio=' + o.saleRatio + (o.saleRatio === 1 ? '' : ' (don quay 30/70)')); });
+    if (!d.store.length) k.push('KHONG co dong nao trong trang tinh "Khach Sale qua cua hang" khop SDT nay trong khoang ngay -> phan 30% KHONG duoc cong cho Sale nao o Bao cao L/B.');
+    d.store.forEach(function(r) {
+      if (r.koDen) k.push('Dong ' + r.dong + ': ghi "Ko den" -> BO QUA, khong tinh doanh thu.');
+      if (!r.saleKhop) k.push('Dong ' + r.dong + ': ten Sale tren trang tinh KHONG khop ten nao (' + (r.saleGhi || 'trong') + ') -> chua tinh cho ai.');
+      if (!r.orders.length && !r.koDen) k.push('Dong ' + r.dong + ': khong ghep duoc don Pos (sai SDT / lech ngay > 1 ngay so voi ngay qua CH ' + r.ngayQuaCH + ').');
+      r.orders.forEach(function(o) { k.push('Dong ' + r.dong + ' -> don Pos ' + o.ngay + ' [' + o.status + ']: ' + (o.credits || 'khong chia cho ai') + ' | ' + o.note); });
+    });
+  });
+  return out;
+}
+function xemDonChiaQuayTheoSdt(phones, dateFrom) {
+  var SDT_ = ['986908365', '386841236', '396116789', '972269139', '392200158'];   // gui 2026-12-01 (thieu so 0 dau — normPhone_ tu xu ly)
+  var today = _vnYmd_(new Date());
+  var r = traDonChiaQuayTheoSdt_(phones && phones.length ? phones : SDT_, dateFrom || (today.substring(0, 5) + '10-01'), today);
+  r.phones.forEach(function(n) { Logger.log('SDT ' + n + ':\n  ' + r.byPhone[n].ketLuan.join('\n  ')); });
+  if (r.storeErr) Logger.log('LOI Bao cao L: ' + r.storeErr);
+  return r;
+}
 // Chay tay trong Apps Script Editor: do tung buoc cua Bao cao B (thang nay, khong loc, giong man Bao cao B - Pos). Moc TICH LUY (ms).
 function xemThoiGianBaoCaoB() {
   var today = _vnYmd_(new Date());
