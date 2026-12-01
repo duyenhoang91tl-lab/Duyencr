@@ -93,19 +93,21 @@ function _srBxRefreshCount_(){
 function _srBxRun_(){
   if (_srBx.busy) return;
   var dB = _srState.dataB; if (!dB || !dB.orders){ alert('Chưa có dữ liệu Báo cáo B — bấm "Lọc" trước.'); return; }
-  var plan = _srBxPlan_(dB, { mode: _srBx.mode, names: _srBx.names.slice(), label: _srBx.label, info: _srBxInfo_() });
+  var useStore = !!(_srState.bChiaQuay && typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_() && _srState.dataBStore && _srState.dataBStore.rows);
+  var plan = _srBxPlan_(dB, { mode: _srBx.mode, names: _srBx.names.slice(), label: _srBx.label, info: _srBxInfo_(), rich: true, storeData: useStore ? _srState.dataBStore : null });   // rich: thêm cột trạng thái Pos/Base, mã bộ đếm Pos/Base, sale chia, đơn quầy (Duyên 2026-12-01)
   if (!plan.files.length){ alert('Không có sale nào để xuất.'); return; }
   _srBx.busy = true; var go = document.getElementById('srbx-go'); if (go){ go.disabled = true; go.textContent = '⏳ Đang xuất...'; }
   plan.files.forEach(function(f, i){
     setTimeout(function(){
       try {
         var wb = XLSX.utils.book_new();
-        f.sheets.forEach(function(s){ var ws = XLSX.utils.aoa_to_sheet(s.rows); if (s.widths) ws['!cols'] = s.widths.map(function(w){ return { wch: w }; }); XLSX.utils.book_append_sheet(wb, ws, s.name); });
+        f.sheets.forEach(function(s){ var ws = XLSX.utils.aoa_to_sheet(s.rows); if (s.widths) ws['!cols'] = s.widths.map(function(w){ return { wch: w }; }); if (s.filter && ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] }; XLSX.utils.book_append_sheet(wb, ws, s.name); });
         XLSX.writeFile(wb, f.file);
       } catch (e){ toast('Lỗi xuất file ' + f.file + ': ' + e.message); }
       if (i === plan.files.length - 1){
         _srBx.busy = false; if (go){ go.disabled = false; go.textContent = '⬇ Xuất Excel'; }
         toast('✅ Đã xuất ' + plan.files.length + ' file' + (plan.files.length > 1 ? ' (nếu trình duyệt hỏi "tải nhiều file" hãy bấm Cho phép)' : '') + '.');
+        if (!useStore) toast('ℹ Chưa tích "Chia quầy" trên thanh Báo cáo B (hoặc đang lọc Nguồn/Marketer…) nên file KHÔNG có đơn quầy. Tích "Chia quầy" rồi bấm Lọc để file có thêm cột đơn quầy/doanh thu quầy.');
         if (plan.missing) toast('⚠ Máy chủ chưa trả phần chia chính xác theo sale — bấm "Lọc" lại rồi xuất lại.');
       }
     }, i * 700);

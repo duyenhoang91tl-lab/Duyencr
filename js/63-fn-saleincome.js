@@ -247,3 +247,91 @@ function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
   });
   return out;
 }
+
+// ── EXCEL B "THEO TỪNG SALE" — để từng Sale tự kiểm đơn ở Báo cáo B (Duyên 2026-12-01) ──
+// NGUYÊN NHÂN GỐC: Excel đối chiếu cũ có 1 dòng/đơn (chi tiết) hoặc 1 dòng/đơn×sale (chia) nhưng THIẾU trạng thái đơn gốc Base, mã bộ đếm Base (cột U DT TỔNG),
+// mã bộ đếm Pos (cột R), danh sách sale chia và đơn quầy/doanh thu quầy tương ứng → sale không tự dò được vì sao tiền của mình ra con số đó.
+// Hàm THUẦN: dB = dữ liệu B (d.orders[] có bsx/ghepBase/maBoDem...), storeData = Báo cáo L (CÓ THỂ null = chưa tích Chia quầy). Test: tools/test-b-per-sale-excel.js.
+// opts.sales (tuỳ chọn) = chỉ giữ các Sale này; opts.perSaleSheets (mặc định true) = thêm 1 sheet/Sale (tối đa 60).
+function _srBPerSaleSheets_(dB, storeData, opts) {
+  opts = opts || {};
+  var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  var keep = null;
+  if (opts.sales && opts.sales.length) { keep = {}; opts.sales.forEach(function (s) { keep[String(s).toLowerCase()] = 1; }); }
+  var ok = function (name) { return !keep || keep[String(name || '').toLowerCase()]; };
+  var HEAD = ['Sale', 'Loại dòng', 'Ngày tạo đơn Pos', 'Dòng trong sheet Pos', 'Mã bộ đếm Pos (cột R)', 'Ghi chú đơn Pos', 'Trạng thái Pos', 'Nguồn đơn', 'Khách hàng', 'SĐT',
+    'Thẻ sale trên Pos', 'Danh sách sale chia (% )', 'Giá trị Pos gốc', 'Giá trị tính báo cáo (cả đơn)', 'Doanh thu Pos của Sale này',
+    'Mã đơn Base (cột U DT TỔNG)', 'Dòng Base', 'Ngày tạo Base', 'Trạng thái Base', 'Sale ghi trên Base', 'Giá trị đơn gốc Base', 'Cách tính',
+    'Đơn quầy tương ứng (dòng Pos)', 'Doanh thu quầy của Sale này'];
+  var col = function (name) { var i = HEAD.indexOf(name), s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  var rows = [];   // mỗi phần tử: {sale, arr, pos, store}
+  // đơn quầy theo dòng Pos → danh sách khoản chia (để gắn vào dòng Pos tương ứng)
+  var storeByPos = {}, storeList = [];
+  ((storeData && storeData.rows) || []).forEach(function (row) {
+    if (row.koDen) return;
+    (row.orders || []).forEach(function (o) {
+      if (o.excluded) return;
+      (o.credits || []).forEach(function (cr) {
+        var amt = Number(cr.amount) || 0;
+        if (cr.dup || !(amt > 0) || !cr.sale) return;
+        var it = { row: row, o: o, sale: cr.sale, amt: amt };
+        storeList.push(it);
+        if (o.posRow != null) (storeByPos[o.posRow] = storeByPos[o.posRow] || []).push(it);
+      });
+    });
+  });
+  (dB && dB.orders || []).forEach(function (o) {
+    var bsx = o.bsx || [], val = Number(o.giaTriSauGiam) || 0, pos = (o.giaTriPos != null) ? Number(o.giaTriPos) : val;
+    var share = bsx.map(function (p) { return p[0] + ' ' + (val ? Math.round(p[1] / val * 1000) / 10 : 0) + '%'; }).join(' ; ');
+    var gb = o.ghepBase || [];
+    var J = function (f) { return gb.map(f).join(' ; '); };
+    var bMa = J(function (b) { return b.ma || ''; }), bRow = J(function (b) { return b.dong || ''; }), bNgay = J(function (b) { return b.ngay || ''; }),
+      bSt = J(function (b) { return (b.trangThai || '') + (b.tinh === false ? ' (không tính)' : ''); }), bSale = J(function (b) { return b.saleBan || ''; }),
+      bVal = gb.reduce(function (s, b) { return s + (b.tinh === false ? 0 : (Number(b.giaTri) || 0)); }, 0);
+    var sq = (o.posRow != null && storeByPos[o.posRow]) || [];
+    var list = bsx.length ? bsx : [['(chưa gán sale)', 0]];
+    list.forEach(function (p) {
+      if (!ok(p[0])) return;
+      var mySq = sq.filter(function (x) { return String(x.sale).toLowerCase() === String(p[0]).toLowerCase(); });
+      var sqTxt = sq.length ? sq.map(function (x) { return x.sale + ' +' + Math.round(x.amt); }).join(' ; ') : '';
+      rows.push({ sale: p[0], pos: r2(p[1]), store: 0, arr: [p[0], 'Pos', o.ngayTaoDon || '', o.posRow || '', o.maBoDem || '', o.ghiChu || '', o.trangThai || '', o.nguonDon || '', o.khachHang || '', o.soDienThoai || '',
+        o.theSale || '', share, r2(pos), r2(val), r2(p[1]), bMa, bRow, bNgay, bSt, bSale, gb.length ? r2(bVal) : '', (typeof _srExportBLabel_ === 'function' ? _srExportBLabel_(o) : ''),
+        sqTxt ? ('dòng ' + o.posRow + ' → ' + sqTxt) : '', mySq.length ? r2(mySq.reduce(function (s, x) { return s + x.amt; }, 0)) : ''] });
+    });
+  });
+  storeList.forEach(function (it) {
+    if (!ok(it.sale)) return;
+    var o = it.o, row = it.row;
+    rows.push({ sale: it.sale, pos: 0, store: r2(it.amt), arr: [it.sale, 'Chia quầy', o.ngay || '', o.posRow || '', (o.codes || []).join(' ; '), '', o.status || '', o.nguonDon || '', row.tenKh || '', row.phone || '',
+      o.theSale || '', '', r2(o.giaTri), r2(o.giaTri), '', '', '', '', '', '', '', 'Đơn quầy: Sale ' + Math.round((storeData && storeData.sharePct) || 30) + '% theo trang tính cửa hàng dòng ' + (row.row || ''),
+      'dòng ' + (o.posRow || ''), r2(it.amt)] });
+  });
+  rows.sort(function (a, b) { return String(a.sale).localeCompare(String(b.sale), 'vi') || (a.arr[1] === b.arr[1] ? 0 : (a.arr[1] === 'Pos' ? -1 : 1)); });
+  var det = [HEAD].concat(rows.map(function (x) { return x.arr; }));
+  // Tổng theo Sale (có công thức SUMIF trỏ vào sheet chi tiết để sale tự kiểm)
+  var DS = "'Đối soát theo Sale'!", agg = {}, order = [];
+  rows.forEach(function (x) { var a = agg[x.sale] || (agg[x.sale] = { pos: 0, store: 0, np: 0, ns: 0 }); if (!order.length || order.indexOf(x.sale) < 0) order.push(x.sale); a.pos += x.pos; a.store += x.store; if (x.arr[1] === 'Pos') a.np++; else a.ns++; });
+  var sum = [['Doanh thu từng Sale = Pos + chia quầy (Sale ' + Math.round((storeData && storeData.sharePct) || 30) + '%) — cộng lại từ sheet "Đối soát theo Sale"' + (storeData ? '' : ' (CHƯA tích "Chia quầy" nên không có phần quầy)')], [],
+    ['Sale', 'Doanh thu Pos', 'Doanh thu chia quầy', 'Tổng', 'Số dòng Pos', 'Số dòng quầy']];
+  var tp = 0, ts = 0;
+  order.forEach(function (n, i) {
+    var a = agg[n], r = i + 4;
+    sum.push([n, { t: 'n', v: r2(a.pos), f: 'SUMIF(' + DS + '$A:$A,A' + r + ',' + DS + '$' + col('Doanh thu Pos của Sale này') + ':$' + col('Doanh thu Pos của Sale này') + ')' },
+      { t: 'n', v: r2(a.store), f: 'SUMIFS(' + DS + '$' + col('Doanh thu quầy của Sale này') + ':$' + col('Doanh thu quầy của Sale này') + ',' + DS + '$A:$A,A' + r + ',' + DS + '$B:$B,"Chia quầy")' },
+      { t: 'n', v: r2(a.pos + a.store), f: 'B' + r + '+C' + r }, a.np, a.ns]);
+    tp += a.pos; ts += a.store;
+  });
+  sum.push(['TỔNG', r2(tp), r2(ts), r2(tp + ts), rows.filter(function (x) { return x.arr[1] === 'Pos'; }).length, storeList.filter(function (x) { return ok(x.sale); }).length]);
+  var sheets = [{ name: 'Tổng theo Sale', rows: sum, widths: [30, 18, 20, 18, 12, 12] }, { name: 'Đối soát theo Sale', rows: det, widths: [22, 11, 14, 10, 20, 34, 14, 18, 22, 14, 22, 36, 16, 18, 18, 24, 12, 14, 24, 22, 18, 30, 30, 18], filter: true }];
+  if (opts.perSaleSheets !== false) {
+    var used = { 'tong theo sale': 1, 'doi soat theo sale': 1 }, n = 0;
+    order.forEach(function (name) {
+      if (n >= 60) return;
+      var nm = String(name).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 28) || 'Sale', base = nm, k = 2;
+      while (used[nm.toLowerCase()]) nm = base.slice(0, 26) + ' ' + (k++);
+      used[nm.toLowerCase()] = 1; n++;
+      sheets.push({ name: nm, rows: [HEAD].concat(rows.filter(function (x) { return x.sale === name; }).map(function (x) { return x.arr; })), widths: sheets[1].widths, filter: true });
+    });
+  }
+  return { sheets: sheets, totalPos: r2(tp), totalStore: r2(ts), sales: order.length };
+}
