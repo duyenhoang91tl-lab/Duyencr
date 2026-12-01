@@ -1,5 +1,11 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 3/3: hàm đo giống đường web) — XONG, CHỜ SỐ ĐO THẬT
+- NGUYÊN NHÂN GỐC: `xemThoiGianKpiSale` đo KHÔNG có bộ nhớ tạm trong khi web `saleKpiReport` có (từ 30/11) ⇒ dữ liệu giả: Settings 107 lượt / Users 42 khi đo, màn thật chỉ 2 / 1. Số 74 s (30/11) vì vậy CAO HƠN màn thật, không dùng để so.
+- ✅ ĐÃ XONG: `xemThoiGianTeamBonus` + `xemThoiGianKpiSale` chạy trong `_rptMemoRun_`; kiểm trong `tools/test-report-speed.js` (thử phá cả 2 đều đỏ); tools/test-*.js không thêm lỗi.
+- ĐANG LÀM: không.
+- ➡️ BƯỚC KẾ TIẾP: Duyên (sau khi deploy-gas xanh) chạy RIÊNG từng hàm `xemThoiGianTeamBonus`, `xemThoiGianKpiSale`, `kiemTraNhipTim`, gửi 3 dòng log → tối ưu đúng đoạn còn chậm (so Thưởng đội với 42,9 s). Việc còn treo của phiên KPI THƯỞNG: làm nóng `donChiTiet`/tháng cũ bằng nhịp tim, Chốt hoa hồng, chia data.
+
 ## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 2/3: PancakeStats đọc 1 lần / lượt xem) — XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - NGUYÊN NHÂN GỐC: `_pkStatsRowsMemo_` chỉ nhớ 5 s, ngắn hơn 1 lần tính Tỷ lệ chốt (~3,4 s/kỳ, 6 kỳ) ⇒ đọc lại cả sheet PancakeStats giữa chừng.
 - ✅ ĐÃ XONG: trong request báo cáo giữ dòng PancakeStats đến hết request (ngoài báo cáo giữ luật 5 s cũ). Kiểm "mỗi bước > 5 s" (ép đồng hồ chạy nhanh): Thưởng đội 35 → 1 lần đọc, kết quả y hệt, request sau đọc mới. Thử phá 2 chỗ đều đỏ; tools/test-*.js không thêm lỗi; 26 lượt báo cáo giống trước.

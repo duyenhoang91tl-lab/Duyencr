@@ -13107,7 +13107,7 @@ function xemThoiGianBaoCaoBLoc() {
 // Chay tay RIENG (1 lan/ execution): KPI Sale (man F) thang nay, khong loc, giong man that. Moc TICH LUY ms.
 function xemThoiGianKpiSale() {
   var today = _vnYmd_(new Date()), t0 = Date.now();
-  var r = buildSaleKpiReport_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false });
+  var r = _rptMemoRun_(function () { return buildSaleKpiReport_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false }); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
   Logger.log('saleKpiReport rows=' + (r.rows || []).length + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
   return r.perf || null;
@@ -13123,7 +13123,7 @@ function xemThoiGianKpiPancake() {
 // Chay tay RIENG: Thuong doi Sale (teamBonusReport) thang nay, KHONG cache (nocache) — do tung buoc tinh thuong. Moc TICH LUY ms.
 function xemThoiGianTeamBonus() {
   var month = _vnYmd_(new Date()).substring(0, 7), t0 = Date.now();
-  var out = _tbComputeRewards_(month, teamBonusCfg_());
+  var out = _rptMemoRun_(function () { return _tbComputeRewards_(month, teamBonusCfg_()); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(out).length; } catch (e) {}
   Logger.log('teamBonus month=' + month + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(out.perf || null));
   return out.perf || null;

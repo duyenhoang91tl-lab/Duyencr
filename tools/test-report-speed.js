@@ -207,4 +207,13 @@ fast.store.clear(); fast.reset();
 fast.run("_rptMemoRun_(function () { _pkStatsRowsMemo_(); }); _pkStatsRowsMemoCache_ = null; _rptMemoRun_(function () { _pkStatsRowsMemo_(); _pkStatsRowsMemoCache_ = null; _pkStatsRowsMemo_(); })");
 ok(fast.C.bySheet.PancakeStats === 2, 'PancakeStats: mỗi request đọc mới 1 lần (' + fast.C.bySheet.PancakeStats + ' lần cho 2 request)');
 fast.run('_tbAccess_ = __tbAcc;');
+// Hàm đo chạy tay phải đo giống đường web (có bộ nhớ tạm), nếu không số đo cao hơn màn thật
+for (const [fn, tag, max] of [['xemThoiGianTeamBonus', 'teamBonus ', { Settings: 3, Users: 2, PancakePageMap: 1 }], ['xemThoiGianKpiSale', 'saleKpiReport ', { Settings: 3, Users: 2, PancakePageMap: 1 }]]) {
+  fast.store.clear(); fast.reset();
+  const lg = []; const old_ = fast.ctx.Logger; fast.ctx.Logger = { log: m => lg.push(String(m)) };
+  fast.run("var __ymd = _vnYmd_; _vnYmd_ = function (d) { var s = __ymd.apply(this, arguments); return arguments.length && Math.abs(arguments[0] - Date.now()) < 60000 ? '2026-10-31' : s; }; " + fn + '(); _vnYmd_ = __ymd;');
+  fast.ctx.Logger = old_;
+  ok(lg.filter(l => l.startsWith(tag)).length === 1, fn + ' ghi 1 dòng log');
+  ok(Object.keys(max).every(k => (fast.C.bySheet[k] || 0) <= max[k]) && fast.run('_RPT_MEMO_ === null'), fn + ': đo giống đường web ' + JSON.stringify(fast.C.bySheet));
+}
 console.log('ALL REPORT-SPEED TESTS PASSED');
