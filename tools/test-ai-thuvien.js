@@ -108,6 +108,26 @@ const copyAt = (S, i) => { const b = S.$('.aiplib-card button')[i]; assert(b && 
   answer = { error: 'Unknown action' }; await assert.rejects(handle('GET_PLIB_PRODUCT', { q: '' }), /Unknown action/);
   assert(/msg\?\.type === "GET_PLIB_PRODUCT" \|\| msg\?\.type === "GET_PLIB_IMAGE"/.test(bg));
   for (const cs of JSON.parse(read('extension-pancake/manifest.json')).content_scripts) assert(cs.js.indexOf('ai-thuvien.js') >= 0 && cs.js.indexOf('ai-thuvien.js') < cs.js.indexOf('pancake-content.js'), 'manifest nap ai-thuvien.js truoc content');
+  // ── noi vao Zalo AI (song song) ──
+  assert.strictEqual(read('extension-zalo/ai-thuvien.js'), lib, 'hai ban ai-thuvien.js phai giong het');
+  const cssOf = p => { const s = read(p), i = s.indexOf('/* Khối "Thư viện sản phẩm"'); assert(i >= 0, p); return s.slice(i, s.indexOf('.aiplib-note', i) + 120).split('\n.aiplib-note')[0]; };
+  assert.strictEqual(cssOf('extension-zalo/zalo-content.css'), cssOf('extension-pancake/pancake-content.css'), 'CSS khoi thu vien giong nhau');
+  const zsrc = read('extension-zalo/zalo-content.js');
+  const zwire = zsrc.slice(zsrc.indexOf('  async function _zaiPlibGet_'), zsrc.indexOf('  function renderImgDynZai_() {'));
+  assert(zwire.includes('function syncImgLibZai_'));
+  S = page('<div id="zai-img-lib"></div>');
+  const zurls = []; let zfail = false;
+  const zf = new S.w.Function('GAS_URL', 'fetch', '_zaiApiErr_', '_zaiImgFlatItems', '_zaiImgBld', zwire + '\nreturn syncImgLibZai_;');
+  const zst = { ten: 'Nhẫn' };
+  const zsync = zf('https://gas.test/exec', async u => { zurls.push(u); return { json: async () => zfail ? { error: 'Unknown action' } : /plibProduct/.test(u) ? { ok: true, products: [{ name: 'Nhẫn', info: 'TU-VAN-Z', images: imgs(1) }] } : { ok: true, base64: b64('z'), mimeType: 'image/png' } }; },
+    (tag, raw) => ({ ok: false, error: 'Lỗi API', errorRaw: raw }), [{ t: 'Nhẫn', m: 'N1' }, { t: 'Vòng', m: '' }], zst);
+  const zh = S.w.document.getElementById('zai-img-lib');
+  zsync(); await sleep(60); assert(/TU-VAN-Z/.test(zh.textContent) && zh.querySelector('img'), zh.textContent);
+  assert.strictEqual(zurls[0], 'https://gas.test/exec?action=plibProduct&q=' + encodeURIComponent('[["Nhẫn","N1"]]')); assert.strictEqual(zurls[1], 'https://gas.test/exec?action=plibImage&id=img0&w=300');
+  zfail = true; zst.ten = 'Vòng'; zsync(); await sleep(40); assert(/Lỗi API/.test(zh.textContent) && !/Unknown/.test(zh.textContent), 'loi API chuan hoa');
+  assert(zsrc.includes('<div id="zai-img-dyn"></div><div id="zai-img-lib"></div>'));
+  assert(/function renderImgDynZai_\(\) \{\s*if \(typeof AiPlib !== 'undefined'\) Promise\.resolve\(\)\.then\(syncImgLibZai_\);/.test(zsrc));
+  for (const cs of JSON.parse(read('extension-zalo/manifest.json')).content_scripts) assert(cs.js.indexOf('ai-thuvien.js') >= 0 && cs.js.indexOf('ai-thuvien.js') < cs.js.indexOf('zalo-content.js'));
   console.log('ALL AI THUVIEN TESTS PASSED');
   process.exit(0);
 })().catch(e => { console.error('FAIL', e && e.stack || e); process.exit(1); });
