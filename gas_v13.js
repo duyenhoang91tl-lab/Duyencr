@@ -26570,6 +26570,49 @@ function _crmDiscount_(base, type, value) {
   return Math.min(d, base);
 }
 // Chuẩn hoá + kiểm tra + TÍNH TIỀN. Trả { error } hoặc { order: {...đã chuẩn hoá + số tiền} }. Hàm thuần (không đụng sheet).
+// ═══ B6 (2026-11-27): CHIA DON THEO SAN PHAM — NGUON THAT tinh doanh so / hoa hong sau nay (Duyen chot 27/11) ═══
+// Moi dong san pham co the co `sales: [{name, pct}]` (luu trong items JSON, KHONG doi cot sheet). Khong co `sales` = chia DEU cho cac sale ghi o don (saleName, cach nhau dau phay).
+// Quy tac pct: de trong het = chia deu (2 nguoi 50/50, 3 nguoi 33,33/33,33/33,34); nhap thi PHAI du cho moi nguoi va cong lai = 100 (sai thi TU CHOI, khong am tham sua).
+// Doanh thu chia = thanh tien dong (sau giam gia dong) tru phan giam gia don chia theo ti le dong, truoc thue/ship. Lam tron dong, dong cuoi cua moi dong nhan phan du → tong luon khop.
+var CRM_ORDER_MAX_SALES_ = 10;
+function _crmEqualPct_(n) { var base = Math.floor(10000 / n) / 100, out = []; for (var i = 0; i < n; i++) out.push(base); out[n - 1] = Math.round((100 - base * (n - 1)) * 100) / 100; return out; }
+function _crmShareNorm_(raw, lineNo) {
+  if (!raw || Object.prototype.toString.call(raw) !== '[object Array]' || !raw.length) return { sales: [] };
+  if (raw.length > CRM_ORDER_MAX_SALES_) return { error: 'Dong san pham ' + lineNo + ': chia don toi da ' + CRM_ORDER_MAX_SALES_ + ' sale.' };
+  var seen = {}, names = [], pcts = [], blank = 0;
+  for (var i = 0; i < raw.length; i++) {
+    var r = raw[i] || {}, nm = _crmStr_(r.name, 80); if (!nm) return { error: 'Dong san pham ' + lineNo + ': co dong chia don thieu ten sale.' };
+    var key = _normTxt_(nm); if (seen[key]) return { error: 'Dong san pham ' + lineNo + ': sale "' + nm + '" bi trung trong chia don.' };
+    seen[key] = 1; names.push(nm);
+    if (r.pct === undefined || r.pct === null || String(r.pct).trim() === '') { blank++; pcts.push(null); continue; }
+    var v = _crmNumStrict_(r.pct); if (isNaN(v) || v < 0 || v > 100) return { error: 'Dong san pham ' + lineNo + ': ti le chia cua "' + nm + '" khong hop le (0-100).' };
+    pcts.push(Math.round(v * 100) / 100);
+  }
+  if (blank === raw.length) pcts = _crmEqualPct_(raw.length);
+  else if (blank > 0) return { error: 'Dong san pham ' + lineNo + ': nhap ti le cho TAT CA sale hoac de trong het (chia deu).' };
+  else { var sum = pcts.reduce(function (a, b) { return a + b; }, 0); if (Math.abs(sum - 100) > 0.05) return { error: 'Dong san pham ' + lineNo + ': ti le chia cong lai la ' + (Math.round(sum * 100) / 100) + '%, phai bang 100%.' }; pcts[pcts.length - 1] = Math.round((pcts[pcts.length - 1] + (100 - sum)) * 100) / 100; }
+  return { sales: names.map(function (n, k) { return { name: n, pct: pcts[k] }; }) };
+}
+// Chia doanh thu 1 don theo sale (ham thuan, dung chung cho bao cao sau nay). order.items: mang hoac chuoi JSON. Tra { bySale:[{name,revenue}], total, lines:[{idx,base,shares:[{name,pct,revenue}]}] }.
+function crmOrderSaleShares_(order) {
+  var items = order && order.items; if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = []; } }
+  items = items || [];
+  var defNames = String(order && order.saleName || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(String);
+  if (!defNames.length) defNames = [String(order && order.createdBy || '').trim() || '(chua ro sale)'];
+  var afterItems = items.reduce(function (a, it) { return a + (Number(it.amount) || 0); }, 0), disc = Math.max(0, Number(order && order.orderDiscount) || 0);
+  var acc = {}, order_ = [], lines = [], total = 0;
+  items.forEach(function (it, idx) {
+    var amt = Number(it.amount) || 0, base = Math.round(amt - (afterItems > 0 ? disc * amt / afterItems : 0));
+    var list = (it.sales && it.sales.length) ? it.sales : (function () { var e = _crmEqualPct_(defNames.length); return defNames.map(function (n, k) { return { name: n, pct: e[k] }; }); })();
+    var used = 0, sh = list.map(function (x, k) {
+      var rev = k === list.length - 1 ? base - used : Math.round(base * (Number(x.pct) || 0) / 100); used += rev;
+      return { name: x.name, pct: Number(x.pct) || 0, revenue: rev };
+    });
+    sh.forEach(function (x) { var key = _normTxt_(x.name); if (!acc[key]) { acc[key] = { name: x.name, revenue: 0 }; order_.push(key); } acc[key].revenue += x.revenue; });
+    total += base; lines.push({ idx: idx, base: base, shares: sh });
+  });
+  return { bySale: order_.map(function (k) { return acc[k]; }), total: total, lines: lines };
+}
 function _crmOrderNormalize_(raw) {
   raw = raw || {};
   var phone = normPhone_(String(raw.phone || ''));
@@ -26596,7 +26639,10 @@ function _crmOrderNormalize_(raw) {
     var line = q * price, dType = String(it.discType || '') === 'pct' ? 'pct' : 'amt', dVal = Math.max(0, _crmNumStrict_(it.discValue));
     var dis = _crmDiscount_(line, dType, dVal);
     var taxPct = Math.min(100, Math.max(0, _crmNumStrict_(it.taxPct))), tax = Math.round((line - dis) * taxPct / 100);
-    items.push({ code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis });
+    var shr = _crmShareNorm_(it.sales, i + 1); if (shr.error) return { error: shr.error };   // B6: chia don theo san pham
+    var itemOut = { code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis };
+    if (shr.sales.length) itemOut.sales = shr.sales;   // khong co = mac dinh chia deu cho cac sale cua don
+    items.push(itemOut);
     gross += line; itemDiscount += dis; qty += q; taxTotal += tax;
   }
   var afterItems = gross - itemDiscount;
@@ -26778,7 +26824,7 @@ function crmOrderDoPost_(action, d) {
         var to = ap.length ? ap : users.filter(function (u) { return _roleBase_(u.role) === 'admin'; });
         if (!isDemoU) _crmBriefNotify_(to.map(function (u) { return u.username; }), String(a.user.name || who), 'crmorder', o.orderId, 'Đơn chờ duyệt: ' + _crmOrderSummary_(o), who, 'crmorder');
       } catch (eN) {}
-      return jsonOut_({ ok: true, approvers: apNames, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
+      return jsonOut_({ ok: true, approvers: apNames, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, saleShares: crmOrderSaleShares_(o), briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
 }
