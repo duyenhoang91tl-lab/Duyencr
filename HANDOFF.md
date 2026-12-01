@@ -1,5 +1,12 @@
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 1/3: đọc sheet cấu hình 1 lần / lượt xem) — XONG (GAS tự deploy; CHƯA đo trên máy thật)
+- Duyên 30/11 tối: "cần xử lý nhất là phần báo cáo thưởng" → phiên này nhận tiếp, nối sau bước 5c/5d của phiên "KPI THƯỞNG" (không đụng memo danh tính, hàm đo Tỷ lệ chốt, nhịp tim). Phiên KPI THƯỞNG đừng làm trùng 3 bước này.
+- NGUYÊN NHÂN GỐC: `teamBonusReport` đi đường riêng (`teamBonusDoGet_`, không qua `doGetCore_`) nên KHÔNG có bộ nhớ tạm báo cáo: trên dữ liệu giả, sau 5c vẫn 40 lượt đọc (Settings 22, PancakePageMap 10, Users 3).
+- ✅ ĐÃ XONG: `teamBonusDoGet_` bọc riêng `teamBonusReport` trong `_rptMemoRun_` (gợi ý phạt / ghi nhật ký phạt giữ cũ). Lượt đọc 40 → 8 (dữ liệu giả), kết quả JSON y hệt; kiểm trong `tools/test-report-speed.js` (thử phá 2 chỗ đều đỏ); tools/test-*.js không thêm lỗi.
+- ĐANG LÀM: bước 2/3 — giữ dòng PancakeStats theo request (hiện hết hạn sau 5 s nên bị đọc lại giữa các tuần).
+- ➡️ BƯỚC KẾ TIẾP: bước 2, rồi bước 3 (hàm đo `xemThoiGianTeamBonus` / `xemThoiGianKpiSale` chạy giống đường web).
+
 ## 2026-12-01 (phiên Claude — 4 KHÁCH BASE KHÔNG THẤT BẠI MÀ B/CRM TÍNH 0đ: HÀM DÒ THEO SĐT) — BƯỚC 1 XONG (GAS tự deploy), CHỜ SỐ THẬT
 - ĐỀ BÀI Duyên: 0393797463 (Nguyễn Thu, 2250k), 0379629689 (Trần Hà, 2250k chia chị Huyền 1125k), 0964464138 (Hien Trân, 3700k), 0947561909 (FB Bella-by Bui, 2250k) — trên Base không Thất bại nhưng CRM/báo cáo B doanh thu Sale 0đ. Tìm nguyên nhân báo lại.
 - ĐÃ ĐỌC CODE (CHƯA có dữ liệu thật, không chạy được Apps Script từ phiên này): doanh thu Sale của 1 đơn Pos có thể về 0/biến mất ở các bước theo thứ tự trong `buildSalesReportB_`: (1) trạng thái Pos Hủy/Hoàn/Đã hoàn/Đang hoàn → loại; (2) đơn Pos 1 mã mà MỌI dòng Base khớp mã đều "Thất bại" → loại (`singleCodesByRow`, nghi: mã ghi chú khớp NHẦM đơn Base khác đã Thất bại, nhất là khớp lệch năm `fuzzy`); (3) ghép Base: tiền = tổng đơn gốc Base (Base nhập 0đ thì ra 0); (4) bảng chia CRM (`acctSplitExtra`) ghi tổng 0 → `zeroed` bỏ đơn; file kế toán ưu tiên hơn; (5) Thẻ sale trống/không khớp → "(chưa gán sale)"; (6) sale/kênh bị ẩn (hiddenSales/hiddenChannels); (7) nguồn Quầy → Sale chỉ 30%. Đơn "chia với chị Huyền" 1125k = 50/50 → nghi đi theo đường file kế toán / bảng chia CRM chứ không phải quầy 30%.

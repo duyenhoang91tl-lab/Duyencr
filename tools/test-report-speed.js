@@ -173,4 +173,23 @@ ok(fast.C.bySheet.Settings === 4, 'ngoài báo cáo: mỗi lần getSetting_ đ�
 ok(fast.run("_rptMemoRun_(function () { var s = getCrmSS_().getSheetByName(SH_USER), a = readUsers_(s); a[0].role = 'hong'; a[0].names.push('z'); var b = readUsers_(s); return b[0].role === 'admin' && b[0].names.length === 1; })"), 'sửa kết quả readUsers_ không làm hỏng lần đọc sau');
 // Action không phải báo cáo / có ghi dữ liệu không được bật bộ nhớ tạm
 ok(fast.run("['saveSingle','setSetting','users','lookup','customers','getSetting'].every(function (a) { return !_RPT_MEMO_ACTIONS_[a]; })"), 'chỉ action báo cáo mới bật bộ nhớ tạm');
+// Thưởng đội Sale (đi đường riêng, không qua doGetCore_): đọc mỗi sheet cấu hình 1 lần / lượt xem, tiền thưởng không đổi
+const TB = "{ month: '2026-10', nocache: '1' }", ACC = "{ ok: true, admin: true, seeAll: true, u: { username: 'a', name: 'a', names: [], role: 'admin' } }";
+const tbRun = code => { fast.store.clear(); fast.reset(); const text = fast.run(code); return { text, read: fast.C.read, by: { ...fast.C.bySheet } }; };
+fast.run('var __tbAcc = _tbAccess_; _tbAccess_ = function () { return ' + ACC + '; };');
+const tbOff = tbRun('jsonOut_(teamBonusReport_(' + TB + ', ' + ACC + ')).getContent()');
+const tbOn = tbRun("teamBonusDoGet_('teamBonusReport', " + TB + ").getContent()");
+if (process.argv.includes('--in')) console.log('Thưởng đội đọc', tbOff.read, '->', tbOn.read, JSON.stringify(tbOn.by));
+const tbJ = JSON.parse(tbOn.text);
+ok(tbJ.ok && tbJ.weekly.length >= 4 && tbJ.monthly.rows.length > 0 && tbJ.daily.length === 31 && tbJ.rewards.length > 0, 'Thưởng đội: dữ liệu thử có tỷ lệ chốt tháng, tuần và có người được thưởng');
+ok(clean(tbOff.text) === clean(tbOn.text), 'Thưởng đội: bật/tắt bộ nhớ tạm ra CÙNG kết quả');
+for (const [sh, max] of [['Settings', 3], ['Users', 2], ['PancakePageMap', 1], ['SaleDirectory', 1], ['PancakeNameMap', 1]]) {
+  ok((tbOn.by[sh] || 0) <= max, 'Thưởng đội: ' + sh + ' đọc tối đa ' + max + ' lần (' + (tbOff.by[sh] || 0) + ' -> ' + (tbOn.by[sh] || 0) + ')');
+}
+ok(tbOff.by.Settings > 3 && tbOff.by.PancakePageMap > 1, 'Thưởng đội: dữ liệu thử đủ để bắt lỗi đọc lặp');
+ok(fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: xong request thì bộ nhớ tạm đã tắt');
+ok(fast.run("var __seen = 'x'; var __sg = teamPenaltySuggest_; teamPenaltySuggest_ = function () { __seen = _RPT_MEMO_ === null; return { ok: true }; }; teamBonusDoGet_('teamPenaltySuggest', {}); teamPenaltySuggest_ = __sg; __seen") === true, 'Gợi ý phạt giữ như cũ (không bật bộ nhớ tạm)');
+fast.run('_tbAccess_ = function () { return { ok: false, code: "AUTH" }; };');
+ok(JSON.parse(tbRun("teamBonusDoGet_('teamBonusReport', {}).getContent()").text).code === 'AUTH' && fast.run('_RPT_MEMO_ === null'), 'Thưởng đội: chưa đăng nhập vẫn bị chặn như cũ');
+fast.run('_tbAccess_ = __tbAcc;');
 console.log('ALL REPORT-SPEED TESTS PASSED');
