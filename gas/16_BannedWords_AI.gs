@@ -358,6 +358,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
+  // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
+  var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
+  if (plibBlock) parts.push('\n\nTHONG TIN TU VAN SAN PHAM (team tu soan trong Thu vien san pham, khop san pham trong yeu cau — uu tien dung khi noi ve y nghia / diem noi bat / cach tu van / bao quan; KHONG bia them; gia chi lay theo BANG GIA; van tuan thu danh sach tu cam):\n' + plibBlock);
   // CTKM: chi nap khi cau hoi cua khach co tu khoa khuyen mai/giam gia (xem readCTKMPromotions_)
   var ctkm = readCTKMPromotions_(userMsg);
   if (ctkm) parts.push('\n\nCHUONG TRINH KHUYEN MAI (CTKM) DANG AP DUNG (chi dung khi khach hoi ve khuyen mai/giam gia, KHONG tu bia them neu khong co trong danh sach nay):\n' + ctkm);

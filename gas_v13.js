@@ -3423,6 +3423,7 @@ function doGetCore_(e) {
     // Google Drive) — theo yeu cau Duyen 30/09/2026: thu hep dan giong "Soan don" (Nhom SP ->
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
+    if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();
@@ -13954,6 +13955,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
+  // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
+  var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
+  if (plibBlock) parts.push('\n\nTHONG TIN TU VAN SAN PHAM (team tu soan trong Thu vien san pham, khop san pham trong yeu cau — uu tien dung khi noi ve y nghia / diem noi bat / cach tu van / bao quan; KHONG bia them; gia chi lay theo BANG GIA; van tuan thu danh sach tu cam):\n' + plibBlock);
   // CTKM: chi nap khi cau hoi cua khach co tu khoa khuyen mai/giam gia (xem readCTKMPromotions_)
   var ctkm = readCTKMPromotions_(userMsg);
   if (ctkm) parts.push('\n\nCHUONG TRINH KHUYEN MAI (CTKM) DANG AP DUNG (chi dung khi khach hoi ve khuyen mai/giam gia, KHONG tu bia them neu khong co trong danh sach nay):\n' + ctkm);
@@ -23644,6 +23648,114 @@ function plibDoGet_(action, p) {
 }
 function plibDoPost_(action, d) {
   try { return jsonOut_(action === 'plibUpload' ? plibUpload_(d) : action === 'plibInfoSave' ? plibInfoSave_(d) : action === 'plibLinkSave' ? plibLinkSave_(d) : plibDelete_(d)); }
+  catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }
+}
+
+// ═══ THU VIEN SP cho EXTENSION (Pancake / Zalo AI) + AI tra loi — Duyen chot 30/11/2026: KHONG can dang nhap, tra CA anh LAN noi dung tu van.
+//  CHI DOC. plibProduct: noi dung tu van + danh sach id anh cua toi da PLIBX_MAX_PRODUCTS_ san pham (khop thu muc giong CRM js/94: gan tay thang, khong thi khop ten).
+//  plibImage: byte 1 anh — CHI anh thuoc thu vien (dong ThuVienSP chua xoa, hoac tep nam trong thu muc anh nguon), de khong ai doc duoc tep Drive bat ky qua ID.
+var PLIBX_MAX_PRODUCTS_ = 5, PLIBX_MAX_IMAGES_ = 60, PLIBX_MAX_FOLDERS_ = 3;
+function _plibScanCached_() {
+  var ck = 'plibxScan_' + _plibSrcId_(), c = _cacheGetBig_(ck);
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  var res = _plibScan_();
+  if (!res.truncated) _cachePutBig_(ck, JSON.stringify(res), 1800);
+  return res;
+}
+// Thu muc anh nguon cua 1 SP: link gan tay; khong co thi thu muc trung ten (ten SP hoac ten thuong mai).
+function _plibSrcFoldersFor_(want, links, getScan) {
+  var man = links[want.key];
+  if (man && man.folderId) return [man.folderId];
+  var out = [], seen = {}, folders = getScan().folders;
+  [want.key, want.alt].forEach(function (k) {
+    if (!k) return;
+    folders.forEach(function (f) { if (!seen[f.id] && _plibKey_(f.name) === k) { seen[f.id] = 1; out.push(f.id); } });
+  });
+  return out.slice(0, PLIBX_MAX_FOLDERS_);
+}
+// q = JSON [[ten san pham, ten thuong mai], ...]
+function plibProduct_(p) {
+  var want = [], seen = {};
+  try {
+    JSON.parse(String(p.q || '[]')).slice(0, PLIBX_MAX_PRODUCTS_).forEach(function (x) {
+      var name = String((x && x[0]) || '').trim().slice(0, 120), key = _plibKey_(name);
+      if (key && !seen[key]) { seen[key] = 1; want.push({ key: key, name: name, alt: _plibKey_((x && x[1]) || '') }); }
+    });
+  } catch (e) {}
+  if (!want.length) return { ok: false, error: 'Thieu ten san pham.' };
+  var rows = _plibRows_(), infos = _plibInfoRows_(), links = _plibLinks_(), scan = null, srcError = '';
+  var getScan = function () { if (!scan) scan = _plibScanCached_(); return scan; };
+  var products = want.map(function (w) {
+    var info = '', images = [], more = false;
+    infos.forEach(function (r) { if (String(r[0]) === w.key) info = String(r[3] || ''); });
+    var add = function (id, nm, src) { if (!id) return; if (images.length >= PLIBX_MAX_IMAGES_) { more = true; return; } images.push({ id: id, name: nm, src: src }); };
+    for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][11]) !== '1' && String(rows[i][1]) === w.key) add(String(rows[i][4]), String(rows[i][6] || ''), 'crm');
+    try {
+      _plibSrcFoldersFor_(w, links, getScan).forEach(function (fid) {
+        var folder = DriveApp.getFolderById(fid);
+        if (!_plibInRoot_(folder, _plibSrcId_())) return;
+        var list = [], it = folder.getFiles();
+        while (it.hasNext() && list.length < PLIBX_MAX_IMAGES_ + 1) { var f = it.next(); if (String(f.getMimeType() || '').indexOf('image/') === 0) list.push({ id: f.getId(), name: String(f.getName()) }); }
+        list.sort(function (x, y) { return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+        list.forEach(function (x) { add(x.id, x.name, 'drive'); });
+      });
+    } catch (e) { srcError = _plibSrcErr_(e).error; }
+    return { key: w.key, name: w.name, info: info, images: images, more: more };
+  });
+  var out = { ok: true, products: products };
+  if (srcError) out.srcError = srcError;
+  return out;
+}
+function _plibAllowedImage_(id, file) {
+  if (String(file.getMimeType() || '').indexOf('image/') !== 0) return false;
+  if (_plibRows_().some(function (r) { return String(r[4]) === id && String(r[11]) !== '1'; })) return true;
+  var ps = file.getParents(), root = _plibSrcId_();
+  while (ps.hasNext()) if (_plibInRoot_(ps.next(), root)) return true;
+  return false;
+}
+// Ban thu nho do Drive tao (anh chup dien thoai thuong qua 3MB). Loi -> null, noi goi dung tep goc.
+function _plibThumb_(id, w) {
+  try {
+    var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return null;
+    var blob = res.getBlob(), mime = String(blob.getContentType() || ''), bytes = blob.getBytes();
+    if (mime.indexOf('image/') !== 0 || bytes.length > _DRIVE_IMG_MAX_BYTES_) return null;
+    return { base64: Utilities.base64Encode(bytes), mimeType: mime };
+  } catch (e) { return null; }
+}
+function plibImage_(p) {
+  var id = String(p.id || '').trim();
+  if (!/^[-\w]{2,}$/.test(id)) return { ok: false, error: 'ID anh khong hop le.' };
+  var w = Math.max(100, Math.min(1600, Math.round(Number(p.w) || 400)));
+  var file;
+  try { file = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Khong mo duoc anh tren Drive.' }; }
+  if (!_plibAllowedImage_(id, file)) return { ok: false, code: 'FORBIDDEN', error: 'Anh nay khong thuoc Thu vien san pham.' };
+  var img = _plibThumb_(id, w) || _driveImageBase64_(id);
+  if (!img) return { ok: false, error: 'Khong doc duoc anh (qua 3MB) — mo tren Drive.' };
+  return { ok: true, id: id, base64: img.base64, mimeType: img.mimeType };
+}
+// Noi dung tu van cho AI tra loi khach: lay cac SP co "Thong tin san pham" duoc nhac trong yeu cau. Khop NGUYEN CUM ten SP; ten tu 3 tu tro len cho phep dao thu tu.
+//  Ten dai hon thang ten ngan nam trong no ("nhan kim tien" thay "nhan"). Toi da PLIBX_AI_MAX_ SP, moi SP PLIBX_AI_CHARS_ ky tu.
+var PLIBX_AI_MAX_ = 3, PLIBX_AI_CHARS_ = 1500;
+function _plibAiBlock_(userMsg) {
+  var msg = ' ' + _stripVN_(String(userMsg || '')).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (msg.length < 4) return '';
+  var hits = [];
+  _plibInfoRows_().forEach(function (r) {
+    var key = String(r[0] || '').replace(/^combo /, ''), text = String(r[3] || '').trim();
+    if (!key || !text) return;
+    var words = key.split(' '), exact = msg.indexOf(' ' + key + ' ') >= 0;
+    if (exact || (words.length >= 3 && words.every(function (w) { return msg.indexOf(' ' + w + ' ') >= 0; }))) hits.push({ key: key, exact: exact, name: String(r[1] || key), text: text });
+  });
+  hits.sort(function (x, y) { return (y.exact - x.exact) || (y.key.length - x.key.length); });
+  var picked = [];
+  hits.forEach(function (h) {
+    if (picked.length < PLIBX_AI_MAX_ && !picked.some(function (q) { return (' ' + q.key + ' ').indexOf(' ' + h.key + ' ') >= 0; })) picked.push(h);
+  });
+  return picked.map(function (h) { return '## ' + h.name + '\n' + (h.text.length > PLIBX_AI_CHARS_ ? h.text.slice(0, PLIBX_AI_CHARS_) + '...' : h.text); }).join('\n\n');
+}
+function plibExtGet_(action, p) {
+  try { return jsonOut_(action === 'plibImage' ? plibImage_(p) : plibProduct_(p)); }
   catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }
 }
 
