@@ -25939,6 +25939,9 @@ function crmOrderDoPost_(action, d) {
         try { if (!isDemoU && String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
         return jsonOut_({ ok: true, duplicate: true, pointsEarned: de.points, pointsExpireOn: de.expiresOn || '', order: dup });
       }
+      // Đơn mẫu đã lên đơn / đã hủy → TỪ CHỐI (2 người cùng bấm "Lên đơn chuẩn" sẽ ra 2 đơn, trừ điểm 2 lần).
+      var briefBlock = d.fromBrief ? _crmBriefBlock_(d.fromBrief) : '';
+      if (briefBlock) return jsonOut_({ ok: false, code: 'BRIEF', error: briefBlock });
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
       o.orderId = _crmNextOrderId_(_vnYmd_(now), all.map(function (x) { return String(x.orderId); }));
       o.refKey = refKey; o.createdAt = now.getTime(); o.createdBy = who; o.status = 'Mới';
@@ -26131,6 +26134,14 @@ function crmBriefDoPost_(action, d) {
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi don mau: ' + (err && err.message || err) }); }
 }
 // Gọi TRONG khoá của crmOrderSave sau khi đơn chuẩn đã ghi: đơn mẫu (Nháp/Chờ lên đơn) → 'Đã lên đơn' + mã đơn; báo người tạo đơn mẫu. Lỗi chỉ bỏ qua (không làm hỏng đơn).
+function _crmBriefBlock_(briefId) {
+  var id = _crmStr_(briefId, 40), all = id ? _crmBriefReadAll_() : [];
+  for (var i = 0; i < all.length; i++) if (String(all[i].briefId) === id) {
+    if (all[i].status === 'Đã lên đơn') return 'Don mau ' + id + ' da duoc len don ' + all[i].orderId + ' — khong tao them don.';
+    if (all[i].status === 'Hủy') return 'Don mau ' + id + ' da huy — khong len don duoc.';
+  }
+  return '';
+}
 function _crmBriefMarkConverted_(briefId, order, who, userName) {
   try {
     var id = _crmStr_(briefId, 40); if (!id) return false;

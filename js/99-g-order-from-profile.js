@@ -22,6 +22,29 @@ function _coOpenFromProfile(phone){
   return true;
 }
 
+// ĐƠN MẪU "🧾 Lên đơn chuẩn" (js/99-j) → màn Tạo đơn điền sẵn. Trả '' nếu mở được (hoặc người dùng không muốn thay đơn đang soạn), ngược lại chuỗi lỗi.
+async function _coOpenFromBrief(b){
+  if (typeof _coNew !== 'function' || typeof switchTab !== 'function') return 'Chưa tải được màn Tạo đơn — tải lại trang.';
+  if (typeof _tabAllowedForUser === 'function' && !_tabAllowedForUser('taodon')) return 'Tài khoản chưa được cấp màn "➕ Tạo đơn" — nhờ admin cấp quyền.';
+  if (_co.busy) return 'Màn Tạo đơn đang lưu một đơn — chờ xong rồi bấm lại.';
+  var same = !_co.saved && !!_co.brief && _co.brief.briefId === b.briefId;   // đang soạn dở đúng đơn mẫu này → mở lại, giữ nguyên
+  if (!same && !_co.saved && (_co.items.length || _co.phone)){
+    var q = 'Màn Tạo đơn đang soạn dở một đơn khác. Thay bằng đơn mẫu ' + b.briefId + '?';
+    if (!((typeof uiConfirm === 'function') ? await uiConfirm(q) : confirm(q))) return '';
+  }
+  var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="taodon"]');
+  if (bar) bar.click(); else switchTab('taodon', document.querySelector('.tab'));
+  if (same) return '';
+  _coNew();
+  var ph = String(b.phone || '').replace(/\D/g, '');
+  Object.assign(_co, { brief: b, phone: ph, recvPhone: ph, custName: b.custName || '', recvName: b.custName || '', address: b.address || '', saleName: b.saleName || '',
+    shipFee: Number(b.shipFee) || 0, paid: Number(b.deposit) || 0, note: 'Đơn mẫu ' + b.briefId + (b.note ? ' — ' + b.note : '') });
+  _coRender();
+  _coFillCustomer();
+  if (typeof _coLoyLoad === 'function') _coLoyLoad();
+  return '';
+}
+
 // ════════════════════════════════════════════════════════════════════
 //  TAB 🎫 TICKET (mục 11b, web) — gộp vào file này (không thêm script: trần scriptTags ở tools/test-budget.js).
 //  Backend: GAS ticketList / ticketSave / ticketDone (sheet "Ticket"). Hạn xử lý + trễ do SERVER tính (sla.state); quyền xem/đóng do SERVER quyết.

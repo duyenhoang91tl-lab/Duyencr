@@ -17,6 +17,7 @@ function _dmMe(){ try { return String((_authAccount && _authAccount.username) ||
 function _dmCanWrite(){ return _dmRole() !== 'viewer'; }
 function _dmOwner(b){ return _dmRole() === 'admin' || (!!_dmMe() && String(b.createdBy || '').toLowerCase() === _dmMe()); }
 function _dmCanEdit(b){ return _dmCanWrite() && b.status === 'Nháp' && _dmOwner(b); }
+function _dmCanOrder(b){ return _dmCanWrite() && b.status === 'Chờ lên đơn' && !!(_dm.data && _dm.data.entry); }
 function _dmCanCancel(b){
   if (!_dmCanWrite() || (b.status !== 'Nháp' && b.status !== 'Chờ lên đơn')) return false;
   return _dmOwner(b) || !!(_dm.data && _dm.data.entry) || _dmRole() === 'leader' || _dmRole() === 'manager';
@@ -141,6 +142,27 @@ function _dmCancelDo(){
   return _dmAct({ action: 'crmBriefStatus', briefId: id, status: 'Hủy', note: note }, function(){ return '✓ Đã hủy ' + id; });
 }
 
+// ── Bước 2: lên đơn chuẩn (màn ➕ Tạo đơn điền sẵn — js/99-g) ──
+async function _dmOpenOrder(id){
+  var b = _dmFind(id); if (!b || !_dmCanOrder(b)) return;
+  var err = typeof _coOpenFromBrief === 'function' ? await _coOpenFromBrief(b) : 'Chưa tải được màn Tạo đơn — tải lại trang.';
+  if (err){ _dm.msg = '❌ ' + err; _dm.msgOk = false; _dmRender(); }
+}
+// Khung đối chiếu đầu màn Tạo đơn: nội dung Sale ghi (sản phẩm là chữ tự do → người lên đơn tự chọn từ bảng giá).
+function _dmRefHtml(b){
+  return '<div style="border:2px solid #f59e0b;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:13px;font-weight:700;margin-bottom:2px">📝 Theo đơn mẫu ' + _dmEsc(b.briefId) + ' · Sale ' + _dmEsc(b.saleName || b.createdBy) + '</div>' +
+    _dmKv('Đơn hàng', b.productInfo) + _dmKv('Phân loại', b.classification) + _dmKv('Giá gốc', b.priceOrig ? _dmVnd(b.priceOrig) : '') + _dmKv('Giá sau giảm', b.priceAfter ? _dmVnd(b.priceAfter) : '') +
+    _dmKv('Tổng, chưa ship', _dmVnd(b.totalNoShip)) + _dmKv('Phí ship', b.shipFee ? _dmVnd(b.shipFee) : '') + _dmKv('Đã chuyển / cọc', b.deposit ? _dmVnd(b.deposit) : '') + _dmKv('Thuyết phục', b.persuasion) + _dmKv('Ghi chú', b.note) + _dmAttHtml(b) +
+    '<div id="co-brief-diff" style="font-size:12px;font-weight:600"></div></div>';
+}
+// So đơn đang soạn (o, c = _coCalc) với đơn mẫu — chỉ nhắc, không chặn.
+function _dmRefDiff(b, o, c){
+  var w = [], want = Number(b.totalNoShip) || 0, have = Math.max(0, c.total - c.shipFee);
+  if (_dmDigits(o.phone) !== _dmDigits(b.phone)) w.push(['⚠ Số điện thoại khác đơn mẫu (' + b.phone + ')']);
+  if (want && (o.items || []).length) w.push(have === want ? ['✓ Tổng đơn chưa ship khớp đơn mẫu', 1] : ['⚠ Tổng đơn chưa ship ' + _dmVnd(have) + ' khác đơn mẫu ' + _dmVnd(want)]);
+  return w.map(function(x){ return '<div style="color:' + (x[1] ? '#16a34a' : '#d97706') + '">' + _dmEsc(x[0]) + '</div>'; }).join('');
+}
+
 // ── Thao tác trên màn ──
 function _dmNew(){ if (!_dmCanWrite()) return; _dm.form = _dmBlank(); _dm.msg = ''; _dmRender(); }
 function _dmEdit(id){ var b = _dmFind(id); if (!b || !_dmCanEdit(b)) return; _dm.form = _dmBlank(b); _dm.msg = ''; _dmRender(); }
@@ -214,6 +236,7 @@ function _dmDetailHtml(b){
       '<button class="btn sm primary" onclick="_dmCancelDo()">Xác nhận hủy</button><button class="btn sm" onclick="_dmCancelAsk(\'\')">Không hủy</button></div>';
   } else {
     var btns = '';
+    if (_dmCanOrder(b)) btns += '<button class="btn sm primary" data-id="' + id + '" onclick="_dmOpenOrder(this.dataset.id)">🧾 Lên đơn chuẩn</button>';
     if (_dmCanEdit(b)) btns += '<button class="btn sm primary" data-id="' + id + '" onclick="_dmForward(this.dataset.id)">📨 Chuyển tiếp</button><button class="btn sm" data-id="' + id + '" onclick="_dmEdit(this.dataset.id)">✎ Sửa</button>';
     if (_dmCanCancel(b)) btns += '<button class="btn sm" data-id="' + id + '" onclick="_dmCancelAsk(this.dataset.id)">Hủy đơn mẫu</button>';
     if (btns) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + btns + '</div>';

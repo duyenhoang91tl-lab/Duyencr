@@ -25,9 +25,9 @@
 
 ## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
 - ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
-- ✅ **ĐÃ XONG:** File 1–3 xong. File 4: tab "📝 Đơn mẫu" đã gắn vào web (nhóm Hồ sơ, trước "Tạo đơn"); tài khoản test bị ẩn tab này; đã thử trên trình duyệt (máy tính + điện thoại, backend thật + sheet giả). Người đang giới hạn tab riêng (perms) cần admin tick thêm tab.
-- 🔧 **ĐANG LÀM:** File 5: nút "Lên đơn chuẩn" (mở Tạo đơn điền sẵn).
-- ➡️ **BƯỚC KẾ TIẾP:** Lên đơn chuẩn → chuông bấm mở đơn mẫu. Chưa đẩy lên main từ File 2 (tin "tiếp" không kèm token). `test-sale-match` + `test-salematch` đang đỏ SẴN trên origin/main (3eece97), phiên này không sửa.
+- ✅ **ĐÃ XONG:** File 1-4: màn tab Đơn mẫu (js/99-j) + test + cảnh báo tiền chuyển khoản + gắn tab. File 5: nút "🧾 Lên đơn chuẩn" (chỉ bộ phận lên đơn, đơn đang Chờ lên đơn) mở Tạo đơn điền sẵn (js/99-g `_coOpenFromBrief`), khung đối chiếu + nhắc lệch tổng tiền/SĐT, lưu gửi `fromBrief`; GAS từ chối đơn thứ 2 từ cùng đơn mẫu hoặc đơn mẫu đã hủy (`_crmBriefBlock_`, code BRIEF). Test tools/test-crm-brief-order.js (đã phá thử 10 chỗ đều đỏ).
+- 🔧 **ĐANG LÀM:** File 6: bấm chuông đơn mẫu mở đúng đơn.
+- ➡️ **BƯỚC KẾ TIẾP:** Chuông → B4 (chặn server theo quyền + màn admin chọn người lên đơn; cần Duyên cấu hình quyền tab cho Sale). Chưa đẩy lên main từ File 2 (các tin "tiếp" không kèm token). `test-sale-match` + `test-salematch` đang đỏ SẴN trên origin/main, phiên này không sửa.
 
 ## 2026-11-30 (phiên Claude — SỬA CÁC FILE KIỂM TRA ĐANG ĐỎ TRÊN MAIN)
 - ĐỀ BÀI Duyên (30/11 10:45): "push main" + quy tắc làm việc, không kèm việc mới ⇒ phiên này nhận phần dở chưa ai nhận: 6 file kiểm tra đỏ. Phiên khác đừng làm trùng.

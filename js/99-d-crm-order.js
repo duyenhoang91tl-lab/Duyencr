@@ -15,7 +15,7 @@ function _coBlank(){
   try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name) : ''; } catch(e){}
   return { phone:'', custName:'', gender:'', birthday:'', recvName:'', recvPhone:'', province:'', district:'', ward:'', address:'', addrOld:false, expectedDate:'', carrier:'', shipCode:'', packerName:'', dimL:'', dimW:'', dimH:'', shipOnlyIfReturn:false,
     source:'', saleName:who, careName:'', marketer:'', tags:'', note:'', printNote:'', items:[], discType:'amt', discValue:0, freeShip:false, shipFee:0, surcharge:0, paid:0,
-    pointsUse:0, promoApplied:null, promoCodes:'', refKey:'', busy:false, msg:'', msgOk:false, saved:null };
+    pointsUse:0, promoApplied:null, promoCodes:'', brief:null, refKey:'', busy:false, msg:'', msgOk:false, saved:null };
 }
 var _co = _coBlank();
 var _coLoy = { phone:'', loading:false, data:null, err:'', seq:0 };   // điểm tích luỹ của khách đang nhập SĐT (loyaltyGet)
@@ -631,10 +631,11 @@ async function _coSave(){
   if (!_co.refKey) _co.refKey = _coNewRef();   // giữ nguyên khi lỗi/thử lại → server không tạo đơn thứ 2
   _co.busy = true; _co.msg = 'Đang lưu đơn…'; _co.msgOk = true; _coMsgRender();
   var body = { refKey: _co.refKey, pointsUse: _coPointsUse(_co), order: _coPayload(_co) };
+  if (_co.brief) body.fromBrief = _co.brief.briefId;   // máy chủ đổi đơn mẫu sang 'Đã lên đơn'
   var d = await _coPost('crmOrderSave', body);
   _co.busy = false;
   if (d && d.ok && d.order){
-    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true;
+    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted;
     _co.earned = { points: Number(d.pointsEarned) || 0, expiresOn: d.pointsExpireOn || '', error: d.pointsEarnError || '', retry: body };
     if (typeof toast === 'function') toast((d.duplicate ? 'Đơn đã lưu trước đó: ' : '✓ Đã lưu đơn ') + d.order.orderId);
     _coRender();
@@ -643,7 +644,7 @@ async function _coSave(){
     if (d && d.code === 'POINTS') _coLoyLoad();   // số dư đã đổi (máy khác vừa dùng điểm) → tải lại để hiện mức tối đa đúng
   }
 }
-function _coNew(){ _coLoy.phone = ''; _coLoy.data = null; _coLoy.err = ''; _coLoy.seq++; var keep = { saleName:_co.saleName, packerName:_co.packerName, careName:_co.careName, marketer:_co.marketer, source:_co.source, carrier:_co.carrier }; _co = Object.assign(_coBlank(), keep); _coPick.q = ''; _coRender(); }
+function _coNew(){ _coLoy.phone = ''; _coLoy.data = null; _coLoy.err = ''; _coLoy.seq++; var keep = { saleName:_co.saleName, packerName:_co.packerName, careName:_co.careName, marketer:_co.marketer, source:_co.source, carrier:_co.carrier }; if (_co.brief) delete keep.saleName; _co = Object.assign(_coBlank(), keep); _coPick.q = ''; _coRender(); }
 // ── Giao diện ──
 var _coInp = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--card,#fff);color:inherit';
 function _coField(label, key, opt){
@@ -689,6 +690,7 @@ function _coSummaryHtml(c){
 function _coSummary(){   // cập nhật số tiền KHÔNG dựng lại form (giữ nguyên ô đang gõ)
   _coPromoSync(); _coCodeWarn();
   var c = _coCalc(_coNow()), box = document.getElementById('co-sum'); if (box) box.innerHTML = _coSummaryHtml(c);
+  var bd = _co.brief && document.getElementById('co-brief-diff'); if (bd) bd.innerHTML = _dmRefDiff(_co.brief, _co, c);
   c.lines.forEach(function(l, i){ var el = document.getElementById('co-line-' + i); if (el) el.textContent = _coVnd(l.amount); });
   _coPromoResRender();
   var h = document.getElementById('co-disc-hint');
@@ -708,6 +710,7 @@ function _coRender(keepFocus){
       '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">' + _coEsc(s.custName || '') + ' · ' + _coEsc(s.phone) + ' · ' + (s.itemCount || 0) + ' dòng / ' + (s.qty || 0) + ' sp</div>' +
       '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b>' + ((Number(s.paid) || 0) > (Number(s.total) || 0) ? ' · <b style="color:#b9770e">⚠ Thừa ' + _coVnd((Number(s.paid) || 0) - (Number(s.total) || 0)) + '</b>' : '') + '</div>' +
       (s.pointsUsed > 0 ? '<div style="font-size:12px;margin-top:4px">🎖️ Đã dùng <b>' + s.pointsUsed + '</b> điểm (−' + _coVnd(s.pointsDiscount) + ')</div>' : '') + _coEarnSavedHtml() +
+      (_co.brief ? '<div style="font-size:12px;margin-top:4px;font-weight:600">' + (_co.briefMiss ? '⚠ Đơn đã lưu nhưng đơn mẫu ' + _coEsc(_co.brief.briefId) + ' chưa đổi trạng thái — mở tab Đơn mẫu kiểm tra.' : '📝 Đơn mẫu ' + _coEsc(_co.brief.briefId) + ' → Đã lên đơn') + '</div>' : '') +
       '<div style="font-size:11px;color:var(--muted);margin:10px 0">Đơn nằm ở sheet "Đơn CRM" (đang chạy thử — chưa đẩy sang Pancake POS / DT Tổng; kho chỉ trừ khi admin đã bật trừ kho và đơn chuyển "Đã xác nhận").</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
     return;
@@ -717,6 +720,7 @@ function _coRender(keepFocus){
   w.innerHTML = '<div style="max-width:1100px;margin:0 auto;padding:4px 2px 80px;width:100%">' +
     '<div style="font-size:18px;font-weight:700">➕ Tạo đơn trên CRM</div>' +
     '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Đơn được ghi vào sheet riêng "Đơn CRM" (đang chạy thử). Tiền (kể cả thuế % mỗi dòng, tự nhập) do máy chủ tính lại khi lưu.</div>' +
+    (_co.brief && typeof _dmRefHtml === 'function' ? _dmRefHtml(_co.brief) : '') +
     '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="flex:2;min-width:300px">' +
     sec('👤 Khách hàng') + '<div style="' + grid + '">' + _coField('Số điện thoại *', 'phone', { type:'tel', ph:'09…', onchange:'_coFillCustomer();_coLoyLoad()' }) + _coField('Tên khách', 'custName') + _coField('Giới tính', 'gender') + _coField('Sinh nhật', 'birthday', { ph:'dd/mm/yyyy' }) + '</div>' +
     sec('🛍 Sản phẩm') +
