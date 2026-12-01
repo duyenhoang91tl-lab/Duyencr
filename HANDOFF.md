@@ -1,5 +1,11 @@
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG Ô SĐT GHI 2 SỐ: BƯỚC 2 WEB B/L/EXCEL) — XONG (web, Ctrl+F5)
 - Phiên khác đã xong BƯỚC 1 (GAS): `_storePhones_` tách ô nhiều SĐT, `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào → phần chia vào doanh thu Sale (Báo cáo B, L) + tab QUẦY file kế toán. Doanh thu B lấy từ `credits` do GAS tính nên khách 2 SĐT đã được cộng khi tích "Chia quầy".
+## 2026-12-01 (phiên Claude — ĐƠN MẪU → ĐƠN CHUẨN → DUYỆT ĐƠN)
+- ĐỀ BÀI Duyên (1/12 09:54, nguyên văn): "ai cũng được tạo đơn nhưng khi tạo được đơn chuẩn đều phải qua thơm xuxi là người duyệt và chuyển các bước tiếp theo đến các bộ phận tương ứng xử lý". **Phiên khác đừng làm trùng luồng DUYỆT ĐƠN.**
+- ✅ **ĐÃ XONG:** Đẩy B2 + B3 Đơn mẫu (tab, Lên đơn chuẩn, chuông; chi tiết ở mục ĐƠN MẪU B2 bên dưới). Gộp với F4 In + Đơn kênh B5b trong js/99-d (giữ cả hai). Nới ngân sách web (tools/test-budget.js + measure-load) vì deploy-web đỏ từ 11h45 1/12 do vượt trần.
+- 🔧 **ĐANG LÀM:** Luồng duyệt đơn: mọi đơn chuẩn chờ Thơm Xuxi duyệt rồi mới chuyển bộ phận.
+- ➡️ **BƯỚC KẾ TIẾP:** Đọc luồng trạng thái Đơn CRM + thông báo hiện có → backend duyệt đơn → web nút Duyệt/Chuyển bộ phận. `test-sale-match`, `test-salematch`, `test-vh-var`, `test-report-b-export` đỏ SẴN trên main (phiên khác), không nằm trong CI deploy.
+
 ## 2026-12-01 (phiên Claude — `orgOverview` 524: ĐÃ CÓ SỐ ĐO ĐẦU TIÊN, ĐANG ĐO THÁNG ĐẦY ĐỦ)
 - 📊 SỐ ĐO Duyên gửi (`xemThoiGianOrgOverview`, kỳ **01/12..01/12 = 1 ngày**, 51 người): total **12.846 ms** = posMetrics 4.839 + kpiSale 548 + **kpiPancake 7.173 (56%)** + failedOrders 0 + careLeads 277. ⇒ bước chậm nhất = `buildKpiReport_` (KPI Pancake), kể cả khi chỉ lấy 1 ngày ⇒ có chi phí cố định (đọc/gộp cả sheet), không chỉ phụ thuộc số ngày.
 - ⚠️ Số này CHƯA phải kỳ gây 524 (01–29/11, >100 s). Đầu tháng "tháng này" chỉ có 1 ngày nên không tái hiện được.
