@@ -1,3 +1,10 @@
+## 2026-11-30 (phiên Claude — BÁO CÁO G "VÀO LÀ ĐƠ LUÔN CRM") — XONG (web, Ctrl+F5)
+- **NGUYÊN NHÂN GỐC (đã ĐO, không đoán):** `_bonusMergeGhep_` (js/12) với MỖI đơn có ghi chú "ghép/ship cùng đơn" lại duyệt TOÀN BỘ đơn và split+sort khoá sale 2 lần mỗi vòng → O(n²·log). Đo bằng dữ liệu giả (10% đơn có ghi chú ghép): 5.000 đơn 2,2 s; **20.000 đơn 32 s; 40.000 đơn 127 s** — chạy ĐỒNG BỘ trên luồng chính nên trình duyệt đứng hình. Báo cáo G kéo Pos dài hơn B/E (+30 ngày) nên nhiều đơn nhất → hay dính nhất.
+- **SỬA:** tính khoá sale 1 lần/đơn + chỉ duyệt các đơn CÓ mã được nhắc (tra theo mã) → tuyến tính; 20.000 đơn = ~80 ms. Kết quả y hệt bản cũ (test so sánh 300 bộ dữ liệu ngẫu nhiên có gộp thật).
+- 🧪 `tools/test-bonus-merge-ghep.js` (so với bản gốc + trần 1,5 s cho 20.000 đơn); đã thử trả về bản cũ → đỏ (26 s). Các test bonus khác (programs, base-window, g-eligible, g-hints, ghep-bill, goc-split, product-qty) xanh.
+- ⏳ **DUYÊN:** Ctrl+F5 rồi vào Báo cáo G thử; nếu VẪN đơ thì mở F12 → Performance (hoặc Console) ghi lại, gửi mình — khi đó còn chỗ chậm khác (mình mới đo hàm này, chưa đo `_computeBonusData_` toàn bộ và phần vẽ). Lưu ý: nếu chờ lâu mà KHÔNG đơ (còn nút bấm được) là server (salesReportB) chậm, không phải lỗi này.
+- [ ] **VIỆC KẾ TIẾP:** theo kết quả Duyên thử; nếu còn chậm thì thêm đo thời gian từng bước (`_computeBonusData_`, `_srGFilterByBaseDate_`, vẽ bảng) rồi mới tối ưu.
+
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
 ## 2026-11-29 (phiên Claude — CHIA SALE: FILE KẾ TOÁN ƯU TIÊN HƠN BẢNG CRM + ĐỌC LẠI FILE KẾ TOÁN) — BƯỚC 1/2 XONG (GAS: tự deploy); BƯỚC 2/2 (web) làm tiếp
