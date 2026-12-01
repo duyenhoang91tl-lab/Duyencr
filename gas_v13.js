@@ -185,6 +185,20 @@ function normPhone_(p) {
   if (s.length === 9 && /^[3-9]/.test(s)) s = '0' + s;
   return s;
 }
+// NHIEU SDT TRONG 1 O (Duyen 01/12): trang tinh "Khach Sale qua cua hang" co o "0986921109 / 0979698511". NGUYEN NHAN GOC: normPhone_ bo moi ky tu khong phai so
+// => dinh 2 so thanh 1 chuoi 20 chu so => KHONG khop don Pos nao (ca so 1 lan so 2) nen trigger khong ghi don vao file ke toan. Ham nay TACH ra cac SDT da chuan hoa (khu trung, giu thu tu).
+// Tach theo / \ , ; | & xuong dong, "va/hoac", " - "; manh nao con tu 2 cum so >= 9 chu so ("a-b", "a (b)", "a zalo b") thi lay cac cum do. So viet cach ("0979 698 511") giu la 1 so.
+function _storePhones_(raw) {
+  var found = [];
+  String(raw == null ? '' : raw).split(/[\/\\,;|&\r\n]+|\s+(?:va|và|hoac|hoặc)\s+|\s+-\s+/i).forEach(function(part) {
+    var runs = part.match(/\d+/g) || [];
+    var long = runs.filter(function(g) { return g.length >= 9; });
+    if (long.length > 1) long.forEach(function(g) { found.push(normPhone_(g)); });
+    else found.push(normPhone_(part));
+  });
+  var full = found.filter(function(n) { return n.length >= 9; });   // o co it nhat 1 SDT day du thi bo manh so vun (ghi chu "so 2"...)
+  return (full.length ? full : found).filter(function(n, i, a) { return n && a.indexOf(n) === i; });
+}
 // SDT di dong Viet Nam HOP LE (Chia data tu dong phia server): 10 so, 0 + dau so 03[2-9]|05[2689]|07[06-9]|08[1-9]|09x.
 // Chap nhan 84xxxxxxxxx / thieu so 0 dau (9 so). KHONG nhan so ban, so nuoc ngoai, dau so khong co that. Cung logic isValidVnPhone o index.html.
 function isValidVnPhone_(p) {
@@ -19868,13 +19882,13 @@ function _loadAcctCodeSet_(fresh) {
         if (cocC >= 0 && cocC !== tc) { var nT = 0, nC = 0; for (var q = hi + 1; q < vals.length; q++) { if (tc >= 0 && _normMoney_(vals[q][tc]) > 0) nT++; if (_normMoney_(vals[q][cocC]) > 0) nC++; } if (nC > nT) tc = cocC; }
         var prevTok = [], prevPh = '';
         for (var r = hi + 1; r < vals.length; r++) {
-          var tk2 = _storeCodeTokens_(vals[r][cc]), ph = pc >= 0 ? normPhone_(vals[r][pc]) : '';
+          var tk2 = _storeCodeTokens_(vals[r][cc]), phAll = pc >= 0 ? _storePhones_(vals[r][pc]) : [], ph = phAll.join('/');   // ph: so dong cung don; phAll: moi SDT trong o
           if (!tk2.length && fill[r]) tk2 = fill[r];
           // du phong khi khong doc duoc thong tin o gop: dong trong ma ngay duoi dong co ma va CUNG SDT -> cung don
           else if (!tk2.length && prevTok.length && ph && ph === prevPh) tk2 = prevTok;
           var kenh = kc >= 0 ? String(vals[r][kc] || '').trim() : '', sale = sc >= 0 ? String(vals[r][sc] || '').trim() : '', tong = tc >= 0 ? Math.round(_normMoney_(vals[r][tc]) || 0) : 0;
           tk2.forEach(function (code) { data.rows.push([code, sh.getName(), r + 1, kenh, sale, tong]); });
-          if (ph) data.ph.push([ph, sh.getName(), r + 1]);
+          phAll.forEach(function(px) { data.ph.push([px, sh.getName(), r + 1]); });   // o KT co 2 SDT => nho ca 2
           prevTok = tk2; prevPh = ph;
         }
       });
@@ -19923,7 +19937,7 @@ function _storeAcctClassify_(codes, acct, strict, phone) {
   if (!acct || acct.err) return { status: 'khong-ro' };
   if (!codes || !codes.length) {
     // DU PHONG (Duyen chot 2026-10-31): don CHUA co ma nhung SDT khach da co trong file ke toan -> 'co-sdt' (khong tinh la chua ghi; chua chac dung don -> dien ma cot R de doi chieu chac chan)
-    var hp = phone && acct.phones && acct.phones[phone];
+    var hp = null; [].concat(phone || []).forEach(function(px) { if (!hp && px && acct.phones) hp = acct.phones[px]; });   // phone: 1 so hoac mang SDT cua dong
     return hp ? { status: 'co-sdt', sheet: hp.sheet, line: hp.line } : { status: 'thieu-ma' };
   }
   var hits = [], missing = [];
@@ -20077,7 +20091,7 @@ function buildStoreCaseReport_(filters) {
     var henD = _storeCaseVisitDates_(r.thang, r.ngayHen, todayYmd), denD = _storeCaseArrivalDates_(r.ngayDen, r.thang, henD, todayYmd);
     r.visitDates = denD.length ? denD : henD;   // co "Ngay KH den" thi dung ngay khach THUC SU den; khong thi ngay hen
     r.dateSrc = denD.length ? 'den' : 'hen';
-    r.phoneNorm = normPhone_(r.phone);
+    r.phones = _storePhones_(r.phone); r.phoneNorm = r.phones[0] || '';   // phones = moi SDT trong o (khop don Pos theo BAT KY so nao); phoneNorm = so dau
     r.maDonCodes = _storeCodeTokens_(r.maDon);
     if (r.maDonCodes.length) dq.coMaDon++;
     if (!r.phoneNorm) dq.thieuSdt++;
@@ -20088,7 +20102,7 @@ function buildStoreCaseReport_(filters) {
     if (!r.visitDates.length && (from || to)) return;         // thieu ngay: chi hien khi KHONG loc ngay
     r.activeDates = inRange;
     kept.push(r);
-    if (r.phoneNorm) inRange.forEach(function(ymd) { [-1, 0, 1].forEach(function(dd) { wanted[r.phoneNorm + '|' + _storeCaseYmdAdd_(ymd, dd)] = true; }); });
+    r.phones.forEach(function(px) { inRange.forEach(function(ymd) { [-1, 0, 1].forEach(function(dd) { wanted[px + '|' + _storeCaseYmdAdd_(ymd, dd)] = true; }); }); });
   });
 
   // 2) Don Pos khop SDT + ngay (1 luot qua sheet "dữ liệu đơn", cung nguon Bao cao B/ke toan)
@@ -20155,8 +20169,9 @@ function buildStoreCaseReport_(filters) {
       r.activeDates.forEach(function(ymd) {
         // Ghep don Pos: DUNG ngay thi lay; neu ngay do KHONG co don nao thi cho lech. QUY TAC NGAY (Duyen chot 2026-11-02): ngay khach qua/hen TRUOC 03/11/2026 (thang 10) CHI cho don Pos +1 ngay (len don ngay sau ngay Sale dien);
         // tu ngay 03/11/2026 tro di cho +-1 ngay (Pos len so cham/som 1 ngay). Moi don chi ghep 1 lan / dong.
-        var exact = posByKey[r.phoneNorm + '|' + ymd] || [], near = [];
-        if (!exact.length) (ymd < '2026-11-03' ? [1] : [-1, 1]).forEach(function(dd) { (posByKey[r.phoneNorm + '|' + _storeCaseYmdAdd_(ymd, dd)] || []).forEach(function(h) { near.push({ pr: h.pr, ymd: h.ymd, lech: dd }); }); });
+        var exact = [], near = [];
+        r.phones.forEach(function(px) { (posByKey[px + '|' + ymd] || []).forEach(function(h) { exact.push(h); }); });
+        if (!exact.length) (ymd < '2026-11-03' ? [1] : [-1, 1]).forEach(function(dd) { r.phones.forEach(function(px) { (posByKey[px + '|' + _storeCaseYmdAdd_(ymd, dd)] || []).forEach(function(h) { near.push({ pr: h.pr, ymd: h.ymd, lech: dd }); }); }); });
         exact.concat(near).forEach(function(hitO) {
           if (seenPos[hitO.pr.posRow]) return; seenPos[hitO.pr.posRow] = true;
           var pr2 = hitO.pr;
@@ -20192,7 +20207,7 @@ function buildStoreCaseReport_(filters) {
       o.codesAll = all;
       if (skipAcct) return;   // noAcct (Bao cao E): khong doi chieu file ke toan
       if (o.excluded || (o.status !== 'tinh' && o.status !== 'trung' && o.status !== 'mot-phan')) return;
-      o.acct = _storeAcctClassify_(all, acct, byR, r.phoneNorm);
+      o.acct = _storeAcctClassify_(all, acct, byR, r.phones);
       if (o.acct.status === 'da-ghi') {   // da co ma o file KT -> doi chieu SO TIEN (tong, phan sale, thieu dong sale, sai sale)
         o.acct.tien = _storeAcctMoney_(o.acct.groups, o.giaTri, share, sales.map(function(s) { return s.name; }), ctx.same);
         delete o.acct.groups;
@@ -20233,7 +20248,7 @@ function buildStoreCaseReport_(filters) {
       });
     }
     outRows.push({ row: r.row, stt: r.stt, thang: r.thang, ngayHen: r.ngayHen, ngayDen: r.ngayDen, dateSrc: r.dateSrc, visitDates: r.activeDates.length ? r.activeDates : r.visitDates,
-      kenh: r.kenh, saleRaw: r.saleRaw, sales: sales, tenKh: r.tenKh, phone: r.phoneNorm || r.phone, thongTin: r.thongTin, spOrder: r.spOrder,
+      kenh: r.kenh, saleRaw: r.saleRaw, sales: sales, tenKh: r.tenKh, phone: r.phoneNorm || r.phone, phones: r.phones, thongTin: r.thongTin, spOrder: r.spOrder,
       capNhat: r.capNhat, tinhTrang: r.tinhTrang, spMua: r.spMua, doanhThuSheet: r.doanhThuSheet, nvCh: r.nvCh, maDon: r.maDon,
       koDen: koDen, flags: flags, orders: orders });
   });
@@ -20247,11 +20262,12 @@ function buildStoreCaseReport_(filters) {
       if (!o.acct || o.acct.status === 'khong-ro') return;
       var e = uniq[o.posRow];
       if (!e) {
-        e = uniq[o.posRow] = { posRow: o.posRow, ngay: o.ngay, ymd: o.ymd, phone: r.phone, khachHang: o.khachHang, tenKh: r.tenKh, nguonDon: o.nguonDon, giaTri: o.giaTri,
+        e = uniq[o.posRow] = { posRow: o.posRow, ngay: o.ngay, ymd: o.ymd, phone: r.phone, phones: [], khachHang: o.khachHang, tenKh: r.tenKh, nguonDon: o.nguonDon, giaTri: o.giaTri,
           loaiXuLy: o.status, tien: o.acct.tien || null, status: o.acct.status, codes: (o.acct.missingCodes && o.acct.missingCodes.length) ? o.acct.missingCodes : (o.codesAll || []), sales: [], storeRows: [], sheet: o.acct.sheet || '', line: o.acct.line || '' };
       }
       (r.sales || []).forEach(function(s) { if (e.sales.indexOf(s.name) === -1) e.sales.push(s.name); });
       if (e.storeRows.indexOf(r.row) === -1) e.storeRows.push(r.row);
+      (r.phones || []).forEach(function(px) { if (e.phones.indexOf(px) === -1) e.phones.push(px); });
     });
   });
   rOnly.forEach(function(x) {   // ma cot R chua co o file KT va khong gan duoc don Pos: gia tri lay tu cot Doanh thu cua trang tinh cua hang
@@ -20368,7 +20384,7 @@ function _acctQuayPlan_(report, tabs, opts) {
     if (!kenh) warn.push('thiếu Kênh của Sale — để trống');
     if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
     seen[code] = true;
-    out.items.push({ code: code, ymd: e.ymd, month: mo, tab: tab.name, phone: String(e.phone || ''), giaTri: giaTri, warn: warn, tag: tag,
+    out.items.push({ code: code, ymd: e.ymd, month: mo, tab: tab.name, phone: (e.phones && e.phones.length) ? e.phones.join(' / ') : String(e.phone || ''), giaTri: giaTri, warn: warn, tag: tag,
       rows: [ { kenh: 'Quầy Hào Nam', sale: nv, tong: quay }, { kenh: kenh, sale: sales.join(', '), tong: chia } ] });
   });
   return out;
@@ -20411,7 +20427,7 @@ function ghiDonChiaQuayKeToan_(opts) {
       items.forEach(function(it) {
         it.rows.forEach(function(rw) {
           blocks.stt.push([info.hasStt ? stt++ : '']); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.coc.push(['']); blocks.tong.push([rw.tong]);
-          blocks.sdt.push([normPhone_(it.phone)]); blocks.code.push([it.code]); 
+          blocks.sdt.push([_storePhones_(it.phone).join(' / ')]); blocks.code.push([it.code]); 
         });
       });
       Object.keys(blocks).forEach(function(k) {

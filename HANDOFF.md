@@ -1,3 +1,12 @@
+## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: Ô SĐT GHI 2 SỐ, TRIGGER GHI QUẦY BỎ QUA KHÁCH) — Bước 1 XONG (GAS tự deploy)
+- DUYÊN (14:54): khách qua CH mà sale ghi 2 SĐT ("0986921109 / 0979698511") thì trigger ghi file kế toán không cập nhật theo SĐT thứ 2.
+- NGUYÊN NHÂN GỐC: `normPhone_` bỏ mọi ký tự không phải số ⇒ 2 số dính thành 1 chuỗi 20 chữ số ⇒ không khớp đơn Pos của số nào ⇒ đơn không vào Báo cáo L, trigger không ghi.
+- ✅ Hàm mới `_storePhones_` (tách mọi SĐT trong ô). `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào; tab QUẦY ghi cột SĐT "số1 / số2"; đọc file kế toán nhận ô 2 số (khớp 'co-sdt' bằng số nào cũng được).
+- 🧪 tools/test-store-2-phones.js (mới, chạy hàm thật từ trang tính → báo cáo → ghi tab quầy; mutation bắt đủ). So toàn bộ tools/test-*.js với main: không thêm test đỏ. split-gas khớp 100%.
+- ⚠ Trigger chỉ GHI THÊM đơn chưa có (đúng 1 mã bộ đếm, có tab QUẦY T<tháng>); không sửa dòng đã nằm trong file kế toán.
+- ĐANG LÀM: rà cách tính chia doanh thu Báo cáo B + Sale qua cửa hàng với khách 2 SĐT (Duyên yêu cầu 14:58).
+- ➡️ VIỆC KẾ TIẾP: bước 2 (Báo cáo B / Báo cáo L trên web); Duyên: deploy-gas xanh → `xemGhiQuayKeToan` → `ghiQuayKeToan`.
+
 ## 2026-12-01 (phiên Claude — LỌC NÂNG CAO "NGUỒN ĐƠN = QUẦY HÀO NAM" THIẾU KHÁCH POS) — XONG code (GAS + web tự deploy)
 - DUYÊN: lọc nâng cao Nguồn = quầy Hào Nam + ngày 18/11 chỉ ra 4 khách (Đối soát POS: thiếu 80/82), dù khách như C THƠM 0979698511 có đơn quầy 18/11 (tìm theo SĐT thì thấy).
 - NGUYÊN NHÂN GỐC: lọc nguồn (js/02 `advFilters.sources` + cột Nguồn) chỉ đọc `c.sources` = nguồn đơn BASE (DT tổng). Khách chỉ có đơn POS (posOnly, js/89) có `sources` rỗng; khách có đơn Base nguồn khác cũng không khớp. Dòng `donDaily` (js/88) không mang Nguồn đơn nên client không có dữ liệu để lọc. Lọc ngày thì đã gộp đơn POS (js/90) nên 2 bộ lọc lệch nhau.
