@@ -62,8 +62,14 @@ r = P(one(1000000000, 1)); ok(r.ok && r.order.total === 1000000000, 'giá đúng
 r = P(mk({ shipFee: 2e9 })); ok(!r.ok && /qua lon/.test(r.error), 'phí ship 2 tỷ bị chặn');
 r = P(mk({ shipFee: 1e9, surcharge: 0 }, [{ name: 'A', qty: 9999, price: 1e9 }])); ok(!r.ok && /Tong don qua lon/.test(r.error), 'tổng > 100 tỷ bị chặn');
 // 6) những thứ vốn đúng vẫn đúng: giảm % > 100 chặn ở 100%, trả quá tổng thì còn thiếu 0, SL 0.9 bị từ chối, thiếu SĐT
-r = P(mk({ discType: 'pct', discValue: 150 })); ok(r.ok && r.order.orderDiscount === 891000 && r.order.total === 40000, 'giảm 150% chỉ giảm tối đa 100% tiền hàng');
-r = P(mk({ paid: 99999999 })); ok(r.ok && r.order.due === 0, 'trả quá tổng → còn thiếu 0');
+r = P(mk({ discType: 'pct', discValue: 150, paid: 0 })); ok(r.ok && r.order.orderDiscount === 891000 && r.order.total === 40000, 'giảm 150% chỉ giảm tối đa 100% tiền hàng');
+// Chuyển khoản THỪA so với tổng đơn: CHẶN (Duyên chốt 1/12), không ghi đơn
+const nOv = rowsOf('Đơn CRM').length;
+r = P(mk({ paid: 99999999 })); ok(!r.ok && r.code === 'OVERPAID' && /thua/.test(r.error), 'CK thừa bị chặn: ' + JSON.stringify(r).slice(0, 140));
+r = P(mk({ paid: 931001 })); ok(!r.ok && r.code === 'OVERPAID', 'CK thừa 1đ cũng bị chặn');
+r = P(mk({ paid: 931000 })); ok(r.ok && r.order.due === 0, 'CK đúng bằng tổng → được, còn thiếu 0');
+r = P(mk({ paid: 0 })); ok(r.ok && r.order.due === 931000, 'chưa CK → được');
+ok(rowsOf('Đơn CRM').length === nOv + 2, 'đơn bị chặn không ghi sheet (chỉ 2 đơn hợp lệ ở trên)');
 r = P(one(1000, 0.9)); ok(!r.ok, 'SL 0.9 bị từ chối');
 r = P(mk({ phone: '' })); ok(!r.ok && /Thieu so dien thoai/.test(r.error), 'thiếu SĐT');
 console.log('ALL CRM ORDER HARDENING TESTS PASSED');

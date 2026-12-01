@@ -186,6 +186,12 @@
 
 # ⛔ ĐỌC TRƯỚC KHI PUSH — GIT MERGE-ONLY (2026-10-12)
 
+## 2026-12-01 (phiên Claude — SỬA ĐƠN CRM, BƯỚC 1/3: CHẶN CHUYỂN KHOẢN THỪA TIỀN) — XONG (GAS + web; CẦN DEPLOY GAS + Ctrl+F5)
+- Duyên chốt 1/12: CK (đã chuyển khoản) lớn hơn tổng đơn → CHẶN + cảnh báo. Trước đó chỉ có cảnh báo vàng ở Tạo đơn (`test-crm-order-overpay.js`, phiên khác) còn server cho lưu (còn thiếu = 0).
+- ✅ `gas_v13.js` (→ `gas/35_CrmOrder.gs`): `_crmOverpaidErr_` → `crmOrderSave` trả `{ok:false, code:'OVERPAID', error}`; tính trên tổng SAU KHI trừ điểm, và kiểm TRƯỚC khi ghi sổ điểm (CK 900.000 với đơn 931.000 hợp lệ nhưng nếu trừ 50 điểm → 881.000 thì bị chặn, KHÔNG trừ điểm, KHÔNG tạo đơn). ✅ web `js/99-d-crm-order.js` (`?v=20261201a`): `_coValidate` chặn lúc bấm Lưu (báo số tiền thừa), cảnh báo vàng đổi lời "không lưu được cho tới khi sửa lại số tiền đã chuyển khoản". Menu: ➕ Tạo đơn → khối Thanh toán (cột phải).
+- 🧪 `test-crm-order-hardening` (4 ca CK: thừa 99.999.999 / thừa 1đ / đúng bằng / chưa CK), `test-crm-order-points` (thừa sau khi trừ điểm: điểm không bị trừ), `test-crm-order-overpay` (web chặn + cảnh báo) xanh; đã thử bỏ chặn server / bỏ kiểm trước ghi điểm / bỏ chặn web → đỏ cả 3. Toàn bộ test đơn CRM, điểm, kho, dark-theme, budget, write-guard xanh; check-health 0 lỗi.
+- 🗺 **KẾ HOẠCH SỬA ĐƠN (Duyên chốt 1/12, làm tiếp 2 bước):** Trưởng team/trưởng phòng/admin được SỬA đơn (thêm/bớt sản phẩm, thêm/bớt sale…); AI tác động vào đơn → THÔNG BÁO mọi người liên quan; người nhận bấm thông báo → "Không đồng ý thay đổi" → CẤP CAO HƠN (admin, trưởng phòng trở lên) QUYẾT (giữ thay đổi / hoàn lại). **Bước 2/3 = backend** (action `crmOrderEdit`, sổ sửa đơn, thông báo, phản hồi, quyết), **bước 3/3 = giao diện** (nút Sửa đơn ở 🧾 Đơn CRM, chuông thông báo bấm mở màn phản hồi).
+- [ ] **VIỆC KẾ TIẾP:** bước 2/3 backend sửa đơn.
 ## 2026-12-01 (phiên "tối ưu chung" — THƯỞNG ĐỘI SALE, BƯỚC 3/3: hàm đo giống đường web) — XONG, CHỜ SỐ ĐO THẬT
 - NGUYÊN NHÂN GỐC: `xemThoiGianKpiSale` đo KHÔNG có bộ nhớ tạm trong khi web `saleKpiReport` có (từ 30/11) ⇒ dữ liệu giả: Settings 107 lượt / Users 42 khi đo, màn thật chỉ 2 / 1. Số 74 s (30/11) vì vậy CAO HƠN màn thật, không dùng để so.
 - ✅ ĐÃ XONG: `xemThoiGianTeamBonus` + `xemThoiGianKpiSale` chạy trong `_rptMemoRun_`; kiểm trong `tools/test-report-speed.js` (thử phá cả 2 đều đỏ); tools/test-*.js không thêm lỗi.
