@@ -216,6 +216,11 @@
 - ĐANG LÀM: bước 2/3 — giữ dòng PancakeStats theo request (hiện hết hạn sau 5 s nên bị đọc lại giữa các tuần).
 - ➡️ BƯỚC KẾ TIẾP: bước 2, rồi bước 3 (hàm đo `xemThoiGianTeamBonus` / `xemThoiGianKpiSale` chạy giống đường web).
 
+## 2026-12-01 (phiên Claude — SỐ THẬT 2 SĐT: KHÔNG CÓ DÒNG POS) — BƯỚC 0/0b THÊM VÀO `xemViSaoDonKhongVaoB` (GAS tự deploy), CHỜ LOG
+- SỐ THẬT Duyên gửi (log): 0964464138 (3.700k) và 0947561909 (2.250k) → `BUOC 0: KHONG co dong Pos nao voi SDT nay`; Base có đơn 30/11 (17:57 và 23:16), trạng thái "Đang xử lý" (KHÔNG bị loại), sale thuongBT, Page HT3, mã 1163T11/2026, 1178T11/2026. => Báo cáo B chỉ đọc sheet \"dữ liệu đơn\" (Pos) nên KHÔNG có gì để tính: lỗi nằm TRƯỚC bước loại/ghép, không phải ở logic doanh thu. (2 SĐT còn lại 0393797463, 0379629689 chưa thấy log.)
+- NGHI: đơn chưa lên Pos / đồng bộ Pos→sheet chậm, hoặc đơn Pos ghi SĐT khác. Hàm giờ in thêm: `SHEET POS: n dòng, đơn MỚI NHẤT <ngày>` (nếu mới nhất < 30/11 ⇒ đồng bộ chậm) và `POS CO MA … NHUNG SDT KHAC` (tìm theo mã Base trong ghi chú, bỏ qua SĐT) → tóm tắt BUOC 0 / 0b. Test +3 ca.
+- ➡️ CHỜ Duyên: chạy lại `xemViSaoDonKhongVaoB` (sau deploy-gas xanh), gửi dòng `KET LUAN:` của cả 4 SĐT.
+
 ## 2026-12-01 (phiên Claude — SỰ CỐ: commit 16788581 XOÁ NHẦM 12 HÀM + LOG DỄ ĐỌC HƠN CHO `xemViSaoDonKhongVaoB`) — XONG (GAS tự deploy), CHỜ SỐ THẬT
 - SỰ CỐ: commit `16788581` (phiên "orgOverview đo tháng trước") làm trên `gas_v13.js` cũ nên XOÁ 255 dòng: `xemThoiGianStoreCase`, `traDonChiaQuayTheoSdt_`, `xemDonChiaQuayTheoSdt`, `traViSaoDonKhongVaoB_`, `xemViSaoDonKhongVaoB`, `xemThoiGianBaoCaoB`, `xemThoiGianBaoCaoBLoc`, `xemThoiGianKpiSale`, `xemThoiGianKpiPancake`, `xemThoiGianTeamBonus`, `xemThoiGianTyLeChot`, `kiemTraNhipTim`. KHÔNG force-push/rebase: đã KHÔI PHỤC bằng commit mới (chép 12 hàm từ `16788581^`, giữ nguyên `_orgTimeRun_`/`xemThoiGianOrgOverview*` của phiên đó). Phiên khác: trước khi sửa gas_v13.js phải `git fetch` + merge để có bản mới nhất.
 - ĐỀ BÀI Duyên: "không biết hàm của bạn báo ở thứ tự nào" → log giờ mỗi SĐT có dòng `KET LUAN:` ĐẦU TIÊN (đơn rơi ở BUOC mấy) rồi mới `--- chi tiet ---`. BUOC 1 Pos (trạng thái/ngày/tiền) > 2 đơn gốc Base Thất bại (khớp mã) > 3 ghép Base 0đ > 4 kế toán/CRM ghi 0 hoặc thẻ sale trống > 5 bị ẩn > 6 quầy 30%. Test `tools/test-vi-sao-don-khong-vao-b.js` thêm 5 ca tóm tắt.
