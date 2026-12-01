@@ -106,6 +106,16 @@
 - 🧪 `tools/test-acct-onl-sheets.js` sửa ca "bảng CRM thắng tab onl" thành luật mới + 8 ca mới (CRM bị che, khớp bỏ năm, CRM tổng 0 bị che, đơn chưa có trong file dùng CRM, 2 đơn cùng lúc, crmShadowed, legacy đã/chưa xác nhận, acctSplitRefresh admin/không admin); thử làm hỏng 3 chỗ (quay lại luật cũ / bỏ crmShadowed / không xoá cache) → test đỏ. 40 test báo cáo B/ghép Base/chia sale xanh.
 - ➡️ BƯỚC 2/2 (web): `js/50-split-orders.js` (nhãn "đang đè lên kế toán" → "file kế toán đang được ưu tiên", dùng `d.shadowed`); bảng check ngược Base (`js/11-fn-srload.js`): thêm nút "📄 Mở file kế toán" (link sheet) + "🔄 Đọc lại file kế toán" (gọi `acctSplitRefresh`, báo số dòng từng tab) cạnh nút Xuất Excel; ghi chú ở ô admin sửa tay "đơn có trong file kế toán thì sửa trên file". Cập nhật `tools/test-split-fix-ui.js`.
 
+## 2026-11-30 (phiên Claude — ĐƠN CRM BƯỚC 6: PHÍM F4 IN + VIỆC NHỎ TRONG FORM TẠO ĐƠN) — XONG (chỉ web; Ctrl+F5, KHÔNG cần deploy GAS)
+- ĐỀ BÀI Duyên: "làm phím F4 In + việc nhỏ trong form Tạo đơn" (theo clip Pancake POS có nút In (F4)). Không đụng luồng Đơn mẫu B2–B3 (phiên khác đang giữ `js/99-j-crm-brief.js`).
+- ✅ **F4 = In** (`js/99-d-crm-order.js`, `_coPrint`): đơn ĐÃ lưu → in ngay đơn đó; CHƯA lưu → **lưu rồi in**. Cửa sổ in được mở NGAY lúc bấm (rồi mới chờ lưu) vì mở sau khi chờ mạng sẽ bị trình duyệt chặn popup; lưu lỗi (thiếu SĐT/SP…) thì đóng cửa sổ + báo lỗi như bấm F2; popup bị chặn thì báo và KHÔNG lưu (tránh lưu xong mà không in được). Alt/Ctrl+F4 không bị chặn (Alt+F4 đóng cửa sổ); chỉ nhận F4 khi đang ở tab Tạo đơn và có form hoặc đơn vừa lưu. Thêm nút **🖨 Lưu & in (F4)** dưới nút Lưu và nút **🖨 In đơn (F4)** ở màn "Đã lưu đơn".
+- ✅ Tách `_croPrintOrder(o, w)` trong `js/99-d-crm-orders.js` (in 1 đơn, có thể dùng cửa sổ mở sẵn; trả false nếu bị chặn); `_croPrint(id)` ở tab Đơn CRM gọi lại hàm này (hành vi cũ giữ nguyên).
+- ✅ Dòng **"Số mẫu mã: N · Số lượng SP: M"** dưới danh sách sản phẩm như clip, cập nhật trực tiếp khi sửa SL/thêm bớt (`#co-itemsum` trong `_coSummary`; mẫu mã đếm theo MÃ SP, không phân biệt hoa thường, thiếu mã thì theo tên).
+- 🧪 Mới `tools/test-crm-order-print.js` (thứ tự mở cửa sổ → lưu → ghi cùng cửa sổ, lưu lỗi đóng cửa sổ, popup bị chặn, Alt/Ctrl+F4, F4 ngoài tab, F2 không đổi, nút, dòng tóm tắt; đã thử làm hỏng 2 chỗ → đỏ). Toàn bộ test crm-order* + `node -c js/*.js` đạt. index.html: `99-d-crm-order.js` & `99-d-crm-orders.js` ?v=20261130b.
+- ⚠ Chưa thử trên trình duyệt thật (chỉ mô phỏng bằng Node): lần đầu bấm F4 Chrome có thể hỏi "cho phép cửa sổ bật lên" → bấm Cho phép rồi bấm lại. Không có bộ đếm "Đã in: n lần" như POS (chưa lưu số lần in ở sheet; muốn thì thêm cột `printCount` ở CUỐI + action đánh dấu).
+- ⏳ **DUYÊN CẦN LÀM:** Ctrl+F5 trang web. Không cần deploy GAS, không cần reload extension.
+- Vẫn chờ Duyên: cách tính "Chỉ thu phí nếu hoàn" (hiện chỉ ghi nhận, xem mục bước 5 bên dưới).
+
 ## 2026-11-30 (phiên Claude — ĐƠN MẪU B2: MÀN WEB)
 - ĐỀ BÀI Duyên (30/11 13:11 "làm tiếp đi"): nhận tiếp B2 web của mục "LUỒNG ĐƠN 2 BƯỚC" (backend B1 đã có). **Phiên khác đừng làm trùng B2–B3.**
 - ✅ **ĐÃ XONG:** File 1: `js/99-j-crm-brief.js` — màn 📝 Đơn mẫu (danh sách, form theo bảng quy trình, lưu nháp / chuyển tiếp / hủy). CHƯA gắn vào web. Nới trần `tools/test-budget.js`. Tiền tố hàm là `_dm` (`_cb` đã dùng ở js/93 Combo).
