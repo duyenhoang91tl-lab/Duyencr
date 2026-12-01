@@ -3,6 +3,11 @@
 - ✅ Mỗi đơn = 2 dòng: `Quầy Hào Nam | NV CH (trống nếu thiếu) | 70% | …` + `Kênh Sale | Sale | 30%`. Bỏ cảnh báo "thiếu NV cửa hàng" (không còn là lỗi). Giữ dòng log chẩn đoán cột NV CH. Test ghi quầy/store-acct xanh, split khớp 100%.
 - ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` (10 đơn, 20 dòng, dòng 49–68) rồi `ghiQuayKeToan`; kiểm tab QUẦY T11, nhờ KT điền cột NV quầy. Bước 2/2 nút/trigger sau.
 
+## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — BƯỚC 1/4 XONG (backend)
+- ĐỀ BÀI Duyên (30/11): Pancake lấy được ảnh trong Thư viện sản phẩm; chọn cách **1 = không cần đăng nhập**, **kể cả nội dung tư vấn** cũng áp dụng. Duyên đã được báo: ai biết địa chỉ GAS (nằm trong repo công khai) cũng đọc được.
+- ✅ Bước 1 (GAS, chỉ đọc): GET `plibProduct&q=[[tên SP, tên thương mại],...]` → `{products:[{key,name,info,images:[{id,name,src}],more}]}`; GET `plibImage&id=&w=` → byte ảnh, CHỈ ảnh thuộc thư viện. Test `tools/test-plib-ext.js` (đã thử phá 9 chỗ, đều đỏ).
+- ⏳ BƯỚC KẾ TIẾP: 2) `callAI_` nạp nội dung tư vấn vào prompt; 3) Pancake hiện ảnh + nội dung trong 🖼 Tìm ảnh sản phẩm (nút Copy); 4) Zalo làm giống. Sau đó thử thật (`plibImage` dùng ảnh thu nhỏ của Drive — CHƯA chạy trên Drive thật).
+
 ## 2026-12-01 (phiên Claude — GHI QUẦY: 10 ĐƠN T11 SẴN SÀNG, CÒN THIẾU NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
 - Log `xemGhiQuayKeToan` 12:53 của Duyên: sẽ ghi 10 đơn vào QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), tab ok (dòng cuối 48). Số liệu khớp 30/70 (vd M47868: Quầy 7.618.800 + Sale 3.265.200 = 10.884.000). KHÔNG còn đơn bị bỏ qua `thieu-ma`.
 - CẢNH BÁO duy nhất, cả 10 đơn: "thiếu NV cửa hàng" ⇒ dòng Quầy sẽ có ô Sale TRỐNG; "(?)" trong log chỉ nghĩa là tên NV trống (không liên quan số tiền).
