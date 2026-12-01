@@ -2541,3 +2541,148 @@ function buildStoreCaseReport_(filters) {
   };
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  GHI DON CHIA QUAY VAO TAB "QUẦY T<thang>" CUA FILE KE TOAN (Duyen yeu cau 2026-12-01)
+//  NGUYEN NHAN GOC can tinh nang: don khach qua cua hang (Sale 30% / Quay 70%) ma ke toan QUEN chia thi Bao cao L chi bao "KT chua ghi" — CRM khong co cach ghi
+//  bo sung nen phai nho ke toan/Sale go tay tung cap dong. Nay CRM ghi giup, DUNG CACH ke toan dang ghi o tab \"quay t10\": moi don = 1 CAP DONG lien nhau,
+//  cung SDT + cung Ma bo dem: dong 1 Kenh \"Quầy Hào Nam\" | NV cua hang | ~70% ; dong 2 Kenh cua Sale | ten Sale (nhieu Sale: cach nhau dau phay, 1 dong) | ~30%.
+//  An toan: (1) CHI don status 'chua-ghi' (co ma bo dem chac chan, Bao cao L da doi chieu); thieu-ma / co-sdt / chua ghep don Pos KHONG ghi (khong tu doan);
+//  (2) tab dich phai CO SAN (QUẦY T11, QUẦY T12... — CRM khong tu tao tab trong file ke toan); (3) doc lai tab ngay luc ghi: ma da co trong tab thi bo qua => chay lai nhieu lan khong ghi trung;
+//  (4) chi THEM dong vao cuoi du lieu that (khong de dong cu), cot \"Ke toan chot\" de trong, cot Note ghi \"CRM tự ghi <ngay gio>\"; (5) dryRun mac dinh true.
+//  Chay trong Apps Script Editor: xemGhiQuayKeToan (chi xem, khong ghi) -> ghiQuayKeToan (ghi that).
+// ═══════════════════════════════════════════════════════════════
+var ACCT_QUAY_MAX_PER_RUN_ = 40;
+function _acctQuayTabMonth_(name) {
+  var m = /^quay\s*t\s*(\d{1,2})\b/.exec(_stripVN_(String(name == null ? '' : name)).trim());
+  return m ? parseInt(m[1], 10) : 0;
+}
+// Doc 1 tab QUAY (gia tri getValues): tra { ok, hi, col, codes, noYear, lastRow (so dong 1-based cua dong du lieu cuoi), nextStt } hoac { ok:false, err }.
+function _acctQuayReadTab_(vals) {
+  var hi = -1;
+  for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) {
+    if (vals[i].some(function(c) { return _stripVN_(String(c || '')).indexOf('ma bo dem') !== -1; })) hi = i;
+  }
+  if (hi < 0) return { ok: false, err: 'không thấy dòng tiêu đề có cột "Mã bộ đếm"' };
+  var col = {};
+  vals[hi].forEach(function(c, ci) {
+    var k = _stripVN_(String(c || '')).replace(/\s+/g, ' ').trim();
+    if (!k) return;
+    if (k === 'stt' && col.stt === undefined) col.stt = ci;
+    else if (k.indexOf('kenh') !== -1 && col.kenh === undefined) col.kenh = ci;
+    else if (k.indexOf('sale') !== -1 && col.sale === undefined) col.sale = ci;
+    else if (k.indexOf('coc') !== -1 && col.coc === undefined) col.coc = ci;
+    else if (k.indexOf('tong') !== -1 && col.tong === undefined) col.tong = ci;
+    else if ((k === 'sdt' || k.indexOf('so dien thoai') !== -1) && col.sdt === undefined) col.sdt = ci;
+    else if (k.indexOf('ma bo dem') !== -1 && col.code === undefined) col.code = ci;
+    else if (k === 'note' && col.note === undefined) col.note = ci;
+  });
+  var miss = ['kenh', 'sale', 'tong', 'sdt', 'code'].filter(function(k) { return col[k] === undefined; });
+  if (miss.length) return { ok: false, err: 'thiếu cột: ' + miss.join(', ') };
+  var codes = {}, noYear = {}, lastRow = hi + 1, maxStt = 0;   // lastRow: dong tieu de neu chua co du lieu
+  for (var r = hi + 1; r < vals.length; r++) {
+    var v = vals[r], has = false;
+    ['kenh', 'sale', 'tong', 'sdt', 'code'].forEach(function(k) { if (String(v[col[k]] == null ? '' : v[col[k]]).trim() !== '') has = true; });
+    if (!has) continue;   // dong dinh dang trang (ke toan keo san toi dong 100) khong tinh la du lieu
+    lastRow = r + 1;
+    if (col.stt !== undefined) { var sn = parseInt(String(v[col.stt] || '').replace(/\D/g, ''), 10); if (sn > maxStt) maxStt = sn; }
+    _storeCodeTokens_(v[col.code]).forEach(function(c) { codes[c] = true; noYear[_acctCodeNoYear_(c)] = true; });
+  }
+  return { ok: true, hi: hi, col: col, codes: codes, noYear: noYear, lastRow: lastRow, nextStt: maxStt + 1 };
+}
+// HAM THUAN (de test): report = ket qua buildStoreCaseReport_ (da doi chieu KT), tabs = { <thang>: { name, codes, noYear } } -> { items, skipped }.
+function _acctQuayPlan_(report, tabs, opts) {
+  opts = opts || {};
+  var out = { items: [], skipped: [] }, ac = report && report.acctCheck;
+  if (!report || !report.ok) { out.error = (report && report.error) || 'Không lấy được Báo cáo L'; return out; }
+  if (!ac || !ac.ok || ac.skipped) { out.error = (ac && ac.error) || 'Chưa đọc được file kế toán'; return out; }
+  var byRow = {}; (report.rows || []).forEach(function(r) { byRow[r.row] = r; });
+  var seen = {}, max = opts.max > 0 ? opts.max : ACCT_QUAY_MAX_PER_RUN_;
+  (ac.missing || []).slice().sort(function(a, b) { return String(a.ymd) < String(b.ymd) ? -1 : String(a.ymd) > String(b.ymd) ? 1 : 0; }).forEach(function(e) {
+    var tag = (e.codes && e.codes[0] ? e.codes[0] : (e.phone || '?')) + ' (' + (e.ymd || '?') + ')';
+    function skip(why) { out.skipped.push({ code: (e.codes || []).join(', '), phone: e.phone || '', ymd: e.ymd || '', giaTri: e.giaTri || 0, why: why }); }
+    if (e.status !== 'chua-ghi') return skip('chưa chắc mã bộ đếm (' + e.status + ') — không tự ghi');
+    if (!e.posRow || e.loaiXuLy === 'chua-ghep-don') return skip('chưa ghép được đơn Pos (chưa có số tiền chuẩn) — không tự ghi');
+    var codes = (e.codes || []).filter(Boolean);
+    if (codes.length !== 1) return skip(codes.length ? 'đơn có nhiều mã bộ đếm thiếu (' + codes.join(', ') + ') — kế toán tự chia' : 'không có mã bộ đếm');
+    var code = codes[0], mo = parseInt(String(e.ymd || '').split('-')[1], 10), tab = tabs[mo];
+    if (!tab) return skip('chưa có tab "QUẦY T' + mo + '" trong file kế toán');
+    if (_counterCodeHasYear_(code) ? tab.codes[code] : tab.noYear[code]) return skip('mã đã có trong tab ' + tab.name);   // ma khong nam khop ma co nam; ma co nam chi khop dung nam
+    if (seen[code]) return skip('trùng mã trong cùng lượt');
+    var giaTri = Math.round(e.giaTri || 0), sales = (e.sales || []).filter(Boolean);
+    if (!(giaTri > 0)) return skip('giá trị đơn = 0');
+    if (!sales.length) return skip('chưa khớp được tên Sale');
+    var nv = '', kenh = '';
+    (e.storeRows || []).forEach(function(n) { var r = byRow[n]; if (!r) return; if (!nv && r.nvCh) nv = String(r.nvCh).trim(); if (!kenh && r.kenh) kenh = String(r.kenh).trim(); });
+    var chia = Math.round(e.chiaSale || 0), quay = giaTri - chia, warn = [];
+    if (!nv) warn.push('thiếu NV cửa hàng (cột Nhân viên CH) — để trống');
+    if (!kenh) warn.push('thiếu Kênh của Sale — để trống');
+    if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
+    seen[code] = true;
+    out.items.push({ code: code, ymd: e.ymd, month: mo, tab: tab.name, phone: String(e.phone || ''), giaTri: giaTri, warn: warn, tag: tag,
+      rows: [ { kenh: 'Quầy Hào Nam', sale: nv, tong: quay }, { kenh: kenh, sale: sales.join(', '), tong: chia } ] });
+  });
+  return out;
+}
+function ghiDonChiaQuayKeToan_(opts) {
+  opts = opts || {};
+  var dry = !(opts.dryRun === false || opts.dryRun === 'false');
+  var now = new Date(), today = _vnYmd_(now), tp = today.split('-');
+  var pm = new Date(Date.UTC(+tp[0], +tp[1] - 2, 1));   // dau thang TRUOC (don thang truoc ke toan co the con ghi bu)
+  var from = _dateStrToVnYmd_(opts.dateFrom) || (pm.getUTCFullYear() + '-' + String(pm.getUTCMonth() + 1).padStart(2, '0') + '-01'), to = _dateStrToVnYmd_(opts.dateTo) || today;
+  var res = { ok: true, dryRun: dry, dateFrom: from, dateTo: to, written: 0, items: [], skipped: [], tabs: [] };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Đang có lượt ghi khác — thử lại sau ít phút.' };
+  try {
+    var ss;
+    try { ss = SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_); }
+    catch (eO) { return { ok: false, error: 'Không mở được file kế toán (' + String(eO && eO.message || eO) + ') — tài khoản chạy Apps Script cần quyền CHỈNH SỬA file này.' }; }
+    var tabs = {}, shByMonth = {};
+    ss.getSheets().forEach(function(sh) {
+      var mo = _acctQuayTabMonth_(_acctShName_(sh)); if (!mo) return;
+      var info = _acctQuayReadTab_(sh.getDataRange().getValues());   // doc TRUC TIEP (khong cache) ngay luc ghi
+      info.name = _acctShName_(sh);
+      res.tabs.push({ name: info.name, ok: info.ok, err: info.err || '', lastRow: info.lastRow || 0 });
+      if (info.ok) { tabs[mo] = info; shByMonth[mo] = sh; }
+    });
+    var report = buildStoreCaseReport_({ dateFrom: from, dateTo: to, fresh: true, acctFresh: true });
+    var plan = _acctQuayPlan_(report, tabs, { max: opts.max });
+    if (plan.error) { res.ok = false; res.error = plan.error; return res; }
+    res.skipped = plan.skipped; res.items = plan.items;
+    if (dry || !plan.items.length) return res;
+    var stamp = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
+    var byMonth = {};
+    plan.items.forEach(function(it) { (byMonth[it.month] = byMonth[it.month] || []).push(it); });
+    Object.keys(byMonth).forEach(function(mk) {
+      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = items.length * 2, r0 = info.lastRow + 1, stt = info.nextStt;
+      var width = Math.max.apply(null, Object.keys(c).map(function(k) { return c[k]; })) + 1;
+      if (info.lastRow > info.hi + 1) { try { sh.getRange(info.lastRow, 1, 1, width).copyTo(sh.getRange(r0, 1, n, width), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {} }
+      var blocks = { stt: [], kenh: [], sale: [], coc: [], tong: [], sdt: [], code: [], note: [] };
+      items.forEach(function(it) {
+        it.rows.forEach(function(rw) {
+          blocks.stt.push([stt++]); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.coc.push(['']); blocks.tong.push([rw.tong]);
+          blocks.sdt.push([normPhone_(it.phone)]); blocks.code.push([it.code]); blocks.note.push(['CRM tự ghi ' + stamp]);
+        });
+      });
+      Object.keys(blocks).forEach(function(k) {
+        if (c[k] === undefined || k === 'coc') return;
+        var rg = sh.getRange(r0, c[k] + 1, n, 1);
+        if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
+        rg.setValues(blocks[k]);
+      });
+      res.written += items.length;
+    });
+    try { CacheService.getScriptCache().removeAll(['acct_codes_v4_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}   // lan xem sau thay ngay ma vua ghi
+    return res;
+  } finally { lock.releaseLock(); }
+}
+function _acctQuayLog_(r) {
+  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn (mỗi đơn 2 dòng)');
+  (r.tabs || []).forEach(function(t) { Logger.log('Tab ' + t.name + ': ' + (t.ok ? 'ok, dòng dữ liệu cuối = ' + t.lastRow : 'KHÔNG DÙNG ĐƯỢC — ' + t.err)); });
+  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.code + ' | SĐT ' + it.phone + ' | Quầy ' + it.rows[0].tong + ' (' + (it.rows[0].sale || '?') + ') | ' + (it.rows[1].kenh || '?') + ' / ' + it.rows[1].sale + ' ' + it.rows[1].tong + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); });
+  (r.skipped || []).forEach(function(s) { Logger.log('  - bỏ qua ' + (s.code || s.phone) + ' (' + s.ymd + ', ' + s.giaTri + '): ' + s.why); });
+  if (r.error) Logger.log('LỖI: ' + r.error);
+}
+// Cho Apps Script Editor: xem truoc roi moi ghi that.
+function xemGhiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: true }); _acctQuayLog_(r); return r; }
+function ghiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: false }); _acctQuayLog_(r); return r; }
+
