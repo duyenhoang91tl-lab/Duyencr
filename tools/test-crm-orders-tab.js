@@ -135,5 +135,58 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   const hNorm = ctx._croMoneyHtml(Object.assign({}, base, { status: 'Đã giao' }));
   ok(!/chốt tháng/.test(hNorm), 'đơn bình thường không hiện dòng chốt tháng');
 }
+  // ── DUYỆT ĐƠN (1/12): đơn 'Mới' chờ người duyệt; người duyệt thấy ✅ Duyệt + 📨 Chuyển bộ phận; admin chọn người duyệt
+  {
+    const A = Object.assign({}, O1, { handoffs: [] }), B = Object.assign({}, O2, { status: 'Đã xác nhận', handoffs: [{ at: O2.createdAt, byName: 'Thơm <XuXi>', by: 'thom', depts: ['Kho vận'], users: ['ship1'], userNames: ['Ship Một'], note: 'gói <quà>' }] });
+    const extra = { approvers: ['Thơm XuXi'], depts: [{ key: 'kho', label: 'Kho vận', count: 2 }, { key: 'trong', label: 'Trống', count: 0 }], people: [{ username: 'ship1', name: 'Ship Một' }, { username: 'kt', name: 'Kế <Toán>' }] };
+    const load = async (more) => { reply = () => Object.assign({ ok: true, scope: 'own', total: 2, orders: [JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(B))] }, more); run('_croSetRange("month")'); resolvers.splice(0).pop()(); await flush(); };
+    run('_cro.mode = "crm"; _cro.data = null; _cro.sel = ""; _cro.err = ""; _cro.q = ""; _cro.phone = ""');
+    // người thường
+    await load({ approver: false, approvers: ['Thơm XuXi'] }); run('_croSel("CRM261127-0001")');
+    let x = list.innerHTML;
+    ok(x.includes('Chờ duyệt') && x.includes('Chờ <b>Thơm XuXi</b> duyệt') && !x.includes('Duyệt đơn</button>') && !x.includes('data-to="Đã xác nhận"') && x.includes('data-to="Hủy"') && !x.includes('Chuyển bộ phận') && !wrap.innerHTML.includes('Xem đơn chờ duyệt') && !wrap.innerHTML.includes('Đổi người duyệt') && wrap.innerHTML.includes('Người duyệt đơn: <b>Thơm XuXi</b>'), 'người thường: chỉ chờ duyệt / hủy');
+    run('_croSel("CRM261127-0002")'); x = list.innerHTML;
+    ok(x.includes('Kho vận (Ship Một)') && x.includes('Thơm &lt;XuXi&gt;') && x.includes('gói &lt;quà&gt;') && x.includes('data-to="Đang giao"') && !x.includes('Chuyển bộ phận'), 'lịch sử chuyển bộ phận (escape)');
+    // người duyệt
+    await load(Object.assign({ approver: true }, extra)); run('_croSel("CRM261127-0001")'); x = list.innerHTML;
+    ok(x.includes('Duyệt đơn</button>') && !x.includes('data-to="Đã xác nhận"') && wrap.innerHTML.includes('Xem đơn chờ duyệt') && !wrap.innerHTML.includes('Đổi người duyệt'), 'người duyệt: nút Duyệt');
+    run('_croOpenPanel("CRM261127-0001","approve")'); x = list.innerHTML;
+    ok(x.includes('Kho vận') && x.includes('2 người') && /data-k="trong"[^>]*disabled/.test(x) && !/data-k="kho"[^>]*disabled/.test(x) && x.includes('✅ Duyệt đơn</button>') && x.includes('Kế &lt;Toán&gt;') && !x.includes('data-to='), 'bảng duyệt: phòng trống bị khoá');
+    run('_croPanelDept("kho",true)'); run('_croPanelUser("kt")'); run('_croPanelUser("kt")'); run('_croPanelNote("giao gấp \\"hôm nay\\"")'); x = list.innerHTML;
+    run('_croRenderList()'); x = list.innerHTML;
+    ok(x.includes('Duyệt &amp; chuyển') && run('_cro.panel.users.length') === 1 && x.includes('Kế &lt;Toán&gt; ✕') && x.includes('value="giao gấp &quot;hôm nay&quot;"') && /data-k="kho"[^>]*checked/.test(x), 'chọn phòng + người + ghi chú giữ qua vẽ lại');
+    let nb = bodies.length; reply = () => ({ ok: true, order: Object.assign({}, A, { status: 'Đã xác nhận', items: [] }), stock: { status: 'off' }, handoff: { sent: 3, depts: ['Kho vận'], userNames: ['Ship Một', 'Kế Toán'] }, handoffs: [{ at: 1, byName: 'Thơm', depts: ['Kho vận'], userNames: ['Ship Một'], note: 'giao gấp' }] });
+    run('_croPanelSubmit()'); resolvers.splice(0).pop()(); await flush(); x = list.innerHTML;
+    let b = bodies[nb];
+    ok(bodies.length === nb + 1 && b.action === 'crmOrderStatus' && b.status === 'Đã xác nhận' && b.orderId === 'CRM261127-0001' && b.handoff.depts.join() === 'kho' && b.handoff.users.join() === 'kt' && b.handoff.note === 'giao gấp "hôm nay"', 'gửi duyệt + chuyển: ' + JSON.stringify(b));
+    ok(run('_cro.panel') === null && x.includes('Đã duyệt đơn.') && x.includes('Đã chuyển cho Kho vận (Ship Một, Kế Toán) (báo chuông 3 người)') && x.includes('data-to="Đang giao"') && x.includes('Chuyển bộ phận') && x.includes('giao gấp') && x.includes('Nhẫn &quot;A&quot;'), 'sau duyệt: báo kết quả, giữ sản phẩm');
+    // duyệt không chọn ai: hỏi lại; Không → không gửi
+    await load(Object.assign({ approver: true }, extra)); run('_cro.sel = "CRM261127-0001"'); run('_croOpenPanel("CRM261127-0001","approve")'); confirmAns = false; nb = bodies.length; run('_croPanelSubmit()'); await flush(); ok(bodies.length === nb && run('_cro.panel') !== null, 'không chọn bộ phận + bấm Không → không duyệt');
+    confirmAns = true; reply = () => ({ ok: false, error: 'Phòng X chưa có tài khoản nào' }); run('_croPanelSubmit()'); await flush(); resolvers.splice(0).pop()(); await flush(); ok(bodies.length === nb + 1 && !bodies[nb].handoff && run('_cro.panel') !== null && list.innerHTML.includes('chưa có tài khoản'), 'lỗi server: giữ bảng + báo lỗi');
+    run('_croPanelNote("abc")'); nb = bodies.length; run('_croPanelSubmit()'); await flush(); ok(bodies.length === nb && list.innerHTML.includes('Chọn bộ phận'), 'có ghi chú mà không chọn người → nhắc');
+    // chuyển bộ phận sau khi duyệt
+    run('_croSel("CRM261127-0002")'); ok(run('_cro.panel') === null, 'đổi đơn → đóng bảng'); run('_croOpenPanel("CRM261127-0002","forward")'); nb = bodies.length; run('_croPanelSubmit()'); await flush(); ok(bodies.length === nb && list.innerHTML.includes('Chọn bộ phận'), 'chuyển mà chưa chọn ai → nhắc');
+    run('_croPanelUser("ship1")'); run('_croPanelUserDel("ship1")'); run('_croPanelDept("kho",true)'); reply = () => ({ ok: true, handoff: { sent: 2, depts: ['Kho vận'], userNames: ['Ship Một'] }, handoffs: [{ at: 2, byName: 'Thơm', depts: ['Kho vận'], userNames: ['Ship Một'], note: 'lần hai' }] });
+    run('_croPanelSubmit()'); resolvers.splice(0).pop()(); await flush(); b = bodies[nb];
+    ok(b.action === 'crmOrderForward' && b.orderId === 'CRM261127-0002' && b.handoff.depts.join() === 'kho' && b.handoff.users.length === 0 && run('_cro.panel') === null && list.innerHTML.includes('lần hai') && list.innerHTML.includes('báo chuông 2 người'), 'chuyển thêm: ' + JSON.stringify(b));
+    // lọc đơn chờ duyệt: mọi ngày + status
+    reply = () => ({ ok: true, scope: 'all', total: 0, orders: [], approver: true, approvers: ['Thơm XuXi'] }); run('_croToggleNew()'); const u = calls[calls.length - 1]; resolvers.splice(0).pop()(); await flush();
+    ok(u.includes('status=' + encodeURIComponent('Mới')) && !/from=|to=/.test(u) && wrap.innerHTML.includes('Không có đơn nào đang chờ duyệt') && wrap.innerHTML.includes('Đang xem đơn chờ duyệt (0)'), 'xem đơn chờ duyệt: ' + u);
+    run('_croToggleNew()'); const u2 = calls[calls.length - 1]; resolvers.splice(0).pop()(); await flush(); ok(!u2.includes('status=') && /from=\d{4}-\d{2}-01/.test(u2), 'bỏ lọc → tháng này');
+    // chuông: mở đúng đơn mọi ngày; không thấy → báo
+    reply = () => ({ ok: true, scope: 'own', total: 1, orders: [A], approvers: ['Thơm XuXi'] }); run('croOpen({orderId:"CRM261127-0001", anyDate:true})'); run('_croLoad()'); const u3 = calls[calls.length - 1]; resolvers.splice(0).pop()(); await flush();
+    ok(!/from=|to=/.test(u3) && run('_cro.sel') === 'CRM261127-0001', 'chuông mở đơn mọi ngày'); 
+    run('croOpen({orderId:"CRM000000-9999", anyDate:true})'); run('_croLoad()'); resolvers.splice(0).pop()(); await flush(); ok(wrap.innerHTML.includes('Không thấy đơn CRM000000-9999'), 'đơn ngoài phạm vi → báo rõ');
+    // admin chọn người duyệt
+    await load(Object.assign({ approver: true, approverUsers: ['ship1'] }, extra)); ok(wrap.innerHTML.includes('Đổi người duyệt'), 'admin thấy nút đổi'); run('_croCfgOpen()'); run('_croCfgAdd("kt")'); run('_croCfgDel("ship1")'); ok(wrap.innerHTML.includes('Ai được duyệt đơn?') && wrap.innerHTML.includes('Kế &lt;Toán&gt; ✕') && !wrap.innerHTML.includes('Ship Một ✕'), 'bảng chọn người duyệt');
+    nb = bodies.length; reply = () => ({ ok: true }); run('_croCfgSave()'); resolvers.splice(0).pop()(); await flush(); b = bodies[nb]; ok(b.action === 'crmOrderApprovers' && b.users.join() === 'kt' && run('_cro.cfg') === null, 'lưu người duyệt: ' + JSON.stringify(b)); resolvers.splice(0).forEach(f => f()); await flush();
+    await load({ approver: false, approvers: [] }); ok(wrap.innerHTML.includes('Chưa tìm thấy tài khoản người duyệt'), 'chưa có người duyệt → cảnh báo');
+    // luồng do admin vẽ (máy chủ trả `flow`) phải tới được nút bấm; đơn chờ duyệt vẫn đi qua nút Duyệt
+    await load({ approver: false, approvers: ['Thơm XuXi'], flow: { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đã giao'], 'Đang giao': [], 'Đã giao': [], 'Hủy': [], 'Hoàn': [] } });
+    run('_cro.sel = "CRM261127-0002"; _croRenderList()'); ok(list.innerHTML.includes('data-to="Đã giao"') && !list.innerHTML.includes('data-to="Đang giao"') && !list.innerHTML.includes('data-to="Hủy"'), 'nút đi theo luồng máy chủ');
+    run('_cro.sel = "CRM261127-0001"; _croRenderList()'); ok(!list.innerHTML.includes('data-to="Đã xác nhận"'), 'luồng admin vẽ không mở lại đường tự xác nhận');
+    // server cũ (chưa trả approvers): như trước
+    await load({}); run('_cro.sel = "CRM261127-0001"; _croRenderList()'); ok(list.innerHTML.includes('data-to="Đã xác nhận"') && !list.innerHTML.includes('Chờ duyệt'), 'GAS cũ: giữ hành vi cũ');
+  }
 console.log('ALL CRM ORDERS TAB TESTS PASSED');
 })();

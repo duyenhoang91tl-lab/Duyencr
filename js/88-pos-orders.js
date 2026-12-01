@@ -3,7 +3,7 @@
 // cua TUNG don POS -> khong loc Danh sach KH theo ngay/CS cua don POS duoc. File nay chi NAP + GIU du lieu (khong doi hanh vi nao); buoc 3 (js/89) them khach chi co o POS,
 // buoc 4+ loc/doanh thu dung posOrdersByPhone.
 // - window.posOrders = { byPhone, days, from, to, n, skipped, loadedAt, err }; window.posOrdersByPhone = posOrders.byPhone
-//   byPhone[phone] = [ { ds:'YYYY-MM-DD', name, sales:[ten sale], rev:doanhThuCaDon, shares:[[sale, phanChia]] } ... ]  (moi nhat truoc).
+//   byPhone[phone] = [ { ds:'YYYY-MM-DD', name, sales:[ten sale], rev:doanhThuCaDon, shares:[[sale, phanChia]], src:nguonDon } ... ]  (moi nhat truoc).
 //   sales/shares/rev DUNG theo quy tac Bao cao B (tach the, loai Huy/Hoan, chia doanh thu — xem GAS buildDonDaily_). skipped = don B co nhung khong gan duoc khach (khong SDT).
 // - CHI RAM (khong localStorage: ~vai nghin don x 90 ngay, nap lai moi lan dong bo nang). Chi xu ly khi noi dung doi (giong _lastDonText).
 // - Nap cung nhip donPhones: boc syncFromGS (kieu js/06, js/16) — bat dau tai SONG SONG voi dong bo nang, bao listener SAU KHI dong bo xong (khong chen giua luc dang build).
@@ -27,7 +27,7 @@
       if (!r || r.length < 5 || !r[0] || !r[1]) continue;
       var rs = Array.isArray(r[5]) ? r[5] : [], sh = [];
       for (var k = 0; k < rs.length; k++) if (rs[k] && rs[k][0]) sh.push([String(rs[k][0]), Number(rs[k][1]) || 0]);
-      (by[r[0]] || (by[r[0]] = [])).push({ ds: String(r[1]), name: String(r[2] || ''), sales: Array.isArray(r[3]) ? r[3].slice() : [], rev: Number(r[4]) || 0, shares: sh });
+      (by[r[0]] || (by[r[0]] = [])).push({ ds: String(r[1]), name: String(r[2] || ''), sales: Array.isArray(r[3]) ? r[3].slice() : [], rev: Number(r[4]) || 0, shares: sh, src: String(r[6] || '').trim() });   // src = Nguon don (GAS donDaily-v2; ban cu khong co -> '')
       n++;
     }
     Object.keys(by).forEach(function (ph) { by[ph].sort(function (a, b) { return a.ds < b.ds ? 1 : a.ds > b.ds ? -1 : 0; }); });

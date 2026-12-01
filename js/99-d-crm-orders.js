@@ -4,12 +4,15 @@
 //  Xem + ĐỔI TRẠNG THÁI/HUỶ (GAS crmOrderStatus, 4a). Tạo đơn = js/99-d-crm-order.js (bước 2/4). Kho (4c-2): hiện `stock` server trả sau khi đổi trạng thái;
 //  admin bấm "Chạy lại trừ kho" (GAS crmOrderStockRetry) cho đơn bị giữ / lúc đó kho tắt — server tự chống trừ 2 lần. In đơn (4d): nút "🖨 In đơn" mở cửa sổ phiếu đơn (_croPrintHtml) rồi gọi in.
 //  Đường đi trạng thái ở client CHỈ để hiện nút đúng; server (CRM_ORDER_FLOW_) mới là chỗ quyết định + kiểm quyền (admin hoặc người tạo).
+//  DUYỆT ĐƠN (1/12): đơn 'Mới' = chờ người duyệt (server trả `approvers`/`approver`); người duyệt bấm ✅ Duyệt (chọn bộ phận + ghi chú) và 📨 Chuyển bộ phận; admin chọn người duyệt.
+//  Server cũ chưa trả `approvers` → hiện như trước.
 //  Mọi số tiền lấy từ server (đã tự tính lại), client KHÔNG tính lại tiền.
 //  Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'crmorders' trong js/29.
 // ════════════════════════════════════════════════════════════════════
+// Luồng trạng thái mặc định (dự phòng khi máy chủ chưa trả `flow`). Luồng THẬT do admin vẽ ở Settings → 🔁 Luồng trạng thái đơn, máy chủ trả kèm trong crmOrders (`_cro.data.flow`).
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
-var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false };
+var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false, panel:null, onlyNew:false, want:'', cfg:null };
 function _croTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _croPad(n){ return (n < 10 ? '0' : '') + n; }
 function _croYmd(d){ return d.getFullYear() + '-' + _croPad(d.getMonth() + 1) + '-' + _croPad(d.getDate()); }
@@ -144,16 +147,115 @@ function _croPrint(id){
   var o = ((_cro.data && _cro.data.orders) || []).filter(function(x){ return x.orderId === id; })[0]; if (!o) return;
   if (!_croPrintOrder(o)){ _cro.msg = '❌ Trình duyệt đang chặn cửa sổ in — cho phép mở cửa sổ (popup) cho trang này rồi bấm lại.'; _croRenderList(); }
 }
+// ── DUYỆT ĐƠN + CHUYỂN BỘ PHẬN (quyền thật do server kiểm; ở đây chỉ hiện đúng nút) ──
+function _croGated(){ return !!(_cro.mode === 'crm' && _cro.data && _cro.data.approvers); }
+function _croIsApprover(){ return !!(_cro.data && _cro.data.approver); }
+function _croApproverNames(){ var a = (_cro.data && _cro.data.approvers) || []; return a.length ? a.join(', ') : 'admin'; }
+function _croHandoffText(h){ var who = (h.userNames || []).join(', '), dp = (h.depts || []).join(', '); return dp ? dp + (who ? ' (' + who + ')' : '') : who; }
+function _croHandoffHtml(o){
+  return (o.handoffs || []).map(function(h){
+    return '<div style="font-size:12px;margin-top:4px;word-break:break-word">📨 <b>' + _croEsc(_croHandoffText(h) || 'Ghi chú') + '</b> <span style="color:var(--muted)">· ' + _croEsc(h.byName || h.by) + ' · ' + _croEsc(_croDmyHm(h.at)) + '</span>' + (h.note ? '<div>' + _croEsc(h.note) + '</div>' : '') + '</div>';
+  }).join('');
+}
+// Chip người đã chọn + ô chọn thêm người (dùng chung cho bảng duyệt/chuyển và bảng chọn người duyệt).
+function _croPeopleHtml(chosen, addFn, delFn, label){
+  var people = (_cro.data && _cro.data.people) || [], dis = _cro.busy ? ' disabled' : '';
+  var chips = chosen.map(function(u){ var p = people.filter(function(x){ return x.username === u; })[0];
+    return '<button class="btn sm" data-u="' + _croEsc(u) + '" onclick="' + delFn + '(this.dataset.u)" title="Bỏ người này"' + dis + '>' + _croEsc(p ? p.name : u) + ' ✕</button>'; }).join(' ');
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">' + chips + '<select class="ml-q" aria-label="' + _croEsc(label) + '" style="max-width:240px;flex:none" onchange="' + addFn + '(this.value)"' + dis + '><option value="">＋ ' + _croEsc(label) + '…</option>' +
+    people.filter(function(p){ return chosen.indexOf(p.username) < 0; }).map(function(p){ return '<option value="' + _croEsc(p.username) + '">' + _croEsc(p.name) + (p.name !== p.username ? ' (' + _croEsc(p.username) + ')' : '') + '</option>'; }).join('') + '</select></div>';
+}
+function _croPanelHtml(o){
+  var p = _cro.panel, appr = p.mode === 'approve', dis = _cro.busy ? ' disabled' : '', any = p.depts.length || p.users.length;
+  var depts = ((_cro.data && _cro.data.depts) || []).map(function(d){ var none = !Number(d.count);
+    return '<label style="display:inline-flex;gap:5px;align-items:center;font-size:13px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;' + (none ? 'opacity:.55' : 'cursor:pointer') + '"><input type="checkbox" data-k="' + _croEsc(d.key) + '" onchange="_croPanelDept(this.dataset.k,this.checked)"' + (p.depts.indexOf(d.key) > -1 ? ' checked' : '') + (none || _cro.busy ? ' disabled' : '') + '> ' + _croEsc(d.label) + ' <span style="color:var(--muted);font-size:11px">' + (none ? 'chưa có người' : Number(d.count) + ' người') + '</span></label>';
+  }).join('');
+  return '<div class="cro-panel" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)"><div style="font-size:13px;font-weight:700;margin-bottom:6px">' + (appr ? 'Duyệt đơn — chuyển cho bộ phận nào xử lý tiếp?' : 'Chuyển đơn cho bộ phận nào xử lý tiếp?') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + depts + '</div>' + _croPeopleHtml(p.users, '_croPanelUser', '_croPanelUserDel', 'thêm người cụ thể') +
+    '<input id="cro-hnote" class="ml-q" maxlength="300" placeholder="Ghi chú cho bộ phận (vd: gói quà, giao trong hôm nay)" value="' + _croEsc(p.note) + '" oninput="_croPanelNote(this.value)" style="display:block;width:100%;box-sizing:border-box;margin-top:6px"' + dis + '>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm primary" onclick="_croPanelSubmit()"' + dis + '>' + (appr ? (any ? '✅ Duyệt &amp; chuyển' : '✅ Duyệt đơn') : '📨 Chuyển') + '</button><button class="btn sm" onclick="_croPanelClose()"' + dis + '>Bỏ</button></div></div>';
+}
+function _croOpenPanel(id, mode){ if (_cro.busy) return; _cro.msg = ''; _cro.pend = null; _cro.panel = { id: id, mode: mode === 'forward' ? 'forward' : 'approve', depts: [], users: [], note: '' }; _croRenderList(); }
+function _croPanelClose(){ _cro.panel = null; _cro.msg = ''; _croRenderList(); }
+function _croPanelDept(k, on){ var p = _cro.panel; if (!p) return; p.depts = p.depts.filter(function(x){ return x !== k; }); if (on) p.depts.push(k); _croRenderList(); }
+function _croPanelUser(u){ var p = _cro.panel; if (!p || !u || p.users.indexOf(u) > -1) return; p.users.push(u); _croRenderList(); }
+function _croPanelUserDel(u){ var p = _cro.panel; if (!p) return; p.users = p.users.filter(function(x){ return x !== u; }); _croRenderList(); }
+function _croPanelNote(v){ if (_cro.panel) _cro.panel.note = String(v || ''); }
+async function _croPanelSubmit(){
+  var p = _cro.panel; if (!p || _cro.busy) return;
+  var any = p.depts.length || p.users.length, note = p.note.trim(), h = { depts: p.depts.slice(), users: p.users.slice(), note: note };
+  if (!any && (p.mode === 'forward' || note)){ _cro.msg = '⚠ Chọn bộ phận hoặc người nhận đã.'; _croRenderList(); return; }
+  if (p.mode === 'forward') return _croForward(p.id, h);
+  if (!any){
+    var q = 'Duyệt đơn ' + p.id + ' mà chưa chuyển cho bộ phận nào? (chuyển sau được)';
+    var okc = (typeof uiConfirm === 'function') ? await uiConfirm(q) : (typeof confirm === 'function' ? confirm(q) : true);
+    if (!okc || _cro.panel !== p || _cro.busy) return;
+  }
+  return _croSetStatus(p.id, 'Đã xác nhận', '', any ? h : null);
+}
+function _croHandoffMsg(h){
+  if (!h) return '';
+  if (h.error) return ' ⚠ Chưa ghi được phần chuyển bộ phận: ' + h.error + ' — bấm 📨 Chuyển bộ phận để làm lại.';
+  var t = _croHandoffText(h); return t ? ' Đã chuyển cho ' + t + ' (báo chuông ' + (Number(h.sent) || 0) + ' người).' : '';
+}
+async function _croForward(id, handoff){
+  _cro.busy = true; _cro.msg = ''; _croRenderList();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderForward', token:_croTok(), orderId:id, handoff:handoff }) }), d = await r.json();
+    if (d && d.ok){
+      ((_cro.data && _cro.data.orders) || []).forEach(function(o){ if (o.orderId === id) o.handoffs = d.handoffs || o.handoffs; });
+      _cro.panel = null; _cro.msg = '✓' + _croHandoffMsg(d.handoff);
+    } else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không chuyển được (GAS chưa deploy crmOrderForward?).');
+  } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
+  _cro.busy = false; _croRenderList();
+}
+// Admin chọn người duyệt đơn (để trống = tài khoản tên "Thơm Xuxi").
+function _croApproverBarHtml(){
+  if (!_croGated()) return '';
+  var admin = !!_cro.data.approverUsers, none = !_cro.data.approvers.length, c = _cro.cfg;
+  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:8px">' + (none ? '<span style="color:#b45309;font-weight:600">⚠ Chưa tìm thấy tài khoản người duyệt đơn — đang chờ admin duyệt.</span>' : '<span>Người duyệt đơn: <b>' + _croEsc(_croApproverNames()) + '</b></span>') +
+    (admin && !c ? '<button class="btn sm" onclick="_croCfgOpen()">Đổi người duyệt</button>' : '') + '</div>';
+  if (admin && c) h += '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:13px;font-weight:700">Ai được duyệt đơn?</div>' + _croPeopleHtml(c.users, '_croCfgAdd', '_croCfgDel', 'thêm người duyệt') +
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">Không chọn ai = tài khoản tên "Thơm Xuxi". Admin luôn duyệt được.</div>' + (c.msg ? '<div style="font-size:12px;font-weight:600;margin-top:4px">' + _croEsc(c.msg) + '</div>' : '') +
+    '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm primary" onclick="_croCfgSave()"' + (_cro.busy ? ' disabled' : '') + '>Lưu</button><button class="btn sm" onclick="_croCfgClose()"' + (_cro.busy ? ' disabled' : '') + '>Bỏ</button></div></div>';
+  return h;
+}
+function _croCfgOpen(){ _cro.cfg = { users: ((_cro.data && _cro.data.approverUsers) || []).slice(), msg: '' }; _croRender(); }
+function _croCfgClose(){ _cro.cfg = null; _croRender(); }
+function _croCfgAdd(u){ if (!_cro.cfg || !u || _cro.cfg.users.indexOf(u) > -1) return; _cro.cfg.users.push(u); _croRender(); }
+function _croCfgDel(u){ if (!_cro.cfg) return; _cro.cfg.users = _cro.cfg.users.filter(function(x){ return x !== u; }); _croRender(); }
+async function _croCfgSave(){
+  var c = _cro.cfg; if (!c || _cro.busy) return; _cro.busy = true; c.msg = ''; _croRender();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderApprovers', token:_croTok(), users:c.users }) }), d = await r.json();
+    if (d && d.ok){ _cro.cfg = null; _cro.busy = false; return _croLoad(); }
+    c.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không lưu được.');
+  } catch(e){ c.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
+  _cro.busy = false; _croRender();
+}
+function _croToggleNew(){
+  _cro.onlyNew = !_cro.onlyNew; _cro.page = 1; _cro.sel = ''; _cro.panel = null;
+  if (_cro.onlyNew){ _cro.from = ''; _cro.to = ''; _cro.phone = ''; } else { _cro.to = _croToday(); _cro.from = _cro.to.slice(0, 8) + '01'; }
+  _cro.data = null; _croLoad();
+}
 function _croStatusHtml(o){
-  var cur = String(o.status || 'Mới'), next = _CRO_FLOW[cur] || [], pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
-  var h = '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px"><b>Trạng thái: ' + _croEsc(cur) + '</b>' +
+  var cur = String(o.status || 'Mới'), F = (_cro.data && _cro.data.flow && typeof _cro.data.flow === 'object') ? _cro.data.flow : _CRO_FLOW, next = Array.isArray(F[cur]) ? F[cur] : (_CRO_FLOW[cur] || []), pend = _cro.pend && _cro.pend.id === o.orderId ? _cro.pend : null;
+  var gated = _croGated(), isAp = gated && _croIsApprover(), waiting = gated && cur === 'Mới', panel = isAp && _cro.panel && _cro.panel.id === o.orderId ? _cro.panel : null;
+  if (waiting) next = next.filter(function(to){ return to !== 'Đã xác nhận'; });   // 'Mới' → 'Đã xác nhận' = DUYỆT, đi qua nút riêng
+  var h = '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px"><b>Trạng thái: ' + _croEsc(waiting ? 'Chờ duyệt' : cur) + '</b>' +
     (o.statusBy ? ' <span style="color:var(--muted)">· ' + _croEsc(o.statusBy) + (_croDmyHm(o.statusAt) ? ' · ' + _croEsc(_croDmyHm(o.statusAt)) : '') + '</span>' : '') + '</div>' +
     (o.statusNote ? '<div style="font-size:12px;margin-top:2px">Lý do: ' + _croEsc(o.statusNote) + '</div>' : '');
-  if (!next.length) h += '<div style="font-size:11px;color:var(--muted);margin-top:4px">Trạng thái cuối — không đổi tiếp được (bán tiếp thì lên đơn mới).</div>';
+  if (waiting && !isAp) h += '<div style="font-size:13px;margin-top:4px">⏳ Chờ <b>' + _croEsc(_croApproverNames()) + '</b> duyệt rồi mới chuyển bộ phận xử lý.</div>';
+  h += _croHandoffHtml(o);
+  if (panel) h += _croPanelHtml(o);
+  else if (!next.length) h += '<div style="font-size:11px;color:var(--muted);margin-top:4px">Trạng thái cuối — không đổi tiếp được (bán tiếp thì lên đơn mới).</div>';
   else if (pend) h += '<div style="margin-top:6px"><div style="font-size:12px;margin-bottom:4px">Lý do ' + (pend.to === 'Hủy' ? 'huỷ' : 'hoàn') + ' đơn (bắt buộc):</div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="cro-reason" class="ml-q" maxlength="300" placeholder="Nhập lý do…" style="flex:1 1 220px"' + (_cro.busy ? ' disabled' : '') + '>' +
     '<button class="btn sm" style="background:#c0392b;color:#fff;border-color:#c0392b" onclick="_croSubmitReason()"' + (_cro.busy ? ' disabled' : '') + '>Xác nhận ' + _croEsc(pend.to) + '</button><button class="btn sm" onclick="_croCancelPend()"' + (_cro.busy ? ' disabled' : '') + '>Bỏ</button></div></div>';
-  else h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + next.map(function(to){ var bad = to === 'Hủy' || to === 'Hoàn';
-    return '<button class="btn sm" data-id="' + _croEsc(o.orderId) + '" data-to="' + _croEsc(to) + '" onclick="_croAskStatus(this.dataset.id,this.dataset.to)" style="' + (bad ? 'color:#c0392b;border-color:#c0392b' : '') + '"' + (_cro.busy ? ' disabled' : '') + '>' + (bad ? '' : '→ ') + _croEsc(to) + '</button>'; }).join('') + '</div>';
+  else h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + (waiting && isAp ? '<button class="btn sm primary" data-id="' + _croEsc(o.orderId) + '" onclick="_croOpenPanel(this.dataset.id,\'approve\')"' + (_cro.busy ? ' disabled' : '') + '>✅ Duyệt đơn</button>' : '') + next.map(function(to){ var bad = to === 'Hủy' || to === 'Hoàn';
+    return '<button class="btn sm" data-id="' + _croEsc(o.orderId) + '" data-to="' + _croEsc(to) + '" onclick="_croAskStatus(this.dataset.id,this.dataset.to)" style="' + (bad ? 'color:#c0392b;border-color:#c0392b' : '') + '"' + (_cro.busy ? ' disabled' : '') + '>' + (bad ? '' : '→ ') + _croEsc(to) + '</button>'; }).join('') + (isAp && !waiting ? '<button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croOpenPanel(this.dataset.id,\'forward\')"' + (_cro.busy ? ' disabled' : '') + '>📨 Chuyển bộ phận</button>' : '') + '</div>';
+  if (!panel && !next.length && isAp && !waiting) h += '<div style="margin-top:6px"><button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croOpenPanel(this.dataset.id,\'forward\')"' + (_cro.busy ? ' disabled' : '') + '>📨 Chuyển bộ phận</button></div>';
   if (_cro.msg && _cro.sel === o.orderId) h += '<div style="font-size:12px;font-weight:600;margin-top:6px">' + _croEsc(_cro.msg) + '</div>';
   return h + _croStockHtml(o) + '</div>';
 }
@@ -174,7 +276,7 @@ function _croCardHtml(o, open){
   return '<div style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden">' +
     '<div data-id="' + _croEsc(o.orderId) + '" onclick="_croSel(this.dataset.id)" style="cursor:pointer;padding:8px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
     '<b style="font-size:13px">' + _croEsc(o.orderId) + '</b>' +
-    _croPill(o.status || 'Mới') +
+    _croPill(_croGated() && String(o.status || 'Mới') === 'Mới' ? 'Chờ duyệt' : o.status || 'Mới') +
     '<span style="font-size:12px;color:var(--muted)">' + _croEsc(_croDmyHm(o.createdAt)) + '</span>' +
     '<span style="font-size:12px">' + _croEsc(o.custName || '(chưa có tên)') + ' · ' + _croEsc(o.phone) + '</span>' +
     (o.saleName ? '<span style="font-size:12px;color:var(--muted)">Sale: ' + _croEsc(o.saleName) + '</span>' : '') +
@@ -246,7 +348,7 @@ function _croPillKind(status){
   if (/(^| )huy( |$)/.test(f) || f.indexOf('khong thanh') > -1 || f.indexOf('that bai') > -1) return 'red';
   if (f.indexOf('hoan thanh') > -1 || f.indexOf('da giao') > -1 || f.indexOf('thanh cong') > -1 || f.indexOf('da nhan') > -1) return 'green';
   if (/(^| )hoan( |$)/.test(f) || f.indexOf('tra hang') > -1 || f.indexOf('tra lai') > -1) return 'purple';
-  if (f.indexOf('dang giao') > -1 || f.indexOf('van chuyen') > -1 || f.indexOf('dang chuyen') > -1) return 'orange';
+  if (f.indexOf('cho duyet') > -1 || f.indexOf('dang giao') > -1 || f.indexOf('van chuyen') > -1 || f.indexOf('dang chuyen') > -1) return 'orange';
   if (f.indexOf('xac nhan') > -1 || f.indexOf('xu ly') > -1 || f.indexOf('chuan bi') > -1 || f.indexOf('dong goi') > -1) return 'blue';
   return 'grey';
 }
@@ -279,7 +381,7 @@ function _croListHtml(){
   if (!_cro.data) return '';
   var pos = _cro.mode === 'pos', h = pos ? _croPosSumHtml(list) : _croSumHtml(list);
   if (_cro.data.total > all.length) h += '<div style="font-size:12px;color:#b45309;margin-bottom:6px">⚠ Có ' + _cro.data.total + ' đơn trong khoảng này, chỉ hiện ' + all.length + ' đơn mới nhất — thu hẹp khoảng ngày để xem đủ.</div>';
-  if (!list.length) return h + '<div class="ml-empty">' + (all.length ? 'Không có đơn nào khớp ô tìm.' : (pos ? 'Không có đơn POS nào trong khoảng ngày này (hoặc ngoài phạm vi bạn được xem).' : 'Chưa có đơn CRM nào trong khoảng ngày này.')) + '</div>';
+  if (!list.length) return h + '<div class="ml-empty">' + (all.length ? 'Không có đơn nào khớp ô tìm.' : (_cro.onlyNew && !pos ? 'Không có đơn nào đang chờ duyệt. 🎉' : pos ? 'Không có đơn POS nào trong khoảng ngày này (hoặc ngoài phạm vi bạn được xem).' : 'Chưa có đơn CRM nào trong khoảng ngày này.')) + '</div>';
   if (_cro.focusSel){   // vừa mở từ nơi khác với 1 đơn cụ thể → nhảy tới trang có đơn đó (1 lần)
     _cro.focusSel = false;
     for (var k = 0; k < list.length; k++) if (list[k].orderId === _cro.sel){ _cro.page = Math.floor(k / _croPageInfo(list.length, 1, _cro.pageSize).size) + 1; break; }
@@ -297,7 +399,9 @@ function _croRender(){
   w.innerHTML = '<div style="padding:14px 18px"><div style="font-size:18px;font-weight:700;margin-bottom:6px">🧾 Đơn hàng</div>' +
     '<div class="ml-bar">' + mb('crm', 'Đơn CRM') + mb('pos', 'Đơn POS (chỉ xem)') + '</div>' +
     '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">' + (pos ? 'Đơn export từ POS (sheet "dữ liệu đơn"), CHỈ XEM — không gộp với đơn CRM, không đổi trạng thái được. Bấm một đơn để xem chi tiết.' : 'Các đơn CRM tự lên (sheet riêng "Đơn CRM", đang TEST — chưa vào DT Tổng/báo cáo). Bấm một đơn để xem chi tiết.') + '</div>' +
-    '<div id="cro-scope" style="font-size:12px;margin-bottom:8px">' + _croScopeHtml() + '</div>' +
+    '<div id="cro-scope" style="font-size:12px;margin-bottom:8px">' + _croScopeHtml() + '</div>' + _croApproverBarHtml() +
+    (_cro.want ? '<div style="font-size:13px;color:#b45309;margin-bottom:8px">Không thấy đơn ' + _croEsc(_cro.want) + ' (đơn ngoài phạm vi bạn được xem).</div>' : '') +
+    (_croGated() && (_croIsApprover() || _cro.onlyNew) ? '<div class="ml-bar"><button class="btn sm' + (_cro.onlyNew ? ' primary' : '') + '" onclick="_croToggleNew()">⏳ ' + (_cro.onlyNew ? 'Đang xem đơn chờ duyệt (' + (Number(_cro.data.total) || 0) + ') ✕' : 'Xem đơn chờ duyệt') + '</button></div>' : '') +
     '<div class="ml-bar"><span style="font-size:12px;color:var(--muted)">Từ</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.from) + '" onchange="_croSetDate(\'from\',this.value)">' +
     '<span style="font-size:12px;color:var(--muted)">đến</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.to) + '" onchange="_croSetDate(\'to\',this.value)">' +
     btn('Hôm nay', 'today') + btn('7 ngày', '7d') + btn('Tháng này', 'month') + btn('Tất cả', 'all') + '<button class="btn sm" onclick="_croLoad()">↻ Làm mới</button></div>' +
@@ -306,15 +410,15 @@ function _croRender(){
     '<div id="cro-list">' + _croListHtml() + '</div></div>';
 }
 function _croClearPhone(){ _cro.phone = ''; _cro.page = 1; _croLoad(); }
-function _croSetMode(m){ m = (m === 'pos') ? 'pos' : 'crm'; if (_cro.mode === m) return; _cro.mode = m; _cro.page = 1; _cro.data = null; _cro.sel = ''; _cro.pend = null; _cro.msg = ''; _cro.err = ''; _croLoad(); }
-// Mở tab Đơn CRM từ chỗ khác. opts: { orderId } (đơn vừa lưu → khoảng hôm nay, tự mở chi tiết) | { phone } (mọi đơn của 1 khách, mọi thời gian).
+function _croSetMode(m){ m = (m === 'pos') ? 'pos' : 'crm'; if (_cro.mode === m) return; _cro.mode = m; _cro.page = 1; _cro.data = null; _cro.sel = ''; _cro.pend = null; _cro.panel = null; _cro.onlyNew = false; _cro.want = ''; _cro.cfg = null; _cro.msg = ''; _cro.err = ''; _croLoad(); }
+// Mở tab Đơn CRM từ chỗ khác. opts: { orderId } (đơn vừa lưu → khoảng hôm nay, tự mở chi tiết; thêm anyDate:true khi đơn có thể từ ngày trước, vd bấm chuông) | { phone } (mọi đơn của 1 khách, mọi thời gian).
 function croOpen(opts){
-  opts = opts || {}; _cro.mode = (opts.mode === 'pos') ? 'pos' : 'crm'; _cro.data = null; _cro.init = true; _cro.q = ''; _cro.page = 1; _cro.pend = null; _cro.msg = ''; _cro.sel = '';
+  opts = opts || {}; _cro.mode = (opts.mode === 'pos') ? 'pos' : 'crm'; _cro.data = null; _cro.init = true; _cro.q = ''; _cro.page = 1; _cro.pend = null; _cro.panel = null; _cro.onlyNew = false; _cro.want = ''; _cro.cfg = null; _cro.msg = ''; _cro.sel = '';
   if (opts.phone){ _cro.phone = String(opts.phone); _cro.from = ''; _cro.to = ''; }
-  else { _cro.phone = ''; _cro.from = _croToday(); _cro.to = _cro.from; if (opts.orderId){ _cro.sel = String(opts.orderId); _cro.focusSel = true; } }
+  else { _cro.phone = ''; _cro.from = opts.anyDate ? '' : _croToday(); _cro.to = _cro.from; if (opts.orderId){ _cro.sel = String(opts.orderId); _cro.focusSel = true; } }
   if (typeof switchTab === 'function') switchTab('crmorders', document.querySelector('[data-bar-id="crmorders"]') || document.createElement('div'));
 }
-function _croSel(id){ _cro.sel = (_cro.sel === id) ? '' : id; _cro.pend = null; _cro.msg = ''; _croRenderList(); }
+function _croSel(id){ _cro.sel = (_cro.sel === id) ? '' : id; _cro.pend = null; _cro.panel = null; _cro.msg = ''; _croRenderList(); }
 function _croCancelPend(){ _cro.pend = null; _croRenderList(); }
 async function _croAskStatus(id, to){
   if (_cro.busy) return; _cro.msg = '';
@@ -336,16 +440,18 @@ function _croPtsMsg(d){
   else if (d.pointsRevokeCapped) s += ' Khách đã dùng hết điểm tích của đơn nên không trừ thêm.';
   return s;
 }
-async function _croSetStatus(id, to, note){
+async function _croSetStatus(id, to, note, handoff){
   _cro.busy = true; _cro.msg = ''; _croRenderList();
   try {
     if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
-    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderStatus', token:_croTok(), orderId:id, status:to, note:note }) }), d = await r.json();
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderStatus', token:_croTok(), orderId:id, status:to, note:note, handoff:handoff || undefined }) }), d = await r.json();
     if (d && d.ok && d.order){
       var l = (_cro.data && _cro.data.orders) || [];
       for (var k = 0; k < l.length; k++) if (l[k].orderId === id){ var keep = l[k]; l[k] = Object.assign({}, keep, d.order, { items: (d.order.items && d.order.items.length) ? d.order.items : keep.items }); break; }
       if (d.stock) _cro.stock[id] = d.stock;
-      _cro.pend = null; _cro.msg = d.unchanged ? 'Đơn đã ở trạng thái "' + to + '" rồi.' : '✓ Đã chuyển sang "' + to + '".' + _croPtsMsg(d);
+      if (d.handoffs) l.forEach(function(x){ if (x.orderId === id) x.handoffs = d.handoffs; });
+      var approved = _cro.panel && _cro.panel.id === id && to === 'Đã xác nhận';
+      _cro.pend = null; _cro.panel = null; _cro.msg = d.unchanged ? 'Đơn đã ở trạng thái "' + to + '" rồi.' : (approved ? '✓ Đã duyệt đơn.' : '✓ Đã chuyển sang "' + to + '".') + _croPtsMsg(d) + _croHandoffMsg(d.handoff);
     } else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không đổi được trạng thái (GAS chưa deploy crmOrderStatus?).');
   } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
   _cro.busy = false; _croRenderList();
@@ -353,7 +459,7 @@ async function _croSetStatus(id, to, note){
 function _croSetQ(v){ _cro.q = String(v || ''); _cro.page = 1; _croRenderList(); }
 function _croSetDate(k, v){ _cro[k] = String(v || ''); _cro.page = 1; _croLoad(); }
 function _croSetRange(k){
-  var t = _croToday(); _cro.page = 1;
+  var t = _croToday(); _cro.page = 1; _cro.onlyNew = false;
   if (k === 'today'){ _cro.from = t; _cro.to = t; }
   else if (k === '7d'){ _cro.from = _croAddDays(t, -6); _cro.to = t; }
   else if (k === 'month'){ _cro.from = t.slice(0, 8) + '01'; _cro.to = t; }
@@ -361,15 +467,16 @@ function _croSetRange(k){
   _croLoad();
 }
 async function _croLoad(){
-  var my = ++_cro.seq; _cro.loading = true; _cro.err = '';
+  var my = ++_cro.seq; _cro.loading = true; _cro.err = ''; _cro.want = '';
   _croRender();
   try {
     if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
     var url = gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=' + (_cro.mode === 'pos' ? 'posOrders' : 'crmOrders') + '&limit=500&token=' + encodeURIComponent(_croTok()) + (_cro.phone ? '&phone=' + encodeURIComponent(_cro.phone) : '') +
-      (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '');
+      (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '') + (_cro.onlyNew && _cro.mode === 'crm' ? '&status=' + encodeURIComponent('Mới') : '');
     var r = await fetch(url, { redirect:'follow' }), d = await r.json();
     if (my !== _cro.seq) return;   // đã có lần tải mới hơn → bỏ kết quả cũ
-    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || '') }; if (_cro.sel && !_cro.data.orders.some(function(o){ return o.orderId === _cro.sel; })) _cro.sel = ''; }
+    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || ''), approver: !!d.approver, approvers: d.approvers, depts: d.depts, people: d.people, approverUsers: d.approverUsers, flow: d.flow };
+      if (_cro.sel && !_cro.data.orders.some(function(o){ return o.orderId === _cro.sel; })){ if (_cro.focusSel) _cro.want = _cro.sel; _cro.sel = ''; _cro.focusSel = false; } }
     else { _cro.err = (d && (d.error || d.message)) || 'GAS chưa có action ' + (_cro.mode === 'pos' ? 'posOrders' : 'crmOrders') + ' — cần deploy lại GAS.'; }
   } catch(e){ if (my !== _cro.seq) return; _cro.err = 'Lỗi kết nối: ' + (e && e.message || e); }
   _cro.loading = false; _croRender();

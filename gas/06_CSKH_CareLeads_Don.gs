@@ -401,7 +401,7 @@ function _donDailyRows_(orders, skipped) {   // skipped (tuy chon) = { noPhone, 
       if (!x || !x[0] || x[0] === '(chưa gán sale)') return;
       shares.push([String(x[0]), Number(x[1]) || 0]);
     });
-    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares]);
+    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares, String(o.nguonDon || '').trim()]);   // [6] = Nguon don (VD 2026-12-01: loc nang cao theo nguon thieu khach vi don POS khong mang nguon)
   });
   return out;
 }
@@ -413,7 +413,7 @@ function buildDonDaily_(days) {
   var rep = buildSalesReportB_({ dateFrom: from, dateTo: to });
   var skipped = {};
   var rows = _donDailyRows_(rep && rep.orders, skipped);
-  return { ok: true, ver: 'donDaily-v1', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
+  return { ok: true, ver: 'donDaily-v2', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
 }
 
 // ── Chỉ tra cứu tập SDT co trong "dữ liệu đơn" (Bao cao B) — dung de LOC nguon o

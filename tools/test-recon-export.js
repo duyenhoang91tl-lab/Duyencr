@@ -62,14 +62,14 @@ vm.runInContext(`
 `, w);
 vm.runInContext(['splitMulti_'].map(n => fnSrc(j01, n)).join('\n') + '\n' + j01.match(/function isNumTagSale_\(x\)\{[^\n]*\}/)[0] + '\n' + fnSrc(j01, '_computeCommissionData_'), w);
 vm.runInContext('var _srLTienLbl_ = function(s) { return String(s || ""); };', w);
-vm.runInContext(['_srCloseRateAvg_', '_srOrdNames_', '_srOrderShares_', '_srPureCalc_', '_srAdjTypes_', '_srPureOrders_', '_srPureDetailRows_', '_srPureBuildSheets_', '_srLLechSheet_', '_srLBuildAcctSheets_', '_srLBuildRows_'].map(n => fnSrc(j11, n)).join('\n'), w);
+vm.runInContext(['_srCloseRateAvg_', '_srOrdNames_', '_srOrderShares_', '_srPureCalc_', '_srAdjTypes_', '_srPureOrders_', '_srPureDetailRows_', '_srPureBuildSheets_', '_srLLechSheet_', '_srLBuildAcctSheets_', '_srLBuildRows_', '_srStPh_'].map(n => fnSrc(j11, n)).join('\n'), w);
 vm.runInContext("var _SR_UNASSIGNED_ = '(chưa gán sale)'; var _srKeepSelectedSales_ = function(rows) { return rows; };", w);
-vm.runInContext(['_srGEligible_', '_srGSaleTypeLabel_', '_srGDecode_', '_srGBuildGroups_', '_srGBuildExport_', '_srGNum_', '_srGSheet_'].map(n => fnSrc(j12, n)).join('\n'), w);
+vm.runInContext(['_srGEligible_', '_srGSaleTypeLabel_', '_srGDecode_', '_srGBuildGroupsRaw_', '_srGBuildExport_', '_srGNum_', '_srGSheet_'].map(n => fnSrc(j12, n)).join('\n') + '\nvar _srGBuildGroups_ = _srGBuildGroupsRaw_;', w);   // 30/11: _srGBuildGroups_ có lớp nhớ (test riêng test-bonus-g-memo) → ở đây thử thẳng phần tính
 vm.runInContext(['_srExportBLabel_', '_srBuildExportB_', '_srBuildExportBSheets_', '_srBFilterDesc_'].map(n => fnSrc(j13, n)).join('\n'), w);
 // Phan loai Sale theo moc ngay (js/62, ham THAT) + Thu nhap tung Sale cua Bao cao E (js/63, ham THAT)
 vm.runInContext("var SALE_CHANNEL_PERIODS = {}; var _cfgByAlias = function(m, n) { return m && m[n]; };", w);
 vm.runInContext(['_scpNorm_', '_scpListOf_', '_saleChannelOn_'].map(n => fnSrc(j62, n)).join('\n'), w);
-vm.runInContext(['_incomeIsTrialProgram_', '_computeSaleIncome_', '_incomeExportRows_'].map(n => fnSrc(j63, n)).join('\n') + '\n' + j63.match(/var _INCOME_GROUPS_ = [^\n]*/)[0], w);
+vm.runInContext(['_incomeIsTrialProgram_', '_computeSaleIncome_', '_incomeExportRows_', '_srStorePhonesText_'].map(n => fnSrc(j63, n)).join('\n') + '\n' + j63.match(/var _INCOME_GROUPS_ = [^\n]*/)[0], w);
 vm.runInContext(j61, w);
 const info = { dateFrom: '2026-10-01', dateTo: '2026-10-31', filters: ['Sale: anhtrinh1995'], at: 'luc test', ymd: '2026-11-02', user: 'Duyen', admin: true };
 

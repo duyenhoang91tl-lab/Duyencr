@@ -76,7 +76,42 @@ function _srKCloseHtml_(d){
     '<input type="month" id="sr-posm-close" value="' + esc(closeDef) + '" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface)">' +
     '<button class="btn sm" onclick="_srPosMonthClose_()">🔒 Chốt tháng này làm mốc</button></div>';
 }
+// ═══ ĐƠN THẤT BẠI TRÊN BASE (Duyên 2026-11-29, chốt tháng): liệt kê đơn Pos đã bị LOẠI khỏi doanh thu vì đơn gốc Base Thất bại + nút xuất riêng. Chỉ Admin.
+// Nguồn: GAS posBaseFailed (gas_v13.js posBaseFailed_). Chỉ LIỆT KÊ — doanh thu Pos đã không tính các đơn này nên KHÔNG trừ thêm (trừ nữa là trừ đôi). TẢI LƯỜI (báo cáo nặng): chỉ gọi khi bấm.
+function _srKBFHtml_(){
+  if (!_srIsAdmin()) return '';
+  var b = _srState.kBF || {}, m = _srKMonth_(), d = (b.data && b.data.month === m) ? b.data : null, cell = _srKCell_, num = _srKNum_;
+  var h = '<div class="dash-section-title" style="margin-top:22px">📋 Đơn thất bại trên Base</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+    '<button class="btn sm" onclick="_srKBFLoad_()"' + (b.loading ? ' disabled' : '') + '>' + (b.loading ? 'Đang tải…' : 'Xem tháng ' + esc(m)) + '</button>' +
+    (d && d.orders.length ? '<button class="btn sm secondary" onclick="_srKBFCsv_()">⬇ Xuất riêng (CSV)</button>' : '') + '</div>';
+  if (b.err) return h + '<div style="color:#dc2626;font-size:12px">' + esc(b.err) + '</div>';
+  if (!d) return h;
+  h += '<div style="font-size:12px;margin-bottom:8px;line-height:1.7"><b>' + d.soDon + '</b> đơn · <b>' + _srMoney(d.tongGiaTri) + '</b> đã loại khỏi doanh thu Pos (không trừ thêm).' +
+    (d.phatSinhSauChot ? ' Phát sinh sau chốt ' + esc(d.closedAt) + ': <b>' + d.phatSinhSauChot.soDon + '</b> đơn · <b>' + _srMoney(d.phatSinhSauChot.tongGiaTri) + '</b>.' : '') + '</div>';
+  if (!d.orders.length) return h;
+  h += '<div style="overflow-x:auto"><table class="dash-table" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;' + cell + '">Sale (ước tính chia đều)</th><th style="' + num + '">Đơn</th><th style="' + num + '">Giá Pos</th></tr></thead><tbody>' +
+    d.bySale.map(function(r){ return '<tr><td style="' + cell + '">' + esc(r.name) + '</td><td style="' + num + '">' + r.orders + '</td><td style="' + num + '">' + _srMoney(r.giaTri) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  return h + '<div style="font-size:12px;color:var(--muted);margin-top:6px">Chi tiết từng đơn (ngày, khách, SĐT, mã đơn, ghi chú) nằm trong file xuất.</div>';
+}
+function _srKBFCsv_(){
+  var d = (_srState.kBF || {}).data; if (!d || !d.ok) return;
+  var q = function(s){ return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+  var lines = [['Ngày', 'Khách', 'SĐT', 'Sale', 'Giá Pos', 'Mã đơn', 'Ghi chú'].map(q).join(',')];
+  d.orders.forEach(function(o){ lines.push([q(o.ngay), q(o.khach), q('="' + String(o.sdt || '') + '"'), q(o.sales), o.giaPos, q(o.maDon), q(o.ghiChu)].join(',')); });
+  lines.push([q('TỔNG ' + d.soDon + ' đơn'), q(''), q(''), q(''), d.tongGiaTri, q(''), q('')].join(','));
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'DonThatBaiBase_' + d.month + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+async function _srKBFLoad_(){
+  var m = _srKMonth_(), b = _srState.kBF = { loading: true, data: null, err: '' }, wrap = _srState.kBFWrap;
+  if (wrap) renderSalesReportTabK_(wrap);
+  var d = await _srFetch('posBaseFailed', { month: m }, false, 180000);
+  _srState.kBF = (d && d.ok) ? { data: d } : { err: 'Không tải được: ' + ((d && d.error) || _srState.lastFetchError || 'GAS chưa có action posBaseFailed — cần deploy lại GAS') };
+  if (_srState.kBFWrap) renderSalesReportTabK_(_srState.kBFWrap);
+}
 function renderSalesReportTabK_(wrap, subTabs){
+  _srState.kBFWrap = wrap;
   var m = _srKMonth_(), inp = 'padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface)';
   var d = _srState.dataK;
   var nav = '<button class="btn sm" onclick="_srKShift_(-1)" title="Tháng trước">◀</button>' +
@@ -86,7 +121,7 @@ function renderSalesReportTabK_(wrap, subTabs){
   var close = _srState.loading ? '' : _srKCloseHtml_(d);
   if (typeof uiReportFrame_ !== 'function') {   // dự phòng: js/76 chưa nạp → giao diện cũ
     wrap.innerHTML = _srBarHtml_(nav + '<button class="btn sm secondary" onclick="_srKCsv_()" title="Tải bảng này (CSV)">⬇ CSV</button>') +
-      '<div style="font-size:12px;color:var(--muted);margin:6px 0 10px">' + desc + '</div>' + _srKBodyHtml_(d) + close;
+      '<div style="font-size:12px;color:var(--muted);margin:6px 0 10px">' + desc + '</div>' + _srKBodyHtml_(d) + close + _srKBFHtml_();
     return;
   }
   var ready = !_srState.loading && d && d.ok;
@@ -96,6 +131,6 @@ function renderSalesReportTabK_(wrap, subTabs){
     o.noticeHtml = _srKNoticeHtml_(d); o.stats = _srKStats_(d); o.tableHtml = _srKTableHtml_(d); o.afterHtml = _srKReconHtml_(d);
     o.exports = [{ label: 'Tải CSV', icon: '⬇', kind: 'excel', onclick: '_srKCsv_()' }];
   }
-  wrap.innerHTML = uiReportFrame_(o) + close;
+  wrap.innerHTML = uiReportFrame_(o) + close + _srKBFHtml_();
 }
-if (typeof module !== 'undefined') module.exports = { _srKBodyHtml_: _srKBodyHtml_, _srKTableHtml_: _srKTableHtml_, _srKReconHtml_: _srKReconHtml_ };
+if (typeof module !== 'undefined') module.exports = { _srKBFHtml_: _srKBFHtml_, _srKBFCsv_: _srKBFCsv_, _srKBFLoad_: _srKBFLoad_, _srKBodyHtml_: _srKBodyHtml_, _srKTableHtml_: _srKTableHtml_, _srKReconHtml_: _srKReconHtml_ };

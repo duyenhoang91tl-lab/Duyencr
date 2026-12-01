@@ -8,7 +8,7 @@ var _DM_STATUS = ['Nháp', 'Chờ lên đơn', 'Đã lên đơn', 'Hủy'];
 var _DM_CLASS = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var _DM_ATT = [['persuasion', 'Ảnh khách chuyển khoản / đoạn chat đã thuyết phục'], ['handsize', 'Ảnh size tay của khách'], ['product', 'Ảnh sản phẩm']];
 var _DM_MONEY = ['priceOrig', 'priceAfter', 'totalNoShip', 'shipFee', 'deposit'];
-var _dm = { data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false };
+var _dm = { data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false, want: '' };
 
 function _dmEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function _dmTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
@@ -17,6 +17,7 @@ function _dmMe(){ try { return String((_authAccount && _authAccount.username) ||
 function _dmCanWrite(){ return _dmRole() !== 'viewer'; }
 function _dmOwner(b){ return _dmRole() === 'admin' || (!!_dmMe() && String(b.createdBy || '').toLowerCase() === _dmMe()); }
 function _dmCanEdit(b){ return _dmCanWrite() && b.status === 'Nháp' && _dmOwner(b); }
+function _dmCanOrder(b){ return _dmCanWrite() && b.status === 'Chờ lên đơn' && !!(_dm.data && _dm.data.entry); }
 function _dmCanCancel(b){
   if (!_dmCanWrite() || (b.status !== 'Nháp' && b.status !== 'Chờ lên đơn')) return false;
   return _dmOwner(b) || !!(_dm.data && _dm.data.entry) || _dmRole() === 'leader' || _dmRole() === 'manager';
@@ -63,6 +64,15 @@ function _dmCheck(o, forward){
   return '';
 }
 
+// Nhắc mềm, KHÔNG chặn (Duyên chốt 30/11: chuyển khoản thừa thì hiện cảnh báo): so tiền đã chuyển với tổng đơn + ship.
+function _dmWarn(o){
+  var tot = Number(o.totalNoShip) || 0, dep = Number(o.deposit) || 0, ship = Number(o.shipFee) || 0;
+  if (tot > 0 && dep > tot + ship) return '⚠ Khách đã chuyển ' + _dmVnd(dep) + ', nhiều hơn tổng đơn + ship (' + _dmVnd(tot + ship) + '). Thừa ' + _dmVnd(dep - tot - ship) + ' — kiểm tra lại.';
+  if (o.classification === 'Thanh toán toàn bộ' && tot > 0 && dep < tot) return '⚠ Chọn "Thanh toán toàn bộ" nhưng mới ghi đã chuyển ' + _dmVnd(dep) + ' / ' + _dmVnd(tot) + '.';
+  return '';
+}
+function _dmWarnHtml(){ var w = _dm.form ? _dmWarn(_dmPayload(_dm.form)) : ''; return w ? '<div style="font-size:12px;font-weight:600;color:#92400e;background:#fef3c7;border-radius:6px;padding:6px 8px">' + _dmEsc(w) + '</div>' : ''; }
+
 // ── Gọi máy chủ ──
 async function _dmPost(body){
   if (typeof gsUrl === 'undefined' || !gsUrl) return { ok: false, error: 'Chưa kết nối Google Sheets.' };
@@ -83,7 +93,21 @@ async function _dmLoad(){
   _dm.loading = false;
   if (d && d.ok) _dm.data = { briefs: d.briefs || [], total: Number(d.total) || (d.briefs || []).length, entry: !!d.entry };
   else _dm.err = err || (d && (d.error || d.message)) || 'Không tải được đơn mẫu.';
-  if (!_dm.form) _dmRender();   // đang gõ form thì không vẽ lại (mất con trỏ)
+  if (_dm.form) return;   // đang gõ form thì không vẽ lại (mất con trỏ)
+  var want = _dm.err ? '' : _dm.want;
+  if (want){ _dm.want = ''; if (!_dmFind(want)){ _dm.msg = 'Không thấy đơn mẫu ' + want + ' trong danh sách bạn được xem.'; _dm.msgOk = false; } }
+  _dmRender();
+  var el = want && document.querySelector && document.querySelector('#xt-wrap-crmbriefs [data-id="' + want.replace(/["\\]/g, '') + '"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+}
+// Bấm chuông đơn mẫu (js/39) → mở tab, bỏ bộ lọc, mở sẵn đúng đơn. Đang nhập dở một đơn mẫu thì giữ nguyên form.
+function _dmShow(id){
+  id = String(id || '');
+  var typing = !!(_dm.form && _dm.form.dirty);
+  if (!typing) _dm.form = null;
+  Object.assign(_dm, { status: '', q: '', open: id, cancel: '', want: id, msgOk: false, msg: typing ? 'Đang nhập dở — lưu nháp hoặc bấm "Đóng" rồi xem ' + id + '.' : '' });
+  var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="crmbriefs"]');
+  if (bar) bar.click(); else if (typeof switchTab === 'function') switchTab('crmbriefs', document.querySelector('.tab'));
 }
 function _dmSentText(id, n){ return '✓ Đã chuyển ' + id + (n > 0 ? ' tới bộ phận lên đơn (' + n + ' người nhận chuông).' : ' sang "Chờ lên đơn". Chưa có ai khác nhận chuông — nhắn trực tiếp người lên đơn.'); }
 async function _dmSave(forward){
@@ -132,6 +156,26 @@ function _dmCancelDo(){
   return _dmAct({ action: 'crmBriefStatus', briefId: id, status: 'Hủy', note: note }, function(){ return '✓ Đã hủy ' + id; });
 }
 
+// ── Bước 2: lên đơn chuẩn (màn ➕ Tạo đơn điền sẵn — js/99-g) ──
+async function _dmOpenOrder(id){
+  var b = _dmFind(id); if (!b || !_dmCanOrder(b)) return;
+  var err = typeof _coOpenFromBrief === 'function' ? await _coOpenFromBrief(b) : 'Chưa tải được màn Tạo đơn — tải lại trang.';
+  if (err){ _dm.msg = '❌ ' + err; _dm.msgOk = false; _dmRender(); }
+}
+// Khung đối chiếu đầu màn Tạo đơn: nội dung Sale ghi (sản phẩm là chữ tự do → người lên đơn tự chọn từ bảng giá).
+function _dmRefHtml(b){
+  return '<div style="border:2px solid #f59e0b;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-size:13px;font-weight:700;margin-bottom:2px">📝 Theo đơn mẫu ' + _dmEsc(b.briefId) + ' · Sale ' + _dmEsc(b.saleName || b.createdBy) + '</div>' +
+    _dmKv('Đơn hàng', b.productInfo) + _dmKv('Phân loại', b.classification) + _dmKv('Giá gốc', b.priceOrig ? _dmVnd(b.priceOrig) : '') + _dmKv('Giá sau giảm', b.priceAfter ? _dmVnd(b.priceAfter) : '') +
+    _dmKv('Tổng, chưa ship', _dmVnd(b.totalNoShip)) + _dmKv('Phí ship', b.shipFee ? _dmVnd(b.shipFee) : '') + _dmKv('Đã chuyển / cọc', b.deposit ? _dmVnd(b.deposit) : '') + _dmKv('Thuyết phục', b.persuasion) + _dmKv('Ghi chú', b.note) + _dmAttHtml(b) + '</div>';
+}
+// So đơn đang soạn (o, c = _coCalc) với đơn mẫu — chỉ nhắc, không chặn.
+function _dmRefDiff(b, o, c){
+  var w = [], want = Number(b.totalNoShip) || 0, have = Math.max(0, c.total - c.shipFee);
+  if (_dmDigits(o.phone) !== _dmDigits(b.phone)) w.push(['⚠ Số điện thoại khác đơn mẫu (' + b.phone + ')']);
+  if (want && (o.items || []).length) w.push(have === want ? ['✓ Tổng đơn chưa ship khớp đơn mẫu', 1] : ['⚠ Tổng đơn chưa ship ' + _dmVnd(have) + ' khác đơn mẫu ' + _dmVnd(want)]);
+  return w.map(function(x){ return '<div style="color:' + (x[1] ? '#16a34a' : '#d97706') + '">' + _dmEsc(x[0]) + '</div>'; }).join('');
+}
+
 // ── Thao tác trên màn ──
 function _dmNew(){ if (!_dmCanWrite()) return; _dm.form = _dmBlank(); _dm.msg = ''; _dmRender(); }
 function _dmEdit(id){ var b = _dmFind(id); if (!b || !_dmCanEdit(b)) return; _dm.form = _dmBlank(b); _dm.msg = ''; _dmRender(); }
@@ -144,7 +188,7 @@ async function _dmClose(){
   }
   _dm.form = null; _dm.msg = ''; _dmRender(); _dmLoad();
 }
-function _dmSet(k, v){ if (!_dm.form) return; _dm.form[k] = v; _dm.form.dirty = true; }
+function _dmSet(k, v){ if (!_dm.form) return; _dm.form[k] = v; _dm.form.dirty = true; var w = document.getElementById('dm-warn'); if (w) w.innerHTML = _dmWarnHtml(); }
 function _dmSetAtt(k, v){ if (!_dm.form) return; _dm.form.att[k] = v; _dm.form.dirty = true; }
 function _dmMoney(el, k){ el.value = _dmFmt(el.value); _dmSet(k, _dmDigits(el.value)); }
 function _dmFilter(s){ _dm.status = s; _dm.cancel = ''; _dmRender(); }
@@ -156,20 +200,21 @@ var _dmInp = 'width:100%;padding:7px 9px;border:1px solid var(--border);border-r
 function _dmLabel(text, inner, req){ return '<label style="display:block;font-size:12px;color:var(--muted)">' + _dmEsc(text) + (req ? ' <span style="color:#dc2626">*</span>' : '') + inner + '</label>'; }
 function _dmText(label, k, req, ph){ return _dmLabel(label, '<input id="dm-f-' + k + '" type="text" value="' + _dmEsc(_dm.form[k]) + '" placeholder="' + _dmEsc(ph || '') + '" oninput="_dmSet(\'' + k + '\',this.value)" style="' + _dmInp + '">', req); }
 function _dmArea(label, k, req, ph, rows){ return _dmLabel(label, '<textarea id="dm-f-' + k + '" rows="' + (rows || 2) + '" placeholder="' + _dmEsc(ph || '') + '" oninput="_dmSet(\'' + k + '\',this.value)" style="' + _dmInp + ';resize:vertical">' + _dmEsc(_dm.form[k]) + '</textarea>', req); }
-function _dmCash(label, k, req){ return _dmLabel(label, '<input id="dm-f-' + k + '" type="text" inputmode="numeric" autocomplete="off" value="' + _dmFmt(_dm.form[k]) + '" placeholder="0" oninput="_dmMoney(this,\'' + k + '\')" style="' + _dmInp + '">', req); }
+function _dmCash(label, k, req, ph){ return _dmLabel(label, '<input id="dm-f-' + k + '" type="text" inputmode="numeric" autocomplete="off" value="' + _dmFmt(_dm.form[k]) + '" placeholder="' + _dmEsc(ph || '0') + '" oninput="_dmMoney(this,\'' + k + '\')" style="' + _dmInp + '">', req); }
 function _dmRow(inner){ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">' + inner + '</div>'; }
 function _dmFormHtml(){
   var f = _dm.form, h = '<div style="max-width:760px;display:flex;flex-direction:column;gap:8px">';
   h += '<div style="font-size:16px;font-weight:700">' + (f.briefId ? 'Sửa đơn mẫu ' + _dmEsc(f.briefId) : 'Đơn mẫu mới') + '</div>';
   h += _dmRow(_dmText('Số điện thoại khách', 'phone', true) + _dmText('Tên khách', 'custName', true));
   h += _dmText('Địa chỉ nhận hàng', 'address', true);
-  h += _dmArea('Thông tin đơn hàng', 'productInfo', true, 'Sản phẩm, size, màu, chương trình khuyến mãi, quà tặng, miễn phí ship…', 4);
+  h += _dmArea('Thông tin đơn hàng', 'productInfo', true, 'Tên sản phẩm (nhẫn/túi: mắt cổ ghi rõ kiểu), số lượng và giá từng món, chất liệu (type A/B), loại vàng, màu đậm/nhạt, size sản phẩm, size của khách, khuyến mãi, quà tặng, có miễn phí ship không, lưu ý', 4);
   h += _dmRow(_dmCash('Giá gốc (đ)', 'priceOrig') + _dmCash('Giá sau giảm (đ)', 'priceAfter'));
-  h += _dmRow(_dmCash('Tổng giá trị đơn, không gồm ship (đ)', 'totalNoShip', true) + _dmCash('Phí ship (đ)', 'shipFee'));
+  h += _dmRow(_dmCash('Tổng giá trị đơn, không gồm ship (đ)', 'totalNoShip', true) + _dmCash('Phí ship (đ)', 'shipFee', false, '40.000'));
   h += _dmRow(_dmLabel('Phân loại thanh toán', '<select id="dm-f-classification" onchange="_dmSet(\'classification\',this.value)" style="' + _dmInp + '"><option value="">— Chọn —</option>' +
     _DM_CLASS.map(function(c){ return '<option' + (f.classification === c ? ' selected' : '') + '>' + _dmEsc(c) + '</option>'; }).join('') + '</select>', true) + _dmCash('Tiền khách đã chuyển / cọc (đ)', 'deposit'));
   h += _dmArea('Ghi chú đã thuyết phục khách chuyển khoản', 'persuasion', false, '', 2);
-  h += '<div style="font-size:12px;font-weight:700">Đính kèm (dán link ảnh, mỗi dòng 1 link)</div>';
+  h += '<div id="dm-warn">' + _dmWarnHtml() + '</div>';
+  h += '<div style="font-size:12px;font-weight:700">Link ảnh đính kèm</div>';
   h += _dmRow(_DM_ATT.map(function(a){ return _dmLabel(a[1], '<textarea id="dm-a-' + a[0] + '" rows="2" placeholder="https://…" oninput="_dmSetAtt(\'' + a[0] + '\',this.value)" style="' + _dmInp + ';resize:vertical">' + _dmEsc(f.att[a[0]]) + '</textarea>'); }).join(''));
   h += _dmArea('Ghi chú khác', 'note', false, '', 2);
   h += '<div id="dm-msg">' + _dmMsgHtml() + '</div>';
@@ -204,6 +249,7 @@ function _dmDetailHtml(b){
       '<button class="btn sm primary" onclick="_dmCancelDo()">Xác nhận hủy</button><button class="btn sm" onclick="_dmCancelAsk(\'\')">Không hủy</button></div>';
   } else {
     var btns = '';
+    if (_dmCanOrder(b)) btns += '<button class="btn sm primary" data-id="' + id + '" onclick="_dmOpenOrder(this.dataset.id)">🧾 Lên đơn chuẩn</button>';
     if (_dmCanEdit(b)) btns += '<button class="btn sm primary" data-id="' + id + '" onclick="_dmForward(this.dataset.id)">📨 Chuyển tiếp</button><button class="btn sm" data-id="' + id + '" onclick="_dmEdit(this.dataset.id)">✎ Sửa</button>';
     if (_dmCanCancel(b)) btns += '<button class="btn sm" data-id="' + id + '" onclick="_dmCancelAsk(this.dataset.id)">Hủy đơn mẫu</button>';
     if (btns) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + btns + '</div>';
@@ -234,9 +280,8 @@ function _dmHtml(){
   if (_dm.form) return _dmFormHtml();
   var all = (_dm.data && _dm.data.briefs) || [];
   var seg = function(s, t){ var n = all.filter(function(b){ return !s || b.status === s; }).length; return '<button class="btn sm' + (_dm.status === s ? ' primary' : '') + '" data-s="' + _dmEsc(s) + '" onclick="_dmFilter(this.dataset.s)">' + _dmEsc(t) + ' (' + n + ')</button>'; };
-  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><div style="font-size:18px;font-weight:700">📝 Đơn mẫu</div>' +
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="font-size:18px;font-weight:700">📝 Đơn mẫu</div>' +
     (_dmCanWrite() ? '<button class="btn primary sm" onclick="_dmNew()">+ Đơn mẫu mới</button>' : '') + '<button class="btn sm" onclick="_dmLoad()">↻ Làm mới</button></div>' +
-    '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Ghi thông tin khách đặt → bấm Chuyển tiếp → bộ phận lên đơn nhận chuông và lên đơn chuẩn.</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + seg('', 'Tất cả') + _DM_STATUS.map(function(s){ return seg(s, s); }).join('') + '</div>' +
     '<input type="text" placeholder="🔍 Tìm tên, SĐT, mã, sản phẩm…" value="' + _dmEsc(_dm.q) + '" oninput="_dmQ(this.value)" style="' + _dmInp + ';max-width:360px;margin-bottom:8px">' +
     '<div id="dm-msg" style="margin-bottom:6px">' + _dmMsgHtml() + '</div>' +

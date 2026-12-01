@@ -40,7 +40,8 @@ ok(/khong hop le/.test(ctx._crmStatusCheck_('Mới', 'Bay màu', '')), 'trạng 
 ok(ctx._crmStatusCheck_('', 'Đã xác nhận', '') === '', 'trạng thái rỗng coi như Mới');
 // 2) luồng đầy đủ A: Mới → Đã xác nhận → Đang giao → Đã giao → Hoàn; ghi người/giờ/lý do; tiền KHÔNG đổi
 const total0 = get(A).total;
-let r = st(A, 'Đã xác nhận'); ok(r.ok && r.order.status === 'Đã xác nhận' && r.order.statusBy === 'hoa' && r.order.statusAt > 0, 'xác nhận: ' + JSON.stringify(r).slice(0, 150));
+let r = st(A, 'Đã xác nhận'); ok(!r.ok && r.code === 'APPROVAL' && get(A).status === 'Mới', 'chủ đơn KHÔNG tự duyệt được (phải qua người duyệt): ' + JSON.stringify(r).slice(0, 150));
+tokenUser = { role: 'admin', username: 'boss' }; r = st(A, 'Đã xác nhận'); ok(r.ok && r.order.status === 'Đã xác nhận' && r.order.statusBy === 'boss' && r.order.statusAt > 0, 'xác nhận: ' + JSON.stringify(r).slice(0, 150)); tokenUser = { role: 'sale', username: 'hoa' };
 ok(!st(A, 'Đã giao').ok, 'không cho nhảy cóc');
 ok(get(A).status === 'Đã xác nhận', 'nhảy cóc bị từ chối thì trạng thái giữ nguyên');
 ok(st(A, 'Đang giao').ok && st(A, 'Đã giao').ok, 'Đang giao → Đã giao');
@@ -52,14 +53,14 @@ let g = get(A); ok(g.status === 'Hoàn' && g.statusNote === 'Khách trả vì sa
 r = st(B, 'Hủy', 'Khách đổi ý'); ok(r.ok && r.order.status === 'Hủy', 'huỷ đơn Mới');
 const at = get(B).statusAt; r = st(B, 'Hủy', 'bấm lại'); ok(r.ok && r.unchanged === true && get(B).statusAt === at && get(B).statusNote === 'Khách đổi ý', 'bấm huỷ lần 2 không ghi đè lý do');
 // 4) quyền: sale khác không đổi được đơn của hoa; admin đổi được
-tokenUser = { role: 'sale', username: 'an' }; r = st(C, 'Đã xác nhận'); ok(!r.ok && /do minh tao/.test(r.error) && get(C) === undefined, 'sale khác bị chặn');
+tokenUser = { role: 'sale', username: 'an' }; r = st(C, 'Hủy', 'phá'); ok(!r.ok && /do minh tao/.test(r.error) && get(C) === undefined, 'sale khác bị chặn');
 tokenUser = { role: 'admin', username: 'boss' }; r = st(C, 'Đã xác nhận'); ok(r.ok && get(C).status === 'Đã xác nhận' && get(C).statusBy === 'boss', 'admin đổi được đơn của người khác');
 // 5) đầu vào xấu
 ok(!st('', 'Hủy', 'x').ok && /ma don/.test(st('', 'Hủy', 'x').error), 'thiếu mã đơn');
 ok(!st('CRM999999-0001', 'Hủy', 'x').ok && /Khong tim thay/.test(st('CRM999999-0001', 'Hủy', 'x').error), 'mã đơn không tồn tại');
 tokenUser = null; ok(st(A, 'Hủy', 'x').code === 'AUTH', 'chưa đăng nhập bị chặn');
 // 6) chỉ đúng sheet "Đơn CRM" bị đụng; số dòng không đổi; đơn cũ thiếu 3 cột cuối (sheet tạo trước bước 4a) vẫn đổi được
-ok(Object.keys(sheets).join('|') === 'Đơn CRM|LoyaltyPoints' && rowsOf('Đơn CRM').length === 3, 'không tạo sheet khác (chỉ thêm sổ điểm do đơn CRM tích điểm), không thêm dòng đơn');
+ok(Object.keys(sheets).filter(n => n !== 'Notifications').join('|') === 'Đơn CRM|LoyaltyPoints' && rowsOf('Đơn CRM').length === 3, 'không tạo sheet khác (chỉ thêm sổ điểm do đơn CRM tích điểm + chuông duyệt/hủy), không thêm dòng đơn');
 tokenUser = { role: 'admin', username: 'boss' };
 sheets['Đơn CRM'].rows.forEach((row, i) => { if (i > 0) row.length = 39; });   // mô phỏng sheet cũ 39 cột
 ok(list().ok && st(B, 'Hủy').unchanged === true, 'đọc sheet cũ 39 cột không lỗi');

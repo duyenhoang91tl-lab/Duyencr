@@ -95,7 +95,7 @@ function _cfgHubGroups_(){
   return [
     { icon:'👥', title:'Người dùng & quyền', desc:'Ai được vào, thấy gì, thuộc phòng ban nào.', items:[ it('roles', '🛡 Phân quyền'), it('dept', '🏢 Phòng ban'), it('acct', '🔑 Tài khoản đăng nhập') ] },
     { icon:'🗂', title:'Dữ liệu khách hàng', desc:'Trạng thái, trường tự tạo, hạng khách và khuyến mãi.', items:[ it('cstatus', '⚙ Tình trạng chăm sóc'), it('khstatus', '⚙ Trạng thái KH'), it('cfield', '➕ Trường tự tạo'), it('tier', '🏅 Cấu hình hạng KH'), it('promo', '🎁 Cấu hình khuyến mãi') ] },
-    { icon:'🔁', title:'Quy trình & mẫu tin', desc:'Quy trình công việc, luồng lên đơn, mẫu hỏi thăm, mẫu sinh nhật.', items:[ it('taskflow', '🧩 Quy trình công việc'), it('kenhflow', '🔀 Luồng lên đơn'), it('futpl', '📨 Mẫu hỏi thăm tự động'), it('bday', '🎂 Mẫu sinh nhật') ] },
+    { icon:'🔁', title:'Quy trình & mẫu tin', desc:'Quy trình công việc, luồng lên đơn, luồng trạng thái đơn, mẫu hỏi thăm, mẫu sinh nhật.', items:[ it('taskflow', '🧩 Quy trình công việc'), it('kenhflow', '🔀 Luồng lên đơn'), it('orderflow', '🔁 Luồng trạng thái đơn'), it('futpl', '📨 Mẫu hỏi thăm tự động'), it('bday', '🎂 Mẫu sinh nhật') ] },
     { icon:'🧾', title:'Nhật ký & hệ thống', desc:'Ai đổi gì, lỗi trên máy này, dọn dữ liệu đã nạp trên máy.', items:[ { key:'audit', label:'🧾 Nhật ký thay đổi' }, it('errlog', '🐞 Nhật ký lỗi (máy này)'), it('clear', '🧹 Xóa data trên máy', 'danger') ] },
     { icon:'🎨', title:'Giao diện & trợ giúp', desc:'Chế độ sáng/tối, hiệu ứng, hướng dẫn sử dụng.', items:[ it('theme', '🌙 Chế độ tối'), it('sakura', '🌸 Cánh đào rơi'), it('mascot', '🐶 Linh vật Samoyed'), it('garden', '🌼 Vườn hoa-bướm-ong'), it('help', '❓ Hướng dẫn sử dụng') ] }
   ];

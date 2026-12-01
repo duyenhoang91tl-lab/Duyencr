@@ -32,7 +32,7 @@ ok(vm.runInContext('__ug', ctx) === 1 && obs === 'ZedObserved', 'goi CO observed
 vm.runInContext('_salePersonIdentity_(); __ug = 0; _salePersonIdentity_(["Q"]); _salePersonIdentity_(["Q"]);', ctx);
 ok(vm.runInContext('__ug', ctx) === 2, 'moi lan co observed dung lai, khong lam hong nho khong-observed');
 ok(/function setSetting_\(key, value\) \{\n  _aliasSrcMemoClear_\(\);/.test(src), 'setSetting_ xoa nho danh tinh (qua _aliasSrcMemoClear_)');
-ok(/function _aliasSrcMemoClear_\(\) \{ _aliasSrcMemo_ = null; _identityMemo_ = null; \}/.test(src), '_aliasSrcMemoClear_ xoa ca 2 nho');
+ok(/function _aliasSrcMemoClear_\(\) \{ _aliasSrcMemo_ = null; _identityMemo_ = null;/.test(src), '_aliasSrcMemoClear_ xoa ca nho alias + nho danh tinh');
 // _tbComputeRewards_ bat nho CHI trong ham va tat sau (ke ca khi loi) — dung ham THAT (khong thay the)
 const seen = [];
 vm.runInContext(`

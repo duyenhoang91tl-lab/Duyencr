@@ -18,7 +18,9 @@ const root = path.join(__dirname, '..');
 // 30/11/2026: NÂNG trần jsGzip 1.180.000→1.190.000: thêm tự gắn file kho + trợ lý web tra tồn (~600 byte gz) làm vượt trần; gộp main xong đã rút gọn còn 1.179.998 nhưng CI chạy Node khác (zlib lệch vài byte) nên cần khoảng đệm.
 // 30/11/2026: NÂNG trần jsBytes 3.700.000→3.750.000, jsGzip 1.190.000→1.200.000, scriptTags 139→140: màn 📝 Đơn mẫu (js/99-j-crm-brief.js, ~22 KB; còn chỗ cho B3 chuông + Lên đơn chuẩn).
 // 1/12/2026: NÂNG trần cssGzip 90.000→92.000: thẻ số sáng ở Danh sách KH (css/06-pro.css, ~2,2 KB thô / ~600 byte gz, L2 UI-LAYOUT-PLAN) đưa gzip 89.802→90.412; còn ~1,8% dư.
-const BUDGET = { jsBytes: 3750000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1200000, cssGzip: 92000, scriptTags: 140, important: 108 };
+// 1/12/2026: NÂNG trần jsBytes 3.750.000→3.900.000, jsGzip 1.200.000→1.250.000, scriptTags 140→146: deploy web ĐỎ từ 11h45 1/12 (đo 3.826.649 / 1.223.646 / 143 thẻ sau Đối soát kế toán js/102-104,
+// F4 In, Đơn kênh B5b, Đơn mẫu B3...) nên mọi thay đổi web không lên Cloudflare. ĐỀ NGHỊ phiên sau: tách file ít dùng ra nạp khi cần thay vì nâng tiếp.
+const BUDGET = { jsBytes: 3900000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1250000, cssGzip: 92000, scriptTags: 146, important: 108 };
 const ls = d => fs.readdirSync(path.join(root, d)).filter(n => n.endsWith('.' + d));
 const read = f => fs.readFileSync(path.join(root, f));
 const sum = (d) => { let b = 0, g = 0; ls(d).forEach(n => { const buf = read(d + '/' + n); b += buf.length; g += zlib.gzipSync(buf, { level: 6 }).length; }); return { b, g }; };
