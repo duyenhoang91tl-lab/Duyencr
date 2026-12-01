@@ -20160,7 +20160,7 @@ function buildStoreCaseReport_(filters) {
           var theNames = pr2.__names || [];
           var o = { posRow: pr2.posRow, ngay: pr2.ngayTaoDon, ymd: hitO.ymd, nguonDon: pr2.nguonDon, khachHang: pr2.khachHang,
             sanPham: String(pr2.sanPham || '').substring(0, 160), trangThai: pr2.trangThai, theSale: pr2.theSale, giaTri: giaTri,
-            ghiChu: String(pr2.ghiChu || '').substring(0, 200), codes: _extractCounterCodes_(pr2.ghiChu), excluded: excluded, credits: [], note: '', lech: hitO.lech || 0 };
+            ghiChu: String(pr2.ghiChu || '').substring(0, 200), maBoDem: String(pr2.maBoDem || '').trim(), codes: _extractCounterCodes_(pr2.ghiChu), excluded: excluded, credits: [], note: '', lech: hitO.lech || 0 };
           if (excluded) { o.status = 'hoan'; o.note = 'Đơn ' + pr2.trangThai + ' — không tính doanh thu'; orders.push(o); return; }
           if (!sales.length) { o.status = 'khong-sale'; o.note = 'Chưa khớp được tên Sale trên trang tính — chưa tính cho ai'; orders.push(o); return; }
           var pool = giaTri * share, per = pool / sales.length, nDup = 0;
@@ -20182,7 +20182,8 @@ function buildStoreCaseReport_(filters) {
       orders.forEach(function(o) { if (o.lech) o.note = (o.note ? o.note + ' | ' : '') + 'Ngày đơn Pos lệch ' + (o.lech > 0 ? '+1' : '-1') + ' ngày so với ngày khách qua cửa hàng (' + (o.lech > 0 ? 'đơn lên sau' : 'đơn lên trước') + ')'; });
     }
     orders.forEach(function(o) {   // doi chieu file ke toan (chi don co Sale duoc chia: tinh / trung / mot-phan)
-      var byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : _storeCodesFromNote_(o.ghiChu);   // cot R la khoa chinh thuc; ghi chu Pos chi khi R trong
+      // 2026-12-01: don Pos co cot R "ma bo dem" RIENG (DON_COL_MABODEM, tu 29/11) — truoc day CHI doc ghi chu cot Q nen don da co ma o cot R van bi bao 'thieu-ma' (Duyen thay log ghiQuayKeToan). Thu tu: cot R trang tinh cua hang > cot R Pos > ma trong ghi chu Pos.
+    var posR = _storeCodeTokens_(o.maBoDem), byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : (posR.length ? posR : _storeCodesFromNote_(o.ghiChu));
       o.codesAll = all;
       if (skipAcct) return;   // noAcct (Bao cao E): khong doi chieu file ke toan
       if (o.excluded || (o.status !== 'tinh' && o.status !== 'trung' && o.status !== 'mot-phan')) return;

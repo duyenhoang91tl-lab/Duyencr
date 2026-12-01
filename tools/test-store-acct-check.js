@@ -100,6 +100,15 @@ ok(rep.rows.every(r => r.maDon !== undefined), 'moi dong tra ve cot R (maDon)');
 const rep2 = makeCtx({ denied: true }).buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31' });
 ok(rep2.ok && rep2.acctCheck.ok === false && rep2.acctCheck.missing.length === 0 && rep2.acctCheck.summary.chuaGhi === 0, 'khong doc duoc file ke toan: bao loi trong acctCheck, KHONG liet ke don nao la "chua ghi"');
 // ---- Bao cao L: ngay KH den + khoang "a-b" + lech +-1 ngay (Duyen chinh 2026-10-31) ----
+// ---- 2026-12-01: don Pos co cot R \"ma bo dem\" RIENG (DON_COL_MABODEM) — truoc day chi doc ghi chu Q nen bao 'thieu-ma' oan ----
+{ const p104 = POS.find(x => x.posRow === 104), old = p104.maBoDem;
+  p104.maBoDem = 'M88888';
+  let rr = makeCtx().buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31' }), m4 = rr.acctCheck.missing.find(x => x.posRow === 104);
+  ok(m4 && m4.status === 'chua-ghi' && m4.codes.join() === 'M88888', 'don 104 co ma o cot R Pos (M88888, KT chua co) -> KT CHUA GHI (khong con thieu-ma): ' + JSON.stringify(m4 && [m4.status, m4.codes]));
+  p104.maBoDem = 'M44756';
+  rr = makeCtx().buildStoreCaseReport_({ dateFrom: '2026-10-01', dateTo: '2026-10-31' });
+  ok(!rr.acctCheck.missing.find(x => x.posRow === 104), 'don 104 cot R Pos = M44756 (KT da co) -> da ghi');
+  p104.maBoDem = old; if (old === undefined) delete p104.maBoDem; }
 CASE_ROWS.length = 0; POS.length = 0;
 const mk = (row, ngayHen, ngayDen, phone) => ({ row, thang: '10', ngayHen, ngayDen, saleRaw: 'ninhnga99', phone, tenKh: 'K' + row, maDon: '', capNhat: '', tinhTrang: '' });
 const pos = (posRow, phone, ngay) => ({ posRow, soDienThoai: phone, ngayTaoDon: ngay, nguonDon: 'Fb', khachHang: 'x', sanPham: 'SP', trangThai: 'Thành công', theSale: '', ghiChu: '', giaTriSauGiam: 1000000 });

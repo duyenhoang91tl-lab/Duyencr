@@ -1,3 +1,8 @@
+## 2026-12-01 (phiên Claude — "THIẾU MÃ BỘ ĐẾM" OAN Ở GHI QUẦY / BÁO CÁO L: ĐỌC THÊM CỘT R CỦA POS) — XONG (GAS tự deploy)
+- Duyên chạy `xemGhiQuayKeToan` (ảnh log): nhiều đơn bị bỏ "chưa chắc mã bộ đếm (thieu-ma)" dù đơn Pos ĐÃ có mã. NGUYÊN NHÂN GỐC: `buildStoreCaseReport_` chỉ lấy mã từ cột R của TRANG TÍNH CỬA HÀNG hoặc GHI CHÚ Pos (cột Q), KHÔNG đọc cột R "mã bộ đếm" của sheet "dữ liệu đơn" (`DON_COL_MABODEM`, thêm 29/11) ⇒ đơn có mã ở cột R Pos vẫn ra thieu-ma (ảnh hưởng cả "Đơn KT chưa ghi / Thiếu mã" của Báo cáo L).
+- ✅ Thứ tự lấy mã nay: cột R trang tính cửa hàng > cột R Pos (`o.maBoDem`) > mã trong ghi chú Pos. 🧪 `tools/test-store-acct-check.js` thêm 2 ca (R Pos chưa có ở KT → chua-ghi; đã có → da-ghi); thử phá → đỏ. test-store-*/test-acct-* khác xanh.
+- ➡️ VIỆC KẾ TIẾP: Duyên chạy lại `xemGhiQuayKeToan` (sau deploy-gas xanh), gửi log: số "bỏ qua … thieu-ma" phải giảm; còn đơn nào vẫn thieu-ma thì gửi SĐT + ảnh dòng Pos (cột Q, R) để dò tiếp.
+
 ## 2026-12-01 (phiên Claude — SỬA GHI QUẦY THEO ẢNH TAB "QUẦY T11" THẬT) — XONG (GAS tự deploy; CHƯA ghi thật)
 - NGUYÊN NHÂN GỐC: ảnh Duyên gửi cho thấy tab QUẦY T11 KHÁC tab "quầy t10": thêm cột D "Total đơn"; TIỀN kế toán gõ ở cột E ("Giá trị cọc đơn hàng"), cột F "Tổng giá trị đơn" gần như trống; cột STT trống; SĐT cột G, mã bộ đếm cột H; KHÔNG có cột Note. Bản ghi trước tìm cột tiền theo tiêu đề "Tổng" ⇒ sẽ ghi sai sang cột F.
 - ✅ `_acctQuayReadTab_` chọn cột tiền = cột (cọc / tổng) có NHIỀU ô tiền hơn; chỉ điền STT khi tab có STT; tab không có cột Note → ghi chú "CRM tự ghi" vào ô Mã bộ đếm (cell note). ✅ CÙNG LỖI ở `_loadAcctCodeSet_` (đối chiếu tiền Báo cáo L đọc cột "Tổng" ⇒ T11 ra 0đ ⇒ có thể báo "lệch tiền" oan): nay chọn cột tiền theo dữ liệu; cache `acct_codes_v4` → `v5`.
