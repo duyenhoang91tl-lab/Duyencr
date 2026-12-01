@@ -1,3 +1,14 @@
+## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — XONG 4/4 BƯỚC (ĐÃ LÊN main 2785ce5d; CẦN reload CẢ 2 extension; CHƯA chạy trên Drive thật)
+- ĐỀ BÀI Duyên (30/11): Pancake lấy được ảnh trong Thư viện sản phẩm; chọn cách **1 = không cần đăng nhập**, **kể cả nội dung tư vấn** cũng áp dụng. Duyên đã được báo: ai biết địa chỉ GAS (nằm trong repo công khai) cũng đọc được.
+- ✅ Bước 1 (GAS, chỉ đọc): GET `plibProduct&q=[[tên SP, tên thương mại],...]` → `{products:[{key,name,info,images:[{id,name,src}],more}]}`; GET `plibImage&id=&w=` → byte ảnh, CHỈ ảnh thuộc thư viện. Test `tools/test-plib-ext.js` (đã thử phá 9 chỗ, đều đỏ).
+- ✅ Bước 2: `_buildAISystemPrompt_` nạp nội dung tư vấn của SP được nhắc (`_plibAiBlock_`: khớp nguyên cụm; tên ≥3 từ cho đảo thứ tự; ≤3 SP × 1500 ký tự; không cần bật "Tra cứu sản phẩm"; danh sách từ cấm vẫn áp dụng).
+- ✅ Bước 3: Pancake — khối "📚 Thư viện sản phẩm" dưới kết quả 🖼 Tìm ảnh khi đã chọn tên SP (`extension-pancake/ai-thuvien.js`: nội dung + Copy, ảnh + 📷 Copy ảnh, 6 ảnh/lượt). Manifest 2026.12.01.1. Test `tools/test-ai-thuvien.js`.
+- ✅ Bước 4: Zalo AI y hệt (manifest 2026.12.01.1). Thử Chromium + dữ liệu giả cả 2 panel: ảnh hiện, Copy ảnh ra PNG trong clipboard, Copy nội dung đúng.
+- ĐÃ XONG: cả 4 bước đã push main (2785ce5d, 01/12).
+- ĐANG LÀM / CHỜ: chưa xác nhận Actions deploy-gas xanh (phiên này không đọc được trang Actions); chờ Duyên thử thật.
+- LƯU Ý từ lần chạy toàn bộ test trước khi push: 576 đạt, 6 trượt (test-b-export-sale-ui, test-budget, test-report-b-export, test-sale-match, test-salematch, test-vh-var) — 6 test này cũng trượt trên main khi KHÔNG có thay đổi thư viện. `measure-load --check` trên main: JS gzip 810 KB > ngưỡng 800 KB (do thay đổi khác, tính năng này không đụng JS web) → deploy-web có thể bị chặn; CHƯA sửa.
+- [ ] VIỆC KẾ TIẾP: Duyên thử thật — Actions deploy-gas xanh → reload 2 extension (chrome://extensions) + tải lại tab Pancake/Zalo → 🖼 Tìm ảnh sản phẩm → chọn tên SP. Lỗi "Lỗi API" ngay sau push = GAS chưa deploy xong. Tên SP không có trong DANH_MUC (thư mục thư viện cũ) thì chưa chọn được ở extension. Sau đó thử thật (`plibImage` dùng ảnh thu nhỏ của Drive — CHƯA chạy trên Drive thật).
+
 ## 2026-12-01 (phiên Claude — TRIGGER TỰ ĐỘNG GHI QUẦY; onl T11 CHƯA LÀM) — BƯỚC 2/2 XONG phần trigger (GAS tự deploy; CHƯA ai bật trigger)
 - DUYÊN HỎI: (a) kiểm tab "onl T11", đơn 1 Pos tách 2 Base mà KT thiếu thì bổ sung, note "update đơn chia tỷ lệ là được nhé!"; (b) hàm ghi tự động đơn chia quầy/onl "bật rồi" thì sau tự ghi chứ, sang T12 là "onl t12"/"quầy t12".
 - SỰ THẬT (đọc code): trước phiên này CHƯA có trigger nào cho ghi quầy — chỉ có `xemGhiQuayKeToan`/`ghiQuayKeToan` chạy TAY. CRM chỉ ĐỌC tab "onl T<n>" (`_loadAcctSplit_`), CHƯA có hàm GHI vào tab onl.
@@ -9,14 +20,6 @@
 - DUYÊN làm rõ: vẫn điền mọi thông tin có, CHỈ thiếu tên NV quầy thì để trống cho kế toán điền; dòng Quầy vẫn có doanh thu 70%. (Bản 305d4535 chỉ ghi dòng Sale là hiểu sai → đã revert.)
 - ✅ Mỗi đơn = 2 dòng: `Quầy Hào Nam | NV CH (trống nếu thiếu) | 70% | …` + `Kênh Sale | Sale | 30%`. Bỏ cảnh báo "thiếu NV cửa hàng" (không còn là lỗi). Giữ dòng log chẩn đoán cột NV CH. Test ghi quầy/store-acct xanh, split khớp 100%.
 - ➡️ VIỆC KẾ TIẾP: Duyên chạy `xemGhiQuayKeToan` (10 đơn, 20 dòng, dòng 49–68) rồi `ghiQuayKeToan`; kiểm tab QUẦY T11, nhờ KT điền cột NV quầy. Bước 2/2 nút/trigger sau.
-
-## 2026-12-01 (phiên Claude — THƯ VIỆN SẢN PHẨM LÊN PANCAKE / ZALO AI) — XONG 4/4 BƯỚC (GAS tự deploy khi push; CẦN reload CẢ 2 extension; CHƯA chạy trên Drive thật)
-- ĐỀ BÀI Duyên (30/11): Pancake lấy được ảnh trong Thư viện sản phẩm; chọn cách **1 = không cần đăng nhập**, **kể cả nội dung tư vấn** cũng áp dụng. Duyên đã được báo: ai biết địa chỉ GAS (nằm trong repo công khai) cũng đọc được.
-- ✅ Bước 1 (GAS, chỉ đọc): GET `plibProduct&q=[[tên SP, tên thương mại],...]` → `{products:[{key,name,info,images:[{id,name,src}],more}]}`; GET `plibImage&id=&w=` → byte ảnh, CHỈ ảnh thuộc thư viện. Test `tools/test-plib-ext.js` (đã thử phá 9 chỗ, đều đỏ).
-- ✅ Bước 2: `_buildAISystemPrompt_` nạp nội dung tư vấn của SP được nhắc (`_plibAiBlock_`: khớp nguyên cụm; tên ≥3 từ cho đảo thứ tự; ≤3 SP × 1500 ký tự; không cần bật "Tra cứu sản phẩm"; danh sách từ cấm vẫn áp dụng).
-- ✅ Bước 3: Pancake — khối "📚 Thư viện sản phẩm" dưới kết quả 🖼 Tìm ảnh khi đã chọn tên SP (`extension-pancake/ai-thuvien.js`: nội dung + Copy, ảnh + 📷 Copy ảnh, 6 ảnh/lượt). Manifest 2026.12.01.1. Test `tools/test-ai-thuvien.js`.
-- ✅ Bước 4: Zalo AI y hệt (manifest 2026.12.01.1). Thử Chromium + dữ liệu giả cả 2 panel: ảnh hiện, Copy ảnh ra PNG trong clipboard, Copy nội dung đúng.
-- [ ] VIỆC KẾ TIẾP: Duyên thử thật — Actions deploy-gas xanh → reload 2 extension (chrome://extensions) + tải lại tab Pancake/Zalo → 🖼 Tìm ảnh sản phẩm → chọn tên SP. Lỗi "Lỗi API" ngay sau push = GAS chưa deploy xong. Tên SP không có trong DANH_MUC (thư mục thư viện cũ) thì chưa chọn được ở extension. Sau đó thử thật (`plibImage` dùng ảnh thu nhỏ của Drive — CHƯA chạy trên Drive thật).
 
 ## 2026-12-01 (phiên Claude — GHI QUẦY: 10 ĐƠN T11 SẴN SÀNG, CÒN THIẾU NV CỬA HÀNG) — GAS tự deploy; CHƯA ghi thật
 - Log `xemGhiQuayKeToan` 12:53 của Duyên: sẽ ghi 10 đơn vào QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), tab ok (dòng cuối 48). Số liệu khớp 30/70 (vd M47868: Quầy 7.618.800 + Sale 3.265.200 = 10.884.000). KHÔNG còn đơn bị bỏ qua `thieu-ma`.
