@@ -11,7 +11,7 @@ function run(posRows, opt, mutate) {
   ctx._donHiddenChecker_ = () => opt.hidden || null;
   ctx._splitBhCodes_ = a => ({ normal: a.filter(c => !/^BH/.test(c)), bh: a.filter(c => /^BH/.test(c)) });
   ctx._extractCounterCodes_ = t => (String(t || '').match(/[A-Z]{0,3}\d+T\d+\/\d{4}/gi) || []).map(x => x.toUpperCase());
-  ctx.parseVNDate_ = s => s; ctx.dateInRange_ = (d, f, t) => String(d) >= f && String(d) <= t;
+  ctx.parseVNDate_ = s => ({ getTime: () => Date.parse(s) }); ctx.dateInRange_ = (d, f, t) => d.getTime() >= Date.parse(f) && d.getTime() <= Date.parse(t);
   ctx._donHasExcludedStatus_ = s => /^(huy don|hoan don|da hoan|dang hoan)$/.test(fold(s));
   ctx._donSaleNamesFromThe_ = t => String(t || '').split(',').map(x => x.trim()).filter(Boolean);
   ctx._quaySaleRatio_ = (n, g, has) => (has && /quay/.test(fold(n))) ? 0.3 : 1;
@@ -62,6 +62,14 @@ ok(/BUOC 2: MOI don Base khop ma ghi chu deu "That bai"/.test(tom(r5)), 'Tóm t�
 ok(/BUOC 3: .*0d/.test(tom(run([base], { baseByCode: { '17T11/2026': [{ rowIndex: 9, code: '17T11/2026', ngayTao: 'x', trangThai: 'Đã nhận', saleBan: 'a', giaTriDon: 0 }] } }))), 'Tóm tắt: Base 0đ → BUOC 3');
 ok(/BUOC 4: BANG CHIA CRM GHI TONG 0/.test(tom(r7)), 'Tóm tắt: CRM ghi 0 → BUOC 4');
 ok(/DON CO TRONG B/.test(tom(r10)), 'Tóm tắt: đơn có trong B');
+// BUOC 0: khong co Pos -> nêu ngay moi nhat sheet Pos + tim theo ma Base
+const dtB = [{ soDienThoai: '0393797463', ngayTao: '30/11/2026', trangThai: 'Đang xử lý', saleBan: 'thuongBT', giaTriDon: 2250000, kenhBan: 'Page HT3', maBoDem: '1163T11/2026' }];
+const other = { soDienThoai: '0911111111', ngayTaoDon: '2026-11-25', posRow: 7, trangThai: 'Đang giao', theSale: 'x', giaTriSauGiam: 1, ghiChu: 'abc', khachHang: 'K' };
+let r13 = run([other], { dt: dtB });
+ok(/BUOC 0: KHONG co dong Pos nao.*moi nhat toi 2026-11-25.*CHUA co tren Pos/.test(tom(r13)), 'Không có Pos → tóm tắt nêu ngày mới nhất + đơn chưa lên Pos');
+let r14 = run([Object.assign({}, other, { soDienThoai: '0922222222', ghiChu: '1163T11/2026', tien: 0, giaTriSauGiam: 2250000 })], { dt: dtB });
+ok(/BUOC 0b: Pos CO don mang ma Base nhung ghi SDT KHAC \(0922222222 dong 7/.test(tom(r14)), 'Pos có mã Base nhưng SĐT khác → BUOC 0b');
+ok(r14.byPhone['0393797463'].posByCode.length === 1, 'posByCode có 1 dòng');
 // MUTATION: bo kiem tra trang thai Pos / bo kiem tra Base biLoai / bo ghi 0 -> test phai bat
 const mut = (name, from, to, re, rows, opt) => { let r; try { r = run(rows, opt, s => s.replace(from, to)); } catch (e) { ok(true, 'mutation ' + name + ' → test bắt được (lỗi chạy)'); return; } ok(!re.test(txt(r)), 'mutation ' + name + ' → test bắt được'); };
 mut('bo trang thai Pos', 'biLoaiTrangThaiPos: _donHasExcludedStatus_(r.trangThai)', 'biLoaiTrangThaiPos: false', /trang thai Pos "Đã hoàn".*LOAI/, [Object.assign({}, base, { trangThai: 'Đã hoàn' })]);

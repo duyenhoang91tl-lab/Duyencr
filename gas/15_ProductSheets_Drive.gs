@@ -1027,6 +1027,10 @@ function traViSaoDonKhongVaoB_(phones, dateFrom, dateTo) {
   var posAll = readDonChiTiet_(), hiddenB = null, ovrErr = '';
   try { hiddenB = _donHiddenChecker_(); } catch (eH) { ovrErr = String(eH && eH.message || eH); }
   var wantedCodes = {}, anyCode = false;
+  // BUOC 0: sheet Pos co cap nhat toi ngay nao? (don Base 30/11 ma Pos moi nhat < 30/11 => dong bo cham, chua co don de tinh)
+  var newT = -1, newDay = '', newRow = 0;
+  posAll.forEach(function(r) { var d0 = parseVNDate_(r.ngayTaoDon), tt = d0 && d0.getTime ? d0.getTime() : null; if (tt !== null && tt > newT) { newT = tt; newDay = r.ngayTaoDon; newRow = r.posRow; } });
+  out.posInfo = { soDong: posAll.length, ngayMoiNhat: newDay || (posAll.length ? String(posAll[posAll.length - 1].ngayTaoDon) : ''), dongMoiNhat: newRow || (posAll.length ? posAll[posAll.length - 1].posRow : 0) };
   posAll.forEach(function(r) {
     var n = normPhone_(r.soDienThoai); if (!want[n]) return;
     var codes = _splitBhCodes_(_extractCounterCodes_(r.ghiChu)), dt = parseVNDate_(r.ngayTaoDon);
@@ -1051,6 +1055,17 @@ function traViSaoDonKhongVaoB_(phones, dateFrom, dateTo) {
   dt.forEach(function(r) {
     if (!want[r.soDienThoai]) return;
     out.byPhone[r.soDienThoai].baseByPhone.push({ ngay: r.ngayTao, trangThai: String(r.trangThai || ''), biLoai: _isExcludedOrderStatus_(r.trangThai), saleBan: String(r.saleBan || ''), giaTriDon: r.giaTriDon, kenh: r.kenhBan, ma: String(r.maBoDem || r.id || ''), phanLoai: String(r.phanLoai || '') });
+  });
+  // BUOC 0b: don Base cua SDT nay co ma bo dem X -> tim dong Pos co X trong ghi chu/ma bo dem (DU SDT KHAC hoac trong) de biet don Pos co ton tai nhung ghi SDT khac khong
+  var noYr = function(c) { return String(c || '').toUpperCase().replace(/\s+/g, '').replace(/\/\d{2,4}$/, ''); };
+  list.forEach(function(n) {
+    out.byPhone[n].posByCode = [];
+    var codes = {}; out.byPhone[n].baseByPhone.forEach(function(b) { var c = noYr(b.ma); if (c) codes[c] = b.ma; });
+    if (!Object.keys(codes).length) return;
+    posAll.forEach(function(r) {
+      var cs = _extractCounterCodes_(r.ghiChu).map(noYr); cs.push(noYr(r.maBoDem));
+      cs.forEach(function(c) { if (codes[c]) { out.byPhone[n].posByCode.push({ ma: codes[c], dong: r.posRow, sdtPos: r.soDienThoai || '(trong)', ngay: r.ngayTaoDon, the: r.theSale || '', tien: Number(r.giaTriSauGiam) || 0, trangThai: r.trangThai || '', khach: r.khachHang || '' }); } });
+    });
   });
   var idx = null;
   if (anyCode) { try { idx = _readBaseRowsByCounterCodes_(wantedCodes, false); } catch (eI) { out.baseCodeErr = String(eI && eI.message || eI); } }
@@ -1093,6 +1108,10 @@ function traViSaoDonKhongVaoB_(phones, dateFrom, dateTo) {
       if (o.quayRatio !== 1) why.push('[BUOC 6] nguon cua hang -> sale chi nhan ' + o.quayRatio * 100 + '% (phan con lai la cua quay)');
       k.push('Pos dong ' + o.dong + ' ' + o.ngay + ' | nguon=' + o.nguon + ' | the=' + (o.the || '(trong)') + ' | tien=' + o.tienDocDuoc + ' | TT Pos=' + (o.trangThaiPos || '(trong)') + ' | ghi chu=' + (o.ghiChu || '(trong)') + (why.length ? '\n    => ' + why.join('; ') : ''));
     });
+    if (!d.posRows.length) {
+      k.push('SHEET POS: ' + out.posInfo.soDong + ' dong, don MOI NHAT ' + out.posInfo.ngayMoiNhat + ' (dong ' + out.posInfo.dongMoiNhat + ').');
+      (d.posByCode || []).forEach(function(r) { k.push('POS CO MA ' + r.ma + ' NHUNG SDT KHAC: dong ' + r.dong + ' | SDT Pos=' + r.sdtPos + ' | ' + r.ngay + ' | khach=' + r.khach + ' | the=' + r.the + ' | tien=' + r.tien + ' | TT=' + r.trangThai); });
+    }
     if (d.posRows.length && !inB) k.push('=> KHONG co don nao cua SDT nay trong ket qua B (bi loai o 1 trong cac buoc tren, hoac bi loai vi don goc Base That bai / ghep Base).');
     d.inB.forEach(function(o) { k.push('TRONG B: ' + o.ngay + ' tinh=' + o.giaTriTinh + ' (Pos=' + o.giaTriPos + ') | the=' + o.the + (o.chiaCho ? ' | chia: ' + o.chiaCho : '') + (o.ghepBase ? ' | Base: ' + o.ghepBase : '') + (o.dieuChinh ? ' | ' + o.dieuChinh : '') + (o.saleRatio !== 1 ? ' | saleRatio=' + o.saleRatio : '')); });
     d.baseByPhone.forEach(function(r) { k.push('BASE theo SDT: ' + r.ngay + ' | ' + r.trangThai + (r.biLoai ? ' (LOAI)' : '') + ' | ' + r.giaTriDon + 'd | sale=' + (r.saleBan || '(trong)') + ' | ' + r.kenh + ' | ma=' + r.ma); });
@@ -1111,7 +1130,10 @@ function traViSaoDonKhongVaoB_(phones, dateFrom, dateTo) {
     else if (d.baseByCode.some(function(r) { return r.biLoai; })) tom.push('BUOC 2: co don Base khop ma bi "That bai" (xem chi tiet)');
     if (d.baseByCode.some(function(r) { return !r.biLoai && r.giaTriDon === 0; })) tom.push('BUOC 3: don Base khop ma co tien 0d -> ghep Base ra 0');
     if (d.acct.some(function(r) { return r.ghi0; })) tom.push('BUOC 4: ' + d.acct.filter(function(r) { return r.ghi0; })[0].nguon + ' GHI TONG 0 -> don bi bo');
-    if (!d.posRows.length) tom.push('BUOC 0: KHONG co dong Pos nao voi SDT nay');
+    if (!d.posRows.length) {
+      if ((d.posByCode || []).length) tom.push('BUOC 0b: Pos CO don mang ma Base nhung ghi SDT KHAC (' + d.posByCode.map(function(r) { return r.sdtPos + ' dong ' + r.dong + ' tien ' + r.tien; }).join('; ') + ') -> sua SDT tren Pos');
+      else tom.push('BUOC 0: KHONG co dong Pos nao (theo SDT lan theo ma Base). Sheet Pos moi nhat toi ' + out.posInfo.ngayMoiNhat + (d.baseByPhone.length ? '; Base co don ' + d.baseByPhone.map(function(b) { return b.ngay + ' ' + b.trangThai; }).join(', ') + ' => don CHUA co tren Pos (chua len don / dong bo cham)' : ''));
+    }
     if (inB) tom.push('DON CO TRONG B: ' + d.inB.map(function(o) { return o.giaTriTinh + 'd chia ' + (o.chiaCho || o.the); }).join(' ; '));
     else if (d.posRows.length && !tom.length) tom.push('KHONG thay buoc nao ro rang loai don nhung don khong co trong B (xem chi tiet)');
     d.tomTat = tom;

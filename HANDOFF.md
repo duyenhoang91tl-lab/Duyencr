@@ -1,3 +1,8 @@
+## 2026-12-01 18:xx (phiên Claude — XEM THỬ `xemGhiQuayKeToan` 01/11→01/12: SẠCH, CHỜ DUYÊN GHI THẬT)
+- 📋 Log xem thử Duyên gửi: "CHỈ XEM, CHƯA GHI" 10 đơn (mỗi đơn 2 dòng quầy+sale) vào tab QUẦY T11 (M47868, M48375, M48556, M48625, M48677, M48676, M48923, M48902, M49015, M49014), KHÔNG có cảnh báo ⚠. Mình kiểm tay 10/10 đơn: dòng Sale = đúng 30% tổng đơn, dòng Quầy = 70% (vd M49015 22.403.500 + 9.601.500 = 32.005.000). 2 cặp cùng SĐT (0972269139, 0392200158) là 2 đơn Pos khác mã nên ghi riêng đúng.
+- ℹ️ "(?)" cạnh số tiền Quầy = tên nhân viên cửa hàng TRỐNG, không phải lỗi: cột Q «Nhân viên CH lên đơn» chỉ có giá trị ở 1/105 dòng trang tính cửa hàng (log "Cột NV cửa hàng đang đọc"). Dòng quầy sẽ ghi với ô nhân viên rỗng; muốn có tên thì cửa hàng điền cột Q rồi chạy lại.
+- ➡️ VIỆC KẾ TIẾP (Duyên): Apps Script chạy `ghiQuayKeToan` (ghi thật; chạy 2 lần liên tiếp phải không ghi thêm — kiểm bằng chạy lại `xemGhiQuayKeToan` thấy 0 đơn). Sau đó quay lại đối soát T10 (nút 🧾 trong Báo cáo B) và gửi số CRM thiếu/KT thiếu/lệch.
+
 ## 2026-12-01 (phiên Claude — SALE QUA CỬA HÀNG: NHÃN "ĐÃ TÍNH Ở DÒNG N" — BƯỚC 4 WEB) — XONG (web, Ctrl+F5)
 - ✅ Bảng L, Excel L chi tiết và ô "Dò SĐT" hiện "đã tính ở dòng N" thay vì "+0" khi đơn đã được chia ở dòng khác (js/11, js/63; version 20261201m). 🧪 tools/test-store-chia-1-lan.js thêm 3 ca.
 ## 2026-12-01 (phiên Claude — `orgOverview` 524: BƯỚC 3 = `skipCloseRate` CỦA BÁO CÁO B THẬT SỰ BỎ QUA PANCAKE)
@@ -220,6 +225,11 @@
 - ✅ ĐÃ XONG: `teamBonusDoGet_` bọc riêng `teamBonusReport` trong `_rptMemoRun_` (gợi ý phạt / ghi nhật ký phạt giữ cũ). Lượt đọc 40 → 8 (dữ liệu giả), kết quả JSON y hệt; kiểm trong `tools/test-report-speed.js` (thử phá 2 chỗ đều đỏ); tools/test-*.js không thêm lỗi.
 - ĐANG LÀM: bước 2/3 — giữ dòng PancakeStats theo request (hiện hết hạn sau 5 s nên bị đọc lại giữa các tuần).
 - ➡️ BƯỚC KẾ TIẾP: bước 2, rồi bước 3 (hàm đo `xemThoiGianTeamBonus` / `xemThoiGianKpiSale` chạy giống đường web).
+
+## 2026-12-01 (phiên Claude — SỐ THẬT 2 SĐT: KHÔNG CÓ DÒNG POS) — BƯỚC 0/0b THÊM VÀO `xemViSaoDonKhongVaoB` (GAS tự deploy), CHỜ LOG
+- SỐ THẬT Duyên gửi (log): 0964464138 (3.700k) và 0947561909 (2.250k) → `BUOC 0: KHONG co dong Pos nao voi SDT nay`; Base có đơn 30/11 (17:57 và 23:16), trạng thái "Đang xử lý" (KHÔNG bị loại), sale thuongBT, Page HT3, mã 1163T11/2026, 1178T11/2026. => Báo cáo B chỉ đọc sheet \"dữ liệu đơn\" (Pos) nên KHÔNG có gì để tính: lỗi nằm TRƯỚC bước loại/ghép, không phải ở logic doanh thu. (2 SĐT còn lại 0393797463, 0379629689 chưa thấy log.)
+- NGHI: đơn chưa lên Pos / đồng bộ Pos→sheet chậm, hoặc đơn Pos ghi SĐT khác. Hàm giờ in thêm: `SHEET POS: n dòng, đơn MỚI NHẤT <ngày>` (nếu mới nhất < 30/11 ⇒ đồng bộ chậm) và `POS CO MA … NHUNG SDT KHAC` (tìm theo mã Base trong ghi chú, bỏ qua SĐT) → tóm tắt BUOC 0 / 0b. Test +3 ca.
+- ➡️ CHỜ Duyên: chạy lại `xemViSaoDonKhongVaoB` (sau deploy-gas xanh), gửi dòng `KET LUAN:` của cả 4 SĐT.
 
 ## 2026-12-01 (phiên Claude — SỰ CỐ: commit 16788581 XOÁ NHẦM 12 HÀM + LOG DỄ ĐỌC HƠN CHO `xemViSaoDonKhongVaoB`) — XONG (GAS tự deploy), CHỜ SỐ THẬT
 - SỰ CỐ: commit `16788581` (phiên "orgOverview đo tháng trước") làm trên `gas_v13.js` cũ nên XOÁ 255 dòng: `xemThoiGianStoreCase`, `traDonChiaQuayTheoSdt_`, `xemDonChiaQuayTheoSdt`, `traViSaoDonKhongVaoB_`, `xemViSaoDonKhongVaoB`, `xemThoiGianBaoCaoB`, `xemThoiGianBaoCaoBLoc`, `xemThoiGianKpiSale`, `xemThoiGianKpiPancake`, `xemThoiGianTeamBonus`, `xemThoiGianTyLeChot`, `kiemTraNhipTim`. KHÔNG force-push/rebase: đã KHÔI PHỤC bằng commit mới (chép 12 hàm từ `16788581^`, giữ nguyên `_orgTimeRun_`/`xemThoiGianOrgOverview*` của phiên đó). Phiên khác: trước khi sửa gas_v13.js phải `git fetch` + merge để có bản mới nhất.
