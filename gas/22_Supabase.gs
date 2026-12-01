@@ -2697,4 +2697,20 @@ function _acctQuayLog_(r) {
 // Cho Apps Script Editor: xem truoc roi moi ghi that.
 function xemGhiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: true }); _acctQuayLog_(r); return r; }
 function ghiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: false }); _acctQuayLog_(r); return r; }
+// TU DONG (Duyen 01/12: "bat chay roi thi sau cu tu dong ghi"): NGUYEN NHAN GOC truoc day khong tu chay = chi co ham chay TAY (xem/ghiQuayKeToan), CHUA co trigger.
+// Trigger moi gio chay ghiDonChiaQuayKeToan_ that. Khoang ngay mac dinh = dau thang truoc -> hom nay nen sang thang 12 tu ghi vao tab "QUẦY T12" (tab phai co san; chua co thi bo qua + log, khong tu tao).
+// An toan giu nguyen tu ham ghi: chi don chua-ghi co dung 1 ma bo dem, doc lai tab luc ghi nen khong ghi trung, toi da 40 don/luot, co khoa script.
+function ghiQuayTuDongTick_() {
+  var r = ghiDonChiaQuayKeToan_({ dryRun: false });
+  if (r && (r.written > 0 || r.error || r.ok === false)) _acctQuayLog_(r);   // luot khong co gi thi im, tranh day log
+  return r;
+}
+function _ghiQuayTriggers_() { return ScriptApp.getProjectTriggers().filter(function(t) { return t.getHandlerFunction() === 'ghiQuayTuDongTick_'; }); }
+function caiTriggerGhiQuayTuDong() {   // chay 1 lan trong Editor (cap quyen); goi lai khong tao trigger thu 2
+  var have = _ghiQuayTriggers_();
+  if (!have.length) ScriptApp.newTrigger('ghiQuayTuDongTick_').timeBased().everyHours(1).create();
+  Logger.log(have.length ? 'Trigger ghi quầy tự động ĐÃ có (' + have.length + ') — không tạo thêm.' : 'Đã cài trigger ghi quầy tự động mỗi giờ.');
+}
+function goTriggerGhiQuayTuDong() { var h = _ghiQuayTriggers_(); h.forEach(function(t) { ScriptApp.deleteTrigger(t); }); Logger.log('Đã gỡ ' + h.length + ' trigger ghi quầy tự động.'); }
+function kiemTraGhiQuayTuDong() { var h = _ghiQuayTriggers_(); Logger.log(h.length ? 'ĐANG BẬT tự động ghi quầy (' + h.length + ' trigger, mỗi giờ).' : 'CHƯA bật tự động — chạy caiTriggerGhiQuayTuDong 1 lần.'); return h.length; }
 

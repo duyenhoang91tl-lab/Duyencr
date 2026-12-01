@@ -1,3 +1,10 @@
+## 2026-12-01 (phiên Claude — TRIGGER TỰ ĐỘNG GHI QUẦY; onl T11 CHƯA LÀM) — BƯỚC 2/2 XONG phần trigger (GAS tự deploy; CHƯA ai bật trigger)
+- DUYÊN HỎI: (a) kiểm tab "onl T11", đơn 1 Pos tách 2 Base mà KT thiếu thì bổ sung, note "update đơn chia tỷ lệ là được nhé!"; (b) hàm ghi tự động đơn chia quầy/onl "bật rồi" thì sau tự ghi chứ, sang T12 là "onl t12"/"quầy t12".
+- SỰ THẬT (đọc code): trước phiên này CHƯA có trigger nào cho ghi quầy — chỉ có `xemGhiQuayKeToan`/`ghiQuayKeToan` chạy TAY. CRM chỉ ĐỌC tab "onl T<n>" (`_loadAcctSplit_`), CHƯA có hàm GHI vào tab onl.
+- ✅ `ghiQuayTuDongTick_` + `caiTriggerGhiQuayTuDong` (mỗi giờ, gọi lại không tạo trigger thứ 2) / `goTriggerGhiQuayTuDong` / `kiemTraGhiQuayTuDong`. Khoảng ngày mặc định = đầu tháng trước → hôm nay nên sang T12 tự ghi vào "QUẦY T12" (tab phải CÓ SẴN). 🧪 `tools/test-acct-quay-trigger.js` (mutation đổi everyHours → đỏ).
+- ⚠ Mình KHÔNG mở được Google Sheet từ môi trường này (chặn mạng) nên chưa đọc tab onl T11.
+- ➡️ VIỆC KẾ TIẾP: (1) Duyên chạy `kiemTraGhiQuayTuDong`; chưa bật thì sau khi `ghiQuayKeToan` thật cho kết quả đúng → chạy `caiTriggerGhiQuayTuDong` 1 lần. (2) Ghi onl: cần Duyên gửi ảnh 1 đơn mẫu "1 Pos tách 2 Base" + dòng đúng KT đã ghi, và chốt quy tắc (cột Tỷ lệ, tên Sale) → mình làm `xemGhiOnlKeToan` (chỉ xem) trước rồi mới ghi; note cố định "update đơn chia tỷ lệ là được nhé!". (3) Tab "onl T12" phải KT tạo sẵn.
+
 ## 2026-12-01 (phiên Claude — GHI QUẦY: VẪN GHI CẶP DÒNG, NV CỬA HÀNG TRỐNG ĐỂ KẾ TOÁN ĐIỀN) — GAS tự deploy; CHƯA ghi thật
 - DUYÊN làm rõ: vẫn điền mọi thông tin có, CHỈ thiếu tên NV quầy thì để trống cho kế toán điền; dòng Quầy vẫn có doanh thu 70%. (Bản 305d4535 chỉ ghi dòng Sale là hiểu sai → đã revert.)
 - ✅ Mỗi đơn = 2 dòng: `Quầy Hào Nam | NV CH (trống nếu thiếu) | 70% | …` + `Kênh Sale | Sale | 30%`. Bỏ cảnh báo "thiếu NV cửa hàng" (không còn là lỗi). Giữ dòng log chẩn đoán cột NV CH. Test ghi quầy/store-acct xanh, split khớp 100%.
