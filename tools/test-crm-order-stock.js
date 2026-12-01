@@ -26,7 +26,8 @@ const list = (p) => J(ctx.crmOrderDoGet_('crmOrders', Object.assign({ token: 't'
 const base = { phone: '0943028399', custName: 'Đỗ hằng', source: 'Online', warehouse: 'KHO ONLINE', saleName: 'linhTT1997', tags: ['linhTT1997'], items: [{ code: 'DTTT-CT-TYPE B', name: 'DÂY TREO THÂN TÀI NGỌC CẨM THẠCH TYPE B', qty: 1, price: 990000, discType: 'pct', discValue: 10 }], shipFee: 40000, paid: 300000 };
 
 
-const st = (orderId, status, note) => J(ctx.crmOrderDoPost_('crmOrderStatus', { token: 't', orderId, status, note }));
+// 'Đã xác nhận' = DUYỆT đơn (1/12): chỉ người duyệt/admin — test này bấm duyệt bằng admin rồi trả lại tài khoản đang thử.
+const st = (orderId, status, note) => { const keep = tokenUser; if (status === 'Đã xác nhận') tokenUser = { role: 'admin', username: 'admin' }; const r = J(ctx.crmOrderDoPost_('crmOrderStatus', { token: 't', orderId, status, note })); tokenUser = keep; return r; };
 const get = id => list().orders.find(o => o.orderId === id);
 const retry = id => J(ctx.crmOrderDoPost_('crmOrderStockRetry', { token: 't', orderId: id }));
 function seed(name, headers, rows) { const sh = ctx.getSheet_(name, headers); rows.forEach(r => sh.getRange(sh.getLastRow() + 1, 1, 1, r.length).setValues([r])); return sh; }
