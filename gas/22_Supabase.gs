@@ -388,7 +388,7 @@ function sbQuyenWorkerGhi() { Logger.log(JSON.stringify(sbPublishAcl_())); }
 
 // Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
 var SB_HEARTBEAT_MINUTES_ = 5;
-function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } try { orgOverviewWarm_(false); } catch (eW) { Logger.log('orgOverviewWarm loi: ' + eW); } }
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } try { orgOverviewWarm_(false); } catch (eW) { Logger.log('orgOverviewWarm loi: ' + eW); } try { reportsWarmTick_(false); } catch (eW2) { Logger.log('reportsWarm loi: ' + eW2); } }
 function installSbHeartbeatTrigger_() {
   var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
   if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';

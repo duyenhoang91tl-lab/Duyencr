@@ -1,6 +1,6 @@
 // useCache===true CHI cho duong XEM (bam Loc/doi bao cao: _srApply, _srSetSub) -> duoc dung bo nho dem 60s cua _srFetch (js/10).
 // Moi duong GHI (luu/xoa chia tay, doi cong tat, chot thang...) goi _srLoad() KHONG tham so => xoa cache va lay so moi, nen khong bao gio thay so cu sau khi vua sua.
-async function _srLoad(useCache){
+async function _srLoadInner_(useCache){
   var UC = (useCache === true);
   if (!UC && typeof _srCacheClear_ === 'function') _srCacheClear_();
   if (_srState.sub === 'H'){
@@ -162,12 +162,13 @@ async function _srLoad(useCache){
     // THUONG tinh theo DON GOC + NGAY LEN DON TREN BASE (co don Pos): keo Pos den hon (_srGPosTo_) roi loc theo baseNgayTao trong khoang loc (js/12 _srGFilterByBaseDate_)
     // Duyen 26/11/2026: "bao cao G load mai ko ra". G keo salesReportB them 30 ngay Pos (khoang dai hon B/E nen KHONG dung chung cache) va B ngay cang nang -> hay vuot 55s mac dinh.
     // Nay: cho toi 150s (GAS cache ket qua 120s nen bam lai la ra ngay) + moi buoc xu ly bao loi RA MAN HINH thay vi nem loi lam trang ket o 'Dang tai'.
-    var dPosG = null;
+    var dPosG = null, _tG0 = Date.now(), _tG1 = 0;
     try {
       dPosG = await _srFetch('salesReportB', {
         dateFrom: _srState.gDateFrom, dateTo: _srGPosTo_(_srState.gDateTo),
         sale: (_srState.gSale||[]).join(',')
       }, UC, 150000);
+      _tG1 = Date.now();
       _srRegisterIdentity_(dPosG);
       if (dPosG && dPosG.orders) dPosG.orders = dPosG.orders.map(function(o){ return Object.assign({}, o, { saleBan: (o.saleBanValid !== undefined ? o.saleBanValid : o.theSale), giaTriDon: o.giaTriSauGiam, ngayTao: o.ngayTaoDon }); });
       if (dPosG && dPosG.orders){
@@ -178,9 +179,22 @@ async function _srLoad(useCache){
       dPosG = null; _srState.lastFetchError = 'Báo cáo G lỗi khi xử lý dữ liệu: ' + (eG && eG.message || eG);
     }
     _srState.dataG = dPosG;
+    _srState.gTiming = { fetchMs: (_tG1 || Date.now()) - _tG0, prepMs: _tG1 ? Date.now() - _tG1 : 0 };   // hiện ở cuối báo cáo G (⏱)
   }
   _srState.loading = false;
   renderSalesReportTab();
+}
+
+// Vỏ an toàn (Duyên 30/11 "báo cáo B/F/G quay tít"): _srLoadInner_ bật loading rồi mới tải; nếu BẤT KỲ bước nào nén lỗi (parse, tính phía trình duyệt...) thì cờ loading kẹt = quay mãi.
+// Nay mọi lỗi đều tắt loading + hiện thông báo lỗi ra màn hình (nút Lọc/Thử lại vẫn dùng được).
+async function _srLoad(useCache){
+  try { await _srLoadInner_(useCache); }
+  catch (e) {
+    _srState.loading = false;
+    _srState.lastFetchError = 'Báo cáo gặp lỗi khi xử lý dữ liệu: ' + (e && e.message || e) + ' — bấm Lọc để thử lại, nếu vẫn lỗi hãy gửi ảnh màn hình này.';
+    try { console.error('[srLoad]', e && e.stack ? e.stack : e); } catch (e1) {}
+    try { renderSalesReportTab(); } catch (e2) {}
+  }
 }
 
 // Gom TOÀN BỘ báo cáo con (A–L, Nhập dữ liệu) vào 1 ô chọn duy nhất cho gọn màn hình (thay dải ~11 nút).

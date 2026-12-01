@@ -1375,6 +1375,29 @@ async function _srFetchText_(url, cacheKey, useCache, timeoutMs){
   return job;
 }
 // timeoutMs (tuy chon): bao cao NANG (G goi salesReportB keo them 30 ngay Pos) can cho lau hon mac dinh 55s; GAS toi da 6 phut va CACHE ket qua 120s nen cho them la dung.
+var _SR_STALE_ACTIONS_ = { salesReportB: 1, saleKpiReport: 1 };
+var _srBgBusy_ = {};
+// CAP NHAT NEN sau khi da hien ban cu: goi lai voi refresh=1 (co the 50-100 s). So moi ve -> luu cache trinh duyet roi ve lai bao cao dang xem.
+// Bi cat (524) / mat mang / qua 150 s: IM LANG, cho ~70 s roi hoi lai KHONG refresh (may chu da tinh xong va luu cache). Khong bao loi cho nguoi dung.
+function _srBgRefresh_(action, params, cacheKey, url, ageMin){
+  if (!url || _srBgBusy_[url]) return;
+  _srBgBusy_[url] = true;
+  try { if (typeof toast === 'function') toast('Đang hiện số liệu cách đây ' + (ageMin === null || ageMin === undefined ? '?' : ageMin) + ' phút — đang cập nhật…'); } catch (eT) {}
+  var ask = function(refresh){
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null, timer = ac ? setTimeout(function(){ ac.abort(); }, 150000) : null;
+    return fetch(url + (refresh ? '&refresh=1' : ''), { redirect: 'follow', signal: ac ? ac.signal : undefined })
+      .then(function(r){ return r.text(); })
+      .then(function(t){ if (timer) clearTimeout(timer); var o = JSON.parse(t); if (!o || typeof o !== 'object' || o.error || o.stale) throw new Error('chua co so moi'); return t; }, function(e){ if (timer) clearTimeout(timer); throw e; });
+  };
+  var apply = function(t){
+    if (cacheKey) _srCachePut_(cacheKey, t);
+    if (typeof _srState !== 'undefined' && _srState.sub && _srState.sub !== 'H' && !_srState.loading && typeof _srLoad === 'function') { try { _srLoad(true); } catch (eL) {} }
+  };
+  ask(true).then(apply)
+    .catch(function(){ return new Promise(function(res){ setTimeout(res, 70000); }).then(function(){ return ask(false); }).then(apply); })
+    .catch(function(){ /* im lang: so cu van dung duoc */ })
+    .then(function(){ delete _srBgBusy_[url]; });
+}
 async function _srFetch(action, params, useCache, timeoutMs){
   if (!gsUrl) return null;
   _srState.lastFetchError = '';
@@ -1400,6 +1423,8 @@ async function _srFetch(action, params, useCache, timeoutMs){
         return null;
       }
       if (cacheable && !got.cached && _obj && typeof _obj === 'object' && !_obj.error) _srCachePut_(cacheKey, txt);
+      // May chu tra NGAY ban gan nhat (stale) thay vi bat cho doi tinh lai (B/F/G de bi 55 s/lỗi): hien ngay + tu cap nhat nen.
+      if (_obj && _obj.stale === true && _SR_STALE_ACTIONS_[action] && !(params && params.refresh)) { try { _srBgRefresh_(action, params, cacheKey, url, _obj.staleAgeMin); } catch (eBg) {} }
       return _obj;
     } catch (eParse) {
       // GAS thuong tra ve 1 trang HTML loi (vd "Exceeded maximum execution time") thay vi JSON
