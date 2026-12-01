@@ -20453,6 +20453,118 @@ function goTriggerGhiQuayTuDong() { var h = _ghiQuayTriggers_(); h.forEach(funct
 function kiemTraGhiQuayTuDong() { var h = _ghiQuayTriggers_(); Logger.log(h.length ? 'ĐANG BẬT tự động ghi quầy (' + h.length + ' trigger, mỗi giờ).' : 'CHƯA bật tự động — chạy caiTriggerGhiQuayTuDong 1 lần.'); return h.length; }
 
 // ═══════════════════════════════════════════════════════════════
+//  GHI DON CHIA ONLINE VAO TAB "onl T<thang>" CUA FILE KE TOAN (Duyen 01/12: "CRM check neu ke toan tinh thieu cac don Pos tu ma 2 don Base thi no se ghi vao")
+//  NGUYEN NHAN GOC: don Pos gop nhieu don Base (ghi chu "453T11 + 579T11/2026 + BH141T11/2026/15318") ma ke toan quen ghi vao tab onl thi CRM chi tu ghep Base
+//  (dieuChinh='base'), file ke toan van thieu — CRM chua co ham ghi vao tab onl. Cach ghi (theo anh tab onl T11): MOI DON BASE = 1 DONG: Kenh | Sale ban tren Base | gia tri don Base (cot coc) |
+//  Ma bo dem = CHUOI MA cua ca don Pos (nhu ke toan gop 1 o). Ghi chu co dinh: "update đơn chia tỷ lệ là được nhé!". AN TOAN nhu ghi quay: dryRun mac dinh TRUE, tab onl phai co san,
+//  doc lai tab luc ghi (ma da co o bat ky tab onl/quay -> bo qua, khong ghi trung), chi don co >= 2 don Base con tinh va du kenh/sale/gia tri, toi da 40 don/luot.
+//  Chay trong Editor: xemGhiOnlKeToan (chi xem) -> ghiOnlKeToan (ghi that).
+// ═══════════════════════════════════════════════════════════════
+var ACCT_ONL_NOTE_ = 'update đơn chia tỷ lệ là được nhé!';
+function _acctOnlTabMonth_(name) {
+  var m = /^onl\s*t\s*(\d{1,2})\b/.exec(_stripVN_(String(name == null ? '' : name)).trim());
+  return m ? parseInt(m[1], 10) : 0;
+}
+// HAM THUAN (de test): orders = rb.orders cua buildSalesReportB_; tabs = { <thang>: { name, codes, noYear } }; known = { codes, noYear } gop moi tab da doc.
+function _acctOnlPlan_(orders, tabs, known, opts) {
+  opts = opts || {}; known = known || { codes: {}, noYear: {} };
+  var out = { items: [], skipped: [] }, seen = {}, max = opts.max > 0 ? opts.max : ACCT_QUAY_MAX_PER_RUN_;
+  (orders || []).slice().sort(function(a, b) { var x = _splitDmy_(a.ngayTaoDon).ymd, y = _splitDmy_(b.ngayTaoDon).ymd; return x < y ? -1 : x > y ? 1 : 0; }).forEach(function(o) {
+    if (o.dieuChinh !== 'base') return;   // don da co dong ke toan ('acct') hoac khong ghep Base: khong phai ca can ghi
+    var live = (o.ghepBase || []).filter(function(b) { return b && b.tinh; });
+    if (live.length < 2) return;           // 1 don Base: khong phai ca "1 Pos tach nhieu Base"
+    var codes = (o.ghepCodes || []).filter(Boolean), d = _splitDmy_(o.ngayTaoDon), mo = parseInt(d.month.substring(0, 2), 10);
+    var tag = (codes.join(' + ') || o.soDienThoai || '?') + ' (' + (d.ymd || '?') + ')';
+    function skip(why) { out.skipped.push({ code: codes.join(' + '), phone: String(o.soDienThoai || ''), ymd: d.ymd, why: why }); }
+    if (!codes.length) return skip('không có mã bộ đếm');
+    var tab = tabs[mo];
+    if (!tab) return skip('chưa có tab "onl T' + mo + '" trong file kế toán');
+    var dup = codes.filter(function(c) { return _counterCodeHasYear_(c) ? known.codes[c] : known.noYear[_acctCodeNoYear_(c)]; });
+    if (dup.length) return skip('mã đã có trong file kế toán (' + dup.join(', ') + ')');
+    var key = codes.slice().sort().join('|'); if (seen[key]) return skip('trùng bộ mã trong cùng lượt');
+    var rows = [], warn = [];
+    for (var i = 0; i < live.length; i++) {
+      var b = live[i], sale = String(b.saleBan || '').split(',').map(function(x) { return x.trim(); }).filter(function(x) { return x && !_isNumericTag_(x); }).join(', '), gt = Math.round(Number(b.giaTri) || 0);
+      if (!(gt > 0)) return skip('đơn Base ' + (b.ma || '?') + ' giá trị = 0');
+      if (!sale) return skip('đơn Base ' + (b.ma || '?') + ' chưa có Sale');
+      if (!String(b.kenh || '').trim()) warn.push('đơn Base ' + (b.ma || '?') + ' thiếu Kênh — để trống');
+      rows.push({ kenh: String(b.kenh || '').trim(), sale: sale, tong: gt });
+    }
+    if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
+    seen[key] = true;
+    out.items.push({ codes: codes, codeText: codes.join(' + '), ymd: d.ymd, month: mo, tab: tab.name, phone: String(o.soDienThoai || ''), warn: warn, tag: tag, rows: rows });
+  });
+  return out;
+}
+function ghiDonChiaOnlKeToan_(opts) {
+  opts = opts || {};
+  var dry = !(opts.dryRun === false || opts.dryRun === 'false');
+  var now = new Date(), today = _vnYmd_(now), tp = today.split('-');
+  var pm = new Date(Date.UTC(+tp[0], +tp[1] - 2, 1));
+  var from = _dateStrToVnYmd_(opts.dateFrom) || (pm.getUTCFullYear() + '-' + String(pm.getUTCMonth() + 1).padStart(2, '0') + '-01'), to = _dateStrToVnYmd_(opts.dateTo) || today;
+  var res = { ok: true, dryRun: dry, dateFrom: from, dateTo: to, written: 0, items: [], skipped: [], tabs: [] };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Đang có lượt ghi khác — thử lại sau ít phút.' };
+  try {
+    var ss;
+    try { ss = SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_); }
+    catch (eO) { return { ok: false, error: 'Không mở được file kế toán (' + String(eO && eO.message || eO) + ') — tài khoản chạy Apps Script cần quyền CHỈNH SỬA file này.' }; }
+    var tabs = {}, shByMonth = {}, known = { codes: {}, noYear: {} };
+    ss.getSheets().forEach(function(sh) {
+      var nm = _acctShName_(sh), mo = _acctOnlTabMonth_(nm), isQ = _acctQuayTabMonth_(nm) > 0;
+      if (!mo && !isQ) return;
+      var info = _acctQuayReadTab_(sh.getDataRange().getValues());   // doc TRUC TIEP (khong cache) ngay luc ghi
+      info.name = nm;
+      if (mo) res.tabs.push({ name: nm, ok: info.ok, err: info.err || '', lastRow: info.lastRow || 0 });
+      if (!info.ok) return;
+      Object.keys(info.codes).forEach(function(c) { known.codes[c] = true; }); Object.keys(info.noYear).forEach(function(c) { known.noYear[c] = true; });
+      if (mo) { tabs[mo] = info; shByMonth[mo] = sh; }
+    });
+    var rb = buildSalesReportB_(_splitFilters_(from, to, []));
+    if (!rb || rb.error) { res.ok = false; res.error = (rb && rb.error) || 'Không lấy được Báo cáo B'; return res; }
+    var plan = _acctOnlPlan_(rb.orders || [], tabs, known, { max: opts.max });
+    res.skipped = plan.skipped; res.items = plan.items;
+    if (dry || !plan.items.length) return res;
+    var stamp = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
+    var byMonth = {};
+    plan.items.forEach(function(it) { (byMonth[it.month] = byMonth[it.month] || []).push(it); });
+    Object.keys(byMonth).forEach(function(mk) {
+      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = 0, stt = info.nextStt;
+      items.forEach(function(it) { n += it.rows.length; });
+      var r0 = info.lastRow + 1, width = Math.max.apply(null, Object.keys(c).map(function(k) { return c[k]; })) + 1;
+      if (info.lastRow > info.hi + 1) { try { sh.getRange(info.lastRow, 1, 1, width).copyTo(sh.getRange(r0, 1, n, width), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {} }
+      var blocks = { stt: [], kenh: [], sale: [], tong: [], sdt: [], code: [], note: [] };
+      items.forEach(function(it) {
+        it.rows.forEach(function(rw) {
+          blocks.stt.push([info.hasStt ? stt++ : '']); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.tong.push([rw.tong]);
+          blocks.sdt.push([normPhone_(it.phone)]); blocks.code.push([it.codeText]); blocks.note.push([ACCT_ONL_NOTE_]);
+        });
+      });
+      Object.keys(blocks).forEach(function(k) {
+        if (c[k] === undefined || k === 'coc') return;
+        if (k === 'stt' && !info.hasStt) return;
+        var rg = sh.getRange(r0, (k === 'tong' ? c.money : c[k]) + 1, n, 1);
+        if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
+        rg.setValues(blocks[k]);
+      });
+      if (c.note === undefined) { var ro = r0; items.forEach(function(it) { try { sh.getRange(ro, c.code + 1).setNote(ACCT_ONL_NOTE_ + ' (CRM tự ghi ' + stamp + ')'); } catch (eN) {} ro += it.rows.length; }); }   // tab khong co cot Note: ghi chu vao o Ma bo dem dong dau cua tung don
+      res.written += items.length;
+    });
+    try { CacheService.getScriptCache().removeAll(['acct_codes_v5_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}
+    return res;
+  } finally { lock.releaseLock(); }
+}
+function _acctOnlLog_(r) {
+  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn Pos (mỗi đơn Base 1 dòng)');
+  (r.tabs || []).forEach(function(t) { Logger.log('Tab ' + t.name + ': ' + (t.ok ? 'ok, dòng dữ liệu cuối = ' + t.lastRow : 'KHÔNG DÙNG ĐƯỢC — ' + t.err)); });
+  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.codeText + ' | SĐT ' + it.phone + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); it.rows.forEach(function(rw) { Logger.log('       - ' + (rw.kenh || '?') + ' | ' + rw.sale + ' | ' + rw.tong); }); });
+  (r.skipped || []).forEach(function(s) { Logger.log('  - bỏ qua ' + (s.code || s.phone) + ' (' + s.ymd + '): ' + s.why); });
+  if (r.error) Logger.log('LỖI: ' + r.error);
+}
+function xemGhiOnlKeToan() { var r = ghiDonChiaOnlKeToan_({ dryRun: true }); _acctOnlLog_(r); return r; }
+function ghiOnlKeToan() { var r = ghiDonChiaOnlKeToan_({ dryRun: false }); _acctOnlLog_(r); return r; }
+
+// ═══════════════════════════════════════════════════════════════
 //  NHAC VIEC HOM NAY cho CS (yeu cau Duyen 2026-10-11) — buoc 1: DON KET O 1 GIAI DOAN BASE QUA 24 GIO.
 //  Quy trinh Base: Tiep nhan don -> Tao don POS -> Phan loai don -> Phong san xuat -> Kho thanh pham -> Dong hang.
 //  NGUYEN NHAN GOC can sheet theo doi rieng: "DT TỔNG " chi co giai doan HIEN TAI (cot G), KHONG co gio vao giai doan
