@@ -27,16 +27,61 @@ function _gsShare_(r) { try { return (r && typeof r.clone === 'function') ? r.cl
 var _gsSetQ = {};
 function _gsSetParse_(url, o) {
   try {
-    if (o && (o.signal || o._noBatch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
+    if (o && (o.signal || o._noBatch || o._noPrefetch || o._noFb || o.body || o.cache || (o.method && String(o.method).toUpperCase() !== 'GET'))) return null;
     var m = url.match(/^([^?#]*)\?([^#]*)$/); if (!m) return null;
-    var key = null, act = null, other = [], ps = m[2].split('&');
+    var key = null, keysRaw = null, act = null, other = [], ps = m[2].split('&');
     for (var i = 0; i < ps.length; i++) {
       var kv = ps[i].split('='), k = kv[0], v = kv.slice(1).join('=');
-      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (ps[i]) other.push(ps[i]);
+      if (k === 'action') act = v; else if (k === 'key') key = decodeURIComponent(v || ''); else if (k === 'keys') keysRaw = v; else if (ps[i]) other.push(ps[i]);
+    }
+    if (act === 'getSettings' && keysRaw !== null) {
+      var ks = keysRaw.split(',').map(function (x) { return decodeURIComponent(x || ''); });
+      if (!ks.length || ks.length > 30 || ks.some(function (x) { return !/^[A-Za-z0-9_.\-]{1,80}$/.test(x); })) return null;
+      return { base: m[1], other: other.join('&'), key: ks[0], keys: ks, multi: true };
     }
     if (act !== 'getSetting' || !key || !/^[A-Za-z0-9_.\-]{1,80}$/.test(key)) return null;
-    return { base: m[1], other: other.join('&'), key: key };
+    return { base: m[1], other: other.join('&'), key: key, keys: [key], multi: false };
   } catch (e) { return null; }
+}
+
+// NẠP TRƯỚC CÀI ĐẶT TĨNH (1/12/2026): lần đầu có ai đọc cài đặt → lấy LUÔN ~30 khóa cấu hình tĩnh trong 1 lệnh getSettings, các lần đọc sau (getSetting/getSettings) trả từ bộ nhớ 60 s, không gọi Apps Script nữa.
+// NGUYÊN NHÂN GỐC: số đo 1/12 cho thấy lúc mở app vẫn ~12 lệnh getSetting/getSettings LẺ trải ra trong 20 s (các hàm khởi tạo gọi nối đuôi nên gộp 40 ms không bắt được), mỗi lệnh Apps Script 3–5 s;
+// chúng tranh chỗ nên kéo users 9,5 s, todayTasks 8,7 s, roleConfig 8,6 s, orders 7,7 s. CHỈ khóa cấu hình ít đổi (danh sách dưới) — KHÔNG có khóa trạng thái đổi liên tục (chotOrders_, csLeaveH_, csLeave, autoAssignState,
+// assignReportManual_, csKhMap, orderSaleOverride, pancakeTagOverride, filter preset của người dùng…). Ghi cài đặt (POST setSetting…) xóa sạch bộ nhớ; nạp trước lỗi → đường cũ (gộp 40 ms/gọi riêng).
+var _GS_PF_KEYS = ['khStatusTree', 'closeRateThresholds', 'goldUnitAmount', 'customFields', 'individualRates', 'saleChannels', 'channelCommissionRates', 'bonusPrograms', 'nickZaloList', 'hiddenChannels',
+  'hiddenSales', 'fieldLabelCS', 'fieldLabelKH', 'fieldLabelZalo', 'zaloStatusOpts', 'zaloPhoneFieldLocked', 'zaloPhoneSaleCanAdd', 'fuStart', 'fuSources', 'fuOffDays', 'hmCycle', 'hmIdle', 'tierConfig',
+  'promoConfig', 'bizRules', 'reportsConfig', 'deptList', 'saleDepts', 'saleChannelPeriods', 'salePersonTags'];
+var _GS_PF_SET = {}; _GS_PF_KEYS.forEach(function (k) { _GS_PF_SET[k] = 1; });
+var _GS_PF_TTL = 60000, _gsSetCache = {}, _gsSetPf = null;
+function _gsSetFresh_(k) { var c = _gsSetCache[k]; return !!c && Date.now() - c.t < _GS_PF_TTL; }
+function _gsSetBust_() { _gsSetCache = {}; _gsSetPf = null; }
+function _gsSetBuild_(sk) {
+  if (!sk.multi) { var v = _gsSetCache[sk.key].v; return new Response(JSON.stringify({ value: v }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+  var vals = {}; sk.keys.forEach(function (k) { vals[k] = _gsSetCache[k].v; });
+  return new Response(JSON.stringify({ values: vals }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+function _gsSetPrefetch_(sk) {
+  if (_gsSetPf && Date.now() - _gsSetPf.t < _GS_PF_TTL) return _gsSetPf.p;
+  var url = sk.base + '?action=getSettings&keys=' + _GS_PF_KEYS.map(encodeURIComponent).join(',') + (sk.other ? '&' + sk.other : '');
+  var pf = { t: Date.now(), p: null };
+  pf.p = window.fetch(url, { redirect: 'follow', _noBatch: true, _noPrefetch: true }).then(function (r) {
+    if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status));
+    return r.json();
+  }).then(function (d) {
+    if (!d || typeof d.values !== 'object' || d.values === null || d.error) throw new Error('khong co values');
+    var now = Date.now(); _GS_PF_KEYS.forEach(function (k) { _gsSetCache[k] = { v: d.values[k] === undefined ? null : d.values[k], t: now }; });
+    return true;
+  }).catch(function () { if (_gsSetPf === pf) _gsSetPf = null; return false; });
+  _gsSetPf = pf; return pf.p;
+}
+function _gsSetViaPrefetch_(sk, u, o) {
+  var serve = function () { return sk.keys.every(_gsSetFresh_) ? Promise.resolve(_gsSetBuild_(sk)) : null; };
+  var hit = serve(); if (hit) return hit;
+  return _gsSetPrefetch_(sk).then(function (okp) {
+    var r2 = okp ? serve() : null; if (r2) return r2;
+    var o2 = {}; try { for (var k in (o || {})) o2[k] = o[k]; } catch (e) {} o2._noBatch = true; o2._noPrefetch = true;   // nạp trước lỗi → gọi như cũ
+    return window.fetch(u, o2);
+  });
 }
 function _gsSetEnqueue_(sk, u, o) {
   var gk = sk.base + '?' + sk.other, q = _gsSetQ[gk];
@@ -72,7 +117,10 @@ function _gsSetFlush_(gk) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     _wkMaybeRecover_();
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
-    var sk = _gsSetParse_(url, o); if (sk) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
+    if (o && o.body && /"action"\s*:\s*"(set|save|update|delete|add)[A-Za-z]*Setting/i.test(String(o.body))) _gsSetBust_();   // ghi cài đặt → bỏ bộ nhớ nạp trước
+    var sk = _gsSetParse_(url, o);
+    if (sk && typeof Response === 'function' && sk.keys.every(function (k) { return _GS_PF_SET[k]; })) return _gsSetViaPrefetch_(sk, u, o);   // toàn khóa cấu hình tĩnh → bộ nhớ nạp trước
+    if (sk && !sk.multi) return _gsSetEnqueue_(sk, u, o);   // gộp getSetting đồng thời thành 1 getSettings
     var t0 = Date.now(), act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || (((o && o.method) || 'GET') + ''), rec = { t: t0, a: act };
     _gsNetLog.push(rec); if (_gsNetLog.length > 40) _gsNetLog.shift();
     if (_gsEarly.length < 45) _gsEarly.push(rec);
@@ -229,6 +277,44 @@ async function _cdRun(deep, pre) {
   tips.forEach(function (t) { out.push('• ' + t); }); flush();
   return out.join('\n');
 }
+// ── ⚡ TĂNG TỐC DANH SÁCH ĐƠN (S2c): bật/tắt/xem bản sao `donPhones` trên Supabase NGAY TRONG CRM (không cần Apps Script Editor / Cloudflare).
+// NGUYÊN NHÂN GỐC thêm: bật S2c trước đây phải chạy hàm trong Editor + thêm biến Cloudflare — cần máy tính. Nay gọi action GAS sbBlobStatus (GET) / sbBlobSet (POST) bằng khoá quản trị (adminKey).
+function _cdFmtBytes_(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
+function _cdFmtAge_(sec) { sec = Number(sec); if (!isFinite(sec) || sec < 0) return '?'; return sec < 90 ? Math.round(sec) + ' giây' : sec < 5400 ? Math.round(sec / 60) + ' phút' : (sec / 3600).toFixed(1) + ' giờ'; }
+function _cdBoostFmt_(d) {
+  if (!d) return 'Không đọc được trạng thái.';
+  if (d.error) return '⚠ Máy chủ báo lỗi: ' + d.error;
+  var st = d.status || d, L = [];
+  if (d.status && d.on === true) L.push(d.publish && d.publish.ok ? '✅ Đã bật và ghi bản sao (' + _cdFmtBytes_(d.publish.bytes) + (d.ms ? ', mất ' + Math.round(d.ms / 1000) + ' giây' : '') + ').' : '⚠ Đã bật công tắc nhưng CHƯA ghi được bản sao: ' + ((d.publish && (d.publish.reason || d.publish.skipped)) || 'không rõ lý do'));
+  else if (d.status && d.on === false) L.push('⏹ Đã tắt và huỷ bản sao — mọi lời gọi đi Apps Script như cũ.');
+  L.push('Công tắc: ' + (st.on ? 'BẬT' : 'TẮT') + ' · Supabase: ' + (st.configured ? 'đã cấu hình' : '⚠ CHƯA cấu hình'));
+  L.push('Bản sao danh sách đơn: ' + (st.row ? (st.row.ok ? 'dùng được' : 'đã huỷ (đợi làm mới ≤5 phút)') + ' · ' + _cdFmtBytes_(st.row.n_bytes) + ' · cách đây ' + _cdFmtAge_(st.ageSec) : 'chưa có' + (st.rowErr ? ' (' + st.rowErr + ')' : '')));
+  L.push('Bản quyền (acl): ' + (st.acl ? (st.acl.ok ? 'ok' : 'đã huỷ') + ' · cách đây ' + _cdFmtAge_(st.aclAgeSec) : 'chưa có — Worker sẽ chưa dùng bản sao'));
+  if (st.err) L.push('Lỗi gần nhất: ' + st.err);
+  if (st.on && st.row && st.row.ok && st.acl && st.acl.ok) L.push('→ Sẵn sàng: bấm “Đo thử” — dòng cache phải là NATIVE-BLOB.');
+  return L.join('\n');
+}
+async function _cdBoostCall_(kind) {
+  var k = (typeof _adminKeyGet === 'function') ? _adminKeyGet() : '';
+  if (!k) return 'Cần khoá quản trị (adminKey trong sheet Settings) — chưa nhập.';
+  var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, kind === 'on' ? 120000 : 40000), sep = gsUrl.indexOf('?') > -1 ? '&' : '?';
+  try {
+    var r = (kind === 'status')
+      ? await fetch(gsUrl + sep + 'action=sbBlobStatus&adminKey=' + encodeURIComponent(k) + '&_=' + Date.now(), { redirect: 'follow', signal: ctl.signal, _noFb: true })
+      : await fetch(gsUrl, { method: 'POST', redirect: 'follow', signal: ctl.signal, _noFb: true, body: JSON.stringify({ action: 'sbBlobSet', adminKey: k, on: kind === 'on' }) });
+    var text = await r.text(), d = null;
+    try { d = JSON.parse(text); } catch (e) { return 'Phản hồi không phải JSON (HTTP ' + r.status + '): ' + text.slice(0, 120).replace(/\s+/g, ' '); }
+    if (d && d.error && /adminKey|khoa quan tri/i.test(d.error)) { try { localStorage.removeItem('ome_admin_key'); } catch (e2) {} return _cdBoostFmt_(d) + '\n(Đã xoá khoá đã lưu — bấm lại để nhập khoá đúng.)'; }
+    return _cdBoostFmt_(d);
+  } catch (e) { return 'Lỗi mạng: ' + ((e && e.name === 'AbortError') ? 'quá hạn, không có phản hồi' : (e && e.message || e)); }
+  finally { clearTimeout(tm); }
+}
+async function _cdBoostMeasure_() {
+  var base = (typeof WORKER_URL !== 'undefined' && WORKER_URL) ? WORKER_URL : gsUrl, tkq = '';
+  try { var tk = localStorage.getItem('ome_sess_token') || ''; if (tk) tkq = '&token=' + encodeURIComponent(tk); } catch (e) {}
+  var u = base + (base.indexOf('?') > -1 ? '&' : '?') + 'action=donPhones' + tkq, a = await _cdTest('donPhones lần 1', u, { timeout: 90000, noStore: true }), b = await _cdTest('donPhones lần 2', u, { timeout: 90000, noStore: true });
+  return a.line + '\n' + b.line + '\n' + (/cache=NATIVE-BLOB/i.test(a.line + b.line) ? '→ ĐANG CHẠY QUA SUPABASE (nhanh).' : '→ Chưa qua Supabase (đang đi Apps Script như cũ) — kiểm tra “Xem”: cần bản sao + bản quyền đều ok.');
+}
 function openConnDiag() {
   var ov = document.getElementById('cd-overlay'); if (ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'cd-overlay';
@@ -236,10 +322,23 @@ function openConnDiag() {
   ov.innerHTML = '<div style="width:min(760px,96vw);max-height:calc(var(--vh,1vh)*92);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3)">' +
     '<div style="display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border,#ddd)"><b>🩺 Chẩn đoán kết nối</b><span style="flex:1"></span>' +
     '<button type="button" class="btn secondary sm" id="cd-deep">Kiểm tra đầy đủ</button><button type="button" class="btn secondary sm" id="cd-copy">📋 Sao chép</button><button type="button" class="btn secondary sm" id="cd-x">✕</button></div>' +
+    '<div style="padding:8px 14px;border-bottom:1px solid var(--border,#ddd);display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px">⚡ Tăng tốc danh sách đơn</b><span style="flex:1"></span>' +
+    '<button type="button" class="btn secondary sm" id="cd-b-st">Xem</button><button type="button" class="btn sm" id="cd-b-on">Bật</button><button type="button" class="btn secondary sm" id="cd-b-off">Tắt</button><button type="button" class="btn secondary sm" id="cd-b-ms">Đo thử</button>' +
+    '<div id="cd-b-msg" style="flex-basis:100%;font-size:11.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;color:var(--muted,#555)"></div></div>' +
     '<pre id="cd-pre" style="margin:0;padding:12px 14px;overflow:auto;font-size:11.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word">Đang đo…</pre></div>';
   document.body.appendChild(ov);
   var pre = ov.querySelector('#cd-pre'), busy = false;
   function go(deep) { if (busy) return; busy = true; _cdRun(deep, pre).then(function () { busy = false; }, function (e) { busy = false; pre.textContent += '\n\nLỖI CHẨN ĐOÁN: ' + (e && e.message || e); }); }
+  var bmsg = ov.querySelector('#cd-b-msg'), bbusy = false;
+  function boost(kind) {
+    if (bbusy) return; bbusy = true; bmsg.textContent = kind === 'on' ? 'Đang bật và ghi bản sao (khoảng 10–30 giây)…' : 'Đang xử lý…';
+    var job = kind === 'measure' ? _cdBoostMeasure_() : _cdBoostCall_(kind);
+    job.then(function (t) { bmsg.textContent = t; bbusy = false; }, function (e) { bmsg.textContent = 'Lỗi: ' + (e && e.message || e); bbusy = false; });
+  }
+  ov.querySelector('#cd-b-st').onclick = function () { boost('status'); };
+  ov.querySelector('#cd-b-on').onclick = function () { boost('on'); };
+  ov.querySelector('#cd-b-off').onclick = function () { if (confirm('Tắt tăng tốc? Danh sách đơn sẽ chậm lại như trước.')) boost('off'); };
+  ov.querySelector('#cd-b-ms').onclick = function () { boost('measure'); };
   ov.querySelector('#cd-x').onclick = function () { ov.remove(); };
   ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
   ov.querySelector('#cd-deep').onclick = function () { go(true); };

@@ -393,17 +393,18 @@ export async function sbNativeCustomersTry(request, env, ctx) {
   } catch (e) { return null; }
 }
 
-// ===== donPhones: TRA SAN TU SUPABASE (S2c; mac dinh TAT, bat bang bien SB_BLOB=1) =====
+// ===== donPhones: TRA SAN TU SUPABASE (S2c). MAC DINH DUNG DUONG NAY; tat khan cap bang bien SB_BLOB=0 =====
+// Cong tac that nam o GAS (SB_BLOB_DON, nut ⚡ trong CRM): chua bat thi khong co ban sao -> sb_blob_get tra null -> ve GAS nhu cu (chi ton them 1 lenh Supabase moi lan MISS).
 // NGUYEN NHAN GOC them: action donPhones MISS tren Apps Script mat ~7,3 giay (doc ca sheet \"du lieu don\" + 5 ham tong hop) va lai bi goi 2 lan luc mo app. GAS KHONG thay doi
 // cach tinh: nhip tim GAS (sbBlobTick_) tinh bang CHINH _donPhonesBuild_ roi ghi nguyen JSON vao bang sb_blob; Worker chi dan chuoi (KHONG JSON.parse, Worker free ~10ms CPU).
 // Khong viet lai bang SQL vi donPhones phu thuoc cau hinh nam trong Sheet (danh sach sale, trang thai loai tru) -> se lech ngam.
-// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen GAS nhu cu): (1) SB_BLOB=1 + du SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY; (2) chi GET action=donPhones va CHI
+// AN TOAN (thieu bat ky dieu kien nao -> tra null -> handle() chuyen GAS nhu cu): (1) SB_BLOB khac '0' + du SESS_SECRET/SUPABASE_URL/SUPABASE_SERVICE_KEY; (2) chi GET action=donPhones va CHI
 // co cac tham so action/token/src/ek (co demo/adminKey/tham so la -> GAS); (3) token phien hop le, user khong thuoc PK_DENY_USERS; (4) ham SQL sb_blob_get() tu loc: chi tra khi ok=true
 // (GAS huy ngay khi don doi) VA updated_at moi hon SB_BLOB_MAX_AGE_SEC (mac dinh 1200s — GAS chet/ngung nhip tim thi dong); (5) ket qua phai la 1 doi tuong JSON co khoa \"phones\"; moi loi -> GAS.
 const SB_BLOB_ALLOWED_PARAMS = ['action', 'token', 'src', 'ek'];
 export async function sbNativeBlobTry(request, env, ctx) {
   env = env || {};
-  if (request.method !== 'GET' || String(env.SB_BLOB || '') !== '1' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  if (request.method !== 'GET' || String(env.SB_BLOB || '') === '0' || !env.SESS_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
   const sp = new URL(request.url).searchParams;
   if ((sp.get('action') || '') !== 'donPhones') return null;
   for (const k of sp.keys()) if (SB_BLOB_ALLOWED_PARAMS.indexOf(k) === -1) return null;

@@ -168,8 +168,9 @@ function _reconCollect_(dB, dL, info){
     try { fn(); } catch (e){ var m = (e && e.message) ? e.message : String(e); warnings.push(label + ': không dựng được — ' + m); groups[code] = [{ name: code + ' LỖI', rows: [[label + ' — không dựng được: ' + m]] }]; }
   };
   run('B', 'Báo cáo B', function(){
-    var bs = _srBuildExportBSheets_(dB, info, 'B ', info.admin);
+    var bs = _srBuildExportBSheets_(dB, info, 'B ', info.admin, (typeof _srState !== 'undefined' && _srState.bChiaQuay) ? ((typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_()) ? (dL || { ok: false, error: 'không tải được' }) : { ok: false, error: 'đang lọc Nguồn/Marketer/Sản phẩm/CS… nên không cộng đơn chia quầy' }) : undefined);
     groups.B = bs.sheets; meta.xb = bs.xb;
+    if (bs.sheets.some(function(x){ return /Chia quầy \(lỗi\)/.test(x.name); })) warnings.push('Báo cáo B: đã tích "Chia quầy" nhưng không có dữ liệu đơn chia quầy → doanh thu từng Sale trong file CHƯA gồm phần chia quầy (xem sheet "B Chia quầy (lỗi)").');
     if (bs.xb.missing) warnings.push('Báo cáo B: máy chủ chưa trả phần chia chính xác theo sale (bsx/bcx) — bấm "Lọc" lại hoặc chờ deploy xong rồi xuất lại.');
   });
   run('E', 'Báo cáo E', function(){ var e = _reconBuildE_(orders, dL); groups.E = e.items; meta.e = e; });

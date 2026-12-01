@@ -959,7 +959,7 @@ function renderColDdItems(col, query) {
   else if (col==='product') values = ['', ...[...new Set(allCustomers.flatMap(c=>c.brands).filter(Boolean))].sort()];
   else if (col==='cs') values = [...new Set(allCustomers.flatMap(c=>[..._buildCsSet_(c.orders, c.phone),...(c.careCSSet||[])]).filter(Boolean))].sort();
   else if (col==='careCS') values = [...new Set(allCustomers.flatMap(c=>[...(c.careCSSet||[])]).filter(Boolean))].sort();
-  else if (col==='source') values = [...new Set(allCustomers.flatMap(c=>c.sources).filter(Boolean))].sort();
+  else if (col==='source') values = [...new Set([...allCustomers.flatMap(c=>c.sources), ...((typeof posSourcesAll_==='function')?posSourcesAll_():[])].filter(Boolean))].sort();
   else if (col==='sched') values = ['Có lịch', 'Không có lịch', ...SCHED_TYPES.map(t=>t.label)];
   else if (col==='lastpos') values = ['Hôm nay', '≤ 7 ngày', '≤ 30 ngày', '≤ 90 ngày', '> 90 ngày', 'Chưa có đơn Pos', '__custom_daterange__'];
   else if (col==='lastact') values = ['Hôm nay', 'Hôm qua', '≤ 3 ngày', '≤ 7 ngày', '≤ 14 ngày', '≤ 30 ngày', '> 30 ngày', 'Chưa tác động', '__custom_range__'];
@@ -1096,7 +1096,7 @@ function openAdvModal() {
   // Build chips — giới hạn theo CS đang chọn ở "Lọc theo CS"
   const _base = (typeof scopedCustomers==='function') ? scopedCustomers() : allCustomers;
   const allCS = [...new Set(allCustomers.flatMap(c=>[..._buildCsSet_(c.orders, c.phone),...(c.careCSSet||[])]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
-  const allSources = [...new Set(_base.flatMap(c=>c.sources).filter(Boolean))].sort();
+  const allSources = [...new Set([..._base.flatMap(c=>c.sources), ...((typeof posSourcesAll_==='function')?posSourcesAll_():[])].filter(Boolean))].sort();   // + nguon don POS (js/90) de chip khop cac don quay
   _advChipCache.cs = allCS;
   buildAdvChips('cs', _advChipCache.cs, advFilters.cs, 'adv-cs-chips');
   buildAdvChips('sources', allSources, advFilters.sources, 'adv-source-chips');
