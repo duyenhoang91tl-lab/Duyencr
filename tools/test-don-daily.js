@@ -38,8 +38,9 @@ vm.runInContext('readDonChiTiet_=function(){return __rows;}', ctx);
 
 const res = vm.runInContext('buildDonDaily_(90)', ctx);
 const rows = res.rows, by = {}; rows.forEach(r => { by[r[0]] = r; });
-ok(res.ok === true && res.days === 90 && res.ver === 'donDaily-v1', 'tra ok/days/ver');
-ok(rows.every(r => r.length === 6 && /^\d{4}-\d{2}-\d{2}$/.test(r[1]) && Array.isArray(r[3]) && Array.isArray(r[5])), 'moi dong dung dinh dang [phone, ngay, ten, [sale], rev, shares]');
+ok(res.ok === true && res.days === 90 && res.ver === 'donDaily-v2', 'tra ok/days/ver');
+ok(rows.every(r => r.length === 7 && typeof r[6] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r[1]) && Array.isArray(r[3]) && Array.isArray(r[5])), 'moi dong dung dinh dang [phone, ngay, ten, [sale], rev, shares, nguon]');
+ok(rows.every(r => r[6] === 'Pancake'), 'moi dong mang Nguon don (r[6]) lay tu cot nguonDon cua don POS');
 ok(by['0912345678'] && by['0912345678'][1] === '2026-11-16', 'SDT thieu so 0 (912345678) -> 0912345678, ngay 2026-11-16');
 ok(by['0901234567'], 'SDT +84 901 234 567 -> 0901234567');
 ok(JSON.stringify(by['0912345678'][3]) === JSON.stringify(['biichnguyen1993', 'ninhnga99', 'thuydinh95']), 'the chung 3 sale tach dung 3 ten');
