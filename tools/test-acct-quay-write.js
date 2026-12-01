@@ -71,12 +71,12 @@ S = scenario(); r = S.run({ dryRun: false, dateFrom: '2026-11-01', dateTo: '2026
 const V = S.t11.vals;
 ok(r.written === 2, 'ghi 2 don');
 const row = i => V[i - 1];
-ok(row(5)[0] === 3 && row(6)[0] === 4 && row(7)[0] === 5 && row(8)[0] === 6, 'STT noi tiep (3,4,5,6) tu STT lon nhat cu');
-ok(row(5)[1] === 'Quầy Hào Nam' && row(5)[2] === 'Kim Thuy' && row(5)[4] === 7000000, 'dong 1 don A: Quay Hao Nam | NV CH | 70% = 7.000.000');
-ok(row(6)[1] === 'Page HT3' && row(6)[2] === 'ninhnga99' && row(6)[4] === 3000000, 'dong 2 don A: kenh Sale | Sale | 30% = 3.000.000');
-ok(row(5)[5] === '0912345678' && row(6)[5] === '0912345678' && row(5)[6] === 'M50001' && row(6)[6] === 'M50001', 'SDT dang chuoi co so 0 dau + ma bo dem o CA 2 dong');
-ok(/^CRM tự ghi /.test(row(5)[10]) && row(6)[10] === row(5)[10] && row(5)[9] === '\u200b' && row(6)[9] === '\u200b', 'cot Note ghi CRM tự ghi (2 dong); cot Ke toan chot khong bi dong');
-ok(row(7)[2] === '' && row(8)[2] === 'trangbeCSKH1995, linhNM1995' && row(7)[4] + row(8)[4] === 2700000 && row(8)[4] === 810000, 'don F: nhieu Sale 1 dong phay-phan-cach; quay + sale = tong 2.700.000; thieu NV de trong');
+ok(row(5)[0] === 3 && row(6)[0] === 4 && row(7)[0] === '', 'STT noi tiep (3,4) tu STT lon nhat cu; moi don CHI 1 dong (khong dong Quay)');
+ok(row(5)[1] === 'Page HT3' && row(5)[2] === 'ninhnga99' && row(5)[4] === 3000000 && row(6)[1] !== 'Quầy Hào Nam', 'don A: CHI dong Sale: kenh | Sale | 30% = 3.000.000; KHONG ghi dong Quay/NV CH');
+ok(row(5)[5] === '0912345678' && row(5)[6] === 'M50001' && row(6)[6] === 'M50005', 'SDT dang chuoi co so 0 dau + ma bo dem');
+ok(/^CRM tự ghi /.test(row(5)[10]) && row(5)[9] === '\u200b' && row(6)[9] === '\u200b', 'cot Note ghi CRM tự ghi; cot Ke toan chot khong bi dong');
+ok(row(6)[2] === 'trangbeCSKH1995, linhNM1995' && row(6)[4] === 810000, 'don F: nhieu Sale 1 dong phay-phan-cach; doanh thu sale = 810.000');
+ok(row(7)[2] === '' && row(7)[4] === '', 'khong ghi them dong nao sau don cuoi');
 ok(row(3)[2] === 'Lê Trà My' && row(3)[6] === 'M44707' && row(3)[4] === 3760000 && row(4)[2] === 'ninhnga99' && row(4)[4] === 690000, 'dong cu cua ke toan KHONG bi dong');
 ok(S.t11.copies.length === 1 && S.t11.copies[0].from === 4, 'sao dinh dang tu dong du lieu cuoi (dong 4)');
 ok(S.removed.indexOf('acct_codes_v5_n') !== -1, 'xoa cache ma ke toan sau khi ghi');
@@ -91,9 +91,9 @@ ok(/action === 'ghiQuayKeToan'/.test(SRC0) && /_adminKeyOk_\(data\.adminKey\)[^\
 S = scenario(null, 'T11real'); r = S.run({ dryRun: false, dateFrom: '2026-11-01', dateTo: '2026-12-01' });
 const W = S.t11.vals;
 ok(r.written === 3 && r.items.some(i => i.code === 'M50001'), 'T11 that: ghi 3 don (A, B va F — tab nay chua co M44707)');
-ok(W[4][4] === 7000000 && W[5][4] === 3000000 && W[4][5] === '' && W[5][5] === '', 'T11 that: TIEN ghi vao cot E (cot co tien cua ke toan), cot F de trong');
+ok(W[4][4] === 3000000 && W[6][4] === 810000 && W[4][5] === '' && W[6][5] === '', 'T11 that: TIEN SALE ghi vao cot E (cot co tien cua ke toan), cot F de trong');
 ok(W[4][0] === '' && W[5][0] === '', 'T11 that: tab khong dung STT -> khong dien STT');
-ok(W[4][1] === 'Quầy Hào Nam' && W[5][1] === 'Page HT3' && W[4][6] === '0912345678' && W[4][7] === 'M50001' && W[5][7] === 'M50001', 'T11 that: kenh/sale/SDT(cot G)/ma(cot H) dung cot');
+ok(W[4][1] === 'Page HT3' && W[4][6] === '0912345678' && W[4][7] === 'M50001' && W[6][7] === 'M50005', 'T11 that: kenh/SDT(cot G)/ma(cot H) dung cot');
 ok(S.t11.notes.length === 3 && /CRM tự ghi/.test(S.t11.notes[0].x) && S.t11.notes[0].c === 8, 'T11 that: khong co cot Note -> ghi chu o o Ma bo dem (1 ghi chu / don)');
 
 // ── 3) Mutation: pha source -> test PHAI do ──

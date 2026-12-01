@@ -20360,12 +20360,11 @@ function _acctQuayPlan_(report, tabs, opts) {
     var nv = '', kenh = '';
     (e.storeRows || []).forEach(function(n) { var r = byRow[n]; if (!r) return; if (!nv && r.nvCh) nv = String(r.nvCh).trim(); if (!kenh && r.kenh) kenh = String(r.kenh).trim(); });
     var chia = Math.round(e.chiaSale || 0), quay = giaTri - chia, warn = [];
-    if (!nv) warn.push('thiếu NV cửa hàng (cột Nhân viên CH) — để trống');
     if (!kenh) warn.push('thiếu Kênh của Sale — để trống');
     if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
     seen[code] = true;
     out.items.push({ code: code, ymd: e.ymd, month: mo, tab: tab.name, phone: String(e.phone || ''), giaTri: giaTri, warn: warn, tag: tag,
-      rows: [ { kenh: 'Quầy Hào Nam', sale: nv, tong: quay }, { kenh: kenh, sale: sales.join(', '), tong: chia } ] });
+      rows: [ { kenh: kenh, sale: sales.join(', '), tong: chia } ] });   // Duyen 01/12: CHI ghi dong SALE (kenh + sale + doanh thu sale); khong ghi dong Quay/NV cua hang
   });
   return out;
 }
@@ -20400,7 +20399,7 @@ function ghiDonChiaQuayKeToan_(opts) {
     var byMonth = {};
     plan.items.forEach(function(it) { (byMonth[it.month] = byMonth[it.month] || []).push(it); });
     Object.keys(byMonth).forEach(function(mk) {
-      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = items.length * 2, r0 = info.lastRow + 1, stt = info.nextStt;
+      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = items.length, r0 = info.lastRow + 1, stt = info.nextStt;
       var width = Math.max.apply(null, Object.keys(c).map(function(k) { return c[k]; })) + 1;
       if (info.lastRow > info.hi + 1) { try { sh.getRange(info.lastRow, 1, 1, width).copyTo(sh.getRange(r0, 1, n, width), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {} }
       var blocks = { stt: [], kenh: [], sale: [], coc: [], tong: [], sdt: [], code: [], note: [] };
@@ -20417,7 +20416,7 @@ function ghiDonChiaQuayKeToan_(opts) {
         if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
         rg.setValues(blocks[k]);
       });
-      if (c.note === undefined) { for (var ni = 0; ni < n; ni += 2) { try { sh.getRange(r0 + ni, c.code + 1).setNote('CRM tự ghi ' + stamp); } catch (eN) {} } }   // tab khong co cot Note: de ghi chu o o Ma bo dem
+      if (c.note === undefined) { for (var ni = 0; ni < n; ni += 1) { try { sh.getRange(r0 + ni, c.code + 1).setNote('CRM tự ghi ' + stamp); } catch (eN) {} } }   // tab khong co cot Note: de ghi chu o o Ma bo dem
       res.written += items.length;
     });
     try { CacheService.getScriptCache().removeAll(['acct_codes_v5_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}   // lan xem sau thay ngay ma vua ghi
@@ -20425,10 +20424,10 @@ function ghiDonChiaQuayKeToan_(opts) {
   } finally { lock.releaseLock(); }
 }
 function _acctQuayLog_(r) {
-  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn (mỗi đơn 2 dòng)');
+  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn (mỗi đơn 1 dòng Sale)');
   (r.tabs || []).forEach(function(t) { Logger.log('Tab ' + t.name + ': ' + (t.ok ? 'ok, dòng dữ liệu cuối = ' + t.lastRow : 'KHÔNG DÙNG ĐƯỢC — ' + t.err)); });
   if (r.nvChDiag) Logger.log('Cột NV cửa hàng đang đọc: ' + r.nvChDiag);
-  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.code + ' | SĐT ' + it.phone + ' | Quầy ' + it.rows[0].tong + ' (' + (it.rows[0].sale || '?') + ') | ' + (it.rows[1].kenh || '?') + ' / ' + it.rows[1].sale + ' ' + it.rows[1].tong + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); });
+  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.code + ' | SĐT ' + it.phone + ' | ' + (it.rows[0].kenh || '?') + ' / ' + it.rows[0].sale + ' ' + it.rows[0].tong + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); });
   (r.skipped || []).forEach(function(s) { Logger.log('  - bỏ qua ' + (s.code || s.phone) + ' (' + s.ymd + ', ' + s.giaTri + '): ' + s.why); });
   if (r.error) Logger.log('LỖI: ' + r.error);
 }
