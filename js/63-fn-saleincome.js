@@ -224,3 +224,26 @@ function _srBChiaQuaySheets_(dB, storeData, prefix) {
   det.push(['TỔNG', '', '', '', '', '', '', '', Math.round(dTot), '']);
   return [{ name: prefix + 'Theo Sale + quầy', rows: sum, widths: [30, 18, 20, 18, 16] }, { name: prefix + 'Chi tiết chia quầy', rows: det, widths: [24, 14, 24, 14, 22, 20, 10, 16, 22, 14] }];
 }
+
+// ── DÒ SĐT CHIA QUẦY ngay trên màn hình B (Duyên 2026-12-01): gõ SĐT → xem dòng trang tính "Khách Sale qua cửa hàng" + đơn Pos ghép được + phần chia / lý do bị bỏ. Hàm THUẦN (test: tools/test-b-chia-quay-tra.js).
+// Quy tắc đang áp (đúng như Duyên mô tả): dòng trang tính CH (cột B tháng, C ngày, G sale, I SĐT) + đơn Pos cùng SĐT, ngày lệch ≤ 1 → chia phần Sale cho tên ở cột G; Ko đến / hoàn / đã có thẻ Sale trên Pos thì bỏ.
+function _srChiaQuayTraSdt_(storeData, text, dateFrom, dateTo) {
+  var tail = function (p) { var d = String(p || '').replace(/[^0-9]/g, ''); return d.length > 9 ? d.slice(-9) : d; };
+  var want = [], seen = {};
+  String(text || '').split(/[^0-9+]+/).forEach(function (t) { var k = tail(t); if (k.length >= 8 && !seen[k]) { seen[k] = 1; want.push(k); } });
+  var out = [];
+  want.forEach(function (k) {
+    var rows = ((storeData && storeData.rows) || []).filter(function (r) { return tail(r.phone) === k; }), lines = [];
+    if (!rows.length) lines.push('KHÔNG có dòng nào trong dữ liệu trang tính cửa hàng đã tải cho SĐT này (khoảng ngày ' + (dateFrom || '...') + ' → ' + (dateTo || '...') + '). Kiểm tra: ngày qua CH (cột B tháng + C ngày) có nằm trong khoảng lọc / có điền không · cột I có đúng SĐT không · tên Sale cột G có nằm trong bộ lọc Sale đang chọn không.');
+    rows.forEach(function (r) {
+      lines.push('Dòng ' + r.row + ' · ngày qua CH ' + ((r.visitDates || []).join(' ; ') || '(thiếu)') + ' · Sale ghi "' + (r.saleRaw || '') + '" → ' + ((r.sales || []).map(function (x) { return x.name; }).join(', ') || 'KHÔNG khớp tên Sale nào') + ((r.flags || []).length ? ' · ⚠ ' + r.flags.join(' | ') : ''));
+      if (r.koDen) { lines.push('   → ghi "Ko đến" nên BỎ QUA, không tính doanh thu.'); return; }
+      if (!(r.orders || []).length) lines.push('   → CHƯA ghép được đơn Pos nào: cần đơn Pos cùng SĐT, ngày tạo đơn trùng ngày qua CH (±1 ngày; trước 03/11 chỉ +1 ngày).');
+      (r.orders || []).forEach(function (o) {
+        lines.push('   → Đơn Pos ' + (o.ngay || '') + ' · ' + (o.nguonDon || '') + ' · ' + (Number(o.giaTri) || 0).toLocaleString('vi-VN') + 'đ · thẻ Pos: ' + (o.theSale || '(trống)') + ' · [' + (o.status || '') + '] ' + ((o.credits || []).map(function (c) { return c.sale + ' +' + (Number(c.amount) || 0).toLocaleString('vi-VN') + (c.dup ? ' (trùng thẻ, bỏ)' : ''); }).join(', ') || 'không chia cho ai') + (o.note ? ' — ' + o.note : ''));
+      });
+    });
+    out.push({ phone: k, lines: lines });
+  });
+  return out;
+}

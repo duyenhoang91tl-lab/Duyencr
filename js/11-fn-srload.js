@@ -1425,9 +1425,16 @@ function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator, storeExtra){   // 
   return { orders: base.orders, giaTri: rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0), cod: rows.reduce(function(a, r){ return a + (r.cod || 0); }, 0) };
 }
 // Dòng báo TRẠNG THÁI ô \"Chia quầy\" ngay trên số liệu B (Duyên 2026-12-01: \"tích rồi mà số y như chưa tích — đã chia chưa?\"): luôn nói rõ ĐÃ CỘNG bao nhiêu hay VÌ SAO chưa cộng.
+function _srChiaQuayTra_(){
+  var el = document.getElementById('sr-cq-tra-in'), out = document.getElementById('sr-cq-tra-out'); if (!el || !out) return;
+  if (!_srState.dataBStore){ out.innerHTML = '<span style="color:#b91c1c">Chưa có dữ liệu đơn chia quầy (không tải được hoặc đang lọc Nguồn/Marketer/…) nên chưa dò được.</span>'; return; }
+  var res = _srChiaQuayTraSdt_(_srState.dataBStore, el.value, _srState.dateFrom, _srState.dateTo);
+  out.innerHTML = res.length ? res.map(function(r){ return '<div style=\"margin-top:6px\"><b>SĐT …'+esc(r.phone)+'</b><br>'+r.lines.map(esc).join('<br>').replace(/ /g,' ')+'</div>'; }).join('') : '<i>Nhập 1 hay nhiều SĐT (cách nhau dấu cách/phẩy) rồi bấm Dò.</i>';
+}
 function _srChiaQuayNoteHtml_(merged){
   if (!_srState.bChiaQuay) return '';
-  var box = function(bg, bd, txt){ return '<div style=\"background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px\">🏪 <b>Chia quầy:</b> '+txt+'</div>'; };
+  var tra = '<div style=\"margin-top:6px\"><input id=\"sr-cq-tra-in\" class=\"sr-input\" style=\"min-width:260px\" placeholder=\"🔎 Dò SĐT chia quầy (vd 0396116789, 972269139)\" onkeydown=\"if(event.key===\'Enter\')_srChiaQuayTra_()\"> <button class=\"btn sm\" onclick=\"_srChiaQuayTra_()\">Dò</button><div id=\"sr-cq-tra-out\" style=\"margin-top:4px;font-size:12px\"></div></div>';
+  var box = function(bg, bd, txt){ return '<div style=\"background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px\">🏪 <b>Chia quầy:</b> '+txt+tra+'</div>'; };
   if (typeof _srStoreForBOk_ === 'function' && !_srStoreForBOk_()) return box('#fef3c7', '#f59e0b', 'đã tích nhưng <b>CHƯA cộng</b> vì đang lọc Nguồn / Marketer / Sản phẩm / Tình trạng CS / KH / Zalo / Nick (đơn quầy không có các trường này). Bỏ các bộ lọc đó rồi bấm Lọc.');
   var st = _srState.dataBStore;
   if (!st) return box('#fee2e2', '#ef4444', 'đã tích nhưng <b>KHÔNG tải được</b> đơn chia quầy (Báo cáo L) — số bên dưới CHỈ có Pos. Bấm Lọc lại; nếu vẫn lỗi gửi Claude xem log.');
