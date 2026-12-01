@@ -466,6 +466,26 @@ function plibImage_(p) {
   if (!img) return { ok: false, error: 'Khong doc duoc anh (qua 3MB) — mo tren Drive.' };
   return { ok: true, id: id, base64: img.base64, mimeType: img.mimeType };
 }
+// Noi dung tu van cho AI tra loi khach: lay cac SP co "Thong tin san pham" duoc nhac trong yeu cau. Khop NGUYEN CUM ten SP; ten tu 3 tu tro len cho phep dao thu tu.
+//  Ten dai hon thang ten ngan nam trong no ("nhan kim tien" thay "nhan"). Toi da PLIBX_AI_MAX_ SP, moi SP PLIBX_AI_CHARS_ ky tu.
+var PLIBX_AI_MAX_ = 3, PLIBX_AI_CHARS_ = 1500;
+function _plibAiBlock_(userMsg) {
+  var msg = ' ' + _stripVN_(String(userMsg || '')).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (msg.length < 4) return '';
+  var hits = [];
+  _plibInfoRows_().forEach(function (r) {
+    var key = String(r[0] || '').replace(/^combo /, ''), text = String(r[3] || '').trim();
+    if (!key || !text) return;
+    var words = key.split(' '), exact = msg.indexOf(' ' + key + ' ') >= 0;
+    if (exact || (words.length >= 3 && words.every(function (w) { return msg.indexOf(' ' + w + ' ') >= 0; }))) hits.push({ key: key, exact: exact, name: String(r[1] || key), text: text });
+  });
+  hits.sort(function (x, y) { return (y.exact - x.exact) || (y.key.length - x.key.length); });
+  var picked = [];
+  hits.forEach(function (h) {
+    if (picked.length < PLIBX_AI_MAX_ && !picked.some(function (q) { return (' ' + q.key + ' ').indexOf(' ' + h.key + ' ') >= 0; })) picked.push(h);
+  });
+  return picked.map(function (h) { return '## ' + h.name + '\n' + (h.text.length > PLIBX_AI_CHARS_ ? h.text.slice(0, PLIBX_AI_CHARS_) + '...' : h.text); }).join('\n\n');
+}
 function plibExtGet_(action, p) {
   try { return jsonOut_(action === 'plibImage' ? plibImage_(p) : plibProduct_(p)); }
   catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }

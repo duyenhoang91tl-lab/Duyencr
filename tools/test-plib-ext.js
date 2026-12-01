@@ -85,3 +85,28 @@ assert(ctx.plibExtGet_('plibProduct', { q: '[["Nhẫn Kim Tiền"]]' }).ok && ct
 assert.strictEqual(ctx.plibExtGet_('plibProduct', undefined).ok, false);
 assert(/action === 'plibProduct' \|\| action === 'plibImage'\) return plibExtGet_/.test(fnSource('doGetCore_')), 'doGetCore_ co route');
 console.log('OK test-plib-ext');
+
+// ── noi dung tu van cho AI ──
+const info = rowsOf.ThuVienSPInfo; info.length = 1;
+const addInfo = (name, text) => info.push([ctx._plibKey_(name), name, '', text, 'ad', 't']);
+addInfo('Nhẫn', 'CHUNG-NHAN'); addInfo('Nhẫn Kim Tiền', 'KIM-TIEN'); addInfo('Vòng cuốn Nam Bích', 'NAM-BICH'); addInfo('Charm Hồ Ly', 'HO-LY'); addInfo('Hạt Moon', ''); addInfo('Combo: Tết An Khang', 'COMBO-TET');
+const ai = m => ctx._plibAiBlock_(m);
+assert.strictEqual(ai('[TN khách] nhẫn kim tiền ý nghĩa gì shop'), '## Nhẫn Kim Tiền\nKIM-TIEN', 'ten dai thang ten ngan nam trong no');
+assert.strictEqual(ai('[TN khách] NHAN KIM TIEN y nghia gi'.normalize('NFD')), '## Nhẫn Kim Tiền\nKIM-TIEN', 'khong dau / hoa thuong');
+assert.strictEqual(ai('tư vấn nhẫn kim tiền'.normalize('NFD')), '## Nhẫn Kim Tiền\nKIM-TIEN', 'chu to hop (NFD)');
+assert.strictEqual(ai('nhẫn nào đẹp'), '## Nhẫn\nCHUNG-NHAN');
+assert.strictEqual(ai('vòng nam bích cuốn giá sao'), '## Vòng cuốn Nam Bích\nNAM-BICH', 'ten >=3 tu cho dao thu tu');
+assert.strictEqual(ai('hồ ly có charm không'), '## Charm Hồ Ly\nHO-LY', '3 tu dao thu tu');
+assert.strictEqual(ai('combo tết an khang gồm gì'), '## Combo: Tết An Khang\nCOMBO-TET', 'combo: khong can go chu combo');
+assert(ai('tết an khang').includes('COMBO-TET'));
+for (const m of ['', 'ok', 'chào shop', 'nhanh lên shop', 'hạt moon còn không', 'kim tiền']) assert.strictEqual(ai(m), '', 'khong khop: ' + m);
+const all = ai('nhẫn kim tiền, vòng cuốn nam bích, charm hồ ly và combo tết an khang'); assert.strictEqual((all.match(/^## /gm) || []).length, 3, 'toi da 3 SP');
+addInfo('Lắc Tay Dài', 'x'.repeat(3000)); assert(ai('lắc tay dài').length < 1560 && ai('lắc tay dài').endsWith('...'), 'cat noi dung dai');
+const bp = fnSource('_buildAISystemPrompt_'); assert(bp.indexOf('_plibAiBlock_(userMsg)') > 0 && bp.indexOf('_plibAiBlock_') > bp.indexOf('if (withProducts)') && /if \(plibBlock\) parts\.push/.test(bp));
+// chay that _buildAISystemPrompt_ voi cac nguon khac de trong: khong bat Tra cuu san pham van co noi dung
+Object.assign(ctx, { readAIContext_: () => ({ products: [], faqs: [], combos: [] }), _bannedWordsPromptBlock_: () => '', readFaqSheet_: () => '', _tplPromptBlock_: () => '', readCTKMPromotions_: () => '', _priceVariantsForPrompt_: () => '', readExternalProductSheet_: () => '', readDriveKnowledgeFolder_: () => '' });
+vm.runInContext(bp, ctx);
+assert(ctx._buildAISystemPrompt_('nhẫn kim tiền', false).includes('THONG TIN TU VAN SAN PHAM') && ctx._buildAISystemPrompt_('nhẫn kim tiền', false).includes('KIM-TIEN'));
+assert(!ctx._buildAISystemPrompt_('chào shop', true).includes('THONG TIN TU VAN SAN PHAM'));
+ctx._plibInfoRows_ = () => { throw new Error('sheet loi'); }; assert(ctx._buildAISystemPrompt_('nhẫn kim tiền', true).length > 50, 'loi thu vien khong lam hong AI');
+console.log('OK test-plib-ext AI');
