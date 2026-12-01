@@ -7,6 +7,12 @@
 - ➡️ CHỜ Duyên: Apps Script → chọn `xemViSaoDonKhongVaoB` → Run (sau khi deploy-gas xanh) → gửi các dòng log `SDT …`.
 - ➡️ BƯỚC 2 (sau khi có log): sửa đúng nguyên nhân thật (không đoán); cộng phần quầy vào Excel B/đối soát + báo cảnh báo khi `storeCaseReport` lỗi — xem mục 5 ngay dưới (phiên 5 SĐT trước).
 
+## 2026-12-01 (phiên Claude — "TÍCH CHIA QUẦY RỒI SỐ VẪN Y NHƯ CŨ": HIỆN TRẠNG THÁI + SỬA THẺ KPI) — XONG (web, Ctrl+F5); CHƯA BIẾT NGUYÊN NHÂN THẬT
+- ẢNH Duyên (B tháng 11, tích Chia quầy, lọc Phòng kinh doanh 26 sale): tổng 4.692.858.367 = Pos, không đổi. KHÔNG có dữ liệu thật nên chưa kết luận vì sao; hai khả năng trong code: (a) `storeCaseReport` không tải được/không có khoản chia nào (đều "trùng thẻ Sale" hoặc không ghép được đơn Pos), (b) lỗi hiển thị.
+- ✅ `_srChiaQuayNoteHtml_` (js/11): khung báo ngay trên thẻ KPI khi tích — xanh "đã cộng +X (N lượt)", vàng "không có khoản chia nào (số dòng L / có đơn / bỏ vì trùng thẻ)", vàng "chưa cộng vì đang lọc Nguồn/…", đỏ "không tải được". ✅ SỬA THẺ "Tổng giá trị đơn hàng": khi KHÔNG lọc Sale thẻ lấy `d.totalGiaTri` của GAS (chỉ Pos) → nay cộng thêm `storeTotal` (tham số tuỳ chọn mới của `_srBKpiForSaleFilter_`). Khi có lọc Sale thẻ đã tính từ các dòng đã gộp.
+- 🧪 `tools/test-b-chia-quay-note.js` (thử phá → đỏ), test-pos-month-adjust-ui nạp thêm hàm mới.
+- ➡️ KẾ TIẾP: Duyên tích lại, đọc khung báo màu gì + gửi ảnh/số; và CHẠY `xemDonChiaQuayTheoSdt` (5 SĐT) gửi log → sửa nguyên nhân thật.
+
 ## 2026-12-01 (phiên Claude — Ô "CHIA QUẦY" RA NGOÀI THANH BỘ LỌC B) — XONG (web, Ctrl+F5)
 - ✅ Ô tích "🏪 Chia quầy" nay nằm NGAY TRÊN THANH Báo cáo B (cạnh nút Lọc, `c.extra` của `_srbSubCfg_` js/13), đổi là tải lại ngay; đã bỏ mục này khỏi menu "Bộ lọc" (tránh trùng). State `bChiaQuay` giữ nguyên, mặc định TẮT. Test `tools/test-b-chia-quay-toggle.js` cập nhật (đã thử phá → đỏ).
 - ➡️ KẾ TIẾP: như cũ — CHỜ log `xemDonChiaQuayTheoSdt` của 5 SĐT; cân nhắc mặc định BẬT.

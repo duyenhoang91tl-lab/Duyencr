@@ -1417,12 +1417,23 @@ function _srPosAdjustBlockHtml_(a){
   return h;
 }
 // Thẻ KPI Báo cáo B khi có lọc Sale = tổng phần các sale được chọn (cùng nguồn với bảng Theo Sale). Hàm THUẦN: tools/test-b-kpi-sale-filter.js.
-function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator){
-  var base = { orders: d.totalOrders || 0, giaTri: d.totalGiaTri || 0, cod: d.totalCod || 0 };
+function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator, storeExtra){   // storeExtra (TUỲ CHỌN): tiền chia quầy đã cộng vào các dòng Sale — không lọc Sale thì cộng thêm vào tổng Pos (trước đây thẻ KPI bỏ sót)
+  var base = { orders: d.totalOrders || 0, giaTri: (d.totalGiaTri || 0) + (Number(storeExtra) || 0), cod: d.totalCod || 0 };
   if (!sel || !sel.length || byCreator) return base;
   var rows = _srKeepSelectedSales_(mergedRows || [], sel);
   if (!rows.length) return base;
   return { orders: base.orders, giaTri: rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0), cod: rows.reduce(function(a, r){ return a + (r.cod || 0); }, 0) };
+}
+// Dòng báo TRẠNG THÁI ô \"Chia quầy\" ngay trên số liệu B (Duyên 2026-12-01: \"tích rồi mà số y như chưa tích — đã chia chưa?\"): luôn nói rõ ĐÃ CỘNG bao nhiêu hay VÌ SAO chưa cộng.
+function _srChiaQuayNoteHtml_(merged){
+  if (!_srState.bChiaQuay) return '';
+  var box = function(bg, bd, txt){ return '<div style=\"background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px\">🏪 <b>Chia quầy:</b> '+txt+'</div>'; };
+  if (typeof _srStoreForBOk_ === 'function' && !_srStoreForBOk_()) return box('#fef3c7', '#f59e0b', 'đã tích nhưng <b>CHƯA cộng</b> vì đang lọc Nguồn / Marketer / Sản phẩm / Tình trạng CS / KH / Zalo / Nick (đơn quầy không có các trường này). Bỏ các bộ lọc đó rồi bấm Lọc.');
+  var st = _srState.dataBStore;
+  if (!st) return box('#fee2e2', '#ef4444', 'đã tích nhưng <b>KHÔNG tải được</b> đơn chia quầy (Báo cáo L) — số bên dưới CHỈ có Pos. Bấm Lọc lại; nếu vẫn lỗi gửi Claude xem log.');
+  var t = st.totals || {}, n = (merged && merged.storeOrders) || 0, tot = (merged && merged.storeTotal) || 0;
+  if (!(tot > 0)) return box('#fef3c7', '#f59e0b', 'đã tải dữ liệu nhưng <b>không có khoản chia quầy nào để cộng</b> trong kỳ (khách qua CH: '+fmt(t.dongHen||0)+' dòng · có đơn Pos: '+fmt(t.dongCoDon||0)+' · bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'). Xem Báo cáo L để biết từng dòng bị bỏ vì sao.');
+  return box('#dcfce7', '#16a34a', 'đã cộng <b>+'+_srMoney(tot)+'</b> ('+fmt(n)+' lượt chia, phần Sale '+(st.sharePct||30)+'%) vào doanh thu Sale/Team'+((_srState.bSale||[]).length ? '' : ' và thẻ Tổng giá trị')+'. Bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'.');
 }
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
@@ -1431,10 +1442,10 @@ function _srRenderB(d){
   // NGUYÊN NHÂN GỐC lệch (vd ngocNB2003saleoff 120.527.000 vs 113.812.000): backend giữ nguyên đơn có sale đó nên totalGiaTri/totalCod là cả đơn,
   // còn bySale chia theo frac cho đơn bán chung. Số đơn giữ nguyên (đơn đếm đủ cho từng sale). Không lọc Sale -> giữ nguyên số backend.
   var bSaleMerged_ = _srMergeStoreIntoBySale_(d.bySale||[], (typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_()) ? _srState.dataBStore : null);   // Pos + phần Sale 30% đơn quầy (Báo cáo L)
-  var kpi_ = _srBKpiForSaleFilter_(d, bSaleMerged_.rows, _srState.bSale, _srState.byCreator);
+  var kpi_ = _srBKpiForSaleFilter_(d, bSaleMerged_.rows, _srState.bSale, _srState.byCreator, bSaleMerged_.storeTotal);
   var bTb = kpi_.orders ? Math.round(kpi_.giaTri/kpi_.orders) : 0;
   var pAdj = d.posAdjust || null;   // Chốt tháng Pos: GAS giữ doanh thu CHUẨN, chỉ trả thêm phần trừ hoàn/hủy tháng trước (gas_v13.js applyPosMonthAdjustToReportB_) → hiện ở khối riêng dưới bảng Theo Sale
-  var html = _srPosAdjustBannerHtml_(pAdj) + '<div class="kpi-grid" style="margin-bottom:16px">' +
+  var html = _srPosAdjustBannerHtml_(pAdj) + _srChiaQuayNoteHtml_(bSaleMerged_) + '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+fmt(d.totalOrders)+'</div><div class="kpi-label"><b>Số lượng đơn</b></div></div>' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+_srMoney(kpi_.giaTri)+'</div><div class="kpi-label"><b>Tổng giá trị đơn hàng sau giảm giá</b></div></div>' +
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(bTb)+'</div><div class="kpi-label">Trung bình đơn</div></div>' +
