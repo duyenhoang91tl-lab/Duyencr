@@ -17,7 +17,7 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'carrier', 'shipCode', 'items', 'itemCount', 'qty', 'gross', 'itemDiscount', 'orderDiscount', 'shipFee', 'surcharge', 'total', 'paid', 'due', 'note', 'printNote', 'tax',   // 'tax' ở CUỐI (bước 1b)
   'statusAt', 'statusBy', 'statusNote',
   'pointsUsed', 'pointsDiscount',
-  'dims', 'shipOnlyIfReturn'];   // 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
+  'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
 var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1 };
 var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
@@ -179,6 +179,28 @@ function _crmCanSee_(sc, o) {
 }
 // Tài khoản CHỈ XEM (vai trò gốc 'viewer', vd CEO/Giám đốc) không được lên/đổi đơn: chặn Ở SERVER (ẩn tab trên web không đủ, gọi thẳng API vẫn qua được).
 function _crmReadOnlyErr_(a) { return _roleBase_(a.user.role) === 'viewer' ? jsonOut_({ ok: false, error: 'Tai khoan chi xem, khong duoc len/doi don.', code: 'FORBIDDEN' }) : null; }
+// ═══ B5 (2026-11-27): LEN DON CRM CHI TIET TU DON KENH ═══
+// crmOrderSave nhan them `kenhId` (cap ngoai, nhu fromBrief): don CRM ghi kenhId; don kenh ghi crmOrderId + dong he thong + chuong bao sale. Moi don kenh chi co 1 don CRM con hieu luc
+// (don CRM cu da 'Huy' thi duoc len lai). Ai duoc len don tu don kenh: admin | (da qua giai doan Tiep nhan don VA la nguoi nhan viec / thanh vien phong cua giai doan hien tai —
+// cung quy tac "Chuyen tiep"). Sale truoc khi qua giai doan Tiep nhan chua duoc lap don CRM tu don kenh (don o buoc sale tu sua).
+function _kenhLinkCheck_(user, kenhId, crmAll) {
+  var all = _kenhLoadAll_(), o = all.orders.rows.filter(function (x) { return String(x.id) === String(kenhId); })[0];
+  if (!o) return { error: 'Khong tim thay don kenh #' + kenhId + '.' };
+  var acc = _kenhAccess_(user, _crmScopeFor_(user), o, all.tasks.rows);
+  if (!acc.see) return { error: 'Khong co quyen voi don kenh nay.', code: 'FORBIDDEN' };
+  var stage = String(o.stage || KENH_STAGES_[0]);
+  if (!_kenhIsAdmin_(user) && !(stage !== KENH_STAGES_[0] && _kenhCanAdvance_(user, o, acc, all, kenhFlowRead_())))
+    return { error: stage === KENH_STAGES_[0] ? 'Don kenh con o giai doan "' + stage + '": sale can bam Chuyen tiep, bo phan len don moi lap don CRM.' : 'Ban khong thuoc bo phan cua giai doan "' + stage + '" nen chua lap don CRM tu don kenh nay duoc.', code: 'FORBIDDEN' };
+  var cur = String(o.crmOrderId || '');
+  if (cur) { var ex = (crmAll || []).filter(function (x) { return String(x.orderId) === cur; })[0]; if (ex && String(ex.status) !== 'Hủy') return { error: 'Don kenh nay da co don CRM ' + cur + ' (huy don do truoc neu muon lap lai).', code: 'EXISTS' }; }
+  return { all: all, o: o };
+}
+function _kenhLinkAfter_(kc, crmOrder, user) {
+  var all = kc.all, o = kc.o, who = _kenhWho_(user), nowMs = Date.now();
+  o.crmOrderId = String(crmOrder.orderId); o.updatedAt = nowMs; _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o);
+  _kenhSysComment_(all.cmts.sh, o.id, who, 'đã lên đơn CRM ' + crmOrder.orderId + ' (' + (Number(crmOrder.itemCount) || 0) + ' dòng, tổng ' + (Number(crmOrder.total) || 0).toLocaleString('vi-VN') + 'đ)', nowMs, _kenhNextId_(all.cmts.rows, 'id', 0));
+  _kenhNotify_(o, all.tasks.rows, who, _kenhMoneyNames_(o), 'kenh_task', { kenh_task: 'đã lên đơn CRM ' + crmOrder.orderId + ' — đơn ' + o.phone + ' (' + o.maBoDem + ')' });
+}
 function crmOrderDoPost_(action, d) {
   if (CRM_BRIEF_POST_ACTIONS_[action] === 1) return crmBriefDoPost_(action, d);
   if (action === 'crmOrderStatus') return crmOrderStatusDoPost_(d);
@@ -202,6 +224,8 @@ function crmOrderDoPost_(action, d) {
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
       o.orderId = _crmNextOrderId_(_vnYmd_(now), all.map(function (x) { return String(x.orderId); }));
       o.refKey = refKey; o.createdAt = now.getTime(); o.createdBy = who; o.status = 'Mới';
+      var kenhId = _crmStr_(d.kenhId, 20), kc = null;
+      if (kenhId) { kc = _kenhLinkCheck_(a.user, kenhId, all); if (kc.error) return jsonOut_({ ok: false, error: kc.error, code: kc.code || '' }); o.kenhId = kenhId; }   // kiem TRUOC khi tru diem
       if (!o.saleName) o.saleName = String(a.user.name || who);   // Sale mặc định = người tạo (để Trưởng team/phòng lọc đúng theo tên Sale)
       // Dùng điểm tích luỹ (bước 4b): 1 điểm = pointValue đồng, TRỪ THẲNG vào đơn. Muốn dùng nhiều hơn mức cho phép → TỪ CHỐI (không âm thầm cắt, vì người lên đơn đã thấy tổng tiền).
       var want = Math.floor(_crmNum_(d.pointsUse)), redeemKey = '';
@@ -226,8 +250,9 @@ function crmOrderDoPost_(action, d) {
       // Tích điểm cho đơn (sau khi đơn đã ghi): lỗi chỉ báo `pointsEarnError`, KHÔNG làm hỏng đơn (bấm Lưu lại cùng refKey sẽ tích bù).
       var earn = { points: 0 };
       try { if (!isDemoU) earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
+      var kenhLinkError = ''; if (kc) { try { _kenhLinkAfter_(kc, o, a.user); } catch (eK) { kenhLinkError = String(eK && eK.message || eK); } }   // loi lien ket KHONG lam hong don da ghi
       var briefDone = d.fromBrief ? _crmBriefMarkConverted_(d.fromBrief, o, who, String(a.user.name || who)) : false;   // đơn mẫu → 'Đã lên đơn' (bước 2 của luồng 2 bước)
-      return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, briefConverted: briefDone });
+      return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
 }

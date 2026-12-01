@@ -16,7 +16,7 @@
 var CRMSTAGE_SECTION_ = 1;
 var SH_KENH_ORDER_ = 'Đơn Kênh', SH_KENH_LOG_ = 'Đơn Kênh GĐ', SH_KENH_TASK_ = 'Đơn Kênh Việc', SH_KENH_CMT_ = 'Đơn Kênh BL';
 var KENH_ORDER_HEADERS_ = ['id', 'maBoDem', 'createdAt', 'createdBy', 'kenh', 'saleName', 'phone', 'custName', 'product', 'phanLoai', 'deposit', 'total', 'diffExchange',
-  'stage', 'stageAt', 'stageBy', 'description', 'followers', 'transferImages', 'attachments', 'failReason', 'updatedAt', 'refKey', 'splitNote', 'moneyOkAt', 'moneyOkBy', 'moneyNote'];   // moneyOk* (B3): ke toan da check tien — o CUOI de sheet cu tu bo sung tieu de   // splitNote (B2) o CUOI: getSheet_ tu bo sung tieu de cho sheet cu
+  'stage', 'stageAt', 'stageBy', 'description', 'followers', 'transferImages', 'attachments', 'failReason', 'updatedAt', 'refKey', 'splitNote', 'moneyOkAt', 'moneyOkBy', 'moneyNote', 'crmOrderId'];   // moneyOk* (B3): ke toan da check tien — o CUOI de sheet cu tu bo sung tieu de   // splitNote (B2) o CUOI: getSheet_ tu bo sung tieu de cho sheet cu
 var KENH_LOG_HEADERS_ = ['orderId', 'stage', 'enterAt', 'leaveAt', 'by'];
 var KENH_TASK_HEADERS_ = ['id', 'orderId', 'title', 'assignee', 'assigneeName', 'dept', 'dueAt', 'note', 'status', 'createdAt', 'createdBy', 'doneAt', 'doneBy', 'doneNote', 'kind'];   // kind (B3): 'money' = viec Check tien tu dong; assignee co the la DANH SACH username cach nhau dau phay
 var KENH_CMT_HEADERS_ = ['id', 'orderId', 'at', 'by', 'byName', 'kind', 'text', 'attach'];
@@ -205,7 +205,7 @@ function kenhDoGet_(action, p) {
       var acc = _kenhAccess_(a.user, sc, o, all.tasks.rows); if (!acc.see) return jsonOut_({ ok: false, error: 'Khong co quyen xem don nay.', code: 'FORBIDDEN' });
       var cm = all.cmts.rows.filter(function (c) { return c.orderId === id; }); cm.sort(function (x, y) { return x.at - y.at; });
       var nxS = _kenhNextStage_(String(o.stage || KENH_STAGES_[0])), canAdv = false; try { canAdv = !!nxS && _kenhCanAdvance_(a.user, o, acc, all, kenhFlowRead_()); } catch (eA) {}
-      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_, nextStage: nxS, canAdvance: canAdv,
+      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_, nextStage: nxS, canAdvance: canAdv, canMakeOrder: (function () { try { return !!nxS && (_kenhIsAdmin_(a.user) || (String(o.stage) !== KENH_STAGES_[0] && canAdv)); } catch (eC) { return false; } })(),
         log: all.log.rows.filter(function (l) { return l.orderId === id; }).map(function (l) { return { stage: l.stage, enterAt: l.enterAt, leaveAt: l.leaveAt, by: l.by }; }),
         tasks: all.tasks.rows.filter(function (t) { return t.orderId === id; }).map(_kenhTaskObj_),
         comments: cm.slice(-KENH_CMT_LIMIT_).map(_kenhCmtObj_) });
