@@ -27,13 +27,13 @@ gas._sessUser_ = () => tokenUser; gas.readUsers_ = () => USERS; gas.getSetting_ 
 // ── Trình duyệt giả ──
 const els = {}; const el = id => els[id] || (els[id] = { innerHTML: '', textContent: '', value: '', style: {} });
 const WRAPS = ['xt-wrap-crmbriefs', 'xt-wrap-taodon', 'co-brief-diff'];
-const posts = [], tabs = {}; let confirmAnswer = true, asked = [], clicked = 0, allowOrder = true, lose = 0;
+const posts = [], tabs = {}; let confirmAnswer = true, asked = [], clicked = 0, lose = 0;
 const web = { console, Date, JSON, Math, Object, Array, String, Number, RegExp, encodeURIComponent, isFinite, setTimeout, Promise,
   gsUrl: 'https://gas/exec', currentUser: { role: 'cs', name: 'Minh' }, _authAccount: { username: 'minh' },
   localStorage: { getItem: () => 't', setItem() {} },
   document: { getElementById: id => (WRAPS.indexOf(id) > -1 ? el(id) : null), addEventListener() {}, querySelector: sel => (/taodon/.test(sel) ? { click: () => { clicked++; tabs.taodon(); } } : null) },
   toast() {}, uiConfirm: async q => { asked.push(q); return confirmAnswer; }, confirm: () => true,
-  switchTab() {}, _tabAllowedForUser: id => id !== 'taodon' || allowOrder,
+  switchTab() {}, _tabAllowedForUser: () => false,
   registerExtraTab: (id, label, render) => { tabs[id] = render; },
   fetch: async (url, opt) => {
     let out;
@@ -66,9 +66,8 @@ const box = () => els['xt-wrap-taodon'].innerHTML;
   run(`_dm.open="${DRAFT}";_dmRender()`); ok(!/Lên đơn chuẩn/.test(els['xt-wrap-crmbriefs'].innerHTML), 'đơn Nháp: không có nút');
   as('minh', 'viewer'); await openList(A); ok(!/Lên đơn chuẩn/.test(els['xt-wrap-crmbriefs'].innerHTML), 'vai trò chỉ xem: không có nút');
 
-  // 2) Chưa được cấp màn Tạo đơn → báo, không mở
-  as('minh', 'cs'); await openList(A); allowOrder = false; await run(`_dmOpenOrder("${A}")`); allowOrder = true;
-  ok(clicked === 0 && /chưa được cấp màn/.test(els['xt-wrap-crmbriefs'].innerHTML), 'không có quyền Tạo đơn → báo rõ');
+  // 2) Màn Tạo đơn không nằm trong bảng phân quyền tab (menu hiện cho mọi người) → tài khoản bị giới hạn tab vẫn mở được
+  as('minh', 'cs'); await openList(A);
 
   // 3) Mở: điền sẵn đúng, khung đối chiếu, không chèn mã
   run('_co.saleName="Minh"; _co.packerName="Kho A"');

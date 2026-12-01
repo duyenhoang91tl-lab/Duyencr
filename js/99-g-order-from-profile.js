@@ -25,7 +25,6 @@ function _coOpenFromProfile(phone){
 // ĐƠN MẪU "🧾 Lên đơn chuẩn" (js/99-j) → màn Tạo đơn điền sẵn. Trả '' nếu mở được (hoặc người dùng không muốn thay đơn đang soạn), ngược lại chuỗi lỗi.
 async function _coOpenFromBrief(b){
   if (typeof _coNew !== 'function' || typeof switchTab !== 'function') return 'Chưa tải được màn Tạo đơn — tải lại trang.';
-  if (typeof _tabAllowedForUser === 'function' && !_tabAllowedForUser('taodon')) return 'Tài khoản chưa được cấp màn "➕ Tạo đơn" — nhờ admin cấp quyền.';
   if (_co.busy) return 'Màn Tạo đơn đang lưu một đơn — chờ xong rồi bấm lại.';
   var same = !_co.saved && !!_co.brief && _co.brief.briefId === b.briefId;   // đang soạn dở đúng đơn mẫu này → mở lại, giữ nguyên
   if (!same && !_co.saved && (_co.items.length || _co.phone)){
