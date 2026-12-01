@@ -1088,6 +1088,7 @@ function _srbMenuCats_(){
     flatB('zalo', 'Kết bạn Zalo', '💬', 'Tìm trạng thái Zalo...');
     text('sanpham', 'Sản phẩm', '💍', 'bSanPham', 'vd: tỳ hưu, nhẫn 10k', HINT_SP);
     text('nickzalo', 'Nick Zalo', '🔖', 'bNickZalo', 'Tìm nick...', 'Gõ một phần tên nick Zalo');
+    cats.push({ key:'chiaQuay', label:'Chia quầy (cộng doanh thu chia quầy)', icon:'🏪', type:'toggle', stateKey:'bChiaQuay', apply:true, hint:'Bật: cộng thêm phần Sale 30% của đơn chia quầy/cửa hàng (Báo cáo L) vào doanh thu từng Sale/Team. Tắt: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng.' });
   }
   return cats;
 }
@@ -1503,6 +1504,7 @@ function _srBFilterDesc_(){
   if ((_srState.bKhStatus||[]).length) f.push('Trạng thái KH: ' + _srState.bKhStatus.join(', '));
   if ((_srState.bZaloStatus||[]).length) f.push('Zalo: ' + _srState.bZaloStatus.join(', '));
   if (_srState.bNickZalo) f.push('Nick Zalo: ' + _srState.bNickZalo);
+  if (_srState.bChiaQuay) f.push('Chia quầy: CÓ cộng doanh thu chia quầy (Sale 30%)');
   return f;
 }
 function exportSalesReport(){

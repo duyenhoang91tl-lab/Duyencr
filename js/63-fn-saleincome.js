@@ -131,6 +131,7 @@ function _srIncomeExportXlsx() {
 // Hàm THUẦN để test bằng Node: tools/test-store-share-b.js.
 function _srStoreForBOk_() {
   var st = (typeof _srState !== 'undefined' && _srState) || {};
+  if (!st.bChiaQuay) return false;   // Duyen 2026-12-01: chi cong doanh thu chia quay khi tich o 'Chia quay' (khong tich = tinh Pos nhu binh thuong)
   return ['bNguon', 'bMarketer', 'bSanPham', 'bCareStatus', 'bKhStatus', 'bZaloStatus', 'bNickZalo'].every(function (k) {
     var v = st[k]; return Array.isArray(v) ? !v.length : !v;
   });   // đang lọc nguồn/marketer/sản phẩm/CS… thì KHÔNG cộng đơn quầy (đơn quầy không có các trường này)
