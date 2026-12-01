@@ -162,12 +162,13 @@ async function _srLoadInner_(useCache){
     // THUONG tinh theo DON GOC + NGAY LEN DON TREN BASE (co don Pos): keo Pos den hon (_srGPosTo_) roi loc theo baseNgayTao trong khoang loc (js/12 _srGFilterByBaseDate_)
     // Duyen 26/11/2026: "bao cao G load mai ko ra". G keo salesReportB them 30 ngay Pos (khoang dai hon B/E nen KHONG dung chung cache) va B ngay cang nang -> hay vuot 55s mac dinh.
     // Nay: cho toi 150s (GAS cache ket qua 120s nen bam lai la ra ngay) + moi buoc xu ly bao loi RA MAN HINH thay vi nem loi lam trang ket o 'Dang tai'.
-    var dPosG = null;
+    var dPosG = null, _tG0 = Date.now(), _tG1 = 0;
     try {
       dPosG = await _srFetch('salesReportB', {
         dateFrom: _srState.gDateFrom, dateTo: _srGPosTo_(_srState.gDateTo),
         sale: (_srState.gSale||[]).join(',')
       }, UC, 150000);
+      _tG1 = Date.now();
       _srRegisterIdentity_(dPosG);
       if (dPosG && dPosG.orders) dPosG.orders = dPosG.orders.map(function(o){ return Object.assign({}, o, { saleBan: (o.saleBanValid !== undefined ? o.saleBanValid : o.theSale), giaTriDon: o.giaTriSauGiam, ngayTao: o.ngayTaoDon }); });
       if (dPosG && dPosG.orders){
@@ -178,6 +179,7 @@ async function _srLoadInner_(useCache){
       dPosG = null; _srState.lastFetchError = 'Báo cáo G lỗi khi xử lý dữ liệu: ' + (eG && eG.message || eG);
     }
     _srState.dataG = dPosG;
+    _srState.gTiming = { fetchMs: (_tG1 || Date.now()) - _tG0, prepMs: _tG1 ? Date.now() - _tG1 : 0 };   // hiện ở cuối báo cáo G (⏱)
   }
   _srState.loading = false;
   renderSalesReportTab();

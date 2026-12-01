@@ -754,7 +754,21 @@ function _srGBasisNoteHtml_(info, hasRange){
   if (info.dropAfter) parts.push('loại <b>'+fmt(info.dropAfter)+'</b> đơn lên Base SAU kỳ');
   return '<div style="'+st+'">📅 Đã lọc theo <b>ngày lên đơn trên Base</b> (đơn chưa ghép được Base theo ngày Pos): '+parts.join(' · ')+'.</div>';
 }
+// 30/11/2026 (Duyên: "báo cáo G lag đến mức không bấm được F12"): _srGBuildGroups_ chạy ~60 µs/đơn (20.000 đơn ≈ 1-2 s, 80.000 ≈ 5 s) và bị gọi LẠI mỗi lần vẽ lại báo cáo
+// (mở/đóng dòng chi tiết, đổi bộ lọc, xuất CSV…) → mỗi lần bấm lại đứng hình. Nay nhớ kết quả theo (mảng đơn, cấu hình thưởng/kênh/bí danh): cùng đầu vào → trả ngay.
+var _srGMemo_ = null;
+function _srGMemoSig_(){
+  try { return JSON.stringify([typeof BONUS_PROGRAMS !== 'undefined' ? BONUS_PROGRAMS : 0, typeof SALE_CHANNELS !== 'undefined' ? SALE_CHANNELS : 0, typeof SALE_CHANNEL_PERIODS !== 'undefined' ? SALE_CHANNEL_PERIODS : 0, typeof _SALE_ALIAS_MAP !== 'undefined' ? _SALE_ALIAS_MAP : 0, typeof accounts !== 'undefined' ? accounts : 0]); }
+  catch (e) { return null; }   // không tạo được khoá → không nhớ (vẫn tính đúng)
+}
 function _srGBuildGroups_(orders){
+  var sig = _srGMemoSig_();
+  if (sig && orders && _srGMemo_ && _srGMemo_.ord === orders && _srGMemo_.len === orders.length && _srGMemo_.sig === sig) { _srGMemo_.hit = true; return _srGMemo_.g; }
+  var t0 = Date.now(), g = _srGBuildGroupsRaw_(orders);
+  _srGMemo_ = (sig && orders) ? { ord: orders, len: orders.length, sig: sig, g: g, ms: Date.now() - t0, hit: false } : null;
+  return g;
+}
+function _srGBuildGroupsRaw_(orders){
   var bonus = _computeBonusData_(orders || []);
   var g = { tv: { rows: [], total: 0 }, ct: { rows: [], total: 0 }, total: 0, programs: {}, skipped: [] };
   bonus.bySale.forEach(function(r){
@@ -835,7 +849,7 @@ function _srRenderG_(d){
   if (!BONUS_PROGRAMS.length){
     return '<div style="color:var(--muted);font-size:12px;padding:14px 0">Chưa có chương trình thưởng nào'+(_srIsAdmin() ? ' — bấm "⚙ Cài đặt → 🏆 Chương trình thưởng" ở trên để thêm.' : '.')+'</div>';
   }
-  var g = _srGBuildGroups_(d.orders || []);
+  var _tB = Date.now(), g = _srGBuildGroups_(d.orders || []), _msB = Date.now() - _tB;
   var html = '<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">Thưởng tính theo đúng các chương trình đã cài ở "🏆 Chương trình thưởng" (cùng cách tính với mục c) của Báo cáo E), '+
     'trên <b>đơn gốc</b>: tính theo <b>ngày lên đơn trên Base</b> và đơn đó phải <b>có trên Pos</b> (đơn Pos nhập muộn hơn vẫn tính vào kỳ lên đơn trên Base). <b>Thử việc</b> = Sale phân loại "Thử việc"; <b>Chính thức</b> = Sale đội Online / Văn phòng (phòng Kinh doanh). Sale chưa phân loại hoặc thuộc đội khác không được tính thưởng.'+
     'Nhóm cơ chế "theo ngày" chỉ lấy mức cao nhất; các nhóm khác nhau cộng dồn.</div>';
@@ -891,6 +905,8 @@ function _srRenderG_(d){
   if (!progs.length) html += '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px">Chưa có chương trình nào phát sinh thưởng</td></tr>';
   else html += _srTotalRowHtml_(['Tổng', fmt(progs.reduce(function(s,p){return s+p.tvCount;},0)), _srMoney(g.tv.total), fmt(progs.reduce(function(s,p){return s+p.ctCount;},0)), _srMoney(g.ct.total), '<b>'+_srMoney(g.total)+'</b>']);
   html += '</tbody></table>';
+  var _tm = _srState.gTiming || {};   // dòng đo thời gian: biết bước nào chậm khi không mở được F12 (js/11 ghi tải/xử lý; đây ghi tính thưởng)
+  html += '<div id="sr-g-timing" style="font-size:11px;color:var(--muted);margin-top:8px">⏱ '+(_tm.fetchMs != null ? 'tải dữ liệu '+(_tm.fetchMs/1000).toFixed(1)+'s · xử lý '+((_tm.prepMs||0)/1000).toFixed(1)+'s · ' : '')+'tính thưởng '+(_msB/1000).toFixed(1)+'s'+(_srGMemo_ && _srGMemo_.hit ? ' (dùng lại kết quả đã tính)' : '')+' · '+fmt((d.orders||[]).length)+' đơn</div>';
   html += '<div class="guide-text" style="font-size:11px;color:var(--muted);margin-top:6px">"SL ước tính" ở chương trình theo sản phẩm là ước lượng từ ô mô tả sản phẩm — nên đối chiếu lại bằng file CSV trước khi chi nếu số tiền lớn. Sale chưa phân loại Online/Offline/Thử việc chỉ nhận được các chương trình không giới hạn đối tượng. Sale Thử việc chưa đặt "Ngày bắt đầu" (👤 Quản lý tài khoản) sẽ không nhận các chương trình theo ngày thử việc.</div>';
   return html;
 }
