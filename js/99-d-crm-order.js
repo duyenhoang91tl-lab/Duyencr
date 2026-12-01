@@ -15,7 +15,7 @@ function _coBlank(){
   try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name) : ''; } catch(e){}
   return { phone:'', custName:'', gender:'', birthday:'', recvName:'', recvPhone:'', province:'', district:'', ward:'', address:'', addrOld:false, expectedDate:'', carrier:'', shipCode:'', packerName:'', dimL:'', dimW:'', dimH:'', shipOnlyIfReturn:false,
     source:'', saleName:who, careName:'', marketer:'', tags:'', note:'', printNote:'', items:[], discType:'amt', discValue:0, freeShip:false, shipFee:0, surcharge:0, paid:0,
-    pointsUse:0, promoApplied:null, promoCodes:'', refKey:'', busy:false, msg:'', msgOk:false, saved:null };
+    pointsUse:0, promoApplied:null, promoCodes:'', refKey:'', busy:false, msg:'', msgOk:false, saved:null, kenhId:'', kenhInfo:null };
 }
 var _co = _coBlank();
 var _coLoy = { phone:'', loading:false, data:null, err:'', seq:0 };   // điểm tích luỹ của khách đang nhập SĐT (loyaltyGet)
@@ -117,6 +117,18 @@ function _coPayload(o){
   if (tag.length) P.note = (P.note ? P.note + ' | ' : '') + '[' + tag.join(' · ') + ']';
   return P;
 }
+// B5: khung "đang lên đơn cho nhiệm vụ #…" — nhắc sản phẩm + ghi chú chia tỷ lệ sale đã ghi để người lên đơn chọn sản phẩm từ bảng giá cho đúng.
+function _coKenhBanner(){
+  var k = _co.kenhInfo; if (!_co.kenhId || !k) return '';
+  var E = _coEsc;
+  return '<div style="border:1px solid #2563eb;background:rgba(37,99,235,.07);border-radius:10px;padding:8px 11px;margin:6px 0 8px;font-size:12.5px">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🔗 Đang lên đơn cho nhiệm vụ ' + E(k.maBoDem || ('#' + _co.kenhId)) + '</b>' +
+    '<button class="btn sm" style="margin-left:auto" onclick="_coKenhUnlink()">Bỏ liên kết</button></div>' +
+    (k.product ? '<div style="margin-top:3px"><span style="color:var(--muted)">Sản phẩm sale ghi:</span> <span style="white-space:pre-wrap">' + E(k.product) + '</span></div>' : '') +
+    (k.splitNote ? '<div style="margin-top:2px"><span style="color:var(--muted)">Ghi chú chia tỷ lệ (sale ghi):</span> <span style="white-space:pre-wrap">' + E(k.splitNote) + '</span></div>' : '') +
+    '<div style="margin-top:2px;color:var(--muted)">' + E(k.phanLoai || '') + (k.deposit ? ' · cọc ' + _coVnd(k.deposit) : '') + (k.total ? ' · tổng (không ship) ' + _coVnd(k.total) : '') + '</div></div>';
+}
+function _coKenhUnlink(){ _co.kenhId = ''; _co.kenhInfo = null; _coRender(); }
 function _coPointsUse(o){ return Math.max(0, Math.floor(_coNum(o.pointsUse))); }   // gửi Ở CẤP NGOÀI order (server bỏ qua pointsUsed/pointsDiscount trong order)
 function _coNewRef(){ return 'co' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 async function _coPost(action, body){
@@ -631,6 +643,7 @@ async function _coSave(){
   if (!_co.refKey) _co.refKey = _coNewRef();   // giữ nguyên khi lỗi/thử lại → server không tạo đơn thứ 2
   _co.busy = true; _co.msg = 'Đang lưu đơn…'; _co.msgOk = true; _coMsgRender();
   var body = { refKey: _co.refKey, pointsUse: _coPointsUse(_co), order: _coPayload(_co) };
+  if (_co.kenhId) body.kenhId = String(_co.kenhId);   // lên đơn từ nhiệm vụ ở Đơn các kênh (B5): máy chủ kiểm quyền + ghi liên kết hai chiều
   var d = await _coPost('crmOrderSave', body);
   _co.busy = false;
   if (d && d.ok && d.order){
@@ -716,7 +729,7 @@ function _coRender(keepFocus){
   var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px';
   w.innerHTML = '<div style="max-width:1100px;margin:0 auto;padding:4px 2px 80px;width:100%">' +
     '<div style="font-size:18px;font-weight:700">➕ Tạo đơn trên CRM</div>' +
-    '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Đơn được ghi vào sheet riêng "Đơn CRM" (đang chạy thử). Tiền (kể cả thuế % mỗi dòng, tự nhập) do máy chủ tính lại khi lưu.</div>' +
+    '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Đơn được ghi vào sheet riêng "Đơn CRM" (đang chạy thử). Tiền (kể cả thuế % mỗi dòng, tự nhập) do máy chủ tính lại khi lưu.</div>' + _coKenhBanner() +
     '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="flex:2;min-width:300px">' +
     sec('👤 Khách hàng') + '<div style="' + grid + '">' + _coField('Số điện thoại *', 'phone', { type:'tel', ph:'09…', onchange:'_coFillCustomer();_coLoyLoad()' }) + _coField('Tên khách', 'custName') + _coField('Giới tính', 'gender') + _coField('Sinh nhật', 'birthday', { ph:'dd/mm/yyyy' }) + '</div>' +
     sec('🛍 Sản phẩm') +
