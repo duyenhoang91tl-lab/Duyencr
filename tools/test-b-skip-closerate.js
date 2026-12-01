@@ -24,4 +24,20 @@ ok(line[0].indexOf('filters.skipCloseRate ? _srCloseRateSectionsEmpty_()') >= 0,
 ok(line[0].indexOf('_srCloseRateSections_([]') < 0, 'khong con goi _srCloseRateSections_([] ...) o nhanh skip');
 // 4) Nhanh KHONG skip van dung ham cu (so ty le chot khong doi)
 ok(line[0].indexOf(': _srCloseRateSectionsFromBase_(filters)') >= 0, 'nhanh khong skip van dung _srCloseRateSectionsFromBase_');
+// 5) Cac ham NOI BO chi dung doanh thu/don cua B (khong dung ty le chot) phai goi B voi skipCloseRate:true — khong doc Pancake ~4 s/lan
+vm.runInContext(`
+  var __bf = [];
+  buildSalesReportB_ = function(f) { __bf.push(f); return { bySale: [{ name: 'A', giaTri: 10, orders: 1 }], totalGiaTri: 10, orders: [], baseFailed: [] }; };
+  _posBaseFailedSummary_ = function() { return { soDon: 0, tongGiaTri: 0, list: [] }; };
+  _readPosSnapshots_ = function() { return {}; };
+  _donDailyRows_ = function() { return []; };
+`, ctx);
+const r1 = vm.runInContext("_posRevenueBySale_('2026-11')", ctx);
+ok(r1.bySale.A === 10 && r1.total === 10, '_posRevenueBySale_ van tra dung doanh thu');
+vm.runInContext("posBaseFailed_('2026-11')", ctx);
+vm.runInContext('buildDonDaily_(30)', ctx);
+const bf = vm.runInContext('__bf', ctx);
+ok(bf.length === 3, 'ca 3 ham goi B: ' + bf.length);
+bf.forEach((f, i) => ok(f.skipCloseRate === true, 'ham #' + (i + 1) + ' goi B voi skipCloseRate:true: ' + JSON.stringify(f)));
+ok(bf[0].collectBaseFailed === true && bf[1].collectBaseFailed === true, 'collectBaseFailed van giu nguyen cho _posRevenueBySale_/posBaseFailed_');
 console.log('ALL B-SKIP-CLOSERATE TESTS PASSED');

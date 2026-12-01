@@ -410,7 +410,7 @@ function buildDonDaily_(days) {
   if (!(n >= 1)) n = 90;
   if (n > 400) n = 400;
   var to = _vnYmd_(new Date()), from = _vnYmd_(new Date(Date.now() - (n - 1) * 86400000));
-  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to });
+  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to, skipCloseRate: true });   // chi dung rep.orders — khong doc Pancake lam Ty le chot
   var skipped = {};
   var rows = _donDailyRows_(rep && rep.orders, skipped);
   return { ok: true, ver: 'donDaily-v2', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
