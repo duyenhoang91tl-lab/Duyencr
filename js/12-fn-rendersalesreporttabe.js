@@ -408,7 +408,7 @@ function _computeBonusData_(orders){
           } else {
             okP = _bonusRequireProductOk_(p, o.sanPham);
             var rk = _bcRequireKw_(p);
-            if (rk && p.requireProduct === undefined) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);
+            if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);   // ô rỗng cũng dùng khoá dự phòng (Tourmaline cao cấp → 'nhẫn tour')
             if (minSP > 0){ okP = okP && binfo.nProducts >= minSP; dtl += ' — '+binfo.nProducts+' sản phẩm'; }
             // CT "Tourmaline cao cấp": KT xét mốc theo GIÁ NIÊM YẾT trước giảm (cột T "Đơn giá" × SL của sheet dữ liệu đơn; đơn 1301T10 nhẫn 31,5tr giảm 5% còn 29,925tr vẫn được T31).
             if (_bonusIsTourCaoCap_(p, o) && Number(o.giaTriTruocGiam) > measured){ measured = Number(o.giaTriTruocGiam); dtl = 'Giá niêm yết trước giảm '+_srMoney(measured)+' (đơn sau giảm '+_srMoney(giaTri)+')'; }
