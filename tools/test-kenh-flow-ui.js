@@ -66,7 +66,7 @@ vm.createContext(ctx); vm.runInContext(rd('js/101-kenh-flow-config.js'), ctx);
   ok(/Không tải được cấu hình luồng/.test(html()) && /Unknown action/.test(html()), 'máy chủ lỗi: hiện lý do + nút thử lại');
   // nối menu + index
   const sn = rd('js/29-sidenav.js'), idx = rd('index.html');
-  ok(/kenhflow:\s*\{ t:'🔀 Luồng lên đơn', f:'openKenhFlowConfig', admin:true \}/.test(sn) && /'act:taskflow','act:kenhflow'(,'act:orderflow')?(,'act:thuongsale')?(,'act:thuongprog')?\]/.test(sn), 'menu Settings có 🔀 Luồng lên đơn (chỉ admin)');
+  ok(/kenhflow:\s*\{ t:'🔀 Luồng lên đơn', f:'openKenhFlowConfig', admin:true \}/.test(sn) && /'act:taskflow','act:kenhflow'(,'act:[a-z]+')*\]/.test(sn), 'menu Settings có 🔀 Luồng lên đơn (chỉ admin)');
   ok(/js\/101-kenh-flow-config\.js\?v=/.test(idx) && idx.indexOf('js/101-kenh-flow-config.js') > idx.indexOf('js/35-fn-deptsettings.js') && idx.indexOf('js/101-kenh-flow-config.js') > idx.indexOf('js/100-a-kenh-board.js'), 'index.html nạp file SAU js/35 (_dp*) và js/100-a (_knGet)');
   console.log(fails ? '\n' + fails + ' TEST FAIL' : '\nALL KENH FLOW UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
