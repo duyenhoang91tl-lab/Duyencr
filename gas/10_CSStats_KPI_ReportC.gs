@@ -53,6 +53,7 @@ function _csBonusProductQty_(sanPham, keywordsStr, soLuong, excludeStr) { // por
   return { matched: matched, qty: totalQty };
 }
 function _csBonusApplies_(p, dateStr, channel, startYmd) {
+  if (p.disabled) return false;   // man Thuong Sale: bo tich = tam tat CT
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = p.audience || {};

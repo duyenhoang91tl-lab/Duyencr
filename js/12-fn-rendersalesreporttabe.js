@@ -24,6 +24,7 @@ function renderSalesReportTabE_(wrap, subTabs){
 // "Theo ĐƠN" (giá trị đơn, sản phẩm) vẫn tách riêng như cũ — 1 sale có thể vừa nhận thưởng theo
 // ngày vừa nhận thưởng theo từng đơn trong ngày đó (khác phạm vi hoàn toàn).
 function _bonusProgramApplies_(p, dateStr, channel, saleName){
+  if (p.disabled) return false;   // màn 🏆 Thưởng Sale: bỏ tích = tạm tắt CT (không xoá)
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = (p.sources && p.sources.length) ? {} : (p.audience || {});   // CT theo NGUỒN áp dụng chung Online + Offline (bỏ qua ô đối tượng)
