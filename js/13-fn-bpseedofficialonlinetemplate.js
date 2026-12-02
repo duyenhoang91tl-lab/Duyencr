@@ -47,13 +47,15 @@ async function _bpSeedOfficialOnlineTemplate_(){
     mk({ name: 'Tourmaline cao cấp — đơn từ 21tr500',
       dateFrom: '2026-09-21',
       revenue: {enabled:true, scope:'order', min:21500000, max:''}, bonusAmount: 100000,
-      extraNote: 'Áp dụng cho dòng Tourmaline cao cấp — hệ thống chỉ chấm theo giá trị đơn (chưa tách được theo đúng sản phẩm), kế toán đối chiếu lại sản phẩm trên đơn trước khi chốt.',
-      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ.' }),
+      requireProduct: BC_TOUR_CAO_CAP_KW_, excludeCancelled: true,
+      extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.',
+      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ/hoàn.' }),
     mk({ name: 'Tourmaline cao cấp — đơn từ 31tr500',
       dateFrom: '2026-09-21',
       revenue: {enabled:true, scope:'order', min:31500000, max:''}, bonusAmount: 200000,
-      extraNote: 'Áp dụng cho dòng Tourmaline cao cấp — hệ thống chỉ chấm theo giá trị đơn (chưa tách được theo đúng sản phẩm), kế toán đối chiếu lại sản phẩm trên đơn trước khi chốt.',
-      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ.' })
+      requireProduct: BC_TOUR_CAO_CAP_KW_, excludeCancelled: true,
+      extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.',
+      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ/hoàn.' })
   ];
   BONUS_PROGRAMS = BONUS_PROGRAMS.concat(seeded);
   saveBonusPrograms();
@@ -1695,4 +1697,94 @@ function _aaDefaultCfg(){
     lastRun:'',                // YYYY-MM-DD ngày đã chạy gần nhất
     lastResult:null
   };
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+//  ĐỒNG BỘ CHƯƠNG TRÌNH THƯỞNG THEO 2 BẢNG CỦA KẾ TOÁN (Duyên 02/12/2026: "chương trình thưởng trên CRM y như file offline và online;
+//  offline = thử việc, online = chính thức; Tourmaline phải đúng sản phẩm và đơn không bị huỷ").
+//  CHÍNH THỨC (bảng "Thưởng online"): audience Online+Offline, KHÔNG thử việc. THỬ VIỆC (bảng "Thưởng offline"): audience CHỈ Thử việc + giới hạn ngày thử việc.
+//  Sản phẩm (Tỳ Hưu Moon/Tour/Aqua) + Tourmaline cao cấp T21/T31: bảng nào cũng có, cùng mức → 1 CT, tích cả 3 đối tượng.
+//  Hàm thuần _ktStdPlan_(programs) → {updates, adds, others, dups} để test; _bpSyncKtStandard_() = hỏi xác nhận → áp → lưu. KHÔNG xoá CT nào; CT lạ để nguyên.
+// ═════════════════════════════════════════════════════════════════════════════════════════
+var _KT_TYHUU_EXCLUDE_ = 'ngọc lam, lam thủy, ngọc bích, cẩm thạch, ruby, saphire, saphia, sapphire';
+function _ktFold_(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
+function _ktIsTourCC_(p){ return /tourmaline cao c[aấ]p/i.test(String(p && p.name || '').normalize('NFC')); }
+function _ktRev_(p){ return (p.revenue && p.revenue.enabled) ? p.revenue : null; }
+function _ktStdSpecs_(){
+  var OFF = { online: true, offline: true, probation: false }, TV = { online: false, offline: false, probation: true }, ALL = { online: true, offline: true, probation: true };
+  var noPD = function(p){ return !(p.probationDay && p.probationDay.enabled); }, isPD = function(p){ return !!(p.probationDay && p.probationDay.enabled); };
+  var plain = function(p){ return !(p.product && String(p.product).trim()) && !_ktIsTourCC_(p) && !(p.tier && p.tier.enabled) && !(p.firstOrder && p.firstOrder.enabled); };
+  var rev = function(scope, min, vong, pd){ return function(p){ var r = _ktRev_(p); return !!r && r.scope === scope && Number(r.min) === min && plain(p) && (scope === 'day' || (!!_bcIsVongProgram_(p)) === vong) && (pd ? isPD(p) : noPD(p)); }; };
+  var revSet = function(scope, min){ return { enabled: true, scope: scope, min: min, max: '' }; };
+  var prod = function(kw, excl){ return function(p){ return !!(p.product && String(p.product).trim()) && !_ktIsTourCC_(p) && kw.test(_ktFold_(p.name + ' ' + p.product)) && (!excl || !excl.test(_ktFold_(p.name + ' ' + p.product))); }; };
+  var S = [];
+  // ── CHÍNH THỨC (online) ──
+  [[10e6, 20000, 'Đơn từ 10tr (combo 2 sản phẩm)'], [15e6, 30000, 'Đơn từ 15tr (combo 3 sản phẩm)'], [20e6, 40000, 'Đơn từ 20tr (combo 4 sản phẩm)']].forEach(function(x){
+    S.push({ key: 'o' + x[0], label: 'Chính thức: ' + x[2], name: x[2], match: rev('order', x[0], false, false), set: { audience: OFF, revenue: revSet('order', x[0]), bonusAmount: x[1] } });
+  });
+  [[15e6, 20000], [20e6, 30000]].forEach(function(x){
+    S.push({ key: 'v' + x[0], label: 'Chính thức: Bill vòng mix charm từ ' + (x[0] / 1e6) + 'tr', name: 'Bill vòng mix charm — ' + (x[0] === 15e6 ? 'đơn từ 15tr' : 'DT từ 20tr'), match: rev('order', x[0], true, false), set: { audience: OFF, revenue: revSet('order', x[0]), bonusAmount: x[1], requireProduct: 'vòng' } });
+  });
+  [[60e6, 50000], [100e6, 100000]].forEach(function(x){
+    S.push({ key: 'd' + x[0], label: 'Chính thức: Doanh số ngày từ ' + (x[0] / 1e6) + 'tr', name: 'Thưởng doanh số/ngày — đạt từ ' + (x[0] / 1e6) + 'tr', match: rev('day', x[0], false, false), set: { audience: OFF, revenue: revSet('day', x[0]), bonusAmount: x[1] } });
+  });
+  // ── THỬ VIỆC (offline) ──
+  S.push({ key: 'tv1', label: 'Thử việc: Đơn đầu trong ngày (ngày 1–3) 50k', name: 'GĐ1 — Đơn đầu tiên trong ngày (ngày 1-3 thử việc)', match: function(p){ return !!(p.firstOrder && p.firstOrder.enabled) && isPD(p); }, set: { audience: TV, probationDay: { enabled: true, from: 1, to: 3 }, firstOrder: { enabled: true, amount: 50000 } } });
+  S.push({ key: 'tv2', label: 'Thử việc: 2/3/5 đơn mỗi ngày = 30k/50k/100k (từ ngày 4)', name: 'GĐ2 — Bậc số đơn/ngày (từ ngày 4 thử việc)', match: function(p){ return !!(p.tier && p.tier.enabled) && isPD(p); }, set: { audience: TV, probationDay: { enabled: true, from: 4, to: '' }, tier: { enabled: true, rows: [{ count: 2, bonus: 30000 }, { count: 3, bonus: 50000 }, { count: 5, bonus: 100000 }] } } });
+  [[25e6, 30000], [50e6, 50000], [80e6, 100000]].forEach(function(x){
+    S.push({ key: 'tvd' + x[0], label: 'Thử việc: Doanh số ngày từ ' + (x[0] / 1e6) + 'tr (từ ngày 4)', name: 'GĐ2 — Doanh số ≥' + (x[0] / 1e6) + ' triệu/ngày (từ ngày 4 thử việc)', match: rev('day', x[0], false, true), set: { audience: TV, probationDay: { enabled: true, from: 4, to: '' }, revenue: revSet('day', x[0]), bonusAmount: x[1] } });
+  });
+  // ── DÙNG CHUNG chính thức + thử việc (cùng mức ở cả 2 bảng) ──
+  var NOTE_EX = 'Không áp dụng cho Tỳ Hưu chế tác từ chất liệu Ngọc (Ngọc Lam, Ngọc Bích, Ngọc Cẩm Thạch B), Ruby, Saphire.';
+  S.push({ key: 'thm', label: 'Chung: Tỳ Hưu Thiên Lộc Moon 10k/SP', name: 'Tỳ Hưu Thiên Lộc Moon', match: prod(/moon/), set: { audience: ALL, bonusAmount: 10000, excludeProduct: _KT_TYHUU_EXCLUDE_, exclusionNote: NOTE_EX }, init: { product: 'tỳ hưu thiên lộc+moon, thmoon', dateFrom: '2026-08-20' } });
+  S.push({ key: 'tht', label: 'Chung: Tỳ Hưu Thiên Lộc Tourmaline Hồng/Xanh 8k/SP', name: 'Tỳ Hưu Thiên Lộc Tourmaline (Hồng/Xanh)', match: prod(/tour/), set: { audience: ALL, bonusAmount: 8000, excludeProduct: _KT_TYHUU_EXCLUDE_, exclusionNote: NOTE_EX }, init: { product: 'tỳ hưu thiên lộc+tour, tỳ hưu thiên lộc+tourmaline', dateFrom: '2026-08-20' } });
+  S.push({ key: 'tha', label: 'Chung: Tỳ Hưu Thiên Lộc Aquamarine 8k/SP', name: 'Tỳ Hưu Thiên Lộc Aquamarine', match: prod(/aqua/), set: { audience: ALL, bonusAmount: 8000, excludeProduct: _KT_TYHUU_EXCLUDE_, exclusionNote: NOTE_EX }, init: { product: 'tỳ hưu thiên lộc+aqua, tỳ hưu thiên lộc+aquamarine', dateFrom: '2026-08-20' } });
+  [[21.5e6, 100000, '21tr500'], [31.5e6, 200000, '31tr500']].forEach(function(x){
+    S.push({ key: 'tc' + x[0], label: 'Chung: Tourmaline cao cấp đơn từ ' + x[2] + ' (' + (x[1] / 1000) + 'k) — đúng sản phẩm + không huỷ', name: 'Tourmaline cao cấp — đơn từ ' + x[2],
+      match: function(p){ var r = _ktRev_(p); return _ktIsTourCC_(p) && !!r && Number(r.min) === x[0]; },
+      set: { audience: ALL, revenue: revSet('order', x[0]), bonusAmount: x[1], requireProduct: (typeof BC_TOUR_CAO_CAP_KW_ !== 'undefined' ? BC_TOUR_CAO_CAP_KW_ : 'nhẫn tour trơn cao cấp'), excludeCancelled: true, dateFrom: '2026-09-21',
+        extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.', exclusionNote: 'Không áp dụng cho đơn phát sinh huỷ/hoàn (khách huỷ đơn thì không ghi nhận thưởng).' } });
+  });
+  return S;
+}
+function _ktSame_(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+function _ktStdPlan_(programs){
+  var specs = _ktStdSpecs_(), used = {}, plan = { updates: [], adds: [], dups: [], others: [] };
+  var progs = (programs || []).slice();
+  specs.forEach(function(sp){
+    var hits = progs.filter(function(p, i){ return !used[i] && sp.match(p); });
+    if (!hits.length){ plan.adds.push({ spec: sp }); return; }
+    var p = hits[0]; progs.forEach(function(q, i){ if (q === p) used[i] = true; });
+    hits.slice(1).forEach(function(q){ progs.forEach(function(r, i){ if (r === q) used[i] = true; }); plan.dups.push({ spec: sp, name: q.name }); });
+    var changes = [], next = {};
+    Object.keys(sp.set).forEach(function(k){ if (!_ktSame_(p[k], sp.set[k])) { next[k] = sp.set[k]; changes.push(k); } });
+    Object.keys(sp.init || {}).forEach(function(k){ if (!p[k] || !String(p[k]).trim()){ next[k] = sp.init[k]; changes.push(k); } });
+    if (_ktIsTourCC_(p) && p.dateFrom && p.dateFrom !== sp.set.dateFrom){ /* giữ ngày KT đặt tay nếu khác: dateFrom nằm trong sp.set nên đã ghi đè — chủ ý theo bảng KT */ }
+    if (changes.length) plan.updates.push({ spec: sp, program: p, next: next, changes: changes }); else plan.updates.push({ spec: sp, program: p, next: {}, changes: [] });
+  });
+  progs.forEach(function(p, i){ if (!used[i]) plan.others.push(p); });
+  return plan;
+}
+function _ktApplyPlan_(plan, programs){
+  plan.updates.forEach(function(u){ if (u.changes.length) Object.assign(u.program, u.next); });
+  plan.adds.forEach(function(a, i){
+    var p = _bpNewProgram(); p.id = 'bp_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000);
+    Object.assign(p, { name: a.spec.name, extraNote: '', exclusionNote: '' }, a.spec.init || {}, a.spec.set); programs.push(p);
+  });
+  return programs;
+}
+async function _bpSyncKtStandard_(){
+  var plan = _ktStdPlan_(BONUS_PROGRAMS), chg = plan.updates.filter(function(u){ return u.changes.length; }), ok = plan.updates.length - chg.length;
+  var msg = 'Đồng bộ chương trình thưởng theo 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc)?\n\n' +
+    '• Giữ nguyên (đã đúng): ' + ok + ' CT\n• Sửa: ' + chg.length + ' CT' + (chg.length ? ' — ' + chg.map(function(u){ return (u.program.name || u.spec.name) + ' [' + u.changes.join(', ') + ']'; }).join('; ') : '') +
+    '\n• Thêm mới: ' + plan.adds.length + ' CT' + (plan.adds.length ? ' — ' + plan.adds.map(function(a){ return a.spec.name; }).join('; ') : '') +
+    '\n• CT khác KHÔNG có trong bảng KT (để nguyên, không xoá): ' + plan.others.length + (plan.others.length ? ' — ' + plan.others.map(function(p){ return p.name || '(chưa đặt tên)'; }).join('; ') : '') +
+    (plan.dups.length ? '\n• ⚠ CT trùng (để nguyên, nên xoá tay 1 bản): ' + plan.dups.map(function(d){ return d.name; }).join('; ') : '');
+  if (!chg.length && !plan.adds.length){ toast('✓ Chương trình thưởng đã khớp 2 bảng kế toán — không cần sửa.'); return; }
+  if (!(await uiConfirm(msg))) return;
+  _ktApplyPlan_(plan, BONUS_PROGRAMS);
+  await saveBonusPrograms();
+  _renderBonusProgramsModal();
+  toast('✓ Đã đồng bộ: sửa ' + chg.length + ', thêm ' + plan.adds.length + ' chương trình thưởng.');
 }

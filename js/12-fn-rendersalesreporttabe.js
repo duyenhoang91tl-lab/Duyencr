@@ -1456,6 +1456,7 @@ function _renderBonusProgramsModal(){
   if (_bpEditingId === null){
     // Danh sách
     var html = '<button class="btn sm" onclick="_bpEditingId=\'new\';_bpDraft=_bpNewProgram();_renderBonusProgramsModal()">+ Thêm chương trình</button> '+
+      '<button class="btn sm" onclick="_bpSyncKtStandard_()" title="Soát toàn bộ CT hiện có với 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc): sửa mức/đối tượng/sản phẩm Tourmaline cho đúng, thêm CT còn thiếu. Không xoá CT nào.">🔄 Đồng bộ theo bảng KT</button> '+
       '<button class="btn sm secondary" onclick="_bpSeedProbationTemplate_()" title="Tạo sẵn 5 chương trình đúng văn bản \'Cơ chế thưởng kích hoạt Sale mới\' — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale thử việc</button> '+
       '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Tạo sẵn các chương trình đúng bảng \'Thưởng online\' (áp dụng cho MỌI Sale chính thức, không riêng Sale online — Google Sheet Duyên gửi 2026-10) — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
     html += '<table class="dash-table" style="margin-top:10px"><thead><tr><th>Chương trình</th><th>Từ — đến</th><th>Đối tượng</th><th>Cơ chế</th><th></th></tr></thead><tbody>';
