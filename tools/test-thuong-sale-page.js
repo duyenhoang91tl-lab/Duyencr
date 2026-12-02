@@ -38,6 +38,26 @@ ctx.currentUser.role = 'cs'; run("SALE_CHANNELS['Chi'] = 'online'; _tbSet_(encod
 // 7) Mở màn: dựng HTML đủ cột + bộ lọc
 run('openThuongSale()'); const html = els['tb-page'].innerHTML; ok(/Thưởng Sale/.test(html) && /Thử việc/.test(html) && /Chính thức/.test(html) && /Chưa phân loại/.test(html), 'màn mở ra có tab + bộ lọc 3 giai đoạn');
 ok(/f:'openThuongSale'/.test(R('js/29-sidenav.js')) && /thuongsale/.test(R('js/37-fn-configpage.js')) && /'act:thuongsale'/.test(R('js/29-sidenav.js')), 'đã đăng ký trong Settings (sidenav + hub)');
+// ── BƯỚC B: tab Chương trình thưởng ──
+const j27 = R('js/27-fn-bonuscore.js'), j12 = R('js/12-fn-rendersalesreporttabe.js');
+vm.runInContext(j27 + '\n' + fn(j13, '_ktIsTourCC_') + '\nvar BONUS_PROGRAMS = [], _savedProg = 0; function saveBonusPrograms(){ _savedProg++; }', ctx);
+const P = (o) => Object.assign({ id: 'x' + Math.random(), name: '', audience: { online: false, offline: false }, product: '', requireProduct: '', tier: { enabled: false, rows: [] }, revenue: { enabled: false, scope: 'order', min: '', max: '' }, firstOrder: { enabled: false, amount: '' }, probationDay: { enabled: false }, sources: [], prodRules: { enabled: false, items: [] }, bonusAmount: '' }, o);
+ctx.PS = [P({ id: 'a', name: 'Đơn từ 15tr', audience: { online: true, offline: true }, revenue: { enabled: true, scope: 'order', min: 15e6, max: '' }, bonusAmount: 30000 }),
+  P({ id: 'b', name: 'GĐ1', audience: { probation: true }, firstOrder: { enabled: true, amount: 50000 }, probationDay: { enabled: true, from: 1, to: 3 } }),
+  P({ id: 'c', name: 'Tỳ Hưu Moon', audience: { online: true, offline: true, probation: true }, product: 'tỳ hưu thiên lộc+moon', bonusAmount: 10000 }),
+  P({ id: 'd', name: 'Thưởng lạ', audience: {} })];
+run('BONUS_PROGRAMS = PS');
+ok(J("BONUS_PROGRAMS.map(_tbProgGroup_)").join() === 'ct,tv,both,other', 'nhóm CT theo đối tượng: Chính thức / Thử việc / Dùng chung / Khác');
+run("_tbProgSet_('a','on',false)"); ok(run("BONUS_PROGRAMS[0].disabled") === true && run('_savedProg') >= 1, 'bỏ tích Bật → p.disabled=true và đã lưu (không xoá)');
+run("_tbProgSet_('a','on',true)"); ok(run("BONUS_PROGRAMS[0].disabled") === false, 'tích lại Bật');
+run("_tbProgSet_('a','tv',true)"); ok(run("BONUS_PROGRAMS[0].audience.probation") === true && run("BONUS_PROGRAMS[0].audience.online") === true, 'tích Thử việc giữ nguyên Chính thức → thành Dùng chung');
+run("_tbProgSet_('a','ct',false)"); ok(run("BONUS_PROGRAMS[0].audience.online") === false && run("BONUS_PROGRAMS[0].audience.offline") === false && run("BONUS_PROGRAMS[0].audience.probation") === true, 'bỏ Chính thức (online+offline cùng tắt)');
+run("_tbProgSet_('a','amount','45.000')"); ok(run("BONUS_PROGRAMS[0].bonusAmount") === 45000, 'sửa mức tiền "45.000" → 45000');
+run("_tb.tab='prog'; _tbProgSet_('c','on',true)"); run('openThuongSale()'); run("_tb.tab='prog'; _tbRender_()");
+const h2 = els['tb-page'].innerHTML; run("_tbProgSet_('a','ct',true);_tbProgSet_('a','tv',false)"); run('_tbRender_()'); const h3 = els['tb-page'].innerHTML; ok(/CHÍNH THỨC/.test(h3) && /THỬ VIỆC/.test(h2) && /DÙNG CHUNG/.test(h2) && /Đồng bộ theo bảng KT/.test(h2) && /Thưởng lạ/.test(h2), 'tab hiện đủ 4 nhóm + nút Đồng bộ');
+ctx.currentUser.role = 'cs'; run("_tbProgSet_('c','on',false)"); ok(run("BONUS_PROGRAMS[2].disabled") !== true, 'không phải admin → không đổi'); ctx.currentUser.role = 'admin';
+// Engine & GAS tôn trọng cờ disabled
+ok(/if \(p\.disabled\) return false;/.test(j12.slice(j12.indexOf('function _bonusProgramApplies_'), j12.indexOf('function _bonusProgramApplies_') + 200)) && /function _csBonusApplies_[^\n]*\n  if \(p\.disabled\) return false;/.test(R('gas_v13.js')), 'engine web + GAS bỏ qua CT disabled');
 // MUTATION: Thử việc ghi nhầm sang chính thức → phải đỏ
 const bad = j13.replace("if (m.stage === 'tv'){ var l = [{ from: '', channel: 'probation' }];", "if (m.stage === 'tv'){ var l = [{ from: '', channel: 'online' }];");
 const c2 = Object.assign({}, ctx, { SALE_CHANNELS: {}, SALE_CHANNEL_PERIODS: {} }); vm.createContext(c2);
