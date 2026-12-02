@@ -1,3 +1,7 @@
+## 2026-12-02 17:48 (phiên Claude — XÁC NHẬN NGÀY BASE ĐÃ ĐÚNG) — XONG
+- Duyên chạy lại `xemViSaoDon1179T11` sau deploy: `BASE theo ma 1179T11/2026: 30/11/2026 23:21 | Đang xử lý | 2250000d | sale=anhtrinh1995` (trước là 01/12 06:21) ⇒ sửa lệch +7h (07637dc6) hoạt động trên dữ liệu thật. Dòng `TRONG B` vẫn ra 2.250.000đ chia anhtrinh1995.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → đối soát lại T11 (refresh + khoá có năm, fa26f74b) → gửi số KT thiếu / lệch giá trị / lệch sale; nếu 1179T11/2026 còn "KT có thêm" thì gửi ảnh cảnh báo vàng + "CRM có N đơn". So lại Báo cáo G/thưởng T11 (đơn ghép Base tối ≥17h nay đúng ngày).
+
 ## 2026-12-02 (phiên Claude — CHIA QUẦY: DÒNG TRỐNG THÁNG LẤY THÁNG DÒNG TRÊN) — XONG code (GAS, chờ deploy-gas xanh)
 - KẾT QUẢ `xemViSaoQuayT11` (Duyên chạy 17:45): KT sale 109.722.900 vs CRM 57.901.200 → thiếu 51.821.700 = KHONG_CO_TRONG_SHEET 11 khách (38.428.200: 0834303747, 0964915788, 0987879175, 0388669670, 0387806765, 0375992246, 0971339097, 0963532785, 0986161197, 0934358359, 0966717787) + THIEU_THANG 3 khách (13.393.500: dòng 104, 107, 108).
 - NGUYÊN NHÂN GỐC: dòng trang tính cửa hàng trống cột Tháng → `_storeCaseDaysToYmd_` trả [] → dòng bị loại. ✅ SỬA (Duyên chốt): trong `buildStoreCaseReport_` (chỗ gọi duy nhất), dòng có ngày hẹn/đến mà trống Tháng lấy Tháng của dòng gần nhất phía trên có Tháng, gắn `thangSuy` + cờ cảnh báo trên dòng. Dòng trống hẳn/chưa có dòng trên thì không đoán. Test `tools/test-store-thang-trong.js` (+mutation đỏ); test store/chia-quay cũ vẫn xanh.
