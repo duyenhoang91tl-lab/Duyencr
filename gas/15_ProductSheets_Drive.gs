@@ -1248,6 +1248,10 @@ function xemViSaoDonKhongVaoB(phones, dateFrom) {
   return r;
 }
 
+// Duyen 2026-12-02: don 1179T11 (SDT 0973838084, Pos 30/11, 2.250.000d, sale KT ghi anhtrinh1995) co trong "du lieu don"/tim kiem CRM nhung doi soat KT bao "KT co them (CRM khong co)" => don khong vao ket qua Bao cao B.
+// CHAY TAY trong Apps Script Editor (CHI DOC): chon xemViSaoDon1179T11 -> Run -> mo Execution log, doc dong "KET LUAN" (don roi o BUOC nao).
+function xemViSaoDon1179T11() { return xemViSaoDonKhongVaoB(['0973838084'], '2026-11-01'); }
+
 // ═══════════════════════════════════════════════════════════════
 //  KIEN THUC TU THU MUC DRIVE (PDF / Google Doc / Google Sheet)
 // ═══════════════════════════════════════════════════════════════
