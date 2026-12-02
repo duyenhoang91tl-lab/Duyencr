@@ -435,9 +435,9 @@ function _computeBonusData_(orders){
         var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;
         if (pick.scope === 'Theo đơn'){
-          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts, vongRev:binfo.vongRev});
+          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts, vongRev:binfo.vongRev});
         } else {
-          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts});
+          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts});
         }
       }
     });
@@ -979,17 +979,17 @@ function _srGDownloadCsv_(filename, rows){
 }
 // Dựng dữ liệu xuất dùng chung cho CSV và Excel (1 nguồn → 2 định dạng không thể lệch nhau).
 function _srGBuildExport_(d){
-  var ordersHead = ['Ngày tạo','Mã đơn Pos (ghi chú đơn)','Kênh bán (Nguồn đơn)','Sale (đã lọc hợp lệ)','Sản phẩm','Giá trị sau giảm','COD','Marketer','Trạng thái'];
+  var ordersHead = ['Ngày tạo','Mã đơn Pos (ghi chú đơn)','Kênh bán (Nguồn đơn)','Sale (đã lọc hợp lệ)','Sản phẩm','Giá trị sau giảm','COD','Marketer','Trạng thái','Mã bộ đếm Pos (cột R)'];
   var orders = [ordersHead];
-  d.orders.forEach(function(o){ orders.push([o.ngayTao, o.ghiChu || '', o.nguonDon, o.saleBan, o.sanPham, o.giaTriDon, o.cod, o.marketer, o.trangThai]); });
+  d.orders.forEach(function(o){ orders.push([o.ngayTao, o.ghiChu || '', o.nguonDon, o.saleBan, o.sanPham, o.giaTriDon, o.cod, o.marketer, o.trangThai, String(o.maBoDem == null ? '' : o.maBoDem).trim()]); });
   var g = _srGBuildGroups_(d.orders);
-  var detail = [['Nhóm','Sale','Loại Sale','Ngày bắt đầu (Thử việc)','Ngày thưởng (ngày tạo đơn Base)','Ngày thứ (Thử việc)','Phạm vi','Chương trình','Chi tiết','Mã đơn Pos (ghi chú đơn)','Tiền thưởng','Mã bộ đếm','Số sản phẩm','DT phần vòng + charm mix']];
+  var detail = [['Nhóm','Sale','Loại Sale','Ngày bắt đầu (Thử việc)','Ngày thưởng (ngày tạo đơn Base)','Ngày thứ (Thử việc)','Phạm vi','Chương trình','Chi tiết','Mã đơn Pos (ghi chú đơn)','Tiền thưởng','Mã bộ đếm','Số sản phẩm','DT phần vòng + charm mix','Mã bộ đếm Pos (cột R)']];
   [['Thử việc', g.tv], ['Chính thức', g.ct]].forEach(function(pair){
     pair[1].rows.forEach(function(s){
       var sd = pair[0] === 'Thử việc' ? _saleStartDate_(s.name) : '';
       s.items.forEach(function(it){
         var dn = sd ? _daysSinceStart_(sd, it.date) : '';
-        detail.push([pair[0], s.name, _srGSaleTypeLabel_(s.name, s.chan), sd, it.date, dn === null ? '' : dn, it.scope, it.program, _srGDecode_(it.detail), it.maDonPos || it.orderId || '', it.amount, it.counter || '', it.nSP != null ? it.nSP : '', (it.vongRev != null ? it.vongRev : '')]);
+        detail.push([pair[0], s.name, _srGSaleTypeLabel_(s.name, s.chan), sd, it.date, dn === null ? '' : dn, it.scope, it.program, _srGDecode_(it.detail), it.maDonPos || it.orderId || '', it.amount, it.counter || '', it.nSP != null ? it.nSP : '', (it.vongRev != null ? it.vongRev : ''), it.maBoDemR || '']);
       });
     });
   });

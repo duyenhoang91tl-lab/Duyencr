@@ -8141,6 +8141,38 @@ function _bcPosCodeR_(o){
   if (o.ghepMaBoDemR && o.ghepMaBoDemR.length) return o.ghepMaBoDemR.join(' + ');
   return String(o.maBoDem == null ? '' : o.maBoDem).trim();
 }
+// ĐỐI SOÁT THƯỞNG (Duyên 02/12 18:19): liệt kê sản phẩm của đơn Pos "Tên × SL" để kế toán xem lượt thưởng tính đúng chưa. THUẦN.
+// Dòng sản phẩm: tên (cột sản phẩm, tách dấu phẩy) + mã (cột mã SP, tách ;) + SL (cột số lượng, tách dấu phẩy); cột nào lệch số dòng thì bỏ cột đó (không đoán).
+function _bcProdLinesOf_(o){
+  o = o || {};
+  var names = String(o.sanPham == null ? '' : o.sanPham).split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  var codes = String(o.maSanPham == null ? '' : o.maSanPham).split(';').map(function(x){ return x.trim(); }).filter(Boolean);
+  var qtys = String(o.soLuong == null ? '' : o.soLuong).split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  var n = names.length || codes.length, out = [];
+  for (var i = 0; i < n; i++){
+    var q = (qtys.length === n) ? Number(String(qtys[i]).replace(',', '.')) : 0;
+    out.push({ name: names.length ? names[i] : codes[i], code: (codes.length === n) ? codes[i] : '', qty: (isFinite(q) && q > 0) ? q : 0 });
+  }
+  return out;
+}
+function _bcLinesTxt_(lines){ return (lines || []).map(function(l){ return (l.name || l.code || '') + (l.qty ? ' ×' + l.qty : ''); }).filter(Boolean).join('; '); }
+function _bcProdText_(o){ return _bcLinesTxt_(_bcProdLinesOf_(o)); }
+// Dòng khớp từ khoá (kwStr "a+b, c" = dấu phẩy là HOẶC, dấu + là VÀ; exStr loại trừ) — cùng luật _bonusProductQty_ (js/12).
+function _bcProdTextMatch_(o, kwStr, exStr){
+  var low = function(s){ return String(s || '').normalize('NFC').toLowerCase(); };
+  var kws = String(kwStr || '').split(',').map(function(s){ return low(s).trim(); }).filter(Boolean);
+  var exs = String(exStr || '').split(',').map(function(s){ return low(s).trim(); }).filter(Boolean);
+  if (!kws.length) return '';
+  return _bcLinesTxt_(_bcProdLinesOf_(o).filter(function(l){
+    var t = low(l.name);
+    return kws.some(function(kw){ return kw.split('+').map(function(x){ return x.trim(); }).filter(Boolean).every(function(x){ return t.indexOf(x) !== -1; }); }) && !exs.some(function(x){ return t.indexOf(x) !== -1; });
+  }));
+}
+// Dòng có MÃ SP nằm trong danh sách mã (không phân biệt hoa/thường).
+function _bcProdTextCodes_(o, codeList){
+  var want = {}; (codeList || []).forEach(function(c){ c = String(c == null ? '' : c).trim().toLowerCase(); if (c) want[c] = 1; });
+  return _bcLinesTxt_(_bcProdLinesOf_(o).filter(function(l){ return l.code && want[String(l.code).toLowerCase()]; }));
+}
 // ═══════════ HẾT BONUS CORE ═══════════
 
 // Port js/12 _bonusCodeTokens_ + _bonusDedupeOrders_ (sua 1 noi phai sua ca 2): don khong co ma trong ghi chu thi giu nguyen.
