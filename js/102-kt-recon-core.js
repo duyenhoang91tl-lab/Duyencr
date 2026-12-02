@@ -208,6 +208,19 @@ function ktReconcile_(kt, crm, crmBySale, opts){
     return { order: order, map: map, noKey: noKey };
   }
   var K = scoped(K0, 'ktCodes', 'ktValue', 'ktNoKey', 'ktNoKeyValue'), C = scoped(C0, 'crmCodes', 'crmValue', 'crmNoKey', 'crmNoKeyValue'), posG = { order: P0.order.filter(function(k){ return keyIn[k]; }), map: P0.map, noKey: [] };
+  // CRM x2 (Duyên 02/12: 722T11, 442T11, 286T11 CRM gấp đôi KT): cùng 1 mã có >1 dòng CRM GIỐNG HỆT nhau (cùng SĐT + ngày + giá trị + ghi chú) = bản sao của 1 đơn Pos.
+  // Chỉ gộp về 1 dòng khi việc đó làm tổng CRM KHỚP kế toán (KT có ít dòng hơn) — không đoán mò; nếu không khớp thì giữ nguyên để người dùng thấy lệch thật.
+  var dupFixed = {};
+  C.order.forEach(function(k){
+    var g = C.map[k], a = K.map[k]; if (!a || g.rows < 2 || a.rows >= g.rows || Math.abs(a.value - g.value) <= tol) return;
+    var sig = {}, uniq = [];
+    g.items.forEach(function(it){ var s2 = [String(it.phone || '').replace(/\D/g, ''), it.date, ktR2_(it.value), ktNormCode_(it.note)].join('|'); if (sig[s2]) return; sig[s2] = 1; uniq.push(it); });
+    if (uniq.length === g.rows) return;
+    var v = 0; uniq.forEach(function(it){ v += Number(it.value) || 0; });
+    if (Math.abs(a.value - v) > tol) return;
+    dupFixed[k] = { before: g.rows, after: uniq.length, beforeValue: ktR2_(g.value) };
+    C.map[k] = Object.assign({}, g, { rows: uniq.length, value: v, items: uniq });
+  });
   var ktItems = [], crmItems = [];
   K.order.forEach(function(k){ K.map[k].items.forEach(function(it){ ktItems.push(it); }); }); K.noKey.forEach(function(it){ ktItems.push(it); });
   C.order.forEach(function(k){ C.map[k].items.forEach(function(it){ crmItems.push(it); }); }); C.noKey.forEach(function(it){ crmItems.push(it); });
@@ -229,7 +242,8 @@ function ktReconcile_(kt, crm, crmBySale, opts){
       ktNote: a ? a.note : '', ktRows: a ? a.rows : 0, ktValue: a ? ktR2_(a.value) : 0, ktSales: sa.join(', '), ktSource: a ? first(a, 'source') : '',
       crmNote: b ? b.note : '', crmRows: b ? b.rows : 0, crmValue: b ? ktR2_(b.value) : 0, crmSales: sb.join(', '), crmDate: b ? first(b, 'date') : (p ? first(p, 'date') : ''),
       crmName: b ? first(b, 'name') : (p ? first(p, 'name') : ''), crmPhone: b ? first(b, 'phone') : (p ? first(p, 'phone') : ''), crmStatus: b ? first(b, 'status') : (p ? first(p, 'status') : ''),
-      crmPosRow: b ? first(b, 'posRow') : '', ktPosFileRow: p ? p.items[0].row : '', ktInPosFile: !!p };
+      crmDupRows: dupFixed[k] ? dupFixed[k].before - dupFixed[k].after : 0, crmPosRow: b ? first(b, 'posRow') : '', ktPosFileRow: p ? p.items[0].row : '', ktInPosFile: !!p };
+    if (dupFixed[k]) row.why = (row.why ? row.why + ' · ' : '') + 'CRM có ' + dupFixed[k].before + ' dòng trùng hệt (' + dupFixed[k].beforeValue + 'đ) — đã tính 1 dòng, nên xoá dòng trùng trong CRM (findDuplicateOrders)';
     rows.push(row);
     var bucket = { KHOP: 'khop', LECH_GIA_TRI: 'lechGiaTri', LECH_SALE: 'lechSale', CHI_KT: 'chiKT', CHI_CRM: 'chiCRM' }[st];
     cnt[bucket]++; sum[bucket] += (st === 'CHI_CRM') ? row.crmValue : (st === 'CHI_KT' ? row.ktValue : (st === 'LECH_GIA_TRI' ? Math.abs(diff) : row.ktValue));
@@ -282,7 +296,7 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   tot.ktExtraValue = ktR2_(sum.chiKT); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);   // chênh sau khi coi đơn KT có thêm là đúng
   Object.keys(sum).forEach(function(f){ sum[f] = ktR2_(sum[f]); });
   var by = function(st){ return rows.filter(function(r){ return r.status === st; }); };
-  return { rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
+  return { dupFixed: dupFixed, rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { ktFold_: ktFold_, ktNum_: ktNum_, ktCodes_: ktCodes_, ktKey_: ktKey_, ktSales_: ktSales_, ktSalesCanon_: ktSalesCanon_, ktParseWorkbook_: ktParseWorkbook_, ktReconcile_: ktReconcile_, ktGroup_: ktGroup_ };
