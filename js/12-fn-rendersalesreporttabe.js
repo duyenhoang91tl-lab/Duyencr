@@ -380,7 +380,7 @@ function _computeBonusData_(orders){
     orderNames.forEach(function(name){ // mọi sale tham gia; tiền thưởng chia đều nParts
       if (!name) return;
       var channel = _saleChannelOn_(name, dateStr);   // loại Sale TẠI NGÀY ĐƠN (mốc ngày ở js/62)
-      var best = null;
+      var best = null, bestTc = null;   // bestTc: T21/T31 (Tourmaline cao cấp) = thưởng sản phẩm bán, cộng RIÊNG với CT bill, chỉ lấy mốc cao nhất
       var extra = [];   // CT thưởng theo SẢN PHẨM (mã): cộng dồn, không tranh "best" với CT khác
       BONUS_PROGRAMS.forEach(function(p){
         if (!_bonusProgramApplies_(p, dateStr, channel, name)) return;
@@ -395,7 +395,8 @@ function _computeBonusData_(orders){
           if (tot>0) extra.push({amount:tot, program:p, detail:'Sản phẩm: '+esc(parts.join('; ')), prods:(_bcProdTextCodes_(o, p.prodRules.items.filter(function(it){ return (Number(it.amount)||0)>0; }).map(function(it){ return it.code; })) || parts.join('; '))});
         }
         var _pc = _bcCodes_(p);
-        if (_pc.length || (p.product && p.product.trim())){
+        var _tcOrder = _bcIsTourCaoCapName_(p.name) && p.revenue && p.revenue.enabled && p.revenue.scope === 'order';   // T21/T31: mốc giá trị đơn đã tính ở nhánh dưới (1 lần/CT, có ngưỡng) — không cộng thêm theo mã SP
+        if (!_tcOrder && (_pc.length || (p.product && p.product.trim()))){
           var pq = _pc.length ? _bcCodeQty_(o, _pc) : _bonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
           if (pq.matched && pq.qty>0){   // thưởng THEO SẢN PHẨM = cộng trực tiếp, không giới hạn, KHÔNG tranh "best" với thưởng combo/giá trị đơn (Duyên 2026-11-04)
             var amt = (Number(p.bonusAmount)||0) * pq.qty;
@@ -425,18 +426,19 @@ function _computeBonusData_(orders){
           }
           if (okP && (min===null || measured>=min) && (max===null || measured<=max)){
             var amt2 = Number(p.bonusAmount)||0;
-            if (amt2>0 && (!best || amt2>best.amount)) best = {amount:amt2, program:p, detail:dtl, prods:prodsTxt};
+            if (amt2>0){
+              if (_bcIsTourCaoCapName_(p.name)){ if (!bestTc || amt2>bestTc.amount) bestTc = {amount:amt2, program:p, detail:dtl, prods:prodsTxt}; }
+              else if (!best || amt2>best.amount) best = {amount:amt2, program:p, detail:dtl, prods:prodsTxt};
+            }
           }
         }
       });
       // QUY TẮC (Duyên 02/12/2026 chốt lại): 1 đơn CHỈ áp dụng — (1) thưởng THEO SẢN PHẨM bán (cộng dồn từng CT sản phẩm), (2) thưởng doanh số/ngày (tính riêng ở trên),
-      // (3) ĐÚNG 1 trong các CT theo bill (combo 2/3/4 SP, vòng mix charm, Tourmaline cao cấp…: lấy mức CAO NHẤT, hoà mức → CT theo đơn). KHÔNG áp 2 CT theo bill cho 1 bill (vd vừa combo 2 SP vừa mix charm).
+      // (3) ĐÚNG 1 trong các CT theo bill (combo 2/3/4 SP, vòng mix charm…: lấy mức CAO NHẤT; T21/T31 Tourmaline cao cấp = thưởng sản phẩm, cộng riêng, hoà mức → CT theo đơn). KHÔNG áp 2 CT theo bill cho 1 bill (vd vừa combo 2 SP vừa mix charm).
       var cands = [];
       if (best) cands.push({ex:best, scope:'Theo đơn'});
-      extra.forEach(function(ex){
-        if (best && best.program === ex.program){ if (ex.amount > best.amount){ cands[0] = {ex:ex, scope:'Theo sản phẩm'}; } return; }   // cùng 1 CT vừa theo đơn vừa theo mã SP (Tourmaline cao cấp tích mã): chỉ tính 1 lần, mức cao hơn
-        cands.push({ex:ex, scope:'Theo sản phẩm'});
-      });
+      extra.forEach(function(ex){ cands.push({ex:ex, scope:'Theo sản phẩm'}); });
+      if (bestTc) cands.push({ex:bestTc, scope:'Theo sản phẩm'});   // T21/T31 cộng cùng combo/vòng + Tỳ Hưu (Duyên 02/12 chốt: thưởng đủ cả bill lẫn sản phẩm)
       cands.forEach(function(pick){
         var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;

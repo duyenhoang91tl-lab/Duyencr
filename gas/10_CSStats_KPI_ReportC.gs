@@ -507,12 +507,13 @@ function buildCsStats_(cs, dateFrom, dateTo) {
     return o.ghepSoDon > 1 ? Object.assign({}, o, { info: _bcOrderInfo_(Object.assign({}, o, { giaTriDon: o.giaTri }), prodMap, orderOvr) }) : o;
   }).forEach(function(o) {
     if (!o.goc) return;   // thuong theo don cung chi tinh don goc
-    var best = null, extraSp = [];   // extraSp: thuong theo SAN PHAM = cong don, khong tranh "best" voi combo/gia tri don (Duyen 2026-11-04)
+    var best = null, bestTc = null, extraSp = [];   // extraSp: thuong theo SAN PHAM = cong don, khong tranh "best" voi combo/gia tri don (Duyen 2026-11-04)
     programs.forEach(function(p) {
       if (!_csBonusApplies_(p, o.date, channel, startYmd)) return;
       if (_bcNoCancel_(p) && _bcOrderCancelled_(o)) return;   // KT: khong ap dung cho don phat sinh huy (Tourmaline cao cap)
       var _pc = _bcCodes_(p);
-      if (_pc.length || (p.product && String(p.product).trim())) {
+      var _tcOrder = _bcIsTourCaoCapName_(p.name) && p.revenue && p.revenue.enabled && p.revenue.scope === 'order';   // T21/T31: moc gia tri don tinh o nhanh duoi (1 lan/CT, co nguong)
+      if (!_tcOrder && (_pc.length || (p.product && String(p.product).trim()))) {
         var pq = _pc.length ? _bcCodeQty_(o, _pc) : _csBonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
         if (pq.matched && pq.qty > 0) {
           var amt = (Number(p.bonusAmount) || 0) * pq.qty;
@@ -536,17 +537,18 @@ function buildCsStats_(cs, dateFrom, dateTo) {
         }
         if (okP && (mn === null || measured >= mn) && (mx === null || measured <= mx)) {
           var amt2 = Number(p.bonusAmount) || 0;
-          if (amt2 > 0 && (!best || amt2 > best.amount)) best = { amount: amt2, program: p, detail: dtl };
+          if (amt2 > 0) {
+            if (_bcIsTourCaoCapName_(p.name)) { if (!bestTc || amt2 > bestTc.amount) bestTc = { amount: amt2, program: p, detail: dtl }; }
+            else if (!best || amt2 > best.amount) best = { amount: amt2, program: p, detail: dtl };
+          }
         }
       }
     });
     // QUY TAC (Duyen 2026-12-02 chot lai, port js/12 _computeBonusData_): 1 don chi ap dung thuong THEO SAN PHAM (cong don) + DUNG 1 CT theo bill (muc cao nhat; hoa muc -> theo don); khong ap 2 CT theo bill cho 1 bill.
     var cands = [];
     if (best) cands.push({ ex: best, scope: 'Theo đơn' });
-    extraSp.forEach(function(ex) {
-      if (best && best.program === ex.program) { if (ex.amount > best.amount) cands[0] = { ex: ex, scope: 'Theo sản phẩm' }; return; }   // cung 1 CT vua theo don vua theo ma SP: chi tinh 1 lan
-      cands.push({ ex: ex, scope: 'Theo sản phẩm' });
-    });
+    extraSp.forEach(function(ex) { cands.push({ ex: ex, scope: 'Theo sản phẩm' }); });
+    if (bestTc) cands.push({ ex: bestTc, scope: 'Theo sản phẩm' });   // T21/T31 cong rieng cung combo/vong + Ty Huu (Duyen 2026-12-02)
     cands.forEach(function(pick) {
       var n = o.nSales > 1 ? o.nSales : 1, pex = pick.ex, part = Math.round(pex.amount / n); // chia deu cho sale tham gia
       bonusTotal += part;
