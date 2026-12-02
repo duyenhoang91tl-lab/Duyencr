@@ -390,37 +390,40 @@ function _computeBonusData_(orders){
             var q = pq2[_bonusNormSrc_(it.code)] || 0, a = Number(it.amount)||0;
             if (q>0 && a>0){ tot += a*q; parts.push((it.name||it.code)+' ×'+q); }
           });
-          if (tot>0) extra.push({amount:tot, program:p, detail:'Sản phẩm: '+esc(parts.join('; '))});
+          if (tot>0) extra.push({amount:tot, program:p, detail:'Sản phẩm: '+esc(parts.join('; ')), prods:(_bcProdTextCodes_(o, p.prodRules.items.filter(function(it){ return (Number(it.amount)||0)>0; }).map(function(it){ return it.code; })) || parts.join('; '))});
         }
         var _pc = _bcCodes_(p);
         if (_pc.length || (p.product && p.product.trim())){
           var pq = _pc.length ? _bcCodeQty_(o, _pc) : _bonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
           if (pq.matched && pq.qty>0){   // thưởng THEO SẢN PHẨM = cộng trực tiếp, không giới hạn, KHÔNG tranh "best" với thưởng combo/giá trị đơn (Duyên 2026-11-04)
             var amt = (Number(p.bonusAmount)||0) * pq.qty;
-            if (amt>0) extra.push({amount:amt, program:p, detail:'SL: '+pq.qty+' × '+_srMoney(Number(p.bonusAmount)||0)+' — SP trên đơn: "'+esc(o.sanPham||'')+'"'});
+            if (amt>0) extra.push({amount:amt, program:p, detail:'SL: '+pq.qty+' × '+_srMoney(Number(p.bonusAmount)||0)+' — SP trên đơn: "'+esc(o.sanPham||'')+'"', prods:_bcProdTextMatch_(o, p.product, p.excludeProduct)});
           }
         }
         if (p.revenue && p.revenue.enabled && p.revenue.scope === 'order'){
           var min = (p.revenue.min!=='' && p.revenue.min!=null) ? Number(p.revenue.min) : null;
           var max = (p.revenue.max!=='' && p.revenue.max!=null) ? Number(p.revenue.max) : null;
           var isVongP = _bcIsVongProgram_(p), minSP = _bcMinProducts_(p), measured = giaTri, dtl = 'Giá trị đơn '+_srMoney(giaTri);
-          var okP = true;
+          var okP = true, prodsTxt = '';
           if (isVongP){   // Bill vòng mix charm: mốc tính trên PHẦN VÒNG + CHARM MIX, đơn phải là đơn vòng
             okP = binfo.hasVong && binfo.vongRev !== null;
             measured = binfo.vongRev; dtl = 'Phần vòng + charm mix '+_srMoney(binfo.vongRev||0)+' (đơn '+_srMoney(giaTri)+')';
+            prodsTxt = _bcLinesTxt_(binfo.lines.filter(function(l){ return l.cls === 'vong' || l.cls === 'charm'; }));
           } else {
             okP = _bonusRequireProductOk_(p, o.sanPham);
             var rk = _bcRequireKw_(p);
             var _rc = _bcCodes_(p);
             if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);   // ô rỗng cũng dùng khoá dự phòng (Tourmaline cao cấp → 'nhẫn tour')
             if (_rc.length) okP = _bcCodeQty_(o, _rc).matched;   // tích mã chuẩn → đơn phải có ít nhất 1 mã (thay cho từ khoá tên)
+            var kwS = String(_bonusRequireKw_(p)||'').trim() || String(rk||'').trim();   // SP của CT = dòng khớp từ khoá bắt buộc; CT không đòi từ khoá (combo, giá trị đơn) = mọi SP được đếm
+            prodsTxt = kwS ? _bcProdTextMatch_(o, kwS, '') : _bcLinesTxt_(binfo.lines.filter(function(l){ return l.cls === 'prod' || l.cls === 'vong' || l.cls === 'charm'; }));
             if (minSP > 0){ okP = okP && binfo.nProducts >= minSP; dtl += ' — '+binfo.nProducts+' sản phẩm'; }
             // CT "Tourmaline cao cấp": KT xét mốc theo GIÁ NIÊM YẾT trước giảm (cột T "Đơn giá" × SL của sheet dữ liệu đơn; đơn 1301T10 nhẫn 31,5tr giảm 5% còn 29,925tr vẫn được T31).
             if (_bonusIsTourCaoCap_(p, o) && Number(o.giaTriTruocGiam) > measured){ measured = Number(o.giaTriTruocGiam); dtl = 'Giá niêm yết trước giảm '+_srMoney(measured)+' (đơn sau giảm '+_srMoney(giaTri)+')'; }
           }
           if (okP && (min===null || measured>=min) && (max===null || measured<=max)){
             var amt2 = Number(p.bonusAmount)||0;
-            if (amt2>0 && (!best || amt2>best.amount)) best = {amount:amt2, program:p, detail:dtl};
+            if (amt2>0 && (!best || amt2>best.amount)) best = {amount:amt2, program:p, detail:dtl, prods:prodsTxt};
           }
         }
       });
@@ -435,9 +438,9 @@ function _computeBonusData_(orders){
         var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;
         if (pick.scope === 'Theo đơn'){
-          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts, vongRev:binfo.vongRev});
+          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts, vongRev:binfo.vongRev, spDon:_bcProdText_(o), spThuong:ex.prods||'', doanhThuDon:giaTri, fullAmount:ex.amount, chiaCho:orderNames.join(', ')});
         } else {
-          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts});
+          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts, spDon:_bcProdText_(o), spThuong:ex.prods||'', doanhThuDon:giaTri, fullAmount:ex.amount, chiaCho:orderNames.join(', ')});
         }
       }
     });
@@ -983,13 +986,13 @@ function _srGBuildExport_(d){
   var orders = [ordersHead];
   d.orders.forEach(function(o){ orders.push([o.ngayTao, o.ghiChu || '', o.nguonDon, o.saleBan, o.sanPham, o.giaTriDon, o.cod, o.marketer, o.trangThai, String(o.maBoDem == null ? '' : o.maBoDem).trim()]); });
   var g = _srGBuildGroups_(d.orders);
-  var detail = [['Nhóm','Sale','Loại Sale','Ngày bắt đầu (Thử việc)','Ngày thưởng (ngày tạo đơn Base)','Ngày thứ (Thử việc)','Phạm vi','Chương trình','Chi tiết','Mã đơn Pos (ghi chú đơn)','Tiền thưởng','Mã bộ đếm','Số sản phẩm','DT phần vòng + charm mix','Mã bộ đếm Pos (cột R)']];
+  var detail = [['Nhóm','Sale','Loại Sale','Ngày bắt đầu (Thử việc)','Ngày thưởng (ngày tạo đơn Base)','Ngày thứ (Thử việc)','Phạm vi','Chương trình','Chi tiết','Mã đơn Pos (ghi chú đơn)','Tiền thưởng','Mã bộ đếm','Số sản phẩm','DT phần vòng + charm mix','Mã bộ đếm Pos (cột R)','Sản phẩm trong đơn (kèm SL)','Sản phẩm của chương trình thưởng','Doanh thu đơn','Tiền thưởng cả đơn (trước chia)','Sale được chia','Số sale chia']];
   [['Thử việc', g.tv], ['Chính thức', g.ct]].forEach(function(pair){
     pair[1].rows.forEach(function(s){
       var sd = pair[0] === 'Thử việc' ? _saleStartDate_(s.name) : '';
       s.items.forEach(function(it){
         var dn = sd ? _daysSinceStart_(sd, it.date) : '';
-        detail.push([pair[0], s.name, _srGSaleTypeLabel_(s.name, s.chan), sd, it.date, dn === null ? '' : dn, it.scope, it.program, _srGDecode_(it.detail), it.maDonPos || it.orderId || '', it.amount, it.counter || '', it.nSP != null ? it.nSP : '', (it.vongRev != null ? it.vongRev : ''), it.maBoDemR || '']);
+        detail.push([pair[0], s.name, _srGSaleTypeLabel_(s.name, s.chan), sd, it.date, dn === null ? '' : dn, it.scope, it.program, _srGDecode_(it.detail), it.maDonPos || it.orderId || '', it.amount, it.counter || '', it.nSP != null ? it.nSP : '', (it.vongRev != null ? it.vongRev : ''), it.maBoDemR || '', it.spDon || '', it.spThuong || '', it.doanhThuDon != null ? it.doanhThuDon : '', it.fullAmount != null ? it.fullAmount : it.amount, it.chiaCho || s.name, it.chiaCho ? it.chiaCho.split(', ').length : 1]);
       });
     });
   });
