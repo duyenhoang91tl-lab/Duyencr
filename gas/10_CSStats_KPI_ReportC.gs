@@ -56,11 +56,14 @@ function _csBonusApplies_(p, dateStr, channel, startYmd) {
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = p.audience || {};
-  if (aud.online || aud.offline) {
+  if (aud.online || aud.offline || aud.probation) {
     if (!channel) return false;
-    if (channel === 'online' && !aud.online) return false;
-    if (channel === 'offline' && !aud.offline) return false;
-    if (channel === 'probation') return false;
+    // Sale thu viec chi nhan CT da tich o "Sale Thu viec" (khop _bonusProgramApplies_ o web, Duyen 02/12/2026)
+    if (channel === 'probation') { if (!aud.probation) return false; }
+    else {
+      if (channel === 'online' && !aud.online) return false;
+      if (channel === 'offline' && !aud.offline) return false;
+    }
   }
   if (p.probationDay && p.probationDay.enabled) {
     if (!startYmd) return false;

@@ -27,15 +27,15 @@ function _bonusProgramApplies_(p, dateStr, channel, saleName){
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = (p.sources && p.sources.length) ? {} : (p.audience || {});   // CT theo NGUỒN áp dụng chung Online + Offline (bỏ qua ô đối tượng)
-  if (aud.online || aud.offline){
-    if (!channel) return false; // sale chưa được phân loại Online/Offline -> CT có giới hạn đối tượng chưa áp dụng
-    if (channel === 'online' && !aud.online) return false;
-    if (channel === 'offline' && !aud.offline) return false;
-    // CT giới hạn Online/Offline là CT dành cho Sale CHÍNH THỨC — Sale đang ở trạng thái "Thử
-    // việc (TV)" (channel==='probation') không tự động được tính, dù audience không tích rõ cả
-    // 2 ô online/offline để loại riêng mục này. Thưởng cho Sale thử việc dùng cơ chế riêng
-    // ("Giới hạn theo ngày thử việc" bên dưới), không lẫn vào CT chính thức.
-    if (channel === 'probation') return false;
+  if (aud.online || aud.offline || aud.probation){
+    if (!channel) return false; // sale chưa được phân loại -> CT có giới hạn đối tượng chưa áp dụng
+    // Sale Thử việc (channel==='probation') CHỈ nhận CT đã tích ô "Sale Thử việc" (Duyên 02/12: bảng thưởng Sale thử việc của KT cũng có Tỳ Hưu Moon/Tourmaline/Aquamarine + Tourmaline cao cấp);
+    // CT tích Online/Offline mà KHÔNG tích Thử việc vẫn KHÔNG áp dụng cho Sale thử việc như cũ. Thưởng GĐ1/GĐ2 thử việc dùng "Giới hạn theo ngày thử việc" bên dưới.
+    if (channel === 'probation'){ if (!aud.probation) return false; }
+    else {
+      if (channel === 'online' && !aud.online) return false;
+      if (channel === 'offline' && !aud.offline) return false;
+    }
   }
   // Giới hạn theo "ngày thứ mấy kể từ Ngày bắt đầu" của TỪNG Sale (VD chương trình thử việc:
   // Giai đoạn 1 = ngày 1-3, Giai đoạn 2 = từ ngày 4). "Ngày bắt đầu" đặt riêng từng Sale ở
@@ -1435,7 +1435,7 @@ function _renderBonusProgramsModal(){
       '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Tạo sẵn các chương trình đúng bảng \'Thưởng online\' (áp dụng cho MỌI Sale chính thức, không riêng Sale online — Google Sheet Duyên gửi 2026-10) — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
     html += '<table class="dash-table" style="margin-top:10px"><thead><tr><th>Chương trình</th><th>Từ — đến</th><th>Đối tượng</th><th>Cơ chế</th><th></th></tr></thead><tbody>';
     BONUS_PROGRAMS.forEach(function(p){
-      var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : 'Tất cả'));
+      var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : ((p.audience && p.audience.probation) ? 'Thử việc' : 'Tất cả'))); if (p.audience && p.audience.probation && (p.audience.online || p.audience.offline)) aud += ' + Thử việc';
       var mech = [];
       if (p.product) mech.push('Sản phẩm ('+esc(p.product)+')');
       if (p.prodRules && p.prodRules.enabled && (p.prodRules.items||[]).length) mech.push('Thưởng theo sản phẩm ('+p.prodRules.items.length+' mã)');
@@ -1483,7 +1483,8 @@ function _bpEditFormHtml_(p){
 
     '<div class="form-label">3. Đối tượng áp dụng (không tích ô nào = áp dụng cho mọi Sale)</div>'+
     '<div style="margin-bottom:10px"><label style="margin-right:16px"><input type="checkbox" '+(p.audience.online?'checked':'')+' onchange="_bpDraft.audience.online=this.checked"> Sale Online</label>'+
-    '<label><input type="checkbox" '+(p.audience.offline?'checked':'')+' onchange="_bpDraft.audience.offline=this.checked"> Sale Offline</label></div>'+
+    '<label style="margin-right:16px"><input type="checkbox" '+(p.audience.offline?'checked':'')+' onchange="_bpDraft.audience.offline=this.checked"> Sale Offline</label>'+
+    '<label><input type="checkbox" '+(p.audience.probation?'checked':'')+' onchange="_bpDraft.audience.probation=this.checked"> Sale Thử việc</label></div>'+
 
     '<div class="form-label">4. Sản phẩm áp dụng (từ khoá, cách nhau dấu phẩy — bỏ trống = mọi sản phẩm; nếu điền, thưởng sẽ NHÂN theo số lượng sản phẩm khớp bán được)</div>'+
     '<input type="text" value="'+esc(p.product)+'" oninput="_bpDraft.product=this.value" style="width:100%;margin-bottom:10px" placeholder="VD: Tỳ hưu, Tourmaline">'+
