@@ -57,18 +57,18 @@ function suite(ctx){
     { ghiChu: '8T10/2026', giaTriSauGiam: 700000, theSale: 'a1' },                           // KT go sai ma 5T10 -> goi y ghep (cung tien + sale)
   ];
   const r = ctx.ktReconcile_(kt, crm, [{ name: 'a1', giaTri: 123 }]);
-  const st = k => (r.rows.find(x => x.key === k) || {}).status;
+  const st = k => (r.rows.find(x => (x.key === k || x.key === k + '/2026')) || {}).status;
   assert.strictEqual(st('1T10'), 'KHOP');
   assert.strictEqual(st('765T10'), 'KHOP');                 // KT tach 2 dong, CRM 1 dong: gop theo ma roi so tong
-  assert.strictEqual(st('3T10'), 'LECH_GIA_TRI'); assert.strictEqual(r.rows.find(x => x.key === '3T10').diff, 500000);
+  assert.strictEqual(st('3T10'), 'LECH_GIA_TRI'); assert.strictEqual(r.rows.find(x => (x.key === '3T10' || x.key === '3T10' + '/2026')).diff, 500000);
   assert.strictEqual(st('4T10'), 'LECH_SALE');
   assert.strictEqual(st('5T10'), 'CHI_KT'); assert.strictEqual(st('M444'), 'CHI_KT');
   assert.strictEqual(st('7T10'), 'CHI_CRM');
   assert.strictEqual(st('NG102T10'), 'KHOP');               // go cut nam van khop
   assert.strictEqual(r.cnt.khop, 3); assert.strictEqual(r.cnt.chiKT, 2); assert.strictEqual(r.cnt.chiCRM, 2); assert.strictEqual(r.cnt.lechGiaTri, 1); assert.strictEqual(r.cnt.lechSale, 1);
   assert.strictEqual(r.ktNoKey.length, 1); assert.strictEqual(r.tot.ktNoKeyValue, 216000);
-  assert.strictEqual(r.suggest.length, 1); assert.strictEqual(r.suggest[0].ktKey, '5T10'); assert.strictEqual(r.suggest[0].crmKey, '8T10');
-  assert.strictEqual(r.skipped.length, 1); assert.strictEqual(r.skipped[0].key, '6T10');      // Pos goc co, so chot khong co
+  assert.strictEqual(r.suggest.length, 1); assert.strictEqual(r.suggest[0].ktKey, '5T10/2026'); assert.strictEqual(r.suggest[0].crmKey, '8T10/2026');
+  assert.strictEqual(r.skipped.length, 1); assert.strictEqual(r.skipped[0].key, '6T10/2026');      // Pos goc co, so chot khong co
   assert.strictEqual(r.tot.mpRows, 1); assert.strictEqual(r.tot.cancelValue, 100000);
   // theo sale: chia deu theo the; KT tinh lai phai bang dung o TONG ke toan ghi san (a1 1500000? khong - gia lap khong dung tong that, chi kiem co du lieu)
   const a1 = r.bySale.find(x => x.sale === 'a1'); assert.ok(a1 && a1.crmReport === 123 && a1.ktChot === 1500000);
@@ -78,7 +78,7 @@ function suite(ctx){
   const b2 = r.bySale.find(x => x.sale === 'b2');
   assert.strictEqual(a1.ktExtra, 700000); assert.strictEqual(b2.ktExtra, 800000);
   r.bySale.forEach(x => assert.strictEqual(x.diffAdj, Math.round((x.ktRecalc - x.ktExtra - x.crmPos) * 100) / 100, 'diffAdj tung sale = KT tinh lai - KT co them - CRM'));
-  assert.ok(/coi là ĐÚNG/.test(r.rows.find(x => x.key === '5T10').why), 'ly do dong KT co them ghi ro coi la dung');
+  assert.ok(/coi là ĐÚNG/.test(r.rows.find(x => (x.key === '5T10' || x.key === '5T10' + '/2026')).why), 'ly do dong KT co them ghi ro coi la dung');
   const both = ctx.ktReconcile_(ctx.ktParseWorkbook_([sheets[0]]), [], []);       // chi co so chot, CRM rong
   assert.strictEqual(both.cnt.chiKT, both.rows.length);
   return true;
@@ -116,7 +116,7 @@ function suiteScope(ctx){
   const canon = n => { const f = ctx.ktFold_(n); return f === 'mai ninh' || f === 'ninhnga99' ? 'ninh' : f; };
   const opts = { canon, inScope: k => k === 'ninh', label: k => k === 'ninh' ? 'Mai Ninh' : k };
   const r = ctx.ktReconcile_(kt, crm, [], opts);
-  const st = k => (r.rows.find(x => x.key === k) || {}).status;
+  const st = k => (r.rows.find(x => (x.key === k || x.key === k + '/2026')) || {}).status;
   assert.strictEqual(st('1T11'), 'KHOP');                              // "Mai Ninh" == "ninhnga99"
   assert.strictEqual(st('3T11'), 'KHOP');
   assert.strictEqual(st('6T11'), 'CHI_CRM');                           // thuoc doi, KT khong co

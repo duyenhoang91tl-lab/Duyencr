@@ -14,7 +14,7 @@ function suite(ctx){
     d('10T11/2026', 350000, '0904', '08/11/2026'), d('10T11/2026', 350000, '0904', '08/11/2026'),     // 2 dong CRM = 700000 khop KT -> KHONG gop
   ];
   const r = ctx.ktReconcile_(kt, crm, []);
-  const row = k => r.rows.find(x => x.key === k);
+  const row = k => r.rows.find(x => (x.key === k || x.key === k + '/2026'));
   ['722T11', '442T11', '286T11'].forEach(k => { assert.strictEqual(row(k).status, 'KHOP', k); assert.strictEqual(row(k).crmRows, 1, k); assert.ok(row(k).crmDupRows === 1 && /trùng hệt/.test(row(k).why), k); });
   assert.strictEqual(row('722T11').crmValue, 2000000);
   assert.strictEqual(row('10T11').status, 'KHOP'); assert.strictEqual(row('10T11').crmRows, 2); assert.strictEqual(row('10T11').crmDupRows, 0);   // da khop thi giu nguyen

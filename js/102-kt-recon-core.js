@@ -49,6 +49,21 @@ function ktCodes_(text){
 }
 // Khoá đối soát của 1 ghi chú: mã đầu tiên (đã bỏ năm). Rỗng nếu ghi chú không có mã.
 function ktKey_(note){ var c = ktCodes_(note); return c.length ? ktNoYear_(c[0]) : ''; }
+// Khoá đối soát CÓ NĂM (Duyên 02/12: đối soát phải theo đúng năm — 1179T11/2026 ≠ 1179T11/2025, sang năm là /2027).
+// Năm lấy theo thứ tự: (1) năm ghi trong mã (/2026 hoặc /26; "/202" gõ dở = không rõ) → (2) năm của ngày đơn (mã Tn ghi ở tháng nhỏ hơn ≥6 tháng = năm trước,
+// vd T12 đơn ngày 02/01) → (3) defYear (năm cuối khoảng ngày đối soát) → không có gì thì để khoá không năm. Mã quầy M12345 không có năm.
+function ktKeyY_(note, ymd, defYear){
+  var c = ktCodes_(note); if (!c.length) return '';
+  var code = c[0], m = /^(.*)\/(\d{2,4})$/.exec(code), base = m ? m[1] : code, yr = 0;
+  if (/^M\d/.test(base)) return base;
+  if (m){ var t = m[2]; if (t.length === 4) yr = Number(t); else if (t.length === 2) yr = 2000 + Number(t); }
+  if (!yr){
+    var d = /^(\d{4})-(\d{2})/.exec(String(ymd || '')), tm = /T(\d{1,2})$/.exec(base);
+    if (d){ yr = Number(d[1]); if (tm && Number(tm[1]) - Number(d[2]) >= 6) yr -= 1; }
+    else if (defYear) yr = Number(defYear);
+  }
+  return yr ? base + '/' + yr : base;
+}
 
 // ── Tên sale: tách theo dấu phẩy, CHỈ giữ token không có khoảng trắng (username Pancake không có dấu cách — cùng luật _donSaleNamesFromThe_) ──
 function ktSales_(the){
@@ -156,11 +171,11 @@ function ktParseWorkbook_(sheets){
 // ── Gộp theo mã ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // items: [{ note, value, sales:[…], … }] → { map: key → {key, note, rows, value, sales:{khoá-người→tên}, items[]}, noKey: [items] }
 // canon(name) → khoá NGƯỜI (tên hiển thị CRM "Mai Ninh" và tài khoản Pancake "ninhnga99" cùng 1 người → cùng khoá). Mặc định = tên viết thường bỏ dấu.
-function ktGroup_(items, canon){
+function ktGroup_(items, canon, defYear){
   canon = canon || ktFold_;
   var map = {}, order = [], noKey = [];
   items.forEach(function(it){
-    var k = ktKey_(it.note);
+    var k = ktKeyY_(it.note, ktParseDate_(it.date), defYear);
     if (!k){ noKey.push(it); return; }
     var g = map[k]; if (!g){ g = map[k] = { key: k, note: it.note, rows: 0, value: 0, sales: {}, items: [] }; order.push(k); }
     g.rows++; g.value += Number(it.value) || 0; g.items.push(it);
@@ -199,7 +214,13 @@ function ktReconcile_(kt, crm, crmBySale, opts){
       source: o.nguonDon || '', posRow: o.posRow || '', reportValue: Number(o.giaTriSauGiam) || 0 };
   });
   function itemIn(it){ if (!inScope) return true; return (it.sales || []).some(function(s){ return inScope(canon(s)); }); }
-  var K0 = ktGroup_(ktItems0, canon), C0 = ktGroup_(crmItems0, canon), P0 = ktGroup_(kt.pos.map(function(o){ return Object.assign({}, o, { sales: ktSales_(o.the) }); }), canon);
+  var dy = Number(opts.defYear) || 0;
+  if (!dy){   // không ai truyền năm: lấy năm xuất hiện nhiều nhất trong ngày đơn / mã có năm của 2 bên (đối soát 1 kỳ = 1 năm)
+    var yc = {}; function yv(y){ if (y >= 2000 && y <= 2100) yc[y] = (yc[y] || 0) + 1; }
+    ktItems0.concat(crmItems0).forEach(function(it){ var d = /^(\d{4})/.exec(ktParseDate_(it.date)); if (d) yv(Number(d[1])); var cc = ktCodes_(it.note)[0], mm = cc && /\/(\d{4})$/.exec(cc); if (mm) yv(Number(mm[1])); });
+    Object.keys(yc).forEach(function(y){ if (!dy || yc[y] > yc[dy]) dy = Number(y); });
+  }   // năm đối soát (UI truyền năm cuối khoảng ngày) — dùng khi mã & ngày đơn đều không cho biết năm
+  var K0 = ktGroup_(ktItems0, canon, dy), C0 = ktGroup_(crmItems0, canon, dy), P0 = ktGroup_(kt.pos.map(function(o){ return Object.assign({}, o, { sales: ktSales_(o.the) }); }), canon, dy);
   // Phạm vi đội sale theo MÃ: mã thuộc đội nếu BẤT KỲ bên nào (KT / CRM / Pos gốc của file KT) gắn mã đó với 1 người trong đội
   var keyIn = {};
   [K0, C0, P0].forEach(function(G){ G.order.forEach(function(k){ if (keyIn[k]) return; if (!inScope || Object.keys(G.map[k].sales).some(inScope)) keyIn[k] = true; }); });
@@ -304,4 +325,4 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   return { crmMulti: crmMulti, dupFixed: dupFixed, rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { ktFold_: ktFold_, ktNum_: ktNum_, ktCodes_: ktCodes_, ktKey_: ktKey_, ktSales_: ktSales_, ktSalesCanon_: ktSalesCanon_, ktParseWorkbook_: ktParseWorkbook_, ktReconcile_: ktReconcile_, ktGroup_: ktGroup_ };
+if (typeof module !== 'undefined' && module.exports) module.exports = { ktFold_: ktFold_, ktNum_: ktNum_, ktCodes_: ktCodes_, ktKey_: ktKey_, ktKeyY_: ktKeyY_, ktSales_: ktSales_, ktSalesCanon_: ktSalesCanon_, ktParseWorkbook_: ktParseWorkbook_, ktReconcile_: ktReconcile_, ktGroup_: ktGroup_ };

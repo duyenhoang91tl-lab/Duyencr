@@ -119,6 +119,7 @@ async function _ktRun_(){
     if (dB.stale) S.crmWarn.push('Dữ liệu CRM là bản lưu cũ (' + (dB.staleAgeMin == null ? '?' : dB.staleAgeMin) + ' phút trước) — đơn mới có thể chưa có; bấm Đối soát lại.');
     try { if (typeof _srRegisterIdentity_ === 'function') _srRegisterIdentity_(dB); } catch (e0) {}
     var so = _ktScopeOpts_(S.kt, dB);
+    so.defYear = Number(String(S.dateTo || S.dateFrom || '').slice(0, 4)) || 0;   // đối soát theo đúng năm (2026 → sang năm 2027 tự theo khoảng ngày chọn)
     if (!so.inScope) S.crmWarn.push('Chưa có cài đặt kênh Online/Offline cho Sale nào → CHƯA lọc được đội sale, đang đối soát toàn bộ đơn.');
     var res = ktReconcile_(S.kt, dB.orders, dB.bySale || [], so);
     res.teamSize = so.teamSize;

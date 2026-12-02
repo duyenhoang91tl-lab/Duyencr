@@ -1,3 +1,10 @@
+## 2026-12-02 18:xx (phiên Claude — ĐỐI SOÁT KT THEO ĐÚNG NĂM 2026 / SANG NĂM 2027) — BƯỚC 2/2 XONG (web, Ctrl+F5; không đổi GAS)
+- DUYÊN YÊU CẦU: "đối soát thì phải là tính của năm 2026 và sang năm là 2027" + hiển thị đúng ngày (bước 1 đã xong ở mục dưới, 07637dc6).
+- NGUYÊN NHÂN GỐC: `ktKey_` BỎ NĂM khỏi mã (`ktNoYear_`) → `1179T11` của 2025 và 2026 là CÙNG khoá, đối soát có thể ghép nhầm đơn khác năm (và sang 2027 sẽ lẫn tiếp).
+- ✅ ĐÃ LÀM (js/102 + js/104): `ktKeyY_(note, ymd, defYear)` — năm lấy từ (1) mã ghi `/2026`|`/26` (2) năm ngày đơn (T12 đơn ngày đầu tháng 1 = năm trước) (3) năm cuối khoảng ngày đối soát (UI truyền `so.defYear`) (4) không có gì thì tự lấy năm phổ biến nhất của 2 bên. `ktGroup_` dùng khoá này; mã quầy M… không năm. KT gõ `1179T11` hoặc dính liền `1179T11/2026thu cod` vẫn khớp `1179T11/2026`. Khoá hiển thị/Excel nay dạng `1179T11/2026`. index.html js/102 ?v=20261202b, js/104 ?v=20261202d.
+- 🧪 `tools/test-kt-recon-year.js` (2025≠2026, KT gõ thiếu năm/dính chữ, năm 2027, T12→T1; mutation bỏ năm bị bắt). 5 test kt-* cũ cập nhật sang khoá có năm, tất cả xanh.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → đối soát lại T11 (nay luôn tính lại, ~1–2 phút) → kiểm 1179T11/2026 ra KHỚP; gửi số KT thiếu/lệch. Sau deploy-gas xanh chạy lại `xemViSaoDon1179T11` xem BASE theo mã hiện 30/11/2026 23:21. So lại Báo cáo G/thưởng T11 vì đơn ghép Base tối ≥17h nay đúng ngày.
+
 ## 2026-12-02 18:xx (phiên Claude — NGÀY TẠO ĐƠN BASE BỊ ĐẨY SANG HÔM SAU) — BƯỚC 1/2 XONG (GAS tự deploy)
 - DUYÊN BÁO: `xemViSaoDon1179T11` hiện `BASE theo ma ... Dec 01 06:21` trong khi Base thật 30/11 23:21; yêu cầu hiển thị đúng ngày.
 - NGUYÊN NHÂN GỐC: ô Date của DT TỔNG mang giờ tường ở thành phần UTC (xem chú thích `_dtCellToVnStr_`). `_readBaseRowsByCounterCodes_` trả Date thô → `parseVNDate_`/`_vnYmd_` cộng thêm +7h ⇒ đơn Base tạo 17:00–24:00 bị tính sang NGÀY HÔM SAU (ảnh hưởng `baseNgayTao`, tức ngày tính doanh thu ngày/thưởng của đơn ghép Base, và ngày hiển thị ở chi tiết ghép/chẩn đoán).
