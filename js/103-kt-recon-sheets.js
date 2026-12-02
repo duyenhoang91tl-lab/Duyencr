@@ -52,8 +52,10 @@ function ktBuildSheets_(res, kt, info){
     ['Đơn có trong Pos gốc của file KT nhưng sổ chốt KHÔNG có', res.skipped.length, R(res.skipped.reduce(function(a, x){ return a + x.value; }, 0)), 'Sheet "KT bỏ sót so Pos gốc".'],
     ['Đơn MP (shop mỹ phẩm) trong file KT — không so với CRM', t.mpRows, R(t.mpValue), 'Chỉ để biết; không nằm trong sổ chốt/CRM Pos.'],
     ['Đơn huỷ tháng trước KT liệt kê', t.cancelRows, R(t.cancelValue), 'Sheet "KT đơn huỷ". Báo cáo chuẩn: trừ số này khỏi doanh thu nếu chưa trừ.']);
+  if (t.scoped && t.outScope) ov.push(['Ngoài đội sale (đã BỎ QUA, không đối soát)', 'KT: ' + t.outScope.ktCodes + ' mã + ' + t.outScope.ktNoKey + ' dòng không mã = ' + R(t.outScope.ktValue) + ' đ', 'CRM: ' + t.outScope.crmCodes + ' mã + ' + t.outScope.crmNoKey + ' dòng không mã = ' + R(t.outScope.crmValue) + ' đ', 'Đơn không có sale nào thuộc Phòng kinh doanh (online + offline + thử việc).']);
   ov.push([], ['CÁCH ĐỌC / LƯU Ý'],
     ['• Khoá đối soát = MÃ BỘ ĐẾM đầu tiên trong "Ghi chú nội bộ" (bỏ năm; không phân biệt hoa/thường), không có thì mã quầy M12345. Cả 2 bên GỘP THEO MÃ rồi so TỔNG (kế toán hay tách 1 đơn thành 2 dòng).'],
+    [t.scoped ? '• PHẠM VI: chỉ đội sale (Phòng kinh doanh: online + offline + thử việc). Tên CRM và tài khoản Pancake của cùng 1 người được coi là một. Đơn không có sale nào thuộc đội thì bỏ qua.' : '• PHẠM VI: toàn bộ đơn (chưa lọc đội sale).'],
     ['• Giá trị CRM so ở đây = giá Pos GỐC (cột "Giá trị đơn hàng sau giảm giá" của file Pancake), không phải giá đã ghép Base — để cùng nền với kế toán.'],
     ['• Doanh thu từng Sale: chia ĐỀU theo cột Thẻ (cùng luật CRM/kế toán). "KT chốt" = ô TỔNG kế toán tự ghi trong file; "KT tính lại" = cộng từ các dòng sổ — hai cột này phải bằng nhau.'],
     ['• CRM chỉ có đơn trong khoảng ngày trên và đã qua bộ loại của Báo cáo B (hủy/hoàn, gốc Base thất bại…). "CRM thiếu" nhiều thường do khoảng ngày chưa phủ hết tháng — xem lại ngày rồi đối soát lại.']);
@@ -103,7 +105,7 @@ function ktBuildSheets_(res, kt, info){
   items.push({ name: 'Không có mã', rows: [['Dòng không có mã bộ đếm nào trong ghi chú → không đối soát theo mã được, cần xem tay.'], []].concat(c7.rows), mode: 'num', widths: [10, 28, 40, 16, 40] });
 
   // 10) ĐƠN HUỶ
-  var c8 = _ktTable_(['Sale', 'Mã bộ đếm', 'Kênh bán', 'DT huỷ'], (kt.cancel || []).map(function(x){ return [x.sale, x.code, x.kenh, x.value]; }), [3], 1, '(file KT không có sheet đơn huỷ)');
+  var c8 = _ktTable_(['Sale', 'Mã bộ đếm', 'Kênh bán', 'DT huỷ'], (res.cancel || kt.cancel || []).map(function(x){ return [x.sale, x.code, x.kenh, x.value]; }), [3], 1, '(file KT không có sheet đơn huỷ)');
   items.push({ name: 'KT đơn huỷ', rows: c8.rows, mode: 'num', widths: [24, 16, 26, 16] });
 
   // 11) TỪNG MÃ (lọc được)

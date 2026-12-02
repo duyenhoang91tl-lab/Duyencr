@@ -51,9 +51,12 @@ function _ktRender_(){
     h += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px"><tbody>' +
       row('✅', 'Khớp', c.khop, s.khop, '') + row('🔴', '<b>CRM thiếu</b> (KT có)', c.chiKT, s.chiKT, 'KT ghi, CRM không có mã') + row('🟠', '<b>Kế toán thiếu</b> (CRM có)', c.chiCRM, s.chiCRM, 'CRM có, KT chưa ghi') +
       row('⚠', 'Lệch giá trị', c.lechGiaTri, s.lechGiaTri, 'cùng mã, tiền khác') + row('⚠', 'Lệch sale', c.lechSale, s.lechSale, 'cùng mã+tiền, thẻ sale khác') + '</tbody></table>';
+    if (t.scoped && t.outScope) h += '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">👥 Chỉ đội sale (' + _ktFmt_(res.teamSize || 0) + ' người). Đã bỏ qua ngoài đội: KT ' + _ktFmt_(t.outScope.ktCodes) + ' mã (+' + _ktFmt_(t.outScope.ktNoKey) + ' dòng không mã) · CRM ' + _ktFmt_(t.outScope.crmCodes) + ' mã (+' + _ktFmt_(t.outScope.crmNoKey) + ' dòng không mã).</div>';
     h += '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Gợi ý ghép mã: ' + res.suggest.length + ' · KT bỏ sót so Pos gốc: ' + res.skipped.length + ' · Dòng không mã: KT ' + t.ktNoKey + ' / CRM ' + t.crmNoKey + ' · Đơn huỷ KT: ' + t.cancelRows + ' (' + _ktFmt_(t.cancelValue) + ' đ)</div>';
     (S.crmWarn || []).forEach(function(w){ h += '<div style="color:#b45309;font-size:12.5px;margin-bottom:4px">⚠ ' + e(w) + '</div>'; });
-    h += '<div style="margin-top:10px"><button class="btn btn-primary" onclick="_ktDownload_()">📥 Tải Excel đối soát (11 sheet)</button></div>';
+    h += '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="_ktDownload_()">📥 Tải Excel đối soát (11 sheet)</button>' +
+      '<button class="btn" onclick="_ktDownloadBonus_()"' + (S.busyBonus ? ' disabled' : '') + '>' + (S.busyBonus ? '⏳ Đang tính thưởng…' : '🏆 Tải Excel thưởng Online / Offline (chi tiết theo chương trình)') + '</button></div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">File thưởng tính từ CRM bằng đúng Báo cáo G (chương trình thưởng đã cài), cùng tháng với khoảng ngày trên.</div>';
   }
   h += '</div>';
   ov.innerHTML = h;
@@ -77,6 +80,33 @@ function _ktOnFile_(inp){
   rd.readAsArrayBuffer(f);
 }
 
+// Phạm vi đội sale + gộp "tên hiển thị CRM" với "tài khoản Pancake" của cùng 1 người (Duyên 02/12/2026: chỉ quan tâm đội sale — Phòng kinh doanh online + offline).
+// canon: union-find qua _cfgAliasesOf (tên chính ↔ bí danh backend ↔ Thẻ nhân viên). inScope: người nằm trong đội = _srGEligible_ (online/offline/thử việc theo cài đặt)
+// HOẶC bảng Theo Sale của B gắn kd:true (server _posKMembers_). Không có cấu hình kênh nào → không lọc (tránh báo cáo rỗng).
+function _ktScopeOpts_(kt, dB){
+  var names = {}, add = function(n){ n = String(n == null ? '' : n).trim(); if (n) names[n] = 1; };
+  (kt.ledger || []).concat(kt.pos || []).forEach(function(o){ ktSales_(o.the).forEach(add); });
+  (kt.saleTotals || []).forEach(function(x){ add(x.sale); }); (kt.cancel || []).forEach(function(x){ add(x.sale); });
+  (dB.orders || []).forEach(function(o){ ((o.saleBanValid != null && String(o.saleBanValid).trim() !== '') ? ktSalesCanon_(o.saleBanValid) : ktSales_(o.theSale)).forEach(add); });
+  (dB.bySale || []).forEach(function(x){ add(x.name); });
+  try { Object.keys(SALE_CHANNELS || {}).forEach(add); Object.keys(SALE_CHANNEL_PERIODS || {}).forEach(add); } catch (e) {}
+  var par = {}, find = function(x){ while (par[x] !== x){ par[x] = par[par[x]]; x = par[x]; } return x; };
+  Object.keys(names).forEach(function(n){ par[ktFold_(n)] = ktFold_(n); });
+  Object.keys(names).forEach(function(n){
+    var al = (typeof _cfgAliasesOf === 'function') ? _cfgAliasesOf(n) : [n], fn = ktFold_(n);
+    al.forEach(function(a){ var fa = ktFold_(a); if (par[fa] === undefined) par[fa] = fa; var r1 = find(fn), r2 = find(fa); if (r1 !== r2) par[r1] = r2; });
+  });
+  var canon = function(n){ var k = ktFold_(n); return par[k] === undefined ? k : find(k); };
+  var scope = {}, label = {}, kdNames = {};
+  (dB.bySale || []).forEach(function(x){ if (x && x.kd === true){ kdNames[x.name] = 1; label[canon(x.name)] = label[canon(x.name)] || x.name; } });
+  Object.keys(names).forEach(function(n){
+    var ok = false; try { ok = (typeof _srGEligible_ === 'function') && _srGEligible_(n); } catch (e) {}
+    if (ok || kdNames[n]){ var k = canon(n); scope[k] = true; if (!label[k]) label[k] = n; }
+  });
+  var n = Object.keys(scope).length;
+  return { canon: canon, inScope: n ? function(k){ return !!scope[k]; } : null, label: function(k){ return label[k] || ''; }, teamSize: n };
+}
+
 async function _ktRun_(){
   var S = _ktState; if (S.busy || !S.kt) return;
   if (!S.dateFrom || !S.dateTo){ alert('Chọn đủ khoảng ngày (từ – đến).'); return; }
@@ -84,7 +114,11 @@ async function _ktRun_(){
   try {
     var dB = await _srFetch('salesReportB', { dateFrom: S.dateFrom, dateTo: S.dateTo, sale: '' }, false, 170000);   // KHÔNG lọc gì: đối soát phải phủ mọi đơn
     if (!dB || !dB.orders){ alert('Không tải được dữ liệu CRM (Báo cáo B): ' + ((_srState && _srState.lastFetchError) || 'không có phản hồi') + '\nThử lại, hoặc thu hẹp khoảng ngày.'); return; }
-    var res = ktReconcile_(S.kt, dB.orders, dB.bySale || []);
+    try { if (typeof _srRegisterIdentity_ === 'function') _srRegisterIdentity_(dB); } catch (e0) {}
+    var so = _ktScopeOpts_(S.kt, dB);
+    if (!so.inScope) S.crmWarn.push('Chưa có cài đặt kênh Online/Offline cho Sale nào → CHƯA lọc được đội sale, đang đối soát toàn bộ đơn.');
+    var res = ktReconcile_(S.kt, dB.orders, dB.bySale || [], so);
+    res.teamSize = so.teamSize;
     if (S.kt.dateFrom && S.dateFrom > S.kt.dateFrom || S.kt.dateTo && S.dateTo < S.kt.dateTo) S.crmWarn.push('Khoảng ngày CRM (' + S.dateFrom + ' → ' + S.dateTo + ') hẹp hơn ngày đơn trong file kế toán (' + S.kt.dateFrom + ' → ' + S.kt.dateTo + ') — "CRM thiếu" có thể do đơn nằm ngoài khoảng.');
     if (!dB.orders.length) S.crmWarn.push('CRM không trả đơn nào trong khoảng này.');
     if (dB.orders.length && !res.cnt.khop && !res.cnt.lechGiaTri && !res.cnt.lechSale) S.crmWarn.push('Không mã nào trùng giữa 2 bên — kiểm tra đúng tháng/đúng file chưa.');
@@ -102,4 +136,27 @@ function _ktDownload_(){
     XLSX.writeFile(wb, 'DoiSoat_KeToan_' + S.dateFrom + '_' + S.dateTo + '.xlsx');
     toast('📥 Đã tải Excel đối soát: ' + items.length + ' sheet · CRM thiếu ' + S.res.cnt.chiKT + ' · KT thiếu ' + S.res.cnt.chiCRM + ' · lệch ' + (S.res.cnt.lechGiaTri + S.res.cnt.lechSale));
   } catch (e){ alert('Không xuất được Excel: ' + ((e && e.message) || e)); }
+}
+
+// File thưởng Online/Offline chi tiết: chạy ĐÚNG đường Báo cáo G (js/11 `_srLoadInner_` nhánh 'G'): kéo salesReportB dài hơn khoảng lọc BONUS_POS_LAG_DAYS ngày,
+// giữ đơn có ngày lên đơn Base trong kỳ, rồi _srGBuildExport_ → js/105 tách Online / Offline / Thử việc. Không đụng _srState.
+async function _ktDownloadBonus_(){
+  var S = _ktState; if (S.busyBonus) return;
+  if (!S.dateFrom || !S.dateTo){ alert('Chọn đủ khoảng ngày (từ – đến).'); return; }
+  if (typeof _srGBuildExport_ !== 'function' || typeof ktBonusSheets_ !== 'function' || typeof _reconBuildWorkbook_ !== 'function'){ alert('Thiếu module thưởng — Ctrl+F5 rồi thử lại.'); return; }
+  if (typeof BONUS_PROGRAMS !== 'undefined' && !BONUS_PROGRAMS.length){ alert('Chưa có chương trình thưởng nào (⚙ Cài đặt → 🏆 Chương trình thưởng).'); return; }
+  S.busyBonus = true; _ktRender_();
+  try {
+    var dP = await _srFetch('salesReportB', { dateFrom: S.dateFrom, dateTo: _srGPosTo_(S.dateTo), sale: '' }, false, 170000);
+    if (!dP || !dP.orders){ alert('Không tải được dữ liệu CRM để tính thưởng: ' + ((_srState && _srState.lastFetchError) || 'không có phản hồi')); return; }
+    try { if (typeof _srRegisterIdentity_ === 'function') _srRegisterIdentity_(dP); } catch (e0) {}
+    var ords = dP.orders.map(function(o){ return Object.assign({}, o, { saleBan: (o.saleBanValid !== undefined ? o.saleBanValid : o.theSale), giaTriDon: o.giaTriSauGiam, ngayTao: o.ngayTaoDon }); });
+    var fl = _srGFilterByBaseDate_(ords, S.dateFrom, S.dateTo), d = { orders: fl.orders, baseBasis: fl.info };
+    var x = _srGBuildExport_(d);
+    var info = { at: new Date().toLocaleString('vi-VN'), user: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '', dateFrom: S.dateFrom, dateTo: S.dateTo, orderCount: d.orders.length };
+    var items = ktBonusSheets_(x, info), wb = _reconBuildWorkbook_({ items: items });
+    XLSX.writeFile(wb, 'Thuong_Online_Offline_' + S.dateFrom + '_' + S.dateTo + '.xlsx');
+    toast('🏆 Đã tải Excel thưởng: ' + items.length + ' sheet · tổng ' + _ktFmt_(x.groups && x.groups.total) + ' đ · ' + _ktFmt_(d.orders.length) + ' đơn');
+  } catch (e){ alert('Không tạo được file thưởng: ' + ((e && e.message) || e)); }
+  finally { S.busyBonus = false; _ktRender_(); }
 }

@@ -85,4 +85,37 @@ muts.forEach(([name, f]) => {
   let caught = false; try { suite(load(m)); } catch (e) { caught = true; }
   console.log(caught ? '✅ bắt được' : '❌ KHÔNG bắt được', '—', name); if (!caught) bad++;
 });
+
+// ---- PHAM VI DOI SALE + gop ten hien thi/tai khoan (Duyen 02/12) ----
+function suiteScope(ctx){
+  const H = ['Thẻ', null, null, null, null, null, null, null, 'Ghi chú nội bộ', 'Nguồn đơn', 'Giá trị đơn hàng sau giảm giá', null, null, null, null, null, null, 'Tên sale ', 'TỔNG '];
+  const L = (the, note, val, ex) => [the, null, null, null, null, null, null, null, note, 'FB', val, null, null, null, null, null, null].concat(ex || []);
+  const kt = ctx.ktParseWorkbook_([{ name: 'S', rows: [H,
+    L('ninhnga99', '1T11/2026', 1000000, ['ninhnga99', 1000000, ]),   // doi sale (tai khoan) = CRM "Mai Ninh"
+    L('ctv9', '2T11/2026', 500000, ['ctv9', 500000]),                  // ngoai doi: bo qua
+    L('ninhnga99, ctv9', '3T11/2026', 800000),                          // dong doi + ngoai doi: giu ca don, chia deu theo the
+    L('ctv9', '4T11/2026', 300000)] }]);                                // ngoai doi, CRM khong co -> khong duoc bao "CRM thieu"
+  const crm = [{ ghiChu: '1T11/2026', giaTriSauGiam: 1000000, saleBanValid: 'Mai Ninh', theSale: 'ninhnga99' }, { ghiChu: '5T11/2026', giaTriSauGiam: 9000000, theSale: '' },   // 5T11 khong sale -> ngoai doi
+    { ghiChu: '3T11/2026', giaTriSauGiam: 800000, saleBanValid: 'Mai Ninh,ctv9', theSale: 'ninhnga99, ctv9' }, { ghiChu: '6T11/2026', giaTriSauGiam: 700000, saleBanValid: 'Mai Ninh' }];
+  const canon = n => { const f = ctx.ktFold_(n); return f === 'mai ninh' || f === 'ninhnga99' ? 'ninh' : f; };
+  const opts = { canon, inScope: k => k === 'ninh', label: k => k === 'ninh' ? 'Mai Ninh' : k };
+  const r = ctx.ktReconcile_(kt, crm, [], opts);
+  const st = k => (r.rows.find(x => x.key === k) || {}).status;
+  assert.strictEqual(st('1T11'), 'KHOP');                              // "Mai Ninh" == "ninhnga99"
+  assert.strictEqual(st('3T11'), 'KHOP');
+  assert.strictEqual(st('6T11'), 'CHI_CRM');                           // thuoc doi, KT khong co
+  assert.strictEqual(st('2T11'), undefined); assert.strictEqual(st('4T11'), undefined); assert.strictEqual(st('5T11'), undefined);
+  assert.strictEqual(r.rows.length, 3); assert.strictEqual(r.tot.outScope.ktCodes, 2); assert.strictEqual(r.tot.outScope.crmCodes, 1);
+  assert.strictEqual(r.tot.ktValue, 1800000); assert.strictEqual(r.tot.crmValue, 2500000);
+  assert.deepStrictEqual(Array.from(r.bySale.map(x => x.sale)), ['Mai Ninh']);     // khong co dong ctv9
+  assert.strictEqual(r.bySale[0].ktRecalc, 1400000);                   // 1.000.000 + 800.000/2 (mau so van la moi sale tren the)
+  const noScope = ctx.ktReconcile_(kt, crm, [], {});                   // khong loc -> thay ca ngoai doi
+  assert.ok(noScope.rows.length > r.rows.length);
+  return true;
+}
+suiteScope(load(SRC)); console.log('✅ test-kt-recon: phạm vi đội sale + gộp tên đạt');
+const mutS = [['bo loc pham vi', s => s.replace("if (!inScope || Object.keys(G.map[k].sales).some(inScope)) keyIn[k] = true;", 'keyIn[k] = true;')],
+  ['sale ten co dau cach bi rot (dung luat the Pancake cho CRM)', s => s.replace("? ktSalesCanon_(o.saleBanValid) : ktSales_(o.theSale)", "? ktSales_(o.saleBanValid) : ktSales_(o.theSale)")],
+  ['khong gop ten (canon mac dinh)', s => s.replace('opts.canon || ktFold_', 'ktFold_')]];
+mutS.forEach(([n, f]) => { const m = f(SRC); if (m === SRC){ console.log('❌ mutation không áp dụng:', n); bad++; return; } let c = false; try { suiteScope(load(m)); } catch (e){ c = true; } console.log(c ? '✅ bắt được' : '❌ KHÔNG bắt được', '—', n); if (!c) bad++; });
 process.exit(bad ? 1 : 0);
