@@ -1,3 +1,7 @@
+## 2026-12-02 (phiên Claude — ĐỐI CHIẾU CRM vs FILE THƯỞNG CHUẨN T11) — CHỜ FILE EXPORT CRM, CHƯA ĐỐI CHIẾU ĐƯỢC
+- Duyên yêu cầu đối chiếu CRM với `Thuong_T11_chuan.xlsx` (2.592.338đ, 16 sale). Phiên này KHÔNG có export CRM T11 (chỉ có dltăă + 2 file KT), và sandbox không gọi được GAS/CRM → không kết luận.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → ⚙ Chương trình thưởng → 🔄 Đồng bộ theo bảng KT (nếu chưa) → Báo cáo G → Tải Excel thưởng Sale khoảng 01/11→30/11/2026 → gửi file; mình so từng sale/từng dòng với file chuẩn rồi ghi nguyên nhân gốc chỗ lệch.
+
 ## 2026-12-02 (phiên Claude — FILE THƯỞNG CHUẨN T11 GỘP 1 FILE) — XONG
 - DUYÊN YÊU CẦU: chỉ 1 file, chỉ tháng 11, số CHUẨN tính từ dữ liệu gốc; phần sale tự điền chỉ để tham khảo tránh thiếu.
 - ✅ `tools/bonus-t10/build_thuong_chuan_t11_gop.py` (thay file 2 bảng của bước trước): 1 workbook `Thuong_T11_chuan.xlsx` — sheet chính 129 dòng (online+offline), Quy tắc (2 bảng KT), Tổng theo sale, Cần check tay, Sale điền (tham khảo), Đơn Base chưa có Pos. Tổng 2.592.338đ khớp engine, recalc 0 lỗi. Chạy: `calc_bonus.js <work> 11` rồi script (xem docstring file cũ build_thuong_chuan_t11.py). File Excel không commit.
