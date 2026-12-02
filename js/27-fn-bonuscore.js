@@ -103,7 +103,7 @@ function _bcOrderInfo_(o, map, ovr){
   if (hasVong){
     if (!prodLines.length) vongRev = total;
     else if (prodLines.every(function(l){ return l.rev !== null; })) vongRev = total - prodLines.reduce(function(s,l){ return s + l.rev; }, 0);
-    else if (total >= 15000000) reasons.push('Đơn vòng ≥15tr có sản phẩm khác — nhập doanh thu từng dòng ở tab "Chi tiết thưởng" để tính mốc 15tr phần vòng + charm mix.');
+    // Duyên 02/12/2026: đơn có chuỗi vòng mix charm bản chất đã là thưởng vòng mix charm → KHÔNG đưa vào "cần check tay" (không còn cờ 'vòng ≥15tr có sản phẩm khác'; vongRev để null, 1 bill vẫn chọn CT cao nhất như cũ).
   }
   var unconfirmed = lines.filter(function(l){ return l.auto; }).length;   // số dòng còn ĐOÁN TỰ ĐỘNG (chưa lưu trong BONUS_PRODUCT_MAP) — chỉ để hiển thị ở tab, không chặn tính thưởng
   if (lines.some(function(l){ return l.qtyOdd; })) reasons.push('Số lượng bất thường (lệch cột) — kiểm tra lại.');

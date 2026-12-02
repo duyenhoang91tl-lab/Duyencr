@@ -6,6 +6,13 @@
 - ➡️ DUYÊN LÀM: Ctrl+F5 → Thưởng Sale → 🏆 Chương trình thưởng → bấm "🔄 Đồng bộ theo bảng KT" → xem danh sách "XOÁ CT TRÙNG" → Đồng ý. Sau đó chạy lại báo cáo thưởng và gửi lại nếu số vẫn lệch.
 - ⚠️ LƯU Ý: CT thử việc tạo từ mẫu cũ có thể còn "đến ngày 31/12/2026" (bảng KT không ghi ngày) — chưa tự xoá vì chưa được yêu cầu; hỏi Duyên có muốn bỏ giới hạn này không.
 
+## 2026-12-02 (phiên Claude — EXCEL THƯỞNG CRM XUẤT THEO LAYOUT FILE "THƯỞNG T11 CHUẨN") — XONG code (web Ctrl+F5 + GAS tự deploy)
+- DUYÊN YÊU CẦU: xuất thưởng trên CRM giống file `Thuong_T11_chuan.xlsx` (có cả mã ghi chú Pos + Base và mã bộ đếm Pos); đơn nhiều sale thì cột thưởng đã là thưởng/1 sale; sheet "Cần check tay" bỏ đơn chuỗi vòng mix charm; 2 đơn Base cuối (1170T11, 1172T11) Duyên đã xác nhận TÍNH.
+- NGUYÊN NHÂN GỐC: (1) js/105 chỉ dựng 2 sheet kiểu cũ ("Thưởng chi tiết" + "Tổng hợp") nên không giống file chuẩn (file chuẩn do tools/bonus-t10/build_thuong_chuan_t11_gop.py dựng ngoài CRM); (2) `_bcOrderInfo_` luôn cờ needReview cho đơn vòng ≥15tr có SP khác dù đơn vòng mix charm không cần check tay.
+- ✅ ĐÃ LÀM: js/105 viết lại → 4 sheet "Thưởng T<m> chuẩn" (A–K đúng file chuẩn; Mức thưởng = công thức INDEX/MATCH tra "Quy tắc" đã /số sale; thêm L "Mã bộ đếm Pos", M "Thưởng cả đơn (trước chia)", N "Số sale chia"), "Quy tắc", "Tổng theo sale" (SUMIFS), "Cần check tay". js/12 `_srGBuildGroupsRaw_` thêm `g.review`, `_srGBuildExport_` trả `x.review`. js/27 + gas_v13.js + gas/10 bỏ cờ 'Đơn vòng ≥15tr có sản phẩm khác' (split-gas khớp 100%). Test mới `tools/test-bonus-vong-no-review.js`, viết lại `tools/test-kt-bonus-sheets.js` (6 mutation bắt được); toàn bộ test thưởng + check-health xanh.
+- ⚠️ CRM KHÔNG có dữ liệu "Đơn Base chưa có Pos" (cần export Base riêng) nên sheet này CHƯA có trong export CRM; file chuẩn gửi Duyên đã gộp 2 đơn đó bằng tay.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Kế toán đối soát → tải Excel thưởng 01/11→30/11 → so với file chuẩn mới; Duyên gửi SP của 1170T11/1172T11 để chốt mức thưởng chính xác.
+
 ## 2026-12-02 (phiên Claude — SỬA 3 TEST MENU ĐỎ SAU KHI PHIÊN KHÁC THÊM MỤC "act:thuongprog")
 - NGUYÊN NHÂN GỐC: commit c27d7ba6 (phiên khác) thêm mục Settings `thuongprog` vào js/29 nhưng không thêm vào trung tâm lối tắt js/37 và không cập nhật danh sách mục mới của test. ĐÃ LÀM: thêm `it('thuongprog', …)` ở js/37 (?v=20261202b) + cập nhật `tools/test-sidenav-groups.js`, `tools/test-kenh-flow-ui.js`. test-config-hub / sidenav / kenh-flow xanh; check-health 0 lỗi.
 - ➡️ KẾ TIẾP: không (chờ Duyên chạy thử màn Thưởng Sale + gửi Excel thưởng T11).
