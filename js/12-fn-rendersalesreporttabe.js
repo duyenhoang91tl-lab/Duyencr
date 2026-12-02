@@ -251,6 +251,27 @@ function _bonusMergeGhep_(orders){
   });
   return out;
 }
+// GỘP BẢN SAO CỦA CÙNG 1 ĐƠN (Duyên 02/12/2026, đơn 417T11/2026 bị tính thưởng 4 lần cho mỗi Sale): nhiều dòng đơn cùng MÃ BỘ ĐẾM (bộ mã trong ghi chú) + cùng bộ Sale + cùng ngày lên đơn
+// = MỘT bill; giữ đúng 1 dòng (dòng có giá trị đơn lớn nhất, hoà thì dòng đầu) để số đơn/ngày, doanh thu ngày và thưởng theo đơn/sản phẩm không bị nhân theo số bản sao.
+// Đơn không có mã bộ đếm trong ghi chú → giữ nguyên (không đoán).
+function _bonusDedupeOrders_(orders){
+  orders = orders || [];
+  var keyOf = function(o){
+    var codes = Object.keys(_bonusCodeTokens_(o && o.ghiChu)).sort();
+    if (!codes.length) return '';
+    var sale = String((o && o.saleBan) || '').toLowerCase().split(/[,;\s]+/).filter(Boolean).sort().join(',');
+    return codes.join('+') + '|' + String((o && o.baseNgayTao) || _ddmmyyyyToYmd_(o && o.ngayTao) || '') + '|' + sale;
+  };
+  var keep = {}, any = false;
+  orders.forEach(function(o, i){
+    var k = keyOf(o); if (!k) return;
+    if (keep[k] === undefined) { keep[k] = i; return; }
+    any = true;
+    if ((Number(o.giaTriDon) || 0) > (Number(orders[keep[k]].giaTriDon) || 0)) keep[k] = i;
+  });
+  if (!any) return orders;
+  return orders.filter(function(o, i){ var k = keyOf(o); return !k || keep[k] === i; });
+}
 function _computeBonusData_(orders){
   // THÁNG THEO MÃ ĐƠN (Duyên 2026-11-04): 563T10 = tháng 10, 563T9 = tháng 9, 563T11 = tháng 11 → đơn quy ước tháng nào chỉ được thưởng ở tháng đó.
   // NGUYÊN NHÂN GỐC: thưởng chỉ lọc theo ngày lên Base nên đơn mã tháng trước (VD "14K NG5T09 + 248T09/2026", Base 05/10) vẫn được thưởng tháng 10.
@@ -263,6 +284,7 @@ function _computeBonusData_(orders){
     return !(m && d) || parseInt(m[1],10) === parseInt(d[1],10);
   }
   orders = (orders||[]).filter(_bonusCodeMonthOk_);   // đơn mã tháng khác ngày lên đơn → không thưởng tháng này
+  orders = _bonusDedupeOrders_(orders);   // 1 đơn nhiều bản sao → 1 dòng (không nhân thưởng)
   orders = _bonusMergeGhep_(orders || []);   // gộp đơn NG "ghép/ship cùng đơn" thành 1 bill trước khi chấm thưởng
   var bySale = {};
   function ensure(name){ if (!bySale[name]) bySale[name] = {total:0, items:[]}; return bySale[name]; }
@@ -397,16 +419,21 @@ function _computeBonusData_(orders){
           }
         }
       });
-      extra.forEach(function(ex){
-        var recX = ensure(name), partX = Math.round(ex.amount / nParts);
-        recX.total += partX;
-        recX.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:partX, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||'')});
-      });
-      if (best){
-        var rec = ensure(name);
-        var part = Math.round(best.amount / nParts); // chia đều cho các sale tham gia
+      // QUY TẮC (Duyên 02/12/2026): 1 BILL chỉ áp dụng ĐÚNG 1 chương trình thưởng — lấy chương trình có mức thưởng CAO NHẤT trong mọi chương trình đạt
+      // (cả \"theo đơn\" lẫn \"theo sản phẩm\"); không cộng dồn. Hoà mức → ưu tiên chương trình theo đơn.
+      var cands = [];
+      if (best) cands.push({ex:best, scope:'Theo đơn'});
+      extra.forEach(function(ex){ cands.push({ex:ex, scope:'Theo sản phẩm'}); });
+      var pick = null;
+      cands.forEach(function(c){ if (!pick || c.ex.amount > pick.ex.amount) pick = c; });
+      if (pick){
+        var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;
-        rec.items.push({date:dateStr, scope:'Theo đơn', program:best.program.name, amount:part, detail:best.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(best.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts, vongRev:binfo.vongRev});
+        if (pick.scope === 'Theo đơn'){
+          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts, vongRev:binfo.vongRev});
+        } else {
+          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts});
+        }
       }
     });
   });
