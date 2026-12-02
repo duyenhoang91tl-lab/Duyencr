@@ -807,7 +807,7 @@ function _srGBuildGroups_(orders){
 }
 function _srGBuildGroupsRaw_(orders){
   var bonus = _computeBonusData_(orders || []);
-  var g = { tv: { rows: [], total: 0 }, ct: { rows: [], total: 0 }, total: 0, programs: {}, skipped: [] };
+  var g = { tv: { rows: [], total: 0 }, ct: { rows: [], total: 0 }, total: 0, programs: {}, skipped: [], review: bonus.review || [] };
   bonus.bySale.forEach(function(r){
     // Nhóm theo loại Sale TẠI NGÀY của từng lượt thưởng (mốc ngày ở js/62): Sale đổi Thử việc → Chính thức giữa kỳ
     // xuất hiện ở CẢ 2 nhóm, mỗi nhóm chỉ gồm các lượt thưởng thuộc giai đoạn đó. Không có mốc → như cũ (theo loại hiện tại).
@@ -1006,7 +1006,7 @@ function _srGBuildExport_(d){
   summary.push(['TỔNG CHUNG','','','','', g.total]);
   var programs = [['Chương trình','Lượt (Thử việc)','Thưởng (Thử việc)','Lượt (Chính thức)','Thưởng (Chính thức)','Tổng']];
   Object.keys(g.programs).forEach(function(k){ var p = g.programs[k]; programs.push([p.name, p.tvCount, p.tvAmount, p.ctCount, p.ctAmount, p.tvAmount+p.ctAmount]); });
-  return { orders: orders, detail: detail, summary: summary, programs: programs, groups: g };
+  return { orders: orders, detail: detail, summary: summary, programs: programs, groups: g, review: g.review || [] };
 }
 function _srGExportCsv_(kind){
   var d = _srState.dataG;
