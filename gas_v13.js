@@ -7906,6 +7906,7 @@ function _csBonusProductQty_(sanPham, keywordsStr, soLuong, excludeStr) { // por
   return { matched: matched, qty: totalQty };
 }
 function _csBonusApplies_(p, dateStr, channel, startYmd) {
+  if (p.disabled) return false;   // man Thuong Sale: bo tich = tam tat CT
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = p.audience || {};
@@ -8120,9 +8121,16 @@ function _bcMergeGhepBills_(list, okFn){
     mg.soLuong = ps.map(function(p){ return p.soLuong; }).filter(Boolean).join(', ');
     mg.ghepSoDon = ps.length;
     mg.ghepMaDon = ps.map(function(p){ return String(p.ghiChu == null ? '' : p.ghiChu).split(/[\r\n]/)[0].trim(); });
+    mg.ghepMaBoDemR = (function(){ var seen = {}, out2 = []; ps.forEach(function(p){ var c = String(p.maBoDem == null ? '' : p.maBoDem).trim(); if (c && !seen[c]){ seen[c] = 1; out2.push(c); } }); return out2; })();   // cột R Pos của MỌI đơn trong bill ghép (đối soát thưởng)
     out.push(mg);
   }
   return out;
+}
+// Mã bộ đếm cột R "dữ liệu đơn" (maBoDem) của 1 đơn/bill để ĐỐI SOÁT thưởng. Bill ghép nhiều đơn → các mã nối " + " (không trùng). Không có → ''.
+function _bcPosCodeR_(o){
+  if (!o) return '';
+  if (o.ghepMaBoDemR && o.ghepMaBoDemR.length) return o.ghepMaBoDemR.join(' + ');
+  return String(o.maBoDem == null ? '' : o.maBoDem).trim();
 }
 // ═══════════ HẾT BONUS CORE ═══════════
 

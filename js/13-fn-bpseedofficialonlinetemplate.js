@@ -1121,7 +1121,7 @@ function _srbSubCfg_(){
   } else if (sub === 'G'){
     t('<b>📗 Excel đầy đủ (gửi kế toán) — 3 sheet</b>', "_srGExportXlsx_()"); t('📊 CSV Tổng hợp (theo Sale + chương trình)', "_srGExportCsv_('summary')");
     t('🧾 CSV Chi tiết từng lượt thưởng', "_srGExportCsv_('detail')"); t('📦 CSV Đơn Pos dùng để tính (đối chiếu)', "_srGExportCsv_('orders')");
-    if (admin){ t('🏆 Chương trình thưởng', 'openBonusProgramsModal()'); t('🏷️ Phân loại Online/Offline/Thử việc', 'openSaleChannelsModal()'); }
+    if (admin){ t('🏆 Thưởng Sale — màn riêng (phân loại + cài thưởng)', 'openThuongSale()'); t('🏆 Chương trình thưởng', 'openBonusProgramsModal()'); t('🏷️ Phân loại Online/Offline/Thử việc', 'openSaleChannelsModal()'); }
   } else if (sub === 'H'){
     t('⬇️ Xuất CSV', '_hExportCsv_()');
     if (admin) t('⚙ Trạng thái KH tự nhảy', 'openHKhMapModal_()', 'Gán Trạng thái KH tự nhảy theo từng nhóm Tình trạng CS');
@@ -1787,4 +1787,163 @@ async function _bpSyncKtStandard_(){
   await saveBonusPrograms();
   _renderBonusProgramsModal();
   toast('✓ Đã đồng bộ: sửa ' + chg.length + ', thêm ' + plan.adds.length + ' chương trình thưởng.');
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+//  MÀN HÌNH RIÊNG "🏆 THƯỞNG SALE" (Duyên 02/12/2026: "đưa phân loại thưởng thử việc/chính thức + cài thưởng ra 1 màn hình riêng";
+//  "file offline dành riêng cho Sale thử việc; online = chính thức"). Tiền tố _tb. Mở: Settings → 🏆 Thưởng Sale (hoặc menu Tác vụ báo cáo).
+//  BƯỚC A = tab "👥 Phân loại Sale". Tab Chương trình thưởng / Nhóm sản phẩm thêm ở các bước sau (cùng màn).
+//  Phân loại ghi qua ĐÚNG kho cũ: SALE_CHANNELS (đội hiện tại) + SALE_CHANNEL_PERIODS (mốc ngày, js/62) → báo cáo/thưởng không đổi cách đọc.
+// ═════════════════════════════════════════════════════════════════════════════════════════
+var _tb = { tab: 'sale', q: '', f: 'all', saleOpen: true };
+function _tbTeamDefault_(){ var t = (typeof _scpTeamGroups_ === 'function') ? _scpTeamGroups_() : []; return t.length ? t[0].key : 'online'; }
+function _tbToday_(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+// Mô hình 1 người: {stage:''|'ct'|'tv', team, bonusFrom, ctFrom, ctTeam, complex}
+function _tbModel_(name){
+  var list = _scpGroupListOf_(name), m = { stage: '', team: '', bonusFrom: '', ctFrom: '', ctTeam: '', complex: false, n: list.length };
+  var isTv = function(e){ return e && e.channel === 'probation'; };
+  if (!list.length){ var cur = _saleChannelOf_(name) || ''; if (cur){ m.stage = (cur === 'probation') ? 'tv' : 'ct'; m.team = cur === 'probation' ? '' : cur; } return m; }
+  if (list.length === 1){
+    if (isTv(list[0])){ m.stage = 'tv'; m.bonusFrom = list[0].bonusFrom || ''; if (list[0].from) m.complex = true; }
+    else if (list[0].channel){ m.stage = 'ct'; m.team = list[0].channel; if (list[0].from) m.complex = true; }
+    else m.complex = true;
+    return m;
+  }
+  if (list.length === 2 && isTv(list[0]) && !list[0].from && list[1].channel && !isTv(list[1])){
+    var today = _tbToday_(); m.stage = (list[1].from && list[1].from <= today) ? 'ct' : 'tv'; m.bonusFrom = list[0].bonusFrom || ''; m.ctFrom = list[1].from || ''; m.ctTeam = list[1].channel; m.team = list[1].channel; return m;
+  }
+  m.complex = true; var c = _saleChannelOn_(name, _tbToday_()); m.stage = !c ? '' : (c === 'probation' ? 'tv' : 'ct'); m.team = (c && c !== 'probation') ? c : ''; return m;
+}
+// Danh sách mốc cần lưu từ 1 mô hình (hàm thuần, test được)
+function _tbPeriodsOf_(m){
+  if (m.stage === 'tv'){ var l = [{ from: '', channel: 'probation' }]; if (m.bonusFrom) l[0].bonusFrom = m.bonusFrom; if (m.ctFrom) l.push({ from: m.ctFrom, channel: m.ctTeam || m.team || _tbTeamDefault_() }); return l; }
+  return [];
+}
+function _tbCommit_(name, m){
+  if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới phân loại Sale.'); return; }
+  var ns = _scpGroupNames_(name);
+  _scpSet_(name, _tbPeriodsOf_(m), ns);
+  ns.forEach(function(n){
+    if (m.stage === 'ct') SALE_CHANNELS[n] = m.team || _tbTeamDefault_();
+    else if (m.stage === '') delete SALE_CHANNELS[n];
+    /* 'tv': giữ nguyên đội hiện tại — thử việc do mốc quyết định */
+  });
+  saveSaleChannels(); saveSaleChannelPeriods(); _tbRender_();
+}
+function _tbEnc_(s){ return encodeURIComponent(String(s)); }
+function _tbSet_(enc, field, val){
+  var name = decodeURIComponent(enc), m = _tbModel_(name);
+  if (m.complex && field !== 'open'){ toast('Người này có nhiều mốc theo ngày — bấm "🗓 Sửa mốc" để chỉnh.'); _tbRender_(); return; }
+  if (field === 'stage'){ m.stage = val; if (val === 'ct' && !m.team) m.team = _tbTeamDefault_(); if (val !== 'tv'){ m.bonusFrom = ''; m.ctFrom = ''; } }
+  else if (field === 'team'){ m.team = val; m.ctTeam = val; }
+  else if (field === 'bonusFrom') m.bonusFrom = val;
+  else if (field === 'ctFrom'){ m.ctFrom = val; if (val && !m.ctTeam) m.ctTeam = _tbTeamDefault_(); }
+  _tbCommit_(name, m);
+}
+function _tbOpenOld_(enc){ var name = decodeURIComponent(enc); if (typeof openSaleChannelsModal === 'function'){ openSaleChannelsModal(); if (typeof _scpToggle === 'function') setTimeout(function(){ _scpToggle(name); }, 0); } }
+function _tbPeople_(){
+  var names = (typeof _allCSNames === 'function' ? _allCSNames() : []).slice().sort(function(a, b){ return String(a).localeCompare(String(b), 'vi'); });
+  var groups = (typeof _groupNamesByPerson === 'function') ? _groupNamesByPerson(names) : names.map(function(n){ return { names: [n], primary: n }; });
+  return groups.map(function(g){ var m = _tbModel_(g.primary); return { name: g.primary, names: g.names, m: m }; });
+}
+function _tbSaleTabHtml_(){
+  var people = _tbPeople_(), q = String(_tb.q || '').toLowerCase(), cnt = { all: people.length, tv: 0, ct: 0, none: 0 };
+  people.forEach(function(p){ cnt[p.m.stage || 'none']++; });
+  var list = people.filter(function(p){ return (_tb.f === 'all' || (p.m.stage || 'none') === _tb.f) && (!q || p.names.some(function(n){ return String(n).toLowerCase().indexOf(q) !== -1; })); });
+  var teams = (typeof _scpTeamGroups_ === 'function') ? _scpTeamGroups_() : [];
+  var chip = function(k, label){ return '<button class="btn sm' + (_tb.f === k ? ' primary' : ' secondary') + '" onclick="_tb.f=\'' + k + '\';_tbRender_()">' + label + ' (' + cnt[k] + ')</button>'; };
+  var h = '<div style="font-size:13px;color:var(--muted);margin-bottom:10px"><b>Chính thức</b> = bảng "Thưởng online" của KT · <b>Thử việc</b> = bảng "Thưởng offline" (dành riêng Sale thử việc). Chọn 1 lần cho mỗi người, báo cáo thưởng tự áp đúng bảng.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chip('all', 'Tất cả') + chip('tv', '🔰 Thử việc') + chip('ct', '✅ Chính thức') + chip('none', '❔ Chưa phân loại') +
+    '<input type="text" placeholder="🔍 Tìm tên…" value="' + esc(_tb.q || '') + '" onchange="_tb.q=this.value;_tbRender_()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12.5px;width:180px"></div>';
+  h += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th><th style="width:150px">Giai đoạn</th><th style="min-width:230px">Chi tiết</th></tr></thead><tbody>';
+  list.forEach(function(p){
+    var m = p.m, e = _tbEnc_(p.name), dis = m.complex ? ' disabled' : '';
+    var sel = '<select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'stage\',this.value)" style="width:140px"><option value=""' + (!m.stage ? ' selected' : '') + '>— Chưa phân loại —</option><option value="tv"' + (m.stage === 'tv' ? ' selected' : '') + '>🔰 Thử việc</option><option value="ct"' + (m.stage === 'ct' ? ' selected' : '') + '>✅ Chính thức</option></select>';
+    var det = '';
+    if (m.stage === 'ct'){
+      det = '<select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'team\',this.value)" style="width:150px">' + teams.map(function(g){ return '<option value="' + esc(g.key) + '"' + (m.team === g.key ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('') + '</select>';
+    } else if (m.stage === 'tv' || (m.ctFrom && m.stage === 'ct')){ /* hiện cả 2 mốc khi có */ }
+    if (m.stage === 'tv'){
+      det = '<span style="font-size:12px">Bắt đầu tính thưởng</span> <input type="date"' + dis + ' value="' + esc(m.bonusFrom) + '" onchange="_tbSet_(\'' + e + '\',\'bonusFrom\',this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)"> ' +
+        '<span style="font-size:12px">· Lên chính thức từ</span> <input type="date"' + dis + ' value="' + esc(m.ctFrom) + '" onchange="_tbSet_(\'' + e + '\',\'ctFrom\',this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)">' +
+        (m.ctFrom ? ' <select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'team\',this.value)" style="width:120px">' + teams.map(function(g){ return '<option value="' + esc(g.key) + '"' + ((m.ctTeam || m.team) === g.key ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('') + '</select>' : '');
+    }
+    if (m.stage === 'ct' && m.ctFrom) det += ' <span style="font-size:11.5px;color:var(--muted)">(chính thức từ ' + esc(_scpFmtDate_(m.ctFrom)) + '; thử việc trước đó' + (m.bonusFrom ? ', tính thưởng từ ' + esc(_scpFmtDate_(m.bonusFrom)) : '') + ')</span>';
+    if (m.complex) det += ' <span style="font-size:11.5px;color:#b45309">có ' + m.n + ' mốc theo ngày</span> <button class="btn xs" onclick="_tbOpenOld_(\'' + e + '\')">🗓 Sửa mốc</button>';
+    h += '<tr><td>' + esc(p.names.join(' / ')) + (p.names.length > 1 ? ' <span style="font-size:10px;color:var(--muted)">(' + p.names.length + ' tên = 1 người)</span>' : '') + '</td><td>' + sel + '</td><td>' + det + '</td></tr>';
+  });
+  if (!list.length) h += '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px">Không có ai khớp</td></tr>';
+  return h + '</tbody></table></div>';
+}
+function _tbHtml_(){
+  var tabs = [['sale', '👥 Phân loại Sale'], ['prog', '🏆 Chương trình thưởng']].map(function(t){ return '<button class="btn sm' + (_tb.tab === t[0] ? ' primary' : ' secondary') + '" onclick="_tb.tab=\'' + t[0] + '\';_tbRender_()">' + t[1] + '</button>'; }).join(' ');
+  return '<div class="rs-head"><button class="btn secondary sm" onclick="closeThuongSale()">← Quay lại</button><div class="rs-title">🏆 Thưởng Sale</div></div>' +
+    '<div class="rs-main" style="max-width:1000px;margin:0 auto;padding:14px 16px"><div style="display:flex;gap:8px;margin-bottom:12px">' + tabs + '</div>' + (_tb.tab === 'sale' ? _tbSaleTabHtml_() : (_tb.tab === 'prog' ? _tbProgTabHtml_() : '')) + '</div>';
+}
+function _tbRender_(){ var ov = document.getElementById('tb-page'); if (ov && ov.classList.contains('open')) ov.innerHTML = _tbHtml_(); }
+function openThuongSale(){
+  if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới cài thưởng Sale.'); return; }
+  var ov = document.getElementById('tb-page');
+  if (!ov){ ov = document.createElement('div'); ov.id = 'tb-page'; ov.className = 'rs-page'; document.body.appendChild(ov); }
+  ov.classList.add('open'); document.body.classList.add('rs-open'); _tb.tab = 'sale'; ov.innerHTML = _tbHtml_();
+}
+function closeThuongSale(){ var ov = document.getElementById('tb-page'); if (ov) ov.classList.remove('open'); document.body.classList.remove('rs-open'); }
+
+// ── BƯỚC B: tab "🏆 Chương trình thưởng" của màn Thưởng Sale ──
+// Nhóm theo ĐỐI TƯỢNG: Chính thức (bảng online) · Thử việc (bảng offline) · Dùng chung · Khác. Mỗi dòng: tích BẬT/TẮT (cờ p.disabled — engine bỏ qua, không xoá),
+// tích đối tượng Chính thức / Thử việc, sửa mức tiền ngay tại dòng (CT 1 mức), ✏️ mở form đầy đủ cũ. Lưu qua saveBonusPrograms (local + Settings bonusPrograms).
+function _tbProgGroup_(p){
+  var a = p.audience || {}, off = !!(a.online || a.offline), tv = !!a.probation;
+  if (p.sources && p.sources.length) return 'other';
+  if (off && tv) return 'both'; if (tv) return 'tv'; if (off) return 'ct';
+  return (p.probationDay && p.probationDay.enabled) ? 'tv' : 'other';
+}
+function _tbProgMech_(p){
+  var m = [];
+  if (p.product && String(p.product).trim()) m.push('Sản phẩm: ' + p.product);
+  if (p.prodRules && p.prodRules.enabled && (p.prodRules.items || []).length) m.push('Theo mã SP (' + p.prodRules.items.length + ' mã)');
+  if (p.revenue && p.revenue.enabled){ var mn = Number(p.revenue.min) || 0; m.push((p.revenue.scope === 'day' ? 'Doanh số ngày ≥ ' : 'Đơn ≥ ') + (mn >= 1e6 ? (mn / 1e6).toString().replace('.', ',') + 'tr' : mn)); }
+  if (p.tier && p.tier.enabled) m.push('Số đơn/ngày: ' + (p.tier.rows || []).map(function(r){ return r.count + ' đơn = ' + Math.round((Number(r.bonus) || 0) / 1000) + 'k'; }).join(' · '));
+  if (p.firstOrder && p.firstOrder.enabled) m.push('Đơn đầu trong ngày = ' + Math.round((Number(p.firstOrder.amount) || 0) / 1000) + 'k');
+  if (p.probationDay && p.probationDay.enabled) m.push('ngày thử việc ' + (p.probationDay.from || 1) + '→' + (p.probationDay.to || '∞'));
+  if (_ktIsTourCC_(p) || (p.requireProduct && String(p.requireProduct).trim() && !_bcIsVongProgram_(p))) m.push('đúng SP: ' + (p.requireProduct || (typeof BC_TOUR_CAO_CAP_KW_ !== 'undefined' ? BC_TOUR_CAO_CAP_KW_ : '')));
+  if (typeof _bcNoCancel_ === 'function' && _bcNoCancel_(p)) m.push('loại đơn huỷ');
+  return m.join(' · ') || 'chưa cài cơ chế';
+}
+function _tbProgById_(id){ return BONUS_PROGRAMS.find(function(x){ return x.id === id; }); }
+function _tbProgSet_(id, field, val){
+  if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới cài thưởng.'); return; }
+  var p = _tbProgById_(id); if (!p) return;
+  if (field === 'on') p.disabled = !val;
+  else if (field === 'ct'){ p.audience = Object.assign({ online: false, offline: false, probation: false }, p.audience || {}, { online: !!val, offline: !!val }); }
+  else if (field === 'tv'){ p.audience = Object.assign({ online: false, offline: false, probation: false }, p.audience || {}, { probation: !!val }); }
+  else if (field === 'amount'){ var n = Number(String(val).replace(/[^\d]/g, '')); if (isFinite(n)) p.bonusAmount = n; }
+  saveBonusPrograms(); _tbRender_();
+}
+function _tbProgEdit_(id){ if (typeof openBonusProgramsModal !== 'function') return; openBonusProgramsModal(); var p = _tbProgById_(id); if (!p) return; _bpEditingId = id; _bpDraft = _bpNormalize_(JSON.parse(JSON.stringify(p))); _renderBonusProgramsModal(); }
+function _tbProgTabHtml_(){
+  var G = [['ct', '✅ CHÍNH THỨC — bảng "Thưởng online"'], ['tv', '🔰 THỬ VIỆC — bảng "Thưởng offline"'], ['both', '🔗 DÙNG CHUNG chính thức + thử việc'], ['other', '❔ Khác (không có trong bảng KT / theo nguồn / chưa chọn đối tượng)']];
+  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sm primary" onclick="_bpSyncKtStandard_()" title="Soát toàn bộ CT với 2 bảng KT, thêm CT còn thiếu">🔄 Đồng bộ theo bảng KT</button>' +
+    '<button class="btn sm secondary" onclick="openBonusProgramsModal()">➕ Thêm / sửa chi tiết (form đầy đủ)</button></div>' +
+    '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Tích <b>Bật</b> để CT chạy; bỏ tích = tạm tắt (không xoá). Tích <b>Chính thức</b> / <b>Thử việc</b> để chọn nhóm Sale được nhận. Sửa mức tiền ngay tại dòng.</div>';
+  G.forEach(function(g){
+    var list = BONUS_PROGRAMS.filter(function(p){ return _tbProgGroup_(p) === g[0]; });
+    if (!list.length) return;
+    h += '<div style="font-weight:700;margin:14px 0 6px">' + g[1] + ' <span style="font-weight:400;color:var(--muted);font-size:12px">(' + list.length + ')</span></div>' +
+      '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th style="width:44px">Bật</th><th>Chương trình</th><th>Cơ chế</th><th style="width:110px">Mức (đ)</th><th style="width:70px">Chính thức</th><th style="width:70px">Thử việc</th><th style="width:60px"></th></tr></thead><tbody>';
+    list.forEach(function(p){
+      var a = p.audience || {}, single = !(p.tier && p.tier.enabled) && !(p.firstOrder && p.firstOrder.enabled) && !(p.prodRules && p.prodRules.enabled), off = p.disabled ? ' style="opacity:.5"' : '';
+      h += '<tr' + off + '><td style="text-align:center"><input type="checkbox" ' + (p.disabled ? '' : 'checked ') + 'onchange="_tbProgSet_(\'' + esc(p.id) + '\',\'on\',this.checked)"></td>' +
+        '<td><b>' + esc(p.name || '(chưa đặt tên)') + '</b>' + (p.dateFrom || p.dateTo ? '<div style="font-size:11px;color:var(--muted)">' + esc(p.dateFrom || '…') + ' → ' + esc(p.dateTo || 'không giới hạn') + '</div>' : '') + '</td>' +
+        '<td style="font-size:11.5px">' + esc(_tbProgMech_(p)) + '</td>' +
+        '<td>' + (single ? '<input type="text" inputmode="numeric" value="' + esc(String(p.bonusAmount === '' || p.bonusAmount == null ? '' : p.bonusAmount)) + '" onchange="_tbProgSet_(\'' + esc(p.id) + '\',\'amount\',this.value)" style="width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);text-align:right">' : '<span style="font-size:11px;color:var(--muted)">xem cơ chế</span>') + '</td>' +
+        '<td style="text-align:center"><input type="checkbox" ' + ((a.online || a.offline) ? 'checked ' : '') + 'onchange="_tbProgSet_(\'' + esc(p.id) + '\',\'ct\',this.checked)"></td>' +
+        '<td style="text-align:center"><input type="checkbox" ' + (a.probation ? 'checked ' : '') + 'onchange="_tbProgSet_(\'' + esc(p.id) + '\',\'tv\',this.checked)"></td>' +
+        '<td><button class="btn xs" onclick="_tbProgEdit_(\'' + esc(p.id) + '\')">✏️</button></td></tr>';
+    });
+    h += '</tbody></table></div>';
+  });
+  if (!BONUS_PROGRAMS.length) h += '<div style="text-align:center;color:var(--muted);padding:20px">Chưa có chương trình thưởng nào — bấm "🔄 Đồng bộ theo bảng KT" để tạo đủ bộ chuẩn.</div>';
+  return h;
 }
