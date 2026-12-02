@@ -1,3 +1,10 @@
+## 2026-12-02 (phiên Claude — ĐỒNG BỘ "1 BILL 1 CT" + KHỬ BẢN SAO SANG `buildCsStats_` (GAS, thưởng hiển thị cho CS)) — CODE XONG (GAS tự deploy qua Actions)
+- DUYÊN CHỐT: "có áp dụng cho mình" → đồng bộ luật 02/12 sang thưởng bên CS (Pancake/Zalo AI).
+- NGUYÊN NHÂN GỐC: `buildCsStats_` (gas_v13.js) khi chấm vòng "theo đơn" CỘNG DỒN `extraSp` (mọi CT theo sản phẩm) + `best` (CT theo đơn) và không khử bản sao → số bên CS cao hơn Báo cáo G (web) đã sửa ở 7cd8dac6.
+- ✅ ĐÃ LÀM: `_csCodeTokens_` + `_csDedupeMine_` (port js/12 `_bonusCodeTokens_`/`_bonusDedupeOrders_`: bộ mã ghi chú + ngày Base + bộ sale, giữ giá trị lớn nhất) gọi trước khi chấm thưởng; mỗi bill chỉ 1 lượt = mức cao nhất trong (best theo đơn + các CT theo sản phẩm), hoà → theo đơn, chia đều nSales. KHÔNG đổi số đơn/doanh thu/hoa hồng của CS (tính từ `rep.orders` như cũ). split-gas OK. 🧪 `tools/test-cs-bonus-one-bill.js` chạy ĐÚNG đoạn thưởng của hàm thật (9 ca + 2 mutation bắt được).
+- ⚠️ VẪN MỞ: nguyên nhân vì sao mảng đơn có bản sao (chưa thấy dữ liệu thật); Báo cáo G web vẫn cần Duyên mở lại trang và gửi ảnh dòng "🔖 Bản tính thưởng" + khung đỏ (xem mục trước).
+- ➡️ VIỆC KẾ TIẾP: chờ deploy-gas xanh → Duyên so thưởng CS (Pancake/Zalo AI, reload extension) với Báo cáo G cùng sale/kỳ — phải khớp; lệch thì gửi sale + kỳ + mã đơn.
+
 ## 2026-12-02 (phiên Claude — BÁO CÁO G "VẪN CAO, 1 ĐƠN TÍNH MẤY LẦN": THÊM DÒNG CHẨN ĐOÁN, CHƯA TÌM RA NGUYÊN NHÂN TRÊN DỮ LIỆU THẬT) — WEB XONG (cần mở lại trang)
 - DUYÊN BÁO: sau 2 lần sửa (7cd8dac6 gộp bản sao + 1 bill 1 CT; 722715a1 gate Tourmaline) Báo cáo G vẫn cao như cũ, 1 đơn vẫn bị tính nhiều lần.
 - ĐÃ KIỂM (đọc code, không có dữ liệu thật): `_computeBonusData_` (js/12) đã đúng luật — mỗi (đơn, sale) chỉ 1 lượt "theo đơn/sản phẩm" (cao nhất); chỉ có 1 bản định nghĩa mỗi hàm thưởng (không bị file khác ghi đè); G dùng đúng `_computeBonusData_`. KHÔNG chắc đã tìm ra vì sao mảng đơn từng có bản sao (khoá khử trùng = bộ mã ghi chú + ngày Base + bộ Sale; bản sao khác sale/khác ngày Base thì KHÔNG bị gộp).
