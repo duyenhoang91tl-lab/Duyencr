@@ -55,8 +55,8 @@ function _ktRender_(){
     h += '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Gợi ý ghép mã: ' + res.suggest.length + ' · KT bỏ sót so Pos gốc: ' + res.skipped.length + ' · Dòng không mã: KT ' + t.ktNoKey + ' / CRM ' + t.crmNoKey + ' · Đơn huỷ KT: ' + t.cancelRows + ' (' + _ktFmt_(t.cancelValue) + ' đ)</div>';
     (S.crmWarn || []).forEach(function(w){ h += '<div style="color:#b45309;font-size:12.5px;margin-bottom:4px">⚠ ' + e(w) + '</div>'; });
     h += '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="_ktDownload_()">📥 Tải Excel đối soát (11 sheet)</button>' +
-      '<button class="btn" onclick="_ktDownloadBonus_()"' + (S.busyBonus ? ' disabled' : '') + '>' + (S.busyBonus ? '⏳ Đang tính thưởng…' : '🏆 Tải Excel thưởng Online / Offline (chi tiết theo chương trình)') + '</button></div>' +
-      '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">File thưởng tính từ CRM bằng đúng Báo cáo G (chương trình thưởng đã cài), cùng tháng với khoảng ngày trên.</div>';
+      '<button class="btn" onclick="_ktDownloadBonus_()"' + (S.busyBonus ? ' disabled' : '') + '>' + (S.busyBonus ? '⏳ Đang tính thưởng…' : '🏆 Tải Excel thưởng Sale (chi tiết từng lượt)') + '</button></div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">File thưởng: 1 sheet chi tiết (có ghi chú đơn + mã bộ đếm) + 1 sheet tổng hợp theo Sale, cùng tháng với khoảng ngày trên.</div>';
   }
   h += '</div>';
   ov.innerHTML = h;
@@ -155,7 +155,7 @@ async function _ktDownloadBonus_(){
     var x = _srGBuildExport_(d);
     var info = { at: new Date().toLocaleString('vi-VN'), user: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '', dateFrom: S.dateFrom, dateTo: S.dateTo, orderCount: d.orders.length };
     var items = ktBonusSheets_(x, info), wb = _reconBuildWorkbook_({ items: items });
-    XLSX.writeFile(wb, 'Thuong_Online_Offline_' + S.dateFrom + '_' + S.dateTo + '.xlsx');
+    XLSX.writeFile(wb, 'Thuong_Sale_' + S.dateFrom + '_' + S.dateTo + '.xlsx');
     toast('🏆 Đã tải Excel thưởng: ' + items.length + ' sheet · tổng ' + _ktFmt_(x.groups && x.groups.total) + ' đ · ' + _ktFmt_(d.orders.length) + ' đơn');
   } catch (e){ alert('Không tạo được file thưởng: ' + ((e && e.message) || e)); }
   finally { S.busyBonus = false; _ktRender_(); }
