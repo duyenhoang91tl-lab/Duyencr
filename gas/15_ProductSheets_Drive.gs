@@ -1252,6 +1252,67 @@ function xemViSaoDonKhongVaoB(phones, dateFrom) {
 // CHAY TAY trong Apps Script Editor (CHI DOC): chon xemViSaoDon1179T11 -> Run -> mo Execution log, doc dong "KET LUAN" (don roi o BUOC nao).
 function xemViSaoDon1179T11() { return xemViSaoDonKhongVaoB(['0973838084'], '2026-11-01'); }
 
+// ── DO TUNG KHACH TAB "QUAY T11" CUA KE TOAN: vi sao CRM (Bao cao B tich Chia quay) cong THIEU so voi phan sale 30% ke toan ghi (Duyen 2026-12-02: KT 365,7tr -> sale ~109,7tr, CRM chi +57,9tr). CHI DOC, khong ghi gi.
+// NGUYEN LY: CRM chi chia quay tu trang tinh cua hang (SDT + ngay KH qua CH) roi ghep don Pos; KH co trong KT ma khong co dong trang tinh / thieu Thang / Ko den / sai ten Sale... thi khong duoc cong.
+// Chay tay trong Apps Script Editor: xemViSaoQuayT11 (khong tham so). Ket qua: Execution log (dong "KET LUAN" + tung khach thieu) va gia tri tra ve.
+function xemViSaoQuayKTKhongVaoCRM(tabKey, dateFrom, dateTo) {
+  var from = dateFrom || '2026-11-01', to = dateTo || '2026-11-30', key = _stripVN_(String(tabKey || 'QUẦY T11'));
+  var acct = _loadAcctCodeSet_(true);
+  if (acct.err) { Logger.log(acct.err); return { ok: false, error: acct.err }; }
+  var sh = null;
+  SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_).getSheets().forEach(function(x) { if (!sh && _stripVN_(x.getName()).indexOf(key) !== -1) sh = x; });
+  if (!sh) { var e0 = 'Không thấy tab có tên chứa "' + tabKey + '" trong file kế toán.'; Logger.log(e0); return { ok: false, error: e0 }; }
+  var vals = sh.getDataRange().getValues(), hi = -1, pc = -1;
+  for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) for (var c = 0; c < vals[i].length; c++) if (_stripVN_(String(vals[i][c] || '')).indexOf('ma bo dem') !== -1) { hi = i; break; }
+  if (hi >= 0) for (var c2 = 0; c2 < vals[hi].length; c2++) { var hh = _stripVN_(String(vals[hi][c2] || '')).replace(/\s+/g, ' ').trim(); if (hh === 'sdt' || hh.indexOf('so dien thoai') !== -1) { pc = c2; break; } }
+  if (pc < 0) { var e1 = 'Tab ' + sh.getName() + ': không tìm thấy cột SĐT.'; Logger.log(e1); return { ok: false, error: e1 }; }
+  var isQ = function(r) { return _stripVN_(String(r.kenh || '')).indexOf('quay') !== -1; };
+  var byPh = {}, noPhone = [];
+  Object.keys(acct.codes).forEach(function(code) {
+    var cd = acct.codes[code]; if (cd.sheet !== sh.getName()) return;
+    var ph = '';
+    (cd.rows || []).forEach(function(r) { if (!ph) { var a = _storePhones_((vals[r.line - 1] || [])[pc]); if (a.length) ph = a[0]; } });
+    var tong = 0, sale = 0;
+    (cd.rows || []).forEach(function(r) { tong += r.tong || 0; if (!isQ(r)) sale += r.tong || 0; });
+    if (!ph) { noPhone.push({ code: code, ktTong: tong, ktSale: sale }); return; }
+    var g = byPh[ph] || (byPh[ph] = { phone: ph, codes: [], ktTong: 0, ktSale: 0 });
+    g.codes.push(code); g.ktTong += tong; g.ktSale += sale;
+  });
+  var rep = buildStoreCaseReport_({ noAcct: 1, fresh: 1 });   // KHONG loc ngay: de thay ca dong thieu Thang
+  if (!rep || !rep.ok) { var e2 = 'Không dựng được báo cáo chia quầy: ' + (rep && rep.error); Logger.log(e2); return { ok: false, error: e2 }; }
+  var idx = {};
+  (rep.rows || []).forEach(function(r) { (r.phones || []).forEach(function(p) { (idx[p] = idx[p] || []).push(r); }); });
+  var items = [], tot = { ktSale: 0, crm: 0, thieu: 0, soKhach: 0 }, byReason = {};
+  Object.keys(byPh).forEach(function(ph) {
+    var g = byPh[ph], rs = idx[ph] || [], crm = 0;
+    rs.forEach(function(r) { (r.orders || []).forEach(function(o) { if (o.excluded || o.ymd < from || o.ymd > to) return; (o.credits || []).forEach(function(cr) { if (!cr.lap) crm += cr.amount || 0; }); }); });
+    tot.soKhach++; tot.ktSale += g.ktSale; tot.crm += crm;
+    var lech = g.ktSale - crm; if (lech <= Math.max(1000, g.ktSale * 0.002)) return;   // khop (dung sai)
+    var why, detail = '';
+    if (!rs.length) why = 'KHONG_CO_TRONG_SHEET';
+    else {
+      var r0 = rs[0];
+      if (rs.every(function(r) { return r.koDen; })) why = 'KO_DEN';
+      else if (rs.every(function(r) { return !(r.visitDates || []).length; })) { why = 'THIEU_THANG'; detail = 'dòng trang tính ' + rs.map(function(r) { return r.row; }).join(','); }
+      else if (rs.every(function(r) { return !(r.sales || []).length; })) { why = 'SALE_CHUA_KHOP'; detail = 'ghi "' + rs.map(function(r) { return r.saleRaw; }).join(' | ') + '"'; }
+      else if (!rs.some(function(r) { return (r.orders || []).length; })) { why = 'KHONG_CO_DON_POS'; detail = 'ngày hẹn ' + rs.map(function(r) { return (r.visitDates || []).join('/'); }).join(' | '); }
+      else if (!rs.some(function(r) { return (r.orders || []).some(function(o) { return !o.excluded; }); })) why = 'DON_HOAN';
+      else if (!rs.some(function(r) { return (r.orders || []).some(function(o) { return !o.excluded && o.ymd >= from && o.ymd <= to; }); })) { why = 'NGOAI_KY'; detail = 'đơn Pos ngoài ' + from + '→' + to; }
+      else if (crm === 0) why = 'TRUNG_THE_POS';
+      else why = 'LECH_TIEN';
+    }
+    tot.thieu += lech; var br = byReason[why] || (byReason[why] = { soKhach: 0, thieu: 0 }); br.soKhach++; br.thieu += lech;
+    items.push({ phone: ph, codes: g.codes, ktSale: g.ktSale, crm: crm, thieu: lech, why: why, detail: detail });
+  });
+  items.sort(function(a, b) { return b.thieu - a.thieu; });
+  Logger.log('Tab ' + sh.getName() + ': ' + tot.soKhach + ' khách (có SĐT), ' + noPhone.length + ' mã không đọc được SĐT. Sale KT (dòng không phải Quầy) = ' + tot.ktSale + ' | CRM cộng khớp các SĐT đó = ' + tot.crm + ' | thiếu = ' + tot.thieu);
+  Object.keys(byReason).forEach(function(k) { Logger.log('KET LUAN ' + k + ': ' + byReason[k].soKhach + ' khách, thiếu ' + byReason[k].thieu); });
+  items.forEach(function(x) { Logger.log(x.why + ' | SĐT ' + x.phone + ' | ' + x.codes.join(',') + ' | KT sale ' + x.ktSale + ' | CRM ' + x.crm + ' | thiếu ' + x.thieu + (x.detail ? ' | ' + x.detail : '')); });
+  noPhone.forEach(function(x) { Logger.log('KHONG_DOC_DUOC_SDT | ' + x.code + ' | KT sale ' + x.ktSale); });
+  return { ok: true, tab: sh.getName(), from: from, to: to, tong: tot, byReason: byReason, items: items, noPhone: noPhone };
+}
+function xemViSaoQuayT11() { return xemViSaoQuayKTKhongVaoCRM('QUẦY T11', '2026-11-01', '2026-11-30'); }
+
 // ═══════════════════════════════════════════════════════════════
 //  KIEN THUC TU THU MUC DRIVE (PDF / Google Doc / Google Sheet)
 // ═══════════════════════════════════════════════════════════════
