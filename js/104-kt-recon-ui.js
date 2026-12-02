@@ -28,7 +28,7 @@ function _ktRender_(){
   var S = _ktState, kt = S.kt, res = S.res, e = _ktEsc_, h = '';
   h += '<div class="modal" style="max-width:760px;width:96vw;max-height:88vh;overflow:auto;padding:18px 20px;background:var(--surface);border-radius:12px">';
   h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:16px;flex:1">🧾 Đối soát CRM ↔ Kế toán cuối tháng</b><button class="btn btn-sm" onclick="closeKtRecon_()">✕</button></div>';
-  h += '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Up file kế toán gửi (vd CHECK_DTHU_THÁNG 10) → CRM tự đối chiếu theo <b>mã bộ đếm</b> → tải Excel xem kế toán thiếu hay CRM thiếu.</div>';
+  h += '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Up file kế toán gửi (vd CHECK_DTHU_THÁNG 10) → CRM tự đối chiếu theo <b>mã bộ đếm</b> → tải Excel xem kế toán thiếu đơn / lệch giá trị / lệch sale (đơn KT có thêm mà CRM không có tự coi là đúng).</div>';
   h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><input type="file" id="kt-file" accept=".xlsx,.xls" onchange="_ktOnFile_(this)"' + (S.busy ? ' disabled' : '') + '>' + (S.fileName ? '<span style="font-size:12px;color:var(--muted)">' + e(S.fileName) + '</span>' : '') + '</div>';
   if (kt){
     h += '<div style="font-size:12.5px;line-height:1.6;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:10px">';
@@ -49,7 +49,7 @@ function _ktRender_(){
       '<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px"><div style="font-size:11.5px;color:var(--muted)">CRM (Pos gốc)</div><b style="font-size:15px">' + _ktFmt_(t.crmValue) + ' đ</b><div style="font-size:11.5px">' + _ktFmt_(t.crmRows) + ' đơn · ' + _ktFmt_(t.crmCodes) + ' mã</div></div>' +
       '<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px"><div style="font-size:11.5px;color:var(--muted)">Chênh (KT − CRM)</div><b style="font-size:15px;color:' + (Math.abs(t.diff) < 1 ? '#15803d' : '#b91c1c') + '">' + _ktFmt_(t.diff) + ' đ</b></div></div>';
     h += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px"><tbody>' +
-      row('✅', 'Khớp', c.khop, s.khop, '') + row('🔴', '<b>CRM thiếu</b> (KT có)', c.chiKT, s.chiKT, 'KT ghi, CRM không có mã') + row('🟠', '<b>Kế toán thiếu</b> (CRM có)', c.chiCRM, s.chiCRM, 'CRM có, KT chưa ghi') +
+      row('✅', 'Khớp', c.khop, s.khop, '') + row('✔', 'KT có thêm (coi là đúng)', c.chiKT, s.chiKT, 'KT có, CRM không có đơn — không tính lỗi') + row('🟠', '<b>Kế toán thiếu</b> (CRM có)', c.chiCRM, s.chiCRM, 'CRM có, KT chưa ghi') +
       row('⚠', 'Lệch giá trị', c.lechGiaTri, s.lechGiaTri, 'cùng mã, tiền khác') + row('⚠', 'Lệch sale', c.lechSale, s.lechSale, 'cùng mã+tiền, thẻ sale khác') + '</tbody></table>';
     if (t.scoped && t.outScope) h += '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">👥 Chỉ đội sale (' + _ktFmt_(res.teamSize || 0) + ' người). Đã bỏ qua ngoài đội: KT ' + _ktFmt_(t.outScope.ktCodes) + ' mã (+' + _ktFmt_(t.outScope.ktNoKey) + ' dòng không mã) · CRM ' + _ktFmt_(t.outScope.crmCodes) + ' mã (+' + _ktFmt_(t.outScope.crmNoKey) + ' dòng không mã).</div>';
     h += '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Gợi ý ghép mã: ' + res.suggest.length + ' · KT bỏ sót so Pos gốc: ' + res.skipped.length + ' · Dòng không mã: KT ' + t.ktNoKey + ' / CRM ' + t.crmNoKey + ' · Đơn huỷ KT: ' + t.cancelRows + ' (' + _ktFmt_(t.cancelValue) + ' đ)</div>';
@@ -119,7 +119,7 @@ async function _ktRun_(){
     if (!so.inScope) S.crmWarn.push('Chưa có cài đặt kênh Online/Offline cho Sale nào → CHƯA lọc được đội sale, đang đối soát toàn bộ đơn.');
     var res = ktReconcile_(S.kt, dB.orders, dB.bySale || [], so);
     res.teamSize = so.teamSize;
-    if (S.kt.dateFrom && S.dateFrom > S.kt.dateFrom || S.kt.dateTo && S.dateTo < S.kt.dateTo) S.crmWarn.push('Khoảng ngày CRM (' + S.dateFrom + ' → ' + S.dateTo + ') hẹp hơn ngày đơn trong file kế toán (' + S.kt.dateFrom + ' → ' + S.kt.dateTo + ') — "CRM thiếu" có thể do đơn nằm ngoài khoảng.');
+    if (S.kt.dateFrom && S.dateFrom > S.kt.dateFrom || S.kt.dateTo && S.dateTo < S.kt.dateTo) S.crmWarn.push('Khoảng ngày CRM (' + S.dateFrom + ' → ' + S.dateTo + ') hẹp hơn ngày đơn trong file kế toán (' + S.kt.dateFrom + ' → ' + S.kt.dateTo + ') — "KT thiếu" có thể do đơn nằm ngoài khoảng.');
     if (!dB.orders.length) S.crmWarn.push('CRM không trả đơn nào trong khoảng này.');
     if (dB.orders.length && !res.cnt.khop && !res.cnt.lechGiaTri && !res.cnt.lechSale) S.crmWarn.push('Không mã nào trùng giữa 2 bên — kiểm tra đúng tháng/đúng file chưa.');
     S.res = res; S.crmCount = dB.orders.length;
@@ -134,7 +134,7 @@ function _ktDownload_(){
     var info = { at: new Date().toLocaleString('vi-VN'), user: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '', fileName: S.fileName, dateFrom: S.dateFrom, dateTo: S.dateTo, warnings: S.crmWarn || [] };
     var items = ktBuildSheets_(S.res, S.kt, info), wb = _reconBuildWorkbook_({ items: items });
     XLSX.writeFile(wb, 'DoiSoat_KeToan_' + S.dateFrom + '_' + S.dateTo + '.xlsx');
-    toast('📥 Đã tải Excel đối soát: ' + items.length + ' sheet · CRM thiếu ' + S.res.cnt.chiKT + ' · KT thiếu ' + S.res.cnt.chiCRM + ' · lệch ' + (S.res.cnt.lechGiaTri + S.res.cnt.lechSale));
+    toast('📥 Đã tải Excel đối soát: ' + items.length + ' sheet · KT thiếu ' + S.res.cnt.chiCRM + ' · lệch ' + (S.res.cnt.lechGiaTri + S.res.cnt.lechSale));
   } catch (e){ alert('Không xuất được Excel: ' + ((e && e.message) || e)); }
 }
 

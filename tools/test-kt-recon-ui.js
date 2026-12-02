@@ -28,10 +28,10 @@ function run(menuSrc, indexSrc){
     assert.strictEqual(fetchArgs.a, 'salesReportB'); assert.strictEqual(fetchArgs.p.sale, '', 'phai KHONG loc sale'); assert.strictEqual(fetchArgs.p.dateFrom, '2026-10-01');
     assert.ok(fetchArgs.to >= 120000, 'timeout du dai cho ca thang');
     assert.strictEqual(ctx._ktState.res.cnt.khop, 1, 'Mai Ninh (CRM) phai khop ninhnga99 (KT)'); assert.strictEqual(ctx._ktState.res.cnt.chiKT, 1); assert.strictEqual(ctx._ktState.res.tot.outScope.crmCodes, 1, 'don ctv ngoai doi phai bi bo qua');
-    assert.ok(/CRM thiếu/.test(els['kt-modal'].innerHTML) && /Tải Excel/.test(els['kt-modal'].innerHTML));
+    assert.ok(/coi là đúng/.test(els['kt-modal'].innerHTML) && !/CRM thiếu/.test(els['kt-modal'].innerHTML) && /Tải Excel/.test(els['kt-modal'].innerHTML));
     await ctx._ktDownloadBonus_(); assert.ok(bonusFetch && bonusFetch.sale === '' && bonusFetch.dateTo === '2026-10-31+30', 'thuong keo Pos dai hon, khong loc sale');
     assert.ok(written && /^Thuong_Sale_2026-10-01_2026-10-31\.xlsx$/.test(written[1]) && written[0].s.indexOf('Thưởng chi tiết') >= 0 && written[0].s.indexOf('Thưởng Online') < 0); written = null;
-    ctx._ktDownload_(); assert.ok(written && /^DoiSoat_KeToan_2026-10-01_2026-10-31\.xlsx$/.test(written[1])); assert.strictEqual(written[0].s.length, 11);
+    ctx._ktDownload_(); assert.ok(written && /^DoiSoat_KeToan_2026-10-01_2026-10-31\.xlsx$/.test(written[1])); assert.strictEqual(written[0].s.length, 10);   // 11 sheet cu - sheet 'CRM thieu' (don KT co them coi la dung)
     assert.ok(/openKtRecon_\(\)/.test(menuSrc) && /_ktAllowed_/.test(menuSrc), 'nut menu phai co trong js/13');
     ['js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/104-kt-recon-ui.js', 'js/105-kt-bonus-sheets.js'].forEach(f => assert.ok(indexSrc.indexOf(f) > 0, 'index.html thieu ' + f));
     assert.ok(indexSrc.indexOf('js/61-recon-export.js') < indexSrc.indexOf('js/104-kt-recon-ui.js'), '104 phai nap sau 61');

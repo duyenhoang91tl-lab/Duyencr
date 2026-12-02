@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 function _ktCol_(i){ var s = ''; i = i + 1; while (i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 function _ktMoney_(n){ var v = Math.round((Number(n) || 0) * 100) / 100; return v; }
-var KT_STATUS_TXT_ = { KHOP: '✅ Khớp', LECH_GIA_TRI: '⚠ Lệch giá trị', LECH_SALE: '⚠ Lệch sale', CHI_KT: '🔴 CRM thiếu (KT có)', CHI_CRM: '🟠 KT thiếu (CRM có)' };
+var KT_STATUS_TXT_ = { KHOP: '✅ Khớp', LECH_GIA_TRI: '⚠ Lệch giá trị', LECH_SALE: '⚠ Lệch sale', CHI_KT: '✔ KT có thêm (CRM không có) — coi là đúng', CHI_CRM: '🟠 KT thiếu (CRM có)' };
 
 // Bảng có dòng TỔNG bằng công thức SUM cho các cột số được chỉ định (sumCols: chỉ số cột 0-based).
 // head: mảng tiêu đề; data: mảng dòng; startRow: dòng Excel (1-based) của tiêu đề trong sheet; kết quả { rows, firstData, lastData }.
@@ -43,11 +43,12 @@ function ktBuildSheets_(res, kt, info){
   ov.push(['  Tổng giá trị CRM theo báo cáo B (đã ghép Base/chia theo file KT — chỉ tham khảo)', '', R(t.crmReportValue), '']);
   ov.push([], ['KẾT QUẢ ĐỐI SOÁT THEO MÃ', 'Số mã', 'Giá trị (đ)', 'Ý nghĩa']);
   ov.push(['✅ Khớp (giá trị + sale đều khớp)', res.cnt.khop, R(res.sum.khop), '']);
-  ov.push(['🔴 CRM THIẾU (kế toán có, CRM không có mã)', res.cnt.chiKT, R(res.sum.chiKT), 'Sheet "CRM thiếu". Kiểm tra đơn có bị CRM loại (hủy/hoàn, gốc Base thất bại, ngoài ngày) hay chưa đồng bộ.']);
+  ov.push(['✔ Kế toán CÓ THÊM đơn CRM không có (tự coi là ĐÚNG, không đối soát)', res.cnt.chiKT, R(res.sum.chiKT), 'Không tính là lỗi. Xem trong sheet "Từng mã" (lọc cột Kết quả).']);
   ov.push(['🟠 KẾ TOÁN THIẾU (CRM có, kế toán không có mã)', res.cnt.chiCRM, R(res.sum.chiCRM), 'Sheet "KT thiếu". Đơn kế toán chưa ghi vào sổ chốt.']);
   ov.push(['⚠ Lệch giá trị (cùng mã, tiền khác)', res.cnt.lechGiaTri, R(res.sum.lechGiaTri), 'Giá trị = tổng chênh (tuyệt đối). Sheet "Lệch giá trị".']);
   ov.push(['⚠ Lệch sale (cùng mã + tiền, thẻ sale khác)', res.cnt.lechSale, R(res.sum.lechSale), 'Kế toán thêm/bớt sale trong thẻ. Sheet "Lệch sale".']);
   ov.push([], ['THÔNG TIN KHÁC'],
+    ['Chênh (KT − CRM) sau khi bỏ phần KT có thêm', '', '', R(t.diffAdj)],
     ['Gợi ý ghép mã (KT gõ sai mã, cùng tiền + sale)', res.suggest.length, '', 'Sheet "Gợi ý ghép mã" — xem trước khi kết luận thiếu.'],
     ['Đơn có trong Pos gốc của file KT nhưng sổ chốt KHÔNG có', res.skipped.length, R(res.skipped.reduce(function(a, x){ return a + x.value; }, 0)), 'Sheet "KT bỏ sót so Pos gốc".'],
     ['Đơn MP (shop mỹ phẩm) trong file KT — không so với CRM', t.mpRows, R(t.mpValue), 'Chỉ để biết; không nằm trong sổ chốt/CRM Pos.'],
@@ -58,21 +59,16 @@ function ktBuildSheets_(res, kt, info){
     [t.scoped ? '• PHẠM VI: chỉ đội sale (Phòng kinh doanh: online + offline + thử việc). Tên CRM và tài khoản Pancake của cùng 1 người được coi là một. Đơn không có sale nào thuộc đội thì bỏ qua.' : '• PHẠM VI: toàn bộ đơn (chưa lọc đội sale).'],
     ['• Giá trị CRM so ở đây = giá Pos GỐC (cột "Giá trị đơn hàng sau giảm giá" của file Pancake), không phải giá đã ghép Base — để cùng nền với kế toán.'],
     ['• Doanh thu từng Sale: chia ĐỀU theo cột Thẻ (cùng luật CRM/kế toán). "KT chốt" = ô TỔNG kế toán tự ghi trong file; "KT tính lại" = cộng từ các dòng sổ — hai cột này phải bằng nhau.'],
-    ['• CRM chỉ có đơn trong khoảng ngày trên và đã qua bộ loại của Báo cáo B (hủy/hoàn, gốc Base thất bại…). "CRM thiếu" nhiều thường do khoảng ngày chưa phủ hết tháng — xem lại ngày rồi đối soát lại.']);
+    ['• CRM chỉ có đơn trong khoảng ngày trên và đã qua bộ loại của Báo cáo B (hủy/hoàn, gốc Base thất bại…). "KT thiếu" nhiều thường do khoảng ngày chưa phủ hết tháng — xem lại ngày rồi đối soát lại.']);
   (kt.warnings || []).concat(info.warnings || []).forEach(function(w, i){ if (i === 0) ov.push([], ['CẢNH BÁO']); ov.push(['⚠ ' + w]); });
   items.push({ name: 'Tổng quan', rows: ov, mode: 'num', widths: [62, 26, 26, 30] });
 
   // 2) THEO SALE
-  var sh = ['Sale', 'KT tính lại (từ sổ)', 'KT chốt (ô TỔNG của KT)', 'CRM Pos gốc (chia đều thẻ)', 'CRM bảng B (đã ghép Base)', 'Chênh KT tính lại − CRM Pos', 'Chênh KT chốt − CRM Pos', 'Số đơn KT', 'Số đơn CRM'];
+  var sh = ['Sale', 'KT tính lại (từ sổ)', 'KT chốt (ô TỔNG của KT)', 'CRM Pos gốc (chia đều thẻ)', 'CRM bảng B (đã ghép Base)', 'Chênh KT tính lại − CRM Pos', 'Chênh KT chốt − CRM Pos', 'Số đơn KT', 'Số đơn CRM', 'KT có thêm (CRM không có mã)', 'Chênh sau khi bỏ KT có thêm'];
   var sd = res.bySale.map(function(x, i){ var r = 4 + i; return [x.sale, x.ktRecalc, x.ktChot == null ? '' : x.ktChot, x.crmPos, x.crmReport == null ? '' : x.crmReport,
-    { t: 'n', v: R(x.ktRecalc - x.crmPos), f: 'ROUND(B' + r + '-D' + r + ',2)' }, x.ktChot == null ? '' : { t: 'n', v: R(x.ktChot - x.crmPos), f: 'ROUND(C' + r + '-D' + r + ',2)' }, x.ktOrders, x.crmOrders]; });
-  var tb = _ktTable_(sh, sd, [1, 2, 3, 4, 5, 6, 7, 8], 3);
-  items.push({ name: 'Theo Sale', rows: [['Doanh thu từng Sale: kế toán ↔ CRM (chia đều theo thẻ)'], [], ].concat(tb.rows), mode: 'num', widths: [26, 22, 24, 24, 24, 24, 24, 12, 12] });
-
-  // 3) CRM THIẾU
-  var c1 = _ktTable_(['Mã bộ đếm', 'Ghi chú KT (nguyên văn)', 'Sale (thẻ KT)', 'Giá trị KT', 'Số dòng KT', 'Nguồn đơn (KT)', 'Có trong Pos gốc của file KT?', 'Ngày tạo (Pos gốc)', 'Khách (Pos gốc)', 'SĐT (Pos gốc)', 'Gợi ý'],
-    res.chiKT.map(function(x){ return [x.key, x.ktNote, x.ktSales, x.ktValue, x.ktRows, x.ktSource, x.ktInPosFile ? 'Có' : 'Không', x.crmDate, x.crmName, x.crmPhone, x.why]; }), [3], 1, '(không có — CRM đủ mọi mã kế toán ghi)');
-  items.push({ name: 'CRM thiếu', rows: c1.rows, mode: 'num', widths: [14, 34, 24, 16, 10, 28, 14, 14, 22, 14, 60] });
+    { t: 'n', v: R(x.ktRecalc - x.crmPos), f: 'ROUND(B' + r + '-D' + r + ',2)' }, x.ktChot == null ? '' : { t: 'n', v: R(x.ktChot - x.crmPos), f: 'ROUND(C' + r + '-D' + r + ',2)' }, x.ktOrders, x.crmOrders, x.ktExtra || 0, { t: 'n', v: R(x.diffAdj != null ? x.diffAdj : (x.ktRecalc - x.crmPos)), f: 'ROUND(F' + r + '-J' + r + ',2)' }]; });
+  var tb = _ktTable_(sh, sd, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3);
+  items.push({ name: 'Theo Sale', rows: [['Doanh thu từng Sale: kế toán ↔ CRM (chia đều theo thẻ)'], [], ].concat(tb.rows), mode: 'num', widths: [26, 22, 24, 24, 24, 24, 24, 12, 12, 24, 24] });
 
   // 4) KT THIẾU
   var c2 = _ktTable_(['Mã bộ đếm', 'Ghi chú đơn (CRM)', 'Ngày tạo', 'Khách', 'SĐT', 'Sale (thẻ CRM)', 'Giá trị CRM', 'Trạng thái Pos', 'Dòng trong sheet Pos', 'Nguồn đơn', 'Gợi ý'],

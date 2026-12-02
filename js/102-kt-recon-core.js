@@ -3,7 +3,7 @@
 //
 //  Bối cảnh: cuối tháng kế toán gửi file (vd CHECK_DTHU_THANG_10.xlsx: sheet "ĐƠN PT" = export Pos gốc, "ĐƠN MP" = shop mỹ phẩm,
 //  "Trang_tính1" = sổ doanh thu kế toán CHỐT: Thẻ / Ghi chú nội bộ / Nguồn / Giá trị + tổng từng sale, "đơn huỷ" = đơn huỷ tháng trước).
-//  CRM cũng lấy từ đúng file Pos của công ty → muốn biết "kế toán thiếu hay CRM thiếu" rồi ra báo cáo chuẩn.
+//  CRM cũng lấy từ đúng file Pos của công ty → muốn biết "kế toán thiếu đơn hay lệch" rồi ra báo cáo chuẩn (đơn kế toán CÓ THÊM mà CRM không có thì tự coi là đúng).
 //
 //  KHOÁ ĐỐI SOÁT = MÃ BỘ ĐẾM đầu tiên trong "Ghi chú nội bộ" (vd 765T10/2026, NG141T10, BH442T10) — bỏ năm để chịu được gõ cụt ("NG102T10/202");
 //  không có mã bộ đếm thì dùng mã quầy M12345. Cả 2 bên đều GỘP THEO MÃ rồi so TỔNG (kế toán hay tách 1 đơn thành 2 dòng hoặc ghép đơn).
@@ -223,7 +223,7 @@ function ktReconcile_(kt, crm, crmBySale, opts){
       if (Math.abs(diff) > tol){ st = 'LECH_GIA_TRI'; why = diff > 0 ? 'Kế toán ghi CAO hơn CRM ' + Math.abs(diff) + 'đ' : 'Kế toán ghi THẤP hơn CRM ' + Math.abs(diff) + 'đ'; if (a.rows > 1 || b.rows > 1) why += ' (KT ' + a.rows + ' dòng / CRM ' + b.rows + ' dòng)'; }
       else if (ka !== kb){ st = 'LECH_SALE'; why = 'Giá trị khớp nhưng thẻ sale khác: KT [' + sa.join(', ') + '] ≠ CRM [' + sb.join(', ') + ']'; }
       else st = 'KHOP';
-    } else if (a){ st = 'CHI_KT'; diff = ktR2_(a.value); why = 'CRM không có đơn mang mã này — CRM THIẾU (hoặc đơn bị CRM loại: hủy/hoàn, gốc Base thất bại, ngoài khoảng ngày)'; }
+    } else if (a){ st = 'CHI_KT'; diff = ktR2_(a.value); why = 'Kế toán có thêm đơn mà CRM không có mã này — coi là ĐÚNG, không đối soát (có thể đơn bị CRM loại: hủy/hoàn, gốc Base thất bại, ngoài khoảng ngày)'; }
     else { st = 'CHI_CRM'; diff = ktR2_(-b.value); why = 'Kế toán không có dòng mang mã này — KẾ TOÁN THIẾU'; }
     var row = { key: k, status: st, diff: diff, why: why, ktKeys: ka, crmKeys: kb,
       ktNote: a ? a.note : '', ktRows: a ? a.rows : 0, ktValue: a ? ktR2_(a.value) : 0, ktSales: sa.join(', '), ktSource: a ? first(a, 'source') : '',
@@ -260,9 +260,13 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   Object.keys(sKT).forEach(function(k){ if (ok(k)) names[k] = names[k] || lab(k, sKT[k].sale); });
   Object.keys(sCRM).forEach(function(k){ if (ok(k)) names[k] = names[k] || lab(k, sCRM[k].sale); });
   Object.keys(names).forEach(function(k){ order2.push(k); });
+  // Đơn kế toán CÓ THÊM mà CRM không có mã (Duyên 02/12: "auto xem như đúng"): tách riêng theo sale để giải thích phần chênh KT − CRM, KHÔNG tính là lỗi
+  var extraItems = []; rows.forEach(function(r){ if (r.status === 'CHI_KT') K.map[r.key].items.forEach(function(it){ extraItems.push(it); }); });
+  var sExtra = ktSplitBySale_(extraItems, canon);
   var bySale = order2.map(function(k){
     var kr = sKT[k] ? ktR2_(sKT[k].value) : 0, cr = sCRM[k] ? ktR2_(sCRM[k].value) : 0, ch = chot[k] != null ? ktR2_(chot[k]) : null, rp = rep[k] != null ? ktR2_(rep[k]) : null;
-    return { sale: names[k], key: k, ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
+    var ex = sExtra[k] && ok(k) ? ktR2_(sExtra[k].value) : 0;
+    return { sale: names[k], key: k, ktExtra: ex, diffAdj: ktR2_(kr - ex - cr), ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
   }).sort(function(x, y){ return Math.max(y.ktRecalc, y.crmPos) - Math.max(x.ktRecalc, x.crmPos); });
 
   // Tổng (chỉ phần thuộc đội; phần ngoài đội để ở tot.outScope)
@@ -275,6 +279,7 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   tot.outScope = { ktCodes: out.ktCodes, ktValue: ktR2_(out.ktValue + out.ktNoKeyValue), ktNoKey: out.ktNoKey, crmCodes: out.crmCodes, crmValue: ktR2_(out.crmValue + out.crmNoKeyValue), crmNoKey: out.crmNoKey, cancelRows: (kt.cancel || []).length - cancel.length };
   ['ktValue', 'ktNoKeyValue', 'crmValue', 'crmReportValue', 'crmNoKeyValue', 'mpValue', 'cancelValue'].forEach(function(f){ tot[f] = ktR2_(tot[f]); });
   tot.diff = ktR2_(tot.ktValue - tot.crmValue);
+  tot.ktExtraValue = ktR2_(sum.chiKT); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);   // chênh sau khi coi đơn KT có thêm là đúng
   Object.keys(sum).forEach(function(f){ sum[f] = ktR2_(sum[f]); });
   var by = function(st){ return rows.filter(function(r){ return r.status === st; }); };
   return { rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
