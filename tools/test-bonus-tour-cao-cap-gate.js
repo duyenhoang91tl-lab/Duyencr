@@ -47,6 +47,19 @@ g.run = (code) => vm.runInContext(code, g);
 ok(gasOk('', NHANTOUR_THUONG) === false && gasOk('', NHANTOUR_CC) === true, 'GAS: nhẫn Tour thường bị loại, trơn cao cấp được');
 ok(g.run("_bcNoCancel_({name:'Tourmaline cao cấp — đơn từ 31tr500'}) && _bcOrderCancelled_({trangThai:'Đã hủy'}) && !_bcOrderCancelled_({trangThai:'Đã giao hàng'}) && !_bcNoCancel_({name:'Bill từ 20tr'})"), 'GAS: _bcNoCancel_/_bcOrderCancelled_ đúng');
 ok(/_bcNoCancel_\(p\) && _bcOrderCancelled_\(o\)/.test(G) && /_bcNoCancel_\(p\) && _bcOrderCancelled_\(o\)/.test(j12), 'cả js/12 và GAS buildCsStats_ có chốt loại đơn huỷ');
+// ── 02/12/2026: THEO MÃ SẢN PHẨM CHUẨN (p.productCodes — màn Thưởng Sale, tab Nhóm sản phẩm) ──
+const ordC = (ma, sp, qty, val) => Object.assign(ord(sp, val), { maSanPham: ma, soLuong: qty });
+const moon = (codes) => Object.assign({}, base, { id: 'moon', name: 'Tỳ Hưu Thiên Lộc Moon', product: 'tỳ hưu thiên lộc+moon', bonusAmount: 10000 }, codes ? { productCodes: codes } : {});
+ok(calc(moon(['m1']), ordC('M1;X2', 'NHẪN GÌ ĐÓ, VÒNG', '2,1', 5000000)) === 20000, 'CT theo SP có productCodes: đếm theo MÃ × số lượng (2 × 10k) dù tên không khớp từ khoá');
+ok(calc(moon(['m1']), ordC('Z9', 'NHẪN TỲ HƯU THIÊN LỘC MOON', '1', 5000000)) === 0, 'tên khớp từ khoá nhưng KHÁC mã đã tích → 0 (mã thắng từ khoá)');
+ok(calc(moon(), ordC('Z9', 'NHẪN TỲ HƯU THIÊN LỘC MOON', '1', 5000000)) === 10000, 'không tích mã → quay về khớp từ khoá tên như cũ');
+const T21c = (codes) => Object.assign({}, T21(''), { productCodes: codes });
+ok(calc(T21c(['tc1']), ordC('TC1', 'NHẪN GÌ ĐÓ', '1', 23655000)) === 100000, 'T21 tích mã: đơn có mã đó → 100k (không cần tên "trơn cao cấp")');
+ok(calc(T21c(['tc1']), ordC('ABC', 'NHẪN TOUR TRƠN CAO CẤP', '1', 23655000)) === 0, 'T21 tích mã: đơn không có mã → 0 dù tên giống');
+ok(calc(T21c(['tc1']), Object.assign(ordC('TC1', 'x', '1', 23655000), { trangThai: 'Đã hủy' })) === 0, 'T21 tích mã nhưng đơn huỷ → vẫn 0');
+// GAS cùng hàm
+vm.runInContext(fn(G, '_bcCodes_') + '\n' + fn(G, '_bcCodeQty_'), g);
+ok(/_bcCodeQty_\(o, _pc\)/.test(G) && /_bcCodeQty_\(o, _rc\)\.matched/.test(G), 'GAS buildCsStats_ dùng productCodes (thưởng CS)');
 // MUTATION: trả về cách cũ → test phải đỏ
 const old = s => s.replace("if (rp) return rp;", "if (rp !== null) return rp;");
 const bad = load(old);
