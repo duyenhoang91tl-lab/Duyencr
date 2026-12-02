@@ -6,7 +6,7 @@
 //  Cả 2 lưu local (ome_bonus_prodmap / ome_bonus_orderovr) + Settings GAS (bonusProductMap / bonusOrderOvr) qua getSetting/setSetting.
 //  Lõi đếm: js/27-fn-bonuscore.js (bản sao trong gas_v13.js — khối "BONUS CORE").
 // ════════════════════════════════════════════════════════════════════
-var _bdState = { onlyReview:false, limit:120, search:'', sale:'', rows:[] };
+var _bdState = { onlyReview:false, limit:120, search:'', sale:'', rows:[], codesOpen:true, codesOnlyUnc:true, codesQ:'', codesLimit:80, sel:{} };
 
 async function _bdSyncFromGAS(){
   if (typeof gsUrl === 'undefined' || !gsUrl) return;
@@ -116,6 +116,71 @@ function _bdExportXlsx(){
   toast('📗 Đã xuất Excel chi tiết đếm sản phẩm');
 }
 
+// ── PHÂN LOẠI THEO MÃ SẢN PHẨM (Duyên 02/12/2026: "đừng bắt điền từng đơn 1, mã SP chung mà") ──
+// Mỗi MÃ 1 dòng: chọn 1 lần Sản phẩm / Vòng chuỗi / Charm mix / Quà / Không tính → lưu vào BONUS_PRODUCT_MAP (áp mọi đơn, cả thưởng bên CS qua Settings bonusProductMap).
+var _BD_CODE_OPTS = [['prod','Sản phẩm'],['vong','Vòng chuỗi'],['charm','Charm mix'],['gift','Quà'],['skip','Không tính']];
+function _bdApplyCls_(code, cls){ var e = _bdEntry_(code); e.vong = (cls === 'vong'); e.charm = (cls === 'charm'); e.skip = (cls === 'skip'); e.gift = (cls === 'gift'); }
+function _bdCodeStats_(all){
+  var m = {};
+  (all || []).forEach(function(x){ x.info.lines.forEach(function(l){
+    var k = String(l.code || '').toLowerCase(); if (!k) return;
+    var s = m[k] || (m[k] = { code: l.code, name: '', lines: 0, orders: {}, cls: '', auto: false });
+    if (!s.name && l.name) s.name = l.name;
+    s.lines++; s.orders[x.info.counter] = true;
+  }); });
+  return Object.keys(m).map(function(k){
+    var s = m[k], c = _bcLineCls_(s.code, s.name, BONUS_PRODUCT_MAP);
+    s.cls = c.cls; s.auto = c.auto; s.nOrders = Object.keys(s.orders).length; delete s.orders; return s;
+  }).sort(function(a, b){ return (b.auto - a.auto) || (b.lines - a.lines); });
+}
+function _bdSetCls_(code, cls){ _bdApplyCls_(code, cls); _bdPersist_('map'); renderSalesReportTab(); }
+function _bdTick_(code, on){ var k = String(code || '').toLowerCase(); if (on) _bdState.sel[k] = true; else delete _bdState.sel[k]; renderSalesReportTab(); }
+function _bdTickAll_(on){ (_bdState.codesShown || []).forEach(function(c){ var k = String(c).toLowerCase(); if (on) _bdState.sel[k] = true; else delete _bdState.sel[k]; }); renderSalesReportTab(); }
+function _bdBulkSet_(cls){
+  var keys = Object.keys(_bdState.sel || {}); if (!cls || !keys.length){ toast('Tích ít nhất 1 mã và chọn loại cần áp.'); return; }
+  keys.forEach(function(k){ _bdApplyCls_(k, cls); });
+  _bdState.sel = {}; _bdPersist_('map'); toast('✓ Đã áp "' + (_BD_CLS_LABEL[cls] || cls) + '" cho ' + keys.length + ' mã'); renderSalesReportTab();
+}
+function _bdConfirmAll_(){   // giữ nguyên loại đang đoán của MỌI mã chưa xác nhận (đang hiện theo bộ lọc) → lưu 1 lần
+  var n = 0;
+  (_bdState.codesUnc || []).forEach(function(s){ _bdApplyCls_(s.code, s.cls); n++; });
+  if (!n){ toast('Không còn mã nào chưa xác nhận.'); return; }
+  _bdPersist_('map'); toast('✓ Đã xác nhận ' + n + ' mã theo loại đang đoán'); renderSalesReportTab();
+}
+function _bdCodesPanelHtml_(all){
+  var stats = _bdCodeStats_(all), unc = stats.filter(function(s){ return s.auto; });
+  var q = _bcFold_(_bdState.codesQ);
+  var vis = stats.filter(function(s){ return (!_bdState.codesOnlyUnc || s.auto) && (!q || _bcFold_(s.code + ' ' + s.name).indexOf(q) !== -1); });
+  _bdState.codesUnc = vis.filter(function(s){ return s.auto; });
+  var shown = vis.slice(0, _bdState.codesLimit); _bdState.codesShown = shown.map(function(s){ return s.code; });
+  var nSel = Object.keys(_bdState.sel || {}).length;
+  var h = '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--surface)">' +
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>🏷️ Phân loại theo MÃ sản phẩm</b>' +
+    '<span style="font-size:12px;color:var(--muted)">' + fmt(stats.length) + ' mã · <b style="color:#9a3412">' + fmt(unc.length) + '</b> chưa xác nhận — chọn 1 lần cho mỗi mã, áp cho mọi đơn</span>' +
+    '<button class="btn sm" onclick="_bdState.codesOpen=!_bdState.codesOpen;renderSalesReportTab()">' + (_bdState.codesOpen ? 'Thu gọn ▲' : 'Mở ra ▼') + '</button></div>';
+  if (!_bdState.codesOpen) return h + '</div>';
+  h += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0">' +
+    '<input type="text" placeholder="🔍 Tìm mã / tên SP..." value="' + esc(_bdState.codesQ) + '" onchange="_bdState.codesQ=this.value;_bdState.codesLimit=80;renderSalesReportTab()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;width:200px">' +
+    '<label style="font-size:12px"><input type="checkbox" ' + (_bdState.codesOnlyUnc ? 'checked' : '') + ' onchange="_bdState.codesOnlyUnc=this.checked;_bdState.codesLimit=80;renderSalesReportTab()"> Chỉ mã chưa xác nhận</label>' +
+    '<button class="btn sm" onclick="_bdConfirmAll_()" title="Giữ nguyên loại đang đoán cho tất cả mã chưa xác nhận đang hiện">✔ Xác nhận hết ' + fmt(_bdState.codesUnc.length) + ' mã đang đoán</button>' +
+    '<span style="font-size:12px;color:var(--muted)">Đã tích <b>' + nSel + '</b> mã:</span>' +
+    '<select id="bd-bulk-cls" style="padding:2px 4px;font-size:12px"><option value="">— áp loại —</option>' + _BD_CODE_OPTS.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>' +
+    '<button class="btn sm" onclick="_bdBulkSet_(document.getElementById(\'bd-bulk-cls\').value)">Áp cho mã đã tích</button></div>';
+  h += '<div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table class="dash-table"><thead><tr><th style="width:28px"><input type="checkbox" title="Tích tất cả mã đang hiện" onchange="_bdTickAll_(this.checked)"></th><th>Mã SP</th><th>Tên</th><th style="text-align:right">Số dòng</th><th style="text-align:right">Số đơn</th><th>Loại</th><th></th></tr></thead><tbody>';
+  shown.forEach(function(s){
+    var k = String(s.code).toLowerCase();
+    h += '<tr><td><input type="checkbox" data-code="' + esc(s.code) + '" ' + (_bdState.sel[k] ? 'checked' : '') + ' onchange="_bdTick_(this.dataset.code,this.checked)"></td>' +
+      '<td><b>' + esc(s.code) + '</b></td><td style="font-size:11.5px;color:var(--muted);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(s.name) + '">' + esc(s.name) + '</td>' +
+      '<td style="text-align:right">' + fmt(s.lines) + '</td><td style="text-align:right">' + fmt(s.nOrders) + '</td>' +
+      '<td><select data-code="' + esc(s.code) + '" onchange="_bdSetCls_(this.dataset.code,this.value)" style="padding:2px 4px;font-size:12px">' + _BD_CODE_OPTS.map(function(o){ return '<option value="' + o[0] + '"' + (s.cls === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
+      '<td>' + (s.auto ? '<button class="btn sm" data-code="' + esc(s.code) + '" data-cls="' + s.cls + '" onclick="_bdSetCls_(this.dataset.code,this.dataset.cls)" title="Đang tự đoán — bấm để xác nhận loại này">✔ đoán</button>' : '<span style="color:#16a34a" title="Đã lưu theo mã">✔</span>') + '</td></tr>';
+  });
+  if (!shown.length) h += '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px">' + (_bdState.codesOnlyUnc ? 'Không còn mã nào chưa xác nhận 🎉' : 'Không có mã phù hợp') + '</td></tr>';
+  h += '</tbody></table></div>';
+  if (vis.length > shown.length) h += '<div style="margin-top:8px"><button class="btn sm" onclick="_bdState.codesLimit+=80;renderSalesReportTab()">Xem thêm (' + fmt(vis.length - shown.length) + ' mã)</button></div>';
+  return h + '</div>';
+}
+
 function _bdRenderBody_(d){
   if (!d) return _srNoDataHtml_();
   if (d.error) return '<div style="color:#dc2626;text-align:center;padding:30px">Lỗi: '+esc(d.error)+'</div>';
@@ -130,6 +195,7 @@ function _bdRenderBody_(d){
   _bdState.rows = list;
   var nReview = all.filter(function(x){ return x.info.needReview; }).length, nUnc = all.filter(function(x){ return x.info.unconfirmed; }).length;
   var html = _bdState.sale ? '<div style="margin-bottom:10px;font-size:12.5px">Đang xem đơn của sale <b>'+esc(_bdState.sale)+'</b> <button class="btn sm" onclick="_bdState.sale=\'\';_bdState.limit=120;renderSalesReportTab()">Xem tất cả sale</button></div>' : '';
+  html += _bdCodesPanelHtml_(all);   // phân loại 1 lần theo MÃ sản phẩm
   html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">'+
     '<input type="text" placeholder="🔍 Tìm mã đếm / sale / mã SP..." value="'+esc(_bdState.search)+'" oninput="_bdState.search=this.value;_bdState.limit=120;renderSalesReportTab()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12px;width:230px">'+
     '<label style="font-size:12px"><input type="checkbox" '+(_bdState.onlyReview?'checked':'')+' onchange="_bdState.onlyReview=this.checked;_bdState.limit=120;renderSalesReportTab()"> Chỉ đơn cần kiểm tra / chưa xác nhận</label>'+
