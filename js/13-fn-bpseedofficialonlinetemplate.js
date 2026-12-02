@@ -9,59 +9,9 @@
 // không tách được theo CHẤT LIỆU/sản phẩm CHÍNH XÁC (chỉ khớp theo giá trị đơn hoặc từ khoá tên
 // sản phẩm) đều có ghi chú nhắc kế toán đối chiếu tay trước khi chốt — đúng tinh thần các mục 5/8
 // (ghi chú tự do, không tự động chấm) đã có sẵn trong hệ thống.
-async function _bpSeedOfficialOnlineTemplate_(){
-  if (!(await uiConfirm('Tạo mới các chương trình mẫu theo đúng bảng "Thưởng online" (quy tắc thưởng chính thức, Google Sheet Duyên gửi 2026-10)? Bạn nên kiểm tra lại từng chương trình (đặc biệt 2 mục có nhãn/điều kiện lệch nhau, và 2 mục Tourmaline cao cấp) trước khi dùng thật. Không ảnh hưởng các chương trình đã có sẵn.'))) return;
-  // Duyen xac nhan 2026-10: bang nay ap dung cho MOI Sale CHINH THUC (ca online lan offline),
-  // KHONG phai rieng Sale online — "online" trong ten bang/cot chi noi den kenh ban hang, khong
-  // phai loai nhan vien. Chi loai tru Sale dang "Thu viec (TV)" (xem fix channel==='probation'
-  // trong _bonusProgramApplies_ o tren).
-  var common = { audience: {online:true, offline:true}, product:'', extraNote:'', exclusionNote:'' };
-  var mk = function(o){ var p = _bpNewProgram(); return Object.assign(p, common, o, {id: 'bp_'+Date.now()+'_'+Math.floor(Math.random()*1000)}); };
-  var seeded = [
-    mk({ name: 'Đơn từ 10tr (combo 2 sản phẩm)',
-      revenue: {enabled:true, scope:'order', min:10000000, max:''}, bonusAmount: 20000 }),
-    mk({ name: 'Đơn từ 15tr (combo 3 sản phẩm)',
-      revenue: {enabled:true, scope:'order', min:15000000, max:''}, bonusAmount: 30000 }),
-    mk({ name: 'Đơn từ 20tr (combo 4 sản phẩm)',
-      revenue: {enabled:true, scope:'order', min:20000000, max:''}, bonusAmount: 40000 }),
-    mk({ name: 'Bill vòng mix charm — DT từ 20tr',
-      requireProduct: 'vòng',
-      revenue: {enabled:true, scope:'order', min:20000000, max:''}, bonusAmount: 30000,
-      extraNote: 'Nhãn gốc trong bảng ghi "25tr" nhưng cột Điều kiện áp dụng ghi "Doanh thu từ 20tr" — đã lấy theo điều kiện, kiểm tra lại với Duyên nếu không đúng ý.' }),
-    mk({ name: 'Bill vòng mix charm — đơn từ 15tr',
-      requireProduct: 'vòng',
-      revenue: {enabled:true, scope:'order', min:15000000, max:''}, bonusAmount: 20000,
-      extraNote: 'Nhãn gốc trong bảng ghi "50tr" nhưng cột Điều kiện áp dụng ghi "Đơn từ 15tr" — đã lấy theo điều kiện, kiểm tra lại với Duyên nếu không đúng ý.' }),
-    mk({ name: 'Thưởng doanh số/ngày — đạt từ 60tr',
-      revenue: {enabled:true, scope:'day', min:60000000, max:''}, bonusAmount: 50000 }),
-    mk({ name: 'Thưởng doanh số/ngày — đạt từ 100tr',
-      revenue: {enabled:true, scope:'day', min:100000000, max:''}, bonusAmount: 100000 }),
-    mk({ name: 'Tỳ Hưu Thiên Lộc Moon',
-      product: 'tỳ hưu thiên lộc+moon, thmoon', excludeProduct: 'ngọc lam, lam thủy, ngọc bích, cẩm thạch, ruby, saphire, saphia, sapphire', bonusAmount: 10000,
-      extraNote: 'Cộng thưởng trực tiếp theo số lượng sản phẩm bán ra (nhẫn, vòng cổ, lắc, charm vàng bất kỳ) — Kế toán tự update theo đúng văn bản gốc.',
-      exclusionNote: 'Không áp dụng cho Tỳ Hưu chế tác từ chất liệu Ngọc (Ngọc Lam, Ngọc Bích, Ngọc Cẩm Thạch B), Ruby, Saphire.' }),
-    mk({ name: 'Tỳ Hưu Thiên Lộc Tourmaline (Hồng/Xanh)',
-      product: 'tỳ hưu thiên lộc+tour, tỳ hưu thiên lộc+tourmaline', excludeProduct: 'ngọc lam, lam thủy, ngọc bích, cẩm thạch, ruby, saphire, saphia, sapphire', bonusAmount: 8000 }),
-    mk({ name: 'Tỳ Hưu Thiên Lộc Aquamarine',
-      product: 'tỳ hưu thiên lộc+aqua, tỳ hưu thiên lộc+aquamarine', excludeProduct: 'ngọc lam, lam thủy, ngọc bích, cẩm thạch, ruby, saphire, saphia, sapphire', bonusAmount: 8000 }),
-    mk({ name: 'Tourmaline cao cấp — đơn từ 21tr500',
-      dateFrom: '2026-09-21',
-      revenue: {enabled:true, scope:'order', min:21500000, max:''}, bonusAmount: 100000,
-      requireProduct: BC_TOUR_CAO_CAP_KW_, excludeCancelled: true,
-      extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.',
-      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ/hoàn.' }),
-    mk({ name: 'Tourmaline cao cấp — đơn từ 31tr500',
-      dateFrom: '2026-09-21',
-      revenue: {enabled:true, scope:'order', min:31500000, max:''}, bonusAmount: 200000,
-      requireProduct: BC_TOUR_CAO_CAP_KW_, excludeCancelled: true,
-      extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.',
-      exclusionNote: 'Không tính thưởng nếu đơn phát sinh huỷ/hoàn.' })
-  ];
-  BONUS_PROGRAMS = BONUS_PROGRAMS.concat(seeded);
-  saveBonusPrograms();
-  _renderBonusProgramsModal();
-  toast('✓ Đã tạo '+seeded.length+' chương trình mẫu (Thưởng chính thức - Online) — nhớ kiểm tra lại từng mục trước khi dùng thật.');
-}
+// "Tạo mẫu: Thưởng Sale chính thức" — TRƯỚC ĐÂY thêm thẳng 12 CT mỗi lần bấm (bấm 2 lần = thưởng bị nhân đôi). Nay uỷ quyền cho đồng bộ theo bảng KT:
+// chỉ thêm CT CÒN THIẾU, sửa CT lệch, dọn bản trùng → bấm bao nhiêu lần cũng không nhân đôi.
+async function _bpSeedOfficialOnlineTemplate_(){ return _bpSyncKtStandard_(); }
 
 function _srPctStr(v){ return (v===null || v===undefined) ? '—' : Math.round(v*10)/10 + '%'; }
 function _srGrowthStr(v){
@@ -1749,6 +1699,11 @@ function _ktStdSpecs_(){
   return S;
 }
 function _ktSame_(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+// Bộ từ khoá sản phẩm đã chuẩn hoá (bỏ dấu, tách dấu phẩy, sắp xếp) — để biết 2 CT sản phẩm có THỰC SỰ cùng 1 thứ không.
+function _ktProdSet_(p){ return String(p && p.product || '').split(',').map(function(x){ return _ktFold_(x).replace(/\s+/g, ' ').trim(); }).filter(Boolean).sort().join('|'); }
+// CT trùng được XOÁ TỰ ĐỘNG chỉ khi chắc chắn là bản sao: CT theo giá trị đơn / doanh số / số đơn / đơn đầu (khớp chuẩn đã đủ định danh) → luôn an toàn;
+// CT theo SẢN PHẨM (Moon/Tour/Aqua) chỉ khi cùng bộ từ khoá sản phẩm (tránh xoá nhầm "Tour Hồng" vs "Tour Xanh" cài riêng).
+function _ktDupSafe_(sp, keep, dup){ return (sp.init && sp.init.product) ? (_ktProdSet_(keep) === _ktProdSet_(dup)) : true; }
 function _ktStdPlan_(programs){
   var specs = _ktStdSpecs_(), used = {}, plan = { updates: [], adds: [], dups: [], others: [] };
   var progs = (programs || []).slice();
@@ -1756,7 +1711,7 @@ function _ktStdPlan_(programs){
     var hits = progs.filter(function(p, i){ return !used[i] && sp.match(p); });
     if (!hits.length){ plan.adds.push({ spec: sp }); return; }
     var p = hits[0]; progs.forEach(function(q, i){ if (q === p) used[i] = true; });
-    hits.slice(1).forEach(function(q){ progs.forEach(function(r, i){ if (r === q) used[i] = true; }); plan.dups.push({ spec: sp, name: q.name }); });
+    hits.slice(1).forEach(function(q){ progs.forEach(function(r, i){ if (r === q) used[i] = true; }); plan.dups.push({ spec: sp, name: q.name, program: q, safe: _ktDupSafe_(sp, p, q) }); });
     var changes = [], next = {};
     Object.keys(sp.set).forEach(function(k){ if (!_ktSame_(p[k], sp.set[k])) { next[k] = sp.set[k]; changes.push(k); } });
     Object.keys(sp.init || {}).forEach(function(k){ if (!p[k] || !String(p[k]).trim()){ next[k] = sp.init[k]; changes.push(k); } });
@@ -1768,6 +1723,8 @@ function _ktStdPlan_(programs){
 }
 function _ktApplyPlan_(plan, programs){
   plan.updates.forEach(function(u){ if (u.changes.length) Object.assign(u.program, u.next); });
+  // Dọn CT TRÙNG (bản sao của CT chuẩn — vd bấm "Tạo mẫu" 2 lần): giữ bản đầu, xoá bản sao chắc chắn. Nguyên nhân thưởng bị nhân đôi.
+  (plan.dups || []).forEach(function(d){ if (!d.safe) return; var i = programs.indexOf(d.program); if (i >= 0) programs.splice(i, 1); });
   plan.adds.forEach(function(a, i){
     var p = _bpNewProgram(); p.id = 'bp_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000);
     Object.assign(p, { name: a.spec.name, extraNote: '', exclusionNote: '' }, a.spec.init || {}, a.spec.set); programs.push(p);
@@ -1775,18 +1732,19 @@ function _ktApplyPlan_(plan, programs){
   return programs;
 }
 async function _bpSyncKtStandard_(){
-  var plan = _ktStdPlan_(BONUS_PROGRAMS), chg = plan.updates.filter(function(u){ return u.changes.length; }), ok = plan.updates.length - chg.length;
+  var plan = _ktStdPlan_(BONUS_PROGRAMS), chg = plan.updates.filter(function(u){ return u.changes.length; }), ok = plan.updates.length - chg.length, nDup = plan.dups.filter(function(d){ return d.safe; }).length;
   var msg = 'Đồng bộ chương trình thưởng theo 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc)?\n\n' +
     '• Giữ nguyên (đã đúng): ' + ok + ' CT\n• Sửa: ' + chg.length + ' CT' + (chg.length ? ' — ' + chg.map(function(u){ return (u.program.name || u.spec.name) + ' [' + u.changes.join(', ') + ']'; }).join('; ') : '') +
     '\n• Thêm mới: ' + plan.adds.length + ' CT' + (plan.adds.length ? ' — ' + plan.adds.map(function(a){ return a.spec.name; }).join('; ') : '') +
-    '\n• CT khác KHÔNG có trong bảng KT (để nguyên, không xoá): ' + plan.others.length + (plan.others.length ? ' — ' + plan.others.map(function(p){ return p.name || '(chưa đặt tên)'; }).join('; ') : '') +
-    (plan.dups.length ? '\n• ⚠ CT trùng (để nguyên, nên xoá tay 1 bản): ' + plan.dups.map(function(d){ return d.name; }).join('; ') : '');
-  if (!chg.length && !plan.adds.length){ toast('✓ Chương trình thưởng đã khớp 2 bảng kế toán — không cần sửa.'); return; }
+    '\n• CT khác KHÔNG có trong bảng KT (để nguyên): ' + plan.others.length + (plan.others.length ? ' — ' + plan.others.map(function(p){ return p.name || '(chưa đặt tên)'; }).join('; ') : '') +
+    (plan.dups.filter(function(d){ return d.safe; }).length ? '\n• 🧹 XOÁ CT TRÙNG (bản sao — giữ 1 bản, tránh thưởng bị nhân đôi): ' + plan.dups.filter(function(d){ return d.safe; }).map(function(d){ return d.name; }).join('; ') : '') +
+    (plan.dups.filter(function(d){ return !d.safe; }).length ? '\n• ⚠ CT có thể trùng nhưng KHÁC từ khoá sản phẩm (để nguyên, kiểm tra tay): ' + plan.dups.filter(function(d){ return !d.safe; }).map(function(d){ return d.name; }).join('; ') : '');
+  if (!chg.length && !plan.adds.length && !nDup){ toast('✓ Chương trình thưởng đã khớp 2 bảng kế toán — không cần sửa.'); return; }
   if (!(await uiConfirm(msg))) return;
   _ktApplyPlan_(plan, BONUS_PROGRAMS);
   await saveBonusPrograms();
   _renderBonusProgramsModal();
-  toast('✓ Đã đồng bộ: sửa ' + chg.length + ', thêm ' + plan.adds.length + ' chương trình thưởng.');
+  toast('✓ Đã đồng bộ: sửa ' + chg.length + ', thêm ' + plan.adds.length + ', xoá ' + nDup + ' CT trùng.');
 }
 
 

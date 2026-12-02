@@ -1465,9 +1465,9 @@ function _renderBonusProgramsModal(){
   if (_bpEditingId === null){
     // Danh sách
     var html = '<button class="btn sm" onclick="_bpEditingId=\'new\';_bpDraft=_bpNewProgram();_renderBonusProgramsModal()">+ Thêm chương trình</button> '+
-      '<button class="btn sm" onclick="_bpSyncKtStandard_()" title="Soát toàn bộ CT hiện có với 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc): sửa mức/đối tượng/sản phẩm Tourmaline cho đúng, thêm CT còn thiếu. Không xoá CT nào.">🔄 Đồng bộ theo bảng KT</button> '+
-      '<button class="btn sm secondary" onclick="_bpSeedProbationTemplate_()" title="Tạo sẵn 5 chương trình đúng văn bản \'Cơ chế thưởng kích hoạt Sale mới\' — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale thử việc</button> '+
-      '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Tạo sẵn các chương trình đúng bảng \'Thưởng online\' (áp dụng cho MỌI Sale chính thức, không riêng Sale online — Google Sheet Duyên gửi 2026-10) — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
+      '<button class="btn sm" onclick="_bpSyncKtStandard_()" title="Soát toàn bộ CT hiện có với 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc): sửa mức/đối tượng/sản phẩm Tourmaline cho đúng, thêm CT còn thiếu, xoá bản sao trùng.">🔄 Đồng bộ theo bảng KT</button> '+
+      '<button class="btn sm secondary" onclick="_bpSeedProbationTemplate_()" title="Thêm CT thử việc còn thiếu theo bảng Thưởng offline của KT (không tạo trùng) — giống nút 🔄 Đồng bộ">🎁 Tạo mẫu: Thưởng Sale thử việc</button> '+
+      '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Thêm CT chính thức còn thiếu theo bảng Thưởng online của KT (không tạo trùng) — giống nút 🔄 Đồng bộ">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
     html += '<table class="dash-table" style="margin-top:10px"><thead><tr><th>Chương trình</th><th>Từ — đến</th><th>Đối tượng</th><th>Cơ chế</th><th></th></tr></thead><tbody>';
     BONUS_PROGRAMS.forEach(function(p){
       var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : ((p.audience && p.audience.probation) ? 'Thử việc' : 'Tất cả'))); if (p.audience && p.audience.probation && (p.audience.online || p.audience.offline)) aud += ' + Thử việc';
@@ -1822,32 +1822,9 @@ function _bpDelete(id){
 // 80tr->100k, 3 CT rieng vi 1 CT "revenue" chi giu duoc 1 muc — xem _computeBonusData_, cac CT
 // cung nhom "doanh so/ngay" da tu dong chi lay muc CAO NHAT dat duoc). CHI ap dung cho Sale da
 // duoc dat "Ngay bat dau" o Quan ly tai khoan (xem _bonusProgramApplies_).
-async function _bpSeedProbationTemplate_(){
-  if (!(await uiConfirm('Tạo mới 5 chương trình mẫu theo đúng văn bản "Cơ chế thưởng kích hoạt Sale mới" (11/08/2026 - 31/12/2026)? Bạn nên kiểm tra lại từng chương trình (đặc biệt khoảng ngày) trước khi dùng thật. Không ảnh hưởng các chương trình đã có sẵn.'))) return;
-  var common = { dateFrom: '2026-08-11', dateTo: '2026-12-31', audience: {online:false, offline:false}, product:'', extraNote:'', exclusionNote:'' };
-  var mk = function(o){ var p = _bpNewProgram(); return Object.assign(p, common, o, {id: 'bp_'+Date.now()+'_'+Math.floor(Math.random()*1000)}); };
-  var seeded = [
-    mk({ name: 'GĐ1 — Đơn đầu tiên trong ngày (ngày 1-3 thử việc)',
-      probationDay: {enabled:true, from:1, to:3},
-      firstOrder: {enabled:true, amount:50000} }),
-    mk({ name: 'GĐ2 — Bậc số đơn/ngày (từ ngày 4 thử việc)',
-      probationDay: {enabled:true, from:4, to:''},
-      tier: {enabled:true, rows: [{count:2,bonus:30000},{count:3,bonus:50000},{count:5,bonus:100000}]} }),
-    mk({ name: 'GĐ2 — Doanh số ≥25 triệu/ngày (từ ngày 4 thử việc)',
-      probationDay: {enabled:true, from:4, to:''},
-      revenue: {enabled:true, scope:'day', min:25000000, max:''}, bonusAmount: 30000 }),
-    mk({ name: 'GĐ2 — Doanh số ≥50 triệu/ngày (từ ngày 4 thử việc)',
-      probationDay: {enabled:true, from:4, to:''},
-      revenue: {enabled:true, scope:'day', min:50000000, max:''}, bonusAmount: 50000 }),
-    mk({ name: 'GĐ2 — Doanh số ≥80 triệu/ngày (từ ngày 4 thử việc)',
-      probationDay: {enabled:true, from:4, to:''},
-      revenue: {enabled:true, scope:'day', min:80000000, max:''}, bonusAmount: 100000 })
-  ];
-  BONUS_PROGRAMS = BONUS_PROGRAMS.concat(seeded);
-  saveBonusPrograms();
-  _renderBonusProgramsModal();
-  toast('✓ Đã tạo 5 chương trình mẫu — nhớ đặt "Ngày bắt đầu" cho từng Sale thử việc ở Quản lý tài khoản.');
-}
+// "Tạo mẫu: Thưởng Sale thử việc" — TRƯỚC ĐÂY thêm thẳng 5 CT mỗi lần bấm (bấm 2 lần = thưởng thử việc bị nhân đôi, và CT mẫu cũ không có đối tượng
+// nên còn áp cho cả Sale chính thức có Ngày bắt đầu). Nay uỷ quyền cho đồng bộ theo bảng KT (js/13): chỉ thêm CT còn thiếu, sửa đối tượng = Thử việc, dọn bản trùng.
+async function _bpSeedProbationTemplate_(){ return _bpSyncKtStandard_(); }
 
 
 
