@@ -1798,7 +1798,7 @@ async function _bpSyncKtStandard_(){
 // ═════════════════════════════════════════════════════════════════════════════════════════
 var _tb = { tab: 'sale', q: '', f: 'all', saleOpen: true };
 function _tbTeamDefault_(){ var t = (typeof _scpTeamGroups_ === 'function') ? _scpTeamGroups_() : []; return t.length ? t[0].key : 'online'; }
-function _tbToday_(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function _tbSaleToday_(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 // Mô hình 1 người: {stage:''|'ct'|'tv', team, bonusFrom, ctFrom, ctTeam, complex}
 function _tbModel_(name){
   var list = _scpGroupListOf_(name), m = { stage: '', team: '', bonusFrom: '', ctFrom: '', ctTeam: '', complex: false, n: list.length };
@@ -1811,9 +1811,9 @@ function _tbModel_(name){
     return m;
   }
   if (list.length === 2 && isTv(list[0]) && !list[0].from && list[1].channel && !isTv(list[1])){
-    var today = _tbToday_(); m.stage = (list[1].from && list[1].from <= today) ? 'ct' : 'tv'; m.bonusFrom = list[0].bonusFrom || ''; m.ctFrom = list[1].from || ''; m.ctTeam = list[1].channel; m.team = list[1].channel; return m;
+    var today = _tbSaleToday_(); m.stage = (list[1].from && list[1].from <= today) ? 'ct' : 'tv'; m.bonusFrom = list[0].bonusFrom || ''; m.ctFrom = list[1].from || ''; m.ctTeam = list[1].channel; m.team = list[1].channel; return m;
   }
-  m.complex = true; var c = _saleChannelOn_(name, _tbToday_()); m.stage = !c ? '' : (c === 'probation' ? 'tv' : 'ct'); m.team = (c && c !== 'probation') ? c : ''; return m;
+  m.complex = true; var c = _saleChannelOn_(name, _tbSaleToday_()); m.stage = !c ? '' : (c === 'probation' ? 'tv' : 'ct'); m.team = (c && c !== 'probation') ? c : ''; return m;
 }
 // Danh sách mốc cần lưu từ 1 mô hình (hàm thuần, test được)
 function _tbPeriodsOf_(m){

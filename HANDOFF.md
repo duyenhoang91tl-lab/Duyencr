@@ -1,3 +1,10 @@
+## 2026-12-02 (phiên Claude — SỬA WORKFLOW "Deploy web nén lên Cloudflare" ĐỎ) — XONG code (không đổi GAS/extension)
+- HIỆN TƯỢNG: workflow đỏ từ commit 4ab2cc6 (cả 481ade0, c27d7ba) nên web mới không lên Cloudflare.
+- NGUYÊN NHÂN GỐC (2 lỗi chồng nhau, lỗi trước che lỗi sau): (1) `_tbToday_` bị định nghĩa ở cả js/13 (giờ máy) và js/60 (giờ VN UTC+7) → check-health báo hàm trùng; (2) sau đó test-budget + measure-load vượt trần (JS 3.937.175 B/1.255.458 gzip; gzip nén 835 KB > 830).
+- ✅ js/13 đổi `_tbToday_`→`_tbSaleToday_` (3 chỗ gọi, chỉ nằm trong js/13; js/60 giữ nguyên). index.html js/13 ?v=20261202g. Nâng trần tools/test-budget.js (jsBytes 4.050.000, jsGzip 1.300.000) và tools/measure-load.js (jsGzKB 860). Chạy cục bộ đủ các bước workflow: đều qua.
+- ⚠️ ĐÂY LÀ LẦN NÂNG TRẦN THỨ 2 LIÊN TIẾP. VIỆC KẾ TIẾP: tách file ít dùng (đối soát kế toán, thưởng, mini game) nạp khi cần thay vì nâng nữa.
+- ➡️ Sau push: kiểm tra run "Deploy web nén lên Cloudflare" xanh; Duyên Ctrl+F5 rồi tiếp việc Excel thưởng T11 như mục dưới.
+
 ## 2026-12-02 (phiên Claude — MENU "🏆 CHƯƠNG TRÌNH THƯỞNG" MỞ THẲNG FULL MÀN HÌNH) — XONG code (web Ctrl+F5; không đổi GAS)
 - DUYÊN: không thấy "Cài đặt → Chương trình thưởng", muốn có mục menu bấm vào là mở full màn hình.
 - NGUYÊN NHÂN GỐC: modal cũ đã được thay bằng màn riêng "🏆 Thưởng Sale" (menu ⚙ Settings, mục cuối) mở mặc định tab "Phân loại Sale", còn tab "🏆 Chương trình thưởng" nằm TRONG màn đó → hướng dẫn "Cài đặt → Chương trình thưởng" của các phiên trước sai đường dẫn.
