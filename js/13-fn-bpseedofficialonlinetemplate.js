@@ -1877,9 +1877,9 @@ function _tbSaleTabHtml_(){
   return h + '</tbody></table></div>';
 }
 function _tbHtml_(){
-  var tabs = [['sale', '👥 Phân loại Sale'], ['prog', '🏆 Chương trình thưởng']].map(function(t){ return '<button class="btn sm' + (_tb.tab === t[0] ? ' primary' : ' secondary') + '" onclick="_tb.tab=\'' + t[0] + '\';_tbRender_()">' + t[1] + '</button>'; }).join(' ');
+  var tabs = [['sale', '👥 Phân loại Sale'], ['prog', '🏆 Chương trình thưởng'], ['prod', '📦 Nhóm sản phẩm']].map(function(t){ return '<button class="btn sm' + (_tb.tab === t[0] ? ' primary' : ' secondary') + '" onclick="_tb.tab=\'' + t[0] + '\';_tbRender_()">' + t[1] + '</button>'; }).join(' ');
   return '<div class="rs-head"><button class="btn secondary sm" onclick="closeThuongSale()">← Quay lại</button><div class="rs-title">🏆 Thưởng Sale</div></div>' +
-    '<div class="rs-main" style="max-width:1000px;margin:0 auto;padding:14px 16px"><div style="display:flex;gap:8px;margin-bottom:12px">' + tabs + '</div>' + (_tb.tab === 'sale' ? _tbSaleTabHtml_() : (_tb.tab === 'prog' ? _tbProgTabHtml_() : '')) + '</div>';
+    '<div class="rs-main" style="max-width:1000px;margin:0 auto;padding:14px 16px"><div style="display:flex;gap:8px;margin-bottom:12px">' + tabs + '</div>' + (_tb.tab === 'sale' ? _tbSaleTabHtml_() : (_tb.tab === 'prog' ? _tbProgTabHtml_() : (_tb.tab === 'prod' ? _tbProdTabHtml_() : ''))) + '</div>';
 }
 function _tbRender_(){ var ov = document.getElementById('tb-page'); if (ov && ov.classList.contains('open')) ov.innerHTML = _tbHtml_(); }
 function openThuongSale(){
@@ -1945,5 +1945,71 @@ function _tbProgTabHtml_(){
     h += '</tbody></table></div>';
   });
   if (!BONUS_PROGRAMS.length) h += '<div style="text-align:center;color:var(--muted);padding:20px">Chưa có chương trình thưởng nào — bấm "🔄 Đồng bộ theo bảng KT" để tạo đủ bộ chuẩn.</div>';
+  return h;
+}
+
+// ── BƯỚC C: tab "📦 Nhóm sản phẩm" — gợi ý MÃ SẢN PHẨM CHUẨN cho từng nhóm thưởng theo sản phẩm (Tỳ Hưu Moon/Tour/Aqua, Tourmaline cao cấp) để tích/bỏ ──
+// Danh sách mã lấy từ GAS action donProducts (mã + tên + đã bán). Gợi ý = tên khớp từ khoá của CT (trừ chất liệu bị loại). Lưu → p.productCodes (engine đếm theo MÃ thay cho từ khoá tên;
+// CT theo giá trị đơn: đơn phải có ≥1 mã). Bỏ hết mã → quay lại từ khoá tên cũ.
+var _tbP = { list: null, loading: false, err: '', draft: {}, q: {} };
+async function _tbLoadProducts_(force){
+  if (_tbP.loading || (_tbP.list && !force)) return;
+  if (typeof gsUrl === 'undefined' || !gsUrl){ _tbP.err = 'Chưa kết nối Google Apps Script.'; return; }
+  _tbP.loading = true; _tbP.err = ''; _tbRender_();
+  try {
+    var r = await fetch(gsUrl + (gsUrl.indexOf('?') > -1 ? '&' : '?') + 'action=donProducts', { redirect: 'follow' }), j = await r.json();
+    if (j && j.ok && Array.isArray(j.products)) _tbP.list = j.products; else _tbP.err = (j && j.error) || 'GAS chưa có action donProducts — deploy lại bản GAS mới nhất.';
+  } catch (e){ _tbP.err = 'Không tải được danh sách sản phẩm (' + ((e && e.message) || e) + ').'; }
+  _tbP.loading = false; _tbRender_();
+}
+// CT thuộc nhóm "theo sản phẩm": có từ khoá SP, hoặc Tourmaline cao cấp, hoặc đã tích mã
+function _tbCodeProgs_(){ return BONUS_PROGRAMS.filter(function(p){ return (p.product && String(p.product).trim()) || _ktIsTourCC_(p) || (typeof _bcCodes_ === 'function' && _bcCodes_(p).length); }); }
+function _tbKwOf_(p){ return _ktIsTourCC_(p) ? ((typeof BC_TOUR_CAO_CAP_KW_ !== 'undefined') ? BC_TOUR_CAO_CAP_KW_ : 'nhẫn tour trơn cao cấp') : (p.product || ''); }
+// Mã gợi ý cho 1 CT (hàm thuần): tên SP khớp từ khoá (+ loại trừ)
+function _tbSuggest_(p, products){
+  var kw = _tbKwOf_(p), ex = _ktIsTourCC_(p) ? '' : (p.excludeProduct || '');
+  return (products || []).filter(function(x){ return kw && _bonusProductQty_(String(x.name || ''), kw, '', ex).matched; });
+}
+function _tbDraftOf_(p){
+  if (_tbP.draft[p.id]) return _tbP.draft[p.id];
+  var cur = (typeof _bcCodes_ === 'function') ? _bcCodes_(p) : [], d = {};
+  (cur.length ? cur : _tbSuggest_(p, _tbP.list).map(function(x){ return String(x.code).toLowerCase(); })).forEach(function(c){ d[c] = true; });
+  return (_tbP.draft[p.id] = d);
+}
+function _tbCodeTick_(id, enc, on){ var p = _tbProgById_(id); if (!p) return; var d = _tbDraftOf_(p), c = decodeURIComponent(enc).toLowerCase(); if (on) d[c] = true; else delete d[c]; _tbRender_(); }
+function _tbCodeQ_(id, v){ _tbP.q[id] = v; _tbRender_(); }
+function _tbCodeSave_(id){
+  if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới cài thưởng.'); return; }
+  var p = _tbProgById_(id); if (!p) return; var d = _tbDraftOf_(p), codes = Object.keys(d);
+  if (codes.length){ p.productCodes = codes; } else delete p.productCodes;
+  delete _tbP.draft[id]; saveBonusPrograms(); _tbRender_();
+  toast(codes.length ? '✓ Đã lưu ' + codes.length + ' mã cho "' + (p.name || '') + '" — thưởng đếm theo MÃ.' : '✓ Đã bỏ mã — "' + (p.name || '') + '" quay lại khớp theo từ khoá tên.');
+}
+function _tbCodeReset_(id){ delete _tbP.draft[id]; _tbRender_(); }
+function _tbProdTabHtml_(){
+  if (!_tbP.list && !_tbP.loading && !_tbP.err) setTimeout(_tbLoadProducts_, 0);
+  var progs = _tbCodeProgs_();
+  var h = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Mỗi nhóm thưởng theo sản phẩm có sẵn <b>gợi ý mã sản phẩm chuẩn</b> (tên khớp từ khoá). <b>Tích / bỏ tích</b> từng mã rồi bấm <b>Lưu mã</b>: thưởng sẽ đếm đúng theo mã đó. Bỏ hết mã = quay lại khớp theo từ khoá tên. ' +
+    '<button class="btn xs" onclick="_tbLoadProducts_(true)">⟳ Tải lại danh sách sản phẩm</button></div>';
+  if (_tbP.loading) return h + '<div style="padding:14px;color:var(--muted)">Đang tải danh sách sản phẩm…</div>';
+  if (_tbP.err) return h + '<div style="color:#b91c1c;padding:8px">⚠ ' + esc(_tbP.err) + ' <button class="btn sm" onclick="_tbLoadProducts_(true)">Thử lại</button></div>';
+  if (!_tbP.list) return h;
+  if (!progs.length) return h + '<div style="padding:14px;color:var(--muted)">Chưa có CT thưởng theo sản phẩm — sang tab 🏆 Chương trình thưởng → 🔄 Đồng bộ theo bảng KT để tạo đủ bộ.</div>';
+  progs.forEach(function(p){
+    var d = _tbDraftOf_(p), sug = _tbSuggest_(p, _tbP.list), sugSet = {}; sug.forEach(function(x){ sugSet[String(x.code).toLowerCase()] = true; });
+    var q = String(_tbP.q[p.id] || '').toLowerCase(), saved = (typeof _bcCodes_ === 'function') ? _bcCodes_(p) : [];
+    var extra = q ? _tbP.list.filter(function(x){ return !sugSet[String(x.code).toLowerCase()] && (String(x.code) + ' ' + String(x.name)).toLowerCase().indexOf(q) !== -1; }).slice(0, 30) : [];
+    var ticked = Object.keys(d).filter(function(c){ return !sugSet[c] && !extra.some(function(x){ return String(x.code).toLowerCase() === c; }); });
+    var row = function(x, tag){ var c = String(x.code).toLowerCase(); return '<label style="display:flex;gap:8px;font-size:12px;padding:2px 0;cursor:pointer"><input type="checkbox" ' + (d[c] ? 'checked ' : '') + 'onchange="_tbCodeTick_(\'' + esc(p.id) + '\',\'' + _tbEnc_(x.code) + '\',this.checked)"><span><b>' + esc(x.name || '(chưa rõ tên)') + '</b> <span style="color:var(--muted)">— mã ' + esc(x.code) + (x.qty != null ? ' · đã bán ' + esc(String(Math.round(x.qty * 10) / 10)) : '') + '</span>' + (tag || '') + '</span></label>'; };
+    h += '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px' + (p.disabled ? ';opacity:.55' : '') + '">' +
+      '<div style="font-weight:700">' + esc(p.name || '') + ' <span style="font-weight:400;color:var(--muted);font-size:12px">— từ khoá tên: ' + esc(_tbKwOf_(p)) + '</span></div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin:3px 0 6px">' + (saved.length ? '✅ Đang đếm theo <b>' + saved.length + ' mã</b> đã lưu' : '⚪ Đang khớp theo <b>từ khoá tên</b> (chưa lưu mã)') + ' · gợi ý ' + sug.length + ' mã · đang tích ' + Object.keys(d).length + '</div>' +
+      '<div style="max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:6px">' +
+      (sug.length ? sug.map(function(x){ return row(x, ' <span style="font-size:10.5px;color:#15803d">gợi ý</span>'); }).join('') : '<div style="font-size:12px;color:var(--muted)">Không thấy sản phẩm nào khớp từ khoá — gõ tìm thêm bên dưới.</div>') +
+      ticked.map(function(c){ var m = _tbP.list.find(function(x){ return String(x.code).toLowerCase() === c; }) || { code: c, name: '' }; return row(m, ' <span style="font-size:10.5px;color:#b45309">thêm tay</span>'); }).join('') +
+      extra.map(function(x){ return row(x, ''); }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" placeholder="🔍 Tìm thêm mã / tên sản phẩm…" value="' + esc(_tbP.q[p.id] || '') + '" onchange="_tbCodeQ_(\'' + esc(p.id) + '\',this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12px;width:230px">' +
+      '<button class="btn sm primary" onclick="_tbCodeSave_(\'' + esc(p.id) + '\')">💾 Lưu mã</button><button class="btn sm secondary" onclick="_tbCodeReset_(\'' + esc(p.id) + '\')">Hoàn tác</button></div></div>';
+  });
   return h;
 }

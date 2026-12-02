@@ -58,6 +58,21 @@ const h2 = els['tb-page'].innerHTML; run("_tbProgSet_('a','ct',true);_tbProgSet_
 ctx.currentUser.role = 'cs'; run("_tbProgSet_('c','on',false)"); ok(run("BONUS_PROGRAMS[2].disabled") !== true, 'không phải admin → không đổi'); ctx.currentUser.role = 'admin';
 // Engine & GAS tôn trọng cờ disabled
 ok(/if \(p\.disabled\) return false;/.test(j12.slice(j12.indexOf('function _bonusProgramApplies_'), j12.indexOf('function _bonusProgramApplies_') + 200)) && /function _csBonusApplies_[^\n]*\n  if \(p\.disabled\) return false;/.test(R('gas_v13.js')), 'engine web + GAS bỏ qua CT disabled');
+// ── BƯỚC C: tab Nhóm sản phẩm ──
+vm.runInContext(fn(R('js/12-fn-rendersalesreporttabe.js'), '_bonusProductQty_') + '\n' + fn(R('js/12-fn-rendersalesreporttabe.js'), '_bpNormalize_'), ctx);
+const prods = [{ code: 'M1', name: 'NHẪN TỲ HƯU THIÊN LỘC MOON', qty: 9 }, { code: 'M2', name: 'LẮC TỲ HƯU THIÊN LỘC MOON NGỌC LAM', qty: 3 }, { code: 'A1', name: 'NHẪN TỲ HƯU THIÊN LỘC AQUA', qty: 4 }, { code: 'T1', name: 'TRANG SỨC NHẪN TOUR TRƠN CAO CẤP', qty: 2 }, { code: 'V1', name: 'VÒNG CHUỖI', qty: 5 }];
+ctx.PL = prods; ctx.PS2 = [P({ id: 'moon', name: 'Tỳ Hưu Thiên Lộc Moon', product: 'tỳ hưu thiên lộc+moon', excludeProduct: 'ngọc lam', bonusAmount: 10000 }), P({ id: 't21', name: 'Tourmaline cao cấp — đơn từ 21tr500', revenue: { enabled: true, scope: 'order', min: 21.5e6, max: '' }, bonusAmount: 100000 })];
+run('BONUS_PROGRAMS = PS2; _tbP.list = PL; _tbP.draft = {}');
+ok(J("_tbSuggest_(BONUS_PROGRAMS[0], PL).map(function(x){return x.code})").join() === 'M1', 'gợi ý Moon: chỉ M1 (loại M2 chất liệu ngọc lam)');
+ok(J("_tbSuggest_(BONUS_PROGRAMS[1], PL).map(function(x){return x.code})").join() === 'T1', 'gợi ý Tourmaline cao cấp: chỉ nhẫn tour trơn cao cấp (T1)');
+ok(J("_tbCodeProgs_().map(function(p){return p.id})").join() === 'moon,t21', 'nhóm theo SP: CT có từ khoá + Tourmaline cao cấp');
+ok(J("Object.keys(_tbDraftOf_(BONUS_PROGRAMS[0]))").join() === 'm1', 'chưa lưu mã → mặc định tích sẵn các mã gợi ý');
+run("_tbCodeTick_('moon', encodeURIComponent('V1'), true)"); run("_tbCodeTick_('moon', encodeURIComponent('M1'), false)");
+ok(J("Object.keys(_tbDraftOf_(BONUS_PROGRAMS[0]))").join() === 'v1', 'tích thêm V1, bỏ M1 trong bản nháp');
+run("_tbCodeSave_('moon')"); ok(J("BONUS_PROGRAMS[0].productCodes").join() === 'v1', 'Lưu mã → p.productCodes = [v1]');
+run("_tbCodeTick_('moon', encodeURIComponent('V1'), false)"); run("_tbCodeSave_('moon')"); ok(run("BONUS_PROGRAMS[0].productCodes") === undefined, 'bỏ hết mã → xoá productCodes (quay về từ khoá tên)');
+run("_tb.tab='prod'; _tbRender_()"); const h4 = els['tb-page'].innerHTML; ok(/Nhóm sản phẩm/.test(h4) && /gợi ý/.test(h4) && /Lưu mã/.test(h4), 'tab Nhóm sản phẩm hiện gợi ý + nút Lưu mã');
+ctx.currentUser.role = 'cs'; run("_tbCodeTick_('t21', encodeURIComponent('T1'), true)"); run("_tbCodeSave_('t21')"); ok(run("BONUS_PROGRAMS[1].productCodes") === undefined, 'không phải admin → không lưu mã'); ctx.currentUser.role = 'admin';
 // MUTATION: Thử việc ghi nhầm sang chính thức → phải đỏ
 const bad = j13.replace("if (m.stage === 'tv'){ var l = [{ from: '', channel: 'probation' }];", "if (m.stage === 'tv'){ var l = [{ from: '', channel: 'online' }];");
 const c2 = Object.assign({}, ctx, { SALE_CHANNELS: {}, SALE_CHANNEL_PERIODS: {} }); vm.createContext(c2);
