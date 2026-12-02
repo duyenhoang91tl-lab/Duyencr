@@ -56,11 +56,14 @@ function _csBonusApplies_(p, dateStr, channel, startYmd) {
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = p.audience || {};
-  if (aud.online || aud.offline) {
+  if (aud.online || aud.offline || aud.probation) {
     if (!channel) return false;
-    if (channel === 'online' && !aud.online) return false;
-    if (channel === 'offline' && !aud.offline) return false;
-    if (channel === 'probation') return false;
+    // Sale thu viec chi nhan CT da tich o "Sale Thu viec" (khop _bonusProgramApplies_ o web, Duyen 02/12/2026)
+    if (channel === 'probation') { if (!aud.probation) return false; }
+    else {
+      if (channel === 'online' && !aud.online) return false;
+      if (channel === 'offline' && !aud.offline) return false;
+    }
   }
   if (p.probationDay && p.probationDay.enabled) {
     if (!startYmd) return false;
@@ -196,9 +199,13 @@ function _bcIsVongProgram_(p){
 }
 // CT "Tourmaline cao cấp": đơn phải CÓ nhẫn Tourmaline (Duyên 2026-10-10). Field p.requireProduct (nếu đã đặt) thắng.
 function _bcRequireKw_(p){
-  if (p.requireProduct !== undefined && p.requireProduct !== null) return String(p.requireProduct).trim();
+  var rp = (p.requireProduct !== undefined && p.requireProduct !== null) ? String(p.requireProduct).trim() : null;
+  if (rp) return rp;
   var nm = String(p.name||'').normalize('NFC');
+  // 02/12/2026 (đơn 354T11 không có Tourmaline vẫn nhận T21): CT lưu qua form luôn có requireProduct = '' (chuỗi rỗng, KHÔNG phải undefined) nên nhánh dự phòng theo tên CT
+  // không bao giờ chạy → CT \"Tourmaline cao cấp\" chấm theo giá trị đơn cho MỌI đơn. Nay ô rỗng cũng dùng dự phòng 'nhẫn tour' (ô có chữ vẫn thắng).
   if (/tourmaline cao cấp/i.test(nm)) return 'nhẫn tour';
+  if (rp !== null) return '';
   return /vòng/i.test(nm) ? 'vòng' : '';
 }
 // GỘP ĐƠN GHÉP KHI XÉT THƯỞNG "THEO ĐƠN" (Duyên 2026-11-04): 2 đơn gốc CÙNG KHÁCH (cùng SĐT) + CÙNG BỘ SALE mà ghi chú Pos của 1 đơn trỏ tới mã đơn kia
@@ -259,6 +266,30 @@ function _bcMergeGhepBills_(list, okFn){
 }
 // ═══════════ HẾT BONUS CORE ═══════════
 
+// Port js/12 _bonusCodeTokens_ + _bonusDedupeOrders_ (sua 1 noi phai sua ca 2): don khong co ma trong ghi chu thi giu nguyen.
+function _csCodeTokens_(note) {
+  var t = {}, up = String(note == null ? '' : note).normalize('NFC').toUpperCase(), re = /(^|[^A-Z0-9])((?:NG)?\d{1,5}T\d{1,2})(?:\/\d{2,4})?(?![A-Z0-9])/g, m;
+  while ((m = re.exec(up))) { t[m[2]] = true; }
+  return t;
+}
+function _csDedupeMine_(list) {
+  list = list || [];
+  var keyOf = function(o) {
+    var codes = Object.keys(_csCodeTokens_(o && o.ghiChu)).sort();
+    if (!codes.length) return '';
+    var sale = String((o && o.saleBan) || '').toLowerCase().split(/[,;\s]+/).filter(Boolean).sort().join(',');
+    return codes.join('+') + '|' + String((o && o.date) || '') + '|' + sale;
+  };
+  var keep = {}, any = false;
+  list.forEach(function(o, i) {
+    var k = keyOf(o); if (!k) return;
+    if (keep[k] === undefined) { keep[k] = i; return; }
+    any = true;
+    if ((Number(o.giaTri) || 0) > (Number(list[keep[k]].giaTri) || 0)) keep[k] = i;
+  });
+  if (!any) return list;
+  return list.filter(function(o, i) { var k = keyOf(o); return !k || keep[k] === i; });
+}
 function buildCsStats_(cs, dateFrom, dateTo) {
   cs = String(cs || '').trim();
   if (!cs) return { ok: false, error: 'Thiếu tên CS.' };
@@ -359,6 +390,7 @@ function buildCsStats_(cs, dateFrom, dateTo) {
   });
   var commA = revA * rateA / 100, commB = revB * rateB / 100;
 
+  mine = _csDedupeMine_(mine);   // 1 don nhieu ban sao (cung bo ma ghi chu + ngay Base + bo sale) -> 1 dong, giu gia tri lon nhat (port js/12 _bonusDedupeOrders_; Duyen 2026-12-02)
   // 5) Thuong (port _computeBonusData_ cho 1 sale)
   var startYmd = (user && user.startDate) ? String(user.startDate) : '';
   var bonusItems = [], bonusTotal = 0;
@@ -430,7 +462,7 @@ function buildCsStats_(cs, dateFrom, dateTo) {
         } else {
           okP = _csRequireProductOk_(p, o.sanPham);
           var rk = _bcRequireKw_(p);
-          if (rk && p.requireProduct === undefined) okP = _csRequireProductOk_({ requireProduct: rk }, o.sanPham);
+          if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _csRequireProductOk_({ requireProduct: rk }, o.sanPham);   // o rong cung dung khoa du phong (Tourmaline cao cap -> 'nhẫn tour')
           if (minSP > 0) { okP = okP && o.info.nProducts >= minSP; dtl += ' — ' + o.info.nProducts + ' sản phẩm'; }
         }
         if (okP && (mn === null || measured >= mn) && (mx === null || measured <= mx)) {
@@ -439,15 +471,16 @@ function buildCsStats_(cs, dateFrom, dateTo) {
         }
       }
     });
-    extraSp.forEach(function(ex) {
-      var nx = o.nSales > 1 ? o.nSales : 1, px = Math.round(ex.amount / nx);
-      bonusTotal += px;
-      bonusItems.push({ date: o.date, scope: 'Theo sản phẩm', program: ex.program.name, amount: px, detail: ex.detail + (nx > 1 ? ' — thưởng ' + _csMoney_(ex.amount) + ' chia đều ' + nx + ' sale' : '') });
-    });
-    if (best) {
-      var n = o.nSales > 1 ? o.nSales : 1, part = Math.round(best.amount / n); // chia deu cho sale tham gia
+    // QUY TAC (Duyen 2026-12-02, port js/12 _computeBonusData_): 1 BILL chi ap dung DUNG 1 chuong trinh thuong = muc CAO NHAT trong moi CT dat (theo don lan theo san pham), khong cong don; hoa muc -> uu tien theo don.
+    var cands = [];
+    if (best) cands.push({ ex: best, scope: 'Theo đơn' });
+    extraSp.forEach(function(ex) { cands.push({ ex: ex, scope: 'Theo sản phẩm' }); });
+    var pick = null;
+    cands.forEach(function(c) { if (!pick || c.ex.amount > pick.ex.amount) pick = c; });
+    if (pick) {
+      var n = o.nSales > 1 ? o.nSales : 1, pex = pick.ex, part = Math.round(pex.amount / n); // chia deu cho sale tham gia
       bonusTotal += part;
-      bonusItems.push({ date: o.date, scope: 'Theo đơn', program: best.program.name, amount: part, detail: best.detail + (o.ghepSoDon > 1 ? ' — GỘP ' + o.ghepSoDon + ' đơn ghép (' + (o.ghepMaDon || []).join(' + ') + ')' : '') + (n > 1 ? ' — thưởng ' + _csMoney_(best.amount) + ' chia đều ' + n + ' sale' : '') });
+      bonusItems.push({ date: o.date, scope: pick.scope, program: pex.program.name, amount: part, detail: pex.detail + (pick.scope === 'Theo đơn' && o.ghepSoDon > 1 ? ' — GỘP ' + o.ghepSoDon + ' đơn ghép (' + (o.ghepMaDon || []).join(' + ') + ')' : '') + (n > 1 ? ' — thưởng ' + _csMoney_(pex.amount) + ' chia đều ' + n + ' sale' : '') });
     }
   });
   bonusItems.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });

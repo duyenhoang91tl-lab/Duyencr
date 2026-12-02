@@ -27,15 +27,15 @@ function _bonusProgramApplies_(p, dateStr, channel, saleName){
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = (p.sources && p.sources.length) ? {} : (p.audience || {});   // CT theo NGUỒN áp dụng chung Online + Offline (bỏ qua ô đối tượng)
-  if (aud.online || aud.offline){
-    if (!channel) return false; // sale chưa được phân loại Online/Offline -> CT có giới hạn đối tượng chưa áp dụng
-    if (channel === 'online' && !aud.online) return false;
-    if (channel === 'offline' && !aud.offline) return false;
-    // CT giới hạn Online/Offline là CT dành cho Sale CHÍNH THỨC — Sale đang ở trạng thái "Thử
-    // việc (TV)" (channel==='probation') không tự động được tính, dù audience không tích rõ cả
-    // 2 ô online/offline để loại riêng mục này. Thưởng cho Sale thử việc dùng cơ chế riêng
-    // ("Giới hạn theo ngày thử việc" bên dưới), không lẫn vào CT chính thức.
-    if (channel === 'probation') return false;
+  if (aud.online || aud.offline || aud.probation){
+    if (!channel) return false; // sale chưa được phân loại -> CT có giới hạn đối tượng chưa áp dụng
+    // Sale Thử việc (channel==='probation') CHỈ nhận CT đã tích ô "Sale Thử việc" (Duyên 02/12: bảng thưởng Sale thử việc của KT cũng có Tỳ Hưu Moon/Tourmaline/Aquamarine + Tourmaline cao cấp);
+    // CT tích Online/Offline mà KHÔNG tích Thử việc vẫn KHÔNG áp dụng cho Sale thử việc như cũ. Thưởng GĐ1/GĐ2 thử việc dùng "Giới hạn theo ngày thử việc" bên dưới.
+    if (channel === 'probation'){ if (!aud.probation) return false; }
+    else {
+      if (channel === 'online' && !aud.online) return false;
+      if (channel === 'offline' && !aud.offline) return false;
+    }
   }
   // Giới hạn theo "ngày thứ mấy kể từ Ngày bắt đầu" của TỪNG Sale (VD chương trình thử việc:
   // Giai đoạn 1 = ngày 1-3, Giai đoạn 2 = từ ngày 4). "Ngày bắt đầu" đặt riêng từng Sale ở
@@ -251,6 +251,27 @@ function _bonusMergeGhep_(orders){
   });
   return out;
 }
+// GỘP BẢN SAO CỦA CÙNG 1 ĐƠN (Duyên 02/12/2026, đơn 417T11/2026 bị tính thưởng 4 lần cho mỗi Sale): nhiều dòng đơn cùng MÃ BỘ ĐẾM (bộ mã trong ghi chú) + cùng bộ Sale + cùng ngày lên đơn
+// = MỘT bill; giữ đúng 1 dòng (dòng có giá trị đơn lớn nhất, hoà thì dòng đầu) để số đơn/ngày, doanh thu ngày và thưởng theo đơn/sản phẩm không bị nhân theo số bản sao.
+// Đơn không có mã bộ đếm trong ghi chú → giữ nguyên (không đoán).
+function _bonusDedupeOrders_(orders){
+  orders = orders || [];
+  var keyOf = function(o){
+    var codes = Object.keys(_bonusCodeTokens_(o && o.ghiChu)).sort();
+    if (!codes.length) return '';
+    var sale = String((o && o.saleBan) || '').toLowerCase().split(/[,;\s]+/).filter(Boolean).sort().join(',');
+    return codes.join('+') + '|' + String((o && o.baseNgayTao) || _ddmmyyyyToYmd_(o && o.ngayTao) || '') + '|' + sale;
+  };
+  var keep = {}, any = false;
+  orders.forEach(function(o, i){
+    var k = keyOf(o); if (!k) return;
+    if (keep[k] === undefined) { keep[k] = i; return; }
+    any = true;
+    if ((Number(o.giaTriDon) || 0) > (Number(orders[keep[k]].giaTriDon) || 0)) keep[k] = i;
+  });
+  if (!any) return orders;
+  return orders.filter(function(o, i){ var k = keyOf(o); return !k || keep[k] === i; });
+}
 function _computeBonusData_(orders){
   // THÁNG THEO MÃ ĐƠN (Duyên 2026-11-04): 563T10 = tháng 10, 563T9 = tháng 9, 563T11 = tháng 11 → đơn quy ước tháng nào chỉ được thưởng ở tháng đó.
   // NGUYÊN NHÂN GỐC: thưởng chỉ lọc theo ngày lên Base nên đơn mã tháng trước (VD "14K NG5T09 + 248T09/2026", Base 05/10) vẫn được thưởng tháng 10.
@@ -263,6 +284,7 @@ function _computeBonusData_(orders){
     return !(m && d) || parseInt(m[1],10) === parseInt(d[1],10);
   }
   orders = (orders||[]).filter(_bonusCodeMonthOk_);   // đơn mã tháng khác ngày lên đơn → không thưởng tháng này
+  orders = _bonusDedupeOrders_(orders);   // 1 đơn nhiều bản sao → 1 dòng (không nhân thưởng)
   orders = _bonusMergeGhep_(orders || []);   // gộp đơn NG "ghép/ship cùng đơn" thành 1 bill trước khi chấm thưởng
   var bySale = {};
   function ensure(name){ if (!bySale[name]) bySale[name] = {total:0, items:[]}; return bySale[name]; }
@@ -386,7 +408,7 @@ function _computeBonusData_(orders){
           } else {
             okP = _bonusRequireProductOk_(p, o.sanPham);
             var rk = _bcRequireKw_(p);
-            if (rk && p.requireProduct === undefined) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);
+            if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);   // ô rỗng cũng dùng khoá dự phòng (Tourmaline cao cấp → 'nhẫn tour')
             if (minSP > 0){ okP = okP && binfo.nProducts >= minSP; dtl += ' — '+binfo.nProducts+' sản phẩm'; }
             // CT "Tourmaline cao cấp": KT xét mốc theo GIÁ NIÊM YẾT trước giảm (cột T "Đơn giá" × SL của sheet dữ liệu đơn; đơn 1301T10 nhẫn 31,5tr giảm 5% còn 29,925tr vẫn được T31).
             if (_bonusIsTourCaoCap_(p, o) && Number(o.giaTriTruocGiam) > measured){ measured = Number(o.giaTriTruocGiam); dtl = 'Giá niêm yết trước giảm '+_srMoney(measured)+' (đơn sau giảm '+_srMoney(giaTri)+')'; }
@@ -397,16 +419,21 @@ function _computeBonusData_(orders){
           }
         }
       });
-      extra.forEach(function(ex){
-        var recX = ensure(name), partX = Math.round(ex.amount / nParts);
-        recX.total += partX;
-        recX.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:partX, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||'')});
-      });
-      if (best){
-        var rec = ensure(name);
-        var part = Math.round(best.amount / nParts); // chia đều cho các sale tham gia
+      // QUY TẮC (Duyên 02/12/2026): 1 BILL chỉ áp dụng ĐÚNG 1 chương trình thưởng — lấy chương trình có mức thưởng CAO NHẤT trong mọi chương trình đạt
+      // (cả \"theo đơn\" lẫn \"theo sản phẩm\"); không cộng dồn. Hoà mức → ưu tiên chương trình theo đơn.
+      var cands = [];
+      if (best) cands.push({ex:best, scope:'Theo đơn'});
+      extra.forEach(function(ex){ cands.push({ex:ex, scope:'Theo sản phẩm'}); });
+      var pick = null;
+      cands.forEach(function(c){ if (!pick || c.ex.amount > pick.ex.amount) pick = c; });
+      if (pick){
+        var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;
-        rec.items.push({date:dateStr, scope:'Theo đơn', program:best.program.name, amount:part, detail:best.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(best.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts, vongRev:binfo.vongRev});
+        if (pick.scope === 'Theo đơn'){
+          rec.items.push({date:dateStr, scope:'Theo đơn', program:ex.program.name, amount:part, detail:ex.detail+(o.ghepSoDon>1 ? ' — GỘP '+o.ghepSoDon+' đơn ghép ('+(o.ghepMaDon||[]).join(' + ')+')' : '')+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts, vongRev:binfo.vongRev});
+        } else {
+          rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, nSP:binfo.nProducts});
+        }
       }
     });
   });
@@ -843,6 +870,29 @@ function _srGProbationHints_(g, orders){
   });
   return out;
 }
+// CHẨN ĐOÁN G (Duyên 02/12/2026: "tiền thưởng vẫn cao, 1 đơn tính mấy lần"): (1) mã phiên bản code đang chạy — trên điện thoại không Ctrl+F5 được nên cần nhìn thấy bản nào đang chạy;
+// (2) liệt kê mã bộ đếm có >1 lượt thưởng "Theo đơn/Theo sản phẩm" cho CÙNG 1 sale (đúng luật 1 bill 1 CT thì không bao giờ xảy ra) kèm số dòng trùng mã trong dữ liệu đưa vào.
+var _BONUS_BUILD_ = '20261202d';
+function _srGDiagHtml_(g, orders){
+  var seen = {}, dup = [];
+  [g.tv, g.ct].forEach(function(grp){ (grp && grp.rows || []).forEach(function(r){ (r.items || []).forEach(function(it){
+    if (!it.counter || (it.scope !== 'Theo đơn' && it.scope !== 'Theo sản phẩm')) return;
+    var k = r.name + '|' + it.counter;
+    (seen[k] || (seen[k] = [])).push(it);
+  }); }); });
+  Object.keys(seen).forEach(function(k){ if (seen[k].length > 1) dup.push({ k: k, items: seen[k] }); });
+  var copies = {};
+  (orders || []).forEach(function(o){ var c = _bcCounterOf_(o.ghiChu); if (c) copies[c] = (copies[c] || 0) + 1; });
+  var st = 'font-size:11px;color:var(--muted);margin-top:6px';
+  var h = '<div style="' + st + '">🔖 Bản tính thưởng: <b>' + _BONUS_BUILD_ + '</b> · đơn đưa vào: <b>' + fmt((orders || []).length) + '</b></div>';
+  if (!dup.length) return h + '<div style="' + st + '">✅ Không có mã đơn nào nhận nhiều lượt thưởng "theo đơn/sản phẩm" cho cùng 1 sale.</div>';
+  h += '<div style="font-size:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px 12px;margin-top:8px"><b>⚠ ' + dup.length + ' đơn nhận nhiều lượt thưởng cho cùng 1 sale</b> (chụp màn hình này gửi người hỗ trợ):<br>';
+  dup.slice(0, 15).forEach(function(d){
+    var cnt = copies[d.items[0].counter] || 0;
+    h += '• ' + esc(d.k.replace('|', ' — ')) + ': ' + d.items.length + ' lượt (' + esc(d.items.map(function(it){ return it.program + ' ' + _srMoney(it.amount); }).join(' + ')) + '), ' + cnt + ' dòng trong dữ liệu<br>';
+  });
+  return h + (dup.length > 15 ? '… và ' + (dup.length - 15) + ' đơn khác' : '') + '</div>';
+}
 function _srRenderG_(d){
   if (!d) return _srNoDataHtml_();
   if (d.error) return '<div style="color:#dc2626;text-align:center;padding:30px">Lỗi: '+esc(d.error)+'</div>';
@@ -907,6 +957,7 @@ function _srRenderG_(d){
   html += '</tbody></table>';
   var _tm = _srState.gTiming || {};   // dòng đo thời gian: biết bước nào chậm khi không mở được F12 (js/11 ghi tải/xử lý; đây ghi tính thưởng)
   html += '<div id="sr-g-timing" style="font-size:11px;color:var(--muted);margin-top:8px">⏱ '+(_tm.fetchMs != null ? 'tải dữ liệu '+(_tm.fetchMs/1000).toFixed(1)+'s · xử lý '+((_tm.prepMs||0)/1000).toFixed(1)+'s · ' : '')+'tính thưởng '+(_msB/1000).toFixed(1)+'s'+(_srGMemo_ && _srGMemo_.hit ? ' (dùng lại kết quả đã tính)' : '')+' · '+fmt((d.orders||[]).length)+' đơn</div>';
+  try { html += _srGDiagHtml_(g, d.orders || []); } catch (eDg) {}   // chẩn đoán không bao giờ làm hỏng báo cáo
   html += '<div class="guide-text" style="font-size:11px;color:var(--muted);margin-top:6px">"SL ước tính" ở chương trình theo sản phẩm là ước lượng từ ô mô tả sản phẩm — nên đối chiếu lại bằng file CSV trước khi chi nếu số tiền lớn. Sale chưa phân loại Online/Offline/Thử việc chỉ nhận được các chương trình không giới hạn đối tượng. Sale Thử việc chưa đặt "Ngày bắt đầu" (👤 Quản lý tài khoản) sẽ không nhận các chương trình theo ngày thử việc.</div>';
   return html;
 }
@@ -1408,7 +1459,7 @@ function _renderBonusProgramsModal(){
       '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Tạo sẵn các chương trình đúng bảng \'Thưởng online\' (áp dụng cho MỌI Sale chính thức, không riêng Sale online — Google Sheet Duyên gửi 2026-10) — bạn chỉ cần kiểm tra lại rồi Lưu">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
     html += '<table class="dash-table" style="margin-top:10px"><thead><tr><th>Chương trình</th><th>Từ — đến</th><th>Đối tượng</th><th>Cơ chế</th><th></th></tr></thead><tbody>';
     BONUS_PROGRAMS.forEach(function(p){
-      var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : 'Tất cả'));
+      var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : ((p.audience && p.audience.probation) ? 'Thử việc' : 'Tất cả'))); if (p.audience && p.audience.probation && (p.audience.online || p.audience.offline)) aud += ' + Thử việc';
       var mech = [];
       if (p.product) mech.push('Sản phẩm ('+esc(p.product)+')');
       if (p.prodRules && p.prodRules.enabled && (p.prodRules.items||[]).length) mech.push('Thưởng theo sản phẩm ('+p.prodRules.items.length+' mã)');
@@ -1456,7 +1507,8 @@ function _bpEditFormHtml_(p){
 
     '<div class="form-label">3. Đối tượng áp dụng (không tích ô nào = áp dụng cho mọi Sale)</div>'+
     '<div style="margin-bottom:10px"><label style="margin-right:16px"><input type="checkbox" '+(p.audience.online?'checked':'')+' onchange="_bpDraft.audience.online=this.checked"> Sale Online</label>'+
-    '<label><input type="checkbox" '+(p.audience.offline?'checked':'')+' onchange="_bpDraft.audience.offline=this.checked"> Sale Offline</label></div>'+
+    '<label style="margin-right:16px"><input type="checkbox" '+(p.audience.offline?'checked':'')+' onchange="_bpDraft.audience.offline=this.checked"> Sale Offline</label>'+
+    '<label><input type="checkbox" '+(p.audience.probation?'checked':'')+' onchange="_bpDraft.audience.probation=this.checked"> Sale Thử việc</label></div>'+
 
     '<div class="form-label">4. Sản phẩm áp dụng (từ khoá, cách nhau dấu phẩy — bỏ trống = mọi sản phẩm; nếu điền, thưởng sẽ NHÂN theo số lượng sản phẩm khớp bán được)</div>'+
     '<input type="text" value="'+esc(p.product)+'" oninput="_bpDraft.product=this.value" style="width:100%;margin-bottom:10px" placeholder="VD: Tỳ hưu, Tourmaline">'+

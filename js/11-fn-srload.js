@@ -1,5 +1,15 @@
 // useCache===true CHI cho duong XEM (bam Loc/doi bao cao: _srApply, _srSetSub) -> duoc dung bo nho dem 60s cua _srFetch (js/10).
 // Moi duong GHI (luu/xoa chia tay, doi cong tat, chot thang...) goi _srLoad() KHONG tham so => xoa cache va lay so moi, nen khong bao gio thay so cu sau khi vua sua.
+// Chữ "Đang tải…" tĩnh khiến người dùng tưởng đã treo (G/B lần đầu trong ngày có thể 1–2 phút): hiện số giây đã chờ; tự dừng khi loading=false.
+var _srTk_ = 0, _srTk0_ = 0;
+function _srLoadTicker_(){
+  _srTk0_ = Date.now(); if (_srTk_) return;
+  _srTk_ = setInterval(function(){
+    if (!_srState.loading){ clearInterval(_srTk_); _srTk_ = 0; return; }
+    var s = Math.round((Date.now() - _srTk0_) / 1000), m = 'Đang tải… ' + s + ' giây' + (s >= 20 ? ' — báo cáo lớn, lần đầu có thể mất 1–2 phút, vui lòng chờ' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('.rf-loading'), function(e){ e.textContent = m; });
+  }, 1000);
+}
 async function _srLoadInner_(useCache){
   var UC = (useCache === true);
   if (!UC && typeof _srCacheClear_ === 'function') _srCacheClear_();
@@ -15,7 +25,7 @@ async function _srLoadInner_(useCache){
     _hLoadChot_();
     return;
   }
-  _srState.loading = true;
+  _srState.loading = true; _srLoadTicker_();
   renderSalesReportTab();
   if (_srState.sub === 'A'){
     _srState.dataA = await _srFetch('salesReportA', {

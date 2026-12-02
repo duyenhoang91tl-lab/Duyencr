@@ -22,6 +22,7 @@ function run(menuSrc, indexSrc){
   const kt = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, ['ninhnga99', null, null, null, null, null, null, null, '1T10/2026', 'FB', 1000000], ['ninhnga99', null, null, null, null, null, null, null, '2T10/2026', 'FB', 500000]] }]);
   admin = false; ctx.openKtRecon_(); assert.ok(logs.some(l => /admin/.test(l)), 'khong phai admin phai bi chan'); admin = true;
   ctx.openKtRecon_(); assert.ok(els['kt-modal'], 'phai dung hop thoai');
+  { const h0 = els['kt-modal'].innerHTML; assert.ok(/_ktDownloadBonus_\(\)/.test(h0) && /id="kt-from"/.test(h0) && !/_ktRun_\(\)/.test(h0) && !/_ktDownload_\(\)/.test(h0), 'chua up file KT: van co nut thuong + o ngay, khong co nut doi soat'); }
   ctx._ktState.kt = kt; ctx._ktState.dateFrom = '2026-10-01'; ctx._ktState.dateTo = '2026-10-31'; ctx._ktState.fileName = 'f.xlsx';
   return ctx.XLSX && (async () => {
     await ctx._ktRun_();
@@ -31,7 +32,7 @@ function run(menuSrc, indexSrc){
     assert.ok(/coi là đúng/.test(els['kt-modal'].innerHTML) && !/CRM thiếu/.test(els['kt-modal'].innerHTML) && /Tải Excel/.test(els['kt-modal'].innerHTML));
     await ctx._ktDownloadBonus_(); assert.ok(bonusFetch && bonusFetch.sale === '' && bonusFetch.dateTo === '2026-10-31+30', 'thuong keo Pos dai hon, khong loc sale');
     assert.ok(written && /^Thuong_Sale_2026-10-01_2026-10-31\.xlsx$/.test(written[1]) && written[0].s.indexOf('Thưởng chi tiết') >= 0 && written[0].s.indexOf('Thưởng Online') < 0); written = null;
-    ctx._ktDownload_(); assert.ok(written && /^DoiSoat_KeToan_2026-10-01_2026-10-31\.xlsx$/.test(written[1])); assert.strictEqual(written[0].s.length, 10);
+    ctx._ktDownload_(); assert.ok(written && /^DoiSoat_KeToan_2026-10-01_2026-10-31\.xlsx$/.test(written[1])); assert.strictEqual(written[0].s.length, 11);   // +sheet 'Dòng CRM nhiều dòng' (02/12); 11 sheet cu - sheet 'CRM thieu' (don KT co them coi la dung)
     assert.ok(/openKtRecon_\(\)/.test(menuSrc) && /_ktAllowed_/.test(menuSrc), 'nut menu phai co trong js/13');
     ['js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/104-kt-recon-ui.js', 'js/105-kt-bonus-sheets.js'].forEach(f => assert.ok(indexSrc.indexOf(f) > 0, 'index.html thieu ' + f));
     assert.ok(indexSrc.indexOf('js/61-recon-export.js') < indexSrc.indexOf('js/104-kt-recon-ui.js'), '104 phai nap sau 61');

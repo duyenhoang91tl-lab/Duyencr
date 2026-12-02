@@ -72,6 +72,13 @@ function suite(ctx){
   assert.strictEqual(r.tot.mpRows, 1); assert.strictEqual(r.tot.cancelValue, 100000);
   // theo sale: chia deu theo the; KT tinh lai phai bang dung o TONG ke toan ghi san (a1 1500000? khong - gia lap khong dung tong that, chi kiem co du lieu)
   const a1 = r.bySale.find(x => x.sale === 'a1'); assert.ok(a1 && a1.crmReport === 123 && a1.ktChot === 1500000);
+  // Don KT CO THEM ma CRM khong co (5T10 a1 700000 + M444 b2 800000) -> tu coi la DUNG (Duyen 02/12): tach rieng, chenh bo phan nay (khong tinh loi)
+  assert.strictEqual(r.tot.ktExtraValue, 1500000, 'tong KT co them');
+  assert.strictEqual(r.tot.diffAdj, r.tot.diff - 1500000, 'chenh tong sau khi bo KT co them');
+  const b2 = r.bySale.find(x => x.sale === 'b2');
+  assert.strictEqual(a1.ktExtra, 700000); assert.strictEqual(b2.ktExtra, 800000);
+  r.bySale.forEach(x => assert.strictEqual(x.diffAdj, Math.round((x.ktRecalc - x.ktExtra - x.crmPos) * 100) / 100, 'diffAdj tung sale = KT tinh lai - KT co them - CRM'));
+  assert.ok(/coi là ĐÚNG/.test(r.rows.find(x => x.key === '5T10').why), 'ly do dong KT co them ghi ro coi la dung');
   const both = ctx.ktReconcile_(ctx.ktParseWorkbook_([sheets[0]]), [], []);       // chi co so chot, CRM rong
   assert.strictEqual(both.cnt.chiKT, both.rows.length);
   return true;
@@ -84,6 +91,8 @@ const muts = [
   ['khong gop theo ma (ghi de thay vi cong)', s => s.replace('g.value += Number(it.value) || 0;', 'g.value = Number(it.value) || 0;')],
   ['khong bo nam khoi khoa', s => s.replace("return String(c).replace(/\\/\\d{2,4}$/, '');", 'return String(c);')],
   ['sai so cho phep qua rong', s => s.replace('var KT_TOL_ = 1;', 'var KT_TOL_ = 1e9;')],
+  ['khong tach KT co them theo sale', s => s.replace('ktR2_(sExtra[k].value)', '0')],
+  ['chenh tong khong tru KT co them', s => s.replace('tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);', 'tot.diffAdj = tot.diff;')],
   ['so voi gia bao cao thay vi gia Pos goc', s => s.replace('(o.giaTriPos != null) ? Number(o.giaTriPos) : Number(o.giaTriSauGiam)', 'Number(o.giaTriSauGiam)')],
 ];
 let bad = 0;
