@@ -870,6 +870,29 @@ function _srGProbationHints_(g, orders){
   });
   return out;
 }
+// CHẨN ĐOÁN G (Duyên 02/12/2026: "tiền thưởng vẫn cao, 1 đơn tính mấy lần"): (1) mã phiên bản code đang chạy — trên điện thoại không Ctrl+F5 được nên cần nhìn thấy bản nào đang chạy;
+// (2) liệt kê mã bộ đếm có >1 lượt thưởng "Theo đơn/Theo sản phẩm" cho CÙNG 1 sale (đúng luật 1 bill 1 CT thì không bao giờ xảy ra) kèm số dòng trùng mã trong dữ liệu đưa vào.
+var _BONUS_BUILD_ = '20261202d';
+function _srGDiagHtml_(g, orders){
+  var seen = {}, dup = [];
+  [g.tv, g.ct].forEach(function(grp){ (grp && grp.rows || []).forEach(function(r){ (r.items || []).forEach(function(it){
+    if (!it.counter || (it.scope !== 'Theo đơn' && it.scope !== 'Theo sản phẩm')) return;
+    var k = r.name + '|' + it.counter;
+    (seen[k] || (seen[k] = [])).push(it);
+  }); }); });
+  Object.keys(seen).forEach(function(k){ if (seen[k].length > 1) dup.push({ k: k, items: seen[k] }); });
+  var copies = {};
+  (orders || []).forEach(function(o){ var c = _bcCounterOf_(o.ghiChu); if (c) copies[c] = (copies[c] || 0) + 1; });
+  var st = 'font-size:11px;color:var(--muted);margin-top:6px';
+  var h = '<div style="' + st + '">🔖 Bản tính thưởng: <b>' + _BONUS_BUILD_ + '</b> · đơn đưa vào: <b>' + fmt((orders || []).length) + '</b></div>';
+  if (!dup.length) return h + '<div style="' + st + '">✅ Không có mã đơn nào nhận nhiều lượt thưởng "theo đơn/sản phẩm" cho cùng 1 sale.</div>';
+  h += '<div style="font-size:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px 12px;margin-top:8px"><b>⚠ ' + dup.length + ' đơn nhận nhiều lượt thưởng cho cùng 1 sale</b> (chụp màn hình này gửi người hỗ trợ):<br>';
+  dup.slice(0, 15).forEach(function(d){
+    var cnt = copies[d.items[0].counter] || 0;
+    h += '• ' + esc(d.k.replace('|', ' — ')) + ': ' + d.items.length + ' lượt (' + esc(d.items.map(function(it){ return it.program + ' ' + _srMoney(it.amount); }).join(' + ')) + '), ' + cnt + ' dòng trong dữ liệu<br>';
+  });
+  return h + (dup.length > 15 ? '… và ' + (dup.length - 15) + ' đơn khác' : '') + '</div>';
+}
 function _srRenderG_(d){
   if (!d) return _srNoDataHtml_();
   if (d.error) return '<div style="color:#dc2626;text-align:center;padding:30px">Lỗi: '+esc(d.error)+'</div>';
@@ -934,6 +957,7 @@ function _srRenderG_(d){
   html += '</tbody></table>';
   var _tm = _srState.gTiming || {};   // dòng đo thời gian: biết bước nào chậm khi không mở được F12 (js/11 ghi tải/xử lý; đây ghi tính thưởng)
   html += '<div id="sr-g-timing" style="font-size:11px;color:var(--muted);margin-top:8px">⏱ '+(_tm.fetchMs != null ? 'tải dữ liệu '+(_tm.fetchMs/1000).toFixed(1)+'s · xử lý '+((_tm.prepMs||0)/1000).toFixed(1)+'s · ' : '')+'tính thưởng '+(_msB/1000).toFixed(1)+'s'+(_srGMemo_ && _srGMemo_.hit ? ' (dùng lại kết quả đã tính)' : '')+' · '+fmt((d.orders||[]).length)+' đơn</div>';
+  try { html += _srGDiagHtml_(g, d.orders || []); } catch (eDg) {}   // chẩn đoán không bao giờ làm hỏng báo cáo
   html += '<div class="guide-text" style="font-size:11px;color:var(--muted);margin-top:6px">"SL ước tính" ở chương trình theo sản phẩm là ước lượng từ ô mô tả sản phẩm — nên đối chiếu lại bằng file CSV trước khi chi nếu số tiền lớn. Sale chưa phân loại Online/Offline/Thử việc chỉ nhận được các chương trình không giới hạn đối tượng. Sale Thử việc chưa đặt "Ngày bắt đầu" (👤 Quản lý tài khoản) sẽ không nhận các chương trình theo ngày thử việc.</div>';
   return html;
 }
