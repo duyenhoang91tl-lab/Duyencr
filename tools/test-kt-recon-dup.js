@@ -27,6 +27,11 @@ function suite(ctx){
   const kt3 = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, L('a1', '6T11/2026', 2000000)] }]);
   const r3 = ctx.ktReconcile_(kt3, [d('6T11/2026', 2000000, '0906', '01/11/2026'), d('6T11/2026', 2000000, '0907', '01/11/2026')], []);
   assert.strictEqual(r3.rows[0].status, 'LECH_GIA_TRI'); assert.strictEqual(r3.rows[0].crmRows, 2);
+  // Dong thu 2 KHAC gia tri (722T11: 4.095.000 + 4.945.000 vs KT 4.095.000) -> khong gop, nhung phai liet ke tung dong de tim dong thua
+  const kt4 = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, L('a1', '722T11/2026', 4095000)] }]);
+  const r4 = ctx.ktReconcile_(kt4, [d('722T11/2026', 4095000, '0911', '22/11/2026'), d('722T11/2026', 4945000, '0912', '23/11/2026')], []);
+  assert.strictEqual(r4.rows[0].status, 'LECH_GIA_TRI'); assert.strictEqual(r4.crmMulti.length, 2); assert.strictEqual(r4.crmMulti[1].value, 4945000); assert.strictEqual(r4.crmMulti[1].phone, '0912');
+  assert.strictEqual(r.crmMulti.length, 0, 'ma khop khong liet ke');
 }
 suite(load(SRC)); console.log('✅ test-kt-recon-dup: đạt');
 const muts = [
