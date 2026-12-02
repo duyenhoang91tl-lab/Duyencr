@@ -1,3 +1,10 @@
+## 2026-12-02 (phiên Claude — ĐỐI SOÁT THƯỞNG SALE: THÊM MÃ BỘ ĐẾM POS CỘT R) — BƯỚC 1/3 XONG (lõi js/27 + bản sao GAS; GAS tự deploy, web Ctrl+F5)
+- DUYÊN YÊU CẦU (02/12 18:13): phần đối soát đơn thưởng của sale phải có cả mã bộ đếm của đơn Pos = cột R trong "dữ liệu đơn".
+- HIỆN TRẠNG (nguyên nhân gốc): cột "Mã bộ đếm" trong file thưởng lấy từ `binfo.counter` = mã TRONG GHI CHÚ Pos (cột Q, `_bcCounterOf_`), KHÔNG phải cột R `maBoDem` (DON_COL_MABODEM=17). `o.maBoDem` đã có sẵn trên mọi đơn salesReportB nhưng engine thưởng chưa đưa ra lượt thưởng; bill GHÉP (`_bcMergeGhepBills_`) chỉ giữ cột R của đơn đầu.
+- ✅ BƯỚC 1 (xong): `_bcMergeGhepBills_` thêm `ghepMaBoDemR` (cột R của MỌI đơn trong bill ghép, bỏ trùng) + hàm `_bcPosCodeR_(o)` (đơn lẻ = cột R; ghép = "mã1 + mã2"; thiếu = '' — KHÔNG bịa từ ghi chú). Sửa cả `js/27` và bản sao "BONUS CORE" trong `gas_v13.js` (split-gas khớp 100%). Không đổi cách tính tiền. 🧪 `tools/test-bonus-pos-code-r.js` (+ `--mutate` 3 ca, thử phá bản sao GAS → đỏ); toàn bộ test-bonus-* xanh. index.html js/27 ?v=20261202c.
+- ➡️ BƯỚC 2: js/12 — lượt thưởng "Theo đơn/Theo sản phẩm" mang `maBoDemR`; `_srGBuildExport_` thêm cột CUỐI "Mã bộ đếm Pos (cột R)" (CSV/Excel Báo cáo G).
+- ➡️ BƯỚC 3: js/105 — file `Thuong_Sale_*.xlsx`: thêm cột "Mã bộ đếm Pos (cột R)" cạnh "Mã bộ đếm" (đổi tên cột cũ thành "Mã bộ đếm (trong ghi chú)"); cập nhật test-kt-bonus-sheets.
+
 ## 2026-12-02 (phiên Claude — MÀN RIÊNG "🏆 THƯỞNG SALE": BƯỚC A = TAB PHÂN LOẠI THỬ VIỆC / CHÍNH THỨC) — XONG code (web Ctrl+F5; không đổi GAS)
 - DUYÊN YÊU CẦU (18:09): đưa phân loại thưởng thử việc/chính thức + cài thưởng ra 1 màn hình riêng; gợi ý nhóm sản phẩm áp dụng (có mã chuẩn) để tích/bỏ; file offline = Sale thử việc, online = chính thức.
 - KẾ HOẠCH 3 BƯỚC (mỗi bước push riêng): **A** tab 👥 Phân loại Sale (XONG) · **B** tab 🏆 Chương trình thưởng (nhóm Chính thức / Thử việc / Dùng chung, tích đối tượng, bật/tắt, mức, nút 🔄 Đồng bộ theo bảng KT) · **C** tab 📦 Nhóm sản phẩm (gợi ý theo mã chuẩn từ đơn, tích/bỏ → gắn vào CT Tỳ Hưu / Tourmaline cao cấp).
