@@ -6,6 +6,12 @@
 - ℹ️ **ĐỎ CÓ SẴN TRÊN origin (không do phiên này):** `test-srload-fast`, `test-sr-b-default-month` (hai test trích riêng `_srLoad`, nay `_srLoad` bọc `_srLoadInner_` → "ReferenceError: _srLoadInner_ is not defined"); test-dark-theme, test-dist-hash, test-report-b-export, test-report-l-frame, test-sale-match, test-salematch, test-vh-var; và các test cần `jsdom` (máy này thiếu). Chưa xử lý — khi sửa hai test đầu nhớ nạp thêm `_srLoadInner_` và stub `_srLoadTicker_`.
 - 📏 **BÀI HỌC:** repo ~100 commit/ngày từ nhiều phiên; làm việc >30 phút phải `git fetch` + xem `git log origin/main --since="1 day ago"` TRƯỚC KHI làm lớn (mình mất ~1 giờ làm bản trùng). Khi giải xung đột `gas_v13.js` ở cụm hàm `xemThoiGian*` KHÔNG lấy một bên (commit `16788581` từng làm mất 12 hàm).
 - ➡️ **VIỆC KẾ TIẾP:** (Duyên) Ctrl+F5 → mở Báo cáo G: lần đầu trong ngày xem đồng hồ giây; lần sau phải ra ngay (bản stale). Nếu vẫn "quay mãi" quá 3 phút: chạy `xemThoiGianBaoCaoB`/`xemThoiGianOrgOverview` (Apps Script) và gửi dòng log, hoặc gửi nguyên chữ trong khung đỏ.
+## 2026-12-02 (phiên Claude — CHI TIẾT THƯỞNG: PHÂN LOẠI QUÀ / SẢN PHẨM / KHÔNG TÍNH THEO MÃ SP, TÍCH HÀNG LOẠT) — XONG code (đã push main; web Ctrl+F5, không cần deploy GAS)
+- DUYÊN YÊU CẦU: đã điền tay ô 1–90 ở tab "Chi tiết thưởng (đếm sản phẩm)"; muốn tích CHUNG theo mã: mã nào là quà / sản phẩm / không tính, đừng điền từng đơn (mã SP chung).
+- NGUYÊN NHÂN GỐC: UI chỉ có ô chọn trên từng dòng đơn; `BONUS_PRODUCT_MAP` vốn đã lưu theo mã nhưng không có chỗ gán hàng loạt.
+- ✅ ĐÃ LÀM (js/28-fn-bonusdetail.js, index.html ?v=20261202f): khung "🏷️ Phân loại theo MÃ sản phẩm" đầu tab — mỗi mã 1 dòng (Sản phẩm/Vòng chuỗi/Charm mix/Quà/Không tính), lọc "chỉ mã chưa xác nhận", tìm mã/tên, tích nhiều mã + "Áp cho mã đã tích", "✔ Xác nhận hết N mã đang đoán". Lưu qua `_bdPersist_('map')` (local + Settings `bonusProductMap`, thưởng CS dùng chung). KHÔNG đổi gas_v13.js → không cần deploy GAS. node -c OK; mô phỏng Node: tích 2 mã → áp Quà, đổi lại Sản phẩm đúng, map lưu theo mã.
+- ✅ Đã áp patch từ phiên bị chặn push và push main (phiên sau).
+- ➡️ VIỆC KẾ TIẾP: push commit → Ctrl+F5 → mở tab Chi tiết thưởng → bấm "✔ Xác nhận hết" hoặc tích nhóm mã Quà/Không tính → xem số đơn "cần kiểm tra" giảm → so lại thưởng.
 
 ## 2026-12-02 (phiên Claude — ĐỒNG BỘ "1 BILL 1 CT" + KHỬ BẢN SAO SANG `buildCsStats_` (GAS, thưởng hiển thị cho CS)) — CODE XONG (GAS tự deploy qua Actions)
 - DUYÊN CHỐT: "có áp dụng cho mình" → đồng bộ luật 02/12 sang thưởng bên CS (Pancake/Zalo AI).
