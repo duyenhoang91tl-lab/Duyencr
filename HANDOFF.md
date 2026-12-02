@@ -1,3 +1,8 @@
+## 2026-12-02 (phiên Claude — FILE THƯỞNG CHUẨN T11 GỘP 1 FILE) — XONG
+- DUYÊN YÊU CẦU: chỉ 1 file, chỉ tháng 11, số CHUẨN tính từ dữ liệu gốc; phần sale tự điền chỉ để tham khảo tránh thiếu.
+- ✅ `tools/bonus-t10/build_thuong_chuan_t11_gop.py` (thay file 2 bảng của bước trước): 1 workbook `Thuong_T11_chuan.xlsx` — sheet chính 129 dòng (online+offline), Quy tắc (2 bảng KT), Tổng theo sale, Cần check tay, Sale điền (tham khảo), Đơn Base chưa có Pos. Tổng 2.592.338đ khớp engine, recalc 0 lỗi. Chạy: `calc_bonus.js <work> 11` rồi script (xem docstring file cũ build_thuong_chuan_t11.py). File Excel không commit.
+- ➡️ VIỆC KẾ TIẾP: Duyên chốt đơn ĐỔI Base Thất bại (462T11), 20 dòng check tay, tên hiển thị sale, tag lạ chưa phân loại (minhanh99, kieuHT1997...).
+
 ## 2026-12-02 (phiên Claude — FILE THƯỞNG CHUẨN T11 THEO 2 BẢNG KT) — XONG bước 1/1: script + 2 file giao qua chat (KHÔNG commit file, có tiền từng người)
 - DUYÊN YÊU CẦU: thử việc = bảng offline, chính thức = bảng online; 2 file KT chứa quy tắc + sale tự điền, dữ liệu gốc ở `dltăă.xlsx` → gửi lại file thưởng chuẩn.
 - ✅ ĐÃ LÀM: `tools/bonus-t10/build_thuong_chuan_t11.py` (đầu vào = kết quả `calc_bonus.js <work> 11` chạy trên `dltăă.xlsx` đổi tên sheet `dữ liệu đơn`→`pos`, `DT TỔNG `→`Base`, + `channels.json` 19 TK chính thức = online; Ngọc = thử việc trong calc_bonus). Giữ nguyên bảng quy tắc + dòng T10 của KT, THAY 73 dòng T11 sale tự điền bằng dòng chuẩn (1 sale × 1 khoản, đã chia đều theo số sale thẻ Pos; cột Mức thưởng = công thức INDEX/MATCH tra bảng quy tắc). Thêm sheet: Tổng theo sale, Cần check tay, Đối chiếu KT tự điền, Đơn Base chưa có Pos. recalc 0 lỗi; tổng từng sale khớp engine (lệch ≤5đ do làm tròn chia 3).
