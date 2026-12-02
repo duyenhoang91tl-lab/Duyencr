@@ -8393,17 +8393,18 @@ function buildCsStats_(cs, dateFrom, dateTo) {
         }
       }
     });
-    // QUY TAC (Duyen 2026-12-02, port js/12 _computeBonusData_): 1 BILL chi ap dung DUNG 1 chuong trinh thuong = muc CAO NHAT trong moi CT dat (theo don lan theo san pham), khong cong don; hoa muc -> uu tien theo don.
+    // QUY TAC (Duyen 2026-12-02 chot lai, port js/12 _computeBonusData_): 1 don chi ap dung thuong THEO SAN PHAM (cong don) + DUNG 1 CT theo bill (muc cao nhat; hoa muc -> theo don); khong ap 2 CT theo bill cho 1 bill.
     var cands = [];
     if (best) cands.push({ ex: best, scope: 'Theo đơn' });
-    extraSp.forEach(function(ex) { cands.push({ ex: ex, scope: 'Theo sản phẩm' }); });
-    var pick = null;
-    cands.forEach(function(c) { if (!pick || c.ex.amount > pick.ex.amount) pick = c; });
-    if (pick) {
+    extraSp.forEach(function(ex) {
+      if (best && best.program === ex.program) { if (ex.amount > best.amount) cands[0] = { ex: ex, scope: 'Theo sản phẩm' }; return; }   // cung 1 CT vua theo don vua theo ma SP: chi tinh 1 lan
+      cands.push({ ex: ex, scope: 'Theo sản phẩm' });
+    });
+    cands.forEach(function(pick) {
       var n = o.nSales > 1 ? o.nSales : 1, pex = pick.ex, part = Math.round(pex.amount / n); // chia deu cho sale tham gia
       bonusTotal += part;
       bonusItems.push({ date: o.date, scope: pick.scope, program: pex.program.name, amount: part, detail: pex.detail + (pick.scope === 'Theo đơn' && o.ghepSoDon > 1 ? ' — GỘP ' + o.ghepSoDon + ' đơn ghép (' + (o.ghepMaDon || []).join(' + ') + ')' : '') + (n > 1 ? ' — thưởng ' + _csMoney_(pex.amount) + ' chia đều ' + n + ' sale' : '') });
-    }
+    });
   });
   bonusItems.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
 

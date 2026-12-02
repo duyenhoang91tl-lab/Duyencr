@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Test (Duyên 02/12/2026, đơn 417T11/2026 tính thưởng nhiều lần cho 1 Sale): (1) nhiều bản sao của CÙNG 1 đơn (cùng mã bộ đếm + bộ Sale + ngày lên Base) chỉ tính 1 lần;
-// (2) 1 BILL chỉ nhận ĐÚNG 1 chương trình (mức cao nhất, kể cả giữa "theo đơn" và "theo sản phẩm"); (3) thưởng doanh số/ngày lấy mức cao nhất trong ngày, doanh thu ngày gồm cả đơn đã nhận thưởng bill.
+// (2) 1 BILL chỉ nhận ĐÚNG 1 chương trình (CT theo bill: mức cao nhất; thưởng theo sản phẩm bán cộng riêng — Duyên chốt lại 02/12); (3) thưởng doanh số/ngày lấy mức cao nhất trong ngày, doanh thu ngày gồm cả đơn đã nhận thưởng bill.
 // Chạy: node tools/test-bonus-one-bill-one-program.js
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const R = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -31,18 +31,18 @@ const sale = (r, n) => (r.bySale.find(x => x.name === n) || { total: 0, items: [
 const calc = load();
 // Ca thật: đơn 417T11 (bill 15.365.000, có Tỳ Hưu Tourmaline x1 = 8k), 4 bản sao → CHỈ 1 lượt thưởng/Sale và là chương trình cao nhất (20k chia 2 = 10k).
 let r = calc([tour, billMix], [ord(1, '417T11/2026', 15365000), ord(2, '417T11/2026', 15365000), ord(3, '417T11/2026', 15365000), ord(4, '417T11/2026', 15365000)]);
-ok(sale(r, 'Dung Nguyen').items.length === 1 && sale(r, 'Dung Nguyen').total === 10000, '417T11 x4 bản sao → 1 lượt, 10.000/Sale (bill 15tr = 20k chia 2): ' + sale(r, 'Dung Nguyen').total + ' / ' + sale(r, 'Dung Nguyen').items.length + ' lượt');
-ok(sale(r, 'Mai Ninh').total === 10000, 'Mai Ninh cũng 10.000');
+ok(sale(r, 'Dung Nguyen').items.length === 2 && sale(r, 'Dung Nguyen').total === 14000, '417T11 x4 bản sao → tính 1 lần: bill 20k/2 + Tỳ Hưu 8k/2 = 14.000/Sale: ' + sale(r, 'Dung Nguyen').total + ' / ' + sale(r, 'Dung Nguyen').items.length + ' lượt');
+ok(sale(r, 'Mai Ninh').total === 14000, 'Mai Ninh cũng 14.000');
 // Bản sao có giá trị khác nhau (dòng thiếu tiền): giữ dòng có giá trị đơn lớn nhất
 r = calc([billMix], [ord(1, '417T11/2026', 5000000), ord(2, '417T11/2026', 15365000)]);
 ok(sale(r, 'Dung Nguyen').total === 10000, 'bản sao giá trị khác nhau → lấy dòng lớn nhất, không tính 2 lần');
 // 1 bill, nhiều chương trình đạt → chỉ MỘT, lấy cao nhất (đơn 21tr: combo 10tr 20k + 15tr 30k + vòng mix 20k + Tỳ Hưu 8k → 30k)
 r = calc([bill10, bill15, billMix, tour], [ord(1, '10T11/2026', 21000000)]);
-ok(sale(r, 'Dung Nguyen').items.length === 1 && sale(r, 'Dung Nguyen').total === 15000, '1 bill chỉ 1 CT, cao nhất 30k chia 2 = 15k: ' + sale(r, 'Dung Nguyen').total);
-// CT theo sản phẩm lớn hơn bill → lấy CT sản phẩm (không cộng bill)
+ok(sale(r, 'Dung Nguyen').items.length === 2 && sale(r, 'Dung Nguyen').total === 19000, '1 bill chỉ 1 CT THEO BILL (cao nhất 30k/2 = 15k) + thưởng sản phẩm 8k/2 = 19k: ' + sale(r, 'Dung Nguyen').total);
+// Thưởng sản phẩm bán CỘNG với 1 CT theo bill
 const tourBig = P({ id: 'tb', name: 'Tour x', product: 'tỳ hưu thiên lộc+tour', bonusAmount: 50000 });
 r = calc([bill10, tourBig], [ord(1, '20T11/2026', 12000000)]);
-ok(sale(r, 'Dung Nguyen').total === 25000 && sale(r, 'Dung Nguyen').items[0].scope === 'Theo sản phẩm', 'CT sản phẩm 50k > bill 20k → chỉ 50k chia 2 = 25k');
+ok(sale(r, 'Dung Nguyen').total === 35000 && sale(r, 'Dung Nguyen').items.length === 2, 'CT sản phẩm 50k/2 + bill 20k/2 = 35k (thưởng sản phẩm cộng với 1 CT bill)');
 // 2 bill KHÁC mã → mỗi bill 1 lượt
 r = calc([bill10], [ord(1, '30T11/2026', 12000000), ord(2, '31T11/2026', 12000000)]);
 ok(sale(r, 'Dung Nguyen').items.length === 2, '2 mã đơn khác nhau → 2 lượt');

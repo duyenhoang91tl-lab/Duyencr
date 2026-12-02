@@ -429,14 +429,15 @@ function _computeBonusData_(orders){
           }
         }
       });
-      // QUY TẮC (Duyên 02/12/2026): 1 BILL chỉ áp dụng ĐÚNG 1 chương trình thưởng — lấy chương trình có mức thưởng CAO NHẤT trong mọi chương trình đạt
-      // (cả \"theo đơn\" lẫn \"theo sản phẩm\"); không cộng dồn. Hoà mức → ưu tiên chương trình theo đơn.
+      // QUY TẮC (Duyên 02/12/2026 chốt lại): 1 đơn CHỈ áp dụng — (1) thưởng THEO SẢN PHẨM bán (cộng dồn từng CT sản phẩm), (2) thưởng doanh số/ngày (tính riêng ở trên),
+      // (3) ĐÚNG 1 trong các CT theo bill (combo 2/3/4 SP, vòng mix charm, Tourmaline cao cấp…: lấy mức CAO NHẤT, hoà mức → CT theo đơn). KHÔNG áp 2 CT theo bill cho 1 bill (vd vừa combo 2 SP vừa mix charm).
       var cands = [];
       if (best) cands.push({ex:best, scope:'Theo đơn'});
-      extra.forEach(function(ex){ cands.push({ex:ex, scope:'Theo sản phẩm'}); });
-      var pick = null;
-      cands.forEach(function(c){ if (!pick || c.ex.amount > pick.ex.amount) pick = c; });
-      if (pick){
+      extra.forEach(function(ex){
+        if (best && best.program === ex.program){ if (ex.amount > best.amount){ cands[0] = {ex:ex, scope:'Theo sản phẩm'}; } return; }   // cùng 1 CT vừa theo đơn vừa theo mã SP (Tourmaline cao cấp tích mã): chỉ tính 1 lần, mức cao hơn
+        cands.push({ex:ex, scope:'Theo sản phẩm'});
+      });
+      cands.forEach(function(pick){
         var rec = ensure(name), ex = pick.ex, part = Math.round(ex.amount / nParts);   // chia đều cho các sale tham gia
         rec.total += part;
         if (pick.scope === 'Theo đơn'){
@@ -444,7 +445,7 @@ function _computeBonusData_(orders){
         } else {
           rec.items.push({date:dateStr, scope:'Theo sản phẩm', program:ex.program.name, amount:part, detail:ex.detail+(nParts>1 ? ' — thưởng '+_srMoney(ex.amount)+' chia đều '+nParts+' sale' : ''), orderId:o.id, maDonPos:String(o.ghiChu||''), counter:binfo.counter, maBoDemR:_bcPosCodeR_(o), nSP:binfo.nProducts, spDon:_bcProdText_(o), spThuong:ex.prods||'', doanhThuDon:giaTri, fullAmount:ex.amount, chiaCho:orderNames.join(', ')});
         }
-      }
+      });
     });
   });
 

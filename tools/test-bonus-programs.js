@@ -24,7 +24,7 @@ ok(an.items.every(x => x.scope === 'Theo sản phẩm'), 'scope');
 // 2 chuong trinh SP khac nhau cung don -> 1 BILL CHI 1 CHUONG TRINH, lay muc cao nhat (Duyen 02/12/2026): 25000 (khong cong 4000)
 const prodB = Object.assign({}, prod, { id: 'p2', name: 'SP khac', prodRules: { enabled: true, items: [{ code: 'SP3', name: 'Khac', amount: 1000 }] } });
 r = calc([prod, prodB], [o(1, 'An', 'fb', 'SP1;SP2;SP3', '2, 1, 4')]);
-ok(r.bySale[0].total === 25000, '1 bill chi 1 CT (cao nhat) trong 2 CT san pham: ' + r.bySale[0].total);
+ok(r.bySale[0].total === 29000, '2 CT thuong san pham khac nhau cung don -> cong don (25000 + 4000): ' + r.bySale[0].total);
 // ma khong khop -> 0 ; tat enabled -> 0
 ok(calc([Object.assign({}, prod, { prodRules: { enabled: false, items: prod.prodRules.items } })], [o(1, 'An', 'fb', 'SP1', '2')]).total === 0, 'tat thi 0');
 ok(calc([prod], [o(1, 'An', 'fb', 'ZZ', '2')]).total === 0, 'ma khong khop');
