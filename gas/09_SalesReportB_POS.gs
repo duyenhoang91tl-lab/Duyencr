@@ -170,7 +170,8 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
           trangThai: cTT[i][0],
           saleBan: cSale[i][0] ? String(cSale[i][0]) : '',
           creator: cCreator[i][0] ? String(cCreator[i][0]).trim() : '',
-          ngayTao: cNgay[i][0], // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
+          // Duyen 2026-12-02: don Base 30/11 23:21 hien 01/12 06:21. NGUYEN NHAN GOC: o Date cua DT TONG mang gio tuong (23:21) o cac thanh phan UTC (xem _dtCellToVnStr_); truoc day dua Date tho vao parseVNDate_/_vnYmd_ (cong them +7h) => don tao tu 17:00 den 24:00 bi day sang NGAY HOM SAU. Nay doi sang chuoi 'dd/MM/yyyy HH:mm' (giong readDTTong_) truoc khi parse.
+          ngayTao: _dtCellToVnStr_(cNgay[i][0]), // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
           giaTriDon: _normMoney_(cGT[i][0]),
           code: bc,
           sanPham: cSP ? String(cSP[i][0] || '') : undefined,
