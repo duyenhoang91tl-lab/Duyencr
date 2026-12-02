@@ -28,6 +28,7 @@ function run(menuSrc, indexSrc){
     await ctx._ktRun_();
     assert.strictEqual(fetchArgs.a, 'salesReportB'); assert.strictEqual(fetchArgs.p.sale, '', 'phai KHONG loc sale'); assert.strictEqual(fetchArgs.p.dateFrom, '2026-10-01');
     assert.ok(fetchArgs.to >= 120000, 'timeout du dai cho ca thang');
+    assert.strictEqual(fetchArgs.p.refresh, '1', 'doi soat phai ep may chu tinh lai (khong nhan ban stale <=6h: don 1179T11 moi len Pos bi bao KT co them)');
     assert.strictEqual(ctx._ktState.res.cnt.khop, 1, 'Mai Ninh (CRM) phai khop ninhnga99 (KT)'); assert.strictEqual(ctx._ktState.res.cnt.chiKT, 1); assert.strictEqual(ctx._ktState.res.tot.outScope.crmCodes, 1, 'don ctv ngoai doi phai bi bo qua');
     assert.ok(/coi là đúng/.test(els['kt-modal'].innerHTML) && !/CRM thiếu/.test(els['kt-modal'].innerHTML) && /Tải Excel/.test(els['kt-modal'].innerHTML));
     await ctx._ktDownloadBonus_(); assert.ok(bonusFetch && bonusFetch.sale === '' && bonusFetch.dateTo === '2026-10-31+30', 'thuong keo Pos dai hon, khong loc sale');

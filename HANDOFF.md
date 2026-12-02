@@ -1,3 +1,10 @@
+## 2026-12-02 17:5x (phiên Claude — ĐƠN 1179T11: ĐỐI SOÁT KT NHẬN BẢN B CŨ (STALE ≤6 GIỜ)) — XONG (web, Ctrl+F5)
+- KẾT QUẢ `xemViSaoDon1179T11` (Duyên chạy 17:33): đơn CÓ trong B (2.250.000đ chia anhtrinh1995, Base 1179T11/2026 "Đang xử lý"). Dòng Pos 10278 (17/11/2025, tiền 0) là ĐƠN KHÁC cũ cùng SĐT — chẩn đoán liệt kê mọi dòng Pos theo SĐT, tự đánh dấu 'ngoài khoảng'. Loại trừ: Base thất bại, sale ẩn, ngày/tiền.
+- NGUYÊN NHÂN GỐC: `_ktRun_` gọi `salesReportB` KHÔNG kèm `refresh`; máy chủ (`_repServe_`) trả NGAY bản gần nhất tới 6 giờ (stale) → đối soát chạy trên danh sách đơn cũ trước khi đơn 1179T11 lên Pos ⇒ "KT có thêm / CRM không có". Mã khớp OK (test: ktKey_ của cả 2 ghi chú = 1179T11).
+- ✅ ĐÃ LÀM: js/104 gọi `refresh:'1'` (ép tính lại) + cảnh báo nếu vẫn nhận bản stale. test-kt-recon-ui thêm assert refresh (+mutation bắt được). index.html js/104 ?v=20261202c. Không đổi GAS.
+- ⚠️ QUAN SÁT (chưa sửa, ngoài yêu cầu): `BASE theo ma` hiện 01/12 06:21 trong khi Base thật 30/11 23:21 → lệch +7h (Date đọc như UTC) ở `_readBaseRowsByCounterCodes_`; BASE theo SĐT hiển thị đúng. Chưa thấy ảnh hưởng tiền, cần Duyên cho phép mới sửa.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → đối soát lại T11 (lần này tính lại ~1–2 phút) → gửi số KT thiếu / lệch. Nếu 1179T11 vẫn "KT có thêm" thì gửi ảnh cảnh báo vàng + số "CRM có N đơn".
+
 ## 2026-12-02 (phiên Claude — CHIA QUẦY T11: KT 365,7 tr (sale 30% ≈ 109,7 tr) NHƯNG CRM CHỈ CỘNG +57.901.200đ / 20 lượt) — ĐÃ DÒ NGUYÊN NHÂN (chưa sửa code, chưa có số liệu bảng KT)
 - DUYÊN BÁO: tab QUẦY T11 (file THEO DÕI ĐƠN CHIA SALE) tổng cột Giá trị 365.743.000 (gồm CẢ dòng Quầy Hào Nam ~70% + dòng sale online ~30%) → phần sale ≈ 30% ≈ 109,7 tr; Báo cáo B (01–30/11, tích Chia quầy) chỉ cộng +57.901.200đ, 20 lượt, bỏ vì trùng thẻ Pos 0đ. Gửi file sale nhập `Khách_Sale_qua_cửa_hàng.xlsx`.
 - NGUYÊN LÝ (buildStoreCaseReport_, gas_v13.js ~20250): CRM chia quầy CHỈ chạy từ TRANG TÍNH CỬA HÀNG do sale nhập (SĐT + ngày KH qua CH) rồi ghép đơn Pos cùng SĐT cùng ngày (±1). Đơn có trong bảng KT nhưng khách KHÔNG có dòng trong trang tính cửa hàng = CRM không bao giờ chia → thiếu so với KT.

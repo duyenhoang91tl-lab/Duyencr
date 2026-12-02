@@ -114,8 +114,9 @@ async function _ktRun_(){
   if (!S.dateFrom || !S.dateTo){ alert('Chọn đủ khoảng ngày (từ – đến).'); return; }
   S.busy = true; S.res = null; S.crmWarn = []; _ktRender_();
   try {
-    var dB = await _srFetch('salesReportB', { dateFrom: S.dateFrom, dateTo: S.dateTo, sale: '' }, false, 170000);   // KHÔNG lọc gì: đối soát phải phủ mọi đơn
+    var dB = await _srFetch('salesReportB', { dateFrom: S.dateFrom, dateTo: S.dateTo, sale: '', refresh: '1' }, false, 170000);   // KHÔNG lọc gì: đối soát phải phủ mọi đơn
     if (!dB || !dB.orders){ alert('Không tải được dữ liệu CRM (Báo cáo B): ' + ((_srState && _srState.lastFetchError) || 'không có phản hồi') + '\nThử lại, hoặc thu hẹp khoảng ngày.'); return; }
+    if (dB.stale) S.crmWarn.push('Dữ liệu CRM là bản lưu cũ (' + (dB.staleAgeMin == null ? '?' : dB.staleAgeMin) + ' phút trước) — đơn mới có thể chưa có; bấm Đối soát lại.');
     try { if (typeof _srRegisterIdentity_ === 'function') _srRegisterIdentity_(dB); } catch (e0) {}
     var so = _ktScopeOpts_(S.kt, dB);
     if (!so.inScope) S.crmWarn.push('Chưa có cài đặt kênh Online/Offline cho Sale nào → CHƯA lọc được đội sale, đang đối soát toàn bộ đơn.');
