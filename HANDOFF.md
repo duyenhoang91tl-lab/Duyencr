@@ -1,3 +1,9 @@
+## 2026-12-02 (phiên Claude, lượt 2 — ĐỐI SOÁT: THÊM SHEET "DÒNG CRM NHIỀU DÒNG" ĐỂ TÌM DÒNG THỪA) — XONG (web, Ctrl+F5)
+- DUYÊN GỬI ẢNH KẾT QUẢ T11: 746T11 (KT 4.855.000 / CRM 7.010.000, 1 dòng), 722T11 (4.095.000 / 9.040.000, CRM 2 dòng), 442T11 (5.860.000 / 17.217.000, 2 dòng), 286T11 (7.650.000 / 7.690.000, 2 dòng — 40.000 là tiền ship, KẾ TOÁN ĐÚNG), BH312T11 + BH172T11 (KT có, CRM = 0).
+- PHÂN TÍCH: chênh = đúng giá trị 1 dòng CRM thứ 2 KHÁC giá (722T11: +4.945.000; 442T11: +11.357.000) → KHÔNG phải bản sao trùng hệt nên bản gộp trùng hệt lượt 1 không gộp. Chưa biết dòng thừa là đơn khác trùng mã, dòng Pos tách, hay đơn ghép Base — cần thấy từng dòng.
+- ✅ ĐÃ LÀM: `ktReconcile_` trả `crmMulti` (từng dòng CRM của mã còn lệch mà CRM ≥2 dòng); js/103 thêm sheet "Dòng CRM nhiều dòng" (giá, ngày, khách, SĐT, sale, trạng thái, dòng Pos). Test cập nhật (11 sheet), 5 test kt-* xanh.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → chạy lại Đối soát T11 → gửi sheet "Dòng CRM nhiều dòng" (722T11, 442T11, 286T11) + dòng 746T11 (CRM 1 dòng nhưng cao hơn 2.155.000: nghi giaTriPos/ghép Base/phí ship) + BH312T11, BH172T11 (CRM = 0: nghi mã BH bị loại khỏi B). Từ đó sửa đúng nguồn (gas_v13.js). Phí ship 40.000 (286T11): dữ liệu CRM cộng ship, KT không — chờ quyết định có trừ ship ở phía CRM không.
+
 ## 2026-12-02 (phiên Claude — ĐỐI SOÁT KT: CRM GẤP ĐÔI Ở 722T11 / 442T11 / 286T11) — XONG PHẦN ĐỐI SOÁT (web, Ctrl+F5); NGUYÊN NHÂN GỐC TRONG CRM CHƯA XÁC NHẬN
 - DUYÊN BÁO: 3 mã 722T11/2026, 442T11/2026, 286T11/2026 CRM ghi gấp đôi kế toán. Phiên này KHÔNG có dữ liệu thật (không gọi được CRM) nên chưa thấy tận mắt các dòng.
 - GIẢ THUYẾT NGUYÊN NHÂN: `ktGroup_` cộng MỌI dòng CRM cùng mã; nếu CRM có 2 dòng Pos giống hệt (cùng SĐT + ngày + giá + ghi chú — bản sao của 1 đơn, xem nhánh `trungDonGoc` ở gas_v13.js ~7490: dòng anh em vẫn đi theo nhánh Pos nên doanh thu B cũng có thể đang tính 2 lần) thì tổng CRM = 2× KT.

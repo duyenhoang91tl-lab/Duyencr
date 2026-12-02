@@ -296,7 +296,9 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   tot.ktExtraValue = ktR2_(sum.chiKT); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);   // chênh sau khi coi đơn KT có thêm là đúng
   Object.keys(sum).forEach(function(f){ sum[f] = ktR2_(sum[f]); });
   var by = function(st){ return rows.filter(function(r){ return r.status === st; }); };
-  return { dupFixed: dupFixed, rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
+  // Từng dòng CRM của các mã còn LỆCH mà CRM có >=2 dòng (Duyên 02/12: 722T11/442T11/286T11 CRM nhiều hơn KT đúng bằng 1 dòng thứ 2) — để thấy dòng nào là dòng thừa
+  var crmMulti = []; rows.forEach(function(r){ if (r.status !== 'KHOP' && r.crmRows > 1 && C.map[r.key]) C.map[r.key].items.forEach(function(it, i){ crmMulti.push({ key: r.key, n: i + 1, of: r.crmRows, ktValue: r.ktValue, note: it.note, value: it.value, phone: it.phone, date: it.date, name: it.name, sales: (it.sales || []).join(', '), status: it.status, posRow: it.posRow, source: it.source }); }); });
+  return { crmMulti: crmMulti, dupFixed: dupFixed, rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { ktFold_: ktFold_, ktNum_: ktNum_, ktCodes_: ktCodes_, ktKey_: ktKey_, ktSales_: ktSales_, ktSalesCanon_: ktSalesCanon_, ktParseWorkbook_: ktParseWorkbook_, ktReconcile_: ktReconcile_, ktGroup_: ktGroup_ };
