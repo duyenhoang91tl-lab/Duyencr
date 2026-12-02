@@ -392,8 +392,9 @@ function _computeBonusData_(orders){
           });
           if (tot>0) extra.push({amount:tot, program:p, detail:'Sản phẩm: '+esc(parts.join('; '))});
         }
-        if (p.product && p.product.trim()){
-          var pq = _bonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
+        var _pc = _bcCodes_(p);
+        if (_pc.length || (p.product && p.product.trim())){
+          var pq = _pc.length ? _bcCodeQty_(o, _pc) : _bonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
           if (pq.matched && pq.qty>0){   // thưởng THEO SẢN PHẨM = cộng trực tiếp, không giới hạn, KHÔNG tranh "best" với thưởng combo/giá trị đơn (Duyên 2026-11-04)
             var amt = (Number(p.bonusAmount)||0) * pq.qty;
             if (amt>0) extra.push({amount:amt, program:p, detail:'SL: '+pq.qty+' × '+_srMoney(Number(p.bonusAmount)||0)+' — SP trên đơn: "'+esc(o.sanPham||'')+'"'});
@@ -410,7 +411,9 @@ function _computeBonusData_(orders){
           } else {
             okP = _bonusRequireProductOk_(p, o.sanPham);
             var rk = _bcRequireKw_(p);
+            var _rc = _bcCodes_(p);
             if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _bonusRequireProductOk_({requireProduct: rk}, o.sanPham);   // ô rỗng cũng dùng khoá dự phòng (Tourmaline cao cấp → 'nhẫn tour')
+            if (_rc.length) okP = _bcCodeQty_(o, _rc).matched;   // tích mã chuẩn → đơn phải có ít nhất 1 mã (thay cho từ khoá tên)
             if (minSP > 0){ okP = okP && binfo.nProducts >= minSP; dtl += ' — '+binfo.nProducts+' sản phẩm'; }
             // CT "Tourmaline cao cấp": KT xét mốc theo GIÁ NIÊM YẾT trước giảm (cột T "Đơn giá" × SL của sheet dữ liệu đơn; đơn 1301T10 nhẫn 31,5tr giảm 5% còn 29,925tr vẫn được T31).
             if (_bonusIsTourCaoCap_(p, o) && Number(o.giaTriTruocGiam) > measured){ measured = Number(o.giaTriTruocGiam); dtl = 'Giá niêm yết trước giảm '+_srMoney(measured)+' (đơn sau giảm '+_srMoney(giaTri)+')'; }
