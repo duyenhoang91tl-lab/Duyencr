@@ -49,6 +49,8 @@ function _bonusProgramApplies_(p, dateStr, channel, saleName){
     var from = (p.probationDay.from !== '' && p.probationDay.from != null) ? Number(p.probationDay.from) : 1;
     var to = (p.probationDay.to !== '' && p.probationDay.to != null) ? Number(p.probationDay.to) : Infinity;
     if (dayNum < from || dayNum > to) return false;
+    // Thử việc = 1 THÁNG kể từ ngày áp dụng CT thử việc (Duyên 02/12): CT thử việc để mở (không đặt ngày kết thúc) tự DỪNG sau 1 tháng.
+    if (channel === 'probation' && to === Infinity && dateStr >= _bcAddMonthYmd_(sd, 1)) return false;
   }
   return true;
 }

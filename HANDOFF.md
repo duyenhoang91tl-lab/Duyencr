@@ -1,3 +1,11 @@
+## 2026-12-02 (phiên Claude — THỬ VIỆC: TỰ +1 THÁNG LÊN CHÍNH THỨC, CT THỬ VIỆC TỰ DỪNG SAU 1 THÁNG) — XONG code (web Ctrl+F5 + GAS tự deploy)
+- DUYÊN YÊU CẦU (18:30): đã gán thử việc/chính thức; "ngày bắt đầu thử việc + 1 tháng sau là chính thức; ngày áp dụng CT thử việc + 1 tháng sau thì áp dụng nốt"; cài đặt cho dễ.
+- ✅ ĐÃ LÀM: tab 👥 Phân loại (màn Thưởng Sale) — Thử việc chỉ còn 2 ô: **① Bắt đầu thử việc** (→ tự đặt "Chính thức từ" = +1 tháng, kẹp cuối tháng; chọn thêm "Sau thử việc vào đội") và **② Áp dụng CT thử việc từ** (tự = ① nếu bỏ trống). Dòng chú thích hiện rõ "Chính thức từ dd/mm (tự động +1 tháng)" và "CT thử việc áp dụng đến hết dd/mm". Bỏ ô nhập tay "Lên chính thức từ". Ghi vào mốc cũ: probation `from=①, bonusFrom=②` + mốc chính thức `from=①+1 tháng`.
+- ENGINE (js/27 core `_bcAddMonthYmd_` + bản sao GAS; js/12 `_bonusProgramApplies_`; GAS `_csBonusApplies_`): CT thử việc dùng "ngày thứ N kể từ ngày áp dụng" mà KHÔNG đặt "đến ngày" (GĐ2 từ ngày 4) tự DỪNG sau 1 tháng kể từ ② (chỉ Sale đang thuộc nhóm thử việc). GĐ1 (ngày 1–3) giữ nguyên.
+- 🧪 `tools/test-thuong-sale-page.js` mở rộng (+1 tháng thường/cuối tháng/qua năm, ② mặc định = ①, GĐ2 dừng 05/12 khi áp dụng 05/11, GĐ1 không đổi, GAS có giới hạn; mutation); toàn bộ test thưởng xanh; check-health 0 lỗi; split-gas khớp. index.html js/12 ?v=20261202k, js/13 ?v=20261202g, js/27 ?v=20261202d.
+- ⚠️ SỰ CỐ ĐÃ DÍNH (phiên trước của mình): đặt hàm `_tbToday_` trùng js/60 → check-health chặn làm đỏ deploy Cloudflare; phiên khác đã đổi tên `_tbSaleToday_`. Phiên này đặt tên mới `_tbSaleAddDays_` và chạy `node tools/check-health.js` TRƯỚC khi push. LUÔN chạy check-health sau khi thêm hàm mới ở js/13.
+- ➡️ DUYÊN LÀM: Ctrl+F5 → Thưởng Sale → 👥 Phân loại: mỗi người thử việc nhập ① (và ② nếu khác); Sale đã có mốc cũ kiểu "Lên chính thức từ" sẽ tự đọc lại đúng. Rồi tải Excel thưởng T11 gửi lại.
+
 ## 2026-12-02 (phiên Claude — SỬA WORKFLOW "Deploy web nén lên Cloudflare" ĐỎ) — XONG code (không đổi GAS/extension)
 - HIỆN TƯỢNG: workflow đỏ từ commit 4ab2cc6 (cả 481ade0, c27d7ba) nên web mới không lên Cloudflare.
 - NGUYÊN NHÂN GỐC (2 lỗi chồng nhau, lỗi trước che lỗi sau): (1) `_tbToday_` bị định nghĩa ở cả js/13 (giờ máy) và js/60 (giờ VN UTC+7) → check-health báo hàm trùng; (2) sau đó test-budget + measure-load vượt trần (JS 3.937.175 B/1.255.458 gzip; gzip nén 835 KB > 830).

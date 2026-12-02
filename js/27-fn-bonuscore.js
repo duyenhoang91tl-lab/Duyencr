@@ -67,6 +67,14 @@ function _bcCodeQty_(o, codes){
   _bcOrderLines_(o).forEach(function(l){ if (set[String(l.code).trim().toLowerCase()]){ hit = true; q += l.qty; } });
   return { matched: hit, qty: q };
 }
+// Cộng n tháng vào ngày yyyy-MM-dd (kẹp ngày cuối tháng: 31/01 + 1 tháng = 28/02). Dùng cho "thử việc 1 tháng" (Duyên 02/12/2026).
+function _bcAddMonthYmd_(ymd, n){
+  var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+  var y = +m[1], mo = +m[2] - 1 + (n || 0), d = +m[3];
+  y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+  var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); if (d > last) d = last;
+  return y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2);
+}
 // Thông tin đếm của 1 đơn. map/ovr mặc định lấy từ biến toàn cục.
 function _bcOrderInfo_(o, map, ovr){
   map = map || BONUS_PRODUCT_MAP; ovr = ovr || BONUS_ORDER_OVR;

@@ -1801,23 +1801,23 @@ function _tbTeamDefault_(){ var t = (typeof _scpTeamGroups_ === 'function') ? _s
 function _tbSaleToday_(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 // Mô hình 1 người: {stage:''|'ct'|'tv', team, bonusFrom, ctFrom, ctTeam, complex}
 function _tbModel_(name){
-  var list = _scpGroupListOf_(name), m = { stage: '', team: '', bonusFrom: '', ctFrom: '', ctTeam: '', complex: false, n: list.length };
+  var list = _scpGroupListOf_(name), m = { stage: '', team: '', tvFrom: '', bonusFrom: '', ctFrom: '', ctTeam: '', complex: false, n: list.length };
   var isTv = function(e){ return e && e.channel === 'probation'; };
   if (!list.length){ var cur = _saleChannelOf_(name) || ''; if (cur){ m.stage = (cur === 'probation') ? 'tv' : 'ct'; m.team = cur === 'probation' ? '' : cur; } return m; }
   if (list.length === 1){
-    if (isTv(list[0])){ m.stage = 'tv'; m.bonusFrom = list[0].bonusFrom || ''; if (list[0].from) m.complex = true; }
+    if (isTv(list[0])){ m.stage = 'tv'; m.tvFrom = list[0].from || ''; m.bonusFrom = list[0].bonusFrom || ''; if (m.tvFrom) m.ctFrom = _bcAddMonthYmd_(m.tvFrom, 1); }
     else if (list[0].channel){ m.stage = 'ct'; m.team = list[0].channel; if (list[0].from) m.complex = true; }
     else m.complex = true;
     return m;
   }
-  if (list.length === 2 && isTv(list[0]) && !list[0].from && list[1].channel && !isTv(list[1])){
-    var today = _tbSaleToday_(); m.stage = (list[1].from && list[1].from <= today) ? 'ct' : 'tv'; m.bonusFrom = list[0].bonusFrom || ''; m.ctFrom = list[1].from || ''; m.ctTeam = list[1].channel; m.team = list[1].channel; return m;
+  if (list.length === 2 && isTv(list[0]) && list[1].channel && !isTv(list[1])){
+    var today = _tbSaleToday_(); m.stage = (list[1].from && list[1].from <= today) ? 'ct' : 'tv'; m.tvFrom = list[0].from || ''; m.bonusFrom = list[0].bonusFrom || ''; m.ctFrom = list[1].from || ''; m.ctTeam = list[1].channel; m.team = list[1].channel; return m;
   }
   m.complex = true; var c = _saleChannelOn_(name, _tbSaleToday_()); m.stage = !c ? '' : (c === 'probation' ? 'tv' : 'ct'); m.team = (c && c !== 'probation') ? c : ''; return m;
 }
 // Danh sách mốc cần lưu từ 1 mô hình (hàm thuần, test được)
 function _tbPeriodsOf_(m){
-  if (m.stage === 'tv'){ var l = [{ from: '', channel: 'probation' }]; if (m.bonusFrom) l[0].bonusFrom = m.bonusFrom; if (m.ctFrom) l.push({ from: m.ctFrom, channel: m.ctTeam || m.team || _tbTeamDefault_() }); return l; }
+  if (m.stage === 'tv'){ var l = [{ from: m.tvFrom || '', channel: 'probation' }]; if (m.bonusFrom) l[0].bonusFrom = m.bonusFrom; var cf = m.tvFrom ? _bcAddMonthYmd_(m.tvFrom, 1) : (m.ctFrom || ''); if (cf) l.push({ from: cf, channel: m.ctTeam || m.team || _tbTeamDefault_() }); return l; }
   return [];
 }
 function _tbCommit_(name, m){
@@ -1831,14 +1831,15 @@ function _tbCommit_(name, m){
   });
   saveSaleChannels(); saveSaleChannelPeriods(); _tbRender_();
 }
+function _tbSaleAddDays_(ymd, n){ var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 function _tbEnc_(s){ return encodeURIComponent(String(s)); }
 function _tbSet_(enc, field, val){
   var name = decodeURIComponent(enc), m = _tbModel_(name);
   if (m.complex && field !== 'open'){ toast('Người này có nhiều mốc theo ngày — bấm "🗓 Sửa mốc" để chỉnh.'); _tbRender_(); return; }
-  if (field === 'stage'){ m.stage = val; if (val === 'ct' && !m.team) m.team = _tbTeamDefault_(); if (val !== 'tv'){ m.bonusFrom = ''; m.ctFrom = ''; } }
+  if (field === 'stage'){ m.stage = val; if (val === 'ct' && !m.team) m.team = _tbTeamDefault_(); if (val !== 'tv'){ m.tvFrom = ''; m.bonusFrom = ''; m.ctFrom = ''; } }
   else if (field === 'team'){ m.team = val; m.ctTeam = val; }
   else if (field === 'bonusFrom') m.bonusFrom = val;
-  else if (field === 'ctFrom'){ m.ctFrom = val; if (val && !m.ctTeam) m.ctTeam = _tbTeamDefault_(); }
+  else if (field === 'tvFrom'){ m.tvFrom = val; if (val){ m.ctFrom = _bcAddMonthYmd_(val, 1); if (!m.bonusFrom) m.bonusFrom = val; if (!m.ctTeam) m.ctTeam = m.team || _tbTeamDefault_(); } else m.ctFrom = ''; }
   _tbCommit_(name, m);
 }
 function _tbOpenOld_(enc){ var name = decodeURIComponent(enc); if (typeof openSaleChannelsModal === 'function'){ openSaleChannelsModal(); if (typeof _scpToggle === 'function') setTimeout(function(){ _scpToggle(name); }, 0); } }
@@ -1865,9 +1866,11 @@ function _tbSaleTabHtml_(){
       det = '<select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'team\',this.value)" style="width:150px">' + teams.map(function(g){ return '<option value="' + esc(g.key) + '"' + (m.team === g.key ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('') + '</select>';
     } else if (m.stage === 'tv' || (m.ctFrom && m.stage === 'ct')){ /* hiện cả 2 mốc khi có */ }
     if (m.stage === 'tv'){
-      det = '<span style="font-size:12px">Bắt đầu tính thưởng</span> <input type="date"' + dis + ' value="' + esc(m.bonusFrom) + '" onchange="_tbSet_(\'' + e + '\',\'bonusFrom\',this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)"> ' +
-        '<span style="font-size:12px">· Lên chính thức từ</span> <input type="date"' + dis + ' value="' + esc(m.ctFrom) + '" onchange="_tbSet_(\'' + e + '\',\'ctFrom\',this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)">' +
-        (m.ctFrom ? ' <select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'team\',this.value)" style="width:120px">' + teams.map(function(g){ return '<option value="' + esc(g.key) + '"' + ((m.ctTeam || m.team) === g.key ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('') + '</select>' : '');
+      var dt = 'padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)';
+      det = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="font-size:12px">① Bắt đầu thử việc <input type="date"' + dis + ' value="' + esc(m.tvFrom) + '" onchange="_tbSet_(\'' + e + '\',\'tvFrom\',this.value)" style="' + dt + '"></label>' +
+        '<label style="font-size:12px">② Áp dụng CT thử việc từ <input type="date"' + dis + ' value="' + esc(m.bonusFrom) + '" onchange="_tbSet_(\'' + e + '\',\'bonusFrom\',this.value)" style="' + dt + '"></label>' +
+        (m.tvFrom ? '<label style="font-size:12px">Sau thử việc vào đội <select' + dis + ' onchange="_tbSet_(\'' + e + '\',\'team\',this.value)" style="width:110px">' + teams.map(function(g){ return '<option value="' + esc(g.key) + '"' + ((m.ctTeam || m.team) === g.key ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+        '<div style="font-size:11.5px;color:var(--muted);margin-top:3px">' + (m.tvFrom ? '→ <b>Chính thức từ ' + esc(_scpFmtDate_(_bcAddMonthYmd_(m.tvFrom, 1))) + '</b> (tự động +1 tháng)' : 'Chọn ① để tự tính ngày lên chính thức') + (m.bonusFrom ? ' · <b>CT thử việc áp dụng đến hết ' + esc(_scpFmtDate_(_tbSaleAddDays_(_bcAddMonthYmd_(m.bonusFrom, 1), -1))) + '</b> (+1 tháng)' : ' · chọn ② để tính thưởng thử việc') + '</div>';
     }
     if (m.stage === 'ct' && m.ctFrom) det += ' <span style="font-size:11.5px;color:var(--muted)">(chính thức từ ' + esc(_scpFmtDate_(m.ctFrom)) + '; thử việc trước đó' + (m.bonusFrom ? ', tính thưởng từ ' + esc(_scpFmtDate_(m.bonusFrom)) : '') + ')</span>';
     if (m.complex) det += ' <span style="font-size:11.5px;color:#b45309">có ' + m.n + ' mốc theo ngày</span> <button class="btn xs" onclick="_tbOpenOld_(\'' + e + '\')">🗓 Sửa mốc</button>';

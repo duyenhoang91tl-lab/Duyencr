@@ -11,7 +11,7 @@ const ctx = { console, loadLS: () => null, SALE_CHANNELS: {}, SALE_CHANNEL_PERIO
   _groupNamesByPerson: ns => ns.map(n => ({ names: [n], primary: n })), saveSaleChannels: () => { ctx.savedCh++; }, savedCh: 0, document: { body: { classList: { add(){}, remove(){} } }, getElementById: id => els[id] || null, createElement: () => mkEl() } };
 ctx.document.body.appendChild = e => { els['tb-page'] = e; };
 vm.createContext(ctx);
-vm.runInContext(['_scpNorm_', '_scpListOf_', '_scpSet_', '_scpGroupNames_', '_scpGroupListOf_', '_scpFmtDate_', '_scpTeamGroups_'].map(n => fn(j62, n)).join('\n') + '\nvar _scpGroupMemo_=null; function _scpGroupMap_(){ return new Map(); }\n' + fn(j01, '_saleChannelOf_') + '\n' + fn(j01, '_saleChannelOf_').replace('_saleChannelOf_', '_x_') + '\n' +
+vm.runInContext(['_scpNorm_', '_scpListOf_', '_scpSet_', '_scpGroupNames_', '_scpGroupListOf_', '_scpFmtDate_', '_scpTeamGroups_'].map(n => fn(j62, n)).join('\n') + '\nvar _scpGroupMemo_=null; function _scpGroupMap_(){ return new Map(); }\n' + fn(R('js/27-fn-bonuscore.js'), '_bcAddMonthYmd_') + fn(j01, '_saleChannelOf_') + '\n' + fn(j01, '_saleChannelOf_').replace('_saleChannelOf_', '_x_') + '\n' +
   fn(j62, '_saleChannelOn_') + '\nfunction saveSaleChannelPeriods(){ savedPer = (typeof savedPer==="undefined"?0:savedPer)+1; }\nvar savedPer = 0;\n' + j13.slice(j13.indexOf('var _tb = {')), ctx);
 const run = c => vm.runInContext(c, ctx), J = c => { const s = vm.runInContext('JSON.stringify(' + c + ')', ctx); return s === undefined ? undefined : JSON.parse(s); };
 // 1) Chọn Thử việc cho An (+ ngày bắt đầu tính thưởng) → mốc probation
@@ -19,7 +19,8 @@ run("_tbSet_(encodeURIComponent('An'),'stage','tv')"); run("_tbSet_(encodeURICom
 ok(J("SALE_CHANNEL_PERIODS['An']").length === 1 && J("SALE_CHANNEL_PERIODS['An']")[0].channel === 'probation' && J("SALE_CHANNEL_PERIODS['An']")[0].bonusFrom === '2026-11-05', 'Thử việc → mốc probation + ngày bắt đầu tính thưởng');
 ok(run("_saleChannelOn_('An','2026-11-10')") === 'probation', 'báo cáo đọc ra Sale thử việc');
 // 2) Đặt "lên chính thức từ" → 2 mốc; trước ngày = thử việc, sau ngày = chính thức đội mặc định
-run("_tbSet_(encodeURIComponent('An'),'ctFrom','2026-12-01')");
+run("_tbSet_(encodeURIComponent('An'),'tvFrom','2026-11-01')");
+ok(run("_tbModel_('An').ctFrom") === '2026-12-01' && J("SALE_CHANNEL_PERIODS['An'][0]").from === '2026-11-01' && J("SALE_CHANNEL_PERIODS['An'][0]").bonusFrom === '2026-11-05', 'chọn ngày bắt đầu thử việc 01/11 → tự lên chính thức 01/12 (+1 tháng), giữ ngày áp dụng CT 05/11');
 ok(J("SALE_CHANNEL_PERIODS['An']").length === 2 && run("_saleChannelOn_('An','2026-11-30')") === 'probation' && run("_saleChannelOn_('An','2026-12-02')") === 'online', 'mốc lên chính thức: trước = thử việc, sau = Online');
 ok(run("_tbModel_('An').stage") === 'ct' && run("_tbModel_('An').complex") === false, 'mô hình đọc lại đúng (hôm nay > mốc → Chính thức), không bị coi là phức tạp');
 // 3) Chính thức trực tiếp cho Binh, chọn đội Văn phòng
@@ -73,9 +74,23 @@ run("_tbCodeSave_('moon')"); ok(J("BONUS_PROGRAMS[0].productCodes").join() === '
 run("_tbCodeTick_('moon', encodeURIComponent('V1'), false)"); run("_tbCodeSave_('moon')"); ok(run("BONUS_PROGRAMS[0].productCodes") === undefined, 'bỏ hết mã → xoá productCodes (quay về từ khoá tên)');
 run("_tb.tab='prod'; _tbRender_()"); const h4 = els['tb-page'].innerHTML; ok(/Nhóm sản phẩm/.test(h4) && /gợi ý/.test(h4) && /Lưu mã/.test(h4), 'tab Nhóm sản phẩm hiện gợi ý + nút Lưu mã');
 ctx.currentUser.role = 'cs'; run("_tbCodeTick_('t21', encodeURIComponent('T1'), true)"); run("_tbCodeSave_('t21')"); ok(run("BONUS_PROGRAMS[1].productCodes") === undefined, 'không phải admin → không lưu mã'); ctx.currentUser.role = 'admin';
+// ── +1 THÁNG (Duyên 02/12/2026) ──
+vm.runInContext(fn(R('js/27-fn-bonuscore.js'), '_bcAddMonthYmd_'), ctx);
+ok(run("_bcAddMonthYmd_('2026-11-05',1)") === '2026-12-05' && run("_bcAddMonthYmd_('2026-01-31',1)") === '2026-02-28' && run("_bcAddMonthYmd_('2026-12-15',1)") === '2027-01-15', '+1 tháng: thường / kẹp cuối tháng (31/01→28/02) / qua năm');
+run("_tbSet_(encodeURIComponent('Chi'),'stage','tv'); _tbSet_(encodeURIComponent('Chi'),'tvFrom','2026-11-20')");
+ok(run("_tbModel_('Chi').bonusFrom") === '2026-11-20', 'chưa nhập ngày áp dụng CT → tự lấy = ngày bắt đầu thử việc');
+// Engine: CT thử việc mở (không đặt "đến ngày") tự dừng sau 1 tháng kể từ ngày áp dụng; GĐ1 (đến ngày 3) không đổi
+const c3 = { _saleStartDate_: () => '2026-11-05', splitMulti_: () => [] }; vm.createContext(c3);
+const j12b = R('js/12-fn-rendersalesreporttabe.js'); vm.runInContext(fn(R('js/27-fn-bonuscore.js'), '_bcAddMonthYmd_') + fn(j12b, '_bonusProgramApplies_') + fn(j12b, '_daysSinceStart_'), c3);
+c3.pd = { probationDay: { enabled: true, from: 4, to: '' }, audience: { probation: true } };
+const ap = (d, ch) => { c3.d = d; c3.ch = ch; return vm.runInContext("_bonusProgramApplies_(pd, d, ch, 'X')", c3); };
+ok(ap('2026-11-10', 'probation') === true && ap('2026-12-04', 'probation') === true && ap('2026-12-05', 'probation') === false, 'GĐ2 áp từ ngày 4, DỪNG từ 05/12 (= 05/11 + 1 tháng)');
+c3.pd = { probationDay: { enabled: true, from: 1, to: 3 }, audience: { probation: true } };
+ok(ap('2026-11-06', 'probation') === true && ap('2026-11-08', 'probation') === false, 'GĐ1 (ngày 1–3) giữ nguyên');
+ok(/dateStr >= _bcAddMonthYmd_\(startYmd, 1\)/.test(R('gas_v13.js')), 'GAS (thưởng CS) cùng giới hạn 1 tháng');
 // MUTATION: Thử việc ghi nhầm sang chính thức → phải đỏ
-const bad = j13.replace("if (m.stage === 'tv'){ var l = [{ from: '', channel: 'probation' }];", "if (m.stage === 'tv'){ var l = [{ from: '', channel: 'online' }];");
+const bad = j13.replace("if (m.stage === 'tv'){ var l = [{ from: m.tvFrom || '', channel: 'probation' }];", "if (m.stage === 'tv'){ var l = [{ from: m.tvFrom || '', channel: 'online' }];");
 const c2 = Object.assign({}, ctx, { SALE_CHANNELS: {}, SALE_CHANNEL_PERIODS: {} }); vm.createContext(c2);
-vm.runInContext(['_scpNorm_', '_scpListOf_', '_scpSet_', '_scpGroupNames_', '_scpGroupListOf_', '_scpFmtDate_', '_scpTeamGroups_'].map(n => fn(j62, n)).join('\n') + '\nvar _scpGroupMemo_=null; function _scpGroupMap_(){ return new Map(); }\n' + fn(j01, '_saleChannelOf_') + '\n' + fn(j62, '_saleChannelOn_') + '\nfunction saveSaleChannelPeriods(){}\n' + bad.slice(bad.indexOf('var _tb = {')), c2);
+vm.runInContext(['_scpNorm_', '_scpListOf_', '_scpSet_', '_scpGroupNames_', '_scpGroupListOf_', '_scpFmtDate_', '_scpTeamGroups_'].map(n => fn(j62, n)).join('\n') + '\nvar _scpGroupMemo_=null; function _scpGroupMap_(){ return new Map(); }\n' + fn(R('js/27-fn-bonuscore.js'), '_bcAddMonthYmd_') + fn(j01, '_saleChannelOf_') + '\n' + fn(j62, '_saleChannelOn_') + '\nfunction saveSaleChannelPeriods(){}\n' + bad.slice(bad.indexOf('var _tb = {')), c2);
 vm.runInContext("_tbSet_(encodeURIComponent('An'),'stage','tv')", c2); ok(vm.runInContext("_saleChannelOn_('An','2026-11-10')", c2) !== 'probation', '✅ mutation (thử việc ghi nhầm) bị bắt');
 if (fails) { console.error('FAILED ' + fails); process.exit(1); } console.log('ALL THUONG SALE PAGE TESTS PASSED');
