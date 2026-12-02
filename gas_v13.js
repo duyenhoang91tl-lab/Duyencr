@@ -8050,6 +8050,13 @@ function _bcIsVongProgram_(p){
   if (p.vongScope !== undefined && p.vongScope !== null) return !!p.vongScope;
   return /v[oò]ng\s*mix\s*charm/i.test(String(p.name||'').normalize('NFC'));
 }
+// CT "Tourmaline cao cấp" (Duyên 02/12/2026: "thưởng tourmaline phải đúng sản phẩm và đơn không bị hủy"):
+// đơn phải CÓ đúng sản phẩm "NHẪN TOUR TRƠN CAO CẤP" (tên Pos: "TRANG SỨC NHẪN TOUR TRƠN CAO CẤP"), KHÔNG còn khớp mọi "nhẫn tour…".
+var BC_TOUR_CAO_CAP_KW_ = 'nhẫn tour trơn cao cấp, nhẫn tourmaline trơn cao cấp';
+function _bcIsTourCaoCapName_(nm){ return /tourmaline cao c[aấ]p/i.test(String(nm || '').normalize('NFC')); }
+// Điều kiện loại trừ của KT: "áp dụng cho đơn KHÔNG phát sinh huỷ". p.excludeCancelled đặt tường minh thì theo đó; chưa đặt → CT Tourmaline cao cấp mặc định loại đơn huỷ/hoàn/trả/thất bại.
+function _bcNoCancel_(p){ if (p && p.excludeCancelled !== undefined && p.excludeCancelled !== null && p.excludeCancelled !== '') return !!p.excludeCancelled; return _bcIsTourCaoCapName_(p && p.name); }
+function _bcOrderCancelled_(o){ return /(^|[^a-z])(huy|da huy|hoan|da hoan|dang hoan|chuyen hoan|tra lai|tra hang|that bai)/.test(_bcFold_(o && o.trangThai)); }
 // CT "Tourmaline cao cấp": đơn phải CÓ nhẫn Tourmaline (Duyên 2026-10-10). Field p.requireProduct (nếu đã đặt) thắng.
 function _bcRequireKw_(p){
   var rp = (p.requireProduct !== undefined && p.requireProduct !== null) ? String(p.requireProduct).trim() : null;
@@ -8057,7 +8064,7 @@ function _bcRequireKw_(p){
   var nm = String(p.name||'').normalize('NFC');
   // 02/12/2026 (đơn 354T11 không có Tourmaline vẫn nhận T21): CT lưu qua form luôn có requireProduct = '' (chuỗi rỗng, KHÔNG phải undefined) nên nhánh dự phòng theo tên CT
   // không bao giờ chạy → CT \"Tourmaline cao cấp\" chấm theo giá trị đơn cho MỌI đơn. Nay ô rỗng cũng dùng dự phòng 'nhẫn tour' (ô có chữ vẫn thắng).
-  if (/tourmaline cao cấp/i.test(nm)) return 'nhẫn tour';
+  if (_bcIsTourCaoCapName_(nm)) return BC_TOUR_CAO_CAP_KW_;
   if (rp !== null) return '';
   return /vòng/i.test(nm) ? 'vòng' : '';
 }
@@ -8298,6 +8305,7 @@ function buildCsStats_(cs, dateFrom, dateTo) {
     var best = null, extraSp = [];   // extraSp: thuong theo SAN PHAM = cong don, khong tranh "best" voi combo/gia tri don (Duyen 2026-11-04)
     programs.forEach(function(p) {
       if (!_csBonusApplies_(p, o.date, channel, startYmd)) return;
+      if (_bcNoCancel_(p) && _bcOrderCancelled_(o)) return;   // KT: khong ap dung cho don phat sinh huy (Tourmaline cao cap)
       if (p.product && String(p.product).trim()) {
         var pq = _csBonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
         if (pq.matched && pq.qty > 0) {

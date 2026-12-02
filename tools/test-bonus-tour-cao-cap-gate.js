@@ -27,11 +27,29 @@ ok(calc(T21('nhẫn tour, nhẫn tourmaline'), ord(NOTOUR, 23655000)) === 0 && c
 const other = Object.assign({}, base, { id: 'c', name: 'Bill từ 20tr', revenue: { enabled: true, scope: 'order', min: 20000000, max: '' }, bonusAmount: 40000 });
 ok(calc(other, ord(NOTOUR, 23655000)) === 40000, 'CT khác tên (không phải Tourmaline cao cấp) KHÔNG bị gate theo sản phẩm');
 // GAS: cùng hành vi
-const g = {}; vm.createContext(g); vm.runInContext(fn(G, '_bcRequireKw_') + '\n' + fn(G, '_csRequireProductOk_'), g);
+const g = {}; vm.createContext(g); vm.runInContext(G.match(/var BC_TOUR_CAO_CAP_KW_ = [^\n]*/)[0] + '\n' + ['_bcIsTourCaoCapName_', '_bcNoCancel_', '_bcOrderCancelled_', '_bcFold_', '_bcRequireKw_', '_csRequireProductOk_'].map(n => fn(G, n)).join('\n'), g);
 const gasOk = (rp, sp) => { const p = { name: 'Tourmaline cao cấp — đơn từ 21tr500', requireProduct: rp }; g.p = p; g.sp = sp; return vm.runInContext("(function(){ var rk=_bcRequireKw_(p), okP=_csRequireProductOk_(p, sp); if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP=_csRequireProductOk_({requireProduct: rk}, sp); return okP; })()", g); };
 ok(gasOk('', NOTOUR) === false && gasOk('', TOUR) === true && gasOk(undefined, NOTOUR) === false, 'GAS (thưởng cho CS): requireProduct rỗng cũng gate theo nhẫn tour');
 ok(/if \(rk && !String\(p\.requireProduct == null/.test(G), 'GAS buildCsStats_ dùng điều kiện mới');
+
+// ── 02/12/2026 (Duyên: "thưởng tourmaline phải đúng sản phẩm và đơn không bị hủy") ──
+const NHANTOUR_THUONG = 'TRANG SỨC NHẪN TOUR HỒNG 3 LI', NHANTOUR_CC = 'TRANG SỨC NHẪN TOUR TRƠN CAO CẤP';
+ok(calc(T21(''), ord(NHANTOUR_THUONG, 23655000)) === 0, 'nhẫn Tour THƯỜNG (không phải trơn cao cấp) KHÔNG nhận T21');
+ok(calc(T21(''), ord(NHANTOUR_CC, 23655000)) === 100000, 'đúng sản phẩm NHẪN TOUR TRƠN CAO CẤP nhận T21');
+const ordSt = (sp, val, st) => Object.assign(ord(sp, val), { trangThai: st });
+for (const st of ['Đã hủy', 'Hủy', 'Đã hoàn', 'Đang hoàn', 'Trả hàng', 'Thất bại']) ok(calc(T21(''), ordSt(NHANTOUR_CC, 23655000, st)) === 0, 'đơn "' + st + '" KHÔNG nhận T21');
+for (const st of ['Đã giao hàng', 'Đang giao hàng', 'Mới', '']) ok(calc(T21(''), ordSt(NHANTOUR_CC, 23655000, st)) === 100000, 'đơn "' + st + '" vẫn nhận T21');
+const otherC = Object.assign({}, other); ok(calc(otherC, ordSt(NOTOUR, 23655000, 'Đã hủy')) === 40000, 'CT khác (không phải Tourmaline) KHÔNG bị loại đơn huỷ (giữ hành vi cũ, vì luật KT chỉ ghi cho Tourmaline)');
+ok(calc(Object.assign({}, other, { excludeCancelled: true }), ordSt(NOTOUR, 23655000, 'Đã hủy')) === 0, 'CT bật excludeCancelled → loại đơn huỷ');
+ok(calc(Object.assign({}, T21(''), { excludeCancelled: false }), ordSt(NHANTOUR_CC, 23655000, 'Đã hủy')) === 100000, 'excludeCancelled=false tường minh thắng mặc định');
+// GAS cùng hành vi
+g.run = (code) => vm.runInContext(code, g);
+ok(gasOk('', NHANTOUR_THUONG) === false && gasOk('', NHANTOUR_CC) === true, 'GAS: nhẫn Tour thường bị loại, trơn cao cấp được');
+ok(g.run("_bcNoCancel_({name:'Tourmaline cao cấp — đơn từ 31tr500'}) && _bcOrderCancelled_({trangThai:'Đã hủy'}) && !_bcOrderCancelled_({trangThai:'Đã giao hàng'}) && !_bcNoCancel_({name:'Bill từ 20tr'})"), 'GAS: _bcNoCancel_/_bcOrderCancelled_ đúng');
+ok(/_bcNoCancel_\(p\) && _bcOrderCancelled_\(o\)/.test(G) && /_bcNoCancel_\(p\) && _bcOrderCancelled_\(o\)/.test(j12), 'cả js/12 và GAS buildCsStats_ có chốt loại đơn huỷ');
 // MUTATION: trả về cách cũ → test phải đỏ
 const old = s => s.replace("if (rp) return rp;", "if (rp !== null) return rp;");
-const bad = load(old); ok(bad(T21(''), ord(NOTOUR, 23655000)) === 100000, '✅ mutation (quay lại bản cũ) bị bắt: đơn không Tourmaline lại nhận 100k');
+const bad = load(old);
+const badC = load(x => x.replace('if (_bcNoCancel_(p) && _bcOrderCancelled_(o)) return;', ''));
+ok(badC(T21(''), ordSt(NHANTOUR_CC, 23655000, 'Đã hủy')) === 100000, '✅ mutation (bỏ chốt đơn huỷ) bị bắt'); ok(bad(T21(''), ord(NOTOUR, 23655000)) === 100000, '✅ mutation (quay lại bản cũ) bị bắt: đơn không Tourmaline lại nhận 100k');
 if (fails) { console.error('FAILED ' + fails); process.exit(1); } console.log('ALL TOUR CAO CAP GATE TESTS PASSED');

@@ -382,6 +382,7 @@ function _computeBonusData_(orders){
       BONUS_PROGRAMS.forEach(function(p){
         if (!_bonusProgramApplies_(p, dateStr, channel, name)) return;
         if (!_bonusSourceOk_(p, o.nguonDon)) return;   // CT theo nguồn: bỏ đơn ngoài danh sách nguồn
+        if (_bcNoCancel_(p) && _bcOrderCancelled_(o)) return;   // KT: "không áp dụng cho đơn phát sinh huỷ" (Tourmaline cao cấp)
         if (p.prodRules && p.prodRules.enabled && (p.prodRules.items||[]).length){
           var pq2 = _bonusOrderProductQtys_(o), tot = 0, parts = [];
           p.prodRules.items.forEach(function(it){
