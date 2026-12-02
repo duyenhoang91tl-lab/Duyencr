@@ -1882,11 +1882,11 @@ function _tbHtml_(){
     '<div class="rs-main" style="max-width:1000px;margin:0 auto;padding:14px 16px"><div style="display:flex;gap:8px;margin-bottom:12px">' + tabs + '</div>' + (_tb.tab === 'sale' ? _tbSaleTabHtml_() : (_tb.tab === 'prog' ? _tbProgTabHtml_() : (_tb.tab === 'prod' ? _tbProdTabHtml_() : ''))) + '</div>';
 }
 function _tbRender_(){ var ov = document.getElementById('tb-page'); if (ov && ov.classList.contains('open')) ov.innerHTML = _tbHtml_(); }
-function openThuongSale(){
+function openThuongSale(tab){   // tab tuỳ chọn 'sale'|'prog'|'prod': menu "🏆 Chương trình thưởng" mở thẳng tab prog; không tham số = 'sale' như cũ
   if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới cài thưởng Sale.'); return; }
   var ov = document.getElementById('tb-page');
   if (!ov){ ov = document.createElement('div'); ov.id = 'tb-page'; ov.className = 'rs-page'; document.body.appendChild(ov); }
-  ov.classList.add('open'); document.body.classList.add('rs-open'); _tb.tab = 'sale'; ov.innerHTML = _tbHtml_();
+  ov.classList.add('open'); document.body.classList.add('rs-open'); _tb.tab = (tab === 'prog' || tab === 'prod') ? tab : 'sale'; ov.innerHTML = _tbHtml_();
 }
 function closeThuongSale(){ var ov = document.getElementById('tb-page'); if (ov) ov.classList.remove('open'); document.body.classList.remove('rs-open'); }
 

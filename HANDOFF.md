@@ -1,3 +1,9 @@
+## 2026-12-02 (phiên Claude — MENU "🏆 CHƯƠNG TRÌNH THƯỞNG" MỞ THẲNG FULL MÀN HÌNH) — XONG code (web Ctrl+F5; không đổi GAS)
+- DUYÊN: không thấy "Cài đặt → Chương trình thưởng", muốn có mục menu bấm vào là mở full màn hình.
+- NGUYÊN NHÂN GỐC: modal cũ đã được thay bằng màn riêng "🏆 Thưởng Sale" (menu ⚙ Settings, mục cuối) mở mặc định tab "Phân loại Sale", còn tab "🏆 Chương trình thưởng" nằm TRONG màn đó → hướng dẫn "Cài đặt → Chương trình thưởng" của các phiên trước sai đường dẫn.
+- ✅ js/29 thêm mục `act:thuongprog` "🏆 Chương trình thưởng (mở full màn hình)" (admin, đầu cụm Thưởng trong ⚙ Settings); js/13 `openThuongSale(tab)` nhận 'prog'/'prod' (không tham số = 'sale' như cũ). 🧪 `tools/test-thuongprog-menu.js` (mutation bắt được). index.html js/13 ?v=20261202f, js/29 ?v=20261202b.
+- ➡️ DUYÊN LÀM: Ctrl+F5 → menu ☰ → ⚙ Settings → 🏆 Chương trình thưởng → bấm 🔄 Đồng bộ theo bảng KT → rồi Báo cáo G tải Excel thưởng 01/11→30/11 gửi mình đối chiếu với `Thuong_T11_chuan.xlsx`.
+
 ## 2026-12-02 (phiên Claude — ĐỐI CHIẾU CRM vs FILE THƯỞNG CHUẨN T11) — CHỜ FILE EXPORT CRM, CHƯA ĐỐI CHIẾU ĐƯỢC
 - Duyên yêu cầu đối chiếu CRM với `Thuong_T11_chuan.xlsx` (2.592.338đ, 16 sale). Phiên này KHÔNG có export CRM T11 (chỉ có dltăă + 2 file KT), và sandbox không gọi được GAS/CRM → không kết luận.
 - ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → ⚙ Chương trình thưởng → 🔄 Đồng bộ theo bảng KT (nếu chưa) → Báo cáo G → Tải Excel thưởng Sale khoảng 01/11→30/11/2026 → gửi file; mình so từng sale/từng dòng với file chuẩn rồi ghi nguyên nhân gốc chỗ lệch.
