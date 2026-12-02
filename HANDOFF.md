@@ -1,3 +1,7 @@
+## 2026-12-02 (phiên Claude — SỬA 3 TEST MENU ĐỎ SAU KHI PHIÊN KHÁC THÊM MỤC "act:thuongprog")
+- NGUYÊN NHÂN GỐC: commit c27d7ba6 (phiên khác) thêm mục Settings `thuongprog` vào js/29 nhưng không thêm vào trung tâm lối tắt js/37 và không cập nhật danh sách mục mới của test. ĐÃ LÀM: thêm `it('thuongprog', …)` ở js/37 (?v=20261202b) + cập nhật `tools/test-sidenav-groups.js`, `tools/test-kenh-flow-ui.js`. test-config-hub / sidenav / kenh-flow xanh; check-health 0 lỗi.
+- ➡️ KẾ TIẾP: không (chờ Duyên chạy thử màn Thưởng Sale + gửi Excel thưởng T11).
+
 ## 2026-12-02 (phiên Claude — THỬ VIỆC: TỰ +1 THÁNG LÊN CHÍNH THỨC, CT THỬ VIỆC TỰ DỪNG SAU 1 THÁNG) — XONG code (web Ctrl+F5 + GAS tự deploy)
 - DUYÊN YÊU CẦU (18:30): đã gán thử việc/chính thức; "ngày bắt đầu thử việc + 1 tháng sau là chính thức; ngày áp dụng CT thử việc + 1 tháng sau thì áp dụng nốt"; cài đặt cho dễ.
 - ✅ ĐÃ LÀM: tab 👥 Phân loại (màn Thưởng Sale) — Thử việc chỉ còn 2 ô: **① Bắt đầu thử việc** (→ tự đặt "Chính thức từ" = +1 tháng, kẹp cuối tháng; chọn thêm "Sau thử việc vào đội") và **② Áp dụng CT thử việc từ** (tự = ① nếu bỏ trống). Dòng chú thích hiện rõ "Chính thức từ dd/mm (tự động +1 tháng)" và "CT thử việc áp dụng đến hết dd/mm". Bỏ ô nhập tay "Lên chính thức từ". Ghi vào mốc cũ: probation `from=①, bonusFrom=②` + mốc chính thức `from=①+1 tháng`.
