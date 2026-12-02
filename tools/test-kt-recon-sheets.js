@@ -23,7 +23,7 @@ function evalF(f, rows){
 function suite(src){
   const ctx = build(src), { kt, res } = fixtures(ctx), items = ctx.ktBuildSheets_(res, kt, { at: 'x', fileName: 'f.xlsx', dateFrom: '2026-10-01', dateTo: '2026-10-31' });
   const names = items.map(i => i.name);
-  ['Tổng quan', 'Theo Sale', 'CRM thiếu', 'KT thiếu', 'Lệch giá trị', 'Lệch sale', 'Gợi ý ghép mã', 'KT bỏ sót so Pos gốc', 'Không có mã', 'KT đơn huỷ', 'Từng mã'].forEach(n => assert.ok(names.includes(n), 'thieu sheet ' + n));
+  ['Tổng quan', 'Theo Sale', 'KT thiếu', 'Lệch giá trị', 'Lệch sale', 'Gợi ý ghép mã', 'KT bỏ sót so Pos gốc', 'Không có mã', 'KT đơn huỷ', 'Từng mã'].forEach(n => assert.ok(names.includes(n), 'thieu sheet ' + n));
   assert.ok(items.every(i => i.name.length <= 31), 'ten sheet <= 31 ky tu');
   // moi cong thuc phai tinh ra DUNG gia tri da ghi kem (v)
   let nf = 0;
@@ -31,13 +31,13 @@ function suite(src){
   assert.ok(nf >= 10, 'phai co nhieu cong thuc, co ' + nf);
   const by = n => items.find(i => i.name === n).rows;
   // CRM thieu: 5T10 (700000) + dong tong
-  assert.strictEqual(by('CRM thiếu')[1][0], '5T10'); assert.strictEqual(by('CRM thiếu')[1][3], 700000);
+  assert.ok(!names.includes('CRM thiếu'), 'khong con sheet CRM thieu');
   assert.strictEqual(by('KT thiếu')[1][0], '7T10');
   const gy = by('Gợi ý ghép mã'); assert.strictEqual(gy[3][0], '5T10'); assert.strictEqual(gy[4][4].f, 'SUM(E4:E4)');   // tong cua sheet co 2 dong tieu de dau
   const lg = by('Lệch giá trị')[1]; assert.strictEqual(lg[0], '3T10'); assert.strictEqual(lg[5].v, 500000);
   assert.strictEqual(by('Không có mã')[3][3], 50000);   // 2 dong tieu de + header + 1 dong
   assert.strictEqual(by('KT đơn huỷ')[1][3], 100000);
-  const ov = by('Tổng quan').map(r => r.join('|')).join('\n'); assert.ok(/CRM THIẾU/.test(ov) && /KẾ TOÁN THIẾU/.test(ov));
+  const ov = by('Tổng quan').map(r => r.join('|')).join('\n'); assert.ok(/CÓ THÊM/.test(ov) && !/CRM THIẾU/.test(ov) && /KẾ TOÁN THIẾU/.test(ov));
   return true;
 }
 const SRC = R('103-kt-recon-sheets.js');
@@ -45,7 +45,7 @@ suite(SRC); console.log('✅ test-kt-recon-sheets: đạt');
 const muts = [
   ['cong thuc chenh dao dau', s => s.replace("f: 'ROUND(D' + r + '-E' + r + ',2)'", "f: 'ROUND(E' + r + '-D' + r + ',2)'")],
   ['tong sheet Goi y tinh sai dong dau', s => s.replace("[4], 3, '(không có gợi ý)'", "[4], 1, '(không có gợi ý)'")],
-  ['dao CRM thieu va KT thieu', s => s.replace('res.chiKT.map', 'res.chiCRM.map')],
+  ['dao KT thieu sang CRM', s => s.replace('res.chiCRM.map', 'res.chiKT.map')],
   ['quen sheet don huy', s => s.replace("name: 'KT đơn huỷ'", "name: 'KT huy'")],
 ];
 let bad = 0;

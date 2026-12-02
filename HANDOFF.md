@@ -1,3 +1,9 @@
+## 2026-12-02 15:5x (phiên Claude — SỬA: ĐỌC ĐỦ CỘT SALE CỦA KẾ TOÁN + KT CÓ THÊM = ĐÚNG) — XONG (web, Ctrl+F5)
+- DUYÊN BÁO (15:47, kèm ảnh): file KT T11 để MỖI SALE 1 CỘT (cột Thẻ + các cột tiêu đề đỏ bên phải, tới trước "Ghi chú nội bộ"); CRM chia sai.
+- NGUYÊN NHÂN GỐC: `ktParseWorkbook_` chỉ đọc đúng 1 ô cột "Thẻ" (cột A) → sale ở cột B..H bị rơi, mẫu số chia đều sai (đơn 2 sale bị tính 1 sale). Nay gộp mọi ô có tên từ cột Thẻ tới trước "Ghi chú nội bộ". Kiểm trên file T11 thật: KT tính lại từng sale = ô TỔNG của KT, lệch 0/50 sale.
+- ✅ Cùng lượt: đơn KT có mà CRM không có = tự coi là ĐÚNG (bỏ sheet "CRM thiếu"; Theo Sale thêm cột "KT có thêm" + "Chênh sau khi bỏ KT có thêm"; modal ghi "coi là đúng"). Test kt-* xanh (+1 mutation cột sale).
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, đối soát lại T11 với CRM thật, gửi số (KT thiếu / lệch giá trị / lệch sale). Chạy `ghiQuayKeToan` trong Apps Script nếu chưa.
+
 ## 2026-12-02 09:xx (phiên Claude — FILE THƯỞNG SALE GỌN: 1 SHEET, CÓ GHI CHÚ ĐƠN + MÃ BỘ ĐẾM) — XONG (web, Ctrl+F5; chưa thử với CRM thật)
 - DUYÊN YÊU CẦU (02/12 09:09): thưởng KHÔNG tách Online/Offline, để hết 1 sheet; cột "mã đơn Pos" cần cả mã đơn ghi chú + mã bộ đếm; tắt các dòng liên quan CRM / "theo chương trình thưởng đã cài".
 - ✅ ĐÃ LÀM: `js/105-kt-bonus-sheets.js` viết lại — file `Thuong_Sale_<từ>_<đến>.xlsx` chỉ 2 sheet: "Thưởng chi tiết" (mọi lượt thưởng, cột: Sale · Ngày thưởng · Phạm vi · Chương trình · Chi tiết · **Ghi chú đơn Pos (mã đơn ghi chú, gộp 1 dòng)** · **Mã bộ đếm** (đứng cạnh nhau; thiếu mã engine thì lấy mã đầu trong ghi chú) · Số SP · Tiền thưởng; dòng TỔNG = SUM) và "Tổng hợp theo Sale" (kể cả Sale 0 thưởng). Bỏ: sheet Online/Offline/Thử việc, Theo chương trình × loại, Đơn Pos tính thưởng, mọi dòng nhắc CRM/chương trình thưởng đã cài. Nút trong hộp thoại đổi tên "🏆 Tải Excel thưởng Sale (chi tiết từng lượt)" (js/104). Số thưởng vẫn từ engine Báo cáo G (khớp màn G).

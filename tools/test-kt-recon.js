@@ -40,6 +40,12 @@ function suite(ctx){
   assert.strictEqual(kt.ledger.length, 9); assert.strictEqual(kt.pos.length, 3); assert.strictEqual(kt.mp.length, 1); assert.strictEqual(kt.cancel.length, 1);
   assert.strictEqual(kt.dateFrom, '2026-10-02'); assert.strictEqual(kt.dateTo, '2026-10-31');
   assert.strictEqual(kt.saleTotals.length, 2);
+  // T11: moi sale 1 COT (cot The + cac cot do ben phai) -> phai gop du, khong chi lay cot dau
+  const kt2 = ctx.ktParseWorkbook_([{ name: 'DTHU', rows: [[null], H_LED.map((x, i) => i === 0 ? 'Thẻ' : x),
+    ['a1', 'b2', null, null, null, null, null, null, '7T11/2026', 'FB', 1000000],
+    ['a1', null, null, null, null, null, null, null, '8T11/2026', 'FB', 500000]] }]);
+  assert.deepStrictEqual(Array.from(ctx.ktSales_(kt2.ledger[0].the)), ['a1', 'b2']);
+  assert.deepStrictEqual(Array.from(ctx.ktSales_(kt2.ledger[1].the)), ['a1']);
 
   const crm = [
     { ghiChu: '1T10/2026', giaTriSauGiam: 1000000, theSale: 'a1', ngayTaoDon: '02/10/2026' },
@@ -74,6 +80,7 @@ suite(load(SRC)); console.log('✅ test-kt-recon: lõi đạt');
 
 // ---- MUTATION: pha code, test PHAI do ----
 const muts = [
+  ['chi lay cot The dau (bo cot sale thu 2..)', s => s.replace('if (cN > cT + 1){', 'if (false){')],
   ['khong gop theo ma (ghi de thay vi cong)', s => s.replace('g.value += Number(it.value) || 0;', 'g.value = Number(it.value) || 0;')],
   ['khong bo nam khoi khoa', s => s.replace("return String(c).replace(/\\/\\d{2,4}$/, '');", 'return String(c);')],
   ['sai so cho phep qua rong', s => s.replace('var KT_TOL_ = 1;', 'var KT_TOL_ = 1e9;')],

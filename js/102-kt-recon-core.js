@@ -122,6 +122,9 @@ function ktParseWorkbook_(sheets){
       for (var r2 = hLed.row + 1; r2 < rows.length; r2++){
         var y = rows[r2]; if (!y) continue;
         var n2 = y[I2['ghi chu noi bo']], v2 = y[I2['gia tri don hang sau giam gia']], t2 = y[I2['the']];
+        // Sổ chốt T11: mỗi sale 1 CỘT (cột "Thẻ" + các cột trống tiêu đề màu đỏ bên phải, tới trước "Ghi chú nội bộ") → gộp mọi ô có tên
+        var cT = I2['the'], cN = I2['ghi chu noi bo'];
+        if (cN > cT + 1){ var tp = []; for (var k = cT; k < cN; k++){ var tv = y[k]; if (tv != null && String(tv).trim() !== '') tp.push(String(tv).trim()); } t2 = tp.join(', '); }
         if (!((n2 == null || n2 === '') && (v2 == null || v2 === '') && (t2 == null || t2 === '')))
           out.ledger.push({ sheet: sh.name, row: r2 + 1, the: t2 == null ? '' : String(t2), note: n2 == null ? '' : String(n2), value: ktNum_(v2), source: cNg >= 0 && y[cNg] != null ? String(y[cNg]) : '' });
         if (cTs >= 0 && cTot >= 0 && y[cTs] != null && String(y[cTs]).trim() !== '' && ktFold_(y[cTs]) !== 'ten sale')
@@ -260,9 +263,13 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   Object.keys(sKT).forEach(function(k){ if (ok(k)) names[k] = names[k] || lab(k, sKT[k].sale); });
   Object.keys(sCRM).forEach(function(k){ if (ok(k)) names[k] = names[k] || lab(k, sCRM[k].sale); });
   Object.keys(names).forEach(function(k){ order2.push(k); });
+  // Đơn kế toán CÓ THÊM mà CRM không có mã (Duyên 02/12: "auto xem như đúng"): tách riêng theo sale để giải thích phần chênh KT − CRM
+  var extraItems = []; rows.forEach(function(r){ if (r.status === 'CHI_KT') K.map[r.key].items.forEach(function(it){ extraItems.push(it); }); });
+  var sExtra = ktSplitBySale_(extraItems, canon);
   var bySale = order2.map(function(k){
     var kr = sKT[k] ? ktR2_(sKT[k].value) : 0, cr = sCRM[k] ? ktR2_(sCRM[k].value) : 0, ch = chot[k] != null ? ktR2_(chot[k]) : null, rp = rep[k] != null ? ktR2_(rep[k]) : null;
-    return { sale: names[k], key: k, ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
+    var ex = sExtra[k] ? ktR2_(sExtra[k].value) : 0;
+    return { sale: names[k], key: k, ktExtra: ex, diffAdj: ktR2_(kr - ex - cr), ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
   }).sort(function(x, y){ return Math.max(y.ktRecalc, y.crmPos) - Math.max(x.ktRecalc, x.crmPos); });
 
   // Tổng (chỉ phần thuộc đội; phần ngoài đội để ở tot.outScope)
@@ -275,6 +282,7 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   tot.outScope = { ktCodes: out.ktCodes, ktValue: ktR2_(out.ktValue + out.ktNoKeyValue), ktNoKey: out.ktNoKey, crmCodes: out.crmCodes, crmValue: ktR2_(out.crmValue + out.crmNoKeyValue), crmNoKey: out.crmNoKey, cancelRows: (kt.cancel || []).length - cancel.length };
   ['ktValue', 'ktNoKeyValue', 'crmValue', 'crmReportValue', 'crmNoKeyValue', 'mpValue', 'cancelValue'].forEach(function(f){ tot[f] = ktR2_(tot[f]); });
   tot.diff = ktR2_(tot.ktValue - tot.crmValue);
+  tot.ktExtraValue = ktR2_(sum.chiKT); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);   // chênh sau khi coi đơn KT có thêm là đúng
   Object.keys(sum).forEach(function(f){ sum[f] = ktR2_(sum[f]); });
   var by = function(st){ return rows.filter(function(r){ return r.status === st; }); };
   return { rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
