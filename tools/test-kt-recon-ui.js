@@ -22,6 +22,7 @@ function run(menuSrc, indexSrc){
   const kt = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, ['ninhnga99', null, null, null, null, null, null, null, '1T10/2026', 'FB', 1000000], ['ninhnga99', null, null, null, null, null, null, null, '2T10/2026', 'FB', 500000]] }]);
   admin = false; ctx.openKtRecon_(); assert.ok(logs.some(l => /admin/.test(l)), 'khong phai admin phai bi chan'); admin = true;
   ctx.openKtRecon_(); assert.ok(els['kt-modal'], 'phai dung hop thoai');
+  { const h0 = els['kt-modal'].innerHTML; assert.ok(/_ktDownloadBonus_\(\)/.test(h0) && /id="kt-from"/.test(h0) && !/_ktRun_\(\)/.test(h0) && !/_ktDownload_\(\)/.test(h0), 'chua up file KT: van co nut thuong + o ngay, khong co nut doi soat'); }
   ctx._ktState.kt = kt; ctx._ktState.dateFrom = '2026-10-01'; ctx._ktState.dateTo = '2026-10-31'; ctx._ktState.fileName = 'f.xlsx';
   return ctx.XLSX && (async () => {
     await ctx._ktRun_();
