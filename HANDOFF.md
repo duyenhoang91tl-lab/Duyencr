@@ -1,3 +1,10 @@
+## 2026-12-02 (phiên Claude — APP ANDROID VIẾT TẮT: FORM SỬA/THÊM TOÀN MÀN HÌNH + NÚT THÊM ẢNH/GHI ÂM LUÔN THẤY) — XONG code, CHƯA build thử
+- DUYÊN YÊU CẦU: khi đã thêm nhiều ảnh thì không thấy nút "Thêm hình ảnh"/ghi âm nữa; muốn màn hình sửa mở rộng toàn màn hình, phần chọn ảnh cũng hiển thị rộng.
+- NGUYÊN NHÂN GỐC: SnippetDialog là AlertDialog khung nhỏ, thân cuộn chung và nút "+ Thêm hình ảnh"/"Ghi âm" nằm DƯỚI toàn bộ ảnh (mỗi ảnh cao tới 220dp) nên bị đẩy xuống tận cuối; chọn ảnh dùng GetMultipleContents (bộ chọn nửa màn hình).
+- ĐÃ LÀM (MainActivity.kt, cả android-viettat/ và "dành riêng viết tắt/android/" giữ GIỐNG HỆT): Dialog toàn màn hình (thanh trên cố định Đóng, thân cuộn, thanh dưới cố định Xoá/Huỷ/Lưu); nút thêm ảnh/ghi âm/file âm thanh đặt NGAY DƯỚI tiêu đề từng phần, trên danh sách; ảnh xem trước cao tới 360dp; chọn ảnh bằng PickMultipleVisualMedia (Photo Picker hệ thống, mở rộng được, chọn nhiều ảnh; máy cũ tự lùi về bộ chọn cũ). Logic lưu tách thành doSave(), không đổi hành vi.
+- ⚠️ CHƯA BUILD: môi trường phiên này không có kotlinc; đã kiểm cân ngoặc. Xem workflow Build Android xanh rồi cài APK thử (bàn phím/ngăn cách thanh trạng thái).
+- ➡️ VIỆC KẾ TIẾP: kiểm tra workflow build-android + build-android-rieng xanh; Duyên cài APK thử sửa mục có nhiều ảnh.
+
 ## 2026-12-02 (phiên Claude — VIẾT TẮT: GOM TRÙNG VÀO 1 THƯ MỤC + FORM THÊM TOÀN MÀN HÌNH) — XONG code (web Ctrl+F5)
 - DUYÊN YÊU CẦU: đặt viết tắt trùng thì gom hết vào cùng 1 thư mục (vd tuitien, tuitien1); màn hình thêm nội dung toàn màn hình, thêm dễ dùng hơn.
 - NGUYÊN NHÂN GỐC: trước đây trùng viết tắt chỉ CẢNH BÁO rồi lưu y nguyên (nhiều mục cùng tên, rải rác các thư mục), form thêm là khung nhỏ chen trong trang.
