@@ -7,7 +7,8 @@
 - ⚠️ Phần chữ còn lại trong màn chính vẫn TIẾNG VIỆT ghi cứng (thẻ trạng thái, thư mục, form…); chỉ công bố Trợ năng/máy chủ/mô tả dịch vụ là song ngữ → việc nếu muốn người dùng nước ngoài: chuyển hết chuỗi sang strings.xml.
 - ✅ B5 `Data.kt`: lần đầu cài (chưa có data.json) nạp 3 mục MẪU theo ngôn ngữ máy (vi: ch/cn/dc; còn lại EN: hi/ty/wait) — bản độc lập không có kho CRM nên nếu không sẽ trống. `StoreOverrideTest` không gọi Store.init nên không ảnh hưởng (chưa chạy được: máy phiên không có kotlinc).
 - ✅ B6 `AndroidManifest.xml`: nhãn app/dịch vụ lấy từ strings (EN "VietTat – Text Shortcuts", VI "Viết Tắt"), `allowBackup=false`, `usesCleartextTraffic=false`, `supportsRtl`.
-- ⏭ B7 `store/privacy-policy.html` (chính sách quyền riêng tư, URL đã khai trong strings `privacy_url`) → B8 `store/PLAY-LISTING.md` (mô tả EN/VI, Data safety, khai báo Trợ năng, checklist, rủi ro bị từ chối) → B9 README + kiểm tra workflow Actions.
+- ✅ B7 `dành riêng viết tắt/store/privacy-policy.html` (EN + VI, đã đối chiếu từng câu với mã: quyền chỉ RECORD_AUDIO + INTERNET, bản sao ảnh xoá sau 24h, tên chỉ gửi khi người dùng tự nối máy chủ, không SDK quảng cáo/phân tích). Liên hệ ghi "email nhà phát triển trên trang Play" để khỏi dán email giả. URL đã khai trong strings `privacy_url` (GitHub Pages, đường dẫn có dấu → mã hoá %); CẦN mở thử URL sau khi Pages deploy xong, nếu không mở được thì chuyển file sang đường dẫn ASCII và sửa `privacy_url`.
+- ⏭ B8 `store/PLAY-LISTING.md` (mô tả EN/VI, Data safety, khai báo Trợ năng, checklist, rủi ro bị từ chối) → B9 README + kiểm tra workflow Actions.
 - ⚠️ Cả nhánh mới chưa build được trong môi trường phiên này; kiểm tra workflow "Build Android VietTat RIENG" trên Actions.
 
 ## 2026-12-03 (phiên Claude — ĐẨY QUY TẮC ĐẾM SP MỚI LÊN CRM: CHỈ KHÔNG TÍNH CHARM BI) — XONG code (web Ctrl+F5 + GAS tự deploy)
