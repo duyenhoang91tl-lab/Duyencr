@@ -170,7 +170,7 @@ var _PK_SALE_DIR = [
   {code:'O15', fb:'Nông Hồng',         base:'nonghong1988'},
   {code:'O16', fb:'Thu Thủy',          base:'Thuydinh1995'},
   {code:'O17', fb:'Nguyễn Văn Hoàn',   base:''},
-  {code:'O18', fb:'Tuyet Maii Ng',     base:''},
+  {code:'O18', fb:'Tuyet Maii Ng',     base:'mainguyen97'},   // Nguyễn Thị Tuyết Mai (Duyên xác nhận 2026-12-03)
   {code:'O19', fb:'',                  base:''},
   {code:'O20', fb:'',                  base:''},
   {code:'O21', fb:'',                  base:''}

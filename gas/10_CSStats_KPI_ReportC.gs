@@ -118,7 +118,7 @@ function _bcCounterOf_(ghiChu){
 // Đoán loại dòng khi CHƯA có trong map. Trả {cls:'vong'|'charm'|'skip'|'gift'|'prod'}.
 function _bcGuess_(code, name){
   var c = _bcFold_(code), n = _bcFold_(name), t = n + ' ' + c;
-  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t)) return 'skip';
+  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t) || /^charm bi( |$)/.test(n)) return 'skip';   // Duyên 03/12/2026: CHỈ charm bi không tính là sản phẩm
   if (/^qua |^qhts|^la bo de|^la-bd|^cb-|combo|qua tang|hop qua|bao hanh|chi phi/.test(t)) return 'gift';
   if (/^(vong tay|vong ngoc|hat( |$))|^hd-|^hdd|^vt|vtnl/.test(n || c) || (!n && /^(hd|vt)/.test(c))) return 'vong';
   if (/^day thep|^dich vu|^nguyen vat lieu|^ttv |^them tien|^ship|^phi |^pkd/.test(n || c) || (!n && /^(dtcd|ttv|nvl-|pkd)/.test(c))) return 'skip';
@@ -193,7 +193,7 @@ function _bcOrderInfo_(o, map, ovr){
     if (/^[0-9]+$/.test(String(l.slot||''))){ if (!slots[l.slot]){ slots[l.slot] = true; nProd += 1; } }
     else nProd += l.qty;
   });
-  var nProducts = (hasVong ? 1 : 0) + nProd;
+  var nProducts = vongLines.length + nProd;   // Duyên 03/12/2026: MỖI dòng (vòng cuốn, hạt đồng điếu, charm tỳ hưu, charm chữ phúc, mặt cổ…) = 1 SP, trừ charm bi (169T11 = 5 SP); trước đó gộp vòng+charm = 1
   var vongRev = null;
   if (hasVong){
     if (!prodLines.length) vongRev = total;
@@ -218,7 +218,7 @@ function _bcIsVongProgram_(p){
 }
 // CT "Tourmaline cao cấp" (Duyên 02/12/2026: "thưởng tourmaline phải đúng sản phẩm và đơn không bị hủy"):
 // đơn phải CÓ đúng sản phẩm "NHẪN TOUR TRƠN CAO CẤP" (tên Pos: "TRANG SỨC NHẪN TOUR TRƠN CAO CẤP"), KHÔNG còn khớp mọi "nhẫn tour…".
-var BC_TOUR_CAO_CAP_KW_ = 'nhẫn tour trơn cao cấp, nhẫn tourmaline trơn cao cấp';
+var BC_TOUR_CAO_CAP_KW_ = 'nhẫn tour trơn cao cấp, nhẫn tourmaline trơn cao cấp, mặt cổ tour cao cấp';   // Duyên chốt 2026-12-03: MẶT CỔ tour cao cấp (vd 904T11, 33tr500) cũng tính T21/T31
 function _bcIsTourCaoCapName_(nm){ return /tourmaline cao c[aấ]p/i.test(String(nm || '').normalize('NFC')); }
 // Điều kiện loại trừ của KT: "áp dụng cho đơn KHÔNG phát sinh huỷ". p.excludeCancelled đặt tường minh thì theo đó; chưa đặt → CT Tourmaline cao cấp mặc định loại đơn huỷ/hoàn/trả/thất bại.
 function _bcNoCancel_(p){ if (p && p.excludeCancelled !== undefined && p.excludeCancelled !== null && p.excludeCancelled !== '') return !!p.excludeCancelled; return _bcIsTourCaoCapName_(p && p.name); }

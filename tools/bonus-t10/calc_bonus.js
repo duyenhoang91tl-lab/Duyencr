@@ -132,7 +132,7 @@ PROGRAMS.push(
 // Duyen chot 2026-11-04: 3 sale thu viec = ngocNB2003saleoff (bat dau 14/10), haPTN + thanhNP (bat dau 10/10 - theo Duyen bao o phien truoc). Con lai (19 tai khoan doi Sale) la chinh thuc.
 // haPTN, thanhNP da OFF (Duyen 2026-11-04): giu cho T10, BO QUA tu thang 11 tro di.
 const OFF_FROM = { haPTN: 11, thanhNP: 11 };
-const PROBATION = {}; Object.entries({ 'ngocNB2003saleoff': '2026-10-14', 'haPTN': '2026-10-10', 'thanhNP': '2026-10-10' }).forEach(([k, v]) => { if (!(OFF_FROM[k] && MONTH >= OFF_FROM[k])) PROBATION[k] = v; });
+const PROBATION = {}; Object.entries((function(){ try { return JSON.parse(fs.readFileSync(W + '/probation.json', 'utf8')); } catch (e) { return { 'ngocNB2003saleoff': '2026-10-14', 'haPTN': '2026-10-10', 'thanhNP': '2026-10-10' }; } })()).forEach(([k, v]) => { if (!(OFF_FROM[k] && MONTH >= OFF_FROM[k])) PROBATION[k] = v; });
 // kenh theo ten: khop khong phan biet hoa/thuong voi the Pos
 const SC = {}; Object.keys(chRaw).forEach(k => { SC[k] = chRaw[k]; });
 const SCP = {}; Object.keys(PROBATION).forEach(k => { SC[k] = 'probation'; chRaw[k] = 'probation'; SCP[k] = [{ from: PROBATION[k], channel: 'probation', bonusFrom: PROBATION[k] }]; });

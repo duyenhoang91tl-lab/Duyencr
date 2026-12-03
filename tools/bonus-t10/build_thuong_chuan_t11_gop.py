@@ -13,13 +13,15 @@ RES, ORD, KT_ON, KT_OFF, OUT = sys.argv[1:6]
 MONTH = int(sys.argv[6]) if len(sys.argv) > 6 else 11
 CHECK_DT = sys.argv[7] if len(sys.argv) > 7 else ''   # (tuy chon) file co sheet 'Base' -> liet ke don Base >=10tr chua co dong tren Pos
 res = json.load(open(RES, encoding='utf8')); orders = {o['id']: o for o in json.load(open(ORD, encoding='utf8'))}
-NAME = {'huyenmaii1990': 'Mai Huyền', 'minhquach1995': 'Minh Quách', 'dungnguyen1995': 'Dung', 'thuyha88': 'Thúy Hà', 'biichnguyen1993': 'Bích', 'nonghong88': 'Hồng',
-        'giangnguyen1990': 'Giang', 'mainguyen97': 'Mai', 'tuoipham1993': 'Tươi', 'thuydinh95': 'Thủy', 'ninhnga99': 'Ngà', 'phuongthao2000': 'Phương Thảo',
-        'anhtrinh1995': 'Anh Trinh', 'thuNH1986': 'Thu', 'dungNTK1987': 'Dung NTK', 'anhNP1999': 'Anh NP', 'trangNH2005': 'Trang', 'yenNTH2004': 'Yến',
-        'ninhLTK1984': 'NinhLTK', 'menbui2002': 'Mến', 'ngocNB2003saleoff': 'Nguyễn Bích Ngọc'}
-def disp(acc): return 'Nguyễn Bích Ngọc' if acc == 'ngocNB2003saleoff' else '%s (%s)' % (NAME.get(acc, acc), acc)   # kem ten tai khoan de khong nham 2 nguoi cung ten goi
+NAME = {'ninhnga99': 'Mai Ninh', 'biichnguyen1993': 'Nguyễn Thị Bích', 'thuydinh95': 'O16 Thuydinh1995', 'phuongthao2000': 'O13 phuongthao2000', 'anhtrinh1995': 'Trịnh Phương Anh',
+        'dungnguyen1995': 'Dung Nguyen', 'ninhLTK1984': 'Le Ninh', 'thuyha88': 'Thúy Hà', 'minhquach1995': 'Minh Quách', 'tuoipham1993': 'Tươi', 'menbui2002': 'Mến',
+        'ngocNB2003saleoff': 'Nguyễn Bích Ngọc', 'yenNTH2004': 'Nguyễn Thị Hải Yến', 'thuongBT': 'Bùi  Thươngg', 'anhNP1999': 'Nguyễn Phương Anh', 'mainguyen97': 'Nguyễn Thị Tuyết Mai'}   # tên hiển thị như CRM (Duyên đã đặt); tài khoản khác giữ nguyên tài khoản
+import os
+PROB = set(json.load(open(os.environ.get('PROB_JSON', '/dev/null'))).keys()) if os.environ.get('PROB_JSON') else {'ngocNB2003saleoff'}
+def disp(acc): return NAME.get(acc, acc)
 def abbr(prog, offline, detail=''):
     p = prog
+    if 'Đơn đầu tiên' in p: return 'Đơn đầu'
     if 'Bậc số đơn' in p:
         m = re.search(r'bậc từ (\d+) đơn', detail or '')
         return ('%s đơn' % m.group(1)) if m else None
@@ -38,7 +40,7 @@ def num(s):
     m = re.findall(r'\d{4,}', s or ''); return m
 rows = {'on': [], 'off': []}; recs = []
 for s in res['bySale']:
-    acc = s['name']; off = (acc == 'ngocNB2003saleoff')
+    acc = s['name']; off = acc in PROB
     for it in s['items']:
         o = orders.get(it.get('orderId') or '', {}); d = it['detail'] or ''
         mn = re.search(r'chia đều (\d+) sale', d); n = int(mn.group(1)) if mn else 1
@@ -181,4 +183,40 @@ if CHECK_DT:
             x = e.cell(i, j, val); x.font = FA; x.fill = Y
             if j == 5: x.number_format = '#,##0'
     e.cell(len(miss) + 3, 1, 'Đơn Base ≥10tr chưa có dòng Pos nên chưa tính thưởng (chưa biết sản phẩm). Xuất lại khi Pos đủ.').font = FN
+DACHINH = os.environ.get('DACHINH', ''); PENDING = os.environ.get('PENDING', '')
+if DACHINH:
+    dd = openpyxl.load_workbook(DACHINH, data_only=True).worksheets[0]
+    ref = collections.defaultdict(collections.Counter); refd = collections.Counter()
+    for r in range(2, dd.max_row + 1):
+        if not isinstance(dd.cell(r, 1).value, int): continue
+        cs = sorted(codes(dd.cell(r, 7).value)); v = dd.cell(r, 6).value or 0; cl = dd.cell(r, 5).value
+        if cs: ref[cs[0]][cl] += v
+        else: refd[(dd.cell(r, 3).value, cl)] += v
+    ours = collections.defaultdict(collections.Counter)
+    for rc in recs:
+        if rc['codes']: ours[sorted(rc['codes'])[0]][rc['ab']] += rc['amount']
+    cmp_ = wb.create_sheet('So với bản đã chỉnh'); hdr(cmp_, ['Mã đơn', 'Bản đã chỉnh (đ)', 'Bản đã chỉnh — loại', 'Bản chuẩn này (đ)', 'Bản chuẩn — loại', 'Chênh (đ)'], [16, 16, 22, 16, 30, 12])
+    rows_ = []
+    for c_ in sorted(set(ref) | set(ours), key=lambda z: int(re.match(r'\d+', z).group())):
+        a = round(sum(ref[c_].values())); b = round(sum(ours[c_].values()))
+        if abs(a - b) > 2: rows_.append((c_, a, ', '.join('%s %d' % (k, round(v)) for k, v in ref[c_].items()), b, ', '.join('%s %d' % (k, round(v)) for k, v in ours[c_].items()), b - a))
+    for i, rr in enumerate(rows_, 2):
+        for j, val in enumerate(rr, 1):
+            x = cmp_.cell(i, j, val); x.font = FA; x.fill = Y
+            if j in (2, 4, 6): x.number_format = '#,##0'
+    cmp_.cell(len(rows_) + 3, 1, 'Chỉ liệt kê đơn lệch. Chênh dương = chuẩn mới cao hơn bản đã chỉnh. Phần lớn là đơn bản đã chỉnh thiếu do CRM bỏ (số lượng lỗi định dạng ngày trên Pos) hoặc luật combo/giá nhẫn.').font = FN
+    cmp_.freeze_panes = 'A2'
+if PENDING:
+    pd_ = json.load(open(PENDING, encoding='utf8')); p = wb.create_sheet('Chờ xác nhận'); hdr(p, ['Sale / mã đơn', 'Ngày', 'Khoản thưởng', 'Số tiền (đ)', 'Lý do chưa tính vào tổng'], [30, 12, 44, 14, 70])
+    k_ = 2
+    for nm, tot, its in pd_:
+        for (dt, pr, am, cn2) in its:
+            for j, val in enumerate([nm + ' ' + cn2, dt, pr, am, 'Tài khoản không có trong đội sale CRM T11 và không có trong bảng sale tự điền — Duyên xác nhận có tính không'], 1):
+                x = p.cell(k_, j, val); x.font = FA; x.fill = Y
+                if j == 4: x.number_format = '#,##0'
+            k_ += 1
+    for j, val in enumerate(['Ngà (Mai Ninh) — 904T11', '', 'T21 nhẫn Tourmaline cao cấp', 100000, 'Pos ghi sản phẩm là MẶT CỔ tour cao cấp (33,5tr) chứ không phải nhẫn → theo quy tắc "đúng nhẫn" không tính; bảng điền ghi T31, bản đã chỉnh ghi T21 (nhẫn 27,5tr). Xác nhận đơn này có nhẫn không'], 1):
+        x = p.cell(k_, j, val); x.font = FA; x.fill = Y
+        if j == 4: x.number_format = '#,##0'
+    p.freeze_panes = 'A2'
 wb.save(OUT); print('dong:', len(std), 'cong thuc:', fm, 'tong:', sum(r['amount'] for r in recs), dict(cn))

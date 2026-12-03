@@ -62,5 +62,10 @@ const SNIP = [
   w.vtOpenForm(); $('vt-f-abbr').value = 'ch'; $('vt-f-opts').querySelector('textarea').value = 'Mục trùng'; fire($('vt-f-abbr'));
   await w.vtSave(); await sleep(20);
   ok(E.calls.some((c) => c.body && /saveVietTat/.test(c.body) && /Mục trùng/.test(c.body)), 'trung viet tat van gui luu (server cho phep, chi canh bao)');
+  // GOM TRUNG (2026-12-02): muc moi trung viet tat -> tu thanh ch1, vao thu muc "ch", tu khoa them "ch"
+  const sv = E.calls.filter((c) => c.body && /saveVietTat/.test(c.body) && /Mục trùng/.test(c.body)).map((c) => JSON.parse(c.body).snippet)[0] || {};
+  ok(sv.abbr === 'ch1' && sv.nhom === 'ch' && /(^|, )ch(,|$)/.test(sv.keyword || ''), 'trung viet tat -> tu dat ch1 + thu muc ch + tu khoa ch: ' + JSON.stringify({ a: sv.abbr, n: sv.nhom, k: sv.keyword }));
+  ok(!$('vt-form-wrap').classList.contains('vt-full') && $('vt-form-wrap').style.display === 'none', 'luu xong -> form toan man hinh dong lai');
+  w.vtOpenForm(); ok($('vt-form-wrap').classList.contains('vt-full'), 'mo form -> toan man hinh');
   console.log(bad ? '\n' + bad + ' LOI' : '\nALL VIETTAT-FORM TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();
