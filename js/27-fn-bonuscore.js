@@ -2,7 +2,8 @@
 //  LÕI ĐẾM SẢN PHẨM + VÒNG/CHARM MIX CHO THƯỞNG THEO ĐƠN (yêu cầu Duyên 2026-10-10)
 //  !! BẢN SAO NGUYÊN VĂN nằm trong gas_v13.js (khối "BONUS CORE") — sửa 1 nơi PHẢI sửa cả 2 nơi.
 //  Quy tắc:
-//   • Vòng chuỗi cùng charm mix = 1 SẢN PHẨM (kể cả khi vòng có nhiều dây/charm). Charm mix chỉ tính là charm mix khi đơn CÓ vòng;
+//   • QUY TẮC MỚI (Duyên 03/12/2026): ĐẾM SẢN PHẨM = mỗi dòng 1 SP (vòng cuốn, hạt đồng điếu, mặt cổ, charm tỳ hưu, charm chữ phúc…), CHỈ KHÔNG tính charm bi; vòng+charm vẫn gộp khi tính DOANH THU phần vòng (V15tr/V20tr).
+//   • (cũ, chỉ còn đúng cho doanh thu vòng) Vòng chuỗi cùng charm mix = 1 SẢN PHẨM (kể cả khi vòng có nhiều dây/charm). Charm mix chỉ tính là charm mix khi đơn CÓ vòng;
 //     charm đứng riêng (vd charm mặt cổ) = sản phẩm riêng. Charm bi vàng KHÔNG tính là sản phẩm. Quà / dịch vụ / nguyên vật liệu không tính.
 //   • Đơn có vòng (kể cả "HẠT NG...") = đơn vòng: thưởng vòng CHỈ khi doanh thu PHẦN VÒNG + CHARM MIX đạt mốc (15tr/20tr);
 //     vòng dưới mốc không có thưởng vòng, nhưng vẫn là 1 sản phẩm khi đếm combo 2/3/4 sản phẩm (vòng 14tr + mặt cổ 1tr = 2 SP, đơn 15tr).
@@ -23,7 +24,7 @@ function _bcCounterOf_(ghiChu){
 // Đoán loại dòng khi CHƯA có trong map. Trả {cls:'vong'|'charm'|'skip'|'gift'|'prod'}.
 function _bcGuess_(code, name){
   var c = _bcFold_(code), n = _bcFold_(name), t = n + ' ' + c;
-  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t)) return 'skip';
+  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t) || /^charm bi( |$)/.test(n)) return 'skip';   // Duyên 03/12/2026: CHỈ charm bi không tính là sản phẩm
   if (/^qua |^qhts|^la bo de|^la-bd|^cb-|combo|qua tang|hop qua|bao hanh|chi phi/.test(t)) return 'gift';
   if (/^(vong tay|vong ngoc|hat( |$))|^hd-|^hdd|^vt|vtnl/.test(n || c) || (!n && /^(hd|vt)/.test(c))) return 'vong';
   if (/^day thep|^dich vu|^nguyen vat lieu|^ttv |^them tien|^ship|^phi |^pkd/.test(n || c) || (!n && /^(dtcd|ttv|nvl-|pkd)/.test(c))) return 'skip';
@@ -98,7 +99,7 @@ function _bcOrderInfo_(o, map, ovr){
     if (/^[0-9]+$/.test(String(l.slot||''))){ if (!slots[l.slot]){ slots[l.slot] = true; nProd += 1; } }
     else nProd += l.qty;
   });
-  var nProducts = (hasVong ? 1 : 0) + nProd;
+  var nProducts = vongLines.length + nProd;   // Duyên 03/12/2026: MỖI dòng (vòng cuốn, hạt đồng điếu, charm tỳ hưu, charm chữ phúc, mặt cổ…) = 1 SP, trừ charm bi (169T11 = 5 SP); trước đó gộp vòng+charm = 1
   var vongRev = null;
   if (hasVong){
     if (!prodLines.length) vongRev = total;
