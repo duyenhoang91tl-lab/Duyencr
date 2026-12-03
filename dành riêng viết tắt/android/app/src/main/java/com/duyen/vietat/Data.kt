@@ -35,8 +35,23 @@ object Store {
     fun init(c: Context) {
         if (file != null) return
         file = File(c.filesDir, "data.json")
+        val firstRun = !file!!.exists()   // lần đầu cài: chưa có data.json → nạp vài mục MẪU để người dùng mới thấy ngay cách dùng (bản độc lập không có kho CRM để tải về)
         runCatching { parse(file!!.readText(), true) }
-        if (folders.isEmpty()) { folders += Folder("default", "Chung", 1); save() }
+        if (folders.isEmpty()) { folders += Folder("default", "Chung", 1); if (firstRun) snippets += samples(); save() }
+    }
+
+    /** Mục mẫu theo ngôn ngữ máy (vi / còn lại = English). Người dùng sửa/xoá tuỳ ý. Biến: {tên} = tên khách, {ngày} {giờ} {thứ} {ngày mai}. */
+    internal fun samples(lang: String = java.util.Locale.getDefault().language): List<Snippet> {
+        val t = System.currentTimeMillis()
+        return if (lang == "vi") listOf(
+            Snippet("sample_1", "default", "ch", "chào hỏi", listOf("Chào {tên} 😊 Mình có thể giúp gì cho bạn ạ?"), t),
+            Snippet("sample_2", "default", "cn", "cảm ơn", listOf("Cảm ơn {tên} nhiều nhé! Chúc bạn một ngày tốt lành 🌷"), t),
+            Snippet("sample_3", "default", "dc", "đợi chút", listOf("Bạn chờ mình một chút nhé, mình kiểm tra rồi báo lại ngay ạ."), t)
+        ) else listOf(
+            Snippet("sample_1", "default", "hi", "hello greeting", listOf("Hello {tên}! How can I help you today? 😊"), t),
+            Snippet("sample_2", "default", "ty", "thanks thank you", listOf("Thank you {tên}! Have a great day 🌷"), t),
+            Snippet("sample_3", "default", "wait", "one moment", listOf("One moment please — let me check and get right back to you."), t)
+        )
     }
 
     private fun parse(text: String, local: Boolean = false): Int {

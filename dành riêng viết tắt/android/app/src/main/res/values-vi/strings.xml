@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiếng Việt: dùng khi ngôn ngữ máy là Việt Nam. -->
+<resources>
+    <string name="app_name">Viết Tắt</string>
+    <string name="svc_label">Viết Tắt</string>
+    <string name="svc_desc">Hiện popup chọn nội dung (chữ, hình, ghi âm) đã lưu khi bạn gõ viết tắt của chính mình để chèn nhanh. Dịch vụ chỉ đọc ô bạn đang gõ để khớp viết tắt, không lưu và không gửi đi đâu.</string>
+
+    <string name="disc_title">Quyền Trợ năng</string>
+    <string name="disc_body">Viết Tắt cần bạn cho phép dùng Dịch vụ Trợ năng của Android.\n\nMục đích: để bạn gõ viết tắt trong bất kỳ app chat nào và chèn ngay chữ, hình, ghi âm đã lưu mà bạn chọn.\n\nDịch vụ làm gì:\n• Đọc chữ trong ô bạn đang gõ, chỉ để khớp với danh sách viết tắt của bạn. Ô mật khẩu bị bỏ qua.\n• Biết app nào đang hiện trên màn hình và — khi bạn chọn gửi hình — nhìn màn hình để tìm nút ảnh của app chat.\n• Chèn/dán nội dung bạn đã chọn; và chỉ sau khi bạn bấm Chèn hoặc Gửi trong Viết Tắt mới bấm nút ảnh của app chat.\n\nDịch vụ KHÔNG làm gì:\n• Không lưu, không ghi nhật ký, không tải lên những gì bạn gõ hay nội dung màn hình. (Vài ký tự gần nhất chỉ nằm trong bộ nhớ tạm cho phần tự kiểm tra trên màn hình và mất khi đóng app.)\n• Không chia sẻ dữ liệu cho chúng tôi hay bên thứ ba.\n• Viết tắt nằm trên điện thoại của bạn, trừ khi bạn tự kết nối máy chủ riêng trong Cài đặt.\n\nBạn có thể tắt dịch vụ bất cứ lúc nào ở Cài đặt › Trợ năng.</string>
+    <string name="disc_agree">Đồng ý và tiếp tục</string>
+    <string name="disc_decline">Không, cảm ơn</string>
+    <string name="disc_declined">Viết tắt sẽ chưa hoạt động cho tới khi bạn cho phép dịch vụ Trợ năng.</string>
+
+    <string name="menu_server">Kết nối máy chủ (tuỳ chọn)</string>
+    <string name="menu_privacy">Chính sách quyền riêng tư</string>
+    <string name="srv_title">Kết nối máy chủ (tuỳ chọn)</string>
+    <string name="srv_help">Viết Tắt chạy hoàn toàn offline với viết tắt lưu trên điện thoại. Nếu bạn có máy chủ viết tắt riêng, nhập địa chỉ ở đây (chỉ https). Để trống cả hai để dùng offline.</string>
+    <string name="srv_sync_label">Địa chỉ đồng bộ (https://…)</string>
+    <string name="srv_web_label">Địa chỉ trang web cho tab Web (https://…)</string>
+    <string name="srv_name_label">Tên của bạn trên máy chủ</string>
+    <string name="srv_save">Lưu</string>
+    <string name="srv_cancel">Huỷ</string>
+    <string name="srv_invalid">Địa chỉ phải bắt đầu bằng https://</string>
+    <string name="srv_saved">Đã lưu</string>
+    <string name="srv_offline">Chế độ offline — đang dùng viết tắt lưu trên điện thoại này.</string>
+</resources>
