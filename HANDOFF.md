@@ -1,3 +1,9 @@
+## 2026-12-03 (phiên Claude — ĐẨY QUY TẮC ĐẾM SP MỚI LÊN CRM: CHỈ KHÔNG TÍNH CHARM BI) — XONG code (web Ctrl+F5 + GAS tự deploy)
+- ✅ `js/27-fn-bonuscore.js` + `gas_v13.js` (split-gas khớp 100%): `_bcGuess_` thêm `charm bi` = skip; `_bcOrderInfo_` đếm `nProducts = vongLines.length + nProd` (mỗi dòng vòng/hạt/charm khác charm bi = 1 SP; trước đó vòng + mọi charm gộp = 1). Doanh thu phần vòng (V15tr/V20tr, `vongRev`) giữ nguyên. index.html bump `js/27 ?v=20261203b`.
+- 🧪 `tools/test-bonus-count-charm-bi.js` MỚI (169T11 = 5 SP, nhẫn+charm bi = 1 SP, cả web lẫn GAS, 2 mutation bị bắt); sửa `test-bonus-vong-no-review.js` (vòng+charm tỳ hưu+mặt cổ nay = 3 SP). Mọi test bonus/kt/tour khác xanh; `test-kt-recon-ui.js` + `test-team-bonus-ui.js` đỏ từ TRƯỚC khi sửa (không do thay đổi này) — chưa điều tra.
+- NGUYÊN NHÂN GỐC: BONUS CORE gộp hạt/vòng thành 1 SP và gộp mọi charm vào vòng khi đơn có vòng nên đơn vòng cuốn mix charm đếm thiếu SP rớt combo (169T11 chỉ ra 2 SP).
+- ➡️ VIỆC KẾ TIẾP: (1) Duyên Ctrl+F5, xuất lại thưởng 01/11→30/11 từ CRM đối chiếu file final (3.352.000đ + các đơn trước đây bị bỏ); (2) gửi lại Pos T11 nếu muốn chạy offline; (3) điều tra 2 test UI đỏ sẵn; (4) T21/T31 theo giá dòng SP (chờ mẫu đơn thật, xem mục dưới).
+
 ## 2026-12-03 (phiên Claude — QUY TẮC ĐẾM SP MỚI: CHỈ KHÔNG TÍNH CHARM BI) — XONG file Excel; CODE CRM CHƯA SỬA
 - DUYÊN CHỐT: mỗi dòng SP đều tính 1 sản phẩm (vòng cuốn, hạt đồng điếu, mặt cổ, charm tỳ hưu, charm chữ phúc…), CHỈ KHÔNG tính charm bi (+ thêm tiền VG, quà/combo). Ví dụ 169T11 (18,55tr, 5 SP) = 15tr/30k, trước đó file ra 10tr/20k.
 - ✅ File `Thuong_T11_chuan_final.xlsx` (giao qua chat, không commit): đếm lại SP từ cột Sản phẩm của các dòng thưởng theo đơn, 26 dòng tăng mức (sheet "Đổi do đếm SP (charm bi)"). Tổng 3.352.000đ (+185.000đ so với 3.167.000đ), 20 sale, 161 dòng. Giữ nguyên đơn gộp/tách nhập tay (437T11, NG145T11, 1170T11, 1172T11).
