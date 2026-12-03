@@ -10,7 +10,8 @@
 - ✅ B7 `dành riêng viết tắt/store/privacy-policy.html` (EN + VI, đã đối chiếu từng câu với mã: quyền chỉ RECORD_AUDIO + INTERNET, bản sao ảnh xoá sau 24h, tên chỉ gửi khi người dùng tự nối máy chủ, không SDK quảng cáo/phân tích). Liên hệ ghi "email nhà phát triển trên trang Play" để khỏi dán email giả. URL đã khai trong strings `privacy_url` (GitHub Pages, đường dẫn có dấu → mã hoá %); CẦN mở thử URL sau khi Pages deploy xong, nếu không mở được thì chuyển file sang đường dẫn ASCII và sửa `privacy_url`.
 - ✅ B8 `MainActivity.kt`: thêm mục menu ⋮ › "Accessibility permission" mở lại màn công bố (Play đòi video chứng minh có đường gọi lại). Chính sách Google đã đọc: app KHÔNG phải công cụ trợ năng → công bố phải nằm TRONG app, hiện khi dùng bình thường, có đồng ý rõ ràng (đã đúng); phải khai báo Play Console + video (đồng ý / từ chối / gọi lại).
 - ✅ B9 `store/PLAY-LISTING.md`: mô tả cửa hàng EN+VI (đã đếm ký tự), khai báo Trợ năng + video cần quay, bảng Data safety, checklist, 5 rủi ro bị từ chối (lớn nhất: TỰ BẤM nút ảnh app khác → có thể tắt ở bản đầu nếu Duyên muốn).
-- ⏭ B10 `README-vi.md` của thư mục (cập nhật cho đúng bản độc lập) + kiểm tra workflow Actions xanh + (nếu Duyên muốn) chuyển hết chuỗi UI sang strings.xml, tắt tự-bấm nút ảnh cho bản Play đầu.
+- ✅ B10 `dành riêng viết tắt/README-vi.md` viết lại cho đúng bản độc lập (bảng khác app cũ, tài liệu store/, việc còn mở).
+- ⏭ KẾ TIẾP: (1) xem workflow "Build Android VietTat RIENG" xanh, sửa lỗi biên dịch nếu có (chưa từng build); (2) Duyên thử APK máy thật; (3) quyết định tắt tự-bấm nút ảnh ở bản Play đầu + chuyển hết chuỗi UI sang strings.xml; (4) chốt applicationId, khóa upload + Secrets, đồ hoạ, video Trợ năng.
 - ⚠️ Cả nhánh mới chưa build được trong môi trường phiên này; kiểm tra workflow "Build Android VietTat RIENG" trên Actions.
 
 ## 2026-12-03 (phiên Claude — ĐẨY QUY TẮC ĐẾM SP MỚI LÊN CRM: CHỈ KHÔNG TÍNH CHARM BI) — XONG code (web Ctrl+F5 + GAS tự deploy)
