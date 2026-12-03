@@ -1,3 +1,9 @@
+## 2026-12-03 (phiên Claude — KHẢO SÁT SỬA MỐC T21/T31 THEO GIÁ DÒNG SP) — CHƯA SỬA CODE, ghi lại kết quả đọc code
+- HIỆN TRẠNG: js/12 (nhánh `scope==='order'`, dòng ~425) đo mốc T21/T31 bằng `giaTri` (cả đơn) hoặc `o.giaTriTruocGiam` (TỔNG giá niêm yết cả đơn, từ cột T "Đơn giá" × SL) — nên đơn nhiều SP (vd 58T11 51tr, nhẫn 27,5tr) ra T31 sai; quy tắc là mốc theo GIÁ DÒNG nhẫn/mặt cổ.
+- PHÁT HIỆN: GAS `_donListPriceTotal_` (gas_v13.js ~5621) chỉ giữ TỔNG (`giaNiemYet`); giá từng dòng bị cộng gộp ngay khi đọc → CRM không có giá từng dòng. Muốn sửa phải (1) thêm field giá/SL từng dòng (vd `giaNiemYetDong`) ở GAS, (2) đưa qua Supabase blob/Worker (S2c đang bật → `donPhones` đọc từ Supabase, cần kiểm tra blob có mang field mới), (3) js/12 đo mốc theo tổng giá các dòng khớp `BC_TOUR_CAO_CAP_KW_`, (4) test bằng đơn thật 58T11/470T11/904T11/1301T10 + mutation.
+- PHÁT HIỆN 2: `_bcOrderLines_` (js/27) — SL kiểu ngày (vd "2001-01-01") → Number()=NaN → coi là 1 và KHÔNG báo `qtyOdd` (chỉ báo khi >50) nên combo bị đếm thiếu. Cần mẫu thật "SL" lỗi để biết ngày ↔ số nào (chưa đoán).
+- ➡️ VIỆC KẾ TIẾP (chờ Duyên/phiên sau): lấy mẫu dòng đơn thật (cột Mã SP / SL / Đơn giá) của 58T11, 470T11, 904T11 + 1-2 đơn SL bị đổi thành ngày; rồi làm theo thứ tự (1)→(4) ở trên, mỗi bước 1 push.
+
 ## 2026-12-03 (phiên Claude — THÊM 1170T11 + 1172T11 VÀO FILE THƯỞNG T11 FINAL) — XONG; file Excel giao qua chat (không commit, có tiền từng người)
 - DUYÊN CHỐT: 2 đơn Base chưa có số Pos là 1170T11/2026 và 1172T11/2026 → đưa vào thưởng; các đơn Base chưa có Pos còn lại (1089, 1140, 1169, 439) là đội khác, không quan tâm.
 - ✅ Sửa trực tiếp file Duyên gửi (giữ nguyên cấu trúc sheet): 1170T11 (17,1tr, chuỗi/vòng mix charm) = V15tr 20k chia 4 (Thuydinh1995, Nguyễn Thị Bích, Dung Nguyen, Mai Ninh) = 5k/người; 1172T11 (11,24tr, 2sp) = 10tr 20k chia 2 (Mai Ninh, Thúy Hà) = 10k/người. Sản phẩm lấy theo ghi chú sale điền (Pos chưa có) — mức thưởng khớp cột sale điền.
