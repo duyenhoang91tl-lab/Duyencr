@@ -67,15 +67,26 @@ object Sync {
 
 /** ĐỌC kho "Viết tắt" của CRM (sheet VietTat qua Google Apps Script): mục CHUNG của team + mục RIÊNG của chính mình (theo tên CS). Chỉ đọc — sửa trên CRM. */
 object Crm {
-    const val DEFAULT_URL = "https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec"
-    private val busy = AtomicBoolean(false)
-    fun prefs(c: Context) = c.getSharedPreferences("crm", 0)
+    // BẢN ĐỘC LẬP (CH Play quốc tế): KHÔNG có địa chỉ máy chủ nào được ghi sẵn trong mã. App chạy hoàn toàn offline với dữ liệu trên máy;
+    // máy chủ (Google Apps Script cho kho viết tắt, địa chỉ web cho tab CRM) là TUỲ CHỌN, người dùng tự nhập ở Cài đặt › Kết nối máy chủ.
+    const val DEFAULT_URL = ""
+    const val DEFAULT_WEB = ""
     fun url(c: Context) = prefs(c).getString("url", "").orEmpty().trim().ifEmpty { DEFAULT_URL }
     fun name(c: Context) = prefs(c).getString("name", "").orEmpty().trim()
-    const val DEFAULT_WEB = "https://duyen-crm-web.duyenhoang91-tl.workers.dev"
     fun webUrl(c: Context) = prefs(c).getString("web", "").orEmpty().trim().ifEmpty { DEFAULT_WEB }
-    // Địa chỉ web CRM + địa chỉ dữ liệu đều có mặc định sẵn → luôn sẵn sàng; Tên CS tự lấy từ tài khoản đang đăng nhập trong tab CRM (CrmWeb.detectName), chưa có thì chỉ lấy mục CHUNG của team.
+    /** Đã nhập địa chỉ kho đồng bộ chưa (chưa có → app chạy offline, không gọi mạng). */
     fun configured(c: Context) = url(c).isNotEmpty()
+    /** Đã nhập địa chỉ web CRM chưa (chưa có → ẩn tab CRM). */
+    fun webConfigured(c: Context) = webUrl(c).isNotEmpty()
+    /** Chỉ chấp nhận địa chỉ https (Play + Android chặn http thường); rỗng = tắt kết nối. */
+    fun validUrl(u: String) = u.isEmpty() || (u.startsWith("https://") && u.length > 12 && !u.contains(' '))
+    /** Lưu địa chỉ máy chủ. Trả về false nếu không hợp lệ (không lưu gì). */
+    fun saveServer(c: Context, sync: String, web: String): Boolean {
+        val a = sync.trim(); val b = web.trim()
+        if (!validUrl(a) || !validUrl(b)) return false
+        prefs(c).edit().putString("url", a).putString("web", b.trimEnd('/')).apply()
+        return true
+    }
 
     /** Tải 1 tệp CRM (Drive) về thư mục media dưới tên crm_<id>.<đuôi>; đã có thì dùng lại, không tải lại. Trả về tên file hoặc null nếu lỗi.
      *  action = vietTatImage (ảnh) hoặc vietTatAudio (tệp ghi âm đính kèm, 2026-11-14); khác nhau ở cách chọn đuôi file. */
@@ -115,6 +126,7 @@ object Crm {
 
     /** Chạy trên luồng nền. Trả về thông báo trạng thái ("" nếu đang chạy dở). */
     fun pull(c: Context): String {
+        if (!configured(c)) return "Chưa kết nối máy chủ — app đang dùng dữ liệu trên máy (Cài đặt › Kết nối máy chủ nếu muốn đồng bộ)"
         if (!busy.compareAndSet(false, true)) return ""
         return try {
             val base = url(c)
