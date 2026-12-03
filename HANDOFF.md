@@ -1,3 +1,10 @@
+## 2026-12-03 (phiên Claude — CHỐT 904T11 = T31, THÊM NGUYỄN PHƯƠNG ANH + TUYẾT MAI) — XONG code (web Ctrl+F5 + GAS tự deploy); file final giao qua chat
+- DUYÊN CHỐT: (1) 904T11 = MẶT CỔ tour cao cấp 33tr500 → tính T31 200k (Mai Ninh); (2) anhNP1999 = Nguyễn Phương Anh, mainguyen97 = Nguyễn Thị Tuyết Mai thuộc đội sale CRM, tính thưởng bình thường.
+- ✅ CRM: `BC_TOUR_CAO_CAP_KW_` (js/27 + gas_v13.js → split-gas khớp 100%) thêm "mặt cổ tour cao cấp" (mặt cổ tour GIÁC vẫn KHÔNG); js/13 ghi chú CT; js/16 `_PK_SALE_DIR` O18 gán base mainguyen97. 🧪 `tools/test-tour-matco.js`; chạy lại test-bonus-tour-cao-cap-gate/kt-sync/programs/one-bill → xanh.
+- ✅ File `Thuong_T11_chuan_final.xlsx`: tổng 3.127.005đ, 20 sale, 155 dòng (Mai Ninh +200k T31; Phương Anh 50k; Tuyết Mai 20k).
+- ⚠️ CRM chưa đọc được: danh sách PHÂN LOẠI SALE nằm trong Settings (key saleChannels) — sandbox không ghi được. DUYÊN: ⚙ Settings → 🏆 Thưởng Sale → tab Phân loại Sale → đặt Nguyễn Phương Anh + Nguyễn Thị Tuyết Mai = Chính thức (Online). Engine T21/T31 trên CRM vẫn xét mốc theo GIÁ CẢ ĐƠN (scope order) trong khi quy tắc là GIÁ NHẪN/MẶT CỔ (58T11 sẽ ra T31) — chưa sửa; Số lượng Pos bị Excel đổi thành ngày chưa sửa.
+- ➡️ VIỆC KẾ TIẾP: sửa js/12 xét T21/T31 theo giá dòng nhẫn/mặt cổ (cột Tiền trả trước), và đọc SL dạng ngày; xuất Excel thưởng từ CRM đối chiếu file final.
+
 ## 2026-12-03 (phiên Claude — FILE THƯỞNG T11 CHUẨN FINAL TỪ DỮ LIỆU GỐC) — XONG; file Excel giao qua chat (không commit, có tiền từng người)
 - DUYÊN: có dữ liệu gốc + 2 file KT + quy tắc chuẩn trên CRM → xử lý ra file thưởng tổng hợp chuẩn.
 - ✅ Chạy engine CRM mới nhất (`calc_bonus.js` nay đọc tuỳ chọn `<work>/probation.json` {tài khoản: ngày bắt đầu}, mặc định như T10) + `build_thuong_chuan_t11_gop.py` (env PROB_JSON/DACHINH/PENDING). Thử việc T11 = nguyetTTA1995, thuongBT, ngocNM; còn lại chính thức. T21/T31 tính theo GIÁ NHẪN (dòng nhẫn trong cột "Tiền trả trước" Pos), không theo giá cả đơn. Đơn NG84T11 (Pos thẻ "Chưa đối soát", Base = hongnguyen1995) thêm combo 20k. Tổng 2.857.005đ, 18 sale, 150 dòng.

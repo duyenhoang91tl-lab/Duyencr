@@ -15,7 +15,7 @@ CHECK_DT = sys.argv[7] if len(sys.argv) > 7 else ''   # (tuy chon) file co sheet
 res = json.load(open(RES, encoding='utf8')); orders = {o['id']: o for o in json.load(open(ORD, encoding='utf8'))}
 NAME = {'ninhnga99': 'Mai Ninh', 'biichnguyen1993': 'Nguyễn Thị Bích', 'thuydinh95': 'O16 Thuydinh1995', 'phuongthao2000': 'O13 phuongthao2000', 'anhtrinh1995': 'Trịnh Phương Anh',
         'dungnguyen1995': 'Dung Nguyen', 'ninhLTK1984': 'Le Ninh', 'thuyha88': 'Thúy Hà', 'minhquach1995': 'Minh Quách', 'tuoipham1993': 'Tươi', 'menbui2002': 'Mến',
-        'ngocNB2003saleoff': 'Nguyễn Bích Ngọc', 'yenNTH2004': 'Nguyễn Thị Hải Yến', 'thuongBT': 'Bùi  Thươngg'}   # tên hiển thị như CRM (Duyên đã đặt); tài khoản khác giữ nguyên tài khoản
+        'ngocNB2003saleoff': 'Nguyễn Bích Ngọc', 'yenNTH2004': 'Nguyễn Thị Hải Yến', 'thuongBT': 'Bùi  Thươngg', 'anhNP1999': 'Nguyễn Phương Anh', 'mainguyen97': 'Nguyễn Thị Tuyết Mai'}   # tên hiển thị như CRM (Duyên đã đặt); tài khoản khác giữ nguyên tài khoản
 import os
 PROB = set(json.load(open(os.environ.get('PROB_JSON', '/dev/null'))).keys()) if os.environ.get('PROB_JSON') else {'ngocNB2003saleoff'}
 def disp(acc): return NAME.get(acc, acc)

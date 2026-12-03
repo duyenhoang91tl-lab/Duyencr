@@ -1694,7 +1694,7 @@ function _ktStdSpecs_(){
     S.push({ key: 'tc' + x[0], label: 'Chung: Tourmaline cao cấp đơn từ ' + x[2] + ' (' + (x[1] / 1000) + 'k) — đúng sản phẩm + không huỷ', name: 'Tourmaline cao cấp — đơn từ ' + x[2],
       match: function(p){ var r = _ktRev_(p); return _ktIsTourCC_(p) && !!r && Number(r.min) === x[0]; },
       set: { audience: ALL, revenue: revSet('order', x[0]), bonusAmount: x[1], requireProduct: (typeof BC_TOUR_CAO_CAP_KW_ !== 'undefined' ? BC_TOUR_CAO_CAP_KW_ : 'nhẫn tour trơn cao cấp'), excludeCancelled: true, dateFrom: '2026-09-21',
-        extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp"; mốc xét theo giá niêm yết trước giảm.', exclusionNote: 'Không áp dụng cho đơn phát sinh huỷ/hoàn (khách huỷ đơn thì không ghi nhận thưởng).' } });
+        extraNote: 'Chỉ tính đơn có đúng sản phẩm "Nhẫn Tour trơn cao cấp" hoặc "Mặt cổ Tour cao cấp"; mốc xét theo giá niêm yết trước giảm.', exclusionNote: 'Không áp dụng cho đơn phát sinh huỷ/hoàn (khách huỷ đơn thì không ghi nhận thưởng).' } });
   });
   return S;
 }
