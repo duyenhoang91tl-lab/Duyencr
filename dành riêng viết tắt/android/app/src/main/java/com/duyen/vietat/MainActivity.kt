@@ -173,6 +173,8 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })
+                            // Play yêu cầu người duyệt thấy được đường MỞ LẠI màn công bố (video khai báo Trợ năng: đồng ý, từ chối, và cách gọi lại).
+                            DropdownMenuItem({ Text(stringResource(R.string.disc_title)) }, { menu = false; showDisc = true })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_privacy)) }, { menu = false; runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ctx.getString(R.string.privacy_url)))) } })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
                             if (on) DropdownMenuItem({ Text("Mở cài đặt Trợ năng") }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
