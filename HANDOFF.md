@@ -408,9 +408,9 @@
 - Phiên khác đã xong BƯỚC 1 (GAS): `_storePhones_` tách ô nhiều SĐT, `buildStoreCaseReport_` khớp đơn Pos theo BẤT KỲ số nào → phần chia vào doanh thu Sale (Báo cáo B, L) + tab QUẦY file kế toán. Doanh thu B lấy từ `credits` do GAS tính nên khách 2 SĐT đã được cộng khi tích "Chia quầy".
 ## 2026-12-01 (phiên Claude — ĐƠN MẪU → ĐƠN CHUẨN → DUYỆT ĐƠN)
 - ĐỀ BÀI Duyên (1/12 09:54, nguyên văn): "ai cũng được tạo đơn nhưng khi tạo được đơn chuẩn đều phải qua thơm xuxi là người duyệt và chuyển các bước tiếp theo đến các bộ phận tương ứng xử lý". **Phiên khác đừng làm trùng luồng DUYỆT ĐƠN.**
-- ✅ **ĐÃ XONG:** Đẩy B2 + B3 Đơn mẫu. Bước 1/3 máy chủ + Bước 2/3 web duyệt đơn đã lên main và deploy-gas/deploy-web XANH (cc2ad58). **Bước 3/3**: chuông 'crmorder' mở đúng đơn (js/39) + màn lưu đơn hiện '⏳ chờ <người duyệt> duyệt' (js/99-d-crm-order.js); test tools/test-crm-order-notify-ui.js (mutation bắt được).
-- 🔧 **ĐANG LÀM:** Không còn bước code. Chờ Duyên Ctrl+F5 thử 1 đơn thật: tạo đơn → chuông Thơm Xuxi → Duyệt + chuyển phòng ban.
-- ➡️ **BƯỚC KẾ TIẾP:** Nếu nút Duyệt không hiện với Thơm Xuxi: admin vào tab Đơn CRM → 'Đổi người duyệt' chọn đúng tài khoản. Phòng ban chưa có người thì checkbox bị khoá (gán người ở Cài đặt phòng ban). Chưa thử trên Google Sheet thật; admin chưa có màn chọn ai nhận chuông Đơn mẫu (crmOrderEntryUsers).
+- ✅ **ĐÃ XONG:** Duyệt đơn 3 bước XONG và đã lên main. Thêm: Trợ lý AI (js/38) hỏi năm sinh (vd 'sinh năm 1990', '1985 mệnh gì', gõ '1990') ra mệnh + màu tương sinh/hợp như ô năm sinh hồ sơ khách, không cần mở khách (test tools/test-pro-dock-menh.js).
+- 🔧 **ĐANG LÀM:** Không.
+- ➡️ **BƯỚC KẾ TIẾP:** Duyên Ctrl+F5, hỏi Trợ lý AI 'sinh năm 1990'. Nếu muốn ô tìm nhanh phía trên cũng ra mệnh thì báo mình.
 
 ## 2026-12-01 (phiên Claude — `orgOverview` 524: ĐÃ CÓ SỐ ĐO ĐẦU TIÊN, ĐANG ĐO THÁNG ĐẦY ĐỦ)
 - 📊 SỐ ĐO Duyên gửi (`xemThoiGianOrgOverview`, kỳ **01/12..01/12 = 1 ngày**, 51 người): total **12.846 ms** = posMetrics 4.839 + kpiSale 548 + **kpiPancake 7.173 (56%)** + failedOrders 0 + careLeads 277. ⇒ bước chậm nhất = `buildKpiReport_` (KPI Pancake), kể cả khi chỉ lấy 1 ngày ⇒ có chi phí cố định (đọc/gộp cả sheet), không chỉ phụ thuộc số ngày.
