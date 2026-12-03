@@ -650,7 +650,7 @@ async function _coSave(){
   var d = await _coPost('crmOrderSave', body);
   _co.busy = false;
   if (d && d.ok && d.order){
-    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted;
+    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted; _co.approvers = Array.isArray(d.approvers) ? d.approvers : null;
     _co.earned = { points: Number(d.pointsEarned) || 0, expiresOn: d.pointsExpireOn || '', error: d.pointsEarnError || '', retry: body };
     if (typeof toast === 'function') toast((d.duplicate ? 'Đơn đã lưu trước đó: ' : '✓ Đã lưu đơn ') + d.order.orderId);
     _coRender();
@@ -745,6 +745,7 @@ function _coRender(keepFocus){
       '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">' + _coEsc(s.custName || '') + ' · ' + _coEsc(s.phone) + ' · ' + (s.itemCount || 0) + ' dòng / ' + (s.qty || 0) + ' sp</div>' +
       '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b>' + ((Number(s.paid) || 0) > (Number(s.total) || 0) ? ' · <b style="color:#b9770e">⚠ Thừa ' + _coVnd((Number(s.paid) || 0) - (Number(s.total) || 0)) + '</b>' : '') + '</div>' +
       (s.pointsUsed > 0 ? '<div style="font-size:12px;margin-top:4px">🎖️ Đã dùng <b>' + s.pointsUsed + '</b> điểm (−' + _coVnd(s.pointsDiscount) + ')</div>' : '') + _coEarnSavedHtml() +
+      (_co.approvers && String(s.status || 'Mới') === 'Mới' ? '<div style="font-size:13px;margin-top:6px">⏳ Đơn đang <b>chờ ' + _coEsc(_co.approvers.length ? _co.approvers.join(', ') : 'admin') + ' duyệt</b> — duyệt xong sẽ chuyển bộ phận xử lý.</div>' : '') +
       (_co.brief ? '<div style="font-size:12px;margin-top:4px;font-weight:600">' + (_co.briefMiss ? '⚠ Đơn đã lưu nhưng đơn mẫu ' + _coEsc(_co.brief.briefId) + ' chưa đổi trạng thái — mở tab Đơn mẫu kiểm tra.' : '📝 Đơn mẫu ' + _coEsc(_co.brief.briefId) + ' → Đã lên đơn') + '</div>' : '') +
       '<div style="font-size:11px;color:var(--muted);margin:10px 0">Đơn nằm ở sheet "Đơn CRM" (đang chạy thử — chưa đẩy sang Pancake POS / DT Tổng; kho chỉ trừ khi admin đã bật trừ kho và đơn chuyển "Đã xác nhận").</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button><button class="btn" onclick="_coPrint()">🖨 In đơn (F4)</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
