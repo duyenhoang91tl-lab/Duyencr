@@ -1,7 +1,8 @@
 ## 2026-12-03 (phiên Claude — BẢN ĐỘC LẬP "dành riêng viết tắt" CHO CH PLAY QUỐC TẾ) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: bản độc lập, đủ hạng mục để đăng CH Play QUỐC TẾ (không đăng ở Việt Nam vì thủ tục khắt khe).
 - ✅ B1 `Sync.kt`: bỏ 2 địa chỉ máy chủ của CRM Duyên (GAS + Worker) khỏi mã; mặc định rỗng = app chạy OFFLINE với dữ liệu trên máy; thêm `Crm.saveServer` (chỉ nhận https), `webConfigured`. `pull()` khi chưa kết nối trả thông báo, không gọi mạng.
-- ⏭ B2 `CrmWeb.kt` (netTest còn hardcode workers.dev) → B3 `MainActivity.kt` (màn chào + công bố Trợ năng nổi bật, ẩn tab CRM khi chưa nối, hộp Kết nối máy chủ, mục mẫu lần đầu) → B4 chuỗi en/vi (strings.xml) → B5 manifest/Play-compliance → B6 chính sách quyền riêng tư + hồ sơ Play (docs) → B7 workflow/README.
+- ✅ B2 `CrmWeb.kt`: netTest thử đúng địa chỉ web người dùng nhập (hết workers.dev của Duyên), UA đổi VietTat-Android/1.0, `setWebContentsDebuggingEnabled` chỉ bật ở bản debug (Play), `load()` bỏ qua khi chưa nhập địa chỉ. (`detectName` đọc localStorage `ome_user` của CRM Duyên — vô hại với trang khác, giữ.)
+- ⏭ B3 `MainActivity.kt` (màn chào + công bố Trợ năng nổi bật, ẩn tab CRM khi chưa nối, hộp Kết nối máy chủ, mục mẫu lần đầu) → B4 chuỗi en/vi (strings.xml) → B5 manifest/Play-compliance → B6 chính sách quyền riêng tư + hồ sơ Play (docs) → B7 workflow/README.
 - ⚠️ Cả nhánh mới chưa build được trong môi trường phiên này; kiểm tra workflow "Build Android VietTat RIENG" trên Actions.
 
 ## 2026-12-03 (phiên Claude — ĐẨY QUY TẮC ĐẾM SP MỚI LÊN CRM: CHỈ KHÔNG TÍNH CHARM BI) — XONG code (web Ctrl+F5 + GAS tự deploy)
