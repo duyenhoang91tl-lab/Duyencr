@@ -1,3 +1,10 @@
+## 2026-12-03 (phiên Claude — FILE THƯỞNG T11 CHUẨN FINAL TỪ DỮ LIỆU GỐC) — XONG; file Excel giao qua chat (không commit, có tiền từng người)
+- DUYÊN: có dữ liệu gốc + 2 file KT + quy tắc chuẩn trên CRM → xử lý ra file thưởng tổng hợp chuẩn.
+- ✅ Chạy engine CRM mới nhất (`calc_bonus.js` nay đọc tuỳ chọn `<work>/probation.json` {tài khoản: ngày bắt đầu}, mặc định như T10) + `build_thuong_chuan_t11_gop.py` (env PROB_JSON/DACHINH/PENDING). Thử việc T11 = nguyetTTA1995, thuongBT, ngocNM; còn lại chính thức. T21/T31 tính theo GIÁ NHẪN (dòng nhẫn trong cột "Tiền trả trước" Pos), không theo giá cả đơn. Đơn NG84T11 (Pos thẻ "Chưa đối soát", Base = hongnguyen1995) thêm combo 20k. Tổng 2.857.005đ, 18 sale, 150 dòng.
+- NGUYÊN NHÂN GỐC lệch bản đã chỉnh: (1) cột Số lượng Pos bị Excel đổi thành NGÀY (vd 2001-01-01) nên CRM báo "số lượng bất thường" và bỏ combo → bản đã chỉnh thiếu; (2) engine cũ tính T31 theo giá cả đơn (58T11 51tr → T31) trong khi quy tắc là giá nhẫn; (3) đơn Pos có thẻ "Chưa đối soát" (NG84T11) bị bỏ vì không có sale. 
+- ⚠️ CHỜ DUYÊN: anhNP1999 (50k) + mainguyen97 (20k) chưa vào tổng (không có trong đội CRM/bảng điền); 904T11 Pos là MẶT CỔ tour (không phải nhẫn) nên chưa tính T21; Mến 46.667đ (đơn có tag Mến chia đều) cao hơn bản đã chỉnh 7.500; sửa CRM để đọc đúng Số lượng khi Excel đổi thành ngày (bug nguồn) chưa làm.
+- ➡️ VIỆC KẾ TIẾP: Duyên xem sheet "So với bản đã chỉnh" + "Chờ xác nhận"; sau khi chốt thì (a) sửa js/12 đọc SL dạng ngày, (b) xuất lại từ CRM đối chiếu.
+
 ## 2026-12-02 (phiên Claude — APP ANDROID VIẾT TẮT: FORM SỬA/THÊM TOÀN MÀN HÌNH + NÚT THÊM ẢNH/GHI ÂM LUÔN THẤY) — XONG code, CHƯA build thử
 - DUYÊN YÊU CẦU: khi đã thêm nhiều ảnh thì không thấy nút "Thêm hình ảnh"/ghi âm nữa; muốn màn hình sửa mở rộng toàn màn hình, phần chọn ảnh cũng hiển thị rộng.
 - NGUYÊN NHÂN GỐC: SnippetDialog là AlertDialog khung nhỏ, thân cuộn chung và nút "+ Thêm hình ảnh"/"Ghi âm" nằm DƯỚI toàn bộ ảnh (mỗi ảnh cao tới 220dp) nên bị đẩy xuống tận cuối; chọn ảnh dùng GetMultipleContents (bộ chọn nửa màn hình).
