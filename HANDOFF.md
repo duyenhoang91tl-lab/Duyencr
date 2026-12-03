@@ -1,3 +1,10 @@
+## 2026-12-03 (phiên Claude — THÊM 1170T11 + 1172T11 VÀO FILE THƯỞNG T11 FINAL) — XONG; file Excel giao qua chat (không commit, có tiền từng người)
+- DUYÊN CHỐT: 2 đơn Base chưa có số Pos là 1170T11/2026 và 1172T11/2026 → đưa vào thưởng; các đơn Base chưa có Pos còn lại (1089, 1140, 1169, 439) là đội khác, không quan tâm.
+- ✅ Sửa trực tiếp file Duyên gửi (giữ nguyên cấu trúc sheet): 1170T11 (17,1tr, chuỗi/vòng mix charm) = V15tr 20k chia 4 (Thuydinh1995, Nguyễn Thị Bích, Dung Nguyen, Mai Ninh) = 5k/người; 1172T11 (11,24tr, 2sp) = 10tr 20k chia 2 (Mai Ninh, Thúy Hà) = 10k/người. Sản phẩm lấy theo ghi chú sale điền (Pos chưa có) — mức thưởng khớp cột sale điền.
+- Tổng mới 3.167.000đ, 20 sale, 161 dòng (+40.000đ). Sheet "Đơn Base chưa có Pos" còn 4 đơn. Sheet "Tổng hợp sale": 2 dòng này chuyển thành Khớp (Khớp 35, Chuẩn không có 10).
+- ⚠️ Ô D2 sheet "Tổng hợp sale" dùng XLOOKUP (LibreOffice không tính được, Excel vẫn chạy) — không đụng.
+- ➡️ VIỆC KẾ TIẾP: khi Pos có dòng SP thật của 1170T11/1172T11 thì đối chiếu lại; sửa js/12 xét T21/T31 theo giá dòng nhẫn/mặt cổ + đọc SL dạng ngày (như mục trước).
+
 ## 2026-12-03 (phiên Claude — CHỐT 904T11 = T31, THÊM NGUYỄN PHƯƠNG ANH + TUYẾT MAI) — XONG code (web Ctrl+F5 + GAS tự deploy); file final giao qua chat
 - DUYÊN CHỐT: (1) 904T11 = MẶT CỔ tour cao cấp 33tr500 → tính T31 200k (Mai Ninh); (2) anhNP1999 = Nguyễn Phương Anh, mainguyen97 = Nguyễn Thị Tuyết Mai thuộc đội sale CRM, tính thưởng bình thường.
 - ✅ CRM: `BC_TOUR_CAO_CAP_KW_` (js/27 + gas_v13.js → split-gas khớp 100%) thêm "mặt cổ tour cao cấp" (mặt cổ tour GIÁC vẫn KHÔNG); js/13 ghi chú CT; js/16 `_PK_SALE_DIR` O18 gán base mainguyen97. 🧪 `tools/test-tour-matco.js`; chạy lại test-bonus-tour-cao-cap-gate/kt-sync/programs/one-bill → xanh.
