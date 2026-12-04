@@ -284,7 +284,7 @@ var _srState = {
   aSanPham: '',            // A — loc san pham, cach nhau dau phay
   byCreator: false,        // A — tich thi doanh thu KHONG chia deu theo sale tren don, chi tinh het cho "Người tạo" (cot rieng trong DT TONG, khac "Sale bán")
   bSale: [], bNguon: [], bMarketer: [], bTeam: [], // B — ca 3 deu multi-select (mang nhieu ten)
-  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: false, bXemTeam: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
+  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: false, bTeamQuick: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
   dataA: null, dataB: null,
   loading: false,
   lastFetchError: '', // thong bao loi THAT cua lan _srFetch gan nhat (timeout/mang/GAS loi) — de phan biet voi "that su khong co don nao khop bo loc"
