@@ -3,8 +3,9 @@
 - ✅ js/10: _srChartSvg thêm opts.compact
 - ✅ js/11: ô ⚡ Xem nhanh, sửa chữ chú thích mốc
 - ✅ js/16: state bXemTeam → bTeamQuick
+- ✅ index.html: bump ?v=20261204t cho js/10, 11, 16
 - ĐANG LÀM: bước tiếp theo bên dưới.
-- ➡️ BƯỚC KẾ TIẾP: bump phiên bản ở index.html.
+- ➡️ BƯỚC KẾ TIẾP: cập nhật test.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 1/3) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
 - DUYÊN: B phải đi theo hướng Tổng kết: 1 cả công ty → 2 phòng KD (Duyên) → 3 từng team nhỏ Thủy/Huyền → 4 theo MKT → 5 theo Page của MKT (tỷ lệ riêng PKD theo Page + tỷ lệ của Page) → 6 theo Nguồn đơn (cả cty / riêng PKD / team nhỏ).
