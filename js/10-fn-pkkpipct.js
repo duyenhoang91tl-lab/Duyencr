@@ -1228,9 +1228,10 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
     // Bieu do to hon (240px thay vi 200px) + khung chu thich KHONG con gioi han chieu cao/thanh
     // keo nua: dung CSS "columns" de tu chay sang cot 2, cot 3... khi danh sach dai (con hon
     // scroll), so cot tu dieu chinh theo be rong man hinh va so luong ten.
-    return summaryStrip+'<div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center;padding:10px 0">'+
-      '<svg viewBox="0 0 200 200" style="width:240px;height:240px;flex:none">'+paths+'</svg>'+
-      '<div style="flex:1 1 420px;min-width:260px;max-width:1000px;columns:230px;column-gap:26px">'+legend+'</div></div>';
+    var _cp = !!(opts && opts.compact);   // compact: dùng khi biểu đồ chỉ rộng nửa màn hình ("Xem nhanh" 2 team) — donut nhỏ hơn, chú thích đứng cạnh thay vì rớt xuống dưới
+    return summaryStrip+'<div style="display:flex;gap:'+(_cp?16:26)+'px;flex-wrap:wrap;align-items:center;padding:10px 0">'+
+      '<svg viewBox="0 0 200 200" style="width:'+(_cp?200:240)+'px;height:'+(_cp?200:240)+'px;flex:none">'+paths+'</svg>'+
+      '<div style="flex:1 1 '+(_cp?270:420)+'px;min-width:'+(_cp?270:260)+'px;max-width:1000px;columns:'+(_cp?270:230)+'px;column-gap:'+(_cp?18:26)+'px">'+legend+'</div></div>';
   }
 
   // bar chart ngang

@@ -1,3 +1,9 @@
+## 2026-12-04 (phiên Claude — BÁO CÁO B: KHỐI TEAM — Ô "⚡ XEM NHANH")
+- DUYÊN YÊU CẦU: khối 2 team hiện mặc định, không cần tích (phiên "chia 6 phần" đã làm ở 6805e81b); thêm ô Xem nhanh ngay tại khối: chia đôi, 1/2 biểu đồ tròn, 1/2 biểu đồ cột (tỷ lệ chốt). Không đụng GAS.
+- ✅ js/10: _srChartSvg thêm opts.compact
+- ĐANG LÀM: bước tiếp theo bên dưới.
+- ➡️ BƯỚC KẾ TIẾP: sửa js/11 (khối team luôn hiện + ô Xem nhanh).
+
 ## 2026-12-04 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 1/3) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
 - DUYÊN: B phải đi theo hướng Tổng kết: 1 cả công ty → 2 phòng KD (Duyên) → 3 từng team nhỏ Thủy/Huyền → 4 theo MKT → 5 theo Page của MKT (tỷ lệ riêng PKD theo Page + tỷ lệ của Page) → 6 theo Nguồn đơn (cả cty / riêng PKD / team nhỏ).
 - NGUYÊN NHÂN GỐC cũ: B xếp theo thứ tự mọc dần (KPI → Theo Sale → Team → Nguồn → MKT → SP), thẻ KPI + Tỷ lệ chốt TB lại chỉ tính PKD nên "toàn cty" và "PKD" lẫn nhau, không có chỗ tách.
