@@ -974,13 +974,14 @@ function _srGSheet_(rows){
   Object.keys(ws).forEach(function(k){ if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0'; });
   return ws;
 }
-function _srGExportXlsx_(){
-  var d = _srState.dataG;
+function _srEExportXlsx_(){ _srGExportXlsx_(_srState.dataE, _srState.eDateFrom, _srState.eDateTo, _srState.eSale); }   // Báo cáo E: cùng file Excel 3 sheet như G (Duyên 04/12/2026)
+function _srGExportXlsx_(dataIn, fromIn, toIn, saleIn){
+  var d = dataIn || _srState.dataG;
   if (!d || !d.orders){ toast('Chưa có dữ liệu — bấm "Lọc" trước.'); return; }
   if (typeof XLSX === 'undefined'){ toast('Chưa tải được thư viện Excel — kiểm tra mạng rồi thử lại.'); return; }
   var x = _srGBuildExport_(d), g = x.groups;
-  var from = _srState.gDateFrom || '', to = _srState.gDateTo || '';
-  var sel = (_srState.gSale || []);
+  var from = (dataIn ? fromIn : _srState.gDateFrom) || '', to = (dataIn ? toIn : _srState.gDateTo) || '';
+  var sel = (dataIn ? saleIn : _srState.gSale) || [];
   var head = [
     ['BÁO CÁO THƯỞNG SALE — ĐỐI CHIẾU THEO POS'],
     ['Kỳ báo cáo', (from || 'từ đầu') + ' → ' + (to || 'đến nay')],

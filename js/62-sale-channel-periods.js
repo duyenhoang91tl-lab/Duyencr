@@ -57,12 +57,21 @@ function _scpSet_(name, arr, names){
     if (clean.length) SALE_CHANNEL_PERIODS[n] = clean.map(function(e){ var o = { from: e.from, channel: e.channel }; if (e.bonusFrom) o.bonusFrom = e.bonusFrom; return o; }); else delete SALE_CHANNEL_PERIODS[n];
   });
 }
+// NGUYÊN NHÂN ĐƠ / BÁO CÁO THƯỞNG LOAD MÃI (Duyên 01/12/2026): `_allCSNames()` quét TOÀN BỘ khách hàng, mà trước đây bị gọi lại cho
+// mỗi dòng Sale (modal) và mỗi cặp đơn × chương trình thử việc (`_saleStartDate_`). Nay gom tên 1 lần cho cả lượt tính/vẽ đang chạy,
+// lượt đó kết thúc thì tự quên (microtask) nên dữ liệu đổi sau đó vẫn được đọc lại.
+var _scpGroupMemo_ = null;
+function _scpGroupMap_(){
+  if (_scpGroupMemo_) return _scpGroupMemo_;
+  var map = new Map();
+  _groupNamesByPerson(_allCSNames()).forEach(function(g){ g.names.forEach(function(x){ var k = String(x).toLowerCase(); if (!map.has(k)) map.set(k, g.names); }); });
+  _scpGroupMemo_ = map;
+  Promise.resolve().then(function(){ _scpGroupMemo_ = null; });
+  return map;
+}
 // Mọi tên cùng 1 người với `name` (cùng cách gom của modal: hoa/thường + bí danh tài khoản). Không gom được → chỉ [name].
 function _scpGroupNames_(name){
-  try {
-    var gs = _groupNamesByPerson(_allCSNames()), k = String(name == null ? '' : name).toLowerCase();
-    for (var i = 0; i < gs.length; i++) if (gs[i].names.some(function(x){ return String(x).toLowerCase() === k; })) return gs[i].names;
-  } catch(e) {}
+  try { var ns = _scpGroupMap_().get(String(name == null ? '' : name).toLowerCase()); if (ns) return ns.slice(); } catch(e) {}
   return [name];
 }
 // Danh sách mốc của người (lấy từ tên đầu tiên trong nhóm có mốc).
