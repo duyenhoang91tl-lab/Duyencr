@@ -1485,6 +1485,63 @@ function _srChiaQuayBarSync_(){
   var money = document.getElementById('rpt-cq-money');
   money.innerHTML = 'Chia quầy: <b>' + esc(info.text) + '</b>'; money.title = info.tip;
 }
+// ── Báo cáo B: ô "👥 Xem theo team" (Duyên 2026-12-04) — 2 biểu đồ tròn Team Thủy (Văn phòng/offline) + Team Huyền (Online) và Tỷ lệ chốt tách 2 team (chỉ số từng người + chỉ số cả team) ──
+// Team lấy từ tab "Quản lý Team" (biến global `teams`): team nào có TÊN chứa "Thủy" / "Huyền" (không phân biệt dấu/hoa thường); Duyên tự cài thành viên. Hàm THUẦN: tools/test-b-team-view.js.
+var _SR_TEAMVIEW_DEFS_ = [
+  { key: 'thuy',  label: 'Team Thủy',  sub: 'Văn phòng (offline)', color: '#0e7490' },
+  { key: 'huyen', label: 'Team Huyền', sub: 'Online',              color: '#9333ea' }
+];
+function _srTeamFold_(x){ return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function _srTeamFind_(teamsArr, key){
+  return (teamsArr || []).filter(function(t){ return t && _srTeamFold_(t.name).indexOf(key) !== -1; })[0] || null;
+}
+// Tên (đã bỏ dấu) của mọi thành viên + leader, kèm mọi tên/thẻ cùng người (_personAliases nếu có)
+function _srTeamNameSet_(t){
+  var ok = {};
+  if (!t) return ok;
+  [t.leader].concat(t.members || []).filter(Boolean).forEach(function(n){
+    ok[_srTeamFold_(n)] = 1;
+    ((typeof _personAliases === 'function' ? _personAliases(n) : []) || []).forEach(function(a){ ok[_srTeamFold_(a)] = 1; });
+  });
+  return ok;
+}
+function _srTeamPick_(rows, set){ return (rows || []).filter(function(r){ return r && set[_srTeamFold_(r.name)]; }); }
+// saleRows: dòng "Theo Sale" của B (đã gồm chia quầy nếu tích) · closeRows: d.saleCloseRate · trả mảng 2 phần tử theo _SR_TEAMVIEW_DEFS_
+function _srTeamViewData_(teamsArr, saleRows, closeRows){
+  return _SR_TEAMVIEW_DEFS_.map(function(def){
+    var t = _srTeamFind_(teamsArr, def.key), set = _srTeamNameSet_(t);
+    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0; }) : [];
+    var orders = sRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0), giaTri = sRows.reduce(function(a, r){ return a + (Number(r.giaTri) || 0); }, 0);
+    var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    return { def: def, team: t, saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
+      closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
+  });
+}
+function _srTeamViewHtml_(d, saleRows){
+  var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
+  var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start';
+  var head = function(x){
+    return '<div style="font-weight:700;font-size:14px;color:'+x.def.color+';margin-bottom:6px">'+esc(x.def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(x.def.sub)+'</span></div>';
+  };
+  var miss = function(x){
+    return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Team ', ''))+'”) và thêm thành viên, báo cáo sẽ tự hiện.</div>';
+  };
+  var h = '<div class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span></div>';
+  h += '<div style="'+grid+'">' + data.map(function(x){
+    if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
+    var kpi = '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px">'+
+      '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
+    return '<div>'+head(x)+kpi+_srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders')+'</div>';
+  }).join('') + '</div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo team <span class="sr-sub">(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')</span></div>';
+  h += '<div style="'+grid+'">' + data.map(function(x){
+    if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
+    if (!hasRate) return '<div>'+head(x)+'<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div></div>';
+    var teamLine = '<div style="display:inline-block;margin-bottom:8px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
+    return '<div>'+head(x)+teamLine+_srCloseRateBarHtml_(x.closeRows, '', 'tương tác')+'</div>';
+  }).join('') + '</div>';
+  return h;
+}
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
   var dKd_ = _srKdScopeData_(d);
@@ -1536,6 +1593,7 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
+  if (_srState.bXemTeam) html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // ô "Xem theo team": 2 biểu đồ tròn Thủy/Huyền + tỷ lệ chốt 2 team
 
   // Tỷ lệ chốt theo Sale — từng Page (chỉ gồm Page đã trích được ID từ "Nguồn đơn" và khớp PancakePageMap).
   if (d.saleCloseByPage && d.saleCloseByPage.pages && d.saleCloseByPage.pages.length){

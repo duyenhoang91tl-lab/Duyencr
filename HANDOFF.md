@@ -1,3 +1,12 @@
+## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
+- DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
+- ✅ XONG: `js/16` thêm state `bXemTeam`; `js/13` ô tích `sr-b-xemteam` cạnh "Chia quầy" (đổi ô chỉ vẽ lại, không tải lại dữ liệu); `js/11` thêm `_srTeamViewData_` (hàm thuần) + `_srTeamViewHtml_`, gọi trong `_srRenderB` ngay dưới khối Theo Sale/Tỷ lệ chốt (sau khối hoàn/hủy tháng trước). index.html bump js/11 `?v=20261204q2`, js/13 `20261204a`, js/16 `20261204a`. Không đụng GAS.
+- CÁCH LẤY TEAM: từ tab "Quản lý Team" (`teams`): team có TÊN chứa "Thủy" / "Huyền" (không phân biệt dấu/hoa thường); thành viên = leader + members, khớp cả tên/thẻ khác của cùng người (`_personAliases`). Chưa có team đó → hiện hướng dẫn tạo team, không vẽ.
+- SỐ LIỆU: biểu đồ tròn = doanh thu từng người trong team (dòng "Theo Sale" của B, gồm chia quầy nếu đã tích, tôn trọng ô lọc Sale). Tỷ lệ chốt: từng người (thanh như cũ) + dòng "Cả team" = Σ đơn Base ÷ Σ tương tác Pancake của thành viên (KHÔNG phải trung bình cộng tỷ lệ cá nhân).
+- 🧪 `tools/test-b-team-view.js` MỚI (số liệu thật có dấu/alias/team thiếu; 5 mutation đều bị bắt: tỷ lệ = TB cá nhân, bỏ alias, bỏ lệnh gọi, khớp tên kiểu đầu chuỗi, lẫn người ngoài team). Các test chia quầy/KPI/Excel B liên quan vẫn xanh.
+- CHƯA LÀM: Excel xuất B chưa có sheet theo 2 team (chưa được yêu cầu).
+- ➡️ VIỆC KẾ TIẾP: Duyên tạo 2 team trong Quản lý Team (tên có chữ Thủy / Huyền, thêm thành viên), Ctrl+F5, tích "👥 Xem theo team" ở Báo cáo B đối chiếu số; nếu muốn xuất Excel theo team thì báo.
+
 ## 2026-12-04 (phiên Claude — Ô DÒ SĐT CHIA QUẦY cạnh ô Tra khách, Báo cáo B)
 - DUYÊN YÊU CẦU: đưa ô dò SĐT lên cạnh ô tra khách, chỉ 1 ô bé, bên cạnh ghi doanh thu chia quầy (vd 0₫ / 100tr); bỏ hết ghi chú.
 - ✅ XONG CẢ: B1 js/11, B2 js/14, B3 css/05-sidenav.css, B4 tools/test-b-chia-quay-note.js + tools/test-pos-month-adjust-ui.js (bỏ tham chiếu hàm khung cũ).
