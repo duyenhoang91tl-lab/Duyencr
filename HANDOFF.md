@@ -1,3 +1,11 @@
+## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
+- DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
+- NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.
+- ✅ js/48-fn-medialib.js: tab Ảnh → bảng chọn (ml-drv): `plibDriveScan` liệt kê thư mục con (có ô tìm + nút Thư mục gốc) → `plibFolderImages` liệt kê ảnh → bấm ảnh = `mlibAddDrive` (link = fileId, sao chép vào thư viện). Tab Ghi âm vẫn dán link. KHÔNG đổi GAS (dùng action có sẵn, thư mục phải còn chia sẻ cho tài khoản chạy GAS). index.html bump `?v=20261204a`.
+- 🧪 tools/test-medialib-pick-upload.js cập nhật (không hỏi link, đúng action, đúng link=fileId; 2 mutation bị bắt).
+- ĐANG LÀM: không.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, Thư viện → Ảnh → 📁 Từ Google Drive → chọn thư mục → bấm ảnh; báo nếu báo lỗi chia sẻ thư mục. Muốn thêm: tải nhiều ảnh cùng lúc / tự nạp sẵn toàn bộ ảnh vào thư viện (cần action GAS mới + deploy).
+
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: KHỐI TEAM — Ô "⚡ XEM NHANH")
 - DUYÊN YÊU CẦU: khối 2 team hiện mặc định, không cần tích (phiên "chia 6 phần" đã làm ở 6805e81b); thêm ô Xem nhanh ngay tại khối: chia đôi, 1/2 biểu đồ tròn, 1/2 biểu đồ cột (tỷ lệ chốt). Không đụng GAS.
 - ✅ js/10: _srChartSvg thêm opts.compact
