@@ -13,7 +13,7 @@
 function _coBlank(){
   var who = '';
   try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name) : ''; } catch(e){}
-  return { phone:'', custName:'', gender:'', birthday:'', recvName:'', recvPhone:'', province:'', district:'', ward:'', address:'', addrOld:false, expectedDate:'', carrier:'', shipCode:'', packerName:'', dimL:'', dimW:'', dimH:'', shipOnlyIfReturn:false,
+  return { phone:'', custName:'', gender:'', birthday:'', recvName:'', recvPhone:'', province:'', district:'', ward:'', address:'', addrOld:false, expectedDate:'', carrier:'', warehouse:'Kho Online', shipCode:'', packerName:'', dimL:'', dimW:'', dimH:'', shipOnlyIfReturn:false,
     source:'', saleName:who, careName:'', marketer:'', tags:'', note:'', printNote:'', items:[], discType:'amt', discValue:0, freeShip:false, shipFee:0, surcharge:0, paid:0,
     pointsUse:0, promoApplied:null, promoCodes:'', brief:null, refKey:'', busy:false, msg:'', msgOk:false, saved:null, kenhId:'', kenhInfo:null };
 }
@@ -101,7 +101,7 @@ function _coValidate(o){
 // Hàm thuần: state → object gửi lên crmOrderSave (items bỏ field phụ; server tự tính lại số tiền).
 function _coPayload(o){
   var P = {};
-  ['phone','custName','gender','birthday','recvName','recvPhone','province','district','ward','address','expectedDate','carrier','shipCode','packerName','source','saleName','careName','marketer','tags','note','printNote','discType']
+  ['phone','custName','gender','birthday','recvName','recvPhone','province','district','ward','address','expectedDate','carrier','warehouse','shipCode','packerName','source','saleName','careName','marketer','tags','note','printNote','discType']
     .forEach(function(k){ P[k] = String(o[k] == null ? '' : o[k]).trim(); });
   P.tags = P.tags.split(',').map(function(t){ return t.replace(/^\s*@/, '').trim(); }).filter(Boolean).join(', ');   // thẻ: bỏ "@" gọi tên, bỏ dấu phẩy treo/trống
   P.dimL = _coDim(o.dimL); P.dimW = _coDim(o.dimW); P.dimH = _coDim(o.dimH);   // kích thước kiện (cm)
@@ -256,7 +256,7 @@ function _coCodeHintHtml(it, i){
   var h = it.codeHint, from = h ? 'đơn POS' + (h.date ? ' ' + _coEsc(_coYmdVn(h.date) || h.date) : '') + (h.name ? ': ' + _coEsc(h.name) : '') : '';
   var link = function(t, f){ return ' <button type="button" class="btn sm" style="padding:1px 8px" onclick="' + f + '">' + t + '</button>'; };
   if (it.codeState === 'load') return '<span style="color:var(--muted)">Đang tìm mã…</span>';
-  if (String(it.code || '').trim()) return it.codeSrc === 'pos' && h ? '<span style="color:var(--muted)">Tự điền từ ' + from + ' — kiểm tra đúng mẫu</span>' : '';
+  if (String(it.code || '').trim()) return (it.codeSrc === 'pos' && h ? '<span style="color:var(--muted)">Tự điền từ ' + from + ' — kiểm tra đúng mẫu</span>' : '') + (typeof amisCodeBadge_ === 'function' ? amisCodeBadge_(it.code) : '');   // nhãn đối chiếu danh mục kế toán (js/107)
   if (h) return '<span style="color:#b45309">Gợi ý <b>' + _coEsc(h.code) + '</b> (' + from + ')</span>' + link('Dùng mã', '_coCodeUse(' + i + ')');
   var why = it.codeState === 'err' ? 'Không tra được mã.' : it.codeState === 'done' ? 'Không tìm thấy mã trên đơn POS.' : 'Chưa có mã.';
   return '<span style="color:#b45309">' + why + '</span>' + (String(it.name || '').trim() ? link('Tìm mã', '_coCodeRetry(' + i + ')') : '');
@@ -650,7 +650,7 @@ async function _coSave(){
   var d = await _coPost('crmOrderSave', body);
   _co.busy = false;
   if (d && d.ok && d.order){
-    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted;
+    _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted; _co.approvers = Array.isArray(d.approvers) ? d.approvers : null; _co.dispatch = d.dispatch || null;
     _co.earned = { points: Number(d.pointsEarned) || 0, expiresOn: d.pointsExpireOn || '', error: d.pointsEarnError || '', retry: body };
     if (typeof toast === 'function') toast((d.duplicate ? 'Đơn đã lưu trước đó: ' : '✓ Đã lưu đơn ') + d.order.orderId);
     _coRender();
@@ -676,9 +676,28 @@ function _coNote(msg){
   if (document.getElementById('co-msg')){ _co.msg = msg; _co.msgOk = false; _coMsgRender(); }
   else if (typeof toast === 'function') toast(msg);
 }
-function _coNew(){ _coLoy.phone = ''; _coLoy.data = null; _coLoy.err = ''; _coLoy.seq++; var keep = { saleName:_co.saleName, packerName:_co.packerName, careName:_co.careName, marketer:_co.marketer, source:_co.source, carrier:_co.carrier }; if (_co.brief) delete keep.saleName; _co = Object.assign(_coBlank(), keep); _coPick.q = ''; _coRender(); }
+function _coNew(){ _coLoy.phone = ''; _coLoy.data = null; _coLoy.err = ''; _coLoy.seq++; var keep = { saleName:_co.saleName, packerName:_co.packerName, careName:_co.careName, marketer:_co.marketer, source:_co.source, carrier:_co.carrier, warehouse:_co.warehouse }; if (_co.brief) delete keep.saleName; _co = Object.assign(_coBlank(), keep); _coPick.q = ''; _coRender(); }
 // ── Giao diện ──
 var _coInp = 'width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--card,#fff);color:inherit';
+// Kho xuất hàng: Online = tự trừ kho theo ưu tiên + báo kho ngay; Quầy = lấy ở quầy (không tự điều phối).
+function _coWhField(){
+  var v = String(_co.warehouse || '');
+  return '<label style="display:block;font-size:12px;color:var(--muted)">Kho xuất hàng<select id="co-f-warehouse" onchange="_coSet(\'warehouse\',this.value)" style="' + _coInp + '">' +
+    ['Kho Online', 'Kho Quầy'].map(function(o){ return '<option' + (v === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>';
+}
+// Hàm thuần: kết quả điều phối kho từ máy chủ → HTML 1 khối nhỏ (rỗng nếu đơn không điều phối).
+function _coDispatchHtml(dp){
+  if (!dp || !dp.status) return '';
+  var E = _coEsc, st = dp.status;
+  if (st === 'deducted'){
+    var lines = (dp.assigned || []).map(function(a){ return '<b>' + E(a.khoName) + '</b>: ' + (a.lines || []).map(function(l){ return E(l.maHang) + ' ×' + l.qty; }).join(', '); }).join('<br>');
+    return '<div style="font-size:13px;margin-top:8px;text-align:left;background:rgba(30,132,73,.08);border-radius:8px;padding:8px 10px">📦 Đã trừ kho & báo kho xuất hàng:<br>' + lines + '</div>' +
+      ((dp.shortage || []).length ? '<div style="font-size:13px;margin-top:6px;color:#b9770e;text-align:left">⚠ Thiếu hàng toàn hệ thống: ' + E(dp.shortage.join('; ')) + '</div>' : '');
+  }
+  if (st === 'off') return '';
+  var why = st === 'held' ? 'đơn bị giữ: ' + (dp.reasons || []).join('; ') : st === 'no_stock' ? 'chưa có mã nào trong Kho Online' : (dp.error || st);
+  return '<div style="font-size:13px;margin-top:8px;color:#b9770e;text-align:left">⚠ Chưa tự điều phối kho (' + E(why) + ') — admin xử lý ở màn Kho.</div>';
+}
 function _coField(label, key, opt){
   opt = opt || {};
   return '<label style="display:block;font-size:12px;color:var(--muted);' + (opt.style || '') + '">' + label +
@@ -745,6 +764,8 @@ function _coRender(keepFocus){
       '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">' + _coEsc(s.custName || '') + ' · ' + _coEsc(s.phone) + ' · ' + (s.itemCount || 0) + ' dòng / ' + (s.qty || 0) + ' sp</div>' +
       '<div style="font-size:13px">Cần thu <b>' + _coVnd(s.total) + '</b> · Còn thiếu <b style="color:' + (s.due > 0 ? '#c0392b' : '#1e8449') + '">' + _coVnd(s.due) + '</b>' + ((Number(s.paid) || 0) > (Number(s.total) || 0) ? ' · <b style="color:#b9770e">⚠ Thừa ' + _coVnd((Number(s.paid) || 0) - (Number(s.total) || 0)) + '</b>' : '') + '</div>' +
       (s.pointsUsed > 0 ? '<div style="font-size:12px;margin-top:4px">🎖️ Đã dùng <b>' + s.pointsUsed + '</b> điểm (−' + _coVnd(s.pointsDiscount) + ')</div>' : '') + _coEarnSavedHtml() +
+      _coDispatchHtml(_co.dispatch) +
+      (_co.approvers && String(s.status || 'Mới') === 'Mới' ? '<div style="font-size:13px;margin-top:6px">⏳ Đơn đang <b>chờ ' + _coEsc(_co.approvers.length ? _co.approvers.join(', ') : 'admin') + ' duyệt</b> — duyệt xong sẽ chuyển bộ phận xử lý.</div>' : '') +
       (_co.brief ? '<div style="font-size:12px;margin-top:4px;font-weight:600">' + (_co.briefMiss ? '⚠ Đơn đã lưu nhưng đơn mẫu ' + _coEsc(_co.brief.briefId) + ' chưa đổi trạng thái — mở tab Đơn mẫu kiểm tra.' : '📝 Đơn mẫu ' + _coEsc(_co.brief.briefId) + ' → Đã lên đơn') + '</div>' : '') +
       '<div style="font-size:11px;color:var(--muted);margin:10px 0">Đơn nằm ở sheet "Đơn CRM" (đang chạy thử — chưa đẩy sang Pancake POS / DT Tổng; kho chỉ trừ khi admin đã bật trừ kho và đơn chuyển "Đã xác nhận").</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="_coNew()">➕ Tạo đơn mới</button><button class="btn" onclick="_coPrint()">🖨 In đơn (F4)</button>' + (typeof croOpen === 'function' ? '<button class="btn" data-id="' + _coEsc(s.orderId) + '" onclick="croOpen({orderId:this.dataset.id})">🧾 Xem trong Đơn CRM</button>' : '') + '</div></div>';
@@ -767,7 +788,7 @@ function _coRender(keepFocus){
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +
     '<div style="' + grid + '">' + _coField('Người nhận', 'recvName') + _coField('SĐT nhận', 'recvPhone', { type:'tel' }) + '<div id="co-addr" style="display:contents">' + _coAddrHtml() + '</div>' + _coField('Địa chỉ cụ thể', 'address') + _coField('Ngày giao dự kiến', 'expectedDate', { type:'date' }) + _coInfoField('Đơn vị vận chuyển', 'carrier') + _coField('Mã vận đơn', 'shipCode') + _coDimsHtml() + '</div>' +
-    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coInfoField('Nguồn đơn', 'source') + _coInfoField('Sale', 'saleName') + _coInfoField('NV đóng hàng', 'packerName') + _coInfoField('NV chăm sóc', 'careName') + _coInfoField('Marketer', 'marketer') + _coInfoField('Thẻ (chọn hoặc gõ, Enter để gắn)', 'tags') + '</div>' +
+    sec('🏷 Thông tin đơn') + '<div style="' + grid + '">' + _coInfoField('Nguồn đơn', 'source') + _coWhField() + _coInfoField('Sale', 'saleName') + _coInfoField('NV đóng hàng', 'packerName') + _coInfoField('NV chăm sóc', 'careName') + _coInfoField('Marketer', 'marketer') + _coInfoField('Thẻ (chọn hoặc gõ, Enter để gắn)', 'tags') + '</div>' +
     '<div style="' + grid + ';margin-top:8px">' + _coField('Ghi chú nội bộ', 'note') + _coField('Ghi chú in trên đơn', 'printNote') + '</div>' +
     '</div><div style="flex:1;min-width:260px;position:sticky;top:8px">' +
     sec('💰 Thanh toán') + '<div style="border:1px solid var(--border);border-radius:10px;padding:10px">' +

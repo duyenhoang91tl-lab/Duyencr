@@ -63,7 +63,7 @@
   .tn .tl { flex:1; min-width:0; padding:10px 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tn .tc { flex:0 0 auto; font-size:12px; color:var(--muted); padding-right:6px; }
   .tkids { border-left:2px solid var(--line); margin-left:19px; }
-  #nback, #mback { position:fixed; inset:0; z-index:10; cursor:pointer; }
+  #nback, #mback { position:fixed; top:0; right:0; bottom:0; left:0; z-index:10; cursor:pointer; }
   #inst { display:none; margin:8px 12px 0; padding:10px 12px; background:#fff8e1; color:#333; border:1px solid #f1d98a; border-radius:12px; font-size:14px; }
   #inst b { font-weight:700; } #inst .x { float:right; border:0; background:none; font-size:18px; color:#888; }
   /* danh sách mục: thẻ giống app (tiêu đề đậm + ☁ CRM, từ khoá, xem trước 2 dòng, số nội dung) */
@@ -81,9 +81,9 @@
   .empty { text-align:center; color:var(--muted); padding:32px 16px; white-space:pre-line; }
   .more { display:block; width:100%; margin:8px 0; }
   /* bảng chọn nội dung (giống Picker của app: chạm chọn nhiều, thanh nổi Chia sẻ / Chèn) */
-  #sheet { position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; justify-content:flex-end; }
+  #sheet { position:fixed; top:0; right:0; bottom:0; left:0; z-index:30; display:flex; flex-direction:column; justify-content:flex-end; }
   #sheet[hidden] { display:none; }
-  #sback { position:absolute; inset:0; background:rgba(0,0,0,.4); cursor:pointer; }
+  #sback { position:absolute; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,.4); cursor:pointer; }
   #spanel { position:relative; background:var(--bg); border-radius:18px 18px 0 0; max-height:82vh; max-height:82dvh; display:flex; flex-direction:column; box-shadow:0 -6px 24px var(--shadow); }
   .sh-top { display:flex; align-items:center; gap:8px; padding:14px 16px 6px; }
   .sh-top .t { flex:1; min-width:0; }
@@ -101,14 +101,14 @@
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
   .tile { position:relative; padding-top:100%; border-radius:10px; overflow:hidden; background:var(--card); border:2px solid transparent; cursor:pointer; }
   .tile.on { border-color:var(--blue); }
-  .tile .pic, .tile .pic-wait { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:var(--muted); padding:4px; }
+  .tile .pic, .tile .pic-wait { position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%; object-fit:cover; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:var(--muted); padding:4px; }
   .tile .mark { position:absolute; top:6px; left:6px; z-index:2; width:24px; border-color:#fff; }
   .tile .zm { position:absolute; right:4px; bottom:4px; z-index:2; width:34px; height:34px; border:0; border-radius:17px; background:rgba(0,0,0,.45); color:#fff; font-size:15px; }
   #bar { display:flex; align-items:center; gap:8px; background:var(--bar); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
   #bar .x { flex:0 0 auto; width:44px; padding:10px 0; text-align:center; background:none; font-size:18px; }
   #bar .n { flex:1; min-width:0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #bar .btn { padding:11px 14px; }
-  #pv { position:fixed; inset:0; z-index:40; background:#000; display:none; align-items:center; justify-content:center; cursor:pointer; }
+  #pv { position:fixed; top:0; right:0; bottom:0; left:0; z-index:40; background:#000; display:none; align-items:center; justify-content:center; cursor:pointer; }
   #pv img { max-width:100%; max-height:100%; object-fit:contain; }
   #toast { position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#222; color:#fff; padding:10px 16px; border-radius:12px; max-width:88vw; z-index:60; display:none; text-align:center; }
   #setup { padding:24px 4px; }

@@ -7,7 +7,7 @@ const vongPlus = { ghiChu: '354T11/2026', giaTriDon: 23655000, maSanPham: 'HD-1;
 const noCode = { ghiChu: '9T11/2026', giaTriDon: 20000000, maSanPham: '', sanPham: '', soLuong: '' };
 function suite(src){
   const c = load(src), a = c.ch = c._bcOrderInfo_(vongPlus, {}, {});
-  assert.strictEqual(a.hasVong, true, 'đơn có vòng'); assert.strictEqual(a.nProducts, 2, 'vòng+charm = 1 SP, mặt cổ = 1 SP');
+  assert.strictEqual(a.hasVong, true, 'đơn có vòng'); assert.strictEqual(a.nProducts, 3, 'quy tắc 03/12: vòng cuốn, charm tỳ hưu, mặt cổ = 3 SP (chỉ charm bi không tính)');
   assert.strictEqual(a.needReview, false, 'đơn vòng ≥15tr có SP khác KHÔNG cần check tay: ' + JSON.stringify(a.reasons));
   assert.strictEqual(c._bcOrderInfo_(noCode, {}, {}).needReview, true, 'đơn không có mã SP vẫn cần check');
   return true;

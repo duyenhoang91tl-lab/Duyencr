@@ -5,15 +5,23 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 ## Khác app cũ (đã chỉnh sẵn)
 | Mục | App cũ (`android-viettat/`) | Bản riêng (thư mục này) |
 |---|---|---|
-| applicationId | `com.duyen.vietat` | `com.duyen.vietatriengtu` (**đổi trong `android/app/build.gradle.kts` TRƯỚC khi tạo app trên Play** — không đổi được về sau) |
-| Tên hiển thị | Duyên CRM | Viết Tắt |
+| applicationId | `com.duyen.vietat` | `com.duyen.vietatriengtu` (**đổi trong `android/app/build.gradle.kts` TRƯỚC khi tạo app trên Play** — không đổi được sau) |
+| Máy chủ | ghi cứng CRM Duyên (Apps Script + Worker) | **không có địa chỉ nào trong mã**; chạy **offline**, máy chủ là tuỳ chọn (menu ⋮ › Kết nối máy chủ, chỉ https) |
+| Tab CRM | luôn hiện | chỉ hiện khi tự nhập địa chỉ web (tên "Web") |
+| Lần đầu mở | màn trống/tải CRM | có **công bố Trợ năng** (Đồng ý/Không) + 3 mục viết tắt mẫu theo ngôn ngữ máy |
+| Ngôn ngữ | tiếng Việt | công bố/menu máy chủ/mô tả dịch vụ **EN mặc định + VI**; phần còn lại của màn chính vẫn tiếng Việt |
+| Tên hiển thị | Duyên CRM | EN "VietTat – Text Shortcuts" / VI "Viết Tắt" |
 | Khóa ký | khóa debug công khai trong repo | **không có khóa trong repo**; release ký bằng khóa của bạn qua GitHub Secrets |
 | targetSdk / compileSdk | 34 | **36** (Play bắt buộc API 36 từ 31/8/2026) |
-| AGP / Gradle | 8.5.2 / 8.7 | 8.9.1 / 8.11.1 |
+| Sao lưu / mạng | mặc định | `allowBackup=false`, cấm HTTP thường; chế độ soi lỗi WebView chỉ ở bản debug |
 | Workflow | `build-android.yml` (đẩy Release `viettat-latest`) | `build-android-rieng.yml` (chỉ Artifacts, **không** đụng Release cũ) |
 | Phiên bản | 1.25 (code 26) | 1.0 (code 1) |
 
-Đường dẫn trong app: mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ nguyên package để khỏi đổi 8 file; `applicationId` mới mới là định danh trên Play).
+Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ để khỏi đổi 8 file; `applicationId` mới mới là định danh trên Play). Mọi tính năng gõ tắt (chữ/hình/ghi âm, cây thư mục, biến `{tên}`, xuất/nhập file, tự bấm nút ảnh khi gửi nhiều hình) giữ nguyên.
+
+## Tài liệu đăng Play (thư mục `store/`)
+- `store/privacy-policy.html` — chính sách quyền riêng tư EN+VI (URL đã khai trong `strings.xml › privacy_url`).
+- `store/PLAY-LISTING.md` — mô tả cửa hàng EN/VI, khai báo Trợ năng + video cần quay, Data safety, checklist, **rủi ro bị từ chối**.
 
 ## Build
 - **Tự động:** push `main` có đổi thư mục này → workflow *Build Android VietTat RIENG* build APK debug (tải ở mục Artifacts của lần chạy) để cài thử.
@@ -32,6 +40,8 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 6. Mỗi lần phát hành bản mới: tăng `versionCode` (và `versionName`) trong `android/app/build.gradle.kts`.
 
 ## Việc còn mở (xem HANDOFF.md đầu file)
-- App vẫn mặc định kết nối **CRM Duyên** (URL GAS/Worker trong `Sync.kt`: `DEFAULT_URL`, `DEFAULT_WEB`) để giữ tính năng y hệt. Muốn bản Play độc lập hẳn với CRM thì đổi/bỏ 2 hằng số đó và tab CRM.
+- **Chưa build/chạy thử trên máy thật** (phiên làm việc không có Android SDK): chạy workflow, cài APK, thử Android 15/16.
+- Chuyển hết chuỗi UI tiếng Việt còn lại sang `strings.xml` (+ `values-vi`) nếu nhắm người dùng nước ngoài.
+- Cân nhắc **tắt tính năng tự bấm nút ảnh** của app chat ở bản Play đầu tiên (rủi ro bị từ chối cao nhất, xem `store/PLAY-LISTING.md` mục 6).
+- Chốt `applicationId`, tạo khóa upload + 4 Secrets, làm đồ hoạ (icon 512, ảnh bìa, ảnh chụp), quay video khai báo Trợ năng.
 - Bản web/PWA `viettat.html` KHÔNG được nhân bản vào đây (chỉ app Android).
-- targetSdk 36 + AGP mới **chưa thử trên máy thật** — xem lần chạy workflow đầu tiên rồi cài thử APK (đặc biệt viền màn hình/bàn phím do Android 15+ bật toàn màn hình mặc định).

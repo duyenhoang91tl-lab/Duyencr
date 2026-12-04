@@ -92,7 +92,7 @@ const muts = [
   ['khong bo nam khoi khoa', s => s.replace("return String(c).replace(/\\/\\d{2,4}$/, '');", 'return String(c);')],
   ['sai so cho phep qua rong', s => s.replace('var KT_TOL_ = 1;', 'var KT_TOL_ = 1e9;')],
   ['khong tach KT co them theo sale', s => s.replace('ktR2_(sExtra[k].value)', '0')],
-  ['chenh tong khong tru KT co them', s => s.replace('tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);', 'tot.diffAdj = tot.diff;')],
+  ['chenh tong khong tru KT co them', s => s.replace('tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue + tot.crmOtherMonthValue);', 'tot.diffAdj = tot.diff;')],
   ['so voi gia bao cao thay vi gia Pos goc', s => s.replace('(o.giaTriPos != null) ? Number(o.giaTriPos) : Number(o.giaTriSauGiam)', 'Number(o.giaTriSauGiam)')],
 ];
 let bad = 0;
@@ -134,4 +134,45 @@ const mutS = [['bo loc pham vi', s => s.replace("if (!inScope || Object.keys(G.m
   ['sale ten co dau cach bi rot (dung luat the Pancake cho CRM)', s => s.replace("? ktSalesCanon_(o.saleBanValid) : ktSales_(o.theSale)", "? ktSales_(o.saleBanValid) : ktSales_(o.theSale)")],
   ['khong gop ten (canon mac dinh)', s => s.replace('opts.canon || ktFold_', 'ktFold_')]];
 mutS.forEach(([n, f]) => { const m = f(SRC); if (m === SRC){ console.log('❌ mutation không áp dụng:', n); bad++; return; } let c = false; try { suiteScope(load(m)); } catch (e){ c = true; } console.log(c ? '✅ bắt được' : '❌ KHÔNG bắt được', '—', n); if (!c) bad++; });
+
+// ---- MA THANG KHAC (Duyen 02/12): 1059T10 la don THANG 10, dang doi soat THANG 11 -> KHONG bao 'ke toan thieu' ----
+function suiteMonth(ctx){
+  assert.strictEqual(ctx.ktCodeMonth_('1059T10'), '10'); assert.strictEqual(ctx.ktCodeMonth_('NG102T10'), '10'); assert.strictEqual(ctx.ktCodeMonth_('5T9'), '9');
+  assert.strictEqual(ctx.ktCodeMonth_('1059T10/2026'), '10', 'khoa co /nam'); assert.strictEqual(ctx.ktCodeMonth_('NG102T10/26'), '10'); assert.strictEqual(ctx.ktCodeMonth_('M444'), ''); assert.strictEqual(ctx.ktCodeMonth_('5T13'), ''); assert.strictEqual(ctx.ktCodeMonth_(''), '');
+  assert.strictEqual(ctx.ktRefMonth_(null, ['1T11', '2T11', '3T10']), '11', 'thang pho bien nhat trong ma KT');
+  assert.strictEqual(ctx.ktRefMonth_(null, ['1T11', '3T10']), '', 'hoa -> khong loc theo thang');
+  assert.strictEqual(ctx.ktRefMonth_('2026-10', ['1T11']), '10'); assert.strictEqual(ctx.ktRefMonth_(11, []), '11'); assert.strictEqual(ctx.ktRefMonth_(null, ['M1', 'M2']), '');
+  const H = ['Thẻ', null, null, null, null, null, null, null, 'Ghi chú nội bộ', 'Nguồn đơn', 'Giá trị đơn hàng sau giảm giá', null, null, null, null, null, null, 'Tên sale ', 'TỔNG '];
+  const L = (the, note, val, ex) => [the, null, null, null, null, null, null, null, note, 'FB', val, null, null, null, null, null, null].concat(ex || []);
+  const kt = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, L('a1', '1T11/2026', 1000000, ['a1', 1000000]), L('a1', '2T11/2026', 500000), L('a1', '3T11/2026', 400000), L('a1', '9T10/2026', 300000)] }]);
+  const crm = [{ ghiChu: '1T11/2026', giaTriSauGiam: 1000000, theSale: 'a1' }, { ghiChu: '1059T10/2026', giaTriSauGiam: 2000000, theSale: 'a1' }, { ghiChu: 'NG55T12/2026', giaTriSauGiam: 100000, theSale: 'a1' },
+    { ghiChu: '7T11/2026', giaTriSauGiam: 700000, theSale: 'a1' }, { ghiChu: 'M444', giaTriSauGiam: 50000, theSale: 'a1' }];
+  const r = ctx.ktReconcile_(kt, crm, []);
+  const st = k => (r.rows.find(x => x.key === k) || {}).status;
+  assert.strictEqual(r.refMonth, '11');
+  assert.strictEqual(st('1059T10/2026'), 'NGOAI_KY'); assert.strictEqual(st('NG55T12/2026'), 'NGOAI_KY');
+  assert.strictEqual(st('7T11/2026'), 'CHI_CRM', 'cung thang -> van la KT thieu'); assert.strictEqual(st('M444'), 'CHI_CRM', 'khong co thang -> van xet nhu cu');
+  assert.strictEqual(st('9T10/2026'), 'CHI_KT');
+  assert.strictEqual(r.cnt.ngoaiKy, 2); assert.strictEqual(r.sum.ngoaiKy, 2100000); assert.strictEqual(r.cnt.chiCRM, 2); assert.strictEqual(r.sum.chiCRM, 750000);
+  assert.ok(/THÁNG 10/.test(r.rows.find(x => x.key === '1059T10/2026').why) && /THÁNG 11/.test(r.rows.find(x => x.key === '1059T10/2026').why), 'ly do ghi ro thang');
+  assert.strictEqual(r.tot.crmOtherMonthValue, 2100000);
+  assert.strictEqual(r.tot.diffAdj, r.tot.diff - r.tot.ktExtraValue + 2100000, 'chenh tong bo KT co them + bo don CRM thang khac');
+  const a1 = r.bySale.find(x => x.sale === 'a1'); assert.strictEqual(a1.crmOtherMonth, 2100000);
+  assert.strictEqual(a1.diffAdj, Math.round((a1.ktRecalc - a1.ktExtra - (a1.crmPos - 2100000)) * 100) / 100, 'diffAdj tung sale bo don CRM thang khac');
+  assert.strictEqual(r.ngoaiKy.length, 2);
+  // ep thang: doi soat THANG 10 -> 1059T10 tro lai thanh KT thieu, 7T11 thanh ngoai ky
+  const r10 = ctx.ktReconcile_(kt, crm, [], { month: '2026-10' }); const st10 = k => (r10.rows.find(x => x.key === k) || {}).status;
+  assert.strictEqual(r10.refMonth, '10'); assert.strictEqual(st10('1059T10/2026'), 'CHI_CRM'); assert.strictEqual(st10('7T11/2026'), 'NGOAI_KY');
+  // file KT khong co ma co thang (hoac hoa) -> khong loc: moi ma CRM-only van la KT thieu
+  const ktNo = ctx.ktParseWorkbook_([{ name: 'S', rows: [H, L('a1', 'M1', 1000000, ['a1', 1000000]), L('a1', 'M2', 500000)] }]);
+  const rN = ctx.ktReconcile_(ktNo, crm, []); assert.strictEqual(rN.refMonth, ''); assert.strictEqual(rN.cnt.ngoaiKy, 0);
+  return true;
+}
+suiteMonth(load(SRC)); console.log('✅ test-kt-recon: mã tháng khác (1059T10 khi đối soát T11) đạt');
+const mutM = [['khong loc ma thang khac', s => s.replace('if (cm && refMonth && cm !== refMonth){', 'if (false){')],
+  ['bo qua opts.month', s => s.replace('ktRefMonth_(opts.month, K0.order)', 'ktRefMonth_(null, K0.order)')],
+  ['diffAdj tung sale khong bo don CRM thang khac', s => s.replace('(cr - ot)', 'cr')],
+  ['thang khong kiem tra 1..12', s => s.replace('return (n >= 1 && n <= 12) ? String(n) : \'\';', 'return String(n);')],
+  ['hoa thang van chon 1', s => s.replace('return tie ? \'\' : best;', 'return best;')]];
+mutM.forEach(([n, f]) => { const m = f(SRC); if (m === SRC){ console.log('❌ mutation không áp dụng:', n); bad++; return; } let c = false; try { suiteMonth(load(m)); } catch (e){ c = true; } console.log(c ? '✅ bắt được' : '❌ KHÔNG bắt được', '—', n); if (!c) bad++; });
 process.exit(bad ? 1 : 0);

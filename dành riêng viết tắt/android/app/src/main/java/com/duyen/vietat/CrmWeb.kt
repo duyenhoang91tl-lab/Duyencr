@@ -71,7 +71,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 
 /**
- * Chạy web CRM (https://…workers.dev) trong app: đăng nhập/phiên giữ nguyên, nút Back quay lại trang trước, chọn file để nhập,
+ * Chạy trang web do NGƯỜI DÙNG tự nhập ở Cài đặt › Kết nối máy chủ (https) trong app (bản độc lập: không có địa chỉ nào ghi sẵn): đăng nhập/phiên giữ nguyên, nút Back quay lại trang trước, chọn file để nhập,
  * hộp thoại xác nhận/thông báo của CRM (alert/confirm/prompt), XUẤT FILE (Excel…) qua bảng chia sẻ của Android.
  * Dữ liệu 100% là của CRM trên web — app chỉ là "vỏ" nên mọi tính năng mới của CRM có ngay, không cần cài lại app.
  */
@@ -97,7 +97,7 @@ class CrmWeb(private val act: Activity) {
 
     private fun home() = Crm.webUrl(act)
 
-    fun load() { error = null; web.loadUrl(home()) }
+    fun load() { error = null; if (home().isNotEmpty()) web.loadUrl(home()) }   // chưa nhập địa chỉ web → không tải gì (tab CRM bị ẩn)
 
     /**
      * Tên CS = người đang đăng nhập CRM trong tab CRM của app (localStorage "ome_user" của web CRM) — không bắt nhập tay nữa (Duyên 2026-10-25: kết nối đã mặc định).
@@ -290,10 +290,11 @@ class CrmWeb(private val act: Activity) {
 })()
 """
 
-    /** KIỂM TRA KẾT NỐI DỮ LIỆU: tải đúng URL danh sách khách của CRM (a) trực tiếp từ app, (b) từ trong trang — để biết lỗi do mạng/Worker hay do WebView. */
+    /** KIỂM TRA KẾT NỐI DỮ LIỆU: tải đúng địa chỉ web đã nhập (a) trực tiếp từ app, (b) từ trong trang — để biết lỗi do mạng/Worker hay do WebView. */
     fun netTest() {
-        val base = "https://duyen-crm-cache.duyenhoang91-tl.workers.dev"
-        val url = "$base/?action=customers&src=web"
+        // Bản độc lập: thử đúng địa chỉ web người dùng đã nhập (không còn địa chỉ riêng của CRM Duyên).
+        val url = home()
+        if (url.isEmpty()) { log("KIỂM TRA KẾT NỐI: chưa nhập địa chỉ web (Cài đặt › Kết nối máy chủ)"); return }
         log("KIỂM TRA KẾT NỐI: đang tải $url …")
         kotlin.concurrent.thread {
             val t0 = System.currentTimeMillis()
@@ -369,9 +370,10 @@ class CrmWeb(private val act: Activity) {
             javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = true
             cacheMode = WebSettings.LOAD_DEFAULT
-            userAgentString = userAgentString + " DuyenCRM-Android/1.9"
+            userAgentString = userAgentString + " VietTat-Android/1.0"
         }
-        WebView.setWebContentsDebuggingEnabled(true)   // chrome://inspect trên máy tính khi cần soi sâu
+        // Chỉ cho soi bằng chrome://inspect ở bản DEBUG; bản phát hành (CH Play) tắt để trang web không bị soi/chèn lệnh từ bên ngoài.
+        WebView.setWebContentsDebuggingEnabled((act.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         addJavascriptInterface(Bridge(), "AndroidDl")
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

@@ -1,3 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default (English) strings — shown to Google Play reviewers and to every device language not covered by values-vi. -->
 <resources>
-    <string name="svc_desc">Gợi ý nội dung khi bạn gõ từ viết tắt hoặc từ khoá, hiển thị popup để chọn nhanh.</string>
+    <string name="app_name">VietTat – Text Shortcuts</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Shows a popup with your saved text, photos or voice clips when you type one of your own shortcuts, so you can insert it quickly. It reads the text field you are typing in only to match your shortcuts; it does not store or send it anywhere.</string>
+
+    <!-- Prominent disclosure shown BEFORE sending the user to Accessibility settings (Google Play requirement) -->
+    <string name="disc_title">Accessibility permission</string>
+    <string name="disc_body">VietTat needs your permission to use Android\'s Accessibility Service.\n\nWhy: so you can type a shortcut in any chat app and instantly insert the saved text, photos or voice clips you choose.\n\nWhat the service does:\n• Reads the text of the field you are typing in, only to match it with your shortcuts. Password fields are ignored.\n• Reads which app is on screen, and — when you choose to send photos — looks at the screen to find the chat app\'s photo button.\n• Inserts or pastes the content you selected, and only after you tap Insert or Send in VietTat, taps the chat app\'s photo button.\n\nWhat it does NOT do:\n• It does not save, log or upload what you type or what is on your screen. (A few recent characters are kept in memory only for the on-screen self-check and are discarded when the app closes.)\n• It does not share data with us or any third party.\n• Your shortcuts stay on your phone, unless you choose to connect your own server in Settings.\n\nYou can turn the service off at any time in Settings › Accessibility.</string>
+    <string name="disc_agree">Agree and continue</string>
+    <string name="disc_decline">No thanks</string>
+    <string name="disc_declined">Shortcuts will not work until you allow the Accessibility service.</string>
+
+    <!-- Optional own-server connection -->
+    <string name="menu_server">Server connection (optional)</string>
+    <string name="menu_privacy">Privacy policy</string>
+    <string name="srv_title">Server connection (optional)</string>
+    <string name="srv_help">VietTat works fully offline with the shortcuts stored on your phone. If you run your own shortcut server, enter its addresses here (https only). Leave both empty to stay offline.</string>
+    <string name="srv_sync_label">Sync address (https://…)</string>
+    <string name="srv_web_label">Web page address for the Web tab (https://…)</string>
+    <string name="srv_name_label">Your name on the server</string>
+    <string name="srv_save">Save</string>
+    <string name="srv_cancel">Cancel</string>
+    <string name="srv_invalid">Addresses must start with https://</string>
+    <string name="srv_saved">Saved</string>
+    <string name="srv_offline">Offline mode — using the shortcuts stored on this phone.</string>
+    <string name="privacy_url">https://duyenhoang91tl-lab.github.io/Duyencr/d%C3%A0nh%20ri%C3%AAng%20vi%E1%BA%BFt%20t%E1%BA%AFt/store/privacy-policy.html</string>
 </resources>

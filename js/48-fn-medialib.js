@@ -133,7 +133,62 @@ var MLIB = (function () {
     if (/^image\//.test(f.type || '')) return uploadImageFile(f);
     say('✕ Chỉ nhận ảnh hoặc file ghi âm: ' + f.name); return null;
   }
+  // 2026-12-04: tab ẢNH không hỏi link nữa — mở thẳng thư mục ảnh sản phẩm CỐ ĐỊNH của Duyên (cùng thư mục gốc GAS PLIB_SRC_DEFAULT_,
+  // action plibDriveScan liệt kê thư mục con, plibFolderImages liệt kê ảnh). Bấm 1 ảnh = mlibAddDrive (sao chép vào thư viện). Ghi âm vẫn dán link.
+  var DRV_ROOT = '1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh';
+  var D = { open: false, root: DRV_ROOT, folders: null, cur: '', curName: '', imgs: null, q: '', err: '', busy: '' };
+  function drvClose() { var el = $('ml-drv'); if (el) el.remove(); D.open = false; }
+  function drvSearch(v) { D.q = v || ''; drvRender(); var q = $('ml-drv-q'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
+  function drvRender() {
+    var el = $('ml-drv'); if (!el) return;
+    var q = D.q.toLowerCase(), h = '<div class="ml-box" style="max-height:88vh;overflow:auto"><div class="ml-bar"><b>📁 Ảnh sản phẩm trên Drive</b>'
+      + (D.cur ? '<button class="btn sm" onclick="MLIB.drvBack()">← Danh sách</button>' : '<input id="ml-drv-q" class="ml-q" placeholder="🔍 Tìm thư mục sản phẩm…" value="' + esc(D.q) + '" oninput="MLIB.drvSearch(this.value)">')
+      + '<button class="btn sm" onclick="MLIB.drvClose()">✕</button></div>';
+    if (D.err) h += '<div class="ml-empty">' + esc(D.err) + '</div>';
+    else if (D.cur) {
+      h += '<div class="ml-n" style="padding:6px 2px">' + esc(D.curName) + '</div>';
+      if (!D.imgs) h += '<div class="ml-empty">Đang tải ảnh…</div>';
+      else if (!D.imgs.length) h += '<div class="ml-empty">Thư mục này chưa có ảnh trực tiếp (thử thư mục con).</div>';
+      else h += '<div class="ml-grid">' + D.imgs.map(function (it, i) { return '<div class="ml-card pick" onclick="MLIB.drvAdd(' + i + ')"><img class="ml-th" loading="lazy" src="' + esc(thumb(it)) + '" alt=""><div class="ml-n">' + esc(it.name) + '</div></div>'; }).join('') + '</div>';
+    } else if (!D.folders) h += '<div class="ml-empty">Đang tải thư mục…</div>';
+    else {
+      var list = D.folders.filter(function (f) { return !q || (f.path || f.name).toLowerCase().indexOf(q) > -1; }).slice(0, 300);
+      h += '<div class="ml-act" style="flex-wrap:wrap"><button class="btn sm" onclick="MLIB.drvOpen(\'' + esc(D.root) + '\',\'Thư mục gốc\')">📂 Thư mục gốc</button></div>';
+      h += list.length ? '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">' + list.map(function (f) { return '<button class="btn" style="text-align:left" onclick="MLIB.drvOpen(\'' + esc(f.id) + '\',\'' + esc(String(f.path || f.name).replace(/\\/g, '').replace(/'/g, '')) + '\')">📁 ' + esc(f.path || f.name) + '</button>'; }).join('') + '</div>' : '<div class="ml-empty">Không có thư mục khớp.</div>';
+    }
+    el.innerHTML = h + '</div>';
+  }
+  async function drvOpen(id, name) {
+    D.cur = id; D.curName = name || ''; D.imgs = null; D.err = ''; drvRender();
+    try {
+      var j = await get('action=plibFolderImages&folderId=' + encodeURIComponent(id));
+      if (!j || !j.ok) { D.err = (j && j.error) || 'Không đọc được thư mục.'; D.cur = ''; } else { D.imgs = j.items || []; D.curName = j.name || D.curName; }
+    } catch (e) { D.err = 'Không kết nối được máy chủ.'; D.cur = ''; }
+    drvRender();
+  }
+  function drvBack() { D.cur = ''; D.imgs = null; D.err = ''; drvRender(); }
+  async function drvAdd(i) {
+    var it = D.imgs && D.imgs[i]; if (!it || D.busy) return; D.busy = it.fileId; say('⏳ Đang thêm ' + it.name + '…');
+    try {
+      var j = await post({ action: 'mlibAddDrive', type: 'image', link: it.fileId, name: it.name });
+      if (!j || !j.ok) say('✕ ' + ((j && j.error) || 'Lỗi')); else { S.items.unshift(j.item); say('✓ Đã thêm ' + it.name); refresh(); }
+    } catch (e) { say('✕ Không kết nối được máy chủ'); }
+    D.busy = '';
+  }
+  async function drvStart() {
+    drvClose(); var d = document.createElement('div'); d.id = 'ml-drv';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:10px';
+    d.onclick = function (e) { if (e.target === d) drvClose(); };
+    document.body.appendChild(d); D.open = true; D.cur = ''; D.imgs = null; D.q = ''; D.err = ''; drvRender();
+    if (D.folders) return;
+    try {
+      var j = await get('action=plibDriveScan');
+      if (!j || !j.ok) D.err = (j && j.error) || 'Không đọc được thư mục ảnh trên Drive.'; else { D.folders = j.folders || []; if (j.rootId) D.root = j.rootId; }
+    } catch (e) { D.err = 'Không kết nối được máy chủ.'; }
+    drvRender();
+  }
   async function fromDrive() {
+    if (curType() === 'image') return drvStart();
     var link = prompt('Dán link (hoặc ID) tệp Google Drive.\nTệp phải được chia sẻ cho tài khoản chạy GAS hoặc "Bất kỳ ai có link":'); if (!link) return;
     say('⏳ Đang lấy từ Drive…');
     try { var j = await post({ action: 'mlibAddDrive', type: curType(), link: link }); if (!j || !j.ok) { say('✕ ' + ((j && j.error) || 'Lỗi')); return; } S.items.unshift(j.item); say('✓ Đã thêm từ Drive'); refresh(); }
@@ -203,7 +258,7 @@ var MLIB = (function () {
       if ($('ml-pick')) { var po = $('ml-pick-out'); if (po) po.innerHTML = gridHtml(visible(S.pickType), true); }
       else { var o = $('ml-out'); if (o) o.innerHTML = gridHtml(visible(S.type), false); }
     },
-    upload: upload, uploadImageFile: uploadImageFile, uploadMediaFile: uploadMediaFile, fromDrive: fromDrive, recStart: recStart, recStop: recStop, editTpl: editTpl, cancelTpl: cancelTpl, saveTpl: saveTpl, del: del, copy: copy,
+    upload: upload, uploadImageFile: uploadImageFile, uploadMediaFile: uploadMediaFile, fromDrive: fromDrive, drvOpen: drvOpen, drvBack: drvBack, drvAdd: drvAdd, drvClose: drvClose, drvSearch: drvSearch, recStart: recStart, recStop: recStop, editTpl: editTpl, cancelTpl: cancelTpl, saveTpl: saveTpl, del: del, copy: copy,
     pickTab: function (t) { S.pickType = t; pickRender(); },
     pick: pick, _pickId: _pickId, _render: render, _load: load
   };
