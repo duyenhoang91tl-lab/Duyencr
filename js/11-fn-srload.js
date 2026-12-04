@@ -853,7 +853,7 @@ function _srCrLegendHtml_(lv){
     var nx = lv[i+1], txt;
     if (!nx) txt = '≥'+l.from+'%';
     else if (i===0) txt = '<'+nx.from+'%';
-    else txt = l.from+'–'+(nx.from % 1 === 0 ? (nx.from-1) : '<'+nx.from)+'%';   // tỷ lệ hiển thị là số nguyên nên "đến mốc kế - 1"
+    else txt = l.from+'–'+(nx.from % 1 === 0 && l.from % 1 === 0 && nx.from - l.from >= 1 ? (nx.from-1) : '<'+nx.from)+'%';   // tỷ lệ hiển thị là số nguyên nên "đến mốc kế - 1"
     return '<span style="color:'+l.color+'">■</span> '+esc(txt).replace(/</g,'&lt;');
   }).join(' &nbsp;');
 }
@@ -1526,20 +1526,35 @@ function _srTeamViewHtml_(d, saleRows){
   var miss = function(x){
     return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Team ', ''))+'”) và thêm thành viên, báo cáo sẽ tự hiện.</div>';
   };
-  var h = '<div class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span></div>';
-  h += '<div style="'+grid+'">' + data.map(function(x){
+  var quick = !!_srState.bTeamQuick;
+  var toggle = '<label style="display:inline-flex;align-items:center;gap:5px;margin-left:14px;padding:4px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600;vertical-align:middle" title="Tích: chia đôi màn hình — bên trái biểu đồ tròn doanh thu, bên phải biểu đồ cột tỷ lệ chốt, mỗi team một hàng"><input type="checkbox" id="sr-b-teamquick"'+(quick?' checked':'')+' onchange="_srTeamQuickToggle_(this.checked)"> ⚡ Xem nhanh</label>';
+  var pieCell = function(x){
     if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
     var kpi = '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px">'+
       '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
-    return '<div>'+head(x)+kpi+_srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders')+'</div>';
-  }).join('') + '</div>';
-  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo team <span class="sr-sub">(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')</span></div>';
-  h += '<div style="'+grid+'">' + data.map(function(x){
+    // Xem nhanh: dòng KPI chữ đã đủ số đơn/doanh thu/TB nên bỏ dải thẻ KPI lớn (không truyền 'orders') cho gọn
+    var pie = quick ? _srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, null, { compact: true }) : _srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders');
+    return '<div>'+head(x)+kpi+pie+'</div>';
+  };
+  var rateCell = function(x){
     if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
     if (!hasRate) return '<div>'+head(x)+'<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div></div>';
     var teamLine = '<div style="display:inline-block;margin-bottom:8px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
     return '<div>'+head(x)+teamLine+_srCloseRateBarHtml_(x.closeRows, '', 'tương tác')+'</div>';
-  }).join('') + '</div>';
+  };
+  var rateSub = '(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')';
+  var h = '<div id="sr-teamview" class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span>'+toggle+'</div>';
+  if (quick){
+    h += '<div class="sr-sub" style="margin-bottom:8px">Trái: doanh thu · Phải: tỷ lệ chốt '+rateSub+'</div>';
+    h += data.map(function(x){
+      return '<div class="sr-teamquick-row" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)">'+
+        '<div style="flex:1 1 460px;min-width:0">'+pieCell(x)+'</div><div style="flex:1 1 460px;min-width:0">'+rateCell(x)+'</div></div>';
+    }).join('');
+    return h;
+  }
+  h += '<div style="'+grid+'">' + data.map(pieCell).join('') + '</div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo team <span class="sr-sub">'+rateSub+'</span></div>';
+  h += '<div style="'+grid+'">' + data.map(rateCell).join('') + '</div>';
   return h;
 }
 // ── Báo cáo B chia 6 phần (Duyên 2026-12-04): 1 Cả công ty · 2 Phòng KD · 3 Team nhỏ · 4 MKT · 5 Page · 6 Nguồn đơn (+7 Sản phẩm).
@@ -1568,6 +1583,13 @@ function _srKdKpiHtml_(d, dKd, kdRows){
     '<div class="kpi-card"><div class="kpi-val">' + _srMoney(tb) + '</div><div class="kpi-label">Trung bình đơn</div></div>' +
     _srCloseRateKpiCard_(dKd) +
     '<div class="kpi-card"><div class="kpi-val">' + _srMoney(cod) + '</div><div class="kpi-label">COD Phòng KD</div></div></div>';
+}
+// Đổi ô "Xem nhanh": chỉ vẽ lại (không tải lại dữ liệu) rồi cuộn về đúng khối team để không bị nhảy chỗ
+function _srTeamQuickToggle_(on){
+  _srState.bTeamQuick = !!on;
+  renderSalesReportTab();
+  var el = document.getElementById('sr-teamview');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
 }
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
