@@ -20,6 +20,8 @@ ok(ctx._srCloseRateKpiCard_({ saleCloseRateFrom: 'x', saleCloseRate: [] }) === '
 // 2026-11-26: Bao cao A + B tinh the nay tren dKd_ (chi phong kinh doanh) thay vi d.
 ok(/_srCloseRateKpiCard_\(dKd_\) \+\s*\n\s*'<\/div>' \+/.test(js), 'Bao cao A goi the trong cum KPI');
 const rb = fnSrc('_srRenderB');
-ok(/_srCloseRateKpiCard_\(dKd_\)/.test(rb), 'Bao cao B goi the trong cum KPI');
+// 2026-12-04: B chia 6 phan — cum KPI phan 1 (CA CONG TY) tinh tren d (moi tai khoan), cum KPI phan 2 (PHONG KD) tinh tren dKd_ qua _srKdKpiHtml_.
+ok(/_srCloseRateKpiCard_\(d\)/.test(rb) && !/_srCloseRateKpiCard_\(dKd_\)/.test(rb), 'Bao cao B phan 1 (cong ty) goi the tren d');
+ok(/_srKdKpiHtml_\(d, dKd_/.test(rb) && /_srCloseRateKpiCard_\(dKd\)/.test(fnSrc('_srKdKpiHtml_')), 'Bao cao B phan 2 (phong KD) goi the tren dKd_');
 ok(/Tỷ lệ chốt TB \(%\)/.test(xl) && (xl.match(/_srCloseRateAvg_\(/g) || []).length >= 2, 'xuat Excel A va B them dong Ty le chot TB');
 console.log(fail ? '\nFAILED ' + fail : '\nALL CLOSERATE KPI CARD TESTS PASSED'); process.exit(fail ? 1 : 0);

@@ -9,7 +9,7 @@ const money = n => Math.round(n).toLocaleString('en-US') + 'đ';
 const ctx = { esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), fmt: n => String(Math.round(n || 0)), _srMoney: money,
   _srState: { bSaleView: 'table', bSaleSearch: '', bSale: [], bTeamSearch: '', bNguonSearch: '', bMktSearch: '' },
   _srIsAdmin: () => false, _srViewToggleHtml: () => '', _srColTh_: (a, b, c) => '<th>' + c + '</th>', _srDrillAttr_: () => '', _srKeepSelectedSales_: r => r, _srApplyColFilters_: r => r,
-  _srTotalRowHtml_: cells => '<tr class="tot">' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>', _srCloseRateKpiCard_: () => '', _srCloseRateBarHtml_: () => '',
+  _srTotalRowHtml_: cells => '<tr class="tot">' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>', _srCloseRateKpiCard_: () => '', _srSecBanner_: (n, t) => '<div class="sec">' + n + '. ' + t + '</div>', _srKdKpiHtml_: () => '', _srTeamViewHtml_: () => '', _srCloseRateBarHtml_: () => '',
   _SR_COLTH_ROWSFN_: {}, _SR_COLTH_GETTER_: {}, _srNoDataHtml_: () => 'NODATA', _srMergeStoreIntoBySale_: function(rows){ return { rows: rows, storeTotal: 0 }; }, _srPosMonthPanelHtml_: () => '', _srBaseCheckPanelHtml_: () => '', _srChartSvg: () => 'CHART' };
 vm.createContext(ctx);
 vm.runInContext(fnSrc('_srKdScopeRows_') + '\n' + fnSrc('_srKdScopeData_') + '\n' + fnSrc('_srKdNoteHtml_') + '\n' + fnSrc('_srPosAdjustBannerHtml_') + '\n' + fnSrc('_srPosAdjustBlockHtml_') + '\n' + fnSrc('_srBKpiForSaleFilter_') + '\n' + fnSrc('_srRenderB'), ctx);

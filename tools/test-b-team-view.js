@@ -35,8 +35,7 @@ assert(H2.includes('Quản lý Team')&&calls.pie===0,'chua cai team -> huong dan
 // Chưa nạp Pancake -> báo, không vẽ thanh
 calls.bar=0;ctx.teams=teams;
 assert(vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:[]},sale).includes('Báo cáo Pancake')&&calls.bar===0);
-// Gắn vào B: có state, ô tích, lời gọi đúng điều kiện
-assert(/bXemTeam: false/.test(read('js/16-main-currentuser.js')));
-const ui=read('js/13-fn-bpseedofficialonlinetemplate.js');assert(/id=\"sr-b-xemteam\"/.test(ui)&&/_srState\.bXemTeam=this\.checked;renderSalesReportTab\(\)/.test(ui));
-assert(/if \(_srState\.bXemTeam\) html \+= _srTeamViewHtml_\(d, _srKeepSelectedSales_\(bSaleMerged_\.rows/.test(src));
+// Gắn vào B (2026-12-04): phần 3 LUÔN hiện, không còn ô tích sr-b-xemteam
+const ui=read('js/13-fn-bpseedofficialonlinetemplate.js');assert(!/id=\\"sr-b-xemteam\\"/.test(ui),'o tich cu da bo');
+assert(/html \+= _srTeamViewHtml_\(d, _srKeepSelectedSales_\(bSaleMerged_\.rows/.test(src)&&!/if \(_srState\.bXemTeam\) html/.test(src),'team view luon hien');
 console.log('TAT CA QUA');
