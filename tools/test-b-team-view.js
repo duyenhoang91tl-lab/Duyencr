@@ -6,7 +6,7 @@ function fnSrc(n){const i=src.indexOf('function '+n+'(');assert(i>=0,'thieu '+n)
 const defs=src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_'),src.indexOf('function _srTeamFold_'));
 const names=['_srTeamFold_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'];
 const calls={pie:0,bar:0};
-const ctx=vm.createContext({fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',
+const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',
   _srChartSvg:(rows,nk,vk,type)=>{calls.pie++;return '[PIE '+rows.map(r=>r.name).join('|')+']'},
   _srCloseRateBarHtml_:(rows)=>{calls.bar++;return '[BAR '+rows.map(r=>r.name+':'+r.closeRate).join('|')+']'},
   _personAliases:n=>n==='The Thuy P'?['Thủy Phạm']:[]});
@@ -38,4 +38,15 @@ assert(vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:[]},sale).includes
 // Gắn vào B (2026-12-04): phần 3 LUÔN hiện, không còn ô tích sr-b-xemteam
 const ui=read('js/13-fn-bpseedofficialonlinetemplate.js');assert(!/id=\\"sr-b-xemteam\\"/.test(ui),'o tich cu da bo');
 assert(/html \+= _srTeamViewHtml_\(d, _srKeepSelectedSales_\(bSaleMerged_\.rows/.test(src)&&!/if \(_srState\.bXemTeam\) html/.test(src),'team view luon hien');
+// Ô "Xem nhanh": chia đôi, trái tròn, phải cột, mỗi team 1 hàng
+assert(/bTeamQuick: false/.test(read('js/16-main-currentuser.js')));
+const render=q=>{ctx._srState={bTeamQuick:q};ctx.teams=teams;calls.pie=0;calls.bar=0;return vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);};
+const N=render(false);assert(N.includes('id="sr-b-teamquick"')&&!N.includes('sr-teamquick-row')&&N.lastIndexOf('[PIE')<N.indexOf('[BAR'));
+const Q=render(true);assert(/id="sr-b-teamquick" checked/.test(Q));assert.strictEqual(Q.split('class="sr-teamquick-row"').length-1,2);assert.strictEqual(calls.pie,2);assert.strictEqual(calls.bar,2);
+Q.split('class="sr-teamquick-row"').slice(1).forEach(r=>assert(r.indexOf('[PIE')>=0&&r.indexOf('[PIE')<r.indexOf('[BAR')));
+// nhãn mốc tỷ lệ chốt: mốc lẻ không được ra "1.5–1%"
+vm.runInContext(fnSrc('_srCrLegendHtml_'),ctx);
+const lg=vm.runInContext('_srCrLegendHtml_',ctx)([0,1,1.5,2,2.5].map(f=>({from:f,color:'#000'})));
+assert(lg.includes('1.5–&lt;2%')&&lg.includes('1–&lt;1.5%')&&!lg.includes('1.5–1%'));
+assert(vm.runInContext('_srCrLegendHtml_',ctx)([0,3,6].map(f=>({from:f,color:'#000'}))).includes('3–5%'));
 console.log('TAT CA QUA');
