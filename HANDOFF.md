@@ -1,3 +1,11 @@
+## 2026-12-04 (phiên Claude — XUẤT HÓA ĐƠN AMIS từ đơn CRM + danh mục vật tư/kho) — từng bước 1 file, push sau mỗi bước
+- DUYÊN YÊU CẦU: file `Mẫu_xuất_HĐ_3.xls` là danh mục kho/vật tư để LÊN ĐƠN và là MẪU xuất hóa đơn → tích hợp chuẩn vào CRM.
+- FILE MẪU (AMIS Accounting, sheet `Ban hang`): dòng 8 = tiêu đề 39 cột, dữ liệu từ dòng 9; 1 dòng = 1 mặt hàng của 1 chứng từ (số chứng từ lặp theo đơn). Sheet danh mục: `Danh mục vật tư` (1974 mã: mã nội bộ, tên xuất HĐ, ĐVT, TK doanh thu/CK/giá vốn/kho), `Danh mục kho` (18 mã KH.xxx), `Danh mục MTK` (ONLINE/QUAY/ZALO/BAOHANH). Sheet Note: cột xám là công thức, PHẢI up cước chuyển phát sau mã hàng, kiểm tra lỗi dòng/cột trên Misa.
+- ✅ XONG B1: `tools/import-amis-catalog.py` + `data/amis-catalog.json` (1974 vật tư, 18 kho, 4 MTK, 4 nguồn; KHÔNG chép dòng chứng từ mẫu vì có SĐT khách thật). Chạy lại khi kế toán gửi mẫu mới: `python3 tools/import-amis-catalog.py <file.xls>`.
+- LƯU Ý DỮ LIỆU: 94 mã thiếu TK doanh thu, 97 thiếu TK giá vốn (kế toán chưa điền) → xuất HĐ phải cảnh báo mã này.
+- ĐANG LÀM: B2.
+- ➡️ VIỆC KẾ TIẾP: B2 hàm thuần ghép đơn CRM → dòng AMIS (js/, có test); B3 nút "Xuất HĐ AMIS" ở màn Đơn CRM (js/99-d-crm-orders.js) xuất .xlsx đúng bố cục mẫu; B4 cảnh báo mã chưa có trong danh mục. Chờ Duyên xác nhận: mã khách = SĐT? mã NV bán hàng? mã kho theo nhóm Quầy/Online?
+
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
