@@ -306,6 +306,7 @@ function doPostCore_(e) {
     if (action === 'setOrderCareCSBatch') return setOrderCareCSBatch_(data.updates);
     if (action === 'saveTeams')           return saveTeams_(data.teams);
     if (action === 'khoSave')             return khoSave_(data);
+    if (action === 'khoUuTienSave')       return khoUuTienSave_(data);
     if (action === 'tonKhoSet')           return tonKhoSet_(data);
     if (action === 'tonKhoAdjust')        return tonKhoAdjust_(data);
     if (action === 'tonKhoItemSave')      return tonKhoItemSave_(data);

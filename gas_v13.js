@@ -3319,7 +3319,8 @@ function doGetCore_(e) {
     if (action === 'teams')     return jsonOut_({ teams: readTeams_(ss.getSheetByName(SH_TEAM)) });
     if (action === 'mktTeams')  return jsonOut_({ teams: readMktTeams_() });
     if (action === 'saleMatchCandidates') return jsonOut_(saleMatchCandidates_(e.parameter || {}));
-    if (action === 'khoList')   return jsonOut_({ kho: readKho_() });
+    if (action === 'khoList')   return jsonOut_({ kho: readKho_(), groups: KHO_GROUPS_, kinds: KHO_KINDS_ });
+    if (action === 'khoUuTien') return jsonOut_({ ok: true, map: readKhoUuTien_() });
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
@@ -9063,6 +9064,7 @@ function doPostCore_(e) {
     if (action === 'setOrderCareCSBatch') return setOrderCareCSBatch_(data.updates);
     if (action === 'saveTeams')           return saveTeams_(data.teams);
     if (action === 'khoSave')             return khoSave_(data);
+    if (action === 'khoUuTienSave')       return khoUuTienSave_(data);
     if (action === 'tonKhoSet')           return tonKhoSet_(data);
     if (action === 'tonKhoAdjust')        return tonKhoAdjust_(data);
     if (action === 'tonKhoItemSave')      return tonKhoItemSave_(data);
@@ -21299,7 +21301,13 @@ function ttStageBoard_(namesCsv, params) {
 //  KHONG cho ton am (tra loi ro). Tru ton tu dong theo don: CHUA lam (can chot kho nao / combo / hoan don) — xem docs/crm-kb.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 var SH_KHO = 'Kho';
-var KHO_HEADERS = ['id','name','leaders','staff','active','note','createdAt','createdBy'];
+var KHO_HEADERS = ['id','name','leaders','staff','active','note','createdAt','createdBy','group','kind'];
+// Phân nhóm kho (Duyên chốt 4/12): group = 'quay' (Kho Quầy) | 'online' (Kho Online = kho tổng); kind = loại kho con của Online (thanhpham, sanxuat, nvl, ncc, baohanh, khac). Kho cũ chưa phân nhóm: group ''.
+var KHO_GROUPS_ = { quay: 'Kho Quầy', online: 'Kho Online' };
+var KHO_KINDS_ = { thanhpham: 'Kho Thành phẩm', sanxuat: 'Kho Sản xuất', nvl: 'Kho Nguyên vật liệu', ncc: 'Kho Nhà cung cấp', baohanh: 'Kho Bảo hành', khac: 'Khác' };
+// Thứ tự ưu tiên lấy hàng RIÊNG từng sản phẩm: sheet 'KhoUuTien' [maHang, order(JSON mảng id kho), updatedAt, updatedBy]. Không cài = dùng thứ tự chung (KhoCauHinh.priority) rồi tới kho Online còn lại.
+var SH_KHOUUTIEN = 'KhoUuTien';
+var KHOUUTIEN_HEADERS = ['maHang','order','updatedAt','updatedBy'];
 var SH_TONKHO = 'TonKho';
 var TONKHO_HEADERS = ['khoId','maHang','tenHang','ton','minTon','updatedAt','updatedBy','ver'];
 var SH_TONKHO_LOG = 'TonKhoLog';
@@ -21318,7 +21326,8 @@ function _khoUnames_(arr) {
 function _khoFromRow_(r) {
   var act = !(r[4] === false || r[4] === 0 || String(r[4]).toLowerCase() === 'false');
   return { id: String(r[0]), name: String(r[1] || ''), leaders: _khoUnames_(_khoJsonArr_(r[2])), staff: _khoUnames_(_khoJsonArr_(r[3])),
-    active: act, note: String(r[5] || ''), createdAt: String(r[6] || ''), createdBy: String(r[7] || '') };
+    active: act, note: String(r[5] || ''), createdAt: String(r[6] || ''), createdBy: String(r[7] || ''),
+    group: KHO_GROUPS_[String(r[8] || '')] ? String(r[8]) : '', kind: KHO_KINDS_[String(r[9] || '')] ? String(r[9]) : '' };
 }
 function readKho_() {
   var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow();
@@ -21449,14 +21458,46 @@ function khoSave_(data) {
     var bad = leaders.concat(staff).filter(function (u) { return !known[u]; });
     if (bad.length) return jsonOut_({ error: 'Khong co tai khoan: ' + bad.join(', ') });
     var active = k.active === false ? false : true;
+    var oldK = row ? _khoFromRow_(vals[row - 2]) : null;
+    var group = k.group === undefined ? (oldK ? oldK.group : '') : String(k.group || ''), kind = k.kind === undefined ? (oldK ? oldK.kind : '') : String(k.kind || '');
+    if (group && !KHO_GROUPS_[group]) return jsonOut_({ error: 'Nhom kho khong hop le (quay / online).' });
+    if (kind && !KHO_KINDS_[kind]) return jsonOut_({ error: 'Loai kho con khong hop le.' });
+    if (group !== 'online') kind = '';   // loại kho con chỉ có ở Kho Online
     if (row) {
-      var old = _khoFromRow_(vals[row - 2]);
-      sh.getRange(row, 1, 1, KHO_HEADERS.length).setValues([[old.id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), old.createdAt, old.createdBy]]);
-      return jsonOut_({ ok: true, kho: { id: old.id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || '') } });
+      sh.getRange(row, 1, 1, KHO_HEADERS.length).setValues([[oldK.id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), oldK.createdAt, oldK.createdBy, group, kind]]);
+      return jsonOut_({ ok: true, kho: { id: oldK.id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || ''), group: group, kind: kind } });
     }
     id = _khoNewId_('K');
-    sh.getRange(last + 1, 1, 1, KHO_HEADERS.length).setValues([[id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), _khoNowIso_(), a.user.username]]);
-    return jsonOut_({ ok: true, kho: { id: id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || '') } });
+    sh.getRange(last + 1, 1, 1, KHO_HEADERS.length).setValues([[id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), _khoNowIso_(), a.user.username, group, kind]]);
+    return jsonOut_({ ok: true, kho: { id: id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || ''), group: group, kind: kind } });
+  });
+}
+
+// ── Thứ tự ưu tiên lấy hàng theo từng sản phẩm ──
+function readKhoUuTien_() {
+  var sh = getCrmSS_().getSheetByName(SH_KHOUUTIEN), last = sh ? sh.getLastRow() : 0, map = {};   // chỉ ĐỌC, không tạo sheet
+  if (last < 2) return map;
+  sh.getRange(2, 1, last - 1, 2).getValues().forEach(function (r) { var c = _tonkhoCode_(r[0]).toUpperCase(); if (c) map[c] = _khoJsonArr_(r[1]).map(String); });
+  return map;
+}
+// POST khoUuTienSave {token, maHang, order:[khoId...]}: admin, hoặc leader của MỌI kho trong danh sách. order rỗng = xoá cài riêng (về thứ tự chung).
+function khoUuTienSave_(data) {
+  var a = _khoAuth_(data); if (a.err) return a.err;
+  var code = _tonkhoCode_(data && data.maHang); if (!code) return jsonOut_({ error: 'Thieu ma hang.' });
+  var ids = []; (Array.isArray(data.order) ? data.order : []).forEach(function (x) { x = String(x); if (ids.indexOf(x) < 0) ids.push(x); });
+  return _khoWithLock_(function () {
+    var all = readKho_(), byId = {}; all.forEach(function (k) { byId[k.id] = k; });
+    for (var i = 0; i < ids.length; i++) {
+      var k = byId[ids[i]]; if (!k) return jsonOut_({ error: 'Kho khong ton tai: ' + ids[i] });
+      if (!_khoAllows_(_khoLevel_(a.user, k), 'manage')) return jsonOut_({ error: 'Ban khong phai leader cua kho "' + k.name + '" — chi leader/admin dat uu tien.', code: 'FORBIDDEN' });
+      if (!k.active) return jsonOut_({ error: 'Kho "' + k.name + '" da ngung hoat dong.' });
+    }
+    if (!ids.length && a.user.role !== 'admin' && !all.some(function (k) { return _khoAllows_(_khoLevel_(a.user, k), 'manage'); })) return jsonOut_({ error: 'Khong co quyen.', code: 'FORBIDDEN' });
+    var sh = getSheet_(SH_KHOUUTIEN, KHOUUTIEN_HEADERS), last = sh.getLastRow(), vals = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues() : [], row = 0;
+    for (var j = 0; j < vals.length; j++) if (_tonkhoCode_(vals[j][0]).toUpperCase() === code.toUpperCase()) { row = j + 2; break; }
+    var line = [code, JSON.stringify(ids), _khoNowIso_(), String(a.user.username || '')];
+    if (row) sh.getRange(row, 1, 1, KHOUUTIEN_HEADERS.length).setValues([line]); else if (ids.length) sh.getRange(last + 1, 1, 1, KHOUUTIEN_HEADERS.length).setValues([line]);
+    return jsonOut_({ ok: true, maHang: code, order: ids });
   });
 }
 
