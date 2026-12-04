@@ -160,7 +160,7 @@ function _tkRenderList(){
       { label: 'Mặt hàng', value: _tkNum(_tk.items.length), icon: '📦', tone: 'brand' },
       { label: 'Sắp hết', value: _tkNum(low), tone: low ? 'danger' : 'success', note: low ? '' : 'không có mặt hàng nào' },
       { label: 'Đang hiển thị', value: _tkNum(rows.length), tone: 'neutral', note: rows.length !== _tk.items.length ? 'đang lọc / tìm kiếm' : '' }
-    ]) + '<div class="tk-meta">' + esc(k.name) + ' ' + esc(_tkGroupTxt_(k)) + ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '') + '</div>';
+    ]) + '<div class="tk-meta">' + esc(k.name) + ' ' + esc(typeof _tkGroupTxt_ === 'function' ? _tkGroupTxt_(k) : '') + ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '') + '</div>';
   } else {   // dự phòng: js/68 chưa nạp → dòng chữ như cũ
     info.innerHTML = esc(k.name) + ' · ' + _tk.items.length + ' mặt hàng' + (low ? ' · <span class="tk-lowtxt">' + low + ' sắp hết</span>' : '') +
       ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '');
