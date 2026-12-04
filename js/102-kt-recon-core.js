@@ -49,6 +49,16 @@ function ktCodes_(text){
 }
 // Khoá đối soát của 1 ghi chú: mã đầu tiên (đã bỏ năm). Rỗng nếu ghi chú không có mã.
 function ktKey_(note){ var c = ktCodes_(note); return c.length ? ktNoYear_(c[0]) : ''; }
+// THÁNG của mã bộ đếm: đuôi "T<tháng>" ("1059T10" = tháng 10, "NG102T10" = tháng 10, "5T9" = tháng 9). Không có đuôi hợp lệ (vd "M444") → ''.
+function ktCodeMonth_(key){ var m = /T(\d{1,2})$/i.exec(String(key == null ? '' : key)); if (!m) return ''; var n = parseInt(m[1], 10); return (n >= 1 && n <= 12) ? String(n) : ''; }
+// Tháng đang đối soát: opts.month ('11' / 11 / '2026-11') nếu có; không thì THÁNG PHỔ BIẾN NHẤT trong các mã của file kế toán (file T11 → mã T11). Hoà hoặc không có mã → '' (không lọc theo tháng).
+function ktRefMonth_(optMonth, codes){
+  if (optMonth != null && optMonth !== ''){ var mm = /(\d{1,2})\s*$/.exec(String(optMonth)); if (mm){ var n = parseInt(mm[1], 10); if (n >= 1 && n <= 12) return String(n); } }
+  var freq = {}, best = '', bestN = 0, tie = false;
+  (codes || []).forEach(function(k){ var m = ktCodeMonth_(k); if (!m) return; freq[m] = (freq[m] || 0) + 1; });
+  Object.keys(freq).forEach(function(m){ if (freq[m] > bestN){ best = m; bestN = freq[m]; tie = false; } else if (freq[m] === bestN) tie = true; });
+  return tie ? '' : best;
+}
 
 // ── Tên sale: tách theo dấu phẩy, CHỈ giữ token không có khoảng trắng (username Pancake không có dấu cách — cùng luật _donSaleNamesFromThe_) ──
 function ktSales_(the){
@@ -212,7 +222,8 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   K.order.forEach(function(k){ K.map[k].items.forEach(function(it){ ktItems.push(it); }); }); K.noKey.forEach(function(it){ ktItems.push(it); });
   C.order.forEach(function(k){ C.map[k].items.forEach(function(it){ crmItems.push(it); }); }); C.noKey.forEach(function(it){ crmItems.push(it); });
   var rows = [], seen = {};
-  var cnt = { khop: 0, lechGiaTri: 0, lechSale: 0, chiKT: 0, chiCRM: 0 }, sum = { khop: 0, lechGiaTri: 0, lechSale: 0, chiKT: 0, chiCRM: 0 };
+  var refMonth = ktRefMonth_(opts.month, K0.order);   // mã THÁNG KHÁC với tháng đang đối soát → không tính là kế toán thiếu (Duyên 02/12: 1059T10 khi đối soát T11)
+  var cnt = { khop: 0, lechGiaTri: 0, lechSale: 0, chiKT: 0, chiCRM: 0, ngoaiKy: 0 }, sum = { khop: 0, lechGiaTri: 0, lechSale: 0, chiKT: 0, chiCRM: 0, ngoaiKy: 0 };
   function first(g, f){ for (var i = 0; i < g.items.length; i++) if (g.items[i][f]) return g.items[i][f]; return ''; }
   function push(k){
     if (seen[k]) return; seen[k] = 1;
@@ -224,15 +235,19 @@ function ktReconcile_(kt, crm, crmBySale, opts){
       else if (ka !== kb){ st = 'LECH_SALE'; why = 'Giá trị khớp nhưng thẻ sale khác: KT [' + sa.join(', ') + '] ≠ CRM [' + sb.join(', ') + ']'; }
       else st = 'KHOP';
     } else if (a){ st = 'CHI_KT'; diff = ktR2_(a.value); why = 'Kế toán có thêm đơn mà CRM không có mã này — coi là ĐÚNG, không đối soát (có thể đơn bị CRM loại: hủy/hoàn, gốc Base thất bại, ngoài khoảng ngày)'; }
-    else { st = 'CHI_CRM'; diff = ktR2_(-b.value); why = 'Kế toán không có dòng mang mã này — KẾ TOÁN THIẾU'; }
+    else {
+      var cm = ktCodeMonth_(k);
+      if (cm && refMonth && cm !== refMonth){ st = 'NGOAI_KY'; diff = ktR2_(-b.value); why = 'Mã ' + k + ' thuộc THÁNG ' + cm + ', đang đối soát THÁNG ' + refMonth + ' — không tính là kế toán thiếu (kế toán chốt đơn này ở tháng ' + cm + ')'; }
+      else { st = 'CHI_CRM'; diff = ktR2_(-b.value); why = 'Kế toán không có dòng mang mã này — KẾ TOÁN THIẾU'; }
+    }
     var row = { key: k, status: st, diff: diff, why: why, ktKeys: ka, crmKeys: kb,
       ktNote: a ? a.note : '', ktRows: a ? a.rows : 0, ktValue: a ? ktR2_(a.value) : 0, ktSales: sa.join(', '), ktSource: a ? first(a, 'source') : '',
       crmNote: b ? b.note : '', crmRows: b ? b.rows : 0, crmValue: b ? ktR2_(b.value) : 0, crmSales: sb.join(', '), crmDate: b ? first(b, 'date') : (p ? first(p, 'date') : ''),
       crmName: b ? first(b, 'name') : (p ? first(p, 'name') : ''), crmPhone: b ? first(b, 'phone') : (p ? first(p, 'phone') : ''), crmStatus: b ? first(b, 'status') : (p ? first(p, 'status') : ''),
       crmPosRow: b ? first(b, 'posRow') : '', ktPosFileRow: p ? p.items[0].row : '', ktInPosFile: !!p };
     rows.push(row);
-    var bucket = { KHOP: 'khop', LECH_GIA_TRI: 'lechGiaTri', LECH_SALE: 'lechSale', CHI_KT: 'chiKT', CHI_CRM: 'chiCRM' }[st];
-    cnt[bucket]++; sum[bucket] += (st === 'CHI_CRM') ? row.crmValue : (st === 'CHI_KT' ? row.ktValue : (st === 'LECH_GIA_TRI' ? Math.abs(diff) : row.ktValue));
+    var bucket = { KHOP: 'khop', LECH_GIA_TRI: 'lechGiaTri', LECH_SALE: 'lechSale', CHI_KT: 'chiKT', CHI_CRM: 'chiCRM', NGOAI_KY: 'ngoaiKy' }[st];
+    cnt[bucket]++; sum[bucket] += (st === 'CHI_CRM' || st === 'NGOAI_KY') ? row.crmValue : (st === 'CHI_KT' ? row.ktValue : (st === 'LECH_GIA_TRI' ? Math.abs(diff) : row.ktValue));
   }
   K.order.forEach(push); C.order.forEach(push);
 
@@ -263,10 +278,12 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   // Đơn kế toán CÓ THÊM mà CRM không có mã (Duyên 02/12: "auto xem như đúng"): tách riêng theo sale để giải thích phần chênh KT − CRM, KHÔNG tính là lỗi
   var extraItems = []; rows.forEach(function(r){ if (r.status === 'CHI_KT') K.map[r.key].items.forEach(function(it){ extraItems.push(it); }); });
   var sExtra = ktSplitBySale_(extraItems, canon);
+  var outItems = []; rows.forEach(function(r){ if (r.status === 'NGOAI_KY') C.map[r.key].items.forEach(function(it){ outItems.push(it); }); });
+  var sOut = ktSplitBySale_(outItems, canon);   // đơn CRM mã tháng khác: bỏ khỏi phần chênh
   var bySale = order2.map(function(k){
     var kr = sKT[k] ? ktR2_(sKT[k].value) : 0, cr = sCRM[k] ? ktR2_(sCRM[k].value) : 0, ch = chot[k] != null ? ktR2_(chot[k]) : null, rp = rep[k] != null ? ktR2_(rep[k]) : null;
-    var ex = sExtra[k] && ok(k) ? ktR2_(sExtra[k].value) : 0;
-    return { sale: names[k], key: k, ktExtra: ex, diffAdj: ktR2_(kr - ex - cr), ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
+    var ex = sExtra[k] && ok(k) ? ktR2_(sExtra[k].value) : 0, ot = sOut[k] && ok(k) ? ktR2_(sOut[k].value) : 0;
+    return { sale: names[k], key: k, ktExtra: ex, crmOtherMonth: ot, diffAdj: ktR2_(kr - ex - (cr - ot)), ktRecalc: kr, ktChot: ch, crmPos: cr, crmReport: rp, diffPos: ktR2_(kr - cr), diffChot: ch == null ? null : ktR2_(ch - cr), ktOrders: sKT[k] ? Math.round(sKT[k].orders * 100) / 100 : 0, crmOrders: sCRM[k] ? Math.round(sCRM[k].orders * 100) / 100 : 0 };
   }).sort(function(x, y){ return Math.max(y.ktRecalc, y.crmPos) - Math.max(x.ktRecalc, x.crmPos); });
 
   // Tổng (chỉ phần thuộc đội; phần ngoài đội để ở tot.outScope)
@@ -279,10 +296,10 @@ function ktReconcile_(kt, crm, crmBySale, opts){
   tot.outScope = { ktCodes: out.ktCodes, ktValue: ktR2_(out.ktValue + out.ktNoKeyValue), ktNoKey: out.ktNoKey, crmCodes: out.crmCodes, crmValue: ktR2_(out.crmValue + out.crmNoKeyValue), crmNoKey: out.crmNoKey, cancelRows: (kt.cancel || []).length - cancel.length };
   ['ktValue', 'ktNoKeyValue', 'crmValue', 'crmReportValue', 'crmNoKeyValue', 'mpValue', 'cancelValue'].forEach(function(f){ tot[f] = ktR2_(tot[f]); });
   tot.diff = ktR2_(tot.ktValue - tot.crmValue);
-  tot.ktExtraValue = ktR2_(sum.chiKT); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue);   // chênh sau khi coi đơn KT có thêm là đúng
+  tot.ktExtraValue = ktR2_(sum.chiKT); tot.crmOtherMonthValue = ktR2_(sum.ngoaiKy); tot.diffAdj = ktR2_(tot.diff - tot.ktExtraValue + tot.crmOtherMonthValue);   // chênh sau khi coi đơn KT có thêm là đúng và bỏ đơn CRM mã tháng khác
   Object.keys(sum).forEach(function(f){ sum[f] = ktR2_(sum[f]); });
   var by = function(st){ return rows.filter(function(r){ return r.status === st; }); };
-  return { rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
+  return { rows: rows, cnt: cnt, sum: sum, tot: tot, bySale: bySale, suggest: suggest, skipped: skipped, cancel: cancel, ktNoKey: K.noKey, crmNoKey: C.noKey, chiKT: by('CHI_KT'), chiCRM: by('CHI_CRM'), ngoaiKy: by('NGOAI_KY'), refMonth: refMonth, lechGiaTri: by('LECH_GIA_TRI'), lechSale: by('LECH_SALE'), khop: by('KHOP') };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { ktFold_: ktFold_, ktNum_: ktNum_, ktCodes_: ktCodes_, ktKey_: ktKey_, ktSales_: ktSales_, ktSalesCanon_: ktSalesCanon_, ktParseWorkbook_: ktParseWorkbook_, ktReconcile_: ktReconcile_, ktGroup_: ktGroup_ };

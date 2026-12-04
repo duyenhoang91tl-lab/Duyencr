@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 function _ktCol_(i){ var s = ''; i = i + 1; while (i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 function _ktMoney_(n){ var v = Math.round((Number(n) || 0) * 100) / 100; return v; }
-var KT_STATUS_TXT_ = { KHOP: '✅ Khớp', LECH_GIA_TRI: '⚠ Lệch giá trị', LECH_SALE: '⚠ Lệch sale', CHI_KT: '✔ KT có thêm (CRM không có) — coi là đúng', CHI_CRM: '🟠 KT thiếu (CRM có)' };
+var KT_STATUS_TXT_ = { KHOP: '✅ Khớp', LECH_GIA_TRI: '⚠ Lệch giá trị', LECH_SALE: '⚠ Lệch sale', CHI_KT: '✔ KT có thêm (CRM không có) — coi là đúng', CHI_CRM: '🟠 KT thiếu (CRM có)', NGOAI_KY: '↪ Ngoài kỳ (mã tháng khác) — không tính KT thiếu' };
 
 // Bảng có dòng TỔNG bằng công thức SUM cho các cột số được chỉ định (sumCols: chỉ số cột 0-based).
 // head: mảng tiêu đề; data: mảng dòng; startRow: dòng Excel (1-based) của tiêu đề trong sheet; kết quả { rows, firstData, lastData }.
@@ -45,10 +45,11 @@ function ktBuildSheets_(res, kt, info){
   ov.push(['✅ Khớp (giá trị + sale đều khớp)', res.cnt.khop, R(res.sum.khop), '']);
   ov.push(['✔ Kế toán CÓ THÊM đơn CRM không có (tự coi là ĐÚNG, không đối soát)', res.cnt.chiKT, R(res.sum.chiKT), 'Không tính là lỗi. Xem trong sheet "Từng mã" (lọc cột Kết quả).']);
   ov.push(['🟠 KẾ TOÁN THIẾU (CRM có, kế toán không có mã)', res.cnt.chiCRM, R(res.sum.chiCRM), 'Sheet "KT thiếu". Đơn kế toán chưa ghi vào sổ chốt.']);
+  ov.push(['↪ CRM có đơn mã THÁNG KHÁC' + (res.refMonth ? ' (đang đối soát tháng ' + res.refMonth + ')' : '') + ' — KHÔNG tính kế toán thiếu', res.cnt.ngoaiKy, R(res.sum.ngoaiKy), 'Mã đuôi T<tháng> khác tháng đối soát (vd 1059T10 khi đối soát T11): kế toán chốt ở tháng của mã. Xem sheet "Từng mã" (Kết quả = Ngoài kỳ).']);
   ov.push(['⚠ Lệch giá trị (cùng mã, tiền khác)', res.cnt.lechGiaTri, R(res.sum.lechGiaTri), 'Giá trị = tổng chênh (tuyệt đối). Sheet "Lệch giá trị".']);
   ov.push(['⚠ Lệch sale (cùng mã + tiền, thẻ sale khác)', res.cnt.lechSale, R(res.sum.lechSale), 'Kế toán thêm/bớt sale trong thẻ. Sheet "Lệch sale".']);
   ov.push([], ['THÔNG TIN KHÁC'],
-    ['Chênh (KT − CRM) sau khi bỏ phần KT có thêm', '', '', R(t.diffAdj)],
+    ['Chênh (KT − CRM) sau khi bỏ phần KT có thêm + bỏ đơn CRM mã tháng khác', '', '', R(t.diffAdj)],
     ['Gợi ý ghép mã (KT gõ sai mã, cùng tiền + sale)', res.suggest.length, '', 'Sheet "Gợi ý ghép mã" — xem trước khi kết luận thiếu.'],
     ['Đơn có trong Pos gốc của file KT nhưng sổ chốt KHÔNG có', res.skipped.length, R(res.skipped.reduce(function(a, x){ return a + x.value; }, 0)), 'Sheet "KT bỏ sót so Pos gốc".'],
     ['Đơn MP (shop mỹ phẩm) trong file KT — không so với CRM', t.mpRows, R(t.mpValue), 'Chỉ để biết; không nằm trong sổ chốt/CRM Pos.'],
@@ -64,11 +65,11 @@ function ktBuildSheets_(res, kt, info){
   items.push({ name: 'Tổng quan', rows: ov, mode: 'num', widths: [62, 26, 26, 30] });
 
   // 2) THEO SALE
-  var sh = ['Sale', 'KT tính lại (từ sổ)', 'KT chốt (ô TỔNG của KT)', 'CRM Pos gốc (chia đều thẻ)', 'CRM bảng B (đã ghép Base)', 'Chênh KT tính lại − CRM Pos', 'Chênh KT chốt − CRM Pos', 'Số đơn KT', 'Số đơn CRM', 'KT có thêm (CRM không có mã)', 'Chênh sau khi bỏ KT có thêm'];
+  var sh = ['Sale', 'KT tính lại (từ sổ)', 'KT chốt (ô TỔNG của KT)', 'CRM Pos gốc (chia đều thẻ)', 'CRM bảng B (đã ghép Base)', 'Chênh KT tính lại − CRM Pos', 'Chênh KT chốt − CRM Pos', 'Số đơn KT', 'Số đơn CRM', 'KT có thêm (CRM không có mã)', 'CRM đơn mã tháng khác (bỏ qua)', 'Chênh sau khi bỏ KT có thêm + đơn tháng khác'];
   var sd = res.bySale.map(function(x, i){ var r = 4 + i; return [x.sale, x.ktRecalc, x.ktChot == null ? '' : x.ktChot, x.crmPos, x.crmReport == null ? '' : x.crmReport,
-    { t: 'n', v: R(x.ktRecalc - x.crmPos), f: 'ROUND(B' + r + '-D' + r + ',2)' }, x.ktChot == null ? '' : { t: 'n', v: R(x.ktChot - x.crmPos), f: 'ROUND(C' + r + '-D' + r + ',2)' }, x.ktOrders, x.crmOrders, x.ktExtra || 0, { t: 'n', v: R(x.diffAdj != null ? x.diffAdj : (x.ktRecalc - x.crmPos)), f: 'ROUND(F' + r + '-J' + r + ',2)' }]; });
-  var tb = _ktTable_(sh, sd, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3);
-  items.push({ name: 'Theo Sale', rows: [['Doanh thu từng Sale: kế toán ↔ CRM (chia đều theo thẻ)'], [], ].concat(tb.rows), mode: 'num', widths: [26, 22, 24, 24, 24, 24, 24, 12, 12, 24, 24] });
+    { t: 'n', v: R(x.ktRecalc - x.crmPos), f: 'ROUND(B' + r + '-D' + r + ',2)' }, x.ktChot == null ? '' : { t: 'n', v: R(x.ktChot - x.crmPos), f: 'ROUND(C' + r + '-D' + r + ',2)' }, x.ktOrders, x.crmOrders, x.ktExtra || 0, x.crmOtherMonth || 0, { t: 'n', v: R(x.diffAdj != null ? x.diffAdj : (x.ktRecalc - x.crmPos)), f: 'ROUND(F' + r + '-J' + r + '+K' + r + ',2)' }]; });
+  var tb = _ktTable_(sh, sd, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 3);
+  items.push({ name: 'Theo Sale', rows: [['Doanh thu từng Sale: kế toán ↔ CRM (chia đều theo thẻ)'], [], ].concat(tb.rows), mode: 'num', widths: [26, 22, 24, 24, 24, 24, 24, 12, 12, 24, 24, 26] });
 
   // 4) KT THIẾU
   var c2 = _ktTable_(['Mã bộ đếm', 'Ghi chú đơn (CRM)', 'Ngày tạo', 'Khách', 'SĐT', 'Sale (thẻ CRM)', 'Giá trị CRM', 'Trạng thái Pos', 'Dòng trong sheet Pos', 'Nguồn đơn', 'Gợi ý'],
