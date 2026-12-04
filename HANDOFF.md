@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — AMIS B4: NHÃN ĐỐI CHIẾU MÃ SP VỚI DANH MỤC KẾ TOÁN KHI LÊN ĐƠN)
+- DUYÊN: "tiếp" sau B1–B3 (xuất HĐ AMIS, xem mục ngay bên dưới).
+- ✅ XONG B4: dưới ô "Mã SP" của form lên đơn hiện nhãn: ✓ Kế toán: <Tên xuất HĐ> / ⚠ Mã chưa có trong danh mục kế toán / ⚠ Danh mục thiếu TK. KHÔNG chặn lưu đơn. `js/107-amis-ui.js` thêm `amisCodeBadge_` (tải danh mục 1 lần, tự vẽ lại các dòng khi tải xong); `js/99-d-crm-order.js` chỉ thêm 1 lệnh gọi trong `_coCodeHintHtml` (nhánh đã có mã). index.html bump js/99-d-crm-order + js/107 `?v=20261204b`. Test `tools/test-amis-ui.js` thêm 4 ca; các test `test-crm-order*.js` vẫn xanh.
+- NGUYÊN NHÂN GỐC: mã nhập tay/tự điền từ POS không đối chiếu danh mục kế toán nên chỉ phát hiện mã lạ khi xuất HĐ.
+- ĐANG LÀM: không.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, lên 1 đơn thử xem nhãn. Còn chờ Duyên chốt: (b) bảng tên sale→mã NV lưu chung server (cần action GAS); (c) mã hàng phụ thu; (d) xuất HĐ cho đơn POS; xác nhận giả định mục AMIS bên dưới + thử up Misa 1 file.
+
 ## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
 - DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
 - NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.
