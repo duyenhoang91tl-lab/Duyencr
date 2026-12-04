@@ -1,8 +1,9 @@
 ## 2026-12-04 (phiên Claude — Ô DÒ SĐT CHIA QUẦY cạnh ô Tra khách, Báo cáo B)
 - DUYÊN YÊU CẦU: đưa ô dò SĐT lên cạnh ô tra khách, chỉ 1 ô bé, bên cạnh ghi doanh thu chia quầy (vd 0₫ / 100tr); bỏ hết ghi chú.
-- ✅ ĐÃ XONG B1 js/11, B2 js/14, B3 css/05-sidenav.css (đã chụp thử máy tính + điện thoại).
-- ĐANG LÀM: B4 tools/test-b-chia-quay-note.js.
-- KẾ TIẾP: chờ Duyên Ctrl+F5 và xem thử trên dữ liệu thật.
+- ✅ XONG CẢ: B1 js/11, B2 js/14, B3 css/05-sidenav.css, B4 tools/test-b-chia-quay-note.js + tools/test-pos-month-adjust-ui.js (bỏ tham chiếu hàm khung cũ).
+- ĐANG LÀM: không.
+- KẾ TIẾP: Duyên Ctrl+F5, tích Chia quầy ở Báo cáo B, thử dò 1 SĐT thật.
+- Ghi nhận (có từ trước, chưa sửa): 5 test đỏ giống hệt bản trước thay đổi: report-b-export, report-l-frame, sr-b-default-month, srb-filter-menu, srload-fast.
 
 ## 2026-12-03 (phiên Claude — BẢN ĐỘC LẬP "dành riêng viết tắt" CHO CH PLAY QUỐC TẾ) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: bản độc lập, đủ hạng mục để đăng CH Play QUỐC TẾ (không đăng ở Việt Nam vì thủ tục khắt khe).
