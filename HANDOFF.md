@@ -124,6 +124,12 @@
 - ⚠️ CHỜ DUYÊN: anhNP1999 (50k) + mainguyen97 (20k) chưa vào tổng (không có trong đội CRM/bảng điền); 904T11 Pos là MẶT CỔ tour (không phải nhẫn) nên chưa tính T21; Mến 46.667đ (đơn có tag Mến chia đều) cao hơn bản đã chỉnh 7.500; sửa CRM để đọc đúng Số lượng khi Excel đổi thành ngày (bug nguồn) chưa làm.
 - ➡️ VIỆC KẾ TIẾP: Duyên xem sheet "So với bản đã chỉnh" + "Chờ xác nhận"; sau khi chốt thì (a) sửa js/12 đọc SL dạng ngày, (b) xuất lại từ CRM đối chiếu.
 
+## 2026-12-04 (phiên Claude — VIẾT TẮT TRÊN iPHONE/SAFARI "KHÔNG CHẠY": BẢN CLOUDFLARE THIẾU viettat.html) — XONG code, CHƯA thử trên iPhone thật
+- DUYÊN YÊU CẦU: app viết tắt không chạy được trên iOS dù dùng Safari. (Android APK không chạy được trên iOS; đường iOS là trang web/PWA viettat.html.)
+- NGUYÊN NHÂN GỐC (tìm được bằng đọc code, chưa tái hiện trên Safari thật vì môi trường chỉ có Chromium): tools/build-dist.js (deploy-web → Cloudflare duyen-crm-web) chỉ copy index.html + js/css + manifest/sw/icon của CRM, KHÔNG copy viettat.html, viettat-sw.js, viettat.webmanifest, viettat-icon-*.png; workflow cũng không chạy khi chỉ sửa các file này. Mở viettat.html trên link Cloudflare → không có trang. Chỉ link GitHub Pages (docs/VIET-TAT-WEB.md) mới có.
+- ĐÃ LÀM: build-dist.js copy đủ 7 file viettat vào dist (đã build thử, đủ file); deploy-web.yml thêm trigger 'viettat*'; viettat.html thêm fallback top/right/bottom/left cho `inset:0` (iOS < 14.1 không hiểu `inset`, làm lớp phủ/bảng chọn hỏng). test-viettat-web/pwa/imgsearch xanh.
+- ➡️ VIỆC KẾ TIẾP: xem workflow "Deploy web nén lên Cloudflare" xanh; Duyên mở <link web CRM>/viettat.html trong Safari (hoặc https://duyenhoang91tl-lab.github.io/Duyencr/viettat.html); nếu vẫn lỗi gửi đúng link đang mở + ảnh/video màn hình lỗi + bản iOS (Cài đặt › Cài đặt chung › Giới thiệu).
+
 ## 2026-12-02 (phiên Claude — APP ANDROID VIẾT TẮT: FORM SỬA/THÊM TOÀN MÀN HÌNH + NÚT THÊM ẢNH/GHI ÂM LUÔN THẤY) — XONG code, CHƯA build thử
 - DUYÊN YÊU CẦU: khi đã thêm nhiều ảnh thì không thấy nút "Thêm hình ảnh"/ghi âm nữa; muốn màn hình sửa mở rộng toàn màn hình, phần chọn ảnh cũng hiển thị rộng.
 - NGUYÊN NHÂN GỐC: SnippetDialog là AlertDialog khung nhỏ, thân cuộn chung và nút "+ Thêm hình ảnh"/"Ghi âm" nằm DƯỚI toàn bộ ảnh (mỗi ảnh cao tới 220dp) nên bị đẩy xuống tận cuối; chọn ảnh dùng GetMultipleContents (bộ chọn nửa màn hình).
