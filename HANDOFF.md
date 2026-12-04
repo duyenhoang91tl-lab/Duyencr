@@ -5,7 +5,8 @@
 - LƯU Ý DỮ LIỆU: 94 mã thiếu TK doanh thu, 97 thiếu TK giá vốn (kế toán chưa điền) → xuất HĐ phải cảnh báo mã này.
 - ✅ XONG B2: `js/106-amis-core.js` (hàm thuần `amisBuildRows_(orders, cfg, catalog)` → 39 cột đúng thứ tự mẫu + cảnh báo; CK cấp đơn/điểm tích luỹ chia theo tiền hàng sao cho Σ(thành tiền−CK)+ship = tiền khách trả; dòng cước `CPVC` sau mã hàng; bỏ đơn Hủy/Hoàn; MTK/kho suy từ nguồn/kho đơn). Chưa nạp vào index.html (chờ B3). Test `tools/test-amis-export.js` (7 mutation đều bị bắt). Lưu ý: số ngày 46359 trong mẫu = 03/12/2026.
 - GIẢ ĐỊNH ĐANG DÙNG (chờ Duyên xác nhận): số chứng từ = mã đơn CRM (hoặc M+số tăng); mã khách = SĐT; mã NV = NV-01 mặc định + bảng tên sale→mã; phụ thu CHƯA có mã hàng chuẩn nên không xuất, chỉ cảnh báo; cột 'Số đơn hàng Online'/'Số đơn đặt hàng' trong mẫu thực chất ghi hình thức thanh toán (TT CK/tt tm) → ghi TT CK / CK 1 phần / COD.
-- ĐANG LÀM: B3.
+- ✅ XONG B2b: `amisBuildSheet_(rows)` dựng sheet 'Ban hang' đúng bố cục mẫu (tiêu đề dòng 8, dữ liệu từ dòng 9; Tỷ lệ CK = công thức `IF(AE=0,0,AE/AC*100)`, dòng 7 = SUBTOTAL — đọc từ công thức THẬT của mẫu qua LibreOffice; ngày là số + định dạng dd/mm/yyyy; SĐT giữ dạng chữ). Test đã ghi thật .xlsx và .xls (biff8) bằng SheetJS rồi đọc lại bằng xlrd/openpyxl/LibreOffice: đúng (chạy `NODE_PATH=<nơi cài xlsx@0.18.5> node tools/test-amis-export.js`; không có xlsx thì bỏ qua phần ghi file).
+- ĐANG LÀM: B3 (js/107-amis-ui.js + nút ở js/99-d-crm-orders.js).
 - ➡️ VIỆC KẾ TIẾP: B3 nút "Xuất HĐ AMIS" ở màn Đơn CRM (js/99-d-crm-orders.js) xuất .xlsx đúng bố cục mẫu; B4 cảnh báo mã chưa có trong danh mục. Chờ Duyên xác nhận: mã khách = SĐT? mã NV bán hàng? mã kho theo nhóm Quầy/Online?
 
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước

@@ -107,3 +107,33 @@ function amisBuildRows_(orders, over, catalog) {
   });
   return { rows: rows, warnings: warnings, skipped: skipped, vouchers: vouchers };
 }
+// ── DỰNG SHEET 'Ban hang' ĐÚNG BỐ CỤC MẪU (dòng 1 tiêu đề, 2–6 hướng dẫn, 7 nhóm cột + tổng SUBTOTAL, 8 tiêu đề cột, dữ liệu từ dòng 9) ──
+// Trả đối tượng sheet kiểu SheetJS ({A1:{t,v,f,z},..., '!ref'}) — không cần thư viện để dựng, chỉ cần XLSX.utils.book_append_sheet + writeFile.
+// Cột xám của mẫu: Tỷ lệ CK (cột AD) là CÔNG THỨC =IF(AE=0,0,AE/AC*100); dòng 7 là SUBTOTAL số lượng/thành tiền/CK → giữ đúng như mẫu.
+function amisColName_(c) { var s = ''; c++; while (c > 0) { var m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; }
+var AMIS_TITLE_ROWS = ['FILE MẪU CHỨNG TỪ BÁN HÀNG ĐỂ NHẬP VÀO PHẦN MỀM AMIS ACCOUNTING', 'Hướng dẫn:', '- Điền dữ liệu vào các cột tương ứng trên file này',
+  '- Các cột có dấu (*) là những cột bắt buộc', '- Nếu muốn nhập nhiều thông tin hơn người dùng có thể tải mẫu đầy đủ/hoặc tự thêm cột trên mẫu cơ bản', '- Các dòng dữ liệu phía dưới chỉ là ví dụ minh họa'];
+function amisBuildSheet_(rows) {
+  var ws = {}, n = (rows || []).length, last = 8 + n, r, c, i;
+  function put(row, col, cell) { ws[amisColName_(col) + (row + 1)] = cell; }
+  for (i = 0; i < AMIS_TITLE_ROWS.length; i++) put(i, 0, { t: 's', v: AMIS_TITLE_ROWS[i] });
+  put(6, 21, { t: 's', v: 'Chi tiết hàng tiền' }); put(6, 34, { t: 's', v: 'Chi tiết giá vốn' });
+  [26, 28, 30].forEach(function (col) {   // SUBTOTAL(9, ...) = tổng cột (bỏ qua dòng bị lọc) — như dòng 7 của mẫu
+    var s = 0; for (i = 0; i < n; i++) s += Number(rows[i][col]) || 0;
+    var L = amisColName_(col); put(6, col, { t: 'n', v: s, f: 'SUBTOTAL(9,' + L + '9:' + L + Math.max(9, last) + ')' });
+  });
+  for (c = 0; c < AMIS_HEADERS.length; c++) put(7, c, { t: 's', v: AMIS_HEADERS[c] });
+  for (i = 0; i < n; i++) {
+    r = 8 + i;
+    for (c = 0; c < AMIS_HEADERS.length; c++) {
+      var v = rows[i][c], x = r + 1;
+      if (c === 29) { var th = Number(rows[i][28]) || 0, ck = Number(rows[i][30]) || 0; put(r, c, { t: 'n', v: ck === 0 ? 0 : ck / th * 100, f: 'IF(AE' + x + '=0,0,AE' + x + '/AC' + x + '*100)' }); continue; }
+      if (v === '' || v == null) continue;
+      if (c === 6 || c === 7) put(r, c, { t: 'n', v: Number(v), z: 'dd/mm/yyyy' });
+      else if (typeof v === 'number') put(r, c, { t: 'n', v: v });
+      else put(r, c, { t: 's', v: String(v) });   // SĐT/mã luôn là chữ (giữ số 0 đầu)
+    }
+  }
+  ws['!ref'] = 'A1:' + amisColName_(AMIS_HEADERS.length - 1) + last;
+  return ws;
+}

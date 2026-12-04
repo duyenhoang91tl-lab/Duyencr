@@ -63,6 +63,17 @@ function suite(ctx){
   ['NOT_IN_CATALOG', 'NO_TK_DT', 'NO_TK_GV', 'NO_CODE', 'NO_EXTRA_CODE', 'NO_PHONE'].forEach(c => assert.ok(codes.includes(c), 'thieu canh bao ' + c));
   assert.strictEqual(r.rows.length, 3);   // phu thu khong co ma -> khong bia dong
 
+  // sheet dung bo cuc mau: tieu de dong 8, du lieu tu dong 9, ty le CK la cong thuc, dong 7 la SUBTOTAL, ngay la so + dinh dang
+  r = ctx.amisBuildRows_([quay, onl2], { nvMap: { 'Sale A': 'NV-07' } }, CAT);
+  const ws = ctx.amisBuildSheet_(r.rows);
+  assert.strictEqual(ws['A8'].v, 'Hình thức bán hàng'); assert.strictEqual(ws['AM8'].v, 'Khoản mục CP');
+  assert.strictEqual(ws['I9'].v, 'CRM261204-0001'); assert.strictEqual(ws['G9'].v, 46360); assert.strictEqual(ws['G9'].z, 'dd/mm/yyyy');
+  assert.strictEqual(ws['K9'].t, 's');                                              // SDT giu dang chu (khong mat so 0)
+  assert.strictEqual(ws['AD9'].f, 'IF(AE9=0,0,AE9/AC9*100)'); assert.strictEqual(ws['AD10'].f, 'IF(AE10=0,0,AE10/AC10*100)');
+  assert.strictEqual(ws['AC7'].f, 'SUBTOTAL(9,AC9:AC' + (8 + r.rows.length) + ')');
+  assert.strictEqual(ws['AC7'].v, r.rows.reduce((a, x) => a + x[28], 0)); assert.strictEqual(ws['AE7'].v, r.rows.reduce((a, x) => a + x[30], 0));
+  assert.strictEqual(ws['!ref'], 'A1:AM' + (8 + r.rows.length));
+
   // so chung tu tu tang
   r = ctx.amisBuildRows_([quay, onl], { voucherMode: 'seq', voucherPrefix: 'M', voucherStart: 49810 }, CAT);
   assert.deepStrictEqual(J([...new Set(r.rows.map(x => x[8]))]), ['M49811', 'M49812']);
@@ -79,6 +90,7 @@ const MUT = [
   ['tru thieu tien ship khi tinh CK don', '(Number(o.shipFee) || 0) - (Number(o.surcharge) || 0)', '(Number(o.surcharge) || 0)'],
   ['quay khong ghi dia chi quay', "'Khách mua hàng tại quầy'", "''"],
   ['khong canh bao ma la', "else if (!cat) warn(o, 'NOT_IN_CATALOG'", "else if (false) warn(o, 'NOT_IN_CATALOG'"],
+  ['ty le CK khong phai cong thuc', "f: 'IF(AE'", "f2: 'IF(AE'"],
   ['khong bo qua don huy', 'if (skipSet[amisFold_(o.status)])', 'if (false)'],
 ];
 let killed = 0;
@@ -89,3 +101,19 @@ MUT.forEach(([name, from, to]) => {
 });
 assert.strictEqual(killed, MUT.length, 'co mutation khong bi test bat');
 console.log('✓ ' + killed + '/' + MUT.length + ' mutation bị bắt');
+
+// ---- ghi file that bang SheetJS (neu co) roi doc lai: .xlsx va .xls (biff8) ----
+let XLSX = null; try { XLSX = require('xlsx'); } catch (e) { console.log('(bo qua thu ghi file: chua cai xlsx — npm i xlsx@0.18.5)'); }
+if (XLSX) {
+  const ctx = load(SRC), os = require('os'), path = require('path');
+  const rr = ctx.amisBuildRows_([{ orderId: 'CRM1', status: 'Mới', createdAt: T(2026, 12, 4), source: 'Zalo', custName: 'A', phone: '0900000009', total: 300000, shipFee: 0, surcharge: 0, tax: 0, paid: 0,
+    items: [{ code: CAT.items[1].code, name: 'x', qty: 2, price: 150000, discount: 0 }] }], {}, CAT);
+  ['xlsx', 'biff8'].forEach(bt => {
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ctx.amisBuildSheet_(rr.rows), 'Ban hang');
+    const f = path.join(os.tmpdir(), 'amis-test.' + (bt === 'xlsx' ? 'xlsx' : 'xls')); XLSX.writeFile(wb, f, { bookType: bt });
+    const back = XLSX.readFile(f, { cellDates: false }).Sheets['Ban hang'];
+    assert.strictEqual(back['K9'].v, '0900000009'); assert.strictEqual(back['AA9'].v, 2); assert.strictEqual(back['AC9'].v, 300000);
+    assert.strictEqual(back['I8'].v, 'Số chứng từ (*)');
+    console.log('✓ ghi/đọc lại ' + bt + ' đúng');
+  });
+}
