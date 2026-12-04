@@ -1,9 +1,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: S1 nhóm kho + ưu tiên theo SP. S2 đơn Online tự trừ + báo kho ngay khi tạo (eac8423f). S3 backend POST crmOrderKhoTransfer {orderId,toKhoId,fromKhoId?,note}: nhân sự kho đang giữ/admin chuyển; trả kho cũ, trừ kho mới (thiếu → báo), sổ cái + sheet 'Đơn CRM kho' cập nhật, báo chuông + quyền xem cho kho mới; Hủy sau chuyển trả đúng kho. Test trong tools/test-crm-order-kho-dispatch.js (đã phá thử 5 kiểu).
-- ĐANG LÀM: S4 web màn Kho.
-- KẾ TIẾP: S4 màn Kho web (chọn nhóm/loại, ưu tiên theo SP, tồn từng kho) → S5 ô Quầy/Online trên form đơn + hiện kho điều phối + nút Chuyển kho + GET trả phân bổ kho.
+- ✅ XONG: S1 nhóm kho + ưu tiên SP. S2 đơn Online tự trừ + báo kho (eac8423f). S3 crmOrderKhoTransfer (a66fe3f5). S4 web màn Kho (js/46-fn-kho.js): form kho chọn Nhóm Quầy/Online + Loại kho con; nút ⚖ ở mỗi mặt hàng của kho Online (leader/admin) mở bảng thứ tự lấy hàng giữa các Kho Online kèm tồn từng kho, lưu qua khoUuTienSave. Test: tools/test-kho-prio-ui.js.
+- ĐANG LÀM: S5 web.
+- KẾ TIẾP: S5: ô chọn Quầy/Online trên form tạo đơn (mặc định Online) + hiện kho điều phối/thiếu hàng sau khi lưu + nút Chuyển kho cho nhân sự kho; backend GET đơn trả phân bổ kho (sheet 'Đơn CRM kho'). Nhớ Ctrl+F5.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
