@@ -19,7 +19,7 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'pointsUsed', 'pointsDiscount',
   'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
 var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1, crmOrderFlow: 1 };
-var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
+var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderKhoTransfer: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
 // Hủy = đơn chưa giao thành công; Hoàn = hàng đã/đang giao nhưng khách trả lại. Hủy/Hoàn BẮT BUỘC có lý do (để tra cứu về sau).
 var CRM_ORDER_FLOW_ = { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đang giao', 'Hủy'], 'Đang giao': ['Đã giao', 'Hoàn', 'Hủy'], 'Đã giao': ['Hoàn'], 'Hủy': [], 'Hoàn': [] };
@@ -286,6 +286,7 @@ function crmOrderDoPost_(action, d) {
   if (CRM_BRIEF_POST_ACTIONS_[action] === 1) return crmBriefDoPost_(action, d);
   if (action === 'crmOrderStatus') return crmOrderStatusDoPost_(d);
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
+  if (action === 'crmOrderKhoTransfer') return crmOrderKhoTransferDoPost_(d);
   if (action === 'crmOrderForward') return crmOrderForwardDoPost_(d);
   if (action === 'crmOrderApprovers') return crmOrderApproversDoPost_(d);
   if (action === 'crmOrderFlowSave') return crmOrderFlowSaveDoPost_(d);
@@ -705,6 +706,47 @@ function _crmStockReverse_(o, toStatus, who) {
   e.status = 'da_hoan'; e.trangThai = toStatus; e.note = 'Hoan do don CRM ' + toStatus;
   _crmStockLedgerWrite_(led, e); _tonkhoLog_(logs);
   return { status: 'returned', lines: e.applied.length };
+}
+// POST crmOrderKhoTransfer {token, orderId, toKhoId, fromKhoId?, note?} — nhân sự kho đang giữ đơn (hoặc admin) chuyển đơn sang Kho Online khác (hết hàng thật/lệch tồn, nhường đơn).
+// Trả hàng về kho cũ, trừ ở kho mới (thiếu thì lấy hết có + báo), báo chuông + cấp quyền xem cho nhân sự kho mới. fromKhoId bắt buộc khi đơn đang tách ở nhiều kho.
+function crmOrderKhoTransferDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    var id = _crmStr_(d && d.orderId, 40), to = String(d && d.toKhoId || '').trim(), from = String(d && d.fromKhoId || '').trim(), note = _crmStr_(d && d.note, 200);
+    if (!id || !to) return jsonOut_({ ok: false, error: 'Thieu ma don hoac kho nhan.' });
+    return _khoWithLock_(function () {
+      var o = _crmReadAll_().filter(function (x) { return String(x.orderId) === id; })[0];
+      if (!o) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
+      if (String(o.status) === 'Hủy' || String(o.status) === 'Hoàn') return jsonOut_({ ok: false, error: 'Don da ' + o.status + ' — khong chuyen kho duoc.' });
+      var rows = _crmKhoAssignRead_().filter(function (r) { return r.orderId === id && r.status === 'dang_xu_ly'; });
+      if (!rows.length) return jsonOut_({ ok: false, error: 'Don nay chua duoc dieu phoi ve kho nao (chi don Kho Online da tru kho).' });
+      if (!from) { if (rows.length > 1) return jsonOut_({ ok: false, error: 'Don dang tach o nhieu kho — chon kho can chuyen (fromKhoId).' }); from = rows[0].khoId; }
+      var src = rows.filter(function (r) { return r.khoId === from; })[0]; if (!src) return jsonOut_({ ok: false, error: 'Don khong o kho ' + from + '.' });
+      var kmap = {}; readKho_().forEach(function (k) { kmap[k.id] = k; });
+      var kf = kmap[from], kt = kmap[to];
+      if (_roleBase_(a.user.role) !== 'admin' && !_khoLevel_(a.user, kf)) return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chi nhan su kho dang giu don (hoac admin) moi chuyen kho duoc.' });
+      if (!kt || !kt.active) return jsonOut_({ ok: false, error: 'Kho nhan khong ton tai hoac da tat.' });
+      if (kt.group !== 'online') return jsonOut_({ ok: false, error: 'Chi chuyen sang Kho Online khac.' });
+      if (to === from) return jsonOut_({ ok: false, error: 'Kho nhan trung kho dang giu.' });
+      var who = String(a.user.username || a.user.name || ''), key = _crmStockKey_(id), led = _tkdLedger_(), e = led.map[key];
+      if (!e || e.status !== 'da_tru') return jsonOut_({ ok: false, error: 'Don chua o trang thai da tru kho.' });
+      var L = _tonkhoLoad_(), now = _khoNowIso_(), logs = [], dirty = {}, moved = [], miss = [], keep = [];
+      var touch = function (it, delta, loai, why) { var before = it.ton; it.ton = Math.round((it.ton + delta) * 1000) / 1000; it.ver += 1; it.updatedAt = now; it.updatedBy = who; dirty[it.row] = it; logs.push({ khoId: it.khoId, maHang: it.maHang, tenHang: it.tenHang, user: who, loai: loai, before: before, after: it.ton, delta: delta, lyDo: why, ref: key }); };
+      (e.applied || []).forEach(function (ap) { if (ap.khoId !== from) { keep.push(ap); return; }
+        var fi = L.items[L.idx[_tonkhoKey_(ap.khoId, ap.maHang)]]; if (fi) touch(fi, ap.qty, 'hoan_don', 'Don CRM ' + id + ' chuyen kho ' + (kt.name));
+        var ti = L.items[L.idx[_tonkhoKey_(to, ap.maHang)]], take = ti ? Math.min(ti.ton, ap.qty) : 0, lack = Math.round((ap.qty - take) * 1000) / 1000;
+        if (lack > 0) miss.push(ap.maHang + ' thieu ' + lack);
+        if (ti && take > 0) { touch(ti, -take, 'tru_don', 'Don CRM ' + id + ' nhan tu ' + kf.name); moved.push({ khoId: to, maHang: ap.maHang, qty: take }); }
+      });
+      Object.keys(dirty).forEach(function (rw) { L.sh.getRange(Number(rw), 1, 1, TONKHO_HEADERS.length).setValues([_tonkhoItemToRow_(dirty[rw])]); });
+      e.applied = keep.concat(moved); e.shortage = (e.shortage ? e.shortage + '; ' : '') + miss.join('; ');
+      _crmStockLedgerWrite_(led, e); _tonkhoLog_(logs);
+      var sh = getCrmSS_().getSheetByName(SH_CRM_KHO_); sh.getRange(src.row, 6, 1, 1).setValues([['da_chuyen']]);
+      var after = _crmKhoAssignAfter_(o, moved, a.user, 'Chuyen tu ' + kf.name + (note ? ': ' + note : ''));
+      if (!after.length) _crmKhoAssignAfter_(o, [{ khoId: to, maHang: '(het hang)', qty: 1 }], a.user, 'Chuyen tu ' + kf.name + ' (kho nhan khong du hang)');
+      return jsonOut_({ ok: true, from: from, to: to, moved: moved, shortage: miss, assigned: _crmKhoAssignRead_().filter(function (r) { return r.orderId === id && r.status === 'dang_xu_ly'; }) });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi chuyen kho: ' + (err && err.message || err) }); }
 }
 // POST crmOrderStockRetry {token, orderId}: ADMIN chạy lại trừ kho cho đơn đang ở Đã xác nhận/Đang giao/Đã giao mà trước đó bị GIỮ (thiếu mã, combo chưa khai báo…) hoặc lúc đó kho đang tắt.
 function crmOrderStockRetryDoPost_(d) {

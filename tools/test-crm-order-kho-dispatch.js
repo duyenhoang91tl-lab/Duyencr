@@ -74,4 +74,34 @@ r = st(o2, 'Hủy', 'x'); ok(ton('TP', 'A') === 3 && ton('NVL', 'A') === 10, 'H�
 ok(sheets['Đơn CRM chuyển'].rows.slice(1).some(x => x[1] === o1 && /nv1/.test(x[5])), 'nhân sự kho được cấp quyền xem đơn');
 // 10) tài khoản test: không điều phối
 tokenUser = { role: 'demo', username: 'demo1' }; const t = ton('TP', 'A'); r = mk([it('A', 1)], 'Kho Online', 'R8'); ok(r.ok && !r.dispatch && ton('TP', 'A') === t, 'demo không trừ kho');
+
+// ===== S3: CHUYỂN KHO =====
+const users = { lanh: { role: 'cs', username: 'lanh' }, nv2: { role: 'cs', username: 'nv2' }, ngoai: { role: 'cs', username: 'ngoai' }, admin: { role: 'admin', username: 'admin' } };
+const xfer = (u, d) => { const keep = tokenUser; tokenUser = users[u]; const r = J(ctx.crmOrderDoPost_('crmOrderKhoTransfer', Object.assign({ token: 't' }, d))); tokenUser = keep; return r; };
+tokenUser = { role: 'sale', username: 'hoa' };
+r = mk([it('A', 2)], 'Kho Online', 'T1'); const t1 = r.order.orderId;   // A: ưu tiên riêng NCC → NCC
+ok(r.dispatch.assigned[0].khoId === 'NCC', 'đơn T1 ở NCC'); const ncc0 = ton('NCC', 'A'), nvl0 = ton('NVL', 'A');
+ok(xfer('ngoai', { orderId: t1, toKhoId: 'NVL' }).code === 'FORBIDDEN', 'người ngoài kho không chuyển được');
+ok(/Online/.test(xfer('admin', { orderId: t1, toKhoId: 'QUAY' }).error), 'không chuyển sang kho Quầy');
+ok(!xfer('admin', { orderId: t1, toKhoId: 'NCC' }).ok, 'không chuyển về chính kho đang giữ');
+r = xfer('admin', { orderId: t1, toKhoId: 'NVL', note: 'lệch tồn' });   // ncc1 là leader NCC, dùng admin cho đơn giản; thử leader bên dưới
+ok(r.ok && ton('NCC', 'A') === ncc0 + 2 && ton('NVL', 'A') === nvl0 - 2 && r.moved[0].khoId === 'NVL', 'trả kho cũ, trừ kho mới: ' + JSON.stringify(r));
+ok(JSON.stringify(ledger(t1).applied.map(x => x.khoId)) === '["NVL"]', 'sổ cái đổi sang kho mới');
+ok(JSON.stringify(notifTo(t1).filter(x => x === 'nv2')) === '["nv2"]', 'báo chuông nhân sự kho mới');
+ok(sheets['Đơn CRM kho'].rows.slice(1).filter(x => x[1] === t1).map(x => x[5]).join() === 'da_chuyen,dang_xu_ly', 'dòng kho cũ da_chuyen, kho mới dang_xu_ly');
+ok(sheets['Đơn CRM chuyển'].rows.slice(1).some(x => x[1] === t1 && /nv2/.test(x[5])), 'nhân sự kho mới xem được đơn');
+// leader kho đang giữ chuyển tiếp: NVL(nv2 là staff) → TP; TP còn 3? (A ở TP = 3)
+const tp0 = ton('TP', 'A'); r = xfer('nv2', { orderId: t1, toKhoId: 'TP' }); ok(r.ok && ton('TP', 'A') === tp0 - 2 && ton('NVL', 'A') === nvl0, 'nhân viên kho giữ đơn chuyển được; hoàn trả NVL');
+// kho mới thiếu hàng: chuyển sang kho không có mã
+r = mk([it('B', 3)], 'Kho Online', 'T2'); const t2 = r.order.orderId; r = xfer('admin', { orderId: t2, toKhoId: 'NCC' });
+ok(r.ok && /B thieu 3/.test(r.shortage.join()) && ton('NVL', 'B') === 5, 'kho nhận không có hàng → báo thiếu, kho cũ được trả: ' + JSON.stringify(r));
+// Hủy sau chuyển: trả đúng kho đang giữ, không dư
+const tpA = ton('TP', 'A'); r = st(t1, 'Hủy', 'x'); ok(r.stock.status === 'returned' && ton('TP', 'A') === tpA + 2, 'Hủy sau chuyển trả kho hiện tại');
+ok(/Hủy/.test(xfer('admin', { orderId: t1, toKhoId: 'NVL' }).error || 'Hủy'), 'đơn Hủy không chuyển');
+ok(!xfer('admin', { orderId: t1, toKhoId: 'NVL' }).ok, 'đơn đã Hủy từ chối');
+// đơn tách 2 kho phải chỉ định fromKhoId
+r = mk([it('B', 1), it('A', 1)], 'Kho Online', 'T3'); const t3 = r.order.orderId;   // A→NCC, B→NVL: đơn nằm ở 2 kho
+ok(r.dispatch.assigned.length === 2, 'T3 tách 2 kho');
+ok(/fromKhoId/.test(xfer('admin', { orderId: t3, toKhoId: 'TP' }).error), 'tách nhiều kho phải chỉ định kho chuyển');
+r = xfer('admin', { orderId: t3, toKhoId: 'TP', fromKhoId: 'NCC' }); ok(r.ok && r.assigned.length === 2 && r.assigned.some(x => x.khoId === 'NVL') && r.assigned.some(x => x.khoId === 'TP'), 'chuyển 1 phần: NCC→TP, NVL giữ nguyên: ' + JSON.stringify(r));
 console.log('ALL KHO DISPATCH TESTS PASSED');
