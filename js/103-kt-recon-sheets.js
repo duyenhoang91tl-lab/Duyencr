@@ -105,6 +105,11 @@ function ktBuildSheets_(res, kt, info){
   var c8 = _ktTable_(['Sale', 'Mã bộ đếm', 'Kênh bán', 'DT huỷ'], (res.cancel || kt.cancel || []).map(function(x){ return [x.sale, x.code, x.kenh, x.value]; }), [3], 1, '(file KT không có sheet đơn huỷ)');
   items.push({ name: 'KT đơn huỷ', rows: c8.rows, mode: 'num', widths: [24, 16, 26, 16] });
 
+  // 10b) TỪNG DÒNG CRM của mã lệch mà CRM có >=2 dòng
+  var cm = _ktTable_(['Mã bộ đếm', 'Dòng', 'Tổng số dòng CRM', 'Giá trị KT (cả mã)', 'Ghi chú đơn (CRM)', 'Giá trị dòng CRM', 'Ngày tạo', 'Khách', 'SĐT', 'Sale', 'Trạng thái Pos', 'Dòng trong sheet Pos', 'Nguồn đơn'],
+    (res.crmMulti || []).map(function(x){ return [x.key, x.n, x.of, x.ktValue, x.note, x.value, x.date, x.name, x.phone, x.sales, x.status, x.posRow, x.source]; }), [5], 1, '(không có mã lệch nào CRM có từ 2 dòng trở lên)');
+  items.push({ name: 'Dòng CRM nhiều dòng', rows: [['Các mã còn lệch mà CRM có từ 2 dòng trở lên: xem dòng nào là dòng thừa (khác SĐT/ngày/khách = đơn khác trùng mã; phí ship tách riêng...).'], []].concat(cm.rows), mode: 'num', widths: [14, 6, 10, 18, 34, 18, 12, 22, 14, 24, 14, 12, 12] });
+
   // 11) TỪNG MÃ (lọc được)
   var all = res.rows.map(function(x, i){ var r = 2 + i; return [x.key, KT_STATUS_TXT_[x.status] || x.status, x.ktNote, x.ktRows, x.ktValue, x.crmValue, { t: 'n', v: R(x.ktValue - x.crmValue), f: 'ROUND(E' + r + '-F' + r + ',2)' }, x.crmRows, x.ktSales, x.crmSales, x.crmDate, x.crmName, x.crmPhone]; });
   var c9 = _ktTable_(['Mã bộ đếm', 'Kết quả', 'Ghi chú KT', 'Số dòng KT', 'Giá trị KT', 'Giá trị CRM', 'Chênh (KT − CRM)', 'Số dòng CRM', 'Sale KT', 'Sale CRM', 'Ngày tạo', 'Khách', 'SĐT'], all, [4, 5, 6], 1);

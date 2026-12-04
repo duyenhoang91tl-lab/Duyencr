@@ -876,7 +876,19 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             iPhone không cho app gõ-tự-hiện trong Zalo/Messenger: mở app Viết tắt → chọn tin/hình → <b>Sao chép</b> hoặc <b>Chia sẻ</b> → dán vào ô chat. Lần đầu nhập <b>Tên CS</b> giống trong CRM.
           </div>
         </details>
+        <style>
+#vt-form-wrap.vt-full{position:fixed!important;inset:0;z-index:9999;margin:0!important;border:0!important;border-radius:0!important;overflow:auto;padding:0 16px!important;background:var(--surface,#fff)!important;box-sizing:border-box}
+#vt-form-wrap.vt-full>*{max-width:920px;margin-left:auto;margin-right:auto}
+#vt-form-wrap .vt-f-head{display:none}
+#vt-form-wrap.vt-full .vt-f-head{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;background:var(--surface,#fff);border-bottom:1px solid var(--border);margin-bottom:12px}
+#vt-form-wrap.vt-full .vt-opt textarea{min-height:120px;font-size:14px}
+#vt-form-wrap.vt-full .zai-input{font-size:14px;min-height:38px}
+#vt-form-wrap.vt-full .vt-f-foot{position:sticky;bottom:0;z-index:2;background:var(--surface,#fff);border-top:1px solid var(--border);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:10px!important;flex-wrap:wrap;gap:8px}
+.vt-chip{display:inline-block;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:12px;cursor:pointer;margin:0 6px 6px 0}
+.vt-chip.on{background:var(--accent,#1e66f5);color:#fff;border-color:transparent}
+</style>
         <div id="vt-form-wrap" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:10px">
+          <div class="vt-f-head"><b id="vt-f-title" style="font-size:16px">➕ Thêm viết tắt</b><button type="button" class="btn sm" onclick="vtCloseForm()">✕ Đóng</button></div>
           <input type="hidden" id="vt-f-id">
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <input id="vt-f-abbr" class="zai-input" placeholder="Viết tắt (1 từ, VD: ch)" maxlength="30" style="width:150px">
@@ -889,6 +901,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             <span class="vt-tree-wrap"><button type="button" class="btn sm" id="vt-np-btn" onclick="vtToggleTree('p')" title="Chọn thư mục có sẵn (mẹ/con) hoặc tạo thư mục mới">📂 Chọn / tạo thư mục ▾</button><div id="vt-np-panel" class="vt-tree-panel" hidden></div></span>
             <select id="vt-f-scope" class="assign-input" style="min-width:170px" title="Chung: cả team dùng (chỉ admin tạo). Của tôi: chỉ mình bạn thấy"><option value="me">🙋 Của tôi (chỉ mình tôi)</option><option value="team">👥 Chung (cả team)</option></select>
           </div>
+          <div id="vt-f-chips" style="margin:-2px 0 8px"></div>
           <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Nội dung chèn (thêm nhiều lựa chọn nếu muốn — chọn bằng ↑↓ hoặc Alt+số). Biến: <code>{tên}</code> <code>{tên khách}</code> <code>{tên đầy đủ}</code> <code>{ngày}</code> <code>{ngày mai}</code> <code>{giờ}</code> <code>{thứ}</code></div>
           <div id="vt-f-opts"></div>
           <details id="vt-f-media" style="margin:6px 0 4px"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent,#1e66f5);padding:8px 0">🖼 Ảnh &amp; 🎤 ghi âm kèm theo <span id="vt-f-mediasum" style="font-weight:400;color:var(--muted)">(không bắt buộc)</span></summary>
@@ -910,9 +923,9 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <div id="vt-f-audmsg" style="font-size:11px;color:var(--muted);margin-bottom:4px"></div>
           <div id="vt-f-auds" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"></div>
           </details>
-          <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+          <div class="vt-f-foot" style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
             <button type="button" class="btn sm" onclick="vtAddOpt()">+ Thêm lựa chọn</button>
-            <div style="display:flex;gap:8px"><button class="btn sm" onclick="vtCloseForm()">Hủy</button><button class="btn sm primary" id="vt-f-save-btn" onclick="vtSave()">Lưu</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="vtCloseForm()">Hủy</button><button class="btn sm" id="vt-f-saven-btn" onclick="vtSave(true)" title="Lưu rồi mở ngay form trống, giữ nguyên thư mục">Lưu &amp; thêm tiếp</button><button class="btn sm primary" id="vt-f-save-btn" onclick="vtSave()">Lưu</button></div>
           </div>
         </div>
         <div id="vt-list" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -1069,12 +1082,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/08-fn-invalidatefiltercache.js?v=20261127a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261130b"></script>
-<script src="js/11-fn-srload.js?v=20261201m"></script>
-<script src="js/12-fn-rendersalesreporttabe.js?v=20261201i"></script>
-<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261201k"></script>
-<script src="js/14-fn-aasplit.js?v=20261129d1"></script>
+<script src="js/11-fn-srload.js?v=20261204q2"></script>
+<script src="js/12-fn-rendersalesreporttabe.js?v=20261202o"></script>
+<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261204a"></script>
+<script src="js/14-fn-aasplit.js?v=20261204q1"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
-<script src="js/16-main-currentuser.js?v=20261201a"></script>
+<script src="js/16-main-currentuser.js?v=20261204a"></script>
 
 <!-- CARE STATUS MANAGER MODAL -->
 <div class="modal-overlay" id="care-status-modal" style="display:none;align-items:flex-start;justify-content:center;padding-top:40px;z-index:700">
@@ -1276,7 +1289,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 </div>
 
 <link rel="stylesheet" href="css/04-style.css?v=20261126a">
-<link rel="stylesheet" href="css/05-sidenav.css?v=20261129b">
+<link rel="stylesheet" href="css/05-sidenav.css?v=20261204a">
 <link rel="stylesheet" href="css/06-pro.css?v=20261201g">
 <link rel="stylesheet" href="css/07-teamchat.css?v=20261115g">
 <link rel="stylesheet" href="css/08-kho.css?v=20261130a">
@@ -1793,27 +1806,27 @@ function openBcLogModal(phone){
 <script src="js/26-loadtasks.js?v=20261130a"></script>
 <script src="js/44-fn-taskflow.js?v=20261115g"></script>
 <script src="js/45-fn-taskflow-admin.js?v=20261115g"></script>
-<script src="js/27-fn-bonuscore.js?v=20261126a"></script>
-<script src="js/28-fn-bonusdetail.js?v=20261115g"></script>
+<script src="js/27-fn-bonuscore.js?v=20261203b"></script>
+<script src="js/28-fn-bonusdetail.js?v=20261202f"></script>
 <script src="js/34-fn-todaytasks.js?v=20261126a"></script>
 <script src="js/35-fn-deptsettings.js?v=20261126c"></script>
 <script src="js/36-fn-homechips.js?v=20261128a"></script>
-<script src="js/37-fn-configpage.js?v=20261201a"></script>
+<script src="js/37-fn-configpage.js?v=20261202b"></script>
 <script src="js/39-fn-buyfilter.js?v=20261126a"></script>
 <script src="js/40-fn-carepage.js?v=20261115g"></script>
 <script src="js/41-fn-stageboard.js?v=20261115g"></script>
 <script src="js/42-fn-homesummary.js?v=20261128a"></script>
 <script src="js/43-fn-uxtools.js?v=20261115g"></script>
 <script src="js/30-fn-teamanalysis.js?v=20261116a"></script>
-<script src="js/29-sidenav.js?v=20261201b"></script>
+<script src="js/29-sidenav.js?v=20261202b"></script>
 <script src="js/31-fn-orgoverview.js?v=20261130a"></script>
 <script src="js/32-fn-furesult.js?v=20261115g"></script>
 <script src="js/33-fn-tierconfig.js?v=20261126a"></script>
 <script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261126a"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
-<script src="js/38-pro-dock.js?v=20261130b"></script>
-<script src="js/39-fn-notify.js?v=20261201d"></script>
+<script src="js/38-pro-dock.js?v=20261203a"></script>
+<script src="js/39-fn-notify.js?v=20261203a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
 <script src="js/42-fn-socialchat.js?v=20261116a"></script>
@@ -1822,7 +1835,7 @@ function openBcLogModal(phone){
 <script src="js/43-teamchat.js?v=20261101a"></script>
 <script src="js/40-main-restorenav.js?v=20261126a"></script>
 <script src="js/43-fn-viewstate.js?v=20261126a"></script>
-<script src="js/46-fn-kho.js?v=20261130a"></script>
+<script src="js/46-fn-kho.js?v=20261204b"></script>
 <script src="js/47-staff-profile.js?v=20261126p"></script>
 <script src="js/48-filter-presets.js?v=20261110a"></script>
 <script src="js/48-pro-chatinfo.js?v=20261115h"></script>
@@ -1836,13 +1849,13 @@ function openBcLogModal(phone){
 <script src="js/55-fn-shell.js?v=20261019c"></script>
 <script src="js/56-fn-qrpills.js?v=20261126a"></script>
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
-<script src="js/57-viettat.js?v=20261116a"></script>
+<script src="js/57-viettat.js?v=20261202a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
 <script src="js/59-conn-diag.js?v=20261201b"></script>
 <script src="js/59-report-drill.js?v=20261115g"></script>
 <script src="js/60-team-bonus.js?v=20261128a"></script>
 <script src="js/61-recon-export.js?v=20261201b"></script>
-<script src="js/102-kt-recon-core.js?v=20261202a"></script><script src="js/103-kt-recon-sheets.js?v=20261202a"></script><script src="js/105-kt-bonus-sheets.js?v=20261202a"></script><script src="js/104-kt-recon-ui.js?v=20261202a"></script><!-- ĐỐI SOÁT CRM↔KẾ TOÁN: up file KT cuối tháng, tải Excel thiếu/lệch (menu Tác vụ Báo cáo B, admin) -->
+<script src="js/102-kt-recon-core.js?v=20261202b"></script><script src="js/103-kt-recon-sheets.js?v=20261202a"></script><script src="js/105-kt-bonus-sheets.js?v=20261202b"></script><script src="js/104-kt-recon-ui.js?v=20261202d"></script><!-- ĐỐI SOÁT CRM↔KẾ TOÁN: up file KT cuối tháng, tải Excel thiếu/lệch (menu Tác vụ Báo cáo B, admin) -->
 <script src="js/62-sale-channel-periods.js?v=20261202a"></script>
 <script src="js/63-fn-saleincome.js?v=20261201m"></script>
 <script src="js/64-thidua.js?v=20261104d"></script>
@@ -1885,7 +1898,7 @@ function openBcLogModal(phone){
 <script src="js/99-acct-pk-normalize.js?v=20261127a"></script><!-- XUAT DOANH THU B cả team/từng sale, hàm dựng file; gỡ = xoá dòng này + js/99 + 1 dòng menu trong js/13 -->
 <script src="js/99-b-export-sale-ui.js?v=20261201i"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
-<script src="js/99-d-crm-order.js?v=20261201h"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
+<script src="js/99-d-crm-order.js?v=20261203a"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
 <script src="js/99-d-crm-orders.js?v=20261201n"></script><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261129c"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->

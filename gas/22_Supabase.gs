@@ -2325,6 +2325,14 @@ function buildStoreCaseReport_(filters) {
   var tSheet = Date.now() - tStart;
   if (sheet.error) return { ok: false, error: sheet.error };
   sheet.rows = _storeCaseMergeContinuation_(sheet.rows).rows;   // dong noi tiep (khong SDT/Sale/ten) -> gop vao khach phia tren
+  // THANG TRONG (Duyen chot 2026-12-02): sale quen dien cot Thang (dong 104-108 T11 bi loai nen CRM thieu ~13,4tr) -> dong co ngay hen/den ma trong Thang thi lay Thang cua dong GAN NHAT PHIA TREN co ghi Thang (trang tinh ghi theo thu tu thoi gian). Gan co r.thangSuy de hien canh bao.
+  var lastThang = '';
+  sheet.rows.forEach(function(r) {
+    var mo = parseInt(String(r.thang || '').replace(/\D/g, ''), 10);
+    if (mo >= 1 && mo <= 12) { lastThang = String(r.thang); return; }
+    if (!lastThang || (!String(r.ngayHen || '').trim() && !String(r.ngayDen || '').trim())) return;
+    r.thang = lastThang; r.thangSuy = true;
+  });
 
   // Chat luong du lieu tren TOAN trang tinh (khong phu thuoc bo loc ngay) — de nhac cua hang bo sung thong tin
   var dq = { tongDong: sheet.rows.length, thieuSdt: 0, thieuNgay: 0, thieuSale: 0, coMaDon: 0, cotMaDon: sheet.maDonCol || '', cotNvCh: sheet.nvChCol || '', coNvCh: sheet.rows.filter(function(x) { return !!x.nvCh; }).length };
@@ -2435,6 +2443,7 @@ function buildStoreCaseReport_(filters) {
     if (!r.visitDates.length) flags.push('Thiếu ngày hẹn');
     if (!tokens.length) flags.push('Thiếu tên Sale');
     if (unres.length) flags.push('Chưa khớp tên Sale: ' + unres.map(function(u) { return u.raw; }).join(', '));
+    if (r.thangSuy) flags.push('Cột Tháng bỏ trống — tạm lấy tháng ' + r.thang + ' theo dòng phía trên (nhờ cửa hàng điền Tháng cho chắc)');
     if (r.merged && r.merged.length) flags.push('Đã gộp dòng nối tiếp: dòng ' + r.merged.join(', ') + ' (mã đơn / ngày đến / doanh thu)');
 
     var orders = [];

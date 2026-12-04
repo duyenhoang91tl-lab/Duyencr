@@ -1,5 +1,15 @@
 // useCache===true CHI cho duong XEM (bam Loc/doi bao cao: _srApply, _srSetSub) -> duoc dung bo nho dem 60s cua _srFetch (js/10).
 // Moi duong GHI (luu/xoa chia tay, doi cong tat, chot thang...) goi _srLoad() KHONG tham so => xoa cache va lay so moi, nen khong bao gio thay so cu sau khi vua sua.
+// Chữ "Đang tải…" tĩnh khiến người dùng tưởng đã treo (G/B lần đầu trong ngày có thể 1–2 phút): hiện số giây đã chờ; tự dừng khi loading=false.
+var _srTk_ = 0, _srTk0_ = 0;
+function _srLoadTicker_(){
+  _srTk0_ = Date.now(); if (_srTk_) return;
+  _srTk_ = setInterval(function(){
+    if (!_srState.loading){ clearInterval(_srTk_); _srTk_ = 0; return; }
+    var s = Math.round((Date.now() - _srTk0_) / 1000), m = 'Đang tải… ' + s + ' giây' + (s >= 20 ? ' — báo cáo lớn, lần đầu có thể mất 1–2 phút, vui lòng chờ' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('.rf-loading'), function(e){ e.textContent = m; });
+  }, 1000);
+}
 async function _srLoadInner_(useCache){
   var UC = (useCache === true);
   if (!UC && typeof _srCacheClear_ === 'function') _srCacheClear_();
@@ -15,7 +25,7 @@ async function _srLoadInner_(useCache){
     _hLoadChot_();
     return;
   }
-  _srState.loading = true;
+  _srState.loading = true; _srLoadTicker_();
   renderSalesReportTab();
   if (_srState.sub === 'A'){
     _srState.dataA = await _srFetch('salesReportA', {
@@ -694,6 +704,7 @@ function renderSalesReportTab(){
   _srState.teamOptions = (teams||[]).map(function(t){ return t.name || '(chưa đặt tên)'; });
 
   if (_srEnsureSubAllowed_()){ _srLoad(); return; }   // báo cáo hiện tại bị ẩn với người này => sang báo cáo bật đầu tiên
+  _srChiaQuayBarSync_();   // ẩn ô chia quầy trên thanh khi chuyển sang báo cáo khác B
   var subTabs = '<div style="margin-bottom:14px">' + _srSubSelectHtml_() + '</div>';
 
   if (_srState.sub === 'C') { renderSalesReportTabC_(wrap, subTabs); return; }
@@ -723,6 +734,7 @@ function renderSalesReportTab(){
     body = _srRenderB(_srState.dataB);
   }
   _srPaintMain_(wrap, bar + hiddenPanelHtml, body, !!_srState.loading);
+  _srChiaQuayBarSync_();
 }
 // Báo cáo A / B / N: vẽ qua khuôn uiReportFrame_ (js/76) — thanh lọc (+ bảng ẩn trang/sale của Admin) → nội dung; đang tải giữ thanh lọc.
 // Thiếu js/76 → ghép như cũ. `body` đã là HTML hoàn chỉnh của _srRenderA/_srRenderB/_srRenderPure_ (KHÔNG sửa các hàm đó nên số liệu không đổi).
@@ -1438,24 +1450,97 @@ function _srBKpiForSaleFilter_(d, mergedRows, sel, byCreator, storeExtra){   // 
   if (!rows.length) return base;
   return { orders: base.orders, giaTri: rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0), cod: rows.reduce(function(a, r){ return a + (r.cod || 0); }, 0) };
 }
-// Dòng báo TRẠNG THÁI ô \"Chia quầy\" ngay trên số liệu B (Duyên 2026-12-01: \"tích rồi mà số y như chưa tích — đã chia chưa?\"): luôn nói rõ ĐÃ CỘNG bao nhiêu hay VÌ SAO chưa cộng.
+// Ô "Chia quầy" GỌN trên thanh Báo cáo, cạnh ô Tra khách (Duyên 2026-12-04: bỏ khung ghi chú, chỉ cần 1 ô dò SĐT bé + số doanh thu chia quầy).
+// Chỉ hiện ở Báo cáo B khi đã tích "Chia quầy". Chưa cộng được (đang lọc Nguồn…/tải lỗi) thì hiện "—" (KHÔNG hiện 0₫ gây hiểu nhầm), lý do nằm ở tooltip.
 function _srStPh_(r){ return (typeof _srStorePhonesText_ === 'function') ? _srStorePhonesText_(r) : String((r && r.phone) || ''); }   // hiển thị đủ SĐT khi ô ghi 2 số (hàm gốc ở js/63)
 function _srChiaQuayTra_(){
   var el = document.getElementById('sr-cq-tra-in'), out = document.getElementById('sr-cq-tra-out'); if (!el || !out) return;
+  if (!String(el.value || '').trim()){ out.style.display = 'none'; out.innerHTML = ''; return; }
+  out.style.display = 'block';
   if (!_srState.dataBStore){ out.innerHTML = '<span style="color:#b91c1c">Chưa có dữ liệu đơn chia quầy (không tải được hoặc đang lọc Nguồn/Marketer/…) nên chưa dò được.</span>'; return; }
   var res = _srChiaQuayTraSdt_(_srState.dataBStore, el.value, _srState.dateFrom, _srState.dateTo);
-  out.innerHTML = res.length ? res.map(function(r){ return '<div style=\"margin-top:6px\"><b>SĐT …'+esc(r.phone)+'</b><br>'+r.lines.map(esc).join('<br>').replace(/ /g,' ')+'</div>'; }).join('') : '<i>Nhập 1 hay nhiều SĐT (cách nhau dấu cách/phẩy) rồi bấm Dò.</i>';
+  out.innerHTML = res.length ? res.map(function(r){ return '<div style=\"margin-top:6px\"><b>SĐT …'+esc(r.phone)+'</b><br>'+r.lines.map(esc).join('<br>').replace(/ /g,' ')+'</div>'; }).join('') : '<i>SĐT chưa đủ số.</i>';
 }
-function _srChiaQuayNoteHtml_(merged){
-  if (!_srState.bChiaQuay) return '';
-  var tra = '<div style=\"margin-top:6px\"><input id=\"sr-cq-tra-in\" class=\"sr-input\" style=\"min-width:260px\" placeholder=\"🔎 Dò SĐT chia quầy (vd 0396116789, 972269139)\" onkeydown=\"if(event.key===\'Enter\')_srChiaQuayTra_()\"> <button class=\"btn sm\" onclick=\"_srChiaQuayTra_()\">Dò</button><div id=\"sr-cq-tra-out\" style=\"margin-top:4px;font-size:12px\"></div></div>';
-  var box = function(bg, bd, txt){ return '<div style=\"background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px\">🏪 <b>Chia quầy:</b> '+txt+tra+'</div>'; };
-  if (typeof _srStoreForBOk_ === 'function' && !_srStoreForBOk_()) return box('#fef3c7', '#f59e0b', 'đã tích nhưng <b>CHƯA cộng</b> vì đang lọc Nguồn / Marketer / Sản phẩm / Tình trạng CS / KH / Zalo / Nick (đơn quầy không có các trường này). Bỏ các bộ lọc đó rồi bấm Lọc.');
-  var st = _srState.dataBStore;
-  if (!st) return box('#fee2e2', '#ef4444', 'đã tích nhưng <b>KHÔNG tải được</b> đơn chia quầy (Báo cáo L) — số bên dưới CHỈ có Pos. Bấm Lọc lại; nếu vẫn lỗi gửi Claude xem log.');
-  var t = st.totals || {}, n = (merged && merged.storeOrders) || 0, tot = (merged && merged.storeTotal) || 0;
-  if (!(tot > 0)) return box('#fef3c7', '#f59e0b', 'đã tải dữ liệu nhưng <b>không có khoản chia quầy nào để cộng</b> trong kỳ (khách qua CH: '+fmt(t.dongHen||0)+' dòng · có đơn Pos: '+fmt(t.dongCoDon||0)+' · bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'). Xem Báo cáo L để biết từng dòng bị bỏ vì sao.');
-  return box('#dcfce7', '#16a34a', 'đã cộng <b>+'+_srMoney(tot)+'</b> ('+fmt(n)+' lượt chia, phần Sale '+(st.sharePct||30)+'%) vào doanh thu Sale/Team'+((_srState.bSale||[]).length ? '' : ' và thẻ Tổng giá trị')+'. Bỏ vì đã có thẻ Sale trên Pos: '+_srMoney(t.trungBoQua||0)+'.');
+function _srChiaQuayInfo_(){
+  var st = _srState;
+  if (st.sub !== 'B' || st.bView === 'pure' || !st.bChiaQuay) return null;
+  if (st.loading) return { text: '…', tip: 'Đang tải' };
+  if (typeof _srStoreForBOk_ === 'function' && !_srStoreForBOk_()) return { text: '—', tip: 'Chưa cộng: đang lọc Nguồn / Marketer / Sản phẩm / Tình trạng CS / KH / Zalo / Nick' };
+  if (!st.dataBStore) return { text: '—', tip: 'Không tải được đơn chia quầy — bấm Lọc lại' };
+  var m = _srMergeStoreIntoBySale_((st.dataB && st.dataB.bySale) || [], st.dataBStore);
+  return { text: _srMoney((m && m.storeTotal) || 0), tip: 'Doanh thu chia quầy trong kỳ' };
+}
+function _srChiaQuayBarSync_(){
+  var qs = document.getElementById('rpt-qs-input'), box = document.getElementById('rpt-cq');
+  var mode = document.getElementById('rpt-mode-sel');
+  var info = (qs && (!mode || mode.value === 'salesreport')) ? _srChiaQuayInfo_() : null;
+  if (!info){ if (box) box.style.display = 'none'; return; }
+  if (!box){   // tạo 1 lần, các lần sau chỉ cập nhật số → không mất SĐT đang gõ
+    box = document.createElement('div'); box.id = 'rpt-cq';
+    box.innerHTML = '<input id="sr-cq-tra-in" type="search" inputmode="tel" placeholder="🔎 Dò SĐT quầy" title="Gõ SĐT rồi Enter" autocomplete="off" onkeydown="if(event.key===\'Enter\')_srChiaQuayTra_()" oninput="if(!this.value)_srChiaQuayTra_()">'
+      + '<span id="rpt-cq-money"></span><div id="sr-cq-tra-out" style="display:none"></div>';
+    qs.parentNode.insertBefore(box, qs.nextSibling);
+  }
+  box.style.display = '';
+  var money = document.getElementById('rpt-cq-money');
+  money.innerHTML = 'Chia quầy: <b>' + esc(info.text) + '</b>'; money.title = info.tip;
+}
+// ── Báo cáo B: ô "👥 Xem theo team" (Duyên 2026-12-04) — 2 biểu đồ tròn Team Thủy (Văn phòng/offline) + Team Huyền (Online) và Tỷ lệ chốt tách 2 team (chỉ số từng người + chỉ số cả team) ──
+// Team lấy từ tab "Quản lý Team" (biến global `teams`): team nào có TÊN chứa "Thủy" / "Huyền" (không phân biệt dấu/hoa thường); Duyên tự cài thành viên. Hàm THUẦN: tools/test-b-team-view.js.
+var _SR_TEAMVIEW_DEFS_ = [
+  { key: 'thuy',  label: 'Team Thủy',  sub: 'Văn phòng (offline)', color: '#0e7490' },
+  { key: 'huyen', label: 'Team Huyền', sub: 'Online',              color: '#9333ea' }
+];
+function _srTeamFold_(x){ return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function _srTeamFind_(teamsArr, key){
+  return (teamsArr || []).filter(function(t){ return t && _srTeamFold_(t.name).indexOf(key) !== -1; })[0] || null;
+}
+// Tên (đã bỏ dấu) của mọi thành viên + leader, kèm mọi tên/thẻ cùng người (_personAliases nếu có)
+function _srTeamNameSet_(t){
+  var ok = {};
+  if (!t) return ok;
+  [t.leader].concat(t.members || []).filter(Boolean).forEach(function(n){
+    ok[_srTeamFold_(n)] = 1;
+    ((typeof _personAliases === 'function' ? _personAliases(n) : []) || []).forEach(function(a){ ok[_srTeamFold_(a)] = 1; });
+  });
+  return ok;
+}
+function _srTeamPick_(rows, set){ return (rows || []).filter(function(r){ return r && set[_srTeamFold_(r.name)]; }); }
+// saleRows: dòng "Theo Sale" của B (đã gồm chia quầy nếu tích) · closeRows: d.saleCloseRate · trả mảng 2 phần tử theo _SR_TEAMVIEW_DEFS_
+function _srTeamViewData_(teamsArr, saleRows, closeRows){
+  return _SR_TEAMVIEW_DEFS_.map(function(def){
+    var t = _srTeamFind_(teamsArr, def.key), set = _srTeamNameSet_(t);
+    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0; }) : [];
+    var orders = sRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0), giaTri = sRows.reduce(function(a, r){ return a + (Number(r.giaTri) || 0); }, 0);
+    var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    return { def: def, team: t, saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
+      closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
+  });
+}
+function _srTeamViewHtml_(d, saleRows){
+  var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
+  var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start';
+  var head = function(x){
+    return '<div style="font-weight:700;font-size:14px;color:'+x.def.color+';margin-bottom:6px">'+esc(x.def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(x.def.sub)+'</span></div>';
+  };
+  var miss = function(x){
+    return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Team ', ''))+'”) và thêm thành viên, báo cáo sẽ tự hiện.</div>';
+  };
+  var h = '<div class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span></div>';
+  h += '<div style="'+grid+'">' + data.map(function(x){
+    if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
+    var kpi = '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px">'+
+      '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
+    return '<div>'+head(x)+kpi+_srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders')+'</div>';
+  }).join('') + '</div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo team <span class="sr-sub">(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')</span></div>';
+  h += '<div style="'+grid+'">' + data.map(function(x){
+    if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
+    if (!hasRate) return '<div>'+head(x)+'<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div></div>';
+    var teamLine = '<div style="display:inline-block;margin-bottom:8px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
+    return '<div>'+head(x)+teamLine+_srCloseRateBarHtml_(x.closeRows, '', 'tương tác')+'</div>';
+  }).join('') + '</div>';
+  return h;
 }
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
@@ -1467,7 +1552,7 @@ function _srRenderB(d){
   var kpi_ = _srBKpiForSaleFilter_(d, bSaleMerged_.rows, _srState.bSale, _srState.byCreator, bSaleMerged_.storeTotal);
   var bTb = kpi_.orders ? Math.round(kpi_.giaTri/kpi_.orders) : 0;
   var pAdj = d.posAdjust || null;   // Chốt tháng Pos: GAS giữ doanh thu CHUẨN, chỉ trả thêm phần trừ hoàn/hủy tháng trước (gas_v13.js applyPosMonthAdjustToReportB_) → hiện ở khối riêng dưới bảng Theo Sale
-  var html = _srPosAdjustBannerHtml_(pAdj) + _srChiaQuayNoteHtml_(bSaleMerged_) + '<div class="kpi-grid" style="margin-bottom:16px">' +
+  var html = _srPosAdjustBannerHtml_(pAdj) + '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+fmt(d.totalOrders)+'</div><div class="kpi-label"><b>Số lượng đơn</b></div></div>' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+_srMoney(kpi_.giaTri)+'</div><div class="kpi-label"><b>Tổng giá trị đơn hàng sau giảm giá</b></div></div>' +
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(bTb)+'</div><div class="kpi-label">Trung bình đơn</div></div>' +
@@ -1508,6 +1593,7 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
+  if (_srState.bXemTeam) html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // ô "Xem theo team": 2 biểu đồ tròn Thủy/Huyền + tỷ lệ chốt 2 team
 
   // Tỷ lệ chốt theo Sale — từng Page (chỉ gồm Page đã trích được ID từ "Nguồn đơn" và khớp PancakePageMap).
   if (d.saleCloseByPage && d.saleCloseByPage.pages && d.saleCloseByPage.pages.length){

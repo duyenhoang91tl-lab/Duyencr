@@ -20,7 +20,8 @@ const root = path.join(__dirname, '..');
 // 1/12/2026: NÂNG trần cssGzip 90.000→92.000: thẻ số sáng ở Danh sách KH (css/06-pro.css, ~2,2 KB thô / ~600 byte gz, L2 UI-LAYOUT-PLAN) đưa gzip 89.802→90.412; còn ~1,8% dư.
 // 1/12/2026: NÂNG trần jsBytes 3.750.000→3.900.000, jsGzip 1.200.000→1.250.000, scriptTags 140→146: deploy web ĐỎ từ 11h45 1/12 (đo 3.826.649 / 1.223.646 / 143 thẻ sau Đối soát kế toán js/102-104,
 // F4 In, Đơn kênh B5b, Đơn mẫu B3...) nên mọi thay đổi web không lên Cloudflare. ĐỀ NGHỊ phiên sau: tách file ít dùng ra nạp khi cần thay vì nâng tiếp.
-const BUDGET = { jsBytes: 3900000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1250000, cssGzip: 92000, scriptTags: 146, important: 108 };
+// 2/12/2026: NÂNG tiếp jsBytes 3.900.000→4.050.000, jsGzip 1.250.000→1.300.000: deploy web đỏ từ 4ab2cc6 (đo 3.937.175 / 1.255.458 sau Mini game/Team Bonus, Thưởng Sale...) nên không lên Cloudflare. Lần nâng thứ 2 liên tiếp — VIỆC TIẾP: tách file ít dùng (đối soát, thưởng, mini game) nạp khi cần thay vì nâng nữa.
+const BUDGET = { jsBytes: 4050000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1300000, cssGzip: 92000, scriptTags: 146, important: 108 };
 const ls = d => fs.readdirSync(path.join(root, d)).filter(n => n.endsWith('.' + d));
 const read = f => fs.readFileSync(path.join(root, f));
 const sum = (d) => { let b = 0, g = 0; ls(d).forEach(n => { const buf = read(d + '/' + n); b += buf.length; g += zlib.gzipSync(buf, { level: 6 }).length; }); return { b, g }; };

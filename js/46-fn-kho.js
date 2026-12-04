@@ -74,6 +74,7 @@ function _tkEnsure(){
     var more = e.target.closest('[data-tk-more]'); if (more) { _tk.shown += 200; _tkRenderList(); return; }
     var b = e.target.closest('[data-tk-edit]'); if (b) { tkEditDlg(b.getAttribute('data-tk-edit')); return; }
     var h = e.target.closest('[data-tk-hist]'); if (h) tkHistDlg(h.getAttribute('data-tk-hist'));
+    var pr = e.target.closest('[data-tk-prio]'); if (pr) tkPrioDlg(pr.getAttribute('data-tk-prio'));
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { if (document.getElementById('tk-dlg').classList.contains('open')) tkDlgClose(); else tkClose(); } });
   return ov;
@@ -159,7 +160,7 @@ function _tkRenderList(){
       { label: 'Mặt hàng', value: _tkNum(_tk.items.length), icon: '📦', tone: 'brand' },
       { label: 'Sắp hết', value: _tkNum(low), tone: low ? 'danger' : 'success', note: low ? '' : 'không có mặt hàng nào' },
       { label: 'Đang hiển thị', value: _tkNum(rows.length), tone: 'neutral', note: rows.length !== _tk.items.length ? 'đang lọc / tìm kiếm' : '' }
-    ]) + '<div class="tk-meta">' + esc(k.name) + ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '') + '</div>';
+    ]) + '<div class="tk-meta">' + esc(k.name) + ' ' + esc(typeof _tkGroupTxt_ === 'function' ? _tkGroupTxt_(k) : '') + ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '') + '</div>';
   } else {   // dự phòng: js/68 chưa nạp → dòng chữ như cũ
     info.innerHTML = esc(k.name) + ' · ' + _tk.items.length + ' mặt hàng' + (low ? ' · <span class="tk-lowtxt">' + low + ' sắp hết</span>' : '') +
       ' · ' + roleTxt + (k.active ? '' : ' · <b>Kho đã ngưng hoạt động</b>') + (k.note ? '<br>' + esc(k.note) : '');
@@ -174,7 +175,7 @@ function _tkRenderList(){
         '<td class="tk-c-qty"><b>' + _tkNum(it.ton) + '</b></td>' +
         '<td class="tk-c-st' + (low || out ? '' : ' tk-c-ok') + '">' + (low ? uiChip_('sắp hết (≤ ' + _tkNum(it.minTon) + ')', { tone: 'danger', dot: true }) : out ? uiChip_('Hết hàng', { tone: 'danger', dot: true }) : uiChip_('Còn hàng', { tone: 'success' })) + '</td>' +
         '<td class="tk-c-act">' + (can ? '<button type="button" class="btn sm" data-tk-edit="' + esc(it.maHang) + '">Sửa</button>' : '') +
-        '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button></td></tr>';
+        '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button>' + (_tkCanManage(k) && k.group === 'online' ? '<button type="button" class="btn secondary sm" data-tk-prio="' + esc(it.maHang) + '" title="Thứ tự lấy hàng giữa các kho Online">⚖</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>' + moreHtml;
     return;
   }
@@ -182,7 +183,7 @@ function _tkRenderList(){
     return '<div class="tk-row' + (_tkIsLow(it) ? ' low' : '') + '"><div class="tk-main"><div class="tk-code">' + esc(it.maHang) + '</div><div class="tk-name">' + esc(it.tenHang || '—') + '</div></div>' +
       '<div class="tk-qty"><b>' + _tkNum(it.ton) + '</b>' + (_tkIsLow(it) ? '<span class="tk-low">sắp hết (≤ ' + _tkNum(it.minTon) + ')</span>' : _tkIsOut(it) ? '<span class="tk-low">hết hàng</span>' : '') + '</div>' +
       '<div class="tk-act">' + (can ? '<button type="button" class="btn sm" data-tk-edit="' + esc(it.maHang) + '">Sửa</button>' : '') +
-      '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button></div></div>';
+      '<button type="button" class="btn secondary sm" data-tk-hist="' + esc(it.maHang) + '" title="Lịch sử">📜</button>' + (_tkCanManage(k) && k.group === 'online' ? '<button type="button" class="btn secondary sm" data-tk-prio="' + esc(it.maHang) + '" title="Thứ tự lấy hàng giữa các kho Online">⚖</button>' : '') + '</div></div>';
   }).join('') + moreHtml;
 }
 function _tkFind(code){ return _tk.items.find(function(x){ return x.maHang === code; }) || null; }
@@ -440,6 +441,45 @@ function tkExportDlg(){
   box.querySelector('#tk-x-cur').onclick = function(){ return go('cur', this); };
   var all = box.querySelector('#tk-x-all'); if (all) all.onclick = function(){ return go('all', this); };
 }
+// ── Nhóm kho + thứ tự ưu tiên lấy hàng theo sản phẩm (Duyên 4/12) ──
+var _TK_KINDS_ = { thanhpham: 'Kho Thành phẩm', sanxuat: 'Kho Sản xuất', nvl: 'Kho Nguyên vật liệu', ncc: 'Kho Nhà cung cấp', baohanh: 'Kho Bảo hành', khac: 'Khác' };
+function _tkKindOpts_(cur){ return '<option value="">— chọn —</option>' + Object.keys(_TK_KINDS_).map(function(v){ return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + _TK_KINDS_[v] + '</option>'; }).join(''); }
+function _tkGroupTxt_(k){ return k.group === 'quay' ? '· Kho Quầy' : k.group === 'online' ? '· Kho Online' + (k.kind && _TK_KINDS_[k.kind] ? ' / ' + _TK_KINDS_[k.kind] : '') : ''; }
+// Thuần: các Kho Online (đang hoạt động) xếp theo thứ tự đã lưu của SP (kho chưa xếp nằm cuối) → [{id,name,on,ton,pos}]. ton=null nếu kho không có mã này.
+function _tkPrioRows_(onlineKho, saved, stock){
+  var order = [], seen = {};
+  (saved || []).concat(onlineKho.map(function(k){ return k.id; })).forEach(function(id){ if (!seen[id] && onlineKho.some(function(k){ return k.id === id; })) { seen[id] = 1; order.push(id); } });
+  var on = {}; (saved || []).forEach(function(id){ on[id] = 1; });
+  return order.map(function(id, i){ var k = onlineKho.filter(function(x){ return x.id === id; })[0]; return { id: id, name: k.name, kind: k.kind || '', on: !!on[id], ton: stock && stock[id] != null ? stock[id] : null, pos: i }; });
+}
+async function tkPrioDlg(code){
+  var online = _tk.kho.filter(function(k){ return k.active && k.group === 'online'; });
+  var box = _tkDlg('<div class="tk-head"><b>⚖ Thứ tự lấy hàng — ' + esc(code) + '</b><span class="tk-sp"></span><button type="button" class="btn secondary sm" id="tk-d-x">✕</button></div><div class="tk-form" id="tk-pr"><div class="tk-empty">Đang tải…</div></div>');
+  box.querySelector('#tk-d-x').onclick = tkDlgClose;
+  var el = box.querySelector('#tk-pr'), saved = [], stock = {};
+  try {
+    var u = await _tkGet('action=khoUuTien'); saved = ((u && u.map) || {})[String(code).toUpperCase()] || [];
+    await Promise.all(online.map(function(k){ return _tkGet('action=tonKho&khoId=' + encodeURIComponent(k.id)).then(function(j){ var f = ((j && j.items) || []).filter(function(x){ return String(x.maHang).toUpperCase() === String(code).toUpperCase(); })[0]; if (f) stock[k.id] = Number(f.ton); }); }));
+  } catch(e){ el.innerHTML = '<div class="tk-empty">Không tải được dữ liệu kho.</div>'; return; }
+  var rows = _tkPrioRows_(online, saved, stock);
+  function draw(){
+    el.innerHTML = '<div class="tk-muted">Tick các kho được lấy hàng cho mã này, xếp theo thứ tự ưu tiên (trên = lấy trước). Hết kho trên thì tự lấy kho dưới. Không tick kho nào = dùng thứ tự chung.</div>' + rows.map(function(r, i){
+      return '<div class="tk-row"><div class="tk-main"><label class="tk-pick"><input type="checkbox" data-i="' + i + '"' + (r.on ? ' checked' : '') + '> <b>' + (r.on ? (rows.slice(0, i + 1).filter(function(x){ return x.on; }).length + '. ') : '') + esc(r.name) + '</b> <span class="tk-muted">' + esc(_TK_KINDS_[r.kind] || '') + '</span></label></div>' +
+        '<div class="tk-qty"><b>' + (r.ton == null ? '—' : _tkNum(r.ton)) + '</b><span class="tk-muted">tồn</span></div>' +
+        '<div class="tk-act"><button type="button" class="btn secondary sm" data-up="' + i + '"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn secondary sm" data-dn="' + i + '"' + (i < rows.length - 1 ? '' : ' disabled') + '>▼</button></div></div>';
+    }).join('') + '<div class="tk-btns"><button type="button" class="btn primary" id="tk-pr-save">Lưu thứ tự</button></div>';
+    el.querySelectorAll('input[data-i]').forEach(function(c){ c.onchange = function(){ rows[+c.getAttribute('data-i')].on = c.checked; draw(); }; });
+    el.querySelectorAll('button[data-up]').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-up'); rows.splice(i - 1, 0, rows.splice(i, 1)[0]); draw(); }; });
+    el.querySelectorAll('button[data-dn]').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-dn'); rows.splice(i + 1, 0, rows.splice(i, 1)[0]); draw(); }; });
+    el.querySelector('#tk-pr-save').onclick = async function(){
+      this.disabled = true;
+      try { var j = await _tkPost('khoUuTienSave', { maHang: code, order: rows.filter(function(r){ return r.on; }).map(function(r){ return r.id; }) });
+        if (j && j.ok) { _tkToast('Đã lưu thứ tự lấy hàng'); tkDlgClose(); } else { _tkToast(_tkErr(j)); this.disabled = false; }
+      } catch(e){ _tkToast('Lỗi mạng: ' + e.message); this.disabled = false; }
+    };
+  }
+  draw();
+}
 // ── Lịch sử ──
 async function tkHistDlg(code){
   var k = _tkCurKho(); if (!k) return;
@@ -466,28 +506,31 @@ function tkManageDlg(){
 }
 function _tkManageList(box){
   var el = box.querySelector('#tk-mg');
-  el.innerHTML = _tk.kho.map(function(k){ return '<div class="tk-row"><div class="tk-main"><div class="tk-code">' + esc(k.name) + (k.active ? '' : ' <span class="tk-muted">(ngưng)</span>') + '</div><div class="tk-muted">Leader: ' + esc((k.leaders || []).join(', ') || '—') + ' · NV: ' + esc((k.staff || []).join(', ') || '—') + '</div></div><div class="tk-act"><button type="button" class="btn sm" data-id="' + esc(k.id) + '">Sửa</button></div></div>'; }).join('') +
+  el.innerHTML = _tk.kho.map(function(k){ return '<div class="tk-row"><div class="tk-main"><div class="tk-code">' + esc(k.name) + (k.active ? '' : ' <span class="tk-muted">(ngưng)</span>') + ' <span class="tk-muted">' + esc(_tkGroupTxt_(k)) + '</span></div><div class="tk-muted">Leader: ' + esc((k.leaders || []).join(', ') || '—') + ' · NV: ' + esc((k.staff || []).join(', ') || '—') + '</div></div><div class="tk-act"><button type="button" class="btn sm" data-id="' + esc(k.id) + '">Sửa</button></div></div>'; }).join('') +
     '<div class="tk-btns"><button type="button" class="btn primary" id="tk-newkho">＋ Tạo kho mới</button></div>';
   el.querySelectorAll('button[data-id]').forEach(function(b){ b.onclick = function(){ _tkKhoForm(box, b.getAttribute('data-id')); }; });
   el.querySelector('#tk-newkho').onclick = function(){ _tkKhoForm(box, ''); };
 }
 function _tkKhoForm(box, id){
-  var k = id ? _tk.kho.find(function(x){ return x.id === id; }) : { name: '', note: '', active: true, leaders: [], staff: [] };
+  var k = id ? _tk.kho.find(function(x){ return x.id === id; }) : { name: '', note: '', active: true, leaders: [], staff: [], group: '', kind: '' };
   var accs = (typeof accounts !== 'undefined' && Array.isArray(accounts) ? accounts : []).filter(function(a){ return a && a.username && a.role !== 'demo'; });
   var pick = function(kind, arr){ return accs.map(function(a){ var u = String(a.username).toLowerCase(); return '<label class="tk-pick"><input type="checkbox" data-' + kind + '="' + esc(u) + '"' + (arr.indexOf(u) >= 0 ? ' checked' : '') + '> ' + esc(a.name || a.username) + ' <span class="tk-muted">' + esc(u) + '</span></label>'; }).join(''); };
   var el = box.querySelector('#tk-mg');
   el.innerHTML = '<label>Tên kho</label><input id="tk-kn" value="' + esc(k.name) + '"><label>Ghi chú</label><input id="tk-kt" value="' + esc(k.note || '') + '">' +
     '<label class="tk-chk"><input type="checkbox" id="tk-ka"' + (k.active ? ' checked' : '') + '> Đang hoạt động</label>' +
+    '<label>Nhóm kho</label><select id="tk-kg"><option value="">— chưa phân nhóm —</option><option value="quay"' + (k.group === 'quay' ? ' selected' : '') + '>Kho Quầy</option><option value="online"' + (k.group === 'online' ? ' selected' : '') + '>Kho Online (kho tổng — gồm các kho con)</option></select>' +
+    '<div id="tk-kkw"><label>Loại kho con (chỉ Kho Online)</label><select id="tk-kk">' + _tkKindOpts_(k.kind) + '</select></div>' +
     '<label>Leader (thêm/xoá mặt hàng, nhập Excel, sửa tồn)</label><div class="tk-picks">' + (pick('lead', k.leaders || []) || '<div class="tk-muted">Chưa có danh sách tài khoản.</div>') + '</div>' +
     '<label>Nhân viên (sửa tồn: kiểm kê / nhập / xuất)</label><div class="tk-picks">' + pick('staff', k.staff || []) + '</div>' +
     '<div class="tk-btns"><button type="button" class="btn secondary" id="tk-kback">← Quay lại</button><button type="button" class="btn primary" id="tk-ksave">Lưu kho</button></div>';
+  var kg = el.querySelector('#tk-kg'), kw = el.querySelector('#tk-kkw'), syncKg = function(){ kw.style.display = kg.value === 'online' ? '' : 'none'; }; kg.onchange = syncKg; syncKg();
   el.querySelector('#tk-kback').onclick = function(){ _tkManageList(box); };
   el.querySelector('#tk-ksave').onclick = async function(){
     var name = el.querySelector('#tk-kn').value.trim(); if (!name) { _tkToast('Nhập tên kho'); return; }
     var leaders = [].slice.call(el.querySelectorAll('input[data-lead]:checked')).map(function(c){ return c.getAttribute('data-lead'); });
     var staff = [].slice.call(el.querySelectorAll('input[data-staff]:checked')).map(function(c){ return c.getAttribute('data-staff'); }).filter(function(u){ return leaders.indexOf(u) < 0; });
     this.disabled = true;
-    try { var j = await _tkPost('khoSave', { kho: { id: id || undefined, name: name, note: el.querySelector('#tk-kt').value, active: el.querySelector('#tk-ka').checked, leaders: leaders, staff: staff } });
+    try { var j = await _tkPost('khoSave', { kho: { id: id || undefined, name: name, note: el.querySelector('#tk-kt').value, active: el.querySelector('#tk-ka').checked, group: el.querySelector('#tk-kg').value, kind: el.querySelector('#tk-kg').value === 'online' ? el.querySelector('#tk-kk').value : '', leaders: leaders, staff: staff } });
       if (j && j.ok) { _tkToast('Đã lưu kho'); if (!id && j.kho) _tk.cur = j.kho.id; await tkLoadKho(); _tkManageList(box); } else { _tkToast(_tkErr(j)); this.disabled = false; }
     } catch(e){ _tkToast('Lỗi mạng: ' + e.message); this.disabled = false; }
   };

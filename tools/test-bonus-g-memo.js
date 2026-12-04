@@ -25,7 +25,7 @@ ctx.SALE_CHANNELS = { An: 'online' }; const g4 = ctx._srGBuildGroups_(O); ok(g4 
 ctx.SALE_CHANNELS = { An: 'online', Binh: 'offline' }; const g5 = ctx._srGBuildGroups_(O); ok(g5.total === 200 * 70000, 'trả lại kênh cũ → tính lại đúng');
 const O2 = mk(200); const g6 = ctx._srGBuildGroups_(O2); ok(g6 !== g5, 'mảng đơn MỚI (tải lại báo cáo) → tính lại');
 const O3 = O2.slice(); O3.pop(); ok(ctx._srGBuildGroups_(O3).total === 199 * 70000, 'bớt 1 đơn (mảng mới) → tính lại: ' + ctx._srGBuildGroups_(O3).total);
-O2.push(O2[0]); ok(ctx._srGBuildGroups_(O2).total === 201 * 70000, 'cùng mảng nhưng thêm đơn (độ dài đổi) → tính lại');
+O2.push(Object.assign({}, O2[0], { id: 9999, ghiChu: '9999T11' })); ok(ctx._srGBuildGroups_(O2).total === 201 * 70000, 'cùng mảng nhưng thêm đơn (độ dài đổi) → tính lại');
 vm.runInContext("SALE_CHANNEL_PERIODS = { An: [{ from: '2026-11-10', channel: 'probation' }] };", ctx); const g7 = ctx._srGBuildGroups_(O2); ok(g7 !== undefined && vm.runInContext('_srGMemo_.hit', ctx) === false, 'đổi mốc ngày kênh → tính lại');
 vm.runInContext('_SALE_ALIAS_MAP["x"] = "An";', ctx); ctx._srGBuildGroups_(O2); ok(vm.runInContext('_srGMemo_.hit', ctx) === false, 'đổi bí danh → tính lại');
 ok(ctx._srGBuildGroups_(null).total === 0 && ctx._srGBuildGroups_([]).total === 0, 'đầu vào rỗng/null không lỗi');

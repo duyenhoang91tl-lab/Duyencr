@@ -170,7 +170,7 @@ var _PK_SALE_DIR = [
   {code:'O15', fb:'Nông Hồng',         base:'nonghong1988'},
   {code:'O16', fb:'Thu Thủy',          base:'Thuydinh1995'},
   {code:'O17', fb:'Nguyễn Văn Hoàn',   base:''},
-  {code:'O18', fb:'Tuyet Maii Ng',     base:''},
+  {code:'O18', fb:'Tuyet Maii Ng',     base:'mainguyen97'},   // Nguyễn Thị Tuyết Mai (Duyên xác nhận 2026-12-03)
   {code:'O19', fb:'',                  base:''},
   {code:'O20', fb:'',                  base:''},
   {code:'O21', fb:'',                  base:''}
@@ -284,7 +284,7 @@ var _srState = {
   aSanPham: '',            // A — loc san pham, cach nhau dau phay
   byCreator: false,        // A — tich thi doanh thu KHONG chia deu theo sale tren don, chi tinh het cho "Người tạo" (cot rieng trong DT TONG, khac "Sale bán")
   bSale: [], bNguon: [], bMarketer: [], bTeam: [], // B — ca 3 deu multi-select (mang nhieu ten)
-  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
+  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: false, bXemTeam: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
   dataA: null, dataB: null,
   loading: false,
   lastFetchError: '', // thong bao loi THAT cua lan _srFetch gan nhat (timeout/mang/GAS loi) — de phan biet voi "that su khong co don nao khop bo loc"

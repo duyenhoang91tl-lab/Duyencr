@@ -38,13 +38,13 @@ function suite(src){
   assert.strictEqual(ra[10], 300000, 'a1: CRM don ma thang khac (1059T09) = 300000');
   assert.ok(Math.abs(ra[11].v - (ra[5].v - 700000 + 300000)) < 0.01 && /^ROUND\(F\d+-J\d+\+K\d+,2\)$/.test(ra[11].f), 'a1: chenh sau khi bo = chenh KT tinh lai - KT co them + CRM thang khac (cong thuc F-J+K)');
   assert.strictEqual(res.cnt.ngoaiKy, 1); assert.strictEqual(res.cnt.chiCRM, 2, 'KT thieu chi gom 7T10 + 8T10 (1059T09 la thang khac)');
-  assert.ok(!by('KT thiếu').some(r => r[0] === '1059T09') && by('KT thiếu').some(r => r[0] === '7T10'), 'sheet KT thieu KHONG lan don thang khac');
-  assert.ok(by('Từng mã').some(r => r[0] === '1059T09' && /Ngoài kỳ/.test(String(r[1]))), 'Tung ma ghi nhan Ngoai ky cho 1059T09');
+  assert.ok(!by('KT thiếu').some(r => r[0] === '1059T09/2026') && by('KT thiếu').some(r => r[0] === '7T10/2026'), 'sheet KT thieu KHONG lan don thang khac');
+  assert.ok(by('Từng mã').some(r => r[0] === '1059T09/2026' && /Ngoài kỳ/.test(String(r[1]))), 'Tung ma ghi nhan Ngoai ky cho 1059T09');
   const adjRow = by('Tổng quan').find(r => /sau khi bỏ phần KT có thêm/.test(String(r[0])));
   assert.ok(adjRow && Math.abs(adjRow[3] - res.tot.diffAdj) < 0.01 && Math.abs(res.tot.diffAdj - (res.tot.diff - res.tot.ktExtraValue + res.tot.crmOtherMonthValue)) < 0.01 && res.tot.ktExtraValue === 700000 && res.tot.crmOtherMonthValue === 300000, 'Tong quan: chenh sau khi bo KT co them = diff - ktExtraValue (700000)');
-  assert.strictEqual(by('KT thiếu')[1][0], '7T10');
-  const gy = by('Gợi ý ghép mã'); assert.strictEqual(gy[3][0], '5T10'); assert.strictEqual(gy[4][4].f, 'SUM(E4:E4)');   // tong cua sheet co 2 dong tieu de dau
-  const lg = by('Lệch giá trị')[1]; assert.strictEqual(lg[0], '3T10'); assert.strictEqual(lg[5].v, 500000);
+  assert.strictEqual(by('KT thiếu')[1][0], '7T10/2026');
+  const gy = by('Gợi ý ghép mã'); assert.strictEqual(gy[3][0], '5T10/2026'); assert.strictEqual(gy[4][4].f, 'SUM(E4:E4)');   // tong cua sheet co 2 dong tieu de dau
+  const lg = by('Lệch giá trị')[1]; assert.strictEqual(lg[0], '3T10/2026'); assert.strictEqual(lg[5].v, 500000);
   assert.strictEqual(by('Không có mã')[3][3], 50000);   // 2 dong tieu de + header + 1 dong
   assert.strictEqual(by('KT đơn huỷ')[1][3], 100000);
   const ov = by('Tổng quan').map(r => r.join('|')).join('\n'); assert.ok(/CÓ THÊM/.test(ov) && !/CRM THIẾU/.test(ov) && /KẾ TOÁN THIẾU/.test(ov) && /THÁNG KHÁC/.test(ov) && /đang đối soát tháng 10/.test(ov));

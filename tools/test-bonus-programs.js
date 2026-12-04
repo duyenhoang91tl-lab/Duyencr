@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); }
 const j27 = R('js/27-fn-bonuscore.js'), j62 = R('js/62-sale-channel-periods.js');
 const ctx = { loadLS: () => null, SALE_CHANNELS: { An: 'online', Binh: 'offline' }, SALE_CHANNEL_PERIODS: {}, BONUS_PROGRAMS: [], _srMoney: n => String(n), accounts: [], _acctNamesOf: () => [] };
 vm.createContext(ctx);
-vm.runInContext(j27 + '\n' + fn(j05, 'esc') + fn(j01, 'splitMulti_') + j01.match(/function isNumTagSale_\(x\)\{[^\n]*\}/)[0] + '\n' + 'var _SALE_ALIAS_MAP = {};\n' + fn(j01, '_cfgAliasesOf') + fn(j01, '_cfgByAlias') + fn(j01, '_saleChannelOf_') + ['_scpNorm_', '_scpListOf_', '_saleChannelOn_'].map(n => fn(j62, n)).join('\n') + ['_bonusProgramApplies_', '_ddmmyyyyToYmd_', '_daysSinceStart_', '_saleStartDate_', '_bonusProductQty_', '_bonusNamesOfOrder_', '_bonusParticipants_', '_bonusCodeTokens_', '_bonusMergeGhep_', '_bonusIsTourCaoCap_', '_orderRevenueShares_',
+vm.runInContext(j27 + '\n' + fn(j05, 'esc') + fn(j01, 'splitMulti_') + j01.match(/function isNumTagSale_\(x\)\{[^\n]*\}/)[0] + '\n' + 'var _SALE_ALIAS_MAP = {};\n' + fn(j01, '_cfgAliasesOf') + fn(j01, '_cfgByAlias') + fn(j01, '_saleChannelOf_') + ['_scpNorm_', '_scpListOf_', '_saleChannelOn_'].map(n => fn(j62, n)).join('\n') + ['_bonusProgramApplies_', '_ddmmyyyyToYmd_', '_daysSinceStart_', '_saleStartDate_', '_bonusProductQty_', '_bonusNamesOfOrder_', '_bonusParticipants_', '_bonusCodeTokens_', '_bonusMergeGhep_', '_bonusDedupeOrders_', '_bonusIsTourCaoCap_', '_orderRevenueShares_',
   '_bonusNormSrc_', '_bonusSourceOk_', '_bonusOrderProductQtys_', '_bonusAggSources_', '_bonusRequireKw_', '_bonusRequireProductOk_', '_computeBonusData_'].map(n => fn(j12, n)).join('\n'), ctx);
 const calc = (progs, orders) => { ctx.P = progs; ctx.O = orders; return JSON.parse(vm.runInContext('BONUS_PROGRAMS = P; JSON.stringify(_computeBonusData_(O))', ctx)); };
 const base = { dateFrom: '', dateTo: '', audience: { online: false, offline: false }, product: '', requireProduct: '', tier: { enabled: false, rows: [] }, revenue: { enabled: false, scope: 'order', min: '', max: '' }, firstOrder: { enabled: false, amount: '' }, probationDay: { enabled: false }, bonusAmount: '' };
@@ -21,10 +21,10 @@ const an = r.bySale.find(x => x.name === 'An'), bi = r.bySale.find(x => x.name =
 ok(an.total === 25000 + 15000, 'An: don1 25k + don2 chia doi 15k = ' + an.total);
 ok(bi.total === 15000, 'Binh: nua don2 = ' + bi.total);
 ok(an.items.every(x => x.scope === 'Theo sản phẩm'), 'scope');
-// 2 chuong trinh SP khac nhau cung don -> cong don
+// 2 chuong trinh SP khac nhau cung don -> 1 BILL CHI 1 CHUONG TRINH, lay muc cao nhat (Duyen 02/12/2026): 25000 (khong cong 4000)
 const prodB = Object.assign({}, prod, { id: 'p2', name: 'SP khac', prodRules: { enabled: true, items: [{ code: 'SP3', name: 'Khac', amount: 1000 }] } });
 r = calc([prod, prodB], [o(1, 'An', 'fb', 'SP1;SP2;SP3', '2, 1, 4')]);
-ok(r.bySale[0].total === 25000 + 4000, 'cong don 2 CT san pham: ' + r.bySale[0].total);
+ok(r.bySale[0].total === 29000, '2 CT thuong san pham khac nhau cung don -> cong don (25000 + 4000): ' + r.bySale[0].total);
 // ma khong khop -> 0 ; tat enabled -> 0
 ok(calc([Object.assign({}, prod, { prodRules: { enabled: false, items: prod.prodRules.items } })], [o(1, 'An', 'fb', 'SP1', '2')]).total === 0, 'tat thi 0');
 ok(calc([prod], [o(1, 'An', 'fb', 'ZZ', '2')]).total === 0, 'ma khong khop');
