@@ -27781,7 +27781,14 @@ function crmOrderDoGet_(action, p) {
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
     page.forEach(function (o) { o.handoffs = _crmHandoffOf_(o.orderId, hand); });
+    var khoAs = _crmKhoAssignRead_(), khoAll = khoAs.length ? readKho_() : [], khoBy = {}; khoAll.forEach(function (k) { khoBy[k.id] = k; });
+    page.forEach(function (o) {   // Kho xuất hàng của đơn Online + người này có chuyển kho được không (nhân sự kho đang giữ / admin)
+      var cur = khoAs.filter(function (r) { return r.orderId === o.orderId && r.status === 'dang_xu_ly'; });
+      if (!cur.length || String(o.status) === 'Hủy' || String(o.status) === 'Hoàn') return;   // đơn đã hủy/hoàn: kho đã được trả, không còn gì để chuyển
+      o.khoAssign = cur.map(function (r) { return { khoId: r.khoId, khoName: r.khoName, lines: r.lines, note: r.note, can: _roleBase_(a.user.role) === 'admin' || !!_khoLevel_(a.user, khoBy[r.khoId]) }; });
+    });
     var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers), flow: _crmFlow_() };
+    if (khoAs.length) res.khoOnline = khoAll.filter(function (k) { return k.active && k.group === 'online'; }).map(function (k) { return { id: k.id, name: k.name }; });
     if (isAp) {
       var sd = readSaleDepts_();
       res.depts = readDeptList_().map(function (x) { return { key: x.key, label: x.label, count: _kenhDeptUsers_(x.key, users, sd).length }; });

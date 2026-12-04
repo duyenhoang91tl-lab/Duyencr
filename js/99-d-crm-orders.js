@@ -259,6 +259,33 @@ function _croStatusHtml(o){
   if (_cro.msg && _cro.sel === o.orderId) h += '<div style="font-size:12px;font-weight:600;margin-top:6px">' + _croEsc(_cro.msg) + '</div>';
   return h + _croStockHtml(o) + '</div>';
 }
+// Kho đang xuất hàng cho đơn Online + nút Chuyển kho (chỉ hiện cho nhân sự kho đang giữ / admin). Thuần: o.khoAssign + danh sách kho Online → HTML.
+function _croKhoHtml(o, online){
+  var as = o && o.khoAssign; if (!as || !as.length) return '';
+  online = online || (_cro.data && _cro.data.khoOnline) || [];
+  var E = _croEsc;
+  return '<div style="margin-top:10px;font-size:13px;border:1px solid var(--border);border-radius:8px;padding:8px 10px"><b>📦 Kho xuất hàng</b>' + as.map(function(a){
+    var opts = online.filter(function(k){ return k.id !== a.khoId; }).map(function(k){ return '<option value="' + E(k.id) + '">' + E(k.name) + '</option>'; }).join('');
+    return '<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span><b>' + E(a.khoName) + '</b>: ' + (a.lines || []).map(function(l){ return E(l.maHang) + ' ×' + l.qty; }).join(', ') + '</span>' +
+      (a.can && opts ? '<select id="cro-kt-' + E(a.khoId) + '" style="font-size:12px"><option value="">Chuyển sang kho…</option>' + opts + '</select><button class="btn sm" data-id="' + E(o.orderId) + '" data-from="' + E(a.khoId) + '" onclick="_croKhoTransfer(this.dataset.id,this.dataset.from)">🔁 Chuyển kho</button>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+async function _croKhoTransfer(id, from){
+  if (_cro.busy) return;
+  var sel = document.getElementById('cro-kt-' + from), to = sel ? sel.value : '';
+  if (!to){ _cro.msg = '⚠ Chọn kho nhận đã.'; _croRenderList(); return; }
+  var note = ''; try { note = prompt('Lý do chuyển kho (hết hàng / lệch tồn / nhường đơn…):', '') || ''; } catch(e){}
+  _cro.busy = true; _cro.msg = ''; _croRenderList();
+  try {
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderKhoTransfer', token:_croTok(), orderId:id, fromKhoId:from, toKhoId:to, note:note }) }), d = await r.json();
+    if (d && d.ok){
+      var nm = {}; ((_cro.data && _cro.data.khoOnline) || []).forEach(function(k){ nm[k.id] = k.name; });
+      ((_cro.data && _cro.data.orders) || []).forEach(function(o){ if (o.orderId === id) o.khoAssign = (d.assigned || []).map(function(x){ return { khoId: x.khoId, khoName: x.khoName, lines: x.lines, note: x.note, can: false }; }); });
+      _cro.msg = '✓ Đã chuyển sang ' + (nm[to] || to) + ' và báo kho nhận.' + ((d.shortage || []).length ? ' ⚠ Kho nhận thiếu: ' + d.shortage.join('; ') : '');
+    } else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không chuyển kho được.');
+  } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
+  _cro.busy = false; _croRenderList();
+}
 function _croDetailHtml(o){
   var addr = [o.address, o.ward, o.district, o.province].filter(function(x){ return x && String(x).trim(); }).join(', ');
   var h = '<div style="padding:8px 12px 12px;border-top:1px solid var(--border);background:var(--bg2,transparent)">' + _croStatusHtml(o) + '<div style="text-align:right;margin-bottom:6px"><button class="btn sm" data-id="' + _croEsc(o.orderId) + '" onclick="_croPrint(this.dataset.id)">🖨 In đơn</button></div>' + _croItemsHtml(o.items) + '<div style="margin-top:8px">' + _croMoneyHtml(o) + '</div>' +
@@ -267,6 +294,7 @@ function _croDetailHtml(o){
     _croBlock('Nhận hàng', _croKv('Người nhận', o.recvName) + _croKv('SĐT nhận', o.recvPhone) + _croKv('Địa chỉ', addr) + _croKv('Ngày dự kiến', o.expectedDate) + _croKv('ĐVVC', o.carrier) + _croKv('Mã vận đơn', o.shipCode) + _croKv('Kích thước (cm)', o.dims ? String(o.dims).replace(/x/g, ' × ') : '') + _croKv('Phí ship', o.shipOnlyIfReturn ? 'Chỉ thu nếu hoàn' : '')) +
     _croBlock('Xử lý đơn', _croKv('Nguồn', o.source) + _croKv('Kho', o.warehouse) + _croKv('Sale', o.saleName) + _croKv('NV đóng hàng', o.packerName) + _croKv('NV CS', o.careName) + _croKv('Marketer', o.marketer) + _croKv('Thẻ', o.tags) + _croKv('Người tạo', o.createdBy) + _croKv('Mã tham chiếu', o.refKey)) +
     '</div>' +
+    _croKhoHtml(o) +
     (o.note ? '<div style="margin-top:8px;font-size:12px"><b>Ghi chú nội bộ:</b> ' + _croEsc(o.note) + '</div>' : '') +
     (o.printNote ? '<div style="margin-top:4px;font-size:12px"><b>Ghi chú để in:</b> ' + _croEsc(o.printNote) + '</div>' : '') + '</div>';
   return h;

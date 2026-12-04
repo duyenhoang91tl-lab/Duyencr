@@ -104,4 +104,12 @@ r = mk([it('B', 1), it('A', 1)], 'Kho Online', 'T3'); const t3 = r.order.orderId
 ok(r.dispatch.assigned.length === 2, 'T3 tách 2 kho');
 ok(/fromKhoId/.test(xfer('admin', { orderId: t3, toKhoId: 'TP' }).error), 'tách nhiều kho phải chỉ định kho chuyển');
 r = xfer('admin', { orderId: t3, toKhoId: 'TP', fromKhoId: 'NCC' }); ok(r.ok && r.assigned.length === 2 && r.assigned.some(x => x.khoId === 'NVL') && r.assigned.some(x => x.khoId === 'TP'), 'chuyển 1 phần: NCC→TP, NVL giữ nguyên: ' + JSON.stringify(r));
+
+// ===== S5: GET đơn trả phân bổ kho + quyền chuyển =====
+const glist = u => { const keep = tokenUser; tokenUser = users[u]; const r = J(ctx.crmOrderDoGet_('crmOrders', { token: 't', limit: 500 })); tokenUser = keep; return r; };
+let gl = glist('admin'), g3 = gl.orders.find(o => o.orderId === t3);
+ok(g3 && g3.khoAssign.length === 2 && g3.khoAssign.every(x => x.can) && gl.khoOnline.length === 3, 'admin thấy phân bổ + chuyển được + danh sách kho Online: ' + JSON.stringify(g3 && g3.khoAssign));
+const gn = glist('nv2').orders.find(o => o.orderId === t3);   // nv2 là nhân viên kho NVL (không phải TP) → thấy đơn (được cấp quyền xem), chỉ chuyển được phần NVL
+ok(gn && gn.khoAssign.find(x => x.khoId === 'NVL').can === true && gn.khoAssign.find(x => x.khoId === 'TP').can === false, 'nhân sự kho chỉ chuyển được phần kho mình: ' + JSON.stringify(gn && gn.khoAssign));
+ok(!gl.orders.find(o => o.orderId === t1).khoAssign, 'đơn đã Hủy không còn hiện kho xuất/nút chuyển');
 console.log('ALL KHO DISPATCH TESTS PASSED');
