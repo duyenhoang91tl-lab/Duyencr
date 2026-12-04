@@ -1,3 +1,9 @@
+## 2026-12-02 (phiên Claude — VIẾT TẮT BẢN ĐIỆN THOẠI viettat.html: THÊM + GOM TRÙNG) — XONG code
+- Duyên yêu cầu làm tiếp cho bản điện thoại. viettat.html trước đó CHỈ ĐỌC (chưa có form thêm) nên thêm mới: nút ＋ nổi + menu ⋮ › ➕ Thêm viết tắt → form toàn màn hình (viết tắt, từ khoá, thư mục + chip chạm chọn, nhiều ô nội dung, Lưu / Lưu & thêm tiếp). Lưu thành mục RIÊNG (scope me, gửi `by` = tên CS; server GAS không đổi). Trùng viết tắt → tự tuitien1… + thư mục từ gốc + từ khoá từ gốc + chuyển mục riêng cũ cùng gốc vào thư mục (logic y hệt CRM).
+- Test: `tools/test-viettat-mobile-add.js` (mới, đã mutation); web/pwa/narrow-layout vẫn pass.
+- CHƯA LÀM: app Android (android-viettat/) chưa có chức năng thêm viết tắt (chỉ đọc) — cần quyết có làm không; thêm hình/ghi âm trên điện thoại (hiện chỉ làm trên CRM); mục CHUNG (team) chỉ admin tạo trên CRM.
+- ➡️ VIỆC KẾ TIẾP: Duyên mở viettat.html (iPhone/Android Chrome), ⋮ › Cập nhật rồi thử ＋ tạo 2 mục cùng viết tắt; hỏi Duyên có muốn làm cho app Android.
+
 ## 2026-12-02 (phiên Claude — VIẾT TẮT: GOM TRÙNG VÀO 1 THƯ MỤC + FORM THÊM TOÀN MÀN HÌNH) — XONG code (web Ctrl+F5)
 - DUYÊN YÊU CẦU: đặt viết tắt trùng thì gom hết vào cùng 1 thư mục (vd tuitien, tuitien1); màn hình thêm nội dung toàn màn hình, thêm dễ dùng hơn.
 - NGUYÊN NHÂN GỐC: trước đây trùng viết tắt chỉ CẢNH BÁO rồi lưu y nguyên (nhiều mục cùng tên, rải rác các thư mục), form thêm là khung nhỏ chen trong trang.
