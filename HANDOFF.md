@@ -1,8 +1,8 @@
 ## 2026-12-04 (phiên Claude — Ô DÒ SĐT CHIA QUẦY cạnh ô Tra khách, Báo cáo B)
 - DUYÊN YÊU CẦU: đưa ô dò SĐT lên cạnh ô tra khách, chỉ 1 ô bé, bên cạnh ghi doanh thu chia quầy (vd 0₫ / 100tr); bỏ hết ghi chú.
-- ✅ ĐÃ XONG B1 js/11-fn-srload.js: bỏ khung vàng/xanh/đỏ; thêm _srChiaQuayInfo_ + _srChiaQuayBarSync_ (ô #rpt-cq trên #rpt-bar; chưa cộng được thì hiện — , lý do ở tooltip).
-- ĐANG LÀM: B2 js/14-fn-aasplit.js (vẽ lại ô sau khi dựng lại thanh Báo cáo).
-- KẾ TIẾP: B3 css/05-sidenav.css (kiểu dáng) → B4 sửa tools/test-b-chia-quay-note.js (test cũ đang đỏ vì khung đã bỏ).
+- ✅ ĐÃ XONG B1 js/11-fn-srload.js (bỏ khung ghi chú, thêm ô #rpt-cq), B2 js/14-fn-aasplit.js (vẽ lại ô sau khi dựng thanh).
+- ĐANG LÀM: B3 css/05-sidenav.css (kiểu dáng ô bé).
+- KẾ TIẾP: B4 sửa tools/test-b-chia-quay-note.js (test cũ đang đỏ).
 
 ## 2026-12-03 (phiên Claude — BẢN ĐỘC LẬP "dành riêng viết tắt" CHO CH PLAY QUỐC TẾ) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: bản độc lập, đủ hạng mục để đăng CH Play QUỐC TẾ (không đăng ở Việt Nam vì thủ tục khắt khe).
