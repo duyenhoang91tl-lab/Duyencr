@@ -40,7 +40,7 @@ function _dmBlank(b){
   (b.attachments || []).forEach(function(a){ if (a && f.att.hasOwnProperty(a.kind)) f.att[a.kind] += (f.att[a.kind] ? '\n' : '') + String(a.url || ''); });
   return f;
 }
-// Hàm thuần: form → object gửi server. Mỗi dòng ở ô đính kèm = 1 tệp (link hoặc ghi chú).
+// Hàm thuần: form → object gửi server. Mỗi dòng trong f.att[loại] = 1 ảnh (URL Drive do nút "Thêm ảnh" tải lên; dòng cũ dạng link/ghi chú vẫn giữ).
 function _dmPayload(f){
   var o = {};
   ['custName', 'phone', 'address', 'productInfo', 'classification', 'persuasion', 'note'].forEach(function(k){ o[k] = String(f[k] || '').trim(); });
@@ -112,6 +112,7 @@ function _dmShow(id){
 function _dmSentText(id, n){ return '✓ Đã chuyển ' + id + (n > 0 ? ' tới bộ phận lên đơn (' + n + ' người nhận chuông).' : ' sang "Chờ lên đơn". Chưa có ai khác nhận chuông — nhắn trực tiếp người lên đơn.'); }
 async function _dmSave(forward){
   var f = _dm.form; if (!f || _dm.busy) return;
+  if (_dmAttBusy() > 0){ _dm.msg = 'Ảnh đang tải lên — đợi tải xong rồi bấm lưu.'; _dm.msgOk = false; _dmMsgRender(); return; }
   var o = _dmPayload(f), bad = _dmCheck(o, forward);
   if (bad){ _dm.msg = bad; _dm.msgOk = false; _dmMsgRender(); return; }
   _dm.busy = true; _dm.msg = forward ? 'Đang chuyển tiếp…' : 'Đang lưu nháp…'; _dm.msgOk = true; _dmMsgRender();
@@ -177,8 +178,8 @@ function _dmRefDiff(b, o, c){
 }
 
 // ── Thao tác trên màn ──
-function _dmNew(){ if (!_dmCanWrite()) return; _dm.form = _dmBlank(); _dm.msg = ''; _dmRender(); }
-function _dmEdit(id){ var b = _dmFind(id); if (!b || !_dmCanEdit(b)) return; _dm.form = _dmBlank(b); _dm.msg = ''; _dmRender(); }
+function _dmNew(){ if (!_dmCanWrite()) return; _dm.attBusy = {}; _dm.attErr = {}; _dm.form = _dmBlank(); _dm.msg = ''; _dmRender(); }
+function _dmEdit(id){ var b = _dmFind(id); if (!b || !_dmCanEdit(b)) return; _dm.attBusy = {}; _dm.attErr = {}; _dm.form = _dmBlank(b); _dm.msg = ''; _dmRender(); }
 async function _dmClose(){
   if (_dm.busy) return;
   if (_dm.form && _dm.form.dirty){
@@ -190,6 +191,62 @@ async function _dmClose(){
 }
 function _dmSet(k, v){ if (!_dm.form) return; _dm.form[k] = v; _dm.form.dirty = true; var w = document.getElementById('dm-warn'); if (w) w.innerHTML = _dmWarnHtml(); }
 function _dmSetAtt(k, v){ if (!_dm.form) return; _dm.form.att[k] = v; _dm.form.dirty = true; }
+// ── Ảnh đính kèm: chọn ảnh từ máy (không dán link). Ảnh thu nhỏ ≤1600px rồi tải lên Drive qua action uploadBroadcastImg có sẵn; form vẫn giữ mỗi ảnh = 1 dòng URL trong f.att[loại] nên server/dữ liệu cũ không đổi. ──
+var _DM_IMG_MAX = 6 * 1024 * 1024;
+function _dmAttList(k){ return String((_dm.form && _dm.form.att[k]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean); }
+function _dmAttCount(){ return _DM_ATT.reduce(function(n, a){ return n + _dmAttList(a[0]).length; }, 0); }
+function _dmAttBusy(){ var b = _dm.attBusy || {}; return Object.keys(b).reduce(function(n, k){ return n + (b[k] || 0); }, 0); }
+function _dmAttBoxHtml(k){
+  var list = _dmAttList(k), busy = (_dm.attBusy && _dm.attBusy[k]) || 0, err = (_dm.attErr && _dm.attErr[k]) || '';
+  var thumbs = list.map(function(u, i){
+    var rm = '<span onclick="_dmAttRemove(\'' + k + '\',' + i + ')" style="position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer">✕</span>';
+    if (/^https?:\/\//i.test(u)) return '<div style="position:relative"><a href="' + _dmEsc(u) + '" target="_blank" rel="noopener noreferrer"><img src="' + _dmEsc(u) + '" alt="Ảnh ' + (i + 1) + '" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block"></a>' + rm + '</div>';
+    return '<div style="position:relative;max-width:150px;font-size:11px;border:1px solid var(--border);border-radius:6px;padding:4px 18px 4px 6px">' + _dmEsc(u) + rm + '</div>';   // dòng ghi chú cũ (không phải link) vẫn thấy & xoá được
+  }).join('');
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">' + thumbs +
+    '<button type="button" class="btn sm" onclick="document.getElementById(\'dm-file-' + k + '\').click()"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ Đang tải ' + busy + ' ảnh…' : '📷 Thêm ảnh') + '</button>' +
+    '<input type="file" id="dm-file-' + k + '" accept="image/*" multiple style="display:none" onchange="_dmAttPick(\'' + k + '\',this)"></div>' +
+    (err ? '<div style="font-size:11px;color:#dc2626;margin-top:3px">' + _dmEsc(err) + '</div>' : '');
+}
+function _dmAttRefresh(k){ var el = document.getElementById('dm-a-' + k); if (el) el.innerHTML = _dmAttBoxHtml(k); }
+function _dmAttRemove(k, i){ if (!_dm.form) return; var l = _dmAttList(k); l.splice(i, 1); _dmSetAtt(k, l.join('\n')); _dmAttRefresh(k); }
+function _dmReadImage(file){
+  var raw = function(){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok({ b64: String(r.result).split(',')[1] || '', mime: file.type || 'image/jpeg', name: file.name }); }; r.onerror = function(){ no(new Error('Không đọc được ảnh.')); }; r.readAsDataURL(file); }); };
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type || '') || file.size < 600 * 1024) return raw();
+  return new Promise(function(ok, no){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      var s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok({ b64: c.toDataURL('image/jpeg', 0.86).split(',')[1], mime: 'image/jpeg', name: String(file.name || 'anh').replace(/\.\w+$/, '') + '.jpg' });
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); raw().then(ok, no); };
+    img.src = url;
+  });
+}
+async function _dmAttPick(k, input){
+  var files = Array.prototype.slice.call((input && input.files) || []); if (input) input.value = '';
+  if (!files.length || !_dm.form) return;
+  _dm.attBusy = _dm.attBusy || {}; _dm.attErr = _dm.attErr || {}; _dm.attErr[k] = '';
+  var room = 12 - _dmAttCount(), errs = [];
+  if (files.length > room){ errs.push('Tối đa 12 ảnh đính kèm — chỉ nhận thêm ' + Math.max(0, room) + ' ảnh.'); files = files.slice(0, Math.max(0, room)); }
+  _dm.attBusy[k] = files.length; _dmAttRefresh(k);
+  for (var i = 0; i < files.length; i++){
+    try {
+      if (!/^image\//.test(files[i].type || '')) throw new Error('“' + files[i].name + '”: chỉ nhận ảnh.');
+      var p = await _dmReadImage(files[i]);
+      if (p.b64.length * 0.75 > _DM_IMG_MAX) throw new Error('“' + files[i].name + '”: ảnh quá 6MB.');
+      var d = await _dmPost({ action: 'uploadBroadcastImg', base64: p.b64, filename: p.name || ('anh_' + Date.now() + '.jpg'), mimeType: p.mime });
+      if (!d || !d.ok || !d.url) throw new Error('“' + files[i].name + '”: ' + ((d && (d.error || d.message)) || 'tải lên lỗi.'));
+      if (!_dm.form) return;   // đã đóng form giữa chừng
+      var l = _dmAttList(k); l.push(String(d.url)); _dmSetAtt(k, l.join('\n'));
+    } catch(e){ errs.push(String(e && e.message || e)); }
+    _dm.attBusy[k]--; _dmAttRefresh(k);
+  }
+  _dm.attBusy[k] = 0; _dm.attErr[k] = errs.join(' · '); _dmAttRefresh(k);
+}
 function _dmMoney(el, k){ el.value = _dmFmt(el.value); _dmSet(k, _dmDigits(el.value)); }
 function _dmFilter(s){ _dm.status = s; _dm.cancel = ''; _dmRender(); }
 function _dmQ(v){ _dm.q = v; var l = document.getElementById('dm-list'); if (l) l.innerHTML = _dmListHtml(); }
@@ -214,8 +271,8 @@ function _dmFormHtml(){
     _DM_CLASS.map(function(c){ return '<option' + (f.classification === c ? ' selected' : '') + '>' + _dmEsc(c) + '</option>'; }).join('') + '</select>', true) + _dmCash('Tiền khách đã chuyển / cọc (đ)', 'deposit'));
   h += _dmArea('Ghi chú đã thuyết phục khách chuyển khoản', 'persuasion', false, '', 2);
   h += '<div id="dm-warn">' + _dmWarnHtml() + '</div>';
-  h += '<div style="font-size:12px;font-weight:700">Link ảnh đính kèm</div>';
-  h += _dmRow(_DM_ATT.map(function(a){ return _dmLabel(a[1], '<textarea id="dm-a-' + a[0] + '" rows="2" placeholder="https://…" oninput="_dmSetAtt(\'' + a[0] + '\',this.value)" style="' + _dmInp + ';resize:vertical">' + _dmEsc(f.att[a[0]]) + '</textarea>'); }).join(''));
+  h += '<div style="font-size:12px;font-weight:700">Ảnh đính kèm <span style="font-weight:400;color:var(--muted)">(bấm “Thêm ảnh” để chọn ảnh từ máy / chụp ảnh — không cần dán link)</span></div>';
+  h += _dmRow(_DM_ATT.map(function(a){ return '<div style="font-size:12px;color:var(--muted)">' + _dmEsc(a[1]) + '<div id="dm-a-' + a[0] + '">' + _dmAttBoxHtml(a[0]) + '</div></div>'; }).join(''));
   h += _dmArea('Ghi chú khác', 'note', false, '', 2);
   h += '<div id="dm-msg">' + _dmMsgHtml() + '</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:16px"><button class="btn primary" onclick="_dmSave(true)">📨 Lưu và chuyển tiếp</button><button class="btn" onclick="_dmSave(false)">💾 Lưu nháp</button><button class="btn" onclick="_dmClose()">Đóng</button></div>';

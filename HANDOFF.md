@@ -1,3 +1,11 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I7 `store/legal/de.html` (Deutsch: DSGVO Art.6, Aufsichtsbehörde/BfDI, Produkthaftungsgesetz; khớp cấu trúc EN, chk.py OK). Lưu ý: nếu chủ app ở Đức/Áo/Thụy Sĩ cần thêm Impressum (§5 DDG) — chưa làm vì chưa biết nước của nhà phát triển.
+- ✅ I8 `store/legal/ja.html` (日本語: APPI 開示/訂正/利用停止/消去, 個人情報保護委員会, 第三者提供・外国移転なし; khớp cấu trúc EN, chk.py OK).
+- ⏭ I9 `store/legal/id.html` (Bahasa Indonesia: UU PDP No.27/2022) → rồi chuyển sang giao diện app (I10: chuỗi UI ra strings.xml + dịch 8 ngôn ngữ)
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
 - DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
 - ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
@@ -108,6 +116,13 @@
 - ĐÃ XONG: js/62 gom tên Sale 1 lần/lượt (`_scpGroupMap_`, bộ nhớ tạm tự xoá sau microtask) — nguyên nhân gốc: `_allCSNames()` quét toàn bộ khách mỗi dòng/mỗi cặp đơn×CT thử việc. Đo (30.000 khách, 1.000 đơn, CPU chậm 4x): mở modal 1788→243ms, tính thưởng 32s→243ms. Báo cáo E có nút "📗 Excel báo cáo thưởng" (`_srEExportXlsx_`, dùng chung `_srGExportXlsx_` của G). Test: tools/test-scp-group-memo.js, test-e-export-xlsx.js.
 - ĐANG LÀM: không. Đã merge main (115 commit), chỉ xung đột số ?v= trong index.html.
 - VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử Phân loại đội Sale (chọn ngày + Lưu mốc), Báo cáo E → Tác vụ → Excel thưởng. Chưa chạy trên dữ liệu thật. Kiểm tra ngưỡng dung lượng web (measure-load --check) vì main từng vượt 810/800KB. File extension-pancake.zip Duyên gửi 05/12: chưa xử lý, chờ nói rõ cần làm gì.
+
+## 2026-12-04 (phiên Claude — ĐƠN MẪU: 3 MỤC "LINK ẢNH ĐÍNH KÈM" ĐỔI THÀNH NÚT "📷 THÊM ẢNH")
+- DUYÊN YÊU CẦU: ở form Đơn mẫu, các mục ảnh khách chuyển khoản / size tay / ảnh sản phẩm phải là THÊM ẢNH chứ không phải điền link.
+- ✅ XONG (`js/99-j-crm-brief.js`, bump `?v=20261204a`): mỗi mục có nút "📷 Thêm ảnh" (chọn nhiều ảnh / chụp từ điện thoại), hiện ảnh nhỏ + nút ✕ xoá. Ảnh >600KB thu về ≤1600px, tối đa 6MB/ảnh, tải lên Drive qua action CÓ SẴN `uploadBroadcastImg` (không đổi GAS, không cần deploy). Mỗi ảnh vẫn = 1 dòng URL trong `f.att[loại]` → server `_crmBriefNormalize_`/dữ liệu cũ KHÔNG đổi; dòng link/ghi chú cũ vẫn hiện và xoá được. Tối đa 12 ảnh cả 3 mục (khớp server); đang tải ảnh thì chặn Lưu/Chuyển tiếp; 1 ảnh lỗi không làm mất các ảnh khác.
+- 🧪 `tools/test-crm-brief-att-upload.js` MỚI (7 mutation đều bị bắt: còn ô link, bỏ giới hạn 12, cho lưu khi đang tải, 1 lỗi huỷ hết, không escape URL, nhận file không phải ảnh, không xoá được). test-crm-brief / -ui / -order vẫn xanh.
+- LƯU Ý: ảnh nằm trong thư mục Drive `BROADCAST_FOLDER_ID` (dùng chung với ảnh chiến dịch), chia sẻ "ai có link".
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử Thêm ảnh trên điện thoại; nếu báo lỗi "Chua cau hinh BROADCAST_FOLDER_ID" thì báo để cấu hình lại thư mục. Phần xem chi tiết đơn mẫu hiện vẫn là link "Ảnh 1, Ảnh 2…" (chưa đổi thành ảnh nhỏ) — muốn đổi thì báo.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: KHỐI TEAM — Ô "⚡ XEM NHANH")
 - DUYÊN YÊU CẦU: khối 2 team hiện mặc định, không cần tích (phiên "chia 6 phần" đã làm ở 6805e81b); thêm ô Xem nhanh ngay tại khối: chia đôi, 1/2 biểu đồ tròn, 1/2 biểu đồ cột (tỷ lệ chốt). Không đụng GAS.
