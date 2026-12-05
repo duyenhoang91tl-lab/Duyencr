@@ -1,6 +1,7 @@
 ## 2026-12-05 (phiên Claude — VIẾT TẮT ĐIỆN THOẠI: LÀM NỐT sửa mục / ghi âm / ảnh Drive+Thư viện)
 - ✅ A `viettat.html`: nút "✏ Sửa" trên bảng chọn của mục RIÊNG (tải bản mới nhất trước khi sửa; giữ ảnh + ghi âm).
-- ĐANG LÀM / KẾ TIẾP: B thêm ghi âm → C ảnh Drive/Thư viện.
+- ✅ B `viettat.html`: thêm / bỏ tệp ghi âm (`vietTatUploadAudio`).
+- ĐANG LÀM / KẾ TIẾP: C chọn ảnh Drive/Thư viện (cần đăng nhập CRM).
 
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
