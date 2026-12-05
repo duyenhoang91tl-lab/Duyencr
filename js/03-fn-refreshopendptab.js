@@ -358,6 +358,7 @@ function renderCareTab(c) {
         </div>
       </div>
     </div>
+    ${typeof _qaInfoLineHtml_ === 'function' ? _qaInfoLineHtml_(careLeads[c.phone]) : ''}
     <div class="form-row">
       <div class="form-label" style="display:flex;align-items:center;justify-content:space-between">
         <span>Ghi chú</span>
