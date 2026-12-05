@@ -3,7 +3,8 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I2 `store/fill-legal.py`: điền [[DEVELOPER_NAME]]/[[CONTACT_EMAIL]]/[[DEVELOPER_COUNTRY]]/[[GOVERNING_LAW]] vào mọi trang pháp lý; `--check` thoát mã 1 nếu còn sót (chạy trước khi nộp Play). Đã thử trên bản sao.
-- ⏭ I3 `store/legal/vi.html` (tiếng Việt) rồi lần lượt es, pt-BR, fr, de, ja, id (mỗi ngôn ngữ 1 file, push từng file)
+- ✅ I3 `store/legal/vi.html` (tiếng Việt, khớp cấu trúc bản EN: 24 mục/30 gạch) + `legal/legal.css` dùng chung cho mọi bản dịch; sửa mô tả `--law` của fill-legal.py (nhập TÊN nơi tài phán, vd "Vietnam").
+- ⏭ I4 `store/legal/es.html` (Español) → pt-BR → fr → de → ja → id (mỗi ngôn ngữ 1 file, kiểm bằng scratchpad/tools/chk.py)
 
 ## 2026-12-05 (phiên Claude — APP VIẾT TẮT ĐIỆN THOẠI `viettat.html`: THÊM ẢNH) — XONG (web)
 - DUYÊN HỎI: app viết tắt đã chuẩn chưa → kiểm tra: form thêm trên điện thoại chưa thêm được ảnh.
