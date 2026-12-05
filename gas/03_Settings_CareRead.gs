@@ -85,7 +85,7 @@ function _foldRevMapByPerson_(map, refs) {
   return out;
 }
 function _posRevenueBySale_(ym) {
-  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), collectBaseFailed: true });
+  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), collectBaseFailed: true, skipCloseRate: true });   // chi dung bySale/totalGiaTri/baseFailed — khong doc Pancake lam Ty le chot (~4 s/lan)
   var out = {};
   (a.bySale || []).forEach(function(s) { out[s.name] = Number(s.giaTri) || 0; });
   var bf = _posBaseFailedSummary_(a);   // chi TOM TAT (so don + tong gia tri Pos da loai vi goc Base That bai), KHONG dua ca danh sach vao ket qua (ket qua nay co the bi cache)
@@ -102,7 +102,7 @@ function _posBaseFailedSummary_(a) {
 }
 function posBaseFailed_(month) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = _ymAdd_(_todayYm_(), -1);
-  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(month), dateTo: _ymLastDay_(month), collectBaseFailed: true }), sm = _posBaseFailedSummary_(a), bySale = {}, orders = [];
+  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(month), dateTo: _ymLastDay_(month), collectBaseFailed: true, skipCloseRate: true }), sm = _posBaseFailedSummary_(a), bySale = {}, orders = [];
   sm.list.forEach(function(o) {
     var names = _donSaleNamesFromThe_(o.theSale), v = Number(o.giaPos) || 0, keys = names.length ? names : ['(chưa gán sale)'];
     keys.forEach(function(n) { var r = bySale[n] || (bySale[n] = { name: n, orders: 0, giaTri: 0 }); r.orders += 1; r.giaTri += v / keys.length; });

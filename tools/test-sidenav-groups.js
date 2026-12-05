@@ -10,7 +10,7 @@ const BEFORE = ['act:notif','overview','tab-kh','crmbriefs','taodon','crmorders'
 const all = [].concat(...G.map(g => g.ids));
 ok(BEFORE.every(id => all.includes(id)), 'không mất mục nào so với bản cũ');
 ok(new Set(all).size === all.length, 'không mục nào nằm trong 2 nhóm');
-const ADDED = ['act:kenhflow','act:orderflow'];   // mục MỚI có chủ đích: 🔀 Luồng lên đơn (27/11) + 🔁 Luồng trạng thái đơn (Settings, 1/12)
+const ADDED = ['act:kenhflow','act:orderflow','act:thuongsale','act:thuongprog'];   // mục MỚI có chủ đích: 🔀 Luồng lên đơn (27/11), 🔁 Luồng trạng thái đơn (1/12), 🏆 Thưởng Sale + 🏆 Chương trình thưởng (2/12)
 ok(all.length === BEFORE.length + ADDED.length && ADDED.every(id => all.includes(id)), 'không thêm mục lạ ngoài ' + ADDED.join(',') + ' (' + all.length + ' = ' + BEFORE.length + '+' + ADDED.length + ')');
 const ui = G.find(g => g.k === 'ui'), st = G.find(g => g.k === 'st');
 ok(ui && ['act:theme', 'act:help', 'act:sakura', 'act:mascot', 'act:garden'].every(id => ui.ids.includes(id)), 'nhóm Giao diện & trợ giúp có chế độ tối, hướng dẫn, cánh đào, linh vật, vườn');

@@ -90,7 +90,7 @@
     // 🎨 Giao diện & trợ giúp: tuỳ chọn CÁ NHÂN dùng được ở mọi vai trò, tách khỏi ⚙ Settings (chỉ còn cấu hình quản trị) để người mới không phải lục trong 17 mục.
     // PHẢI đứng TRƯỚC 'st': mục chưa khai báo dồn vào nhóm CUỐI ("Khác", xem gOf) nên Settings phải luôn là nhóm cuối.
     { k:'ui',  t:'🎨 Giao diện & trợ giúp',  ids:['act:theme','act:help','act:sakura','act:mascot','act:garden'] },
-    { k:'st',  t:'⚙ Settings',              ids:['act:roles','act:dept','act:errlog','config','act:cstatus','act:khstatus','act:cfield','act:tier','act:promo','audit','act:clear','act:taskflow','act:kenhflow','act:orderflow'] }
+    { k:'st',  t:'⚙ Settings',              ids:['act:roles','act:dept','act:errlog','config','act:cstatus','act:khstatus','act:cfield','act:tier','act:promo','audit','act:clear','act:taskflow','act:kenhflow','act:orderflow','act:thuongprog','act:thuongsale'] }
   ];
   // Mục "hành động" (mở modal có sẵn, không phải tab). admin:true = chỉ tài khoản admin thấy.
   var ACTS = {
@@ -114,6 +114,8 @@
     taskflow:   { t:'🧩 Quy trình công việc', f:'openTaskFlowManager', admin:true },
     kenhflow:   { t:'🔀 Luồng lên đơn', f:'openKenhFlowConfig', admin:true },
     orderflow:  { t:'🔁 Luồng trạng thái đơn', f:'openOrderStatusFlow', admin:true },
+    thuongprog: { t:'🏆 Chương trình thưởng (mở full màn hình)', f:'openThuongSale', arg:'prog', admin:true },
+    thuongsale: { t:'🏆 Thưởng Sale (thử việc / chính thức)', f:'openThuongSale', admin:true },
     assign:     { t:'👥 Chia data', f:'openAssignModal', admin:true },
     autoassign: { t:'⏰ Chia tự động', f:'openAssignModal', tab:'auto', admin:true },
     assignhist: { t:'📋 Lịch sử chia', f:'openAssignModal', tab:'history', admin:true },

@@ -998,6 +998,7 @@ function _rptModeBuildBar_(current){
     + '</select>'
     + '<button class="btn sm" onclick="_rptModeBack_()" title="Hiện lại đầy đủ menu, bộ lọc">← Về màn hình chính</button>'
     + '<input id="rpt-qs-input" type="search" placeholder="🔍 Tra khách: tên, SĐT, mã đơn… (Enter mở hồ sơ bên phải)" autocomplete="off">';   // 2026-10-23: logic ở js/29 (_qs*)
+  if (typeof _srChiaQuayBarSync_ === 'function') _srChiaQuayBarSync_();   // dựng lại thanh → vẽ lại ô Chia quầy (js/11)
 }
 function _rptModeGo_(id){
   var el = document.getElementById('v9tab-' + id);

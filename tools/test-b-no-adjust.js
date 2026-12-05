@@ -8,7 +8,8 @@ const gas = R('gas_v13.js'), i = gas.indexOf("if (action === 'salesReportB')"), 
 const blk = gas.slice(i, j);
 ok(i > 0 && j > i && blk.length > 200, 'tim thay khoi action salesReportB (' + blk.length + ' ky tu)');
 ok(!/applyPosMonthAdjustToReportB_\s*\(/.test(blk), 'salesReportB KHONG goi applyPosMonthAdjustToReportB_ (B tinh binh thuong, khong tinh lai thang truoc)');
-ok(/buildSalesReportB_\(fB\)/.test(blk) && /_cachePutBig_\(cKeyB/.test(blk), 'salesReportB van tinh + cache cum nhu cu');
+const rbc = gas.slice(gas.indexOf('function reportBCached_('), gas.indexOf('\nfunction _reportFFilters_('));   // cache Bao cao B da chuyen sang reportBCached_ (ban gan nhat 6 gio, _repStore_ luu theo cum)
+ok(/reportBCached_\(/.test(blk) && /buildSalesReportB_\(fB\)/.test(rbc) && /_repStore_\(cKeyB/.test(rbc), 'salesReportB van tinh + cache cum nhu cu (qua reportBCached_)');
 ok(/action === 'closePosMonth'/.test(gas) && /action === 'posMonthAdjust'/.test(gas), 'action closePosMonth + posMonthAdjust (man K dung) van con');
 const js11 = R('js/11-fn-srload.js');
 ok(!/html \+= _srPosMonthPanelHtml_\(\)/.test(js11) && /function _srPosMonthPanelHtml_\(/.test(js11), 'Bao cao B (js/11) khong con chen khoi Chot thang; ham van con de man K dung');

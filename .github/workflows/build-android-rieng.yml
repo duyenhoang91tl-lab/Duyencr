@@ -1,0 +1,63 @@
+# App "Viết Tắt" BẢN RIÊNG (thư mục "dành riêng viết tắt/android") — tách hẳn khỏi app cũ (android-viettat/).
+# - Push main đổi thư mục này: build APK debug để kiểm tra biên dịch + cài thử (Artifacts của lần chạy). KHÔNG đụng Release 'viettat-latest' của app cũ.
+# - Bấm chạy tay (workflow_dispatch): build thêm AAB RELEASE ký bằng khóa của bạn (GitHub Secrets) để tải lên CH Play.
+# Secrets cần cho bản release (Settings → Secrets and variables → Actions): VT_KEYSTORE_BASE64, VT_KEYSTORE_PASSWORD, VT_KEY_ALIAS, VT_KEY_PASSWORD (xem README-vi.md trong thư mục).
+name: Build Android VietTat RIENG
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dành riêng viết tắt/**'
+      - '.github/workflows/build-android-rieng.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: 'dành riêng viết tắt/android'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build APK (debug)
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Đưa lỗi biên dịch lên Annotations
+        if: failure()
+        run: |
+          msg=$(grep -E "^e: |error:|What went wrong|Execution failed|AAPT|Manifest merger" -A2 build.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Loi build Android RIENG::${msg}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VietTatRieng-debug-apk
+          path: 'dành riêng viết tắt/android/app/build/outputs/apk/debug/app-debug.apk'
+      - name: Build AAB release ký (chỉ khi bấm chạy tay + đã có Secrets)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KS_B64: ${{ secrets.VT_KEYSTORE_BASE64 }}
+          VT_KEYSTORE_PASSWORD: ${{ secrets.VT_KEYSTORE_PASSWORD }}
+          VT_KEY_ALIAS: ${{ secrets.VT_KEY_ALIAS }}
+          VT_KEY_PASSWORD: ${{ secrets.VT_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error title=Thieu Secrets::Chưa có secret VT_KEYSTORE_BASE64 — xem README-vi.md mục 'Đăng lên CH Play'"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export VT_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          gradle bundleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: VietTatRieng-release-aab
+          path: 'dành riêng viết tắt/android/app/build/outputs/bundle/release/app-release.aab'
