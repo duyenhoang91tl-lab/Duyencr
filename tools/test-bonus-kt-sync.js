@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); fai
 const j13 = R('js/13-fn-bpseedofficialonlinetemplate.js'), j27 = R('js/27-fn-bonuscore.js'), j12 = R('js/12-fn-rendersalesreporttabe.js');
 const fn = (src, n) => { let i = src.indexOf('\nfunction ' + n + '('); if (i < 0) throw new Error('khong thay ' + n); return src.slice(i + 1, src.indexOf('\n}\n', i) + 3); };
 const ctx = { BONUS_PROGRAMS: [] }; vm.createContext(ctx);
-vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + j13.slice(j13.indexOf('var _KT_TYHUU_EXCLUDE_')), ctx);
+vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + 'function _bonusHasSrcFilter_(p){ return !!(p && ((p.sources && p.sources.length) || (p.excludeSources && p.excludeSources.length))); }\n' + j13.slice(j13.indexOf('var _KT_TYHUU_EXCLUDE_')), ctx);
 const run = c => JSON.parse(vm.runInContext('JSON.stringify(' + c + ')', ctx));
 // 1) Từ rỗng → thêm đủ 19 CT (3 combo + 2 vòng + 2 DS ngày + GĐ1 + GĐ2 + 3 DS TV + 3 SP + 2 Tour)
 let plan = run('_ktStdPlan_([])'); ok(plan.adds.length === 17 && !plan.updates.length, 'rỗng → thêm 17 CT chuẩn (' + plan.adds.length + ')');
@@ -37,6 +37,6 @@ ok(ctx.P2.some(p => p.name === 'Thưởng riêng của Duyên' && p.bonusAmount 
 ok(/_bpSyncKtStandard_\(\)/.test(j12), 'nút "🔄 Đồng bộ theo bảng KT" có trong modal Chương trình thưởng');
 // MUTATION: bỏ excludeCancelled khỏi chuẩn → phải đỏ
 const bad = j13.replace('excludeCancelled: true, dateFrom', 'dateFrom'); const c2 = { BONUS_PROGRAMS: [] }; vm.createContext(c2);
-vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + bad.slice(bad.indexOf('var _KT_TYHUU_EXCLUDE_')), c2);
+vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + 'function _bonusHasSrcFilter_(p){ return !!(p && ((p.sources && p.sources.length) || (p.excludeSources && p.excludeSources.length))); }\n' + bad.slice(bad.indexOf('var _KT_TYHUU_EXCLUDE_')), c2);
 ok(JSON.parse(vm.runInContext('JSON.stringify(_ktStdSpecs_().find(function(s){return s.key==="tc21500000"}).set.excludeCancelled)', c2) || 'null') !== true, '✅ mutation (bỏ excludeCancelled khỏi chuẩn) bị bắt');
 if (fails) { console.error('FAILED ' + fails); process.exit(1); } console.log('ALL KT SYNC TESTS PASSED');
