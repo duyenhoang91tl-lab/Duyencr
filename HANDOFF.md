@@ -174,9 +174,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: Form tạo Viết tắt trên CRM làm lại khung kiểu Pancake 'Sửa câu trả lời nhanh': mỗi nội dung là 1 thẻ 'Nội dung n' (▲▼ đưa lên/xuống, ▾ gập/mở có tóm tắt, ✕ xoá, ô soạn 4 dòng, nút { } chèn biến {tên}/{ngày}… đúng chỗ con trỏ); thẻ CUỐI có 🖼 và 📎 kèm số ảnh/ghi âm (mở chọn ảnh / ghi âm; ảnh+ghi âm vẫn lưu theo CẢ BỘ, gửi sau các tin chữ — KHÔNG đổi cấu trúc lưu nên extension/web điện thoại không ảnh hưởng); nút '＋ Thêm nội dung' và '📍 Thêm yêu cầu địa chỉ' (câu xin họ tên–SĐT–địa chỉ). Tối đa 10 nội dung. Test: tools/test-viettat-cards.js (đã phá thử 4 kiểu) + toàn bộ test-viettat-* vẫn xanh.
-- ĐANG LÀM: Không còn dang dở.
-- KẾ TIẾP: Nếu Duyên muốn ảnh/ghi âm gắn RIÊNG TỪNG nội dung (như Pancake thật) thì phải đổi cấu trúc lưu (backend + 2 extension + viettat.html) — làm riêng nếu cần. Ctrl+F5 rồi thử Zalo AI → ⌨️ Viết tắt → ＋ Thêm.
+- ✅ XONG: Kho Quầy: CRM tự lấy tồn từ Google Sheet 'TỒN KHO THÁNG 12' (tab ngày mới nhất, cột Cuối kỳ), tự tạo Kho Quầy nhóm quay, cập nhật mỗi giờ; hỏi AI/tìm kiếm ra tồn quầy cho mọi người
+- ĐANG LÀM: Chờ deploy-gas xanh + Duyên thử hỏi AI
+- KẾ TIẾP: Nếu link báo 'chưa thấy file': mở Sheet bằng đúng tài khoản chạy CRM rồi mở lại tab Tồn kho
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
