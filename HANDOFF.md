@@ -4,6 +4,11 @@
 - CÒN THIẾU trên bản điện thoại: chọn ảnh Drive/Thư viện (cần đăng nhập CRM), thêm ghi âm, sửa mục đã có.
 - ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên mở app trên điện thoại (đóng mở lại), thêm 1 mục có ảnh rồi thử Chia sẻ.
 
+## 2026-12-05 chiều (phiên Claude — HỢP NHẤT extension-pancake.zip: CỬA SỔ "TẠO/SỬA CÂU TRẢ LỜI NHANH")
+- ĐÃ XONG: chép 4 file từ zip Duyên gửi vào extension-pancake/ (manifest 2026.12.05.1, pancake-background.js gửi thêm `abbr`, pancake-content.css khối `.pk-tplm*`, pancake-content.js cửa sổ nổi nhiều khối "Nội dung" kéo ⋮⋮/thu gọn/xoá, content lưu các khối cách nhau 1 dòng trống). Đã so: zip = repo cũ + đúng các thay đổi đó, không mất gì. Backend (gas_v13.js) đã có cột `abbr` nên không cần sửa GAS.
+- Test cập nhật theo id mới: tools/test-pancake-tpl-form.js (+ kiểm blocksToContent_/tplBlocks_), test-pancake-price-tpl-split.js. Đạt: tpl-abbr, msgtpl-group, ai-thuvien, viettat-ext, check-ext-parity.
+- VIỆC KẾ TIẾP: Duyên reload extension Pancake (chrome://extensions) + tải lại tab, thử tạo/sửa mẫu có nhiều khối. Zalo AI chưa có cửa sổ này (chưa yêu cầu). Chưa chạy trên Pancake thật.
+
 ## 2026-12-05 (phiên Claude — CHỌN ẢNH TOÀN MÀN HÌNH cho viết tắt + thư viện) — XONG (web, Ctrl+F5)
 - DUYÊN YÊU CẦU: thêm ảnh ở viết tắt / nội dung làm như màn Pancake, chọn ảnh hiện full màn hình.
 - Phiên khác đã push khung thẻ "Nội dung n" (433a1f50) trong lúc phiên này làm → KHÔNG làm trùng; đã revert commit "ảnh riêng từng nội dung" (ee465320) của phiên này, cấu trúc lưu giữ nguyên.
