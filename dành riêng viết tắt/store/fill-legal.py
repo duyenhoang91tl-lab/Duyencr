@@ -2,11 +2,11 @@
 """Điền thông tin nhà phát triển vào các trang pháp lý (privacy-policy.html + legal/*.html) rồi kiểm tra còn token nào sót.
 
 Cách dùng (chạy trong thư mục này):
-  python3 fill-legal.py --name "Tên cá nhân/công ty" --email "ban@example.com" --country "Vietnam" --law "the laws of Vietnam"
+  python3 fill-legal.py --name "Tên cá nhân/công ty" --email "ban@example.com" --country "Vietnam" --law "Vietnam"
   python3 fill-legal.py --check        # chỉ kiểm tra: thoát mã 1 nếu còn [[TOKEN]] chưa điền (dùng trước khi nộp Play)
 
-Lưu ý: --law là cụm viết bằng TIẾNG ANH ("the laws of ..."), các trang dịch tự ghép vào câu của từng ngôn ngữ nên
-nếu cần thì sửa tay phần luật áp dụng trong từng ngôn ngữ. Đặt email THẬT, hộp thư có người đọc (Play + luật yêu cầu đầu mối liên hệ).
+Lưu ý: --law là TÊN nơi tài phán bằng tiếng Anh (vd "Vietnam", "England and Wales", "the State of Delaware, USA"); bản EN ghép thành
+"the laws of <law>", các bản dịch ghi nguyên tên đó sau nhãn "Luật áp dụng". Đặt email THẬT, hộp thư có người đọc (Play + luật yêu cầu đầu mối liên hệ).
 """
 import argparse, glob, os, re, sys, html
 
