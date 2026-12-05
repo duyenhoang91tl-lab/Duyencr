@@ -2,6 +2,7 @@
 - ✅ A `viettat.html`: nút "✏ Sửa" trên bảng chọn của mục RIÊNG (tải bản mới nhất trước khi sửa; giữ ảnh + ghi âm).
 - ✅ B `viettat.html`: thêm / bỏ tệp ghi âm (`vietTatUploadAudio`).
 - ✅ C `viettat.html`: "📁 Ảnh Drive / Thư viện" chọn nhiều ảnh toàn màn hình; đăng nhập CRM (webLogin) nếu chưa có phiên, chỉ lưu token `vt_token`.
+- ✅ D `tools/test-viettat-mobile-edit.py` (trình duyệt + máy chủ giả: sửa mục, ghi âm, đăng nhập, chọn ảnh).
 - ĐANG LÀM / KẾ TIẾP: không. BƯỚC KẾ TIẾP: Duyên thử trên điện thoại thật; ảnh riêng từng "Nội dung" chưa làm (đổi cấu trúc lưu, cần chốt).
 
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
