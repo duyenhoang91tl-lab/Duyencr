@@ -1,3 +1,9 @@
+## 2026-12-05 (phiên Claude — APP VIẾT TẮT ĐIỆN THOẠI `viettat.html`: THÊM ẢNH) — XONG (web)
+- DUYÊN HỎI: app viết tắt đã chuẩn chưa → kiểm tra: form thêm trên điện thoại chưa thêm được ảnh.
+- ✅ `viettat.html`: nút "🖼 Thêm ảnh từ điện thoại" (chọn nhiều, thu nhỏ ≤1600px, `vietTatUploadImage` với by=tên CS), ảnh thu nhỏ + ✕, khoá Lưu khi đang tải, lưu kèm `images`. Đã thử Chromium khổ 390px với máy chủ giả; test mobile-add + pwa xanh. CHƯA thử trên iPhone/Android thật.
+- CÒN THIẾU trên bản điện thoại: chọn ảnh Drive/Thư viện (cần đăng nhập CRM), thêm ghi âm, sửa mục đã có.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên mở app trên điện thoại (đóng mở lại), thêm 1 mục có ảnh rồi thử Chia sẻ.
+
 ## 2026-12-05 (phiên Claude — CHỌN ẢNH TOÀN MÀN HÌNH cho viết tắt + thư viện) — XONG (web, Ctrl+F5)
 - DUYÊN YÊU CẦU: thêm ảnh ở viết tắt / nội dung làm như màn Pancake, chọn ảnh hiện full màn hình.
 - Phiên khác đã push khung thẻ "Nội dung n" (433a1f50) trong lúc phiên này làm → KHÔNG làm trùng; đã revert commit "ảnh riêng từng nội dung" (ee465320) của phiên này, cấu trúc lưu giữ nguyên.
