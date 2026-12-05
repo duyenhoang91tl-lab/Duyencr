@@ -47,7 +47,10 @@ for (const d of ['js', 'css']) fs.mkdirSync(path.join(out, d), { recursive: true
   fs.writeFileSync(path.join(out, '_headers'), '/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/css/*\n  Cache-Control: public, max-age=31536000, immutable\n');
   console.log('dist: đóng dấu ?v= theo nội dung cho ' + stamped + ' thẻ, ghi dist/_headers (immutable cho /js/* và /css/*)');
 // PWA (cai nhu ung dung tren dien thoai): manifest + service worker + icon nam o goc, copy nguyen vao dist
-for (const f of ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+// NGUYEN NHAN GOC (Duyen 04/12/2026, "Viet tat khong chay tren iOS/Safari"): ban Cloudflare chi chua index.html + js/css, KHONG co viettat.html (+ sw/manifest/icon)
+// nen mo link viettat.html tren Cloudflare ra 404/trang CRM -> iPhone khong dung duoc. Nay copy ca bo trang Viet tat vao dist.
+for (const f of ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+  'viettat.html', 'viettat-sw.js', 'viettat.webmanifest', 'viettat-icon-180.png', 'viettat-icon-192.png', 'viettat-icon-512.png', 'viettat-icon-maskable-512.png']) {
   if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(out, f));
 }
 // data/*.json (danh mục Tỉnh/Quận/Phường-Xã cũ + mới cho màn Tạo đơn, tải lười bằng fetch khi cần — KHÔNG nằm trong js/ nên không tính vào ngân sách trang): copy nguyên

@@ -32,5 +32,12 @@ const T = (y, m, d) => new Date(y, m - 1, d, 10).getTime();
   w.eval('currentUser.role = "ketoan"'); assert.strictEqual(w.eval('amisCan_()'), true);
   // nut o tab Don hang chi cho admin/ke toan, chi mode crm
   assert.ok(/amisCan_\(\) \? '<button class="btn sm" onclick="amisExportOpen\(\)"/.test(ORD) && /!pos && typeof amisExportOpen/.test(ORD), 'nut o js/99 phai dieu kien theo quyen va chi mode CRM');
+  // nhan doi chieu ma khi len don
+  const okc = JSON.parse(CAT).items.find(x => x.tkDoanhThu && x.tkGiaVon), nogv = JSON.parse(CAT).items.find(x => !x.tkGiaVon && x.code);
+  assert.ok(/✓ Kế toán: /.test(w.amisCodeBadge_(okc.code.toLowerCase())));                 // khong phan biet hoa/thuong
+  assert.ok(/chưa có trong danh mục/.test(w.amisCodeBadge_('MA-KHONG-CO-123')));
+  assert.ok(/thiếu TK/.test(w.amisCodeBadge_(nogv.code))); assert.strictEqual(w.amisCodeBadge_(''), '');
+  const ORDF = fs.readFileSync(__dirname + '/../js/99-d-crm-order.js', 'utf8');
+  assert.ok(/typeof amisCodeBadge_ === 'function' \? amisCodeBadge_\(it\.code\)/.test(ORDF), 'form don phai goi nhan doi chieu');
   console.log('✓ UI xuất HĐ AMIS đúng');
 })().catch(e => { console.error(e); process.exit(1); });

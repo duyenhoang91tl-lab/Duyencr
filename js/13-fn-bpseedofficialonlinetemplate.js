@@ -1090,7 +1090,7 @@ function _srbSubCfg_(){
     c.extra += '<button class="btn sm" title="Xem lại cả team (bỏ hết lựa chọn riêng)" onclick="_srState.'+f+'=_srState.leaderTeamOptions.slice();_srState.'+z+'=false;_srApply()">🔄 Cả team</button>';
   }
   if (sub === 'L' && admin) c.extra += '<span class="srb-pct">Tỷ lệ chia <input id="sr-l-pct" type="number" min="1" max="100" step="0.5" value="'+esc((_srState.dataL && _srState.dataL.sharePct) || 30)+'">%<button class="btn sm" onclick="_srLSavePct_()">Lưu</button></span>';
-  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srState.bChiaQuay=this.checked;_srApply()"> 🏪 Chia quầy</label>';
+  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srChiaQuaySet_(this.checked)"> 🏪 Chia quầy</label>';
     // (2026-12-04) Ô "👥 Xem theo team" đã bỏ: Báo cáo B chia 6 phần, phần 3 (team nhỏ Thủy/Huyền) luôn hiện.
   if (sub === 'H') c.dateAfter = ';_srApply()';
   if (sub === 'I') c.dateAfter = ';renderSalesReportTab()';
@@ -1709,7 +1709,7 @@ function _ktStdPlan_(programs){
   var specs = _ktStdSpecs_(), used = {}, plan = { updates: [], adds: [], dups: [], others: [] };
   var progs = (programs || []).slice();
   specs.forEach(function(sp){
-    var hits = progs.filter(function(p, i){ return !used[i] && sp.match(p); });
+    var hits = progs.filter(function(p, i){ return !used[i] && !_bonusHasSrcFilter_(p) && sp.match(p); });   // CT có lọc NGUỒN (vd thưởng CSKH Duyên) không phải CT chuẩn KT: không khớp/sửa/xoá trùng
     if (!hits.length){ plan.adds.push({ spec: sp }); return; }
     var p = hits[0]; progs.forEach(function(q, i){ if (q === p) used[i] = true; });
     hits.slice(1).forEach(function(q){ progs.forEach(function(r, i){ if (r === q) used[i] = true; }); plan.dups.push({ spec: sp, name: q.name, program: q, safe: _ktDupSafe_(sp, p, q) }); });
@@ -1974,4 +1974,64 @@ function _tbProdTabHtml_(){
       '<button class="btn sm primary" onclick="_tbCodeSave_(\'' + esc(p.id) + '\')">💾 Lưu mã</button><button class="btn sm secondary" onclick="_tbCodeReset_(\'' + esc(p.id) + '\')">Hoàn tác</button></div></div>';
   });
   return h;
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+//  THƯỞNG RIÊNG NGUỒN "CSKH DUYÊN" (Duyên 02/12/2026, ảnh "Cửa hàng Phạm Thu Hiền — Mức thưởng"): đơn thuộc nguồn CSKH Duyên được thưởng THÊM theo GIÁ TRỊ ĐƠN.
+//  7 CT theo bậc: 950k–<3tr 50k · 3–<5tr 70k · 5–<10tr 100k · 10–<15tr 150k · 15–<20tr 200k · 20–<25tr 250k · ≥25tr 300k. Mỗi CT = revenue theo ĐƠN (min..max, max tính ĐẾN HẾT nên "dưới 3tr" = 2.999.999)
+//  + p.sources = tên nguồn đơn CSKH (áp chung mọi Sale, không xét đối tượng). Chương trình thường còn lại giữ nguyên; 1 bill chỉ nhận 1 CT bill (mức cao nhất) nên đơn CSKH ăn bậc CSKH.
+//  _cskhPlan_ là hàm THUẦN (test được): chạy lại bao nhiêu lần cũng không nhân đôi — CT có sẵn (tên bắt đầu "CSKH Duyên — ") được sửa cho đúng bậc/nguồn.
+// ═════════════════════════════════════════════════════════════════════════════════════════
+var _CSKH_PREFIX_ = 'CSKH Duyên — ';
+function _cskhSpecs_(){
+  return [[950000, 2999999, 50000, 'đơn từ 950k đến dưới 3tr'], [3000000, 4999999, 70000, 'đơn từ 3tr đến dưới 5tr'], [5000000, 9999999, 100000, 'đơn từ 5tr đến dưới 10tr'],
+    [10000000, 14999999, 150000, 'đơn từ 10tr đến dưới 15tr'], [15000000, 19999999, 200000, 'đơn từ 15tr đến dưới 20tr'], [20000000, 24999999, 250000, 'đơn từ 20tr đến dưới 25tr'],
+    [25000000, '', 300000, 'đơn từ 25tr trở lên']].map(function(x){ return { min: x[0], max: x[1], amount: x[2], name: _CSKH_PREFIX_ + x[3] }; });
+}
+function _cskhPlan_(programs, sources){
+  var plan = { adds: [], updates: [] }, srcs = (sources || []).slice();
+  var mine = (programs || []).filter(function(p){ return String((p && p.name) || '').normalize('NFC').indexOf(_CSKH_PREFIX_) === 0; });
+  _cskhSpecs_().forEach(function(sp){
+    var p = mine.filter(function(q){ return q.revenue && Number(q.revenue.min) === sp.min; })[0];
+    if (!p){ plan.adds.push(sp); return; }
+    var ch = [];
+    if (!(p.revenue && p.revenue.enabled && p.revenue.scope === 'order' && String(p.revenue.max == null ? '' : p.revenue.max) === String(sp.max))) ch.push('mốc doanh thu');
+    if (Number(p.bonusAmount) !== sp.amount) ch.push('mức thưởng');
+    if (JSON.stringify((p.sources || []).map(_bonusNormSrc_).sort()) !== JSON.stringify(srcs.map(_bonusNormSrc_).sort())) ch.push('nguồn');
+    plan.updates.push({ spec: sp, program: p, changes: ch });
+  });
+  return plan;
+}
+function _cskhApplyPlan_(plan, programs, sources){
+  plan.updates.forEach(function(u){
+    if (!u.changes.length) return; var p = u.program;
+    p.revenue = { enabled: true, scope: 'order', min: u.spec.min, max: u.spec.max }; p.bonusAmount = u.spec.amount; p.sources = (sources || []).slice();
+  });
+  plan.adds.forEach(function(sp, i){
+    var p = _bpNewProgram(); p.id = 'bp_' + Date.now() + '_cskh' + i + '_' + Math.floor(Math.random() * 1000);
+    Object.assign(p, { name: sp.name, revenue: { enabled: true, scope: 'order', min: sp.min, max: sp.max }, bonusAmount: sp.amount, sources: (sources || []).slice() }); programs.push(p);
+  });
+  return programs;
+}
+// Tên nguồn đơn CSKH Duyên trong dữ liệu (chứa "cskh", ưu tiên có cả "duyên"); không thấy thì hỏi gõ tay.
+function _cskhFindSources_(opts){
+  var c = (opts || []).filter(function(n){ return /cskh/.test(_ktFold_(n)); }), d = c.filter(function(n){ return /duyen/.test(_ktFold_(n)); });
+  return d.length ? d : c;
+}
+async function _bpSeedCskhDuyen_(){
+  if (typeof currentUser !== 'undefined' && currentUser.role !== 'admin'){ toast('Chỉ Admin mới cài chương trình thưởng.'); return; }
+  try { if (!(_srState && _srState.nguonOptions && _srState.nguonOptions.length) && typeof _srLoadOptions === 'function') await _srLoadOptions(); } catch(e){}
+  var srcs = _cskhFindSources_((_srState && _srState.nguonOptions) || []);
+  if (!srcs.length){
+    var typed = window.prompt('Không thấy nguồn đơn nào chứa "CSKH" trong dữ liệu. Gõ ĐÚNG tên nguồn đơn CSKH Duyên (ví dụ: CSKH Duyên):', 'CSKH Duyên');
+    if (!typed || !String(typed).trim()) return; srcs = [String(typed).trim()];
+  }
+  var plan = _cskhPlan_(BONUS_PROGRAMS, srcs), chg = plan.updates.filter(function(u){ return u.changes.length; });
+  if (!plan.adds.length && !chg.length){ toast('✓ Thưởng nguồn CSKH Duyên đã đủ 7 bậc và đúng nguồn.'); return; }
+  var msg = 'Thưởng riêng nguồn CSKH Duyên (theo giá trị đơn: 950k→50k … ≥25tr→300k)\n\n• Nguồn đơn áp dụng: ' + srcs.join(', ') + '\n• Thêm mới: ' + plan.adds.length + ' CT\n• Sửa: ' + chg.length + ' CT' + (chg.length ? ' — ' + chg.map(function(u){ return u.spec.name + ' [' + u.changes.join(', ') + ']'; }).join('; ') : '') + '\n\nChương trình thường khác giữ nguyên. Tiếp tục?';
+  if (!(await uiConfirm(msg))) return;
+  _cskhApplyPlan_(plan, BONUS_PROGRAMS, srcs);
+  await saveBonusPrograms();
+  _renderBonusProgramsModal();
+  toast('✓ Đã cài thưởng nguồn CSKH Duyên: thêm ' + plan.adds.length + ', sửa ' + chg.length + ' CT.');
 }
