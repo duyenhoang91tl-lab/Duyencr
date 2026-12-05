@@ -1157,9 +1157,15 @@ function _vtNhom_(s) {
   var parts = String(s == null ? '' : s).split(/[\/\\>]+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x; }).slice(0, 3);
   return parts.join('/').slice(0, VIETTAT_NHOM_MAX);
 }
+// 'o' = anh thuoc Noi dung thu may (0..9) trong options. Noi dung dau / khong co = KHONG ghi truong o (du lieu cu giu nguyen).
+function _vtWithOpt_(out, src) {
+  var o = Number(src && src.o);
+  if (o >= 1 && o <= 9 && o === Math.floor(o)) out.o = o;
+  return out;
+}
 function _vtImgsFromCell_(v) {
   var out = [];
-  try { var a = JSON.parse(String(v || '[]')); if (Array.isArray(a)) a.forEach(function (x) { if (x && /^[A-Za-z0-9_-]{15,}$/.test(String(x.id || ''))) out.push({ id: String(x.id), name: String(x.name || '').slice(0, 120) }); }); } catch (e) { out = []; }
+  try { var a = JSON.parse(String(v || '[]')); if (Array.isArray(a)) a.forEach(function (x) { if (x && /^[A-Za-z0-9_-]{15,}$/.test(String(x.id || ''))) out.push(_vtWithOpt_({ id: String(x.id), name: String(x.name || '').slice(0, 120) }, x)); }); } catch (e) { out = []; }
   return out.slice(0, VIETTAT_MAX_IMAGES);
 }
 function _vtAudsFromCell_(v) { return _vtImgsFromCell_(v).slice(0, VIETTAT_MAX_AUDIOS); }   // cung dang [{id,name}], chi khac tran so luong
@@ -1280,7 +1286,7 @@ function saveVietTat_(data, caller) {
     for (var q = 0; q < data.images.length; q++) {
       var im = data.images[q] || {}, iid = String(im.id || '').trim();
       if (!/^[A-Za-z0-9_-]{15,}$/.test(iid) || seen[iid]) continue;   // ID sai dinh dang / trung: bo qua
-      seen[iid] = 1; cand.push({ id: iid, name: String(im.name || '').slice(0, 120) });
+      seen[iid] = 1; cand.push(_vtWithOpt_({ id: iid, name: String(im.name || '').slice(0, 120) }, im));
     }
   }
   // Tran 50 anh/muc: BAO LOI thay vi am tham cat bot (cat im lang se lam mat anh nguoi dung vua chon).
@@ -1290,10 +1296,10 @@ function saveVietTat_(data, caller) {
     var known = _vtKnownImageIds_(data.id);
     for (var q2 = 0; q2 < cand.length; q2++) {
       var c0 = cand[q2];
-      if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }); continue; }
+      if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push(_vtWithOpt_({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }, c0)); continue; }
       var chk = _vtCheckImage_(c0.id);   // phai la anh that + GAS doc duoc (chong luu ID tuy y)
       if (!chk.ok) return jsonOut_({ error: 'Anh "' + String(c0.name || c0.id) + '" khong dung duoc: ' + chk.error });
-      imgs.push({ id: c0.id, name: String(c0.name || chk.name || '').slice(0, 120) });
+      imgs.push(_vtWithOpt_({ id: c0.id, name: String(c0.name || chk.name || '').slice(0, 120) }, c0));
     }
   }
   var imgsJson = JSON.stringify(imgs);
