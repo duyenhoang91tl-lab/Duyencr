@@ -3201,9 +3201,16 @@
   }
 
   // Tach mau thanh tung DOAN: moi dong (xuong dong) = 1 tin nhan rieng. Bo dong trong, cat khoang trang 2 dau.
-  function tplLines_(content) {
-    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  // Mẫu = các KHỐI tin nhắn; MỖI KHỐI LÀ 1 DÒNG của content (như cũ: mỗi dòng 1 tin, dòng trống bỏ qua → mẫu cũ không đổi gì).
+  // Khối có NHIỀU DÒNG (như Pancake chính) lưu xuống dòng bên trong khối bằng U+2028 (không trùng \n nên nơi cũ/CRM web vẫn thấy 1 khối = 1 dòng); khi chèn/copy/hiển thị đổi lại thành xuống dòng thật (tplText_).
+  function tplLines_(content) {   // TỰ ĐỦ (không gọi hàm khác) để các test/harness chỉ trích riêng hàm này vẫn chạy
+    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/\u2028/g, '\n'));
   }
+  function tplBlocks_(content) { return tplLines_(content); }
+  function blocksToContent_(blocks) {
+    return (blocks || []).map((b) => String(b || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).join('\u2028')).filter(Boolean).join('\n');
+  }
+  function tplText_(content) { return String(content || '').replace(/\u2028/g, '\n'); }
 
   function renderMsgTemplateRows_() {
     const box = panelEl.querySelector('#pk-tpl-result');
@@ -3219,7 +3226,7 @@
       const chips = (t.nhom ? `<span class="pk-price-field" title="${t.nhomAuto ? 'Hệ thống tự phân loại theo tên sản phẩm / nội dung' : 'Nhóm sản phẩm do người soạn chọn'}">🗂 ${escapeHtml(t.nhom)}${t.nhomAuto ? ' · tự phân loại' : ''}</span> ` : '') + String(t.product || '').split(/[,;|\n]/).map((x) => x.trim()).filter(Boolean).map((p) => `<span class="pk-price-field">📦 ${escapeHtml(p)}</span>`).join(' ')
         + (t.topic ? ` <span class="pk-price-field">💬 ${escapeHtml(t.topic)}</span>` : '')
         + String(t.tags || '').split(',').map((x) => x.trim()).filter(Boolean).map((tg) => ` <span class="pk-price-field">#${escapeHtml(tg)}</span>`).join('');
-      const preview = t.content.length > 160 ? t.content.slice(0, 160) + '…' : t.content;
+      const _tx = tplText_(t.content); const preview = _tx.length > 160 ? _tx.slice(0, 160) + '…' : _tx;
       const mine = isMyOpenTpl_(t);
       const others = !mine && t.status === 'pending';   // 21/10/2026: CS xem duoc ca mau CHUA DUYET cua nguoi khac (tham khao) — AI chi hoc mau DA DUYET
       const badge = others ? `<div style="color:#92400e;font-size:11px">⏳ Chưa duyệt${t.createdBy ? ' — ' + escapeHtml(t.createdBy) + ' đề xuất' : ''} (tham khảo, chờ admin duyệt)</div>` : !mine ? '' : (t.status === 'rejected'
@@ -3244,7 +3251,7 @@
       el.addEventListener('click', (e) => {
         if (e.target.closest('button') || e.target.closest('.pk-tpl-lines')) return; // bam nut / vung tung doan thi khong chen ca mau vao o tra loi
         const t = _msgTemplates.find((x) => x.id === el.dataset.tid);
-        if (t) insertReply(t.content); // dung lai ham co san — tu dong xu ly ca contenteditable lan textarea
+        if (t) insertReply(tplText_(t.content)); // dung lai ham co san — tu dong xu ly ca contenteditable lan textarea
       });
     });
     const flashBtn_ = (b, txt) => { const old = b.textContent; b.textContent = txt; setTimeout(() => { b.textContent = old; }, 1200); };
@@ -3253,12 +3260,12 @@
     box.querySelectorAll('[data-cid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const t = _msgTemplates.find((x) => x.id === b.dataset.cid);
-      if (t) copyBtn_(b, t.content);   // Copy CA CAU: giu nguyen xuong dong, dan duoc ca doan dai
+      if (t) copyBtn_(b, tplText_(t.content));   // Copy CA CAU: giu nguyen xuong dong, dan duoc ca doan dai
     }));
     box.querySelectorAll('[data-iid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const t = _msgTemplates.find((x) => x.id === b.dataset.iid);
-      if (t) { insertReply(t.content); flashBtn_(b, '✅ Đã chèn'); }
+      if (t) { insertReply(tplText_(t.content)); flashBtn_(b, '✅ Đã chèn'); }
     }));
     box.querySelectorAll('[data-ltog]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -3321,79 +3328,150 @@
       goCs();
       return;
     }
-    host.innerHTML = `
-      <div class="pk-tpl-form-box">
-        <div class="pk-tpl-form-title">${t ? '✏️ Sửa mẫu lưu sẵn' : '➕ Tạo mẫu lưu sẵn'}</div>
-        <div style="font-size:11px;color:#6b7280;margin-bottom:4px">Chọn <b>nhóm sản phẩm</b> (có sẵn ở bảng giá) hoặc gõ <b>tên sản phẩm</b> — hệ thống tự nhận nhóm. Mẫu của bạn ở trạng thái <b>Chờ duyệt</b>; AI chỉ học sau khi admin duyệt trên CRM.</div>
-        <input type="text" id="pk-tpl-f-nhom" list="pk-tpl-nhom-dl" placeholder="🗂 Nhóm sản phẩm (chọn từ bảng giá hoặc gõ; để trống = hệ thống tự phân loại)" autocomplete="off" />
-        <datalist id="pk-tpl-nhom-dl"></datalist>
-        <input type="text" id="pk-tpl-f-product" list="pk-tpl-prod-dl" placeholder="📦 Tên sản phẩm, cách nhau dấu phẩy (VD: Nhẫn vàng, Lắc tay)" autocomplete="off" />
-        <datalist id="pk-tpl-prod-dl"></datalist>
-        <div id="pk-tpl-f-hint" style="font-size:11px;color:#047857;min-height:14px"></div>
-        <input type="text" id="pk-tpl-f-topic" placeholder="💬 Tình huống / nội dung hội thoại (VD: Khách hỏi giá)" autocomplete="off" />
-        <input type="text" id="pk-tpl-f-title" placeholder="Tiêu đề mẫu (bỏ trống = tự đặt theo sản phẩm + tình huống)" autocomplete="off" />
-        <textarea id="pk-tpl-f-content" rows="6" placeholder="Mẫu câu tư vấn — mỗi dòng (xuống dòng) sẽ là 1 tin nhắn riêng khi gửi cho khách"></textarea>
-        <input type="text" id="pk-tpl-f-tags" placeholder="Tag, cách nhau dấu phẩy (VD: chào hỏi, bảo hành)" autocomplete="off" />
-        <div class="pk-ai-sug-bar">
-          <button type="button" class="pk-btn-outline pk-ai-sug-save" id="pk-tpl-f-save">📨 Lưu mẫu (chờ duyệt)</button>
-          <button type="button" class="pk-btn-outline" id="pk-tpl-f-cancel">Huỷ</button>
+    // 05/12/2026 (Duyên: "tạo mẫu tin nhắn phải hiện cửa sổ y như Pancake chính, không phải form như hiện tại"): CỬA SỔ NỔI "Tạo/Sửa câu trả lời nhanh" —
+    // nhiều khối "Nội dung 1, 2…" nền xám (kéo ⋮⋮ đổi thứ tự, ▾ thu gọn, 🗑 xoá, ＋ Thêm nội dung). Mỗi khối = 1 tin nhắn (có thể nhiều dòng). Lưu vào CÙNG kho mẫu:
+    // content = các khối cách nhau 1 DÒNG TRỐNG (nơi cũ coi dòng trống là bỏ qua nên mẫu cũ/CRM web vẫn đọc được; xem tplBlocks_).
+    host.innerHTML = '';
+    const oldOvl = document.getElementById('pk-tplm-ovl'); if (oldOvl) { if (oldOvl._off) oldOvl._off(); oldOvl.remove(); }
+    const ovl = document.createElement('div');
+    ovl.id = 'pk-tplm-ovl'; ovl.className = 'pk-tplm-ovl';
+    ovl.innerHTML = `
+      <div class="pk-tplm" role="dialog" aria-modal="true" aria-label="${t ? 'Sửa câu trả lời nhanh' : 'Tạo câu trả lời nhanh'}">
+        <div class="pk-tplm-head"><span class="pk-tplm-title">${t ? 'Sửa câu trả lời nhanh' : 'Tạo câu trả lời nhanh'}${t && t.abbr ? ' <b>' + escapeHtml(t.abbr) + '</b>' : ''}</span><button type="button" class="pk-tplm-x" id="pk-tplm-x" aria-label="Đóng">✕</button></div>
+        <div class="pk-tplm-body">
+          <div class="pk-tplm-note">Mẫu của bạn ở trạng thái <b>Chờ duyệt</b> (admin đăng nhập ở Cài đặt extension thì dùng được ngay); AI chỉ học sau khi admin duyệt.</div>
+          <div class="pk-tplm-grid">
+            <label class="pk-tplm-f"><span>Viết tắt (phím tắt, 1 từ)</span><input type="text" id="pk-tplm-abbr" placeholder="vd: vongngocbich" autocomplete="off" /></label>
+            <label class="pk-tplm-f"><span>Tiêu đề mẫu</span><input type="text" id="pk-tplm-title" placeholder="Bỏ trống = tự đặt theo sản phẩm + tình huống" autocomplete="off" /></label>
+            <label class="pk-tplm-f"><span>Nhóm sản phẩm</span><input type="text" id="pk-tplm-nhom" list="pk-tplm-nhom-dl" placeholder="Chọn từ bảng giá hoặc gõ" autocomplete="off" /></label>
+            <label class="pk-tplm-f"><span>Tên sản phẩm (cách nhau dấu phẩy)</span><input type="text" id="pk-tplm-product" list="pk-tplm-prod-dl" placeholder="VD: Nhẫn vàng, Lắc tay" autocomplete="off" /></label>
+            <label class="pk-tplm-f"><span>Tình huống</span><input type="text" id="pk-tplm-topic" placeholder="VD: Khách hỏi giá" autocomplete="off" /></label>
+            <label class="pk-tplm-f"><span>Tag (cách nhau dấu phẩy)</span><input type="text" id="pk-tplm-tags" placeholder="VD: chào hỏi, bảo hành" autocomplete="off" /></label>
+          </div>
+          <datalist id="pk-tplm-nhom-dl"></datalist><datalist id="pk-tplm-prod-dl"></datalist>
+          <div id="pk-tplm-hint" class="pk-tplm-hint"></div>
+          <div id="pk-tplm-blocks"></div>
+          <button type="button" class="pk-tplm-dashed" id="pk-tplm-addblk">＋ Thêm nội dung</button>
+          <div id="pk-tplm-err" class="pk-tplm-err" role="alert"></div>
         </div>
+        <div class="pk-tplm-foot"><button type="button" class="pk-tplm-btn" id="pk-tplm-cancel">Huỷ</button><button type="button" class="pk-tplm-btn primary" id="pk-tplm-save">Lưu mẫu (chờ duyệt)</button></div>
       </div>`;
-    const $ = (id) => host.querySelector(id);
-    $('#pk-tpl-f-nhom').value = (t && t.nhom && !t.nhomAuto) ? t.nhom : '';   // nhom tu phan loai (server) KHONG dien san: de trong = tiep tuc tu phan loai
-    $('#pk-tpl-f-product').value = t ? (t.product || '') : '';
-    $('#pk-tpl-f-topic').value = t ? (t.topic || '') : '';
-    $('#pk-tpl-f-title').value = t ? t.title : '';
-    $('#pk-tpl-f-content').value = t ? t.content : '';
-    $('#pk-tpl-f-tags').value = t ? (t.tags || '') : '';
-    $('#pk-tpl-f-nhom').focus();
+    document.body.appendChild(ovl);
+    const $ = (id) => ovl.querySelector(id);
+    $('#pk-tplm-nhom').value = (t && t.nhom && !t.nhomAuto) ? t.nhom : '';   // nhom tu phan loai (server) KHONG dien san: de trong = tiep tuc tu phan loai
+    $('#pk-tplm-product').value = t ? (t.product || '') : '';
+    $('#pk-tplm-topic').value = t ? (t.topic || '') : '';
+    $('#pk-tplm-title').value = t ? t.title : '';
+    $('#pk-tplm-tags').value = t ? (t.tags || '') : '';
+    $('#pk-tplm-abbr').value = t ? (t.abbr || '') : '';
+    let blocks = tplBlocks_(t ? t.content : ''); if (!blocks.length) blocks = [''];
+    const collapsed = {}; let dirty = false; let dragFrom = -1;
+    const errBox = (m) => { $('#pk-tplm-err').textContent = m || ''; if (m) $('#pk-tplm-err').scrollIntoView?.({ block: 'nearest' }); };
+    const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 78), 360) + 'px'; };
+    const renderBlocks = () => {
+      const box = $('#pk-tplm-blocks');
+      box.innerHTML = blocks.map((txt, i) => `
+        <div class="pk-tplm-blk${collapsed[i] ? ' is-collapsed' : ''}" data-i="${i}">
+          <div class="pk-tplm-blk-h">
+            <span class="pk-tplm-grip" draggable="true" data-grip="${i}" title="Kéo để đổi thứ tự">⋮⋮</span>
+            <button type="button" class="pk-tplm-chev" data-chev="${i}" title="Thu gọn / mở rộng">${collapsed[i] ? '▸' : '▾'}</button>
+            <span class="pk-tplm-blk-t">Nội dung ${i + 1}${collapsed[i] && txt.trim() ? ' — ' + escapeHtml(txt.trim().split('\n')[0].slice(0, 50)) : ''}</span>
+            ${blocks.length > 1 ? `<button type="button" class="pk-tplm-del" data-del="${i}" title="Xoá nội dung này">🗑</button>` : ''}
+          </div>
+          <div class="pk-tplm-blk-b"><textarea data-ta="${i}" rows="3" placeholder="Nhập nội dung tin nhắn…"></textarea><div class="pk-tplm-cnt" data-cnt="${i}"></div></div>
+        </div>`).join('');
+      box.querySelectorAll('textarea[data-ta]').forEach((ta) => {
+        const i = Number(ta.dataset.ta); ta.value = blocks[i]; grow(ta);
+        const cnt = box.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
+      });
+    };
+    const bx = $('#pk-tplm-blocks');
+    bx.addEventListener('input', (e) => {
+      const ta = e.target.closest && e.target.closest('textarea[data-ta]'); if (!ta) return;
+      const i = Number(ta.dataset.ta); blocks[i] = ta.value; dirty = true; grow(ta); errBox('');
+      const cnt = bx.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
+    });
+    bx.addEventListener('click', (e) => {
+      const c = e.target.closest && e.target.closest('[data-chev]'), d = e.target.closest && e.target.closest('[data-del]');
+      if (c) { const i = Number(c.dataset.chev); collapsed[i] = !collapsed[i]; renderBlocks(); return; }
+      if (d) {
+        const i = Number(d.dataset.del);
+        if (blocks[i].trim() && !confirm('Xoá "Nội dung ' + (i + 1) + '"?')) return;
+        blocks.splice(i, 1); Object.keys(collapsed).forEach((k) => delete collapsed[k]); dirty = true; renderBlocks();
+      }
+    });
+    // Kéo thả đổi thứ tự khối (kéo ⋮⋮)
+    bx.addEventListener('dragstart', (e) => { const g = e.target.closest && e.target.closest('[data-grip]'); if (!g) return; dragFrom = Number(g.dataset.grip); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (_) {} });
+    bx.addEventListener('dragover', (e) => { if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.pk-tplm-blk'); if (!b) return; e.preventDefault(); bx.querySelectorAll('.pk-tplm-blk').forEach((x) => x.classList.toggle('is-over', x === b && Number(b.dataset.i) !== dragFrom)); });
+    bx.addEventListener('drop', (e) => {
+      if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.pk-tplm-blk'); if (!b) return; e.preventDefault();
+      const to = Number(b.dataset.i), from = dragFrom; dragFrom = -1;
+      if (to !== from) { const [m] = blocks.splice(from, 1); blocks.splice(to, 0, m); Object.keys(collapsed).forEach((k) => delete collapsed[k]); dirty = true; }
+      renderBlocks();
+    });
+    bx.addEventListener('dragend', () => { dragFrom = -1; bx.querySelectorAll('.pk-tplm-blk.is-over').forEach((x) => x.classList.remove('is-over')); });
+    $('#pk-tplm-addblk').addEventListener('click', () => { blocks.push(''); dirty = true; renderBlocks(); const ta = bx.querySelector(`textarea[data-ta="${blocks.length - 1}"]`); if (ta) { ta.focus(); ta.scrollIntoView?.({ block: 'nearest' }); } });
+    renderBlocks();
+
+    const close = (force) => {
+      if (!force && dirty && !confirm('Bỏ nội dung đang soạn?')) return;
+      document.removeEventListener('keydown', onKey, true); ovl.remove();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
+    document.addEventListener('keydown', onKey, true); ovl._off = () => document.removeEventListener('keydown', onKey, true);
+    $('#pk-tplm-x').addEventListener('click', () => close(false));
+    $('#pk-tplm-cancel').addEventListener('click', () => close(false));
+    ['#pk-tplm-abbr', '#pk-tplm-title', '#pk-tplm-nhom', '#pk-tplm-product', '#pk-tplm-topic', '#pk-tplm-tags'].forEach((id) => $(id).addEventListener('input', () => { dirty = true; errBox(''); }));
 
     // Goi y nhom / ten SP tu bang gia + tu nhan nhom khi ten SP khop
     const fillLists = () => {
       const items = _imgFlatItems || [];
-      const nhomVal = $('#pk-tpl-f-nhom').value.trim();
+      const nhomVal = $('#pk-tplm-nhom').value.trim();
       const groups = [...new Set(items.map((it) => it.n).filter(Boolean))].sort(_vnSort_);
-      $('#pk-tpl-nhom-dl').innerHTML = groups.map((g) => `<option value="${escapeHtml(g)}"></option>`).join('');
+      $('#pk-tplm-nhom-dl').innerHTML = groups.map((g) => `<option value="${escapeHtml(g)}"></option>`).join('');
       const pool = nhomVal && groups.indexOf(nhomVal) >= 0 ? items.filter((it) => it.n === nhomVal) : items;
       const nm = {}; pool.forEach((it) => _itemNames_(it).forEach((n) => { const f = _fold_(n); if (!nm[f]) nm[f] = n; }));
-      $('#pk-tpl-prod-dl').innerHTML = Object.keys(nm).map((f) => nm[f]).sort(_vnSort_).slice(0, 400).map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
+      $('#pk-tplm-prod-dl').innerHTML = Object.keys(nm).map((f) => nm[f]).sort(_vnSort_).slice(0, 400).map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
     };
     const detectGroup = () => {
       const items = _imgFlatItems || [];
       if (!items.length) return;
-      const toks = $('#pk-tpl-f-product').value.split(/[,;|\n]/).map((x) => _fold_(x)).filter(Boolean);
-      if (!toks.length) { $('#pk-tpl-f-hint').textContent = ''; return; }
+      const toks = $('#pk-tplm-product').value.split(/[,;|\n]/).map((x) => _fold_(x)).filter(Boolean);
+      if (!toks.length) { $('#pk-tplm-hint').textContent = ''; return; }
       const found = new Set(); let matched = 0;
       toks.forEach((tk) => { const g = items.filter((it) => _itemNames_(it).some((n) => _fold_(n) === tk)).map((it) => it.n).filter(Boolean); if (g.length) matched++; g.forEach((x) => found.add(x)); });
       const gs = [...found];
-      const cur = $('#pk-tpl-f-nhom').value.trim();
-      if (gs.length === 1 && !cur) { $('#pk-tpl-f-nhom').value = gs[0]; $('#pk-tpl-f-hint').textContent = '🤖 Đã tự nhận nhóm: ' + gs[0]; }
-      else if (gs.length > 1 && !cur) $('#pk-tpl-f-hint').textContent = '🤖 Sản phẩm thuộc nhiều nhóm (' + gs.slice(0, 3).join(', ') + ') — chọn nhóm ở ô trên nếu muốn.';
-      else if (!matched) $('#pk-tpl-f-hint').textContent = 'Tên này chưa có trong bảng giá — vẫn lưu được, AI sẽ nhận diện theo tên bạn gõ.';
-      else $('#pk-tpl-f-hint').textContent = '';
+      const cur = $('#pk-tplm-nhom').value.trim();
+      if (gs.length === 1 && !cur) { $('#pk-tplm-nhom').value = gs[0]; $('#pk-tplm-hint').textContent = '🤖 Đã tự nhận nhóm: ' + gs[0]; }
+      else if (gs.length > 1 && !cur) $('#pk-tplm-hint').textContent = '🤖 Sản phẩm thuộc nhiều nhóm (' + gs.slice(0, 3).join(', ') + ') — chọn nhóm ở ô trên nếu muốn.';
+      else if (!matched) $('#pk-tplm-hint').textContent = 'Tên này chưa có trong bảng giá — vẫn lưu được, AI sẽ nhận diện theo tên bạn gõ.';
+      else $('#pk-tplm-hint').textContent = '';
     };
-    ensureTplCatalog_(() => { if (!host.contains($('#pk-tpl-f-nhom') || null)) return; fillLists(); detectGroup(); });
-    $('#pk-tpl-f-nhom').addEventListener('input', fillLists);
-    $('#pk-tpl-f-product').addEventListener('input', detectGroup);
-    $('#pk-tpl-f-product').addEventListener('change', detectGroup);
-    $('#pk-tpl-f-cancel').addEventListener('click', () => { host.innerHTML = ''; });
-    $('#pk-tpl-f-save').addEventListener('click', () => {
-      const nhom = $('#pk-tpl-f-nhom').value.trim(), product = $('#pk-tpl-f-product').value.trim(), topic = $('#pk-tpl-f-topic').value.trim();
-      const content = $('#pk-tpl-f-content').value.trim();
-      if (!content) { setStatus('Cần nhập nội dung mẫu câu tư vấn.'); return; }
-      if (!nhom && !product && !topic) { setStatus('Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống để AI biết mẫu này dùng cho đâu.'); return; }
-      const title = $('#pk-tpl-f-title').value.trim() || ((product || nhom || 'Mẫu tư vấn') + (topic ? ' — ' + topic : ''));
-      const btn = $('#pk-tpl-f-save');
+    ensureTplCatalog_(() => { if (!document.body.contains(ovl)) return; fillLists(); detectGroup(); });
+    $('#pk-tplm-nhom').addEventListener('input', fillLists);
+    $('#pk-tplm-product').addEventListener('input', detectGroup);
+    $('#pk-tplm-product').addEventListener('change', detectGroup);
+
+    $('#pk-tplm-save').addEventListener('click', () => {
+      const nhom = $('#pk-tplm-nhom').value.trim(), product = $('#pk-tplm-product').value.trim(), topic = $('#pk-tplm-topic').value.trim();
+      const abbr = $('#pk-tplm-abbr').value.trim();
+      const content = blocksToContent_(blocks);
+      if (!content) { errBox('Cần nhập nội dung ở ít nhất 1 khối "Nội dung".'); return; }
+      if (/\s/.test(abbr)) { errBox('Viết tắt phải là 1 từ, không có khoảng trắng.'); $('#pk-tplm-abbr').focus(); return; }
+      if (!nhom && !product && !topic) { errBox('Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống để AI biết mẫu này dùng cho đâu.'); return; }
+      const title = $('#pk-tplm-title').value.trim() || ((product || nhom || 'Mẫu tư vấn') + (topic ? ' — ' + topic : ''));
+      const btn = $('#pk-tplm-save');
       btn.disabled = true; btn.innerText = 'Đang lưu...';
       safeSendMessage_({ type: 'SAVE_MESSAGE_TEMPLATE', payload: {
-        id: t ? t.id : '', title, content, tags: $('#pk-tpl-f-tags').value.trim(),
-        product, nhom, topic, createdBy: settings.csName || ''
+        id: t ? t.id : '', title, content, tags: $('#pk-tplm-tags').value.trim(),
+        product, nhom, topic, abbr, createdBy: settings.csName || ''
       } }, (resp) => {
         // Server tra status: 'approved' khi admin da dang nhap o Cai dat extension (kem token) -> dung duoc ngay; con lai 'pending' (cho admin duyet).
-        if (resp?.ok) { host.innerHTML = ''; setStatus(resp.data && resp.data.status === 'approved' ? 'Đã lưu mẫu — dùng được ngay (admin không cần duyệt).' : 'Đã lưu mẫu (chờ duyệt) — admin duyệt xong AI mới học và mọi người dùng như mẫu chuẩn.'); loadMsgTemplates_(); }
-        else { btn.disabled = false; btn.innerText = '📨 Lưu mẫu (chờ duyệt)'; setStatus(resp?.error || PK_API_ERR); }
+        if (resp?.ok) { close(true); setStatus(resp.data && resp.data.status === 'approved' ? 'Đã lưu mẫu — dùng được ngay (admin không cần duyệt).' : 'Đã lưu mẫu (chờ duyệt) — admin duyệt xong AI mới học và mọi người dùng như mẫu chuẩn.'); loadMsgTemplates_(); }
+        else { btn.disabled = false; btn.innerText = 'Lưu mẫu (chờ duyệt)'; errBox(resp?.error || PK_API_ERR); }
       });
     });
+    setTimeout(() => { const ta = bx.querySelector('textarea[data-ta="0"]'); if (ta && !t) ta.focus(); else $('#pk-tplm-abbr').focus(); }, 30);
   }
 
   // ── TÌM ẢNH SẢN PHẨM (cột "Link ảnh sản phẩm" trong DANH_MUC) — dùng LẠI y hệt logic thu hẹp
@@ -5117,7 +5195,7 @@
     // 2. Mẫu từ CRM (đã duyệt)
     (_msgTemplates || []).forEach((t) => {
       if (t && t.content && t.status === 'approved') {
-        all.push({ label: t.title || t.id, text: t.content, image: t.image || null, src: 'crm' });
+        all.push({ label: t.title || t.id, text: tplText_(t.content), image: t.image || null, src: 'crm' });
       }
     });
     return all;
