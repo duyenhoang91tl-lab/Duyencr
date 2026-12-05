@@ -1,3 +1,9 @@
+## 2026-12-05 (phiên Claude, lượt 2 — PANCAKE AI: KIỂM TRA HIỂN THỊ CỬA SỔ MẪU TIN BẰNG TRÌNH DUYỆT THẬT; KHÔNG ĐỔI CODE)
+- ĐÃ LÀM: dựng cửa sổ trong Chromium headless (Playwright) với đúng `pancake-content.css`, nạp mẫu giống ảnh Pancake Duyên gửi (khối 1 một đoạn, khối 2 sáu dòng) → không lỗi script/console; desktop rộng 680px cao ~830px (vừa màn 900), màn hẹp 420px rộng 388px vẫn vừa; khối nhiều dòng hiện đúng 6 dòng; kéo/thu gọn/xoá/thêm đã có test jsdom (`tools/test-pk-tpl-modal.js`).
+- CHƯA GIỐNG Pancake chính (cố ý): chưa có hàng biểu tượng trong khối (🖼 📎 sticker 👕 { }), chưa có hình thu nhỏ ảnh / file audio / "＋ Thêm yêu cầu địa chỉ". Phần trên có thêm 6 ô thông tin mẫu (Viết tắt, Tiêu đề, Nhóm, Tên SP, Tình huống, Tag) mà Pancake chính không có.
+- VÌ SAO CHƯA LÀM BƯỚC 2: (1) extension KHÔNG dùng ảnh của mẫu khi chèn vào chat (chỉ chèn chữ) → thêm nút upload ảnh bây giờ lưu được nhưng không có tác dụng ở Pancake; muốn có tác dụng phải làm thêm "đính ảnh vào ô chat Pancake" (rủi ro cao, phụ thuộc DOM Pancake). (2) Backend `images` là cho CẢ mẫu (≤4 URL), không theo từng khối; `uploadTemplateImage` cần token đăng nhập hoặc khoá extension (extension chưa gửi `ek`). (3) File/audio/sticker/địa chỉ/biến: GAS chưa có chỗ lưu.
+- ➡️ VIỆC KẾ TIẾP: chờ Duyên chốt ưu tiên bước 2: (a) ảnh trong mẫu + tự đính ảnh khi chèn vào chat, (b) file/audio, (c) yêu cầu địa chỉ, (d) chỉ cần giống bố cục (thêm hàng biểu tượng làm "sắp có"?). Và Duyên so cửa sổ thật (reload extension 2026.12.05.3) báo chỗ chưa giống.
+
 ## 2026-12-05 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 3/3: NGUỒN ĐƠN 3 LỚP) — XONG code (chỉ web, Ctrl+F5; không đổi GAS) → HOÀN TẤT 6 PHẦN
 - DUYÊN: phần Nguồn đơn phải có của cả công ty, của riêng team KD, của team nhỏ.
 - NGUYÊN NHÂN GỐC thiếu: `d.byNguon` do GAS cộng theo MỌI đơn (không phân biệt người bán) nên chỉ có số cả công ty.
