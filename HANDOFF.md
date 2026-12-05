@@ -1,3 +1,8 @@
+## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
+- DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
+- ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên thử trên iPhone (xoá icon màn hình chính rồi thêm lại để lấy bản mới); nếu cần: thêm tick "đã thêm" từng mục, hoặc xuất file danh sách; mục có {tên}/nhiều nội dung/hình vẫn chỉ dùng được qua Chép/Chia sẻ.
+
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
