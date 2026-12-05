@@ -3,7 +3,8 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I7 `store/legal/de.html` (Deutsch: DSGVO Art.6, Aufsichtsbehörde/BfDI, Produkthaftungsgesetz; khớp cấu trúc EN, chk.py OK). Lưu ý: nếu chủ app ở Đức/Áo/Thụy Sĩ cần thêm Impressum (§5 DDG) — chưa làm vì chưa biết nước của nhà phát triển.
-- ⏭ I8 `store/legal/ja.html` (日本語: APPI, 個人情報保護委員会) → id
+- ✅ I8 `store/legal/ja.html` (日本語: APPI 開示/訂正/利用停止/消去, 個人情報保護委員会, 第三者提供・外国移転なし; khớp cấu trúc EN, chk.py OK).
+- ⏭ I9 `store/legal/id.html` (Bahasa Indonesia: UU PDP No.27/2022) → rồi chuyển sang giao diện app (I10: chuỗi UI ra strings.xml + dịch 8 ngôn ngữ)
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
 - DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
