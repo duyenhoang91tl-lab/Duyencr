@@ -1635,6 +1635,48 @@ function _srKdKpiHtml_(d, dKd, kdRows){
     _srCloseRateKpiCard_(dKd) +
     '<div class="kpi-card"><div class="kpi-val">' + _srMoney(cod) + '</div><div class="kpi-label">COD Phòng KD</div></div></div>';
 }
+// ── Báo cáo B phần 6, BƯỚC 3 (Duyên 05/12/2026): "Theo Nguồn đơn" tách 3 lớp — cả công ty (bảng sẵn có ở trên) / riêng Phòng KD / từng team nhỏ.
+// Tính ở trình duyệt từ d.orders: mỗi đơn chia theo _srOrderShares_(o,'adj') (CÙNG cách chia với bảng Theo Sale nên tổng khớp);
+// chỉ cộng phần của người trong tập `set` (tên đã bỏ dấu, chữ thường); SỐ ĐƠN đếm 1 lần/đơn dù nhiều người cùng tập chung đơn.
+function _srNguonByScope_(orders, set){
+  var map = {}, list = [];
+  (orders || []).forEach(function(o){
+    var nm = o.nguonDon || '(chưa có nguồn)', hit = false, gt = 0, cd = 0;
+    _srOrderShares_(o, 'adj').forEach(function(x){ if (set[_srTeamFold_(x.name)]){ hit = true; gt += x.giaTri; cd += x.cod; } });
+    if (!hit) return;
+    var r = map[nm] || (map[nm] = { name: nm, orders: 0, giaTri: 0, cod: 0 });
+    if (list.indexOf(r) === -1) list.push(r);
+    r.orders += 1; r.giaTri += gt; r.cod += cd;
+  });
+  list.sort(function(a, b){ return b.giaTri - a.giaTri; });
+  list.forEach(function(r){ r.trungBinhDon = r.orders ? Math.round(r.giaTri / r.orders) : 0; });
+  return list;
+}
+function _srNguonScopeBlockHtml_(title, color, rows, view){
+  var h = '<div style="flex:1 1 440px;min-width:0"><div style="font-weight:700;font-size:14px;color:'+color+';margin-bottom:6px">'+title+'</div>';
+  if (!rows.length) return h + '<div class="sr-empty">Không có đơn nào trong bộ lọc này.</div></div>';
+  if (view === 'table'){
+    var o = rows.reduce(function(a, r){ return a + r.orders; }, 0), g = rows.reduce(function(a, r){ return a + r.giaTri; }, 0), c = rows.reduce(function(a, r){ return a + r.cod; }, 0);
+    h += '<table class="dash-table"><thead><tr><th>Nguồn đơn</th><th class="r">Số đơn</th><th class="r"><b>Giá trị sau giảm giá</b></th><th class="r">TB/đơn</th><th class="r">COD</th></tr></thead><tbody>';
+    rows.forEach(function(r){ h += '<tr><td>'+esc(r.name)+'</td><td class="r">'+fmt(r.orders)+'</td><td class="r"><b>'+_srMoney(r.giaTri)+'</b></td><td class="r">'+_srMoney(r.trungBinhDon)+'</td><td class="r">'+_srMoney(r.cod)+'</td></tr>'; });
+    h += _srTotalRowHtml_(['Tổng', fmt(o), '<b>'+_srMoney(g)+'</b>', _srMoney(o ? Math.round(g / o) : 0), _srMoney(c)]) + '</tbody></table>';
+  } else h += _srChartSvg(rows, 'name', 'giaTri', view, true, 'orders');
+  return h + '</div>';
+}
+function _srNguonScopesHtml_(d, kdRows){
+  var orders = d && d.orders;
+  var h = '<div class="dash-section-title" style="margin-top:18px">Nguồn đơn theo phạm vi <span class="sr-sub">(cùng cách chia đơn với bảng Theo Sale · cả công ty ở bảng trên · Phòng KD = Online + Văn phòng + Thử việc · team Thủy/Huyền lấy từ Quản lý Team)</span></div>';
+  if (!orders || !orders.length) return h + '<div class="sr-empty sr-empty-lg">Chưa có dữ liệu đơn chi tiết để tách theo phạm vi.</div>';
+  var view = _srState.bNguonView, blocks = [], kdSet = {};
+  (kdRows || []).forEach(function(r){ kdSet[_srTeamFold_(r.name)] = 1; });
+  blocks.push(_srNguonScopeBlockHtml_('🏬 Riêng Phòng Kinh doanh', '#6d28d9', _srNguonByScope_(orders, kdSet), view));
+  _SR_TEAMVIEW_DEFS_.forEach(function(def){
+    var t = _srTeamFind_(typeof teams !== 'undefined' ? teams : [], def.key);
+    blocks.push(_srNguonScopeBlockHtml_(esc(def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(def.sub)+'</span>', def.color,
+      t ? _srNguonByScope_(orders, _srTeamNameSet_(t)) : [], view));
+  });
+  return h + '<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">' + blocks.join('') + '</div>';
+}
 // Đổi ô "Xem nhanh": chỉ vẽ lại (không tải lại dữ liệu) rồi cuộn về đúng khối team để không bị nhảy chỗ
 function _srTeamQuickToggle_(on){
   _srState.bTeamQuick = !!on;
@@ -1791,6 +1833,7 @@ function _srRenderB(d){
         '<div class="sr-col-lg">'+nguonHtmlB_+'</div>'+
         '<div class="sr-col-md">'+nguonCloseHtmlB_+'</div>'+
         '</div>';
+      html += _srNguonScopesHtml_(d, kdRows_);
   
   html += _srSecBanner_('7','📦 Báo cáo sản phẩm','');
       // Báo cáo sản phẩm: mặc định top 10 bán chạy, ẩn cột Mã, 👁 cài đặt — xem khối BPRD-CFG phía trên (Duyên yêu cầu 2026-10-23).

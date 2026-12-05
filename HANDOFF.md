@@ -5,6 +5,13 @@
 - ➡️ DUYÊN LÀM: Ctrl+F5 → mở 🐱 Trợ lý AI → bấm 📦 Tồn kho → gõ mã/tên sản phẩm → gửi. Nếu kết quả "chưa xác định được mặt hàng" hoặc sai kho, gửi mình đúng câu đã gõ + ảnh kết quả để dò `_tkAiLookup_` (GAS gas/24_TonKho.gs).
 - VIỆC KẾ TIẾP (không đổi): Báo cáo B bước 3/3 — phần 6 Nguồn đơn tách cty / PKD / team nhỏ.
 
+## 2026-12-05 đêm (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 3/3: NGUỒN ĐƠN TÁCH 3 LỚP) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
+- DUYÊN: "tiếp handoff" → làm việc kế tiếp đã ghi: phần 6 Theo Nguồn đơn tách cả công ty / riêng PKD / từng team nhỏ.
+- ✅ js/11: `_srNguonByScope_(orders, set)` (chia đơn bằng `_srOrderShares_(o,'adj')` — CÙNG cách chia bảng Theo Sale; số đơn đếm 1 lần/đơn dù nhiều người cùng tập chung đơn; tên so khớp bỏ dấu/hoa thường), `_srNguonScopeBlockHtml_`, `_srNguonScopesHtml_`: dưới bảng Nguồn đơn sẵn có (= cả công ty) thêm 3 khối: Riêng Phòng KD (tập `kdRows_`), Team Thủy, Team Huyền (`_srTeamNameSet_`). Bảng có dòng Tổng (`_srTotalRowHtml_`) hoặc biểu đồ (`_srChartSvg`) theo nút bảng/biểu đồ của Theo Nguồn đơn. 🧪 `tools/test-b-nguon-scope.js` (2 mutation bắt được). index.html js/11 ?v=20261205z.
+- Test báo cáo B khác vẫn như cũ (test-b-chia-quay-toggle, test-report-bd-frame, test-b-export-sale-ui, test-report-b-export đỏ SẴN từ trước, trượt cả khi bỏ thay đổi này).
+- ➡️ DUYÊN LÀM: Ctrl+F5 → Báo cáo B → kéo tới phần 6, xem 3 khối dưới "Theo Nguồn đơn"; đối chiếu tổng Phòng KD với mục 2. Team Thủy/Huyền chỉ hiện số khi đã tạo 2 team trong Quản lý Team (tên có chữ Thủy/Huyền). Chưa chạy trên dữ liệu thật.
+- VIỆC KẾ TIẾP: xong 3/3 của "chia 6 phần". Còn: cột MKT theo Page (cần bảng Page↔MKT từ Duyên); tuỳ chọn sửa 4 test đỏ cũ nói trên.
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
 - Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
 - VIỆC KẾ TIẾP: Duyên duyệt tên shortcut (sheet doi_chieu ở file bước 1) rồi nhập vào Pancake.
