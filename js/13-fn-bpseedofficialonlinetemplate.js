@@ -1090,7 +1090,7 @@ function _srbSubCfg_(){
     c.extra += '<button class="btn sm" title="Xem lại cả team (bỏ hết lựa chọn riêng)" onclick="_srState.'+f+'=_srState.leaderTeamOptions.slice();_srState.'+z+'=false;_srApply()">🔄 Cả team</button>';
   }
   if (sub === 'L' && admin) c.extra += '<span class="srb-pct">Tỷ lệ chia <input id="sr-l-pct" type="number" min="1" max="100" step="0.5" value="'+esc((_srState.dataL && _srState.dataL.sharePct) || 30)+'">%<button class="btn sm" onclick="_srLSavePct_()">Lưu</button></span>';
-  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srState.bChiaQuay=this.checked;_srApply()"> 🏪 Chia quầy</label>';
+  if (sub === 'B') c.extra += '<label class="srb-chiaquay" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap" title="Tích: cộng thêm doanh thu chia quầy/cửa hàng (Sale 30%, Báo cáo L) vào từng Sale/Team. Không tích: chỉ tính đơn Pos như bình thường. Đang lọc Nguồn/Marketer/Sản phẩm/CS… thì không cộng."><input type="checkbox" id="sr-b-chiaquay"'+(_srState.bChiaQuay?' checked':'')+' onchange="_srChiaQuaySet_(this.checked)"> 🏪 Chia quầy</label>';
     // (2026-12-04) Ô "👥 Xem theo team" đã bỏ: Báo cáo B chia 6 phần, phần 3 (team nhỏ Thủy/Huyền) luôn hiện.
   if (sub === 'H') c.dateAfter = ';_srApply()';
   if (sub === 'I') c.dateAfter = ';renderSalesReportTab()';

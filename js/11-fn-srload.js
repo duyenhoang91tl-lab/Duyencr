@@ -61,7 +61,7 @@ async function _srLoadInner_(useCache){
     var _lastErrB = _srState.lastFetchError;   // loi cua chinh B (request store chay song song cung ghi lastFetchError nen chup lai ngay khi B xong)
     var dStoreB = await _pStoreB;
     if (dStoreB && dStoreB.ok !== false && !dStoreB.error) _srState.dataBStore = dStoreB;
-    else if (_wantStoreB && typeof toast === 'function') toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im
+    else if (_wantStoreB && typeof toast === 'function' && typeof _srChiaQuayPrefIsExplicit_ === 'function' && _srChiaQuayPrefIsExplicit_()) toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im. Mặc định bật (chưa từng tự bấm) mà không tải được (vd tài khoản không có quyền Báo cáo L) thì KHÔNG toast mỗi lần vào.
     _srState.lastFetchError = _srState.dataB ? '' : _lastErrB;   // B co du lieu thi khong hien loi cua store; B hong thi giu dung loi cua B
   } else if (_srState.sub === 'C') {
     // C tính theo Pos = tính 2 kỳ (mỗi kỳ chạy Báo cáo B, chậm): bắn 2 request SONG SONG để backend tính + cache từng kỳ, rồi mới lấy kết quả (1 request nối tiếp 2 kỳ vượt 55s → treo "Đang tải").
