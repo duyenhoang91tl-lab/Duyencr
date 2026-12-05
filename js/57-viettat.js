@@ -491,7 +491,7 @@ function vtRenderDraftImgs() {
   _vtOptRenumber();
   var c = document.getElementById('vt-f-imgcount'); if (c) c.textContent = _vtDraftImgs.length ? ('(' + _vtDraftImgs.length + '/' + _VT_MAX_IMGS + ' ảnh)') : '';
 }
-// 🖼 ở thẻ nội dung: mở màn chọn ảnh TOÀN MÀN HÌNH (js/108); chưa nạp được file đó thì mở chọn ảnh từ máy như cũ.
+// 🖼 ở thẻ nội dung: mở màn chọn ảnh TOÀN MÀN HÌNH (IMGPICK, js/48); chưa nạp được file đó thì mở chọn ảnh từ máy như cũ.
 function vtPickImages() {
   var local = function () { var f = document.getElementById('vt-f-files'); if (f) f.click(); };
   if (typeof IMGPICK === 'undefined') { local(); return; }

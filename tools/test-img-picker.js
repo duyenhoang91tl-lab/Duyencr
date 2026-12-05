@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Test: man chon anh toan man hinh (js/108). Chay: NODE_PATH=<noi co jsdom> node tools/test-img-picker.js
+// Test: man chon anh toan man hinh (IMGPICK trong js/48). Chay: NODE_PATH=<noi co jsdom> node tools/test-img-picker.js
 const fs = require('fs'), path = require('path');
 let JSDOM; try { ({ JSDOM } = require('jsdom')); } catch (e) { console.log('SKIP: can jsdom'); process.exit(0); }
-const code = fs.readFileSync(path.join(__dirname, '..', 'js', '108-img-picker.js'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'js', '48-fn-medialib.js'), 'utf8');
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const sleep = () => new Promise((r) => setTimeout(r, 15));
 const img = (c, size) => ({ fileId: c.repeat(20), name: c + '.jpg', size: size || 1000 });

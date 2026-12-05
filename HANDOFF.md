@@ -1,9 +1,10 @@
 ## 2026-12-05 (phiên Claude — CHỌN ẢNH TOÀN MÀN HÌNH cho viết tắt + thư viện) — ĐANG LÀM
 - DUYÊN YÊU CẦU: thêm ảnh ở viết tắt / nội dung làm như màn Pancake, chọn ảnh hiện full màn hình.
 - Phiên khác đã push khung thẻ "Nội dung n" (433a1f50) trong lúc phiên này làm → KHÔNG làm trùng; đã revert commit "ảnh riêng từng nội dung" (ee465320) của phiên này, cấu trúc lưu giữ nguyên.
-- ✅ B1 `js/108-img-picker.js` (IMGPICK.open: Drive ảnh sản phẩm + Thư viện, chọn nhiều, khoá ảnh >3MB). Test `tools/test-img-picker.js`.
+- ✅ B1 `IMGPICK` trong `js/48-fn-medialib.js` (IMGPICK.open: Drive ảnh sản phẩm + Thư viện, chọn nhiều, khoá ảnh >3MB). Test `tools/test-img-picker.js`.
 - ✅ B2 `js/57-viettat.js` (`vtPickImages`: nút 🖼 mở IMGPICK, ảnh thu nhỏ hiện dưới thẻ cuối). Test `tools/test-viettat-pickimg.js`.
-- ⏭ B3 `index.html` nạp js/108 → B4 `css/10-medialib.css` (hộp chọn thư viện full màn hình).
+- ✅ B3 `index.html` bump js/48, js/57 (gộp IMGPICK vào js/48 vì vượt ngân sách scriptTags 146).
+- ⏭ B4 `css/10-medialib.css` (hộp chọn thư viện full màn hình).
 
 ## 2026-12-05 (phiên Claude — B: "CHIA QUẦY" MẶC ĐỊNH BẬT + NHỚ LỰA CHỌN; ĐANG ĐIỀU TRA "TỔNG KẾT CẢ CÔNG TY")
 - DUYÊN YÊU CẦU: (1) mục 1 "Tổng kết cả công ty" của Báo cáo B phải đủ doanh thu TẤT CẢ phòng ban, không chỉ sale; (2) số liệu mặc định là đã chia với cửa hàng, cần thì tích tắt; lưu theo lịch sử: lần trước tắt thì lần sau mặc định tắt, lần trước bật thì lần sau mặc định bật.
