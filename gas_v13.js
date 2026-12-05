@@ -22149,8 +22149,19 @@ function _tkLinkAutoTrigger_(khoId) {   // cai trigger; loi -> danh dau de lan s
   _khoWithLock_(function () { var c = _tkLinkCfgAll_()[khoId]; if (c) { c.needTrigger = !!err; _tkLinkCfgSet_(khoId, c); } return null; });
   return err;
 }
+// Kho sản xuất chưa có nhóm → đặt 'Kho Online / Kho Sản xuất' (để điều phối đơn Online lấy được hàng ở đây). Đã có nhóm (admin tự chọn) thì KHÔNG đụng.
+function _tkLinkAutoGroup_(kho) {
+  if (!kho || kho.group) return;
+  try { _khoWithLock_(function () {
+    var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow(); if (last < 2) return null;
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === kho.id) { var rg = sh.getRange(i + 2, 9, 1, 2), cur = rg.getValues()[0]; if (!cur[0]) rg.setValues([['online', cur[1] || 'sanxuat']]); break; }
+    return null;
+  }); } catch (e) {}
+}
 function _tkLinkAuto_() {
   var kho = _tkLinkAutoKho_(), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
+  _tkLinkAutoGroup_(kho);
   if (kho && !kho.active) return { ok: true, changed: false };
   if (cfg && cfg.fileId) { if (cfg.auto && cfg.needTrigger) _tkLinkAutoTrigger_(kho.id); return { ok: true, changed: false }; }
   var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(TKLINK_AUTO_CACHE_); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(TKLINK_AUTO_CACHE_, '1', 120); } catch (e0) {}
@@ -22161,7 +22172,7 @@ function _tkLinkAuto_() {
   var made = _khoWithLock_(function () {
     kho = _tkLinkAutoKho_(); if (kho) return null;
     var sh = getSheet_(SH_KHO, KHO_HEADERS), id = _khoNewId_('K');
-    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_]]);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_, 'online', 'sanxuat']]);   // đủ KHO_HEADERS.length cột (thiếu cột → setValues lỗi lệch kích thước)
     kho = _tkLinkAutoKho_(); return null;
   });
   if (made || !kho || !kho.active) return fail('Hệ thống bận, thử lại sau.');
@@ -22180,7 +22191,7 @@ function tonKhoLinkAuto_(data) { var a = _khoAuth_(data); if (a.err) return a.er
 var TKAI_MAX_ = 15;
 var TKAI_WEAK_ = { charm: 1, hat: 1, vong: 1, tay: 1, co: 1, trang: 1, suc: 1, mat: 1, da: 1, mau: 1, size: 1, so: 1, day: 1, ngoc: 1, la: 1 };
 var TKAI_SKIP_ = { con: 1, hang: 1, khong: 1, ko: 1, k: 1, shop: 1, chi: 1, em: 1, anh: 1, a: 1, nhe: 1, vay: 1, oi: 1, cho: 1, minh: 1, hoi: 1, bao: 1, nhieu: 1, san: 1, het: 1, ton: 1, kho: 1, check: 1, kiem: 1, tra: 1, gia: 1 };
-var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat'];
+var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat', 'nhan'];
 var TKAI_STRONG_ = { ruby: 1, saphia: 1, citrin: 1, opal: 1, moon: 1, aqua: 1, jade: 1, diopside: 1, tour: 1 };
 var TKAI_ALIAS_ = { sapphire: 'saphia', sapphia: 'saphia', rubi: 'ruby', citrine: 'citrin' };
 function _tkAiWords_(s) {
@@ -22189,7 +22200,7 @@ function _tkAiWords_(s) {
 }
 function _tkAiIntent_(line) {
   var raw = String(line || '').normalize('NFC').toLowerCase(), t = _tkLinkNorm_(line);
-  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho)([^a-z]|$)/.test(t)) return true;
+  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho|size nao|mau nao|loai nao|may size|may mau|nhung size|nhung mau|cac size|cac mau|co size|co mau|con nhung|con cac|hien co|con loai|con da)([^a-z]|$)/.test(t)) return true;   // kể cả hỏi tự nhiên: 'nhẫn tỳ hưu thiên lộc còn những size nào'
   return /còn[^.?!\n]{0,60}[\s](không|ko|k|hok|hông|chưa|hả)([^a-zà-ỹ]|$)/.test(raw);
 }
 // Tach phan "cau hoi" khoi prompt cua web / extension -> { lines (do mat hang), ask (do y hoi ton: bo dong cua CS) }.
@@ -22247,6 +22258,13 @@ function _tkAiMatch_(lines, items) {
       var same = hits.filter(function (h) { return (' ' + h.name + ' ').indexOf(' ' + k + ' ') >= 0; });
       if (same.length) hits = same;
     });
+    // Khách nói rõ ĐÁ (aqua, ruby, moon...) → chỉ lấy món có đúng đá đó; không có thì báo KHÔNG có (không đưa món khác đá để khách tưởng còn).
+    var stones = Object.keys(TKAI_STRONG_).filter(function (st) { return (' ' + plainLine + ' ').indexOf(' ' + st + ' ') >= 0; });
+    if (stones.length && hits.length) {
+      var withStone = hits.filter(function (h) { return stones.every(function (st) { return (' ' + h.name + ' ').indexOf(' ' + st + ' ') >= 0; }); });
+      if (!withStone.length) { picked.miss = picked.miss || { stones: stones, near: hits.map(function (h) { return h.it; }) }; return; }
+      hits = withStone;
+    }
     ['strong', 'num'].forEach(function (key) {
       var top = hits.reduce(function (m, h) { return Math.max(m, h[key]); }, 0);
       hits = hits.filter(function (h) { return h[key] === top; });
@@ -22271,7 +22289,7 @@ function _tkAiLookup_(userMsg) {
   if (!items.length) return null;
   var found = _tkAiMatch_(seg.lines, items);
   if (!ask && !found.length) return null;
-  return { ask: ask, items: found };
+  return { ask: ask, items: found, miss: found.miss || null };
 }
 function _tkAiStaffLines_(r) {
   var out = r.items.slice(0, TKAI_MAX_).map(function (it) {
@@ -22283,6 +22301,7 @@ function _tkAiStaffLines_(r) {
 // Khoi noi them vao prompt he thong. staff = true: kem so luong.
 function _tkAiBlock_(userMsg, staff) {
   var r = _tkAiLookup_(userMsg); if (!r) return '';
+  if (r.miss && !r.items.length) return '\n\nTỒN KHO (số liệu thật): KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + ' cho loại khách hỏi. ' + (staff ? 'Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near }) : 'Nói thật là mẫu đá đó hiện không có, gợi ý các đá khác cùng loại: ' + r.miss.near.slice(0, 6).map(function (it) { return it.name || it.code; }).join('; ') + '. KHÔNG nêu số lượng, KHÔNG nêu mã hàng.');
   if (!r.items.length) return '\n\nTỒN KHO: CHƯA xác định được mặt hàng nào trong dữ liệu kho. Nếu câu hỏi là về còn hàng / hết hàng: TUYỆT ĐỐI KHÔNG tự khẳng định còn hay hết; ' +
     (staff ? 'nói rõ chưa tìm thấy và đề nghị gõ mã hàng hoặc tên đầy đủ.' : 'hỏi lại khách mẫu / chất liệu / size, hoặc hẹn kiểm tra rồi báo lại.');
   if (staff) return '\n\nTỒN KHO (số liệu thật của hệ thống, được dùng để trả lời; chỉ dùng đúng các số này):\n' + _tkAiStaffLines_(r);
@@ -22294,7 +22313,14 @@ function _tkAiBlock_(userMsg, staff) {
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
 function _tkAiAnswer_(q) {
   var r = _tkAiLookup_(q); if (!r) return '';
-  return r.items.length ? '📦 Tồn kho:\n' + _tkAiStaffLines_(r) : '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
+  if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
+  if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
+    var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };
+    out += '\n✅ Còn hàng (' + has.length + '): ' + (has.map(function (it) { return nm(it) + ' (' + it.total + ')'; }).join('; ') || 'không có') + '\n❌ Hết hàng (' + none.length + '): ' + (none.map(nm).join('; ') || 'không có');
+  }
+  return out;
 }
 function _tkAiStripIntent_(q) {   // bo cum hoi ton de tra gia khong bi nhieu
   var s = String(q || '').normalize('NFC').replace(/(còn hàng|còn không|còn ko|hết hàng|tồn kho|còn bao nhiêu|có sẵn|còn sẵn|check kho|check tồn|con hang|ton kho|còn|không\s*\??$)/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -27781,7 +27807,14 @@ function crmOrderDoGet_(action, p) {
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
     page.forEach(function (o) { o.handoffs = _crmHandoffOf_(o.orderId, hand); });
+    var khoAs = _crmKhoAssignRead_(), khoAll = khoAs.length ? readKho_() : [], khoBy = {}; khoAll.forEach(function (k) { khoBy[k.id] = k; });
+    page.forEach(function (o) {   // Kho xuất hàng của đơn Online + người này có chuyển kho được không (nhân sự kho đang giữ / admin)
+      var cur = khoAs.filter(function (r) { return r.orderId === o.orderId && r.status === 'dang_xu_ly'; });
+      if (!cur.length || String(o.status) === 'Hủy' || String(o.status) === 'Hoàn') return;   // đơn đã hủy/hoàn: kho đã được trả, không còn gì để chuyển
+      o.khoAssign = cur.map(function (r) { return { khoId: r.khoId, khoName: r.khoName, lines: r.lines, note: r.note, can: _roleBase_(a.user.role) === 'admin' || !!_khoLevel_(a.user, khoBy[r.khoId]) }; });
+    });
     var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers), flow: _crmFlow_() };
+    if (khoAs.length) res.khoOnline = khoAll.filter(function (k) { return k.active && k.group === 'online'; }).map(function (k) { return { id: k.id, name: k.name }; });
     if (isAp) {
       var sd = readSaleDepts_();
       res.depts = readDeptList_().map(function (x) { return { key: x.key, label: x.label, count: _kenhDeptUsers_(x.key, users, sd).length }; });

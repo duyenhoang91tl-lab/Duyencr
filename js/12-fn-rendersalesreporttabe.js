@@ -1038,13 +1038,14 @@ function _srGSheet_(rows){
   Object.keys(ws).forEach(function(k){ if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0'; });
   return ws;
 }
-function _srGExportXlsx_(){
-  var d = _srState.dataG;
+function _srEExportXlsx_(){ _srGExportXlsx_(_srState.dataE, _srState.eDateFrom, _srState.eDateTo, _srState.eSale); }   // Báo cáo E: cùng file Excel 3 sheet như G (Duyên 04/12/2026)
+function _srGExportXlsx_(dataIn, fromIn, toIn, saleIn){
+  var d = dataIn || _srState.dataG;
   if (!d || !d.orders){ toast('Chưa có dữ liệu — bấm "Lọc" trước.'); return; }
   if (typeof XLSX === 'undefined'){ toast('Chưa tải được thư viện Excel — kiểm tra mạng rồi thử lại.'); return; }
   var x = _srGBuildExport_(d), g = x.groups;
-  var from = _srState.gDateFrom || '', to = _srState.gDateTo || '';
-  var sel = (_srState.gSale || []);
+  var from = (dataIn ? fromIn : _srState.gDateFrom) || '', to = (dataIn ? toIn : _srState.gDateTo) || '';
+  var sel = (dataIn ? saleIn : _srState.gSale) || [];
   var head = [
     ['BÁO CÁO THƯỞNG SALE — ĐỐI CHIẾU THEO POS'],
     ['Kỳ báo cáo', (from || 'từ đầu') + ' → ' + (to || 'đến nay')],
@@ -1470,7 +1471,8 @@ function _renderBonusProgramsModal(){
     var html = '<button class="btn sm" onclick="_bpEditingId=\'new\';_bpDraft=_bpNewProgram();_renderBonusProgramsModal()">+ Thêm chương trình</button> '+
       '<button class="btn sm" onclick="_bpSyncKtStandard_()" title="Soát toàn bộ CT hiện có với 2 bảng kế toán (Thưởng online = chính thức, Thưởng offline = thử việc): sửa mức/đối tượng/sản phẩm Tourmaline cho đúng, thêm CT còn thiếu, xoá bản sao trùng.">🔄 Đồng bộ theo bảng KT</button> '+
       '<button class="btn sm secondary" onclick="_bpSeedProbationTemplate_()" title="Thêm CT thử việc còn thiếu theo bảng Thưởng offline của KT (không tạo trùng) — giống nút 🔄 Đồng bộ">🎁 Tạo mẫu: Thưởng Sale thử việc</button> '+
-      '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Thêm CT chính thức còn thiếu theo bảng Thưởng online của KT (không tạo trùng) — giống nút 🔄 Đồng bộ">🎁 Tạo mẫu: Thưởng Sale chính thức</button>';
+      '<button class="btn sm secondary" onclick="_bpSeedOfficialOnlineTemplate_()" title="Thêm CT chính thức còn thiếu theo bảng Thưởng online của KT (không tạo trùng) — giống nút 🔄 Đồng bộ">🎁 Tạo mẫu: Thưởng Sale chính thức</button> '+
+      '<button class="btn sm secondary" onclick="_bpSeedCskhDuyen_()" title="Thêm 7 bậc thưởng riêng cho đơn nguồn CSKH Duyên theo giá trị đơn (950k→50k … ≥25tr→300k). Chạy lại không tạo trùng.">🎁 Tạo mẫu: Thưởng nguồn CSKH Duyên</button>';
     html += '<table class="dash-table" style="margin-top:10px"><thead><tr><th>Chương trình</th><th>Từ — đến</th><th>Đối tượng</th><th>Cơ chế</th><th></th></tr></thead><tbody>';
     BONUS_PROGRAMS.forEach(function(p){
       var aud = (p.audience && p.audience.online && p.audience.offline) ? 'Cả 2' : ((p.audience && p.audience.online) ? 'Online' : ((p.audience && p.audience.offline) ? 'Offline' : ((p.audience && p.audience.probation) ? 'Thử việc' : 'Tất cả'))); if (p.audience && p.audience.probation && (p.audience.online || p.audience.offline)) aud += ' + Thử việc';
