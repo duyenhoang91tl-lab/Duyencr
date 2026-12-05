@@ -8,7 +8,8 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I4 `store/legal/es.html` (Español, dùng cho Tây Ban Nha + Mỹ Latinh; thêm AEPD; khớp cấu trúc EN, chk.py OK).
-- ⏭ I5 `store/legal/pt-BR.html` (Português Brasil, nhấn LGPD/ANPD) → fr → de → ja → id
+- ✅ I5 `store/legal/pt-BR.html` (Português Brasil: LGPD art.7º/18, ANPD, encarregado, CDC; khớp cấu trúc EN, chk.py OK).
+- ⏭ I6 `store/legal/fr.html` (Français, nêu CNIL/Québec Loi 25) → de → ja → id
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT ĐIỆN THOẠI: LÀM NỐT sửa mục / ghi âm / ảnh Drive+Thư viện)
 - ✅ A `viettat.html`: nút "✏ Sửa" trên bảng chọn của mục RIÊNG (tải bản mới nhất trước khi sửa; giữ ảnh + ghi âm).
