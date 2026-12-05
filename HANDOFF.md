@@ -7,6 +7,11 @@
 - ✅ I9 `store/legal/id.html` (Bahasa Indonesia: UU PDP 27/2022, UU Perlindungan Konsumen). XONG bộ trang pháp lý 8 ngôn ngữ (en, vi, es, pt-BR, fr, de, ja, id): đều 4 phần (Chính sách riêng tư, Quyền theo khu vực, Điều khoản, 10 Cam kết), chk.py OK cả 7 bản dịch.
 - ⏭ I10 `res/values/strings.xml` (EN): thêm chuỗi giao diện chính (MainActivity, FolderTree, Picker, Data/Sync/ExpanderService toast) → I11.. values-vi, es, pt-rBR, fr, de, ja, in (mỗi file 1 push) → I18.. sửa Kotlin dùng stringResource/getString → PLAY-LISTING (trader DSA, danh sách quốc gia, 8 listing) + README
 
+## 2026-12-05 tối (phiên Claude — PANCAKE AI: GÕ "\viết tắt" RA MẪU)
+- ĐÃ XONG: trong ô chat Pancake, gõ `\tui tien` (có dấu cách, không dấu, hoa/thường đều được) → popup hiện mẫu có VIẾT TẮT khớp đúng lên đầu (rồi viết tắt bắt đầu bằng, tên mẫu/sản phẩm/nhóm chứa, nội dung chứa). Enter/Tab chèn mẫu đang chọn. Dấu "/" giữ nguyên như cũ (dừng ở khoảng trắng). Chỉ mẫu đã duyệt. Code: pancake-content.js (`_slashFind_`, `_slashFilter_`); test tools/test-pancake-slash-abbr.js (đã thử phá).
+- LƯU Ý: đây là mẫu tin nhắn CRM (có cột abbr); app "Viết tắt" (pancake-viettat.js, gõ thẳng viết tắt không có dấu) giữ nguyên, hai cái độc lập. Zalo AI chưa có.
+- VIỆC KẾ TIẾP: Duyên reload extension Pancake, gõ \ + viết tắt thử trên Pancake thật (chưa chạy trên trang thật).
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
 - DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
 - ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
