@@ -4,7 +4,8 @@
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I4 `store/legal/es.html` (Español, dùng cho Tây Ban Nha + Mỹ Latinh; thêm AEPD; khớp cấu trúc EN, chk.py OK).
 - ✅ I5 `store/legal/pt-BR.html` (Português Brasil: LGPD art.7º/18, ANPD, encarregado, CDC; khớp cấu trúc EN, chk.py OK).
-- ⏭ I6 `store/legal/fr.html` (Français, nêu CNIL/Québec Loi 25) → de → ja → id
+- ✅ I6 `store/legal/fr.html` (Français: CNIL, Loi 25 Québec, LPRPDE; khớp cấu trúc EN, chk.py OK).
+- ⏭ I7 `store/legal/de.html` (Deutsch: DSGVO, BDSG, Aufsichtsbehörde) → ja → id
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT ĐIỆN THOẠI: LÀM NỐT sửa mục / ghi âm / ảnh Drive+Thư viện)
 - ✅ A `viettat.html`: nút "✏ Sửa" trên bảng chọn của mục RIÊNG (tải bản mới nhất trước khi sửa; giữ ảnh + ghi âm).
