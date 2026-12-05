@@ -147,14 +147,14 @@
 <div id="sheet" hidden>
   <div id="sback"></div>
   <div id="spanel" role="dialog" aria-modal="true">
-    <div class="sh-top"><div class="t"><b id="sh-ab"></b><div class="sub" id="sh-sub"></div></div><button type="button" class="lnk" id="sh-all">Chọn hết</button></div>
+    <div class="sh-top"><div class="t"><b id="sh-ab"></b><div class="sub" id="sh-sub"></div></div><button type="button" class="lnk" id="sh-edit" hidden>✏ Sửa</button><button type="button" class="lnk" id="sh-all">Chọn hết</button></div>
     <div id="sh-body"></div>
     <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln">Chưa chọn</span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
   </div>
 </div>
 <button type="button" id="fab" aria-label="Thêm viết tắt">＋</button>
 <div id="addv-wrap" hidden>
-  <div class="ah"><b>➕ Thêm viết tắt</b><button type="button" class="btn" id="av-close">✕ Đóng</button></div>
+  <div class="ah"><b id="av-title">➕ Thêm viết tắt</b><button type="button" class="btn" id="av-close">✕ Đóng</button></div>
   <div class="ab">
     <label>Viết tắt (1 từ, không cách, tối đa 30 ký tự)</label><input id="av-abbr" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30" placeholder="vd: tuitien">
     <div id="av-chk"></div>
@@ -341,6 +341,7 @@ function openSheet(id) {
     });
   }
   $('sh-body').innerHTML = html;
+  $('sh-edit').hidden = !(s.scope === 'me' && !s.fromTpl);   // chỉ sửa mục RIÊNG của mình (mục chung / mẫu tin sửa trên CRM)
   $('sheet').hidden = false; document.body.classList.add('lock');
   $('sh-body').scrollTop = 0;
   refreshSel(); watchImages();
@@ -529,12 +530,13 @@ function avCheck() {
   $('av-chk').innerHTML = same.length ? ('📁 "' + esc(v) + '" đã có (' + same.length + ' mục) → khi lưu sẽ tự đặt tên <b>' + esc(vtNext(v)) + '</b> và gom vào thư mục <b>' + esc(vtBase(v)) + '</b>') : '';
 }
 // ── ảnh kèm khi thêm trên điện thoại: chọn nhiều ảnh bằng trình chọn ảnh của máy → thu nhỏ ≤1600px → vietTatUploadImage ──
-var AV = { imgs: [], seq: 0, busy: false };
+var AV = { imgs: [], auds: [], edit: null, seq: 0, busy: false };
+function avRefs(l) { return (l || []).map(function (x) { return { id: x.id, name: x.name }; }); }
 function avDrawImgs() {
   $('av-imgs').innerHTML = AV.imgs.map(function (im, i) { return '<div><img alt="" src="' + esc(im.url) + '"><button type="button" data-rm="' + i + '" aria-label="Bỏ ảnh">✕</button></div>'; }).join('');
 }
 function avBusy(on) { AV.busy = on; $('av-img').disabled = $('av-save').disabled = $('av-saven').disabled = on; }
-function avResetImgs() { AV.seq++; AV.imgs = []; avBusy(false); $('av-imgmsg').textContent = ''; avDrawImgs(); }
+function avResetImgs() { AV.seq++; AV.imgs = []; AV.auds = []; AV.edit = null; $('av-title').textContent = '➕ Thêm viết tắt'; $('av-saven').hidden = false; avBusy(false); $('av-imgmsg').textContent = ''; avDrawImgs(); }
 function avShrink(file) {
   return new Promise(function (ok, no) {
     var img = new Image(), url = URL.createObjectURL(file);
@@ -573,6 +575,22 @@ function avOpen(keepNhom) {
   $('av-abbr').value = ''; $('av-kw').value = ''; $('av-nhom').value = keepNhom || ''; $('av-opts').innerHTML = ''; avAddOpt(); $('av-who').textContent = S.name || '';
   $('av-chk').textContent = ''; avChips(); $('addv-wrap').hidden = false; document.body.classList.add('lock'); $('av-abbr').focus();
 }
+// SỬA mục riêng: tải bản MỚI NHẤT từ CRM trước khi mở form (bản lưu trên máy có thể cũ, lưu đè sẽ mất sửa đổi bên CRM).
+async function avEdit(id) {
+  var b = $('sh-edit'); b.disabled = true; b.textContent = 'Đang mở…';
+  try {
+    var j = await getJson(GAS + '?action=vietTat&by=' + encodeURIComponent(S.name), 25000);
+    if (!j || !Array.isArray(j.snippets)) throw new Error((j && j.error) || 'CRM không trả dữ liệu');
+    S.snaps = j.snippets; ls('vt_cache', JSON.stringify(S.snaps)); render();
+    var s = snapById(id); if (!s || s.scope !== 'me' || s.fromTpl) throw new Error('mục này không còn hoặc không sửa được');
+    closeSheet(); avOpen(s.nhom || '');
+    AV.edit = s; $('av-title').textContent = '✏️ Sửa viết tắt'; $('av-saven').hidden = true;
+    $('av-abbr').value = s.abbr; $('av-kw').value = s.keyword || ''; $('av-opts').innerHTML = ''; (s.options || ['']).forEach(function (o) { avAddOpt(o); });
+    AV.imgs = (s.images || []).map(function (x) { return { id: x.id, name: x.name, url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.id) + '&sz=w400' }; });
+    AV.auds = avRefs(s.audios); avDrawImgs(); avChips();
+  } catch (e) { toast('Không mở được để sửa: ' + (e && e.message || e)); }
+  finally { b.disabled = false; b.textContent = '✏ Sửa'; }
+}
 function avClose() { $('addv-wrap').hidden = true; if ($('sheet').hidden) document.body.classList.remove('lock'); }
 function avPost(snippet) {
   return fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'saveVietTat', by: S.name, snippet: snippet }) }).then(function (r) { return r.json(); });
@@ -583,13 +601,14 @@ async function avSave(again) {
   if (!abbr || /\s/.test(abbr)) { toast('Viết tắt phải là 1 từ, không có khoảng trắng'); return; }
   if (!opts.length) { toast('Chưa có nội dung để chèn'); return; }
   var base = vtBase(abbr), grouped = false, nhom = nPath($('av-nhom').value), kws = $('av-kw').value.split(',').map(function (k) { return k.trim(); }).filter(Boolean);
-  if (vtSame(abbr).length) {
+  var edit = AV.edit;
+  if (!edit && vtSame(abbr).length) {
     abbr = vtNext(abbr); grouped = true; if (!nhom) nhom = base;
     if (base.length >= 2 && !kws.some(function (k) { return fold(k) === fold(base); })) kws.push(base);
   }
   var b1 = $('av-save'), b2 = $('av-saven'); b1.disabled = b2.disabled = true; b1.textContent = 'Đang lưu…';
   try {
-    var d = await avPost({ abbr: abbr, keyword: kws.join(', ').slice(0, 200), nhom: nhom, options: opts, scope: 'me', images: AV.imgs.map(function (x) { return { id: x.id, name: x.name }; }) });
+    var d = await avPost({ id: edit ? edit.id : undefined, abbr: abbr, keyword: kws.join(', ').slice(0, 200), nhom: nhom, options: opts, scope: 'me', images: avRefs(AV.imgs), audios: avRefs(AV.auds) });
     if (!d || d.error) { toast('Lỗi: ' + ((d && d.error) || 'không lưu được')); return; }
     if (grouped) {   // chuyển các mục RIÊNG cùng từ gốc chưa có thư mục vào thư mục chung
       var sib = S.snaps.filter(function (x) { return x.id !== d.id && x.scope === 'me' && !nPath(x.nhom) && fold(vtBase(x.abbr)) === fold(base); });
@@ -611,6 +630,7 @@ $('av-chips').addEventListener('click', function (e) { var p = e.target && e.tar
 $('av-img').addEventListener('click', function () { $('av-file').click(); });
 $('av-file').addEventListener('change', function () { var l = Array.prototype.slice.call(this.files || []); this.value = ''; if (l.length) avAddImgs(l); });
 $('av-imgs').addEventListener('click', function (e) { var i = e.target.getAttribute('data-rm'); if (i === null || AV.busy) return; AV.imgs.splice(+i, 1); avDrawImgs(); $('av-imgmsg').textContent = AV.imgs.length ? 'Đang kèm ' + AV.imgs.length + ' ảnh.' : ''; });
+$('sh-edit').addEventListener('click', function () { if (S.cur) avEdit(S.cur); });
 $('av-save').addEventListener('click', function () { avSave(); });
 $('av-saven').addEventListener('click', function () { avSave(true); });
 
