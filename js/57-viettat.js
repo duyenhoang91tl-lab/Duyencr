@@ -383,6 +383,7 @@ function _vtOptRow(v) {
     '<div class="vt-opt-tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm vt-o-var" title="Chèn biến: tên khách, ngày, giờ...">{ }</button>' +
     '<span class="vt-o-media" style="display:none;gap:8px"><button type="button" class="btn sm vt-o-img" title="Thêm ảnh kèm theo (gửi sau các tin chữ)">🖼 <span class="vt-badge-i"></span></button>' +
     '<button type="button" class="btn sm vt-o-aud" title="Thêm ghi âm kèm theo (gửi sau các tin chữ)">📎 <span class="vt-badge-a"></span></button></span></div>' +
+    '<div class="vt-o-thumbs" style="display:none;gap:10px;flex-wrap:wrap;margin-top:8px"></div>' +
     '<div class="vt-o-vars" style="display:none;gap:6px;flex-wrap:wrap;margin-top:6px">' + _VT_VARS.map(function (x) { return '<span class="vt-chip" data-v="' + _vtEsc(x) + '">' + _vtEsc(x) + '</span>'; }).join('') + '</div></div>';
   var t = d.querySelector('textarea'); t.value = v || '';
   var q = function (c) { return d.querySelector(c); };
@@ -392,7 +393,7 @@ function _vtOptRow(v) {
   q('.vt-o-fold').onclick = function () { d.classList.toggle('vt-folded'); _vtOptRenumber(); };
   q('.vt-o-var').onclick = function () { var r = q('.vt-o-vars'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; };
   q('.vt-o-vars').onclick = function (e) { var c = e.target.closest && e.target.closest('[data-v]'); if (!c) return; var x = c.getAttribute('data-v'), a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd; t.value = t.value.slice(0, a) + x + t.value.slice(z); t.focus(); try { t.setSelectionRange(a + x.length, a + x.length); } catch (er) {} vtAbbrCheck(); };
-  q('.vt-o-img').onclick = function () { var f = document.getElementById('vt-f-files'); if (f) f.click(); };
+  q('.vt-o-img').onclick = function () { vtPickImages(); };
   q('.vt-o-aud').onclick = function () { var f = document.getElementById('vt-f-audfiles'); if (f) f.click(); };
   t.addEventListener('input', function () { if (d.classList.contains('vt-folded')) _vtOptRenumber(); });
   return d;
@@ -408,6 +409,9 @@ function _vtOptRenumber() {
     d.querySelector('.vt-o-fold').textContent = folded ? '▸' : '▾';
     d.querySelector('.vt-o-up').style.visibility = i === 0 ? 'hidden' : 'visible'; d.querySelector('.vt-o-dn').style.visibility = i === n - 1 ? 'hidden' : 'visible';
     var m = d.querySelector('.vt-o-media'); m.style.display = i === n - 1 ? 'inline-flex' : 'none';
+    var th = d.querySelector('.vt-o-thumbs'), show = i === n - 1 && ni > 0; th.style.display = show ? 'flex' : 'none';
+    th.innerHTML = show ? _vtDraftImgs.map(function (im, k) { return '<div style="position:relative" title="' + _vtEsc(im.name) + '"><img src="' + _vtEsc(_vtThumb(im.id)) + '" alt="" referrerpolicy="no-referrer" style="display:block;width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">' +
+      '<button type="button" class="btn sm" onclick="vtRemoveImg(' + k + ')" title="Bỏ ảnh này" style="position:absolute;top:-6px;right:-6px;padding:0 6px;line-height:18px">✕</button></div>'; }).join('') : '';
     d.querySelector('.vt-badge-i').textContent = ni ? '(' + ni + ')' : ''; d.querySelector('.vt-badge-a').textContent = na ? '(' + na + ')' : '';
   }
   var add = document.getElementById('vt-f-addopt'), addr = document.getElementById('vt-f-addaddr'); if (add) add.disabled = n >= _VT_MAX_OPTS; if (addr) addr.disabled = n >= _VT_MAX_OPTS;
@@ -484,7 +488,21 @@ function vtRenderDraftImgs() {
       '<div style="font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + _vtEsc(im.name || '') + '</div></div>';
   }).join('');
   _vtUpdateMedia();
+  _vtOptRenumber();
   var c = document.getElementById('vt-f-imgcount'); if (c) c.textContent = _vtDraftImgs.length ? ('(' + _vtDraftImgs.length + '/' + _VT_MAX_IMGS + ' ảnh)') : '';
+}
+// 🖼 ở thẻ nội dung: mở màn chọn ảnh TOÀN MÀN HÌNH (js/108); chưa nạp được file đó thì mở chọn ảnh từ máy như cũ.
+function vtPickImages() {
+  var local = function () { var f = document.getElementById('vt-f-files'); if (f) f.click(); };
+  if (typeof IMGPICK === 'undefined') { local(); return; }
+  var room = _VT_MAX_IMGS - _vtDraftImgs.length, have = {}, seq = _vtUploadSeq;
+  if (room <= 0) { alert('Mỗi mục tối đa ' + _VT_MAX_IMGS + ' ảnh — bỏ bớt ảnh cũ rồi thêm.'); return; }
+  _vtDraftImgs.forEach(function (x) { have[x.id] = 1; });
+  IMGPICK.open({ room: room, have: have, onLocal: local, onDone: function (list) {
+    if (seq !== _vtUploadSeq) return;
+    list.forEach(function (im) { if (_vtDraftImgs.length < _VT_MAX_IMGS && !_vtDraftImgs.some(function (x) { return x.id === im.id; })) _vtDraftImgs.push({ id: im.id, name: im.name }); });
+    vtRenderDraftImgs(); _vtUpdateMedia(true);
+  } });
 }
 function vtRemoveImg(i) { _vtDraftImgs.splice(i, 1); vtRenderDraftImgs(); }
 // Dán link FILE ảnh hoặc THƯ MỤC Drive (mỗi dòng 1 link) → server trả danh sách ảnh; chỉ lưu ID tham chiếu, không tải lên lại.
