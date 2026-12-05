@@ -18,5 +18,4 @@
 .ml-empty{padding:30px;text-align:center;color:var(--muted)}
 #ml-pick{position:fixed;inset:0;background:var(--bg,#fff);z-index:3000;display:flex}
 #ml-pick .ml-box{background:var(--bg,#fff);width:100%;height:100%;overflow:auto;padding:14px;box-sizing:border-box}
-#ml-drv .ml-box{background:var(--bg,#fff);width:100%;height:100%;max-height:none!important;overflow:auto;padding:14px;box-sizing:border-box}
-#ml-drv{padding:0!important}
+#ml-drv .ml-box{background:var(--bg,#fff);width:100%;height:100%;overflow:auto;padding:14px;box-sizing:border-box}

@@ -141,7 +141,7 @@ var MLIB = (function () {
   function drvSearch(v) { D.q = v || ''; drvRender(); var q = $('ml-drv-q'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
   function drvRender() {
     var el = $('ml-drv'); if (!el) return;
-    var q = D.q.toLowerCase(), h = '<div class="ml-box" style="max-height:88vh;overflow:auto"><div class="ml-bar"><b>📁 Ảnh sản phẩm trên Drive</b>'
+    var q = D.q.toLowerCase(), h = '<div class="ml-box"><div class="ml-bar"><b>📁 Ảnh sản phẩm trên Drive</b>'
       + (D.cur ? '<button class="btn sm" onclick="MLIB.drvBack()">← Danh sách</button>' : '<input id="ml-drv-q" class="ml-q" placeholder="🔍 Tìm thư mục sản phẩm…" value="' + esc(D.q) + '" oninput="MLIB.drvSearch(this.value)">')
       + '<button class="btn sm" onclick="MLIB.drvClose()">✕</button></div>';
     if (D.err) h += '<div class="ml-empty">' + esc(D.err) + '</div>';
@@ -177,7 +177,7 @@ var MLIB = (function () {
   }
   async function drvStart() {
     drvClose(); var d = document.createElement('div'); d.id = 'ml-drv';
-    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:10px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:flex;';
     d.onclick = function (e) { if (e.target === d) drvClose(); };
     document.body.appendChild(d); D.open = true; D.cur = ''; D.imgs = null; D.q = ''; D.err = ''; drvRender();
     if (D.folders) return;
