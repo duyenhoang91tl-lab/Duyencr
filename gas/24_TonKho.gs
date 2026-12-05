@@ -856,8 +856,19 @@ function _tkLinkAutoTrigger_(khoId) {   // cai trigger; loi -> danh dau de lan s
   _khoWithLock_(function () { var c = _tkLinkCfgAll_()[khoId]; if (c) { c.needTrigger = !!err; _tkLinkCfgSet_(khoId, c); } return null; });
   return err;
 }
+// Kho sản xuất chưa có nhóm → đặt 'Kho Online / Kho Sản xuất' (để điều phối đơn Online lấy được hàng ở đây). Đã có nhóm (admin tự chọn) thì KHÔNG đụng.
+function _tkLinkAutoGroup_(kho) {
+  if (!kho || kho.group) return;
+  try { _khoWithLock_(function () {
+    var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow(); if (last < 2) return null;
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === kho.id) { var rg = sh.getRange(i + 2, 9, 1, 2), cur = rg.getValues()[0]; if (!cur[0]) rg.setValues([['online', cur[1] || 'sanxuat']]); break; }
+    return null;
+  }); } catch (e) {}
+}
 function _tkLinkAuto_() {
   var kho = _tkLinkAutoKho_(), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
+  _tkLinkAutoGroup_(kho);
   if (kho && !kho.active) return { ok: true, changed: false };
   if (cfg && cfg.fileId) { if (cfg.auto && cfg.needTrigger) _tkLinkAutoTrigger_(kho.id); return { ok: true, changed: false }; }
   var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(TKLINK_AUTO_CACHE_); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(TKLINK_AUTO_CACHE_, '1', 120); } catch (e0) {}
@@ -868,7 +879,7 @@ function _tkLinkAuto_() {
   var made = _khoWithLock_(function () {
     kho = _tkLinkAutoKho_(); if (kho) return null;
     var sh = getSheet_(SH_KHO, KHO_HEADERS), id = _khoNewId_('K');
-    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_]]);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_, 'online', 'sanxuat']]);   // đủ KHO_HEADERS.length cột (thiếu cột → setValues lỗi lệch kích thước)
     kho = _tkLinkAutoKho_(); return null;
   });
   if (made || !kho || !kho.active) return fail('Hệ thống bận, thử lại sau.');

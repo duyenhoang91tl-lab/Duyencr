@@ -66,9 +66,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: Sửa lỗi ô Đơn giá dòng nhập tay: giá 0 không còn điền sẵn '0' (trống + placeholder 0), nên gõ 14.000.000 không còn thành 140.000.000. Test: test-crm-order-money-format.js (đã phá thử).
-- ĐANG LÀM: Không còn bước dang dở.
-- KẾ TIẾP: Tuỳ chọn: màn riêng cho nhân sự kho xem 'đơn chờ xử lý'.
+- ✅ XONG: Tồn kho từ link Drive 'TỔNG HỢP TỒN KHO THỰC TẾ KHO SẢN XUẤT.xlsx': tính năng ĐÃ có từ 29/11 (tonKhoLinkAuto: máy chủ tự tìm file theo mã băm ID, tự tạo 'KHO SẢN XUẤT', tự cập nhật mỗi giờ; tìm kho + AI/'Hỏi AI' đọc cùng dữ liệu). Mình kiểm tra bằng CHÍNH file thật: đọc 386 mã (131 dòng trống Cuối kỳ → 0), kho đúng tên, qua chốt an toàn. PHÁT HIỆN + SỬA lỗi do bước kho S1: hàng tạo kho tự động thiếu 2 cột group/kind nên setValues sẽ lỗi lệch cột → nay đủ cột và gắn Kho Online / Sản xuất (kho có sẵn chưa nhóm cũng được gắn; admin đã chọn nhóm thì giữ). test-tonkho-link kiểm cả lệch cột (đã phá thử).
+- ĐANG LÀM: Không còn dang dở.
+- KẾ TIẾP: Duyên: Ctrl+F5, mở tab Tồn kho (kho tự gắn + lấy tồn). Hỏi Trợ lý AI 'còn CTHTL-TOUR-SIZE 3 không' để thử. Nếu báo 'chưa thấy file': mở link file bằng đúng tài khoản chạy CRM. Bật KhoCauHinh.mode='on' để đơn Online trừ kho.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
