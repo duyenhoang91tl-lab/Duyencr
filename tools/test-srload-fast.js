@@ -17,7 +17,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(s10.slice(s10.indexOf('var _SR_CACHE_ACTIONS_'), s10.indexOf('// Dung chung cho MOI man hinh bao cao')), ctx);
-vm.runInContext(grab(s11, /async function _srLoad\(/) + '\n' + grab(s11, /function _srApply\(/) + '\nfunction _srSetSub(sub){ _srState.sub = sub; _srLoad(true); }', ctx);
+vm.runInContext('function _srLoadTicker_(){}\n' + grab(s11, /async function _srLoadInner_\(/) + '\n' + grab(s11, /async function _srLoad\(/) + '\n' + grab(s11, /function _srApply\(/) + '\nfunction _srSetSub(sub){ _srState.sub = sub; _srLoad(true); }', ctx);
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exitCode = 1; } else console.log('OK   ' + m); };
 (async () => {
   // B lan dau: song song
