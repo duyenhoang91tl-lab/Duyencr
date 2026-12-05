@@ -81,3 +81,18 @@ function amisExportDownload() {
   try { XLSX.writeFile(wb, 'HD_AMIS_' + a + '_' + b + (xls ? '.xls' : '.xlsx'), { bookType: xls ? 'biff8' : 'xlsx' }); }
   catch (e) { alert('Lỗi tạo file: ' + (e && e.message || e)); }
 }
+
+// ── LÊN ĐƠN: nhãn kiểm tra mã SP với danh mục kế toán (dưới ô "Mã SP" của form đơn, js/99-d-crm-order.js) ──
+// Mã có trong danh mục + đủ TK → ✓ kèm "Tên xuất hóa đơn"; mã lạ / thiếu TK → ⚠ để người lên đơn biết TRƯỚC khi kế toán xuất HĐ. Không chặn lưu đơn.
+function amisCodeBadge_(code) {
+  code = String(code || '').trim(); if (!code) return '';
+  if (!_amis.catalog) {
+    if (!_amis.loading && !_amis.catErr) { _amis.loading = true; _amisLoadCatalog().then(function () { _amis.loading = false; try { (_co.items || []).forEach(function (x, i) { _coCodeRender(i); }); } catch (e) {} }); }
+    return '';
+  }
+  if (!_amis.byCode) { _amis.byCode = {}; (_amis.catalog.items || []).forEach(function (it) { _amis.byCode[String(it.code).toUpperCase()] = it; }); }
+  var c = _amis.byCode[code.toUpperCase()];
+  if (!c) return ' <span style="color:#b45309" title="Kế toán chưa có mã này → xuất hóa đơn AMIS sẽ bị cảnh báo">⚠ Mã chưa có trong danh mục kế toán</span>';
+  if (!c.tkDoanhThu || !c.tkGiaVon) return ' <span style="color:#b45309" title="Danh mục kế toán thiếu tài khoản cho mã này">⚠ Danh mục kế toán thiếu TK: ' + _amisEsc(c.name) + '</span>';
+  return ' <span style="color:var(--muted)">✓ Kế toán: ' + _amisEsc(c.name) + '</span>';
+}

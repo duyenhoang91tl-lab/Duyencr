@@ -256,7 +256,7 @@ function _coCodeHintHtml(it, i){
   var h = it.codeHint, from = h ? 'đơn POS' + (h.date ? ' ' + _coEsc(_coYmdVn(h.date) || h.date) : '') + (h.name ? ': ' + _coEsc(h.name) : '') : '';
   var link = function(t, f){ return ' <button type="button" class="btn sm" style="padding:1px 8px" onclick="' + f + '">' + t + '</button>'; };
   if (it.codeState === 'load') return '<span style="color:var(--muted)">Đang tìm mã…</span>';
-  if (String(it.code || '').trim()) return it.codeSrc === 'pos' && h ? '<span style="color:var(--muted)">Tự điền từ ' + from + ' — kiểm tra đúng mẫu</span>' : '';
+  if (String(it.code || '').trim()) return (it.codeSrc === 'pos' && h ? '<span style="color:var(--muted)">Tự điền từ ' + from + ' — kiểm tra đúng mẫu</span>' : '') + (typeof amisCodeBadge_ === 'function' ? amisCodeBadge_(it.code) : '');   // nhãn đối chiếu danh mục kế toán (js/107)
   if (h) return '<span style="color:#b45309">Gợi ý <b>' + _coEsc(h.code) + '</b> (' + from + ')</span>' + link('Dùng mã', '_coCodeUse(' + i + ')');
   var why = it.codeState === 'err' ? 'Không tra được mã.' : it.codeState === 'done' ? 'Không tìm thấy mã trên đơn POS.' : 'Chưa có mã.';
   return '<span style="color:#b45309">' + why + '</span>' + (String(it.name || '').trim() ? link('Tìm mã', '_coCodeRetry(' + i + ')') : '');
@@ -725,7 +725,7 @@ function _coItemRow(it, i){
     (it.comboName ? '<div style="font-size:11px;color:#b5305a;margin:-2px 0 4px">🎁 Combo: ' + _coEsc(it.comboName) + ' — giá đã chia theo giá combo</div>' : '') + '<input value="' + _coEsc(it.note) + '" placeholder="Chất liệu · size · màu / ghi chú dòng" oninput="_coItemSet(' + i + ',\'note\',this.value)" style="' + _coInp + ';margin-bottom:6px">' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:end">' +
       '<label style="font-size:11px;color:var(--muted)">Số lượng<input type="number" min="1" value="' + _coEsc(it.qty) + '" oninput="_coItemSet(' + i + ',\'qty\',this.value)" style="' + _coInp + '"></label>' +
-      '<label style="font-size:11px;color:var(--muted)">Đơn giá (đ)<input type="text" inputmode="numeric" autocomplete="off" value="' + _coFmtMoney(it.price) + '" oninput="_coMoneyItem(this,' + i + ',\'price\')" style="' + _coInp + '"></label>' +
+      '<label style="font-size:11px;color:var(--muted)">Đơn giá (đ)<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (Number(it.price) ? _coFmtMoney(it.price) : '') + '" oninput="_coMoneyItem(this,' + i + ',\'price\')" style="' + _coInp + '"></label>' +
       '<label style="font-size:11px;color:var(--muted)">Giảm giá dòng<span style="display:flex;gap:4px">' + (pct ? '<input type="number" min="0" max="100" value="' + (it.discValue ? _coEsc(it.discValue) : '') + '" oninput="_coItemSet(' + i + ',\'discValue\',this.value)" style="' + _coInp + '">' : '<input type="text" inputmode="numeric" autocomplete="off" value="' + (it.discValue ? _coFmtMoney(it.discValue) : '') + '" oninput="_coMoneyItem(this,' + i + ',\'discValue\')" style="' + _coInp + '">') +
         _coSeg(pct, '_coItemDiscType(' + i + ',\'amt\')', '_coItemDiscType(' + i + ',\'pct\')') + '</span></label>' +
       '<label style="font-size:11px;color:var(--muted)">Thuế (%)<input type="number" min="0" max="100" value="' + (it.taxPct ? _coEsc(it.taxPct) : '') + '" placeholder="0" oninput="_coItemSet(' + i + ',\'taxPct\',this.value)" style="' + _coInp + '"></label>' +
