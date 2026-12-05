@@ -1,3 +1,10 @@
+## 2026-12-05 (phiên Claude — Ô HỎI AI: THÊM NÚT "📦 TỒN KHO") — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
+- DUYÊN: ô hỏi AI chưa có ô Tồn để bấm vào là check được tồn.
+- NGUYÊN NHÂN GỐC: tra tồn đã có (`proStockIntent_` → action GAS `tonKhoAsk` → `_tkAiAnswer_`) nhưng CHỈ chạy khi người dùng tự gõ đúng từ khoá ("còn hàng", "tồn kho", "check tồn"...); không có nút/chế độ nào để bấm nên Duyên không thấy tính năng.
+- ✅ js/38-pro-dock.js: thêm chip `data-mode="stock"` "📦 Tồn kho" cạnh "💰 Giá sản phẩm". Ở chế độ này MỌI câu (mã hàng/tên sản phẩm trần) đều gọi `proStockRequest_` (không cần từ khoá); mã toàn số (vd 2020) không bị hiểu nhầm là năm sinh/mệnh (`proMenhYear_` bị bỏ qua ở chế độ này). Chế độ khác GIỮ NGUYÊN (vẫn tự nhận từ khoá "còn hàng/tồn kho"). Có placeholder + dòng hướng dẫn riêng. 🧪 `tools/test-pro-dock-stock-mode.js` (thử phá 2 chỗ đều bắt được); 16 test pro-dock/AI liên quan vẫn qua. index.html js/38 ?v=20261203b.
+- ➡️ DUYÊN LÀM: Ctrl+F5 → mở 🐱 Trợ lý AI → bấm 📦 Tồn kho → gõ mã/tên sản phẩm → gửi. Nếu kết quả "chưa xác định được mặt hàng" hoặc sai kho, gửi mình đúng câu đã gõ + ảnh kết quả để dò `_tkAiLookup_` (GAS gas/24_TonKho.gs).
+- VIỆC KẾ TIẾP (không đổi): Báo cáo B bước 3/3 — phần 6 Nguồn đơn tách cty / PKD / team nhỏ.
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
 - Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
 - VIỆC KẾ TIẾP: Duyên duyệt tên shortcut (sheet doi_chieu ở file bước 1) rồi nhập vào Pancake.
