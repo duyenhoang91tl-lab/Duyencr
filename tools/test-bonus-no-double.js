@@ -11,7 +11,7 @@ function mk(j13src){
   const c = { BONUS_PROGRAMS: [], uiConfirm: async () => true, toast() {}, saveBonusPrograms() {}, _renderBonusProgramsModal() {} }; vm.createContext(c);
   const seedP = j12.slice(j12.indexOf('async function _bpSeedProbationTemplate_'), j12.indexOf('\n', j12.indexOf('async function _bpSeedProbationTemplate_')) + 1);
   const a = j13src.indexOf('var _KT_TYHUU_EXCLUDE_'), b = j13src.indexOf('// ═', j13src.indexOf('async function _bpSyncKtStandard_'));
-  vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + j13src.slice(a, b) + '\n' + seedP + '\n' + j13src.slice(j13src.indexOf('async function _bpSeedOfficialOnlineTemplate_'), j13src.indexOf('\n', j13src.indexOf('async function _bpSeedOfficialOnlineTemplate_')) + 1), c);
+  vm.runInContext(j27 + '\n' + fn(j12, '_bpNewProgram') + '\n' + 'function _bonusHasSrcFilter_(p){ return !!(p && ((p.sources && p.sources.length) || (p.excludeSources && p.excludeSources.length))); }\n' + j13src.slice(a, b) + '\n' + seedP + '\n' + j13src.slice(j13src.indexOf('async function _bpSeedOfficialOnlineTemplate_'), j13src.indexOf('\n', j13src.indexOf('async function _bpSeedOfficialOnlineTemplate_')) + 1), c);
   return c;
 }
 const dupNames = c => { const n = {}; c.BONUS_PROGRAMS.forEach(p => n[p.name] = (n[p.name] || 0) + 1); return Object.keys(n).filter(k => n[k] > 1); };

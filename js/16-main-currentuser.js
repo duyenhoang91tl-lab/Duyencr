@@ -275,6 +275,16 @@ var _dbStandalone = /(?:^|[?&])view=dailybrief(?:&|$)/.test(location.search);
 //  Báo cáo A = sheet "DT TỔNG " (đơn đã lên hệ thống)
 //  Báo cáo B = sheet "dữ liệu đơn" (đơn đã gửi khách) + báo cáo sản phẩm
 // ═══════════════════════════════════════════════════════
+// Ô "🏪 Chia quầy" của Báo cáo B: MẶC ĐỊNH BẬT, và NHỚ lựa chọn lần trước theo trình duyệt (Duyên 2026-12-05: lần đầu vào tắt → lần sau mặc định tắt; để bật → lần sau mặc định bật).
+// Chưa từng bấm (chưa có khoá) → bật. Lưu '1'/'0'. localStorage lỗi/bị chặn → vẫn bật, không báo lỗi. _srApply (js/11) chạy lại báo cáo với lựa chọn mới.
+var _SR_CQ_KEY_ = 'ome_sr_b_chiaquay';
+function _srChiaQuayLoadPref_(){ try { return localStorage.getItem(_SR_CQ_KEY_) !== '0'; } catch(e){ return true; } }
+function _srChiaQuayPrefIsExplicit_(){ try { return localStorage.getItem(_SR_CQ_KEY_) !== null; } catch(e){ return false; } }   // true = người dùng đã tự bấm ô này ít nhất 1 lần
+function _srChiaQuaySet_(on){
+  _srState.bChiaQuay = !!on;
+  try { localStorage.setItem(_SR_CQ_KEY_, on ? '1' : '0'); } catch(e){}
+  _srApply();
+}
 var _srState = {
   sub: 'A',
   colFilters: {}, // loc theo tieu de cot (client-side) cho cac bang bao cao doanh so, xem _srColTh_
@@ -284,7 +294,7 @@ var _srState = {
   aSanPham: '',            // A — loc san pham, cach nhau dau phay
   byCreator: false,        // A — tich thi doanh thu KHONG chia deu theo sale tren don, chi tinh het cho "Người tạo" (cot rieng trong DT TONG, khac "Sale bán")
   bSale: [], bNguon: [], bMarketer: [], bTeam: [], // B — ca 3 deu multi-select (mang nhieu ten)
-  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: false, bTeamQuick: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
+  bSanPham: '', bCareStatus: [], bKhStatus: [], bZaloStatus: [], bNickZalo: '', bChiaQuay: _srChiaQuayLoadPref_(), bTeamQuick: false, // B — bChiaQuay: tich 'Chia quay' => cong phan Sale 30% don quay (Bao cao L) vao B; B — them loc CRM (co SDT de noi)
   dataA: null, dataB: null,
   loading: false,
   lastFetchError: '', // thong bao loi THAT cua lan _srFetch gan nhat (timeout/mang/GAS loi) — de phan biet voi "that su khong co don nao khop bo loc"
