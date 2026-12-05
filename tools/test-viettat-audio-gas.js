@@ -7,7 +7,7 @@ function fn(name) { const i = src.indexOf('function ' + name + '('); if (i < 0) 
 function line(re) { const m = re.exec(src); if (!m) throw new Error('thieu ' + re); return m[0]; }
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const consts = ['var SH_VIETTAT="VietTat";', line(/var VIETTAT_HEADERS = \[[^\]]*\];/), line(/var VIETTAT_MAX_AUDIOS = [^\n]*;/), line(/var VIETTAT_MAX_IMAGES = [^\n]*;/)].join('\n').replace('VIETTAT_NHOM_MAX', 'VIETTAT_NHOM_MAX') + '\nvar VIETTAT_NHOM_MAX=100,VIETTAT_UPLOAD_MAX_BYTES=3*1024*1024,VIETTAT_FOLDER_SCAN=600;\nvar MSG_TPL_APPROVER_ROLES_=["admin"];';
-const names = ['_stripVN_', '_vtKey_', '_vtSame_', '_vtNhom_', '_vtWithOpt_', '_vtImgsFromCell_', '_vtAudsFromCell_', '_vtRowToObj_', 'readVietTat_', 'saveVietTat_', 'deleteVietTat_', '_vtKnownIds_', '_vtKnownImageIds_', '_vtCheckImage_',
+const names = ['_stripVN_', '_vtKey_', '_vtSame_', '_vtNhom_', '_vtImgsFromCell_', '_vtAudsFromCell_', '_vtRowToObj_', 'readVietTat_', 'saveVietTat_', 'deleteVietTat_', '_vtKnownIds_', '_vtKnownImageIds_', '_vtCheckImage_',
   '_vtAudioMime_', 'vietTatUploadAudio_', '_vtCheckAudio_', 'vietTatAudio_', '_vtFolder_'];
 const rows = [];
 const sheet = { getLastRow: () => rows.length + 1,
