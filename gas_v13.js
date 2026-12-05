@@ -22336,10 +22336,46 @@ function _tkAiBlock_(userMsg, staff) {
     '\nQUY TẮC TỒN KHO: chỉ nói còn / hết theo danh sách trên, KHÔNG nêu số lượng tồn, KHÔNG nêu mã hàng cho khách. Nhiều mẫu khớp mà khách chưa nói rõ chất liệu / size thì hỏi lại. Mẫu không có trong danh sách thì không khẳng định, hẹn kiểm tra lại.';
 }
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
+// Gom theo TEN san pham -> tung KHO (Quay truoc) -> tung SIZE -> cac loai da. Vd "Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng, 3 cẩm thạch".
+// Duyen 5/12: "hoi theo ten san pham, tra loi phai co ton kho quay + ton kho san xuat". Chi dung khi khop >= 2 mat hang (hoi theo ma thi giu dang dong cu).
+function _tkAiGrouped_(items, q) {
+  var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
+  var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
+  var groups = {}, order = [];
+  items.forEach(function (it) {
+    var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
+    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
+    toks.forEach(function (t) {
+      var n = _tkLinkNorm_(t);
+      if (skip[n]) return;
+      if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+    });
+    var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
+    if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }
+    it.by.forEach(function (b) {
+      var kk = g.khos[b.kho] = g.khos[b.kho] || {}, sk = kk[size] = kk[size] || {}, v = variant.join(' ') || '';
+      sk[v] = (sk[v] || 0) + b.ton;
+    });
+  });
+  var short = function (n) { var t = String(n).replace(/^kho\s+/i, '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  return order.map(function (bk) {
+    var g = groups[bk], names = Object.keys(g.khos).sort(function (a, b) { var qa = /qu[aầ]y/i.test(_tkLinkNorm_(a)) ? 0 : 1, qb = /qu[aầ]y/i.test(_tkLinkNorm_(b)) ? 0 : 1; return qa - qb || (a < b ? -1 : 1); });
+    var lines = names.map(function (kn) {
+      var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); });
+      var parts = sizes.map(function (sz) {
+        var vs = g.khos[kn][sz], list = Object.keys(vs).filter(function (v) { return vs[v] > 0; }).map(function (v) { return vs[v] + (v ? ' ' + v : ''); });
+        return list.length ? (sz ? 'size ' + sz + ': ' : '') + list.join(', ') : '';
+      }).filter(Boolean);
+      return '• ' + short(kn) + ': ' + (parts.join('; ') || 'hết hàng');
+    });
+    return '📦 ' + g.title.charAt(0) + g.title.slice(1).toLowerCase() + '\n' + lines.join('\n');
+  }).join('\n\n');
+}
 function _tkAiAnswer_(q) {
   var r = _tkAiLookup_(q); if (!r) return '';
   if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
   if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.items.length > 1) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q); } catch (eG) {} if (gr) return gr; }
   var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
   if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
     var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };

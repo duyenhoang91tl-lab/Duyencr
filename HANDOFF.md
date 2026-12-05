@@ -174,9 +174,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: Kho Quầy: CRM tự lấy tồn từ Google Sheet 'TỒN KHO THÁNG 12' (tab ngày mới nhất, cột Cuối kỳ), tự tạo Kho Quầy nhóm quay, cập nhật mỗi giờ; hỏi AI/tìm kiếm ra tồn quầy cho mọi người
-- ĐANG LÀM: Chờ deploy-gas xanh + Duyên thử hỏi AI
-- KẾ TIẾP: Nếu link báo 'chưa thấy file': mở Sheet bằng đúng tài khoản chạy CRM rồi mở lại tab Tồn kho
+- ✅ XONG: Hỏi AI tồn kho theo TÊN sản phẩm: trả lời gom Quầy → Sản xuất → size → loại đá (vd 'Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng…')
+- ĐANG LÀM: Chờ deploy-gas xanh + Duyên thử
+- KẾ TIẾP: Nếu tên Quầy cắt cụt '…' làm lệch loại đá: dặn Quầy ghi đủ tên hoặc map theo mã
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.

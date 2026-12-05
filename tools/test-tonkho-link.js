@@ -228,7 +228,12 @@ let a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đá aqua còn không
 ok(/KHÔNG có mẫu nào đúng đá aqua/.test(a) && /NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH/.test(a) && !/CHARM TỲ HƯU THIÊN LỘC AQUA/.test(a), 'nhẫn aqua không có → nói KHÔNG có, không đưa charm aqua: ' + a);
 ok(cc('charm tỳ hưu thiên lộc đá aqua còn không') === 'CTHTL-AQ-SIZE 0,CTHTL-AQ-SIZE 1', 'charm aqua vẫn tìm ra');
 a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc còn những size nào');
-ok(/✅ Còn hàng \(3\)/.test(a) && /LAM THỦY SIZE 1 \(4\)/.test(a) && /❌ Hết hàng \(3\)/.test(a), 'trả lời gom sẵn còn/hết: ' + a);
+ok(/^📦 Nhẫn tỳ hưu thiên lộc\n• Sản xuất: size 1: 4 lam thủy; size 2: 3 moon; size 3: 2 tour$/.test(a), 'gom theo tên sp → kho → size (không còn dòng mã): ' + a);
+// Quầy + Sản xuất cùng 1 câu hỏi theo TÊN (Duyên 5/12)
+const KQ = run('khoSave_', { token: 'admintok', kho: { name: 'KHO QUẦY', group: 'quay' } }).kho.id;
+run('tonKhoImport_', { token: 'admintok', khoId: KQ, items: [{ maHang: 'NTHTL-CT-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', ton: 1 }, { maHang: 'NTHTL-LT-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', ton: 1 }, { maHang: 'NTHTL-TV-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TÓC VG SIZE 1', ton: 1 }] });
+a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc còn những size nào');
+ok(/• Quầy: size 1: 1 cẩm thạch, 1 lam thủy, 1 tóc vàng/.test(a) && a.indexOf('• Quầy') < a.indexOf('• Sản xuất') && /• Sản xuất: size 1: 4 lam thủy; size 2: 3 moon/.test(a), 'Quầy + Sản xuất: ' + a);
 ok(/KHÔNG có mẫu nào đúng đá aqua/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)) && !/NTHTL|\[/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)), 'khách: nói thật không có đá đó, không lộ mã');
 ok(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đẹp quá') === '', 'câu khen không hỏi tồn không bị coi là hỏi');
 
