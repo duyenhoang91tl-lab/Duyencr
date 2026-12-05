@@ -5162,6 +5162,8 @@
   //   /          → mở popup, hiện TẤT CẢ mẫu (tối đa 30)
   //   /giá       → lọc mẫu chứa "giá"
   //   /ship      → lọc mẫu chứa "ship"
+  //   \tui tien  → (05/12/2026, Duyên) dấu "\" thay cho "/" (tránh trùng "/" của Pancake): gõ VIẾT TẮT của mẫu (không dấu, có
+  //               khoảng trắng cũng được) hoặc tên mẫu/sản phẩm → mẫu viết tắt khớp ĐÚNG lên đầu. Enter/Tab chèn mẫu đang chọn.
   //   Escape     → đóng popup
   //   ↑ ↓ Enter  → điều hướng + chọn trong popup
   // ══════════════════════════════════════════════════════════════════════════
@@ -5195,21 +5197,43 @@
     // 2. Mẫu từ CRM (đã duyệt)
     (_msgTemplates || []).forEach((t) => {
       if (t && t.content && t.status === 'approved') {
-        all.push({ label: t.title || t.id, text: tplText_(t.content), image: t.image || null, src: 'crm' });
+        all.push({ label: t.title || t.id, text: tplText_(t.content), image: t.image || null, src: 'crm', abbr: String(t.abbr || '').trim(), product: String(t.product || ''), nhom: String(t.nhom || '') });
       }
     });
     return all;
   }
 
-  // Lọc mẫu theo query (không dấu, không phân biệt hoa/thường)
+  // Lọc mẫu theo query (không dấu, không phân biệt hoa/thường, bỏ khoảng trắng khi so viết tắt).
+  // Thứ tự: viết tắt đúng hệt → viết tắt bắt đầu bằng → tên mẫu/sản phẩm/nhóm chứa → nội dung chứa.
   function _slashFilter_(q) {
-    const norm = (s) => _stripVN_((s || '').toLowerCase());
-    const nq = norm(q);
+    const norm = (s) => _stripVN_((s || '').toLowerCase()).replace(/\s+/g, ' ').trim();
+    const nq = norm(q), nqs = nq.replace(/ /g, '');
     const all = _slashAllTemplates_();
     if (!nq) return all.slice(0, 30);
-    return all.filter((item) =>
-      norm(item.label).includes(nq) || norm(item.text).includes(nq)
-    ).slice(0, 30);
+    const out = [];
+    all.forEach((item, i) => {
+      const ab = norm(item.abbr).replace(/ /g, '');
+      let r = -1;
+      if (ab && ab === nqs) r = 0;
+      else if (ab && ab.startsWith(nqs)) r = 1;
+      else if (norm(item.label).includes(nq) || norm(item.product).includes(nq) || norm(item.nhom).includes(nq)) r = 2;
+      else if (norm(item.text).includes(nq)) r = 3;
+      if (r >= 0) out.push({ r, i, item });
+    });
+    return out.sort((x, y) => x.r - y.r || x.i - y.i).slice(0, 30).map((x) => x.item);
+  }
+
+  // Tìm lệnh đang gõ ngay trước con trỏ: "/từ" (như cũ, dừng ở khoảng trắng) hoặc "\nhiều từ" (cho phép khoảng trắng, tối đa 40 ký tự).
+  function _slashFind_(text, pos) {
+    let sawSpace = false;
+    for (let i = pos - 1; i >= 0 && pos - i <= 41; i--) {
+      const ch = text[i];
+      if (ch === '\n') return null;
+      if (ch === '\\') return { start: i, query: text.slice(i + 1, pos) };
+      if (ch === '/' && !sawSpace) return { start: i, query: text.slice(i + 1, pos) };
+      if (ch === ' ') sawSpace = true;
+    }
+    return null;
   }
 
   // Tạo popup DOM (lần đầu) hoặc trả về cái đã có
@@ -5239,7 +5263,7 @@
           `padding:7px 12px;cursor:pointer;border-radius:6px;margin:1px 4px;` +
           `${i === 0 ? 'background:#f0f9ff;' : ''}` +
           `display:flex;flex-direction:column;gap:1px">` +
-          `<span style="font-weight:600;color:#1d4ed8">${escapeHtml(item.label)}</span>` +
+          `<span style="font-weight:600;color:#1d4ed8">${escapeHtml(item.label)}${item.abbr ? ' <span style="font-weight:400;color:#059669;font-size:11px">\\' + escapeHtml(item.abbr) + '</span>' : ''}</span>` +
           `<span style="color:#6b7280;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px">${escapeHtml(item.text.slice(0, 100))}${item.text.length > 100 ? '…' : ''}</span>` +
           `${item.image ? '<span style="font-size:10px;color:#059669">📷 Kèm ảnh</span>' : ''}` +
           `</div>`
@@ -5313,7 +5337,7 @@
     }
   }
 
-  // Xoá đoạn "/query" CS đã gõ trong ô chat
+  // Xoá đoạn "/query" hoặc "\query" CS đã gõ trong ô chat
   function _slashClearSlashText_(chatBox) {
     try {
       if (chatBox.isContentEditable) {
@@ -5322,17 +5346,11 @@
         const range = sel.getRangeAt(0);
         const node = range.startContainer;
         if (node.nodeType === Node.TEXT_NODE) {
-          const text = node.textContent;
-          const pos = range.startOffset;
-          // Tìm vị trí "/" gần nhất trước cursor
-          let slashPos = -1;
-          for (let i = pos - 1; i >= 0; i--) {
-            if (text[i] === '/') { slashPos = i; break; }
-          }
-          if (slashPos >= 0) {
-            node.textContent = text.slice(0, slashPos) + text.slice(pos);
+          const text = node.textContent, pos = range.startOffset, f = _slashFind_(text, pos);
+          if (f) {
+            node.textContent = text.slice(0, f.start) + text.slice(pos);
             const newRange = document.createRange();
-            newRange.setStart(node, slashPos);
+            newRange.setStart(node, f.start);
             newRange.collapse(true);
             sel.removeAllRanges();
             sel.addRange(newRange);
@@ -5340,22 +5358,18 @@
           }
         }
       } else if (chatBox.tagName === 'TEXTAREA') {
-        const v = chatBox.value, cur = chatBox.selectionStart;
-        let slashPos = -1;
-        for (let i = cur - 1; i >= 0; i--) {
-          if (v[i] === '/') { slashPos = i; break; }
-        }
-        if (slashPos >= 0) {
+        const v = chatBox.value, cur = chatBox.selectionStart, f = _slashFind_(v, cur);
+        if (f) {
           const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
-          nativeSetter?.call(chatBox, v.slice(0, slashPos) + v.slice(cur));
-          chatBox.setSelectionRange(slashPos, slashPos);
+          nativeSetter?.call(chatBox, v.slice(0, f.start) + v.slice(cur));
+          chatBox.setSelectionRange(f.start, f.start);
           chatBox.dispatchEvent(new Event('input', { bubbles: true }));
         }
       }
     } catch (_) { /* bỏ qua nếu lỗi DOM */ }
   }
 
-  // Lấy phần query sau "/" tại vị trí cursor hiện tại
+  // Lấy phần query sau "/" hoặc "\" tại vị trí cursor hiện tại (null = không đang gõ lệnh)
   function _slashGetQuery_(chatBox) {
     try {
       if (chatBox.isContentEditable) {
@@ -5364,19 +5378,11 @@
         const range = sel.getRangeAt(0);
         const node = range.startContainer;
         if (node.nodeType !== Node.TEXT_NODE) return null;
-        const text = node.textContent;
-        const pos = range.startOffset;
-        // Tìm "/" gần nhất trước cursor
-        for (let i = pos - 1; i >= 0; i--) {
-          if (text[i] === '/') return text.slice(i + 1, pos);
-          if (text[i] === ' ' || text[i] === '\n') break; // chỉ tìm trong từ hiện tại
-        }
+        const f = _slashFind_(node.textContent, range.startOffset);
+        return f ? f.query : null;
       } else if (chatBox.tagName === 'TEXTAREA') {
-        const v = chatBox.value, cur = chatBox.selectionStart;
-        for (let i = cur - 1; i >= 0; i--) {
-          if (v[i] === '/') return v.slice(i + 1, cur);
-          if (v[i] === ' ' || v[i] === '\n') break;
-        }
+        const f = _slashFind_(chatBox.value, chatBox.selectionStart);
+        return f ? f.query : null;
       }
     } catch (_) {}
     return null;

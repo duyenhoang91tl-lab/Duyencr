@@ -63,5 +63,9 @@ async function mk(catalogOk) {
   S = await mk(false); S.open(null); await sleep(20);
   S.$('#pk-tplm-nhom').value = 'Nhom tu go'; S.setC('Noi dung'); S.$('#pk-tplm-save').click(); await sleep(20);
   ok(S.env.calls.length === 1 && S.env.calls[0].nhom === 'Nhom tu go' && S.w.document.querySelectorAll('#pk-tplm-nhom-dl option').length === 0 && S.items() === null, 'bang gia loi: form van go tay duoc, khong khoa cache tai lai');
+  // nhieu khoi: moi khoi = 1 DONG cua content (xuong dong trong khoi ma hoa U+2028), bo khoi rong; mau cu (ke ca CO dong trong) van moi dong 1 tin
+  const bc = new Function(fnSrc(psrc, 'blocksToContent_') + '; return blocksToContent_;')(), tb = new Function(fnSrc(psrc, 'tplBlocks_') + '\n' + fnSrc(psrc, 'tplLines_') + '; return tplBlocks_;')();
+  ok(bc(['Chào chị', '', ' Giá 1tr \n Ship free ']) === 'Chào chị\nGiá 1tr\u2028Ship free', 'blocksToContent_: moi khoi 1 dong, bo khoi rong, cat dong, xuong dong trong khoi = U+2028');
+  ok(JSON.stringify(tb('A\nB')) === '["A","B"]' && JSON.stringify(tb('A\nA2\n\nB')) === '["A","A2","B"]' && JSON.stringify(tb('A\u2028A2\nB')) === '["A\\nA2","B"]', 'tplBlocks_: mau cu (ke ca co dong trong) moi dong 1 khoi, KHONG doi; khoi nhieu dong doc lai dung');
   console.log('ALL PANCAKE TPL FORM TESTS PASSED');
 })().catch(e => { console.error('FAIL (ngoai le):', e); process.exit(1); });

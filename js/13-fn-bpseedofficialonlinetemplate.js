@@ -1064,6 +1064,7 @@ function _srbSubCfg_(){
   } else if (sub === 'D'){
     t('📄 Xuất ra Sheet', 'exportSalesReportToSheet()', '', 'sr-export-sheet-btn');
   } else if (sub === 'E' && admin){
+    t('<b>📗 Excel báo cáo thưởng (gửi kế toán)</b>', '_srEExportXlsx_()');
     t('⚙ % hoa hồng cá nhân', 'openIndividualRatesModal()'); t('🏆 Chương trình thưởng', 'openBonusProgramsModal()');
     t('🏷️ Phân loại đội Sale', 'openSaleChannelsModal()'); t('💰 Đơn giá vàng (Pancake AI)', 'openGoldUnitModal()'); t('📡 % hoa hồng theo Kênh', 'openChannelRatesModal()');
   } else if (sub === 'F' && admin){

@@ -22027,11 +22027,23 @@ function _tkLinkHash_(items) {   // dau van tay du lieu file (khong phu thuoc th
   for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return items.length + '-' + h.toString(16);
 }
+// Google Sheet nhieu tab: neu cac tab dat ten NGAY ("1.12", "2.12", "3.12" - bang ton kho Quay) thi lay tab NGAY MOI NHAT (so "Cuoi ky" cua ngay do = ton hien tai).
+// Khong co tab nao ten ngay -> tab dau tien nhu cu. Qua nam (12 -> 1): thang 1-2 tinh la sau thang 11-12.
+function _tkPickTab_(sheets) {
+  var days = [], hasLate = false;
+  sheets.forEach(function (sh) {
+    var m = String(sh.getName() || '').trim().match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-]\d{2,4})?$/);
+    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) { days.push({ sh: sh, d: +m[1], mo: +m[2] }); if (+m[2] >= 11) hasLate = true; }
+  });
+  if (!days.length) return sheets[0];
+  days.forEach(function (x) { x.k = ((hasLate && x.mo <= 2) ? x.mo + 12 : x.mo) * 100 + x.d; });
+  return days.reduce(function (a, b) { return b.k > a.k ? b : a; }).sh;
+}
 function _tkLinkRead_(fileId) {
   var blob = null;
   try {
     var f = DriveApp.getFileById(fileId);
-    if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') return SpreadsheetApp.openById(fileId).getSheets()[0].getDataRange().getValues();
+    if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') return _tkPickTab_(SpreadsheetApp.openById(fileId).getSheets()).getDataRange().getValues();
     blob = f.getBlob();
   } catch (e) {}
   if (!blob) {   // file chia se "ai co link" nhung tai khoan chay script chua mo bao gio
@@ -22130,19 +22142,23 @@ function tonKhoLink_(data) {
 // Chi lam khi kho chua gan link nao (admin da gan / da tat tu cap nhat thi giu nguyen). Moi tai khoan da dang nhap goi duoc: khong nhan tham so nao.
 var TKLINK_AUTO_ = { kho: 'KHO SẢN XUẤT', idHash: '465006a38a93657cebe39df11ab49c7a99290e5a5d484a33f816c845a122a13d', titles: ['TỔNG HỢP TỒN KHO'] };
 var TKLINK_AUTO_CACHE_ = 'tklink_auto';
+TKLINK_AUTO_.group = 'online'; TKLINK_AUTO_.kind = 'sanxuat'; TKLINK_AUTO_.cache = TKLINK_AUTO_CACHE_;
+// Kho QUAY (Duyen 5/12: "link bang ton kho cua quay, dua vao bao cao ton kho, hoi AI ra duoc"). Google Sheet nhieu tab ngay; lay tab ngay moi nhat.
+var TKLINK_AUTO_QUAY_ = { kho: 'KHO QUẦY', idHash: '17b4edcb7335217be1249db02cbcb0fdcad044d779787ba313eba4a9e949b90b', titles: ['TỒN KHO'], group: 'quay', kind: '', cache: 'tklink_auto_quay' };
 function _tkLinkSha_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
-function _tkLinkFind_() {
-  var queries = TKLINK_AUTO_.titles.map(function (t) { return 'title contains "' + t + '" and trashed = false'; });
+function _tkLinkFind_(def) {
+  def = def || TKLINK_AUTO_;
+  var queries = def.titles.map(function (t) { return 'title contains "' + t + '" and trashed = false'; });
   queries.push('mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" and trashed = false', 'mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
   for (var i = 0; i < queries.length; i++) {
     var it = DriveApp.searchFiles(queries[i]);
-    for (var n = 0; n < 500 && it.hasNext(); n++) { var id = it.next().getId(); if (_tkLinkSha_(id) === TKLINK_AUTO_.idHash) return id; }
+    for (var n = 0; n < 500 && it.hasNext(); n++) { var id = it.next().getId(); if (_tkLinkSha_(id) === def.idHash) return id; }
   }
   return '';
 }
-function _tkLinkAutoKho_() { var want = _tkLinkNorm_(TKLINK_AUTO_.kho); return readKho_().filter(function (k) { return _tkLinkNorm_(k.name) === want; })[0] || null; }
+function _tkLinkAutoKho_(def) { var want = _tkLinkNorm_((def || TKLINK_AUTO_).kho); return readKho_().filter(function (k) { return _tkLinkNorm_(k.name) === want; })[0] || null; }
 function _tkLinkAutoTrigger_(khoId) {   // cai trigger; loi -> danh dau de lan sau thu lai
   var err = '';
   try { _tkLinkTrigger_(); } catch (e) { err = String(e && e.message || e); }
@@ -22150,30 +22166,32 @@ function _tkLinkAutoTrigger_(khoId) {   // cai trigger; loi -> danh dau de lan s
   return err;
 }
 // Kho sản xuất chưa có nhóm → đặt 'Kho Online / Kho Sản xuất' (để điều phối đơn Online lấy được hàng ở đây). Đã có nhóm (admin tự chọn) thì KHÔNG đụng.
-function _tkLinkAutoGroup_(kho) {
+function _tkLinkAutoGroup_(kho, def) {
+  def = def || TKLINK_AUTO_;
   if (!kho || kho.group) return;
   try { _khoWithLock_(function () {
     var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow(); if (last < 2) return null;
     var ids = sh.getRange(2, 1, last - 1, 1).getValues();
-    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === kho.id) { var rg = sh.getRange(i + 2, 9, 1, 2), cur = rg.getValues()[0]; if (!cur[0]) rg.setValues([['online', cur[1] || 'sanxuat']]); break; }
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === kho.id) { var rg = sh.getRange(i + 2, 9, 1, 2), cur = rg.getValues()[0]; if (!cur[0]) rg.setValues([[def.group, cur[1] || def.kind]]); break; }
     return null;
   }); } catch (e) {}
 }
-function _tkLinkAuto_() {
-  var kho = _tkLinkAutoKho_(), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
-  _tkLinkAutoGroup_(kho);
+function _tkLinkAuto_(def) {
+  def = def || TKLINK_AUTO_;
+  var kho = _tkLinkAutoKho_(def), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
+  _tkLinkAutoGroup_(kho, def);
   if (kho && !kho.active) return { ok: true, changed: false };
   if (cfg && cfg.fileId) { if (cfg.auto && cfg.needTrigger) _tkLinkAutoTrigger_(kho.id); return { ok: true, changed: false }; }
-  var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(TKLINK_AUTO_CACHE_); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(TKLINK_AUTO_CACHE_, '1', 120); } catch (e0) {}
-  var fail = function (msg) { try { cache.put(TKLINK_AUTO_CACHE_, msg, 600); } catch (e) {} return { ok: true, changed: false, error: msg }; };
+  var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(def.cache); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(def.cache, '1', 120); } catch (e0) {}
+  var fail = function (msg) { try { cache.put(def.cache, msg, 600); } catch (e) {} return { ok: true, changed: false, error: msg }; };
   var fileId = '';
-  try { fileId = _tkLinkFind_(); } catch (e1) { return fail('Không tìm được file tồn kho trong Drive: ' + (e1 && e1.message || e1)); }
-  if (!fileId) return fail('CRM chưa thấy file tồn kho trong Drive của tài khoản chạy CRM. Mở link file bằng đúng tài khoản đó (hoặc chia sẻ file cho tài khoản đó), đợi 10 phút rồi mở lại Tồn kho.');
+  try { fileId = _tkLinkFind_(def); } catch (e1) { return fail('Không tìm được file tồn kho trong Drive: ' + (e1 && e1.message || e1)); }
+  if (!fileId) return fail('CRM chưa thấy file tồn kho (' + def.kho + ') trong Drive của tài khoản chạy CRM. Mở link file bằng đúng tài khoản đó (hoặc chia sẻ file cho tài khoản đó), đợi 10 phút rồi mở lại Tồn kho.');
   var made = _khoWithLock_(function () {
-    kho = _tkLinkAutoKho_(); if (kho) return null;
+    kho = _tkLinkAutoKho_(def); if (kho) return null;
     var sh = getSheet_(SH_KHO, KHO_HEADERS), id = _khoNewId_('K');
-    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_, 'online', 'sanxuat']]);   // đủ KHO_HEADERS.length cột (thiếu cột → setValues lỗi lệch kích thước)
-    kho = _tkLinkAutoKho_(); return null;
+    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, def.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_, def.group, def.kind]]);   // đủ KHO_HEADERS.length cột (thiếu cột → setValues lỗi lệch kích thước)
+    kho = _tkLinkAutoKho_(def); return null;
   });
   if (made || !kho || !kho.active) return fail('Hệ thống bận, thử lại sau.');
   var link = 'https://drive.google.com/open?id=' + fileId, setup = function (c) { c.link = link; c.auto = true; };
@@ -22181,10 +22199,17 @@ function _tkLinkAuto_() {
   if (run.busy) return fail('Hệ thống bận, thử lại sau.');
   if (!run.ok) _khoWithLock_(function () { var c = _tkLinkCfgAll_()[kho.id] || {}; setup(c); c.fileId = fileId; c.checkedAt = _khoNowIso_(); c.error = run.error; _tkLinkCfgSet_(kho.id, c); return null; });   // van gan link de trigger thu lai
   var warn = _tkLinkAutoTrigger_(kho.id);
-  try { cache.remove(TKLINK_AUTO_CACHE_); } catch (e2) {}
+  try { cache.remove(def.cache); } catch (e2) {}
   return { ok: true, changed: true, khoId: kho.id, result: run.result || null, error: run.ok ? '' : run.error, warning: warn };
 }
-function tonKhoLinkAuto_(data) { var a = _khoAuth_(data); if (a.err) return a.err; return jsonOut_(_tkLinkAuto_()); }
+function tonKhoLinkAuto_(data) {
+  var a = _khoAuth_(data); if (a.err) return a.err;
+  var r1 = _tkLinkAuto_(TKLINK_AUTO_), r2 = _tkLinkAuto_(TKLINK_AUTO_QUAY_);   // 2 file: Kho Sản xuất + Kho Quầy (loi 1 file khong chan file kia)
+  var out = { ok: true, changed: !!(r1.changed || r2.changed), error: r1.error || r2.error || '', warning: r1.warning || r2.warning || '' };
+  out.khoId = (r2.changed && r2.khoId) || r1.khoId || r2.khoId || '';
+  if (r1.result) out.result = r1.result;
+  return jsonOut_(out);
+}
 
 // ── AI TRA TON KHO (Duyen 29/11: "cho AI check ton kho nua") ──
 // Goi y tra loi khach: chi dua CON/HET (khong dua so). Nhan vien (tro ly CRM, "Hoi AI" gia): dua so luong. Chi doc kho khi cau co y hoi ton hoac co ma hang.
@@ -22278,6 +22303,7 @@ function _tkAiLookup_(userMsg) {
   var seg = _tkAiSegment_(userMsg);
   var ask = seg.ask.some(_tkAiIntent_), codey = seg.lines.some(function (x) { return /[A-Za-z0-9]{2,}-[A-Za-z0-9]{2,}/.test(x); });
   if (!ask && !codey) return null;
+  try { _tkLinkAuto_(TKLINK_AUTO_QUAY_); _tkLinkAuto_(TKLINK_AUTO_); } catch (eAuto) {}   // chua ai mo tab Ton kho -> hoi AI van tu gan file (nhanh: da gan thi thoat ngay; loi thi nghi 10 phut)
   var khos = {}; readKho_().forEach(function (k) { if (k.active) khos[k.id] = k.name; });
   var by = {}, items = [];
   readTonKho_('').forEach(function (r) {
@@ -22311,10 +22337,46 @@ function _tkAiBlock_(userMsg, staff) {
     '\nQUY TẮC TỒN KHO: chỉ nói còn / hết theo danh sách trên, KHÔNG nêu số lượng tồn, KHÔNG nêu mã hàng cho khách. Nhiều mẫu khớp mà khách chưa nói rõ chất liệu / size thì hỏi lại. Mẫu không có trong danh sách thì không khẳng định, hẹn kiểm tra lại.';
 }
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
+// Gom theo TEN san pham -> tung KHO (Quay truoc) -> tung SIZE -> cac loai da. Vd "Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng, 3 cẩm thạch".
+// Duyen 5/12: "hoi theo ten san pham, tra loi phai co ton kho quay + ton kho san xuat". Chi dung khi khop >= 2 mat hang (hoi theo ma thi giu dang dong cu).
+function _tkAiGrouped_(items, q) {
+  var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
+  var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
+  var groups = {}, order = [];
+  items.forEach(function (it) {
+    var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
+    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
+    toks.forEach(function (t) {
+      var n = _tkLinkNorm_(t);
+      if (skip[n]) return;
+      if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+    });
+    var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
+    if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }
+    it.by.forEach(function (b) {
+      var kk = g.khos[b.kho] = g.khos[b.kho] || {}, sk = kk[size] = kk[size] || {}, v = variant.join(' ') || '';
+      sk[v] = (sk[v] || 0) + b.ton;
+    });
+  });
+  var short = function (n) { var t = String(n).replace(/^kho\s+/i, '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  return order.map(function (bk) {
+    var g = groups[bk], names = Object.keys(g.khos).sort(function (a, b) { var qa = /qu[aầ]y/i.test(_tkLinkNorm_(a)) ? 0 : 1, qb = /qu[aầ]y/i.test(_tkLinkNorm_(b)) ? 0 : 1; return qa - qb || (a < b ? -1 : 1); });
+    var lines = names.map(function (kn) {
+      var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); });
+      var parts = sizes.map(function (sz) {
+        var vs = g.khos[kn][sz], list = Object.keys(vs).filter(function (v) { return vs[v] > 0; }).map(function (v) { return vs[v] + (v ? ' ' + v : ''); });
+        return list.length ? (sz ? 'size ' + sz + ': ' : '') + list.join(', ') : '';
+      }).filter(Boolean);
+      return '• ' + short(kn) + ': ' + (parts.join('; ') || 'hết hàng');
+    });
+    return '📦 ' + g.title.charAt(0) + g.title.slice(1).toLowerCase() + '\n' + lines.join('\n');
+  }).join('\n\n');
+}
 function _tkAiAnswer_(q) {
   var r = _tkAiLookup_(q); if (!r) return '';
   if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
   if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.items.length > 1) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q); } catch (eG) {} if (gr) return gr; }
   var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
   if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
     var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };
