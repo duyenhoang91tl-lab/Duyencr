@@ -61,7 +61,7 @@ async function _srLoadInner_(useCache){
     var _lastErrB = _srState.lastFetchError;   // loi cua chinh B (request store chay song song cung ghi lastFetchError nen chup lai ngay khi B xong)
     var dStoreB = await _pStoreB;
     if (dStoreB && dStoreB.ok !== false && !dStoreB.error) _srState.dataBStore = dStoreB;
-    else if (_wantStoreB && typeof toast === 'function') toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im
+    else if (_wantStoreB && typeof toast === 'function' && typeof _srChiaQuayPrefIsExplicit_ === 'function' && _srChiaQuayPrefIsExplicit_()) toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im. Mặc định bật (chưa từng tự bấm) mà không tải được (vd tài khoản không có quyền Báo cáo L) thì KHÔNG toast mỗi lần vào.
     _srState.lastFetchError = _srState.dataB ? '' : _lastErrB;   // B co du lieu thi khong hien loi cua store; B hong thi giu dung loi cua B
   } else if (_srState.sub === 'C') {
     // C tính theo Pos = tính 2 kỳ (mỗi kỳ chạy Báo cáo B, chậm): bắn 2 request SONG SONG để backend tính + cache từng kỳ, rồi mới lấy kết quả (1 request nối tiếp 2 kỳ vượt 55s → treo "Đang tải").
@@ -658,6 +658,31 @@ function _srPageTotals_(scbp, rowsOverride){
   var ac = 0, ah = 0; rows.forEach(function(r){ if (r.total){ ac += Number(r.total.closed)||0; ah += Number(r.total.held)||0; } });
   return { pages: pg, all: { closed:ac, held:ah, rate:rate(ac,ah) } };
 }
+// Bảng TÓM TẮT theo Page (Báo cáo B phần 5, Duyên 2026-12-04): mỗi Page đã nạp báo cáo Pancake 1 dòng — tỷ lệ chốt của CẢ Page và tỷ lệ riêng PHÒNG KD trên Page đó.
+// Cùng nguồn + công thức với tiêu đề cột bảng ngang bên dưới (_srPageTotals_, _srKdScopeRows_) nên 2 chỗ luôn khớp nhau. Chưa phân loại ai vào PKD (hoặc cả bảng đều là PKD) → bỏ 3 cột PKD.
+function _srPageSummaryHtml_(scbp, fromNote){
+  var allRows = scbp.rows || [], kdRows = _srKdScopeRows_(allRows);
+  var showKd = kdRows.length > 0 && kdRows.length < allRows.length;
+  var T = _srPageTotals_(scbp), K = showKd ? _srPageTotals_(scbp, kdRows) : null;
+  var rateCell = function(t, color){ return t && t.held ? '<td class="r"><b style="color:' + color + '">' + t.rate + '%</b></td>' : '<td class="r" style="color:var(--muted)">—</td>'; };
+  var list = scbp.pages.map(function(p, i){ return { p: p, t: T.pages[i], k: K ? K.pages[i] : null }; })
+    .filter(function(x){ return x.t.held > 0 || x.t.closed > 0; })
+    .sort(function(a, b){ return b.t.held - a.t.held; });
+  var h = '<div class="dash-section-title">Tỷ lệ chốt theo Page <span class="sr-sub">(Số đơn Base ÷ Tổng tương tác Pancake' + (fromNote || '') + ' — mỗi Page đã nạp báo cáo 1 dòng; cột PKD = chỉ người Online + Văn phòng)</span></div>';
+  h += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Page</th><th class="r">Tương tác</th><th class="r">Đơn chốt</th><th class="r">TLC cả Page</th>' +
+    (showKd ? '<th class="r">Tương tác PKD</th><th class="r">Đơn chốt PKD</th><th class="r">TLC PKD</th>' : '') + '</tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="' + (showKd ? 7 : 4) + '" class="sr-empty">Chưa có Page nào có tương tác trong kỳ</td></tr>';
+  list.forEach(function(x){
+    h += '<tr><td>' + esc(x.p.pageName) + '</td><td class="r">' + fmt(x.t.held) + '</td><td class="r">' + fmt(x.t.closed) + '</td>' + rateCell(x.t, 'var(--green,#15803d)') +
+      (showKd ? '<td class="r">' + fmt(x.k.held) + '</td><td class="r">' + fmt(x.k.closed) + '</td>' + rateCell(x.k, '#0e7490') : '') + '</tr>';
+  });
+  if (list.length){
+    var tot = ['Tổng', fmt(T.all.held), fmt(T.all.closed), '<b>' + T.all.rate + '%</b>'];
+    if (showKd) tot.push(fmt(K.all.held), fmt(K.all.closed), '<b>' + K.all.rate + '%</b>');
+    h += _srTotalRowHtml_(tot);
+  }
+  return h + '</tbody></table></div>';
+}
 // Tiêu đề cột bảng "Tỷ lệ chốt theo Sale — từng Page": tỷ lệ chốt TỔNG của Page (mọi người) và, khi đang có phạm vi phòng KD
 // (_srKdScopeRows_ lọc được ít nhất 1 người), thêm dòng "PKD" = tỷ lệ riêng người Online + Văn phòng bên cạnh (Duyên yêu cầu 2026-11-21).
 function _srPageThHtml_(scbp){
@@ -668,6 +693,38 @@ function _srPageThHtml_(scbp){
   var cell = function(t, k){ return sub(t, showKd ? 'Tổng' : '', 'var(--green,#15803d)') + (showKd ? sub(k, 'PKD', '#0e7490') : ''); };
   return scbp.pages.map(function(p,i){ return '<th style="text-align:right">'+esc(p.pageName)+cell(T.pages[i], K && K.pages[i])+'</th>'; }).join('') +
     '<th style="text-align:right"><b>Tổng cá nhân</b>'+cell(T.all, K && K.all)+'</th>';
+}
+// Tô màu chữ tỷ lệ chốt của từng Sale so với TRUNG BÌNH (Duyên yêu cầu 2026-12-05): <60% TB đỏ · 60–85% cam · 85–100% vàng · >100% xanh.
+// "Trung bình" = tỷ lệ chốt chung ở tiêu đề cột (cộng chốt ÷ cộng tương tác của mọi sale): ô theo Page so với TB của Page đó, ô "Tổng cá nhân" so với TB tổng.
+// avg <= 0 (chưa có số liệu) → không tô, để không ra màu sai. Mốc: đúng 60% / 85% / 100% TB tính vào nhóm cao hơn, riêng 100% thuộc nhóm 85–100 (chỉ "trên 100%" mới xanh).
+function _srRateColor_(rate, avg){
+  rate = Number(rate); avg = Number(avg);
+  if (!isFinite(rate) || !isFinite(avg) || avg <= 0) return '';
+  var ratio = rate / avg;
+  if (ratio > 1) return '#15803d';
+  if (ratio >= 0.85) return '#ca8a04';
+  if (ratio >= 0.6) return '#ea580c';
+  return '#dc2626';
+}
+function _srRateLegendHtml_(){
+  var dot = function(c, t){ return '<span style="color:'+c+';font-weight:600;white-space:nowrap">● '+t+'</span>'; };
+  return '<div style="font-size:11px;color:var(--muted);margin:2px 0 6px;display:flex;gap:12px;flex-wrap:wrap">Màu chữ so với tỷ lệ chốt trung bình: '+
+    dot('#dc2626','dưới 60% TB')+dot('#ea580c','60–85% TB')+dot('#ca8a04','85–100% TB')+dot('#15803d','trên 100% TB')+'</div>';
+}
+// 1 dòng Sale của bảng "Tỷ lệ chốt theo Sale — từng Page" (dùng chung Báo cáo A và B). T = _srPageTotals_(scbp) (trung bình theo từng cột).
+function _srSaleCloseRowHtml_(r, scbp, T){
+  var cellHtml = function(cell, avg, bold){
+    var col = _srRateColor_(cell.rate, avg), st = col ? ' style="color:'+col+'"' : '';
+    var rt = bold ? '<b>'+cell.rate+'%</b>' : cell.rate+'%';
+    return '<td class="r"><span'+st+'>'+rt+'</span> <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
+  };
+  return '<tr><td>'+esc(r.name)+'</td>'+
+    scbp.pages.map(function(p, i){
+      var cell = r.perPage[p.kenhBan];
+      if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
+      return cellHtml(cell, T.pages[i] && T.pages[i].rate, false);
+    }).join('')+
+    cellHtml(r.total, T.all.rate, true)+'</tr>';
 }
 function renderSalesReportTab(){
   var wrap = document.getElementById('salesreport-wrap');
@@ -1056,20 +1113,14 @@ function _srRenderA(d){
     var scbpRows = scbp.rows.filter(function(r){ return !_srState.saleSearch || r.name.toLowerCase().indexOf(_srState.saleSearch.toLowerCase())!==-1; });
     scbpRows.sort(function(a,b){ return b.total.rate - a.total.rate; });
     html += '<div class="dash-section-title" style="margin-top:18px">Tỷ lệ chốt theo Sale — từng Page<span class="sr-sub">'+saleCloseNote+'</span></div>';
+    html += _srRateLegendHtml_();
     html += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th>'+
       _srPageThHtml_(scbp)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
     if (!scbpRows.length){
       html += '<tr><td colspan="'+(scbp.pages.length+2)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     } else {
-      scbpRows.forEach(function(r){
-        html += '<tr><td>'+esc(r.name)+'</td>'+
-          scbp.pages.map(function(p){
-            var cell = r.perPage[p.kenhBan];
-            if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
-            return '<td class="r">'+cell.rate+'% <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
-          }).join('')+
-          '<td class="r"><b>'+r.total.rate+'%</b> <span style="color:var(--muted);font-size:10.5px">('+r.total.closed+'/'+r.total.held+')</span></td></tr>';
-      });
+      var scbpT_ = _srPageTotals_(scbp);   // trung bình từng cột (mọi sale, không phụ thuộc ô tìm tên) để tô màu
+      scbpRows.forEach(function(r){ html += _srSaleCloseRowHtml_(r, scbp, scbpT_); });
     }
     html += '</tbody></table></div>';
   }
@@ -1694,23 +1745,18 @@ function _srRenderB(d){
   // Tỷ lệ chốt theo Sale — từng Page (chỉ gồm Page đã trích được ID từ "Nguồn đơn" và khớp PancakePageMap).
   if (d.saleCloseByPage && d.saleCloseByPage.pages && d.saleCloseByPage.pages.length){
     var scbpB_ = d.saleCloseByPage;
+    html += _srPageSummaryHtml_(scbpB_, bSaleCloseNote);   // bảng tóm tắt từng Page: TLC cả Page + TLC riêng PKD
     var scbpRowsB_ = scbpB_.rows.filter(function(r){ return !_srState.bSaleSearch || r.name.toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
     scbpRowsB_.sort(function(a,b){ return b.total.rate - a.total.rate; });
     html += '<div class="dash-section-title" style="margin-top:18px">Tỷ lệ chốt theo Sale — từng Page<span class="sr-sub"> (Số đơn Base ÷ Tổng tương tác Pancake'+bSaleCloseNote+')</span></div>';
+    html += _srRateLegendHtml_();
     html += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th>'+
       _srPageThHtml_(scbpB_)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
     if (!scbpRowsB_.length){
       html += '<tr><td colspan="'+(scbpB_.pages.length+2)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     } else {
-      scbpRowsB_.forEach(function(r){
-        html += '<tr><td>'+esc(r.name)+'</td>'+
-          scbpB_.pages.map(function(p){
-            var cell = r.perPage[p.kenhBan];
-            if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
-            return '<td class="r">'+cell.rate+'% <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
-          }).join('')+
-          '<td class="r"><b>'+r.total.rate+'%</b> <span style="color:var(--muted);font-size:10.5px">('+r.total.closed+'/'+r.total.held+')</span></td></tr>';
-      });
+      var scbpTB_ = _srPageTotals_(scbpB_);
+      scbpRowsB_.forEach(function(r){ html += _srSaleCloseRowHtml_(r, scbpB_, scbpTB_); });
     }
     html += '</tbody></table></div>';
   }

@@ -1,7 +1,78 @@
+## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
+- DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
+- ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên thử trên iPhone (xoá icon màn hình chính rồi thêm lại để lấy bản mới); nếu cần: thêm tick "đã thêm" từng mục, hoặc xuất file danh sách; mục có {tên}/nhiều nội dung/hình vẫn chỉ dùng được qua Chép/Chia sẻ.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I4 `store/legal/es.html` (Español, dùng cho Tây Ban Nha + Mỹ Latinh; thêm AEPD; khớp cấu trúc EN, chk.py OK).
+- ✅ I5 `store/legal/pt-BR.html` (Português Brasil: LGPD art.7º/18, ANPD, encarregado, CDC; khớp cấu trúc EN, chk.py OK).
+- ✅ I6 `store/legal/fr.html` (Français: CNIL, Loi 25 Québec, LPRPDE; khớp cấu trúc EN, chk.py OK).
+- ⏭ I7 `store/legal/de.html` (Deutsch: DSGVO, BDSG, Aufsichtsbehörde) → ja → id
+
+## 2026-12-05 (phiên Claude — VIẾT TẮT ĐIỆN THOẠI: LÀM NỐT sửa mục / ghi âm / ảnh Drive+Thư viện)
+- ✅ A `viettat.html`: nút "✏ Sửa" trên bảng chọn của mục RIÊNG (tải bản mới nhất trước khi sửa; giữ ảnh + ghi âm).
+- ✅ B `viettat.html`: thêm / bỏ tệp ghi âm (`vietTatUploadAudio`).
+- ✅ C `viettat.html`: "📁 Ảnh Drive / Thư viện" chọn nhiều ảnh toàn màn hình; đăng nhập CRM (webLogin) nếu chưa có phiên, chỉ lưu token `vt_token`.
+- ✅ D `tools/test-viettat-mobile-edit.py` (trình duyệt + máy chủ giả: sửa mục, ghi âm, đăng nhập, chọn ảnh).
+- ĐANG LÀM / KẾ TIẾP: không. BƯỚC KẾ TIẾP: Duyên thử trên điện thoại thật; ảnh riêng từng "Nội dung" chưa làm (đổi cấu trúc lưu, cần chốt).
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I2 `store/fill-legal.py`: điền [[DEVELOPER_NAME]]/[[CONTACT_EMAIL]]/[[DEVELOPER_COUNTRY]]/[[GOVERNING_LAW]] vào mọi trang pháp lý; `--check` thoát mã 1 nếu còn sót (chạy trước khi nộp Play). Đã thử trên bản sao.
+- ✅ I3 `store/legal/vi.html` (tiếng Việt, khớp cấu trúc bản EN: 24 mục/30 gạch) + `legal/legal.css` dùng chung cho mọi bản dịch; sửa mô tả `--law` của fill-legal.py (nhập TÊN nơi tài phán, vd "Vietnam").
+- ⏭ I4 `store/legal/es.html` (Español) → pt-BR → fr → de → ja → id (mỗi ngôn ngữ 1 file, kiểm bằng scratchpad/tools/chk.py)
+
+## 2026-12-05 (phiên Claude — APP VIẾT TẮT ĐIỆN THOẠI `viettat.html`: THÊM ẢNH) — XONG (web)
+- DUYÊN HỎI: app viết tắt đã chuẩn chưa → kiểm tra: form thêm trên điện thoại chưa thêm được ảnh.
+- ✅ `viettat.html`: nút "🖼 Thêm ảnh từ điện thoại" (chọn nhiều, thu nhỏ ≤1600px, `vietTatUploadImage` với by=tên CS), ảnh thu nhỏ + ✕, khoá Lưu khi đang tải, lưu kèm `images`. Đã thử Chromium khổ 390px với máy chủ giả; test mobile-add + pwa xanh. CHƯA thử trên iPhone/Android thật.
+- CÒN THIẾU trên bản điện thoại: chọn ảnh Drive/Thư viện (cần đăng nhập CRM), thêm ghi âm, sửa mục đã có.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên mở app trên điện thoại (đóng mở lại), thêm 1 mục có ảnh rồi thử Chia sẻ.
+
+## 2026-12-05 chiều (phiên Claude — HỢP NHẤT extension-pancake.zip: CỬA SỔ "TẠO/SỬA CÂU TRẢ LỜI NHANH")
+- ĐÃ XONG: chép 4 file từ zip Duyên gửi vào extension-pancake/ (manifest 2026.12.05.1, pancake-background.js gửi thêm `abbr`, pancake-content.css khối `.pk-tplm*`, pancake-content.js cửa sổ nổi nhiều khối "Nội dung" kéo ⋮⋮/thu gọn/xoá, content lưu các khối cách nhau 1 dòng trống). Đã so: zip = repo cũ + đúng các thay đổi đó, không mất gì. Backend (gas_v13.js) đã có cột `abbr` nên không cần sửa GAS.
+- Test cập nhật theo id mới: tools/test-pancake-tpl-form.js (+ kiểm blocksToContent_/tplBlocks_), test-pancake-price-tpl-split.js. Đạt: tpl-abbr, msgtpl-group, ai-thuvien, viettat-ext, check-ext-parity.
+- VIỆC KẾ TIẾP: Duyên reload extension Pancake (chrome://extensions) + tải lại tab, thử tạo/sửa mẫu có nhiều khối. Zalo AI chưa có cửa sổ này (chưa yêu cầu). Chưa chạy trên Pancake thật.
+
+## 2026-12-05 (phiên Claude — CHỌN ẢNH TOÀN MÀN HÌNH cho viết tắt + thư viện) — XONG (web, Ctrl+F5)
+- DUYÊN YÊU CẦU: thêm ảnh ở viết tắt / nội dung làm như màn Pancake, chọn ảnh hiện full màn hình.
+- Phiên khác đã push khung thẻ "Nội dung n" (433a1f50) trong lúc phiên này làm → KHÔNG làm trùng; đã revert commit "ảnh riêng từng nội dung" (ee465320) của phiên này, cấu trúc lưu giữ nguyên.
+- ✅ B1 `IMGPICK` trong `js/48-fn-medialib.js` (IMGPICK.open: Drive ảnh sản phẩm + Thư viện, chọn nhiều, khoá ảnh >3MB). Test `tools/test-img-picker.js`.
+- ✅ B2 `js/57-viettat.js` (`vtPickImages`: nút 🖼 mở IMGPICK, ảnh thu nhỏ hiện dưới thẻ cuối). Test `tools/test-viettat-pickimg.js`.
+- ✅ B3 `index.html` bump js/48, js/57 (gộp IMGPICK vào js/48 vì vượt ngân sách scriptTags 146).
+- ✅ B4 `css/10-medialib.css` (hộp chọn thư viện + ảnh Drive full màn hình), index.html bump css.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên Ctrl+F5, thử Viết tắt → thẻ nội dung cuối → 🖼. Chờ Duyên chốt: có cần ảnh RIÊNG từng nội dung (phải đổi cấu trúc lưu GAS + extension) và thêm ảnh trên viettat.html (điện thoại, hiện chưa thêm được ảnh) không..
+
+## 2026-12-05 (phiên Claude — B: "CHIA QUẦY" MẶC ĐỊNH BẬT + NHỚ LỰA CHỌN; ĐANG ĐIỀU TRA "TỔNG KẾT CẢ CÔNG TY")
+- DUYÊN YÊU CẦU: (1) mục 1 "Tổng kết cả công ty" của Báo cáo B phải đủ doanh thu TẤT CẢ phòng ban, không chỉ sale; (2) số liệu mặc định là đã chia với cửa hàng, cần thì tích tắt; lưu theo lịch sử: lần trước tắt thì lần sau mặc định tắt, lần trước bật thì lần sau mặc định bật.
+- ✅ XONG (2) commit 18d01230: js/16 thêm `_srChiaQuayLoadPref_` / `_srChiaQuaySet_` / `_srChiaQuayPrefIsExplicit_` (khoá localStorage `ome_sr_b_chiaquay` '1'/'0'; chưa có khoá = BẬT); js/13 checkbox gọi `_srChiaQuaySet_(this.checked)`; js/11 toast "không tải được đơn chia quầy" chỉ hiện khi người dùng từng tự bấm ô. index.html bump js/11,13,16 `?v=20261205b`. Test `tools/test-chiaquay-default.js` (mutation: đổi mặc định, bỏ lưu → đỏ). Lưu theo TRÌNH DUYỆT (từng máy), không lưu lên server.
+- ⏳ (1) CHƯA SỬA, chờ Duyên chốt định nghĩa. Số liệu ảnh Duyên gửi (mục 1 B): thẻ 2.046 đơn / 4.638.106.267đ (TB 2.266.914đ) trong khi bảng "Theo Team Sale" ngay dưới tổng 2.192 đơn / 10.201.855.014đ ((chưa có Team) 1.150 đơn 5,23 tỷ · Team Thủy 495 · Team Huyền 412 · CSKH 103 · quầy 32 đơn 103,6 triệu). Thẻ = `d.totalGiaTri` (+ `storeTotal` nếu tích Chia quầy) còn bảng Team = `d.byTeamSale` (+ chia quầy theo team) nên có thể khác cơ sở. Phát hiện: khi tích Chia quầy thẻ cộng TIỀN quầy (`_srBKpiForSaleFilter_` storeExtra) nhưng SỐ ĐƠN `d.totalOrders` KHÔNG cộng đơn quầy → hai thẻ không cùng cơ sở. Chưa kết luận nguyên nhân chênh 5,5 tỷ vì không có dữ liệu thật; cần Duyên xem lại sau khi Chia quầy mặc định bật.
+- ĐANG LÀM: không. ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, xem lại thẻ mục 1 và tổng bảng Team khi Chia quầy bật; cho biết "đủ phòng ban" nghĩa là gì (tổng = tổng bảng Team? thêm doanh thu quầy/CSKH nào?) rồi sửa `_srRenderB` + thêm test.
+
+## 2026-12-05 (phiên Claude — TÔ MÀU CHỮ TỶ LỆ CHỐT TỪNG SALE SO VỚI TRUNG BÌNH, Báo cáo A + B)
+- DUYÊN YÊU CẦU: bảng "Tỷ lệ chốt theo Sale — từng Page": tô màu chữ tỷ lệ chốt theo mức so với trung bình — thấp hơn 60% TB, 60–85% TB, 85–100% TB, trên 100% TB.
+- ✅ XONG (commit 8a06fb29): `js/11-fn-srload.js` thêm `_srRateColor_` (đỏ #dc2626 <60% · cam #ea580c 60–85% · vàng #ca8a04 85–100% · xanh #15803d >100%), `_srRateLegendHtml_` (chú thích màu dưới tiêu đề bảng), `_srSaleCloseRowHtml_` (1 dòng Sale dùng chung Báo cáo A và B — trước đây code ô lặp 2 chỗ). index.html bump js/11 `?v=20261205a`. Test mới `tools/test-sale-close-color.js` (thử mutation 3 kiểu: đổi mốc >100, 60, 85 đều bị bắt); `test-page-pkd-header.js` vẫn xanh.
+- QUY ƯỚC ĐÃ CHỌN (Duyên xác nhận/đổi nếu khác ý): "trung bình" = tỷ lệ chốt chung ở tiêu đề cột (dòng "Tổng", cộng chốt ÷ cộng tương tác của mọi sale, không bị ô tìm tên làm đổi). Ô theo Page so với TB của Page đó; ô "Tổng cá nhân" so với TB tổng. Đúng 60% → cam, đúng 85% → vàng, đúng 100% → vàng (chỉ "trên 100%" mới xanh). Chưa có TB (0) → không tô. Số liệu và thứ tự sắp xếp KHÔNG đổi.
+- ⚠️ 6 test cũ đỏ SẴN trên bản gốc (không phải do thay đổi này, đã đối chiếu bằng stash): test-report-b-export, test-report-bd-frame, test-report-l-frame, test-sr-b-default-month (`_srLoadInner_` không còn), test-srb-filter-menu, test-srload-fast — test lệch code, cần phiên khác cập nhật.
+- ĐANG LÀM: không. Chỉ sửa JS web (không đụng GAS/extension/Worker) nên không có workflow deploy-gas liên quan.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 vào Báo cáo B xem màu; chốt mốc/màu có đúng ý không (vd muốn so với TB phòng KD "PKD" thay vì TB "Tổng"). Tuỳ chọn: sửa 6 test cũ đỏ nói trên.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I1 `store/privacy-policy.html` (EN, văn bản GỐC): Chính sách riêng tư + quyền theo khu vực (EEA/UK, US/CCPA, LGPD, Canada, Úc, Nhật, Indonesia, Việt Nam) + Điều khoản sử dụng + 10 Cam kết; thanh chọn ngôn ngữ trỏ legal/<mã>.html; có thông tin nhà phát triển + liên hệ như Play đòi; còn token [[DEVELOPER_NAME]] [[CONTACT_EMAIL]] [[DEVELOPER_COUNTRY]] [[GOVERNING_LAW]].
+- ⏭ I2 `store/fill-legal.py` (điền token + báo còn sót) → I3..I9 `store/legal/{vi,es,pt-BR,fr,de,ja,id}.html` → I10.. chuỗi UI ra strings.xml + dịch 8 ngôn ngữ → cập nhật PLAY-LISTING (trader DSA, quốc gia) + README
+
 ## 2026-12-02 (phiên Claude — VIẾT TẮT APP ANDROID: GOM TRÙNG) — code xong, CHỜ workflow Android biên dịch + Duyên thử trên máy
 - SnippetDialog.doSave (android-viettat/): mục MỚI trùng viết tắt → tự thành tuitien1, tuitien2…, thư mục tên từ gốc (tạo nếu chưa có; chỉ khi đang ở thư mục "Chung"), từ gốc thêm vào từ khoá, các mục tự tạo cùng gốc ở "Chung" chuyển vào thư mục đó. Store.match: gõ từ gốc (không đuôi số) ra cả nhóm tuitien + tuitien1…; gõ có số thì chỉ đúng mục.
 - Không có kotlinc ở môi trường này → chưa biên dịch thử ở máy; dựa vào workflow check-android/build-android. Thư mục cũ "dành riêng viết tắt/android" (bản cũ) KHÔNG sửa.
 - ➡️ VIỆC KẾ TIẾP: xem check-android xanh; nếu đỏ thì sửa lỗi biên dịch trong Data.kt/MainActivity.kt đoạn "GOM TRÙNG"; Duyên cài APK mới thử 2 mục cùng viết tắt.
+
 
 ## 2026-12-04 (phiên Claude — AMIS B4: NHÃN ĐỐI CHIẾU MÃ SP VỚI DANH MỤC KẾ TOÁN KHI LÊN ĐƠN)
 - DUYÊN: "tiếp" sau B1–B3 (xuất HĐ AMIS, xem mục ngay bên dưới).
@@ -10,6 +81,21 @@
 - ĐANG LÀM: không.
 - ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, lên 1 đơn thử xem nhãn. Còn chờ Duyên chốt: (b) bảng tên sale→mã NV lưu chung server (cần action GAS); (c) mã hàng phụ thu; (d) xuất HĐ cho đơn POS; xác nhận giả định mục AMIS bên dưới + thử up Misa 1 file.
 
+## 2026-12-02 (phiên Claude — THƯỞNG RIÊNG NGUỒN "CSKH DUYÊN" THEO GIÁ TRỊ ĐƠN) — CODE XONG (web Ctrl+F5; CHƯA chạy CRM thật)
+- DUYÊN GỬI ẢNH "Cửa hàng Phạm Thu Hiền — Mức thưởng": đơn nguồn CSKH Duyên thưởng thêm 950k–<3tr 50k · 3–<5tr 70k · 5–<10tr 100k · 10–<15tr 150k · 15–<20tr 200k · 20–<25tr 250k · ≥25tr 300k. CT thường khác giữ như 2 file KT. (Khớp dòng KT 100.000 cho 556T11 5,85tr và 672T11 8,9tr đã báo trước.)
+- ✅ ĐÃ LÀM: js/13 `_cskhSpecs_/_cskhPlan_/_cskhApplyPlan_/_cskhFindSources_/_bpSeedCskhDuyen_` + nút "🎁 Tạo mẫu: Thưởng nguồn CSKH Duyên" (js/12, form CT thưởng). Tạo 7 CT "CSKH Duyên — …": revenue theo ĐƠN (max tính ĐẾN HẾT nên "dưới 3tr" = 2.999.999, bậc cuối bỏ trống) + `sources` = tên nguồn đơn tìm tự động trong dữ liệu (chứa "cskh", ưu tiên "duyên"; không thấy thì hỏi gõ tay). Chạy lại không nhân đôi, tự sửa CT lệch.
+- NGUYÊN NHÂN GỐC cần chặn: `_ktStdSpecs_` khớp CT theo mốc doanh thu mà KHÔNG xét nguồn → "CSKH 10–15tr" (min 10tr) bị nhận nhầm là combo 10tr rồi bị SỬA ĐÈ/xoá trùng khi bấm 🔄 Đồng bộ KT. Sửa: `_ktStdPlan_` bỏ qua CT có lọc nguồn/loại nguồn (`_bonusHasSrcFilter_`) → rơi vào "CT khác (để nguyên)". Harness test-bonus-kt-sync/no-double nạp thêm hàm này.
+- 🧪 `tools/test-bonus-cskh-duyen.js` (biên 949.999/950.000, 2.999.999/3.000.000…, nguồn khác không ăn, 1 bill 1 CT: CSKH 12tr + combo thường = 150k không phải 170k, chạy lặp, đồng bộ KT không đụng; 5 mutation bắt được). Test bonus/sale-income/team-bonus/kt xanh, RIÊNG `test-kt-recon-ui.js` đã đỏ từ trước phiên này (assert file `Thuong_Sale_2026-10-…` + sheet 'Thưởng chi tiết') — phiên khác xem.
+- ĐÍNH CHÍNH lệch bill KT trả chồng (mục trước): thưởng THEO SẢN PHẨM (Tỳ Hưu/THA…) CỘNG RIÊNG, không nằm trong luật 1 bill 1 CT → 1059T11 (10tr 20k + THA 8k = 28k) là ĐÚNG. Chỉ còn 58T11 (160k → 100k) và 207T11 (70k → 40k) trả dư, tổng 90.000 (không phải 98.000).
+- ➡️ DUYÊN LÀM: Ctrl+F5 → Cài đặt → Chương trình thưởng → bấm "🎁 Tạo mẫu: Thưởng nguồn CSKH Duyên" → kiểm tra tên nguồn hiện trong hộp xác nhận → OK. Rồi tải Excel thưởng T11 so với dòng CSKH của KT. Chưa có ngày bắt đầu (dateFrom trống) — cần Duyên cho ngày áp dụng nếu có. CHƯA đồng bộ sang `buildCsStats_` (GAS, thưởng hiển thị cho CS): hỏi Duyên có làm không.
+
+## 2026-12-04 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 2/3: THEO PAGE) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
+- DUYÊN: phần "Theo Page" phải thống kê đủ các Page đã up, có tỷ lệ chốt riêng của PKD theo Page và tỷ lệ của cả Page.
+- NGUYÊN NHÂN GỐC thiếu: số "Tổng" và "PKD" của từng Page chỉ nằm lẫn trong tiêu đề cột của bảng ngang (Sale × Page) nên khó đọc/khó chụp gửi sếp.
+- ✅ js/11 thêm `_srPageSummaryHtml_` (đầu phần 5): mỗi Page 1 dòng — Tương tác, Đơn chốt, TLC cả Page, + (nếu có phân loại PKD) Tương tác/Đơn chốt/TLC của PKD, dòng Tổng; dùng CHUNG `_srPageTotals_` + `_srKdScopeRows_` với tiêu đề cột bảng ngang nên 2 chỗ luôn khớp. Page không có tương tác bị ẩn. 🧪 `tools/test-b-page-summary.js` (mutation bắt được). js/11 ?v=20261204u.
+- KHÔNG làm cột MKT theo Page: repo chưa có bảng Page↔MKT (chỉ có Marketer trên từng đơn, không gắn Page). Muốn có cần Duyên cho biết MKT nào phụ trách Page nào (hoặc nhập 1 bảng map) rồi mới làm.
+- ➡️ VIỆC KẾ TIẾP — BƯỚC 3: phần 6 Theo Nguồn đơn tách 3 lớp (cả công ty / riêng PKD / từng team nhỏ Thủy-Huyền), tính ở trình duyệt từ d.orders (`nguonDon` + `_srOrderShares_`, lọc theo tập tên PKD / `_srTeamNameSet_`), bảng/biểu đồ dùng lại `_srChartSvg` + `_srTotalRowHtml_`; không cần action GAS mới.
+
 ## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
 - DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
 - NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.
@@ -17,6 +103,11 @@
 - 🧪 tools/test-medialib-pick-upload.js cập nhật (không hỏi link, đúng action, đúng link=fileId; 2 mutation bị bắt).
 - ĐANG LÀM: không.
 - ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, Thư viện → Ảnh → 📁 Từ Google Drive → chọn thư mục → bấm ảnh; báo nếu báo lỗi chia sẻ thư mục. Muốn thêm: tải nhiều ảnh cùng lúc / tự nạp sẵn toàn bộ ảnh vào thư viện (cần action GAS mới + deploy).
+
+## 2026-12-05 (phiên Claude — BÁO CÁO THƯỞNG CHẬM + PHÂN LOẠI ĐỘI SALE ĐƠ + EXCEL THƯỞNG E)
+- ĐÃ XONG: js/62 gom tên Sale 1 lần/lượt (`_scpGroupMap_`, bộ nhớ tạm tự xoá sau microtask) — nguyên nhân gốc: `_allCSNames()` quét toàn bộ khách mỗi dòng/mỗi cặp đơn×CT thử việc. Đo (30.000 khách, 1.000 đơn, CPU chậm 4x): mở modal 1788→243ms, tính thưởng 32s→243ms. Báo cáo E có nút "📗 Excel báo cáo thưởng" (`_srEExportXlsx_`, dùng chung `_srGExportXlsx_` của G). Test: tools/test-scp-group-memo.js, test-e-export-xlsx.js.
+- ĐANG LÀM: không. Đã merge main (115 commit), chỉ xung đột số ?v= trong index.html.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử Phân loại đội Sale (chọn ngày + Lưu mốc), Báo cáo E → Tác vụ → Excel thưởng. Chưa chạy trên dữ liệu thật. Kiểm tra ngưỡng dung lượng web (measure-load --check) vì main từng vượt 810/800KB. File extension-pancake.zip Duyên gửi 05/12: chưa xử lý, chờ nói rõ cần làm gì.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: KHỐI TEAM — Ô "⚡ XEM NHANH")
 - DUYÊN YÊU CẦU: khối 2 team hiện mặc định, không cần tích (phiên "chia 6 phần" đã làm ở 6805e81b); thêm ô Xem nhanh ngay tại khối: chia đôi, 1/2 biểu đồ tròn, 1/2 biểu đồ cột (tỷ lệ chốt). Không đụng GAS.
@@ -50,9 +141,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: TOÀN BỘ 5 BƯỚC: S1 nhóm kho + ưu tiên SP; S2 đơn Online tự trừ + báo kho khi tạo; S3 crmOrderKhoTransfer; S4 màn Kho web (nhóm/loại, ⚖ ưu tiên + tồn từng kho); S5 form đơn có ô 'Kho xuất hàng' (mặc định Kho Online) + hiện kho điều phối/thiếu hàng sau khi lưu + chi tiết đơn có khối '📦 Kho xuất hàng' và nút 🔁 Chuyển kho (GET crmOrders trả khoAssign/khoOnline). Test: test-kho-group, test-crm-order-kho-dispatch, test-kho-prio-ui, test-crm-order-warehouse-ui, test-cro-kho-ui (đều đã phá thử).
-- ĐANG LÀM: Không còn bước dang dở.
-- KẾ TIẾP: Admin vào Kho: đặt nhóm cho từng kho (Online/Quầy + loại), đặt ưu tiên SP (⚖), bật KhoCauHinh.mode='on' (không bật thì đơn Online KHÔNG trừ kho). Chưa thử trên Google Sheet thật. Có thể làm: màn riêng cho nhân sự kho xem 'đơn chờ xử lý'; sửa lỗi ô Đơn giá nhập tay hiện 0.
+- ✅ XONG: Form tạo Viết tắt trên CRM làm lại khung kiểu Pancake 'Sửa câu trả lời nhanh': mỗi nội dung là 1 thẻ 'Nội dung n' (▲▼ đưa lên/xuống, ▾ gập/mở có tóm tắt, ✕ xoá, ô soạn 4 dòng, nút { } chèn biến {tên}/{ngày}… đúng chỗ con trỏ); thẻ CUỐI có 🖼 và 📎 kèm số ảnh/ghi âm (mở chọn ảnh / ghi âm; ảnh+ghi âm vẫn lưu theo CẢ BỘ, gửi sau các tin chữ — KHÔNG đổi cấu trúc lưu nên extension/web điện thoại không ảnh hưởng); nút '＋ Thêm nội dung' và '📍 Thêm yêu cầu địa chỉ' (câu xin họ tên–SĐT–địa chỉ). Tối đa 10 nội dung. Test: tools/test-viettat-cards.js (đã phá thử 4 kiểu) + toàn bộ test-viettat-* vẫn xanh.
+- ĐANG LÀM: Không còn dang dở.
+- KẾ TIẾP: Nếu Duyên muốn ảnh/ghi âm gắn RIÊNG TỪNG nội dung (như Pancake thật) thì phải đổi cấu trúc lưu (backend + 2 extension + viettat.html) — làm riêng nếu cần. Ctrl+F5 rồi thử Zalo AI → ⌨️ Viết tắt → ＋ Thêm.
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
@@ -354,7 +445,8 @@
 - KIỂM CHỨNG bản mới nhất (Chromium thật + máy chủ giả + đồng hồ giả): (a) GAS luôn trả 524 → G hiện lỗi "Server trả về lỗi HTTP 524 — thử lọc lại…" NGAY, `loading=false`, không quay mãi ✔; (b) máy chủ TREO không trả lời → vẫn chỉ "Đang tải…" tĩnh tới khi hết 150 s mới báo lỗi (lần mở ĐẦU TIÊN trong ngày/chưa có bản stale) ← chỗ còn lại gây cảm giác "treo".
 - ✅ **LÀM: đồng hồ giây** (`js/11 _srLoadTicker_`, gọi ngay sau `_srState.loading = true` trong `_srLoadInner_`): "Đang tải… N giây", từ 20 giây thêm "— báo cáo lớn, lần đầu có thể mất 1–2 phút, vui lòng chờ"; không chạy trùng, lượt tải mới đếm lại từ 0, tự dừng khi `loading=false`; áp cho mọi báo cáo dùng khung `.rf-loading`. Đã xem trên Chromium: "Đang tải… 8 giây" → "Đang tải… 28 giây — báo cáo lớn…". Test mới `node tools/test-sr-load-ticker.js` (8); test-srload-safe, test-sr-stale-ui, test-report-stale, test-budget (3.881.511/3.900.000) xanh. Bump `?v=20261202t1` js/11. Đã push (5d7358d3).
 - ⚠️ **KHÔNG LÀM (cố ý):** KHÔNG cho G gửi `skipCloseRate` từ web: khoá cache gồm cả bộ lọc → G (không TLC) sẽ ở khoá KHÁC với bản mà nhịp tim làm nóng đã tính sẵn cho G → bỏ phí cache nóng. Nếu muốn tiết kiệm ~4,8 s thì phải đổi ĐỒNG THỜI chỗ làm nóng G (nhịp tim) cùng gửi `skipCloseRate`. KHÔNG thêm tự thử-lại 524 ở web (bản stale + hỏi lại sau 70 s của phiên kia đã làm việc đó).
-- ℹ️ **ĐỎ CÓ SẴN TRÊN origin (không do phiên này):** `test-srload-fast`, `test-sr-b-default-month` (hai test trích riêng `_srLoad`, nay `_srLoad` bọc `_srLoadInner_` → "ReferenceError: _srLoadInner_ is not defined"); test-dark-theme, test-dist-hash, test-report-b-export, test-report-l-frame, test-sale-match, test-salematch, test-vh-var; và các test cần `jsdom` (máy này thiếu). Chưa xử lý — khi sửa hai test đầu nhớ nạp thêm `_srLoadInner_` và stub `_srLoadTicker_`.
+- ✅ **SỬA 2 TEST ĐỎ CÓ SẴN:** `test-srload-fast` (B/E chạy song song, đường XEM dùng cache, đường GHI lấy số mới, lỗi không bị ghi đè) và `test-sr-b-default-month` đỏ trên main vì `_srLoad` giờ chỉ là vỏ bọc try/catch của `_srLoadInner_` mà test chỉ trích `_srLoad` ("ReferenceError: _srLoadInner_ is not defined"). Đã nạp thêm `_srLoadInner_` + stub `_srLoadTicker_` (đồng hồ giây cần DOM) → cả hai xanh. Lần sau đổi cấu trúc `_srLoad*` nhớ sửa 2 test này.
+- ℹ️ **VẪN ĐỎ CÓ SẴN TRÊN origin (không do phiên này, chưa xử lý):** test-dark-theme, test-dist-hash, test-report-b-export, test-report-l-frame, test-sale-match, test-salematch, test-vh-var; và các test cần `jsdom` (máy này thiếu).
 - 📏 **BÀI HỌC:** repo ~100 commit/ngày từ nhiều phiên; làm việc >30 phút phải `git fetch` + xem `git log origin/main --since="1 day ago"` TRƯỚC KHI làm lớn (mình mất ~1 giờ làm bản trùng). Khi giải xung đột `gas_v13.js` ở cụm hàm `xemThoiGian*` KHÔNG lấy một bên (commit `16788581` từng làm mất 12 hàm).
 - ➡️ **VIỆC KẾ TIẾP:** (Duyên) Ctrl+F5 → mở Báo cáo G: lần đầu trong ngày xem đồng hồ giây; lần sau phải ra ngay (bản stale). Nếu vẫn "quay mãi" quá 3 phút: chạy `xemThoiGianBaoCaoB`/`xemThoiGianOrgOverview` (Apps Script) và gửi dòng log, hoặc gửi nguyên chữ trong khung đỏ.
 ## 2026-12-02 (phiên Claude — CHI TIẾT THƯỞNG: PHÂN LOẠI QUÀ / SẢN PHẨM / KHÔNG TÍNH THEO MÃ SP, TÍCH HÀNG LOẠT) — XONG code (đã push main; web Ctrl+F5, không cần deploy GAS)
