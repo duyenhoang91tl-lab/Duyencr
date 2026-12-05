@@ -77,6 +77,12 @@
 - ✅ I1 `store/privacy-policy.html` (EN, văn bản GỐC): Chính sách riêng tư + quyền theo khu vực (EEA/UK, US/CCPA, LGPD, Canada, Úc, Nhật, Indonesia, Việt Nam) + Điều khoản sử dụng + 10 Cam kết; thanh chọn ngôn ngữ trỏ legal/<mã>.html; có thông tin nhà phát triển + liên hệ như Play đòi; còn token [[DEVELOPER_NAME]] [[CONTACT_EMAIL]] [[DEVELOPER_COUNTRY]] [[GOVERNING_LAW]].
 - ⏭ I2 `store/fill-legal.py` (điền token + báo còn sót) → I3..I9 `store/legal/{vi,es,pt-BR,fr,de,ja,id}.html` → I10.. chuỗi UI ra strings.xml + dịch 8 ngôn ngữ → cập nhật PLAY-LISTING (trader DSA, quốc gia) + README
 
+## 2026-12-02 (phiên Claude — VIẾT TẮT APP ANDROID: GOM TRÙNG) — code xong, CHỜ workflow Android biên dịch + Duyên thử trên máy
+- SnippetDialog.doSave (android-viettat/): mục MỚI trùng viết tắt → tự thành tuitien1, tuitien2…, thư mục tên từ gốc (tạo nếu chưa có; chỉ khi đang ở thư mục "Chung"), từ gốc thêm vào từ khoá, các mục tự tạo cùng gốc ở "Chung" chuyển vào thư mục đó. Store.match: gõ từ gốc (không đuôi số) ra cả nhóm tuitien + tuitien1…; gõ có số thì chỉ đúng mục.
+- Không có kotlinc ở môi trường này → chưa biên dịch thử ở máy; dựa vào workflow check-android/build-android. Thư mục cũ "dành riêng viết tắt/android" (bản cũ) KHÔNG sửa.
+- ➡️ VIỆC KẾ TIẾP: xem check-android xanh; nếu đỏ thì sửa lỗi biên dịch trong Data.kt/MainActivity.kt đoạn "GOM TRÙNG"; Duyên cài APK mới thử 2 mục cùng viết tắt.
+
+
 ## 2026-12-04 (phiên Claude — AMIS B4: NHÃN ĐỐI CHIẾU MÃ SP VỚI DANH MỤC KẾ TOÁN KHI LÊN ĐƠN)
 - DUYÊN: "tiếp" sau B1–B3 (xuất HĐ AMIS, xem mục ngay bên dưới).
 - ✅ XONG B4: dưới ô "Mã SP" của form lên đơn hiện nhãn: ✓ Kế toán: <Tên xuất HĐ> / ⚠ Mã chưa có trong danh mục kế toán / ⚠ Danh mục thiếu TK. KHÔNG chặn lưu đơn. `js/107-amis-ui.js` thêm `amisCodeBadge_` (tải danh mục 1 lần, tự vẽ lại các dòng khi tải xong); `js/99-d-crm-order.js` chỉ thêm 1 lệnh gọi trong `_coCodeHintHtml` (nhánh đã có mã). index.html bump js/99-d-crm-order + js/107 `?v=20261204b`. Test `tools/test-amis-ui.js` thêm 4 ca; các test `test-crm-order*.js` vẫn xanh.

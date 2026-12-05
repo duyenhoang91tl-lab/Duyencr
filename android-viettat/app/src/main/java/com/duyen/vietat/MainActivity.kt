@@ -304,7 +304,20 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
 
     fun doSave() {
         if (rec != null) stopRec()
-        val n = Snippet(s.id.ifEmpty { UUID.randomUUID().toString() }, folder, abbr.trim(), kw.trim(), opts.filter { it.isNotBlank() }.let { l -> l.filter { kindOf(it) == null } + l.filter { kindOf(it) == "img" } + l.filter { kindOf(it) == "aud" } }, System.currentTimeMillis())
+        var n = Snippet(s.id.ifEmpty { UUID.randomUUID().toString() }, folder, abbr.trim(), kw.trim(), opts.filter { it.isNotBlank() }.let { l -> l.filter { kindOf(it) == null } + l.filter { kindOf(it) == "img" } + l.filter { kindOf(it) == "aud" } }, System.currentTimeMillis())
+        // GOM TRÙNG VIẾT TẮT (2026-12-02): mục MỚI trùng viết tắt có sẵn → tự đặt tuitien1, tuitien2… + gom vào thư mục tên từ gốc; từ gốc thêm vào từ khoá.
+        if (s.id.isEmpty() && !crm && n.abbr.isNotEmpty() && Store.snippets.any { it.abbr.equals(n.abbr, true) }) {
+            val base = Store.baseOf(n.abbr)
+            val fid = if (n.folderId == "default") Store.folderFor(base) else n.folderId
+            val kws = n.keyword.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            n = n.copy(abbr = Store.nextAbbr(n.abbr), folderId = fid,
+                keyword = if (base.length < 2 || kws.any { it.equals(base, true) }) n.keyword else (kws + base).joinToString(", "))
+            if (fid != "default") for (i in Store.snippets.indices) {
+                val x = Store.snippets[i]
+                if (!Store.isCrm(x.id) && x.folderId == "default" && Store.baseOf(x.abbr).equals(base, true)) Store.snippets[i] = x.copy(folderId = fid, updatedAt = System.currentTimeMillis())
+            }
+            Toast.makeText(ctx, "Trùng viết tắt → lưu thành " + n.abbr + ", gom vào thư mục " + base, Toast.LENGTH_LONG).show()
+        }
         if (n.abbr.isNotEmpty() && n.options.isNotEmpty()) {
             if (crm) Store.savePersonal(n)   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè)
             else {
