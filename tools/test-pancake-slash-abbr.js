@@ -10,7 +10,7 @@ const ctx = { _cannedResponses: [{ id: 'c1', label: 'Chào', text: 'Xin chào' }
     { id: 'b', title: 'Mẫu túi tiền cổ', content: 'Túi tiền phong thủy', status: 'approved', abbr: 'tuitien', product: 'Túi tiền' },
     { id: 'd', title: 'Chưa duyệt', content: 'x', status: 'pending', abbr: 'tuitien' }] };
 vm.createContext(ctx);
-vm.runInContext(['_slashAllTemplates_', '_slashFilter_', '_slashFind_'].map(grab).join('\n'), ctx);
+vm.runInContext(['tplText_', '_slashAllTemplates_', '_slashFilter_', '_slashFind_'].map(grab).join('\n'), ctx);
 const f = q => vm.runInContext('_slashFilter_(' + JSON.stringify(q) + ').map(function(x){return x.label})', ctx);
 const find = (t, p) => vm.runInContext('_slashFind_(' + JSON.stringify(t) + ',' + p + ')', ctx);
 ok(f('tui tien')[0] === 'Mẫu túi tiền cổ', 'abbr đúng hệt (bỏ dấu cách) lên đầu: ' + f('tui tien'));
