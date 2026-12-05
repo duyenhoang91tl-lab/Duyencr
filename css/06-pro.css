@@ -313,3 +313,7 @@ html.ui-pro .stats-row>.sc .sc-l{font-size:12px;align-self:start;white-space:now
   html.ui-pro .stats-row>.sc::before{width:34px;height:34px;font-size:16px;}
   html.ui-pro .stats-row>.sc .sc-n{font-size:22px;}
 }
+
+/* Duyên 5/12: chuông nhắc hẹn (fixed góc phải-dưới, z 550) che nút Gửi/dòng nhập của Trợ lý AI trên điện thoại → ẩn chuông + bảng nhắc khi Trợ lý AI đang mở (đóng AI là chuông hiện lại). */
+html.ui-pro:has(#pro-ai.open) .reminder-bell,
+html.ui-pro:has(#pro-ai.open) .reminder-panel{display:none !important;}
