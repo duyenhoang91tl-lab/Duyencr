@@ -898,7 +898,7 @@ function tonKhoLinkAuto_(data) { var a = _khoAuth_(data); if (a.err) return a.er
 var TKAI_MAX_ = 15;
 var TKAI_WEAK_ = { charm: 1, hat: 1, vong: 1, tay: 1, co: 1, trang: 1, suc: 1, mat: 1, da: 1, mau: 1, size: 1, so: 1, day: 1, ngoc: 1, la: 1 };
 var TKAI_SKIP_ = { con: 1, hang: 1, khong: 1, ko: 1, k: 1, shop: 1, chi: 1, em: 1, anh: 1, a: 1, nhe: 1, vay: 1, oi: 1, cho: 1, minh: 1, hoi: 1, bao: 1, nhieu: 1, san: 1, het: 1, ton: 1, kho: 1, check: 1, kiem: 1, tra: 1, gia: 1 };
-var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat'];
+var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat', 'nhan'];
 var TKAI_STRONG_ = { ruby: 1, saphia: 1, citrin: 1, opal: 1, moon: 1, aqua: 1, jade: 1, diopside: 1, tour: 1 };
 var TKAI_ALIAS_ = { sapphire: 'saphia', sapphia: 'saphia', rubi: 'ruby', citrine: 'citrin' };
 function _tkAiWords_(s) {
@@ -907,7 +907,7 @@ function _tkAiWords_(s) {
 }
 function _tkAiIntent_(line) {
   var raw = String(line || '').normalize('NFC').toLowerCase(), t = _tkLinkNorm_(line);
-  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho)([^a-z]|$)/.test(t)) return true;
+  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho|size nao|mau nao|loai nao|may size|may mau|nhung size|nhung mau|cac size|cac mau|co size|co mau|con nhung|con cac|hien co|con loai|con da)([^a-z]|$)/.test(t)) return true;   // kể cả hỏi tự nhiên: 'nhẫn tỳ hưu thiên lộc còn những size nào'
   return /còn[^.?!\n]{0,60}[\s](không|ko|k|hok|hông|chưa|hả)([^a-zà-ỹ]|$)/.test(raw);
 }
 // Tach phan "cau hoi" khoi prompt cua web / extension -> { lines (do mat hang), ask (do y hoi ton: bo dong cua CS) }.
@@ -965,6 +965,13 @@ function _tkAiMatch_(lines, items) {
       var same = hits.filter(function (h) { return (' ' + h.name + ' ').indexOf(' ' + k + ' ') >= 0; });
       if (same.length) hits = same;
     });
+    // Khách nói rõ ĐÁ (aqua, ruby, moon...) → chỉ lấy món có đúng đá đó; không có thì báo KHÔNG có (không đưa món khác đá để khách tưởng còn).
+    var stones = Object.keys(TKAI_STRONG_).filter(function (st) { return (' ' + plainLine + ' ').indexOf(' ' + st + ' ') >= 0; });
+    if (stones.length && hits.length) {
+      var withStone = hits.filter(function (h) { return stones.every(function (st) { return (' ' + h.name + ' ').indexOf(' ' + st + ' ') >= 0; }); });
+      if (!withStone.length) { picked.miss = picked.miss || { stones: stones, near: hits.map(function (h) { return h.it; }) }; return; }
+      hits = withStone;
+    }
     ['strong', 'num'].forEach(function (key) {
       var top = hits.reduce(function (m, h) { return Math.max(m, h[key]); }, 0);
       hits = hits.filter(function (h) { return h[key] === top; });
@@ -989,7 +996,7 @@ function _tkAiLookup_(userMsg) {
   if (!items.length) return null;
   var found = _tkAiMatch_(seg.lines, items);
   if (!ask && !found.length) return null;
-  return { ask: ask, items: found };
+  return { ask: ask, items: found, miss: found.miss || null };
 }
 function _tkAiStaffLines_(r) {
   var out = r.items.slice(0, TKAI_MAX_).map(function (it) {
@@ -1001,6 +1008,7 @@ function _tkAiStaffLines_(r) {
 // Khoi noi them vao prompt he thong. staff = true: kem so luong.
 function _tkAiBlock_(userMsg, staff) {
   var r = _tkAiLookup_(userMsg); if (!r) return '';
+  if (r.miss && !r.items.length) return '\n\nTỒN KHO (số liệu thật): KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + ' cho loại khách hỏi. ' + (staff ? 'Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near }) : 'Nói thật là mẫu đá đó hiện không có, gợi ý các đá khác cùng loại: ' + r.miss.near.slice(0, 6).map(function (it) { return it.name || it.code; }).join('; ') + '. KHÔNG nêu số lượng, KHÔNG nêu mã hàng.');
   if (!r.items.length) return '\n\nTỒN KHO: CHƯA xác định được mặt hàng nào trong dữ liệu kho. Nếu câu hỏi là về còn hàng / hết hàng: TUYỆT ĐỐI KHÔNG tự khẳng định còn hay hết; ' +
     (staff ? 'nói rõ chưa tìm thấy và đề nghị gõ mã hàng hoặc tên đầy đủ.' : 'hỏi lại khách mẫu / chất liệu / size, hoặc hẹn kiểm tra rồi báo lại.');
   if (staff) return '\n\nTỒN KHO (số liệu thật của hệ thống, được dùng để trả lời; chỉ dùng đúng các số này):\n' + _tkAiStaffLines_(r);
@@ -1012,7 +1020,14 @@ function _tkAiBlock_(userMsg, staff) {
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
 function _tkAiAnswer_(q) {
   var r = _tkAiLookup_(q); if (!r) return '';
-  return r.items.length ? '📦 Tồn kho:\n' + _tkAiStaffLines_(r) : '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
+  if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
+  if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
+    var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };
+    out += '\n✅ Còn hàng (' + has.length + '): ' + (has.map(function (it) { return nm(it) + ' (' + it.total + ')'; }).join('; ') || 'không có') + '\n❌ Hết hàng (' + none.length + '): ' + (none.map(nm).join('; ') || 'không có');
+  }
+  return out;
 }
 function _tkAiStripIntent_(q) {   // bo cum hoi ton de tra gia khong bi nhieu
   var s = String(q || '').normalize('NFC').replace(/(còn hàng|còn không|còn ko|hết hàng|tồn kho|còn bao nhiêu|có sẵn|còn sẵn|check kho|check tồn|con hang|ton kho|còn|không\s*\??$)/gi, ' ').replace(/\s+/g, ' ').trim();

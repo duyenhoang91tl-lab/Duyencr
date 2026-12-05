@@ -211,5 +211,25 @@ const w = vm.createContext({}); vm.runInContext(dock.slice(dock.indexOf('functio
   let url = ''; const res = await w.proStockRequest_('https://x/exec', 'CHLBB-NB còn không', async u => { url = u; return { json: async () => ({ ok: true, text: 'T' }) }; });
   ok(res === 'T' && /\?action=tonKhoAsk&q=CHLBB-NB/.test(url), 'goi tonKhoAsk');
   ok(/Unknown/.test(await w.proStockRequest_('https://x/exec', 'q', async () => ({ json: async () => ({ error: 'Unknown action' }) }))), 'loi may chu');
-  console.log('ALL TONKHO LINK TESTS PASSED');
+  
+// ===== Hỏi tự nhiên kiểu NHÂN VIÊN: loại + tên + đá / size (Duyên 5/12) — dữ liệu lấy từ file kho sản xuất thật =====
+reset(); const K6 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT' } }).kho.id;
+const real = [['NTHTL-CT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', 0], ['NTHTL-LT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 4], ['NTHTL-MO-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC MOON SIZE 1', 0], ['NTHTL-MO-SIZE 2', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC MOON SIZE 2', 3],
+  ['NTHTL-TOUR-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TOUR SIZE 1', 0], ['NTHTL-TOUR-SIZE 3', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TOUR SIZE 3', 2],
+  ['CTHTL-AQ-SIZE 1', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 2], ['CTHTL-AQ-SIZE 0', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 6], ['MCTHTL-MO-SIZE 1', 'TRANG SỨC MẶT CỔ TỲ HƯU THIÊN LỘC MOON SIZE 1', 0], ['CTHTL-TOUR-SIZE 3', 'CHARM TỲ HƯU THIÊN LỘC TOUR SIZE 3', 35]];
+run('tonKhoImport_', { token: 'admintok', khoId: K6, items: real.map(x => ({ maHang: x[0], tenHang: x[1], ton: x[2] })) });
+const cc = q => { const x = plain(run('_tkAiLookup_', q)); return x ? x.items.map(i => i.code).sort().join() : null; };
+const NH = 'NTHTL-CT-SIZE 1,NTHTL-LT-SIZE 1,NTHTL-MO-SIZE 1,NTHTL-MO-SIZE 2,NTHTL-TOUR-SIZE 1,NTHTL-TOUR-SIZE 3';
+ok(cc('nhẫn tỳ hưu thiên lộc còn những size nào') === NH, 'hỏi tự nhiên "còn những size nào" ra ĐÚNG các nhẫn tỳ hưu (không lẫn charm/mặt cổ): ' + cc('nhẫn tỳ hưu thiên lộc còn những size nào'));
+ok(cc('nhẫn tỳ hưu thiên lộc size nào còn hàng') === NH && cc('nhẫn tỳ hưu thiên lộc có những size nào') === NH && cc('shop còn mấy size nhẫn tỳ hưu thiên lộc') === NH, 'các cách hỏi size khác');
+ok(cc('nhẫn tỳ hưu thiên lộc đá moon còn không') === 'NTHTL-MO-SIZE 1,NTHTL-MO-SIZE 2', 'nhẫn + đá moon: chỉ đúng đá moon: ' + cc('nhẫn tỳ hưu thiên lộc đá moon còn không'));
+ok(cc('nhẫn tỳ hưu thiên lộc moon size 2 còn không') === 'NTHTL-MO-SIZE 2', 'nhẫn + moon + size 2');
+let a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đá aqua còn không');
+ok(/KHÔNG có mẫu nào đúng đá aqua/.test(a) && /NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH/.test(a) && !/CHARM TỲ HƯU THIÊN LỘC AQUA/.test(a), 'nhẫn aqua không có → nói KHÔNG có, không đưa charm aqua: ' + a);
+ok(cc('charm tỳ hưu thiên lộc đá aqua còn không') === 'CTHTL-AQ-SIZE 0,CTHTL-AQ-SIZE 1', 'charm aqua vẫn tìm ra');
+a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc còn những size nào');
+ok(/✅ Còn hàng \(3\)/.test(a) && /LAM THỦY SIZE 1 \(4\)/.test(a) && /❌ Hết hàng \(3\)/.test(a), 'trả lời gom sẵn còn/hết: ' + a);
+ok(/KHÔNG có mẫu nào đúng đá aqua/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)) && !/NTHTL|\[/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)), 'khách: nói thật không có đá đó, không lộ mã');
+ok(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đẹp quá') === '', 'câu khen không hỏi tồn không bị coi là hỏi');
+console.log('ALL TONKHO LINK TESTS PASSED');
 })();
