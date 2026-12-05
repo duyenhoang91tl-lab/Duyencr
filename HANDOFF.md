@@ -111,6 +111,13 @@
 - ĐANG LÀM: không. Đã merge main (115 commit), chỉ xung đột số ?v= trong index.html.
 - VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử Phân loại đội Sale (chọn ngày + Lưu mốc), Báo cáo E → Tác vụ → Excel thưởng. Chưa chạy trên dữ liệu thật. Kiểm tra ngưỡng dung lượng web (measure-load --check) vì main từng vượt 810/800KB. File extension-pancake.zip Duyên gửi 05/12: chưa xử lý, chờ nói rõ cần làm gì.
 
+## 2026-12-04 (phiên Claude — ĐƠN MẪU: 3 MỤC "LINK ẢNH ĐÍNH KÈM" ĐỔI THÀNH NÚT "📷 THÊM ẢNH")
+- DUYÊN YÊU CẦU: ở form Đơn mẫu, các mục ảnh khách chuyển khoản / size tay / ảnh sản phẩm phải là THÊM ẢNH chứ không phải điền link.
+- ✅ XONG (`js/99-j-crm-brief.js`, bump `?v=20261204a`): mỗi mục có nút "📷 Thêm ảnh" (chọn nhiều ảnh / chụp từ điện thoại), hiện ảnh nhỏ + nút ✕ xoá. Ảnh >600KB thu về ≤1600px, tối đa 6MB/ảnh, tải lên Drive qua action CÓ SẴN `uploadBroadcastImg` (không đổi GAS, không cần deploy). Mỗi ảnh vẫn = 1 dòng URL trong `f.att[loại]` → server `_crmBriefNormalize_`/dữ liệu cũ KHÔNG đổi; dòng link/ghi chú cũ vẫn hiện và xoá được. Tối đa 12 ảnh cả 3 mục (khớp server); đang tải ảnh thì chặn Lưu/Chuyển tiếp; 1 ảnh lỗi không làm mất các ảnh khác.
+- 🧪 `tools/test-crm-brief-att-upload.js` MỚI (7 mutation đều bị bắt: còn ô link, bỏ giới hạn 12, cho lưu khi đang tải, 1 lỗi huỷ hết, không escape URL, nhận file không phải ảnh, không xoá được). test-crm-brief / -ui / -order vẫn xanh.
+- LƯU Ý: ảnh nằm trong thư mục Drive `BROADCAST_FOLDER_ID` (dùng chung với ảnh chiến dịch), chia sẻ "ai có link".
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử Thêm ảnh trên điện thoại; nếu báo lỗi "Chua cau hinh BROADCAST_FOLDER_ID" thì báo để cấu hình lại thư mục. Phần xem chi tiết đơn mẫu hiện vẫn là link "Ảnh 1, Ảnh 2…" (chưa đổi thành ảnh nhỏ) — muốn đổi thì báo.
+
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: KHỐI TEAM — Ô "⚡ XEM NHANH")
 - DUYÊN YÊU CẦU: khối 2 team hiện mặc định, không cần tích (phiên "chia 6 phần" đã làm ở 6805e81b); thêm ô Xem nhanh ngay tại khối: chia đôi, 1/2 biểu đồ tròn, 1/2 biểu đồ cột (tỷ lệ chốt). Không đụng GAS.
 - ✅ js/10: _srChartSvg thêm opts.compact
