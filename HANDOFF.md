@@ -1,3 +1,11 @@
+## 2026-12-05 (phiên Claude — ĐẶT LẠI VIẾT TẮT MẪU TIN HIỀN TOUR) — BƯỚC 1 XONG (file xlsx), push main
+- DUYÊN YÊU CẦU: viết lại viết tắt (shortcut) trong `quick_replies_Hien_Tour_da_chuan_hoa.xlsx` theo mẫu dễ tìm, dễ hiểu; chỉ cần cột topic + shortcut.
+- ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi.xlsx` — 154 mẫu (mỗi `quickReplyIndex` 1 dòng), sheet `topic_shortcut` (topic, shortcut), `doi_chieu` (shortcut mới ⇄ cũ, topic nào tự điền), `mau_dat_ten` (bảng nhóm). Script tạo: `tools/build-quick-replies-shortcut.py` (cần file gốc ở /mnt/user-data/uploads).
+- MẪU ĐẶT TÊN: `nhóm.sảnphẩm[.chitiết]`, chữ thường, không dấu, không cách, ngăn bằng dấu chấm. Nhóm: chao, gia, ctkm, ynghia, menh (menh.kim/tho/thuy/moc/hoa.sanpham), tvthem, chedat, coc, ck, cod, chinhsach, chatlieu, do/size, niemtin, sdt, repcmt. Vd `gia.nhankimcat2027`, `menh.kim.nhantui`, `gia.cbkim2027.daytet`.
+- ĐÃ KIỂM: 154 shortcut không trùng, toàn chữ thường ASCII không khoảng trắng.
+- ⚠️ ĐOÁN NGHĨA: các viết tắt cũ mơ hồ ("Tt", "repcom", "K.gia", "Cctui", "yn.") mình đoán theo nội dung tin nhắn — Duyên xem sheet `doi_chieu`. 35 mẫu gốc để trống topic đã tự điền topic chung (Chính sách, Chất liệu, Thanh toán, Tư vấn thêm, Chê đắt, Size & đo tay, Tạo niềm tin, Ý nghĩa chung, Chào / Chung) — cột D `doi_chieu` ghi "có".
+- VIỆC KẾ TIẾP: Duyên duyệt tên mới; nếu OK thì áp vào Pancake (file này CHƯA nhập vào Pancake/CRM, 9 mẫu gốc thiếu shortcut đã được đặt mới); chưa chạm code extension/GAS.
+
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
