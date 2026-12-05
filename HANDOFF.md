@@ -1,3 +1,11 @@
+## 2026-12-05 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 3/3: NGUỒN ĐƠN 3 LỚP) — XONG code (chỉ web, Ctrl+F5; không đổi GAS) → HOÀN TẤT 6 PHẦN
+- DUYÊN: phần Nguồn đơn phải có của cả công ty, của riêng team KD, của team nhỏ.
+- NGUYÊN NHÂN GỐC thiếu: `d.byNguon` do GAS cộng theo MỌI đơn (không phân biệt người bán) nên chỉ có số cả công ty.
+- ✅ js/11: phần 6 gồm 🏢 cả công ty (như cũ: bảng/biểu đồ + tỷ lệ chốt theo nguồn) → 🏬 Phòng KD → 👥 Team Thủy | Team Huyền. Hai lớp sau tính ở trình duyệt (`_srNguonByScope_`) từ d.orders: lấy phần của những người thuộc nhóm theo `_srOrderShares_` (giá trị + COD theo tỷ lệ chia sale), số đơn đếm 1 lần/đơn (cùng cách với dải KPI Phòng KD `_srKdKpiHtml_`). Bảng: Số đơn, Giá trị, % doanh thu, TB đơn, COD, dòng Tổng. 🧪 `tools/test-b-nguon-layers.js` (mutation: đếm đơn sai + không lọc nhóm đều bắt được). js/11 ?v=20261205d.
+- Lưu ý: tổng KD/team ở phần 6 tính từ từng đơn nên có thể lệch nhẹ so với bảng Theo Sale nếu đã tích "chia quầy" (phần chia quầy không nằm trong d.orders). Lớp KD/team CHƯA có tỷ lệ chốt theo nguồn (chỉ có số liệu cả công ty).
+- CHƯA LÀM (cần Duyên chốt): cột MKT theo Page (chưa có bảng Page↔MKT); tỷ lệ chốt theo nguồn riêng KD/team.
+- 3 test đỏ SẴN TỪ TRƯỚC, không liên quan: test-report-l-frame, test-sr-b-default-month, test-srload-fast.
+
 ## 2026-12-05 (phiên Claude — Ô HỎI AI: THÊM NÚT "📦 TỒN KHO") — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
 - DUYÊN: ô hỏi AI chưa có ô Tồn để bấm vào là check được tồn.
 - NGUYÊN NHÂN GỐC: tra tồn đã có (`proStockIntent_` → action GAS `tonKhoAsk` → `_tkAiAnswer_`) nhưng CHỈ chạy khi người dùng tự gõ đúng từ khoá ("còn hàng", "tồn kho", "check tồn"...); không có nút/chế độ nào để bấm nên Duyên không thấy tính năng.
@@ -5,12 +13,9 @@
 - ➡️ DUYÊN LÀM: Ctrl+F5 → mở 🐱 Trợ lý AI → bấm 📦 Tồn kho → gõ mã/tên sản phẩm → gửi. Nếu kết quả "chưa xác định được mặt hàng" hoặc sai kho, gửi mình đúng câu đã gõ + ảnh kết quả để dò `_tkAiLookup_` (GAS gas/24_TonKho.gs).
 - VIỆC KẾ TIẾP (không đổi): Báo cáo B bước 3/3 — phần 6 Nguồn đơn tách cty / PKD / team nhỏ.
 
-## 2026-12-05 đêm (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 3/3: NGUỒN ĐƠN TÁCH 3 LỚP) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
-- DUYÊN: "tiếp handoff" → làm việc kế tiếp đã ghi: phần 6 Theo Nguồn đơn tách cả công ty / riêng PKD / từng team nhỏ.
-- ✅ js/11: `_srNguonByScope_(orders, set)` (chia đơn bằng `_srOrderShares_(o,'adj')` — CÙNG cách chia bảng Theo Sale; số đơn đếm 1 lần/đơn dù nhiều người cùng tập chung đơn; tên so khớp bỏ dấu/hoa thường), `_srNguonScopeBlockHtml_`, `_srNguonScopesHtml_`: dưới bảng Nguồn đơn sẵn có (= cả công ty) thêm 3 khối: Riêng Phòng KD (tập `kdRows_`), Team Thủy, Team Huyền (`_srTeamNameSet_`). Bảng có dòng Tổng (`_srTotalRowHtml_`) hoặc biểu đồ (`_srChartSvg`) theo nút bảng/biểu đồ của Theo Nguồn đơn. 🧪 `tools/test-b-nguon-scope.js` (2 mutation bắt được). index.html js/11 ?v=20261205z.
-- Test báo cáo B khác vẫn như cũ (test-b-chia-quay-toggle, test-report-bd-frame, test-b-export-sale-ui, test-report-b-export đỏ SẴN từ trước, trượt cả khi bỏ thay đổi này).
-- ➡️ DUYÊN LÀM: Ctrl+F5 → Báo cáo B → kéo tới phần 6, xem 3 khối dưới "Theo Nguồn đơn"; đối chiếu tổng Phòng KD với mục 2. Team Thủy/Huyền chỉ hiện số khi đã tạo 2 team trong Quản lý Team (tên có chữ Thủy/Huyền). Chưa chạy trên dữ liệu thật.
-- VIỆC KẾ TIẾP: xong 3/3 của "chia 6 phần". Còn: cột MKT theo Page (cần bảng Page↔MKT từ Duyên); tuỳ chọn sửa 4 test đỏ cũ nói trên.
+## 2026-12-05 đêm (phiên Claude — "tiếp handoff": BƯỚC 3/3 BÁO CÁO B TRÙNG VỚI PHIÊN KHÁC)
+- Duyên bảo "tiếp handoff"; mình làm bước 3/3 (Nguồn đơn tách Phòng KD / Team Thủy / Team Huyền) thì khi push thấy phiên khác ĐÃ đẩy cùng việc (6c37f0fc, `_srNguonLayersHtml_`). Giữ nguyên bản của phiên kia, BỎ code + test của mình (không làm đôi). Không có gì mới ngoài ghi chú này.
+- VIỆC KẾ TIẾP: như mục 6c37f0fc; còn cột MKT theo Page (cần bảng Page↔MKT từ Duyên). Trước khi làm "việc kế tiếp" nên fetch main xem phiên khác đã làm chưa.
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
 - Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
