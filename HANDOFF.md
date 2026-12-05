@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 2/3: THEO PAGE) — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
+- DUYÊN: phần "Theo Page" phải thống kê đủ các Page đã up, có tỷ lệ chốt riêng của PKD theo Page và tỷ lệ của cả Page.
+- NGUYÊN NHÂN GỐC thiếu: số "Tổng" và "PKD" của từng Page chỉ nằm lẫn trong tiêu đề cột của bảng ngang (Sale × Page) nên khó đọc/khó chụp gửi sếp.
+- ✅ js/11 thêm `_srPageSummaryHtml_` (đầu phần 5): mỗi Page 1 dòng — Tương tác, Đơn chốt, TLC cả Page, + (nếu có phân loại PKD) Tương tác/Đơn chốt/TLC của PKD, dòng Tổng; dùng CHUNG `_srPageTotals_` + `_srKdScopeRows_` với tiêu đề cột bảng ngang nên 2 chỗ luôn khớp. Page không có tương tác bị ẩn. 🧪 `tools/test-b-page-summary.js` (mutation bắt được). js/11 ?v=20261204u.
+- KHÔNG làm cột MKT theo Page: repo chưa có bảng Page↔MKT (chỉ có Marketer trên từng đơn, không gắn Page). Muốn có cần Duyên cho biết MKT nào phụ trách Page nào (hoặc nhập 1 bảng map) rồi mới làm.
+- ➡️ VIỆC KẾ TIẾP — BƯỚC 3: phần 6 Theo Nguồn đơn tách 3 lớp (cả công ty / riêng PKD / từng team nhỏ Thủy-Huyền), tính ở trình duyệt từ d.orders (`nguonDon` + `_srOrderShares_`, lọc theo tập tên PKD / `_srTeamNameSet_`), bảng/biểu đồ dùng lại `_srChartSvg` + `_srTotalRowHtml_`; không cần action GAS mới.
+
 ## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
 - DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
 - NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.
