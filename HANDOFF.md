@@ -4,7 +4,8 @@
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I7 `store/legal/de.html` (Deutsch: DSGVO Art.6, Aufsichtsbehörde/BfDI, Produkthaftungsgesetz; khớp cấu trúc EN, chk.py OK). Lưu ý: nếu chủ app ở Đức/Áo/Thụy Sĩ cần thêm Impressum (§5 DDG) — chưa làm vì chưa biết nước của nhà phát triển.
 - ✅ I8 `store/legal/ja.html` (日本語: APPI 開示/訂正/利用停止/消去, 個人情報保護委員会, 第三者提供・外国移転なし; khớp cấu trúc EN, chk.py OK).
-- ⏭ I9 `store/legal/id.html` (Bahasa Indonesia: UU PDP No.27/2022) → rồi chuyển sang giao diện app (I10: chuỗi UI ra strings.xml + dịch 8 ngôn ngữ)
+- ✅ I9 `store/legal/id.html` (Bahasa Indonesia: UU PDP 27/2022, UU Perlindungan Konsumen). XONG bộ trang pháp lý 8 ngôn ngữ (en, vi, es, pt-BR, fr, de, ja, id): đều 4 phần (Chính sách riêng tư, Quyền theo khu vực, Điều khoản, 10 Cam kết), chk.py OK cả 7 bản dịch.
+- ⏭ I10 `res/values/strings.xml` (EN): thêm chuỗi giao diện chính (MainActivity, FolderTree, Picker, Data/Sync/ExpanderService toast) → I11.. values-vi, es, pt-rBR, fr, de, ja, in (mỗi file 1 push) → I18.. sửa Kotlin dùng stringResource/getString → PLAY-LISTING (trader DSA, danh sách quốc gia, 8 listing) + README
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
 - DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
