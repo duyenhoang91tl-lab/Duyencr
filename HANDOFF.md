@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I2 `store/fill-legal.py`: điền [[DEVELOPER_NAME]]/[[CONTACT_EMAIL]]/[[DEVELOPER_COUNTRY]]/[[GOVERNING_LAW]] vào mọi trang pháp lý; `--check` thoát mã 1 nếu còn sót (chạy trước khi nộp Play). Đã thử trên bản sao.
+- ⏭ I3 `store/legal/vi.html` (tiếng Việt) rồi lần lượt es, pt-BR, fr, de, ja, id (mỗi ngôn ngữ 1 file, push từng file)
+
 ## 2026-12-05 (phiên Claude — APP VIẾT TẮT ĐIỆN THOẠI `viettat.html`: THÊM ẢNH) — XONG (web)
 - DUYÊN HỎI: app viết tắt đã chuẩn chưa → kiểm tra: form thêm trên điện thoại chưa thêm được ảnh.
 - ✅ `viettat.html`: nút "🖼 Thêm ảnh từ điện thoại" (chọn nhiều, thu nhỏ ≤1600px, `vietTatUploadImage` với by=tên CS), ảnh thu nhỏ + ✕, khoá Lưu khi đang tải, lưu kèm `images`. Đã thử Chromium khổ 390px với máy chủ giả; test mobile-add + pwa xanh. CHƯA thử trên iPhone/Android thật.
