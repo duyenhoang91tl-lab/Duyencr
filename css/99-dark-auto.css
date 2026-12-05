@@ -171,7 +171,9 @@ html[data-theme="dark"] .ml-seg{border-color:var(--border-md)!important}
 html[data-theme="dark"] .ml-th{background:var(--surface2)!important}
 html[data-theme="dark"] .ml-tpl{background:var(--surface2)!important}
 html[data-theme="dark"] .ml-rec{color:#ec8383!important}
+html[data-theme="dark"] #ml-pick{background:var(--bg,var(--surface))!important}
 html[data-theme="dark"] #ml-pick .ml-box{background:var(--bg,var(--surface))!important}
+html[data-theme="dark"] #ml-drv .ml-box{background:var(--bg,var(--surface))!important}
 /* ── 11-roles.css ── */
 html[data-theme="dark"] .rl-page{--rl-ink:var(--text)!important;--rl-line:var(--border-md)!important;--rl-bg:var(--surface2)!important}
 html[data-theme="dark"] .rl-top{background:var(--surface)!important}
