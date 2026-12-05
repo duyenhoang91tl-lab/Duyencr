@@ -1,3 +1,11 @@
+## 2026-12-05 (phiên Claude — BÁO CÁO B CHIA 6 PHẦN, BƯỚC 3/3: NGUỒN ĐƠN 3 LỚP) — XONG code (chỉ web, Ctrl+F5; không đổi GAS) → HOÀN TẤT 6 PHẦN
+- DUYÊN: phần Nguồn đơn phải có của cả công ty, của riêng team KD, của team nhỏ.
+- NGUYÊN NHÂN GỐC thiếu: `d.byNguon` do GAS cộng theo MỌI đơn (không phân biệt người bán) nên chỉ có số cả công ty.
+- ✅ js/11: phần 6 gồm 🏢 cả công ty (như cũ: bảng/biểu đồ + tỷ lệ chốt theo nguồn) → 🏬 Phòng KD → 👥 Team Thủy | Team Huyền. Hai lớp sau tính ở trình duyệt (`_srNguonByScope_`) từ d.orders: lấy phần của những người thuộc nhóm theo `_srOrderShares_` (giá trị + COD theo tỷ lệ chia sale), số đơn đếm 1 lần/đơn (cùng cách với dải KPI Phòng KD `_srKdKpiHtml_`). Bảng: Số đơn, Giá trị, % doanh thu, TB đơn, COD, dòng Tổng. 🧪 `tools/test-b-nguon-layers.js` (mutation: đếm đơn sai + không lọc nhóm đều bắt được). js/11 ?v=20261205d.
+- Lưu ý: tổng KD/team ở phần 6 tính từ từng đơn nên có thể lệch nhẹ so với bảng Theo Sale nếu đã tích "chia quầy" (phần chia quầy không nằm trong d.orders). Lớp KD/team CHƯA có tỷ lệ chốt theo nguồn (chỉ có số liệu cả công ty).
+- CHƯA LÀM (cần Duyên chốt): cột MKT theo Page (chưa có bảng Page↔MKT); tỷ lệ chốt theo nguồn riêng KD/team.
+- 3 test đỏ SẴN TỪ TRƯỚC, không liên quan: test-report-l-frame, test-sr-b-default-month, test-srload-fast.
+
 ## 2026-12-05 (phiên Claude — Ô HỎI AI: THÊM NÚT "📦 TỒN KHO") — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
 - DUYÊN: ô hỏi AI chưa có ô Tồn để bấm vào là check được tồn.
 - NGUYÊN NHÂN GỐC: tra tồn đã có (`proStockIntent_` → action GAS `tonKhoAsk` → `_tkAiAnswer_`) nhưng CHỈ chạy khi người dùng tự gõ đúng từ khoá ("còn hàng", "tồn kho", "check tồn"...); không có nút/chế độ nào để bấm nên Duyên không thấy tính năng.
