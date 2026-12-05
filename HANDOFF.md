@@ -6,6 +6,11 @@
 - CHƯA LÀM (cần Duyên chốt): cột MKT theo Page (chưa có bảng Page↔MKT); tỷ lệ chốt theo nguồn riêng KD/team.
 - 3 test đỏ SẴN TỪ TRƯỚC, không liên quan: test-report-l-frame, test-sr-b-default-month, test-srload-fast.
 
+## 2026-12-05 đêm (phiên Claude — SỬA 3 TEST BÁO CÁO ĐỎ SẴN TỪ TRƯỚC)
+- NGUYÊN NHÂN GỐC: 3 test kiểm cách làm CŨ mà code đã đổi có chủ ý: (1) test-b-chia-quay-toggle — ô Chia quầy giờ gọi `_srChiaQuaySet_`, test còn đòi `_srApply()`; (2) test-b-export-sale-ui — nhân viên thường nay ĐƯỢC xuất phần của mình (`_srBxAllowed_` = đã đăng nhập), test còn đòi chặn; (3) test-report-bd-frame — `_bdRenderBody_` thêm đúng 1 dòng bảng phân loại theo mã (f71f1e5f), test đòi giống hệt bản cũ. Chỉ sửa test (không đụng code chạy thật); test mới vẫn đỏ nếu thêm/đổi gì khác.
+- CÒN ĐỎ: test-report-b-export (1 lỗi, chưa xem), test-budget, test-sale-match, test-salematch, test-vh-var (đã đỏ từ trước, chưa điều tra).
+- VIỆC KẾ TIẾP: như cũ — cột MKT theo Page chờ bảng Page↔MKT từ Duyên.
+
 ## 2026-12-05 (phiên Claude — Ô HỎI AI: THÊM NÚT "📦 TỒN KHO") — XONG code (chỉ web, Ctrl+F5; không đổi GAS)
 - DUYÊN: ô hỏi AI chưa có ô Tồn để bấm vào là check được tồn.
 - NGUYÊN NHÂN GỐC: tra tồn đã có (`proStockIntent_` → action GAS `tonKhoAsk` → `_tkAiAnswer_`) nhưng CHỈ chạy khi người dùng tự gõ đúng từ khoá ("còn hàng", "tồn kho", "check tồn"...); không có nút/chế độ nào để bấm nên Duyên không thấy tính năng.
