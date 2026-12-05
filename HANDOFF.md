@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I7 `store/legal/de.html` (Deutsch: DSGVO Art.6, Aufsichtsbehörde/BfDI, Produkthaftungsgesetz; khớp cấu trúc EN, chk.py OK). Lưu ý: nếu chủ app ở Đức/Áo/Thụy Sĩ cần thêm Impressum (§5 DDG) — chưa làm vì chưa biết nước của nhà phát triển.
+- ⏭ I8 `store/legal/ja.html` (日本語: APPI, 個人情報保護委員会) → id
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
 - DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
 - ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
