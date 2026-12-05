@@ -1,3 +1,8 @@
+## 2026-12-05 (phiên Claude — VIẾT TẮT iPHONE: DANH SÁCH "THAY THẾ VĂN BẢN") — BƯỚC 1 XONG (viettat.html), push main
+- DUYÊN YÊU CẦU: trên iPhone không tự bung viết tắt ở app khác (iOS không cho web đọc ô gõ) → làm danh sách để đưa vào "Thay thế văn bản" của iOS (bung được ở mọi app, kể cả Zalo).
+- ĐÃ XONG: viettat.html thêm mục ⋮ › "⌨ Thay thế văn bản (iPhone)": màn toàn trang có hướng dẫn, ô tìm, danh sách mục CHỈ 1 đoạn chữ thuần (không hình/ghi âm, không {biến}), mỗi mục có nút "Chép nội dung" và "Chép viết tắt" để dán vào Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản. viettat-sw.js cache v3. test-viettat-web/pwa/imgsearch xanh; chưa thử iPhone thật.
+- ĐANG LÀM: không. ➡️ BƯỚC KẾ TIẾP: Duyên thử trên iPhone (xoá icon màn hình chính rồi thêm lại để lấy bản mới); nếu cần: thêm tick "đã thêm" từng mục, hoặc xuất file danh sách; mục có {tên}/nhiều nội dung/hình vẫn chỉ dùng được qua Chép/Chia sẻ.
+
 ## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
 - DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
 - NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.

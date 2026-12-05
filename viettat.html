@@ -110,6 +110,17 @@
   #bar .btn { padding:11px 14px; }
   #pv { position:fixed; top:0; right:0; bottom:0; left:0; z-index:40; background:#000; display:none; align-items:center; justify-content:center; cursor:pointer; }
   #pv img { max-width:100%; max-height:100%; object-fit:contain; }
+  /* Danh sách "Thay thế văn bản" của iPhone */
+  #tr { position:fixed; top:0; right:0; bottom:0; left:0; z-index:35; background:var(--bg); display:none; flex-direction:column; }
+  #tr .top { display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 8px; }
+  #tr .top b { flex:1; font-size:17px; }
+  #tr .help { margin:0 12px 8px; padding:10px 12px; background:var(--stat); border-radius:12px; font-size:13.5px; }
+  #tr #trq { margin:0 12px 8px; width:calc(100% - 24px); font-size:16px; padding:10px 16px; border:1px solid var(--line); border-radius:24px; background:var(--card); }
+  #trl { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; padding:0 12px calc(16px + env(safe-area-inset-bottom)); }
+  #trl .it { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:6px 0; }
+  #trl .it .ab { font-weight:700; }
+  #trl .it .tx { color:var(--muted); font-size:13.5px; margin:4px 0 8px; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  #trl .it .btn { padding:8px 12px; font-size:13.5px; margin-right:6px; }
   #toast { position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#222; color:#fff; padding:10px 16px; border-radius:12px; max-width:88vw; z-index:60; display:none; text-align:center; }
   #setup { padding:24px 4px; }
   #setup input { width:100%; font-size:16px; padding:12px 16px; border:1px solid var(--line); border-radius:28px; background:var(--card); }
@@ -120,7 +131,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
   </div>
@@ -136,6 +147,10 @@
     <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln">Chưa chọn</span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
   </div>
 </div>
+<div id="tr"><div class="top"><b>⌨ Thay thế văn bản (iPhone)</b><button type="button" class="btn" id="trx">Đóng</button></div>
+  <div class="help"><b>Cách dùng:</b> mở <b>Cài đặt › Cài đặt chung › Bàn phím › Thay thế văn bản</b> › bấm <b>+</b>. Ở ô <b>Cụm từ</b> dán nội dung (bấm “Chép nội dung”), ở ô <b>Phím tắt</b> dán viết tắt (bấm “Chép viết tắt”) › Lưu. Sau đó gõ viết tắt ở Zalo/Messenger sẽ tự bung. Chỉ gồm mục có 1 đoạn chữ, không hình/ghi âm; nội dung có {tên} {ngày}… sẽ không tự điền được.</div>
+  <input id="trq" type="text" placeholder="Tìm viết tắt…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div id="trl"></div></div>
 <div id="pv"><img alt=""></div>
 <audio id="aud" playsinline preload="none"></audio>
 <div id="toast"></div>
@@ -487,6 +502,29 @@ $('list').addEventListener('click', function (e) {
   var c = e.target.closest('.sn'); if (c) openSheet(c.getAttribute('data-id'));
 });
 $('list').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var c = e.target.closest && e.target.closest('.sn'); if (c) { e.preventDefault(); openSheet(c.getAttribute('data-id')); } });
+// ── Danh sách "Thay thế văn bản" (iPhone): mục 1 đoạn chữ thuần, kèm nút chép nội dung / viết tắt để dán vào Cài đặt ──
+function trItems(q) {
+  var f = fold(q || '');
+  return S.snaps.filter(function (s) {
+    var o = s.options || [];
+    return o.length === 1 && !(s.images || []).length && !(s.audios || []).length && !/\{[^}]*\}/.test(o[0]) && String(s.abbr || '').trim() && (!f || fold(s.abbr).indexOf(f) === 0);
+  }).sort(function (a, b) { return fold(a.abbr).localeCompare(fold(b.abbr), 'vi'); });
+}
+function trRender() {
+  var arr = trItems($('trq').value), shown = arr.slice(0, 100);
+  $('trl').innerHTML = shown.length ? shown.map(function (s) {
+    return '<div class="it"><div class="ab">' + esc(s.abbr) + '</div><div class="tx">' + esc(s.options[0]) + '</div><button type="button" class="btn pri" data-trc="c" data-id="' + esc(s.id) + '">Chép nội dung</button><button type="button" class="btn" data-trc="a" data-id="' + esc(s.id) + '">Chép viết tắt</button></div>';
+  }).join('') + (arr.length > shown.length ? '<div class="hint">Còn ' + (arr.length - shown.length) + ' mục — gõ vào ô tìm để lọc.</div>' : '') : '<div class="empty">Không có mục phù hợp (chỉ lấy mục 1 đoạn chữ, không hình/ghi âm, không có {biến}).</div>';
+}
+$('trbtn').addEventListener('click', function () { closeLayers(); $('trq').value = ''; trRender(); $('tr').style.display = 'flex'; document.body.classList.add('lock'); });
+$('trx').addEventListener('click', function () { $('tr').style.display = 'none'; document.body.classList.remove('lock'); });
+$('trq').addEventListener('input', trRender);
+$('trl').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-trc]'); if (!b) return;
+  var s = snapById(b.getAttribute('data-id')); if (!s) return;
+  var kind = b.getAttribute('data-trc'), t = kind === 'c' ? s.options[0] : s.abbr;
+  copyText(t).then(function (ok) { toast(ok ? (kind === 'c' ? 'Đã chép nội dung “' : 'Đã chép viết tắt “') + s.abbr + '” — dán vào Cài đặt' : 'Không chép được — thử lại'); });
+});
 $('sback').addEventListener('click', closeSheet);
 $('clear').addEventListener('click', closeSheet);
 $('sh-all').addEventListener('click', function () { if (S.sel.size === S.items.length) S.sel = new Set(); else S.sel = new Set(S.items.map(function (i) { return i.key; })); refreshSel(); });
