@@ -263,5 +263,7 @@ ok(/KHO QUẦY 2/.test(run('_tkAiAnswer_', 'BBSL-CX 1 còn không')), 'AI: mã b
 // tab moi (4.12) -> lan tick sau cap nhat
 drive[QID].tabs.push({ name: '4.12', values: title('04').concat([hdr, [1, 'BBSL-CX 1', 'Bông bạc', 'Cái', 2, 0, 2, 0], [2, 'BDA 4', 'Bi đá', 'Cái', 3, 0, 0, 3], [3, 'CTHTL-AQ-SIZE 1', 'x', 'Cái', 4, 0, 0, 4]]) });
 run('tonKhoLinkTick'); tqv = tq(ks[0].id); ok(tqv['BBSL-CX 1'] === 0 && tqv['BDA 4'] === 3, 'sang ngày mới: tự lấy tab mới: ' + J(tqv));
+// chua ai mo tab Ton kho: hoi AI van tu gan file Quay
+reset(); visible = [QID]; run('_tkAiAnswer_', 'CTHTL-AQ-SIZE 1 còn ở quầy không'); ok(plain(run('readKho_')).some(k => k.name === 'KHO QUẦY') && /KHO QUẦY 4|Quầy/.test(run('_tkAiAnswer_', 'CTHTL-AQ-SIZE 1 còn không')), 'hỏi AI tự gắn file Quầy');
 console.log('ALL TONKHO LINK TESTS PASSED');
 })();

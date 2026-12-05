@@ -22303,6 +22303,7 @@ function _tkAiLookup_(userMsg) {
   var seg = _tkAiSegment_(userMsg);
   var ask = seg.ask.some(_tkAiIntent_), codey = seg.lines.some(function (x) { return /[A-Za-z0-9]{2,}-[A-Za-z0-9]{2,}/.test(x); });
   if (!ask && !codey) return null;
+  try { _tkLinkAuto_(TKLINK_AUTO_QUAY_); _tkLinkAuto_(TKLINK_AUTO_); } catch (eAuto) {}   // chua ai mo tab Ton kho -> hoi AI van tu gan file (nhanh: da gan thi thoat ngay; loi thi nghi 10 phut)
   var khos = {}; readKho_().forEach(function (k) { if (k.active) khos[k.id] = k.name; });
   var by = {}, items = [];
   readTonKho_('').forEach(function (r) {
