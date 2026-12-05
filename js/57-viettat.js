@@ -183,6 +183,7 @@ document.addEventListener('click', function (e) {
   kw.value = nv; vtKwSuggest();
 });
 function _vtUpdateMedia(open) {
+  try { _vtOptRenumber(); } catch (e0) {}
   var sum = document.getElementById('vt-f-mediasum'), det = document.getElementById('vt-f-media'), ni = _vtDraftImgs.length, na = (typeof _vtDraftAuds !== 'undefined' ? _vtDraftAuds : []).length;
   if (sum) sum.textContent = (ni || na) ? '(' + (ni ? ni + ' ảnh' : '') + (ni && na ? ', ' : '') + (na ? na + ' ghi âm' : '') + ')' : '(không bắt buộc)';
   if (det && open !== undefined) det.open = !!open;
@@ -367,14 +368,58 @@ function vtRender() {
   var dl = document.getElementById('vt-nhom-list');
   if (dl) { var seen = {}; _vtSt.list.forEach(function (s) { var p = s.nhom ? s.nhom.split('/') : []; for (var k = 1; k <= p.length; k++) seen[p.slice(0, k).join('/')] = 1; }); dl.innerHTML = Object.keys(seen).map(function (n) { return '<option value="' + _vtEsc(n) + '">'; }).join(''); }
 }
+// KHUNG NỘI DUNG kiểu Pancake "Sửa câu trả lời nhanh" (Duyên 5/12): mỗi nội dung là 1 THẺ "Nội dung n" — ⋮⋮ đưa lên/xuống, ▾ gập/mở, ✕ xoá, ô soạn, thanh công cụ { } (chèn biến).
+// Thẻ CUỐI có thêm 🖼 / 📎 (mở chọn ảnh / ghi âm; ảnh & ghi âm lưu theo CẢ BỘ nội dung, gửi sau các tin chữ — đúng thứ tự gửi). Dữ liệu lưu vẫn là options[] như cũ (extension/web điện thoại không đổi).
+var _VT_VARS = ['{tên}', '{tên khách}', '{tên đầy đủ}', '{ngày}', '{ngày mai}', '{giờ}', '{thứ}'];
+var _VT_ADDR_TEXT = 'Chị cho em xin thông tin nhận hàng để em lên đơn nhé:\n- Họ và tên:\n- Số điện thoại:\n- Địa chỉ (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành):';
+var _VT_MAX_OPTS = 10;
 function _vtOptRow(v) {
-  var d = document.createElement('div'); d.className = 'vt-opt'; d.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;align-items:flex-start';
-  var t = document.createElement('textarea'); t.className = 'zai-textarea'; t.rows = 2; t.style.cssText = 'flex:1;min-width:0'; t.placeholder = 'Nội dung chèn vào chat (có thể nhiều dòng; dùng {tên}, {ngày}...)'; t.value = v || ''; t.setAttribute('data-vt', 'off');
-  var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = '✕'; b.title = 'Bỏ lựa chọn này';
-  b.onclick = function () { var wrap = document.getElementById('vt-f-opts'); if (wrap.children.length > 1) d.remove(); else t.value = ''; };
-  d.appendChild(t); d.appendChild(b); return d;
+  var d = document.createElement('div'); d.className = 'vt-opt'; d.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px';
+  d.innerHTML = '<div class="vt-opt-head" style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-bottom:6px">' +
+    '<button type="button" class="btn sm vt-o-up" title="Đưa lên trước" style="padding:0 6px">▲</button><button type="button" class="btn sm vt-o-dn" title="Đưa xuống sau" style="padding:0 6px">▼</button>' +
+    '<button type="button" class="btn sm vt-o-fold" title="Gập / mở" style="padding:0 6px">▾</button><span class="vt-o-title" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+    '<button type="button" class="btn sm vt-o-del" title="Bỏ nội dung này">✕</button></div>' +
+    '<div class="vt-opt-body"><textarea class="zai-textarea" rows="4" data-vt="off" style="width:100%;box-sizing:border-box" placeholder="Nội dung chèn vào chat (có thể nhiều dòng; dùng {tên}, {ngày}...)"></textarea>' +
+    '<div class="vt-opt-tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm vt-o-var" title="Chèn biến: tên khách, ngày, giờ...">{ }</button>' +
+    '<span class="vt-o-media" style="display:none;gap:8px"><button type="button" class="btn sm vt-o-img" title="Thêm ảnh kèm theo (gửi sau các tin chữ)">🖼 <span class="vt-badge-i"></span></button>' +
+    '<button type="button" class="btn sm vt-o-aud" title="Thêm ghi âm kèm theo (gửi sau các tin chữ)">📎 <span class="vt-badge-a"></span></button></span></div>' +
+    '<div class="vt-o-vars" style="display:none;gap:6px;flex-wrap:wrap;margin-top:6px">' + _VT_VARS.map(function (x) { return '<span class="vt-chip" data-v="' + _vtEsc(x) + '">' + _vtEsc(x) + '</span>'; }).join('') + '</div></div>';
+  var t = d.querySelector('textarea'); t.value = v || '';
+  var q = function (c) { return d.querySelector(c); };
+  q('.vt-o-del').onclick = function () { var wrap = document.getElementById('vt-f-opts'); if (wrap.children.length > 1) { d.remove(); _vtOptRenumber(); } else t.value = ''; };
+  q('.vt-o-up').onclick = function () { var pr = d.previousElementSibling; if (pr) { d.parentNode.insertBefore(d, pr); _vtOptRenumber(); } };
+  q('.vt-o-dn').onclick = function () { var nx = d.nextElementSibling; if (nx) { d.parentNode.insertBefore(nx, d); _vtOptRenumber(); } };
+  q('.vt-o-fold').onclick = function () { d.classList.toggle('vt-folded'); _vtOptRenumber(); };
+  q('.vt-o-var').onclick = function () { var r = q('.vt-o-vars'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; };
+  q('.vt-o-vars').onclick = function (e) { var c = e.target.closest && e.target.closest('[data-v]'); if (!c) return; var x = c.getAttribute('data-v'), a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd; t.value = t.value.slice(0, a) + x + t.value.slice(z); t.focus(); try { t.setSelectionRange(a + x.length, a + x.length); } catch (er) {} vtAbbrCheck(); };
+  q('.vt-o-img').onclick = function () { var f = document.getElementById('vt-f-files'); if (f) f.click(); };
+  q('.vt-o-aud').onclick = function () { var f = document.getElementById('vt-f-audfiles'); if (f) f.click(); };
+  t.addEventListener('input', function () { if (d.classList.contains('vt-folded')) _vtOptRenumber(); });
+  return d;
 }
-function vtAddOpt(v) { var w = document.getElementById('vt-f-opts'); if (w && w.children.length < 10) { var r = _vtOptRow(v); w.appendChild(r); r.querySelector('textarea').focus(); } }
+// Đánh số lại "Nội dung n", ẩn nút ▲▼ ở đầu/cuối, hiện 🖼📎 + số ảnh/ghi âm ở thẻ cuối, tiêu đề gập = vài chữ đầu.
+function _vtOptRenumber() {
+  var w = document.getElementById('vt-f-opts'); if (!w) return;
+  var rows = w.children, n = rows.length, ni = _vtDraftImgs.length, na = (typeof _vtDraftAuds !== 'undefined' ? _vtDraftAuds : []).length;
+  for (var i = 0; i < n; i++) {
+    var d = rows[i], folded = d.classList.contains('vt-folded'), txt = d.querySelector('textarea').value.replace(/\s+/g, ' ').trim();
+    d.querySelector('.vt-o-title').textContent = 'Nội dung ' + (i + 1) + (folded && txt ? ' — ' + txt.slice(0, 60) : '');
+    d.querySelector('.vt-opt-body').style.display = folded ? 'none' : '';
+    d.querySelector('.vt-o-fold').textContent = folded ? '▸' : '▾';
+    d.querySelector('.vt-o-up').style.visibility = i === 0 ? 'hidden' : 'visible'; d.querySelector('.vt-o-dn').style.visibility = i === n - 1 ? 'hidden' : 'visible';
+    var m = d.querySelector('.vt-o-media'); m.style.display = i === n - 1 ? 'inline-flex' : 'none';
+    d.querySelector('.vt-badge-i').textContent = ni ? '(' + ni + ')' : ''; d.querySelector('.vt-badge-a').textContent = na ? '(' + na + ')' : '';
+  }
+  var add = document.getElementById('vt-f-addopt'), addr = document.getElementById('vt-f-addaddr'); if (add) add.disabled = n >= _VT_MAX_OPTS; if (addr) addr.disabled = n >= _VT_MAX_OPTS;
+}
+function vtAddOpt(v) { var w = document.getElementById('vt-f-opts'); if (w && w.children.length < _VT_MAX_OPTS) { var r = _vtOptRow(v); w.appendChild(r); _vtOptRenumber(); r.querySelector('textarea').focus(); try { r.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }
+// "Thêm yêu cầu địa chỉ" (như Pancake): thêm 1 nội dung có sẵn câu xin họ tên – SĐT – địa chỉ nhận hàng; nếu thẻ cuối đang trống thì điền luôn vào đó.
+function vtAddAddressReq() {
+  var w = document.getElementById('vt-f-opts'); if (!w) return;
+  var last = w.lastElementChild, lt = last && last.querySelector('textarea');
+  if (lt && !lt.value.trim()) { lt.value = _VT_ADDR_TEXT; _vtOptRenumber(); lt.focus(); vtAbbrCheck(); return; }
+  vtAddOpt(_VT_ADDR_TEXT); vtAbbrCheck();
+}
 function vtOpenForm(id) {
   var s = id ? _vtSt.list.find(function (x) { return x.id === id; }) : null;
   if (s && s.fromTpl) { if (_vtCanEditAbbr(s)) { vtEditTplAbbr(id); return; } alert('Mục này lấy từ Mẫu tin đã duyệt — sửa ở 📚 Quản lý mẫu (tab Zalo AI). Chỉ admin hoặc người tạo mẫu mới đổi được viết tắt.'); return; }
@@ -394,6 +439,7 @@ function vtOpenForm(id) {
   _vtResetAudDraft(s && s.audios ? s.audios : []);
   var w = document.getElementById('vt-f-opts'); w.innerHTML = '';
   (s && s.options.length ? s.options : ['']).forEach(function (o) { w.appendChild(_vtOptRow(o)); });
+  _vtOptRenumber();
   var fw0 = document.getElementById('vt-form-wrap'); fw0.style.display = 'block'; fw0.classList.add('vt-full'); fw0.scrollTop = 0;   // toàn màn hình (2026-12-02)
   var tt = document.getElementById('vt-f-title'); if (tt) tt.textContent = s ? '✏️ Sửa viết tắt' : '➕ Thêm viết tắt';
   var sn = document.getElementById('vt-f-saven-btn'); if (sn) sn.style.display = s ? 'none' : '';
@@ -424,6 +470,7 @@ function vtClone(id) {
   _vtResetAudDraft(s.audios || []);
   var w = document.getElementById('vt-f-opts'); w.innerHTML = '';
   (s.options && s.options.length ? s.options : ['']).forEach(function (o) { w.appendChild(_vtOptRow(o)); });
+  _vtOptRenumber();
   _vtUpdateMedia(_vtDraftImgs.length || _vtDraftAuds.length); vtAbbrCheck();
   var fw = document.getElementById('vt-form-wrap'); try { if (fw.scrollIntoView) fw.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   var ia = document.getElementById('vt-f-abbr'); ia.focus(); try { ia.select(); } catch (e) {}
