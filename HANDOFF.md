@@ -1,3 +1,7 @@
+## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
+- Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
+- VIỆC KẾ TIẾP: Duyên duyệt tên shortcut (sheet doi_chieu ở file bước 1) rồi nhập vào Pancake.
+
 ## 2026-12-05 (phiên Claude — ĐẶT LẠI VIẾT TẮT MẪU TIN HIỀN TOUR) — BƯỚC 1 XONG (file xlsx), push main
 - DUYÊN YÊU CẦU: viết lại viết tắt (shortcut) trong `quick_replies_Hien_Tour_da_chuan_hoa.xlsx` theo mẫu dễ tìm, dễ hiểu; chỉ cần cột topic + shortcut.
 - ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi.xlsx` — 154 mẫu (mỗi `quickReplyIndex` 1 dòng), sheet `topic_shortcut` (topic, shortcut), `doi_chieu` (shortcut mới ⇄ cũ, topic nào tự điền), `mau_dat_ten` (bảng nhóm). Script tạo: `tools/build-quick-replies-shortcut.py` (cần file gốc ở /mnt/user-data/uploads).
