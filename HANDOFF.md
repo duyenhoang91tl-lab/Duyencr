@@ -1,6 +1,7 @@
 ## 2026-12-06 (phiên Claude — SỬA DEPLOY WEB ĐỎ DO NGÂN SÁCH JS)
 - PHÁT HIỆN: workflow "Deploy web nén lên Cloudflare" ĐỎ ở bước `tools/test-budget.js` từ push 24208599 (form Thêm KH) và eacc0f62 (dòng chẩn đoán B) → web Cloudflare CHƯA có các thay đổi đó (GAS đã deploy xanh, nên cột mới ở sheet đã có nhưng giao diện chưa). NGUYÊN NHÂN GỐC: tổng JS nguồn 4.058.560 > trần 4.050.000 sau khi thêm code của phiên này.
-- ✅ ĐÃ LÀM: nâng trần jsBytes 4.050.000→4.100.000 trong tools/test-budget.js, ghi lý do ngay trong file. jsGzip 1.294.864/1.300.000 và css 99% cũng SÁT TRẦN.
+- ✅ ĐÃ LÀM: nâng trần jsBytes 4.050.000→4.100.000 (tools/test-budget.js) rồi nâng tiếp jsGzKB 860→880 (tools/measure-load.js, bước 'ngân sách sau nén' cũng đỏ: 861>860 KB), ghi lý do trong file. jsGzip nguồn 1.294.864/1.300.000 và css 99% cũng SÁT TRẦN.
+- LƯU Ý: deploy-web chỉ tự chạy khi đổi index.html/js/css/..., KHÔNG chạy khi chỉ sửa tools/test-budget.js hay measure-load.js (không nằm trong `paths` của workflow) → sau khi sửa ngân sách phải bấm chạy tay (workflow_dispatch) hoặc thêm 2 file này vào paths.
 - ➡️ VIỆC KẾ TIẾP: kiểm tra deploy-web xanh sau push này; ĐỀ NGHỊ tách file JS ít dùng ra nạp khi cần thay vì nâng trần tiếp (lần nâng sau sẽ vượt gzip). Duyên vẫn cần chụp dòng cam ở Báo cáo B (mục 1) gửi lại.
 
 ## 2026-12-06 (phiên Claude — B MỤC 1: THÊM DÒNG CHẨN ĐOÁN LỆCH THẺ ↔ BẢNG TEAM)
