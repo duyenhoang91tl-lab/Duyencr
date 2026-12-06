@@ -1,3 +1,9 @@
+## 2026-12-06 (phiên Claude — SỬA TEST test-report-d-frame; CẬP NHẬT DANH SÁCH TEST ĐỎ) — chỉ đổi tools/, không đổi web/GAS (không cần Ctrl+F5/deploy)
+- ✅ `tools/test-report-d-frame.js` xanh lại. NGUYÊN NHÂN GỐC đỏ: test đòi HTML Báo cáo D "y hệt bản cũ" (ghim commit 822bd4b) nhưng Báo cáo D chủ ý thêm 4 cột (cb22181c) + test chưa nạp `_srDLeadCellsHtml_`. Nay kiểm tra: bản không-khuôn phải GIỮ ĐỦ mọi chữ/số bản cũ và chỉ được THÊM đúng 4 tiêu đề (Nguồn/Nhu cầu/Vị trí đeo/Vật phẩm quan tâm). Thử phá 2 hướng (mất cột cũ, thêm cột lạ) đều bắt được.
+- ✅ `test-kt-recon-ui` đã xanh (phiên khác sửa 436c4194). `test-dist-equivalence` xanh khi đã chạy `node tools/build-dist.js` trước.
+- CÒN ĐỎ (đỏ sẵn từ TRƯỚC khi làm Báo cáo B 6 phần, khác khu vực, chưa điều tra sâu): `test-demo-scope` ("đơn thử: ghi chú bắt đầu [TEST], không đúng điểm"), `test-srb-filter-menu` (dòng 149: menu tác vụ Báo cáo E kỳ vọng 6 mục, mục 0 chứa "hoa hồng cá nhân", mục 4 chứa "Kênh" — menu E đã đổi nên cần cập nhật kỳ vọng sau khi xem menu thật), `test-store-chia-1-lan` (TypeError đọc 'credits' của undefined).
+- ➡️ VIỆC KẾ TIẾP (không đổi): chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
+
 ## 2026-12-06 (phiên Claude — RÀ TOÀN BỘ TEST tools/test-*.js SAU 3 BƯỚC BÁO CÁO B) — CHỈ GHI CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - ✅ Deploy trên main (a999310): web Cloudflare + GAS + pages ĐỀU XANH. 3 test từng đỏ trước đây (test-report-l-frame, test-sr-b-default-month, test-srload-fast) NAY ĐÃ XANH (phiên khác sửa).
 - Chạy cả 656 test (song song rồi chạy lại tuần tự, chỉ tính test đỏ ổn định): còn 6 ĐỎ THẬT. Đối chiếu với bản TRƯỚC khi làm Báo cáo B (02aa1212):
