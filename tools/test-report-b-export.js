@@ -128,7 +128,7 @@ const chkP = SHp.sheets.find(x => x.name === 'B Đối chiếu tổng').rows;
 ok(chkP.slice(1).filter(r => r[2] && r[2].f && /^SUMIF/.test(r[2].f)).length > 0 && chkP.slice(1).filter(r => r[2] && r[2].f && /^SUMIF/.test(r[2].f)).every(r => /SUMIF\('B Chia theo Sale'!\$G:\$G,A\d+,'B Chia theo Sale'!\$[IJ]:\$[IJ]\)/.test(r[2].f)) && !JSON.stringify(chkP).includes("'Chia theo Sale'!"), 'file gop: cong thuc SUMIF tro dung ten sheet co tien to (khong con tro ten cu)');
 ok(JSON.stringify(SH(true, '').sheets.find(x => x.name === 'Đối chiếu tổng').rows) === JSON.stringify(X.checkRows), 'khong tien to: sheet Doi chieu tong GIONG HET ban truoc khi tach');
 // exportSalesReport nhanh B: van dung ten file + canh bao thieu bsx/bcx va chi truyen admin cho sheet san pham
-ok(/_srBuildExportBSheets_\(dB, \{ dateFrom: _srState\.dateFrom[^\n]*'', _srIsAdmin\(\)\)/.test(js13) && /BaoCaoDoanhSo_B_DoiChieu_/.test(js13) && /xb\.missing/.test(js13), 'exportSalesReport nhanh B goi _srBuildExportBSheets_ (truyen _srIsAdmin) + giu ten file + canh bao thieu bsx/bcx');
+ok(/_srBuildExportBSheets_\(dB, \{ dateFrom: _srState\.dateFrom[^\n]*'', _srIsAdmin\(\)[,)]/.test(js13) && /BaoCaoDoanhSo_B_DoiChieu_/.test(js13) && /xb\.missing/.test(js13), 'exportSalesReport nhanh B goi _srBuildExportBSheets_ (truyen _srIsAdmin) + giu ten file + canh bao thieu bsx/bcx');
 
 // ===== Sale (khong phai admin) TAI DUOC file doi soat B (Duyen 2026-11-06: "sale co the tai file doi soat") =====
 const SHs = cctx._srBuildExportBSheets_(Badj, { dateFrom: '2026-10-01', dateTo: '2026-10-31', at: 'luc test' }, '', false).sheets.map(s => s.name);

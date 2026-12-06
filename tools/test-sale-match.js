@@ -19,7 +19,7 @@ vm.runInContext(`
   readSaleDirectory_ = function() { return { list: __dir, byName: {} }; };
   readPancakeMap_ = function() { return __pk; };
 `, ctx);
-const set = (u, tags, dir, pk) => { ctx.__users = u; ctx.__tags = tags || ''; ctx.__dir = dir || []; ctx.__pk = pk || {}; };
+const set = (u, tags, dir, pk) => { ctx.__users = u; ctx.__tags = tags || ''; ctx.__dir = dir || []; ctx.__pk = pk || {}; vm.runInContext('_aliasSrcMemoClear_()', ctx); };   // như app thật: ghi nguồn thì xoá bộ nhớ tạm 30 giây (TỐI ƯU 30/11)
 const U = (username, name, names, role) => ({ username, name, names, role });
 const groups = () => vm.runInContext('_userAliasGroups_()', ctx);
 const expand = (n) => vm.runInContext('_expandSaleFilterWithPancakeAliases_(' + JSON.stringify(n) + ')', ctx);

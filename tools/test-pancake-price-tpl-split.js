@@ -12,7 +12,7 @@ function fnSrc(name) {
   let d = 0; for (let j = src.indexOf('{', i); j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) return src.slice(i, j + 1); }
   throw new Error('khong khop ngoac ' + name);
 }
-const NAMES = ['_stripVNlocal_', 'rankMsgTemplates_', 'isMyOpenTpl_', 'tplLines_', 'doPriceSearch_', 'renderPriceRows_', 'loadMsgTemplates_', 'fillTplGroupSelect_', 'renderMsgTemplateRows_', 'showAiFallbackHint_'];
+const NAMES = ['_stripVNlocal_', 'rankMsgTemplates_', 'isMyOpenTpl_', 'tplBlocks_', 'tplLines_', 'tplText_', 'doPriceSearch_', 'renderPriceRows_', 'loadMsgTemplates_', 'fillTplGroupSelect_', 'renderMsgTemplateRows_', 'showAiFallbackHint_'];
 const chunk = "let _msgTemplates = []; let _msgTplTs = 0; let _msgTplGroups = []; let _lastPriceRows = []; let _lastPriceQ = ''; let _stonePref = ''; const PK_API_ERR = 'LOI-API';\n" +
   "const _parsePriceNum_ = (v) => parseFloat(String(v).replace(/[^\\d.]/g, '')) || 0; const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n" +
   "const openTplForm_ = () => {};\n" + NAMES.map(fnSrc).join('\n') +

@@ -6,7 +6,10 @@ const cur = fs.readFileSync(path.join(root, F), 'utf8');
 const old = cp.execSync('git show 2217c59:' + F, { cwd: root, maxBuffer: 1 << 26 }).toString('utf8');
 function fn(src, n) { const i = src.indexOf('function ' + n + '('); if (i < 0) throw new Error('thiếu ' + n); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } }
 let fail = 0; const t = (c, m) => { if (c) console.log('ok   ' + m); else { fail++; console.log('FAIL ' + m); } };
-t(fn(cur, '_bdRenderBody_') === fn(old, '_bdRenderBody_'), '_bdRenderBody_: thân hàm KHÔNG đổi so với bản cũ');
+// Bản cũ + ĐÚNG 1 dòng thêm có chủ ý (f71f1e5f 02/12: bảng phân loại theo MÃ SP). Thêm gì khác → test đỏ.
+const EXTRA = "  html += _bdCodesPanelHtml_(all);   // phân loại 1 lần theo MÃ sản phẩm\n";
+const oldB = fn(old, '_bdRenderBody_'), curB = fn(cur, '_bdRenderBody_'), ix = curB.indexOf(EXTRA);
+t(ix >= 0 && curB.slice(0, ix) + curB.slice(ix + EXTRA.length) === oldB, '_bdRenderBody_: thân hàm = bản cũ + đúng 1 dòng bảng phân loại theo mã');
 function mk(src, frame, loading) {
   const ctx = { location: { search: '' }, document: { readyState: 'complete', addEventListener() {} }, console, esc: s => String(s), _srState: { loading, dataG: {} },
     _srGFiltersHtml_: () => '<div class="srb-bar" id="BAR"></div>', _bdRenderBody_: d => '<div class="dash-section-title" id="BODY">mục</div><table id="TB"></table>' };

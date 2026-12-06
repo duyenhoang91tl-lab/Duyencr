@@ -37,7 +37,7 @@ function _amisModalHtml() {
   var cfg = amisCfg_(_amis.cfg), res = _amis.res || { rows: [], warnings: [], skipped: [], vouchers: 0 };
   var sumTt = 0, sumCk = 0; res.rows.forEach(function (r) { sumTt += Number(r[28]) || 0; sumCk += Number(r[30]) || 0; });
   var vnd = function (n) { return (typeof _croVnd === 'function') ? _croVnd(n) : String(Math.round(n)); };
-  return '<div style="background:var(--card,#fff);color:var(--text,#111);border-radius:12px;max-width:760px;width:94vw;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+  return '<div style="background:var(--card,#fff);color:var(--text,#111);border-radius:12px;max-width:760px;width:94vw;max-height:calc(var(--vh,1vh)*90);overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
     '<div style="display:flex;align-items:center;gap:8px"><div style="font-size:16px;font-weight:700;flex:1">📤 Xuất hóa đơn AMIS (mẫu kế toán)</div><button class="btn sm" onclick="amisExportClose()">✕</button></div>' +
     (_amis.catErr ? '<div style="color:#b91c1c;font-size:13px;margin:8px 0">' + _amisEsc(_amis.catErr) + ' — vẫn xuất được nhưng mọi mã sẽ bị cảnh báo.</div>' : '') +
     '<div style="font-size:13px;margin:8px 0"><b>' + res.vouchers + '</b> chứng từ · <b>' + res.rows.length + '</b> dòng hàng · thành tiền <b>' + vnd(sumTt) + '</b> · chiết khấu <b>' + vnd(sumCk) + '</b> · thực thu <b>' + vnd(sumTt - sumCk) +
