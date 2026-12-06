@@ -1,3 +1,8 @@
+## 2026-12-06 (phiên Claude — SỬA DEPLOY WEB ĐỎ DO NGÂN SÁCH JS)
+- PHÁT HIỆN: workflow "Deploy web nén lên Cloudflare" ĐỎ ở bước `tools/test-budget.js` từ push 24208599 (form Thêm KH) và eacc0f62 (dòng chẩn đoán B) → web Cloudflare CHƯA có các thay đổi đó (GAS đã deploy xanh, nên cột mới ở sheet đã có nhưng giao diện chưa). NGUYÊN NHÂN GỐC: tổng JS nguồn 4.058.560 > trần 4.050.000 sau khi thêm code của phiên này.
+- ✅ ĐÃ LÀM: nâng trần jsBytes 4.050.000→4.100.000 trong tools/test-budget.js, ghi lý do ngay trong file. jsGzip 1.294.864/1.300.000 và css 99% cũng SÁT TRẦN.
+- ➡️ VIỆC KẾ TIẾP: kiểm tra deploy-web xanh sau push này; ĐỀ NGHỊ tách file JS ít dùng ra nạp khi cần thay vì nâng trần tiếp (lần nâng sau sẽ vượt gzip). Duyên vẫn cần chụp dòng cam ở Báo cáo B (mục 1) gửi lại.
+
 ## 2026-12-06 (phiên Claude — B MỤC 1: THÊM DÒNG CHẨN ĐOÁN LỆCH THẺ ↔ BẢNG TEAM)
 - BỐI CẢNH: Duyên báo mục 1 "Tổng kết cả công ty" (Báo cáo B) phải đủ doanh thu mọi phòng ban; ảnh: thẻ 2.046 đơn / 4.638.106.267đ nhưng tổng bảng Theo Team Sale 2.192 đơn / 10.201.855.014đ.
 - PHÂN TÍCH CODE (chưa có dữ liệu thật): backend `byTeamSale` = tổng `giaTriSauGiam*frac*saleRatio` nên KHÔNG thể vượt `totalGiaTri`; thẻ (`_srBKpiForSaleFilter_` + `storeTotal`) và bảng Team (`_srMergeStoreIntoByTeam_`) dùng cùng điều kiện `_srStoreForBOk_()` + `dataBStore` → không tự lệch 5,5 tỷ được. Cần số đo, KHÔNG sửa mò (quy tắc repo #7).

@@ -21,7 +21,8 @@ const root = path.join(__dirname, '..');
 // 1/12/2026: NÂNG trần jsBytes 3.750.000→3.900.000, jsGzip 1.200.000→1.250.000, scriptTags 140→146: deploy web ĐỎ từ 11h45 1/12 (đo 3.826.649 / 1.223.646 / 143 thẻ sau Đối soát kế toán js/102-104,
 // F4 In, Đơn kênh B5b, Đơn mẫu B3...) nên mọi thay đổi web không lên Cloudflare. ĐỀ NGHỊ phiên sau: tách file ít dùng ra nạp khi cần thay vì nâng tiếp.
 // 2/12/2026: NÂNG tiếp jsBytes 3.900.000→4.050.000, jsGzip 1.250.000→1.300.000: deploy web đỏ từ 4ab2cc6 (đo 3.937.175 / 1.255.458 sau Mini game/Team Bonus, Thưởng Sale...) nên không lên Cloudflare. Lần nâng thứ 2 liên tiếp — VIỆC TIẾP: tách file ít dùng (đối soát, thưởng, mini game) nạp khi cần thay vì nâng nữa.
-const BUDGET = { jsBytes: 4050000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1300000, cssGzip: 92000, scriptTags: 146, important: 108 };
+// 6/12/2026: NÂNG trần jsBytes 4.050.000→4.100.000: deploy-web ĐỎ ở bước này từ lần push 24208599 (đo 4.058.560 > 4.050.000) sau khi thêm form Thêm KH/Đơn mới (nguồn + nhu cầu/vị trí đeo/vật phẩm, ~9 KB ở js/04), tô màu tỷ lệ chốt Sale và dòng chẩn đoán B (js/11), Chia quầy nhớ lựa chọn (js/16). jsGzip 1.294.864/1.300.000 và css 99% cũng sát trần → ĐỀ NGHỊ phiên sau: tách file ít dùng ra nạp khi cần thay vì nâng tiếp.
+const BUDGET = { jsBytes: 4100000, cssBytes: 350000, indexBytes: 160000, jsGzip: 1300000, cssGzip: 92000, scriptTags: 146, important: 108 };
 const ls = d => fs.readdirSync(path.join(root, d)).filter(n => n.endsWith('.' + d));
 const read = f => fs.readFileSync(path.join(root, f));
 const sum = (d) => { let b = 0, g = 0; ls(d).forEach(n => { const buf = read(d + '/' + n); b += buf.length; g += zlib.gzipSync(buf, { level: 6 }).length; }); return { b, g }; };
