@@ -37,4 +37,15 @@ L=c2.readCareLeads_()[0]; t(L.name==='B'&&L.source===''&&L.nhuCau===''&&L.page==
 c2.addCareLead_({phone:'0987654321',name:'B',note:'nb',cs:'cs2',source:'KH Renew'});
 t(rows2[1].length===10&&rows2[1][6]==='KH Renew'&&rows2[1][5]==='P2','cập nhật dòng cũ → nâng lên 10 cột, giữ page');
 t(c.addCareLead_({name:'x'}).ok===false,'thiếu SĐT báo lỗi');
+
+// ---- Xuất sheet Báo cáo D: careLeadSheetRow_ cùng thứ tự cột với web ----
+{
+  const ctx2={};vm.createContext(ctx2);vm.runInContext(grab('careLeadSheetRow_'),ctx2);
+  const R=ctx2.careLeadSheetRow_;
+  const row=R({phone:'0912',name:'A',note:JSON.stringify([{text:'ghi chú mới'},{text:'cũ'}]),cs:'cs1',createdAt:'2026-12-06T01:00',source:'KH Renew',nhuCau:'Tài lộc | Bình an',viTriDeo:'Nhẫn | Lắc',vatPham:'Tỳ hưu'});
+  t(JSON.stringify(row)===JSON.stringify(['0912','A','ghi chú mới','KH Renew','Tài lộc, Bình an','Nhẫn, Lắc','Tỳ hưu','cs1','2026-12-06T01:00']),'sheet D: đúng 9 cột, thứ tự như web: '+JSON.stringify(row));
+  const old=R({phone:'09',name:'B',note:'ghi chú thường',cs:'c',createdAt:'x'});
+  t(old.length===9&&old[2]==='ghi chú thường'&&old[3]===''&&old[4]===''&&old[5]===''&&old[6]==='','dòng cũ chưa có 4 trường → ô trống');
+  t(/rows\.push\(\['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'Nguồn', 'Nhu cầu', 'Vị trí đeo', 'Vật phẩm quan tâm', 'CS thêm', 'Ngày thêm'\]\)/.test(src)&&/rows\.push\(careLeadSheetRow_\(r\)\)/.test(src),'export D gọi careLeadSheetRow_ + tiêu đề 9 cột');
+}
 console.log(ok?'OK':'FAILED');process.exit(ok?0:1);

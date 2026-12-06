@@ -1,6 +1,7 @@
 ## 2026-12-06 (phiên Claude — BÁO CÁO D: THÊM 4 CỘT TỪ FORM THÊM KH)
 - ✅ XONG: bảng "Chi tiết khách thêm mới" (Báo cáo D, js/11 `_srRenderD_`) thêm 4 cột Nguồn · Nhu cầu · Vị trí đeo · Vật phẩm quan tâm (hàm `_srDLeadCellsHtml_`; nhiều lựa chọn lưu ' | ' hiện cách nhau dấu phẩy; khách cũ → ô trống). Backend KHÔNG đổi (`buildCareLeadReport_` trả nguyên dòng lead nên đã có sẵn 4 trường). Colspan/nút xem thêm 5→9 cột. Test `tools/test-report-d-cols.js` (mutation bắt được). index.html bump js/11 `?v=20261206b`.
-- CHƯA LÀM: xuất sheet Báo cáo D (exportSalesReportToSheet_) chưa thêm 4 cột; tách file JS ít dùng (ngân sách gzip sát trần); mục 1 Báo cáo B chờ Duyên chụp dòng cam chẩn đoán.
+- ✅ XONG THÊM: xuất sheet Báo cáo D (GAS `careLeadSheetRow_` dùng trong exportSalesReportToSheet_) có đủ 9 cột cùng thứ tự với web; gas/*.gs đồng bộ khớp 100%; test thêm vào tools/test-care-lead-fields.js.
+- CHƯA LÀM: tách file JS ít dùng (ngân sách gzip sát trần); mục 1 Báo cáo B chờ Duyên chụp dòng cam chẩn đoán.
 - ➡️ VIỆC KẾ TIẾP: xác nhận deploy-web xanh; Duyên Ctrl+F5 xem Báo cáo D.
 
 ## 2026-12-06 (phiên Claude — SỬA DEPLOY WEB ĐỎ DO NGÂN SÁCH JS)
