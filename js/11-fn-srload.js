@@ -2794,6 +2794,11 @@ function _pgBarHtml_(key, info, rerenderFn, unit, cols){
   return cols ? '<tr><td colspan="' + cols + '" style="padding:0">' + bar + '</td></tr>' : bar;
 }
 // Báo cáo D: phần nội dung tách riêng (HTML GIỮ NGUYÊN so với bản cũ) để vẽ qua khuôn uiReportFrame_ (js/76).
+// 4 ô thông tin nhập ở form "Thêm KH / Đơn mới" (Nguồn · Nhu cầu · Vị trí đeo · Vật phẩm quan tâm) cho bảng chi tiết Báo cáo D. Nhiều lựa chọn lưu ngăn ' | ' → hiện cách nhau dấu phẩy. Khách cũ chưa có → ô trống.
+function _srDLeadCellsHtml_(r){
+  var multi = function(v){ return String(v || '').split('|').map(function(x){ return x.trim(); }).filter(Boolean).join(', '); };
+  return '<td>' + esc(r && r.source || '') + '</td><td>' + esc(multi(r && r.nhuCau)) + '</td><td>' + esc(multi(r && r.viTriDeo)) + '</td><td>' + esc(multi(r && r.vatPham)) + '</td>';
+}
 function _srRenderD_(d){
   if (!d) return _srNoDataHtml_();
   var html = '<div class="kpi-grid" style="margin-bottom:16px"><div class="kpi-card"><div class="kpi-label">Số KH thêm mới (nguồn Chăm sóc)</div><div class="kpi-val">'+fmt(d.total||0)+'</div></div></div>';
@@ -2808,15 +2813,15 @@ function _srRenderD_(d){
     html += _srChartSvg(d.byCS||[], 'name', 'count', _srState.dCsView, false);
   }
   html += '<div class="dash-section-title" style="margin-top:16px">Chi tiết khách thêm mới</div>';
-  html += '<table class="dash-table"><thead><tr><th>SĐT</th><th>Tên khách</th><th>Ghi chú mới nhất</th><th>CS thêm</th><th>Ngày thêm</th></tr></thead><tbody>';
+  html += '<table class="dash-table"><thead><tr><th>SĐT</th><th>Tên khách</th><th>Ghi chú mới nhất</th><th>Nguồn</th><th>Nhu cầu</th><th>Vị trí đeo</th><th>Vật phẩm quan tâm</th><th>CS thêm</th><th>Ngày thêm</th></tr></thead><tbody>';
   var dKey_ = 'dRows|'+(d.total||0), dAll_ = d.rows||[], dShow_ = Math.min(dAll_.length, _moreRowsLimit_(dKey_));
   dAll_.slice(0, dShow_).forEach(function(r){
     var latestNote = r.note || '';
     try { var arr = JSON.parse(r.note||'[]'); if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || ''; } catch(eN){}
-    html += '<tr><td>'+_custLinkHtml_(r.phone, esc(r.phone))+'</td><td>'+_custLinkHtml_(r.phone, esc(r.name))+'</td><td>'+esc(latestNote)+'</td><td>'+esc(r.cs)+'</td><td>'+esc(String(r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>';
+    html += '<tr><td>'+_custLinkHtml_(r.phone, esc(r.phone))+'</td><td>'+_custLinkHtml_(r.phone, esc(r.name))+'</td><td>'+esc(latestNote)+'</td>'+_srDLeadCellsHtml_(r)+'<td>'+esc(r.cs)+'</td><td>'+esc(String(r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>';
   });
-  if (!dAll_.length) html += '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>';
-  else html += _moreRowsBtn_(dKey_, dShow_, dAll_.length, 5, 'renderSalesReportTab');
+  if (!dAll_.length) html += '<tr><td colspan="9" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>';
+  else html += _moreRowsBtn_(dKey_, dShow_, dAll_.length, 9, 'renderSalesReportTab');
   html += '</tbody></table>';
   return html;
 }

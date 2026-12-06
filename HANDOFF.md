@@ -1,3 +1,8 @@
+## 2026-12-06 (phiên Claude — BÁO CÁO D: THÊM 4 CỘT TỪ FORM THÊM KH)
+- ✅ XONG: bảng "Chi tiết khách thêm mới" (Báo cáo D, js/11 `_srRenderD_`) thêm 4 cột Nguồn · Nhu cầu · Vị trí đeo · Vật phẩm quan tâm (hàm `_srDLeadCellsHtml_`; nhiều lựa chọn lưu ' | ' hiện cách nhau dấu phẩy; khách cũ → ô trống). Backend KHÔNG đổi (`buildCareLeadReport_` trả nguyên dòng lead nên đã có sẵn 4 trường). Colspan/nút xem thêm 5→9 cột. Test `tools/test-report-d-cols.js` (mutation bắt được). index.html bump js/11 `?v=20261206b`.
+- CHƯA LÀM: xuất sheet Báo cáo D (exportSalesReportToSheet_) chưa thêm 4 cột; tách file JS ít dùng (ngân sách gzip sát trần); mục 1 Báo cáo B chờ Duyên chụp dòng cam chẩn đoán.
+- ➡️ VIỆC KẾ TIẾP: xác nhận deploy-web xanh; Duyên Ctrl+F5 xem Báo cáo D.
+
 ## 2026-12-06 (phiên Claude — SỬA DEPLOY WEB ĐỎ DO NGÂN SÁCH JS)
 - PHÁT HIỆN: workflow "Deploy web nén lên Cloudflare" ĐỎ ở bước `tools/test-budget.js` từ push 24208599 (form Thêm KH) và eacc0f62 (dòng chẩn đoán B) → web Cloudflare CHƯA có các thay đổi đó (GAS đã deploy xanh, nên cột mới ở sheet đã có nhưng giao diện chưa). NGUYÊN NHÂN GỐC: tổng JS nguồn 4.058.560 > trần 4.050.000 sau khi thêm code của phiên này.
 - ✅ ĐÃ LÀM: nâng trần jsBytes 4.050.000→4.100.000 (tools/test-budget.js) rồi nâng tiếp jsGzKB 860→880 (tools/measure-load.js, bước 'ngân sách sau nén' cũng đỏ: 861>860 KB), ghi lý do trong file. jsGzip nguồn 1.294.864/1.300.000 và css 99% cũng SÁT TRẦN.
