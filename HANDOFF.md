@@ -4,6 +4,11 @@
 - CÒN ĐỎ (đỏ sẵn từ TRƯỚC khi làm Báo cáo B 6 phần, khác khu vực, chưa điều tra sâu): `test-demo-scope` ("đơn thử: ghi chú bắt đầu [TEST], không đúng điểm"), `test-srb-filter-menu` (dòng 149: menu tác vụ Báo cáo E kỳ vọng 6 mục, mục 0 chứa "hoa hồng cá nhân", mục 4 chứa "Kênh" — menu E đã đổi nên cần cập nhật kỳ vọng sau khi xem menu thật), `test-store-chia-1-lan` (TypeError đọc 'credits' của undefined).
 - ➡️ VIỆC KẾ TIẾP (không đổi): chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
 
+## 2026-12-06 chiều (phiên Claude — SỬA NỐT 2 TEST ĐỎ CŨ: demo-scope + srb-filter-menu) — chỉ đổi tools/, không cần Ctrl+F5/deploy
+- NGUYÊN NHÂN GỐC: (1) test-demo-scope: `crmOrderSave` nay gọi thêm `_crmOverpaidErr_` (chặn chuyển khoản thừa, 1/12) và `_crmDispatchOnCreate_` (trừ kho Online ngay khi tạo, 4/12) mà khung test chưa stub → "Loi luu don CRM: … is not defined" → 3 ca đơn thử đỏ. Đã stub 2 hàm (không liên quan phạm vi demo; hàm thật tự bỏ qua demo). (2) test-srb-filter-menu: menu Tác vụ E nay 7 mục (thêm "📗 Excel báo cáo thưởng" ở đầu) và G 8 mục (thêm "🏆 Thưởng Sale — màn riêng") → cập nhật kỳ vọng.
+- test-store-chia-1-lan chạy xanh khi mình kiểm tra (trước ghi TypeError 'credits' — có vẻ phiên khác đã sửa).
+- VIỆC KẾ TIẾP: không đổi — chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; tách file JS ít dùng (ngân sách gzip sát trần).
+
 ## 2026-12-06 (phiên Claude — RÀ TOÀN BỘ TEST tools/test-*.js SAU 3 BƯỚC BÁO CÁO B) — CHỈ GHI CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - ✅ Deploy trên main (a999310): web Cloudflare + GAS + pages ĐỀU XANH. 3 test từng đỏ trước đây (test-report-l-frame, test-sr-b-default-month, test-srload-fast) NAY ĐÃ XANH (phiên khác sửa).
 - Chạy cả 656 test (song song rồi chạy lại tuần tự, chỉ tính test đỏ ổn định): còn 6 ĐỎ THẬT. Đối chiếu với bản TRƯỚC khi làm Báo cáo B (02aa1212):
