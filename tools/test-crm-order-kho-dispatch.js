@@ -112,4 +112,18 @@ ok(g3 && g3.khoAssign.length === 2 && g3.khoAssign.every(x => x.can) && gl.khoOn
 const gn = glist('nv2').orders.find(o => o.orderId === t3);   // nv2 là nhân viên kho NVL (không phải TP) → thấy đơn (được cấp quyền xem), chỉ chuyển được phần NVL
 ok(gn && gn.khoAssign.find(x => x.khoId === 'NVL').can === true && gn.khoAssign.find(x => x.khoId === 'TP').can === false, 'nhân sự kho chỉ chuyển được phần kho mình: ' + JSON.stringify(gn && gn.khoAssign));
 ok(!gl.orders.find(o => o.orderId === t1).khoAssign, 'đơn đã Hủy không còn hiện kho xuất/nút chuyển');
+
+// ===== Màn "Chờ kho" + Đã xuất (Duyên 6/12) =====
+const done = (u, d) => { const keep = tokenUser; tokenUser = users[u]; const r = J(ctx.crmOrderDoPost_('crmOrderKhoDone', Object.assign({ token: 't' }, d))); tokenUser = keep; return r; };
+const wait = u => { const keep = tokenUser; tokenUser = users[u]; const r = J(ctx.crmOrderDoGet_('crmOrders', { token: 't', limit: 500, khoWait: '1' })); tokenUser = keep; return r; };
+let w1 = wait('nv2').orders.map(o => o.orderId);
+ok(w1.indexOf(t3) >= 0 && w1.indexOf(t1) < 0, 'nv2 (kho NVL) thấy đơn T3 chờ kho, không thấy đơn đã Hủy: ' + w1);
+ok(wait('ngoai').orders.length === 0, 'người ngoài kho không có đơn chờ');
+ok(done('ngoai', { orderId: t3 }).code === 'FORBIDDEN', 'người ngoài kho không bấm Đã xuất được');
+r = done('nv2', { orderId: t3, khoId: 'NVL' }); ok(r.ok && r.done === 1, 'nv2 bấm Đã xuất phần NVL: ' + JSON.stringify(r));
+ok(wait('nv2').orders.map(o => o.orderId).indexOf(t3) < 0, 'sau Đã xuất đơn rời danh sách chờ của nv2');
+ok(wait('admin').orders.map(o => o.orderId).indexOf(t3) >= 0, 'admin vẫn thấy đơn vì phần TP còn chờ');
+let ga = glist('admin').orders.find(o => o.orderId === t3).khoAssign; ok(ga.find(x => x.khoId === 'NVL').done === true && ga.find(x => x.khoId === 'NVL').can === false && !ga.find(x => x.khoId === 'TP').done, 'khoAssign đánh dấu done: ' + JSON.stringify(ga));
+ok(!done('nv2', { orderId: t3, khoId: 'NVL' }).ok, 'bấm lần 2 bị từ chối');
+r = done('admin', { orderId: t3 }); ok(r.ok && wait('admin').orders.map(o => o.orderId).indexOf(t3) < 0, 'admin xong nốt phần TP → hết chờ');
 console.log('ALL KHO DISPATCH TESTS PASSED');
