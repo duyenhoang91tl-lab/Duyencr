@@ -19,7 +19,7 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'pointsUsed', 'pointsDiscount',
   'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
 var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1, crmOrderFlow: 1 };
-var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderKhoTransfer: 1, crmOrderKhoDone: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
+var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderKhoTransfer: 1, crmOrderKhoDone: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefEntryUsers: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
 // Hủy = đơn chưa giao thành công; Hoàn = hàng đã/đang giao nhưng khách trả lại. Hủy/Hoàn BẮT BUỘC có lý do (để tra cứu về sau).
 var CRM_ORDER_FLOW_ = { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đang giao', 'Hủy'], 'Đang giao': ['Đã giao', 'Hoàn', 'Hủy'], 'Đã giao': ['Hoàn'], 'Hủy': [], 'Hoàn': [] };
@@ -283,6 +283,7 @@ function _kenhLinkAfter_(kc, crmOrder, user) {
   _kenhNotify_(o, all.tasks.rows, who, _kenhMoneyNames_(o), 'kenh_task', { kenh_task: 'đã lên đơn CRM ' + crmOrder.orderId + ' — đơn ' + o.phone + ' (' + o.maBoDem + ')' });
 }
 function crmOrderDoPost_(action, d) {
+  if (action === 'crmBriefEntryUsers') return crmBriefEntryUsersDoPost_(d);
   if (CRM_BRIEF_POST_ACTIONS_[action] === 1) return crmBriefDoPost_(action, d);
   if (action === 'crmOrderStatus') return crmOrderStatusDoPost_(d);
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
@@ -533,6 +534,23 @@ function _crmBriefMarkConverted_(briefId, order, who, userName) {
   return false;
 }
 // GET crmBriefs: admin + bộ phận lên đơn thấy hết; người khác thấy đơn mẫu trong phạm vi của mình (chính mình / team / phòng, theo _crmScopeFor_).
+// Danh sách người nhận chuông ĐÃ CHỌN (username thật, theo Settings); trống = chưa chọn → hệ thống dùng mọi admin.
+function _crmBriefEntryChosen_() {
+  var want = {}, out = [];
+  String(getSetting_('crmOrderEntryUsers') || '').split(',').forEach(function (x) { x = String(x).trim().toLowerCase(); if (x) want[x] = 1; });
+  readUsers_(getCrmSS_().getSheetByName(SH_USER)).forEach(function (u) { if (u.active !== false && want[String(u.username || '').toLowerCase()]) out.push(String(u.username)); });
+  return out;
+}
+// POST crmBriefEntryUsers {token, users:[username]} — CHỈ admin. Chọn ai nhận chuông "Đơn mẫu cần lên đơn"; để trống = mọi admin.
+function crmBriefEntryUsersDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được đổi người nhận chuông đơn mẫu.' });
+    var users = _crmUsers_(), t = _crmHandoffTargets_({ users: d.users }, users); if (t.error) return jsonOut_({ ok: false, error: t.error });
+    setSetting_('crmOrderEntryUsers', t.users.join(','));
+    return jsonOut_({ ok: true, entryUsers: _crmBriefEntryChosen_(), receivers: _crmBriefEntryUsernames_() });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu nguoi nhan chuong: ' + (err && err.message || err) }); }
+}
 function crmBriefDoGet_(p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
@@ -540,7 +558,12 @@ function crmBriefDoGet_(p) {
     var rows = _crmBriefReadAll_().filter(function (o) { return _crmBriefCanSee_(a.user, sc, o) && (!st || o.status === st); });
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     rows.forEach(function (o) { delete o._row; });
-    return jsonOut_({ ok: true, entry: _crmBriefIsEntry_(a.user), total: rows.length, briefs: rows.slice(0, limit) });
+    var res = { ok: true, entry: _crmBriefIsEntry_(a.user), total: rows.length, briefs: rows.slice(0, limit) };
+    if (_roleBase_(a.user.role) === 'admin') {   // admin: danh sách người nhận chuông đã chọn + người có thể chọn
+      res.entryUsers = _crmBriefEntryChosen_(); res.receivers = _crmBriefEntryUsernames_();
+      res.people = _crmUsers_().map(function (u) { return { username: u.username, name: u.name || u.username }; });
+    }
+    return jsonOut_(res);
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don mau: ' + (err && err.message || err) }); }
 }
 // ── BƯỚC 4c: TRỪ / CỘNG TRẢ KHO THEO TRẠNG THÁI ĐƠN CRM ───────────────────────────────────────────────────────

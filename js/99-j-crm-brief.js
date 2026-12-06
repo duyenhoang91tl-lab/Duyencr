@@ -8,7 +8,7 @@ var _DM_STATUS = ['Nháp', 'Chờ lên đơn', 'Đã lên đơn', 'Hủy'];
 var _DM_CLASS = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var _DM_ATT = [['persuasion', 'Ảnh khách chuyển khoản / đoạn chat đã thuyết phục'], ['handsize', 'Ảnh size tay của khách'], ['product', 'Ảnh sản phẩm']];
 var _DM_MONEY = ['priceOrig', 'priceAfter', 'totalNoShip', 'shipFee', 'deposit'];
-var _dm = { data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false, want: '' };
+var _dm = { cfg: null, data: null, loading: false, err: '', seq: 0, status: '', q: '', open: '', form: null, cancel: '', reason: '', busy: false, msg: '', msgOk: false, want: '' };
 
 function _dmEsc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function _dmTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
@@ -91,7 +91,7 @@ async function _dmLoad(){
   } catch(e){ err = 'Lỗi kết nối: ' + (e && e.message || e); }
   if (my !== _dm.seq) return;
   _dm.loading = false;
-  if (d && d.ok) _dm.data = { briefs: d.briefs || [], total: Number(d.total) || (d.briefs || []).length, entry: !!d.entry };
+  if (d && d.ok) _dm.data = { briefs: d.briefs || [], total: Number(d.total) || (d.briefs || []).length, entry: !!d.entry, entryUsers: d.entryUsers, receivers: d.receivers || [], people: d.people || [] };
   else _dm.err = err || (d && (d.error || d.message)) || 'Không tải được đơn mẫu.';
   if (_dm.form) return;   // đang gõ form thì không vẽ lại (mất con trỏ)
   var want = _dm.err ? '' : _dm.want;
@@ -333,12 +333,39 @@ function _dmListHtml(){
       (isOpen ? _dmDetailHtml(b) : '') + '</div>';
   }).join('');
 }
+// Admin chọn ai nhận chuông "Đơn mẫu cần lên đơn" (Settings crmOrderEntryUsers). Trống = mọi admin.
+function _dmRecvHtml(){
+  var D = _dm.data; if (!D || !Array.isArray(D.entryUsers)) return '';   // chỉ admin mới có entryUsers
+  var people = D.people || [], nm = function(u){ var p = people.filter(function(x){ return x.username === u; })[0]; return p ? p.name : u; };
+  var c = _dm.cfg, dis = _dm.busy ? ' disabled' : '';
+  if (!c) return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:8px"><span>🔔 Người nhận chuông đơn mẫu: <b>' + (D.entryUsers.length ? D.entryUsers.map(nm).map(_dmEsc).join(', ') : 'mọi admin') + '</b></span><button class="btn sm" onclick="_dmCfgOpen()">Đổi người nhận</button></div>';
+  var chips = c.users.map(function(u){ return '<button class="btn sm" data-u="' + _dmEsc(u) + '" onclick="_dmCfgDel(this.dataset.u)" title="Bỏ người này"' + dis + '>' + _dmEsc(nm(u)) + ' ✕</button>'; }).join(' ');
+  var opts = people.filter(function(p){ return c.users.indexOf(p.username) < 0; }).map(function(p){ return '<option value="' + _dmEsc(p.username) + '">' + _dmEsc(p.name) + (p.name !== p.username ? ' (' + _dmEsc(p.username) + ')' : '') + '</option>'; }).join('');
+  return '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><div style="font-size:13px;font-weight:700">Ai nhận chuông khi có đơn mẫu cần lên đơn?</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">' + chips + '<select aria-label="thêm người nhận" style="max-width:240px;flex:none" onchange="_dmCfgAdd(this.value)"' + dis + '><option value="">＋ thêm người nhận…</option>' + opts + '</select></div>' +
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">Không chọn ai = tất cả admin đang hoạt động nhận chuông.</div>' + (c.msg ? '<div style="font-size:12px;font-weight:600;margin-top:4px">' + _dmEsc(c.msg) + '</div>' : '') +
+    '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm primary" onclick="_dmCfgSave()"' + dis + '>Lưu</button><button class="btn sm" onclick="_dmCfgClose()"' + dis + '>Bỏ</button></div></div>';
+}
+function _dmCfgOpen(){ _dm.cfg = { users: ((_dm.data && _dm.data.entryUsers) || []).slice(), msg: '' }; _dmRender(); }
+function _dmCfgClose(){ _dm.cfg = null; _dmRender(); }
+function _dmCfgAdd(u){ if (!_dm.cfg || !u || _dm.cfg.users.indexOf(u) > -1) return; _dm.cfg.users.push(u); _dmRender(); }
+function _dmCfgDel(u){ if (!_dm.cfg) return; _dm.cfg.users = _dm.cfg.users.filter(function(x){ return x !== u; }); _dmRender(); }
+async function _dmCfgSave(){
+  if (!_dm.cfg || _dm.busy) return;
+  _dm.busy = true; _dm.cfg.msg = ''; _dmRender();
+  var d = await _dmPost({ action: 'crmBriefEntryUsers', users: _dm.cfg.users });
+  _dm.busy = false;
+  if (d && d.ok){ if (_dm.data){ _dm.data.entryUsers = d.entryUsers || []; _dm.data.receivers = d.receivers || []; } _dm.cfg = null; _dm.msg = '✓ Đã lưu người nhận chuông đơn mẫu.'; _dm.msgOk = true; }
+  else _dm.cfg.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không lưu được.');
+  _dmRender();
+}
 function _dmHtml(){
   if (_dm.form) return _dmFormHtml();
   var all = (_dm.data && _dm.data.briefs) || [];
   var seg = function(s, t){ var n = all.filter(function(b){ return !s || b.status === s; }).length; return '<button class="btn sm' + (_dm.status === s ? ' primary' : '') + '" data-s="' + _dmEsc(s) + '" onclick="_dmFilter(this.dataset.s)">' + _dmEsc(t) + ' (' + n + ')</button>'; };
   return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="font-size:18px;font-weight:700">📝 Đơn mẫu</div>' +
     (_dmCanWrite() ? '<button class="btn primary sm" onclick="_dmNew()">+ Đơn mẫu mới</button>' : '') + '<button class="btn sm" onclick="_dmLoad()">↻ Làm mới</button></div>' +
+    _dmRecvHtml() +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + seg('', 'Tất cả') + _DM_STATUS.map(function(s){ return seg(s, s); }).join('') + '</div>' +
     '<input type="text" placeholder="🔍 Tìm tên, SĐT, mã, sản phẩm…" value="' + _dmEsc(_dm.q) + '" oninput="_dmQ(this.value)" style="' + _dmInp + ';max-width:360px;margin-bottom:8px">' +
     '<div id="dm-msg" style="margin-bottom:6px">' + _dmMsgHtml() + '</div>' +

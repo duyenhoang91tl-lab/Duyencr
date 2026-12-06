@@ -248,9 +248,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: Việc 1/3 xong: nút 'Đơn chờ kho xử lý' + nút 'Đã xuất' cho nhân sự kho (crmOrderKhoDone, khoWait). Sửa lỗi cũ: _croLoad làm rơi khoOnline nên ô Chuyển kho chưa bao giờ hiện
-- ĐANG LÀM: Việc 2/3: màn admin chọn người nhận chuông Đơn mẫu
-- KẾ TIẾP: Việc 3/3: Viết tắt media riêng mỗi Nội dung
+- ✅ XONG: Việc 2/3 xong: admin chọn người nhận chuông Đơn mẫu ngay trong tab 📝 Đơn mẫu (nút 'Đổi người nhận'; POST crmBriefEntryUsers; trống = mọi admin)
+- ĐANG LÀM: Việc 3/3: Viết tắt media riêng mỗi Nội dung
+- KẾ TIẾP: Xem code Viết tắt (gas + 2 extension + viettat.html) để chốt cách lưu media theo từng Nội dung
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
