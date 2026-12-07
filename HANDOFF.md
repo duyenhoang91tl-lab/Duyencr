@@ -3,7 +3,8 @@
 - THIẾT KẾ: nút nổi [⠿ Dịch Xoá Tắt] (SYSTEM_ALERT_WINDOW) + MediaProjection chụp màn hình (VirtualDisplay giữ sống, giữ khung hình mới nhất — Android 14 cấm tạo VirtualDisplay nhiều lần/1 token) → ML Kit OCR chữ Hán theo KHỐI chữ → ML Kit Translate zh→vi (trên máy) → ScreenTranslateOverlay vẽ ô nền lấy màu từ ảnh + chữ Việt co cỡ cho vừa, cửa sổ overlay NOT_TOUCHABLE. Trước khi chụp ẩn nút + bản dịch cũ (vì overlay cũng bị chụp). Khối không có chữ Hán (giá, số) giữ nguyên.
 - ⚠️ MÔI TRƯỜNG PHIÊN NÀY KHÔNG CÓ Android SDK + chặn maven → KHÔNG BUILD ĐƯỢC; code viết theo API chắc chắn, phải xem workflow Build Android xanh.
 - BƯỚC 1 XONG: app/build.gradle.kts thêm text-recognition-chinese:16.0.1 + translate:17.0.3; versionCode 27 / 1.26.
-- ➡️ BƯỚC 2: ScreenTranslateOverlay.kt; BƯỚC 3: ScreenTranslateService.kt; BƯỚC 4: AndroidManifest + nút "🌐 Dịch màn hình" trong menu ⋮ của MainActivity.
+- BƯỚC 2 XONG: ScreenTranslateOverlay.kt (View vẽ Item(rect, text, bg, fg, lines): nền + chữ Việt co 9sp..0.8×dòng gốc, tự bù vị trí view trên màn hình).
+- ➡️ BƯỚC 3: ScreenTranslateService.kt; BƯỚC 4: AndroidManifest + nút "🌐 Dịch màn hình" trong menu ⋮ của MainActivity.
 
 ## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2 · V2 GIAI ĐOẠN MỚI) — XONG (GAS tự deploy + web Ctrl+F5)
 - DUYÊN YÊU CẦU: luồng 11 bước (xem docs/LUONG-LEN-DON-V2.md). Bước này: thêm giai đoạn.
