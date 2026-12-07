@@ -1,8 +1,32 @@
+## 2026-12-06 (phiên Claude — SỬA TEST test-report-d-frame; CẬP NHẬT DANH SÁCH TEST ĐỎ) — chỉ đổi tools/, không đổi web/GAS (không cần Ctrl+F5/deploy)
+- ✅ `tools/test-report-d-frame.js` xanh lại. NGUYÊN NHÂN GỐC đỏ: test đòi HTML Báo cáo D "y hệt bản cũ" (ghim commit 822bd4b) nhưng Báo cáo D chủ ý thêm 4 cột (cb22181c) + test chưa nạp `_srDLeadCellsHtml_`. Nay kiểm tra: bản không-khuôn phải GIỮ ĐỦ mọi chữ/số bản cũ và chỉ được THÊM đúng 4 tiêu đề (Nguồn/Nhu cầu/Vị trí đeo/Vật phẩm quan tâm). Thử phá 2 hướng (mất cột cũ, thêm cột lạ) đều bắt được.
+- ✅ `test-kt-recon-ui` đã xanh (phiên khác sửa 436c4194). `test-dist-equivalence` xanh khi đã chạy `node tools/build-dist.js` trước.
+- CÒN ĐỎ (đỏ sẵn từ TRƯỚC khi làm Báo cáo B 6 phần, khác khu vực, chưa điều tra sâu): `test-demo-scope` ("đơn thử: ghi chú bắt đầu [TEST], không đúng điểm"), `test-srb-filter-menu` (dòng 149: menu tác vụ Báo cáo E kỳ vọng 6 mục, mục 0 chứa "hoa hồng cá nhân", mục 4 chứa "Kênh" — menu E đã đổi nên cần cập nhật kỳ vọng sau khi xem menu thật), `test-store-chia-1-lan` (TypeError đọc 'credits' của undefined).
+- ➡️ VIỆC KẾ TIẾP (không đổi): chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
+
+## 2026-12-06 chiều (phiên Claude — SỬA NỐT 2 TEST ĐỎ CŨ: demo-scope + srb-filter-menu) — chỉ đổi tools/, không cần Ctrl+F5/deploy
+- NGUYÊN NHÂN GỐC: (1) test-demo-scope: `crmOrderSave` nay gọi thêm `_crmOverpaidErr_` (chặn chuyển khoản thừa, 1/12) và `_crmDispatchOnCreate_` (trừ kho Online ngay khi tạo, 4/12) mà khung test chưa stub → "Loi luu don CRM: … is not defined" → 3 ca đơn thử đỏ. Đã stub 2 hàm (không liên quan phạm vi demo; hàm thật tự bỏ qua demo). (2) test-srb-filter-menu: menu Tác vụ E nay 7 mục (thêm "📗 Excel báo cáo thưởng" ở đầu) và G 8 mục (thêm "🏆 Thưởng Sale — màn riêng") → cập nhật kỳ vọng.
+- test-store-chia-1-lan chạy xanh khi mình kiểm tra (trước ghi TypeError 'credits' — có vẻ phiên khác đã sửa).
+- VIỆC KẾ TIẾP: không đổi — chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; tách file JS ít dùng (ngân sách gzip sát trần).
+
+## 2026-12-06 (phiên Claude — RÀ TOÀN BỘ TEST tools/test-*.js SAU 3 BƯỚC BÁO CÁO B) — CHỈ GHI CHẨN ĐOÁN, KHÔNG ĐỔI CODE
+- ✅ Deploy trên main (a999310): web Cloudflare + GAS + pages ĐỀU XANH. 3 test từng đỏ trước đây (test-report-l-frame, test-sr-b-default-month, test-srload-fast) NAY ĐÃ XANH (phiên khác sửa).
+- Chạy cả 656 test (song song rồi chạy lại tuần tự, chỉ tính test đỏ ổn định): còn 6 ĐỎ THẬT. Đối chiếu với bản TRƯỚC khi làm Báo cáo B (02aa1212):
+  - ĐỎ SẴN TỪ TRƯỚC (không liên quan Báo cáo B 6 phần): test-demo-scope ("đơn thử: ghi chú bắt đầu [TEST], không đúng điểm"), test-srb-filter-menu ("Tác vụ gom 5 cài đặt (admin) + Ẩn bộ lọc KH"), test-store-chia-1-lan (TypeError đọc 'credits' của undefined), test-dist-equivalence (cần chạy `node tools/build-dist.js` trước; đỏ lúc chưa build).
+  - MỚI ĐỎ do phiên khác: test-report-d-frame — NGUYÊN NHÂN GỐC: test ghim "bản cũ" ở commit 822bd4b rồi đòi `_srRenderD_` ra HTML Y HỆT; phiên Báo cáo D (cb22181c) chủ ý thêm 4 cột Nguồn/Nhu cầu/Vị trí đeo/Vật phẩm nên không thể y hệt (và test chưa nạp `_srDLeadCellsHtml_`). CÁCH SỬA ĐÚNG: ghim lại mốc so sánh vào bản đã có 4 cột (hoặc chỉ so phần khung), KHÔNG thêm tên hàm cho qua. test-kt-recon-ui — lỗi ở kiểm tra xuất Excel thưởng ("Thưởng chi tiết" có mà "Thưởng Online" không), thuộc phần Thưởng, chưa điều tra.
+  - Không test nào trong số này là test của 3 bước Báo cáo B (test-b-six-sections, test-b-page-summary, test-b-nguon-layers, test-b-team-view…) — các test đó đều XANH.
+- ➡️ VIỆC KẾ TIẾP (không đổi): chờ Duyên chụp dòng cam ở Báo cáo B mục 1; chốt bảng MKT↔Page (để làm cột MKT theo Page) và có muốn tỷ lệ chốt theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
+
 ## 2026-12-06 (phiên Claude — BÁO CÁO D: THÊM 4 CỘT TỪ FORM THÊM KH)
 - ✅ XONG: bảng "Chi tiết khách thêm mới" (Báo cáo D, js/11 `_srRenderD_`) thêm 4 cột Nguồn · Nhu cầu · Vị trí đeo · Vật phẩm quan tâm (hàm `_srDLeadCellsHtml_`; nhiều lựa chọn lưu ' | ' hiện cách nhau dấu phẩy; khách cũ → ô trống). Backend KHÔNG đổi (`buildCareLeadReport_` trả nguyên dòng lead nên đã có sẵn 4 trường). Colspan/nút xem thêm 5→9 cột. Test `tools/test-report-d-cols.js` (mutation bắt được). index.html bump js/11 `?v=20261206b`.
 - ✅ XONG THÊM: xuất sheet Báo cáo D (GAS `careLeadSheetRow_` dùng trong exportSalesReportToSheet_) có đủ 9 cột cùng thứ tự với web; gas/*.gs đồng bộ khớp 100%; test thêm vào tools/test-care-lead-fields.js.
 - CHƯA LÀM: tách file JS ít dùng (ngân sách gzip sát trần); mục 1 Báo cáo B chờ Duyên chụp dòng cam chẩn đoán.
 - ➡️ VIỆC KẾ TIẾP: xác nhận deploy-web xanh; Duyên Ctrl+F5 xem Báo cáo D.
+
+## 2026-12-06 (phiên Claude — SỬA test-kt-recon-ui, HẾT TEST ĐỎ ĐÃ BIẾT)
+- NGUYÊN NHÂN GỐC: a0dabfe0 (02/12) đổi Excel thưởng sang layout file "Thưởng T11 chuẩn" (sheet đầu tên "Thưởng chuẩn", không còn "Thưởng chi tiết"), test-kt-recon-ui còn đòi tên cũ → đỏ. Chỉ sửa test; code không đổi.
+- Đạt lại: test-kt-recon-ui. Danh sách test đỏ đã biết từ HANDOFF trước nay đều đạt (sale-match, salematch, vh-var, report-b-export, b-chia-quay-toggle, b-export-sale-ui, report-bd-frame, kt-recon-ui, budget).
+- VIỆC KẾ TIẾP: cột MKT theo Page chờ bảng Page↔MKT từ Duyên; Duyên thử thật các việc đã ghi (Phân loại đội Sale, Excel thưởng E, \viết tắt Pancake, thư viện ảnh Pancake/Zalo).
 
 ## 2026-12-06 (phiên Claude — SỬA DEPLOY WEB ĐỎ DO NGÂN SÁCH JS)
 - PHÁT HIỆN: workflow "Deploy web nén lên Cloudflare" ĐỎ ở bước `tools/test-budget.js` từ push 24208599 (form Thêm KH) và eacc0f62 (dòng chẩn đoán B) → web Cloudflare CHƯA có các thay đổi đó (GAS đã deploy xanh, nên cột mới ở sheet đã có nhưng giao diện chưa). NGUYÊN NHÂN GỐC: tổng JS nguồn 4.058.560 > trần 4.050.000 sau khi thêm code của phiên này.
