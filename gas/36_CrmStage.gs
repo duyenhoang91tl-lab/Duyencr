@@ -20,8 +20,11 @@ var KENH_ORDER_HEADERS_ = ['id', 'maBoDem', 'createdAt', 'createdBy', 'kenh', 's
 var KENH_LOG_HEADERS_ = ['orderId', 'stage', 'enterAt', 'leaveAt', 'by'];
 var KENH_TASK_HEADERS_ = ['id', 'orderId', 'title', 'assignee', 'assigneeName', 'dept', 'dueAt', 'note', 'status', 'createdAt', 'createdBy', 'doneAt', 'doneBy', 'doneNote', 'kind'];   // kind (B3): 'money' = viec Check tien tu dong; assignee co the la DANH SACH username cach nhau dau phay
 var KENH_CMT_HEADERS_ = ['id', 'orderId', 'at', 'by', 'byName', 'kind', 'text', 'attach'];
-var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơn', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'Hoàn thành', 'Thất bại'];
-var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
+// LUONG V2 (07/12/2026, docs/LUONG-LEN-DON-V2.md): them 'Chờ chuyển hàng' + 'Đã gửi hàng' sau 'Đóng hàng'; giai doan cuoi 'Hoàn thành' doi thanh 'Thành công'.
+// Don cu luu 'Hoàn thành' van doc duoc: _kenhStageNorm_ doi sang 'Thành công' ngay luc doc sheet (ghi lai thi luu ten moi).
+var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơn', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'Chờ chuyển hàng', 'Đã gửi hàng', 'Thành công', 'Thất bại'];
+var KENH_FINAL_ = { 'Thành công': 1, 'Thất bại': 1 };
+function _kenhStageNorm_(st) { st = String(st == null ? '' : st); return st === 'Hoàn thành' ? 'Thành công' : st; }
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1, kenhFlow: 1 };
 var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1, kenhAdvance: 1 };
@@ -140,9 +143,12 @@ function _kenhTaskFields_(raw, cur) {
   return { title: title, assignee: asg, assigneeName: asgName, dept: _crmStr_(raw.dept, 80), dueAt: (raw.dueAt ? Number(raw.dueAt) || 0 : 0) || '', note: _crmStr_(raw.note, 1000) };
 }
 function _kenhLoadAll_() {
-  return { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt', 'moneyOkAt']),
+  var all = { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt', 'moneyOkAt']),
     tasks: _kenhRead_(SH_KENH_TASK_, KENH_TASK_HEADERS_, ['createdAt', 'doneAt', 'dueAt']), log: _kenhRead_(SH_KENH_LOG_, KENH_LOG_HEADERS_, ['enterAt', 'leaveAt']),
     cmts: _kenhRead_(SH_KENH_CMT_, KENH_CMT_HEADERS_, ['at']) };
+  all.orders.rows.forEach(function (o) { o.stage = _kenhStageNorm_(o.stage); });   // don cu 'Hoàn thành' → 'Thành công'
+  all.log.rows.forEach(function (l) { l.stage = _kenhStageNorm_(l.stage); });
+  return all;
 }
 function _kenhChannels_(orders) {
   var set = {}, out = [];
@@ -306,7 +312,7 @@ function _kenhMoneySet_(all, o, tt, user, who, nowMs, ok, note, sys) {
 //   | neu giai doan KHONG cau hinh phong: ai sua duoc don (nguoi tao, sale, nguoi dang giu viec). kenhMove (keo tha / chon giai doan) dung CHUNG phan bao + giao viec.
 function _kenhNextStage_(stage) {
   var i = KENH_STAGES_.indexOf(stage); if (i < 0 || KENH_FINAL_[stage]) return '';
-  var nx = KENH_STAGES_[i + 1]; return (!nx || KENH_FINAL_[nx]) ? 'Hoàn thành' : nx;
+  var nx = KENH_STAGES_[i + 1]; return (!nx || KENH_FINAL_[nx]) ? 'Thành công' : nx;
 }
 function _kenhStageTasks_(all, o) { return all.tasks.rows.filter(function (t) { return String(t.orderId) === String(o.id) && String(t.kind) === 'stage' && String(t.status) !== 'done'; }); }
 function _kenhCanAdvance_(user, o, acc, all, flow) {

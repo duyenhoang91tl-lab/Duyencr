@@ -1,8 +1,58 @@
+## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: TRUYỆN TRANH BONG BÓNG + TỰ DỊCH KHI CUỘN) — ĐANG LÀM, từng bước 1 file, push main mỗi bước
+- DUYÊN YÊU CẦU: app dịch được truyện tranh theo dạng bong bóng, và khi kéo cuộn (webtoon) thì dịch theo.
+- THIẾT KẾ: (1) ComicBubbles.kt gom DÒNG chữ OCR thành bong bóng theo hình học (ngang + cột dọc manga đọc phải→trái, không trộn ngôn ngữ/cỡ chữ lệch) để dịch cả câu thay vì từng khối vụn; (2) Overlay vẽ kiểu bong bóng (căn giữa, ô bo tròn, nền lấy từ viền bong bóng); (3) Service: nút 📖 Truyện + 🔄 Cuộn — phát hiện cuộn bằng so mẫu điểm ảnh giữa các khung → xoá bản dịch cũ ngay → khi màn hình đứng yên ~0,5 s thì tự dịch lại; cache bản dịch theo (ngôn ngữ, câu).
+- ⚠️ Môi trường không có Android SDK → Overlay/Service chưa biên dịch được trong phiên; PHẢI xem workflow Build Android xanh rồi test máy thật. ComicBubbles.kt thuần Kotlin nên có test JVM: `android-viettat/test/run-comic-test.sh` (cần kotlinc 1.9; tải từ github.com/JetBrains/kotlin/releases).
+- BƯỚC 1 XONG: ComicBubbles.kt + test/ComicBubblesTest.kt + test/run-comic-test.sh (17 ca xanh; phá thử MAX_GAP / MIN_OVERLAP / MAX_SIZE_RATIO đều bị test bắt).
+- ➡️ BƯỚC 2: ScreenTranslateOverlay.kt (Item thêm cờ comic, mặc định false); BƯỚC 3: ScreenTranslateService.kt (📖 Truyện, 🔄 Cuộn); BƯỚC 4: versionCode 29/1.28 + README-vi.md.
+- GIỚI HẠN ĐÃ BIẾT: chữ dọc manga phụ thuộc ML Kit có đọc được cột dọc hay không (Nhật/Trung có hỗ trợ một phần); bản dịch KHÔNG trượt theo tay khi cuộn mà xoá rồi dịch lại sau khi dừng (trượt theo cần dò độ dời khung hình — để sau nếu Duyên muốn); chữ Nga vẫn chưa có OCR.
+
+## 2026-12-08 (phiên Claude — VIẾT TẮT: DỊCH MÀN HÌNH 6 NGÔN NGỮ, BƯỚC 3+4) — CODE XONG, CHƯA BUILD ĐƯỢC TRONG PHIÊN
+- DUYÊN YÊU CẦU: dịch tự động toàn màn hình, 6 ngôn ngữ cơ bản: Anh, Nhật, Trung, Hàn, Nga, Tây Ban Nha (dịch ra tiếng Việt).
+- XONG: ScreenTranslateService.kt (nút nổi [⠿ 🌐 Dịch | Ngôn ngữ | Xoá | ✕ Tắt], MediaProjection giữ khung hình mới nhất, OCR theo loại chữ, ML Kit Translate → Việt, vẽ bằng ScreenTranslateOverlay). Chế độ Tự động: chạy OCR Trung/Nhật/Hàn/Latin, phân loại theo chữ (kana→Nhật, hangul→Hàn, Hán→Trung, Latin→language-id Anh/Tây Ban Nha), bỏ khối trùng vị trí. AndroidManifest: SYSTEM_ALERT_WINDOW + FOREGROUND_SERVICE(_MEDIA_PROJECTION) + service mediaProjection. MainActivity: menu ⋮ › "🌐 Dịch màn hình" (xin quyền hiển thị trên ứng dụng khác → xin quyền chụp màn hình). build.gradle: + text-recognition (Latin), -japanese, -korean, language-id; versionCode 28 / 1.27.
+- ⚠️ TIẾNG NGA: ML Kit không có OCR chữ Cyrillic → chọn "Nga" hiện báo chưa hỗ trợ quét. Muốn có Nga cần OCR khác (vd Cloud Vision / Tesseract rus) — chờ Duyên chọn.
+- ⚠️ KHÔNG CÓ Android SDK trong phiên → chưa biên dịch; PHẢI xem workflow Build Android xanh rồi test trên máy thật (lần đầu cần mạng để tải gói dịch ~30MB/ngôn ngữ).
+- Bản "dành riêng viết tắt/android" (Play) CHƯA làm.
+
+## 2026-12-08 (phiên Claude — APP ANDROID VIẾT TẮT: DỊCH TOÀN MÀN HÌNH ĐÈ LÊN MÀN GỐC, ưu tiên Taobao) — ĐANG LÀM, từng bước 1 file, push main mỗi bước
+- DUYÊN YÊU CẦU: app quét full màn hình rồi dịch, hiển thị chữ dịch đè lên màn hình gốc như Google (Lens). Trước mắt dịch Taobao (Trung→Việt). Làm trong android-viettat/ (app Duyên CRM, com.duyen.vietat); bản "dành riêng viết tắt/android" (Play, applicationId khác) CHƯA làm.
+- THIẾT KẾ: nút nổi [⠿ Dịch Xoá Tắt] (SYSTEM_ALERT_WINDOW) + MediaProjection chụp màn hình (VirtualDisplay giữ sống, giữ khung hình mới nhất — Android 14 cấm tạo VirtualDisplay nhiều lần/1 token) → ML Kit OCR chữ Hán theo KHỐI chữ → ML Kit Translate zh→vi (trên máy) → ScreenTranslateOverlay vẽ ô nền lấy màu từ ảnh + chữ Việt co cỡ cho vừa, cửa sổ overlay NOT_TOUCHABLE. Trước khi chụp ẩn nút + bản dịch cũ (vì overlay cũng bị chụp). Khối không có chữ Hán (giá, số) giữ nguyên.
+- ⚠️ MÔI TRƯỜNG PHIÊN NÀY KHÔNG CÓ Android SDK + chặn maven → KHÔNG BUILD ĐƯỢC; code viết theo API chắc chắn, phải xem workflow Build Android xanh.
+- BƯỚC 1 XONG: app/build.gradle.kts thêm text-recognition-chinese:16.0.1 + translate:17.0.3; versionCode 27 / 1.26.
+- BƯỚC 2 XONG: ScreenTranslateOverlay.kt (View vẽ Item(rect, text, bg, fg, lines): nền + chữ Việt co 9sp..0.8×dòng gốc, tự bù vị trí view trên màn hình).
+- ➡️ BƯỚC 3: ScreenTranslateService.kt; BƯỚC 4: AndroidManifest + nút "🌐 Dịch màn hình" trong menu ⋮ của MainActivity.
+
+## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2 · V2 GIAI ĐOẠN MỚI) — XONG (GAS tự deploy + web Ctrl+F5)
+- DUYÊN YÊU CẦU: luồng 11 bước (xem docs/LUONG-LEN-DON-V2.md). Bước này: thêm giai đoạn.
+- NGUYÊN NHÂN GỐC cần đổi: bảng Đơn các kênh chỉ có 6 giai đoạn + Hoàn thành/Thất bại, thiếu "Chờ chuyển hàng" và "Đã gửi hàng"; giai đoạn cuối tên "Hoàn thành" trong khi luồng mới gọi là "Thành công".
+- ✅ XONG: `KENH_STAGES_` = Tiếp nhận đơn → Tạo đơn POS → Phân loại đơn → Phòng sản xuất → Kho thành phẩm → Đóng hàng → **Chờ chuyển hàng → Đã gửi hàng → Thành công** | Thất bại. Đơn cũ lưu "Hoàn thành" vẫn đọc được (`_kenhStageNorm_` đổi thành "Thành công" khi đọc đơn + nhật ký, không sửa sheet). Web: màu 2 cột mới, chi tiết đơn coi "Thành công" là giai đoạn cuối. Bước 1-6 giữ tên cũ (không đổi "Đóng hàng" thành "Đang đóng hàng" để khỏi vỡ đơn đang chạy).
+- Test: test-kenh-gas (thêm ca đơn cũ "Hoàn thành"; phá thử bỏ chuẩn hoá → bắt được), test-kenh-advance, test-kenh-advance-ui cập nhật cho 10 giai đoạn; mọi test-kenh-* xanh. Ngân sách web không đổi đáng kể.
+- LƯU Ý: bước 8 hiện chỉ là 1 cột "Đã gửi hàng"; 8 trạng thái con 8.1–8.8 làm ở V8. Cấu hình bộ phận cho 2 giai đoạn mới: vào Cấu hình → Luồng lên đơn (chưa chọn thì ai sửa được đơn mới chuyển được).
+- ➡️ VIỆC KẾ TIẾP: V3 quyền chuyển bước theo vai (Sale chỉ 1→2; Quầy/Aloqua/Bảo hành dropdown 2→8); V4 Sale tạo đơn bước 2 cần bộ phận tạo đơn duyệt; V5 chuyển khoản mọi bước; V6 Media; V7 COD > 5tr; V8 trạng thái vận chuyển; V9 lùi/hủy; V10 quá hạn 24h.
+
+## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2: GHI KẾ HOẠCH) — V1 XONG, V2 KẾ TIẾP (chỉ docs, không cần Ctrl+F5/deploy)
+- DUYÊN YÊU CẦU: đưa luồng lên đơn mới (11 bước, bản Word đã duyệt 07/12) vào CRM, chia bước nhỏ, mỗi bước push + cập nhật HANDOFF.
+- ĐÃ XONG: `docs/LUONG-LEN-DON-V2.md` — bảng 11 bước, quy tắc chuyển khoản/Media/COD > 5tr, map với code Đơn các kênh đang có (giai đoạn hiện tại 6 + Hoàn thành/Thất bại, kenhFlow bộ phận, kenhMoneyOk), danh sách bước V1–V11 và 5 câu hỏi còn mở.
+- ĐANG LÀM: V2 — thêm giai đoạn "Chờ chuyển hàng", "Đã gửi hàng"; "Hoàn thành" → "Thành công" (đơn cũ vẫn đọc được).
+- ➡️ VIỆC KẾ TIẾP: V3 quyền chuyển bước theo vai; V4 Sale tạo đơn bước 2 cần duyệt; V5 chuyển khoản mọi bước; V6 Media; V7 COD > 5tr; V8 trạng thái vận chuyển 8.1–8.8 (cần Duyên chốt nguồn); V9 lùi/hủy đơn; V10 quá hạn 24h.
+
+## 2026-12-07 (phiên Claude — BÁO CÁO B "XEM THEO TEAM" ⚡ XEM NHANH: BỐ CỤC CÂN ĐỐI)
+- DUYÊN YÊU CẦU: chỉnh báo cáo "👥 Xem theo team" (ảnh chụp chế độ ⚡ Xem nhanh) cho nhìn cân đối.
+- NGUYÊN NHÂN GỐC (đo bằng Chromium + dữ liệu mô phỏng giống ảnh): 2 cột là 2 khối độc lập — trái (tên team + chỉ số + biểu đồ tròn) cao ~274px, phải (tên team + ô Cả team + bảng tỷ lệ chốt 7–8 dòng) cao ~353px, `align-items:flex-start` → biểu đồ tròn dính trên, trống hẳn nửa dưới bên trái; tên team lặp 2 lần; phần đầu hai cột lệch dòng.
+- ✅ XONG (js/11 `_srTeamViewHtml_`, index.html `?v=20261207a`): mỗi team = 1 THẺ (viền trái màu team) có THANH TIÊU ĐỀ chung [tên team · chỉ số Doanh thu/Số đơn/TB đơn · ô Cả team] rồi LƯỚI 2 CỘT BẰNG NHAU (đo: 901×301 và 901×276 px, trước đây 274 vs 353) với nhãn nhỏ "Doanh thu theo người" / "Tỷ lệ chốt theo người" thẳng hàng; biểu đồ tròn + chú thích căn giữa dọc và ngang trong cột. Lưới `minmax(min(440px,100%),1fr)` → laptop 1366 vẫn 2 cột, điện thoại 390 xếp dọc không tràn ngang. Chế độ thường (bỏ tích Xem nhanh) GIỮ NGUYÊN. Số liệu/màu/thứ tự không đổi.
+- Test mới `tools/test-b-team-quick-layout.js` (3 mutation: lặp tên team, bỏ căn giữa, lưới cứng 440px — đều bị bắt); `test-b-team-view.js` vẫn xanh. Ngân sách JS/gzip trong trần, check-health 0 lỗi.
+- CÔNG CỤ KIỂM TRA MẮT: có thể dựng khối này bằng Playwright+Chromium (mở file://index.html, gọi `_srTeamViewHtml_` với dữ liệu giả) để chụp trước/sau; script mẫu không commit.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 xem; nếu muốn cân tiếp (vd chú thích biểu đồ tròn 2 cột, mục "Tỷ lệ chốt theo team" ở chế độ thường) thì báo. Vẫn chờ: dòng cam chẩn đoán mục 1 Báo cáo B; tách file JS (ngân sách sát trần).
+
 ## 2026-12-06 (phiên Claude — SỬA TEST test-report-d-frame; CẬP NHẬT DANH SÁCH TEST ĐỎ) — chỉ đổi tools/, không đổi web/GAS (không cần Ctrl+F5/deploy)
 - ✅ `tools/test-report-d-frame.js` xanh lại. NGUYÊN NHÂN GỐC đỏ: test đòi HTML Báo cáo D "y hệt bản cũ" (ghim commit 822bd4b) nhưng Báo cáo D chủ ý thêm 4 cột (cb22181c) + test chưa nạp `_srDLeadCellsHtml_`. Nay kiểm tra: bản không-khuôn phải GIỮ ĐỦ mọi chữ/số bản cũ và chỉ được THÊM đúng 4 tiêu đề (Nguồn/Nhu cầu/Vị trí đeo/Vật phẩm quan tâm). Thử phá 2 hướng (mất cột cũ, thêm cột lạ) đều bắt được.
 - ✅ `test-kt-recon-ui` đã xanh (phiên khác sửa 436c4194). `test-dist-equivalence` xanh khi đã chạy `node tools/build-dist.js` trước.
 - CÒN ĐỎ (đỏ sẵn từ TRƯỚC khi làm Báo cáo B 6 phần, khác khu vực, chưa điều tra sâu): `test-demo-scope` ("đơn thử: ghi chú bắt đầu [TEST], không đúng điểm"), `test-srb-filter-menu` (dòng 149: menu tác vụ Báo cáo E kỳ vọng 6 mục, mục 0 chứa "hoa hồng cá nhân", mục 4 chứa "Kênh" — menu E đã đổi nên cần cập nhật kỳ vọng sau khi xem menu thật), `test-store-chia-1-lan` (TypeError đọc 'credits' của undefined).
 - ➡️ VIỆC KẾ TIẾP (không đổi): chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
+
+## 2026-12-06 chiều (phiên Claude — SỬA NỐT 2 TEST ĐỎ CŨ: demo-scope + srb-filter-menu) — chỉ đổi tools/, không cần Ctrl+F5/deploy
+- NGUYÊN NHÂN GỐC: (1) test-demo-scope: `crmOrderSave` nay gọi thêm `_crmOverpaidErr_` (chặn chuyển khoản thừa, 1/12) và `_crmDispatchOnCreate_` (trừ kho Online ngay khi tạo, 4/12) mà khung test chưa stub → "Loi luu don CRM: … is not defined" → 3 ca đơn thử đỏ. Đã stub 2 hàm (không liên quan phạm vi demo; hàm thật tự bỏ qua demo). (2) test-srb-filter-menu: menu Tác vụ E nay 7 mục (thêm "📗 Excel báo cáo thưởng" ở đầu) và G 8 mục (thêm "🏆 Thưởng Sale — màn riêng") → cập nhật kỳ vọng.
+- test-store-chia-1-lan chạy xanh khi mình kiểm tra (trước ghi TypeError 'credits' — có vẻ phiên khác đã sửa).
+- VIỆC KẾ TIẾP: không đổi — chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; tách file JS ít dùng (ngân sách gzip sát trần).
 
 ## 2026-12-06 (phiên Claude — RÀ TOÀN BỘ TEST tools/test-*.js SAU 3 BƯỚC BÁO CÁO B) — CHỈ GHI CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - ✅ Deploy trên main (a999310): web Cloudflare + GAS + pages ĐỀU XANH. 3 test từng đỏ trước đây (test-report-l-frame, test-sr-b-default-month, test-srload-fast) NAY ĐÃ XANH (phiên khác sửa).
@@ -267,9 +317,9 @@
 ## 2026-12-04 (phiên Claude — KHO QUẦY/ONLINE + TỰ ĐIỀU PHỐI ĐƠN + CHUYỂN KHO) — từng bước 1 file, push sau mỗi bước
 - DUYÊN YÊU CẦU (nguyên văn tóm): 2 nhóm kho Quầy / Online; Online = kho tổng gồm kho con (Thành phẩm, Sản xuất, NVL, Nhà cung cấp, Bảo hành…); mỗi SP lấy từ 1+ kho con + hiện tồn từng kho; mỗi SP cài thứ tự ưu tiên kho; lên đơn Online → TỰ kiểm tồn + trừ theo ưu tiên, hết thì sang kho kế (tách/gộp nguồn); đơn tạo xong + xác định kho → báo NGAY bộ phận kho đó; kho hết hàng thực/lệch tồn/muốn nhường → bấm CHUYỂN đơn sang kho khác, thông báo chuyển theo.
 - DUYÊN CHỐT (hỏi 4/12): TRỪ + BÁO kho NGAY khi tạo đơn (không chờ duyệt; Hủy/Hoàn thì cộng trả); phân loại Quầy/Online bằng ô CHỌN trên form tạo đơn.
-- ✅ XONG: Việc 2/3 xong: admin chọn người nhận chuông Đơn mẫu ngay trong tab 📝 Đơn mẫu (nút 'Đổi người nhận'; POST crmBriefEntryUsers; trống = mọi admin)
-- ĐANG LÀM: Việc 3/3: Viết tắt media riêng mỗi Nội dung
-- KẾ TIẾP: Xem code Viết tắt (gas + 2 extension + viettat.html) để chốt cách lưu media theo từng Nội dung
+- ✅ XONG: Việc 3/3 xong: Viết tắt — mỗi Nội dung có ảnh/ghi âm riêng (nút 🖼📎 ở MỌI thẻ; lưu opt trong JSON images/audios; extension Pancake+Zalo chỉ gửi ảnh đúng nội dung; không opt = kèm mọi nội dung như cũ)
+- ĐANG LÀM: Chờ deploy; Duyên reload 2 extension + Ctrl+F5 rồi thử
+- KẾ TIẾP: Còn lại: viettat.html (app điện thoại) chưa hiển thị nhãn Nội dung n cho ảnh; tools/derive-zalo-viettat.js đang lỗi sẵn (không khớp pancake-viettat.js) nên zalo-viettat.js sửa tay
 
 ## 2026-12-04 (phiên Claude — BÁO CÁO B: Ô "👥 XEM THEO TEAM" — 2 BIỂU ĐỒ TRÒN TEAM THỦY / TEAM HUYỀN + TỶ LỆ CHỐT TÁCH 2 TEAM)
 - DUYÊN YÊU CẦU: chia 2 team — Team Thủy = văn phòng (offline), Team Huyền = online. Báo cáo B tích ô "Xem theo team" → hiện 2 biểu đồ tròn tên 2 team; tỷ lệ chốt cũng chia 2 team, có chỉ số cá nhân + chỉ số cả team. Việc cài team Duyên tự làm.
