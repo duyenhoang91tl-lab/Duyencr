@@ -20,6 +20,9 @@ Thư mục con trên CRM (vd `Túi tiền/Cổ`, `Túi tiền/Lắc`) hiện th�
 ## Xem & sửa mục lấy từ CRM (từ bản 1.23)
 Bấm vào mục có nhãn **☁ CRM** → hộp mở ra cho xem ĐỦ nội dung: chữ, **hình hiện thu nhỏ**, ghi âm có nút **▶ Nghe**. Sửa được viết tắt/từ khoá/nội dung; bản sửa là **BẢN CÁ NHÂN HOÁ — chỉ trên máy này** (không đổi trên CRM, người khác không bị ảnh hưởng) và được giữ qua mọi lần ☁ CRM. Mục đã cá nhân hoá có nhãn **☁ CRM · ✎ cá nhân hoá** và nút **↩ Khôi phục bản chung từ CRM**. Mục CRM không có nút Xoá và không đổi được thư mục. Nếu mục gốc bị xoá trên CRM, bản của bạn được giữ thành mục riêng ở thư mục "Chung". (Hình/ghi âm chưa tải về máy thì bấm ⋮ › ☁ Cập nhật từ CRM.)
 
+## ✍ Gõ dịch (từ bản 1.28)
+Tab thứ 3 ở thanh dưới (✍ **Gõ dịch**): gõ 1 câu (vd "trời hôm nay đẹp quá") → app tự nhận ngôn ngữ đang gõ và tự dịch sau khi ngừng gõ ~0,6 giây. Chọn ngôn ngữ đích ở dropdown **Dịch sang** (Anh, Trung, Nhật, Hàn, Nga, Tây Ban Nha, Pháp, Đức, Thái, Indonesia… ~20 ngôn ngữ; app nhớ lựa chọn lần trước). Bấm **📋 Sao chép** để chép kết quả rồi dán đâu tùy ý. Dịch trên máy bằng ML Kit: lần đầu mỗi cặp ngôn ngữ cần mạng để tải gói (~30MB), sau đó dùng offline. Test logic: `android-viettat/test/run-godich-test.sh` (cần kotlinc ≥ 1.9).
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
