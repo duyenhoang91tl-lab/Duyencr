@@ -146,9 +146,11 @@ for(const sub of Object.keys(expect)){
 { const el=barOf('K'); ok(el.querySelectorAll('.srb-bar').length===1&&el.querySelectorAll('.subsel').length===1&&!el.querySelector('#srb-menu-btn')&&QA('#host .srb-m-cat').length===0,'báo cáo K: có ô chọn báo cáo, KHÔNG có menu lọc (chỉ chọn tháng)'); }
 barOf('C');ok(QA('#host input[type=date]').length===0||true,'C: dùng khối ngày riêng (tuần/tháng/quý/năm)');
 let tk;
-barOf('E');tk=tasks();ok(tk.length===6&&tk[0].includes('hoa hồng cá nhân')&&tk[4].includes('Kênh'),'E: Tác vụ gom 5 cài đặt (admin) + Ẩn bộ lọc KH');
+// 2026-12-06: menu E đã được mở rộng chủ ý (Excel thưởng, Chương trình thưởng, Phân loại đội Sale, Đơn giá vàng) → 7 mục theo thứ tự dưới đây.
+barOf('E');tk=tasks();ok(tk.length===7&&['Excel báo cáo thưởng','hoa hồng cá nhân','Chương trình thưởng','Phân loại đội Sale','Đơn giá vàng','Kênh','Ẩn bộ lọc KH'].every((k,i)=>tk[i].includes(k)),'E: Tác vụ = Excel thưởng + % hoa hồng cá nhân + Chương trình thưởng + Phân loại + Đơn giá vàng + % theo Kênh + Ẩn bộ lọc KH');
 barOf('F');tk=tasks();ok(tk.length===4&&tk[0].includes('KPI')&&tk[1].includes('Phân loại')&&tk[2].includes('Lương cơ bản'),'F: Tác vụ = Cài đặt KPI + Phân loại + Lương cơ bản (ngày công) + Ẩn bộ lọc KH');
-barOf('G');tk=tasks();ok(tk.length===7&&tk[0].includes('Excel')&&tk.some(x=>x.includes('Chương trình thưởng')),'G: Tác vụ gom xuất Excel/CSV + cài đặt chương trình thưởng');
+// 2026-12-06: G thêm mục "Thưởng Sale — màn riêng" (và Chương trình thưởng mở full màn hình) → 8 mục: 4 xuất Excel/CSV + 3 cài đặt thưởng + Ẩn bộ lọc KH.
+barOf('G');tk=tasks();ok(tk.length===8&&tk[0].includes('Excel')&&tk.slice(0,4).every(x=>/Excel|CSV/.test(x))&&tk.some(x=>x.includes('Thưởng Sale — màn riêng'))&&tk.some(x=>x.includes('Chương trình thưởng'))&&tk[7].includes('Ẩn bộ lọc KH'),'G: Tác vụ gom xuất Excel/CSV + cài đặt thưởng (màn riêng + chương trình thưởng) + Ẩn bộ lọc KH');
 barOf('H');tk=tasks();ok(tk.length===3&&tk[0].includes('CSV')&&tk[1].includes('tự nhảy'),'H: Tác vụ = Xuất CSV + Trạng thái KH tự nhảy');
 barOf('L');ok(!!$('sr-l-pct')&&tasks().length===3,'L: giữ ô "Tỷ lệ chia" + Tác vụ xuất CSV');
 barOf('D');ok(!!$('sr-export-sheet-btn'),'D: mục "Xuất ra Sheet" giữ id sr-export-sheet-btn (hàm xuất cần id này)');
