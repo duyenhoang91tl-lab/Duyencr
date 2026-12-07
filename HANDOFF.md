@@ -1,3 +1,11 @@
+## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2 · V2 GIAI ĐOẠN MỚI) — XONG (GAS tự deploy + web Ctrl+F5)
+- DUYÊN YÊU CẦU: luồng 11 bước (xem docs/LUONG-LEN-DON-V2.md). Bước này: thêm giai đoạn.
+- NGUYÊN NHÂN GỐC cần đổi: bảng Đơn các kênh chỉ có 6 giai đoạn + Hoàn thành/Thất bại, thiếu "Chờ chuyển hàng" và "Đã gửi hàng"; giai đoạn cuối tên "Hoàn thành" trong khi luồng mới gọi là "Thành công".
+- ✅ XONG: `KENH_STAGES_` = Tiếp nhận đơn → Tạo đơn POS → Phân loại đơn → Phòng sản xuất → Kho thành phẩm → Đóng hàng → **Chờ chuyển hàng → Đã gửi hàng → Thành công** | Thất bại. Đơn cũ lưu "Hoàn thành" vẫn đọc được (`_kenhStageNorm_` đổi thành "Thành công" khi đọc đơn + nhật ký, không sửa sheet). Web: màu 2 cột mới, chi tiết đơn coi "Thành công" là giai đoạn cuối. Bước 1-6 giữ tên cũ (không đổi "Đóng hàng" thành "Đang đóng hàng" để khỏi vỡ đơn đang chạy).
+- Test: test-kenh-gas (thêm ca đơn cũ "Hoàn thành"; phá thử bỏ chuẩn hoá → bắt được), test-kenh-advance, test-kenh-advance-ui cập nhật cho 10 giai đoạn; mọi test-kenh-* xanh. Ngân sách web không đổi đáng kể.
+- LƯU Ý: bước 8 hiện chỉ là 1 cột "Đã gửi hàng"; 8 trạng thái con 8.1–8.8 làm ở V8. Cấu hình bộ phận cho 2 giai đoạn mới: vào Cấu hình → Luồng lên đơn (chưa chọn thì ai sửa được đơn mới chuyển được).
+- ➡️ VIỆC KẾ TIẾP: V3 quyền chuyển bước theo vai (Sale chỉ 1→2; Quầy/Aloqua/Bảo hành dropdown 2→8); V4 Sale tạo đơn bước 2 cần bộ phận tạo đơn duyệt; V5 chuyển khoản mọi bước; V6 Media; V7 COD > 5tr; V8 trạng thái vận chuyển; V9 lùi/hủy; V10 quá hạn 24h.
+
 ## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2: GHI KẾ HOẠCH) — V1 XONG, V2 KẾ TIẾP (chỉ docs, không cần Ctrl+F5/deploy)
 - DUYÊN YÊU CẦU: đưa luồng lên đơn mới (11 bước, bản Word đã duyệt 07/12) vào CRM, chia bước nhỏ, mỗi bước push + cập nhật HANDOFF.
 - ĐÃ XONG: `docs/LUONG-LEN-DON-V2.md` — bảng 11 bước, quy tắc chuyển khoản/Media/COD > 5tr, map với code Đơn các kênh đang có (giai đoạn hiện tại 6 + Hoàn thành/Thất bại, kenhFlow bộ phận, kenhMoneyOk), danh sách bước V1–V11 và 5 câu hỏi còn mở.
