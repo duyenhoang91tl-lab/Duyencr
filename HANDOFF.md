@@ -1,3 +1,9 @@
+## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2: GHI KẾ HOẠCH) — V1 XONG, V2 KẾ TIẾP (chỉ docs, không cần Ctrl+F5/deploy)
+- DUYÊN YÊU CẦU: đưa luồng lên đơn mới (11 bước, bản Word đã duyệt 07/12) vào CRM, chia bước nhỏ, mỗi bước push + cập nhật HANDOFF.
+- ĐÃ XONG: `docs/LUONG-LEN-DON-V2.md` — bảng 11 bước, quy tắc chuyển khoản/Media/COD > 5tr, map với code Đơn các kênh đang có (giai đoạn hiện tại 6 + Hoàn thành/Thất bại, kenhFlow bộ phận, kenhMoneyOk), danh sách bước V1–V11 và 5 câu hỏi còn mở.
+- ĐANG LÀM: V2 — thêm giai đoạn "Chờ chuyển hàng", "Đã gửi hàng"; "Hoàn thành" → "Thành công" (đơn cũ vẫn đọc được).
+- ➡️ VIỆC KẾ TIẾP: V3 quyền chuyển bước theo vai; V4 Sale tạo đơn bước 2 cần duyệt; V5 chuyển khoản mọi bước; V6 Media; V7 COD > 5tr; V8 trạng thái vận chuyển 8.1–8.8 (cần Duyên chốt nguồn); V9 lùi/hủy đơn; V10 quá hạn 24h.
+
 ## 2026-12-07 (phiên Claude — BÁO CÁO B "XEM THEO TEAM" ⚡ XEM NHANH: BỐ CỤC CÂN ĐỐI)
 - DUYÊN YÊU CẦU: chỉnh báo cáo "👥 Xem theo team" (ảnh chụp chế độ ⚡ Xem nhanh) cho nhìn cân đối.
 - NGUYÊN NHÂN GỐC (đo bằng Chromium + dữ liệu mô phỏng giống ảnh): 2 cột là 2 khối độc lập — trái (tên team + chỉ số + biểu đồ tròn) cao ~274px, phải (tên team + ô Cả team + bảng tỷ lệ chốt 7–8 dòng) cao ~353px, `align-items:flex-start` → biểu đồ tròn dính trên, trống hẳn nửa dưới bên trái; tên team lặp 2 lần; phần đầu hai cột lệch dòng.
