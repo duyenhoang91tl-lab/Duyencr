@@ -39,10 +39,10 @@ const SNIP = [{ id: 'a', abbr: 'vong', keyword: '', options: ['Vòng đơn Ngọ
   const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   w.vtOpenForm('a');
   ok(cards().length === 2 && titles().join('|') === 'Nội dung 1|Nội dung 2', 'mở mục 2 nội dung → 2 thẻ "Nội dung 1/2": ' + titles());
-  ok(cards()[1].querySelector('.vt-o-media').style.display !== 'none' && cards()[0].querySelector('.vt-o-media').style.display === 'none', 'chỉ thẻ CUỐI có 🖼📎');
+  ok(cards()[1].querySelector('.vt-o-media').style.display !== 'none' && cards()[0].querySelector('.vt-o-media').style.display !== 'none', 'MỖI thẻ có 🖼📎 (ảnh riêng từng nội dung)');
   ok(/\(2\)/.test(cards()[1].querySelector('.vt-badge-i').textContent) && /\(1\)/.test(cards()[1].querySelector('.vt-badge-a').textContent), 'badge số ảnh (2) / ghi âm (1) như Pancake');
   // thêm nội dung → thẻ 3, 🖼📎 chuyển xuống thẻ cuối
-  ok($('vt-f-addopt').getAttribute('onclick') === 'vtAddOpt()' && $('vt-f-addaddr').getAttribute('onclick') === 'vtAddAddressReq()', 'nút gắn đúng hàm'); w.vtAddOpt(); ok(cards().length === 3 && titles()[2] === 'Nội dung 3' && cards()[2].querySelector('.vt-o-media').style.display !== 'none' && cards()[1].querySelector('.vt-o-media').style.display === 'none', 'Thêm nội dung → thẻ 3, 🖼📎 sang thẻ cuối');
+  ok($('vt-f-addopt').getAttribute('onclick') === 'vtAddOpt()' && $('vt-f-addaddr').getAttribute('onclick') === 'vtAddAddressReq()', 'nút gắn đúng hàm'); w.vtAddOpt(); ok(cards().length === 3 && titles()[2] === 'Nội dung 3' && cards()[2].querySelector('.vt-o-media').style.display !== 'none' && /\(2\)/.test(cards()[2].querySelector('.vt-badge-i').textContent) && !cards()[1].querySelector('.vt-badge-i').textContent, 'Thêm nội dung → thẻ 3 có 🖼📎; ảnh CHƯA gắn thẻ (kèm mọi nội dung) hiện ở thẻ cuối như trước');
   // thêm yêu cầu địa chỉ: thẻ cuối đang TRỐNG → điền vào đó (không thêm thẻ)
   w.vtAddAddressReq(); ok(cards().length === 3 && /Địa chỉ/.test(vals()[2]) && /Số điện thoại/.test(vals()[2]), 'Thêm yêu cầu địa chỉ → điền vào thẻ trống cuối');
   w.vtAddAddressReq(); ok(cards().length === 4 && /Địa chỉ/.test(vals()[3]), 'thẻ cuối đã có chữ → thêm thẻ mới chứa câu hỏi địa chỉ');
