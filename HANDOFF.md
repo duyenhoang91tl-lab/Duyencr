@@ -3,8 +3,8 @@
 - LƯU Ý THIẾT KẾ: ở bản Play thanh tab dưới CHỈ hiện khi đã nhập địa chỉ web CRM (mặc định chỉ có màn Viết tắt) → bước 4 phải cho thanh tab luôn hiện (Viết tắt · Gõ dịch, thêm Web khi đã kết nối) nếu không tab Gõ dịch sẽ không bao giờ thấy.
 - ✅ Bước 1: build.gradle.kts thêm `mlkit:translate:17.0.3` + `mlkit:language-id:17.0.6` (cùng bản với app CRM).
 - ✅ Bước 2: chép GoDichLogic.kt (GIỐNG HỆT bản CRM, đã cmp) + test/GoDichLogicTest.kt + run-godich-test.sh sang bản Play. Test JVM TẤT CẢ XANH; thử phá 2 kiểu (bỏ so sánh src==target; clip cắt đôi emoji) → test bắt đúng. MẸO chạy: thư mục tên tiếng Việt cần `export LC_ALL=C.UTF-8 JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"` (không thì kotlinc báo "không thấy file"); kotlinc tải từ github.com/JetBrains/kotlin/releases (v1.9.24).
-- ⏳ Bước 3: GoDich.kt (giao diện + ML Kit). Bước 4: MainActivity.Root thêm tab, thanh tab luôn hiện. Bước 5: test JVM + README Play (Data safety: văn bản gõ được xử lý trên máy; mạng chỉ để tải gói ngôn ngữ) + tăng versionCode.
-- ➡️ VIỆC KẾ TIẾP: bước 3 (GoDich.kt).
+- ✅ Bước 3: chép GoDich.kt (GIỐNG HỆT bản CRM, đã cmp; hàm `GoDichScreen()`). Chưa ai gọi nó (bước 4) nhưng vẫn được biên dịch → workflow Build Android (rieng) kiểm tra được. Bước 4: MainActivity.Root thêm tab, thanh tab luôn hiện. Bước 5: test JVM + README Play (Data safety: văn bản gõ được xử lý trên máy; mạng chỉ để tải gói ngôn ngữ) + tăng versionCode.
+- ➡️ VIỆC KẾ TIẾP: xem workflow build-android-rieng xanh sau bước 3, rồi bước 4 (MainActivity.Root).
 
 ## 2026-12-08 (phiên Claude — "KHÔNG THẤY TAB ✍ GÕ DỊCH" TRÊN APP ANDROID) — CHỈ CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - DUYÊN BÁO: ở app Android Viết Tắt không thấy tab ✍ Gõ dịch (muốn gõ tin → dịch → copy).
