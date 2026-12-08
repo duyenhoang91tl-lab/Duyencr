@@ -1,3 +1,9 @@
+## 2026-12-08 (phiên Claude — "KHÔNG THẤY TAB ✍ GÕ DỊCH" TRÊN APP ANDROID) — CHỈ CHẨN ĐOÁN, KHÔNG ĐỔI CODE
+- DUYÊN BÁO: ở app Android Viết Tắt không thấy tab ✍ Gõ dịch (muốn gõ tin → dịch → copy).
+- KẾT QUẢ KIỂM TRA: tab CÓ trong code app chính `android-viettat/` (tên hiển thị "Duyên CRM", package com.duyen.vietat): thanh dưới = 🏠 CRM · ⌨ Viết tắt · ✍ Gõ dịch (từ 1.28; Release `viettat-latest` hiện là 1.32, ký khoá cố định nên cài đè được). Build Android xanh.
+- KHẢ NĂNG CAO: máy Duyên đang dùng bản KHÁC: (a) APK cũ < 1.28, hoặc (b) app Play `dành riêng viết tắt/android/` (package com.duyen.vietatriengtu, tên "VietTat – Text Shortcuts"): bản này CHỈ có tab Web · Viết tắt, KHÔNG có GoDich.kt, KHÔNG có Dịch màn hình. Hai app cùng tên dịch vụ trợ năng "Viết Tắt" nên dễ nhầm.
+- ➡️ VIỆC KẾ TIẾP: chờ Duyên cho biết thanh dưới app đang ghi gì + Cài đặt › Ứng dụng › tên/phiên bản. Nếu là bản Play: hỏi có muốn chép GoDich.kt/GoDichLogic.kt (+ ML Kit) sang bản Play không (việc lớn, cần xem chính sách Play).
+
 ## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: "CHƯA HIỆN TÁC VỤ DỊCH") — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
 - DUYÊN BÁO: "Xử lý chưa hiện tác vụ dịch" (chưa nói rõ không thấy mục dịch hay bật rồi mà không có icon nổi).
 - NGUYÊN NHÂN (đã xác định được 2 điểm, chưa chạy thử trên máy thật): (1) mục "🌐 Dịch màn hình" chỉ nằm trong menu ⋮ nên dễ không thấy; (2) ScreenTranslateService.onStartCommand không bắt lỗi: bất kỳ lỗi nào (startForeground/MediaProjection/addView) làm service chết im lặng — không icon, không thông báo — nên không biết vì sao.
