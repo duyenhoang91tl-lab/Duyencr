@@ -7,7 +7,8 @@
 - ✅ Bước 4: ScreenTranslateOverlay.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
 - ✅ Bước 5: ScreenTranslateService.kt (chép từ android-viettat/ gồm bản sửa 1.33, đổi package).
 - ✅ Bước 6: MainActivity.kt (View thường, không Compose): giải thích app + quyền riêng tư, nút cấp quyền nổi, nút Bật/Tắt; hộp thoại prominent disclosure lần đầu rồi mới xin quyền ghi màn hình (+ POST_NOTIFICATIONS Android 13+).
-- ➡️ Bước 7–9: Manifest+strings+icon → workflow build-android-dichmanhinh.yml → README + Data safety.
+- ✅ Bước 7: AndroidManifest.xml (chỉ INTERNET, SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(+MEDIA_PROJECTION), POST_NOTIFICATIONS; không micro/trợ năng/FileProvider) + strings (app_name EN "Screen Translator" / VI "Dịch màn hình") + icon launcher 5 cỡ (hình cầu, nền xanh).
+- ➡️ Bước 8–9: workflow build-android-dichmanhinh.yml → README + Data safety.
 - ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
 
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
