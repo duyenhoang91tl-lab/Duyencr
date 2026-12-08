@@ -1,7 +1,8 @@
 ## 2026-12-09 (phiên Claude — ẢNH THÊM Ở CRM KHÔNG HIỆN KHI BẤM VIẾT TẮT TRONG APP) — ĐANG LÀM, CHIA 2 BƯỚC (push main mỗi bước)
 - DUYÊN BÁO: thêm ảnh vào mẫu viết tắt ở CRM nhưng bấm viết tắt trong app Viết tắt thì không ra ảnh.
 - ✅ Bước 1 (Android Data.kt, cleanup): `save()` gọi `cleanup()` xoá mọi tệp media chưa được mục nào tham chiếu. Sync.pull tải ảnh crm_<id> từng tệp TRƯỚC khi replaceCrm nối vào mục → nếu giữa lúc đó có save() khác thì ảnh vừa tải bị xoá, mục còn tên file mà file mất. Nay giữ tệp crm_* mới (<30 phút). Chưa biên dịch/thử ở máy (không có kotlinc) → chờ workflow Build Android.
-- ⏭ Bước 2: Sync.kt báo LÝ DO khi tải ảnh lỗi (hiện chỉ đếm "N hình lỗi", nuốt lý do: quá 3MB / chưa chia sẻ Drive / FORBIDDEN tên CS không khớp).
+- ✅ Bước 2 (Android Sync.kt): thông báo sau ☁ Cập nhật nay ghi LÝ DO tải ảnh lỗi: "N hình lỗi (lý do: …)" — ví dụ "Khong doc duoc anh (qua 3MB hoac chua chia se cho tai khoan chay GAS)" hoặc "Anh nay khong thuoc muc viet tat nao ban duoc dung" (Tên CS trong app không khớp tài khoản CRM) hoặc lỗi mạng.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android xanh; Duyên cài APK mới, bấm ☁ Cập nhật từ CRM rồi gửi dòng thông báo (đặc biệt phần "hình lỗi/lý do") để chốt nguyên nhân thật; nếu mục đã cá nhân hoá thì xem xét nối ảnh CRM mới vào bản cá nhân hoá.
 - CHƯA CHẮC nguyên nhân duy nhất: nếu mục đã được "cá nhân hoá" trên máy thì bản cá nhân hoá đè luôn options (ảnh mới từ CRM không nối vào) — chưa sửa vì sẽ làm ảnh đã xoá hiện lại; cần Duyên xác nhận dòng báo sau khi bấm ☁ Cập nhật (có "N hình lỗi" không).
 
 ## 2026-12-08 (phiên Claude — GÕ `\` + VIẾT TẮT + FORM/XEM TRƯỚC GIỐNG PANCAKE) — ĐANG LÀM, CHIA BƯỚC
