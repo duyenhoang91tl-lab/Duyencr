@@ -49,9 +49,11 @@ ok(ord(id).canAdvance === false, 'sx1 hết việc → hết nút ở giai đo�
 as('hoa'); ok(ord(id).canAdvance === true, 'giai đoạn không cấu hình phòng: sale (người sửa được đơn) chuyển tiếp được');
 r = sv.post('kenhAdvance', { id }); ok(r.ok && r.to === 'Đóng hàng' && stageTasks(id, 'open')[0].assignee === 'kho1', 'sale chuyển → Đóng hàng, giao việc phòng Kho');
 // 7) cuối luồng
-as('kho1'); r = sv.post('kenhAdvance', { id }); ok(r.ok && r.to === 'Hoàn thành' && r.tasksCreated === 0 && stageTasks(id, 'open').length === 0, 'kho1 chuyển → Hoàn thành: đóng việc, không giao việc mới');
-as('sep'); o = ord(id); ok(o.nextStage === '' && o.canAdvance === false, 'đơn Hoàn thành: không còn bước kế, không nút chuyển tiếp');
-r = sv.post('kenhAdvance', { id }); ok(r.ok === false, 'chuyển tiếp đơn đã hoàn thành: báo lỗi');
+as('kho1'); r = sv.post('kenhAdvance', { id }); ok(r.ok && r.to === 'Chờ chuyển hàng' && r.tasksCreated === 0 && stageTasks(id, 'open').length === 0, 'kho1 chuyển → Chờ chuyển hàng (V2): đóng việc, không giao việc mới (chưa cấu hình phòng)');
+as('sep'); r = sv.post('kenhAdvance', { id }); ok(r.ok && r.to === 'Đã gửi hàng', 'Chờ chuyển hàng → Đã gửi hàng (V2)');
+r = sv.post('kenhAdvance', { id }); ok(r.ok && r.to === 'Thành công', 'Đã gửi hàng → Thành công (V2: tên mới thay Hoàn thành)');
+o = ord(id); ok(o.nextStage === '' && o.canAdvance === false, 'đơn Thành công: không còn bước kế, không nút chuyển tiếp');
+r = sv.post('kenhAdvance', { id }); ok(r.ok === false, 'chuyển tiếp đơn đã Thành công: báo lỗi');
 // 8) admin chuyển tiếp ở bất kỳ giai đoạn
 const id2 = mk('a2'); as('sep'); sv.post('kenhAdvance', { id: id2 }); r = sv.post('kenhAdvance', { id: id2 });
 ok(r.ok && r.to === 'Phân loại đơn', 'admin (không thuộc phòng nào) chuyển tiếp được ở mọi giai đoạn');

@@ -61,7 +61,7 @@ async function _srLoadInner_(useCache){
     var _lastErrB = _srState.lastFetchError;   // loi cua chinh B (request store chay song song cung ghi lastFetchError nen chup lai ngay khi B xong)
     var dStoreB = await _pStoreB;
     if (dStoreB && dStoreB.ok !== false && !dStoreB.error) _srState.dataBStore = dStoreB;
-    else if (_wantStoreB && typeof toast === 'function') toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im
+    else if (_wantStoreB && typeof toast === 'function' && typeof _srChiaQuayPrefIsExplicit_ === 'function' && _srChiaQuayPrefIsExplicit_()) toast('⚠ Đã tích "Chia quầy" nhưng không tải được đơn chia quầy (Báo cáo L) — số liệu B đang CHỈ có Pos. Bấm "Lọc" lại.');   // trước đây lỗi này bị nuốt im. Mặc định bật (chưa từng tự bấm) mà không tải được (vd tài khoản không có quyền Báo cáo L) thì KHÔNG toast mỗi lần vào.
     _srState.lastFetchError = _srState.dataB ? '' : _lastErrB;   // B co du lieu thi khong hien loi cua store; B hong thi giu dung loi cua B
   } else if (_srState.sub === 'C') {
     // C tính theo Pos = tính 2 kỳ (mỗi kỳ chạy Báo cáo B, chậm): bắn 2 request SONG SONG để backend tính + cache từng kỳ, rồi mới lấy kết quả (1 request nối tiếp 2 kỳ vượt 55s → treo "Đang tải").
@@ -658,6 +658,31 @@ function _srPageTotals_(scbp, rowsOverride){
   var ac = 0, ah = 0; rows.forEach(function(r){ if (r.total){ ac += Number(r.total.closed)||0; ah += Number(r.total.held)||0; } });
   return { pages: pg, all: { closed:ac, held:ah, rate:rate(ac,ah) } };
 }
+// Bảng TÓM TẮT theo Page (Báo cáo B phần 5, Duyên 2026-12-04): mỗi Page đã nạp báo cáo Pancake 1 dòng — tỷ lệ chốt của CẢ Page và tỷ lệ riêng PHÒNG KD trên Page đó.
+// Cùng nguồn + công thức với tiêu đề cột bảng ngang bên dưới (_srPageTotals_, _srKdScopeRows_) nên 2 chỗ luôn khớp nhau. Chưa phân loại ai vào PKD (hoặc cả bảng đều là PKD) → bỏ 3 cột PKD.
+function _srPageSummaryHtml_(scbp, fromNote){
+  var allRows = scbp.rows || [], kdRows = _srKdScopeRows_(allRows);
+  var showKd = kdRows.length > 0 && kdRows.length < allRows.length;
+  var T = _srPageTotals_(scbp), K = showKd ? _srPageTotals_(scbp, kdRows) : null;
+  var rateCell = function(t, color){ return t && t.held ? '<td class="r"><b style="color:' + color + '">' + t.rate + '%</b></td>' : '<td class="r" style="color:var(--muted)">—</td>'; };
+  var list = scbp.pages.map(function(p, i){ return { p: p, t: T.pages[i], k: K ? K.pages[i] : null }; })
+    .filter(function(x){ return x.t.held > 0 || x.t.closed > 0; })
+    .sort(function(a, b){ return b.t.held - a.t.held; });
+  var h = '<div class="dash-section-title">Tỷ lệ chốt theo Page <span class="sr-sub">(Số đơn Base ÷ Tổng tương tác Pancake' + (fromNote || '') + ' — mỗi Page đã nạp báo cáo 1 dòng; cột PKD = chỉ người Online + Văn phòng)</span></div>';
+  h += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Page</th><th class="r">Tương tác</th><th class="r">Đơn chốt</th><th class="r">TLC cả Page</th>' +
+    (showKd ? '<th class="r">Tương tác PKD</th><th class="r">Đơn chốt PKD</th><th class="r">TLC PKD</th>' : '') + '</tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="' + (showKd ? 7 : 4) + '" class="sr-empty">Chưa có Page nào có tương tác trong kỳ</td></tr>';
+  list.forEach(function(x){
+    h += '<tr><td>' + esc(x.p.pageName) + '</td><td class="r">' + fmt(x.t.held) + '</td><td class="r">' + fmt(x.t.closed) + '</td>' + rateCell(x.t, 'var(--green,#15803d)') +
+      (showKd ? '<td class="r">' + fmt(x.k.held) + '</td><td class="r">' + fmt(x.k.closed) + '</td>' + rateCell(x.k, '#0e7490') : '') + '</tr>';
+  });
+  if (list.length){
+    var tot = ['Tổng', fmt(T.all.held), fmt(T.all.closed), '<b>' + T.all.rate + '%</b>'];
+    if (showKd) tot.push(fmt(K.all.held), fmt(K.all.closed), '<b>' + K.all.rate + '%</b>');
+    h += _srTotalRowHtml_(tot);
+  }
+  return h + '</tbody></table></div>';
+}
 // Tiêu đề cột bảng "Tỷ lệ chốt theo Sale — từng Page": tỷ lệ chốt TỔNG của Page (mọi người) và, khi đang có phạm vi phòng KD
 // (_srKdScopeRows_ lọc được ít nhất 1 người), thêm dòng "PKD" = tỷ lệ riêng người Online + Văn phòng bên cạnh (Duyên yêu cầu 2026-11-21).
 function _srPageThHtml_(scbp){
@@ -668,6 +693,57 @@ function _srPageThHtml_(scbp){
   var cell = function(t, k){ return sub(t, showKd ? 'Tổng' : '', 'var(--green,#15803d)') + (showKd ? sub(k, 'PKD', '#0e7490') : ''); };
   return scbp.pages.map(function(p,i){ return '<th style="text-align:right">'+esc(p.pageName)+cell(T.pages[i], K && K.pages[i])+'</th>'; }).join('') +
     '<th style="text-align:right"><b>Tổng cá nhân</b>'+cell(T.all, K && K.all)+'</th>';
+}
+// Tô màu chữ tỷ lệ chốt của từng Sale so với TRUNG BÌNH (Duyên yêu cầu 2026-12-05): <60% TB đỏ · 60–85% cam · 85–100% vàng · >100% xanh.
+// "Trung bình" = tỷ lệ chốt chung ở tiêu đề cột (cộng chốt ÷ cộng tương tác của mọi sale): ô theo Page so với TB của Page đó, ô "Tổng cá nhân" so với TB tổng.
+// avg <= 0 (chưa có số liệu) → không tô, để không ra màu sai. Mốc: đúng 60% / 85% / 100% TB tính vào nhóm cao hơn, riêng 100% thuộc nhóm 85–100 (chỉ "trên 100%" mới xanh).
+function _srRateColor_(rate, avg){
+  rate = Number(rate); avg = Number(avg);
+  if (!isFinite(rate) || !isFinite(avg) || avg <= 0) return '';
+  var ratio = rate / avg;
+  if (ratio > 1) return '#15803d';
+  if (ratio >= 0.85) return '#ca8a04';
+  if (ratio >= 0.6) return '#ea580c';
+  return '#dc2626';
+}
+function _srRateLegendHtml_(){
+  var dot = function(c, t){ return '<span style="color:'+c+';font-weight:600;white-space:nowrap">● '+t+'</span>'; };
+  return '<div style="font-size:11px;color:var(--muted);margin:2px 0 6px;display:flex;gap:12px;flex-wrap:wrap">Màu chữ so với tỷ lệ chốt trung bình: '+
+    dot('#dc2626','dưới 60% TB')+dot('#ea580c','60–85% TB')+dot('#ca8a04','85–100% TB')+dot('#15803d','trên 100% TB')+'</div>';
+}
+// 1 dòng Sale của bảng "Tỷ lệ chốt theo Sale — từng Page" (dùng chung Báo cáo A và B). T = _srPageTotals_(scbp) (trung bình theo từng cột).
+function _srSaleCloseRowHtml_(r, scbp, T){
+  var cellHtml = function(cell, avg, bold){
+    var col = _srRateColor_(cell.rate, avg), st = col ? ' style="color:'+col+'"' : '';
+    var rt = bold ? '<b>'+cell.rate+'%</b>' : cell.rate+'%';
+    return '<td class="r"><span'+st+'>'+rt+'</span> <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
+  };
+  return '<tr><td>'+esc(r.name)+'</td>'+
+    scbp.pages.map(function(p, i){
+      var cell = r.perPage[p.kenhBan];
+      if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
+      return cellHtml(cell, T.pages[i] && T.pages[i].rate, false);
+    }).join('')+
+    cellHtml(r.total, T.all.rate, true)+'</tr>';
+}
+// CHẨN ĐOÁN lệch số mục 1 Báo cáo B (Duyên 2026-12-05: thẻ "Tổng kết cả công ty" 4,64 tỷ / 2.046 đơn nhưng tổng bảng Theo Team Sale 10,2 tỷ / 2.192 đơn).
+// Lý thuyết từ code: byTeamSale backend = tổng tiền chia theo sale (không thể vượt totalGiaTri), thẻ và bảng Team cùng điều kiện cộng chia quầy → KHÔNG tự lệch được; nên cần SỐ ĐO thật thay vì đoán (quy tắc repo #7).
+// Chỉ admin thấy, chỉ hiện khi 2 số lệch > 1% (và > 1.000đ). Khi Duyên gửi lại dòng này sẽ biết lệch ở Pos / bySale / byTeam / phần quầy / bộ lọc.
+function _srBTeamDiagHtml_(x){
+  var kpi = Number(x.kpiGiaTri) || 0, team = Number(x.teamSum) || 0, diff = team - kpi;
+  if (Math.abs(diff) <= 1000 || Math.abs(diff) <= Math.max(kpi, team) * 0.01) return '';
+  var f = function(n){ return (typeof _srMoney === 'function') ? _srMoney(Number(n) || 0) : String(Math.round(Number(n) || 0)); };
+  var rows = [
+    ['Thẻ trên cùng (Tổng giá trị)', f(kpi)], ['Tổng bảng Theo Team Sale', f(team)], ['Chênh (Team − Thẻ)', f(diff)],
+    ['Pos gốc d.totalGiaTri', f(x.pos)], ['Σ d.bySale (gốc)', f(x.sumBySale)], ['Σ d.byTeamSale (gốc)', f(x.sumByTeam)],
+    ['Quầy cộng vào Sale / vào Team', f(x.storeSale) + ' / ' + f(x.storeTeam)],
+    ['Chia quầy bật · cộng được · có dữ liệu quầy', (x.chiaQuay ? 'bật' : 'tắt') + ' · ' + (x.storeOk ? 'được' : 'không') + ' · ' + (x.hasStore ? 'có' : 'không')],
+    ['Đang chọn Sale · theo người tạo đơn', (x.selCount || 0) + ' · ' + (x.byCreator ? 'có' : 'không')],
+    ['Số đơn thẻ / Σ đơn bảng Team', (x.kpiOrders || 0) + ' / ' + (x.teamOrders || 0)]
+  ];
+  return '<div style="margin:8px 0;padding:8px 10px;border:1px dashed #d97706;border-radius:8px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.6">' +
+    '<b>⚠ Thẻ tổng và bảng Team đang lệch nhau</b> — chụp dòng này gửi Claude để tìm đúng chỗ lệch:<br>' +
+    rows.map(function(r){ return esc(r[0]) + ': <b>' + esc(r[1]) + '</b>'; }).join(' · ') + '</div>';
 }
 function renderSalesReportTab(){
   var wrap = document.getElementById('salesreport-wrap');
@@ -1056,20 +1132,14 @@ function _srRenderA(d){
     var scbpRows = scbp.rows.filter(function(r){ return !_srState.saleSearch || r.name.toLowerCase().indexOf(_srState.saleSearch.toLowerCase())!==-1; });
     scbpRows.sort(function(a,b){ return b.total.rate - a.total.rate; });
     html += '<div class="dash-section-title" style="margin-top:18px">Tỷ lệ chốt theo Sale — từng Page<span class="sr-sub">'+saleCloseNote+'</span></div>';
+    html += _srRateLegendHtml_();
     html += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th>'+
       _srPageThHtml_(scbp)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
     if (!scbpRows.length){
       html += '<tr><td colspan="'+(scbp.pages.length+2)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     } else {
-      scbpRows.forEach(function(r){
-        html += '<tr><td>'+esc(r.name)+'</td>'+
-          scbp.pages.map(function(p){
-            var cell = r.perPage[p.kenhBan];
-            if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
-            return '<td class="r">'+cell.rate+'% <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
-          }).join('')+
-          '<td class="r"><b>'+r.total.rate+'%</b> <span style="color:var(--muted);font-size:10.5px">('+r.total.closed+'/'+r.total.held+')</span></td></tr>';
-      });
+      var scbpT_ = _srPageTotals_(scbp);   // trung bình từng cột (mọi sale, không phụ thuộc ô tìm tên) để tô màu
+      scbpRows.forEach(function(r){ html += _srSaleCloseRowHtml_(r, scbp, scbpT_); });
     }
     html += '</tbody></table></div>';
   }
@@ -1520,36 +1590,53 @@ function _srTeamViewData_(teamsArr, saleRows, closeRows){
 function _srTeamViewHtml_(d, saleRows){
   var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
   var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start';
-  var head = function(x){
-    return '<div style="font-weight:700;font-size:14px;color:'+x.def.color+';margin-bottom:6px">'+esc(x.def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(x.def.sub)+'</span></div>';
+  var head = function(x, mb){
+    return '<div style="font-weight:700;font-size:14px;color:'+x.def.color+';margin-bottom:'+(mb == null ? 6 : mb)+'px">'+esc(x.def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(x.def.sub)+'</span></div>';
   };
   var miss = function(x){
     return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Team ', ''))+'”) và thêm thành viên, báo cáo sẽ tự hiện.</div>';
   };
+  var noRateMsg = '<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div>';
   var quick = !!_srState.bTeamQuick;
   var toggle = '<label style="display:inline-flex;align-items:center;gap:5px;margin-left:14px;padding:4px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600;vertical-align:middle" title="Tích: chia đôi màn hình — bên trái biểu đồ tròn doanh thu, bên phải biểu đồ cột tỷ lệ chốt, mỗi team một hàng"><input type="checkbox" id="sr-b-teamquick"'+(quick?' checked':'')+' onchange="_srTeamQuickToggle_(this.checked)"> ⚡ Xem nhanh</label>';
+  // Mảnh dùng chung cho 2 chế độ: dòng chỉ số doanh thu · biểu đồ tròn · ô "Cả team" · biểu đồ cột tỷ lệ chốt
+  var kpiHtml = function(x, mb){
+    return '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:'+mb+'px">'+
+      '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
+  };
+  var pillHtml = function(x, mb){
+    return '<div style="display:inline-block;margin-bottom:'+mb+'px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
+  };
   var pieCell = function(x){
     if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
-    var kpi = '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px">'+
-      '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
-    // Xem nhanh: dòng KPI chữ đã đủ số đơn/doanh thu/TB nên bỏ dải thẻ KPI lớn (không truyền 'orders') cho gọn
-    var pie = quick ? _srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, null, { compact: true }) : _srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders');
-    return '<div>'+head(x)+kpi+pie+'</div>';
+    return '<div>'+head(x)+kpiHtml(x, 8)+_srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, 'orders')+'</div>';
   };
   var rateCell = function(x){
     if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
-    if (!hasRate) return '<div>'+head(x)+'<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div></div>';
-    var teamLine = '<div style="display:inline-block;margin-bottom:8px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
-    return '<div>'+head(x)+teamLine+_srCloseRateBarHtml_(x.closeRows, '', 'tương tác')+'</div>';
+    if (!hasRate) return '<div>'+head(x)+noRateMsg+'</div>';
+    return '<div>'+head(x)+pillHtml(x, 8)+_srCloseRateBarHtml_(x.closeRows, '', 'tương tác')+'</div>';
+  };
+  // ⚡ Xem nhanh (Duyên 2026-12-06 "nhìn cân đối"): MỖI TEAM = 1 THẺ có thanh tiêu đề chung (tên team + doanh thu/số đơn/TB đơn/Cả team) rồi 2 CỘT BẰNG NHAU bên dưới
+  // — trước đây tên team lặp ở cả 2 cột, 2 cột bắt đầu lệch dòng, biểu đồ tròn (thấp ~270px) dính trên cùng còn bảng tỷ lệ chốt cao ~350px nên trống hẳn nửa dưới bên trái.
+  // Nay biểu đồ tròn + chú thích được CĂN GIỮA theo chiều dọc so với bảng bên phải, cả 2 cột có nhãn nhỏ cùng kiểu.
+  var cardStyle = function(x){ return 'border:1px solid var(--border);border-left:5px solid '+x.def.color+';border-radius:10px;padding:12px 16px 8px;margin-bottom:14px;background:var(--surface)'; };
+  var capStyle = 'font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px';
+  var quickRow = function(x){
+    if (!x.team) return '<div class="sr-teamquick-row" style="'+cardStyle(x)+'">'+head(x)+miss(x)+'</div>';
+    var top = '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:8px">'+
+      head(x, 0)+'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px">'+kpiHtml(x, 0)+(hasRate ? pillHtml(x, 0) : '')+'</div></div>';
+    // Nhãn nằm trên cùng của MỖI cột (cùng dòng); phần biểu đồ chiếm hết chiều cao còn lại của cột rồi căn giữa dọc + ngang
+    var left = '<div style="min-width:0;display:flex;flex-direction:column"><div style="'+capStyle+'">Doanh thu theo người</div>'+
+      '<div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:240px">'+_srChartSvg(x.saleRows, 'name', 'giaTri', 'pie', true, null, { compact: true })+'</div></div>';
+    var right = '<div style="min-width:0"><div style="'+capStyle+'">Tỷ lệ chốt theo người</div>'+(hasRate ? _srCloseRateBarHtml_(x.closeRows, '', 'tương tác') : noRateMsg)+'</div>';
+    return '<div class="sr-teamquick-row" style="'+cardStyle(x)+'">'+top+
+      '<div class="sr-teamquick-cols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:8px 28px;align-items:stretch">'+left+right+'</div></div>';
   };
   var rateSub = '(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')';
   var h = '<div id="sr-teamview" class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span>'+toggle+'</div>';
   if (quick){
     h += '<div class="sr-sub" style="margin-bottom:8px">Trái: doanh thu · Phải: tỷ lệ chốt '+rateSub+'</div>';
-    h += data.map(function(x){
-      return '<div class="sr-teamquick-row" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)">'+
-        '<div style="flex:1 1 460px;min-width:0">'+pieCell(x)+'</div><div style="flex:1 1 460px;min-width:0">'+rateCell(x)+'</div></div>';
-    }).join('');
+    h += data.map(quickRow).join('');
     return h;
   }
   h += '<div style="'+grid+'">' + data.map(pieCell).join('') + '</div>';
@@ -1591,6 +1678,49 @@ function _srTeamQuickToggle_(on){
   var el = document.getElementById('sr-teamview');
   if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
 }
+// ── Báo cáo B phần 6 (Duyên 2026-12-04): Theo Nguồn đơn tách 3 lớp — cả công ty (d.byNguon, như cũ) / Phòng KD / từng team nhỏ.
+// Lớp KD + team tính ở trình duyệt từ d.orders: mỗi đơn lấy phần của NHỮNG NGƯỜI THUỘC nhóm (_srOrderShares_ 'adj': giá trị + COD theo tỷ lệ chia sale),
+// số đơn đếm 1 lần/đơn (đơn bán chung 2 người cùng nhóm vẫn là 1 đơn) — cùng cách đếm với dải KPI Phòng KD (_srKdKpiHtml_). nameSet = {tên đã _srTeamFold_ → 1}.
+function _srNguonByScope_(orders, nameSet){
+  var map = {}, list = [];
+  (orders || []).forEach(function(o){
+    var sh = _srOrderShares_(o, 'adj'), gt = 0, cd = 0, hit = false;
+    for (var i = 0; i < sh.length; i++){ if (nameSet[_srTeamFold_(sh[i].name)]){ hit = true; gt += sh[i].giaTri; cd += sh[i].cod; } }
+    if (!hit) return;
+    var nm = o.nguonDon || '(chưa có nguồn)', r = map[nm];
+    if (!r){ r = map[nm] = { name: nm, orders: 0, giaTri: 0, cod: 0 }; list.push(r); }
+    r.orders += 1; r.giaTri += gt; r.cod += cd;
+  });
+  list.forEach(function(r){ r.giaTri = Math.round(r.giaTri); r.cod = Math.round(r.cod); r.trungBinhDon = r.orders ? Math.round(r.giaTri / r.orders) : 0; });
+  list.sort(function(a, b){ return b.giaTri - a.giaTri; });
+  return list;
+}
+function _srNguonScopeTableHtml_(rows, color){
+  var tot = rows.reduce(function(a, r){ return { o: a.o + r.orders, g: a.g + r.giaTri, c: a.c + r.cod }; }, { o: 0, g: 0, c: 0 });
+  var h = '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Nguồn đơn</th><th class="r">Số đơn</th><th class="r"><b>Giá trị sau giảm giá</b></th><th class="r">% doanh thu</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
+  if (!rows.length) return h + '<tr><td colspan="6" class="sr-empty">Không có đơn nào của nhóm này trong bộ lọc</td></tr></tbody></table></div>';
+  rows.forEach(function(r){
+    h += '<tr><td>' + esc(r.name) + '</td><td class="r">' + fmt(r.orders) + '</td><td class="r"><b style="color:' + color + '">' + _srMoney(r.giaTri) + '</b></td><td class="r">' + (tot.g ? Math.round(r.giaTri / tot.g * 1000) / 10 : 0) + '%</td><td class="r">' + _srMoney(r.trungBinhDon) + '</td><td class="r">' + _srMoney(r.cod) + '</td></tr>';
+  });
+  h += _srTotalRowHtml_(['Tổng (' + rows.length + ' nguồn)', fmt(tot.o), '<b>' + _srMoney(tot.g) + '</b>', '100%', _srMoney(tot.o ? Math.round(tot.g / tot.o) : 0), _srMoney(tot.c)]);
+  return h + '</tbody></table></div>';
+}
+// Lớp 2 + 3 của phần 6. kdRows = dòng Theo Sale thuộc Phòng KD (cùng phạm vi bảng/KPI Phòng KD); teamsArr = danh sách team (Quản lý Team).
+function _srNguonLayersHtml_(d, kdRows, teamsArr){
+  if (!d || !d.orders || !d.orders.length) return '<div class="sr-empty sr-empty-lg">Chưa có dữ liệu đơn để tách nguồn theo Phòng KD / từng team.</div>';
+  var kdSet = {}; (kdRows || []).forEach(function(r){ kdSet[_srTeamFold_(r.name)] = 1; });
+  var h = '<div class="dash-section-title" style="margin-top:18px">🏬 Nguồn đơn — Phòng Kinh doanh <span class="sr-sub">(chỉ phần của người thuộc phòng KD; đơn bán chung nhiều người chia theo tỷ lệ, số đơn đếm 1 lần)</span></div>';
+  h += (kdRows && kdRows.length) ? _srNguonScopeTableHtml_(_srNguonByScope_(d.orders, kdSet), '#6d28d9')
+    : '<div class="sr-empty sr-empty-lg">Chưa có ai thuộc Phòng Kinh doanh trong bộ lọc này.</div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">👥 Nguồn đơn — từng team nhỏ <span class="sr-sub">(cách tính như trên, theo thành viên từng team trong tab Quản lý Team)</span></div>';
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start">' + _SR_TEAMVIEW_DEFS_.map(function(def){
+    var t = _srTeamFind_(teamsArr, def.key);
+    var head = '<div style="font-weight:700;font-size:14px;color:' + def.color + ';margin-bottom:6px">' + esc(def.label) + ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(def.sub) + '</span></div>';
+    if (!t) return '<div>' + head + '<div class="sr-empty sr-empty-lg">Chưa có team “' + esc(def.label) + '” trong tab <b>Quản lý Team</b>.</div></div>';
+    return '<div>' + head + _srNguonScopeTableHtml_(_srNguonByScope_(d.orders, _srTeamNameSet_(t)), def.color) + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
   var dKd_ = _srKdScopeData_(d);
@@ -1615,6 +1745,13 @@ function _srRenderB(d){
       _SR_COLTH_GETTER_['bTeam'] = { name: function(r){ return r.name; } };
       var bTeamBase_ = (typeof _srMergeStoreIntoByTeam_ === 'function' && typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_() && _srState.dataBStore) ? _srMergeStoreIntoByTeam_(d.byTeamSale||[], _srState.dataBStore).rows : (d.byTeamSale||[]);   // Pos + phần Sale 30% đơn quầy theo team (cùng nguồn với Theo Sale)
       var bTeamRows = _srApplyColFilters_(bTeamBase_, 'bTeam', _SR_COLTH_GETTER_['bTeam']).filter(function(t){ return !_srState.bTeamSearch || t.name.toLowerCase().indexOf(_srState.bTeamSearch.toLowerCase())!==-1; });
+      try {   // chẩn đoán lệch thẻ ↔ bảng Team (chỉ hiện khi lệch); lỗi ở đây KHÔNG được làm hỏng báo cáo
+        var _sumOf = function(a, k){ return (a || []).reduce(function(t, r){ return t + (Number(r && r[k]) || 0); }, 0); };
+        var _stTeam = (typeof _srMergeStoreIntoByTeam_ === 'function' && _srStoreForBOk_() && _srState.dataBStore) ? _srMergeStoreIntoByTeam_([], _srState.dataBStore).storeTotal : 0;
+        html += _srBTeamDiagHtml_({ kpiGiaTri: kpi_.giaTri, kpiOrders: kpi_.orders, teamSum: _sumOf(bTeamBase_, 'giaTri'), teamOrders: _sumOf(bTeamBase_, 'orders'),
+          pos: d.totalGiaTri, sumBySale: _sumOf(d.bySale, 'giaTri'), sumByTeam: _sumOf(d.byTeamSale, 'giaTri'), storeSale: bSaleMerged_.storeTotal, storeTeam: _stTeam,
+          chiaQuay: !!_srState.bChiaQuay, storeOk: !!_srStoreForBOk_(), hasStore: !!_srState.dataBStore, selCount: (_srState.bSale || []).length, byCreator: !!_srState.byCreator });
+      } catch (eDg) {}
       html += '<div class="dash-section-title" style="margin-top:18px">Theo Team Sale'+_srViewToggleHtml('bTeamView')+'</div>';
       html += '<input type="text" placeholder="🔍 Tìm nhanh theo tên team..." value="'+esc(_srState.bTeamSearch)+'" oninput="_srState.bTeamSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
       if (_srState.bTeamView === 'table'){
@@ -1694,34 +1831,29 @@ function _srRenderB(d){
   // Tỷ lệ chốt theo Sale — từng Page (chỉ gồm Page đã trích được ID từ "Nguồn đơn" và khớp PancakePageMap).
   if (d.saleCloseByPage && d.saleCloseByPage.pages && d.saleCloseByPage.pages.length){
     var scbpB_ = d.saleCloseByPage;
+    html += _srPageSummaryHtml_(scbpB_, bSaleCloseNote);   // bảng tóm tắt từng Page: TLC cả Page + TLC riêng PKD
     var scbpRowsB_ = scbpB_.rows.filter(function(r){ return !_srState.bSaleSearch || r.name.toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
     scbpRowsB_.sort(function(a,b){ return b.total.rate - a.total.rate; });
     html += '<div class="dash-section-title" style="margin-top:18px">Tỷ lệ chốt theo Sale — từng Page<span class="sr-sub"> (Số đơn Base ÷ Tổng tương tác Pancake'+bSaleCloseNote+')</span></div>';
+    html += _srRateLegendHtml_();
     html += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th>'+
       _srPageThHtml_(scbpB_)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
     if (!scbpRowsB_.length){
       html += '<tr><td colspan="'+(scbpB_.pages.length+2)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     } else {
-      scbpRowsB_.forEach(function(r){
-        html += '<tr><td>'+esc(r.name)+'</td>'+
-          scbpB_.pages.map(function(p){
-            var cell = r.perPage[p.kenhBan];
-            if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
-            return '<td class="r">'+cell.rate+'% <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
-          }).join('')+
-          '<td class="r"><b>'+r.total.rate+'%</b> <span style="color:var(--muted);font-size:10.5px">('+r.total.closed+'/'+r.total.held+')</span></td></tr>';
-      });
+      var scbpTB_ = _srPageTotals_(scbpB_);
+      scbpRowsB_.forEach(function(r){ html += _srSaleCloseRowHtml_(r, scbpB_, scbpTB_); });
     }
     html += '</tbody></table></div>';
   }
   if (_srIsAdmin()){
-  html += _srSecBanner_('6','🧾 Tổng kết theo Nguồn đơn','');
+  html += _srSecBanner_('6','🧾 Tổng kết theo Nguồn đơn','3 lớp: cả công ty · riêng Phòng KD · từng team nhỏ');
       // Theo Nguồn đơn — tương đương vị trí "Theo Kênh bán" của Báo cáo A, nay đã có "Tỷ lệ chốt"
       // đi kèm nhờ trích được ID Page từ cuối chuỗi "Nguồn đơn" (khớp PancakePageMap).
       _SR_COLTH_ROWSFN_['bNguon'] = function(){ return (_srState.dataB && _srState.dataB.byNguon) || []; };
       _SR_COLTH_GETTER_['bNguon'] = { name: function(r){ return r.name; } };
       var bNguonRows = _srApplyColFilters_(d.byNguon||[], 'bNguon', _SR_COLTH_GETTER_['bNguon']).filter(function(k){ return !_srState.bNguonSearch || k.name.toLowerCase().indexOf(_srState.bNguonSearch.toLowerCase())!==-1; });
-      var nguonHtmlB_ = '<div class="dash-section-title">Theo Nguồn đơn'+_srViewToggleHtml('bNguonView')+'</div>';
+      var nguonHtmlB_ = '<div class="dash-section-title">🏢 Nguồn đơn — cả công ty'+_srViewToggleHtml('bNguonView')+'</div>';
       nguonHtmlB_ += '<input type="text" placeholder="🔍 Tìm nhanh theo nguồn đơn..." value="'+esc(_srState.bNguonSearch)+'" oninput="_srState.bNguonSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
       if (_srState.bNguonView === 'table'){
         nguonHtmlB_ += '<table class="dash-table"><thead><tr>'+_srColTh_('bNguon','name','Nguồn đơn',_SR_COLTH_ROWSFN_['bNguon'],_SR_COLTH_GETTER_['bNguon'].name)+'<th class="r">Số đơn</th><th class="r"><b>Giá trị sau giảm giá</b></th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
@@ -1745,6 +1877,7 @@ function _srRenderB(d){
         '<div class="sr-col-lg">'+nguonHtmlB_+'</div>'+
         '<div class="sr-col-md">'+nguonCloseHtmlB_+'</div>'+
         '</div>';
+      html += _srNguonLayersHtml_(d, kdRows_, teams);   // lớp 2 + 3: riêng Phòng KD + từng team nhỏ (tính từ d.orders)
   
   html += _srSecBanner_('7','📦 Báo cáo sản phẩm','');
       // Báo cáo sản phẩm: mặc định top 10 bán chạy, ẩn cột Mã, 👁 cài đặt — xem khối BPRD-CFG phía trên (Duyên yêu cầu 2026-10-23).
@@ -2678,6 +2811,11 @@ function _pgBarHtml_(key, info, rerenderFn, unit, cols){
   return cols ? '<tr><td colspan="' + cols + '" style="padding:0">' + bar + '</td></tr>' : bar;
 }
 // Báo cáo D: phần nội dung tách riêng (HTML GIỮ NGUYÊN so với bản cũ) để vẽ qua khuôn uiReportFrame_ (js/76).
+// 4 ô thông tin nhập ở form "Thêm KH / Đơn mới" (Nguồn · Nhu cầu · Vị trí đeo · Vật phẩm quan tâm) cho bảng chi tiết Báo cáo D. Nhiều lựa chọn lưu ngăn ' | ' → hiện cách nhau dấu phẩy. Khách cũ chưa có → ô trống.
+function _srDLeadCellsHtml_(r){
+  var multi = function(v){ return String(v || '').split('|').map(function(x){ return x.trim(); }).filter(Boolean).join(', '); };
+  return '<td>' + esc(r && r.source || '') + '</td><td>' + esc(multi(r && r.nhuCau)) + '</td><td>' + esc(multi(r && r.viTriDeo)) + '</td><td>' + esc(multi(r && r.vatPham)) + '</td>';
+}
 function _srRenderD_(d){
   if (!d) return _srNoDataHtml_();
   var html = '<div class="kpi-grid" style="margin-bottom:16px"><div class="kpi-card"><div class="kpi-label">Số KH thêm mới (nguồn Chăm sóc)</div><div class="kpi-val">'+fmt(d.total||0)+'</div></div></div>';
@@ -2692,15 +2830,15 @@ function _srRenderD_(d){
     html += _srChartSvg(d.byCS||[], 'name', 'count', _srState.dCsView, false);
   }
   html += '<div class="dash-section-title" style="margin-top:16px">Chi tiết khách thêm mới</div>';
-  html += '<table class="dash-table"><thead><tr><th>SĐT</th><th>Tên khách</th><th>Ghi chú mới nhất</th><th>CS thêm</th><th>Ngày thêm</th></tr></thead><tbody>';
+  html += '<table class="dash-table"><thead><tr><th>SĐT</th><th>Tên khách</th><th>Ghi chú mới nhất</th><th>Nguồn</th><th>Nhu cầu</th><th>Vị trí đeo</th><th>Vật phẩm quan tâm</th><th>CS thêm</th><th>Ngày thêm</th></tr></thead><tbody>';
   var dKey_ = 'dRows|'+(d.total||0), dAll_ = d.rows||[], dShow_ = Math.min(dAll_.length, _moreRowsLimit_(dKey_));
   dAll_.slice(0, dShow_).forEach(function(r){
     var latestNote = r.note || '';
     try { var arr = JSON.parse(r.note||'[]'); if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || ''; } catch(eN){}
-    html += '<tr><td>'+_custLinkHtml_(r.phone, esc(r.phone))+'</td><td>'+_custLinkHtml_(r.phone, esc(r.name))+'</td><td>'+esc(latestNote)+'</td><td>'+esc(r.cs)+'</td><td>'+esc(String(r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>';
+    html += '<tr><td>'+_custLinkHtml_(r.phone, esc(r.phone))+'</td><td>'+_custLinkHtml_(r.phone, esc(r.name))+'</td><td>'+esc(latestNote)+'</td>'+_srDLeadCellsHtml_(r)+'<td>'+esc(r.cs)+'</td><td>'+esc(String(r.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>';
   });
-  if (!dAll_.length) html += '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>';
-  else html += _moreRowsBtn_(dKey_, dShow_, dAll_.length, 5, 'renderSalesReportTab');
+  if (!dAll_.length) html += '<tr><td colspan="9" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>';
+  else html += _moreRowsBtn_(dKey_, dShow_, dAll_.length, 9, 'renderSalesReportTab');
   html += '</tbody></table>';
   return html;
 }

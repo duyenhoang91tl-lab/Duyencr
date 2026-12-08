@@ -152,15 +152,8 @@ function exportSalesReportToSheet_(reportType, filters) {
     (data.byCS || []).forEach(function(x) { rows.push([x.name, x.count]); });
     rows.push([]);
     rows.push(['CHI TIẾT']);
-    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'CS thêm', 'Ngày thêm']);
-    (data.rows || []).forEach(function(r) {
-      var latestNote = r.note || '';
-      try {
-        var arr = JSON.parse(r.note || '[]');
-        if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || '';
-      } catch (eN) {}
-      rows.push([r.phone, r.name, latestNote, r.cs, r.createdAt]);
-    });
+    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'Nguồn', 'Nhu cầu', 'Vị trí đeo', 'Vật phẩm quan tâm', 'CS thêm', 'Ngày thêm']);
+    (data.rows || []).forEach(function(r) { rows.push(careLeadSheetRow_(r)); });
   } else if (reportType === 'G') {
     rows.push(['TỔNG QUAN (nguồn Pos — "dữ liệu đơn")']);
     rows.push(['Số đơn bị loại', data.totalOrders]);

@@ -880,6 +880,17 @@ function buildSalesReportC_(filters) {
 }
 
 // ── BAO CAO D: KH "Chăm sóc" thêm nhanh (sheet rieng, KHONG gop bao cao A/B/C) ──
+// 1 dong chi tiet Bao cao D khi xuat Sheet — CUNG thu tu cot voi bang tren web (js/11 _srRenderD_): SDT, Ten, Ghi chu moi nhat, Nguon, Nhu cau, Vi tri deo, Vat pham, CS them, Ngay them.
+// Nhu cau / vi tri deo / vat pham luu ngan ' | ' -> xuat cach nhau dau phay. Dong cu chua co 4 truong moi -> o rong.
+function careLeadSheetRow_(r) {
+  var latestNote = r.note || '';
+  try {
+    var arr = JSON.parse(r.note || '[]');
+    if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || '';
+  } catch (eN) {}
+  var multi = function(v) { return String(v || '').split('|').map(function(x) { return x.trim(); }).filter(function(x) { return x; }).join(', '); };
+  return [r.phone, r.name, latestNote, r.source || '', multi(r.nhuCau), multi(r.viTriDeo), multi(r.vatPham), r.cs, r.createdAt];
+}
 function buildCareLeadReport_(filters) {
   filters = filters || {};
   var csFilterArr = Array.isArray(filters.cs) ? filters.cs.filter(function(s){return s;})

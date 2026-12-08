@@ -6,7 +6,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pancake-content.js'), 'utf8');
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
-const help = ['_stripVNlocal_', 'isMyOpenTpl_', 'tplLines_', 'rankMsgTemplates_', 'renderMsgTemplateRows_'].map(n => fnSrc(psrc, n)).join('\n');
+const help = ['_stripVNlocal_', 'isMyOpenTpl_', 'tplLines_', 'tplText_', 'rankMsgTemplates_', 'renderMsgTemplateRows_'].map(n => fnSrc(psrc, n)).join('\n');
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TPLS = [
   { id: 'a1', title: 'Chao khach', content: 'Em chào chị Lan ạ\nChị có khỏe không?\n\n  Em tư vấn chị nhẫn nhé  ', product: 'Nhẫn', status: 'approved', createdBy: 'Admin' },

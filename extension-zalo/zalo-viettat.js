@@ -157,7 +157,7 @@
 
   function show(st) {
     ui(); state = st;
-    st.items = st.hits.flatMap((s) => s.options.map((o) => ({ text: o, abbr: s.abbr, nhom: s.nhom || '', images: Array.isArray(s.images) ? s.images : [] }))).slice(0, 8); st.idx = 0;
+    st.items = st.hits.flatMap((s) => s.options.map((o, oi) => ({ text: o, abbr: s.abbr, nhom: s.nhom || '', images: (Array.isArray(s.images) ? s.images : []).filter((im) => !im.opt || im.opt === oi + 1) }))).slice(0, 8); st.idx = 0;
     const head = '<div class="h"><span>' + (st.uses ? (st.name ? 'Khách: <b>' + esc(given(st.name)) + '</b> ' : 'Chưa thấy tên khách ') + '<a id="pk">✎ chọn tên</a>' : 'Viết tắt') +
       '</span><span>Tab · ↑↓ · Esc</span></div>';
     box.innerHTML = head + st.items.map((o, i) => '<div class="o' + (i ? '' : ' a') + '" data-i="' + i + '"><i>' + (i < 8 ? 'Alt+' + (i + 1) : '') + '</i><span>' + esc(resolve(o.text, st.name)) + '</span>' + (o.nhom ? '<em>' + esc(o.nhom.split('/').join(' › ')) + '</em>' : '') + (o.images.length ? '<b class="im">🖼 ' + o.images.length + '</b>' : '') + '</div>').join('');

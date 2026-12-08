@@ -127,6 +127,15 @@ const fill = o => Object.keys(o).forEach(k => run(`_dmSet(${JSON.stringify(k)}, 
   confirmAnswer = false; await run(`_dmForward("${ID4}")`); ok(posts.length === n3 && briefs()[3].status === 'Nháp', 'không xác nhận thì không chuyển');
   confirmAnswer = true; await run(`_dmForward("${ID4}")`); await tick(); await tick(); ok(briefs()[3].status === 'Chờ lên đơn', 'xác nhận thì chuyển');
 
+  // 10b) Admin chọn người nhận chuông (Duyên 6/12)
+  gas.setSetting_ = (k, v) => { settings[k] = v; };
+  as('hoa', 'cs'); tab.render(); await tick(); await tick(); ok(!/Người nhận chuông/.test(html()), 'người thường không thấy phần chọn người nhận');
+  as('duyen', 'admin'); tab.render(); await tick(); await tick();
+  ok(/Người nhận chuông đơn mẫu: <b>Minh<\/b>/.test(html()) && /Đổi người nhận/.test(html()), 'admin thấy người nhận hiện tại: ' + html().slice(0, 300));
+  run('_dmCfgOpen()'); run('_dmCfgAdd("lan")'); run('_dmCfgDel("minh")'); ok(/Lan ✕/.test(html()) && !/Minh ✕/.test(html()), 'thêm / bỏ người trong form');
+  await run('_dmCfgSave()'); await tick(); ok(settings.crmOrderEntryUsers === 'lan' && /Người nhận chuông đơn mẫu: <b>Lan<\/b>/.test(html()) && /Đã lưu người nhận/.test(html()), 'lưu: setting đổi + màn cập nhật: ' + settings.crmOrderEntryUsers);
+  settings.crmOrderEntryUsers = 'minh';
+
   // 11) Máy chủ báo lỗi (hết phiên) → hiện lỗi, không trắng màn
   tokenUser = null; run('_dm.data = null; _dm.form = null'); await run('_dmLoad()'); ok(/color:#dc2626/.test(html()), 'lỗi máy chủ hiện trên màn: ' + html().slice(-300));
   console.log('ALL CRM BRIEF UI TESTS PASSED');

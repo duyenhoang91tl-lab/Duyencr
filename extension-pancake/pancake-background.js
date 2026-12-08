@@ -1412,7 +1412,7 @@ async function _apprTokenField_() {
 async function handleSaveMessageTemplate(t) {
   return _postGas_({ action: "saveMessageTemplate", ...(await _apprTokenField_()), template: {
     id: t?.id || "", title: t?.title || "", content: t?.content || "", tags: t?.tags || "",
-    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || ""
+    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || "", ...(typeof t?.abbr === "string" ? { abbr: t.abbr } : {})
   } });
 }
 async function handleDeleteMessageTemplate(p) {
