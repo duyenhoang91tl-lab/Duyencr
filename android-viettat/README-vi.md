@@ -23,6 +23,13 @@ Bấm vào mục có nhãn **☁ CRM** → hộp mở ra cho xem ĐỦ nội dun
 ## ✍ Gõ dịch (từ bản 1.28)
 Tab thứ 3 ở thanh dưới (✍ **Gõ dịch**): gõ 1 câu (vd "trời hôm nay đẹp quá") → app tự nhận ngôn ngữ đang gõ và tự dịch sau khi ngừng gõ ~0,6 giây. Chọn ngôn ngữ đích ở dropdown **Dịch sang** (Anh, Trung, Nhật, Hàn, Nga, Tây Ban Nha, Pháp, Đức, Thái, Indonesia… ~20 ngôn ngữ; app nhớ lựa chọn lần trước). Bấm **📋 Sao chép** để chép kết quả rồi dán đâu tùy ý. Dịch trên máy bằng ML Kit: lần đầu mỗi cặp ngôn ngữ cần mạng để tải gói (~30MB), sau đó dùng offline. Test logic: `android-viettat/test/run-godich-test.sh` (cần kotlinc ≥ 1.9).
 
+## 🌐 Dịch màn hình + truyện tranh (từ bản 1.29)
+Menu ⋮ › **🌐 Dịch màn hình** → cấp quyền hiển thị trên ứng dụng khác + quay màn hình → hiện thanh nổi (kéo bằng ⠿). Hàng 1: **🌐 Dịch** (dịch màn hình hiện tại, chữ Việt đè lên chữ gốc) · **Ngôn ngữ** (Tự động/Anh/Nhật/Trung/Hàn/Nga/Tây Ban Nha — Nga chưa quét được) · **Xoá** · **✕ Tắt**.
+Hàng 2 (dành cho truyện tranh):
+- **📖 Truyện: Bật** — gom các dòng chữ thành từng **bong bóng thoại** rồi dịch cả câu (không dịch vụn từng dòng); chữ căn giữa trong ô bong bóng; truyện tiếng Anh viết HOA toàn bộ được hạ thành chữ thường trước khi dịch cho đúng nghĩa; manga chữ dọc đọc từ phải sang trái.
+- **🔄 Cuộn: Bật** — kéo cuộn (webtoon) thì bản dịch cũ tự xoá, **dừng cuộn ~0,5 giây là tự dịch lại**, không phải bấm Dịch mỗi lần. Ô trạng thái bên cạnh cho biết đang cuộn / đang dịch / đã dịch bao nhiêu khối. Nên bật cả 📖 Truyện + 🔄 Cuộn khi đọc truyện.
+Lần đầu mỗi ngôn ngữ cần mạng để tải gói dịch (~30MB). Giới hạn: bản dịch không trượt theo tay khi đang cuộn (xoá rồi dịch lại khi dừng); chữ dọc tuỳ ML Kit đọc được; màn hình có video/ảnh động sẽ khiến chế độ Cuộn dịch lại liên tục (tắt 🔄 khi đó). Kiểm thử phần gom bong bóng: `android-viettat/test/run-comic-test.sh`.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
