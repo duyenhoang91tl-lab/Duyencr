@@ -285,6 +285,10 @@ html.ui-pro .pro-qa:hover{background:var(--ui-brand-soft,var(--bg));border-color
    NGUYÊN NHÂN GỐC: bản fix 15/11 chỉ bọc trong @media (max-width:640px) nên cửa sổ rộng hơn (máy tính, cửa sổ thu nhỏ 641-900px, ngăn gắn cạnh chat Social) vẫn dùng luật cũ:
    #dp overflow:hidden + chỉ .dp-body cuộn, mà #dp-pro (nút, Mức quan tâm, Gợi ý, giai đoạn, KPI, Dòng thời gian) + .dp-tabs không co được → .dp-body còn ~43px, phần trên không cuộn.
    Đo Chromium 680px cao: .dp-body 43px, scrollTop không đổi. Nay luật cuộn cả #dp áp cho MỌI độ rộng (bỏ @media). */
+/* Duyên 5/12: chuông nhắc hẹn (fixed góc phải-dưới, z 550) che nút Gửi/dòng nhập của Trợ lý AI trên điện thoại → ẩn chuông + bảng nhắc khi Trợ lý AI đang mở (đóng AI là chuông hiện lại). */
+html.ui-pro:has(#pro-ai.open) .reminder-bell,
+html.ui-pro:has(#pro-ai.open) .reminder-panel{visibility:hidden;}
+
 @media all{
   html.ui-pro #dp{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   html.ui-pro #dp .dp-hdr{position:sticky;top:0;z-index:3;background:var(--surface)}
@@ -313,7 +317,3 @@ html.ui-pro .stats-row>.sc .sc-l{font-size:12px;align-self:start;white-space:now
   html.ui-pro .stats-row>.sc::before{width:34px;height:34px;font-size:16px;}
   html.ui-pro .stats-row>.sc .sc-n{font-size:22px;}
 }
-
-/* Duyên 5/12: chuông nhắc hẹn (fixed góc phải-dưới, z 550) che nút Gửi/dòng nhập của Trợ lý AI trên điện thoại → ẩn chuông + bảng nhắc khi Trợ lý AI đang mở (đóng AI là chuông hiện lại). */
-html.ui-pro:has(#pro-ai.open) .reminder-bell,
-html.ui-pro:has(#pro-ai.open) .reminder-panel{visibility:hidden;}

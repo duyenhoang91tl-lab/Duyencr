@@ -2,6 +2,8 @@
 // Test "1 DON POS NAM O NHIEU DONG trang tinh cua hang" (Duyen 2026-12-01: "tinh de chia doanh thu bao cao B va sale qua cua hang cung chuan").
 // NGUYEN NHAN GOC: moi dong tu chia 30% => cung 1 don Sale duoc cong 60% o Bao cao B/L, trong khi file ke toan chi ghi 30%.
 // Chay HAM THAT: Bao cao L (gas_v13.js) -> gop vao "Theo Sale" cua B (js/63) -> ghi tab "QUAY T11". Co mutation. Chay: node tools/test-store-chia-1-lan.js
+// Cố định giờ Việt Nam (như Apps Script của dự án): stub _vnYmd_ bên dưới đọc giờ MÁY, nên ở máy UTC (GitHub Actions/sandbox) đơn ngày 18 bị khoá thành ngày 17 và test đỏ oan.
+process.env.TZ = 'Asia/Ho_Chi_Minh';
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const SRC0 = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
 const WEB = fs.readFileSync(path.join(__dirname, '..', 'js', '63-fn-saleincome.js'), 'utf8');

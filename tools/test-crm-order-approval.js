@@ -104,6 +104,8 @@ as('boss'); r = post('crmOrderApprovers', { users: [] }); ok(r.ok && r.approvers
 ctx._bizRulesWriteDenied_ = () => ({ error: 'chi admin' });
 let dp = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'setSetting', token: 't', key: 'crmOrderApprovers', value: 'hoa' }) }, parameter: {} }));
 ok(/chi admin/.test(dp.error || "") && !settings.crmOrderApprovers, 'setSetting crmOrderApprovers bị chặn nếu không phải admin: ' + JSON.stringify(dp));
+dp = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'setSetting', token: 't', key: 'amisCfg', value: '{"nvDefault":"X"}' }) }, parameter: {} }));
+ok(/chi admin/.test(dp.error || "") && !settings.amisCfg, 'setSetting amisCfg (cấu hình xuất HĐ AMIS dùng chung) bị chặn nếu không phải admin: ' + JSON.stringify(dp));
 as('boss'); dp = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'crmOrderApprovers', token: 't', users: ['an'] }) }, parameter: {} }));
 ok(dp.ok && settings.crmOrderApprovers === 'an', 'doPost điều hướng crmOrderApprovers: ' + JSON.stringify(dp)); settings.crmOrderApprovers = '';
 dp = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'crmOrderForward', token: 't', orderId: B, handoff: { depts: ['kho'] } }) }, parameter: {} }));

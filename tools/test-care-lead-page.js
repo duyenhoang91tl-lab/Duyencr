@@ -50,7 +50,7 @@ ok(rows[1][5] === '', 'gui page rong ro rang => xoa');
 
 // 4) khach moi khong gui page => rong, khong loi
 ctx.addCareLead_({ phone: '0987654321', name: 'B', note: 'x', cs: 'hoa' });
-ok(rows[2][5] === '' && rows[2].length === 6, 'khach moi khong page => cot F rong');
+ok(rows[2][5] === '' && rows[2].length === 10 && rows[2].slice(6).every(function(x){return x === '';}), 'khach moi khong page => cot F rong');
 
 // 5) dong cu 5 cot (sheet tao truoc khi co cot page) doc khong loi
 rows.push(['0911111111', 'C', 'old', 'duyen', '2026-01-01']);

@@ -21,7 +21,7 @@ const NOTIFIED = [], CLEARED = [];
 Object.assign(ctx, { buildPriceCatalogFlat_: () => ({ ok: true, items: [] }), CacheService: { getScriptCache: () => ({ get: () => null, put: () => {} }) }, _tplNotifyPending_: (id, title, author) => { NOTIFIED.push({ id, title, author }); return 1; }, _tplNotifClear_: id => { CLEARED.push(id); } });
 vm.createContext(ctx);
 vm.runInContext('var _tplCatIdxMemo_ = null; var MSG_TPL_CAT_CACHE_KEY_ = "tplcat_v1";' + fn('_stripVN_') + fn('_tplFoldAcc_') + fn('_tplCatalogIndex_') + fn('_tplClassify_') + fn('_tplGroupList_'), ctx);
-vm.runInContext(consts + fn('_tplCaller_') + fn('_tplRowToObj_') + fn('_tplOwns_') + fn('readMessageTemplates_') + fn('saveMessageTemplate_') + fn('deleteMessageTemplate_') + fn('approveMessageTemplate_'), ctx);
+vm.runInContext(consts + fn('_tplCaller_') + fn('_tplParseExtra_') + fn('_tplSanitizeExtra_') + fn('_tplRowToObj_') + fn('_tplOwns_') + fn('readMessageTemplates_') + fn('saveMessageTemplate_') + fn('deleteMessageTemplate_') + fn('approveMessageTemplate_'), ctx);
 const H = vm.runInContext('MSG_TPL_HEADERS', ctx);
 const reset = () => { data = [H.slice()]; };
 const C = (t, ek, n) => ctx._tplCaller_(t, ek, n);

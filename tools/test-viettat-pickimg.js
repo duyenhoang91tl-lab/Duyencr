@@ -17,6 +17,6 @@ ok(opt && opt.room === 50, 'nut anh mo man chon, con nhan 50');
 opt.onDone([{ id: 'A'.repeat(20), name: 'a' }, { id: 'B'.repeat(20), name: 'b' }]);
 ok(cards()[1].querySelectorAll('.vt-o-thumbs img').length === 2 && cards()[0].querySelectorAll('.vt-o-thumbs img').length === 0, 'anh hien duoi the cuoi');
 w.vtRemoveImg(0); ok(cards()[1].querySelectorAll('.vt-o-thumbs img').length === 1, 'bo anh');
-w.vtAddOpt(); ok(cards()[2].querySelectorAll('.vt-o-thumbs img').length === 1 && cards()[1].querySelectorAll('.vt-o-thumbs img').length === 0, 'them the: anh xuong the cuoi');
+w.vtAddOpt(); ok(cards()[2].querySelectorAll('.vt-o-thumbs img').length === 0 && cards()[1].querySelectorAll('.vt-o-thumbs img').length === 1, 'them the: anh o lai the da them (gan rieng the do)');
 const stale = opt; w.vtOpenForm(); stale.onDone([{ id: 'C'.repeat(20), name: 'c' }]); ok(d.querySelectorAll('.vt-o-thumbs img').length === 0, 'doi muc: khong nhan anh cua muc cu');
 process.exit(bad ? 1 : 0);

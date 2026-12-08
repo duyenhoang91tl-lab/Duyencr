@@ -12,7 +12,7 @@ const consts = [
   line(/var VIETTAT_TPL_MAX = [^\n]*;/), line(/var VIETTAT_TPL_ONLY_ADMIN = [^\n]*;/), 'var SH_MSG_TPL="MessageTemplates",SH_USER="Users";'
 ].join('\n');
 const fns = ['_stripVN_', '_vtKey_', '_vtNhom_', '_vtImgsFromCell_', '_vtAudsFromCell_', '_vtSame_', '_vtRowToObj_', 'readVietTat_', '_vtAdminKeys_', '_vtTplImgId_', '_vtTplKeyword_', '_vtFromTemplates_',
-  '_tplRowToObj_', '_tplOwns_', '_tplCheckAbbr_', 'saveMessageTemplate_', 'setTemplateAbbr_'].map(fn).join('\n');
+  '_tplParseExtra_', '_tplSanitizeExtra_', '_tplRowToObj_', '_tplOwns_', '_tplCheckAbbr_', 'saveMessageTemplate_', 'setTemplateAbbr_'].map(fn).join('\n');
 // sheet gia theo ten (dung chung cho MessageTemplates va VietTat)
 const mk = (name) => { const s = { rows: [], hdr: name === 'VietTat' ? ['id'] : null };
   return { rows: s.rows,

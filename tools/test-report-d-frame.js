@@ -15,10 +15,14 @@ function mk(src, names, frame) {
 const text = h => h.replace(/<[^>]+>/g, '|').split('|').map(x => x.trim()).filter(Boolean);
 const D = { total: 3, byCS: [{ name: 'A', count: 2 }, { name: 'B', count: 1 }], rows: [{ phone: '0901', name: 'X', note: '[{"text":"ghi chú 1"}]', cs: 'A', createdAt: '2026-11-01T09:30:00' }, { phone: '0902', name: 'Y', note: 'tay', cs: 'B', createdAt: '2026-11-02T10:00:00' }] };
 for (const [nm, d, view, loading] of [['bảng', D, 'table', false], ['biểu đồ', D, 'bar', false], ['không dữ liệu', null, 'table', false], ['đang tải', D, 'table', true], ['rỗng', { total: 0, byCS: [], rows: [] }, 'table', false]]) {
-  const o = mk(old, ['renderSalesReportTabD_'], false), n = mk(cur, ['renderSalesReportTabD_', '_srRenderD_'], true), n0 = mk(cur, ['renderSalesReportTabD_', '_srRenderD_'], false);
+  const o = mk(old, ['renderSalesReportTabD_'], false), n = mk(cur, ['renderSalesReportTabD_', '_srRenderD_', '_srDLeadCellsHtml_'], true), n0 = mk(cur, ['renderSalesReportTabD_', '_srRenderD_', '_srDLeadCellsHtml_'], false);
   for (const c of [o, n, n0]) { c._srState.dataD = d; c._srState.dCsView = view; c._srState.loading = loading; }
   const a = { innerHTML: '' }, b = { innerHTML: '' }, b0 = { innerHTML: '' }; o.renderSalesReportTabD_(a); n.renderSalesReportTabD_(b); n0.renderSalesReportTabD_(b0);
-  t(a.innerHTML === b0.innerHTML, 'D "' + nm + '": thiếu js/76 → HTML y hệt bản cũ');
+  // 2026-12-06: Báo cáo D CHỦ Ý thêm 4 cột (Nguồn/Nhu cầu/Vị trí đeo/Vật phẩm quan tâm, commit cb22181c) nên "y hệt bản cũ" không còn đúng từng byte.
+  // Điều cần giữ: bản không-khuôn (thiếu js/76) giữ TRỌN mọi chữ/số của bản cũ, và phần chữ thêm ra CHỈ là 4 tiêu đề cột mới (dữ liệu mẫu chưa có 4 trường nên ô trống).
+  const oldT = text(a.innerHTML), newT = text(b0.innerHTML), NEW_COLS = ['Nguồn', 'Nhu cầu', 'Vị trí đeo', 'Vật phẩm quan tâm'];
+  const lost = oldT.filter(x => !newT.includes(x)), extra = newT.filter(x => !oldT.includes(x) && !NEW_COLS.includes(x));
+  t(!lost.length && !extra.length, 'D "' + nm + '": thiếu js/76 → giữ đủ chữ/số bản cũ, chỉ thêm 4 tiêu đề cột mới' + (lost.length ? ' — MẤT: ' + lost.join(' | ') : '') + (extra.length ? ' — THỪA: ' + extra.join(' | ') : ''));
   const miss = text(a.innerHTML).filter(x => !text(b.innerHTML).includes(x) && x !== 'Đang tải...');
   t(!miss.length, 'D "' + nm + '": qua khuôn đủ chữ/số bản cũ' + (miss.length ? ' — THIẾU: ' + miss.join(' | ') : ''));
 }

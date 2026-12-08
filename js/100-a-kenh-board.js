@@ -1,12 +1,12 @@
 // ════════════════════════════════════════════════════════════════════
 //  ĐƠN CÁC KÊNH — bước B2/8: tab "📦 Đơn các kênh" = bảng đơn theo giai đoạn kiểu Base "ĐƠN CÁC KÊNH 2025-2026".
-//  Bên TRÁI: danh sách kênh (có số đơn). Bên PHẢI: các cột giai đoạn (Tiếp nhận đơn → … → Hoàn thành | Thất bại), thẻ đơn kéo-thả (hoặc chọn "Chuyển ▾" trên điện thoại).
+//  Bên TRÁI: danh sách kênh (có số đơn). Bên PHẢI: các cột giai đoạn (Tiếp nhận đơn → … → Chờ chuyển hàng → Đã gửi hàng → Thành công | Thất bại), thẻ đơn kéo-thả (hoặc chọn "Chuyển ▾" trên điện thoại).
 //  Backend: GAS khối 36_CrmStage (gas_v13.js): GET kenhBoard, POST kenhMove. Đơn nằm sheet RIÊNG "Đơn Kênh" (không đụng Đơn CRM/kho/điểm). Server quyết quyền xem/chuyển.
 //  FILE NÀY CÒN LÀ NỀN DÙNG CHUNG cho B3–B6 (nạp trước chúng): _knTok, _knEsc, _knVnd, _knGet, _knPost, _knModal/_knModalClose, _knAgo, _knDmyHm, _knStageColor.
 //  Điểm nối sang các bước sau (có hàm thì gọi, chưa có thì báo "sẽ có ở bước…"): _knOpenCreate() (B3), _knOpenDetail(id) (B4). Sau khi B3/B4 đổi dữ liệu gọi _knLoad() để bảng tải lại.
 //  Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'kenhboard' trong js/29. Test: tools/test-kenh-board-ui.js
 // ════════════════════════════════════════════════════════════════════
-var _KN_STAGE_COLOR = { 'Tiếp nhận đơn':'#2563eb', 'Tạo đơn POS':'#0d9488', 'Phân loại đơn':'#7c3aed', 'Phòng sản xuất':'#ea580c', 'Kho thành phẩm':'#ca8a04', 'Đóng hàng':'#0284c7', 'Hoàn thành':'#16a34a', 'Thất bại':'#dc2626' };
+var _KN_STAGE_COLOR = { 'Tiếp nhận đơn':'#2563eb', 'Tạo đơn POS':'#0d9488', 'Phân loại đơn':'#7c3aed', 'Phòng sản xuất':'#ea580c', 'Kho thành phẩm':'#ca8a04', 'Đóng hàng':'#0284c7', 'Chờ chuyển hàng':'#0891b2', 'Đã gửi hàng':'#4f46e5', 'Thành công':'#16a34a', 'Hoàn thành':'#16a34a', 'Thất bại':'#dc2626' };
 var _kn = { from:'', to:'', q:'', kenh:'', data:null, loading:false, err:'', seq:0, msg:'', busy:false, dragId:'' };
 function _knTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _knEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
