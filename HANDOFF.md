@@ -3,7 +3,8 @@
 - NGUYÊN NHÂN GỐC (menu): ScreenTranslateService.showBar đặt cửa sổ nổi WRAP_CONTENT; khi bung menu hệ thống giữ bề ngang cũ của icon (126 px = đúng 48dp trong ảnh) nên các nút bị ép hẹp.
 - ✅ Bước 1 (file ScreenTranslateService.kt): cửa sổ có bề ngang CỐ ĐỊNH (icon 48dp, menu 200dp; đổi trong expand()/collapse()), nút menu MATCH_PARENT + 1 dòng + cắt "…". 
 - ✅ Bước 2 (file ScreenTranslateOverlay.kt): NGUYÊN NHÂN GỐC ô dịch hẹp: ô lấy đúng bề ngang chữ gốc (nhãn ngắn ¥20, 6G… chỉ ~30px) mà chữ Việt dài hơn nên xuống dòng từng ký tự. Nay nới ô ngang cho vừa TỪ DÀI NHẤT (tối đa 90% bề ngang màn hình, không tràn mép); nền ép alpha 255 để che hẳn chữ gốc.
-- ➡️ VIỆC KẾ TIẾP: xem workflow Build Android xanh → Duyên cài APK mới (nhớ tăng versionCode nếu cần cài đè) thử: bung menu, dịch trang Taobao. Nếu ô vẫn chồng nhau / chữ gốc còn lộ thì chụp lại gửi mình (có thể phải gộp ô chồng nhau).
+- ✅ Bước 3 (build.gradle.kts): versionCode 34 / 1.33 để cài đè được APK 1.32.
+- ➡️ VIỆC KẾ TIẾP: xem workflow Build Android xanh → Duyên cài APK 1.33 (Release viettat-latest) thử: bung menu, dịch trang Taobao. Nếu ô vẫn chồng nhau / chữ gốc còn lộ thì chụp lại gửi mình (có thể phải gộp ô chồng nhau).
 - ⚠️ Chưa biên dịch (không có Android SDK): xem workflow Build Android xanh rồi Duyên cài APK mới thử bung menu.
 
 ## 2026-12-08 (phiên Claude — BẢN CH PLAY: THÊM TAB ✍ GÕ DỊCH NHƯ BẢN CRM) — ĐANG LÀM, CHIA 5 BƯỚC
