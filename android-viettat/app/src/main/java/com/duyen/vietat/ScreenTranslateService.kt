@@ -196,6 +196,9 @@ class ScreenTranslateService : Service() {
         fun chip(t: String, click: (() -> Unit)?): TextView = TextView(this).apply {
             text = t; setTextColor(Color.WHITE); textSize = 15f
             setPadding(px(16), px(11), px(16), px(11))
+            // Một dòng, không tự xuống dòng từng ký tự khi cửa sổ hẹp; thừa thì cắt "…".
+            setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             if (click != null) setOnClickListener { click() }
         }
         val bubble = TextView(this).apply {
@@ -208,10 +211,13 @@ class ScreenTranslateService : Service() {
             orientation = LinearLayout.VERTICAL
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14 * d; setColor(Color.argb(235, 30, 30, 30)) }
             visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         row.addView(bubble); row.addView(menu)
-        val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+        // NGUYÊN NHÂN GỐC lỗi hiển thị menu (chữ "Dịch màn hình" rớt từng ký tự, cột hẹp 48dp): cửa sổ để WRAP_CONTENT nên khi
+        // bung menu hệ thống vẫn giữ bề ngang cũ của icon. Nay đặt bề ngang CỐ ĐỊNH: icon 48dp, bung menu 200dp (đổi trong expand/collapse).
+        val lp = WindowManager.LayoutParams(px(48), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or Gravity.START; lp.x = px(4); lp.y = px(160)
         var expanded = false
@@ -223,6 +229,7 @@ class ScreenTranslateService : Service() {
             if (!expanded) return
             selfChange()
             expanded = false; menu.visibility = View.GONE
+            lp.width = px(48)
             lp.x = restoreX; lp.y = restoreY; runCatching { wm.updateViewLayout(row, lp) }
             ui.removeCallbacks(idleFade); ui.postDelayed(idleFade, 3000)
         }
@@ -232,9 +239,10 @@ class ScreenTranslateService : Service() {
         fun expand() {
             selfChange()
             expanded = true; menu.visibility = View.VISIBLE
+            lp.width = menuW
             restoreX = lp.x; restoreY = lp.y
             // menu rộng/cao hơn icon: icon sát mép phải/dưới thì dịch sang trái/lên để menu không tràn màn hình.
-            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED)
+            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
             if (lp.x + menuW > scrW()) lp.x = (scrW() - menuW - px(8)).coerceAtLeast(0)
             val need = px(48) + menu.measuredHeight
             if (lp.y + need > scrH()) lp.y = (scrH() - need - px(8)).coerceAtLeast(0)

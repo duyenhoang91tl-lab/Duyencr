@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: MENU NỔI BỊ CHỮ RỚT TỪNG KÝ TỰ) — BƯỚC 1/2 XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
+- DUYÊN BÁO (kèm 3 ảnh chụp): menu "🌐 Dịch màn hình" hiện thành cột hẹp, chữ xuống dòng từng ký tự ("Dị/ch/m/à/n/h/ì/n/h"); ô dịch trên trang Taobao cũng bị hẹp/chồng chữ.
+- NGUYÊN NHÂN GỐC (menu): ScreenTranslateService.showBar đặt cửa sổ nổi WRAP_CONTENT; khi bung menu hệ thống giữ bề ngang cũ của icon (126 px = đúng 48dp trong ảnh) nên các nút bị ép hẹp.
+- ✅ Bước 1 (file ScreenTranslateService.kt): cửa sổ có bề ngang CỐ ĐỊNH (icon 48dp, menu 200dp; đổi trong expand()/collapse()), nút menu MATCH_PARENT + 1 dòng + cắt "…". 
+- ➡️ Bước 2: ScreenTranslateOverlay.kt — ô dịch hẹp (nhãn ngắn như ¥20, 6G…) không được xuống dòng từng ký tự; ép nền đặc 100% để che chữ gốc.
+- ⚠️ Chưa biên dịch (không có Android SDK): xem workflow Build Android xanh rồi Duyên cài APK mới thử bung menu.
+
 ## 2026-12-08 (phiên Claude — BẢN CH PLAY: THÊM TAB ✍ GÕ DỊCH NHƯ BẢN CRM) — ĐANG LÀM, CHIA 5 BƯỚC
 - DUYÊN YÊU CẦU: bản CH Play (`dành riêng viết tắt/android/`, applicationId com.duyen.vietatriengtu) cũng có "Gõ dịch" như bản CRM. Chỉ chép Gõ dịch (gõ câu → tự nhận ngôn ngữ → dịch → Sao chép), KHÔNG chép Dịch màn hình (cần quyền chụp màn hình/nút nổi, Play xét kỹ).
 - LƯU Ý THIẾT KẾ: ở bản Play thanh tab dưới CHỈ hiện khi đã nhập địa chỉ web CRM (mặc định chỉ có màn Viết tắt) → bước 4 phải cho thanh tab luôn hiện (Viết tắt · Gõ dịch, thêm Web khi đã kết nối) nếu không tab Gõ dịch sẽ không bao giờ thấy.
