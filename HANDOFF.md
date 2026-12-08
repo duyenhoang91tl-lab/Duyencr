@@ -1,3 +1,9 @@
+## 2026-12-09 (phiên Claude — DUYỆT MẪU HÀNG LOẠT + VIẾT TẮT AI CŨNG DÙNG) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
+- DUYÊN YÊU CẦU: (1) mục viết tắt trên CRM ai cũng dùng được; (2) admin duyệt mẫu: cho TÍCH CHỌN và duyệt 1 loạt, lọc mẫu chưa duyệt để duyệt 1 loạt.
+- HIỂU/ĐÃ KIỂM: "duyệt mẫu" = 📚 Quản lý mẫu (tab Zalo AI, js/20-loadaiexamples.js, action approveMessageTemplate — chỉ duyệt 1 mẫu/lần gọi GAS). Viết tắt trên server ĐÃ cho mọi tài khoản dùng + tạo mục RIÊNG; mục CHUNG chỉ admin/quản lý (MSG_TPL_APPROVER_ROLES_); tab Zalo AI (chứa Viết tắt) do admin gán quyền xem menu ở "🔑 Tài khoản".
+- ✅ Bước 1 (GAS gas_v13.js + gas/*.gs): action `approveMessageTemplates` (ids[], decision approve|reject, reason) → `approveMessageTemplates_`: đọc sheet 1 lần, ghi từng dòng, id lạ vào `missing`, tối đa 300, chỉ admin/quản lý. Test `tools/test-msgtpl-bulk-approve-gas.js` (9 ca, đã mutation bỏ kiểm tra quyền). split-gas --check khớp 100%. Chờ workflow deploy-gas xanh.
+- ⏭ Bước 2: UI Quản lý mẫu (js/20-loadaiexamples.js): ô tích từng mẫu + "Chọn tất cả đang lọc" + nút "✅ Duyệt đã chọn" / "❌ Từ chối đã chọn" (chỉ người duyệt thấy); lọc "Chờ duyệt" sẵn có. Bước 3: hỏi Duyên rõ ý "ai cũng dùng được".
+
 ## 2026-12-09 (phiên Claude — PANCAKE AI (CHROME): ẢNH THÊM Ở CRM KHÔNG HIỆN KHI GÕ VIẾT TẮT) — BƯỚC 1 XONG, push main
 - DUYÊN: app đang dùng là extension Pancake AI trên Chrome (không phải app Android như phiên trước tưởng) — thêm ảnh vào mẫu viết tắt ở CRM nhưng gõ viết tắt không ra ảnh.
 - NGUYÊN NHÂN GỐC (khả dĩ nhất, đã đọc code): `extension-pancake/pancake-viettat.js` giữ bản danh sách viết tắt trong chrome.storage.local và chỉ nạp lại khi bản cũ > STALE_MS = 5 PHÚT, và chỉ kiểm tra lúc mở trang / quay lại tab → vừa thêm ảnh ở CRM xong gõ ngay thì vẫn dùng bản CŨ (chưa có `images`, không có nhãn 🖼 N, không dán ảnh).

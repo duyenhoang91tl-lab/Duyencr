@@ -9188,6 +9188,7 @@ function doPostCore_(e) {
     if (action === 'saveMessageTemplate')   return saveMessageTemplate_(data.template || data, _tplCaller_(data.token, data.ek, (data.template || data).createdBy));
     if (action === 'deleteMessageTemplate') return deleteMessageTemplate_(data.id, _tplCaller_(data.token, data.ek, data.createdBy));
     if (action === 'approveMessageTemplate') return approveMessageTemplate_(data.id, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));
+    if (action === 'approveMessageTemplates') return approveMessageTemplates_(data.ids, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));   // duyet / tu choi HANG LOAT (chi admin / quan ly)
     if (action === 'setTemplateAbbr')       return setTemplateAbbr_(data.id, data.abbr, _tplCaller_(data.token, data.ek, data.by));   // doi RIENG viet tat cua mau tin (tab Viet tat trong CRM)
     if (action === 'saveVietTat')           return saveVietTat_(data.snippet || data, _tplCaller_(data.token, data.ek, data.by));
     if (action === 'vietTatPropose')        return vietTatPropose_(data, _tplCaller_(data.token, data.ek, data.by));   // gửi đề xuất sửa/thêm mục chung → báo admin duyệt
@@ -16470,6 +16471,28 @@ function approveMessageTemplate_(id, decision, reason, caller) {
     return jsonOut_({ ok: true, id: String(id), status: st });
   }
   return jsonOut_({ error: 'Khong tim thay mau tin' });
+}
+// DUYET / TU CHOI HANG LOAT (2026-12-09, Duyen: "admin duyet mau viet tat thi cho tich chon va duyet 1 loat, loc mau chua duyet de duyet 1 loat").
+// NGUYEN NHAN GOC: chi co approveMessageTemplate_ (1 mau / 1 lan goi GAS, ~1-2 giay) nen duyet 30 mau phai bam 30 lan va cho 30 lan.
+// Nay 1 lan goi: doc sheet MOT lan, ghi tung dong theo id; id khong co thi bao 'missing' (khong dung ca lo). Quyen y het ban 1 mau (admin / quan ly).
+function approveMessageTemplates_(ids, decision, reason, caller) {
+  if (!caller || !caller.priv) return jsonOut_({ error: 'Chi admin / quan ly moi duoc duyet mau tin.', code: 'FORBIDDEN' });
+  decision = String(decision || '').toLowerCase();
+  if (decision !== 'approve' && decision !== 'reject') return jsonOut_({ error: 'decision phai la approve hoac reject' });
+  var seen = {}, list = [];
+  (Array.isArray(ids) ? ids : []).forEach(function (x) { x = String(x == null ? '' : x).trim(); if (x && !seen[x]) { seen[x] = 1; list.push(x); } });
+  if (!list.length) return jsonOut_({ error: 'Chua chon mau nao' });
+  if (list.length > 300) return jsonOut_({ error: 'Moi lan toi da 300 mau' });
+  var sh = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS), vals = sh.getDataRange().getValues(), rowOf = {};
+  for (var i = 1; i < vals.length; i++) rowOf[String(vals[i][0])] = i + 1;
+  var st = decision === 'approve' ? 'approved' : 'rejected', now = new Date(), why = decision === 'reject' ? String(reason || '').trim().slice(0, 300) : '', done = [], missing = [];
+  list.forEach(function (id) {
+    if (!rowOf[id]) { missing.push(id); return; }
+    sh.getRange(rowOf[id], 10, 1, 4).setValues([[st, caller.name, now, why]]);
+    done.push(id);
+  });
+  done.forEach(function (id) { _tplNotifClear_(id); });
+  return jsonOut_({ ok: true, status: st, done: done.length, ids: done, missing: missing });
 }
 // ═══════════════════════════════════════════════════════════════
 //  VIET TAT (go tat / tu khoa -> chen noi dung) — them 2026-10-25, Duyen yeu cau tich hop app "Viet Tat" (Chrome + Android) vao Pancake AI + CRM.
