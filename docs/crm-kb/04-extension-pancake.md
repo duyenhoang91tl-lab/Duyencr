@@ -58,3 +58,10 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - Lưới nút công cụ 2 cột (`#pk-menu-chips`, `.pk-chip`, badge số đếm) thay ô chọn mục; `<select id="pk-menu-sel">` giữ nguyên trong DOM (ẩn) làm nguồn dữ liệu — mọi code gán `.value` / nghe `change` vẫn chạy. Test: `tools/test-pancake-chips.js`.
 - Header hiện `· v<version>` (đọc từ manifest) để biết trình duyệt đang chạy bản nào.
 - Bước 3 (.7): thẻ khách (`.pk-ai-cust-card` viền gradient trên, tên/SĐT/chip/nhãn), khối gợi ý AI (`.pk-ai-suggestion-item`), nút lưu mẫu và giỏ hàng cùng bảng màu. Chưa nhìn bằng mắt trên Pancake thật.
+
+## ⌨️ Gõ `\` + viết tắt → bảng xem trước giống Pancake (2026-12-08, Duyên yêu cầu; bản ext 2026.12.08.1)
+- Trong ô chat gõ `\` + viết tắt (vd `\vang`) → hiện BẢNG giống danh sách "Mẫu trả lời nhanh" của Pancake: **STT · Ký tự tắt · Chủ đề** (thư mục cuối, có màu) **· Tin nhắn** (ảnh nhỏ + "+N", nội dung 1 dòng, "(+k nội dung)" nếu mục có nhiều nội dung). Rê chuột / ↑↓ → khung đen bên trái hiện ĐỦ nội dung (mọi nội dung của mục).
+- Khớp (`bsMatch`): trùng hệt viết tắt → bắt đầu bằng → từ khoá bắt đầu bằng → chứa trong viết tắt; gõ riêng `\` = hiện tất cả (vẽ tối đa 60 dòng, dưới có "còn N mục nữa — gõ thêm để lọc"). Hỗ trợ `\ch Thanh Huyền` (viết tắt + tên khách, mục dùng `{tên}`).
+- **Tab** hoặc bấm dòng = chèn THAY chữ `\viết-tắt` (mục 1 nội dung: chèn chữ + dán ảnh kèm; mục NHIỀU nội dung: mở màn chọn lớn để chọn từng nội dung/hình). **Alt+1…8** chọn nhanh dòng 1–8, **↑↓** đổi dòng, **Esc** đóng. KHÔNG bắt Enter (Enter là gửi tin trên Pancake). Cách gõ cũ (không có `\`) giữ nguyên.
+- Chỉ chạy khi nút `⌨ Gõ tắt` đang BẬT (mặc định tắt). Ảnh nhỏ lấy từ `drive.google.com/thumbnail` — nếu Pancake chặn tải ảnh ngoài thì ô ảnh tự ẩn, chữ vẫn hiện.
+- Test: `NODE_PATH=<jsdom> node tools/test-viettat-ext.js` (31 ca mới cho `\`, đã thử phá thử). **Zalo AI CHƯA có** (xem HANDOFF: script sinh `derive-zalo-viettat.js` hỏng sẵn từ trước).
