@@ -849,6 +849,13 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             <button class="btn sm primary" id="mt-f-save-btn" onclick="saveMsgTemplateUI()">Lưu mẫu</button>
           </div>
         </div>
+        <div id="mt-bulk" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;font-size:12px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mt-bulk-all" onchange="mtBulkAll(this.checked)"> <span id="mt-bulk-allt">Chọn tất cả mẫu chưa duyệt đang hiện</span></label>
+          <span id="mt-bulk-n" style="color:var(--muted)"></span>
+          <button type="button" id="mt-bulk-ok" class="btn sm primary" onclick="mtBulkDo('approve')">✅ Duyệt đã chọn</button>
+          <button type="button" id="mt-bulk-no" class="btn sm" onclick="mtBulkDo('reject')">❌ Từ chối đã chọn</button>
+          <button type="button" class="btn sm" onclick="mtShowPending()" title="Lọc chỉ các mẫu đang chờ duyệt">⏳ Chỉ xem chờ duyệt</button>
+        </div>
         <div id="mt-list" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
 
@@ -1424,7 +1431,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/19-opentiertooltip.js?v=20261126a"></script>
 
-<script src="js/20-loadaiexamples.js?v=20261115f"></script>
+<script src="js/20-loadaiexamples.js?v=20261209a"></script>
 
 <!-- ═══ BROADCAST COMPOSE MODAL (Gửi tin hàng loạt qua Zalo AI extension) ═══ -->
 <div id="bc-compose-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">

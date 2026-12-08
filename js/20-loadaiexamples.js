@@ -268,6 +268,36 @@ var _MT_STATUS = {
   pending: '<span class="zi-chip" style="background:#fef3c7;color:#92400e">⏳ Chờ duyệt</span>',
   rejected: '<span class="zi-chip" style="background:#fee2e2;color:#991b1b">❌ Bị từ chối</span>'
 };
+// ── DUYỆT HÀNG LOẠT (2026-12-09): tích chọn mẫu chưa duyệt (lọc "Chờ duyệt" cho nhanh) → ✅ Duyệt / ❌ Từ chối cả lô bằng 1 lần gọi GAS (action approveMessageTemplates).
+var _mtSel = {};       // id → 1: mẫu đang được tích (giữ khi đổi bộ lọc / tìm kiếm)
+var _mtVisIds = [];    // id mẫu CHƯA duyệt đang hiện theo bộ lọc hiện tại (để "Chọn tất cả")
+function _mtBulkRefresh() {
+  var bar = document.getElementById('mt-bulk'); if (!bar) return;
+  var n = Object.keys(_mtSel).length;
+  bar.style.display = (_msgTplCanApprove && (_mtVisIds.length || n)) ? 'flex' : 'none';
+  var all = document.getElementById('mt-bulk-all'); if (all) all.checked = _mtVisIds.length > 0 && _mtVisIds.every(function (id) { return _mtSel[id]; });
+  var allt = document.getElementById('mt-bulk-allt'); if (allt) allt.textContent = 'Chọn tất cả ' + _mtVisIds.length + ' mẫu chưa duyệt đang hiện';
+  var nt = document.getElementById('mt-bulk-n'); if (nt) nt.textContent = n ? 'Đã chọn ' + n + ' mẫu' : 'Chưa chọn mẫu nào';
+  ['mt-bulk-ok', 'mt-bulk-no'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = !n; });
+}
+function mtBulkSel(id, on) { if (on) _mtSel[id] = 1; else delete _mtSel[id]; _mtBulkRefresh(); }
+function mtBulkAll(on) { _mtVisIds.forEach(function (id) { if (on) _mtSel[id] = 1; else delete _mtSel[id]; }); renderMsgTemplateList(); }
+async function mtBulkDo(decision) {
+  var ids = Object.keys(_mtSel); if (!ids.length) return;
+  var reason = '';
+  if (decision === 'reject') { reason = prompt('Lý do từ chối ' + ids.length + ' mẫu (nhân viên sẽ thấy để sửa lại):', ''); if (reason === null) return; }
+  else if (typeof uiConfirm === 'function' && !(await uiConfirm('Duyệt ' + ids.length + ' mẫu đã chọn? Nhân viên dùng được ngay.'))) return;
+  var d;
+  try {
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'approveMessageTemplates', ids: ids, decision: decision, reason: reason }) });
+    d = await r.json();
+    if (d && d.error) { alert('Lỗi: ' + d.error); return; }
+  } catch (e) { alert('Lỗi kết nối, thử lại.'); return; }
+  (d.ids || []).forEach(function (id) { delete _mtSel[id]; });
+  (d.missing || []).forEach(function (id) { delete _mtSel[id]; });
+  if (typeof toast === 'function') toast((decision === 'approve' ? '✓ Đã duyệt ' : '✓ Đã từ chối ') + (d.done || 0) + ' mẫu' + ((d.missing || []).length ? ' · ' + d.missing.length + ' mẫu không còn tồn tại' : ''));
+  loadMsgTemplates(true);  // bust cache
+}
 function renderMsgTemplateList() {
   var listEl = document.getElementById('mt-list');
   if (!listEl || !document.getElementById('mt-search')) return;
@@ -280,6 +310,10 @@ function renderMsgTemplateList() {
     return !stF || t.status === stF;
   });
   var items = q ? tplSearch(base, q, '') : base;
+  // bỏ tích mẫu đã duyệt / không còn trong danh sách; ghi lại mẫu chưa duyệt đang hiện cho "Chọn tất cả"
+  Object.keys(_mtSel).forEach(function (id) { var t0 = _msgTemplates.filter(function (x) { return x.id === id; })[0]; if (!t0 || t0.status === 'approved') delete _mtSel[id]; });
+  _mtVisIds = _msgTplCanApprove ? items.filter(function (t) { return t.status !== 'approved'; }).map(function (t) { return t.id; }) : [];
+  _mtBulkRefresh();
   if (!items.length) {
     listEl.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_msgTemplates.length ? 'Không có mẫu phù hợp bộ lọc.' : 'Chưa có mẫu nào — bấm "+ Thêm mẫu" để tạo mẫu đầu tiên.') + '</div>';
     return;
@@ -296,7 +330,7 @@ function renderMsgTemplateList() {
       (t.status === 'rejected' && t.rejectReason ? '<div style="font-size:11px;color:#991b1b;margin-top:2px">Lý do từ chối: ' + esc(t.rejectReason) + ' — sửa lại rồi lưu để gửi duyệt lại.</div>' : '');
     return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;flex-wrap:wrap">' +
-        '<div style="font-weight:700;font-size:13px;flex:1 1 200px;min-width:0;overflow-wrap:anywhere">' + esc(t.title) + ' ' + (_MT_STATUS[t.status] || '') + '</div>' +
+        '<div style="font-weight:700;font-size:13px;flex:1 1 200px;min-width:0;overflow-wrap:anywhere">' + (_msgTplCanApprove && t.status !== 'approved' ? '<input type="checkbox" class="mt-sel" style="margin-right:6px;vertical-align:middle;width:16px;height:16px" data-id="' + esc(t.id) + '"' + (_mtSel[t.id] ? ' checked' : '') + ' onchange="mtBulkSel(this.dataset.id,this.checked)" title="Tích để duyệt / từ chối hàng loạt">' : '') + esc(t.title) + ' ' + (_MT_STATUS[t.status] || '') + '</div>' +
         '<div style="display:flex;gap:4px;flex:0 1 auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end">' + acts + '</div>' +
       '</div>' +
       '<div style="font-size:12px;color:var(--text);white-space:pre-wrap;margin-bottom:6px">' + esc(t.content) + '</div>' +
