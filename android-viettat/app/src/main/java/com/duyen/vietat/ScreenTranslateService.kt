@@ -49,6 +49,11 @@ import java.util.concurrent.Executors
  * Luồng: nút nổi [Dịch] → ẩn nút + bản dịch cũ → lấy khung hình mới nhất (MediaProjection) → OCR theo từng loại chữ
  * → (Latin) nhận diện Anh/Tây Ban Nha → ML Kit Translate → ScreenTranslateOverlay vẽ đè.
  * ⚠ Tiếng Nga: ML Kit chưa có OCR chữ Cyrillic → chọn "Nga" sẽ báo chưa hỗ trợ quét (dịch Nga cần OCR khác).
+ *
+ * TRUYỆN TRANH (📖 Truyện): đọc theo DÒNG rồi gom thành BONG BÓNG bằng [ComicBubbles] → dịch cả câu, vẽ kiểu bong bóng.
+ * TỰ DỊCH KHI CUỘN (🔄 Cuộn): mỗi khung hình lấy ~960 điểm mẫu so với khung gốc; lệch > 5% = đang cuộn → xoá bản dịch cũ ngay
+ * (bản dịch dán theo toạ độ màn hình nên khi cuộn sẽ lệch), màn hình đứng yên ~0,5 s thì tự dịch lại. Những thay đổi do CHÍNH app gây ra
+ * (ẩn/hiện nút, vẽ bản dịch) được bỏ qua 0,7 s ([selfChange]) để không tự kích hoạt vòng lặp.
  */
 class ScreenTranslateService : Service() {
     companion object {
@@ -78,6 +83,18 @@ class ScreenTranslateService : Service() {
     private var overlay: ScreenTranslateOverlay? = null
     private var langBtn: TextView? = null
     private var langIdx = 0
+    private var comicOn = false
+    private var scrollOn = false
+    private var comicBtn: TextView? = null
+    private var scrollBtn: TextView? = null
+    private var statusTv: TextView? = null
+    // Phát hiện cuộn (chỉ đụng tới trên luồng chính — listener ImageReader chạy trên [ui]).
+    private var baseSig: IntArray? = null
+    private var ignoreUntil = 0L
+    @Volatile private var lastMoveAt = 0L
+    private var lastAutoAt = 0L
+    private var dirty = false
+    private val cache = HashMap<String, String>()   // (ngôn ngữ|câu) → bản dịch; chỉ dùng trên luồng worker
     @Volatile private var latest: Bitmap? = null
     @Volatile private var lastFrameAt = 0L
     @Volatile private var busy = false
@@ -137,8 +154,10 @@ class ScreenTranslateService : Service() {
             val img = try { rd.acquireLatestImage() } catch (e: Exception) { null } ?: return@setOnImageAvailableListener
             try {
                 val now = System.currentTimeMillis()
-                if (now - lastFrameAt < 150) return@setOnImageAvailableListener   // giảm tải khi màn hình đang chuyển động
                 val p = img.planes[0]
+                if (scrollOn) trackMotion(now, p.buffer, p.rowStride, p.pixelStride)
+                if (now - lastFrameAt < 150) return@setOnImageAvailableListener   // giảm tải khi màn hình đang chuyển động
+                if (scrollOn && now - lastMoveAt < 400) { latest = null; return@setOnImageAvailableListener }   // đang cuộn: khỏi dựng ảnh (nặng), không dùng ảnh cũ
                 val rowPad = p.rowStride - p.pixelStride * sw
                 val full = Bitmap.createBitmap(sw + rowPad / p.pixelStride, sh, Bitmap.Config.ARGB_8888)
                 full.copyPixelsFromBuffer(p.buffer)
@@ -169,17 +188,24 @@ class ScreenTranslateService : Service() {
             setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
             if (click != null) setOnClickListener { click() }
         }
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.argb(220, 30, 30, 30))
-        }
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val handle = chip("⠿", null)
-        row.addView(handle)
-        row.addView(chip("🌐 Dịch") { translateNow() })
+        row1.addView(handle)
+        row1.addView(chip("🌐 Dịch") { translateNow() })
         langBtn = chip(langLabel()) { langIdx = (langIdx + 1) % LANGS.size; langBtn?.text = langLabel() }
-        row.addView(langBtn)
-        row.addView(chip("Xoá") { overlay?.setItems(emptyList()) })
-        row.addView(chip("✕ Tắt") { stopSelf() })
+        row1.addView(langBtn)
+        row1.addView(chip("Xoá") { selfChange(); overlay?.setItems(emptyList()) })
+        row1.addView(chip("✕ Tắt") { stopSelf() })
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        comicBtn = chip(comicLabel()) { comicOn = !comicOn; comicBtn?.text = comicLabel() }
+        scrollBtn = chip(scrollLabel()) { toggleScroll() }
+        statusTv = chip("Sẵn sàng", null).apply { textSize = 12f; setTextColor(Color.LTGRAY) }
+        row2.addView(comicBtn); row2.addView(scrollBtn); row2.addView(statusTv)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.argb(220, 30, 30, 30))
+            addView(row1); addView(row2)
+        }
         val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or Gravity.START; lp.x = (8 * d).toInt(); lp.y = (120 * d).toInt()
@@ -199,28 +225,108 @@ class ScreenTranslateService : Service() {
 
     private fun toast(t: String) = ui.post { Toast.makeText(this, t, Toast.LENGTH_LONG).show() }
 
-    private fun translateNow() {
+    private fun comicLabel() = "📖 Truyện: " + (if (comicOn) "Bật" else "Tắt")
+    private fun scrollLabel() = "🔄 Cuộn: " + (if (scrollOn) "Bật" else "Tắt")
+    private fun setStatus(t: String) { if (statusTv?.text?.toString() != t) statusTv?.text = t }
+
+    /** Đánh dấu: sắp có thay đổi màn hình do CHÍNH app gây ra (ẩn/hiện nút, vẽ/xoá bản dịch) → bỏ qua khi dò cuộn trong 0,7 s. */
+    private fun selfChange() { ignoreUntil = System.currentTimeMillis() + 700; baseSig = null }
+
+    private fun toggleScroll() {
+        scrollOn = !scrollOn
+        scrollBtn?.text = scrollLabel()
+        ui.removeCallbacks(ticker)
+        baseSig = null
+        if (scrollOn) {
+            dirty = true; lastMoveAt = 0L; lastAutoAt = 0L
+            setStatus("Tự dịch khi cuộn")
+            ui.post(ticker)
+        } else setStatus("Sẵn sàng")
+    }
+
+    /** Vòng kiểm tra 250 ms: màn hình đã đứng yên ≥ 0,5 s sau khi cuộn (và cách lần dịch tự động trước ≥ 1,2 s) → dịch lại. */
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!scrollOn) return
+            val now = System.currentTimeMillis()
+            if (dirty && !busy && now >= ignoreUntil && now - lastMoveAt >= 500 && now - lastAutoAt >= 1200) {
+                dirty = false
+                translateNow(true)
+            }
+            ui.postDelayed(this, 250)
+        }
+    }
+
+    /** 24×40 điểm mẫu (kênh xanh lá) của khung hình. */
+    private fun signature(buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int): IntArray {
+        val cols = 24; val rows = 40
+        val out = IntArray(cols * rows)
+        val lim = buf.limit()
+        for (j in 0 until rows) {
+            val y = (j * 2 + 1) * sh / (rows * 2)
+            for (i in 0 until cols) {
+                val x = (i * 2 + 1) * sw / (cols * 2)
+                val idx = y * rowStride + x * pixelStride + 1
+                out[j * cols + i] = if (idx in 0 until lim) buf.get(idx).toInt() and 0xFF else 0
+            }
+        }
+        return out
+    }
+
+    /** So với khung "gốc" (chụp sau lần vẽ gần nhất): lệch > 5% số điểm = đang cuộn. So với gốc (không phải khung liền trước) nên cuộn chậm cũng dồn đủ để bắt được. */
+    private fun trackMotion(now: Long, buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int) {
+        if (now < ignoreUntil) return
+        val sig = signature(buf, rowStride, pixelStride)
+        val base = baseSig
+        if (base == null) { baseSig = sig; return }
+        var n = 0
+        for (i in sig.indices) if (Math.abs(sig[i] - base[i]) > 24) n++
+        if (n > sig.size * 0.05f) {
+            lastMoveAt = now; dirty = true
+            if (overlay?.isEmpty() == false) { overlay?.setItems(emptyList()); selfChange() }   // bản dịch cũ đã lệch → xoá ngay
+            setStatus("Đang cuộn…")
+        }
+    }
+
+    private fun translateNow(auto: Boolean = false) {
         if (busy) return
         val mode = LANGS[langIdx].first
         if (mode == "ru") { toast("Tiếng Nga: ML Kit chưa có OCR chữ Cyrillic nên chưa quét được. Hãy chọn Tự động/Anh/Nhật/Trung/Hàn/Tây Ban Nha."); return }
         busy = true
+        val startedAt = System.currentTimeMillis()
+        if (auto) lastAutoAt = startedAt
+        selfChange()
         overlay?.setItems(emptyList())           // overlay cũ cũng bị chụp → xoá trước
         bar?.visibility = View.INVISIBLE
         latest = null
+        if (auto) setStatus("Đang dịch…")
         ui.postDelayed({
             val bmp = latest
             bar?.visibility = View.VISIBLE
-            if (bmp == null) { busy = false; toast("Chưa chụp được màn hình, thử bấm lại"); return@postDelayed }
-            toast("Đang dịch…")
+            selfChange()
+            if (bmp == null) {
+                busy = false
+                if (auto) { dirty = true; setStatus("Thử lại…") } else toast("Chưa chụp được màn hình, thử bấm lại")
+                return@postDelayed
+            }
+            if (!auto) toast("Đang dịch…")
             worker.execute {
                 try {
                     val items = process(bmp, mode)
-                    ui.post { overlay?.setItems(items); if (items.isEmpty()) toast("Không thấy chữ cần dịch") }
+                    ui.post {
+                        if (scrollOn && lastMoveAt > startedAt) { dirty = true; setStatus("Đang cuộn…") }   // vừa cuộn tiếp khi đang dịch → bỏ kết quả cũ, dịch lại
+                        else {
+                            overlay?.setItems(items); selfChange()
+                            if (auto) setStatus(if (items.isEmpty()) "Không thấy chữ" else "Đã dịch ${items.size} khối")
+                            else if (items.isEmpty()) toast("Không thấy chữ cần dịch")
+                        }
+                    }
                 } catch (e: Exception) {
+                    if (auto) ui.post { dirty = true; setStatus("Lỗi dịch") }
                     toast("Lỗi dịch: " + (e.message ?: e.javaClass.simpleName) + " (lần đầu cần mạng để tải gói dịch ~30MB/ngôn ngữ)")
                 } finally { busy = false }
             }
-        }, 450)
+        }, if (auto) 350L else 450L)
     }
 
     private fun recognizer(kind: String): TextRecognizer = recognizers.getOrPut(kind) {
@@ -239,6 +345,7 @@ class ScreenTranslateService : Service() {
     private class Raw(val rect: Rect, val text: String, val lines: Int, val src: String)
 
     private fun process(bmp: Bitmap, mode: String): List<ScreenTranslateOverlay.Item> {
+        if (comicOn) return processComic(bmp, mode)
         val kinds = when (mode) { "auto" -> listOf("zh", "ja", "ko", "latin"); "en", "es" -> listOf("latin"); else -> listOf(mode) }
         val img = InputImage.fromBitmap(bmp, 0)
         val raws = ArrayList<Raw>()
@@ -273,6 +380,69 @@ class ScreenTranslateService : Service() {
         return out
     }
 
+    /**
+     * Chế độ TRUYỆN: OCR theo DÒNG → gom thành bong bóng ([ComicBubbles]) → dịch cả câu (có cache) → vẽ kiểu bong bóng.
+     * Chữ Latin ở chế độ Tự động: nhận diện ngôn ngữ trên CẢ bong bóng (dài hơn → chính xác hơn từng dòng); không nhận ra ("und") coi là Anh
+     * vì truyện tranh hay có câu ngắn như "HAHA!", "NO!"; Việt/Pháp/… bỏ qua.
+     */
+    private fun processComic(bmp: Bitmap, mode: String): List<ScreenTranslateOverlay.Item> {
+        val kinds = when (mode) { "auto" -> listOf("zh", "ja", "ko", "latin"); "en", "es" -> listOf("latin"); else -> listOf(mode) }
+        val img = InputImage.fromBitmap(bmp, 0)
+        val lines = ArrayList<ComicBubbles.Line>()
+        for (k in kinds) {
+            val res = Tasks.await(recognizer(k).process(img))
+            for (b in res.textBlocks) for (ln in b.lines) {
+                val r = ln.boundingBox ?: continue
+                val t = ln.text.trim()
+                if (t.none { it.isLetter() }) continue
+                val src: String = when (k) {
+                    "zh" -> if (hasKana(t) || hasHangul(t) || !hasHan(t)) continue else "zh"
+                    "ja" -> if (mode == "auto" && !hasKana(t)) continue else "ja"
+                    "ko" -> if (mode == "auto" && !hasHangul(t)) continue else "ko"
+                    else -> if (mode == "en" || mode == "es") mode else "latin?"
+                }
+                if (lines.any { overlapRatio(Rect(it.l, it.t, it.r, it.b), r) > 0.5f }) continue   // bộ nhận diện khác đã đọc dòng này
+                lines.add(ComicBubbles.Line(r.left, r.top, r.right, r.bottom, t, src))
+            }
+        }
+        val out = ArrayList<ScreenTranslateOverlay.Item>()
+        for (g in ComicBubbles.group(lines)) {
+            val text = g.text
+            if (text.isBlank()) continue
+            val src = if (g.src == "latin?") identifyLatinComic(text) ?: continue else g.src
+            val key = "$src|$text"
+            val vi = cache[key] ?: Tasks.await(translator(src).translate(text)).also { if (cache.size > 500) cache.clear(); cache[key] = it }
+            if (vi.isBlank()) continue
+            val rect = Rect(g.l, g.t, g.r, g.b)
+            val bg = sampleRing(bmp, rect)
+            val lum = (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg))
+            // Số dòng tiếng Việt ước tính (để chọn cỡ chữ đầu): chữ ngang = số dòng gốc; chữ dọc = chiều cao ÷ bề rộng 1 cột.
+            val nLines = if (g.vertical) Math.round(rect.height().toFloat() / (rect.width().toFloat() / g.lines.size).coerceAtLeast(1f)).coerceAtLeast(1) else g.lines.size
+            out.add(ScreenTranslateOverlay.Item(rect, vi, bg, if (lum > 140) Color.BLACK else Color.WHITE, nLines, true))
+        }
+        return out
+    }
+
+    private fun identifyLatinComic(t: String): String? {
+        val code = try { Tasks.await(LanguageIdentification.getClient().identifyLanguage(t)) } catch (e: Exception) { "und" }
+        return when (code) { "en", "es" -> code; "und" -> "en"; else -> null }
+    }
+
+    /** Màu nền bong bóng = trung vị từng kênh của 16 điểm trên vòng viền ngay NGOÀI khối chữ (vùng trắng của bong bóng, không dính nét chữ). */
+    private fun sampleRing(bmp: Bitmap, r: Rect): Int {
+        val m = 4
+        val l = r.left - m; val rr = r.right + m; val t = r.top - m; val b = r.bottom + m
+        val xs = intArrayOf(l, (l + rr) / 2, rr, l, rr, l, (l + rr) / 2, rr, (l + 3 * rr) / 4, (3 * l + rr) / 4, (l + 3 * rr) / 4, (3 * l + rr) / 4, l, rr, l, rr)
+        val ys = intArrayOf(t, t, t, (t + b) / 2, (t + b) / 2, b, b, b, t, t, b, b, (t + 3 * b) / 4, (t + 3 * b) / 4, (3 * t + b) / 4, (3 * t + b) / 4)
+        val rs = IntArray(16); val gs = IntArray(16); val bs = IntArray(16)
+        for (i in 0 until 16) {
+            val c = bmp.getPixel(xs[i].coerceIn(0, bmp.width - 1), ys[i].coerceIn(0, bmp.height - 1))
+            rs[i] = Color.red(c); gs[i] = Color.green(c); bs[i] = Color.blue(c)
+        }
+        rs.sort(); gs.sort(); bs.sort()
+        return Color.rgb(rs[8], gs[8], bs[8])
+    }
+
     /** Chữ Latin: chỉ dịch khi là tiếng Anh hoặc Tây Ban Nha (tiếng Việt đã đọc được nên bỏ qua). */
     private fun identifyLatin(t: String): String? {
         val code = try { Tasks.await(LanguageIdentification.getClient().identifyLanguage(t)) } catch (e: Exception) { "und" }
@@ -301,6 +471,8 @@ class ScreenTranslateService : Service() {
 
     override fun onDestroy() {
         running = false
+        scrollOn = false
+        ui.removeCallbacks(ticker)
         runCatching { bar?.let { wm.removeView(it) } }
         runCatching { overlay?.let { wm.removeView(it) } }
         runCatching { vdisplay?.release() }
