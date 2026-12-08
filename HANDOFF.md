@@ -1,3 +1,13 @@
+## 2026-12-06 (phiên Claude — CÁCH CHẠY ĐỦ BỘ TEST + KẾT QUẢ: 660 TEST XANH) — CHỈ GHI CHÚ, KHÔNG ĐỔI CODE
+- KẾT QUẢ (sau khi gộp main 06/12, repo sạch): với ĐÚNG môi trường dưới đây, **toàn bộ 660 file `tools/test-*.js` xanh**, `tools/check-health.js` 0 lỗi/0 cảnh báo (180 thẻ js/css), `build-dist.js` OK (JS+CSS 4316 KB → 2925 KB), `test-dist-hash` xanh, `test-dist-equivalence` xanh (5293 biến/hàm toàn cục gốc = dist, thiếu 0, thừa 0). Những test "đỏ" mình gặp ở sandbox trước đó phần lớn là LỖI MÔI TRƯỜNG, không phải lỗi code: múi giờ UTC (test-store-chia-1-lan), thiếu jsdom (41+ test), chưa build dist (2 test). Thật sự là lỗi code chỉ có 3 cái đã sửa (test-dp-mobile-scroll, test-dark-theme, test-report-l-frame) + các cái phiên khác sửa kịp.
+- 🧪 **CÔNG THỨC (chạy được trong sandbox Claude, ~5 phút):**
+  1. `mkdir -p /tmp/jsd && cd /tmp/jsd && npm install --no-save jsdom@24 terser@5 clean-css@5` — **MỘT LỆNH DUY NHẤT** (cài từng cái riêng với `--no-save` sẽ XOÁ cái đã cài trước, mình dính 1 lần). Cài NGOÀI repo nên không làm bẩn `package.json`.
+  2. `cd <repo> && export NODE_PATH=/tmp/jsd/node_modules TZ=Asia/Ho_Chi_Minh` — **bắt buộc đúng múi giờ VN** (test mô phỏng GAS ở giờ VN).
+  3. `node tools/check-health.js && node tools/test-budget.js && node tools/build-dist.js` (`dist/` nằm trong .gitignore).
+  4. `for t in tools/test-*.js; do timeout 90 node $t >/tmp/o.txt 2>&1 || echo "DO $t"; done` (không dùng 1 lệnh quá 300 s: tách làm 2–3 lượt).
+- ⚠️ NGÂN SÁCH (06/12): CSS 347.458/350.000 byte (còn ~2,5 KB), JS xem `node tools/test-budget.js` — thêm CSS/JS nhớ rút bớt hoặc nâng trần có lý do ở HANDOFF.
+- ➡️ **VIỆC KẾ TIẾP:** không (ghi chú). Nếu test nào đỏ ở máy Duyên/CI mà xanh theo công thức này → lỗi môi trường.
+
 ## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: ICON NỔI MƯỢT HƠN) — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
 - DUYÊN YÊU CẦU: tiếp tục xử lý cho tác vụ dịch mượt mà.
 - NGUYÊN NHÂN GỐC các điểm vướng của icon 1.30: (1) menu bung nằm đè ra ngoài mép dưới/phải khi icon đặt thấp/sát mép; (2) icon nằm yên luôn đậm, che nội dung đang đọc; (3) vị trí hít mép dùng `sw/sh` đặt 1 lần lúc bật nên sai khi xoay ngang/dọc; (4) menu hiện cái rụp.
