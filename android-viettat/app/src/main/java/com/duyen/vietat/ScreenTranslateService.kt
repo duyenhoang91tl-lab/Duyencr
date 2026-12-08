@@ -266,9 +266,9 @@ class ScreenTranslateService : Service() {
             val src = if (raw.src == "zh" || raw.src == "ja") raw.text.replace("\n", "") else raw.text.replace("\n", " ")
             val vi = Tasks.await(tr.translate(src))
             if (vi.isBlank()) continue
-            val bg = sampleBg(bmp, raw.rect)
-            val lum = (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg))
-            out.add(ScreenTranslateOverlay.Item(raw.rect, vi, bg, if (lum > 140) Color.BLACK else Color.WHITE, raw.lines))
+            // Nền ĐẬM + đặc, chữ trắng (TranslateColors) — không còn chọn chữ đen/trắng theo độ sáng ảnh nên luôn tương phản cao.
+            val bg = TranslateColors.darkBg(sampleBg(bmp, raw.rect))
+            out.add(ScreenTranslateOverlay.Item(raw.rect, vi, bg, TranslateColors.FG, raw.lines))
         }
         return out
     }

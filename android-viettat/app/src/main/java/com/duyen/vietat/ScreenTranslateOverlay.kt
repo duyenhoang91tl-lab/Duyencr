@@ -66,7 +66,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         getLocationOnScreen(loc)
         canvas.save()
         canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật
-        val pad = 2f * density
+        val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
         val box = RectF()
         for (l in laid) {
             val r = l.item.rect
