@@ -4,7 +4,8 @@
 - ✅ Bước 1: khung Gradle (settings, build gốc, app/build.gradle.kts, gradle.properties, .gitignore). AGP 8.9.1 / compileSdk 36 như app Play.
 - ✅ Bước 2: TranslateColors.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
 - ✅ Bước 3: ComicBubbles.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
-- ➡️ Bước 4–9: ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow → README.
+- ✅ Bước 4: ScreenTranslateOverlay.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
+- ➡️ Bước 5–9: ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow → README.
 - ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
 
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
