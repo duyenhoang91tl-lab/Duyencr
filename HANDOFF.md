@@ -1,3 +1,11 @@
+## 2026-12-08 (phiên Claude — VIẾT TẮT: TAB "GÕ DỊCH" gõ câu → dịch như Google + nút Sao chép) — CODE XONG, CHƯA BUILD ĐƯỢC TRONG PHIÊN
+- DUYÊN YÊU CẦU: trong app Viết tắt thêm ô tên "Gõ dịch": gõ 1 câu, chọn ngôn ngữ đích bằng dropdown (mặc định nhớ lần chọn trước, đổi được), dịch ra như Google, có nút copy kết quả.
+- XONG: tab thứ 3 ✍ Gõ dịch ở thanh dưới (MainActivity.Root). GoDich.kt (giao diện: dropdown ~21 ngôn ngữ, ô gõ nhiều dòng, tự dịch sau 600 ms ngừng gõ, nhận ngôn ngữ nguồn bằng ML Kit language-id, thẻ kết quả chọn-copy được + nút 📋 Sao chép) + GoDichLogic.kt (logic thuần: danh sách ngôn ngữ, ánh xạ mã nhận diện, trùng ngôn ngữ đích → giữ nguyên, cắt 5000 ký tự không vỡ emoji). Dùng lại thư viện ML Kit translate/language-id đã có → KHÔNG đổi dependency. versionCode 29 / 1.28 (trùng đúng số mà BƯỚC 4 Truyện tranh định đặt — khi làm bước 4 chỉ cần giữ nguyên số này).
+- Test JVM: `android-viettat/test/run-godich-test.sh` (18 ca xanh; phá thử 3 chỗ — bỏ nhánh trùng ngôn ngữ, bỏ cắt "zh-Latn"→"zh", bỏ bảo vệ emoji — đều bị bắt).
+- ⚠️ Môi trường phiên không có Android SDK → GoDich.kt (Compose + ML Kit) CHƯA biên dịch; PHẢI xem workflow Build Android xanh rồi test máy thật (lần đầu mỗi cặp ngôn ngữ cần mạng tải gói ~30MB).
+- GIỚI HẠN: dịch trên máy nên chất lượng thấp hơn Google Dịch online một chút; chỉ nhận nguồn tự động (chưa có ô chọn ngôn ngữ nguồn/nút hoán đổi); chữ Nga dịch được (Nga chỉ chưa có OCR ở Dịch màn hình).
+- ➡️ VIỆC KẾ TIẾP: xem workflow build-android xanh; Duyên cài APK 1.28 thử tab ✍; nếu muốn thêm: chọn ngôn ngữ nguồn thủ công, nút hoán đổi, lịch sử dịch, đọc to kết quả. Việc Truyện tranh còn BƯỚC 2 Overlay, 3 Service, 4 README (xem mục bên dưới).
+
 ## 2026-12-08 (phiên Claude — APP ANDROID VIẾT TẮT: LỚP DỊCH NỔI NỀN ĐẬM + TƯƠNG PHẢN CAO) — XONG code; CẦN CÀI LẠI APK
 - DUYÊN (ảnh Taobao dịch Trung→Việt): chữ dịch nằm trên ô nền nhạt/pastel, chữ Trung gốc còn lộ, rất khó đọc → muốn nền đậm + tương phản cao.
 - NGUYÊN NHÂN GỐC: `ScreenTranslateService.kt` lấy nền = trung bình 4 điểm màu ảnh chụp rồi chọn chữ đen/trắng theo ngưỡng sáng 140 → trên ảnh sáng/pastel/tông trung bình chữ và nền cùng tông (tương phản thấp), khối nền còn nhỏ hơn chữ gốc nên chữ Trung lộ ra.
@@ -11,7 +19,8 @@
 - THIẾT KẾ: (1) ComicBubbles.kt gom DÒNG chữ OCR thành bong bóng theo hình học (ngang + cột dọc manga đọc phải→trái, không trộn ngôn ngữ/cỡ chữ lệch) để dịch cả câu thay vì từng khối vụn; (2) Overlay vẽ kiểu bong bóng (căn giữa, ô bo tròn, nền lấy từ viền bong bóng); (3) Service: nút 📖 Truyện + 🔄 Cuộn — phát hiện cuộn bằng so mẫu điểm ảnh giữa các khung → xoá bản dịch cũ ngay → khi màn hình đứng yên ~0,5 s thì tự dịch lại; cache bản dịch theo (ngôn ngữ, câu).
 - ⚠️ Môi trường không có Android SDK → Overlay/Service chưa biên dịch được trong phiên; PHẢI xem workflow Build Android xanh rồi test máy thật. ComicBubbles.kt thuần Kotlin nên có test JVM: `android-viettat/test/run-comic-test.sh` (cần kotlinc 1.9; tải từ github.com/JetBrains/kotlin/releases).
 - BƯỚC 1 XONG: ComicBubbles.kt + test/ComicBubblesTest.kt + test/run-comic-test.sh (17 ca xanh; phá thử MAX_GAP / MIN_OVERLAP / MAX_SIZE_RATIO đều bị test bắt).
-- ➡️ BƯỚC 2: ScreenTranslateOverlay.kt (Item thêm cờ comic, mặc định false); BƯỚC 3: ScreenTranslateService.kt (📖 Truyện, 🔄 Cuộn); BƯỚC 4: versionCode 29/1.28 + README-vi.md.
+- BƯỚC 2 XONG: ScreenTranslateOverlay.kt — Item thêm cờ comic (mặc định false → nơi gọi cũ không đổi): chữ căn giữa, ô rộng +15% bo 10dp, mọc đều quanh tâm bong bóng.
+- ➡️ BƯỚC 3: ScreenTranslateService.kt (📖 Truyện, 🔄 Cuộn); BƯỚC 4: versionCode 29/1.28 + README-vi.md.
 - GIỚI HẠN ĐÃ BIẾT: chữ dọc manga phụ thuộc ML Kit có đọc được cột dọc hay không (Nhật/Trung có hỗ trợ một phần); bản dịch KHÔNG trượt theo tay khi cuộn mà xoá rồi dịch lại sau khi dừng (trượt theo cần dò độ dời khung hình — để sau nếu Duyên muốn); chữ Nga vẫn chưa có OCR.
 
 ## 2026-12-08 (phiên Claude — VIẾT TẮT: DỊCH MÀN HÌNH 6 NGÔN NGỮ, BƯỚC 3+4) — CODE XONG, CHƯA BUILD ĐƯỢC TRONG PHIÊN

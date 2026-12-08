@@ -15,13 +15,21 @@ import android.view.View
  * ô nền lấy màu từ chính ảnh chụp (che chữ gốc) + chữ Việt co cỡ cho vừa ô.
  * Toạ độ trong [Item.rect] là toạ độ ẢNH CHỤP (= toạ độ màn hình thật, gồm cả thanh trạng thái);
  * khi vẽ, view tự bù vị trí của chính nó trên màn hình nên không lệch dù cửa sổ có bị chừa thanh trạng thái hay tai thỏ.
+ *
+ * Kiểu BONG BÓNG truyện tranh ([Item.comic] = true): chữ căn GIỮA cả ngang lẫn dọc trong ô, ô rộng hơn chữ gốc ~15% và bo tròn
+ * hơn (tiếng Việt dài hơn nên cần chỗ), ô mọc đều lên/xuống quanh tâm bong bóng thay vì chỉ tràn xuống dưới — để che kín chữ gốc
+ * mà không lệch ra ngoài khung thoại.
  */
 class ScreenTranslateOverlay(context: Context) : View(context) {
 
-    /** Một khối chữ đã dịch. [lines] = số dòng của khối chữ gốc (để ước cỡ chữ ban đầu). */
-    class Item(val rect: Rect, val text: String, val bg: Int, val fg: Int, val lines: Int)
+    /**
+     * Một khối chữ đã dịch. [lines] = số dòng của khối chữ gốc (để ước cỡ chữ ban đầu).
+     * [comic] mặc định false → vẽ như cũ (nơi gọi cũ không đổi hành vi).
+     */
+    class Item(val rect: Rect, val text: String, val bg: Int, val fg: Int, val lines: Int, val comic: Boolean = false)
 
-    private class Laid(val item: Item, val layout: StaticLayout, val height: Int)
+    /** [box] = ô nền (toạ độ màn hình thật); chữ vẽ tại ([tx], [ty]) — đã gồm phần căn giữa của kiểu bong bóng. */
+    private class Laid(val item: Item, val layout: StaticLayout, val box: RectF, val tx: Float, val ty: Float)
 
     private val laid = ArrayList<Laid>()
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -31,31 +39,48 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     /** Thay toàn bộ nội dung bản dịch rồi vẽ lại. Truyền danh sách rỗng để xoá. */
     fun setItems(items: List<Item>) {
         laid.clear()
+        val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
+        val minSize = 9f * density
         for (it in items) {
-            val w = it.rect.width().coerceAtLeast(1)
             val h = it.rect.height().coerceAtLeast(1)
-            val minSize = 9f * density
-            var size = (h.toFloat() / it.lines.coerceAtLeast(1)) * 0.8f
-            if (size < minSize) size = minSize
-            var layout = build(it, w, size)
-            // Tiếng Việt dài hơn tiếng Trung → thu nhỏ dần cho vừa chiều cao khối gốc, nhưng không nhỏ hơn 9sp.
-            while (layout.height > h && size > minSize) {
-                size = (size * 0.92f).coerceAtLeast(minSize)
-                layout = build(it, w, size)
+            if (it.comic) {
+                val w = (it.rect.width() * 1.15f).toInt().coerceAtLeast(1)
+                var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.85f).coerceAtLeast(minSize)
+                var layout = build(it, w, size, Layout.Alignment.ALIGN_CENTER)
+                while (layout.height > h && size > minSize) {
+                    size = (size * 0.92f).coerceAtLeast(minSize)
+                    layout = build(it, w, size, Layout.Alignment.ALIGN_CENTER)
+                }
+                val boxH = maxOf(h, layout.height)
+                val left = it.rect.exactCenterX() - w / 2f
+                val top = it.rect.exactCenterY() - boxH / 2f
+                laid.add(Laid(it, layout, RectF(left - pad, top - pad, left + w + pad, top + boxH + pad),
+                    left, top + (boxH - layout.height) / 2f))
+            } else {
+                val w = it.rect.width().coerceAtLeast(1)
+                var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.8f).coerceAtLeast(minSize)
+                var layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL)
+                // Tiếng Việt dài hơn tiếng Trung → thu nhỏ dần cho vừa chiều cao khối gốc, nhưng không nhỏ hơn 9sp.
+                while (layout.height > h && size > minSize) {
+                    size = (size * 0.92f).coerceAtLeast(minSize)
+                    layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL)
+                }
+                val r = it.rect
+                laid.add(Laid(it, layout, RectF(r.left - pad, r.top - pad, r.right + pad, r.top + maxOf(h, layout.height) + pad),
+                    r.left.toFloat(), r.top.toFloat()))
             }
-            laid.add(Laid(it, layout, maxOf(h, layout.height)))
         }
         invalidate()
     }
 
     fun isEmpty() = laid.isEmpty()
 
-    private fun build(it: Item, width: Int, size: Float): StaticLayout {
+    private fun build(it: Item, width: Int, size: Float, align: Layout.Alignment): StaticLayout {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
         tp.color = it.fg
         tp.textSize = size
         return StaticLayout.Builder.obtain(it.text, 0, it.text.length, tp, width)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setAlignment(align)
             .setIncludePad(false)
             .build()
     }
@@ -66,15 +91,12 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         getLocationOnScreen(loc)
         canvas.save()
         canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật
-        val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
-        val box = RectF()
         for (l in laid) {
-            val r = l.item.rect
-            box.set(r.left - pad, r.top - pad, r.right + pad, r.top + l.height + pad)
+            val radius = (if (l.item.comic) 10f else 3f) * density
             bgPaint.color = l.item.bg
-            canvas.drawRoundRect(box, 3f * density, 3f * density, bgPaint)
+            canvas.drawRoundRect(l.box, radius, radius, bgPaint)
             canvas.save()
-            canvas.translate(r.left.toFloat(), r.top.toFloat())
+            canvas.translate(l.tx, l.ty)
             l.layout.draw(canvas)
             canvas.restore()
         }
