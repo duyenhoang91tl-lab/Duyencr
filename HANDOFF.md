@@ -1,3 +1,8 @@
+## 2026-12-08 (phiên Claude — RÀ TEST LẦN 3: TOÀN BỘ XANH) — chỉ đổi tools/, không đổi web/GAS/Android
+- Chạy lại toàn bộ tools/test-*.js (sau build-dist): KHÔNG còn test đỏ ổn định. `test-demo-scope` đã xanh (phiên khác sửa); `test-store-chia-1-lan` xanh (cố định TZ Việt Nam); `test-srb-filter-menu`, `test-report-d-frame`, `test-kt-recon-ui` xanh. Chỉ lẻ tẻ: test-dist-equivalence (cần chạy `node tools/build-dist.js` trước) và test-team-filter (cảnh báo tải font Google khi mạng sandbox chặn, không phải lỗi).
+- Sửa `tools/test-viettat-translate-contrast.js`: phiên khác (dịch truyện tranh) dùng lại `TranslateColors.contrast()` ở chế độ bong bóng (giữ nền trắng gốc, chọn chữ đen/trắng theo tương phản WCAG) nên test cũ cấm nhầm `Color.BLACK else`; nay chỉ cấm ngưỡng sáng 140 và đòi bong bóng chọn chữ bằng contrast(). Mutation bắt được.
+- VIỆC TỒN: Duyên cài APK 1.30 thử dịch (xem mục trên); chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không; tách file JS ít dùng (ngân sách gzip sát trần).
+
 ## 2026-12-08 (phiên Claude — XÁC NHẬN BUILD ANDROID XANH + APK 1.30 ĐÃ LÊN RELEASE) — chỉ ghi nhận, không đổi code
 - Các mục ở dưới ghi "CHƯA build/biên dịch được trong phiên" (dịch truyện tranh 4 bước, nút nổi thu nhỏ thành icon, tab ✍ Gõ dịch, nền đậm + tương phản cao) đã được KIỂM TRA qua API GitHub Actions: workflow "Build Android VietTat" XANH ở MỌI commit từ 12-07T18:02 UTC đến commit Android mới nhất 9a62b991 (build cd9beb7, 12-08T02:15 UTC). Release `viettat-latest` đăng 02:16 UTC, tệp VietTat.apk, versionName 1.30 / versionCode 31.
 - Deploy web Cloudflare + GAS ở HEAD (3815351) cũng XANH.

@@ -20,6 +20,8 @@ for(let r=0;r<=255;r+=15)for(let g=0;g<=255;g+=15)for(let b=0;b<=255;b+=15){
 assert(worst>=12,'tuong phan kem nhat '+worst.toFixed(1)+':1 o mau '+wc+' (can >= 12:1)');
 // Service dùng nền đậm + chữ trắng, không còn chọn đen/trắng theo ngưỡng sáng 140
 assert(/TranslateColors\.darkBg\(sampleBg\(bmp, raw\.rect\)\)/.test(svc)&&/TranslateColors\.FG/.test(svc),'Service phai dung TranslateColors');
-assert(!/lum > 140/.test(svc)&&!/Color\.BLACK else/.test(svc),'khong con nguong sang 140');
+assert(!/lum > 140/.test(svc),'khong con nguong sang 140');
+// Chế độ bong bóng truyện tranh (phiên khác thêm): giữ nền gốc nhưng chọn chữ đen/trắng theo TỶ LỆ TƯƠNG PHẢN WCAG của TranslateColors, không theo ngưỡng sáng
+assert(/TranslateColors\.contrast\(bg, Color\.BLACK\) >= TranslateColors\.contrast\(bg, Color\.WHITE\)/.test(svc),'bong bong: chon chu theo contrast()');
 assert(/val pad = 3f \* density/.test(ovl),'o rong 3dp');
 console.log('TAT CA QUA (tuong phan kem nhat '+worst.toFixed(1)+':1, DARK_PERCENT='+P+')');
