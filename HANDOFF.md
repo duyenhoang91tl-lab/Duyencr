@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CHO CH PLAY) — ĐANG LÀM, CHIA 9 BƯỚC
+- DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
+- THIẾT KẾ: chép ScreenTranslateService/Overlay/ComicBubbles/TranslateColors từ `android-viettat/` (đã gồm bản sửa 1.33: menu 200dp, ô hẹp, nền đặc). Không Compose, không trợ năng, không micro, không FileProvider. Quyền: SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(+MEDIA_PROJECTION), POST_NOTIFICATIONS, INTERNET (chỉ để tải gói ngôn ngữ). Màn hình chính phải có LỜI GIẢI THÍCH RÕ trước khi xin quyền chụp màn hình (Play yêu cầu prominent disclosure).
+- ✅ Bước 1: khung Gradle (settings, build gốc, app/build.gradle.kts, gradle.properties, .gitignore). AGP 8.9.1 / compileSdk 36 như app Play.
+- ➡️ Bước 2–9: TranslateColors.kt → ComicBubbles.kt → ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow build-android-dichmanhinh.yml → README + Data safety/chính sách riêng tư.
+- ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
+
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
 - DUYÊN YÊU CẦU: sửa lỗi hiển thị dịch màn hình ở cả hai phiên bản (app CRM `android-viettat/` và bản CH Play `dành riêng viết tắt/android/`).
 - KẾT QUẢ KIỂM TRA: bản CH Play KHÔNG có ScreenTranslateService/ScreenTranslateOverlay/MediaProjection (chỉ có ExpanderService + Gõ dịch) → lỗi menu 48dp và ô hẹp KHÔNG tồn tại ở đó, không có gì để sửa. Bản CRM đã sửa ở 1.33 (commit 56381da2, c625b98, bedde2e).
