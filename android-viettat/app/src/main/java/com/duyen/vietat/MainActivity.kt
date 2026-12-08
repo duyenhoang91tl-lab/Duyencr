@@ -179,6 +179,10 @@ fun App(crm: CrmWeb) {
                     }
                 }
             }
+            // Nút dịch màn hình lộ ra ngoài (trước đây chỉ nằm trong menu ⋮ nên người dùng không thấy).
+            OutlinedButton({ startTranslate() }, Modifier.fillMaxWidth()) {
+                Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình (nút nổi)")
+            }
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text("Tìm viết tắt, từ khoá, nội dung") },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })

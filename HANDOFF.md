@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: "CHƯA HIỆN TÁC VỤ DỊCH") — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
+- DUYÊN BÁO: "Xử lý chưa hiện tác vụ dịch" (chưa nói rõ không thấy mục dịch hay bật rồi mà không có icon nổi).
+- NGUYÊN NHÂN (đã xác định được 2 điểm, chưa chạy thử trên máy thật): (1) mục "🌐 Dịch màn hình" chỉ nằm trong menu ⋮ nên dễ không thấy; (2) ScreenTranslateService.onStartCommand không bắt lỗi: bất kỳ lỗi nào (startForeground/MediaProjection/addView) làm service chết im lặng — không icon, không thông báo — nên không biết vì sao.
+- ✅ XONG: MainActivity có nút "🌐 Dịch màn hình (nút nổi)" ngay màn hình chính (đổi thành "Tắt" khi đang chạy); onStartCommand bọc try/catch, lỗi thì hiện Toast "Dịch màn hình lỗi: <loại lỗi> - <nội dung>" rồi tự tắt. versionCode 33 / 1.32.
+- ⚠️ Chưa biên dịch trong phiên (không có Android SDK): xem workflow Build Android xanh rồi cài APK 1.32.
+- ➡️ VIỆC KẾ TIẾP: Duyên cài 1.32, bấm nút mới. Nếu vẫn không có icon nổi thì chép đúng dòng Toast lỗi gửi lại để sửa đúng chỗ (không đoán mò). Nếu không hiện Toast mà cũng không có icon, kiểm tra: quyền "Hiển thị trên ứng dụng khác" cho Viết Tắt, và pin tiết kiệm pin/quyền thông báo (Android 13+) của app.
+
 ## 2026-12-06 (phiên Claude — CÁCH CHẠY ĐỦ BỘ TEST + KẾT QUẢ: 660 TEST XANH) — CHỈ GHI CHÚ, KHÔNG ĐỔI CODE
 - KẾT QUẢ (sau khi gộp main 06/12, repo sạch): với ĐÚNG môi trường dưới đây, **toàn bộ 660 file `tools/test-*.js` xanh**, `tools/check-health.js` 0 lỗi/0 cảnh báo (180 thẻ js/css), `build-dist.js` OK (JS+CSS 4316 KB → 2925 KB), `test-dist-hash` xanh, `test-dist-equivalence` xanh (5293 biến/hàm toàn cục gốc = dist, thiếu 0, thừa 0). Những test "đỏ" mình gặp ở sandbox trước đó phần lớn là LỖI MÔI TRƯỜNG, không phải lỗi code: múi giờ UTC (test-store-chia-1-lan), thiếu jsdom (41+ test), chưa build dist (2 test). Thật sự là lỗi code chỉ có 3 cái đã sửa (test-dp-mobile-scroll, test-dark-theme, test-report-l-frame) + các cái phiên khác sửa kịp.
 - 🧪 **CÔNG THỨC (chạy được trong sandbox Claude, ~5 phút):**

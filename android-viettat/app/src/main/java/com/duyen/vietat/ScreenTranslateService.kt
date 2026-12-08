@@ -108,19 +108,25 @@ class ScreenTranslateService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         if (running) return START_NOT_STICKY
-        startFg()
-        val code = intent.getIntExtra(EXTRA_CODE, 0)
-        @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
-        if (data == null) { stopSelf(); return START_NOT_STICKY }
-        val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = mpm.getMediaProjection(code, data)
-        // Android 14 bắt buộc đăng ký callback trước khi tạo VirtualDisplay.
-        projection?.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { ui.post { stopSelf() } }
-        }, ui)
-        startCapture()
-        showBar()
-        running = true
+        try {
+            startFg()
+            val code = intent.getIntExtra(EXTRA_CODE, 0)
+            @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
+            if (data == null) { toast("Dịch màn hình: không nhận được quyền chụp màn hình"); stopSelf(); return START_NOT_STICKY }
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projection = mpm.getMediaProjection(code, data)
+            // Android 14 bắt buộc đăng ký callback trước khi tạo VirtualDisplay.
+            projection?.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() { ui.post { stopSelf() } }
+            }, ui)
+            startCapture()
+            showBar()
+            running = true
+        } catch (e: Throwable) {
+            // Trước đây lỗi ở bước nào cũng im lặng (không icon, không báo) nên không biết vì sao "chưa hiện".
+            toast("Dịch màn hình lỗi: " + e.javaClass.simpleName + " - " + (e.message ?: "").take(120))
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
