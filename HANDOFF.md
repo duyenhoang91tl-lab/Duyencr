@@ -2,7 +2,8 @@
 - DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
 - THIẾT KẾ: chép ScreenTranslateService/Overlay/ComicBubbles/TranslateColors từ `android-viettat/` (đã gồm bản sửa 1.33: menu 200dp, ô hẹp, nền đặc). Không Compose, không trợ năng, không micro, không FileProvider. Quyền: SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(+MEDIA_PROJECTION), POST_NOTIFICATIONS, INTERNET (chỉ để tải gói ngôn ngữ). Màn hình chính phải có LỜI GIẢI THÍCH RÕ trước khi xin quyền chụp màn hình (Play yêu cầu prominent disclosure).
 - ✅ Bước 1: khung Gradle (settings, build gốc, app/build.gradle.kts, gradle.properties, .gitignore). AGP 8.9.1 / compileSdk 36 như app Play.
-- ➡️ Bước 2–9: TranslateColors.kt → ComicBubbles.kt → ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow build-android-dichmanhinh.yml → README + Data safety/chính sách riêng tư.
+- ✅ Bước 2: TranslateColors.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
+- ➡️ Bước 3–9: ComicBubbles.kt → ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow → README.
 - ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
 
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
