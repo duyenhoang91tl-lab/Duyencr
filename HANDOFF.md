@@ -1,3 +1,9 @@
+## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
+- DUYÊN YÊU CẦU: sửa lỗi hiển thị dịch màn hình ở cả hai phiên bản (app CRM `android-viettat/` và bản CH Play `dành riêng viết tắt/android/`).
+- KẾT QUẢ KIỂM TRA: bản CH Play KHÔNG có ScreenTranslateService/ScreenTranslateOverlay/MediaProjection (chỉ có ExpanderService + Gõ dịch) → lỗi menu 48dp và ô hẹp KHÔNG tồn tại ở đó, không có gì để sửa. Bản CRM đã sửa ở 1.33 (commit 56381da2, c625b98, bedde2e).
+- LƯU Ý: phiên trước Duyên đã chọn KHÔNG chép Dịch màn hình sang bản Play (cần nút nổi + chụp màn hình, Play xét kỹ).
+- ➡️ VIỆC KẾ TIẾP: chờ Duyên xác nhận có muốn chép Dịch màn hình sang bản Play không (việc lớn, rủi ro chính sách Play). Nếu không: làm tiếp bước 5 Gõ dịch bản Play (versionCode + README Data safety).
+
 ## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: MENU NỔI BỊ CHỮ RỚT TỪNG KÝ TỰ) — 2 BƯỚC XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
 - DUYÊN BÁO (kèm 3 ảnh chụp): menu "🌐 Dịch màn hình" hiện thành cột hẹp, chữ xuống dòng từng ký tự ("Dị/ch/m/à/n/h/ì/n/h"); ô dịch trên trang Taobao cũng bị hẹp/chồng chữ.
 - NGUYÊN NHÂN GỐC (menu): ScreenTranslateService.showBar đặt cửa sổ nổi WRAP_CONTENT; khi bung menu hệ thống giữ bề ngang cũ của icon (126 px = đúng 48dp trong ảnh) nên các nút bị ép hẹp.
