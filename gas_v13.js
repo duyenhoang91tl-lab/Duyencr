@@ -16101,7 +16101,7 @@ var SH_MSG_TPL = 'MessageTemplates';
 // 2026-10-12: them product (san pham, nhieu san pham cach nhau dau phay/;), topic (noi dung hoi thoai / tinh huong), status
 // (approved | pending | rejected) + nguoi duyet. Hang CU (khong co status) coi la 'approved' de mau dang dung khong bi mat.
 // getSheet_ tu bo sung cac cot header con thieu o cuoi sheet cu, KHONG dung toi du lieu san co.
-var MSG_TPL_HEADERS = ['id', 'title', 'content', 'tags', 'createdBy', 'createdAt', 'updatedAt', 'product', 'topic', 'status', 'approvedBy', 'approvedAt', 'rejectReason', 'nhom', 'images', 'abbr'];
+var MSG_TPL_HEADERS = ['id', 'title', 'content', 'tags', 'createdBy', 'createdAt', 'updatedAt', 'product', 'topic', 'status', 'approvedBy', 'approvedAt', 'rejectReason', 'nhom', 'images', 'abbr', 'extra'];
 // images: chuoi JSON mang URL anh (toi da 4), vd '["https://drive.google.com/uc?...","..."]'. Cot nay them sau (getSheet_ tu bo sung).
 // nhom = NHOM SAN PHAM (cot 'Nhom SP' bang gia DANH_MUC) — Duyen 21/10/2026 "tao mau luu san": CS chon nhom/ten SP roi them mau tu van de AI hoc.
 // Nhom do nguoi soan CHON tay -> ghi vao cot; de TRONG = he thong TU PHAN LOAI khi doc (khong ghi vao sheet: doi danh muc thi mau tu nhay theo nhom moi). Xem _tplClassify_.
@@ -16126,6 +16126,26 @@ function _tplCaller_(token, ek, nameHint) {
   c.name = String(nameHint || '').trim().slice(0, 60);
   return c;
 }
+// ── Dinh kem theo tung khoi cua mau tin (2026-12-05) ──
+// Chi nhan URL do CHINH he thong tao (uploadTemplateImage_ -> drive.google.com/uc?...&id=...): chan link la/nguy hiem do client gui.
+var TPL_FILE_URL_RE_ = /^https:\/\/drive\.google\.com\/uc\?export=(view|download)&id=[A-Za-z0-9_-]{10,}$/;
+function _tplParseExtra_(raw) {
+  try { var o = JSON.parse(String(raw || '')); return (o && Array.isArray(o.blocks)) ? o : { blocks: [] }; } catch (e) { return { blocks: [] }; }
+}
+// Tra chuoi JSON da lam sach, hoac null neu qua lon (o sheet toi da 50.000 ky tu).
+function _tplSanitizeExtra_(extra) {
+  var blocks = (extra && Array.isArray(extra.blocks)) ? extra.blocks.slice(0, 20) : [];
+  var out = blocks.map(function (b) {
+    b = b || {};
+    return {
+      k: b.k === 'address' ? 'address' : '',
+      i: (Array.isArray(b.i) ? b.i : []).map(function (u) { return String(u || '').trim(); }).filter(function (u) { return TPL_FILE_URL_RE_.test(u); }).slice(0, 4),
+      f: (Array.isArray(b.f) ? b.f : []).map(function (f) { f = f || {}; return { n: String(f.n || '').slice(0, 120), u: String(f.u || '').trim(), m: String(f.m || '').slice(0, 80) }; }).filter(function (f) { return TPL_FILE_URL_RE_.test(f.u); }).slice(0, 6)
+    };
+  });
+  var s = JSON.stringify({ blocks: out });
+  return s.length > 45000 ? null : s;
+}
 function _tplRowToObj_(row) {
   var st = String(row[9] || '').toLowerCase();
   if (!MSG_TPL_STATUS_[st]) st = 'approved';
@@ -16136,6 +16156,7 @@ function _tplRowToObj_(row) {
     approvedBy: String(row[10] || ''), approvedAt: row[11] || '', rejectReason: String(row[12] || ''),
     nhom: String(row[13] || '').trim(),   // nhom do nguoi soan chon ('' = chua chon; readMessageTemplates_ se dien nhom tu phan loai)
     images: (function(){ try { return JSON.parse(String(row[14] || '[]')); } catch(e){ return []; } })(),
+    extra: _tplParseExtra_(row[16]),   // dinh kem THEO TUNG KHOI (Duyen 05/12/2026, cua so tao mau nhu Pancake): {blocks:[{k:'address'|'',i:[urlAnh<=4],f:[{n,u,m}<=6]}]} — khoi thu N ung voi dong thu N cua content
     abbr: String(row[15] || '').trim()   // viet tat do nguoi soan dat (2026-11-14): '' = tu suy ra tu tieu de; co gia tri = dung lam viet tat trong ung dung Viet tat
   };
 }
@@ -16293,6 +16314,15 @@ function saveMessageTemplate_(data, caller) {
   var abbrSet = (data.abbr !== undefined && data.abbr !== null);
   var abbr = abbrSet ? String(data.abbr).trim() : '';
   if (abbrSet) { var abbrErr = _tplCheckAbbr_(abbr, data.id); if (abbrErr) return jsonOut_({ error: abbrErr, code: 'ABBR' }); }
+  // extra: dinh kem theo tung khoi (anh/file/audio + co 'yeu cau dia chi'). Truyen object -> ghi de; KHONG truyen (extension cu / CRM web) -> giu nguyen.
+  var extraSet = (data.extra !== undefined && data.extra !== null && typeof data.extra === 'object');
+  var extraJson = '';
+  if (extraSet) {
+    extraJson = _tplSanitizeExtra_(data.extra);
+    if (extraJson === null) return jsonOut_({ error: 'Tep dinh kem qua nhieu, hay bot bot.', code: 'EXTRA' });
+    // cot images cu (CRM web doc): lay toi da 4 anh dau tien trong cac khoi -> CRM web van thay anh
+    if (!Array.isArray(data.images)) { var legacyImgs = []; JSON.parse(extraJson).blocks.forEach(function (b) { b.i.forEach(function (u) { if (legacyImgs.length < 4) legacyImgs.push(u); }); }); data.images = legacyImgs; }
+  }
   var imagesSet = Array.isArray(data.images);
   var images = imagesSet ? JSON.stringify(data.images.slice(0, 4).map(function(u){ return String(u).trim(); }).filter(Boolean)) : '';
   // Tai khoan web: nguoi tao = ten that trong token (khong tin client). Extension: ten tu khai.
@@ -16312,6 +16342,7 @@ function saveMessageTemplate_(data, caller) {
         if (nhomSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('nhom') + 1).setValue(nhom);
         if (imagesSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('images') + 1).setValue(images);
         if (abbrSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('abbr') + 1).setValue(abbr);
+        if (extraSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('extra') + 1).setValue(extraJson);
         return jsonOut_({ ok: true, id: cur.id, status: cur.status });
       }
       if (cur.status === 'approved' || !_tplOwns_(cur, caller)) {
@@ -16323,6 +16354,7 @@ function saveMessageTemplate_(data, caller) {
       if (nhomSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('nhom') + 1).setValue(nhom);
       if (imagesSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('images') + 1).setValue(images);
       if (abbrSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('abbr') + 1).setValue(abbr);
+      if (extraSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('extra') + 1).setValue(extraJson);
       _tplNotifyPending_(cur.id, title, author);   // mau da sua -> cho duyet lai: bao admin
       return jsonOut_({ ok: true, id: cur.id, status: 'pending' });
     }
@@ -16330,7 +16362,7 @@ function saveMessageTemplate_(data, caller) {
   // Tao moi. Chi admin/quan ly moi duoc tu dat id (dong bo cu); nguoi khac luon nhan id moi (khong chiem id).
   var newId = (caller.priv && data.id) ? String(data.id) : 'mt_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
   var status = caller.priv ? 'approved' : 'pending';
-  sh.appendRow([newId, title, content, tags, author, now, now, product, topic, status, caller.priv ? author : '', caller.priv ? now : '', '', nhom, images, abbr]);
+  sh.appendRow([newId, title, content, tags, author, now, now, product, topic, status, caller.priv ? author : '', caller.priv ? now : '', '', nhom, images, abbr, extraJson]);
   if (status === 'pending') _tplNotifyPending_(newId, title, author);   // de xuat mau moi -> bao admin duyet
   return jsonOut_({ ok: true, id: newId, status: status });
 }
@@ -16383,20 +16415,28 @@ function deleteMessageTemplate_(id, caller) {
 // Upload 1 anh cho mau tin nhan (base64 -> Drive folder rieng, public link). Toi da 4 anh/mau.
 // caller khong can priv: nhân vien cung upload duoc (anh se duyet cung mau).
 var MSG_TPL_IMG_FOLDER_NAME_ = 'CRM_MauTinAnh';
+// Upload tep dinh kem cua mau tin (anh, audio, PDF...). Ten ham giu nguyen cho tuong thich ('uploadTemplateImage'); 2026-12-05 mo rong dinh dang
+// cho cua so tao mau nhu Pancake (anh theo khoi, file, audio .aac). Tra url Drive 'uc?export=view|download&id=' (chi nhan lai dung dang nay o _tplSanitizeExtra_).
+var TPL_UPLOAD_MIME_RE_ = /^(image\/(jpeg|png|webp|gif)|audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
+var TPL_UPLOAD_MAX_B64_ = 12000000;   // ~9 MB tep goc
 function uploadTemplateImage_(base64, filename, mimeType, caller) {
   if (!base64) return jsonOut_({ ok: false, error: 'Thieu du lieu anh' });
   if (!caller || caller.role === 'anon') return jsonOut_({ ok: false, error: 'Can dang nhap de upload anh' });
+  mimeType = String(mimeType || 'image/jpeg').trim().toLowerCase();
+  if (!TPL_UPLOAD_MIME_RE_.test(mimeType)) return jsonOut_({ ok: false, error: 'Dinh dang tep khong ho tro: ' + mimeType.slice(0, 60) });
+  if (String(base64).length > TPL_UPLOAD_MAX_B64_) return jsonOut_({ ok: false, error: 'Tep qua lon (toi da ~9 MB).' });
   try {
     var folder;
     var it = DriveApp.getFoldersByName(MSG_TPL_IMG_FOLDER_NAME_);
     folder = it.hasNext() ? it.next() : DriveApp.createFolder(MSG_TPL_IMG_FOLDER_NAME_);
     var bytes = Utilities.base64Decode(base64);
-    var safeFilename = String(filename || '').replace(/[^a-zA-Z0-9._-]/g, '_') || ('img_' + Date.now() + '.jpg');
-    var blob = Utilities.newBlob(bytes, mimeType || 'image/jpeg', safeFilename);
+    var isImg = mimeType.indexOf('image/') === 0;
+    var safeFilename = String(filename || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || ((isImg ? 'img_' : 'file_') + Date.now() + (isImg ? '.jpg' : ''));
+    var blob = Utilities.newBlob(bytes, mimeType, safeFilename);
     var file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    var url = 'https://drive.google.com/uc?export=view&id=' + file.getId();
-    return jsonOut_({ ok: true, url: url });
+    var url = 'https://drive.google.com/uc?export=' + (isImg ? 'view' : 'download') + '&id=' + file.getId();
+    return jsonOut_({ ok: true, url: url, name: safeFilename, mime: mimeType });
   } catch (e) {
     return jsonOut_({ ok: false, error: e.message });
   }

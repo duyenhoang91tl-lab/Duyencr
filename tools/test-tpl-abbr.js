@@ -29,7 +29,7 @@ const admin = { priv: true, name: 'Duyên HT', via: 'web' }, cs = { priv: false,
 const save = (d, c) => ctx.saveMessageTemplate_(d, c || admin);
 const tplRows = SH.MessageTemplates.rows;
 const H = vm.runInContext('MSG_TPL_HEADERS', ctx);
-ok(H[15] === 'abbr' && H.length === 16, 'MSG_TPL_HEADERS co cot abbr o vi tri 16');
+ok(H[15] === 'abbr' && H[16] === 'extra' && H.length === 17, 'MSG_TPL_HEADERS co cot abbr o vi tri 16, extra o vi tri 17');
 
 // Tao moi co viet tat
 let r = save({ title: 'Chào khách mới', content: 'Dạ em chào chị ạ', abbr: ' ckm ' });
