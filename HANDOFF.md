@@ -5,7 +5,8 @@
 - ✅ Bước 2: data/quick_replies_FINAL_chuan_hoa.xlsx (bảng nguồn 1789 shortcut/3067 tin, để phiên sau chạy lại script).
 - ✅ Bước 3: viettat_FINAL_tatca.json (1789 mục / 3067 nội dung / 59 thư mục; nhập ở CRM → Viết tắt → Nhập, OK = CHUNG).
 - ✅ Bước 4: viettat_giong1.json (369 mục: giọng 1 + 85 mục bản gốc 1 giọng; nhân viên giọng 1 nhập làm mục RIÊNG).
-- ⏭ VIỆC KẾ TIẾP: bước 5.
+- ✅ Bước 5: viettat_giong2.json (369 mục: giọng 2 + 85 mục bản gốc 1 giọng; nhân viên giọng 2 nhập làm mục RIÊNG).
+- ⏭ VIỆC KẾ TIẾP: bước 6.
 
 ## 2026-12-08 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CHO CH PLAY) — ĐANG LÀM, CHIA 9 BƯỚC
 - DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
