@@ -46,7 +46,7 @@ import java.util.concurrent.Executors
 /**
  * DỊCH TOÀN MÀN HÌNH ĐÈ LÊN MÀN GỐC (như Google Lens), dịch ra tiếng Việt, chạy trên máy.
  * 6 ngôn ngữ: Anh · Nhật · Trung · Hàn · Nga · Tây Ban Nha (+ chế độ Tự động).
- * Luồng: nút nổi [Dịch] → ẩn nút + bản dịch cũ → lấy khung hình mới nhất (MediaProjection) → OCR theo từng loại chữ
+ * Luồng: icon nổi 🌐 thu nhỏ (bấm → menu) → Dịch → ẩn nút + bản dịch cũ → lấy khung hình mới nhất (MediaProjection) → OCR theo từng loại chữ
  * → (Latin) nhận diện Anh/Tây Ban Nha → ML Kit Translate → ScreenTranslateOverlay vẽ đè.
  * ⚠ Tiếng Nga: ML Kit chưa có OCR chữ Cyrillic → chọn "Nga" sẽ báo chưa hỗ trợ quét (dịch Nga cần OCR khác).
  *
@@ -129,7 +129,7 @@ class ScreenTranslateService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(ch, "Dịch màn hình", NotificationManager.IMPORTANCE_LOW))
         val n = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch) else Notification.Builder(this))
-            .setContentTitle("Dịch màn hình đang bật").setContentText("Bấm nút nổi 🌐 Dịch để dịch màn hình hiện tại")
+            .setContentTitle("Dịch màn hình đang bật").setContentText("Bấm icon 🌐 nổi → Dịch màn hình để dịch màn hình hiện tại")
             .setSmallIcon(android.R.drawable.ic_menu_search).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(7101, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         else startForeground(7101, n)
@@ -182,39 +182,77 @@ class ScreenTranslateService : Service() {
         olp.gravity = Gravity.TOP or Gravity.START
         wm.addView(ov, olp); overlay = ov
 
+        // NÚT NỔI THU NHỎ (như Bubble Translate): mặc định chỉ là 1 icon tròn 🌐 kéo thả được, thả xong tự hít vào mép trái/phải.
+        // Bấm icon → bung menu dọc [🌐 Dịch · Ngôn ngữ · 📖 Truyện · 🔄 Cuộn · Xoá · ✕ Tắt · trạng thái]; Dịch/Xoá xong hoặc
+        // bấm lại icon → thu về icon tròn. Bung/thu/kéo làm đổi điểm ảnh → gọi selfChange() để chế độ 🔄 Cuộn không tưởng là đang cuộn.
         val d = resources.displayMetrics.density
+        fun px(v: Int) = (v * d).toInt()
         fun chip(t: String, click: (() -> Unit)?): TextView = TextView(this).apply {
-            text = t; setTextColor(Color.WHITE); textSize = 14f
-            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            text = t; setTextColor(Color.WHITE); textSize = 15f
+            setPadding(px(16), px(11), px(16), px(11))
             if (click != null) setOnClickListener { click() }
         }
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val handle = chip("⠿", null)
-        row1.addView(handle)
-        row1.addView(chip("🌐 Dịch") { translateNow() })
-        langBtn = chip(langLabel()) { langIdx = (langIdx + 1) % LANGS.size; langBtn?.text = langLabel() }
-        row1.addView(langBtn)
-        row1.addView(chip("Xoá") { selfChange(); overlay?.setItems(emptyList()) })
-        row1.addView(chip("✕ Tắt") { stopSelf() })
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        comicBtn = chip(comicLabel()) { comicOn = !comicOn; comicBtn?.text = comicLabel() }
-        scrollBtn = chip(scrollLabel()) { toggleScroll() }
-        statusTv = chip("Sẵn sàng", null).apply { textSize = 12f; setTextColor(Color.LTGRAY) }
-        row2.addView(comicBtn); row2.addView(scrollBtn); row2.addView(statusTv)
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.argb(220, 30, 30, 30))
-            addView(row1); addView(row2)
+        val bubble = TextView(this).apply {
+            text = "🌐"; textSize = 22f; gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.argb(230, 30, 30, 30)) }
+            layoutParams = LinearLayout.LayoutParams(px(48), px(48))
+            alpha = 0.85f
         }
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14 * d; setColor(Color.argb(235, 30, 30, 30)) }
+            visibility = View.GONE
+        }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        row.addView(bubble); row.addView(menu)
         val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
-        lp.gravity = Gravity.TOP or Gravity.START; lp.x = (8 * d).toInt(); lp.y = (120 * d).toInt()
-        // Kéo thả nút bằng tay cầm ⠿.
-        var sx = 0f; var sy = 0f; var ox = 0; var oy = 0
-        handle.setOnTouchListener { _, e ->
+        lp.gravity = Gravity.TOP or Gravity.START; lp.x = px(4); lp.y = px(160)
+        var expanded = false
+        var restoreX = lp.x
+        val menuW = px(200)
+        fun collapse() {
+            if (!expanded) return
+            selfChange()
+            expanded = false; menu.visibility = View.GONE
+            lp.x = restoreX; runCatching { wm.updateViewLayout(row, lp) }
+        }
+        fun expand() {
+            selfChange()
+            expanded = true; menu.visibility = View.VISIBLE
+            restoreX = lp.x
+            // menu rộng hơn icon: icon đang sát mép phải thì dịch sang trái để menu không tràn màn hình.
+            if (lp.x + menuW > sw) lp.x = (sw - menuW - px(8)).coerceAtLeast(0)
+            runCatching { wm.updateViewLayout(row, lp) }
+        }
+        menu.addView(chip("🌐 Dịch màn hình") { collapse(); translateNow() })
+        langBtn = chip(langLabel()) { langIdx = (langIdx + 1) % LANGS.size; langBtn?.text = langLabel() }
+        menu.addView(langBtn)
+        comicBtn = chip(comicLabel()) { comicOn = !comicOn; comicBtn?.text = comicLabel() }
+        scrollBtn = chip(scrollLabel()) { toggleScroll() }
+        menu.addView(comicBtn); menu.addView(scrollBtn)
+        menu.addView(chip("🧹 Xoá bản dịch") { selfChange(); overlay?.setItems(emptyList()); collapse() })
+        menu.addView(chip("✕ Tắt dịch") { stopSelf() })
+        statusTv = chip("Sẵn sàng", null).apply { textSize = 12f; setTextColor(Color.LTGRAY) }
+        menu.addView(statusTv)
+        // Kéo icon để đổi chỗ; chạm nhẹ (không kéo) = bung/thu menu. Thả xong hít vào mép gần nhất.
+        var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false; var wasOpen = false
+        bubble.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y }
-                MotionEvent.ACTION_MOVE -> { lp.x = ox + (e.rawX - sx).toInt(); lp.y = oy + (e.rawY - sy).toInt(); wm.updateViewLayout(row, lp) }
+                MotionEvent.ACTION_DOWN -> { wasOpen = expanded; if (expanded) collapse(); sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; bubble.alpha = 1f }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - sx; val dy = e.rawY - sy
+                    if (!moved && (Math.abs(dx) > px(8) || Math.abs(dy) > px(8))) moved = true
+                    if (moved) { selfChange(); lp.x = ox + dx.toInt(); lp.y = oy + dy.toInt(); wm.updateViewLayout(row, lp) }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    bubble.alpha = 0.85f
+                    if (moved) {
+                        lp.x = if (lp.x + px(24) < sw / 2) px(4) else sw - px(48) - px(4)
+                        lp.y = lp.y.coerceIn(0, (sh - px(48)).coerceAtLeast(0))
+                        restoreX = lp.x; wm.updateViewLayout(row, lp)
+                    } else if (e.action == MotionEvent.ACTION_UP && !wasOpen) expand()
+                }
             }
             true
         }
