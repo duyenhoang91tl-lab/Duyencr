@@ -234,9 +234,21 @@
   }
   function rowHtml(s, i, name) {
     const imgs = Array.isArray(s.images) ? s.images : [], aud = Array.isArray(s.audios) ? s.audios.length : 0, tg = tagOf(s.nhom);
-    const th = imgs.length ? '<span class="im"><img src="' + esc(thumbUrl(imgs[0].id)) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' + (imgs.length > 1 ? '<b>+' + imgs.length + '</b>' : '') + '</span>' : '';
+    const th = imgs.length ? '<span class="im"><img src="' + esc(thumbUrl(imgs[0].id)) + '" data-id="' + esc(imgs[0].id) + '" data-nm="' + esc(imgs[0].name || '') + '" alt="" referrerpolicy="no-referrer">' + (imgs.length > 1 ? '<b>+' + imgs.length + '</b>' : '') + '</span>' : '';
     return '<div class="r' + (i ? '' : ' a') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '.</span><span class="ab" title="' + esc(s.abbr) + '">' + esc(s.abbr) + '</span><span class="tp">' + (tg ? '<i style="' + tagStyle(tg) + '">' + esc(tg) + '</i>' : '') + '</span>' +
       '<span class="ms">' + th + (aud ? '<span title="Có ghi âm">🎤</span>' : '') + '<span class="tx">' + esc(oneLine(resolve((s.options && s.options[0]) || '', name))) + (s.options && s.options.length > 1 ? ' (+' + (s.options.length - 1) + ' nội dung)' : '') + '</span></span></div>';
+  }
+  // Ảnh nhỏ ở bảng: Drive thumbnail cần đăng nhập Google/ảnh công khai nên trên trang Pancake hay lỗi → lỗi thì tải byte qua extension (cùng đường với màn chọn), tối đa IMG_WORKERS ảnh cùng lúc.
+  let fbBusy = 0; const fbWait = [];
+  function fbNext() { while (fbBusy < IMG_WORKERS && fbWait.length) { const job = fbWait.shift(); fbBusy++; job().finally(() => { fbBusy--; fbNext(); }); } }
+  function wireThumbs() {
+    if (!qbox) return;
+    qbox.querySelectorAll('.im img[data-id]').forEach((g) => g.addEventListener('error', () => {
+      if (g.dataset.fb) return; g.dataset.fb = '1';
+      const id = g.dataset.id; if (imgUrl.has(id)) { g.src = imgUrl.get(id); return; }
+      fbWait.push(() => getImageFile({ id, name: g.dataset.nm }).then((f) => { const u = imgUrl.get(id) || URL.createObjectURL(f); imgUrl.set(id, u); if (g.isConnected) g.src = u; }, () => { if (g.isConnected) g.remove(); }));
+      fbNext();
+    }));
   }
   function showTable(st) {
     ui(); state = st; st.table = true; st.idx = 0;
@@ -247,7 +259,7 @@
     qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' +
       '<div class="qc"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span></div>' +
       '<div class="ql">' + (st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm để lọc</div>' : '') : '<div class="qe">Không có viết tắt nào khớp</div>') + '</div>';
-    qbox.style.display = 'flex';
+    qbox.style.display = 'flex'; wireThumbs();
     const r = st.el.getBoundingClientRect();
     qbox.style.left = Math.max(8, Math.min(r.left, innerWidth - qbox.offsetWidth - 8)) + 'px';
     if (r.top > 260) { qbox.style.top = 'auto'; qbox.style.bottom = (innerHeight - r.top + 8) + 'px'; qbox.style.maxHeight = Math.min(380, r.top - 16) + 'px'; }
@@ -318,6 +330,7 @@
   }
   function openPicker(st) {
     ui(); state = st; if (box) box.style.display = 'none';
+    if (qbox) qbox.style.display = 'none'; if (qtip) qtip.style.display = 'none';   // bảng \viết-tắt + khung đen: nếu không ẩn thì đè lên màn chọn (bảng vẽ sau màn chọn, cùng z-index)
     const items = [];
     st.hits.forEach((s) => {
       s.options.forEach((o) => items.push({ type: 'txt', text: o }));

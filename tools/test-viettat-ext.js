@@ -233,6 +233,21 @@ async function boot(opts) {
     Q.typeTA(tq, '\\lacbac'); Q.key(tq, 'Tab');
     ok(sr().querySelector('.p').style.display === 'flex' && sr().querySelectorAll('.p .c').length === 4 && rowsOf() === null, 'muc 2 noi dung + 2 anh: Tab mo man chon lon (2 chu + 2 hinh)');
     Q.key(tq, 'Escape');
+    // 2026-12-08 (video Duyen): bam "Chon nhieu + anh" tren bang \ -> man chon lon phai NAM TREN, bang + khung den phai AN (truoc day bang de len man chon)
+    Q.typeTA(tq, '\\lacbac'); const qq = sr().querySelector('.q'), qt = sr().querySelector('.qt');
+    ok(qq.style.display === 'flex' && qt.style.display === 'block', 'truoc khi bam: bang + khung den dang hien');
+    sr().querySelector('#pkm').dispatchEvent(new Q.w.MouseEvent('mousedown', { bubbles: true, cancelable: true })); await sleep(40);
+    ok(sr().querySelector('.p').style.display === 'flex' && sr().querySelectorAll('.p .c').length === 4, 'bam "Chon nhieu + anh": man chon lon mo (2 chu + 2 hinh)');
+    ok(qq.style.display === 'none' && qt.style.display === 'none', 'man chon lon mo -> bang \\ va khung den AN (khong de len man chon)');
+    Q.key(tq, 'Escape');
+    // anh nho o bang: Drive thumbnail loi -> tai qua extension (GET_VIETTAT_IMAGE) roi doi src sang blob
+    const Z = await boot({ local: { vtData: [{ id: 'z1', abbr: 'mz', keyword: '', options: ['Mẫu Z'], scope: 'team', nhom: 'Z', images: [{ id: 'IMGD00000000000000', name: 'd' }] }] } }), tz = Z.w.document.getElementById('t'), srz = () => Z.w.document.getElementById('pk-viettat-host').shadowRoot;
+    Z.typeTA(tz, '\\mz'); const gi = srz().querySelector('.q .r .im img');
+    ok(gi && /^https:\/\/drive\.google\.com\/thumbnail/.test(gi.src), 'anh nho ban dau dung Drive thumbnail');
+    gi.dispatchEvent(new Z.w.Event('error')); await sleep(60);
+    ok(Z.calls.msgs.some((m) => m.type === 'GET_VIETTAT_IMAGE' && m.id === 'IMGD00000000000000') && /^blob:/.test(gi.src), 'Drive thumbnail loi -> tai anh qua extension, src = blob: ' + gi.src);
+    gi.dispatchEvent(new Z.w.Event('error')); await sleep(30);
+    ok(Z.calls.msgs.filter((m) => m.type === 'GET_VIETTAT_IMAGE').length === 1, 'loi lan 2 khong goi lai (chi 1 lan/anh)');
     // viet tat + ten
     Q.typeTA(tq, '\\ch Thanh Huyền'); ok(JSON.stringify(rowsOf()) === JSON.stringify(['ch']), '\\ch Thanh Huyền -> bang dong "ch"');
     Q.key(tq, 'Tab'); ok(tq.value === 'Chào Huyền ạ', '\\ch + ten khach: chen voi ten: ' + JSON.stringify(tq.value));
