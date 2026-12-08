@@ -311,6 +311,55 @@ async function vtEditTplAbbr(id) {
   loadVietTat(true);
   if (typeof loadMsgTemplates === 'function') { try { loadMsgTemplates(true); } catch (e) {} }   // danh sach mau (chip ⌨️) cung doi theo
 }
+// ===== CHẾ ĐỘ BẢNG giống danh sách "Mẫu trả lời nhanh" của Pancake (Duyên yêu cầu 2026-12-08, clip Pancake) =====
+// Cột: STT · Ký tự tắt · Chủ đề (thư mục cuối, nhãn màu) · Tin nhắn (ảnh nhỏ "+N", nội dung 1 dòng); rê chuột vào Tin nhắn → khung đen hiện ĐỦ mọi nội dung. Chạm Tin nhắn = sao chép nội dung đầu (như thẻ).
+// Chế độ THẺ cũ (cây thư mục, thu/xổ) giữ nguyên — đổi bằng ô chọn "Kiểu hiển thị" (nhớ theo máy).
+var _VT_VIEW_KEY = 'vtView', _VT_TABLE_STEP = 200;
+function _vtViewMode() { try { return localStorage.getItem(_VT_VIEW_KEY) === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } }   // MẶC ĐỊNH = Thẻ (giữ hành vi cũ); Bảng khi người dùng chọn
+function vtSetView(v) { try { localStorage.setItem(_VT_VIEW_KEY, v === 'table' ? 'table' : 'card'); } catch (e) {} _vtSt.tmax = _VT_TABLE_STEP; vtRender(); }
+function vtTableMore() { _vtSt.tmax = (_vtSt.tmax || _VT_TABLE_STEP) + _VT_TABLE_STEP; vtRender(); }
+function _vtTagOf(nhom) { var p = _vtNP(nhom).split('/').filter(Boolean); return p.length ? p[p.length - 1] : ''; }
+function _vtTagStyle(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return 'background:hsl(' + h + ' 62% 82%);color:hsl(' + h + ' 55% 22%)'; }
+function _vtOneLine(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+function _vtTableHtml(rows, usedMode, usage) {
+  var list = rows.slice().sort(function (a, b) {
+    if (usedMode) { var d = (+usage[b.id] || 0) - (+usage[a.id] || 0); if (d) return d; }
+    else { var n = _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi'); if (n) return n; }
+    return String(a.abbr).localeCompare(String(b.abbr), 'vi');
+  });
+  var max = _vtSt.tmax || _VT_TABLE_STEP, shown = list.slice(0, max);
+  var body = shown.map(function (s, i) {
+    var can = _vtCanEdit(s), tg = _vtTagOf(s.nhom), imgs = s.images || [], aud = (s.audios || []).length, opts = s.options || [];
+    var th = imgs.length ? '<span class="vt-tr-im"><img src="' + _vtEsc(_vtThumb(imgs[0].id)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' + (imgs.length > 1 ? '<b>+' + imgs.length + '</b>' : '') + '</span>' : '';
+    var full = opts.map(function (o) { return _vtEsc(o); }).join('\n\n— — —\n\n');
+    var acts = '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtClone(this.dataset.vtId)" title="Nhân bản: tạo mục mới từ nội dung này (sửa rồi bấm Lưu)">📄</button>' +
+      (!can && _vtCanEditAbbr(s) ? '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtEditTplAbbr(this.dataset.vtId)" title="Sửa viết tắt của mẫu này (nội dung sửa ở 📚 Quản lý mẫu)">⌨️ Sửa viết tắt</button>' : '') +
+      (can ? '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtOpenForm(this.dataset.vtId)" title="Sửa">✏️</button><button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtDelete(this.dataset.vtId)" title="Xoá">🗑</button>' : '');
+    return '<div class="vt-tr">' +
+      '<span class="vt-tr-n">' + (i + 1) + '.</span>' +
+      '<span class="vt-tr-ab"><code>' + _vtEsc(s.abbr) + '</code><small>' + (s.fromTpl ? '📝 Từ Mẫu tin' : s.scope === 'team' ? '👥 Chung' : '🙋 Của tôi') + (usedMode ? ' · ' + ((+usage[s.id] || 0) ? '🔥 ×' + usage[s.id] : '—') : '') + '</small></span>' +
+      '<span class="vt-tr-tp">' + (tg ? '<i style="' + _vtTagStyle(tg) + '" title="' + _vtEsc(_vtNP(s.nhom).split('/').join(' › ')) + '">' + _vtEsc(tg) + '</i>' : '') + '</span>' +
+      '<span class="vt-tr-ms vt-copy" data-vtc="' + _vtEsc(s.id) + '#0" title="Chạm để sao chép nội dung đầu tiên">' + th + (aud ? '<span title="Có ghi âm">🎤 ' + aud + '</span>' : '') +
+        '<span class="vt-tr-tx">' + _vtEsc(_vtOneLine(opts[0])) + (opts.length > 1 ? ' <em>(+' + (opts.length - 1) + ' nội dung)</em>' : '') + '</span><span class="vt-tr-tip">' + (full || '(chỉ có hình)') + '</span></span>' +
+      '<span class="vt-tr-ac">' + acts + '</span></div>';
+  }).join('');
+  var more = list.length - shown.length;
+  return '<div class="vt-tbl"><div class="vt-tr vt-tr-h"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span><span></span></div>' + body + '</div>' +
+    (more > 0 ? '<div style="text-align:center;margin:8px 0;font-size:12px;color:var(--muted)">Đang hiện ' + shown.length + '/' + list.length + ' mục — <button type="button" class="btn sm" onclick="vtTableMore()">Hiện thêm ' + Math.min(more, _VT_TABLE_STEP) + '</button> hoặc gõ ô tìm để lọc</div>' : '');
+}
+(function () {
+  try { var st = document.createElement('style'); st.id = 'vt-table-css'; st.textContent =
+    '.vt-tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface)}.vt-tr{display:grid;grid-template-columns:44px 150px 130px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;min-height:44px;border-bottom:1px solid var(--border);position:relative}' +
+    '.vt-tr:last-child{border-bottom:0}.vt-tr:not(.vt-tr-h):hover{background:rgba(30,102,245,.07)}.vt-tr-h{font-weight:700;font-size:12.5px;color:var(--muted);min-height:34px}.vt-tr-n{color:var(--muted);font-size:12.5px}' +
+    '.vt-tr-ab{min-width:0}.vt-tr-ab code{font-size:13px;font-weight:700;overflow-wrap:anywhere;word-break:break-all}.vt-tr-ab small{display:block;font-size:10.5px;color:var(--muted)}' +
+    '.vt-tr-tp i{font-style:normal;font-size:12px;font-weight:600;border-radius:12px;padding:2px 10px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}' +
+    '.vt-tr-ms{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;position:relative}.vt-tr-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:13px}.vt-tr-tx em{font-style:normal;color:var(--muted);font-size:11.5px}' +
+    '.vt-tr-im{position:relative;flex:none;width:32px;height:32px;border-radius:6px;overflow:hidden;background:#d8dbe2}.vt-tr-im img{width:100%;height:100%;object-fit:cover;display:block}.vt-tr-im b{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;font-size:10px;line-height:1;padding:2px 3px;border-radius:5px 0 0 0}' +
+    '.vt-tr-tip{display:none;position:absolute;left:0;bottom:calc(100% + 6px);z-index:50;width:min(340px,80vw);max-height:50vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}' +
+    '.vt-tr-ms:hover .vt-tr-tip{display:block}.vt-tr-ac{display:flex;gap:6px;justify-content:flex-end}' +
+    '@media (max-width:700px),(pointer:coarse){.vt-tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ab ac" "ms ms"}.vt-tr-n,.vt-tr-tp{display:none}.vt-tr-h{display:none}.vt-tr-ab{grid-area:ab}.vt-tr-ac{grid-area:ac}.vt-tr-ms{grid-area:ms}.vt-tr-tip{display:none!important}.vt-tr-tx{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}}';
+    document.head.appendChild(st); } catch (e) {}
+})();
 function vtRender() {
   var el = document.getElementById('vt-list'); if (!el) return;
   var q = _vtFold((document.getElementById('vt-search') || {}).value || '');
@@ -329,6 +378,8 @@ function vtRender() {
   if (!rows.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_vtSt.list.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có viết tắt nào — bấm "+ Thêm viết tắt". Ví dụ: viết tắt <b>ch</b> → "Dạ em chào chị {tên} ạ".') + '</div>'; return; }
   var usedMode = _vtSortMode() === 'used', usage = _vtUsage();
   var sortSel = document.getElementById('vt-sort'); if (sortSel) sortSel.value = usedMode ? 'used' : 'folder';
+  var viewSel = document.getElementById('vt-view'); if (viewSel) viewSel.value = _vtViewMode();
+  if (_vtViewMode() === 'table') { el.innerHTML = _vtTableHtml(rows, usedMode, usage); return; }   // 2026-12-08: bảng giống Pancake (chế độ thẻ cũ ở dưới giữ nguyên)
   var recentHtml = '';
   if (!usedMode && !q && !sf && !_vtSt.nf) {
     var rc = _vtRecent().map(function (id) { return _vtSt.list.find(function (x) { return x.id === id; }); }).filter(Boolean);
