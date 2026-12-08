@@ -9,7 +9,9 @@
 - ✅ Bước 6: MainActivity.kt (View thường, không Compose): giải thích app + quyền riêng tư, nút cấp quyền nổi, nút Bật/Tắt; hộp thoại prominent disclosure lần đầu rồi mới xin quyền ghi màn hình (+ POST_NOTIFICATIONS Android 13+).
 - ✅ Bước 7: AndroidManifest.xml (chỉ INTERNET, SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(+MEDIA_PROJECTION), POST_NOTIFICATIONS; không micro/trợ năng/FileProvider) + strings (app_name EN "Screen Translator" / VI "Dịch màn hình") + icon launcher 5 cỡ (hình cầu, nền xanh).
 - ✅ Bước 8: .github/workflows/build-android-dichmanhinh.yml (push đổi dich-man-hinh-play/ → build APK debug, artifact DichManHinh-debug-apk; chạy tay → thêm AAB release ký bằng Secrets VT_* như app Play).
-- ➡️ Bước 9: README-vi.md + Data safety/chính sách riêng tư. Sau đó: xem workflow xanh, sửa lỗi biên dịch nếu có.
+- ✅ Workflow Build Android DichManHinh XANH ở commit c181a408 (app mới biên dịch được).
+- ✅ Bước 9: dich-man-hinh-play/README-vi.md (quyền, Data safety, khai báo mediaProjection, build, việc còn mở).
+- 🏁 9/9 BƯỚC XONG. VIỆC KẾ TIẾP (Duyên/phiên sau): (a) tải APK debug ở Actions → cài thử trên máy thật; (b) chép test JVM ComicBubbles/TranslateColors; (c) làm mô tả cửa hàng + chính sách riêng tư + ảnh chụp; (d) tạo keystore + Secrets VT_* rồi chạy tay workflow lấy AAB; (e) phiên trước còn dở: bước 5 Gõ dịch bản Viết Tắt Play (versionCode + README).
 - ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
 
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
