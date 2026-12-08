@@ -415,10 +415,11 @@ class ScreenTranslateService : Service() {
             if (vi.isBlank()) continue
             val rect = Rect(g.l, g.t, g.r, g.b)
             val bg = sampleRing(bmp, rect)
-            val lum = (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg))
+            // Bong bóng giữ NỀN GỐC (trắng) cho tự nhiên; chữ đen/trắng chọn theo tỉ lệ tương phản WCAG (TranslateColors) — luôn đọc được kể cả bong bóng tối/màu.
+            val fg = if (TranslateColors.contrast(bg, Color.BLACK) >= TranslateColors.contrast(bg, Color.WHITE)) Color.BLACK else Color.WHITE
             // Số dòng tiếng Việt ước tính (để chọn cỡ chữ đầu): chữ ngang = số dòng gốc; chữ dọc = chiều cao ÷ bề rộng 1 cột.
             val nLines = if (g.vertical) Math.round(rect.height().toFloat() / (rect.width().toFloat() / g.lines.size).coerceAtLeast(1f)).coerceAtLeast(1) else g.lines.size
-            out.add(ScreenTranslateOverlay.Item(rect, vi, bg, if (lum > 140) Color.BLACK else Color.WHITE, nLines, true))
+            out.add(ScreenTranslateOverlay.Item(rect, vi, bg, fg, nLines, true))
         }
         return out
     }
