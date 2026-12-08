@@ -3,7 +3,8 @@
 - THIẾT KẾ: chép ScreenTranslateService/Overlay/ComicBubbles/TranslateColors từ `android-viettat/` (đã gồm bản sửa 1.33: menu 200dp, ô hẹp, nền đặc). Không Compose, không trợ năng, không micro, không FileProvider. Quyền: SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(+MEDIA_PROJECTION), POST_NOTIFICATIONS, INTERNET (chỉ để tải gói ngôn ngữ). Màn hình chính phải có LỜI GIẢI THÍCH RÕ trước khi xin quyền chụp màn hình (Play yêu cầu prominent disclosure).
 - ✅ Bước 1: khung Gradle (settings, build gốc, app/build.gradle.kts, gradle.properties, .gitignore). AGP 8.9.1 / compileSdk 36 như app Play.
 - ✅ Bước 2: TranslateColors.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
-- ➡️ Bước 3–9: ComicBubbles.kt → ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow → README.
+- ✅ Bước 3: ComicBubbles.kt (chép từ android-viettat/, đổi package com.duyen.vietat → com.duyen.dichmanhinh).
+- ➡️ Bước 4–9: ScreenTranslateOverlay.kt → ScreenTranslateService.kt → MainActivity.kt → Manifest+strings+icon → workflow → README.
 - ⚠️ Không có Android SDK trong phiên: chỉ biết biên dịch được khi workflow xanh.
 
 ## 2026-12-08 (phiên Claude — "LÀM ĐẦY ĐỦ CẢ HAI PHIÊN BẢN" CHO LỖI DỊCH MÀN HÌNH) — CHỈ KIỂM TRA, CHƯA ĐỔI CODE
