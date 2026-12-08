@@ -4,7 +4,7 @@ android {
     // ⚠️ applicationId KHÔNG đổi được sau khi đã đăng lần đầu lên Play Console — đổi ở đây TRƯỚC khi tạo app trên Play nếu muốn tên khác.
     namespace = "com.duyen.vietat"
     compileSdk = 36
-    defaultConfig { applicationId = "com.duyen.vietatriengtu"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0" }
+    defaultConfig { applicationId = "com.duyen.vietatriengtu"; minSdk = 26; targetSdk = 36; versionCode = 2; versionName = "1.1" }
     // KÝ RELEASE (CH Play): đọc từ biến môi trường do GitHub Secrets đưa vào (xem README-vi.md). Không có biến => bản release không ký (chỉ debug dùng được).
     // KHÔNG đặt khóa/mật khẩu trong repo. Bản debug dùng khóa debug mặc định của Android (không dùng khóa công khai của app cũ).
     signingConfigs {

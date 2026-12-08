@@ -7,7 +7,7 @@
 - ➡️ VIỆC KẾ TIẾP: xem workflow Build Android xanh → Duyên cài APK 1.33 (Release viettat-latest) thử: bung menu, dịch trang Taobao. Nếu ô vẫn chồng nhau / chữ gốc còn lộ thì chụp lại gửi mình (có thể phải gộp ô chồng nhau).
 - ⚠️ Chưa biên dịch (không có Android SDK): xem workflow Build Android xanh rồi Duyên cài APK mới thử bung menu.
 
-## 2026-12-08 (phiên Claude — BẢN CH PLAY: THÊM TAB ✍ GÕ DỊCH NHƯ BẢN CRM) — ĐANG LÀM, CHIA 5 BƯỚC
+## 2026-12-08 (phiên Claude — BẢN CH PLAY: THÊM TAB ✍ GÕ DỊCH NHƯ BẢN CRM) — CODE XONG 5/5, BUILD XANH, CHƯA THỬ MÁY THẬT
 - DUYÊN YÊU CẦU: bản CH Play (`dành riêng viết tắt/android/`, applicationId com.duyen.vietatriengtu) cũng có "Gõ dịch" như bản CRM. Chỉ chép Gõ dịch (gõ câu → tự nhận ngôn ngữ → dịch → Sao chép), KHÔNG chép Dịch màn hình (cần quyền chụp màn hình/nút nổi, Play xét kỹ).
 - LƯU Ý THIẾT KẾ: ở bản Play thanh tab dưới CHỈ hiện khi đã nhập địa chỉ web CRM (mặc định chỉ có màn Viết tắt) → bước 4 phải cho thanh tab luôn hiện (Viết tắt · Gõ dịch, thêm Web khi đã kết nối) nếu không tab Gõ dịch sẽ không bao giờ thấy.
 - ✅ Bước 1: build.gradle.kts thêm `mlkit:translate:17.0.3` + `mlkit:language-id:17.0.6` (cùng bản với app CRM).
@@ -16,7 +16,6 @@
 - 🔴 PHÁT HIỆN KHI BUILD (bước 3): workflow build-android-rieng ĐỎ TỪ 05/12 (trước cả việc của mình) — bản Play không biên dịch được. NGUYÊN NHÂN GỐC: commit B4 (048efc51, 03/12) viết lại MainActivity.kt bản Play làm mất ~200 dòng (`thumb` + `SnippetDialog`, MainActivity 443→289 dòng) và Sync.kt bản Play mất 2 dòng trong object Crm (`private val busy`, `fun prefs(c)`). Annotation lỗi của workflow cắt ở 40 dòng → có thể còn lỗi khác lộ ra dần.
 - ✅ Bước 3b: Sync.kt Play khôi phục `busy` + `prefs()` trong object Crm.
 - ✅ Bước 3c: khôi phục `thumb` + `SnippetDialog` (193 dòng, từ aa56d78d — bản Play cuối còn đủ; đã kiểm: mọi `Store.*` nó dùng đều có trong Data.kt Play, import đủ, không cần hàm phụ ngoài khối, ngoặc cân bằng). Form sửa mục ở bản Play đang là chữ tiếng Việt cố định (chưa đưa vào strings.xml EN/VI) → việc cải thiện sau, không chặn.
-- ➡️ VIỆC KẾ TIẾP: xem build sau bước 4 xanh, rồi bước 5.
 
 ## 2026-12-08 (phiên Claude — "KHÔNG THẤY TAB ✍ GÕ DỊCH" TRÊN APP ANDROID) — CHỈ CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - DUYÊN BÁO: ở app Android Viết Tắt không thấy tab ✍ Gõ dịch (muốn gõ tin → dịch → copy).
@@ -2496,4 +2495,5 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - [ ] **VIỆC KẾ TIẾP:** Duyên mở `viettat.html` trên iPhone (đóng hẳn tab/app cũ rồi mở lại, nếu đã thêm vào MH chính thì xoá icon + thêm lại để lấy bản mới) → thử: gõ viết tắt → 📋 Chép → dán vào Zalo; mở mục có hình → Chia sẻ; mục có ghi âm → ▶ Nghe. Chưa làm: sửa/thêm mục ngay trên trang (vẫn chỉ ĐỌC, sửa ở CRM).
 - ✅ Bước 3 build: sau 3b+3c workflow build-android-rieng XANH (55f5e871) — lần xanh đầu tiên từ 05/12, GoDich.kt biên dịch được ở targetSdk 36.
 - ✅ Bước 4: MainActivity.Root (Play): thanh tab LUÔN hiện = [🏠 Web (chỉ khi đã nhập địa chỉ web)] · ⌨ Viết tắt · ✍ Gõ dịch; tab 2 gọi GoDichScreen().
-- ⏳ Bước 5: tăng versionCode/versionName + README Play (Data safety). Việc sau (không chặn): đưa chữ của GoDich/nhãn tab vào strings.xml EN+VI (hiện cố định tiếng Việt như bản CRM).
+- ✅ Bước 4 build XANH (6793dba9). ✅ Bước 5: Play versionCode 2 / 1.1; README Play thêm mục "Tab ✍ Gõ dịch" + ghi chú Data safety.
+- ➡️ DUYÊN LÀM: tải artifact `VietTatRieng-debug-apk` của lần chạy build-android-rieng mới nhất (Actions) → cài thử trên máy → tab ✍ Gõ dịch → gõ câu, chọn ngôn ngữ, bấm Sao chép. Việc sau (không chặn): chữ của GoDich/nhãn tab → strings.xml EN+VI; cập nhật store/PLAY-LISTING.md + chính sách quyền riêng tư nêu ML Kit; xác nhận ML Kit không làm Play từ chối (Data safety).
