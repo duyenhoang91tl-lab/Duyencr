@@ -10,7 +10,8 @@
 (function () {
   'use strict';
   if (window.__pkVietTatLoaded) return; window.__pkVietTatLoaded = true;
-  const STALE_MS = 5 * 60 * 1000;
+  const STALE_MS = 60 * 1000;   // 2026-12-09: 5 phút → 1 phút — ảnh/nội dung vừa thêm ở CRM phải hiện nhanh, không đợi 5 phút
+  let lastNudge = 0;
   let snippets = [], enabled = false, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
   let qbox = null, qtip = null;                  // bảng xem trước khi gõ \viết-tắt
   let pbox = null, pstate = null;               // màn chọn LỚN (chọn nhiều chữ + hình)
@@ -464,6 +465,8 @@
   // ---------- sự kiện ----------
   addEventListener('input', (e) => {
     const el = e.target;
+    // Đang gõ → nếu bản đã lưu quá cũ (> STALE_MS) thì nạp lại NỀN (tối đa 1 lần/20 giây; refresh tự bỏ qua khi còn mới) để ảnh vừa thêm ở CRM hiện ra ở lần gõ kế tiếp.
+    if (enabled && Date.now() - lastNudge > 20000) { lastNudge = Date.now(); refresh(false); }
     if (!enabled || !snippets.length || !(el instanceof Element) || inOwnUi(el)) return;
     const c = ctx(el); if (!c) return hide();
     const a = analyze(c.before); if (!a) return hide();

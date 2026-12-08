@@ -1,3 +1,10 @@
+## 2026-12-09 (phiên Claude — PANCAKE AI (CHROME): ẢNH THÊM Ở CRM KHÔNG HIỆN KHI GÕ VIẾT TẮT) — BƯỚC 1 XONG, push main
+- DUYÊN: app đang dùng là extension Pancake AI trên Chrome (không phải app Android như phiên trước tưởng) — thêm ảnh vào mẫu viết tắt ở CRM nhưng gõ viết tắt không ra ảnh.
+- NGUYÊN NHÂN GỐC (khả dĩ nhất, đã đọc code): `extension-pancake/pancake-viettat.js` giữ bản danh sách viết tắt trong chrome.storage.local và chỉ nạp lại khi bản cũ > STALE_MS = 5 PHÚT, và chỉ kiểm tra lúc mở trang / quay lại tab → vừa thêm ảnh ở CRM xong gõ ngay thì vẫn dùng bản CŨ (chưa có `images`, không có nhãn 🖼 N, không dán ảnh).
+- ✅ Bước 1: STALE_MS 5 phút → 60 giây; handler `input` gọi refresh(false) nền (tối đa 1 lần/20 giây) TRƯỚC khi thoát → gõ tiếp là có bản mới. Test mới `tools/test-viettat-ext-fresh.js` (đã mutation 2 kiểu); test-viettat-ext.js vẫn xanh. Backend/GAS không đổi.
+- ⚠ Cần Duyên: reload extension trong chrome://extensions (+ F5 tab Pancake). Nếu SAU KHI reload mà vẫn không ra ảnh: kiểm tra (1) công tắc Viết tắt của Pancake AI đang BẬT; (2) thẻ gợi ý có nhãn "🖼 N" không; (3) Tên CS trong cài đặt extension khớp tài khoản CRM (mục RIÊNG); (4) ảnh ≤ 3MB và đã chia sẻ cho tài khoản chạy GAS (báo lỗi hiện ở thông báo nhỏ khi chèn: "Không lấy được ảnh — …").
+- ⏭ VIỆC KẾ TIẾP: Duyên báo kết quả; nếu còn lỗi thì xem lý do trong thông báo "Không lấy được ảnh — <lý do>" để sửa đúng chỗ (GAS vietTatImage_).
+
 ## 2026-12-08 (phiên Claude — PANCAKE AI: BẢNG `\` BẤM "CHỌN NHIỀU + ẢNH" BỊ ĐÈ + ẢNH KHÔNG HIỆN) — XONG, CHỜ DUYÊN THỬ
 - DUYÊN BÁO (kèm video 20261208-0905-31): dùng mẫu viết tắt ở Pancake thì không hiện ảnh để chèn, và phần chọn nằm bên dưới bảng mẫu.
 - NGUYÊN NHÂN GỐC 1 (phần chọn bị dưới bảng): `openPicker()` chỉ ẩn thanh gợi ý cũ (`box`), KHÔNG ẩn bảng `\` (`qbox`) và khung đen (`qtip`). Cả hai cùng `position:fixed` trong 1 shadow DOM; bảng được tạo SAU màn chọn nên vẽ ĐÈ lên màn chọn (video: chỉ thấy thẻ chữ đầu ló ra phía trên bảng, nút Đóng/Chèn ở dưới). Nay `openPicker()` ẩn luôn qbox + qtip.
