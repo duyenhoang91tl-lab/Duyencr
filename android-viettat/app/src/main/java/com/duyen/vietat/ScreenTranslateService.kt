@@ -210,19 +210,29 @@ class ScreenTranslateService : Service() {
         lp.gravity = Gravity.TOP or Gravity.START; lp.x = px(4); lp.y = px(160)
         var expanded = false
         var restoreX = lp.x
+        var restoreY = lp.y
         val menuW = px(200)
+        val idleFade = Runnable { if (!expanded) bubble.animate().alpha(0.45f).setDuration(300).start() }   // rảnh 3 giây → icon mờ đi, đỡ vướng nội dung
         fun collapse() {
             if (!expanded) return
             selfChange()
             expanded = false; menu.visibility = View.GONE
-            lp.x = restoreX; runCatching { wm.updateViewLayout(row, lp) }
+            lp.x = restoreX; lp.y = restoreY; runCatching { wm.updateViewLayout(row, lp) }
+            ui.removeCallbacks(idleFade); ui.postDelayed(idleFade, 3000)
         }
+        // Kích thước màn hình HIỆN TẠI (xoay ngang/dọc đổi) — sw/sh của khung chụp chỉ đặt 1 lần lúc bật nên không dùng cho vị trí icon.
+        fun scrW() = resources.displayMetrics.widthPixels
+        fun scrH() = resources.displayMetrics.heightPixels
         fun expand() {
             selfChange()
             expanded = true; menu.visibility = View.VISIBLE
-            restoreX = lp.x
-            // menu rộng hơn icon: icon đang sát mép phải thì dịch sang trái để menu không tràn màn hình.
-            if (lp.x + menuW > sw) lp.x = (sw - menuW - px(8)).coerceAtLeast(0)
+            restoreX = lp.x; restoreY = lp.y
+            // menu rộng/cao hơn icon: icon sát mép phải/dưới thì dịch sang trái/lên để menu không tràn màn hình.
+            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED)
+            if (lp.x + menuW > scrW()) lp.x = (scrW() - menuW - px(8)).coerceAtLeast(0)
+            val need = px(48) + menu.measuredHeight
+            if (lp.y + need > scrH()) lp.y = (scrH() - need - px(8)).coerceAtLeast(0)
+            bubble.alpha = 1f; menu.alpha = 0f; menu.animate().alpha(1f).setDuration(120).start()   // hiện mượt, không bật cái rụp
             runCatching { wm.updateViewLayout(row, lp) }
         }
         menu.addView(chip("🌐 Dịch màn hình") { collapse(); translateNow() })
@@ -239,7 +249,7 @@ class ScreenTranslateService : Service() {
         var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false; var wasOpen = false
         bubble.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { wasOpen = expanded; if (expanded) collapse(); sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; bubble.alpha = 1f }
+                MotionEvent.ACTION_DOWN -> { ui.removeCallbacks(idleFade); bubble.animate().cancel(); wasOpen = expanded; if (expanded) collapse(); sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; bubble.alpha = 1f }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (!moved && (Math.abs(dx) > px(8) || Math.abs(dy) > px(8))) moved = true
@@ -247,16 +257,18 @@ class ScreenTranslateService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     bubble.alpha = 0.85f
+                    if (!expanded) { ui.removeCallbacks(idleFade); ui.postDelayed(idleFade, 3000) }
                     if (moved) {
-                        lp.x = if (lp.x + px(24) < sw / 2) px(4) else sw - px(48) - px(4)
-                        lp.y = lp.y.coerceIn(0, (sh - px(48)).coerceAtLeast(0))
-                        restoreX = lp.x; wm.updateViewLayout(row, lp)
+                        lp.x = if (lp.x + px(24) < scrW() / 2) px(4) else scrW() - px(48) - px(4)
+                        lp.y = lp.y.coerceIn(0, (scrH() - px(48)).coerceAtLeast(0))
+                        restoreX = lp.x; restoreY = lp.y; wm.updateViewLayout(row, lp)
                     } else if (e.action == MotionEvent.ACTION_UP && !wasOpen) expand()
                 }
             }
             true
         }
         wm.addView(row, lp); bar = row; barLp = lp
+        ui.postDelayed(idleFade, 3000)
     }
 
     private fun langLabel() = "Ngôn ngữ: " + LANGS[langIdx].second

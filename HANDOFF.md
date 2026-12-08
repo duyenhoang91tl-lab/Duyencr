@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: ICON NỔI MƯỢT HƠN) — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
+- DUYÊN YÊU CẦU: tiếp tục xử lý cho tác vụ dịch mượt mà.
+- NGUYÊN NHÂN GỐC các điểm vướng của icon 1.30: (1) menu bung nằm đè ra ngoài mép dưới/phải khi icon đặt thấp/sát mép; (2) icon nằm yên luôn đậm, che nội dung đang đọc; (3) vị trí hít mép dùng `sw/sh` đặt 1 lần lúc bật nên sai khi xoay ngang/dọc; (4) menu hiện cái rụp.
+- ✅ XONG (ScreenTranslateService.showBar): menu đo chiều cao, tự dịch lên/sang trái để không tràn; thu về đúng chỗ cũ (restoreX/Y); hít mép theo kích thước màn hình hiện tại (xoay máy vẫn đúng); menu hiện mờ dần 120 ms; icon rảnh 3 giây mờ còn 45%, chạm là rõ lại. versionCode 32 / 1.31 (APK cũ 1.30 đã lên Release nên phải tăng để cài đè được). README cập nhật.
+- ⚠️ Chưa biên dịch trong phiên (không có Android SDK): xem workflow Build Android xanh rồi Duyên cài APK 1.31 thử: kéo icon xuống sát đáy rồi bấm, xoay ngang, để yên 3 giây xem icon mờ.
+- ➡️ VIỆC KẾ TIẾP: Duyên báo kết quả thử; nếu muốn đổi cỡ/độ mờ icon em chỉnh; luồng lên đơn V3 (quyền chuyển bước theo vai) đang chờ tên các phòng ban Duyên chốt.
+
 ## 2026-12-08 (phiên Claude — RÀ TEST LẦN 3: TOÀN BỘ XANH) — chỉ đổi tools/, không đổi web/GAS/Android
 - Chạy lại toàn bộ tools/test-*.js (sau build-dist): KHÔNG còn test đỏ ổn định. `test-demo-scope` đã xanh (phiên khác sửa); `test-store-chia-1-lan` xanh (cố định TZ Việt Nam); `test-srb-filter-menu`, `test-report-d-frame`, `test-kt-recon-ui` xanh. Chỉ lẻ tẻ: test-dist-equivalence (cần chạy `node tools/build-dist.js` trước) và test-team-filter (cảnh báo tải font Google khi mạng sandbox chặn, không phải lỗi).
 - Sửa `tools/test-viettat-translate-contrast.js`: phiên khác (dịch truyện tranh) dùng lại `TranslateColors.contrast()` ở chế độ bong bóng (giữ nền trắng gốc, chọn chữ đen/trắng theo tương phản WCAG) nên test cũ cấm nhầm `Color.BLACK else`; nay chỉ cấm ngưỡng sáng 140 và đòi bong bóng chọn chữ bằng contrast(). Mutation bắt được.
