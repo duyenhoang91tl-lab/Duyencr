@@ -4,7 +4,9 @@
 - ⚠️ MÔI TRƯỜNG PHIÊN NÀY KHÔNG CÓ Android SDK + chặn maven → KHÔNG BUILD ĐƯỢC; code viết theo API chắc chắn, phải xem workflow Build Android xanh.
 - BƯỚC 1 XONG: app/build.gradle.kts thêm text-recognition-chinese:16.0.1 + translate:17.0.3; versionCode 27 / 1.26.
 - BƯỚC 2 XONG: ScreenTranslateOverlay.kt (View vẽ Item(rect, text, bg, fg, lines): nền + chữ Việt co 9sp..0.8×dòng gốc, tự bù vị trí view trên màn hình).
-- ➡️ BƯỚC 3: ScreenTranslateService.kt; BƯỚC 4: AndroidManifest + nút "🌐 Dịch màn hình" trong menu ⋮ của MainActivity.
+- BƯỚC 3 XONG: ScreenTranslateService.kt (foreground service mediaProjection; VirtualDisplay giữ sống + giữ khung hình mới nhất; nút nổi [⠿ Dịch Xoá Tắt] kéo thả được; ML Kit OCR chữ Hán theo khối → Translate zh→vi (cache theo câu) → overlay; ẩn nút + bản dịch cũ 400ms trước khi chụp; xoay màn hình thì dựng lại ImageReader và báo bấm lại). Service CHƯA khai báo trong manifest nên chưa chạy được.
+- ➡️ BƯỚC 4 (đang làm): AndroidManifest (SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PROJECTION, POST_NOTIFICATIONS, service foregroundServiceType=mediaProjection) + MainActivity menu ⋮ › "🌐 Dịch màn hình" (xin quyền hiện trên ứng dụng khác → xin quyền chụp màn hình → ScreenTranslateService.start). Sau đó: xem workflow build xanh, cài APK thử Taobao; BƯỚC 5 (nếu cần): tự quét lại khi cuộn, chọn ngôn ngữ nguồn, bản "dành riêng viết tắt".
+- BƯỚC 4 cũ: AndroidManifest + nút "🌐 Dịch màn hình" trong menu ⋮ của MainActivity.
 
 ## 2026-12-07 (phiên Claude — LUỒNG LÊN ĐƠN V2 · V2 GIAI ĐOẠN MỚI) — XONG (GAS tự deploy + web Ctrl+F5)
 - DUYÊN YÊU CẦU: luồng 11 bước (xem docs/LUONG-LEN-DON-V2.md). Bước này: thêm giai đoạn.
