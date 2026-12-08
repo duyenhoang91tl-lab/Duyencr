@@ -1,3 +1,11 @@
+## 2026-12-04 (phiên Claude — AMIS B5: CẤU HÌNH XUẤT HĐ DÙNG CHUNG TRÊN SERVER)
+- NGUYÊN NHÂN GỐC: bảng tên sale→mã NV, kho, kiểu số chứng từ lưu localStorage từng máy → mỗi kế toán/máy một kiểu, xuất HĐ lệch nhau.
+- ✅ gas_v13.js (+ `node tools/split-gas.js` → gas/11_ExportSheet_doPost.gs, --check khớp 100%): Settings key `amisCfg` thêm vào danh sách setSetting CHỈ ADMIN (cùng chuỗi với crmOrderApprovers). Test `tools/test-crm-order-approval.js` thêm 1 ca (mutation bị bắt).
+- ✅ js/107-amis-ui.js: mở modal → đọc `amisCfg`; CÓ bản chung → mọi máy dùng; admin sửa → ghi server; người khác sửa chỉ áp cho lần xuất đó (không lưu); chưa có bản chung → lưu từng máy như cũ. index.html bump js/107 `?v=20261204c`. Test `tools/test-amis-ui.js` +ca (3 mutation bị bắt).
+- ⚠ CẦN deploy GAS: kiểm tra workflow deploy-gas xanh. Chưa xanh thì Duyên dán tay lên Apps Script rồi New version. Trước khi GAS mới chạy, admin lưu sẽ báo "Chưa lưu được cấu hình dùng chung" hoặc ghi được mà không bị chặn.
+- ĐANG LÀM: không.
+- ➡️ VIỆC KẾ TIẾP: Ctrl+F5 → Đơn CRM → Xuất HĐ AMIS → ⚙ Cấu hình (admin) nhập mã NV từng sale; kế toán mở lại phải thấy cùng cấu hình. Còn chờ chốt: mã phụ thu; xuất HĐ đơn POS; xác nhận giả định AMIS B1–B3; thử up Misa.
+
 ## 2026-12-04 (phiên Claude — AMIS B4: NHÃN ĐỐI CHIẾU MÃ SP VỚI DANH MỤC KẾ TOÁN KHI LÊN ĐƠN)
 - DUYÊN: "tiếp" sau B1–B3 (xuất HĐ AMIS, xem mục ngay bên dưới).
 - ✅ XONG B4: dưới ô "Mã SP" của form lên đơn hiện nhãn: ✓ Kế toán: <Tên xuất HĐ> / ⚠ Mã chưa có trong danh mục kế toán / ⚠ Danh mục thiếu TK. KHÔNG chặn lưu đơn. `js/107-amis-ui.js` thêm `amisCodeBadge_` (tải danh mục 1 lần, tự vẽ lại các dòng khi tải xong); `js/99-d-crm-order.js` chỉ thêm 1 lệnh gọi trong `_coCodeHintHtml` (nhánh đã có mã). index.html bump js/99-d-crm-order + js/107 `?v=20261204b`. Test `tools/test-amis-ui.js` thêm 4 ca; các test `test-crm-order*.js` vẫn xanh.
