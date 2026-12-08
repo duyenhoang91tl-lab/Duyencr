@@ -7,7 +7,7 @@
 - 🔴 PHÁT HIỆN KHI BUILD (bước 3): workflow build-android-rieng ĐỎ TỪ 05/12 (trước cả việc của mình) — bản Play không biên dịch được. NGUYÊN NHÂN GỐC: commit B4 (048efc51, 03/12) viết lại MainActivity.kt bản Play làm mất ~200 dòng (`thumb` + `SnippetDialog`, MainActivity 443→289 dòng) và Sync.kt bản Play mất 2 dòng trong object Crm (`private val busy`, `fun prefs(c)`). Annotation lỗi của workflow cắt ở 40 dòng → có thể còn lỗi khác lộ ra dần.
 - ✅ Bước 3b: Sync.kt Play khôi phục `busy` + `prefs()` trong object Crm.
 - ✅ Bước 3c: khôi phục `thumb` + `SnippetDialog` (193 dòng, từ aa56d78d — bản Play cuối còn đủ; đã kiểm: mọi `Store.*` nó dùng đều có trong Data.kt Play, import đủ, không cần hàm phụ ngoài khối, ngoặc cân bằng). Form sửa mục ở bản Play đang là chữ tiếng Việt cố định (chưa đưa vào strings.xml EN/VI) → việc cải thiện sau, không chặn.
-- ➡️ VIỆC KẾ TIẾP: xem build-android-rieng sau 3c (có thể còn lỗi ẩn do annotation cắt 40 dòng), sửa tới khi xanh, rồi bước 4 (MainActivity.Root).
+- ➡️ VIỆC KẾ TIẾP: xem build sau bước 4 xanh, rồi bước 5.
 
 ## 2026-12-08 (phiên Claude — "KHÔNG THẤY TAB ✍ GÕ DỊCH" TRÊN APP ANDROID) — CHỈ CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - DUYÊN BÁO: ở app Android Viết Tắt không thấy tab ✍ Gõ dịch (muốn gõ tin → dịch → copy).
@@ -2485,4 +2485,6 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ✅ `viettat-sw.js` cache `viettat-v2`. Test: `tools/test-viettat-web.js` viết lại (59 ca), `test-viettat-pwa` + `test-viettat-imgsearch` xanh. Ảnh chụp Chromium 390px sáng/tối đã xem. KHÔNG đổi GAS/extension/APK → không cần deploy GAS.
 - ⚠ CHƯA thử trên Safari thật (môi trường chat chỉ có Chromium): Duyên mở lại link, nếu còn lỗi gửi video/ảnh màn hình đúng chỗ lỗi.
 - [ ] **VIỆC KẾ TIẾP:** Duyên mở `viettat.html` trên iPhone (đóng hẳn tab/app cũ rồi mở lại, nếu đã thêm vào MH chính thì xoá icon + thêm lại để lấy bản mới) → thử: gõ viết tắt → 📋 Chép → dán vào Zalo; mở mục có hình → Chia sẻ; mục có ghi âm → ▶ Nghe. Chưa làm: sửa/thêm mục ngay trên trang (vẫn chỉ ĐỌC, sửa ở CRM).
-
+- ✅ Bước 3 build: sau 3b+3c workflow build-android-rieng XANH (55f5e871) — lần xanh đầu tiên từ 05/12, GoDich.kt biên dịch được ở targetSdk 36.
+- ✅ Bước 4: MainActivity.Root (Play): thanh tab LUÔN hiện = [🏠 Web (chỉ khi đã nhập địa chỉ web)] · ⌨ Viết tắt · ✍ Gõ dịch; tab 2 gọi GoDichScreen().
+- ⏳ Bước 5: tăng versionCode/versionName + README Play (Data safety). Việc sau (không chặn): đưa chữ của GoDich/nhãn tab vào strings.xml EN+VI (hiện cố định tiếng Việt như bản CRM).
