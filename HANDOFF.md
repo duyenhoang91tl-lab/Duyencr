@@ -9,7 +9,8 @@
 - ✅ Bước 6: viettat_giong3.json (369 mục: giọng 3 + 85 mục bản gốc 1 giọng; nhân viên giọng 3 nhập làm mục RIÊNG).
 - ✅ Bước 7: viettat_giong4.json (369 mục: giọng 4 + 85 mục bản gốc 1 giọng; nhân viên giọng 4 nhập làm mục RIÊNG).
 - ✅ Bước 8: viettat_giong5.json (369 mục: giọng 5 + 85 mục bản gốc 1 giọng; nhân viên giọng 5 nhập làm mục RIÊNG).
-- ⏭ VIỆC KẾ TIẾP: bước 9.
+- ✅ Bước 9: viettat_giong6.json (369 mục: giọng 6 + 85 mục bản gốc 1 giọng; nhân viên giọng 6 nhập làm mục RIÊNG).
+- ⏭ VIỆC KẾ TIẾP: bước 10.
 
 ## 2026-12-08 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CHO CH PLAY) — ĐANG LÀM, CHIA 9 BƯỚC
 - DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
