@@ -33,4 +33,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    // GÕ DỊCH (Duyên 08/12/2026): dịch câu gõ ngay trên máy (ML Kit Translate: gói ngôn ngữ tải 1 lần ~30MB/ngôn ngữ, sau đó dùng offline) + tự nhận ngôn ngữ đang gõ.
+    // Cùng phiên bản với app CRM (android-viettat/). Chỉ có tab Gõ dịch, KHÔNG có Dịch màn hình (cần quyền chụp màn hình — chưa đưa vào bản Play).
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
 }
