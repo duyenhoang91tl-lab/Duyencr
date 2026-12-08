@@ -12,7 +12,8 @@
 - ✅ Bước 9: viettat_giong6.json (369 mục: giọng 6 + 85 mục bản gốc 1 giọng; nhân viên giọng 6 nhập làm mục RIÊNG).
 - ✅ Bước 10: doi_chieu_hinh_ghi_am.xlsx (788 tin có hình, 49 tin có ghi âm: link Pancake cần gắn lại bằng ảnh Drive vì kho Viết tắt chỉ nhận ảnh Drive).
 - ✅ Bước 11: bao_cao_chuyen_doi.txt (1789 mục, 3067 nội dung, 59 thư mục, đổi 25 #{LAST_NAME} + 3 #{FULL_NAME}, 0 lỗi giới hạn).
-- ⏭ VIỆC KẾ TIẾP: bước 12 hướng dẫn nhập.
+- ✅ Bước 12: docs/VIET-TAT-NHAP-QUICK-REPLY.md (cách nhập, quy ước, việc làm tay hình/ghi âm).
+- ⏭ VIỆC KẾ TIẾP: Duyên nhập thử trên CRM (admin: file tatca, OK=Chung), kiểm tra Pancake AI gõ 1TClacbac1; gắn ảnh Drive theo bảng đối chiếu.
 
 ## 2026-12-08 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CHO CH PLAY) — ĐANG LÀM, CHIA 9 BƯỚC
 - DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
