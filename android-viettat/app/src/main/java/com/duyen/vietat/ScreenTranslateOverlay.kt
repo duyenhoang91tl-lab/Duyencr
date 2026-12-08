@@ -39,7 +39,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     /** Thay toàn bộ nội dung bản dịch rồi vẽ lại. Truyền danh sách rỗng để xoá. */
     fun setItems(items: List<Item>) {
         laid.clear()
-        val pad = 2f * density
+        val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
         val minSize = 9f * density
         for (it in items) {
             val h = it.rect.height().coerceAtLeast(1)

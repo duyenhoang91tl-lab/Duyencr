@@ -6,6 +6,14 @@
 - GIỚI HẠN: dịch trên máy nên chất lượng thấp hơn Google Dịch online một chút; chỉ nhận nguồn tự động (chưa có ô chọn ngôn ngữ nguồn/nút hoán đổi); chữ Nga dịch được (Nga chỉ chưa có OCR ở Dịch màn hình).
 - ➡️ VIỆC KẾ TIẾP: xem workflow build-android xanh; Duyên cài APK 1.28 thử tab ✍; nếu muốn thêm: chọn ngôn ngữ nguồn thủ công, nút hoán đổi, lịch sử dịch, đọc to kết quả. Việc Truyện tranh còn BƯỚC 2 Overlay, 3 Service, 4 README (xem mục bên dưới).
 
+## 2026-12-08 (phiên Claude — APP ANDROID VIẾT TẮT: LỚP DỊCH NỔI NỀN ĐẬM + TƯƠNG PHẢN CAO) — XONG code; CẦN CÀI LẠI APK
+- DUYÊN (ảnh Taobao dịch Trung→Việt): chữ dịch nằm trên ô nền nhạt/pastel, chữ Trung gốc còn lộ, rất khó đọc → muốn nền đậm + tương phản cao.
+- NGUYÊN NHÂN GỐC: `ScreenTranslateService.kt` lấy nền = trung bình 4 điểm màu ảnh chụp rồi chọn chữ đen/trắng theo ngưỡng sáng 140 → trên ảnh sáng/pastel/tông trung bình chữ và nền cùng tông (tương phản thấp), khối nền còn nhỏ hơn chữ gốc nên chữ Trung lộ ra.
+- ✅ Thêm `android-viettat/.../TranslateColors.kt` (hàm thuần, không phụ thuộc android): nền = màu ảnh pha 20% độ sáng (giữ chút sắc thái), ĐẶC 100%, chữ TRẮNG → tương phản ≥ 12,6:1 với MỌI màu nguồn (WCAG AAA là 7:1). Service dùng hàm này; Overlay mở rộng mép ô 2dp→3dp để che kín chữ gốc.
+- 🧪 `tools/test-viettat-translate-contrast.js` (Node, đọc hằng số thật từ .kt; mutation 2 hướng bắt được) + `android-viettat/test/TranslateColorsTest.kt` & `run-translate-test.sh` (chạy THẬT trên JVM bằng kotlinc 2.0.21 tải từ GitHub Releases: 7/7 ok). Service/Overlay KHÔNG biên dịch được trong sandbox (cần Android SDK) → dựa vào workflow build-android.
+- ➡️ DUYÊN LÀM: khi workflow build-android xanh → tải APK mới ở Release → cài đè → bật lại dịch trên Taobao. Chưa chỉnh: cỡ chữ tối thiểu (9sp, còn nhỏ nếu khối gốc nhỏ) và thanh công cụ Dịch/Ngôn ngữ/Xoá/Tắt (đang nền tối alpha 220) — nói mình nếu muốn to hơn/đặc hơn.
+- 2 test đỏ sẵn đã sửa cùng phiên: test-store-chia-1-lan (nguyên nhân: múi giờ máy; cố định TZ Việt Nam), test-srb-filter-menu (lấy bản phiên khác). CÒN ĐỎ: test-demo-scope (đơn thử không có [TEST], không do múi giờ — chưa điều tra).
+
 ## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: TRUYỆN TRANH BONG BÓNG + TỰ DỊCH KHI CUỘN) — ĐANG LÀM, từng bước 1 file, push main mỗi bước
 - DUYÊN YÊU CẦU: app dịch được truyện tranh theo dạng bong bóng, và khi kéo cuộn (webtoon) thì dịch theo.
 - THIẾT KẾ: (1) ComicBubbles.kt gom DÒNG chữ OCR thành bong bóng theo hình học (ngang + cột dọc manga đọc phải→trái, không trộn ngôn ngữ/cỡ chữ lệch) để dịch cả câu thay vì từng khối vụn; (2) Overlay vẽ kiểu bong bóng (căn giữa, ô bo tròn, nền lấy từ viền bong bóng); (3) Service: nút 📖 Truyện + 🔄 Cuộn — phát hiện cuộn bằng so mẫu điểm ảnh giữa các khung → xoá bản dịch cũ ngay → khi màn hình đứng yên ~0,5 s thì tự dịch lại; cache bản dịch theo (ngôn ngữ, câu).
