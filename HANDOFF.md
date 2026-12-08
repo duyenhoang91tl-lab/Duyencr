@@ -1,4 +1,4 @@
-## 2026-12-08 (phiên Claude — ĐƯA FORM TRẢ LỜI MẪU 6 GIỌNG VÀO VIẾT TẮT (CRM + PANCAKE AI)) — ĐANG LÀM
+## 2026-12-08 (phiên Claude — ĐƯA FORM TRẢ LỜI MẪU 6 GIỌNG VÀO VIẾT TẮT (CRM + PANCAKE AI)) — BƯỚC 1–12 XONG (chờ Duyên nhập thử)
 - DUYÊN YÊU CẦU: đưa bảng `quick_replies_FINAL_chuan_hoa.xlsx` (1789 shortcut / 3067 tin, 6 giọng) vào Pancake AI và CRM mẫu Viết tắt. Quy tắc: chia bước nhỏ, mỗi bước 1 file hoàn chỉnh, xong file nào push main file đó, cuối mỗi bước cập nhật mục này.
 - THIẾT KẾ: Pancake AI + Zalo AI + CRM đọc CHUNG sheet `VietTat` (docs/crm-kb/04-extension-pancake.md) → KHÔNG sửa code extension/GAS; chỉ tạo file NHẬP `data.json` (định dạng app Viết Tắt: folders + snippets) cho nút Nhập ở CRM (js/57-viettat.js `vtImportFile`). Giới hạn backend `saveVietTat_`: viết tắt 1 từ ≤30 ký tự, ≤10 nội dung/mục, ≤4000 ký tự/nội dung. Biến `#{LAST_NAME}`→`{tên}`, `#{FULL_NAME}`→`{tên đầy đủ}`. Hình/ghi âm của tin gốc là link Pancake, kho Viết tắt chỉ nhận ảnh Drive → xuất bảng đối chiếu để gắn lại.
 - ✅ Bước 1: `tools/build-viettat-import-from-quick-replies.py` (script đổi xlsx → JSON nhập + đối chiếu hình/ghi âm + báo cáo). Đã kiểm xlsx: 0 lỗi giới hạn, 0 trùng viết tắt.
@@ -1683,7 +1683,7 @@
 - NGUYÊN NHÂN GỐC: ô tiền cũ dùng `_knDigits` (xoá mọi ký tự không phải số) nên không thể nhập 14tr5/500k như Base; Sale bán là ô chữ 1 giá trị nên chung đơn phải gõ tay dấu phẩy.
 - Test mới `tools/test-kenh-create-input.js`; test cũ `test-kenh-create-ui` vẫn xanh. KHÔNG sửa backend/KB khác.
 
-## 2026-11-28 (phiên Claude — KIỂM TRA & SỬA LỖI HIỆN HÀNH, tiếp) — ĐANG LÀM
+## 2026-11-28 (phiên Claude — KIỂM TRA & SỬA LỖI HIỆN HÀNH, tiếp) — BƯỚC 1–12 XONG (chờ Duyên nhập thử)
 - ĐỀ BÀI Duyên: "kiểm tra và fix các lỗi hiện hành" → "tiếp". Chạy toàn bộ test trên main: 3 test đỏ do test chưa theo kịp 2 lần sắp lại menu/báo cáo (không phải lỗi chức năng). Tài khoản test bước 2/2 đã XONG (xem mục "TÀI KHOẢN TEST: LỌC THEO SALE ĐÃ CHỌN").
 - ✅ Đã xong: (1) `tools/test-mascot-samoyed.js` kiểm linh vật/vườn ở nhóm menu `ui` thay vì ⚙ Settings.
 - 🔧 Đang làm: 2 test thứ tự báo cáo (`test-report-n-pure.js`, `test-reports-config.js`).
