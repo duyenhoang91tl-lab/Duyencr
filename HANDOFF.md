@@ -3,7 +3,8 @@
 - THIẾT KẾ: (1) ComicBubbles.kt gom DÒNG chữ OCR thành bong bóng theo hình học (ngang + cột dọc manga đọc phải→trái, không trộn ngôn ngữ/cỡ chữ lệch) để dịch cả câu thay vì từng khối vụn; (2) Overlay vẽ kiểu bong bóng (căn giữa, ô bo tròn, nền lấy từ viền bong bóng); (3) Service: nút 📖 Truyện + 🔄 Cuộn — phát hiện cuộn bằng so mẫu điểm ảnh giữa các khung → xoá bản dịch cũ ngay → khi màn hình đứng yên ~0,5 s thì tự dịch lại; cache bản dịch theo (ngôn ngữ, câu).
 - ⚠️ Môi trường không có Android SDK → Overlay/Service chưa biên dịch được trong phiên; PHẢI xem workflow Build Android xanh rồi test máy thật. ComicBubbles.kt thuần Kotlin nên có test JVM: `android-viettat/test/run-comic-test.sh` (cần kotlinc 1.9; tải từ github.com/JetBrains/kotlin/releases).
 - BƯỚC 1 XONG: ComicBubbles.kt + test/ComicBubblesTest.kt + test/run-comic-test.sh (17 ca xanh; phá thử MAX_GAP / MIN_OVERLAP / MAX_SIZE_RATIO đều bị test bắt).
-- ➡️ BƯỚC 2: ScreenTranslateOverlay.kt (Item thêm cờ comic, mặc định false); BƯỚC 3: ScreenTranslateService.kt (📖 Truyện, 🔄 Cuộn); BƯỚC 4: versionCode 29/1.28 + README-vi.md.
+- BƯỚC 2 XONG: ScreenTranslateOverlay.kt — Item thêm cờ comic (mặc định false → nơi gọi cũ không đổi): chữ căn giữa, ô rộng +15% bo 10dp, mọc đều quanh tâm bong bóng.
+- ➡️ BƯỚC 3: ScreenTranslateService.kt (📖 Truyện, 🔄 Cuộn); BƯỚC 4: versionCode 29/1.28 + README-vi.md.
 - GIỚI HẠN ĐÃ BIẾT: chữ dọc manga phụ thuộc ML Kit có đọc được cột dọc hay không (Nhật/Trung có hỗ trợ một phần); bản dịch KHÔNG trượt theo tay khi cuộn mà xoá rồi dịch lại sau khi dừng (trượt theo cần dò độ dời khung hình — để sau nếu Duyên muốn); chữ Nga vẫn chưa có OCR.
 
 ## 2026-12-08 (phiên Claude — VIẾT TẮT: DỊCH MÀN HÌNH 6 NGÔN NGỮ, BƯỚC 3+4) — CODE XONG, CHƯA BUILD ĐƯỢC TRONG PHIÊN
