@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — XÁC NHẬN BUILD ANDROID XANH + APK 1.30 ĐÃ LÊN RELEASE) — chỉ ghi nhận, không đổi code
+- Các mục ở dưới ghi "CHƯA build/biên dịch được trong phiên" (dịch truyện tranh 4 bước, nút nổi thu nhỏ thành icon, tab ✍ Gõ dịch, nền đậm + tương phản cao) đã được KIỂM TRA qua API GitHub Actions: workflow "Build Android VietTat" XANH ở MỌI commit từ 12-07T18:02 UTC đến commit Android mới nhất 9a62b991 (build cd9beb7, 12-08T02:15 UTC). Release `viettat-latest` đăng 02:16 UTC, tệp VietTat.apk, versionName 1.30 / versionCode 31.
+- Deploy web Cloudflare + GAS ở HEAD (3815351) cũng XANH.
+- ➡️ DUYÊN LÀM: tải VietTat.apk ở Release `viettat-latest` → cài đè (1.30) → thử trên Taobao: (1) ô dịch nền đậm chữ trắng, (2) icon nổi thu nhỏ, bấm ra menu, (3) chế độ Truyện/Cuộn, (4) tab ✍ Gõ dịch. Có lỗi/ý chỉnh (cỡ chữ tối thiểu 9sp còn nhỏ, độ trong suốt thanh công cụ…) → chụp màn hình gửi mình.
+- LƯU Ý CHO PHIÊN SAU: có thể tự xem Actions bằng token trong tin nhắn: `curl -H "Authorization: Bearer $TK" https://api.github.com/repos/duyenhoang91tl-lab/Duyencr/actions/runs?branch=main` — không cần ghi "chưa xác nhận build".
+- VIỆC TỒN (không đổi): test-demo-scope đỏ sẵn; chờ Duyên chụp dòng cam Báo cáo B mục 1; chốt MKT↔Page; có muốn TLC theo nguồn riêng PKD/team không.
+
 ## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: NÚT NỔI THU NHỎ THÀNH ICON) — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
 - DUYÊN YÊU CẦU: mục dịch của app Viết Tắt thu nhỏ thành 1 icon, bấm vào thì hiện ra (như clip Bubble Translate).
 - NGUYÊN NHÂN GỐC: thanh nổi cũ luôn hiện cả 2 hàng nút (Dịch/Ngôn ngữ/Xoá/Tắt + Truyện/Cuộn/trạng thái) che màn hình đang đọc.
