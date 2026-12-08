@@ -61,9 +61,10 @@ fun Root(crm: CrmWeb) {
         NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("CRM") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
+            NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) { if (tab == 0) CrmWebScreen(crm) else App(crm) }
+        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); else -> GoDichScreen() } }
     }
 }
 
