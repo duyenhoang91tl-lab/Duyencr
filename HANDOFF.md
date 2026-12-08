@@ -3,7 +3,8 @@
 - THIẾT KẾ: Pancake AI + Zalo AI + CRM đọc CHUNG sheet `VietTat` (docs/crm-kb/04-extension-pancake.md) → KHÔNG sửa code extension/GAS; chỉ tạo file NHẬP `data.json` (định dạng app Viết Tắt: folders + snippets) cho nút Nhập ở CRM (js/57-viettat.js `vtImportFile`). Giới hạn backend `saveVietTat_`: viết tắt 1 từ ≤30 ký tự, ≤10 nội dung/mục, ≤4000 ký tự/nội dung. Biến `#{LAST_NAME}`→`{tên}`, `#{FULL_NAME}`→`{tên đầy đủ}`. Hình/ghi âm của tin gốc là link Pancake, kho Viết tắt chỉ nhận ảnh Drive → xuất bảng đối chiếu để gắn lại.
 - ✅ Bước 1: `tools/build-viettat-import-from-quick-replies.py` (script đổi xlsx → JSON nhập + đối chiếu hình/ghi âm + báo cáo). Đã kiểm xlsx: 0 lỗi giới hạn, 0 trùng viết tắt.
 - ✅ Bước 2: data/quick_replies_FINAL_chuan_hoa.xlsx (bảng nguồn 1789 shortcut/3067 tin, để phiên sau chạy lại script).
-- ⏭ VIỆC KẾ TIẾP: bước 3 viettat_FINAL_tatca.json.
+- ✅ Bước 3: viettat_FINAL_tatca.json (1789 mục / 3067 nội dung / 59 thư mục; nhập ở CRM → Viết tắt → Nhập, OK = CHUNG).
+- ⏭ VIỆC KẾ TIẾP: bước 4–9 viettat_giong1..6.json.
 
 ## 2026-12-08 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CHO CH PLAY) — ĐANG LÀM, CHIA 9 BƯỚC
 - DUYÊN YÊU CẦU: Dịch màn hình bản Play tách hẳn thành 1 app riêng (không nhét vào app Viết Tắt Play). Thư mục MỚI `dich-man-hinh-play/android/` (tên không dấu cho đỡ lỗi kotlinc), package/applicationId `com.duyen.dichmanhinh` (⚠️ applicationId không đổi được sau khi đăng Play).
