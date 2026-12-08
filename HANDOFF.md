@@ -1,3 +1,10 @@
+## 2026-12-08 (phiên Claude — DỊCH MÀN HÌNH: NÚT NỔI THU NHỎ THÀNH ICON) — CODE XONG, CHƯA BIÊN DỊCH ĐƯỢC TRONG PHIÊN
+- DUYÊN YÊU CẦU: mục dịch của app Viết Tắt thu nhỏ thành 1 icon, bấm vào thì hiện ra (như clip Bubble Translate).
+- NGUYÊN NHÂN GỐC: thanh nổi cũ luôn hiện cả 2 hàng nút (Dịch/Ngôn ngữ/Xoá/Tắt + Truyện/Cuộn/trạng thái) che màn hình đang đọc.
+- ✅ XONG: `ScreenTranslateService.showBar()` — mặc định chỉ icon tròn 🌐 48dp; kéo được, thả hít mép trái/phải; bấm → menu dọc (Dịch · Ngôn ngữ · 📖 Truyện · 🔄 Cuộn · Xoá · Tắt · trạng thái), menu tự dịch sang trái nếu icon sát mép phải; bấm lại icon/Dịch/Xoá → thu. Bung/thu/kéo gọi `selfChange()` để chế độ 🔄 Cuộn không nhầm là cuộn màn hình. Giữ nguyên toàn bộ logic dịch/Truyện/Cuộn của phiên khác. README + versionCode 31 / 1.30.
+- ⚠️ Không có Android SDK → chưa biên dịch: PHẢI xem workflow Build Android xanh rồi Duyên cài APK thử trên máy thật (kéo icon, bấm bung/thu, bật Cuộn có bị tự xoá khi bung menu không).
+- ➡️ VIỆC KẾ TIẾP: sau khi Duyên thử: (a) nếu muốn icon nhỏ hơn / mờ hơn khi không dùng; (b) bản "dành riêng viết tắt/android" CHƯA có tính năng dịch nên không áp dụng.
+
 ## 2026-12-08 (phiên Claude — VIẾT TẮT: TAB "GÕ DỊCH" gõ câu → dịch như Google + nút Sao chép) — CODE XONG, CHƯA BUILD ĐƯỢC TRONG PHIÊN
 - DUYÊN YÊU CẦU: trong app Viết tắt thêm ô tên "Gõ dịch": gõ 1 câu, chọn ngôn ngữ đích bằng dropdown (mặc định nhớ lần chọn trước, đổi được), dịch ra như Google, có nút copy kết quả.
 - XONG: tab thứ 3 ✍ Gõ dịch ở thanh dưới (MainActivity.Root). GoDich.kt (giao diện: dropdown ~21 ngôn ngữ, ô gõ nhiều dòng, tự dịch sau 600 ms ngừng gõ, nhận ngôn ngữ nguồn bằng ML Kit language-id, thẻ kết quả chọn-copy được + nút 📋 Sao chép) + GoDichLogic.kt (logic thuần: danh sách ngôn ngữ, ánh xạ mã nhận diện, trùng ngôn ngữ đích → giữ nguyên, cắt 5000 ký tự không vỡ emoji). Dùng lại thư viện ML Kit translate/language-id đã có → KHÔNG đổi dependency. versionCode 29 / 1.28 (trùng đúng số mà BƯỚC 4 Truyện tranh định đặt — khi làm bước 4 chỉ cần giữ nguyên số này).
