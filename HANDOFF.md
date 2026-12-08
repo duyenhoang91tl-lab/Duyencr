@@ -6,8 +6,8 @@
 - ✅ Bước 3: chép GoDich.kt (GIỐNG HỆT bản CRM, đã cmp; hàm `GoDichScreen()`). Chưa ai gọi nó (bước 4) nhưng vẫn được biên dịch → workflow Build Android (rieng) kiểm tra được. Bước 4: MainActivity.Root thêm tab, thanh tab luôn hiện. Bước 5: test JVM + README Play (Data safety: văn bản gõ được xử lý trên máy; mạng chỉ để tải gói ngôn ngữ) + tăng versionCode.
 - 🔴 PHÁT HIỆN KHI BUILD (bước 3): workflow build-android-rieng ĐỎ TỪ 05/12 (trước cả việc của mình) — bản Play không biên dịch được. NGUYÊN NHÂN GỐC: commit B4 (048efc51, 03/12) viết lại MainActivity.kt bản Play làm mất ~200 dòng (`thumb` + `SnippetDialog`, MainActivity 443→289 dòng) và Sync.kt bản Play mất 2 dòng trong object Crm (`private val busy`, `fun prefs(c)`). Annotation lỗi của workflow cắt ở 40 dòng → có thể còn lỗi khác lộ ra dần.
 - ✅ Bước 3b: Sync.kt Play khôi phục `busy` + `prefs()` trong object Crm.
-- ⏳ Bước 3c: khôi phục `thumb` + `SnippetDialog` (lấy từ aa56d78d — bản Play CUỐI CÙNG còn đủ, khớp Data.kt của Play; KHÔNG lấy từ android-viettat vì Data.kt Play thiếu baseOf/nextAbbr/folderFor). Rồi xem build.
-- ➡️ VIỆC KẾ TIẾP: bước 3c rồi xem build-android-rieng xanh, sau đó bước 4 (MainActivity.Root).
+- ✅ Bước 3c: khôi phục `thumb` + `SnippetDialog` (193 dòng, từ aa56d78d — bản Play cuối còn đủ; đã kiểm: mọi `Store.*` nó dùng đều có trong Data.kt Play, import đủ, không cần hàm phụ ngoài khối, ngoặc cân bằng). Form sửa mục ở bản Play đang là chữ tiếng Việt cố định (chưa đưa vào strings.xml EN/VI) → việc cải thiện sau, không chặn.
+- ➡️ VIỆC KẾ TIẾP: xem build-android-rieng sau 3c (có thể còn lỗi ẩn do annotation cắt 40 dòng), sửa tới khi xanh, rồi bước 4 (MainActivity.Root).
 
 ## 2026-12-08 (phiên Claude — "KHÔNG THẤY TAB ✍ GÕ DỊCH" TRÊN APP ANDROID) — CHỈ CHẨN ĐOÁN, KHÔNG ĐỔI CODE
 - DUYÊN BÁO: ở app Android Viết Tắt không thấy tab ✍ Gõ dịch (muốn gõ tin → dịch → copy).
