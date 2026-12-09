@@ -13,7 +13,8 @@ assert(at('saleCloseByPage.pages')>pos[4]&&at('saleCloseByPage.pages')<pos[5],'P
 assert(at("_SR_COLTH_ROWSFN_['bNguon']")>pos[5]&&at("_SR_COLTH_ROWSFN_['bNguon']")<pos[6],'Nguon phai o phan 6');
 assert(at("_SR_COLTH_ROWSFN_['bTeam']")<pos[1],'Theo Team Sale (cong ty) phai o phan 1');
 assert(at('_srTeamViewHtml_')>pos[2]&&at('_srTeamViewHtml_')<pos[3],'team nho phai o phan 3');
-assert(/_srCloseRateKpiCard_\(d\)/.test(body)&&/_srKdKpiHtml_\(d, dKd_/.test(body),'cty dung d, PKD dung dKd_');
+assert(/_srCloseRateKpiCard_\(dAll_\)/.test(body)&&/_srKdKpiHtml_\(d, dKd_/.test(body),'cty dung dAll_ (toan cong ty, khong bi loc Sale), PKD dung dKd_');
+assert(/var dAll_ = allMode_ \? _srState\.dataBAll : d;/.test(body)&&/fmt\(dAll_\.totalOrders\)/.test(body)&&/kpiAll_\.giaTri/.test(body),'the KPI muc 1 lay tu dAll_/kpiAll_');
 // 2) _srKdKpiHtml_
 const ctx=vm.createContext({fmt:n=>String(n),_srMoney:n=>n+'d',_srCloseRateKpiCard_:()=>'[CLOSE]',
   _srOrderShares_:(o)=>o.sh.map(n=>({name:n}))});
