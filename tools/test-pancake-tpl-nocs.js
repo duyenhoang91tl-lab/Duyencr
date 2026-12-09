@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m
 const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pancake-content.js'), 'utf8');
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}' && --d === 0) return src.slice(i, m + 1); } }
 const a = psrc.indexOf('const _fold_ ='), b = psrc.indexOf('};', psrc.indexOf('const _itemNames_ =')) + 2;
-const help = ['_stripVNlocal_', 'ensureTplCatalog_', 'tplLines_', 'tplBlocks_', 'blocksToContent_', 'tplText_', 'openTplForm_'].map(n => fnSrc(psrc, n)).join('\n');
+const help = ['_stripVNlocal_', 'ensureTplCatalog_', 'tplLines_', 'tplBlocks_', 'blocksToContent_', 'tplText_', '_tplMeta_', 'openTplForm_'].map(n => fnSrc(psrc, n)).join('\n');
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dom = new JSDOM('<!doctype html><body><div id="panel"><input id="pk-cs-search"><div id="pk-tpl-form"></div></div></body>', { runScripts: 'outside-only' }), w = dom.window;
 const env = { status: '', scrolled: 0, focused: 0 };
