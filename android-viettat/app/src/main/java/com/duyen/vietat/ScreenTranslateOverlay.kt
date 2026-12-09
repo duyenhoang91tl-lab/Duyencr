@@ -36,9 +36,29 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     private val loc = IntArray(2)
     private val density = context.resources.displayMetrics.density
 
-    /** Thay toàn bộ nội dung bản dịch rồi vẽ lại. Truyền danh sách rỗng để xoá. */
+    /** Độ dời dọc cộng dồn (pixel) của TOÀN BỘ bản dịch so với lúc [setItems] — để bản dịch trượt theo khi cuộn (xem [ScrollTracker]). */
+    private var offsetY = 0f
+
+    /** Trượt cả bản dịch thêm [dy] pixel (dy > 0 = xuống) rồi vẽ lại; không dựng lại chữ nên rẻ, gọi được mỗi khung hình. */
+    fun addOffsetY(dy: Float) {
+        if (laid.isEmpty() || dy == 0f) return
+        offsetY += dy
+        invalidate()
+    }
+
+    /**
+     * Các ô bản dịch đang vẽ, dạng [trái, trên, phải, dưới] theo toạ độ màn hình thật, ĐÃ tính độ dời hiện tại và nới ra [inflate] pixel mỗi phía.
+     * ScrollTracker dùng làm vùng che: điểm ảnh nằm dưới ô bản dịch không được dùng để dò độ dời cuộn.
+     */
+    fun boxesOnScreen(inflate: Int): List<IntArray> = laid.map {
+        intArrayOf(it.box.left.toInt() - inflate, (it.box.top + offsetY).toInt() - inflate,
+            it.box.right.toInt() + inflate, (it.box.bottom + offsetY).toInt() + inflate)
+    }
+
+    /** Thay toàn bộ nội dung bản dịch rồi vẽ lại (độ dời về 0). Truyền danh sách rỗng để xoá. */
     fun setItems(items: List<Item>) {
         laid.clear()
+        offsetY = 0f
         val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
         val minSize = 9f * density
         for (it in items) {
@@ -107,7 +127,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         if (laid.isEmpty()) return
         getLocationOnScreen(loc)
         canvas.save()
-        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật
+        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat() + offsetY)   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật (+ độ dời cuộn)
         for (l in laid) {
             val radius = (if (l.item.comic) 10f else 3f) * density
             bgPaint.color = l.item.bg or 0xFF000000.toInt()   // luôn đặc 100% để che hẳn chữ gốc
