@@ -4,7 +4,9 @@
 - ✅ Bước 1: SnipFilter.kt (logic lọc thuần Kotlin: LEGEND, parseAbbr sale+mã, thư mục cấp 1, tìm bỏ dấu, AND các điều kiện) + test/SnipFilterTest.kt + test/run-snipfilter-test.sh — TEST TRÊN JVM: TAT CA QUA.
 - ✅ Bước 2: Picker.kt — chip (mã · sale · thư mục) luôn hiện đầu bảng, icon 🔍 ở thanh dưới mở rộng + ô tìm; có lọc → tìm toàn kho (tối đa 40 mẫu); lựa chọn giữ theo nội dung nên không mất khi đổi lọc. Tham số mới có mặc định (library, folderName, onExpand) nên ExpanderService cũ vẫn biên dịch (chưa truyền kho → chưa hiện chip).
 - ✅ Bước 3: ExpanderService.kt — truyền toàn kho (Store.snippets) + tên thư mục cho Picker; onExpand: cửa sổ cao hơn (tối đa 70% màn hình) + bỏ FLAG_NOT_FOCUSABLE để gõ ô tìm, thu gọn thì trả lại như cũ; `searching` bỏ qua MỌI sự kiện Trợ năng khi đang tìm (không thì ô tìm của chính app làm bảng tự đóng); Chèn/Chia sẻ lúc đang tìm thì ACTION_FOCUS trả focus về ô chat trước khi chèn.
-- ➡️ Bước 4: xem build xanh → version 1.34 + README-vi.md. ⚠️ CHƯA THỬ TRÊN MÁY THẬT: cần Duyên thử gõ viết tắt → chip lọc → 🔍 → gõ tìm → Chèn (nguy cơ: một số app chat không cho ô chat lấy lại focus sau khi tìm, lúc đó chèn có thể không vào).
+- ✅ Workflow Build Android VietTat XANH ở commit 527b8ff (bước 1–3 biên dịch được).
+- ✅ Bước 4: versionCode 35 / 1.34 + README-vi.md mục "Chip bấm nhanh + ô tìm".
+- 🏁 4/4 BƯỚC XONG. VIỆC KẾ TIẾP: Duyên cài APK 1.34 (Release viettat-latest) thử: gõ viết tắt → chip lọc → 🔍 → gõ tìm → Chèn. Nếu icon "mở ra" ý Duyên là một nút nổi riêng (mở bảng tìm mà không cần gõ viết tắt) thì làm thêm. Nguy cơ cần kiểm: app chat không cho ô chat lấy lại focus sau khi tìm → chèn không vào. Chưa làm: đồng bộ danh sách sale từ CRM.
 - Ghi chú: tên sale điện thoại dùng mặc định (1 Ngà … 6 Ngọc) vì app chưa đồng bộ danh sách sale từ CRM.
 
 ## 2026-12-09 (phiên Claude — BÁO CÁO B: MỤC 1 = TOÀN CÔNG TY + TÁCH TEAM KD 1 / TEAM KD 2) — ĐANG LÀM, push main từng bước
