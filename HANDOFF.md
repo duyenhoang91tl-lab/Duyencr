@@ -2,7 +2,8 @@
 - DUYÊN YÊU CẦU: viết tắt trên điện thoại (app CRM `android-viettat/`, bảng chọn Picker khi gõ viết tắt) cũng có các CHIP BẤM NHANH giống bảng "\" của máy tính (mã TC/TV/BG/XL/C/G/HD/CS · Sale · Thư mục) và Ô TÌM khi mở rộng bằng icon.
 - CÁCH HIỂU (⚠️ cần Duyên xác nhận): chip luôn hiện ở đầu bảng chọn; bảng có icon 🔍 ở thanh dưới — bấm để MỞ RỘNG (cao hơn, nhận bàn phím) thì hiện ô tìm. Đang lọc/tìm → tìm trong TOÀN kho mẫu (như máy tính), không chỉ các mẫu khớp chữ đang gõ.
 - ✅ Bước 1: SnipFilter.kt (logic lọc thuần Kotlin: LEGEND, parseAbbr sale+mã, thư mục cấp 1, tìm bỏ dấu, AND các điều kiện) + test/SnipFilterTest.kt + test/run-snipfilter-test.sh — TEST TRÊN JVM: TAT CA QUA.
-- ➡️ Bước 2: Picker.kt (chip + ô tìm + danh sách đổi theo lọc) → bước 3: ExpanderService.kt (cửa sổ bung có bàn phím, bỏ qua sự kiện của chính ô tìm, truyền toàn kho) → bước 4: version 1.34 + README.
+- ✅ Bước 2: Picker.kt — chip (mã · sale · thư mục) luôn hiện đầu bảng, icon 🔍 ở thanh dưới mở rộng + ô tìm; có lọc → tìm toàn kho (tối đa 40 mẫu); lựa chọn giữ theo nội dung nên không mất khi đổi lọc. Tham số mới có mặc định (library, folderName, onExpand) nên ExpanderService cũ vẫn biên dịch (chưa truyền kho → chưa hiện chip).
+- ➡️ Bước 3: ExpanderService.kt (truyền toàn kho + tên thư mục, onExpand: cửa sổ cao hơn + bỏ FLAG_NOT_FOCUSABLE, bỏ qua sự kiện Trợ năng của chính ô tìm) → bước 4: version 1.34 + README.
 - Ghi chú: tên sale điện thoại dùng mặc định (1 Ngà … 6 Ngọc) vì app chưa đồng bộ danh sách sale từ CRM.
 
 ## 2026-12-09 (phiên Claude — BÁO CÁO B: MỤC 1 = TOÀN CÔNG TY + TÁCH TEAM KD 1 / TEAM KD 2) — ĐANG LÀM, push main từng bước
