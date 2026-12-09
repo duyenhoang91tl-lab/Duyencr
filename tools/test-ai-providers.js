@@ -25,10 +25,16 @@ const oai = t => resp(200, { choices: [{ message: { content: t } }] });
 // 1) danh muc co du nha cung cap Duyen can + de xuat them
 let e = makeEnv({});
 const ids = e.run("_aiProviderCatalog_().map(function(c){return c.id})");
-['openai', 'grok', 'gemini', 'anthropic', 'groq', 'cerebras', 'openrouter', 'deepseek', 'mistral'].forEach(i => ok(ids.includes(i), 'danh muc co ' + i));
+['openai', 'grok', 'gemini', 'anthropic', 'groq', 'cerebras', 'openrouter', 'deepseek', 'mistral', 'nvidia', 'sambanova'].forEach(i => ok(ids.includes(i), 'danh muc co ' + i));
 ok(e.run("_aiProviderCatalog_().every(function(c){return /^api/.test(c.setting)})"), 'moi key nam o khoa Settings bat dau bang "api" (tu dong bi an khoi getSetting/audit)');
 ok(e.run("_aiProviderCatalog_().every(function(c){return _isSensitiveSettingKey_(c.setting)})"), 'moi khoa key deu bi coi la nhay cam');
 
+// 1b) goi FREE: day du, co link lay key, freeOnly loai nha tra phi, nha free luon dung truoc nha tra phi o thu tu mac dinh
+const free = e.run("_aiProviderCatalog_().filter(function(c){return c.free}).map(function(c){return c.id})");
+ok(['groq', 'cerebras', 'gemini', 'openrouter', 'mistral', 'nvidia', 'sambanova'].every(i => free.includes(i)) && !free.includes('openai') && !free.includes('anthropic') && !free.includes('grok') && !free.includes('deepseek'), 'danh dau free dung: ' + free);
+ok(e.run("_aiProviderCatalog_().every(function(c){return /^https:\\/\\//.test(c.keyUrl)})"), 'moi nha co link lay key');
+ok(e.run("_aiProviders_({freeOnly:true}).every(function(p){return p.free})") && e.run("_aiProviders_({freeOnly:true}).length") === free.length, 'freeOnly chi giu nha free');
+ok(e.run("(function(){var l=_aiProviders_().map(function(p){return p.free});var i=l.indexOf(false);return l.slice(i).every(function(x){return !x})})()"), 'thu tu mac dinh: nha free truoc, nha tra phi sau');
 // 2) mac dinh: dung tat ca nha co key, thu tu Groq truoc; nha khong key van co trong danh sach (de bao thieu)
 e = makeEnv({ apiOpenAI: 'k1' });
 let pv = e.run("_aiProviders_().map(function(p){return p.id+':'+(p.key?1:0)})");

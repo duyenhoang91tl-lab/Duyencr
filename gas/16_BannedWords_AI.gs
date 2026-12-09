@@ -392,19 +392,22 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
 // Cau hinh them (tuy chon, o Settings): aiProviderOrder = 'openai,grok,gemini' (chi dung cac nha nay, theo thu tu;
 // de trong = dung TAT CA nha co key theo thu tu mac dinh), aiModel_<id> = ten model rieng (vd aiModel_openai).
 function _aiProviderCatalog_() {
+  // free:true = co goi MIEN PHI (khong can the) — Duyen 2026-12-09 chi muon dung key free. keyUrl = noi lay key. Gioi han free doi thuong xuyen: xem trang nha cung cap.
   return [
-    { id: 'groq',       name: 'Groq',       setting: 'apiGroq',       legacy: 'geminiKey', type: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',   model: 'openai/gpt-oss-120b' },
-    { id: 'cerebras',   name: 'Cerebras',   setting: 'apiCerebras',   type: 'openai', url: 'https://api.cerebras.ai/v1/chat/completions',       model: 'gpt-oss-120b' },
-    { id: 'gemini',     name: 'Gemini',     setting: 'apiGemini',     type: 'gemini', model: 'gemini-flash-latest' },
-    { id: 'openrouter', name: 'OpenRouter', setting: 'apiOpenRouter', type: 'openai', url: 'https://openrouter.ai/api/v1/chat/completions',     model: 'google/gemma-2-9b-it:free' },
-    { id: 'openai',     name: 'OpenAI',     setting: 'apiOpenAI',     type: 'openai', url: 'https://api.openai.com/v1/chat/completions',        model: 'gpt-4o-mini' },
-    { id: 'grok',       name: 'Grok (xAI)', setting: 'apiGrok',       type: 'openai', url: 'https://api.x.ai/v1/chat/completions',              model: 'grok-3-mini' },
-    { id: 'anthropic',  name: 'Claude',     setting: 'apiAnthropic',  type: 'anthropic', url: 'https://api.anthropic.com/v1/messages',          model: 'claude-haiku-4-5' },
-    { id: 'deepseek',   name: 'DeepSeek',   setting: 'apiDeepSeek',   type: 'openai', url: 'https://api.deepseek.com/chat/completions',         model: 'deepseek-chat' },
-    { id: 'mistral',    name: 'Mistral',    setting: 'apiMistral',    type: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',        model: 'mistral-small-latest' }
+    { id: 'groq',       name: 'Groq',       setting: 'apiGroq',       legacy: 'geminiKey', type: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',   model: 'openai/gpt-oss-120b', free: true, keyUrl: 'https://console.groq.com/keys' },
+    { id: 'cerebras',   name: 'Cerebras',   setting: 'apiCerebras',   type: 'openai', url: 'https://api.cerebras.ai/v1/chat/completions',       model: 'gpt-oss-120b', free: true, keyUrl: 'https://cloud.cerebras.ai' },
+    { id: 'gemini',     name: 'Gemini',     setting: 'apiGemini',     type: 'gemini', model: 'gemini-flash-latest', free: true, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openrouter', name: 'OpenRouter', setting: 'apiOpenRouter', type: 'openai', url: 'https://openrouter.ai/api/v1/chat/completions',     model: 'google/gemma-2-9b-it:free', free: true, keyUrl: 'https://openrouter.ai/keys' },
+    { id: 'mistral',    name: 'Mistral',    setting: 'apiMistral',    type: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',        model: 'mistral-small-latest', free: true, keyUrl: 'https://console.mistral.ai' },
+    { id: 'nvidia',     name: 'NVIDIA NIM', setting: 'apiNvidia',     type: 'openai', url: 'https://integrate.api.nvidia.com/v1/chat/completions', model: 'meta/llama-3.3-70b-instruct', free: true, keyUrl: 'https://build.nvidia.com' },
+    { id: 'sambanova',  name: 'SambaNova',  setting: 'apiSambaNova',  type: 'openai', url: 'https://api.sambanova.ai/v1/chat/completions',      model: 'Meta-Llama-3.3-70B-Instruct', free: true, keyUrl: 'https://cloud.sambanova.ai' },
+    { id: 'openai',     name: 'OpenAI',     setting: 'apiOpenAI',     type: 'openai', url: 'https://api.openai.com/v1/chat/completions',        model: 'gpt-4o-mini', free: false, keyUrl: 'https://platform.openai.com/api-keys' },
+    { id: 'grok',       name: 'Grok (xAI)', setting: 'apiGrok',       type: 'openai', url: 'https://api.x.ai/v1/chat/completions',              model: 'grok-3-mini', free: false, keyUrl: 'https://console.x.ai' },
+    { id: 'anthropic',  name: 'Claude',     setting: 'apiAnthropic',  type: 'anthropic', url: 'https://api.anthropic.com/v1/messages',          model: 'claude-haiku-4-5', free: false, keyUrl: 'https://console.anthropic.com' },
+    { id: 'deepseek',   name: 'DeepSeek',   setting: 'apiDeepSeek',   type: 'openai', url: 'https://api.deepseek.com/chat/completions',         model: 'deepseek-chat', free: false, keyUrl: 'https://platform.deepseek.com' }
   ];
 }
-// Tra ve danh sach nha cung cap SAN SANG GOI (da gan key/model/fn). opts.exclude = mang id bo qua.
+// Tra ve danh sach nha cung cap SAN SANG GOI (da gan key/model/fn). opts.exclude = mang id bo qua; opts.freeOnly = chi nha co goi mien phi.
 // Nha khong co key van tra ve voi key rong de caller bao "thieu o Settings: <setting>".
 function _aiProviders_(opts) {
   opts = opts || {};
@@ -418,7 +421,8 @@ function _aiProviders_(opts) {
   var out = [];
   list.forEach(function (c) {
     if (ex[c.id]) return;
-    var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url,
+    if (opts.freeOnly && !c.free) return;
+    var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url, free: !!c.free,
       model: String(getSetting_('aiModel_' + c.id) || c.model),
       key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
     pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
@@ -549,7 +553,7 @@ function callAI_(data) {
     errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
-    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (OpenAI/Grok/Gemini/Claude/Groq/DeepSeek/Mistral/Cerebras/OpenRouter) roi bam Luu. Thieu: ' + missing.join(', ') });
+    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (mien phi: Gemini/Groq/Cerebras/Mistral/NVIDIA/SambaNova/OpenRouter; tra phi: OpenAI/Grok/Claude/DeepSeek) roi bam Luu. Thieu: ' + missing.join(', ') });
   }
   var msg = 'Lỗi API: ' + errors.join(' · ');
   return jsonOut_({ error: msg });
