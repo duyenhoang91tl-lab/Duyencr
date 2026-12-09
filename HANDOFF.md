@@ -1,3 +1,12 @@
+## 2026-12-09 (phiên Claude — PANCAKE AI: SALE TỰ CHỈNH THƯ MỤC/CHỦ ĐỀ CÁ NHÂN + ADMIN DUYỆT CHO CẢ TEAM) — ĐANG LÀM, CHIA 4 BƯỚC
+- DUYÊN YÊU CẦU: "Pancake AI: sale có thể chỉnh sửa thư mục, tạo thư mục mới, sửa chủ đề; chỉnh sửa thì chỉ cá nhân, admin duyệt thì áp dụng cho cả team; tick chip tên sale thì vẫn ra mẫu chung cả team, chỉ không có mẫu cá nhân hoá (đánh số theo sale)".
+- CÁCH HIỂU (⚠️ cần Duyên xác nhận): "Chủ đề" = phần CUỐI của đường dẫn thư mục (cột Chủ đề ở bảng `\`), nên sửa chủ đề/tạo thư mục mới = đổi đường dẫn thư mục của mẫu (vd "Túi tiền/Cổ"). Bản sửa của sale chỉ nằm ở bản RIÊNG của sale đó; muốn cả team dùng thì gửi đề xuất, admin duyệt mới áp.
+- ✅ Bước 1 (chỉ extension-pancake; KHÔNG cần deploy GAS): chip Sale ở bảng `\` nay = mẫu CỦA sale đó + mẫu CHUNG cả team (ký tự tắt không có số sale đứng đầu); chỉ loại mẫu đánh số của sale KHÁC. NGUYÊN NHÂN GỐC: `filterHits` so `p.sale !== qflt.sale` nên mẫu chung (sale rỗng) bị loại khi tick chip. Sửa 1 dòng trong `pancake-viettat.js`; manifest 2026.12.09.6. `tools/test-viettat-ext-filter.js` cập nhật (+2 ca; phá thử bỏ điều kiện → 4 ca báo LỖI). test-viettat-ext-edit/table/ext/ext-fresh vẫn xanh.
+- [ ] Bước 2 (GAS): thêm cột `baseId` cho sheet VietTat (bản riêng của sale ghi đè mẫu chung → ẩn mẫu chung gốc với sale đó); `vietTatPropose` nhận thư mục (`nhom`) cho mục đã có; admin duyệt → áp thư mục (+ xoá bản riêng của người đề xuất). Test trong tools/test-viettat-propose.js.
+- [ ] Bước 3 (extension): hộp sửa thêm ô "Thư mục / chủ đề" (gợi ý thư mục có sẵn, gõ đường dẫn mới = tạo thư mục mới) + 2 nút "Lưu cho riêng tôi" / "Gửi admin duyệt cho cả team" (admin đã đăng nhập: "Áp dụng cho cả team").
+- [ ] Bước 4: đổi tên cả thư mục (chip Thư mục ✏️) + README/HANDOFF.
+- VIỆC TIẾP: Duyên reload extension Pancake → gõ `\` → tick chip Sale: vẫn thấy mẫu chung (không số), không thấy mẫu số của sale khác.
+
 ## 2026-12-09 (phiên Claude — PANCAKE AI: HỘP SỬA MẪU Ở BẢNG \ KHÔNG THẤY NÚT LƯU) — XONG (chỉ extension-pancake; KHÔNG cần deploy GAS)
 - DUYÊN BÁO: "pancake ai có nút sửa nhưng không có nút lưu" → xác nhận là nút ✏️ ở mỗi dòng bảng `\`.
 - NGUYÊN NHÂN GỐC: hộp sửa (`editorUi`/`openEditor` trong pancake-viettat.js) CÓ nút Lưu nhưng nằm cuối vùng cuộn `.ec` (max-height 88vh); mẫu nhiều "Nội dung" (mỗi ô ≥92px) đẩy nút Lưu xuống khuất, phải cuộn trong hộp mới thấy. Thêm: `.e` chưa có z-index.

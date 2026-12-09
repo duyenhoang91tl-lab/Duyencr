@@ -234,7 +234,7 @@
     return snippets.filter((s) => {
       const p = parseAbbr(s.abbr);
       if (qflt.code && p.code !== qflt.code) return false;
-      if (qflt.sale && p.sale !== qflt.sale) return false;
+      if (qflt.sale && p.sale && p.sale !== qflt.sale) return false;   // 2026-12-09: chip Sale = mẫu CỦA sale đó + mẫu CHUNG cả team (ký tự tắt không có số sale đứng đầu); chỉ loại mẫu đánh số của sale KHÁC
       if (qflt.folder) { const n = String(s.nhom || ''); if (n !== qflt.folder && !n.startsWith(qflt.folder + '/')) return false; }
       if (toks.length) { const t = snipText(s); if (!toks.every((w) => t.includes(w))) return false; }
       return true;
@@ -245,7 +245,7 @@
   function filterBarHtml() {
     const ids = Object.keys(saleMap).sort((a, b) => (+a - +b) || a.localeCompare(b));
     const folders = [...new Set(snippets.map((s) => topFolder(s.nhom)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-    return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id])).join('') + '</div>' +
+    return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id] + ' + mẫu chung cả team')).join('') + '</div>' +
       (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '</div>' : '') +
       '<div class="qw"><input class="qs" type="search" placeholder="🔍 Tìm trong nội dung mẫu (vd: kim túi)" value="' + esc(qflt.q) + '" autocomplete="off" spellcheck="false"><span class="qn"></span><a data-f="clear" data-v="">✕ Bỏ lọc</a></div>';
   }

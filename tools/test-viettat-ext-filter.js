@@ -45,9 +45,13 @@ async function boot(extra) {
   ok(JSON.stringify(E.abbrs()) === JSON.stringify(['4CSsaumua1']), 'chip CS → 4CSsaumua1');
   E.md(E.chip('code', 'CS'));
   E.md(E.chip('sale', '2'));
-  ok(JSON.stringify(E.abbrs().sort()) === JSON.stringify(['2CTeam', '2Cchot1', '2TVlackimvangda1']), 'bấm sale 2 (Thủy) → mẫu bắt đầu số 2');
+  ok(JSON.stringify(E.abbrs().sort()) === JSON.stringify(['2CTeam', '2Cchot1', '2TVlackimvangda1', 'ch']), 'bấm sale 2 (Thủy) → mẫu số 2 + mẫu CHUNG cả team (không số: "ch"), KHÔNG có mẫu đánh số của sale khác');
+  ok(!E.abbrs().some((a) => /^[13-9]/.test(a)), 'sale 2: không lẫn mẫu cá nhân hoá của sale 1,3,4,7');
   E.md(E.chip('code', 'TV'));
   ok(JSON.stringify(E.abbrs()) === JSON.stringify(['2TVlackimvangda1']), 'sale 2 + TV → kết hợp AND');
+  E.md(E.chip('code', 'TV')); E.md(E.chip('sale', '2')); E.md(E.chip('sale', '4'));
+  ok(JSON.stringify(E.abbrs().sort()) === JSON.stringify(['4CSsaumua1', 'ch']), 'đổi sang sale 4 → mẫu số 4 + mẫu chung');
+  E.md(E.chip('sale', '4'));
   E.md(E.sr().querySelector('.q [data-f="clear"]'));
   ok(E.abbrs().length === 9 && !E.chip('sale', '2').classList.contains('on'), 'Bỏ lọc → về đủ 9 mẫu');
   E.search('kim tui');
@@ -79,6 +83,6 @@ async function boot(extra) {
   const lab2 = [...E.sr().querySelectorAll('.q .qf')][0].textContent;
   ok(/1Lan/.test(lab2) && /2Mai/.test(lab2) && /7Hạnh/.test(lab2) && !/Ngà/.test(lab2), 'admin gán sale (vtSaleMap) → hiện đúng tên mới, không còn mặc định');
   E.md(E.chip('sale', '7'));
-  ok(JSON.stringify(E.abbrs()) === JSON.stringify(['7Csale']), 'lọc theo sale 7 do admin thêm');
+  ok(JSON.stringify(E.abbrs()) === JSON.stringify(['ch', '7Csale']), 'lọc theo sale 7 do admin thêm → mẫu 7 + mẫu chung');
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-EXT-FILTER TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();
