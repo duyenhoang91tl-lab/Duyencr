@@ -4,7 +4,8 @@
 - ⚠️ Overlay/Service chưa biên dịch được trong phiên (không có Android SDK, không xem được Actions) — PHẢI xem workflow Build Android xanh + test máy thật. ScrollTracker.kt thuần Kotlin nên có test JVM: `android-viettat/test/run-scroll-test.sh` (cần kotlinc 1.9).
 - BƯỚC 1 XONG: ScrollTracker.kt + test/ScrollTrackerTest.kt + test/run-scroll-test.sh (18 ca xanh: cuộn lên/xuống 1–790px, đứng yên, bản dịch đứng yên che 1200 hàng, đổi trang, dời >1/3 màn hình, sọc lặp, nhiễu mạnh; phá thử bỏ mask / tiêu chí so với không dời / MAX_ERR / hint đều bị test bắt).
 - BƯỚC 2 XONG: ScreenTranslateOverlay.kt — offsetY cộng dồn: `addOffsetY(dy)` trượt cả bản dịch (không dựng lại chữ, rẻ, gọi được mỗi khung hình), `setItems` đặt lại offset về 0, `boxesOnScreen(inflate)` trả các ô đang vẽ (đã tính offset) dạng [l,t,r,b] để làm mask cho ScrollTracker.profile. Chỉ kiểm tra cú pháp.
-- ➡️ BƯỚC 3: ScreenTranslateService.kt (nối ScrollTracker vào trackMotion: dò được → addOffsetY, không dò được → xoá như cũ; dừng cuộn vẫn dịch lại); BƯỚC 4: version + README-vi.md.
+- BƯỚC 3 XONG: ScreenTranslateService.kt — trackMotion gọi followScroll trước: ≥66 ms/lần thu hồ sơ hàng (che ô bản dịch + thanh nổi), ScrollTracker.estimate so với khung trước (hint = dy lần trước) → dò được thì overlay.addOffsetY (bản dịch trượt theo tay, không xoá); null/0 mà vẫn lệch >5% so với khung gốc và >0,3 s chưa trượt được → xoá như cũ. selfChange/toggleScroll xoá hồ sơ cũ. Dừng cuộn ~0,5 s vẫn dịch lại (chuẩn vị trí + dịch phần mới lộ ra). Chỉ kiểm tra cú pháp (không có Android SDK).
+- ➡️ BƯỚC 4: versionCode +1 và README-vi.md (mục 🔄 Cuộn: bản dịch trượt theo tay).
 
 ## 2026-12-09 (phiên Claude — DUYỆT MẪU HÀNG LOẠT + VIẾT TẮT AI CŨNG DÙNG) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
 - DUYÊN YÊU CẦU: (1) mục viết tắt trên CRM ai cũng dùng được; (2) admin duyệt mẫu: cho TÍCH CHỌN và duyệt 1 loạt, lọc mẫu chưa duyệt để duyệt 1 loạt.
