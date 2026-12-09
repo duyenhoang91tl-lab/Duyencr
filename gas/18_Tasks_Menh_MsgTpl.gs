@@ -1330,6 +1330,24 @@ function _vtFromTemplates_(existing) {
   });
   return out;
 }
+// 2026-12-09 (Duyen yeu cau): sua mau tra loi nhanh (viet tat) ma DINH TU CAM thi KHONG luu duoc — dung dung danh sach + bo phat hien cua nut "Quet tu cam"
+// (scanBannedText_ -> _cvBannedCompiled_/cvDetect_). Quet moi noi dung chu; tra ve loi cho nguoi dung hoac null neu sach.
+// KHONG doc duoc danh sach tu cam (loi Sheet/mang) -> cho qua (khong chan sua noi dung chi vi he thong loi) nhung ghi log.
+function _vtBannedErr_(options) {
+  try {
+    var compiled = _cvBannedCompiled_();
+    for (var i = 0; i < (options || []).length; i++) {
+      var hits = cvDetect_(options[i], compiled);
+      if (hits.length) {
+        var words = hits.map(function (h) { return '\u201c' + h.raw + '\u201d'; }).join(', ');
+        var sug = hits.filter(function (h) { return h.thayThe; }).map(function (h) { return h.raw + ' \u2192 ' + h.thayThe; });
+        return jsonOut_({ error: '\u26a0\ufe0f T\u1eeb c\u1ea5m ' + words + ' kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p s\u1eed d\u1ee5ng nh\u00e9!' + (options.length > 1 ? ' (n\u1ed9i dung ' + (i + 1) + ')' : '') + (sug.length ? ' G\u1ee3i \u00fd thay: ' + sug.join('; ') : ''),
+                          code: 'BANNED', opt: i, hits: hits });
+      }
+    }
+  } catch (e) { try { Logger.log('vtBannedErr_ skip: ' + (e && e.message || e)); } catch (e2) {} }
+  return null;
+}
 // data: {id?, nhom, abbr, keyword, options[], scope:'team'|'me'}
 function saveVietTat_(data, caller) {
   caller = caller || { priv: false, name: '' };
@@ -1338,6 +1356,7 @@ function saveVietTat_(data, caller) {
   if (!abbr || /\s/.test(abbr) || abbr.length > 30) return jsonOut_({ error: 'Viet tat phai la 1 tu (khong co khoang trang, toi da 30 ky tu).' });
   var options = (Array.isArray(data.options) ? data.options : []).map(function (x) { return String(x == null ? '' : x).trim().slice(0, 4000); }).filter(function (x) { return x; }).slice(0, 10);
   if (!options.length) return jsonOut_({ error: 'Thieu noi dung de chen.' });
+  var banned = _vtBannedErr_(options); if (banned) return banned;   // dinh tu cam -> khong luu
   var nhom = _vtNhom_(data.nhom), keyword = String(data.keyword || '').trim().slice(0, 200);
   var imgs = [], cand = [];
   if (Array.isArray(data.images)) {
