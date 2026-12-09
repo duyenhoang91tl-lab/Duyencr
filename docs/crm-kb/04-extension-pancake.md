@@ -76,5 +76,5 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - Test: tools/test-viettat-ext-edit.js (jsdom, 29 ca), tools/test-viettat-banned-gas.js (9 ca).
 
 
-## Bộ lọc bảng \`\\\` (2026-12-09)
-Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng \`\\\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local \`vtSaleMap\` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.
+## Bộ lọc bảng `\` (2026-12-09)
+Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local `vtSaleMap` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.

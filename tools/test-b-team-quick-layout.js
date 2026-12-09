@@ -11,14 +11,14 @@ function mk(quick, teams){
   vm.runInContext(defs+['_srTeamFold_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'].map(grab).join('\n'),ctx);
   return ctx;
 }
-const teams=[{name:'Team Thủy',leader:'a',members:['An','Bình']},{name:'Team Huyền',leader:'c',members:['Cúc']}];
+const teams=[{name:'Team KD 2',leader:'a',members:['An','Bình']},{name:'Team KD 1',leader:'c',members:['Cúc']}];
 const sale=[{name:'An',giaTri:100,orders:2},{name:'Bình',giaTri:50,orders:1},{name:'Cúc',giaTri:70,orders:1}];
 const close=[{name:'An',closed:3,held:100},{name:'Bình',closed:1,held:100},{name:'Cúc',closed:2,held:50}];
 const d={saleCloseRate:close,saleCloseRateFrom:'2026-12-01'};
 let h=mk(true,teams)._srTeamViewHtml_(d,sale);
 t((h.match(/class="sr-teamquick-row"/g)||[]).length===2,'2 thẻ team');
 t((h.match(/class="sr-teamquick-cols"/g)||[]).length===2,'mỗi thẻ có 1 lưới 2 cột');
-t((h.match(/Team Thủy/g)||[]).length===1 && (h.match(/Team Huyền/g)||[]).length===1,'tên team CHỈ hiện 1 lần (thanh tiêu đề chung), không lặp ở 2 cột');
+t((h.match(/Team KD 2/g)||[]).length===1 && (h.match(/Team KD 1/g)||[]).length===1,'tên team CHỈ hiện 1 lần (thanh tiêu đề chung), không lặp ở 2 cột');
 t((h.match(/<PIE compact=true strip=none>/g)||[]).length===2 && (h.match(/<BARS>/g)||[]).length===2,'mỗi team 1 biểu đồ tròn compact + 1 biểu đồ cột');
 t(h.includes('Doanh thu theo người')&&h.includes('Tỷ lệ chốt theo người'),'có nhãn 2 cột');
 t(/Cả team: <b[^>]*>3\.?3?%?/.test(h)||h.includes('Cả team:'),'ô Cả team nằm ở thanh tiêu đề');
@@ -31,7 +31,7 @@ const noRate=mk(true,teams)._srTeamViewHtml_({},sale);
 t(!noRate.includes('Cả team:')&&noRate.includes('Chưa nạp báo cáo tương tác Pancake'),'chưa nạp Pancake → báo ở cột phải, không ô Cả team');
 // team chưa tạo: thẻ báo thiếu, không lỗi
 const miss=mk(true,[teams[0]])._srTeamViewHtml_(d,sale);
-t(miss.includes('Chưa có team nào tên “Team Huyền”')&&(miss.match(/sr-teamquick-row/g)||[]).length===2,'thiếu team → thẻ báo tạo team, vẫn đủ 2 thẻ');
+t(miss.includes('Chưa có team nào tên “Team KD 1”')&&(miss.match(/sr-teamquick-row/g)||[]).length===2,'thiếu team → thẻ báo tạo team, vẫn đủ 2 thẻ');
 // chế độ thường (bỏ tích) giữ nguyên: 2 lưới riêng, biểu đồ tròn KHÔNG compact (có dải đơn)
 const normal=mk(false,teams)._srTeamViewHtml_(d,sale);
 t(!normal.includes('sr-teamquick-row')&&normal.includes('Tỷ lệ chốt theo team')&&(normal.match(/<PIE compact=false strip=orders>/g)||[]).length===2,'bỏ tích Xem nhanh → bố cục cũ (pie đầy đủ + mục Tỷ lệ chốt theo team)');
