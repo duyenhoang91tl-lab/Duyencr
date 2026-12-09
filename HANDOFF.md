@@ -1,3 +1,10 @@
+## 2026-12-09 (phiên Claude — VIẾT TẮT TRÊN ĐIỆN THOẠI: CHIP BẤM NHANH + Ô TÌM) — ĐANG LÀM, CHIA 4 BƯỚC
+- DUYÊN YÊU CẦU: viết tắt trên điện thoại (app CRM `android-viettat/`, bảng chọn Picker khi gõ viết tắt) cũng có các CHIP BẤM NHANH giống bảng "\" của máy tính (mã TC/TV/BG/XL/C/G/HD/CS · Sale · Thư mục) và Ô TÌM khi mở rộng bằng icon.
+- CÁCH HIỂU (⚠️ cần Duyên xác nhận): chip luôn hiện ở đầu bảng chọn; bảng có icon 🔍 ở thanh dưới — bấm để MỞ RỘNG (cao hơn, nhận bàn phím) thì hiện ô tìm. Đang lọc/tìm → tìm trong TOÀN kho mẫu (như máy tính), không chỉ các mẫu khớp chữ đang gõ.
+- ✅ Bước 1: SnipFilter.kt (logic lọc thuần Kotlin: LEGEND, parseAbbr sale+mã, thư mục cấp 1, tìm bỏ dấu, AND các điều kiện) + test/SnipFilterTest.kt + test/run-snipfilter-test.sh — TEST TRÊN JVM: TAT CA QUA.
+- ➡️ Bước 2: Picker.kt (chip + ô tìm + danh sách đổi theo lọc) → bước 3: ExpanderService.kt (cửa sổ bung có bàn phím, bỏ qua sự kiện của chính ô tìm, truyền toàn kho) → bước 4: version 1.34 + README.
+- Ghi chú: tên sale điện thoại dùng mặc định (1 Ngà … 6 Ngọc) vì app chưa đồng bộ danh sách sale từ CRM.
+
 ## 2026-12-09 (phiên Claude — BÁO CÁO B: MỤC 1 = TOÀN CÔNG TY + TÁCH TEAM KD 1 / TEAM KD 2) — ĐANG LÀM, push main từng bước
 - DUYÊN YÊU CẦU (kèm ảnh B với lọc "Phòng kinh doanh 26 sale" → thẻ "Tổng kết cả công ty" chỉ 330 đơn): (1) tổng công ty phải có TẤT CẢ, không phải chỉ phòng KD; (2) tách Team Kinh doanh thành 2 team: **Team KD 1** (Trưởng phòng Tâm, lead Huyền — team online cũ) và **Team KD 2** (Trưởng phòng Duyên, CHƯA có lead); (3) sửa báo cáo gồm: tổng cty → phòng KD → Team KD 1 → Team KD 2; hạng mục 4, 5, 6 GIỮ NGUYÊN.
 - Chỉ sửa phía WEB (js/), KHÔNG đụng gas_v13.js → KHÔNG cần deploy GAS / đồng bộ gas-code.

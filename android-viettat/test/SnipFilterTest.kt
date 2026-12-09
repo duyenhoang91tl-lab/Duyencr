@@ -1,0 +1,45 @@
+import com.duyen.vietat.SnipFilter
+import com.duyen.vietat.SnipFilter.Query
+import com.duyen.vietat.SnipFilter.Row
+
+var fails = 0
+fun check(name: String, ok: Boolean) { if (!ok) { fails++; println("SAI: $name") } }
+
+fun main() {
+    // parseAbbr: sale + mã dài nhất khớp tiền tố
+    SnipFilter.parseAbbr("1TCchung5").let { check("1TCchung5", it.sale == "1" && it.code == "TC") }
+    SnipFilter.parseAbbr("2CTeam").let { check("2CTeam→C", it.sale == "2" && it.code == "C") }
+    SnipFilter.parseAbbr("3XLgia").let { check("3XLgia", it.sale == "3" && it.code == "XL") }
+    SnipFilter.parseAbbr("5CSsau").let { check("5CSsau→CS không phải C", it.sale == "5" && it.code == "CS") }
+    SnipFilter.parseAbbr("ch").let { check("ch không theo quy ước", it.sale == "" && it.code == "") }
+    SnipFilter.parseAbbr("TVkim").let { check("TV không số", it.sale == "" && it.code == "TV") }
+    SnipFilter.parseAbbr("").let { check("rỗng", it.sale == "" && it.code == "") }
+
+    // thư mục cấp 1
+    check("top1", SnipFilter.topFolder("CRM · Túi tiền › Cổ") == "Túi tiền")
+    check("top2", SnipFilter.topFolder("CRM · Của tôi · Áo › Cổ") == "Áo")
+    check("top3", SnipFilter.topFolder("CRM · Chung") == "Chung")
+    check("top4", SnipFilter.topFolder("CRM · Của tôi") == "")
+    check("top5", SnipFilter.topFolder("Chung") == "Chung")
+
+    val rows = listOf(
+        Row("1TCchung", "", "CRM · Túi tiền", listOf("Chào {tên}, bên em có kim túi tiền ạ")),
+        Row("1BGgia", "bao gia", "CRM · Túi tiền › Cổ", listOf("Dạ giá kim túi 500k ạ")),
+        Row("2XLdat", "", "CRM · Ví", listOf("Dạ em xin phép bảo lưu giá")),
+        Row("ch", "chao", "Chung", listOf("Chào anh chị")),
+    )
+    check("không lọc → tất cả", SnipFilter.filter(rows, Query()).size == 4)
+    check("không lọc → không active", !Query().active)
+    check("code TC", SnipFilter.filter(rows, Query(code = "TC")).map { it.abbr } == listOf("1TCchung"))
+    check("sale 1", SnipFilter.filter(rows, Query(sale = "1")).size == 2)
+    check("sale 1 + BG (AND)", SnipFilter.filter(rows, Query(sale = "1", code = "BG")).map { it.abbr } == listOf("1BGgia"))
+    check("thư mục Túi tiền gồm cả thư mục con", SnipFilter.filter(rows, Query(folder = "Túi tiền")).size == 2)
+    check("tìm bỏ dấu/hoa thường 'KIM TUI'", SnipFilter.filter(rows, Query(q = "KIM TUI")).size == 2)
+    check("tìm 2 từ phải đủ cả hai", SnipFilter.filter(rows, Query(q = "kim bao luu")).isEmpty())
+    check("tìm theo từ khoá + nội dung (cả 2 mẫu có bao+gia)", SnipFilter.filter(rows, Query(q = "bao gia")).map { it.abbr } == listOf("1BGgia", "2XLdat"))
+    check("tìm 'đặt'→dat", SnipFilter.filter(rows, Query(q = "bảo lưu")).map { it.abbr } == listOf("2XLdat"))
+    check("danh sách thư mục", SnipFilter.folders(rows) == listOf("Chung", "Túi tiền", "Ví"))
+    check("q chỉ khoảng trắng không active", !Query(q = "  ").active)
+
+    if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
+}
