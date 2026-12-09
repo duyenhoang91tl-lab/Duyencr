@@ -1,3 +1,9 @@
+## 2026-12-09 (phiên Claude — PANCAKE AI: HỘP SỬA MẪU Ở BẢNG \ KHÔNG THẤY NÚT LƯU) — XONG (chỉ extension-pancake; KHÔNG cần deploy GAS)
+- DUYÊN BÁO: "pancake ai có nút sửa nhưng không có nút lưu" → xác nhận là nút ✏️ ở mỗi dòng bảng `\`.
+- NGUYÊN NHÂN GỐC: hộp sửa (`editorUi`/`openEditor` trong pancake-viettat.js) CÓ nút Lưu nhưng nằm cuối vùng cuộn `.ec` (max-height 88vh); mẫu nhiều "Nội dung" (mỗi ô ≥92px) đẩy nút Lưu xuống khuất, phải cuộn trong hộp mới thấy. Thêm: `.e` chưa có z-index.
+- ✅ Sửa: `.e .ba` (Hủy/Lưu) `position:sticky;bottom:-16px` + nền + kẻ trên → luôn thấy; `.e` z-index 2147483647. Manifest Pancake 2026.12.09.5. Test mới trong tools/test-viettat-ext-edit.js (phá thử: bỏ sticky → test báo LỖI). test-viettat-ext-edit/table/ext/ext-filter xanh.
+- VIỆC TIẾP: Duyên reload extension Pancake, gõ \ → ✏️ ở mẫu nhiều nội dung → thấy Lưu ở đáy. Nếu vẫn không thấy: gửi ảnh chụp hộp sửa. Còn ghi nhận: khối "3 câu mở đầu" cho sửa chữ nhưng chỉ có "Chèn", chưa có Lưu (chưa làm, chờ Duyên chốt có cần).
+
 ## 2026-12-09 (phiên Claude — APP VIẾT TẮT ANDROID: NÚT NỔI VIẾT TẮT — BẤM LÀ MỞ BẢNG MẪU ĐỂ LƯỚT/TÌM, KHÔNG CẦN GÕ VIẾT TẮT) — ĐANG LÀM, CHIA 4 BƯỚC
 - DUYÊN YÊU CẦU: "nếu bật trợ năng trên điện thoại, mở icon viettat thì bấm vào cũng có thể lướt tìm các mẫu viết tắt như bình thường".
 - CÁCH HIỂU (⚠️ cần Duyên xác nhận): khi Trợ năng bật và đang đứng ở ô chat (Zalo/Messenger/Pancake…) thì hiện 1 NÚT NỔI nhỏ (icon app) ngay trên góc phải ô gõ; BẤM = mở đúng bảng chọn hiện có (chip Mã · Sale · Thư mục + 🔍 ô tìm + Chèn/Chia sẻ) nhưng KHÔNG cần gõ viết tắt trước — mở ra là thấy ngay các mẫu (40 mẫu đầu + "Xem thêm"), chọn chip/tìm để lọc toàn kho. Chèn = NỐI vào cuối ô chat (không có chữ viết tắt để thay). Nhấn giữ nút = tắt nút nổi; bật lại ở app Viết Tắt › ⋮ › "Nút nổi Viết Tắt". Nếu Duyên muốn khác (vd chỉ mở danh sách ở trong app, hoặc nút nằm cố định ở mép màn hình) thì báo.

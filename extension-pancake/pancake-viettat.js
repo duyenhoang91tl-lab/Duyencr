@@ -355,10 +355,10 @@
   const isTeam = (s) => !!(s && (s.scope === 'team' || s.fromTpl));
   function editorUi(root) {
     const css = document.createElement('style');
-    css.textContent = '.e{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006}.e .ec{width:min(580px,94vw);max-height:88vh;overflow:auto;background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px #0007;font:14px system-ui;padding:16px 18px}' +
+    css.textContent = '.e{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:#0006}.e .ec{width:min(580px,94vw);max-height:88vh;overflow:auto;background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px #0007;font:14px system-ui;padding:16px 18px}' +
       '.e h3{margin:0 0 4px;font-size:16px}.e .em{font-size:12.5px;color:#555;margin-bottom:10px;line-height:1.45}.e label{display:block;font-size:12px;font-weight:700;color:#444;margin:10px 0 4px}' +
       '.e textarea{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;font:14px/1.45 system-ui;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}.e textarea.bad{border-color:#d93025;background:#fff5f4}' +
-      '.e .er{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fce8e6;color:#a50e0e;font-size:13px;line-height:1.45}.e .ba{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}' +
+      '.e .er{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fce8e6;color:#a50e0e;font-size:13px;line-height:1.45}.e .ba{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:inherit;padding:10px 0 16px;border-top:1px solid #8883}' +
       '.e button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 16px;border:1px solid #1a73e8;background:#fff;color:#1a73e8}.e button.p{background:#1a73e8;color:#fff}.e button:disabled{opacity:.55;cursor:default}' +
       '@media(prefers-color-scheme:dark){.e .ec{background:#222;color:#eee}.e .em,.e label{color:#bbb}.e textarea{background:#1b1b1b;color:#eee;border-color:#555}.e textarea.bad{background:#3a1f1f}.e button{background:#222}.e button.p{background:#1a73e8}}';
     root.appendChild(css);
