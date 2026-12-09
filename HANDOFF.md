@@ -1,3 +1,11 @@
+## 2026-12-09 (phiên Claude — MẪU TRẢ LỜI NHANH: BẢN APP VIẾT TẮT (viettat.html, icon PWA) CŨNG LỌC ĐƯỢC) — BƯỚC 2 XONG, push main
+- DUYÊN YÊU CẦU: \"chỉnh để bản app khi hiện icon cũng xem được như vậy\" → app Viết Tắt cài ra màn hình (viettat.html + viettat-sw.js) cũng lọc theo mã/sale như bảng `\\` của Pancake.
+- ✅ XONG (viettat.html + viettat-sw.js cache v3→v4 để máy đã cài nhận bản mới): 2 hàng chip cuộn ngang dưới ô tên khách — \"Mã\" (TC, TV, BG, XL, C, G, HD, BH, CS) và \"Sale\" (1 Ngà … 6 Ngọc); bấm = lọc, bấm lại = bỏ; kết hợp AND với thư mục 📁 và ô tìm. Ô tìm nay gõ \"tv\" (≥2 ký tự) cũng ra mã nằm SAU số sale (trước chỉ khớp đầu viết tắt nên 2TVlackim… không ra); tìm nội dung \"kim túi\" vẫn như cũ (bỏ dấu, ≥3 ký tự). Tên sale lấy từ CRM nếu trả `saleMap` (lưu localStorage `vt_sale`, dùng cả khi offline), chưa có thì mặc định. Cùng quy ước mã/sale với extension Pancake (số đầu ký tự tắt).
+- Test mới `tools/test-viettat-web-filter.js` (15 ca; phá thử 5 kiểu, 4 bị bắt; kiểu \"mã dài\" là mutation tương đương vì mảng CODES đã đặt CS sau C). test-viettat-web / -pwa / -mobile-add / -imgsearch vẫn xanh.
+- CHƯA LÀM: app Android gốc (android-viettat/, Kotlin) — chưa thêm chip lọc; Duyên cần thì báo (cần Android SDK/Actions để build, phiên này không biên dịch được).
+- ➡️ BƯỚC 3 (GAS gas_v13.js + gas/*.gs): Settings `vtSaleMap` (JSON {số: tên}), trả field `saleMap` trong action `vietTat` (app + extension đã sẵn sàng đọc), kèm test + split-gas --check. ➡️ BƯỚC 4: extension background GET_VIETTAT lưu `vtSaleMap` vào storage.local; CRM (js/57-viettat.js) ô \"Gán mã sale 1-6\" cho admin.
+- Duyên: mở lại app Viết Tắt (đóng hẳn rồi mở; nếu chưa thấy chip thì ⋮ › ☁ Cập nhật từ CRM hoặc xoá icon rồi thêm lại) xem 2 hàng chip Mã/Sale.
+
 ## 2026-12-09 (phiên Claude — VIẾT TẮT TRÊN ĐIỆN THOẠI: CHIP BẤM NHANH + Ô TÌM) — ĐANG LÀM, CHIA 4 BƯỚC
 - DUYÊN YÊU CẦU: viết tắt trên điện thoại (app CRM `android-viettat/`, bảng chọn Picker khi gõ viết tắt) cũng có các CHIP BẤM NHANH giống bảng "\" của máy tính (mã TC/TV/BG/XL/C/G/HD/CS · Sale · Thư mục) và Ô TÌM khi mở rộng bằng icon.
 - CÁCH HIỂU (⚠️ cần Duyên xác nhận): chip luôn hiện ở đầu bảng chọn; bảng có icon 🔍 ở thanh dưới — bấm để MỞ RỘNG (cao hơn, nhận bàn phím) thì hiện ô tìm. Đang lọc/tìm → tìm trong TOÀN kho mẫu (như máy tính), không chỉ các mẫu khớp chữ đang gõ.

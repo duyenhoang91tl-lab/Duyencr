@@ -50,6 +50,9 @@
   #qwrap.has #qx { display:block; }
   /* hàng chip: thư mục · số mục · tên khách */
   .chiprow { margin-top:8px; align-items:center; }
+  #fchips { margin-top:6px; } #fchips .fr { display:flex; gap:6px; overflow-x:auto; white-space:nowrap; padding-bottom:4px; -webkit-overflow-scrolling:touch; } #fchips .fr + .fr { margin-top:2px; }
+  #fchips .lb { flex:none; align-self:center; font-size:12px; color:var(--muted); font-weight:700; }
+  #fchips .fc { flex:none; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--txt); font-size:13px; padding:5px 11px; cursor:pointer; } #fchips .fc.on { background:var(--blue); color:#fff; border-color:transparent; }
   #nhomWrap { position:relative; min-width:0; flex:0 1 auto; max-width:58%; }
   #nhomBtn { display:block; max-width:100%; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:8px 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
   #cnt { flex:0 0 auto; color:var(--muted); font-size:13px; }
@@ -159,6 +162,7 @@
       <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div id="fchips"></div>
   </div>
 </header>
 <div id="inst"><button class="x" id="instx" aria-label="Đóng">✕</button><span id="insttxt"></span> <button class="btn pri" id="instbtn" style="display:none;padding:6px 12px;margin-left:6px">Cài ngay</button></div>
@@ -218,7 +222,7 @@
 // Giao diện bám app Android: thẻ trạng thái, ô tìm bo tròn, chip thư mục, thẻ mục (viết tắt đậm / từ khoá / xem trước / số nội dung), bảng chọn nhiều nội dung + hình + ghi âm.
 // Khác app Android: iPhone KHÔNG cho app nào đọc ô gõ của Zalo/Messenger nên không tự bung khi gõ — mở trang này, tìm, chạm chọn rồi Sao chép/Chia sẻ và dán vào ô chat.
 var GAS = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';
-var S = { name: '', snaps: [], sel: new Set(), q: '', nhom: '', open: {}, items: [], cur: null, shown: 0, limit: 120 };
+var S = { name: '', snaps: [], sel: new Set(), q: '', nhom: '', code: '', sale: '', open: {}, items: [], cur: null, shown: 0, limit: 120 };
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
@@ -297,11 +301,11 @@ function stamp() {
 async function loadData(force) {
   var cached = ls('vt_cache');
   if (cached && !force) { try { S.snaps = JSON.parse(cached); } catch (e) { S.snaps = []; } }
-  stamp(); fillNhom(); render();
+  fillChips(); stamp(); fillNhom(); render();
   try {
     var j = await getJson(GAS + '?action=vietTat&by=' + encodeURIComponent(S.name), 25000);
     if (!j || j.error || !Array.isArray(j.snippets)) throw new Error((j && j.error) || 'CRM không trả dữ liệu');
-    S.snaps = j.snippets; ls('vt_cache', JSON.stringify(S.snaps));
+    S.snaps = j.snippets; ls('vt_cache', JSON.stringify(S.snaps)); if (j.saleMap && typeof j.saleMap === 'object') { ls('vt_sale', JSON.stringify(j.saleMap)); fillChips(); }
     var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; }; ls('vt_time', p2(d.getHours()) + ':' + p2(d.getMinutes()));
     if (force) toast('Đã cập nhật ' + S.snaps.length + ' mục từ CRM');
   } catch (e) {
@@ -310,11 +314,28 @@ async function loadData(force) {
   if (S.cur && !S.snaps.some(function (s) { return s.id === S.cur; })) closeSheet();
   stamp(); fillNhom(); render();
 }
+// ── LỌC THEO MÃ VIẾT TẮT + SALE (Duyên yêu cầu 2026-12-09, giống bảng \ của Pancake AI) ──
+// Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5 = sale 1 + TC; mã dài nhất khớp trước (CS ≠ C). Tên sale: CRM (saleMap) → bản lưu trên máy → mặc định.
+var CODES = [['TC', 'Tiếp cận'], ['TV', 'Tư vấn'], ['BG', 'Báo giá'], ['XL', 'Xử lý từ chối'], ['C', 'Chốt'], ['G', 'Giục chuyển khoản'], ['HD', 'Hướng dẫn đo size'], ['BH', 'Bảo hành'], ['CS', 'Chăm sóc sau mua']];
+var SALE_DEFAULT = { 1: 'Ngà', 2: 'Thủy', 3: 'Phương Anh', 4: 'Thương', 5: 'Nguyệt', 6: 'Ngọc' };
+function saleMap() { try { var m = JSON.parse(ls('vt_sale') || 'null'); if (m && typeof m === 'object' && Object.keys(m).length) return m; } catch (e) {} return SALE_DEFAULT; }
+function parseAbbr(a) {
+  var m = /^(\d+)?([A-Z]*)/.exec(String(a || '')), run = m[2] || '', best = '';
+  CODES.forEach(function (c) { if (run.indexOf(c[0]) === 0 && c[0].length > best.length) best = c[0]; });
+  return { sale: m[1] || '', code: best };
+}
+function fillChips() {
+  var sm = saleMap(), ids = Object.keys(sm).sort(function (a, b) { return (+a - +b) || (a < b ? -1 : 1); });
+  $('fchips').innerHTML = '<div class="fr"><span class="lb">Mã</span>' + CODES.map(function (c) { return '<button type="button" class="fc' + (S.code === c[0] ? ' on' : '') + '" data-code="' + c[0] + '" title="' + esc(c[1]) + '">' + c[0] + ' ' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="fr"><span class="lb">Sale</span>' + ids.map(function (id) { return '<button type="button" class="fc' + (S.sale === id ? ' on' : '') + '" data-sale="' + esc(id) + '">' + esc(id) + ' ' + esc(sm[id]) + '</button>'; }).join('') + '</div>';
+}
 function matches(s, q) {
   if (!inNhom(s.nhom, S.nhom)) return false;
+  if (S.code || S.sale) { var p = parseAbbr(s.abbr); if (S.code && p.code !== S.code) return false; if (S.sale && p.sale !== S.sale) return false; }
   if (!q) return true;
   var f = fold(q);
   if (fold(s.abbr).indexOf(f) === 0) return true;
+  if (f.length >= 2 && fold(s.abbr).indexOf(f) >= 0) return true;   // gõ "tv" ra cả 2TVlackim… (mã nằm sau số sale)
   if (String(s.keyword || '').split(',').some(function (k) { k = fold(k); return k && k.indexOf(f) === 0; })) return true;
   if (f.length >= 3 && (s.images || []).concat(s.audios || []).some(function (im) { return fold(im.name).indexOf(f) >= 0; })) return true;   // tìm theo TÊN ẢNH / GHI ÂM đính kèm
   return f.length >= 3 && (s.options || []).some(function (o) { return fold(o).indexOf(f) >= 0; });
@@ -531,6 +552,11 @@ function start() {
 }
 $('q').addEventListener('input', function () { S.q = this.value; S.limit = 120; render(); });
 $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });   // Enter/Tìm = hạ bàn phím để thấy hết danh sách
+$('fchips').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.fc') : null; if (!b) return;
+  if (b.dataset.code) S.code = S.code === b.dataset.code ? '' : b.dataset.code; else S.sale = S.sale === b.dataset.sale ? '' : b.dataset.sale;
+  S.limit = 120; fillChips(); render();
+});
 $('qx').addEventListener('click', function () { $('q').value = ''; S.q = ''; render(); $('q').focus(); });
 function setNhom(v) { S.nhom = v; S.limit = 120; if (v && v !== CHUNG) expandPath(v); fillNhom(); render(); }
 $('nhomBtn').addEventListener('click', function (e) {
@@ -701,7 +727,7 @@ async function avEdit(id) {
   try {
     var j = await getJson(GAS + '?action=vietTat&by=' + encodeURIComponent(S.name), 25000);
     if (!j || !Array.isArray(j.snippets)) throw new Error((j && j.error) || 'CRM không trả dữ liệu');
-    S.snaps = j.snippets; ls('vt_cache', JSON.stringify(S.snaps)); render();
+    S.snaps = j.snippets; ls('vt_cache', JSON.stringify(S.snaps)); if (j.saleMap && typeof j.saleMap === 'object') { ls('vt_sale', JSON.stringify(j.saleMap)); fillChips(); } render();
     var s = snapById(id); if (!s || s.scope !== 'me' || s.fromTpl) throw new Error('mục này không còn hoặc không sửa được');
     closeSheet(); avOpen(s.nhom || '');
     AV.edit = s; $('av-title').textContent = '✏️ Sửa viết tắt'; $('av-saven').hidden = true;
