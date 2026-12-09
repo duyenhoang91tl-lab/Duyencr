@@ -58,3 +58,20 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - Lưới nút công cụ 2 cột (`#pk-menu-chips`, `.pk-chip`, badge số đếm) thay ô chọn mục; `<select id="pk-menu-sel">` giữ nguyên trong DOM (ẩn) làm nguồn dữ liệu — mọi code gán `.value` / nghe `change` vẫn chạy. Test: `tools/test-pancake-chips.js`.
 - Header hiện `· v<version>` (đọc từ manifest) để biết trình duyệt đang chạy bản nào.
 - Bước 3 (.7): thẻ khách (`.pk-ai-cust-card` viền gradient trên, tên/SĐT/chip/nhãn), khối gợi ý AI (`.pk-ai-suggestion-item`), nút lưu mẫu và giỏ hàng cùng bảng màu. Chưa nhìn bằng mắt trên Pancake thật.
+
+## ⌨️ Gõ `\` + viết tắt → bảng xem trước giống Pancake (2026-12-08, Duyên yêu cầu; bản ext 2026.12.08.1)
+- Trong ô chat gõ `\` + viết tắt (vd `\vang`) → hiện BẢNG giống danh sách "Mẫu trả lời nhanh" của Pancake: **STT · Ký tự tắt · Chủ đề** (thư mục cuối, có màu) **· Tin nhắn** (ảnh nhỏ + "+N", nội dung 1 dòng, "(+k nội dung)" nếu mục có nhiều nội dung). Rê chuột / ↑↓ → khung đen bên trái hiện ĐỦ nội dung (mọi nội dung của mục).
+- Khớp (`bsMatch`): trùng hệt viết tắt → bắt đầu bằng → từ khoá bắt đầu bằng → chứa trong viết tắt; gõ riêng `\` = hiện tất cả (vẽ tối đa 60 dòng, dưới có "còn N mục nữa — gõ thêm để lọc"). Hỗ trợ `\ch Thanh Huyền` (viết tắt + tên khách, mục dùng `{tên}`).
+- **Tab** hoặc bấm dòng = chèn THAY chữ `\viết-tắt` (mục 1 nội dung: chèn chữ + dán ảnh kèm; mục NHIỀU nội dung: mở màn chọn lớn để chọn từng nội dung/hình). **Alt+1…8** chọn nhanh dòng 1–8, **↑↓** đổi dòng, **Esc** đóng. KHÔNG bắt Enter (Enter là gửi tin trên Pancake). Cách gõ cũ (không có `\`) giữ nguyên.
+- Chỉ chạy khi nút `⌨ Gõ tắt` đang BẬT (mặc định tắt). Ảnh nhỏ lấy từ `drive.google.com/thumbnail` — nếu Pancake chặn tải ảnh ngoài thì ô ảnh tự ẩn, chữ vẫn hiện.
+- Test: `NODE_PATH=<jsdom> node tools/test-viettat-ext.js` (31 ca mới cho `\`, đã thử phá thử). **Zalo AI CHƯA có** (xem HANDOFF: script sinh `derive-zalo-viettat.js` hỏng sẵn từ trước).
+
+### CRM → Viết tắt: kiểu hiển thị BẢNG (2026-12-08)
+- `#vt-view` (cạnh `#vt-sort`): 🗂 Thẻ theo thư mục (MẶC ĐỊNH, như cũ) / 📋 Bảng giống Pancake (`_vtTableHtml`, class `vt-tbl`/`vt-tr`, CSS id `vt-table-css`). Lưu `localStorage.vtView`. Bảng vẫn dùng chung bộ lọc (tìm kiếm, phạm vi, thư mục) và sắp xếp (theo thư mục / dùng nhiều); ≤200 dòng mỗi lượt (`vtTableMore`). Nút 📄/✏️/🗑/⌨️ giống thẻ. Test: `node tools/test-viettat-table.js`.
+
+## Nút ✏️ SỬA mẫu trả lời nhanh trong bảng `\` (2026-12-09, Duyên yêu cầu)
+- Mỗi dòng bảng `\` có nút ✏️ → hộp sửa (pancake-viettat.js: `editorUi/openEditor/saveEditor`): mỗi nội dung 1 ô chữ (giữ nguyên biến `{tên}`…); ảnh/ghi âm/từ khoá/thư mục giữ nguyên (đổi ở CRM). Không đổi gì → Lưu chỉ đóng.
+- Lưu qua background message `VIETTAT_SAVE` → `handleSaveVietTat`: mục RIÊNG của CS → `saveVietTat` (gửi kèm images/audios vì server ghi đè cột ảnh nếu thiếu); mục CHUNG hoặc mẫu tin CRM (`fromTpl`, id `tpl_…`) → `vietTatPropose` (chờ admin duyệt ở CRM); admin đã đăng nhập ở Cài đặt extension (pkApprover) → propose rồi `vietTatDecide approve` luôn = áp dụng ngay (duyệt lỗi → vẫn báo đã gửi đề xuất + lý do).
+- TỪ CẤM: server (`_vtBannedErr_` trong gas_v13.js, gắn vào `saveVietTat_` + `vietTatPropose_`) từ chối `code:'BANNED'` bằng ĐÚNG danh sách của nút 🚫 Quét từ cấm; hộp sửa giữ nguyên chữ, tô đỏ ô vi phạm, hiện từ cấm + gợi ý thay. Áp cho mọi người gọi (kể cả admin/CRM/nhập hàng loạt). Không đọc được danh sách từ cấm → cho qua (ghi log).
+- Test: tools/test-viettat-ext-edit.js (jsdom, 29 ca), tools/test-viettat-banned-gas.js (9 ca).
+

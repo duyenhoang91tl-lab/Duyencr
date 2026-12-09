@@ -36,28 +36,82 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     private val loc = IntArray(2)
     private val density = context.resources.displayMetrics.density
 
-    /** Thay toàn bộ nội dung bản dịch rồi vẽ lại. Truyền danh sách rỗng để xoá. */
+    /** Độ dời dọc cộng dồn (pixel) của TOÀN BỘ bản dịch so với lúc [setItems] — để bản dịch trượt theo khi cuộn (xem [ScrollTracker]). */
+    private var offsetY = 0f
+
+    /** Trượt cả bản dịch thêm [dy] pixel (dy > 0 = xuống) rồi vẽ lại; không dựng lại chữ nên rẻ, gọi được mỗi khung hình. */
+    fun addOffsetY(dy: Float) {
+        if (laid.isEmpty() || dy == 0f) return
+        offsetY += dy
+        invalidate()
+    }
+
+    /**
+     * Các ô bản dịch đang vẽ, dạng [trái, trên, phải, dưới] theo toạ độ màn hình thật, ĐÃ tính độ dời hiện tại và nới ra [inflate] pixel mỗi phía.
+     * ScrollTracker dùng làm vùng che: điểm ảnh nằm dưới ô bản dịch không được dùng để dò độ dời cuộn.
+     */
+    fun boxesOnScreen(inflate: Int, atOffset: Float = offsetY): List<IntArray> = laid.map {
+        intArrayOf(it.box.left.toInt() - inflate, (it.box.top + atOffset).toInt() - inflate,
+            it.box.right.toInt() + inflate, (it.box.bottom + atOffset).toInt() + inflate)
+    }
+
+    /** Độ dời dọc cộng dồn hiện tại — nơi gọi ghi lại tại lúc chụp khung hình để [addItems] / [boxesOnScreen] quy đổi đúng. */
+    fun offsetYNow(): Float = offsetY
+
+    /**
+     * THÊM ô dịch cho phần nội dung mới lộ ra khi đang cuộn (không xoá ô cũ, không đặt lại độ dời). [items] có toạ độ của ẢNH CHỤP tại thời điểm
+     * độ dời là [captureOffsetY]; ô được lưu theo hệ toạ độ gốc (trừ đi độ dời lúc chụp) nên dù OCR/dịch mất ~1 s và bản dịch đã trượt tiếp
+     * theo tay thì ô mới vẫn nằm đúng chỗ.
+     */
+    fun addItems(items: List<Item>, captureOffsetY: Float) {
+        if (items.isEmpty()) return
+        val pad = 3f * density
+        val minSize = 9f * density
+        val dy = Math.round(captureOffsetY)
+        for (it in items) {
+            val r = Rect(it.rect); r.offset(0, -dy)
+            laid.add(layOut(Item(r, it.text, it.bg, it.fg, it.lines, it.comic), pad, minSize))
+        }
+        invalidate()
+    }
+
+    /** Bỏ các ô đã trượt ra xa quá [margin] pixel ngoài màn hình cao [screenH] (giữ lại 1 màn hình mỗi phía để kéo ngược lại vẫn còn bản dịch). */
+    fun pruneOffscreen(screenH: Int, margin: Int = screenH) {
+        val before = laid.size
+        laid.removeAll { it.box.bottom + offsetY < -margin || it.box.top + offsetY > screenH + margin }
+        if (laid.size != before) invalidate()
+    }
+
+    /** Thay toàn bộ nội dung bản dịch rồi vẽ lại (độ dời về 0). Truyền danh sách rỗng để xoá. */
     fun setItems(items: List<Item>) {
         laid.clear()
+        offsetY = 0f
         val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
         val minSize = 9f * density
-        for (it in items) {
+        for (it in items) laid.add(layOut(it, pad, minSize))
+        invalidate()
+    }
+
+    /** Dựng 1 ô (chữ + hộp nền) cho [it]; toạ độ [Item.rect] đã ở hệ toạ độ gốc của overlay (chưa cộng độ dời). */
+    private fun layOut(it: Item, pad: Float, minSize: Float): Laid {
             val h = it.rect.height().coerceAtLeast(1)
             if (it.comic) {
-                val w = (it.rect.width() * 1.15f).toInt().coerceAtLeast(1)
+                var w = (it.rect.width() * 1.15f).toInt().coerceAtLeast(1)
                 var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.85f).coerceAtLeast(minSize)
                 var layout = build(it, w, size, Layout.Alignment.ALIGN_CENTER)
                 while (layout.height > h && size > minSize) {
                     size = (size * 0.92f).coerceAtLeast(minSize)
                     layout = build(it, w, size, Layout.Alignment.ALIGN_CENTER)
                 }
+                val wide = widenFor(it.text, size, w)
+                if (wide > w) { w = wide; layout = build(it, w, size, Layout.Alignment.ALIGN_CENTER) }
                 val boxH = maxOf(h, layout.height)
-                val left = it.rect.exactCenterX() - w / 2f
+                val left = (it.rect.exactCenterX() - w / 2f).coerceIn(0f, (screenW - w).toFloat().coerceAtLeast(0f))
                 val top = it.rect.exactCenterY() - boxH / 2f
-                laid.add(Laid(it, layout, RectF(left - pad, top - pad, left + w + pad, top + boxH + pad),
-                    left, top + (boxH - layout.height) / 2f))
+                return Laid(it, layout, RectF(left - pad, top - pad, left + w + pad, top + boxH + pad),
+                    left, top + (boxH - layout.height) / 2f)
             } else {
-                val w = it.rect.width().coerceAtLeast(1)
+                var w = it.rect.width().coerceAtLeast(1)
                 var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.8f).coerceAtLeast(minSize)
                 var layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL)
                 // Tiếng Việt dài hơn tiếng Trung → thu nhỏ dần cho vừa chiều cao khối gốc, nhưng không nhỏ hơn 9sp.
@@ -65,15 +119,28 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
                     size = (size * 0.92f).coerceAtLeast(minSize)
                     layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL)
                 }
+                // Nhãn hẹp (¥20, 6G…): chữ Việt dài hơn ô gốc → trước đây bị xuống dòng từng ký tự. Nay nới ô ngang cho vừa từ dài nhất.
+                val wide = widenFor(it.text, size, w)
+                if (wide > w) { w = wide; layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL) }
                 val r = it.rect
-                laid.add(Laid(it, layout, RectF(r.left - pad, r.top - pad, r.right + pad, r.top + maxOf(h, layout.height) + pad),
-                    r.left.toFloat(), r.top.toFloat()))
+                val left = r.left.toFloat().coerceIn(0f, (screenW - w).toFloat().coerceAtLeast(0f))
+                return Laid(it, layout, RectF(left - pad, r.top - pad, left + w + pad, r.top + maxOf(h, layout.height) + pad),
+                    left, r.top.toFloat())
             }
-        }
-        invalidate()
     }
 
     fun isEmpty() = laid.isEmpty()
+
+    private val screenW get() = context.resources.displayMetrics.widthPixels
+
+    /** Bề ngang cần để TỪ DÀI NHẤT không bị cắt giữa từ (≥ [w]), tối đa 90% bề ngang màn hình. Trả về [w] nếu đã đủ. */
+    private fun widenFor(text: String, size: Float, w: Int): Int {
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG); tp.textSize = size
+        var longest = 0f
+        for (word in text.split(Regex("\\s+"))) if (word.isNotEmpty()) longest = maxOf(longest, tp.measureText(word))
+        val need = Math.ceil(longest.toDouble()).toInt() + 1
+        return if (need > w) need.coerceAtMost((screenW * 0.9f).toInt()).coerceAtLeast(w) else w
+    }
 
     private fun build(it: Item, width: Int, size: Float, align: Layout.Alignment): StaticLayout {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -90,10 +157,10 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         if (laid.isEmpty()) return
         getLocationOnScreen(loc)
         canvas.save()
-        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật
+        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat() + offsetY)   // đưa hệ toạ độ canvas về hệ toạ độ màn hình thật (+ độ dời cuộn)
         for (l in laid) {
             val radius = (if (l.item.comic) 10f else 3f) * density
-            bgPaint.color = l.item.bg
+            bgPaint.color = l.item.bg or 0xFF000000.toInt()   // luôn đặc 100% để che hẳn chữ gốc
             canvas.drawRoundRect(l.box, radius, radius, bgPaint)
             canvas.save()
             canvas.translate(l.tx, l.ty)

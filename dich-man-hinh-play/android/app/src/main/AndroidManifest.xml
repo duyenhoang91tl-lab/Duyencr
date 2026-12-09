@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- App RIÊNG "Dịch màn hình": KHÔNG có micro, KHÔNG có dịch vụ trợ năng, KHÔNG đọc tệp/ảnh của người dùng. -->
+    <uses-permission android:name="android.permission.INTERNET"/>   <!-- chỉ để tải gói ngôn ngữ dịch (ML Kit) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>   <!-- icon 🌐 nổi + vẽ bản dịch đè lên màn hình -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>   <!-- ghi màn hình để nhận chữ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".ScreenTranslateService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+    </application>
+</manifest>

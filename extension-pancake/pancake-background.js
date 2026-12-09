@@ -469,6 +469,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Viet tat — SUA mau tra loi nhanh tu bang \ (nut ✏️). Muc RIENG -> luu ngay; muc CHUNG / mau tin CRM -> de xuat cho admin duyet (admin da dang nhap -> luu ngay). Dinh TU CAM -> server tu choi (loi tieng Viet tra ve nguyen van).
+  if (msg?.type === "VIETTAT_SAVE") {
+    handleSaveVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Viet tat kem ANH: lay byte 1 anh Drive co san (server chi tra anh thuoc muc viet tat nguoi nay duoc thay).
   if (msg?.type === "GET_VIETTAT_IMAGE") {
     handleGetVietTatImage(msg.id)
@@ -1458,6 +1466,26 @@ async function handleGetComboImage(id) {
   if (data.error || data.ok === false) throw new Error(/unknown action|comboImage/i.test(String(data.error || "")) ? String(data.error) + " (GAS chưa lên bản có ảnh combo — chờ deploy xong rồi thử lại)" : (data.error || "Không lấy được ảnh combo."));
   if (!data.base64) throw new Error("Máy chủ không trả dữ liệu ảnh.");
   return { base64: data.base64, mimeType: data.mimeType || "image/jpeg" };
+}
+async function handleSaveVietTat(p) {
+  p = p || {};
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim();
+  const options = (Array.isArray(p.options) ? p.options : []).map((x) => String(x == null ? "" : x));
+  if (!options.some((x) => x.trim())) throw new Error("Nội dung không được để trống.");
+  const base = { abbr: String(p.abbr || ""), keyword: String(p.keyword || ""), options };
+  if (!(p.scope === "team" || p.fromTpl)) {   // mục RIÊNG: lưu ngay (gửi lại ảnh/ghi âm — server ghi đè cột ảnh nếu thiếu)
+    if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: Array.isArray(p.images) ? p.images : [], audios: Array.isArray(p.audios) ? p.audios : [] } });
+    return { mode: "saved" };
+  }
+  const appr = await _apprGet_();
+  if (!appr && !by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  const proposal = { action: "vietTatPropose", targetId: String(p.id || ""), ...base, baseUpdatedAt: String(p.updatedAt || ""), by, ...(appr ? { token: appr.token } : {}) };
+  const r = await _postGas_(proposal);   // dính từ cấm → server từ chối ở đây, không tạo đề xuất
+  if (!appr) return { mode: "proposed" };
+  try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
+  catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
 }
 async function handleGetVietTatImage(id) {
   id = String(id || "");

@@ -54,6 +54,10 @@ import java.util.concurrent.Executors
  * TỰ DỊCH KHI CUỘN (🔄 Cuộn): mỗi khung hình lấy ~960 điểm mẫu so với khung gốc; lệch > 5% = đang cuộn → xoá bản dịch cũ ngay
  * (bản dịch dán theo toạ độ màn hình nên khi cuộn sẽ lệch), màn hình đứng yên ~0,5 s thì tự dịch lại. Những thay đổi do CHÍNH app gây ra
  * (ẩn/hiện nút, vẽ bản dịch) được bỏ qua 0,7 s ([selfChange]) để không tự kích hoạt vòng lặp.
+ *
+ * BẢN DỊCH TRƯỢT THEO TAY: đang có bản dịch mà cuộn → [ScrollTracker] dò độ dời dọc giữa 2 khung hình (≥ 66 ms/lần, bỏ qua điểm ảnh nằm dưới
+ * ô bản dịch và thanh nổi) rồi [ScreenTranslateOverlay.addOffsetY] trượt cả bản dịch theo — không xoá. Dò không chắc (null) thì quay về cách cũ:
+ * xoá bản dịch. Dừng cuộn ~0,5 s vẫn dịch lại để chuẩn vị trí và dịch phần nội dung mới lộ ra.
  */
 class ScreenTranslateService : Service() {
     companion object {
@@ -94,6 +98,10 @@ class ScreenTranslateService : Service() {
     @Volatile private var lastMoveAt = 0L
     private var lastAutoAt = 0L
     private var dirty = false
+    private var prevProf: IntArray? = null   // hồ sơ hàng của khung trước (ScrollTracker.profile) để dò độ dời
+    private var prevProfAt = 0L
+    private var lastDy = 0                    // độ dời lần dò trước → gợi ý phá thế hoà khi hình lặp
+    private var lastFollowAt = 0L             // lần cuối trượt được bản dịch theo nội dung
     private val cache = HashMap<String, String>()   // (ngôn ngữ|câu) → bản dịch; chỉ dùng trên luồng worker
     @Volatile private var latest: Bitmap? = null
     @Volatile private var lastFrameAt = 0L
@@ -108,19 +116,25 @@ class ScreenTranslateService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         if (running) return START_NOT_STICKY
-        startFg()
-        val code = intent.getIntExtra(EXTRA_CODE, 0)
-        @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
-        if (data == null) { stopSelf(); return START_NOT_STICKY }
-        val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = mpm.getMediaProjection(code, data)
-        // Android 14 bắt buộc đăng ký callback trước khi tạo VirtualDisplay.
-        projection?.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { ui.post { stopSelf() } }
-        }, ui)
-        startCapture()
-        showBar()
-        running = true
+        try {
+            startFg()
+            val code = intent.getIntExtra(EXTRA_CODE, 0)
+            @Suppress("DEPRECATION") val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
+            if (data == null) { toast("Dịch màn hình: không nhận được quyền chụp màn hình"); stopSelf(); return START_NOT_STICKY }
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projection = mpm.getMediaProjection(code, data)
+            // Android 14 bắt buộc đăng ký callback trước khi tạo VirtualDisplay.
+            projection?.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() { ui.post { stopSelf() } }
+            }, ui)
+            startCapture()
+            showBar()
+            running = true
+        } catch (e: Throwable) {
+            // Trước đây lỗi ở bước nào cũng im lặng (không icon, không báo) nên không biết vì sao "chưa hiện".
+            toast("Dịch màn hình lỗi: " + e.javaClass.simpleName + " - " + (e.message ?: "").take(120))
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
@@ -190,6 +204,9 @@ class ScreenTranslateService : Service() {
         fun chip(t: String, click: (() -> Unit)?): TextView = TextView(this).apply {
             text = t; setTextColor(Color.WHITE); textSize = 15f
             setPadding(px(16), px(11), px(16), px(11))
+            // Một dòng, không tự xuống dòng từng ký tự khi cửa sổ hẹp; thừa thì cắt "…".
+            setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             if (click != null) setOnClickListener { click() }
         }
         val bubble = TextView(this).apply {
@@ -202,27 +219,42 @@ class ScreenTranslateService : Service() {
             orientation = LinearLayout.VERTICAL
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14 * d; setColor(Color.argb(235, 30, 30, 30)) }
             visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         row.addView(bubble); row.addView(menu)
-        val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+        // NGUYÊN NHÂN GỐC lỗi hiển thị menu (chữ "Dịch màn hình" rớt từng ký tự, cột hẹp 48dp): cửa sổ để WRAP_CONTENT nên khi
+        // bung menu hệ thống vẫn giữ bề ngang cũ của icon. Nay đặt bề ngang CỐ ĐỊNH: icon 48dp, bung menu 200dp (đổi trong expand/collapse).
+        val lp = WindowManager.LayoutParams(px(48), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or Gravity.START; lp.x = px(4); lp.y = px(160)
         var expanded = false
         var restoreX = lp.x
+        var restoreY = lp.y
         val menuW = px(200)
+        val idleFade = Runnable { if (!expanded) bubble.animate().alpha(0.45f).setDuration(300).start() }   // rảnh 3 giây → icon mờ đi, đỡ vướng nội dung
         fun collapse() {
             if (!expanded) return
             selfChange()
             expanded = false; menu.visibility = View.GONE
-            lp.x = restoreX; runCatching { wm.updateViewLayout(row, lp) }
+            lp.width = px(48)
+            lp.x = restoreX; lp.y = restoreY; runCatching { wm.updateViewLayout(row, lp) }
+            ui.removeCallbacks(idleFade); ui.postDelayed(idleFade, 3000)
         }
+        // Kích thước màn hình HIỆN TẠI (xoay ngang/dọc đổi) — sw/sh của khung chụp chỉ đặt 1 lần lúc bật nên không dùng cho vị trí icon.
+        fun scrW() = resources.displayMetrics.widthPixels
+        fun scrH() = resources.displayMetrics.heightPixels
         fun expand() {
             selfChange()
             expanded = true; menu.visibility = View.VISIBLE
-            restoreX = lp.x
-            // menu rộng hơn icon: icon đang sát mép phải thì dịch sang trái để menu không tràn màn hình.
-            if (lp.x + menuW > sw) lp.x = (sw - menuW - px(8)).coerceAtLeast(0)
+            lp.width = menuW
+            restoreX = lp.x; restoreY = lp.y
+            // menu rộng/cao hơn icon: icon sát mép phải/dưới thì dịch sang trái/lên để menu không tràn màn hình.
+            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            if (lp.x + menuW > scrW()) lp.x = (scrW() - menuW - px(8)).coerceAtLeast(0)
+            val need = px(48) + menu.measuredHeight
+            if (lp.y + need > scrH()) lp.y = (scrH() - need - px(8)).coerceAtLeast(0)
+            bubble.alpha = 1f; menu.alpha = 0f; menu.animate().alpha(1f).setDuration(120).start()   // hiện mượt, không bật cái rụp
             runCatching { wm.updateViewLayout(row, lp) }
         }
         menu.addView(chip("🌐 Dịch màn hình") { collapse(); translateNow() })
@@ -239,7 +271,7 @@ class ScreenTranslateService : Service() {
         var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false; var wasOpen = false
         bubble.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { wasOpen = expanded; if (expanded) collapse(); sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; bubble.alpha = 1f }
+                MotionEvent.ACTION_DOWN -> { ui.removeCallbacks(idleFade); bubble.animate().cancel(); wasOpen = expanded; if (expanded) collapse(); sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; bubble.alpha = 1f }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (!moved && (Math.abs(dx) > px(8) || Math.abs(dy) > px(8))) moved = true
@@ -247,16 +279,18 @@ class ScreenTranslateService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     bubble.alpha = 0.85f
+                    if (!expanded) { ui.removeCallbacks(idleFade); ui.postDelayed(idleFade, 3000) }
                     if (moved) {
-                        lp.x = if (lp.x + px(24) < sw / 2) px(4) else sw - px(48) - px(4)
-                        lp.y = lp.y.coerceIn(0, (sh - px(48)).coerceAtLeast(0))
-                        restoreX = lp.x; wm.updateViewLayout(row, lp)
+                        lp.x = if (lp.x + px(24) < scrW() / 2) px(4) else scrW() - px(48) - px(4)
+                        lp.y = lp.y.coerceIn(0, (scrH() - px(48)).coerceAtLeast(0))
+                        restoreX = lp.x; restoreY = lp.y; wm.updateViewLayout(row, lp)
                     } else if (e.action == MotionEvent.ACTION_UP && !wasOpen) expand()
                 }
             }
             true
         }
         wm.addView(row, lp); bar = row; barLp = lp
+        ui.postDelayed(idleFade, 3000)
     }
 
     private fun langLabel() = "Ngôn ngữ: " + LANGS[langIdx].second
@@ -268,13 +302,13 @@ class ScreenTranslateService : Service() {
     private fun setStatus(t: String) { if (statusTv?.text?.toString() != t) statusTv?.text = t }
 
     /** Đánh dấu: sắp có thay đổi màn hình do CHÍNH app gây ra (ẩn/hiện nút, vẽ/xoá bản dịch) → bỏ qua khi dò cuộn trong 0,7 s. */
-    private fun selfChange() { ignoreUntil = System.currentTimeMillis() + 700; baseSig = null }
+    private fun selfChange() { ignoreUntil = System.currentTimeMillis() + 700; baseSig = null; prevProf = null; lastDy = 0 }
 
     private fun toggleScroll() {
         scrollOn = !scrollOn
         scrollBtn?.text = scrollLabel()
         ui.removeCallbacks(ticker)
-        baseSig = null
+        baseSig = null; prevProf = null; lastDy = 0
         if (scrollOn) {
             dirty = true; lastMoveAt = 0L; lastAutoAt = 0L
             setStatus("Tự dịch khi cuộn")
@@ -311,9 +345,51 @@ class ScreenTranslateService : Service() {
         return out
     }
 
-    /** So với khung "gốc" (chụp sau lần vẽ gần nhất): lệch > 5% số điểm = đang cuộn. So với gốc (không phải khung liền trước) nên cuộn chậm cũng dồn đủ để bắt được. */
+    /** Đọc độ sáng (kênh xanh lá) của pixel trong bộ đệm khung hình, cho ScrollTracker. */
+    private fun frameOf(buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int): ScrollTracker.Frame {
+        val lim = buf.limit()
+        return ScrollTracker.Frame { x, y ->
+            val idx = y * rowStride + x * pixelStride + 1
+            if (idx in 0 until lim) buf.get(idx).toInt() and 0xFF else 0
+        }
+    }
+
+    /**
+     * Trượt bản dịch theo nội dung: dò độ dời dọc so với khung trước (tối đa ~15 lần/giây). Trả true nếu đã trượt được.
+     * Vùng che = các ô bản dịch đang vẽ + thanh nổi (chúng đứng yên hoặc di chuyển khác nội dung nên không được dùng để dò).
+     */
+    private fun followScroll(now: Long, buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int): Boolean {
+        val ov = overlay ?: return false
+        if (ov.isEmpty() || now - prevProfAt < 66) return false
+        val mask = ArrayList<IntArray>(ov.boxesOnScreen(12))
+        bar?.let { b ->
+            if (b.visibility == View.VISIBLE && b.width > 0) {
+                val l = IntArray(2); b.getLocationOnScreen(l)
+                mask.add(intArrayOf(l[0] - 12, l[1] - 12, l[0] + b.width + 12, l[1] + b.height + 12))
+            }
+        }
+        val prof = ScrollTracker.profile(frameOf(buf, rowStride, pixelStride), sw, sh, mask)
+        val prev = prevProf
+        prevProf = prof; prevProfAt = now
+        if (prev == null) return false
+        val dy = ScrollTracker.estimate(prev, prof, lastDy)
+        if (dy == null) return false
+        lastDy = dy
+        if (dy == 0) return false
+        ov.addOffsetY(dy.toFloat())
+        lastFollowAt = now; lastMoveAt = now; dirty = true
+        setStatus("Đang cuộn…")
+        return true
+    }
+
+    /**
+     * Mỗi khung hình khi 🔄 Cuộn bật: (1) thử trượt bản dịch theo nội dung [followScroll]; (2) so 960 điểm mẫu với khung "gốc" (chụp sau lần vẽ gần nhất),
+     * lệch > 5% = đang cuộn → đánh dấu cần dịch lại; nếu bản dịch KHÔNG trượt theo được (dò không chắc/đổi nội dung kiểu khác) thì xoá để khỏi lệch.
+     * So với gốc (không phải khung liền trước) nên cuộn chậm cũng dồn đủ để bắt được.
+     */
     private fun trackMotion(now: Long, buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int) {
         if (now < ignoreUntil) return
+        followScroll(now, buf, rowStride, pixelStride)
         val sig = signature(buf, rowStride, pixelStride)
         val base = baseSig
         if (base == null) { baseSig = sig; return }
@@ -321,7 +397,8 @@ class ScreenTranslateService : Service() {
         for (i in sig.indices) if (Math.abs(sig[i] - base[i]) > 24) n++
         if (n > sig.size * 0.05f) {
             lastMoveAt = now; dirty = true
-            if (overlay?.isEmpty() == false) { overlay?.setItems(emptyList()); selfChange() }   // bản dịch cũ đã lệch → xoá ngay
+            // Đang trượt theo được (trong 0,3 s gần đây) thì giữ bản dịch; không thì bản dịch cũ đã lệch → xoá ngay.
+            if (overlay?.isEmpty() == false && now - lastFollowAt > 300) { overlay?.setItems(emptyList()); selfChange() }
             setStatus("Đang cuộn…")
         }
     }
