@@ -280,6 +280,7 @@ function fillNhom() {
   var t = buildTree();
   var lab = S.nhom === '' ? '📁 Tất cả' : (S.nhom === CHUNG ? '📁 Chung' : '📁 ' + nhomLabel(S.nhom));
   $('nhomBtn').textContent = lab + ' ▾';
+  fillChips();   // chip Thư mục dùng chung S.nhom: đổi thư mục ở đâu cũng đồng bộ
   $('nhomPanel').innerHTML = '<div class="tools"><a href="#" data-all="1">Mở hết</a><a href="#" data-all="0">Thu hết</a></div>' +
     '<div class="tn' + (S.nhom === '' ? ' on' : '') + '"><span class="tg"></span><span class="tl" data-pick="">🗂 Tất cả thư mục</span><span class="tc">' + S.snaps.length + '</span></div>' +
     (t.chung ? '<div class="tn' + (S.nhom === CHUNG ? ' on' : '') + '"><span class="tg"></span><span class="tl" data-pick="' + CHUNG + '">Chung (chưa vào thư mục)</span><span class="tc">' + t.chung + '</span></div>' : '') +
@@ -325,9 +326,16 @@ function parseAbbr(a) {
   return { sale: m[1] || '', code: best };
 }
 function fillChips() {
-  var sm = saleMap(), ids = Object.keys(sm).sort(function (a, b) { return (+a - +b) || (a < b ? -1 : 1); });
+  var folders = topFolders(), sm = saleMap(), ids = Object.keys(sm).sort(function (a, b) { return (+a - +b) || (a < b ? -1 : 1); });
   $('fchips').innerHTML = '<div class="fr"><span class="lb">Mã</span>' + CODES.map(function (c) { return '<button type="button" class="fc' + (S.code === c[0] ? ' on' : '') + '" data-code="' + c[0] + '" title="' + esc(c[1]) + '">' + c[0] + ' ' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
-    '<div class="fr"><span class="lb">Sale</span>' + ids.map(function (id) { return '<button type="button" class="fc' + (S.sale === id ? ' on' : '') + '" data-sale="' + esc(id) + '">' + esc(id) + ' ' + esc(sm[id]) + '</button>'; }).join('') + '</div>';
+    '<div class="fr"><span class="lb">Sale</span>' + ids.map(function (id) { return '<button type="button" class="fc' + (S.sale === id ? ' on' : '') + '" data-sale="' + esc(id) + '">' + esc(id) + ' ' + esc(sm[id]) + '</button>'; }).join('') + '</div>' +
+    (folders.length ? '<div class="fr"><span class="lb">Thư mục</span>' + folders.map(function (f) { return '<button type="button" class="fc' + (S.nhom === f ? ' on' : '') + '" data-fold="' + esc(f) + '">📁 ' + esc(f) + '</button>'; }).join('') + '</div>' : '');
+}
+// Thư mục CẤP 1 (phần đầu của "Mẹ/Con/Cháu"), không trùng, xếp theo tiếng Việt — giống hàng "Thư mục" ở bảng \ của Pancake AI.
+function topFolders() {
+  var seen = {}, out = [];
+  S.snaps.forEach(function (s) { var t = nPath(s.nhom).split('/')[0]; if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
+  return out.sort(function (a, b) { return a.localeCompare(b, 'vi'); });
 }
 function matches(s, q) {
   if (!inNhom(s.nhom, S.nhom)) return false;
@@ -554,6 +562,7 @@ $('q').addEventListener('input', function () { S.q = this.value; S.limit = 120; 
 $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });   // Enter/Tìm = hạ bàn phím để thấy hết danh sách
 $('fchips').addEventListener('click', function (e) {
   var b = e.target.closest ? e.target.closest('.fc') : null; if (!b) return;
+  if (b.dataset.fold !== undefined) { setNhom(S.nhom === b.dataset.fold ? '' : b.dataset.fold); return; }   // chip Thư mục: bấm = lọc (gồm thư mục con), bấm lại = bỏ
   if (b.dataset.code) S.code = S.code === b.dataset.code ? '' : b.dataset.code; else S.sale = S.sale === b.dataset.sale ? '' : b.dataset.sale;
   S.limit = 120; fillChips(); render();
 });
