@@ -1,3 +1,9 @@
+## 2026-12-09 (phiên Claude — SỬA DEPLOY-WEB ĐỎ: NGÂN SÁCH THẺ SCRIPT) — XONG, push main
+- NGUYÊN NHÂN GỐC: bước `node tools/test-budget.js` trong deploy-web đỏ vì scriptTags 147 > trần 146. Thẻ thứ 147 là `js/108-quick-actions.js` (phím tắt B/Up, commit 8b88e406). Các chỉ số khác trong trần.
+- ĐÃ SỬA: nâng scriptTags 146→147 trong tools/test-budget.js kèm lý do (file có test riêng + gắn manifest shortcuts nên không gộp). Chạy thử cả 8 bước của deploy-web trên máy (check-health, test-budget, build-dist, test-dist-hash, measure-load, test-dist-equivalence, test-ui-dialogs, test-write-guard) đều ĐẠT.
+- ⚠️ jsBytes 4.094.802/4.100.000 và jsGzip 1.305.875/1.310.000 vẫn SÁT TRẦN (còn ~5 KB / ~4 KB). VIỆC KẾ TIẾP: đừng nâng trần nữa; tách file ít dùng (Đối soát kế toán, Đơn mẫu...) ra nạp khi cần.
+- Chưa kiểm tra được run Actions thật từ phiên này (API GitHub bị chặn do chưa liên kết tài khoản ở claude.ai); Duyên/phiên sau xem run deploy-web xanh sau push này.
+
 ## 2026-12-09 (phiên Claude — MẪU TRẢ LỜI NHANH: BẢN APP VIẾT TẮT (viettat.html, icon PWA) CŨNG LỌC ĐƯỢC) — BƯỚC 2 XONG, push main
 - DUYÊN YÊU CẦU: \"chỉnh để bản app khi hiện icon cũng xem được như vậy\" → app Viết Tắt cài ra màn hình (viettat.html + viettat-sw.js) cũng lọc theo mã/sale như bảng `\\` của Pancake.
 - ✅ XONG (viettat.html + viettat-sw.js cache v3→v4 để máy đã cài nhận bản mới): 2 hàng chip cuộn ngang dưới ô tên khách — \"Mã\" (TC, TV, BG, XL, C, G, HD, BH, CS) và \"Sale\" (1 Ngà … 6 Ngọc); bấm = lọc, bấm lại = bỏ; kết hợp AND với thư mục 📁 và ô tìm. Ô tìm nay gõ \"tv\" (≥2 ký tự) cũng ra mã nằm SAU số sale (trước chỉ khớp đầu viết tắt nên 2TVlackim… không ra); tìm nội dung \"kim túi\" vẫn như cũ (bỏ dấu, ≥3 ký tự). Tên sale lấy từ CRM nếu trả `saleMap` (lưu localStorage `vt_sale`, dùng cả khi offline), chưa có thì mặc định. Cùng quy ước mã/sale với extension Pancake (số đầu ký tự tắt).
