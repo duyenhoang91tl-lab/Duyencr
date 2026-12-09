@@ -440,6 +440,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
   }
+  if (msg?.type === "UPLOAD_TEMPLATE_FILE") {
+    handleUploadTemplateFile(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
   if (msg?.type === "DELETE_MESSAGE_TEMPLATE") {
     handleDeleteMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1412,8 +1418,16 @@ async function _apprTokenField_() {
 async function handleSaveMessageTemplate(t) {
   return _postGas_({ action: "saveMessageTemplate", ...(await _apprTokenField_()), template: {
     id: t?.id || "", title: t?.title || "", content: t?.content || "", tags: t?.tags || "",
-    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || "", ...(typeof t?.abbr === "string" ? { abbr: t.abbr } : {})
+    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || "", ...(typeof t?.abbr === "string" ? { abbr: t.abbr } : {}),
+    // dinh kem THEO TUNG KHOI (anh/file/audio + co yeu cau dia chi) — chi gui khi cua so tao mau co extra; khong gui = server giu nguyen
+    ...(t && t.extra && typeof t.extra === "object" ? { extra: t.extra } : {})
   } });
+}
+// Upload 1 tep dinh kem cua mau (anh da nen / audio / PDF...) len Drive qua GAS uploadTemplateImage. Request tu gan khoa ek o lop fetch chung, nen nhan vien chua dang nhap van upload duoc.
+async function handleUploadTemplateFile(p) {
+  const base64 = String(p?.base64 || "");
+  if (!base64) throw new Error("Thiếu dữ liệu tệp.");
+  return _postGas_({ action: "uploadTemplateImage", ...(await _apprTokenField_()), imageBase64: base64, filename: String(p?.name || "").slice(0, 100), mimeType: String(p?.mime || "") });
 }
 async function handleDeleteMessageTemplate(p) {
   // createdBy: server chi cho xoa mau CHUA DUYET cua chinh nguoi do; admin da dang nhap (kem token) xoa duoc ca mau da duyet.

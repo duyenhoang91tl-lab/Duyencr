@@ -3210,7 +3210,16 @@
   function blocksToContent_(blocks) {
     return (blocks || []).map((b) => String(b || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).join('\u2028')).filter(Boolean).join('\n');
   }
-  function tplText_(content) { return String(content || '').replace(/\u2028/g, '\n'); }
+  // Khối chỉ có đính kèm (không chữ) được lưu bằng 1 dòng "\u200b" để content vẫn thẳng hàng với extra.blocks; khi chèn CHỮ thì bỏ các dòng đó (chỉ bỏ dòng \u200b, KHÔNG đụng dòng trống của mẫu cũ).
+  function tplText_(content) { return String(content || '').replace(/\u2028/g, '\n').split('\n').filter((l) => !/^\u200b+$/.test(l.trim())).join('\n'); }
+  const TPL_ADDR_DEFAULT_ = 'Chị cho em xin địa chỉ nhận hàng (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) và số điện thoại để em lên đơn ạ 💚';
+  // Đính kèm của 1 khối: { k: ''|'address', i: [url ảnh], f: [{n,u,m}] } — luôn trả bản sao đã chuẩn hoá (an toàn với dữ liệu thiếu/hỏng).
+  function _tplMeta_(x) {
+    x = x || {};
+    return { k: x.k === 'address' ? 'address' : '',
+      i: (Array.isArray(x.i) ? x.i : []).map((u) => String(u || '')).filter(Boolean).slice(0, 4),
+      f: (Array.isArray(x.f) ? x.f : []).map((f) => ({ n: String((f && f.n) || ''), u: String((f && f.u) || ''), m: String((f && f.m) || '') })).filter((f) => f.u).slice(0, 6) };
+  }
 
   function renderMsgTemplateRows_() {
     const box = panelEl.querySelector('#pk-tpl-result');
@@ -3351,10 +3360,13 @@
           <datalist id="pk-tplm-nhom-dl"></datalist><datalist id="pk-tplm-prod-dl"></datalist>
           <div id="pk-tplm-hint" class="pk-tplm-hint"></div>
           <div id="pk-tplm-blocks"></div>
-          <button type="button" class="pk-tplm-dashed" id="pk-tplm-addblk">＋ Thêm nội dung</button>
+          <div class="pk-tplm-addrow"><button type="button" class="pk-tplm-dashed" id="pk-tplm-addblk">＋ Thêm nội dung</button><button type="button" class="pk-tplm-dashed" id="pk-tplm-addaddr">📍 Thêm yêu cầu địa chỉ</button></div>
           <div id="pk-tplm-err" class="pk-tplm-err" role="alert"></div>
         </div>
         <div class="pk-tplm-foot"><button type="button" class="pk-tplm-btn" id="pk-tplm-cancel">Huỷ</button><button type="button" class="pk-tplm-btn primary" id="pk-tplm-save">Lưu mẫu (chờ duyệt)</button></div>
+        <input type="file" id="pk-tplm-in-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+        <input type="file" id="pk-tplm-in-file" accept=".pdf,.zip,.doc,.docx,.xls,.xlsx,application/pdf" multiple hidden />
+        <input type="file" id="pk-tplm-in-aud" accept="audio/*,.aac,.m4a,.mp3,.wav,.ogg" multiple hidden />
       </div>`;
     document.body.appendChild(ovl);
     const $ = (id) => ovl.querySelector(id);
@@ -3364,57 +3376,162 @@
     $('#pk-tplm-title').value = t ? t.title : '';
     $('#pk-tplm-tags').value = t ? (t.tags || '') : '';
     $('#pk-tplm-abbr').value = t ? (t.abbr || '') : '';
-    let blocks = tplBlocks_(t ? t.content : ''); if (!blocks.length) blocks = [''];
-    const collapsed = {}; let dirty = false; let dragFrom = -1;
+    // Mỗi khối = { id (ổn định khi kéo/xoá), text, m: đính kèm }; khối thứ N ↔ dòng thứ N của content ↔ extra.blocks[N].
+    let uid = 0;
+    const exB = (t && t.extra && Array.isArray(t.extra.blocks)) ? t.extra.blocks : [];
+    let B = tplBlocks_(t ? t.content : '').map((x, i) => ({ id: ++uid, text: x.replace(/\u200b/g, ''), m: _tplMeta_(exB[i]) }));
+    if (!B.length) B = [{ id: ++uid, text: '', m: _tplMeta_() }];
+    const collapsed = {}, pend = {}, prev = {};   // pend[id] = [{n,k}] đang tải lên; prev[url] = xem trước cục bộ
+    let dirty = false, dragFrom = -1, upN = 0;
     const errBox = (m) => { $('#pk-tplm-err').textContent = m || ''; if (m) $('#pk-tplm-err').scrollIntoView?.({ block: 'nearest' }); };
     const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 78), 360) + 'px'; };
+    const isAud = (m) => /^audio\//i.test(m || '');
+    const attHtml = (b, i) => {
+      const th = b.m.i.map((u, j) => `<div class="pk-tplm-th"><img alt="" src="${escapeHtml(prev[u] || u)}" /><button type="button" class="pk-tplm-rm" data-rm="${i}:i:${j}" title="Gỡ ảnh">✕</button></div>`).join('');
+      const ch = b.m.f.map((f, j) => `<div class="pk-tplm-chip"><span class="pk-tplm-chip-ic">${isAud(f.m) ? '🎙' : '📎'}</span><span class="pk-tplm-chip-t"><b>${escapeHtml(f.n || 'tệp')}</b><small>${isAud(f.m) ? 'Audio' : 'Tệp đính kèm'}</small></span><button type="button" class="pk-tplm-rm" data-rm="${i}:f:${j}" title="Gỡ tệp">✕</button></div>`).join('');
+      const pd = (pend[b.id] || []).map((p) => `<div class="pk-tplm-chip is-pend"><span class="pk-tplm-chip-ic">⏳</span><span class="pk-tplm-chip-t"><b>${escapeHtml(p.n)}</b><small>Đang tải lên…</small></span></div>`).join('');
+      return (th || ch || pd) ? `<div class="pk-tplm-atts">${th ? `<div class="pk-tplm-ths">${th}</div>` : ''}${ch}${pd}</div>` : '';
+    };
+    const badge = (n) => (n ? `<i class="pk-tplm-badge">${n}</i>` : '');
     const renderBlocks = () => {
       const box = $('#pk-tplm-blocks');
-      box.innerHTML = blocks.map((txt, i) => `
-        <div class="pk-tplm-blk${collapsed[i] ? ' is-collapsed' : ''}" data-i="${i}">
+      box.innerHTML = B.map((b, i) => {
+        const isAddr = b.m.k === 'address', col = !!collapsed[b.id];
+        const nAud = b.m.f.filter((f) => isAud(f.m)).length, nFile = b.m.f.length - nAud;
+        return `
+        <div class="pk-tplm-blk${col ? ' is-collapsed' : ''}${isAddr ? ' is-addr' : ''}" data-i="${i}">
           <div class="pk-tplm-blk-h">
             <span class="pk-tplm-grip" draggable="true" data-grip="${i}" title="Kéo để đổi thứ tự">⋮⋮</span>
-            <button type="button" class="pk-tplm-chev" data-chev="${i}" title="Thu gọn / mở rộng">${collapsed[i] ? '▸' : '▾'}</button>
-            <span class="pk-tplm-blk-t">Nội dung ${i + 1}${collapsed[i] && txt.trim() ? ' — ' + escapeHtml(txt.trim().split('\n')[0].slice(0, 50)) : ''}</span>
-            ${blocks.length > 1 ? `<button type="button" class="pk-tplm-del" data-del="${i}" title="Xoá nội dung này">🗑</button>` : ''}
+            <button type="button" class="pk-tplm-chev" data-chev="${i}" title="Thu gọn / mở rộng">${col ? '▸' : '▾'}</button>
+            <span class="pk-tplm-blk-t">${isAddr ? '📍 Yêu cầu địa chỉ' : 'Nội dung ' + (i + 1)}${col && b.text.trim() ? ' — ' + escapeHtml(b.text.trim().split('\n')[0].slice(0, 50)) : ''}</span>
+            ${B.length > 1 ? `<button type="button" class="pk-tplm-del" data-del="${i}" title="Xoá nội dung này">🗑</button>` : ''}
           </div>
-          <div class="pk-tplm-blk-b"><textarea data-ta="${i}" rows="3" placeholder="Nhập nội dung tin nhắn…"></textarea><div class="pk-tplm-cnt" data-cnt="${i}"></div></div>
-        </div>`).join('');
+          <div class="pk-tplm-blk-b">
+            <textarea data-ta="${i}" rows="3" placeholder="${isAddr ? 'Câu xin địa chỉ gửi cho khách…' : 'Nhập nội dung tin nhắn…'}"></textarea>
+            <div class="pk-tplm-tools">
+              <button type="button" class="pk-tplm-tool" data-tool="img" data-i="${i}" title="Thêm ảnh (tối đa 4)">🖼${badge(b.m.i.length)}</button>
+              <button type="button" class="pk-tplm-tool" data-tool="file" data-i="${i}" title="Đính kèm tệp (PDF, Word, Excel, zip)">📎${badge(nFile)}</button>
+              <button type="button" class="pk-tplm-tool" data-tool="aud" data-i="${i}" title="Thêm audio (.aac, .m4a, .mp3…)">🎙${badge(nAud)}</button>
+              <button type="button" class="pk-tplm-tool" data-tool="var" data-i="${i}" title="Chèn biến: tên khách, SĐT, tên CS">{ }</button>
+              <span class="pk-tplm-cnt" data-cnt="${i}"></span>
+            </div>
+          </div>
+          ${attHtml(b, i)}
+        </div>`;
+      }).join('');
       box.querySelectorAll('textarea[data-ta]').forEach((ta) => {
-        const i = Number(ta.dataset.ta); ta.value = blocks[i]; grow(ta);
+        const i = Number(ta.dataset.ta); ta.value = B[i].text; grow(ta);
         const cnt = box.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
       });
+      $('#pk-tplm-addaddr').disabled = B.some((b) => b.m.k === 'address');
     };
     const bx = $('#pk-tplm-blocks');
     bx.addEventListener('input', (e) => {
       const ta = e.target.closest && e.target.closest('textarea[data-ta]'); if (!ta) return;
-      const i = Number(ta.dataset.ta); blocks[i] = ta.value; dirty = true; grow(ta); errBox('');
+      const i = Number(ta.dataset.ta); B[i].text = ta.value; dirty = true; grow(ta); errBox('');
       const cnt = bx.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
     });
+    // ── Tải tệp đính kèm: ảnh (nén ≤1600px) / PDF·Word·Excel·zip / audio → background → GAS (Drive) → url lưu vào khối
+    const MIME_BY_EXT = { aac: 'audio/aac', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', pdf: 'application/pdf', zip: 'application/zip', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+    const OK_IMG = /^image\/(jpeg|png|webp|gif)$/i;
+    const OK_FILE = /^(audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
+    const mimeOf = (f) => { const t0 = String(f.type || '').toLowerCase(); if (OK_IMG.test(t0) || OK_FILE.test(t0)) return t0; return MIME_BY_EXT[(String(f.name || '').split('.').pop() || '').toLowerCase()] || t0; };
+    const MAX_BYTES = 8 * 1024 * 1024;
+    const prepImage = async (file) => {
+      try {
+        if (typeof createImageBitmap !== 'function' || /gif/i.test(file.type) || file.size < 400 * 1024) return { blob: file, name: file.name, mime: file.type };
+        const bmp = await createImageBitmap(file), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const bl = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
+        if (bl && bl.size < file.size) return { blob: bl, name: String(file.name).replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg' };
+      } catch (_) { /* nén lỗi → gửi ảnh gốc */ }
+      return { blob: file, name: file.name, mime: file.type };
+    };
+    const toB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = () => rej(new Error('Không đọc được tệp.')); r.readAsDataURL(blob); });
+    const addFiles = async (id, kind, list) => {
+      const files = Array.from(list || []); if (!files.length) return;
+      for (const f of files) {
+        let b = B.find((x) => x.id === id); if (!b) return;
+        const mime = mimeOf(f), img = kind === 'img', pn = (pend[id] || []).filter((p) => p.k === (img ? 'i' : 'f')).length;
+        if (img ? !OK_IMG.test(mime) : !OK_FILE.test(mime)) { errBox(img ? 'Ảnh phải là JPG, PNG, WebP hoặc GIF.' : 'Định dạng chưa hỗ trợ: ' + (f.name || mime) + ' (nhận audio, PDF, Word, Excel, zip).'); continue; }
+        if ((img ? b.m.i.length : b.m.f.length) + pn >= (img ? 4 : 6)) { errBox(img ? 'Mỗi nội dung tối đa 4 ảnh.' : 'Mỗi nội dung tối đa 6 tệp đính kèm.'); break; }
+        if (f.size > MAX_BYTES * 3) { errBox('Tệp quá lớn (tối đa 8 MB): ' + f.name); continue; }
+        (pend[id] = pend[id] || []).push({ n: f.name, k: img ? 'i' : 'f' }); upN++; renderBlocks(); errBox('');
+        try {
+          const pr = img ? await prepImage(f) : { blob: f, name: f.name, mime };
+          if (pr.blob.size > MAX_BYTES) throw new Error('Tệp quá lớn (tối đa 8 MB): ' + f.name);
+          const base64 = await toB64(pr.blob);
+          const data = await new Promise((res, rej) => safeSendMessage_({ type: 'UPLOAD_TEMPLATE_FILE', payload: { base64, name: pr.name, mime: pr.mime || mime } }, (resp) => (resp && resp.ok && resp.data && resp.data.url ? res(resp.data) : rej(new Error((resp && resp.error) || PK_API_ERR)))));
+          b = B.find((x) => x.id === id);   // khối có thể đã bị xoá/kéo trong lúc tải
+          if (b) {
+            if (img) { b.m.i.push(data.url); try { prev[data.url] = URL.createObjectURL(pr.blob); } catch (_) {} }
+            else b.m.f.push({ n: data.name || pr.name, u: data.url, m: data.mime || pr.mime || mime });
+            dirty = true;
+          }
+        } catch (e) { errBox(String((e && e.message) || e)); }
+        finally { const arr = pend[id] || []; const k = arr.findIndex((p) => p.n === f.name); if (k >= 0) arr.splice(k, 1); upN--; renderBlocks(); }
+      }
+    };
+    const pickInput = { img: '#pk-tplm-in-img', file: '#pk-tplm-in-file', aud: '#pk-tplm-in-aud' };
+    let pickId = 0;
+    Object.keys(pickInput).forEach((k) => $(pickInput[k]).addEventListener('change', (e) => { const inp = e.target, id = pickId; const list = Array.from(inp.files || []); inp.value = ''; addFiles(id, k === 'img' ? 'img' : 'file', list); }));
+    // ── Biến { }: chèn tại con trỏ; khi CS chèn mẫu vào chat sẽ thay bằng dữ liệu khách đang mở
+    const VARS = ['{tên khách}', '{sđt}', '{tên CS}'];
+    const closeVarMenu = () => { const m = ovl.querySelector('.pk-tplm-varmenu'); if (m) m.remove(); };
+    const openVarMenu = (btn, i) => {
+      closeVarMenu();
+      const menu = document.createElement('div'); menu.className = 'pk-tplm-varmenu';
+      menu.innerHTML = VARS.map((v) => `<button type="button" data-var="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join('');
+      const r = btn.getBoundingClientRect(); menu.style.left = Math.round(r.left) + 'px'; menu.style.top = Math.round(r.bottom + 4) + 'px';
+      menu.addEventListener('click', (e) => {
+        const o = e.target.closest && e.target.closest('[data-var]'); if (!o) return;
+        const ta = bx.querySelector(`textarea[data-ta="${i}"]`); if (!ta) return;
+        const st = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length, en = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : st, v = o.dataset.var;
+        ta.value = ta.value.slice(0, st) + v + ta.value.slice(en); B[i].text = ta.value; dirty = true; grow(ta); ta.focus(); try { ta.setSelectionRange(st + v.length, st + v.length); } catch (_) {}
+        const cnt = bx.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length + ' ký tự';
+        closeVarMenu(); e.stopPropagation();
+      });
+      ovl.appendChild(menu);
+    };
+    ovl.addEventListener('click', (e) => { if (!(e.target.closest && (e.target.closest('.pk-tplm-varmenu') || e.target.closest('[data-tool="var"]')))) closeVarMenu(); });
     bx.addEventListener('click', (e) => {
-      const c = e.target.closest && e.target.closest('[data-chev]'), d = e.target.closest && e.target.closest('[data-del]');
-      if (c) { const i = Number(c.dataset.chev); collapsed[i] = !collapsed[i]; renderBlocks(); return; }
+      const c = e.target.closest && e.target.closest('[data-chev]'), d = e.target.closest && e.target.closest('[data-del]'), tl = e.target.closest && e.target.closest('[data-tool]'), rm = e.target.closest && e.target.closest('[data-rm]');
+      if (c) { const i = Number(c.dataset.chev); collapsed[B[i].id] = !collapsed[B[i].id]; renderBlocks(); return; }
       if (d) {
-        const i = Number(d.dataset.del);
-        if (blocks[i].trim() && !confirm('Xoá "Nội dung ' + (i + 1) + '"?')) return;
-        blocks.splice(i, 1); Object.keys(collapsed).forEach((k) => delete collapsed[k]); dirty = true; renderBlocks();
+        const i = Number(d.dataset.del), b = B[i];
+        if ((b.text.trim() || b.m.i.length || b.m.f.length) && !confirm('Xoá "' + (b.m.k === 'address' ? 'Yêu cầu địa chỉ' : 'Nội dung ' + (i + 1)) + '"?')) return;
+        B.splice(i, 1); dirty = true; renderBlocks(); return;
+      }
+      if (rm) { const [i, kk, j] = rm.dataset.rm.split(':'); const arr = kk === 'i' ? B[Number(i)].m.i : B[Number(i)].m.f; arr.splice(Number(j), 1); dirty = true; renderBlocks(); return; }
+      if (tl) {
+        const i = Number(tl.dataset.i), kind = tl.dataset.tool;
+        if (kind === 'var') { openVarMenu(tl, i); return; }
+        pickId = B[i].id; $(pickInput[kind]).click();
       }
     });
+    // IMG lỗi tải (Drive/CSP chặn) → thay bằng ô biểu tượng, không để ảnh vỡ
+    bx.addEventListener('error', (e) => { const im = e.target; if (im && im.tagName === 'IMG') { const sp = document.createElement('span'); sp.className = 'pk-tplm-th-x'; sp.textContent = '🖼'; im.replaceWith(sp); } }, true);
     // Kéo thả đổi thứ tự khối (kéo ⋮⋮)
     bx.addEventListener('dragstart', (e) => { const g = e.target.closest && e.target.closest('[data-grip]'); if (!g) return; dragFrom = Number(g.dataset.grip); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (_) {} });
     bx.addEventListener('dragover', (e) => { if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.pk-tplm-blk'); if (!b) return; e.preventDefault(); bx.querySelectorAll('.pk-tplm-blk').forEach((x) => x.classList.toggle('is-over', x === b && Number(b.dataset.i) !== dragFrom)); });
     bx.addEventListener('drop', (e) => {
       if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.pk-tplm-blk'); if (!b) return; e.preventDefault();
       const to = Number(b.dataset.i), from = dragFrom; dragFrom = -1;
-      if (to !== from) { const [m] = blocks.splice(from, 1); blocks.splice(to, 0, m); Object.keys(collapsed).forEach((k) => delete collapsed[k]); dirty = true; }
+      if (to !== from) { const [m] = B.splice(from, 1); B.splice(to, 0, m); dirty = true; }
       renderBlocks();
     });
     bx.addEventListener('dragend', () => { dragFrom = -1; bx.querySelectorAll('.pk-tplm-blk.is-over').forEach((x) => x.classList.remove('is-over')); });
-    $('#pk-tplm-addblk').addEventListener('click', () => { blocks.push(''); dirty = true; renderBlocks(); const ta = bx.querySelector(`textarea[data-ta="${blocks.length - 1}"]`); if (ta) { ta.focus(); ta.scrollIntoView?.({ block: 'nearest' }); } });
+    $('#pk-tplm-addblk').addEventListener('click', () => { B.push({ id: ++uid, text: '', m: _tplMeta_() }); dirty = true; renderBlocks(); const ta = bx.querySelector(`textarea[data-ta="${B.length - 1}"]`); if (ta) { ta.focus(); ta.scrollIntoView?.({ block: 'nearest' }); } });
+    $('#pk-tplm-addaddr').addEventListener('click', () => {
+      if (B.some((b) => b.m.k === 'address')) { errBox('Mỗi mẫu chỉ có 1 yêu cầu địa chỉ.'); return; }
+      B.push({ id: ++uid, text: TPL_ADDR_DEFAULT_, m: _tplMeta_({ k: 'address' }) }); dirty = true; renderBlocks(); errBox('');
+      const ta = bx.querySelector(`textarea[data-ta="${B.length - 1}"]`); if (ta) ta.scrollIntoView?.({ block: 'nearest' });
+    });
     renderBlocks();
 
     const close = (force) => {
-      if (!force && dirty && !confirm('Bỏ nội dung đang soạn?')) return;
+      if (!force && (dirty || upN > 0) && !confirm('Bỏ nội dung đang soạn?')) return;
       document.removeEventListener('keydown', onKey, true); ovl.remove();
     };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
@@ -3455,16 +3572,26 @@
     $('#pk-tplm-save').addEventListener('click', () => {
       const nhom = $('#pk-tplm-nhom').value.trim(), product = $('#pk-tplm-product').value.trim(), topic = $('#pk-tplm-topic').value.trim();
       const abbr = $('#pk-tplm-abbr').value.trim();
-      const content = blocksToContent_(blocks);
-      if (!content) { errBox('Cần nhập nội dung ở ít nhất 1 khối "Nội dung".'); return; }
+      if (upN > 0) { errBox('Đang tải tệp lên — đợi xong rồi bấm Lưu.'); return; }
+      // Khối rỗng (không chữ, không đính kèm) bỏ; khối CHỈ có đính kèm lưu bằng 1 dòng "\u200b" để content thẳng hàng với extra.blocks
+      const outB = [], outM = [];
+      B.forEach((b) => {
+        const txt = String(b.text || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+        const has = b.m.i.length > 0 || b.m.f.length > 0;
+        if (!txt && !has) return;
+        outB.push(txt || '\u200b'); outM.push(b.m);
+      });
+      const content = blocksToContent_(outB);
+      if (!content) { errBox('Cần nhập nội dung ở ít nhất 1 khối "Nội dung" (hoặc đính kèm ảnh/tệp).'); return; }
       if (/\s/.test(abbr)) { errBox('Viết tắt phải là 1 từ, không có khoảng trắng.'); $('#pk-tplm-abbr').focus(); return; }
       if (!nhom && !product && !topic) { errBox('Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống để AI biết mẫu này dùng cho đâu.'); return; }
       const title = $('#pk-tplm-title').value.trim() || ((product || nhom || 'Mẫu tư vấn') + (topic ? ' — ' + topic : ''));
+      const extra = { blocks: outM.map((m) => ({ k: m.k, i: m.i.slice(), f: m.f.map((f) => ({ n: f.n, u: f.u, m: f.m })) })) };
       const btn = $('#pk-tplm-save');
       btn.disabled = true; btn.innerText = 'Đang lưu...';
       safeSendMessage_({ type: 'SAVE_MESSAGE_TEMPLATE', payload: {
         id: t ? t.id : '', title, content, tags: $('#pk-tplm-tags').value.trim(),
-        product, nhom, topic, abbr, createdBy: settings.csName || ''
+        product, nhom, topic, abbr, extra, createdBy: settings.csName || ''
       } }, (resp) => {
         // Server tra status: 'approved' khi admin da dang nhap o Cai dat extension (kem token) -> dung duoc ngay; con lai 'pending' (cho admin duyet).
         if (resp?.ok) { close(true); setStatus(resp.data && resp.data.status === 'approved' ? 'Đã lưu mẫu — dùng được ngay (admin không cần duyệt).' : 'Đã lưu mẫu (chờ duyệt) — admin duyệt xong AI mới học và mọi người dùng như mẫu chuẩn.'); loadMsgTemplates_(); }
