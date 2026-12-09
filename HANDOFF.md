@@ -1,3 +1,10 @@
+## 2026-12-09 (phiên Claude — DỊCH MÀN HÌNH: DỊCH PHẦN MỚI LỘ RA NGAY KHI ĐANG CUỘN) — ĐANG LÀM, từng bước 1 file, push main mỗi bước
+- DUYÊN YÊU CẦU: đang cuộn webtoon thì phần mới lộ ra cũng được dịch ngay (trước chỉ dịch sau khi dừng cuộn ~0,5 s).
+- THIẾT KẾ: khi 🔄 Cuộn đang trượt được bản dịch (lastFollowAt < 0,4 s) và cách lần bổ sung trước ≥ 1,5 s → xin 1 khung hình ngay giữa lúc cuộn (wantFrame), TÔ XÁM các ô bản dịch đang vẽ + thanh nổi trong ảnh (để OCR không đọc lại chữ Việt/đã dịch), OCR+dịch như thường (process), bỏ khối còn nằm dưới ô cũ (RevealFilter.covered), rồi overlay.addItems (lưu theo toạ độ gốc = toạ độ ảnh − độ dời lúc chụp nên dù xử lý mất ~1 s bản dịch đã trượt tiếp vẫn đúng chỗ) và pruneOffscreen. KHÔNG gọi selfChange sau khi thêm (gọi sẽ ngắt dò cuộn 0,7 s). Dừng cuộn vẫn dịch lại toàn bộ để chuẩn vị trí.
+- ⚠️ Overlay/Service chưa biên dịch được trong phiên (không có Android SDK, không xem được Actions) — PHẢI xem workflow Build Android xanh + test máy thật.
+- BƯỚC 1 XONG: ScreenTranslateOverlay.kt — tách `layOut()` dùng chung; thêm `addItems(items, captureOffsetY)`, `offsetYNow()`, `boxesOnScreen(inflate, atOffset)`, `pruneOffscreen(screenH, margin)`. setItems giữ nguyên hành vi. Chỉ kiểm tra cú pháp.
+- ➡️ BƯỚC 2: RevealFilter.kt (covered/offscreen thuần Kotlin) + test JVM; BƯỚC 3: ScreenTranslateService.kt (wantFrame, tô xám, top-up); BƯỚC 4: version + README-vi.md.
+
 ## 2026-12-09 (phiên Claude — Ô "GỢI Ý TIN NHẮN" TÌM CẢ KHO VIẾT TẮT) — XONG, push main
 - DUYÊN BÁO (kèm ảnh): gõ "tv" ở ô Gợi ý tin nhắn (tab Zalo AI) → "Không có mẫu nào khớp", dù đã có viết tắt TV / 2TVlackimvangda1. Muốn: gõ HOA hay thường đều ra; tìm theo mã viết tắt, tên, hoặc nội dung (VD "kim túi" ra cả loạt).
 - NGUYÊN NHÂN GỐC: ô này (`tplSuggestMount` / `tplSearch`, js/20-loadaiexamples.js) CHỈ tìm trong mẫu tin ĐÃ DUYỆT (`_msgTemplates`: sản phẩm/chủ đề/tag/tiêu đề/nội dung) và KHÔNG xét mã viết tắt; còn kho Viết tắt (`_vtSt.list`, sheet VietTat, js/57-viettat.js) là nguồn khác hẳn nên không được tìm.
