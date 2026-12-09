@@ -5,6 +5,14 @@
 - BƯỚC 1 XONG: ScreenTranslateOverlay.kt — tách `layOut()` dùng chung; thêm `addItems(items, captureOffsetY)`, `offsetYNow()`, `boxesOnScreen(inflate, atOffset)`, `pruneOffscreen(screenH, margin)`. setItems giữ nguyên hành vi. Chỉ kiểm tra cú pháp.
 - ➡️ BƯỚC 2: RevealFilter.kt (covered/offscreen thuần Kotlin) + test JVM; BƯỚC 3: ScreenTranslateService.kt (wantFrame, tô xám, top-up); BƯỚC 4: version + README-vi.md.
 
+## 2026-12-09 (phiên Claude — PANCAKE AI: CHÚ GIẢI MÃ VIẾT TẮT DƯỚI DÒNG "MẪU TRẢ LỜI NHANH")
+- DUYÊN YÊU CẦU (kèm ảnh "MÃ VIẾT TẮT"): trong bảng gợi ý khi gõ `\viết-tắt`, ngay dưới dòng "Mẫu trả lời nhanh" hiện mã + ý nghĩa để sale tìm vị trí mã dễ hơn: TC Tiếp cận · TV Tư vấn · BG Báo giá · XL Xử lý từ chối · C Chốt · G Giục chuyển khoản (có STK) · HD Hướng dẫn đo size · CS Chăm sóc sau mua (mỗi mã 1 màu như ảnh).
+- ✅ XONG: `extension-pancake/pancake-viettat.js` — mảng `LEGEND` + `legendHtml()` chèn giữa `.qh` và `.qc` trong `showTable` (lưới 4 cột, điện thoại hẹp 2 cột, có chế độ tối, rê chuột hiện tên đầy đủ). Muốn đổi tên/thêm mã chỉ sửa mảng `LEGEND`. manifest `2026.12.09.1`. Test `tools/test-viettat-ext.js` +3 ca (đúng vị trí ngay dưới dòng tiêu đề, đủ 8 mã đúng thứ tự, đủ ý nghĩa); 2 mutation bị bắt; toàn bộ `test-viettat-*.js` xanh.
+- NGUYÊN NHÂN GỐC: bảng chỉ liệt kê ký tự tắt dài (vd 1TCchung5) mà không có chỗ nào giải thích tiền tố TC/TV/BG…, sale phải đoán.
+- PHẠM VI: chỉ extension Pancake (bảng này chỉ có ở Pancake). Extension Zalo (`zalo-viettat.js`) và web (`js/57-viettat.js`, kiểu bảng) CHƯA thêm — làm khi Duyên muốn.
+- ĐANG LÀM: không.
+- ➡️ VIỆC KẾ TIẾP: Duyên reload extension Pancake AI trong chrome://extensions rồi gõ `\` trong ô chat Pancake xem chú giải; báo nếu muốn đổi màu/chữ, hoặc thêm vào Zalo/web.
+
 ## 2026-12-09 (phiên Claude — Ô "GỢI Ý TIN NHẮN" TÌM CẢ KHO VIẾT TẮT) — XONG, push main
 - DUYÊN BÁO (kèm ảnh): gõ "tv" ở ô Gợi ý tin nhắn (tab Zalo AI) → "Không có mẫu nào khớp", dù đã có viết tắt TV / 2TVlackimvangda1. Muốn: gõ HOA hay thường đều ra; tìm theo mã viết tắt, tên, hoặc nội dung (VD "kim túi" ra cả loạt).
 - NGUYÊN NHÂN GỐC: ô này (`tplSuggestMount` / `tplSearch`, js/20-loadaiexamples.js) CHỈ tìm trong mẫu tin ĐÃ DUYỆT (`_msgTemplates`: sản phẩm/chủ đề/tag/tiêu đề/nội dung) và KHÔNG xét mã viết tắt; còn kho Viết tắt (`_vtSt.list`, sheet VietTat, js/57-viettat.js) là nguồn khác hẳn nên không được tìm.

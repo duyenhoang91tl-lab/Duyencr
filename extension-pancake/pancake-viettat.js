@@ -211,18 +211,25 @@
   const tagOf = (nhom) => String(nhom || '').split('/').filter(Boolean).pop() || '';
   function tagStyle(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return 'background:hsl(' + h + ' 62% 82%);color:hsl(' + h + ' 55% 22%)'; }
   const oneLine = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  // CHÚ GIẢI MÃ VIẾT TẮT (Duyên yêu cầu 2026-12-09, ảnh mẫu "MÃ VIẾT TẮT"): hiện NGAY DƯỚI dòng "Mẫu trả lời nhanh" để sale tìm đúng mã theo giai đoạn chăm khách.
+  // Đổi tên/thêm mã: sửa mảng này (mã = tiền tố trong ký tự tắt, vd 1TCchung5 → TC).
+  const LEGEND = [['TC', 'Tiếp cận', '#3b6fb6'], ['TV', 'Tư vấn', '#1f9e8f'], ['BG', 'Báo giá', '#f08a24'], ['XL', 'Xử lý từ chối', '#d94545'],
+    ['C', 'Chốt', '#3aa655'], ['G', 'Giục chuyển khoản (có STK)', '#8e5bc2'], ['HD', 'Hướng dẫn đo size', '#3f51b5'], ['CS', 'Chăm sóc sau mua', '#e0707a']];
+  const legendHtml = () => '<div class="qk">' + LEGEND.map((k) => '<span title="' + esc(k[0] + ' — ' + k[1]) + '"><b style="background:' + k[2] + '">' + esc(k[0]) + '</b>' + esc(k[1]) + '</span>').join('') + '</div>';
   function tableUi(root) {
     const css = document.createElement('style');
     css.textContent = '.q{position:fixed;display:none;flex-direction:column;width:min(760px,96vw);max-height:min(380px,60vh);background:#fff;color:#111;border:1px solid #ccc;border-radius:12px;box-shadow:0 6px 28px #0004;font:14px system-ui;overflow:hidden}' +
       '.q .qh{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:12px;color:#666;border-bottom:1px solid #eee}.q .qh a{color:#1a73e8;cursor:pointer}.q .qh b{color:#1a50c8;font-size:13px}' +
       '.q .qc,.q .r{display:grid;grid-template-columns:44px 150px 130px 1fr;align-items:center;gap:8px;padding:0 14px}.q .qc{font-weight:700;font-size:12.5px;color:#444;padding-top:6px;padding-bottom:6px;border-bottom:1px solid #eee}' +
+      '.q .qk{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 10px;padding:7px 14px;border-bottom:1px solid #eee;background:#fafbfc}.q .qk span{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q .qk b{flex:none;min-width:24px;padding:1px 6px;border-radius:5px;color:#fff;font-size:11px;text-align:center}' +
+      '@media(max-width:560px){.q .qk{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '.q .ql{overflow-y:auto;flex:1}.q .r{min-height:42px;cursor:pointer;border-bottom:1px solid #f0f0f0}.q .r.a,.q .r:hover{background:#e8f0fe}' +
       '.q .n{color:#666}.q .ab{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q .tp i{font-style:normal;font-size:12px;font-weight:600;border-radius:12px;padding:2px 10px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}' +
       '.q .ms{display:flex;align-items:center;gap:8px;min-width:0}.q .ms span.tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}' +
       '.q .im{position:relative;flex:none;width:30px;height:30px;border-radius:6px;overflow:hidden;background:#d8dbe2;font-size:13px;text-align:center;line-height:30px}.q .im img{width:100%;height:100%;object-fit:cover;display:block}.q .im b{position:absolute;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;line-height:1;padding:2px 3px;border-radius:5px 0 0 0}' +
       '.q .qm{padding:7px 14px;font-size:12px;color:#888;text-align:center}.q .qe{padding:14px;color:#888;text-align:center}' +
       '.qt{position:fixed;display:none;width:300px;max-height:60vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px 14px;font:14px/1.45 system-ui;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 24px #0006;pointer-events:none}' +
-      '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
+      '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .qk{border-color:#333;background:#2a2a2a}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
     root.appendChild(css);
     qbox = document.createElement('div'); qbox.className = 'q'; root.appendChild(qbox);
     qtip = document.createElement('div'); qtip.className = 'qt'; root.appendChild(qtip);
@@ -257,7 +264,7 @@
     st.rows = st.hits.slice(0, ROWS_MAX);
     const more = st.hits.length - st.rows.length;
     const left = st.uses ? (st.name ? 'Khách: <b>' + esc(given(st.name)) + '</b> ' : 'Chưa thấy tên khách ') + '<a id="pk">✎ chọn tên</a>' : 'Gõ thêm để lọc · Tab chèn · ↑↓ · Esc';
-    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' +
+    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' + legendHtml() +
       '<div class="qc"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span></div>' +
       '<div class="ql">' + (st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm để lọc</div>' : '') : '<div class="qe">Không có viết tắt nào khớp</div>') + '</div>';
     qbox.style.display = 'flex'; wireThumbs();
