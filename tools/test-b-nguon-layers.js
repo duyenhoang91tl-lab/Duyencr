@@ -27,12 +27,12 @@ eq(by(null,kd),[],'khong co don');
 // tên có dấu / hoa thường khác nhau vẫn khớp (fold)
 assert.strictEqual(by([{nguonDon:'X',sh:[sh('Nguyễn  Thủy',10)]}],{'nguyen thuy':1}).length,1,'khop ten khong dau');
 // 3 lớp HTML
-const teams=[{name:'Team Thủy',leader:'A',members:[]}];
+const teams=[{name:'Team KD 2',leader:'A',members:[]}];
 let h=layers({orders},[{name:'A'},{name:'B'}],teams);
 assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — từng team nhỏ'));
 assert(h.includes('<tr class="tot">Tổng (3 nguồn)|4|<b>1150d</b>'),'dong tong KD: '+h);
-assert(h.includes('Chưa có team “Team Huyền”'),'team thieu → huong dan');
-assert(h.includes('Team Thủy')&&h.includes('400d'));
+assert(h.includes('Chưa có team “Team KD 1”'),'team thieu → huong dan');
+assert(h.includes('Team KD 2')&&h.includes('400d'));
 assert(layers({orders:[]},[],teams).includes('Chưa có dữ liệu đơn'));
 assert(layers({orders},[],teams).includes('Chưa có ai thuộc Phòng Kinh doanh'));
 // đã gắn đúng chỗ trong _srRenderB: sau banner 6, trước banner 7; lớp 1 vẫn là d.byNguon
