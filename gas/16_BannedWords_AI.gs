@@ -385,6 +385,70 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   return parts.join('');
 }
 
+// ─── DANH MUC NHA CUNG CAP AI (Duyen 2026-12-09: cai API cua BEN BAT KY, chon duoc) ───
+// 1 nguon duy nhat cho callAI_, _taCallAI_, diagApiKeys. Them nha cung cap moi = them 1 dong o day
+// (type 'openai' = moi API tuong thich OpenAI chat/completions; 'gemini'; 'anthropic').
+// Key luu o sheet Settings (khoa 'api...' — tu dong bi an khoi getSetting/audit, xem _isSensitiveSettingKey_).
+// Cau hinh them (tuy chon, o Settings): aiProviderOrder = 'openai,grok,gemini' (chi dung cac nha nay, theo thu tu;
+// de trong = dung TAT CA nha co key theo thu tu mac dinh), aiModel_<id> = ten model rieng (vd aiModel_openai).
+function _aiProviderCatalog_() {
+  return [
+    { id: 'groq',       name: 'Groq',       setting: 'apiGroq',       legacy: 'geminiKey', type: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',   model: 'openai/gpt-oss-120b' },
+    { id: 'cerebras',   name: 'Cerebras',   setting: 'apiCerebras',   type: 'openai', url: 'https://api.cerebras.ai/v1/chat/completions',       model: 'gpt-oss-120b' },
+    { id: 'gemini',     name: 'Gemini',     setting: 'apiGemini',     type: 'gemini', model: 'gemini-flash-latest' },
+    { id: 'openrouter', name: 'OpenRouter', setting: 'apiOpenRouter', type: 'openai', url: 'https://openrouter.ai/api/v1/chat/completions',     model: 'google/gemma-2-9b-it:free' },
+    { id: 'openai',     name: 'OpenAI',     setting: 'apiOpenAI',     type: 'openai', url: 'https://api.openai.com/v1/chat/completions',        model: 'gpt-4o-mini' },
+    { id: 'grok',       name: 'Grok (xAI)', setting: 'apiGrok',       type: 'openai', url: 'https://api.x.ai/v1/chat/completions',              model: 'grok-3-mini' },
+    { id: 'anthropic',  name: 'Claude',     setting: 'apiAnthropic',  type: 'anthropic', url: 'https://api.anthropic.com/v1/messages',          model: 'claude-haiku-4-5' },
+    { id: 'deepseek',   name: 'DeepSeek',   setting: 'apiDeepSeek',   type: 'openai', url: 'https://api.deepseek.com/chat/completions',         model: 'deepseek-chat' },
+    { id: 'mistral',    name: 'Mistral',    setting: 'apiMistral',    type: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',        model: 'mistral-small-latest' }
+  ];
+}
+// Tra ve danh sach nha cung cap SAN SANG GOI (da gan key/model/fn). opts.exclude = mang id bo qua.
+// Nha khong co key van tra ve voi key rong de caller bao "thieu o Settings: <setting>".
+function _aiProviders_(opts) {
+  opts = opts || {};
+  var ex = {}; (opts.exclude || []).forEach(function (x) { ex[String(x)] = true; });
+  var cat = _aiProviderCatalog_(), byId = {};
+  cat.forEach(function (c) { byId[c.id] = c; });
+  var order = String(getSetting_('aiProviderOrder') || '').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x && byId[x]; });
+  var seen = {}, list = [];
+  if (order.length) order.forEach(function (id) { if (!seen[id]) { seen[id] = 1; list.push(byId[id]); } });
+  else list = cat.slice();
+  var out = [];
+  list.forEach(function (c) {
+    if (ex[c.id]) return;
+    var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url,
+      model: String(getSetting_('aiModel_' + c.id) || c.model),
+      key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
+    pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
+    out.push(pv);
+  });
+  return out;
+}
+
+// ─── Goi Claude (Anthropic Messages API) ───
+function _aiAnthropic_(prov, sys, userMsg) {
+  try {
+    var res = UrlFetchApp.fetch(prov.url, {
+      method: 'post',
+      headers: { 'x-api-key': prov.key, 'anthropic-version': '2023-06-01' },
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        model: prov.model, system: sys, max_tokens: (prov.maxTokens || 400),
+        temperature: (prov.temperature != null ? prov.temperature : 0.7),
+        messages: [ { role: 'user', content: userMsg } ]
+      }),
+      muteHttpExceptions: true
+    });
+    var code = res.getResponseCode(), txt = res.getContentText();
+    if (code !== 200) return { ok: false, error: code + ' ' + txt.substring(0, 200) };
+    var d = JSON.parse(txt), t = '';
+    (d.content || []).forEach(function (b) { if (b && b.type === 'text' && b.text) t += b.text; });
+    return { ok: true, text: t };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
 // ─── Goi provider dang OpenAI-compatible (Groq, Cerebras) ───
 function _aiOpenAICompat_(prov, sys, userMsg) {
   try {
@@ -455,12 +519,7 @@ function callAI_(data) {
   // Doi sang model con duoc ho tro: openai/gpt-oss-120b (Groq, model san xuat hien
   // tai) va gemini-flash-latest (alias Google tu dong tro ve ban Flash on dinh moi
   // nhat, tranh phai sua code moi khi Google lai ngung ho tro 1 phien ban cu the).
-  var providers = [
-    { name: 'Groq',       setting: 'apiGroq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions',        model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   setting: 'apiCerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',           model: 'gpt-oss-120b' },
-    { name: 'Gemini',     setting: 'apiGemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', setting: 'apiOpenRouter', key: getSetting_('apiOpenRouter'),                       fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions',         model: 'google/gemma-2-9b-it:free' }
-  ];
+  var providers = _aiProviders_();
 
   var errors = [], missing = [], anyKey = false;
   for (var i = 0; i < providers.length; i++) {
@@ -490,7 +549,7 @@ function callAI_(data) {
     errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
-    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (Groq/Cerebras/Gemini/OpenRouter) roi bam Luu. Thieu: ' + missing.join(', ') });
+    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (OpenAI/Grok/Gemini/Claude/Groq/DeepSeek/Mistral/Cerebras/OpenRouter) roi bam Luu. Thieu: ' + missing.join(', ') });
   }
   var msg = 'Lỗi API: ' + errors.join(' · ');
   return jsonOut_({ error: msg });
@@ -517,7 +576,7 @@ function diagApiKeys() {
   Logger.log('Spreadsheet dang dung: ' + ss.getName() + ' (' + ss.getId() + ')');
   if (!sh) { Logger.log('!! KHONG TIM THAY sheet "' + SH_SET + '" -> moi key deu rong.'); return; }
 
-  var names = ['apiGroq', 'apiCerebras', 'apiGemini', 'apiOpenRouter'];
+  var names = _aiProviderCatalog_().map(function (c) { return c.setting; });
   var raw = sh.getDataRange().getValues();
   Logger.log('--- Gia tri THO trong sheet Settings ---');
   names.forEach(function (n) {
@@ -530,12 +589,7 @@ function diagApiKeys() {
   });
 
   Logger.log('--- Goi thu tung nha cung cap ---');
-  var tests = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),   fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),     fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', key: getSetting_('apiOpenRouter'), fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemma-2-9b-it:free' }
-  ];
+  var tests = _aiProviders_();
   tests.forEach(function (t) {
     if (!t.key) { Logger.log(t.name + ': CHUA CO KEY -> bo qua'); return; }
     var r = t.fn(t, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
