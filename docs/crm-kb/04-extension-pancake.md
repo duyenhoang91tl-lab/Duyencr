@@ -75,3 +75,6 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - TỪ CẤM: server (`_vtBannedErr_` trong gas_v13.js, gắn vào `saveVietTat_` + `vietTatPropose_`) từ chối `code:'BANNED'` bằng ĐÚNG danh sách của nút 🚫 Quét từ cấm; hộp sửa giữ nguyên chữ, tô đỏ ô vi phạm, hiện từ cấm + gợi ý thay. Áp cho mọi người gọi (kể cả admin/CRM/nhập hàng loạt). Không đọc được danh sách từ cấm → cho qua (ghi log).
 - Test: tools/test-viettat-ext-edit.js (jsdom, 29 ca), tools/test-viettat-banned-gas.js (9 ca).
 
+
+## Bộ lọc bảng \`\\\` (2026-12-09)
+Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng \`\\\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local \`vtSaleMap\` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.
