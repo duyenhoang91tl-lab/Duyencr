@@ -1,3 +1,11 @@
+## 2026-12-09 (phiên Claude — PHÍM TẮT NHANH "B" VÀ "Up" Ở MÀN HÌNH CHÍNH)
+- DUYÊN YÊU CẦU: 2 nút tác vụ nhanh — 1 là Báo cáo B, 2 là Up dữ liệu — đặt tên phím "B" và "Up", để vào 2 tác vụ từ màn hình chính cho nhanh.
+- ✅ XONG: `js/108-quick-actions.js` (nạp trong index.html `?v=20261209a`): (1) 2 nút **B** và **Up** ở thanh trên cùng (header), chỉ hiện sau khi đăng nhập và nút nào tài khoản KHÔNG có quyền tab thì ẩn; B = bấm tab Báo cáo doanh số với báo cáo con B (Pos) đã chọn trước (chỉ tải 1 lần), Up = bấm tab Up dữ liệu. (2) `manifest.webmanifest` thêm `shortcuts`: nhấn giữ biểu tượng app trên màn hình điện thoại → "B" / "Up" (mở `./#act=B` / `./#act=up`, đợi đăng nhập + khôi phục vị trí cũ xong ~1,5 s rồi mới mở, đúng 1 lần). Test `tools/test-quick-actions.js` (jsdom; mutation bị bắt). Không sửa logic tab cũ — chỉ bấm đúng tab menu như người dùng.
+- GIẢ ĐỊNH (nếu sai nói để sửa): "trên này" = app CRM web/PWA; "B" = Báo cáo B — Pos (trong Báo cáo doanh số); "Up" = tab Up dữ liệu. Nút nằm ở thanh trên cùng, không phải trong menu bên trái.
+- LƯU Ý: phím tắt nhấn-giữ-biểu-tượng chỉ có sau khi CÀI LẠI/cập nhật app PWA (Android Chrome cập nhật manifest tự động sau vài ngày; muốn ngay thì gỡ biểu tượng rồi "Thêm vào màn hình chính" lại). iPhone Safari KHÔNG hỗ trợ shortcuts trong manifest → dùng 2 nút trên thanh trên cùng.
+- ĐANG LÀM: không.
+- ➡️ VIỆC KẾ TIẾP: Duyên Ctrl+F5 (máy tính) / mở lại app (điện thoại) xem 2 nút B, Up; báo nếu muốn đặt chỗ khác (vd cố định dưới màn hình điện thoại) hoặc thêm phím thứ 3.
+
 ## 2026-12-09 (phiên Claude — NÚT SỬA MẪU TRẢ LỜI NHANH TRONG BẢNG `\` CỦA PANCAKE AI + CHẶN TỪ CẤM) — XONG 2/2 BƯỚC, CHỜ DUYÊN THỬ
 - DUYÊN YÊU CẦU (kèm ảnh bảng `\`): thêm nút SỬA cạnh mỗi tin nhắn nhanh để Sale tự sửa được; sửa mà dính TỪ CẤM thì KHÔNG được sửa.
 - HIỂU/ĐÃ KIỂM: bảng `\` = extension-pancake/pancake-viettat.js (kho VietTat). Backend ĐÃ có sẵn: `saveVietTat_` (mục RIÊNG 'me' lưu thẳng; mục CHUNG 'team' chỉ admin có token) và `vietTatPropose_`/`vietTatDecide_` (nhân viên đề xuất sửa mục chung → admin duyệt). Extension Pancake CHƯA gọi 2 action này (chỉ có đọc GET_VIETTAT). Từ cấm: sheet "Lưu ý từ cấm" + cấu hình CRM, đã có nút 🚫 Quét từ cấm (action scanBanned → `scanBannedText_`).
