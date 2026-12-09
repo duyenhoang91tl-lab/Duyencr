@@ -1,3 +1,8 @@
+## 2026-12-09 (phiên Claude — test-budget CHỈ CẢNH BÁO TRONG CI) — XONG, push main
+- DUYÊN CHỐT: trần ngân sách nguồn không còn làm đỏ deploy-web. `.github/workflows/deploy-web.yml`: bước `node tools/test-budget.js` thêm `|| echo "::warning::..."` → vượt trần chỉ hiện cảnh báo vàng, deploy vẫn chạy. Cổng CHẶN CỨNG vẫn là `node tools/measure-load.js --check` (đo bản nén thật). Chạy tay `node tools/test-budget.js` vẫn exit 1 khi vượt trần.
+- NGUYÊN NHÂN GỐC: test đo mã nguồn chưa nén, hay chặn deploy vì vài KB (lần 9/12: 147 thẻ > 146).
+- VIỆC KẾ TIẾP: jsBytes/jsGzip vẫn sát trần; tách file ít dùng ra nạp khi mở tab (cần số đo trình duyệt thật). Kiểm tra run deploy-web xanh trên Actions.
+
 ## 2026-12-09 (phiên Claude — SỬA DEPLOY-WEB ĐỎ: NGÂN SÁCH THẺ SCRIPT) — XONG, push main
 - NGUYÊN NHÂN GỐC: bước `node tools/test-budget.js` trong deploy-web đỏ vì scriptTags 147 > trần 146. Thẻ thứ 147 là `js/108-quick-actions.js` (phím tắt B/Up, commit 8b88e406). Các chỉ số khác trong trần.
 - ĐÃ SỬA: nâng scriptTags 146→147 trong tools/test-budget.js kèm lý do (file có test riêng + gắn manifest shortcuts nên không gộp). Chạy thử cả 8 bước của deploy-web trên máy (check-health, test-budget, build-dist, test-dist-hash, measure-load, test-dist-equivalence, test-ui-dialogs, test-write-guard) đều ĐẠT.
