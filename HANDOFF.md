@@ -1,3 +1,10 @@
+## 2026-12-09 (phiên Claude — ĐỌC BẢN QUÉT APP CRM, ASUS ASUS_AI2401_D, Android 15, WebView 158) — CHỈ CHẨN ĐOÁN, CHƯA ĐỔI CODE
+- DUYÊN gửi bản quét (không nói rõ triệu chứng) + yêu cầu "fix lỗi app crm".
+- ĐỌC ĐƯỢC: (1) Layout bình thường, không lớp phủ trắng; 3 lần quét: màn đăng nhập (login-overlay.show) → gõ mật khẩu (viewport thu còn 376px vì bàn phím, bình thường) → đã đăng nhập, danh sách KH hiện (≈9.200 ký tự). (2) Trong lúc đó có `net::ERR_NAME_NOT_RESOLVED` cho `duyen-crm-cache.duyenhoang91-tl.workers.dev` (chatPoll, notifications) VÀ `script.google.com` trong khi `duyen-crm-web…workers.dev` tải được → DNS của máy thoảng lỗi (Wi‑Fi/DNS riêng/VPN/chặn quảng cáo), không phải lỗi code. (3) Token phiên có hạn ~16/12 → đăng nhập mới tạo hôm nay (WebView chưa có phiên lưu, hoặc phiên cũ hết hạn).
+- Code web không lỗi ở đường đi này: `_authGate` dùng danh sách tài khoản đã lưu `ome_accounts` khi offline; chỉ hiện đăng nhập nếu thiếu tài khoản/phiên/token hết hạn.
+- ❓ CẦN DUYÊN NÓI RÕ: lỗi đang thấy là gì (màn nào, thông báo gì, lúc nào) + có hay bị phải đăng nhập lại mỗi lần mở app không. Chưa có triệu chứng cụ thể thì chưa sửa bừa.
+- ⚠️ Bản quét có chứa token phiên (cắt ở 140 ký tự) — đừng gửi công khai; token tự hết hạn sau 7 ngày.
+
 ## 2026-12-09 (phiên Claude — PANCAKE AI: SALE TỰ CHỈNH THƯ MỤC/CHỦ ĐỀ CÁ NHÂN + ADMIN DUYỆT CHO CẢ TEAM) — ĐANG LÀM, CHIA 5 BƯỚC
 - DUYÊN YÊU CẦU: "Pancake AI: sale có thể chỉnh sửa thư mục, tạo thư mục mới, sửa chủ đề; chỉnh sửa thì chỉ cá nhân, admin duyệt thì áp dụng cho cả team; tick chip tên sale thì vẫn ra mẫu chung cả team, chỉ không có mẫu cá nhân hoá (đánh số theo sale)".
 - CÁCH HIỂU (⚠️ cần Duyên xác nhận): "Chủ đề" = phần CUỐI của đường dẫn thư mục (cột Chủ đề ở bảng `\`), nên sửa chủ đề/tạo thư mục mới = đổi đường dẫn thư mục của mẫu (vd "Túi tiền/Cổ"). Bản sửa của sale chỉ nằm ở bản RIÊNG của sale đó; muốn cả team dùng thì gửi đề xuất, admin duyệt mới áp.
