@@ -1,3 +1,10 @@
+## 2026-12-10 (phiên Claude — ANDROID: TÊN SALE THEO CRM + MÃ BH) — BƯỚC 7, đang đưa lên main sau khi CI nhánh wip biên dịch xanh
+- Bối cảnh: app Android đã có chip Mã·Sale·Thư mục + ô tìm (SnipFilter.kt, phiên khác) nhưng tên sale cố định, thiếu mã BH (Bảo hành) so với bảng của Duyên.
+- ✅ Code: `SnipFilter.kt` — LEGEND thêm BH (9 mã), `sanitizeSales()` (cùng luật với GAS `vietTatSaleMap_`: khoá 1-2 chữ số, "01"="1" khoá chuẩn thắng, tên ≤40, ≤30 sale, rác → mặc định), `parseAbbr` chuẩn hoá số sale; `Sync.kt` — `Crm.pull` lưu `saleMap` từ action `vietTat` vào prefs "crm", `Crm.saleMap(c)` đọc ra; `Picker.kt` — chip Sale dùng `Crm.saleMap(ctx)`; versionCode 40 / 1.39; README-vi.md.
+- Test JVM `test/SnipFilterTest.kt` +10 ca → TẤT CẢ QUA; phá thử 5 kiểu (khoá 01 đè 1, tên 40, tối đa 30, bỏ BH, không chuẩn hoá số) đều bị bắt. (run-store-test cần android.jar — không chạy được ở sandbox, lỗi có sẵn từ trước.)
+- ⚠️ Phần Sync.kt/Picker.kt CHƯA biên dịch cục bộ (không có Android SDK) → đẩy nhánh `wip/viettat-salemap` cho workflow Check Android VietTat; xanh mới merge vào main (kết quả ghi bên dưới).
+- Duyên: cài APK 1.39 (workflow Build Android VietTat sau khi lên main) → ⋮ › Cập nhật từ CRM → mở bảng chọn xem chip Sale + chip BH.
+
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: THÔNG BÁO LỖI MẠNG CỦA ĐỒNG BỘ CRM DỄ HIỂU) — ĐANG LÀM, từng bước 1 file, push main
 - ✅ Bước 1: Sync.kt `Crm.pull` — mất mạng (UnknownHost/Connect) → "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"; quá hạn (SocketTimeout) → "Mạng chậm nên chưa tải xong — thử lại…"; lỗi khác giữ như cũ. NGUYÊN NHÂN GỐC: trước đây hiện nguyên văn tiếng Anh ("Unable to resolve host…") nên người dùng không biết phải làm gì.
 - ✅ Bước 2: versionCode 39 / 1.38. 🏁 XONG (code). CHƯA biên dịch (không có Android SDK). Còn lại (chưa làm): đổi tên app "Duyên CRM"; hướng dẫn đăng nhập tab CRM; nút nổi tự ẩn khi bàn phím đóng.
