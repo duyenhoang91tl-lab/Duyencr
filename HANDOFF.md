@@ -1,3 +1,6 @@
+## 2026-12-10 (phiên Claude — SỬA TEST test-closerate-kpi-card ĐỎ) — XONG
+- NGUYÊN NHÂN GỐC: không phải lỗi code. Mục 1 Báo cáo B nay gọi `_srCloseRateKpiCard_(dAll_)` (dAll_ = dữ liệu CẢ CÔNG TY khi bật chế độ "tất cả", ngược lại = d) nhưng test cũ chỉ chấp nhận `(d)`. Sửa test chấp nhận d hoặc dAll_, vẫn cấm dKd_ (chỉ phòng KD). test xanh.
+
 ## 2026-12-10 (phiên Claude — PANEL "🏢 CÀI ĐẶT PHÒNG KINH DOANH" Ở QUẢN LÝ TEAM) — XONG, push main
 - DUYÊN HỎI: "cài đặt từng phòng thì vào mục nào? hãy điều chỉnh mục cài đặt phòng kinh doanh dễ cài".
 - TRẢ LỜI: vào tab **Quản lý Team** (chỉ Admin thấy) → khung tím trên cùng "🏢 Cài đặt Phòng Kinh doanh": mỗi phòng 1 dòng — ô chọn **Team** (chọn team nào là Phòng KD 1 / KD 2), ô chọn **Leader**, số thành viên, link "✎ Sửa thành viên ↓" nhảy tới thẻ team để thêm/bớt người; chưa có team thì nút "+ Tạo team Phòng KD n". Phòng KD chung tự gộp KD 1 + KD 2.
