@@ -1,3 +1,12 @@
+## 2026-12-10 (phiên Claude — PANEL "🏢 CÀI ĐẶT PHÒNG KINH DOANH" Ở QUẢN LÝ TEAM) — XONG, push main
+- DUYÊN HỎI: "cài đặt từng phòng thì vào mục nào? hãy điều chỉnh mục cài đặt phòng kinh doanh dễ cài".
+- TRẢ LỜI: vào tab **Quản lý Team** (chỉ Admin thấy) → khung tím trên cùng "🏢 Cài đặt Phòng Kinh doanh": mỗi phòng 1 dòng — ô chọn **Team** (chọn team nào là Phòng KD 1 / KD 2), ô chọn **Leader**, số thành viên, link "✎ Sửa thành viên ↓" nhảy tới thẻ team để thêm/bớt người; chưa có team thì nút "+ Tạo team Phòng KD n". Phòng KD chung tự gộp KD 1 + KD 2.
+- NGUYÊN NHÂN GỐC trước đây khó cài: báo cáo B nhận phòng theo TÊN team (chứa "KD 1"/"KD 2" hoặc "Thủy"/"Huyền") nên Duyên phải tự đổi tên team mới có tác dụng, không có chỗ nào nói rõ.
+- ✅ Chỉ sửa WEB (js/08 `_kdDeptPanelHtml_`/`kdAssignTeam`/`kdCreateTeam` + thẻ team có id `team-card-<id>`; js/11 `_srKdRename_`; index.html v=20261210g; KHÔNG đụng GAS, KHÔNG đổi cấu trúc dữ liệu team): chọn team → tên team thêm tiền tố "Phòng KD n · " (vd "Phòng KD 1 · Team Thủy"), team cũ của phòng đó tự bỏ tiền tố; chọn "— chưa chọn —" → bỏ tiền tố. Lưu qua đường saveTeams có sẵn.
+- SỬA THÊM `_srTeamFind_`: alt không có số ("thuy", "huyen") KHÔNG nhận team đã ghi rõ phòng khác ("Phòng KD 2 · Team Thủy" không bị KD 1 nhận chéo).
+- 🧪 `tools/test-kd-dept-panel.js` (đổi tên/gỡ tiền tố, chuyển phòng, chọn rỗng, tạo team, không nhận chéo, chặn non-admin, HTML panel); phá thử 3 kiểu (bỏ lọc chéo / không gỡ tiền tố / không gỡ team cũ) đều bị bắt. test-b-team-view, quick-layout, six-sections, kd-scope xanh.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Quản lý Team → thử chọn team cho KD 1/KD 2 → xem Báo cáo B mục 3. Còn: test-closerate-kpi-card đỏ từ trước; AI key free 2b (UI Pancake).
+
 ## 2026-12-10 (phiên Claude — BIỂU ĐỒ TỶ LỆ CHỐT NHỎ LẠI, KHÔNG CÒN THANH KÉO NGANG) — XONG, push main
 - DUYÊN YÊU CẦU (kèm ảnh 3 thẻ Phòng KD chung / KD 1 / KD 2): thu nhỏ biểu đồ để các cột còn lại hiện đủ, không phải kéo ngang.
 - NGUYÊN NHÂN GỐC: lưới 6 cột của `_srCloseRateHtml` (js/11-fn-srload.js) rộng cố định 112+100+54+54+62px + khoảng cách 8px và khung ép `min-width:560px` → thẻ ~600px (3 thẻ cạnh nhau) bị tràn, cột "Khách/ngày" nằm ngoài khung và phải cuộn.

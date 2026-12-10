@@ -1598,13 +1598,20 @@ function _srDefHead_(def, t, mb){
   var sub = _srDefSub_(def, t);
   return '<div style="font-weight:700;font-size:14px;color:' + def.color + ';margin-bottom:' + (mb == null ? 6 : mb) + 'px">' + esc(def.label) + (sub ? ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(sub) + '</span>' : '') + '</div>';
 }
+// Đặt/bỏ tiền tố "Phòng KD n · " cho tên team (panel "Cài đặt Phòng Kinh doanh" ở Quản lý Team). n=0 → chỉ bỏ tiền tố. Tên gốc (vd "Team Thủy") giữ nguyên phía sau.
+function _srKdRename_(name, n){
+  var base = String(name == null ? '' : name).replace(/^\s*ph\S*\s+kd\s*[12]\s*[·\-–:|]?\s*/i, '').trim();
+  if (!n) return base;
+  return 'Phòng KD ' + n + (base ? ' · ' + base : '');
+}
 function _srTeamFold_(x){ return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, ' ').trim().toLowerCase(); }
 // key: chuỗi, hoặc 1 phần tử _SR_TEAMVIEW_DEFS_ (thử key rồi lần lượt alts — khoá nào khớp trước thắng)
 function _srTeamFind_(teamsArr, key){
   var keys = (key && typeof key === 'object') ? [key.key].concat(key.alts || []) : [key];
   for (var i = 0; i < keys.length; i++){
     var k = _srTeamFold_(keys[i]);
-    var t = (teamsArr || []).filter(function(x){ return x && _srTeamFold_(x.name).indexOf(k) !== -1; })[0];
+    var plain = !/\d/.test(k);   // alt không có số (vd "thuy", "huyen"): KHÔNG nhận team đã ghi rõ phòng khác ("Phòng KD 2 · Team Thủy" không được tính KD 1)
+    var t = (teamsArr || []).filter(function(x){ var f = x && _srTeamFold_(x.name); return x && f.indexOf(k) !== -1 && !(plain && /\bkd ?[12]\b|kinh doanh [12]/.test(f)); })[0];
     if (t) return t;
   }
   return null;
