@@ -77,6 +77,12 @@
     Thêm / sửa / xoá viết tắt ở <b>CRM → tab Zalo AI → ⌨️ Viết tắt</b> (dùng chung với Pancake AI). Tự cập nhật mỗi 5 phút.
   </div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="vtOn" /> Bật gõ tắt trên Zalo Web</label>
+  <div style="margin-top:10px">
+    <label for="vtKey"><b>Phím gọi viết tắt</b> (riêng từng máy):</label>
+    <input type="text" id="vtKey" maxlength="2" style="width:56px;text-align:center;font-size:16px" autocomplete="off" />
+    <button id="vtKeyDefault" type="button" style="margin-left:6px">Về mặc định \</button> <span id="vtKeyStatus" style="font-size:13px"></span>
+    <div class="hint">Gõ phím này + viết tắt (vd <code>\ch</code>) để hiện bảng gợi ý. Chọn <b>1–2 ký tự không phải chữ/số/khoảng trắng</b> (vd <code>\</code> <code>;</code> <code>~</code> <code>;;</code>). <b>Không dùng <code>/</code></b> vì trùng mẫu trả lời nhanh gốc của Pancake. Lưu ngay, có hiệu lực ngay, chỉ áp dụng cho máy này.</div>
+  </div>
   <button id="vtSync" type="button" style="margin-top:8px">🔄 Cập nhật viết tắt ngay</button> <span id="vtStatus" style="font-size:13px"></span>
 
   <h2>Các cài đặt khác</h2>

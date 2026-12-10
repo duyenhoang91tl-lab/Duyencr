@@ -9,23 +9,26 @@ let s = fs.readFileSync(SRC, 'utf8');
 function rep(a, b, n) { const c = s.split(a).length - 1; if (c !== (n || 1)) throw new Error('Khong khop ' + (n || 1) + ' lan (' + c + '): ' + a.slice(0, 70)); s = s.split(a).join(b); }
 function between(startMark, endMark, replacement) { const i = s.indexOf(startMark), j = s.indexOf(endMark, i); if (i < 0 || j < 0) throw new Error('Khong thay doan ' + startMark.slice(0, 40)); s = s.slice(0, i) + replacement + s.slice(j); }
 
+// Zalo AI KHÔNG có background (không có VIETTAT_SAVE / VIETTAT_DELETE / APPROVER_STATUS) → sửa mẫu & đổi tên thư mục chỉ làm ở CRM / Pancake AI; ở Zalo báo rõ thay vì lỗi "không kết nối".
+rep("  function openEditor(s) {", "  function openEditor(s) {\n    toast('✏️ Sửa mẫu làm ở CRM → tab Zalo AI → Viết tắt; ở đây chỉ dùng mẫu'); return;");
+rep("  async function renameFolder(oldPath) {", "  async function renameFolder(oldPath) {\n    toast('✏️ Đổi tên thư mục làm ở CRM → tab Zalo AI → Viết tắt'); return;");
 rep('window.__pkVietTatLoaded', 'window.__zaiVietTatLoaded', 2);
 // Zalo AI: gõ tắt MẶC ĐỊNH BẬT (zalo-options.js: vtOn !== false); Pancake AI mặc định TẮT (nút ⌨ Gõ tắt).
 rep('let snippets = [], enabled = false,', 'let snippets = [], enabled = true,');
-rep("{ vtData: [], vtOn: false, vtPicks: {} }", "{ vtData: [], vtOn: true, vtPicks: {} }");
+rep("{ vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null,", "{ vtData: [], vtOn: true, vtPicks: {}, vtSaleMap: null,");
 rep("enabled = v.vtOn === true;", "enabled = v.vtOn !== false;");
-rep("const STALE_MS = 5 * 60 * 1000;", "const STALE_MS = 5 * 60 * 1000;\n  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';   // = DEFAULT_GAS_URL của zalo-content.js\n" +
+rep("const STALE_MS = 60 * 1000;", "const STALE_MS = 60 * 1000;\n  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';   // = DEFAULT_GAS_URL của zalo-content.js\n" +
   "  // URL GAS kèm src=zalo + khóa extension `ek` (giống wrapper fetch của zalo-content.js) + by=<CS đang dùng>\n" +
   "  async function gasUrl(q) {\n    const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });\n    const gas = l.ome_gas_url || DEFAULT_GAS_URL;\n    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + (l.ome_ext_key ? '&ek=' + encodeURIComponent(l.ome_ext_key) : ''), by: String(l.ome_current_cs || '') };\n  }");
 between('  async function refresh(force) {', '  loadLocal().then(() => refresh(false));',
 `  async function refresh(force) {
-    if (fetching) return; fetching = true;
+    if (!enabled || fetching) return; fetching = true;   // tắt → không gọi GAS
     try {
       const l = await sget('local', { vtAt: 0, vtBy: null });
       const g = await gasUrl('action=vietTat');
       if (!force && l.vtBy === g.by && Date.now() - (l.vtAt || 0) < STALE_MS) return;
       const d = await (await fetch(g.url, { redirect: 'follow' })).json();
-      if (d && Array.isArray(d.snippets)) safe(() => chrome.storage.local.set({ vtData: d.snippets, vtAt: Date.now(), vtBy: g.by }));
+      if (d && Array.isArray(d.snippets)) safe(() => chrome.storage.local.set(Object.assign({ vtData: d.snippets, vtAt: Date.now(), vtBy: g.by }, d.saleMap ? { vtSaleMap: d.saleMap } : {})));
     } catch (_) { /* mất mạng / chưa cấu hình: dùng bản đã lưu */ } finally { fetching = false; }
   }
 `);
