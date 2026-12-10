@@ -250,7 +250,7 @@ class Picker(
         box.addView(hscroll(SnipFilter.LEGEND.map { (c, n, col) -> chip("code", c, "$c $n", col) }))
         // Hàng 2: Sale rồi Thư mục (chỉ hiện những thư mục có thật trong kho).
         val row2 = ArrayList<View>()
-        SnipFilter.SALE_DEFAULT.forEach { (id, n) -> row2 += chip("sale", id, "$id $n", cAccent) }
+        Crm.saleMap(ctx).forEach { (id, n) -> row2 += chip("sale", id, "$id $n", cAccent) }
         val folders = SnipFilter.folders(rowsLib)
         if (folders.isNotEmpty()) {
             row2 += TextView(ctx).apply { text = "│"; setTextColor(cLine); setPadding(0, 0, dp(6), 0); gravity = Gravity.CENTER }
