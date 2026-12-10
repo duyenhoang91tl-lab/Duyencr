@@ -1,12 +1,19 @@
 ## 2026-12-10 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CH PLAY: HỒ SƠ CỬA HÀNG) — ĐANG LÀM, từng bước 1 file, push main
 - Tiếp việc còn mở ở README `dich-man-hinh-play/` (chưa có mô tả cửa hàng, chính sách riêng tư, test JVM).
 - ✅ Bước 1: `dich-man-hinh-play/store/privacy-policy.html` — chính sách riêng tư EN + VI trong 1 trang (ghi rõ: ghi màn hình chỉ xử lý trên máy, không lưu/không gửi; mạng chỉ tải gói ngôn ngữ ML Kit). Còn chỗ trống `[[DEVELOPER_NAME]]`, `[[DEVELOPER_COUNTRY]]`, `[[CONTACT_EMAIL]]` → DUYÊN ĐIỀN trước khi đưa lên mạng (không tự bịa thông tin cá nhân).
-- ➡️ Bước 2: store/PLAY-LISTING.md (tên/mô tả ngắn-dài EN+VI, Data safety, khai báo mediaProjection, ghi chú quay video xét duyệt) → bước 3: chép test JVM ComicBubbles/TranslateColors + script chạy.
+- ✅ Bước 2: `dich-man-hinh-play/store/PLAY-LISTING.md` — tên/mô tả ngắn-dài EN+VI (đã kiểm giới hạn ký tự: tên 25, ngắn ≤80, dài <4000), Data safety, khai báo mediaProjection + SYSTEM_ALERT_WINDOW (kèm kịch bản video minh chứng), danh sách ảnh cửa hàng cần làm, checklist trước khi gửi duyệt.
+- ➡️ Bước 3: chép test JVM ComicBubbles/TranslateColors + script chạy sang dich-man-hinh-play/.
 
 ## 2026-12-10 (phiên Claude — ZALO AI CÓ `\viết-tắt` + LỆCH PANCAKE↔ZALO CẦN QUYẾT) — push main
 - ✅ Zalo AI: `extension-zalo/zalo-viettat.js` có gõ `\viết-tắt` + bảng xem trước (sinh từ Pancake bản 77876548). Zalo mặc định BẬT gõ tắt (ô tick Options). Manifest Zalo 2026.12.10.2 (gộp với 2026.12.10.1 của phiên khác). Test Zalo + toàn bộ test-viettat-ext* xanh.
 - ⚠️ LỆCH SONG SONG (KHÔNG do bước này; đã có sẵn ở e75dea90 trước khi merge): (1) `node tools/check-ext-parity.js` báo 7 action chỉ có ở Pancake (`saveVietTat`, `deleteVietTat`, `templateFile`, `uploadTemplateImage`, `vietTatDecide/Proposals/Propose`) — thêm vào `tools/ext-parity-allow.json` (gap) hoặc làm cho Zalo; (2) `node tools/derive-zalo-viettat.js --check` văng lỗi vì Pancake nay có `vtKey` (phím kích hoạt cấu hình được, mặc định `\`) + `vtSaleMap` + chip mã/sale + sửa/đổi tên thư mục — các phần này dùng action nền mà Zalo (không có service worker) chưa có. Zalo hiện ĐÓNG BĂNG ở bản Pancake 77876548 (có `\` cố định, chưa có chip mã/sale, chưa có sửa/thư mục cá nhân). Đừng chạy lại `derive-zalo-viettat.js` khi chưa cập nhật nó (sẽ lỗi, không ghi đè).
 - ⏭ VIỆC KẾ TIẾP (cần Duyên chốt): có muốn Zalo AI theo kịp Pancake (chip mã/sale, sửa mẫu, thư mục) không? Nếu có: bổ sung background cho Zalo hoặc chuyển các action sang content-script; cập nhật derive rồi mới sinh lại. Nếu chưa: ghi 7 action vào ext-parity-allow.json với lý do để kiểm tra parity xanh.
+
+
+## 2026-12-10 (phiên Claude — CHỐT HOA HỒNG: THÊM MỐC ĐO, CHƯA TỐI ƯU) — XONG (GAS tự deploy)
+- NGUYÊN NHÂN GỐC cần đo: chưa có số đo cho `commClosePreview/commCloseSave`. Nghi: `_commExcludedByCode_` gọi `readDonChiTiet_()` đọc cả sheet "dữ liệu đơn" (~46k dòng) mỗi lần xem trước/chốt, cộng chờ khoá `_khoWithLock_`. KHÔNG đoán, chỉ đo.
+- ✅ `commCloseDoPost_` trả thêm `perf` (ms TÍCH LUỸ: khoa, docSo, docDonHuyHoan, tinh, tong; soDong, soSo) và ghi 1 dòng log `commClose <action> period=… perf(ms tich luy)=…`. Cách tính chốt kỳ không đổi. Test `tools/test-comm-close-perf.js` (phá thử 3 chỗ đều đỏ); 4 test comm-close/comm-lines vẫn xanh.
+- [ ] VIỆC KẾ TIẾP: Duyên vào CRM, mở màn Chốt kỳ hoa hồng bấm "Xem trước" cho 1 tháng đã kết thúc → Apps Script › Thực thi (Executions) › mở lần chạy `doPost` → gửi dòng log `commClose …`. Có số rồi mới tối ưu đúng đoạn (ứng viên: docDonHuyHoan → chỉ đọc cột mã bộ đếm + trạng thái thay vì cả sheet / dùng cache `donChiTiet`).
 
 ## 2026-12-10 (phiên Claude — CRM: CHIP LỌC MÃ/SALE Ở MỤC VIẾT TẮT) — BƯỚC 6 XONG, push main
 - ✅ CRM (index.html `#vt-fchips` + js/57-viettat.js): mục Viết tắt (tab Zalo AI) có 2 hàng chip "Mã" (TC…CS) và "Sale" (tên theo bảng admin gán, mặc định Ngà…Ngọc); bấm = lọc, bấm lại = bỏ, nút ✕ Bỏ lọc mã/sale; AND với thư mục / ô tìm / Chung-Của tôi; chạy cả kiểu Thẻ lẫn kiểu Bảng. Đang lọc thì ẩn dòng "Dùng gần đây".
