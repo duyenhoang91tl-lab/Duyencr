@@ -1,3 +1,11 @@
+## 2026-12-10 (phiên Claude — AI BƯỚC 2a: KEY AI RIÊNG TỪNG NGƯỜI, BACKEND GAS) — XONG, push main
+- DUYÊN YÊU CẦU (từ 09/12): mỗi bạn tự cài key AI của mình; ưu tiên key cá nhân → key chung của team.
+- ✅ gas_v13.js + gas/*.gs (GAS tự deploy): key cá nhân lưu ở Settings khoá `apiUser|<username>|<idNhà>` (bắt đầu "api" → tự ẩn khỏi getSetting/audit). `_aiProviders_({user})`: key cá nhân > key chung, gắn `keySource` personal/shared. `callAI_` lấy người gọi từ `data.token` (`_aiCallerUser_` → `_sessUser_`); không token → key chung như cũ. Action mới: `aiKeyList` {token} → 11 nhà kèm free/keyUrl/model/hasPersonal/personalTail(4 ký tự cuối)/hasShared/active, KHÔNG lộ key; `aiKeySave` {token, provider, key} (key rỗng = xoá) — chỉ ghi cho CHÍNH người đăng nhập (bỏ qua mọi trường user gửi lên), key 10–400 ký tự, không khoảng trắng.
+- NGUYÊN NHÂN GỐC (vì sao trước đây chưa có key riêng): `_aiProviders_` chỉ đọc 1 khoá chung `api<Nhà>` trong Settings, không biết ai đang gọi.
+- 🧪 `tools/test-ai-user-keys.js` (24 ca); phá thử 3 kiểu (bỏ ưu tiên key cá nhân / tin trường user từ client / lộ nguyên key) đều bị bắt. test-ai-providers, price-ask, price-fallback, audit-cfg, tonkho-link xanh; split-gas khớp 100%.
+- ⚠️ Còn thiếu: `priceQa_` (Pancake hỏi giá) gọi `callAI_` KHÔNG kèm token → vẫn dùng key chung (làm ở 2c). Chưa có UI nên chưa ai nhập được key cá nhân ngoài gọi API.
+- ⏭ BƯỚC 2b: UI nhập/xoá key cá nhân ở CRM web (hồ sơ/cài đặt cá nhân: danh sách nhà, nhãn FREE, link lấy key, ô dán key, hiện "…1234", nút Xoá) gọi aiKeyList/aiKeySave. 2c: Pancake AI + priceQa truyền token; admin chọn thứ tự/model. Rồi Bước 3 (khối phong cách học từ mẫu + chặn từ cấm đầu ra), Bước 4 (docs + nút kiểm tra key).
+
 ## 2026-12-10 (phiên Claude — TỔNG KẾT TRẠNG THÁI CI / NGÂN SÁCH TRANG) — XONG, push main
 - ĐÃ XONG: (1) 9/12 nâng scriptTags 146→147 (b4c007a1 trước đó d9a26119); (2) Duyên chốt: bước `test-budget` trong `.github/workflows/deploy-web.yml` CHỈ CẢNH BÁO (`|| echo "::warning::"`), không chặn deploy. Cổng chặn cứng = `node tools/measure-load.js --check` (bản nén thật) — đo 10/12 vẫn ĐẠT.
 - ĐO 10/12 trên main: jsBytes 4.100.040/4.100.000 (vượt 40 byte → chỉ còn cảnh báo vàng, KHÔNG làm đỏ deploy), jsGzip/css/thẻ script trong trần. Vì vậy CI hiện xanh dù test-budget chạy tay báo FAIL.
