@@ -349,10 +349,12 @@ function vtRender() {
   if (hint) hint.textContent = _vtSt.canTeam ? 'Bạn là admin: mục "👥 Chung" cả team dùng được; mục "🙋 Của tôi" chỉ mình bạn thấy.' : 'Mục "👥 Chung" do admin quản lý (cả team dùng). Bạn tạo được mục "🙋 Của tôi" — chỉ mình bạn thấy và dùng.';
   if (hint) hint.textContent += ' 👆 Chạm vào nội dung để sao chép rồi dán vào ô chat.';
   try { vtSaleRender(); } catch (eSl) {}
+  try { vtChipsRender(); } catch (eCh) {}
   if (_vtSt.err && !_vtSt.list.length) { el.innerHTML = '<div style="font-size:12px;color:#dc2626">Lỗi tải viết tắt: ' + _vtEsc(_vtSt.err) + ' <button class="btn sm" onclick="loadVietTat(true)">Thử lại</button></div>'; return; }
   var rows = _vtSt.list.filter(function (s) {
     if (sf && s.scope !== sf) return false;
     if (_vtSt.nf && !_vtInNhom(s.nhom, _vtSt.nf)) return false;
+    if (_vtSt.fcode || _vtSt.fsale) { var pa = _vtParseAbbr(s.abbr); if (_vtSt.fcode && pa.code !== _vtSt.fcode) return false; if (_vtSt.fsale && pa.sale !== _vtSt.fsale) return false; }
     if (!q) return true;
     return _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' ')).indexOf(q) >= 0;   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
   });
@@ -362,7 +364,7 @@ function vtRender() {
   var viewSel = document.getElementById('vt-view'); if (viewSel) viewSel.value = _vtViewMode();
   if (_vtViewMode() === 'table') { el.innerHTML = _vtTableHtml(rows, usedMode, usage); return; }   // 2026-12-08: bảng giống Pancake (chế độ thẻ cũ ở dưới giữ nguyên)
   var recentHtml = '';
-  if (!usedMode && !q && !sf && !_vtSt.nf) {
+  if (!usedMode && !q && !sf && !_vtSt.nf && !_vtSt.fcode && !_vtSt.fsale) {
     var rc = _vtRecent().map(function (id) { return _vtSt.list.find(function (x) { return x.id === id; }); }).filter(Boolean);
     if (rc.length) recentHtml = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><span style="font-size:11.5px;font-weight:700;color:var(--muted)">🕘 Dùng gần đây</span>' + rc.map(function (x) { return '<button type="button" class="btn sm" data-vtr="' + _vtEsc(x.id) + '" title="Chạm để sao chép nội dung đầu tiên" style="min-height:34px">' + _vtEsc(x.abbr) + '</button>'; }).join('') + '</div>';
   }
@@ -1016,4 +1018,25 @@ async function vtSaleSave() {
     say('✓ Đã lưu ' + Object.keys(map).length + ' mã sale. Extension/app cập nhật ở lần nạp danh sách kế tiếp.');
   } catch (e) { say('Lỗi lưu: ' + String((e && e.message) || e), true); }
   finally { if (btn) btn.disabled = false; }
+}
+
+// ---------- LỌC THEO MÃ VIẾT TẮT + SALE (2026-12-10; giống bảng \ của Pancake AI và app Viết Tắt) ----------
+// Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5; mã dài nhất khớp trước (CS ≠ C). Ký tự tắt không theo quy ước (vd "ch") không có mã/sale.
+var _VT_CODES = [['TC', 'Tiếp cận'], ['TV', 'Tư vấn'], ['BG', 'Báo giá'], ['XL', 'Xử lý từ chối'], ['C', 'Chốt'], ['G', 'Giục chuyển khoản'], ['HD', 'Hướng dẫn đo size'], ['BH', 'Bảo hành'], ['CS', 'Chăm sóc sau mua']];
+function _vtParseAbbr(a) {
+  var m = /^(\d+)?([A-Z]*)/.exec(String(a || '')), run = m[2] || '', best = '';
+  _VT_CODES.forEach(function (c) { if (run.indexOf(c[0]) === 0 && c[0].length > best.length) best = c[0]; });
+  return { sale: m[1] ? String(parseInt(m[1], 10)) : '', code: best };
+}
+function vtChip(kind, v) { if (kind === 'code') _vtSt.fcode = _vtSt.fcode === v ? '' : v; else _vtSt.fsale = _vtSt.fsale === v ? '' : v; _vtSt.tmax = _VT_STEP; vtRender(); }
+function vtChipsClear() { _vtSt.fcode = ''; _vtSt.fsale = ''; _vtSt.tmax = _VT_STEP; vtRender(); }
+function vtChipsRender() {
+  var box = document.getElementById('vt-fchips'); if (!box) return;
+  var sm = _vtSt.saleMap || _VT_SALE_DEFAULT, ids = Object.keys(sm).sort(function (a, b) { return (+a - +b); });
+  var chip = function (kind, v, label, on, title) { return '<button type="button" class="btn sm" data-chip="' + kind + '" data-v="' + _vtEsc(v) + '" title="' + _vtEsc(title || '') + '" onclick="vtChip(\'' + kind + '\',this.getAttribute(\'data-v\'))" style="padding:2px 9px;font-size:12px;' + (on ? 'background:var(--accent,#1e66f5);color:#fff;border-color:transparent' : '') + '">' + label + '</button>'; };
+  box.innerHTML = '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><b style="font-size:11.5px;color:var(--muted)">Mã</b>' +
+    _VT_CODES.map(function (c) { return chip('code', c[0], _vtEsc(c[0]) + ' ' + _vtEsc(c[1]), _vtSt.fcode === c[0], 'Lọc mẫu ' + c[1]); }).join('') + '</div>' +
+    '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"><b style="font-size:11.5px;color:var(--muted)">Sale</b>' +
+    ids.map(function (id) { return chip('sale', id, _vtEsc(id) + ' ' + _vtEsc(sm[id]), _vtSt.fsale === id, 'Mẫu của sale ' + sm[id]); }).join('') +
+    ((_vtSt.fcode || _vtSt.fsale) ? ' <button type="button" class="btn sm" data-chip="clear" onclick="vtChipsClear()" style="padding:2px 9px;font-size:12px">✕ Bỏ lọc mã/sale</button>' : '') + '</div>';
 }

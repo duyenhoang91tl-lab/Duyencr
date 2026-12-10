@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — CRM: CHIP LỌC MÃ/SALE Ở MỤC VIẾT TẮT) — BƯỚC 6 XONG, push main
+- ✅ CRM (index.html `#vt-fchips` + js/57-viettat.js): mục Viết tắt (tab Zalo AI) có 2 hàng chip "Mã" (TC…CS) và "Sale" (tên theo bảng admin gán, mặc định Ngà…Ngọc); bấm = lọc, bấm lại = bỏ, nút ✕ Bỏ lọc mã/sale; AND với thư mục / ô tìm / Chung-Của tôi; chạy cả kiểu Thẻ lẫn kiểu Bảng. Đang lọc thì ẩn dòng "Dùng gần đây".
+- Test mới `tools/test-viettat-crm-chips.js` (15 ca; phá thử 4 kiểu đều bị bắt); các test viettat CRM cũ + syntax-check index.html xanh. Không đụng GAS → không cần deploy.
+- Với bước này, extension Pancake / app Viết Tắt / CRM đều lọc được theo mã + sale. CHỈ CÒN: app Android gốc `android-viettat/` (Kotlin, chưa có chip) — làm khi Duyên yêu cầu (cần biên dịch Android).
+- Duyên: Ctrl+F5 CRM → tab Zalo AI → Viết tắt → thử bấm chip Mã/Sale.
+
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: HƯỚNG DẪN LẦN ĐẦU CHO "🌐 DỊCH MÀN HÌNH") — ĐANG LÀM, từng bước 1 file, push main
 - ✅ Bước 1: TranslateGuide.kt (TranslateGuidePrefs.seen/markSeen + TranslateGuideDialog giải thích 3 việc: quyền hiện trên app khác, chọn "Toàn bộ màn hình", dùng nút nổi Dịch/Xoá/Tắt). Chưa gắn.
 - ✅ Bước 2: MainActivity — startTranslate0 = luồng cũ; startTranslate mới: lần đầu (chưa seen, dịch chưa chạy) → hiện TranslateGuideDialog, "Đã hiểu" → markSeen + startTranslate0; "Để sau" không đánh dấu. ✅ Bước 3: versionCode 38 / 1.37 + README-vi.md. 🏁 3/3 XONG (code), CHƯA biên dịch → xem workflow Build Android xanh; Duyên cài APK 1.37, bấm ⋮ › Dịch màn hình lần đầu xem hộp hướng dẫn. Còn lại (chưa làm): đổi tên app "Duyên CRM" trên màn hình; hướng dẫn đăng nhập tab CRM để có tên CS; nút nổi chưa tự ẩn khi bàn phím đóng.
