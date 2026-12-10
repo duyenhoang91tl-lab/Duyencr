@@ -1,3 +1,16 @@
+## 2026-12-10 (phiên Claude — TỔNG KẾT TRẠNG THÁI CI / NGÂN SÁCH TRANG) — XONG, push main
+- ĐÃ XONG: (1) 9/12 nâng scriptTags 146→147 (b4c007a1 trước đó d9a26119); (2) Duyên chốt: bước `test-budget` trong `.github/workflows/deploy-web.yml` CHỈ CẢNH BÁO (`|| echo "::warning::"`), không chặn deploy. Cổng chặn cứng = `node tools/measure-load.js --check` (bản nén thật) — đo 10/12 vẫn ĐẠT.
+- ĐO 10/12 trên main: jsBytes 4.100.040/4.100.000 (vượt 40 byte → chỉ còn cảnh báo vàng, KHÔNG làm đỏ deploy), jsGzip/css/thẻ script trong trần. Vì vậy CI hiện xanh dù test-budget chạy tay báo FAIL.
+- ĐANG LÀM: không có. CHƯA XÁC NHẬN được run Actions thật từ phiên Claude (API GitHub bị chặn: tài khoản GitHub chưa liên kết ở claude.ai) → Duyên xem tab Actions: run mới nhất của deploy-web phải xanh.
+- ➡️ VIỆC KẾ TIẾP: (a) tách file ít dùng (Đối soát kế toán js/102-104, Đơn mẫu js/99-j, Viết tắt js/57...) ra nạp khi mở tab — CẦN số đo trình duyệt thật vì các file dùng chung biến toàn cục; mỗi bước 1 file, test + push + ghi HANDOFF; (b) khi làm xong thì hạ trần test-budget về sát số đo mới; (c) Duyên nên revoke token GitHub đã dán nhiều lần trong chat và tạo token mới.
+
+## 2026-12-09 (phiên Claude — MÃ SALE 1-6: BACKEND GAS) — BƯỚC 3 XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs đã split-gas, --check khớp 100%): hàm `vietTatSaleMap_()` đọc Settings key `vtSaleMap` (JSON {"1":"Ngà",...}); chưa gán / hỏng / rỗng → mặc định 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc. Lọc rác: khoá chỉ 1-2 chữ số ("01"="1", khoá chuẩn thắng), tên ≤40 ký tự, tối đa 30 sale. Action `vietTat` (GET) nay trả thêm `saleMap` → app Viết Tắt (viettat.html) đã đọc + lưu `vt_sale`; extension sẽ đọc ở bước 4. Ghi key `vtSaleMap` qua `setSetting` CHỈ ADMIN đã đăng nhập (đã thêm vào danh sách key đi qua `_bizRulesWriteDenied_` ở doPost).
+- Test mới `tools/test-viettat-salemap-gas.js` (15 ca; phá thử 3 kiểu đều bị bắt). test-viettat-gas vẫn xanh.
+- Deploy: push main tự chạy deploy-gas — Claude kiểm tra run xanh (ghi kết quả ngay dưới nếu có).
+- ➡️ BƯỚC 4: extension Pancake — pancake-background.js/pancake-viettat.js nạp `saleMap` từ action `vietTat` vào storage.local `vtSaleMap` (bộ lọc đã đọc key này). ➡️ BƯỚC 5: CRM (js/57-viettat.js hoặc nơi quản lý Viết tắt) ô "Gán mã sale 1-6" cho admin → gọi setSetting key `vtSaleMap` kèm token admin.
+
+
 ## 2026-12-10 (phiên Claude — BÁO CÁO B MỤC 2: PHÒNG KD CHỈ TÍNH NHÂN VIÊN TEAM KD 1 + KD 2, DOANH THU GỒM CẢ ĐƠN NG) — XONG, push main
 - DUYÊN YÊU CẦU: (1) doanh thu Báo cáo A/B vẫn phải tính sản phẩm kênh nguồn = đơn có mã bắt đầu NG; (2) "báo cáo phòng kinh doanh Duyên Tâm (KD1 KD2) chỉ tính trong các bạn nhân viên thuộc 2 team này".
 - KIỂM TRA ĐƠN NG: đơn mã NG KHÔNG bị loại. Chưa có trên Base → `ngChuaCapNhat` → tính theo Thẻ Pos (đúng sale); có trên Base → ghép, chia theo sale Base (`_resolveGhepDon_`). Test `test-ng-source-fallback.js` + phần 2 của test mới (buildSalesReportB_ thật: saleA có 2 đơn NG = 7tr, tổng 10tr) xác nhận số NG nằm trong bySale → vào doanh thu Phòng KD.
