@@ -1688,3 +1688,9 @@
 .pk-tplm-btn.primary:hover { background: #1d4ed8; }
 .pk-tplm-btn:disabled { opacity: .6; cursor: default; }
 @media (max-width: 560px) { .pk-tplm-grid { grid-template-columns: 1fr; } }
+
+/* Tìm ảnh sản phẩm: ô tích + nút Chèn ảnh đã chọn (2026-12-09) */
+.pk-img-tick { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 4px 0; cursor: pointer; user-select: none; }
+.pk-img-tick input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.pk-img-bar { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; margin-top: 6px; background: var(--pk-bg, #fff); border-top: 1px solid var(--pk-border, #e5e7eb); }
+.pk-img-bar button:disabled { opacity: .5; cursor: not-allowed; }

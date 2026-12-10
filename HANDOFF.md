@@ -1,3 +1,8 @@
+## 2026-12-10 (phiên Claude — TÌM ẢNH SẢN PHẨM: Ô TÍCH + NÚT CHÈN ẢNH) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
+- DUYÊN: mục 🖼 Tìm ảnh sản phẩm — tìm xong muốn có nốt tích chọn ảnh rồi bấm Chèn. Trước đây chỉ HIỂN THỊ tối đa 6 ảnh (không chọn/chèn được); khối 📚 Thư viện sản phẩm chỉ có "📷 Copy ảnh" từng ảnh.
+- ✅ Bước 1 (Pancake AI, extension-pancake/pancake-content.js + .css): mỗi ảnh kết quả có ô "Chọn ảnh này"; thanh dưới có "☑ Chọn tất cả / ☐ Bỏ chọn tất cả" và "📤 Chèn ảnh đã chọn (n)" → tải byte ảnh (GET_DRIVE_IMAGE, có cache) → dán vào ô chat bằng ClipboardEvent (cùng cách ảnh combo/viết tắt); lỗi thì báo lý do ở dòng trạng thái; mặc định KHÔNG tích sẵn (CS tự chọn, tránh gửi nhầm). Tích được giữ khi đổi bộ lọc. Test `tools/test-pancake-img-pick.js` (đã mutation cache); test-pancake-chips/price-compact/ai-thuvien + check-health xanh. Duyên: reload extension + F5 Pancake.
+- ⏭ Bước 2: khối 📚 Thư viện sản phẩm (ai-thuvien.js — HAI BẢN GIỐNG HỆT pancake/zalo, tools/test-ai-thuvien.js kiểm): ô tích + "Chèn ảnh đã chọn" (api.insert do mỗi extension truyền). Bước 3: Zalo AI (extension-zalo/zalo-content.js ~2206) làm y hệt bước 1 (quy tắc song song).
+
 ## 2026-12-09 (phiên Claude — DUYỆT MẪU HÀNG LOẠT + VIẾT TẮT AI CŨNG DÙNG) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
 - DUYÊN YÊU CẦU: (1) mục viết tắt trên CRM ai cũng dùng được; (2) admin duyệt mẫu: cho TÍCH CHỌN và duyệt 1 loạt, lọc mẫu chưa duyệt để duyệt 1 loạt.
 - HIỂU/ĐÃ KIỂM: "duyệt mẫu" = 📚 Quản lý mẫu (tab Zalo AI, js/20-loadaiexamples.js, action approveMessageTemplate — chỉ duyệt 1 mẫu/lần gọi GAS). Viết tắt trên server ĐÃ cho mọi tài khoản dùng + tạo mục RIÊNG; mục CHUNG chỉ admin/quản lý (MSG_TPL_APPROVER_ROLES_); tab Zalo AI (chứa Viết tắt) do admin gán quyền xem menu ở "🔑 Tài khoản".
