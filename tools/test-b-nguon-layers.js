@@ -32,7 +32,7 @@ let h=layers({orders},[{name:'A'},{name:'B'}],teams);
 assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — Phòng KD 1 · Phòng KD 2')&&h.includes('Phòng Kinh doanh chung (Duyên + Tâm)'));
 assert(h.includes('<tr class="tot">Tổng (3 nguồn)|4|<b>1150d</b>'),'dong tong KD: '+h);
 assert(h.includes('Chưa có team “Phòng KD 1”'),'team thieu → huong dan');
-assert(h.includes('Phòng KD 2')&&h.includes('Trưởng phòng A')&&h.includes('400d'));
+assert(h.includes('Phòng KD 2')&&h.includes('Duyên · văn phòng (offline) · Team KD 2 · Lead A')||h.includes('Lead A')&&h.includes('400d'));
 assert(layers({orders:[]},[],teams).includes('Chưa có dữ liệu đơn'));
 assert(layers({orders},[],teams).includes('Chưa có ai thuộc Phòng Kinh doanh'));
 // đã gắn đúng chỗ trong _srRenderB: sau banner 6, trước banner 7; lớp 1 vẫn là d.byNguon

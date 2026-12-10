@@ -1578,16 +1578,22 @@ function _srChiaQuayBarSync_(){
 }
 // ── Báo cáo B: ô "👥 Xem theo team" (Duyên 2026-12-04) — 2 biểu đồ tròn Team Thủy (Văn phòng/offline) + Team Huyền (Online) và Tỷ lệ chốt tách 2 team (chỉ số từng người + chỉ số cả team) ──
 // Team lấy từ tab "Quản lý Team" (biến global `teams`): team nào có TÊN chứa "KD 1" / "KD 2" (không phân biệt dấu/hoa thường; xem _SR_TEAMVIEW_DEFS_); Duyên tự cài thành viên. Hàm THUẦN: tools/test-b-team-view.js.
-// Duyên 2026-12-09 (sửa lần 2, cùng ngày): Phòng KD CHUNG (Duyên + Tâm) gồm 2 phòng nhỏ — Phòng KD 1 và Phòng KD 2 (một phòng của Duyên, một của Tâm).
+// Duyên 2026-12-10 (chốt, kèm ảnh Quản lý Team CS): Phòng KD CHUNG (Duyên + Tâm) gồm 2 phòng nhỏ — PHÒNG KD 1 = Duyên = TEAM THỦY (sale VĂN PHÒNG / offline) · PHÒNG KD 2 = chị Tâm = TEAM HUYỀN (đội sale ONLINE, Huyền lead).
 // Bố cục y như trước đây Team Thủy / Team Huyền: 1 Cả công ty → 2 Phòng KD chung → 3 Phòng KD 1 | Phòng KD 2 (2 biểu đồ tròn + tỷ lệ chốt từng người và cả phòng).
-// Ai là trưởng phòng nào KHÔNG gõ cứng ở đây: lấy từ tab Quản lý Team (leader của team) — xem _srDefSub_.
-// Tìm team theo `key` rồi tới `alts` (đã bỏ dấu/hoa thường): tên team chứa "KD 1" (vd "Phòng KD 1", "Team KD 1") là Phòng KD 1. KD 1 còn nhận team cũ tên có "Huyền" để báo cáo không trống khi chưa kịp đổi tên; KD 2 KHÔNG tự suy từ Team Thủy.
+// Tìm team (tab Quản lý Team) theo `key` rồi tới `alts` (đã bỏ dấu/hoa thường): tên chứa "KD 1" (vd "Phòng KD 1") là Phòng KD 1; chưa kịp đổi tên thì team CŨ tên có "Thủy" (văn phòng/offline) vẫn được nhận là KD 1
+// và team CŨ tên có "Huyền" (online) là KD 2 — KHÔNG nhận chéo (Team Thủy không thành KD 2, Team Huyền không thành KD 1). Lead hiển thị lấy từ leader của team trong Quản lý Team — xem _srDefSub_.
 var _SR_TEAMVIEW_DEFS_ = [
-  { key: 'kd 1', alts: ['kd1', 'kinh doanh 1', 'huyen'], label: 'Phòng KD 1', sub: '', color: '#9333ea' },
-  { key: 'kd 2', alts: ['kd2', 'kinh doanh 2'],          label: 'Phòng KD 2', sub: '', color: '#0e7490' }
+  { key: 'kd 1', alts: ['kd1', 'kinh doanh 1', 'thuy'],  label: 'Phòng KD 1', sub: 'Duyên · văn phòng (offline)', color: '#9333ea' },
+  { key: 'kd 2', alts: ['kd2', 'kinh doanh 2', 'huyen'], label: 'Phòng KD 2', sub: 'chị Tâm · sale online',            color: '#0e7490' }
 ];
-// Dòng phụ cạnh tên phòng: "Trưởng phòng <leader trong Quản lý Team>"; chưa đặt leader / chưa có team → def.sub (rỗng).
-function _srDefSub_(def, t){ var ld = t && String(t.leader || '').trim(); return ld ? 'Trưởng phòng ' + ld : String((def && def.sub) || ''); }
+// Dòng phụ cạnh tên phòng: mô tả cố định (def.sub) + tên team THẬT trong Quản lý Team (nếu khác nhãn, vd "Team Thủy") + "Lead <leader>" nếu đã đặt leader.
+function _srDefSub_(def, t){
+  var p = [], b = String((def && def.sub) || ''), nm = t && String(t.name || '').trim(), ld = t && String(t.leader || '').trim();
+  if (b) p.push(b);
+  if (nm && def && _srTeamFold_(nm) !== _srTeamFold_(def.label)) p.push(nm);
+  if (ld) p.push('Lead ' + ld);
+  return p.join(' · ');
+}
 function _srDefHead_(def, t, mb){
   var sub = _srDefSub_(def, t);
   return '<div style="font-weight:700;font-size:14px;color:' + def.color + ';margin-bottom:' + (mb == null ? 6 : mb) + 'px">' + esc(def.label) + (sub ? ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(sub) + '</span>' : '') + '</div>';
@@ -1810,7 +1816,7 @@ function _srRenderB(d){
       }
   
   }
-  html += _srSecBanner_('2','🏬 Tổng kết Phòng Kinh doanh chung (Duyên + Tâm)','gồm Phòng KD 1 + Phòng KD 2 · Online + Văn phòng + Thử việc · số đơn không đếm trùng đơn bán chung · Tỷ lệ chốt TB chỉ phòng KD') + _srKdKpiHtml_(d, dKd_, kdRows_);
+  html += _srSecBanner_('2','🏬 Tổng kết Phòng Kinh doanh chung (Duyên + Tâm)','gồm Phòng KD 1 (Duyên · Team Thủy) + Phòng KD 2 (chị Tâm · Team Huyền) · Online + Văn phòng + Thử việc · số đơn không đếm trùng đơn bán chung · Tỷ lệ chốt TB chỉ phòng KD') + _srKdKpiHtml_(d, dKd_, kdRows_);
   // Da bo 2 dong thong bao vang (lech so phan tu cot San pham/Ma/So luong + thong ke ghep don Pos<->Base) theo yeu cau Duyen 2026-10-05.
   // Du lieu d.mismatchRows / d.ghep van duoc backend tra ve (dung de debug), chi khong hien tren man hinh nua.
 
@@ -1844,7 +1850,7 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
-  html += _srSecBanner_('3','🏢 Tổng kết Phòng KD 1 · Phòng KD 2','doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + trưởng phòng lấy từ tab Quản lý Team');
+  html += _srSecBanner_('3','🏢 Tổng kết Phòng KD 1 · Phòng KD 2','Phòng KD 1 = Duyên (Team Thủy · văn phòng, offline) · Phòng KD 2 = chị Tâm (Team Huyền · sale online) · doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + lead lấy từ tab Quản lý Team');
   html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // luôn hiện (Duyên 2026-12-04: Báo cáo B theo 6 phần) — 2 team nhỏ Thủy/Huyền
   if (_srIsAdmin()){
   html += _srSecBanner_('4','📣 Tổng kết theo MKT','lấy từ cột Marketer trên từng đơn');
