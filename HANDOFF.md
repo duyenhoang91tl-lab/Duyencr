@@ -1,6 +1,6 @@
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: THÔNG BÁO LỖI MẠNG CỦA ĐỒNG BỘ CRM DỄ HIỂU) — ĐANG LÀM, từng bước 1 file, push main
 - ✅ Bước 1: Sync.kt `Crm.pull` — mất mạng (UnknownHost/Connect) → "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"; quá hạn (SocketTimeout) → "Mạng chậm nên chưa tải xong — thử lại…"; lỗi khác giữ như cũ. NGUYÊN NHÂN GỐC: trước đây hiện nguyên văn tiếng Anh ("Unable to resolve host…") nên người dùng không biết phải làm gì.
-- ⏭ Bước 2: versionCode 39 / 1.38. CHƯA biên dịch (không có Android SDK). Còn lại (chưa làm): đổi tên app "Duyên CRM"; hướng dẫn đăng nhập tab CRM; nút nổi tự ẩn khi bàn phím đóng.
+- ✅ Bước 2: versionCode 39 / 1.38. 🏁 XONG (code). CHƯA biên dịch (không có Android SDK). Còn lại (chưa làm): đổi tên app "Duyên CRM"; hướng dẫn đăng nhập tab CRM; nút nổi tự ẩn khi bàn phím đóng.
 
 ## 2026-12-10 (phiên Claude — XÁC NHẬN DEPLOY PANCAKE AI BƯỚC 2; KHÔNG ĐỔI CODE)
 - Kiểm bằng GitHub API (có xác thực): `origin/main` = ddd97b04 chứa S2.1 (`extra`, upload mở rộng), S2.2 (cửa sổ + đính kèm), S2.3/S2.4 (`templateFile_`, chèn mẫu) — workflow **Deploy GAS to Apps Script** (ddd97b04, 11:57 UTC) và **Deploy web** (ddd97b04) đều `success` → GAS có `extra` + `templateFile` ĐÃ LÊN. Deploy Worker/Supabase không liên quan (không đổi).
