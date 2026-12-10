@@ -32,6 +32,9 @@ Lần đầu mỗi ngôn ngữ cần mạng để tải gói dịch (~30MB). Gi�
 ## 🏷 Chip bấm nhanh + ô tìm trong bảng chọn viết tắt (từ bản 1.34)
 Khi gõ viết tắt và bảng chọn hiện lên, đầu bảng có **chip lọc giống bảng "\\" trên máy tính**: hàng 1 là mã (TC Tiếp cận · TV Tư vấn · BG Báo giá · XL Xử lý từ chối · C Chốt · G Giục chuyển khoản · HD Hướng dẫn đo size · CS Chăm sóc sau mua), hàng 2 là Sale (1 Ngà … 6 Ngọc) rồi Thư mục. Bấm chip để lọc, bấm lại để bỏ; các chip kết hợp với nhau (VD: sale 1 + BG). Bấm icon **🔍** ở thanh dưới để **mở rộng** bảng (cao hơn, hiện bàn phím) và gõ **tìm trong nội dung mẫu** (bỏ dấu, hoa/thường, đủ mọi từ). Đang lọc/tìm thì tìm trong **toàn bộ kho mẫu** (tối đa 40 mẫu), "✕ Bỏ lọc" để quay lại các mẫu khớp chữ đang gõ. Các mục đã tick vẫn giữ khi đổi lọc. Tên sale hiện dùng danh sách mặc định (chưa đồng bộ từ CRM). Logic lọc: `SnipFilter.kt`, test `test/run-snipfilter-test.sh`.
 
+## 🔘 Nút nổi Viết Tắt — lướt mẫu không cần gõ viết tắt (từ bản 1.35)
+Khi đã bật Trợ năng, ở ô chat của Zalo/Messenger/Pancake… sẽ hiện **một nút tròn icon Viết Tắt** ngay trên góc phải ô gõ. **Bấm nút** là mở bảng mẫu ngay (40 mẫu đầu của toàn kho + "Xem thêm"; dùng chip Mã · Sale · Thư mục hoặc 🔍 để lọc). Chọn mẫu rồi bấm Chèn → mẫu được **nối vào cuối** ô chat (không có chữ viết tắt để thay). **Nhấn giữ nút** = tắt; bật lại ở app › ⋮ › "🔘 Bật nút nổi Viết Tắt". Nút không hiện ở ô mật khẩu và trong chính app Viết Tắt. Gõ viết tắt như cũ vẫn bung bảng bình thường.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
