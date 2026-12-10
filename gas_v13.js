@@ -14515,7 +14515,7 @@ function aiKeyList_(data) {
   var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
   var list = _aiProviderCatalog_().map(function (c) {
     var mine = getSetting_(_aiUserKeyName_(u.username, c.id)), team = getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null);
-    return { id: c.id, name: c.name, free: !!c.free, keyUrl: c.keyUrl, model: String(getSetting_('aiModel_' + c.id) || c.model),
+    return { id: c.id, name: c.name, free: !!c.free, keyUrl: c.keyUrl, model: String(getSetting_('aiModel_' + c.id) || c.model), defaultModel: c.model,
       personal: !!mine, personalMasked: mine ? _maskKey_(mine) : '', team: !!team };
   });
   return jsonOut_({ ok: true, providers: list });

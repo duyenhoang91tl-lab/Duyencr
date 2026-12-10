@@ -847,6 +847,72 @@ function proKeysHtml_(providers){
         '<div class="pro-key-msg" style="font-size:11.5px;margin-top:4px"></div></div>';
     }).join('');
 }
+// ── ⚙ CÀI ĐẶT AI CHO CẢ TEAM (Admin) — Duyên 2026-12-10, AI key free B2c: chọn nhà nào được dùng + thứ tự thử + model, lưu Settings aiProviderOrder / aiModel_<id> (trước phải sửa tay sheet Settings).
+// aiProviderOrder RỖNG = dùng mọi nhà có key theo thứ tự mặc định; CÓ giá trị = CHỈ các nhà trong danh sách, đúng thứ tự → luôn bắt buộc chọn ≥1 nhà (không lưu rỗng kẻo vô tình bật cả nhà trả phí).
+function proAdmRows_(providers, orderStr){
+  var ids = String(orderStr||'').toLowerCase().split(/[\s,;]+/).filter(Boolean), byId = {}, seen = {}, out = [];
+  (providers||[]).forEach(function(p){ byId[p.id] = p; });
+  if (ids.length){
+    ids.forEach(function(id){ if (byId[id] && !seen[id]){ seen[id] = 1; out.push(Object.assign({}, byId[id], { on:true })); } });
+    (providers||[]).forEach(function(p){ if (!seen[p.id]) out.push(Object.assign({}, p, { on:false })); });
+  } else (providers||[]).forEach(function(p){ out.push(Object.assign({}, p, { on:true })); });
+  return out;
+}
+// rows: [{id,on,model,defaultModel,loadedModel}] theo thứ tự đang hiện → { error } | { order, models:[{key,value}] } (chỉ model đổi so với lúc nạp; model = mặc định → ghi '' để trở về mặc định)
+function proAdmCollect_(rows, loadedOrder){
+  var on = (rows||[]).filter(function(r){ return r.on; });
+  if (!on.length) return { error:'Chọn ít nhất 1 nhà AI.' };
+  var order = on.map(function(r){ return r.id; }).join(','), models = [];
+  rows.forEach(function(r){
+    var m = String(r.model||'').trim(), val = (m === r.defaultModel) ? '' : m, was = (r.loadedModel === r.defaultModel) ? '' : String(r.loadedModel||'');
+    if (val !== was) models.push({ key:'aiModel_'+r.id, value:val });
+  });
+  return { order: order, orderChanged: order !== String(loadedOrder||'').toLowerCase().split(/[\s,;]+/).filter(Boolean).join(','), models: models };
+}
+function proAdmHtml_(providers, orderStr){
+  var rows = proAdmRows_(providers, orderStr);
+  return '<div id="pro-adm" data-loaded-order="'+proEsc_(String(orderStr||''))+'" style="border-top:2px solid var(--border);margin-top:12px;padding-top:10px"><b>⚙ Cài đặt AI cho cả team (Admin)</b>' +
+    '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">Tích nhà được dùng, ▲▼ đổi thứ tự thử (nhà đầu lỗi/hết hạn mức thì thử nhà kế). Nhà chưa có key tự bị bỏ qua. Ô model để trống/đúng mặc định = dùng model mặc định.</div>' +
+    rows.map(function(p){
+      return '<div class="pro-adm-row" data-id="'+proEsc_(p.id)+'" data-free="'+(p.free?'1':'0')+'" data-default="'+proEsc_(p.defaultModel||'')+'" data-loaded="'+proEsc_(p.model||'')+'" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">' +
+        '<input type="checkbox" class="pro-adm-on"'+(p.on?' checked':'')+'><b style="min-width:84px">'+proEsc_(p.name)+'</b>' +
+        (p.free ? '<span style="font-size:10.5px;background:#dcfce7;color:#166534;border-radius:4px;padding:1px 6px">FREE</span>' : '<span style="font-size:10.5px;background:#fee2e2;color:#991b1b;border-radius:4px;padding:1px 6px">TRẢ PHÍ</span>') +
+        '<button type="button" class="btn sm" data-adm="up">▲</button><button type="button" class="btn sm" data-adm="down">▼</button>' +
+        '<input class="pro-adm-model" value="'+proEsc_(p.model||'')+'" placeholder="'+proEsc_(p.defaultModel||'model')+'" style="flex:1;min-width:130px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"></div>';
+    }).join('') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm" data-adm="free">Chỉ dùng nhà FREE</button><button type="button" class="btn sm" data-adm="save">Lưu cài đặt team</button></div>' +
+    '<div id="pro-adm-msg" style="font-size:11.5px;margin-top:4px"></div></div>';
+}
+function proAdmRead_(root){
+  return Array.prototype.map.call(root.querySelectorAll('.pro-adm-row'), function(el){
+    return { id: el.getAttribute('data-id'), on: !!el.querySelector('.pro-adm-on').checked, model: el.querySelector('.pro-adm-model').value,
+      defaultModel: el.getAttribute('data-default') || '', loadedModel: el.getAttribute('data-loaded') || '' };
+  });
+}
+async function proAdmSave_(gs, root, fetchFn){
+  var msg = root.querySelector('#pro-adm-msg'), say = function(t, ok){ msg.style.color = ok ? '#047857' : '#b91c1c'; msg.textContent = t; };
+  var res = proAdmCollect_(proAdmRead_(root), root.getAttribute('data-loaded-order'));
+  if (res.error){ say(res.error, false); return false; }
+  var jobs = []; if (res.orderChanged) jobs.push({ key:'aiProviderOrder', value:res.order }); res.models.forEach(function(m){ jobs.push(m); });
+  if (!jobs.length){ say('Không có thay đổi.', true); return true; }
+  try {
+    for (var i = 0; i < jobs.length; i++){
+      var r = await fetchFn(gs, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'setSetting', key:jobs[i].key, value:jobs[i].value, token:proTok_() }) });
+      var d = await r.json(); if (d && d.error) throw new Error(d.error);
+    }
+    root.setAttribute('data-loaded-order', res.order);
+    Array.prototype.forEach.call(root.querySelectorAll('.pro-adm-row'), function(el){ el.setAttribute('data-loaded', el.querySelector('.pro-adm-model').value.trim() || el.getAttribute('data-default')); });
+    say('✓ Đã lưu cài đặt AI cho cả team ('+jobs.length+' mục).', true); return true;
+  } catch(e){ say('Không lưu được: '+String(e && e.message || e), false); return false; }
+}
+function proAdmClick_(gs, root, btn, fetchFn){
+  var act = btn.getAttribute('data-adm'), row = btn.closest('.pro-adm-row');
+  if (act === 'up' && row && row.previousElementSibling && row.previousElementSibling.classList.contains('pro-adm-row')) row.parentNode.insertBefore(row, row.previousElementSibling);
+  else if (act === 'down' && row && row.nextElementSibling && row.nextElementSibling.classList.contains('pro-adm-row')) row.parentNode.insertBefore(row.nextElementSibling, row);
+  else if (act === 'free'){
+    Array.prototype.forEach.call(root.querySelectorAll('.pro-adm-row'), function(el){ el.querySelector('.pro-adm-on').checked = el.getAttribute('data-free') === '1'; });
+  } else if (act === 'save') return proAdmSave_(gs, root, fetchFn);
+}
 async function proKeysOpen_(){
   var old = document.getElementById('pro-keys'); if (old) old.remove();
   var ov = document.createElement('div'); ov.id = 'pro-keys';
@@ -858,9 +924,15 @@ async function proKeysOpen_(){
   async function load(){
     var r = await proKeyCall_(gs, 'aiKeyList', {}, fetch);
     body.innerHTML = (r && r.ok && r.providers) ? proKeysHtml_(r.providers) : '<div style="color:#b91c1c">'+proEsc_((r && r.error) || 'Không tải được danh sách.')+'</div>';
+    if (r && r.ok && r.providers && typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {   // khung cài đặt team: chỉ Admin
+      var ord = '';
+      try { var sr = await fetch(gs + (gs.indexOf('?') < 0 ? '?' : '&') + 'action=getSettings&keys=aiProviderOrder', { redirect:'follow' }); var sd = await sr.json(); ord = String((sd && sd.values && sd.values.aiProviderOrder) || ''); } catch(eO){}
+      body.insertAdjacentHTML('beforeend', proAdmHtml_(r.providers, ord));
+    }
   }
   ov.addEventListener('click', async function(e){
     if (e.target === ov) { ov.remove(); return; }
+    var ab = e.target.closest && e.target.closest('[data-adm]'); if (ab){ var ar = ov.querySelector('#pro-adm'); if (ar) proAdmClick_(gs, ar, ab, fetch); return; }
     var b = e.target.closest && e.target.closest('[data-keyact]'); if (!b) return;
     var act = b.getAttribute('data-keyact'); if (act === 'close') { ov.remove(); return; }
     var row = b.closest('.pro-key-row'); if (!row) return;
@@ -878,4 +950,4 @@ async function proKeysOpen_(){
   load();
 }
 try { proCatFill_(); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', function(){ try { proCatFill_(); } catch (e) {} }); } catch (e) {}
-if (typeof module!=='undefined') module.exports = { proComboImages_, proImgsHtml_, proRuleUnderstands_, proLooksLikeProduct_, proIntent_, proRuleCustomer_, proRuleSales_, proRuleAnswer_, proNorm_, proTabsAdd_, proTabsRemove_, proScrub_, proClip_, proCustomerContext_, proSalesContext_, proAskPrompt_, proAskRequest_, proAnswerHtml_, proPriceIntent_, proPriceRequest_, proPriceFormat_, proComboText_, proDockClamp_, proPriceItemRequest_, proPriceMoney_, proPriceNext_, proPriceInfoText_, proPricePriceText_, proSalesBLoad_, proSalesBBuild_, proSalesBContext_, proSalesBIntent_, proRuleSalesB_, proRuleSalesBAnswer_, proRichHtml_, proRichSalesB_, proLeadsIntent_, proLeadsAnswer_ };
+if (typeof module!=='undefined') module.exports = { proAdmRows_, proAdmCollect_, proAdmHtml_, proAdmSave_, proAdmClick_, proComboImages_, proImgsHtml_, proRuleUnderstands_, proLooksLikeProduct_, proIntent_, proRuleCustomer_, proRuleSales_, proRuleAnswer_, proNorm_, proTabsAdd_, proTabsRemove_, proScrub_, proClip_, proCustomerContext_, proSalesContext_, proAskPrompt_, proAskRequest_, proAnswerHtml_, proPriceIntent_, proPriceRequest_, proPriceFormat_, proComboText_, proDockClamp_, proPriceItemRequest_, proPriceMoney_, proPriceNext_, proPriceInfoText_, proPricePriceText_, proSalesBLoad_, proSalesBBuild_, proSalesBContext_, proSalesBIntent_, proRuleSalesB_, proRuleSalesBAnswer_, proRichHtml_, proRichSalesB_, proLeadsIntent_, proLeadsAnswer_ };

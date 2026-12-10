@@ -63,6 +63,7 @@ let L = e.post('aiKeyList_', { token: 'TOK-LAN' });
 const g = L.providers.find(p => p.id === 'groq');
 ok(L.ok && g.personal && g.team && g.personalMasked && JSON.stringify(L).indexOf('PERSONALSECRET9999') < 0 && JSON.stringify(L).indexOf('TEAMGROQ-1234567890') < 0, 'liet ke: bao co key ca nhan/team, chi hien da che, khong lo key nao');
 ok(L.providers.every(p => typeof p.free === 'boolean' && p.keyUrl), 'liet ke co nhan free + link lay key');
+ok(L.providers.every(p => p.defaultModel && p.model), 'liet ke co model hien tai + model mac dinh (UI admin biet khi nao model dang tuy chinh)');
 L = e.post('aiKeyList_', { token: 'TOK-MAI' });
 ok(!L.providers.find(p => p.id === 'groq').personal, 'nguoi khac khong thay key ca nhan cua Lan');
 let t = e.post('aiKeyTest_', { token: 'TOK-LAN', provider: 'groq' });
