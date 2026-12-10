@@ -1,3 +1,7 @@
+## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: THÔNG BÁO LỖI MẠNG CỦA ĐỒNG BỘ CRM DỄ HIỂU) — ĐANG LÀM, từng bước 1 file, push main
+- ✅ Bước 1: Sync.kt `Crm.pull` — mất mạng (UnknownHost/Connect) → "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"; quá hạn (SocketTimeout) → "Mạng chậm nên chưa tải xong — thử lại…"; lỗi khác giữ như cũ. NGUYÊN NHÂN GỐC: trước đây hiện nguyên văn tiếng Anh ("Unable to resolve host…") nên người dùng không biết phải làm gì.
+- ⏭ Bước 2: versionCode 39 / 1.38. CHƯA biên dịch (không có Android SDK). Còn lại (chưa làm): đổi tên app "Duyên CRM"; hướng dẫn đăng nhập tab CRM; nút nổi tự ẩn khi bàn phím đóng.
+
 ## 2026-12-10 (phiên Claude — XÁC NHẬN DEPLOY PANCAKE AI BƯỚC 2; KHÔNG ĐỔI CODE)
 - Kiểm bằng GitHub API (có xác thực): `origin/main` = ddd97b04 chứa S2.1 (`extra`, upload mở rộng), S2.2 (cửa sổ + đính kèm), S2.3/S2.4 (`templateFile_`, chèn mẫu) — workflow **Deploy GAS to Apps Script** (ddd97b04, 11:57 UTC) và **Deploy web** (ddd97b04) đều `success` → GAS có `extra` + `templateFile` ĐÃ LÊN. Deploy Worker/Supabase không liên quan (không đổi).
 - Việc còn lại ở phía Duyên (chưa ai thử trên Pancake thật): reload extension Pancake AI (2026.12.10.2) → tạo mẫu có ảnh/audio/{tên khách} → "➡ Chèn cả câu" ở 1 chat → báo kết quả (ảnh dán có hiện? audio/PDF có được nhận? biến đúng?). Bấm "🎁 Tạo mẫu: Thưởng nguồn CSKH Duyên" ở CRM web (Cài đặt → Chương trình thưởng) và tích "Sale Thử việc" cho 6 CT Tỳ Hưu/Tourmaline cao cấp (mục 2026-12-02). Quyết định treo: đồng bộ "1 bill 1 CT" sang `buildCsStats_`.

@@ -156,7 +156,12 @@ object Crm {
                 (if (Store.orphaned > 0) " ℹ ${Store.orphaned} mục bạn đã cá nhân hoá không còn trên CRM → đã GIỮ thành mục riêng (thư mục Chung)" else "") +
                 (if (n > 0 && mineN == 0) " ⚠ Chưa thấy mục RIÊNG của \"${name(c)}\": nếu bạn đã lưu mục riêng trên CRM thì Tên CS (☁ CRM) chưa giống tên tài khoản CRM" else "")
         } catch (e: Exception) {
-            "Lỗi cập nhật CRM: ${e.message}"
+            // Lỗi mạng hiện nguyên văn tiếng Anh ("Unable to resolve host…") người dùng không hiểu → nói rõ việc cần làm.
+            when (e) {
+                is java.net.UnknownHostException, is java.net.ConnectException -> "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"
+                is java.net.SocketTimeoutException -> "Mạng chậm nên chưa tải xong — thử lại ở ⋮ › Cập nhật từ CRM"
+                else -> "Lỗi cập nhật CRM: ${e.message}"
+            }
         } finally { busy.set(false) }
     }
 }
