@@ -8,7 +8,7 @@ function mk(quick, teams){
   const ctx={esc:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;'),fmt:n=>String(n),_srMoney:n=>n+'đ',teams,_srState:{bTeamQuick:quick},
     _srChartSvg:(rows,a,b,c,d,e,o)=>'<PIE compact='+!!(o&&o.compact)+' strip='+(e||'none')+'>',_srCloseRateBarHtml_:()=>'<BARS>'};
   vm.createContext(ctx);
-  vm.runInContext(defs+['_srTeamFold_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'].map(grab).join('\n'),ctx);
+  vm.runInContext(defs+['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'].map(grab).join('\n'),ctx);
   return ctx;
 }
 const teams=[{name:'Team KD 2',leader:'a',members:['An','Bình']},{name:'Team KD 1',leader:'c',members:['Cúc']}];
@@ -18,21 +18,21 @@ const d={saleCloseRate:close,saleCloseRateFrom:'2026-12-01'};
 let h=mk(true,teams)._srTeamViewHtml_(d,sale);
 t((h.match(/class="sr-teamquick-row"/g)||[]).length===2,'2 thẻ team');
 t((h.match(/class="sr-teamquick-cols"/g)||[]).length===2,'mỗi thẻ có 1 lưới 2 cột');
-t((h.match(/Team KD 2/g)||[]).length===1 && (h.match(/Team KD 1/g)||[]).length===1,'tên team CHỈ hiện 1 lần (thanh tiêu đề chung), không lặp ở 2 cột');
+t((h.match(/Phòng KD 2/g)||[]).length===1 && (h.match(/Phòng KD 1/g)||[]).length===1,'tên team CHỈ hiện 1 lần (thanh tiêu đề chung), không lặp ở 2 cột');
 t((h.match(/<PIE compact=true strip=none>/g)||[]).length===2 && (h.match(/<BARS>/g)||[]).length===2,'mỗi team 1 biểu đồ tròn compact + 1 biểu đồ cột');
 t(h.includes('Doanh thu theo người')&&h.includes('Tỷ lệ chốt theo người'),'có nhãn 2 cột');
-t(/Cả team: <b[^>]*>3\.?3?%?/.test(h)||h.includes('Cả team:'),'ô Cả team nằm ở thanh tiêu đề');
-t(h.indexOf('Cả team:')<h.indexOf('sr-teamquick-cols'),'thanh tiêu đề (chỉ số + Cả team) nằm TRÊN 2 cột');
+t(/Cả phòng: <b[^>]*>3\.?3?%?/.test(h)||h.includes('Cả phòng:'),'ô Cả team nằm ở thanh tiêu đề');
+t(h.indexOf('Cả phòng:')<h.indexOf('sr-teamquick-cols'),'thanh tiêu đề (chỉ số + Cả team) nằm TRÊN 2 cột');
 t(h.includes('Doanh thu: ')&&h.includes('Số đơn: ')&&h.includes('TB đơn: '),'chỉ số doanh thu/số đơn/TB đơn có mặt');
 t(h.includes('minmax(min(440px,100%),1fr)')&&h.includes('align-items:stretch'),'lưới co giãn theo màn hình (không tràn ngang ở điện thoại), 2 cột cùng chiều cao');
 t(/flex:1;display:flex;align-items:center;justify-content:center/.test(h),'biểu đồ tròn căn giữa theo cột');
 // chưa nạp Pancake: không có ô Cả team, cột phải báo thiếu
 const noRate=mk(true,teams)._srTeamViewHtml_({},sale);
-t(!noRate.includes('Cả team:')&&noRate.includes('Chưa nạp báo cáo tương tác Pancake'),'chưa nạp Pancake → báo ở cột phải, không ô Cả team');
+t(!noRate.includes('Cả phòng:')&&noRate.includes('Chưa nạp báo cáo tương tác Pancake'),'chưa nạp Pancake → báo ở cột phải, không ô Cả team');
 // team chưa tạo: thẻ báo thiếu, không lỗi
 const miss=mk(true,[teams[0]])._srTeamViewHtml_(d,sale);
-t(miss.includes('Chưa có team nào tên “Team KD 1”')&&(miss.match(/sr-teamquick-row/g)||[]).length===2,'thiếu team → thẻ báo tạo team, vẫn đủ 2 thẻ');
+t(miss.includes('Chưa có team nào tên “Phòng KD 1”')&&(miss.match(/sr-teamquick-row/g)||[]).length===2,'thiếu team → thẻ báo tạo team, vẫn đủ 2 thẻ');
 // chế độ thường (bỏ tích) giữ nguyên: 2 lưới riêng, biểu đồ tròn KHÔNG compact (có dải đơn)
 const normal=mk(false,teams)._srTeamViewHtml_(d,sale);
-t(!normal.includes('sr-teamquick-row')&&normal.includes('Tỷ lệ chốt theo team')&&(normal.match(/<PIE compact=false strip=orders>/g)||[]).length===2,'bỏ tích Xem nhanh → bố cục cũ (pie đầy đủ + mục Tỷ lệ chốt theo team)');
+t(!normal.includes('sr-teamquick-row')&&normal.includes('Tỷ lệ chốt theo phòng KD')&&(normal.match(/<PIE compact=false strip=orders>/g)||[]).length===2,'bỏ tích Xem nhanh → bố cục cũ (pie đầy đủ + mục Tỷ lệ chốt theo team)');
 console.log(ok?'OK':'FAILED');process.exit(ok?0:1);

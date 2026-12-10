@@ -1578,12 +1578,20 @@ function _srChiaQuayBarSync_(){
 }
 // ── Báo cáo B: ô "👥 Xem theo team" (Duyên 2026-12-04) — 2 biểu đồ tròn Team Thủy (Văn phòng/offline) + Team Huyền (Online) và Tỷ lệ chốt tách 2 team (chỉ số từng người + chỉ số cả team) ──
 // Team lấy từ tab "Quản lý Team" (biến global `teams`): team nào có TÊN chứa "KD 1" / "KD 2" (không phân biệt dấu/hoa thường; xem _SR_TEAMVIEW_DEFS_); Duyên tự cài thành viên. Hàm THUẦN: tools/test-b-team-view.js.
-// Duyên 2026-12-09: Phòng KD tách thành 2 team — Team KD 1 (Trưởng phòng Tâm, lead Huyền = team online cũ) và Team KD 2 (Trưởng phòng Duyên, chưa có lead).
-// Tìm team theo `key` rồi tới `alts` (đã bỏ dấu/hoa thường). KD 1 còn nhận team cũ tên có "Huyền" để báo cáo không trống khi chưa kịp đổi tên; KD 2 KHÔNG tự suy từ Team Thủy.
+// Duyên 2026-12-09 (sửa lần 2, cùng ngày): Phòng KD CHUNG (Duyên + Tâm) gồm 2 phòng nhỏ — Phòng KD 1 và Phòng KD 2 (một phòng của Duyên, một của Tâm).
+// Bố cục y như trước đây Team Thủy / Team Huyền: 1 Cả công ty → 2 Phòng KD chung → 3 Phòng KD 1 | Phòng KD 2 (2 biểu đồ tròn + tỷ lệ chốt từng người và cả phòng).
+// Ai là trưởng phòng nào KHÔNG gõ cứng ở đây: lấy từ tab Quản lý Team (leader của team) — xem _srDefSub_.
+// Tìm team theo `key` rồi tới `alts` (đã bỏ dấu/hoa thường): tên team chứa "KD 1" (vd "Phòng KD 1", "Team KD 1") là Phòng KD 1. KD 1 còn nhận team cũ tên có "Huyền" để báo cáo không trống khi chưa kịp đổi tên; KD 2 KHÔNG tự suy từ Team Thủy.
 var _SR_TEAMVIEW_DEFS_ = [
-  { key: 'kd 1', alts: ['kd1', 'kinh doanh 1', 'huyen'], label: 'Team KD 1', sub: 'Trưởng phòng Tâm · Lead Huyền (online)', color: '#9333ea' },
-  { key: 'kd 2', alts: ['kd2', 'kinh doanh 2'],          label: 'Team KD 2', sub: 'Trưởng phòng Duyên · chưa có lead',      color: '#0e7490' }
+  { key: 'kd 1', alts: ['kd1', 'kinh doanh 1', 'huyen'], label: 'Phòng KD 1', sub: '', color: '#9333ea' },
+  { key: 'kd 2', alts: ['kd2', 'kinh doanh 2'],          label: 'Phòng KD 2', sub: '', color: '#0e7490' }
 ];
+// Dòng phụ cạnh tên phòng: "Trưởng phòng <leader trong Quản lý Team>"; chưa đặt leader / chưa có team → def.sub (rỗng).
+function _srDefSub_(def, t){ var ld = t && String(t.leader || '').trim(); return ld ? 'Trưởng phòng ' + ld : String((def && def.sub) || ''); }
+function _srDefHead_(def, t, mb){
+  var sub = _srDefSub_(def, t);
+  return '<div style="font-weight:700;font-size:14px;color:' + def.color + ';margin-bottom:' + (mb == null ? 6 : mb) + 'px">' + esc(def.label) + (sub ? ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(sub) + '</span>' : '') + '</div>';
+}
 function _srTeamFold_(x){ return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, ' ').trim().toLowerCase(); }
 // key: chuỗi, hoặc 1 phần tử _SR_TEAMVIEW_DEFS_ (thử key rồi lần lượt alts — khoá nào khớp trước thắng)
 function _srTeamFind_(teamsArr, key){
@@ -1620,11 +1628,9 @@ function _srTeamViewData_(teamsArr, saleRows, closeRows){
 function _srTeamViewHtml_(d, saleRows){
   var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
   var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start';
-  var head = function(x, mb){
-    return '<div style="font-weight:700;font-size:14px;color:'+x.def.color+';margin-bottom:'+(mb == null ? 6 : mb)+'px">'+esc(x.def.label)+' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· '+esc(x.def.sub)+'</span></div>';
-  };
+  var head = function(x, mb){ return _srDefHead_(x.def, x.team, mb); };
   var miss = function(x){
-    return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Team ', ''))+'”) và thêm thành viên, báo cáo sẽ tự hiện.</div>';
+    return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Phòng ', ''))+'”, vd “'+esc(x.def.label)+'”), đặt leader và thêm thành viên, báo cáo sẽ tự hiện.</div>';
   };
   var noRateMsg = '<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div>';
   var quick = !!_srState.bTeamQuick;
@@ -1635,7 +1641,7 @@ function _srTeamViewHtml_(d, saleRows){
       '<span>Doanh thu: <b style="color:var(--green)">'+_srMoney(x.giaTri)+'</b></span><span>Số đơn: <b style="color:var(--text)">'+fmt(x.orders)+'</b></span><span>TB đơn: <b style="color:var(--text)">'+_srMoney(x.tb)+'</b></span></div>';
   };
   var pillHtml = function(x, mb){
-    return '<div style="display:inline-block;margin-bottom:'+mb+'px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả team: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
+    return '<div style="display:inline-block;margin-bottom:'+mb+'px;padding:6px 12px;border-radius:8px;border:1.5px solid '+x.def.color+';font-size:12px">Cả phòng: <b style="font-size:15px;color:'+x.def.color+'">'+x.rate+'%</b> <span style="color:var(--muted)">('+fmt(x.closed)+' đơn ÷ '+fmt(x.held)+' tương tác)</span></div>';
   };
   var pieCell = function(x){
     if (!x.team) return '<div>'+head(x)+miss(x)+'</div>';
@@ -1662,15 +1668,15 @@ function _srTeamViewHtml_(d, saleRows){
     return '<div class="sr-teamquick-row" style="'+cardStyle(x)+'">'+top+
       '<div class="sr-teamquick-cols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:8px 28px;align-items:stretch">'+left+right+'</div></div>';
   };
-  var rateSub = '(chỉ số từng người + chỉ số cả team · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')';
-  var h = '<div id="sr-teamview" class="dash-section-title" style="margin-top:18px">👥 Xem theo team <span class="sr-sub">(doanh thu từng người trong team · gồm phần chia quầy nếu đã tích)</span>'+toggle+'</div>';
+  var rateSub = '(chỉ số từng người + chỉ số cả phòng · Số đơn Base ÷ Tổng tương tác Pancake'+(d && d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '')+')';
+  var h = '<div id="sr-teamview" class="dash-section-title" style="margin-top:18px">👥 Xem theo phòng KD <span class="sr-sub">(doanh thu từng người trong phòng · gồm phần chia quầy nếu đã tích)</span>'+toggle+'</div>';
   if (quick){
     h += '<div class="sr-sub" style="margin-bottom:8px">Trái: doanh thu · Phải: tỷ lệ chốt '+rateSub+'</div>';
     h += data.map(quickRow).join('');
     return h;
   }
   h += '<div style="'+grid+'">' + data.map(pieCell).join('') + '</div>';
-  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo team <span class="sr-sub">'+rateSub+'</span></div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">🎯 Tỷ lệ chốt theo phòng KD <span class="sr-sub">'+rateSub+'</span></div>';
   h += '<div style="'+grid+'">' + data.map(rateCell).join('') + '</div>';
   return h;
 }
@@ -1695,11 +1701,11 @@ function _srKdKpiHtml_(d, dKd, kdRows){
   }
   var tb = ord ? Math.round(gt / ord) : 0;
   return '<div class="kpi-grid" style="margin-bottom:16px">' +
-    '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + fmt(ord) + '</div><div class="kpi-label"><b>Số đơn Phòng KD</b></div></div>' +
-    '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + _srMoney(gt) + '</div><div class="kpi-label"><b>Doanh thu Phòng KD</b></div></div>' +
+    '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + fmt(ord) + '</div><div class="kpi-label"><b>Số đơn Phòng KD chung</b></div></div>' +
+    '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + _srMoney(gt) + '</div><div class="kpi-label"><b>Doanh thu Phòng KD chung</b></div></div>' +
     '<div class="kpi-card"><div class="kpi-val">' + _srMoney(tb) + '</div><div class="kpi-label">Trung bình đơn</div></div>' +
     _srCloseRateKpiCard_(dKd) +
-    '<div class="kpi-card"><div class="kpi-val">' + _srMoney(cod) + '</div><div class="kpi-label">COD Phòng KD</div></div></div>';
+    '<div class="kpi-card"><div class="kpi-val">' + _srMoney(cod) + '</div><div class="kpi-label">COD Phòng KD chung</div></div></div>';
 }
 // Đổi ô "Xem nhanh": chỉ vẽ lại (không tải lại dữ liệu) rồi cuộn về đúng khối team để không bị nhảy chỗ
 function _srTeamQuickToggle_(on){
@@ -1737,15 +1743,15 @@ function _srNguonScopeTableHtml_(rows, color){
 }
 // Lớp 2 + 3 của phần 6. kdRows = dòng Theo Sale thuộc Phòng KD (cùng phạm vi bảng/KPI Phòng KD); teamsArr = danh sách team (Quản lý Team).
 function _srNguonLayersHtml_(d, kdRows, teamsArr){
-  if (!d || !d.orders || !d.orders.length) return '<div class="sr-empty sr-empty-lg">Chưa có dữ liệu đơn để tách nguồn theo Phòng KD / từng team.</div>';
+  if (!d || !d.orders || !d.orders.length) return '<div class="sr-empty sr-empty-lg">Chưa có dữ liệu đơn để tách nguồn theo Phòng KD / từng phòng.</div>';
   var kdSet = {}; (kdRows || []).forEach(function(r){ kdSet[_srTeamFold_(r.name)] = 1; });
-  var h = '<div class="dash-section-title" style="margin-top:18px">🏬 Nguồn đơn — Phòng Kinh doanh <span class="sr-sub">(chỉ phần của người thuộc phòng KD; đơn bán chung nhiều người chia theo tỷ lệ, số đơn đếm 1 lần)</span></div>';
+  var h = '<div class="dash-section-title" style="margin-top:18px">🏬 Nguồn đơn — Phòng Kinh doanh chung (Duyên + Tâm) <span class="sr-sub">(chỉ phần của người thuộc phòng KD; đơn bán chung nhiều người chia theo tỷ lệ, số đơn đếm 1 lần)</span></div>';
   h += (kdRows && kdRows.length) ? _srNguonScopeTableHtml_(_srNguonByScope_(d.orders, kdSet), '#6d28d9')
     : '<div class="sr-empty sr-empty-lg">Chưa có ai thuộc Phòng Kinh doanh trong bộ lọc này.</div>';
-  h += '<div class="dash-section-title" style="margin-top:18px">👥 Nguồn đơn — từng team nhỏ <span class="sr-sub">(cách tính như trên, theo thành viên từng team trong tab Quản lý Team)</span></div>';
+  h += '<div class="dash-section-title" style="margin-top:18px">🏢 Nguồn đơn — Phòng KD 1 · Phòng KD 2 <span class="sr-sub">(cách tính như trên, theo thành viên từng phòng trong tab Quản lý Team)</span></div>';
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start">' + _SR_TEAMVIEW_DEFS_.map(function(def){
     var t = _srTeamFind_(teamsArr, def);
-    var head = '<div style="font-weight:700;font-size:14px;color:' + def.color + ';margin-bottom:6px">' + esc(def.label) + ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(def.sub) + '</span></div>';
+    var head = _srDefHead_(def, t);
     if (!t) return '<div>' + head + '<div class="sr-empty sr-empty-lg">Chưa có team “' + esc(def.label) + '” trong tab <b>Quản lý Team</b>.</div></div>';
     return '<div>' + head + _srNguonScopeTableHtml_(_srNguonByScope_(d.orders, _srTeamNameSet_(t)), def.color) + '</div>';
   }).join('') + '</div>';
@@ -1804,7 +1810,7 @@ function _srRenderB(d){
       }
   
   }
-  html += _srSecBanner_('2','🏬 Tổng kết Phòng Kinh doanh (Duyên)','Online + Văn phòng + Thử việc · số đơn không đếm trùng đơn bán chung · Tỷ lệ chốt TB chỉ phòng KD') + _srKdKpiHtml_(d, dKd_, kdRows_);
+  html += _srSecBanner_('2','🏬 Tổng kết Phòng Kinh doanh chung (Duyên + Tâm)','gồm Phòng KD 1 + Phòng KD 2 · Online + Văn phòng + Thử việc · số đơn không đếm trùng đơn bán chung · Tỷ lệ chốt TB chỉ phòng KD') + _srKdKpiHtml_(d, dKd_, kdRows_);
   // Da bo 2 dong thong bao vang (lech so phan tu cot San pham/Ma/So luong + thong ke ghep don Pos<->Base) theo yeu cau Duyen 2026-10-05.
   // Du lieu d.mismatchRows / d.ghep van duoc backend tra ve (dung de debug), chi khong hien tren man hinh nua.
 
@@ -1838,7 +1844,7 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
-  html += _srSecBanner_('3','👥 Tổng kết Team KD 1 · Team KD 2','doanh thu + tỷ lệ chốt từng người và cả team · thành viên lấy từ tab Quản lý Team');
+  html += _srSecBanner_('3','🏢 Tổng kết Phòng KD 1 · Phòng KD 2','doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + trưởng phòng lấy từ tab Quản lý Team');
   html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // luôn hiện (Duyên 2026-12-04: Báo cáo B theo 6 phần) — 2 team nhỏ Thủy/Huyền
   if (_srIsAdmin()){
   html += _srSecBanner_('4','📣 Tổng kết theo MKT','lấy từ cột Marketer trên từng đơn');
@@ -1883,7 +1889,7 @@ function _srRenderB(d){
     html += '</tbody></table></div>';
   }
   if (_srIsAdmin()){
-  html += _srSecBanner_('6','🧾 Tổng kết theo Nguồn đơn','3 lớp: cả công ty · riêng Phòng KD · từng team nhỏ');
+  html += _srSecBanner_('6','🧾 Tổng kết theo Nguồn đơn','3 lớp: cả công ty · Phòng KD chung · Phòng KD 1 / Phòng KD 2');
       // Theo Nguồn đơn — tương đương vị trí "Theo Kênh bán" của Báo cáo A, nay đã có "Tỷ lệ chốt"
       // đi kèm nhờ trích được ID Page từ cuối chuỗi "Nguồn đơn" (khớp PancakePageMap).
       _SR_COLTH_ROWSFN_['bNguon'] = function(){ return (_srState.dataB && _srState.dataB.byNguon) || []; };

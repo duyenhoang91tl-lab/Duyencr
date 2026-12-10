@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 const src=read('js/11-fn-srload.js');
 function fnSrc(n){const i=src.indexOf('function '+n+'(');assert(i>=0,'thieu '+n);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]=='{')d++;else if(src[k]=='}'){d--;if(!d)return src.slice(i,k+1);}}}
 const defs=src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_'),src.indexOf('function _srTeamFold_'));
-const names=['_srTeamFold_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'];
+const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamViewHtml_'];
 const calls={pie:0,bar:0};
 const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',
   _srChartSvg:(rows,nk,vk,type)=>{calls.pie++;return '[PIE '+rows.map(r=>r.name).join('|')+']'},
@@ -23,7 +23,7 @@ assert.strictEqual(D[1].orders,6);assert.strictEqual(D[1].giaTri,60e6);assert.st
 assert.strictEqual(D[1].closed,4);assert.strictEqual(D[1].held,400);assert.strictEqual(D[1].rate,1);
 // Team KD 1 (D[0], tên "TEAM KD 1 online" vẫn nhận): chỉ Dung Nguyen; Huyền Nguyễn 0/0 bị bỏ khỏi biểu đồ chốt
 assert.deepStrictEqual(D[0].saleRows.map(r=>r.name),['Dung Nguyen']);assert.strictEqual(D[0].rate,8);assert.strictEqual(D[0].closeRows.length,1);
-assert.strictEqual(D.map(x=>x.def.label).join('|'),'Team KD 1|Team KD 2');
+assert.strictEqual(D.map(x=>x.def.label).join('|'),'Phòng KD 1|Phòng KD 2');
 // Duyên 2026-12-09: team CŨ tên có "Huyền" vẫn được nhận là KD 1 (chưa kịp đổi tên); "Team Thủy" KHÔNG tự thành KD 2
 const find=vm.runInContext('_srTeamFind_',ctx), defs0=vm.runInContext('_SR_TEAMVIEW_DEFS_',ctx);
 assert.strictEqual(find([{name:'Team Huyền'}],defs0[0]).name,'Team Huyền');
@@ -34,8 +34,8 @@ assert.strictEqual(find([{name:'TEAM KD2'}],defs0[1]).name,'TEAM KD2');
 const D2=vm.runInContext('_srTeamViewData_',ctx)([teams[2]],sale,close);
 assert.strictEqual(D2[0].team,null);assert.strictEqual(D2[0].saleRows.length,0);
 const H=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
-assert(H.includes('Team KD 1')&&H.includes('Team KD 2')&&!/Team Thủy|Team Huyền/.test(H));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
-assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả team: <b style="font-size:15px;color:#0e7490">1%'));
+assert(H.includes('Phòng KD 1')&&H.includes('Phòng KD 2')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Trưởng phòng Thủy Hà')&&H.includes('Trưởng phòng Huyền Nguyễn'));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
+assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả phòng: <b style="font-size:15px;color:#0e7490">1%'));
 ctx.teams=[];calls.pie=0;
 const H2=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
 assert(H2.includes('Quản lý Team')&&calls.pie===0,'chua cai team -> huong dan, khong ve');
