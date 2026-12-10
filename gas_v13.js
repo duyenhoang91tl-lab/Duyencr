@@ -14325,6 +14325,33 @@ function _crmAskPriceBlock_(q) {
 }
 
 // ─── Prompt he thong: kien thuc san pham CHI nap khi CS bat "Tra cuu san pham" ───
+// ─── AI HOC TU MAU VIET TAT (Duyen 2026-12-10: "minh co mau viet tat san roi sao khong hoc o day") ───
+// Nguon = readVietTat_ (sheet VietTat + mau tin DA DUYET) CHI muc CHUNG cua team (khong doc muc rieng cua ai). Xep hang bang chinh _faqRank_ (IDF + bigram):
+// phan "cau hoi" = viet tat + tu khoa, phan "tra loi" = noi dung mau (nhieu lua chon noi dung -> noi lai). Top 2 mau, moi mau toi da 1.400 ky tu.
+function _vtAiRows_(items) {
+  var rows = [];
+  (items || []).forEach(function (o) {
+    if (!o || o.scope === 'me' || !o.options || !o.options.length) return;
+    var a = o.options.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).join('\n---\n');
+    if (!a) return;
+    rows.push({ sp: o.nhom || '', q: [o.abbr, o.keyword].filter(Boolean).join(' '), a: a });
+  });
+  return rows;
+}
+var _vtLastStrong_ = false;
+function _vtAiBlock_(query, existingText) {
+  _vtLastStrong_ = false;
+  var rk = _faqRank_(_vtAiRows_(readVietTat_({ name: '' })), query, 3), have = String(existingText || ''), out = [];
+  rk.top.forEach(function (t) {
+    if (out.length >= 2) return;
+    if (have && have.indexOf(String(t.a).substring(0, 80)) >= 0) return;   // da co trong khoi "mau tu van da duyet" -> khong lap lai
+    var a = t.a; if (a.length > 1400) a = a.substring(0, 1400) + '...';
+    out.push((t.sp ? '[' + t.sp + '] ' : '') + 'TU KHOA: ' + t.q + '\nNOI DUNG MAU: ' + a);
+  });
+  if (!out.length) return '';
+  _vtLastStrong_ = !!rk.strong;
+  return out.join('\n\n');
+}
 // Huong dan van phong tu van chuan (Duyen 2026-12-10). Cai duoc o Settings khoa aiStyleGuide (de trong = dung mac dinh nay) — khong cung trong code de ban CRM cho team khac van doi duoc.
 var _AI_STYLE_GUIDE_DEFAULT_ = 'PHONG CACH TU VAN CHUAN CUA TEAM (hoc theo cac MAU o tren): giu dung cach xung ho va giong dieu cua mau (am ap, chan thanh, nhu nguoi lam nghe lau nam). ' +
   'Tra loi DU Y theo thu tu: (1) tran an / dong cam voi ban khoan cua khach; (2) giai thich nguyen nhan ngan gon, de hieu; (3) neu giai phap / chinh sach ho tro (bao hanh, lam moi...) CHI khi co trong MAU hoac du lieu; ' +
@@ -14360,6 +14387,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
+  // Mau VIET TAT (tra loi nhanh) cua team: AI hoc cach viet tu day (xep hang theo tu khoa + noi dung mau). Loi doc KHONG lam hong AI.
+  var vtBlock = ''; _vtLastStrong_ = false; try { vtBlock = _vtAiBlock_(userMsg, tplBlock + '\n' + faq); } catch (eVt) { vtBlock = ''; }
+  if (vtBlock) { parts.push('\n\nMAU TRA LOI NHANH (VIET TAT) CUA TEAM (khop tinh huong trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach; bien dang {ten}/{ngay} thay bang thong tin that neu biet, khong thi bo; KHONG bia gia/chinh sach ngoai mau va bang gia):\n' + vtBlock); scriptStrong = scriptStrong || _vtLastStrong_; }
   // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
   var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
   if (plibBlock) parts.push('\n\nTHONG TIN TU VAN SAN PHAM (team tu soan trong Thu vien san pham, khop san pham trong yeu cau — uu tien dung khi noi ve y nghia / diem noi bat / cach tu van / bao quan; KHONG bia them; gia chi lay theo BANG GIA; van tuan thu danh sach tu cam):\n' + plibBlock);

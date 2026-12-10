@@ -20,6 +20,11 @@
 - ⚠️ Đổi cho cả team gọi GAS 2 lần/mẫu (đề xuất + duyệt), tối đa 60 mẫu/lần. ⚠️ Chưa kiểm được workflow deploy-gas xanh (phiên này không đọc được API Actions) — Duyên xem tab Actions.
 - VIỆC KẾ TIẾP: Duyên reload extension Pancake, thử đổi tên thư mục (sale thường + admin).
 
+## 2026-12-10 (bổ sung) — AI học thêm từ MẪU VIẾT TẮT (sheet VietTat + mẫu tin đã duyệt) — XONG
+- **Duyên hỏi:** "có mẫu viết tắt sẵn rồi sao không học ở đó". **NGUYÊN NHÂN GỐC:** `_buildAISystemPrompt_` chỉ đọc sheet FAQ + vài mẫu tin duyệt khớp THEO TỪ KHOÁ sản phẩm/chủ đề (≤3 mẫu, 500 ký tự); sheet `VietTat` (nơi sale/admin thực sự lưu mẫu trả lời nhanh) chưa bao giờ được đưa cho AI.
+- [x] **ĐÃ LÀM (gas_v13.js + gas/*.gs):** `_vtAiRows_`/`_vtAiBlock_` đọc `readVietTat_({name:''})` (CHỈ mục chung; mục riêng không bao giờ vào prompt), xếp hạng bằng `_faqRank_`, top 2 mẫu ≤1.400 ký tự, bỏ mẫu trùng khối mẫu duyệt/FAQ; khớp mạnh → dùng `_aiStyleGuide_`. Lỗi đọc VietTat không làm hỏng AI. Test +9 ca trong `tools/test-faq-rank.js` (thử phá bộ lọc mục riêng → đỏ); test AI cũ vẫn xanh.
+- [ ] **VIỆC KẾ TIẾP (Duyên):** điền **từ khoá** cho mẫu viết tắt theo cách khách nói (vd "vàng phai, xỉn màu"); thử tin khách thật và gửi lại câu AI trả. Chưa đo thời gian đọc sheet VietTat+MessageTemplates mỗi lần gọi AI — nếu thấy AI chậm hơn thì báo, mình đo từng bước rồi mới cache.
+
 ## 2026-12-10 — AI học văn phong từ ~3000 kịch bản mẫu của Duyên (ví dụ "vàng bị phai") — XONG phần code, CHỜ Duyên nạp kịch bản vào sheet FAQ
 - **Yêu cầu:** Duyên có khoảng 3000 kịch bản mẫu, muốn AI trả lời câu MỚI theo đúng văn phong/độ đầy đủ của kịch bản (ví dụ trả lời khách bảo vàng bị phai: trấn an → giải thích → bảo hành làm sáng miễn phí → khẳng định uy tín 10 năm, xưng chị–em, nhiều đoạn).
 - **NGUYÊN NHÂN GỐC chưa bám được kịch bản:** `readFaqSheet_` chấm điểm bằng đếm từ kiểu chuỗi con (indexOf) trên cả câu trả lời → với 3000 dòng, từ phổ biến ("vàng", "khách") khớp gần hết nên mẫu đúng không nổi lên; chỉ lấy 4 mẫu cắt 700 ký tự; và prompt ép "1 câu ≤150 từ" nên không thể ra câu dài đầy đủ như mẫu.
