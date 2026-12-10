@@ -1,7 +1,7 @@
 ## 2026-12-10 (phiên Claude — ZALO AI: ĐỒNG BỘ VIẾT TẮT THEO PANCAKE, TỪNG BƯỚC) — ĐANG LÀM
 - NGUYÊN NHÂN GỐC `derive-zalo-viettat.js --check` lỗi: script sinh `zalo-viettat.js` bằng chuỗi thay cứng, bản Pancake đổi (STALE_MS 5p→1p, thêm vtSaleMap, vtKey…) nên không khớp mỏ neo → Zalo AI bị bỏ lại bản cũ (không có bảng `\`, không có màn "Chọn nhiều + ảnh", không có lọc mã/sale).
 - ✅ BƯỚC 1: sửa mỏ neo trong tools/derive-zalo-viettat.js (STALE_MS, vtSaleMap, refresh có saleMap + `!enabled`), chặn sửa mẫu / đổi tên thư mục ở Zalo (Zalo không có background → toast chỉ dẫn làm ở CRM). Đã sinh lại extension-zalo/zalo-viettat.js (713 dòng) + tools/test-viettat-zalo.js; `--check` khớp; test-viettat-zalo + test-viettat-ext xanh. Zalo manifest 2026.12.10.3.
-- ⏳ BƯỚC 2: zalo-options.html/js: ô "Phím gọi viết tắt" (Zalo giờ có bảng `\` nên cần đặt phím riêng từng máy, không cho `/`). ⏳ BƯỚC 3: hỏi Duyên có cần lọc mã/sale ở Zalo không (đã có sẵn từ bản Pancake).
+- ✅ BƯỚC 2 XONG: zalo-options.html/js có ô "Phím gọi viết tắt" + nút Về mặc định (cùng khoá `vtKey`, cùng luật: 1–2 ký tự, không chữ/số/khoảng trắng, không `/`); test tools/test-pancake-options-key.js chạy cho cả `zalo` (phá thử → bắt). Zalo manifest 2026.12.10.4. ⏳ BƯỚC 3: hỏi Duyên có cần lọc mã/sale ở Zalo không (đã có sẵn từ bản Pancake).
 - ⚠ Chưa thử trên Zalo Web thật. VIỆC KẾ TIẾP Duyên: reload extension Zalo AI → gõ `\viết-tắt` trong ô chat Zalo xem bảng hiện chưa.
 
 ## 2026-12-10 (phiên Claude — ANDROID: TÊN SALE THEO CRM + MÃ BH) — BƯỚC 7, XONG: CI nhánh wip biên dịch XANH (sha d820dad5) → đã merge vào main
