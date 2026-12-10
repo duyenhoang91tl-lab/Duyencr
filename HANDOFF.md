@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — ZALO AI: ĐỒNG BỘ VIẾT TẮT THEO PANCAKE, TỪNG BƯỚC) — ĐANG LÀM
+- NGUYÊN NHÂN GỐC `derive-zalo-viettat.js --check` lỗi: script sinh `zalo-viettat.js` bằng chuỗi thay cứng, bản Pancake đổi (STALE_MS 5p→1p, thêm vtSaleMap, vtKey…) nên không khớp mỏ neo → Zalo AI bị bỏ lại bản cũ (không có bảng `\`, không có màn "Chọn nhiều + ảnh", không có lọc mã/sale).
+- ✅ BƯỚC 1: sửa mỏ neo trong tools/derive-zalo-viettat.js (STALE_MS, vtSaleMap, refresh có saleMap + `!enabled`), chặn sửa mẫu / đổi tên thư mục ở Zalo (Zalo không có background → toast chỉ dẫn làm ở CRM). Đã sinh lại extension-zalo/zalo-viettat.js (713 dòng) + tools/test-viettat-zalo.js; `--check` khớp; test-viettat-zalo + test-viettat-ext xanh. Zalo manifest 2026.12.10.3.
+- ⏳ BƯỚC 2: zalo-options.html/js: ô "Phím gọi viết tắt" (Zalo giờ có bảng `\` nên cần đặt phím riêng từng máy, không cho `/`). ⏳ BƯỚC 3: hỏi Duyên có cần lọc mã/sale ở Zalo không (đã có sẵn từ bản Pancake).
+- ⚠ Chưa thử trên Zalo Web thật. VIỆC KẾ TIẾP Duyên: reload extension Zalo AI → gõ `\viết-tắt` trong ô chat Zalo xem bảng hiện chưa.
+
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: THÔNG BÁO LỖI MẠNG CỦA ĐỒNG BỘ CRM DỄ HIỂU) — ĐANG LÀM, từng bước 1 file, push main
 - ✅ Bước 1: Sync.kt `Crm.pull` — mất mạng (UnknownHost/Connect) → "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"; quá hạn (SocketTimeout) → "Mạng chậm nên chưa tải xong — thử lại…"; lỗi khác giữ như cũ. NGUYÊN NHÂN GỐC: trước đây hiện nguyên văn tiếng Anh ("Unable to resolve host…") nên người dùng không biết phải làm gì.
 - ✅ Bước 2: versionCode 39 / 1.38. 🏁 XONG (code). CHƯA biên dịch (không có Android SDK). Còn lại (chưa làm): đổi tên app "Duyên CRM"; hướng dẫn đăng nhập tab CRM; nút nổi tự ẩn khi bàn phím đóng.
