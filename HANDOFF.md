@@ -1,3 +1,11 @@
+## 2026-12-10 (phiên Claude — AI KEY FREE, BƯỚC 2b: "🔑 KEY AI CỦA TÔI" TRONG TRỢ LÝ AI CỦA CRM WEB) — XONG, push main
+- DUYÊN YÊU CẦU: "làm tiếp để CRM thực sự dễ sử dụng" → làm bước kế tiếp của hàng đợi AI key free, phần dễ dùng nhất: mỗi người tự dán key, không nhờ admin sửa Settings.
+- ✅ Chỉ sửa WEB (js/38-pro-dock.js, index.html v=20261210h; GAS đã có từ 2a, KHÔNG đổi): nút 🔑 ở đầu bảng Trợ lý AI → cửa sổ "Key AI của tôi": nhà FREE xếp trước (nhà đã có key lên trước), nhãn FREE/TRẢ PHÍ, link "Lấy key ↗", trạng thái (đang dùng key của bạn …1234 / key chung của team / chưa có), ô dán key dạng password + nút Lưu / Thử / Xoá (gọi aiKeySave / aiKeyTest / aiKeyDelete). Ô nhập không bao giờ chứa key cũ.
+- NGUYÊN NHÂN GỐC (vì sao backend có key riêng mà chưa dùng được): Trợ lý AI của web gọi action `ai` KHÔNG kèm token nên backend luôn dùng key chung. Nay `proAskRequest_` gửi `token` (localStorage `ome_sess_token`); chưa đăng nhập → token rỗng → key chung như cũ.
+- 🧪 `tools/test-ai-key-ui.js` (14 ca: sắp xếp, nhãn, không lộ key, token, AUTH, backend cũ, mạng lỗi, nút 🔑). Chạy thử luồng thật trong Chromium (Playwright, fetch giả): mở → Lưu rỗng báo lỗi → Lưu → trạng thái đổi → Xoá → đóng, 0 lỗi console. test-ui-pro-dock xanh.
+- ⚠️ CÒN THIẾU: (1) extension Pancake / Zalo vẫn KHÔNG gửi token khi gọi `ai`/`priceQa` → chưa dùng key cá nhân (2c); (2) `priceQa_` gọi `callAI_` không kèm token; (3) admin chọn thứ tự nhà/model (`aiProviderOrder`) vẫn phải sửa Settings.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → mở Trợ lý AI → bấm 🔑 → dán key Groq/Gemini free → Thử. Sau đó: extension Pancake gửi token + khối Key AI trong Cài đặt extension; priceQa truyền token; Bước 3 (khối phong cách học từ mẫu + chặn từ cấm đầu ra); Bước 4 (docs).
+
 ## 2026-12-10 (phiên Claude — SỬA TEST test-closerate-kpi-card ĐỎ) — XONG
 - NGUYÊN NHÂN GỐC: không phải lỗi code. Mục 1 Báo cáo B nay gọi `_srCloseRateKpiCard_(dAll_)` (dAll_ = dữ liệu CẢ CÔNG TY khi bật chế độ "tất cả", ngược lại = d) nhưng test cũ chỉ chấp nhận `(d)`. Sửa test chấp nhận d hoặc dAll_, vẫn cấm dKd_ (chỉ phòng KD). test xanh.
 
