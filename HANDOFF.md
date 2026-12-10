@@ -1,10 +1,10 @@
-## 2026-12-08 (phiên Claude — PANCAKE AI: PHÍM GỌI VIẾT TẮT TỰ ĐẶT THEO TỪNG MÁY + BỎ PHÍM "/") — ĐANG LÀM (3 bước)
+## 2026-12-08 (phiên Claude — PANCAKE AI: PHÍM GỌI VIẾT TẮT TỰ ĐẶT THEO TỪNG MÁY + BỎ PHÍM "/") — XONG 3/3, CHỜ DUYÊN THỬ
 - YÊU CẦU DUYÊN: mỗi máy/người tự cài phím viết tắt riêng (không bắt buộc `\`); bỏ phím `/` vì trùng mẫu trả lời nhanh gốc của Pancake.
 - THIẾT KẾ: khoá `vtKey` ở chrome.storage.local (riêng từng máy, mặc định `\`). Hợp lệ = 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng và KHÔNG phải `/`; sai thì tự quay về `\`. Đổi ở Cài đặt có hiệu lực ngay (storage.onChanged), không cần tải lại trang.
 - ✅ BƯỚC 1 XONG (extension-pancake/pancake-viettat.js — bảng `\` + Tab/↑↓): đọc `vtKey` (TRIG/cleanKey), thay chỗ cứng `\`. Test +14 ca trong tools/test-viettat-ext.js (phá thử 3 lần: cứng `\`, cho phép `/`, bỏ nghe vtKey → test đều bắt).
 - ✅ BƯỚC 2 XONG: pancake-content.js module "slash" (`_slashFind_`): ĐÃ BỎ nhánh `/`, dùng cùng `vtKey` (nghe storage.onChanged). Test tools/test-pancake-slash-abbr.js đổi ca "/" thành "/ không còn gọi" + ca phím `;` và `;;` (phá thử 2 lần: thêm lại `/`, cứng `\` → đều bắt).
-- ⏳ BƯỚC 3: pancake-options.html/js: ô nhập "Phím gọi viết tắt" (lưu ngay, báo lỗi nếu gõ `/`/chữ/số); cập nhật docs/crm-kb/04-extension-pancake.md.
-- ⏭ VIỆC KẾ TIẾP: làm bước 3, rồi Duyên reload extension và thử đặt phím khác trong Cài đặt Pancake AI.
+- ✅ BƯỚC 3 XONG: pancake-options.html/js có ô "Phím gọi viết tắt" + nút "Về mặc định" (lưu ngay khi gõ, từ chối `/`/chữ/số/khoảng trắng và báo lý do). Test mới tools/test-pancake-options-key.js (cần jsdom; phá thử: bỏ chặn `/` → test bắt). Manifest Pancake AI 2026.12.10.1; docs/crm-kb/04-extension-pancake.md đã ghi.
+- ⏭ VIỆC KẾ TIẾP: Duyên reload extension Pancake AI (chrome://extensions) → Cài đặt › "Phím gọi viết tắt" đặt thử `;` → gõ `;1TCchung5` trong ô chat; gõ `/` không còn bật popup của extension (mẫu nhanh gốc Pancake chạy như bình thường). Lưu ý: phím ngắn như `.` hay `,` sẽ bật bảng mỗi khi gõ dấu đó — nên chọn ký tự ít gặp (`\` `;` `~`).
 
 ## 2026-12-10 (phiên Claude — MÃ SALE 1-6: CRM ADMIN GÁN) — BƯỚC 5 XONG = TOÀN BỘ YÊU CẦU "MẪU TRẢ LỜI NHANH" ĐÃ XONG, push main
 - ✅ CRM (index.html + js/57-viettat.js): trong tab Zalo AI › "⌨️ Viết tắt" có ô gấp "🏷 Gán mã sale 1–6 (admin)" — chỉ ADMIN (canTeam) thấy; sửa số/tên, + Thêm mã, ✕ xoá dòng, ↺ Về mặc định, Lưu → POST `setSetting` key `vtSaleMap` (token tự gắn bởi fetch wrapper; GAS chỉ cho admin ghi). Kiểm tra: số 1-2 chữ số, không trùng, đủ tên, không để trống cả bảng; lỗi server hiện nguyên văn. Bảng chỉ vẽ lại khi dữ liệu server đổi (đang gõ dở không bị xoá khi lọc danh sách). `loadVietTat` đọc `saleMap` từ action `vietTat`.
