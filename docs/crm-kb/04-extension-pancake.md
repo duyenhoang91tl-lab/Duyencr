@@ -68,3 +68,13 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 
 ### CRM → Viết tắt: kiểu hiển thị BẢNG (2026-12-08)
 - `#vt-view` (cạnh `#vt-sort`): 🗂 Thẻ theo thư mục (MẶC ĐỊNH, như cũ) / 📋 Bảng giống Pancake (`_vtTableHtml`, class `vt-tbl`/`vt-tr`, CSS id `vt-table-css`). Lưu `localStorage.vtView`. Bảng vẫn dùng chung bộ lọc (tìm kiếm, phạm vi, thư mục) và sắp xếp (theo thư mục / dùng nhiều); ≤200 dòng mỗi lượt (`vtTableMore`). Nút 📄/✏️/🗑/⌨️ giống thẻ. Test: `node tools/test-viettat-table.js`.
+
+## Nút ✏️ SỬA mẫu trả lời nhanh trong bảng `\` (2026-12-09, Duyên yêu cầu)
+- Mỗi dòng bảng `\` có nút ✏️ → hộp sửa (pancake-viettat.js: `editorUi/openEditor/saveEditor`): mỗi nội dung 1 ô chữ (giữ nguyên biến `{tên}`…); ảnh/ghi âm/từ khoá/thư mục giữ nguyên (đổi ở CRM). Không đổi gì → Lưu chỉ đóng.
+- Lưu qua background message `VIETTAT_SAVE` → `handleSaveVietTat`: mục RIÊNG của CS → `saveVietTat` (gửi kèm images/audios vì server ghi đè cột ảnh nếu thiếu); mục CHUNG hoặc mẫu tin CRM (`fromTpl`, id `tpl_…`) → `vietTatPropose` (chờ admin duyệt ở CRM); admin đã đăng nhập ở Cài đặt extension (pkApprover) → propose rồi `vietTatDecide approve` luôn = áp dụng ngay (duyệt lỗi → vẫn báo đã gửi đề xuất + lý do).
+- TỪ CẤM: server (`_vtBannedErr_` trong gas_v13.js, gắn vào `saveVietTat_` + `vietTatPropose_`) từ chối `code:'BANNED'` bằng ĐÚNG danh sách của nút 🚫 Quét từ cấm; hộp sửa giữ nguyên chữ, tô đỏ ô vi phạm, hiện từ cấm + gợi ý thay. Áp cho mọi người gọi (kể cả admin/CRM/nhập hàng loạt). Không đọc được danh sách từ cấm → cho qua (ghi log).
+- Test: tools/test-viettat-ext-edit.js (jsdom, 29 ca), tools/test-viettat-banned-gas.js (9 ca).
+
+
+## Bộ lọc bảng `\` (2026-12-09)
+Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local `vtSaleMap` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.

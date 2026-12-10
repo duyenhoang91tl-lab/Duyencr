@@ -8,7 +8,7 @@ const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pa
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
 const a = psrc.indexOf('const _fold_ ='), b = psrc.indexOf('};', psrc.indexOf('const _itemNames_ =')) + 2;
 const consts = psrc.slice(a, b);
-const help = ['_stripVNlocal_', 'ensureTplCatalog_', 'tplLines_', 'tplBlocks_', 'blocksToContent_', 'tplText_', 'openTplForm_'].map(n => fnSrc(psrc, n)).join('\n');
+const help = ['_stripVNlocal_', 'ensureTplCatalog_', 'tplLines_', 'tplBlocks_', 'blocksToContent_', 'tplText_', '_tplMeta_', 'openTplForm_'].map(n => fnSrc(psrc, n)).join('\n');
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ITEMS = [{ n: 'Nhẫn', t: 'Nhẫn Vàng 9999', m: 'Nhẫn Lộc', s: '', c: '', img: '' }, { n: 'Nhẫn', t: 'Nhẫn Bạc', m: '', s: '', c: '', img: '' },
   { n: 'Lắc', t: 'Lắc Tay Vàng', m: '', s: '', c: '', img: '' }, { n: 'Charm', t: 'Lắc Tay Vàng', m: '', s: '', c: '', img: '' }];

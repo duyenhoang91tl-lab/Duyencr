@@ -2,8 +2,8 @@
 const fs=require('fs'),vm=require('vm');let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('FAIL',t)}else console.log('ok  ',t)};
 const src=fs.readFileSync('gas_v13.js','utf8');
 function fn(name){const i=src.indexOf('function '+name+'(');if(i<0)throw new Error('thiếu '+name);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]=='{')d++;else if(src[k]=='}'){d--;if(!d)return src.slice(i,k+1)}}}
-function run(data){const cap={};const ctx={jsonOut_:x=>x,getSetting_:k=>k==='apiGroq'?'KEY':'',_buildAISystemPrompt_:(m,w)=>{cap.csArgs=[m,w];return 'CS-PROMPT'},_aiOpenAICompat_:(pv,sys,msg)=>{cap.sys=sys;cap.msg=msg;return {ok:true,text:'trả lời'}},_aiGemini_:()=>({ok:false}),Logger:{log(){}},findProductImages_:()=>[],_findProductImage_:()=>null};
- vm.createContext(ctx);vm.runInContext(fn('_crmAskSystemPrompt_')+'\n'+fn('callAI_')+';this.callAI_=callAI_;',ctx);let out;try{out=ctx.callAI_(data)}catch(e){out={threw:e.message}};return {out,cap}}
+function run(data){const cap={};const ctx={jsonOut_:x=>x,getSetting_:k=>k==='apiGroq'?'KEY':'',_buildAISystemPrompt_:(m,w)=>{cap.csArgs=[m,w];return 'CS-PROMPT'},_aiOpenAICompat_:(pv,sys,msg)=>{cap.sys=sys;cap.msg=msg;return {ok:true,text:'trả lời'}},_aiGemini_:()=>({ok:false}),_aiAnthropic_:()=>({ok:false}),_sessUser_:()=>null,Logger:{log(){}},findProductImages_:()=>[],_findProductImage_:()=>null};
+ vm.createContext(ctx);vm.runInContext(fn('_crmAskSystemPrompt_')+'\n'+fn('_aiProviderCatalog_')+'\n'+fn('_aiProviders_')+'\n'+fn('_aiUserKeyName_')+'\n'+fn('_aiKeyUser_')+'\n'+fn('callAI_')+';this.callAI_=callAI_;',ctx);let out;try{out=ctx.callAI_(data)}catch(e){out={threw:e.message}};return {out,cap}}
 let r=run({prompt:'NGỮ CẢNH: ... CÂU HỎI: x',crmAsk:true,withProducts:true});
 ok(r.out.ok&&r.out.text==='trả lời','crmAsk: trả kết quả từ provider ('+JSON.stringify(r.out).slice(0,80)+')');
 ok(r.cap.sys&&r.cap.sys.includes('trợ lý nội bộ')&&r.cap.sys.includes('không bịa')&&!r.cap.sys.includes('CS-PROMPT'),'crmAsk: dùng prompt hệ thống riêng, không dùng prompt CS');

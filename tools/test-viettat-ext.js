@@ -206,6 +206,12 @@ async function boot(opts) {
     // hang: STT, chu de co mau, anh nho +N, noi dung 1 dong
     Q.typeTA(tq, '\\'); const q = sr().querySelector('.q'), r1 = q.querySelectorAll('.r')[0];
     ok(r1.querySelector('.n').textContent === '1.', 'co cot STT "1."');
+    // chu giai ma viet tat (2026-12-09): ngay duoi dong "Mau tra loi nhanh", truoc tieu de cot, du 8 ma + y nghia
+    const kids = [...q.children].map((x) => x.className), kk = q.querySelector('.qk');
+    ok(kids.indexOf('qk') === kids.indexOf('qh') + 1 && kids.indexOf('qk') < kids.indexOf('qc'), 'chu giai nam NGAY DUOI dong Mau tra loi nhanh: ' + kids.join(','));
+    ok(kk && [...kk.querySelectorAll('b')].map((x) => x.textContent).join() === 'TC,TV,BG,XL,C,G,HD,CS', 'chu giai du 8 ma dung thu tu');
+    ok(/Tiếp cận/.test(kk.textContent) && /Giục chuyển khoản \(có STK\)/.test(kk.textContent) && /Hướng dẫn đo size/.test(kk.textContent) && /Chăm sóc sau mua/.test(kk.textContent), 'chu giai co y nghia tung ma');
+    ok(kk.querySelector('b').style.background !== '' , 'moi ma co mau rieng');
     ok(/Lắc bạc/.test(r1.querySelector('.tp').textContent) && /background:hsl/.test(r1.querySelector('.tp i').getAttribute('style')), 'chu de = thu muc cuoi, co mau');
     ok(r1.querySelector('.im b').textContent === '+2' && /IMGA00000000000000/.test(r1.querySelector('.im img').src), 'anh nho dau tien + nhan "+2"');
     ok(/\(\+1 nội dung\)/.test(r1.querySelector('.tx').textContent), 'muc 2 noi dung co ghi "(+1 noi dung)"');

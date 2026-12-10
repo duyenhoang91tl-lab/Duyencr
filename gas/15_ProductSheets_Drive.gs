@@ -422,11 +422,7 @@ function scoreTeam_(list) {
 }
 // Goi AI da nha cung cap, tra ve chuoi JSON (parse tai _taParseJson_). Gioi han token cao hon callAI_ (400) vi bang nhieu nguoi.
 function _taCallAI_(sys, userMsg) {
-  var providers = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',    model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' }
-  ];
+  var providers = _aiProviders_({ exclude: ['openrouter'] });   // bang nhieu nguoi can model manh: bo model free nho cua OpenRouter
   var errors = [], any = false;
   for (var i = 0; i < providers.length; i++) {
     var pv = providers[i]; if (!pv.key) continue; any = true;
@@ -435,7 +431,7 @@ function _taCallAI_(sys, userMsg) {
     if (r.ok && r.text) return { ok: true, text: r.text, provider: pv.name };
     errors.push(pv.name + ': ' + (r.error || 'tra loi rong'));
   }
-  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiCerebras / apiGemini).' };
+  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiOpenAI / apiGrok / apiGemini / apiAnthropic…).' };
 }
 function _taParseJson_(t) {
   var s = String(t || '').replace(/```json|```/gi, '').trim();

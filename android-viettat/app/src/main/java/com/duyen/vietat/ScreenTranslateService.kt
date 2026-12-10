@@ -54,6 +54,10 @@ import java.util.concurrent.Executors
  * TỰ DỊCH KHI CUỘN (🔄 Cuộn): mỗi khung hình lấy ~960 điểm mẫu so với khung gốc; lệch > 5% = đang cuộn → xoá bản dịch cũ ngay
  * (bản dịch dán theo toạ độ màn hình nên khi cuộn sẽ lệch), màn hình đứng yên ~0,5 s thì tự dịch lại. Những thay đổi do CHÍNH app gây ra
  * (ẩn/hiện nút, vẽ bản dịch) được bỏ qua 0,7 s ([selfChange]) để không tự kích hoạt vòng lặp.
+ *
+ * BẢN DỊCH TRƯỢT THEO TAY: đang có bản dịch mà cuộn → [ScrollTracker] dò độ dời dọc giữa 2 khung hình (≥ 66 ms/lần, bỏ qua điểm ảnh nằm dưới
+ * ô bản dịch và thanh nổi) rồi [ScreenTranslateOverlay.addOffsetY] trượt cả bản dịch theo — không xoá. Dò không chắc (null) thì quay về cách cũ:
+ * xoá bản dịch. Dừng cuộn ~0,5 s vẫn dịch lại để chuẩn vị trí và dịch phần nội dung mới lộ ra.
  */
 class ScreenTranslateService : Service() {
     companion object {
@@ -94,6 +98,10 @@ class ScreenTranslateService : Service() {
     @Volatile private var lastMoveAt = 0L
     private var lastAutoAt = 0L
     private var dirty = false
+    private var prevProf: IntArray? = null   // hồ sơ hàng của khung trước (ScrollTracker.profile) để dò độ dời
+    private var prevProfAt = 0L
+    private var lastDy = 0                    // độ dời lần dò trước → gợi ý phá thế hoà khi hình lặp
+    private var lastFollowAt = 0L             // lần cuối trượt được bản dịch theo nội dung
     private val cache = HashMap<String, String>()   // (ngôn ngữ|câu) → bản dịch; chỉ dùng trên luồng worker
     @Volatile private var latest: Bitmap? = null
     @Volatile private var lastFrameAt = 0L
@@ -294,13 +302,13 @@ class ScreenTranslateService : Service() {
     private fun setStatus(t: String) { if (statusTv?.text?.toString() != t) statusTv?.text = t }
 
     /** Đánh dấu: sắp có thay đổi màn hình do CHÍNH app gây ra (ẩn/hiện nút, vẽ/xoá bản dịch) → bỏ qua khi dò cuộn trong 0,7 s. */
-    private fun selfChange() { ignoreUntil = System.currentTimeMillis() + 700; baseSig = null }
+    private fun selfChange() { ignoreUntil = System.currentTimeMillis() + 700; baseSig = null; prevProf = null; lastDy = 0 }
 
     private fun toggleScroll() {
         scrollOn = !scrollOn
         scrollBtn?.text = scrollLabel()
         ui.removeCallbacks(ticker)
-        baseSig = null
+        baseSig = null; prevProf = null; lastDy = 0
         if (scrollOn) {
             dirty = true; lastMoveAt = 0L; lastAutoAt = 0L
             setStatus("Tự dịch khi cuộn")
@@ -337,9 +345,51 @@ class ScreenTranslateService : Service() {
         return out
     }
 
-    /** So với khung "gốc" (chụp sau lần vẽ gần nhất): lệch > 5% số điểm = đang cuộn. So với gốc (không phải khung liền trước) nên cuộn chậm cũng dồn đủ để bắt được. */
+    /** Đọc độ sáng (kênh xanh lá) của pixel trong bộ đệm khung hình, cho ScrollTracker. */
+    private fun frameOf(buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int): ScrollTracker.Frame {
+        val lim = buf.limit()
+        return ScrollTracker.Frame { x, y ->
+            val idx = y * rowStride + x * pixelStride + 1
+            if (idx in 0 until lim) buf.get(idx).toInt() and 0xFF else 0
+        }
+    }
+
+    /**
+     * Trượt bản dịch theo nội dung: dò độ dời dọc so với khung trước (tối đa ~15 lần/giây). Trả true nếu đã trượt được.
+     * Vùng che = các ô bản dịch đang vẽ + thanh nổi (chúng đứng yên hoặc di chuyển khác nội dung nên không được dùng để dò).
+     */
+    private fun followScroll(now: Long, buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int): Boolean {
+        val ov = overlay ?: return false
+        if (ov.isEmpty() || now - prevProfAt < 66) return false
+        val mask = ArrayList<IntArray>(ov.boxesOnScreen(12))
+        bar?.let { b ->
+            if (b.visibility == View.VISIBLE && b.width > 0) {
+                val l = IntArray(2); b.getLocationOnScreen(l)
+                mask.add(intArrayOf(l[0] - 12, l[1] - 12, l[0] + b.width + 12, l[1] + b.height + 12))
+            }
+        }
+        val prof = ScrollTracker.profile(frameOf(buf, rowStride, pixelStride), sw, sh, mask)
+        val prev = prevProf
+        prevProf = prof; prevProfAt = now
+        if (prev == null) return false
+        val dy = ScrollTracker.estimate(prev, prof, lastDy)
+        if (dy == null) return false
+        lastDy = dy
+        if (dy == 0) return false
+        ov.addOffsetY(dy.toFloat())
+        lastFollowAt = now; lastMoveAt = now; dirty = true
+        setStatus("Đang cuộn…")
+        return true
+    }
+
+    /**
+     * Mỗi khung hình khi 🔄 Cuộn bật: (1) thử trượt bản dịch theo nội dung [followScroll]; (2) so 960 điểm mẫu với khung "gốc" (chụp sau lần vẽ gần nhất),
+     * lệch > 5% = đang cuộn → đánh dấu cần dịch lại; nếu bản dịch KHÔNG trượt theo được (dò không chắc/đổi nội dung kiểu khác) thì xoá để khỏi lệch.
+     * So với gốc (không phải khung liền trước) nên cuộn chậm cũng dồn đủ để bắt được.
+     */
     private fun trackMotion(now: Long, buf: java.nio.ByteBuffer, rowStride: Int, pixelStride: Int) {
         if (now < ignoreUntil) return
+        followScroll(now, buf, rowStride, pixelStride)
         val sig = signature(buf, rowStride, pixelStride)
         val base = baseSig
         if (base == null) { baseSig = sig; return }
@@ -347,7 +397,8 @@ class ScreenTranslateService : Service() {
         for (i in sig.indices) if (Math.abs(sig[i] - base[i]) > 24) n++
         if (n > sig.size * 0.05f) {
             lastMoveAt = now; dirty = true
-            if (overlay?.isEmpty() == false) { overlay?.setItems(emptyList()); selfChange() }   // bản dịch cũ đã lệch → xoá ngay
+            // Đang trượt theo được (trong 0,3 s gần đây) thì giữ bản dịch; không thì bản dịch cũ đã lệch → xoá ngay.
+            if (overlay?.isEmpty() == false && now - lastFollowAt > 300) { overlay?.setItems(emptyList()); selfChange() }
             setStatus("Đang cuộn…")
         }
     }

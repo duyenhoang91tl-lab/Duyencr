@@ -1,0 +1,73 @@
+package com.duyen.vietat
+
+import java.text.Normalizer
+
+/**
+ * LỌC MẪU VIẾT TẮT bằng chip bấm nhanh + ô tìm — bản điện thoại của bảng "\" trên máy tính (extension-pancake/pancake-viettat.js, Duyên yêu cầu 09/12/2026).
+ * Thuần Kotlin (không Android) để chạy test trên JVM (test/run-snipfilter-test.sh).
+ *
+ * Ký tự tắt = [số sale][MÃ viết hoa][chữ thường…], vd 1TCchung5 = sale 1 + mã TC; 2CTeam → mã C (mã dài nhất khớp tiền tố trong dãy chữ HOA).
+ * Không theo quy ước (vd "ch") → không có mã/sale. Các điều kiện AND với nhau; tìm nội dung bỏ dấu/hoa thường, mỗi từ phải có mặt.
+ */
+object SnipFilter {
+    /** (mã, tên, màu chip) — GIỮ ĐỒNG BỘ với LEGEND của pancake-viettat.js. */
+    val LEGEND = listOf(
+        Triple("TC", "Tiếp cận", 0xFF3B6FB6.toInt()), Triple("TV", "Tư vấn", 0xFF1F9E8F.toInt()),
+        Triple("BG", "Báo giá", 0xFFF08A24.toInt()), Triple("XL", "Xử lý từ chối", 0xFFD94545.toInt()),
+        Triple("C", "Chốt", 0xFF3AA655.toInt()), Triple("G", "Giục chuyển khoản", 0xFF8E5BC2.toInt()),
+        Triple("HD", "Hướng dẫn đo size", 0xFF3F51B5.toInt()), Triple("CS", "Chăm sóc sau mua", 0xFFE0707A.toInt()),
+    )
+    /** Số đầu ký tự tắt → tên sale (mặc định như SALE_DEFAULT của máy tính; điện thoại chưa đồng bộ danh sách sale từ CRM). */
+    val SALE_DEFAULT: Map<String, String> = linkedMapOf("1" to "Ngà", "2" to "Thủy", "3" to "Phương Anh", "4" to "Thương", "5" to "Nguyệt", "6" to "Ngọc")
+
+    private val CODES = LEGEND.map { it.first }.sortedByDescending { it.length }
+    private val ABBR_RE = Regex("^(\\d+)?([A-Z]*)")
+
+    class Parsed(val sale: String, val code: String)
+    /** Một mẫu rút gọn cho việc lọc: [folder] là tên thư mục hiển thị của app (vd "CRM · Túi tiền › Cổ"), [texts] là các lựa chọn chữ (không gồm hình/ghi âm). */
+    class Row(val abbr: String, val keyword: String, val folder: String, val texts: List<String>)
+    class Query(val code: String = "", val sale: String = "", val folder: String = "", val q: String = "") {
+        val active get() = code.isNotEmpty() || sale.isNotEmpty() || folder.isNotEmpty() || q.isNotBlank()
+    }
+
+    fun parseAbbr(abbr: String): Parsed {
+        val m = ABBR_RE.find(abbr)!!
+        val run = m.groupValues[2]
+        return Parsed(m.groupValues[1], CODES.firstOrNull { run.startsWith(it) } ?: "")
+    }
+
+    fun fold(s: String): String = Normalizer.normalize(s.lowercase().replace('đ', 'd'), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    /** Tên thư mục cấp 1: "CRM · Túi tiền › Cổ" → "Túi tiền"; "CRM · Của tôi · Áo › Cổ" → "Áo"; "CRM · Chung" / "Chung" → "Chung". */
+    fun topFolder(folderName: String): String {
+        var n = folderName.trim()
+        if (n.startsWith("CRM · ")) n = n.removePrefix("CRM · ")
+        if (n.startsWith("Của tôi · ")) n = n.removePrefix("Của tôi · ") else if (n == "Của tôi") return ""
+        return n.substringBefore(" › ").trim()
+    }
+
+    /** Các thư mục cấp 1 (không trùng, xếp theo tên) để làm chip. */
+    fun folders(rows: List<Row>): List<String> = rows.map { topFolder(it.folder) }.filter { it.isNotEmpty() }.distinct().sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("vi"))) { it })
+
+    fun matches(r: Row, qr: Query): Boolean {
+        val p = parseAbbr(r.abbr)
+        if (qr.code.isNotEmpty() && p.code != qr.code) return false
+        if (qr.sale.isNotEmpty() && p.sale != qr.sale) return false
+        if (qr.folder.isNotEmpty() && topFolder(r.folder) != qr.folder) return false
+        val toks = fold(qr.q).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (toks.isNotEmpty()) {
+            val t = fold((listOf(r.abbr, r.keyword, r.folder) + r.texts).joinToString(" "))
+            if (!toks.all { t.contains(it) }) return false
+        }
+        return true
+    }
+
+    fun filter(rows: List<Row>, qr: Query): List<Row> = rows.filter { matches(it, qr) }
+
+    /** Số mẫu hiện mỗi "trang" của bảng chọn (40 mẫu đầu, bấm "Xem thêm" ra thêm 40). */
+    const val PAGE = 40
+    /** Số mẫu đang hiện khi có [total] mẫu khớp và đã mở [pages] trang (pages<1 coi như 1). */
+    fun shown(total: Int, pages: Int): Int = minOf(maxOf(total, 0), PAGE * maxOf(pages, 1))
+    /** Số mẫu còn lại chưa hiện (>0 thì hiện nút "Xem thêm"). */
+    fun remaining(total: Int, pages: Int): Int = maxOf(total, 0) - shown(total, pages)
+}

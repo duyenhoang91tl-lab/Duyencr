@@ -8,15 +8,15 @@ const line = (src, re) => { const m = re.exec(src); if (!m) throw new Error('thi
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 function build(src) {
   const consts = [line(src, /var MSG_TPL_HEADERS = \[[^\]]*\];/), line(src, /var MSG_TPL_APPROVER_ROLES_ = \[[^\]]*\];/), line(src, /var MSG_TPL_STATUS_ = \{[^}]*\};/), line(src, /var TPL_FILE_URL_RE_ = [^\n]*;/),
-    line(src, /var TPL_UPLOAD_MIME_RE_ = [^\n]*;/), line(src, /var TPL_UPLOAD_MAX_B64_ = [^\n]*;/), line(src, /var MSG_TPL_IMG_FOLDER_NAME_ = [^\n]*;/), 'var SH_MSG_TPL="MessageTemplates";'].join('\n');
-  const fns = ['_tplParseExtra_', '_tplSanitizeExtra_', '_tplRowToObj_', '_tplOwns_', '_tplCheckAbbr_', 'saveMessageTemplate_', 'uploadTemplateImage_'].map(n => fn(src, n)).join('\n');
+    line(src, /var TPL_UPLOAD_MIME_RE_ = [^\n]*;/), line(src, /var TPL_UPLOAD_MAX_B64_ = [^\n]*;/), line(src, /var MSG_TPL_IMG_FOLDER_NAME_ = [^\n]*;/), line(src, /var TPL_FILE_FETCH_MAX_ = [^\n]*;/), 'var SH_MSG_TPL="MessageTemplates";'].join('\n');
+  const fns = ['_tplParseExtra_', '_tplSanitizeExtra_', '_tplRowToObj_', '_tplOwns_', '_tplCheckAbbr_', 'saveMessageTemplate_', 'uploadTemplateImage_', 'templateFile_'].map(n => fn(src, n)).join('\n');
   const rows = [];
   const sheet = { getDataRange: () => ({ getValues: () => [vm.runInContext('MSG_TPL_HEADERS', ctx)].concat(rows.map(r => r.slice())) }),
     getRange: (r, c, n, w) => ({ setValue: (v) => { rows[r - 2][c - 1] = v; }, setValues: (m) => { m.forEach((row, i) => row.forEach((v, j) => { rows[r - 2 + i][c - 1 + j] = v; })); } }), appendRow: (r) => rows.push(r.slice()) };
-  const drive = { folders: 0, created: [], err: null };
+  const drive = { folders: 0, created: [], err: null, files: {}, fetched: [] };
   const ctx = { JSON, Object, Array, String, Number, Date, Math, Error, isNaN, RegExp, getSheet_: () => sheet, jsonOut_: (o) => o, _tplNotifyPending_: () => 1,
-    Utilities: { base64Decode: (b) => Buffer.from(b, 'base64'), newBlob: (bytes, mime, name) => ({ bytes, mime, name }) },
-    DriveApp: { Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }, getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (b) => { if (drive.err) throw new Error(drive.err); drive.created.push(b); return { getId: () => 'FILEID' + String(drive.created.length).padStart(12, '0'), setSharing: () => 1 }; } }) }) } };
+    Utilities: { base64Decode: (b) => Buffer.from(b, 'base64'), base64Encode: (b) => Buffer.from(b).toString('base64'), newBlob: (bytes, mime, name) => ({ bytes, mime, name }) },
+    DriveApp: { getFileById: (id) => { drive.fetched.push(id); if (drive.err) throw new Error(drive.err); const f = drive.files[id] || { size: 5, mime: 'image/jpeg', name: 'x.jpg' }; return { getSize: () => f.size, getName: () => f.name, getBlob: () => ({ getBytes: () => Buffer.from('hello'), getContentType: () => f.mime }) }; }, Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }, getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (b) => { if (drive.err) throw new Error(drive.err); drive.created.push(b); return { getId: () => 'FILEID' + String(drive.created.length).padStart(12, '0'), setSharing: () => 1 }; } }) }) } };
   vm.createContext(ctx); vm.runInContext(consts + '\n' + fns, ctx);
   return { ctx, rows, drive };
 }
@@ -76,6 +76,19 @@ function suite(src) {
   u = up(b, 'x.svg', 'image/svg+xml'); ok(!u.ok, 'svg (co the chua script) bi tu choi');
   u = up(b, 'a.jpg', 'image/jpeg', { role: 'anon' }); ok(!u.ok && /dang nhap/.test(u.error), 'an danh bi chan');
   u = up('A'.repeat(12000001), 'big.jpg', 'image/jpeg'); ok(!u.ok && /qua lon/.test(u.error), 'tep qua lon bi tu choi');
+  // --- templateFile_: chi phuc vu tep nam trong extra cua mau (khong bi tu choi)
+  const idImg = 'IMG' + String(77).padStart(12, '0'), idAud = 'AUD' + String(78).padStart(12, '0'), idRej = 'REJ' + String(79).padStart(12, '0'), idNo = 'NOP' + String(80).padStart(12, '0');
+  rows.length = 0; drive.fetched.length = 0;
+  save({ title: 'Co tep', content: 'a\nb', extra: { blocks: [{ i: [U(idImg)] }, { f: [{ n: 'v.aac', u: U(idAud, 'download'), m: 'audio/aac' }] }] } });
+  save({ title: 'Mau bi tu choi', content: 'x', extra: { blocks: [{ i: [U(idRej)] }] } }); rows[rows.length - 1][vm.runInContext('MSG_TPL_HEADERS.indexOf("status")', ctx)] = 'rejected';
+  const tf = (id) => ctx.templateFile_(id);
+  let r2 = tf(idImg); ok(r2.ok && r2.base64 === Buffer.from('hello').toString('base64') && r2.mimeType === 'image/jpeg' && r2.name === 'x.jpg', 'templateFile_: anh nam trong extra -> tra base64 + mime + ten');
+  drive.files[idAud] = { size: 9, mime: 'audio/aac', name: 'v.aac' }; r2 = tf(idAud); ok(r2.ok && r2.mimeType === 'audio/aac' && r2.name === 'v.aac', 'templateFile_: tep trong danh sach f (audio) cung duoc phep');
+  drive.fetched.length = 0; r2 = tf(idNo); ok(!r2.ok && r2.code === 'FORBIDDEN' && !drive.fetched.length, 'templateFile_: ID khong thuoc mau nao -> FORBIDDEN, KHONG cham Drive');
+  drive.fetched.length = 0; r2 = tf(idRej); ok(!r2.ok && r2.code === 'FORBIDDEN' && !drive.fetched.length, 'templateFile_: tep cua mau bi tu choi -> FORBIDDEN');
+  ok(!tf('abc').ok && !tf('').ok && !tf("x'; DROP").ok, 'templateFile_: ID sai dinh dang bi tu choi');
+  drive.files[idImg] = { size: 9 * 1024 * 1024 + 1, mime: 'image/jpeg', name: 'big.jpg' }; r2 = tf(idImg); ok(!r2.ok && /qua lon/.test(r2.error), 'templateFile_: tep > ~9MB bi tu choi'); delete drive.files[idImg];
+  drive.err = 'Quota exceeded'; r2 = tf(idImg); ok(!r2.ok && /Quota/.test(r2.error), 'templateFile_: loi Drive tra loi gon'); drive.err = null;
   drive.err = 'Quota exceeded'; u = up(b, 'a.jpg', 'image/jpeg'); ok(!u.ok && /Quota/.test(u.error), 'loi Drive tra loi gon, khong nem ngoai le'); drive.err = null;
   u = up(b, 'a.jpg', ''); ok(u.ok, 'khong gui mime -> mac dinh image/jpeg (tuong thich CRM web cu)');
 }
@@ -86,6 +99,9 @@ const muts = [
   ['sua khong gui extra van xoa', s => s.replace("var extraSet = (data.extra !== undefined && data.extra !== null && typeof data.extra === 'object');", "var extraSet = true;")],
   ['upload nhan moi dinh dang', s => s.replace("if (!TPL_UPLOAD_MIME_RE_.test(mimeType)) return", "if (false) return")],
   ['khong suy ra images cu', s => s.replace("if (!Array.isArray(data.images)) { var legacyImgs", "if (false) { var legacyImgs")],
+  ['templateFile_ bo kiem tra thuoc mau', s => s.replace("if (!allowed) return { ok: false, error: 'Tep nay khong thuoc mau tin nao'", "if (false) return { ok: false, error: 'Tep nay khong thuoc mau tin nao'")],
+  ['templateFile_ van phuc vu mau bi tu choi', s => s.replace("if (String(vals[i][si] || '') === 'rejected') continue;", "")],
+  ['templateFile_ bo gioi han kich thuoc', s => s.replace("if (file.getSize() > TPL_FILE_FETCH_MAX_)", "if (false)")],
   ['khong chan extra qua lon', s => s.replace("if (extraJson === null) return jsonOut_({ error: 'Tep dinh kem qua nhieu", "if (false) return jsonOut_({ error: 'Tep dinh kem qua nhieu")],
 ];
 let mb = 0;
