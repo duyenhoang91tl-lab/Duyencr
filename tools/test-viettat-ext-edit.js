@@ -93,5 +93,6 @@ const bgSrc = (() => { const i = bg.indexOf('async function handleSaveVietTat');
   q = await run({ id: 'vt_me1', abbr: 'a', options: ['x'], scope: 'me' }, { by: '' }); ok(/Tên CS/.test(q.err) && q.posts.length === 0, 'background: chưa nhập Tên CS → báo, không gọi server');
   q = await run({ id: 'vt_team1', abbr: 'a', options: ['x'], scope: 'team' }, { by: '' }); ok(/Tên CS/.test(q.err), 'background: mục chung + chưa có tên + chưa đăng nhập admin → báo');
   q = await run({ id: 'vt_me1', abbr: 'a', options: ['  '], scope: 'me' }); ok(/để trống/.test(q.err) && q.posts.length === 0, 'background: nội dung rỗng → báo, không gọi server');
+  ok(/\.e \.ba\{[^}]*position:sticky;bottom:-16px/.test(code) && /\.e\{position:fixed;inset:0;z-index:2147483647/.test(code), 'hộp sửa: dải Hủy/Lưu dính đáy (mẫu nhiều Nội dung không đẩy nút Lưu khuất) + nổi trên cùng');
   console.log(bad ? '\nCÓ ' + bad + ' LỖI' : '\nALL VIETTAT EXT EDIT TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

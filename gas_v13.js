@@ -12649,11 +12649,7 @@ function scoreTeam_(list) {
 }
 // Goi AI da nha cung cap, tra ve chuoi JSON (parse tai _taParseJson_). Gioi han token cao hon callAI_ (400) vi bang nhieu nguoi.
 function _taCallAI_(sys, userMsg) {
-  var providers = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',    model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' }
-  ];
+  var providers = _aiProviders_({ exclude: ['openrouter'] });   // bang nhieu nguoi can model manh: bo model free nho cua OpenRouter
   var errors = [], any = false;
   for (var i = 0; i < providers.length; i++) {
     var pv = providers[i]; if (!pv.key) continue; any = true;
@@ -12662,7 +12658,7 @@ function _taCallAI_(sys, userMsg) {
     if (r.ok && r.text) return { ok: true, text: r.text, provider: pv.name };
     errors.push(pv.name + ': ' + (r.error || 'tra loi rong'));
   }
-  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiCerebras / apiGemini).' };
+  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiOpenAI / apiGrok / apiGemini / apiAnthropic…).' };
 }
 function _taParseJson_(t) {
   var s = String(t || '').replace(/```json|```/gi, '').trim();
@@ -14334,6 +14330,74 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   return parts.join('');
 }
 
+// ─── DANH MUC NHA CUNG CAP AI (Duyen 2026-12-09: cai API cua BEN BAT KY, chon duoc) ───
+// 1 nguon duy nhat cho callAI_, _taCallAI_, diagApiKeys. Them nha cung cap moi = them 1 dong o day
+// (type 'openai' = moi API tuong thich OpenAI chat/completions; 'gemini'; 'anthropic').
+// Key luu o sheet Settings (khoa 'api...' — tu dong bi an khoi getSetting/audit, xem _isSensitiveSettingKey_).
+// Cau hinh them (tuy chon, o Settings): aiProviderOrder = 'openai,grok,gemini' (chi dung cac nha nay, theo thu tu;
+// de trong = dung TAT CA nha co key theo thu tu mac dinh), aiModel_<id> = ten model rieng (vd aiModel_openai).
+function _aiProviderCatalog_() {
+  // free:true = co goi MIEN PHI (khong can the) — Duyen 2026-12-09 chi muon dung key free. keyUrl = noi lay key. Gioi han free doi thuong xuyen: xem trang nha cung cap.
+  return [
+    { id: 'groq',       name: 'Groq',       setting: 'apiGroq',       legacy: 'geminiKey', type: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',   model: 'openai/gpt-oss-120b', free: true, keyUrl: 'https://console.groq.com/keys' },
+    { id: 'cerebras',   name: 'Cerebras',   setting: 'apiCerebras',   type: 'openai', url: 'https://api.cerebras.ai/v1/chat/completions',       model: 'gpt-oss-120b', free: true, keyUrl: 'https://cloud.cerebras.ai' },
+    { id: 'gemini',     name: 'Gemini',     setting: 'apiGemini',     type: 'gemini', model: 'gemini-flash-latest', free: true, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openrouter', name: 'OpenRouter', setting: 'apiOpenRouter', type: 'openai', url: 'https://openrouter.ai/api/v1/chat/completions',     model: 'google/gemma-2-9b-it:free', free: true, keyUrl: 'https://openrouter.ai/keys' },
+    { id: 'mistral',    name: 'Mistral',    setting: 'apiMistral',    type: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',        model: 'mistral-small-latest', free: true, keyUrl: 'https://console.mistral.ai' },
+    { id: 'nvidia',     name: 'NVIDIA NIM', setting: 'apiNvidia',     type: 'openai', url: 'https://integrate.api.nvidia.com/v1/chat/completions', model: 'meta/llama-3.3-70b-instruct', free: true, keyUrl: 'https://build.nvidia.com' },
+    { id: 'sambanova',  name: 'SambaNova',  setting: 'apiSambaNova',  type: 'openai', url: 'https://api.sambanova.ai/v1/chat/completions',      model: 'Meta-Llama-3.3-70B-Instruct', free: true, keyUrl: 'https://cloud.sambanova.ai' },
+    { id: 'openai',     name: 'OpenAI',     setting: 'apiOpenAI',     type: 'openai', url: 'https://api.openai.com/v1/chat/completions',        model: 'gpt-4o-mini', free: false, keyUrl: 'https://platform.openai.com/api-keys' },
+    { id: 'grok',       name: 'Grok (xAI)', setting: 'apiGrok',       type: 'openai', url: 'https://api.x.ai/v1/chat/completions',              model: 'grok-3-mini', free: false, keyUrl: 'https://console.x.ai' },
+    { id: 'anthropic',  name: 'Claude',     setting: 'apiAnthropic',  type: 'anthropic', url: 'https://api.anthropic.com/v1/messages',          model: 'claude-haiku-4-5', free: false, keyUrl: 'https://console.anthropic.com' },
+    { id: 'deepseek',   name: 'DeepSeek',   setting: 'apiDeepSeek',   type: 'openai', url: 'https://api.deepseek.com/chat/completions',         model: 'deepseek-chat', free: false, keyUrl: 'https://platform.deepseek.com' }
+  ];
+}
+// Tra ve danh sach nha cung cap SAN SANG GOI (da gan key/model/fn). opts.exclude = mang id bo qua; opts.freeOnly = chi nha co goi mien phi.
+// Nha khong co key van tra ve voi key rong de caller bao "thieu o Settings: <setting>".
+function _aiProviders_(opts) {
+  opts = opts || {};
+  var ex = {}; (opts.exclude || []).forEach(function (x) { ex[String(x)] = true; });
+  var cat = _aiProviderCatalog_(), byId = {};
+  cat.forEach(function (c) { byId[c.id] = c; });
+  var order = String(getSetting_('aiProviderOrder') || '').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x && byId[x]; });
+  var seen = {}, list = [];
+  if (order.length) order.forEach(function (id) { if (!seen[id]) { seen[id] = 1; list.push(byId[id]); } });
+  else list = cat.slice();
+  var out = [];
+  list.forEach(function (c) {
+    if (ex[c.id]) return;
+    if (opts.freeOnly && !c.free) return;
+    var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url, free: !!c.free,
+      model: String(getSetting_('aiModel_' + c.id) || c.model),
+      key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
+    pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
+    out.push(pv);
+  });
+  return out;
+}
+
+// ─── Goi Claude (Anthropic Messages API) ───
+function _aiAnthropic_(prov, sys, userMsg) {
+  try {
+    var res = UrlFetchApp.fetch(prov.url, {
+      method: 'post',
+      headers: { 'x-api-key': prov.key, 'anthropic-version': '2023-06-01' },
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        model: prov.model, system: sys, max_tokens: (prov.maxTokens || 400),
+        temperature: (prov.temperature != null ? prov.temperature : 0.7),
+        messages: [ { role: 'user', content: userMsg } ]
+      }),
+      muteHttpExceptions: true
+    });
+    var code = res.getResponseCode(), txt = res.getContentText();
+    if (code !== 200) return { ok: false, error: code + ' ' + txt.substring(0, 200) };
+    var d = JSON.parse(txt), t = '';
+    (d.content || []).forEach(function (b) { if (b && b.type === 'text' && b.text) t += b.text; });
+    return { ok: true, text: t };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
 // ─── Goi provider dang OpenAI-compatible (Groq, Cerebras) ───
 function _aiOpenAICompat_(prov, sys, userMsg) {
   try {
@@ -14404,12 +14468,7 @@ function callAI_(data) {
   // Doi sang model con duoc ho tro: openai/gpt-oss-120b (Groq, model san xuat hien
   // tai) va gemini-flash-latest (alias Google tu dong tro ve ban Flash on dinh moi
   // nhat, tranh phai sua code moi khi Google lai ngung ho tro 1 phien ban cu the).
-  var providers = [
-    { name: 'Groq',       setting: 'apiGroq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions',        model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   setting: 'apiCerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',           model: 'gpt-oss-120b' },
-    { name: 'Gemini',     setting: 'apiGemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', setting: 'apiOpenRouter', key: getSetting_('apiOpenRouter'),                       fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions',         model: 'google/gemma-2-9b-it:free' }
-  ];
+  var providers = _aiProviders_();
 
   var errors = [], missing = [], anyKey = false;
   for (var i = 0; i < providers.length; i++) {
@@ -14439,7 +14498,7 @@ function callAI_(data) {
     errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
-    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (Groq/Cerebras/Gemini/OpenRouter) roi bam Luu. Thieu: ' + missing.join(', ') });
+    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (mien phi: Gemini/Groq/Cerebras/Mistral/NVIDIA/SambaNova/OpenRouter; tra phi: OpenAI/Grok/Claude/DeepSeek) roi bam Luu. Thieu: ' + missing.join(', ') });
   }
   var msg = 'Lỗi API: ' + errors.join(' · ');
   return jsonOut_({ error: msg });
@@ -14466,7 +14525,7 @@ function diagApiKeys() {
   Logger.log('Spreadsheet dang dung: ' + ss.getName() + ' (' + ss.getId() + ')');
   if (!sh) { Logger.log('!! KHONG TIM THAY sheet "' + SH_SET + '" -> moi key deu rong.'); return; }
 
-  var names = ['apiGroq', 'apiCerebras', 'apiGemini', 'apiOpenRouter'];
+  var names = _aiProviderCatalog_().map(function (c) { return c.setting; });
   var raw = sh.getDataRange().getValues();
   Logger.log('--- Gia tri THO trong sheet Settings ---');
   names.forEach(function (n) {
@@ -14479,12 +14538,7 @@ function diagApiKeys() {
   });
 
   Logger.log('--- Goi thu tung nha cung cap ---');
-  var tests = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),   fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),     fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', key: getSetting_('apiOpenRouter'), fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemma-2-9b-it:free' }
-  ];
+  var tests = _aiProviders_();
   tests.forEach(function (t) {
     if (!t.key) { Logger.log(t.name + ': CHUA CO KEY -> bo qua'); return; }
     var r = t.fn(t, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
@@ -16529,7 +16583,9 @@ function approveMessageTemplates_(ids, decision, reason, caller) {
 //  nhan vien tao muc rieng cua minh. Bien trong noi dung ({ten}, {ngay}...) do client thay khi chen. Hinh + tep ghi am: xem cot images / audios.
 // ═══════════════════════════════════════════════════════════════
 var SH_VIETTAT = 'VietTat';
-var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios'];
+// 2026-12-09 (Duyen: "sale chinh thu muc/chu de CA NHAN, admin duyet moi ap cho ca team"): cot 'baseId' = id muc CHUNG (vt_... hoac tpl_<id>) ma muc RIENG nay GHI DE.
+// Sale sua muc chung -> luu thanh ban rieng co baseId; readVietTat_ AN muc chung goc voi chinh sale do (nguoi khac van thay ban chung). Xoa ban rieng = quay ve ban chung.
+var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios', 'baseId'];
 // 2026-11-14 (Duyen: "app viet tat them duoc TEP ghi am chu khong can muc tu bam ghi am"): cot 'audios' = JSON [{id,name}] = tham chieu file Drive (giong 'images').
 // Tep ghi am tai len tu may toi da VIETTAT_AUDIO_MAX_BYTES (10MB, bang gioi han thu vien ghi am), moi muc toi da VIETTAT_MAX_AUDIOS tep.
 var VIETTAT_MAX_AUDIOS = 10, VIETTAT_AUDIO_MAX_BYTES = 10 * 1024 * 1024;
@@ -16562,10 +16618,10 @@ function _vtRowToObj_(r) {
   var owner = String(r[5] || '').trim();
   var up = r[7] instanceof Date ? r[7].getTime() : (Number(r[7]) || 0);
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
-           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up };
+           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
 }
 function readVietTat_(caller) {
-  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [];
+  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
@@ -16573,12 +16629,14 @@ function readVietTat_(caller) {
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
       if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
+      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
       out.push(o);
     }
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
   try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
 // ── MAU TIN (MessageTemplates) -> MUC VIET TAT (chi doc, khong ghi vao sheet VietTat) ──
@@ -16681,6 +16739,18 @@ function saveVietTat_(data, caller) {
   if (!options.length) return jsonOut_({ error: 'Thieu noi dung de chen.' });
   var banned = _vtBannedErr_(options); if (banned) return banned;   // dinh tu cam -> khong luu
   var nhom = _vtNhom_(data.nhom), keyword = String(data.keyword || '').trim().slice(0, 200);
+  // BAN RIENG GHI DE MUC CHUNG (2026-12-09): data.baseId = id muc chung (vt_... / tpl_<id>) -> chi cho phep khi muc goc con ton tai va la muc CHUNG; moi nguoi 1 ban rieng cho moi muc chung (da co thi cap nhat, khong nhan doi).
+  var baseId = String(data.scope || 'me') !== 'team' && !data.id ? String(data.baseId || '').trim() : '';
+  if (baseId) {
+    var isTplBase = baseId.indexOf('tpl_') === 0;
+    if (!/^(vt_[A-Za-z0-9_]+|tpl_[A-Za-z0-9_-]+)$/.test(baseId)) return jsonOut_({ error: 'Ma muc chung goc khong hop le.' });
+    var bcur = isTplBase ? _vpTargetCur_('tpl', baseId.slice(4)) : _vpTargetCur_('vt', baseId);
+    if (!bcur || (!isTplBase && bcur.owner) || (isTplBase && bcur.status !== 'approved')) return jsonOut_({ error: 'Khong tim thay muc chung goc de ghi de (co the da bi xoa tren CRM). Hay bam CRM de cap nhat roi thu lai.' });
+    var allv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
+    for (var bi = 1; bi < allv.length; bi++) {
+      if (String(allv[bi][5] || '').trim() && _vtSame_(allv[bi][5], caller.name) && String(allv[bi][10] || '').trim() === baseId) { data.id = String(allv[bi][0]); baseId = ''; break; }
+    }
+  }
   var imgs = [], cand = [];
   if (Array.isArray(data.images)) {
     var seen = {};
@@ -16694,7 +16764,8 @@ function saveVietTat_(data, caller) {
   if (cand.length > VIETTAT_MAX_IMAGES) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_IMAGES + ' anh (ban dang gui ' + cand.length + ' anh). Hay bot bot anh hoac chia sang muc / thu muc con khac.' });
   if (cand.length) {
     // Anh DA luu tren chinh muc nay thi khong kiem tra lai Drive: 50 lan DriveApp.getFileById moi lan bam Luu rat cham, ma anh do da qua kiem tra o lan luu truoc.
-    var known = _vtKnownImageIds_(data.id), kopt = _vtKnownOpts_(data.id, 8);
+    var knownSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');   // ban rieng moi: anh cua muc chung goc da duoc kiem tra truoc do
+    var known = _vtKnownImageIds_(knownSrc), kopt = _vtKnownOpts_(knownSrc, 8);
     for (var q2 = 0; q2 < cand.length; q2++) {
       var c0 = cand[q2], o0 = _vtOptNum_(c0.opt === undefined ? kopt[c0.id] : c0.opt, options.length);   // client cu khong gui opt -> giu opt dang co
       if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push(_vtWithOpt_({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }, o0)); continue; }
@@ -16714,7 +16785,8 @@ function saveVietTat_(data, caller) {
       aseen[aid] = 1; acand.push({ id: aid, name: String(au.name || '').slice(0, 120), opt: au.opt });
     }
     if (acand.length > VIETTAT_MAX_AUDIOS) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_AUDIOS + ' tep ghi am (ban dang gui ' + acand.length + ').' });
-    var aknown = acand.length ? _vtKnownIds_(data.id, 9) : {}, aopt = acand.length ? _vtKnownOpts_(data.id, 9) : {};
+    var aSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');
+    var aknown = acand.length ? _vtKnownIds_(aSrc, 9) : {}, aopt = acand.length ? _vtKnownOpts_(aSrc, 9) : {};
     for (var a2 = 0; a2 < acand.length; a2++) {
       var ac = acand[a2], ao = _vtOptNum_(ac.opt === undefined ? aopt[ac.id] : ac.opt, options.length);
       if (Object.prototype.hasOwnProperty.call(aknown, ac.id)) { auds.push(_vtWithOpt_({ id: ac.id, name: (ac.name || String(aknown[ac.id] || '')).slice(0, 120) }, ao)); continue; }
@@ -16747,8 +16819,8 @@ function saveVietTat_(data, caller) {
     return jsonOut_({ error: 'Khong tim thay muc can sua (co the da bi xoa).' });
   }
   var id = 'vt_' + now + '_' + Math.floor(Math.random() * 1000);
-  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson]);
-  return jsonOut_({ ok: true, id: id });
+  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson, baseId]);
+  return jsonOut_({ ok: true, id: id, baseId: baseId });
 }
 // ── LUOT DUNG VIET TAT (2026-11-14, Duyen: "dong bo so luot dung giua cac may") ─────────────────────────────────────────
 // Sort "Dung nhieu nhat" truoc day chi dem trong localStorage cua TUNG MAY. Nay moi nguoi co 1 dong trong sheet 'VietTatUsage' (owner, counts JSON {idMuc: soLuot}, updatedAt):
@@ -28086,7 +28158,7 @@ function crmOrderDoGet_(action, p) {
 //  Chỉ gửi được CHỮ (hình/ghi âm của mục chung giữ nguyên). Người gửi chưa đăng nhập (app) xác định bằng TÊN (by=) — vô hại vì phải qua admin duyệt; tối đa 20 đề xuất chờ/người.
 // ═══════════════════════════════════════════════════════════════
 var SH_VT_PROP = 'VietTatDeXuat';
-var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note'];
+var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note', 'nhomSet'];   // nhomSet='1': de xuat DOI THU MUC cua muc da co (nhom co the rong = ra thu muc goc)
 var VT_PROP_MAX_PENDING = 20, VT_PROP_STATUS_ = { pending: 1, approved: 1, rejected: 1 };
 function _vpTarget_(raw) {   // 'crm_tpl_12' / 'tpl_12' -> {kind:'tpl', id:'12'}; 'crm_vt_ab' / 'vt_ab' -> {kind:'vt', id:'vt_ab'}; '' -> {kind:'new'}
   var s = String(raw == null ? '' : raw).trim().replace(/^crm_/, '');
@@ -28104,7 +28176,7 @@ function _vpRead_() {
     var st = String(r[11] || 'pending').toLowerCase(); if (!VT_PROP_STATUS_[st]) st = 'pending';
     out.push({ row: i + 2, id: String(r[0]), targetId: String(r[1] || ''), kind: String(r[2] || 'new'), nhom: String(r[3] || ''), abbr: String(r[4] || ''), keyword: String(r[5] || ''), options: opts,
                proposer: String(r[7] || ''), via: String(r[8] || ''), baseUpdatedAt: String(r[9] || ''), createdAt: r[10] instanceof Date ? r[10].toISOString() : String(r[10] || ''), status: st,
-               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || '') });
+               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || ''), nhomSet: String(r[15] || '') === '1' });
   }
   return out;
 }
@@ -28115,13 +28187,13 @@ function _vpTargetCur_(kind, id) {
       var v = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues();
       for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) {
         var o = _tplRowToObj_(v[i]);
-        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || '') };
+        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || ''), nhom: _vtNhom_(VIETTAT_TPL_NHOM + (o.nhom ? '/' + o.nhom : '')), tplNhom: o.nhom };
       }
     } else if (kind === 'vt') {
       var w = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
       for (var j = 1; j < w.length; j++) if (String(w[j][0]) === String(id)) {
         var op = []; try { op = JSON.parse(String(w[j][4] || '[]')) || []; } catch (e) { op = []; }
-        return { row: j + 1, owner: String(w[j][5] || ''), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
+        return { row: j + 1, owner: String(w[j][5] || ''), nhom: _vtNhom_(w[j][1]), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
       }
     }
   } catch (e) {}
@@ -28191,11 +28263,17 @@ function vietTatPropose_(d, caller) {
     if (tg.kind !== 'new' ? (p.targetId === (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id)) : (p.kind === 'new' && p.abbr.toLowerCase() === abbr.toLowerCase())) dup = p;
   });
   if (!dup && mineCnt >= VT_PROP_MAX_PENDING) return jsonOut_({ error: 'Bạn đang có ' + mineCnt + ' đề xuất chờ duyệt (tối đa ' + VT_PROP_MAX_PENDING + '). Chờ admin duyệt bớt rồi gửi tiếp.' });
-  var nhom = tg.kind === 'new' ? _vtNhom_(d.nhom) : '', keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
+  var nhomSet = false, nhom = '';
+  if (tg.kind === 'new') nhom = _vtNhom_(d.nhom);
+  else if (d.nhom !== undefined && d.nhom !== null && _vtNhom_(d.nhom) !== cur.nhom) {   // DOI THU MUC / CHU DE cua muc da co (chi khi khac thu muc hien tai)
+    nhom = _vtNhom_(d.nhom); nhomSet = true;
+    if (tg.kind === 'tpl' && nhom !== VIETTAT_TPL_NHOM && nhom.indexOf(VIETTAT_TPL_NHOM + '/') !== 0) return jsonOut_({ error: 'Mau tin CRM chi chuyen duoc trong thu muc "' + VIETTAT_TPL_NHOM + '" — muon dua ra thu muc khac hay luu thanh ban rieng cua ban.' });
+  }
+  var keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
   var base = String(d.baseUpdatedAt || (cur && cur.updatedAt) || '');
   var sh = getSheet_(SH_VT_PROP, VT_PROP_HEADERS), id;
   var targetStored = tg.kind === 'new' ? '' : (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id);
-  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '']; };
+  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '', nhomSet ? '1' : '']; };
   if (dup) {   // gửi lại cho cùng mục: cập nhật đề xuất cũ (không nhân đôi), báo lại admin
     id = dup.id; sh.getRange(dup.row, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]); _vpNotifClear_(id);
   } else {
@@ -28203,7 +28281,19 @@ function vietTatPropose_(d, caller) {
     sh.getRange(sh.getLastRow() + 1, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]);
   }
   var notified = _vpNotifyAdmins_({ id: id, kind: tg.kind, abbr: abbr, proposer: who });
-  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped });
+  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped, nhomSet: nhomSet });
+}
+// Xoa cac ban RIENG (owner = who) dang ghi de muc chung targetId. Tra so dong da xoa.
+function _vtDropPersonalCopies_(who, targetId) {
+  var n = 0, tid = String(targetId || '').trim();
+  if (!tid || !String(who || '').trim()) return 0;
+  try {
+    var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), vals = sh.getDataRange().getValues();
+    for (var i = vals.length - 1; i >= 1; i--) {
+      if (String(vals[i][5] || '').trim() && _vtSame_(vals[i][5], who) && String(vals[i][10] || '').trim() === tid) { sh.deleteRow(i + 1); n++; }
+    }
+  } catch (e) {}
+  return n;
 }
 function _vpOwn_(who) {
   return _vpRead_().filter(function (p) { return _vtSame_(p.proposer, who); }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
@@ -28223,8 +28313,8 @@ function vietTatProposalsList_(caller) {
     var done = all.filter(function (p) { return p.status !== 'pending'; }).sort(function (a, b) { return String(b.decidedAt || b.createdAt).localeCompare(String(a.decidedAt || a.createdAt)); }).slice(0, 30);
     var items = pend.concat(done).map(function (p) {
       var tg = p.kind === 'new' ? null : _vpTargetCur_(p.kind, p.kind === 'tpl' ? String(p.targetId).replace(/^tpl_/, '') : p.targetId);
-      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
-               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt } : null, targetMissing: p.kind !== 'new' && !tg,
+      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, nhomSet: p.nhomSet, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
+               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt, nhom: tg.nhom || '' } : null, targetMissing: p.kind !== 'new' && !tg,
                conflict: !!(tg && p.baseUpdatedAt && tg.updatedAt && String(tg.updatedAt) > String(p.baseUpdatedAt)) };
     });
     return { ok: true, admin: true, pending: pend.length, items: items };
@@ -28250,6 +28340,7 @@ function vietTatDecide_(d, caller) {
       var r = _vpApply_(p, caller);
       if (r.error) return jsonOut_({ error: r.error });
       applied = r.applied;
+      if (p.kind !== 'new') _vtDropPersonalCopies_(p.proposer, p.targetId);   // ban chung da = ban cua nguoi de xuat -> xoa ban rieng ghi de (khong de 2 ban trung nhau)
     }
     var st = decision === 'approve' ? 'approved' : 'rejected';
     sh.getRange(p.row, 12, 1, 4).setValues([[st, caller.name, now.toISOString(), decision === 'reject' ? String(d.note || '').trim().slice(0, 300) : '']]);
@@ -28267,6 +28358,7 @@ function _vpApply_(p, decider) {
     sh.getRange(cur.row, 3).setValue(String(p.options[0] || ''));            // content
     sh.getRange(cur.row, 7).setValue(now);                                   // updatedAt
     if (p.abbr) sh.getRange(cur.row, 16).setValue(p.abbr);                   // abbr
+    if (p.nhomSet) sh.getRange(cur.row, 14).setValue(p.nhom === VIETTAT_TPL_NHOM ? '' : String(p.nhom).slice(VIETTAT_TPL_NHOM.length + 1));   // thu muc trong 'Mau tin/...'
     return { applied: 'tpl' };
   }
   if (p.kind === 'vt') {
@@ -28275,6 +28367,7 @@ function _vpApply_(p, decider) {
     var sv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS);
     sv.getRange(cv.row, 3, 1, 3).setValues([[p.abbr, p.keyword, JSON.stringify(p.options)]]);   // abbr, keyword, options
     sv.getRange(cv.row, 8).setValue(now.toISOString());                                          // updatedAt
+    if (p.nhomSet) sv.getRange(cv.row, 2).setValue(p.nhom);                                      // thu muc / chu de (co the rong = thu muc goc)
     return { applied: 'vt' };
   }
   // mục MỚI → tạo mục chung

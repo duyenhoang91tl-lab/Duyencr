@@ -1232,7 +1232,9 @@ function approveMessageTemplates_(ids, decision, reason, caller) {
 //  nhan vien tao muc rieng cua minh. Bien trong noi dung ({ten}, {ngay}...) do client thay khi chen. Hinh + tep ghi am: xem cot images / audios.
 // ═══════════════════════════════════════════════════════════════
 var SH_VIETTAT = 'VietTat';
-var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios'];
+// 2026-12-09 (Duyen: "sale chinh thu muc/chu de CA NHAN, admin duyet moi ap cho ca team"): cot 'baseId' = id muc CHUNG (vt_... hoac tpl_<id>) ma muc RIENG nay GHI DE.
+// Sale sua muc chung -> luu thanh ban rieng co baseId; readVietTat_ AN muc chung goc voi chinh sale do (nguoi khac van thay ban chung). Xoa ban rieng = quay ve ban chung.
+var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios', 'baseId'];
 // 2026-11-14 (Duyen: "app viet tat them duoc TEP ghi am chu khong can muc tu bam ghi am"): cot 'audios' = JSON [{id,name}] = tham chieu file Drive (giong 'images').
 // Tep ghi am tai len tu may toi da VIETTAT_AUDIO_MAX_BYTES (10MB, bang gioi han thu vien ghi am), moi muc toi da VIETTAT_MAX_AUDIOS tep.
 var VIETTAT_MAX_AUDIOS = 10, VIETTAT_AUDIO_MAX_BYTES = 10 * 1024 * 1024;
@@ -1265,10 +1267,10 @@ function _vtRowToObj_(r) {
   var owner = String(r[5] || '').trim();
   var up = r[7] instanceof Date ? r[7].getTime() : (Number(r[7]) || 0);
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
-           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up };
+           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
 }
 function readVietTat_(caller) {
-  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [];
+  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
@@ -1276,12 +1278,14 @@ function readVietTat_(caller) {
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
       if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
+      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
       out.push(o);
     }
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
   try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
 // ── MAU TIN (MessageTemplates) -> MUC VIET TAT (chi doc, khong ghi vao sheet VietTat) ──
@@ -1384,6 +1388,18 @@ function saveVietTat_(data, caller) {
   if (!options.length) return jsonOut_({ error: 'Thieu noi dung de chen.' });
   var banned = _vtBannedErr_(options); if (banned) return banned;   // dinh tu cam -> khong luu
   var nhom = _vtNhom_(data.nhom), keyword = String(data.keyword || '').trim().slice(0, 200);
+  // BAN RIENG GHI DE MUC CHUNG (2026-12-09): data.baseId = id muc chung (vt_... / tpl_<id>) -> chi cho phep khi muc goc con ton tai va la muc CHUNG; moi nguoi 1 ban rieng cho moi muc chung (da co thi cap nhat, khong nhan doi).
+  var baseId = String(data.scope || 'me') !== 'team' && !data.id ? String(data.baseId || '').trim() : '';
+  if (baseId) {
+    var isTplBase = baseId.indexOf('tpl_') === 0;
+    if (!/^(vt_[A-Za-z0-9_]+|tpl_[A-Za-z0-9_-]+)$/.test(baseId)) return jsonOut_({ error: 'Ma muc chung goc khong hop le.' });
+    var bcur = isTplBase ? _vpTargetCur_('tpl', baseId.slice(4)) : _vpTargetCur_('vt', baseId);
+    if (!bcur || (!isTplBase && bcur.owner) || (isTplBase && bcur.status !== 'approved')) return jsonOut_({ error: 'Khong tim thay muc chung goc de ghi de (co the da bi xoa tren CRM). Hay bam CRM de cap nhat roi thu lai.' });
+    var allv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
+    for (var bi = 1; bi < allv.length; bi++) {
+      if (String(allv[bi][5] || '').trim() && _vtSame_(allv[bi][5], caller.name) && String(allv[bi][10] || '').trim() === baseId) { data.id = String(allv[bi][0]); baseId = ''; break; }
+    }
+  }
   var imgs = [], cand = [];
   if (Array.isArray(data.images)) {
     var seen = {};
@@ -1397,7 +1413,8 @@ function saveVietTat_(data, caller) {
   if (cand.length > VIETTAT_MAX_IMAGES) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_IMAGES + ' anh (ban dang gui ' + cand.length + ' anh). Hay bot bot anh hoac chia sang muc / thu muc con khac.' });
   if (cand.length) {
     // Anh DA luu tren chinh muc nay thi khong kiem tra lai Drive: 50 lan DriveApp.getFileById moi lan bam Luu rat cham, ma anh do da qua kiem tra o lan luu truoc.
-    var known = _vtKnownImageIds_(data.id), kopt = _vtKnownOpts_(data.id, 8);
+    var knownSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');   // ban rieng moi: anh cua muc chung goc da duoc kiem tra truoc do
+    var known = _vtKnownImageIds_(knownSrc), kopt = _vtKnownOpts_(knownSrc, 8);
     for (var q2 = 0; q2 < cand.length; q2++) {
       var c0 = cand[q2], o0 = _vtOptNum_(c0.opt === undefined ? kopt[c0.id] : c0.opt, options.length);   // client cu khong gui opt -> giu opt dang co
       if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push(_vtWithOpt_({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }, o0)); continue; }
@@ -1417,7 +1434,8 @@ function saveVietTat_(data, caller) {
       aseen[aid] = 1; acand.push({ id: aid, name: String(au.name || '').slice(0, 120), opt: au.opt });
     }
     if (acand.length > VIETTAT_MAX_AUDIOS) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_AUDIOS + ' tep ghi am (ban dang gui ' + acand.length + ').' });
-    var aknown = acand.length ? _vtKnownIds_(data.id, 9) : {}, aopt = acand.length ? _vtKnownOpts_(data.id, 9) : {};
+    var aSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');
+    var aknown = acand.length ? _vtKnownIds_(aSrc, 9) : {}, aopt = acand.length ? _vtKnownOpts_(aSrc, 9) : {};
     for (var a2 = 0; a2 < acand.length; a2++) {
       var ac = acand[a2], ao = _vtOptNum_(ac.opt === undefined ? aopt[ac.id] : ac.opt, options.length);
       if (Object.prototype.hasOwnProperty.call(aknown, ac.id)) { auds.push(_vtWithOpt_({ id: ac.id, name: (ac.name || String(aknown[ac.id] || '')).slice(0, 120) }, ao)); continue; }
@@ -1450,8 +1468,8 @@ function saveVietTat_(data, caller) {
     return jsonOut_({ error: 'Khong tim thay muc can sua (co the da bi xoa).' });
   }
   var id = 'vt_' + now + '_' + Math.floor(Math.random() * 1000);
-  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson]);
-  return jsonOut_({ ok: true, id: id });
+  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson, baseId]);
+  return jsonOut_({ ok: true, id: id, baseId: baseId });
 }
 // ── LUOT DUNG VIET TAT (2026-11-14, Duyen: "dong bo so luot dung giua cac may") ─────────────────────────────────────────
 // Sort "Dung nhieu nhat" truoc day chi dem trong localStorage cua TUNG MAY. Nay moi nguoi co 1 dong trong sheet 'VietTatUsage' (owner, counts JSON {idMuc: soLuot}, updatedAt):

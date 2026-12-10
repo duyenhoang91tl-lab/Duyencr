@@ -48,7 +48,7 @@ r = ctx.saveVietTat_({ abbr: 'chao', options: ['Chào chị ạ'], scope: 'team'
 ok(r.ok, 'admin luu muc CHUNG kem 2 tep ghi am (bo ID trung / sai dinh dang)'); const id1 = r.id;
 let it = ctx.readVietTat_(hoa).find(s => s.id === id1);
 ok(it && it.audios.length === 2 && it.audios[0].id === A1 && it.audios[1].name === 'bao gia.mp3' && Array.isArray(it.images), 'doc lai: audios dung thu tu, images van la mang');
-ok(rows[0].length === 10 && JSON.parse(rows[0][9]).length === 2, 'sheet co cot thu 10 (audios)');
+ok(rows[0].length === 11 && JSON.parse(rows[0][9]).length === 2 && rows[0][10] === '', 'sheet co cot thu 10 (audios) + cot thu 11 baseId (rong voi muc chung/rieng thuong)');
 ok(/khong dung duoc.*am thanh/.test(ctx.saveVietTat_({ abbr: 'x1', options: ['a'], scope: 'team', audios: [{ id: IMGF, name: 'a.jpg' }] }, admin).error), 'tep anh nhet vao audios bi tu choi');
 ok(/qua lon/.test(ctx.saveVietTat_({ abbr: 'x2', options: ['a'], scope: 'team', audios: [{ id: BIG, name: 'dai.wav' }] }, admin).error), 'tep Drive > 10MB bi tu choi');
 ok(/khong dung duoc/.test(ctx.saveVietTat_({ abbr: 'x3', options: ['a'], scope: 'team', audios: [{ id: NOPE, name: 'khong co' }] }, admin).error), 'ID khong ton tai / khong doc duoc bi tu choi (chong luu ID tuy y)');

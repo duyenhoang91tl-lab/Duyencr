@@ -30,8 +30,11 @@ class ExpanderService : AccessibilityService() {
     override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis() }
 
     private var lastText = ""
+    /** Đang mở rộng bảng + gõ ô tìm (cửa sổ nhận bàn phím): bỏ qua MỌI sự kiện Trợ năng — chữ gõ ở ô tìm của chính app cũng sinh sự kiện và sẽ làm bảng tự đóng. */
+    private var searching = false
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (searching && popup != null) return
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
         val pkg = e.packageName?.toString().orEmpty()
@@ -103,11 +106,6 @@ class ExpanderService : AccessibilityService() {
         val r = Rect().also { n.getBoundsInScreen(it) }
         // Bảng chọn GỌN: cao tối đa 50% màn hình, nằm TRÊN ô gõ (không che ô gõ), tối thiểu 260dp
         val heightPx = (r.top - dp(24)).coerceIn(dp(260), (sh * 0.5f).toInt())
-        val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
-            onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
-            onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
-            onClose = { hide() })
-        val box = picker.build()
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -116,7 +114,25 @@ class ExpanderService : AccessibilityService() {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING   // bàn phím đang mở sẵn cho ô chat: không co/đẩy cửa sổ khi chuyển sang gõ ô tìm
         }
+        // MỞ RỘNG (icon 🔍): cao hơn + cho cửa sổ NHẬN bàn phím để gõ ô tìm; thu gọn → như cũ (không cướp focus của ô chat).
+        val expandedH = (r.top - dp(24)).coerceIn(dp(300), (sh * 0.7f).toInt())
+        fun focusChat() { runCatching { n.refresh(); n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) } }
+        lateinit var boxRef: View
+        val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
+            onInsert = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = false); hide() },
+            onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
+            onClose = { hide() },
+            library = Store.snippets.toList(),
+            folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
+            onExpand = { on ->
+                searching = on
+                lp.height = if (on) expandedH else heightPx
+                lp.flags = if (on) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                runCatching { wm.updateViewLayout(boxRef, lp) }
+            })
+        val box = picker.build(); boxRef = box
         wm.addView(box, lp); popup = box
     }
 
@@ -501,7 +517,7 @@ class ExpanderService : AccessibilityService() {
         if (caption != null) say("Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn")
     }
 
-    private fun hide() { popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
+    private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
     override fun onInterrupt() = hide()
     override fun onDestroy() { Diag.connectedAt = 0L; hide(); super.onDestroy() }
 }

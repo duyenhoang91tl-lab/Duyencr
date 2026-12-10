@@ -16,6 +16,9 @@
   let qbox = null, qtip = null;                  // bảng xem trước khi gõ \viết-tắt
   let pbox = null, pstate = null;               // màn chọn LỚN (chọn nhiều chữ + hình)
   let ebox = null, estate = null;               // hộp SỬA mẫu (nút ✏️ ở mỗi dòng bảng \)
+  let qflt = { code: '', sale: '', folder: '', q: '' }, qfltQ = null;   // bộ lọc bảng \ (mã viết tắt / sale / thư mục / tìm nội dung)
+  const SALE_DEFAULT = { 1: 'Ngà', 2: 'Thủy', 3: 'Phương Anh', 4: 'Thương', 5: 'Nguyệt', 6: 'Ngọc' };
+  let saleMap = Object.assign({}, SALE_DEFAULT);   // số đầu ký tự tắt → tên sale; admin gán ở CRM (storage.local vtSaleMap), chưa có thì dùng mặc định
   const imgUrl = new Map();                      // id ảnh → blob URL hiển thị trong màn chọn
   const COARSE = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (_) { return false; } })();   // màn cảm ứng (điện thoại) → mở thẳng màn chọn lớn
   const IMG_WORKERS = 4, IMG_CACHE_MAX = 60;   // 4 ảnh cùng lúc; nhớ tối đa 60 ảnh (1 mục có thể có 50)
@@ -32,7 +35,8 @@
 
   // ---------- nạp dữ liệu ----------
   async function loadLocal() {
-    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {} });
+    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null });
+    saleMap = (v.vtSaleMap && typeof v.vtSaleMap === 'object' && Object.keys(v.vtSaleMap).length) ? v.vtSaleMap : Object.assign({}, SALE_DEFAULT);
     snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn === true; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
     if (!enabled) hide();
   }
@@ -51,7 +55,7 @@
   }
   loadLocal().then(() => refresh(false));
   safe(() => chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
+    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
     if (area === 'sync' && ch.csName) refresh(true);   // đổi CS → mục riêng của người khác phải nạp lại
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
@@ -185,7 +189,7 @@
     document.documentElement.appendChild(host);
   }
   function toast(t) { ui(); tbox.textContent = t; tbox.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { tbox.style.display = 'none'; }, 2600); }
-  function hide() { state = null; pstate = null; if (box) box.style.display = 'none'; if (pbox) pbox.style.display = 'none'; if (qbox) qbox.style.display = 'none'; if (qtip) qtip.style.display = 'none'; }
+  function hide() { qflt = { code: '', sale: '', folder: '', q: '' }; qfltQ = null; state = null; pstate = null; if (box) box.style.display = 'none'; if (pbox) pbox.style.display = 'none'; if (qbox) qbox.style.display = 'none'; if (qtip) qtip.style.display = 'none'; }
 
   function show(st) {
     ui(); state = st;
@@ -216,12 +220,60 @@
   // Đổi tên/thêm mã: sửa mảng này (mã = tiền tố trong ký tự tắt, vd 1TCchung5 → TC).
   const LEGEND = [['TC', 'Tiếp cận', '#3b6fb6'], ['TV', 'Tư vấn', '#1f9e8f'], ['BG', 'Báo giá', '#f08a24'], ['XL', 'Xử lý từ chối', '#d94545'],
     ['C', 'Chốt', '#3aa655'], ['G', 'Giục chuyển khoản (có STK)', '#8e5bc2'], ['HD', 'Hướng dẫn đo size', '#3f51b5'], ['CS', 'Chăm sóc sau mua', '#e0707a']];
-  const legendHtml = () => '<div class="qk">' + LEGEND.map((k) => '<span title="' + esc(k[0] + ' — ' + k[1]) + '"><b style="background:' + k[2] + '">' + esc(k[0]) + '</b>' + esc(k[1]) + '</span>').join('') + '</div>';
+  // ---------- LỌC BẢNG (Duyên yêu cầu 2026-12-09): bấm mã (XL…) / tên sale / thư mục sản phẩm / gõ tìm nội dung ----------
+  // Ký tự tắt = [số sale][MÃ viết hoa][chữ thường…] vd 1TCchung5 = sale 1 + TC; 2CTeam → C (mã dài nhất khớp tiền tố trong dãy chữ HOA). Không theo quy ước (vd "ch") → không có mã/sale.
+  const CODES = LEGEND.map((k) => k[0]).sort((a, b) => b.length - a.length);
+  function parseAbbr(abbr) { const m = /^(\d+)?([A-Z]*)/.exec(String(abbr || '')), run = m[2] || ''; return { sale: m[1] || '', code: CODES.find((c) => run.startsWith(c)) || '' }; }
+  const topFolder = (nhom) => String(nhom || '').split('/').filter(Boolean)[0] || '';
+  const fltActive = () => !!(qflt.code || qflt.sale || qflt.folder || qflt.q.trim());
+  const snipText = (s) => fold([s.abbr, s.keyword, s.nhom].concat(s.options || []).join(' '));
+  // Đang lọc → tìm trong TOÀN kho (bỏ chữ đã gõ sau \); không lọc → giữ kết quả theo chữ gõ như cũ. Các điều kiện AND với nhau; tìm nội dung bỏ dấu/hoa thường, mỗi từ phải có mặt.
+  function filterHits(st) {
+    if (!fltActive()) return st.hits;
+    const toks = fold(qflt.q).split(/\s+/).filter(Boolean);
+    return snippets.filter((s) => {
+      const p = parseAbbr(s.abbr);
+      if (qflt.code && p.code !== qflt.code) return false;
+      if (qflt.sale && p.sale && p.sale !== qflt.sale) return false;   // 2026-12-09: chip Sale = mẫu CỦA sale đó + mẫu CHUNG cả team (ký tự tắt không có số sale đứng đầu); chỉ loại mẫu đánh số của sale KHÁC
+      if (qflt.folder) { const n = String(s.nhom || ''); if (n !== qflt.folder && !n.startsWith(qflt.folder + '/')) return false; }
+      if (toks.length) { const t = snipText(s); if (!toks.every((w) => t.includes(w))) return false; }
+      return true;
+    });
+  }
+  const chip = (f, v, inner, title) => '<span class="lg" data-f="' + f + '" data-v="' + esc(v) + '" title="' + esc(title || '') + '">' + inner + '</span>';
+  const legendHtml = () => '<div class="qk">' + LEGEND.map((k) => chip('code', k[0], '<b style="background:' + k[2] + '">' + esc(k[0]) + '</b>' + esc(k[1]), k[0] + ' — ' + k[1] + ' (bấm để lọc)')).join('') + '</div>';
+  function filterBarHtml() {
+    const ids = Object.keys(saleMap).sort((a, b) => (+a - +b) || a.localeCompare(b));
+    const folders = [...new Set(snippets.map((s) => topFolder(s.nhom)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+    return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id] + ' + mẫu chung cả team')).join('') + '</div>' +
+      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '</div>' : '') +
+      '<div class="qw"><input class="qs" type="search" placeholder="🔍 Tìm trong nội dung mẫu (vd: kim túi)" value="' + esc(qflt.q) + '" autocomplete="off" spellcheck="false"><span class="qn"></span><a data-f="clear" data-v="">✕ Bỏ lọc</a></div>';
+  }
+  function listHtml(st) {
+    const more = st.all.length - st.rows.length;
+    return st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm hoặc lọc thêm</div>' : '') : '<div class="qe">Không có viết tắt nào khớp</div>';
+  }
+  function applyFilter(st) {
+    st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX); st.idx = 0;
+    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
+    const n = qbox.querySelector('.qn'); if (n) n.textContent = fltActive() ? st.all.length + ' mẫu' : '';
+    const l = qbox.querySelector('.ql'); if (l) { l.innerHTML = listHtml(st); l.scrollTop = 0; }
+    wireThumbs(); setRow(0, false);
+  }
+  function setFlt(f, v) {
+    const st = state; if (!st || !st.table) return;
+    if (f === 'clear') { qflt = { code: '', sale: '', folder: '', q: '' }; const i = qbox.querySelector('.qs'); if (i) i.value = ''; }
+    else qflt[f] = qflt[f] === v ? '' : v;
+    qfltQ = st.q; applyFilter(st);
+  }
   function tableUi(root) {
     const css = document.createElement('style');
-    css.textContent = '.q{position:fixed;display:none;flex-direction:column;width:min(760px,96vw);max-height:min(380px,60vh);background:#fff;color:#111;border:1px solid #ccc;border-radius:12px;box-shadow:0 6px 28px #0004;font:14px system-ui;overflow:hidden}' +
+    css.textContent = '.q{position:fixed;display:none;flex-direction:column;width:min(760px,96vw);max-height:min(480px,72vh);background:#fff;color:#111;border:1px solid #ccc;border-radius:12px;box-shadow:0 6px 28px #0004;font:14px system-ui;overflow:hidden}' +
       '.q .qh{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:12px;color:#666;border-bottom:1px solid #eee}.q .qh a{color:#1a73e8;cursor:pointer}.q .qh b{color:#1a50c8;font-size:13px}' +
       '.q .qc,.q .r{display:grid;grid-template-columns:44px 150px 130px 1fr 34px;align-items:center;gap:8px;padding:0 14px}.q .qc{font-weight:700;font-size:12.5px;color:#444;padding-top:6px;padding-bottom:6px;border-bottom:1px solid #eee}' +
+      '.q .qk span.lg,.q .qf span.lg{cursor:pointer;border-radius:6px;padding:1px 4px}.q .qk span.lg:hover,.q .qf span.lg:hover{background:#e8f0fe}.q .qk span.lg.on,.q .qf span.lg.on{background:#1a73e8;color:#fff}' +
+      '.q .qf{flex:none;display:flex;align-items:center;gap:6px;padding:5px 14px;border-bottom:1px solid #eee;overflow-x:auto;white-space:nowrap;font-size:12px}.q .qf .lb{flex:none;color:#888;font-weight:700}.q .qf span.lg{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #ddd}.q .qf span.lg b{background:#e0e0e0;color:#333;border-radius:5px;padding:0 5px;font-size:11px}.q .qf span.lg.on b{background:#fff3;color:#fff}' +
+      '.q .qw{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid #eee}.q .qs{flex:1;min-width:0;font:13px system-ui;padding:6px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111;outline:none}.q .qs:focus{border-color:#1a73e8}.q .qn{flex:none;font-size:12px;color:#666}.q .qw a{flex:none;display:none;font-size:12px;color:#1a73e8;cursor:pointer}' +
       '.q .qk{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 10px;padding:7px 14px;border-bottom:1px solid #eee;background:#fafbfc}.q .qk span{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q .qk b{flex:none;min-width:24px;padding:1px 6px;border-radius:5px;color:#fff;font-size:11px;text-align:center}' +
       '@media(max-width:560px){.q .qk{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '.q .ql{overflow-y:auto;flex:1}.q .r{min-height:42px;cursor:pointer;border-bottom:1px solid #f0f0f0}.q .r.a,.q .r:hover{background:#e8f0fe}' +
@@ -231,17 +283,22 @@
       '.q .ed button{all:unset;cursor:pointer;width:28px;height:28px;line-height:28px;text-align:center;border-radius:6px;font-size:14px}.q .ed button:hover{background:#d2e3fc}' +
       '.q .qm{padding:7px 14px;font-size:12px;color:#888;text-align:center}.q .qe{padding:14px;color:#888;text-align:center}' +
       '.qt{position:fixed;display:none;width:300px;max-height:60vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px 14px;font:14px/1.45 system-ui;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 24px #0006;pointer-events:none}' +
-      '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .qk{border-color:#333;background:#2a2a2a}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
+      '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .qk{border-color:#333;background:#2a2a2a}.q .qf,.q .qw{border-color:#333}.q .qs{background:#1b1b1b;color:#eee;border-color:#555}.q .qk span.lg:hover,.q .qf span.lg:hover{background:#2b3a55}.q .qf span.lg{border-color:#444}.q .qf span.lg b{background:#444;color:#eee}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
     root.appendChild(css);
     qbox = document.createElement('div'); qbox.className = 'q'; root.appendChild(qbox);
     qtip = document.createElement('div'); qtip.className = 'qt'; root.appendChild(qtip);
     qbox.addEventListener('mousedown', (e) => {
+      if (e.target.classList && e.target.classList.contains('qs')) return;   // ô tìm nội dung: cho nhận con trỏ để gõ
       e.preventDefault();   // giữ con trỏ trong ô chat
+      const fl = e.target.closest ? e.target.closest('[data-f]') : null;
+      if (fl) { setFlt(fl.dataset.f, fl.dataset.v); return; }
       const ed = e.target.closest ? e.target.closest('[data-ed]') : null;
       if (ed) { const sn = state && state.rows && state.rows[+ed.dataset.ed]; if (sn) openEditor(sn); return; }
       const r = e.target.closest ? e.target.closest('.r') : null;
       if (r) chooseRow(+r.dataset.i); else if (e.target.id === 'pk') pick(); else if (e.target.id === 'pkm' && state && state.rows && state.rows[state.idx]) openPicker({ ...state, hits: [state.rows[state.idx]] });
     });
+    qbox.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('qs') && state && state.table) { qflt.q = e.target.value; qfltQ = state.q; applyFilter(state); } });
+    ['keydown', 'keyup', 'keypress'].forEach((t) => qbox.addEventListener(t, (e) => { if (e.target.classList && e.target.classList.contains('qs')) e.stopPropagation(); }));   // gõ trong ô tìm không lọt ra phím tắt của trang
     qbox.addEventListener('mouseover', (e) => { const r = e.target.closest ? e.target.closest('.r') : null; if (r && state && state.table && +r.dataset.i !== state.idx) setRow(+r.dataset.i, false); });
   }
   function rowHtml(s, i, name) {
@@ -265,17 +322,17 @@
   function showTable(st) {
     ui(); state = st; st.table = true; st.idx = 0;
     if (box) box.style.display = 'none'; if (pbox) pbox.style.display = 'none';
-    st.rows = st.hits.slice(0, ROWS_MAX);
-    const more = st.hits.length - st.rows.length;
+    if (qfltQ !== st.q) qflt = { code: '', sale: '', folder: '', q: '' };   // gõ chữ mới sau \ → bỏ lọc cũ, chữ gõ quyết định
+    st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX);
     const left = st.uses ? (st.name ? 'Khách: <b>' + esc(given(st.name)) + '</b> ' : 'Chưa thấy tên khách ') + '<a id="pk">✎ chọn tên</a>' : 'Gõ thêm để lọc · Tab chèn · ↑↓ · Esc';
-    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' + legendHtml() +
-      '<div class="qc"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span><span></span></div>' +
-      '<div class="ql">' + (st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm để lọc</div>' : '') : '<div class="qe">Không có viết tắt nào khớp</div>') + '</div>';
-    qbox.style.display = 'flex'; wireThumbs();
+    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' + legendHtml() + filterBarHtml() +
+      '<div class="qc"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span><span></span></div><div class="ql"></div>';
+    qbox.style.display = 'flex';
+    applyFilter(st);
     const r = st.el.getBoundingClientRect();
     qbox.style.left = Math.max(8, Math.min(r.left, innerWidth - qbox.offsetWidth - 8)) + 'px';
-    if (r.top > 260) { qbox.style.top = 'auto'; qbox.style.bottom = (innerHeight - r.top + 8) + 'px'; qbox.style.maxHeight = Math.min(380, r.top - 16) + 'px'; }
-    else { qbox.style.bottom = 'auto'; qbox.style.top = (r.bottom + 8) + 'px'; qbox.style.maxHeight = Math.min(380, innerHeight - r.bottom - 16) + 'px'; }
+    if (r.top > 260) { qbox.style.top = 'auto'; qbox.style.bottom = (innerHeight - r.top + 8) + 'px'; qbox.style.maxHeight = Math.min(480, r.top - 16) + 'px'; }
+    else { qbox.style.bottom = 'auto'; qbox.style.top = (r.bottom + 8) + 'px'; qbox.style.maxHeight = Math.min(480, innerHeight - r.bottom - 16) + 'px'; }
     setRow(0, false);
   }
   function setRow(i, scroll) {
@@ -298,10 +355,10 @@
   const isTeam = (s) => !!(s && (s.scope === 'team' || s.fromTpl));
   function editorUi(root) {
     const css = document.createElement('style');
-    css.textContent = '.e{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006}.e .ec{width:min(580px,94vw);max-height:88vh;overflow:auto;background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px #0007;font:14px system-ui;padding:16px 18px}' +
+    css.textContent = '.e{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:#0006}.e .ec{width:min(580px,94vw);max-height:88vh;overflow:auto;background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px #0007;font:14px system-ui;padding:16px 18px}' +
       '.e h3{margin:0 0 4px;font-size:16px}.e .em{font-size:12.5px;color:#555;margin-bottom:10px;line-height:1.45}.e label{display:block;font-size:12px;font-weight:700;color:#444;margin:10px 0 4px}' +
       '.e textarea{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;font:14px/1.45 system-ui;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}.e textarea.bad{border-color:#d93025;background:#fff5f4}' +
-      '.e .er{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fce8e6;color:#a50e0e;font-size:13px;line-height:1.45}.e .ba{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}' +
+      '.e .er{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fce8e6;color:#a50e0e;font-size:13px;line-height:1.45}.e .ba{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:inherit;padding:10px 0 16px;border-top:1px solid #8883}' +
       '.e button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 16px;border:1px solid #1a73e8;background:#fff;color:#1a73e8}.e button.p{background:#1a73e8;color:#fff}.e button:disabled{opacity:.55;cursor:default}' +
       '@media(prefers-color-scheme:dark){.e .ec{background:#222;color:#eee}.e .em,.e label{color:#bbb}.e textarea{background:#1b1b1b;color:#eee;border-color:#555}.e textarea.bad{background:#3a1f1f}.e button{background:#222}.e button.p{background:#1a73e8}}';
     root.appendChild(css);
