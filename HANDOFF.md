@@ -1,3 +1,8 @@
+## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: DANH SÁCH CẦN XÁC NHẬN) — BƯỚC 3 XONG, push main
+- ĐÃ XONG: `data/viet_tat_can_xac_nhan.xlsx` — chỉ các mẫu mình phải đoán nghĩa (viết tắt cũ mơ hồ hoặc gốc không có), kèm đầu nội dung tin để Duyên đối chiếu nhanh, có cột để Duyên ghi tên muốn sửa.
+- ĐANG CHỜ: Duyên xác nhận/sửa các dòng trong file này.
+- VIỆC KẾ TIẾP: áp tên Duyên sửa vào file đúng form gốc (`data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx`), rồi nhập vào Pancake.
+
 ## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
 - Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
 - VIỆC KẾ TIẾP: Duyên duyệt tên shortcut (sheet doi_chieu ở file bước 1) rồi nhập vào Pancake.
