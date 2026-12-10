@@ -5387,9 +5387,9 @@
   // nếu mẫu có ảnh đính kèm thì tự copy ảnh vào clipboard đồng thời.
   //
   // Cú pháp phím tắt:
-  //   /          → mở popup, hiện TẤT CẢ mẫu (tối đa 30)
-  //   /giá       → lọc mẫu chứa "giá"
-  //   /ship      → lọc mẫu chứa "ship"
+  //   (12/2026: ĐÃ BỎ phím "/" — trùng mẫu trả lời nhanh gốc của Pancake; phím gọi do từng máy tự đặt, mặc định "\")
+  //   \          → mở popup, hiện TẤT CẢ mẫu (tối đa 30)
+  //   \giá       → lọc mẫu chứa "giá"
   //   \tui tien  → (05/12/2026, Duyên) dấu "\" thay cho "/" (tránh trùng "/" của Pancake): gõ VIẾT TẮT của mẫu (không dấu, có
   //               khoảng trắng cũng được) hoặc tên mẫu/sản phẩm → mẫu viết tắt khớp ĐÚNG lên đầu. Enter/Tab chèn mẫu đang chọn.
   //   Escape     → đóng popup
@@ -5451,15 +5451,21 @@
     return out.sort((x, y) => x.r - y.r || x.i - y.i).slice(0, 30).map((x) => x.item);
   }
 
-  // Tìm lệnh đang gõ ngay trước con trỏ: "/từ" (như cũ, dừng ở khoảng trắng) hoặc "\nhiều từ" (cho phép khoảng trắng, tối đa 40 ký tự).
+  // PHÍM GỌI (2026-12-08, Duyên): mỗi máy tự đặt ở Cài đặt (storage.local `vtKey`, mặc định \), cùng khoá với pancake-viettat.js.
+  // ĐÃ BỎ phím "/" (trùng mẫu trả lời nhanh gốc của Pancake). Hợp lệ = 1-2 ký tự không phải chữ/số/khoảng trắng và không phải "/".
+  let _slashKey_ = '\\';
+  function _slashCleanKey_(k) { k = String(k == null ? '' : k).trim(); return /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k) ? k : '\\'; }
+  try {
+    chrome.storage.local.get({ vtKey: '\\' }, (v) => { _slashKey_ = _slashCleanKey_(v && v.vtKey); });
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.vtKey) _slashKey_ = _slashCleanKey_(ch.vtKey.newValue); });
+  } catch (e) { /* ngoài extension (test) → giữ mặc định */ }
+
+  // Tìm lệnh đang gõ ngay trước con trỏ: "<phím>nhiều từ" (cho phép khoảng trắng, tối đa 40 ký tự, không vượt qua xuống dòng).
   function _slashFind_(text, pos) {
-    let sawSpace = false;
-    for (let i = pos - 1; i >= 0 && pos - i <= 41; i--) {
-      const ch = text[i];
-      if (ch === '\n') return null;
-      if (ch === '\\') return { start: i, query: text.slice(i + 1, pos) };
-      if (ch === '/' && !sawSpace) return { start: i, query: text.slice(i + 1, pos) };
-      if (ch === ' ') sawSpace = true;
+    const k = _slashKey_ || '\\';
+    for (let i = pos - k.length; i >= 0 && pos - i <= 41; i--) {
+      if (text[i] === '\n') return null;
+      if (text.startsWith(k, i)) return { start: i, query: text.slice(i + k.length, pos) };
     }
     return null;
   }
@@ -5597,7 +5603,7 @@
     } catch (_) { /* bỏ qua nếu lỗi DOM */ }
   }
 
-  // Lấy phần query sau "/" hoặc "\" tại vị trí cursor hiện tại (null = không đang gõ lệnh)
+  // Lấy phần query sau phím gọi (vtKey) tại vị trí cursor hiện tại (null = không đang gõ lệnh)
   function _slashGetQuery_(chatBox) {
     try {
       if (chatBox.isContentEditable) {

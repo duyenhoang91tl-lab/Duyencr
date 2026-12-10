@@ -2,9 +2,9 @@
 - YÊU CẦU DUYÊN: mỗi máy/người tự cài phím viết tắt riêng (không bắt buộc `\`); bỏ phím `/` vì trùng mẫu trả lời nhanh gốc của Pancake.
 - THIẾT KẾ: khoá `vtKey` ở chrome.storage.local (riêng từng máy, mặc định `\`). Hợp lệ = 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng và KHÔNG phải `/`; sai thì tự quay về `\`. Đổi ở Cài đặt có hiệu lực ngay (storage.onChanged), không cần tải lại trang.
 - ✅ BƯỚC 1 XONG (extension-pancake/pancake-viettat.js — bảng `\` + Tab/↑↓): đọc `vtKey` (TRIG/cleanKey), thay chỗ cứng `\`. Test +14 ca trong tools/test-viettat-ext.js (phá thử 3 lần: cứng `\`, cho phép `/`, bỏ nghe vtKey → test đều bắt).
-- ⏳ BƯỚC 2: pancake-content.js module "slash" (`_slashFind_`): bỏ nhánh `/`, dùng cùng `vtKey`; sửa tools/test-pancake-slash-abbr.js.
+- ✅ BƯỚC 2 XONG: pancake-content.js module "slash" (`_slashFind_`): ĐÃ BỎ nhánh `/`, dùng cùng `vtKey` (nghe storage.onChanged). Test tools/test-pancake-slash-abbr.js đổi ca "/" thành "/ không còn gọi" + ca phím `;` và `;;` (phá thử 2 lần: thêm lại `/`, cứng `\` → đều bắt).
 - ⏳ BƯỚC 3: pancake-options.html/js: ô nhập "Phím gọi viết tắt" (lưu ngay, báo lỗi nếu gõ `/`/chữ/số); cập nhật docs/crm-kb/04-extension-pancake.md.
-- ⏭ VIỆC KẾ TIẾP: làm bước 2 → 3, rồi Duyên reload extension và thử đặt phím khác trong Cài đặt Pancake AI.
+- ⏭ VIỆC KẾ TIẾP: làm bước 3, rồi Duyên reload extension và thử đặt phím khác trong Cài đặt Pancake AI.
 
 ## 2026-12-10 (phiên Claude — MÃ SALE 1-6: CRM ADMIN GÁN) — BƯỚC 5 XONG = TOÀN BỘ YÊU CẦU "MẪU TRẢ LỜI NHANH" ĐÃ XONG, push main
 - ✅ CRM (index.html + js/57-viettat.js): trong tab Zalo AI › "⌨️ Viết tắt" có ô gấp "🏷 Gán mã sale 1–6 (admin)" — chỉ ADMIN (canTeam) thấy; sửa số/tên, + Thêm mã, ✕ xoá dòng, ↺ Về mặc định, Lưu → POST `setSetting` key `vtSaleMap` (token tự gắn bởi fetch wrapper; GAS chỉ cho admin ghi). Kiểm tra: số 1-2 chữ số, không trùng, đủ tên, không để trống cả bảng; lỗi server hiện nguyên văn. Bảng chỉ vẽ lại khi dữ liệu server đổi (đang gõ dở không bị xoá khi lọc danh sách). `loadVietTat` đọc `saleMap` từ action `vietTat`.
