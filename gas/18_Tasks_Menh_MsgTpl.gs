@@ -1269,6 +1269,27 @@ function _vtRowToObj_(r) {
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
            scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
 }
+// ── MA SALE 1-6 CUA "MAU TRA LOI NHANH" (2026-12-09): ky tu tat = [so sale][MA HOA][chu thuong] vd 1TCchung5. Admin gan so -> ten sale, luu Settings key 'vtSaleMap' (JSON {"1":"Nga",...}).
+// Chua gan / hong / rong -> mac dinh 6 ten cu. Tra trong action 'vietTat' (field saleMap) cho app Viet Tat + extension Pancake AI. Ghi key nay = CHI ADMIN (xem danh sach key o doPost).
+var VT_SALE_DEFAULT_ = { '1': 'Ng\u00e0', '2': 'Th\u1ee7y', '3': 'Ph\u01b0\u01a1ng Anh', '4': 'Th\u01b0\u01a1ng', '5': 'Nguy\u1ec7t', '6': 'Ng\u1ecdc' };
+function vietTatSaleMap_() {
+  var raw = null; try { raw = getSetting_('vtSaleMap'); } catch (e) { raw = null; }
+  var m = raw;
+  if (typeof raw === 'string') { try { m = JSON.parse(raw); } catch (e2) { m = null; } }
+  var out = {}, n = 0;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    Object.keys(m).forEach(function (k) {
+      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40);
+      if (/^[0-9]{1,2}$/.test(key) && name && n < 30) {   // "01" va "1" cung la sale 1 (ky tu tat chi co so); khoa chuan "1" luon thang "01" de ket qua khong phu thuoc thu tu khoa
+        var norm = String(parseInt(key, 10));
+        if (key !== norm && out[norm] !== undefined) return;
+        if (out[norm] === undefined) n++;
+        out[norm] = name;
+      }
+    });
+  }
+  return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
+}
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
   if (last >= 2) {
