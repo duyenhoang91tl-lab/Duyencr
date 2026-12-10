@@ -329,6 +329,11 @@ function _crmAskPriceBlock_(q) {
 }
 
 // ─── Prompt he thong: kien thuc san pham CHI nap khi CS bat "Tra cuu san pham" ───
+// Huong dan van phong tu van chuan (Duyen 2026-12-10). Cai duoc o Settings khoa aiStyleGuide (de trong = dung mac dinh nay) — khong cung trong code de ban CRM cho team khac van doi duoc.
+var _AI_STYLE_GUIDE_DEFAULT_ = 'PHONG CACH TU VAN CHUAN CUA TEAM (hoc theo cac MAU o tren): giu dung cach xung ho va giong dieu cua mau (am ap, chan thanh, nhu nguoi lam nghe lau nam). ' +
+  'Tra loi DU Y theo thu tu: (1) tran an / dong cam voi ban khoan cua khach; (2) giai thich nguyen nhan ngan gon, de hieu; (3) neu giai phap / chinh sach ho tro (bao hanh, lam moi...) CHI khi co trong MAU hoac du lieu; ' +
+  '(4) khang dinh uy tin va moi khach tiep tuc trao doi. Chia 2-4 doan ngan, toi da khoang 220 tu, khong danh so, khong gach dau dong; KHONG bia chinh sach, gia hay thoi gian ngoai MAU va du lieu.';
+function _aiStyleGuide_() { var g = ''; try { g = String(getSetting_('aiStyleGuide') || '').trim(); } catch (e) {} return g || _AI_STYLE_GUIDE_DEFAULT_; }
 function _buildAISystemPrompt_(userMsg, withProducts) {
   var ctx = readAIContext_();
   var trunc_ = function(str, n) { return str && str.length > n ? str.substring(0, n) + '...' : str; };
@@ -353,7 +358,8 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
     if (driveKnow) parts.push('\n\nKIEN THUC TU THU MUC DRIVE (PDF/Doc/Sheet cua team, khop tu khoa cau hoi — uu tien dung cho cau hoi ve tai lieu/kien thuc san pham chi tiet):\n' + driveKnow);
   }
   // Q&A tu sheet FAQ (khop tu khoa cau hoi khach) — de AI hoc cach xu ly cau hoi kho theo team
-  var faq = readFaqSheet_(userMsg);
+  _faqLastStrong_ = false;
+  var faq = readFaqSheet_(userMsg), scriptStrong = !!faq && _faqLastStrong_;
   if (faq) parts.push('\n\nCAC CAU HOI KHO & CACH TRA LOI MAU CUA TEAM (uu tien bam sat cach xu ly / giong dieu nay khi tra loi cau tuong tu; dieu chinh cho hop ngu canh khach, KHONG copy nguyen van neu khong khop hoan toan):\n' + faq);
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
@@ -378,6 +384,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   }
   if (hasMultiVariant) {
     parts.push('\n\nYEU CAU: Tra loi bang tieng Viet, than thien. Vi co NHIEU lua chon chat lieu/size, hay liet ke DU cac lua chon (moi lua chon 1 dong ngan: chat lieu - size - gia), sau do hoi khach chon loai nao. Khong dai dong ngoai phan bao gia.');
+  } else if (scriptStrong) {
+    // Co kich ban mau khop manh: bam sat van phong + cau truc tu van day du (Duyen 2026-12-10), cho dai hon 150 tu. Noi dung chinh sach/gia CHI lay tu mau + du lieu.
+    parts.push('\n\n' + _aiStyleGuide_() + '\nChi dua ra DUY NHAT 1 cau tra loi hoan chinh. Khong danh so, khong giai thich them ngoai cau tra loi.');
   } else {
     parts.push('\n\nYEU CAU: Chi dua ra DUY NHAT 1 cau tra loi ngan gon (toi da 150 tu). Khong danh so, khong giai thich them.');
   }

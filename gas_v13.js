@@ -12311,18 +12311,60 @@ function _productSheetIndexForTab_(ss, tabName) {
   return idx;
 }
 
-// ─── Q&A / FAQ: doc sheet "FAQ" trong CareData, khop tu khoa cau hoi khach -> lay top Q&A ───
-// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI | E=CAU TRA LOI (dong 1 la tieu de)
-function readFaqSheet_(query) {
+// ─── Q&A / FAQ / KICH BAN MAU: doc sheet "FAQ" trong CareData, xep hang cau hoi khach voi tung kich ban -> lay top 3 ───
+// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI (tinh huong khach) | E=CAU TRA LOI (kich ban mau) (dong 1 la tieu de)
+// Duyen 2026-12-10: co ~3000 kich ban mau cho AI hoc van phong. Cach xep hang cu dem "tu co mat" kieu chuoi con (indexOf) nen voi 3000 dong se
+// NHIEU: tu pho bien (vang, khach...) khop gan het, tu hiem moi la tin hieu that. Nay: khop NGUYEN TU (khong phai chuoi con) + trong so IDF
+// (tu cang hiem trong thu vien cang quan trong) + cap tu LIEN TIEP (bigram, vd "bi phai") + tu trong CAU HOI/TINH HUONG nang gap doi tu trong cau tra loi.
+function _faqTokens_(text) {
+  return _psheetNoAccent_(text).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2; });
+}
+// rows: [{sp,q,a}]. Tra ve {top:[{sp,q,a,score}], strong:boolean}. strong = co kich ban khop DU manh de AI bam sat van phong (xem _buildAISystemPrompt_).
+function _faqRank_(rows, query, topN) {
+  topN = topN || 3;
+  var qAll = _faqTokens_(query).filter(function (w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
+  var qWords = [], seenW = {};
+  qAll.forEach(function (w) { if (!seenW[w]) { seenW[w] = 1; qWords.push(w); } });
+  if (!qWords.length || !rows.length) return { top: [], strong: false };
+  var N = rows.length, df = {}, prep = rows.map(function (r) {
+    var qt = _faqTokens_((r.sp || '') + ' ' + (r.q || '')), qs = {};
+    qt.forEach(function (w) { qs[w] = 1; });
+    Object.keys(qs).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+    return { r: r, qt: qt, qs: qs };
+  });
+  var idf = function (w) { return Math.log(1 + N / (1 + (df[w] || 0))); };
+  var cands = [];
+  prep.forEach(function (x) {
+    var as = null, score = 0, hit = 0, qHit = 0, i;
+    for (i = 0; i < qWords.length; i++) {
+      var w = qWords[i];
+      if (x.qs[w]) { score += 2 * idf(w); hit++; qHit++; }
+      else {
+        if (!as) { as = {}; _faqTokens_(x.r.a || '').forEach(function (t) { as[t] = 1; }); }
+        if (as[w]) { score += 0.5 * idf(w); hit++; }
+      }
+    }
+    if (!qHit && hit < 2) return;   // chi 1 tu le khop o PHAN TRA LOI (vd "qua" trong "qua trinh") la nhieu — bo
+    for (i = 0; i + 1 < qAll.length; i++) {   // cap tu lien tiep trong cau khach xuat hien lien tiep o phan cau hoi cua kich ban
+      for (var j = 0; j + 1 < x.qt.length; j++) {
+        if (x.qt[j] === qAll[i] && x.qt[j + 1] === qAll[i + 1]) { score += 1.5 * (idf(qAll[i]) + idf(qAll[i + 1])) / 2; break; }
+      }
+    }
+    cands.push({ sp: x.r.sp, q: x.r.q, a: x.r.a, score: score, hit: hit });
+  });
+  if (!cands.length) return { top: [], strong: false };
+  cands.sort(function (a, b) { return b.score - a.score; });
+  var best = cands[0].score, top = cands.filter(function (c) { return c.score >= best * 0.45; }).slice(0, topN);
+  // "manh" = khop it nhat 2 tu rieng biet (hoac 1 tu neu cau khach chi co 1 tu) va diem top du lon so voi 1 tu hiem don le
+  var strong = cands[0].hit >= Math.min(2, qWords.length) && best >= 2 * Math.log(1 + N / 3);
+  return { top: top, strong: strong };
+}
+function _faqBlock_(query) {
   var ss = getCrmSS_();
   var sh = null;
   var names = ['FAQ', 'Q&A', 'QA', 'FAQs', 'Hỏi đáp', 'Hoi dap', 'HoiDap'];
   for (var n = 0; n < names.length; n++) { sh = ss.getSheetByName(names[n]); if (sh) break; }
-  if (!sh || sh.getLastRow() < 2) return '';
-  var qWords = _psheetNoAccent_(query).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-    .filter(function(w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
-  if (!qWords.length) return '';
-
+  if (!sh || sh.getLastRow() < 2) return { text: '', strong: false };
   var vals = sh.getDataRange().getValues();
   // Tu do cot: tim cot tieu de chua "cau hoi" / "cau tra loi" / "ten sp"
   var header = vals[0].map(function(h){ return _psheetNoAccent_(h); });
@@ -12330,27 +12372,22 @@ function readFaqSheet_(query) {
   var cQ  = findCol('cau hoi', 3);
   var cA  = findCol('tra loi', 4);
   var cSP = findCol('ten sp', 1);
-  var cands = [];
+  var rows = [];
   for (var i = 1; i < vals.length; i++) {
-    var sp   = String(vals[i][cSP] || '').trim();
-    var ques = String(vals[i][cQ] || '').trim();
-    var ans  = String(vals[i][cA] || '').trim();
-    if (!ques || !ans) continue;
-    var hay = _psheetNoAccent_(sp + ' ' + ques + ' ' + ans);
-    var score = 0;
-    for (var w = 0; w < qWords.length; w++) { if (hay.indexOf(qWords[w]) !== -1) score++; }
-    if (score > 0) cands.push({ sp: sp, q: ques, a: ans, score: score });
+    var ques = String(vals[i][cQ] || '').trim(), ans = String(vals[i][cA] || '').trim();
+    if (ques && ans) rows.push({ sp: String(vals[i][cSP] || '').trim(), q: ques, a: ans });
   }
-  if (!cands.length) return '';
-  cands.sort(function(a, b) { return b.score - a.score; });
-  var top = cands.slice(0, 4);
-  var blocks = [];
-  for (var k = 0; k < top.length; k++) {
-    var a = top[k].a; if (a.length > 700) a = a.substring(0, 700) + '...';
-    blocks.push((top[k].sp ? '[' + top[k].sp + '] ' : '') + 'HOI: ' + top[k].q + '\nTRA LOI MAU: ' + a);
-  }
-  return blocks.join('\n\n');
+  var rk = _faqRank_(rows, query, 3);
+  if (!rk.top.length) return { text: '', strong: false };
+  var blocks = rk.top.map(function (t) {
+    var a = t.a; if (a.length > 1400) a = a.substring(0, 1400) + '...';
+    return (t.sp ? '[' + t.sp + '] ' : '') + 'HOI: ' + t.q + '\nTRA LOI MAU: ' + a;
+  });
+  return { text: blocks.join('\n\n'), strong: rk.strong };
 }
+// _faqLastStrong_: co "khop manh" cua lan doc gan nhat (de _buildAISystemPrompt_ van goi readFaqSheet_ nhu cu — cac test/stub cu thay readFaqSheet_ van chay).
+var _faqLastStrong_ = false;
+function readFaqSheet_(query) { var b = _faqBlock_(query); _faqLastStrong_ = !!b.strong; return b.text; }
 
 function readExternalProductSheet_(query) {
   var url = getSetting_('productSheetUrl') || DEFAULT_PRODUCT_SHEET_URL;
@@ -14288,6 +14325,11 @@ function _crmAskPriceBlock_(q) {
 }
 
 // ─── Prompt he thong: kien thuc san pham CHI nap khi CS bat "Tra cuu san pham" ───
+// Huong dan van phong tu van chuan (Duyen 2026-12-10). Cai duoc o Settings khoa aiStyleGuide (de trong = dung mac dinh nay) — khong cung trong code de ban CRM cho team khac van doi duoc.
+var _AI_STYLE_GUIDE_DEFAULT_ = 'PHONG CACH TU VAN CHUAN CUA TEAM (hoc theo cac MAU o tren): giu dung cach xung ho va giong dieu cua mau (am ap, chan thanh, nhu nguoi lam nghe lau nam). ' +
+  'Tra loi DU Y theo thu tu: (1) tran an / dong cam voi ban khoan cua khach; (2) giai thich nguyen nhan ngan gon, de hieu; (3) neu giai phap / chinh sach ho tro (bao hanh, lam moi...) CHI khi co trong MAU hoac du lieu; ' +
+  '(4) khang dinh uy tin va moi khach tiep tuc trao doi. Chia 2-4 doan ngan, toi da khoang 220 tu, khong danh so, khong gach dau dong; KHONG bia chinh sach, gia hay thoi gian ngoai MAU va du lieu.';
+function _aiStyleGuide_() { var g = ''; try { g = String(getSetting_('aiStyleGuide') || '').trim(); } catch (e) {} return g || _AI_STYLE_GUIDE_DEFAULT_; }
 function _buildAISystemPrompt_(userMsg, withProducts) {
   var ctx = readAIContext_();
   var trunc_ = function(str, n) { return str && str.length > n ? str.substring(0, n) + '...' : str; };
@@ -14312,7 +14354,8 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
     if (driveKnow) parts.push('\n\nKIEN THUC TU THU MUC DRIVE (PDF/Doc/Sheet cua team, khop tu khoa cau hoi — uu tien dung cho cau hoi ve tai lieu/kien thuc san pham chi tiet):\n' + driveKnow);
   }
   // Q&A tu sheet FAQ (khop tu khoa cau hoi khach) — de AI hoc cach xu ly cau hoi kho theo team
-  var faq = readFaqSheet_(userMsg);
+  _faqLastStrong_ = false;
+  var faq = readFaqSheet_(userMsg), scriptStrong = !!faq && _faqLastStrong_;
   if (faq) parts.push('\n\nCAC CAU HOI KHO & CACH TRA LOI MAU CUA TEAM (uu tien bam sat cach xu ly / giong dieu nay khi tra loi cau tuong tu; dieu chinh cho hop ngu canh khach, KHONG copy nguyen van neu khong khop hoan toan):\n' + faq);
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
@@ -14337,6 +14380,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   }
   if (hasMultiVariant) {
     parts.push('\n\nYEU CAU: Tra loi bang tieng Viet, than thien. Vi co NHIEU lua chon chat lieu/size, hay liet ke DU cac lua chon (moi lua chon 1 dong ngan: chat lieu - size - gia), sau do hoi khach chon loai nao. Khong dai dong ngoai phan bao gia.');
+  } else if (scriptStrong) {
+    // Co kich ban mau khop manh: bam sat van phong + cau truc tu van day du (Duyen 2026-12-10), cho dai hon 150 tu. Noi dung chinh sach/gia CHI lay tu mau + du lieu.
+    parts.push('\n\n' + _aiStyleGuide_() + '\nChi dua ra DUY NHAT 1 cau tra loi hoan chinh. Khong danh so, khong giai thich them ngoai cau tra loi.');
   } else {
     parts.push('\n\nYEU CAU: Chi dua ra DUY NHAT 1 cau tra loi ngan gon (toi da 150 tu). Khong danh so, khong giai thich them.');
   }
