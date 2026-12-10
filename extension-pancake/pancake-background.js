@@ -440,6 +440,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
   }
+  // Mau tin kem tep: lay byte 1 tep dinh kem (server chi tra tep co trong cot extra cua mau) de dan vao o chat
+  if (msg?.type === "GET_TEMPLATE_FILE") {
+    handleGetTemplateFile(msg.id)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
   if (msg?.type === "UPLOAD_TEMPLATE_FILE") {
     handleUploadTemplateFile(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1466,6 +1473,19 @@ async function handleGetComboImage(id) {
   if (data.error || data.ok === false) throw new Error(/unknown action|comboImage/i.test(String(data.error || "")) ? String(data.error) + " (GAS chưa lên bản có ảnh combo — chờ deploy xong rồi thử lại)" : (data.error || "Không lấy được ảnh combo."));
   if (!data.base64) throw new Error("Máy chủ không trả dữ liệu ảnh.");
   return { base64: data.base64, mimeType: data.mimeType || "image/jpeg" };
+}
+async function handleGetTemplateFile(id) {
+  id = String(id || "");
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) throw new Error("ID tệp không hợp lệ.");
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const res = await fetch(cfg.gasUrl + sep + "action=templateFile&id=" + encodeURIComponent(id), { redirect: "follow" });
+  const data = await res.json();
+  if (data.error || data.ok === false) throw new Error(/unknown action|templateFile/i.test(String(data.error || "")) ? String(data.error) + " (GAS chưa lên bản có tệp đính kèm của mẫu — chờ deploy xong rồi thử lại)" : (data.error || "Không lấy được tệp đính kèm."));
+  if (!data.base64) throw new Error("Máy chủ không trả dữ liệu tệp.");
+  return { base64: data.base64, mimeType: data.mimeType || "application/octet-stream", name: data.name || "" };
 }
 async function handleSaveVietTat(p) {
   p = p || {};

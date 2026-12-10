@@ -8,14 +8,14 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pan
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } else console.log('ok  ', m); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function fnSrc(name) {
-  const i = src.indexOf('  function ' + name + '('); if (i < 0) throw new Error('khong thay ham ' + name);
+  let i = src.indexOf('  async function ' + name + '('); if (i < 0) i = src.indexOf('  function ' + name + '('); if (i < 0) throw new Error('khong thay ham ' + name);
   let d = 0; for (let j = src.indexOf('{', i); j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) return src.slice(i, j + 1); }
   throw new Error('khong khop ngoac ' + name);
 }
-const NAMES = ['_stripVNlocal_', 'rankMsgTemplates_', 'isMyOpenTpl_', 'tplBlocks_', 'tplLines_', 'tplText_', 'doPriceSearch_', 'renderPriceRows_', 'loadMsgTemplates_', 'fillTplGroupSelect_', 'renderMsgTemplateRows_', 'showAiFallbackHint_'];
-const chunk = "let _msgTemplates = []; let _msgTplTs = 0; let _msgTplGroups = []; let _lastPriceRows = []; let _lastPriceQ = ''; let _stonePref = ''; const PK_API_ERR = 'LOI-API';\n" +
+const NAMES = ['_stripVNlocal_', 'rankMsgTemplates_', 'isMyOpenTpl_', 'tplBlocks_', 'tplLines_', 'tplText_', '_tplMeta_', 'tplFill_', 'tplLeftVars_', 'tplBlockFiles_', 'tplAttBadge_', 'tplCtx_', 'tplOut_', '_getTplFile_', 'tplAttach_', 'tplInsert_', 'doPriceSearch_', 'renderPriceRows_', 'loadMsgTemplates_', 'fillTplGroupSelect_', 'renderMsgTemplateRows_', 'showAiFallbackHint_'];
+const chunk = "let _currentCare = null, _currentPhone = ''; const _tplFileCache_ = new Map();\nlet _msgTemplates = []; let _msgTplTs = 0; let _msgTplGroups = []; let _lastPriceRows = []; let _lastPriceQ = ''; let _stonePref = ''; const PK_API_ERR = 'LOI-API';\n" +
   "const _parsePriceNum_ = (v) => parseFloat(String(v).replace(/[^\\d.]/g, '')) || 0; const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n" +
-  "const openTplForm_ = () => {};\n" + NAMES.map(fnSrc).join('\n') +
+  "const openTplForm_ = () => {}; const _slashGetChatBox_ = () => null;\n" + NAMES.map(fnSrc).join('\n') +
   "\nreturn { doPriceSearch_, renderPriceRows_, loadMsgTemplates_, renderMsgTemplateRows_, showAiFallbackHint_, getTpls: () => _msgTemplates };";
 const T = [
   { id: 't1', status: 'approved', title: 'Báo giá nhẫn', product: 'Nhẫn vàng', topic: 'Hỏi giá', tags: '', content: 'Dạ nhẫn vàng giá từ 2tr ạ.', nhom: 'Nhẫn', nhomAuto: true, createdBy: 'Admin' },
