@@ -32,12 +32,14 @@ function setTaskScope(scope, el){
   _taskScope = scope;
   document.querySelectorAll('#task-scope-tabs .assign-tab').forEach(function(t){ t.classList.remove('active'); });
   el.classList.add('active');
+  _pgReset_('taskManage');
   renderTaskTables();
 }
 function setTaskStatusFilter(st, el){
   _taskStatusFilter = st;
   document.querySelectorAll('.task-status-tab').forEach(function(t){ t.classList.remove('active'); });
   el.classList.add('active');
+  _pgReset_('taskManage');
   renderTaskTables();
 }
 
@@ -65,12 +67,12 @@ function renderTaskTables(){
 
   var tbM = document.getElementById('task-manage-tbody');
   if (tbM){
-    var tKey_ = 'taskManage', tShow_ = Math.min(filtered.length, _moreRowsLimit_(tKey_));
-    tbM.innerHTML = filtered.slice(0, tShow_).map(function(t){
+    var tPg_ = _pgSlice_('taskManage', filtered);   // chân phân trang dùng chung (js/11)
+    tbM.innerHTML = tPg_.items.map(function(t){
       var overdue = _taskIsOverdue(t);
       return '<tr style="cursor:pointer" onclick="openTaskDetailModal(\''+t.id+'\')">'+
         '<td style="padding:8px;border-bottom:1px solid var(--border)">'+esc(t.title)+
-          (overdue ? ' <span class="assign-badge-pill has-assign">Quá hạn</span>' : '')+(typeof _tfListBadge === 'function' ? _tfListBadge(t) : '')+'</td>'+
+          (overdue ? ' <span class="assign-badge-pill is-overdue">Quá hạn</span>' : '')+(typeof _tfListBadge === 'function' ? _tfListBadge(t) : '')+'</td>'+
         '<td style="padding:8px;border-bottom:1px solid var(--border);color:var(--muted)">'+(esc(t.result||'') || '—')+'</td>'+
         '<td style="padding:8px;border-bottom:1px solid var(--border)">'+
           (t.csAssigned||[]).map(function(n){ return '<span class="assign-badge-pill">'+esc(n)+'</span>'; }).join('') +
@@ -82,7 +84,7 @@ function renderTaskTables(){
           '<span style="cursor:pointer" title="Xóa" onclick="deleteTaskUI(\''+t.id+'\')">🗑️</span></td>'+
       '</tr>';
     }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Không có công việc nào'+(allTasks.length?' khớp bộ lọc':' — bấm "+ Tạo công việc" để bắt đầu')+'</td></tr>';
-    tbM.innerHTML += _moreRowsBtn_(tKey_, tShow_, filtered.length, 6, 'renderTaskTables');
+    tbM.innerHTML += _pgBarHtml_('taskManage', tPg_.info, 'renderTaskTables', 'công việc', 6);
   }
 
   var tbT = document.getElementById('task-track-tbody');
@@ -351,7 +353,7 @@ function openTaskDetailModal(id){
   document.getElementById('task-detail-title').textContent = t.title;
   document.getElementById('task-detail-cs').textContent = (t.csAssigned||[]).join(', ') || '—';
   document.getElementById('task-detail-deadline').textContent = t.deadline || '—';
-  document.getElementById('task-detail-status-wrap').innerHTML = _taskStatusBadge(t.status) + (_taskIsOverdue(t) ? ' <span class="assign-badge-pill has-assign">Quá hạn</span>' : '');
+  document.getElementById('task-detail-status-wrap').innerHTML = _taskStatusBadge(t.status) + (_taskIsOverdue(t) ? ' <span class="assign-badge-pill is-overdue">Quá hạn</span>' : '');
   document.getElementById('task-detail-desc').textContent = t.description || 'Không có mô tả';
   document.getElementById('task-detail-images').innerHTML = (t.images||[]).map(function(u){
     return '<img src="'+esc(u)+'" class="task-detail-img" data-img-url="'+esc(u)+'" style="width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">';

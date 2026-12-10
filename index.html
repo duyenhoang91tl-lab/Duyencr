@@ -28,7 +28,7 @@ html.ev-boot #empty-view .ev-spin{display:flex}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/00-tokens.css?v=20261114b"><!-- R1: mã thiết kế --ui-* (chỉ thêm biến, chưa đổi giao diện); PHẢI nạp trước 01-base -->
-<link rel="stylesheet" href="css/01-base.css?v=20261129a">
+<link rel="stylesheet" href="css/01-base.css?v=20261130a">
 <link rel="stylesheet" href="css/02-style.css?v=20261126a">
 </head>
 <body>
@@ -688,7 +688,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <div class="assign-tab" data-scope="createdByMe" onclick="setTaskScope('createdByMe',this)">Tạo bởi tôi</div>
         <div class="assign-tab" data-scope="all" onclick="setTaskScope('all',this)">Tất cả</div>
       </div>
-      <input type="text" id="task-search" class="assign-input" placeholder="🔍 Tìm công việc..." style="min-width:180px" oninput="renderTaskTables()">
+      <input type="text" id="task-search" class="assign-input" placeholder="🔍 Tìm công việc..." style="min-width:180px" oninput="_pgReset_('taskManage');renderTaskTables()">
     </div>
     <div id="task-view-bar" class="tb-viewbar"><!-- R6a: chuyển kiểu xem (js/70-task-board.js) -->
       <div class="tb-seg"><button type="button" class="tb-seg-b active" id="task-vw-list" onclick="tbSetMode('list')">☰ Danh sách</button><button type="button" class="tb-seg-b" id="task-vw-board" onclick="tbSetMode('board')">▦ Bảng cột</button></div>
@@ -798,13 +798,36 @@ window.addEventListener('load',function(){var s=document.createElement('script')
       <!-- Thu vien mau tin nhan tu van khach (2026-10; 2026-10-12 them san pham/chu de + co che DUYET): admin/quan ly cai san mau theo san pham
            hoac noi dung hoi thoai, nhan vien de xuat mau moi (cho quan ly duyet), dong bo 1 nguon qua action 'messageTemplates' voi extension Pancake AI. -->
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+        <style>
+.tplhub-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 12px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}
+.tplhub-nav button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2,#f6f7f9);color:inherit;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tplhub-nav button.on{background:var(--accent,#1e66f5);color:#fff;border-color:transparent}
+.tplhub-badge{display:none;margin-left:4px;background:#f59e0b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+.tplhub-nav button.on .tplhub-badge{background:#fff;color:#b45309}
+.mt-f-card{background:var(--surface,#fff);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:10px}
+.mt-f-h{font-size:12px;font-weight:700;margin-bottom:8px}
+.mt-f-card summary{cursor:pointer;font-size:12px;font-weight:700}
+.mt-f-live{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.mt-f-warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:7px;padding:6px 8px;margin-top:6px}
+.mt-f-warn button{border:1px solid #fca5a5;background:#fff;color:#991b1b;border-radius:999px;padding:1px 9px;font-size:11.5px;cursor:pointer;margin:2px 4px 2px 0}
+.mt-f-ok{color:#15803d}
+</style>
+        <div id="tplhub-nav" class="tplhub-nav" role="tablist" aria-label="Mẫu tin nhắn">
+          <button type="button" data-pane="suggest" onclick="tplHubShow('suggest')">💬 Gợi ý nhanh</button>
+          <button type="button" data-pane="tpl" onclick="tplHubShow('tpl')">📚 Mẫu tin nhắn <span id="tplhub-b-tpl" class="tplhub-badge"></span></button>
+          <button type="button" data-pane="vt" onclick="tplHubShow('vt')">⌨️ Viết tắt</button>
+          <button type="button" data-pane="ai" onclick="tplHubShow('ai')">🧠 AI đã học</button>
+        </div>
+        <div class="tplhub-pane" data-pane="suggest">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">💬 Gợi ý tin nhắn</div>
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ tên sản phẩm → chọn mẫu đã duyệt → Copy dán vào chat</span>
         </div>
         <div id="mt-suggest" style="margin-bottom:16px"></div>
+        </div>
+        <div class="tplhub-pane" data-pane="tpl">
 
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;border-top:1px dashed var(--border);padding-top:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">📚 Quản lý mẫu tin nhắn</div>
           <button id="mt-pending-badge" class="btn sm" style="display:none;background:#fef3c7;color:#92400e" onclick="mtShowPending()" title="Lọc các mẫu đang chờ duyệt"></button>
           <select id="mt-status-filter" class="assign-input" onchange="renderMsgTemplateList()" style="font-size:12px;padding:4px 8px">
@@ -821,47 +844,76 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <div id="mt-form-wrap" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:10px">
           <input type="hidden" id="mt-f-id">
           <div id="mt-form-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <input id="mt-f-title" class="zai-input" placeholder="Tiêu đề mẫu (VD: Báo giá nhẫn vàng)" style="flex:1;min-width:200px">
-            <input id="mt-f-product" class="zai-input" placeholder="📦 Sản phẩm áp dụng, cách nhau dấu phẩy (VD: Nhẫn vàng 9999, Lắc tay)" style="flex:1;min-width:200px">
+          <div class="mt-f-card">
+            <div class="mt-f-h">① Nội dung mẫu</div>
+            <input id="mt-f-title" class="zai-input" placeholder="Tiêu đề mẫu (VD: Báo giá nhẫn vàng) — để trống, hệ thống lấy từ dòng đầu nội dung" style="width:100%;margin-bottom:8px;box-sizing:border-box">
+            <textarea id="mt-f-content" class="zai-textarea" placeholder="Nội dung mẫu tin nhắn..." rows="5" style="width:100%;box-sizing:border-box" oninput="mtLiveCheck()" onblur="mtAutoTitle()"></textarea>
+            <div id="mt-f-live" class="mt-f-live"></div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <div class="mt-f-card">
+            <div class="mt-f-h">② Dùng cho</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <input id="mt-f-product" class="zai-input" placeholder="📦 Sản phẩm, cách nhau dấu phẩy (VD: Nhẫn vàng 9999, Lắc tay)" style="flex:1;min-width:200px">
+              <input id="mt-f-topic" class="zai-input" placeholder="💬 Tình huống (VD: Khách hỏi giá, Khách phân vân)" style="flex:1;min-width:200px">
+            </div>
             <select id="mt-f-group" class="assign-input" style="flex:1;min-width:200px" title="Nhóm sản phẩm của mẫu — để trống thì hệ thống tự phân loại theo tên sản phẩm / nội dung"><option value="">🗂 Nhóm sản phẩm: tự phân loại</option></select>
-            <input id="mt-f-topic" class="zai-input" placeholder="💬 Nội dung hội thoại / tình huống (VD: Khách hỏi giá, Khách phân vân)" style="flex:1;min-width:200px">
-            <input id="mt-f-tags" class="zai-input" placeholder="Tag, phân cách bằng dấu phẩy (VD: giu-khach, bao-hanh)" style="flex:1;min-width:200px">
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">🗂 Để <b>"tự phân loại"</b> — hệ thống tự xếp nhóm theo tên sản phẩm / nội dung; mẫu chung (chào hỏi...) không thuộc nhóm nào.</div>
           </div>
-          <div style="font-size:11px;color:var(--muted);margin:-2px 0 8px">🗂 Chọn nhóm sản phẩm hoặc <b>để "tự phân loại"</b> — hệ thống tự xếp nhóm theo tên sản phẩm / nội dung mẫu; mẫu chung (chào hỏi...) không thuộc nhóm nào.</div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
-            <input id="mt-f-abbr" class="zai-input" maxlength="30" autocomplete="off" placeholder="⌨️ Viết tắt (tuỳ chọn) — VD: ckm" style="width:230px" oninput="document.getElementById('mt-f-abbr-err').textContent=''">
-            <span style="font-size:11px;color:var(--muted);flex:1;min-width:180px">Gõ từ này ở ô chat (Zalo/Pancake) hoặc app Viết tắt rồi bấm Tab để chèn mẫu. Để trống = tự lấy theo tiêu đề. Chỉ dùng được sau khi mẫu được duyệt.</span>
-          </div>
-          <div id="mt-f-abbr-err" style="font-size:11.5px;color:#b91c1c;margin:0 0 8px;min-height:0"></div>
-          <textarea id="mt-f-content" class="zai-textarea" placeholder="Nội dung mẫu tin nhắn..." rows="4" style="width:100%;margin-bottom:8px"></textarea>
-          <div style="margin-bottom:8px">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🖼 Ảnh đính kèm mẫu (tối đa 4 ảnh, mỗi ảnh ≤ 5MB)</div>
-            <input type="file" id="mt-f-imgs" accept="image/*" multiple style="display:none" onchange="mtHandleImgPick(this.files)">
-            <div id="mt-f-img-previews" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
-            <button type="button" class="btn sm" onclick="document.getElementById('mt-f-imgs').click()" id="mt-f-img-btn">➕ Chọn ảnh</button>
-            <span id="mt-f-img-status" style="font-size:11px;color:var(--muted);margin-left:8px"></span>
-          </div>
+          <details id="mt-f-more" class="mt-f-card">
+            <summary>③ Tuỳ chọn thêm: tag · viết tắt · ảnh</summary>
+            <div style="margin-top:10px">
+              <input id="mt-f-tags" class="zai-input" placeholder="Tag, phân cách bằng dấu phẩy (VD: giu-khach, bao-hanh)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+                <input id="mt-f-abbr" class="zai-input" maxlength="30" autocomplete="off" placeholder="⌨️ Viết tắt (tuỳ chọn) — VD: ckm" style="width:230px" oninput="document.getElementById('mt-f-abbr-err').textContent=''">
+                <span style="font-size:11px;color:var(--muted);flex:1;min-width:180px">Gõ từ này ở ô chat (Zalo/Pancake) hoặc app Viết tắt rồi bấm Tab để chèn mẫu. Để trống = tự lấy theo tiêu đề. Chỉ dùng được sau khi mẫu được duyệt.</span>
+              </div>
+              <div id="mt-f-abbr-err" style="font-size:11.5px;color:#b91c1c;margin:0 0 8px;min-height:0"></div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🖼 Ảnh đính kèm mẫu (tối đa 4 ảnh, mỗi ảnh ≤ 5MB)</div>
+              <input type="file" id="mt-f-imgs" accept="image/*" multiple style="display:none" onchange="mtHandleImgPick(this.files)">
+              <div id="mt-f-img-previews" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
+              <button type="button" class="btn sm" onclick="document.getElementById('mt-f-imgs').click()" id="mt-f-img-btn">➕ Chọn ảnh</button>
+              <span id="mt-f-img-status" style="font-size:11px;color:var(--muted);margin-left:8px"></span>
+            </div>
+          </details>
           <div style="display:flex;gap:8px;justify-content:flex-end">
             <button class="btn sm" onclick="closeMsgTemplateForm()">Hủy</button>
             <button class="btn sm primary" id="mt-f-save-btn" onclick="saveMsgTemplateUI()">Lưu mẫu</button>
           </div>
         </div>
+        <div id="mt-bulk" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;font-size:12px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mt-bulk-all" onchange="mtBulkAll(this.checked)"> <span id="mt-bulk-allt">Chọn tất cả mẫu chưa duyệt đang hiện</span></label>
+          <span id="mt-bulk-n" style="color:var(--muted)"></span>
+          <button type="button" id="mt-bulk-ok" class="btn sm primary" onclick="mtBulkDo('approve')">✅ Duyệt đã chọn</button>
+          <button type="button" id="mt-bulk-no" class="btn sm" onclick="mtBulkDo('reject')">❌ Từ chối đã chọn</button>
+          <button type="button" class="btn sm" onclick="mtShowPending()" title="Lọc chỉ các mẫu đang chờ duyệt">⏳ Chỉ xem chờ duyệt</button>
+        </div>
         <div id="mt-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
       </div>
 
       <!-- VIET TAT (2026-10-25): go tat -> Tab chen noi dung. Cung nguon (sheet VietTat) voi extension Pancake AI; logic o js/57-viettat.js -->
-      <div id="vt-section" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px" data-vt="off">
+      <div id="vt-section" class="tplhub-pane" data-pane="vt" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px" data-vt="off">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">⌨️ Viết tắt</div>
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ viết tắt hoặc từ khoá trong ô chat Pancake AI (hoặc ô ghi chú CRM) → <b>Tab</b> để chèn · ↑↓ đổi · Alt+1…8 chọn nhanh · Esc đóng</span>
         </div>
         <div id="vt-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
+        <details id="vt-sale-box" style="display:none;font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">🏷 Gán mã sale 1–6 (admin) — số đầu viết tắt, vd 1TCchung5 = sale 1</summary>
+          <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Bảng gán dùng cho nút lọc Sale ở bảng <b>\</b> của Pancake AI và app Viết Tắt. Đổi tên/thêm mã rồi bấm Lưu — máy nhân viên cập nhật ở lần nạp danh sách kế tiếp.</div>
+            <div id="vt-sale-rows"></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="btn sm" onclick="vtSaleAdd()">+ Thêm mã</button>
+              <button type="button" class="btn sm primary" id="vt-sale-save" onclick="vtSaleSave()">Lưu</button>
+              <button type="button" class="btn sm" onclick="vtSaleReset()" title="Về 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc">↺ Về mặc định</button>
+              <span id="vt-sale-msg" style="font-size:11px;color:var(--muted)"></span>
+            </div>
+          </div>
+        </details>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <span class="vt-tree-wrap"><button type="button" class="assign-input" id="vt-nf-btn" onclick="vtToggleTree('f')" style="font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Lọc theo thư mục — chọn thư mục mẹ sẽ gồm cả thư mục con">🗂 Tất cả thư mục ▾</button><div id="vt-nf-panel" class="vt-tree-panel" hidden></div></span>
           <select id="vt-sort" class="assign-input" onchange="vtSetSort(this.value)" title="Cách sắp xếp danh sách" style="font-size:12px;padding:4px 8px"><option value="folder">🗂 Theo thư mục</option><option value="used">🔥 Dùng nhiều nhất</option></select>
+          <select id="vt-view" class="assign-input" onchange="vtSetView(this.value)" title="Kiểu hiển thị danh sách" style="font-size:12px;padding:4px 8px"><option value="card">🗂 Thẻ theo thư mục</option><option value="table">📋 Bảng (giống Pancake)</option></select>
           <select id="vt-scope-filter" class="assign-input" onchange="vtRender()" style="font-size:12px;padding:4px 8px"><option value="">Tất cả</option><option value="team">👥 Chung (cả team)</option><option value="me">🙋 Của tôi</option></select>
           <input id="vt-search" class="zai-input" placeholder="Tìm viết tắt / từ khoá / nội dung / tên ảnh..." style="flex:1;min-width:180px" oninput="vtRender()">
           <button class="btn sm primary" onclick="vtOpenForm()">+ Thêm viết tắt</button>
@@ -876,7 +928,20 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             iPhone không cho app gõ-tự-hiện trong Zalo/Messenger: mở app Viết tắt → chọn tin/hình → <b>Sao chép</b> hoặc <b>Chia sẻ</b> → dán vào ô chat. Lần đầu nhập <b>Tên CS</b> giống trong CRM.
           </div>
         </details>
+        <style>
+#vt-form-wrap.vt-full{position:fixed!important;inset:0;z-index:9999;margin:0!important;border:0!important;border-radius:0!important;overflow:auto;padding:0 16px!important;background:var(--surface,#fff)!important;box-sizing:border-box}
+#vt-form-wrap.vt-full>*{max-width:920px;margin-left:auto;margin-right:auto}
+#vt-form-wrap .vt-f-head{display:none}
+#vt-form-wrap.vt-full .vt-f-head{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;background:var(--surface,#fff);border-bottom:1px solid var(--border);margin-bottom:12px}
+#vt-form-wrap.vt-full .vt-opt textarea{min-height:120px;font-size:14px}
+.vt-opt .vt-o-vars .vt-chip{margin:0}
+#vt-form-wrap.vt-full .zai-input{font-size:14px;min-height:38px}
+#vt-form-wrap.vt-full .vt-f-foot{position:sticky;bottom:0;z-index:2;background:var(--surface,#fff);border-top:1px solid var(--border);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:10px!important;flex-wrap:wrap;gap:8px}
+.vt-chip{display:inline-block;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:12px;cursor:pointer;margin:0 6px 6px 0}
+.vt-chip.on{background:var(--accent,#1e66f5);color:#fff;border-color:transparent}
+</style>
         <div id="vt-form-wrap" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:10px">
+          <div class="vt-f-head"><b id="vt-f-title" style="font-size:16px">➕ Thêm viết tắt</b><button type="button" class="btn sm" onclick="vtCloseForm()">✕ Đóng</button></div>
           <input type="hidden" id="vt-f-id">
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <input id="vt-f-abbr" class="zai-input" placeholder="Viết tắt (1 từ, VD: ch)" maxlength="30" style="width:150px">
@@ -889,6 +954,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             <span class="vt-tree-wrap"><button type="button" class="btn sm" id="vt-np-btn" onclick="vtToggleTree('p')" title="Chọn thư mục có sẵn (mẹ/con) hoặc tạo thư mục mới">📂 Chọn / tạo thư mục ▾</button><div id="vt-np-panel" class="vt-tree-panel" hidden></div></span>
             <select id="vt-f-scope" class="assign-input" style="min-width:170px" title="Chung: cả team dùng (chỉ admin tạo). Của tôi: chỉ mình bạn thấy"><option value="me">🙋 Của tôi (chỉ mình tôi)</option><option value="team">👥 Chung (cả team)</option></select>
           </div>
+          <div id="vt-f-chips" style="margin:-2px 0 8px"></div>
           <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Nội dung chèn (thêm nhiều lựa chọn nếu muốn — chọn bằng ↑↓ hoặc Alt+số). Biến: <code>{tên}</code> <code>{tên khách}</code> <code>{tên đầy đủ}</code> <code>{ngày}</code> <code>{ngày mai}</code> <code>{giờ}</code> <code>{thứ}</code></div>
           <div id="vt-f-opts"></div>
           <details id="vt-f-media" style="margin:6px 0 4px"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent,#1e66f5);padding:8px 0">🖼 Ảnh &amp; 🎤 ghi âm kèm theo <span id="vt-f-mediasum" style="font-weight:400;color:var(--muted)">(không bắt buộc)</span></summary>
@@ -910,9 +976,9 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <div id="vt-f-audmsg" style="font-size:11px;color:var(--muted);margin-bottom:4px"></div>
           <div id="vt-f-auds" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"></div>
           </details>
-          <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
-            <button type="button" class="btn sm" onclick="vtAddOpt()">+ Thêm lựa chọn</button>
-            <div style="display:flex;gap:8px"><button class="btn sm" onclick="vtCloseForm()">Hủy</button><button class="btn sm primary" id="vt-f-save-btn" onclick="vtSave()">Lưu</button></div>
+          <div class="vt-f-foot" style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="vt-f-addopt" onclick="vtAddOpt()">＋ Thêm nội dung</button><button type="button" class="btn sm" id="vt-f-addaddr" onclick="vtAddAddressReq()" title="Thêm câu xin họ tên – SĐT – địa chỉ nhận hàng">📍 Thêm yêu cầu địa chỉ</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="vtCloseForm()">Hủy</button><button class="btn sm" id="vt-f-saven-btn" onclick="vtSave(true)" title="Lưu rồi mở ngay form trống, giữ nguyên thư mục">Lưu &amp; thêm tiếp</button><button class="btn sm primary" id="vt-f-save-btn" onclick="vtSave()">Lưu</button></div>
           </div>
         </div>
         <div id="vt-list" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -920,7 +986,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
       <!-- Mau AI da hoc: cac cau tra loi CS da sua + bam "Luu de AI hoc" (Pancake AI / Zalo AI) -> sheet AIContext,
            AI dua 5 mau MOI NHAT vao prompt. Quan ly o day: xem / sua / xoa mau sai. -->
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
+      <div class="tplhub-pane" data-pane="ai" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">🧠 Mẫu AI đã học (CS sửa tin rồi lưu)</div>
           <button class="btn sm" onclick="loadAiExamples()" title="Tải lại">🔄</button>
@@ -984,11 +1050,11 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/96-ui-dialogs.js?v=20261127a"></script><!-- hop thoai thong nhat: ghi de window.alert (khong chan, xep hang, Esc/Enter dong); lui ve cu: localStorage ome_native_alert=1 -->
 <script src="js/97-write-guard.js?v=20261126a"></script>
-<script src="js/01-fn-splitmulti.js?v=20261129a"></script>
+<script src="js/01-fn-splitmulti.js?v=20261205c"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
-<script src="js/03-fn-refreshopendptab.js?v=20261126b"></script>
-<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261129a"></script>
-<script src="js/05-fn-saveeditphone.js?v=20261129b"></script>
+<script src="js/03-fn-refreshopendptab.js?v=20261205c"></script>
+<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261205c"></script>
+<script src="js/05-fn-saveeditphone.js?v=20261201a"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 
 <!-- ASSIGN DATA MODAL -->
@@ -1066,15 +1132,15 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 
 <!-- ════════════ V9 FEATURE LAYER ════════════ -->
-<script src="js/08-fn-invalidatefiltercache.js?v=20261127a"></script>
+<script src="js/08-fn-invalidatefiltercache.js?v=20261210g"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
-<script src="js/10-fn-pkkpipct.js?v=20261127a"></script>
-<script src="js/11-fn-srload.js?v=20261128cxzz"></script>
-<script src="js/12-fn-rendersalesreporttabe.js?v=20261128b"></script>
-<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261128a"></script>
-<script src="js/14-fn-aasplit.js?v=20261129d1"></script>
+<script src="js/10-fn-pkkpipct.js?v=20261204t"></script>
+<script src="js/11-fn-srload.js?v=20261210g"></script>
+<script src="js/12-fn-rendersalesreporttabe.js?v=20261205c"></script>
+<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261205c"></script>
+<script src="js/14-fn-aasplit.js?v=20261204q1"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
-<script src="js/16-main-currentuser.js?v=20261121a"></script>
+<script src="js/16-main-currentuser.js?v=20261205b"></script>
 
 <!-- CARE STATUS MANAGER MODAL -->
 <div class="modal-overlay" id="care-status-modal" style="display:none;align-items:flex-start;justify-content:center;padding-top:40px;z-index:700">
@@ -1276,12 +1342,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 </div>
 
 <link rel="stylesheet" href="css/04-style.css?v=20261126a">
-<link rel="stylesheet" href="css/05-sidenav.css?v=20261129b">
-<link rel="stylesheet" href="css/06-pro.css?v=20261128d">
+<link rel="stylesheet" href="css/05-sidenav.css?v=20261205a">
+<link rel="stylesheet" href="css/06-pro.css?v=20261205c">
 <link rel="stylesheet" href="css/07-teamchat.css?v=20261115g">
 <link rel="stylesheet" href="css/08-kho.css?v=20261130a">
 <link rel="stylesheet" href="css/09-profile.css?v=20261127a">
-<link rel="stylesheet" href="css/10-medialib.css?v=20261115g">
+<link rel="stylesheet" href="css/10-medialib.css?v=20261205q">
 <link rel="stylesheet" href="css/10-filter-presets.css?v=20261115g">
 <link rel="stylesheet" href="css/10-dark.css?v=20261113a">
 <link rel="stylesheet" href="css/11-roles.css?v=20261115g">
@@ -1304,7 +1370,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <link rel="stylesheet" href="css/28-cust-select.css?v=20261116b"><!-- R5a: chọn nhiều khách (chỉ var(--ui-*)) -->
 <link rel="stylesheet" href="css/29-kh-sb-toggle.css?v=20261116a"><!-- ẩn/hiện cột lọc Danh sách KH (js/85; chỉ var(--ui-*)) -->
 <link rel="stylesheet" href="css/30-cust-dup.css?v=20261117a"><!-- R5d bước 1: bảng xem khách trùng SĐT (js/87; chỉ var(--ui-*)) -->
-<link rel="stylesheet" href="css/99-dark-auto.css?v=20261130a"><!-- TỰ SINH (tools/gen-dark-theme.js): lớp chế độ tối cho màu cứng; chỉ có hiệu lực khi html[data-theme="dark"]; PHẢI nạp sau cùng -->
+<link rel="stylesheet" href="css/99-dark-auto.css?v=20261205a"><!-- TỰ SINH (tools/gen-dark-theme.js): lớp chế độ tối cho màu cứng; chỉ có hiệu lực khi html[data-theme="dark"]; PHẢI nạp sau cùng -->
 
 <script src="js/18-openkhstatusmodal.js?v=20261126a"></script>
 
@@ -1409,7 +1475,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/19-opentiertooltip.js?v=20261126a"></script>
 
-<script src="js/20-loadaiexamples.js?v=20261115f"></script>
+<script src="js/20-loadaiexamples.js?v=20261210a"></script>
 
 <!-- ═══ BROADCAST COMPOSE MODAL (Gửi tin hàng loạt qua Zalo AI extension) ═══ -->
 <div id="bc-compose-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
@@ -1790,39 +1856,39 @@ function openBcLogModal(phone){
   </div>
 </div>
 
-<script src="js/26-loadtasks.js?v=20261126a"></script>
+<script src="js/26-loadtasks.js?v=20261130a"></script>
 <script src="js/44-fn-taskflow.js?v=20261115g"></script>
 <script src="js/45-fn-taskflow-admin.js?v=20261115g"></script>
-<script src="js/27-fn-bonuscore.js?v=20261126a"></script>
-<script src="js/28-fn-bonusdetail.js?v=20261115g"></script>
+<script src="js/27-fn-bonuscore.js?v=20261203b"></script>
+<script src="js/28-fn-bonusdetail.js?v=20261202f"></script>
 <script src="js/34-fn-todaytasks.js?v=20261126a"></script>
 <script src="js/35-fn-deptsettings.js?v=20261126c"></script>
 <script src="js/36-fn-homechips.js?v=20261128a"></script>
-<script src="js/37-fn-configpage.js?v=20261130a"></script>
+<script src="js/37-fn-configpage.js?v=20261202b"></script>
 <script src="js/39-fn-buyfilter.js?v=20261126a"></script>
 <script src="js/40-fn-carepage.js?v=20261115g"></script>
 <script src="js/41-fn-stageboard.js?v=20261115g"></script>
 <script src="js/42-fn-homesummary.js?v=20261128a"></script>
 <script src="js/43-fn-uxtools.js?v=20261115g"></script>
 <script src="js/30-fn-teamanalysis.js?v=20261116a"></script>
-<script src="js/29-sidenav.js?v=20261129b"></script>
+<script src="js/29-sidenav.js?v=20261202b"></script>
 <script src="js/31-fn-orgoverview.js?v=20261130a"></script>
 <script src="js/32-fn-furesult.js?v=20261115g"></script>
 <script src="js/33-fn-tierconfig.js?v=20261126a"></script>
 <script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261126a"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
-<script src="js/38-pro-dock.js?v=20261130b"></script>
-<script src="js/39-fn-notify.js?v=20261130a"></script>
+<script src="js/38-pro-dock.js?v=20261210h"></script>
+<script src="js/39-fn-notify.js?v=20261203a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
 <script src="js/42-fn-socialchat.js?v=20261116a"></script>
 <script src="js/58-fn-chatcoach.js?v=20261025c"></script>
-<script src="js/48-fn-medialib.js?v=20261113e"></script>
+<script src="js/48-fn-medialib.js?v=20261205q"></script>
 <script src="js/43-teamchat.js?v=20261101a"></script>
 <script src="js/40-main-restorenav.js?v=20261126a"></script>
 <script src="js/43-fn-viewstate.js?v=20261126a"></script>
-<script src="js/46-fn-kho.js?v=20261130a"></script>
+<script src="js/46-fn-kho.js?v=20261204b"></script>
 <script src="js/47-staff-profile.js?v=20261126p"></script>
 <script src="js/48-filter-presets.js?v=20261110a"></script>
 <script src="js/48-pro-chatinfo.js?v=20261115h"></script>
@@ -1836,17 +1902,18 @@ function openBcLogModal(phone){
 <script src="js/55-fn-shell.js?v=20261019c"></script>
 <script src="js/56-fn-qrpills.js?v=20261126a"></script>
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
-<script src="js/57-viettat.js?v=20261116a"></script>
+<script src="js/57-viettat.js?v=20261207a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
-<script src="js/59-conn-diag.js?v=20261129d"></script>
-<script src="js/59-report-drill.js?v=20261115g"></script>
+<script src="js/59-conn-diag.js?v=20261201b"></script>
+<script src="js/59-report-drill.js?v=20261209c"></script>
 <script src="js/60-team-bonus.js?v=20261128a"></script>
-<script src="js/61-recon-export.js?v=20261105b"></script>
-<script src="js/62-sale-channel-periods.js?v=20261102h"></script>
-<script src="js/63-fn-saleincome.js?v=20261126a"></script>
+<script src="js/61-recon-export.js?v=20261201b"></script>
+<script src="js/102-kt-recon-core.js?v=20261202b"></script><script src="js/103-kt-recon-sheets.js?v=20261202a"></script><script src="js/105-kt-bonus-sheets.js?v=20261202b"></script><script src="js/104-kt-recon-ui.js?v=20261205a"></script><!-- ĐỐI SOÁT CRM↔KẾ TOÁN: up file KT cuối tháng, tải Excel thiếu/lệch (menu Tác vụ Báo cáo B, admin) -->
+<script src="js/62-sale-channel-periods.js?v=20261202a"></script>
+<script src="js/63-fn-saleincome.js?v=20261201m"></script>
 <script src="js/64-thidua.js?v=20261104d"></script>
 <script src="js/65-order-sale-ovr.js?v=20261115g"></script>
-<script src="js/67-report-k.js?v=20261115c"></script>
+<script src="js/67-report-k.js?v=20261129a"></script>
 <script src="js/66-sakura-petals.js?v=20261128a"></script>
 <script src="js/67-pancake-namemap-modal.js?v=20261127a"></script><!-- 🔗 Khớp tên Pancake ↔ Sale (Cài đặt team); gỡ = xoá dòng này + act:pancakemap ở js/29-sidenav.js + khôi phục mục ở js/09 -->
 <script src="js/79-mascot-samoyed.js?v=20261128a"></script><!-- 🐶 linh vật chó Samoyed (từ game ChromaBlast); gỡ = xoá dòng này + mục act:mascot ở js/29-sidenav.js + it('mascot') ở js/37 -->
@@ -1869,9 +1936,9 @@ function openBcLogModal(phone){
 <script src="js/85-kh-sb-toggle.js?v=20261116a"></script><!-- ẩn/hiện cột lọc Danh sách KH (nút #kh-sb-edge, lưu ome_kh_sb; css/29); gỡ = xoá dòng này + link css/29 -->
 <script src="js/86-pos-diag.js?v=20261118a"></script><!-- Danh sach KH khop don POS, buoc 8: nut admin Doi soat POS (donDayDiag, chi doc)-->
 <script src="js/87-cust-dup.js?v=20261117a"></script><!-- R5d bước 1: nút admin "🔎 Khách trùng" (CHỈ XEM) — gọi GAS findDuplicateCustomers; gỡ = xoá dòng này + css/30 -->
-<script src="js/88-pos-orders.js?v=20261117a"></script><!-- Danh sach KH khop don POS, buoc 2: tai + giu don POS theo tung don (GAS donDaily), chi RAM; boc syncFromGS; go = xoa dong nay -->
+<script src="js/88-pos-orders.js?v=20261201a"></script><!-- Danh sach KH khop don POS, buoc 2: tai + giu don POS theo tung don (GAS donDaily), chi RAM; boc syncFromGS; go = xoa dong nay -->
 <script src="js/89-pos-customers.js?v=20261126a"></script><!-- Danh sach KH khop don POS, buoc 3: them khach chi co o POS (js/02 buildCustomers goi posCustomersInject_); nap SAU js/88, TRUOC js/90; go = xoa dong nay (hook trong js/02 tu bo qua) -->
-<script src="js/90-pos-filter.js?v=20261117b"></script><!-- Danh sach KH khop don POS, buoc 4: loc ngay + CS theo don POS cung luc (boc applyFilters, tam thoi ymList/csSet roi tra lai); nap SAU js/88; go = xoa dong nay -->
+<script src="js/90-pos-filter.js?v=20261201a"></script><!-- Danh sach KH khop don POS, buoc 4: loc ngay + CS theo don POS cung luc (boc applyFilters, tam thoi ymList/csSet roi tra lai); nap SAU js/88; go = xoa dong nay -->
 <script src="js/91-pos-revenue.js?v=20261117a"></script><!-- Danh sach KH khop don POS, buoc 5: cot Don/DT = ca doi + phan cua CS/ngay dang loc (boc applyFilters ngoai js/90)-->
 <script src="js/92-pos-recon.js?v=20261117a"></script><!-- Danh sach KH khop don POS, buoc 6: thanh doi soat Khop POS / Lech POS duoi thanh cong cu (chi doc, boc applyFilters ngoai cung)-->
 <script src="js/93-combo-tab.js?v=20261118f"></script><!-- COMBO co san, buoc 3/6: tab Combo tra cuu (GAS comboList); nap SAU js/40 (registerExtraTab); go = xoa dong nay + them 'combo' trong js/29 -->
@@ -1880,25 +1947,26 @@ function openBcLogModal(phone){
 <script src="js/96-lead-assign.js?v=20261126a"></script><!-- TRUONG NHOM: man "Data cua team" (chia lai + bao cao nhan vien); go = xoa dong nay + act:leadassign/leadreport trong js/29 -->
 <script src="js/97-staff-directory.js?v=20261126b"></script><!-- THU MUC HO SO CHUAN: Cai dat Team hien ho ten chuan + tim theo ten 4 he thong; go = xoa dong nay (js/08, js/09 tu dung cach cu) -->
 <script src="js/98-staff-names-migrate.js?v=20261126a"></script><!-- CONG CU GOM TEN CU -> HO SO CHUAN (admin); go = xoa dong nay + nut openStaffNamesMigrate trong js/08 -->
-<script src="js/98-b-export-sale.js?v=20261126a"></script>
+<script src="js/98-b-export-sale.js?v=20261201i"></script>
 <script src="js/99-acct-pk-normalize.js?v=20261127a"></script><!-- XUAT DOANH THU B cả team/từng sale, hàm dựng file; gỡ = xoá dòng này + js/99 + 1 dòng menu trong js/13 -->
-<script src="js/99-b-export-sale-ui.js?v=20261126a"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
+<script src="js/99-b-export-sale-ui.js?v=20261201i"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
-<script src="js/99-d-crm-order.js?v=20261130a"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
+<script src="js/99-d-crm-order.js?v=20261205a"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
-<script src="js/99-d-crm-orders.js?v=20261129e"></script><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
-<script src="js/100-a-kenh-board.js?v=20261129c"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
+<script src="js/99-d-crm-orders.js?v=20261206a"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
+<script src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
 <script src="js/100-b-kenh-create.js?v=20261129b"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->
-<script src="js/100-c-kenh-detail.js?v=20261129b"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
-<script src="js/100-d-kenh-tasks.js?v=20261130b"></script><!-- DON CAC KENH B5/8: cong viec trong don (GAS kenhTaskSave/kenhTaskDone); nap SAU js/100-c; go = xoa dong nay + file js -->
+<script src="js/100-c-kenh-detail.js?v=20261207a"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
+<script src="js/100-d-kenh-tasks.js?v=20261129e"></script><!-- DON CAC KENH B5/8: cong viec trong don (GAS kenhTaskSave/kenhTaskDone); nap SAU js/100-c; go = xoa dong nay + file js -->
 <script src="js/100-e-kenh-comments.js?v=20261129a"></script><!-- DON CAC KENH B6/8: thao luan trong don (GAS kenhComment); nap SAU js/100-c; go = xoa dong nay + file js -->
 <script src="js/100-f-kenh-files.js?v=20261129a"></script><!-- DON CAC KENH B7/8: anh/tep dinh kem (GAS kenhUpload/kenhAttach); nap SAU js/100-e; go = xoa dong nay + file js -->
-<script src="js/101-kenh-flow-config.js?v=20261129a"></script><!-- Luong len don B1b: Settings → Luong len don (admin chon bo phan tham gia tung giai doan; phong lay tu Phong ban) -->
+<script src="js/101-kenh-flow-config.js?v=20261201a"></script><!-- Luong len don B1b: Settings → Luong len don (admin chon bo phan tham gia tung giai doan; phong lay tu Phong ban) -->
 <script src="js/99-e-crm-card-benefit.js?v=20261128a"></script><!-- Muc 9 buoc 9c-2: quyen loi the (VIP 5% / Super VIP 10% / mien ship) tu dien o man Tao don, goi GAS loyaltyBenefitQuote; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
 <script src="js/99-f-crm-order-pos-tags.js?v=20261129a"></script><!-- Tao don: gan the Pos cho o NV cham soc + Marketer; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
-<script src="js/99-g-order-from-profile.js?v=20261129a"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
+<script src="js/99-g-order-from-profile.js?v=20261201g"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
 <script src="js/99-h-comm-lines.js?v=20261130a"></script><!-- 7c chot ky hoa hong: dong hoa hong tung don x sale (goi _computeCommissionData_ tung don); go = xoa dong nay + file js -->
 <script src="js/99-i-comm-close-ui.js?v=20261130a"></script><!-- 7c chot ky hoa hong: tab admin "Chot hoa hong" (xem truoc/chot); nap SAU js/99-h; go = xoa dong nay + file js + muc commclose o js/29 -->
+<script src="js/99-j-crm-brief.js?v=20261206a"></script><!-- Don mau (buoc 1 luong len don 2 buoc): tab "Don mau"; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmbriefs trong js/29 va js/05 -->
 <script src="js/100-assign-customers.js?v=20261126a"></script><!-- SDT duoc chia luon co trong Danh sach KH; nap SAU js/07 va js/89; go = xoa dong nay -->
 <script src="js/99-e-select-search.js?v=20261127a"></script><!-- o chon (dropdown) co o go tim nhanh cho MOI <select>; go = xoa dong nay + file js; tat khan cap: localStorage ome_native_select=1 -->
 <script src="js/101-salary-lcb.js?v=20261128a"></script><!-- LUONG CO BAN Sale Offline theo % KPI + ngay cong admin nhap tay (Bao cao F, menu gear); go = xoa dong nay + muc menu trong js/13 -->
@@ -1908,9 +1976,9 @@ function openBcLogModal(phone){
 <div class="modal" style="width:420px;max-width:94vw">
   <div class="modal-hdr">
     <div class="modal-title">➕ Thêm KH / Đơn mới</div>
-    <div class="modal-sub">Ghi nhanh Tên, SĐT, Ghi chú — nếu khách chưa có trong hệ thống sẽ tự tạo mới. Sản phẩm/doanh thu điền sau trong trang chi tiết khách.</div>
+    <div class="modal-sub">Ghi nhanh Tên, SĐT, Ghi chú, nguồn, nhu cầu — nếu khách chưa có trong hệ thống sẽ tự tạo mới. Sản phẩm/doanh thu điền sau trong trang chi tiết khách.</div>
   </div>
-  <div class="modal-body" style="padding:14px 18px">
+  <div class="modal-body" style="padding:14px 18px;max-height:calc(100vh - 250px);overflow-y:auto">
     <div style="margin-bottom:10px">
       <div class="form-label">Tên khách hàng *</div>
       <input class="form-input" id="qa-name" placeholder="VD: Nguyễn Thị A">
@@ -1923,6 +1991,12 @@ function openBcLogModal(phone){
       <div class="form-label">Page <span style="font-weight:400;color:var(--muted)">(page/fanpage khách nhắn đến)</span></div>
       <input class="form-input" id="qa-page" placeholder="VD: Phong thủy Thu Hiền" autocomplete="off">
     </div>
+    <div style="margin-bottom:10px">
+      <div class="form-label">Nguồn <span style="font-weight:400;color:var(--muted)">(chọn như khi lên đơn)</span></div>
+      <input class="form-input" id="qa-source" list="qa-source-list" placeholder="KH Renew, Data mới..." autocomplete="off">
+      <datalist id="qa-source-list"></datalist>
+    </div>
+    <div id="qa-groups"></div>
     <div style="margin-bottom:4px">
       <div class="form-label">Ghi chú *</div>
       <textarea class="form-ta" id="qa-note" style="min-height:70px" placeholder="VD: Khách hỏi mua qua Zalo, hẹn gọi lại chiều mai...&#10;Gợi ý: sản phẩm quan tâm, nhu cầu chính, gu, mua cho ai, điểm đáng nhớ…"></textarea>

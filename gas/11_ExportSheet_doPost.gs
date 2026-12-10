@@ -152,15 +152,8 @@ function exportSalesReportToSheet_(reportType, filters) {
     (data.byCS || []).forEach(function(x) { rows.push([x.name, x.count]); });
     rows.push([]);
     rows.push(['CHI TIẾT']);
-    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'CS thêm', 'Ngày thêm']);
-    (data.rows || []).forEach(function(r) {
-      var latestNote = r.note || '';
-      try {
-        var arr = JSON.parse(r.note || '[]');
-        if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || '';
-      } catch (eN) {}
-      rows.push([r.phone, r.name, latestNote, r.cs, r.createdAt]);
-    });
+    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'Nguồn', 'Nhu cầu', 'Vị trí đeo', 'Vật phẩm quan tâm', 'CS thêm', 'Ngày thêm']);
+    (data.rows || []).forEach(function(r) { rows.push(careLeadSheetRow_(r)); });
   } else if (reportType === 'G') {
     rows.push(['TỔNG QUAN (nguồn Pos — "dữ liệu đơn")']);
     rows.push(['Số đơn bị loại', data.totalOrders]);
@@ -229,7 +222,7 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
-    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
+    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
     _AUDIT_TOKEN_ = String(d0.token || '');
@@ -281,10 +274,20 @@ function doPostCore_(e) {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de luu tru don cu.' });
       return jsonOut_(archiveOldOrders_({ months: data.months, which: data.which, dryRun: data.dryRun !== false }));
     }
+    // ── GHI DON CHIA QUAY vao tab QUẦY T<thang> cua file ke toan (xem ghiDonChiaQuayKeToan_). Can adminKey; dryRun mac dinh true ──
+    if (action === 'ghiQuayKeToan') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de ghi vao file ke toan.' });
+      return jsonOut_(ghiDonChiaQuayKeToan_({ dryRun: data.dryRun !== false, dateFrom: data.dateFrom, dateTo: data.dateTo, max: data.max }));
+    }
     // ── SUPABASE (buoc 2c): day CareData len Supabase theo lo (dryRun mac dinh true, resume bang con tro). Can adminKey ──
     if (action === 'sbBackfillCare') {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbBackfillCare_({ dryRun: data.dryRun, reset: data.reset }));
+    }
+    // ── SUPABASE (S2c): bat/tat ban sao tinh san donPhones (thay cho chay sbBlobDonBat/Tat trong Editor). Can adminKey ──
+    if (action === 'sbBlobSet') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobSet_(data.on === true || data.on === 'true' || data.on === 1 || data.on === '1'));
     }
     // ── SUPABASE (buoc 3a): doi che do off/write/read; sua cac SDT dirty. Can adminKey ──
     if (action === 'sbSetMode' || action === 'sbResyncCare') {
@@ -296,6 +299,7 @@ function doPostCore_(e) {
     if (action === 'setOrderCareCSBatch') return setOrderCareCSBatch_(data.updates);
     if (action === 'saveTeams')           return saveTeams_(data.teams);
     if (action === 'khoSave')             return khoSave_(data);
+    if (action === 'khoUuTienSave')       return khoUuTienSave_(data);
     if (action === 'tonKhoSet')           return tonKhoSet_(data);
     if (action === 'tonKhoAdjust')        return tonKhoAdjust_(data);
     if (action === 'tonKhoItemSave')      return tonKhoItemSave_(data);
@@ -374,6 +378,10 @@ function doPostCore_(e) {
     // Xac thuc tai khoan (Pancake AI doi CS) — kiem tra mat khau PHIA SERVER, khong tra passHash ve client
     if (action === 'verifyLogin')          return verifyLogin_(data.username, data.password);
     if (action === 'ai')                  return callGroqAI_(data);
+    if (action === 'aiKeyList')           return aiKeyList_(data);
+    if (action === 'aiKeySave')           return aiKeySave_(data);
+    if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
+    if (action === 'aiKeyTest')           return aiKeyTest_(data);
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
@@ -407,6 +415,7 @@ function doPostCore_(e) {
     if (action === 'saveMessageTemplate')   return saveMessageTemplate_(data.template || data, _tplCaller_(data.token, data.ek, (data.template || data).createdBy));
     if (action === 'deleteMessageTemplate') return deleteMessageTemplate_(data.id, _tplCaller_(data.token, data.ek, data.createdBy));
     if (action === 'approveMessageTemplate') return approveMessageTemplate_(data.id, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));
+    if (action === 'approveMessageTemplates') return approveMessageTemplates_(data.ids, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));   // duyet / tu choi HANG LOAT (chi admin / quan ly)
     if (action === 'setTemplateAbbr')       return setTemplateAbbr_(data.id, data.abbr, _tplCaller_(data.token, data.ek, data.by));   // doi RIENG viet tat cua mau tin (tab Viet tat trong CRM)
     if (action === 'saveVietTat')           return saveVietTat_(data.snippet || data, _tplCaller_(data.token, data.ek, data.by));
     if (action === 'vietTatPropose')        return vietTatPropose_(data, _tplCaller_(data.token, data.ek, data.by));   // gửi đề xuất sửa/thêm mục chung → báo admin duyệt

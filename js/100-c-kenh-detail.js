@@ -12,12 +12,12 @@ function _knStageTimes(log, now){
   var t = {};
   (log || []).forEach(function(l){
     var a = Number(l.enterAt) || 0, b = Number(l.leaveAt) || 0; if (!a) return;
-    if (!b) b = (l.stage === 'Hoàn thành' || l.stage === 'Thất bại') ? a : (now || Date.now());
+    if (!b) b = (l.stage === 'Thành công' || l.stage === 'Hoàn thành' || l.stage === 'Thất bại') ? a : (now || Date.now());
     t[l.stage] = (t[l.stage] || 0) + Math.max(0, b - a);
   });
   return t;
 }
-function _kndFinal(stage){ return stage === 'Hoàn thành' || stage === 'Thất bại'; }
+function _kndFinal(stage){ return stage === 'Thành công' || stage === 'Hoàn thành' || stage === 'Thất bại'; }
 function _kndCanMove(d){ return !!d.canEdit && (!_kndFinal(d.order.stage) || !!d.isAdmin); }
 function _kndStageBar(d){
   var o = d.order, times = _knStageTimes(d.log), can = _kndCanMove(d) && !_knd.busy;
@@ -26,6 +26,25 @@ function _kndStageBar(d){
     return '<button type="button"' + (can && !on ? ' onclick="_kndMove(' + _knEsc(JSON.stringify(s)) + ')"' : ' disabled') + ' style="flex:1 0 auto;min-width:104px;padding:6px 8px;border-radius:8px;border:2px solid ' + c + ';font-size:12px;font-weight:700;cursor:' + (can && !on ? 'pointer' : 'default') + ';' +
       (on ? 'background:' + c + ';color:#fff' : 'background:transparent;color:inherit') + '">' + _knEsc(s) + '<div style="font-size:10px;font-weight:500;opacity:.8">' + (dur ? _knEsc(dur) : '&nbsp;') + '</div></button>';
   }).join('') + '</div>';
+}
+// ── B4b: nút "Chuyển tiếp" (máy chủ quyết định ai được bấm: d.canAdvance) + dòng "đang chờ ai tiếp nhận" ──
+function _kndAdvanceBox(d){
+  var o = d.order, E = _knEsc, wait = '', tasks = d.tasks || [];
+  for (var i = 0; i < tasks.length; i++) if (tasks[i].kind === 'stage' && tasks[i].status !== 'done'){ wait = tasks[i]; break; }
+  var waitHtml = wait ? '<div style="font-size:12px;color:var(--muted);margin-bottom:4px">⏳ Đang chờ <b>' + E(wait.assigneeName || wait.dept || 'bộ phận') + '</b> tiếp nhận giai đoạn này</div>' : '';
+  if (!d.nextStage || _kndFinal(o.stage)) return waitHtml ? '<div style="margin-bottom:10px">' + waitHtml + '</div>' : '';
+  if (!d.canAdvance) return waitHtml ? '<div style="margin-bottom:10px">' + waitHtml + '</div>' : '';
+  var dis = _knd.busy ? ' disabled' : '';
+  return '<div style="border:1px solid #16a34a;background:rgba(22,163,74,.07);border-radius:10px;padding:9px 11px;margin-bottom:10px">' + waitHtml +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="knd-advnote" value="' + E(_knd.advNote || '') + '" oninput="_knd.advNote=this.value" placeholder="Ghi chú cho bộ phận kế tiếp (không bắt buộc)" style="flex:1 1 200px;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--surface,#fff);color:inherit">' +
+    '<button class="btn primary"' + dis + ' onclick="_kndAdvance()" style="font-weight:700">➡ Chuyển tiếp → ' + E(d.nextStage) + '</button></div>' +
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">Bấm khi bạn đã làm xong phần của mình; hệ thống tự báo bộ phận ở giai đoạn kế tiếp.</div></div>';
+}
+async function _kndAdvance(){
+  var s = _knd; if (!s || !s.data || s.busy) return;
+  var to = s.data.nextStage; if (!to) return;
+  var good = await _kndSend('kenhAdvance', { id:s.id, note:String(s.advNote || '').trim() }, '✓ Đã chuyển tiếp sang "' + to + '".');
+  if (good && _knd === s){ s.advNote = ''; if (_kndOpenNow()) _kndRender(); }
 }
 function _kndFailBox(){
   if (!_knd.failAsk) return '';
@@ -75,7 +94,7 @@ function _kndHtml(){
     '<button class="btn sm" title="Tải lại" onclick="_kndLoad()">↻</button></div></div>' +
     '<div style="margin-bottom:10px"><div style="min-width:0"><div style="font-size:18px;font-weight:800">' + E(o.phone) + (o.custName ? ' <span style="font-weight:500;color:var(--muted)">· ' + E(o.custName) + '</span>' : '') + '</div>' +
     '<div style="font-size:12px;color:var(--muted)">' + E(o.maBoDem) + ' · ' + E(o.kenh) + '</div></div></div>' +
-    _kndStageBar(d) + _kndFailBox() +
+    _kndStageBar(d) + _kndAdvanceBox(d) + _kndFailBox() +
     (_knd.msg ? '<div style="padding:7px 10px;border-radius:8px;background:var(--surface2,#f3f4f6);font-size:12px;margin-bottom:10px">' + E(_knd.msg) + '</div>' : '') +
     (_knd.err ? '<div style="padding:8px 10px;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:12px;margin-bottom:10px">' + E(_knd.err) + '</div>' : '') +
     '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="flex:3 1 380px;min-width:0">' + _kndInfo(d) +

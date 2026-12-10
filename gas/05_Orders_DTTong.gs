@@ -180,6 +180,12 @@ function _saleWantedFn_(foldArr) {
     return (memo[k] = ok);
   };
 }
+// Ban RONG dung hinh voi ket qua cua _srCloseRateSections_ — cho nhanh filters.skipCloseRate cua Bao cao B. NGUYEN NHAN GOC (do 01/12, ky 01-30/11: buoc tyLeChot 4,2 s du da 'bo qua'):
+// truoc day nhanh nay van goi _srCloseRateSections_([], filters), ham do VAN doc Pancake (_pkTrackedDatesByPageAndSale_, readPancakePageMap_, buildPancakeReport_) du khong co don nao => khong that su bo qua.
+// Caller co skipCloseRate (posMetrics_/orgOverview_, KPI Sale, doanh thu theo thang) khong dung truong ty le chot nao => tra ban rong, khong doc gi.
+function _srCloseRateSectionsEmpty_() {
+  return { saleCloseRate: [], kenhCloseRate: [], saleCloseByPage: { pages: [], rows: [] }, closeFrom: null, closeExcluded: null };
+}
 function _srFilterCloseBySale_(sections, saleFilter) {
   if (!sections || !saleFilter || !saleFilter.length) return sections;
   var names = saleFilter;
@@ -805,7 +811,12 @@ function _salePersonKeyFn_() { return _salePersonIdentity_().key; }
 // DANH TINH CHUAN: key(name) = khoa cung nguoi; members(name) = MOI ten da biet cua nguoi do (de tra cau hinh theo ten, vd % hoa hong/kenh dat duoi 1 ten khac);
 // primary(name) = TEN CHINH on dinh de hien thi/tinh hoa hong-thuong (E/G): uu tien (1) khoa 'ten chinh' cua The (salePersonTags), (2) ten dau tien cua tai khoan Sale,
 // (3) 'user Base' cua SaleDirectory, (4) neu van chua co: ten nho nhat theo thu tu chu cai trong cac ten da biet + cac ten truyen vao (observed).
+var _identityMemo_ = null, _identityMemoOn_ = false;   // MAC DINH TAT (nhieu cho/ test doi cau hinh giua 2 lan goi trong 1 lan chay); chi _tbComputeRewards_ bat
 function _salePersonIdentity_(observed) {
+  // TOI UU 2026-11-30: khi _identityMemoOn_ (chi trong _tbComputeRewards_), goi KHONG co `observed` (_salePersonKeyFn_, _tbTeam_...) nho 30 s trong 1 lan chay — truoc day moi lan goi dung lai
+  // union-find tu Users + The + SaleDirectory + PancakeMap (Thuong doi: _srCloseRateSectionsFromBase_ goi it nhat 2 lan/ky x 6 ky). Goi CO observed giu nguyen. Xoa nho: _aliasSrcMemoClear_.
+  var __memoOn = typeof _identityMemoOn_ !== 'undefined' && _identityMemoOn_ && (!observed || !observed.length);
+  if (__memoOn && _identityMemo_ && Date.now() - _identityMemo_.t < 30000) return _identityMemo_.v;
   var parent = {}, disp = {};
   function find(x) {
     var r = x;
@@ -878,7 +889,7 @@ function _salePersonIdentity_(observed) {
     });
     fixedWs[r] = 1; prim[r] = cands[0];
   });
-  return {
+  var __idv = {
     key: function(name) { return find(_normTxt_(name)); },
     members: function(name) {
       var k = _normTxt_(name), r = find(k), out = [], seen = {};
@@ -889,6 +900,8 @@ function _salePersonIdentity_(observed) {
     },
     primary: function(name) { var raw = String(name == null ? '' : name).trim(); if (!raw) return raw; var r = find(_normTxt_(raw)); return prim[r] || minOf[r] || raw; }
   };
+  if (__memoOn) _identityMemo_ = { t: Date.now(), v: __idv };
+  return __idv;
 }
 // Gop them cac ten "mo coi" theo QUY UOC SAN CO cua _resolveBonusSale_ (tinh thuong): ten co DON nhung KHONG co tuong tac Pancake
 // nao (vd POS ghi 'thuydinh95', Pancake/CRM ghi 'thuydinh1995') duoc gop vao ten co tuong tac neu phan CHU (bo so duoi, >= 4 ky tu)
@@ -943,7 +956,7 @@ function _makeTeamResolver_(unassigned) {
 // Nho TRONG 1 LAN CHAY (30 s) — moi noi goi _expandSaleFilterWithPancakeAliases_ theo TUNG TEN (B co loc sale: aliasMemoB_ ~60 ten; _saleWantedFn_; _tbTeam_ ~30 nguoi) khong con doc lai Users/tag moi lan
 // (_userAliasGroups_ doc sheet Users + Settings ~0,5 s/lan — do 30/11: _tbTeam_ 15,3 s). Xoa nho khi ghi Settings / PancakeMap / SaleDirectory (_aliasSrcMemoClear_). Web app + trigger = moi request 1 global moi nen khong cu qua request khac.
 var _aliasSrcMemo_ = null;
-function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; }
+function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; _pkTrIdx_ = null; }
 function _expandAliasSources_() {
   if (_aliasSrcMemo_ && Date.now() - _aliasSrcMemo_.t < 30000) return _aliasSrcMemo_.v;
   var pkMap = {}, grp = {}, dirList = [];

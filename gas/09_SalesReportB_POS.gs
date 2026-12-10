@@ -170,7 +170,8 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
           trangThai: cTT[i][0],
           saleBan: cSale[i][0] ? String(cSale[i][0]) : '',
           creator: cCreator[i][0] ? String(cCreator[i][0]).trim() : '',
-          ngayTao: cNgay[i][0], // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
+          // Duyen 2026-12-02: don Base 30/11 23:21 hien 01/12 06:21. NGUYEN NHAN GOC: o Date cua DT TONG mang gio tuong (23:21) o cac thanh phan UTC (xem _dtCellToVnStr_); truoc day dua Date tho vao parseVNDate_/_vnYmd_ (cong them +7h) => don tao tu 17:00 den 24:00 bi day sang NGAY HOM SAU. Nay doi sang chuoi 'dd/MM/yyyy HH:mm' (giong readDTTong_) truoc khi parse.
+          ngayTao: _dtCellToVnStr_(cNgay[i][0]), // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
           giaTriDon: _normMoney_(cGT[i][0]),
           code: bc,
           sanPham: cSP ? String(cSP[i][0] || '') : undefined,
@@ -759,7 +760,7 @@ function buildSalesReportB_(filters) {
   // tham). Them 2 bo dem rieng (count) KHONG bi gioi han, tang moi lan bat ke mang vi du co con
   // cho hay khong — dung 2 bo dem nay moi la so that de hien thi/canh bao, 2 mang [] chi de liet
   // ke VI DU (toi da 30 dong) phia sau.
-  var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
+  var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], gocBiLoaiFull: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
   var _th0 = Date.now();
   var hiddenB_ = _donHiddenChecker_();
   var ovrSaleMap_ = _orderSaleOvrMap_();
@@ -775,7 +776,7 @@ function buildSalesReportB_(filters) {
       singleCodesByRow[pj].forEach(function(c) { var rr = _pickBaseRowsForCode_(c, baseIdx); if (!rr || !rr.length) sOk = false; else sRows = sRows.concat(rr); });
       if (sOk && sRows.length && sRows.every(function(br) { return _isExcludedOrderStatus_(br.trangThai); })) {
         ghepStats.gocBiLoai++;
-        if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push({ ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: singleCodesByRow[pj], ghiChu: String(rowP.ghiChu || '').substring(0, 120) });
+        { var _gb = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: singleCodesByRow[pj], ghiChu: String(rowP.ghiChu || '').substring(0, 120) }; if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push(_gb); if (filters.collectBaseFailed) ghepStats.gocBiLoaiFull.push(_gb); }
         continue;
       }
     }
@@ -793,7 +794,7 @@ function buildSalesReportB_(filters) {
           ghepCreators: gh.creators || [], ghepScale: gh.scale || undefined, ghepDu: gh.remainder || undefined, ghepDuSale: (gh.remainderSales && gh.remainderSales.length) ? gh.remainderSales.join(',') : undefined, ghepBase: gh.baseOrders || [], baseNgayTao: gh.baseNgayTao || '', ghepPosPhu: ppHolder, bonusSale: bonusList.join(',') }); // bonusSale = '' -> nguoi tao khong phai sale -> khong ai nhan thuong
       } else if (gh.status === 'gocBiLoai') {
         ghepStats.gocBiLoai++;
-        if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push({ ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: gh.codes, ghiChu: String(rowP.ghiChu || '').substring(0, 120) }); // vi du (toi da 100) de ke toan biet don Pos nao bi bo vi don goc Base da Huy/Hoan
+        { var _gb = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: gh.codes, ghiChu: String(rowP.ghiChu || '').substring(0, 120) }; if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push(_gb); if (filters.collectBaseFailed) ghepStats.gocBiLoaiFull.push(_gb); } // vi du (toi da 100) de ke toan biet don Pos nao bi bo vi don goc Base da Huy/Hoan
         continue; // moi don goc Base deu Huy/Hoan -> bo don Pos nay khoi bao cao (giong don Pos "Đã hoàn")
       } else {
         var wInfo = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, ghiChu: String(rowP.ghiChu || '').substring(0, 120), maCoDon: gh.codes, maKhongTim: gh.missing };
@@ -1058,7 +1059,7 @@ function buildSalesReportB_(filters) {
   // moi thuc su bi bo qua o buoc tinh ty le chot, giong cach A bo qua kenh chua khop Page.
   // filters.skipCloseRate (TUY CHON, mac dinh khong): caller CHI can doanh thu/so don (KPI Sale, Tong quan, doanh thu theo thang) -> bo qua phan Ty le chot (doc lai Pancake + Base 4902 dong MOI lan goi B, do 30/11: ~2,7 s doc + xu ly).
   _pf.gopBang = Date.now() - _pf.t0;
-  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSections_([], filters) : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
+  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSectionsEmpty_() : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
 
   _pf.tyLeChot = Date.now() - _pf.t0;
   var mismatchCount = products['__MISMATCH__'] ? products['__MISMATCH__'].mismatchRows : 0;
@@ -1093,7 +1094,7 @@ function buildSalesReportB_(filters) {
     bhPrepaid: bhPrepaid,
     ghepCheck: { count: ghepCheckCount, list: ghepCheck },
     ghep: (function(){ ghepStats.cotBase = baseIdx ? baseIdx.colIdx : null; ghepStats.loi = ghepErr; ghepStats.msDocBase = ghepMs; ghepStats.ver = 'bodem-u-v3'; ghepStats.dbgBase = _BASE_DETECT_DBG_; return ghepStats; })(), // thong ke ghep don Pos<->Base: donCoMa, daGhep, khongKhopCount/trungDonGocCount (SO THAT, khong gioi han) + khongKhop[]/trungDonGoc[] (toi da 30 VI DU dau tien, dung .xxxCount de hien so luong, KHONG dung .length cua 2 mang nay — da tung bi chan tran am tham o 30)
-    orders: matched.map(function(m){
+    orders: (function(){ var _o0 = Date.now(); _pf.truocOrders = _o0 - _pf.t0 - _pf.tong; var _ordersOut = matched.map(function(m){   // do 01/12: posB do ngoai > mốc tong ~5,5 s => do rieng: truocOrders = cac truong truoc 'orders' (ms sau moc tong), dungOrders = dung mang orders
       return {
         bs: _drillPairs_(m.bs), bt: _drillPairsObj_(m.bt),   // dong gop vao bang Theo Sale / Team (cua so chi tiet khi bam o bao cao)
         bsx: _drillPairs2_(m.bs), bcx: _drillPairs2_(m.bc),   // phan chia CHINH XAC (gia tri / COD theo tung sale) — Excel doi chieu ke toan cong lai khop bang "Theo Sale"
@@ -1138,7 +1139,7 @@ function buildSalesReportB_(filters) {
         baseNgayTao: m.baseNgayTao || undefined,
         donGoc: (m.ghepShares && _isOriginalCounterNote_(m.ghiChu, m.ghepCodes)) ? true : undefined
       };
-    })
+    }); _pf.dungOrders = Date.now() - _o0; return _ordersOut; })()
   };
 }
 

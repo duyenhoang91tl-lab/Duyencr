@@ -1228,9 +1228,10 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
     // Bieu do to hon (240px thay vi 200px) + khung chu thich KHONG con gioi han chieu cao/thanh
     // keo nua: dung CSS "columns" de tu chay sang cot 2, cot 3... khi danh sach dai (con hon
     // scroll), so cot tu dieu chinh theo be rong man hinh va so luong ten.
-    return summaryStrip+'<div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center;padding:10px 0">'+
-      '<svg viewBox="0 0 200 200" style="width:240px;height:240px;flex:none">'+paths+'</svg>'+
-      '<div style="flex:1 1 420px;min-width:260px;max-width:1000px;columns:230px;column-gap:26px">'+legend+'</div></div>';
+    var _cp = !!(opts && opts.compact);   // compact: dùng khi biểu đồ chỉ rộng nửa màn hình ("Xem nhanh" 2 team) — donut nhỏ hơn, chú thích đứng cạnh thay vì rớt xuống dưới
+    return summaryStrip+'<div style="display:flex;gap:'+(_cp?16:26)+'px;flex-wrap:wrap;align-items:center;padding:10px 0">'+
+      '<svg viewBox="0 0 200 200" style="width:'+(_cp?200:240)+'px;height:'+(_cp?200:240)+'px;flex:none">'+paths+'</svg>'+
+      '<div style="flex:1 1 '+(_cp?270:420)+'px;min-width:'+(_cp?270:260)+'px;max-width:1000px;columns:'+(_cp?270:230)+'px;column-gap:'+(_cp?18:26)+'px">'+legend+'</div></div>';
   }
 
   // bar chart ngang
@@ -1375,6 +1376,29 @@ async function _srFetchText_(url, cacheKey, useCache, timeoutMs){
   return job;
 }
 // timeoutMs (tuy chon): bao cao NANG (G goi salesReportB keo them 30 ngay Pos) can cho lau hon mac dinh 55s; GAS toi da 6 phut va CACHE ket qua 120s nen cho them la dung.
+var _SR_STALE_ACTIONS_ = { salesReportB: 1, saleKpiReport: 1 };
+var _srBgBusy_ = {};
+// CAP NHAT NEN sau khi da hien ban cu: goi lai voi refresh=1 (co the 50-100 s). So moi ve -> luu cache trinh duyet roi ve lai bao cao dang xem.
+// Bi cat (524) / mat mang / qua 150 s: IM LANG, cho ~70 s roi hoi lai KHONG refresh (may chu da tinh xong va luu cache). Khong bao loi cho nguoi dung.
+function _srBgRefresh_(action, params, cacheKey, url, ageMin){
+  if (!url || _srBgBusy_[url]) return;
+  _srBgBusy_[url] = true;
+  try { if (typeof toast === 'function') toast('Đang hiện số liệu cách đây ' + (ageMin === null || ageMin === undefined ? '?' : ageMin) + ' phút — đang cập nhật…'); } catch (eT) {}
+  var ask = function(refresh){
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null, timer = ac ? setTimeout(function(){ ac.abort(); }, 150000) : null;
+    return fetch(url + (refresh ? '&refresh=1' : ''), { redirect: 'follow', signal: ac ? ac.signal : undefined })
+      .then(function(r){ return r.text(); })
+      .then(function(t){ if (timer) clearTimeout(timer); var o = JSON.parse(t); if (!o || typeof o !== 'object' || o.error || o.stale) throw new Error('chua co so moi'); return t; }, function(e){ if (timer) clearTimeout(timer); throw e; });
+  };
+  var apply = function(t){
+    if (cacheKey) _srCachePut_(cacheKey, t);
+    if (typeof _srState !== 'undefined' && _srState.sub && _srState.sub !== 'H' && !_srState.loading && typeof _srLoad === 'function') { try { _srLoad(true); } catch (eL) {} }
+  };
+  ask(true).then(apply)
+    .catch(function(){ return new Promise(function(res){ setTimeout(res, 70000); }).then(function(){ return ask(false); }).then(apply); })
+    .catch(function(){ /* im lang: so cu van dung duoc */ })
+    .then(function(){ delete _srBgBusy_[url]; });
+}
 async function _srFetch(action, params, useCache, timeoutMs){
   if (!gsUrl) return null;
   _srState.lastFetchError = '';
@@ -1400,6 +1424,8 @@ async function _srFetch(action, params, useCache, timeoutMs){
         return null;
       }
       if (cacheable && !got.cached && _obj && typeof _obj === 'object' && !_obj.error) _srCachePut_(cacheKey, txt);
+      // May chu tra NGAY ban gan nhat (stale) thay vi bat cho doi tinh lai (B/F/G de bi 55 s/lỗi): hien ngay + tu cap nhat nen.
+      if (_obj && _obj.stale === true && _SR_STALE_ACTIONS_[action] && !(params && params.refresh)) { try { _srBgRefresh_(action, params, cacheKey, url, _obj.staleAgeMin); } catch (eBg) {} }
       return _obj;
     } catch (eParse) {
       // GAS thuong tra ve 1 trang HTML loi (vd "Exceeded maximum execution time") thay vi JSON

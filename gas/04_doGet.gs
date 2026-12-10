@@ -122,7 +122,8 @@ function doGetCore_(e) {
     if (action === 'teams')     return jsonOut_({ teams: readTeams_(ss.getSheetByName(SH_TEAM)) });
     if (action === 'mktTeams')  return jsonOut_({ teams: readMktTeams_() });
     if (action === 'saleMatchCandidates') return jsonOut_(saleMatchCandidates_(e.parameter || {}));
-    if (action === 'khoList')   return jsonOut_({ kho: readKho_() });
+    if (action === 'khoList')   return jsonOut_({ kho: readKho_(), groups: KHO_GROUPS_, kinds: KHO_KINDS_ });
+    if (action === 'khoUuTien') return jsonOut_({ ok: true, map: readKhoUuTien_() });
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
@@ -145,6 +146,7 @@ function doGetCore_(e) {
     if (action === 'saleDirectory') return jsonOut_(readSaleDirectory_());
     if (action === 'saleGroups') return jsonOut_({ ok: true, groups: readSaleGroups_() });
     if (action === 'posMonthAdjust') return jsonOut_(posMonthAdjust_(e.parameter.month));
+      if (action === 'posBaseFailed') return jsonOut_(posBaseFailed_(e.parameter.month));   // Bao cao don that bai tren Base (chot thang): liet ke don Pos bi loai vi goc Base That bai
     if (action === 'posMonthK') return jsonOut_(posKReport_(e.parameter.month));   // Bao cao K — Chot thang (doanh thu + sau hoan/huy, chi sale phong kinh doanh/phong Sale/Online)
     // ── Nguon "Cham soc" (KH them nhanh, sheet rieng) — khong gop CareData/bao cao A-B-C ──
     if (action === 'careLeads') return jsonOut_({ rows: readCareLeads_() });
@@ -201,6 +203,7 @@ function doGetCore_(e) {
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
+    if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat
     if (action === 'priceSearch') {
       var q = (e && e.parameter && e.parameter.q) ? String(e.parameter.q) : '';
       var cachePS = CacheService.getScriptCache();
@@ -239,6 +242,7 @@ function doGetCore_(e) {
     // Google Drive) — theo yeu cau Duyen 30/09/2026: thu hep dan giong "Soan don" (Nhom SP ->
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
+    if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();
@@ -333,12 +337,7 @@ function doGetCore_(e) {
     if (action === 'salaryReport') return jsonOut_(buildSalaryReport_((e && e.parameter) || {}));
     if (action === 'saleKpiReport') {
       var pF = e.parameter || {};
-      var fF = { dateFrom: pF.dateFrom || '', dateTo: pF.dateTo || '',
-                 dateField: pF.dateField || 'ngayTao',
-                 sale: pF.sale ? pF.sale.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : [],
-                 kenh: pF.kenh ? pF.kenh.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : [],
-                 sanPham: pF.sanPham || '', byCreator: false };
-      return jsonOut_(buildSaleKpiReport_(fF));
+      return jsonOut_(reportFCached_(_reportFFilters_(pF), pF.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportFCached_
     }
     // ── BAO CAO G: Don bi loai (Huy/Da hoan/Dang hoan/Hoan tien...) — NGUON POS ("dữ liệu đơn"), cung bo loc voi B ──
     // SUA 2026-10-03 theo yeu cau Duyen: G truoc doc "DT TỔNG " (Base) nen so don bi loai lech voi E/F (da Pos).
@@ -357,30 +356,7 @@ function doGetCore_(e) {
     }
     if (action === 'salesReportB') {
       var pB = e.parameter || {};
-      var splitCSV_ = function(s){ return s ? s.split(',').map(function(x){return x.trim();}).filter(function(x){return x;}) : []; };
-      var fB = { dateFrom: pB.dateFrom || '', dateTo: pB.dateTo || '',
-                 sale: splitCSV_(pB.sale), nguon: splitCSV_(pB.nguon), marketer: splitCSV_(pB.marketer),
-                 sanPham: pB.sanPham || '',
-                 careStatus: splitCSV_(pB.careStatus), khStatus: splitCSV_(pB.khStatus),
-                 zaloStatus: splitCSV_(pB.zaloStatus), nickZalo: pB.nickZalo || '',
-                 withBaseProduct: true };   // Bao cao check nguoc Base can san pham + kenh cua tung don goc Base (Duyen 2026-11-09); co trong filters nen vao khoa cache luon
-      var cacheB = CacheService.getScriptCache();
-      var snapB_ = _readPosSnapshots_();   // dau moc chot vao khoa cache: bam Chot/Chot lai la bang Theo Sale doi NGAY (khong doi het 120s cache cu)
-      var cKeyB = _reportCacheKey_('salesB6_' + Object.keys(snapB_).sort().map(function(k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);   // salesB4_ -> salesB5_: ket qua gio co the da tru hoan/huy theo moc chot
-      // NGUYEN NHAN GOC Bao cao B "dao nay tai rat lau / khong tai duoc" (Duyen 2026-11-09): CacheService.put CHI nhan gia tri <= 100KB, vuot thi NEM LOI (truoc day bi nuot im lang trong try/catch
-      // => KHONG BAO GIO cache duoc). Ket qua B ngay cang phinh (them bao cao don hoan/huy thang truoc toi 3000 don, danh sach don chia...) nen moi lan bam Xem deu tinh lai tu dau.
-      // Nay luu/doc theo CUM 30KB (_cachePutBig_/_cacheGetBig_, cung co che donChiTiet_v4) => bam Xem lai trong 120s la tra ngay.
-      var cachedB = _cacheGetBig_(cKeyB);
-      if (cachedB) { try { return jsonOut_(JSON.parse(cachedB)); } catch(ec) {} }
-      var tB0_ = Date.now();
-      var resB = buildSalesReportB_(fB);
-      var tB1_ = Date.now();
-      // Duyen 2026-11-10: Bao cao B "load mai khong duoc bao cao thang 10" -> B CHI tinh binh thuong, KHONG con tru hoan/huy thang truoc (applyPosMonthAdjustToReportB_ chay LAI ca Bao cao B thang truoc de lay so
-      // hien tai => xem thang 10 la tinh them ca thang 9). Phan Chot thang + tru hoan/huy chuyen sang man K (action posMonthAdjust / closePosMonth_, doc so moi, KHONG qua Bao cao B).
-      var tB2_ = Date.now(), jsB_ = '';
-      try { jsB_ = JSON.stringify(resB); _cachePutBig_(cKeyB, jsB_, 120); } catch(ec) {}
-      try { Logger.log('PERF salesReportB from=' + fB.dateFrom + ' to=' + fB.dateTo + ' buildMs=' + (tB1_ - tB0_) + ' adjustMs=' + (tB2_ - tB1_) + ' totalMs=' + (Date.now() - tB0_) + ' bytes=' + jsB_.length + ' orders=' + (resB.totalOrders || 0)); } catch (eL) {}   // xem: Apps Script -> Executions
-      return jsonOut_(resB);
+      return jsonOut_(reportBCached_(_reportBFilters_(pB), pB.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
     }
     // So lieu ca nhan cua 1 CS cho extension Pancake AI (chi doc) — xem buildCsStats_.
     if (action === 'csStats') {
@@ -567,6 +543,11 @@ function doGetCore_(e) {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbStatus_());
     }
+    // ── SUPABASE (S2c): xem ban sao tinh san donPhones (cong tac, tuoi, bytes, loi). Can adminKey ──
+    if (action === 'sbBlobStatus') {
+      if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobStatus_());
+    }
     // ── SUPABASE (buoc 2d): doi chieu CareData Sheet vs Supabase (&sample=1..300). Can adminKey ──
     if (action === 'sbCompareCare') {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
@@ -583,7 +564,7 @@ function doGetCore_(e) {
     // ── VIET TAT (go tat -> chen noi dung; 2026-10-25): danh sach cho CRM (quan ly) va extension Pancake AI (go tat trong o chat). Chi tra muc CHUNG team + muc CUA MINH. ──
     if (action === 'vietTat') {
       var _vc = _tplCaller_(e.parameter.token, e.parameter.ek, e.parameter.by);
-      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '' };
+      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '', saleMap: vietTatSaleMap_() };
       try { var _vs = _vpSummaryFor_(_vc); _vo.proposals = _vs.own; if (_vs.adminPending !== null) _vo.adminPending = _vs.adminPending; } catch (eVs) {}   // app/extension: trạng thái đề xuất CỦA MÌNH + số đề xuất chờ duyệt (admin)
       return jsonOut_(_vo);
     }

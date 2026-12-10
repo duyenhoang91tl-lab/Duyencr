@@ -22,6 +22,51 @@ function _coOpenFromProfile(phone){
   return true;
 }
 
+// ĐƠN MẪU "🧾 Lên đơn chuẩn" (js/99-j) → màn Tạo đơn điền sẵn. Trả '' nếu mở được (hoặc người dùng không muốn thay đơn đang soạn), ngược lại chuỗi lỗi.
+async function _coOpenFromBrief(b){
+  if (typeof _coNew !== 'function' || typeof switchTab !== 'function') return 'Chưa tải được màn Tạo đơn — tải lại trang.';
+  if (_co.busy) return 'Màn Tạo đơn đang lưu một đơn — chờ xong rồi bấm lại.';
+  var same = !_co.saved && !!_co.brief && _co.brief.briefId === b.briefId;   // đang soạn dở đúng đơn mẫu này → mở lại, giữ nguyên
+  if (!same && !_co.saved && (_co.items.length || _co.phone)){
+    var q = 'Màn Tạo đơn đang soạn dở một đơn khác. Thay bằng đơn mẫu ' + b.briefId + '?';
+    if (!((typeof uiConfirm === 'function') ? await uiConfirm(q) : confirm(q))) return '';
+  }
+  var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="taodon"]');
+  if (bar) bar.click(); else switchTab('taodon', document.querySelector('.tab'));
+  if (same) return '';
+  _coNew();
+  var ph = String(b.phone || '').replace(/\D/g, '');
+  Object.assign(_co, { brief: b, phone: ph, recvPhone: ph, custName: b.custName || '', recvName: b.custName || '', address: b.address || '', saleName: b.saleName || '',
+    shipFee: Number(b.shipFee) || 0, paid: Number(b.deposit) || 0, note: 'Đơn mẫu ' + b.briefId + (b.note ? ' — ' + b.note : '') });
+  _coRender();
+  _coFillCustomer();
+  if (typeof _coLoyLoad === 'function') _coLoyLoad();
+  return '';
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  ĐƠN CÁC KÊNH → "🧾 Lên đơn CRM" (B5, Duyên 27/11): mở màn ➕ TẠO ĐƠN điền sẵn từ nhiệm vụ (SĐT, tên, kênh, sale ban đầu, số tiền cọc đã CK, ghi chú) và gắn `kenhId`
+//  để máy chủ ghi liên kết hai chiều. Sản phẩm KHÔNG tự điền (người lên đơn chọn từ bảng giá, khung 🔗 nhắc lại sản phẩm + ghi chú chia tỷ lệ sale ghi).
+// ════════════════════════════════════════════════════════════════════
+function _coOpenFromKenh(o){
+  o = o || {};
+  if (typeof _coNew !== 'function' || typeof switchTab !== 'function') return false;
+  var ph = String(o.phone == null ? '' : o.phone).replace(/\D/g, '');
+  try { var bar = document.querySelector('#data-view .tabs .tab[data-bar-id="taodon"]'); if (bar) bar.click(); else switchTab('taodon', document.querySelector('.tab')); } catch(e){ console.warn('[taodon]', e); return false; }
+  try {
+    _coNew();
+    _co.phone = ph; _co.custName = String(o.custName || ''); _co.source = String(o.kenh || _co.source || ''); _co.saleName = String(o.saleName || _co.saleName || '');
+    _co.paid = Math.max(0, Number(o.deposit) || 0);
+    _co.note = ('Đơn kênh ' + (o.maBoDem || ('#' + o.id)) + (o.description ? ' — ' + String(o.description) : '')).slice(0, 400);
+    _co.kenhId = String(o.id || '');
+    _co.kenhInfo = { maBoDem: o.maBoDem || '', product: o.product || '', splitNote: o.splitNote || '', phanLoai: o.phanLoai || '', deposit: Number(o.deposit) || 0, total: Number(o.total) || 0 };
+    _coRender();
+    if (typeof _coFillCustomer === 'function') _coFillCustomer();
+    if (typeof _coLoyLoad === 'function') _coLoyLoad();
+  } catch(e){ console.warn('[taodon from kenh]', e); return false; }
+  return true;
+}
+
 // ════════════════════════════════════════════════════════════════════
 //  TAB 🎫 TICKET (mục 11b, web) — gộp vào file này (không thêm script: trần scriptTags ở tools/test-budget.js).
 //  Backend: GAS ticketList / ticketSave / ticketDone (sheet "Ticket"). Hạn xử lý + trễ do SERVER tính (sla.state); quyền xem/đóng do SERVER quyết.

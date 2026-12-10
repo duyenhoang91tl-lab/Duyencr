@@ -285,6 +285,10 @@ html.ui-pro .pro-qa:hover{background:var(--ui-brand-soft,var(--bg));border-color
    NGUYÊN NHÂN GỐC: bản fix 15/11 chỉ bọc trong @media (max-width:640px) nên cửa sổ rộng hơn (máy tính, cửa sổ thu nhỏ 641-900px, ngăn gắn cạnh chat Social) vẫn dùng luật cũ:
    #dp overflow:hidden + chỉ .dp-body cuộn, mà #dp-pro (nút, Mức quan tâm, Gợi ý, giai đoạn, KPI, Dòng thời gian) + .dp-tabs không co được → .dp-body còn ~43px, phần trên không cuộn.
    Đo Chromium 680px cao: .dp-body 43px, scrollTop không đổi. Nay luật cuộn cả #dp áp cho MỌI độ rộng (bỏ @media). */
+/* Duyên 5/12: chuông nhắc hẹn (fixed góc phải-dưới, z 550) che nút Gửi/dòng nhập của Trợ lý AI trên điện thoại → ẩn chuông + bảng nhắc khi Trợ lý AI đang mở (đóng AI là chuông hiện lại). */
+html.ui-pro:has(#pro-ai.open) .reminder-bell,
+html.ui-pro:has(#pro-ai.open) .reminder-panel{visibility:hidden;}
+
 @media all{
   html.ui-pro #dp{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   html.ui-pro #dp .dp-hdr{position:sticky;top:0;z-index:3;background:var(--surface)}
@@ -292,4 +296,24 @@ html.ui-pro .pro-qa:hover{background:var(--ui-brand-soft,var(--bg));border-color
   /* FIX 16/11: thanh tab (Chăm sóc · Lịch hẹn · Lịch sử đơn · Tổng quan…) bị ÉP CÒN ~12px nên biến mất trên điện thoại → không vào được tab Lịch sử đơn (nơi có khung 🎁 Tích điểm).
      NGUYÊN NHÂN GỐC: .dp-tabs có overflow-x:auto (css/01) nên min-height = 0 và flex-shrink = 1; #dp là cột flex cao cố định, #dp-pro (cao, không co được) chiếm chỗ → chỉ .dp-tabs bị co. Đo Chromium: 12px → 36px sau khi flex:none. */
   html.ui-pro #dp .dp-tabs{flex:none}
+}
+
+/* ── L2 (UI-LAYOUT-PLAN): THẺ SỐ SÁNG ở Danh sách KH → "📊 Tổng quan & tác vụ" ──
+   Mỗi ô = icon tròn tô nhạt theo màu ô + SỐ LỚN + nhãn, thẻ bo tròn có viền/bóng nhẹ (thay hàng 6 ô nhỏ dính nhau, số 17px).
+   CHỈ đổi CSS: id s-total/s-vip/s-tt/s-tn/s-sched/s-over và JS giữ nguyên. Icon theo thứ tự ô (nth-child) vì HTML 6 ô cố định (index.html). Gỡ = xoá khối này. */
+html.ui-pro .stats-row{gap:10px;background:transparent;padding:10px 14px;flex-wrap:wrap;}
+html.ui-pro .stats-row>.sc{--sc-a:var(--text);flex:1 1 150px;min-width:0;display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--pro-shadow);}
+html.ui-pro .stats-row>.sc::before{content:'👥';grid-row:1 / 3;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:color-mix(in srgb,var(--sc-a) 14%,var(--surface));}
+html.ui-pro .stats-row>.sc:nth-child(2){--sc-a:var(--vip);}  html.ui-pro .stats-row>.sc:nth-child(2)::before{content:'👑';}
+html.ui-pro .stats-row>.sc:nth-child(3){--sc-a:var(--tt);}   html.ui-pro .stats-row>.sc:nth-child(3)::before{content:'💛';}
+html.ui-pro .stats-row>.sc:nth-child(4){--sc-a:var(--tn);}   html.ui-pro .stats-row>.sc:nth-child(4)::before{content:'🌱';}
+html.ui-pro .stats-row>.sc:nth-child(5){--sc-a:#2563eb;}     html.ui-pro .stats-row>.sc:nth-child(5)::before{content:'📅';}
+html.ui-pro .stats-row>.sc:nth-child(6){--sc-a:var(--red);}  html.ui-pro .stats-row>.sc:nth-child(6)::before{content:'⚠️';}
+html.ui-pro .stats-row>.sc .sc-n{font-size:24px;line-height:1.05;margin:0;align-self:end;white-space:nowrap;}
+html.ui-pro .stats-row>.sc .sc-l{font-size:12px;align-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:748px){
+  html.ui-pro .stats-row{gap:8px;padding:8px 10px;}
+  html.ui-pro .stats-row>.sc{flex:1 1 calc(50% - 8px);grid-template-columns:34px 1fr;column-gap:8px;padding:10px 12px;}
+  html.ui-pro .stats-row>.sc::before{width:34px;height:34px;font-size:16px;}
+  html.ui-pro .stats-row>.sc .sc-n{font-size:22px;}
 }

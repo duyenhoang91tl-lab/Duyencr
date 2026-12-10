@@ -101,7 +101,7 @@ console.log('ALL ORG-REUSE-B PART3 PASSED');
 
 // ── Phan 4: skipCloseRate — caller chi can doanh thu/so don khong phai doc lai Pancake+Base (Ty le chot) moi lan goi B ──
 const src = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
-ok(/filters\.skipCloseRate \? _srCloseRateSections_\(\[\], filters\) : _srCloseRateSectionsFromBase_\(filters\)/.test(src), 'B bo qua Ty le chot khi co skipCloseRate (va giu nguyen khi khong co)');
+ok(/filters\.skipCloseRate \? _srCloseRateSectionsEmpty_\(\) : _srCloseRateSectionsFromBase_\(filters\)/.test(src), 'B bo qua Ty le chot khi co skipCloseRate (ban rong, KHONG doc Pancake — xem test-b-skip-closerate.js) va giu nguyen khi khong co');
 vm.runInContext(`
   var __bf = [];
   buildSalesReportB_ = function(f) { __bf.push(f); return { bySale: [{ name: 'A', giaTri: 1, orders: 1 }], totalGiaTri: 1, totalOrders: 1, orders: [] }; };

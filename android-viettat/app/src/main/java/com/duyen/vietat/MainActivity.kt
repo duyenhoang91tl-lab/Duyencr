@@ -61,9 +61,10 @@ fun Root(crm: CrmWeb) {
         NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("CRM") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
+            NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) { if (tab == 0) CrmWebScreen(crm) else App(crm) }
+        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); else -> GoDichScreen() } }
     }
 }
 
@@ -111,6 +112,7 @@ fun App(crm: CrmWeb) {
     var q by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi Viết Tắt ở ô chat (bấm = lướt mẫu)
     var diag by remember { mutableStateOf(false) }
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
@@ -120,6 +122,19 @@ fun App(crm: CrmWeb) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u ->
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
             .onSuccess { Toast.makeText(ctx, "Đã xuất file", Toast.LENGTH_SHORT).show() }
+    }
+    // 🌐 Dịch màn hình: xin quyền quay/chụp màn hình rồi bật dịch vụ nút nổi (cần quyền "Hiển thị trên ứng dụng khác" trước).
+    val projLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val d = r.data
+        if (r.resultCode == android.app.Activity.RESULT_OK && d != null) ScreenTranslateService.start(ctx, r.resultCode, d)
+        else Toast.makeText(ctx, "Chưa cho phép chụp màn hình", Toast.LENGTH_SHORT).show()
+    }
+    val startTranslate = {
+        if (!Settings.canDrawOverlays(ctx)) {
+            Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Viết Tắt rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
+        } else if (ScreenTranslateService.running) ScreenTranslateService.stop(ctx)
+        else projLauncher.launch((ctx.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent())
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
@@ -158,11 +173,20 @@ fun App(crm: CrmWeb) {
                             DropdownMenuItem({ Text("☁ Cập nhật từ CRM") }, { menu = false; crm.detectName(); doSync() })
                             DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
+                            DropdownMenuItem({ Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình") }, { menu = false; startTranslate() })
+                            DropdownMenuItem({ Text(if (quick) "🔘 Tắt nút nổi Viết Tắt" else "🔘 Bật nút nổi Viết Tắt") }, {
+                                menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
+                                Toast.makeText(ctx, if (quick) "Đã bật: ở ô chat sẽ có nút Viết Tắt, bấm để lướt mẫu" else "Đã tắt nút nổi", Toast.LENGTH_SHORT).show()
+                            })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
                             if (on) DropdownMenuItem({ Text("Mở cài đặt Trợ năng") }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
                     }
                 }
+            }
+            // Nút dịch màn hình lộ ra ngoài (trước đây chỉ nằm trong menu ⋮ nên người dùng không thấy).
+            OutlinedButton({ startTranslate() }, Modifier.fillMaxWidth()) {
+                Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình (nút nổi)")
             }
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text("Tìm viết tắt, từ khoá, nội dung") },
@@ -260,7 +284,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     // NGUYÊN NHÂN GỐC (14/11/2026): trước đây dùng GetContent() = bộ chọn đúng 1 tệp/lần nên "+ Hình ảnh" không chọn được nhiều ảnh cùng lúc
     // (phải bấm lại từng ảnh một). GetMultipleContents() cho chọn nhiều; mỗi ảnh thành 1 lựa chọn [[img:..]] riêng, giữ đúng thứ tự đã chọn.
     // Một tệp lỗi (không đọc được) chỉ bỏ qua tệp đó, không làm mất các tệp còn lại.
-    val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { us ->
+    val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { us ->
         var bad = 0
         us.forEach { u -> runCatching { opts.add("[[img:${copyIn(u, "jpg")}]]") }.onFailure { bad++ } }
         if (bad > 0) Toast.makeText(ctx, "$bad ảnh không đọc được, đã bỏ qua", Toast.LENGTH_SHORT).show()
@@ -302,10 +326,47 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { player?.let { p -> runCatching { p.stop() }; p.release() } } }
 
-    AlertDialog(onDismissRequest = onDone,
-        title = { Text(if (s.id.isEmpty()) "Thêm viết tắt" else if (crm) "Mục từ CRM" else "Sửa viết tắt") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    fun doSave() {
+        if (rec != null) stopRec()
+        var n = Snippet(s.id.ifEmpty { UUID.randomUUID().toString() }, folder, abbr.trim(), kw.trim(), opts.filter { it.isNotBlank() }.let { l -> l.filter { kindOf(it) == null } + l.filter { kindOf(it) == "img" } + l.filter { kindOf(it) == "aud" } }, System.currentTimeMillis())
+        // GOM TRÙNG VIẾT TẮT (2026-12-02): mục MỚI trùng viết tắt có sẵn → tự đặt tuitien1, tuitien2… + gom vào thư mục tên từ gốc; từ gốc thêm vào từ khoá.
+        if (s.id.isEmpty() && !crm && n.abbr.isNotEmpty() && Store.snippets.any { it.abbr.equals(n.abbr, true) }) {
+            val base = Store.baseOf(n.abbr)
+            val fid = if (n.folderId == "default") Store.folderFor(base) else n.folderId
+            val kws = n.keyword.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            n = n.copy(abbr = Store.nextAbbr(n.abbr), folderId = fid,
+                keyword = if (base.length < 2 || kws.any { it.equals(base, true) }) n.keyword else (kws + base).joinToString(", "))
+            if (fid != "default") for (i in Store.snippets.indices) {
+                val x = Store.snippets[i]
+                if (!Store.isCrm(x.id) && x.folderId == "default" && Store.baseOf(x.abbr).equals(base, true)) Store.snippets[i] = x.copy(folderId = fid, updatedAt = System.currentTimeMillis())
+            }
+            Toast.makeText(ctx, "Trùng viết tắt → lưu thành " + n.abbr + ", gom vào thư mục " + base, Toast.LENGTH_LONG).show()
+        }
+        if (n.abbr.isNotEmpty() && n.options.isNotEmpty()) {
+            if (crm) Store.savePersonal(n)   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè)
+            else {
+                val i = Store.snippets.indexOfFirst { it.id == n.id }
+                if (i >= 0) Store.snippets[i] = n else Store.snippets += n
+                Store.save()
+            }
+        }
+        stopPlay()
+        onDone()
+    }
+    // NGUYÊN NHÂN GỐC (Duyên 02/12/2026): hộp thoại là AlertDialog (khung nhỏ ~ 85% rộng, thân cuộn chung với nút thêm) nên (1) khi đã có nhiều ảnh thì
+    // nút "+ Thêm hình ảnh"/"Ghi âm" nằm DƯỚI cả chục ảnh to, cuộn mãi mới thấy; (2) khung hẹp, khó nhìn. Nay là Dialog TOÀN MÀN HÌNH:
+    // thanh trên cố định (tiêu đề + Đóng), thân cuộn, thanh dưới cố định (Xoá/Huỷ/Lưu); nút thêm ảnh/ghi âm nằm NGAY DƯỚI tiêu đề từng phần, trên danh sách.
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDone,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (s.id.isEmpty()) "Thêm viết tắt" else if (crm) "Mục từ CRM" else "Sửa viết tắt", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onDone) { Text("Đóng") }
+        }
+        HorizontalDivider()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (crm) Text(if (personal) "✎ Đang dùng BẢN CÁ NHÂN HOÁ của bạn — chỉ áp dụng trên máy này, không đổi trên CRM."
                     else "☁ Mục lấy từ CRM. Bạn xem đủ nội dung và sửa được — bản sửa CHỈ áp dụng trên máy này (không đổi trên CRM, người khác không bị ảnh hưởng).",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -340,7 +401,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                         }
                         if (isImg) {
                             val bmp = remember(o) { thumb(mf.absolutePath) }
-                            if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth().heightIn(max = 220.dp), contentScale = ContentScale.Fit)
+                            if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
                             else Text("(hình chưa có trên máy — bấm ⋮ › ☁ Cập nhật từ CRM)", style = MaterialTheme.typography.bodySmall)
                         } else if (!mf.exists()) Text("(tệp ghi âm chưa có trên máy — bấm ⋮ › ☁ Cập nhật từ CRM)", style = MaterialTheme.typography.bodySmall)
                     }
@@ -358,11 +419,10 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 OutlinedButton({ opts.add("") }, Modifier.fillMaxWidth()) { Text("+ Thêm tin nhắn mẫu") }
 
                 Text("🖼 Hình ảnh (${imgIdx.size})", style = MaterialTheme.typography.titleSmall)
+                OutlinedButton({ pickImg.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text("+ Thêm hình ảnh") }
                 imgIdx.forEach { i -> mediaRow(i, opts[i]) }
-                OutlinedButton({ pickImg.launch("image/*") }, Modifier.fillMaxWidth()) { Text("+ Thêm hình ảnh") }
 
                 Text("🎤 Ghi âm / âm thanh (${audIdx.size})", style = MaterialTheme.typography.titleSmall)
-                audIdx.forEach { i -> mediaRow(i, opts[i]) }
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton({
                         if (rec != null) stopRec()
@@ -371,30 +431,20 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                     }) { Text(if (rec != null) "■ Dừng ghi" else "● Ghi âm") }
                     TextButton({ pickAud.launch("audio/*") }) { Text("+ File âm thanh") }
                 }
+                audIdx.forEach { i -> mediaRow(i, opts[i]) }
+                Spacer(Modifier.height(24.dp))
             }
-        },
-        confirmButton = {
-            TextButton({
-                if (rec != null) stopRec()
-                val n = Snippet(s.id.ifEmpty { UUID.randomUUID().toString() }, folder, abbr.trim(), kw.trim(), opts.filter { it.isNotBlank() }.let { l -> l.filter { kindOf(it) == null } + l.filter { kindOf(it) == "img" } + l.filter { kindOf(it) == "aud" } }, System.currentTimeMillis())
-                if (n.abbr.isNotEmpty() && n.options.isNotEmpty()) {
-                    if (crm) Store.savePersonal(n)   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè)
-                    else {
-                        val i = Store.snippets.indexOfFirst { it.id == n.id }
-                        if (i >= 0) Store.snippets[i] = n else Store.snippets += n
-                        Store.save()
-                    }
-                }
-                stopPlay()
-                onDone()
-            }) { Text("Lưu") }
-        },
-        dismissButton = {
-            Row {
-                if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text("Xoá") }
-                TextButton(onDone) { Text("Huỷ") }
-            }
-        })
+        }
+        HorizontalDivider()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text("Xoá") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onDone) { Text("Huỷ") }
+            Button({ doSave() }) { Text("Lưu") }
+        }
+    }
+    }
+    }
     if (pickFolderDlg) {
         val own = Store.folders.filter { !Store.isCrm(it.id) }   // mục tự tạo không được lưu vào thư mục CRM (bị ghi đè khi ☁ CRM)
         val curName = own.firstOrNull { it.id == folder }?.name

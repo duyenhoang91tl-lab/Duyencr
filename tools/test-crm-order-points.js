@@ -51,6 +51,9 @@ const red = rowsL().filter(x => x[2] === 'redeem'); ok(red.length === 1 && red[0
 let g = get(A); ok(g.pointsUsed === 100 && g.pointsDiscount === 100000 && g.total === 831000, 'đọc lại đơn giữ số điểm/tiền giảm');
 // 3) chống bấm Lưu 2 lần (cùng refKey) → trả đơn cũ, KHÔNG trừ điểm lần 2
 r = saveP(100, 'P1'); ok(r.ok && r.duplicate === true && r.order.orderId === A && bal() === 60 && rowsL().filter(x => x[2] === 'redeem').length === 1, 'cùng refKey không trừ điểm lần 2');
+// 3b) CK 900.000 hợp lệ với đơn 931.000 nhưng THỪA khi trừ 50 điểm (còn 881.000) → TỪ CHỐI, KHÔNG ghi sổ điểm, không tạo đơn
+{ const nO = rowsOf('Đơn CRM').length, bB = bal(); r = saveP(50, 'POV', { paid: 900000 });
+  ok(!r.ok && r.code === 'OVERPAID' && bal() === bB && rowsOf('Đơn CRM').length === nO && rowsL().filter(x => x[2] === 'redeem').length === 1, 'CK thừa sau khi trừ điểm bị chặn, điểm không bị trừ: ' + JSON.stringify(r).slice(0, 110)); }
 // 4) quá mức: vượt số dư → TỪ CHỐI, không tạo đơn, không trừ điểm; báo mức tối đa
 const nOrders = rowsOf('Đơn CRM').length;
 r = saveP(61, 'P2'); ok(!r.ok && r.code === 'POINTS' && r.maxPoints === 60 && /toi da dung duoc 60/.test(r.error), 'vượt số dư: ' + JSON.stringify(r).slice(0, 200));

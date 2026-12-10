@@ -4,10 +4,13 @@ let JSDOM; try { ({ JSDOM } = require('jsdom')); } catch (e) { console.log('bỏ
 const fs = require('fs');
 const dom = new JSDOM('<body></body>', { runScripts: 'outside-only', url: 'https://x.test/' });
 const w = dom.window; let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fail++; };
-const posts = [];
+const posts = [], gets = [];
 w.gsUrl = 'https://gas.test/exec'; w.toast = () => {}; w.confirm = () => true;
 w.fetch = async (u, o) => {
   if (o && o.body) { const d = JSON.parse(o.body); posts.push(d); return { json: async () => ({ ok: true, item: { id: 'n' + posts.length, type: d.type, name: d.name, tags: '', text: '', fileId: 'F' + posts.length, url: 'https://drive/' + posts.length, size: 10, by: 'me' } }) }; }
+  gets.push(u);
+  if (/action=plibDriveScan/.test(u)) return { json: async () => ({ ok: true, rootId: 'ROOTID', folders: [{ id: 'FA1', name: 'Nhẫn vàng', path: 'Nhẫn vàng' }, { id: 'FB2', name: 'Dây chuyền', path: 'Dây chuyền' }] }) };
+  if (/action=plibFolderImages/.test(u)) return { json: async () => ({ ok: true, name: 'Nhẫn vàng', items: [{ fileId: 'IMG1', name: 'nhan1.jpg' }, { fileId: 'IMG2', name: 'nhan2.jpg' }] }) };
   return { json: async () => ({ ok: true, items: [], me: 'me', admin: false }) };
 };
 w.eval(fs.readFileSync(__dirname + '/../js/48-fn-medialib.js', 'utf8'));
@@ -35,11 +38,24 @@ w.eval(fs.readFileSync(__dirname + '/../js/48-fn-medialib.js', 'utf8'));
   w.MLIB._pickId(box.querySelector('.ml-card').getAttribute('data-id'));
   ok(picked && picked.name === 'giong.mp3' && !w.document.getElementById('ml-pick'), 'Bấm một mục vẫn chọn + đóng hộp như cũ');
   // Bước 2026-11-13b: Từ Google Drive + Mẫu tin mới ngay trong hộp chọn
-  w.prompt = () => 'https://drive.google.com/file/d/ABC123/view';
+  let asked = 0; w.prompt = () => { asked++; return 'https://drive.google.com/file/d/ABC123/view'; };
   await w.MLIB.pick('image', () => {}); box = w.document.getElementById('ml-pick');
   ok(/MLIB.fromDrive/.test(box.innerHTML), 'Tab Ảnh/Ghi âm trong hộp chọn có 📁 Từ Google Drive');
+  const n0 = posts.length;
   await w.MLIB.fromDrive();
-  ok(posts[2] && posts[2].action === 'mlibAddDrive' && posts[2].type === 'image' && !!w.document.getElementById('ml-pick'), 'Từ Drive gửi mlibAddDrive đúng loại theo tab đang mở, hộp vẫn mở');
+  ok(asked === 0 && posts.length === n0, 'Tab Ảnh: bấm Từ Google Drive KHÔNG hỏi link, chưa gửi gì');
+  let drv = w.document.getElementById('ml-drv');
+  ok(drv && /Nhẫn vàng/.test(drv.innerHTML) && /Dây chuyền/.test(drv.innerHTML) && gets.some(u => /action=plibDriveScan/.test(u)), 'Mở bảng thư mục ảnh sản phẩm (plibDriveScan) liệt kê các thư mục');
+  await w.MLIB.drvOpen('FA1', 'Nhẫn vàng');
+  drv = w.document.getElementById('ml-drv');
+  ok(gets.some(u => /action=plibFolderImages&folderId=FA1/.test(u)) && /nhan1\.jpg/.test(drv.innerHTML), 'Bấm thư mục: liệt kê ảnh (plibFolderImages)');
+  await w.MLIB.drvAdd(1);
+  const last = posts[posts.length - 1];
+  ok(last.action === 'mlibAddDrive' && last.type === 'image' && last.link === 'IMG2' && last.name === 'nhan2.jpg' && !!w.document.getElementById('ml-pick'), 'Bấm ảnh: gửi mlibAddDrive type=image link=fileId, hộp chọn vẫn mở');
+  w.MLIB.drvClose(); ok(!w.document.getElementById('ml-drv'), 'Đóng bảng Drive');
+  w.MLIB.pickTab('audio'); await w.MLIB.fromDrive();
+  const lastA = posts[posts.length - 1];
+  ok(asked === 1 && lastA.action === 'mlibAddDrive' && lastA.type === 'audio' && /ABC123/.test(lastA.link), 'Tab Ghi âm vẫn hỏi dán link và gửi mlibAddDrive type=audio');
   w.MLIB.pickTab('template'); box = w.document.getElementById('ml-pick');
   ok(/MLIB.editTpl/.test(box.innerHTML) && !/MLIB.fromDrive/.test(box.innerHTML), 'Tab Mẫu tin có + Mẫu tin mới (không có Từ Drive)');
   w.MLIB.editTpl(''); box = w.document.getElementById('ml-pick');
@@ -47,7 +63,7 @@ w.eval(fs.readFileSync(__dirname + '/../js/48-fn-medialib.js', 'utf8'));
   box.querySelector('#mt-name').value = 'Chào khách'; box.querySelector('#mt-text').value = 'Dạ chào anh/chị';
   await w.MLIB.saveTpl();
   box = w.document.getElementById('ml-pick');
-  ok(posts[3] && posts[3].action === 'mlibSaveTpl' && posts[3].name === 'Chào khách' && !box.querySelector('#mt-name'), 'Lưu mẫu tin: gửi mlibSaveTpl, đóng form, hộp vẫn mở');
+  ok(posts[posts.length - 1].action === 'mlibSaveTpl' && posts[posts.length - 1].name === 'Chào khách' && !box.querySelector('#mt-name'), 'Lưu mẫu tin: gửi mlibSaveTpl, đóng form, hộp vẫn mở');
   // Bước 2: dán ảnh Ctrl+V vào khung chat
   const mk = id => { const t = w.document.createElement('textarea'); t.id = id; w.document.body.appendChild(t); return t; };
   const paste = (t, items) => { const ev = new w.Event('paste', { bubbles: true, cancelable: true }); ev.clipboardData = { items }; t.dispatchEvent(ev); return ev; };

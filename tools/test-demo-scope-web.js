@@ -47,13 +47,13 @@ const els = {};
 const mkEl = () => ({ style: { display: '' }, attrs: {}, classList: { contains: () => false }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, removeAttribute(k) { delete this.attrs[k]; } });
 const tab = { currentUser: null, _PERM_TAB_DEFS: ['tab-kh', 'tab-zaloai', 'tab-chat', 'tab-media', 'tab-teamchat', 'tab-task', 'uploaddata', 'salesreport'].map((id) => ({ id })),
   document: { querySelector: (q) => { const m = q.match(/data-bar-id="([^"]+)"/); return m ? (els[m[1]] || null) : null; } }, switchTab: () => {} };
-['tab-kh', 'tab-zaloai', 'tab-chat', 'tab-media', 'tab-teamchat', 'tab-task', 'uploaddata', 'salesreport', 'stageboard', 'plib', 'kenhboard', 'ticket', 'crmorders', 'taodon', 'combo'].forEach((id) => { els[id] = mkEl(); });
+['tab-kh', 'tab-zaloai', 'tab-chat', 'tab-media', 'tab-teamchat', 'tab-task', 'uploaddata', 'salesreport', 'stageboard', 'plib', 'kenhboard', 'ticket', 'crmorders', 'taodon', 'combo', 'crmbriefs'].forEach((id) => { els[id] = mkEl(); });
 vm.createContext(tab);
 const decl = s05.match(/\nvar _DEMO_HIDDEN_TABS_ = \[[^\]]*\];/);
 const one = s05.match(/\nfunction _demoTabHidden_\(id\)\{[^\n]*\}/);
 ok(!!decl && !!one, 'js/05 co danh sach man an cua tai khoan test');
 vm.runInContext(decl[0] + one[0] + '\n' + fn(s05, '_tabAllowedForUser') + fn(s05, '_applyUserTabPermissions'), tab);
-const HID = ['tab-zaloai', 'tab-chat', 'uploaddata'];   // 29/11: Thu vien/Cong viec/Giai doan/Kho SP/Kenh/Ticket da MO LAI (chi xem, SDT che); con an: Zalo AI, Chat khach, Up du lieu
+const HID = ['tab-zaloai', 'tab-chat', 'uploaddata', 'crmbriefs'];   // 29/11: Thu vien/Cong viec/Giai doan/Kho SP/Kenh/Ticket da MO LAI (chi xem, SDT che); con an: Zalo AI, Chat khach, Up du lieu
 const OPENED_VIEW = ['tab-media', 'tab-task', 'stageboard', 'plib', 'kenhboard', 'ticket'];
 tab.currentUser = { role: 'demo', perms: null };
 tab._applyUserTabPermissions();

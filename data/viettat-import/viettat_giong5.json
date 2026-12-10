@@ -1,0 +1,3821 @@
+{
+ "folders": [
+  {
+   "id": "default",
+   "name": "Chung"
+  },
+  {
+   "id": "f1",
+   "name": "TC Chào chung"
+  },
+  {
+   "id": "f2",
+   "name": "Lắc Kim (bạc)"
+  },
+  {
+   "id": "f3",
+   "name": "Lắc Kim Như Ý"
+  },
+  {
+   "id": "f4",
+   "name": "Lắc Kim Vàngđá"
+  },
+  {
+   "id": "f5",
+   "name": "Nhẫn Kim Cát"
+  },
+  {
+   "id": "f6",
+   "name": "Nhẫn Kim 2026"
+  },
+  {
+   "id": "f7",
+   "name": "Nhẫn Phú Quý"
+  },
+  {
+   "id": "f8",
+   "name": "Nhẫn Bạch Diệp"
+  },
+  {
+   "id": "f9",
+   "name": "Nhẫn Túi"
+  },
+  {
+   "id": "f10",
+   "name": "Mặt cổ Túi"
+  },
+  {
+   "id": "f11",
+   "name": "Khuyên tai túi"
+  },
+  {
+   "id": "f12",
+   "name": "Khuyên DạNguyệt"
+  },
+  {
+   "id": "f13",
+   "name": "Lắc Túi (Nguồn)"
+  },
+  {
+   "id": "f14",
+   "name": "Lắc túi mix bi"
+  },
+  {
+   "id": "f15",
+   "name": "Lắc Túi (đá)"
+  },
+  {
+   "id": "f16",
+   "name": "Lắc Viên Mãn"
+  },
+  {
+   "id": "f17",
+   "name": "Lắc Duyên mệnh"
+  },
+  {
+   "id": "f18",
+   "name": "Dây Duyên Mệnh"
+  },
+  {
+   "id": "f19",
+   "name": "Dây Mật Ước"
+  },
+  {
+   "id": "f20",
+   "name": "Dây Nguyện Ước"
+  },
+  {
+   "id": "f21",
+   "name": "Lắc tay chữ OM"
+  },
+  {
+   "id": "f22",
+   "name": "Nhẫn Vô Cực"
+  },
+  {
+   "id": "f23",
+   "name": "Nhẫn Nhật Nguyệ"
+  },
+  {
+   "id": "f24",
+   "name": "Lắc cỏ 4 lá"
+  },
+  {
+   "id": "f25",
+   "name": "Lắc Như Ý Nguyệ"
+  },
+  {
+   "id": "f26",
+   "name": "Vòng hồlyphượng"
+  },
+  {
+   "id": "f27",
+   "name": "Vòng cầu đơn la"
+  },
+  {
+   "id": "f28",
+   "name": "Vòng cầu túi"
+  },
+  {
+   "id": "f29",
+   "name": "Chuỗi ngọc"
+  },
+  {
+   "id": "f30",
+   "name": "Nhẫn Khai Nguyê"
+  },
+  {
+   "id": "f31",
+   "name": "Nhẫn Tỳ Hưu"
+  },
+  {
+   "id": "f32",
+   "name": "Mặt cổ Tỳ hưu"
+  },
+  {
+   "id": "f33",
+   "name": "Tour VIP"
+  },
+  {
+   "id": "f34",
+   "name": "Bộ Ước Vô Cực"
+  },
+  {
+   "id": "f35",
+   "name": "Dây treo ngọc"
+  },
+  {
+   "id": "f36",
+   "name": "Lu thống Nam"
+  },
+  {
+   "id": "f37",
+   "name": "Combo Kim 2027"
+  },
+  {
+   "id": "f38",
+   "name": "Combo Chiêu-Giữ"
+  },
+  {
+   "id": "f39",
+   "name": "Combo 3 Đại"
+  },
+  {
+   "id": "f40",
+   "name": "Nhẫn Kim + Lắc"
+  },
+  {
+   "id": "f41",
+   "name": "CB Kim+Nguyện"
+  },
+  {
+   "id": "f42",
+   "name": "CB Kim+Phú Quý"
+  },
+  {
+   "id": "f43",
+   "name": "CB Tam Kim"
+  },
+  {
+   "id": "f44",
+   "name": "Combo 3 Phúc"
+  },
+  {
+   "id": "f45",
+   "name": "CB Nhẫn Kim + B"
+  },
+  {
+   "id": "f46",
+   "name": "Nhẫn Kim + Nhẫn"
+  },
+  {
+   "id": "f47",
+   "name": "CB Kim+Túi+Bạc"
+  },
+  {
+   "id": "f48",
+   "name": "Vàng 10K"
+  },
+  {
+   "id": "f49",
+   "name": "Màu theo mệnh"
+  },
+  {
+   "id": "f50",
+   "name": "TV Chung"
+  },
+  {
+   "id": "f51",
+   "name": "Đồ cho bé"
+  },
+  {
+   "id": "f52",
+   "name": "Dây treo ĐT"
+  },
+  {
+   "id": "f53",
+   "name": "Ưu đãi"
+  },
+  {
+   "id": "f54",
+   "name": "XL Từ chối"
+  },
+  {
+   "id": "f55",
+   "name": "C Chốt đơn"
+  },
+  {
+   "id": "f56",
+   "name": "G Giục CK"
+  },
+  {
+   "id": "f57",
+   "name": "HD Đo size"
+  },
+  {
+   "id": "f58",
+   "name": "CS Sau mua"
+  },
+  {
+   "id": "f59",
+   "name": "BH Bảo hành"
+  }
+ ],
+ "tombstones": [],
+ "snippets": [
+  {
+   "id": "s1",
+   "folderId": "f1",
+   "abbr": "5TCchung5",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến sản phẩm nhà em. Em gửi chị hình ảnh để chị ngắm qua trước ạ"
+   ]
+  },
+  {
+   "id": "s2",
+   "folderId": "f1",
+   "abbr": "5TCchung6",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm sản phẩm cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé."
+   ]
+  },
+  {
+   "id": "s3",
+   "folderId": "f1",
+   "abbr": "5TCxin1",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều gì nhất ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s4",
+   "folderId": "f1",
+   "abbr": "5TCxin2",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị mẫu phù hợp với chị nhất ạ"
+   ]
+  },
+  {
+   "id": "s5",
+   "folderId": "f1",
+   "abbr": "5TCxin3",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s6",
+   "folderId": "f2",
+   "abbr": "5TClacbac1",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Kim Như Ý dây bạc nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Hình dung những đồng xu nối nhau như từng ngày mình cố gắng, và chiếc Túi đầy đặn là nơi giữ gìn tất cả. Đó là câu chuyện của Lắc Kim Như Ý dây bạc ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s7",
+   "folderId": "f2",
+   "abbr": "5TClacbac2",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc Kim Như Ý dây bạc cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Mỗi chiếc Lắc Kim Như Ý kể một câu chuyện bằng hai biểu tượng:\n- 5 đồng xu vàng nối nhau như những bước tích lũy, thành quả lớn dần theo năm tháng.\n- Túi ngọc bích đầy đặn như nơi cất giữ sự đủ đầy: làm ra được thì giữ được ✨",
+    "Viên đá trên lắc được chọn theo bản mệnh của riêng chị, nên chiếc lắc của chị sẽ không giống ai, mang một dấu ấn rất riêng.\nĐá được tuyển chọn kỹ nên mỗi màu chỉ có số lượng giới hạn thôi ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s8",
+   "folderId": "f3",
+   "abbr": "5TClackim1",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Kim Như Ý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Lắc Kim Như Ý là lời nhắc dịu dàng: mình đã gây dựng được gì thì hãy biết trân trọng và gìn giữ.\nMỗi phiên bản là một sắc thái:\n❤️ Dây tết: cá tính, trẻ trung\n❤️ Dây ngọc: nhẹ nhàng, thanh lịch\n❤️ Dây vàng: quý phái, sang trọng",
+    "Hình dung 5 đồng xu vàng nối nhau như những bước tích lũy qua từng năm tháng, rồi dừng lại ở chiếc Túi đầy đặn ôm trọn viên ngọc bích tự nhiên, nơi gìn giữ những gì mình đã làm ra ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s9",
+   "folderId": "f3",
+   "abbr": "5TClackim2",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc Kim Như Ý cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Mỗi chiếc Lắc Kim Như Ý kể một câu chuyện bằng hai biểu tượng:\n- 5 đồng xu vàng nối nhau như những bước tích lũy, thành quả lớn dần theo năm tháng.\n- Túi ngọc bích đầy đặn như nơi cất giữ sự đủ đầy: làm ra được thì giữ được ✨",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s10",
+   "folderId": "f4",
+   "abbr": "5TClackimvangda1",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Kim Như Ý phiên bản Vàng đá theo mệnh nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Hình dung 5 đồng xu vàng nối nhau như những bước tích lũy qua từng năm tháng, rồi dừng lại ở chiếc Túi đầy đặn ôm trọn viên ngọc bích tự nhiên, nơi gìn giữ những gì mình đã làm ra ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s11",
+   "folderId": "f4",
+   "abbr": "5TClackimvangda2",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Chị đang tìm Lắc Kim Như Ý phiên bản Vàng đá theo mệnh cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Vàng 10K ôm lấy một viên đá tự nhiên cao cấp, và viên đá ấy được chọn theo bản mệnh của riêng chị, nên chiếc lắc là của một mình chị thôi ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s12",
+   "folderId": "f5",
+   "abbr": "5TCnhankim1",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Kim Cát 2027 nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Nhẫn Kim Cát 2027 như một chiếc la bàn nhỏ trên tay chị ạ:\n✅ Số 11 (2+0+2+7) là điểm nhấn của năm: con số của trực giác nhạy bén, sự thức tỉnh và tầm nhìn sáng rõ. Rút gọn về số 2 (1+1=2), nó mang năng lượng của năm thế giới số 2: kết nối, thấu hiểu, hài hòa trong các mối quan hệ và gặp được người đồng hành phù hợp trên chặng đường mới.\n✅ Tỳ Hưu ngự trên đồng xu vàng, gửi gắm khát vọng vươn lên, công việc thuận lợi, nền tảng vững vàng, thành quả được gìn giữ bền lâu.\n✅ Ngọc bích gợi những giá trị quý báu được trân trọng, vun đắp theo thời gian ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s13",
+   "folderId": "f5",
+   "abbr": "5TCnhankim2",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Nhẫn Kim Cát 2027 cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Ba biểu tượng cùng đồng hành trên ngón tay chị:\nSố 11, điểm nhấn của năm, như một \"người dẫn đường\" thầm lặng giúp chị sáng suốt hơn trong công việc và cuộc sống.\nTỳ Hưu ngự trên đồng xu vàng, là sự vững vàng và thành quả được giữ bền lâu.\nViên ngọc bích không kén mệnh, ngọc dưỡng người nên càng đeo càng dễ chịu ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s14",
+   "folderId": "f6",
+   "abbr": "5TCnhankim20261",
+   "keyword": "Nhẫn Kim 2026",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Kim 2026 nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Chiếc túi giữ gìn, chú Tỳ Hưu che chở, hai biểu tượng cùng nằm trên Nhẫn Kim 2026, như một lời nhắc: công việc cứ vững bước, thành quả cứ giữ cho thật bền ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s15",
+   "folderId": "f7",
+   "abbr": "5TCnhankimphuquy1",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Kim Phú Quý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi bước vươn lên đều cần một điểm tựa. Nhẫn Kim Phú Quý là khát vọng khẳng định vị thế của chính mình, và cũng là lời nhắc giữ vững những thành quả đã gây dựng, từng bước xây nền sự nghiệp vững vàng ạ.\nViên đá chủ chọn theo màu bản mệnh, như một dấu ấn riêng chỉ dành cho chị ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s16",
+   "folderId": "f7",
+   "abbr": "5TCnhankimphuquy2",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Nhẫn Kim Phú Quý cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Chiếc vương miện nhỏ trên Nhẫn Kim Phú Quý là lời ghi nhận cho trí tuệ, bản lĩnh và vị thế mà chị đã dày công gây dựng ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s17",
+   "folderId": "f8",
+   "abbr": "5TCnhanbachdiep1",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Bạch Diệp nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Giữa muôn ngàn chiếc lá, cỏ 4 lá là điều hiếm gặp. Nhẫn Bạch Diệp mang nó cùng ngọc bích trắng, gợi niềm tin, hy vọng, tình yêu và phúc lành, để chị luôn lạc quan và biết trân trọng những điều mình đang có ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s18",
+   "folderId": "f8",
+   "abbr": "5TCnhanbachdiep2",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Nhẫn Bạch Diệp cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Mỗi cánh của cỏ 4 lá là một lời thì thầm:\n- Niềm tin nhắc mình vững bước\n- Hy vọng nhắc mình tiếp tục cố gắng\n- Tình yêu gợi sự gắn kết\n- Phúc lành gửi gắm mong ước những điều tốt đẹp tìm đến ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s19",
+   "folderId": "f9",
+   "abbr": "5TCnhantui1",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Túi nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Chiếc túi tròn đầy ấy giống như một góc nhỏ để mình cất giữ những gì đã làm ra. Mẫu Túi gợi sự tích lũy, biết cân đối chi tiêu, và mong muốn một cuộc sống đủ đầy, ổn định ạ ❤️",
+    "Chị cho em xin năm sinh và số điện thoại, em sẽ tìm một sắc đá hợp bản mệnh của chị, hoặc một viên ngọc không kén mệnh để chị đeo thật thoải mái ạ ❤️"
+   ]
+  },
+  {
+   "id": "s20",
+   "folderId": "f9",
+   "abbr": "5TCnhantui2",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Nhẫn Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Có những món trang sức đẹp ngay từ cái nhìn đầu, lại còn nhắc mình biết cân đối chi tiêu và gìn giữ thành quả. Dòng Kim Túi là một món như vậy ạ.\nNhiều chị chọn Kim Túi như người bạn đồng hành mỗi ngày, vì thiết kế tinh xảo và ý nghĩa đi cùng ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s21",
+   "folderId": "f10",
+   "abbr": "5TCmatcotui1",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến mặt cổ Túi nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Miệng túi rộng mở như đón cơ hội, eo thon duyên dáng, bụng tròn đầy như sự đủ đầy được tích lũy. Mẫu túi này gợi một công việc diễn ra thuận lợi ạ ✨",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s22",
+   "folderId": "f10",
+   "abbr": "5TCmatcotui2",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm mặt cổ Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Đeo mặt Túi gần tim giống như luôn mang theo một lời nhắc dịu dàng: mình đã làm ra được nhiều điều, hãy biết gìn giữ chúng.\nMặt Túi nhỏ xinh, nhẹ nhàng, dễ phối với nhiều kiểu trang phục, trẻ trung, tinh tế và tôn nét đẹp người đeo ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s23",
+   "folderId": "f11",
+   "abbr": "5TCkhuyentui1",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến khuyên tai Túi nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Dáng túi đầy đặn, gọn gàng đung đưa bên tai như lời nhắc nhẹ: hãy trân trọng những giá trị mình đã gây dựng. Thiết kế hướng đến sự mở rộng trong công việc, và cả sự ổn định, bền vững theo thời gian ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s24",
+   "folderId": "f11",
+   "abbr": "5TCkhuyentui2",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm khuyên tai Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Đôi khuyên nhẹ như không, nữ tính và tinh tế, mà ẩn trong đó là ý nghĩa \"gìn giữ và tích lũy đủ đầy\" ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s25",
+   "folderId": "f12",
+   "abbr": "5TCkhuyendanguyet1",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến khuyên tai Dạ Nguyệt Tinh nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Hình dung bầu trời đêm yên tĩnh, nơi vầng trăng mềm mại và ngôi sao lấp lánh cùng tỏa sáng. Dạ Nguyệt Tinh mang khoảnh khắc ấy lên đôi tai chị: đường cong vầng trăng, ngôi sao đính đá và viên Ngọc Bích trắng tuyển chọn kỹ lưỡng, từng chi tiết tỉ mỉ, thanh tao mà kiêu sa ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s26",
+   "folderId": "f12",
+   "abbr": "5TCkhuyendanguyet2",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm khuyên tai Dạ Nguyệt Tinh cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Đêm xuống, mọi thứ lặng đi để ánh trăng và những vì sao tỏa sáng:\n- Dạ: màn đêm tĩnh lặng, sâu thẳm.\n- Nguyệt: ánh trăng dịu dàng, nữ tính, thanh tao.\n- Tinh: những vì sao lấp lánh của hy vọng và ước mơ.\nDạ Nguyệt Tinh tôn vinh người phụ nữ luôn tự tin tỏa sáng bằng chính bản sắc của mình ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s27",
+   "folderId": "f13",
+   "abbr": "5TClactui1",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Túi nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Chiếc túi tròn đầy trên Lắc Túi như một góc nhỏ để gom góp và cất giữ thành quả của chị, với mong ước làm được, giữ được và ngày một dư dả hơn ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s28",
+   "folderId": "f13",
+   "abbr": "5TClactui2",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Có những món trang sức đi cùng mình như một lời nhắc dịu dàng về việc cân đối chi tiêu và gìn giữ thành quả. Lắc Túi là một món như vậy, sẵn sàng đồng hành cùng chị ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s29",
+   "folderId": "f14",
+   "abbr": "5TClactuimixbi1",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Túi mix bi vàng 10K nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Chiếc Túi nhỏ xinh nằm giữa những viên bi vàng 10K, vừa gợi sự đủ đầy và biết gìn giữ thành quả, vừa trẻ trung, dễ đeo, dễ phối đồ mỗi ngày ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s30",
+   "folderId": "f14",
+   "abbr": "5TClactuimixbi2",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc Túi mix bi vàng 10K cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Vàng 10K ôm lấy ngọc, đá tự nhiên cao cấp, và được chọn theo năm sinh của riêng chị ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s31",
+   "folderId": "f15",
+   "abbr": "5TClactuida1",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc tay Túi Vàng nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Điều làm nên sự khác biệt là viên đá theo bản mệnh của riêng chị, nên chiếc lắc này là của một mình chị thôi ạ.\nLắc được chế tác thủ công, tỉ mỉ từng chi tiết. Charm Túi nhắc việc gìn giữ, tích lũy, \"làm được giữ được\", đeo lên cho cảm giác an tâm. Nó không chỉ là trang sức, mà là người bạn đồng hành mang dấu ấn riêng của chị ❤️",
+    "Chị cho em xin năm sinh, em sẽ tìm viên đá mang sắc màu hợp với chị nhất ạ ❤️"
+   ]
+  },
+  {
+   "id": "s32",
+   "folderId": "f15",
+   "abbr": "5TClactuida2",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc tay Túi Vàng cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Vàng 10K ôm viên đá quý theo mệnh, và charm Túi nhỏ nhắc chị gìn giữ, tích lũy, \"làm được giữ được\" qua từng ngày ạ ✨",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s33",
+   "folderId": "f16",
+   "abbr": "5TClacvienman1",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc tay Viên Mãn nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi chặng đường công việc là một đoạn của câu chuyện. Lắc tay Viên Mãn gửi gắm hành trình trọn vẹn, từng bước vững vàng và biết gìn giữ thành quả của chị ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s34",
+   "folderId": "f16",
+   "abbr": "5TClacvienman2",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc tay Viên Mãn cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Trên mỗi chiếc lắc là một viên ngọc bích tự nhiên cao cấp, lặng lẽ đồng hành cùng chị, đem đến cảm giác an tâm, vững vàng và cân bằng.\nNgười xưa tin \"ngọc dưỡng người\": ngọc đẹp không chỉ ở vẻ ngoài mà còn gửi gắm những điều tốt đẹp cho người đeo, càng đeo lâu càng sáng bóng, như được nuôi dưỡng cùng chị ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s35",
+   "folderId": "f17",
+   "abbr": "5TClacduyenmenh1",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc tay Duyên Mệnh nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Cái tên đã đi cùng chị từ ngày đầu tiên, qua từng lần trưởng thành và mỗi cột mốc đáng nhớ. Lắc tay Duyên Mệnh khắc dấu ấn ấy lên cổ tay chị ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s36",
+   "folderId": "f17",
+   "abbr": "5TClacduyenmenh2",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Lắc tay Duyên Mệnh cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Chiếc lắc này được làm riêng cho chị, theo tên và vừa vặn size tay của chị, nên chỉ một mình chị có ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s37",
+   "folderId": "f18",
+   "abbr": "5TCdaychuyenduyenmenh1",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến dây chuyền Duyên Mệnh nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Một trái tim cho tình yêu, một viên ngọc bích trắng cho sự thuần khiết, một chiếc chìa khóa cho sự khai mở. Thêm chữ cái được khắc riêng theo tên người sở hữu, là dấu ấn độc nhất không trộn lẫn.\nDuyên Mệnh nhắn nhủ: trân trọng mọi nhân duyên trong đời, nhưng luôn kiêu hãnh với giá trị của chính mình ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s38",
+   "folderId": "f18",
+   "abbr": "5TCdaychuyenduyenmenh2",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm dây chuyền Duyên Mệnh cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Duyên Mệnh nhắn nhủ nhẹ nhàng: hãy trân trọng mọi nhân duyên trong đời, và luôn kiêu hãnh với giá trị của chính mình ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s39",
+   "folderId": "f19",
+   "abbr": "5TCdaymatuoc1",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến dây chuyền Mật Ước nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Có những tình cảm quý đến mức không cần nói thành lời. Dây chuyền Mật Ước kết hợp trái tim và ngọc bích trắng, gợi tình yêu thuần khiết, chân thành, bền lâu; ký tự được chế tác riêng để lưu giữ dấu ấn của một người đặc biệt, hay cũng có thể là lời nhắc về tình yêu dành cho chính mình.\nMật Ước là một kỷ vật, một bí mật của trái tim ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s40",
+   "folderId": "f19",
+   "abbr": "5TCdaymatuoc2",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm dây chuyền Mật Ước cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Có những điều quý nhất chỉ cần cất giữ trong tim. Mật Ước là kỷ vật của những tình cảm ấy, một bí mật không cần nói thành lời ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s41",
+   "folderId": "f20",
+   "abbr": "5TCdaynguyenuoc1",
+   "keyword": "Dây Nguyện Ước",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến dây chuyền Nguyện Ước nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Trái tim nằm cạnh biểu tượng vô cực, như một lời nguyện ước rằng những tình cảm đẹp sẽ được giữ vẹn nguyên cùng năm tháng. Dây chuyền Nguyện Ước rất hợp để tặng người thương hoặc tự thưởng cho mình ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s42",
+   "folderId": "f21",
+   "abbr": "5TClacom1",
+   "keyword": "Lắc tay chữ OM",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc tay và Nhẫn chữ OM nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Trong câu chân ngôn Om Mani Padme Hum, OM là âm đầu tiên, được xem là âm thanh khởi nguyên của vũ trụ, tượng trưng cho sự thanh thản và cân bằng trong cuộc sống.\nLắc tay và nhẫn chữ OM như một lời nhắc nhẹ nhàng: giữ lòng thiện, nói lời ôn hòa, giữ tâm trí sáng suốt, để có một điểm tựa tinh thần vững vàng hơn trong công việc và cuộc sống ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s43",
+   "folderId": "f22",
+   "abbr": "5TCnhanvocuc1",
+   "keyword": "Nhẫn Vô Cực",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Vô Cực nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Vòng tròn không có điểm dừng của Nhẫn Vô Cực là lời nhắn gửi: những điều tốt đẹp sẽ được nối dài theo năm tháng ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s44",
+   "folderId": "f23",
+   "abbr": "5TCnhannhatnguyet1",
+   "keyword": "Nhẫn Nhật Nguyệ",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Nhật Nguyệt nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mặt trời và mặt trăng cùng tồn tại, tựa như hai người gắn bó bên nhau. Nhật Nguyệt gửi gắm mong cầu về duyên lành, tình cảm thuận hòa và sự gắn kết bền lâu; hợp với chị đang mong tìm người đồng hành hoặc muốn vun đắp, gìn giữ mối quan hệ hiện có ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s45",
+   "folderId": "f24",
+   "abbr": "5TClaccobonla1",
+   "keyword": "Lắc cỏ 4 lá",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc Cỏ 4 Lá nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi cánh của cỏ 4 lá là một lời thì thầm:\n- Niềm tin nhắc mình vững bước\n- Hy vọng nhắc mình tiếp tục cố gắng\n- Tình yêu gợi sự gắn kết\n- Phúc lành gửi gắm mong ước những điều tốt đẹp tìm đến ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s46",
+   "folderId": "f25",
+   "abbr": "5TClacnhuynguyen1",
+   "keyword": "Lắc Như Ý Nguyệ",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Lắc tay Như Ý Nguyện nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi điều ước đẹp cần một nơi để gửi gắm. Lắc Như Ý Nguyện là nơi chị gửi mong ước những điều tốt đẹp được tiếp nối, hạnh phúc bền lâu và mọi điều trong cuộc sống đều viên mãn, như ý ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s47",
+   "folderId": "f26",
+   "abbr": "5TCholyphuong1",
+   "keyword": "Vòng hồlyphượng",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Vòng tay Hồ Ly Phượng lam thủy nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Chú hồ ly mang nét duyên dáng, nữ tính; chiếc Túi nhỏ bên cạnh nhắc chị biết gìn giữ những gì mình đã có ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s48",
+   "folderId": "f27",
+   "abbr": "5TCvongcaudon1",
+   "keyword": "Vòng cầu đơn la",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Vòng cầu đơn lam thủy nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi điếu trên vòng như một mảnh ghép của cuộc sống: công việc, các mối quan hệ, gia đạo, sự an nhiên trong tâm và sự cân bằng, năm mảnh ghép tạo nên một cuộc sống trọn vẹn ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s49",
+   "folderId": "f28",
+   "abbr": "5TCvongcautui1",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Vòng cầu Túi nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Vòng cầu Túi vẽ nên hình ảnh một cuộc sống cân bằng, hài hòa: 5 điếu như 5 khía cạnh cần được chăm chút, và charm Túi ngọc bích nhắc sự đủ đầy, \"làm được giữ được\" ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s50",
+   "folderId": "f28",
+   "abbr": "5TCvongcautui2",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Vòng cầu Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Năm vòng ngọc lam thủy quấn quanh cổ tay như năm khía cạnh của cuộc sống được giữ trong sự cân bằng, hài hòa; charm Túi ngọc bích nhắc sự đủ đầy, \"làm được giữ được\".\nBên cạnh là charm Hồ Lô vàng mini, thêm nét duyên dáng và nữ tính cho chị ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s51",
+   "folderId": "f29",
+   "abbr": "5TCvongngoc1",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến vòng ngọc bích mix charm nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi chuỗi vòng bên em được tuyển chọn để đeo thật dễ chịu mỗi ngày. Chuỗi có mức giá riêng, và em phối charm theo nhu cầu của từng chị để tổng thể hài hòa, ý nghĩa trọn vẹn. Mỗi charm mang một nét riêng, ghép lại thành một nét đẹp độc bản theo mong cầu của chính chị ạ ❤️",
+    "Để chọn được chiếc vòng thật vừa với chị, em muốn biết thêm một chút: chị sinh năm bao nhiêu, và dạo này chị đang ưu tiên điều gì, hay đơn giản là muốn một mẫu đeo hằng ngày dễ phối đồ? Từ đó em lựa dáng vòng và charm cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s52",
+   "folderId": "f29",
+   "abbr": "5TCvongngoc2",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm vòng ngọc bích mix charm cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Chuỗi ngọc ôm lấy cổ tay, trang nhã và nhẹ nhàng, hợp với đủ kiểu trang phục chị mặc mỗi ngày ạ ❤️",
+    "Thêm vài charm nhỏ là chiếc vòng có ngay dấu ấn riêng của chị, không giống ai ạ ❤️",
+    "Chị hình dung chiếc vòng trên tay mình cuốn mấy vòng ạ, và chị đang mong cầu điều gì? Từ đó em chọn mẫu vừa vặn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s53",
+   "folderId": "f30",
+   "abbr": "5TCnhankhainguyen1",
+   "keyword": "Nhẫn Khai Nguyê",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Khai Nguyên nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi hành trình mới đều bắt đầu từ một bước chân dám bước ra khỏi vùng an toàn. Khai Nguyên đại diện cho tinh thần khai mở ấy, gửi gắm niềm tin vào những điều tích cực phía trước và nhắc chị giữ mục tiêu kiên định, bản lĩnh hơn mỗi ngày.\nViên sapphire tự nhiên xanh đậm như một điểm nhấn sang trọng, tinh tế trên bàn tay chị ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s54",
+   "folderId": "f31",
+   "abbr": "5TCnhantyhuu1",
+   "keyword": "Nhẫn Tỳ Hưu",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Nhẫn Tỳ Hưu nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Từ xa xưa, Tỳ Hưu đã là linh vật quen thuộc trong văn hóa phương Đông, biểu tượng của sự vững vàng trên con đường sự nghiệp. Chiếc nhẫn sẽ đồng hành cùng chị, giúp chị thêm vững tâm và có một điểm tựa tinh thần ở giai đoạn mình đang mong đợi ạ ❤️",
+    "Chị cho em xin năm sinh, em sẽ chọn một sắc màu thật hợp với bản mệnh để chị đeo cho vừa lòng ạ ❤️"
+   ]
+  },
+  {
+   "id": "s55",
+   "folderId": "f32",
+   "abbr": "5TCmatcotyhuu1",
+   "keyword": "Mặt cổ Tỳ hưu",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Mặt cổ Tỳ Hưu Trường Mệnh nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mặt cổ Tỳ Hưu Trường Mệnh gồm ba chi tiết đáng nhớ:\nTỳ Hưu gợi sự vững vàng, thuận lợi trên con đường công việc, thêm niềm tin để chị đưa ra những quyết định sáng suốt.\nMóc treo cách điệu từ Khóa Trường Mệnh, như lời nhắc gìn giữ và trân trọng.\nGiữa khóa là viên đá tự nhiên Hắc Nguyệt Quang, không kén mệnh, đem đến điểm nhấn tinh tế và cảm giác điềm tĩnh, cân bằng khi đeo ạ ❤️",
+    "Chị gửi em năm sinh, em sẽ tìm cho chị chú Tỳ Hưu có chất liệu và sắc màu hợp với bản mệnh của mình nhất ạ ❤️"
+   ]
+  },
+  {
+   "id": "s56",
+   "folderId": "f33",
+   "abbr": "5TCtourvip1",
+   "keyword": "Tour VIP",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Tourmaline VIP nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi viên Tourmaline VIP là một bản \"độc bản\", dành cho chị thích đeo ít mà tinh tế. Giống như vân tay, không có viên nào giống viên nào ạ ❤️",
+    "Hơn 10 năm qua, Tourmaline luôn đồng hành cùng em Hiền, và cái tên Hiền Tour cũng bắt nguồn từ chính loại đá này.\nVì thế em chọn từng viên rất kỹ, viên nào chưa đẹp em sẽ không giới thiệu đến chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s57",
+   "folderId": "f34",
+   "abbr": "5TCuocvocuc1",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến bộ Ngọc Ước Vô Cực nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Bộ Ngọc Ước Vô Cực như một sợi dây nối dài: những giá trị tốt đẹp được giữ gìn và tiếp nối theo năm tháng.\nSản phẩm là thiết kế cao cấp, chế tác thủ công tinh xảo, đeo lên rất xinh ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s58",
+   "folderId": "f34",
+   "abbr": "5TCuocvocuc2",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm bộ Ngọc Ước Vô Cực cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Bộ Ngọc Ước Vô Cực là lời nhắn gửi về sự tiếp nối: những giá trị tốt đẹp được giữ gìn và nối dài cùng năm tháng ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s59",
+   "folderId": "f35",
+   "abbr": "5TCdaytreongoc1",
+   "keyword": "Dây treo ngọc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến dây treo cẩm thạch nguyên khối nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Từ một phôi ngọc cẩm thạch Type B nguyên khối, kết hợp cùng charm mạ vàng tinh tế, sản phẩm hợp với người thuộc mọi bản mệnh, ai đeo cũng được ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s60",
+   "folderId": "f36",
+   "abbr": "5TCluthongnam1",
+   "keyword": "Lu thống Nam",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến vòng tay Lu Thống cẩm thạch nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Một chiếc vòng Lu Thống cẩm thạch dáng đơn giản, thanh lịch, màu ngọc dịu mắt, đeo lên tay nhẹ nhàng và cho cảm giác cân bằng, dễ chịu như một khoảng lặng giữa ngày bận rộn ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s61",
+   "folderId": "f37",
+   "abbr": "5TCcbkim20271",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát 2027 và Lắc Kim Như Ý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Một hành trình trọn vẹn đi qua bốn chặng: Khai mở – Tích lũy – Gìn giữ – Tiếp nối. Nhẫn Kim Cát là bước đầu đón nhận những khởi đầu tốt đẹp, Lắc Kim Như Ý là nơi gìn giữ thành quả, như một lời nhắc dịu dàng: có được đã quý, giữ được lại càng đáng trân trọng ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s62",
+   "folderId": "f37",
+   "abbr": "5TCcbkim20272",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Combo Nhẫn Kim Cát 2027 và Lắc Kim Như Ý cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Combo Kim Cát - Như Ý đang có ưu đãi rất tốt, đúng lúc để chị chọn cho mình một combo Kim đồng hành lâu dài ạ ❤️",
+    "Chị kể em nghe điều chị đang mong cầu, kèm năm sinh và số điện thoại của mình nhé. Từ đó em sẽ tìm cho chị một món thật vừa vặn với con người chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s63",
+   "folderId": "f38",
+   "abbr": "5TCcbchieugiu1",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Dạ em chào chị ❤️\nHai chiếc nhẫn, hai vai trò trong một combo:\n❤️ Nhẫn Kim Cát mở đường: tinh thần đón nhận điều tốt đẹp, nỗ lực có thành quả, tâm thế nhẹ nhàng, tinh thần sáng suốt. (Vàng 10K cùng ngọc bích trắng cao cấp, không kén mệnh)\n❤️ Nhẫn Túi giữ lại: gìn giữ thành quả, \"làm được giữ được\". (Vàng 10K cùng ngọc hoặc đá tự nhiên cao cấp theo mệnh)",
+    "Em gửi chị hình ảnh combo, mình cùng ngắm xem hai chiếc nhẫn đứng cạnh nhau trông thế nào nhé ❤️",
+    "Chị cho em xin năm sinh, em sẽ chọn màu nhẫn Túi thật hợp với chị để cặp nhẫn đi cùng chị trọn vẹn nhé ❤️"
+   ]
+  },
+  {
+   "id": "s64",
+   "folderId": "f38",
+   "abbr": "5TCcbchieugiu2",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Em chào chị ạ ❤️\nChị đang tìm Combo Nhẫn Kim Cát + Nhẫn Túi cho những ngày thường của mình, để trao tay một người thương hay để ghi dấu một cột mốc riêng ạ? Em gửi chị hình ảnh để mình hình dung rõ hơn nhé.",
+    "Hai chiếc nhẫn, hai vai trò trong một combo:\n❤️ Nhẫn Kim Cát mở đường: tinh thần đón nhận điều tốt đẹp, nỗ lực có thành quả, tâm thế nhẹ nhàng, tinh thần sáng suốt. (Vàng 10K cùng ngọc bích trắng cao cấp, không kén mệnh)\n❤️ Nhẫn Túi giữ lại: gìn giữ thành quả, \"làm được giữ được\". (Vàng 10K cùng ngọc hoặc đá tự nhiên cao cấp theo mệnh)",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s65",
+   "folderId": "f39",
+   "abbr": "5TCcb3dai1",
+   "keyword": "Combo 3 Đại",
+   "options": [
+    "Ba món trong combo kể một câu chuyện: \"Làm được – Giữ được – Sống cân bằng\", vừa hướng đến sự phát triển trong công việc, vừa nhắc mình biết gìn giữ thành quả và cân bằng cuộc sống. Nhẫn Kim mới ra mắt của em Hiền đang được rất nhiều chị em quan tâm ạ.\n❤️ Nhẫn Kim Cát 2027: đón nhận điều tốt đẹp, nỗ lực có thành quả, tâm an trí sáng\n❤️ Nhẫn Túi: nhắc làm được và giữ được\n❤️ Vòng cầu đơn: gợi sự cân bằng giữa các khía cạnh trong cuộc sống\nChị quan tâm mẫu nào, cho em xin năm sinh để em tư vấn chi tiết nhé!"
+   ]
+  },
+  {
+   "id": "s66",
+   "folderId": "f40",
+   "abbr": "5TCcbkimlacvienman1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát 2027 và Lắc tay Viên Mãn nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Nhẫn Kim 2027 lấy cảm hứng từ thần số học, với con số 11 khắc trên nhẫn như một điểm nhấn ý nghĩa. Lắc tay Viên Mãn kể câu chuyện về hành trình sự nghiệp của một đời người. Đeo một món hay cả combo, chị đều có thêm sự tự tin và an tâm trên hành trình sự nghiệp của mình ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s67",
+   "folderId": "f41",
+   "abbr": "5TCcbkimnguyen1",
+   "keyword": "CB Kim+Nguyện",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát 2027 và Lắc tay Như Ý Nguyện nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Nhẫn Kim Cát 2027 và Lắc tay Như Ý Nguyện như hai nửa của một câu chuyện. Nhẫn Kim với số 11, Tỳ Hưu và ngọc bích mở ra những khởi đầu tốt đẹp, đúng thời điểm; Lắc tay Như Ý Nguyện với biểu tượng ∞ và ngọc bích giữ cho sự gắn kết bền lâu và những giá trị được tiếp nối ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s68",
+   "folderId": "f42",
+   "abbr": "5TCcbkimphuquy1",
+   "keyword": "CB Kim+Phú Quý",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát 2027 và Nhẫn Kim Phú Quý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Mỗi hành trình sự nghiệp đều có điểm bắt đầu và điểm khẳng định mình. Combo Nhẫn Kim Cát 2027 và Nhẫn Kim Phú Quý đi cùng chị cả hai chặng ấy:\n❤️ Nhẫn Kim Cát 2027 mở đường, đón nhận những điều tốt đẹp và nắm bắt đúng thời điểm để phát triển.\n❤️ Nhẫn Kim Phú Quý, với biểu tượng vương miện, là trí tuệ, bản lĩnh, vị thế và sự vững vàng của những thành quả đã gây dựng.",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s69",
+   "folderId": "f43",
+   "abbr": "5TCcbtamkim1",
+   "keyword": "CB Tam Kim",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Tam Kim Phú Quý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Thiên thời, Địa lợi, Nhân hòa: ba điều mà người phương Đông tin là cần có để thành công. Bộ ba Tam Kim Phú Quý 2027 lấy cảm hứng từ đó, gửi gắm hình ảnh gặp đúng thời điểm để phát triển, có nền tảng để tích lũy và đủ bản lĩnh để khẳng định, giữ vững vị thế của chính mình ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s70",
+   "folderId": "f44",
+   "abbr": "5TCcb3phuc1",
+   "keyword": "Combo 3 Phúc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo 3 Phúc nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Từ khai mở, đến tích lũy, rồi gìn giữ thành quả, combo như kể trọn một hành trình ạ ❤️",
+    "Mỗi chị một bản mệnh, mỗi bản mệnh một sắc đá riêng. Chị cho em xin năm sinh và số điện thoại, em tìm giúp chị viên đá thật hợp với mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s71",
+   "folderId": "f45",
+   "abbr": "5TCcbkimbachdiep1",
+   "keyword": "CB Nhẫn Kim + B",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát và Nhẫn Bạch Diệp nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Từ khai mở, đến tích lũy, rồi gìn giữ thành quả, combo như kể trọn một hành trình ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s72",
+   "folderId": "f40",
+   "abbr": "5TCcbkimtuilac1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát, Nhẫn Túi và Lắc Kim Như Ý nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Ba món, ba tầng ý nghĩa trên cùng một bàn tay và cổ tay:\n❤️ Nhẫn Kim Cát: tinh thần đón nhận những điều tốt đẹp, nỗ lực có thành quả, tâm thế nhẹ nhàng và tinh thần sáng suốt.\n❤️ Nhẫn Túi: gìn giữ thành quả, \"làm được giữ được\".\n❤️ Lắc Kim Như Ý: tạo dựng thành quả và biết gìn giữ những gì mình đã có.\nĐây là năm đầu tiên em Hiền ra mẫu lắc Kim sau 15 năm làm nghề, phối với nhẫn Kim hoặc sản phẩm khác đều rất đẹp ạ.",
+    "Nhẫn Kim Cát và Lắc Kim phiên bản Ngọc dùng ngọc bích và ngọc lam thủy, không kén mệnh nên chị nào đeo cũng hợp. Riêng Nhẫn Túi sẽ được chọn đá hoặc ngọc tự nhiên cao cấp theo đúng mệnh của chị ạ ❤️",
+    "Chị cho em xin năm sinh âm lịch, em sẽ chọn màu nhẫn Túi thật hợp với chị để cả bộ ba đi cùng chị trọn vẹn nhé ❤️"
+   ]
+  },
+  {
+   "id": "s73",
+   "folderId": "f46",
+   "abbr": "5TCcbkimvocuc1",
+   "keyword": "Nhẫn Kim + Nhẫn",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát 2027 và Nhẫn Vô Cực nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Combo như một vòng nối: đón nhận những điều tốt đẹp, rồi tiếp nối chúng theo năm tháng ạ ❤️",
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng để dành tâm sức nhất: có lúc là công việc, có lúc là các mối quan hệ, có lúc chỉ là một khoảng thư thái cho tâm trí. Lúc này chị đang hướng về điều nào ạ?\nChị cho em xin năm sinh và số điện thoại để em tư vấn kỹ hơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s74",
+   "folderId": "f47",
+   "abbr": "5TCcbkimtuibac1",
+   "keyword": "CB Kim+Túi+Bạc",
+   "options": [
+    "Dạ em chào chị ❤️\nMỗi món trang sức đều bắt đầu từ một câu chuyện, và em rất vui vì chị đã quan tâm đến Combo Nhẫn Kim Cát, Nhẫn Túi và Lắc Kim dây bạc nhà em. Em gửi chị hình ảnh để mình cùng ngắm trước ạ.",
+    "Khai mở, gìn giữ rồi tích lũy, combo kể trọn một hành trình. Sản phẩm chế tác theo size tay riêng, đeo lên tay xinh xắn, form dày dặn, vững chãi, và đá, ngọc tự nhiên cho cảm giác nhẹ nhàng, tự tin khi đeo ạ.\nChị cho em xin năm sinh, em chọn màu hợp mệnh cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s75",
+   "folderId": "f1",
+   "abbr": "5TCchung1",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Em chào chị ạ ❤️\nMỗi chị đến với em đều mang theo một câu chuyện riêng. Chị đang tìm một món trang sức cho những ngày thường, để trao tặng một người thương hay để ghi dấu một cột mốc của mình ạ?",
+    "Có chị đến để tự thưởng cho mình một món trang sức thật xinh, có chị đến để chọn quà cho người thân, lại có chị đến vì mong một viên đá đồng hành lâu dài. Mỗi lý do đều đáng được lắng nghe.\nChị chia sẻ với em, em sẽ gợi ý mẫu và viên đá hợp với gu thẩm mỹ và bản mệnh của chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s76",
+   "folderId": "f1",
+   "abbr": "5TCchung2",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Chị {tên} ơi, mỗi món trang sức đều đến với mình vì một lý do riêng. Của chị là để đeo mỗi ngày, để tặng người thân hay để ghi dấu một cột mốc đáng nhớ ạ? ❤️"
+   ]
+  },
+  {
+   "id": "s77",
+   "folderId": "f1",
+   "abbr": "5TCchung3",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Dạ em chào chị ❤️\nChị đã thấy món nào khiến mình ưng mắt chưa ạ? Chị gửi hình cho em, hoặc kể em nghe năm sinh và điều chị đang mong cầu, em sẽ tìm giúp chị mẫu vừa vặn nhất nhé."
+   ]
+  },
+  {
+   "id": "s78",
+   "folderId": "f1",
+   "abbr": "5TCchung4",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Dạ em chào chị ❤️ Chị đang ghé xem những món của nhà em Hiền phải không ạ? Chị cho em biết chị thích món nào, em đồng hành cùng chị nhé."
+   ]
+  },
+  {
+   "id": "s79",
+   "folderId": "f1",
+   "abbr": "5TCmongcau1",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Mỗi người đều có một điều mình đang mong muốn thay đổi trong cuộc sống. Điều của em lúc này là gì nhỉ? Em chia sẻ để chị chọn đúng món cho em nhé.",
+    "Hình dung một ngày của em dạo này: công việc, nhịp sống hằng ngày diễn ra thế nào? Em đang muốn bước vào một giai đoạn ổn định hơn, hay mở rộng thêm cơ hội mới cho mình em?",
+    "Có lúc mình cần sự nhẹ nhàng, cân bằng; có lúc mình cần một điểm tựa để vững vàng hơn khi đưa ra quyết định. Giai đoạn này em đang cần điều nào hơn em? Em chia sẻ với chị nhé.",
+    "Sắp tới em có đang ấp ủ một kế hoạch hay một cột mốc nào đặc biệt không em? Em cứ chia sẻ nhu cầu thực tế của mình, chị sẽ chọn mẫu vừa vặn và hợp với em nhất nhé."
+   ]
+  },
+  {
+   "id": "s80",
+   "folderId": "f1",
+   "abbr": "5TCmongcau2",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Có người mong công việc thuận lợi hơn, có người mong gia đình gắn kết hơn, có người chỉ cần tâm mình vững vàng hơn. Mỗi mong cầu đều đáng trân trọng. Em đang hướng đến điều nào để chị chọn giúp em sản phẩm phù hợp nhé.",
+    "Dạo này công việc của em đang ở giai đoạn thế nào, bận rộn hay đang muốn đẩy mạnh thêm một hướng mới? Em kể chị nghe để chị chọn mẫu cho hợp nhé.",
+    "Em đang đứng ở ngã rẽ nào: giữ sự ổn định lâu dài, hay thử sức ở một hướng đi mới em?",
+    "Một ngày của em bận rộn thế nào? Em muốn một món đeo nhẹ nhàng đi cùng em mỗi ngày, hay một món tạo điểm nhấn nổi bật hơn?",
+    "Giữa nhịp sống bận rộn, đôi khi mình cần một khoảng nhẹ nhàng, thư thái, đôi khi cần một điểm tựa tinh thần để vững vàng hơn. Dạo này em đang cần điều nào hơn em?",
+    "Đôi khi có một điều cứ nằm trong lòng mình mãi, khiến mình trăn trở. Lúc này điều đó của em là gì em? Em chia sẻ với chị để chị lựa chọn sản phẩm phù hợp cho em nhé.",
+    "Em sinh năm bao nhiêu vậy em? Và sắp tới, em có đang ấp ủ cột mốc hay dự định riêng nào không ạ?"
+   ]
+  },
+  {
+   "id": "s81",
+   "folderId": "f1",
+   "abbr": "5TCmongcau3",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Mỗi người đều có một điều mình đang mong muốn thay đổi trong cuộc sống. Điều của em lúc này là gì nhỉ? Em chia sẻ để chị chọn đúng món cho em nhé."
+   ]
+  },
+  {
+   "id": "s82",
+   "folderId": "f1",
+   "abbr": "5TCmongcau4",
+   "keyword": "TC Chào chung",
+   "options": [
+    "Mỗi giai đoạn trong đời mình lại có một điều đáng ưu tiên nhất. Lúc này của chị là công việc, tình cảm hay sự thư thái trong tâm trí ạ?"
+   ]
+  },
+  {
+   "id": "s83",
+   "folderId": "f48",
+   "abbr": "5TCvang10k1",
+   "keyword": "Vàng 10K",
+   "options": [
+    "Mỗi sản phẩm bên em là sự kết hợp giữa vàng 10K và ngọc, đá tự nhiên. Trên từng sản phẩm vàng đều có dấu 10K, kèm bảo hành vàng; còn ngọc và đá là hàng tự nhiên, chị có thể mang đến trung tâm kiểm định uy tín để yên tâm hơn ạ ❤️",
+    "Đeo mỗi ngày cần một chất liệu cứng cáp và bền. Vàng 10K đáp ứng điều đó, lại có giá thành dễ tiếp cận hơn các loại vàng tuổi cao ạ ❤️"
+   ]
+  },
+  {
+   "id": "s84",
+   "folderId": "f48",
+   "abbr": "5TCvang10k2",
+   "keyword": "Vàng 10K",
+   "options": [
+    "Đeo mỗi ngày, trang sức cần vừa đẹp vừa bền. Vàng 10K bên em sáng đẹp, độ cứng và độ bền tốt hơn các dòng vàng tuổi cao như 18K, giúp hạn chế móp méo, biến dạng khi sử dụng thông thường. Giá lại dễ tiếp cận, nên chị vừa có món vàng đẹp, vừa thoải mái chọn mẫu hợp sở thích và ngân sách của mình ạ 💛",
+    "Sau thời gian đeo, nếu sản phẩm xuống tông, chị cứ gửi về, bên em bảo hành làm sáng bóng trọn đời ạ ❤️"
+   ]
+  },
+  {
+   "id": "s85",
+   "folderId": "f48",
+   "abbr": "5TCvang10k3",
+   "keyword": "Vàng 10K",
+   "options": [
+    "Bên em không nhận làm vàng trắng ạ. Vàng trắng ở Việt Nam thường là vàng màu bên trong, phủ một lớp xi trắng bên ngoài, đeo một thời gian mồ hôi có thể làm lớp xi mờ dần và lộ tông vàng bên trong. Vì muốn viên đá và tổng thể sản phẩm luôn được tôn lên trọn vẹn, em Hiền chọn làm nhẫn vàng chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s86",
+   "folderId": "f48",
+   "abbr": "5TCvang10k4",
+   "keyword": "Vàng 10K",
+   "options": [
+    "Trước khi ra mẫu, bên em đã cân nhắc kỹ bố cục và lượng vàng trên từng thiết kế, để sản phẩm vừa đẹp, vừa vững chãi, lại hợp lý về chi phí cho chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s87",
+   "folderId": "f2",
+   "abbr": "5TVlacbac1",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Em kể chị nghe điều em thích nhất ở chiếc lắc này nhé: mỗi chiếc đều được mix cùng một viên đá tự nhiên, chọn kỹ theo bản mệnh của người đeo. Nên chị nào cầm lên cũng có một màu đá riêng, mang dấu ấn chỉ của mình thôi ạ.\nVới em, đây không đơn thuần là trang sức, mà như một người bạn đồng hành, đeo mỗi ngày thấy nhẹ nhàng, dễ chịu ❤️",
+    "Mỗi mệnh có một sắc đá hợp riêng, em kể chị nghe nhé:\n- Mệnh Kim: citrine vàng hoặc thạch anh trắng\n- Mệnh Mộc: Topaz xanh dương hoặc Peridot xanh lá\n- Mệnh Thủy: Topaz xanh biển hoặc thạch anh trắng\n- Mệnh Thổ: Granat đỏ hoặc citrin vàng\n- Mệnh Hỏa: Granat đỏ hoặc Peridot xanh lá\nChị cho em xin năm sinh, để em chọn đúng sắc đá dành riêng cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s88",
+   "folderId": "f2",
+   "abbr": "5TVlacbac2",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Với em, đây không đơn thuần là một món trang sức, mà là người bạn đồng hành mang dấu ấn riêng của chị, đeo mỗi ngày thấy nhẹ nhàng, dễ chịu ạ.",
+    "Mỗi chiếc lắc được thiết kế riêng theo từng phôi, từng đường nét đều được chăm chút tinh xảo, như một tác phẩm nhỏ vậy ạ.\nDây lắc còn được phủ thêm một lớp xi trắng (xi vàng trắng) cho sáng bóng và hoàn thiện, giúp lắc giữ vẻ đẹp bền lâu theo thời gian. Công đoạn này tốn công gia công hơn dây bạc thường chị nhé.\nVà bên em bảo hành bạc trọn đời: làm sáng bóng, đính lại đá dăm trên lắc, để chị đeo lâu năm vẫn thấy yên lòng ạ ❤️"
+   ]
+  },
+  {
+   "id": "s89",
+   "folderId": "f2",
+   "abbr": "5TVlacbackim",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Chị mệnh Kim hợp với đá citrin vàng hoặc thạch anh trắng, đeo lên vừa hợp vừa xinh ạ.\nTừng viên đá đều được em tuyển chọn kỹ lưỡng, như chọn cho chính mình vậy."
+   ]
+  },
+  {
+   "id": "s90",
+   "folderId": "f2",
+   "abbr": "5TVlacbacmoc",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Chị mệnh Mộc hợp với đá Topaz xanh dương hoặc Peridot xanh lá, đeo lên vừa hợp vừa xinh ạ.\nTừng viên đá đều được em tuyển chọn kỹ lưỡng, như chọn cho chính mình vậy."
+   ]
+  },
+  {
+   "id": "s91",
+   "folderId": "f2",
+   "abbr": "5TVlacbacthuy",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Chị mệnh Thủy hợp với đá Topaz xanh biển hoặc thạch anh trắng, đeo lên vừa hợp vừa xinh ạ.\nTừng viên đá đều được em tuyển chọn kỹ lưỡng, như chọn cho chính mình vậy."
+   ]
+  },
+  {
+   "id": "s92",
+   "folderId": "f2",
+   "abbr": "5TVlacbactho",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Chị mệnh Thổ hợp với đá Granat đỏ hoặc citrin vàng, đeo lên vừa hợp vừa xinh ạ.\nTừng viên đá đều được em tuyển chọn kỹ lưỡng, như chọn cho chính mình vậy."
+   ]
+  },
+  {
+   "id": "s93",
+   "folderId": "f2",
+   "abbr": "5TVlacbachoa",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Chị mệnh Hỏa hợp với đá Granat đỏ hoặc Peridot xanh lá, đeo lên vừa hợp vừa xinh ạ.\nTừng viên đá đều được em tuyển chọn kỹ lưỡng, như chọn cho chính mình vậy."
+   ]
+  },
+  {
+   "id": "s94",
+   "folderId": "f3",
+   "abbr": "5TVlackim1",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim Như Ý mang tinh thần xây nền vững, tích lũy và gìn giữ thành quả ạ.\nHình ảnh 5 đồng xu vàng nối nhau gợi sự cân bằng và hài hòa. Bên cạnh là charm Túi ngọc bích, như lời nhắc dịu dàng về sự đủ đầy và việc trân trọng, gìn giữ những giá trị mình đã dày công gây dựng.",
+    "Chiếc lắc được làm theo đúng size tay của riêng chị, lại có bảo hành vàng đi cùng, nên chị cứ yên tâm ạ.",
+    "Năm nay là một dấu mốc với em Hiền đó chị: lần đầu tiên ra mẫu lắc Kim, sau 15 năm làm nghề. Chị có thể kết hợp lắc Kim với nhẫn Kim hoặc những món chị đang đeo, đều rất đẹp ạ.\nChị kể em nghe nhé, trước đây chị đã từng đeo sản phẩm nào của em Hiền chưa ạ?"
+   ]
+  },
+  {
+   "id": "s95",
+   "folderId": "f3",
+   "abbr": "5TVlackim2",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim gợi hình ảnh gom góp từng chút một, và biết gìn giữ thành quả của chính mình, đúng tinh thần \"làm được giữ được\" ạ.",
+    "Vàng 10K cứng cáp, đeo hằng ngày vẫn bền, giá cũng dễ gần hơn các loại vàng tuổi cao ạ.",
+    "Chiếc vòng được làm theo size tay riêng của chị, những hạt ngọc tự nhiên đều và rất đẹp ạ ❤️"
+   ]
+  },
+  {
+   "id": "s96",
+   "folderId": "f4",
+   "abbr": "5TVlackimvangda1",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Chiếc lắc Kim Như Ý kể câu chuyện của hai biểu tượng:\n- 5 đồng xu vàng nối tiếp nhau, gợi sự tích lũy từng chút một theo năm tháng.\n- Charm Túi ngọc bích, dáng túi đầy đặn ôm trọn viên ngọc bích tự nhiên, nhắc rằng làm ra được thì cũng biết gìn giữ ạ."
+   ]
+  },
+  {
+   "id": "s97",
+   "folderId": "f4",
+   "abbr": "5TVlackimvangda2",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Lắc Kim Như Ý mang tinh thần xây nền vững, tích lũy và gìn giữ thành quả ạ.\nHình ảnh 5 đồng xu vàng nối nhau gợi sự cân bằng và hài hòa. Bên cạnh là charm Túi ngọc bích, như lời nhắc dịu dàng về sự đủ đầy và việc trân trọng, gìn giữ những giá trị mình đã dày công gây dựng.",
+    "Vàng 10K cứng cáp, đeo hằng ngày vẫn bền, giá cũng dễ gần hơn các loại vàng tuổi cao ạ."
+   ]
+  },
+  {
+   "id": "s98",
+   "folderId": "f5",
+   "abbr": "5TVnhankim1",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của Nhẫn Kim Cát 2027 nhé ❤️",
+    "Nhẫn Kim Cát 2027 kể câu chuyện bằng 3 biểu tượng chị nhé:\n- Số 11, điểm nhấn của năm, gợi hình ảnh \"người dẫn đường\", giúp chị sáng suốt hơn mỗi khi quyết định chuyện công việc và cuộc sống.\n- Tỳ Hưu ngự trên đồng xu vàng, gợi sự vững vàng và những thành quả được gìn giữ bền lâu.\nCòn viên ngọc bích không kén mệnh, ngọc dưỡng người nên đeo rất dễ chịu ạ."
+   ]
+  },
+  {
+   "id": "s99",
+   "folderId": "f5",
+   "abbr": "5TVnhankim2",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Hai sản phẩm cùng mang hình ảnh Tỳ Hưu, nên khi đeo cạnh nhau trông như một câu chuyện ngay mạch, rất hài hòa và ý nghĩa ạ.",
+    "Nhẫn Kim Cát năm nay là một thiết kế đặc biệt chị ạ: có thêm số 11, gợi hình ảnh con số dẫn đường, giúp chị sáng suốt hơn trong công việc. Cùng Tỳ Hưu ngự trên đồng xu vàng, nhẫn gợi sự vững vàng và ổn định ạ.",
+    "Khi chị đeo nhẫn Tỳ Hưu cùng nhẫn Kim Cát, hai chiếc như hai người bạn bổ trợ cho nhau, cả về ý nghĩa lẫn vẻ đẹp, thành một bộ đôi hài hòa trên tay chị ❤️"
+   ]
+  },
+  {
+   "id": "s100",
+   "folderId": "f5",
+   "abbr": "5TVnhankim3",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Nhẫn Kim mỗi năm bên em đều có một mẫu thiết kế mới chị nhé. Mẫu chị đã đeo và thấy gắn bó thì cứ đeo lâu dài, như một kỷ niệm của mình ạ.",
+    "Bên em ra mẫu mới mỗi năm để chị có thêm lựa chọn theo từng năm, vì mỗi năm lại mang một ý nghĩa riêng. Chị muốn kết hợp thêm thì cứ tùy ý chị ạ."
+   ]
+  },
+  {
+   "id": "s101",
+   "folderId": "f5",
+   "abbr": "5TVnhankim4",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Nhẫn Kim mỗi năm bên em đều ra một mẫu mới, thiết kế gắn với con số của năm đó chị nhé.\nNhẫn Kim 2026 chị vẫn tiếp tục đeo được. Khi có mẫu 2027, chị có thể đeo cả hai nhẫn hoặc đeo luân phiên tùy ý, để ý nghĩa được trọn vẹn và cùng đồng hành, gắn bó với chị ạ."
+   ]
+  },
+  {
+   "id": "s102",
+   "folderId": "f5",
+   "abbr": "5TVnhankim5",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Chị đeo nhẫn Kim ở ngón trỏ ạ.\nNgón trỏ là ngón có lực mạnh nhất của bàn tay, nên đeo ở đây gợi sự quyết đoán, chủ động trong công việc và sự nghiệp ạ ❤️"
+   ]
+  },
+  {
+   "id": "s103",
+   "folderId": "f6",
+   "abbr": "5TVnhankim20261",
+   "keyword": "Nhẫn Kim 2026",
+   "options": [
+    "Chiếc nhẫn làm theo size tay riêng của chị nên form dày dặn, vững chãi, đeo lên là bàn tay có điểm nhấn ngay ạ.\nEm Hiền đã gắn bó với nghề hơn 15 năm, chị cứ yên tâm nhé ❤️"
+   ]
+  },
+  {
+   "id": "s104",
+   "folderId": "f7",
+   "abbr": "5TVnhankimphuquy1",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Nhẫn Kim Phú Quý là biểu tượng của khát vọng vươn lên, từng bước khẳng định vị thế của chính mình, đồng thời nhắc chị giữ vững những thành quả đã gây dựng, từng bước xây nền tảng sự nghiệp vững vàng ạ.\nViên đá chủ được chọn theo màu bản mệnh, tạo dấu ấn riêng và hài hòa với chị ❤️",
+    "Em gửi chị các màu đá theo mệnh hiện có bên em nhé:\n- Màu trắng: đá thạch anh trắng (Kim - Thuỷ)\n- Màu vàng: đá citrine (Kim - Thổ)\n- Màu nâu: đá thạch anh khói (Kim - Thổ)\n- Màu xanh lá: đá Peridot (Mộc - Hoả)\n- Màu Hồng - Đỏ: đá Granat (Hoả - Thổ)\n- Màu xanh dương biển: đá Topaz (Mộc - Thuỷ)\n-> Kim: thạch anh trắng, citrine vàng, nâu thạch anh khói\nThủy: thạch anh trắng, xanh dương Topaz\nThổ: citrine vàng, nâu thạch anh khói, hồng-đỏ Granat\nMộc: xanh lá Peridot, xanh dương Topaz\nHỏa: xanh lá Peridot, hồng-đỏ Granat"
+   ]
+  },
+  {
+   "id": "s105",
+   "folderId": "f7",
+   "abbr": "5TVnhankimphuquy2",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Nhẫn Kim Phú Quý mang biểu tượng vương miện, tượng trưng cho trí tuệ, bản lĩnh, vị thế và sự vững vàng của những thành quả đã gây dựng ạ.\nViên đá chủ được chọn theo màu bản mệnh, tạo dấu ấn riêng và hài hòa với chị ❤️"
+   ]
+  },
+  {
+   "id": "s106",
+   "folderId": "f8",
+   "abbr": "5TVnhanbachdiep1",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Nhẫn Bạch Diệp có biểu tượng cỏ 4 lá cùng ngọc bích trắng. Cỏ 4 lá gợi niềm tin, hy vọng, tình yêu và phúc lành, như một lời nhắc nhẹ nhàng để chị luôn lạc quan và trân trọng những điều mình đang có ạ ❤️"
+   ]
+  },
+  {
+   "id": "s107",
+   "folderId": "f8",
+   "abbr": "5TVnhanbachdiep2",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Cỏ 4 lá là biểu tượng của niềm tin, hy vọng, tình yêu và phúc lành. Mỗi cánh lá kể một điều chị nhé:\n- Niềm tin giúp mình vững bước\n- Hy vọng giúp mình tiếp tục cố gắng\n- Tình yêu gợi sự gắn kết\n- Phúc lành gửi gắm mong ước những điều tốt đẹp tìm đến"
+   ]
+  },
+  {
+   "id": "s108",
+   "folderId": "f9",
+   "abbr": "5TVnhantui1",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của Nhẫn Túi nhé ❤️",
+    "Chị ơi, chị thấy mẫu em vừa gửi đã chạm đến lòng chị chưa ạ? Nếu chị muốn điều chỉnh hay còn mong cầu gì, chị cứ chia sẻ, em tư vấn thêm cho chị nhé.\n\nĐá, ngọc bên em đều được tạc thủ công nên tỉ lệ miệng và đáy túi rất cân đối. Nhẫn làm theo size tay riêng của chị nên form dày dặn, vững chãi, đeo lên vừa có điểm nhấn cho bàn tay, vừa nhắc mình biết gìn giữ thành quả đã dày công gây dựng.\n\nEm Hiền đã gắn bó với nghề hơn 15 năm, chị cứ yên tâm ạ ❤️"
+   ]
+  },
+  {
+   "id": "s109",
+   "folderId": "f9",
+   "abbr": "5TVnhantui2",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Nếu chị đang tìm một món trang sức vừa đẹp, vừa nhắc mình biết cân đối chi tiêu và gìn giữ thành quả của bản thân, thì dòng Kim Túi là hợp với chị nhất đó ạ.\n\nNhiều chị đã chọn Kim Túi như một người bạn đồng hành mỗi ngày, vì thiết kế tinh xảo và ý nghĩa dành cho người đeo ạ.",
+    "Nhẫn bên em được thiết kế theo size tay riêng của chị nên đeo lên sẽ vừa vặn và đẹp chị ạ.",
+    "Em Hiền đã đồng hành cùng khách hàng hơn 15 năm, chị cứ yên tâm về chất lượng sản phẩm bên em ạ ❤️"
+   ]
+  },
+  {
+   "id": "s110",
+   "folderId": "f9",
+   "abbr": "5TVnhantuikim",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Chị mệnh Kim hợp với các mẫu citrin vàng, thạch anh trắng, ngọc bích, lam thủy, cẩm thạch. Đeo lên vừa tốt cho mệnh chị, vừa rất xinh ạ."
+   ]
+  },
+  {
+   "id": "s111",
+   "folderId": "f9",
+   "abbr": "5TVnhantuitho",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Chị mệnh Thổ hợp với các mẫu citrine vàng, ruby, cẩm thạch, ngọc bích hoặc lam thủy. Đeo lên vừa bổ trợ cho mệnh, vừa rất xinh ạ ❤️"
+   ]
+  },
+  {
+   "id": "s112",
+   "folderId": "f9",
+   "abbr": "5TVnhantuithuy",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Chị mệnh Thủy hợp với các mẫu aqua xanh, thạch anh trắng, cẩm thạch, ngọc bích hoặc lam thủy. Đeo lên vừa bổ trợ cho mệnh của mình, vừa rất xinh ạ."
+   ]
+  },
+  {
+   "id": "s113",
+   "folderId": "f9",
+   "abbr": "5TVnhantuimoc",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Chị mệnh Mộc hợp với các mẫu ngọc bích, lam thủy, cẩm thạch, aqua xanh, dâu xanh. Đeo lên vừa bổ trợ cho mệnh của mình, vừa rất xinh ạ.",
+    "Chị ưng sắc màu Túi nào thì cho em biết nhé, em sẽ hướng dẫn chị đo cỡ tay đeo nhẫn ạ."
+   ]
+  },
+  {
+   "id": "s114",
+   "folderId": "f9",
+   "abbr": "5TVnhantuihoa",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Chị mệnh Hỏa hợp với các mẫu cẩm thạch, lam thủy, ngọc bích, dâu hồng và ruby. Đeo lên vừa bổ trợ cho mệnh của mình, vừa rất xinh ạ."
+   ]
+  },
+  {
+   "id": "s115",
+   "folderId": "f10",
+   "abbr": "5TVmatcotui1",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của mẫu Túi nhé ❤️",
+    "Mặt Túi đeo gần tim, gợi cảm giác luôn đủ đầy và biết gìn giữ những gì mình đã làm ra ạ.\nMặt Túi nhỏ xinh, đeo nhẹ nhàng, dễ phối với nhiều kiểu trang phục, trẻ trung, tinh tế và tôn lên nét đẹp của người đeo chị nhé."
+   ]
+  },
+  {
+   "id": "s116",
+   "folderId": "f10",
+   "abbr": "5TVmatcotui2",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Mẫu túi có miệng rộng, eo thon, bụng tròn, là biểu tượng của sự đủ đầy và tích lũy. Hình ảnh ấy gợi việc đón nhận những cơ hội tốt, để công việc diễn ra thuận lợi hơn chị nhé ✨"
+   ]
+  },
+  {
+   "id": "s117",
+   "folderId": "f11",
+   "abbr": "5TVkhuyentui1",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của mẫu Túi nhé ❤️",
+    "Ngọc bích được người xưa trân trọng bởi vẻ đẹp dịu mắt, càng đeo lâu càng bóng đẹp, gắn ngay với sự hài hòa và bền bỉ. Chất liệu này dễ đeo, không kén người dùng nên rất hợp để đeo hằng ngày chị nhé.",
+    "Trong quan niệm truyền thống, ngọc bích đại diện cho những giá trị quý báu được vun đắp và gìn giữ theo năm tháng. Đeo ngọc bích trên người cho cảm giác điềm tĩnh, cân bằng, và biết trân trọng từng bước đi của chính mình ạ.",
+    "Ngọc bích có vẻ đẹp thanh nhã, nhẹ nhàng, khi hòa cùng sắc vàng lại càng tinh tế trên tổng thể trang phục. Nếu chị tìm một món trang sức vừa có chiều sâu ý nghĩa, vừa đồng hành được lâu dài thì đây là lựa chọn rất hợp ạ."
+   ]
+  },
+  {
+   "id": "s118",
+   "folderId": "f11",
+   "abbr": "5TVkhuyentui2",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Bên em thiết kế riêng, viên ngọc bích cao cấp được chọn lựa kỹ lưỡng; ngọc dưỡng người nên càng đeo lâu càng lên nước đẹp, như cùng chị lớn lên theo năm tháng ạ ❤️"
+   ]
+  },
+  {
+   "id": "s119",
+   "folderId": "f12",
+   "abbr": "5TVkhuyendanguyet1",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Em kể chị nghe ý nghĩa của Dạ Nguyệt Tinh nhé:\n✨ Dạ - màn đêm tĩnh lặng, sâu thẳm.\n✨ Nguyệt - ánh trăng dịu dàng, tượng trưng cho vẻ đẹp nữ tính và thanh tao.\n✨ Tinh - những vì sao lấp lánh, tượng trưng cho hy vọng, ước mơ và ánh sáng.",
+    "Điều em yêu thích nhất ở thiết kế này là thông điệp ẩn phía sau: dẫu màn đêm có sâu thẳm đến đâu, ánh trăng và những vì sao vẫn tỏa sáng theo cách riêng. Người phụ nữ cũng vậy, dù ở hoàn cảnh nào vẫn có thể khẳng định giá trị, vẻ đẹp và tỏa sáng bằng chính bản sắc của mình ạ ❤️"
+   ]
+  },
+  {
+   "id": "s120",
+   "folderId": "f12",
+   "abbr": "5TVkhuyendanguyet2",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Khuyên thiết kế trẻ trung, tinh tế, đeo lên nhẹ nhàng và nữ tính chị nhé.\n\nBên em thiết kế riêng, viên ngọc bích cao cấp được chọn lựa kỹ lưỡng; ngọc dưỡng người nên càng đeo lâu càng lên nước đẹp ạ."
+   ]
+  },
+  {
+   "id": "s121",
+   "folderId": "f13",
+   "abbr": "5TVlactui1",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Lắc Túi gửi gắm ý nghĩa làm được, giữ được, ngày một dư dả hơn. Chiếc túi tròn đầy tượng trưng cho sự gom góp từng chút, gìn giữ thành quả và một cuộc sống đủ đầy ạ.",
+    "Lắc được làm từ vàng 10K và ngọc bích cao cấp, không kén mệnh chị nhé!"
+   ]
+  },
+  {
+   "id": "s122",
+   "folderId": "f13",
+   "abbr": "5TVlactui2",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Nếu chị đang muốn có một món trang sức nhắc mình biết cân đối chi tiêu và gìn giữ thành quả của bản thân, lắc Túi là người bạn hợp để đồng hành cùng chị ạ."
+   ]
+  },
+  {
+   "id": "s123",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbi1",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Đeo lắc Túi kết hợp ngọc đá tự nhiên, chị sẽ có cảm giác an tâm, vững vàng mỗi ngày. Túi là biểu tượng của sự đủ đầy và biết gìn giữ thành quả ạ."
+   ]
+  },
+  {
+   "id": "s124",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbi2",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Mỗi mệnh có những loại đá/ngọc hợp riêng, em kể chị nghe nhé:\n- Mệnh Kim: citrine vàng, thạch anh trắng, ngọc bích, lam thủy, cẩm thạch\n- Mệnh Thổ: citrin vàng, ruby, cẩm thạch, ngọc bích, lam thủy\n- Mệnh Thủy: aqua xanh, thạch anh trắng, cẩm thạch, ngọc bích, lam thủy\n- Mệnh Mộc: ngọc bích, lam thủy, cẩm thạch, aqua xanh\n- Mệnh Hỏa: cẩm thạch, lam thủy, ngọc bích, ruby\nChị cho em xin năm sinh để em chọn đúng màu dành riêng cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s125",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbikim",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Chị mệnh Kim hợp với các mẫu citrine vàng, thạch anh trắng, ngọc bích, lam thủy, cẩm thạch. Đeo lên vừa tôn da, vừa tốt cho mệnh nữa ạ."
+   ]
+  },
+  {
+   "id": "s126",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbitho",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Chị mệnh Thổ hợp với các mẫu citrin vàng, ruby, cẩm thạch, ngọc bích hoặc lam thủy, đeo lên vừa hợp vừa xinh ạ ❤️"
+   ]
+  },
+  {
+   "id": "s127",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbithuy",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Chị mệnh Thủy hợp với các mẫu aqua xanh, thạch anh trắng, cẩm thạch, ngọc bích hoặc lam thủy, đeo lên vừa hợp vừa xinh ạ ❤️"
+   ]
+  },
+  {
+   "id": "s128",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbimoc",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Chị mệnh Mộc hợp với các mẫu ngọc bích, lam thủy, cẩm thạch, aqua xanh, đeo lên vừa hợp vừa xinh ạ."
+   ]
+  },
+  {
+   "id": "s129",
+   "folderId": "f14",
+   "abbr": "5TVlactuimixbihoa",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Chị mệnh Hỏa hợp với các mẫu cẩm thạch, lam thủy, ngọc bích hoặc ruby, đeo lên vừa hợp vừa xinh ạ ❤️"
+   ]
+  },
+  {
+   "id": "s130",
+   "folderId": "f15",
+   "abbr": "5TVlactuida1",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Điều đặc biệt nhất của sản phẩm là mỗi chị sẽ có một viên đá theo bản mệnh của riêng mình, nên rất cá nhân chị nhé.\n\nLắc được chế tác thủ công, tỉ mỉ từng chi tiết. Charm Túi gợi việc gìn giữ, tích lũy, \"làm được giữ được\", cho cảm giác an tâm khi đeo. Đây không chỉ là món trang sức thông thường mà còn là người bạn đồng hành mang dấu ấn riêng của chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s131",
+   "folderId": "f15",
+   "abbr": "5TVlactuida2",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Lắc được chế tác thủ công, tỉ mỉ từng chi tiết chị nhé. Charm Túi gợi việc gìn giữ, tích lũy, \"làm được giữ được\", cho cảm giác an tâm khi đeo ạ ❤️"
+   ]
+  },
+  {
+   "id": "s132",
+   "folderId": "f16",
+   "abbr": "5TVlacvienman1",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của Lắc tay Viên Mãn nhé ❤️",
+    "Điểm đặc biệt trên mỗi chiếc lắc là một viên ngọc bích tự nhiên cao cấp, như người bạn đồng hành bên cạnh chị, cho cảm giác an tâm, vững vàng và cân bằng trong cuộc sống.\nTheo quan niệm xưa, \"ngọc dưỡng người\": ngọc không chỉ đẹp mà còn gửi gắm những điều tốt đẹp dành cho người sở hữu, càng đeo lâu càng bóng đẹp ạ."
+   ]
+  },
+  {
+   "id": "s133",
+   "folderId": "f16",
+   "abbr": "5TVlacvienman2",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Lắc được chế tác từ vàng 10K và ngọc bích trắng tự nhiên, không kén mệnh nên chị cứ yên tâm lựa chọn ạ."
+   ]
+  },
+  {
+   "id": "s134",
+   "folderId": "f17",
+   "abbr": "5TVlacduyenmenh1",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Chiếc lắc được chế tác theo tên của chị, mang dấu ấn của cái tên đã đi cùng chị từ những ngày đầu tiên, qua từng lần trưởng thành và những cột mốc đáng nhớ.\nLắc có kèm một viên ngọc bích tự nhiên. Ngọc dưỡng người nên càng đeo lâu càng lên nước bóng đẹp, cho cảm giác nhẹ nhàng, dễ chịu khi đeo chị ạ."
+   ]
+  },
+  {
+   "id": "s135",
+   "folderId": "f17",
+   "abbr": "5TVlacduyenmenh2",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Lắc có kèm một viên ngọc bích tự nhiên chị nhé. Ngọc dưỡng người nên càng đeo lâu càng lên nước bóng đẹp, cho cảm giác nhẹ nhàng, dễ chịu khi đeo ạ ❤️"
+   ]
+  },
+  {
+   "id": "s136",
+   "folderId": "f18",
+   "abbr": "5TVdaychuyenduyenmenh1",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Dây chuyền Duyên Mệnh kết hợp trái tim tượng trưng cho tình yêu, ngọc bích trắng gợi sự thuần khiết và chiếc chìa khóa gợi sự khai mở chị nhé.\n\nChữ cái được khắc riêng theo tên người sở hữu, là dấu ấn cá nhân độc đáo, không trộn lẫn.\n\nDuyên Mệnh gửi gắm thông điệp: trân trọng mọi nhân duyên trong đời, nhưng luôn kiêu hãnh với giá trị của chính mình ạ."
+   ]
+  },
+  {
+   "id": "s137",
+   "folderId": "f18",
+   "abbr": "5TVdaychuyenduyenmenh2",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Chữ cái được khắc riêng theo tên người sở hữu chị nhé, là dấu ấn cá nhân độc đáo, không trộn lẫn ạ."
+   ]
+  },
+  {
+   "id": "s138",
+   "folderId": "f19",
+   "abbr": "5TVdaymatuoc1",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Dây chuyền Mật Ước có biểu tượng trái tim kết hợp cùng ngọc bích trắng, gợi tình yêu thuần khiết, chân thành và bền lâu. Ký tự được chế tác riêng, lưu giữ dấu ấn của một người đặc biệt, cũng có thể là lời nhắc về tình yêu dành cho chính mình.\n\nMật Ước như một kỷ vật cất giữ những tình cảm quý giá nhất, một bí mật của trái tim, không cần nói thành lời ạ."
+   ]
+  },
+  {
+   "id": "s139",
+   "folderId": "f19",
+   "abbr": "5TVdaymatuoc2",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Sản phẩm bằng vàng 10K và ngọc bích trắng, không kén mệnh, thiết kế tỉ mỉ, từng chi tiết được chăm chút để tạo nên phiên bản dành riêng cho mỗi chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s140",
+   "folderId": "f20",
+   "abbr": "5TVdaynguyenuoc1",
+   "keyword": "Dây Nguyện Ước",
+   "options": [
+    "Dây chuyền Nguyện Ước kết hợp trái tim và biểu tượng vô cực, gợi sự gắn bó bền lâu và những tình cảm được giữ vẹn nguyên cùng năm tháng. Dây rất hợp để tặng người thương hoặc tự thưởng cho mình chị ạ."
+   ]
+  },
+  {
+   "id": "s141",
+   "folderId": "f21",
+   "abbr": "5TVlacom1",
+   "keyword": "Lắc tay chữ OM",
+   "options": [
+    "OM là âm đầu tiên trong câu chân ngôn Om Mani Padme Hum, được xem là âm thanh khởi nguyên của vũ trụ, tượng trưng cho sự thanh thản và cân bằng trong cuộc sống.\n\nLắc tay và nhẫn chữ OM như một lời nhắc người đeo giữ lòng thiện, lời nói ôn hòa và tâm trí sáng suốt, trở thành điểm tựa tinh thần để vững vàng hơn trong công việc và cuộc sống ạ.",
+    "Dòng Nguồn là dòng trang sức thiên về vàng và các biểu tượng (chữ OM, chữ cái tên riêng, chiếc lá…) chị nhé.\n\nDòng Nguồn gửi gắm thông điệp thấu hiểu bản thân và thay đổi từ bên trong ạ.\n\nCòn dòng đá và ngọc của em Hiền thiên về vẻ đẹp tự nhiên của từng viên đá, được chọn theo bản mệnh và mong muốn của mỗi chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s142",
+   "folderId": "f22",
+   "abbr": "5TVnhanvocuc1",
+   "keyword": "Nhẫn Vô Cực",
+   "options": [
+    "Nhẫn Vô Cực được chế tác từ vàng 10K và ngọc bích cao cấp, không kén mệnh chị nhé. Ngọc dưỡng người nên đeo rất dễ chịu, cho cảm giác nhẹ nhàng và tâm thế vững vàng khi chị đưa ra những quyết định của mình ạ."
+   ]
+  },
+  {
+   "id": "s143",
+   "folderId": "f23",
+   "abbr": "5TVnhannhatnguyet1",
+   "keyword": "Nhẫn Nhật Nguyệ",
+   "options": [
+    "Nhật Nguyệt gửi gắm mong cầu về duyên lành, tình cảm thuận hòa và sự gắn kết bền lâu. Nhẫn hợp với chị đang mong tìm người đồng hành, hoặc muốn vun đắp, gìn giữ mối quan hệ hiện có ạ.",
+    "Nhẫn mang ý nghĩa vun đắp tình cảm chị nhé, rất hợp để tự thưởng cho mình hoặc chọn một cặp làm quà tặng người thương ạ ❤️"
+   ]
+  },
+  {
+   "id": "s144",
+   "folderId": "f24",
+   "abbr": "5TVlaccobonla1",
+   "keyword": "Lắc cỏ 4 lá",
+   "options": [
+    "Cỏ 4 lá là biểu tượng của niềm tin, hy vọng, tình yêu và phúc lành. Mỗi cánh lá kể một điều chị nhé:\n- Niềm tin giúp mình vững bước\n- Hy vọng giúp mình tiếp tục cố gắng\n- Tình yêu gợi sự gắn kết\n- Phúc lành gửi gắm mong ước những điều tốt đẹp tìm đến"
+   ]
+  },
+  {
+   "id": "s145",
+   "folderId": "f25",
+   "abbr": "5TVlacnhuynguyen1",
+   "keyword": "Lắc Như Ý Nguyệ",
+   "options": [
+    "Lắc tay Như Ý Nguyện có biểu tượng ∞ cùng ngọc bích, gợi sự gắn kết, bền lâu và những giá trị được tiếp nối ạ."
+   ]
+  },
+  {
+   "id": "s146",
+   "folderId": "f26",
+   "abbr": "5TVholyphuong1",
+   "keyword": "Vòng hồlyphượng",
+   "options": [
+    "Chiếc vòng làm từ ngọc lam thủy, không kén mệnh, đeo lên mát tay và rất dịu mắt chị ạ."
+   ]
+  },
+  {
+   "id": "s147",
+   "folderId": "f27",
+   "abbr": "5TVvongcaudon1",
+   "keyword": "Vòng cầu đơn la",
+   "options": [
+    "Ngọc lam thủy cho cảm giác mát tay, ngọc dưỡng người nên chị nào cũng đeo được ạ. Khi đeo, chị sẽ thấy nhẹ nhàng và thoải mái.\n\nĐây là mẫu vòng không quá cầu kỳ nhưng vẫn đủ ý nghĩa và tinh tế ❤️"
+   ]
+  },
+  {
+   "id": "s148",
+   "folderId": "f28",
+   "abbr": "5TVvongcautui1",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Vòng làm từ ngọc lam thủy, mix charm điếu mini bạch ngọc, bi vàng và charm Túi ngọc bích, không kén mệnh chị nhé.\n\nSố hạt trên vòng được tính toán cẩn thận để chuỗi mang đúng chữ SINH hoặc LÃO, gợi ý nghĩa sinh sôi, phát triển và bền lâu ạ ❤️"
+   ]
+  },
+  {
+   "id": "s149",
+   "folderId": "f28",
+   "abbr": "5TVvongcautui2",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Vòng làm từ ngọc lam thủy, mix charm điếu mini bạch ngọc, bi vàng và charm Túi ngọc bích, không kén mệnh chị ạ."
+   ]
+  },
+  {
+   "id": "s150",
+   "folderId": "f29",
+   "abbr": "5TVvongngoc1",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Em gửi chị file ghi âm, để chị nghe thêm câu chuyện về ý nghĩa của vòng ngọc mix charm nhé ❤️",
+    "Ngọc không kén mệnh nên chị nào cũng đeo được ạ. Ngọc dưỡng người nên càng đeo lâu càng lên nước đẹp.\n\nNgũ điếu gợi sự cân bằng trong cuộc sống;\nCharm Tỳ Hưu gợi sự vững vàng và tinh thần đón nhận những điều tốt đẹp;\nCharm Túi gợi nhắc biết gìn giữ những gì mình đã có.\n\nChỉ một vòng cuốn như thế này đã gói trọn nhiều ý nghĩa rồi chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s151",
+   "folderId": "f29",
+   "abbr": "5TVvongngoc2",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Chuỗi ngọc đeo lên tay rất trang nhã, phối với trang phục nào cũng xinh chị ạ.",
+    "Ngọc dưỡng người nên càng đeo lâu càng lên nước bóng đẹp, cho người đeo cảm giác nhẹ nhàng, cân bằng, như được bổ sung thêm nguồn năng lượng tích cực ạ.",
+    "Vòng có thể mix thêm các charm để tạo điểm nhấn riêng, mang dấu ấn của chị ạ."
+   ]
+  },
+  {
+   "id": "s152",
+   "folderId": "f29",
+   "abbr": "5TVvongngoc3",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Vòng bên em được chọn lựa từng hạt, từng phôi ngọc và mix thủ công theo size tay riêng của chị. Số hạt trên vòng được tính toán cẩn thận để chuỗi mang đúng chữ SINH hoặc LÃO, gợi ý nghĩa sinh sôi, phát triển và bền lâu.\n\nEm Hiền đã gắn bó với nghề hơn 15 năm nên chị cứ yên tâm về chất lượng. Em Hiền cũng mong mỗi món trang sức đến tay chị đều là một người bạn đồng hành thật ý nghĩa ạ ❤️"
+   ]
+  },
+  {
+   "id": "s153",
+   "folderId": "f30",
+   "abbr": "5TVnhankhainguyen1",
+   "keyword": "Nhẫn Khai Nguyê",
+   "options": [
+    "Khai Nguyên đại diện cho tinh thần khai mở: dám bắt đầu, dám bước ra khỏi vùng an toàn để đón nhận những hành trình mới. Thiết kế gửi gắm niềm tin vào những điều tích cực phía trước, nhắc chị giữ mục tiêu kiên định và bản lĩnh hơn mỗi ngày.\n\nViên sapphire tự nhiên mang sắc xanh đậm sang trọng, tạo điểm nhấn tinh tế cho bàn tay chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s154",
+   "folderId": "f31",
+   "abbr": "5TVnhantyhuu1",
+   "keyword": "Nhẫn Tỳ Hưu",
+   "options": [
+    "Tỳ Hưu là linh vật quen thuộc trong văn hóa phương Đông, biểu tượng của sự vững vàng trên con đường sự nghiệp. Chiếc nhẫn là người đồng hành giúp chị thêm vững tâm, có một điểm tựa tinh thần trong giai đoạn mình đang mong đợi ạ."
+   ]
+  },
+  {
+   "id": "s155",
+   "folderId": "f32",
+   "abbr": "5TVmatcotyhuu1",
+   "keyword": "Mặt cổ Tỳ hưu",
+   "options": [
+    "Mặt cổ Tỳ Hưu Trường Mệnh có những điểm đặc biệt chị nhé:\n\nTỳ Hưu gợi sự vững vàng, thuận lợi trên con đường công việc, thêm niềm tin để chị đưa ra những quyết định sáng suốt.\n\nPhần móc treo cách điệu từ biểu tượng Khóa Trường Mệnh, gợi sự gìn giữ và trân trọng.\n\nỞ giữa khóa có đính thêm một viên đá tự nhiên Hắc Nguyệt Quang, không kén mệnh, tạo điểm nhấn tinh tế và cảm giác điềm tĩnh, cân bằng khi đeo ạ."
+   ]
+  },
+  {
+   "id": "s156",
+   "folderId": "f33",
+   "abbr": "5TVtourvip1",
+   "keyword": "Tour VIP",
+   "options": [
+    "Tourmaline VIP là dòng không kén mệnh chị nhé, mỗi viên là một phiên bản \"độc bản\", không có viên nào giống hệt viên nào, như mỗi người mình vậy ạ.\n\nToàn bộ viên Tourmaline bên em đều được chọn rất kỹ lưỡng. Em gửi chị các viên đang có để chị chọn nhé ❤️"
+   ]
+  },
+  {
+   "id": "s157",
+   "folderId": "f34",
+   "abbr": "5TVuocvocuc1",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Bộ sản phẩm Ngọc Ước Vô Cực gửi gắm ý nghĩa của sự tiếp nối: những giá trị tốt đẹp được giữ gìn và nối dài theo năm tháng ạ.\nSản phẩm bên em là thiết kế cao cấp, chế tác thủ công tinh xảo, đeo lên rất xinh chị nhé."
+   ]
+  },
+  {
+   "id": "s158",
+   "folderId": "f34",
+   "abbr": "5TVuocvocuc2",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Chất liệu là vàng 10K cùng ngọc bích trắng, không kén mệnh chị nhé. Ngọc dưỡng người nên đeo rất dễ chịu ạ ❤️\n\nNhẫn làm theo size tay riêng của chị, lại có bảo hành vàng nên chị cứ yên tâm ạ.",
+    "Chất liệu là vàng 10K cùng ngọc bích trắng, không kén mệnh chị nhé. Ngọc dưỡng người nên đeo rất dễ chịu ạ ❤️\n\nBên em có bảo hành vàng nên chị cứ yên tâm ạ."
+   ]
+  },
+  {
+   "id": "s159",
+   "folderId": "f35",
+   "abbr": "5TVdaytreongoc1",
+   "keyword": "Dây treo ngọc",
+   "options": [
+    "Sản phẩm chị quan tâm được chế tác từ phôi ngọc cẩm thạch Type B nguyên khối, kết hợp cùng charm mạ vàng tinh tế, người mệnh nào cũng đeo và sử dụng được chị nhé.\n\nSản phẩm cho cảm giác nhẹ nhàng, dễ chịu khi sử dụng ạ.\n\n(Một số thông tin về sản phẩm em xin gửi chị qua video bên dưới, chị dành chút thời gian xem giúp em nhé!)",
+    "Sản phẩm rất hợp với chị đang ấp ủ hoặc bắt đầu những dự định mới ạ.\n\nChị có thể giữ và đồng hành cùng sản phẩm qua nhiều năm, như một lời nhắc nhẹ nhàng về những điều tốt đẹp trong cuộc sống chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s160",
+   "folderId": "f37",
+   "abbr": "5TVcbkim20271",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Combo Nhẫn Kim Cát 2027 và Lắc Kim Như Ý kể một câu chuyện trọn vẹn bằng hai thiết kế, hai ý nghĩa chị nhé:\nKhai mở – Tích lũy – Gìn giữ – Tiếp nối.\n\nNhẫn Kim Cát gợi việc đón nhận những khởi đầu tốt đẹp, còn Lắc Kim Như Ý gợi việc gìn giữ thành quả, như lời nhắc nhẹ nhàng rằng: có được đã quý, giữ được lại càng đáng trân trọng ạ.",
+    "Ngọc bích trắng ở nhẫn Kim Cát và charm Túi của Lắc Kim Như Ý có thể đổi sang đá hồng nhật vận, cả hai đều không kén mệnh chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s161",
+   "folderId": "f37",
+   "abbr": "5TVcbkim20272",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Nhẫn Kim Cát gợi tinh thần khai mở, đón nhận những điều tốt đẹp, còn Lắc Kim Như Ý là biểu tượng của sự gìn giữ và tiếp nối những thành quả đã vun đắp chị ạ.",
+    "Ngọc bích trắng ở nhẫn Kim Cát và charm Túi của Lắc Kim Như Ý có thể đổi sang đá hồng nhật vận, cả hai đều không kén mệnh chị ạ.\n\nCharm rơi của lắc chị có thể chọn charm thỏi vàng hoặc đồng xu ạ ❤️"
+   ]
+  },
+  {
+   "id": "s162",
+   "folderId": "f38",
+   "abbr": "5TVcbchieugiu1",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Nhẫn Kim Cát 2027 kể câu chuyện bằng 3 biểu tượng chị nhé:\n\nSố 11, điểm nhấn của năm, gợi hình ảnh \"người dẫn đường\", giúp chị sáng suốt hơn khi quyết định chuyện công việc và cuộc sống.\n\nTỳ Hưu ngự trên đồng xu vàng, gợi sự vững vàng và thành quả được gìn giữ bền lâu.\n\nViên ngọc bích không kén mệnh, ngọc dưỡng người nên đeo rất dễ chịu ạ.\n\nNhẫn Kim Cát với ngọc bích trắng (có thể đổi sang đá hồng nhật vận) đều không kén mệnh chị ạ."
+   ]
+  },
+  {
+   "id": "s163",
+   "folderId": "f38",
+   "abbr": "5TVcbchieugiu2",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Mẫu Túi chị quan tâm mang ý nghĩa gìn giữ, \"làm được giữ được\" chị nhé.\n\nTúi có miệng rộng, eo thon, bụng tròn, là biểu tượng của sự đủ đầy, nhắc chị biết cân đối chi tiêu ạ.\n\nNhẫn Túi dùng đá hoặc ngọc tự nhiên theo mệnh, chị cho em xin năm sinh để em tư vấn màu Túi hợp với chị ạ."
+   ]
+  },
+  {
+   "id": "s164",
+   "folderId": "f39",
+   "abbr": "5TVcb3dai1",
+   "keyword": "Combo 3 Đại",
+   "options": [
+    "Combo gửi gắm thông điệp \"Làm được – Giữ được – Sống cân bằng\" chị nhé:\n- Nhẫn Kim: gợi sự đón nhận những điều tốt đẹp, nỗ lực có thành quả, tâm an trí sáng\n- Nhẫn Túi: gợi nhắc làm được và giữ được\n- Vòng cầu đơn: gợi sự cân bằng giữa các khía cạnh trong cuộc sống ❤️"
+   ]
+  },
+  {
+   "id": "s165",
+   "folderId": "f40",
+   "abbr": "5TVcbkimlacvienman1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    "Nhẫn Kim 2027 là phiên bản đặc biệt lấy cảm hứng từ thần số học, với con số 11 được khắc trên nhẫn như một điểm nhấn ý nghĩa chị nhé.\n\nLắc tay Viên Mãn kể về hành trình sự nghiệp của một đời người ạ.\n\nChị đeo một món hoặc cả combo Nhẫn Kim và Lắc tay Viên Mãn để thêm tự tin và an tâm trên hành trình sự nghiệp của mình nhé ❤️"
+   ]
+  },
+  {
+   "id": "s166",
+   "folderId": "f41",
+   "abbr": "5TVcbkimnguyen1",
+   "keyword": "CB Kim+Nguyện",
+   "options": [
+    "Combo gồm Nhẫn Kim Cát 2027 và Lắc tay Như Ý Nguyện, hai thiết kế bổ trợ cho nhau chị nhé.\n\nNhẫn Kim với số 11, Tỳ Hưu và ngọc bích gợi tinh thần đón nhận những khởi đầu tốt đẹp, đúng thời điểm.\n\nLắc tay Như Ý Nguyện với biểu tượng ∞ và ngọc bích gợi sự gắn kết, bền lâu và những giá trị được tiếp nối ạ."
+   ]
+  },
+  {
+   "id": "s167",
+   "folderId": "f42",
+   "abbr": "5TVcbkimphuquy1",
+   "keyword": "CB Kim+Phú Quý",
+   "options": [
+    "Combo Nhẫn Kim Cát 2027 và Nhẫn Kim Phú Quý đồng hành cùng chị trên hành trình sự nghiệp: từ bước mở đường cho đến khẳng định vị thế và gìn giữ thành quả ạ.\n\n❤️ Nhẫn Kim Cát 2027 gợi sự đón nhận những điều tốt đẹp, nắm bắt đúng thời điểm để mở đường cho sự phát triển.\n\n❤️ Nhẫn Kim Phú Quý có biểu tượng vương miện, tượng trưng cho trí tuệ, bản lĩnh, vị thế và sự vững vàng của những thành quả đã gây dựng."
+   ]
+  },
+  {
+   "id": "s168",
+   "folderId": "f43",
+   "abbr": "5TVcbtamkim1",
+   "keyword": "CB Tam Kim",
+   "options": [
+    "Bộ ba Tam Kim Phú Quý 2027 lấy cảm hứng từ triết lý Thiên thời – Địa lợi – Nhân hòa của văn hóa phương Đông, tượng trưng cho ba yếu tố bổ trợ nhau trên hành trình tạo dựng thành công chị nhé.\n\nCombo gửi gắm hình ảnh: gặp đúng thời điểm để phát triển, có nền tảng để tích lũy và đủ bản lĩnh để khẳng định, giữ vững vị thế của chính mình ạ."
+   ]
+  },
+  {
+   "id": "s169",
+   "folderId": "f44",
+   "abbr": "5TVcb3phuc1",
+   "keyword": "Combo 3 Phúc",
+   "options": [
+    "Combo gợi một hành trình trọn vẹn: khai mở, tích lũy và gìn giữ thành quả chị ạ."
+   ]
+  },
+  {
+   "id": "s170",
+   "folderId": "f45",
+   "abbr": "5TVcbkimbachdiep1",
+   "keyword": "CB Nhẫn Kim + B",
+   "options": [
+    "Nhẫn Bạch Diệp có biểu tượng cỏ 4 lá cùng ngọc bích trắng. Cỏ 4 lá gợi niềm tin, hy vọng, tình yêu và phúc lành, như một lời nhắc nhẹ nhàng để chị luôn lạc quan và trân trọng những điều mình đang có ạ ❤️"
+   ]
+  },
+  {
+   "id": "s171",
+   "folderId": "f40",
+   "abbr": "5TVcbkimtuilac1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    "❤️ Nhẫn Kim Cát: gợi tinh thần đón nhận những điều tốt đẹp, nỗ lực có thành quả, tâm thế nhẹ nhàng và tinh thần sáng suốt.\n❤️ Nhẫn Túi: gợi nhắc gìn giữ thành quả, \"làm được giữ được\".\n❤️ Lắc Kim Như Ý: gợi hình ảnh tạo dựng thành quả và biết gìn giữ những gì mình đã có.\n\nNăm nay là năm đầu tiên em Hiền ra mẫu lắc Kim sau 15 năm làm nghề, chị có thể kết hợp lắc Kim với nhẫn Kim hoặc các sản phẩm khác, đều rất xinh ạ.",
+    "Nhẫn Kim Cát và Lắc Kim phiên bản Ngọc dùng ngọc bích và ngọc lam thủy, không kén mệnh nên chị nào đeo cũng hợp ạ.\n\nNhẫn Túi thì dùng đá hoặc ngọc tự nhiên cao cấp theo mệnh của chị nhé."
+   ]
+  },
+  {
+   "id": "s172",
+   "folderId": "f46",
+   "abbr": "5TVcbkimvocuc1",
+   "keyword": "Nhẫn Kim + Nhẫn",
+   "options": [
+    "Combo gợi tinh thần đón nhận những điều tốt đẹp và sự tiếp nối: những giá trị tốt đẹp được nối dài theo năm tháng chị ạ."
+   ]
+  },
+  {
+   "id": "s173",
+   "folderId": "f47",
+   "abbr": "5TVcbkimtuibac1",
+   "keyword": "CB Kim+Túi+Bạc",
+   "options": [
+    "Combo gợi một hành trình trọn vẹn: khai mở, gìn giữ và tích lũy chị nhé. Sản phẩm chế tác theo size tay riêng, đeo lên tay xinh xắn, form dày dặn, vững chãi. Đá và ngọc tự nhiên cho cảm giác nhẹ nhàng, tự tin khi đeo ạ."
+   ]
+  },
+  {
+   "id": "s174",
+   "folderId": "f49",
+   "abbr": "5TVmenhbangmau",
+   "keyword": "Màu theo mệnh",
+   "options": [
+    "Chị tham khảo các màu đá hiện có theo mệnh bên em nhé:\n- Màu trắng: đá thạch anh trắng (Kim - Thuỷ)\n- Màu vàng: đá citrine (Kim - Thổ)\n- Màu nâu: đá thạch anh khói (Kim - Thổ)\n- Màu xanh lá: đá Peridot (Mộc - Hoả)\n- Màu Hồng - Đỏ: đá Granat (Hoả - Thổ)\n- Màu xanh dương biển: đá Topaz (Mộc - Thuỷ)\n\n-> Kim: thạch anh trắng, citrine vàng, nâu thạch anh khói\nThủy: thạch anh trắng, xanh dương Topaz\nThổ: citrine vàng, nâu thạch anh khói, hồng-đỏ Granat\nMộc: xanh lá Peridot, xanh dương Topaz\nHỏa: xanh lá Peridot, hồng-đỏ Granat"
+   ]
+  },
+  {
+   "id": "s175",
+   "folderId": "f49",
+   "abbr": "5TVthachanhtocvang",
+   "keyword": "Màu theo mệnh",
+   "options": [
+    "Thạch anh tóc vàng có những sợi ánh vàng nằm bên trong viên đá, mỗi viên một nét riêng, như không có hai câu chuyện nào giống nhau, nên rất đặc biệt ạ.\n\nĐá hợp với chị mệnh Kim, Thổ ạ."
+   ]
+  },
+  {
+   "id": "s176",
+   "folderId": "f50",
+   "abbr": "5TVchungnhan",
+   "keyword": "TV Chung",
+   "options": [
+    "Chiếc nhẫn làm theo size tay riêng của chị nên form dày dặn, vững chãi, đeo lên là bàn tay có điểm nhấn ngay ạ.\nEm Hiền đã gắn bó với nghề hơn 15 năm, chị cứ yên tâm nhé ❤️"
+   ]
+  },
+  {
+   "id": "s177",
+   "folderId": "f50",
+   "abbr": "5TVchunglac",
+   "keyword": "TV Chung",
+   "options": [
+    "Chiếc lắc được làm theo size tay riêng của chị nên đeo vừa vặn, lại có bảo hành vàng trọn đời đi cùng. Chị cứ yên tâm ạ ❤️"
+   ]
+  },
+  {
+   "id": "s178",
+   "folderId": "f50",
+   "abbr": "5TVchungngocbich",
+   "keyword": "TV Chung",
+   "options": [
+    "Chất liệu là vàng 10K cùng ngọc bích trắng, không kén mệnh chị nhé. Ngọc dưỡng người nên đeo rất dễ chịu ạ ❤️"
+   ]
+  },
+  {
+   "id": "s179",
+   "folderId": "f50",
+   "abbr": "5TVchungbh",
+   "keyword": "TV Chung",
+   "options": [
+    "Vàng bên em có ký hiệu 10K trên từng sản phẩm, lại được bảo hành trọn đời: làm sáng bóng, chỉnh size khi cần, để chị đeo lâu năm vẫn yên lòng ạ ❤️"
+   ]
+  },
+  {
+   "id": "s180",
+   "folderId": "f50",
+   "abbr": "5TVchungngoc",
+   "keyword": "TV Chung",
+   "options": [
+    "Ngọc dưỡng người nên càng đeo lâu càng lên nước bóng đẹp, cho cảm giác nhẹ nhàng, dễ chịu khi đeo chị ạ."
+   ]
+  },
+  {
+   "id": "s181",
+   "folderId": "f50",
+   "abbr": "5TVchungmaulac",
+   "keyword": "TV Chung",
+   "options": [
+    "Chị ưng sắc màu nào thì cho em biết nhé, em sẽ hướng dẫn chị đo tay, để chiếc lắc ôm vừa cổ tay và đeo thật thoải mái ạ ❤️"
+   ]
+  },
+  {
+   "id": "s182",
+   "folderId": "f50",
+   "abbr": "5TVchungmaunhan",
+   "keyword": "TV Chung",
+   "options": [
+    "Chị ưng sắc màu nào thì cho em biết nhé, em sẽ hướng dẫn chị đo cỡ tay đeo nhẫn ạ."
+   ]
+  },
+  {
+   "id": "s183",
+   "folderId": "f50",
+   "abbr": "5TVchungmaulactui",
+   "keyword": "TV Chung",
+   "options": [
+    "Chị ưng sắc màu nào thì cho em biết nhé, em sẽ hướng dẫn chị đo cỡ tay đeo lắc Túi ạ."
+   ]
+  },
+  {
+   "id": "s184",
+   "folderId": "f2",
+   "abbr": "BGlacbac1",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Lắc Kim Như Ý chất liệu bạc ta xi vàng trắng, kết hợp đá quý theo bản mệnh, có giá 2.500.000đ ạ.\nBên em đang có ưu đãi cho 10 khách hàng đầu tiên: giảm 10%, chỉ còn 2.250.000đ ạ.",
+    "Chị cho em xin năm sinh, em tư vấn màu đá hợp với chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s185",
+   "folderId": "f2",
+   "abbr": "BGlacbac2",
+   "keyword": "Lắc Kim (bạc)",
+   "options": [
+    "Lắc Kim Như Ý chất liệu bạc ta xi vàng trắng, kết hợp đá quý theo bản mệnh, có giá 2.500.000đ ạ.\nHiện bên em giảm 10%, chỉ còn 2.250.000đ ạ.",
+    "Chị ưng, em hướng dẫn chị đo tay và xin thông tin nhận hàng để lên đơn cho chị ạ."
+   ]
+  },
+  {
+   "id": "s186",
+   "folderId": "f3",
+   "abbr": "BGlackim1",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim Như Ý phiên bản dây tết có giá:\n- Dây tết: 290.000đ\n- Charm 5 đồng xu vàng mix charm Túi ngọc bích: 4.550.000đ\n- Bi vàng 380.000đ x 2 = 760.000đ\nTổng giá lắc 5.600.000đ ạ.",
+    "Lắc Kim Như Ý phiên bản ngọc có giá:\n- Vòng ngọc lam thủy 5li: 1.050.000đ\n- Bi vàng 190.000đ x 2 = 380.000đ\n- Charm 5 đồng xu mix Túi: 4.150.000đ\nTổng vòng 5.580.000đ ạ.",
+    "Charm rơi nhỏ chị chọn được mẫu đồng xu hoặc thỏi vàng ạ.\nCharm Túi chị chọn ngọc bích trắng hay đá hồng nhật vận đều xinh chị nhé ❤️",
+    "Lắc Kim Như Ý phiên bản vàng có giá 5.650.000đ ạ ❤️",
+    "Lắc Kim Như Ý hiện có ưu đãi miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc ạ.\nChất liệu vàng 10K, ngọc bích trắng hoặc đá hồng nhật vận, không kén mệnh ạ.\nLắc làm theo size tay riêng của chị, bên em có bảo hành vàng nên chị yên tâm ạ.",
+    "Chị ưng Lắc Kim Như Ý phiên bản nào, em hướng dẫn chị đo tay ạ."
+   ]
+  },
+  {
+   "id": "s187",
+   "folderId": "f3",
+   "abbr": "BGlackim2",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim Như Ý phiên bản Vàng có giá 5.650.000đ ạ.\nHiện bên em có ưu đãi miễn phí ship và giảm còn 5.590.000đ ạ.\nChất liệu vàng 10K và ngọc bích trắng, không kén mệnh ạ.\nLắc làm theo size tay riêng của chị, bên em có bảo hành vàng nên chị yên tâm ạ.\nLắc Kim Như Ý gợi hình ảnh tạo dựng thành quả và biết gìn giữ những gì mình đã có theo thời gian ạ."
+   ]
+  },
+  {
+   "id": "s188",
+   "folderId": "f3",
+   "abbr": "BGlackim3",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim Như Ý phiên bản dây tết có giá:\n- Dây tết: 290.000đ\n- Charm 5 đồng xu vàng mix charm Túi ngọc bích: 4.550.000đ\n- Bi vàng 380.000đ x 2 = 760.000đ\nTổng giá lắc 5.600.000đ chị nhé.",
+    "Lắc Kim gợi hình ảnh gom góp từng chút và biết gìn giữ thành quả của mình, \"làm được giữ được\" ạ."
+   ]
+  },
+  {
+   "id": "s189",
+   "folderId": "f3",
+   "abbr": "BGlackim4",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Lắc Kim Như Ý phiên bản Ngọc có giá:\n- Vòng ngọc lam thủy 5li: 1.050.000đ\n- Bi vàng 190.000đ x 2 = 380.000đ\n- Charm 5 đồng xu mix Túi: 4.150.000đ\nTổng vòng 5.580.000đ ạ.",
+    "Chất liệu vàng 10K và ngọc lam thủy. Charm Túi bằng ngọc bích hoặc đá hồng nhật vận, không kén mệnh chị nhé.\nLắc gợi hình ảnh làm nên thành quả và biết gìn giữ thành quả ấy, với tinh thần tiếp nối lâu dài.\nVòng bên em thiết kế theo size tay riêng của chị, hạt ngọc tự nhiên đều và rất đẹp ạ ❤️",
+    "Charm rơi nhỏ chị chọn được mẫu đồng xu hoặc thỏi vàng ạ.\nCharm Túi chị chọn ngọc bích trắng hay đá hồng nhật vận đều xinh chị nhé ❤️\nChị ưng mẫu nào, em hướng dẫn chị đo size tay ạ."
+   ]
+  },
+  {
+   "id": "s190",
+   "folderId": "f3",
+   "abbr": "BGlackim5",
+   "keyword": "Lắc Kim Như Ý",
+   "options": [
+    "Chị ơi, đợt này bên em có ưu đãi:\nLắc Kim Như Ý dây vàng chỉ còn 5.350.000đ, miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc ạ ❤️\nChị chọn một chiếc, em giữ ưu đãi cho chị nhé!"
+   ]
+  },
+  {
+   "id": "s191",
+   "folderId": "f4",
+   "abbr": "BGlackimvangda1",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Lắc Kim phiên bản Vàng đá theo mệnh có giá 8.950.000đ, kèm miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc ạ.\nChất liệu vàng 10K cùng đá tự nhiên cao cấp theo mệnh ạ.\nLắc làm theo size tay riêng của chị, bên em có bảo hành vàng nên chị yên tâm ạ.\nLắc Kim Như Ý gợi hình ảnh tạo dựng thành quả và biết gìn giữ những gì mình đã có theo thời gian ạ.",
+    "Em xin năm sinh của chị để em tư vấn màu đá hợp bản mệnh ạ."
+   ]
+  },
+  {
+   "id": "s192",
+   "folderId": "f4",
+   "abbr": "BGlackimvangda2",
+   "keyword": "Lắc Kim Vàngđá",
+   "options": [
+    "Lắc Kim phiên bản Vàng đá theo mệnh có giá 8.950.000đ, kèm miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc ạ.\nChị cho em xin năm sinh để em tư vấn màu đá hợp bản mệnh, và em hướng dẫn chị đo tay để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s193",
+   "folderId": "f5",
+   "abbr": "BGnhankim1",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Nhẫn Kim Cát 2027 có giá 5.350.000đ (size dưới 16,2) ạ.\nNhẫn được chế tác từ vàng 10K kết hợp ngọc bích trắng cao cấp, không kén mệnh ạ. Bên em làm theo size tay riêng của chị nên form nhẫn vừa vặn, dày dặn, vững chãi, đeo lên tay rất sang và tạo điểm nhấn cho bàn tay ạ.",
+    "Hiện bên em đang có chương trình ưu đãi: tặng 1 bình đá thạch anh ngũ sắc, 1 túi nhung đỏ và miễn phí ship cho chị, đây là một trong những chương trình được các chị bên em rất ưa thích vào dịp cuối năm đó ạ",
+    "Chị chọn một chiếc đeo cho xinh, có điểm nhấn độc đáo trên tay và còn mang ý nghĩa đặc biệt cho người đeo nữa ạ\nChị cho em xin số đo tay đeo nhẫn, hoặc em hướng dẫn chị cách đo nhé."
+   ]
+  },
+  {
+   "id": "s194",
+   "folderId": "f5",
+   "abbr": "BGnhankim2",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Nhẫn Kim Cát 2027 có giá 5.350.000đ chị nhé.\n- Hiện bên em đang có ưu đãi: tặng 1 bình đá thạch anh ngũ sắc, 1 túi nhung đỏ và miễn phí ship cho chị ạ.\n- Nhẫn được chế tác từ vàng 10K kết hợp ngọc bích trắng cao cấp, không kén mệnh ạ. Bên em làm theo size tay riêng của chị nên form nhẫn vừa vặn, dày dặn, vững chãi, đeo lên tay rất sang và tạo điểm nhấn cho bàn tay ạ.\nChị chọn một chiếc đeo vừa xinh vừa mang ý nghĩa gắn bó lâu dài với mình ạ\nChị cho em xin số đo tay đeo nhẫn, hoặc em hướng dẫn chị cách đo nhé."
+   ]
+  },
+  {
+   "id": "s195",
+   "folderId": "f5",
+   "abbr": "BGnhankim3",
+   "keyword": "Nhẫn Kim Cát",
+   "options": [
+    "Dạ chị {tên đầy đủ} ơi,\nNhẫn Kim Cát đang có giá ưu đãi 5.350.000đ, kèm miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc, 1 túi nhung đỏ cho chị ạ. Chị thích chiếc nào ạ?"
+   ]
+  },
+  {
+   "id": "s196",
+   "folderId": "f6",
+   "abbr": "BGnhankim20261",
+   "keyword": "Nhẫn Kim 2026",
+   "options": [
+    "Nhẫn Kim 2026 có giá 4.950.000đ hiện đang ưu đãi còn 4.750.000đ ạ.\nNhẫn được chế tác từ vàng 10K kết hợp ngọc bích cao cấp, không kén mệnh.\nThiết kế kết hợp hai biểu tượng túi và tỳ hưu, gửi gắm mong muốn công việc thuận lợi, phát triển bền vững và biết gìn giữ thành quả ạ."
+   ]
+  },
+  {
+   "id": "s197",
+   "folderId": "f7",
+   "abbr": "BGnhankimphuquy1",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Nhẫn Kim Phú Quý có giá:\n♥️ Nhẫn ngón út: 4.950.000đ (size 9 trở xuống)\n♥️ Nhẫn các ngón khác: 5.250.000đ (từ size trên 9 đến dưới size 16) chị nhé!\nChất liệu vàng 10K và đá tự nhiên theo bản mệnh ạ.\nNhẫn thiết kế theo size tay riêng của chị nên form dày dặn, vững chãi, đeo lên tay nổi bật và sang ạ.",
+    "Nhẫn Kim Phú Quý hiện có ưu đãi tặng 1 bình đá thạch anh ngũ sắc trị giá 590.000đ và miễn phí ship ạ ❤️\nChị cho em xin năm sinh của mình để em tư vấn màu đá hợp bản mệnh nhé chị!"
+   ]
+  },
+  {
+   "id": "s198",
+   "folderId": "f7",
+   "abbr": "BGnhankimphuquy2",
+   "keyword": "Nhẫn Phú Quý",
+   "options": [
+    "Nhẫn Kim Phú Quý (Topaz xanh dương) có giá 5.250.000đ (size dưới 9) và 5.550.000đ ạ.",
+    "Topaz xanh dương có sắc xanh trong trẻo, dịu mát, tạo cảm giác nhẹ nhàng và cân bằng khi đeo ạ.\nSắc xanh dương hợp với chị mệnh Mộc - Thủy chị nhé.",
+    "Sắc xanh dương nhìn rất đẹp và sáng chị ạ ❤️\nChị chọn một chiếc đeo cho xinh, em hướng dẫn chị đo tay nhé!"
+   ]
+  },
+  {
+   "id": "s199",
+   "folderId": "f8",
+   "abbr": "BGnhanbachdiep1",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Nhẫn Bạch Diệp có giá:\n- Ngón út (size dưới 9): 4.650.000đ\n- Ngón khác (size trên 9 đến dưới 16): 4.950.000đ ạ.\nNhẫn được chế tác từ vàng 10K và ngọc bích trắng cao cấp, không kén mệnh ạ.\nNhẫn làm theo size tay riêng của chị nên đeo vừa vặn, vững chãi và rất xinh ạ.",
+    "Chị ưng Nhẫn Bạch Diệp này, em xin số đo tay hoặc hướng dẫn chị đo tay nhé ❤️"
+   ]
+  },
+  {
+   "id": "s200",
+   "folderId": "f8",
+   "abbr": "BGnhanbachdiep2",
+   "keyword": "Nhẫn Bạch Diệp",
+   "options": [
+    "Nhẫn Bạch Diệp có giá 4.650.000đ (ngón út, size dưới 9) và 4.950.000đ (ngón khác, size trên 9 đến dưới 16) ạ.\nChị ưng nhẫn này, chị cho em xin số đo tay (hoặc em hướng dẫn chị đo) và thông tin nhận hàng, em lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s201",
+   "folderId": "f9",
+   "abbr": "BGnhantui1",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    "Nhẫn Túi có giá 6.150.000đ chị nhé với chất liệu Ruby thì giá là 6.750.000đ ạ.\nNhẫn được chế tác từ vàng 10K kết hợp đá hoặc ngọc tự nhiên cao cấp theo bản mệnh của mình ạ. Ngọc thì không kén mệnh đâu ạ\nTúi có miệng rộng, eo thon, bụng tròn, là biểu tượng của sự đủ đầy, gợi nhắc người đeo biết cân đối chi tiêu và gìn giữ những gì mình đã gây dựng ạ",
+    "Nhẫn Túi có 2 kiểu thắt nơ và thắt đồng xu chị nhé ❤️\nCả 2 kiểu đều rất xinh ạ, chị thích kiểu nào chị?"
+   ]
+  },
+  {
+   "id": "s202",
+   "folderId": "f9",
+   "abbr": "BGnhantui2",
+   "keyword": "Nhẫn Túi",
+   "options": [
+    " Hiện bên em có ưu đãi cho sản phẩm Túi: giảm 50.000đ và miễn phí ship cho đơn Túi ạ ❤️",
+    "Chị chọn món Túi này, em giữ ưu đãi cho chị ạ!"
+   ]
+  },
+  {
+   "id": "s203",
+   "folderId": "f10",
+   "abbr": "BGmatcotui1",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Mặt cổ Túi có giá 4.250.000đ\nDây chuyền vàng 10K có giá 4.550.000đ\nTổng cả dây và mặt là 8.800.000đ chị nhé.\n\nChị đã có dây chuyền chưa ạ?"
+   ]
+  },
+  {
+   "id": "s204",
+   "folderId": "f10",
+   "abbr": "BGmatcotui2",
+   "keyword": "Mặt cổ Túi",
+   "options": [
+    "Được thiết kế tinh xảo từng đường nét, chất liệu vàng tây 10K. Đeo lên vừa sang, vừa ý nghĩa:\n - Mặt túi vàng 10k giá 4.250k\n - Dây chuyền vàng trơn riêng là 4.550k\n - Nhẫn túi vàng 10k giá 6.150k"
+   ]
+  },
+  {
+   "id": "s205",
+   "folderId": "f11",
+   "abbr": "BGkhuyentui1",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Khuyên tai Túi ngọc bích có giá 5.650.000đ/đôi.\n\nHiện bên em đang ưu đãi, giảm còn 5.550.000đ/đôi chị nhé.\n\nChất liệu vàng 10K và ngọc bích trắng cao cấp, không kén mệnh ạ.",
+    "Khuyên thiết kế trẻ trung, tinh tế, đeo lên nhẹ nhàng và nữ tính, lại gợi ý nghĩa \"gìn giữ và tích lũy đủ đầy\" ạ.\n\nBên em thiết kế riêng, viên ngọc bích cao cấp được chọn lựa kỹ lưỡng; ngọc dưỡng người nên càng đeo lâu càng lên nước đẹp ạ.\n\nChị ưng mẫu này, em lên đơn giữ ưu đãi cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s206",
+   "folderId": "f11",
+   "abbr": "BGkhuyentui2",
+   "keyword": "Khuyên tai túi",
+   "options": [
+    "Khuyên tai Túi bên em chế tác trên nền vàng tây 10K kết hợp ngọc bích tự nhiên, giá 5.650.000đ/đôi chị nhé. Dáng nhỏ gọn, lên tai sáng và dễ phối đồ nên đeo đi làm hay đi chơi đều rất hợp ạ ❤️"
+   ]
+  },
+  {
+   "id": "s207",
+   "folderId": "f12",
+   "abbr": "BGkhuyendanguyet1",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Khuyên tai Dạ Nguyệt Tinh có giá 6.950.000đ, hiện ưu đãi còn 6.850.000đ và miễn phí ship ạ.\n\nChất liệu vàng 10K và ngọc bích cao cấp, không kén mệnh ạ.",
+    "Khuyên thiết kế trẻ trung, tinh tế, đeo lên nhẹ nhàng và nữ tính.\n\nBên em thiết kế riêng, viên ngọc bích cao cấp được chọn lựa kỹ lưỡng; ngọc dưỡng người nên càng đeo lâu càng lên nước đẹp ạ.\n\nChị ưng mẫu này, em lên đơn giữ ưu đãi cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s208",
+   "folderId": "f12",
+   "abbr": "BGkhuyendanguyet2",
+   "keyword": "Khuyên DạNguyệt",
+   "options": [
+    "Khuyên tai Dạ Nguyệt Tinh chất liệu vàng 10K và ngọc bích cao cấp, không kén mệnh, có giá 6.950.000đ, hiện ưu đãi còn 6.850.000đ và miễn phí ship ạ.\nChị ưng mẫu này, em lên đơn giữ ưu đãi cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s209",
+   "folderId": "f13",
+   "abbr": "BGlactui1",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Em chào chị ❤️\n\nLắc Túi gửi gắm ý nghĩa làm được, giữ được, ngày một dư dả hơn. Chiếc túi tròn đầy tượng trưng cho sự gom góp, gìn giữ thành quả và một cuộc sống đủ đầy.\n\nMẫu này có giá 4.850.000đ ạ.\n\nChất liệu vàng 10K và ngọc bích cao cấp, không kén mệnh chị nhé!"
+   ]
+  },
+  {
+   "id": "s210",
+   "folderId": "f13",
+   "abbr": "BGlactui2",
+   "keyword": "Lắc Túi (Nguồn)",
+   "options": [
+    "Nếu chị đang muốn có một món trang sức gợi nhắc mình biết cân đối chi tiêu và gìn giữ thành quả của bản thân, lắc Túi là lựa chọn phù hợp để đồng hành cùng chị ạ.\n\nChị chọn lắc Túi này, em hướng dẫn chị lấy số đo tay đeo nhé ❤️"
+   ]
+  },
+  {
+   "id": "s211",
+   "folderId": "f14",
+   "abbr": "BGlactuimixbi1",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Lắc Túi mix bi vàng 10k có giá 7.650.000đ.\nLắc Túi Ruby mix bi vàng 10k có giá 8.250.000đ chị nhé.\n\nLắc được chế tác từ vàng 10K và ngọc, đá tự nhiên cao cấp theo năm sinh của mình ạ.\n\nTúi là biểu tượng của sự đủ đầy và biết gìn giữ thành quả. Đeo lắc túi kết hợp ngọc đá tự nhiên cho cảm giác an tâm, vững vàng cho chị mỗi ngày. Thiết kế tinh tế, trẻ trung, dễ đeo và dễ phối đồ ạ.",
+    "Chị ưng màu nào, em hướng dẫn chị đo tay ạ."
+   ]
+  },
+  {
+   "id": "s212",
+   "folderId": "f14",
+   "abbr": "BGlactuimixbi2",
+   "keyword": "Lắc túi mix bi",
+   "options": [
+    "Lắc Túi mix bi vàng 10K có giá 7.650.000đ, Lắc Túi Ruby mix bi vàng 10K có giá 8.250.000đ ạ.\nChị ưng màu nào, em hướng dẫn chị đo tay để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s213",
+   "folderId": "f15",
+   "abbr": "BGlactuida1",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Lắc tay Túi Vàng có giá 7.850.000đ, hiện ưu đãi còn 7.750.000đ và miễn phí ship ạ.\n\nChất liệu vàng 10K cùng viên đá quý theo mệnh. Lắc làm theo size tay riêng của chị nên đeo vừa vặn và rất xinh ạ.",
+    "Em xin năm sinh của chị để em tư vấn màu hợp với chị ạ."
+   ]
+  },
+  {
+   "id": "s214",
+   "folderId": "f15",
+   "abbr": "BGlactuida2",
+   "keyword": "Lắc Túi (đá)",
+   "options": [
+    "Lắc tay Túi Vàng có giá 7.850.000đ, hiện ưu đãi còn 7.750.000đ và miễn phí ship ạ.\nChị cho em xin năm sinh để em tư vấn màu đá hợp bản mệnh và hướng dẫn chị đo tay nhé ❤️"
+   ]
+  },
+  {
+   "id": "s215",
+   "folderId": "f16",
+   "abbr": "BGlacvienman1",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Dạ em chào chị ❤️\n\nLắc tay Viên Mãn gửi gắm hình ảnh một hành trình công việc trọn vẹn, từng bước vững vàng và biết gìn giữ thành quả của mình.\n\nLắc được chế tác từ vàng 10K và ngọc bích trắng tự nhiên, không kén mệnh nên chị yên tâm lựa chọn ạ.\n\nGiá 5.550.000đ, hiện đang ưu đãi giảm 99.000đ, chỉ còn 5.450.000đ chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s216",
+   "folderId": "f16",
+   "abbr": "BGlacvienman2",
+   "keyword": "Lắc Viên Mãn",
+   "options": [
+    "Lắc tay Viên Mãn có giá 5.550.000đ, hiện đang ưu đãi giảm 99.000đ, chỉ còn 5.450.000đ ạ.\nChị ưng lắc này, em hướng dẫn chị đo tay và xin thông tin nhận hàng để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s217",
+   "folderId": "f17",
+   "abbr": "BGlacduyenmenh1",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Em chào chị ❤️\n\nLắc tay Duyên Mệnh có giá 5.050.000đ ạ.\n\nLắc được chế tác từ vàng 10K và ngọc bích tự nhiên cao cấp, mang dấu ấn riêng của từng người vì được làm theo tên của người sở hữu. Cái tên đã đi cùng mình từ những ngày đầu tiên, qua từng lần trưởng thành và những cột mốc đáng nhớ, nay được đặt trên chiếc lắc luôn bên cạnh chị.\n\nLắc được thiết kế dành riêng cho chị, theo tên và size tay của mình ạ."
+   ]
+  },
+  {
+   "id": "s218",
+   "folderId": "f17",
+   "abbr": "BGlacduyenmenh2",
+   "keyword": "Lắc Duyên mệnh",
+   "options": [
+    "Lắc tay Duyên Mệnh có giá 5.050.000đ, chất liệu vàng 10K và ngọc bích tự nhiên cao cấp, làm theo tên và size tay của chị ạ.\nChị cho em xin tên cần khắc và số đo tay để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s219",
+   "folderId": "f18",
+   "abbr": "BGdaychuyenduyenmenh1",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Dây chuyền Duyên Mệnh có giá 6.350.000đ chị nhé!\n\n Hiện bên em ưu đãi còn 6.250.000đ và miễn phí ship ạ.\n\nChất liệu vàng 10K, ngọc bích trắng không kén mệnh. Thiết kế tinh tế, tỉ mỉ, viên ngọc bích được tuyển chọn kỹ lưỡng, mang dấu ấn riêng cho người đeo ạ."
+   ]
+  },
+  {
+   "id": "s220",
+   "folderId": "f18",
+   "abbr": "BGdaychuyenduyenmenh2",
+   "keyword": "Dây Duyên Mệnh",
+   "options": [
+    "Dây chuyền Duyên Mệnh có giá 6.350.000đ, hiện ưu đãi còn 6.250.000đ và miễn phí ship ạ.\nChị cho em xin chữ cái cần khắc và thông tin nhận hàng để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s221",
+   "folderId": "f19",
+   "abbr": "BGdaymatuoc1",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Sản phẩm bằng vàng 10K và ngọc bích trắng, không kén mệnh, thiết kế tỉ mỉ, từng chi tiết được chăm chút để tạo nên phiên bản dành riêng cho mỗi chị.\n\nGiá 6.950.000đ chị nhé!\n\nHiện bên em ưu đãi còn 6.850.000đ và miễn phí ship ạ."
+   ]
+  },
+  {
+   "id": "s222",
+   "folderId": "f19",
+   "abbr": "BGdaymatuoc2",
+   "keyword": "Dây Mật Ước",
+   "options": [
+    "Dây chuyền Mật Ước có giá 6.950.000đ, hiện ưu đãi còn 6.850.000đ và miễn phí ship ạ.\nChị cho em xin ký tự cần chế tác và thông tin nhận hàng để lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s223",
+   "folderId": "f20",
+   "abbr": "BGdaynguyenuoc1",
+   "keyword": "Dây Nguyện Ước",
+   "options": [
+    "Dây chuyền Nguyện Ước có giá 7.250.000đ chị nhé.\n\nChất liệu vàng 10K và ngọc bích trắng cao cấp, không kén mệnh ạ.\n\nThiết kế kết hợp trái tim và biểu tượng vô cực, gợi sự gắn bó bền lâu và những tình cảm được giữ vẹn nguyên cùng năm tháng, rất hợp để tặng người thương hoặc tự thưởng cho mình ạ."
+   ]
+  },
+  {
+   "id": "s224",
+   "folderId": "f21",
+   "abbr": "BGlacom1",
+   "keyword": "Lắc tay chữ OM",
+   "options": [
+    "Em chào chị ạ ❤️\n\nLắc tay chữ OM có giá 5.150.000đ\nNhẫn chữ OM có giá 5.850.000đ\nTổng cả hai là 11.000.000đ chị nhé.\n\nChất liệu vàng 10K và ngọc bích, không kén mệnh ạ.\n\nOM là âm đầu tiên trong câu chân ngôn Om Mani Padme Hum, được xem là âm thanh khởi nguyên của vũ trụ, tượng trưng cho sự thanh thản và cân bằng trong cuộc sống.\n\nLắc tay và nhẫn chữ OM như một lời nhắc người đeo giữ lòng thiện, lời nói ôn hòa và tâm trí sáng suốt, trở thành điểm tựa tinh thần để vững vàng hơn trong công việc và cuộc sống."
+   ]
+  },
+  {
+   "id": "s225",
+   "folderId": "f22",
+   "abbr": "BGnhanvocuc1",
+   "keyword": "Nhẫn Vô Cực",
+   "options": [
+    "Dạ em chào chị ❤️\n\nNhẫn Vô Cực có giá 5.350.000đ chị nhé.\n\nNhẫn được chế tác từ vàng 10K và ngọc bích cao cấp, không kén mệnh ạ. Ngọc dưỡng người nên đeo rất dễ chịu, cho cảm giác nhẹ nhàng và tâm thế vững vàng khi đưa ra những quyết định của mình.\n\nNhẫn gửi gắm biểu tượng của sự tiếp nối: những điều tốt đẹp được nối dài theo năm tháng ạ.",
+    "Nhẫn đeo lên rất xinh và có ý nghĩa riêng chị nhé. Chị chọn một chiếc, em lên đơn gửi cho chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s226",
+   "folderId": "f23",
+   "abbr": "BGnhannhatnguyet1",
+   "keyword": "Nhẫn Nhật Nguyệ",
+   "options": [
+    "Em chào chị ❤️\n\nNhẫn Nhật Nguyệt có giá 4.550.000đ chị nhé.\n\nChất liệu vàng 10K và ngọc bích cao cấp, không kén mệnh ạ.\n\nNhật Nguyệt gửi gắm mong cầu về duyên lành, tình cảm thuận hòa và sự gắn kết bền lâu. Nhẫn phù hợp với chị đang mong tìm người đồng hành hoặc muốn vun đắp, gìn giữ mối quan hệ hiện có ạ."
+   ]
+  },
+  {
+   "id": "s227",
+   "folderId": "f24",
+   "abbr": "BGlaccobonla1",
+   "keyword": "Lắc cỏ 4 lá",
+   "options": [
+    "Em chào chị ạ ❤️\n\nLắc Cỏ 4 Lá có giá 5.150.000đ chị nhé.\n\nCỏ 4 lá là biểu tượng của niềm tin, hy vọng, tình yêu và phúc lành. Mỗi cánh lá mang một ý nghĩa:\n- Niềm tin giúp mình vững bước\n- Hy vọng giúp mình tiếp tục cố gắng\n- Tình yêu gợi sự gắn kết\n- Phúc lành gửi gắm mong ước những điều tốt đẹp tìm đến\n\nLắc được chế tác từ vàng 10K cùng ngọc bích cao cấp, không kén mệnh ạ.",
+    "Chiếc lắc nhỏ xinh với cỏ 4 lá mang nhiều ý nghĩa đẹp. Chị chọn một chiếc lắc để đeo cho xinh ạ ❤️"
+   ]
+  },
+  {
+   "id": "s228",
+   "folderId": "f25",
+   "abbr": "BGlacnhuynguyen1",
+   "keyword": "Lắc Như Ý Nguyệ",
+   "options": [
+    "Lắc tay Như Ý Nguyện có giá 5.050.000đ, hiện đang ưu đãi giảm 99.000đ, chỉ còn 4.950.000đ ạ.\n\nLắc được chế tác từ vàng 10K và ngọc bích cao cấp, không kén mệnh. Sản phẩm làm theo size tay riêng của chị nên đeo vừa vặn và rất xinh ạ.\n\nLắc Như Ý Nguyện gửi gắm mong ước về những điều tốt đẹp được tiếp nối, hạnh phúc bền lâu và mọi điều trong cuộc sống được viên mãn, như ý ❤️"
+   ]
+  },
+  {
+   "id": "s229",
+   "folderId": "f26",
+   "abbr": "BGholyphuong1",
+   "keyword": "Vòng hồlyphượng",
+   "options": [
+    "Vòng tay hồ ly phượng lam thủy mix charm rơi Túi có giá 5.700.000đ chị nhé.\n\nVòng làm từ ngọc lam thủy không kén mệnh, đeo lên mát tay và rất dịu mắt ạ. Hồ ly gợi vẻ nữ tính, duyên dáng; charm Túi gợi nhắc biết gìn giữ những gì mình đã có.\n\nChị ưng mẫu này, em hướng dẫn chị đo size tay đeo vòng ạ."
+   ]
+  },
+  {
+   "id": "s230",
+   "folderId": "f27",
+   "abbr": "BGvongcaudon1",
+   "keyword": "Vòng cầu đơn la",
+   "options": [
+    "Vòng cầu đơn bên em có giá 3.300.000đ chị nhé.\n\n Hiện đang có ưu đãi tặng thêm 1 điếu (tổng 6 điếu) và miễn phí ship ạ.\n\nVòng làm từ ngọc lam thủy, mix ngũ điếu và bi vàng 10K ạ.\n\n Năm điếu trên vòng tượng trưng cho 5 khía cạnh trong cuộc sống: công việc, các mối quan hệ, gia đạo, sự an nhiên trong tâm và sự cân bằng.",
+    " Ngọc lam thủy có cảm giác mát tay, ngọc dưỡng người nên chị nào cũng đeo được ạ. Khi đeo, chị sẽ thấy nhẹ nhàng và thoải mái.\n\nĐây là mẫu vòng không quá cầu kỳ nhưng vẫn đủ ý nghĩa và tinh tế ❤️\n\nChị ưng mẫu này, em hướng dẫn chị đo size tay ạ!"
+   ]
+  },
+  {
+   "id": "s231",
+   "folderId": "f28",
+   "abbr": "BGvongcautui1",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Em gửi chị giá vòng ạ:\n- Vòng đơn 5li lam thủy: 1.050.000đ\n- Bi vàng 10K: 190.000đ x 2 = 380.000đ\n- Charm Túi mini: 2.550.000đ\nTổng vòng 3.980.000đ ạ.\n\nBên em tặng bộ charm điếu mini trên vòng ạ."
+   ]
+  },
+  {
+   "id": "s232",
+   "folderId": "f28",
+   "abbr": "BGvongcautui2",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Vòng cầu Túi cuốn 5 lam thủy gồm:\n- Vòng 5 cuốn lam thủy 4-5li: 4.950.000đ\n- Bi vàng 10K: 190.000đ x 2 = 380.000đ\n- Charm Túi mini: 2.550.000đ\nTổng vòng 7.880.000đ ạ.\n\nBên em tặng bộ 5 điếu và charm rơi Hồ Lô vàng mini ạ."
+   ]
+  },
+  {
+   "id": "s233",
+   "folderId": "f28",
+   "abbr": "BGvongcautui3",
+   "keyword": "Vòng cầu túi",
+   "options": [
+    "Vòng cầu Túi cuốn 3 lam thủy gồm:\n- Vòng 3 cuốn lam thủy 4-5li: 3.150.000đ\n- Bi vàng 10K: 190.000đ x 2 = 380.000đ\n- Charm Túi mini: 2.550.000đ\nTổng vòng 6.080.000đ ạ.\n\nBên em tặng bộ 5 điếu mini ạ."
+   ]
+  },
+  {
+   "id": "s234",
+   "folderId": "f29",
+   "abbr": "BGvongngoc1",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Chuỗi bên chị đang có giá theo cuốn sau:\nVòng ngọc bích cuốn đơn 5 li: giá 1.650K\nVòng ngọc bích cuốn 3 vòng 5 li: giá 4.550K\nVòng ngọc bích cuốn 5 vòng 5 li: giá 7.550K",
+    "Chị sinh năm bao nhiêu và mong cầu điều gì để em tư vấn dáng vòng và charm phù hợp với chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s235",
+   "folderId": "f29",
+   "abbr": "BGvongngoc2",
+   "keyword": "Chuỗi ngọc",
+   "options": [
+    "Vòng đơn Ngọc Bích 5 li: 1650k\n- Thêm charm như ý 10k: 3950k\n- Bi vàng 10k: 190K x 4 = 760K\nTổng vòng: 6360k nhé",
+    "Khi kết hợp ngọc bích không kén mệnh mix charm và bi vàng 10K, tổng thể vừa giữ được nét thanh nhã, dịu dàng vừa có điểm nhấn sắc nét. Đeo đi làm hay đi tiệc đều nổi bật ✨"
+   ]
+  },
+  {
+   "id": "s236",
+   "folderId": "f30",
+   "abbr": "BGnhankhainguyen1",
+   "keyword": "Nhẫn Khai Nguyê",
+   "options": [
+    "Dạ chị, mẫu chị quan tâm là Khai Nguyên, thuộc bộ sưu tập Khởi Mầm của bên em ạ.\n\nHiện sản phẩm có giá 15.250.000đ chị nhé.\n\nNhẫn được chế tác từ vàng 14K kết hợp đá sapphire tự nhiên tuyển chọn, có kèm kiểm định rõ ràng nên chị yên tâm sử dụng lâu dài ạ ❤️",
+    "Bên em cũng có phiên bản vàng 10K của mẫu này chị ạ."
+   ]
+  },
+  {
+   "id": "s237",
+   "folderId": "f31",
+   "abbr": "BGnhantyhuu1",
+   "keyword": "Nhẫn Tỳ Hưu",
+   "options": [
+    "Nhẫn Tỳ Hưu vàng 10k có giá 6.150.000đ chị nhé.\n\nNhẫn được chế tác từ vàng 10K kết hợp đá hoặc ngọc tự nhiên cao cấp ạ.\n\nTỳ Hưu là linh vật quen thuộc trong văn hóa phương Đông, biểu tượng của sự vững vàng trên con đường sự nghiệp. Nhẫn là món đồng hành giúp chị thêm vững tâm và có một điểm tựa tinh thần trong giai đoạn mình đang mong đợi ạ.",
+    "Chị cho em xin năm sinh để em tư vấn màu hợp bản mệnh của mình ạ."
+   ]
+  },
+  {
+   "id": "s238",
+   "folderId": "f34",
+   "abbr": "BGuocvocuc1",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Combo Ngọc Ước Vô Cực gồm:\n- Khuyên tai: 5.650.000đ/đôi\n- Nhẫn (size dưới 16): 4.550.000đ\n- Lắc tay: 4.950.000đ\n- Dây chuyền (dây ngay mặt): 6.250.000đ\nTổng combo: 21.400.000đ\n\n Hiện bên em giảm 100.000đ cho mỗi sản phẩm, combo 4 sản phẩm giảm 400.000đ, còn 21.000.000đ chị nhé.\n\nChất liệu vàng 10K cùng ngọc bích trắng, không kén mệnh. Ngọc dưỡng người nên đeo rất dễ chịu ạ ❤️"
+   ]
+  },
+  {
+   "id": "s239",
+   "folderId": "f34",
+   "abbr": "BGuocvocuc2",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Nhẫn Ngọc Ước Vô Cực có giá 4.550.000đ ạ.\n\n Hiện bên em giảm 100.000đ, nhẫn chỉ còn 4.450.000đ và miễn phí ship chị nhé."
+   ]
+  },
+  {
+   "id": "s240",
+   "folderId": "f34",
+   "abbr": "BGuocvocuc3",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Khuyên tai Ngọc Ước Vô Cực có giá 5.650.000đ/đôi ạ.\n\n Hiện bên em giảm 100.000đ, giá chỉ còn 5.550.000đ và miễn phí ship chị nhé."
+   ]
+  },
+  {
+   "id": "s241",
+   "folderId": "f34",
+   "abbr": "BGuocvocuc4",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Dây chuyền Ngọc Ước Vô Cực (dây ngay mặt) có giá 6.250.000đ ạ.\n\n Hiện bên em giảm 100.000đ, giá chỉ còn 6.150.000đ và miễn phí ship chị nhé."
+   ]
+  },
+  {
+   "id": "s242",
+   "folderId": "f34",
+   "abbr": "BGuocvocuc5",
+   "keyword": "Bộ Ước Vô Cực",
+   "options": [
+    "Lắc tay Ngọc Ước Vô Cực có giá 4.950.000đ ạ.\n\n Hiện bên em giảm 100.000đ, chỉ còn 4.850.000đ và miễn phí ship chị nhé."
+   ]
+  },
+  {
+   "id": "s243",
+   "folderId": "f51",
+   "abbr": "BGdochobe1",
+   "keyword": "Đồ cho bé",
+   "options": [
+    "Dạ chị, vòng tay cho bé bên em có các mẫu này ạ ❤️\n\nMẫu vòng dây rút điều chỉnh được theo size tay, giá 750.000đ (có sẵn, giao ngay được ạ).\n\nCác vòng đều làm từ hổ phách tự nhiên, nhẹ và mềm tay, chỉ khác nhau về kiểu dáng thôi chị nhé.\n\nChị chọn mẫu cho bé nhà mình ạ ❤️"
+   ]
+  },
+  {
+   "id": "s244",
+   "folderId": "f52",
+   "abbr": "BGdaytreodt1",
+   "keyword": "Dây treo ĐT",
+   "options": [
+    "Dạ em có 2 mẫu dây treo điện thoại ạ:\n\n❤️ Móc treo điện thoại mẫu Hồ Lô: 790.000đ\n- 1 hồ lô cẩm thạch type B\n- 4 điếu ngọc cẩm thạch trắng type B\n- 1 charm bi vàng 10K\n\nHồ Lô có phần bụng tròn đầy, miệng nhỏ, dáng thắt eo duyên dáng, cho cảm giác đủ đầy, nhẹ nhàng ạ.",
+    " Móc treo điện thoại Tam Điếu cẩm thạch B: 750.000đ\n- 3 điếu ngọc cẩm thạch trắng type B\n- 2 hạt lam thủy (đuôi)\n- 1 charm bi vàng 10K\n\nBa điếu gợi sự nhẹ nhàng trong tâm thế, sự thuận lợi trong công việc và sự cân bằng trong cuộc sống ạ.",
+    "Chị ưng mẫu Hồ Lô hay mẫu Tam Điếu, em gửi chị ạ."
+   ]
+  },
+  {
+   "id": "s245",
+   "folderId": "f35",
+   "abbr": "BGdaytreongoc1",
+   "keyword": "Dây treo ngọc",
+   "options": [
+    "Dây treo cẩm thạch có giá 990.000đ.\n\n Hiện bên em giảm 10% cho 10 khách hàng đầu tiên, chỉ còn 891.000đ và tặng 1 túi nhung đỏ ạ.\n\nChị có thể treo trong nhà, ở phòng khách, cửa hàng hoặc đặt trong túi nhung đỏ (tặng kèm) mang theo bên mình ạ.",
+    "Chị chọn dây treo ngọc cẩm thạch nguyên khối này, em xin thông tin nhận hàng của chị để lên đơn ạ ❤️"
+   ]
+  },
+  {
+   "id": "s246",
+   "folderId": "f36",
+   "abbr": "BGluthongnam1",
+   "keyword": "Lu thống Nam",
+   "options": [
+    "Vòng tay Lu Thống cẩm thạch:\n磊 Bản to: 1.250.000đ\n賂 Bản nhỏ: 950.000đ ạ."
+   ]
+  },
+  {
+   "id": "s247",
+   "folderId": "f37",
+   "abbr": "BGcbkim20271",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Dạ em gửi chị giá combo Kim Cát - Như Ý ạ ❤️\nNhẫn Kim Cát 2027 (size dưới 16): 5.350.000đ\nLắc Kim Như Ý (dây tết): 5.600.000đ\nTổng combo 2 sản phẩm: 10.950.000đ.\n\nHiện bên em có ưu đãi:\nGiảm 200.000đ, chỉ còn 10.750.000đ\nTặng 1 bình đá thạch anh ngũ sắc và miễn phí ship\nHoặc\nTặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.",
+    "Ngọc bích trắng ở nhẫn Kim Cát và charm Túi của Lắc Kim Như Ý có thể đổi sang đá hồng nhật vận, cả hai đều không kén mệnh chị ạ.",
+    "Chị muốn lấy cả combo chứ ạ? Chị chọn dây tết màu gì ạ?\nChị cho em xin số đo tay và thông tin nhận hàng, em lên đơn cho chị nhé"
+   ]
+  },
+  {
+   "id": "s248",
+   "folderId": "f37",
+   "abbr": "BGcbkim20272",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Dạ em gửi chị giá combo Kim Cát - Như Ý ạ ❤️\n\n Nhẫn Kim Cát 2027 (size dưới 16): 5.350.000đ\n Lắc Kim Như Ý (dây ngọc): 5.580.000đ\n\nTổng combo 2 sản phẩm: 10.930.000đ.\n\nHiện bên em có ưu đãi:\n Giảm 200.000đ, chỉ còn 10.730.000đ, tặng 1 bình đá thạch anh ngũ sắc và miễn phí ship\nHoặc\n Tặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.",
+    "Ngọc bích trắng ở nhẫn Kim Cát và charm Túi của Lắc Kim Như Ý có thể đổi sang đá hồng nhật vận, cả hai đều không kén mệnh chị ạ.\n\nCharm rơi của lắc có thể chọn charm thỏi vàng hoặc đồng xu chị nhé ❤️",
+    "Chị chọn combo Kim Cát - Như Ý này ạ.\n\nChị cho em xin số đo tay (hoặc em hướng dẫn chị đo tay) và thông tin nhận hàng, em lên đơn cho chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s249",
+   "folderId": "f37",
+   "abbr": "BGcbkim20273",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Dạ em gửi chị giá combo Kim Cát - Như Ý ạ ❤️\n\n Nhẫn Kim Cát 2027 (size dưới 16): 5.350.000đ\n Lắc Kim Như Ý (dây vàng): 5.650.000đ\n\nTổng combo 2 sản phẩm: 11.000.000đ.\n\nHiện bên em có ưu đãi:\n Giảm 200.000đ, chỉ còn 10.800.000đ, tặng 2 bình đá thạch anh ngũ sắc và miễn phí ship\nHoặc\n Tặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.",
+    "Ngọc bích trắng ở nhẫn Kim Cát và charm Túi của Lắc Kim Như Ý có thể đổi sang đá hồng nhật vận, cả hai đều không kén mệnh chị ạ ❤️",
+    "Nhẫn Kim Cát gợi tinh thần khai mở, đón nhận những điều tốt đẹp, còn Lắc Kim Như Ý là biểu tượng của sự gìn giữ và tiếp nối những thành quả đã vun đắp ạ.\n\nChị chọn combo Kim Cát - Như Ý này ạ.\n\nChị cho em xin số đo tay (hoặc em hướng dẫn chị đo tay) và thông tin nhận hàng, em lên đơn cho chị ạ ❤️"
+   ]
+  },
+  {
+   "id": "s250",
+   "folderId": "f37",
+   "abbr": "BGcbkim20274",
+   "keyword": "Combo Kim 2027",
+   "options": [
+    "Chị {tên đầy đủ} ơi,\n\nCombo Nhẫn Kim Cát và Lắc Kim Như Ý bên em đang có ưu đãi giảm 900.000đ/combo.\n\nTổng combo chỉ còn 10.700.000đ, kèm miễn phí ship và tặng 1 bình đá ngũ sắc hoặc 1 vòng trầm Indo trị giá 1.600.000đ ạ.\n\nChị chọn một combo, em giữ ưu đãi cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s251",
+   "folderId": "f38",
+   "abbr": "BGcbchieugiu1",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Giá combo:\n Nhẫn Túi: 6.150.000đ (size tay dưới 16)\n Nhẫn Kim Cát 2027: 5.350.000đ (size tay dưới 16)\n\nTổng combo 11.500.000đ ạ.\n\nChất liệu vàng 10K cùng ngọc và đá tự nhiên chị nhé!",
+    "Hiện bên em có ưu đãi:\n\n Giảm 200.000đ, chỉ còn 11.300.000đ, tặng 1 bình đá thạch anh ngũ sắc và miễn phí ship\nHoặc\n Tặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.",
+    "Chị chọn combo này với màu Túi hợp bản mệnh của mình ạ?"
+   ]
+  },
+  {
+   "id": "s252",
+   "folderId": "f38",
+   "abbr": "BGcbchieugiu2",
+   "keyword": "Combo Chiêu-Giữ",
+   "options": [
+    "Chị {tên đầy đủ} ơi,\n\nCombo Nhẫn Kim Cát và Nhẫn Túi bên em đang có ưu đãi giảm 700.000đ/combo.\n\nTổng combo chỉ còn 11.500.000đ, kèm miễn phí ship và tặng 1 vòng trầm Indo trị giá 1.600.000đ ạ.\n\nChị chọn một combo, em giữ ưu đãi cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s253",
+   "folderId": "f39",
+   "abbr": "BGcb3dai1",
+   "keyword": "Combo 3 Đại",
+   "options": [
+    "Giá combo gồm:\n Nhẫn Túi: 6.150.000đ (size tay dưới 16)\n Nhẫn Kim Cát 2027: 5.350.000đ (size tay dưới 16)\n Vòng cầu đơn lam thủy: 3.300.000đ\n\nTổng combo 14.800.000đ.\n\nHiện combo đang ưu đãi giảm 500.000đ, chỉ còn 14.300.000đ, miễn phí ship và tặng 1 bình đá ngũ sắc trị giá 590.000đ ạ.\n\nChất liệu vàng 10K cùng ngọc và đá tự nhiên chị nhé!"
+   ]
+  },
+  {
+   "id": "s254",
+   "folderId": "f40",
+   "abbr": "BGcbkimlacvienman1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    " Nhẫn Kim Cát 2027 có giá 5.350.000đ (size dưới 16)\n Lắc tay Viên Mãn có giá 5.550.000đ\n\nTổng combo 10.900.000đ, hiện ưu đãi giảm 99.000đ còn 10.800.000đ, tặng kèm 1 bình đá ngũ sắc và miễn phí ship chị nhé!\n\nChất liệu vàng 10K và ngọc bích trắng cao cấp, không kén mệnh ạ."
+   ]
+  },
+  {
+   "id": "s255",
+   "folderId": "f41",
+   "abbr": "BGcbkimnguyen1",
+   "keyword": "CB Kim+Nguyện",
+   "options": [
+    "Combo Nhẫn Kim Cát 2027 có giá 5.350.000đ (size dưới 16)\nLắc tay Như Ý Nguyện có giá 5.050.000đ\n❤️ Tổng combo 10.400.000đ chị nhé!\n\n Hiện đang có ưu đãi tặng thêm 1 bình đá ngũ sắc và miễn phí ship ạ.\n\nChất liệu vàng 10K và ngọc bích, không kén mệnh chị nhé.",
+    "Chị {tên} ưng combo này, em hướng dẫn chị đo tay đeo nhẫn và lắc tay nhé ❤️"
+   ]
+  },
+  {
+   "id": "s256",
+   "folderId": "f42",
+   "abbr": "BGcbkimphuquy1",
+   "keyword": "CB Kim+Phú Quý",
+   "options": [
+    "Giá combo gồm:\n❤️ Nhẫn Kim Cát 2027: 5.350.000đ (size dưới 16)\n❤️ Nhẫn Kim Phú Quý:\n- Ngón út: 4.950.000đ (size 9 trở xuống)\n- Ngón khác: 5.250.000đ (size 10 - dưới 16)\n\nTổng combo Kim Phú Quý từ 10.300.000đ đến 10.600.000đ chị nhé!\n\nChất liệu vàng 10K, ngọc và đá tự nhiên theo bản mệnh ạ.\n\nNhẫn thiết kế theo size tay riêng của chị nên form dày dặn, vững chãi, đeo lên tay nổi bật và sang ạ.",
+    " Hiện combo đang có ưu đãi: tặng 1 bình đá thạch anh ngũ sắc trị giá 590.000đ, giảm 200.000đ và miễn phí ship ạ ❤️\n\nChị ưng, em hướng dẫn chị đo tay nhé!"
+   ]
+  },
+  {
+   "id": "s257",
+   "folderId": "f43",
+   "abbr": "BGcbtamkim1",
+   "keyword": "CB Tam Kim",
+   "options": [
+    "Combo Tam Kim Phú Quý có giá:\n❤️ Nhẫn Kim Cát: 5.350.000đ\n❤️ Lắc Kim phiên bản vàng: 5.650.000đ\n❤️ Nhẫn Kim Phú Quý:\n- 4.950.000đ (ngón út, size dưới 9)\nhoặc\n- 5.250.000đ (ngón thường, size dưới 16)\n\nTổng combo: 15.950.000đ - 16.250.000đ chị nhé!\n\nChất liệu vàng 10K và ngọc, đá tự nhiên theo bản mệnh ạ.\n\nSản phẩm thiết kế theo size tay riêng của chị nên đeo vừa vặn và rất xinh. Bên em có chế độ bảo hành vàng cho chị ạ.",
+    "Chị ưng em hướng dẫn chị đo tay đeo nhẫn và lắc tay ạ ❤️"
+   ]
+  },
+  {
+   "id": "s258",
+   "folderId": "f44",
+   "abbr": "BGcb3phuc1",
+   "keyword": "Combo 3 Phúc",
+   "options": [
+    "Combo gồm 3 sản phẩm:\n Nhẫn Kim Cát (size dưới 16): 5.350.000đ\n Nhẫn Bạch Diệp:\n+ Ngón út (size dưới 9): 4.650.000đ\n+ Ngón thường (size dưới 16): 4.950.000đ\n Lắc Kim Như Ý:\n+ Phiên bản vàng: 5.650.000đ\n+ Phiên bản ngọc: 5.580.000đ (chị được chọn mẫu charm tùy ý)\n+ Phiên bản dây tết: 5.600.000đ ạ.\n\nCombo gợi một hành trình trọn vẹn: khai mở, tích lũy và gìn giữ thành quả chị nhé.",
+    "Hiện combo có ưu đãi:\n Giảm 200.000đ, miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc\nHoặc\n Tặng 1 vòng trầm Indo mix charm ngọc trị giá 1.600.000đ ạ."
+   ]
+  },
+  {
+   "id": "s259",
+   "folderId": "f45",
+   "abbr": "BGcbkimbachdiep1",
+   "keyword": "CB Nhẫn Kim + B",
+   "options": [
+    "Combo Kim Cát - Bạch Diệp gồm 2 sản phẩm:\n Nhẫn Kim Cát (size dưới 16): 5.350.000đ\n Nhẫn Bạch Diệp:\n+ Size dưới 9: 4.650.000đ\n+ Size trên 9 đến dưới 16: 4.950.000đ ạ\n\nTổng combo 2 nhẫn: 10.000.000đ hoặc 10.300.000đ ạ.\n\nCombo gợi một hành trình trọn vẹn: khai mở, tích lũy và gìn giữ thành quả chị nhé.",
+    "Hiện combo có ưu đãi:\n\n Miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc\nHoặc\n Tặng 1 vòng trầm Indo mix charm ngọc trị giá 1.600.000đ ạ."
+   ]
+  },
+  {
+   "id": "s260",
+   "folderId": "f40",
+   "abbr": "BGcbkimtuilac1",
+   "keyword": "Nhẫn Kim + Lắc",
+   "options": [
+    "Combo gồm:\n Nhẫn Kim Cát (size dưới 16): 5.350.000đ\n Nhẫn Túi (size dưới 16): 6.150.000đ\n Lắc Kim Như Ý phiên bản ngọc: 5.580.000đ\n\nTổng combo 3 món: 17.080.000đ ạ.\n\nHiện combo có ưu đãi (chị chọn một trong ba):\n Miễn phí ship và tặng 1 vòng chỉ đỏ mix vàng 10K trị giá 690.000đ\nHoặc\n Giảm 200.000đ, miễn phí ship và tặng 1 bình đá thạch anh ngũ sắc\nHoặc\n Tặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.\n\nCombo gợi một hành trình trọn vẹn: khai mở, tích lũy và gìn giữ thành quả chị nhé."
+   ]
+  },
+  {
+   "id": "s261",
+   "folderId": "f46",
+   "abbr": "BGcbkimvocuc1",
+   "keyword": "Nhẫn Kim + Nhẫn",
+   "options": [
+    "❤️ Nhẫn Kim Cát 2027: 5.350.000đ (size dưới 16)\n❤️ Nhẫn Vô Cực: 5.350.000đ (size dưới 16)\nTổng combo 10.700.000đ, tặng 1 bình đá thạch anh ngũ sắc và miễn phí ship ạ.\n\nChất liệu vàng 10K và ngọc bích trắng, không kén mệnh chị nhé.\n\nCombo gợi tinh thần đón nhận những điều tốt đẹp và sự tiếp nối: những giá trị tốt đẹp được nối dài theo năm tháng ạ."
+   ]
+  },
+  {
+   "id": "s262",
+   "folderId": "f46",
+   "abbr": "BGcbkimvocuc2",
+   "keyword": "Nhẫn Kim + Nhẫn",
+   "options": [
+    "❤️ Nhẫn Kim Cát 2027: 5.350.000đ (size dưới 16)\n❤️ Nhẫn Vô Cực: 5.350.000đ (size dưới 16)\n❤️ Lắc tay Như Ý Nguyện: 5.050.000đ\n\nTổng combo 15.750.000đ.\n\nHiện bên em có ưu đãi:\n Giảm 100.000đ, chỉ còn 15.650.000đ, tặng 1 bình đá thạch anh ngũ sắc và miễn phí ship\nHoặc\n Tặng 1 vòng trầm Indo mix ngọc trị giá 1.600.000đ ạ.\n\nChất liệu vàng 10K và ngọc bích trắng, không kén mệnh chị nhé.\n\nCombo gợi tinh thần đón nhận những điều tốt đẹp và sự tiếp nối: những giá trị tốt đẹp được nối dài theo năm tháng ạ.",
+    "Chị ưng, em hướng dẫn chị đo tay đeo nhẫn và lắc tay nhé ❤️"
+   ]
+  },
+  {
+   "id": "s263",
+   "folderId": "f47",
+   "abbr": "BGcbkimtuibac1",
+   "keyword": "CB Kim+Túi+Bạc",
+   "options": [
+    "Combo 3 sản phẩm Khai mở - Gìn giữ - Tích lũy gồm:\n\n1. Nhẫn Kim Cát: 5.350.000đ (size dưới 16)\n(Chất liệu vàng 10K và ngọc bích trắng, không kén mệnh)\n2. Nhẫn Túi: 6.150.000đ (size dưới 16)\n(Chất liệu vàng 10K và ngọc, đá tự nhiên theo mệnh)\n3. Lắc Kim Như Ý dây bạc: 2.500.000đ, đang giảm 10% còn 2.250.000đ\n(Chất liệu bạc ta xi vàng trắng, kèm viên đá chủ tự nhiên tuyển chọn theo bản mệnh của người đeo)\n\nTổng combo: 13.750.000đ.\n\n Hiện giảm thêm 200.000đ, còn 13.550.000đ và miễn phí ship chị nhé."
+   ]
+  },
+  {
+   "id": "s264",
+   "folderId": "f53",
+   "abbr": "BGuudai1",
+   "keyword": "Ưu đãi",
+   "options": [
+    "Hiện bên em có chương trình tặng kèm 1 combo quà gồm 3 món cho đơn hàng này ạ ❤️",
+    "Chị đặt, em xin thông tin nhận hàng để lên đơn và gửi cho chị ạ!"
+   ]
+  },
+  {
+   "id": "s265",
+   "folderId": "f53",
+   "abbr": "BGuudai2",
+   "keyword": "Ưu đãi",
+   "options": [
+    "Combo quà 3 món bên em tặng kèm ạ ❤️\n\n- Lá bồ đề: chị có thể mang theo bên mình hoặc để trong túi xách như một món đồ nhỏ xinh, tạo cảm giác nhẹ nhàng, dễ chịu ạ.\n- Vòng tay chỉ ngũ sắc mix đồng điếu: màu sắc hài hòa, nhẹ tay, dễ phối cùng trang phục hằng ngày ạ."
+   ]
+  },
+  {
+   "id": "s266",
+   "folderId": "f53",
+   "abbr": "BGuudai3",
+   "keyword": "Ưu đãi",
+   "options": [
+    "Bình đá thạch anh ngũ sắc – trị giá 590.000đ\n\nBình gồm 5 dòng thạch anh cao cấp, màu sắc hài hòa, giúp không gian sống thêm ấm cúng và dễ chịu. Chị có thể đặt ở phòng khách, phòng ngủ, bàn làm việc hoặc đầu giường, vừa đẹp mắt vừa là món trang trí có ý nghĩa cho gia đình ❤️\n‼️ Trước khi đặt, chị lau sạch bình bằng khăn mềm để đá luôn sáng đẹp ạ.\n‼️ Khi đặt bình, chị nhớ mở nắp, không đậy kín nhé."
+   ]
+  },
+  {
+   "id": "s267",
+   "folderId": "f53",
+   "abbr": "BGuudai4",
+   "keyword": "Ưu đãi",
+   "options": [
+    "Hôm nay bên em đang có chương trình ưu đãi cho 20 khách hàng đầu tiên khi mua sản phẩm"
+   ]
+  },
+  {
+   "id": "s268",
+   "folderId": "f53",
+   "abbr": "BGuudai5",
+   "keyword": "Ưu đãi",
+   "options": [
+    "Hôm nay bên em có chương trình tri ân áp dụng cho 150 khách hàng đầu tiên được tặng quà, chị tranh thủ chọn mẫu giúp em nhé ❤️"
+   ]
+  },
+  {
+   "id": "s269",
+   "folderId": "f54",
+   "abbr": "5XLdat1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, để có một món đồ đẹp trên tay là cả một hành trình ạ: chọn ngọc, chọn đá, đúng tuổi vàng, lựa phôi, rồi người thợ tạo dáng và hoàn thiện từng chút. Vì vậy bên em chọn giữ chất lượng chứ không cạnh tranh bằng giá chị ạ.",
+    "Em muốn chị đeo mà trong lòng không gợn chút nghi ngại nào ạ. Vì thế trang sức vàng bên em đều khắc ký hiệu 10K, đá quý và ngọc đều từ tự nhiên, ở đâu trên cả nước chị cũng có thể ghé cơ sở kiểm định uy tín để tận mắt đối chiếu.",
+    "Mỗi mẫu đi ra từ bên em đều được em Hiền nâng niu từ dáng vẻ đến chất liệu, vì uy tín là điều em Hiền gìn giữ trước nhất, chị yên tâm nhé ❤️"
+   ]
+  },
+  {
+   "id": "s270",
+   "folderId": "f54",
+   "abbr": "5XLdat2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em Hiền từng nghe nhiều chị tâm sự: lần đầu đặt vàng, đá quý qua màn hình, chưa được cầm tận tay nên cứ ngập ngừng mãi về giá. Em hiểu cảm giác ấy lắm ạ.\n\nVậy mà món đồ mình gửi niềm tin, đeo qua bao ngày tháng, điều ở lại không chỉ là con số, mà là chất lượng, giá trị bền lâu và sự uy tín của nơi mình đã chọn.",
+    "Sau mỗi sản phẩm là đôi tay của bác thợ lành nghề, cặm cụi tỉa từng đường nét, và sự tuyển chọn kỹ càng từ đầu. Bên em mong giá trị chị nhận về xứng đáng, và được đi cùng chị suốt chặng đường chị đeo.\n\nHơn 10 năm giữ uy tín, em xin chị cứ yên lòng. Ngày chiếc hộp đến tay, em sẽ chỉ chị cách chăm sóc, bảo quản để khoảnh khắc đón nhận thật hoan hỉ, trọn ý nghĩa.\n\nEm mong chị tìm được không chỉ một món đồ đẹp mà cả một nơi để gửi gắm niềm tin ❤️"
+   ]
+  },
+  {
+   "id": "s271",
+   "folderId": "f54",
+   "abbr": "5XLdat3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ạ, lướt một vòng thấy bao nhiêu mức giá, ai cũng sẽ phân vân.\n\nBên em chọn một lối đi chậm mà kỹ: không cạnh tranh bằng giá. Từ viên đá, miếng ngọc, đến phôi, dáng, rồi đôi tay bác thợ tỉ mỉ chế tác. Mỗi mẫu còn có khuôn 3D của riêng nó, nên từng nét đều chỉn chu.\n\nVàng mang ký hiệu 10K, đá và ngọc là món quà của tự nhiên, chị đối chiếu ở trung tâm kiểm định uy tín nào cũng được.\n\nCó thể bên em không phải nơi rẻ nhất, nhưng chất lượng, độ hoàn thiện, hậu mãi và những năm tháng chị đeo sẽ làm món đồ xứng đáng. Hơn 10 năm đi cùng khách, em mong được đi cùng chị ❤️",
+    "Và câu chuyện không dừng ở lúc chị nhận hàng đâu ạ. Bên em bảo hành trọn đời: sản phẩm cũ màu thì làm sáng bóng miễn phí; trang sức vàng dù đã theo chị 5-10-20 năm vẫn được hỗ trợ thu mua; cần thay dây thì miễn phí công làm. Mỗi mã có chính sách riêng, em gửi chị đọc nhé."
+   ]
+  },
+  {
+   "id": "s272",
+   "folderId": "f54",
+   "abbr": "5XLdat4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, nếu bản dây vàng khiến chị còn ngập ngừng, em muốn kể chị nghe về một người em khác của nó: Lắc Kim Như Ý dây bạc, vẫn có viên đá theo mệnh làm điểm nhấn trên cổ tay ❤️\n\nGiá 2.500.000đ.\n\n🎁 10 khách hàng đầu tiên được giảm 10%, chỉ còn 2.250.000đ ạ.\n\nChị cho em xin năm sinh, em tìm sắc đá hợp với riêng chị nhé!"
+   ]
+  },
+  {
+   "id": "s273",
+   "folderId": "f54",
+   "abbr": "5XLdat5",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, nếu chỉ cân bạc thì mình sẽ bỏ lỡ phần đẹp nhất ạ.\n\nĐó là viên đá quý tự nhiên cao cấp, được tuyển lựa kỹ lưỡng giữa nhiều viên để đúng với bản mệnh của riêng chị.",
+    "Rồi mỗi sáng chị đeo vào, nó thành người bạn lặng lẽ đi cùng, mang dấu ấn chỉ riêng chị, cho một cảm giác nhẹ nhàng, dễ chịu suốt ngày dài.",
+    "Mỗi chiếc lắc được vẽ riêng cho từng phôi, nên nét nào cũng có chủ ý, rất tinh xảo.\n\nNgười thợ còn khoác thêm cho dây một lớp xi trắng (xi vàng trắng) để ánh lên sáng hơn và đẹp bền cùng năm tháng, công phu và tốn gia công hơn dây bạc thường.\n\nVề sau bên em vẫn chăm cho nó: bảo hành bạc trọn đời, làm sáng bóng, đính lại đá dăm trên lắc (đá tự nhiên thì không nằm trong bảo hành) ạ ❤️"
+   ]
+  },
+  {
+   "id": "s274",
+   "folderId": "f54",
+   "abbr": "5XLtaichinh1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ em hiểu, mỗi đồng mình làm ra đều đáng được tính toán, chị cứ thong thả ❤️\n\nMột món đồng hành đâu cần bắt đầu thật lớn ạ: móc treo điện thoại từ 750.000đ, vòng Lu Thống cẩm thạch từ 950.000đ, vòng cầu đơn 3.300.000đ, Lắc Kim Như Ý dây bạc 2.500.000đ (đang giảm còn 2.250.000đ)...\n\nChị kể em nghe khoảng ngân sách và điều chị mong, em chọn món vừa vặn cho chị nhé."
+   ]
+  },
+  {
+   "id": "s275",
+   "folderId": "f54",
+   "abbr": "5XLtaichinh2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị cứ để lòng thật thảnh thơi nhé ❤️\n\nNếu mẫu ấy đã làm chị ưng và chị muốn sớm được cầm trên tay, chỉ cần cọc 1.000.000đ là bác thợ bắt đầu. Lúc sản phẩm thành hình, em sẽ báo để chị chuyển thêm hoặc gửi nốt khi nhận hàng.\n\nCòn nếu chưa phải lúc, em vẫn giữ ghi nhớ mẫu chị chọn, khi nào thuận tiện mình nói chuyện tiếp ạ."
+   ]
+  },
+  {
+   "id": "s276",
+   "folderId": "f54",
+   "abbr": "5XLkhonghop1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ạ, món đồ chỉ thật sự là của mình khi sáng nào chị cũng muốn đeo lên, vừa hợp bản mệnh, vừa đúng cái chất riêng của chị. Mẫu này chưa chạm đến chị thì em gửi thêm vài dáng khác, vẫn viên đá hợp mệnh, chị ngắm thử nhé ❤️"
+   ]
+  },
+  {
+   "id": "s277",
+   "folderId": "f54",
+   "abbr": "5XLkhonghop2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em từng trò chuyện với rất nhiều chị mang đúng nỗi lo ấy, sợ chọn rồi lại không hợp. Vì vậy em luôn lắng nghe thông tin của riêng từng người rồi mới chọn, chứ không tư vấn chung một kiểu ạ.\n\nNếu chị vẫn lưỡng lự về màu, có ngọc bích và ngọc lam thủy hiền lành lắm, không kén mệnh, chị nào đeo cũng được."
+   ]
+  },
+  {
+   "id": "s278",
+   "folderId": "f54",
+   "abbr": "5XLsuynghi1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ không sao đâu chị, có những món đồ phải đợi đúng cái \"duyên\", đúng lúc lòng mình nhẹ nhõm mới chọn được ạ. Em xin cất giữ thông tin của chị, khi chị sẵn lòng thì nhắn em nhé ❤️"
+   ]
+  },
+  {
+   "id": "s279",
+   "folderId": "f54",
+   "abbr": "5XLsuynghi2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị cứ để mình thêm chút thời gian ạ. Em nhớ có những chị đi một vòng rồi trở lại, vẫn là mẫu đầu tiên khiến chị ấy nhìn mãi. Còn nếu chị muốn đổi một chi tiết nào, em lắng nghe và chọn lại cho hợp ạ ❤️"
+   ]
+  },
+  {
+   "id": "s280",
+   "folderId": "f54",
+   "abbr": "5XLsuynghi3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị cứ nghĩ đến khi trong lòng thật nhẹ ạ. Phần ưu đãi của hôm nay em để dành riêng cho chị, khi nào chị sẵn sàng, em vẫn ở đây ❤️"
+   ]
+  },
+  {
+   "id": "s281",
+   "folderId": "f54",
+   "abbr": "5XLsuynghi4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Không sao đâu chị, món đồ càng đúng với mình thì lúc đeo lòng càng yên. Để em ngồi chọn lại cho chị 1-2 mẫu gần nhất với điều chị cần, chị ngắm sẽ nhẹ đầu hơn ạ ❤️"
+   ]
+  },
+  {
+   "id": "s282",
+   "folderId": "f54",
+   "abbr": "5XLsuynghi5",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em chỉ muốn gửi chị thêm một góc nhìn ạ. Có những giai đoạn mình vừa muốn giữ cho mọi thứ yên ổn, vừa muốn khe khẽ bước về phía tích cực, mẫu này sinh ra cho lúc ấy. Nhiều khách chọn vì đeo vào thấy vững lòng. Khi chị thấy hợp hay muốn đổi gì, mình cùng chọn nhé ❤️"
+   ]
+  },
+  {
+   "id": "s283",
+   "folderId": "f54",
+   "abbr": "5XLdeokhongthaydoi1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu cảm giác ấy ạ. Chị cứ hình dung mình gieo một hạt cây: hôm nay, tuần này, tháng này chưa thấy gì, nhưng đủ ngày đủ tháng rồi chồi lên, hoa nở. Ngọc và đá cũng có nhịp riêng với mỗi người, thường tính bằng năm.\n\nNgười xưa gửi gắm: \"người dưỡng ngọc 3 năm, ngọc dưỡng người cả đời\". Ngọc ấm dần theo da thịt, càng đeo càng trong sáng và như một phần của mình.\n\nChị cứ đeo thật nhẹ lòng, như đeo một điều mình thương, đừng đếm ngày chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s284",
+   "folderId": "f54",
+   "abbr": "5XLdeokhongthaydoi2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em muốn thật lòng với chị ạ. Cùng một món đồ, mỗi người lại mang nó đi qua một hoàn cảnh, một cơ duyên khác, nên câu chuyện của mỗi người cũng khác.\n\nEm chọn mẫu theo nhu cầu và thông tin của chị, nhưng em không vẽ ra một kết quả hay một ngày hẹn, vì trang sức đá quý không phải như thế.\n\nNgười làm nên đổi thay vẫn là chị, bằng nỗ lực và một tâm thế tươi sáng; món đồ chỉ lặng lẽ đẹp bên chị thôi. Chị cứ hoan hỉ đeo nhé ❤️"
+   ]
+  },
+  {
+   "id": "s285",
+   "folderId": "f54",
+   "abbr": "5XLdeokhongthaydoi3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Đôi khi, như đầu tháng hay một tối rằm, chị dành vài phút chăm món đồ của mình: ngâm rửa nhẹ trong nước sạch, rồi lau khô bằng khăn mềm (riêng trầm chỉ lau vải khô). Nhìn nó sáng trong, lòng mình cũng vui hơn ạ ❤️"
+   ]
+  },
+  {
+   "id": "s286",
+   "folderId": "f54",
+   "abbr": "5XLynghia1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ạ, rất nhiều chị lúc đầu cũng nửa tin nửa ngờ. Em không nói trước điều gì sẽ diễn ra, chỉ mong món đồ ở bên chị như một điểm tựa nhỏ, để giữa bộn bề công việc và cuộc sống mình vững tâm hơn. Chị thấy hợp, thấy dễ chịu là đủ ❤️"
+   ]
+  },
+  {
+   "id": "s287",
+   "folderId": "f54",
+   "abbr": "5XLynghia2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị ơi, không món đồ nào là chiếc đũa thần cả ạ. Nhưng khi trên tay có một thứ mình thật sự hợp, lòng lặng lại, tâm vững hơn, và những lúc phải chọn lựa trong công việc hay cuộc sống, mình cũng dễ chọn đúng hơn ❤️"
+   ]
+  },
+  {
+   "id": "s288",
+   "folderId": "f54",
+   "abbr": "5XLchatluong1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, mỗi món bên em là cuộc gặp giữa vàng 10K và ngọc, đá từ thiên nhiên ạ ❤️\n\nDấu 10K nằm ngay trên sản phẩm vàng như một lời xác nhận, kèm bảo hành vàng cho chị. Ngọc và đá thì chị cứ mang đến trung tâm uy tín để tận tai nghe kết quả.",
+    "Em hay nói vàng 10K là người bạn chịu thương chịu khó: cứng cáp theo mình mỗi ngày, mà giá cũng dễ chịu hơn vàng tuổi cao ạ."
+   ]
+  },
+  {
+   "id": "s289",
+   "folderId": "f54",
+   "abbr": "5XLchatluong2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Mỗi miếng ngọc có một hành trình riêng ạ, và người ta gọi tên theo hành trình đó:\n- Type A: ngọc giữ vẻ tự nhiên, không qua hóa chất.\n- Type B: ngọc tự nhiên được tẩy bằng axit rồi bơm polymer để trong, đẹp hơn, nên bên trong đã có tác động.\n- Type C: ngọc nhuộm màu hay bột ngọc ép, bên em không dùng.\n\nBên em chỉ chọn ngọc nguyên khối Type A và Type B. Viên ngọc đến với chị thuộc hành trình nào, em sẽ kể rõ ❤️"
+   ]
+  },
+  {
+   "id": "s290",
+   "folderId": "f54",
+   "abbr": "5XLchatluong3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị thử tưởng tượng lúc mở hộp, đặt viên đá vào lòng bàn tay: một làn mát dịu, một sức nặng đầm đầm, từng thớ rất tự nhiên. Đồ nhân tạo có thể giống cái nhìn, chứ khó giống được cảm giác ấy ạ.\n\nGõ khẽ, đá và ngọc tự nhiên thật ngân tiếng trong, nhựa chỉ đáp lại \"cạch cạch\". Và chị luôn có thể nhờ trung tâm kiểm định bất kỳ đối chiếu; muốn bên em gửi kèm kiểm định thì phí 200.000đ ạ ❤️"
+   ]
+  },
+  {
+   "id": "s291",
+   "folderId": "f54",
+   "abbr": "5XLchatluong4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Những đường nhỏ chị thấy trong lòng đá chính là nhật ký của nó đấy ạ: vân và tinh thể được đất mẹ viết suốt hàng triệu năm, không phải vết nứt đâu chị. Vì thế đá tự nhiên mỗi viên một vẻ, chẳng viên nào lặp lại.\n\nĐá nhân tạo, thủy tinh thì thường trong veo, đều đặn, còn đá tự nhiên gần như viên nào cũng mang đường vân của riêng mình ❤️"
+   ]
+  },
+  {
+   "id": "s292",
+   "folderId": "f54",
+   "abbr": "5XLchatluong5",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, tuổi vàng là điều bên em giữ đúng ạ. Nếu một tờ kiểm định giúp chị đeo mà nhẹ lòng hơn, em gửi cả vàng và đá đi kiểm giúp, phí 200.000đ/sản phẩm.",
+    "Tờ giấy ấy do đơn vị có chuyên môn cấp, như một tấm căn cước của viên đá, viên ngọc tại ngày kiểm định, có tem và mã QR riêng.\n\nNếu chị vẫn muốn nghe thêm một tiếng nói thứ hai, cứ mang đến trung tâm độc lập khác. Bên em tôn trọng kết quả ấy, vì điều em mong chỉ là minh bạch để chị chọn thật nhẹ lòng ❤️"
+   ]
+  },
+  {
+   "id": "s293",
+   "folderId": "f54",
+   "abbr": "5XLuudai1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ai cũng muốn món trang sức mình chọn đi kèm sự ưu ái trọn vẹn nhất ạ ❤️ Mức ưu đãi em vừa gửi hiện là mức ưu ái tối đa bên em đang áp dụng cho mẫu này rồi ạ.\n\nKhi lựa chọn thêm một sản phẩm theo combo, chị sẽ được hưởng thêm mức chiết khấu ưu tiên cùng quà tặng bình đá thạch anh ngũ sắc hoặc vòng trầm Indo mix ngọc chị nhé."
+   ]
+  },
+  {
+   "id": "s294",
+   "folderId": "f54",
+   "abbr": "5XLuudai2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ạ. Phần ưu đãi của ngày hôm nay em để dành cho chị, nếu mẫu ấy đã làm chị ưng và chị gật đầu trong hôm nay, em sẽ lên đơn ngay, trọn đúng ưu đãi ❤️"
+   ]
+  },
+  {
+   "id": "s295",
+   "folderId": "f54",
+   "abbr": "5XLluadao1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, mỗi chiếc được làm cho đúng một cổ tay, một ngón tay, nên trên kệ cửa hàng thường chưa có chiếc của chị đâu ạ.\nChị đặt ngay tại đây, đến khi nó thành hình, em gửi về tận cửa, hoặc chị ghé cửa hàng đón đều được ❤️",
+    "Chị đang trò chuyện ngay tại ngôi nhà chính thức của em Hiền ạ, chị yên lòng ❤️"
+   ]
+  },
+  {
+   "id": "s296",
+   "folderId": "f54",
+   "abbr": "5XLluadao2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em Hiền bước ra từ ngành Địa chất – Khoáng sản, và từ những ngày còn làm ở cơ quan nhà nước đã mang đá quý bên mình. Cái tình với đá ấy theo đến giờ, nên từng sản phẩm gửi chị đều được chọn rất kỹ.\nEm mong mình có duyên đi cùng nhau ạ ❤️"
+   ]
+  },
+  {
+   "id": "s297",
+   "folderId": "f54",
+   "abbr": "5XLluadao3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chiếc nhẫn được làm theo đúng ngón tay của chị, nên khi đeo vào sẽ ôm vừa vặn, đẹp một cách rất riêng ạ",
+    "Hơn 15 năm qua, em Hiền đã đi cùng biết bao khách hàng, và vẫn giữ chất lượng như điều quý nhất, chị yên tâm ạ ❤️"
+   ]
+  },
+  {
+   "id": "s298",
+   "folderId": "f54",
+   "abbr": "5XLluadao4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu cái cảm giác gửi niềm tin qua một khung chat, hồi hộp lắm ❤️ Hơn 10 năm nay bên em vẫn đi cùng khách như thế. Ngày nhận hàng, chị quay lại khoảnh khắc mở gói để lỡ có gì em đỡ cho nhanh; trong 10 ngày kể từ ngày nhận chị được hỗ trợ đổi hàng; vàng mang ký hiệu 10K, ngọc và đá tự nhiên chị cứ mang đi kiểm định nơi uy tín ạ."
+   ]
+  },
+  {
+   "id": "s299",
+   "folderId": "f54",
+   "abbr": "5XLckTruoc1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị ơi, lần đầu gửi tiền cho một nơi mình chưa quen, chần chừ là điều rất đỗi bình thường, em hiểu ạ. Ngành vàng, đá quý hầu hết đều đi theo quy trình này. Hơn 15 năm làm nghề, bên em đã gặp gỡ bao khách trong và ngoài nước, chị yên lòng nhé.\n\nChiếc của chị chưa hề nằm sẵn ở đâu cả. Kiểu dáng, size tay đều theo chị, nên khi chị chuyển khoản, bác thợ mới bắt đầu làm bằng tay chiếc dành riêng cho chị, đúng theo thông tin chị gửi.",
+    "Món đồ quý thì đường về với chị cũng cần được che chở ạ. Bên em ký hợp đồng riêng với đơn vị vận chuyển chuyên biệt, và vì thế không áp dụng COD, hoặc chỉ với đơn thu hộ thấp.\n\nĐơn COD giá trị cao sẽ bị bên vận chuyển thu thêm 1% phí bảo hiểm vàng – đá quý (là quy định của họ, em không thu khoản ấy). Nên đa số khách chuyển khoản trước, vừa đỡ phí vừa sớm được nhận.\n\nEm mong chị thương mà thông cảm để mình sớm hoàn tất đơn nhé"
+   ]
+  },
+  {
+   "id": "s300",
+   "folderId": "f54",
+   "abbr": "5XLckTruoc3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu chị muốn được cầm hàng trên tay rồi mới yên, nên bên em vẫn có đường COD cho chị ạ, chỉ là phí 1% giá trị đơn.\n\nKhoản ấy của đơn vị vận chuyển, không vào túi bên em: hàng vàng bạc đá quý đi theo hợp đồng riêng, đơn trên 5.000.000đ họ thu 1%.\n\nCó một cách vẹn đôi đường: chị gửi trước 1.500.000đ, phần COD còn dưới 5.000.000đ thì không mất phí. Còn nếu chị muốn COD trọn, chị đỡ em khoản 1% ạ."
+   ]
+  },
+  {
+   "id": "s301",
+   "folderId": "f54",
+   "abbr": "5XLcoc1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Mỗi sản phẩm bên em bắt đầu từ chính số đo của người sẽ đeo nó, không làm hàng loạt; từng viên ngọc, viên đá được tinh tuyển để đến tay chị là bản đẹp trọn nhất. Chị gửi cọc giúp em, để câu chuyện chiếc của riêng chị được bắt đầu ạ ❤️"
+   ]
+  },
+  {
+   "id": "s302",
+   "folderId": "f54",
+   "abbr": "5XLcoc2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, em có một ưu đãi nhỏ gửi chị: cọc trước 200.000đ thì món đồ về tới nhà chị không mất phí ship; còn đi COD thì phí ship là 40.000đ ạ.\n\nChị thấy cách nào tiện cho mình hơn ạ?"
+   ]
+  },
+  {
+   "id": "s303",
+   "folderId": "f54",
+   "abbr": "5XLcoc3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị cứ yên tâm chờ nhé, ngày chiếc nhẫn thành hình em sẽ nhắn để chị chuyển thêm hoặc gửi nốt phần còn lại ạ.\n\nVới đơn trên 5.000.000đ, bên vận chuyển có thu thêm 1% phí bảo hiểm để món đồ được che chở trên đường (phí của họ, không phải của em ạ)."
+   ]
+  },
+  {
+   "id": "s304",
+   "folderId": "f54",
+   "abbr": "5XLthumuavang1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị ơi, em kể chị nghe vì sao nhé. Khi chị chọn một viên đá cho riêng mình, hẳn chị mong nó mới tinh khôi, chưa từng nằm trên tay ai. Bên em cũng mong vậy. Nếu thu lại, viên ấy có thể đến với người khác, trong khi nó đã lưu dấu ấn của chị mất rồi. Nên bên em không bán lại, để mỗi sản phẩm trọn nghĩa với người đầu tiên.\n\nVàng thì lại là câu chuyện khác, năm tháng không làm mất giá trị của vàng. Đeo 5-10-20 năm, sản phẩm vàng bên em vẫn thu mua theo chính sách cửa hàng ạ ❤️"
+   ]
+  },
+  {
+   "id": "s305",
+   "folderId": "f54",
+   "abbr": "5XLthumuavang2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ phần vàng chị cứ yên tâm, bên em nhận thu lại, em gửi chị chính sách ạ\n\nRiêng viên đá, miếng ngọc đã cùng người đeo đi qua bao ngày, giữ lại nguồn năng lượng của người ấy; mà bên em chỉ gửi đến khách những viên mới, chưa qua tay ai, nên không thu mua lại ạ"
+   ]
+  },
+  {
+   "id": "s306",
+   "folderId": "f54",
+   "abbr": "5XLthumuavang3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu nỗi băn khoăn ấy: không thu lại thì liệu có giá trị không ạ? Chị yên lòng, đá, ngọc bên em đều là của thiên nhiên, giá trị là thật.\n\nCó điều thiên nhiên chẳng làm hai viên giống nhau: khác chủng loại, sắc màu, độ trong, kích thước, quê quán, lại thêm thời điểm giao dịch, nên khó có một con số công bằng để thu lại. Bên em chọn làm tốt phần hàng mới và đồng hành bảo hành theo chính sách cho rõ ràng.\n\nChị cứ đem đi kiểm định nơi uy tín, hoặc em gửi kèm giấy để chị mở hộp thật nhẹ lòng ❤️"
+   ]
+  },
+  {
+   "id": "s307",
+   "folderId": "f54",
+   "abbr": "5XLthumuavang4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em hiểu ạ, món vàng theo mình một thời gian, ai cũng mong nó được trả đúng giá nhất.\n\nMỗi nơi lại có thước thẩm định, chi phí và chính sách riêng nên con số khác nhau. Bên em đi theo bảng giá và quy định thu mua hiện hành, lấy giá vàng đúng ngày chị gửi về, ai đến cũng được đối xử như nhau.\n\nChị cứ hỏi thêm nơi khác để lòng thật thoải mái nhé. Dù thế nào em vẫn mong có lần được đồng hành tiếp cùng chị ❤️"
+   ]
+  },
+  {
+   "id": "s308",
+   "folderId": "f54",
+   "abbr": "5XLsosanh1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em xin lỗi chị nếu có câu nào trong lúc trò chuyện làm chị chưa thoải mái ạ. Em hiểu, chị đi một vòng cũng chỉ để tìm được nơi mình gửi gắm được.\n\nBên em không dám nói rẻ nhất, nhưng trước khi rời tay em, mỗi sản phẩm đều được ngắm nghía, kiểm kỹ, và đi cùng nó là bảo hành, hỗ trợ rõ ràng cho những ngày dài chị đeo.\n\nChị gửi em xem mẫu chị đang để ý, mình cùng đặt cạnh nhau xem chất liệu, chế tác, chính sách rồi chọn nhé ❤️"
+   ]
+  },
+  {
+   "id": "s309",
+   "folderId": "f54",
+   "abbr": "5XLimlang1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị {tên} ơi, em cứ nghĩ không biết tin của mình có lạc giữa bao tin nhắn khác, hay chị đang còn một điều gì chưa yên về sản phẩm. Chị thủ thỉ với em nhé, em tư vấn thêm ạ ❤️"
+   ]
+  },
+  {
+   "id": "s310",
+   "folderId": "f54",
+   "abbr": "5XLimlang2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Em thấy chị đã ghé ngắm mẫu rồi lặng đi, chắc trong lòng còn điều gì đắn đo, về chất liệu, mức giá hay dáng vẻ của nó phải không ạ? Chị muốn nó khác đi thế nào cứ nói, em tìm mẫu hợp với chị nhất ❤️"
+   ]
+  },
+  {
+   "id": "s311",
+   "folderId": "f54",
+   "abbr": "5XLimlang3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chắc những ngày này chị đang bộn bề công việc. Mẫu chị từng ngắm, em vẫn cất riêng đó, chờ lúc chị thư thả thì nhắn em nhé ❤️"
+   ]
+  },
+  {
+   "id": "s312",
+   "folderId": "f54",
+   "abbr": "5XLimlang4",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Có những món đồ đẹp, mà mỗi lần nhìn xuống còn khẽ nhắc mình chi tiêu cho khéo, nâng niu những gì đã vất vả làm ra. Kim Túi là món như thế đó chị\n\nNhiều chị đã chọn em ấy đi cùng mỗi ngày, vì nét chế tác tinh xảo và câu chuyện ý nghĩa dành cho người đeo ạ",
+    "Chiếc Túi bé xinh ấy có thể nằm trên ngón tay, nơi cổ, quanh cổ tay, bên tai (khuyên) hay lủng lẳng thành charm. Chị muốn nó ở đâu trên mình ạ?"
+   ]
+  },
+  {
+   "id": "s313",
+   "folderId": "f54",
+   "abbr": "5XLimlang5",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Một chiếc vòng bên em được dệt nên chậm rãi: nhặt từng hạt, lựa từng phôi ngọc, xâu bằng tay cho vừa đúng cổ tay chị. Đến số hạt cũng được đếm kỹ để dừng ở chữ SINH hoặc LÃO, như lời gửi về sự sinh sôi, phát triển và bền lâu.\n\nHơn 15 năm làm nghề, em Hiền mong chị yên lòng và đón nó như một người bạn thật ý nghĩa ❤️"
+   ]
+  },
+  {
+   "id": "s314",
+   "folderId": "f54",
+   "abbr": "5XLimlang6",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Mỗi viên đá, miếng ngọc đi qua đôi tay người thợ, được tạc từng chút cho tinh xảo và hài hòa.\nKhi thành chiếc nhẫn theo đúng ngón tay chị, nó có dáng dày dặn, vững chãi.\n\nHơn 15 năm làm nghề, em Hiền xin chị cứ yên lòng ❤️"
+   ]
+  },
+  {
+   "id": "s315",
+   "folderId": "f54",
+   "abbr": "5XLthamkhao1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị, mỗi người đến xem đều mang một điều riêng trong đầu ạ. Chị đang đắn đo vì giá, hay vì chưa gặp được dáng làm mình rung rinh?\n\nBên em còn nhiều mẫu lắm, chị chia sẻ để em tìm đúng món chị mong nhé."
+   ]
+  },
+  {
+   "id": "s316",
+   "folderId": "f54",
+   "abbr": "5XLnguoinha1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ, một món đồ được cả nhà cùng ngắm, cùng góp ý thì lúc đeo càng vui chị ạ ❤️ Em gửi lại hình và thông tin mẫu chị đang để ý để mọi người xem cùng. Còn điều gì băn khoăn, chị nhắn em nhé."
+   ]
+  },
+  {
+   "id": "s317",
+   "folderId": "f54",
+   "abbr": "5XLdacosan1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị nói đúng quá ạ, một món đúng lúc, đúng mong cầu còn quý hơn cả hộp trang sức đầy. Chị kể em nghe, giữa những điều đang lo toan, chị muốn ưu tiên điều gì nhất, để em tìm người bạn đúng hướng cho chị ❤️"
+   ]
+  },
+  {
+   "id": "s318",
+   "folderId": "f54",
+   "abbr": "5XLdacosan2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Sau 15 năm làm nghề, đến năm nay em Hiền mới lần đầu cho ra mẫu lắc Kim, như một đứa con được ấp ủ rất lâu ạ. Đeo cùng nhẫn Kim hay những món đã theo chị đều đẹp.\n\nChị đã từng có món nào của em Hiền chưa ạ?"
+   ]
+  },
+  {
+   "id": "s319",
+   "folderId": "f54",
+   "abbr": "5XLmauanh1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Chị ơi, sản phẩm chị Hiền sử dụng cũng xuất từ xưởng và cửa hàng, như chiếc sẽ đến với chị. Em từng thấy chị ấy đưa mẫu đẹp hơn cho khách, vì chị ấy tin món gì đến với mình là duyên, chẳng cần phải là món hoàn hảo nhất.\n\nThiên nhiên vẽ mỗi viên đá một đường vân, một sắc độ, nên chiếc của chị là duy nhất trên đời, hợp người nào thì sáng trên người ấy. Cầm lên, đeo vào, chị sẽ thấy ạ ❤️"
+   ]
+  },
+  {
+   "id": "s320",
+   "folderId": "f54",
+   "abbr": "5XLmauanh2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị đừng nghĩ vậy ạ, với bên em chị nào cũng được nâng niu như nhau.\n\nCùng một lô, cùng một phôi, vậy mà thiên nhiên vẫn tô mỗi chiếc một sắc, kẻ một đường vân khác. Chiếc nào trước khi lên đường cũng được chọn thật kỹ. Để chị yên lòng, em quay video đúng chiếc lắc của chị trước khi gói nhé ❤️"
+   ]
+  },
+  {
+   "id": "s321",
+   "folderId": "f54",
+   "abbr": "5XLsize1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ chị đừng lo ạ. Lỡ chiếc ấy về mà chưa ôm vừa tay, chị gửi lại cho em, xưởng sẽ chỉnh để chị đeo thật vừa vặn, thoải mái ❤️"
+   ]
+  },
+  {
+   "id": "s322",
+   "folderId": "f54",
+   "abbr": "5XLsize2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Tấm ảnh chị gửi giúp em hình dung bàn tay chị khá rõ, nhưng ống kính đâu thay được thước đo, góc chụp hay dáng ngón mỗi người có thể làm lệch đi đôi chút ạ.\n\nNếu ngày nhận, chiếc ấy hơi rộng hay hơi chật, chị cứ gửi về để xưởng chỉnh. Có chi phí nào, em nói rõ với chị trước rồi mới làm ❤️"
+   ]
+  },
+  {
+   "id": "s323",
+   "folderId": "f54",
+   "abbr": "5XLvang1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Vàng 10K theo mình bền bỉ lắm chị ạ, chỉ là nếu ngày nào cũng gặp hóa chất hay chất tẩy mạnh, sắc vàng có thể dịu xuống đôi chút.",
+    "Và khi nào thấy nó cần \"thay áo mới\", chị cứ gửi về, bên em bảo hành vàng trọn đời, làm sáng, đánh bóng lại cho chị ạ."
+   ]
+  },
+  {
+   "id": "s324",
+   "folderId": "f54",
+   "abbr": "5XLvang2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Vàng cũng sống cùng mình mỗi ngày mà chị: thấm mồ hôi theo cơ địa, chạm xà phòng, nước rửa tay, chút mỹ phẩm hay hóa chất nhẹ, rồi sắc vàng 10K có thể trầm đi một chút ạ.\n\nBên em bảo hành vàng trọn đời để chăm cho nó. Chừng 2-3 tháng, chị gửi về, em làm sáng, đánh bóng cho nó tươi tắn như ngày đầu ❤️"
+   ]
+  },
+  {
+   "id": "s325",
+   "folderId": "f54",
+   "abbr": "5XLvang3",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Vàng thật hay không, đôi mắt mình khó mà nói được chị ạ, phải để máy chuyên dụng lên tiếng. Bên em khắc ký hiệu 10K trên từng sản phẩm, và chị cứ mang đến trung tâm kiểm định để nghe kết quả khách quan. Muốn nhận hàng đã kèm giấy, phí là 200.000đ/sản phẩm, bằng mức chị tự đi kiểm.\n\nBên em còn thu mua vàng trọn đời, em gửi chị chính sách nhé ❤️"
+   ]
+  },
+  {
+   "id": "s326",
+   "folderId": "f54",
+   "abbr": "5XLsdt1",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ không sao đâu chị, mình cứ trò chuyện ngay ở đây thôi, em ở đây đỡ chị ngay ạ ❤️"
+   ]
+  },
+  {
+   "id": "s327",
+   "folderId": "f54",
+   "abbr": "5XLsdt2",
+   "keyword": "XL Từ chối",
+   "options": [
+    "Dạ em hiểu chị giữ gìn thông tin của mình. Số điện thoại giống như chiếc nhãn gắn với đơn hàng, để mai này cần bảo hành em tìm ra chị thật nhanh; năm sinh để em chọn đúng sắc màu, chất liệu hợp bản mệnh. Ngoài ra em không dùng vào việc gì khác ạ ❤️"
+   ]
+  },
+  {
+   "id": "s328",
+   "folderId": "f55",
+   "abbr": "5C1",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Để món trang sức tìm về đúng địa chỉ của chị, chị cho em xin số điện thoại và địa chỉ nhận hàng, em lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s329",
+   "folderId": "f55",
+   "abbr": "5C2",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Khi mẫu này đã chạm đến chị, em chỉ cần vài thông tin để bắt đầu làm riêng cho chị nhé ❤️\n- Họ tên người nhận:\n- Số điện thoại:\n- Địa chỉ nhận hàng:\n- Số đo tay (em hướng dẫn chị đo nếu chị chưa có):"
+   ]
+  },
+  {
+   "id": "s330",
+   "folderId": "f55",
+   "abbr": "5C3",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Nghe chị chia sẻ hôm nay, em thấy mẫu này như được chọn riêng cho điều chị đang mong ạ ❤️ Nếu chị cũng thấy vậy, em xin phép giữ mẫu và lên đơn luôn để chị kịp mức ưu đãi hôm nay nhé."
+   ]
+  },
+  {
+   "id": "s331",
+   "folderId": "f55",
+   "abbr": "5C4",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Em lên đơn nhẫn cho chị ạ?\n\nVới em Hiền, một đơn hàng chỉ là khởi đầu của hành trình đồng hành lâu dài cùng chị. Vì vậy bên em chăm chút sản phẩm và cả dịch vụ hậu mãi cho những chị đã tin tưởng bên em ạ ❤️"
+   ]
+  },
+  {
+   "id": "s332",
+   "folderId": "f55",
+   "abbr": "5C5",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Chị muốn mang cả combo về cùng nhau chứ ạ? Chị cho em xin số đo tay (hoặc em hướng dẫn chị đo tay) và thông tin nhận hàng, em lên đơn cho chị nhé ❤️"
+   ]
+  },
+  {
+   "id": "s333",
+   "folderId": "f55",
+   "abbr": "5C6",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Trước khi xưởng bắt đầu làm riêng cho chị, em xin xác nhận lại thông tin đơn hàng nhé ❤️\n- Sản phẩm: [tên sản phẩm - chất liệu - màu đá/ngọc]\n- Size tay: [số đo]\n- Giá: [giá, đã gồm ưu đãi nếu có]\n- Người nhận: [họ tên] - SĐT: [số điện thoại]\n- Địa chỉ giao hàng: [địa chỉ]\nChị xem giúp em từng thông tin đã đúng ý chị chưa ạ?"
+   ]
+  },
+  {
+   "id": "s334",
+   "folderId": "f55",
+   "abbr": "5C7",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Em cảm ơn chị đã xác nhận ạ ❤️ Em gửi chị thông tin chuyển khoản ngay đây, sau khi nhận được bên em sẽ lên đơn và bắt đầu chế tác riêng cho chị, từng chi tiết chỉ dành cho một mình chị nhé."
+   ]
+  },
+  {
+   "id": "s335",
+   "folderId": "f55",
+   "abbr": "5C8",
+   "keyword": "C Chốt đơn",
+   "options": [
+    "Món Túi nào chị thấy hợp nhất, chị chọn, em sẽ giữ ưu đãi này cho chị ạ!"
+   ]
+  },
+  {
+   "id": "s336",
+   "folderId": "f56",
+   "abbr": "5G1",
+   "keyword": "G Giục CK",
+   "options": [
+    "Chiếc nhẫn của chị được làm riêng theo đúng size tay của chị, nên em xin chị cọc giúp 1.000.000đ, để em lên đơn và xưởng bắt đầu làm cho chị nhé.\n\nEm Hiền đã làm nghề hơn 15 năm và ship toàn quốc, chị cứ yên tâm ạ ❤️",
+    "Em gửi chị thông tin tài khoản ạ:\n\nChủ tài khoản: Hộ kinh doanh Hien Tour\nSTK: 1065193979\nNgân hàng Vietcombank\nNội dung: số điện thoại đặt hàng",
+    "Chị chuyển khoản xong, chị gửi em xin ảnh giao dịch thành công để em báo xưởng bắt đầu làm ạ ❤️"
+   ]
+  },
+  {
+   "id": "s337",
+   "folderId": "f56",
+   "abbr": "5G2",
+   "keyword": "G Giục CK",
+   "options": [
+    "Em gửi chị thông tin tài khoản để mình hoàn tất bước cuối cùng ạ ❤️\nChủ tài khoản: Hộ kinh doanh Hien Tour\nSTK: 1065193979\nNgân hàng Vietcombank\nNội dung chuyển khoản: số điện thoại đặt hàng của chị nhé."
+   ]
+  },
+  {
+   "id": "s338",
+   "folderId": "f56",
+   "abbr": "5G3",
+   "keyword": "G Giục CK",
+   "options": [
+    "Em nhắn chị một điều nhỏ mà quan trọng ạ ❤️ Phần nội dung chuyển khoản, chị ghi giúp em \"SỐ ĐIỆN THOẠI\" của chị nhé. Có số điện thoại đó, em mới tìm thấy giao dịch của chị và lên đơn được ạ."
+   ]
+  },
+  {
+   "id": "s339",
+   "folderId": "f56",
+   "abbr": "5G4",
+   "keyword": "G Giục CK",
+   "options": [
+    "Chị {tên} ơi,\nEm biết có những ngày công việc cuốn chị đi nên chưa kịp nhắn lại em ạ. Khi nào chị có chút thời gian, chị nhắn em nhé, em sẽ hỗ trợ chị lên đơn sớm.\nThông tin và các yêu cầu của chị em đã ghi chú sẵn, chị không phải lo gì thêm ạ ❤️\n\nEm cảm ơn chị nhiều ạ"
+   ]
+  },
+  {
+   "id": "s340",
+   "folderId": "f56",
+   "abbr": "5G5",
+   "keyword": "G Giục CK",
+   "options": [
+    "Chị {tên} ơi, mẫu chị chọn em vẫn đang giữ cùng ưu đãi cho chị ạ ❤️ Khi nào chị tiện, chị chuyển khoản và gửi em ảnh giao dịch, em lên đơn ngay để xưởng bắt tay vào chế tác riêng cho chị nhé."
+   ]
+  },
+  {
+   "id": "s341",
+   "folderId": "f56",
+   "abbr": "5G6",
+   "keyword": "G Giục CK",
+   "options": [
+    "Em nhắn hỏi thăm chị một chút, vì em muốn chị chọn món đồ này bằng cả sự thoải mái trong lòng ạ. Chị còn băn khoăn điều gì về sản phẩm hay về việc chuyển khoản không ạ? Chị cứ chia sẻ với em nhé ❤️"
+   ]
+  },
+  {
+   "id": "s342",
+   "folderId": "f56",
+   "abbr": "5G7",
+   "keyword": "G Giục CK",
+   "options": [
+    "Chị ơi, chiếc của chị đã hoàn thiện và sắp lên đường về với chị rồi ạ ❤️\nChị chuyển khoản thêm giúp em để phần COD còn dưới 5.000.000đ (tránh phí bảo hiểm 1% cho đơn giá trị cao), hoặc chuyển khoản toàn bộ để nhận đơn 0đ ạ.",
+    "Em gửi thông tin tài khoản ạ.\nChủ tài khoản: Hộ kinh doanh Hien Tour\nSTK: 1065193979 - Ngân hàng Vietcombank\n\nNội dung chuyển khoản: số điện thoại đặt hàng ạ."
+   ]
+  },
+  {
+   "id": "s343",
+   "folderId": "f56",
+   "abbr": "5G8",
+   "keyword": "G Giục CK",
+   "options": [
+    "Dạ chị, khi chiếc nhẫn hoàn thiện, em sẽ nhắn để chị chuyển khoản thêm hoặc chuyển khoản số còn lại ạ.\n\nVới đơn giá trị cao trên 5.000.000đ, đơn vị vận chuyển sẽ thu thêm 1% phí bảo hiểm hàng hóa để hàng được gửi an toàn (đây là phí của đơn vị vận chuyển, không phải phí của bên em ạ)."
+   ]
+  },
+  {
+   "id": "s344",
+   "folderId": "f56",
+   "abbr": "5G9",
+   "keyword": "G Giục CK",
+   "options": [
+    "Dạ chị, nếu chị chuyển khoản cọc trước 200.000đ, bên em xin tặng chị ưu đãi miễn phí ship. Còn nếu chị thích nhận hàng rồi mới thanh toán, ship COD có phí ship là 40.000đ ạ.\n\nChị thấy cách nào thuận tiện hơn với mình ạ?"
+   ]
+  },
+  {
+   "id": "s345",
+   "folderId": "f57",
+   "abbr": "5HD1",
+   "keyword": "HD Đo size",
+   "options": [
+    "Để chiếc nhẫn ôm vừa ngón tay chị như được làm riêng cho mình, em nhờ chị lấy giúp em số đo ngón đeo nhẫn nhé ❤️\n\nChị quấn thước dây quanh ngón tay như trong ảnh, hoặc chụp bàn tay theo ảnh hướng dẫn, em sẽ xem giúp chị ạ.",
+    "Nếu nhà mình chưa có thước dây, chị cuốn một mảnh giấy nhỏ quanh ngón tay, đánh dấu hai điểm gặp nhau ở đầu và cuối rồi đo đoạn giấy bằng thước kẻ nhé.\n\nHoặc chị đặt ngón tay lên thước kẻ để đo bề ngang ngón đeo nhẫn, cách nào chị thấy tiện thì mình làm cách ạ."
+   ]
+  },
+  {
+   "id": "s346",
+   "folderId": "f57",
+   "abbr": "5HD2",
+   "keyword": "HD Đo size",
+   "options": [
+    "Chiếc vòng, chiếc lắc đẹp nhất là chiếc ôm vừa cổ tay mình, nên em nhờ chị đo giúp em theo hướng dẫn dưới đây nhé ❤️",
+    "Chị dùng thước dây quấn quanh cổ tay, hoặc dùng tờ tiền 20.000đ, 50.000đ, 100.000đ đo như trong ảnh, chỉ mất một phút thôi ạ."
+   ]
+  },
+  {
+   "id": "s347",
+   "folderId": "f57",
+   "abbr": "5HD3",
+   "keyword": "HD Đo size",
+   "options": [
+    "Với những chiếc nhẫn từ size 16 trở lên, xưởng cần thêm vàng để nhẫn vừa tay chị, nên bên em có phụ thu tăng size như bảng dưới đây ạ ❤️"
+   ]
+  },
+  {
+   "id": "s348",
+   "folderId": "f57",
+   "abbr": "5HD4",
+   "keyword": "HD Đo size",
+   "options": [
+    "Em hiểu có lúc tự đo tay cũng không dễ chị ạ. Chị cứ chụp bàn tay theo ảnh hướng dẫn gửi em, em sẽ xem và ước lượng size thật cẩn thận cho chị ❤️ Ảnh chỉ ước lượng nên có thể lệch chút; nếu nhận về hơi rộng hoặc hơi chật, chị gửi lại, em chuyển xưởng chỉnh cho vừa tay chị nhé."
+   ]
+  },
+  {
+   "id": "s349",
+   "folderId": "f58",
+   "abbr": "5CS1",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Em đã lên đơn cho chị rồi ạ ❤️ Từng chi tiết sẽ được chọn và chuẩn bị cẩn thận để chiếc đến tay chị là chiếc ưng ý nhất. Chị chờ 5-7 ngày để bên em gửi hàng cho chị nhé."
+   ]
+  },
+  {
+   "id": "s350",
+   "folderId": "f58",
+   "abbr": "5CS2",
+   "keyword": "CS Sau mua",
+   "options": [
+    "⚠️ Sắp đến lúc chiếc nhẫn/lắc về tay chị rồi ạ, em nhờ chị nhớ giúp em vài điều nhé:\n- Chị quay video lúc mở hàng và xem kỹ sản phẩm, để nếu có sai sót thì bên em hỗ trợ chị kịp thời (rất cần thiết ạ);\n- Chị làm theo hướng dẫn kèm trong đơn hàng (nếu có);\n- Có điều gì phát sinh, chị cứ nhắn em ngay tại đây nhé.",
+    "Em cảm ơn chị, và em gửi thêm vài lưu ý để chị giữ gìn sản phẩm được lâu bền ạ ❤️"
+   ]
+  },
+  {
+   "id": "s351",
+   "folderId": "f58",
+   "abbr": "5CS3",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Em nhắn chị một điều nhỏ mà rất quan trọng ạ ❤️ Lúc chị mở gói hàng, chị quay lại video giúp em nhé. Bởi nếu có chuyện gì phát sinh, video là thứ giúp em đứng về phía chị và làm việc với bưu điện, còn không có video thì bên họ không giải quyết cho mình được ạ. Em cảm ơn chị đã lưu ý giúp em."
+   ]
+  },
+  {
+   "id": "s352",
+   "folderId": "f58",
+   "abbr": "5CS4",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Chị yên tâm nhé, nếu chiếc chị nhận chưa thật hợp với mình thì bên em vẫn hỗ trợ đổi trong vòng 10 ngày kể từ ngày nhận hàng ạ ❤️\nChị quay video lúc mở hàng giúp em để em hỗ trợ chị kịp thời nếu có sai sót từ khâu vận chuyển nhé.",
+    "Nếu chiếc nhẫn hay lắc hơi rộng hoặc hơi chật, chị cứ gửi lại bên em, em chuyển xưởng chỉnh size để chị đeo thật vừa vặn.\n\nNếu chị muốn đổi sang mẫu khác, chị chọn mẫu có giá trị bằng hoặc cao hơn sản phẩm cũ giúp em nhé."
+   ]
+  },
+  {
+   "id": "s353",
+   "folderId": "f58",
+   "abbr": "5CS5",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Chị cứ yên tâm chọn sản phẩm bên em nhé ❤️\n\nMột chiếc nhẫn hay chiếc lắc đẹp là khi đeo lên thấy vừa vặn, dễ chịu. Nếu chưa vừa tay, chị gửi lại, em chuyển xưởng chỉnh size để chị đeo thật thoải mái ạ."
+   ]
+  },
+  {
+   "id": "s354",
+   "folderId": "f58",
+   "abbr": "5CS6",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Dạ bên em có nhận thu lại phần vàng, em gửi chị chính sách ạ ❤️\n\nCòn với đá và ngọc, mỗi viên khi đã đồng hành cùng một người đều mang dấu ấn riêng của người đó. Bên em muốn mỗi khách luôn nhận về một viên mới hoàn toàn, chưa qua sử dụng, nên bên em không thu lại phần này chị nhé."
+   ]
+  },
+  {
+   "id": "s355",
+   "folderId": "f58",
+   "abbr": "5CS7",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Chị yên tâm, vàng bên em đủ tuổi vàng ạ ❤️ Nếu chị muốn tận mắt thấy giấy kiểm định cho cả vàng và đá, em sẽ gửi kiểm định giúp chị, phí là 200.000đ/sản phẩm để chị nhận hàng thật thoải mái nhé."
+   ]
+  },
+  {
+   "id": "s356",
+   "folderId": "f58",
+   "abbr": "5CS8",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Mỗi sản phẩm đến tay chị đều có hóa đơn đi kèm ạ ❤️ Nếu chị cần hóa đơn đỏ, chị cho em xin thông tin xuất và nhận hóa đơn, em xuất ngay trong ngày cho chị nhé."
+   ]
+  },
+  {
+   "id": "s357",
+   "folderId": "f58",
+   "abbr": "5CS9",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Dạ bên em có xuất hóa đơn điện tử cho chị ạ ❤️ Chị cho em xin mã số thuế và email nhận hóa đơn, hóa đơn sẽ về thẳng email của chị nhé."
+   ]
+  },
+  {
+   "id": "s358",
+   "folderId": "f58",
+   "abbr": "5CS10",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Dạ chị, khi khách ghé cửa hàng, bên em luôn in hóa đơn đầy đủ gửi kèm sản phẩm ạ. Với đơn online, bên em xuất hóa đơn điện tử cho mình, chị cho em xin họ tên, số điện thoại và địa chỉ đầy đủ để em làm hóa đơn cùng lúc gửi đơn nhé.\n\nThông tin của chị được bên em lưu theo số điện thoại đặt hàng, nên dù sau này là lúc nào, chị chỉ cần báo số điện thoại là bên em kiểm tra và đồng hành hỗ trợ chị ngay ạ ❤️"
+   ]
+  },
+  {
+   "id": "s359",
+   "folderId": "f58",
+   "abbr": "5CS11",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Em nhắn chị một lưu ý nhỏ về đơn COD ạ ❤️\n\n- Đơn bên em không có đồng kiểm, nên khi hàng đến, shipper sẽ giao cho chị luôn.\n- Chị nhớ quay lại video lúc mở hàng nhé. Nếu có vấn đề, đeo không vừa hoặc bị lỗi, chị cứ gửi lại bên em, em sẽ hỗ trợ bảo hành cho chị."
+   ]
+  },
+  {
+   "id": "s360",
+   "folderId": "f58",
+   "abbr": "5CS12",
+   "keyword": "CS Sau mua",
+   "options": [
+    "Chị ơi, em nhớ chiếc nhẫn/lắc của chị nên hỏi thăm chị chút ạ ❤️ Chị đã nhận được hàng chưa? Đeo lên có vừa tay, có làm chị ưng ý không ạ? Nếu chị cần em hướng dẫn thêm cách đeo hay cách giữ gìn, chị cứ nhắn em nhé."
+   ]
+  },
+  {
+   "id": "s361",
+   "folderId": "f59",
+   "abbr": "5BH1",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, mỗi món trang sức theo mình qua bao ngày tháng, nên bên em muốn được chăm chút nó cùng chị. Vàng 10K và bạc được bảo hành trọn đời ạ ❤️\nBên em miễn phí vệ sinh làm bóng; xử lý đứt, gãy, méo (còn đúng trọng lượng ban đầu); đổi size tay nhẫn, lắc (nếu không thêm vàng).\nNếu lúc sửa cần thêm vàng, em miễn phí công, chỉ tính phần vàng thêm và báo giá sau khi xưởng hoàn thiện ạ."
+   ]
+  },
+  {
+   "id": "s362",
+   "folderId": "f59",
+   "abbr": "5BH2",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, vàng 10K rất bền, cùng mình đi qua bao ngày bận rộn. Chỉ là khi hay chạm vào hóa chất hoặc chất tẩy mạnh, màu vàng có thể dịu đi, xuống tông nhẹ ạ.",
+    "Lúc ấy chị cứ gửi em nhé. Bên em bảo hành vàng trọn đời, sẽ làm sáng và đánh bóng lại để chị tiếp tục nâng niu món đồ của mình ❤️"
+   ]
+  },
+  {
+   "id": "s363",
+   "folderId": "f59",
+   "abbr": "5BH3",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, đeo lâu ngày, qua bao lần chạm nước và hóa chất, vàng 10K có thể xuống tông nhẹ ạ. Bên em có bảo hành vàng, làm sáng và đánh bóng lại, để món đồ thân thuộc vẫn đồng hành cùng chị thật xinh ❤️"
+   ]
+  },
+  {
+   "id": "s364",
+   "folderId": "f59",
+   "abbr": "5BH4",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ khi món đồ cần được chăm sóc, chị gửi về bên em kèm số điện thoại đặt hàng nhé. Thông tin của chị em lưu theo số ấy, nên sẽ kiểm tra và hỗ trợ chị ngay ạ ❤️"
+   ]
+  },
+  {
+   "id": "s365",
+   "folderId": "f59",
+   "abbr": "5BH5",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, món đồ trở về sau bảo hành đã được nhân viên và thợ kiểm tra, xử lý. Em gợi ý chị dành một chút thời gian làm sạch nhẹ nhàng trước khi đeo, để cảm thấy thoải mái, yên tâm hơn ạ.\n\nNgọc và đá, chị rửa nhẹ bằng nước sạch rồi lau khô bằng khăn mềm. Trầm thì chỉ lau bằng vải khô mềm, tránh nước nhé. Rồi chị hoan hỉ đeo lại, như đón một người bạn quen trở về ❤️"
+   ]
+  },
+  {
+   "id": "s366",
+   "folderId": "f59",
+   "abbr": "5BH6",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, ngọc được hình thành từ tự nhiên, đẹp nhưng vẫn có thể nứt vỡ khi va chạm, tùy thế va chạm và hướng tác động của lực ạ. Nếu một ngày chẳng may bị vỡ, chị gửi về để em kiểm tra; lần đầu bên em hỗ trợ miễn phí tết lại dây cho miếng ngọc (tùy mẫu), để chị tiếp tục đeo ❤️\n\nEm cũng xin nói rõ: sứt, vỡ, nứt do quá trình sử dụng bên em không bảo hành, và không nhận sửa chữa phần ngọc, đá ạ."
+   ]
+  },
+  {
+   "id": "s367",
+   "folderId": "f59",
+   "abbr": "5BH7",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, sợi dây ở bên mình mỗi ngày nên theo thời gian cũng hao mòn ạ. Bên em miễn phí công thay dây, chỉ thu chi phí nguyên liệu vì dây và khóa phải nhập mới. Riêng dây vòng ngọc, vòng trầm, vòng đá dây chun, em thay miễn phí cho chị ❤️"
+   ]
+  },
+  {
+   "id": "s368",
+   "folderId": "f59",
+   "abbr": "5BH8",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, bạc bên em là bạc 925: 92,5% là bạc, phần còn lại là hợp kim giúp món đồ cứng cáp, giữ phom đẹp. Theo mình qua nắng mưa, mồ hôi, bạc sẽ dần xuống tông hoặc xỉn màu, đó là đặc tính thông thường của bạc 925 ạ.\n\nChị đừng buồn nhé, bên em làm sáng bóng bạc miễn phí trong quá trình sử dụng. Chị gửi về, em làm món đồ sáng lại cho chị ❤️"
+   ]
+  },
+  {
+   "id": "s369",
+   "folderId": "f59",
+   "abbr": "5BH9",
+   "keyword": "BH Bảo hành",
+   "options": [
+    "Dạ chị, bàn tay mình có lúc đổi khác theo thời gian, nên em gửi chị mức hỗ trợ đổi size nhẫn ạ:\n- Dưới size 16: đổi ngang, miễn phí.\n- Size 16-19: phụ thu 350.000đ.\n- Size 20-22: phụ thu 500.000đ.\n- Size 23-25: phụ thu 1.000.000đ.\n- Từ size 25 trở lên: bên em gửi xưởng báo phí phụ thu.\nChị cứ chia sẻ để em đồng hành cùng chị nhé ❤️"
+   ]
+  }
+ ]
+}

@@ -141,7 +141,7 @@ var PK_TAG_STATS_HEADERS = ['date','pageId','pageName','tagId','tagName','count'
 // ── KH "Chăm sóc" thêm nhanh (nút "+ Thêm KH/Đơn mới") — SHEET RIÊNG, không gộp
 // CareData/DT TỔNG/dữ liệu đơn, không gộp vào báo cáo doanh số A/B/C. ──
 var SH_CARE_LEAD      = 'KH Chăm sóc mới';
-var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page'];
+var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page','source','nhuCau','viTriDeo','vatPham'];   // 4 cot cuoi (Duyen 2026-12-05): nguon KH, nhu cau (nhieu, ngan cach ' | '), vi tri deo, vat pham quan tam — getSheet_ tu bo sung header con thieu
 
 // ─── HELPERS ───────────────────────────────────────────────────
 function getSheet_(name, headers) {
@@ -184,6 +184,20 @@ function normPhone_(p) {
   if (s.length === 11 && s.indexOf('84') === 0) s = '0' + s.substring(2);
   if (s.length === 9 && /^[3-9]/.test(s)) s = '0' + s;
   return s;
+}
+// NHIEU SDT TRONG 1 O (Duyen 01/12): trang tinh "Khach Sale qua cua hang" co o "0986921109 / 0979698511". NGUYEN NHAN GOC: normPhone_ bo moi ky tu khong phai so
+// => dinh 2 so thanh 1 chuoi 20 chu so => KHONG khop don Pos nao (ca so 1 lan so 2) nen trigger khong ghi don vao file ke toan. Ham nay TACH ra cac SDT da chuan hoa (khu trung, giu thu tu).
+// Tach theo / \ , ; | & xuong dong, "va/hoac", " - "; manh nao con tu 2 cum so >= 9 chu so ("a-b", "a (b)", "a zalo b") thi lay cac cum do. So viet cach ("0979 698 511") giu la 1 so.
+function _storePhones_(raw) {
+  var found = [];
+  String(raw == null ? '' : raw).split(/[\/\\,;|&\r\n]+|\s+(?:va|và|hoac|hoặc)\s+|\s+-\s+/i).forEach(function(part) {
+    var runs = part.match(/\d+/g) || [];
+    var long = runs.filter(function(g) { return g.length >= 9; });
+    if (long.length > 1) long.forEach(function(g) { found.push(normPhone_(g)); });
+    else found.push(normPhone_(part));
+  });
+  var full = found.filter(function(n) { return n.length >= 9; });   // o co it nhat 1 SDT day du thi bo manh so vun (ghi chu "so 2"...)
+  return (full.length ? full : found).filter(function(n, i, a) { return n && a.indexOf(n) === i; });
 }
 // SDT di dong Viet Nam HOP LE (Chia data tu dong phia server): 10 so, 0 + dau so 03[2-9]|05[2689]|07[06-9]|08[1-9]|09x.
 // Chap nhan 84xxxxxxxxx / thieu so 0 dau (9 so). KHONG nhan so ban, so nuoc ngoai, dau so khong co that. Cung logic isValidVnPhone o index.html.
@@ -1392,10 +1406,35 @@ function _foldRevMapByPerson_(map, refs) {
   return out;
 }
 function _posRevenueBySale_(ym) {
-  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym) });
+  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), collectBaseFailed: true, skipCloseRate: true });   // chi dung bySale/totalGiaTri/baseFailed — khong doc Pancake lam Ty le chot (~4 s/lan)
   var out = {};
   (a.bySale || []).forEach(function(s) { out[s.name] = Number(s.giaTri) || 0; });
-  return { bySale: out, total: Number(a.totalGiaTri) || 0 };
+  var bf = _posBaseFailedSummary_(a);   // chi TOM TAT (so don + tong gia tri Pos da loai vi goc Base That bai), KHONG dua ca danh sach vao ket qua (ket qua nay co the bi cache)
+  return { bySale: out, total: Number(a.totalGiaTri) || 0, baseFailed: { soDon: bf.soDon, tongGiaTri: bf.tongGiaTri } };
+}
+// ═══ BAO CAO DON THAT BAI TREN BASE (Duyen 2026-11-29, chot thang): don Pos co DON GOC BASE 'That bai' (nhan dien qua ma don o ghi chu Pos, vd 563T10) KHONG tinh doanh thu Pos —
+// quy tac nay DA CO san trong buildSalesReportB_ (ghepStats.gocBiLoai), nen bao cao nay KHONG tru them lan nua (tru lan 2 se bi tru doi) ma chi LIET KE du lieu da bi loai: tung don +
+// tong theo sale, de xuat rieng cho Duyen. Don that bai SAU luc chot thang van tu dong nam trong phan 'Tru hoan/huy thang truoc' (so luc chot − so tinh lai hien tai).
+// Gia tri moi sale = gia Pos chia DEU cho cac sale tren cot The (so UOC TINH — khong phai so tien da tru chinh xac; so chinh xac theo sale la 'truHoanHuy' cua Bao cao K).
+function _posBaseFailedSummary_(a) {
+  var list = (a && a.ghep && a.ghep.gocBiLoaiFull) || [], tot = 0;
+  list.forEach(function(o) { tot += Number(o.giaPos) || 0; });
+  return { soDon: list.length, tongGiaTri: Math.round(tot * 100) / 100, list: list };
+}
+function posBaseFailed_(month) {
+  if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = _ymAdd_(_todayYm_(), -1);
+  var a = buildSalesReportB_({ dateFrom: _ymFirstDay_(month), dateTo: _ymLastDay_(month), collectBaseFailed: true, skipCloseRate: true }), sm = _posBaseFailedSummary_(a), bySale = {}, orders = [];
+  sm.list.forEach(function(o) {
+    var names = _donSaleNamesFromThe_(o.theSale), v = Number(o.giaPos) || 0, keys = names.length ? names : ['(chưa gán sale)'];
+    keys.forEach(function(n) { var r = bySale[n] || (bySale[n] = { name: n, orders: 0, giaTri: 0 }); r.orders += 1; r.giaTri += v / keys.length; });
+    orders.push({ ngay: o.ngay, khach: o.khach || '', sdt: o.sdt || '', sales: names.join(', '), giaPos: v, maDon: Array.isArray(o.ma) ? o.ma.join(' + ') : String(o.ma || ''), ghiChu: o.ghiChu || '' });
+  });
+  var rows = Object.keys(bySale).map(function(n) { bySale[n].giaTri = Math.round(bySale[n].giaTri); return bySale[n]; }).sort(function(x, y) { return y.giaTri - x.giaTri; });
+  var snap = _readPosSnapshots_()[month], atClose = snap && snap.baseFailed ? snap.baseFailed : null;
+  return { ok: true, month: month, soDon: sm.soDon, tongGiaTri: sm.tongGiaTri, bySale: rows, orders: orders,
+    closed: !!snap, closedAt: snap ? snap.closedAt : '', atClose: atClose,
+    phatSinhSauChot: atClose ? { soDon: sm.soDon - (Number(atClose.soDon) || 0), tongGiaTri: Math.round((sm.tongGiaTri - (Number(atClose.tongGiaTri) || 0)) * 100) / 100 } : null,
+    note: 'Đây là các đơn Pos đã bị LOẠI khỏi doanh thu Pos vì đơn gốc Base ở trạng thái Thất bại (nhận diện qua mã đơn ở ghi chú Pos). Doanh thu Pos đã KHÔNG tính các đơn này nên không trừ thêm lần nữa. Số theo sale là ước tính chia đều theo cột Thẻ.' };
 }
 // BAN CO CACHE cua _posRevenueBySale_ — CHI dung cho lop tra ve action salesReportB (applyPosMonthAdjustToReportB_).
 // NGUYEN NHAN GOC Bao cao B tai rat lau / khong tai duoc (Duyen 2026-11-09): xem DUNG 1 thang lich ma thang truoc da chot thi MOI lan cache 120s het han, applyPosMonthAdjustToReportB_
@@ -1512,11 +1551,11 @@ function closePosMonth_(month, force) {
   var snaps = _readPosSnapshots_();
   if (snaps[month] && !force) return { ok: false, needForce: true, closedAt: snaps[month].closedAt, error: 'Tháng ' + month + ' đã chốt lúc ' + snaps[month].closedAt + '. Chốt lại sẽ GHI ĐÈ mốc cũ (và làm đổi số trừ hoàn/hủy).' };
   var cur = _posRevenueBySale_(month);
-  snaps[month] = { closedAt: _vnYmd_(new Date()), total: cur.total, bySale: cur.bySale };
+  snaps[month] = { closedAt: _vnYmd_(new Date()), total: cur.total, bySale: cur.bySale, baseFailed: cur.baseFailed || null };   // baseFailed = tom tat don Pos bi loai vi goc Base That bai luc chot (de bao 'phat sinh sau chot')
   setSetting_('posMonthSnapshots', JSON.stringify(snaps));
   // Chốt tháng cũng là lúc TRỪ ĐIỂM đã tích của đơn CRM bị Hủy/Hoàn (Duyên 28/11); lỗi phần điểm KHÔNG làm hỏng việc chốt — báo trong `loyalty`, chạy lại bằng action loyaltyCloseMonth.
   var loy; try { loy = _loyaltyCrmCloseMonth_(month, 'chot thang'); } catch (eL) { loy = { ok: false, error: String(eL && eL.message || eL) }; }
-  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length, loyalty: loy };
+  return { ok: true, month: month, closedAt: snaps[month].closedAt, total: cur.total, saleCount: Object.keys(cur.bySale).length, baseFailed: cur.baseFailed || null, loyalty: loy };
 }
 function posMonthAdjust_(month) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = _todayYm_();
@@ -1729,7 +1768,7 @@ function _auditUserSig_(u) {
     (u.viewMonths && u.viewMonths.length ? ', xem tháng [' + u.viewMonths.join(',') + ']' : '');
 }
 function setSetting_(key, value) {
-  _aliasSrcMemo_ = null;   // salePersonTags... co the doi -> bo nho alias (xem _expandAliasSources_)
+  _aliasSrcMemoClear_();   // salePersonTags... co the doi -> bo nho alias + danh tinh (xem _expandAliasSources_, _salePersonIdentity_)
   var sh = getSheet_(SH_SET, SET_HEADERS);
   var last = sh.getLastRow(); var rowIdx = -1;
   if (last >= 2) {
@@ -2146,7 +2185,7 @@ function _isSensitiveSettingKey_(key) {
 }
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
-  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k);
+  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
 }
 function _demoToken_() {
   var t = getSetting_('demoToken');
@@ -3280,7 +3319,8 @@ function doGetCore_(e) {
     if (action === 'teams')     return jsonOut_({ teams: readTeams_(ss.getSheetByName(SH_TEAM)) });
     if (action === 'mktTeams')  return jsonOut_({ teams: readMktTeams_() });
     if (action === 'saleMatchCandidates') return jsonOut_(saleMatchCandidates_(e.parameter || {}));
-    if (action === 'khoList')   return jsonOut_({ kho: readKho_() });
+    if (action === 'khoList')   return jsonOut_({ kho: readKho_(), groups: KHO_GROUPS_, kinds: KHO_KINDS_ });
+    if (action === 'khoUuTien') return jsonOut_({ ok: true, map: readKhoUuTien_() });
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
@@ -3303,6 +3343,7 @@ function doGetCore_(e) {
     if (action === 'saleDirectory') return jsonOut_(readSaleDirectory_());
     if (action === 'saleGroups') return jsonOut_({ ok: true, groups: readSaleGroups_() });
     if (action === 'posMonthAdjust') return jsonOut_(posMonthAdjust_(e.parameter.month));
+      if (action === 'posBaseFailed') return jsonOut_(posBaseFailed_(e.parameter.month));   // Bao cao don that bai tren Base (chot thang): liet ke don Pos bi loai vi goc Base That bai
     if (action === 'posMonthK') return jsonOut_(posKReport_(e.parameter.month));   // Bao cao K — Chot thang (doanh thu + sau hoan/huy, chi sale phong kinh doanh/phong Sale/Online)
     // ── Nguon "Cham soc" (KH them nhanh, sheet rieng) — khong gop CareData/bao cao A-B-C ──
     if (action === 'careLeads') return jsonOut_({ rows: readCareLeads_() });
@@ -3359,6 +3400,7 @@ function doGetCore_(e) {
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
+    if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat
     if (action === 'priceSearch') {
       var q = (e && e.parameter && e.parameter.q) ? String(e.parameter.q) : '';
       var cachePS = CacheService.getScriptCache();
@@ -3397,6 +3439,7 @@ function doGetCore_(e) {
     // Google Drive) — theo yeu cau Duyen 30/09/2026: thu hep dan giong "Soan don" (Nhom SP ->
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
+    if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();
@@ -3491,12 +3534,7 @@ function doGetCore_(e) {
     if (action === 'salaryReport') return jsonOut_(buildSalaryReport_((e && e.parameter) || {}));
     if (action === 'saleKpiReport') {
       var pF = e.parameter || {};
-      var fF = { dateFrom: pF.dateFrom || '', dateTo: pF.dateTo || '',
-                 dateField: pF.dateField || 'ngayTao',
-                 sale: pF.sale ? pF.sale.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : [],
-                 kenh: pF.kenh ? pF.kenh.split(',').map(function(s){return s.trim();}).filter(function(s){return s;}) : [],
-                 sanPham: pF.sanPham || '', byCreator: false };
-      return jsonOut_(buildSaleKpiReport_(fF));
+      return jsonOut_(reportFCached_(_reportFFilters_(pF), pF.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportFCached_
     }
     // ── BAO CAO G: Don bi loai (Huy/Da hoan/Dang hoan/Hoan tien...) — NGUON POS ("dữ liệu đơn"), cung bo loc voi B ──
     // SUA 2026-10-03 theo yeu cau Duyen: G truoc doc "DT TỔNG " (Base) nen so don bi loai lech voi E/F (da Pos).
@@ -3515,30 +3553,7 @@ function doGetCore_(e) {
     }
     if (action === 'salesReportB') {
       var pB = e.parameter || {};
-      var splitCSV_ = function(s){ return s ? s.split(',').map(function(x){return x.trim();}).filter(function(x){return x;}) : []; };
-      var fB = { dateFrom: pB.dateFrom || '', dateTo: pB.dateTo || '',
-                 sale: splitCSV_(pB.sale), nguon: splitCSV_(pB.nguon), marketer: splitCSV_(pB.marketer),
-                 sanPham: pB.sanPham || '',
-                 careStatus: splitCSV_(pB.careStatus), khStatus: splitCSV_(pB.khStatus),
-                 zaloStatus: splitCSV_(pB.zaloStatus), nickZalo: pB.nickZalo || '',
-                 withBaseProduct: true };   // Bao cao check nguoc Base can san pham + kenh cua tung don goc Base (Duyen 2026-11-09); co trong filters nen vao khoa cache luon
-      var cacheB = CacheService.getScriptCache();
-      var snapB_ = _readPosSnapshots_();   // dau moc chot vao khoa cache: bam Chot/Chot lai la bang Theo Sale doi NGAY (khong doi het 120s cache cu)
-      var cKeyB = _reportCacheKey_('salesB6_' + Object.keys(snapB_).sort().map(function(k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);   // salesB4_ -> salesB5_: ket qua gio co the da tru hoan/huy theo moc chot
-      // NGUYEN NHAN GOC Bao cao B "dao nay tai rat lau / khong tai duoc" (Duyen 2026-11-09): CacheService.put CHI nhan gia tri <= 100KB, vuot thi NEM LOI (truoc day bi nuot im lang trong try/catch
-      // => KHONG BAO GIO cache duoc). Ket qua B ngay cang phinh (them bao cao don hoan/huy thang truoc toi 3000 don, danh sach don chia...) nen moi lan bam Xem deu tinh lai tu dau.
-      // Nay luu/doc theo CUM 30KB (_cachePutBig_/_cacheGetBig_, cung co che donChiTiet_v4) => bam Xem lai trong 120s la tra ngay.
-      var cachedB = _cacheGetBig_(cKeyB);
-      if (cachedB) { try { return jsonOut_(JSON.parse(cachedB)); } catch(ec) {} }
-      var tB0_ = Date.now();
-      var resB = buildSalesReportB_(fB);
-      var tB1_ = Date.now();
-      // Duyen 2026-11-10: Bao cao B "load mai khong duoc bao cao thang 10" -> B CHI tinh binh thuong, KHONG con tru hoan/huy thang truoc (applyPosMonthAdjustToReportB_ chay LAI ca Bao cao B thang truoc de lay so
-      // hien tai => xem thang 10 la tinh them ca thang 9). Phan Chot thang + tru hoan/huy chuyen sang man K (action posMonthAdjust / closePosMonth_, doc so moi, KHONG qua Bao cao B).
-      var tB2_ = Date.now(), jsB_ = '';
-      try { jsB_ = JSON.stringify(resB); _cachePutBig_(cKeyB, jsB_, 120); } catch(ec) {}
-      try { Logger.log('PERF salesReportB from=' + fB.dateFrom + ' to=' + fB.dateTo + ' buildMs=' + (tB1_ - tB0_) + ' adjustMs=' + (tB2_ - tB1_) + ' totalMs=' + (Date.now() - tB0_) + ' bytes=' + jsB_.length + ' orders=' + (resB.totalOrders || 0)); } catch (eL) {}   // xem: Apps Script -> Executions
-      return jsonOut_(resB);
+      return jsonOut_(reportBCached_(_reportBFilters_(pB), pB.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
     }
     // So lieu ca nhan cua 1 CS cho extension Pancake AI (chi doc) — xem buildCsStats_.
     if (action === 'csStats') {
@@ -3725,6 +3740,11 @@ function doGetCore_(e) {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbStatus_());
     }
+    // ── SUPABASE (S2c): xem ban sao tinh san donPhones (cong tac, tuoi, bytes, loi). Can adminKey ──
+    if (action === 'sbBlobStatus') {
+      if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobStatus_());
+    }
     // ── SUPABASE (buoc 2d): doi chieu CareData Sheet vs Supabase (&sample=1..300). Can adminKey ──
     if (action === 'sbCompareCare') {
       if (!_adminKeyOk_(e && e.parameter ? e.parameter.adminKey : '')) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
@@ -3741,7 +3761,7 @@ function doGetCore_(e) {
     // ── VIET TAT (go tat -> chen noi dung; 2026-10-25): danh sach cho CRM (quan ly) va extension Pancake AI (go tat trong o chat). Chi tra muc CHUNG team + muc CUA MINH. ──
     if (action === 'vietTat') {
       var _vc = _tplCaller_(e.parameter.token, e.parameter.ek, e.parameter.by);
-      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '' };
+      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '', saleMap: vietTatSaleMap_() };
       try { var _vs = _vpSummaryFor_(_vc); _vo.proposals = _vs.own; if (_vs.adminPending !== null) _vo.adminPending = _vs.adminPending; } catch (eVs) {}   // app/extension: trạng thái đề xuất CỦA MÌNH + số đề xuất chờ duyệt (admin)
       return jsonOut_(_vo);
     }
@@ -3952,6 +3972,12 @@ function _saleWantedFn_(foldArr) {
     if (!ok) { try { ok = _expandSaleFilterWithPancakeAliases_([name]).some(function(a) { return !!idx[_normTxt_(a)]; }); } catch (e) {} }   // ten chuan tren don <-> ten Pancake dang chon trong bo loc
     return (memo[k] = ok);
   };
+}
+// Ban RONG dung hinh voi ket qua cua _srCloseRateSections_ — cho nhanh filters.skipCloseRate cua Bao cao B. NGUYEN NHAN GOC (do 01/12, ky 01-30/11: buoc tyLeChot 4,2 s du da 'bo qua'):
+// truoc day nhanh nay van goi _srCloseRateSections_([], filters), ham do VAN doc Pancake (_pkTrackedDatesByPageAndSale_, readPancakePageMap_, buildPancakeReport_) du khong co don nao => khong that su bo qua.
+// Caller co skipCloseRate (posMetrics_/orgOverview_, KPI Sale, doanh thu theo thang) khong dung truong ty le chot nao => tra ban rong, khong doc gi.
+function _srCloseRateSectionsEmpty_() {
+  return { saleCloseRate: [], kenhCloseRate: [], saleCloseByPage: { pages: [], rows: [] }, closeFrom: null, closeExcluded: null };
 }
 function _srFilterCloseBySale_(sections, saleFilter) {
   if (!sections || !saleFilter || !saleFilter.length) return sections;
@@ -4578,7 +4604,12 @@ function _salePersonKeyFn_() { return _salePersonIdentity_().key; }
 // DANH TINH CHUAN: key(name) = khoa cung nguoi; members(name) = MOI ten da biet cua nguoi do (de tra cau hinh theo ten, vd % hoa hong/kenh dat duoi 1 ten khac);
 // primary(name) = TEN CHINH on dinh de hien thi/tinh hoa hong-thuong (E/G): uu tien (1) khoa 'ten chinh' cua The (salePersonTags), (2) ten dau tien cua tai khoan Sale,
 // (3) 'user Base' cua SaleDirectory, (4) neu van chua co: ten nho nhat theo thu tu chu cai trong cac ten da biet + cac ten truyen vao (observed).
+var _identityMemo_ = null, _identityMemoOn_ = false;   // MAC DINH TAT (nhieu cho/ test doi cau hinh giua 2 lan goi trong 1 lan chay); chi _tbComputeRewards_ bat
 function _salePersonIdentity_(observed) {
+  // TOI UU 2026-11-30: khi _identityMemoOn_ (chi trong _tbComputeRewards_), goi KHONG co `observed` (_salePersonKeyFn_, _tbTeam_...) nho 30 s trong 1 lan chay — truoc day moi lan goi dung lai
+  // union-find tu Users + The + SaleDirectory + PancakeMap (Thuong doi: _srCloseRateSectionsFromBase_ goi it nhat 2 lan/ky x 6 ky). Goi CO observed giu nguyen. Xoa nho: _aliasSrcMemoClear_.
+  var __memoOn = typeof _identityMemoOn_ !== 'undefined' && _identityMemoOn_ && (!observed || !observed.length);
+  if (__memoOn && _identityMemo_ && Date.now() - _identityMemo_.t < 30000) return _identityMemo_.v;
   var parent = {}, disp = {};
   function find(x) {
     var r = x;
@@ -4651,7 +4682,7 @@ function _salePersonIdentity_(observed) {
     });
     fixedWs[r] = 1; prim[r] = cands[0];
   });
-  return {
+  var __idv = {
     key: function(name) { return find(_normTxt_(name)); },
     members: function(name) {
       var k = _normTxt_(name), r = find(k), out = [], seen = {};
@@ -4662,6 +4693,8 @@ function _salePersonIdentity_(observed) {
     },
     primary: function(name) { var raw = String(name == null ? '' : name).trim(); if (!raw) return raw; var r = find(_normTxt_(raw)); return prim[r] || minOf[r] || raw; }
   };
+  if (__memoOn) _identityMemo_ = { t: Date.now(), v: __idv };
+  return __idv;
 }
 // Gop them cac ten "mo coi" theo QUY UOC SAN CO cua _resolveBonusSale_ (tinh thuong): ten co DON nhung KHONG co tuong tac Pancake
 // nao (vd POS ghi 'thuydinh95', Pancake/CRM ghi 'thuydinh1995') duoc gop vao ten co tuong tac neu phan CHU (bo so duoi, >= 4 ky tu)
@@ -4716,7 +4749,7 @@ function _makeTeamResolver_(unassigned) {
 // Nho TRONG 1 LAN CHAY (30 s) — moi noi goi _expandSaleFilterWithPancakeAliases_ theo TUNG TEN (B co loc sale: aliasMemoB_ ~60 ten; _saleWantedFn_; _tbTeam_ ~30 nguoi) khong con doc lai Users/tag moi lan
 // (_userAliasGroups_ doc sheet Users + Settings ~0,5 s/lan — do 30/11: _tbTeam_ 15,3 s). Xoa nho khi ghi Settings / PancakeMap / SaleDirectory (_aliasSrcMemoClear_). Web app + trigger = moi request 1 global moi nen khong cu qua request khac.
 var _aliasSrcMemo_ = null;
-function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; }
+function _aliasSrcMemoClear_() { _aliasSrcMemo_ = null; _identityMemo_ = null; _pkTrIdx_ = null; }
 function _expandAliasSources_() {
   if (_aliasSrcMemo_ && Date.now() - _aliasSrcMemo_.t < 30000) return _aliasSrcMemo_.v;
   var pkMap = {}, grp = {}, dirList = [];
@@ -5290,7 +5323,8 @@ function readCareLeads_() {
     if (!r[0]) continue;
     out.push({
       phone: normPhone_(String(r[0])), name: String(r[1]||''), note: String(r[2]||''),
-      cs: String(r[3]||''), createdAt: r[4] || '', page: String(r[5]||'')
+      cs: String(r[3]||''), createdAt: r[4] || '', page: String(r[5]||''),
+      source: String(r[6]||''), nhuCau: String(r[7]||''), viTriDeo: String(r[8]||''), vatPham: String(r[9]||'')
     });
   }
   return out;
@@ -5311,7 +5345,14 @@ function addCareLead_(data) {
   // goi addCareLead KHONG co page -> giu nguyen page da luu o dong cu, de lan luu lai khong lam mat page.
   var pageVal = (data.page === undefined || data.page === null) ? null : String(data.page).trim();
   if (pageVal === null) pageVal = rowIdx > 0 ? String(sh.getRange(rowIdx, 6).getValue() || '') : '';
-  var row = [phone, data.name||'', data.note||'', data.cs||'', new Date().toISOString(), pageVal];
+  // 4 cot moi (nguon / nhu cau / vi tri deo / vat pham): CUNG QUY TAC voi page — chi ghi de khi client GUI KEM; client cu (Zalo AI / Pancake AI / ban web cu) khong gui thi GIU gia tri da luu.
+  // NGUYEN NHAN GOC can quy tac nay: addCareLead_ ghi de ca dong bang setValues, thieu no thi moi lan Zalo AI luu lai se XOA nhu cau/vi tri deo da nhap.
+  var extra = ['source', 'nhuCau', 'viTriDeo', 'vatPham'].map(function(k, ix) {
+    var v = (data[k] === undefined || data[k] === null) ? null : String(data[k]).trim();
+    if (v === null) v = rowIdx > 0 ? String(sh.getRange(rowIdx, 7 + ix).getValue() || '') : '';
+    return v;
+  });
+  var row = [phone, data.name||'', data.note||'', data.cs||'', new Date().toISOString(), pageVal].concat(extra);
   if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, CARE_LEAD_HEADERS.length).setValues([row]);
   else sh.appendRow(row);
   try { CacheService.getScriptCache().remove('care_leads_v1'); } catch(ec) {}
@@ -5342,7 +5383,7 @@ function _donDailyRows_(orders, skipped) {   // skipped (tuy chon) = { noPhone, 
       if (!x || !x[0] || x[0] === '(chưa gán sale)') return;
       shares.push([String(x[0]), Number(x[1]) || 0]);
     });
-    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares]);
+    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares, String(o.nguonDon || '').trim()]);   // [6] = Nguon don (VD 2026-12-01: loc nang cao theo nguon thieu khach vi don POS khong mang nguon)
   });
   return out;
 }
@@ -5351,10 +5392,10 @@ function buildDonDaily_(days) {
   if (!(n >= 1)) n = 90;
   if (n > 400) n = 400;
   var to = _vnYmd_(new Date()), from = _vnYmd_(new Date(Date.now() - (n - 1) * 86400000));
-  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to });
+  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to, skipCloseRate: true });   // chi dung rep.orders — khong doc Pancake lam Ty le chot
   var skipped = {};
   var rows = _donDailyRows_(rep && rep.orders, skipped);
-  return { ok: true, ver: 'donDaily-v1', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
+  return { ok: true, ver: 'donDaily-v2', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
 }
 
 // ── Chỉ tra cứu tập SDT co trong "dữ liệu đơn" (Bao cao B) — dung de LOC nguon o
@@ -6827,7 +6868,8 @@ function _readBaseRowsByCounterCodes_(wantedCodes, withProduct) {
           trangThai: cTT[i][0],
           saleBan: cSale[i][0] ? String(cSale[i][0]) : '',
           creator: cCreator[i][0] ? String(cCreator[i][0]).trim() : '',
-          ngayTao: cNgay[i][0], // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
+          // Duyen 2026-12-02: don Base 30/11 23:21 hien 01/12 06:21. NGUYEN NHAN GOC: o Date cua DT TONG mang gio tuong (23:21) o cac thanh phan UTC (xem _dtCellToVnStr_); truoc day dua Date tho vao parseVNDate_/_vnYmd_ (cong them +7h) => don tao tu 17:00 den 24:00 bi day sang NGAY HOM SAU. Nay doi sang chuoi 'dd/MM/yyyy HH:mm' (giong readDTTong_) truoc khi parse.
+          ngayTao: _dtCellToVnStr_(cNgay[i][0]), // NGAY TAO DON tren Base (doanh thu NGAY / thuong tinh theo ngay nay, khong theo ngay Pos)
           giaTriDon: _normMoney_(cGT[i][0]),
           code: bc,
           sanPham: cSP ? String(cSP[i][0] || '') : undefined,
@@ -7416,7 +7458,7 @@ function buildSalesReportB_(filters) {
   // tham). Them 2 bo dem rieng (count) KHONG bi gioi han, tang moi lan bat ke mang vi du co con
   // cho hay khong — dung 2 bo dem nay moi la so that de hien thi/canh bao, 2 mang [] chi de liet
   // ke VI DU (toi da 30 dong) phia sau.
-  var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
+  var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], gocBiLoaiFull: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
   var _th0 = Date.now();
   var hiddenB_ = _donHiddenChecker_();
   var ovrSaleMap_ = _orderSaleOvrMap_();
@@ -7432,7 +7474,7 @@ function buildSalesReportB_(filters) {
       singleCodesByRow[pj].forEach(function(c) { var rr = _pickBaseRowsForCode_(c, baseIdx); if (!rr || !rr.length) sOk = false; else sRows = sRows.concat(rr); });
       if (sOk && sRows.length && sRows.every(function(br) { return _isExcludedOrderStatus_(br.trangThai); })) {
         ghepStats.gocBiLoai++;
-        if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push({ ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: singleCodesByRow[pj], ghiChu: String(rowP.ghiChu || '').substring(0, 120) });
+        { var _gb = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: singleCodesByRow[pj], ghiChu: String(rowP.ghiChu || '').substring(0, 120) }; if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push(_gb); if (filters.collectBaseFailed) ghepStats.gocBiLoaiFull.push(_gb); }
         continue;
       }
     }
@@ -7450,7 +7492,7 @@ function buildSalesReportB_(filters) {
           ghepCreators: gh.creators || [], ghepScale: gh.scale || undefined, ghepDu: gh.remainder || undefined, ghepDuSale: (gh.remainderSales && gh.remainderSales.length) ? gh.remainderSales.join(',') : undefined, ghepBase: gh.baseOrders || [], baseNgayTao: gh.baseNgayTao || '', ghepPosPhu: ppHolder, bonusSale: bonusList.join(',') }); // bonusSale = '' -> nguoi tao khong phai sale -> khong ai nhan thuong
       } else if (gh.status === 'gocBiLoai') {
         ghepStats.gocBiLoai++;
-        if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push({ ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: gh.codes, ghiChu: String(rowP.ghiChu || '').substring(0, 120) }); // vi du (toi da 100) de ke toan biet don Pos nao bi bo vi don goc Base da Huy/Hoan
+        { var _gb = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, khach: rowP.khachHang, theSale: rowP.theSale, giaPos: Number(rowP.giaTriSauGiam) || 0, ma: gh.codes, ghiChu: String(rowP.ghiChu || '').substring(0, 120) }; if (ghepStats.gocBiLoaiList.length < 100) ghepStats.gocBiLoaiList.push(_gb); if (filters.collectBaseFailed) ghepStats.gocBiLoaiFull.push(_gb); } // vi du (toi da 100) de ke toan biet don Pos nao bi bo vi don goc Base da Huy/Hoan
         continue; // moi don goc Base deu Huy/Hoan -> bo don Pos nay khoi bao cao (giong don Pos "Đã hoàn")
       } else {
         var wInfo = { ngay: rowP.ngayTaoDon, sdt: rowP.soDienThoai, ghiChu: String(rowP.ghiChu || '').substring(0, 120), maCoDon: gh.codes, maKhongTim: gh.missing };
@@ -7715,7 +7757,7 @@ function buildSalesReportB_(filters) {
   // moi thuc su bi bo qua o buoc tinh ty le chot, giong cach A bo qua kenh chua khop Page.
   // filters.skipCloseRate (TUY CHON, mac dinh khong): caller CHI can doanh thu/so don (KPI Sale, Tong quan, doanh thu theo thang) -> bo qua phan Ty le chot (doc lai Pancake + Base 4902 dong MOI lan goi B, do 30/11: ~2,7 s doc + xu ly).
   _pf.gopBang = Date.now() - _pf.t0;
-  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSections_([], filters) : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
+  var closeSectionsB_ = _srFilterCloseBySale_(filters.skipCloseRate ? _srCloseRateSectionsEmpty_() : _srCloseRateSectionsFromBase_(filters), filters.sale);   // cùng nguồn với Báo cáo A: TLC luôn tính theo Base; bộ lọc Sale áp cả lên biểu đồ này
 
   _pf.tyLeChot = Date.now() - _pf.t0;
   var mismatchCount = products['__MISMATCH__'] ? products['__MISMATCH__'].mismatchRows : 0;
@@ -7750,7 +7792,7 @@ function buildSalesReportB_(filters) {
     bhPrepaid: bhPrepaid,
     ghepCheck: { count: ghepCheckCount, list: ghepCheck },
     ghep: (function(){ ghepStats.cotBase = baseIdx ? baseIdx.colIdx : null; ghepStats.loi = ghepErr; ghepStats.msDocBase = ghepMs; ghepStats.ver = 'bodem-u-v3'; ghepStats.dbgBase = _BASE_DETECT_DBG_; return ghepStats; })(), // thong ke ghep don Pos<->Base: donCoMa, daGhep, khongKhopCount/trungDonGocCount (SO THAT, khong gioi han) + khongKhop[]/trungDonGoc[] (toi da 30 VI DU dau tien, dung .xxxCount de hien so luong, KHONG dung .length cua 2 mang nay — da tung bi chan tran am tham o 30)
-    orders: matched.map(function(m){
+    orders: (function(){ var _o0 = Date.now(); _pf.truocOrders = _o0 - _pf.t0 - _pf.tong; var _ordersOut = matched.map(function(m){   // do 01/12: posB do ngoai > mốc tong ~5,5 s => do rieng: truocOrders = cac truong truoc 'orders' (ms sau moc tong), dungOrders = dung mang orders
       return {
         bs: _drillPairs_(m.bs), bt: _drillPairsObj_(m.bt),   // dong gop vao bang Theo Sale / Team (cua so chi tiet khi bam o bao cao)
         bsx: _drillPairs2_(m.bs), bcx: _drillPairs2_(m.bc),   // phan chia CHINH XAC (gia tri / COD theo tung sale) — Excel doi chieu ke toan cong lai khop bang "Theo Sale"
@@ -7795,7 +7837,7 @@ function buildSalesReportB_(filters) {
         baseNgayTao: m.baseNgayTao || undefined,
         donGoc: (m.ghepShares && _isOriginalCounterNote_(m.ghiChu, m.ghepCodes)) ? true : undefined
       };
-    })
+    }); _pf.dungOrders = Date.now() - _o0; return _ordersOut; })()
   };
 }
 
@@ -7881,14 +7923,18 @@ function _csBonusProductQty_(sanPham, keywordsStr, soLuong, excludeStr) { // por
   return { matched: matched, qty: totalQty };
 }
 function _csBonusApplies_(p, dateStr, channel, startYmd) {
+  if (p.disabled) return false;   // man Thuong Sale: bo tich = tam tat CT
   if (p.dateFrom && dateStr && dateStr < p.dateFrom) return false;
   if (p.dateTo && dateStr && dateStr > p.dateTo) return false;
   var aud = p.audience || {};
-  if (aud.online || aud.offline) {
+  if (aud.online || aud.offline || aud.probation) {
     if (!channel) return false;
-    if (channel === 'online' && !aud.online) return false;
-    if (channel === 'offline' && !aud.offline) return false;
-    if (channel === 'probation') return false;
+    // Sale thu viec chi nhan CT da tich o "Sale Thu viec" (khop _bonusProgramApplies_ o web, Duyen 02/12/2026)
+    if (channel === 'probation') { if (!aud.probation) return false; }
+    else {
+      if (channel === 'online' && !aud.online) return false;
+      if (channel === 'offline' && !aud.offline) return false;
+    }
   }
   if (p.probationDay && p.probationDay.enabled) {
     if (!startYmd) return false;
@@ -7897,6 +7943,7 @@ function _csBonusApplies_(p, dateStr, channel, startYmd) {
     var from = (p.probationDay.from !== '' && p.probationDay.from != null) ? Number(p.probationDay.from) : 1;
     var to = (p.probationDay.to !== '' && p.probationDay.to != null) ? Number(p.probationDay.to) : Infinity;
     if (dayNum < from || dayNum > to) return false;
+    if (channel === 'probation' && to === Infinity && dateStr >= _bcAddMonthYmd_(startYmd, 1)) return false;   // thu viec = 1 thang ke tu ngay ap dung CT
   }
   return true;
 }
@@ -7941,7 +7988,7 @@ function _bcCounterOf_(ghiChu){
 // Đoán loại dòng khi CHƯA có trong map. Trả {cls:'vong'|'charm'|'skip'|'gift'|'prod'}.
 function _bcGuess_(code, name){
   var c = _bcFold_(code), n = _bcFold_(name), t = n + ' ' + c;
-  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t)) return 'skip';
+  if (/bi vang|(^|[-\s])bv($|[-\s])|cv10k-bv/.test(t) || /^charm bi( |$)/.test(n)) return 'skip';   // Duyên 03/12/2026: CHỈ charm bi không tính là sản phẩm
   if (/^qua |^qhts|^la bo de|^la-bd|^cb-|combo|qua tang|hop qua|bao hanh|chi phi/.test(t)) return 'gift';
   if (/^(vong tay|vong ngoc|hat( |$))|^hd-|^hdd|^vt|vtnl/.test(n || c) || (!n && /^(hd|vt)/.test(c))) return 'vong';
   if (/^day thep|^dich vu|^nguyen vat lieu|^ttv |^them tien|^ship|^phi |^pkd/.test(n || c) || (!n && /^(dtcd|ttv|nvl-|pkd)/.test(c))) return 'skip';
@@ -7976,6 +8023,23 @@ function _bcOrderLines_(o){
   });
   return out;
 }
+// THEO MÃ SẢN PHẨM CHUẨN (Duyên 02/12/2026: màn 🏆 Thưởng Sale → tab 📦 Nhóm sản phẩm): p.productCodes = [mã] tích sẵn cho CT.
+// CT có productCodes → thưởng theo SẢN PHẨM đếm theo MÃ (không dùng từ khoá tên); CT theo giá trị đơn (Tourmaline cao cấp) → đơn phải CÓ ít nhất 1 mã trong danh sách.
+function _bcCodes_(p){ return (p && Array.isArray(p.productCodes)) ? p.productCodes.map(function(c){ return String(c == null ? '' : c).trim().toLowerCase(); }).filter(Boolean) : []; }
+function _bcCodeQty_(o, codes){
+  var set = {}; (codes || []).forEach(function(c){ set[String(c).trim().toLowerCase()] = true; });
+  var q = 0, hit = false;
+  _bcOrderLines_(o).forEach(function(l){ if (set[String(l.code).trim().toLowerCase()]){ hit = true; q += l.qty; } });
+  return { matched: hit, qty: q };
+}
+// Cộng n tháng vào ngày yyyy-MM-dd (kẹp ngày cuối tháng: 31/01 + 1 tháng = 28/02). Dùng cho "thử việc 1 tháng" (Duyên 02/12/2026).
+function _bcAddMonthYmd_(ymd, n){
+  var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+  var y = +m[1], mo = +m[2] - 1 + (n || 0), d = +m[3];
+  y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+  var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); if (d > last) d = last;
+  return y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2);
+}
 // Thông tin đếm của 1 đơn. map/ovr mặc định lấy từ biến toàn cục.
 function _bcOrderInfo_(o, map, ovr){
   map = map || BONUS_PRODUCT_MAP; ovr = ovr || BONUS_ORDER_OVR;
@@ -7999,12 +8063,12 @@ function _bcOrderInfo_(o, map, ovr){
     if (/^[0-9]+$/.test(String(l.slot||''))){ if (!slots[l.slot]){ slots[l.slot] = true; nProd += 1; } }
     else nProd += l.qty;
   });
-  var nProducts = (hasVong ? 1 : 0) + nProd;
+  var nProducts = vongLines.length + nProd;   // Duyên 03/12/2026: MỖI dòng (vòng cuốn, hạt đồng điếu, charm tỳ hưu, charm chữ phúc, mặt cổ…) = 1 SP, trừ charm bi (169T11 = 5 SP); trước đó gộp vòng+charm = 1
   var vongRev = null;
   if (hasVong){
     if (!prodLines.length) vongRev = total;
     else if (prodLines.every(function(l){ return l.rev !== null; })) vongRev = total - prodLines.reduce(function(s,l){ return s + l.rev; }, 0);
-    else if (total >= 15000000) reasons.push('Đơn vòng ≥15tr có sản phẩm khác — nhập doanh thu từng dòng ở tab "Chi tiết thưởng" để tính mốc 15tr phần vòng + charm mix.');
+    // Duyên 02/12/2026: đơn có chuỗi vòng mix charm bản chất đã là thưởng vòng mix charm → KHÔNG đưa vào "cần check tay" (không còn cờ 'vòng ≥15tr có sản phẩm khác'; vongRev để null, 1 bill vẫn chọn CT cao nhất như cũ).
   }
   var unconfirmed = lines.filter(function(l){ return l.auto; }).length;   // số dòng còn ĐOÁN TỰ ĐỘNG (chưa lưu trong BONUS_PRODUCT_MAP) — chỉ để hiển thị ở tab, không chặn tính thưởng
   if (lines.some(function(l){ return l.qtyOdd; })) reasons.push('Số lượng bất thường (lệch cột) — kiểm tra lại.');
@@ -8022,11 +8086,22 @@ function _bcIsVongProgram_(p){
   if (p.vongScope !== undefined && p.vongScope !== null) return !!p.vongScope;
   return /v[oò]ng\s*mix\s*charm/i.test(String(p.name||'').normalize('NFC'));
 }
+// CT "Tourmaline cao cấp" (Duyên 02/12/2026: "thưởng tourmaline phải đúng sản phẩm và đơn không bị hủy"):
+// đơn phải CÓ đúng sản phẩm "NHẪN TOUR TRƠN CAO CẤP" (tên Pos: "TRANG SỨC NHẪN TOUR TRƠN CAO CẤP"), KHÔNG còn khớp mọi "nhẫn tour…".
+var BC_TOUR_CAO_CAP_KW_ = 'nhẫn tour trơn cao cấp, nhẫn tourmaline trơn cao cấp, mặt cổ tour cao cấp';   // Duyên chốt 2026-12-03: MẶT CỔ tour cao cấp (vd 904T11, 33tr500) cũng tính T21/T31
+function _bcIsTourCaoCapName_(nm){ return /tourmaline cao c[aấ]p/i.test(String(nm || '').normalize('NFC')); }
+// Điều kiện loại trừ của KT: "áp dụng cho đơn KHÔNG phát sinh huỷ". p.excludeCancelled đặt tường minh thì theo đó; chưa đặt → CT Tourmaline cao cấp mặc định loại đơn huỷ/hoàn/trả/thất bại.
+function _bcNoCancel_(p){ if (p && p.excludeCancelled !== undefined && p.excludeCancelled !== null && p.excludeCancelled !== '') return !!p.excludeCancelled; return _bcIsTourCaoCapName_(p && p.name); }
+function _bcOrderCancelled_(o){ return /(^|[^a-z])(huy|da huy|hoan|da hoan|dang hoan|chuyen hoan|tra lai|tra hang|that bai)/.test(_bcFold_(o && o.trangThai)); }
 // CT "Tourmaline cao cấp": đơn phải CÓ nhẫn Tourmaline (Duyên 2026-10-10). Field p.requireProduct (nếu đã đặt) thắng.
 function _bcRequireKw_(p){
-  if (p.requireProduct !== undefined && p.requireProduct !== null) return String(p.requireProduct).trim();
+  var rp = (p.requireProduct !== undefined && p.requireProduct !== null) ? String(p.requireProduct).trim() : null;
+  if (rp) return rp;
   var nm = String(p.name||'').normalize('NFC');
-  if (/tourmaline cao cấp/i.test(nm)) return 'nhẫn tour';
+  // 02/12/2026 (đơn 354T11 không có Tourmaline vẫn nhận T21): CT lưu qua form luôn có requireProduct = '' (chuỗi rỗng, KHÔNG phải undefined) nên nhánh dự phòng theo tên CT
+  // không bao giờ chạy → CT \"Tourmaline cao cấp\" chấm theo giá trị đơn cho MỌI đơn. Nay ô rỗng cũng dùng dự phòng 'nhẫn tour' (ô có chữ vẫn thắng).
+  if (_bcIsTourCaoCapName_(nm)) return BC_TOUR_CAO_CAP_KW_;
+  if (rp !== null) return '';
   return /vòng/i.test(nm) ? 'vòng' : '';
 }
 // GỘP ĐƠN GHÉP KHI XÉT THƯỞNG "THEO ĐƠN" (Duyên 2026-11-04): 2 đơn gốc CÙNG KHÁCH (cùng SĐT) + CÙNG BỘ SALE mà ghi chú Pos của 1 đơn trỏ tới mã đơn kia
@@ -8081,12 +8156,75 @@ function _bcMergeGhepBills_(list, okFn){
     mg.soLuong = ps.map(function(p){ return p.soLuong; }).filter(Boolean).join(', ');
     mg.ghepSoDon = ps.length;
     mg.ghepMaDon = ps.map(function(p){ return String(p.ghiChu == null ? '' : p.ghiChu).split(/[\r\n]/)[0].trim(); });
+    mg.ghepMaBoDemR = (function(){ var seen = {}, out2 = []; ps.forEach(function(p){ var c = String(p.maBoDem == null ? '' : p.maBoDem).trim(); if (c && !seen[c]){ seen[c] = 1; out2.push(c); } }); return out2; })();   // cột R Pos của MỌI đơn trong bill ghép (đối soát thưởng)
     out.push(mg);
   }
   return out;
 }
+// Mã bộ đếm cột R "dữ liệu đơn" (maBoDem) của 1 đơn/bill để ĐỐI SOÁT thưởng. Bill ghép nhiều đơn → các mã nối " + " (không trùng). Không có → ''.
+function _bcPosCodeR_(o){
+  if (!o) return '';
+  if (o.ghepMaBoDemR && o.ghepMaBoDemR.length) return o.ghepMaBoDemR.join(' + ');
+  return String(o.maBoDem == null ? '' : o.maBoDem).trim();
+}
+// ĐỐI SOÁT THƯỞNG (Duyên 02/12 18:19): liệt kê sản phẩm của đơn Pos "Tên × SL" để kế toán xem lượt thưởng tính đúng chưa. THUẦN.
+// Dòng sản phẩm: tên (cột sản phẩm, tách dấu phẩy) + mã (cột mã SP, tách ;) + SL (cột số lượng, tách dấu phẩy); cột nào lệch số dòng thì bỏ cột đó (không đoán).
+function _bcProdLinesOf_(o){
+  o = o || {};
+  var names = String(o.sanPham == null ? '' : o.sanPham).split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  var codes = String(o.maSanPham == null ? '' : o.maSanPham).split(';').map(function(x){ return x.trim(); }).filter(Boolean);
+  var qtys = String(o.soLuong == null ? '' : o.soLuong).split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  var n = names.length || codes.length, out = [];
+  for (var i = 0; i < n; i++){
+    var q = (qtys.length === n) ? Number(String(qtys[i]).replace(',', '.')) : 0;
+    out.push({ name: names.length ? names[i] : codes[i], code: (codes.length === n) ? codes[i] : '', qty: (isFinite(q) && q > 0) ? q : 0 });
+  }
+  return out;
+}
+function _bcLinesTxt_(lines){ return (lines || []).map(function(l){ return (l.name || l.code || '') + (l.qty ? ' ×' + l.qty : ''); }).filter(Boolean).join('; '); }
+function _bcProdText_(o){ return _bcLinesTxt_(_bcProdLinesOf_(o)); }
+// Dòng khớp từ khoá (kwStr "a+b, c" = dấu phẩy là HOẶC, dấu + là VÀ; exStr loại trừ) — cùng luật _bonusProductQty_ (js/12).
+function _bcProdTextMatch_(o, kwStr, exStr){
+  var low = function(s){ return String(s || '').normalize('NFC').toLowerCase(); };
+  var kws = String(kwStr || '').split(',').map(function(s){ return low(s).trim(); }).filter(Boolean);
+  var exs = String(exStr || '').split(',').map(function(s){ return low(s).trim(); }).filter(Boolean);
+  if (!kws.length) return '';
+  return _bcLinesTxt_(_bcProdLinesOf_(o).filter(function(l){
+    var t = low(l.name);
+    return kws.some(function(kw){ return kw.split('+').map(function(x){ return x.trim(); }).filter(Boolean).every(function(x){ return t.indexOf(x) !== -1; }); }) && !exs.some(function(x){ return t.indexOf(x) !== -1; });
+  }));
+}
+// Dòng có MÃ SP nằm trong danh sách mã (không phân biệt hoa/thường).
+function _bcProdTextCodes_(o, codeList){
+  var want = {}; (codeList || []).forEach(function(c){ c = String(c == null ? '' : c).trim().toLowerCase(); if (c) want[c] = 1; });
+  return _bcLinesTxt_(_bcProdLinesOf_(o).filter(function(l){ return l.code && want[String(l.code).toLowerCase()]; }));
+}
 // ═══════════ HẾT BONUS CORE ═══════════
 
+// Port js/12 _bonusCodeTokens_ + _bonusDedupeOrders_ (sua 1 noi phai sua ca 2): don khong co ma trong ghi chu thi giu nguyen.
+function _csCodeTokens_(note) {
+  var t = {}, up = String(note == null ? '' : note).normalize('NFC').toUpperCase(), re = /(^|[^A-Z0-9])((?:NG)?\d{1,5}T\d{1,2})(?:\/\d{2,4})?(?![A-Z0-9])/g, m;
+  while ((m = re.exec(up))) { t[m[2]] = true; }
+  return t;
+}
+function _csDedupeMine_(list) {
+  list = list || [];
+  var keyOf = function(o) {
+    var codes = Object.keys(_csCodeTokens_(o && o.ghiChu)).sort();
+    if (!codes.length) return '';
+    var sale = String((o && o.saleBan) || '').toLowerCase().split(/[,;\s]+/).filter(Boolean).sort().join(',');
+    return codes.join('+') + '|' + String((o && o.date) || '') + '|' + sale;
+  };
+  var keep = {}, any = false;
+  list.forEach(function(o, i) {
+    var k = keyOf(o); if (!k) return;
+    if (keep[k] === undefined) { keep[k] = i; return; }
+    any = true;
+    if ((Number(o.giaTri) || 0) > (Number(list[keep[k]].giaTri) || 0)) keep[k] = i;
+  });
+  if (!any) return list;
+  return list.filter(function(o, i) { var k = keyOf(o); return !k || keep[k] === i; });
+}
 function buildCsStats_(cs, dateFrom, dateTo) {
   cs = String(cs || '').trim();
   if (!cs) return { ok: false, error: 'Thiếu tên CS.' };
@@ -8187,6 +8325,7 @@ function buildCsStats_(cs, dateFrom, dateTo) {
   });
   var commA = revA * rateA / 100, commB = revB * rateB / 100;
 
+  mine = _csDedupeMine_(mine);   // 1 don nhieu ban sao (cung bo ma ghi chu + ngay Base + bo sale) -> 1 dong, giu gia tri lon nhat (port js/12 _bonusDedupeOrders_; Duyen 2026-12-02)
   // 5) Thuong (port _computeBonusData_ cho 1 sale)
   var startYmd = (user && user.startDate) ? String(user.startDate) : '';
   var bonusItems = [], bonusTotal = 0;
@@ -8238,11 +8377,14 @@ function buildCsStats_(cs, dateFrom, dateTo) {
     return o.ghepSoDon > 1 ? Object.assign({}, o, { info: _bcOrderInfo_(Object.assign({}, o, { giaTriDon: o.giaTri }), prodMap, orderOvr) }) : o;
   }).forEach(function(o) {
     if (!o.goc) return;   // thuong theo don cung chi tinh don goc
-    var best = null, extraSp = [];   // extraSp: thuong theo SAN PHAM = cong don, khong tranh "best" voi combo/gia tri don (Duyen 2026-11-04)
+    var best = null, bestTc = null, extraSp = [];   // extraSp: thuong theo SAN PHAM = cong don, khong tranh "best" voi combo/gia tri don (Duyen 2026-11-04)
     programs.forEach(function(p) {
       if (!_csBonusApplies_(p, o.date, channel, startYmd)) return;
-      if (p.product && String(p.product).trim()) {
-        var pq = _csBonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
+      if (_bcNoCancel_(p) && _bcOrderCancelled_(o)) return;   // KT: khong ap dung cho don phat sinh huy (Tourmaline cao cap)
+      var _pc = _bcCodes_(p);
+      var _tcOrder = _bcIsTourCaoCapName_(p.name) && p.revenue && p.revenue.enabled && p.revenue.scope === 'order';   // T21/T31: moc gia tri don tinh o nhanh duoi (1 lan/CT, co nguong)
+      if (!_tcOrder && (_pc.length || (p.product && String(p.product).trim()))) {
+        var pq = _pc.length ? _bcCodeQty_(o, _pc) : _csBonusProductQty_(o.sanPham, p.product, o.soLuong, p.excludeProduct);
         if (pq.matched && pq.qty > 0) {
           var amt = (Number(p.bonusAmount) || 0) * pq.qty;
           if (amt > 0) extraSp.push({ amount: amt, program: p, detail: 'SL: ' + pq.qty + ' × ' + _csMoney_(Number(p.bonusAmount) || 0) + ' — SP: "' + String(o.sanPham || '') + '"' });
@@ -8258,25 +8400,30 @@ function buildCsStats_(cs, dateFrom, dateTo) {
         } else {
           okP = _csRequireProductOk_(p, o.sanPham);
           var rk = _bcRequireKw_(p);
-          if (rk && p.requireProduct === undefined) okP = _csRequireProductOk_({ requireProduct: rk }, o.sanPham);
+          if (rk && !String(p.requireProduct == null ? '' : p.requireProduct).trim()) okP = _csRequireProductOk_({ requireProduct: rk }, o.sanPham);   // o rong cung dung khoa du phong (Tourmaline cao cap -> 'nhẫn tour')
+          var _rc = _bcCodes_(p);
+          if (_rc.length) okP = _bcCodeQty_(o, _rc).matched;   // tich ma chuan -> don phai co it nhat 1 ma
           if (minSP > 0) { okP = okP && o.info.nProducts >= minSP; dtl += ' — ' + o.info.nProducts + ' sản phẩm'; }
         }
         if (okP && (mn === null || measured >= mn) && (mx === null || measured <= mx)) {
           var amt2 = Number(p.bonusAmount) || 0;
-          if (amt2 > 0 && (!best || amt2 > best.amount)) best = { amount: amt2, program: p, detail: dtl };
+          if (amt2 > 0) {
+            if (_bcIsTourCaoCapName_(p.name)) { if (!bestTc || amt2 > bestTc.amount) bestTc = { amount: amt2, program: p, detail: dtl }; }
+            else if (!best || amt2 > best.amount) best = { amount: amt2, program: p, detail: dtl };
+          }
         }
       }
     });
-    extraSp.forEach(function(ex) {
-      var nx = o.nSales > 1 ? o.nSales : 1, px = Math.round(ex.amount / nx);
-      bonusTotal += px;
-      bonusItems.push({ date: o.date, scope: 'Theo sản phẩm', program: ex.program.name, amount: px, detail: ex.detail + (nx > 1 ? ' — thưởng ' + _csMoney_(ex.amount) + ' chia đều ' + nx + ' sale' : '') });
-    });
-    if (best) {
-      var n = o.nSales > 1 ? o.nSales : 1, part = Math.round(best.amount / n); // chia deu cho sale tham gia
+    // QUY TAC (Duyen 2026-12-02 chot lai, port js/12 _computeBonusData_): 1 don chi ap dung thuong THEO SAN PHAM (cong don) + DUNG 1 CT theo bill (muc cao nhat; hoa muc -> theo don); khong ap 2 CT theo bill cho 1 bill.
+    var cands = [];
+    if (best) cands.push({ ex: best, scope: 'Theo đơn' });
+    extraSp.forEach(function(ex) { cands.push({ ex: ex, scope: 'Theo sản phẩm' }); });
+    if (bestTc) cands.push({ ex: bestTc, scope: 'Theo sản phẩm' });   // T21/T31 cong rieng cung combo/vong + Ty Huu (Duyen 2026-12-02)
+    cands.forEach(function(pick) {
+      var n = o.nSales > 1 ? o.nSales : 1, pex = pick.ex, part = Math.round(pex.amount / n); // chia deu cho sale tham gia
       bonusTotal += part;
-      bonusItems.push({ date: o.date, scope: 'Theo đơn', program: best.program.name, amount: part, detail: best.detail + (o.ghepSoDon > 1 ? ' — GỘP ' + o.ghepSoDon + ' đơn ghép (' + (o.ghepMaDon || []).join(' + ') + ')' : '') + (n > 1 ? ' — thưởng ' + _csMoney_(best.amount) + ' chia đều ' + n + ' sale' : '') });
-    }
+      bonusItems.push({ date: o.date, scope: pick.scope, program: pex.program.name, amount: part, detail: pex.detail + (pick.scope === 'Theo đơn' && o.ghepSoDon > 1 ? ' — GỘP ' + o.ghepSoDon + ' đơn ghép (' + (o.ghepMaDon || []).join(' + ') + ')' : '') + (n > 1 ? ' — thưởng ' + _csMoney_(pex.amount) + ' chia đều ' + n + ' sale' : '') });
+    });
   });
   bonusItems.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
 
@@ -8603,6 +8750,17 @@ function buildSalesReportC_(filters) {
 }
 
 // ── BAO CAO D: KH "Chăm sóc" thêm nhanh (sheet rieng, KHONG gop bao cao A/B/C) ──
+// 1 dong chi tiet Bao cao D khi xuat Sheet — CUNG thu tu cot voi bang tren web (js/11 _srRenderD_): SDT, Ten, Ghi chu moi nhat, Nguon, Nhu cau, Vi tri deo, Vat pham, CS them, Ngay them.
+// Nhu cau / vi tri deo / vat pham luu ngan ' | ' -> xuat cach nhau dau phay. Dong cu chua co 4 truong moi -> o rong.
+function careLeadSheetRow_(r) {
+  var latestNote = r.note || '';
+  try {
+    var arr = JSON.parse(r.note || '[]');
+    if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || '';
+  } catch (eN) {}
+  var multi = function(v) { return String(v || '').split('|').map(function(x) { return x.trim(); }).filter(function(x) { return x; }).join(', '); };
+  return [r.phone, r.name, latestNote, r.source || '', multi(r.nhuCau), multi(r.viTriDeo), multi(r.vatPham), r.cs, r.createdAt];
+}
 function buildCareLeadReport_(filters) {
   filters = filters || {};
   var csFilterArr = Array.isArray(filters.cs) ? filters.cs.filter(function(s){return s;})
@@ -8779,15 +8937,8 @@ function exportSalesReportToSheet_(reportType, filters) {
     (data.byCS || []).forEach(function(x) { rows.push([x.name, x.count]); });
     rows.push([]);
     rows.push(['CHI TIẾT']);
-    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'CS thêm', 'Ngày thêm']);
-    (data.rows || []).forEach(function(r) {
-      var latestNote = r.note || '';
-      try {
-        var arr = JSON.parse(r.note || '[]');
-        if (Array.isArray(arr) && arr.length) latestNote = arr[0].text || '';
-      } catch (eN) {}
-      rows.push([r.phone, r.name, latestNote, r.cs, r.createdAt]);
-    });
+    rows.push(['SĐT', 'Tên khách', 'Ghi chú mới nhất', 'Nguồn', 'Nhu cầu', 'Vị trí đeo', 'Vật phẩm quan tâm', 'CS thêm', 'Ngày thêm']);
+    (data.rows || []).forEach(function(r) { rows.push(careLeadSheetRow_(r)); });
   } else if (reportType === 'G') {
     rows.push(['TỔNG QUAN (nguồn Pos — "dữ liệu đơn")']);
     rows.push(['Số đơn bị loại', data.totalOrders]);
@@ -8856,7 +9007,7 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
-    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
+    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
     _AUDIT_TOKEN_ = String(d0.token || '');
@@ -8908,10 +9059,20 @@ function doPostCore_(e) {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de luu tru don cu.' });
       return jsonOut_(archiveOldOrders_({ months: data.months, which: data.which, dryRun: data.dryRun !== false }));
     }
+    // ── GHI DON CHIA QUAY vao tab QUẦY T<thang> cua file ke toan (xem ghiDonChiaQuayKeToan_). Can adminKey; dryRun mac dinh true ──
+    if (action === 'ghiQuayKeToan') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de ghi vao file ke toan.' });
+      return jsonOut_(ghiDonChiaQuayKeToan_({ dryRun: data.dryRun !== false, dateFrom: data.dateFrom, dateTo: data.dateTo, max: data.max }));
+    }
     // ── SUPABASE (buoc 2c): day CareData len Supabase theo lo (dryRun mac dinh true, resume bang con tro). Can adminKey ──
     if (action === 'sbBackfillCare') {
       if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
       return jsonOut_(sbBackfillCare_({ dryRun: data.dryRun, reset: data.reset }));
+    }
+    // ── SUPABASE (S2c): bat/tat ban sao tinh san donPhones (thay cho chay sbBlobDonBat/Tat trong Editor). Can adminKey ──
+    if (action === 'sbBlobSet') {
+      if (!_adminKeyOk_(data.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) cho thao tac Supabase.' });
+      return jsonOut_(sbBlobSet_(data.on === true || data.on === 'true' || data.on === 1 || data.on === '1'));
     }
     // ── SUPABASE (buoc 3a): doi che do off/write/read; sua cac SDT dirty. Can adminKey ──
     if (action === 'sbSetMode' || action === 'sbResyncCare') {
@@ -8923,6 +9084,7 @@ function doPostCore_(e) {
     if (action === 'setOrderCareCSBatch') return setOrderCareCSBatch_(data.updates);
     if (action === 'saveTeams')           return saveTeams_(data.teams);
     if (action === 'khoSave')             return khoSave_(data);
+    if (action === 'khoUuTienSave')       return khoUuTienSave_(data);
     if (action === 'tonKhoSet')           return tonKhoSet_(data);
     if (action === 'tonKhoAdjust')        return tonKhoAdjust_(data);
     if (action === 'tonKhoItemSave')      return tonKhoItemSave_(data);
@@ -9001,6 +9163,10 @@ function doPostCore_(e) {
     // Xac thuc tai khoan (Pancake AI doi CS) — kiem tra mat khau PHIA SERVER, khong tra passHash ve client
     if (action === 'verifyLogin')          return verifyLogin_(data.username, data.password);
     if (action === 'ai')                  return callGroqAI_(data);
+    if (action === 'aiKeyList')           return aiKeyList_(data);
+    if (action === 'aiKeySave')           return aiKeySave_(data);
+    if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
+    if (action === 'aiKeyTest')           return aiKeyTest_(data);
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
@@ -9034,6 +9200,7 @@ function doPostCore_(e) {
     if (action === 'saveMessageTemplate')   return saveMessageTemplate_(data.template || data, _tplCaller_(data.token, data.ek, (data.template || data).createdBy));
     if (action === 'deleteMessageTemplate') return deleteMessageTemplate_(data.id, _tplCaller_(data.token, data.ek, data.createdBy));
     if (action === 'approveMessageTemplate') return approveMessageTemplate_(data.id, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));
+    if (action === 'approveMessageTemplates') return approveMessageTemplates_(data.ids, data.decision, data.reason, _tplCaller_(data.token, data.ek, ''));   // duyet / tu choi HANG LOAT (chi admin / quan ly)
     if (action === 'setTemplateAbbr')       return setTemplateAbbr_(data.id, data.abbr, _tplCaller_(data.token, data.ek, data.by));   // doi RIENG viet tat cua mau tin (tab Viet tat trong CRM)
     if (action === 'saveVietTat')           return saveVietTat_(data.snippet || data, _tplCaller_(data.token, data.ek, data.by));
     if (action === 'vietTatPropose')        return vietTatPropose_(data, _tplCaller_(data.token, data.ek, data.by));   // gửi đề xuất sửa/thêm mục chung → báo admin duyệt
@@ -10689,18 +10856,18 @@ function _pkDailyRows_() {
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {
+  // 2026-12-01: trong 1 request bao cao giu nguyen dong PancakeStats (bao cao chi doc). Han 5 s ben duoi ngan hon 1 lan tinh Ty le chot (~3,4 s/ky) nen Thuong doi / KPI doc lai ca sheet giua chung.
+  var rptM_ = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
+  if (rptM_ && rptM_['rows:pkstats']) return rptM_['rows:pkstats'];
   var now = Date.now();
-  // Dang chay bao cao (_RPT_MEMO_): giu den het lan chay. Nho 5 s ben duoi khong du khi 1 bao cao tinh nhieu ky (Thuong doi: thang + 5 tuan, moi ky vai giay => doc lai sheet).
-  var rm = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
-  if (rm && rm['rows:pkstats']) return rm['rows:pkstats'];
-  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rm) rm['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
+  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rptM_) rptM_['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
   var sh = getSheet_(SH_PK_STATS, PK_STATS_HEADERS);
   var rows = sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_STATS_HEADERS.length).getValues() : [];
   var hasMergedPk = false;
   for (var mgi = 0; mgi < rows.length; mgi++) { if (rows[mgi][13]) { hasMergedPk = true; break; } }
   if (hasMergedPk) { try { rows = _pkExpandMergedRows_(rows, _pkDailyRows_()); } catch (eMg) { /* loi rai -> giu nguyen dong goc nhu truoc (khong lam hong bao cao) */ } }
   _pkStatsRowsMemoCache_ = { time: now, rows: rows };
-  if (rm) rm['rows:pkstats'] = rows;
+  if (rptM_) rptM_['rows:pkstats'] = rows;
   return rows;
 }
 
@@ -11239,11 +11406,43 @@ function readSaleDirectory_() {
 // nhap 10 ngay thi ty le phai tinh tren dung 10 ngay do, khong phai ca thang).
 // Yeu cau Duyen 24/09/2026: "tỷ lệ chốt base sẽ chỉ tính trên những ngày có dữ liệu pancake...
 // tương tự với sale, tỷ lệ chốt của sale cũng chỉ tính những ngày sale có báo cáo pancake".
+var _pkTrIdx_ = null;
 function _pkTrackedDatesByPageAndSale_(from, to) {
   var datesByPage = {}, datesBySale = {};
   var v = _pkStatsRowsMemo_();
   if (!v.length) return { datesByPage: datesByPage, datesBySale: datesBySale };
   var mapPair = readPancakeMapCI_(), map = mapPair.map, mapCI = mapPair.mapCI;
+  // TOI UU 2026-12-01 (do xemThoiGianTyLeChot: moi ky ~1,1-1,7 s vi quet LAI toan bo dong PancakeStats + normOrderDate_ + tra map; Thuong doi tinh 6 ky): khi _identityMemoOn_ (chi trong
+  // _tbComputeRewards_) dung 1 lan danh sach (ngay, page, nguoi, [sale]) DA KHU TRUNG theo THU TU XUAT HIEN dau tien -> moi ky chi duyet danh sach rut gon; ket qua + thu tu khoa y het cach cu.
+  var useIdx = typeof _identityMemoOn_ !== 'undefined' && _identityMemoOn_;
+  if (useIdx) {
+    if (!_pkTrIdx_ || _pkTrIdx_.rows !== v) {
+      var seenT = {}, listT = [];
+      for (var q = 0; q < v.length; q++) {
+        var dq = normOrderDate_(v[q][0]), pq = String(v[q][1]), nq = String(v[q][3]), kq = dq + '|' + pq + '|' + nq;
+        if (seenT[kq]) continue; seenT[kq] = 1;
+        var rq = map[nq]; if (rq === undefined) rq = mapCI[_normTxt_(nq)];
+        var sq = String(rq || '').split('|').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
+        if (!sq.length) sq = [nq];
+        listT.push({ d: dq, p: pq, s: sq });
+      }
+      _pkTrIdx_ = { rows: v, list: listT };
+    }
+    var lt = _pkTrIdx_.list;
+    for (var j = 0; j < lt.length; j++) {
+      var e = lt[j];
+      if (from && e.d < from) continue;
+      if (to && e.d > to) continue;
+      if (!datesByPage[e.p]) datesByPage[e.p] = {};
+      datesByPage[e.p][e.d] = true;
+      for (var sj = 0; sj < e.s.length; sj++) {
+        var sNj = e.s[sj];
+        if (!datesBySale[sNj]) datesBySale[sNj] = {};
+        datesBySale[sNj][e.d] = true;
+      }
+    }
+    return { datesByPage: datesByPage, datesBySale: datesBySale };
+  }
   for (var i = 0; i < v.length; i++) {
     var d = normOrderDate_(v[i][0]);
     if (from && d < from) continue;
@@ -12258,8 +12457,12 @@ function posMetrics_(opts) {
   if (Array.isArray(opts.parts)) { want = {}; opts.parts.forEach(function(x) { want[x] = true; }); }
   var out = { ok: true, source: 'pos', from: from, to: to, total: null, bySale: [], byDay: [], resale: null, warnings: warnings };
   var rb = null, rg = null;
+  var _pt0 = Date.now();   // do rieng Bao cao B va G (chi ghi khi caller truyen opts.timing, vd orgOverview_) — khong doi ket qua
   if (want.revenue || want.resale) try { rb = buildSalesReportB_(f); } catch (e1) { warnings.push('Không đọc được doanh thu Pos: ' + e1.message); }
+  if (opts.timing) { opts.timing.posB = Date.now() - _pt0; if (rb && rb.perf) opts.timing.posBPerf = rb.perf; }
+  _pt0 = Date.now();
   if (want.failed) try { rg = buildFailedOrderReport_(f); } catch (e2) { warnings.push('Không đọc được đơn hủy/hoàn Pos: ' + e2.message); }
+  if (opts.timing) opts.timing.posG = Date.now() - _pt0;
   if (!rb && !rg) { out.ok = false; return out; }
 
   var bySale = {};
@@ -12380,6 +12583,7 @@ function buildTeamMetrics_(from, to, pos, timing) {
       q.pctCommit = (q.commit && q.commit > 0) ? Math.round(q.revenue / q.commit * 1000) / 10 : null;
     });
   } catch (e1) { warnings.push('Không đọc được KPI Sale: ' + e1.message); }
+  if (timing && k1 && k1.perf) timing.kpiSalePerf = k1.perf;
   _tk('kpiSale');
   try {
     var k2 = buildKpiReport_(from, to, []);
@@ -12393,6 +12597,7 @@ function buildTeamMetrics_(from, to, pos, timing) {
       // KHONG con lay doanh thu/so don tu Pancake khi Pos chua co (Duyen chot 2026-10-12: bao cao tinh tu Pos; Base chi check nguoc cho don GHEP/TACH, viec do nam trong buildSalesReportB_). Pancake chi cho chi so hoi thoai (tongTT/sdtMangVe/tyLeChot).
     });
   } catch (e2) { warnings.push('Không đọc được KPI Pancake: ' + e2.message); }
+  if (timing && k2 && k2.perf) timing.kpiPancakePerf = k2.perf;
   _tk('kpiPancake');
   if (pos && pos.total && pos.total.failedOrders !== null && pos.total.failedOrders !== undefined) {
     (pos.bySale || []).forEach(function(r) { if (!r.failedOrders) return; var p = P(r.name); if (p) p.failedOrders += _taNum_(r.failedOrders); });   // chi nguoi CO don huy/hoan, giong G (khong tao them nguoi chi co doanh thu)
@@ -12458,11 +12663,7 @@ function scoreTeam_(list) {
 }
 // Goi AI da nha cung cap, tra ve chuoi JSON (parse tai _taParseJson_). Gioi han token cao hon callAI_ (400) vi bang nhieu nguoi.
 function _taCallAI_(sys, userMsg) {
-  var providers = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',    model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' }
-  ];
+  var providers = _aiProviders_({ exclude: ['openrouter'] });   // bang nhieu nguoi can model manh: bo model free nho cua OpenRouter
   var errors = [], any = false;
   for (var i = 0; i < providers.length; i++) {
     var pv = providers[i]; if (!pv.key) continue; any = true;
@@ -12471,7 +12672,7 @@ function _taCallAI_(sys, userMsg) {
     if (r.ok && r.text) return { ok: true, text: r.text, provider: pv.name };
     errors.push(pv.name + ': ' + (r.error || 'tra loi rong'));
   }
-  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiCerebras / apiGemini).' };
+  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiOpenAI / apiGrok / apiGemini / apiAnthropic…).' };
 }
 function _taParseJson_(t) {
   var s = String(t || '').replace(/```json|```/gi, '').trim();
@@ -12807,6 +13008,89 @@ function orgOverviewWarm_(force) {
   try { _rptMemoRun_(function () { return orgOverview_({ from: from, to: today, refresh: '1' }); }); return 'warmed'; }
   finally { try { cache.remove('orgWarmRun'); } catch (e2) {} }
 }
+// ═══ BÁO CÁO B / F / G: CÙNG CƠ CHẾ "TRẢ NGAY SỐ GẦN NHẤT" (Duyên 30/11: "báo cáo B F G lỗi, quay tít") ═══
+// NGUYÊN NHÂN GỐC: F (saleKpiReport) KHÔNG có cache máy chủ nào nên lần nào cũng tính lại (đọc đơn nhiều tháng + KPI từng Sale); B và G (G gọi salesReportB kéo thêm 30 ngày Pos)
+// chỉ cache 120 s ⇒ mở sau 2 phút là chờ lâu, vượt 55 s của trình duyệt (G: 150 s) thì báo lỗi/quay mãi. Nay: mỗi lần tính xong lưu thêm bản "gần nhất" 6 giờ (L_<khoá>);
+// hết 120 s mà còn bản gần nhất → TRẢ NGAY (stale:true, staleAgeMin), trình duyệt tự gọi refresh=1 chạy nền (js/10 _srBgRefresh_); nhịp tim 5 phút làm nóng
+// MỖI LẦN 1 báo cáo (xoay vòng B → G → F, kỳ "Tháng này", bộ lọc mặc định) — tắt bằng Settings repWarm = 0.
+var REP_LAST_TTL_S_ = 21600;
+var REP_WARM_MIN_AGE_MS_ = 10 * 60 * 1000;
+function _repServe_(freshKey, refresh) {
+  if (refresh) return null;
+  var hit = _cacheGetBig_(freshKey);
+  if (hit) { try { var o = JSON.parse(hit); o.cached = true; return o; } catch (e1) {} }
+  var last = _cacheGetBig_('L_' + freshKey);
+  if (last) { try { var os = JSON.parse(last); os.cached = true; os.stale = true; os.staleAgeMin = os.generatedMs ? Math.max(0, Math.round((Date.now() - os.generatedMs) / 60000)) : null; return os; } catch (e2) {} }
+  return null;
+}
+function _repStore_(freshKey, obj, freshTtl) {
+  try { obj.generatedMs = Date.now(); var str = JSON.stringify(obj); _cachePutBig_(freshKey, str, freshTtl); _cachePutBig_('L_' + freshKey, str, REP_LAST_TTL_S_); } catch (e) {}
+}
+function _repLastAgeMs_(freshKey) {
+  var last = _cacheGetBig_('L_' + freshKey); if (!last) return null;
+  try { var o = JSON.parse(last); return o.generatedMs ? Date.now() - o.generatedMs : null; } catch (e) { return null; }
+}
+function _repSplit_(s) { return s ? String(s).split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : []; }
+function _reportBFilters_(pB) {
+  return { dateFrom: pB.dateFrom || '', dateTo: pB.dateTo || '',
+           sale: _repSplit_(pB.sale), nguon: _repSplit_(pB.nguon), marketer: _repSplit_(pB.marketer),
+           sanPham: pB.sanPham || '',
+           careStatus: _repSplit_(pB.careStatus), khStatus: _repSplit_(pB.khStatus),
+           zaloStatus: _repSplit_(pB.zaloStatus), nickZalo: pB.nickZalo || '',
+           withBaseProduct: true };   // Bao cao check nguoc Base can san pham + kenh cua tung don goc Base (Duyen 2026-11-09); co trong filters nen vao khoa cache luon
+}
+function _reportBKey_(fB) {
+  var snapB_ = _readPosSnapshots_();   // dau moc chot vao khoa cache: bam Chot/Chot lai la bang Theo Sale doi NGAY (khong doi het 120s cache cu)
+  return _reportCacheKey_('salesB6_' + Object.keys(snapB_).sort().map(function (k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);
+}
+function reportBCached_(fB, refresh) {
+  var cKeyB = _reportBKey_(fB), served = _repServe_(cKeyB, refresh);
+  if (served) return served;
+  var t0 = Date.now(), resB = buildSalesReportB_(fB), t1 = Date.now();
+  _repStore_(cKeyB, resB, 120);   // CacheService chi nhan <=100KB/gia tri nen luu theo cum (_cachePutBig_)
+  try { Logger.log('PERF salesReportB from=' + fB.dateFrom + ' to=' + fB.dateTo + ' buildMs=' + (t1 - t0) + ' totalMs=' + (Date.now() - t0) + ' orders=' + (resB.totalOrders || '')); } catch (eL) {}
+  return resB;
+}
+function _reportFFilters_(pF) {
+  return { dateFrom: pF.dateFrom || '', dateTo: pF.dateTo || '', dateField: pF.dateField || 'ngayTao',
+           sale: _repSplit_(pF.sale), kenh: _repSplit_(pF.kenh), sanPham: pF.sanPham || '', byCreator: false };
+}
+function _reportFKey_(fF) {
+  // F phu thuoc cau hinh KPI + phan loai doi => dau van tay vao khoa de doi cai dat la co hieu luc NGAY (khong doi het cache cu).
+  var raw = ''; try { raw = String(getSetting_('saleKpiConfig') || '') + '|' + String(getSetting_('saleChannels') || ''); } catch (e) {}
+  var h = 5381; for (var i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) | 0;
+  return _reportCacheKey_('kpiF1_x' + (h >>> 0) + '_', fF);
+}
+function reportFCached_(fF, refresh) {
+  var key = _reportFKey_(fF), served = _repServe_(key, refresh);
+  if (served) return served;
+  var t0 = Date.now(), res = buildSaleKpiReport_(fF);
+  _repStore_(key, res, 120);
+  try { Logger.log('PERF saleKpiReport from=' + fF.dateFrom + ' to=' + fF.dateTo + ' totalMs=' + (Date.now() - t0)); } catch (eL) {}
+  return res;
+}
+// Làm nóng 1 báo cáo mỗi lượt nhịp tim (xoay vòng B → G → F). Trả 'off' | 'fresh' | 'running' | 'B' | 'G' | 'F'.
+function reportsWarmTick_(force) {
+  try { if (String(getSetting_('repWarm') || '').trim() === '0') return 'off'; } catch (e0) {}
+  var today = _vnYmd_(new Date()), ym = today.substring(0, 7), from = ym + '-01', to = _tbMonthEnd_(ym);
+  var jobs = [
+    { name: 'B', key: function () { return _reportBKey_(_reportBFilters_({ dateFrom: from, dateTo: to })); }, run: function () { reportBCached_(_reportBFilters_({ dateFrom: from, dateTo: to }), true); } },
+    { name: 'G', key: function () { return _reportBKey_(_reportBFilters_({ dateFrom: from, dateTo: _tbYmdAdd_(to, 30) })); }, run: function () { reportBCached_(_reportBFilters_({ dateFrom: from, dateTo: _tbYmdAdd_(to, 30) }), true); } },
+    { name: 'F', key: function () { return _reportFKey_(_reportFFilters_({ dateFrom: from, dateTo: to })); }, run: function () { reportFCached_(_reportFFilters_({ dateFrom: from, dateTo: to }), true); } }
+  ];
+  var cache = CacheService.getScriptCache();
+  if (cache.get('repWarmRun')) return 'running';
+  var start = Number(cache.get('repWarmIdx') || 0) % jobs.length, pick = -1;
+  for (var n = 0; n < jobs.length; n++) {
+    var j = (start + n) % jobs.length, age = _repLastAgeMs_(jobs[j].key());
+    if (force || age === null || age >= REP_WARM_MIN_AGE_MS_) { pick = j; break; }
+  }
+  if (pick < 0) return 'fresh';
+  cache.put('repWarmRun', '1', 300);
+  try { jobs[pick].run(); cache.put('repWarmIdx', String((pick + 1) % jobs.length), 21600); return jobs[pick].name; }
+  finally { try { cache.remove('repWarmRun'); } catch (e2) {} }
+}
+function reportsWarmNow() { var r = reportsWarmTick_(true); Logger.log('reportsWarm: ' + r); return r; }
 // Chạy tay trong Apps Script Editor để làm nóng ngay (và xem kết quả trong Execution log).
 function orgOverviewWarmNow() { var r = orgOverviewWarm_(true); Logger.log('orgOverviewWarm: ' + r); return r; }
 function orgOverview_(p) {
@@ -12821,7 +13105,7 @@ function orgOverview_(p) {
   // Chi so Pos (don huy/hoan + don theo ngay tung nguoi) lay qua posMetrics_ DUNG CHUNG (P0d) — 1 lan doc Pos thay vi tu goi B/G rieng. Doanh thu/so don/KPI van tu KPI Sale (Base), KHONG doi.
   var dailySkipped = days > 93, daily = {}, posWarn = [];
   var pos = null, tmOrg = {}, _tO0 = Date.now();   // tmOrg = ms tung buoc (tra ve o `timing`, ghi Logger) — de tim buoc gay 524 (Cloudflare cho Apps Script >100 s)
-  try { pos = posMetrics_({ from: from, to: to, parts: dailySkipped ? ['failed'] : ['revenue', 'failed'], withDaily: !dailySkipped, keepRawB: true }); } catch (eP) { posWarn.push('Không đọc được chỉ số Pos: ' + eP.message); }
+  try { pos = posMetrics_({ from: from, to: to, parts: dailySkipped ? ['failed'] : ['revenue', 'failed'], withDaily: !dailySkipped, keepRawB: true, timing: tmOrg }); } catch (eP) { posWarn.push('Không đọc được chỉ số Pos: ' + eP.message); }
   tmOrg.posMetrics = Date.now() - _tO0;
   if (pos) posWarn = posWarn.concat(pos.warnings || []);
   var m = buildTeamMetrics_(from, to, pos && pos.ok ? pos : null, tmOrg), sc = scoreTeam_(m.list), warnings = m.warnings.concat(posWarn);
@@ -12889,16 +13173,218 @@ function orgOverview_(p) {
   _orgOvStore_(from, to, out);   // bản mới 5 phút + bản gần nhất 6 giờ (trả ngay khi hết hạn 5 phút)
   return jsonOut_(out);
 }
-// Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan thang nay, bo qua cache. Gui dong log cho nguoi sua.
-// Chay tay trong Apps Script Editor: do thoi gian tung buoc Bao cao L/E (storeCaseReport) cho thang nay, doc dong log "storeCase timing". Gui dong do cho Claude de toi uu dung cho cham.
-function xemThoiGianStoreCase() {
-  var today = _vnYmd_(new Date()), f = { dateFrom: today.substring(0, 8) + '01', dateTo: today };
-  function run_(o) { return _rptMemoRun_(function () { return buildStoreCaseReport_(Object.assign(o, f)); }); }   // moi lan = 1 request web rieng
-  var full = run_({ fresh: true, acctFresh: true });
-  var cached = run_({ fresh: true });
-  var lite = run_({ fresh: true, noAcct: true });
-  Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
-  return { full: full.timing, cached: cached.timing, lite: lite.timing };
+// Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan, bo qua cache. Gui dong log cho nguoi sua.
+function _orgTimeRun_(from, to) {
+  var r = JSON.parse(orgOverview_({ from: from, to: to, refresh: '1' }).getContent());
+  Logger.log('orgOverview ' + from + '..' + to + ' ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
+  return r.timing || null;
+}
+// Chay tay: KIEM TRA nhip tim lam nong cache co hoat dong khong (trigger co duoc cai? cache cac bao cao nang co dang co?). Doc-chi, khong tinh gi nang, khong ghi gi.
+// Gui dong log 'nhipTim ...' cho Claude. Neu thieu trigger sbNhipTimTick_ -> chay installSbHeartbeatTrigger_().
+function kiemTraNhipTim() {
+  var out = { trigger: [], orgWarmSetting: '', cache: {} };
+  try { out.trigger = ScriptApp.getProjectTriggers().map(function(t) { return t.getHandlerFunction() + '/' + t.getEventType(); }); } catch (e1) { out.trigger = ['loi:' + e1]; }
+  out.coNhipTim = out.trigger.some(function(x) { return x.indexOf('sbNhipTimTick_') === 0; });
+  try { out.orgWarmSetting = String(getSetting_('orgWarm') || ''); } catch (e2) {}
+  var today = _vnYmd_(new Date()), from = today.substring(0, 8) + '01', ym = today.substring(0, 7);
+  function has(k) { try { var v = _cacheGetBig_(k); return v ? v.length : 0; } catch (e) { return -1; } }
+  out.cache.donChiTiet_v4 = has('donChiTiet_v4');
+  out.cache.acct_split_v3 = has('acct_split_v3');
+  var ov = _orgOvKeys_(from, today), last = 0, ageS = null;
+  try { var lv = _cacheGetBig_(ov.last); if (lv) { last = lv.length; var o = JSON.parse(lv); if (o.generatedMs) ageS = Math.round((Date.now() - o.generatedMs) / 1000); } } catch (e3) {}
+  out.cache.orgOverviewLast = last; out.orgOverviewTuoiGiay = ageS;
+  var startYm = '2026-09'; try { startYm = readSaleKpiConfig_().trackingStartMonth || startYm; } catch (e4) {}
+  out.cache.doanhThuThang = {};
+  _ymMonthsBetween_(startYm, ym).forEach(function(m) { out.cache.doanhThuThang[m] = has('saleMonthlyRevMo_v1_' + m); });
+  Logger.log('nhipTim ' + JSON.stringify(out));
+  return out;
+}
+function xemThoiGianOrgOverview() {   // THANG NAY (tu dau thang den hom nay)
+  var today = _vnYmd_(new Date());
+  return _orgTimeRun_(today.substring(0, 8) + '01', today);
+}
+function xemThoiGianOrgOverviewThangTruoc() {   // CA THANG TRUOC — dung ky gay loi 524 (vd 01-29/11); dau thang moi 'thang nay' chi co 1 ngay nen khong tai hien duoc
+  var t = _vnYmd_(new Date()), y = Number(t.substring(0, 4)), m = Number(t.substring(5, 7));
+  var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  var last = new Date(Date.UTC(py, pm, 0)).getUTCDate(), mm = ('0' + pm).slice(-2);
+  return _orgTimeRun_(py + '-' + mm + '-01', py + '-' + mm + '-' + last);
+}
+// Chay tay trong Apps Script Editor (Duyen 2026-12-01: "don chia quay voi Sale khong thay doanh thu o CRM / Excel doi soat"): DO THEO TUNG SDT xem don Pos nam o dau, la don quay hay khong
+// (saleRatio 0.3), khach co trong trang tinh "Khach Sale qua cua hang" (Bao cao L) khong, phan chia 30% da duoc tinh cho ai / bi bo qua vi sao (trung the, hoan, Ko den, thieu ten Sale...).
+// Doi mang SDT_ hoac truyen vao: xemDonChiaQuayTheoSdt(['0986908365', ...], '2026-10-01'). KHONG ghi gi vao sheet (chi doc + Logger.log).
+function traDonChiaQuayTheoSdt_(phones, dateFrom, dateTo) {
+  var want = {}, list = [];
+  (phones || []).forEach(function(p) { var n = normPhone_(p); if (n && !want[n]) { want[n] = true; list.push(n); } });
+  var out = { dateFrom: dateFrom, dateTo: dateTo, phones: list, byPhone: {} };
+  list.forEach(function(n) { out.byPhone[n] = { pos: [], store: [], ketLuan: [] }; });
+  // 1) Don Pos trong Bao cao B (da qua ghep Base / file ke toan / quay 30-70)
+  var b = _rptMemoRun_(function() { return buildSalesReportB_({ dateFrom: dateFrom, dateTo: dateTo, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: false }); });
+  (b.orders || []).forEach(function(o) {
+    var n = normPhone_(o.soDienThoai);
+    if (!want[n]) return;
+    out.byPhone[n].pos.push({ ngay: o.ngayTaoDon, nguon: o.nguonDon, theSale: o.theSale, trangThai: o.trangThai, giaTriSauGiam: o.giaTriSauGiam, saleRatio: o.saleRatio || 1,
+      dieuChinh: o.dieuChinh || '', saleShares: o.saleShares || '', ghiChu: String(o.ghiChu || '').substring(0, 80), posRow: o.posRow });
+  });
+  // 2) Bao cao L (khach qua cua hang) — khong doi chieu ke toan cho nhanh
+  var l = _rptMemoRun_(function() { return buildStoreCaseReport_({ dateFrom: dateFrom, dateTo: dateTo, fresh: true, noAcct: true }); });
+  out.storeErr = (l && (l.error || (l.ok === false ? 'ok=false' : ''))) || '';
+  ((l && l.rows) || []).forEach(function(r) {
+    (r.phones && r.phones.length ? r.phones : [normPhone_(r.phone)]).forEach(function(n) {
+    if (!want[n]) return;
+    out.byPhone[n].store.push({ dong: r.row, ngayQuaCH: (r.visitDates || []).join(';'), kenh: r.kenh, saleGhi: r.saleRaw, saleKhop: (r.sales || []).map(function(x) { return x.name; }).join(','), flags: (r.flags || []).join(' | '), koDen: !!r.koDen,
+      orders: (r.orders || []).map(function(o) { return { ngay: o.ngay, nguon: o.nguonDon, giaTri: o.giaTri, status: o.status, note: o.note, credits: (o.credits || []).map(function(c) { return c.sale + ':' + c.amount + (c.dup ? '(trung the)' : '') + (c.lap ? '(da tinh o dong ' + c.lap + ')' : ''); }).join(', ') }; }) });
+    });
+  });
+  // 3) Ket luan tung SDT (de doc nhanh)
+  list.forEach(function(n) {
+    var d = out.byPhone[n], k = d.ketLuan;
+    if (!d.pos.length) k.push('KHONG co don Pos nao trong khoang ngay (kiem tra SDT / ngay tao don / don bi an hoac hoan).');
+    d.pos.forEach(function(o) { k.push('Pos ' + o.ngay + ' | nguon=' + o.nguon + ' | the=' + (o.theSale || '(trong)') + ' | ' + o.giaTriSauGiam + 'd | saleRatio=' + o.saleRatio + (o.saleRatio === 1 ? '' : ' (don quay 30/70)')); });
+    if (!d.store.length) k.push('KHONG co dong nao trong trang tinh "Khach Sale qua cua hang" khop SDT nay trong khoang ngay -> phan 30% KHONG duoc cong cho Sale nao o Bao cao L/B.');
+    d.store.forEach(function(r) {
+      if (r.koDen) k.push('Dong ' + r.dong + ': ghi "Ko den" -> BO QUA, khong tinh doanh thu.');
+      if (!r.saleKhop) k.push('Dong ' + r.dong + ': ten Sale tren trang tinh KHONG khop ten nao (' + (r.saleGhi || 'trong') + ') -> chua tinh cho ai.');
+      if (!r.orders.length && !r.koDen) k.push('Dong ' + r.dong + ': khong ghep duoc don Pos (sai SDT / lech ngay > 1 ngay so voi ngay qua CH ' + r.ngayQuaCH + ').');
+      r.orders.forEach(function(o) { k.push('Dong ' + r.dong + ' -> don Pos ' + o.ngay + ' [' + o.status + ']: ' + (o.credits || 'khong chia cho ai') + ' | ' + o.note); });
+    });
+  });
+  return out;
+}
+// ── DO "VI SAO DON KHONG VAO DOANH THU SALE O BAO CAO B" THEO SDT (Duyen 2026-12-01: 4 khach 0393797463, 0379629689, 0964464138, 0947561909 — Base khong That bai ma B/CRM 0d) ──
+// CHI DOC (khong ghi sheet). Moi SDT di qua DUNG thu tu cac buoc loai/doi tien cua buildSalesReportB_ de chi ra don ROI O BUOC NAO:
+//  (1) dong Pos trong sheet "du lieu don" (cot trang thai, ngay, tien doc duoc, the sale, ghi chu/ma bo dem)  (2) don co nam trong KET QUA B that khong (tien, sale duoc chia)
+//  (3) don goc Base theo SDT + theo ma bo dem trong ghi chu (trang thai Base, tien, sale ban)  (4) file ke toan / bang chia CRM khop ma don (tong ke toan, co ghi 0 khong)
+//  (5) bi AN theo cai dat admin (hiddenSales/hiddenChannels)  (6) don quay (30/70).
+function traViSaoDonKhongVaoB_(phones, dateFrom, dateTo) {
+  var want = {}, list = [];
+  (phones || []).forEach(function(p) { var n = normPhone_(p); if (n && !want[n]) { want[n] = true; list.push(n); } });
+  var out = { dateFrom: dateFrom, dateTo: dateTo, phones: list, byPhone: {} };
+  list.forEach(function(n) { out.byPhone[n] = { posRows: [], inB: [], baseByPhone: [], baseByCode: [], acct: [], ketLuan: [] }; });
+  // (1) dong Pos tho (khong qua bo loc nao)
+  var posAll = readDonChiTiet_(), hiddenB = null, ovrErr = '';
+  try { hiddenB = _donHiddenChecker_(); } catch (eH) { ovrErr = String(eH && eH.message || eH); }
+  var wantedCodes = {}, anyCode = false;
+  // BUOC 0: sheet Pos co cap nhat toi ngay nao? (don Base 30/11 ma Pos moi nhat < 30/11 => dong bo cham, chua co don de tinh)
+  var newT = -1, newDay = '', newRow = 0;
+  posAll.forEach(function(r) { var d0 = parseVNDate_(r.ngayTaoDon), tt = d0 && d0.getTime ? d0.getTime() : null; if (tt !== null && tt > newT) { newT = tt; newDay = r.ngayTaoDon; newRow = r.posRow; } });
+  out.posInfo = { soDong: posAll.length, ngayMoiNhat: newDay || (posAll.length ? String(posAll[posAll.length - 1].ngayTaoDon) : ''), dongMoiNhat: newRow || (posAll.length ? posAll[posAll.length - 1].posRow : 0) };
+  posAll.forEach(function(r) {
+    var n = normPhone_(r.soDienThoai); if (!want[n]) return;
+    var codes = _splitBhCodes_(_extractCounterCodes_(r.ghiChu)), dt = parseVNDate_(r.ngayTaoDon);
+    var o = { dong: r.posRow, ngay: r.ngayTaoDon, trongKy: dateInRange_(dt, dateFrom, dateTo), trangThaiPos: r.trangThai || '', biLoaiTrangThaiPos: _donHasExcludedStatus_(r.trangThai), nguon: r.nguonDon || '', the: r.theSale || '',
+      tienDocDuoc: Number(r.giaTriSauGiam) || 0, cod: Number(r.cod) || 0, giaNiemYet: Number(r.giaNiemYet) || 0, ghiChu: String(r.ghiChu || '').substring(0, 100), maBoDemCotR: r.maBoDem || '', maTrongGhiChu: codes.normal, maBH: codes.bh,
+      saleBiAn: false, kenhBiAn: false, quayRatio: 1 };
+    var sn = _donSaleNamesFromThe_(r.theSale).filter(function(x) { return x && x !== '(chưa gán sale)'; });
+    if (hiddenB) { try { o.saleBiAn = !!(sn.length && sn.every(hiddenB.saleHidden)); o.kenhBiAn = !!hiddenB.channelHidden(r.nguonDon); } catch (eH2) {} }
+    o.quayRatio = _quaySaleRatio_(r.nguonDon, r.ghiChu, sn.length > 0);
+    out.byPhone[n].posRows.push(o);
+    codes.normal.forEach(function(c) { wantedCodes[c] = true; anyCode = true; });
+  });
+  // (2) KET QUA THAT cua Bao cao B (khong loc) — don co o day thi tien/sale la so sale nhin thay
+  var b = _rptMemoRun_(function() { return buildSalesReportB_({ dateFrom: dateFrom, dateTo: dateTo, sale: [], nguon: [], marketer: [], sanPham: '', careStatus: [], khStatus: [], zaloStatus: [], nickZalo: '', withBaseProduct: false }); });
+  (b.orders || []).forEach(function(o) {
+    var n = normPhone_(o.soDienThoai); if (!want[n]) return;
+    out.byPhone[n].inB.push({ ngay: o.ngayTaoDon, giaTriTinh: o.giaTriSauGiam, giaTriPos: o.giaTriPos === undefined ? null : o.giaTriPos, the: o.theSale, saleRatio: o.saleRatio || 1, dieuChinh: o.dieuChinh || '', acctStatus: o.acctStatus || '',
+      chiaCho: (o.ghepShares || []).map(function(s) { return s.name + ':' + Math.round((s.frac || 0) * 1000) / 10 + '%'; }).join(', '), ghepBase: (o.ghepBase || []).map(function(g) { return g.ma + '[' + g.trangThai + ']=' + g.giaTri + (g.tinh ? '' : '(LOAI)'); }).join('; ') });
+  });
+  // (3) don goc tren Base: theo SDT (DT TONG cot D) va theo ma bo dem ghi o ghi chu Pos
+  var dt = []; try { dt = readDTTong_(true, true); } catch (eD) { out.baseErr = String(eD && eD.message || eD); }
+  dt.forEach(function(r) {
+    if (!want[r.soDienThoai]) return;
+    out.byPhone[r.soDienThoai].baseByPhone.push({ ngay: r.ngayTao, trangThai: String(r.trangThai || ''), biLoai: _isExcludedOrderStatus_(r.trangThai), saleBan: String(r.saleBan || ''), giaTriDon: r.giaTriDon, kenh: r.kenhBan, ma: String(r.maBoDem || r.id || ''), phanLoai: String(r.phanLoai || '') });
+  });
+  // BUOC 0b: don Base cua SDT nay co ma bo dem X -> tim dong Pos co X trong ghi chu/ma bo dem (DU SDT KHAC hoac trong) de biet don Pos co ton tai nhung ghi SDT khac khong
+  var noYr = function(c) { return String(c || '').toUpperCase().replace(/\s+/g, '').replace(/\/\d{2,4}$/, ''); };
+  list.forEach(function(n) {
+    out.byPhone[n].posByCode = [];
+    var codes = {}; out.byPhone[n].baseByPhone.forEach(function(b) { var c = noYr(b.ma); if (c) codes[c] = b.ma; });
+    if (!Object.keys(codes).length) return;
+    posAll.forEach(function(r) {
+      var cs = _extractCounterCodes_(r.ghiChu).map(noYr); cs.push(noYr(r.maBoDem));
+      cs.forEach(function(c) { if (codes[c]) { out.byPhone[n].posByCode.push({ ma: codes[c], dong: r.posRow, sdtPos: r.soDienThoai || '(trong)', ngay: r.ngayTaoDon, the: r.theSale || '', tien: Number(r.giaTriSauGiam) || 0, trangThai: r.trangThai || '', khach: r.khachHang || '' }); } });
+    });
+  });
+  var idx = null;
+  if (anyCode) { try { idx = _readBaseRowsByCounterCodes_(wantedCodes, false); } catch (eI) { out.baseCodeErr = String(eI && eI.message || eI); } }
+  list.forEach(function(n) {
+    var seen = {};
+    out.byPhone[n].posRows.forEach(function(o) {
+      o.maTrongGhiChu.forEach(function(c) {
+        if (seen[c] || !idx) return; seen[c] = 1;
+        var rows = _pickBaseRowsForCode_(c, idx);
+        if (!rows || !rows.length) { out.byPhone[n].baseByCode.push({ ma: c, ketQua: 'KHONG THAY don Base khop ma nay (hoac ma mo ho nhieu nam)' }); return; }
+        rows.forEach(function(br) { out.byPhone[n].baseByCode.push({ ma: c, dongBase: br.rowIndex, maBase: br.code, ngay: br.ngayTao, trangThai: String(br.trangThai || ''), biLoai: _isExcludedOrderStatus_(br.trangThai), saleBan: String(br.saleBan || ''), giaTriDon: Number(br.giaTriDon) || 0, sdtBase: br.soDienThoai || '' }); });
+      });
+    });
+  });
+  // (4) file ke toan / bang chia CRM
+  var acctInfo = null; try { acctInfo = _loadAcctSplit_(); } catch (eA) { out.acctErr = String(eA && eA.message || eA); }
+  if (acctInfo) {
+    list.forEach(function(n) {
+      out.byPhone[n].posRows.forEach(function(o) {
+        var cds = _extractCounterCodes_(o.ghiChu); if (!cds.length) return;
+        var am = null; try { am = (acctInfo.exCount ? _acctMatchExtra_(acctInfo, _acctRowCodes_(o.ghiChu)) : null) || _acctMatchCodes_(acctInfo, cds); } catch (eM) {}
+        if (!am) return;
+        var calc = _acctSharesOf_(am.rows);
+        out.byPhone[n].acct.push({ ma: am.code, nguon: am.extra ? 'BANG CHIA CRM' : 'FILE KE TOAN', tongKeToan: calc.total, chiaCho: calc.shares.map(function(s) { return s.name + ':' + Math.round((s.frac || 0) * 1000) / 10 + '%'; }).join(', '), daXacNhan: am.rows.every(function(rw) { return rw.confirmed; }), tienPos: o.tienDocDuoc, ghi0: calc.total === 0 });
+      });
+    });
+  }
+  // (5) ket luan de doc
+  list.forEach(function(n) {
+    var d = out.byPhone[n], k = d.ketLuan, inB = d.inB.length > 0;
+    if (!d.posRows.length) k.push('KHONG co dong nao trong sheet "du lieu don" (Pos) voi SDT nay -> bao cao B khong the tinh vi khong co don Pos (kiem tra SDT go sai / don chua dong bo ve sheet).');
+    d.posRows.forEach(function(o) {
+      var why = [];
+      if (!o.trongKy) why.push('[BUOC 1] ngay tao don ' + o.ngay + ' NGOAI khoang ' + dateFrom + '..' + dateTo);
+      if (o.biLoaiTrangThaiPos) why.push('[BUOC 1] trang thai Pos "' + o.trangThaiPos + '" nam trong danh sach LOAI (Huy/Hoan/Da hoan/Dang hoan)');
+      if (o.saleBiAn) why.push('[BUOC 5] tat ca sale tren the bi AN theo cai dat admin (hiddenSales)');
+      if (o.kenhBiAn) why.push('[BUOC 5] kenh/nguon bi AN theo cai dat admin (hiddenChannels)');
+      if (!o.the) why.push('[BUOC 4] the sale TRONG -> don vao "(chua gan sale)", khong ai nhan doanh thu');
+      if (o.tienDocDuoc === 0) why.push('[BUOC 1] TIEN doc tu cot "Gia tri sau giam" cua Pos = 0 (kiem tra o tien tren sheet: de trong/chuoi chu/so am)');
+      if (o.quayRatio !== 1) why.push('[BUOC 6] nguon cua hang -> sale chi nhan ' + o.quayRatio * 100 + '% (phan con lai la cua quay)');
+      k.push('Pos dong ' + o.dong + ' ' + o.ngay + ' | nguon=' + o.nguon + ' | the=' + (o.the || '(trong)') + ' | tien=' + o.tienDocDuoc + ' | TT Pos=' + (o.trangThaiPos || '(trong)') + ' | ghi chu=' + (o.ghiChu || '(trong)') + (why.length ? '\n    => ' + why.join('; ') : ''));
+    });
+    if (!d.posRows.length) {
+      k.push('SHEET POS: ' + out.posInfo.soDong + ' dong, don MOI NHAT ' + out.posInfo.ngayMoiNhat + ' (dong ' + out.posInfo.dongMoiNhat + ').');
+      (d.posByCode || []).forEach(function(r) { k.push('POS CO MA ' + r.ma + ' NHUNG SDT KHAC: dong ' + r.dong + ' | SDT Pos=' + r.sdtPos + ' | ' + r.ngay + ' | khach=' + r.khach + ' | the=' + r.the + ' | tien=' + r.tien + ' | TT=' + r.trangThai); });
+    }
+    if (d.posRows.length && !inB) k.push('=> KHONG co don nao cua SDT nay trong ket qua B (bi loai o 1 trong cac buoc tren, hoac bi loai vi don goc Base That bai / ghep Base).');
+    d.inB.forEach(function(o) { k.push('TRONG B: ' + o.ngay + ' tinh=' + o.giaTriTinh + ' (Pos=' + o.giaTriPos + ') | the=' + o.the + (o.chiaCho ? ' | chia: ' + o.chiaCho : '') + (o.ghepBase ? ' | Base: ' + o.ghepBase : '') + (o.dieuChinh ? ' | ' + o.dieuChinh : '') + (o.saleRatio !== 1 ? ' | saleRatio=' + o.saleRatio : '')); });
+    d.baseByPhone.forEach(function(r) { k.push('BASE theo SDT: ' + r.ngay + ' | ' + r.trangThai + (r.biLoai ? ' (LOAI)' : '') + ' | ' + r.giaTriDon + 'd | sale=' + (r.saleBan || '(trong)') + ' | ' + r.kenh + ' | ma=' + r.ma); });
+    d.baseByCode.forEach(function(r) { k.push('BASE theo ma ' + r.ma + ': ' + (r.ketQua || (r.ngay + ' | ' + r.trangThai + (r.biLoai ? ' (LOAI)' : '') + ' | ' + r.giaTriDon + 'd | sale=' + (r.saleBan || '(trong)') + ' | sdtBase=' + r.sdtBase))); });
+    // TOM TAT (in dau tien): don roi o BUOC nao, theo thu tu code chay: 1 Pos(trang thai/ngay/tien) > 2 don goc Base That bai > 3 ghep Base 0d > 4 ke toan/CRM ghi 0 hoac the sale trong > 5 bi an > 6 quay 30%.
+    var tom = [];
+    d.posRows.forEach(function(o) {
+      if (!o.trongKy) tom.push('BUOC 1: ngay tao don ngoai khoang');
+      if (o.biLoaiTrangThaiPos) tom.push('BUOC 1: trang thai Pos "' + o.trangThaiPos + '" bi loai');
+      if (o.tienDocDuoc === 0) tom.push('BUOC 1: tien Pos doc ra = 0');
+      if (o.saleBiAn || o.kenhBiAn) tom.push('BUOC 5: sale/kenh bi AN');
+      if (!o.the) tom.push('BUOC 4: the sale trong -> (chua gan sale)');
+      if (o.quayRatio !== 1) tom.push('BUOC 6: nguon quay -> sale chi nhan ' + o.quayRatio * 100 + '%');
+    });
+    if (d.baseByCode.length && d.baseByCode.every(function(r) { return r.biLoai; })) tom.push('BUOC 2: MOI don Base khop ma ghi chu deu "That bai" -> don Pos bi loai (nghi khop nham ma)');
+    else if (d.baseByCode.some(function(r) { return r.biLoai; })) tom.push('BUOC 2: co don Base khop ma bi "That bai" (xem chi tiet)');
+    if (d.baseByCode.some(function(r) { return !r.biLoai && r.giaTriDon === 0; })) tom.push('BUOC 3: don Base khop ma co tien 0d -> ghep Base ra 0');
+    if (d.acct.some(function(r) { return r.ghi0; })) tom.push('BUOC 4: ' + d.acct.filter(function(r) { return r.ghi0; })[0].nguon + ' GHI TONG 0 -> don bi bo');
+    if (!d.posRows.length) {
+      if ((d.posByCode || []).length) tom.push('BUOC 0b: Pos CO don mang ma Base nhung ghi SDT KHAC (' + d.posByCode.map(function(r) { return r.sdtPos + ' dong ' + r.dong + ' tien ' + r.tien; }).join('; ') + ') -> sua SDT tren Pos');
+      else tom.push('BUOC 0: KHONG co dong Pos nao (theo SDT lan theo ma Base). Sheet Pos moi nhat toi ' + out.posInfo.ngayMoiNhat + (d.baseByPhone.length ? '; Base co don ' + d.baseByPhone.map(function(b) { return b.ngay + ' ' + b.trangThai; }).join(', ') + ' => don CHUA co tren Pos (chua len don / dong bo cham)' : ''));
+    }
+    if (inB) tom.push('DON CO TRONG B: ' + d.inB.map(function(o) { return o.giaTriTinh + 'd chia ' + (o.chiaCho || o.the); }).join(' ; '));
+    else if (d.posRows.length && !tom.length) tom.push('KHONG thay buoc nao ro rang loai don nhung don khong co trong B (xem chi tiet)');
+    d.tomTat = tom;
+    d.acct.forEach(function(r) { k.push('KE TOAN/CRM [' + r.nguon + '] ma ' + r.ma + ': tong=' + r.tongKeToan + (r.ghi0 ? ' (GHI 0 -> don bi bo)' : '') + ' | chia: ' + r.chiaCho + ' | daXacNhan=' + r.daXacNhan + ' | tien Pos=' + r.tienPos); });
+  });
+  return out;
+}
+function xemDonChiaQuayTheoSdt(phones, dateFrom) {
+  var SDT_ = ['986908365', '386841236', '396116789', '972269139', '392200158'];   // gui 2026-12-01 (thieu so 0 dau — normPhone_ tu xu ly)
+  var today = _vnYmd_(new Date());
+  var r = traDonChiaQuayTheoSdt_(phones && phones.length ? phones : SDT_, dateFrom || (today.substring(0, 5) + '10-01'), today);
+  r.phones.forEach(function(n) { Logger.log('SDT ' + n + ':\n  ' + r.byPhone[n].ketLuan.join('\n  ')); });
+  if (r.storeErr) Logger.log('LOI Bao cao L: ' + r.storeErr);
+  return r;
 }
 // Chay tay trong Apps Script Editor: do tung buoc cua Bao cao B (thang nay, khong loc, giong man Bao cao B - Pos). Moc TICH LUY (ms).
 function xemThoiGianBaoCaoB() {
@@ -12927,14 +13413,6 @@ function xemThoiGianBaoCaoBLoc() {
   Logger.log('salesReportB CO LOC sale=' + saleNames.length + ' orders=' + r2.totalOrders + ' bytes=' + js.length + ' buildMs=' + (tBuilt - t1) + ' stringifyMs=' + (tStr - tBuilt) + ' cachePutMs=' + (tPut - tStr) + ' cacheGetMs=' + (tGet - tPut) + ' parseMs=' + (tParse - tGet) + ' perf=' + JSON.stringify(r2.perf || null));
   return r2.perf || null;
 }
-// Chay tay RIENG (1 lan/ execution): KPI Sale (man F) thang nay, khong loc, giong man that. Moc TICH LUY ms.
-function xemThoiGianKpiSale() {
-  var today = _vnYmd_(new Date()), t0 = Date.now();
-  var r = buildSaleKpiReport_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false });
-  var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
-  Logger.log('saleKpiReport rows=' + (r.rows || []).length + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
-  return r.perf || null;
-}
 // Chay tay trong Apps Script Editor: do tung doan cua bao cao KPI Pancake (thang nay, tat ca Sale). Moi so la ms RIENG cua doan do. Gui dong log cho nguoi sua.
 function xemThoiGianKpiPancake() {
   var today = _vnYmd_(new Date()), t0 = Date.now();
@@ -12943,20 +13421,134 @@ function xemThoiGianKpiPancake() {
   Logger.log('kpiPancake ' + r.from + '..' + r.to + ' page=' + r.byPage.length + ' sale=' + r.bySale.length + ' bytes=' + bytes + ' wallMs=' + wall + ' perf(ms tung doan)=' + JSON.stringify(r.perf));
   return r.perf;
 }
+// Chay tay RIENG (1 lan/ execution): KPI Sale (man F) thang nay, khong loc, giong man that. Moc TICH LUY ms.
+function xemThoiGianKpiSale() {
+  var today = _vnYmd_(new Date()), t0 = Date.now();
+  var r = _rptMemoRun_(function () { return buildSaleKpiReport_({ dateFrom: today.substring(0, 8) + '01', dateTo: today, dateField: 'ngayTao', sale: [], kenh: [], sanPham: '', byCreator: false }); });   // do dung nhu duong web (co nho tam)
+  var bytes = 0; try { bytes = JSON.stringify(r).length; } catch (e) {}
+  Logger.log('saleKpiReport rows=' + (r.rows || []).length + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(r.perf || null));
+  return r.perf || null;
+}
+// Chay tay trong Apps Script Editor (chon ten ham -> Run -> xem Execution log): do ms tung buoc cua Tong quan thang nay, bo qua cache. Gui dong log cho nguoi sua.
+// Chay tay trong Apps Script Editor: do thoi gian tung buoc Bao cao L/E (storeCaseReport) cho thang nay, doc dong log "storeCase timing". Gui dong do cho Claude de toi uu dung cho cham.
+function xemThoiGianStoreCase() {
+  var today = _vnYmd_(new Date()), f = { dateFrom: today.substring(0, 8) + '01', dateTo: today };
+  function run_(o) { return _rptMemoRun_(function () { return buildStoreCaseReport_(Object.assign(o, f)); }); }   // moi lan = 1 request web rieng
+  var full = run_({ fresh: true, acctFresh: true });
+  var cached = run_({ fresh: true });
+  var lite = run_({ fresh: true, noAcct: true });
+  Logger.log('storeCase timing(ms) L-day-du-fresh=' + JSON.stringify(full.timing) + ' | L-co-cache-KT=' + JSON.stringify(cached.timing) + ' | E-noAcct=' + JSON.stringify(lite.timing));
+  return { full: full.timing, cached: cached.timing, lite: lite.timing };
+}
 // Chay tay RIENG: Thuong doi Sale (teamBonusReport) thang nay, KHONG cache (nocache) — do tung buoc tinh thuong. Moc TICH LUY ms.
 function xemThoiGianTeamBonus() {
   var month = _vnYmd_(new Date()).substring(0, 7), t0 = Date.now();
-  var out = _tbComputeRewards_(month, teamBonusCfg_());
+  var out = _rptMemoRun_(function () { return _tbComputeRewards_(month, teamBonusCfg_()); });   // do dung nhu duong web (co nho tam)
   var bytes = 0; try { bytes = JSON.stringify(out).length; } catch (e) {}
   Logger.log('teamBonus month=' + month + ' bytes=' + bytes + ' wallMs=' + (Date.now() - t0) + ' perf(ms tich luy)=' + JSON.stringify(out.perf || null));
   return out.perf || null;
 }
-function xemThoiGianOrgOverview() {
-  var today = _vnYmd_(new Date());
-  var r = JSON.parse(_rptMemoRun_(function () { return orgOverview_({ from: today.substring(0, 8) + '01', to: today, refresh: '1' }); }).getContent());
-  Logger.log('orgOverview ok=' + r.ok + ' people=' + (r.people ? r.people.length : '-') + ' timing(ms)=' + JSON.stringify(r.timing || null));
-  return r.timing || null;
+// Chay tay RIENG: do CHI TIET 1 lan tinh Ty le chot cua Thuong doi (thang nay) — lap lai tung buoc cua _srCloseRateSectionsFromBase_ voi dong ho rieng; lan 1 + lan 2 (cung ky) de thay phan nao nho/ca duoc.
+function xemThoiGianTyLeChot() {
+  var today = _vnYmd_(new Date()), from = today.substring(0, 8) + '01', to = today, f = { dateFrom: from, dateTo: to };
+  var T = {}, t = Date.now();
+  function mark(k) { var n = Date.now(); T[k] = n - t; t = n; }
+  var rows = readDTTong_(true); mark('readDTTong');
+  for (var pass = 1; pass <= 2; pass++) {
+    t = Date.now();
+    var tracked = _pkTrackedDatesByPageAndSale_(_dateStrToVnYmd_(from), _dateStrToVnYmd_(to)); mark('l' + pass + '_pkTracked');
+    var inRange = [];
+    for (var i = 0; i < rows.length; i++) { var r = rows[i]; if (r.bhZero || _isExcludedOrderStatus_(r.trangThai)) continue; if (!dateInRange_(parseVNDate_(r.ngayTao), from, to)) continue; inRange.push(r); }
+    mark('l' + pass + '_locDong');
+    var pkFn = _salePersonKeyFn_(); mark('l' + pass + '_danhTinh');
+    var byCS = []; try { byCS = buildPancakeReport_(from, to, 'equal').byCS || []; } catch (e1) {} mark('l' + pass + '_pancakeReport');
+    var anchor = byCS.filter(function(n) { return (n.tongTT || 0) > 0; }).map(function(n) { return n.name; });
+    var creators = inRange.map(function(x) { return x.nguoiTao ? String(x.nguoiTao).trim() : ''; }).filter(Boolean);
+    var foldFn = _salePersonKeyWithOrphanFold_(pkFn, anchor, creators), known = {};
+    byCS.forEach(function(n) { known[foldFn(n.name)] = 1; });
+    try { Object.keys(readSaleDirectory_().byName || {}).forEach(function(k) { known[foldFn(k)] = 1; }); } catch (e2) {}
+    var norm = [];
+    for (i = 0; i < inRange.length; i++) { var c = inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : ''; norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (c && known[foldFn(c)]) ? c : '' }); }
+    mark('l' + pass + '_gopTenMoCoi');
+    _srCloseRateSections_(norm, f); mark('l' + pass + '_sections');
+  }
+  Logger.log('tyLeChot dong=' + rows.length + ' ms(tung buoc)=' + JSON.stringify(T));
+  return T;
 }
+function xemViSaoDonKhongVaoB(phones, dateFrom) {
+  var SDT_ = ['0393797463', '0379629689', '0964464138', '0947561909'];   // Duyen gui 2026-12-01: Nguyen Thu / Tran Ha (chia chi Huyen) / Hien Tran / Bella-by Bui
+  var today = _vnYmd_(new Date());
+  var r = traViSaoDonKhongVaoB_(phones && phones.length ? phones : SDT_, dateFrom || (today.substring(0, 5) + '10-01'), today);
+  Logger.log('CACH DOC: moi SDT co dong "KET LUAN" dau tien (don roi o BUOC nao), roi toi chi tiet. BUOC 1 Pos (trang thai/ngay/tien) > 2 don goc Base That bai > 3 ghep Base 0d > 4 ke toan/CRM ghi 0 hoac the sale trong > 5 bi an > 6 quay 30%.');
+  r.phones.forEach(function(n) { var d = r.byPhone[n]; Logger.log('===== SDT ' + n + ' =====\nKET LUAN: ' + (d.tomTat.length ? d.tomTat.join(' | ') : '(khong co)') + '\n--- chi tiet ---\n  ' + d.ketLuan.join('\n  ')); });
+  ['baseErr', 'baseCodeErr', 'acctErr'].forEach(function(f) { if (r[f]) Logger.log('LOI ' + f + ': ' + r[f]); });
+  return r;
+}
+
+// Duyen 2026-12-02: don 1179T11 (SDT 0973838084, Pos 30/11, 2.250.000d, sale KT ghi anhtrinh1995) co trong "du lieu don"/tim kiem CRM nhung doi soat KT bao "KT co them (CRM khong co)" => don khong vao ket qua Bao cao B.
+// CHAY TAY trong Apps Script Editor (CHI DOC): chon xemViSaoDon1179T11 -> Run -> mo Execution log, doc dong "KET LUAN" (don roi o BUOC nao).
+function xemViSaoDon1179T11() { return xemViSaoDonKhongVaoB(['0973838084'], '2026-11-01'); }
+
+// ── DO TUNG KHACH TAB "QUAY T11" CUA KE TOAN: vi sao CRM (Bao cao B tich Chia quay) cong THIEU so voi phan sale 30% ke toan ghi (Duyen 2026-12-02: KT 365,7tr -> sale ~109,7tr, CRM chi +57,9tr). CHI DOC, khong ghi gi.
+// NGUYEN LY: CRM chi chia quay tu trang tinh cua hang (SDT + ngay KH qua CH) roi ghep don Pos; KH co trong KT ma khong co dong trang tinh / thieu Thang / Ko den / sai ten Sale... thi khong duoc cong.
+// Chay tay trong Apps Script Editor: xemViSaoQuayT11 (khong tham so). Ket qua: Execution log (dong "KET LUAN" + tung khach thieu) va gia tri tra ve.
+function xemViSaoQuayKTKhongVaoCRM(tabKey, dateFrom, dateTo) {
+  var from = dateFrom || '2026-11-01', to = dateTo || '2026-11-30', key = _stripVN_(String(tabKey || 'QUẦY T11'));
+  var acct = _loadAcctCodeSet_(true);
+  if (acct.err) { Logger.log(acct.err); return { ok: false, error: acct.err }; }
+  var sh = null;
+  SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_).getSheets().forEach(function(x) { if (!sh && _stripVN_(x.getName()).indexOf(key) !== -1) sh = x; });
+  if (!sh) { var e0 = 'Không thấy tab có tên chứa "' + tabKey + '" trong file kế toán.'; Logger.log(e0); return { ok: false, error: e0 }; }
+  var vals = sh.getDataRange().getValues(), hi = -1, pc = -1;
+  for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) for (var c = 0; c < vals[i].length; c++) if (_stripVN_(String(vals[i][c] || '')).indexOf('ma bo dem') !== -1) { hi = i; break; }
+  if (hi >= 0) for (var c2 = 0; c2 < vals[hi].length; c2++) { var hh = _stripVN_(String(vals[hi][c2] || '')).replace(/\s+/g, ' ').trim(); if (hh === 'sdt' || hh.indexOf('so dien thoai') !== -1) { pc = c2; break; } }
+  if (pc < 0) { var e1 = 'Tab ' + sh.getName() + ': không tìm thấy cột SĐT.'; Logger.log(e1); return { ok: false, error: e1 }; }
+  var isQ = function(r) { return _stripVN_(String(r.kenh || '')).indexOf('quay') !== -1; };
+  var byPh = {}, noPhone = [];
+  Object.keys(acct.codes).forEach(function(code) {
+    var cd = acct.codes[code]; if (cd.sheet !== sh.getName()) return;
+    var ph = '';
+    (cd.rows || []).forEach(function(r) { if (!ph) { var a = _storePhones_((vals[r.line - 1] || [])[pc]); if (a.length) ph = a[0]; } });
+    var tong = 0, sale = 0;
+    (cd.rows || []).forEach(function(r) { tong += r.tong || 0; if (!isQ(r)) sale += r.tong || 0; });
+    if (!ph) { noPhone.push({ code: code, ktTong: tong, ktSale: sale }); return; }
+    var g = byPh[ph] || (byPh[ph] = { phone: ph, codes: [], ktTong: 0, ktSale: 0 });
+    g.codes.push(code); g.ktTong += tong; g.ktSale += sale;
+  });
+  var rep = buildStoreCaseReport_({ noAcct: 1, fresh: 1 });   // KHONG loc ngay: de thay ca dong thieu Thang
+  if (!rep || !rep.ok) { var e2 = 'Không dựng được báo cáo chia quầy: ' + (rep && rep.error); Logger.log(e2); return { ok: false, error: e2 }; }
+  var idx = {};
+  (rep.rows || []).forEach(function(r) { (r.phones || []).forEach(function(p) { (idx[p] = idx[p] || []).push(r); }); });
+  var items = [], tot = { ktSale: 0, crm: 0, thieu: 0, soKhach: 0 }, byReason = {};
+  Object.keys(byPh).forEach(function(ph) {
+    var g = byPh[ph], rs = idx[ph] || [], crm = 0;
+    rs.forEach(function(r) { (r.orders || []).forEach(function(o) { if (o.excluded || o.ymd < from || o.ymd > to) return; (o.credits || []).forEach(function(cr) { if (!cr.lap) crm += cr.amount || 0; }); }); });
+    tot.soKhach++; tot.ktSale += g.ktSale; tot.crm += crm;
+    var lech = g.ktSale - crm; if (lech <= Math.max(1000, g.ktSale * 0.002)) return;   // khop (dung sai)
+    var why, detail = '';
+    if (!rs.length) why = 'KHONG_CO_TRONG_SHEET';
+    else {
+      var r0 = rs[0];
+      if (rs.every(function(r) { return r.koDen; })) why = 'KO_DEN';
+      else if (rs.every(function(r) { return !(r.visitDates || []).length; })) { why = 'THIEU_THANG'; detail = 'dòng trang tính ' + rs.map(function(r) { return r.row; }).join(','); }
+      else if (rs.every(function(r) { return !(r.sales || []).length; })) { why = 'SALE_CHUA_KHOP'; detail = 'ghi "' + rs.map(function(r) { return r.saleRaw; }).join(' | ') + '"'; }
+      else if (!rs.some(function(r) { return (r.orders || []).length; })) { why = 'KHONG_CO_DON_POS'; detail = 'ngày hẹn ' + rs.map(function(r) { return (r.visitDates || []).join('/'); }).join(' | '); }
+      else if (!rs.some(function(r) { return (r.orders || []).some(function(o) { return !o.excluded; }); })) why = 'DON_HOAN';
+      else if (!rs.some(function(r) { return (r.orders || []).some(function(o) { return !o.excluded && o.ymd >= from && o.ymd <= to; }); })) { why = 'NGOAI_KY'; detail = 'đơn Pos ngoài ' + from + '→' + to; }
+      else if (crm === 0) why = 'TRUNG_THE_POS';
+      else why = 'LECH_TIEN';
+    }
+    tot.thieu += lech; var br = byReason[why] || (byReason[why] = { soKhach: 0, thieu: 0 }); br.soKhach++; br.thieu += lech;
+    items.push({ phone: ph, codes: g.codes, ktSale: g.ktSale, crm: crm, thieu: lech, why: why, detail: detail });
+  });
+  items.sort(function(a, b) { return b.thieu - a.thieu; });
+  Logger.log('Tab ' + sh.getName() + ': ' + tot.soKhach + ' khách (có SĐT), ' + noPhone.length + ' mã không đọc được SĐT. Sale KT (dòng không phải Quầy) = ' + tot.ktSale + ' | CRM cộng khớp các SĐT đó = ' + tot.crm + ' | thiếu = ' + tot.thieu);
+  Object.keys(byReason).forEach(function(k) { Logger.log('KET LUAN ' + k + ': ' + byReason[k].soKhach + ' khách, thiếu ' + byReason[k].thieu); });
+  items.forEach(function(x) { Logger.log(x.why + ' | SĐT ' + x.phone + ' | ' + x.codes.join(',') + ' | KT sale ' + x.ktSale + ' | CRM ' + x.crm + ' | thiếu ' + x.thieu + (x.detail ? ' | ' + x.detail : '')); });
+  noPhone.forEach(function(x) { Logger.log('KHONG_DOC_DUOC_SDT | ' + x.code + ' | KT sale ' + x.ktSale); });
+  return { ok: true, tab: sh.getName(), from: from, to: to, tong: tot, byReason: byReason, items: items, noPhone: noPhone };
+}
+function xemViSaoQuayT11() { return xemViSaoQuayKTKhongVaoCRM('QUẦY T11', '2026-11-01', '2026-11-30'); }
 
 // ═══════════════════════════════════════════════════════════════
 //  KIEN THUC TU THU MUC DRIVE (PDF / Google Doc / Google Sheet)
@@ -13725,6 +14317,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
+  // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
+  var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
+  if (plibBlock) parts.push('\n\nTHONG TIN TU VAN SAN PHAM (team tu soan trong Thu vien san pham, khop san pham trong yeu cau — uu tien dung khi noi ve y nghia / diem noi bat / cach tu van / bao quan; KHONG bia them; gia chi lay theo BANG GIA; van tuan thu danh sach tu cam):\n' + plibBlock);
   // CTKM: chi nap khi cau hoi cua khach co tu khoa khuyen mai/giam gia (xem readCTKMPromotions_)
   var ctkm = readCTKMPromotions_(userMsg);
   if (ctkm) parts.push('\n\nCHUONG TRINH KHUYEN MAI (CTKM) DANG AP DUNG (chi dung khi khach hoi ve khuyen mai/giam gia, KHONG tu bia them neu khong co trong danh sach nay):\n' + ctkm);
@@ -13747,6 +14342,132 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   }
   if (bannedBlock) parts.push('\n\nNHAC LAI: kiem tra cau tra loi TRUOC KHI gui — neu co dung tu nao trong DANH SACH TU CAM o tren, PHAI viet lai bang tu thay the, KHONG duoc gui cau co chua tu cam.');
   return parts.join('');
+}
+
+// ─── DANH MUC NHA CUNG CAP AI (Duyen 2026-12-09: cai API cua BEN BAT KY, chon duoc) ───
+// 1 nguon duy nhat cho callAI_, _taCallAI_, diagApiKeys. Them nha cung cap moi = them 1 dong o day
+// (type 'openai' = moi API tuong thich OpenAI chat/completions; 'gemini'; 'anthropic').
+// Key luu o sheet Settings (khoa 'api...' — tu dong bi an khoi getSetting/audit, xem _isSensitiveSettingKey_).
+// Cau hinh them (tuy chon, o Settings): aiProviderOrder = 'openai,grok,gemini' (chi dung cac nha nay, theo thu tu;
+// de trong = dung TAT CA nha co key theo thu tu mac dinh), aiModel_<id> = ten model rieng (vd aiModel_openai).
+function _aiProviderCatalog_() {
+  // free:true = co goi MIEN PHI (khong can the) — Duyen 2026-12-09 chi muon dung key free. keyUrl = noi lay key. Gioi han free doi thuong xuyen: xem trang nha cung cap.
+  return [
+    { id: 'groq',       name: 'Groq',       setting: 'apiGroq',       legacy: 'geminiKey', type: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions',   model: 'openai/gpt-oss-120b', free: true, keyUrl: 'https://console.groq.com/keys' },
+    { id: 'cerebras',   name: 'Cerebras',   setting: 'apiCerebras',   type: 'openai', url: 'https://api.cerebras.ai/v1/chat/completions',       model: 'gpt-oss-120b', free: true, keyUrl: 'https://cloud.cerebras.ai' },
+    { id: 'gemini',     name: 'Gemini',     setting: 'apiGemini',     type: 'gemini', model: 'gemini-flash-latest', free: true, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openrouter', name: 'OpenRouter', setting: 'apiOpenRouter', type: 'openai', url: 'https://openrouter.ai/api/v1/chat/completions',     model: 'google/gemma-2-9b-it:free', free: true, keyUrl: 'https://openrouter.ai/keys' },
+    { id: 'mistral',    name: 'Mistral',    setting: 'apiMistral',    type: 'openai', url: 'https://api.mistral.ai/v1/chat/completions',        model: 'mistral-small-latest', free: true, keyUrl: 'https://console.mistral.ai' },
+    { id: 'nvidia',     name: 'NVIDIA NIM', setting: 'apiNvidia',     type: 'openai', url: 'https://integrate.api.nvidia.com/v1/chat/completions', model: 'meta/llama-3.3-70b-instruct', free: true, keyUrl: 'https://build.nvidia.com' },
+    { id: 'sambanova',  name: 'SambaNova',  setting: 'apiSambaNova',  type: 'openai', url: 'https://api.sambanova.ai/v1/chat/completions',      model: 'Meta-Llama-3.3-70B-Instruct', free: true, keyUrl: 'https://cloud.sambanova.ai' },
+    { id: 'openai',     name: 'OpenAI',     setting: 'apiOpenAI',     type: 'openai', url: 'https://api.openai.com/v1/chat/completions',        model: 'gpt-4o-mini', free: false, keyUrl: 'https://platform.openai.com/api-keys' },
+    { id: 'grok',       name: 'Grok (xAI)', setting: 'apiGrok',       type: 'openai', url: 'https://api.x.ai/v1/chat/completions',              model: 'grok-3-mini', free: false, keyUrl: 'https://console.x.ai' },
+    { id: 'anthropic',  name: 'Claude',     setting: 'apiAnthropic',  type: 'anthropic', url: 'https://api.anthropic.com/v1/messages',          model: 'claude-haiku-4-5', free: false, keyUrl: 'https://console.anthropic.com' },
+    { id: 'deepseek',   name: 'DeepSeek',   setting: 'apiDeepSeek',   type: 'openai', url: 'https://api.deepseek.com/chat/completions',         model: 'deepseek-chat', free: false, keyUrl: 'https://platform.deepseek.com' }
+  ];
+}
+// Tra ve danh sach nha cung cap SAN SANG GOI (da gan key/model/fn). opts.exclude = mang id bo qua; opts.freeOnly = chi nha co goi mien phi.
+// Nha khong co key van tra ve voi key rong de caller bao "thieu o Settings: <setting>".
+function _aiProviders_(opts) {
+  opts = opts || {};
+  var ex = {}; (opts.exclude || []).forEach(function (x) { ex[String(x)] = true; });
+  var cat = _aiProviderCatalog_(), byId = {};
+  cat.forEach(function (c) { byId[c.id] = c; });
+  var order = String(getSetting_('aiProviderOrder') || '').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x && byId[x]; });
+  var seen = {}, list = [];
+  if (order.length) order.forEach(function (id) { if (!seen[id]) { seen[id] = 1; list.push(byId[id]); } });
+  else list = cat.slice();
+  var out = [];
+  list.forEach(function (c) {
+    if (ex[c.id]) return;
+    if (opts.freeOnly && !c.free) return;
+    var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url, free: !!c.free,
+      model: String(getSetting_('aiModel_' + c.id) || c.model),
+      key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
+    // Key RIENG cua nguoi dang goi (Duyen 2026-12-10): co thi dung key ca nhan truoc, khong co moi dung key chung cua team.
+    if (opts.username) { var uk = getSetting_(_aiUserKeyName_(opts.username, c.id)); if (uk) { pv.key = uk; pv.personal = true; } }
+    pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
+    out.push(pv);
+  });
+  return out;
+}
+
+// ─── KEY AI RIENG TUNG NGUOI (Duyen 2026-12-09/10: "cai vao ma chung cua team HOAC tung ban tu cai") ───
+// Luu o Settings khoa apiUser_<username>_<idNha> (bat dau "api" nen tu dong bi an khoi getSetting/audit; _isSensitiveWriteKey_ chan ghi qua setSetting chung).
+// Chi 4 action rieng, deu CAN token dang nhap: aiKeyList (chi tra da che + co/khong), aiKeySave, aiKeyDelete, aiKeyTest. Key ca nhan KHONG BAO GIO tra nguyen ve client.
+// callAI_: neu request co token hop le va nguoi do co key ca nhan cua nha nao thi dung key do TRUOC key chung; nha nao khong co key ca nhan -> key chung nhu cu.
+function _aiUserKeyName_(username, providerId) {
+  var u = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  return 'apiUser_' + u + '_' + String(providerId || '');
+}
+function _aiKeyUser_(data) {
+  var u = data && data.token ? _sessUser_(data.token) : null;
+  return u && u.username ? u : null;
+}
+function _aiProviderById_(id) {
+  var cat = _aiProviderCatalog_();
+  for (var i = 0; i < cat.length; i++) if (cat[i].id === String(id || '')) return cat[i];
+  return null;
+}
+function aiKeyList_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var list = _aiProviderCatalog_().map(function (c) {
+    var mine = getSetting_(_aiUserKeyName_(u.username, c.id)), team = getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null);
+    return { id: c.id, name: c.name, free: !!c.free, keyUrl: c.keyUrl, model: String(getSetting_('aiModel_' + c.id) || c.model),
+      personal: !!mine, personalMasked: mine ? _maskKey_(mine) : '', team: !!team };
+  });
+  return jsonOut_({ ok: true, providers: list });
+}
+function aiKeySave_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var key = String(data.key == null ? '' : data.key).trim();
+  if (key.length < 10 || key.length > 400 || /\s/.test(key)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), key);
+  return jsonOut_({ ok: true, provider: c.id, masked: _maskKey_(key) });
+}
+function aiKeyDelete_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), '');
+  return jsonOut_({ ok: true, provider: c.id });
+}
+// Thu 1 nha bang key ca nhan (hoac key vua go, chua luu: data.key). Chi bao OK/loi + ma HTTP, khong tra key.
+function aiKeyTest_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var pv = null, list = _aiProviders_({ username: u.username });
+  for (var i = 0; i < list.length; i++) if (list[i].id === c.id) pv = list[i];
+  if (!pv) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var typed = String(data.key == null ? '' : data.key).trim();
+  if (typed) { if (typed.length < 10 || typed.length > 400 || /\s/.test(typed)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' }); pv.key = typed; pv.personal = true; }
+  if (!pv.key) return jsonOut_({ error: 'Chua co key de thu.' });
+  var r = pv.fn(pv, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
+  if (r.ok) return jsonOut_({ ok: true, provider: c.id, personal: !!pv.personal });
+  var m = String(r.error || '').match(/\b[1-5]\d\d\b/);
+  return jsonOut_({ ok: false, provider: c.id, personal: !!pv.personal, error: 'Key khong dung duoc (' + (m ? 'ma ' + m[0] : 'loi ket noi') + ').' });
+}
+
+// ─── Goi Claude (Anthropic Messages API) ───
+function _aiAnthropic_(prov, sys, userMsg) {
+  try {
+    var res = UrlFetchApp.fetch(prov.url, {
+      method: 'post',
+      headers: { 'x-api-key': prov.key, 'anthropic-version': '2023-06-01' },
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        model: prov.model, system: sys, max_tokens: (prov.maxTokens || 400),
+        temperature: (prov.temperature != null ? prov.temperature : 0.7),
+        messages: [ { role: 'user', content: userMsg } ]
+      }),
+      muteHttpExceptions: true
+    });
+    var code = res.getResponseCode(), txt = res.getContentText();
+    if (code !== 200) return { ok: false, error: code + ' ' + txt.substring(0, 200) };
+    var d = JSON.parse(txt), t = '';
+    (d.content || []).forEach(function (b) { if (b && b.type === 'text' && b.text) t += b.text; });
+    return { ok: true, text: t };
+  } catch (e) { return { ok: false, error: e.message }; }
 }
 
 // ─── Goi provider dang OpenAI-compatible (Groq, Cerebras) ───
@@ -13819,12 +14540,8 @@ function callAI_(data) {
   // Doi sang model con duoc ho tro: openai/gpt-oss-120b (Groq, model san xuat hien
   // tai) va gemini-flash-latest (alias Google tu dong tro ve ban Flash on dinh moi
   // nhat, tranh phai sua code moi khi Google lai ngung ho tro 1 phien ban cu the).
-  var providers = [
-    { name: 'Groq',       setting: 'apiGroq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions',        model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   setting: 'apiCerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',           model: 'gpt-oss-120b' },
-    { name: 'Gemini',     setting: 'apiGemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', setting: 'apiOpenRouter', key: getSetting_('apiOpenRouter'),                       fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions',         model: 'google/gemma-2-9b-it:free' }
-  ];
+  var _kUser = _aiKeyUser_(data);   // co token hop le -> uu tien key AI rieng cua nguoi do
+  var providers = _aiProviders_(_kUser ? { username: _kUser.username } : {});
 
   var errors = [], missing = [], anyKey = false;
   for (var i = 0; i < providers.length; i++) {
@@ -13851,10 +14568,10 @@ function callAI_(data) {
     // Kem theo dau key dang dung (da che) de phan biet ngay 2 truong hop rat de nham:
     // key SAI vs key DUNG nhung het quota/het han — truoc day chi thay "401" nen kho doan.
     var _m = String(r.error || '').match(/\b[1-5]\d\d\b/);   // chi lay ma loi HTTP (401/402/429...) — khong tra ve noi dung dai
-    errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
+    errors.push(pv.name + (pv.personal ? ' (key ca nhan)' : '') + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
-    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (Groq/Cerebras/Gemini/OpenRouter) roi bam Luu. Thieu: ' + missing.join(', ') });
+    return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (mien phi: Gemini/Groq/Cerebras/Mistral/NVIDIA/SambaNova/OpenRouter; tra phi: OpenAI/Grok/Claude/DeepSeek) roi bam Luu. Thieu: ' + missing.join(', ') });
   }
   var msg = 'Lỗi API: ' + errors.join(' · ');
   return jsonOut_({ error: msg });
@@ -13881,7 +14598,7 @@ function diagApiKeys() {
   Logger.log('Spreadsheet dang dung: ' + ss.getName() + ' (' + ss.getId() + ')');
   if (!sh) { Logger.log('!! KHONG TIM THAY sheet "' + SH_SET + '" -> moi key deu rong.'); return; }
 
-  var names = ['apiGroq', 'apiCerebras', 'apiGemini', 'apiOpenRouter'];
+  var names = _aiProviderCatalog_().map(function (c) { return c.setting; });
   var raw = sh.getDataRange().getValues();
   Logger.log('--- Gia tri THO trong sheet Settings ---');
   names.forEach(function (n) {
@@ -13894,12 +14611,7 @@ function diagApiKeys() {
   });
 
   Logger.log('--- Goi thu tung nha cung cap ---');
-  var tests = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),   fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),     fn: _aiGemini_,       model: 'gemini-flash-latest' },
-    { name: 'OpenRouter', key: getSetting_('apiOpenRouter'), fn: _aiOpenAICompat_, url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemma-2-9b-it:free' }
-  ];
+  var tests = _aiProviders_();
   tests.forEach(function (t) {
     if (!t.key) { Logger.log(t.name + ': CHUA CO KEY -> bo qua'); return; }
     var r = t.fn(t, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
@@ -15530,7 +16242,7 @@ var SH_MSG_TPL = 'MessageTemplates';
 // 2026-10-12: them product (san pham, nhieu san pham cach nhau dau phay/;), topic (noi dung hoi thoai / tinh huong), status
 // (approved | pending | rejected) + nguoi duyet. Hang CU (khong co status) coi la 'approved' de mau dang dung khong bi mat.
 // getSheet_ tu bo sung cac cot header con thieu o cuoi sheet cu, KHONG dung toi du lieu san co.
-var MSG_TPL_HEADERS = ['id', 'title', 'content', 'tags', 'createdBy', 'createdAt', 'updatedAt', 'product', 'topic', 'status', 'approvedBy', 'approvedAt', 'rejectReason', 'nhom', 'images', 'abbr'];
+var MSG_TPL_HEADERS = ['id', 'title', 'content', 'tags', 'createdBy', 'createdAt', 'updatedAt', 'product', 'topic', 'status', 'approvedBy', 'approvedAt', 'rejectReason', 'nhom', 'images', 'abbr', 'extra'];
 // images: chuoi JSON mang URL anh (toi da 4), vd '["https://drive.google.com/uc?...","..."]'. Cot nay them sau (getSheet_ tu bo sung).
 // nhom = NHOM SAN PHAM (cot 'Nhom SP' bang gia DANH_MUC) — Duyen 21/10/2026 "tao mau luu san": CS chon nhom/ten SP roi them mau tu van de AI hoc.
 // Nhom do nguoi soan CHON tay -> ghi vao cot; de TRONG = he thong TU PHAN LOAI khi doc (khong ghi vao sheet: doi danh muc thi mau tu nhay theo nhom moi). Xem _tplClassify_.
@@ -15555,6 +16267,26 @@ function _tplCaller_(token, ek, nameHint) {
   c.name = String(nameHint || '').trim().slice(0, 60);
   return c;
 }
+// ── Dinh kem theo tung khoi cua mau tin (2026-12-05) ──
+// Chi nhan URL do CHINH he thong tao (uploadTemplateImage_ -> drive.google.com/uc?...&id=...): chan link la/nguy hiem do client gui.
+var TPL_FILE_URL_RE_ = /^https:\/\/drive\.google\.com\/uc\?export=(view|download)&id=[A-Za-z0-9_-]{10,}$/;
+function _tplParseExtra_(raw) {
+  try { var o = JSON.parse(String(raw || '')); return (o && Array.isArray(o.blocks)) ? o : { blocks: [] }; } catch (e) { return { blocks: [] }; }
+}
+// Tra chuoi JSON da lam sach, hoac null neu qua lon (o sheet toi da 50.000 ky tu).
+function _tplSanitizeExtra_(extra) {
+  var blocks = (extra && Array.isArray(extra.blocks)) ? extra.blocks.slice(0, 20) : [];
+  var out = blocks.map(function (b) {
+    b = b || {};
+    return {
+      k: b.k === 'address' ? 'address' : '',
+      i: (Array.isArray(b.i) ? b.i : []).map(function (u) { return String(u || '').trim(); }).filter(function (u) { return TPL_FILE_URL_RE_.test(u); }).slice(0, 4),
+      f: (Array.isArray(b.f) ? b.f : []).map(function (f) { f = f || {}; return { n: String(f.n || '').slice(0, 120), u: String(f.u || '').trim(), m: String(f.m || '').slice(0, 80) }; }).filter(function (f) { return TPL_FILE_URL_RE_.test(f.u); }).slice(0, 6)
+    };
+  });
+  var s = JSON.stringify({ blocks: out });
+  return s.length > 45000 ? null : s;
+}
 function _tplRowToObj_(row) {
   var st = String(row[9] || '').toLowerCase();
   if (!MSG_TPL_STATUS_[st]) st = 'approved';
@@ -15565,6 +16297,7 @@ function _tplRowToObj_(row) {
     approvedBy: String(row[10] || ''), approvedAt: row[11] || '', rejectReason: String(row[12] || ''),
     nhom: String(row[13] || '').trim(),   // nhom do nguoi soan chon ('' = chua chon; readMessageTemplates_ se dien nhom tu phan loai)
     images: (function(){ try { return JSON.parse(String(row[14] || '[]')); } catch(e){ return []; } })(),
+    extra: _tplParseExtra_(row[16]),   // dinh kem THEO TUNG KHOI (Duyen 05/12/2026, cua so tao mau nhu Pancake): {blocks:[{k:'address'|'',i:[urlAnh<=4],f:[{n,u,m}<=6]}]} — khoi thu N ung voi dong thu N cua content
     abbr: String(row[15] || '').trim()   // viet tat do nguoi soan dat (2026-11-14): '' = tu suy ra tu tieu de; co gia tri = dung lam viet tat trong ung dung Viet tat
   };
 }
@@ -15722,6 +16455,15 @@ function saveMessageTemplate_(data, caller) {
   var abbrSet = (data.abbr !== undefined && data.abbr !== null);
   var abbr = abbrSet ? String(data.abbr).trim() : '';
   if (abbrSet) { var abbrErr = _tplCheckAbbr_(abbr, data.id); if (abbrErr) return jsonOut_({ error: abbrErr, code: 'ABBR' }); }
+  // extra: dinh kem theo tung khoi (anh/file/audio + co 'yeu cau dia chi'). Truyen object -> ghi de; KHONG truyen (extension cu / CRM web) -> giu nguyen.
+  var extraSet = (data.extra !== undefined && data.extra !== null && typeof data.extra === 'object');
+  var extraJson = '';
+  if (extraSet) {
+    extraJson = _tplSanitizeExtra_(data.extra);
+    if (extraJson === null) return jsonOut_({ error: 'Tep dinh kem qua nhieu, hay bot bot.', code: 'EXTRA' });
+    // cot images cu (CRM web doc): lay toi da 4 anh dau tien trong cac khoi -> CRM web van thay anh
+    if (!Array.isArray(data.images)) { var legacyImgs = []; JSON.parse(extraJson).blocks.forEach(function (b) { b.i.forEach(function (u) { if (legacyImgs.length < 4) legacyImgs.push(u); }); }); data.images = legacyImgs; }
+  }
   var imagesSet = Array.isArray(data.images);
   var images = imagesSet ? JSON.stringify(data.images.slice(0, 4).map(function(u){ return String(u).trim(); }).filter(Boolean)) : '';
   // Tai khoan web: nguoi tao = ten that trong token (khong tin client). Extension: ten tu khai.
@@ -15741,6 +16483,7 @@ function saveMessageTemplate_(data, caller) {
         if (nhomSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('nhom') + 1).setValue(nhom);
         if (imagesSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('images') + 1).setValue(images);
         if (abbrSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('abbr') + 1).setValue(abbr);
+        if (extraSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('extra') + 1).setValue(extraJson);
         return jsonOut_({ ok: true, id: cur.id, status: cur.status });
       }
       if (cur.status === 'approved' || !_tplOwns_(cur, caller)) {
@@ -15752,6 +16495,7 @@ function saveMessageTemplate_(data, caller) {
       if (nhomSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('nhom') + 1).setValue(nhom);
       if (imagesSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('images') + 1).setValue(images);
       if (abbrSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('abbr') + 1).setValue(abbr);
+      if (extraSet) sh.getRange(i + 1, MSG_TPL_HEADERS.indexOf('extra') + 1).setValue(extraJson);
       _tplNotifyPending_(cur.id, title, author);   // mau da sua -> cho duyet lai: bao admin
       return jsonOut_({ ok: true, id: cur.id, status: 'pending' });
     }
@@ -15759,7 +16503,7 @@ function saveMessageTemplate_(data, caller) {
   // Tao moi. Chi admin/quan ly moi duoc tu dat id (dong bo cu); nguoi khac luon nhan id moi (khong chiem id).
   var newId = (caller.priv && data.id) ? String(data.id) : 'mt_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
   var status = caller.priv ? 'approved' : 'pending';
-  sh.appendRow([newId, title, content, tags, author, now, now, product, topic, status, caller.priv ? author : '', caller.priv ? now : '', '', nhom, images, abbr]);
+  sh.appendRow([newId, title, content, tags, author, now, now, product, topic, status, caller.priv ? author : '', caller.priv ? now : '', '', nhom, images, abbr, extraJson]);
   if (status === 'pending') _tplNotifyPending_(newId, title, author);   // de xuat mau moi -> bao admin duyet
   return jsonOut_({ ok: true, id: newId, status: status });
 }
@@ -15812,20 +16556,54 @@ function deleteMessageTemplate_(id, caller) {
 // Upload 1 anh cho mau tin nhan (base64 -> Drive folder rieng, public link). Toi da 4 anh/mau.
 // caller khong can priv: nhân vien cung upload duoc (anh se duyet cung mau).
 var MSG_TPL_IMG_FOLDER_NAME_ = 'CRM_MauTinAnh';
+// Tra byte 1 tep dinh kem cua mau tin cho extension dan vao o chat Pancake (extension khong co quyen tai drive.google.com truc tiep — giong comboImage_).
+// CHI phuc vu tep co ID nam trong cot extra cua 1 mau (khong bi tu choi) => khong the dung GAS lam proxy Drive tuy y. Toi da ~9 MB.
+var TPL_FILE_FETCH_MAX_ = 9 * 1024 * 1024;
+function templateFile_(id) {
+  id = String(id || '').trim();
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) return { ok: false, error: 'ID tep khong hop le' };
+  var vals;
+  try { vals = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues(); } catch (e) { return { ok: false, error: 'Khong doc duoc sheet mau tin: ' + String(e && e.message || e) }; }
+  var xi = MSG_TPL_HEADERS.indexOf('extra'), si = MSG_TPL_HEADERS.indexOf('status'), allowed = false;
+  var idOf = function (u) { var m = /[?&]id=([A-Za-z0-9_-]+)$/.exec(String(u || '')); return m ? m[1] : ''; };
+  for (var i = 1; i < vals.length && !allowed; i++) {
+    if (String(vals[i][si] || '') === 'rejected') continue;
+    _tplParseExtra_(vals[i][xi]).blocks.forEach(function (b) {
+      ((b && b.i) || []).forEach(function (u) { if (idOf(u) === id) allowed = true; });
+      ((b && b.f) || []).forEach(function (f) { if (f && idOf(f.u) === id) allowed = true; });
+    });
+  }
+  if (!allowed) return { ok: false, error: 'Tep nay khong thuoc mau tin nao', code: 'FORBIDDEN' };
+  try {
+    var file = DriveApp.getFileById(id);
+    if (file.getSize() > TPL_FILE_FETCH_MAX_) return { ok: false, error: 'Tep qua lon (toi da ~9 MB)' };
+    var blob = file.getBlob();
+    return { ok: true, id: id, base64: Utilities.base64Encode(blob.getBytes()), mimeType: blob.getContentType() || 'application/octet-stream', name: file.getName() };
+  } catch (e) { return { ok: false, error: 'Khong doc duoc tep: ' + String(e && e.message || e) }; }
+}
+
+// Upload tep dinh kem cua mau tin (anh, audio, PDF...). Ten ham giu nguyen cho tuong thich ('uploadTemplateImage'); 2026-12-05 mo rong dinh dang
+// cho cua so tao mau nhu Pancake (anh theo khoi, file, audio .aac). Tra url Drive 'uc?export=view|download&id=' (chi nhan lai dung dang nay o _tplSanitizeExtra_).
+var TPL_UPLOAD_MIME_RE_ = /^(image\/(jpeg|png|webp|gif)|audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
+var TPL_UPLOAD_MAX_B64_ = 12000000;   // ~9 MB tep goc
 function uploadTemplateImage_(base64, filename, mimeType, caller) {
   if (!base64) return jsonOut_({ ok: false, error: 'Thieu du lieu anh' });
   if (!caller || caller.role === 'anon') return jsonOut_({ ok: false, error: 'Can dang nhap de upload anh' });
+  mimeType = String(mimeType || 'image/jpeg').trim().toLowerCase();
+  if (!TPL_UPLOAD_MIME_RE_.test(mimeType)) return jsonOut_({ ok: false, error: 'Dinh dang tep khong ho tro: ' + mimeType.slice(0, 60) });
+  if (String(base64).length > TPL_UPLOAD_MAX_B64_) return jsonOut_({ ok: false, error: 'Tep qua lon (toi da ~9 MB).' });
   try {
     var folder;
     var it = DriveApp.getFoldersByName(MSG_TPL_IMG_FOLDER_NAME_);
     folder = it.hasNext() ? it.next() : DriveApp.createFolder(MSG_TPL_IMG_FOLDER_NAME_);
     var bytes = Utilities.base64Decode(base64);
-    var safeFilename = String(filename || '').replace(/[^a-zA-Z0-9._-]/g, '_') || ('img_' + Date.now() + '.jpg');
-    var blob = Utilities.newBlob(bytes, mimeType || 'image/jpeg', safeFilename);
+    var isImg = mimeType.indexOf('image/') === 0;
+    var safeFilename = String(filename || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || ((isImg ? 'img_' : 'file_') + Date.now() + (isImg ? '.jpg' : ''));
+    var blob = Utilities.newBlob(bytes, mimeType, safeFilename);
     var file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    var url = 'https://drive.google.com/uc?export=view&id=' + file.getId();
-    return jsonOut_({ ok: true, url: url });
+    var url = 'https://drive.google.com/uc?export=' + (isImg ? 'view' : 'download') + '&id=' + file.getId();
+    return jsonOut_({ ok: true, url: url, name: safeFilename, mime: mimeType });
   } catch (e) {
     return jsonOut_({ ok: false, error: e.message });
   }
@@ -15848,6 +16626,28 @@ function approveMessageTemplate_(id, decision, reason, caller) {
   }
   return jsonOut_({ error: 'Khong tim thay mau tin' });
 }
+// DUYET / TU CHOI HANG LOAT (2026-12-09, Duyen: "admin duyet mau viet tat thi cho tich chon va duyet 1 loat, loc mau chua duyet de duyet 1 loat").
+// NGUYEN NHAN GOC: chi co approveMessageTemplate_ (1 mau / 1 lan goi GAS, ~1-2 giay) nen duyet 30 mau phai bam 30 lan va cho 30 lan.
+// Nay 1 lan goi: doc sheet MOT lan, ghi tung dong theo id; id khong co thi bao 'missing' (khong dung ca lo). Quyen y het ban 1 mau (admin / quan ly).
+function approveMessageTemplates_(ids, decision, reason, caller) {
+  if (!caller || !caller.priv) return jsonOut_({ error: 'Chi admin / quan ly moi duoc duyet mau tin.', code: 'FORBIDDEN' });
+  decision = String(decision || '').toLowerCase();
+  if (decision !== 'approve' && decision !== 'reject') return jsonOut_({ error: 'decision phai la approve hoac reject' });
+  var seen = {}, list = [];
+  (Array.isArray(ids) ? ids : []).forEach(function (x) { x = String(x == null ? '' : x).trim(); if (x && !seen[x]) { seen[x] = 1; list.push(x); } });
+  if (!list.length) return jsonOut_({ error: 'Chua chon mau nao' });
+  if (list.length > 300) return jsonOut_({ error: 'Moi lan toi da 300 mau' });
+  var sh = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS), vals = sh.getDataRange().getValues(), rowOf = {};
+  for (var i = 1; i < vals.length; i++) rowOf[String(vals[i][0])] = i + 1;
+  var st = decision === 'approve' ? 'approved' : 'rejected', now = new Date(), why = decision === 'reject' ? String(reason || '').trim().slice(0, 300) : '', done = [], missing = [];
+  list.forEach(function (id) {
+    if (!rowOf[id]) { missing.push(id); return; }
+    sh.getRange(rowOf[id], 10, 1, 4).setValues([[st, caller.name, now, why]]);
+    done.push(id);
+  });
+  done.forEach(function (id) { _tplNotifClear_(id); });
+  return jsonOut_({ ok: true, status: st, done: done.length, ids: done, missing: missing });
+}
 // ═══════════════════════════════════════════════════════════════
 //  VIET TAT (go tat / tu khoa -> chen noi dung) — them 2026-10-25, Duyen yeu cau tich hop app "Viet Tat" (Chrome + Android) vao Pancake AI + CRM.
 //  NGUON DU LIEU DUY NHAT: sheet 'VietTat' (thay server dong bo rieng cua app Viet Tat). CRM quan ly (tab Zalo AI), extension Pancake AI doc qua action 'vietTat'.
@@ -15856,7 +16656,9 @@ function approveMessageTemplate_(id, decision, reason, caller) {
 //  nhan vien tao muc rieng cua minh. Bien trong noi dung ({ten}, {ngay}...) do client thay khi chen. Hinh + tep ghi am: xem cot images / audios.
 // ═══════════════════════════════════════════════════════════════
 var SH_VIETTAT = 'VietTat';
-var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios'];
+// 2026-12-09 (Duyen: "sale chinh thu muc/chu de CA NHAN, admin duyet moi ap cho ca team"): cot 'baseId' = id muc CHUNG (vt_... hoac tpl_<id>) ma muc RIENG nay GHI DE.
+// Sale sua muc chung -> luu thanh ban rieng co baseId; readVietTat_ AN muc chung goc voi chinh sale do (nguoi khac van thay ban chung). Xoa ban rieng = quay ve ban chung.
+var VIETTAT_HEADERS = ['id', 'nhom', 'abbr', 'keyword', 'options', 'owner', 'createdBy', 'updatedAt', 'images', 'audios', 'baseId'];
 // 2026-11-14 (Duyen: "app viet tat them duoc TEP ghi am chu khong can muc tu bam ghi am"): cot 'audios' = JSON [{id,name}] = tham chieu file Drive (giong 'images').
 // Tep ghi am tai len tu may toi da VIETTAT_AUDIO_MAX_BYTES (10MB, bang gioi han thu vien ghi am), moi muc toi da VIETTAT_MAX_AUDIOS tep.
 var VIETTAT_MAX_AUDIOS = 10, VIETTAT_AUDIO_MAX_BYTES = 10 * 1024 * 1024;
@@ -15869,9 +16671,12 @@ function _vtNhom_(s) {
   var parts = String(s == null ? '' : s).split(/[\/\\>]+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x; }).slice(0, 3);
   return parts.join('/').slice(0, VIETTAT_NHOM_MAX);
 }
+// 2026-12-06 (Duyen: "moi Noi dung co anh / ghi am rieng"): moi anh / ghi am co the co opt = so thu tu Noi dung (1..) no di kem; thieu / 0 = di kem MOI noi dung (nhu cu).
+// Luu ngay trong JSON cot images / audios nen client cu doc van dung (bo qua opt = gui het). Tra 0 neu khong hop le hoac vuot so noi dung (max).
+function _vtOptNum_(v, max) { var n = Math.floor(Number(v)); return n >= 1 && n <= max ? n : 0; }
 function _vtImgsFromCell_(v) {
   var out = [];
-  try { var a = JSON.parse(String(v || '[]')); if (Array.isArray(a)) a.forEach(function (x) { if (x && /^[A-Za-z0-9_-]{15,}$/.test(String(x.id || ''))) out.push({ id: String(x.id), name: String(x.name || '').slice(0, 120) }); }); } catch (e) { out = []; }
+  try { var a = JSON.parse(String(v || '[]')); if (Array.isArray(a)) a.forEach(function (x) { if (x && /^[A-Za-z0-9_-]{15,}$/.test(String(x.id || ''))) { var e = { id: String(x.id), name: String(x.name || '').slice(0, 120) }, op = _vtOptNum_(x.opt, 10); if (op) e.opt = op; out.push(e); } }); } catch (e) { out = []; }
   return out.slice(0, VIETTAT_MAX_IMAGES);
 }
 function _vtAudsFromCell_(v) { return _vtImgsFromCell_(v).slice(0, VIETTAT_MAX_AUDIOS); }   // cung dang [{id,name}], chi khac tran so luong
@@ -15886,10 +16691,31 @@ function _vtRowToObj_(r) {
   var owner = String(r[5] || '').trim();
   var up = r[7] instanceof Date ? r[7].getTime() : (Number(r[7]) || 0);
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
-           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up };
+           scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
+}
+// ── MA SALE 1-6 CUA "MAU TRA LOI NHANH" (2026-12-09): ky tu tat = [so sale][MA HOA][chu thuong] vd 1TCchung5. Admin gan so -> ten sale, luu Settings key 'vtSaleMap' (JSON {"1":"Nga",...}).
+// Chua gan / hong / rong -> mac dinh 6 ten cu. Tra trong action 'vietTat' (field saleMap) cho app Viet Tat + extension Pancake AI. Ghi key nay = CHI ADMIN (xem danh sach key o doPost).
+var VT_SALE_DEFAULT_ = { '1': 'Ng\u00e0', '2': 'Th\u1ee7y', '3': 'Ph\u01b0\u01a1ng Anh', '4': 'Th\u01b0\u01a1ng', '5': 'Nguy\u1ec7t', '6': 'Ng\u1ecdc' };
+function vietTatSaleMap_() {
+  var raw = null; try { raw = getSetting_('vtSaleMap'); } catch (e) { raw = null; }
+  var m = raw;
+  if (typeof raw === 'string') { try { m = JSON.parse(raw); } catch (e2) { m = null; } }
+  var out = {}, n = 0;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    Object.keys(m).forEach(function (k) {
+      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40);
+      if (/^[0-9]{1,2}$/.test(key) && name && n < 30) {   // "01" va "1" cung la sale 1 (ky tu tat chi co so); khoa chuan "1" luon thang "01" de ket qua khong phu thuoc thu tu khoa
+        var norm = String(parseInt(key, 10));
+        if (key !== norm && out[norm] !== undefined) return;
+        if (out[norm] === undefined) n++;
+        out[norm] = name;
+      }
+    });
+  }
+  return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
 function readVietTat_(caller) {
-  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [];
+  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
@@ -15897,12 +16723,14 @@ function readVietTat_(caller) {
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
       if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
+      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
       out.push(o);
     }
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
   try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
 // ── MAU TIN (MessageTemplates) -> MUC VIET TAT (chi doc, khong ghi vao sheet VietTat) ──
@@ -15977,6 +16805,24 @@ function _vtFromTemplates_(existing) {
   });
   return out;
 }
+// 2026-12-09 (Duyen yeu cau): sua mau tra loi nhanh (viet tat) ma DINH TU CAM thi KHONG luu duoc — dung dung danh sach + bo phat hien cua nut "Quet tu cam"
+// (scanBannedText_ -> _cvBannedCompiled_/cvDetect_). Quet moi noi dung chu; tra ve loi cho nguoi dung hoac null neu sach.
+// KHONG doc duoc danh sach tu cam (loi Sheet/mang) -> cho qua (khong chan sua noi dung chi vi he thong loi) nhung ghi log.
+function _vtBannedErr_(options) {
+  try {
+    var compiled = _cvBannedCompiled_();
+    for (var i = 0; i < (options || []).length; i++) {
+      var hits = cvDetect_(options[i], compiled);
+      if (hits.length) {
+        var words = hits.map(function (h) { return '\u201c' + h.raw + '\u201d'; }).join(', ');
+        var sug = hits.filter(function (h) { return h.thayThe; }).map(function (h) { return h.raw + ' \u2192 ' + h.thayThe; });
+        return jsonOut_({ error: '\u26a0\ufe0f T\u1eeb c\u1ea5m ' + words + ' kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p s\u1eed d\u1ee5ng nh\u00e9!' + (options.length > 1 ? ' (n\u1ed9i dung ' + (i + 1) + ')' : '') + (sug.length ? ' G\u1ee3i \u00fd thay: ' + sug.join('; ') : ''),
+                          code: 'BANNED', opt: i, hits: hits });
+      }
+    }
+  } catch (e) { try { Logger.log('vtBannedErr_ skip: ' + (e && e.message || e)); } catch (e2) {} }
+  return null;
+}
 // data: {id?, nhom, abbr, keyword, options[], scope:'team'|'me'}
 function saveVietTat_(data, caller) {
   caller = caller || { priv: false, name: '' };
@@ -15985,27 +16831,41 @@ function saveVietTat_(data, caller) {
   if (!abbr || /\s/.test(abbr) || abbr.length > 30) return jsonOut_({ error: 'Viet tat phai la 1 tu (khong co khoang trang, toi da 30 ky tu).' });
   var options = (Array.isArray(data.options) ? data.options : []).map(function (x) { return String(x == null ? '' : x).trim().slice(0, 4000); }).filter(function (x) { return x; }).slice(0, 10);
   if (!options.length) return jsonOut_({ error: 'Thieu noi dung de chen.' });
+  var banned = _vtBannedErr_(options); if (banned) return banned;   // dinh tu cam -> khong luu
   var nhom = _vtNhom_(data.nhom), keyword = String(data.keyword || '').trim().slice(0, 200);
+  // BAN RIENG GHI DE MUC CHUNG (2026-12-09): data.baseId = id muc chung (vt_... / tpl_<id>) -> chi cho phep khi muc goc con ton tai va la muc CHUNG; moi nguoi 1 ban rieng cho moi muc chung (da co thi cap nhat, khong nhan doi).
+  var baseId = String(data.scope || 'me') !== 'team' && !data.id ? String(data.baseId || '').trim() : '';
+  if (baseId) {
+    var isTplBase = baseId.indexOf('tpl_') === 0;
+    if (!/^(vt_[A-Za-z0-9_]+|tpl_[A-Za-z0-9_-]+)$/.test(baseId)) return jsonOut_({ error: 'Ma muc chung goc khong hop le.' });
+    var bcur = isTplBase ? _vpTargetCur_('tpl', baseId.slice(4)) : _vpTargetCur_('vt', baseId);
+    if (!bcur || (!isTplBase && bcur.owner) || (isTplBase && bcur.status !== 'approved')) return jsonOut_({ error: 'Khong tim thay muc chung goc de ghi de (co the da bi xoa tren CRM). Hay bam CRM de cap nhat roi thu lai.' });
+    var allv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
+    for (var bi = 1; bi < allv.length; bi++) {
+      if (String(allv[bi][5] || '').trim() && _vtSame_(allv[bi][5], caller.name) && String(allv[bi][10] || '').trim() === baseId) { data.id = String(allv[bi][0]); baseId = ''; break; }
+    }
+  }
   var imgs = [], cand = [];
   if (Array.isArray(data.images)) {
     var seen = {};
     for (var q = 0; q < data.images.length; q++) {
       var im = data.images[q] || {}, iid = String(im.id || '').trim();
       if (!/^[A-Za-z0-9_-]{15,}$/.test(iid) || seen[iid]) continue;   // ID sai dinh dang / trung: bo qua
-      seen[iid] = 1; cand.push({ id: iid, name: String(im.name || '').slice(0, 120) });
+      seen[iid] = 1; cand.push({ id: iid, name: String(im.name || '').slice(0, 120), opt: im.opt });
     }
   }
   // Tran 50 anh/muc: BAO LOI thay vi am tham cat bot (cat im lang se lam mat anh nguoi dung vua chon).
   if (cand.length > VIETTAT_MAX_IMAGES) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_IMAGES + ' anh (ban dang gui ' + cand.length + ' anh). Hay bot bot anh hoac chia sang muc / thu muc con khac.' });
   if (cand.length) {
     // Anh DA luu tren chinh muc nay thi khong kiem tra lai Drive: 50 lan DriveApp.getFileById moi lan bam Luu rat cham, ma anh do da qua kiem tra o lan luu truoc.
-    var known = _vtKnownImageIds_(data.id);
+    var knownSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');   // ban rieng moi: anh cua muc chung goc da duoc kiem tra truoc do
+    var known = _vtKnownImageIds_(knownSrc), kopt = _vtKnownOpts_(knownSrc, 8);
     for (var q2 = 0; q2 < cand.length; q2++) {
-      var c0 = cand[q2];
-      if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }); continue; }
+      var c0 = cand[q2], o0 = _vtOptNum_(c0.opt === undefined ? kopt[c0.id] : c0.opt, options.length);   // client cu khong gui opt -> giu opt dang co
+      if (Object.prototype.hasOwnProperty.call(known, c0.id)) { imgs.push(_vtWithOpt_({ id: c0.id, name: (c0.name || String(known[c0.id] || '')).slice(0, 120) }, o0)); continue; }
       var chk = _vtCheckImage_(c0.id);   // phai la anh that + GAS doc duoc (chong luu ID tuy y)
       if (!chk.ok) return jsonOut_({ error: 'Anh "' + String(c0.name || c0.id) + '" khong dung duoc: ' + chk.error });
-      imgs.push({ id: c0.id, name: String(c0.name || chk.name || '').slice(0, 120) });
+      imgs.push(_vtWithOpt_({ id: c0.id, name: String(c0.name || chk.name || '').slice(0, 120) }, o0));
     }
   }
   var imgsJson = JSON.stringify(imgs);
@@ -16016,20 +16876,21 @@ function saveVietTat_(data, caller) {
     for (var a1 = 0; a1 < data.audios.length; a1++) {
       var au = data.audios[a1] || {}, aid = String(au.id || '').trim();
       if (!/^[A-Za-z0-9_-]{15,}$/.test(aid) || aseen[aid]) continue;
-      aseen[aid] = 1; acand.push({ id: aid, name: String(au.name || '').slice(0, 120) });
+      aseen[aid] = 1; acand.push({ id: aid, name: String(au.name || '').slice(0, 120), opt: au.opt });
     }
     if (acand.length > VIETTAT_MAX_AUDIOS) return jsonOut_({ error: 'Moi muc toi da ' + VIETTAT_MAX_AUDIOS + ' tep ghi am (ban dang gui ' + acand.length + ').' });
-    var aknown = acand.length ? _vtKnownIds_(data.id, 9) : {};
+    var aSrc = data.id || (baseId.indexOf('vt_') === 0 ? baseId : '');
+    var aknown = acand.length ? _vtKnownIds_(aSrc, 9) : {}, aopt = acand.length ? _vtKnownOpts_(aSrc, 9) : {};
     for (var a2 = 0; a2 < acand.length; a2++) {
-      var ac = acand[a2];
-      if (Object.prototype.hasOwnProperty.call(aknown, ac.id)) { auds.push({ id: ac.id, name: (ac.name || String(aknown[ac.id] || '')).slice(0, 120) }); continue; }
+      var ac = acand[a2], ao = _vtOptNum_(ac.opt === undefined ? aopt[ac.id] : ac.opt, options.length);
+      if (Object.prototype.hasOwnProperty.call(aknown, ac.id)) { auds.push(_vtWithOpt_({ id: ac.id, name: (ac.name || String(aknown[ac.id] || '')).slice(0, 120) }, ao)); continue; }
       var achk = _vtCheckAudio_(ac.id);   // phai la tep am thanh that + GAS doc duoc (chong luu ID tuy y)
       if (!achk.ok) return jsonOut_({ error: 'Tep ghi am "' + String(ac.name || ac.id) + '" khong dung duoc: ' + achk.error });
-      auds.push({ id: ac.id, name: String(ac.name || achk.name || '').slice(0, 120) });
+      auds.push(_vtWithOpt_({ id: ac.id, name: String(ac.name || achk.name || '').slice(0, 120) }, ao));
     }
   } else if (data.id) {
     var kk = _vtKnownIds_(data.id, 9);   // client cu khong gui truong audios -> GIU NGUYEN tep dang co, khong xoa nham
-    Object.keys(kk).forEach(function (k) { auds.push({ id: k, name: kk[k] }); });
+    var kko = _vtKnownOpts_(data.id, 9); Object.keys(kk).forEach(function (k) { auds.push(_vtWithOpt_({ id: k, name: kk[k] }, _vtOptNum_(kko[k], options.length))); });
   }
   var audsJson = JSON.stringify(auds);
   var scope = String(data.scope || 'me') === 'team' ? 'team' : 'me';
@@ -16052,8 +16913,8 @@ function saveVietTat_(data, caller) {
     return jsonOut_({ error: 'Khong tim thay muc can sua (co the da bi xoa).' });
   }
   var id = 'vt_' + now + '_' + Math.floor(Math.random() * 1000);
-  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson]);
-  return jsonOut_({ ok: true, id: id });
+  sh.appendRow([id, nhom, abbr, keyword, JSON.stringify(options), owner, String(caller.name || ''), now, imgsJson, audsJson, baseId]);
+  return jsonOut_({ ok: true, id: id, baseId: baseId });
 }
 // ── LUOT DUNG VIET TAT (2026-11-14, Duyen: "dong bo so luot dung giua cac may") ─────────────────────────────────────────
 // Sort "Dung nhieu nhat" truoc day chi dem trong localStorage cua TUNG MAY. Nay moi nguoi co 1 dong trong sheet 'VietTatUsage' (owner, counts JSON {idMuc: soLuot}, updatedAt):
@@ -16123,6 +16984,20 @@ function _vtKnownIds_(id, col) {
   return known;
 }
 function _vtKnownImageIds_(id) { return _vtKnownIds_(id, 8); }
+function _vtWithOpt_(o, opt) { if (opt > 0) o.opt = opt; return o; }
+function _vtKnownOpts_(id, col) {   // id anh / ghi am -> opt (so Noi dung) dang luu tren muc nay
+  var known = {};
+  if (!id) return known;
+  try {
+    var vals = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
+    for (var i = 1; i < vals.length; i++) {
+      if (String(vals[i][0]) !== String(id)) continue;
+      _vtImgsFromCell_(vals[i][col]).forEach(function (x) { if (x.opt) known[x.id] = x.opt; });
+      break;
+    }
+  } catch (e) { known = {}; }
+  return known;
+}
 // Thu muc Drive chua anh TAI LEN tu may (folder con 'VietTat' trong folder thu vien CRM_ThuVien; tu tao, nho ID trong Script Property).
 function _vtFolder_() {
   var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('VIETTAT_FOLDER_ID');
@@ -17824,18 +18699,38 @@ function sbPublishBlobGuarded_(gen0) {
   if (sbBlobGen_() !== gen0) return { ok: false, reason: 'don vua doi trong luc tinh -> bo, lan sau tinh lai' };
   return sbPublishBlob_(SB_BLOB_DON_KEY_, obj);
 }
-// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
-function sbBlobDonBat() {
-  PropertiesService.getScriptProperties().setProperty('SB_BLOB_DON', 'on');
-  Logger.log(JSON.stringify(sbBlobTick_(true)));
+// Trang thai ban sao donPhones (cho giao dien CRM / Execution log): cong tac, so the he, loi gan nhat, dong sb_blob (ok, bytes, tuoi).
+function sbBlobStatus_() {
+  var o = { on: sbBlobOn_(), gen: sbBlobGen_(), err: PropertiesService.getScriptProperties().getProperty('SB_BLOB_ERR') || null, configured: !!sbCfg_().ok, row: null };
+  if (!o.configured) return o;
+  try {
+    var r = sb_('GET', 'sb_blob?key=in.(' + SB_BLOB_DON_KEY_ + ',acl)&select=key,ok,n_bytes,updated_at').json || [];
+    var age = function (x) { return x ? Math.max(0, Math.round((Date.now() - Date.parse(x.updated_at || '')) / 1000)) : null; };
+    r.forEach(function (x) { if (x && x.key === SB_BLOB_DON_KEY_) o.row = x; else if (x && x.key === 'acl') o.acl = x; });
+    if (o.row) o.ageSec = age(o.row);
+    if (o.acl) o.aclAgeSec = age(o.acl);   // Worker chi tra donPhones khi co ban quyen 'acl' con tuoi (sbPublishAcl_)
+  } catch (e) { o.rowErr = String(e && e.message || e).slice(0, 200); }   // vi du chua ap schema muc 10
+  return o;
 }
-function sbBlobDonTat() {
-  var pr = PropertiesService.getScriptProperties(), was = sbBlobOn_();
+// Bat/tat tu web (can adminKey, xem action sbBlobSet) hoac tu Editor. Bat = dat cong tac + tinh va ghi NGAY 1 ban (mat ~7s).
+// Tat = huy ban sao (Worker ve GAS ngay) roi tat cong tac.
+function sbBlobSet_(on) {
+  var pr = PropertiesService.getScriptProperties(), t0 = Date.now();
+  if (on) {
+    pr.setProperty('SB_BLOB_DON', 'on');
+    var aclRes; try { aclRes = sbPublishAcl_(); } catch (eA) { aclRes = { ok: false, reason: String(eA && eA.message || eA).slice(0, 200) }; }   // Worker can ban quyen 'acl' moi duoc tra donPhones
+    var res = sbBlobTick_(true);
+    return { on: true, publish: res, acl: aclRes, ms: Date.now() - t0, status: sbBlobStatus_() };
+  }
+  var was = sbBlobOn_();
   pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat
   sbBlobDrop_(SB_BLOB_DON_KEY_);
   pr.setProperty('SB_BLOB_DON', 'off');
-  Logger.log(JSON.stringify({ tat: true, truocDo: was }));
+  return { on: false, truocDo: was, status: sbBlobStatus_() };
 }
+// Chay tay trong Apps Script Editor: bat/tat + ghi ngay 1 ban de kiem (xem Execution log).
+function sbBlobDonBat() { Logger.log(JSON.stringify(sbBlobSet_(true))); }
+function sbBlobDonTat() { Logger.log(JSON.stringify(sbBlobSet_(false))); }
 
 // ── DANH SACH QUYEN CHO WORKER (2026-11-30, sb_blob key 'acl') ──
 // NGUYEN NHAN GOC: Worker doc thang Supabase chi kiem token, khong biet vai tro/pham vi nen tra ban DAY DU cho ca tai khoan test va nguoi bi gioi han pham vi.
@@ -17877,7 +18772,7 @@ function sbQuyenWorkerGhi() { Logger.log(JSON.stringify(sbPublishAcl_())); }
 
 // Nhip tim 5 phut (S1b): Worker coi cong DONG neu sb_state.updated_at cu hon ~15 phut (GAS/trigger chet thi khong doc Supabase mu quang).
 var SB_HEARTBEAT_MINUTES_ = 5;
-function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } try { orgOverviewWarm_(false); } catch (eW) { Logger.log('orgOverviewWarm loi: ' + eW); } }
+function sbNhipTimTick_() { try { sbPublishState_(true); } catch (e) { Logger.log('sbNhipTim loi: ' + e); } try { sbPublishAcl_(); } catch (eA) { Logger.log('sbPublishAcl loi: ' + eA); } try { sbBlobTick_(false); } catch (eB) { Logger.log('sbBlobTick loi: ' + eB); } try { orgOverviewWarm_(false); } catch (eW) { Logger.log('orgOverviewWarm loi: ' + eW); } try { reportsWarmTick_(false); } catch (eW2) { Logger.log('reportsWarm loi: ' + eW2); } }
 function installSbHeartbeatTrigger_() {
   var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; });
   if (ex.length) return 'Trigger "sbNhipTimTick_" da ton tai (' + ex.length + '), khong tao them.';
@@ -19584,12 +20479,12 @@ function _storeCodesFromNote_(text) {   // ma trong ghi chu Pos: dang 17T10/2026
 function _loadAcctCodeSet_(fresh) {
   var out = { codes: {}, noYear: {}, phones: {}, tabs: [], err: '' };
   try {
-    var cached = fresh ? null : _cacheGetBig_('acct_codes_v4'), data;   // v4: cache CHUNK (cache.put thuong toi da 100KB -> file KT nhieu tab khong luu duoc, lan nao cung doc lai)
+    var cached = fresh ? null : _cacheGetBig_('acct_codes_v5'), data;   // v4: cache CHUNK (cache.put thuong toi da 100KB -> file KT nhieu tab khong luu duoc, lan nao cung doc lai)
     if (cached) { data = JSON.parse(cached); out.fromCache = true; }
     else {
       data = { rows: [], ph: [], tabs: [] };
       SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_).getSheets().forEach(function (sh) {
-        var vals = sh.getDataRange().getValues(), hi = -1, cc = -1, pc = -1, kc = -1, sc = -1, tc = -1;
+        var vals = sh.getDataRange().getValues(), hi = -1, cc = -1, pc = -1, kc = -1, sc = -1, tc = -1, cocC = -1;
         for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) {
           for (var c = 0; c < vals[i].length; c++) { if (_stripVN_(String(vals[i][c] || '')).indexOf('ma bo dem') !== -1) { hi = i; cc = c; break; } }
         }
@@ -19601,6 +20496,7 @@ function _loadAcctCodeSet_(fresh) {
           else if (kc < 0 && hh.indexOf('kenh') !== -1) kc = c2;                         // Kenh ban (dong "Quay Hao Nam" = phan quay)
           else if (sc < 0 && hh.indexOf('sale') !== -1) sc = c2;                         // Sale ban
           else if (tc < 0 && hh.indexOf('tong') !== -1) tc = c2;                         // Tong gia tri don hang (ko ship) cua DONG do
+          else if (cocC < 0 && hh.indexOf('coc') !== -1) cocC = c2;                      // Gia tri coc: tab QUAY T11 ke toan go TIEN o cot nay (cot Tong de trong)
         }
         // O MA BO DEM GOP (2 dong cua 1 cap dung chung 1 o): chi o tren cung co gia tri -> dien ma xuong cac dong con lai de lay du TIEN cua ca cap
         var fill = {};
@@ -19610,19 +20506,21 @@ function _loadAcctCodeSet_(fresh) {
             for (var rr = r0 + 1; rr <= r1 && rr < vals.length; rr++) fill[rr] = tk;
           });
         } catch (em) {}
+        // 2026-12-01: tab "QUẦY T11" ke toan go tien o cot "Gia tri coc" (cot "Tong" trong; tab quay t10 thi nguoc lai) -> chon cot co NHIEU o tien hon, tranh doc 0d => bao lech tien oan
+        if (cocC >= 0 && cocC !== tc) { var nT = 0, nC = 0; for (var q = hi + 1; q < vals.length; q++) { if (tc >= 0 && _normMoney_(vals[q][tc]) > 0) nT++; if (_normMoney_(vals[q][cocC]) > 0) nC++; } if (nC > nT) tc = cocC; }
         var prevTok = [], prevPh = '';
         for (var r = hi + 1; r < vals.length; r++) {
-          var tk2 = _storeCodeTokens_(vals[r][cc]), ph = pc >= 0 ? normPhone_(vals[r][pc]) : '';
+          var tk2 = _storeCodeTokens_(vals[r][cc]), phAll = pc >= 0 ? _storePhones_(vals[r][pc]) : [], ph = phAll.join('/');   // ph: so dong cung don; phAll: moi SDT trong o
           if (!tk2.length && fill[r]) tk2 = fill[r];
           // du phong khi khong doc duoc thong tin o gop: dong trong ma ngay duoi dong co ma va CUNG SDT -> cung don
           else if (!tk2.length && prevTok.length && ph && ph === prevPh) tk2 = prevTok;
           var kenh = kc >= 0 ? String(vals[r][kc] || '').trim() : '', sale = sc >= 0 ? String(vals[r][sc] || '').trim() : '', tong = tc >= 0 ? Math.round(_normMoney_(vals[r][tc]) || 0) : 0;
           tk2.forEach(function (code) { data.rows.push([code, sh.getName(), r + 1, kenh, sale, tong]); });
-          if (ph) data.ph.push([ph, sh.getName(), r + 1]);
+          phAll.forEach(function(px) { data.ph.push([px, sh.getName(), r + 1]); });   // o KT co 2 SDT => nho ca 2
           prevTok = tk2; prevPh = ph;
         }
       });
-      _cachePutBig_('acct_codes_v4', JSON.stringify(data), 180);
+      _cachePutBig_('acct_codes_v5', JSON.stringify(data), 180);
     }
     out.tabs = data.tabs || [];
     (data.ph || []).forEach(function (x) { if (!out.phones[x[0]]) out.phones[x[0]] = { sheet: x[1], line: x[2] }; });
@@ -19667,7 +20565,7 @@ function _storeAcctClassify_(codes, acct, strict, phone) {
   if (!acct || acct.err) return { status: 'khong-ro' };
   if (!codes || !codes.length) {
     // DU PHONG (Duyen chot 2026-10-31): don CHUA co ma nhung SDT khach da co trong file ke toan -> 'co-sdt' (khong tinh la chua ghi; chua chac dung don -> dien ma cot R de doi chieu chac chan)
-    var hp = phone && acct.phones && acct.phones[phone];
+    var hp = null; [].concat(phone || []).forEach(function(px) { if (!hp && px && acct.phones) hp = acct.phones[px]; });   // phone: 1 so hoac mang SDT cua dong
     return hp ? { status: 'co-sdt', sheet: hp.sheet, line: hp.line } : { status: 'thieu-ma' };
   }
   var hits = [], missing = [];
@@ -19720,6 +20618,7 @@ function _storeCaseReadSheet_(fresh) {
     maDon: col(['ma don'], 17)   // cot R "Mã đơn hàng" (Duyên thêm 2026-10-31) = Ma bo dem cua don khach mua khi qua cua hang (vd M44756) — khoa doi chieu voi file ke toan
   };
   res.maDonCol = _colLetterStore_(C.maDon) + ' «' + String(vals[0][C.maDon] || '').trim() + '»';
+  res.nvChCol = _colLetterStore_(C.nvCh) + ' «' + String(vals[0][C.nvCh] || '').trim() + '»';   // de log chan doan: cot NV cua hang dang doc la cot nao
   function g(r, k) { var v = r[C[k]]; return v === undefined || v === null ? '' : String(v).trim(); }
   for (var i = 1; i < vals.length; i++) {
     var r = vals[i];
@@ -19810,9 +20709,17 @@ function buildStoreCaseReport_(filters) {
   var tSheet = Date.now() - tStart;
   if (sheet.error) return { ok: false, error: sheet.error };
   sheet.rows = _storeCaseMergeContinuation_(sheet.rows).rows;   // dong noi tiep (khong SDT/Sale/ten) -> gop vao khach phia tren
+  // THANG TRONG (Duyen chot 2026-12-02): sale quen dien cot Thang (dong 104-108 T11 bi loai nen CRM thieu ~13,4tr) -> dong co ngay hen/den ma trong Thang thi lay Thang cua dong GAN NHAT PHIA TREN co ghi Thang (trang tinh ghi theo thu tu thoi gian). Gan co r.thangSuy de hien canh bao.
+  var lastThang = '';
+  sheet.rows.forEach(function(r) {
+    var mo = parseInt(String(r.thang || '').replace(/\D/g, ''), 10);
+    if (mo >= 1 && mo <= 12) { lastThang = String(r.thang); return; }
+    if (!lastThang || (!String(r.ngayHen || '').trim() && !String(r.ngayDen || '').trim())) return;
+    r.thang = lastThang; r.thangSuy = true;
+  });
 
   // Chat luong du lieu tren TOAN trang tinh (khong phu thuoc bo loc ngay) — de nhac cua hang bo sung thong tin
-  var dq = { tongDong: sheet.rows.length, thieuSdt: 0, thieuNgay: 0, thieuSale: 0, coMaDon: 0, cotMaDon: sheet.maDonCol || '' };
+  var dq = { tongDong: sheet.rows.length, thieuSdt: 0, thieuNgay: 0, thieuSale: 0, coMaDon: 0, cotMaDon: sheet.maDonCol || '', cotNvCh: sheet.nvChCol || '', coNvCh: sheet.rows.filter(function(x) { return !!x.nvCh; }).length };
 
   // 1) Dong trang tinh -> ngay qua cua hang, loc theo khoang ngay
   var kept = [], wanted = {};
@@ -19820,18 +20727,18 @@ function buildStoreCaseReport_(filters) {
     var henD = _storeCaseVisitDates_(r.thang, r.ngayHen, todayYmd), denD = _storeCaseArrivalDates_(r.ngayDen, r.thang, henD, todayYmd);
     r.visitDates = denD.length ? denD : henD;   // co "Ngay KH den" thi dung ngay khach THUC SU den; khong thi ngay hen
     r.dateSrc = denD.length ? 'den' : 'hen';
-    r.phoneNorm = normPhone_(r.phone);
+    r.phones = _storePhones_(r.phone); r.phoneNorm = r.phones[0] || '';   // phones = moi SDT trong o (khop don Pos theo BAT KY so nao); phoneNorm = so dau
     r.maDonCodes = _storeCodeTokens_(r.maDon);
     if (r.maDonCodes.length) dq.coMaDon++;
     if (!r.phoneNorm) dq.thieuSdt++;
     if (!r.visitDates.length) dq.thieuNgay++;
     if (!String(r.saleRaw || '').trim()) dq.thieuSale++;
+    r.phones.forEach(function(px) { r.visitDates.forEach(function(ymd) { [-1, 0, 1].forEach(function(dd) { wanted[px + '|' + _storeCaseYmdAdd_(ymd, dd)] = true; }); }); });   // MOI dong (ca ngoai khoang loc) — de chia dung 1 don nam o nhieu dong
     var inRange = r.visitDates.filter(function(ymd) { return (!from || ymd >= from) && (!to || ymd <= to); });
     if (r.visitDates.length && !inRange.length) return;       // co ngay nhung khong roi vao khoang loc
     if (!r.visitDates.length && (from || to)) return;         // thieu ngay: chi hien khi KHONG loc ngay
     r.activeDates = inRange;
     kept.push(r);
-    if (r.phoneNorm) inRange.forEach(function(ymd) { [-1, 0, 1].forEach(function(dd) { wanted[r.phoneNorm + '|' + _storeCaseYmdAdd_(ymd, dd)] = true; }); });
   });
 
   // 2) Don Pos khop SDT + ngay (1 luot qua sheet "dữ liệu đơn", cung nguon Bao cao B/ke toan)
@@ -19869,53 +20776,84 @@ function buildStoreCaseReport_(filters) {
   var stats = {}, unresolved = {}, uniqueOrders = {}, totals = { dongHen: 0, dongCoDon: 0, soDon: 0, doanhThuDon: 0, daTinh: 0, trungBoQua: 0 };
   function st(name) { return stats[name] || (stats[name] = { sale: name, khHen: 0, khCoDon: 0, soDon: 0, doanhThuDon: 0, credited: 0, dupSkipped: 0 }); }
   var outRows = [], rOnly = [];
-  kept.forEach(function(r) {
+  function rowSales_(r) {
     var tokens = String(r.saleRaw || '').split(/[,;&+\n]|\s+và\s+/i).map(function(s) { return s.trim(); }).filter(Boolean);
-    var sales = [], seenS = {}, unres = [];
+    var sales = [], unres = [];
     tokens.forEach(function(t) {
       var rs = ctx.resolve(t);
-      if (rs.name) { var kS = _foldSaleKey_(rs.name); if (!seenS[kS]) { seenS[kS] = true; sales.push({ raw: t, name: rs.name, how: rs.how }); } }
-      else { unres.push({ raw: t, how: rs.how }); var uk = _foldSaleKey_(t); unresolved[uk] = unresolved[uk] || { raw: t, how: rs.how, count: 0 }; unresolved[uk].count++; }
+      if (rs.name) { var kS = _foldSaleKey_(rs.name); if (!sales.some(function(x) { return _foldSaleKey_(x.name) === kS || ctx.same(x.name, rs.name); })) sales.push({ raw: t, name: rs.name, how: rs.how }); }   // 2 ten cua cung 1 nguoi = 1 Sale
+      else unres.push({ raw: t, how: rs.how });
     });
+    return { tokens: tokens, sales: sales, unres: unres };
+  }
+  function rowKoDen_(r) { return /(^|[^a-z])(ko|k|khong|chua)\s*den/.test(_stripVN_(r.capNhat + ' ' + r.tinhTrang)); }
+  // Ghep don Pos: DUNG ngay thi lay; neu ngay do KHONG co don nao thi cho lech. QUY TAC NGAY (Duyen chot 2026-11-02): ngay khach qua/hen TRUOC 03/11/2026 (thang 10) CHI cho don Pos +1 ngay (len don ngay sau ngay Sale dien);
+  // tu ngay 03/11/2026 tro di cho +-1 ngay (Pos len so cham/som 1 ngay). Moi don chi ghep 1 lan / dong. Khach co nhieu SDT trong o: khop theo bat ky so nao.
+  function rowPosHits_(r, dates) {
+    var seenPos = {}, hits = [];
+    dates.forEach(function(ymd) {
+      var exact = [], near = [];
+      r.phones.forEach(function(px) { (posByKey[px + '|' + ymd] || []).forEach(function(h) { exact.push(h); }); });
+      if (!exact.length) (ymd < '2026-11-03' ? [1] : [-1, 1]).forEach(function(dd) { r.phones.forEach(function(px) { (posByKey[px + '|' + _storeCaseYmdAdd_(ymd, dd)] || []).forEach(function(h) { near.push({ pr: h.pr, ymd: h.ymd, lech: dd }); }); }); });
+      exact.concat(near).forEach(function(hitO) { if (seenPos[hitO.pr.posRow]) return; seenPos[hitO.pr.posRow] = true; hits.push(hitO); });
+    });
+    return hits;
+  }
+  // 1 DON POS NAM O NHIEU DONG (khach ghi 2 lan / moi dong 1 SDT). NGUYEN NHAN GOC: truoc day moi dong tu chia 30% => cung 1 don Sale duoc cong 60% (Bao cao B/L), trong khi file ke toan chi ghi 30%.
+  // Quy tac: phan Sale cua 1 don chi 1 lan, chia deu cho MOI Sale tren cac dong ghep don do; moi Sale tinh 1 lan. Gom tren TOAN BO trang tinh nen ty le khong doi theo bo loc ngay/Sale.
+  var shareOfPos = {}, creditedAt = {};
+  sheet.rows.forEach(function(r) {
+    if (!r.phoneNorm || !r.visitDates.length || rowKoDen_(r)) return;
+    var rs = rowSales_(r).sales; if (!rs.length) return;
+    rowPosHits_(r, r.visitDates).forEach(function(h) {
+      var g = shareOfPos[h.pr.posRow] || (shareOfPos[h.pr.posRow] = { sales: [], rows: [] });
+      if (g.rows.indexOf(r.row) === -1) g.rows.push(r.row);
+      rs.forEach(function(s) { if (!g.sales.some(function(n) { return ctx.same(n, s.name); })) g.sales.push(s.name); });
+    });
+  });
+  kept.forEach(function(r) {
+    var parsed = rowSales_(r), tokens = parsed.tokens, sales = parsed.sales, unres = parsed.unres;
+    unres.forEach(function(u) { var uk = _foldSaleKey_(u.raw); unresolved[uk] = unresolved[uk] || { raw: u.raw, how: u.how, count: 0 }; unresolved[uk].count++; });
     if (saleFilter.length) {
       var hit = false;
       for (var a = 0; a < sales.length && !hit; a++) for (var b = 0; b < saleFilter.length; b++) if (ctx.same(sales[a].name, saleFilter[b])) { hit = true; break; }
       if (!hit) for (var c2 = 0; c2 < tokens.length && !hit; c2++) for (var d2 = 0; d2 < saleFilter.length; d2++) if (ctx.same(tokens[c2], saleFilter[d2])) { hit = true; break; }
       if (!hit) return;
     }
-    var koDen = /(^|[^a-z])(ko|k|khong|chua)\s*den/.test(_stripVN_(r.capNhat + ' ' + r.tinhTrang));
+    var koDen = rowKoDen_(r);
     var flags = [];
     if (koDen) flags.push('Ko đến');
     if (!r.phoneNorm) flags.push('Thiếu SĐT');
     if (!r.visitDates.length) flags.push('Thiếu ngày hẹn');
     if (!tokens.length) flags.push('Thiếu tên Sale');
     if (unres.length) flags.push('Chưa khớp tên Sale: ' + unres.map(function(u) { return u.raw; }).join(', '));
+    if (r.thangSuy) flags.push('Cột Tháng bỏ trống — tạm lấy tháng ' + r.thang + ' theo dòng phía trên (nhờ cửa hàng điền Tháng cho chắc)');
     if (r.merged && r.merged.length) flags.push('Đã gộp dòng nối tiếp: dòng ' + r.merged.join(', ') + ' (mã đơn / ngày đến / doanh thu)');
 
     var orders = [];
     if (r.phoneNorm && !koDen) {
-      var seenPos = {};
-      r.activeDates.forEach(function(ymd) {
-        // Ghep don Pos: DUNG ngay thi lay; neu ngay do KHONG co don nao thi cho lech. QUY TAC NGAY (Duyen chot 2026-11-02): ngay khach qua/hen TRUOC 03/11/2026 (thang 10) CHI cho don Pos +1 ngay (len don ngay sau ngay Sale dien);
-        // tu ngay 03/11/2026 tro di cho +-1 ngay (Pos len so cham/som 1 ngay). Moi don chi ghep 1 lan / dong.
-        var exact = posByKey[r.phoneNorm + '|' + ymd] || [], near = [];
-        if (!exact.length) (ymd < '2026-11-03' ? [1] : [-1, 1]).forEach(function(dd) { (posByKey[r.phoneNorm + '|' + _storeCaseYmdAdd_(ymd, dd)] || []).forEach(function(h) { near.push({ pr: h.pr, ymd: h.ymd, lech: dd }); }); });
-        exact.concat(near).forEach(function(hitO) {
-          if (seenPos[hitO.pr.posRow]) return; seenPos[hitO.pr.posRow] = true;
+        rowPosHits_(r, r.activeDates).forEach(function(hitO) {
           var pr2 = hitO.pr;
           var excluded = _donHasExcludedStatus_(pr2.trangThai);
           var giaTri = pr2.giaTriSauGiam || 0;
           var theNames = pr2.__names || [];
           var o = { posRow: pr2.posRow, ngay: pr2.ngayTaoDon, ymd: hitO.ymd, nguonDon: pr2.nguonDon, khachHang: pr2.khachHang,
             sanPham: String(pr2.sanPham || '').substring(0, 160), trangThai: pr2.trangThai, theSale: pr2.theSale, giaTri: giaTri,
-            ghiChu: String(pr2.ghiChu || '').substring(0, 200), codes: _extractCounterCodes_(pr2.ghiChu), excluded: excluded, credits: [], note: '', lech: hitO.lech || 0 };
+            ghiChu: String(pr2.ghiChu || '').substring(0, 200), maBoDem: String(pr2.maBoDem || '').trim(), codes: _extractCounterCodes_(pr2.ghiChu), excluded: excluded, credits: [], note: '', lech: hitO.lech || 0, chiaCho: shareOfPos[pr2.posRow] ? shareOfPos[pr2.posRow].sales.slice() : [] };
           if (excluded) { o.status = 'hoan'; o.note = 'Đơn ' + pr2.trangThai + ' — không tính doanh thu'; orders.push(o); return; }
           if (!sales.length) { o.status = 'khong-sale'; o.note = 'Chưa khớp được tên Sale trên trang tính — chưa tính cho ai'; orders.push(o); return; }
-          var pool = giaTri * share, per = pool / sales.length, nDup = 0;
+          var grp = shareOfPos[pr2.posRow] || { sales: sales.map(function(s) { return s.name; }), rows: [r.row] };
+          var pool = giaTri * share, per = pool / (grp.sales.length || sales.length), nDup = 0, lapRows = [];
           sales.forEach(function(s) {
             var dup = theNames.some(function(tn) { return ctx.same(tn, s.name); });
             if (dup) nDup++;
-            o.credits.push({ sale: s.name, raw: s.raw, amount: dup ? 0 : Math.round(per), wouldBe: Math.round(per), dup: dup, team: teamOfStoreSale_ ? teamOfStoreSale_(s.name) : '' });
+            var ck = pr2.posRow + '|' + _foldSaleKey_(grp.sales.filter(function(n) { return ctx.same(n, s.name); })[0] || s.name);
+            var lap = (creditedAt[ck] && creditedAt[ck] !== r.row) ? creditedAt[ck] : 0;   // Sale nay da duoc tinh don nay o dong khac
+            if (!creditedAt[ck]) creditedAt[ck] = r.row;
+            if (lap) lapRows.push(s.name + ' (dòng ' + lap + ')');
+            var cr = { sale: s.name, raw: s.raw, amount: (dup || lap) ? 0 : Math.round(per), wouldBe: Math.round(per), dup: dup, team: teamOfStoreSale_ ? teamOfStoreSale_(s.name) : '' };
+            if (lap) cr.lap = lap;
+            o.credits.push(cr);
           });
           o.status = nDup === 0 ? 'tinh' : (nDup === sales.length ? 'trung' : 'mot-phan');
           if (o.status === 'trung') o.note = 'Đã có thẻ Sale trên Pos → đơn trùng, bỏ qua (đã tính ở Báo cáo Pos)';
@@ -19924,19 +20862,20 @@ function buildStoreCaseReport_(filters) {
           if (nDup > 0 && _stripVN_(pr2.nguonDon).indexOf('quay hao nam') !== -1 && _quaySaleRatio_(pr2.nguonDon, pr2.ghiChu, true) === 1) {
             o.note += ' | ⚠️ Thẻ đã có Sale nhưng ghi chú chưa có "30/70" nên Báo cáo Pos đang tính 100% — nên bổ sung note';
           }
+          if (grp.rows.length > 1) o.note += ' | Đơn Pos này nằm ở các dòng ' + grp.rows.join(', ') + ' của trang tính → phần Sale ' + Math.round(share * 100) + '% chỉ tính 1 lần' + (grp.sales.length > 1 ? ', chia đều cho ' + grp.sales.join(', ') : '') + (lapRows.length ? ' | Đã tính: ' + lapRows.join(', ') : '');
           orders.push(o);
         });
-      });
       orders.forEach(function(o) { if (o.lech) o.note = (o.note ? o.note + ' | ' : '') + 'Ngày đơn Pos lệch ' + (o.lech > 0 ? '+1' : '-1') + ' ngày so với ngày khách qua cửa hàng (' + (o.lech > 0 ? 'đơn lên sau' : 'đơn lên trước') + ')'; });
     }
     orders.forEach(function(o) {   // doi chieu file ke toan (chi don co Sale duoc chia: tinh / trung / mot-phan)
-      var byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : _storeCodesFromNote_(o.ghiChu);   // cot R la khoa chinh thuc; ghi chu Pos chi khi R trong
+      // 2026-12-01: don Pos co cot R "ma bo dem" RIENG (DON_COL_MABODEM, tu 29/11) — truoc day CHI doc ghi chu cot Q nen don da co ma o cot R van bi bao 'thieu-ma' (Duyen thay log ghiQuayKeToan). Thu tu: cot R trang tinh cua hang > cot R Pos > ma trong ghi chu Pos.
+    var posR = _storeCodeTokens_(o.maBoDem), byR = (r.maDonCodes || []).length > 0, all = byR ? r.maDonCodes.slice() : (posR.length ? posR : _storeCodesFromNote_(o.ghiChu));
       o.codesAll = all;
       if (skipAcct) return;   // noAcct (Bao cao E): khong doi chieu file ke toan
       if (o.excluded || (o.status !== 'tinh' && o.status !== 'trung' && o.status !== 'mot-phan')) return;
-      o.acct = _storeAcctClassify_(all, acct, byR, r.phoneNorm);
+      o.acct = _storeAcctClassify_(all, acct, byR, r.phones);
       if (o.acct.status === 'da-ghi') {   // da co ma o file KT -> doi chieu SO TIEN (tong, phan sale, thieu dong sale, sai sale)
-        o.acct.tien = _storeAcctMoney_(o.acct.groups, o.giaTri, share, sales.map(function(s) { return s.name; }), ctx.same);
+        o.acct.tien = _storeAcctMoney_(o.acct.groups, o.giaTri, share, shareOfPos[o.posRow] ? shareOfPos[o.posRow].sales : sales.map(function(s) { return s.name; }), ctx.same);
         delete o.acct.groups;
         var tn = o.acct.tien;
         if (tn.status !== 'khop' && tn.status !== 'khong-ro') flags.push('KT ghi lệch tiền (' + tn.status + '): sale KT ' + tn.ktSale + ' ≠ dự kiến ' + tn.saleDuKien + ' / tổng KT ' + tn.ktTong + ' ≠ Pos ' + tn.posTong);
@@ -19965,17 +20904,19 @@ function buildStoreCaseReport_(filters) {
       sales.forEach(function(s) {
         var x = st(s.name); x.khHen++; if (valid.length) x.khCoDon++;
         valid.forEach(function(o) {
+          var mine = o.credits.filter(function(cr) { return cr.sale === s.name; });
+          if (mine.length && mine.every(function(cr) { return cr.lap; })) return;   // don da dem cho Sale nay o dong khac
           x.soDon++; x.doanhThuDon += o.giaTri;
-          o.credits.forEach(function(cr) { if (cr.sale === s.name) { x.credited += cr.amount; if (cr.dup) x.dupSkipped += cr.wouldBe; } });
+          mine.forEach(function(cr) { x.credited += cr.amount; if (cr.dup) x.dupSkipped += cr.wouldBe; });
         });
       });
       valid.forEach(function(o) {
         if (!uniqueOrders[o.posRow]) { uniqueOrders[o.posRow] = true; totals.soDon++; totals.doanhThuDon += o.giaTri; }
-        o.credits.forEach(function(cr) { if (cr.dup) totals.trungBoQua += cr.wouldBe; else totals.daTinh += cr.amount; });
+        o.credits.forEach(function(cr) { if (cr.lap) return; if (cr.dup) totals.trungBoQua += cr.wouldBe; else totals.daTinh += cr.amount; });
       });
     }
     outRows.push({ row: r.row, stt: r.stt, thang: r.thang, ngayHen: r.ngayHen, ngayDen: r.ngayDen, dateSrc: r.dateSrc, visitDates: r.activeDates.length ? r.activeDates : r.visitDates,
-      kenh: r.kenh, saleRaw: r.saleRaw, sales: sales, tenKh: r.tenKh, phone: r.phoneNorm || r.phone, thongTin: r.thongTin, spOrder: r.spOrder,
+      kenh: r.kenh, saleRaw: r.saleRaw, sales: sales, tenKh: r.tenKh, phone: r.phoneNorm || r.phone, phones: r.phones, thongTin: r.thongTin, spOrder: r.spOrder,
       capNhat: r.capNhat, tinhTrang: r.tinhTrang, spMua: r.spMua, doanhThuSheet: r.doanhThuSheet, nvCh: r.nvCh, maDon: r.maDon,
       koDen: koDen, flags: flags, orders: orders });
   });
@@ -19989,11 +20930,12 @@ function buildStoreCaseReport_(filters) {
       if (!o.acct || o.acct.status === 'khong-ro') return;
       var e = uniq[o.posRow];
       if (!e) {
-        e = uniq[o.posRow] = { posRow: o.posRow, ngay: o.ngay, ymd: o.ymd, phone: r.phone, khachHang: o.khachHang, tenKh: r.tenKh, nguonDon: o.nguonDon, giaTri: o.giaTri,
+        e = uniq[o.posRow] = { posRow: o.posRow, ngay: o.ngay, ymd: o.ymd, phone: r.phone, phones: [], khachHang: o.khachHang, tenKh: r.tenKh, nguonDon: o.nguonDon, giaTri: o.giaTri,
           loaiXuLy: o.status, tien: o.acct.tien || null, status: o.acct.status, codes: (o.acct.missingCodes && o.acct.missingCodes.length) ? o.acct.missingCodes : (o.codesAll || []), sales: [], storeRows: [], sheet: o.acct.sheet || '', line: o.acct.line || '' };
       }
-      (r.sales || []).forEach(function(s) { if (e.sales.indexOf(s.name) === -1) e.sales.push(s.name); });
+      (r.sales || []).map(function(s) { return s.name; }).concat(o.chiaCho || []).forEach(function(n) { if (!e.sales.some(function(x) { return x === n || ctx.same(x, n); })) e.sales.push(n); });   // gom ca Sale o dong ngoai khoang loc cung chia don nay
       if (e.storeRows.indexOf(r.row) === -1) e.storeRows.push(r.row);
+      (r.phones || []).forEach(function(px) { if (e.phones.indexOf(px) === -1) e.phones.push(px); });
     });
   });
   rOnly.forEach(function(x) {   // ma cot R chua co o file KT va khong gan duoc don Pos: gia tri lay tu cot Doanh thu cua trang tinh cua hang
@@ -20029,6 +20971,300 @@ function buildStoreCaseReport_(filters) {
     note: 'Nguồn đơn: Pos ("dữ liệu đơn", cùng nguồn Báo cáo B). Doanh thu chia = giá trị sau giảm giá × ' + Math.round(share * 100) + '% (nhiều Sale chia đều); Sale đã có thẻ trên đơn Pos được coi là đơn trùng (bỏ qua).'
   };
 }
+
+// ═══════════════════════════════════════════════════════════════
+//  GHI DON CHIA QUAY VAO TAB "QUẦY T<thang>" CUA FILE KE TOAN (Duyen yeu cau 2026-12-01)
+//  NGUYEN NHAN GOC can tinh nang: don khach qua cua hang (Sale 30% / Quay 70%) ma ke toan QUEN chia thi Bao cao L chi bao "KT chua ghi" — CRM khong co cach ghi
+//  bo sung nen phai nho ke toan/Sale go tay tung cap dong. Nay CRM ghi giup, DUNG CACH ke toan dang ghi o tab \"quay t10\": moi don = 1 CAP DONG lien nhau,
+//  cung SDT + cung Ma bo dem: dong 1 Kenh \"Quầy Hào Nam\" | NV cua hang | ~70% ; dong 2 Kenh cua Sale | ten Sale (nhieu Sale: cach nhau dau phay, 1 dong) | ~30%.
+//  An toan: (1) CHI don status 'chua-ghi' (co ma bo dem chac chan, Bao cao L da doi chieu); thieu-ma / co-sdt / chua ghep don Pos KHONG ghi (khong tu doan);
+//  (2) tab dich phai CO SAN (QUẦY T11, QUẦY T12... — CRM khong tu tao tab trong file ke toan); (3) doc lai tab ngay luc ghi: ma da co trong tab thi bo qua => chay lai nhieu lan khong ghi trung;
+//  (4) chi THEM dong vao cuoi du lieu that (khong de dong cu), cot \"Ke toan chot\" de trong, cot Note de nguyen (khong ghi chu CRM, Duyen 01/12); (5) dryRun mac dinh true.
+//  Chay trong Apps Script Editor: xemGhiQuayKeToan (chi xem, khong ghi) -> ghiQuayKeToan (ghi that).
+// ═══════════════════════════════════════════════════════════════
+var ACCT_QUAY_MAX_PER_RUN_ = 40;
+function _acctQuayTabMonth_(name) {
+  var m = /^quay\s*t\s*(\d{1,2})\b/.exec(_stripVN_(String(name == null ? '' : name)).trim());
+  return m ? parseInt(m[1], 10) : 0;
+}
+// Doc 1 tab QUAY (gia tri getValues): tra { ok, hi, col, codes, noYear, lastRow (so dong 1-based cua dong du lieu cuoi), nextStt } hoac { ok:false, err }.
+function _acctQuayReadTab_(vals) {
+  var hi = -1;
+  for (var i = 0; i < Math.min(vals.length, 8) && hi < 0; i++) {
+    if (vals[i].some(function(c) { return _stripVN_(String(c || '')).indexOf('ma bo dem') !== -1; })) hi = i;
+  }
+  if (hi < 0) return { ok: false, err: 'không thấy dòng tiêu đề có cột "Mã bộ đếm"' };
+  var col = {};
+  vals[hi].forEach(function(c, ci) {
+    var k = _stripVN_(String(c || '')).replace(/\s+/g, ' ').trim();
+    if (!k) return;
+    if (k === 'stt' && col.stt === undefined) col.stt = ci;
+    else if (k.indexOf('kenh') !== -1 && col.kenh === undefined) col.kenh = ci;
+    else if (k.indexOf('sale') !== -1 && col.sale === undefined) col.sale = ci;
+    else if (k.indexOf('coc') !== -1 && col.coc === undefined) col.coc = ci;
+    else if (k.indexOf('tong') !== -1 && col.tong === undefined) col.tong = ci;
+    else if ((k === 'sdt' || k.indexOf('so dien thoai') !== -1) && col.sdt === undefined) col.sdt = ci;
+    else if (k.indexOf('ma bo dem') !== -1 && col.code === undefined) col.code = ci;
+    else if (k === 'note' && col.note === undefined) col.note = ci;
+  });
+  var miss = ['kenh', 'sale', 'tong', 'sdt', 'code'].filter(function(k) { return col[k] === undefined; });
+  if (miss.length) return { ok: false, err: 'thiếu cột: ' + miss.join(', ') };
+  var nTong = 0, nCoc = 0;   // tab QUAY T11: tien o cot "Gia tri coc"; tab quay t10: cot "Tong" -> chon cot co nhieu o tien hon
+  for (var q = hi + 1; q < vals.length; q++) { if (_normMoney_(vals[q][col.tong]) > 0) nTong++; if (col.coc !== undefined && _normMoney_(vals[q][col.coc]) > 0) nCoc++; }
+  col.money = nCoc > nTong ? col.coc : col.tong;
+  var codes = {}, noYear = {}, lastRow = hi + 1, maxStt = 0;   // lastRow: dong tieu de neu chua co du lieu
+  for (var r = hi + 1; r < vals.length; r++) {
+    var v = vals[r], has = false;
+    ['kenh', 'sale', 'tong', 'sdt', 'code'].forEach(function(k) { if (String(v[col[k]] == null ? '' : v[col[k]]).trim() !== '') has = true; });
+    if (!has) continue;   // dong dinh dang trang (ke toan keo san toi dong 100) khong tinh la du lieu
+    lastRow = r + 1;
+    if (col.stt !== undefined) { var sn = parseInt(String(v[col.stt] || '').replace(/\D/g, ''), 10); if (sn > maxStt) maxStt = sn; }
+    _storeCodeTokens_(v[col.code]).forEach(function(c) { codes[c] = true; noYear[_acctCodeNoYear_(c)] = true; });
+  }
+  return { ok: true, hi: hi, col: col, codes: codes, noYear: noYear, lastRow: lastRow, nextStt: maxStt + 1, hasStt: maxStt > 0 };
+}
+// HAM THUAN (de test): report = ket qua buildStoreCaseReport_ (da doi chieu KT), tabs = { <thang>: { name, codes, noYear } } -> { items, skipped }.
+function _acctQuayPlan_(report, tabs, opts) {
+  opts = opts || {};
+  var out = { items: [], skipped: [] }, ac = report && report.acctCheck;
+  if (!report || !report.ok) { out.error = (report && report.error) || 'Không lấy được Báo cáo L'; return out; }
+  if (!ac || !ac.ok || ac.skipped) { out.error = (ac && ac.error) || 'Chưa đọc được file kế toán'; return out; }
+  var byRow = {}; (report.rows || []).forEach(function(r) { byRow[r.row] = r; });
+  var seen = {}, max = opts.max > 0 ? opts.max : ACCT_QUAY_MAX_PER_RUN_;
+  (ac.missing || []).slice().sort(function(a, b) { return String(a.ymd) < String(b.ymd) ? -1 : String(a.ymd) > String(b.ymd) ? 1 : 0; }).forEach(function(e) {
+    var tag = (e.codes && e.codes[0] ? e.codes[0] : (e.phone || '?')) + ' (' + (e.ymd || '?') + ')';
+    function skip(why) { out.skipped.push({ code: (e.codes || []).join(', '), phone: e.phone || '', ymd: e.ymd || '', giaTri: e.giaTri || 0, why: why }); }
+    if (e.status !== 'chua-ghi') return skip('chưa chắc mã bộ đếm (' + e.status + ') — không tự ghi');
+    if (!e.posRow || e.loaiXuLy === 'chua-ghep-don') return skip('chưa ghép được đơn Pos (chưa có số tiền chuẩn) — không tự ghi');
+    var codes = (e.codes || []).filter(Boolean);
+    if (codes.length !== 1) return skip(codes.length ? 'đơn có nhiều mã bộ đếm thiếu (' + codes.join(', ') + ') — kế toán tự chia' : 'không có mã bộ đếm');
+    var code = codes[0], mo = parseInt(String(e.ymd || '').split('-')[1], 10), tab = tabs[mo];
+    if (!tab) return skip('chưa có tab "QUẦY T' + mo + '" trong file kế toán');
+    if (_counterCodeHasYear_(code) ? tab.codes[code] : tab.noYear[code]) return skip('mã đã có trong tab ' + tab.name);   // ma khong nam khop ma co nam; ma co nam chi khop dung nam
+    if (seen[code]) return skip('trùng mã trong cùng lượt');
+    var giaTri = Math.round(e.giaTri || 0), sales = (e.sales || []).filter(Boolean);
+    if (!(giaTri > 0)) return skip('giá trị đơn = 0');
+    if (!sales.length) return skip('chưa khớp được tên Sale');
+    var nv = '', kenh = '';
+    (e.storeRows || []).forEach(function(n) { var r = byRow[n]; if (!r) return; if (!nv && r.nvCh) nv = String(r.nvCh).trim(); if (!kenh && r.kenh) kenh = String(r.kenh).trim(); });
+    var chia = Math.round(e.chiaSale || 0), quay = giaTri - chia, warn = [];
+    // NV cua hang trong: van ghi dong Quay (70%), de trong o Sale — ke toan tu dien them (Duyen 01/12)
+    if (!kenh) warn.push('thiếu Kênh của Sale — để trống');
+    if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
+    seen[code] = true;
+    out.items.push({ code: code, ymd: e.ymd, month: mo, tab: tab.name, phone: (e.phones && e.phones.length) ? e.phones.join(' / ') : String(e.phone || ''), giaTri: giaTri, warn: warn, tag: tag,
+      rows: [ { kenh: 'Quầy Hào Nam', sale: nv, tong: quay }, { kenh: kenh, sale: sales.join(', '), tong: chia } ] });
+  });
+  return out;
+}
+function ghiDonChiaQuayKeToan_(opts) {
+  opts = opts || {};
+  var dry = !(opts.dryRun === false || opts.dryRun === 'false');
+  var now = new Date(), today = _vnYmd_(now), tp = today.split('-');
+  var pm = new Date(Date.UTC(+tp[0], +tp[1] - 2, 1));   // dau thang TRUOC (don thang truoc ke toan co the con ghi bu)
+  var from = _dateStrToVnYmd_(opts.dateFrom) || (pm.getUTCFullYear() + '-' + String(pm.getUTCMonth() + 1).padStart(2, '0') + '-01'), to = _dateStrToVnYmd_(opts.dateTo) || today;
+  var res = { ok: true, dryRun: dry, dateFrom: from, dateTo: to, written: 0, items: [], skipped: [], tabs: [] };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Đang có lượt ghi khác — thử lại sau ít phút.' };
+  try {
+    var ss;
+    try { ss = SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_); }
+    catch (eO) { return { ok: false, error: 'Không mở được file kế toán (' + String(eO && eO.message || eO) + ') — tài khoản chạy Apps Script cần quyền CHỈNH SỬA file này.' }; }
+    var tabs = {}, shByMonth = {};
+    ss.getSheets().forEach(function(sh) {
+      var mo = _acctQuayTabMonth_(_acctShName_(sh)); if (!mo) return;
+      var info = _acctQuayReadTab_(sh.getDataRange().getValues());   // doc TRUC TIEP (khong cache) ngay luc ghi
+      info.name = _acctShName_(sh);
+      res.tabs.push({ name: info.name, ok: info.ok, err: info.err || '', lastRow: info.lastRow || 0 });
+      if (info.ok) { tabs[mo] = info; shByMonth[mo] = sh; }
+    });
+    var report = buildStoreCaseReport_({ dateFrom: from, dateTo: to, fresh: true, acctFresh: true });
+    var plan = _acctQuayPlan_(report, tabs, { max: opts.max });
+    if (plan.error) { res.ok = false; res.error = plan.error; return res; }
+    res.skipped = plan.skipped; res.items = plan.items;
+    if (report && report.dataQuality) res.nvChDiag = (report.dataQuality.cotNvCh || '?') + ' — ' + (report.dataQuality.coNvCh || 0) + '/' + (report.dataQuality.tongDong || 0) + ' dòng trang tính cửa hàng có giá trị';
+    if (dry || !plan.items.length) return res;
+    var stamp = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
+    var byMonth = {};
+    plan.items.forEach(function(it) { (byMonth[it.month] = byMonth[it.month] || []).push(it); });
+    Object.keys(byMonth).forEach(function(mk) {
+      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = items.length * 2, r0 = info.lastRow + 1, stt = info.nextStt;
+      var width = Math.max.apply(null, Object.keys(c).map(function(k) { return c[k]; })) + 1;
+      if (info.lastRow > info.hi + 1) { try { sh.getRange(info.lastRow, 1, 1, width).copyTo(sh.getRange(r0, 1, n, width), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {} }
+      var blocks = { stt: [], kenh: [], sale: [], coc: [], tong: [], sdt: [], code: [], note: [] };
+      items.forEach(function(it) {
+        it.rows.forEach(function(rw) {
+          blocks.stt.push([info.hasStt ? stt++ : '']); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.coc.push(['']); blocks.tong.push([rw.tong]);
+          blocks.sdt.push([_storePhones_(it.phone).join(' / ')]); blocks.code.push([it.code]); 
+        });
+      });
+      Object.keys(blocks).forEach(function(k) {
+        if (c[k] === undefined || k === 'coc' || k === 'note') return;   // Duyên 01/12: KHÔNG ghi chú CRM/nhắc vào file kế toán (cột Note để nguyên)
+        if (k === 'stt' && !info.hasStt) return;   // tab QUAY T11 ke toan khong danh STT
+        var rg = sh.getRange(r0, (k === 'tong' ? c.money : c[k]) + 1, n, 1);
+        if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
+        rg.setValues(blocks[k]);
+      });
+      res.written += items.length;
+    });
+    try { CacheService.getScriptCache().removeAll(['acct_codes_v5_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}   // lan xem sau thay ngay ma vua ghi
+    return res;
+  } finally { lock.releaseLock(); }
+}
+function _acctQuayLog_(r) {
+  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn (mỗi đơn 2 dòng)');
+  (r.tabs || []).forEach(function(t) { Logger.log('Tab ' + t.name + ': ' + (t.ok ? 'ok, dòng dữ liệu cuối = ' + t.lastRow : 'KHÔNG DÙNG ĐƯỢC — ' + t.err)); });
+  if (r.nvChDiag) Logger.log('Cột NV cửa hàng đang đọc: ' + r.nvChDiag);
+  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.code + ' | SĐT ' + it.phone + ' | Quầy ' + it.rows[0].tong + ' (' + (it.rows[0].sale || '?') + ') | ' + (it.rows[1].kenh || '?') + ' / ' + it.rows[1].sale + ' ' + it.rows[1].tong + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); });
+  (r.skipped || []).forEach(function(s) { Logger.log('  - bỏ qua ' + (s.code || s.phone) + ' (' + s.ymd + ', ' + s.giaTri + '): ' + s.why); });
+  if (r.error) Logger.log('LỖI: ' + r.error);
+}
+// Cho Apps Script Editor: xem truoc roi moi ghi that.
+function xemGhiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: true }); _acctQuayLog_(r); return r; }
+function ghiQuayKeToan() { var r = ghiDonChiaQuayKeToan_({ dryRun: false }); _acctQuayLog_(r); return r; }
+// TU DONG (Duyen 01/12: "bat chay roi thi sau cu tu dong ghi"): NGUYEN NHAN GOC truoc day khong tu chay = chi co ham chay TAY (xem/ghiQuayKeToan), CHUA co trigger.
+// Trigger moi gio chay ghiDonChiaQuayKeToan_ that. Khoang ngay mac dinh = dau thang truoc -> hom nay nen sang thang 12 tu ghi vao tab "QUẦY T12" (tab phai co san; chua co thi bo qua + log, khong tu tao).
+// An toan giu nguyen tu ham ghi: chi don chua-ghi co dung 1 ma bo dem, doc lai tab luc ghi nen khong ghi trung, toi da 40 don/luot, co khoa script.
+function ghiQuayTuDongTick_() {
+  // Duyen 01/12: "bat ghi trigger chia don pos base tu dong vao file ke toan" => cung 1 trigger moi gio ghi CA quay (QUẦY T<n>) LAN onl (onl T<n>).
+  // Moi ham chay rieng trong try/catch: 1 ben loi khong chan ben kia. Ham ghi van giu moi chot an toan (chi them dong, chong trung, tab phai co san, toi da 40 don/luot).
+  var out = {};
+  [['quay', ghiDonChiaQuayKeToan_, _acctQuayLog_], ['onl', ghiDonChiaOnlKeToan_, _acctOnlLog_]].forEach(function(j) {
+    try {
+      var r = j[1]({ dryRun: false });
+      out[j[0]] = r;
+      if (r && (r.written > 0 || r.error || r.ok === false)) j[2](r);   // luot khong co gi thi im, tranh day log
+    } catch (e) { out[j[0]] = { ok: false, error: String(e && e.message || e) }; Logger.log('Ghi tự động (' + j[0] + ') LỖI: ' + out[j[0]].error); }
+  });
+  return out;
+}
+function _ghiQuayTriggers_() { return ScriptApp.getProjectTriggers().filter(function(t) { return t.getHandlerFunction() === 'ghiQuayTuDongTick_'; }); }
+function caiTriggerGhiQuayTuDong() {   // chay 1 lan trong Editor (cap quyen); goi lai khong tao trigger thu 2
+  var have = _ghiQuayTriggers_();
+  if (!have.length) ScriptApp.newTrigger('ghiQuayTuDongTick_').timeBased().everyHours(1).create();
+  Logger.log(have.length ? 'Trigger ghi quầy tự động ĐÃ có (' + have.length + ') — không tạo thêm.' : 'Đã cài trigger ghi tự động mỗi giờ (quầy + onl).');
+}
+function goTriggerGhiQuayTuDong() { var h = _ghiQuayTriggers_(); h.forEach(function(t) { ScriptApp.deleteTrigger(t); }); Logger.log('Đã gỡ ' + h.length + ' trigger ghi quầy tự động.'); }
+function kiemTraGhiQuayTuDong() { var h = _ghiQuayTriggers_(); Logger.log(h.length ? 'ĐANG BẬT tự động ghi quầy + onl (' + h.length + ' trigger, mỗi giờ).' : 'CHƯA bật tự động — chạy caiTriggerGhiQuayTuDong 1 lần.'); return h.length; }
+
+// ═══════════════════════════════════════════════════════════════
+//  GHI DON CHIA ONLINE VAO TAB "onl T<thang>" CUA FILE KE TOAN (Duyen 01/12: "CRM check neu ke toan tinh thieu cac don Pos tu ma 2 don Base thi no se ghi vao")
+//  NGUYEN NHAN GOC: don Pos gop nhieu don Base (ghi chu "453T11 + 579T11/2026 + BH141T11/2026/15318") ma ke toan quen ghi vao tab onl thi CRM chi tu ghep Base
+//  (dieuChinh='base'), file ke toan van thieu — CRM chua co ham ghi vao tab onl. Cach ghi (theo anh tab onl T11): MOI DON BASE = 1 DONG: Kenh | Sale ban tren Base | gia tri don Base (cot coc) |
+//  Ma bo dem = CHUOI MA cua ca don Pos (nhu ke toan gop 1 o). Ghi chu co dinh: "update đơn chia tỷ lệ là được nhé!". AN TOAN nhu ghi quay: dryRun mac dinh TRUE, tab onl phai co san,
+//  doc lai tab luc ghi (ma da co o bat ky tab onl/quay -> bo qua, khong ghi trung), chi don co >= 2 don Base con tinh va du kenh/sale/gia tri, toi da 40 don/luot.
+//  Chay trong Editor: xemGhiOnlKeToan (chi xem) -> ghiOnlKeToan (ghi that).
+// ═══════════════════════════════════════════════════════════════
+var ACCT_ONL_NOTE_ = 'update đơn chia tỷ lệ là được nhé!';
+function _acctOnlTabMonth_(name) {
+  var m = /^onl\s*t\s*(\d{1,2})\b/.exec(_stripVN_(String(name == null ? '' : name)).trim());
+  return m ? parseInt(m[1], 10) : 0;
+}
+// HAM THUAN (de test): orders = rb.orders cua buildSalesReportB_; tabs = { <thang>: { name, codes, noYear } }; known = { codes, noYear } gop moi tab da doc.
+function _acctOnlPlan_(orders, tabs, known, opts) {
+  opts = opts || {}; known = known || { codes: {}, noYear: {} };
+  var out = { items: [], skipped: [] }, seen = {}, max = opts.max > 0 ? opts.max : ACCT_QUAY_MAX_PER_RUN_;
+  (orders || []).slice().sort(function(a, b) { var x = _splitDmy_(a.ngayTaoDon).ymd, y = _splitDmy_(b.ngayTaoDon).ymd; return x < y ? -1 : x > y ? 1 : 0; }).forEach(function(o) {
+    if (o.dieuChinh !== 'base') return;   // don da co dong ke toan ('acct') hoac khong ghep Base: khong phai ca can ghi
+    var live = (o.ghepBase || []).filter(function(b) { return b && b.tinh; });
+    if (live.length < 2) return;           // 1 don Base: khong phai ca "1 Pos tach nhieu Base"
+    // NGUYEN NHAN GOC loi 'khong co ma bo dem' (Duyen 01/12, log xemGhiOnlKeToan): buildSalesReportB_ KHONG tra field ghepCodes ra rb.orders (chi dung noi bo) nen ma luon rong.
+    // Nay lay ma tu CHINH cac don Base da ghep (ghepBase[].ma, da bo trung), thieu thi lay cot R Pos (maBoDem, vd quay M49380); maBoDem cung duoc dung de chong trung.
+    var codes = [], cSeen = {};
+    live.forEach(function(b) { var c = String(b.ma || '').trim(); if (c && !cSeen[c]) { cSeen[c] = true; codes.push(c); } });
+    var maR = String(o.maBoDem || '').trim();
+    if (!codes.length && maR) codes.push(maR);
+    var d = _splitDmy_(o.ngayTaoDon), mo = parseInt(d.month.substring(0, 2), 10);
+    var tag = (codes.join(' + ') || o.soDienThoai || '?') + ' (' + (d.ymd || '?') + ')';
+    function skip(why) { out.skipped.push({ code: codes.join(' + '), phone: String(o.soDienThoai || ''), ymd: d.ymd, why: why }); }
+    if (!codes.length) return skip('không có mã bộ đếm');
+    var tab = tabs[mo];
+    if (!tab) return skip('chưa có tab "onl T' + mo + '" trong file kế toán');
+    var dup = codes.concat(maR && codes.indexOf(maR) === -1 ? [maR] : []).filter(function(c) { return _counterCodeHasYear_(c) ? known.codes[c] : known.noYear[_acctCodeNoYear_(c)]; });
+    if (dup.length) return skip('mã đã có trong file kế toán (' + dup.join(', ') + ')');
+    var key = codes.slice().sort().join('|'); if (seen[key]) return skip('trùng bộ mã trong cùng lượt');
+    var rows = [], warn = [];
+    for (var i = 0; i < live.length; i++) {
+      var b = live[i], sale = String(b.saleBan || '').split(',').map(function(x) { return x.trim(); }).filter(function(x) { return x && !_isNumericTag_(x); }).join(', '), gt = Math.round(Number(b.giaTri) || 0);
+      if (!(gt > 0)) return skip('đơn Base ' + (b.ma || '?') + ' giá trị = 0');
+      if (!sale) return skip('đơn Base ' + (b.ma || '?') + ' chưa có Sale');
+      if (!String(b.kenh || '').trim()) warn.push('đơn Base ' + (b.ma || '?') + ' thiếu Kênh — để trống');
+      rows.push({ kenh: String(b.kenh || '').trim(), sale: sale, tong: gt });
+    }
+    if (out.items.length >= max) return skip('vượt ' + max + ' đơn/lượt — chạy lại để ghi tiếp');
+    seen[key] = true;
+    out.items.push({ codes: codes, codeText: codes.join(' + '), ymd: d.ymd, month: mo, tab: tab.name, phone: String(o.soDienThoai || ''), warn: warn, tag: tag, rows: rows });
+  });
+  return out;
+}
+function ghiDonChiaOnlKeToan_(opts) {
+  opts = opts || {};
+  var dry = !(opts.dryRun === false || opts.dryRun === 'false');
+  var now = new Date(), today = _vnYmd_(now), tp = today.split('-');
+  var pm = new Date(Date.UTC(+tp[0], +tp[1] - 2, 1));
+  var from = _dateStrToVnYmd_(opts.dateFrom) || (pm.getUTCFullYear() + '-' + String(pm.getUTCMonth() + 1).padStart(2, '0') + '-01'), to = _dateStrToVnYmd_(opts.dateTo) || today;
+  var res = { ok: true, dryRun: dry, dateFrom: from, dateTo: to, written: 0, items: [], skipped: [], tabs: [] };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Đang có lượt ghi khác — thử lại sau ít phút.' };
+  try {
+    var ss;
+    try { ss = SpreadsheetApp.openById(ACCT_SPLIT_SS_ID_); }
+    catch (eO) { return { ok: false, error: 'Không mở được file kế toán (' + String(eO && eO.message || eO) + ') — tài khoản chạy Apps Script cần quyền CHỈNH SỬA file này.' }; }
+    var tabs = {}, shByMonth = {}, known = { codes: {}, noYear: {} };
+    ss.getSheets().forEach(function(sh) {
+      var nm = _acctShName_(sh), mo = _acctOnlTabMonth_(nm), isQ = _acctQuayTabMonth_(nm) > 0;
+      if (!mo && !isQ) return;
+      var info = _acctQuayReadTab_(sh.getDataRange().getValues());   // doc TRUC TIEP (khong cache) ngay luc ghi
+      info.name = nm;
+      if (mo) res.tabs.push({ name: nm, ok: info.ok, err: info.err || '', lastRow: info.lastRow || 0 });
+      if (!info.ok) return;
+      Object.keys(info.codes).forEach(function(c) { known.codes[c] = true; }); Object.keys(info.noYear).forEach(function(c) { known.noYear[c] = true; });
+      if (mo) { tabs[mo] = info; shByMonth[mo] = sh; }
+    });
+    // NGUYEN NHAN GOC 31/31 don bi thieu Kenh (log 01/12 13:45): cot Kenh cua don Base chi duoc doc khi withBaseProduct=true (_readBaseRowsByCounterCodes_) ma luc truoc khong bat.
+    var fB = _splitFilters_(from, to, []); fB.withBaseProduct = true;
+    var rb = buildSalesReportB_(fB);
+    if (!rb || rb.error) { res.ok = false; res.error = (rb && rb.error) || 'Không lấy được Báo cáo B'; return res; }
+    var plan = _acctOnlPlan_(rb.orders || [], tabs, known, { max: opts.max });
+    res.skipped = plan.skipped; res.items = plan.items;
+    if (dry || !plan.items.length) return res;
+    var stamp = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
+    var byMonth = {};
+    plan.items.forEach(function(it) { (byMonth[it.month] = byMonth[it.month] || []).push(it); });
+    Object.keys(byMonth).forEach(function(mk) {
+      var info = tabs[mk], sh = shByMonth[mk], items = byMonth[mk], c = info.col, n = 0, stt = info.nextStt;
+      items.forEach(function(it) { n += it.rows.length; });
+      var r0 = info.lastRow + 1, width = Math.max.apply(null, Object.keys(c).map(function(k) { return c[k]; })) + 1;
+      if (info.lastRow > info.hi + 1) { try { sh.getRange(info.lastRow, 1, 1, width).copyTo(sh.getRange(r0, 1, n, width), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {} }
+      var blocks = { stt: [], kenh: [], sale: [], tong: [], sdt: [], code: [], note: [] };
+      items.forEach(function(it) {
+        it.rows.forEach(function(rw) {
+          blocks.stt.push([info.hasStt ? stt++ : '']); blocks.kenh.push([rw.kenh]); blocks.sale.push([rw.sale]); blocks.tong.push([rw.tong]);
+          blocks.sdt.push([normPhone_(it.phone)]); blocks.code.push([it.codeText]); 
+        });
+      });
+      Object.keys(blocks).forEach(function(k) {
+        if (c[k] === undefined || k === 'coc' || k === 'note') return;   // Duyên 01/12: KHÔNG ghi chú CRM/nhắc vào file kế toán (cột Note để nguyên)
+        if (k === 'stt' && !info.hasStt) return;
+        var rg = sh.getRange(r0, (k === 'tong' ? c.money : c[k]) + 1, n, 1);
+        if (k === 'sdt' || k === 'code') rg.setNumberFormat('@');
+        rg.setValues(blocks[k]);
+      });
+      res.written += items.length;
+    });
+    try { CacheService.getScriptCache().removeAll(['acct_codes_v5_n', 'acct_split_v3_n', 'storeCaseRows_v2_n']); } catch (eC) {}
+    return res;
+  } finally { lock.releaseLock(); }
+}
+function _acctOnlLog_(r) {
+  Logger.log((r.dryRun ? '[CHỈ XEM, CHƯA GHI] ' : '[ĐÃ GHI] ') + 'từ ' + r.dateFrom + ' đến ' + r.dateTo + ' — ' + (r.dryRun ? 'sẽ ghi ' : 'đã ghi ') + (r.dryRun ? r.items.length : r.written) + ' đơn Pos (mỗi đơn Base 1 dòng)');
+  (r.tabs || []).forEach(function(t) { Logger.log('Tab ' + t.name + ': ' + (t.ok ? 'ok, dòng dữ liệu cuối = ' + t.lastRow : 'KHÔNG DÙNG ĐƯỢC — ' + t.err)); });
+  (r.items || []).forEach(function(it) { Logger.log('  + ' + it.tab + ' | ' + it.codeText + ' | SĐT ' + it.phone + (it.warn.length ? ' | ⚠ ' + it.warn.join('; ') : '')); it.rows.forEach(function(rw) { Logger.log('       - ' + (rw.kenh || '?') + ' | ' + rw.sale + ' | ' + rw.tong); }); });
+  (r.skipped || []).forEach(function(s) { Logger.log('  - bỏ qua ' + (s.code || s.phone) + ' (' + s.ymd + '): ' + s.why); });
+  if (r.error) Logger.log('LỖI: ' + r.error);
+}
+function xemGhiOnlKeToan() { var r = ghiDonChiaOnlKeToan_({ dryRun: true }); _acctOnlLog_(r); return r; }
+function ghiOnlKeToan() { var r = ghiDonChiaOnlKeToan_({ dryRun: false }); _acctOnlLog_(r); return r; }
 
 // ═══════════════════════════════════════════════════════════════
 //  NHAC VIEC HOM NAY cho CS (yeu cau Duyen 2026-10-11) — buoc 1: DON KET O 1 GIAI DOAN BASE QUA 24 GIO.
@@ -20369,7 +21605,13 @@ function ttStageBoard_(namesCsv, params) {
 //  KHONG cho ton am (tra loi ro). Tru ton tu dong theo don: CHUA lam (can chot kho nao / combo / hoan don) — xem docs/crm-kb.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 var SH_KHO = 'Kho';
-var KHO_HEADERS = ['id','name','leaders','staff','active','note','createdAt','createdBy'];
+var KHO_HEADERS = ['id','name','leaders','staff','active','note','createdAt','createdBy','group','kind'];
+// Phân nhóm kho (Duyên chốt 4/12): group = 'quay' (Kho Quầy) | 'online' (Kho Online = kho tổng); kind = loại kho con của Online (thanhpham, sanxuat, nvl, ncc, baohanh, khac). Kho cũ chưa phân nhóm: group ''.
+var KHO_GROUPS_ = { quay: 'Kho Quầy', online: 'Kho Online' };
+var KHO_KINDS_ = { thanhpham: 'Kho Thành phẩm', sanxuat: 'Kho Sản xuất', nvl: 'Kho Nguyên vật liệu', ncc: 'Kho Nhà cung cấp', baohanh: 'Kho Bảo hành', khac: 'Khác' };
+// Thứ tự ưu tiên lấy hàng RIÊNG từng sản phẩm: sheet 'KhoUuTien' [maHang, order(JSON mảng id kho), updatedAt, updatedBy]. Không cài = dùng thứ tự chung (KhoCauHinh.priority) rồi tới kho Online còn lại.
+var SH_KHOUUTIEN = 'KhoUuTien';
+var KHOUUTIEN_HEADERS = ['maHang','order','updatedAt','updatedBy'];
 var SH_TONKHO = 'TonKho';
 var TONKHO_HEADERS = ['khoId','maHang','tenHang','ton','minTon','updatedAt','updatedBy','ver'];
 var SH_TONKHO_LOG = 'TonKhoLog';
@@ -20388,7 +21630,8 @@ function _khoUnames_(arr) {
 function _khoFromRow_(r) {
   var act = !(r[4] === false || r[4] === 0 || String(r[4]).toLowerCase() === 'false');
   return { id: String(r[0]), name: String(r[1] || ''), leaders: _khoUnames_(_khoJsonArr_(r[2])), staff: _khoUnames_(_khoJsonArr_(r[3])),
-    active: act, note: String(r[5] || ''), createdAt: String(r[6] || ''), createdBy: String(r[7] || '') };
+    active: act, note: String(r[5] || ''), createdAt: String(r[6] || ''), createdBy: String(r[7] || ''),
+    group: KHO_GROUPS_[String(r[8] || '')] ? String(r[8]) : '', kind: KHO_KINDS_[String(r[9] || '')] ? String(r[9]) : '' };
 }
 function readKho_() {
   var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow();
@@ -20519,14 +21762,46 @@ function khoSave_(data) {
     var bad = leaders.concat(staff).filter(function (u) { return !known[u]; });
     if (bad.length) return jsonOut_({ error: 'Khong co tai khoan: ' + bad.join(', ') });
     var active = k.active === false ? false : true;
+    var oldK = row ? _khoFromRow_(vals[row - 2]) : null;
+    var group = k.group === undefined ? (oldK ? oldK.group : '') : String(k.group || ''), kind = k.kind === undefined ? (oldK ? oldK.kind : '') : String(k.kind || '');
+    if (group && !KHO_GROUPS_[group]) return jsonOut_({ error: 'Nhom kho khong hop le (quay / online).' });
+    if (kind && !KHO_KINDS_[kind]) return jsonOut_({ error: 'Loai kho con khong hop le.' });
+    if (group !== 'online') kind = '';   // loại kho con chỉ có ở Kho Online
     if (row) {
-      var old = _khoFromRow_(vals[row - 2]);
-      sh.getRange(row, 1, 1, KHO_HEADERS.length).setValues([[old.id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), old.createdAt, old.createdBy]]);
-      return jsonOut_({ ok: true, kho: { id: old.id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || '') } });
+      sh.getRange(row, 1, 1, KHO_HEADERS.length).setValues([[oldK.id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), oldK.createdAt, oldK.createdBy, group, kind]]);
+      return jsonOut_({ ok: true, kho: { id: oldK.id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || ''), group: group, kind: kind } });
     }
     id = _khoNewId_('K');
-    sh.getRange(last + 1, 1, 1, KHO_HEADERS.length).setValues([[id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), _khoNowIso_(), a.user.username]]);
-    return jsonOut_({ ok: true, kho: { id: id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || '') } });
+    sh.getRange(last + 1, 1, 1, KHO_HEADERS.length).setValues([[id, name, JSON.stringify(leaders), JSON.stringify(staff), active, String(k.note || ''), _khoNowIso_(), a.user.username, group, kind]]);
+    return jsonOut_({ ok: true, kho: { id: id, name: name, leaders: leaders, staff: staff, active: active, note: String(k.note || ''), group: group, kind: kind } });
+  });
+}
+
+// ── Thứ tự ưu tiên lấy hàng theo từng sản phẩm ──
+function readKhoUuTien_() {
+  var sh = getCrmSS_().getSheetByName(SH_KHOUUTIEN), last = sh ? sh.getLastRow() : 0, map = {};   // chỉ ĐỌC, không tạo sheet
+  if (last < 2) return map;
+  sh.getRange(2, 1, last - 1, 2).getValues().forEach(function (r) { var c = _tonkhoCode_(r[0]).toUpperCase(); if (c) map[c] = _khoJsonArr_(r[1]).map(String); });
+  return map;
+}
+// POST khoUuTienSave {token, maHang, order:[khoId...]}: admin, hoặc leader của MỌI kho trong danh sách. order rỗng = xoá cài riêng (về thứ tự chung).
+function khoUuTienSave_(data) {
+  var a = _khoAuth_(data); if (a.err) return a.err;
+  var code = _tonkhoCode_(data && data.maHang); if (!code) return jsonOut_({ error: 'Thieu ma hang.' });
+  var ids = []; (Array.isArray(data.order) ? data.order : []).forEach(function (x) { x = String(x); if (ids.indexOf(x) < 0) ids.push(x); });
+  return _khoWithLock_(function () {
+    var all = readKho_(), byId = {}; all.forEach(function (k) { byId[k.id] = k; });
+    for (var i = 0; i < ids.length; i++) {
+      var k = byId[ids[i]]; if (!k) return jsonOut_({ error: 'Kho khong ton tai: ' + ids[i] });
+      if (!_khoAllows_(_khoLevel_(a.user, k), 'manage')) return jsonOut_({ error: 'Ban khong phai leader cua kho "' + k.name + '" — chi leader/admin dat uu tien.', code: 'FORBIDDEN' });
+      if (!k.active) return jsonOut_({ error: 'Kho "' + k.name + '" da ngung hoat dong.' });
+    }
+    if (!ids.length && a.user.role !== 'admin' && !all.some(function (k) { return _khoAllows_(_khoLevel_(a.user, k), 'manage'); })) return jsonOut_({ error: 'Khong co quyen.', code: 'FORBIDDEN' });
+    var sh = getSheet_(SH_KHOUUTIEN, KHOUUTIEN_HEADERS), last = sh.getLastRow(), vals = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues() : [], row = 0;
+    for (var j = 0; j < vals.length; j++) if (_tonkhoCode_(vals[j][0]).toUpperCase() === code.toUpperCase()) { row = j + 2; break; }
+    var line = [code, JSON.stringify(ids), _khoNowIso_(), String(a.user.username || '')];
+    if (row) sh.getRange(row, 1, 1, KHOUUTIEN_HEADERS.length).setValues([line]); else if (ids.length) sh.getRange(last + 1, 1, 1, KHOUUTIEN_HEADERS.length).setValues([line]);
+    return jsonOut_({ ok: true, maHang: code, order: ids });
   });
 }
 
@@ -21056,11 +22331,23 @@ function _tkLinkHash_(items) {   // dau van tay du lieu file (khong phu thuoc th
   for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return items.length + '-' + h.toString(16);
 }
+// Google Sheet nhieu tab: neu cac tab dat ten NGAY ("1.12", "2.12", "3.12" - bang ton kho Quay) thi lay tab NGAY MOI NHAT (so "Cuoi ky" cua ngay do = ton hien tai).
+// Khong co tab nao ten ngay -> tab dau tien nhu cu. Qua nam (12 -> 1): thang 1-2 tinh la sau thang 11-12.
+function _tkPickTab_(sheets) {
+  var days = [], hasLate = false;
+  sheets.forEach(function (sh) {
+    var m = String(sh.getName() || '').trim().match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-]\d{2,4})?$/);
+    if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) { days.push({ sh: sh, d: +m[1], mo: +m[2] }); if (+m[2] >= 11) hasLate = true; }
+  });
+  if (!days.length) return sheets[0];
+  days.forEach(function (x) { x.k = ((hasLate && x.mo <= 2) ? x.mo + 12 : x.mo) * 100 + x.d; });
+  return days.reduce(function (a, b) { return b.k > a.k ? b : a; }).sh;
+}
 function _tkLinkRead_(fileId) {
   var blob = null;
   try {
     var f = DriveApp.getFileById(fileId);
-    if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') return SpreadsheetApp.openById(fileId).getSheets()[0].getDataRange().getValues();
+    if (f.getMimeType() === 'application/vnd.google-apps.spreadsheet') return _tkPickTab_(SpreadsheetApp.openById(fileId).getSheets()).getDataRange().getValues();
     blob = f.getBlob();
   } catch (e) {}
   if (!blob) {   // file chia se "ai co link" nhung tai khoan chay script chua mo bao gio
@@ -21159,39 +22446,56 @@ function tonKhoLink_(data) {
 // Chi lam khi kho chua gan link nao (admin da gan / da tat tu cap nhat thi giu nguyen). Moi tai khoan da dang nhap goi duoc: khong nhan tham so nao.
 var TKLINK_AUTO_ = { kho: 'KHO SẢN XUẤT', idHash: '465006a38a93657cebe39df11ab49c7a99290e5a5d484a33f816c845a122a13d', titles: ['TỔNG HỢP TỒN KHO'] };
 var TKLINK_AUTO_CACHE_ = 'tklink_auto';
+TKLINK_AUTO_.group = 'online'; TKLINK_AUTO_.kind = 'sanxuat'; TKLINK_AUTO_.cache = TKLINK_AUTO_CACHE_;
+// Kho QUAY (Duyen 5/12: "link bang ton kho cua quay, dua vao bao cao ton kho, hoi AI ra duoc"). Google Sheet nhieu tab ngay; lay tab ngay moi nhat.
+var TKLINK_AUTO_QUAY_ = { kho: 'KHO QUẦY', idHash: '17b4edcb7335217be1249db02cbcb0fdcad044d779787ba313eba4a9e949b90b', titles: ['TỒN KHO'], group: 'quay', kind: '', cache: 'tklink_auto_quay' };
 function _tkLinkSha_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
-function _tkLinkFind_() {
-  var queries = TKLINK_AUTO_.titles.map(function (t) { return 'title contains "' + t + '" and trashed = false'; });
+function _tkLinkFind_(def) {
+  def = def || TKLINK_AUTO_;
+  var queries = def.titles.map(function (t) { return 'title contains "' + t + '" and trashed = false'; });
   queries.push('mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" and trashed = false', 'mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
   for (var i = 0; i < queries.length; i++) {
     var it = DriveApp.searchFiles(queries[i]);
-    for (var n = 0; n < 500 && it.hasNext(); n++) { var id = it.next().getId(); if (_tkLinkSha_(id) === TKLINK_AUTO_.idHash) return id; }
+    for (var n = 0; n < 500 && it.hasNext(); n++) { var id = it.next().getId(); if (_tkLinkSha_(id) === def.idHash) return id; }
   }
   return '';
 }
-function _tkLinkAutoKho_() { var want = _tkLinkNorm_(TKLINK_AUTO_.kho); return readKho_().filter(function (k) { return _tkLinkNorm_(k.name) === want; })[0] || null; }
+function _tkLinkAutoKho_(def) { var want = _tkLinkNorm_((def || TKLINK_AUTO_).kho); return readKho_().filter(function (k) { return _tkLinkNorm_(k.name) === want; })[0] || null; }
 function _tkLinkAutoTrigger_(khoId) {   // cai trigger; loi -> danh dau de lan sau thu lai
   var err = '';
   try { _tkLinkTrigger_(); } catch (e) { err = String(e && e.message || e); }
   _khoWithLock_(function () { var c = _tkLinkCfgAll_()[khoId]; if (c) { c.needTrigger = !!err; _tkLinkCfgSet_(khoId, c); } return null; });
   return err;
 }
-function _tkLinkAuto_() {
-  var kho = _tkLinkAutoKho_(), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
+// Kho sản xuất chưa có nhóm → đặt 'Kho Online / Kho Sản xuất' (để điều phối đơn Online lấy được hàng ở đây). Đã có nhóm (admin tự chọn) thì KHÔNG đụng.
+function _tkLinkAutoGroup_(kho, def) {
+  def = def || TKLINK_AUTO_;
+  if (!kho || kho.group) return;
+  try { _khoWithLock_(function () {
+    var sh = getSheet_(SH_KHO, KHO_HEADERS), last = sh.getLastRow(); if (last < 2) return null;
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === kho.id) { var rg = sh.getRange(i + 2, 9, 1, 2), cur = rg.getValues()[0]; if (!cur[0]) rg.setValues([[def.group, cur[1] || def.kind]]); break; }
+    return null;
+  }); } catch (e) {}
+}
+function _tkLinkAuto_(def) {
+  def = def || TKLINK_AUTO_;
+  var kho = _tkLinkAutoKho_(def), cfg = kho ? _tkLinkCfgAll_()[kho.id] : null;
+  _tkLinkAutoGroup_(kho, def);
   if (kho && !kho.active) return { ok: true, changed: false };
   if (cfg && cfg.fileId) { if (cfg.auto && cfg.needTrigger) _tkLinkAutoTrigger_(kho.id); return { ok: true, changed: false }; }
-  var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(TKLINK_AUTO_CACHE_); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(TKLINK_AUTO_CACHE_, '1', 120); } catch (e0) {}
-  var fail = function (msg) { try { cache.put(TKLINK_AUTO_CACHE_, msg, 600); } catch (e) {} return { ok: true, changed: false, error: msg }; };
+  var cache = null; try { cache = CacheService.getScriptCache(); var wait = cache.get(def.cache); if (wait) return { ok: true, changed: false, error: wait === '1' ? '' : wait }; cache.put(def.cache, '1', 120); } catch (e0) {}
+  var fail = function (msg) { try { cache.put(def.cache, msg, 600); } catch (e) {} return { ok: true, changed: false, error: msg }; };
   var fileId = '';
-  try { fileId = _tkLinkFind_(); } catch (e1) { return fail('Không tìm được file tồn kho trong Drive: ' + (e1 && e1.message || e1)); }
-  if (!fileId) return fail('CRM chưa thấy file tồn kho trong Drive của tài khoản chạy CRM. Mở link file bằng đúng tài khoản đó (hoặc chia sẻ file cho tài khoản đó), đợi 10 phút rồi mở lại Tồn kho.');
+  try { fileId = _tkLinkFind_(def); } catch (e1) { return fail('Không tìm được file tồn kho trong Drive: ' + (e1 && e1.message || e1)); }
+  if (!fileId) return fail('CRM chưa thấy file tồn kho (' + def.kho + ') trong Drive của tài khoản chạy CRM. Mở link file bằng đúng tài khoản đó (hoặc chia sẻ file cho tài khoản đó), đợi 10 phút rồi mở lại Tồn kho.');
   var made = _khoWithLock_(function () {
-    kho = _tkLinkAutoKho_(); if (kho) return null;
+    kho = _tkLinkAutoKho_(def); if (kho) return null;
     var sh = getSheet_(SH_KHO, KHO_HEADERS), id = _khoNewId_('K');
-    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, TKLINK_AUTO_.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_]]);
-    kho = _tkLinkAutoKho_(); return null;
+    sh.getRange(sh.getLastRow() + 1, 1, 1, KHO_HEADERS.length).setValues([[id, def.kho, '[]', '[]', true, 'Tự tạo để lấy tồn từ file Drive', _khoNowIso_(), TKD_SYSTEM_USER_, def.group, def.kind]]);   // đủ KHO_HEADERS.length cột (thiếu cột → setValues lỗi lệch kích thước)
+    kho = _tkLinkAutoKho_(def); return null;
   });
   if (made || !kho || !kho.active) return fail('Hệ thống bận, thử lại sau.');
   var link = 'https://drive.google.com/open?id=' + fileId, setup = function (c) { c.link = link; c.auto = true; };
@@ -21199,17 +22503,24 @@ function _tkLinkAuto_() {
   if (run.busy) return fail('Hệ thống bận, thử lại sau.');
   if (!run.ok) _khoWithLock_(function () { var c = _tkLinkCfgAll_()[kho.id] || {}; setup(c); c.fileId = fileId; c.checkedAt = _khoNowIso_(); c.error = run.error; _tkLinkCfgSet_(kho.id, c); return null; });   // van gan link de trigger thu lai
   var warn = _tkLinkAutoTrigger_(kho.id);
-  try { cache.remove(TKLINK_AUTO_CACHE_); } catch (e2) {}
+  try { cache.remove(def.cache); } catch (e2) {}
   return { ok: true, changed: true, khoId: kho.id, result: run.result || null, error: run.ok ? '' : run.error, warning: warn };
 }
-function tonKhoLinkAuto_(data) { var a = _khoAuth_(data); if (a.err) return a.err; return jsonOut_(_tkLinkAuto_()); }
+function tonKhoLinkAuto_(data) {
+  var a = _khoAuth_(data); if (a.err) return a.err;
+  var r1 = _tkLinkAuto_(TKLINK_AUTO_), r2 = _tkLinkAuto_(TKLINK_AUTO_QUAY_);   // 2 file: Kho Sản xuất + Kho Quầy (loi 1 file khong chan file kia)
+  var out = { ok: true, changed: !!(r1.changed || r2.changed), error: r1.error || r2.error || '', warning: r1.warning || r2.warning || '' };
+  out.khoId = (r2.changed && r2.khoId) || r1.khoId || r2.khoId || '';
+  if (r1.result) out.result = r1.result;
+  return jsonOut_(out);
+}
 
 // ── AI TRA TON KHO (Duyen 29/11: "cho AI check ton kho nua") ──
 // Goi y tra loi khach: chi dua CON/HET (khong dua so). Nhan vien (tro ly CRM, "Hoi AI" gia): dua so luong. Chi doc kho khi cau co y hoi ton hoac co ma hang.
 var TKAI_MAX_ = 15;
 var TKAI_WEAK_ = { charm: 1, hat: 1, vong: 1, tay: 1, co: 1, trang: 1, suc: 1, mat: 1, da: 1, mau: 1, size: 1, so: 1, day: 1, ngoc: 1, la: 1 };
 var TKAI_SKIP_ = { con: 1, hang: 1, khong: 1, ko: 1, k: 1, shop: 1, chi: 1, em: 1, anh: 1, a: 1, nhe: 1, vay: 1, oi: 1, cho: 1, minh: 1, hoi: 1, bao: 1, nhieu: 1, san: 1, het: 1, ton: 1, kho: 1, check: 1, kiem: 1, tra: 1, gia: 1 };
-var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat'];
+var TKAI_KINDS_ = ['vong tay', 'vong co', 'day chuyen', 'mat co', 'charm', 'hat', 'nhan'];
 var TKAI_STRONG_ = { ruby: 1, saphia: 1, citrin: 1, opal: 1, moon: 1, aqua: 1, jade: 1, diopside: 1, tour: 1 };
 var TKAI_ALIAS_ = { sapphire: 'saphia', sapphia: 'saphia', rubi: 'ruby', citrine: 'citrin' };
 function _tkAiWords_(s) {
@@ -21218,7 +22529,7 @@ function _tkAiWords_(s) {
 }
 function _tkAiIntent_(line) {
   var raw = String(line || '').normalize('NFC').toLowerCase(), t = _tkLinkNorm_(line);
-  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho)([^a-z]|$)/.test(t)) return true;
+  if (/(^|[^a-z])(con hang|con khong|con ko|het hang|het chua|ton kho|ton bao nhieu|con bao nhieu|con may|co san|san hang|hang san|con san|con size|con mau|con ni|check kho|check ton|kiem kho|kiem tra kho|size nao|mau nao|loai nao|may size|may mau|nhung size|nhung mau|cac size|cac mau|co size|co mau|con nhung|con cac|hien co|con loai|con da)([^a-z]|$)/.test(t)) return true;   // kể cả hỏi tự nhiên: 'nhẫn tỳ hưu thiên lộc còn những size nào'
   return /còn[^.?!\n]{0,60}[\s](không|ko|k|hok|hông|chưa|hả)([^a-zà-ỹ]|$)/.test(raw);
 }
 // Tach phan "cau hoi" khoi prompt cua web / extension -> { lines (do mat hang), ask (do y hoi ton: bo dong cua CS) }.
@@ -21276,6 +22587,13 @@ function _tkAiMatch_(lines, items) {
       var same = hits.filter(function (h) { return (' ' + h.name + ' ').indexOf(' ' + k + ' ') >= 0; });
       if (same.length) hits = same;
     });
+    // Khách nói rõ ĐÁ (aqua, ruby, moon...) → chỉ lấy món có đúng đá đó; không có thì báo KHÔNG có (không đưa món khác đá để khách tưởng còn).
+    var stones = Object.keys(TKAI_STRONG_).filter(function (st) { return (' ' + plainLine + ' ').indexOf(' ' + st + ' ') >= 0; });
+    if (stones.length && hits.length) {
+      var withStone = hits.filter(function (h) { return stones.every(function (st) { return (' ' + h.name + ' ').indexOf(' ' + st + ' ') >= 0; }); });
+      if (!withStone.length) { picked.miss = picked.miss || { stones: stones, near: hits.map(function (h) { return h.it; }) }; return; }
+      hits = withStone;
+    }
     ['strong', 'num'].forEach(function (key) {
       var top = hits.reduce(function (m, h) { return Math.max(m, h[key]); }, 0);
       hits = hits.filter(function (h) { return h[key] === top; });
@@ -21289,6 +22607,7 @@ function _tkAiLookup_(userMsg) {
   var seg = _tkAiSegment_(userMsg);
   var ask = seg.ask.some(_tkAiIntent_), codey = seg.lines.some(function (x) { return /[A-Za-z0-9]{2,}-[A-Za-z0-9]{2,}/.test(x); });
   if (!ask && !codey) return null;
+  try { _tkLinkAuto_(TKLINK_AUTO_QUAY_); _tkLinkAuto_(TKLINK_AUTO_); } catch (eAuto) {}   // chua ai mo tab Ton kho -> hoi AI van tu gan file (nhanh: da gan thi thoat ngay; loi thi nghi 10 phut)
   var khos = {}; readKho_().forEach(function (k) { if (k.active) khos[k.id] = k.name; });
   var by = {}, items = [];
   readTonKho_('').forEach(function (r) {
@@ -21300,7 +22619,7 @@ function _tkAiLookup_(userMsg) {
   if (!items.length) return null;
   var found = _tkAiMatch_(seg.lines, items);
   if (!ask && !found.length) return null;
-  return { ask: ask, items: found };
+  return { ask: ask, items: found, miss: found.miss || null };
 }
 function _tkAiStaffLines_(r) {
   var out = r.items.slice(0, TKAI_MAX_).map(function (it) {
@@ -21312,6 +22631,7 @@ function _tkAiStaffLines_(r) {
 // Khoi noi them vao prompt he thong. staff = true: kem so luong.
 function _tkAiBlock_(userMsg, staff) {
   var r = _tkAiLookup_(userMsg); if (!r) return '';
+  if (r.miss && !r.items.length) return '\n\nTỒN KHO (số liệu thật): KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + ' cho loại khách hỏi. ' + (staff ? 'Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near }) : 'Nói thật là mẫu đá đó hiện không có, gợi ý các đá khác cùng loại: ' + r.miss.near.slice(0, 6).map(function (it) { return it.name || it.code; }).join('; ') + '. KHÔNG nêu số lượng, KHÔNG nêu mã hàng.');
   if (!r.items.length) return '\n\nTỒN KHO: CHƯA xác định được mặt hàng nào trong dữ liệu kho. Nếu câu hỏi là về còn hàng / hết hàng: TUYỆT ĐỐI KHÔNG tự khẳng định còn hay hết; ' +
     (staff ? 'nói rõ chưa tìm thấy và đề nghị gõ mã hàng hoặc tên đầy đủ.' : 'hỏi lại khách mẫu / chất liệu / size, hoặc hẹn kiểm tra rồi báo lại.');
   if (staff) return '\n\nTỒN KHO (số liệu thật của hệ thống, được dùng để trả lời; chỉ dùng đúng các số này):\n' + _tkAiStaffLines_(r);
@@ -21321,9 +22641,52 @@ function _tkAiBlock_(userMsg, staff) {
     '\nQUY TẮC TỒN KHO: chỉ nói còn / hết theo danh sách trên, KHÔNG nêu số lượng tồn, KHÔNG nêu mã hàng cho khách. Nhiều mẫu khớp mà khách chưa nói rõ chất liệu / size thì hỏi lại. Mẫu không có trong danh sách thì không khẳng định, hẹn kiểm tra lại.';
 }
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
+// Gom theo TEN san pham -> tung KHO (Quay truoc) -> tung SIZE -> cac loai da. Vd "Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng, 3 cẩm thạch".
+// Duyen 5/12: "hoi theo ten san pham, tra loi phai co ton kho quay + ton kho san xuat". Chi dung khi khop >= 2 mat hang (hoi theo ma thi giu dang dong cu).
+function _tkAiGrouped_(items, q) {
+  var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
+  var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
+  var groups = {}, order = [];
+  items.forEach(function (it) {
+    var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
+    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
+    toks.forEach(function (t) {
+      var n = _tkLinkNorm_(t);
+      if (skip[n]) return;
+      if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+    });
+    var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
+    if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }
+    it.by.forEach(function (b) {
+      var kk = g.khos[b.kho] = g.khos[b.kho] || {}, sk = kk[size] = kk[size] || {}, v = variant.join(' ') || '';
+      sk[v] = (sk[v] || 0) + b.ton;
+    });
+  });
+  var short = function (n) { var t = String(n).replace(/^kho\s+/i, '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  return order.map(function (bk) {
+    var g = groups[bk], names = Object.keys(g.khos).sort(function (a, b) { var qa = /qu[aầ]y/i.test(_tkLinkNorm_(a)) ? 0 : 1, qb = /qu[aầ]y/i.test(_tkLinkNorm_(b)) ? 0 : 1; return qa - qb || (a < b ? -1 : 1); });
+    var lines = names.map(function (kn) {
+      var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); });
+      var parts = sizes.map(function (sz) {
+        var vs = g.khos[kn][sz], list = Object.keys(vs).filter(function (v) { return vs[v] > 0; }).map(function (v) { return vs[v] + (v ? ' ' + v : ''); });
+        return list.length ? (sz ? 'size ' + sz + ': ' : '') + list.join(', ') : '';
+      }).filter(Boolean);
+      return '• ' + short(kn) + ': ' + (parts.join('; ') || 'hết hàng');
+    });
+    return '📦 ' + g.title.charAt(0) + g.title.slice(1).toLowerCase() + '\n' + lines.join('\n');
+  }).join('\n\n');
+}
 function _tkAiAnswer_(q) {
   var r = _tkAiLookup_(q); if (!r) return '';
-  return r.items.length ? '📦 Tồn kho:\n' + _tkAiStaffLines_(r) : '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
+  if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
+  if (r.items.length > 1) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q); } catch (eG) {} if (gr) return gr; }
+  var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
+  if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
+    var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };
+    out += '\n✅ Còn hàng (' + has.length + '): ' + (has.map(function (it) { return nm(it) + ' (' + it.total + ')'; }).join('; ') || 'không có') + '\n❌ Hết hàng (' + none.length + '): ' + (none.map(nm).join('; ') || 'không có');
+  }
+  return out;
 }
 function _tkAiStripIntent_(q) {   // bo cum hoi ton de tra gia khong bi nhieu
   var s = String(q || '').normalize('NFC').replace(/(còn hàng|còn không|còn ko|hết hàng|tồn kho|còn bao nhiêu|có sẵn|còn sẵn|check kho|check tồn|con hang|ton kho|còn|không\s*\??$)/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -23113,6 +24476,114 @@ function plibDoPost_(action, d) {
   catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }
 }
 
+// ═══ THU VIEN SP cho EXTENSION (Pancake / Zalo AI) + AI tra loi — Duyen chot 30/11/2026: KHONG can dang nhap, tra CA anh LAN noi dung tu van.
+//  CHI DOC. plibProduct: noi dung tu van + danh sach id anh cua toi da PLIBX_MAX_PRODUCTS_ san pham (khop thu muc giong CRM js/94: gan tay thang, khong thi khop ten).
+//  plibImage: byte 1 anh — CHI anh thuoc thu vien (dong ThuVienSP chua xoa, hoac tep nam trong thu muc anh nguon), de khong ai doc duoc tep Drive bat ky qua ID.
+var PLIBX_MAX_PRODUCTS_ = 5, PLIBX_MAX_IMAGES_ = 60, PLIBX_MAX_FOLDERS_ = 3;
+function _plibScanCached_() {
+  var ck = 'plibxScan_' + _plibSrcId_(), c = _cacheGetBig_(ck);
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  var res = _plibScan_();
+  if (!res.truncated) _cachePutBig_(ck, JSON.stringify(res), 1800);
+  return res;
+}
+// Thu muc anh nguon cua 1 SP: link gan tay; khong co thi thu muc trung ten (ten SP hoac ten thuong mai).
+function _plibSrcFoldersFor_(want, links, getScan) {
+  var man = links[want.key];
+  if (man && man.folderId) return [man.folderId];
+  var out = [], seen = {}, folders = getScan().folders;
+  [want.key, want.alt].forEach(function (k) {
+    if (!k) return;
+    folders.forEach(function (f) { if (!seen[f.id] && _plibKey_(f.name) === k) { seen[f.id] = 1; out.push(f.id); } });
+  });
+  return out.slice(0, PLIBX_MAX_FOLDERS_);
+}
+// q = JSON [[ten san pham, ten thuong mai], ...]
+function plibProduct_(p) {
+  var want = [], seen = {};
+  try {
+    JSON.parse(String(p.q || '[]')).slice(0, PLIBX_MAX_PRODUCTS_).forEach(function (x) {
+      var name = String((x && x[0]) || '').trim().slice(0, 120), key = _plibKey_(name);
+      if (key && !seen[key]) { seen[key] = 1; want.push({ key: key, name: name, alt: _plibKey_((x && x[1]) || '') }); }
+    });
+  } catch (e) {}
+  if (!want.length) return { ok: false, error: 'Thieu ten san pham.' };
+  var rows = _plibRows_(), infos = _plibInfoRows_(), links = _plibLinks_(), scan = null, srcError = '';
+  var getScan = function () { if (!scan) scan = _plibScanCached_(); return scan; };
+  var products = want.map(function (w) {
+    var info = '', images = [], more = false;
+    infos.forEach(function (r) { if (String(r[0]) === w.key) info = String(r[3] || ''); });
+    var add = function (id, nm, src) { if (!id) return; if (images.length >= PLIBX_MAX_IMAGES_) { more = true; return; } images.push({ id: id, name: nm, src: src }); };
+    for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][11]) !== '1' && String(rows[i][1]) === w.key) add(String(rows[i][4]), String(rows[i][6] || ''), 'crm');
+    try {
+      _plibSrcFoldersFor_(w, links, getScan).forEach(function (fid) {
+        var folder = DriveApp.getFolderById(fid);
+        if (!_plibInRoot_(folder, _plibSrcId_())) return;
+        var list = [], it = folder.getFiles();
+        while (it.hasNext() && list.length < PLIBX_MAX_IMAGES_ + 1) { var f = it.next(); if (String(f.getMimeType() || '').indexOf('image/') === 0) list.push({ id: f.getId(), name: String(f.getName()) }); }
+        list.sort(function (x, y) { return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+        list.forEach(function (x) { add(x.id, x.name, 'drive'); });
+      });
+    } catch (e) { srcError = _plibSrcErr_(e).error; }
+    return { key: w.key, name: w.name, info: info, images: images, more: more };
+  });
+  var out = { ok: true, products: products };
+  if (srcError) out.srcError = srcError;
+  return out;
+}
+function _plibAllowedImage_(id, file) {
+  if (String(file.getMimeType() || '').indexOf('image/') !== 0) return false;
+  if (_plibRows_().some(function (r) { return String(r[4]) === id && String(r[11]) !== '1'; })) return true;
+  var ps = file.getParents(), root = _plibSrcId_();
+  while (ps.hasNext()) if (_plibInRoot_(ps.next(), root)) return true;
+  return false;
+}
+// Ban thu nho do Drive tao (anh chup dien thoai thuong qua 3MB). Loi -> null, noi goi dung tep goc.
+function _plibThumb_(id, w) {
+  try {
+    var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return null;
+    var blob = res.getBlob(), mime = String(blob.getContentType() || ''), bytes = blob.getBytes();
+    if (mime.indexOf('image/') !== 0 || bytes.length > _DRIVE_IMG_MAX_BYTES_) return null;
+    return { base64: Utilities.base64Encode(bytes), mimeType: mime };
+  } catch (e) { return null; }
+}
+function plibImage_(p) {
+  var id = String(p.id || '').trim();
+  if (!/^[-\w]{2,}$/.test(id)) return { ok: false, error: 'ID anh khong hop le.' };
+  var w = Math.max(100, Math.min(1600, Math.round(Number(p.w) || 400)));
+  var file;
+  try { file = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'Khong mo duoc anh tren Drive.' }; }
+  if (!_plibAllowedImage_(id, file)) return { ok: false, code: 'FORBIDDEN', error: 'Anh nay khong thuoc Thu vien san pham.' };
+  var img = _plibThumb_(id, w) || _driveImageBase64_(id);
+  if (!img) return { ok: false, error: 'Khong doc duoc anh (qua 3MB) — mo tren Drive.' };
+  return { ok: true, id: id, base64: img.base64, mimeType: img.mimeType };
+}
+// Noi dung tu van cho AI tra loi khach: lay cac SP co "Thong tin san pham" duoc nhac trong yeu cau. Khop NGUYEN CUM ten SP; ten tu 3 tu tro len cho phep dao thu tu.
+//  Ten dai hon thang ten ngan nam trong no ("nhan kim tien" thay "nhan"). Toi da PLIBX_AI_MAX_ SP, moi SP PLIBX_AI_CHARS_ ky tu.
+var PLIBX_AI_MAX_ = 3, PLIBX_AI_CHARS_ = 1500;
+function _plibAiBlock_(userMsg) {
+  var msg = ' ' + _stripVN_(String(userMsg || '')).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (msg.length < 4) return '';
+  var hits = [];
+  _plibInfoRows_().forEach(function (r) {
+    var key = String(r[0] || '').replace(/^combo /, ''), text = String(r[3] || '').trim();
+    if (!key || !text) return;
+    var words = key.split(' '), exact = msg.indexOf(' ' + key + ' ') >= 0;
+    if (exact || (words.length >= 3 && words.every(function (w) { return msg.indexOf(' ' + w + ' ') >= 0; }))) hits.push({ key: key, exact: exact, name: String(r[1] || key), text: text });
+  });
+  hits.sort(function (x, y) { return (y.exact - x.exact) || (y.key.length - x.key.length); });
+  var picked = [];
+  hits.forEach(function (h) {
+    if (picked.length < PLIBX_AI_MAX_ && !picked.some(function (q) { return (' ' + q.key + ' ').indexOf(' ' + h.key + ' ') >= 0; })) picked.push(h);
+  });
+  return picked.map(function (h) { return '## ' + h.name + '\n' + (h.text.length > PLIBX_AI_CHARS_ ? h.text.slice(0, PLIBX_AI_CHARS_) + '...' : h.text); }).join('\n\n');
+}
+function plibExtGet_(action, p) {
+  try { return jsonOut_(action === 'plibImage' ? plibImage_(p) : plibProduct_(p)); }
+  catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }
+}
+
 // ═══════════════════════════════════════════════════════
 //  THAO LUAN KHACH (noi bo) — o "Thao luan" canh o Chat Pancake: nhan vien nhan cho nhau ve 1 khach, @ten de tag.
 //  Sheet KhThaoLuan: id | phone | author | authorUser | text | mentions(JSON ten hien thi) | ts(ISO) | deleted.
@@ -24502,8 +25973,8 @@ function _tbCloseFor_(dtRows, from, to, memberOf, active, perf) {
 function _tbTierFor_(tiers, v) { var hit = null; (tiers || []).forEach(function (t) { if (v >= t.min) hit = t; }); return hit; }
 // Phan THUONG (cache 10 phut; thang da qua cache lau hon). Nhat ky phat doc truc tiep, khong qua cache.
 function _tbComputeRewards_(month, cfg) {
-  // TOI UU 2026-11-30: chay trong bo nho tam bao cao — moi sheet cau hinh/Pancake doc 1 lan cho ca doi + thang + cac tuan (truoc: du lieu gia 125 luot doc sheet, nay 8).
-  if (typeof _rptMemoRun_ === 'function' && !_RPT_MEMO_) return _rptMemoRun_(function () { return _tbComputeRewards_(month, cfg); });
+  _identityMemoOn_ = true; _identityMemo_ = null;   // bo nho danh tinh CHI trong luc tinh thuong doi (khong ghi cau hinh o giua); tat o finally ke ca khi loi
+  try {
   var today = _vnYmd_(new Date()), from = month + '-01', mEnd = _tbMonthEnd_(month), to = mEnd < today ? mEnd : today;
   var _pf = { t0: Date.now() };   // perf: moc TICH LUY ms (xem xemThoiGianTeamBonus)
   var team = _tbTeam_(); _pf.doiSale = Date.now() - _pf.t0;
@@ -24553,6 +26024,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; _pkTrIdx_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];
@@ -24607,6 +26079,9 @@ function teamBonusReport_(p, acc) {
     rewards: rewards, penalties: pen, totals: totalList, note: 'Thuong tinh tren don goc Base (ngay tao), khong tinh theo Pos. Tuan tinh vao thang chua Chu nhat; ngay/tuan/thang chua ket thuc chi hien tam tinh, chua cong vao tien thuong.' };
 }
 function teamBonusDoGet_(action, p) {
+  // 2026-12-01: Thuong doi Sale KHONG di qua doGetCore_ nen chua duoc huong bo nho tam bao cao: moi lan tinh Ty le chot (thang + tung tuan) lai doc Settings / Users / PancakePageMap
+  // tu dau (~40 luot doc tren du lieu gia). Bao cao chi DOC nen doc moi sheet cau hinh 1 lan / request, nhu cac bao cao A-G. Goi y phat / ghi nhat ky phat giu nhu cu.
+  if (action === 'teamBonusReport' && typeof _RPT_MEMO_ !== 'undefined' && !_RPT_MEMO_) return _rptMemoRun_(function () { return teamBonusDoGet_(action, p); });
   try {
     var acc = _tbAccess_(p && p.token); if (!acc.ok) return jsonOut_(acc);
     // DUYEN 17/11: muc "Thuong phat doi Sale Online + Van phong" CHI ADMIN thay — sale (ke ca nguoi duoc thuong), quan ly, truong team, viewer deu KHONG xem.
@@ -25741,17 +27216,47 @@ var CRM_ORDER_HEADERS_ = ['orderId', 'refKey', 'createdAt', 'createdBy', 'status
   'carrier', 'shipCode', 'items', 'itemCount', 'qty', 'gross', 'itemDiscount', 'orderDiscount', 'shipFee', 'surcharge', 'total', 'paid', 'due', 'note', 'printNote', 'tax',   // 'tax' ở CUỐI (bước 1b)
   'statusAt', 'statusBy', 'statusNote',
   'pointsUsed', 'pointsDiscount',
-  'dims', 'shipOnlyIfReturn'];   // 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
-var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1 };
-var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
+  'dims', 'shipOnlyIfReturn', 'kenhId'];   // kenhId (B5, 27/11): ma don kenh da len don nay (cot MOI o CUOI); 2 cột cuối thêm ở bước 5 (kích thước kiện 'LxWxH' cm + cờ 'Chỉ thu phí nếu hoàn' = 'Có'); cột MỚI luôn thêm ở CUỐI.   // 2 cột trước thêm ở bước 4b (điểm tích luỹ đã dùng + số tiền giảm tương ứng)   // 3 cột cuối thêm ở bước 4a (đổi trạng thái/huỷ); getSheet_ tự bổ sung tiêu đề cho sheet cũ
+var CRM_ORDER_GET_ACTIONS_ = { crmOrders: 1, crmBriefs: 1, crmOrderFlow: 1 };
+var CRM_ORDER_POST_ACTIONS_ = { crmOrderSave: 1, crmOrderStatus: 1, crmOrderStockRetry: 1, crmOrderKhoTransfer: 1, crmOrderKhoDone: 1, crmOrderForward: 1, crmOrderApprovers: 1, crmOrderFlowSave: 1, crmBriefEntryUsers: 1, crmBriefSave: 1, crmBriefForward: 1, crmBriefStatus: 1 };
 // Đổi trạng thái / huỷ đơn (bước 4a). Chỉ cho đi theo đường hợp lệ; 'Hủy' và 'Hoàn' là trạng thái CUỐI (không mở lại — muốn bán tiếp thì lên đơn mới).
 // Hủy = đơn chưa giao thành công; Hoàn = hàng đã/đang giao nhưng khách trả lại. Hủy/Hoàn BẮT BUỘC có lý do (để tra cứu về sau).
 var CRM_ORDER_FLOW_ = { 'Mới': ['Đã xác nhận', 'Hủy'], 'Đã xác nhận': ['Đang giao', 'Hủy'], 'Đang giao': ['Đã giao', 'Hoàn', 'Hủy'], 'Đã giao': ['Hoàn'], 'Hủy': [], 'Hoàn': [] };
+// ── LUỒNG TRẠNG THÁI DO ADMIN VẼ (Duyên 30/11: "cho mình quyền vẽ luồng để CRM đi theo luồng mình vẽ") ──
+// Lưu ở Settings 'crmOrderFlow' = {"edges":{"Đã xác nhận":["Đang giao","Hủy"],"Đang giao":[...],"Đã giao":[...]}}. Không có/hỏng → luồng mặc định CRM_ORDER_FLOW_.
+// 6 trạng thái CỐ ĐỊNH (kho/điểm/duyệt/báo cáo gắn theo TÊN trạng thái) nên admin chỉ vẽ MŨI TÊN, các chặn an toàn khoá cứng trong code:
+//  • 'Mới' chỉ đi 'Đã xác nhận' (= bước DUYỆT, trừ kho) hoặc 'Hủy' · 'Đã xác nhận' CHỈ đến từ 'Mới' (không trừ kho 2 lần) · 'Hủy'/'Hoàn' là cuối (không mở lại: kho/điểm đã hoàn).
+//  • Admin chỉ chỉnh mũi tên ĐI RA của 'Đã xác nhận' / 'Đang giao' / 'Đã giao', tới 'Đang giao' / 'Đã giao' / 'Hủy' / 'Hoàn'.
+//  • 'Đã xác nhận' và 'Đang giao' phải còn ít nhất 1 đường ra (không kẹt đơn); 'Đã giao' phải đến được từ ít nhất 1 trạng thái (còn đường giao thành công).
+var CRM_FLOW_EDIT_FROM_ = ['Đã xác nhận', 'Đang giao', 'Đã giao'], CRM_FLOW_EDIT_TO_ = ['Đang giao', 'Đã giao', 'Hủy', 'Hoàn'];
+function _crmFlowDefault_() { var o = {}; Object.keys(CRM_ORDER_FLOW_).forEach(function (k) { o[k] = CRM_ORDER_FLOW_[k].slice(); }); return o; }
+// Trả { flow, error }: flow luôn dùng được (sai → mặc định); error = lý do cấu hình bị từ chối (dùng khi LƯU).
+function _crmFlowBuild_(edges) {
+  var flow = _crmFlowDefault_(), err = '';
+  if (!edges || typeof edges !== 'object') return { flow: flow, error: '' };
+  var cand = _crmFlowDefault_();
+  CRM_FLOW_EDIT_FROM_.forEach(function (from) {
+    if (!edges.hasOwnProperty(from)) return;
+    var raw = edges[from], list = [];
+    if (!Array.isArray(raw)) { err = err || 'Mũi tên của "' + from + '" không hợp lệ.'; return; }
+    CRM_FLOW_EDIT_TO_.forEach(function (to) { if (to !== from && raw.indexOf(to) >= 0) list.push(to); });
+    raw.forEach(function (x) { if (CRM_FLOW_EDIT_TO_.indexOf(x) < 0 || x === from) err = err || 'Không vẽ được mũi tên "' + from + '" → "' + x + '".'; });
+    cand[from] = list;
+  });
+  if (!cand['Đã xác nhận'].length) err = err || '"Đã xác nhận" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (!cand['Đang giao'].length) err = err || '"Đang giao" phải có ít nhất 1 đường đi tiếp (không để đơn kẹt).';
+  if (cand['Đã xác nhận'].indexOf('Đã giao') < 0 && cand['Đang giao'].indexOf('Đã giao') < 0) err = err || 'Phải còn đường tới "Đã giao" (từ "Đã xác nhận" hoặc "Đang giao").';
+  return err ? { flow: flow, error: err } : { flow: cand, error: '' };
+}
+function _crmFlow_() {
+  try { var raw = (typeof getSetting_ === 'function') ? getSetting_('crmOrderFlow') : null; if (!raw) return _crmFlowDefault_(); var c = JSON.parse(raw); return _crmFlowBuild_(c && c.edges).flow; } catch (e) { return _crmFlowDefault_(); }
+}
 function _crmStatusCheck_(from, to, note) {
   from = String(from || 'Mới'); to = String(to || '');
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(to)) return 'Trang thai khong hop le.';
-  if (!CRM_ORDER_FLOW_.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
-  if (CRM_ORDER_FLOW_[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
+  var F = _crmFlow_();
+  if (!F.hasOwnProperty(to)) return 'Trang thai khong hop le.';
+  if (!F.hasOwnProperty(from)) return 'Don dang o trang thai la (' + from + '), khong doi duoc.';
+  if (F[from].indexOf(to) < 0) return 'Khong the chuyen tu ' + from + ' sang ' + to + '.';
   if ((to === 'Hủy' || to === 'Hoàn') && !_crmStr_(note, 300)) return 'Huy/hoan don phai ghi ly do.';
   return '';
 }
@@ -25776,6 +27281,49 @@ function _crmDiscount_(base, type, value) {
   return Math.min(d, base);
 }
 // Chuẩn hoá + kiểm tra + TÍNH TIỀN. Trả { error } hoặc { order: {...đã chuẩn hoá + số tiền} }. Hàm thuần (không đụng sheet).
+// ═══ B6 (2026-11-27): CHIA DON THEO SAN PHAM — NGUON THAT tinh doanh so / hoa hong sau nay (Duyen chot 27/11) ═══
+// Moi dong san pham co the co `sales: [{name, pct}]` (luu trong items JSON, KHONG doi cot sheet). Khong co `sales` = chia DEU cho cac sale ghi o don (saleName, cach nhau dau phay).
+// Quy tac pct: de trong het = chia deu (2 nguoi 50/50, 3 nguoi 33,33/33,33/33,34); nhap thi PHAI du cho moi nguoi va cong lai = 100 (sai thi TU CHOI, khong am tham sua).
+// Doanh thu chia = thanh tien dong (sau giam gia dong) tru phan giam gia don chia theo ti le dong, truoc thue/ship. Lam tron dong, dong cuoi cua moi dong nhan phan du → tong luon khop.
+var CRM_ORDER_MAX_SALES_ = 10;
+function _crmEqualPct_(n) { var base = Math.floor(10000 / n) / 100, out = []; for (var i = 0; i < n; i++) out.push(base); out[n - 1] = Math.round((100 - base * (n - 1)) * 100) / 100; return out; }
+function _crmShareNorm_(raw, lineNo) {
+  if (!raw || Object.prototype.toString.call(raw) !== '[object Array]' || !raw.length) return { sales: [] };
+  if (raw.length > CRM_ORDER_MAX_SALES_) return { error: 'Dong san pham ' + lineNo + ': chia don toi da ' + CRM_ORDER_MAX_SALES_ + ' sale.' };
+  var seen = {}, names = [], pcts = [], blank = 0;
+  for (var i = 0; i < raw.length; i++) {
+    var r = raw[i] || {}, nm = _crmStr_(r.name, 80); if (!nm) return { error: 'Dong san pham ' + lineNo + ': co dong chia don thieu ten sale.' };
+    var key = _normTxt_(nm); if (seen[key]) return { error: 'Dong san pham ' + lineNo + ': sale "' + nm + '" bi trung trong chia don.' };
+    seen[key] = 1; names.push(nm);
+    if (r.pct === undefined || r.pct === null || String(r.pct).trim() === '') { blank++; pcts.push(null); continue; }
+    var v = _crmNumStrict_(r.pct); if (isNaN(v) || v < 0 || v > 100) return { error: 'Dong san pham ' + lineNo + ': ti le chia cua "' + nm + '" khong hop le (0-100).' };
+    pcts.push(Math.round(v * 100) / 100);
+  }
+  if (blank === raw.length) pcts = _crmEqualPct_(raw.length);
+  else if (blank > 0) return { error: 'Dong san pham ' + lineNo + ': nhap ti le cho TAT CA sale hoac de trong het (chia deu).' };
+  else { var sum = pcts.reduce(function (a, b) { return a + b; }, 0); if (Math.abs(sum - 100) > 0.05) return { error: 'Dong san pham ' + lineNo + ': ti le chia cong lai la ' + (Math.round(sum * 100) / 100) + '%, phai bang 100%.' }; pcts[pcts.length - 1] = Math.round((pcts[pcts.length - 1] + (100 - sum)) * 100) / 100; }
+  return { sales: names.map(function (n, k) { return { name: n, pct: pcts[k] }; }) };
+}
+// Chia doanh thu 1 don theo sale (ham thuan, dung chung cho bao cao sau nay). order.items: mang hoac chuoi JSON. Tra { bySale:[{name,revenue}], total, lines:[{idx,base,shares:[{name,pct,revenue}]}] }.
+function crmOrderSaleShares_(order) {
+  var items = order && order.items; if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = []; } }
+  items = items || [];
+  var defNames = String(order && order.saleName || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(String);
+  if (!defNames.length) defNames = [String(order && order.createdBy || '').trim() || '(chua ro sale)'];
+  var afterItems = items.reduce(function (a, it) { return a + (Number(it.amount) || 0); }, 0), disc = Math.max(0, Number(order && order.orderDiscount) || 0);
+  var acc = {}, order_ = [], lines = [], total = 0;
+  items.forEach(function (it, idx) {
+    var amt = Number(it.amount) || 0, base = Math.round(amt - (afterItems > 0 ? disc * amt / afterItems : 0));
+    var list = (it.sales && it.sales.length) ? it.sales : (function () { var e = _crmEqualPct_(defNames.length); return defNames.map(function (n, k) { return { name: n, pct: e[k] }; }); })();
+    var used = 0, sh = list.map(function (x, k) {
+      var rev = k === list.length - 1 ? base - used : Math.round(base * (Number(x.pct) || 0) / 100); used += rev;
+      return { name: x.name, pct: Number(x.pct) || 0, revenue: rev };
+    });
+    sh.forEach(function (x) { var key = _normTxt_(x.name); if (!acc[key]) { acc[key] = { name: x.name, revenue: 0 }; order_.push(key); } acc[key].revenue += x.revenue; });
+    total += base; lines.push({ idx: idx, base: base, shares: sh });
+  });
+  return { bySale: order_.map(function (k) { return acc[k]; }), total: total, lines: lines };
+}
 function _crmOrderNormalize_(raw) {
   raw = raw || {};
   var phone = normPhone_(String(raw.phone || ''));
@@ -25802,7 +27350,10 @@ function _crmOrderNormalize_(raw) {
     var line = q * price, dType = String(it.discType || '') === 'pct' ? 'pct' : 'amt', dVal = Math.max(0, _crmNumStrict_(it.discValue));
     var dis = _crmDiscount_(line, dType, dVal);
     var taxPct = Math.min(100, Math.max(0, _crmNumStrict_(it.taxPct))), tax = Math.round((line - dis) * taxPct / 100);
-    items.push({ code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis });
+    var shr = _crmShareNorm_(it.sales, i + 1); if (shr.error) return { error: shr.error };   // B6: chia don theo san pham
+    var itemOut = { code: code, name: name, qty: q, price: price, discType: dType, discValue: dVal, discount: dis, taxPct: taxPct, tax: tax, note: _crmStr_(it.note, 200), amount: line - dis };
+    if (shr.sales.length) itemOut.sales = shr.sales;   // khong co = mac dinh chia deu cho cac sale cua don
+    items.push(itemOut);
     gross += line; itemDiscount += dis; qty += q; taxTotal += tax;
   }
   var afterItems = gross - itemDiscount;
@@ -25829,6 +27380,11 @@ function _crmOrderNormalize_(raw) {
 }
 // Mã đơn: CRM + yyMMdd + '-' + số thứ tự trong ngày (4 chữ số). existingIds: mã đã có (để không trùng).
 // Khoá sổ điểm của lần dùng điểm cho 1 đơn CRM (cố định theo mã đơn → Hủy/Hoàn tìm đúng dòng để hoàn tác).
+// Chuyển khoản (paid) KHÔNG được lớn hơn tổng đơn SAU KHI trừ điểm (Duyên chốt 1/12: chặn + cảnh báo thừa tiền). Trả '' nếu hợp lệ.
+function _crmOverpaidErr_(o) {
+  var over = Math.round(Number(o.paid) || 0) - Math.round(Number(o.total) || 0);
+  return over > 0 ? 'Da chuyen khoan ' + Math.round(o.paid) + 'd lon hon tong don ' + Math.round(o.total) + 'd (thua ' + over + 'd). Kiem tra lai so tien da chuyen khoan.' : '';
+}
 function _crmRedeemKey_(phone, orderId) { return 'redeem|' + phone + '|crm|' + orderId; }
 function _crmNextOrderId_(ymd, existingIds) {
   var pre = 'CRM' + String(ymd || '').replace(/-/g, '').slice(2), n = 0, re = new RegExp('^' + pre + '-(\\d+)$');
@@ -25903,10 +27459,38 @@ function _crmCanSee_(sc, o) {
 }
 // Tài khoản CHỈ XEM (vai trò gốc 'viewer', vd CEO/Giám đốc) không được lên/đổi đơn: chặn Ở SERVER (ẩn tab trên web không đủ, gọi thẳng API vẫn qua được).
 function _crmReadOnlyErr_(a) { return _roleBase_(a.user.role) === 'viewer' ? jsonOut_({ ok: false, error: 'Tai khoan chi xem, khong duoc len/doi don.', code: 'FORBIDDEN' }) : null; }
+// ═══ B5 (2026-11-27): LEN DON CRM CHI TIET TU DON KENH ═══
+// crmOrderSave nhan them `kenhId` (cap ngoai, nhu fromBrief): don CRM ghi kenhId; don kenh ghi crmOrderId + dong he thong + chuong bao sale. Moi don kenh chi co 1 don CRM con hieu luc
+// (don CRM cu da 'Huy' thi duoc len lai). Ai duoc len don tu don kenh: admin | (da qua giai doan Tiep nhan don VA la nguoi nhan viec / thanh vien phong cua giai doan hien tai —
+// cung quy tac "Chuyen tiep"). Sale truoc khi qua giai doan Tiep nhan chua duoc lap don CRM tu don kenh (don o buoc sale tu sua).
+function _kenhLinkCheck_(user, kenhId, crmAll) {
+  var all = _kenhLoadAll_(), o = all.orders.rows.filter(function (x) { return String(x.id) === String(kenhId); })[0];
+  if (!o) return { error: 'Khong tim thay don kenh #' + kenhId + '.' };
+  var acc = _kenhAccess_(user, _crmScopeFor_(user), o, all.tasks.rows);
+  if (!acc.see) return { error: 'Khong co quyen voi don kenh nay.', code: 'FORBIDDEN' };
+  var stage = String(o.stage || KENH_STAGES_[0]);
+  if (!_kenhIsAdmin_(user) && !(stage !== KENH_STAGES_[0] && _kenhCanAdvance_(user, o, acc, all, kenhFlowRead_())))
+    return { error: stage === KENH_STAGES_[0] ? 'Don kenh con o giai doan "' + stage + '": sale can bam Chuyen tiep, bo phan len don moi lap don CRM.' : 'Ban khong thuoc bo phan cua giai doan "' + stage + '" nen chua lap don CRM tu don kenh nay duoc.', code: 'FORBIDDEN' };
+  var cur = String(o.crmOrderId || '');
+  if (cur) { var ex = (crmAll || []).filter(function (x) { return String(x.orderId) === cur; })[0]; if (ex && String(ex.status) !== 'Hủy') return { error: 'Don kenh nay da co don CRM ' + cur + ' (huy don do truoc neu muon lap lai).', code: 'EXISTS' }; }
+  return { all: all, o: o };
+}
+function _kenhLinkAfter_(kc, crmOrder, user) {
+  var all = kc.all, o = kc.o, who = _kenhWho_(user), nowMs = Date.now();
+  o.crmOrderId = String(crmOrder.orderId); o.updatedAt = nowMs; _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o);
+  _kenhSysComment_(all.cmts.sh, o.id, who, 'đã lên đơn CRM ' + crmOrder.orderId + ' (' + (Number(crmOrder.itemCount) || 0) + ' dòng, tổng ' + (Number(crmOrder.total) || 0).toLocaleString('vi-VN') + 'đ)', nowMs, _kenhNextId_(all.cmts.rows, 'id', 0));
+  _kenhNotify_(o, all.tasks.rows, who, _kenhMoneyNames_(o), 'kenh_task', { kenh_task: 'đã lên đơn CRM ' + crmOrder.orderId + ' — đơn ' + o.phone + ' (' + o.maBoDem + ')' });
+}
 function crmOrderDoPost_(action, d) {
+  if (action === 'crmBriefEntryUsers') return crmBriefEntryUsersDoPost_(d);
   if (CRM_BRIEF_POST_ACTIONS_[action] === 1) return crmBriefDoPost_(action, d);
   if (action === 'crmOrderStatus') return crmOrderStatusDoPost_(d);
   if (action === 'crmOrderStockRetry') return crmOrderStockRetryDoPost_(d);
+  if (action === 'crmOrderKhoTransfer') return crmOrderKhoTransferDoPost_(d);
+  if (action === 'crmOrderKhoDone') return crmOrderKhoDoneDoPost_(d);
+  if (action === 'crmOrderForward') return crmOrderForwardDoPost_(d);
+  if (action === 'crmOrderApprovers') return crmOrderApproversDoPost_(d);
+  if (action === 'crmOrderFlowSave') return crmOrderFlowSaveDoPost_(d);
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     var roErr = _crmReadOnlyErr_(a); if (roErr) return roErr;
@@ -25920,9 +27504,14 @@ function crmOrderDoPost_(action, d) {
         try { if (!isDemoU && String(dup.status) !== 'Hủy' && String(dup.status) !== 'Hoàn') de = _loyaltyCrmEarn_(dup, String(a.user.username || a.user.name || ''), dup.createdAt); } catch (eD) {}
         return jsonOut_({ ok: true, duplicate: true, pointsEarned: de.points, pointsExpireOn: de.expiresOn || '', order: dup });
       }
+      // Đơn mẫu đã lên đơn / đã hủy → TỪ CHỐI (2 người cùng bấm "Lên đơn chuẩn" sẽ ra 2 đơn, trừ điểm 2 lần).
+      var briefBlock = d.fromBrief ? _crmBriefBlock_(d.fromBrief) : '';
+      if (briefBlock) return jsonOut_({ ok: false, code: 'BRIEF', error: briefBlock });
       var now = new Date(), who = String(a.user.username || a.user.name || ''), o = n.order;
       o.orderId = _crmNextOrderId_(_vnYmd_(now), all.map(function (x) { return String(x.orderId); }));
       o.refKey = refKey; o.createdAt = now.getTime(); o.createdBy = who; o.status = 'Mới';
+      var kenhId = _crmStr_(d.kenhId, 20), kc = null;
+      if (kenhId) { kc = _kenhLinkCheck_(a.user, kenhId, all); if (kc.error) return jsonOut_({ ok: false, error: kc.error, code: kc.code || '' }); o.kenhId = kenhId; }   // kiem TRUOC khi tru diem
       if (!o.saleName) o.saleName = String(a.user.name || who);   // Sale mặc định = người tạo (để Trưởng team/phòng lọc đúng theo tên Sale)
       // Dùng điểm tích luỹ (bước 4b): 1 điểm = pointValue đồng, TRỪ THẲNG vào đơn. Muốn dùng nhiều hơn mức cho phép → TỪ CHỐI (không âm thầm cắt, vì người lên đơn đã thấy tổng tiền).
       var want = Math.floor(_crmNum_(d.pointsUse)), redeemKey = '';
@@ -25932,9 +27521,11 @@ function crmOrderDoPost_(action, d) {
         var st = loyaltyState_(o.phone), rd = _loyaltyRedeem_(o.total, st.points.balance, want, st.config);
         if (rd.points < want) return jsonOut_({ ok: false, code: 'POINTS', error: 'Khong du diem: muon dung ' + want + ' diem, toi da dung duoc ' + rd.points + ' diem (so du ' + st.points.balance + ', don ' + o.total + 'd).', maxPoints: rd.points, points: st.points });
         o.pointsUsed = rd.points; o.pointsDiscount = rd.discount; o.total = o.total - rd.discount; o.due = Math.max(0, o.total - o.paid);
+        var eOv = _crmOverpaidErr_(o); if (eOv) return jsonOut_({ ok: false, code: 'OVERPAID', error: eOv });   // kiểm TRƯỚC khi ghi sổ điểm
         redeemKey = _crmRedeemKey_(o.phone, o.orderId);
         _loyaltyAppend_(SH_LOYALTY_, LOYALTY_HEADERS_, [[redeemKey, o.phone, 'redeem', o.orderId, _vnYmd_(now), rd.points, rd.discount + o.total, 'Don CRM ' + o.orderId, who, now]]);
       }
+      var eOv2 = _crmOverpaidErr_(o); if (eOv2) return jsonOut_({ ok: false, code: 'OVERPAID', error: eOv2 });
       var row = CRM_ORDER_HEADERS_.map(function (h) { return h === 'items' ? JSON.stringify(o.items) : (h === 'shipOnlyIfReturn' ? (o.shipOnlyIfReturn ? 'Có' : '') : (o[h] == null ? '' : o[h])); });
       try {
         var sh = getSheet_(SH_CRM_ORDER_, CRM_ORDER_HEADERS_), rng = sh.getRange(sh.getLastRow() + 1, 1, 1, row.length);
@@ -25947,8 +27538,16 @@ function crmOrderDoPost_(action, d) {
       // Tích điểm cho đơn (sau khi đơn đã ghi): lỗi chỉ báo `pointsEarnError`, KHÔNG làm hỏng đơn (bấm Lưu lại cùng refKey sẽ tích bù).
       var earn = { points: 0 };
       try { if (!isDemoU) earn = _loyaltyCrmEarn_(o, who, o.createdAt); } catch (eE) { earn = { points: 0, error: String(eE && eE.message || eE) }; }
+      var kenhLinkError = ''; if (kc) { try { _kenhLinkAfter_(kc, o, a.user); } catch (eK) { kenhLinkError = String(eK && eK.message || eK); } }   // loi lien ket KHONG lam hong don da ghi
       var briefDone = d.fromBrief ? _crmBriefMarkConverted_(d.fromBrief, o, who, String(a.user.name || who)) : false;   // đơn mẫu → 'Đã lên đơn' (bước 2 của luồng 2 bước)
-      return jsonOut_({ ok: true, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, briefConverted: briefDone });
+      var apNames = [];   // đơn mới → chờ duyệt, báo chuông người duyệt (không có ai thì báo admin); lỗi chuông không hỏng đơn
+      try {
+        var users = _crmUsers_(), ap = _crmApprovers_(users); apNames = _crmNames_(ap);
+        var to = ap.length ? ap : users.filter(function (u) { return _roleBase_(u.role) === 'admin'; });
+        if (!isDemoU) _crmBriefNotify_(to.map(function (u) { return u.username; }), String(a.user.name || who), 'crmorder', o.orderId, 'Đơn chờ duyệt: ' + _crmOrderSummary_(o), who, 'crmorder');
+      } catch (eN) {}
+      var dispatch = _crmDispatchOnCreate_(o, a.user, isDemoU);   // Online: trừ kho + báo kho NGAY khi tạo (Duyên chốt 4/12), không chờ duyệt
+      return jsonOut_({ ok: true, dispatch: dispatch, approvers: apNames, duplicate: false, pointsEarned: earn.points, pointsExpireOn: earn.expiresOn || '', pointsEarnError: earn.error || '', order: o, saleShares: crmOrderSaleShares_(o), briefConverted: briefDone, kenhLinked: !!kc && !kenhLinkError, kenhLinkError: kenhLinkError });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu don CRM: ' + (err && err.message || err) }); }
 }
@@ -26039,25 +27638,25 @@ function _crmBriefIsEntry_(user) {
   var un = String(user.username || '').toLowerCase();
   return _crmBriefEntryUsernames_().some(function (x) { return x.toLowerCase() === un; });
 }
-function _crmBriefNotify_(usernames, fromName, kind, briefId, text, skipUser) {
+function _crmBriefNotify_(usernames, fromName, kind, briefId, text, skipUser, refType) {
   try {
     var seen = {}, tos = [];
     (usernames || []).forEach(function (u) { u = String(u || '').trim(); if (u && !seen[u.toLowerCase()] && u.toLowerCase() !== String(skipUser || '').toLowerCase()) { seen[u.toLowerCase()] = 1; tos.push(u); } });
     if (!tos.length) return 0;
     var sh = getSheet_(SH_NOTIF, NOTIF_HEADERS), now = new Date().toISOString(), snip = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-    var rows = tos.map(function (to, i) { return ['nt_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000), to, fromName || 'He thong', kind, 'crmbrief', String(briefId), '', snip, now, '']; });
+    var rows = tos.map(function (to, i) { return ['nt_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000), to, fromName || 'He thong', kind, refType || 'crmbrief', String(briefId), '', snip, now, '']; });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEADERS.length).setValues(rows);
     return rows.length;
   } catch (e) { return 0; }
 }
-function _crmBriefSummary_(o) { return 'Don mau ' + o.briefId + ' · ' + (o.custName || o.phone) + ' · ' + (o.classification || '') + ' · ' + Number(o.totalNoShip || 0).toLocaleString('en-US') + 'd'; }
+function _crmBriefSummary_(o) { return o.briefId + ' · ' + (o.custName || o.phone) + (o.classification ? ' · ' + o.classification : '') + ' · ' + String(Math.round(Number(o.totalNoShip) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
 function _crmBriefCanSee_(user, sc, o) {
   if (_crmBriefIsEntry_(user)) return true;
   return _crmCanSee_(sc, o);
 }
 function _crmBriefDoForward_(o, user, who) {
   o.status = 'Chờ lên đơn'; o.forwardedAt = Date.now(); o.forwardedBy = who; o.updatedAt = o.forwardedAt; o.updatedBy = who;
-  return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Don mau can len don: ' + _crmBriefSummary_(o), who);
+  return _crmBriefNotify_(_crmBriefEntryUsernames_(), String(user.name || who), 'crmbrief', o.briefId, 'Đơn mẫu cần lên đơn: ' + _crmBriefSummary_(o), who);
 }
 function crmBriefDoPost_(action, d) {
   try {
@@ -26104,7 +27703,7 @@ function crmBriefDoPost_(action, d) {
         if (cur.status === 'Đã lên đơn') return jsonOut_({ ok: false, error: 'Don mau da len don, khong huy duoc.' });
         if (!note) return jsonOut_({ ok: false, error: 'Huy don mau phai ghi ly do.' });
         cur.status = 'Hủy'; cur.statusNote = note; cur.updatedAt = Date.now(); cur.updatedBy = who; _crmBriefWrite_(cur, cur._row);
-        if (String(cur.createdBy).toLowerCase() !== who.toLowerCase()) _crmBriefNotify_([cur.createdBy], String(a.user.name || who), 'crmbrief', cur.briefId, 'Don mau bi huy: ' + _crmBriefSummary_(cur) + ' — ' + note, who);
+        if (String(cur.createdBy).toLowerCase() !== who.toLowerCase()) _crmBriefNotify_([cur.createdBy], String(a.user.name || who), 'crmbrief', cur.briefId, 'Đơn mẫu bị hủy: ' + _crmBriefSummary_(cur) + ' — ' + note, who);
         return jsonOut_({ ok: true, brief: cur });
       }
       return jsonOut_({ ok: false, error: 'Action khong hop le.' });
@@ -26112,6 +27711,14 @@ function crmBriefDoPost_(action, d) {
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi don mau: ' + (err && err.message || err) }); }
 }
 // Gọi TRONG khoá của crmOrderSave sau khi đơn chuẩn đã ghi: đơn mẫu (Nháp/Chờ lên đơn) → 'Đã lên đơn' + mã đơn; báo người tạo đơn mẫu. Lỗi chỉ bỏ qua (không làm hỏng đơn).
+function _crmBriefBlock_(briefId) {
+  var id = _crmStr_(briefId, 40), all = id ? _crmBriefReadAll_() : [];
+  for (var i = 0; i < all.length; i++) if (String(all[i].briefId) === id) {
+    if (all[i].status === 'Đã lên đơn') return 'Đơn mẫu ' + id + ' đã được lên đơn ' + all[i].orderId + ' — không tạo thêm đơn.';
+    if (all[i].status === 'Hủy') return 'Đơn mẫu ' + id + ' đã hủy — không lên đơn được.';
+  }
+  return '';
+}
 function _crmBriefMarkConverted_(briefId, order, who, userName) {
   try {
     var id = _crmStr_(briefId, 40); if (!id) return false;
@@ -26119,13 +27726,30 @@ function _crmBriefMarkConverted_(briefId, order, who, userName) {
     for (var i = 0; i < all.length; i++) if (String(all[i].briefId) === id) {
       var b = all[i]; if (b.status !== 'Chờ lên đơn' && b.status !== 'Nháp') return false;
       b.status = 'Đã lên đơn'; b.orderId = String(order.orderId); b.updatedAt = Date.now(); b.updatedBy = who; _crmBriefWrite_(b, b._row);
-      _crmBriefNotify_([b.createdBy], userName || who, 'crmbrief', b.briefId, 'Don mau ' + b.briefId + ' da len thanh don ' + order.orderId, who);
+      _crmBriefNotify_([b.createdBy], userName || who, 'crmbrief', b.briefId, 'Đơn mẫu ' + b.briefId + ' đã lên thành đơn ' + order.orderId, who);
       return true;
     }
   } catch (e) {}
   return false;
 }
 // GET crmBriefs: admin + bộ phận lên đơn thấy hết; người khác thấy đơn mẫu trong phạm vi của mình (chính mình / team / phòng, theo _crmScopeFor_).
+// Danh sách người nhận chuông ĐÃ CHỌN (username thật, theo Settings); trống = chưa chọn → hệ thống dùng mọi admin.
+function _crmBriefEntryChosen_() {
+  var want = {}, out = [];
+  String(getSetting_('crmOrderEntryUsers') || '').split(',').forEach(function (x) { x = String(x).trim().toLowerCase(); if (x) want[x] = 1; });
+  readUsers_(getCrmSS_().getSheetByName(SH_USER)).forEach(function (u) { if (u.active !== false && want[String(u.username || '').toLowerCase()]) out.push(String(u.username)); });
+  return out;
+}
+// POST crmBriefEntryUsers {token, users:[username]} — CHỈ admin. Chọn ai nhận chuông "Đơn mẫu cần lên đơn"; để trống = mọi admin.
+function crmBriefEntryUsersDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được đổi người nhận chuông đơn mẫu.' });
+    var users = _crmUsers_(), t = _crmHandoffTargets_({ users: d.users }, users); if (t.error) return jsonOut_({ ok: false, error: t.error });
+    setSetting_('crmOrderEntryUsers', t.users.join(','));
+    return jsonOut_({ ok: true, entryUsers: _crmBriefEntryChosen_(), receivers: _crmBriefEntryUsernames_() });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu nguoi nhan chuong: ' + (err && err.message || err) }); }
+}
 function crmBriefDoGet_(p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
@@ -26133,7 +27757,12 @@ function crmBriefDoGet_(p) {
     var rows = _crmBriefReadAll_().filter(function (o) { return _crmBriefCanSee_(a.user, sc, o) && (!st || o.status === st); });
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     rows.forEach(function (o) { delete o._row; });
-    return jsonOut_({ ok: true, entry: _crmBriefIsEntry_(a.user), total: rows.length, briefs: rows.slice(0, limit) });
+    var res = { ok: true, entry: _crmBriefIsEntry_(a.user), total: rows.length, briefs: rows.slice(0, limit) };
+    if (_roleBase_(a.user.role) === 'admin') {   // admin: danh sách người nhận chuông đã chọn + người có thể chọn
+      res.entryUsers = _crmBriefEntryChosen_(); res.receivers = _crmBriefEntryUsernames_();
+      res.people = _crmUsers_().map(function (u) { return { username: u.username, name: u.name || u.username }; });
+    }
+    return jsonOut_(res);
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don mau: ' + (err && err.message || err) }); }
 }
 // ── BƯỚC 4c: TRỪ / CỘNG TRẢ KHO THEO TRẠNG THÁI ĐƠN CRM ───────────────────────────────────────────────────────
@@ -26164,6 +27793,84 @@ function _crmStockPlan_(items, combosMap, byCode, known, priority, khoName) {
   });
   return { plan: plan, hold: hold, unknown: unknown };
 }
+// ── ĐIỀU PHỐI ĐƠN KHO ONLINE (Duyên chốt 4/12) ──
+// Đơn có ô "Kho" = Online (không phân biệt hoa/dấu) → tự chọn kho xuất. Mỗi dòng SP: thử lần lượt các Kho Online theo ưu tiên RIÊNG của SP (KhoUuTien) → thứ tự chung (KhoCauHinh.priority) → Kho Online còn lại có mã đó;
+// kho nào hết thì lấy phần còn thiếu ở kho kế (tách nguồn). Thiếu cả hệ thống: lấy hết có, phần thiếu báo trong `short` (không trừ âm).
+function _crmWhGroup_(o) { var w = _stripVN_(String(o && o.warehouse || '')).toLowerCase(); return w.indexOf('online') > -1 ? 'online' : (w.indexOf('quay') > -1 ? 'quay' : ''); }
+// Hàm thuần: ton = { 'khoId|MÃ': số tồn } (KHÔNG bị sửa), onlineIds = id Kho Online đang hoạt động → { plan:[{khoId,code,qty}], hold, unknown, short:['MÃ thiếu n'] }.
+function _crmDispatchPlan_(items, combosMap, ton, onlineIds, uu, cfgPriority, khoName) {
+  var hold = [], plan = [], unknown = [], short = [], left = {}, merged = {};
+  Object.keys(ton).forEach(function (k) { left[k] = ton[k]; });
+  if (!onlineIds.length) return { plan: [], hold: ['Chua co Kho Online nao (vao Kho > dat nhom "Kho Online" cho cac kho)'], unknown: [], short: [] };
+  var known = {}; Object.keys(ton).forEach(function (k) { var sp = k.indexOf('|'); if (onlineIds.indexOf(k.slice(0, sp)) > -1) known[k.slice(sp + 1)] = true; });
+  (items || []).forEach(function (it, i) {
+    var code = _tonkhoCode_(it && it.code), q = _khoNum_(it && it.qty), label = 'Dong ' + (i + 1) + (it && it.name ? ' (' + String(it.name).slice(0, 40) + ')' : '');
+    if (!code) { hold.push(label + ' chua co ma SP'); return; }
+    if (isNaN(q) || q <= 0) { hold.push(label + ': SL khong hop le'); return; }
+    if (q > TKD_MAX_QTY_) { hold.push(label + ': SL bat thuong ' + q); return; }
+    var cb = combosMap[code.toUpperCase()], lines;
+    if (cb) lines = cb.components.map(function (c) { return { code: c.code, qty: Math.round(c.qty * q * 1000) / 1000 }; });
+    else if (_tkdLooksCombo_(code, it && it.name) && !known[code.toUpperCase()]) { hold.push('Combo chua khai bao: ' + code); return; }
+    else lines = [{ code: code, qty: q }];
+    lines.forEach(function (ln) {
+      var cu = ln.code.toUpperCase(), order = [];
+      (uu[cu] || []).concat(cfgPriority || [], onlineIds).forEach(function (id) { if (onlineIds.indexOf(id) > -1 && order.indexOf(id) < 0) order.push(id); });
+      order = order.filter(function (id) { return left[id + '|' + cu] !== undefined; });
+      if (!order.length) { unknown.push(ln.code); return; }
+      var need = ln.qty;
+      order.forEach(function (id) {
+        if (need <= 0) return;
+        var key = id + '|' + cu, take = Math.min(left[key], need);
+        if (take <= 0) return;
+        left[key] = Math.round((left[key] - take) * 1000) / 1000; need = Math.round((need - take) * 1000) / 1000;
+        var mk = id + '|' + cu; if (merged[mk]) merged[mk].qty = Math.round((merged[mk].qty + take) * 1000) / 1000; else { merged[mk] = { khoId: id, code: ln.code, qty: take }; plan.push(merged[mk]); }
+      });
+      if (need > 0) short.push(ln.code + ' thieu ' + need);
+    });
+  });
+  return { plan: plan, hold: hold, unknown: unknown, short: short };
+}
+// Sheet 'Đơn CRM kho': đơn Online đang xuất từ kho nào (mỗi kho 1 dòng). status: 'dang_xu_ly' | 'da_chuyen' (kho cũ sau khi chuyển).
+var SH_CRM_KHO_ = 'Đơn CRM kho';
+var CRM_KHO_HEADERS_ = ['at', 'orderId', 'khoId', 'khoName', 'lines', 'status', 'by', 'note'];
+function _crmKhoAssignRead_() {
+  var sh = getCrmSS_().getSheetByName(SH_CRM_KHO_), last = sh ? sh.getLastRow() : 0;   // chỉ ĐỌC, không tạo sheet
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, CRM_KHO_HEADERS_.length).getValues().map(function (r, i) {
+    var ln = []; try { ln = JSON.parse(String(r[4] || '[]')); } catch (e) { ln = []; }
+    return { row: i + 2, at: Number(r[0]) || 0, orderId: String(r[1]), khoId: String(r[2]), khoName: String(r[3]), lines: ln, status: String(r[5] || ''), by: String(r[6] || ''), note: String(r[7] || '') };
+  });
+}
+function _crmKhoLinesText_(lines) { return (lines || []).map(function (l) { return l.maHang + ' x' + l.qty; }).join(', '); }
+// Ghi phân bổ + báo chuông + cho nhân sự kho XEM đơn. applied = [{khoId,maHang,qty}] → trả [{khoId,khoName,lines,notified}].
+function _crmKhoAssignAfter_(o, applied, user, note) {
+  var kho = {}, groups = {}, order = [], who = String(user.username || user.name || ''), now = Date.now();
+  readKho_().forEach(function (k) { kho[k.id] = k; });
+  (applied || []).forEach(function (a) { if (!(a.qty > 0)) return; if (!groups[a.khoId]) { groups[a.khoId] = []; order.push(a.khoId); } groups[a.khoId].push({ maHang: a.maHang, qty: a.qty }); });
+  var out = [];
+  order.forEach(function (id) {
+    var k = kho[id] || { id: id, name: id, leaders: [], staff: [] }, ppl = _khoUnames_((k.leaders || []).concat(k.staff || []));
+    var sh = getSheet_(SH_CRM_KHO_, CRM_KHO_HEADERS_), rng = sh.getRange(sh.getLastRow() + 1, 1, 1, CRM_KHO_HEADERS_.length); if (rng.setNumberFormat) rng.setNumberFormat('@');
+    rng.setValues([[now, o.orderId, id, k.name, JSON.stringify(groups[id]), 'dang_xu_ly', who, note || '']]);
+    var sent = 0;
+    if (ppl.length && String(o.note || '').indexOf('[TEST') !== 0) {
+      var hs = getSheet_(SH_CRM_HANDOFF_, CRM_HANDOFF_HEADERS_), hr = hs.getRange(hs.getLastRow() + 1, 1, 1, CRM_HANDOFF_HEADERS_.length); if (hr.setNumberFormat) hr.setNumberFormat('@');
+      hr.setValues([[now, o.orderId, who, String(user.name || who), '', ppl.join(', '), ppl.join(', '), k.name + ' xuat hang']]);   // để nhân sự kho xem được đơn
+      sent = _crmBriefNotify_(ppl, String(user.name || who), 'crmorder', o.orderId, 'Đơn mới cho ' + k.name + ': ' + _crmOrderSummary_(o) + ' — ' + _crmKhoLinesText_(groups[id]), who, 'crmorder');
+    }
+    out.push({ khoId: id, khoName: k.name, lines: groups[id], notified: sent });
+  });
+  return out;
+}
+// Tạo đơn Online: tự trừ kho theo ưu tiên + báo kho. Lỗi KHÔNG làm hỏng đơn đã ghi. Trả { status, assigned:[], shortage:[] , error }.
+function _crmDispatchOnCreate_(o, user, isDemo) {
+  try {
+    if (isDemo || _crmWhGroup_(o) !== 'online') return null;
+    var who = String(user.username || user.name || ''), r = _crmStockApply_(o, who);
+    if (r.status === 'deducted') return { status: 'deducted', assigned: _crmKhoAssignAfter_(o, r.applied, user, ''), shortage: r.shortage || [] };
+    return { status: r.status, reasons: r.reasons || [], unknown: r.unknown || [] };
+  } catch (e) { return { status: 'error', error: String(e && e.message || e) }; }
+}
 function _crmStockLedgerWrite_(led, e) {
   if (e.row) led.sh.getRange(e.row, 1, 1, TKD_HEADERS.length).setValues([_tkdLedgerRow_(e)]);
   else led.sh.getRange(led.sh.getLastRow() + 1, 1, 1, TKD_HEADERS.length).setValues([_tkdLedgerRow_(e)]);
@@ -26177,9 +27884,14 @@ function _crmStockApply_(o, who) {
   var khoName = {}, activeId = {};
   readKho_().filter(function (k) { return k.active; }).forEach(function (k) { khoName[k.id] = k.name; activeId[k.id] = true; });
   var combosMap = {}; readKhoCombo_().forEach(function (c) { if (c.active) combosMap[c.code.toUpperCase()] = c; });
-  var L = _tonkhoLoad_(), byCode = {}, known = {};
+  var L = _tonkhoLoad_(), byCode = {}, known = {}, online = _crmWhGroup_(o) === 'online';
   L.items.forEach(function (it) { if (!activeId[it.khoId]) return; var cu = _tonkhoCode_(it.maHang).toUpperCase(); known[cu] = true; (byCode[cu] = byCode[cu] || []).push(it.khoId); });
-  var p = _crmStockPlan_(o.items, combosMap, byCode, known, cfg.priority, khoName);
+  var p;
+  if (online) {
+    var onlineIds = readKho_().filter(function (k) { return k.active && k.group === 'online'; }).map(function (k) { return k.id; }), ton = {};
+    L.items.forEach(function (it) { if (activeId[it.khoId]) ton[_tonkhoKey_(it.khoId, it.maHang)] = it.ton; });
+    p = _crmDispatchPlan_(o.items, combosMap, ton, onlineIds, readKhoUuTien_(), cfg.priority, khoName);
+  } else p = _crmStockPlan_(o.items, combosMap, byCode, known, cfg.priority, khoName);
   var ngay = _vnYmd_(new Date(Number(o.createdAt) || Date.now()));
   var le = { key: key, ngay: ngay, sdt: String(o.phone || ''), trangThai: 'Đã xác nhận', applied: [], problems: '', note: 'Don CRM ' + o.orderId, row: e ? e.row : 0 };
   if (p.hold.length) {
@@ -26197,9 +27909,10 @@ function _crmStockApply_(o, who) {
     if (take > 0) logs.push({ khoId: it.khoId, maHang: it.maHang, tenHang: it.tenHang, user: who || TKD_SYSTEM_USER_, loai: 'tru_don', before: before, after: it.ton, delta: -take, lyDo: 'Don CRM ' + o.orderId + (miss > 0 ? ' (thieu ' + miss + ')' : ''), ref: key });
   });
   Object.keys(dirty).forEach(function (rw) { L.sh.getRange(Number(rw), 1, 1, TONKHO_HEADERS.length).setValues([_tonkhoItemToRow_(dirty[rw])]); });
+  (p.short || []).forEach(function (s) { shortLines.push(s); });
   le.status = 'da_tru'; le.applied = applied; le.shortage = shortLines.join('; ');
   _crmStockLedgerWrite_(led, le); _tonkhoLog_(logs);
-  return { status: 'deducted', lines: applied.length, shortage: shortLines, unknown: p.unknown };
+  return { status: 'deducted', lines: applied.length, shortage: shortLines, unknown: p.unknown, applied: applied, online: online };
 }
 // Cộng trả kho khi Hủy/Hoàn (gọi TRONG _khoWithLock_). Chỉ khi sổ cái ghi 'da_tru'; trả { status:'none'|'returned', lines }.
 function _crmStockReverse_(o, toStatus, who) {
@@ -26216,6 +27929,70 @@ function _crmStockReverse_(o, toStatus, who) {
   e.status = 'da_hoan'; e.trangThai = toStatus; e.note = 'Hoan do don CRM ' + toStatus;
   _crmStockLedgerWrite_(led, e); _tonkhoLog_(logs);
   return { status: 'returned', lines: e.applied.length };
+}
+// POST crmOrderKhoTransfer {token, orderId, toKhoId, fromKhoId?, note?} — nhân sự kho đang giữ đơn (hoặc admin) chuyển đơn sang Kho Online khác (hết hàng thật/lệch tồn, nhường đơn).
+// Trả hàng về kho cũ, trừ ở kho mới (thiếu thì lấy hết có + báo), báo chuông + cấp quyền xem cho nhân sự kho mới. fromKhoId bắt buộc khi đơn đang tách ở nhiều kho.
+function crmOrderKhoTransferDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    var id = _crmStr_(d && d.orderId, 40), to = String(d && d.toKhoId || '').trim(), from = String(d && d.fromKhoId || '').trim(), note = _crmStr_(d && d.note, 200);
+    if (!id || !to) return jsonOut_({ ok: false, error: 'Thieu ma don hoac kho nhan.' });
+    return _khoWithLock_(function () {
+      var o = _crmReadAll_().filter(function (x) { return String(x.orderId) === id; })[0];
+      if (!o) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
+      if (String(o.status) === 'Hủy' || String(o.status) === 'Hoàn') return jsonOut_({ ok: false, error: 'Don da ' + o.status + ' — khong chuyen kho duoc.' });
+      var rows = _crmKhoAssignRead_().filter(function (r) { return r.orderId === id && r.status === 'dang_xu_ly'; });
+      if (!rows.length) return jsonOut_({ ok: false, error: 'Don nay chua duoc dieu phoi ve kho nao (chi don Kho Online da tru kho).' });
+      if (!from) { if (rows.length > 1) return jsonOut_({ ok: false, error: 'Don dang tach o nhieu kho — chon kho can chuyen (fromKhoId).' }); from = rows[0].khoId; }
+      var src = rows.filter(function (r) { return r.khoId === from; })[0]; if (!src) return jsonOut_({ ok: false, error: 'Don khong o kho ' + from + '.' });
+      var kmap = {}; readKho_().forEach(function (k) { kmap[k.id] = k; });
+      var kf = kmap[from], kt = kmap[to];
+      if (_roleBase_(a.user.role) !== 'admin' && !_khoLevel_(a.user, kf)) return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chi nhan su kho dang giu don (hoac admin) moi chuyen kho duoc.' });
+      if (!kt || !kt.active) return jsonOut_({ ok: false, error: 'Kho nhan khong ton tai hoac da tat.' });
+      if (kt.group !== 'online') return jsonOut_({ ok: false, error: 'Chi chuyen sang Kho Online khac.' });
+      if (to === from) return jsonOut_({ ok: false, error: 'Kho nhan trung kho dang giu.' });
+      var who = String(a.user.username || a.user.name || ''), key = _crmStockKey_(id), led = _tkdLedger_(), e = led.map[key];
+      if (!e || e.status !== 'da_tru') return jsonOut_({ ok: false, error: 'Don chua o trang thai da tru kho.' });
+      var L = _tonkhoLoad_(), now = _khoNowIso_(), logs = [], dirty = {}, moved = [], miss = [], keep = [];
+      var touch = function (it, delta, loai, why) { var before = it.ton; it.ton = Math.round((it.ton + delta) * 1000) / 1000; it.ver += 1; it.updatedAt = now; it.updatedBy = who; dirty[it.row] = it; logs.push({ khoId: it.khoId, maHang: it.maHang, tenHang: it.tenHang, user: who, loai: loai, before: before, after: it.ton, delta: delta, lyDo: why, ref: key }); };
+      (e.applied || []).forEach(function (ap) { if (ap.khoId !== from) { keep.push(ap); return; }
+        var fi = L.items[L.idx[_tonkhoKey_(ap.khoId, ap.maHang)]]; if (fi) touch(fi, ap.qty, 'hoan_don', 'Don CRM ' + id + ' chuyen kho ' + (kt.name));
+        var ti = L.items[L.idx[_tonkhoKey_(to, ap.maHang)]], take = ti ? Math.min(ti.ton, ap.qty) : 0, lack = Math.round((ap.qty - take) * 1000) / 1000;
+        if (lack > 0) miss.push(ap.maHang + ' thieu ' + lack);
+        if (ti && take > 0) { touch(ti, -take, 'tru_don', 'Don CRM ' + id + ' nhan tu ' + kf.name); moved.push({ khoId: to, maHang: ap.maHang, qty: take }); }
+      });
+      Object.keys(dirty).forEach(function (rw) { L.sh.getRange(Number(rw), 1, 1, TONKHO_HEADERS.length).setValues([_tonkhoItemToRow_(dirty[rw])]); });
+      e.applied = keep.concat(moved); e.shortage = (e.shortage ? e.shortage + '; ' : '') + miss.join('; ');
+      _crmStockLedgerWrite_(led, e); _tonkhoLog_(logs);
+      var sh = getCrmSS_().getSheetByName(SH_CRM_KHO_); sh.getRange(src.row, 6, 1, 1).setValues([['da_chuyen']]);
+      var after = _crmKhoAssignAfter_(o, moved, a.user, 'Chuyen tu ' + kf.name + (note ? ': ' + note : ''));
+      if (!after.length) _crmKhoAssignAfter_(o, [{ khoId: to, maHang: '(het hang)', qty: 1 }], a.user, 'Chuyen tu ' + kf.name + ' (kho nhan khong du hang)');
+      return jsonOut_({ ok: true, from: from, to: to, moved: moved, shortage: miss, assigned: _crmKhoAssignRead_().filter(function (r) { return r.orderId === id && r.status === 'dang_xu_ly'; }) });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi chuyen kho: ' + (err && err.message || err) }); }
+}
+// POST crmOrderKhoDone {token, orderId, khoId?} — nhân sự kho đang giữ đơn (hoặc admin) bấm "Đã xuất": dòng điều phối chuyển 'dang_xu_ly' → 'da_xuat' (đơn rời danh sách "Chờ kho").
+// Duyên 6/12: màn riêng cho nhân sự kho xem đơn chờ xử lý. Không đụng tồn kho / trạng thái đơn.
+function crmOrderKhoDoneDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    var id = _crmStr_(d && d.orderId, 40), kid = String(d && d.khoId || '').trim();
+    if (!id) return jsonOut_({ ok: false, error: 'Thieu ma don.' });
+    return _khoWithLock_(function () {
+      var rows = _crmKhoAssignRead_().filter(function (r) { return r.orderId === id && r.status === 'dang_xu_ly' && (!kid || r.khoId === kid); });
+      if (!rows.length) return jsonOut_({ ok: false, error: 'Don nay khong con cho kho xu ly (da xuat / da chuyen / chua dieu phoi).' });
+      var kmap = {}; readKho_().forEach(function (k) { kmap[k.id] = k; });
+      var admin = _roleBase_(a.user.role) === 'admin', who = String(a.user.username || a.user.name || ''), n = 0;
+      var sh = getCrmSS_().getSheetByName(SH_CRM_KHO_);
+      rows.forEach(function (r) {
+        if (!admin && !_khoLevel_(a.user, kmap[r.khoId])) return;
+        sh.getRange(r.row, 6, 1, 1).setValues([['da_xuat']]);
+        sh.getRange(r.row, 8, 1, 1).setValues([[(r.note ? r.note + ' | ' : '') + 'Da xuat: ' + who + ' ' + _khoNowIso_()]]); n++;
+      });
+      if (!n) return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chi nhan su kho dang giu don (hoac admin) moi bam Da xuat duoc.' });
+      return jsonOut_({ ok: true, done: n });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi danh dau da xuat: ' + (err && err.message || err) }); }
 }
 // POST crmOrderStockRetry {token, orderId}: ADMIN chạy lại trừ kho cho đơn đang ở Đã xác nhận/Đang giao/Đã giao mà trước đó bị GIỮ (thiếu mã, combo chưa khai báo…) hoặc lúc đó kho đang tắt.
 function crmOrderStockRetryDoPost_(d) {
@@ -26242,6 +28019,117 @@ function _crmCanChangeStatus_(user, o) {
   if (base === 'leader' || base === 'manager') { try { return _crmCanSee_(_crmScopeFor_(user), o); } catch (e) { return false; } }
   return false;
 }
+// ── DUYỆT ĐƠN (Duyên chốt 1/12: "ai cũng được tạo đơn nhưng đơn chuẩn đều phải qua Thơm Xuxi duyệt và chuyển các bước tiếp theo đến các bộ phận tương ứng xử lý") ──
+// Đơn mới = 'Mới' (chờ duyệt). 'Mới' → 'Đã xác nhận' CHỈ người duyệt + admin (dự phòng khi người duyệt vắng). Người duyệt = Settings crmOrderApprovers (username, dấu phẩy; chỉ admin ghi);
+// trống → tài khoản có tên/bí danh "Thơm Xuxi". Chuyển bộ phận ghi vào sheet RIÊNG 'Đơn CRM chuyển' (không đổi cột 'Đơn CRM'); người nhận XEM được đơn + đổi trạng thái giao/hoàn.
+var SH_CRM_HANDOFF_ = 'Đơn CRM chuyển';
+var CRM_HANDOFF_HEADERS_ = ['at', 'orderId', 'by', 'byName', 'depts', 'users', 'userNames', 'note'];
+function _crmUsers_() {
+  try { return readUsers_(getCrmSS_().getSheetByName(SH_USER)).filter(function (u) { return u.username && u.active !== false && u.locked !== true && String(u.role || '') !== 'demo'; }); } catch (e) { return []; }
+}
+function _crmApprovers_(users) {
+  var want = {}, n = 0;
+  String(getSetting_('crmOrderApprovers') || '').split(',').forEach(function (x) { x = String(x).trim().toLowerCase(); if (x) { want[x] = 1; n++; } });
+  return (users || _crmUsers_()).filter(function (u) {
+    if (n) return !!want[String(u.username).toLowerCase()];
+    return [u.username, u.name].concat(u.names || []).some(function (x) { return _stripVN_(String(x || '')).toLowerCase().replace(/[^a-z0-9]/g, '').indexOf('thomxuxi') > -1; });
+  });
+}
+function _crmNames_(users) { return users.map(function (u) { return String(u.name || u.username); }); }
+function _crmIsApprover_(user, approvers) {
+  if (_roleBase_(user.role) === 'admin') return true;
+  var me = String(user.username || user.name || '').toLowerCase();
+  return approvers.some(function (u) { return String(u.username).toLowerCase() === me; });
+}
+function _crmOrderSummary_(o) { return o.orderId + ' · ' + (o.custName || o.phone) + ' · ' + String(Math.round(Number(o.total) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
+function _crmHandoffRead_() {
+  var sh = getCrmSS_().getSheetByName(SH_CRM_HANDOFF_), last = sh ? sh.getLastRow() : 0;   // chỉ ĐỌC: không tạo sheet khi chưa ai chuyển đơn
+  if (last < 2) return [];
+  var list = function (v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
+  return sh.getRange(2, 1, last - 1, CRM_HANDOFF_HEADERS_.length).getValues().map(function (r) {
+    return { at: Number(r[0]) || 0, orderId: String(r[1]), by: String(r[2]), byName: String(r[3]), depts: list(r[4]), users: list(r[5]), userNames: list(r[6]), note: String(r[7] || '') };
+  });
+}
+function _crmHandoffOf_(orderId, rows) { return (rows || _crmHandoffRead_()).filter(function (h) { return h.orderId === String(orderId); }); }
+function _crmHandoffMine_(user, rows) {
+  var me = String(user.username || user.name || '').toLowerCase(), out = {};
+  rows.forEach(function (h) { if (h.users.some(function (u) { return u.toLowerCase() === me; })) out[h.orderId] = 1; });
+  return out;
+}
+// Hàm đọc/kiểm người nhận: {depts:[key], users:[username], note} → {depts:[tên phòng], users:[username], userNames, note} | {error}. Phòng chưa có tài khoản nào → báo lỗi, không âm thầm bỏ.
+function _crmHandoffTargets_(raw, users) {
+  raw = raw || {};
+  var out = { depts: [], users: [], userNames: [], note: _crmStr_(raw.note, 300) }, seen = {}, empty = [];
+  var add = function (u) { var k = String(u.username).toLowerCase(); if (!seen[k]) { seen[k] = 1; out.users.push(String(u.username)); out.userNames.push(String(u.name || u.username).replace(/,/g, ' ')); } };
+  var keys = _kenhFlowKeys_(raw.depts), picked = _kenhFlowKeys_(raw.users), dl = keys.length ? readDeptList_() : [], sd = keys.length ? readSaleDepts_() : null;
+  for (var i = 0; i < keys.length; i++) {
+    var d = dl.filter(function (x) { return x.key === keys[i]; })[0]; if (!d) return { error: 'Không thấy phòng ban "' + keys[i] + '".' };
+    var label = d.label.replace(/,/g, ' '), mem = _kenhDeptUsers_(d.key, users, sd); out.depts.push(label); if (!mem.length) empty.push(label); mem.forEach(add);
+  }
+  for (var j = 0; j < picked.length; j++) {
+    var u = users.filter(function (x) { return String(x.username).toLowerCase() === picked[j].toLowerCase(); })[0]; if (!u) return { error: 'Không thấy tài khoản "' + picked[j] + '".' };
+    add(u);
+  }
+  if (empty.length) return { error: 'Phòng ' + empty.join(', ') + ' chưa có tài khoản nào — gán người vào phòng (Cài đặt phòng ban) hoặc chọn đích danh người nhận.' };
+  return out;
+}
+function _crmHandoffApply_(o, user, t) {
+  if (!t.users.length && !t.note) return null;
+  var who = String(user.username || user.name || ''), name = String(user.name || who), sh = getSheet_(SH_CRM_HANDOFF_, CRM_HANDOFF_HEADERS_);
+  var rng = sh.getRange(sh.getLastRow() + 1, 1, 1, CRM_HANDOFF_HEADERS_.length); if (rng.setNumberFormat) rng.setNumberFormat('@');
+  rng.setValues([[Date.now(), o.orderId, who, name, t.depts.join(', '), t.users.join(', '), t.userNames.join(', '), t.note]]);
+  var sent = String(o.note || '').indexOf('[TEST') === 0 ? 0 : _crmBriefNotify_(t.users, name, 'crmorder', o.orderId, 'Đơn cần xử lý: ' + _crmOrderSummary_(o) + (t.note ? ' — ' + t.note : ''), who, 'crmorder');
+  return { sent: sent, depts: t.depts, userNames: t.userNames };
+}
+// POST crmOrderForward {token, orderId, handoff:{depts,users,note}} — người duyệt/admin chuyển BƯỚC TIẾP THEO cho bộ phận (chuyển được nhiều lần sau khi đơn đã duyệt).
+function crmOrderForwardDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    var id = _crmStr_(d && d.orderId, 40); if (!id) return jsonOut_({ ok: false, error: 'Thieu ma don.' });
+    return _khoWithLock_(function () {
+      var users = _crmUsers_();
+      if (!_crmIsApprover_(a.user, _crmApprovers_(users))) return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ người duyệt đơn hoặc admin được chuyển đơn cho bộ phận.' });
+      var o = _crmReadAll_().filter(function (x) { return String(x.orderId) === id; })[0];
+      if (!o) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
+      if (String(o.status || 'Mới') === 'Mới') return jsonOut_({ ok: false, error: 'Đơn chưa duyệt — duyệt trước rồi mới chuyển bộ phận.' });
+      var t = _crmHandoffTargets_(d.handoff, users); if (t.error) return jsonOut_({ ok: false, error: t.error });
+      if (!t.users.length) return jsonOut_({ ok: false, error: 'Chưa chọn bộ phận hoặc người nhận.' });
+      return jsonOut_({ ok: true, handoff: _crmHandoffApply_(o, a.user, t), handoffs: _crmHandoffOf_(id) });
+    });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi chuyen don: ' + (err && err.message || err) }); }
+}
+// GET crmOrderFlow {token} — luồng đang áp dụng + luồng mặc định + phần admin chỉnh được (màn "🔀 Luồng trạng thái đơn" dựng từ đây). Mọi tài khoản đăng nhập xem được.
+function crmOrderFlowDoGet_(p) {
+  try {
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var raw = null; try { raw = getSetting_('crmOrderFlow'); } catch (e0) {}
+    var c = null; try { c = raw ? JSON.parse(raw) : null; } catch (e1) { c = null; }
+    var cur = _crmFlow_(), def = _crmFlowDefault_(), custom = JSON.stringify(cur) !== JSON.stringify(def);
+    return jsonOut_({ ok: true, flow: cur, defaults: def, custom: custom, editFrom: CRM_FLOW_EDIT_FROM_, editTo: CRM_FLOW_EDIT_TO_, statuses: Object.keys(def), canEdit: _roleBase_(a.user.role) === 'admin', updatedBy: c && c.updatedBy || '', updatedAt: c && c.updatedAt || 0 });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc luong trang thai: ' + (err && err.message || err) }); }
+}
+// POST crmOrderFlowSave {token, edges:{"Đã xác nhận":[...],"Đang giao":[...],"Đã giao":[...]}} — CHỈ ADMIN. edges rỗng/null = quay về luồng mặc định. Luật khoá cứng: xem _crmFlowBuild_.
+function crmOrderFlowSaveDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được vẽ luồng trạng thái đơn.' });
+    var edges = d && d.edges, who = String(a.user.username || a.user.name || '');
+    if (!edges || typeof edges !== 'object' || !Object.keys(edges).length) { setSetting_('crmOrderFlow', ''); return jsonOut_({ ok: true, reset: true, flow: _crmFlowDefault_() }); }
+    var b = _crmFlowBuild_(edges); if (b.error) return jsonOut_({ ok: false, error: b.error });
+    setSetting_('crmOrderFlow', JSON.stringify({ edges: b.flow, updatedBy: who, updatedAt: Date.now() }));
+    return jsonOut_({ ok: true, flow: b.flow });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu luong trang thai: ' + (err && err.message || err) }); }
+}
+// POST crmOrderApprovers {token, users:[username]} — ADMIN chọn người duyệt đơn; danh sách rỗng = quay về mặc định (tài khoản "Thơm Xuxi").
+function crmOrderApproversDoPost_(d) {
+  try {
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (_roleBase_(a.user.role) !== 'admin') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Chỉ admin được đổi người duyệt đơn.' });
+    var users = _crmUsers_(), t = _crmHandoffTargets_({ users: d.users }, users); if (t.error) return jsonOut_({ ok: false, error: t.error });
+    setSetting_('crmOrderApprovers', t.users.join(','));
+    return jsonOut_({ ok: true, approvers: _crmNames_(_crmApprovers_(users)) });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu nguoi duyet: ' + (err && err.message || err) }); }
+}
 // POST crmOrderStatus {token, orderId, status, note?}: quyền theo _crmCanChangeStatus_ (admin / chủ đơn / trưởng nhóm-bộ phận trong phạm vi). Ghi statusAt/statusBy/statusNote (lý do huỷ ở statusNote).
 function crmOrderStatusDoPost_(d) {
   try {
@@ -26253,7 +28141,13 @@ function crmOrderStatusDoPost_(d) {
       for (var i = 0; i < all.length; i++) if (String(all[i].orderId) === id) { idx = i; break; }
       if (idx < 0) return jsonOut_({ ok: false, error: 'Khong tim thay don ' + id + '.' });
       var o = all[idx], who = String(a.user.username || a.user.name || '');
-      if (!_crmCanChangeStatus_(a.user, o)) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao hoac don thuoc pham vi nhom/phong cua ban (truong nhom/truong phong).' });   // CEO/viewer chi xem; Truong team/phong DUOC doi don trong pham vi cua ho (Duyen chot 30/11)
+      var users = _crmUsers_(), ap = _crmApprovers_(users), isAp = _crmIsApprover_(a.user, ap);
+      var approving = String(o.status || 'Mới') === 'Mới' && to === 'Đã xác nhận';   // = DUYỆT ĐƠN
+      if (approving && !isAp) return jsonOut_({ ok: false, code: 'APPROVAL', error: 'Đơn đang chờ ' + (_crmNames_(ap).join(', ') || 'admin') + ' duyệt — bạn không duyệt được đơn này.' });
+      var targets = null;
+      if (approving && d.handoff) { targets = _crmHandoffTargets_(d.handoff, users); if (targets.error) return jsonOut_({ ok: false, error: targets.error }); }
+      var received = to !== 'Hủy' && _roleBase_(a.user.role) !== 'viewer' && !!_crmHandoffMine_(a.user, _crmHandoffRead_())[id];   // bộ phận được chuyển đơn: đổi tiếp trạng thái giao/hoàn (không Hủy; vai trò chỉ xem vẫn chỉ xem)
+      if (!isAp && !received && !_crmCanChangeStatus_(a.user, o)) return jsonOut_({ ok: false, error: 'Ban chi doi duoc trang thai don do minh tao hoac don thuoc pham vi nhom/phong cua ban (truong nhom/truong phong).' });   // CEO/viewer chi xem; Truong team/phong DUOC doi don trong pham vi cua ho (Duyen chot 30/11)
       if (String(o.status) === to) return jsonOut_({ ok: true, unchanged: true, order: o });   // bấm 2 lần cùng trạng thái: không lỗi, không ghi
       var err = _crmStatusCheck_(o.status, to, note); if (err) return jsonOut_({ ok: false, error: err });
       // Hủy/Hoàn đơn có dùng điểm → hoàn lại điểm TRƯỚC khi đổi trạng thái (lỗi thật thì dừng, trạng thái giữ nguyên; đã hoàn tác tay rồi/không thấy dòng = bỏ qua).
@@ -26276,7 +28170,13 @@ function crmOrderStatusDoPost_(d) {
       var set = function (h, v) { var r = sh.getRange(idx + 2, col(h), 1, 1); if (r.setNumberFormat) r.setNumberFormat('@'); r.setValues([[v]]); };
       set('status', to); set('statusAt', now); set('statusBy', who); set('statusNote', note);
       o.status = to; o.statusAt = now; o.statusBy = who; o.statusNote = note;
-      return jsonOut_({ ok: true, unchanged: false, pointsRefunded: refunded, pointsRevokePending: pending, stock: stock, order: o });
+      var handoff = null, fromName = String(a.user.name || who);
+      try {
+        if (targets) handoff = _crmHandoffApply_(o, a.user, targets);
+        if ((approving || to === 'Hủy') && String(o.note || '').indexOf('[TEST') !== 0)
+          _crmBriefNotify_([o.createdBy], fromName, 'crmorder', o.orderId, (approving ? 'Đơn đã được duyệt: ' : 'Đơn bị hủy: ') + _crmOrderSummary_(o) + (note ? ' — ' + note : ''), who, 'crmorder');
+      } catch (eH) { handoff = { error: String(eH && eH.message || eH) }; }
+      return jsonOut_({ ok: true, unchanged: false, handoff: handoff, handoffs: _crmHandoffOf_(id), pointsRefunded: refunded, pointsRevokePending: pending, stock: stock, order: o });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doi trang thai don CRM: ' + (err && err.message || err) }); }
 }
@@ -26304,20 +28204,44 @@ function _crmAttachPointsInfo_(rows) {
 }
 function crmOrderDoGet_(action, p) {
   if (action === 'crmBriefs') return crmBriefDoGet_(p);
+  if (action === 'crmOrderFlow') return crmOrderFlowDoGet_(p);
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
     var from = _crmStr_(p && p.from, 10), to = _crmStr_(p && p.to, 10), limit = Math.max(1, Math.min(500, parseInt(p && p.limit, 10) || 100));
+    var only = _crmStr_(p && p.status, 30);   // lọc theo trạng thái (vd 'Mới' = đơn chờ duyệt)
+    var users = _crmUsers_(), approvers = _crmApprovers_(users), isAp = _crmIsApprover_(a.user, approvers), hand = _crmHandoffRead_(), mine = _crmHandoffMine_(a.user, hand);
     var rows = _crmReadAll_().filter(function (o) {
-      if (!_crmCanSee_(sc, o)) return false;
+      if (!isAp && !mine[o.orderId] && !_crmCanSee_(sc, o)) return false;
       if (ph && o.phone !== ph) return false;
+      if (only && String(o.status || 'Mới') !== only) return false;
       var ymd = o.createdAt ? _vnYmd_(new Date(Number(o.createdAt))) : '';
       if (from && ymd < from) return false; if (to && ymd > to) return false;
       return true;
     });
+    if (p && String(p.khoWait) === '1') {   // màn "Chờ kho": chỉ đơn còn dòng điều phối 'dang_xu_ly' mà người này xử lý được (admin: tất cả)
+      var kwMap = {}, kwOk = {}, kwAdmin = _roleBase_(a.user.role) === 'admin'; readKho_().forEach(function (k) { kwMap[k.id] = k; });
+      _crmKhoAssignRead_().forEach(function (r) { if (r.status === 'dang_xu_ly' && (kwAdmin || _khoLevel_(a.user, kwMap[r.khoId]))) kwOk[r.orderId] = 1; });
+      rows = rows.filter(function (o) { return kwOk[o.orderId] && String(o.status) !== 'Hủy' && String(o.status) !== 'Hoàn'; });
+    }
     rows.sort(function (x, y) { return (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0); });
     var page = rows.slice(0, limit); _crmAttachPointsInfo_(page);
-    return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: page });
+    page.forEach(function (o) { o.handoffs = _crmHandoffOf_(o.orderId, hand); });
+    var khoAs = _crmKhoAssignRead_(), khoAll = khoAs.length ? readKho_() : [], khoBy = {}; khoAll.forEach(function (k) { khoBy[k.id] = k; });
+    page.forEach(function (o) {   // Kho xuất hàng của đơn Online + người này có chuyển kho được không (nhân sự kho đang giữ / admin)
+      var cur = khoAs.filter(function (r) { return r.orderId === o.orderId && (r.status === 'dang_xu_ly' || r.status === 'da_xuat'); });
+      if (!cur.length || String(o.status) === 'Hủy' || String(o.status) === 'Hoàn') return;   // đơn đã hủy/hoàn: kho đã được trả, không còn gì để chuyển
+      o.khoAssign = cur.map(function (r) { return { khoId: r.khoId, khoName: r.khoName, lines: r.lines, note: r.note, done: r.status === 'da_xuat', can: r.status === 'dang_xu_ly' && (_roleBase_(a.user.role) === 'admin' || !!_khoLevel_(a.user, khoBy[r.khoId])) }; });
+    });
+    var res = { ok: true, scope: isAp ? 'all' : sc.level, total: rows.length, orders: page, approver: isAp, approvers: _crmNames_(approvers), flow: _crmFlow_() };
+    if (khoAs.length) res.khoOnline = khoAll.filter(function (k) { return k.active && k.group === 'online'; }).map(function (k) { return { id: k.id, name: k.name }; });
+    if (isAp) {
+      var sd = readSaleDepts_();
+      res.depts = readDeptList_().map(function (x) { return { key: x.key, label: x.label, count: _kenhDeptUsers_(x.key, users, sd).length }; });
+      res.people = users.map(function (u) { return { username: u.username, name: u.name || u.username }; });
+      if (_roleBase_(a.user.role) === 'admin') res.approverUsers = approvers.map(function (u) { return u.username; });
+    }
+    return jsonOut_(res);
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don CRM: ' + (err && err.message || err) }); }
 }
 
@@ -26330,7 +28254,7 @@ function crmOrderDoGet_(action, p) {
 //  Chỉ gửi được CHỮ (hình/ghi âm của mục chung giữ nguyên). Người gửi chưa đăng nhập (app) xác định bằng TÊN (by=) — vô hại vì phải qua admin duyệt; tối đa 20 đề xuất chờ/người.
 // ═══════════════════════════════════════════════════════════════
 var SH_VT_PROP = 'VietTatDeXuat';
-var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note'];
+var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note', 'nhomSet'];   // nhomSet='1': de xuat DOI THU MUC cua muc da co (nhom co the rong = ra thu muc goc)
 var VT_PROP_MAX_PENDING = 20, VT_PROP_STATUS_ = { pending: 1, approved: 1, rejected: 1 };
 function _vpTarget_(raw) {   // 'crm_tpl_12' / 'tpl_12' -> {kind:'tpl', id:'12'}; 'crm_vt_ab' / 'vt_ab' -> {kind:'vt', id:'vt_ab'}; '' -> {kind:'new'}
   var s = String(raw == null ? '' : raw).trim().replace(/^crm_/, '');
@@ -26348,7 +28272,7 @@ function _vpRead_() {
     var st = String(r[11] || 'pending').toLowerCase(); if (!VT_PROP_STATUS_[st]) st = 'pending';
     out.push({ row: i + 2, id: String(r[0]), targetId: String(r[1] || ''), kind: String(r[2] || 'new'), nhom: String(r[3] || ''), abbr: String(r[4] || ''), keyword: String(r[5] || ''), options: opts,
                proposer: String(r[7] || ''), via: String(r[8] || ''), baseUpdatedAt: String(r[9] || ''), createdAt: r[10] instanceof Date ? r[10].toISOString() : String(r[10] || ''), status: st,
-               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || '') });
+               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || ''), nhomSet: String(r[15] || '') === '1' });
   }
   return out;
 }
@@ -26359,13 +28283,13 @@ function _vpTargetCur_(kind, id) {
       var v = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues();
       for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) {
         var o = _tplRowToObj_(v[i]);
-        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || '') };
+        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || ''), nhom: _vtNhom_(VIETTAT_TPL_NHOM + (o.nhom ? '/' + o.nhom : '')), tplNhom: o.nhom };
       }
     } else if (kind === 'vt') {
       var w = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
       for (var j = 1; j < w.length; j++) if (String(w[j][0]) === String(id)) {
         var op = []; try { op = JSON.parse(String(w[j][4] || '[]')) || []; } catch (e) { op = []; }
-        return { row: j + 1, owner: String(w[j][5] || ''), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
+        return { row: j + 1, owner: String(w[j][5] || ''), nhom: _vtNhom_(w[j][1]), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
       }
     }
   } catch (e) {}
@@ -26419,6 +28343,7 @@ function vietTatPropose_(d, caller) {
     .filter(function (x) { if (/^\[\[(img|aud):/i.test(x)) { stripped++; return false; } return !!x; })   // hình/ghi âm trên máy không gửi được: bỏ, mục chung giữ hình/ghi âm của nó
     .map(function (x) { return x.slice(0, 4000); }).slice(0, 10);
   if (!options.length) return jsonOut_({ error: 'Thiếu nội dung chữ để đề xuất.' });
+  var banned = _vtBannedErr_(options); if (banned) return banned;   // dính từ cấm → không gửi đề xuất được
   var tg = _vpTarget_(d.targetId), cur = null;
   if (tg.kind !== 'new') {
     cur = _vpTargetCur_(tg.kind, tg.id);
@@ -26434,11 +28359,17 @@ function vietTatPropose_(d, caller) {
     if (tg.kind !== 'new' ? (p.targetId === (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id)) : (p.kind === 'new' && p.abbr.toLowerCase() === abbr.toLowerCase())) dup = p;
   });
   if (!dup && mineCnt >= VT_PROP_MAX_PENDING) return jsonOut_({ error: 'Bạn đang có ' + mineCnt + ' đề xuất chờ duyệt (tối đa ' + VT_PROP_MAX_PENDING + '). Chờ admin duyệt bớt rồi gửi tiếp.' });
-  var nhom = tg.kind === 'new' ? _vtNhom_(d.nhom) : '', keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
+  var nhomSet = false, nhom = '';
+  if (tg.kind === 'new') nhom = _vtNhom_(d.nhom);
+  else if (d.nhom !== undefined && d.nhom !== null && _vtNhom_(d.nhom) !== cur.nhom) {   // DOI THU MUC / CHU DE cua muc da co (chi khi khac thu muc hien tai)
+    nhom = _vtNhom_(d.nhom); nhomSet = true;
+    if (tg.kind === 'tpl' && nhom !== VIETTAT_TPL_NHOM && nhom.indexOf(VIETTAT_TPL_NHOM + '/') !== 0) return jsonOut_({ error: 'Mau tin CRM chi chuyen duoc trong thu muc "' + VIETTAT_TPL_NHOM + '" — muon dua ra thu muc khac hay luu thanh ban rieng cua ban.' });
+  }
+  var keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
   var base = String(d.baseUpdatedAt || (cur && cur.updatedAt) || '');
   var sh = getSheet_(SH_VT_PROP, VT_PROP_HEADERS), id;
   var targetStored = tg.kind === 'new' ? '' : (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id);
-  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '']; };
+  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '', nhomSet ? '1' : '']; };
   if (dup) {   // gửi lại cho cùng mục: cập nhật đề xuất cũ (không nhân đôi), báo lại admin
     id = dup.id; sh.getRange(dup.row, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]); _vpNotifClear_(id);
   } else {
@@ -26446,7 +28377,19 @@ function vietTatPropose_(d, caller) {
     sh.getRange(sh.getLastRow() + 1, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]);
   }
   var notified = _vpNotifyAdmins_({ id: id, kind: tg.kind, abbr: abbr, proposer: who });
-  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped });
+  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped, nhomSet: nhomSet });
+}
+// Xoa cac ban RIENG (owner = who) dang ghi de muc chung targetId. Tra so dong da xoa.
+function _vtDropPersonalCopies_(who, targetId) {
+  var n = 0, tid = String(targetId || '').trim();
+  if (!tid || !String(who || '').trim()) return 0;
+  try {
+    var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), vals = sh.getDataRange().getValues();
+    for (var i = vals.length - 1; i >= 1; i--) {
+      if (String(vals[i][5] || '').trim() && _vtSame_(vals[i][5], who) && String(vals[i][10] || '').trim() === tid) { sh.deleteRow(i + 1); n++; }
+    }
+  } catch (e) {}
+  return n;
 }
 function _vpOwn_(who) {
   return _vpRead_().filter(function (p) { return _vtSame_(p.proposer, who); }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
@@ -26466,8 +28409,8 @@ function vietTatProposalsList_(caller) {
     var done = all.filter(function (p) { return p.status !== 'pending'; }).sort(function (a, b) { return String(b.decidedAt || b.createdAt).localeCompare(String(a.decidedAt || a.createdAt)); }).slice(0, 30);
     var items = pend.concat(done).map(function (p) {
       var tg = p.kind === 'new' ? null : _vpTargetCur_(p.kind, p.kind === 'tpl' ? String(p.targetId).replace(/^tpl_/, '') : p.targetId);
-      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
-               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt } : null, targetMissing: p.kind !== 'new' && !tg,
+      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, nhomSet: p.nhomSet, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
+               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt, nhom: tg.nhom || '' } : null, targetMissing: p.kind !== 'new' && !tg,
                conflict: !!(tg && p.baseUpdatedAt && tg.updatedAt && String(tg.updatedAt) > String(p.baseUpdatedAt)) };
     });
     return { ok: true, admin: true, pending: pend.length, items: items };
@@ -26493,6 +28436,7 @@ function vietTatDecide_(d, caller) {
       var r = _vpApply_(p, caller);
       if (r.error) return jsonOut_({ error: r.error });
       applied = r.applied;
+      if (p.kind !== 'new') _vtDropPersonalCopies_(p.proposer, p.targetId);   // ban chung da = ban cua nguoi de xuat -> xoa ban rieng ghi de (khong de 2 ban trung nhau)
     }
     var st = decision === 'approve' ? 'approved' : 'rejected';
     sh.getRange(p.row, 12, 1, 4).setValues([[st, caller.name, now.toISOString(), decision === 'reject' ? String(d.note || '').trim().slice(0, 300) : '']]);
@@ -26510,6 +28454,7 @@ function _vpApply_(p, decider) {
     sh.getRange(cur.row, 3).setValue(String(p.options[0] || ''));            // content
     sh.getRange(cur.row, 7).setValue(now);                                   // updatedAt
     if (p.abbr) sh.getRange(cur.row, 16).setValue(p.abbr);                   // abbr
+    if (p.nhomSet) sh.getRange(cur.row, 14).setValue(p.nhom === VIETTAT_TPL_NHOM ? '' : String(p.nhom).slice(VIETTAT_TPL_NHOM.length + 1));   // thu muc trong 'Mau tin/...'
     return { applied: 'tpl' };
   }
   if (p.kind === 'vt') {
@@ -26518,6 +28463,7 @@ function _vpApply_(p, decider) {
     var sv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS);
     sv.getRange(cv.row, 3, 1, 3).setValues([[p.abbr, p.keyword, JSON.stringify(p.options)]]);   // abbr, keyword, options
     sv.getRange(cv.row, 8).setValue(now.toISOString());                                          // updatedAt
+    if (p.nhomSet) sv.getRange(cv.row, 2).setValue(p.nhom);                                      // thu muc / chu de (co the rong = thu muc goc)
     return { applied: 'vt' };
   }
   // mục MỚI → tạo mục chung
@@ -26545,15 +28491,18 @@ function _vpApply_(p, decider) {
 var CRMSTAGE_SECTION_ = 1;
 var SH_KENH_ORDER_ = 'Đơn Kênh', SH_KENH_LOG_ = 'Đơn Kênh GĐ', SH_KENH_TASK_ = 'Đơn Kênh Việc', SH_KENH_CMT_ = 'Đơn Kênh BL';
 var KENH_ORDER_HEADERS_ = ['id', 'maBoDem', 'createdAt', 'createdBy', 'kenh', 'saleName', 'phone', 'custName', 'product', 'phanLoai', 'deposit', 'total', 'diffExchange',
-  'stage', 'stageAt', 'stageBy', 'description', 'followers', 'transferImages', 'attachments', 'failReason', 'updatedAt', 'refKey', 'splitNote', 'moneyOkAt', 'moneyOkBy', 'moneyNote'];   // moneyOk* (B3): ke toan da check tien — o CUOI de sheet cu tu bo sung tieu de   // splitNote (B2) o CUOI: getSheet_ tu bo sung tieu de cho sheet cu
+  'stage', 'stageAt', 'stageBy', 'description', 'followers', 'transferImages', 'attachments', 'failReason', 'updatedAt', 'refKey', 'splitNote', 'moneyOkAt', 'moneyOkBy', 'moneyNote', 'crmOrderId'];   // moneyOk* (B3): ke toan da check tien — o CUOI de sheet cu tu bo sung tieu de   // splitNote (B2) o CUOI: getSheet_ tu bo sung tieu de cho sheet cu
 var KENH_LOG_HEADERS_ = ['orderId', 'stage', 'enterAt', 'leaveAt', 'by'];
 var KENH_TASK_HEADERS_ = ['id', 'orderId', 'title', 'assignee', 'assigneeName', 'dept', 'dueAt', 'note', 'status', 'createdAt', 'createdBy', 'doneAt', 'doneBy', 'doneNote', 'kind'];   // kind (B3): 'money' = viec Check tien tu dong; assignee co the la DANH SACH username cach nhau dau phay
 var KENH_CMT_HEADERS_ = ['id', 'orderId', 'at', 'by', 'byName', 'kind', 'text', 'attach'];
-var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơn', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'Hoàn thành', 'Thất bại'];
-var KENH_FINAL_ = { 'Hoàn thành': 1, 'Thất bại': 1 };
+// LUONG V2 (07/12/2026, docs/LUONG-LEN-DON-V2.md): them 'Chờ chuyển hàng' + 'Đã gửi hàng' sau 'Đóng hàng'; giai doan cuoi 'Hoàn thành' doi thanh 'Thành công'.
+// Don cu luu 'Hoàn thành' van doc duoc: _kenhStageNorm_ doi sang 'Thành công' ngay luc doc sheet (ghi lai thi luu ten moi).
+var KENH_STAGES_ = ['Tiếp nhận đơn', 'Tạo đơn POS', 'Phân loại đơn', 'Phòng sản xuất', 'Kho thành phẩm', 'Đóng hàng', 'Chờ chuyển hàng', 'Đã gửi hàng', 'Thành công', 'Thất bại'];
+var KENH_FINAL_ = { 'Thành công': 1, 'Thất bại': 1 };
+function _kenhStageNorm_(st) { st = String(st == null ? '' : st); return st === 'Hoàn thành' ? 'Thành công' : st; }
 var KENH_PHAN_LOAI_ = ['Thanh toán toàn bộ', 'Cọc trước', 'Thu COD'];
 var KENH_GET_ACTIONS_ = { kenhBoard: 1, kenhOrder: 1, kenhFlow: 1 };
-var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1 };
+var KENH_POST_ACTIONS_ = { kenhSave: 1, kenhUpdate: 1, kenhMove: 1, kenhComment: 1, kenhTaskSave: 1, kenhTaskEdit: 1, kenhTaskDelete: 1, kenhTaskDone: 1, kenhFollow: 1, kenhUpload: 1, kenhAttach: 1, kenhMoneyOk: 1, kenhAdvance: 1 };
 // Tep dinh kem (hinh chuyen khoan, tai lieu, anh trong binh luan): luu folder Drive 'CRM_DonKenh' (hoac Script Property KENH_FOLDER_ID), chia se 'ai co link xem' giong thu vien anh.
 var KENH_FILE_MAX_BYTES_ = 6 * 1024 * 1024, KENH_FILE_SLOTS_ = { transferImages: 'hình chuyển khoản', attachments: 'tài liệu' }, KENH_MAX_FILES_ = 20;
 var KENH_FILE_MIME_ = /^(image\/(jpeg|png|webp|gif|heic|heif)|application\/(pdf|msword|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)))$/;
@@ -26669,9 +28618,12 @@ function _kenhTaskFields_(raw, cur) {
   return { title: title, assignee: asg, assigneeName: asgName, dept: _crmStr_(raw.dept, 80), dueAt: (raw.dueAt ? Number(raw.dueAt) || 0 : 0) || '', note: _crmStr_(raw.note, 1000) };
 }
 function _kenhLoadAll_() {
-  return { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt', 'moneyOkAt']),
+  var all = { orders: _kenhRead_(SH_KENH_ORDER_, KENH_ORDER_HEADERS_, ['createdAt', 'deposit', 'total', 'diffExchange', 'stageAt', 'updatedAt', 'moneyOkAt']),
     tasks: _kenhRead_(SH_KENH_TASK_, KENH_TASK_HEADERS_, ['createdAt', 'doneAt', 'dueAt']), log: _kenhRead_(SH_KENH_LOG_, KENH_LOG_HEADERS_, ['enterAt', 'leaveAt']),
     cmts: _kenhRead_(SH_KENH_CMT_, KENH_CMT_HEADERS_, ['at']) };
+  all.orders.rows.forEach(function (o) { o.stage = _kenhStageNorm_(o.stage); });   // don cu 'Hoàn thành' → 'Thành công'
+  all.log.rows.forEach(function (l) { l.stage = _kenhStageNorm_(l.stage); });
+  return all;
 }
 function _kenhChannels_(orders) {
   var set = {}, out = [];
@@ -26733,7 +28685,8 @@ function kenhDoGet_(action, p) {
       if (!o) return jsonOut_({ ok: false, error: 'Khong tim thay don.' });
       var acc = _kenhAccess_(a.user, sc, o, all.tasks.rows); if (!acc.see) return jsonOut_({ ok: false, error: 'Khong co quyen xem don nay.', code: 'FORBIDDEN' });
       var cm = all.cmts.rows.filter(function (c) { return c.orderId === id; }); cm.sort(function (x, y) { return x.at - y.at; });
-      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_,
+      var nxS = _kenhNextStage_(String(o.stage || KENH_STAGES_[0])), canAdv = false; try { canAdv = !!nxS && _kenhCanAdvance_(a.user, o, acc, all, kenhFlowRead_()); } catch (eA) {}
+      return jsonOut_({ ok: true, order: _kenhOrderObj_(o), canEdit: acc.edit, isAdmin: _kenhIsAdmin_(a.user), me: _kenhWho_(a.user), stages: KENH_STAGES_, nextStage: nxS, canAdvance: canAdv, canMakeOrder: (function () { try { return !!nxS && (_kenhIsAdmin_(a.user) || (String(o.stage) !== KENH_STAGES_[0] && canAdv)); } catch (eC) { return false; } })(),
         log: all.log.rows.filter(function (l) { return l.orderId === id; }).map(function (l) { return { stage: l.stage, enterAt: l.enterAt, leaveAt: l.leaveAt, by: l.by }; }),
         tasks: all.tasks.rows.filter(function (t) { return t.orderId === id; }).map(_kenhTaskObj_),
         comments: cm.slice(-KENH_CMT_LIMIT_).map(_kenhCmtObj_) });
@@ -26827,6 +28780,55 @@ function _kenhMoneySet_(all, o, tt, user, who, nowMs, ok, note, sys) {
   sys(o.id, ok ? 'đã check tiền chuyển khoản' + (note ? ' — ' + note : '') : 'bỏ xác nhận check tiền (mở lại việc)');
   if (ok) _kenhNotify_(o, all.tasks.rows, who, _kenhMoneyNames_(o), 'kenh_task', { kenh_task: 'kế toán đã check tiền — đơn ' + o.phone + ' (' + o.maBoDem + ')' });
 }
+// ═══ B4 (2026-11-27): NUT "CHUYEN TIEP" + BAO BO PHAN GIAI DOAN KE TIEP ═══
+// kenhAdvance {id, note?}: chuyen don sang giai doan ke (Dong hang → Hoan thanh). Vao giai doan co cau hinh phong (Settings → Luong len don): tu giao 1 viec kind='stage'
+// "Tiep nhan: <giai doan>" cho CA PHONG + chuong; viec cua giai doan truoc tu dong dong. Giai doan dau (Tiep nhan don) khong tao viec (chinh sale lam).
+// Ai duoc bam Chuyen tiep: admin | nguoi tao/sale cua don (chi o giai doan dau) | nguoi dang giu viec 'stage' mo cua don | thanh vien phong cua giai doan hien tai (neu co cau hinh)
+//   | neu giai doan KHONG cau hinh phong: ai sua duoc don (nguoi tao, sale, nguoi dang giu viec). kenhMove (keo tha / chon giai doan) dung CHUNG phan bao + giao viec.
+function _kenhNextStage_(stage) {
+  var i = KENH_STAGES_.indexOf(stage); if (i < 0 || KENH_FINAL_[stage]) return '';
+  var nx = KENH_STAGES_[i + 1]; return (!nx || KENH_FINAL_[nx]) ? 'Thành công' : nx;
+}
+function _kenhStageTasks_(all, o) { return all.tasks.rows.filter(function (t) { return String(t.orderId) === String(o.id) && String(t.kind) === 'stage' && String(t.status) !== 'done'; }); }
+function _kenhCanAdvance_(user, o, acc, all, flow) {
+  if (!_kenhNextStage_(String(o.stage || KENH_STAGES_[0]))) return false;
+  if (_kenhIsAdmin_(user)) return true;
+  var me = _kenhMe_(user).toLowerCase(), stage = String(o.stage || KENH_STAGES_[0]);
+  if (!acc.see) return false;
+  if (_kenhStageTasks_(all, o).some(function (t) { return _kenhAsgHas_(t.assignee, me); })) return true;
+  var own = String(o.createdBy || '').toLowerCase() === me || _kenhList_(o.saleName).some(function (n) { return n.toLowerCase() === me || n.toLowerCase() === String(user.name || '').toLowerCase(); });
+  if (stage === KENH_STAGES_[0] && own) return true;
+  var depts = (flow && flow.stages && flow.stages[stage]) || [];
+  if (depts.length) { var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), sd = readSaleDepts_(); return depts.some(function (k) { return _kenhDeptUsers_(k, users, sd).some(function (u) { return String(u.username).toLowerCase() === me; }); }); }
+  return !!acc.edit;
+}
+// Chuyen giai doan + dong viec 'stage' cu + giao viec 'stage' moi cho phong cua giai doan moi. verb = chu ghi vao nhat ky ('chuyển giai đoạn' | 'chuyển tiếp').
+function _kenhDoMove_(all, o, to, note, user, who, nowMs, sys, verb) {
+  var from = String(o.stage || KENH_STAGES_[0]);
+  all.log.rows.forEach(function (l) { if (l.orderId === o.id && !l.leaveAt) { l.leaveAt = nowMs; _kenhWrite_(all.log.sh, KENH_LOG_HEADERS_, l); } });
+  _kenhAppend_(all.log.sh, KENH_LOG_HEADERS_, { orderId: o.id, stage: to, enterAt: nowMs, leaveAt: '', by: who.username });
+  o.stage = to; o.stageAt = nowMs; o.stageBy = who.username; o.updatedAt = nowMs; o.failReason = to === 'Thất bại' ? note : '';
+  _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o);
+  sys(o.id, verb + ': ' + from + ' → ' + to + (note ? ' — ' + note : ''));
+  _kenhStageTasks_(all, o).forEach(function (t) { t.status = 'done'; t.doneAt = nowMs; t.doneBy = who.username; t.doneNote = 'Đã chuyển sang "' + to + '"'; _kenhWrite_(all.tasks.sh, KENH_TASK_HEADERS_, t); });
+  var made = 0;
+  try {
+    if (KENH_FINAL_[to] || to === KENH_STAGES_[0]) return { from: from, made: 0 };
+    var depts = (kenhFlowRead_().stages[to]) || []; if (!depts.length) return { from: from, made: 0 };
+    var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)), sd = readSaleDepts_(), seen = {}, list = [], labels = [], dl = readDeptList_();
+    depts.forEach(function (k) {
+      var lb = k; dl.forEach(function (d) { if (d.key === k) lb = d.label || k; }); labels.push(lb);
+      _kenhDeptUsers_(k, users, sd).forEach(function (u) { var lo = String(u.username).toLowerCase(); if (!seen[lo]) { seen[lo] = 1; list.push(u); } });
+    });
+    var tag = 'đơn ' + o.phone + ' (' + o.maBoDem + ')';
+    var t = { id: _kenhNextId_(all.tasks.rows, 'id', 0), orderId: o.id, title: 'Tiếp nhận: ' + to, assignee: list.map(function (u) { return u.username; }).join(','), assigneeName: list.map(function (u) { return u.name; }).join(', '),
+      dept: labels.join(' + '), dueAt: '', note: 'Đơn đã chuyển tới giai đoạn "' + to + '". Làm xong bấm "Chuyển tiếp".', status: 'open', createdAt: nowMs, createdBy: who.username, doneAt: '', doneBy: '', doneNote: '', kind: 'stage' };
+    _kenhAppend_(all.tasks.sh, KENH_TASK_HEADERS_, t); all.tasks.rows.push(t); made = 1;
+    sys(o.id, 'tự giao việc "' + t.title + '" cho ' + t.dept + (list.length ? ' (' + t.assigneeName + ')' : ' — phòng này CHƯA có người, vào Settings → Phòng ban gán người'));
+    if (list.length) _kenhNotify_(o, all.tasks.rows, who, list.map(function (u) { return u.username; }), 'kenh_task', { kenh_task: tag + ' đã chuyển tới "' + to + '" — cần bạn tiếp nhận' });
+  } catch (e) { sys(o.id, 'lỗi tự giao việc giai đoạn: ' + (e && e.message || e)); }
+  return { from: from, made: made };
+}
 function kenhDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
@@ -26907,12 +28909,15 @@ function kenhDoPost_(action, d) {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen chuyen giai doan don nay.', code: 'FORBIDDEN' });
         if (KENH_FINAL_[from2] && !_kenhIsAdmin_(user)) return jsonOut_({ ok: false, error: 'Don da ' + from2 + ', chi admin moi mo lai duoc.', code: 'FORBIDDEN' });
         if (to === 'Thất bại' && !note) return jsonOut_({ ok: false, error: 'Chuyen sang That bai phai ghi ly do.' });
-        all.log.rows.forEach(function (l) { if (l.orderId === o2.id && !l.leaveAt) { l.leaveAt = nowMs; _kenhWrite_(all.log.sh, KENH_LOG_HEADERS_, l); } });
-        _kenhAppend_(all.log.sh, KENH_LOG_HEADERS_, { orderId: o2.id, stage: to, enterAt: nowMs, leaveAt: '', by: who.username });
-        o2.stage = to; o2.stageAt = nowMs; o2.stageBy = who.username; o2.updatedAt = nowMs; o2.failReason = to === 'Thất bại' ? note : '';
-        _kenhWrite_(all.orders.sh, KENH_ORDER_HEADERS_, o2);
-        sys(o2.id, 'chuyển giai đoạn: ' + from2 + ' → ' + to + (note ? ' — ' + note : ''));
+        _kenhDoMove_(all, o2, to, note, user, who, nowMs, sys, 'chuyển giai đoạn');
         return jsonOut_({ ok: true, order: _kenhOrderObj_(o2) });
+      }
+      if (action === 'kenhAdvance') {
+        var adv = _kenhNextStage_(String(o2.stage || KENH_STAGES_[0]));
+        if (!adv) return jsonOut_({ ok: false, error: 'Don da o giai doan cuoi, khong the chuyen tiep.' });
+        if (!_kenhCanAdvance_(user, o2, acc, all, kenhFlowRead_())) return jsonOut_({ ok: false, error: 'Ban khong thuoc bo phan cua giai doan "' + o2.stage + '" nen chua chuyen tiep duoc (nhờ người của bộ phận hoặc admin).', code: 'FORBIDDEN' });
+        var fromA = String(o2.stage || KENH_STAGES_[0]), rr = _kenhDoMove_(all, o2, adv, _crmStr_(d.note, 500), user, who, nowMs, sys, 'chuyển tiếp');
+        return jsonOut_({ ok: true, from: fromA, to: adv, tasksCreated: rr.made, order: _kenhOrderObj_(o2) });
       }
       if (action === 'kenhTaskSave') {
         if (!acc.edit) return jsonOut_({ ok: false, error: 'Khong co quyen tao cong viec trong don nay.', code: 'FORBIDDEN' });

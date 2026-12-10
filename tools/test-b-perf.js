@@ -8,10 +8,12 @@ const B = src.slice(src.indexOf('function buildSalesReportB_('));
 const Bbody = B.slice(0, B.indexOf('\n}\n') + 3);
 ['docGopDon', 'docBaseGhep', 'vongLocGhep', 'gopBang', 'tyLeChot', 'tong'].forEach(k => ok(Bbody.indexOf('_pf.' + k + ' =') !== -1, 'B ghi moc perf.' + k));
 ok(/\n  return \{\n    perf: _pf,/.test(Bbody), 'B tra perf trong ket qua');
+['truocOrders', 'dungOrders'].forEach(k => ok(Bbody.indexOf('_pf.' + k + ' =') !== -1, 'B ghi moc perf.' + k + ' (do ~5,5 s sau moc tong, 01/12)'));
+ok(/orders: \(function\(\)\{ var _o0 = Date\.now\(\);/.test(Bbody) && /_pf\.dungOrders = Date\.now\(\) - _o0; return _ordersOut; \}\)\(\)/.test(Bbody), 'mang orders van la 1 gia tri (IIFE tra _ordersOut) — ket qua B khong doi');
 const logs = [];
 const ctx = { Logger: { log: m => logs.push(m) }, console, CacheService: { getScriptCache: () => ({ remove() {} }) } };
 vm.createContext(ctx);
-vm.runInContext(src.slice(src.indexOf('function xemThoiGianBaoCaoB()'), src.indexOf('function xemThoiGianOrgOverview()')), ctx);
+vm.runInContext(src.slice(src.indexOf('function xemThoiGianBaoCaoB()'), src.indexOf('function xemThoiGianKpiPancake()')), ctx);   // moc cuoi = ham ngay SAU xemThoiGianBaoCaoBLoc (khong dung xemThoiGianOrgOverview: ham do nam o cho khac trong file nen cat bi rong)
 const gfn = n => { const i = src.indexOf('\nfunction ' + n + '('); ok(i >= 0, 'co ham ' + n); return src.slice(i + 1, src.indexOf('\n}\n', i) + 3); };
 vm.runInContext('var _RPT_MEMO_ = null;\n' + gfn('_rptMemoRun_'), ctx);   // ham that: xemThoiGian do trong bo nho tam nhu duong web
 vm.runInContext(`var __f, __fs = [], __store = {}; _vnYmd_ = function() { return '2026-11-30'; }; buildSalesReportB_ = function(f) { __f = __f || f; __fs.push(f); return { totalOrders: 3, perf: { tong: 12 } }; };

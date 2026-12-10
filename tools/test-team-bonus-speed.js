@@ -22,10 +22,10 @@ function world() {
   f.ctx.__C = f.C; f.run('var __now = Date.now.bind(Date); Date.now = function () { return __now() + __C.read * 6000; };');
   return f;
 }
-const CODE = "JSON.stringify(_tbComputeRewards_('2026-10', teamBonusCfg_()))";
+const CODE = "JSON.stringify(_rptMemoRun_(function () { return _tbComputeRewards_('2026-10', teamBonusCfg_()); }))";   // giong duong web/teamBonus: chay trong bo nho tam bao cao
 const strip = t => JSON.stringify(JSON.parse(t), (k, v) => k === 'perf' ? undefined : v);
 
-const slow = world(); slow.run('_rptMemoRun_ = undefined;'); slow.reset();   // doi chung: tat bo nho tam
+const slow = world(); slow.run('_rptMemoRun_ = function (fn) { return fn(); };'); slow.reset();   // doi chung: tat bo nho tam
 const a = slow.run(CODE), na = slow.C.read, byA = { ...slow.C.bySheet };
 const fast = world(); fast.reset();
 const b = fast.run(CODE), nb = fast.C.read, byB = { ...fast.C.bySheet };

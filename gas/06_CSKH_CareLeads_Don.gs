@@ -349,7 +349,8 @@ function readCareLeads_() {
     if (!r[0]) continue;
     out.push({
       phone: normPhone_(String(r[0])), name: String(r[1]||''), note: String(r[2]||''),
-      cs: String(r[3]||''), createdAt: r[4] || '', page: String(r[5]||'')
+      cs: String(r[3]||''), createdAt: r[4] || '', page: String(r[5]||''),
+      source: String(r[6]||''), nhuCau: String(r[7]||''), viTriDeo: String(r[8]||''), vatPham: String(r[9]||'')
     });
   }
   return out;
@@ -370,7 +371,14 @@ function addCareLead_(data) {
   // goi addCareLead KHONG co page -> giu nguyen page da luu o dong cu, de lan luu lai khong lam mat page.
   var pageVal = (data.page === undefined || data.page === null) ? null : String(data.page).trim();
   if (pageVal === null) pageVal = rowIdx > 0 ? String(sh.getRange(rowIdx, 6).getValue() || '') : '';
-  var row = [phone, data.name||'', data.note||'', data.cs||'', new Date().toISOString(), pageVal];
+  // 4 cot moi (nguon / nhu cau / vi tri deo / vat pham): CUNG QUY TAC voi page — chi ghi de khi client GUI KEM; client cu (Zalo AI / Pancake AI / ban web cu) khong gui thi GIU gia tri da luu.
+  // NGUYEN NHAN GOC can quy tac nay: addCareLead_ ghi de ca dong bang setValues, thieu no thi moi lan Zalo AI luu lai se XOA nhu cau/vi tri deo da nhap.
+  var extra = ['source', 'nhuCau', 'viTriDeo', 'vatPham'].map(function(k, ix) {
+    var v = (data[k] === undefined || data[k] === null) ? null : String(data[k]).trim();
+    if (v === null) v = rowIdx > 0 ? String(sh.getRange(rowIdx, 7 + ix).getValue() || '') : '';
+    return v;
+  });
+  var row = [phone, data.name||'', data.note||'', data.cs||'', new Date().toISOString(), pageVal].concat(extra);
   if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, CARE_LEAD_HEADERS.length).setValues([row]);
   else sh.appendRow(row);
   try { CacheService.getScriptCache().remove('care_leads_v1'); } catch(ec) {}
@@ -401,7 +409,7 @@ function _donDailyRows_(orders, skipped) {   // skipped (tuy chon) = { noPhone, 
       if (!x || !x[0] || x[0] === '(chưa gán sale)') return;
       shares.push([String(x[0]), Number(x[1]) || 0]);
     });
-    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares]);
+    out.push([ph, ds, String(o.khachHang || '').trim(), shares.map(function(x) { return x[0]; }), Math.round(Number(o.giaTriSauGiam) || 0), shares, String(o.nguonDon || '').trim()]);   // [6] = Nguon don (VD 2026-12-01: loc nang cao theo nguon thieu khach vi don POS khong mang nguon)
   });
   return out;
 }
@@ -410,10 +418,10 @@ function buildDonDaily_(days) {
   if (!(n >= 1)) n = 90;
   if (n > 400) n = 400;
   var to = _vnYmd_(new Date()), from = _vnYmd_(new Date(Date.now() - (n - 1) * 86400000));
-  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to });
+  var rep = buildSalesReportB_({ dateFrom: from, dateTo: to, skipCloseRate: true });   // chi dung rep.orders — khong doc Pancake lam Ty le chot
   var skipped = {};
   var rows = _donDailyRows_(rep && rep.orders, skipped);
-  return { ok: true, ver: 'donDaily-v1', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
+  return { ok: true, ver: 'donDaily-v2', days: n, from: from, to: to, n: rows.length, skipped: skipped, rows: rows };
 }
 
 // ── Chỉ tra cứu tập SDT co trong "dữ liệu đơn" (Bao cao B) — dung de LOC nguon o

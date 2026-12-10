@@ -1,6 +1,6 @@
 var src = require('fs').readFileSync(__dirname + '/../js/12-fn-rendersalesreporttabe.js', 'utf8');
 var fn = src.match(/function _srGEligible_[\s\S]*?\n}\n/)[0];
-var gb = src.match(/function _srGBuildGroups_[\s\S]*?\n}\n/)[0];
+var gb = src.match(/function _srGBuildGroupsRaw_[\s\S]*?\n}\n/)[0] + '\nvar _srGBuildGroups_ = _srGBuildGroupsRaw_;\n';   // 30/11: _srGBuildGroups_ nay có lớp nhớ kết quả (test riêng ở test-bonus-g-memo) → ở đây thử thẳng phần tính
 var CH = { a:'online', b:'offline', c:'probation', d:'cskh' };
 var _saleChannelOf_ = function(n){ return CH[n] || ''; };
 var PER = {};   // mốc ngày: { tên: [{from, channel}] }

@@ -81,8 +81,21 @@ let o = post('crmOrderSave', { order, refKey: 'O1', fromBrief: ID });
 ok(o.ok && o.briefConverted === true, 'lưu đơn chuẩn: ' + JSON.stringify(o).slice(0, 200));
 as('hoa'); const b1 = get().briefs.find(x => x.briefId === ID);
 ok(b1.status === 'Đã lên đơn' && b1.orderId === o.order.orderId, 'đơn mẫu liên kết mã đơn ' + o.order.orderId);
-ok(notifs().some(x => x[1] === 'hoa' && /da len thanh don/.test(x[7])), 'Hoa được báo đơn mẫu đã lên đơn');
-as('minh'); ok(post('crmOrderSave', { order, refKey: 'O2', fromBrief: ID }).briefConverted === false, 'đơn mẫu đã lên đơn không bị chuyển lần 2');
+ok(notifs().some(x => x[1] === 'hoa' && /đã lên thành đơn/.test(x[7])), 'Hoa được báo đơn mẫu đã lên đơn');
+as('minh'); const o2 = post('crmOrderSave', { order, refKey: 'O2', fromBrief: ID });
+ok(!o2.ok && o2.code === 'BRIEF' && o2.error.includes(o.order.orderId), 'đơn mẫu đã lên đơn → từ chối đơn thứ 2: ' + JSON.stringify(o2));
+ok(post('crmOrderSave', { order, refKey: 'O1', fromBrief: ID }).duplicate === true, 'bấm lại đúng đơn đã lưu (cùng refKey) vẫn trả đơn cũ');
 ok(!post('crmBriefStatus', { briefId: ID, status: 'Hủy', note: 'x' }).ok, 'đơn mẫu đã lên đơn không huỷ được');
 ok(post('crmOrderSave', { order, refKey: 'O3' }).briefConverted === false, 'đơn không có fromBrief → briefConverted false');
+
+// ===== Admin chọn người nhận chuông đơn mẫu (Duyên 6/12) =====
+ctx.setSetting_ = (k, v) => { settings[k] = v; };
+settings = {};
+as('hoa'); ok(post('crmBriefEntryUsers', { users: ['minh'] }).code === 'FORBIDDEN', 'không phải admin → từ chối');
+ok(get().entryUsers === undefined, 'người thường không thấy danh sách cấu hình');
+as('duyen'); let g0 = get(); ok(Array.isArray(g0.entryUsers) && g0.entryUsers.length === 0 && g0.receivers.join() === 'duyen' && g0.people.length === USERS.length, 'chưa chọn → nhận = mọi admin: ' + JSON.stringify(g0.receivers));
+r = post('crmBriefEntryUsers', { users: ['minh', 'lan'] }); ok(r.ok && r.entryUsers.slice().sort().join() === 'lan,minh' && settings.crmOrderEntryUsers === 'minh,lan', 'lưu 2 người: ' + JSON.stringify(r));
+ok(get().receivers.join() === 'lan,minh' || get().receivers.sort().join() === 'lan,minh', 'người nhận theo cấu hình');
+ok(/Không thấy tài khoản/.test(post('crmBriefEntryUsers', { users: ['khongco'] }).error), 'tài khoản không có bị từ chối');
+r = post('crmBriefEntryUsers', { users: [] }); ok(r.ok && r.entryUsers.length === 0 && settings.crmOrderEntryUsers === '', 'bỏ hết → quay về mọi admin');
 console.log('ALL CRM BRIEF TESTS PASSED');

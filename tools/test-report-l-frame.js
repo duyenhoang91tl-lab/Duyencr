@@ -6,7 +6,7 @@ let fail = 0; const t = (c, m) => { if (c) console.log('ok   ' + m); else { fail
 const src = R('js/11-fn-srload.js');
 function fn(n) { const i = src.indexOf('function ' + n + '('); if (i < 0) throw new Error('thiếu ' + n); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } }
 const line = p => { const i = src.indexOf(p); return src.slice(i, src.indexOf('};', i) + 2); };
-const NAMES = ['renderSalesReportTabL_', '_srRenderL_', '_srLDetailTable_', '_srLOrderHtml_', '_srLAcctHtml_', '_srLTienLbl_', '_srLAcctBadge_', '_srLDmy_', '_srLRowMatchesSearch_', '_srLCardsHtml_', '_srLRows_', '_srLStats_', '_srLTopHtml_', '_srLWarnHtml_', '_srLTablesHtml_'];
+const NAMES = ['_srStPh_', 'renderSalesReportTabL_', '_srRenderL_', '_srLDetailTable_', '_srLOrderHtml_', '_srLAcctHtml_', '_srLTienLbl_', '_srLAcctBadge_', '_srLDmy_', '_srLRowMatchesSearch_', '_srLCardsHtml_', '_srLRows_', '_srLStats_', '_srLTopHtml_', '_srLWarnHtml_', '_srLTablesHtml_'];
 function load(frame) {
   const c = { console, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])), fmt: n => String(n || 0), _srMoney: n => Math.round(n || 0) + '₫',
     _srState: { dataL: null, loading: false, lSearch: '', lastFetchError: '' }, _srBarHtml_: () => '<div class="srb-bar">BAR</div>', _srTotalRowHtml_: a => '<tr class="tot"><td>' + a.join('</td><td>') + '</td></tr>',

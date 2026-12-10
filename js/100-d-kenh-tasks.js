@@ -29,6 +29,7 @@ function _kntRow(d, t){
   var E = _knEsc, done = t.status === 'done', late = !done && Number(t.dueAt) && Number(t.dueAt) < Date.now(), can = _kntCanTick(d, t), dis = _knd.busy ? ' disabled' : '';
   var meta = [E(t.assigneeName || (t.assignee ? _knPersonName(t.assignee) : 'Chưa giao ai'))];
   if (t.kind === 'money') meta.unshift('💰 tự động từ ảnh CK');
+  if (t.kind === 'stage') meta.unshift('➡ tự động theo luồng');
   if (t.dept) meta.push(E(t.dept));
   if (Number(t.dueAt)) meta.push('<span' + (late ? ' style="color:#dc2626;font-weight:700"' : '') + '>' + (late ? '⚠ Quá hạn ' : 'Hạn ') + E(_knDmyHm(t.dueAt)) + '</span>');
   var id = E(JSON.stringify(String(t.id)));
@@ -71,8 +72,26 @@ function _knTasksHtml(d){
   if (ed && !list.some(function(t){ return String(t.id) === ed; })){ _knd.task = null; ed = ''; }
   var add = (ed || !d.canEdit) ? '' : _knd.task ? _kntForm() :
     '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (_kntMoneyTask(d) ? '' : '<button class="btn sm" onclick="_kntNew(\'money\')">💰 Giao check tiền</button>') + '<button class="btn sm" onclick="_kntNew()">＋ Thêm công việc</button></div>';
-  return _knMoneyHtml(d) + '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">CÔNG VIỆC' + (list.length ? ' · còn ' + open + '/' + list.length + ' chưa xong' : '') + '</div>' +
+  return _knOrderLinkHtml(d) + _knMoneyHtml(d) + '<div style="margin-top:16px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">CÔNG VIỆC' + (list.length ? ' · còn ' + open + '/' + list.length + ' chưa xong' : '') + '</div>' +
     (_kntSort(list).map(function(t){ return ed === String(t.id) ? '<div style="margin-bottom:6px">' + _kntForm() + '</div>' : _kntRow(d, t); }).join('') || '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Chưa có công việc nào.</div>') + add + '</div>';
+}
+// ── B5b: khối "Đơn CRM" (liên kết đơn kênh ↔ đơn CRM) ──
+function _knOrderLinkHtml(d){
+  var o = d.order || {}, E = _knEsc, box = 'border-radius:8px;padding:9px 11px;margin-top:14px;font-size:13px';
+  if (o.crmOrderId) return '<div style="' + box + ';background:#eff6ff;border:1px solid #bfdbfe"><b style="color:#1d4ed8">🧾 Đã lên đơn CRM ' + E(o.crmOrderId) + '</b>' +
+    (typeof croOpen === 'function' ? ' <button class="btn sm" data-id="' + E(o.crmOrderId) + '" onclick="croOpen({orderId:this.dataset.id})">Xem đơn</button>' : '') + '</div>';
+  if (d.canMakeOrder) return '<div style="' + box + ';background:#eff6ff;border:1px solid #bfdbfe"><b style="color:#1d4ed8">🧾 Bộ phận lên đơn: lập đơn CRM chi tiết</b>' +
+    '<div style="font-size:12px;color:var(--muted);margin:3px 0 6px">Mở màn Tạo đơn điền sẵn khách, kênh, sale, tiền cọc; bạn chọn sản phẩm từ bảng giá.</div><button class="btn sm primary" onclick="_kndMakeOrder()">🧾 Lên đơn CRM</button></div>';
+  var idx = (d.stages || []).indexOf(o.stage);
+  if (idx > 0 && d.nextStage) return '<div style="' + box + ';background:var(--surface2,#f3f4f6);font-size:12px;color:var(--muted)">Chưa có đơn CRM — chờ bộ phận lên đơn lập.</div>';
+  return '';
+}
+function _kndMakeOrder(){
+  if (!_knd || !_knd.data || !_knd.data.canMakeOrder) return;
+  var o = _knd.data.order;
+  if (typeof _coOpenFromKenh !== 'function') { if (typeof _knToast === 'function') _knToast('❌ Chưa nạp màn Tạo đơn.'); return; }
+  _kndClose();
+  if (!_coOpenFromKenh(o) && typeof _knToast === 'function') _knToast('❌ Không mở được màn Tạo đơn.');
 }
 // ── B3b: khối "Check tiền" ở đầu mục công việc (ảnh chuyển khoản → kế toán xác nhận) ──
 function _kntMoneyTask(d){ var l = d.tasks || []; for (var i = 0; i < l.length; i++) if (l[i].kind === 'money') return l[i]; return null; }

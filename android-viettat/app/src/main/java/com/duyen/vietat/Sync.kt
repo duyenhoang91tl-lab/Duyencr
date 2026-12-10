@@ -79,6 +79,8 @@ object Crm {
 
     /** Tải 1 tệp CRM (Drive) về thư mục media dưới tên crm_<id>.<đuôi>; đã có thì dùng lại, không tải lại. Trả về tên file hoặc null nếu lỗi.
      *  action = vietTatImage (ảnh) hoặc vietTatAudio (tệp ghi âm đính kèm, 2026-11-14); khác nhau ở cách chọn đuôi file. */
+    /** Lý do tải lỗi gần nhất (2026-12-09): trước đây chỉ đếm "N hình lỗi", không biết do quá 3MB / chưa chia sẻ Drive / tên CS không khớp / mạng. */
+    @Volatile private var failWhy = ""
     private fun fetchMedia(base: String, c: Context, id: String, action: String): String? {
         Store.mediaDir.listFiles()?.firstOrNull { it.name.startsWith("crm_$id.") && it.length() > 0 }?.let { return it.name }
         return try {
@@ -88,15 +90,15 @@ object Crm {
             val code = con.responseCode
             val body = (if (code < 400) con.inputStream else con.errorStream)?.use { String(it.readBytes()) }.orEmpty()
             con.disconnect()
-            if (code != 200) return null
+            if (code != 200) { failWhy = "máy chủ trả mã $code"; return null }
             val j = JSONObject(body)
-            if (!j.optBoolean("ok")) return null
+            if (!j.optBoolean("ok")) { failWhy = j.optString("error").ifEmpty { "CRM từ chối" }; return null }
             val ext = if (action == "vietTatAudio") audioExt(j.optString("name"), j.optString("mimeType"))
                 else when (j.optString("mimeType")) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
             val fname = "crm_$id.$ext"
             File(Store.mediaDir, fname).writeBytes(Base64.decode(j.getString("base64"), Base64.DEFAULT))
             fname
-        } catch (e: Exception) { null }
+        } catch (e: Exception) { failWhy = e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""); null }
     }
     private fun fetchImage(base: String, c: Context, id: String) = fetchMedia(base, c, id, "vietTatImage")
     private fun fetchAudio(base: String, c: Context, id: String) = fetchMedia(base, c, id, "vietTatAudio")
@@ -137,7 +139,8 @@ object Crm {
                 for (k in 0 until ia.length()) ia.optJSONObject(k)?.optString("id")?.takeIf { it.isNotEmpty() }?.let { ids += it }
             }
             val files = HashMap<String, String>(); var failed = 0
-            for (id in ids) { val f = fetchImage(base, c, id); if (f != null) files[id] = f else failed++ }
+            var firstWhy = ""
+            for (id in ids) { val f = fetchImage(base, c, id); if (f != null) files[id] = f else { failed++; if (firstWhy.isEmpty()) firstWhy = failWhy } }
             // Tệp ghi âm đính kèm (2026-11-14): cùng cách với ảnh, tải về crm_<id>.<đuôi> → hiện như 🎤 Ghi âm
             val audIds = LinkedHashSet<String>()
             for (i in 0 until arr.length()) arr.getJSONObject(i).optJSONArray("audios")?.let { aa ->
@@ -147,7 +150,7 @@ object Crm {
             for (id in audIds) { val f = fetchAudio(base, c, id); if (f != null) audFiles[id] = f else audFailed++ }
             val n = Store.replaceCrm(arr, files, audFiles)
             // Báo rõ chung/riêng: nếu đã lưu mục RIÊNG trên CRM mà riêng = 0 thì Tên CS trong app chưa khớp tên tài khoản CRM (mục riêng chỉ gửi cho đúng chủ).
-            "Đã cập nhật từ CRM ($n mục: chung $teamN, riêng $mineN" + (if (ids.isNotEmpty()) ", ${files.size} hình" else "") + (if (failed > 0) ", $failed hình lỗi" else "") +
+            "Đã cập nhật từ CRM ($n mục: chung $teamN, riêng $mineN" + (if (ids.isNotEmpty()) ", ${files.size} hình" else "") + (if (failed > 0) ", $failed hình lỗi" + (if (firstWhy.isNotEmpty()) " (lý do: $firstWhy)" else "") else "") +
                 (if (audIds.isNotEmpty()) ", ${audFiles.size} ghi âm" else "") + (if (audFailed > 0) ", $audFailed ghi âm lỗi" else "") + ")" +
                 (if (n == 0) " ⚠ CRM chưa có mục viết tắt nào cho bạn (tạo ở CRM → Zalo AI → ⌨️ Viết tắt)" else "") +
                 (if (Store.orphaned > 0) " ℹ ${Store.orphaned} mục bạn đã cá nhân hoá không còn trên CRM → đã GIỮ thành mục riêng (thư mục Chung)" else "") +

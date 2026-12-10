@@ -8,7 +8,8 @@ var _cfgByAlias = function(map, n){ var al = _cfgAliasesOf(n); for (var i = 0; i
 var _saleChannelOf_ = function(n){ return _cfgByAlias(SALE_CHANNELS, n) || ''; };
 var _allCSNames = function(){ return ['Biichnguyen1993', 'biichnguyen1993', 'Zed']; };
 var _groupNamesByPerson = function(ns){ var m = {}, out = []; ns.forEach(function(n){ var k = n.toLowerCase(); if (!m[k]){ m[k] = { names: [], primary: n }; out.push(m[k]); } m[k].names.push(n); }); return out; };
-eval(['_scpNorm_', '_scpListOf_', '_saleChannelOn_', '_scpEndOf_', '_scpSet_', '_scpGroupNames_', '_scpGroupListOf_'].map(grab).join('\n'));
+var _scpGroupMemo_ = null;
+eval(['_scpNorm_', '_scpListOf_', '_saleChannelOn_', '_scpEndOf_', '_scpSet_', '_scpGroupMap_', '_scpGroupNames_', '_scpGroupListOf_'].map(grab).join('\n'));
 var fails = 0; function eq(a, b, m){ if (JSON.stringify(a) !== JSON.stringify(b)){ fails++; console.log('FAIL', m, JSON.stringify(a), '!=', JSON.stringify(b)); } }
 
 // Ví dụ của Duyên: Sale A thử việc từ 10/09, chính thức (online) từ 11/10 (dd/MM) → 2026-09-10 / 2026-10-11

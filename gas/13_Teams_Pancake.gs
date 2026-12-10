@@ -347,18 +347,18 @@ function _pkDailyRows_() {
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {
+  // 2026-12-01: trong 1 request bao cao giu nguyen dong PancakeStats (bao cao chi doc). Han 5 s ben duoi ngan hon 1 lan tinh Ty le chot (~3,4 s/ky) nen Thuong doi / KPI doc lai ca sheet giua chung.
+  var rptM_ = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
+  if (rptM_ && rptM_['rows:pkstats']) return rptM_['rows:pkstats'];
   var now = Date.now();
-  // Dang chay bao cao (_RPT_MEMO_): giu den het lan chay. Nho 5 s ben duoi khong du khi 1 bao cao tinh nhieu ky (Thuong doi: thang + 5 tuan, moi ky vai giay => doc lai sheet).
-  var rm = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
-  if (rm && rm['rows:pkstats']) return rm['rows:pkstats'];
-  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rm) rm['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
+  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rptM_) rptM_['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
   var sh = getSheet_(SH_PK_STATS, PK_STATS_HEADERS);
   var rows = sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_STATS_HEADERS.length).getValues() : [];
   var hasMergedPk = false;
   for (var mgi = 0; mgi < rows.length; mgi++) { if (rows[mgi][13]) { hasMergedPk = true; break; } }
   if (hasMergedPk) { try { rows = _pkExpandMergedRows_(rows, _pkDailyRows_()); } catch (eMg) { /* loi rai -> giu nguyen dong goc nhu truoc (khong lam hong bao cao) */ } }
   _pkStatsRowsMemoCache_ = { time: now, rows: rows };
-  if (rm) rm['rows:pkstats'] = rows;
+  if (rptM_) rptM_['rows:pkstats'] = rows;
   return rows;
 }
 
@@ -897,11 +897,43 @@ function readSaleDirectory_() {
 // nhap 10 ngay thi ty le phai tinh tren dung 10 ngay do, khong phai ca thang).
 // Yeu cau Duyen 24/09/2026: "tỷ lệ chốt base sẽ chỉ tính trên những ngày có dữ liệu pancake...
 // tương tự với sale, tỷ lệ chốt của sale cũng chỉ tính những ngày sale có báo cáo pancake".
+var _pkTrIdx_ = null;
 function _pkTrackedDatesByPageAndSale_(from, to) {
   var datesByPage = {}, datesBySale = {};
   var v = _pkStatsRowsMemo_();
   if (!v.length) return { datesByPage: datesByPage, datesBySale: datesBySale };
   var mapPair = readPancakeMapCI_(), map = mapPair.map, mapCI = mapPair.mapCI;
+  // TOI UU 2026-12-01 (do xemThoiGianTyLeChot: moi ky ~1,1-1,7 s vi quet LAI toan bo dong PancakeStats + normOrderDate_ + tra map; Thuong doi tinh 6 ky): khi _identityMemoOn_ (chi trong
+  // _tbComputeRewards_) dung 1 lan danh sach (ngay, page, nguoi, [sale]) DA KHU TRUNG theo THU TU XUAT HIEN dau tien -> moi ky chi duyet danh sach rut gon; ket qua + thu tu khoa y het cach cu.
+  var useIdx = typeof _identityMemoOn_ !== 'undefined' && _identityMemoOn_;
+  if (useIdx) {
+    if (!_pkTrIdx_ || _pkTrIdx_.rows !== v) {
+      var seenT = {}, listT = [];
+      for (var q = 0; q < v.length; q++) {
+        var dq = normOrderDate_(v[q][0]), pq = String(v[q][1]), nq = String(v[q][3]), kq = dq + '|' + pq + '|' + nq;
+        if (seenT[kq]) continue; seenT[kq] = 1;
+        var rq = map[nq]; if (rq === undefined) rq = mapCI[_normTxt_(nq)];
+        var sq = String(rq || '').split('|').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
+        if (!sq.length) sq = [nq];
+        listT.push({ d: dq, p: pq, s: sq });
+      }
+      _pkTrIdx_ = { rows: v, list: listT };
+    }
+    var lt = _pkTrIdx_.list;
+    for (var j = 0; j < lt.length; j++) {
+      var e = lt[j];
+      if (from && e.d < from) continue;
+      if (to && e.d > to) continue;
+      if (!datesByPage[e.p]) datesByPage[e.p] = {};
+      datesByPage[e.p][e.d] = true;
+      for (var sj = 0; sj < e.s.length; sj++) {
+        var sNj = e.s[sj];
+        if (!datesBySale[sNj]) datesBySale[sNj] = {};
+        datesBySale[sNj][e.d] = true;
+      }
+    }
+    return { datesByPage: datesByPage, datesBySale: datesBySale };
+  }
   for (var i = 0; i < v.length; i++) {
     var d = normOrderDate_(v[i][0]);
     if (from && d < from) continue;

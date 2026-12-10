@@ -156,8 +156,8 @@ function _tbCloseFor_(dtRows, from, to, memberOf, active, perf) {
 function _tbTierFor_(tiers, v) { var hit = null; (tiers || []).forEach(function (t) { if (v >= t.min) hit = t; }); return hit; }
 // Phan THUONG (cache 10 phut; thang da qua cache lau hon). Nhat ky phat doc truc tiep, khong qua cache.
 function _tbComputeRewards_(month, cfg) {
-  // TOI UU 2026-11-30: chay trong bo nho tam bao cao — moi sheet cau hinh/Pancake doc 1 lan cho ca doi + thang + cac tuan (truoc: du lieu gia 125 luot doc sheet, nay 8).
-  if (typeof _rptMemoRun_ === 'function' && !_RPT_MEMO_) return _rptMemoRun_(function () { return _tbComputeRewards_(month, cfg); });
+  _identityMemoOn_ = true; _identityMemo_ = null;   // bo nho danh tinh CHI trong luc tinh thuong doi (khong ghi cau hinh o giua); tat o finally ke ca khi loi
+  try {
   var today = _vnYmd_(new Date()), from = month + '-01', mEnd = _tbMonthEnd_(month), to = mEnd < today ? mEnd : today;
   var _pf = { t0: Date.now() };   // perf: moc TICH LUY ms (xem xemThoiGianTeamBonus)
   var team = _tbTeam_(); _pf.doiSale = Date.now() - _pf.t0;
@@ -207,6 +207,7 @@ function _tbComputeRewards_(month, cfg) {
   out.monthly = { from: from, to: mEnd, effTo: to, partial: mEnd > today, avgHeld: pm.avgHeld, rows: pm.rows, winners: pm.winners, noData: !!pm.noData };
   _pf.tong = Date.now() - _pf.t0; out.perf = _pf;
   return out;
+  } finally { _identityMemoOn_ = false; _identityMemo_ = null; _pkTrIdx_ = null; }
 }
 function _tbReadPenalties_(from, to) {
   var sh = getSheet_(SH_TEAM_PENALTY_, TEAM_PENALTY_HEADERS_), last = sh.getLastRow(), out = [];
@@ -261,6 +262,9 @@ function teamBonusReport_(p, acc) {
     rewards: rewards, penalties: pen, totals: totalList, note: 'Thuong tinh tren don goc Base (ngay tao), khong tinh theo Pos. Tuan tinh vao thang chua Chu nhat; ngay/tuan/thang chua ket thuc chi hien tam tinh, chua cong vao tien thuong.' };
 }
 function teamBonusDoGet_(action, p) {
+  // 2026-12-01: Thuong doi Sale KHONG di qua doGetCore_ nen chua duoc huong bo nho tam bao cao: moi lan tinh Ty le chot (thang + tung tuan) lai doc Settings / Users / PancakePageMap
+  // tu dau (~40 luot doc tren du lieu gia). Bao cao chi DOC nen doc moi sheet cau hinh 1 lan / request, nhu cac bao cao A-G. Goi y phat / ghi nhat ky phat giu nhu cu.
+  if (action === 'teamBonusReport' && typeof _RPT_MEMO_ !== 'undefined' && !_RPT_MEMO_) return _rptMemoRun_(function () { return teamBonusDoGet_(action, p); });
   try {
     var acc = _tbAccess_(p && p.token); if (!acc.ok) return jsonOut_(acc);
     // DUYEN 17/11: muc "Thuong phat doi Sale Online + Van phong" CHI ADMIN thay — sale (ke ca nguoi duoc thuong), quan ly, truong team, viewer deu KHONG xem.

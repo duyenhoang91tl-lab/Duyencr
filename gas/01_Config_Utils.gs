@@ -141,7 +141,7 @@ var PK_TAG_STATS_HEADERS = ['date','pageId','pageName','tagId','tagName','count'
 // ── KH "Chăm sóc" thêm nhanh (nút "+ Thêm KH/Đơn mới") — SHEET RIÊNG, không gộp
 // CareData/DT TỔNG/dữ liệu đơn, không gộp vào báo cáo doanh số A/B/C. ──
 var SH_CARE_LEAD      = 'KH Chăm sóc mới';
-var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page'];
+var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page','source','nhuCau','viTriDeo','vatPham'];   // 4 cot cuoi (Duyen 2026-12-05): nguon KH, nhu cau (nhieu, ngan cach ' | '), vi tri deo, vat pham quan tam — getSheet_ tu bo sung header con thieu
 
 // ─── HELPERS ───────────────────────────────────────────────────
 function getSheet_(name, headers) {
@@ -184,6 +184,20 @@ function normPhone_(p) {
   if (s.length === 11 && s.indexOf('84') === 0) s = '0' + s.substring(2);
   if (s.length === 9 && /^[3-9]/.test(s)) s = '0' + s;
   return s;
+}
+// NHIEU SDT TRONG 1 O (Duyen 01/12): trang tinh "Khach Sale qua cua hang" co o "0986921109 / 0979698511". NGUYEN NHAN GOC: normPhone_ bo moi ky tu khong phai so
+// => dinh 2 so thanh 1 chuoi 20 chu so => KHONG khop don Pos nao (ca so 1 lan so 2) nen trigger khong ghi don vao file ke toan. Ham nay TACH ra cac SDT da chuan hoa (khu trung, giu thu tu).
+// Tach theo / \ , ; | & xuong dong, "va/hoac", " - "; manh nao con tu 2 cum so >= 9 chu so ("a-b", "a (b)", "a zalo b") thi lay cac cum do. So viet cach ("0979 698 511") giu la 1 so.
+function _storePhones_(raw) {
+  var found = [];
+  String(raw == null ? '' : raw).split(/[\/\\,;|&\r\n]+|\s+(?:va|và|hoac|hoặc)\s+|\s+-\s+/i).forEach(function(part) {
+    var runs = part.match(/\d+/g) || [];
+    var long = runs.filter(function(g) { return g.length >= 9; });
+    if (long.length > 1) long.forEach(function(g) { found.push(normPhone_(g)); });
+    else found.push(normPhone_(part));
+  });
+  var full = found.filter(function(n) { return n.length >= 9; });   // o co it nhat 1 SDT day du thi bo manh so vun (ghi chu "so 2"...)
+  return (full.length ? full : found).filter(function(n, i, a) { return n && a.indexOf(n) === i; });
 }
 // SDT di dong Viet Nam HOP LE (Chia data tu dong phia server): 10 so, 0 + dau so 03[2-9]|05[2689]|07[06-9]|08[1-9]|09x.
 // Chap nhan 84xxxxxxxxx / thieu so 0 dau (9 so). KHONG nhan so ban, so nuoc ngoai, dau so khong co that. Cung logic isValidVnPhone o index.html.

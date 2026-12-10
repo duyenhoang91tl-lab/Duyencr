@@ -1170,7 +1170,28 @@ function _gsFetchTO_(url, ms) {
   }
   return attempt(0);
 }
+// KHÓA CHỐNG ĐỒNG BỘ CHỒNG (29/11/2026). NGUYÊN NHÂN GỐC: dòng thời gian thật (Duyên gửi 29/11 22:06) cho thấy trong 46 s đầu `customers` FULL gọi 3 lần, `orders` 2, `donPhones` 2…
+// vì lúc mở app có syncFromGS({pullOrders:true}) (js/06) và vòng autoSyncLoop 5 s thấy customerMap CÒN RỖNG (lần đầu chưa xong, Apps Script 6–13 s) nên gọi thêm 1 lần kéo FULL + đơn nữa — chồng nhau,
+// mỗi lần 3–13 s trên Apps Script, làm cả server chậm thêm. Nay: đang có 1 lần đồng bộ chạy → lần gọi sau DÙNG CHUNG kết quả (nếu lần đang chạy đã kéo đơn hoặc lần này không cần đơn);
+// nếu lần này cần kéo đơn mà lần đang chạy không kéo thì ĐỢI xong rồi chạy tiếp 1 lần (không bao giờ có 2 lần chạy cùng lúc). Bấm "Sync GS" thủ công (manual) vẫn chạy riêng như cũ.
 async function syncFromGS(opts) {
+  opts = opts || {};
+  const want = opts.pullOrders !== undefined ? opts.pullOrders : _isEmptyObj(customerMap);
+  while (_syncJob && !opts.manual) {
+    if (_syncJob.pull || !want) return _syncJob.p;
+    try { await _syncJob.p; } catch (e) {}
+  }
+  const job = { pull: !!want, p: null };
+  job.p = _syncFromGSImpl(opts);
+  if (!opts.manual) {
+    _syncJob = job;
+    const done = () => { if (_syncJob === job) _syncJob = null; };
+    job.p.then(done, done);
+  }
+  return job.p;
+}
+var _syncJob = null;   // {pull, p}: lần đồng bộ tự động đang chạy
+async function _syncFromGSImpl(opts) {
   opts = opts || {};
   const pullOrders = opts.pullOrders !== undefined ? opts.pullOrders : _isEmptyObj(customerMap);
   const isManual = !!opts.manual;
@@ -1340,7 +1361,7 @@ async function syncFromGS(opts) {
         const clJson = JSON.parse(clText);   // lỗi parse -> catch bên dưới (như clR.json() trước đây)
         if (clJson && clJson.rows) {
           const newLeads = {};
-          clJson.rows.forEach(function(r){ if (r.phone) newLeads[r.phone] = { name: r.name||'', note: r.note||'', cs: r.cs||'', createdAt: r.createdAt||'', page: r.page||'' }; });
+          clJson.rows.forEach(function(r){ if (r.phone) newLeads[r.phone] = { name: r.name||'', note: r.note||'', cs: r.cs||'', createdAt: r.createdAt||'', page: r.page||'', source: r.source||'', nhuCau: r.nhuCau||'', viTriDeo: r.viTriDeo||'', vatPham: r.vatPham||'' }; });
           const knownPhones = _assignCustMap();   // Map cache, khong dung lai Set 136k phan tu moi tick
           for (const ph in newLeads) {
             if (!knownPhones.has(ph)) { _forceFullBuildFromCareLeads = true; break; }

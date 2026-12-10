@@ -325,6 +325,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Thu vien san pham (noi dung tu van + anh) cho muc "Tim anh san pham".
+  if (msg?.type === "GET_PLIB_PRODUCT" || msg?.type === "GET_PLIB_IMAGE") {
+    handlePlib(msg.type, msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Cay Nhom SP → Ten SP → Kieu/Size cho "Soan don" (bo loc dropdown nhieu tang thay vi go tim)
   // Danh muc PHANG (action priceCatalogFlat) cho "Soan don": go ten -> loc -> dropdown thu hep dan
   if (msg?.type === "GET_PRICE_FLAT") {
@@ -432,6 +440,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
   }
+  // Mau tin kem tep: lay byte 1 tep dinh kem (server chi tra tep co trong cot extra cua mau) de dan vao o chat
+  if (msg?.type === "GET_TEMPLATE_FILE") {
+    handleGetTemplateFile(msg.id)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+  if (msg?.type === "UPLOAD_TEMPLATE_FILE") {
+    handleUploadTemplateFile(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
   if (msg?.type === "DELETE_MESSAGE_TEMPLATE") {
     handleDeleteMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -450,6 +471,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Viet tat (go tat -> chen noi dung): doc danh sach tu sheet VietTat cua CRM (muc chung + muc rieng cua CS dang dung may nay).
   if (msg?.type === "GET_VIETTAT") {
     handleGetVietTat()
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  // Viet tat — SUA mau tra loi nhanh tu bang \ (nut ✏️). Muc RIENG -> luu ngay; muc CHUNG / mau tin CRM -> de xuat cho admin duyet (admin da dang nhap -> luu ngay). Dinh TU CAM -> server tu choi (loi tieng Viet tra ve nguyen van).
+  if (msg?.type === "VIETTAT_SAVE") {
+    handleSaveVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  // Viet tat — "Dung lai ban chung": xoa BAN RIENG (ghi de muc chung) cua chinh minh.
+  if (msg?.type === "VIETTAT_DELETE") {
+    handleDeleteVietTat(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
@@ -479,11 +516,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   // ── DUYET MAU TIN NGAY TREN PANCAKE (chi admin; token dang nhap CHI nam o background, khong gui ra trang Pancake) ──
-  if (msg?.type === "APPROVER_LOGIN" || msg?.type === "APPROVER_LOGOUT" || msg?.type === "APPROVER_STATUS" || msg?.type === "TPL_PENDING" || msg?.type === "TPL_DECIDE") {
+  if (msg?.type === "APPROVER_LOGIN" || msg?.type === "APPROVER_LOGOUT" || msg?.type === "APPROVER_STATUS" || msg?.type === "TPL_PENDING" || msg?.type === "TPL_DECIDE" || msg?.type === "VT_PENDING" || msg?.type === "VT_DECIDE") {
     const run = msg.type === "APPROVER_LOGIN" ? handleApproverLogin(msg.payload)
       : msg.type === "APPROVER_LOGOUT" ? handleApproverLogout()
       : msg.type === "APPROVER_STATUS" ? handleApproverStatus()
       : msg.type === "TPL_PENDING" ? handleTplPending()
+      : msg.type === "VT_PENDING" ? handleVtPending()
+      : msg.type === "VT_DECIDE" ? handleVtDecide(msg.payload)
       : handleTplDecide(msg.payload);
     run.then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
@@ -537,6 +576,33 @@ async function handleTplPending() {
   if (data && data.code === "FORBIDDEN") { await chrome.storage.local.remove(APPROVER_KEY); return { loggedIn: false, expired: true }; }   // phien het han / mat quyen admin
   if (data.error) throw new Error(data.error);
   return { loggedIn: true, name: a.name, count: Number(data.count) || 0, items: Array.isArray(data.items) ? data.items : [] };
+}
+// Duyet DE XUAT VIET TAT (sua chu / doi thu muc cua muc chung, muc moi) ngay tren Pancake — cung admin da dang nhap, cung token (chi nam o background).
+async function handleVtPending() {
+  const a = await _apprGet_();
+  if (!a) return { loggedIn: false };
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const res = await fetch(cfg.gasUrl + sep + "action=vietTatProposals&token=" + encodeURIComponent(a.token), { redirect: "follow" });
+  const data = await res.json();
+  if (data && data.code === "FORBIDDEN") { await chrome.storage.local.remove(APPROVER_KEY); return { loggedIn: false, expired: true }; }
+  if (data.error) throw new Error(data.error);
+  const items = (Array.isArray(data.items) ? data.items : []).filter((x) => x && x.status === "pending");
+  return { loggedIn: true, name: a.name, count: items.length, items };
+}
+async function handleVtDecide(p) {
+  const a = await _apprGet_();
+  if (!a) throw new Error("Phiên đăng nhập duyệt đã hết. Vào Cài đặt extension đăng nhập lại.");
+  const decision = p?.decision === "reject" ? "reject" : p?.decision === "approve" ? "approve" : "";
+  if (!decision || !p?.id) throw new Error("Thiếu mã đề xuất hoặc quyết định.");
+  try {
+    return await _postGas_({ action: "vietTatDecide", id: String(p.id), decision, note: String(p.reason || "").slice(0, 300), token: a.token });
+  } catch (e) {
+    if (/FORBIDDEN|Chỉ admin/i.test(String(e?.message || e))) { await chrome.storage.local.remove(APPROVER_KEY); throw new Error("Phiên đăng nhập hết hạn hoặc không còn quyền admin. Đăng nhập lại trong Cài đặt extension."); }
+    throw e;
+  }
 }
 async function handleTplDecide(p) {
   const a = await _apprGet_();
@@ -1295,6 +1361,20 @@ async function handleGetDriveImage(payload) {
   return data;
 }
 
+async function handlePlib(type, payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const query = type === "GET_PLIB_IMAGE"
+    ? "action=plibImage&id=" + encodeURIComponent(payload?.id || "") + "&w=" + encodeURIComponent(payload?.w || "")
+    : "action=plibProduct&q=" + encodeURIComponent(payload?.q || "");
+  const res = await fetch(cfg.gasUrl + sep + query, { redirect: "follow" });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Không đọc được Thư viện sản phẩm.");
+  return data;
+}
+
 async function handleGetPriceFlat() {
   const settings = await chrome.storage.sync.get(null);
   const cfg = { ...DEFAULT_SETTINGS, ...settings };
@@ -1390,8 +1470,16 @@ async function _apprTokenField_() {
 async function handleSaveMessageTemplate(t) {
   return _postGas_({ action: "saveMessageTemplate", ...(await _apprTokenField_()), template: {
     id: t?.id || "", title: t?.title || "", content: t?.content || "", tags: t?.tags || "",
-    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || ""
+    product: t?.product || "", nhom: t?.nhom || "", topic: t?.topic || "", createdBy: t?.createdBy || "", ...(typeof t?.abbr === "string" ? { abbr: t.abbr } : {}),
+    // dinh kem THEO TUNG KHOI (anh/file/audio + co yeu cau dia chi) — chi gui khi cua so tao mau co extra; khong gui = server giu nguyen
+    ...(t && t.extra && typeof t.extra === "object" ? { extra: t.extra } : {})
   } });
+}
+// Upload 1 tep dinh kem cua mau (anh da nen / audio / PDF...) len Drive qua GAS uploadTemplateImage. Request tu gan khoa ek o lop fetch chung, nen nhan vien chua dang nhap van upload duoc.
+async function handleUploadTemplateFile(p) {
+  const base64 = String(p?.base64 || "");
+  if (!base64) throw new Error("Thiếu dữ liệu tệp.");
+  return _postGas_({ action: "uploadTemplateImage", ...(await _apprTokenField_()), imageBase64: base64, filename: String(p?.name || "").slice(0, 100), mimeType: String(p?.mime || "") });
 }
 async function handleDeleteMessageTemplate(p) {
   // createdBy: server chi cho xoa mau CHUA DUYET cua chinh nguoi do; admin da dang nhap (kem token) xoa duoc ca mau da duyet.
@@ -1407,7 +1495,9 @@ async function handleGetVietTat() {
   const res = await fetch(cfg.gasUrl + sep + "action=vietTat&by=" + encodeURIComponent(cfg.csName || ""), { redirect: "follow" });
   const data = await res.json();
   if (data.error) throw new Error(data.error);
-  return { snippets: Array.isArray(data.snippets) ? data.snippets : [] };
+  const out = { snippets: Array.isArray(data.snippets) ? data.snippets : [] };
+  if (data.saleMap && typeof data.saleMap === "object" && !Array.isArray(data.saleMap)) out.saleMap = data.saleMap;   // mã sale 1-6 do admin gán ở CRM (GAS Settings vtSaleMap) → bộ lọc bảng \ dùng tên này
+  return out;
 }
 
 async function handleGetComboImage(id) {
@@ -1422,6 +1512,58 @@ async function handleGetComboImage(id) {
   if (data.error || data.ok === false) throw new Error(/unknown action|comboImage/i.test(String(data.error || "")) ? String(data.error) + " (GAS chưa lên bản có ảnh combo — chờ deploy xong rồi thử lại)" : (data.error || "Không lấy được ảnh combo."));
   if (!data.base64) throw new Error("Máy chủ không trả dữ liệu ảnh.");
   return { base64: data.base64, mimeType: data.mimeType || "image/jpeg" };
+}
+async function handleGetTemplateFile(id) {
+  id = String(id || "");
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) throw new Error("ID tệp không hợp lệ.");
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const res = await fetch(cfg.gasUrl + sep + "action=templateFile&id=" + encodeURIComponent(id), { redirect: "follow" });
+  const data = await res.json();
+  if (data.error || data.ok === false) throw new Error(/unknown action|templateFile/i.test(String(data.error || "")) ? String(data.error) + " (GAS chưa lên bản có tệp đính kèm của mẫu — chờ deploy xong rồi thử lại)" : (data.error || "Không lấy được tệp đính kèm."));
+  if (!data.base64) throw new Error("Máy chủ không trả dữ liệu tệp.");
+  return { base64: data.base64, mimeType: data.mimeType || "application/octet-stream", name: data.name || "" };
+}
+async function handleSaveVietTat(p) {
+  p = p || {};
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim();
+  const options = (Array.isArray(p.options) ? p.options : []).map((x) => String(x == null ? "" : x));
+  if (!options.some((x) => x.trim())) throw new Error("Nội dung không được để trống.");
+  const base = { abbr: String(p.abbr || ""), keyword: String(p.keyword || ""), options };
+  const imgs = Array.isArray(p.images) ? p.images : [], auds = Array.isArray(p.audios) ? p.audios : [];
+  const teamItem = p.scope === "team" || !!p.fromTpl;
+  if (!teamItem) {   // mục RIÊNG: lưu ngay tại chỗ (gửi lại ảnh/ghi âm — server ghi đè cột ảnh nếu thiếu); có thể đổi cả thư mục/chủ đề
+    if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: imgs, audios: auds } });
+    return { mode: "saved" };
+  }
+  // Mục CHUNG / mẫu tin CRM. as: 'me' = chỉ BẢN RIÊNG (baseId = mục chung gốc, server ẩn bản gốc với riêng người này) · 'both' = bản riêng + đề xuất admin · 'team'/trống = đề xuất (admin đã đăng nhập → duyệt ngay cho cả team).
+  const as = p.as === "me" || p.as === "both" ? p.as : "team";
+  if (as === "me" || as === "both") {
+    if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: "", baseId: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: imgs, audios: auds } });   // dính từ cấm → server từ chối ở đây
+    if (as === "me") return { mode: "saved-me" };
+  }
+  const appr = as === "both" ? null : await _apprGet_();   // 'both' luôn đi đường đề xuất (bản riêng đã lưu); admin chọn 'team' mới duyệt ngay
+  if (!appr && !by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  const proposal = { action: "vietTatPropose", targetId: String(p.id || ""), ...base, ...(p.nhom !== undefined ? { nhom: String(p.nhom || "") } : {}), baseUpdatedAt: String(p.updatedAt || ""), by, ...(appr ? { token: appr.token } : {}) };
+  let r;
+  try { r = await _postGas_(proposal); }
+  catch (e) { if (as === "both") return { mode: "saved-me", note: "chưa gửi được đề xuất: " + String(e?.message || e) }; throw e; }   // 'both': bản riêng đã lưu, đề xuất lỗi → báo rõ, không mất bản riêng
+  if (!appr) return { mode: as === "both" ? "saved-me-proposed" : "proposed" };
+  try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
+  catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
+}
+async function handleDeleteVietTat(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim(), id = String(p?.id || "");
+  if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  if (!/^vt_/.test(id)) throw new Error("Chỉ bỏ được bản riêng của bạn.");
+  await _postGas_({ action: "deleteVietTat", by, id });
+  return { mode: "deleted" };
 }
 async function handleGetVietTatImage(id) {
   id = String(id || "");

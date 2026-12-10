@@ -22,6 +22,7 @@ var _vtDraftImgs = [];   // ảnh của mục đang mở trong form: [{id,name}]
 var _VT_MAX_IMGS = 50, _VT_MAX_SIDE = 1600, _VT_MAX_BYTES = 3 * 1024 * 1024, _VT_UPLOAD_WORKERS = 2;   // 50 ảnh/mục; ảnh tải lên ≤3MB (extension chỉ đọc được ≤3MB)
 var _vtUploadSeq = 0, _vtUploading = 0;   // seq đổi mỗi lần mở/đóng form → tải dở của mục cũ không chui sang mục mới
 // TỆP GHI ÂM (2026-11-14, Duyên: "thêm được tệp ghi âm, không cần bấm ghi âm tay"): cùng cách với ảnh — lưu ID Drive, mỗi mục ≤10 tệp, mỗi tệp ≤10MB (khớp GAS VIETTAT_MAX_AUDIOS / VIETTAT_AUDIO_MAX_BYTES).
+var _vtTargetCard = '', _vtCidSeq = 0;   // thẻ Nội dung đang được thêm ảnh/ghi âm ('' = kèm MỌI nội dung); mỗi thẻ có _cid riêng để kéo ▲▼ vẫn giữ ảnh
 var _vtDraftAuds = [];   // [{id,name,url?}] — url = blob cục bộ để nghe thử tệp vừa chọn (tệp đã lưu trên server nghe qua action vietTatAudio)
 var _VT_MAX_AUDS = 10, _VT_AUD_MAX_BYTES = 10 * 1024 * 1024, _vtAudSeq = 0, _vtAudUploading = 0, _vtAudPlayer = null;
 function _vtThumb(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w120'; }
@@ -126,6 +127,9 @@ function vtCopyOption(id, i) {
 // ---------- FORM THÔNG MINH (2026-11-14): báo trùng viết tắt ngay lúc gõ + gợi ý viết tắt từ chữ cái đầu nội dung + gom ảnh/ghi âm vào mục thu gọn ----------
 // Server KHÔNG chặn trùng viết tắt (gõ "ch" ra cả các mục cùng tên) → đây chỉ là CẢNH BÁO MỀM, vẫn lưu được. So khớp theo chữ thường giống lúc gõ tắt (_vtMatch).
 function _vtSameAbbr(v, id) { var lv = String(v || '').toLowerCase(); return _vtSt.list.filter(function (x) { return x.id !== id && String(x.abbr).toLowerCase() === lv; }); }
+// GOM TRÙNG VIẾT TẮT (2026-12-02): đặt viết tắt MỚI trùng viết tắt đã có → tự đánh số (tuitien → tuitien1, tuitien2...) và gom hết vào MỘT thư mục tên là từ gốc (tuitien).
+function _vtBase(a) { a = String(a || '').trim(); return a.replace(/\d+$/, '') || a; }
+function _vtNextAbbr(abbr) { var base = _vtBase(abbr), n = 1; while (_vtSameAbbr(base + n, '').length && n < 200) n++; return (base + n).slice(0, 30); }
 function _vtScopeLabel(x) { return (x.fromTpl ? '📝 Mẫu tin' : x.scope === 'team' ? '👥 Chung' : '🙋 Của tôi') + (x.nhom ? ' · ' + String(x.nhom).split('/').join(' › ') : ''); }
 function _vtSuggestAbbr(text, id) {
   var words = _vtFold(String(text || '').split(/\n/)[0]).replace(/\{[^}]*\}/g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
@@ -144,7 +148,7 @@ function vtAbbrCheck() {
   } else if (/\s/.test(v)) html = '<span style="color:#dc2626">⚠ Viết tắt phải là 1 từ, không có khoảng trắng.</span>';
   else {
     var same = _vtSameAbbr(v, id);
-    html = same.length ? '<span style="color:#b45309">⚠ "' + _vtEsc(v) + '" đã dùng ở: ' + same.slice(0, 3).map(function (x) { return _vtEsc(_vtScopeLabel(x)); }).join('; ') + (same.length > 3 ? ' (+' + (same.length - 3) + ' mục nữa)' : '') + ' — gõ "' + _vtEsc(v) + '" sẽ hiện cả các mục đó. Vẫn lưu được; muốn tách riêng thì đổi tên viết tắt.</span>' : '<span style="color:#16a34a">✓ Chưa trùng viết tắt nào.</span>';
+    html = (same.length && !id) ? '<span style="color:#b45309">📁 "' + _vtEsc(v) + '" đã dùng ở: ' + same.slice(0, 3).map(function (x) { return _vtEsc(_vtScopeLabel(x)); }).join('; ') + (same.length > 3 ? ' (+' + (same.length - 3) + ' mục nữa)' : '') + ' → khi lưu sẽ tự đặt tên <b>' + _vtEsc(_vtNextAbbr(v)) + '</b> và gom cùng thư mục <b>' + _vtEsc(_vtBase(v)) + '</b>. Gõ "' + _vtEsc(_vtBase(v)) + '" ở ô chat sẽ hiện cả nhóm.</span>' : same.length ? '<span style="color:#b45309">⚠ "' + _vtEsc(v) + '" đã dùng ở: ' + same.slice(0, 3).map(function (x) { return _vtEsc(_vtScopeLabel(x)); }).join('; ') + (same.length > 3 ? ' (+' + (same.length - 3) + ' mục nữa)' : '') + ' — gõ "' + _vtEsc(v) + '" sẽ hiện cả các mục đó. Vẫn lưu được; muốn tách riêng thì đổi tên viết tắt.</span>' : '<span style="color:#16a34a">✓ Chưa trùng viết tắt nào.</span>';
   }
   msg.innerHTML = html;
   vtKwSuggest();
@@ -180,6 +184,7 @@ document.addEventListener('click', function (e) {
   kw.value = nv; vtKwSuggest();
 });
 function _vtUpdateMedia(open) {
+  try { _vtOptRenumber(); } catch (e0) {}
   var sum = document.getElementById('vt-f-mediasum'), det = document.getElementById('vt-f-media'), ni = _vtDraftImgs.length, na = (typeof _vtDraftAuds !== 'undefined' ? _vtDraftAuds : []).length;
   if (sum) sum.textContent = (ni || na) ? '(' + (ni ? ni + ' ảnh' : '') + (ni && na ? ', ' : '') + (na ? na + ' ghi âm' : '') + ')' : '(không bắt buộc)';
   if (det && open !== undefined) det.open = !!open;
@@ -279,7 +284,7 @@ function loadVietTat(force) {
   var sep = gsUrl.indexOf('?') >= 0 ? '&' : '?';
   _vtSt.loading = fetch(gsUrl + sep + 'action=vietTat', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.error) throw new Error(d.error);
-    _vtSt.list = (d && Array.isArray(d.snippets)) ? d.snippets : []; _vtSt.canTeam = !!(d && d.canTeam); _vtSt.me = (d && d.me) || ''; _vtSt.at = Date.now(); _vtSt.err = '';
+    _vtSt.list = (d && Array.isArray(d.snippets)) ? d.snippets : []; _vtSt.canTeam = !!(d && d.canTeam); _vtSt.me = (d && d.me) || ''; _vtSt.saleMap = (d && d.saleMap && typeof d.saleMap === 'object' && !Array.isArray(d.saleMap)) ? d.saleMap : null; _vtSt.at = Date.now(); _vtSt.err = '';
   }).catch(function (e) { _vtSt.err = String((e && e.message) || e); }).then(function () { _vtSt.loading = null; vtRender(); if (!_vtSt.err && (!_vtUsagePulled || Object.keys(_vtPending()).length)) vtSyncUsage(); });
   return _vtSt.loading;
 }
@@ -306,6 +311,35 @@ async function vtEditTplAbbr(id) {
   loadVietTat(true);
   if (typeof loadMsgTemplates === 'function') { try { loadMsgTemplates(true); } catch (e) {} }   // danh sach mau (chip ⌨️) cung doi theo
 }
+// Kiểu BẢNG giống "Mẫu trả lời nhanh" của Pancake (2026-12-08); mặc định vẫn Thẻ. Test: tools/test-viettat-table.js
+var _VT_STEP = 200;
+function _vtViewMode() { try { return localStorage.getItem('vtView') === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } }
+function vtSetView(v) { try { localStorage.setItem('vtView', v === 'table' ? 'table' : 'card'); } catch (e) {} _vtSt.tmax = _VT_STEP; vtRender(); }
+function vtTableMore() { _vtSt.tmax = (_vtSt.tmax || _VT_STEP) + _VT_STEP; vtRender(); }
+function _vtTableHtml(rows, used, usage) {   // usage = lượt dùng (chỉ để sắp xếp)
+  var L = rows.slice().sort(function (a, b) { return (used ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi')) || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }), N = _vtSt.tmax || _VT_STEP;
+  var h = L.slice(0, N).map(function (s, i) {
+    var can = _vtCanEdit(s), p = _vtNP(s.nhom).split('/'), tg = p[p.length - 1], im = s.images || [], o = s.options || [], au = (s.audios || []).length, hue = 0;
+    for (var k = 0; k < tg.length; k++) hue = (hue * 31 + tg.charCodeAt(k)) % 360;
+    var bt = function (fn, t, l) { return '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="' + fn + '(this.dataset.vtId)" title="' + t + '">' + l + '</button>'; };
+    return '<div><span class="n">' + (i + 1) + '.</span><span class="a"><code>' + _vtEsc(s.abbr) + '</code><small>' + (s.fromTpl ? '📝 Từ Mẫu tin' : s.scope === 'team' ? '👥 Chung' : '🙋 Của tôi')+ '</small></span>' +
+      '<span class="c">' + (tg ? '<i style="background:hsl(' + hue + ' 62% 82%);color:hsl(' + hue + ' 55% 22%)" title="' + _vtEsc(p.join(' › ')) + '">' + _vtEsc(tg) + '</i>' : '') + '</span>' +
+      '<span class="m vt-copy" data-vtc="' + _vtEsc(s.id) + '#0" title="Chạm để sao chép nội dung đầu tiên">' + (im.length ? '<span class="g"><img src="' + _vtEsc(_vtThumb(im[0].id)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' + (im.length > 1 ? '<b>+' + im.length + '</b>' : '') + '</span>' : '') + (au ? '<span title="Có ghi âm">🎤 ' + au + '</span>' : '') +
+      '<span class="x">' + _vtEsc(String(o[0] || '').replace(/\s+/g, ' ').trim()) + (o.length > 1 ? ' <em>(+' + (o.length - 1) + ' nội dung)</em>' : '') + '</span><span class="p">' + (_vtEsc(o.join('\n\n— — —\n\n')) || '(chỉ có hình)') + '</span></span>' +
+      '<span class="z">' + bt('vtClone', 'Nhân bản', '📄') + (!can && _vtCanEditAbbr(s) ? bt('vtEditTplAbbr', 'Sửa viết tắt của mẫu này', '⌨️ Sửa viết tắt') : '') + (can ? bt('vtOpenForm', 'Sửa', '✏️') + bt('vtDelete', 'Xoá', '🗑') : '') + '</span></div>';
+  }).join('');
+  return '<div class="vt-tbl"><div class="vt-h"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span><span></span></div>' + h + '</div>' + (L.length > N ? '<div style="text-align:center;margin:8px;font-size:12px">Đang hiện ' + N + '/' + L.length + ' mục — <button type="button" class="btn sm" onclick="vtTableMore()">Hiện thêm ' + Math.min(L.length - N, _VT_STEP) + '</button></div>' : '');
+}
+(function () {
+  try { var st = document.createElement('style'); st.id = 'vt-table-css'; st.textContent =
+    '.vt-tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface)}.vt-tbl>div{display:grid;grid-template-columns:44px 150px 130px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;min-height:44px;border-bottom:1px solid var(--border)}.vt-tbl>div:hover{background:rgba(30,102,245,.07)}.vt-tbl>.vt-h{font-weight:700;color:var(--muted)}' +
+    '.vt-tbl .n,.vt-tbl small{color:var(--muted);font-size:11px}.vt-tbl code{font-weight:700;word-break:break-all}.vt-tbl small{display:block}.vt-tbl i{font-style:normal;font-size:12px;font-weight:600;border-radius:12px;padding:2px 10px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.vt-tbl .m{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;position:relative}.vt-tbl .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.vt-tbl em{font-style:normal;color:var(--muted)}' +
+    '.vt-tbl .g{position:relative;flex:none;width:32px;height:32px;border-radius:6px;overflow:hidden;background:#d8dbe2}.vt-tbl .g img{width:100%;height:100%;object-fit:cover}.vt-tbl .g b{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;font-size:10px;padding:2px 3px}' +
+    '.vt-tbl .p{display:none;position:absolute;left:0;bottom:calc(100% + 6px);z-index:50;width:min(340px,80vw);max-height:50vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px;white-space:pre-wrap;pointer-events:none}.vt-tbl .m:hover .p{display:block}.vt-tbl .z{display:flex;gap:6px}' +
+    '@media (max-width:700px){.vt-tbl>div{grid-template-columns:96px minmax(0,1fr) auto}.vt-tbl .n,.vt-tbl .c,.vt-tbl .p,.vt-tbl .vt-h{display:none}}';
+    document.head.appendChild(st); } catch (e) {}
+})();
 function vtRender() {
   var el = document.getElementById('vt-list'); if (!el) return;
   var q = _vtFold((document.getElementById('vt-search') || {}).value || '');
@@ -314,6 +348,7 @@ function vtRender() {
   var nfb = document.getElementById('vt-nf-btn'); if (nfb) nfb.textContent = _vtNfLabel();
   if (hint) hint.textContent = _vtSt.canTeam ? 'Bạn là admin: mục "👥 Chung" cả team dùng được; mục "🙋 Của tôi" chỉ mình bạn thấy.' : 'Mục "👥 Chung" do admin quản lý (cả team dùng). Bạn tạo được mục "🙋 Của tôi" — chỉ mình bạn thấy và dùng.';
   if (hint) hint.textContent += ' 👆 Chạm vào nội dung để sao chép rồi dán vào ô chat.';
+  try { vtSaleRender(); } catch (eSl) {}
   if (_vtSt.err && !_vtSt.list.length) { el.innerHTML = '<div style="font-size:12px;color:#dc2626">Lỗi tải viết tắt: ' + _vtEsc(_vtSt.err) + ' <button class="btn sm" onclick="loadVietTat(true)">Thử lại</button></div>'; return; }
   var rows = _vtSt.list.filter(function (s) {
     if (sf && s.scope !== sf) return false;
@@ -324,6 +359,8 @@ function vtRender() {
   if (!rows.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_vtSt.list.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có viết tắt nào — bấm "+ Thêm viết tắt". Ví dụ: viết tắt <b>ch</b> → "Dạ em chào chị {tên} ạ".') + '</div>'; return; }
   var usedMode = _vtSortMode() === 'used', usage = _vtUsage();
   var sortSel = document.getElementById('vt-sort'); if (sortSel) sortSel.value = usedMode ? 'used' : 'folder';
+  var viewSel = document.getElementById('vt-view'); if (viewSel) viewSel.value = _vtViewMode();
+  if (_vtViewMode() === 'table') { el.innerHTML = _vtTableHtml(rows, usedMode, usage); return; }   // 2026-12-08: bảng giống Pancake (chế độ thẻ cũ ở dưới giữ nguyên)
   var recentHtml = '';
   if (!usedMode && !q && !sf && !_vtSt.nf) {
     var rc = _vtRecent().map(function (id) { return _vtSt.list.find(function (x) { return x.id === id; }); }).filter(Boolean);
@@ -364,18 +401,81 @@ function vtRender() {
   var dl = document.getElementById('vt-nhom-list');
   if (dl) { var seen = {}; _vtSt.list.forEach(function (s) { var p = s.nhom ? s.nhom.split('/') : []; for (var k = 1; k <= p.length; k++) seen[p.slice(0, k).join('/')] = 1; }); dl.innerHTML = Object.keys(seen).map(function (n) { return '<option value="' + _vtEsc(n) + '">'; }).join(''); }
 }
+// KHUNG NỘI DUNG kiểu Pancake "Sửa câu trả lời nhanh" (Duyên 5/12): mỗi nội dung là 1 THẺ "Nội dung n" — ⋮⋮ đưa lên/xuống, ▾ gập/mở, ✕ xoá, ô soạn, thanh công cụ { } (chèn biến).
+// Thẻ CUỐI có thêm 🖼 / 📎 (mở chọn ảnh / ghi âm; ảnh & ghi âm lưu theo CẢ BỘ nội dung, gửi sau các tin chữ — đúng thứ tự gửi). Dữ liệu lưu vẫn là options[] như cũ (extension/web điện thoại không đổi).
+var _VT_VARS = ['{tên}', '{tên khách}', '{tên đầy đủ}', '{ngày}', '{ngày mai}', '{giờ}', '{thứ}'];
+var _VT_ADDR_TEXT = 'Chị cho em xin thông tin nhận hàng để em lên đơn nhé:\n- Họ và tên:\n- Số điện thoại:\n- Địa chỉ (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành):';
+var _VT_MAX_OPTS = 10;
 function _vtOptRow(v) {
-  var d = document.createElement('div'); d.className = 'vt-opt'; d.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;align-items:flex-start';
-  var t = document.createElement('textarea'); t.className = 'zai-textarea'; t.rows = 2; t.style.cssText = 'flex:1;min-width:0'; t.placeholder = 'Nội dung chèn vào chat (có thể nhiều dòng; dùng {tên}, {ngày}...)'; t.value = v || ''; t.setAttribute('data-vt', 'off');
-  var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = '✕'; b.title = 'Bỏ lựa chọn này';
-  b.onclick = function () { var wrap = document.getElementById('vt-f-opts'); if (wrap.children.length > 1) d.remove(); else t.value = ''; };
-  d.appendChild(t); d.appendChild(b); return d;
+  var d = document.createElement('div'); d.className = 'vt-opt'; d._cid = 'c' + (++_vtCidSeq); d.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px';
+  d.innerHTML = '<div class="vt-opt-head" style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-bottom:6px">' +
+    '<button type="button" class="btn sm vt-o-up" title="Đưa lên trước" style="padding:0 6px">▲</button><button type="button" class="btn sm vt-o-dn" title="Đưa xuống sau" style="padding:0 6px">▼</button>' +
+    '<button type="button" class="btn sm vt-o-fold" title="Gập / mở" style="padding:0 6px">▾</button><span class="vt-o-title" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+    '<button type="button" class="btn sm vt-o-del" title="Bỏ nội dung này">✕</button></div>' +
+    '<div class="vt-opt-body"><textarea class="zai-textarea" rows="4" data-vt="off" style="width:100%;box-sizing:border-box" placeholder="Nội dung chèn vào chat (có thể nhiều dòng; dùng {tên}, {ngày}...)"></textarea>' +
+    '<div class="vt-opt-tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm vt-o-var" title="Chèn biến: tên khách, ngày, giờ...">{ }</button>' +
+    '<span class="vt-o-media" style="display:none;gap:8px"><button type="button" class="btn sm vt-o-img" title="Thêm ảnh kèm theo (gửi sau các tin chữ)">🖼 <span class="vt-badge-i"></span></button>' +
+    '<button type="button" class="btn sm vt-o-aud" title="Thêm ghi âm kèm theo (gửi sau các tin chữ)">📎 <span class="vt-badge-a"></span></button></span></div>' +
+    '<div class="vt-o-thumbs" style="display:none;gap:10px;flex-wrap:wrap;margin-top:8px"></div>' +
+    '<div class="vt-o-vars" style="display:none;gap:6px;flex-wrap:wrap;margin-top:6px">' + _VT_VARS.map(function (x) { return '<span class="vt-chip" data-v="' + _vtEsc(x) + '">' + _vtEsc(x) + '</span>'; }).join('') + '</div></div>';
+  var t = d.querySelector('textarea'); t.value = v || '';
+  var q = function (c) { return d.querySelector(c); };
+  q('.vt-o-del').onclick = function () { var wrap = document.getElementById('vt-f-opts'); if (wrap.children.length > 1) { _vtDraftImgs.concat(_vtDraftAuds).forEach(function (x) { if (x.card === d._cid) x.card = ''; }); d.remove(); _vtOptRenumber(); } else t.value = ''; };
+  q('.vt-o-up').onclick = function () { var pr = d.previousElementSibling; if (pr) { d.parentNode.insertBefore(d, pr); _vtOptRenumber(); } };
+  q('.vt-o-dn').onclick = function () { var nx = d.nextElementSibling; if (nx) { d.parentNode.insertBefore(nx, d); _vtOptRenumber(); } };
+  q('.vt-o-fold').onclick = function () { d.classList.toggle('vt-folded'); _vtOptRenumber(); };
+  q('.vt-o-var').onclick = function () { var r = q('.vt-o-vars'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; };
+  q('.vt-o-vars').onclick = function (e) { var c = e.target.closest && e.target.closest('[data-v]'); if (!c) return; var x = c.getAttribute('data-v'), a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd; t.value = t.value.slice(0, a) + x + t.value.slice(z); t.focus(); try { t.setSelectionRange(a + x.length, a + x.length); } catch (er) {} vtAbbrCheck(); };
+  q('.vt-o-img').onclick = function () { _vtTargetCard = d._cid; vtPickImages(); };
+  q('.vt-o-aud').onclick = function () { _vtTargetCard = d._cid; var f = document.getElementById('vt-f-audfiles'); if (f) f.click(); };
+  t.addEventListener('input', function () { if (d.classList.contains('vt-folded')) _vtOptRenumber(); });
+  return d;
 }
-function vtAddOpt(v) { var w = document.getElementById('vt-f-opts'); if (w && w.children.length < 10) { var r = _vtOptRow(v); w.appendChild(r); r.querySelector('textarea').focus(); } }
+// Ảnh / ghi âm đã lưu có opt (số thứ tự Nội dung, 0 = kèm mọi nội dung) → gắn vào đúng thẻ vừa dựng (card = _cid của thẻ).
+function _vtMediaBind() {
+  var w = document.getElementById('vt-f-opts'); if (!w) return; var rows = w.children;
+  _vtDraftImgs.concat(_vtDraftAuds).forEach(function (x) { var n = Number(x.opt) || 0; x.card = n > 0 && rows[n - 1] ? rows[n - 1]._cid : ''; });
+}
+// Lưu: card → số thứ tự trong danh sách nội dung KHÔNG rỗng (khớp options gửi lên server). Thẻ rỗng / ảnh không gắn thẻ → 0 = kèm mọi nội dung.
+function _vtMediaOptMap() {
+  var idx = {}, k = 0; Array.prototype.forEach.call(document.querySelectorAll('#vt-f-opts .vt-opt'), function (r) { if (r.querySelector('textarea').value.trim()) { k++; idx[r._cid] = k; } });
+  return function (x) { return (x.card && idx[x.card]) || 0; };
+}
+// Đánh số lại "Nội dung n", ẩn nút ▲▼ ở đầu/cuối, hiện 🖼📎 + số ảnh/ghi âm ở thẻ cuối, tiêu đề gập = vài chữ đầu.
+function _vtOptRenumber() {
+  var w = document.getElementById('vt-f-opts'); if (!w) return;
+  var rows = w.children, n = rows.length, ni = _vtDraftImgs.length, na = (typeof _vtDraftAuds !== 'undefined' ? _vtDraftAuds : []).length;
+  for (var i = 0; i < n; i++) {
+    var d = rows[i], folded = d.classList.contains('vt-folded'), txt = d.querySelector('textarea').value.replace(/\s+/g, ' ').trim();
+    d.querySelector('.vt-o-title').textContent = 'Nội dung ' + (i + 1) + (folded && txt ? ' — ' + txt.slice(0, 60) : '');
+    d.querySelector('.vt-opt-body').style.display = folded ? 'none' : '';
+    d.querySelector('.vt-o-fold').textContent = folded ? '▸' : '▾';
+    d.querySelector('.vt-o-up').style.visibility = i === 0 ? 'hidden' : 'visible'; d.querySelector('.vt-o-dn').style.visibility = i === n - 1 ? 'hidden' : 'visible';
+    var last = i === n - 1, mine = function (x) { return x.card === d._cid || (last && !x.card); };   // ảnh chưa gắn thẻ (kèm mọi nội dung) hiện ở thẻ cuối như trước
+    var ci = [], ca = []; _vtDraftImgs.forEach(function (x, k) { if (mine(x)) ci.push({ x: x, k: k }); }); _vtDraftAuds.forEach(function (x, k) { if (mine(x)) ca.push({ x: x, k: k }); });
+    d.querySelector('.vt-o-media').style.display = 'inline-flex';
+    var th = d.querySelector('.vt-o-thumbs'), show = ci.length + ca.length > 0; th.style.display = show ? 'flex' : 'none';
+    th.innerHTML = show ? ci.map(function (e) { var im = e.x; return '<div style="position:relative" title="' + _vtEsc(im.name) + (im.card ? '' : ' (kèm mọi nội dung)') + '"><img src="' + _vtEsc(_vtThumb(im.id)) + '" alt="" referrerpolicy="no-referrer" style="display:block;width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--border)' + (im.card ? '' : ';opacity:.75') + '">' +
+      '<button type="button" class="btn sm" onclick="vtRemoveImg(' + e.k + ')" title="Bỏ ảnh này" style="position:absolute;top:-6px;right:-6px;padding:0 6px;line-height:18px">✕</button></div>'; }).join('') +
+      ca.map(function (e) { return '<span class="vt-aud-chip" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--border);border-radius:8px;padding:2px 6px" title="' + _vtEsc(e.x.name) + '">📎 ' + _vtEsc(String(e.x.name || '').slice(0, 24)) + '<button type="button" class="btn sm" onclick="vtRemoveAud(' + e.k + ')" title="Bỏ tệp này" style="padding:0 5px;line-height:16px">✕</button></span>'; }).join('') : '';
+    d.querySelector('.vt-badge-i').textContent = ci.length ? '(' + ci.length + ')' : ''; d.querySelector('.vt-badge-a').textContent = ca.length ? '(' + ca.length + ')' : '';
+  }
+  var add = document.getElementById('vt-f-addopt'), addr = document.getElementById('vt-f-addaddr'); if (add) add.disabled = n >= _VT_MAX_OPTS; if (addr) addr.disabled = n >= _VT_MAX_OPTS;
+}
+function vtAddOpt(v) { var w = document.getElementById('vt-f-opts'); if (w && w.children.length < _VT_MAX_OPTS) { var r = _vtOptRow(v); w.appendChild(r); _vtOptRenumber(); r.querySelector('textarea').focus(); try { r.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }
+// "Thêm yêu cầu địa chỉ" (như Pancake): thêm 1 nội dung có sẵn câu xin họ tên – SĐT – địa chỉ nhận hàng; nếu thẻ cuối đang trống thì điền luôn vào đó.
+function vtAddAddressReq() {
+  var w = document.getElementById('vt-f-opts'); if (!w) return;
+  var last = w.lastElementChild, lt = last && last.querySelector('textarea');
+  if (lt && !lt.value.trim()) { lt.value = _VT_ADDR_TEXT; _vtOptRenumber(); lt.focus(); vtAbbrCheck(); return; }
+  vtAddOpt(_VT_ADDR_TEXT); vtAbbrCheck();
+}
 function vtOpenForm(id) {
   var s = id ? _vtSt.list.find(function (x) { return x.id === id; }) : null;
   if (s && s.fromTpl) { if (_vtCanEditAbbr(s)) { vtEditTplAbbr(id); return; } alert('Mục này lấy từ Mẫu tin đã duyệt — sửa ở 📚 Quản lý mẫu (tab Zalo AI). Chỉ admin hoặc người tạo mẫu mới đổi được viết tắt.'); return; }
   var pp0 = document.getElementById('vt-np-panel'); if (pp0) pp0.hidden = true;
+  _vtTargetCard = ''; var mw0 = document.getElementById('vt-f-media');   // ảnh thêm từ khung chung (không phải nút 🖼📎 của thẻ) → kèm mọi nội dung; click do người dùng (isTrusted) mới đặt lại, click giả từ nút thẻ thì không
+  if (mw0 && !mw0._vtTc) { mw0._vtTc = 1; mw0.addEventListener('click', function (e) { if (e.isTrusted) _vtTargetCard = ''; }, true); }
   document.getElementById('vt-f-id').value = s ? s.id : '';
   document.getElementById('vt-f-abbr').value = s ? s.abbr : '';
   document.getElementById('vt-f-keyword').value = s ? (s.keyword || '') : '';
@@ -383,7 +483,7 @@ function vtOpenForm(id) {
   var sc = document.getElementById('vt-f-scope');
   sc.querySelector('option[value="team"]').disabled = !_vtSt.canTeam;
   sc.value = s ? s.scope : 'me'; sc.disabled = !!s;   // không đổi chung <-> riêng khi sửa (server cũng chặn)
-  _vtDraftImgs = s && s.images ? s.images.map(function (x) { return { id: x.id, name: x.name }; }) : [];
+  _vtDraftImgs = s && s.images ? s.images.map(function (x) { return { id: x.id, name: x.name, opt: x.opt || 0 }; }) : [];
   var il = document.getElementById('vt-f-imglinks'); if (il) il.value = '';
   var im = document.getElementById('vt-f-imgmsg'); if (im) im.textContent = '';
   _vtUploadSeq++; _vtUploading = 0; _vtSetUploadBusy(false);   // mở form mục khác: bỏ tải dở của mục trước
@@ -391,10 +491,22 @@ function vtOpenForm(id) {
   _vtResetAudDraft(s && s.audios ? s.audios : []);
   var w = document.getElementById('vt-f-opts'); w.innerHTML = '';
   (s && s.options.length ? s.options : ['']).forEach(function (o) { w.appendChild(_vtOptRow(o)); });
-  document.getElementById('vt-form-wrap').style.display = 'block';
-  _vtUpdateMedia(_vtDraftImgs.length || (typeof _vtDraftAuds !== 'undefined' && _vtDraftAuds.length)); vtAbbrCheck();
+  _vtMediaBind(); _vtOptRenumber();
+  var fw0 = document.getElementById('vt-form-wrap'); fw0.style.display = 'block'; fw0.classList.add('vt-full'); fw0.scrollTop = 0;   // toàn màn hình (2026-12-02)
+  var tt = document.getElementById('vt-f-title'); if (tt) tt.textContent = s ? '✏️ Sửa viết tắt' : '➕ Thêm viết tắt';
+  var sn = document.getElementById('vt-f-saven-btn'); if (sn) sn.style.display = s ? 'none' : '';
+  _vtUpdateMedia(_vtDraftImgs.length || (typeof _vtDraftAuds !== 'undefined' && _vtDraftAuds.length)); vtAbbrCheck(); vtRenderChips();
   document.getElementById('vt-f-abbr').focus();
 }
+// Chip thư mục có sẵn: chạm 1 lần để chọn thay vì gõ đường dẫn.
+function vtRenderChips() {
+  var w = document.getElementById('vt-f-chips'); if (!w) return;
+  var cur = (document.getElementById('vt-f-nhom').value || '').trim(), seen = {}, cnt = {};
+  _vtSt.list.forEach(function (x) { var n = _vtNP(x.nhom); if (n) { seen[n] = 1; cnt[n] = (cnt[n] || 0) + 1; } });
+  var names = Object.keys(seen).sort(function (a, b) { return (cnt[b] - cnt[a]) || a.localeCompare(b, 'vi'); }).slice(0, 14);
+  w.innerHTML = names.length ? '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">📂 Chạm để chọn thư mục có sẵn:</div>' + names.map(function (n) { return '<span class="vt-chip' + (n === cur ? ' on' : '') + '" data-p="' + _vtEsc(n) + '" onclick="vtPickNhom(this.dataset.p)">' + _vtEsc(n.split('/').join(' › ')) + ' (' + cnt[n] + ')</span>'; }).join('') : '';
+}
+function vtPickNhom(p) { var i = document.getElementById('vt-f-nhom'); if (i) { i.value = p; vtRenderChips(); } }
 
 // NHÂN BẢN (2026-11-14): tạo mục MỚI từ nội dung mục có sẵn (biến thể: cùng thư mục/từ khoá/ảnh/ghi âm, viết tắt tự thêm số cho khỏi trùng) — mở form, chưa lưu gì cho tới khi bấm Lưu.
 // Cho cả mục lấy từ Mẫu tin (bản nhân bản là mục viết tắt thường). Mục CHUNG chỉ nhân bản thành CHUNG nếu là admin, ngược lại thành "Của tôi" (server cũng kiểm lại).
@@ -406,10 +518,11 @@ function vtClone(id) {
   document.getElementById('vt-f-keyword').value = s.keyword || '';
   document.getElementById('vt-f-nhom').value = s.nhom || '';
   var sc = document.getElementById('vt-f-scope'); sc.value = (s.scope === 'team' && _vtSt.canTeam) ? 'team' : 'me';
-  _vtDraftImgs = (s.images || []).map(function (x) { return { id: x.id, name: x.name }; }); vtRenderDraftImgs();
+  _vtDraftImgs = (s.images || []).map(function (x) { return { id: x.id, name: x.name, opt: x.opt || 0 }; }); vtRenderDraftImgs();
   _vtResetAudDraft(s.audios || []);
   var w = document.getElementById('vt-f-opts'); w.innerHTML = '';
   (s.options && s.options.length ? s.options : ['']).forEach(function (o) { w.appendChild(_vtOptRow(o)); });
+  _vtMediaBind(); _vtOptRenumber();
   _vtUpdateMedia(_vtDraftImgs.length || _vtDraftAuds.length); vtAbbrCheck();
   var fw = document.getElementById('vt-form-wrap'); try { if (fw.scrollIntoView) fw.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   var ia = document.getElementById('vt-f-abbr'); ia.focus(); try { ia.select(); } catch (e) {}
@@ -423,7 +536,21 @@ function vtRenderDraftImgs() {
       '<div style="font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + _vtEsc(im.name || '') + '</div></div>';
   }).join('');
   _vtUpdateMedia();
+  _vtOptRenumber();
   var c = document.getElementById('vt-f-imgcount'); if (c) c.textContent = _vtDraftImgs.length ? ('(' + _vtDraftImgs.length + '/' + _VT_MAX_IMGS + ' ảnh)') : '';
+}
+// 🖼 ở thẻ nội dung: mở màn chọn ảnh TOÀN MÀN HÌNH (IMGPICK, js/48); chưa nạp được file đó thì mở chọn ảnh từ máy như cũ.
+function vtPickImages() {
+  var local = function () { var f = document.getElementById('vt-f-files'); if (f) f.click(); };
+  if (typeof IMGPICK === 'undefined') { local(); return; }
+  var room = _VT_MAX_IMGS - _vtDraftImgs.length, have = {}, seq = _vtUploadSeq, tcard = _vtTargetCard;
+  if (room <= 0) { alert('Mỗi mục tối đa ' + _VT_MAX_IMGS + ' ảnh — bỏ bớt ảnh cũ rồi thêm.'); return; }
+  _vtDraftImgs.forEach(function (x) { have[x.id] = 1; });
+  IMGPICK.open({ room: room, have: have, onLocal: local, onDone: function (list) {
+    if (seq !== _vtUploadSeq) return;
+    list.forEach(function (im) { if (_vtDraftImgs.length < _VT_MAX_IMGS && !_vtDraftImgs.some(function (x) { return x.id === im.id; })) _vtDraftImgs.push({ id: im.id, name: im.name, card: tcard }); });
+    vtRenderDraftImgs(); _vtUpdateMedia(true);
+  } });
 }
 function vtRemoveImg(i) { _vtDraftImgs.splice(i, 1); vtRenderDraftImgs(); }
 // Dán link FILE ảnh hoặc THƯ MỤC Drive (mỗi dòng 1 link) → server trả danh sách ảnh; chỉ lưu ID tham chiếu, không tải lên lại.
@@ -439,7 +566,7 @@ async function vtFetchImgs() {
     var d = await r.json();
     if (d && d.error) { if (msg) msg.textContent = 'Lỗi: ' + d.error; return; }
     var have = {}, added = 0, skippedFull = 0; _vtDraftImgs.forEach(function (x) { have[x.id] = 1; });
-    (d.images || []).forEach(function (im) { if (have[im.id]) return; if (_vtDraftImgs.length < _VT_MAX_IMGS) { have[im.id] = 1; _vtDraftImgs.push({ id: im.id, name: im.name }); added++; } else skippedFull++; });
+    (d.images || []).forEach(function (im) { if (have[im.id]) return; if (_vtDraftImgs.length < _VT_MAX_IMGS) { have[im.id] = 1; _vtDraftImgs.push({ id: im.id, name: im.name, card: _vtTargetCard }); added++; } else skippedFull++; });
     vtRenderDraftImgs();
     var errs = (d.errors || []).length ? ' · ' + d.errors.length + ' link lỗi (hãy chia sẻ thư mục/ảnh cho tài khoản chạy GAS hoặc "ai có link"): ' + d.errors.slice(0, 2).join(' | ') : '';
     var capNote = (skippedFull ? ' · Mục đã đủ ' + _VT_MAX_IMGS + ' ảnh, bỏ qua ' + skippedFull + ' ảnh còn lại.' : '') + (d.truncated ? ' · Thư mục có nhiều hơn ' + _VT_MAX_IMGS + ' ảnh — chỉ lấy ' + _VT_MAX_IMGS + ' ảnh đầu theo tên.' : '');
@@ -502,7 +629,7 @@ async function _vtUploadFiles(files) {
   var room = _VT_MAX_IMGS - _vtDraftImgs.length;
   if (room <= 0) { say('Mỗi mục tối đa ' + _VT_MAX_IMGS + ' ảnh — bỏ bớt ảnh cũ hoặc tạo mục / thư mục con khác.'); return; }
   var over = Math.max(0, imgs.length - room); imgs = imgs.slice(0, room);
-  var seq = _vtUploadSeq, total = imgs.length, done = 0, okN = 0, errs = [], next = 0;
+  var seq = _vtUploadSeq, total = imgs.length, done = 0, okN = 0, errs = [], next = 0, tcard = _vtTargetCard;
   _vtUploading = total; _vtSetUploadBusy(true); say('Đang tải ảnh 0/' + total + '...');
   async function worker() {
     while (next < imgs.length && seq === _vtUploadSeq) {
@@ -512,7 +639,7 @@ async function _vtUploadFiles(files) {
         var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'vietTatUploadImage', name: c.name, mimeType: c.mime, base64: b64 }) });
         var d = await r.json();
         if (!d || !d.ok || !d.id) throw new Error((d && d.error) || 'tải lên thất bại');
-        if (seq === _vtUploadSeq && _vtDraftImgs.length < _VT_MAX_IMGS && !_vtDraftImgs.some(function (x) { return x.id === d.id; })) { _vtDraftImgs.push({ id: d.id, name: d.name || c.name }); okN++; vtRenderDraftImgs(); }
+        if (seq === _vtUploadSeq && _vtDraftImgs.length < _VT_MAX_IMGS && !_vtDraftImgs.some(function (x) { return x.id === d.id; })) { _vtDraftImgs.push({ id: d.id, name: d.name || c.name, card: tcard }); okN++; vtRenderDraftImgs(); }
       } catch (e) { errs.push((f.name || 'ảnh') + ': ' + String((e && e.message) || e)); }
       done++; if (seq === _vtUploadSeq) { _vtUploading = Math.max(0, total - done); say('Đang tải ảnh ' + done + '/' + total + '...'); }
     }
@@ -531,7 +658,7 @@ function _vtIsAudioFile(f) { return /^audio\//i.test(f.type || '') || /\.(mp3|m4
 function _vtAudStop() { try { if (_vtAudPlayer) { _vtAudPlayer.pause(); _vtAudPlayer = null; } } catch (e) {} }
 function _vtResetAudDraft(list) {
   _vtAudStop(); _vtDraftAuds.forEach(function (a) { if (a.url) { try { URL.revokeObjectURL(a.url); } catch (e) {} } });
-  _vtDraftAuds = (list || []).map(function (x) { return { id: x.id, name: x.name }; });
+  _vtDraftAuds = (list || []).map(function (x) { return { id: x.id, name: x.name, opt: x.opt || 0 }; });
   _vtAudSeq++; _vtAudUploading = 0; _vtSetAudBusy(false);
   var m = document.getElementById('vt-f-audmsg'); if (m) m.textContent = '';
   vtRenderDraftAuds();
@@ -582,7 +709,7 @@ async function _vtUploadAudios(files) {
   var big = auds.filter(function (f) { return f.size > _VT_AUD_MAX_BYTES; }), small = auds.filter(function (f) { return !(f.size > _VT_AUD_MAX_BYTES); });
   var over = Math.max(0, small.length - room); small = small.slice(0, room);
   if (!small.length) { say('Tệp quá lớn (tối đa ' + _vtFmtSize(_VT_AUD_MAX_BYTES) + '/tệp): ' + big.slice(0, 2).map(function (f) { return f.name + ' ' + _vtFmtSize(f.size); }).join(', ')); return; }
-  var seq = _vtAudSeq, total = small.length, okN = 0, errs = [];
+  var seq = _vtAudSeq, total = small.length, okN = 0, errs = [], tcard = _vtTargetCard;
   _vtAudUploading = total; _vtSetAudBusy(true); say('Đang tải tệp ghi âm 0/' + total + '...');
   for (var n = 0; n < small.length && seq === _vtAudSeq; n++) {
     var f = small[n];
@@ -593,7 +720,7 @@ async function _vtUploadAudios(files) {
       if (!d || !d.ok || !d.id) throw new Error((d && d.error) || 'tải lên thất bại');
       if (seq === _vtAudSeq && _vtDraftAuds.length < _VT_MAX_AUDS && !_vtDraftAuds.some(function (x) { return x.id === d.id; })) {
         var u = ''; try { u = URL.createObjectURL(f); } catch (e0) {}
-        _vtDraftAuds.push({ id: d.id, name: d.name || f.name, url: u }); okN++; vtRenderDraftAuds();
+        _vtDraftAuds.push({ id: d.id, name: d.name || f.name, url: u, card: tcard }); okN++; vtRenderDraftAuds();
       }
     } catch (e) { errs.push((f.name || 'tệp') + ': ' + String((e && e.message) || e)); }
     if (seq === _vtAudSeq) { _vtAudUploading = Math.max(0, total - n - 1); say('Đang tải tệp ghi âm ' + (n + 1) + '/' + total + '...'); }
@@ -605,8 +732,8 @@ async function _vtUploadAudios(files) {
     (big.length ? ' · Bỏ qua ' + big.length + ' tệp quá ' + _vtFmtSize(_VT_AUD_MAX_BYTES) + '.' : '') + (over ? ' · Bỏ qua ' + over + ' tệp vì mỗi mục tối đa ' + _VT_MAX_AUDS + ' tệp.' : '') +
     (notAud ? ' · Bỏ qua ' + notAud + ' tệp không phải âm thanh.' : '') + (okN ? ' Nhớ bấm Lưu.' : ''));
 }
-function vtCloseForm() { var pp = document.getElementById('vt-np-panel'); if (pp) pp.hidden = true; _vtUploadSeq++; _vtUploading = 0; _vtSetUploadBusy(false); _vtResetAudDraft([]); document.getElementById('vt-form-wrap').style.display = 'none'; }
-async function vtSave() {
+function vtCloseForm() { var pp = document.getElementById('vt-np-panel'); if (pp) pp.hidden = true; _vtUploadSeq++; _vtUploading = 0; _vtSetUploadBusy(false); _vtResetAudDraft([]); var fw = document.getElementById('vt-form-wrap'); fw.style.display = 'none'; fw.classList.remove('vt-full'); }
+async function vtSave(again) {
   var abbr = (document.getElementById('vt-f-abbr').value || '').trim();
   var opts = Array.prototype.map.call(document.querySelectorAll('#vt-f-opts textarea'), function (t) { return t.value.trim(); }).filter(Boolean);
   if (!abbr || /\s/.test(abbr)) { alert('Viết tắt phải là 1 từ, không có khoảng trắng (VD: ch, gb, ship).'); return; }
@@ -615,18 +742,41 @@ async function vtSave() {
   if (_vtDraftImgs.length > _VT_MAX_IMGS) { alert('Mỗi mục tối đa ' + _VT_MAX_IMGS + ' ảnh.'); return; }
   if (_vtAudUploading > 0) { alert('Đang tải tệp ghi âm lên — đợi tải xong rồi bấm Lưu nhé (nếu bấm Lưu bây giờ sẽ mất các tệp chưa tải xong).'); return; }
   if (_vtDraftAuds.length > _VT_MAX_AUDS) { alert('Mỗi mục tối đa ' + _VT_MAX_AUDS + ' tệp ghi âm.'); return; }
+  // GOM TRÙNG (2026-12-02): mục MỚI trùng viết tắt có sẵn → tự thành tuitien1, tuitien2... + gom vào thư mục tên từ gốc; từ gốc thêm vào từ khoá để gõ "tuitien" vẫn hiện cả nhóm.
+  var isNew = !document.getElementById('vt-f-id').value, grouped = false, base = _vtBase(abbr);
+  if (isNew && _vtSameAbbr(abbr, '').length) {
+    abbr = _vtNextAbbr(abbr); grouped = true;
+    if (!(document.getElementById('vt-f-nhom').value || '').trim()) document.getElementById('vt-f-nhom').value = base;
+    var kwEl = document.getElementById('vt-f-keyword'), kws = (kwEl.value || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean);
+    if (!kws.some(function (k) { return _vtFold(k) === _vtFold(base); }) && base.length >= 2) { kws.push(base); kwEl.value = kws.join(', ').slice(0, 200); }
+  }
   var btn = document.getElementById('vt-f-save-btn'); btn.disabled = true; btn.textContent = 'Đang lưu...';
   try {
-    var snippet = { id: document.getElementById('vt-f-id').value || undefined, abbr: abbr, keyword: (document.getElementById('vt-f-keyword').value || '').trim(),
-      nhom: (document.getElementById('vt-f-nhom').value || '').trim(), options: opts, scope: document.getElementById('vt-f-scope').value, images: _vtDraftImgs.map(function (x) { return { id: x.id, name: x.name }; }),
-      audios: _vtDraftAuds.map(function (x) { return { id: x.id, name: x.name }; }) };   // luôn gửi (kể cả []) để gỡ tệp cũng được lưu
+    var optOf = _vtMediaOptMap(), snippet = { id: document.getElementById('vt-f-id').value || undefined, abbr: abbr, keyword: (document.getElementById('vt-f-keyword').value || '').trim(),
+      nhom: (document.getElementById('vt-f-nhom').value || '').trim(), options: opts, scope: document.getElementById('vt-f-scope').value, images: _vtDraftImgs.map(function (x) { return { id: x.id, name: x.name, opt: optOf(x) }; }),
+      audios: _vtDraftAuds.map(function (x) { return { id: x.id, name: x.name, opt: optOf(x) }; }) };   // luôn gửi (kể cả []) để gỡ tệp cũng được lưu
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'saveVietTat', snippet: snippet }) });
     var d = await r.json();
     if (d && d.error) { alert('Lỗi: ' + d.error); return; }
+    if (grouped) await _vtMoveSiblings(base, snippet.nhom, d && d.id);
   } catch (e) { alert('Lỗi kết nối, thử lại.'); return; }
   finally { btn.disabled = false; btn.textContent = 'Lưu'; }
-  vtCloseForm(); if (typeof toast === 'function') toast('✓ Đã lưu viết tắt "' + abbr + '"');
-  loadVietTat(true);
+  var keepNhom = (document.getElementById('vt-f-nhom').value || '').trim(), keepScope = document.getElementById('vt-f-scope').value;
+  vtCloseForm(); if (typeof toast === 'function') toast('✓ Đã lưu viết tắt "' + abbr + '"' + (grouped ? ' (gom vào thư mục ' + keepNhom.split('/').join(' › ') + ')' : ''));
+  var ld = loadVietTat(true);
+  if (again === true) { await ld; vtOpenForm(); document.getElementById('vt-f-nhom').value = keepNhom; var sc = document.getElementById('vt-f-scope'); if (!sc.querySelector('option[value="' + keepScope + '"]').disabled) sc.value = keepScope; vtRenderChips(); }
+}
+// Chuyển các mục cùng từ gốc (tuitien, tuitien1...) CHƯA có thư mục vào thư mục chung của nhóm; chỉ mục mình sửa được, lỗi từng mục thì bỏ qua.
+async function _vtMoveSiblings(base, nhom, newId) {
+  var lb = base.toLowerCase();
+  var sib = _vtSt.list.filter(function (x) { return x.id !== newId && !x.fromTpl && !_vtNP(x.nhom) && _vtBase(x.abbr).toLowerCase() === lb && _vtCanEdit(x); });
+  for (var i = 0; i < sib.length; i++) {
+    var x = sib[i];
+    try {
+      await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'saveVietTat', snippet: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom: nhom, options: x.options, scope: x.scope,
+        images: (x.images || []).map(function (y) { return { id: y.id, name: y.name, opt: y.opt || 0 }; }), audios: (x.audios || []).map(function (y) { return { id: y.id, name: y.name, opt: y.opt || 0 }; }) } }) });
+    } catch (e) {}
+  }
 }
 async function vtDelete(id) {
   var s = _vtSt.list.find(function (x) { return x.id === id; });
@@ -820,4 +970,50 @@ async function vtImportFile(file) {
   _vtImporting = false;
   say('✓ Đã nhập ' + okN + '/' + todo.length + ' mục, ' + imgN + ' ảnh' + (dup ? ' · bỏ ' + dup + ' mục trùng' : '') + (plan.audio ? ' · bỏ ' + plan.audio + ' ghi âm' : '') + (plan.missing ? ' · ' + plan.missing + ' ảnh thiếu trong zip' : '') + (plan.noMedia ? ' · file .json không có hình (muốn nhập hình hãy chọn file .zip)' : '') + (errs.length ? ' · LỖI ' + errs.length + ': ' + errs.slice(0, 3).join(' | ') + (errs.length > 3 ? ' ...' : '') : ''));
   loadVietTat(true);
+}
+
+// ---------- GÁN MÃ SALE 1-6 (admin; 2026-12-10) ----------
+// Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5. Bảng số → tên lưu ở Settings key 'vtSaleMap' (GAS: chỉ admin ghi); app Viết Tắt + extension Pancake đọc qua action 'vietTat' (field saleMap) để hiện/lọc theo sale.
+var _VT_SALE_DEFAULT = { '1': 'Ngà', '2': 'Thủy', '3': 'Phương Anh', '4': 'Thương', '5': 'Nguyệt', '6': 'Ngọc' };
+function _vtSaleRow(num, name) {
+  return '<div class="vt-sale-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><input class="zai-input vt-sale-num" inputmode="numeric" maxlength="2" placeholder="Số" value="' + _vtEsc(num) + '" style="width:54px;text-align:center">' +
+    '<input class="zai-input vt-sale-name" maxlength="40" placeholder="Tên sale" value="' + _vtEsc(name) + '" style="flex:1;min-width:120px"><button type="button" class="btn sm" title="Xoá dòng" onclick="this.parentNode.parentNode.removeChild(this.parentNode)">✕</button></div>';
+}
+function _vtSaleFill(map) {
+  var box = document.getElementById('vt-sale-rows'); if (!box) return;
+  var ids = Object.keys(map).sort(function (a, b) { return (+a - +b); });
+  box.innerHTML = ids.map(function (id) { return _vtSaleRow(id, map[id]); }).join('');
+}
+function vtSaleRender() {
+  var det = document.getElementById('vt-sale-box'); if (!det) return;
+  det.style.display = _vtSt.canTeam ? '' : 'none';
+  if (!_vtSt.canTeam) return;
+  var map = _vtSt.saleMap || _VT_SALE_DEFAULT, sig = JSON.stringify(map), box = document.getElementById('vt-sale-rows');
+  if (box && box.getAttribute('data-sig') !== sig) { _vtSaleFill(map); box.setAttribute('data-sig', sig); }   // chỉ vẽ lại khi dữ liệu server đổi → gõ dở không bị xoá khi tìm/lọc danh sách
+}
+function vtSaleAdd() { var box = document.getElementById('vt-sale-rows'); if (!box) return; box.insertAdjacentHTML('beforeend', _vtSaleRow('', '')); var r = box.querySelectorAll('.vt-sale-num'); if (r.length && r[r.length - 1].focus) r[r.length - 1].focus(); }
+function vtSaleReset() { _vtSaleFill(_VT_SALE_DEFAULT); var m = document.getElementById('vt-sale-msg'); if (m) { m.style.color = 'var(--muted)'; m.textContent = 'Đã điền lại bảng mặc định — bấm Lưu để áp dụng.'; } }
+async function vtSaleSave() {
+  var msg = document.getElementById('vt-sale-msg'), btn = document.getElementById('vt-sale-save'), map = {}, bad = '';
+  var say = function (t, err) { if (msg) { msg.style.color = err ? '#dc2626' : 'var(--muted)'; msg.textContent = t; } };
+  Array.prototype.forEach.call(document.querySelectorAll('#vt-sale-rows .vt-sale-row'), function (r) {
+    var n = (r.querySelector('.vt-sale-num').value || '').trim(), nm = (r.querySelector('.vt-sale-name').value || '').trim();
+    if (!n && !nm) return;
+    if (!/^[0-9]{1,2}$/.test(n)) { bad = bad || 'Mã sale phải là số 1–2 chữ số (vd 1, 2, 10).'; return; }
+    if (!nm) { bad = bad || 'Mã ' + n + ' chưa có tên sale.'; return; }
+    var k = String(parseInt(n, 10));
+    if (map[k] !== undefined) { bad = bad || 'Mã ' + k + ' bị trùng.'; return; }
+    map[k] = nm.slice(0, 40);
+  });
+  if (!bad && !Object.keys(map).length) bad = 'Chưa có mã nào — bấm "Về mặc định" nếu muốn dùng bảng gốc.';
+  if (bad) { say(bad, true); return; }
+  if (btn) btn.disabled = true; say('Đang lưu...');
+  try {
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'vtSaleMap', value: JSON.stringify(map) }) });
+    var d = await r.json();
+    if (d && d.error) { say(d.error, true); return; }
+    _vtSt.saleMap = map; var box = document.getElementById('vt-sale-rows'); if (box) box.setAttribute('data-sig', JSON.stringify(map));
+    say('✓ Đã lưu ' + Object.keys(map).length + ' mã sale. Extension/app cập nhật ở lần nạp danh sách kế tiếp.');
+  } catch (e) { say('Lỗi lưu: ' + String((e && e.message) || e), true); }
+  finally { if (btn) btn.disabled = false; }
 }

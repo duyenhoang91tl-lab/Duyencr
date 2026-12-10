@@ -129,14 +129,17 @@ ctx.readUsers_ = rsv;
 const stOf = (orderId, status) => J(ctx.crmOrderDoPost_('crmOrderStatus', { token: 't', orderId, status }));
 const idOf = (code) => { as('boss'); return list({ limit: 500 }).orders.find(o => o.phone === ph(code)).orderId; };
 const oMai = idOf('100'), oNam = idOf('101'), oBinh = idOf('102'), oTruongA = idOf('103');
-as('truonga'); ok(stOf(oMai, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Mai (trong team)');
-ok(stOf(oNam, 'Đã xác nhận').ok, 'Truong team A doi duoc don cua Nam (trong team)');
-ok(stOf(oTruongA, 'Đã xác nhận').ok, 'Truong team A doi duoc don chinh minh tao');
-let rr = stOf(oBinh, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Truong team A KHONG doi duoc don team B: ' + JSON.stringify(rr));
+// 1/12: Mới → Đã xác nhận = DUYỆT (chỉ người duyệt/admin) — trưởng team không tự duyệt; sau khi duyệt, quyền đổi trạng thái theo phạm vi như cũ.
+as('truonga'); { const x = stOf(oMai, 'Đã xác nhận'); ok(!x.ok && x.code === 'APPROVAL', 'Truong team A KHONG tu duyet don'); }
+as('boss'); [oMai, oNam, oTruongA].forEach(i => ok(stOf(i, 'Đã xác nhận').ok, 'admin duyet ' + i));
+as('truonga'); ok(stOf(oMai, 'Đang giao').ok, 'Truong team A doi duoc don cua Mai (trong team)');
+ok(stOf(oNam, 'Đang giao').ok, 'Truong team A doi duoc don cua Nam (trong team)');
+ok(stOf(oTruongA, 'Đang giao').ok, 'Truong team A doi duoc don chinh minh tao');
+let rr = stOf(oBinh, 'Hủy'); ok(!rr.ok && /pham vi/.test(rr.error), 'Truong team A KHONG doi duoc don team B: ' + JSON.stringify(rr));
 as('truongb'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'Truong team B KHONG doi duoc don team A');
-as('tp1'); ok(stOf(oBinh, 'Đã xác nhận').ok === false, 'Truong phong 1 KHONG doi duoc don phong 2');
-{ const x = stOf(oMai, 'Đã xác nhận'); ok(x.ok && x.unchanged, 'Truong phong 1 qua duoc cua quyen voi don phong 1: ' + JSON.stringify(x).slice(0, 120)); }
-as('mai'); rr = stOf(oNam, 'Đã xác nhận'); ok(!rr.ok && /pham vi/.test(rr.error), 'Nhan vien thuong KHONG doi duoc don dong nghiep');
+as('tp1'); ok(stOf(oBinh, 'Hủy').ok === false, 'Truong phong 1 KHONG doi duoc don phong 2');
+{ const x = stOf(oMai, 'Đang giao'); ok(x.ok && x.unchanged, 'Truong phong 1 qua duoc cua quyen voi don phong 1: ' + JSON.stringify(x).slice(0, 120)); }
+as('mai'); rr = stOf(oNam, 'Đã giao'); ok(!rr.ok && /pham vi/.test(rr.error), 'Nhan vien thuong KHONG doi duoc don dong nghiep');
 as('ceo1'); rr = stOf(oMai, 'Hủy'); ok(!rr.ok, 'viewer (CEO chi xem) KHONG doi duoc trang thai');
 as('boss'); ok(stOf(oBinh, 'Đã xác nhận').ok, 'admin doi duoc moi don');
 

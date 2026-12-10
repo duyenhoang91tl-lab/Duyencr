@@ -15,6 +15,25 @@
   function inRange_(ds, from, to) { return !!ds && !(from && ds < from) && !(to && ds > to); }
   function splitCs_(s) { var out = []; String(s || '').split(',').forEach(function (n) { n = n.trim(); if (n) out.push(n); }); return out; }
 
+  // HAM THUAN: nguon don cua khach = nguon Base (base: mang) + nguon cac don POS (rows[].src) nam trong khoang ngay (khong co khoang = moi don). Giu thu tu, khong trung.
+  function srcUnion_(base, rows, from, to) {
+    var out = Array.isArray(base) ? base.slice() : [], seen = {}, i;
+    out.forEach(function (x) { seen[x] = 1; });
+    for (i = 0; i < (rows || []).length; i++) {
+      var r = rows[i], s = r && String(r.src || '').trim();
+      if (!s || seen[s]) continue;
+      if ((from || to) && !inRange_(r.ds, from, to)) continue;
+      seen[s] = 1; out.push(s);
+    }
+    return out;
+  }
+  // Tat ca nguon don POS dang giu (cho danh sach chip Loc nang cao / loc cot Nguon)
+  G.posSourcesAll_ = function () {
+    var by = G.posOrdersByPhone || {}, seen = {}, out = [];
+    Object.keys(by).forEach(function (ph) { (by[ph] || []).forEach(function (r) { var s = r && String(r.src || '').trim(); if (s && !seen[s]) { seen[s] = 1; out.push(s); } }); });
+    return out;
+  };
+
   // HAM THUAN. c: khach (orders, ymList, csSet); rows: don POS cua SDT (js/88); extraCs: CS tu them so moi (careLeads).
   // Tra null neu khong can doi (khach khong co don POS); nguoc lai { ymList, csSet }.
   function posFilterView_(c, rows, from, to, extraCs) {
@@ -28,7 +47,10 @@
       var p = r.ds.split('-');
       yl.push({ ds: r.ds, yr: parseInt(p[0], 10) || null, mo: parseInt(p[1], 10) || null, hr: null, pos: 1 });
     });
-    if (!from && !to) return { ymList: yl, csSet: null };   // khong loc ngay: giu nguyen csSet, chi bo sung ngay POS
+    // NGUON DON (Duyen 01/12: loc nang cao "Nguon don = quay Hao Nam" + ngay 18/11 thieu ~80/82 khach POS): c.sources chi gom nguon don BASE (DT tong) nen khach POS-only / khach
+    // co don POS ma don Base khac nguon bi loai. Nay c.sources tam thoi = nguon Base + nguon cac don POS (trong khoang ngay neu dang loc ngay, khong thi moi don POS).
+    var srcAll = srcUnion_(c.sources, rows, from, to);
+    if (!from && !to) return { ymList: yl, csSet: null, sources: srcAll };   // khong loc ngay: giu nguyen csSet, chi bo sung ngay POS
     var cs = new Set();
     var orders = c.orders || [];
     for (i = 0; i < orders.length; i++) {
@@ -38,7 +60,7 @@
     rows.forEach(function (r) { if (r && inRange_(r.ds, from, to)) (r.sales || []).forEach(function (n) { if (n) cs.add(n); }); });
     (extraCs || []).forEach(function (n) { if (n) cs.add(n); });
     if (typeof G._csCanonSet_ === 'function') G._csCanonSet_(cs);
-    return { ymList: yl, csSet: cs };
+    return { ymList: yl, csSet: cs, sources: srcAll };
   }
   G.posFilterView_ = posFilterView_;
 
@@ -79,13 +101,14 @@
           var extra = (typeof careLeads !== 'undefined' && careLeads && careLeads[c.phone]) ? splitCs_(careLeads[c.phone].cs) : [];
           v = posFilterView_(c, rows, from, to, extra);
           if (!v) continue;
-          saved.push([c, c.ymList, c.csSet]);
+          saved.push([c, c.ymList, c.csSet, c.sources]);
           c.ymList = v.ymList;
           if (v.csSet) c.csSet = v.csSet;
+          if (v.sources) c.sources = v.sources;
         }
         return _prev.apply(this, arguments);
       } finally {
-        for (i = 0; i < saved.length; i++) { saved[i][0].ymList = saved[i][1]; saved[i][0].csSet = saved[i][2]; }
+        for (i = 0; i < saved.length; i++) { saved[i][0].ymList = saved[i][1]; saved[i][0].csSet = saved[i][2]; saved[i][0].sources = saved[i][3]; }
       }
     };
     // Don POS moi tai xong (dong bo / tai them) -> loc lai neu dang loc theo ngay

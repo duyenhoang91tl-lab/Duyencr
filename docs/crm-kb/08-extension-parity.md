@@ -27,6 +27,7 @@ Ngoại lệ DUY NHẤT: tính năng gắn chặt với 1 nền tảng (vd gửi
 > Các mục `gap` do máy phát hiện từ tên action, CHƯA xác minh từng cái có thật sự cần ở bên kia hay không. Làm bù theo thứ tự Duyên chọn; xong mục nào thì xoá mục đó khỏi allow-list (script sẽ nhắc).
 
 ## Đã làm bù (nhật ký)
+- 2026-12-01: **📚 Thư viện sản phẩm trong 🖼 Tìm ảnh (`plibProduct` + `plibImage`)** — làm cùng lúc 2 bên bằng file chung `ai-thuvien.js` (HAI BẢN GIỐNG HỆT) + khối CSS `.aiplib` giống nhau; `node tools/test-ai-thuvien.js` kiểm cả 2.
 - 2026-10-14: **🎁 Tra cứu khuyến mãi (`ctkmSearch`)** — Zalo AI có mục menu giống Pancake AI; `node tools/test-ctkm-ui.js` chạy CÙNG dữ liệu qua hàm render của cả 2 bên và so khớp HTML.
 - 2026-10-14: **📊 Doanh số & hoa hồng của tôi (`csStats`)** — Zalo AI có mục menu giống Pancake AI (bộ lọc ngày nhanh, thẻ tổng, bảng hoa hồng, thưởng); mã Zalo được dẫn xuất cơ học từ mã Pancake. `node tools/test-stats-ui.js` so khớp HTML + bộ lọc ngày + kịch bản thao tác (đổi kỳ, thiếu CS, lỗi, phản hồi cũ đến trễ).
 - 2026-10-14: **📚 Mẫu tin nhắn tư vấn (`messageTemplates` + `saveMessageTemplate`/`deleteMessageTemplate`)** — Zalo AI có mục menu giống Pancake AI: tìm/xếp hạng, Copy, dán vào ô chat (không tự gửi), đề xuất/sửa/xoá mẫu CỦA MÌNH (chờ quản lý duyệt; server vẫn kiểm tra quyền). Mã Zalo dẫn xuất cơ học từ Pancake; thuộc tính HTML dùng `escAttrZai_` vì `escHtml` của Zalo không escape dấu nháy. `node tools/test-tpl-ui.js` so khớp xếp hạng + HTML + thao tác + payload.
