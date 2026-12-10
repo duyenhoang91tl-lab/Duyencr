@@ -851,7 +851,7 @@ async function proKeysOpen_(){
   var old = document.getElementById('pro-keys'); if (old) old.remove();
   var ov = document.createElement('div'); ov.id = 'pro-keys';
   ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:480px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:15px">🔑 Key AI của tôi</b><span style="flex:1"></span><button type="button" data-keyact="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div><div id="pro-keys-body">Đang tải…</div></div>';
+  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:480px;width:100%;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:15px">🔑 Key AI của tôi</b><span style="flex:1"></span><button type="button" data-keyact="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div><div id="pro-keys-body">Đang tải…</div></div>';
   document.body.appendChild(ov);
   var gs = typeof gsUrl!=='undefined' ? gsUrl : '';
   var body = ov.querySelector('#pro-keys-body');
