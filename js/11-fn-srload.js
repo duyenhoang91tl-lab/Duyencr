@@ -911,10 +911,10 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded){
   var maxRate = filtered.reduce(function(m,r){ return Math.max(m, r.closeRate||0); }, 0);
   // Cột phụ (Duyên yêu cầu 2026-10-26): chỉ biểu đồ theo SALE mới có (dữ liệu từ backend: pctMoi/pctCu/perDay). Cột chốt ngắn lại để nhường chỗ; dòng "TB TOÀN TEAM" luôn ở trên cùng để so sánh.
   var extra = filtered.some(function(r){ return r.days > 0; });
-  var GRID = 'display:grid;grid-template-columns:112px minmax(70px,1fr) 100px 54px 54px 62px;align-items:center;gap:8px;margin-bottom:7px';
+  var GRID = 'display:grid;grid-template-columns:84px minmax(28px,1fr) 94px 40px 40px 40px;align-items:center;gap:5px;margin-bottom:6px';
   var bars = filtered.map(function(r){
     var w = maxRate > 0 ? Math.max(r.closeRate > 0 ? 3 : 0, Math.min(100, r.closeRate/maxRate*100)) : 0;
-    var nameCell = '<div style="font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.name)+'">'+esc(r.name)+'</div>';
+    var nameCell = '<div style="font-size:11px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.name)+'">'+esc(r.name)+'</div>';
     var barCell = '<div style="background:var(--surface2);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+w+'%;height:100%;background:'+colorFor(r.closeRate)+';border-radius:4px"></div></div>';
     var numCell = '<div style="font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+r.closeRate+'%</b> ('+r.closed+'/'+r.held+')</div>';
     if (!extra) return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px"><div style="width:112px;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.name)+'">'+esc(r.name)+'</div><div style="flex:1;background:var(--surface2);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+w+'%;height:100%;background:'+colorFor(r.closeRate)+';border-radius:4px"></div></div><div style="width:104px;font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+r.closeRate+'%</b> ('+r.closed+'/'+r.held+')</div></div>';
@@ -930,7 +930,7 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded){
     var teamRow = '<div style="'+GRID+';background:var(--surface2);border-radius:6px;padding:5px 0;margin-bottom:9px"><div style="font-size:11.5px;font-weight:700;text-align:right">TB TOÀN TEAM</div>'+
       '<div style="background:var(--surface);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+wT+'%;height:100%;background:#334155;border-radius:4px"></div></div>'+
       '<div style="font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+avgRate+'%</b> ('+totClosed+'/'+totHeld+')</div>'+_srCrExtraCells_(team, true)+'</div>';
-    bars = '<div style="overflow-x:auto"><div style="min-width:560px">'+head+teamRow+bars+'</div></div>';
+    bars = '<div style="overflow-x:auto"><div style="min-width:352px">'+head+teamRow+bars+'</div></div>';
   }
   var isAdmin = currentUser.role === 'admin';   // tai khoan test chi xem: khong co nut sua moc ty le chot
   var legend = _srCrLegendHtml_(lv);
