@@ -11,35 +11,41 @@ const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMon
   _srCloseRateBarHtml_:(rows)=>{calls.bar++;return '[BAR '+rows.map(r=>r.name+':'+r.closeRate).join('|')+']'},
   _personAliases:n=>n==='The Thuy P'?['Thủy Phạm']:[]});
 vm.runInContext(defs+names.map(fnSrc).join('\n'),ctx);
-const teams=[{id:1,name:'Team KD 2',leader:'Thủy Hà',members:['Mai Ninh','The Thuy P']},{id:2,name:'TEAM KD 1 online',leader:'Huyền Nguyễn',members:['Dung Nguyen']},{id:3,name:'Team khác',leader:'X',members:['Zed']}];
+const teams=[{id:1,name:'Phòng KD 1',leader:'Thủy Hà',members:['Mai Ninh','The Thuy P']},{id:2,name:'PHÒNG KD 2 online',leader:'Huyền Nguyễn',members:['Dung Nguyen']},{id:3,name:'Team khác',leader:'X',members:['Zed']}];
 const sale=[{name:'Thủy Hà',orders:2,giaTri:30e6},{name:'Mai Ninh',orders:3,giaTri:20e6},{name:'Thủy Phạm',orders:1,giaTri:10e6},{name:'Dung Nguyen',orders:4,giaTri:40e6},{name:'Zed',orders:9,giaTri:99e6}];
 const close=[{name:'Mai Ninh',closed:3,held:100,closeRate:3},{name:'Thủy Hà',closed:1,held:300,closeRate:0.3},{name:'Dung Nguyen',closed:4,held:50,closeRate:8},{name:'Zed',closed:9,held:10,closeRate:90},{name:'Huyền Nguyễn',closed:0,held:0,closeRate:0}];
 ctx.teams=teams;
 const D=vm.runInContext('_srTeamViewData_',ctx)(teams,sale,close);
-// Team KD 2 (D[1]): 3 người (Thủy Phạm khớp qua alias), không lẫn Zed
-assert.deepStrictEqual(D[1].saleRows.map(r=>r.name).sort(),['Mai Ninh','Thủy Hà','Thủy Phạm']);
-assert.strictEqual(D[1].orders,6);assert.strictEqual(D[1].giaTri,60e6);assert.strictEqual(D[1].tb,10e6);
+// Phòng KD 1 = Team Duyên/văn phòng (D[0]): 3 người (Thủy Phạm khớp qua alias), không lẫn Zed
+assert.deepStrictEqual(D[0].saleRows.map(r=>r.name).sort(),['Mai Ninh','Thủy Hà','Thủy Phạm']);
+assert.strictEqual(D[0].orders,6);assert.strictEqual(D[0].giaTri,60e6);assert.strictEqual(D[0].tb,10e6);
 // tỷ lệ chốt CẢ TEAM = Σ đơn ÷ Σ tương tác (4/400 = 1%, TB 2 tỷ lệ cá nhân sẽ ra 1,65%), không phải TB của 2 tỷ lệ cá nhân
-assert.strictEqual(D[1].closed,4);assert.strictEqual(D[1].held,400);assert.strictEqual(D[1].rate,1);
-// Team KD 1 (D[0], tên "TEAM KD 1 online" vẫn nhận): chỉ Dung Nguyen; Huyền Nguyễn 0/0 bị bỏ khỏi biểu đồ chốt
-assert.deepStrictEqual(D[0].saleRows.map(r=>r.name),['Dung Nguyen']);assert.strictEqual(D[0].rate,8);assert.strictEqual(D[0].closeRows.length,1);
+assert.strictEqual(D[0].closed,4);assert.strictEqual(D[0].held,400);assert.strictEqual(D[0].rate,1);
+// Phòng KD 2 = chị Tâm/online (D[1], tên "PHÒNG KD 2 online" vẫn nhận): chỉ Dung Nguyen; Huyền Nguyễn 0/0 bị bỏ khỏi biểu đồ chốt
+assert.deepStrictEqual(D[1].saleRows.map(r=>r.name),['Dung Nguyen']);assert.strictEqual(D[1].rate,8);assert.strictEqual(D[1].closeRows.length,1);
 assert.strictEqual(D.map(x=>x.def.label).join('|'),'Phòng KD 1|Phòng KD 2');
-// Duyên 2026-12-10 CHỐT: KD 1 = Duyên = team cũ "Thủy"; KD 2 = Tâm = team cũ "Huyền" (nhận khi chưa đổi tên)
+// Duyên 2026-12-10: KD 1 = Team Duyên (văn phòng/offline, có Thủy) · KD 2 = chị Tâm (online, có Huyền lead). Team CŨ chưa đổi tên: "Thủy" → KD 1, "Huyền" → KD 2, KHÔNG nhận chéo.
 const find=vm.runInContext('_srTeamFind_',ctx), defs0=vm.runInContext('_SR_TEAMVIEW_DEFS_',ctx);
-assert.strictEqual(find([{name:'Team Thủy'}],defs0[0]).name,'Team Thủy','Team Thuy = KD 1');
-assert.strictEqual(find([{name:'Team Huyền'}],defs0[1]).name,'Team Huyền','Team Huyen = KD 2');
-assert.strictEqual(find([{name:'Team Huyền'}],defs0[0]),null,'Team Huyen KHONG con la KD 1');
-assert.strictEqual(find([{name:'Team Thủy'}],defs0[1]),null,'Team Thuy KHONG la KD 2');
-assert.strictEqual(find([{name:'Team Thủy'},{name:'Kinh doanh 1'}],defs0[0]).name,'Kinh doanh 1','ten co so KD thang ten cu');
-assert.strictEqual(find([{name:'Phòng KD 2 Thủy'}],defs0[0]),null,'team da co so KD 2 khong bi nhan nham la KD 1 qua chu Thuy');
-assert.strictEqual(defs0[0].owner+'|'+defs0[1].owner,'Duyên|Tâm');
+assert.strictEqual(find([{name:'Team Thủy'}],defs0[0]).name,'Team Thủy','Team Thủy cũ = KD 1');
+assert.strictEqual(find([{name:'Team Huyền'}],defs0[1]).name,'Team Huyền','Team Huyền cũ = KD 2');
+assert.strictEqual(find([{name:'Team Huyền'}],defs0[0]),null,'Team Huyền KHÔNG thành KD 1');
+assert.strictEqual(find([{name:'Team Thủy'}],defs0[1]),null,'Team Thủy KHÔNG thành KD 2');
+assert.strictEqual(find([{name:'Team Thủy'},{name:'Kinh doanh 1'}],defs0[0]).name,'Kinh doanh 1','khoa chinh KD 1 thang alt thuy');
 assert.strictEqual(find([{name:'TEAM KD2'}],defs0[1]).name,'TEAM KD2');
 // Team chưa cài -> team=null, báo hướng dẫn, không vẽ
 const D2=vm.runInContext('_srTeamViewData_',ctx)([teams[2]],sale,close);
 assert.strictEqual(D2[0].team,null);assert.strictEqual(D2[0].saleRows.length,0);
 const H=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
-assert(H.includes('Phòng KD 1 · Duyên')&&H.includes('Phòng KD 2 · Tâm')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Trưởng phòng Thủy Hà')&&H.includes('Trưởng phòng Huyền Nguyễn'));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
+assert(H.includes('Phòng KD 1')&&H.includes('Phòng KD 2')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Duyên · văn phòng (offline) · Lead Thủy Hà')&&H.includes('chị Tâm · sale online · PHÒNG KD 2 online · Lead Huyền Nguyễn')&&!/Trưởng phòng/.test(H)&&H.indexOf('Phòng KD 1')<H.indexOf('Phòng KD 2'));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
 assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả phòng: <b style="font-size:15px;color:#9333ea">1%'));
+// Đúng tên team thật trong Quản lý Team CS (ảnh Duyên 2026-12-10): Team Thủy → Phòng KD 1 (Duyên), Team Huyền → Phòng KD 2 (Tâm) — KHÔNG cần đổi tên team
+{ const real=[{id:1,name:'Team Thủy',leader:'Thuydinh1995',members:['Mai Ninh']},{id:2,name:'Team Huyền',leader:'huyenmaii1990',members:['Dung Nguyen']}];
+  const R=vm.runInContext('_srTeamViewData_',ctx)(real,sale,close);
+  assert.strictEqual(R[0].team.name,'Team Thủy');assert.strictEqual(R[1].team.name,'Team Huyền');
+  assert.deepStrictEqual(R[0].saleRows.map(r=>r.name),['Mai Ninh']);assert.deepStrictEqual(R[1].saleRows.map(r=>r.name),['Dung Nguyen']);
+  ctx.teams=real;const HR=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
+  assert(HR.includes('Duyên · văn phòng (offline) · Team Thủy · Lead Thuydinh1995')&&HR.includes('chị Tâm · sale online · Team Huyền · Lead huyenmaii1990'),'dong phu hien ten team that + lead');
+  assert(HR.indexOf('Team Thủy')<HR.indexOf('Team Huyền'),'KD 1 (Thủy) đứng trước KD 2 (Huyền)'); ctx.teams=teams; }
 ctx.teams=[];calls.pie=0;
 const H2=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
 assert(H2.includes('Quản lý Team')&&calls.pie===0,'chua cai team -> huong dan, khong ve');
