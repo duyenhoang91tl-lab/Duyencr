@@ -1718,3 +1718,4 @@
 .pk-tplm-varmenu { position: fixed; z-index: 2; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); padding: 4px; display: flex; flex-direction: column; min-width: 140px; }
 .pk-tplm-varmenu button { border: 0; background: transparent; text-align: left; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; color: #111827; cursor: pointer; }
 .pk-tplm-varmenu button:hover { background: #eff6ff; }
+.pk-tpl-att { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 600; white-space: nowrap; }

@@ -679,7 +679,7 @@ function _priceNumWords_(s) {
 }
 // NGUYEN NHAN GOC (Duyen 17/11: hoi "Lắc cỏ 4 lá" / "Lắc cỏ bốn lá tám bi vàng" khong ra SP du bang gia co "TRANG SỨC LẮC CÓ 4 LÁ"): bo loc cu bo MOI tu < 3 ky tu ("cỏ","lá","4","bi") va
 // coi "co","la" la tu dung → chi con "lac" → khong du 2 tu khop → khong tim ra; con "tám" khop nham "TAM HỶ". Nay: doi so chu → so, giu tu ngan/so (khop NGUYEN TU), cong diem cum tu lien tiep (bigram/trigram).
-var _PRICE_NOISE_ = ['khach','hoi','gia','bao','nhieu','tien','san','pham','cho','minh','ban','em','anh','chi','oi','the','nao','duoc','khong','voi','nay','mua','can','van','tra','loi','giup','xin','vui','long','cac','hang','shop'];
+var _PRICE_NOISE_ = ['khach','hoi','gia','bao','nhieu','tien','san','pham','cho','minh','ban','em','anh','chi','oi','the','nao','duoc','khong','voi','nay','mua','can','van','tra','loi','giup','xin','vui','long','cac','hang','shop','vay'];
 function _priceWordHit_(blob, w) { return w.length >= 3 && !/^\d+$/.test(w) ? blob.indexOf(w) !== -1 : (' ' + blob + ' ').indexOf(' ' + w + ' ') !== -1; }
 
 // opts.allowSingle (CHI cac duong HOI GIA chu dong: priceAsk/priceQa/crmAsk withPrices): cho phep cau hoi chi co 1 TU co nghia (>= 3 ky tu, khong phai so) khop ten SP,
@@ -2185,7 +2185,7 @@ function _isSensitiveSettingKey_(key) {
 }
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
-  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k);
+  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
 }
 function _demoToken_() {
   var t = getSetting_('demoToken');
@@ -3400,6 +3400,7 @@ function doGetCore_(e) {
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
+    if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat
     if (action === 'priceSearch') {
       var q = (e && e.parameter && e.parameter.q) ? String(e.parameter.q) : '';
       var cachePS = CacheService.getScriptCache();
@@ -3760,7 +3761,7 @@ function doGetCore_(e) {
     // ── VIET TAT (go tat -> chen noi dung; 2026-10-25): danh sach cho CRM (quan ly) va extension Pancake AI (go tat trong o chat). Chi tra muc CHUNG team + muc CUA MINH. ──
     if (action === 'vietTat') {
       var _vc = _tplCaller_(e.parameter.token, e.parameter.ek, e.parameter.by);
-      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '' };
+      var _vo = { ok: true, snippets: readVietTat_(_vc), canTeam: !!_vc.priv, me: _vc.name || '', saleMap: vietTatSaleMap_() };
       try { var _vs = _vpSummaryFor_(_vc); _vo.proposals = _vs.own; if (_vs.adminPending !== null) _vo.adminPending = _vs.adminPending; } catch (eVs) {}   // app/extension: trạng thái đề xuất CỦA MÌNH + số đề xuất chờ duyệt (admin)
       return jsonOut_(_vo);
     }
@@ -3914,8 +3915,12 @@ function datTyLeChotTheo(mode) {
   Logger.log('Ty le chot theo Sale gan don theo: ' + (mode === 'saleban' ? 'SALE BAN (moi sale ghi tren don)' : 'NGUOI TAO (cot B DT TONG)') + '. Bao cao co the cache vai phut: bam Loc lai / doi them.');
   return mode;
 }
-function _srCloseRateSectionsFromBase_(filters, preRows, forceBy) {   // preRows (tuy chon) = readDTTong_(true) da doc san, de tinh nhieu ky (tuan/thang) ma khong doc lai sheet; forceBy (tuy chon) = 'nguoitao'|'saleban' ep cach gan don, KHONG phu thuoc Settings closeRateBy (Thuong phat doi Sale dung 'nguoitao'; Bao cao A/B khong truyen => theo Settings nhu cu)
+function _srCloseRateSectionsFromBase_(filters, preRows, forceBy, perf) {   // perf (tuy chon) = object, CONG DON ms tung doan: ngayPancake, locDon, bcPancake, ghepTen, bangTyLe. Cac tham so: preRows (tuy chon) = readDTTong_(true) da doc san, de tinh nhieu ky (tuan/thang) ma khong doc lai sheet; forceBy (tuy chon) = 'nguoitao'|'saleban' ep cach gan don, KHONG phu thuoc Settings closeRateBy (Thuong phat doi Sale dung 'nguoitao'; Bao cao A/B khong truyen => theo Settings nhu cu)
+  var tLast = Date.now();
+  function moc(k) { if (!perf) return; var n = Date.now(); perf[k] = (perf[k] || 0) + (n - tLast); tLast = n; }
+  function bang(rowsNorm) { var out = _srCloseRateSections_(rowsNorm, filters); moc('bangTyLe'); return out; }
   var tracked = _pkTrackedDatesByPageAndSale_(_dateStrToVnYmd_(filters.dateFrom), _dateStrToVnYmd_(filters.dateTo));
+  moc('ngayPancake');
   if (!Object.keys(tracked.datesByPage).length) return _srCloseRateSections_([], filters);   // chưa có dữ liệu Pancake → không cần đọc Base
   var by = (forceBy === 'nguoitao' || forceBy === 'saleban') ? forceBy : _closeRateBy_();
   var rows = preRows || readDTTong_(true), inRange = [], i;
@@ -3925,17 +3930,19 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy) {   // preRows
     if (!dateInRange_(parseVNDate_(r.ngayTao), filters.dateFrom, filters.dateTo)) continue;
     inRange.push(r);
   }
+  moc('locDon');
   var norm = [];
   if (by === 'saleban') {
     // Moi sale ghi o "Sale ban" duoc tinh 1 don (don nhieu sale tinh cho tung sale, nhu bang "Theo Sale ban"); don khong co sale -> "(chua gan sale)".
     // Ten POS khac Pancake (vd thuydinh95 / thuydinh1995) duoc gop trong _srCloseRateSections_ (khoa cung 1 nguoi + gop ten mo coi).
     for (i = 0; i < inRange.length; i++) norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: inRange[i].saleBan ? String(inRange[i].saleBan).trim() : '' });
-    return _srCloseRateSections_(norm, filters);
+    return bang(norm);
   }
   // 'nguoitao': don tinh cho dung 1 sale = NGUOI TAO (cot B DT TONG). Nguoi tao khong phai sale (khong co trong Pancake/Danh sach Sale, ke ca ten khac cung nguoi)
   // -> don vao "(chua gan sale)". Kenh van dem moi don. Khoa "cung 1 nguoi" co GOP TEN MO COI (minhquach95 -> minhquach1995) de khong loai nham nguoi tao.
   var pkFn = _salePersonKeyFn_(), byCS = [], known = {};
   try { byCS = buildPancakeReport_(filters.dateFrom, filters.dateTo, 'equal').byCS || []; } catch (e1) {}
+  moc('bcPancake');
   var anchorNames = byCS.filter(function(n) { return (n.tongTT || 0) > 0; }).map(function(n) { return n.name; });
   var creatorNames = inRange.map(function(x) { return x.nguoiTao ? String(x.nguoiTao).trim() : ''; }).filter(Boolean);
   var foldFn = _salePersonKeyWithOrphanFold_(pkFn, anchorNames, creatorNames);
@@ -3945,7 +3952,8 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy) {   // preRows
     var creator = inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : '';
     norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (creator && known[foldFn(creator)]) ? creator : '' });
   }
-  return _srCloseRateSections_(norm, filters);
+  moc('ghepTen');
+  return bang(norm);
 }
 // Bộ lọc Sale của báo cáo áp luôn lên "Tỷ lệ chốt theo Sale" (trước đây biểu đồ này luôn ra TẤT CẢ sale dù đã lọc — Duyên báo 2026-10-12): giữ dòng của
 // đúng những người được chọn; tên trong bộ lọc (Pos/Base, vd 'thuydinh95') gộp về dòng biểu đồ (Pancake, vd 'thuydinh1995') theo CÙNG quy tắc gộp tên mồ côi.
@@ -8999,7 +9007,7 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
-    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
+    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
     _AUDIT_TOKEN_ = String(d0.token || '');
@@ -9155,7 +9163,11 @@ function doPostCore_(e) {
     // Xac thuc tai khoan (Pancake AI doi CS) — kiem tra mat khau PHIA SERVER, khong tra passHash ve client
     if (action === 'verifyLogin')          return verifyLogin_(data.username, data.password);
     if (action === 'ai')                  return callGroqAI_(data);
-    if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
+    if (action === 'aiKeyList')           return aiKeyList_(data);
+    if (action === 'aiKeySave')           return aiKeySave_(data);
+    if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
+    if (action === 'aiKeyTest')           return aiKeyTest_(data);
+    if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
     // ── BROADCAST: danh dau 1 SDT da gui/loi/bo qua trong 1 chien dich ──
@@ -10836,8 +10848,11 @@ function _pkApplyRealDaily_(list, dailyRows) {
   return n;
 }
 function _pkDailyRows_() {
-  var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
-  return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  function load() {
+    var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
+    return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  }
+  return typeof _rptMemo_ === 'function' ? _rptMemo_('rows:pkdaily', load) : load();   // trong 1 lan chay bao cao chi doc 1 lan; ngoai bao cao doc nhu cu
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {
@@ -12296,18 +12311,60 @@ function _productSheetIndexForTab_(ss, tabName) {
   return idx;
 }
 
-// ─── Q&A / FAQ: doc sheet "FAQ" trong CareData, khop tu khoa cau hoi khach -> lay top Q&A ───
-// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI | E=CAU TRA LOI (dong 1 la tieu de)
-function readFaqSheet_(query) {
+// ─── Q&A / FAQ / KICH BAN MAU: doc sheet "FAQ" trong CareData, xep hang cau hoi khach voi tung kich ban -> lay top 3 ───
+// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI (tinh huong khach) | E=CAU TRA LOI (kich ban mau) (dong 1 la tieu de)
+// Duyen 2026-12-10: co ~3000 kich ban mau cho AI hoc van phong. Cach xep hang cu dem "tu co mat" kieu chuoi con (indexOf) nen voi 3000 dong se
+// NHIEU: tu pho bien (vang, khach...) khop gan het, tu hiem moi la tin hieu that. Nay: khop NGUYEN TU (khong phai chuoi con) + trong so IDF
+// (tu cang hiem trong thu vien cang quan trong) + cap tu LIEN TIEP (bigram, vd "bi phai") + tu trong CAU HOI/TINH HUONG nang gap doi tu trong cau tra loi.
+function _faqTokens_(text) {
+  return _psheetNoAccent_(text).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2; });
+}
+// rows: [{sp,q,a}]. Tra ve {top:[{sp,q,a,score}], strong:boolean}. strong = co kich ban khop DU manh de AI bam sat van phong (xem _buildAISystemPrompt_).
+function _faqRank_(rows, query, topN) {
+  topN = topN || 3;
+  var qAll = _faqTokens_(query).filter(function (w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
+  var qWords = [], seenW = {};
+  qAll.forEach(function (w) { if (!seenW[w]) { seenW[w] = 1; qWords.push(w); } });
+  if (!qWords.length || !rows.length) return { top: [], strong: false };
+  var N = rows.length, df = {}, prep = rows.map(function (r) {
+    var qt = _faqTokens_((r.sp || '') + ' ' + (r.q || '')), qs = {};
+    qt.forEach(function (w) { qs[w] = 1; });
+    Object.keys(qs).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+    return { r: r, qt: qt, qs: qs };
+  });
+  var idf = function (w) { return Math.log(1 + N / (1 + (df[w] || 0))); };
+  var cands = [];
+  prep.forEach(function (x) {
+    var as = null, score = 0, hit = 0, qHit = 0, i;
+    for (i = 0; i < qWords.length; i++) {
+      var w = qWords[i];
+      if (x.qs[w]) { score += 2 * idf(w); hit++; qHit++; }
+      else {
+        if (!as) { as = {}; _faqTokens_(x.r.a || '').forEach(function (t) { as[t] = 1; }); }
+        if (as[w]) { score += 0.5 * idf(w); hit++; }
+      }
+    }
+    if (!qHit && hit < 2) return;   // chi 1 tu le khop o PHAN TRA LOI (vd "qua" trong "qua trinh") la nhieu — bo
+    for (i = 0; i + 1 < qAll.length; i++) {   // cap tu lien tiep trong cau khach xuat hien lien tiep o phan cau hoi cua kich ban
+      for (var j = 0; j + 1 < x.qt.length; j++) {
+        if (x.qt[j] === qAll[i] && x.qt[j + 1] === qAll[i + 1]) { score += 1.5 * (idf(qAll[i]) + idf(qAll[i + 1])) / 2; break; }
+      }
+    }
+    cands.push({ sp: x.r.sp, q: x.r.q, a: x.r.a, score: score, hit: hit });
+  });
+  if (!cands.length) return { top: [], strong: false };
+  cands.sort(function (a, b) { return b.score - a.score; });
+  var best = cands[0].score, top = cands.filter(function (c) { return c.score >= best * 0.45; }).slice(0, topN);
+  // "manh" = khop it nhat 2 tu rieng biet (hoac 1 tu neu cau khach chi co 1 tu) va diem top du lon so voi 1 tu hiem don le
+  var strong = cands[0].hit >= Math.min(2, qWords.length) && best >= 2 * Math.log(1 + N / 3);
+  return { top: top, strong: strong };
+}
+function _faqBlock_(query) {
   var ss = getCrmSS_();
   var sh = null;
   var names = ['FAQ', 'Q&A', 'QA', 'FAQs', 'Hỏi đáp', 'Hoi dap', 'HoiDap'];
   for (var n = 0; n < names.length; n++) { sh = ss.getSheetByName(names[n]); if (sh) break; }
-  if (!sh || sh.getLastRow() < 2) return '';
-  var qWords = _psheetNoAccent_(query).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-    .filter(function(w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
-  if (!qWords.length) return '';
-
+  if (!sh || sh.getLastRow() < 2) return { text: '', strong: false };
   var vals = sh.getDataRange().getValues();
   // Tu do cot: tim cot tieu de chua "cau hoi" / "cau tra loi" / "ten sp"
   var header = vals[0].map(function(h){ return _psheetNoAccent_(h); });
@@ -12315,27 +12372,22 @@ function readFaqSheet_(query) {
   var cQ  = findCol('cau hoi', 3);
   var cA  = findCol('tra loi', 4);
   var cSP = findCol('ten sp', 1);
-  var cands = [];
+  var rows = [];
   for (var i = 1; i < vals.length; i++) {
-    var sp   = String(vals[i][cSP] || '').trim();
-    var ques = String(vals[i][cQ] || '').trim();
-    var ans  = String(vals[i][cA] || '').trim();
-    if (!ques || !ans) continue;
-    var hay = _psheetNoAccent_(sp + ' ' + ques + ' ' + ans);
-    var score = 0;
-    for (var w = 0; w < qWords.length; w++) { if (hay.indexOf(qWords[w]) !== -1) score++; }
-    if (score > 0) cands.push({ sp: sp, q: ques, a: ans, score: score });
+    var ques = String(vals[i][cQ] || '').trim(), ans = String(vals[i][cA] || '').trim();
+    if (ques && ans) rows.push({ sp: String(vals[i][cSP] || '').trim(), q: ques, a: ans });
   }
-  if (!cands.length) return '';
-  cands.sort(function(a, b) { return b.score - a.score; });
-  var top = cands.slice(0, 4);
-  var blocks = [];
-  for (var k = 0; k < top.length; k++) {
-    var a = top[k].a; if (a.length > 700) a = a.substring(0, 700) + '...';
-    blocks.push((top[k].sp ? '[' + top[k].sp + '] ' : '') + 'HOI: ' + top[k].q + '\nTRA LOI MAU: ' + a);
-  }
-  return blocks.join('\n\n');
+  var rk = _faqRank_(rows, query, 3);
+  if (!rk.top.length) return { text: '', strong: false };
+  var blocks = rk.top.map(function (t) {
+    var a = t.a; if (a.length > 1400) a = a.substring(0, 1400) + '...';
+    return (t.sp ? '[' + t.sp + '] ' : '') + 'HOI: ' + t.q + '\nTRA LOI MAU: ' + a;
+  });
+  return { text: blocks.join('\n\n'), strong: rk.strong };
 }
+// _faqLastStrong_: co "khop manh" cua lan doc gan nhat (de _buildAISystemPrompt_ van goi readFaqSheet_ nhu cu — cac test/stub cu thay readFaqSheet_ van chay).
+var _faqLastStrong_ = false;
+function readFaqSheet_(query) { var b = _faqBlock_(query); _faqLastStrong_ = !!b.strong; return b.text; }
 
 function readExternalProductSheet_(query) {
   var url = getSetting_('productSheetUrl') || DEFAULT_PRODUCT_SHEET_URL;
@@ -14247,7 +14299,7 @@ function _priceFallbackText_(blocks) {
 }
 // POST action=priceQa { q } — nhan vien hoi gia, tra loi VAN NGAN. Gia luon lay tu bang gia (priceAsk_). Chi goi AI khi TIM THAY san pham (khong
 // ton token / khong co co hoi bia gia khi khong co du lieu). AI loi (het quota/429...) -> tra danh sach gia CHINH XAC thay vi bao loi.
-function priceQa_(q) {
+function priceQa_(q, token) {
   var stock = ''; try { stock = _tkAiAnswer_(String(q || '').slice(0, 200)); } catch (eTk) {}   // hoi con hang -> noi so ton that vao cuoi
   if (stock) q = _tkAiStripIntent_(q);
   var blocksOut = [];
@@ -14257,7 +14309,7 @@ function priceQa_(q) {
   var withStock = function (t) { return stock ? t + '\n\n' + stock : t; };
   var fallback = blocksOut.length ? _priceFallbackText_(blocksOut) : 'Giá theo bảng giá (nghìn đồng — vd 2.310 = 2.310.000đ):\n' + base.text;
   try {
-    var o = JSON.parse(callAI_({ prompt: String(q).replace(/\s+/g, ' ').trim().slice(0, 200), priceQa: true }).getContent());
+    var o = JSON.parse(callAI_({ prompt: String(q).replace(/\s+/g, ' ').trim().slice(0, 200), priceQa: true, token: token }).getContent());
     if (o && o.ok && o.text) return { ok: true, found: true, text: withStock(String(o.text).trim()), provider: o.provider || '', base: base.text, unit: base.unit };
     return { ok: true, found: true, text: withStock(fallback), aiError: String((o && o.error) || 'AI khong tra loi').slice(0, 300), base: base.text, unit: base.unit };
   } catch (e) {
@@ -14273,6 +14325,55 @@ function _crmAskPriceBlock_(q) {
 }
 
 // ─── Prompt he thong: kien thuc san pham CHI nap khi CS bat "Tra cuu san pham" ───
+// ─── AI HOC TU MAU VIET TAT (Duyen 2026-12-10: "minh co mau viet tat san roi sao khong hoc o day") ───
+// Nguon = readVietTat_ (sheet VietTat + mau tin DA DUYET) CHI muc CHUNG cua team (khong doc muc rieng cua ai). Xep hang bang chinh _faqRank_ (IDF + bigram):
+// phan "cau hoi" = viet tat + tu khoa, phan "tra loi" = noi dung mau (nhieu lua chon noi dung -> noi lai). Top 2 mau, moi mau toi da 1.400 ky tu.
+function _vtAiRows_(items) {
+  var rows = [];
+  (items || []).forEach(function (o) {
+    if (!o || o.scope === 'me' || !o.options || !o.options.length) return;
+    var a = o.options.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).join('\n---\n');
+    if (!a) return;
+    rows.push({ sp: o.nhom || '', q: [o.abbr, o.keyword].filter(Boolean).join(' '), a: a });
+  });
+  return rows;
+}
+var _vtLastStrong_ = false;
+function _vtAiBlock_(query, existingText) {
+  _vtLastStrong_ = false;
+  var rk = _faqRank_(_vtAiRows_(readVietTat_({ name: '' })), query, 3), have = String(existingText || ''), out = [];
+  rk.top.forEach(function (t) {
+    if (out.length >= 2) return;
+    if (have && have.indexOf(String(t.a).substring(0, 80)) >= 0) return;   // da co trong khoi "mau tu van da duyet" -> khong lap lai
+    var a = t.a; if (a.length > 1400) a = a.substring(0, 1400) + '...';
+    out.push((t.sp ? '[' + t.sp + '] ' : '') + 'TU KHOA: ' + t.q + '\nNOI DUNG MAU: ' + a);
+  });
+  if (!out.length) return '';
+  _vtLastStrong_ = !!rk.strong;
+  return out.join('\n\n');
+}
+// Huong dan van phong tu van chuan (Duyen 2026-12-10). Cai duoc o Settings khoa aiStyleGuide (de trong = dung mac dinh nay) — khong cung trong code de ban CRM cho team khac van doi duoc.
+var _AI_STYLE_GUIDE_DEFAULT_ = 'PHONG CACH TU VAN CHUAN CUA TEAM (hoc theo cac MAU o tren): giu dung cach xung ho va giong dieu cua mau (am ap, chan thanh, nhu nguoi lam nghe lau nam). ' +
+  'Tra loi DU Y theo thu tu: (1) tran an / dong cam voi ban khoan cua khach; (2) giai thich nguyen nhan ngan gon, de hieu; (3) neu giai phap / chinh sach ho tro (bao hanh, lam moi...) CHI khi co trong MAU hoac du lieu; ' +
+  '(4) khang dinh uy tin va moi khach tiep tuc trao doi. Chia 2-4 doan ngan, toi da khoang 220 tu, khong danh so, khong gach dau dong; KHONG bia chinh sach, gia hay thoi gian ngoai MAU va du lieu.';
+function _aiStyleGuide_() { var g = ''; try { g = String(getSetting_('aiStyleGuide') || '').trim(); } catch (e) {} return g || _AI_STYLE_GUIDE_DEFAULT_; }
+// Cau hoi gia chu dong cua KHACH: co \"gia\"/\"bang gia\"/\"don gia\"/\"bao nhieu\"/\"nhieu tien\" (so sanh khong dau).
+function _priceIntentText_(t) {
+  var n = _stripVN_(String(t == null ? '' : t)).toLowerCase();
+  return /\bgia\b|bang gia|don gia|bao nhieu|nhieu tien|may tien/.test(n);
+}
+// Tin nhan CUOI cua khach trong prompt do extension dung: Zalo \"[TN khach] ...\" (nhieu tin cach nhau \"\\n---\\n\") hoac Pancake dong \"Khach: ...\" (lay dong cuoi). Khong thay -> ''.
+function _lastCustomerText_(prompt) {
+  var p = String(prompt == null ? '' : prompt), m, t = '';
+  m = /\[TN kh[áa]ch\]\s*([\s\S]*?)(?:\n\[Giọng văn\]|$)/.exec(p);
+  if (m) { var parts = m[1].split(/\n---\n/); t = parts[parts.length - 1]; }
+  else {
+    var re = /^\s*Kh[áa]ch\s*:\s*(.+)$/gm, x;
+    while ((x = re.exec(p))) t = x[1];
+  }
+  t = String(t || '').trim();
+  var lines = t.split('\n'); return lines[lines.length - 1].trim();
+}
 function _buildAISystemPrompt_(userMsg, withProducts) {
   var ctx = readAIContext_();
   var trunc_ = function(str, n) { return str && str.length > n ? str.substring(0, n) + '...' : str; };
@@ -14297,11 +14398,15 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
     if (driveKnow) parts.push('\n\nKIEN THUC TU THU MUC DRIVE (PDF/Doc/Sheet cua team, khop tu khoa cau hoi — uu tien dung cho cau hoi ve tai lieu/kien thuc san pham chi tiet):\n' + driveKnow);
   }
   // Q&A tu sheet FAQ (khop tu khoa cau hoi khach) — de AI hoc cach xu ly cau hoi kho theo team
-  var faq = readFaqSheet_(userMsg);
+  _faqLastStrong_ = false;
+  var faq = readFaqSheet_(userMsg), scriptStrong = !!faq && _faqLastStrong_;
   if (faq) parts.push('\n\nCAC CAU HOI KHO & CACH TRA LOI MAU CUA TEAM (uu tien bam sat cach xu ly / giong dieu nay khi tra loi cau tuong tu; dieu chinh cho hop ngu canh khach, KHONG copy nguyen van neu khong khop hoan toan):\n' + faq);
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
   var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
+  // Mau VIET TAT (tra loi nhanh) cua team: AI hoc cach viet tu day (xep hang theo tu khoa + noi dung mau). Loi doc KHONG lam hong AI.
+  var vtBlock = ''; _vtLastStrong_ = false; try { vtBlock = _vtAiBlock_(userMsg, tplBlock + '\n' + faq); } catch (eVt) { vtBlock = ''; }
+  if (vtBlock) { parts.push('\n\nMAU TRA LOI NHANH (VIET TAT) CUA TEAM (khop tinh huong trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach; bien dang {ten}/{ngay} thay bang thong tin that neu biet, khong thi bo; KHONG bia gia/chinh sach ngoai mau va bang gia):\n' + vtBlock); scriptStrong = scriptStrong || _vtLastStrong_; }
   // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
   var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
   if (plibBlock) parts.push('\n\nTHONG TIN TU VAN SAN PHAM (team tu soan trong Thu vien san pham, khop san pham trong yeu cau — uu tien dung khi noi ve y nghia / diem noi bat / cach tu van / bao quan; KHONG bia them; gia chi lay theo BANG GIA; van tuan thu danh sach tu cam):\n' + plibBlock);
@@ -14310,6 +14415,14 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   if (ctkm) parts.push('\n\nCHUONG TRINH KHUYEN MAI (CTKM) DANG AP DUNG (chi dung khi khach hoi ve khuyen mai/giam gia, KHONG tu bia them neu khong co trong danh sach nay):\n' + ctkm);
   // ── BANG GIA: cac bien the (chat lieu/size/gia) cua san pham duoc nhac toi ──
   var priceInfo = _priceVariantsForPrompt_(userMsg);
+  // Tin cuoi cua khach NGAN + co y hoi gia (vd \"gia dieu\", \"dieu bao nhieu\") ma chi con 1 tu co nghia -> cho phep khop 1 tu (chi tren TIN CUOI cua khach,
+  // khong tren ca prompt dai) de khong bo sot. Tu chung nhieu SP van tra rong; tin 1 tu khong hoi gia (\"vang\", \"ok\") van khong keo bang gia.
+  if (!priceInfo) {
+    try {
+      var lastC = _lastCustomerText_(userMsg);
+      if (lastC && lastC.length <= 80 && _priceIntentText_(lastC)) priceInfo = _priceVariantsForPrompt_(lastC, { allowSingle: true });
+    } catch (eP1) {}
+  }
   var hasMultiVariant = false;
   if (priceInfo) {
     hasMultiVariant = priceInfo.split('\n').filter(function (l) { return l.indexOf('- Chất liệu:') === 0; }).length > 1;
@@ -14322,6 +14435,9 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   }
   if (hasMultiVariant) {
     parts.push('\n\nYEU CAU: Tra loi bang tieng Viet, than thien. Vi co NHIEU lua chon chat lieu/size, hay liet ke DU cac lua chon (moi lua chon 1 dong ngan: chat lieu - size - gia), sau do hoi khach chon loai nao. Khong dai dong ngoai phan bao gia.');
+  } else if (scriptStrong) {
+    // Co kich ban mau khop manh: bam sat van phong + cau truc tu van day du (Duyen 2026-12-10), cho dai hon 150 tu. Noi dung chinh sach/gia CHI lay tu mau + du lieu.
+    parts.push('\n\n' + _aiStyleGuide_() + '\nChi dua ra DUY NHAT 1 cau tra loi hoan chinh. Khong danh so, khong giai thich them ngoai cau tra loi.');
   } else {
     parts.push('\n\nYEU CAU: Chi dua ra DUY NHAT 1 cau tra loi ngan gon (toi da 150 tu). Khong danh so, khong giai thich them.');
   }
@@ -14369,10 +14485,68 @@ function _aiProviders_(opts) {
     var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url, free: !!c.free,
       model: String(getSetting_('aiModel_' + c.id) || c.model),
       key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
+    // Key RIENG cua nguoi dang goi (Duyen 2026-12-10): co thi dung key ca nhan truoc, khong co moi dung key chung cua team.
+    if (opts.username) { var uk = getSetting_(_aiUserKeyName_(opts.username, c.id)); if (uk) { pv.key = uk; pv.personal = true; } }
     pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
     out.push(pv);
   });
   return out;
+}
+
+// ─── KEY AI RIENG TUNG NGUOI (Duyen 2026-12-09/10: "cai vao ma chung cua team HOAC tung ban tu cai") ───
+// Luu o Settings khoa apiUser_<username>_<idNha> (bat dau "api" nen tu dong bi an khoi getSetting/audit; _isSensitiveWriteKey_ chan ghi qua setSetting chung).
+// Chi 4 action rieng, deu CAN token dang nhap: aiKeyList (chi tra da che + co/khong), aiKeySave, aiKeyDelete, aiKeyTest. Key ca nhan KHONG BAO GIO tra nguyen ve client.
+// callAI_: neu request co token hop le va nguoi do co key ca nhan cua nha nao thi dung key do TRUOC key chung; nha nao khong co key ca nhan -> key chung nhu cu.
+function _aiUserKeyName_(username, providerId) {
+  var u = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  return 'apiUser_' + u + '_' + String(providerId || '');
+}
+function _aiKeyUser_(data) {
+  var u = data && data.token ? _sessUser_(data.token) : null;
+  return u && u.username ? u : null;
+}
+function _aiProviderById_(id) {
+  var cat = _aiProviderCatalog_();
+  for (var i = 0; i < cat.length; i++) if (cat[i].id === String(id || '')) return cat[i];
+  return null;
+}
+function aiKeyList_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var list = _aiProviderCatalog_().map(function (c) {
+    var mine = getSetting_(_aiUserKeyName_(u.username, c.id)), team = getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null);
+    return { id: c.id, name: c.name, free: !!c.free, keyUrl: c.keyUrl, model: String(getSetting_('aiModel_' + c.id) || c.model),
+      personal: !!mine, personalMasked: mine ? _maskKey_(mine) : '', team: !!team };
+  });
+  return jsonOut_({ ok: true, providers: list });
+}
+function aiKeySave_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var key = String(data.key == null ? '' : data.key).trim();
+  if (key.length < 10 || key.length > 400 || /\s/.test(key)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), key);
+  return jsonOut_({ ok: true, provider: c.id, masked: _maskKey_(key) });
+}
+function aiKeyDelete_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), '');
+  return jsonOut_({ ok: true, provider: c.id });
+}
+// Thu 1 nha bang key ca nhan (hoac key vua go, chua luu: data.key). Chi bao OK/loi + ma HTTP, khong tra key.
+function aiKeyTest_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var pv = null, list = _aiProviders_({ username: u.username });
+  for (var i = 0; i < list.length; i++) if (list[i].id === c.id) pv = list[i];
+  if (!pv) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var typed = String(data.key == null ? '' : data.key).trim();
+  if (typed) { if (typed.length < 10 || typed.length > 400 || /\s/.test(typed)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' }); pv.key = typed; pv.personal = true; }
+  if (!pv.key) return jsonOut_({ error: 'Chua co key de thu.' });
+  var r = pv.fn(pv, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
+  if (r.ok) return jsonOut_({ ok: true, provider: c.id, personal: !!pv.personal });
+  var m = String(r.error || '').match(/\b[1-5]\d\d\b/);
+  return jsonOut_({ ok: false, provider: c.id, personal: !!pv.personal, error: 'Key khong dung duoc (' + (m ? 'ma ' + m[0] : 'loi ket noi') + ').' });
 }
 
 // ─── Goi Claude (Anthropic Messages API) ───
@@ -14467,7 +14641,8 @@ function callAI_(data) {
   // Doi sang model con duoc ho tro: openai/gpt-oss-120b (Groq, model san xuat hien
   // tai) va gemini-flash-latest (alias Google tu dong tro ve ban Flash on dinh moi
   // nhat, tranh phai sua code moi khi Google lai ngung ho tro 1 phien ban cu the).
-  var providers = _aiProviders_();
+  var _kUser = _aiKeyUser_(data);   // co token hop le -> uu tien key AI rieng cua nguoi do
+  var providers = _aiProviders_(_kUser ? { username: _kUser.username } : {});
 
   var errors = [], missing = [], anyKey = false;
   for (var i = 0; i < providers.length; i++) {
@@ -14494,7 +14669,7 @@ function callAI_(data) {
     // Kem theo dau key dang dung (da che) de phan biet ngay 2 truong hop rat de nham:
     // key SAI vs key DUNG nhung het quota/het han — truoc day chi thay "401" nen kho doan.
     var _m = String(r.error || '').match(/\b[1-5]\d\d\b/);   // chi lay ma loi HTTP (401/402/429...) — khong tra ve noi dung dai
-    errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
+    errors.push(pv.name + (pv.personal ? ' (key ca nhan)' : '') + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
     return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (mien phi: Gemini/Groq/Cerebras/Mistral/NVIDIA/SambaNova/OpenRouter; tra phi: OpenAI/Grok/Claude/DeepSeek) roi bam Luu. Thieu: ' + missing.join(', ') });
@@ -16482,6 +16657,32 @@ function deleteMessageTemplate_(id, caller) {
 // Upload 1 anh cho mau tin nhan (base64 -> Drive folder rieng, public link). Toi da 4 anh/mau.
 // caller khong can priv: nhân vien cung upload duoc (anh se duyet cung mau).
 var MSG_TPL_IMG_FOLDER_NAME_ = 'CRM_MauTinAnh';
+// Tra byte 1 tep dinh kem cua mau tin cho extension dan vao o chat Pancake (extension khong co quyen tai drive.google.com truc tiep — giong comboImage_).
+// CHI phuc vu tep co ID nam trong cot extra cua 1 mau (khong bi tu choi) => khong the dung GAS lam proxy Drive tuy y. Toi da ~9 MB.
+var TPL_FILE_FETCH_MAX_ = 9 * 1024 * 1024;
+function templateFile_(id) {
+  id = String(id || '').trim();
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) return { ok: false, error: 'ID tep khong hop le' };
+  var vals;
+  try { vals = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues(); } catch (e) { return { ok: false, error: 'Khong doc duoc sheet mau tin: ' + String(e && e.message || e) }; }
+  var xi = MSG_TPL_HEADERS.indexOf('extra'), si = MSG_TPL_HEADERS.indexOf('status'), allowed = false;
+  var idOf = function (u) { var m = /[?&]id=([A-Za-z0-9_-]+)$/.exec(String(u || '')); return m ? m[1] : ''; };
+  for (var i = 1; i < vals.length && !allowed; i++) {
+    if (String(vals[i][si] || '') === 'rejected') continue;
+    _tplParseExtra_(vals[i][xi]).blocks.forEach(function (b) {
+      ((b && b.i) || []).forEach(function (u) { if (idOf(u) === id) allowed = true; });
+      ((b && b.f) || []).forEach(function (f) { if (f && idOf(f.u) === id) allowed = true; });
+    });
+  }
+  if (!allowed) return { ok: false, error: 'Tep nay khong thuoc mau tin nao', code: 'FORBIDDEN' };
+  try {
+    var file = DriveApp.getFileById(id);
+    if (file.getSize() > TPL_FILE_FETCH_MAX_) return { ok: false, error: 'Tep qua lon (toi da ~9 MB)' };
+    var blob = file.getBlob();
+    return { ok: true, id: id, base64: Utilities.base64Encode(blob.getBytes()), mimeType: blob.getContentType() || 'application/octet-stream', name: file.getName() };
+  } catch (e) { return { ok: false, error: 'Khong doc duoc tep: ' + String(e && e.message || e) }; }
+}
+
 // Upload tep dinh kem cua mau tin (anh, audio, PDF...). Ten ham giu nguyen cho tuong thich ('uploadTemplateImage'); 2026-12-05 mo rong dinh dang
 // cho cua so tao mau nhu Pancake (anh theo khoi, file, audio .aac). Tra url Drive 'uc?export=view|download&id=' (chi nhan lai dung dang nay o _tplSanitizeExtra_).
 var TPL_UPLOAD_MIME_RE_ = /^(image\/(jpeg|png|webp|gif)|audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
@@ -16592,6 +16793,27 @@ function _vtRowToObj_(r) {
   var up = r[7] instanceof Date ? r[7].getTime() : (Number(r[7]) || 0);
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
            scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
+}
+// ── MA SALE 1-6 CUA "MAU TRA LOI NHANH" (2026-12-09): ky tu tat = [so sale][MA HOA][chu thuong] vd 1TCchung5. Admin gan so -> ten sale, luu Settings key 'vtSaleMap' (JSON {"1":"Nga",...}).
+// Chua gan / hong / rong -> mac dinh 6 ten cu. Tra trong action 'vietTat' (field saleMap) cho app Viet Tat + extension Pancake AI. Ghi key nay = CHI ADMIN (xem danh sach key o doPost).
+var VT_SALE_DEFAULT_ = { '1': 'Ng\u00e0', '2': 'Th\u1ee7y', '3': 'Ph\u01b0\u01a1ng Anh', '4': 'Th\u01b0\u01a1ng', '5': 'Nguy\u1ec7t', '6': 'Ng\u1ecdc' };
+function vietTatSaleMap_() {
+  var raw = null; try { raw = getSetting_('vtSaleMap'); } catch (e) { raw = null; }
+  var m = raw;
+  if (typeof raw === 'string') { try { m = JSON.parse(raw); } catch (e2) { m = null; } }
+  var out = {}, n = 0;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    Object.keys(m).forEach(function (k) {
+      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40);
+      if (/^[0-9]{1,2}$/.test(key) && name && n < 30) {   // "01" va "1" cung la sale 1 (ky tu tat chi co so); khoa chuan "1" luon thang "01" de ket qua khong phu thuoc thu tu khoa
+        var norm = String(parseInt(key, 10));
+        if (key !== norm && out[norm] !== undefined) return;
+        if (out[norm] === undefined) n++;
+        out[norm] = name;
+      }
+    });
+  }
+  return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
@@ -25840,9 +26062,9 @@ function _tbPickClose_(rows, memberOf, active) {
   if (el.length) winners = el.filter(function (x) { return x.closeRate === el[0].closeRate && x.closed === el[0].closed; });   // dong hang (cung ty le + cung so don) cung nhan
   return { avgHeld: Math.round(avg * 10) / 10, rows: list, winners: winners };
 }
-function _tbCloseFor_(dtRows, from, to, memberOf, active) {
+function _tbCloseFor_(dtRows, from, to, memberOf, active, perf) {
   try {
-    var sec = _srCloseRateSectionsFromBase_({ dateFrom: from, dateTo: to }, dtRows, 'nguoitao');   // ep dem don Base theo NGUOI TAO (Duyen 2026-10-31), bat ke Settings closeRateBy cua bao cao A/B
+    var sec = _srCloseRateSectionsFromBase_({ dateFrom: from, dateTo: to }, dtRows, 'nguoitao', perf);   // ep dem don Base theo NGUOI TAO (Duyen 2026-10-31), bat ke Settings closeRateBy cua bao cao A/B
     var pick = _tbPickClose_(sec && sec.saleCloseRate, memberOf, active);
     pick.noData = !(sec && sec.saleCloseRate && sec.saleCloseRate.length);
     return pick;
@@ -25887,14 +26109,16 @@ function _tbComputeRewards_(month, cfg) {
   if (elig2.length) { var best = Math.round(monthRev[elig2[0]]); elig2.forEach(function (n) { if (Math.round(monthRev[n]) === best) out.topRevenue.winners.push({ name: n, revenue: best, amount: Math.round((cfg.topRevenue.base === 'team' ? totalRev : monthRev[n]) * cfg.topRevenue.pct / 100) }); }); }
   out.allowances = Object.keys(monthRev).filter(function (n) { return grpOf[n] === 'online' && monthRev[n] >= cfg.onlineAllowance.minRevenue; }).map(function (n) { return { name: n, revenue: Math.round(monthRev[n]), amount: cfg.onlineAllowance.amount, partial: mPartial }; });
   _pf.thuongNgayThang = Date.now() - _pf.t0;
-  var pm = _tbCloseFor_(dtRows, from, to, team.memberOf), activeNames = pm.rows.map(function (x) { return x.name; }); _pf.tyLeChotThang = Date.now() - _pf.t0;   // sale co tuong tac trong thang = tap tinh TB tuong tac (tuan + thang)
+  _pf.chiTietTyLeChot = {}; _pf.tungTuan = [];   // do con (ms cong don ca thang + cac tuan) de lan do sau biet con cham o dau
+  var pm = _tbCloseFor_(dtRows, from, to, team.memberOf, undefined, _pf.chiTietTyLeChot), activeNames = pm.rows.map(function (x) { return x.name; }); _pf.tyLeChotThang = Date.now() - _pf.t0;   // sale co tuong tac trong thang = tap tinh TB tuong tac (tuan + thang)
   // Tuan: Thu 2 -> Chu nhat; tinh vao thang chua ngay Chu nhat. Tuan chua ket thuc / chua bat dau xu ly theo "to".
   var mon = from; while (_tbDow_(mon) !== 0) mon = _tbYmdAdd_(mon, -1);
   for (; mon <= mEnd; mon = _tbYmdAdd_(mon, 7)) {
     var sun = _tbYmdAdd_(mon, 6);
     if (sun < from || sun > mEnd) continue;           // chi tuan ket thuc (Chu nhat) trong thang
     if (mon > today) continue;
-    var eff = sun < today ? sun : today, pk = _tbCloseFor_(dtRows, mon, eff, team.memberOf, activeNames);
+    var eff = sun < today ? sun : today, tw = Date.now(), pk = _tbCloseFor_(dtRows, mon, eff, team.memberOf, activeNames, _pf.chiTietTyLeChot);
+    _pf.tungTuan.push(Date.now() - tw);
     out.weekly.push({ from: mon, to: sun, effTo: eff, partial: sun > today, label: _tbFmtDm_(mon) + ' – ' + _tbFmtDm_(sun), avgHeld: pk.avgHeld, rows: pk.rows, winners: pk.winners, noData: !!pk.noData });
   }
   _pf.tyLeChotTuan = Date.now() - _pf.t0; _pf.soTuan = out.weekly.length;

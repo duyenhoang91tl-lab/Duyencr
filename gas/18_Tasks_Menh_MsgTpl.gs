@@ -1132,6 +1132,32 @@ function deleteMessageTemplate_(id, caller) {
 // Upload 1 anh cho mau tin nhan (base64 -> Drive folder rieng, public link). Toi da 4 anh/mau.
 // caller khong can priv: nhân vien cung upload duoc (anh se duyet cung mau).
 var MSG_TPL_IMG_FOLDER_NAME_ = 'CRM_MauTinAnh';
+// Tra byte 1 tep dinh kem cua mau tin cho extension dan vao o chat Pancake (extension khong co quyen tai drive.google.com truc tiep — giong comboImage_).
+// CHI phuc vu tep co ID nam trong cot extra cua 1 mau (khong bi tu choi) => khong the dung GAS lam proxy Drive tuy y. Toi da ~9 MB.
+var TPL_FILE_FETCH_MAX_ = 9 * 1024 * 1024;
+function templateFile_(id) {
+  id = String(id || '').trim();
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) return { ok: false, error: 'ID tep khong hop le' };
+  var vals;
+  try { vals = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues(); } catch (e) { return { ok: false, error: 'Khong doc duoc sheet mau tin: ' + String(e && e.message || e) }; }
+  var xi = MSG_TPL_HEADERS.indexOf('extra'), si = MSG_TPL_HEADERS.indexOf('status'), allowed = false;
+  var idOf = function (u) { var m = /[?&]id=([A-Za-z0-9_-]+)$/.exec(String(u || '')); return m ? m[1] : ''; };
+  for (var i = 1; i < vals.length && !allowed; i++) {
+    if (String(vals[i][si] || '') === 'rejected') continue;
+    _tplParseExtra_(vals[i][xi]).blocks.forEach(function (b) {
+      ((b && b.i) || []).forEach(function (u) { if (idOf(u) === id) allowed = true; });
+      ((b && b.f) || []).forEach(function (f) { if (f && idOf(f.u) === id) allowed = true; });
+    });
+  }
+  if (!allowed) return { ok: false, error: 'Tep nay khong thuoc mau tin nao', code: 'FORBIDDEN' };
+  try {
+    var file = DriveApp.getFileById(id);
+    if (file.getSize() > TPL_FILE_FETCH_MAX_) return { ok: false, error: 'Tep qua lon (toi da ~9 MB)' };
+    var blob = file.getBlob();
+    return { ok: true, id: id, base64: Utilities.base64Encode(blob.getBytes()), mimeType: blob.getContentType() || 'application/octet-stream', name: file.getName() };
+  } catch (e) { return { ok: false, error: 'Khong doc duoc tep: ' + String(e && e.message || e) }; }
+}
+
 // Upload tep dinh kem cua mau tin (anh, audio, PDF...). Ten ham giu nguyen cho tuong thich ('uploadTemplateImage'); 2026-12-05 mo rong dinh dang
 // cho cua so tao mau nhu Pancake (anh theo khoi, file, audio .aac). Tra url Drive 'uc?export=view|download&id=' (chi nhan lai dung dang nay o _tplSanitizeExtra_).
 var TPL_UPLOAD_MIME_RE_ = /^(image\/(jpeg|png|webp|gif)|audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
@@ -1242,6 +1268,27 @@ function _vtRowToObj_(r) {
   var up = r[7] instanceof Date ? r[7].getTime() : (Number(r[7]) || 0);
   return { id: String(r[0] || ''), nhom: _vtNhom_(r[1]), abbr: String(r[2] || '').trim(), keyword: String(r[3] || '').trim(), options: opts, images: _vtImgsFromCell_(r[8]), audios: _vtAudsFromCell_(r[9]),
            scope: owner ? 'me' : 'team', owner: owner, createdBy: String(r[6] || ''), updatedAt: up, baseId: owner ? String(r[10] || '').trim() : '' };
+}
+// ── MA SALE 1-6 CUA "MAU TRA LOI NHANH" (2026-12-09): ky tu tat = [so sale][MA HOA][chu thuong] vd 1TCchung5. Admin gan so -> ten sale, luu Settings key 'vtSaleMap' (JSON {"1":"Nga",...}).
+// Chua gan / hong / rong -> mac dinh 6 ten cu. Tra trong action 'vietTat' (field saleMap) cho app Viet Tat + extension Pancake AI. Ghi key nay = CHI ADMIN (xem danh sach key o doPost).
+var VT_SALE_DEFAULT_ = { '1': 'Ng\u00e0', '2': 'Th\u1ee7y', '3': 'Ph\u01b0\u01a1ng Anh', '4': 'Th\u01b0\u01a1ng', '5': 'Nguy\u1ec7t', '6': 'Ng\u1ecdc' };
+function vietTatSaleMap_() {
+  var raw = null; try { raw = getSetting_('vtSaleMap'); } catch (e) { raw = null; }
+  var m = raw;
+  if (typeof raw === 'string') { try { m = JSON.parse(raw); } catch (e2) { m = null; } }
+  var out = {}, n = 0;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    Object.keys(m).forEach(function (k) {
+      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40);
+      if (/^[0-9]{1,2}$/.test(key) && name && n < 30) {   // "01" va "1" cung la sale 1 (ky tu tat chi co so); khoa chuan "1" luon thang "01" de ket qua khong phu thuoc thu tu khoa
+        var norm = String(parseInt(key, 10));
+        if (key !== norm && out[norm] !== undefined) return;
+        if (out[norm] === undefined) n++;
+        out[norm] = name;
+      }
+    });
+  }
+  return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;

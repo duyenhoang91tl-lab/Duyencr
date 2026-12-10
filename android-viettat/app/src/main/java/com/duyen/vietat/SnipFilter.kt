@@ -63,4 +63,11 @@ object SnipFilter {
     }
 
     fun filter(rows: List<Row>, qr: Query): List<Row> = rows.filter { matches(it, qr) }
+
+    /** Số mẫu hiện mỗi "trang" của bảng chọn (40 mẫu đầu, bấm "Xem thêm" ra thêm 40). */
+    const val PAGE = 40
+    /** Số mẫu đang hiện khi có [total] mẫu khớp và đã mở [pages] trang (pages<1 coi như 1). */
+    fun shown(total: Int, pages: Int): Int = minOf(maxOf(total, 0), PAGE * maxOf(pages, 1))
+    /** Số mẫu còn lại chưa hiện (>0 thì hiện nút "Xem thêm"). */
+    fun remaining(total: Int, pages: Int): Int = maxOf(total, 0) - shown(total, pages)
 }

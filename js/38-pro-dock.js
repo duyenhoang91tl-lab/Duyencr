@@ -59,7 +59,7 @@ async function proAskRequest_(gsUrl, prompt, fetchFn, timeoutMs){
   if (!gsUrl) return { ok:false, error:'Chưa kết nối Google Sheets (chưa có link GAS).' };
   var ac = (typeof AbortController!=='undefined') ? new AbortController() : null, timer = ac ? setTimeout(function(){ ac.abort(); }, timeoutMs||60000) : null;
   try {
-    var r = await fetchFn(gsUrl, { method:'POST', body: JSON.stringify({ action:'ai', crmAsk:true, prompt:prompt }), redirect:'follow', signal: ac ? ac.signal : undefined });
+    var r = await fetchFn(gsUrl, { method:'POST', body: JSON.stringify({ action:'ai', crmAsk:true, prompt:prompt, token:proTok_() }), redirect:'follow', signal: ac ? ac.signal : undefined });
     var d = await r.json();
     if (d && d.ok && d.text) return { ok:true, text:String(d.text), provider:d.provider||'' };
     var err = (d && (d.error||d.message)) || 'AI không trả lời';
@@ -478,7 +478,7 @@ function proDockEnsure_(){
   try { proDockDragInit_(dock); } catch(e){ console.warn('[ui-pro] drag', e); }
   dock.querySelector('#pro-dock-ai').onclick = function(){ if (dock._proMovedAt && Date.now()-dock._proMovedAt < 350) return; proAiToggle_(); };   // vừa kéo xong thì không mở panel
   var p = document.createElement('div'); p.id = 'pro-ai';
-  p.innerHTML = '<div class="pro-ai-h"><b style="display:inline-flex;align-items:center;gap:6px">' + proCatIcon_(24) + ' Trợ lý AI</b><span class="pro-sp"></span><button type="button" data-ai="close" aria-label="Đóng">×</button></div>'
+  p.innerHTML = '<div class="pro-ai-h"><b style="display:inline-flex;align-items:center;gap:6px">' + proCatIcon_(24) + ' Trợ lý AI</b><span class="pro-sp"></span><button type="button" data-ai="keys" title="Key AI của tôi (miễn phí)" aria-label="Key AI của tôi" style="font-size:16px">🔑</button><button type="button" data-ai="close" aria-label="Đóng">×</button></div>'
     + '<div class="pro-ai-modes"><button type="button" data-mode="customer">👤 Khách đang mở</button><button type="button" data-mode="sales">📊 Doanh số</button><button type="button" data-mode="price">💰 Giá sản phẩm</button><button type="button" data-mode="stock">📦 Tồn kho</button><button type="button" data-mode="leads">🧊 Khách cần chăm</button></div>'
     + '<div class="pro-ai-range" id="pro-ai-range" style="display:none"></div>'
     + '<div class="pro-ai-note">'+proEsc_(proAiNote_())+'</div>'
@@ -488,6 +488,7 @@ function proDockEnsure_(){
   document.body.appendChild(p);
   p.onclick = function(e){ var t = e.target; if (!t.closest) return;
     if (t.closest('[data-ai="close"]')) { proAiToggle_(false); return; }
+    if (t.closest('[data-ai="keys"]')) { proKeysOpen_(); return; }
     var m = t.closest('[data-mode]'); if (m){ proAiMode_(m.getAttribute('data-mode')); return; }
     var cu = t.closest('[data-pro-cust]'); if (cu){ proOpenCustomer_(cu.getAttribute('data-pro-cust')); return; }   // R8d: bấm tên khách trong bảng → mở hồ sơ
     var pc = t.closest('[data-pc]'); if (pc){ var pa = pc.getAttribute('data-pc').split(':'); proPriceChip_(+pa[0], +pa[1]); return; }
@@ -809,5 +810,72 @@ async function proAiSend_(){
   var init = function(){ try { proTabsLoad_(); proDockEnsure_(); proTabsRender_(); } catch(e){ console.warn('[ui-pro]',e); } };
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+// ── 🔑 KEY AI CỦA TÔI (Duyên 2026-12-10, AI key free B2b): mỗi người tự dán key miễn phí của mình; ưu tiên key cá nhân → key chung của team. Backend: aiKeyList/aiKeySave/aiKeyDelete/aiKeyTest (cần token).
+function proTok_(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
+async function proKeyCall_(gsUrl, action, body, fetchFn){
+  if (!gsUrl) return { ok:false, error:'Chưa kết nối Google Sheets (chưa có link GAS).' };
+  try {
+    var r = await fetchFn(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify(Object.assign({ action:action, token:proTok_() }, body||{})) });
+    var d = await r.json();
+    if (d && d.code === 'AUTH') return { ok:false, error:'Phiên đăng nhập hết hạn — đăng nhập lại rồi thử lại.' };
+    if (d && /unknown action/i.test(String(d.error||''))) return { ok:false, error:'Backend GAS chưa lên bản có Key AI cá nhân — chờ deploy xong (tab Actions) rồi thử lại.' };
+    return d || { ok:false, error:'Không có phản hồi.' };
+  } catch(e){ return { ok:false, error:String(e && e.message || e) }; }
+}
+// Sắp xếp: nhà FREE trước; trong cùng nhóm: nhà đã có key (của tôi → của team) lên trước. Trả thêm nhãn trạng thái.
+function proKeyRows_(providers){
+  var rank = function(p){ return (p.free ? 0 : 10) + (p.personal ? 0 : (p.team ? 1 : 2)); };
+  return (providers||[]).slice().sort(function(a,b){ return rank(a)-rank(b); }).map(function(p){
+    var st = p.personal ? 'Đang dùng key của bạn ' + (p.personalMasked||'') : p.team ? 'Đang dùng key chung của team' : 'Chưa có key';
+    return Object.assign({}, p, { status: st, tone: p.personal ? 'mine' : p.team ? 'team' : 'none' });
+  });
+}
+function proKeysHtml_(providers){
+  var rows = proKeyRows_(providers);
+  var tone = { mine:'#047857', team:'#2563eb', none:'#94a3b8' };
+  return '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Dán key AI <b>miễn phí</b> của riêng bạn để dùng không giới hạn theo gói của nhà đó. Chưa có key riêng thì hệ thống dùng key chung của team. <b>Đừng chia sẻ key cho người khác</b>; key chỉ hiện 4 ký tự cuối.</div>' +
+    rows.map(function(p){
+      var id = proEsc_(p.id);
+      return '<div class="pro-key-row" data-prov="'+id+'" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>'+proEsc_(p.name)+'</b>' +
+        (p.free ? '<span style="font-size:10.5px;background:#dcfce7;color:#166534;border-radius:4px;padding:1px 6px">FREE</span>' : '<span style="font-size:10.5px;background:#fee2e2;color:#991b1b;border-radius:4px;padding:1px 6px">TRẢ PHÍ</span>') +
+        '<span style="flex:1"></span><a href="'+proEsc_(p.keyUrl||'#')+'" target="_blank" rel="noopener" style="font-size:12px">Lấy key ↗</a></div>' +
+        '<div class="pro-key-st" style="font-size:11.5px;color:'+tone[p.tone]+';margin:3px 0 6px">'+proEsc_(p.status)+'</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap"><input type="password" class="pro-key-in" placeholder="Dán key vào đây" autocomplete="off" style="flex:1;min-width:140px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)">' +
+        '<button type="button" class="btn sm" data-keyact="save">Lưu</button><button type="button" class="btn sm" data-keyact="test">Thử</button>' +
+        (p.personal ? '<button type="button" class="btn sm" data-keyact="del">Xoá</button>' : '') + '</div>' +
+        '<div class="pro-key-msg" style="font-size:11.5px;margin-top:4px"></div></div>';
+    }).join('');
+}
+async function proKeysOpen_(){
+  var old = document.getElementById('pro-keys'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'pro-keys';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:480px;width:100%;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:15px">🔑 Key AI của tôi</b><span style="flex:1"></span><button type="button" data-keyact="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div><div id="pro-keys-body">Đang tải…</div></div>';
+  document.body.appendChild(ov);
+  var gs = typeof gsUrl!=='undefined' ? gsUrl : '';
+  var body = ov.querySelector('#pro-keys-body');
+  async function load(){
+    var r = await proKeyCall_(gs, 'aiKeyList', {}, fetch);
+    body.innerHTML = (r && r.ok && r.providers) ? proKeysHtml_(r.providers) : '<div style="color:#b91c1c">'+proEsc_((r && r.error) || 'Không tải được danh sách.')+'</div>';
+  }
+  ov.addEventListener('click', async function(e){
+    if (e.target === ov) { ov.remove(); return; }
+    var b = e.target.closest && e.target.closest('[data-keyact]'); if (!b) return;
+    var act = b.getAttribute('data-keyact'); if (act === 'close') { ov.remove(); return; }
+    var row = b.closest('.pro-key-row'); if (!row) return;
+    var prov = row.getAttribute('data-prov'), inp = row.querySelector('.pro-key-in'), msg = row.querySelector('.pro-key-msg'), key = (inp.value||'').trim();
+    var say = function(t, ok){ msg.style.color = ok ? '#047857' : '#b91c1c'; msg.textContent = t; };
+    if ((act === 'save') && !key) { say('Dán key trước khi bấm Lưu.', false); return; }
+    if (act === 'del' && !confirm('Xoá key cá nhân của nhà này? (sẽ quay về dùng key chung của team nếu có)')) return;
+    b.disabled = true; say('Đang xử lý…', true);
+    var r = await proKeyCall_(gs, act === 'save' ? 'aiKeySave' : act === 'del' ? 'aiKeyDelete' : 'aiKeyTest', { provider: prov, key: key }, fetch);
+    b.disabled = false;
+    if (act === 'test') { say(r && r.ok ? '✓ Key dùng được.' : ((r && r.error) || 'Key không dùng được.'), !!(r && r.ok)); return; }
+    if (r && r.ok) { await load(); var m2 = body.querySelector('.pro-key-row[data-prov="'+prov+'"] .pro-key-msg'); if (m2){ m2.style.color = '#047857'; m2.textContent = act === 'save' ? '✓ Đã lưu. Bấm Thử để kiểm tra.' : '✓ Đã xoá.'; } }
+    else say((r && r.error) || 'Không lưu được.', false);
+  });
+  load();
+}
 try { proCatFill_(); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', function(){ try { proCatFill_(); } catch (e) {} }); } catch (e) {}
 if (typeof module!=='undefined') module.exports = { proComboImages_, proImgsHtml_, proRuleUnderstands_, proLooksLikeProduct_, proIntent_, proRuleCustomer_, proRuleSales_, proRuleAnswer_, proNorm_, proTabsAdd_, proTabsRemove_, proScrub_, proClip_, proCustomerContext_, proSalesContext_, proAskPrompt_, proAskRequest_, proAnswerHtml_, proPriceIntent_, proPriceRequest_, proPriceFormat_, proComboText_, proDockClamp_, proPriceItemRequest_, proPriceMoney_, proPriceNext_, proPriceInfoText_, proPricePriceText_, proSalesBLoad_, proSalesBBuild_, proSalesBContext_, proSalesBIntent_, proRuleSalesB_, proRuleSalesBAnswer_, proRichHtml_, proRichSalesB_, proLeadsIntent_, proLeadsAnswer_ };

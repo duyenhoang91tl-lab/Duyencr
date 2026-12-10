@@ -78,3 +78,4 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 
 ## Bộ lọc bảng `\` (2026-12-09)
 Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local `vtSaleMap` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.
+- **Phím gọi viết tắt (12/2026):** mỗi máy tự đặt ở Cài đặt Pancake AI › "Phím gọi viết tắt" → `chrome.storage.local.vtKey` (mặc định `\`; 1–2 ký tự không phải chữ/số/khoảng trắng; KHÔNG được là `/` vì trùng mẫu trả lời nhanh gốc của Pancake — đã bỏ hẳn phím `/`). Hai nơi đọc cùng khoá: `pancake-viettat.js` (bảng + Tab/↑↓; `TRIG`/`cleanKey`) và module slash trong `pancake-content.js` (`_slashKey_`/`_slashFind_`); đều nghe `storage.onChanged` nên đổi là có hiệu lực ngay. Test: `tools/test-viettat-ext.js`, `tools/test-pancake-slash-abbr.js`, `tools/test-pancake-options-key.js`.

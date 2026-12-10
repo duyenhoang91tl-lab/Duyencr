@@ -234,6 +234,12 @@ html[data-theme="dark"] #qs-input::placeholder{color:var(--muted)!important}
 /* ── <style> trong index.html ── */
 html[data-theme="dark"] #boot-splash i{border-top-color:var(--border-md)!important}
 html[data-theme="dark"] .ev-spin{color:#a992dd!important}
+html[data-theme="dark"] .tplhub-nav button{background:var(--surface2,var(--surface2))!important}
+html[data-theme="dark"] .tplhub-nav button.on .tplhub-badge{background:var(--surface)!important;color:#edb082!important}
+html[data-theme="dark"] .mt-f-card{background:var(--surface,var(--surface))!important}
+html[data-theme="dark"] .mt-f-warn{background:var(--surface2)!important;border-color:#653434!important;color:#ea8686!important}
+html[data-theme="dark"] .mt-f-warn button{background:var(--surface)!important;color:#ea8686!important}
+html[data-theme="dark"] .mt-f-ok{color:#84ebab!important}
 html[data-theme="dark"] #vt-form-wrap.vt-full{background:var(--surface,var(--surface))!important}
 html[data-theme="dark"] #vt-form-wrap.vt-full .vt-f-head{background:var(--surface,var(--surface))!important}
 html[data-theme="dark"] #vt-form-wrap.vt-full .vt-f-foot{background:var(--surface,var(--surface))!important}
