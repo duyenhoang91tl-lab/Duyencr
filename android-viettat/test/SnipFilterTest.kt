@@ -41,5 +41,18 @@ fun main() {
     check("danh sách thư mục", SnipFilter.folders(rows) == listOf("Chung", "Túi tiền", "Ví"))
     check("q chỉ khoảng trắng không active", !Query(q = "  ").active)
 
+    // phân trang "Xem thêm" (chế độ lướt): 40 mẫu đầu, mỗi lần bấm thêm 40
+    check("PAGE=40", SnipFilter.PAGE == 40)
+    check("shown ít hơn 1 trang", SnipFilter.shown(12, 1) == 12)
+    check("shown đúng 1 trang", SnipFilter.shown(100, 1) == 40)
+    check("shown trang 2", SnipFilter.shown(100, 2) == 80)
+    check("shown không vượt tổng", SnipFilter.shown(100, 5) == 100)
+    check("shown pages=0 coi như 1", SnipFilter.shown(100, 0) == 40)
+    check("shown tổng 0", SnipFilter.shown(0, 1) == 0)
+    check("remaining còn", SnipFilter.remaining(100, 1) == 60)
+    check("remaining hết", SnipFilter.remaining(100, 3) == 0)
+    check("remaining đúng 40 mẫu → không còn nút", SnipFilter.remaining(40, 1) == 0)
+    check("remaining 41 mẫu → còn 1", SnipFilter.remaining(41, 1) == 1)
+
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }
