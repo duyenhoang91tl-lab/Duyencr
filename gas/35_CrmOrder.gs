@@ -1055,7 +1055,7 @@ function crmOrderDoGet_(action, p) {
 //  Chỉ gửi được CHỮ (hình/ghi âm của mục chung giữ nguyên). Người gửi chưa đăng nhập (app) xác định bằng TÊN (by=) — vô hại vì phải qua admin duyệt; tối đa 20 đề xuất chờ/người.
 // ═══════════════════════════════════════════════════════════════
 var SH_VT_PROP = 'VietTatDeXuat';
-var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note'];
+var VT_PROP_HEADERS = ['id', 'targetId', 'kind', 'nhom', 'abbr', 'keyword', 'options', 'proposer', 'via', 'baseUpdatedAt', 'createdAt', 'status', 'decidedBy', 'decidedAt', 'note', 'nhomSet'];   // nhomSet='1': de xuat DOI THU MUC cua muc da co (nhom co the rong = ra thu muc goc)
 var VT_PROP_MAX_PENDING = 20, VT_PROP_STATUS_ = { pending: 1, approved: 1, rejected: 1 };
 function _vpTarget_(raw) {   // 'crm_tpl_12' / 'tpl_12' -> {kind:'tpl', id:'12'}; 'crm_vt_ab' / 'vt_ab' -> {kind:'vt', id:'vt_ab'}; '' -> {kind:'new'}
   var s = String(raw == null ? '' : raw).trim().replace(/^crm_/, '');
@@ -1073,7 +1073,7 @@ function _vpRead_() {
     var st = String(r[11] || 'pending').toLowerCase(); if (!VT_PROP_STATUS_[st]) st = 'pending';
     out.push({ row: i + 2, id: String(r[0]), targetId: String(r[1] || ''), kind: String(r[2] || 'new'), nhom: String(r[3] || ''), abbr: String(r[4] || ''), keyword: String(r[5] || ''), options: opts,
                proposer: String(r[7] || ''), via: String(r[8] || ''), baseUpdatedAt: String(r[9] || ''), createdAt: r[10] instanceof Date ? r[10].toISOString() : String(r[10] || ''), status: st,
-               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || '') });
+               decidedBy: String(r[12] || ''), decidedAt: r[13] instanceof Date ? r[13].toISOString() : String(r[13] || ''), note: String(r[14] || ''), nhomSet: String(r[15] || '') === '1' });
   }
   return out;
 }
@@ -1084,13 +1084,13 @@ function _vpTargetCur_(kind, id) {
       var v = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues();
       for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) {
         var o = _tplRowToObj_(v[i]);
-        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || '') };
+        return { row: i + 1, status: o.status, abbr: String(v[i][15] || ''), keyword: '', options: [o.content], updatedAt: String(o.updatedAt || ''), nhom: _vtNhom_(VIETTAT_TPL_NHOM + (o.nhom ? '/' + o.nhom : '')), tplNhom: o.nhom };
       }
     } else if (kind === 'vt') {
       var w = getSheet_(SH_VIETTAT, VIETTAT_HEADERS).getDataRange().getValues();
       for (var j = 1; j < w.length; j++) if (String(w[j][0]) === String(id)) {
         var op = []; try { op = JSON.parse(String(w[j][4] || '[]')) || []; } catch (e) { op = []; }
-        return { row: j + 1, owner: String(w[j][5] || ''), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
+        return { row: j + 1, owner: String(w[j][5] || ''), nhom: _vtNhom_(w[j][1]), abbr: String(w[j][2] || ''), keyword: String(w[j][3] || ''), options: op, updatedAt: String(w[j][7] instanceof Date ? w[j][7].toISOString() : (w[j][7] || '')) };
       }
     }
   } catch (e) {}
@@ -1144,6 +1144,7 @@ function vietTatPropose_(d, caller) {
     .filter(function (x) { if (/^\[\[(img|aud):/i.test(x)) { stripped++; return false; } return !!x; })   // hình/ghi âm trên máy không gửi được: bỏ, mục chung giữ hình/ghi âm của nó
     .map(function (x) { return x.slice(0, 4000); }).slice(0, 10);
   if (!options.length) return jsonOut_({ error: 'Thiếu nội dung chữ để đề xuất.' });
+  var banned = _vtBannedErr_(options); if (banned) return banned;   // dính từ cấm → không gửi đề xuất được
   var tg = _vpTarget_(d.targetId), cur = null;
   if (tg.kind !== 'new') {
     cur = _vpTargetCur_(tg.kind, tg.id);
@@ -1159,11 +1160,17 @@ function vietTatPropose_(d, caller) {
     if (tg.kind !== 'new' ? (p.targetId === (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id)) : (p.kind === 'new' && p.abbr.toLowerCase() === abbr.toLowerCase())) dup = p;
   });
   if (!dup && mineCnt >= VT_PROP_MAX_PENDING) return jsonOut_({ error: 'Bạn đang có ' + mineCnt + ' đề xuất chờ duyệt (tối đa ' + VT_PROP_MAX_PENDING + '). Chờ admin duyệt bớt rồi gửi tiếp.' });
-  var nhom = tg.kind === 'new' ? _vtNhom_(d.nhom) : '', keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
+  var nhomSet = false, nhom = '';
+  if (tg.kind === 'new') nhom = _vtNhom_(d.nhom);
+  else if (d.nhom !== undefined && d.nhom !== null && _vtNhom_(d.nhom) !== cur.nhom) {   // DOI THU MUC / CHU DE cua muc da co (chi khi khac thu muc hien tai)
+    nhom = _vtNhom_(d.nhom); nhomSet = true;
+    if (tg.kind === 'tpl' && nhom !== VIETTAT_TPL_NHOM && nhom.indexOf(VIETTAT_TPL_NHOM + '/') !== 0) return jsonOut_({ error: 'Mau tin CRM chi chuyen duoc trong thu muc "' + VIETTAT_TPL_NHOM + '" — muon dua ra thu muc khac hay luu thanh ban rieng cua ban.' });
+  }
+  var keyword = String(d.keyword || '').trim().slice(0, 200), now = new Date().toISOString();
   var base = String(d.baseUpdatedAt || (cur && cur.updatedAt) || '');
   var sh = getSheet_(SH_VT_PROP, VT_PROP_HEADERS), id;
   var targetStored = tg.kind === 'new' ? '' : (tg.kind === 'tpl' ? 'tpl_' + tg.id : tg.id);
-  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '']; };
+  var rowVals = function (pid) { return [pid, targetStored, tg.kind, nhom, abbr, keyword, JSON.stringify(options), who, String(caller.via || ''), base, now, 'pending', '', '', '', nhomSet ? '1' : '']; };
   if (dup) {   // gửi lại cho cùng mục: cập nhật đề xuất cũ (không nhân đôi), báo lại admin
     id = dup.id; sh.getRange(dup.row, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]); _vpNotifClear_(id);
   } else {
@@ -1171,7 +1178,19 @@ function vietTatPropose_(d, caller) {
     sh.getRange(sh.getLastRow() + 1, 1, 1, VT_PROP_HEADERS.length).setValues([rowVals(id)]);
   }
   var notified = _vpNotifyAdmins_({ id: id, kind: tg.kind, abbr: abbr, proposer: who });
-  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped });
+  return jsonOut_({ ok: true, id: id, status: 'pending', updatedExisting: !!dup, notified: notified, strippedMedia: stripped, nhomSet: nhomSet });
+}
+// Xoa cac ban RIENG (owner = who) dang ghi de muc chung targetId. Tra so dong da xoa.
+function _vtDropPersonalCopies_(who, targetId) {
+  var n = 0, tid = String(targetId || '').trim();
+  if (!tid || !String(who || '').trim()) return 0;
+  try {
+    var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), vals = sh.getDataRange().getValues();
+    for (var i = vals.length - 1; i >= 1; i--) {
+      if (String(vals[i][5] || '').trim() && _vtSame_(vals[i][5], who) && String(vals[i][10] || '').trim() === tid) { sh.deleteRow(i + 1); n++; }
+    }
+  } catch (e) {}
+  return n;
 }
 function _vpOwn_(who) {
   return _vpRead_().filter(function (p) { return _vtSame_(p.proposer, who); }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
@@ -1191,8 +1210,8 @@ function vietTatProposalsList_(caller) {
     var done = all.filter(function (p) { return p.status !== 'pending'; }).sort(function (a, b) { return String(b.decidedAt || b.createdAt).localeCompare(String(a.decidedAt || a.createdAt)); }).slice(0, 30);
     var items = pend.concat(done).map(function (p) {
       var tg = p.kind === 'new' ? null : _vpTargetCur_(p.kind, p.kind === 'tpl' ? String(p.targetId).replace(/^tpl_/, '') : p.targetId);
-      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
-               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt } : null, targetMissing: p.kind !== 'new' && !tg,
+      return { id: p.id, targetId: p.targetId, kind: p.kind, nhom: p.nhom, nhomSet: p.nhomSet, abbr: p.abbr, keyword: p.keyword, options: p.options, proposer: p.proposer, via: p.via, createdAt: p.createdAt, status: p.status, decidedBy: p.decidedBy, decidedAt: p.decidedAt, note: p.note,
+               target: tg ? { abbr: tg.abbr, keyword: tg.keyword, options: tg.options, updatedAt: tg.updatedAt, nhom: tg.nhom || '' } : null, targetMissing: p.kind !== 'new' && !tg,
                conflict: !!(tg && p.baseUpdatedAt && tg.updatedAt && String(tg.updatedAt) > String(p.baseUpdatedAt)) };
     });
     return { ok: true, admin: true, pending: pend.length, items: items };
@@ -1218,6 +1237,7 @@ function vietTatDecide_(d, caller) {
       var r = _vpApply_(p, caller);
       if (r.error) return jsonOut_({ error: r.error });
       applied = r.applied;
+      if (p.kind !== 'new') _vtDropPersonalCopies_(p.proposer, p.targetId);   // ban chung da = ban cua nguoi de xuat -> xoa ban rieng ghi de (khong de 2 ban trung nhau)
     }
     var st = decision === 'approve' ? 'approved' : 'rejected';
     sh.getRange(p.row, 12, 1, 4).setValues([[st, caller.name, now.toISOString(), decision === 'reject' ? String(d.note || '').trim().slice(0, 300) : '']]);
@@ -1235,6 +1255,7 @@ function _vpApply_(p, decider) {
     sh.getRange(cur.row, 3).setValue(String(p.options[0] || ''));            // content
     sh.getRange(cur.row, 7).setValue(now);                                   // updatedAt
     if (p.abbr) sh.getRange(cur.row, 16).setValue(p.abbr);                   // abbr
+    if (p.nhomSet) sh.getRange(cur.row, 14).setValue(p.nhom === VIETTAT_TPL_NHOM ? '' : String(p.nhom).slice(VIETTAT_TPL_NHOM.length + 1));   // thu muc trong 'Mau tin/...'
     return { applied: 'tpl' };
   }
   if (p.kind === 'vt') {
@@ -1243,6 +1264,7 @@ function _vpApply_(p, decider) {
     var sv = getSheet_(SH_VIETTAT, VIETTAT_HEADERS);
     sv.getRange(cv.row, 3, 1, 3).setValues([[p.abbr, p.keyword, JSON.stringify(p.options)]]);   // abbr, keyword, options
     sv.getRange(cv.row, 8).setValue(now.toISOString());                                          // updatedAt
+    if (p.nhomSet) sv.getRange(cv.row, 2).setValue(p.nhom);                                      // thu muc / chu de (co the rong = thu muc goc)
     return { applied: 'vt' };
   }
   // mục MỚI → tạo mục chung

@@ -339,8 +339,11 @@ function _pkApplyRealDaily_(list, dailyRows) {
   return n;
 }
 function _pkDailyRows_() {
-  var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
-  return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  function load() {
+    var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
+    return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  }
+  return typeof _rptMemo_ === 'function' ? _rptMemo_('rows:pkdaily', load) : load();   // trong 1 lan chay bao cao chi doc 1 lan; ngoai bao cao doc nhu cu
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {

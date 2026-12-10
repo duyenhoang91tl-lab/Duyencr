@@ -221,6 +221,73 @@ document.getElementById("saveCrmExtKey").addEventListener("click", () => {
 })();
 
 
+// ── Key AI cua toi (buoc 2b): dang nhap CRM (moi vai tro) -> token chi o background (AIUSER_*); key luu o SERVER, o day chi hien dang da che ──
+(function aiKeyInit() {
+  const $ = (id) => document.getElementById(id);
+  if (!$("aikLogin")) return;
+  const ask = (msg) => new Promise((res) => { try { chrome.runtime.sendMessage(msg, (r) => res(chrome.runtime.lastError ? null : r)); } catch (e) { res(null); } });
+  const say = (t, ok) => { const m = $("aikMsg"); m.textContent = t || ""; m.style.color = ok ? "#15803d" : "#b91c1c"; };
+  const el = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.appendChild(k)); return e; };
+  function showLoggedOut() { $("aikLoggedIn").style.display = "none"; $("aikLoggedOut").style.display = ""; }
+  function row(p) {
+    const status = p.personal ? "đang dùng key của bạn " + p.personalMasked : (p.team ? "đang dùng key chung của team" : "chưa có key");
+    const keyIn = el("input", { type: "password", placeholder: "Dán key " + p.name, autocomplete: "off" });
+    keyIn.style.cssText = "width:100%;box-sizing:border-box;margin:4px 0";
+    const stEl = el("div", { textContent: status }); stEl.style.cssText = "font-size:12px;color:#6b7280";
+    const title = el("b", { textContent: p.name + (p.free ? " · FREE" : " · trả phí") });
+    const head = el("div", {}, [title]);
+    if (/^https:\/\//i.test(String(p.keyUrl || ""))) {
+      const a = el("a", { href: p.keyUrl, target: "_blank", rel: "noopener noreferrer", textContent: " Lấy key ↗" }); a.style.cssText = "font-size:12px;margin-left:6px";
+      head.appendChild(a);
+    }
+    const mk = (label, grey) => { const b = el("button", { type: "button", textContent: label }); b.style.cssText = "margin-right:6px;" + (grey ? "background:#6b7280" : ""); return b; };
+    const bSave = mk("Lưu"), bTest = mk("Thử", true), bDel = mk("Xoá", true);
+    if (!p.personal) bDel.style.display = "none";
+    const call = async (type, withKey) => {
+      const key = keyIn.value.trim();
+      if (withKey && !key && type === "AIKEY_SAVE") { say("Dán key vào ô trước khi Lưu.", false); return; }
+      [bSave, bTest, bDel].forEach((b) => { b.disabled = true; });
+      const r = await ask({ type, payload: { provider: p.id, key: withKey ? key : "" } });
+      [bSave, bTest, bDel].forEach((b) => { b.disabled = false; });
+      if (!r || !r.ok) { say((r && r.error) || "Không kết nối được tới extension. Thử lại.", false); return; }
+      if (r.data && r.data.loggedIn === false) { say("Phiên đăng nhập đã hết hạn — đăng nhập lại.", false); showLoggedOut(); return; }
+      if (type === "AIKEY_TEST") { say(r.data.ok ? "✓ " + p.name + ": key dùng được." : "⚠ " + (r.data.error || "Key không dùng được."), !!r.data.ok); return; }
+      keyIn.value = "";   // o nhap khong bao gio giu key sau khi gui
+      say(type === "AIKEY_SAVE" ? "Đã lưu key " + p.name + "." : "Đã xoá key " + p.name + ".", true);
+      await refresh();
+    };
+    bSave.addEventListener("click", () => call("AIKEY_SAVE", true));
+    bTest.addEventListener("click", () => call("AIKEY_TEST", true));   // o trong = thu key da luu (server tu chon key ca nhan)
+    bDel.addEventListener("click", () => call("AIKEY_DELETE", false));
+    const box = el("div", {}, [head, stEl, keyIn, el("div", {}, [bSave, bTest, bDel])]);
+    box.style.cssText = "border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-bottom:8px";
+    return box;
+  }
+  async function refresh() {
+    const st = await ask({ type: "AIUSER_STATUS" }), d = st && st.ok ? st.data : null;
+    if (!d || !d.loggedIn) { showLoggedOut(); return; }
+    $("aikLoggedOut").style.display = "none"; $("aikLoggedIn").style.display = "";
+    $("aikName").textContent = d.name || d.username || ""; $("aikExp").textContent = d.expiresAt ? "(hết hạn " + new Date(d.expiresAt).toLocaleDateString("vi-VN") + ")" : "";
+    const list = $("aikList"); list.textContent = "Đang tải danh sách nhà cung cấp...";
+    const r = await ask({ type: "AIKEY_LIST" });
+    if (!r || !r.ok) { list.textContent = ""; say((r && r.error) || "Không tải được danh sách.", false); return; }
+    if (r.data && r.data.loggedIn === false) { showLoggedOut(); say("Phiên đăng nhập đã hết hạn — đăng nhập lại.", false); return; }
+    const provs = (r.data.providers || []).slice().sort((a, b) => (b.personal ? 1 : 0) - (a.personal ? 1 : 0) || (b.free ? 1 : 0) - (a.free ? 1 : 0));   // key cua toi truoc, roi nha FREE
+    list.textContent = ""; provs.forEach((p) => list.appendChild(row(p)));
+  }
+  $("aikLogin").addEventListener("click", async () => {
+    const btn = $("aikLogin"); btn.disabled = true; say("Đang đăng nhập...", true);
+    const r = await ask({ type: "AIUSER_LOGIN", payload: { username: $("aikUser").value, password: $("aikPass").value } });
+    btn.disabled = false; $("aikPass").value = "";
+    if (r && r.ok) { say("Đăng nhập thành công. Dán key AI miễn phí bên dưới rồi bấm Lưu.", true); await refresh(); }
+    else say((r && r.error) || "Không kết nối được tới extension. Thử lại.", false);
+  });
+  $("aikPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("aikLogin").click(); });
+  $("aikLogout").addEventListener("click", async () => { await ask({ type: "AIUSER_LOGOUT" }); say("Đã đăng xuất.", true); showLoggedOut(); });
+  refresh();
+})();
+
+
 // ── Viet tat (go tat trong o chat) — bat/tat luu NGAY (storage.local, khong can bam Luu); cap nhat ngay = hoi lai CRM qua background (GET_VIETTAT) ──
 (function () {
   const on = document.getElementById("vtOn"), btn = document.getElementById("vtSync"), st = document.getElementById("vtStatus");
@@ -231,6 +298,22 @@ document.getElementById("saveCrmExtKey").addEventListener("click", () => {
     if (v.vtAt) say("Đã có " + (v.vtData || []).length + " mục (cập nhật " + new Date(v.vtAt).toLocaleString("vi-VN") + ")");
   });
   on.addEventListener("change", () => chrome.storage.local.set({ vtOn: on.checked }));
+  // Phím gọi viết tắt (riêng từng máy, lưu ngay): 1-2 ký tự không phải chữ/số/khoảng trắng, không phải "/" (trùng mẫu nhanh gốc Pancake)
+  const kin = document.getElementById("vtKey"), kst = document.getElementById("vtKeyStatus"), kdef = document.getElementById("vtKeyDefault");
+  if (kin) {
+    const ksay = (t, bad) => { kst.textContent = t; kst.style.color = bad ? "#b91c1c" : "#166534"; };
+    const valid = (k) => /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k);
+    chrome.storage.local.get({ vtKey: "\\" }, (v) => { kin.value = valid(String(v.vtKey || "").trim()) ? String(v.vtKey).trim() : "\\"; });
+    const save = () => {
+      const k = kin.value.trim();
+      if (!k) { ksay("Nhập 1–2 ký tự (hoặc bấm Về mặc định)", true); return; }
+      if (k.indexOf("/") >= 0) { ksay("Không dùng \"/\" — trùng mẫu trả lời nhanh gốc của Pancake", true); return; }
+      if (!valid(k)) { ksay("Chỉ nhận 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng (vd \\ ; ~ ;;)", true); return; }
+      chrome.storage.local.set({ vtKey: k }, () => ksay("✓ Đã lưu: gõ " + k + " + viết tắt"));
+    };
+    kin.addEventListener("input", save);
+    kdef.addEventListener("click", () => { kin.value = "\\"; save(); });
+  }
   btn.addEventListener("click", () => {
     btn.disabled = true; say("Đang cập nhật...");
     chrome.runtime.sendMessage({ type: "GET_VIETTAT" }, (r) => {

@@ -51,6 +51,25 @@
   </div>
   <span id="apprMsg" style="display:block;margin-top:8px;font-size:13px"></span>
 
+  <h2>🔑 Key AI của tôi (dùng key riêng, không phụ thuộc key chung của team)</h2>
+  <div class="hint">
+    Đăng nhập <b>tài khoản CRM của bạn</b> (mọi vai trò), rồi dán key AI <b>miễn phí</b> (Groq, Gemini, Cerebras...). Gợi ý trả lời và "Hỏi AI về giá" sẽ <b>ưu tiên key của bạn</b>, nhà nào bạn chưa có key thì dùng key chung của team.
+    Key được lưu <b>ở máy chủ của team, gắn với tài khoản của bạn</b> (không ai xem được nguyên key, chỉ thấy dạng che). Mật khẩu <b>không được lưu</b>; extension chỉ giữ phiên đăng nhập (khoảng 7 ngày, trên máy này).
+  </div>
+  <div id="aikLoggedOut">
+    <label>Tài khoản CRM</label>
+    <input type="text" id="aikUser" placeholder="vd: duyenht" autocomplete="username" />
+    <label>Mật khẩu CRM</label>
+    <input type="password" id="aikPass" autocomplete="current-password" style="width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box" />
+    <button id="aikLogin" type="button">Đăng nhập để cài key AI</button>
+  </div>
+  <div id="aikLoggedIn" style="display:none">
+    <div>✅ Đang đăng nhập: <b id="aikName"></b> <span id="aikExp" style="color:#6b7280;font-size:12px"></span></div>
+    <div id="aikList" style="margin-top:8px"></div>
+    <button id="aikLogout" type="button" style="background:#6b7280;margin-top:8px">Đăng xuất</button>
+  </div>
+  <span id="aikMsg" style="display:block;margin-top:8px;font-size:13px"></span>
+
   <h2>⌨️ Viết tắt (gõ tắt trong ô chat)</h2>
   <div class="hint">
     Gõ <b>viết tắt</b> (hoặc từ khoá) trong ô chat → hiện gợi ý → <b>Tab</b> để chèn, <b>↑ ↓</b> đổi lựa chọn, <b>Alt+1…8</b> chọn nhanh, <b>Esc</b> đóng. Chỉ <b>chèn chữ</b>, không tự gửi.

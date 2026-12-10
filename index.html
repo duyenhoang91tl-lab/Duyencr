@@ -798,13 +798,36 @@ window.addEventListener('load',function(){var s=document.createElement('script')
       <!-- Thu vien mau tin nhan tu van khach (2026-10; 2026-10-12 them san pham/chu de + co che DUYET): admin/quan ly cai san mau theo san pham
            hoac noi dung hoi thoai, nhan vien de xuat mau moi (cho quan ly duyet), dong bo 1 nguon qua action 'messageTemplates' voi extension Pancake AI. -->
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+        <style>
+.tplhub-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 12px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}
+.tplhub-nav button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2,#f6f7f9);color:inherit;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tplhub-nav button.on{background:var(--accent,#1e66f5);color:#fff;border-color:transparent}
+.tplhub-badge{display:none;margin-left:4px;background:#f59e0b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+.tplhub-nav button.on .tplhub-badge{background:#fff;color:#b45309}
+.mt-f-card{background:var(--surface,#fff);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:10px}
+.mt-f-h{font-size:12px;font-weight:700;margin-bottom:8px}
+.mt-f-card summary{cursor:pointer;font-size:12px;font-weight:700}
+.mt-f-live{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.mt-f-warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:7px;padding:6px 8px;margin-top:6px}
+.mt-f-warn button{border:1px solid #fca5a5;background:#fff;color:#991b1b;border-radius:999px;padding:1px 9px;font-size:11.5px;cursor:pointer;margin:2px 4px 2px 0}
+.mt-f-ok{color:#15803d}
+</style>
+        <div id="tplhub-nav" class="tplhub-nav" role="tablist" aria-label="Mẫu tin nhắn">
+          <button type="button" data-pane="suggest" onclick="tplHubShow('suggest')">💬 Gợi ý nhanh</button>
+          <button type="button" data-pane="tpl" onclick="tplHubShow('tpl')">📚 Mẫu tin nhắn <span id="tplhub-b-tpl" class="tplhub-badge"></span></button>
+          <button type="button" data-pane="vt" onclick="tplHubShow('vt')">⌨️ Viết tắt</button>
+          <button type="button" data-pane="ai" onclick="tplHubShow('ai')">🧠 AI đã học</button>
+        </div>
+        <div class="tplhub-pane" data-pane="suggest">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">💬 Gợi ý tin nhắn</div>
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ tên sản phẩm → chọn mẫu đã duyệt → Copy dán vào chat</span>
         </div>
         <div id="mt-suggest" style="margin-bottom:16px"></div>
+        </div>
+        <div class="tplhub-pane" data-pane="tpl">
 
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;border-top:1px dashed var(--border);padding-top:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">📚 Quản lý mẫu tin nhắn</div>
           <button id="mt-pending-badge" class="btn sm" style="display:none;background:#fef3c7;color:#92400e" onclick="mtShowPending()" title="Lọc các mẫu đang chờ duyệt"></button>
           <select id="mt-status-filter" class="assign-input" onchange="renderMsgTemplateList()" style="font-size:12px;padding:4px 8px">
@@ -821,29 +844,37 @@ window.addEventListener('load',function(){var s=document.createElement('script')
         <div id="mt-form-wrap" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:10px">
           <input type="hidden" id="mt-f-id">
           <div id="mt-form-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <input id="mt-f-title" class="zai-input" placeholder="Tiêu đề mẫu (VD: Báo giá nhẫn vàng)" style="flex:1;min-width:200px">
-            <input id="mt-f-product" class="zai-input" placeholder="📦 Sản phẩm áp dụng, cách nhau dấu phẩy (VD: Nhẫn vàng 9999, Lắc tay)" style="flex:1;min-width:200px">
+          <div class="mt-f-card">
+            <div class="mt-f-h">① Nội dung mẫu</div>
+            <input id="mt-f-title" class="zai-input" placeholder="Tiêu đề mẫu (VD: Báo giá nhẫn vàng) — để trống, hệ thống lấy từ dòng đầu nội dung" style="width:100%;margin-bottom:8px;box-sizing:border-box">
+            <textarea id="mt-f-content" class="zai-textarea" placeholder="Nội dung mẫu tin nhắn..." rows="5" style="width:100%;box-sizing:border-box" oninput="mtLiveCheck()" onblur="mtAutoTitle()"></textarea>
+            <div id="mt-f-live" class="mt-f-live"></div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <div class="mt-f-card">
+            <div class="mt-f-h">② Dùng cho</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <input id="mt-f-product" class="zai-input" placeholder="📦 Sản phẩm, cách nhau dấu phẩy (VD: Nhẫn vàng 9999, Lắc tay)" style="flex:1;min-width:200px">
+              <input id="mt-f-topic" class="zai-input" placeholder="💬 Tình huống (VD: Khách hỏi giá, Khách phân vân)" style="flex:1;min-width:200px">
+            </div>
             <select id="mt-f-group" class="assign-input" style="flex:1;min-width:200px" title="Nhóm sản phẩm của mẫu — để trống thì hệ thống tự phân loại theo tên sản phẩm / nội dung"><option value="">🗂 Nhóm sản phẩm: tự phân loại</option></select>
-            <input id="mt-f-topic" class="zai-input" placeholder="💬 Nội dung hội thoại / tình huống (VD: Khách hỏi giá, Khách phân vân)" style="flex:1;min-width:200px">
-            <input id="mt-f-tags" class="zai-input" placeholder="Tag, phân cách bằng dấu phẩy (VD: giu-khach, bao-hanh)" style="flex:1;min-width:200px">
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">🗂 Để <b>"tự phân loại"</b> — hệ thống tự xếp nhóm theo tên sản phẩm / nội dung; mẫu chung (chào hỏi...) không thuộc nhóm nào.</div>
           </div>
-          <div style="font-size:11px;color:var(--muted);margin:-2px 0 8px">🗂 Chọn nhóm sản phẩm hoặc <b>để "tự phân loại"</b> — hệ thống tự xếp nhóm theo tên sản phẩm / nội dung mẫu; mẫu chung (chào hỏi...) không thuộc nhóm nào.</div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
-            <input id="mt-f-abbr" class="zai-input" maxlength="30" autocomplete="off" placeholder="⌨️ Viết tắt (tuỳ chọn) — VD: ckm" style="width:230px" oninput="document.getElementById('mt-f-abbr-err').textContent=''">
-            <span style="font-size:11px;color:var(--muted);flex:1;min-width:180px">Gõ từ này ở ô chat (Zalo/Pancake) hoặc app Viết tắt rồi bấm Tab để chèn mẫu. Để trống = tự lấy theo tiêu đề. Chỉ dùng được sau khi mẫu được duyệt.</span>
-          </div>
-          <div id="mt-f-abbr-err" style="font-size:11.5px;color:#b91c1c;margin:0 0 8px;min-height:0"></div>
-          <textarea id="mt-f-content" class="zai-textarea" placeholder="Nội dung mẫu tin nhắn..." rows="4" style="width:100%;margin-bottom:8px"></textarea>
-          <div style="margin-bottom:8px">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🖼 Ảnh đính kèm mẫu (tối đa 4 ảnh, mỗi ảnh ≤ 5MB)</div>
-            <input type="file" id="mt-f-imgs" accept="image/*" multiple style="display:none" onchange="mtHandleImgPick(this.files)">
-            <div id="mt-f-img-previews" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
-            <button type="button" class="btn sm" onclick="document.getElementById('mt-f-imgs').click()" id="mt-f-img-btn">➕ Chọn ảnh</button>
-            <span id="mt-f-img-status" style="font-size:11px;color:var(--muted);margin-left:8px"></span>
-          </div>
+          <details id="mt-f-more" class="mt-f-card">
+            <summary>③ Tuỳ chọn thêm: tag · viết tắt · ảnh</summary>
+            <div style="margin-top:10px">
+              <input id="mt-f-tags" class="zai-input" placeholder="Tag, phân cách bằng dấu phẩy (VD: giu-khach, bao-hanh)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+                <input id="mt-f-abbr" class="zai-input" maxlength="30" autocomplete="off" placeholder="⌨️ Viết tắt (tuỳ chọn) — VD: ckm" style="width:230px" oninput="document.getElementById('mt-f-abbr-err').textContent=''">
+                <span style="font-size:11px;color:var(--muted);flex:1;min-width:180px">Gõ từ này ở ô chat (Zalo/Pancake) hoặc app Viết tắt rồi bấm Tab để chèn mẫu. Để trống = tự lấy theo tiêu đề. Chỉ dùng được sau khi mẫu được duyệt.</span>
+              </div>
+              <div id="mt-f-abbr-err" style="font-size:11.5px;color:#b91c1c;margin:0 0 8px;min-height:0"></div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🖼 Ảnh đính kèm mẫu (tối đa 4 ảnh, mỗi ảnh ≤ 5MB)</div>
+              <input type="file" id="mt-f-imgs" accept="image/*" multiple style="display:none" onchange="mtHandleImgPick(this.files)">
+              <div id="mt-f-img-previews" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
+              <button type="button" class="btn sm" onclick="document.getElementById('mt-f-imgs').click()" id="mt-f-img-btn">➕ Chọn ảnh</button>
+              <span id="mt-f-img-status" style="font-size:11px;color:var(--muted);margin-left:8px"></span>
+            </div>
+          </details>
           <div style="display:flex;gap:8px;justify-content:flex-end">
             <button class="btn sm" onclick="closeMsgTemplateForm()">Hủy</button>
             <button class="btn sm primary" id="mt-f-save-btn" onclick="saveMsgTemplateUI()">Lưu mẫu</button>
@@ -857,15 +888,28 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <button type="button" class="btn sm" onclick="mtShowPending()" title="Lọc chỉ các mẫu đang chờ duyệt">⏳ Chỉ xem chờ duyệt</button>
         </div>
         <div id="mt-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
       </div>
 
       <!-- VIET TAT (2026-10-25): go tat -> Tab chen noi dung. Cung nguon (sheet VietTat) voi extension Pancake AI; logic o js/57-viettat.js -->
-      <div id="vt-section" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px" data-vt="off">
+      <div id="vt-section" class="tplhub-pane" data-pane="vt" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px" data-vt="off">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">⌨️ Viết tắt</div>
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ viết tắt hoặc từ khoá trong ô chat Pancake AI (hoặc ô ghi chú CRM) → <b>Tab</b> để chèn · ↑↓ đổi · Alt+1…8 chọn nhanh · Esc đóng</span>
         </div>
         <div id="vt-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
+        <details id="vt-sale-box" style="display:none;font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">🏷 Gán mã sale 1–6 (admin) — số đầu viết tắt, vd 1TCchung5 = sale 1</summary>
+          <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Bảng gán dùng cho nút lọc Sale ở bảng <b>\</b> của Pancake AI và app Viết Tắt. Đổi tên/thêm mã rồi bấm Lưu — máy nhân viên cập nhật ở lần nạp danh sách kế tiếp.</div>
+            <div id="vt-sale-rows"></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="btn sm" onclick="vtSaleAdd()">+ Thêm mã</button>
+              <button type="button" class="btn sm primary" id="vt-sale-save" onclick="vtSaleSave()">Lưu</button>
+              <button type="button" class="btn sm" onclick="vtSaleReset()" title="Về 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc">↺ Về mặc định</button>
+              <span id="vt-sale-msg" style="font-size:11px;color:var(--muted)"></span>
+            </div>
+          </div>
+        </details>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <span class="vt-tree-wrap"><button type="button" class="assign-input" id="vt-nf-btn" onclick="vtToggleTree('f')" style="font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Lọc theo thư mục — chọn thư mục mẹ sẽ gồm cả thư mục con">🗂 Tất cả thư mục ▾</button><div id="vt-nf-panel" class="vt-tree-panel" hidden></div></span>
           <select id="vt-sort" class="assign-input" onchange="vtSetSort(this.value)" title="Cách sắp xếp danh sách" style="font-size:12px;padding:4px 8px"><option value="folder">🗂 Theo thư mục</option><option value="used">🔥 Dùng nhiều nhất</option></select>
@@ -876,6 +920,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <input type="file" id="vt-imp-file" accept=".json,.zip,application/json,application/zip" data-vt="off" style="display:none" onchange="vtImportFile(this.files[0]); this.value=''">
           <button class="btn sm" onclick="document.getElementById('vt-imp-file').click()" title="Chọn file data.json hoặc .zip xuất từ app Viết Tắt cũ (Chrome/Android)">📥 Nhập từ app Viết Tắt cũ</button>
         </div>
+        <div id="vt-fchips" style="margin:-2px 0 8px"></div>
         <div id="vt-imp-msg" style="font-size:11px;color:var(--muted);margin:-4px 0 8px"></div>
         <details style="font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">📱 Cài Viết tắt về điện thoại (iPhone / Android)</summary>
           <div style="margin-top:6px;line-height:1.6;color:var(--muted)">
@@ -942,7 +987,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
       <!-- Mau AI da hoc: cac cau tra loi CS da sua + bam "Luu de AI hoc" (Pancake AI / Zalo AI) -> sheet AIContext,
            AI dua 5 mau MOI NHAT vao prompt. Quan ly o day: xem / sua / xoa mau sai. -->
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
+      <div class="tplhub-pane" data-pane="ai" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">🧠 Mẫu AI đã học (CS sửa tin rồi lưu)</div>
           <button class="btn sm" onclick="loadAiExamples()" title="Tải lại">🔄</button>
@@ -1088,10 +1133,10 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 
 <!-- ════════════ V9 FEATURE LAYER ════════════ -->
-<script src="js/08-fn-invalidatefiltercache.js?v=20261127a"></script>
+<script src="js/08-fn-invalidatefiltercache.js?v=20261210g"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261204t"></script>
-<script src="js/11-fn-srload.js?v=20261207a"></script>
+<script src="js/11-fn-srload.js?v=20261210g"></script>
 <script src="js/12-fn-rendersalesreporttabe.js?v=20261205c"></script>
 <script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261205c"></script>
 <script src="js/14-fn-aasplit.js?v=20261204q1"></script>
@@ -1431,7 +1476,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/19-opentiertooltip.js?v=20261126a"></script>
 
-<script src="js/20-loadaiexamples.js?v=20261209a"></script>
+<script src="js/20-loadaiexamples.js?v=20261210a"></script>
 
 <!-- ═══ BROADCAST COMPOSE MODAL (Gửi tin hàng loạt qua Zalo AI extension) ═══ -->
 <div id="bc-compose-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
@@ -1834,7 +1879,7 @@ function openBcLogModal(phone){
 <script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261126a"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
-<script src="js/38-pro-dock.js?v=20261203b"></script>
+<script src="js/38-pro-dock.js?v=20261210h"></script>
 <script src="js/39-fn-notify.js?v=20261203a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
@@ -1861,7 +1906,7 @@ function openBcLogModal(phone){
 <script src="js/57-viettat.js?v=20261207a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
 <script src="js/59-conn-diag.js?v=20261201b"></script>
-<script src="js/59-report-drill.js?v=20261115g"></script>
+<script src="js/59-report-drill.js?v=20261209c"></script>
 <script src="js/60-team-bonus.js?v=20261128a"></script>
 <script src="js/61-recon-export.js?v=20261201b"></script>
 <script src="js/102-kt-recon-core.js?v=20261202b"></script><script src="js/103-kt-recon-sheets.js?v=20261202a"></script><script src="js/105-kt-bonus-sheets.js?v=20261202b"></script><script src="js/104-kt-recon-ui.js?v=20261205a"></script><!-- ĐỐI SOÁT CRM↔KẾ TOÁN: up file KT cuối tháng, tải Excel thiếu/lệch (menu Tác vụ Báo cáo B, admin) -->
@@ -1909,7 +1954,7 @@ function openBcLogModal(phone){
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
 <script src="js/99-d-crm-order.js?v=20261205a"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
-<script src="js/99-d-crm-orders.js?v=20261206a"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
+<script src="js/99-d-crm-orders.js?v=20261206a"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
 <script src="js/100-b-kenh-create.js?v=20261129b"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->
 <script src="js/100-c-kenh-detail.js?v=20261207a"></script><!-- DON CAC KENH B4/8: trang chi tiet don (GAS kenhOrder/kenhMove/kenhFollow); nap SAU js/100-b; go = xoa dong nay + file js -->
