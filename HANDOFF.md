@@ -147,6 +147,13 @@
 - 🧪 node -c ok; test-sr-sale-label, test-b-six-sections, test-b-team-view, test-b-team-quick-layout xanh.
 - ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Báo cáo B kiểm tra 2 ghi chú đã mất. Sau đó quay lại hàng đợi AI key free (Bước 2, 3, 4 — xem mục 2026-12-09).
 
+## 2026-12-10 (phiên Claude — BÁO CÁO A/B PHẢI TÍNH ĐƠN KÊNH NGUỒN, MÃ NG…) — ĐÃ KIỂM, B ĐÚNG; A KHÔNG CÓ ĐƠN NG (do Base) — CHỜ DUYÊN CHỌN
+- DUYÊN YÊU CẦU: doanh thu Báo cáo B (cả phần team kinh doanh) phải tính cả "sản phẩm/đơn kênh nguồn" = đơn có mã đơn bắt đầu bằng **NG**; "báo cáo A hay B vẫn tính".
+- KẾT QUẢ KIỂM (chạy `buildSalesReportB_` thật, dữ liệu giả): **B ĐÃ tính đơn NG** — cả đơn NG-only, đơn ghép thường+NG, kể cả khi mã NG CHƯA có trên Base (rơi về giá Pos, chỉ đếm riêng `ngChuaCapNhat`, KHÔNG báo lỗi). Đơn NG vào tổng, theo Sale, theo Nguồn đơn ("Nguồn"); đơn NG đã hoàn/huỷ vẫn bị loại như đơn khác. Client (js/11) không có chỗ nào loại đơn Nguồn khỏi mục 2/3 Phòng KD. KHÔNG sửa code B.
+- ✅ XONG: `tools/test-b-ng-counted.js` (6 ca; thử phá — bỏ đơn NG ở nhánh `ngChuaCapNhat` — test đỏ) để về sau không ai làm rơi đơn NG khỏi B. Nhắc lại chốt cũ (HANDOFF-02, 2026-11-11): Base "đơn các kênh" KHÔNG chứa mã NG nên **Báo cáo A (đọc Base) không có đơn NG** — vì vậy A thấp hơn B đúng bằng phần NG.
+- ❓ CHỜ DUYÊN: muốn Báo cáo A cũng hiện doanh thu NG không? Cách đề xuất (chưa làm): thêm dòng riêng "Đơn kênh nguồn NG (lấy từ Pos, không có trong Base)" vào A, KHÔNG trộn vào số Base để A vẫn khớp Base.
+- ĐANG LÀM: không. Không đụng GAS/web → không cần deploy.
+
 ## 2026-12-10 (phiên Claude — BÁO CÁO B: 3 THẺ XẾP DỌC CHUNG → KD 1 → KD 2) — XONG, push main
 - DUYÊN CHỐT: "Ba thẻ xếp dọc trong cùng khối 'Xem theo phòng KD': chung → KD 1 → KD 2, như ảnh".
 - ✅ Chỉ sửa WEB (js/11-fn-srload.js, index.html v=20261210c; KHÔNG đụng GAS): thêm `_srTeamCommonData_` + `_SR_TEAMVIEW_COMMON_` → thẻ "Phòng KD chung · Duyên + Tâm" (màu tím đậm) đứng ĐẦU khối, rồi Phòng KD 1, Phòng KD 2; áp cho cả chế độ thường (3 biểu đồ tròn + 3 biểu đồ tỷ lệ chốt) lẫn ⚡ Xem nhanh (3 thẻ dọc). Số liệu thẻ chung: gộp thành viên 2 phòng, người ở cả 2 phòng chỉ tính 1 lần, số đơn đếm KHÔNG trùng (đơn bán chung 1 lần, lấy từ d.orders như dải KPI mục 2), tỷ lệ chốt = Σ đơn ÷ Σ tương tác (không phải TB các tỷ lệ). Chưa có phòng nào trong Quản lý Team → thẻ chung báo hướng dẫn, không vẽ. Banner mục 3: "Tổng kết Phòng KD chung · Phòng KD 1 · Phòng KD 2".
@@ -671,6 +678,11 @@
 ## 2026-12-05 đêm (phiên Claude — "tiếp handoff": BƯỚC 3/3 BÁO CÁO B TRÙNG VỚI PHIÊN KHÁC)
 - Duyên bảo "tiếp handoff"; mình làm bước 3/3 (Nguồn đơn tách Phòng KD / Team Thủy / Team Huyền) thì khi push thấy phiên khác ĐÃ đẩy cùng việc (6c37f0fc, `_srNguonLayersHtml_`). Giữ nguyên bản của phiên kia, BỎ code + test của mình (không làm đôi). Không có gì mới ngoài ghi chú này.
 - VIỆC KẾ TIẾP: như mục 6c37f0fc; còn cột MKT theo Page (cần bảng Page↔MKT từ Duyên). Trước khi làm "việc kế tiếp" nên fetch main xem phiên khác đã làm chưa.
+
+## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: DANH SÁCH CẦN XÁC NHẬN) — BƯỚC 3 XONG, push main
+- ĐÃ XONG: `data/viet_tat_can_xac_nhan.xlsx` — chỉ các mẫu mình phải đoán nghĩa (viết tắt cũ mơ hồ hoặc gốc không có), kèm đầu nội dung tin để Duyên đối chiếu nhanh, có cột để Duyên ghi tên muốn sửa.
+- ĐANG CHỜ: Duyên xác nhận/sửa các dòng trong file này.
+- VIỆC KẾ TIẾP: áp tên Duyên sửa vào file đúng form gốc (`data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx`), rồi nhập vào Pancake.
 
 ## 2026-12-05 (phiên Claude — VIẾT TẮT HIỀN TOUR: BẢN ĐÚNG FORM GỐC) — BƯỚC 2 XONG, push main
 - Duyên yêu cầu gửi lại đúng form file gốc. ĐÃ XONG: `data/quick_replies_Hien_Tour_viet_tat_moi_dung_form_goc.xlsx` = file gốc (2 sheet topics + quick_replies, đủ 7 cột, 288 dòng) chỉ đổi cột `shortcut` theo mẫu mới; topic/message/ảnh giữ nguyên (35 mẫu gốc trống topic vẫn để trống).
