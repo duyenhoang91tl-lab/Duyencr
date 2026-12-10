@@ -85,4 +85,18 @@ pr = vm.runInContext('_buildAISystemPrompt_("khach bao vang em mua bi phai mau",
 ok(!/VIET TAT/.test(pr) && /toi da 150 tu/.test(pr), 'khong co mau viet tat -> hanh vi cu');
 envVt3.readVietTat_ = () => { throw new Error('sheet loi'); };
 ok(/toi da 150 tu/.test(vm.runInContext('_buildAISystemPrompt_("khach hoi vang", false)', envVt3)), 'loi doc VietTat khong lam hong AI');
+// Da co mau khop (FAQ / viet tat) -> KHONG them \"vi du giong van\" chung (do ton prompt); khong co mau nao -> van them
+const envEx = promptEnv(false, {}, vt); envEx._aiStyleExamples_ = () => 'EXAMPLE_MARK';
+vm.runInContext('readFaqSheet_ = () => { _faqLastStrong_ = false; return ""; }', envEx);
+ok(!/EXAMPLE_MARK/.test(vm.runInContext('_buildAISystemPrompt_("khach bao vang em mua bi phai mau", false)', envEx)), 'co mau viet tat khop -> khong them vi du giong van chung');
+const envEx2 = promptEnv(false, {}, []); envEx2._aiStyleExamples_ = () => 'EXAMPLE_MARK';
+vm.runInContext('readFaqSheet_ = () => { _faqLastStrong_ = false; return ""; }', envEx2);
+ok(/EXAMPLE_MARK/.test(vm.runInContext('_buildAISystemPrompt_("khach bao vang em mua bi phai mau", false)', envEx2)), 'khong co mau nao khop -> van them vi du giong van');
+const envEx3 = promptEnv(true, {}, []); envEx3._aiStyleExamples_ = () => 'EXAMPLE_MARK';
+ok(!/EXAMPLE_MARK/.test(vm.runInContext('_buildAISystemPrompt_("khach hoi", false)', envEx3)), 'co kich ban FAQ khop -> khong them vi du giong van chung');
+// Do thoi gian: buoc cham >=800ms thi ghi log
+const envLog = promptEnv(false, {}, vt); const logs = []; envLog.Logger = { log: m => logs.push(m) };
+envLog.readFaqSheet_ = () => { const t0 = Date.now(); while (Date.now() - t0 < 820); return ''; };
+vm.runInContext('_buildAISystemPrompt_("khach hoi vang", false)', envLog);
+ok(logs.some(m => /aiPromptTiming faqMs=\d+/.test(m)), 'buoc cham >=800ms -> Logger ghi aiPromptTiming');
 process.exit(bad ? 1 : 0);

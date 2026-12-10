@@ -403,14 +403,19 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   }
   // Q&A tu sheet FAQ (khop tu khoa cau hoi khach) — de AI hoc cach xu ly cau hoi kho theo team
   _faqLastStrong_ = false;
-  var faq = readFaqSheet_(userMsg), scriptStrong = !!faq && _faqLastStrong_;
+  var _tmF = Date.now(), faq = readFaqSheet_(userMsg), scriptStrong = !!faq && _faqLastStrong_;
+  _tmF = Date.now() - _tmF;
   if (faq) parts.push('\n\nCAC CAU HOI KHO & CACH TRA LOI MAU CUA TEAM (uu tien bam sat cach xu ly / giong dieu nay khi tra loi cau tuong tu; dieu chinh cho hop ngu canh khach, KHONG copy nguyen van neu khong khop hoan toan):\n' + faq);
   // Mau tu van DA DUYET (CS 'tao mau luu san') — nap LUON (khong can bat 'Tra cuu san pham') nhung chi khi co mau khop san pham/nhom
-  var tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
-  parts.push(_aiStyleBlock_(!!tplBlock));   // giong van chuyen nghiep + dan dat khach (+ vi du mau neu khong khop mau nao)
+  var _tmT = Date.now(), tplBlock = ''; try { tplBlock = _tplPromptBlock_(userMsg); } catch (eT) {}
+  _tmT = Date.now() - _tmT;
+  // Mau VIET TAT tinh TRUOC khoi giong van: da co mau khop (FAQ / mau duyet / viet tat) thi _aiStyleBlock_ khong them "vi du giong van" nua (do ton prompt, nha free de 429)
+  var _tmV = Date.now(), vtBlock = ''; _vtLastStrong_ = false; try { vtBlock = _vtAiBlock_(userMsg, tplBlock + '\n' + faq); } catch (eVt) { vtBlock = ''; }
+  _tmV = Date.now() - _tmV;
+  if (_tmF + _tmT + _tmV >= 800) { try { Logger.log('aiPromptTiming faqMs=' + _tmF + ' tplMs=' + _tmT + ' vietTatMs=' + _tmV); } catch (eLg) {} }   // do thoi gian tung buoc (chi ghi khi cham) truoc khi toi uu
+  parts.push(_aiStyleBlock_(!!tplBlock || !!faq || !!vtBlock));   // giong van chuyen nghiep + dan dat khach (+ vi du mau neu khong khop mau nao)
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
   // Mau VIET TAT (tra loi nhanh) cua team: AI hoc cach viet tu day (xep hang theo tu khoa + noi dung mau). Loi doc KHONG lam hong AI.
-  var vtBlock = ''; _vtLastStrong_ = false; try { vtBlock = _vtAiBlock_(userMsg, tplBlock + '\n' + faq); } catch (eVt) { vtBlock = ''; }
   if (vtBlock) { parts.push('\n\nMAU TRA LOI NHANH (VIET TAT) CUA TEAM (khop tinh huong trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach; bien dang {ten}/{ngay} thay bang thong tin that neu biet, khong thi bo; KHONG bia gia/chinh sach ngoai mau va bang gia):\n' + vtBlock); scriptStrong = scriptStrong || _vtLastStrong_; }
   // Noi dung tu van trong Thu vien san pham (Duyen 30/11/2026) — nap khi yeu cau nhac toi san pham co noi dung, khong can bat 'Tra cuu san pham'
   var plibBlock = ''; try { plibBlock = _plibAiBlock_(userMsg); } catch (ePl) {}
