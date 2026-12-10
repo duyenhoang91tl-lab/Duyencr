@@ -1,3 +1,8 @@
+## 2026-12-10 (phiên Claude — RÀ SOÁT "APP VIẾT TẮT ĐÃ DỄ DÙNG CHO MỌI NGƯỜI CHƯA?") — ĐANG LÀM, từng bước 1 file, push main mỗi bước
+- KẾT LUẬN RÀ SOÁT (đọc code, chưa thử máy thật): CHƯA. Tính năng đủ nhưng người mới gặp rào cản: (1) chỉ có dòng "Bật trong Cài đặt › Trợ năng" + nút nhảy vào cài đặt hệ thống, không chỉ tìm đúng mục; (2) APK ngoài CH Play bị Android 13+ khoá công tắc Trợ năng ("Cài đặt bị hạn chế") — app không hề hướng dẫn gỡ khoá; (3) bẫy "gõ viết tắt xong KHÔNG bấm cách" chỉ nằm trong hộp Kiểm tra; (4) máy Xiaomi/Oppo/Samsung tắt app ngầm; (5) nút nổi mới thêm chưa có chỗ nào giới thiệu.
+- ✅ Bước 1: StartGuide.kt — thẻ "Bắt đầu trong 3 bước" (Composable StartGuideCard(ctx)) + 2 nút Mở Trợ năng / Mở thông tin app. Chưa gắn vào màn hình.
+- ⏭ Bước 2: MainActivity — hiện StartGuideCard khi !on (thay dòng cũ), dòng nhắc "không bấm cách" khi on; Bước 3: versionCode + README. CHƯA biên dịch (không có Android SDK).
+
 ## 2026-12-10 (phiên Claude — PANCAKE AI: ĐỔI TÊN THƯ MỤC CHO CẢ TEAM (ADMIN)) — XONG (chỉ extension-pancake; không cần deploy GAS)
 - Nối tiếp phần "Chưa làm" của mục thư mục/chủ đề cá nhân (5/5 bước đã xong ở các mục bên dưới). Admin đã đăng nhập ở Cài đặt extension, bấm "✏️ Đổi tên" thư mục có mẫu chung → hộp xác nhận: OK = đổi cho CẢ TEAM (as=team: đề xuất + duyệt ngay từng mẫu chung/mẫu tin; mẫu riêng của admin sửa tại chỗ), Hủy = chỉ bản riêng. Sale thường KHÔNG bao giờ thấy lựa chọn này.
 - 🧪 test-viettat-ext-edit.js +3 ca (phá thử: bỏ điều kiện admin đã đăng nhập → bị bắt). filter/table/ext/approver vẫn xanh.
