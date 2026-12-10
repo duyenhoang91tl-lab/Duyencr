@@ -14343,7 +14343,7 @@ function _vtAiRows_(items) {
 // tat o cuoi nen cac noi khac khong bi du lieu cu), va AI lay thang mau da duyet + muc VietTat CHUNG (chi cot A-G, bo qua muc rieng ngay tu dau).
 var _aiTplMemoOn_ = false, _aiTplMemo_ = null;
 function _aiTplList_() {
-  if (!_aiTplMemoOn_) return readMessageTemplates_({ priv: false, name: '' });
+  if (typeof _aiTplMemoOn_ === 'undefined' || !_aiTplMemoOn_) return readMessageTemplates_({ priv: false, name: '' });   // typeof: test cu chi nap tung ham, khong nap bien memo
   if (!_aiTplMemo_) _aiTplMemo_ = readMessageTemplates_({ priv: false, name: '' });
   return _aiTplMemo_;
 }
