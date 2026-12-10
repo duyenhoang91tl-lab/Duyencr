@@ -398,8 +398,48 @@
   }
   // Giống server (_vtNhom_): tách theo / \ >, bỏ khoảng trắng thừa, tối đa 3 cấp, 100 ký tự.
   const normNhom = (t) => String(t == null ? '' : t).split(/[\/\\>]+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3).join('/').slice(0, 100);
+  // ---------- ZALO AI: lệnh "nền" chạy thẳng tới GAS ----------
+  const NO_BY = 'Chưa biết bạn là ai — chọn Tên CS trong panel Zalo AI rồi thử lại.';
+  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '' }; }
+  async function zaiPost(c, body) {
+    const res = await fetch(c.url, { method: 'POST', body: JSON.stringify(Object.assign({ src: 'zalo', ek: c.ek }, body)), headers: { 'Content-Type': 'text/plain' } });
+    const d = await res.json(); if (d && d.error) throw new Error(d.error); return d;
+  }
+  async function zaiSave(p) {
+    p = p || {}; const c = await zaiCtx(), by = c.by;
+    const options = (Array.isArray(p.options) ? p.options : []).map((x) => String(x == null ? '' : x));
+    if (!options.some((x) => x.trim())) throw new Error('Nội dung không được để trống.');
+    const base = { abbr: String(p.abbr || ''), keyword: String(p.keyword || ''), options };
+    const imgs = Array.isArray(p.images) ? p.images : [], auds = Array.isArray(p.audios) ? p.audios : [];
+    if (!(p.scope === 'team' || !!p.fromTpl)) {   // mục RIÊNG: lưu ngay
+      if (!by) throw new Error(NO_BY);
+      await zaiPost(c, { action: 'saveVietTat', by, snippet: Object.assign({}, base, { id: String(p.id || ''), nhom: String(p.nhom || ''), scope: 'me', images: imgs, audios: auds }) });
+      return { mode: 'saved' };
+    }
+    const as = p.as === 'me' || p.as === 'both' ? p.as : 'team';   // Zalo không có admin đăng nhập: 'team' = ĐỀ XUẤT
+    if (!by) throw new Error(NO_BY);
+    if (as === 'me' || as === 'both') {
+      await zaiPost(c, { action: 'saveVietTat', by, snippet: Object.assign({}, base, { id: '', baseId: String(p.id || ''), nhom: String(p.nhom || ''), scope: 'me', images: imgs, audios: auds }) });
+      if (as === 'me') return { mode: 'saved-me' };
+    }
+    const proposal = Object.assign({ action: 'vietTatPropose', targetId: String(p.id || '') }, base, p.nhom !== undefined ? { nhom: String(p.nhom || '') } : {}, { baseUpdatedAt: String(p.updatedAt || ''), by });
+    try { await zaiPost(c, proposal); }
+    catch (e) { if (as === 'both') return { mode: 'saved-me', note: 'chưa gửi được đề xuất: ' + String((e && e.message) || e) }; throw e; }
+    return { mode: as === 'both' ? 'saved-me-proposed' : 'proposed' };
+  }
+  async function zaiDelete(p) {
+    const c = await zaiCtx(), id = String((p && p.id) || '');
+    if (!c.by) throw new Error(NO_BY);
+    if (!/^vt_/.test(id)) throw new Error('Chỉ bỏ được bản riêng của bạn.');
+    await zaiPost(c, { action: 'deleteVietTat', by: c.by, id }); return { mode: 'deleted' };
+  }
+  function zaiBg(msg, cb) {   // thay chrome.runtime.sendMessage của Zalo (cùng dạng trả lời { ok, data | error })
+    const t = msg && msg.type;
+    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
+    run.then((data) => cb({ ok: true, data }), (e) => cb({ ok: false, error: String((e && e.message) || e) }));
+  }
+
   function openEditor(s) {
-    toast('✏️ Sửa mẫu làm ở CRM → tab Zalo AI → Viết tắt; ở đây chỉ dùng mẫu'); return;
     ui(); hide();
     const opts = Array.isArray(s.options) && s.options.length ? s.options : [''], team = isTeam(s);
     estate = { s, busy: false, admin: false };
@@ -410,7 +450,7 @@
       '<div class="er" data-r="err"></div><div class="ba">' + (s.baseId ? '<button type="button" class="rv" data-a="revert" title="Xoá bản riêng, dùng lại bản chung của team">↩ Dùng lại bản chung</button>' : '') + '<button type="button" data-a="x">Hủy</button>' +
       (team ? '<button type="button" class="p" data-a="ok">Lưu cho riêng tôi</button><button type="button" data-a="team" data-r="teambtn">Lưu riêng + gửi admin duyệt</button>' : '<button type="button" class="p" data-a="ok">Lưu</button>') + '</div></div>';
     ebox.style.display = 'flex';
-    if (team) safe(() => chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => {
+    if (team) safe(() => zaiBg({ type: 'APPROVER_STATUS' }, (r) => {
       if (chrome.runtime.lastError || !estate || estate.s !== s) return;
       if (r && r.ok && r.data && r.data.loggedIn) {
         estate.admin = true;
@@ -445,7 +485,7 @@
         : '✅ Đã lưu "' + s.abbr + '"');
     };
     try {
-      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: s.id, abbr: s.abbr, keyword: s.keyword || '', nhom: nhomNew, scope: s.scope || 'me', fromTpl: !!s.fromTpl, updatedAt: s.updatedAt || '', as: kind || 'me', options: vals, images: Array.isArray(s.images) ? s.images : [], audios: Array.isArray(s.audios) ? s.audios : [] } },
+      zaiBg({ type: 'VIETTAT_SAVE', payload: { id: s.id, abbr: s.abbr, keyword: s.keyword || '', nhom: nhomNew, scope: s.scope || 'me', fromTpl: !!s.fromTpl, updatedAt: s.updatedAt || '', as: kind || 'me', options: vals, images: Array.isArray(s.images) ? s.images : [], audios: Array.isArray(s.audios) ? s.audios : [] } },
         (r) => done(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r));
     } catch (_) { done({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
   }
@@ -458,7 +498,7 @@
       if (!r || !r.ok) { const err = ebox.querySelector('[data-r="err"]'); err.innerHTML = esc(String((r && r.error) || 'Không xoá được bản riêng — thử lại sau.')); err.style.display = 'block'; return; }
       closeEditor(); refresh(true); toast('↩ Đã bỏ bản riêng "' + s.abbr + '" — dùng lại bản chung của team');
     };
-    try { chrome.runtime.sendMessage({ type: 'VIETTAT_DELETE', payload: { id: s.id } }, (r) => fin(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r)); }
+    try { zaiBg({ type: 'VIETTAT_DELETE', payload: { id: s.id } }, (r) => fin(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r)); }
     catch (_) { fin({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
   }
 
@@ -468,7 +508,6 @@
   const RENAME_MAX = 60;
   let renaming = false;
   async function renameFolder(oldPath) {
-    toast('✏️ Đổi tên thư mục làm ở CRM → tab Zalo AI → Viết tắt'); return;
     if (renaming || !oldPath) return;
     const inF = (s) => { const n = String(s.nhom || ''); return n === oldPath || n.startsWith(oldPath + '/'); };
     const list = snippets.filter(inF);
@@ -482,7 +521,7 @@
     // Admin đã đăng nhập extension + thư mục có mẫu chung → hỏi: đổi cho CẢ TEAM (áp dụng ngay) hay chỉ bản riêng.
     const nTeam = list.filter(isTeam).length; let asKind = 'me';
     if (nTeam) {
-      const st = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });
+      const st = await new Promise((res) => { try { zaiBg({ type: 'APPROVER_STATUS' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });
       if (st && st.ok && st.data && st.data.loggedIn && confirm('Bạn đang đăng nhập admin.\n\nOK = đổi tên cho CẢ TEAM (' + nTeam + ' mẫu chung / mẫu tin áp dụng ngay, ai cũng thấy).\nHủy = chỉ đổi BẢN RIÊNG của bạn.')) asKind = 'team';
     }
     renaming = true; let ok = 0, last = '';
@@ -490,7 +529,7 @@
       const x = list[i], nh = np + String(x.nhom).slice(oldPath.length), nhom = normNhom(nh);
       toast('Đang đổi tên thư mục… ' + (i + 1) + '/' + list.length);
       const personal = !isTeam(x);
-      const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: asKind, options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
+      const r = await new Promise((res) => { try { zaiBg({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: asKind, options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
       if (r && r.ok) ok++; else { last = (r && r.error) || 'lỗi'; if (!personal && /Từ cấm|từ cấm/.test(last)) continue; }
     }
     renaming = false; qflt.folder = ''; await refresh(true);

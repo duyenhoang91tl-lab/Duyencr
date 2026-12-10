@@ -9,9 +9,6 @@ let s = fs.readFileSync(SRC, 'utf8');
 function rep(a, b, n) { const c = s.split(a).length - 1; if (c !== (n || 1)) throw new Error('Khong khop ' + (n || 1) + ' lan (' + c + '): ' + a.slice(0, 70)); s = s.split(a).join(b); }
 function between(startMark, endMark, replacement) { const i = s.indexOf(startMark), j = s.indexOf(endMark, i); if (i < 0 || j < 0) throw new Error('Khong thay doan ' + startMark.slice(0, 40)); s = s.slice(0, i) + replacement + s.slice(j); }
 
-// Zalo AI KHÔNG có background (không có VIETTAT_SAVE / VIETTAT_DELETE / APPROVER_STATUS) → sửa mẫu & đổi tên thư mục chỉ làm ở CRM / Pancake AI; ở Zalo báo rõ thay vì lỗi "không kết nối".
-rep("  function openEditor(s) {", "  function openEditor(s) {\n    toast('✏️ Sửa mẫu làm ở CRM → tab Zalo AI → Viết tắt; ở đây chỉ dùng mẫu'); return;");
-rep("  async function renameFolder(oldPath) {", "  async function renameFolder(oldPath) {\n    toast('✏️ Đổi tên thư mục làm ở CRM → tab Zalo AI → Viết tắt'); return;");
 rep('window.__pkVietTatLoaded', 'window.__zaiVietTatLoaded', 2);
 // Zalo AI: gõ tắt MẶC ĐỊNH BẬT (zalo-options.js: vtOn !== false); Pancake AI mặc định TẮT (nút ⌨ Gõ tắt).
 rep('let snippets = [], enabled = false,', 'let snippets = [], enabled = true,');
@@ -42,6 +39,51 @@ between("    const resp = await new Promise((res) => { try { chrome.runtime.send
     if (!r || r.error || r.ok === false || !r.base64) throw new Error((r && r.error) || 'không kết nối được máy chủ');
     const f = b64ToFile(r.base64, r.mimeType || 'image/jpeg', im.name);
 `);
+// Zalo AI KHÔNG có service worker → VIETTAT_SAVE / VIETTAT_DELETE / APPROVER_STATUS chạy THẲNG tới GAS (như refresh). Giữ khớp với handleSaveVietTat / handleDeleteVietTat trong pancake-background.js.
+// Chưa có đăng nhập admin ở Zalo → mẫu chung / mẫu tin luôn đi đường ĐỀ XUẤT (admin duyệt ở CRM hoặc Pancake AI); bản riêng lưu ngay.
+rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạy thẳng tới GAS ----------
+  const NO_BY = 'Chưa biết bạn là ai — chọn Tên CS trong panel Zalo AI rồi thử lại.';
+  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '' }; }
+  async function zaiPost(c, body) {
+    const res = await fetch(c.url, { method: 'POST', body: JSON.stringify(Object.assign({ src: 'zalo', ek: c.ek }, body)), headers: { 'Content-Type': 'text/plain' } });
+    const d = await res.json(); if (d && d.error) throw new Error(d.error); return d;
+  }
+  async function zaiSave(p) {
+    p = p || {}; const c = await zaiCtx(), by = c.by;
+    const options = (Array.isArray(p.options) ? p.options : []).map((x) => String(x == null ? '' : x));
+    if (!options.some((x) => x.trim())) throw new Error('Nội dung không được để trống.');
+    const base = { abbr: String(p.abbr || ''), keyword: String(p.keyword || ''), options };
+    const imgs = Array.isArray(p.images) ? p.images : [], auds = Array.isArray(p.audios) ? p.audios : [];
+    if (!(p.scope === 'team' || !!p.fromTpl)) {   // mục RIÊNG: lưu ngay
+      if (!by) throw new Error(NO_BY);
+      await zaiPost(c, { action: 'saveVietTat', by, snippet: Object.assign({}, base, { id: String(p.id || ''), nhom: String(p.nhom || ''), scope: 'me', images: imgs, audios: auds }) });
+      return { mode: 'saved' };
+    }
+    const as = p.as === 'me' || p.as === 'both' ? p.as : 'team';   // Zalo không có admin đăng nhập: 'team' = ĐỀ XUẤT
+    if (!by) throw new Error(NO_BY);
+    if (as === 'me' || as === 'both') {
+      await zaiPost(c, { action: 'saveVietTat', by, snippet: Object.assign({}, base, { id: '', baseId: String(p.id || ''), nhom: String(p.nhom || ''), scope: 'me', images: imgs, audios: auds }) });
+      if (as === 'me') return { mode: 'saved-me' };
+    }
+    const proposal = Object.assign({ action: 'vietTatPropose', targetId: String(p.id || '') }, base, p.nhom !== undefined ? { nhom: String(p.nhom || '') } : {}, { baseUpdatedAt: String(p.updatedAt || ''), by });
+    try { await zaiPost(c, proposal); }
+    catch (e) { if (as === 'both') return { mode: 'saved-me', note: 'chưa gửi được đề xuất: ' + String((e && e.message) || e) }; throw e; }
+    return { mode: as === 'both' ? 'saved-me-proposed' : 'proposed' };
+  }
+  async function zaiDelete(p) {
+    const c = await zaiCtx(), id = String((p && p.id) || '');
+    if (!c.by) throw new Error(NO_BY);
+    if (!/^vt_/.test(id)) throw new Error('Chỉ bỏ được bản riêng của bạn.');
+    await zaiPost(c, { action: 'deleteVietTat', by: c.by, id }); return { mode: 'deleted' };
+  }
+  function zaiBg(msg, cb) {   // thay chrome.runtime.sendMessage của Pancake (cùng dạng trả lời { ok, data | error })
+    const t = msg && msg.type;
+    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
+    run.then((data) => cb({ ok: true, data }), (e) => cb({ ok: false, error: String((e && e.message) || e) }));
+  }
+
+  function openEditor(s) {`);
+rep("chrome.runtime.sendMessage(", "zaiBg(", 5);
 s = s.split('Pancake AI').join('Zalo AI').split('Pancake/Messenger').join('Zalo Web').split('Pancake').join('Zalo');
 s = '// zalo-viettat.js — VIẾT TẮT trong ô chat Zalo Web (2026-10-25). *** FILE TỰ SINH — KHÔNG SỬA TAY: sửa extension-pancake/pancake-viettat.js rồi chạy `node tools/derive-zalo-viettat.js` ***\n' +
   '// Dẫn xuất cơ học từ pancake-viettat.js (quy tắc song song Zalo AI ⇄ Pancake AI). Khác: gọi THẲNG GAS như zalo-content.js (không có background), tên CS/URL/khóa đọc từ chrome.storage.local của Zalo AI, id panel Zalo AI.' + s.slice(s.indexOf('\n'));
