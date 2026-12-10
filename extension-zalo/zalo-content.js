@@ -2313,6 +2313,10 @@
   let _zaiImgLiveTimer = null;
   const _zaiImgBldBlank_ = () => ({ q: '', nhom: '', ten: '', size: '', cl: '', cl2: '', mau: '' });
   let _zaiImgBld = _zaiImgBldBlank_();
+  // TÍCH CHỌN + CHÈN ẢNH (2026-12-10, Duyên: "tìm xong có nốt tích và chèn") — y hệt Pancake AI (quy tắc song song): ô tích từng ảnh, Chọn tất cả, "📤 Chèn ảnh đã chọn" dán vào ô chat.
+  const _zaiImgSel = new Set();    // link ảnh Drive đang tích (giữ khi đổi bộ lọc)
+  const _zaiImgFiles = new Map();  // link → File đã tải (chèn không tải lại)
+  let _zaiImgShown = [];           // link các ảnh đang hiện, theo thứ tự trên màn hình
 
   function initImgSearchZai_() {
     const host = document.getElementById('zai-img-body');
@@ -2353,6 +2357,20 @@
     on('zaiimg-cl', (e) => { _zaiImgBld.cl = e.target.value; _zaiImgBld.cl2 = ''; _zaiImgBld.mau = ''; renderImgDynZai_(); });
     on('zaiimg-cl2', (e) => { _zaiImgBld.cl2 = e.target.value; _zaiImgBld.mau = ''; renderImgDynZai_(); });
     on('zaiimg-mau', (e) => { _zaiImgBld.mau = e.target.value; renderImgDynZai_(); });
+    dyn.querySelectorAll('.zaiimg-tick').forEach((cb) => cb.addEventListener('change', () => {
+      const l = _zaiImgShown[Number(cb.dataset.i)]; if (!l) return;
+      if (cb.checked) _zaiImgSel.add(l); else _zaiImgSel.delete(l);
+      _zaiImgUpdateBar_();
+    }));
+    const all = dyn.querySelector('#zaiimg-all'), ins = dyn.querySelector('#zaiimg-ins');
+    if (all) all.addEventListener('click', () => {
+      const links = _zaiImgShown.filter(Boolean), every = links.length && links.every((l) => _zaiImgSel.has(l));
+      links.forEach((l) => { if (every) _zaiImgSel.delete(l); else _zaiImgSel.add(l); });
+      dyn.querySelectorAll('.zaiimg-tick').forEach((cb) => { cb.checked = _zaiImgSel.has(_zaiImgShown[Number(cb.dataset.i)]); });
+      _zaiImgUpdateBar_();
+    });
+    if (ins) ins.addEventListener('click', () => { _zaiInsertPickedImgs_(); });
+    _zaiImgUpdateBar_();
   }
 
   function _loadImgSlotZai_(i, link) {
@@ -2362,6 +2380,7 @@
       if (!resp?.ok) { slot.innerHTML = `<div class="zai-ctkm-loading">${escAttrZai_(resp?.error || ZAI_API_ERR)}</div>`; return; }
       const data = resp.data;
       if (data.image && data.image.base64) {
+        try { _zaiImgFiles.set(link, _zaiB64ToImgFile_(data.image.base64, data.image.mimeType, 'sp-' + (i + 1))); } catch (e) {}
         slot.innerHTML = `<img src="data:${data.image.mimeType};base64,${data.image.base64}" style="max-width:100%;border-radius:8px;border:1px solid #e5e7eb" />` +
           `<div style="margin-top:4px"><a href="${escAttrZai_(data.imageLink)}" target="_blank" class="zai-btn zai-btn-secondary zai-btn-sm" style="display:inline-block;text-decoration:none;font-size:11px">🔗 Mở trên Drive</a></div>`;
       } else if (data.imageLink) {
@@ -2387,6 +2406,7 @@
   const _zaiPlibApi_ = {
     product: (q) => _zaiPlibGet_('action=plibProduct&q=' + encodeURIComponent(q || '')),
     image: (id, w) => _zaiPlibGet_('action=plibImage&id=' + encodeURIComponent(id || '') + '&w=' + encodeURIComponent(w || '')),
+    insert: (files) => _zaiPasteFiles_(files),   // chèn ảnh đã tích vào ô chat (ai-thuvien.js)
   };
   function syncImgLibZai_() {
     AiPlib.show(document.getElementById('zai-img-lib'), AiPlib.pairs(_zaiImgFlatItems || [], _zaiImgBld.ten), _zaiPlibApi_);
@@ -2493,9 +2513,12 @@
         const label = [it.t || it.m, it.s, (_zaiImgBld.cl && _zaiImgBld.cl !== '__none__') ? (_zaiImgBld.cl + (_zaiImgBld.cl2 ? ': ' + _zaiImgBld.cl2 : '')) : _zaiParseMaterialTree_(it.c).map((n) => n.parent).join(' / '), it.mau].filter(Boolean).join(' · ');
         return `<div class="zai-ctkm-item">
           <div class="zai-ctkm-title">${escAttrZai_(label)}</div>
+          ${it.img ? `<label class="zai-img-tick"><input type="checkbox" class="zaiimg-tick" data-i="${i}"${_zaiImgSel.has(it.img) ? ' checked' : ''} /> Chọn ảnh này</label>` : ''}
           <div id="zaiimg-slot-${i}">${it.img ? '<div class="zai-ctkm-loading">Đang tải ảnh...</div>' : '<div class="zai-ctkm-loading">Sản phẩm này chưa có link ảnh.</div>'}</div>
         </div>`;
       }).join('') + '</div>';
+      _zaiImgShown = toShow.map((it) => it.img || '');
+      if (_zaiImgShown.some(Boolean)) html += '<div class="zai-img-bar"><button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" id="zaiimg-all"></button><button type="button" class="zai-btn zai-btn-sm" id="zaiimg-ins"></button></div>';
       if (uniq.length > toShow.length) html += `<div class="zai-ctkm-loading">Còn ${uniq.length - toShow.length} biến thể khác chưa hiện — chọn thêm Kiểu/Size/Chất liệu/Màu sắc ở trên để thu hẹp xuống dưới 6.</div>`;
       dyn.innerHTML = html;
       _bindImgBuilderZai_(dyn);
@@ -2503,8 +2526,52 @@
       return;
     }
 
+    _zaiImgShown = [];
     dyn.innerHTML = html;
     _bindImgBuilderZai_(dyn);
+  }
+
+  function _zaiB64ToImgFile_(b64, mime, name) {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    mime = mime || 'image/jpeg';
+    return new File([u], name + '.' + (({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'jpg'), { type: mime });
+  }
+  function _zaiPasteFiles_(files) {
+    const box = findZaloComposeInput_();
+    if (!box || !files || !files.length) return false;
+    try {
+      const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function _zaiImgTickCount_() { return _zaiImgShown.filter((l) => l && _zaiImgSel.has(l)).length; }
+  function _zaiImgUpdateBar_() {
+    const n = _zaiImgTickCount_(), tot = _zaiImgShown.filter(Boolean).length;
+    const ins = document.getElementById('zaiimg-ins'), all = document.getElementById('zaiimg-all');
+    if (ins) { ins.textContent = '📤 Chèn ảnh đã chọn (' + n + ')'; ins.disabled = !n; }
+    if (all) all.textContent = (n && n === tot) ? '☐ Bỏ chọn tất cả' : '☑ Chọn tất cả (' + tot + ')';
+  }
+  function _zaiGetPickedImgFile_(link, idx) {
+    if (_zaiImgFiles.has(link)) return Promise.resolve(_zaiImgFiles.get(link));
+    return _zaiImgCall_('GET_DRIVE_IMAGE', { link }).then((resp) => {
+      const im = resp?.ok && resp.data && resp.data.image;
+      if (!im || !im.base64) throw new Error(resp?.error || 'không tải được ảnh (file chưa chia sẻ hoặc quá lớn)');
+      const f = _zaiB64ToImgFile_(im.base64, im.mimeType, 'sp-' + (idx + 1)); _zaiImgFiles.set(link, f); return f;
+    });
+  }
+  async function _zaiInsertPickedImgs_() {
+    const picks = _zaiImgShown.map((l, i) => ({ l, i })).filter((x) => x.l && _zaiImgSel.has(x.l));
+    if (!picks.length) { _zaiImgStatus_('⚠ Chưa tích ảnh nào.'); return; }
+    if (!findZaloComposeInput_()) { _zaiImgStatus_('⚠ Chưa thấy ô chat — mở cuộc chat (bấm vào ô soạn tin) rồi thử lại.'); return; }
+    _zaiImgStatus_('Đang lấy ' + picks.length + ' ảnh…');
+    const got = await Promise.all(picks.map((x) => _zaiGetPickedImgFile_(x.l, x.i).then((f) => ({ f }), (e) => ({ err: String((e && e.message) || e) }))));
+    const files = got.filter((x) => x.f).map((x) => x.f), errs = got.filter((x) => x.err).map((x) => x.err);
+    if (!files.length) { _zaiImgStatus_('⚠ Không lấy được ảnh — ' + errs[0]); return; }
+    const done = _zaiPasteFiles_(files);
+    _zaiImgStatus_((done ? '✅ Đã chèn ' + files.length + ' ảnh vào ô chat' : 'Không dán tự động được') + (errs.length ? ' · lỗi ' + errs.length + ' ảnh (' + errs[0] + ')' : '') + ' — kiểm tra rồi tự bấm Gửi.');
   }
 
   // ── MAU TIN NHAN TU VAN (thu vien mau do quan ly duyet tren CRM) — y het muc "Mau tin nhan tu van" cua Pancake AI (quy tac song song) ──
@@ -2527,6 +2594,22 @@
           if (!a || !a.token) return resolve({});
           if (a.expiresAt && Date.now() > a.expiresAt) { try { chrome.storage.local.remove('ome_admin_auth'); } catch (_) {} return resolve({}); }
           resolve({ token: a.token });
+        });
+      } catch (_) { resolve({}); }
+    });
+  }
+  // Token cho AI (key AI CA NHAN, buoc 2b): phien dang nhap CRM bat ky vai tro o trang Cai dat ('ome_user_auth') — khong co thi dung token admin neu da dang nhap.
+  // Khong dang nhap / het han -> {} (backend dung key chung nhu cu). Giong pancake-background.js _aiTokenField_.
+  function _zaiAiTokenField_() {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(['ome_user_auth'], (r) => {
+          const a = r && r.ome_user_auth;
+          if (a && a.token) {
+            if (!(a.expiresAt && Date.now() > a.expiresAt)) return resolve({ token: a.token });
+            try { chrome.storage.local.remove('ome_user_auth'); } catch (_) {}
+          }
+          _zaiAdminTokenField_().then(resolve, () => resolve({}));
         });
       } catch (_) { resolve({}); }
     });
@@ -2955,7 +3038,7 @@
     box.innerHTML = note('🤖 Đang hỏi AI…');
     let d;
     try {
-      const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'priceQa', q}), headers:{'Content-Type':'text/plain'}});
+      const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'priceQa', q, ...(await _zaiAiTokenField_())}), headers:{'Content-Type':'text/plain'}});
       d = await res.json();
     } catch (e) { if (seq === _zaiPriceAiSeq) box.innerHTML = note('⚠ Không gọi được GAS: ' + e.message, 'zai-price-ai-err'); return; }
     if (seq !== _zaiPriceAiSeq) return;   // da hoi cau khac trong luc cho
@@ -3601,7 +3684,7 @@
     for (let attempt = 0; attempt <= 2; attempt++) {
       let data;
       try {
-        const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'ai',prompt,withProducts:_useProducts}), headers:{'Content-Type':'text/plain'}});
+        const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'ai',prompt,withProducts:_useProducts, ...(await _zaiAiTokenField_())}), headers:{'Content-Type':'text/plain'}});
         data = await res.json();
       } catch(e) { return { error: e.message }; }
       if (data && data.ok) return data;

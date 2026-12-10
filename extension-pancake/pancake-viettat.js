@@ -13,6 +13,9 @@
   const STALE_MS = 60 * 1000;   // 2026-12-09: 5 phút → 1 phút — ảnh/nội dung vừa thêm ở CRM phải hiện nhanh, không đợi 5 phút
   let lastNudge = 0;
   let snippets = [], enabled = false, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
+  // PHÍM GỌI BẢNG (2026-12-08, Duyên): mỗi máy tự đặt (storage.local `vtKey`, mặc định \) — 1-2 ký tự KHÔNG phải chữ/số/khoảng trắng, và KHÔNG được là "/" (trùng mẫu trả lời nhanh gốc của Pancake).
+  let TRIG = '\\';
+  const cleanKey = (k) => { k = String(k == null ? '' : k).trim(); return /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k) ? k : '\\'; };
   let qbox = null, qtip = null;                  // bảng xem trước khi gõ \viết-tắt
   let pbox = null, pstate = null;               // màn chọn LỚN (chọn nhiều chữ + hình)
   let ebox = null, estate = null;               // hộp SỬA mẫu (nút ✏️ ở mỗi dòng bảng \)
@@ -35,7 +38,8 @@
 
   // ---------- nạp dữ liệu ----------
   async function loadLocal() {
-    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null });
+    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null, vtKey: '\\' });
+    TRIG = cleanKey(v.vtKey);   // phím gọi bảng riêng từng máy
     saleMap = (v.vtSaleMap && typeof v.vtSaleMap === 'object' && Object.keys(v.vtSaleMap).length) ? v.vtSaleMap : Object.assign({}, SALE_DEFAULT);
     snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn === true; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
     if (!enabled) hide();
@@ -49,13 +53,13 @@
       if (!force && l.vtBy === by && Date.now() - (l.vtAt || 0) < STALE_MS) return;
       const resp = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'GET_VIETTAT' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });   /* đọc lastError: background chưa sẵn sàng/vừa reload → "Receiving end does not exist" không còn báo "Unchecked" */   // lỗi đồng bộ (extension vừa reload) → null; KHÔNG dùng safe(...,res(null)) vì đối số mặc định chạy ngay
       if (resp && resp.ok && resp.data && Array.isArray(resp.data.snippets)) {
-        safe(() => chrome.storage.local.set({ vtData: resp.data.snippets, vtAt: Date.now(), vtBy: by }));
+        safe(() => chrome.storage.local.set(Object.assign({ vtData: resp.data.snippets, vtAt: Date.now(), vtBy: by }, resp.data.saleMap ? { vtSaleMap: resp.data.saleMap } : {})));   /* saleMap: tên sale 1-6 admin gán ở CRM; server cũ không trả → giữ bản đang có/mặc định */
       }
     } catch (_) { /* mất mạng / chưa cấu hình: dùng bản đã lưu */ } finally { fetching = false; }
   }
   loadLocal().then(() => refresh(false));
   safe(() => chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
+    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap || ch.vtKey)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
     if (area === 'sync' && ch.csName) refresh(true);   // đổi CS → mục riêng của người khác phải nạp lại
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
@@ -95,8 +99,8 @@
     for (let k = 0; k <= 2; k++) {
       if (n <= k) break;
       const a = toks[n - 1 - k];
-      if (a[0][0] !== '\\') continue;
-      const abbr = a[0].slice(1);
+      if (!a[0].startsWith(TRIG)) continue;   // phím gọi bảng do từng máy đặt (mặc định \)
+      const abbr = a[0].slice(TRIG.length);
       if (k === 0) return { hits: bsMatch(abbr), span: before.slice(a.index), typed: null, bs: true, q: abbr };
       const h = snippets.filter((s) => String(s.abbr).toLowerCase() === abbr.toLowerCase() && usesName(s));   // \ch Thanh Huyền (viết tắt + tên khách)
       if (h.length) return { hits: h, span: before.slice(a.index), typed: toks.slice(n - k).map((t) => t[0]).join(' '), bs: true, q: abbr };
@@ -246,7 +250,7 @@
     const ids = Object.keys(saleMap).sort((a, b) => (+a - +b) || a.localeCompare(b));
     const folders = [...new Set(snippets.map((s) => topFolder(s.nhom)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
     return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id] + ' + mẫu chung cả team')).join('') + '</div>' +
-      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '</div>' : '') +
+      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '<span class="lg rn" data-f="rename" data-v="" style="display:none" title="Đổi tên thư mục đang chọn — chỉ áp dụng cho BẢN RIÊNG của bạn">✏️ Đổi tên</span></div>' : '') +
       '<div class="qw"><input class="qs" type="search" placeholder="🔍 Tìm trong nội dung mẫu (vd: kim túi)" value="' + esc(qflt.q) + '" autocomplete="off" spellcheck="false"><span class="qn"></span><a data-f="clear" data-v="">✕ Bỏ lọc</a></div>';
   }
   function listHtml(st) {
@@ -255,13 +259,14 @@
   }
   function applyFilter(st) {
     st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX); st.idx = 0;
-    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
+    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else if (f === 'rename') e.style.display = qflt.folder ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
     const n = qbox.querySelector('.qn'); if (n) n.textContent = fltActive() ? st.all.length + ' mẫu' : '';
     const l = qbox.querySelector('.ql'); if (l) { l.innerHTML = listHtml(st); l.scrollTop = 0; }
     wireThumbs(); setRow(0, false);
   }
   function setFlt(f, v) {
     const st = state; if (!st || !st.table) return;
+    if (f === 'rename') return renameFolder(qflt.folder);
     if (f === 'clear') { qflt = { code: '', sale: '', folder: '', q: '' }; const i = qbox.querySelector('.qs'); if (i) i.value = ''; }
     else qflt[f] = qflt[f] === v ? '' : v;
     qfltQ = st.q; applyFilter(st);
@@ -449,6 +454,40 @@
     };
     try { chrome.runtime.sendMessage({ type: 'VIETTAT_DELETE', payload: { id: s.id } }, (r) => fin(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r)); }
     catch (_) { fin({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
+  }
+
+  // ---------- ĐỔI TÊN CẢ THƯ MỤC (bản riêng) ----------
+  // Mọi mẫu trong thư mục (và thư mục con) đổi tiền tố đường dẫn: mẫu RIÊNG sửa tại chỗ; mẫu CHUNG / mẫu tin CRM → tạo BẢN RIÊNG ghi đè (as=me) — team không bị đổi.
+  // Tuần tự (không dội GAS), tối đa RENAME_MAX mẫu/lần.
+  const RENAME_MAX = 60;
+  let renaming = false;
+  async function renameFolder(oldPath) {
+    if (renaming || !oldPath) return;
+    const inF = (s) => { const n = String(s.nhom || ''); return n === oldPath || n.startsWith(oldPath + '/'); };
+    const list = snippets.filter(inF);
+    if (!list.length) return;
+    if (list.length > RENAME_MAX) { toast('Thư mục có ' + list.length + ' mẫu — quá nhiều để đổi 1 lần (tối đa ' + RENAME_MAX + '). Hãy đổi theo thư mục con.'); return; }
+    const raw = prompt('Đổi tên thư mục "' + oldPath + '" (' + list.length + ' mẫu) thành:\n(chỉ đổi cho BẢN RIÊNG của bạn; mẫu chung của team giữ nguyên với người khác)', oldPath);
+    if (raw == null) return;
+    const np = normNhom(raw);
+    if (np === oldPath) return;
+    if (!np) { toast('Tên thư mục mới không được để trống'); return; }
+    // Admin đã đăng nhập extension + thư mục có mẫu chung → hỏi: đổi cho CẢ TEAM (áp dụng ngay) hay chỉ bản riêng.
+    const nTeam = list.filter(isTeam).length; let asKind = 'me';
+    if (nTeam) {
+      const st = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });
+      if (st && st.ok && st.data && st.data.loggedIn && confirm('Bạn đang đăng nhập admin.\n\nOK = đổi tên cho CẢ TEAM (' + nTeam + ' mẫu chung / mẫu tin áp dụng ngay, ai cũng thấy).\nHủy = chỉ đổi BẢN RIÊNG của bạn.')) asKind = 'team';
+    }
+    renaming = true; let ok = 0, last = '';
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i], nh = np + String(x.nhom).slice(oldPath.length), nhom = normNhom(nh);
+      toast('Đang đổi tên thư mục… ' + (i + 1) + '/' + list.length);
+      const personal = !isTeam(x);
+      const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: asKind, options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
+      if (r && r.ok) ok++; else { last = (r && r.error) || 'lỗi'; if (!personal && /Từ cấm|từ cấm/.test(last)) continue; }
+    }
+    renaming = false; qflt.folder = ''; await refresh(true);
+    toast(ok === list.length ? '✅ Đã đổi tên thư mục thành "' + np + '" (' + ok + ' mẫu, ' + (asKind === 'team' ? 'áp dụng cho CẢ TEAM' : 'bản riêng của bạn') + ')' : '⚠ Đổi được ' + ok + '/' + list.length + ' mẫu' + (last ? ' — lỗi: ' + last : ''));
   }
 
   function chooseRow(i) {

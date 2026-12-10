@@ -50,6 +50,8 @@ class Picker(
     private val folderName: (Snippet) -> String = { "" },
     /** Báo ExpanderService đổi cửa sổ: true = mở rộng + nhận bàn phím (để gõ ô tìm), false = thu gọn như cũ. */
     private val onExpand: (Boolean) -> Unit = {},
+    /** Chế độ LƯỚT (nút nổi, không có chữ viết tắt): mở ra là thấy ngay các mẫu của toàn kho (40 mẫu đầu + "Xem thêm"); chip/ô tìm lọc toàn kho như thường. */
+    private val browse: Boolean = false,
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -70,6 +72,7 @@ class Picker(
     private var cur: List<String> = options          // danh sách đang hiển thị (options gốc, hoặc kết quả lọc toàn kho)
     private var qry = SnipFilter.Query()
     private var matchTotal = 0
+    private var pages = 1                            // số trang (mỗi trang SnipFilter.PAGE mẫu) đang mở bằng nút "Xem thêm"
     private var expanded = false
     private lateinit var listBox: LinearLayout
     private lateinit var searchRow: LinearLayout
@@ -120,7 +123,7 @@ class Picker(
 
     private fun refresh() {
         val n = selected.size
-        val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else null
+        val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
         title.text = listOfNotNull(head, if (name != null) "Khách: ${Store.given(name)}" else null, "chạm để chọn nhiều mục").joinToString("  ·  ").replaceFirstChar { it.uppercase() }
         count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
         count.setTextColor(if (n == 0) cSub else cText)
@@ -204,6 +207,7 @@ class Picker(
             idx.forEachIndexed { c, i -> row.addView(tile(i, cur[i], cell, c)) }
             list.addView(row)
         }
+        if ((qry.active || browse) && SnipFilter.remaining(matchTotal, pages) > 0) list.addView(moreBtn(SnipFilter.remaining(matchTotal, pages)))
     }
 
     // ---------- CHIP + Ô TÌM ----------
@@ -288,12 +292,8 @@ class Picker(
 
     /** Tính lại danh sách theo bộ lọc, vẽ lại chip + danh sách. Có lọc → tìm trong TOÀN kho (tối đa 40 mẫu); không lọc → về các mẫu khớp chữ đang gõ. */
     private fun applyQuery() {
-        if (!qry.active) { cur = options; matchTotal = 0 }
-        else {
-            val ok = library.indices.filter { SnipFilter.matches(rowsLib[it], qry) }
-            matchTotal = ok.size
-            cur = ok.take(40).flatMap { library[it].options }
-        }
+        pages = 1
+        recompute()
         for ((k, v, tv) in chips) {
             val on = when (k) { "code" -> qry.code == v; "sale" -> qry.sale == v; else -> qry.folder == v }
             val col = if (k == "code") SnipFilter.LEGEND.firstOrNull { it.first == v }?.third ?: cAccent else cAccent
@@ -301,6 +301,21 @@ class Picker(
         }
         if (::matchTv.isInitialized) { matchTv.text = if (qry.active) "$matchTotal mẫu" else ""; clearTv.visibility = if (qry.active) View.VISIBLE else View.GONE }
         fillList(); refresh()
+    }
+
+    /** Chỉ tính [cur]/[matchTotal] (không đụng view): có lọc → toàn kho khớp; không lọc → (chế độ lướt) toàn kho, ngược lại các mẫu khớp chữ đang gõ. Hiện [pages] trang. */
+    private fun recompute() {
+        if (!qry.active && !browse) { cur = options; matchTotal = 0; return }
+        val ok = if (qry.active) library.indices.filter { SnipFilter.matches(rowsLib[it], qry) } else library.indices.toList()
+        matchTotal = ok.size
+        cur = ok.take(SnipFilter.shown(ok.size, pages)).flatMap { library[it].options }
+    }
+
+    private fun moreBtn(left: Int) = TextView(ctx).apply {
+        text = "Xem thêm ($left mẫu nữa)"; textSize = 14f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        background = box(cCard, cLine, 1, 18); setPadding(dp(12), dp(10), dp(12), dp(10))
+        layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(10) }
+        setOnClickListener { pages++; recompute(); fillList(); refresh() }
     }
 
     private fun setExpanded(on: Boolean) {
@@ -328,6 +343,7 @@ class Picker(
 
         if (library.isNotEmpty()) { col.addView(buildChips()); col.addView(buildSearchRow()) }
         listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(2), dp(10), dp(84)) }
+        recompute()
         fillList()
         col.addView(ScrollView(ctx).apply { addView(listBox) }, LinearLayout.LayoutParams(MP, 0, 1f))
         root.addView(col, FrameLayout.LayoutParams(MP, MP))

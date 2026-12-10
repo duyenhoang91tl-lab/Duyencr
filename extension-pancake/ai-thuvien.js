@@ -65,6 +65,12 @@
       navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).then(function () { b.title = ''; flash(b, label, '✅ Đã copy — Ctrl+V'); }, fail);
     } catch (e) { fail(e); }
   }
+  function toFile(img, name) {
+    var raw = atob(img.base64), bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    var ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[img.mimeType] || 'jpg';
+    return new File([bytes], name + '.' + ext, { type: img.mimeType || 'image/jpeg' });
+  }
   function copyText(text, b) {
     var label = b.textContent;
     b.disabled = true;
@@ -81,11 +87,45 @@
     }
     var imgs = p.images || [], shown = 0, grid = el('div', 'aiplib-grid');
     var more = btn('', function () { page(); });
+    // TÍCH CHỌN + CHÈN (2026-12-09): có api.insert thì mỗi ảnh có ô tích, thanh "Chọn tất cả / Chèn ảnh đã chọn" dán thẳng vào ô chat.
+    var sel = {}, cards = [], bar = null, allB = null, insB = null;
+    function upd() {
+      if (!bar) return;
+      var vis = imgs.slice(0, shown), n = vis.filter(function (x) { return sel[x.id]; }).length;
+      insB.textContent = '📤 Chèn ảnh đã chọn (' + n + ')'; insB.disabled = !n;
+      allB.textContent = (n && n === vis.length) ? '☐ Bỏ chọn tất cả' : '☑ Chọn tất cả (' + vis.length + ')';
+    }
+    if (imgs.length && api.insert) {
+      bar = el('div', 'aiplib-bar');
+      allB = btn('', function () {
+        var vis = imgs.slice(0, shown), every = vis.length && vis.every(function (x) { return sel[x.id]; });
+        vis.forEach(function (x) { sel[x.id] = !every; });
+        cards.forEach(function (c) { c.cb.checked = !!sel[c.id]; });
+        upd();
+      });
+      insB = btn('', function (b) {
+        var picks = imgs.slice(0, shown).filter(function (x) { return sel[x.id]; }); if (!picks.length) return;
+        var label = b.textContent; b.disabled = true; b.textContent = 'Đang lấy ' + picks.length + ' ảnh...';
+        Promise.all(picks.map(function (x, i) {
+          return Promise.resolve().then(function () { return api.image(x.id, FULL); }).then(function (im) { return { f: toFile(im, 'sp-' + (i + 1)) }; }, function (e) { return { err: errText(e) }; });
+        })).then(function (r) {
+          var files = r.filter(function (g) { return g.f; }).map(function (g) { return g.f; }), errs = r.filter(function (g) { return g.err; });
+          if (!files.length) throw new Error(errs[0].err);
+          return Promise.resolve(api.insert(files)).then(function (ok) { flash(b, label, ok === false ? '⚠️ Chưa dán được — mở cuộc chat rồi thử lại' : '✅ Đã chèn ' + files.length + ' ảnh' + (errs.length ? ' (lỗi ' + errs.length + ')' : '')); });
+        }).catch(function (e) { b.title = errText(e); flash(b, label, '⚠️ Chưa chèn được'); });
+      });
+      bar.appendChild(allB); bar.appendChild(insB);
+    }
     function page() {
       imgs.slice(shown, shown + PAGE).forEach(function (x) {
         var card = el('div', 'aiplib-card'), box = el('div', 'aiplib-thumb', 'Đang tải...');
         var open = el('a', 'aiplib-open', 'Mở trên Drive'); open.target = '_blank'; open.rel = 'noopener'; open.href = 'https://drive.google.com/file/d/' + encodeURIComponent(x.id) + '/view';
         box.title = x.name || '';
+        if (bar) {
+          var lab = el('label', 'aiplib-tick'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!sel[x.id];
+          cb.addEventListener('change', function () { sel[x.id] = cb.checked; upd(); });
+          lab.appendChild(cb); lab.appendChild(document.createTextNode(' Chọn')); cards.push({ id: x.id, cb: cb }); card.appendChild(lab);
+        }
         card.appendChild(box); card.appendChild(btn('📷 Copy ảnh', function (b) { copyImage(api, x.id, b); })); card.appendChild(open);
         grid.appendChild(card);
         loadThumb(api, host, key, x.id, box);
@@ -93,8 +133,9 @@
       shown = Math.min(imgs.length, shown + PAGE);
       more.textContent = 'Xem thêm ảnh (còn ' + (imgs.length - shown) + ')';
       more.style.display = shown < imgs.length ? '' : 'none';
+      upd();
     }
-    if (imgs.length) { sec.appendChild(grid); page(); sec.appendChild(more); }
+    if (imgs.length) { if (bar) sec.appendChild(bar); sec.appendChild(grid); page(); sec.appendChild(more); }
     if (p.more) sec.appendChild(el('div', 'aiplib-note', 'Còn ảnh khác — xem trên CRM > Thư viện sản phẩm.'));
     body.appendChild(sec);
   }

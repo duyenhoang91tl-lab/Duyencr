@@ -20,8 +20,8 @@ function zalo(gasUrl) {
   w.navigator.clipboard = { writeText: async t => { env.clip.push(t); } };
   const fetchFn = async (url, o) => { env.calls.push({ url, body: JSON.parse(o.body), method: o.method, ct: o.headers['Content-Type'] }); const r = env.reply; if (env.delay) await sleep(env.delay); if (r instanceof Error) throw r; return { json: async () => r }; };
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');   // y het escHtml cua Zalo (KHONG escape dau nhay)
-  const fn = new w.Function('escHtml', 'GAS_URL', 'fetch', 'document', 'navigator', zchunk + '\nreturn askPriceAiZai_;');
-  const ask = fn(esc, gasUrl, fetchFn, w.document, w.navigator);
+  const fn = new w.Function('escHtml', 'GAS_URL', 'fetch', 'document', 'navigator', '_zaiAiTokenField_', zchunk + '\nreturn askPriceAiZai_;');
+  const ask = fn(esc, gasUrl, fetchFn, w.document, w.navigator, async () => (env.token ? { token: env.token } : {}));   // token phien CRM (key AI ca nhan) — _zaiAiTokenField_ that doc chrome.storage, o day gia
   return { name: 'Zalo AI', w, env, box: w.document.getElementById('zai-price-ai'), input: w.document.getElementById('zai-price-q'), click: ask, url: gasUrl };
 }
 function pancake(gasUrl) {
@@ -77,6 +77,11 @@ const FOUND = { ok: true, found: true, text: 'Nhẫn Bạc Trơn size 12 giá 45
     ok(/CAU MOI/.test(T.box.textContent) && !/CAU CU/.test(T.box.textContent), N + ': cau tra loi cham cua lan hoi truoc KHONG de len lan hoi sau');
     T.env.delay = 0;
   }
+  // rieng Zalo: da dang nhap CRM (key AI ca nhan) -> kem token vao priceQa; chua dang nhap -> khong kem (key chung nhu cu)
+  { const Zt = zalo('https://gas.test/exec'); Zt.env.reply = { ok: true, found: true, text: 'ok' }; Zt.input.value = 'giá a'; await Zt.click();
+    ok(!('token' in Zt.env.calls[0].body), 'Zalo: chua dang nhap -> priceQa khong kem token');
+    Zt.env.token = 'TOK-Z'; Zt.input.value = 'giá b'; await Zt.click();
+    ok(Zt.env.calls[1].body.token === 'TOK-Z' && Zt.env.calls[1].body.action === 'priceQa', 'Zalo: da dang nhap -> priceQa kem token'); }
   // rieng Zalo: chua cai URL GAS
   const Z = zalo(''); Z.input.value = 'giá a'; await Z.click(); ok(/Chưa cài đặt URL GAS/.test(Z.box.textContent) && Z.env.calls.length === 0, 'Zalo: chua cai URL GAS -> nhac, khong goi');
   // dong bo 2 ben: cung chuoi thong bao nguoi dung thay

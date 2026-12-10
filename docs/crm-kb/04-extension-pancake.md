@@ -64,7 +64,7 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - Khớp (`bsMatch`): trùng hệt viết tắt → bắt đầu bằng → từ khoá bắt đầu bằng → chứa trong viết tắt; gõ riêng `\` = hiện tất cả (vẽ tối đa 60 dòng, dưới có "còn N mục nữa — gõ thêm để lọc"). Hỗ trợ `\ch Thanh Huyền` (viết tắt + tên khách, mục dùng `{tên}`).
 - **Tab** hoặc bấm dòng = chèn THAY chữ `\viết-tắt` (mục 1 nội dung: chèn chữ + dán ảnh kèm; mục NHIỀU nội dung: mở màn chọn lớn để chọn từng nội dung/hình). **Alt+1…8** chọn nhanh dòng 1–8, **↑↓** đổi dòng, **Esc** đóng. KHÔNG bắt Enter (Enter là gửi tin trên Pancake). Cách gõ cũ (không có `\`) giữ nguyên.
 - Chỉ chạy khi nút `⌨ Gõ tắt` đang BẬT (mặc định tắt). Ảnh nhỏ lấy từ `drive.google.com/thumbnail` — nếu Pancake chặn tải ảnh ngoài thì ô ảnh tự ẩn, chữ vẫn hiện.
-- Test: `NODE_PATH=<jsdom> node tools/test-viettat-ext.js` (31 ca mới cho `\`, đã thử phá thử). **Zalo AI CHƯA có** (xem HANDOFF: script sinh `derive-zalo-viettat.js` hỏng sẵn từ trước).
+- Test: `NODE_PATH=<jsdom> node tools/test-viettat-ext.js` (31 ca mới cho `\`, đã thử phá thử). **Zalo AI có bản song song** (sinh bằng `node tools/derive-zalo-viettat.js`, Zalo mặc định BẬT gõ tắt).
 
 ### CRM → Viết tắt: kiểu hiển thị BẢNG (2026-12-08)
 - `#vt-view` (cạnh `#vt-sort`): 🗂 Thẻ theo thư mục (MẶC ĐỊNH, như cũ) / 📋 Bảng giống Pancake (`_vtTableHtml`, class `vt-tbl`/`vt-tr`, CSS id `vt-table-css`). Lưu `localStorage.vtView`. Bảng vẫn dùng chung bộ lọc (tìm kiếm, phạm vi, thư mục) và sắp xếp (theo thư mục / dùng nhiều); ≤200 dòng mỗi lượt (`vtTableMore`). Nút 📄/✏️/🗑/⌨️ giống thẻ. Test: `node tools/test-viettat-table.js`.
@@ -78,3 +78,4 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 
 ## Bộ lọc bảng `\` (2026-12-09)
 Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local `vtSaleMap` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.
+- **Phím gọi viết tắt (12/2026):** mỗi máy tự đặt ở Cài đặt Pancake AI › "Phím gọi viết tắt" → `chrome.storage.local.vtKey` (mặc định `\`; 1–2 ký tự không phải chữ/số/khoảng trắng; KHÔNG được là `/` vì trùng mẫu trả lời nhanh gốc của Pancake — đã bỏ hẳn phím `/`). Hai nơi đọc cùng khoá: `pancake-viettat.js` (bảng + Tab/↑↓; `TRIG`/`cleanKey`) và module slash trong `pancake-content.js` (`_slashKey_`/`_slashFind_`); đều nghe `storage.onChanged` nên đổi là có hiệu lực ngay. Test: `tools/test-viettat-ext.js`, `tools/test-pancake-slash-abbr.js`, `tools/test-pancake-options-key.js`.

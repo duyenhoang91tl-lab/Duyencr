@@ -173,6 +173,40 @@ const bgSrc = (() => { const i = bg.indexOf('async function handleSaveVietTat');
   dq = await runDel({ id: 'tpl_7' }); ok(/bản riêng/.test(dq.err) && !dq.posts.length, 'background xoá: chỉ nhận id vt_ (không xoá mẫu tin CRM)');
   dq = await runDel({ id: 'vt_cp1' }, { by: '' }); ok(/Tên CS/.test(dq.err) && !dq.posts.length, 'background xoá: chưa nhập Tên CS → báo');
   ok(/VIETTAT_DELETE/.test(bg) && /handleDeleteVietTat/.test(bg), 'background đăng ký message VIETTAT_DELETE');
+  // ======== ĐỔI TÊN CẢ THƯ MỤC (bản riêng) ========
+  const SN3 = [
+    { id: 'vt_a', abbr: 'a1', options: ['A1'], scope: 'me', nhom: 'Túi tiền', images: [], audios: [], updatedAt: 1 },
+    { id: 'vt_b', abbr: 'b1', options: ['B1'], scope: 'team', nhom: 'Túi tiền/Cổ', images: [{ id: 'IMG0123456789ABCDEF', name: 'a.jpg' }], audios: [], updatedAt: 2 },
+    { id: 'tpl_9', abbr: 'c1', options: ['C1'], scope: 'team', fromTpl: true, nhom: 'Túi tiền', images: [], audios: [], updatedAt: 3 },
+    { id: 'vt_d', abbr: 'd1', options: ['D1'], scope: 'team', nhom: 'Túi tiền xách', images: [], audios: [], updatedAt: 4 },
+    { id: 'vt_e', abbr: 'e1', options: ['E1'], scope: 'team', nhom: 'Lắc', images: [], audios: [], updatedAt: 5 }];
+  E = await boot({ snips: SN3 }); E.type('\\');
+  const fchip = (v) => E.sr().querySelector('.q [data-f="folder"][data-v="' + v + '"]'), rn = () => E.sr().querySelector('.q [data-f="rename"]');
+  ok(rn() && rn().style.display === 'none', 'nút "✏️ Đổi tên" ẩn khi chưa chọn thư mục');
+  E.md(fchip('Túi tiền')); ok(rn().style.display !== 'none', 'chọn chip thư mục → hiện nút "✏️ Đổi tên"');
+  E.w.prompt = () => 'Ví  >  Mới'; E.msgs.length = 0; E.md(rn()); await sleep(80);
+  const sv5 = E.msgs.filter((m) => m.type === 'VIETTAT_SAVE').map((m) => m.payload);
+  ok(sv5.length === 3 && sv5.map((x) => x.id).sort().join() === 'tpl_9,vt_a,vt_b', 'đổi tên: chỉ 3 mẫu thuộc "Túi tiền" + thư mục con (KHÔNG đụng "Túi tiền xách" / "Lắc")');
+  ok(sv5.every((x) => x.as === 'me') && sv5.find((x) => x.id === 'vt_a').nhom === 'Ví/Mới' && sv5.find((x) => x.id === 'vt_b').nhom === 'Ví/Mới/Cổ' && sv5.find((x) => x.id === 'tpl_9').fromTpl === true, 'thư mục con giữ phần đuôi (Ví/Mới/Cổ), mọi lệnh as=me (mẫu chung → bản riêng, KHÔNG đề xuất), mẫu tin CRM giữ fromTpl');
+  ok(sv5.find((x) => x.id === 'vt_b').images.length === 1 && sv5.find((x) => x.id === 'vt_b').options[0] === 'B1', 'chữ + ảnh giữ nguyên khi đổi tên');
+  ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE' && m.payload.as === 'team' || m.type === 'VIETTAT_DELETE') && /Đã đổi tên thư mục thành "Ví\/Mới" \(3 mẫu/.test(E.sr().querySelector('.t').textContent) && E.msgs.some((m) => m.type === 'GET_VIETTAT'), 'không gửi đề xuất/xoá; báo xong + nạp lại danh sách');
+  E = await boot({ snips: SN3 }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => null; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(30);
+  ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE'), 'bấm Huỷ ở hộp nhập tên → không gửi gì');
+  E = await boot({ snips: SN3 }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Túi tiền'; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(30);
+  ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE'), 'tên không đổi → không gửi gì');
+  E = await boot({ snips: SN3, reply: (m) => m.type === 'VIETTAT_SAVE' && m.payload.id === 'vt_b' ? { ok: false, error: '⚠️ Từ cấm “x”' } : null }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  ok(/Đổi được 2\/3 mẫu/.test(E.sr().querySelector('.t').textContent), 'một mẫu lỗi (từ cấm) → vẫn đổi các mẫu khác, báo 2/3 + lý do');
+  // admin đã đăng nhập: hỏi đổi cho cả team
+  E = await boot({ snips: SN3, admin: true }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.w.confirm = () => true; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  const sv6 = E.msgs.filter((m) => m.type === 'VIETTAT_SAVE').map((m) => m.payload);
+  ok(sv6.length === 3 && sv6.every((x) => x.as === 'team') && /CẢ TEAM/.test(E.sr().querySelector('.t').textContent), 'admin chọn OK → mọi lệnh as=team (áp dụng cho cả team) + toast ghi rõ');
+  E = await boot({ snips: SN3, admin: true }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.w.confirm = () => false; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  ok(E.msgs.filter((m) => m.type === 'VIETTAT_SAVE').every((x) => x.payload.as === 'me') && /bản riêng/.test(E.sr().querySelector('.t').textContent), 'admin chọn Hủy → chỉ bản riêng (as=me)');
+  E = await boot({ snips: SN3 }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; let asked = 0; E.w.confirm = () => { asked++; return true; }; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  ok(asked === 0, 'sale thường (chưa đăng nhập admin): KHÔNG bao giờ hỏi đổi cho cả team');
+  const BIG = Array.from({ length: 61 }, (_, i) => ({ id: 'vt_' + i, abbr: 'x' + i, options: ['x'], scope: 'me', nhom: 'Lớn', images: [], audios: [], updatedAt: 1 }));
+  E = await boot({ snips: BIG }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Lớn"]')); E.w.prompt = () => 'Nhỏ'; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(30);
+  ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE') && /quá nhiều/.test(E.sr().querySelector('.t').textContent), 'thư mục > 60 mẫu: từ chối, bảo đổi theo thư mục con (không dội GAS)');
   ok(/\.e \.ba\{[^}]*position:sticky;bottom:-16px/.test(code) && /\.e\{position:fixed;inset:0;z-index:2147483647/.test(code), 'hộp sửa: dải Hủy/Lưu dính đáy (mẫu nhiều Nội dung không đẩy nút Lưu khuất) + nổi trên cùng');
   console.log(bad ? '\nCÓ ' + bad + ' LỖI' : '\nALL VIETTAT EXT EDIT TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

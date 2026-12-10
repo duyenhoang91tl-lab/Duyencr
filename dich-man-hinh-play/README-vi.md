@@ -28,6 +28,6 @@ Khác app CRM: **không** có CRM, viết tắt, micro, trợ năng, FileProvide
 - Tăng `versionCode` trong `android/app/build.gradle.kts` mỗi lần đăng bản mới.
 
 ## Còn mở
-- Chưa có icon/ảnh chụp cửa hàng, mô tả cửa hàng EN/VI, trang chính sách riêng tư.
+- Hồ sơ cửa hàng đã có: `store/PLAY-LISTING.md` (mô tả EN/VI, Data safety, khai báo quyền) và `store/privacy-policy.html` (điền `[[DEVELOPER_NAME]]`, `[[DEVELOPER_COUNTRY]]`, `[[CONTACT_EMAIL]]` rồi đăng lên địa chỉ https công khai). Còn thiếu: ảnh chụp cửa hàng, icon 512×512, ảnh bìa 1024×500, video minh chứng mediaProjection.
 - Chưa chạy thử trên máy thật (workflow xanh = biên dịch được): thử bật → dịch trang Taobao → menu nổi, ô dịch.
-- Test JVM (`ComicBubbles`, `TranslateColors`) chưa chép sang thư mục này.
+- Test JVM: `test/run-comic-test.sh`, `test/run-translate-test.sh` (cần kotlinc + JDK 17; đã chạy qua).
