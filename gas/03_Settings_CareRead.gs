@@ -864,7 +864,7 @@ function _isSensitiveSettingKey_(key) {
 }
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
-  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k);
+  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
 }
 function _demoToken_() {
   var t = getSetting_('demoToken');

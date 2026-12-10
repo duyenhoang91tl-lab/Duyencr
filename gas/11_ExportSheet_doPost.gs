@@ -378,8 +378,10 @@ function doPostCore_(e) {
     // Xac thuc tai khoan (Pancake AI doi CS) — kiem tra mat khau PHIA SERVER, khong tra passHash ve client
     if (action === 'verifyLogin')          return verifyLogin_(data.username, data.password);
     if (action === 'ai')                  return callGroqAI_(data);
-    if (action === 'aiKeyList')           return aiKeyList_(data);   // moi CS xem nha AI nao da co key (ca nhan/chung), khong lo key
-    if (action === 'aiKeySave')           return aiKeySave_(data);   // moi CS luu/xoa key AI RIENG cua minh
+    if (action === 'aiKeyList')           return aiKeyList_(data);
+    if (action === 'aiKeySave')           return aiKeySave_(data);
+    if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
+    if (action === 'aiKeyTest')           return aiKeyTest_(data);
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
