@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — PANCAKE AI: ĐỔI TÊN THƯ MỤC CHO CẢ TEAM (ADMIN)) — XONG (chỉ extension-pancake; không cần deploy GAS)
+- Nối tiếp phần "Chưa làm" của mục thư mục/chủ đề cá nhân (5/5 bước đã xong ở các mục bên dưới). Admin đã đăng nhập ở Cài đặt extension, bấm "✏️ Đổi tên" thư mục có mẫu chung → hộp xác nhận: OK = đổi cho CẢ TEAM (as=team: đề xuất + duyệt ngay từng mẫu chung/mẫu tin; mẫu riêng của admin sửa tại chỗ), Hủy = chỉ bản riêng. Sale thường KHÔNG bao giờ thấy lựa chọn này.
+- 🧪 test-viettat-ext-edit.js +3 ca (phá thử: bỏ điều kiện admin đã đăng nhập → bị bắt). filter/table/ext/approver vẫn xanh.
+- ⚠️ Đổi cho cả team gọi GAS 2 lần/mẫu (đề xuất + duyệt), tối đa 60 mẫu/lần. ⚠️ Chưa kiểm được workflow deploy-gas xanh (phiên này không đọc được API Actions) — Duyên xem tab Actions.
+- VIỆC KẾ TIẾP: Duyên reload extension Pancake, thử đổi tên thư mục (sale thường + admin).
+
 ## 2026-12-10 — AI học văn phong từ ~3000 kịch bản mẫu của Duyên (ví dụ "vàng bị phai") — XONG phần code, CHỜ Duyên nạp kịch bản vào sheet FAQ
 - **Yêu cầu:** Duyên có khoảng 3000 kịch bản mẫu, muốn AI trả lời câu MỚI theo đúng văn phong/độ đầy đủ của kịch bản (ví dụ trả lời khách bảo vàng bị phai: trấn an → giải thích → bảo hành làm sáng miễn phí → khẳng định uy tín 10 năm, xưng chị–em, nhiều đoạn).
 - **NGUYÊN NHÂN GỐC chưa bám được kịch bản:** `readFaqSheet_` chấm điểm bằng đếm từ kiểu chuỗi con (indexOf) trên cả câu trả lời → với 3000 dòng, từ phổ biến ("vàng", "khách") khớp gần hết nên mẫu đúng không nổi lên; chỉ lấy 4 mẫu cắt 700 ký tự; và prompt ép "1 câu ≤150 từ" nên không thể ra câu dài đầy đủ như mẫu.

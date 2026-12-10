@@ -472,16 +472,22 @@
     const np = normNhom(raw);
     if (np === oldPath) return;
     if (!np) { toast('Tên thư mục mới không được để trống'); return; }
+    // Admin đã đăng nhập extension + thư mục có mẫu chung → hỏi: đổi cho CẢ TEAM (áp dụng ngay) hay chỉ bản riêng.
+    const nTeam = list.filter(isTeam).length; let asKind = 'me';
+    if (nTeam) {
+      const st = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });
+      if (st && st.ok && st.data && st.data.loggedIn && confirm('Bạn đang đăng nhập admin.\n\nOK = đổi tên cho CẢ TEAM (' + nTeam + ' mẫu chung / mẫu tin áp dụng ngay, ai cũng thấy).\nHủy = chỉ đổi BẢN RIÊNG của bạn.')) asKind = 'team';
+    }
     renaming = true; let ok = 0, last = '';
     for (let i = 0; i < list.length; i++) {
       const x = list[i], nh = np + String(x.nhom).slice(oldPath.length), nhom = normNhom(nh);
       toast('Đang đổi tên thư mục… ' + (i + 1) + '/' + list.length);
       const personal = !isTeam(x);
-      const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: 'me', options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
+      const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: asKind, options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
       if (r && r.ok) ok++; else { last = (r && r.error) || 'lỗi'; if (!personal && /Từ cấm|từ cấm/.test(last)) continue; }
     }
     renaming = false; qflt.folder = ''; await refresh(true);
-    toast(ok === list.length ? '✅ Đã đổi tên thư mục thành "' + np + '" (' + ok + ' mẫu, bản riêng của bạn)' : '⚠ Đổi được ' + ok + '/' + list.length + ' mẫu' + (last ? ' — lỗi: ' + last : ''));
+    toast(ok === list.length ? '✅ Đã đổi tên thư mục thành "' + np + '" (' + ok + ' mẫu, ' + (asKind === 'team' ? 'áp dụng cho CẢ TEAM' : 'bản riêng của bạn') + ')' : '⚠ Đổi được ' + ok + '/' + list.length + ' mẫu' + (last ? ' — lỗi: ' + last : ''));
   }
 
   function chooseRow(i) {
