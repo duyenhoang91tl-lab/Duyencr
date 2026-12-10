@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — XÁC NHẬN LẠI YÊU CẦU PHÒNG KD, KHÔNG ĐỔI CODE) — xong
+- Duyên gửi lại yêu cầu (kèm ảnh vẫn chữ cũ "Team Thủy/Team Huyền/Cả team"): Team Thủy = PKD 1 Duyên, Team Huyền = PKD 2 Tâm; thứ tự 1 Phòng KD chung → 2 PKD 1 → 3 PKD 2. Một phiên khác ĐÃ push đúng việc này (366121b0); phiên này làm trùng nên khi merge xung đột đã GIỮ bản trên main, bỏ bản trùng (không mất gì: tree = origin/main).
+- Ảnh Duyên gửi còn nhãn cũ → trình duyệt đang chạy web CŨ: Ctrl+F5 (index.html đã v=20261209f). Nếu sau Ctrl+F5 vẫn chữ cũ thì báo mình (có thể web chưa deploy / còn cache Cloudflare).
+- Ý chưa chắc, hỏi lại Duyên: "1 phòng kinh doanh chung / 2 PKD 1 / 3 PKD 2" hiện là mục 2 và mục 3 (KD 1 | KD 2 cạnh nhau) của Báo cáo B (mục 1 = Cả công ty). Nếu Duyên muốn 3 THẺ xếp dọc (chung → KD 1 → KD 2, như ảnh) thì báo — mình thêm thẻ "Phòng KD chung" vào đầu khối Xem theo phòng KD.
+- Chi tiết nhỏ có thể làm thêm nếu cần: team tên "Phòng KD 2 Thủy" hiện có thể bị nhận nhầm KD 1 nếu chưa có team "KD 1" (alts 'thuy' không loại team đã có số KD khác).
+
 ## 2026-12-10 (phiên Claude — SỬA LẠI: PHÒNG KD 1 = TEAM THỦY (DUYÊN), PHÒNG KD 2 = TEAM HUYỀN (TÂM)) — XONG, push main
 - DUYÊN NÓI RÕ (kèm ảnh "Quản lý Team CS" có sẵn Team Thủy + Team Huyền): "Team Thủy = PKD 1 Duyên; Team Huyền = PKD 2 Tâm, làm lại nhé". Trước đó: PKD 1 = Team Duyên (Thủy + sale văn phòng offline), PKD 2 = chị Tâm (sale online, Huyền lead).
 - NGUYÊN NHÂN GỐC lần sửa trước sai: mình gán ngược (KD 1 nhận team "Huyền", KD 2 không nhận "Thủy") và dòng phụ ghi "Trưởng phòng <leader>" trong khi leader của team là người LEAD (Thủy/Huyền), không phải trưởng phòng (Duyên/Tâm).
