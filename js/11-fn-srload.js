@@ -1654,6 +1654,30 @@ function _srTeamCommonData_(data, d){
     saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
     closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
 }
+// Duyên 2026-12-10 (chốt: "báo cáo phòng kinh doanh Duyên Tâm (KD1 KD2) chỉ tính trong các bạn nhân viên thuộc 2 team này"): MỤC 2 của Báo cáo B (KPI Phòng KD chung + bảng Theo Sale)
+// chỉ lấy người là THÀNH VIÊN (hoặc leader) của team KD 1 + KD 2 trong Quản lý Team — KHÔNG còn lấy theo phân loại Online/Văn phòng/Thử việc như mục A. Mỗi người 1 lần (ở cả 2 team vẫn 1 dòng).
+// Doanh thu của họ gồm cả đơn mã NG (kênh nguồn): đơn NG chưa có trên Base tính theo Thẻ Pos, có trên Base thì chia theo sale Base — đã nằm sẵn trong dòng bySale nên không cần cộng thêm.
+// Chưa tìm thấy team KD 1/KD 2 nào trong Quản lý Team → rơi về phạm vi cũ _srKdScopeRows_ (không ra trống).
+function _srKdTeamScopeRows_(rows){
+  var data = (typeof teams !== 'undefined' && teams) ? _srTeamViewData_(teams, rows || [], null).filter(function(x){ return x && x.team; }) : [];
+  if (!data.length) return _srKdScopeRows_(rows);
+  var seen = {}, out = [];
+  data.forEach(function(x){ (x.saleRows || []).forEach(function(r){ var k = _srTeamFold_(r.name); if (!seen[k]){ seen[k] = 1; out.push(r); } }); });
+  return out;
+}
+function _srKdTeamScopeData_(d){
+  var c = _srKdScopeData_(d);
+  if (!c) return c;
+  var all = d.saleCloseRate || [];
+  var data = (typeof teams !== 'undefined' && teams) ? _srTeamViewData_(teams, all, null).filter(function(x){ return x && x.team; }) : [];
+  if (!data.length) return c;
+  var keep = {}, out = [];
+  data.forEach(function(x){ (x.saleRows || []).forEach(function(r){ keep[_srTeamFold_(r.name)] = 1; }); });
+  out = all.filter(function(r){ return keep[_srTeamFold_(r.name)]; });
+  c.saleCloseRate = out;
+  c.kdHidden = all.filter(function(r){ return !keep[_srTeamFold_(r.name)] && (Number(r.held) > 0 || Number(r.closed) > 0); }).map(function(r){ return r.name; });
+  return c;
+}
 function _srTeamViewHtml_(d, saleRows){
   var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
   data = [_srTeamCommonData_(data, d)].concat(data);   // thứ tự thẻ: Phòng KD chung → Phòng KD 1 → Phòng KD 2
@@ -1722,7 +1746,7 @@ function _srSecBanner_(num, title, sub){
 // SỐ ĐƠN đếm KHÔNG TRÙNG (1 đơn bán chung nhiều sale chỉ tính 1) từ d.orders; không có d.orders → rơi về cộng số đơn từng sale.
 function _srKdKpiHtml_(d, dKd, kdRows){
   kdRows = kdRows || [];
-  if (!kdRows.length) return '<div class="sr-empty sr-empty-lg">Chưa có ai thuộc Phòng Kinh doanh trong bộ lọc này (Báo cáo E › Phân loại Sale: Online/Văn phòng/Thử việc).</div>';
+  if (!kdRows.length) return '<div class="sr-empty sr-empty-lg">Chưa có ai thuộc Phòng KD 1 / KD 2 trong bộ lọc này (Quản lý Team: tên team có "KD 1" / "KD 2" và thêm thành viên).</div>';
   var set = {}, gt = 0, cod = 0, sumOrd = 0;
   kdRows.forEach(function(r){ set[r.name] = 1; gt += Number(r.giaTri) || 0; cod += Number(r.cod) || 0; sumOrd += Number(r.orders) || 0; });
   var ord = sumOrd;
@@ -1790,7 +1814,7 @@ function _srNguonLayersHtml_(d, kdRows, teamsArr){
 }
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
-  var dKd_ = _srKdScopeData_(d);
+  var dKd_ = _srKdTeamScopeData_(d);   // mục 2 chỉ người thuộc team KD 1 + KD 2
   // Đang lọc Sale: thẻ KPI phải là PHẦN CỦA SALE (khớp bảng "Theo Sale"), không phải giá trị CẢ ĐƠN.
   // NGUYÊN NHÂN GỐC lệch (vd ngocNB2003saleoff 120.527.000 vs 113.812.000): backend giữ nguyên đơn có sale đó nên totalGiaTri/totalCod là cả đơn,
   // còn bySale chia theo frac cho đơn bán chung. Số đơn giữ nguyên (đơn đếm đủ cho từng sale). Không lọc Sale -> giữ nguyên số backend.
@@ -1811,7 +1835,7 @@ function _srRenderB(d){
     _srCloseRateKpiCard_(dAll_) +
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(kpiAll_.cod)+'</div><div class="kpi-label">Tổng COD</div></div>' +
     '</div>';
-  var kdRows_ = _srKdScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // người thuộc Phòng KD (Online + Văn phòng + Thử việc) — cùng phạm vi bảng Theo Sale
+  var kdRows_ = _srKdTeamScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // người thuộc Phòng KD (Online + Văn phòng + Thử việc) — cùng phạm vi bảng Theo Sale
   if (_srIsAdmin()){
       // Theo Team Sale — cung bang/bieu do nhu Bao cao A, du lieu tu byTeamSale moi tra ve tu backend.
       _SR_COLTH_ROWSFN_['bTeam'] = function(){ var x = _srState.dataBAll || _srState.dataB; return (x && x.byTeamSale) || []; };   // toàn công ty (dataBAll khi đang lọc Sale)
@@ -1847,7 +1871,7 @@ function _srRenderB(d){
 
   _SR_COLTH_ROWSFN_['bSale'] = function(){ return (_srState.dataB && _srState.dataB.bySale) || []; };
   _SR_COLTH_GETTER_['bSale'] = { name: function(s){ return s.name; } };
-  var saleRows = _srApplyColFilters_(_srKdScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale)), 'bSale', _SR_COLTH_GETTER_['bSale']).filter(function(s){ return !_srState.bSaleSearch || (s.name||'').toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
+  var saleRows = _srApplyColFilters_(_srKdTeamScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale)), 'bSale', _SR_COLTH_GETTER_['bSale']).filter(function(s){ return !_srState.bSaleSearch || (s.name||'').toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
   var saleHtmlB_ = '<div class="dash-section-title">Theo Sale <span class="sr-sub">(tiền chia đều cho số sale/đơn, số đơn giữ nguyên)</span>'+_srViewToggleHtml('bSaleView')+'</div>';
   saleHtmlB_ += '<input type="text" placeholder="🔍 Tìm nhanh theo tên sale..." value="'+esc(_srState.bSaleSearch)+'" oninput="_srState.bSaleSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
   if (_srState.bSaleView === 'table'){
