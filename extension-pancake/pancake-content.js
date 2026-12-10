@@ -62,11 +62,11 @@
   // Dần,Mão,Thân,Dậu=1; Thìn,Tỵ,Tuất,Hợi=2); tổng >5 thì trừ 5 → 1 Kim, 2 Thủy, 3 Hỏa, 4 Thổ, 5 Mộc.
   // Đã đối chiếu đủ 1900–2100 với chuỗi nạp âm 60 năm. Tính theo năm dương lịch (sinh trước Tết thì lấy năm trước).
   function menhMau_() { return {
-    'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'] },
-    'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'] },
-    'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'] },
-    'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'] },
-    'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'] }
+    'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'],                    khac: ['Đỏ','Hồng','Tím'] },
+    'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'],              khac: ['Trắng'] },
+    'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'],         khac: ['Vàng','Nâu'] },
+    'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'],          khac: ['Đen','Xanh dương'] },
+    'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'],               khac: ['Xanh lá cây'] }
   }; }
   function menhSwatch_() { return { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' }; }
   function menhFromYear(y) {
@@ -87,6 +87,7 @@
     return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' <span style="font-weight:400;color:#6b7280">(sinh năm ' + y + ')</span></div>'
       + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div>'
       + '<div><b>Tương hợp:</b> ' + chips(t.hop) + '</div>'
+      + '<div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
       + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).</div>';
   }
   // Giá trị sinh nhật lưu trong cột birthday: "YYYY-MM-DD" (đủ ngày) HOẶC "YYYY" (chỉ năm sinh).
@@ -94,6 +95,17 @@
   // tinhMenh_: GIỮ tên cũ cho các nơi gọi; dùng công thức nạp âm (bảng _menhTable cũ từ sheet "Menh" sai 44/60 năm, vd 1995 ghi Thủy
   // trong khi đúng là Hỏa) — không còn dùng bảng đó để tra mệnh.
   function tinhMenh_(namSinhStr) { return menhFromYear(namSinhStr); }
+  // Hỏi MỆNH theo năm sinh ở ô "Hỏi AI" (không cần mở khách, không gọi AI): "sinh năm 1990", "1985 mệnh gì", "tuổi 1992 hợp màu gì", hoặc chỉ gõ "1990".
+  // Chỉ nhận khi câu không có từ nào khác ngoài nhóm từ khoá mệnh → "giá nhẫn bạc 2020" vẫn đi hỏi giá.
+  function menhAskYear_(question) {
+    const s = String(question || ''), m = s.match(/(?:^|[^\d])((?:19|20)\d{2})(?!\d)/); if (!m) return '';
+    const rest = s.replace(m[1], '').replace(/[\s.,!?:;\-–]+/g, ' ').trim().toLowerCase();
+    const strip = rest.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    if (!strip) return m[1];
+    const words = strip.split(' ');
+    const KW = ['menh', 'sinh', 'tuoi', 'nam', 'mau', 'hop', 'khac', 'ngu', 'hanh', 'kim', 'moc', 'thuy', 'hoa', 'tho', 'gi', 'la', 'cua', 'khach', 'tuong', 'sinh', 'xung', 'nen', 'dung', 'tranh', 'o', 'a', 'ak', 'nhe', 'ha', 'voi'];
+    return words.every((w) => KW.indexOf(w) >= 0) ? m[1] : '';
+  }
   // Tu dong sua ten san pham dinh tu cam khi Sao chep don hang, theo dung sheet "Luu y tu cam" —
   // khop cum dai truoc (vd "túi tiền" truoc "tiền") de khong cat nham chu con lai trong cum.
   // 2 truong hop rieng nguoi dung yeu cau chinh xac (uu tien hon danh sach doc tu sheet, vi cot
@@ -2954,6 +2966,12 @@
     const box = panelEl.querySelector('#pk-price-ai');
     box.style.display = '';
     if (!q) { box.innerHTML = '<div class="pk-price-loading">Gõ câu hỏi về giá trước (vd: giá nhẫn bạc trơn size 12).</div>'; try { qi.focus(); } catch (e) {} return; }
+    const menhY = menhAskYear_(q);
+    if (menhY) {   // tra mệnh trực tiếp bằng công thức nạp âm, không gọi AI
+      ++_priceAiSeq;
+      box.innerHTML = menhYearValid(menhY) ? '<div class="pk-price-ai-txt" style="white-space:normal">' + menhBoxHtml(menhY) + '</div>' : '<div class="pk-price-ai-err">Năm sinh ' + escapeHtml(menhY) + ' chưa hợp lệ (từ 1900 đến năm nay).</div>';
+      return;
+    }
     const seq = ++_priceAiSeq;
     box.innerHTML = '<div class="pk-price-loading">🤖 Đang hỏi AI…</div>';
     safeSendMessage_({ type: 'ASK_PRICE', payload: { q } }, (resp) => {
