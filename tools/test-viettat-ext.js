@@ -206,6 +206,12 @@ async function boot(opts) {
     // hang: STT, chu de co mau, anh nho +N, noi dung 1 dong
     Q.typeTA(tq, '\\'); const q = sr().querySelector('.q'), r1 = q.querySelectorAll('.r')[0];
     ok(r1.querySelector('.n').textContent === '1.', 'co cot STT "1."');
+    // chu giai ma viet tat (2026-12-09): ngay duoi dong "Mau tra loi nhanh", truoc tieu de cot, du 8 ma + y nghia
+    const kids = [...q.children].map((x) => x.className), kk = q.querySelector('.qk');
+    ok(kids.indexOf('qk') === kids.indexOf('qh') + 1 && kids.indexOf('qk') < kids.indexOf('qc'), 'chu giai nam NGAY DUOI dong Mau tra loi nhanh: ' + kids.join(','));
+    ok(kk && [...kk.querySelectorAll('b')].map((x) => x.textContent).join() === 'TC,TV,BG,XL,C,G,HD,CS', 'chu giai du 8 ma dung thu tu');
+    ok(/Tiếp cận/.test(kk.textContent) && /Giục chuyển khoản \(có STK\)/.test(kk.textContent) && /Hướng dẫn đo size/.test(kk.textContent) && /Chăm sóc sau mua/.test(kk.textContent), 'chu giai co y nghia tung ma');
+    ok(kk.querySelector('b').style.background !== '' , 'moi ma co mau rieng');
     ok(/Lắc bạc/.test(r1.querySelector('.tp').textContent) && /background:hsl/.test(r1.querySelector('.tp i').getAttribute('style')), 'chu de = thu muc cuoi, co mau');
     ok(r1.querySelector('.im b').textContent === '+2' && /IMGA00000000000000/.test(r1.querySelector('.im img').src), 'anh nho dau tien + nhan "+2"');
     ok(/\(\+1 nội dung\)/.test(r1.querySelector('.tx').textContent), 'muc 2 noi dung co ghi "(+1 noi dung)"');
@@ -233,12 +239,43 @@ async function boot(opts) {
     Q.typeTA(tq, '\\lacbac'); Q.key(tq, 'Tab');
     ok(sr().querySelector('.p').style.display === 'flex' && sr().querySelectorAll('.p .c').length === 4 && rowsOf() === null, 'muc 2 noi dung + 2 anh: Tab mo man chon lon (2 chu + 2 hinh)');
     Q.key(tq, 'Escape');
+    // 2026-12-08 (video Duyen): bam "Chon nhieu + anh" tren bang \ -> man chon lon phai NAM TREN, bang + khung den phai AN (truoc day bang de len man chon)
+    Q.typeTA(tq, '\\lacbac'); const qq = sr().querySelector('.q'), qt = sr().querySelector('.qt');
+    ok(qq.style.display === 'flex' && qt.style.display === 'block', 'truoc khi bam: bang + khung den dang hien');
+    sr().querySelector('#pkm').dispatchEvent(new Q.w.MouseEvent('mousedown', { bubbles: true, cancelable: true })); await sleep(40);
+    ok(sr().querySelector('.p').style.display === 'flex' && sr().querySelectorAll('.p .c').length === 4, 'bam "Chon nhieu + anh": man chon lon mo (2 chu + 2 hinh)');
+    ok(qq.style.display === 'none' && qt.style.display === 'none', 'man chon lon mo -> bang \\ va khung den AN (khong de len man chon)');
+    Q.key(tq, 'Escape');
+    // anh nho o bang: Drive thumbnail loi -> tai qua extension (GET_VIETTAT_IMAGE) roi doi src sang blob
+    const Z = await boot({ local: { vtData: [{ id: 'z1', abbr: 'mz', keyword: '', options: ['Mẫu Z'], scope: 'team', nhom: 'Z', images: [{ id: 'IMGD00000000000000', name: 'd' }] }] } }), tz = Z.w.document.getElementById('t'), srz = () => Z.w.document.getElementById('pk-viettat-host').shadowRoot;
+    Z.typeTA(tz, '\\mz'); const gi = srz().querySelector('.q .r .im img');
+    ok(gi && /^https:\/\/drive\.google\.com\/thumbnail/.test(gi.src), 'anh nho ban dau dung Drive thumbnail');
+    gi.dispatchEvent(new Z.w.Event('error')); await sleep(60);
+    ok(Z.calls.msgs.some((m) => m.type === 'GET_VIETTAT_IMAGE' && m.id === 'IMGD00000000000000') && /^blob:/.test(gi.src), 'Drive thumbnail loi -> tai anh qua extension, src = blob: ' + gi.src);
+    gi.dispatchEvent(new Z.w.Event('error')); await sleep(30);
+    ok(Z.calls.msgs.filter((m) => m.type === 'GET_VIETTAT_IMAGE').length === 1, 'loi lan 2 khong goi lai (chi 1 lan/anh)');
     // viet tat + ten
     Q.typeTA(tq, '\\ch Thanh Huyền'); ok(JSON.stringify(rowsOf()) === JSON.stringify(['ch']), '\\ch Thanh Huyền -> bang dong "ch"');
     Q.key(tq, 'Tab'); ok(tq.value === 'Chào Huyền ạ', '\\ch + ten khach: chen voi ten: ' + JSON.stringify(tq.value));
     // contenteditable
     const ce = Q.w.document.getElementById('ce'); ce.focus(); ce.textContent = 'dạ \\vang'; const rg = Q.w.document.createRange(); rg.setStart(ce.firstChild, ce.firstChild.data.length); rg.collapse(true); const sl = Q.w.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
     ce.dispatchEvent(new Q.w.InputEvent('input', { bubbles: true })); Q.key(ce, 'Tab'); ok(ce.textContent === 'dạ Vàng bên chị lựa chọn là vàng 10K', 'o contenteditable: \\vang -> chen: ' + JSON.stringify(ce.textContent));
+    // 2026-12-08 (Duyen): moi may tu dat PHIM goi bang (storage.local vtKey); mac dinh \ ; KHONG duoc la "/" (trung mau tra loi nhanh goc cua Pancake)
+    {
+      const KS = [{ id: 'k1', abbr: 'vang', keyword: '', options: ['Vàng 10K'], scope: 'team', nhom: '' }];
+      const mk = async (key) => { const X = await boot({ local: { vtData: KS, vtKey: key } }); const t = X.w.document.getElementById('t'); const rows = () => { const q = X.w.document.getElementById('pk-viettat-host'); const e = q && q.shadowRoot.querySelector('.q'); return e && e.style.display === 'flex' ? [...e.querySelectorAll('.r .ab')].map((x) => x.textContent) : null; }; return { X, t, rows }; };
+      let K = await mk(';');
+      K.X.typeTA(K.t, 'em ;vang'); ok(JSON.stringify(K.rows()) === '["vang"]', 'phim ";" : ;vang -> hien bang');
+      K.X.typeTA(K.t, 'em \\vang'); ok(K.rows() === null, 'phim ";" : \\vang KHONG con goi bang');
+      K.X.key(K.t, 'Tab'); K.X.typeTA(K.t, 'em ;vang'); K.X.key(K.t, 'Tab'); ok(K.t.value === 'em Vàng 10K', 'phim ";" : Tab chen THAY ";vang": ' + JSON.stringify(K.t.value));
+      K = await mk(';;'); K.X.typeTA(K.t, ';vang'); ok(K.rows() === null, 'phim 2 ky tu ";;" : chi go 1 ky tu chua goi');
+      K.X.typeTA(K.t, ';;vang'); ok(JSON.stringify(K.rows()) === '["vang"]', 'phim 2 ky tu ";;" : ;;vang -> hien bang');
+      for (const bad of ['/', 'a', '5', ' ', '', ';;;', '\\ \\']) { const B = await mk(bad); B.X.typeTA(B.t, '/vang'); const n1 = B.rows(); B.X.typeTA(B.t, '\\vang'); ok(n1 === null && JSON.stringify(B.rows()) === '["vang"]', 'phim khong hop le ' + JSON.stringify(bad) + ' -> quay ve \\ (va "/" khong bao gio goi bang)'); }
+      const L = await mk(undefined); L.X.typeTA(L.t, '\\vang'); ok(JSON.stringify(L.rows()) === '["vang"]', 'chua dat phim -> mac dinh \\');
+      L.X.store.local.vtKey = '~'; L.X.listeners.forEach((f) => f({ vtKey: { newValue: '~' } }, 'local')); await sleep(40);
+      L.X.typeTA(L.t, '~vang'); ok(JSON.stringify(L.rows()) === '["vang"]', 'doi phim trong luc dang chay (storage.onChanged) -> ~ co hieu luc ngay');
+      L.X.typeTA(L.t, '\\vang'); ok(L.rows() === null, 'sau khi doi sang ~ thi \\ het goi bang');
+    }
     // >60 muc: cat 60 + dong "con N muc"
     const MANY = []; for (let i = 0; i < 100; i++) MANY.push({ id: 'm' + i, abbr: 'k' + i, keyword: '', options: ['n' + i], scope: 'team', nhom: '' });
     const M = await boot({ local: { vtData: MANY } }), tm = M.w.document.getElementById('t'); M.typeTA(tm, '\\k');

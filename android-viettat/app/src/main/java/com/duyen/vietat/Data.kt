@@ -223,7 +223,10 @@ object Store {
 
     private fun cleanup() {
         val used = snippets.flatMap { it.options }.filter { kindOf(it) != null }.map { mediaNameOf(it) }.toSet()
-        mediaDir.listFiles()?.forEach { if (it.name !in used) it.delete() }
+        // Tệp ảnh/ghi âm CRM (crm_*) vừa tải về (< 30 phút) được GIỮ dù chưa có mục nào tham chiếu: Sync.pull tải từng tệp rồi MỚI gọi replaceCrm nối vào mục;
+        // nếu trong lúc tải có thao tác khác gọi save() (sửa mục, đồng bộ nền…) thì cleanup xoá sạch tệp vừa tải → mục có tên file nhưng file mất → bấm viết tắt không ra ảnh (2026-12-09).
+        val now = System.currentTimeMillis()
+        mediaDir.listFiles()?.forEach { if (it.name !in used && !(it.name.startsWith("crm_") && now - it.lastModified() < 30 * 60 * 1000L)) it.delete() }
     }
 
     fun exportZip(out: OutputStream) {
