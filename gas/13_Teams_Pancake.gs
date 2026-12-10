@@ -339,19 +339,26 @@ function _pkApplyRealDaily_(list, dailyRows) {
   return n;
 }
 function _pkDailyRows_() {
-  var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
-  return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  function load() {
+    var sh = getSheet_(SH_PK_DAILY, PK_DAILY_HEADERS);
+    return sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_DAILY_HEADERS.length).getValues() : [];
+  }
+  return typeof _rptMemo_ === 'function' ? _rptMemo_('rows:pkdaily', load) : load();   // trong 1 lan chay bao cao chi doc 1 lan; ngoai bao cao doc nhu cu
 }
 var _pkStatsRowsMemoCache_ = null; // { time, rows }
 function _pkStatsRowsMemo_() {
   var now = Date.now();
-  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) return _pkStatsRowsMemoCache_.rows;
+  // Dang chay bao cao (_RPT_MEMO_): giu den het lan chay. Nho 5 s ben duoi khong du khi 1 bao cao tinh nhieu ky (Thuong doi: thang + 5 tuan, moi ky vai giay => doc lai sheet).
+  var rm = typeof _RPT_MEMO_ !== 'undefined' ? _RPT_MEMO_ : null;
+  if (rm && rm['rows:pkstats']) return rm['rows:pkstats'];
+  if (_pkStatsRowsMemoCache_ && (now - _pkStatsRowsMemoCache_.time) < 5000) { if (rm) rm['rows:pkstats'] = _pkStatsRowsMemoCache_.rows; return _pkStatsRowsMemoCache_.rows; }
   var sh = getSheet_(SH_PK_STATS, PK_STATS_HEADERS);
   var rows = sh.getLastRow() >= 2 ? sh.getRange(2, 1, sh.getLastRow() - 1, PK_STATS_HEADERS.length).getValues() : [];
   var hasMergedPk = false;
   for (var mgi = 0; mgi < rows.length; mgi++) { if (rows[mgi][13]) { hasMergedPk = true; break; } }
   if (hasMergedPk) { try { rows = _pkExpandMergedRows_(rows, _pkDailyRows_()); } catch (eMg) { /* loi rai -> giu nguyen dong goc nhu truoc (khong lam hong bao cao) */ } }
   _pkStatsRowsMemoCache_ = { time: now, rows: rows };
+  if (rm) rm['rows:pkstats'] = rows;
   return rows;
 }
 
