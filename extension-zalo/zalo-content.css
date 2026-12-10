@@ -1028,3 +1028,8 @@ textarea {
 .aiplib-btn:disabled { cursor: default; opacity: .75; }
 .aiplib-open { font-size: 11px; color: #1d4ed8; text-align: center; }
 .aiplib-note { font-size: 11px; color: #6b7280; padding: 3px 0; }
+
+/* Thư viện sản phẩm: ô tích + chèn ảnh đã chọn (2026-12-09) */
+.aiplib-tick { display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer; user-select: none; }
+.aiplib-tick input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.aiplib-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
