@@ -22,6 +22,20 @@ fun main() {
     check("top4", SnipFilter.topFolder("CRM · Của tôi") == "")
     check("top5", SnipFilter.topFolder("Chung") == "Chung")
 
+    // mã BH (Bảo hành) có trong chú giải; sale "01" = "1"
+    check("LEGEND có BH", SnipFilter.LEGEND.any { it.first == "BH" } && SnipFilter.LEGEND.size == 9)
+    SnipFilter.parseAbbr("4BHcUTSLi54").let { check("4BHc → sale 4 + BH", it.sale == "4" && it.code == "BH") }
+    SnipFilter.parseAbbr("01TCx").let { check("01TC → sale chuẩn hoá 1", it.sale == "1" && it.code == "TC") }
+    // bảng sale admin gán (giống GAS vietTatSaleMap_)
+    check("sale: null → mặc định", SnipFilter.sanitizeSales(null) == SnipFilter.SALE_DEFAULT)
+    check("sale: rỗng → mặc định", SnipFilter.sanitizeSales(emptyMap()) == SnipFilter.SALE_DEFAULT)
+    check("sale: toàn rác → mặc định", SnipFilter.sanitizeSales(mapOf("a" to "x", "1" to "  ", "123" to "dài")) == SnipFilter.SALE_DEFAULT)
+    SnipFilter.sanitizeSales(mapOf("7" to " Hạnh ", "1" to "Lan", "2" to "Mai")).let { check("sale: cắt khoảng trắng + xếp theo số", it.keys.toList() == listOf("1", "2", "7") && it["7"] == "Hạnh") }
+    SnipFilter.sanitizeSales(linkedMapOf("01" to "Lan", "1" to "Mai")).let { check("sale: khoá chuẩn 1 thắng 01", it.size == 1 && it["1"] == "Mai") }
+    SnipFilter.sanitizeSales(linkedMapOf("1" to "Mai", "01" to "Lan")).let { check("sale: khoá chuẩn thắng dù đứng trước", it.size == 1 && it["1"] == "Mai") }
+    check("sale: tên cắt 40", SnipFilter.sanitizeSales(mapOf("1" to "x".repeat(100)))["1"]!!.length == 40)
+    check("sale: tối đa 30", SnipFilter.sanitizeSales((0..59).associate { it.toString() to "S$it" }).size == 30)
+
     val rows = listOf(
         Row("1TCchung", "", "CRM · Túi tiền", listOf("Chào {tên}, bên em có kim túi tiền ạ")),
         Row("1BGgia", "bao gia", "CRM · Túi tiền › Cổ", listOf("Dạ giá kim túi 500k ạ")),

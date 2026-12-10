@@ -53,3 +53,5 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 ## Kiểm thử Data.kt trên máy tính (không cần điện thoại)
 `android-viettat/test/run-store-test.sh` chạy `StoreOverrideTest.kt` (18 ca: bản cá nhân hoá mục CRM, ☁ CRM không ghi đè, khôi phục, mục bị xoá khỏi CRM, danh sách rỗng, lưu/đọc lại, nhập file) trên JVM. Cần: `kotlinc` ≥ 1.9, JDK 17+ (có `javac`), `android.jar` (chỉ để biên dịch) và mã nguồn `org.json` (stleary/JSON-java) — đặt đường dẫn qua biến `KT`, `AJAR`, `JSONSRC`.
 
+## 🏷 Tên sale 1–6 theo CRM (1.39)
+Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.
