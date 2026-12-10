@@ -2,7 +2,8 @@
 - Tiếp việc còn mở ở README `dich-man-hinh-play/` (chưa có mô tả cửa hàng, chính sách riêng tư, test JVM).
 - ✅ Bước 1: `dich-man-hinh-play/store/privacy-policy.html` — chính sách riêng tư EN + VI trong 1 trang (ghi rõ: ghi màn hình chỉ xử lý trên máy, không lưu/không gửi; mạng chỉ tải gói ngôn ngữ ML Kit). Còn chỗ trống `[[DEVELOPER_NAME]]`, `[[DEVELOPER_COUNTRY]]`, `[[CONTACT_EMAIL]]` → DUYÊN ĐIỀN trước khi đưa lên mạng (không tự bịa thông tin cá nhân).
 - ✅ Bước 2: `dich-man-hinh-play/store/PLAY-LISTING.md` — tên/mô tả ngắn-dài EN+VI (đã kiểm giới hạn ký tự: tên 25, ngắn ≤80, dài <4000), Data safety, khai báo mediaProjection + SYSTEM_ALERT_WINDOW (kèm kịch bản video minh chứng), danh sách ảnh cửa hàng cần làm, checklist trước khi gửi duyệt.
-- ➡️ Bước 3: chép test JVM ComicBubbles/TranslateColors + script chạy sang dich-man-hinh-play/.
+- ✅ Bước 3: chép test JVM ComicBubblesTest + TranslateColorsTest + 2 script sang `dich-man-hinh-play/test/` (đổi package/đường dẫn) — chạy qua cả hai; README cập nhật.
+- 🏁 3/3 XONG. VIỆC KẾ TIẾP (Duyên): điền 3 chỗ `[[...]]` trong privacy-policy.html và đăng lên https; cài APK debug thử máy thật; làm ảnh cửa hàng + icon 512 + bìa 1024×500; tạo keystore + Secrets VT_* → chạy tay workflow lấy AAB. Phiên sau có thể: vẽ lại icon nét hơn, thêm ScrollTracker test nếu bản Play dùng.
 
 ## 2026-12-10 (phiên Claude — ZALO AI CÓ `\viết-tắt` + LỆCH PANCAKE↔ZALO CẦN QUYẾT) — push main
 - ✅ Zalo AI: `extension-zalo/zalo-viettat.js` có gõ `\viết-tắt` + bảng xem trước (sinh từ Pancake bản 77876548). Zalo mặc định BẬT gõ tắt (ô tick Options). Manifest Zalo 2026.12.10.2 (gộp với 2026.12.10.1 của phiên khác). Test Zalo + toàn bộ test-viettat-ext* xanh.
