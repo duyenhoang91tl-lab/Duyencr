@@ -1,3 +1,9 @@
+## 2026-12-09 (phiên Claude — MÃ SALE 1-6: BACKEND GAS) — BƯỚC 3 XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs đã split-gas, --check khớp 100%): hàm `vietTatSaleMap_()` đọc Settings key `vtSaleMap` (JSON {"1":"Ngà",...}); chưa gán / hỏng / rỗng → mặc định 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc. Lọc rác: khoá chỉ 1-2 chữ số ("01"="1", khoá chuẩn thắng), tên ≤40 ký tự, tối đa 30 sale. Action `vietTat` (GET) nay trả thêm `saleMap` → app Viết Tắt (viettat.html) đã đọc + lưu `vt_sale`; extension sẽ đọc ở bước 4. Ghi key `vtSaleMap` qua `setSetting` CHỈ ADMIN đã đăng nhập (đã thêm vào danh sách key đi qua `_bizRulesWriteDenied_` ở doPost).
+- Test mới `tools/test-viettat-salemap-gas.js` (15 ca; phá thử 3 kiểu đều bị bắt). test-viettat-gas vẫn xanh.
+- Deploy: push main tự chạy deploy-gas — Claude kiểm tra run xanh (ghi kết quả ngay dưới nếu có).
+- ➡️ BƯỚC 4: extension Pancake — pancake-background.js/pancake-viettat.js nạp `saleMap` từ action `vietTat` vào storage.local `vtSaleMap` (bộ lọc đã đọc key này). ➡️ BƯỚC 5: CRM (js/57-viettat.js hoặc nơi quản lý Viết tắt) ô "Gán mã sale 1-6" cho admin → gọi setSetting key `vtSaleMap` kèm token admin.
+
 ## 2026-12-10 (phiên Claude — BÁO CÁO B MỤC 2: PHÒNG KD CHỈ TÍNH NHÂN VIÊN TEAM KD 1 + KD 2, DOANH THU GỒM CẢ ĐƠN NG) — XONG, push main
 - DUYÊN YÊU CẦU: (1) doanh thu Báo cáo A/B vẫn phải tính sản phẩm kênh nguồn = đơn có mã bắt đầu NG; (2) "báo cáo phòng kinh doanh Duyên Tâm (KD1 KD2) chỉ tính trong các bạn nhân viên thuộc 2 team này".
 - KIỂM TRA ĐƠN NG: đơn mã NG KHÔNG bị loại. Chưa có trên Base → `ngChuaCapNhat` → tính theo Thẻ Pos (đúng sale); có trên Base → ghép, chia theo sale Base (`_resolveGhepDon_`). Test `test-ng-source-fallback.js` + phần 2 của test mới (buildSalesReportB_ thật: saleA có 2 đơn NG = 7tr, tổng 10tr) xác nhận số NG nằm trong bySale → vào doanh thu Phòng KD.
