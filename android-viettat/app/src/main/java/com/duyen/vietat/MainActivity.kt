@@ -158,12 +158,13 @@ fun App(crm: CrmWeb) {
         }) { Text("+ Thêm viết tắt") }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!on) StartGuideCard(ctx)   // người mới: hướng dẫn 3 bước (tìm mục Viết Tắt, gỡ "Cài đặt bị hạn chế", gõ xong không bấm cách)
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer)) {
                 Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (on) "● Viết tắt đang bật" else "○ Chưa bật dịch vụ Viết Tắt", style = MaterialTheme.typography.titleSmall)
-                        Text(if (on) "Gõ viết tắt ở Zalo, Messenger, Pancake…" else "Bật trong Cài đặt › Trợ năng để gõ tắt hoạt động", style = MaterialTheme.typography.bodySmall)
+                        Text(if (on) "Gõ viết tắt ở Zalo, Messenger, Pancake… (gõ xong KHÔNG bấm cách) hoặc bấm nút tròn Viết Tắt ở ô chat để lướt mẫu" else "Làm theo hướng dẫn phía trên để bật", style = MaterialTheme.typography.bodySmall)
                         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
                     if (!on) Button({ ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Bật") }
