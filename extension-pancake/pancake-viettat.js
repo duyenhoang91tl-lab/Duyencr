@@ -49,7 +49,7 @@
       if (!force && l.vtBy === by && Date.now() - (l.vtAt || 0) < STALE_MS) return;
       const resp = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'GET_VIETTAT' }, (r) => res(chrome.runtime.lastError ? null : r)); } catch (_) { res(null); } });   /* đọc lastError: background chưa sẵn sàng/vừa reload → "Receiving end does not exist" không còn báo "Unchecked" */   // lỗi đồng bộ (extension vừa reload) → null; KHÔNG dùng safe(...,res(null)) vì đối số mặc định chạy ngay
       if (resp && resp.ok && resp.data && Array.isArray(resp.data.snippets)) {
-        safe(() => chrome.storage.local.set({ vtData: resp.data.snippets, vtAt: Date.now(), vtBy: by }));
+        safe(() => chrome.storage.local.set(Object.assign({ vtData: resp.data.snippets, vtAt: Date.now(), vtBy: by }, resp.data.saleMap ? { vtSaleMap: resp.data.saleMap } : {})));   /* saleMap: tên sale 1-6 admin gán ở CRM; server cũ không trả → giữ bản đang có/mặc định */
       }
     } catch (_) { /* mất mạng / chưa cấu hình: dùng bản đã lưu */ } finally { fetching = false; }
   }

@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — MÃ SALE 1-6: EXTENSION PANCAKE NẠP saleMap) — BƯỚC 4 XONG, push main
+- ✅ extension-pancake (manifest 2026.12.10.6): `handleGetVietTat` (pancake-background.js) chuyển tiếp `saleMap` từ action `vietTat` (chỉ nhận object, bỏ mảng); pancake-viettat.js lưu vào storage.local `vtSaleMap` mỗi lần nạp danh sách (server cũ không trả → giữ nguyên, không ghi đè). Bộ lọc bảng `\` đã đọc `vtSaleMap` từ bước 1 nên chip Sale tự đổi tên theo admin gán (lần nạp kế tiếp, ≤60 s khi gõ `\`).
+- Test mới `tools/test-viettat-ext-salemap.js` (5 ca; phá thử 2 chỗ đều bị bắt). test-viettat-ext / -edit / -fresh / -filter vẫn xanh.
+- ➡️ BƯỚC 5 (cuối): CRM — ô "Gán mã sale 1-6" cho admin trong tab quản lý Viết tắt (js/57-viettat.js hoặc file tương ứng — grep "Viết tắt" ở js/INDEX.md) → gọi `setSetting` key `vtSaleMap` kèm token admin (server đã chặn người không phải admin). Sau bước này Duyên tự gán được mã.
+- Duyên: reload extension Pancake AI (chrome://extensions) để nhận bản .6.
+
 ## 2026-12-10 (phiên Claude — SẮP XẾP LẠI PHẦN TẠO MẪU Ở TAB ZALO AI: "TRUNG TÂM MẪU") — XONG, push main
 - DUYÊN YÊU CẦU: "sắp xếp để thiết kế phần tạo các mẫu trên CRM thông minh, hiện tại trông rất rối".
 - NGUYÊN NHÂN GỐC (vì sao rối): tab Zalo AI xếp DỌC 4 khối dài trên 1 trang cuộn (Gợi ý tin nhắn · Quản lý mẫu tin nhắn · Viết tắt · Mẫu AI đã học); form "Thêm mẫu" dồn 8 ô cùng lúc (tiêu đề, sản phẩm, nhóm, tình huống, tag, viết tắt, nội dung, ảnh) với nội dung đặt gần cuối form; hai kho gần giống nhau (Mẫu tin nhắn / Viết tắt) nằm chung 1 trang không có điều hướng.

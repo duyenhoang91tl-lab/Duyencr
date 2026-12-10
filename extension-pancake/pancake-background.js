@@ -1495,7 +1495,9 @@ async function handleGetVietTat() {
   const res = await fetch(cfg.gasUrl + sep + "action=vietTat&by=" + encodeURIComponent(cfg.csName || ""), { redirect: "follow" });
   const data = await res.json();
   if (data.error) throw new Error(data.error);
-  return { snippets: Array.isArray(data.snippets) ? data.snippets : [] };
+  const out = { snippets: Array.isArray(data.snippets) ? data.snippets : [] };
+  if (data.saleMap && typeof data.saleMap === "object" && !Array.isArray(data.saleMap)) out.saleMap = data.saleMap;   // mã sale 1-6 do admin gán ở CRM (GAS Settings vtSaleMap) → bộ lọc bảng \ dùng tên này
+  return out;
 }
 
 async function handleGetComboImage(id) {
