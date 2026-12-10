@@ -477,6 +477,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Viet tat — "Dung lai ban chung": xoa BAN RIENG (ghi de muc chung) cua chinh minh.
+  if (msg?.type === "VIETTAT_DELETE") {
+    handleDeleteVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Viet tat kem ANH: lay byte 1 anh Drive co san (server chi tra anh thuoc muc viet tat nguoi nay duoc thay).
   if (msg?.type === "GET_VIETTAT_IMAGE") {
     handleGetVietTatImage(msg.id)
@@ -1474,18 +1482,37 @@ async function handleSaveVietTat(p) {
   const options = (Array.isArray(p.options) ? p.options : []).map((x) => String(x == null ? "" : x));
   if (!options.some((x) => x.trim())) throw new Error("Nội dung không được để trống.");
   const base = { abbr: String(p.abbr || ""), keyword: String(p.keyword || ""), options };
-  if (!(p.scope === "team" || p.fromTpl)) {   // mục RIÊNG: lưu ngay (gửi lại ảnh/ghi âm — server ghi đè cột ảnh nếu thiếu)
+  const imgs = Array.isArray(p.images) ? p.images : [], auds = Array.isArray(p.audios) ? p.audios : [];
+  const teamItem = p.scope === "team" || !!p.fromTpl;
+  if (!teamItem) {   // mục RIÊNG: lưu ngay tại chỗ (gửi lại ảnh/ghi âm — server ghi đè cột ảnh nếu thiếu); có thể đổi cả thư mục/chủ đề
     if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
-    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: Array.isArray(p.images) ? p.images : [], audios: Array.isArray(p.audios) ? p.audios : [] } });
+    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: imgs, audios: auds } });
     return { mode: "saved" };
   }
-  const appr = await _apprGet_();
+  // Mục CHUNG / mẫu tin CRM. as: 'me' = chỉ BẢN RIÊNG (baseId = mục chung gốc, server ẩn bản gốc với riêng người này) · 'both' = bản riêng + đề xuất admin · 'team'/trống = đề xuất (admin đã đăng nhập → duyệt ngay cho cả team).
+  const as = p.as === "me" || p.as === "both" ? p.as : "team";
+  if (as === "me" || as === "both") {
+    if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+    await _postGas_({ action: "saveVietTat", by, snippet: { ...base, id: "", baseId: String(p.id || ""), nhom: String(p.nhom || ""), scope: "me", images: imgs, audios: auds } });   // dính từ cấm → server từ chối ở đây
+    if (as === "me") return { mode: "saved-me" };
+  }
+  const appr = as === "both" ? null : await _apprGet_();   // 'both' luôn đi đường đề xuất (bản riêng đã lưu); admin chọn 'team' mới duyệt ngay
   if (!appr && !by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
-  const proposal = { action: "vietTatPropose", targetId: String(p.id || ""), ...base, baseUpdatedAt: String(p.updatedAt || ""), by, ...(appr ? { token: appr.token } : {}) };
-  const r = await _postGas_(proposal);   // dính từ cấm → server từ chối ở đây, không tạo đề xuất
-  if (!appr) return { mode: "proposed" };
+  const proposal = { action: "vietTatPropose", targetId: String(p.id || ""), ...base, ...(p.nhom !== undefined ? { nhom: String(p.nhom || "") } : {}), baseUpdatedAt: String(p.updatedAt || ""), by, ...(appr ? { token: appr.token } : {}) };
+  let r;
+  try { r = await _postGas_(proposal); }
+  catch (e) { if (as === "both") return { mode: "saved-me", note: "chưa gửi được đề xuất: " + String(e?.message || e) }; throw e; }   // 'both': bản riêng đã lưu, đề xuất lỗi → báo rõ, không mất bản riêng
+  if (!appr) return { mode: as === "both" ? "saved-me-proposed" : "proposed" };
   try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
   catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
+}
+async function handleDeleteVietTat(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim(), id = String(p?.id || "");
+  if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  if (!/^vt_/.test(id)) throw new Error("Chỉ bỏ được bản riêng của bạn.");
+  await _postGas_({ action: "deleteVietTat", by, id });
+  return { mode: "deleted" };
 }
 async function handleGetVietTatImage(id) {
   id = String(id || "");

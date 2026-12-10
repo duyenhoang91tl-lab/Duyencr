@@ -304,7 +304,7 @@
   function rowHtml(s, i, name) {
     const imgs = Array.isArray(s.images) ? s.images : [], aud = Array.isArray(s.audios) ? s.audios.length : 0, tg = tagOf(s.nhom);
     const th = imgs.length ? '<span class="im"><img src="' + esc(thumbUrl(imgs[0].id)) + '" data-id="' + esc(imgs[0].id) + '" data-nm="' + esc(imgs[0].name || '') + '" alt="" referrerpolicy="no-referrer">' + (imgs.length > 1 ? '<b>+' + imgs.length + '</b>' : '') + '</span>' : '';
-    return '<div class="r' + (i ? '' : ' a') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '.</span><span class="ab" title="' + esc(s.abbr) + '">' + esc(s.abbr) + '</span><span class="tp">' + (tg ? '<i style="' + tagStyle(tg) + '">' + esc(tg) + '</i>' : '') + '</span>' +
+    return '<div class="r' + (i ? '' : ' a') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '.</span><span class="ab" title="' + esc(s.abbr) + (s.baseId ? ' — bản riêng của bạn (ghi đè mẫu chung)' : '') + '">' + (s.baseId ? '<span class="mine">★</span>' : '') + esc(s.abbr) + '</span><span class="tp">' + (tg ? '<i style="' + tagStyle(tg) + '">' + esc(tg) + '</i>' : '') + '</span>' +
       '<span class="ms">' + th + (aud ? '<span title="Có ghi âm">🎤</span>' : '') + '<span class="tx">' + esc(oneLine(resolve((s.options && s.options[0]) || '', name))) + (s.options && s.options.length > 1 ? ' (+' + (s.options.length - 1) + ' nội dung)' : '') + '</span></span><span class="ed"><button type="button" data-ed="' + i + '" title="Sửa mẫu này">✏️</button></span></div>';
   }
   // Ảnh nhỏ ở bảng: Drive thumbnail cần đăng nhập Google/ảnh công khai nên trên trang Pancake hay lỗi → lỗi thì tải byte qua extension (cùng đường với màn chọn), tối đa IMG_WORKERS ảnh cùng lúc.
@@ -360,58 +360,95 @@
       '.e textarea{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;font:14px/1.45 system-ui;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}.e textarea.bad{border-color:#d93025;background:#fff5f4}' +
       '.e .er{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fce8e6;color:#a50e0e;font-size:13px;line-height:1.45}.e .ba{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:inherit;padding:10px 0 16px;border-top:1px solid #8883}' +
       '.e button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 16px;border:1px solid #1a73e8;background:#fff;color:#1a73e8}.e button.p{background:#1a73e8;color:#fff}.e button:disabled{opacity:.55;cursor:default}' +
-      '@media(prefers-color-scheme:dark){.e .ec{background:#222;color:#eee}.e .em,.e label{color:#bbb}.e textarea{background:#1b1b1b;color:#eee;border-color:#555}.e textarea.bad{background:#3a1f1f}.e button{background:#222}.e button.p{background:#1a73e8}}';
+      '.e input.fd{width:100%;box-sizing:border-box;font:14px system-ui;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}.e .ba{flex-wrap:wrap}.e .rv{margin-right:auto;font-size:12.5px;padding:7px 10px;border-color:#bbb;color:#555}.q .mine{display:inline-block;margin-right:4px;color:#e08a00;font-size:12px}' +
+      '@media(prefers-color-scheme:dark){.e .ec{background:#222;color:#eee}.e .em,.e label{color:#bbb}.e textarea,.e input.fd{background:#1b1b1b;color:#eee;border-color:#555}.e textarea.bad{background:#3a1f1f}.e button{background:#222}.e button.p{background:#1a73e8}}';
     root.appendChild(css);
     ebox = document.createElement('div'); ebox.className = 'e'; root.appendChild(ebox);
     ['keydown', 'keyup', 'keypress'].forEach((t) => ebox.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') closeEditor(); }));
     ebox.addEventListener('mousedown', (e) => e.stopPropagation());
     ebox.addEventListener('click', (e) => {
       const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
-      if (b.dataset.a === 'x') closeEditor(); else if (b.dataset.a === 'ok') saveEditor();
+      if (b.dataset.a === 'x') closeEditor(); else if (b.dataset.a === 'ok') saveEditor('me'); else if (b.dataset.a === 'team') saveEditor(estate && estate.admin ? 'team' : 'both'); else if (b.dataset.a === 'revert') revertEditor();
     });
   }
   function closeEditor() { estate = null; if (ebox) { ebox.style.display = 'none'; ebox.innerHTML = ''; } }
+  // Quy ước (Duyên 2026-12-09): sale sửa = bản RIÊNG của sale (chỉ mình thấy, mẫu gốc team giữ nguyên với người khác); muốn cả team dùng → gửi admin duyệt (admin đã đăng nhập: áp dụng ngay).
   function editNote(s, admin) {
-    if (!isTeam(s)) return 'Mục <b>riêng của bạn</b> — lưu xong dùng ngay.';
-    return admin ? 'Mục <b>chung cả team</b> — bạn đang đăng nhập admin nên lưu xong áp dụng ngay.' : 'Mục <b>chung cả team</b> — sau khi sửa sẽ <b>gửi admin duyệt</b>, duyệt xong cả team mới thấy bản mới.';
+    if (!isTeam(s)) return 'Mục <b>riêng của bạn</b> — lưu xong dùng ngay.' + (s.baseId ? ' Đây là bản riêng ghi đè mẫu chung của team.' : '');
+    const mine = s.baseId ? ' Đây là <b>bản riêng</b> của bạn ghi đè mẫu chung.' : '';
+    return admin
+      ? 'Mục <b>chung cả team</b>.' + mine + ' <b>Lưu cho riêng tôi</b>: chỉ bạn thấy. <b>Áp dụng cho cả team</b>: bạn đang đăng nhập admin nên áp dụng ngay cho cả team.'
+      : 'Mục <b>chung cả team</b>.' + mine + ' <b>Lưu cho riêng tôi</b>: chỉ bạn thấy bản sửa này, người khác vẫn dùng bản gốc. <b>Lưu riêng + gửi admin duyệt</b>: thêm đề xuất cho cả team; admin duyệt xong cả team mới thấy bản mới (bản riêng của bạn tự bỏ).';
   }
+  // Danh sách thư mục có sẵn (cả các cấp cha) để gợi ý khi gõ ô "Thư mục / chủ đề".
+  function folderPaths() {
+    const set = new Set();
+    snippets.forEach((x) => { const parts = String(x.nhom || '').split('/').filter(Boolean); for (let i = 1; i <= parts.length; i++) set.add(parts.slice(0, i).join('/')); });
+    return [...set].sort((a, b) => a.localeCompare(b, 'vi'));
+  }
+  // Giống server (_vtNhom_): tách theo / \ >, bỏ khoảng trắng thừa, tối đa 3 cấp, 100 ký tự.
+  const normNhom = (t) => String(t == null ? '' : t).split(/[\/\\>]+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3).join('/').slice(0, 100);
   function openEditor(s) {
     ui(); hide();
-    const opts = Array.isArray(s.options) && s.options.length ? s.options : [''];
-    estate = { s, busy: false };
+    const opts = Array.isArray(s.options) && s.options.length ? s.options : [''], team = isTeam(s);
+    estate = { s, busy: false, admin: false };
     ebox.innerHTML = '<div class="ec"><h3>✏️ Sửa mẫu: ' + esc(s.abbr) + '</h3><div class="em" data-r="note">' + editNote(s, false) + '</div>' +
       opts.map((o, i) => '<label>Nội dung ' + (opts.length > 1 ? (i + 1) : '') + '</label><textarea data-i="' + i + '" spellcheck="false">' + esc(o) + '</textarea>').join('') +
-      '<div class="em" style="margin:8px 0 0">Giữ nguyên các biến như {tên}, {ngày}. Ảnh / ghi âm đính kèm giữ nguyên (muốn đổi thì vào CRM → Viết tắt). Dính <b>từ cấm</b> thì không lưu được.</div>' +
-      '<div class="er" data-r="err"></div><div class="ba"><button type="button" data-a="x">Hủy</button><button type="button" class="p" data-a="ok">Lưu</button></div></div>';
+      '<label>Thư mục / chủ đề</label><input class="fd" data-r="nhom" list="vt-folders" value="' + esc(s.nhom || '') + '" placeholder="vd: Túi tiền/Cổ — gõ tên mới = tạo thư mục mới" spellcheck="false" autocomplete="off"><datalist id="vt-folders">' + folderPaths().map((f) => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
+      '<div class="em" style="margin:8px 0 0">Chủ đề = phần cuối của đường dẫn (Túi tiền/<b>Cổ</b>). Tối đa 3 cấp; để trống = ra thư mục gốc. Giữ nguyên các biến như {tên}, {ngày}. Ảnh / ghi âm đính kèm giữ nguyên (muốn đổi thì vào CRM → Viết tắt). Dính <b>từ cấm</b> thì không lưu được.</div>' +
+      '<div class="er" data-r="err"></div><div class="ba">' + (s.baseId ? '<button type="button" class="rv" data-a="revert" title="Xoá bản riêng, dùng lại bản chung của team">↩ Dùng lại bản chung</button>' : '') + '<button type="button" data-a="x">Hủy</button>' +
+      (team ? '<button type="button" class="p" data-a="ok">Lưu cho riêng tôi</button><button type="button" data-a="team" data-r="teambtn">Lưu riêng + gửi admin duyệt</button>' : '<button type="button" class="p" data-a="ok">Lưu</button>') + '</div></div>';
     ebox.style.display = 'flex';
-    if (isTeam(s)) safe(() => chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => {
+    if (team) safe(() => chrome.runtime.sendMessage({ type: 'APPROVER_STATUS' }, (r) => {
       if (chrome.runtime.lastError || !estate || estate.s !== s) return;
-      const n = ebox.querySelector('[data-r="note"]'); if (n && r && r.ok && r.data && r.data.loggedIn) n.innerHTML = editNote(s, true);
+      if (r && r.ok && r.data && r.data.loggedIn) {
+        estate.admin = true;
+        const n = ebox.querySelector('[data-r="note"]'); if (n) n.innerHTML = editNote(s, true);
+        const b = ebox.querySelector('[data-r="teambtn"]'); if (b) b.textContent = 'Áp dụng cho cả team';
+      }
     }));
     const t0 = ebox.querySelector('textarea'); if (t0) { t0.focus(); t0.setSelectionRange(t0.value.length, t0.value.length); }
   }
-  function saveEditor() {
+  // kind: 'me' = lưu bản riêng (mục riêng: sửa tại chỗ; mục chung: tạo bản riêng ghi đè) · 'both' = bản riêng + gửi đề xuất admin · 'team' = admin áp dụng thẳng cho cả team.
+  function saveEditor(kind) {
     const E = estate; if (!E || E.busy) return;
     const tas = [...ebox.querySelectorAll('textarea')], vals = tas.map((t) => t.value.replace(/\s+$/, ''));
-    const err = ebox.querySelector('[data-r="err"]'), okb = ebox.querySelector('[data-a="ok"]');
+    const fd = ebox.querySelector('input.fd'), nhomNew = normNhom(fd ? fd.value : E.s.nhom);
+    const err = ebox.querySelector('[data-r="err"]'), okb = ebox.querySelector('[data-a="ok"]'), tb = ebox.querySelector('[data-a="team"]');
     const fail = (m, bad) => { err.innerHTML = m; err.style.display = 'block'; tas.forEach((t, i) => t.classList.toggle('bad', bad === i)); };
     tas.forEach((t) => t.classList.remove('bad')); err.style.display = 'none';
     if (!vals.some((v) => v.trim())) return fail('Nội dung không được để trống.');
-    const s = E.s, changed = vals.some((v, i) => v !== String((s.options || [])[i] == null ? '' : s.options[i]).replace(/\s+$/, ''));
+    const s = E.s, changed = vals.some((v, i) => v !== String((s.options || [])[i] == null ? '' : s.options[i]).replace(/\s+$/, '')) || nhomNew !== normNhom(s.nhom);
     if (!changed) return closeEditor();
-    E.busy = true; okb.disabled = true; okb.textContent = 'Đang lưu…';
+    const busyBtn = kind === 'me' || !tb ? okb : tb, old = busyBtn.textContent;
+    E.busy = true; okb.disabled = true; if (tb) tb.disabled = true; busyBtn.textContent = 'Đang lưu…';
     const done = (r) => {
       if (!estate || estate !== E) return;
-      E.busy = false; okb.disabled = false; okb.textContent = 'Lưu';
+      E.busy = false; okb.disabled = false; if (tb) tb.disabled = false; busyBtn.textContent = old;
       if (!r || !r.ok) { const m = String((r && r.error) || 'Không lưu được — thử lại sau.'); const bad = /từ cấm/i.test(m) ? vals.findIndex((v, i) => /nội dung (\d+)/.test(m) ? i === (+/nội dung (\d+)/.exec(m)[1] - 1) : i === 0) : -1; return fail(esc(m), bad); }
       const mode = r.data && r.data.mode, note = r.data && r.data.note;
       closeEditor(); refresh(true);
-      toast(mode === 'proposed' ? '📨 Đã gửi đề xuất sửa "' + s.abbr + '" — chờ admin duyệt' + (note ? ' (' + note + ')' : '') : '✅ Đã lưu "' + s.abbr + '"');
+      toast(mode === 'proposed' ? '📨 Đã gửi đề xuất sửa "' + s.abbr + '" — chờ admin duyệt' + (note ? ' (' + note + ')' : '')
+        : mode === 'saved-me-proposed' ? '📨 Đã lưu bản riêng "' + s.abbr + '" + gửi admin duyệt cho cả team'
+        : mode === 'saved-me' ? '✅ Đã lưu bản RIÊNG "' + s.abbr + '" — chỉ bạn thấy' + (note ? ' (' + note + ')' : '')
+        : '✅ Đã lưu "' + s.abbr + '"');
     };
     try {
-      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: s.id, abbr: s.abbr, keyword: s.keyword || '', nhom: s.nhom || '', scope: s.scope || 'me', fromTpl: !!s.fromTpl, updatedAt: s.updatedAt || '', options: vals, images: Array.isArray(s.images) ? s.images : [], audios: Array.isArray(s.audios) ? s.audios : [] } },
+      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: s.id, abbr: s.abbr, keyword: s.keyword || '', nhom: nhomNew, scope: s.scope || 'me', fromTpl: !!s.fromTpl, updatedAt: s.updatedAt || '', as: kind || 'me', options: vals, images: Array.isArray(s.images) ? s.images : [], audios: Array.isArray(s.audios) ? s.audios : [] } },
         (r) => done(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r));
     } catch (_) { done({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
+  }
+  // "Dùng lại bản chung": xoá bản riêng ghi đè (server ẩn mẫu chung gốc chỉ khi còn bản riêng).
+  function revertEditor() {
+    const E = estate; if (!E || E.busy || !E.s.baseId) return;
+    const s = E.s; E.busy = true;
+    const fin = (r) => {
+      if (!estate || estate !== E) return; E.busy = false;
+      if (!r || !r.ok) { const err = ebox.querySelector('[data-r="err"]'); err.innerHTML = esc(String((r && r.error) || 'Không xoá được bản riêng — thử lại sau.')); err.style.display = 'block'; return; }
+      closeEditor(); refresh(true); toast('↩ Đã bỏ bản riêng "' + s.abbr + '" — dùng lại bản chung của team');
+    };
+    try { chrome.runtime.sendMessage({ type: 'VIETTAT_DELETE', payload: { id: s.id } }, (r) => fin(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r)); }
+    catch (_) { fin({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
   }
 
   function chooseRow(i) {

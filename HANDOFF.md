@@ -8,9 +8,12 @@
   · NGUYÊN NHÂN GỐC lỗi bắt được khi viết test: khối `baseId` đặt SAU phần xử lý ảnh nên `baseId` còn undefined (var hoisting) → `TypeError`; đã dời lên trước phần ảnh.
   · Test mới `tools/test-viettat-override-gas.js` (31 ca: ẩn/hiện đúng người, không nhân đôi, quyền, tpl_, đề xuất thư mục, duyệt/từ chối, xoá bản riêng; phá thử: bỏ ẩn mục gốc → 3 ca LỖI; bỏ xoá bản riêng sau duyệt → 2 ca LỖI). `test-viettat-audio-gas.js` sửa kỳ vọng dòng mới 10→11 cột (do thêm baseId). propose/gas/banned/media-opt/usage/tpl vẫn xanh.
   · ⚠️ KHÔNG có UI duyệt đề xuất Viết tắt ở CRM web (chỉ có thông báo chuông kind `vtpropose`) — Bước 4 sẽ thêm màn duyệt ngay trong Pancake AI (cạnh duyệt mẫu tin).
-- [ ] Bước 3 (extension): hộp sửa thêm ô "Thư mục / chủ đề" (gợi ý thư mục có sẵn, gõ đường dẫn mới = tạo thư mục mới) + 2 nút "Lưu cho riêng tôi" / "Gửi admin duyệt cho cả team" (admin đã đăng nhập: "Áp dụng cho cả team").
+- ✅ Bước 3 (extension-pancake; manifest 2026.12.09.7; KHÔNG cần deploy GAS thêm): hộp sửa ✏️ ở bảng `\` thêm ô **Thư mục / chủ đề** (điền sẵn, gợi ý thư mục có sẵn gồm cả cấp cha; gõ tên mới = tạo thư mục mới; chuẩn hoá như server: tách / \ >, tối đa 3 cấp; trống = thư mục gốc). Chỉ đổi thư mục cũng tính là có thay đổi.
+  · Mục RIÊNG: nút Lưu (sửa tại chỗ, kể cả đổi thư mục). Mục CHUNG / mẫu tin CRM: nút chính **"Lưu cho riêng tôi"** (as=me → bản riêng ghi đè qua baseId, chỉ mình thấy) + **"Lưu riêng + gửi admin duyệt"** (as=both: bản riêng rồi đề xuất kèm nhom; đề xuất lỗi thì bản riêng VẪN giữ + báo lý do). Admin đã đăng nhập extension: nút thứ hai thành **"Áp dụng cho cả team"** (as=team: đề xuất + duyệt ngay).
+  · Bản riêng ghi đè hiện dấu ★ ở cột Ký tự tắt + nút **"↩ Dùng lại bản chung"** (message mới VIETTAT_DELETE → deleteVietTat, chỉ nhận id vt_).
+  · Test: tools/test-viettat-ext-edit.js mở rộng (57 ca ok). Phá thử 5 kiểu (bỏ baseId / as=me vẫn đề xuất / as=both tự duyệt / bỏ giới hạn 3 cấp / đổi thư mục không tính thay đổi) → đều bị bắt. filter/table/ext/ext-fresh/override-gas/propose vẫn xanh.
 - [ ] Bước 4: màn ADMIN DUYỆT đề xuất Viết tắt (so sánh chữ + thư mục hiện tại ↔ đề xuất, Duyệt/Từ chối) trong Pancake AI. Bước 5: đổi tên cả thư mục (chip Thư mục ✏️) + README.
-- VIỆC TIẾP: Duyên reload extension Pancake → gõ `\` → tick chip Sale: vẫn thấy mẫu chung (không số), không thấy mẫu số của sale khác.
+- VIỆC TIẾP (Duyên): reload extension Pancake (GAS tự deploy) → gõ `\` → ✏️ một mẫu chung → đổi thư mục → "Lưu cho riêng tôi": chỉ bạn thấy ở thư mục mới, người khác vẫn thấy bản gốc. Tick chip Sale vẫn thấy mẫu chung.
 
 ## 2026-12-09 (phiên Claude — PANCAKE AI: HỘP SỬA MẪU Ở BẢNG \ KHÔNG THẤY NÚT LƯU) — XONG (chỉ extension-pancake; KHÔNG cần deploy GAS)
 - DUYÊN BÁO: "pancake ai có nút sửa nhưng không có nút lưu" → xác nhận là nút ✏️ ở mỗi dòng bảng `\`.
