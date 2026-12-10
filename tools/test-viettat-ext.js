@@ -254,6 +254,22 @@ async function boot(opts) {
     // contenteditable
     const ce = Q.w.document.getElementById('ce'); ce.focus(); ce.textContent = 'dạ \\vang'; const rg = Q.w.document.createRange(); rg.setStart(ce.firstChild, ce.firstChild.data.length); rg.collapse(true); const sl = Q.w.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
     ce.dispatchEvent(new Q.w.InputEvent('input', { bubbles: true })); Q.key(ce, 'Tab'); ok(ce.textContent === 'dạ Vàng bên chị lựa chọn là vàng 10K', 'o contenteditable: \\vang -> chen: ' + JSON.stringify(ce.textContent));
+    // 2026-12-08 (Duyen): moi may tu dat PHIM goi bang (storage.local vtKey); mac dinh \ ; KHONG duoc la "/" (trung mau tra loi nhanh goc cua Pancake)
+    {
+      const KS = [{ id: 'k1', abbr: 'vang', keyword: '', options: ['Vàng 10K'], scope: 'team', nhom: '' }];
+      const mk = async (key) => { const X = await boot({ local: { vtData: KS, vtKey: key } }); const t = X.w.document.getElementById('t'); const rows = () => { const q = X.w.document.getElementById('pk-viettat-host'); const e = q && q.shadowRoot.querySelector('.q'); return e && e.style.display === 'flex' ? [...e.querySelectorAll('.r .ab')].map((x) => x.textContent) : null; }; return { X, t, rows }; };
+      let K = await mk(';');
+      K.X.typeTA(K.t, 'em ;vang'); ok(JSON.stringify(K.rows()) === '["vang"]', 'phim ";" : ;vang -> hien bang');
+      K.X.typeTA(K.t, 'em \\vang'); ok(K.rows() === null, 'phim ";" : \\vang KHONG con goi bang');
+      K.X.key(K.t, 'Tab'); K.X.typeTA(K.t, 'em ;vang'); K.X.key(K.t, 'Tab'); ok(K.t.value === 'em Vàng 10K', 'phim ";" : Tab chen THAY ";vang": ' + JSON.stringify(K.t.value));
+      K = await mk(';;'); K.X.typeTA(K.t, ';vang'); ok(K.rows() === null, 'phim 2 ky tu ";;" : chi go 1 ky tu chua goi');
+      K.X.typeTA(K.t, ';;vang'); ok(JSON.stringify(K.rows()) === '["vang"]', 'phim 2 ky tu ";;" : ;;vang -> hien bang');
+      for (const bad of ['/', 'a', '5', ' ', '', ';;;', '\\ \\']) { const B = await mk(bad); B.X.typeTA(B.t, '/vang'); const n1 = B.rows(); B.X.typeTA(B.t, '\\vang'); ok(n1 === null && JSON.stringify(B.rows()) === '["vang"]', 'phim khong hop le ' + JSON.stringify(bad) + ' -> quay ve \\ (va "/" khong bao gio goi bang)'); }
+      const L = await mk(undefined); L.X.typeTA(L.t, '\\vang'); ok(JSON.stringify(L.rows()) === '["vang"]', 'chua dat phim -> mac dinh \\');
+      L.X.store.local.vtKey = '~'; L.X.listeners.forEach((f) => f({ vtKey: { newValue: '~' } }, 'local')); await sleep(40);
+      L.X.typeTA(L.t, '~vang'); ok(JSON.stringify(L.rows()) === '["vang"]', 'doi phim trong luc dang chay (storage.onChanged) -> ~ co hieu luc ngay');
+      L.X.typeTA(L.t, '\\vang'); ok(L.rows() === null, 'sau khi doi sang ~ thi \\ het goi bang');
+    }
     // >60 muc: cat 60 + dong "con N muc"
     const MANY = []; for (let i = 0; i < 100; i++) MANY.push({ id: 'm' + i, abbr: 'k' + i, keyword: '', options: ['n' + i], scope: 'team', nhom: '' });
     const M = await boot({ local: { vtData: MANY } }), tm = M.w.document.getElementById('t'); M.typeTA(tm, '\\k');

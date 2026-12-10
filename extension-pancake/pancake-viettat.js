@@ -13,6 +13,9 @@
   const STALE_MS = 60 * 1000;   // 2026-12-09: 5 phút → 1 phút — ảnh/nội dung vừa thêm ở CRM phải hiện nhanh, không đợi 5 phút
   let lastNudge = 0;
   let snippets = [], enabled = false, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
+  // PHÍM GỌI BẢNG (2026-12-08, Duyên): mỗi máy tự đặt (storage.local `vtKey`, mặc định \) — 1-2 ký tự KHÔNG phải chữ/số/khoảng trắng, và KHÔNG được là "/" (trùng mẫu trả lời nhanh gốc của Pancake).
+  let TRIG = '\\';
+  const cleanKey = (k) => { k = String(k == null ? '' : k).trim(); return /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k) ? k : '\\'; };
   let qbox = null, qtip = null;                  // bảng xem trước khi gõ \viết-tắt
   let pbox = null, pstate = null;               // màn chọn LỚN (chọn nhiều chữ + hình)
   const imgUrl = new Map();                      // id ảnh → blob URL hiển thị trong màn chọn
@@ -31,7 +34,8 @@
 
   // ---------- nạp dữ liệu ----------
   async function loadLocal() {
-    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {} });
+    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtKey: '\\' });
+    TRIG = cleanKey(v.vtKey);
     snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn === true; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
     if (!enabled) hide();
   }
@@ -50,7 +54,7 @@
   }
   loadLocal().then(() => refresh(false));
   safe(() => chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
+    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtKey)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
     if (area === 'sync' && ch.csName) refresh(true);   // đổi CS → mục riêng của người khác phải nạp lại
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
@@ -90,8 +94,8 @@
     for (let k = 0; k <= 2; k++) {
       if (n <= k) break;
       const a = toks[n - 1 - k];
-      if (a[0][0] !== '\\') continue;
-      const abbr = a[0].slice(1);
+      if (!a[0].startsWith(TRIG)) continue;   // phím gọi bảng do từng máy đặt (mặc định \)
+      const abbr = a[0].slice(TRIG.length);
       if (k === 0) return { hits: bsMatch(abbr), span: before.slice(a.index), typed: null, bs: true, q: abbr };
       const h = snippets.filter((s) => String(s.abbr).toLowerCase() === abbr.toLowerCase() && usesName(s));   // \ch Thanh Huyền (viết tắt + tên khách)
       if (h.length) return { hits: h, span: before.slice(a.index), typed: toks.slice(n - k).map((t) => t[0]).join(' '), bs: true, q: abbr };

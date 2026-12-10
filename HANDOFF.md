@@ -1,3 +1,11 @@
+## 2026-12-08 (phiên Claude — PANCAKE AI: PHÍM GỌI VIẾT TẮT TỰ ĐẶT THEO TỪNG MÁY + BỎ PHÍM "/") — ĐANG LÀM (3 bước)
+- YÊU CẦU DUYÊN: mỗi máy/người tự cài phím viết tắt riêng (không bắt buộc `\`); bỏ phím `/` vì trùng mẫu trả lời nhanh gốc của Pancake.
+- THIẾT KẾ: khoá `vtKey` ở chrome.storage.local (riêng từng máy, mặc định `\`). Hợp lệ = 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng và KHÔNG phải `/`; sai thì tự quay về `\`. Đổi ở Cài đặt có hiệu lực ngay (storage.onChanged), không cần tải lại trang.
+- ✅ BƯỚC 1 XONG (extension-pancake/pancake-viettat.js — bảng `\` + Tab/↑↓): đọc `vtKey` (TRIG/cleanKey), thay chỗ cứng `\`. Test +14 ca trong tools/test-viettat-ext.js (phá thử 3 lần: cứng `\`, cho phép `/`, bỏ nghe vtKey → test đều bắt).
+- ⏳ BƯỚC 2: pancake-content.js module "slash" (`_slashFind_`): bỏ nhánh `/`, dùng cùng `vtKey`; sửa tools/test-pancake-slash-abbr.js.
+- ⏳ BƯỚC 3: pancake-options.html/js: ô nhập "Phím gọi viết tắt" (lưu ngay, báo lỗi nếu gõ `/`/chữ/số); cập nhật docs/crm-kb/04-extension-pancake.md.
+- ⏭ VIỆC KẾ TIẾP: làm bước 2 → 3, rồi Duyên reload extension và thử đặt phím khác trong Cài đặt Pancake AI.
+
 ## 2026-12-09 (phiên Claude — PANCAKE AI (CHROME): ẢNH THÊM Ở CRM KHÔNG HIỆN KHI GÕ VIẾT TẮT) — BƯỚC 1 XONG, push main
 - DUYÊN: app đang dùng là extension Pancake AI trên Chrome (không phải app Android như phiên trước tưởng) — thêm ảnh vào mẫu viết tắt ở CRM nhưng gõ viết tắt không ra ảnh.
 - NGUYÊN NHÂN GỐC (khả dĩ nhất, đã đọc code): `extension-pancake/pancake-viettat.js` giữ bản danh sách viết tắt trong chrome.storage.local và chỉ nạp lại khi bản cũ > STALE_MS = 5 PHÚT, và chỉ kiểm tra lúc mở trang / quay lại tab → vừa thêm ảnh ở CRM xong gõ ngay thì vẫn dùng bản CŨ (chưa có `images`, không có nhãn 🖼 N, không dán ảnh).
