@@ -71,7 +71,7 @@
 - ❓ CẦN DUYÊN NÓI RÕ: lỗi đang thấy là gì (màn nào, thông báo gì, lúc nào) + có hay bị phải đăng nhập lại mỗi lần mở app không. Chưa có triệu chứng cụ thể thì chưa sửa bừa.
 - ⚠️ Bản quét có chứa token phiên (cắt ở 140 ký tự) — đừng gửi công khai; token tự hết hạn sau 7 ngày.
 
-## 2026-12-09 (phiên Claude — PANCAKE AI: SALE TỰ CHỈNH THƯ MỤC/CHỦ ĐỀ CÁ NHÂN + ADMIN DUYỆT CHO CẢ TEAM) — ĐANG LÀM, CHIA 5 BƯỚC
+## 2026-12-09 (phiên Claude — PANCAKE AI: SALE TỰ CHỈNH THƯ MỤC/CHỦ ĐỀ CÁ NHÂN + ADMIN DUYỆT CHO CẢ TEAM) — ĐANG LÀM, CHIA 5 BƯỚC (4/5 XONG)
 - DUYÊN YÊU CẦU: "Pancake AI: sale có thể chỉnh sửa thư mục, tạo thư mục mới, sửa chủ đề; chỉnh sửa thì chỉ cá nhân, admin duyệt thì áp dụng cho cả team; tick chip tên sale thì vẫn ra mẫu chung cả team, chỉ không có mẫu cá nhân hoá (đánh số theo sale)".
 - CÁCH HIỂU (⚠️ cần Duyên xác nhận): "Chủ đề" = phần CUỐI của đường dẫn thư mục (cột Chủ đề ở bảng `\`), nên sửa chủ đề/tạo thư mục mới = đổi đường dẫn thư mục của mẫu (vd "Túi tiền/Cổ"). Bản sửa của sale chỉ nằm ở bản RIÊNG của sale đó; muốn cả team dùng thì gửi đề xuất, admin duyệt mới áp.
 - ✅ Bước 1 (chỉ extension-pancake; KHÔNG cần deploy GAS): chip Sale ở bảng `\` nay = mẫu CỦA sale đó + mẫu CHUNG cả team (ký tự tắt không có số sale đứng đầu); chỉ loại mẫu đánh số của sale KHÁC. NGUYÊN NHÂN GỐC: `filterHits` so `p.sale !== qflt.sale` nên mẫu chung (sale rỗng) bị loại khi tick chip. Sửa 1 dòng trong `pancake-viettat.js`; manifest 2026.12.09.6. `tools/test-viettat-ext-filter.js` cập nhật (+2 ca; phá thử bỏ điều kiện → 4 ca báo LỖI). test-viettat-ext-edit/table/ext/ext-fresh vẫn xanh.
@@ -85,7 +85,9 @@
   · Mục RIÊNG: nút Lưu (sửa tại chỗ, kể cả đổi thư mục). Mục CHUNG / mẫu tin CRM: nút chính **"Lưu cho riêng tôi"** (as=me → bản riêng ghi đè qua baseId, chỉ mình thấy) + **"Lưu riêng + gửi admin duyệt"** (as=both: bản riêng rồi đề xuất kèm nhom; đề xuất lỗi thì bản riêng VẪN giữ + báo lý do). Admin đã đăng nhập extension: nút thứ hai thành **"Áp dụng cho cả team"** (as=team: đề xuất + duyệt ngay).
   · Bản riêng ghi đè hiện dấu ★ ở cột Ký tự tắt + nút **"↩ Dùng lại bản chung"** (message mới VIETTAT_DELETE → deleteVietTat, chỉ nhận id vt_).
   · Test: tools/test-viettat-ext-edit.js mở rộng (57 ca ok). Phá thử 5 kiểu (bỏ baseId / as=me vẫn đề xuất / as=both tự duyệt / bỏ giới hạn 3 cấp / đổi thư mục không tính thay đổi) → đều bị bắt. filter/table/ext/ext-fresh/override-gas/propose vẫn xanh.
-- [ ] Bước 4: màn ADMIN DUYỆT đề xuất Viết tắt (so sánh chữ + thư mục hiện tại ↔ đề xuất, Duyệt/Từ chối) trong Pancake AI. Bước 5: đổi tên cả thư mục (chip Thư mục ✏️) + README.
+- ✅ Bước 4 (extension-pancake; manifest 2026.12.10.4; KHÔNG cần deploy GAS): ADMIN duyệt đề xuất Viết tắt ngay trên Pancake. Admin đã đăng nhập ở Cài đặt extension → nút nổi "📝 N mục chờ duyệt" gộp cả mẫu tin lẫn đề xuất viết tắt (đã có sẵn action `vietTatProposals`/`vietTatDecide` từ trước, nay mới có giao diện). Thẻ đề xuất hiện: thư mục HIỆN TẠI → ĐỀ XUẤT, nội dung hiện tại ↔ đề xuất, cảnh báo nếu mục chung đã bị sửa sau khi đề xuất / mục gốc đã mất; "✓ Duyệt cho cả team" / "✗ Từ chối" (kèm lý do). Background thêm VT_PENDING/VT_DECIDE (token chỉ ở background); lỗi riêng phần viết tắt KHÔNG làm mất danh sách duyệt mẫu tin.
+  · Test: tools/test-pk-approver-ext.js (+10 ca; phá thử 3 kiểu — gửi nhầm TPL_DECIDE / lấy cả đề xuất đã xử lý / không chịu lỗi VT_PENDING — đều bị bắt).
+- [ ] Bước 5 (tuỳ Duyên chốt): đổi tên cả thư mục (chip Thư mục ✏️) — hiện đổi thư mục làm từng mẫu một; README extension.
 - VIỆC TIẾP (Duyên): reload extension Pancake (GAS tự deploy) → gõ `\` → ✏️ một mẫu chung → đổi thư mục → "Lưu cho riêng tôi": chỉ bạn thấy ở thư mục mới, người khác vẫn thấy bản gốc. Tick chip Sale vẫn thấy mẫu chung.
 
 ## 2026-12-09 (phiên Claude — PANCAKE AI: HỘP SỬA MẪU Ở BẢNG \ KHÔNG THẤY NÚT LƯU) — XONG (chỉ extension-pancake; KHÔNG cần deploy GAS)

@@ -36,7 +36,7 @@
   function renderPill() {
     const p = ensurePill();
     if (!loggedIn || !items.length) { p.style.display = "none"; return; }
-    p.textContent = "📝 " + items.length + " mẫu tin chờ duyệt";
+    p.textContent = "📝 " + items.length + " mục chờ duyệt";
     p.style.display = "";
   }
   function toast(text) {
@@ -50,7 +50,25 @@
   }
   function hideToast() { if (toastEl) toastEl.style.display = "none"; }
 
+  // Đề xuất VIẾT TẮT (sửa chữ / đổi thư mục / mục mới): hiện cái HIỆN TẠI ↔ ĐỀ XUẤT để admin so sánh.
+  function vtCardHtml(t) {
+    const cur = t.target || null, opts = Array.isArray(t.options) ? t.options : [], curOpts = cur && Array.isArray(cur.options) ? cur.options : [];
+    const kind = t.kind === "new" ? "Mục viết tắt MỚI" : t.kind === "tpl" ? "Sửa mẫu tin CRM" : "Sửa mục viết tắt chung";
+    const folder = t.nhomSet ? '<div class="pk-appr-chips"><span class="pk-appr-chip">Thư mục: ' + esc(cur ? (cur.nhom || "(gốc)") : "—") + " → " + esc(t.nhom || "(thư mục gốc)") + "</span></div>"
+      : (t.kind === "new" && t.nhom ? '<div class="pk-appr-chips"><span class="pk-appr-chip">Thư mục: ' + esc(t.nhom) + "</span></div>" : "");
+    const was = cur && curOpts.join("\n") !== opts.join("\n") ? '<div class="pk-appr-meta">Hiện tại:</div><div class="pk-appr-content">' + esc(curOpts.join("\n\n— — —\n\n")) + "</div>" : "";
+    const warn = t.conflict ? '<div class="pk-appr-err">⚠ Mục chung đã được sửa sau khi đề xuất — duyệt sẽ ghi đè bản mới.</div>' : (t.targetMissing ? '<div class="pk-appr-err">⚠ Mục gốc không còn — không duyệt được, hãy từ chối.</div>' : "");
+    return '<div class="pk-appr-card" data-id="' + esc(t.id) + '" data-vp="1">' +
+      '<div class="pk-appr-title">⌨️ ' + esc(t.abbr || "") + " — " + kind + "</div>" +
+      '<div class="pk-appr-meta">' + esc(t.proposer || "Nhân viên") + (t.createdAt ? " · " + esc(ago(t.createdAt)) : "") + "</div>" + folder + warn + was +
+      '<div class="pk-appr-meta">Đề xuất:</div><div class="pk-appr-content">' + esc(opts.join("\n\n— — —\n\n")) + "</div>" +
+      '<div class="pk-appr-reason" style="display:none"><input type="text" maxlength="300" placeholder="Lý do từ chối (có thể để trống)"></div>' +
+      '<div class="pk-appr-err" style="display:none"></div>' +
+      '<div class="pk-appr-acts"><button type="button" class="pk-appr-ok" data-act="approve">✓ Duyệt cho cả team</button>' +
+      '<button type="button" class="pk-appr-no" data-act="reject">✗ Từ chối</button></div></div>';
+  }
   function cardHtml(t) {
+    if (t.vp) return vtCardHtml(t);
     const chips = [t.product && ("SP: " + t.product), t.topic && ("Chủ đề: " + t.topic)].filter(Boolean).map((x) => '<span class="pk-appr-chip">' + esc(x) + "</span>").join("");
     return '<div class="pk-appr-card" data-id="' + esc(t.id) + '">' +
       '<div class="pk-appr-title">' + esc(t.title || "(không tiêu đề)") + "</div>" +
@@ -66,7 +84,7 @@
     if (!modal || !modal.isConnected) return;
     const list = modal.querySelector(".pk-appr-list");
     list.innerHTML = items.length ? items.map(cardHtml).join("") : '<div class="pk-appr-empty">Không còn mẫu tin nào chờ duyệt. 🎉</div>';
-    modal.querySelector(".pk-appr-h b").textContent = "📝 Mẫu tin chờ duyệt" + (items.length ? " (" + items.length + ")" : "");
+    modal.querySelector(".pk-appr-h b").textContent = "📝 Chờ duyệt (mẫu tin + viết tắt)" + (items.length ? " (" + items.length + ")" : "");
   }
   function openModal() {
     hideToast();
@@ -92,7 +110,7 @@
     }
     const btns = card.querySelectorAll("button"); btns.forEach((x) => (x.disabled = true)); err.style.display = "none";
     const reason = act === "reject" ? reasonBox.querySelector("input").value.trim() : "";
-    const r = await send({ type: "TPL_DECIDE", payload: { id, decision: act, reason } });
+    const r = await send(card.dataset.vp ? { type: "VT_DECIDE", payload: { id, decision: act, reason } } : { type: "TPL_DECIDE", payload: { id, decision: act, reason } });
     if (r && r.ok) {
       items = items.filter((x) => String(x.id) !== String(id)); seen && seen.add(String(id)); saveSeen();
       renderModal(); renderPill();
@@ -111,6 +129,8 @@
       if (!r || !r.ok || !r.data) return;
       if (!r.data.loggedIn) { loggedIn = false; items = []; renderPill(); renderModal(); return; }
       loggedIn = true; items = r.data.items || [];
+      const v = await send({ type: "VT_PENDING" });   // đề xuất viết tắt gộp chung hộp chờ duyệt; lỗi riêng phần này KHÔNG làm mất danh sách mẫu tin
+      if (v && v.ok && v.data && v.data.loggedIn) items = items.concat((v.data.items || []).map((x) => Object.assign({}, x, { vp: true })));
       const sn = await loadSeen(), fresh = items.filter((t) => !sn.has(String(t.id)));
       renderPill(); renderModal();
       if (fresh.length && (!modal || modal.style.display === "none")) {

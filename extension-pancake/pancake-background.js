@@ -516,11 +516,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   // ── DUYET MAU TIN NGAY TREN PANCAKE (chi admin; token dang nhap CHI nam o background, khong gui ra trang Pancake) ──
-  if (msg?.type === "APPROVER_LOGIN" || msg?.type === "APPROVER_LOGOUT" || msg?.type === "APPROVER_STATUS" || msg?.type === "TPL_PENDING" || msg?.type === "TPL_DECIDE") {
+  if (msg?.type === "APPROVER_LOGIN" || msg?.type === "APPROVER_LOGOUT" || msg?.type === "APPROVER_STATUS" || msg?.type === "TPL_PENDING" || msg?.type === "TPL_DECIDE" || msg?.type === "VT_PENDING" || msg?.type === "VT_DECIDE") {
     const run = msg.type === "APPROVER_LOGIN" ? handleApproverLogin(msg.payload)
       : msg.type === "APPROVER_LOGOUT" ? handleApproverLogout()
       : msg.type === "APPROVER_STATUS" ? handleApproverStatus()
       : msg.type === "TPL_PENDING" ? handleTplPending()
+      : msg.type === "VT_PENDING" ? handleVtPending()
+      : msg.type === "VT_DECIDE" ? handleVtDecide(msg.payload)
       : handleTplDecide(msg.payload);
     run.then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
@@ -574,6 +576,33 @@ async function handleTplPending() {
   if (data && data.code === "FORBIDDEN") { await chrome.storage.local.remove(APPROVER_KEY); return { loggedIn: false, expired: true }; }   // phien het han / mat quyen admin
   if (data.error) throw new Error(data.error);
   return { loggedIn: true, name: a.name, count: Number(data.count) || 0, items: Array.isArray(data.items) ? data.items : [] };
+}
+// Duyet DE XUAT VIET TAT (sua chu / doi thu muc cua muc chung, muc moi) ngay tren Pancake — cung admin da dang nhap, cung token (chi nam o background).
+async function handleVtPending() {
+  const a = await _apprGet_();
+  if (!a) return { loggedIn: false };
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const res = await fetch(cfg.gasUrl + sep + "action=vietTatProposals&token=" + encodeURIComponent(a.token), { redirect: "follow" });
+  const data = await res.json();
+  if (data && data.code === "FORBIDDEN") { await chrome.storage.local.remove(APPROVER_KEY); return { loggedIn: false, expired: true }; }
+  if (data.error) throw new Error(data.error);
+  const items = (Array.isArray(data.items) ? data.items : []).filter((x) => x && x.status === "pending");
+  return { loggedIn: true, name: a.name, count: items.length, items };
+}
+async function handleVtDecide(p) {
+  const a = await _apprGet_();
+  if (!a) throw new Error("Phiên đăng nhập duyệt đã hết. Vào Cài đặt extension đăng nhập lại.");
+  const decision = p?.decision === "reject" ? "reject" : p?.decision === "approve" ? "approve" : "";
+  if (!decision || !p?.id) throw new Error("Thiếu mã đề xuất hoặc quyết định.");
+  try {
+    return await _postGas_({ action: "vietTatDecide", id: String(p.id), decision, note: String(p.reason || "").slice(0, 300), token: a.token });
+  } catch (e) {
+    if (/FORBIDDEN|Chỉ admin/i.test(String(e?.message || e))) { await chrome.storage.local.remove(APPROVER_KEY); throw new Error("Phiên đăng nhập hết hạn hoặc không còn quyền admin. Đăng nhập lại trong Cài đặt extension."); }
+    throw e;
+  }
 }
 async function handleTplDecide(p) {
   const a = await _apprGet_();
