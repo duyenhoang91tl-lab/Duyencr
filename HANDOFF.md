@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — XOÁ 2 GHI CHÚ THỪA Ở BÁO CÁO B) — XONG, push main
+- DUYÊN YÊU CẦU (kèm ảnh khoanh đỏ): xoá ghi chú không cần thiết. (1) Dòng phụ ở tiêu đề mục 2 "gồm Phòng KD 1 … · Tỷ lệ chốt TB chỉ phòng KD". (2) Dòng chú thích dưới 3 thẻ "Tổng lượt đơn theo sale" ("Đơn bán chung nhiều sale được tính cho TỪNG sale …").
+- ✅ Chỉ sửa WEB (js/11-fn-srload.js, index.html v=20261210d; KHÔNG đụng GAS): bỏ tham số phụ của `_srSecBanner_` ở mục 2; bỏ `ordersHint` ở 3 chỗ gọi `_srChartSvg` (Báo cáo A, A không Facebook, Báo cáo B). Số liệu và bố cục không đổi. Giữ nguyên hỗ trợ `ordersHint` trong js/10 (tham số tuỳ chọn, caller khác không ảnh hưởng).
+- 🧪 node -c ok; test-sr-sale-label, test-b-six-sections, test-b-team-view, test-b-team-quick-layout xanh.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Báo cáo B kiểm tra 2 ghi chú đã mất. Sau đó quay lại hàng đợi AI key free (Bước 2, 3, 4 — xem mục 2026-12-09).
+
 ## 2026-12-10 (phiên Claude — BÁO CÁO B: 3 THẺ XẾP DỌC CHUNG → KD 1 → KD 2) — XONG, push main
 - DUYÊN CHỐT: "Ba thẻ xếp dọc trong cùng khối 'Xem theo phòng KD': chung → KD 1 → KD 2, như ảnh".
 - ✅ Chỉ sửa WEB (js/11-fn-srload.js, index.html v=20261210c; KHÔNG đụng GAS): thêm `_srTeamCommonData_` + `_SR_TEAMVIEW_COMMON_` → thẻ "Phòng KD chung · Duyên + Tâm" (màu tím đậm) đứng ĐẦU khối, rồi Phòng KD 1, Phòng KD 2; áp cho cả chế độ thường (3 biểu đồ tròn + 3 biểu đồ tỷ lệ chốt) lẫn ⚡ Xem nhanh (3 thẻ dọc). Số liệu thẻ chung: gộp thành viên 2 phòng, người ở cả 2 phòng chỉ tính 1 lần, số đơn đếm KHÔNG trùng (đơn bán chung 1 lần, lấy từ d.orders như dải KPI mục 2), tỷ lệ chốt = Σ đơn ÷ Σ tương tác (không phải TB các tỷ lệ). Chưa có phòng nào trong Quản lý Team → thẻ chung báo hướng dẫn, không vẽ. Banner mục 3: "Tổng kết Phòng KD chung · Phòng KD 1 · Phòng KD 2".
