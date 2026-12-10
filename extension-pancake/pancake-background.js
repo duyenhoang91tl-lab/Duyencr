@@ -515,6 +515,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // ── KEY AI CA NHAN: dang nhap (moi vai tro) + danh sach/luu/xoa/thu key — token chi o background ──
+  if (msg?.type === "AIUSER_LOGIN" || msg?.type === "AIUSER_LOGOUT" || msg?.type === "AIUSER_STATUS" || /^AIKEY_(LIST|SAVE|DELETE|TEST)$/.test(msg?.type || "")) {
+    const run = msg.type === "AIUSER_LOGIN" ? handleAiUserLogin(msg.payload)
+      : msg.type === "AIUSER_LOGOUT" ? handleAiUserLogout()
+      : msg.type === "AIUSER_STATUS" ? handleAiUserStatus()
+      : handleAiKeyCall({ AIKEY_LIST: "aiKeyList", AIKEY_SAVE: "aiKeySave", AIKEY_DELETE: "aiKeyDelete", AIKEY_TEST: "aiKeyTest" }[msg.type], msg.payload);
+    run.then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // ── DUYET MAU TIN NGAY TREN PANCAKE (chi admin; token dang nhap CHI nam o background, khong gui ra trang Pancake) ──
   if (msg?.type === "APPROVER_LOGIN" || msg?.type === "APPROVER_LOGOUT" || msg?.type === "APPROVER_STATUS" || msg?.type === "TPL_PENDING" || msg?.type === "TPL_DECIDE" || msg?.type === "VT_PENDING" || msg?.type === "VT_DECIDE") {
     const run = msg.type === "APPROVER_LOGIN" ? handleApproverLogin(msg.payload)
@@ -564,6 +575,61 @@ async function handleApproverStatus() {
   const a = await _apprGet_();
   return a ? { loggedIn: true, name: a.name, username: a.username, expiresAt: a.expiresAt } : { loggedIn: false };
 }
+// ── KEY AI CA NHAN (Duyen 12/2026, buoc 2b): dang nhap CRM bang BAT KY vai tro (khong chi admin) -> token phien o storage.local (key pkUser), ──
+// token CHI nam o background. Moi request 'ai'/'priceQa' kem token nay (hoac token admin da dang nhap o muc Duyet mau) de backend uu tien KEY AI RIENG cua nguoi do;
+// khong dang nhap -> khong kem token -> backend dung key chung nhu cu. Key duoc luu o SERVER (apiUser_<user>_<nha>), extension chi gui/nhan dang da che.
+const AIUSER_KEY = "pkUser";
+async function _aiUserGet_() {
+  const o = await chrome.storage.local.get(AIUSER_KEY), a = o[AIUSER_KEY];
+  if (!a || !a.token) return null;
+  if (a.expiresAt && Date.now() > a.expiresAt) { await chrome.storage.local.remove(AIUSER_KEY); return null; }
+  return a;
+}
+async function _aiTokenField_() {
+  try {
+    const u = await _aiUserGet_(); if (u) return { token: u.token };
+    const a = await _apprGet_(); return a && a.token ? { token: a.token } : {};
+  } catch (_) { return {}; }
+}
+async function handleAiUserLogin(p) {
+  const username = String(p?.username || "").trim(), password = String(p?.password || "");
+  if (!username || !password) throw new Error("Nhập tài khoản và mật khẩu CRM.");
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify({ action: "webLogin", username, password }), headers: { "Content-Type": "text/plain" } });
+  const data = await res.json();
+  if (!data || !data.ok || !data.token) throw new Error((data && data.error) || "Đăng nhập không thành công.");
+  const rec = { token: data.token, username: String(data.user?.username || username), name: String(data.user?.name || data.user?.username || username),
+                expiresAt: Date.now() + Math.max(60000, Number(data.expiresInMs || 6048e5) - 120000) };
+  await chrome.storage.local.set({ [AIUSER_KEY]: rec });
+  return { name: rec.name, expiresAt: rec.expiresAt };
+}
+async function handleAiUserLogout() { await chrome.storage.local.remove(AIUSER_KEY); return { loggedIn: false }; }
+async function handleAiUserStatus() {
+  const a = await _aiUserGet_();
+  return a ? { loggedIn: true, name: a.name, username: a.username, expiresAt: a.expiresAt } : { loggedIn: false };
+}
+// aiKeyList / aiKeySave / aiKeyDelete / aiKeyTest (GAS, deu can token). Het han/sai token (code AUTH) -> xoa phien de UI hien lai o dang nhap.
+async function handleAiKeyCall(action, p) {
+  const a = await _aiUserGet_();
+  if (!a) return { loggedIn: false };
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const body = { action, token: a.token, provider: String(p?.provider || "") };
+  if (action === "aiKeySave" || action === "aiKeyTest") body.key = String(p?.key || "");
+  let data;
+  try {
+    const res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } });
+    data = await res.json();
+  } catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (data && data.code === "AUTH") { await chrome.storage.local.remove(AIUSER_KEY); return { loggedIn: false }; }
+  if (!data) throw new Error("GAS không trả lời.");
+  if (data.error && action !== "aiKeyTest") throw new Error(String(data.error));
+  return { loggedIn: true, ...data };
+}
+
 async function handleTplPending() {
   const a = await _apprGet_();
   if (!a) return { loggedIn: false };
@@ -1055,7 +1121,7 @@ async function callAiWithRetry_(gasUrl, prompt, withProducts) {
     try {
       res = await fetch(gasUrl, {
         method: "POST",
-        body: JSON.stringify({ action: "ai", prompt, withProducts: !!withProducts }),
+        body: JSON.stringify({ action: "ai", prompt, withProducts: !!withProducts, ...(await _aiTokenField_()) }),
         headers: { "Content-Type": "text/plain" }
       });
       data = await res.json();
@@ -1284,7 +1350,7 @@ async function handleAskPrice(payload) {
   if (!q) throw new Error("Thiếu câu hỏi.");
   let data;
   try {
-    const res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify({ action: "priceQa", q }), headers: { "Content-Type": "text/plain" } });
+    const res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify({ action: "priceQa", q, ...(await _aiTokenField_()) }), headers: { "Content-Type": "text/plain" } });
     data = await res.json();
   } catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
   if (!data || data.ok === false || data.error) {

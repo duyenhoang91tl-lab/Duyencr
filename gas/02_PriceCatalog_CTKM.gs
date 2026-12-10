@@ -422,7 +422,7 @@ function _priceNumWords_(s) {
 }
 // NGUYEN NHAN GOC (Duyen 17/11: hoi "Lắc cỏ 4 lá" / "Lắc cỏ bốn lá tám bi vàng" khong ra SP du bang gia co "TRANG SỨC LẮC CÓ 4 LÁ"): bo loc cu bo MOI tu < 3 ky tu ("cỏ","lá","4","bi") va
 // coi "co","la" la tu dung → chi con "lac" → khong du 2 tu khop → khong tim ra; con "tám" khop nham "TAM HỶ". Nay: doi so chu → so, giu tu ngan/so (khop NGUYEN TU), cong diem cum tu lien tiep (bigram/trigram).
-var _PRICE_NOISE_ = ['khach','hoi','gia','bao','nhieu','tien','san','pham','cho','minh','ban','em','anh','chi','oi','the','nao','duoc','khong','voi','nay','mua','can','van','tra','loi','giup','xin','vui','long','cac','hang','shop'];
+var _PRICE_NOISE_ = ['khach','hoi','gia','bao','nhieu','tien','san','pham','cho','minh','ban','em','anh','chi','oi','the','nao','duoc','khong','voi','nay','mua','can','van','tra','loi','giup','xin','vui','long','cac','hang','shop','vay'];
 function _priceWordHit_(blob, w) { return w.length >= 3 && !/^\d+$/.test(w) ? blob.indexOf(w) !== -1 : (' ' + blob + ' ').indexOf(' ' + w + ' ') !== -1; }
 
 // opts.allowSingle (CHI cac duong HOI GIA chu dong: priceAsk/priceQa/crmAsk withPrices): cho phep cau hoi chi co 1 TU co nghia (>= 3 ky tu, khong phai so) khop ten SP,

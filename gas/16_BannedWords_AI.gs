@@ -303,7 +303,7 @@ function _priceFallbackText_(blocks) {
 }
 // POST action=priceQa { q } — nhan vien hoi gia, tra loi VAN NGAN. Gia luon lay tu bang gia (priceAsk_). Chi goi AI khi TIM THAY san pham (khong
 // ton token / khong co co hoi bia gia khi khong co du lieu). AI loi (het quota/429...) -> tra danh sach gia CHINH XAC thay vi bao loi.
-function priceQa_(q) {
+function priceQa_(q, token) {
   var stock = ''; try { stock = _tkAiAnswer_(String(q || '').slice(0, 200)); } catch (eTk) {}   // hoi con hang -> noi so ton that vao cuoi
   if (stock) q = _tkAiStripIntent_(q);
   var blocksOut = [];
@@ -313,7 +313,7 @@ function priceQa_(q) {
   var withStock = function (t) { return stock ? t + '\n\n' + stock : t; };
   var fallback = blocksOut.length ? _priceFallbackText_(blocksOut) : 'Giá theo bảng giá (nghìn đồng — vd 2.310 = 2.310.000đ):\n' + base.text;
   try {
-    var o = JSON.parse(callAI_({ prompt: String(q).replace(/\s+/g, ' ').trim().slice(0, 200), priceQa: true }).getContent());
+    var o = JSON.parse(callAI_({ prompt: String(q).replace(/\s+/g, ' ').trim().slice(0, 200), priceQa: true, token: token }).getContent());
     if (o && o.ok && o.text) return { ok: true, found: true, text: withStock(String(o.text).trim()), provider: o.provider || '', base: base.text, unit: base.unit };
     return { ok: true, found: true, text: withStock(fallback), aiError: String((o && o.error) || 'AI khong tra loi').slice(0, 300), base: base.text, unit: base.unit };
   } catch (e) {
@@ -361,6 +361,23 @@ var _AI_STYLE_GUIDE_DEFAULT_ = 'PHONG CACH TU VAN CHUAN CUA TEAM (hoc theo cac M
   'Tra loi DU Y theo thu tu: (1) tran an / dong cam voi ban khoan cua khach; (2) giai thich nguyen nhan ngan gon, de hieu; (3) neu giai phap / chinh sach ho tro (bao hanh, lam moi...) CHI khi co trong MAU hoac du lieu; ' +
   '(4) khang dinh uy tin va moi khach tiep tuc trao doi. Chia 2-4 doan ngan, toi da khoang 220 tu, khong danh so, khong gach dau dong; KHONG bia chinh sach, gia hay thoi gian ngoai MAU va du lieu.';
 function _aiStyleGuide_() { var g = ''; try { g = String(getSetting_('aiStyleGuide') || '').trim(); } catch (e) {} return g || _AI_STYLE_GUIDE_DEFAULT_; }
+// Cau hoi gia chu dong cua KHACH: co \"gia\"/\"bang gia\"/\"don gia\"/\"bao nhieu\"/\"nhieu tien\" (so sanh khong dau).
+function _priceIntentText_(t) {
+  var n = _stripVN_(String(t == null ? '' : t)).toLowerCase();
+  return /\bgia\b|bang gia|don gia|bao nhieu|nhieu tien|may tien/.test(n);
+}
+// Tin nhan CUOI cua khach trong prompt do extension dung: Zalo \"[TN khach] ...\" (nhieu tin cach nhau \"\\n---\\n\") hoac Pancake dong \"Khach: ...\" (lay dong cuoi). Khong thay -> ''.
+function _lastCustomerText_(prompt) {
+  var p = String(prompt == null ? '' : prompt), m, t = '';
+  m = /\[TN kh[áa]ch\]\s*([\s\S]*?)(?:\n\[Giọng văn\]|$)/.exec(p);
+  if (m) { var parts = m[1].split(/\n---\n/); t = parts[parts.length - 1]; }
+  else {
+    var re = /^\s*Kh[áa]ch\s*:\s*(.+)$/gm, x;
+    while ((x = re.exec(p))) t = x[1];
+  }
+  t = String(t || '').trim();
+  var lines = t.split('\n'); return lines[lines.length - 1].trim();
+}
 function _buildAISystemPrompt_(userMsg, withProducts) {
   var ctx = readAIContext_();
   var trunc_ = function(str, n) { return str && str.length > n ? str.substring(0, n) + '...' : str; };
@@ -402,6 +419,14 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   if (ctkm) parts.push('\n\nCHUONG TRINH KHUYEN MAI (CTKM) DANG AP DUNG (chi dung khi khach hoi ve khuyen mai/giam gia, KHONG tu bia them neu khong co trong danh sach nay):\n' + ctkm);
   // ── BANG GIA: cac bien the (chat lieu/size/gia) cua san pham duoc nhac toi ──
   var priceInfo = _priceVariantsForPrompt_(userMsg);
+  // Tin cuoi cua khach NGAN + co y hoi gia (vd \"gia dieu\", \"dieu bao nhieu\") ma chi con 1 tu co nghia -> cho phep khop 1 tu (chi tren TIN CUOI cua khach,
+  // khong tren ca prompt dai) de khong bo sot. Tu chung nhieu SP van tra rong; tin 1 tu khong hoi gia (\"vang\", \"ok\") van khong keo bang gia.
+  if (!priceInfo) {
+    try {
+      var lastC = _lastCustomerText_(userMsg);
+      if (lastC && lastC.length <= 80 && _priceIntentText_(lastC)) priceInfo = _priceVariantsForPrompt_(lastC, { allowSingle: true });
+    } catch (eP1) {}
+  }
   var hasMultiVariant = false;
   if (priceInfo) {
     hasMultiVariant = priceInfo.split('\n').filter(function (l) { return l.indexOf('- Chất liệu:') === 0; }).length > 1;
