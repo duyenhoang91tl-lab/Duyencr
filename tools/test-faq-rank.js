@@ -47,7 +47,7 @@ function promptEnv(strong, props, vtItems) {
   vm.createContext(c); vm.runInContext(src, c, { filename: 'gas_v13.js' });
   c.getSetting_ = k => (props || {})[k] || null; c.readAIContext_ = () => ({ systemPrompt: 'SYS', products: [], faqs: [], combos: [] });
   ['_bannedWordsPromptBlock_', '_tkAiBlock_', '_tplPromptBlock_', '_plibAiBlock_', 'readCTKMPromotions_', '_priceVariantsForPrompt_'].forEach(f => { c[f] = () => ''; });
-  c.readVietTat_ = () => vtItems || [];
+  c._vtAiItems_ = () => vtItems || [];
   c.readFaqSheet_ = () => { c._faqLastStrong_ = strong; return 'HOI: x\nTRA LOI MAU: y'; };
   return c;
 }
@@ -83,7 +83,7 @@ const envVt3 = promptEnv(false, {}, []);
 vm.runInContext('readFaqSheet_ = () => { _faqLastStrong_ = false; return ""; }', envVt3);
 pr = vm.runInContext('_buildAISystemPrompt_("khach bao vang em mua bi phai mau", false)', envVt3);
 ok(!/VIET TAT/.test(pr) && /toi da 150 tu/.test(pr), 'khong co mau viet tat -> hanh vi cu');
-envVt3.readVietTat_ = () => { throw new Error('sheet loi'); };
+envVt3._vtAiItems_ = () => { throw new Error('sheet loi'); };
 ok(/toi da 150 tu/.test(vm.runInContext('_buildAISystemPrompt_("khach hoi vang", false)', envVt3)), 'loi doc VietTat khong lam hong AI');
 // Da co mau khop (FAQ / viet tat) -> KHONG them \"vi du giong van\" chung (do ton prompt); khong co mau nao -> van them
 const envEx = promptEnv(false, {}, vt); envEx._aiStyleExamples_ = () => 'EXAMPLE_MARK';
@@ -99,4 +99,35 @@ const envLog = promptEnv(false, {}, vt); const logs = []; envLog.Logger = { log:
 envLog.readFaqSheet_ = () => { const t0 = Date.now(); while (Date.now() - t0 < 820); return ''; };
 vm.runInContext('_buildAISystemPrompt_("khach hoi vang", false)', envLog);
 ok(logs.some(m => /aiPromptTiming faqMs=\d+/.test(m)), 'buoc cham >=800ms -> Logger ghi aiPromptTiming');
+// ── Toi uu doc sheet: MessageTemplates chi doc 1 lan/lan dung prompt; VietTat chi doc cot A-G, muc rieng bo ngay tu dau ──
+function realEnv(tplRows, vtRows) {
+  const c = { console, Date, JSON, Math, Object, Array, String, Number, parseInt, isNaN, encodeURIComponent, Logger: { log() {} } };
+  vm.createContext(c); vm.runInContext(src, c, { filename: 'gas_v13.js' });
+  c.calls = { tpl: 0, rangeCols: [] };
+  c.getSetting_ = () => null; c.readAIContext_ = () => ({ systemPrompt: 'SYS', products: [], faqs: [], combos: [] });
+  ['_bannedWordsPromptBlock_', '_tkAiBlock_', '_plibAiBlock_', 'readCTKMPromotions_', '_priceVariantsForPrompt_'].forEach(f => { c[f] = () => ''; });
+  c.readFaqSheet_ = () => ''; c.readMessageTemplates_ = () => { c.calls.tpl++; return tplRows; };
+  c.getSheet_ = () => ({ getLastRow: () => vtRows.length + 1, getRange: (r, cc, n, cols) => { c.calls.rangeCols.push(cols); return { getValues: () => vtRows.map(x => x.slice(0, cols)) }; } });
+  return c;
+}
+const tplRows = [
+  { id: 't1', status: 'approved', title: 'Vàng bị phai', product: 'Vàng', topic: 'Phai màu', tags: 'xin,doi mau', nhom: 'Vàng', content: 'Dạ vàng tây đổi màu theo cơ địa là bình thường em nhé, bên chị bảo hành làm sáng miễn phí ạ.' },
+  { id: 't2', status: 'pending', title: 'Mẫu chờ duyệt', product: '', topic: '', tags: '', nhom: '', content: 'CHƯA DUYỆT KHÔNG ĐƯỢC DÙNG' }
+];
+const vtRowsSheet = [
+  ['v1', 'Chung', '1ChaoKhach', 'chao khach moi', JSON.stringify(['Dạ em chào chị ạ']), '', 'admin', 'x', 'IMG', 'AUD', ''],
+  ['v2', 'Vàng', 'RiengCuaSale', 'vang phai', JSON.stringify(['MẪU RIÊNG']), 'sale1', 'sale1', 'x', '', '', ''],
+  ['', 'Chung', 'RongId', 'k', JSON.stringify(['x']), '', '', '', '', '', '']
+];
+const eR = realEnv(tplRows, vtRowsSheet);
+const itemsR = vm.runInContext('_vtAiItems_()', eR);
+ok(itemsR.some(i => i.abbr === '1ChaoKhach') && !itemsR.some(i => /RIÊNG/.test((i.options || []).join(''))), '_vtAiItems_: lay muc VietTat chung, bo muc rieng + dong khong id');
+ok(itemsR.some(i => (i.options || [])[0] && /bảo hành làm sáng/.test(i.options[0])) && !itemsR.some(i => /CHƯA DUYỆT/.test((i.options || []).join(''))), '_vtAiItems_: co mau tin DA DUYET, bo mau chua duyet');
+ok(eR.calls.rangeCols.every(n => n === 7), 'VietTat chi doc 7 cot A-G (khong doc cot anh/ghi am) (' + eR.calls.rangeCols + ')');
+const eM = realEnv(tplRows, vtRowsSheet);
+const prM = vm.runInContext('_buildAISystemPrompt_("khach bao vang em mua bi phai mau", false)', eM);
+ok(eM.calls.tpl === 1, 'dung prompt: MessageTemplates chi doc 1 lan (' + eM.calls.tpl + ' lan)');
+ok(/bảo hành làm sáng/.test(prM), 'van chon dung mau "vang phai" tu mau tin da duyet');
+vm.runInContext('_aiTplList_()', eM); vm.runInContext('_aiTplList_()', eM);
+ok(eM.calls.tpl === 3, 'ngoai _buildAISystemPrompt_ khong memo (khong tra du lieu cu cho cho khac)');
 process.exit(bad ? 1 : 0);

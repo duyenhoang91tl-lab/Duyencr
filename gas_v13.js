@@ -14338,10 +14338,39 @@ function _vtAiRows_(items) {
   });
   return rows;
 }
+// TOI UU (Duyen 2026-12-10 "toi uu cac hang muc lam duoc"): moi lan AI dung prompt truoc day doc MessageTemplates 2 LAN (_tplPromptBlock_ + readVietTat_ -> _vtFromTemplates_,
+// con tinh bieu tuong/viet tat/tu khoa cho toi 300 mau) va doc ca cot anh/ghi am cua VietTat. Nay: MessageTemplates doc 1 lan / 1 lan dung prompt (memo chi bat TRONG _buildAISystemPrompt_,
+// tat o cuoi nen cac noi khac khong bi du lieu cu), va AI lay thang mau da duyet + muc VietTat CHUNG (chi cot A-G, bo qua muc rieng ngay tu dau).
+var _aiTplMemoOn_ = false, _aiTplMemo_ = null;
+function _aiTplList_() {
+  if (!_aiTplMemoOn_) return readMessageTemplates_({ priv: false, name: '' });
+  if (!_aiTplMemo_) _aiTplMemo_ = readMessageTemplates_({ priv: false, name: '' });
+  return _aiTplMemo_;
+}
+function _vtAiItems_() {
+  var items = [];
+  var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow();
+  if (last >= 2) {
+    var vals = sh.getRange(2, 1, last - 1, 7).getValues();   // A-G: id, nhom, abbr, keyword, options, owner, createdBy (khong doc cot anh/ghi am)
+    for (var i = 0; i < vals.length; i++) {
+      if (!vals[i][0] || String(vals[i][5] || '').trim()) continue;   // muc rieng (owner khac rong): khong bao gio dua cho AI
+      var o = _vtRowToObj_(vals[i]);
+      if (o.abbr && o.options.length) items.push(o);
+    }
+  }
+  try {   // mau tin DA DUYET (cung nguon voi "mau tu van da duyet"): tieu de + san pham + chu de + tag la tu khoa, noi dung la mau
+    _aiTplList_().forEach(function (t) {
+      var c = String(t.content || '').trim();
+      if (t.status !== 'approved' || !c) return;
+      items.push({ scope: 'team', nhom: t.nhom || VIETTAT_TPL_NHOM, abbr: '', keyword: [t.title, t.product, t.topic, t.tags].filter(Boolean).join(' '), options: [c] });
+    });
+  } catch (eT) {}
+  return items;
+}
 var _vtLastStrong_ = false;
 function _vtAiBlock_(query, existingText) {
   _vtLastStrong_ = false;
-  var rk = _faqRank_(_vtAiRows_(readVietTat_({ name: '' })), query, 3), have = String(existingText || ''), out = [];
+  var rk = _faqRank_(_vtAiRows_(_vtAiItems_()), query, 3), have = String(existingText || ''), out = [];
   rk.top.forEach(function (t) {
     if (out.length >= 2) return;
     if (have && have.indexOf(String(t.a).substring(0, 80)) >= 0) return;   // da co trong khoi "mau tu van da duyet" -> khong lap lai
@@ -14375,6 +14404,7 @@ function _lastCustomerText_(prompt) {
   var lines = t.split('\n'); return lines[lines.length - 1].trim();
 }
 function _buildAISystemPrompt_(userMsg, withProducts) {
+  _aiTplMemo_ = null; _aiTplMemoOn_ = true;   // MessageTemplates chi doc 1 lan cho ca lan dung prompt nay (tat o cuoi ham)
   var ctx = readAIContext_();
   var trunc_ = function(str, n) { return str && str.length > n ? str.substring(0, n) + '...' : str; };
   var parts = [];
@@ -14448,6 +14478,7 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
     parts.push('\n\nYEU CAU: Chi dua ra DUY NHAT 1 cau tra loi ngan gon (toi da 150 tu). Khong danh so, khong giai thich them.');
   }
   if (bannedBlock) parts.push('\n\nNHAC LAI: kiem tra cau tra loi TRUOC KHI gui — neu co dung tu nao trong DANH SACH TU CAM o tren, PHAI viet lai bang tu thay the, KHONG duoc gui cau co chua tu cam.');
+  _aiTplMemoOn_ = false; _aiTplMemo_ = null;
   return parts.join('');
 }
 
@@ -14642,7 +14673,7 @@ function _aiStyleExamples_() {
   if (raw !== null && raw !== undefined) return raw;
   var out = '';
   try {
-    var list = readMessageTemplates_({ priv: false, name: '' }).filter(function (t) { return t.status === 'approved' && String(t.content || '').trim().length >= 40; });
+    var list = _aiTplList_().filter(function (t) { return t.status === 'approved' && String(t.content || '').trim().length >= 40; });
     var seen = {}, pick = [];
     for (var i = 0; i < list.length && pick.length < 3; i++) {   // da sap moi nhat len dau; moi chu de/san pham chi lay 1 mau cho da dang
       var k = String(list[i].topic || list[i].product || list[i].nhom || list[i].id || i).toLowerCase();
@@ -16687,7 +16718,7 @@ function _tplPromptBlock_(userMsg) {
   var q = ' ' + _psheetNoAccent_(userMsg).replace(/\s+/g, ' ') + ' ';
   if (q.length < 4) return '';
   var list;
-  try { list = readMessageTemplates_({ priv: false, name: '' }); } catch (e) { return ''; }
+  try { list = _aiTplList_(); } catch (e) { return ''; }
   var scored = [];
   list.forEach(function (t) {
     if (t.status !== 'approved') return;
