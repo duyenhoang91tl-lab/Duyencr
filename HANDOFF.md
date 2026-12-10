@@ -2811,3 +2811,8 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ✅ Bước 4: MainActivity.Root (Play): thanh tab LUÔN hiện = [🏠 Web (chỉ khi đã nhập địa chỉ web)] · ⌨ Viết tắt · ✍ Gõ dịch; tab 2 gọi GoDichScreen().
 - ✅ Bước 4 build XANH (6793dba9). ✅ Bước 5: Play versionCode 2 / 1.1; README Play thêm mục "Tab ✍ Gõ dịch" + ghi chú Data safety.
 - ➡️ DUYÊN LÀM: tải artifact `VietTatRieng-debug-apk` của lần chạy build-android-rieng mới nhất (Actions) → cài thử trên máy → tab ✍ Gõ dịch → gõ câu, chọn ngôn ngữ, bấm Sao chép. Việc sau (không chặn): chữ của GoDich/nhãn tab → strings.xml EN+VI; cập nhật store/PLAY-LISTING.md + chính sách quyền riêng tư nêu ML Kit; xác nhận ML Kit không làm Play từ chối (Data safety).
+
+## 10/12/2026 — Kiểm lại deploy-web đỏ (#793/#794)
+- ĐÃ XONG: chạy lại ĐỦ 9 bước deploy-web.yml ở local trên main mới nhất → tất cả đạt (check-health, build-dist, test-dist-hash, measure-load --check, node --check dist, test-dist-equivalence, test-ui-dialogs, test-write-guard). Nguyên nhân đỏ cũ là test-budget (scriptTags 147>146) — đã được sửa ở d9a26119 (nâng trần 147) + b4c007a1 (test-budget chỉ cảnh báo, không chặn deploy).
+- LƯU Ý: jsBytes hiện 4.100.040 > trần 4.100.000 → chỉ còn CẢNH BÁO (không đỏ). Cổng cứng là measure-load --check (đang đạt). Phiên sau: tách file JS ít dùng ra nạp khi cần, đừng nâng trần tiếp.
+- ĐANG LÀM: không. BƯỚC KẾ: nếu Actions vẫn đỏ, gửi tên bước lỗi + log (phiên này không đọc được log Actions).
