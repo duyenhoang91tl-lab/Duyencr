@@ -284,7 +284,7 @@ function loadVietTat(force) {
   var sep = gsUrl.indexOf('?') >= 0 ? '&' : '?';
   _vtSt.loading = fetch(gsUrl + sep + 'action=vietTat', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.error) throw new Error(d.error);
-    _vtSt.list = (d && Array.isArray(d.snippets)) ? d.snippets : []; _vtSt.canTeam = !!(d && d.canTeam); _vtSt.me = (d && d.me) || ''; _vtSt.at = Date.now(); _vtSt.err = '';
+    _vtSt.list = (d && Array.isArray(d.snippets)) ? d.snippets : []; _vtSt.canTeam = !!(d && d.canTeam); _vtSt.me = (d && d.me) || ''; _vtSt.saleMap = (d && d.saleMap && typeof d.saleMap === 'object' && !Array.isArray(d.saleMap)) ? d.saleMap : null; _vtSt.at = Date.now(); _vtSt.err = '';
   }).catch(function (e) { _vtSt.err = String((e && e.message) || e); }).then(function () { _vtSt.loading = null; vtRender(); if (!_vtSt.err && (!_vtUsagePulled || Object.keys(_vtPending()).length)) vtSyncUsage(); });
   return _vtSt.loading;
 }
@@ -348,6 +348,7 @@ function vtRender() {
   var nfb = document.getElementById('vt-nf-btn'); if (nfb) nfb.textContent = _vtNfLabel();
   if (hint) hint.textContent = _vtSt.canTeam ? 'Bạn là admin: mục "👥 Chung" cả team dùng được; mục "🙋 Của tôi" chỉ mình bạn thấy.' : 'Mục "👥 Chung" do admin quản lý (cả team dùng). Bạn tạo được mục "🙋 Của tôi" — chỉ mình bạn thấy và dùng.';
   if (hint) hint.textContent += ' 👆 Chạm vào nội dung để sao chép rồi dán vào ô chat.';
+  try { vtSaleRender(); } catch (eSl) {}
   if (_vtSt.err && !_vtSt.list.length) { el.innerHTML = '<div style="font-size:12px;color:#dc2626">Lỗi tải viết tắt: ' + _vtEsc(_vtSt.err) + ' <button class="btn sm" onclick="loadVietTat(true)">Thử lại</button></div>'; return; }
   var rows = _vtSt.list.filter(function (s) {
     if (sf && s.scope !== sf) return false;
@@ -969,4 +970,50 @@ async function vtImportFile(file) {
   _vtImporting = false;
   say('✓ Đã nhập ' + okN + '/' + todo.length + ' mục, ' + imgN + ' ảnh' + (dup ? ' · bỏ ' + dup + ' mục trùng' : '') + (plan.audio ? ' · bỏ ' + plan.audio + ' ghi âm' : '') + (plan.missing ? ' · ' + plan.missing + ' ảnh thiếu trong zip' : '') + (plan.noMedia ? ' · file .json không có hình (muốn nhập hình hãy chọn file .zip)' : '') + (errs.length ? ' · LỖI ' + errs.length + ': ' + errs.slice(0, 3).join(' | ') + (errs.length > 3 ? ' ...' : '') : ''));
   loadVietTat(true);
+}
+
+// ---------- GÁN MÃ SALE 1-6 (admin; 2026-12-10) ----------
+// Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5. Bảng số → tên lưu ở Settings key 'vtSaleMap' (GAS: chỉ admin ghi); app Viết Tắt + extension Pancake đọc qua action 'vietTat' (field saleMap) để hiện/lọc theo sale.
+var _VT_SALE_DEFAULT = { '1': 'Ngà', '2': 'Thủy', '3': 'Phương Anh', '4': 'Thương', '5': 'Nguyệt', '6': 'Ngọc' };
+function _vtSaleRow(num, name) {
+  return '<div class="vt-sale-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><input class="zai-input vt-sale-num" inputmode="numeric" maxlength="2" placeholder="Số" value="' + _vtEsc(num) + '" style="width:54px;text-align:center">' +
+    '<input class="zai-input vt-sale-name" maxlength="40" placeholder="Tên sale" value="' + _vtEsc(name) + '" style="flex:1;min-width:120px"><button type="button" class="btn sm" title="Xoá dòng" onclick="this.parentNode.parentNode.removeChild(this.parentNode)">✕</button></div>';
+}
+function _vtSaleFill(map) {
+  var box = document.getElementById('vt-sale-rows'); if (!box) return;
+  var ids = Object.keys(map).sort(function (a, b) { return (+a - +b); });
+  box.innerHTML = ids.map(function (id) { return _vtSaleRow(id, map[id]); }).join('');
+}
+function vtSaleRender() {
+  var det = document.getElementById('vt-sale-box'); if (!det) return;
+  det.style.display = _vtSt.canTeam ? '' : 'none';
+  if (!_vtSt.canTeam) return;
+  var map = _vtSt.saleMap || _VT_SALE_DEFAULT, sig = JSON.stringify(map), box = document.getElementById('vt-sale-rows');
+  if (box && box.getAttribute('data-sig') !== sig) { _vtSaleFill(map); box.setAttribute('data-sig', sig); }   // chỉ vẽ lại khi dữ liệu server đổi → gõ dở không bị xoá khi tìm/lọc danh sách
+}
+function vtSaleAdd() { var box = document.getElementById('vt-sale-rows'); if (!box) return; box.insertAdjacentHTML('beforeend', _vtSaleRow('', '')); var r = box.querySelectorAll('.vt-sale-num'); if (r.length && r[r.length - 1].focus) r[r.length - 1].focus(); }
+function vtSaleReset() { _vtSaleFill(_VT_SALE_DEFAULT); var m = document.getElementById('vt-sale-msg'); if (m) { m.style.color = 'var(--muted)'; m.textContent = 'Đã điền lại bảng mặc định — bấm Lưu để áp dụng.'; } }
+async function vtSaleSave() {
+  var msg = document.getElementById('vt-sale-msg'), btn = document.getElementById('vt-sale-save'), map = {}, bad = '';
+  var say = function (t, err) { if (msg) { msg.style.color = err ? '#dc2626' : 'var(--muted)'; msg.textContent = t; } };
+  Array.prototype.forEach.call(document.querySelectorAll('#vt-sale-rows .vt-sale-row'), function (r) {
+    var n = (r.querySelector('.vt-sale-num').value || '').trim(), nm = (r.querySelector('.vt-sale-name').value || '').trim();
+    if (!n && !nm) return;
+    if (!/^[0-9]{1,2}$/.test(n)) { bad = bad || 'Mã sale phải là số 1–2 chữ số (vd 1, 2, 10).'; return; }
+    if (!nm) { bad = bad || 'Mã ' + n + ' chưa có tên sale.'; return; }
+    var k = String(parseInt(n, 10));
+    if (map[k] !== undefined) { bad = bad || 'Mã ' + k + ' bị trùng.'; return; }
+    map[k] = nm.slice(0, 40);
+  });
+  if (!bad && !Object.keys(map).length) bad = 'Chưa có mã nào — bấm "Về mặc định" nếu muốn dùng bảng gốc.';
+  if (bad) { say(bad, true); return; }
+  if (btn) btn.disabled = true; say('Đang lưu...');
+  try {
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'vtSaleMap', value: JSON.stringify(map) }) });
+    var d = await r.json();
+    if (d && d.error) { say(d.error, true); return; }
+    _vtSt.saleMap = map; var box = document.getElementById('vt-sale-rows'); if (box) box.setAttribute('data-sig', JSON.stringify(map));
+    say('✓ Đã lưu ' + Object.keys(map).length + ' mã sale. Extension/app cập nhật ở lần nạp danh sách kế tiếp.');
+  } catch (e) { say('Lỗi lưu: ' + String((e && e.message) || e), true); }
+  finally { if (btn) btn.disabled = false; }
 }

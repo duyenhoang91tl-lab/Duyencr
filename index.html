@@ -898,6 +898,18 @@ window.addEventListener('load',function(){var s=document.createElement('script')
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ viết tắt hoặc từ khoá trong ô chat Pancake AI (hoặc ô ghi chú CRM) → <b>Tab</b> để chèn · ↑↓ đổi · Alt+1…8 chọn nhanh · Esc đóng</span>
         </div>
         <div id="vt-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
+        <details id="vt-sale-box" style="display:none;font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">🏷 Gán mã sale 1–6 (admin) — số đầu viết tắt, vd 1TCchung5 = sale 1</summary>
+          <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Bảng gán dùng cho nút lọc Sale ở bảng <b>\</b> của Pancake AI và app Viết Tắt. Đổi tên/thêm mã rồi bấm Lưu — máy nhân viên cập nhật ở lần nạp danh sách kế tiếp.</div>
+            <div id="vt-sale-rows"></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="btn sm" onclick="vtSaleAdd()">+ Thêm mã</button>
+              <button type="button" class="btn sm primary" id="vt-sale-save" onclick="vtSaleSave()">Lưu</button>
+              <button type="button" class="btn sm" onclick="vtSaleReset()" title="Về 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc">↺ Về mặc định</button>
+              <span id="vt-sale-msg" style="font-size:11px;color:var(--muted)"></span>
+            </div>
+          </div>
+        </details>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <span class="vt-tree-wrap"><button type="button" class="assign-input" id="vt-nf-btn" onclick="vtToggleTree('f')" style="font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Lọc theo thư mục — chọn thư mục mẹ sẽ gồm cả thư mục con">🗂 Tất cả thư mục ▾</button><div id="vt-nf-panel" class="vt-tree-panel" hidden></div></span>
           <select id="vt-sort" class="assign-input" onchange="vtSetSort(this.value)" title="Cách sắp xếp danh sách" style="font-size:12px;padding:4px 8px"><option value="folder">🗂 Theo thư mục</option><option value="used">🔥 Dùng nhiều nhất</option></select>
