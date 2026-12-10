@@ -320,6 +320,7 @@ function tplChatToggle(composeId, textareaId) {
 }
 
 function _tplUpdateBadge() {
+  try { var hb = document.getElementById('tplhub-b-tpl'); if (hb) { var pn = (_msgTplCanApprove && _msgTplPending > 0) ? _msgTplPending : 0; hb.textContent = pn || ''; hb.style.display = pn ? 'inline-block' : 'none'; } } catch (e) {}
   var el = document.getElementById('mt-pending-badge');
   if (!el) return;
   if (_msgTplCanApprove && _msgTplPending > 0) { el.style.display = ''; el.textContent = '⏳ ' + _msgTplPending + ' mẫu chờ duyệt'; }
@@ -481,8 +482,9 @@ function openMsgTemplateForm(id) {
   var statusEl = document.getElementById('mt-f-img-status');
   if (statusEl) statusEl.textContent = _mtImgUrls.length ? (_mtImgUrls.length + ' ảnh hiện có') : '';
   _tplUpdateBadge();
+  mtFormOpenSync_(t);
   wrap.style.display = 'block';
-  document.getElementById('mt-f-title').focus();
+  document.getElementById('mt-f-content').focus();
 }
 
 function closeMsgTemplateForm() {
@@ -499,7 +501,10 @@ async function saveMsgTemplateUI() {
   var id = (document.getElementById('mt-f-id').value || '').trim();
   var abbr = (document.getElementById('mt-f-abbr').value || '').trim();   // luon gui (ke ca rong) de xoa duoc viet tat da dat
   var abbrErrEl = document.getElementById('mt-f-abbr-err'); abbrErrEl.textContent = '';
-  if (!title || !content) { alert('Vui lòng nhập tiêu đề và nội dung mẫu.'); return; }
+  if (!title && content) { title = mtAutoTitle(); }
+  if (!title || !content) { alert('Vui lòng nhập nội dung mẫu (tiêu đề sẽ tự lấy từ dòng đầu nếu để trống).'); return; }
+  var _hits = mtBannedHits_(content);
+  if (_hits.length && typeof uiConfirm === 'function' && !(await uiConfirm('Mẫu còn ' + _hits.length + ' từ cấm: ' + _hits.map(function (h) { return h.w; }).join(', ') + '. Vẫn lưu?'))) return;
   if (/\s/.test(abbr)) { abbrErrEl.textContent = 'Viết tắt phải là 1 từ, không có khoảng trắng.'; document.getElementById('mt-f-abbr').focus(); return; }
   var btn = document.getElementById('mt-f-save-btn');
   btn.disabled = true; btn.textContent = 'Đang lưu...';
@@ -765,3 +770,86 @@ function zaiHideError() {
     setTimeout(tryOpenPhone, 500);
   }
 })();
+
+// ══ TRUNG TÂM MẪU (2026-12-10, Duyên: "phần tạo các mẫu trông rất rối, sắp xếp lại cho thông minh") ══
+// 1) Tab Zalo AI trước đây xếp dọc 4 khối dài (Gợi ý · Mẫu tin nhắn · Viết tắt · AI đã học) → nay chia 4 tab con, mỗi lần chỉ hiện 1 khối (nhớ khối vừa dùng).
+//    Chỉ ẩn/hiện bằng class .tplhub-pane + data-pane: KHÔNG đổi id/hàm của các khối cũ. JS lỗi → tất cả khối vẫn hiện như cũ.
+// 2) Form tạo mẫu gọn 3 thẻ + kiểm tra từ cấm ngay khi gõ (nguồn: action getKnowledge → bannedWords, cache 30 phút) + tự lấy tiêu đề.
+var _TPLHUB_KEY = 'ome_tplhub_pane', _TPLHUB_PANES = ['suggest', 'tpl', 'vt', 'ai'];
+function tplHubShow(name, noSave) {
+  if (_TPLHUB_PANES.indexOf(name) < 0) name = 'suggest';
+  var ps = document.querySelectorAll('.tplhub-pane'), bs = document.querySelectorAll('#tplhub-nav button'), i;
+  for (i = 0; i < ps.length; i++) ps[i].style.display = (ps[i].getAttribute('data-pane') === name) ? '' : 'none';
+  for (i = 0; i < bs.length; i++) { var on = bs[i].getAttribute('data-pane') === name; bs[i].classList.toggle('on', on); bs[i].setAttribute('aria-selected', on ? 'true' : 'false'); }
+  if (!noSave) { try { localStorage.setItem(_TPLHUB_KEY, name); } catch (e) {} }
+  if (name === 'tpl' && (!_msgTplLoadedAt || Date.now() - _msgTplLoadedAt > 60000)) { try { loadMsgTemplates(); } catch (e) {} }
+  return name;
+}
+function tplHubInit() {
+  if (!document.getElementById('tplhub-nav')) return;
+  var saved = ''; try { saved = localStorage.getItem(_TPLHUB_KEY) || ''; } catch (e) {}
+  tplHubShow(saved, true);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tplHubInit); else tplHubInit();
+
+var _mtBanned = null;   // [{tuCam, thayThe}] — null = chưa tải
+function mtLoadBanned_() {
+  try { var c = JSON.parse(localStorage.getItem('ome_mt_banned') || 'null'); if (c && Array.isArray(c.list) && Date.now() - c.ts < 1800000) { _mtBanned = c.list; return Promise.resolve(); } } catch (e) {}
+  if (typeof gsUrl === 'undefined' || !gsUrl) return Promise.resolve();
+  return fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=getKnowledge', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && Array.isArray(d.bannedWords)) { _mtBanned = d.bannedWords; try { localStorage.setItem('ome_mt_banned', JSON.stringify({ ts: Date.now(), list: _mtBanned })); } catch (e) {} mtLiveCheck(); }
+  }).catch(function () {});
+}
+function _mtIsLetter_(ch) { return !!ch && /[\p{L}\p{N}]/u.test(ch); }
+function _mtFind_(low, w) {   // tìm nguyên từ/cụm (so khớp có dấu, ranh giới là ký tự không phải chữ/số) → mảng vị trí
+  var out = [], i = 0; w = String(w || '').toLowerCase().trim(); if (!w) return out;
+  while ((i = low.indexOf(w, i)) >= 0) { if (!_mtIsLetter_(low.charAt(i - 1)) && !_mtIsLetter_(low.charAt(i + w.length))) out.push(i); i += w.length; }
+  return out;
+}
+function mtBannedHits_(text) {   // cụm dài che từ ngắn nằm trong nó: "tài lộc" thì không báo thêm "lộc" lẻ
+  var low = String(text || '').toLowerCase(), cand = [], seen = {}, taken = [], res = {};
+  (_mtBanned || []).forEach(function (it, idx) {
+    var w = String((it && it.tuCam) || '').trim(); if (!w || seen[w.toLowerCase()]) return;
+    seen[w.toLowerCase()] = 1; cand.push({ w: w, idx: idx, thay: String(it.thayThe || '').trim() });
+  });
+  cand.sort(function (a, b) { return b.w.length - a.w.length; });
+  cand.forEach(function (c) {
+    var pos = _mtFind_(low, c.w).filter(function (p) { return !taken.some(function (r) { return p < r[1] && p + c.w.length > r[0]; }); });
+    if (!pos.length) return;
+    pos.forEach(function (p) { taken.push([p, p + c.w.length]); });
+    res[c.idx] = { w: c.w, n: pos.length, pos: pos, thay: c.thay };
+  });
+  return Object.keys(res).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return res[k]; });
+}
+function mtLiveCheck() {
+  var ta = document.getElementById('mt-f-content'), box = document.getElementById('mt-f-live'); if (!ta || !box) return;
+  var v = ta.value || '', info = v.length + ' ký tự · ' + (v ? v.split(/\n/).length : 0) + ' dòng', h = '';
+  var hits = mtBannedHits_(v), e = (typeof esc === 'function') ? esc : function (x) { return String(x); };
+  if (_mtBanned === null) h = '<span>' + info + ' · đang tải danh sách từ cấm…</span>';
+  else if (!hits.length) h = '<span>' + info + '</span> · <span class="mt-f-ok">✓ không có từ cấm</span>';
+  else h = '<span>' + info + '</span><div class="mt-f-warn">⚠ Có ' + hits.length + ' từ cấm: ' + hits.map(function (x, k) {
+    return '<button type="button" data-k="' + k + '" onclick="mtFixBanned(' + k + ')" title="' + (x.thay ? 'Bấm để thay bằng: ' + e(x.thay) : 'Chưa có từ thay thế — tự sửa tay') + '">' + e(x.w) + (x.n > 1 ? ' ×' + x.n : '') + (x.thay ? ' → ' + e(x.thay) : '') + '</button>';
+  }).join('') + '</div>';
+  box.innerHTML = h;
+}
+function mtFixBanned(k) {   // thay từ cấm thứ k bằng chữ thay thế (nếu có) rồi kiểm tra lại
+  var ta = document.getElementById('mt-f-content'); if (!ta) return;
+  var hit = mtBannedHits_(ta.value)[k]; if (!hit) return;
+  if (!hit.thay) { if (typeof toast === 'function') toast('Từ này chưa có chữ thay thế — bạn sửa tay trong nội dung'); return; }
+  var v = ta.value, i;
+  for (i = hit.pos.length - 1; i >= 0; i--) v = v.slice(0, hit.pos[i]) + hit.thay + v.slice(hit.pos[i] + hit.w.length);
+  ta.value = v; mtLiveCheck();
+}
+function mtAutoTitle() {   // tiêu đề để trống → lấy từ dòng đầu của nội dung (sửa được)
+  var t = document.getElementById('mt-f-title'), c = document.getElementById('mt-f-content'); if (!t || !c) return '';
+  if ((t.value || '').trim()) return t.value.trim();
+  var first = String(c.value || '').split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean)[0] || '';
+  first = first.replace(/^[^\p{L}\p{N}{]+/u, '');
+  if (first.length > 60) { first = first.slice(0, 60); var sp = first.lastIndexOf(' '); if (sp > 30) first = first.slice(0, sp); first += '…'; }
+  t.value = first; return first;
+}
+function mtFormOpenSync_(t) {
+  var more = document.getElementById('mt-f-more');
+  if (more) more.open = !!(t && ((t.tags || '') || (t.abbr || '') || (Array.isArray(t.images) && t.images.length)));
+  mtLiveCheck(); mtLoadBanned_();
+}
