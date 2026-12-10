@@ -35,6 +35,7 @@ class ExpanderService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         if (searching && popup != null) return
+        if (e.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { onFocusEvent(e); return }
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
         val pkg = e.packageName?.toString().orEmpty()
@@ -97,9 +98,68 @@ class ExpanderService : AccessibilityService() {
             .firstOrNull { !(it.desc && it.click) }?.s
     }
 
+    // ───────────── NÚT NỔI VIẾT TẮT (Duyên 09/12/2026): ở ô chat hiện icon, BẤM = mở bảng mẫu để lướt/tìm, không cần gõ viết tắt ─────────────
+    private var btn: View? = null
+    private var btnPkg = ""
+
+    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null; btnPkg = "" }
+
+    /** Ô gõ nhận focus → hiện nút; focus sang chỗ không gõ được/đổi app → ẩn. Chính app Viết Tắt, ô mật khẩu, công tắc tắt → không hiện. */
+    private fun onFocusEvent(e: AccessibilityEvent) {
+        if (!QuickBtnPrefs.enabled(this)) { hideBtn(); return }
+        val pkg = e.packageName?.toString().orEmpty()
+        if (pkg == packageName || popup != null) return
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Bàn phím (cửa sổ khác gói) cũng sinh sự kiện này nên chỉ ẩn khi cửa sổ ĐANG HOẠT ĐỘNG đã sang app khác.
+            val ap = rootInActiveWindow?.packageName?.toString()
+            if (ap != null && ap != btnPkg) hideBtn()
+            return
+        }
+        val n = e.source ?: return
+        if (QuickBtn.offer(packageName, pkg, n.isEditable, n.isPassword)) showBtn(n, pkg) else hideBtn()
+    }
+
+    private fun showBtn(n: AccessibilityNodeInfo, pkg: String) {
+        hideBtn()
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val size = dp(44)
+        val r = Rect().also { n.getBoundsInScreen(it) }
+        val pos = QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, size, dp(8), dp(80))
+        val iv = ImageView(this)
+        iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
+        iv.setPadding(dp(6), dp(6), dp(6), dp(6))
+        iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF2FFFFFF.toInt()); setStroke(dp(1), 0x33000000) }
+        iv.elevation = dp(4).toFloat()
+        iv.setOnClickListener { openBrowse(n) }
+        iv.setOnLongClickListener {
+            QuickBtnPrefs.set(this, false); hideBtn()
+            say("Đã tắt nút nổi. Bật lại ở app Viết Tắt › ⋮ › Nút nổi Viết Tắt")
+            true
+        }
+        val lp = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.BOTTOM or Gravity.END; x = pos.first; y = pos.second }
+        wm.addView(iv, lp)
+        btn = iv; btnPkg = pkg
+    }
+
+    /** Bấm nút nổi: mở bảng ở chế độ LƯỚT (toàn kho mẫu); chèn = NỐI vào cuối ô chat (không có chữ viết tắt để thay). */
+    private fun openBrowse(n: AccessibilityNodeInfo) {
+        val pkg = btnPkg
+        runCatching { n.refresh() }
+        val text = QuickBtn.currentText(n.text, n.isShowingHintText)
+        val name = findName()
+        hideBtn()
+        try { show(n, text, "", emptyList(), name, browse = true) }
+        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
+    }
+
     /** Màn chọn TO (Picker): cuộn, chọn nhiều chữ + hình, bấm đúp hình để phóng/thu. Không giới hạn số lựa chọn như popup cũ (≤8). */
-    private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?) {
-        hide()
+    private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?, browse: Boolean = false) {
+        hide(); hideBtn()
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val sh = resources.displayMetrics.heightPixels
@@ -125,6 +185,7 @@ class ExpanderService : AccessibilityService() {
             onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
             library = Store.snippets.toList(),
+            browse = browse,
             folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
             onExpand = { on ->
                 searching = on
@@ -518,6 +579,6 @@ class ExpanderService : AccessibilityService() {
     }
 
     private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
-    override fun onInterrupt() = hide()
-    override fun onDestroy() { Diag.connectedAt = 0L; hide(); super.onDestroy() }
+    override fun onInterrupt() { hide(); hideBtn() }
+    override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }
