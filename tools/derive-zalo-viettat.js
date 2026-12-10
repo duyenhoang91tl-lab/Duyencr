@@ -10,6 +10,10 @@ function rep(a, b, n) { const c = s.split(a).length - 1; if (c !== (n || 1)) thr
 function between(startMark, endMark, replacement) { const i = s.indexOf(startMark), j = s.indexOf(endMark, i); if (i < 0 || j < 0) throw new Error('Khong thay doan ' + startMark.slice(0, 40)); s = s.slice(0, i) + replacement + s.slice(j); }
 
 rep('window.__pkVietTatLoaded', 'window.__zaiVietTatLoaded', 2);
+// Zalo AI: gõ tắt MẶC ĐỊNH BẬT (zalo-options.js: vtOn !== false); Pancake AI mặc định TẮT (nút ⌨ Gõ tắt).
+rep('let snippets = [], enabled = false,', 'let snippets = [], enabled = true,');
+rep("{ vtData: [], vtOn: false, vtPicks: {} }", "{ vtData: [], vtOn: true, vtPicks: {} }");
+rep("enabled = v.vtOn === true;", "enabled = v.vtOn !== false;");
 rep("const STALE_MS = 5 * 60 * 1000;", "const STALE_MS = 5 * 60 * 1000;\n  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';   // = DEFAULT_GAS_URL của zalo-content.js\n" +
   "  // URL GAS kèm src=zalo + khóa extension `ek` (giống wrapper fetch của zalo-content.js) + by=<CS đang dùng>\n" +
   "  async function gasUrl(q) {\n    const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });\n    const gas = l.ome_gas_url || DEFAULT_GAS_URL;\n    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + (l.ome_ext_key ? '&ek=' + encodeURIComponent(l.ome_ext_key) : ''), by: String(l.ome_current_cs || '') };\n  }");
@@ -29,7 +33,7 @@ rep("if (area === 'sync' && ch.csName) refresh(true);", "if (area === 'local' &&
 rep("'#pk-ai-panel, #pk-slash-popup, .pk-panel-container'", "'#ome-zai-panel'");
 rep("document.getElementById('pk-ai-panel') && document.getElementById('pk-name-input');   // ô \"Tên khách\" của panel Pancake AI", "document.getElementById('ome-zai-panel') && document.getElementById('zai-name-input');   // ô \"Tên khách\" của panel Zalo AI");
 rep("host.id = 'pk-viettat-host';", "host.id = 'zai-viettat-host';");
-between("    const resp = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'GET_VIETTAT_IMAGE'", "    if (imgCache.size >= 30)",
+between("    const resp = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'GET_VIETTAT_IMAGE'", "    if (imgCache.size >= IMG_CACHE_MAX)",
 `    let r = null;
     try { const g = await gasUrl('action=vietTatImage&id=' + encodeURIComponent(im.id)); r = await (await fetch(g.url, { redirect: 'follow' })).json(); } catch (_) { r = null; }
     if (!r || r.error || r.ok === false || !r.base64) throw new Error((r && r.error) || 'không kết nối được máy chủ');
@@ -57,6 +61,9 @@ trep("vtBy: opts.by === undefined ? '' : opts.by }, opts.local || {}), sync: Obj
 }
 trep("E = await boot({ by: 'Hoa cu' });", "E = await boot({ by: 'Hoa cu', cs: 'Hoa' });");
 trep("E.listeners.forEach((l) => l({ csName: { newValue: 'Binh' } }, 'sync'));", "E.listeners.forEach((l) => l({ ome_current_cs: { newValue: 'Binh' } }, 'local'));");
+// Zalo AI mặc định BẬT: đảo 2 ca "mặc định TẮT" của Pancake
+trep("ok(E.popup() === null, 'MAC DINH (chua tung bat) -> TAT, khong goi y');", "ok(E.popup() !== null, 'MAC DINH (chua tung bat) -> BAT (Zalo), co goi y');");
+trep("ok(E.calls.msgs.length === 0, 'MAC DINH TAT -> khong goi GAS (GET_VIETTAT)');", "ok(E.calls.msgs.some((m) => m.type === 'GET_VIETTAT'), 'MAC DINH BAT (Zalo) -> du lieu cu thi nap lai tu GAS');");
 trep("ALL VIETTAT-EXT TESTS PASSED", "ALL VIETTAT-ZALO TESTS PASSED");
 { const k = t.lastIndexOf("console.log(bad ?"); if (k < 0) throw new Error('Test: khong thay dong console.log cuoi');
   t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh' }); ok(/^https:\\/\\/gas\\.test\\/exec\\?action=vietTat&by=Hoa%20Binh&src=zalo&ek=ek_1$/.test(E.calls.msgs[0].url), 'goi THANG GAS: action=vietTat&by=<CS>&src=zalo&ek=<khoa>: ' + E.calls.msgs[0].url);\n" + t.slice(k); }
