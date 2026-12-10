@@ -2185,7 +2185,7 @@ function _isSensitiveSettingKey_(key) {
 }
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
-  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k);
+  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
 }
 function _demoToken_() {
   var t = getSetting_('demoToken');
@@ -9156,6 +9156,10 @@ function doPostCore_(e) {
     // Xac thuc tai khoan (Pancake AI doi CS) — kiem tra mat khau PHIA SERVER, khong tra passHash ve client
     if (action === 'verifyLogin')          return verifyLogin_(data.username, data.password);
     if (action === 'ai')                  return callGroqAI_(data);
+    if (action === 'aiKeyList')           return aiKeyList_(data);
+    if (action === 'aiKeySave')           return aiKeySave_(data);
+    if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
+    if (action === 'aiKeyTest')           return aiKeyTest_(data);
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
@@ -14370,10 +14374,68 @@ function _aiProviders_(opts) {
     var pv = { id: c.id, name: c.name, setting: c.setting, url: c.url, free: !!c.free,
       model: String(getSetting_('aiModel_' + c.id) || c.model),
       key: getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null) };
+    // Key RIENG cua nguoi dang goi (Duyen 2026-12-10): co thi dung key ca nhan truoc, khong co moi dung key chung cua team.
+    if (opts.username) { var uk = getSetting_(_aiUserKeyName_(opts.username, c.id)); if (uk) { pv.key = uk; pv.personal = true; } }
     pv.fn = c.type === 'gemini' ? _aiGemini_ : (c.type === 'anthropic' ? _aiAnthropic_ : _aiOpenAICompat_);
     out.push(pv);
   });
   return out;
+}
+
+// ─── KEY AI RIENG TUNG NGUOI (Duyen 2026-12-09/10: "cai vao ma chung cua team HOAC tung ban tu cai") ───
+// Luu o Settings khoa apiUser_<username>_<idNha> (bat dau "api" nen tu dong bi an khoi getSetting/audit; _isSensitiveWriteKey_ chan ghi qua setSetting chung).
+// Chi 4 action rieng, deu CAN token dang nhap: aiKeyList (chi tra da che + co/khong), aiKeySave, aiKeyDelete, aiKeyTest. Key ca nhan KHONG BAO GIO tra nguyen ve client.
+// callAI_: neu request co token hop le va nguoi do co key ca nhan cua nha nao thi dung key do TRUOC key chung; nha nao khong co key ca nhan -> key chung nhu cu.
+function _aiUserKeyName_(username, providerId) {
+  var u = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  return 'apiUser_' + u + '_' + String(providerId || '');
+}
+function _aiKeyUser_(data) {
+  var u = data && data.token ? _sessUser_(data.token) : null;
+  return u && u.username ? u : null;
+}
+function _aiProviderById_(id) {
+  var cat = _aiProviderCatalog_();
+  for (var i = 0; i < cat.length; i++) if (cat[i].id === String(id || '')) return cat[i];
+  return null;
+}
+function aiKeyList_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var list = _aiProviderCatalog_().map(function (c) {
+    var mine = getSetting_(_aiUserKeyName_(u.username, c.id)), team = getSetting_(c.setting) || (c.legacy ? getSetting_(c.legacy) : null);
+    return { id: c.id, name: c.name, free: !!c.free, keyUrl: c.keyUrl, model: String(getSetting_('aiModel_' + c.id) || c.model),
+      personal: !!mine, personalMasked: mine ? _maskKey_(mine) : '', team: !!team };
+  });
+  return jsonOut_({ ok: true, providers: list });
+}
+function aiKeySave_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var key = String(data.key == null ? '' : data.key).trim();
+  if (key.length < 10 || key.length > 400 || /\s/.test(key)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), key);
+  return jsonOut_({ ok: true, provider: c.id, masked: _maskKey_(key) });
+}
+function aiKeyDelete_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  setSetting_(_aiUserKeyName_(u.username, c.id), '');
+  return jsonOut_({ ok: true, provider: c.id });
+}
+// Thu 1 nha bang key ca nhan (hoac key vua go, chua luu: data.key). Chi bao OK/loi + ma HTTP, khong tra key.
+function aiKeyTest_(data) {
+  var u = _aiKeyUser_(data); if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  var c = _aiProviderById_(data.provider); if (!c) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var pv = null, list = _aiProviders_({ username: u.username });
+  for (var i = 0; i < list.length; i++) if (list[i].id === c.id) pv = list[i];
+  if (!pv) return jsonOut_({ error: 'Nha cung cap khong hop le.' });
+  var typed = String(data.key == null ? '' : data.key).trim();
+  if (typed) { if (typed.length < 10 || typed.length > 400 || /\s/.test(typed)) return jsonOut_({ error: 'Key khong hop le (10-400 ky tu, khong co khoang trang).' }); pv.key = typed; pv.personal = true; }
+  if (!pv.key) return jsonOut_({ error: 'Chua co key de thu.' });
+  var r = pv.fn(pv, 'Ban la tro ly. Tra loi that ngan.', 'Noi "ok"');
+  if (r.ok) return jsonOut_({ ok: true, provider: c.id, personal: !!pv.personal });
+  var m = String(r.error || '').match(/\b[1-5]\d\d\b/);
+  return jsonOut_({ ok: false, provider: c.id, personal: !!pv.personal, error: 'Key khong dung duoc (' + (m ? 'ma ' + m[0] : 'loi ket noi') + ').' });
 }
 
 // ─── Goi Claude (Anthropic Messages API) ───
@@ -14468,7 +14530,8 @@ function callAI_(data) {
   // Doi sang model con duoc ho tro: openai/gpt-oss-120b (Groq, model san xuat hien
   // tai) va gemini-flash-latest (alias Google tu dong tro ve ban Flash on dinh moi
   // nhat, tranh phai sua code moi khi Google lai ngung ho tro 1 phien ban cu the).
-  var providers = _aiProviders_();
+  var _kUser = _aiKeyUser_(data);   // co token hop le -> uu tien key AI rieng cua nguoi do
+  var providers = _aiProviders_(_kUser ? { username: _kUser.username } : {});
 
   var errors = [], missing = [], anyKey = false;
   for (var i = 0; i < providers.length; i++) {
@@ -14495,7 +14558,7 @@ function callAI_(data) {
     // Kem theo dau key dang dung (da che) de phan biet ngay 2 truong hop rat de nham:
     // key SAI vs key DUNG nhung het quota/het han — truoc day chi thay "401" nen kho doan.
     var _m = String(r.error || '').match(/\b[1-5]\d\d\b/);   // chi lay ma loi HTTP (401/402/429...) — khong tra ve noi dung dai
-    errors.push(pv.name + ' ' + (_m ? _m[0] : 'loi'));
+    errors.push(pv.name + (pv.personal ? ' (key ca nhan)' : '') + ' ' + (_m ? _m[0] : 'loi'));
   }
   if (!anyKey) {
     return jsonOut_({ error: 'Chua co API Key nao trong sheet Settings. Mo extension → banh rang ⚙ → nhap it nhat 1 key (mien phi: Gemini/Groq/Cerebras/Mistral/NVIDIA/SambaNova/OpenRouter; tra phi: OpenAI/Grok/Claude/DeepSeek) roi bam Luu. Thieu: ' + missing.join(', ') });
