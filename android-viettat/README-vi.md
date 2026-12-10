@@ -38,6 +38,9 @@ Khi đã bật Trợ năng, ở ô chat của Zalo/Messenger/Pancake… sẽ hi�
 ## 🧭 Hướng dẫn cho người mới (từ bản 1.36)
 Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đầu trong 3 bước" kèm 2 nút: **Mở Trợ năng** và **Mở thông tin app**. Máy Android 13+ cài APK ngoài CH Play sẽ bị khoá công tắc ("Cài đặt bị hạn chế"): vào Thông tin app › ⋮ › "Cho phép cài đặt bị hạn chế" rồi quay lại bật Viết Tắt. Gõ viết tắt xong **không bấm cách**. Máy Xiaomi/Oppo/Samsung: Cài đặt › Pin › Viết Tắt › "Không hạn chế" để app không bị tắt ngầm.
 
+## 🌐 Lần đầu dùng Dịch màn hình (từ bản 1.37)
+Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
