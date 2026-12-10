@@ -3400,6 +3400,7 @@ function doGetCore_(e) {
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
+    if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat
     if (action === 'priceSearch') {
       var q = (e && e.parameter && e.parameter.q) ? String(e.parameter.q) : '';
       var cachePS = CacheService.getScriptCache();
@@ -16482,6 +16483,32 @@ function deleteMessageTemplate_(id, caller) {
 // Upload 1 anh cho mau tin nhan (base64 -> Drive folder rieng, public link). Toi da 4 anh/mau.
 // caller khong can priv: nhân vien cung upload duoc (anh se duyet cung mau).
 var MSG_TPL_IMG_FOLDER_NAME_ = 'CRM_MauTinAnh';
+// Tra byte 1 tep dinh kem cua mau tin cho extension dan vao o chat Pancake (extension khong co quyen tai drive.google.com truc tiep — giong comboImage_).
+// CHI phuc vu tep co ID nam trong cot extra cua 1 mau (khong bi tu choi) => khong the dung GAS lam proxy Drive tuy y. Toi da ~9 MB.
+var TPL_FILE_FETCH_MAX_ = 9 * 1024 * 1024;
+function templateFile_(id) {
+  id = String(id || '').trim();
+  if (!/^[A-Za-z0-9_-]{15,}$/.test(id)) return { ok: false, error: 'ID tep khong hop le' };
+  var vals;
+  try { vals = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS).getDataRange().getValues(); } catch (e) { return { ok: false, error: 'Khong doc duoc sheet mau tin: ' + String(e && e.message || e) }; }
+  var xi = MSG_TPL_HEADERS.indexOf('extra'), si = MSG_TPL_HEADERS.indexOf('status'), allowed = false;
+  var idOf = function (u) { var m = /[?&]id=([A-Za-z0-9_-]+)$/.exec(String(u || '')); return m ? m[1] : ''; };
+  for (var i = 1; i < vals.length && !allowed; i++) {
+    if (String(vals[i][si] || '') === 'rejected') continue;
+    _tplParseExtra_(vals[i][xi]).blocks.forEach(function (b) {
+      ((b && b.i) || []).forEach(function (u) { if (idOf(u) === id) allowed = true; });
+      ((b && b.f) || []).forEach(function (f) { if (f && idOf(f.u) === id) allowed = true; });
+    });
+  }
+  if (!allowed) return { ok: false, error: 'Tep nay khong thuoc mau tin nao', code: 'FORBIDDEN' };
+  try {
+    var file = DriveApp.getFileById(id);
+    if (file.getSize() > TPL_FILE_FETCH_MAX_) return { ok: false, error: 'Tep qua lon (toi da ~9 MB)' };
+    var blob = file.getBlob();
+    return { ok: true, id: id, base64: Utilities.base64Encode(blob.getBytes()), mimeType: blob.getContentType() || 'application/octet-stream', name: file.getName() };
+  } catch (e) { return { ok: false, error: 'Khong doc duoc tep: ' + String(e && e.message || e) }; }
+}
+
 // Upload tep dinh kem cua mau tin (anh, audio, PDF...). Ten ham giu nguyen cho tuong thich ('uploadTemplateImage'); 2026-12-05 mo rong dinh dang
 // cho cua so tao mau nhu Pancake (anh theo khoi, file, audio .aac). Tra url Drive 'uc?export=view|download&id=' (chi nhan lai dung dang nay o _tplSanitizeExtra_).
 var TPL_UPLOAD_MIME_RE_ = /^(image\/(jpeg|png|webp|gif)|audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;

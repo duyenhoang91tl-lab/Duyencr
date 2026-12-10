@@ -141,11 +141,11 @@ async function _saveZaloPhoneSettings(btn) {
 // Dần,Mão,Thân,Dậu=1; Thìn,Tỵ,Tuất,Hợi=2); tổng >5 thì trừ 5 → 1 Kim, 2 Thủy, 3 Hỏa, 4 Thổ, 5 Mộc.
 // Đã đối chiếu đủ 1900–2100 với chuỗi nạp âm 60 năm. Tính theo năm dương lịch (sinh trước Tết thì lấy năm trước).
 function menhMau_() { return {
-  'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'] },
-  'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'] },
-  'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'] },
-  'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'] },
-  'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'] }
+  'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'],                    khac: ['Đỏ','Hồng','Tím'] },
+  'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'],              khac: ['Trắng'] },
+  'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'],         khac: ['Vàng','Nâu'] },
+  'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'],          khac: ['Đen','Xanh dương'] },
+  'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'],               khac: ['Xanh lá cây'] }
 }; }
 function menhSwatch_() { return { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' }; }
 function menhFromYear(y) {
@@ -166,6 +166,7 @@ function menhBoxHtml(y) {
   return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' <span style="font-weight:400;color:#6b7280">(sinh năm ' + y + ')</span></div>'
     + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div>'
     + '<div><b>Tương hợp:</b> ' + chips(t.hop) + '</div>'
+  + '<div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
     + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).</div>';
 }
 // Giá trị sinh nhật lưu trong cột birthday: "YYYY-MM-DD" (đủ ngày) HOẶC "YYYY" (chỉ năm sinh).

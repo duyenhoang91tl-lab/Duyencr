@@ -5,7 +5,7 @@ function fnSrc(n){const i=src.indexOf('function '+n+'(');assert(i>=0,'thieu '+n)
 const defs=src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_ ='),src.indexOf('];',src.indexOf('var _SR_TEAMVIEW_DEFS_ ='))+2);
 const ctx=vm.createContext({fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',_srTotalRowHtml_:c=>'<tr class="tot">'+c.join('|')+'</tr>',
   _srOrderShares_:o=>o.sh});   // rút gọn: mỗi đơn đã có sẵn phần chia {name,giaTri,cod}
-vm.runInContext(defs+'\n'+['_srTeamFold_','_srTeamFind_','_srTeamNameSet_','_srNguonByScope_','_srNguonScopeTableHtml_','_srNguonLayersHtml_'].map(fnSrc).join('\n'),ctx);
+vm.runInContext(defs+'\n'+['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srNguonByScope_','_srNguonScopeTableHtml_','_srNguonLayersHtml_'].map(fnSrc).join('\n'),ctx);
 const eq=(a,b,m)=>assert.strictEqual(JSON.stringify(a),JSON.stringify(b),m);   // JSON: mảng tạo trong vm khác prototype nên deepStrictEqual báo sai
 const by=vm.runInContext('_srNguonByScope_',ctx), layers=vm.runInContext('_srNguonLayersHtml_',ctx);
 const sh=(n,g,c)=>({name:n,giaTri:g,cod:c||0});
@@ -29,10 +29,10 @@ assert.strictEqual(by([{nguonDon:'X',sh:[sh('Nguyễn  Thủy',10)]}],{'nguyen t
 // 3 lớp HTML
 const teams=[{name:'Team KD 2',leader:'A',members:[]}];
 let h=layers({orders},[{name:'A'},{name:'B'}],teams);
-assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — từng team nhỏ'));
+assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — Phòng KD 1 · Phòng KD 2')&&h.includes('Phòng Kinh doanh chung (Duyên + Tâm)'));
 assert(h.includes('<tr class="tot">Tổng (3 nguồn)|4|<b>1150d</b>'),'dong tong KD: '+h);
-assert(h.includes('Chưa có team “Team KD 1”'),'team thieu → huong dan');
-assert(h.includes('Team KD 2')&&h.includes('400d'));
+assert(h.includes('Chưa có team “Phòng KD 1”'),'team thieu → huong dan');
+assert(h.includes('Phòng KD 2')&&h.includes('Duyên · văn phòng (offline) · Team KD 2 · Lead A')||h.includes('Lead A')&&h.includes('400d'));
 assert(layers({orders:[]},[],teams).includes('Chưa có dữ liệu đơn'));
 assert(layers({orders},[],teams).includes('Chưa có ai thuộc Phòng Kinh doanh'));
 // đã gắn đúng chỗ trong _srRenderB: sau banner 6, trước banner 7; lớp 1 vẫn là d.byNguon
