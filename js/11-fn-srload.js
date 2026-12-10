@@ -1631,11 +1631,36 @@ function _srTeamViewData_(teamsArr, saleRows, closeRows){
       closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
   });
 }
+// Duyên 2026-12-10 (chốt "3 thẻ xếp dọc: chung → KD 1 → KD 2, như ảnh"): thẻ "Phòng KD chung" = GỘP thành viên của các phòng KD tìm thấy (Duyên + Tâm).
+// Người nằm ở 2 phòng chỉ tính 1 lần; SỐ ĐƠN đếm không trùng (đơn bán chung nhiều người chỉ 1 đơn) từ d.orders nếu có — cùng cách đếm với dải KPI mục 2 (_srKdKpiHtml_); không có d.orders → cộng số đơn từng người.
+// Tỷ lệ chốt chung = Σ đơn ÷ Σ tương tác của những người đã khử trùng (không phải TB các tỷ lệ). Không tìm thấy phòng nào → team=null (báo hướng dẫn).
+var _SR_TEAMVIEW_COMMON_ = { key: 'chung', label: 'Phòng KD chung', sub: 'Duyên + Tâm · tổng hợp 2 phòng', color: '#6d28d9' };
+function _srTeamCommonData_(data, d){
+  var found = (data || []).filter(function(x){ return x && x.team; });
+  var dedupe = function(key){
+    var seen = {}, out = [];
+    found.forEach(function(x){ (x[key] || []).forEach(function(r){ var k = _srTeamFold_(r.name); if (!seen[k]){ seen[k] = 1; out.push(r); } }); });
+    return out;
+  };
+  var sRows = dedupe('saleRows').sort(function(a, b){ return (Number(b.giaTri) || 0) - (Number(a.giaTri) || 0); }), cRows = dedupe('closeRows');
+  var giaTri = sRows.reduce(function(a, r){ return a + (Number(r.giaTri) || 0); }, 0), orders = sRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0);
+  if (d && d.orders && d.orders.length && typeof _srOrderShares_ === 'function'){
+    var set = {}; sRows.forEach(function(r){ set[_srTeamFold_(r.name)] = 1; });
+    orders = 0;
+    d.orders.forEach(function(o){ var sh = _srOrderShares_(o, 'adj'); for (var i = 0; i < sh.length; i++){ if (set[_srTeamFold_(sh[i].name)]){ orders++; break; } } });
+  }
+  var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+  return { def: _SR_TEAMVIEW_COMMON_, team: found.length ? { name: _SR_TEAMVIEW_COMMON_.label, leader: '', members: [] } : null,
+    saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
+    closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
+}
 function _srTeamViewHtml_(d, saleRows){
   var data = _srTeamViewData_(teams, saleRows, d && d.saleCloseRate), hasRate = !!(d && d.saleCloseRateFrom);
+  data = [_srTeamCommonData_(data, d)].concat(data);   // thứ tự thẻ: Phòng KD chung → Phòng KD 1 → Phòng KD 2
   var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start';
   var head = function(x, mb){ return _srDefHead_(x.def, x.team, mb); };
   var miss = function(x){
+    if (x.def.key === 'chung') return '<div class="sr-empty sr-empty-lg">Chưa có Phòng KD 1 / Phòng KD 2 nào trong tab <b>Quản lý Team</b> nên chưa có số liệu chung — xem hướng dẫn ở hai thẻ bên dưới.</div>';
     return '<div class="sr-empty sr-empty-lg">Chưa có team nào tên “'+esc(x.def.label)+'” trong tab <b>Quản lý Team</b> — tạo team (đặt tên có chữ “'+esc(x.def.label.replace('Phòng ', ''))+'”, vd “'+esc(x.def.label)+'”), đặt leader và thêm thành viên, báo cáo sẽ tự hiện.</div>';
   };
   var noRateMsg = '<div class="sr-empty sr-empty-lg">Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab “📥 Báo cáo Pancake” để nạp trước.</div>';
@@ -1850,7 +1875,7 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
-  html += _srSecBanner_('3','🏢 Tổng kết Phòng KD 1 · Phòng KD 2','Phòng KD 1 = Duyên (Team Thủy · văn phòng, offline) · Phòng KD 2 = chị Tâm (Team Huyền · sale online) · doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + lead lấy từ tab Quản lý Team');
+  html += _srSecBanner_('3','🏢 Tổng kết Phòng KD chung · Phòng KD 1 · Phòng KD 2','Phòng KD 1 = Duyên (Team Thủy · văn phòng, offline) · Phòng KD 2 = chị Tâm (Team Huyền · sale online) · doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + lead lấy từ tab Quản lý Team');
   html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // luôn hiện (Duyên 2026-12-04: Báo cáo B theo 6 phần) — 2 team nhỏ Thủy/Huyền
   if (_srIsAdmin()){
   html += _srSecBanner_('4','📣 Tổng kết theo MKT','lấy từ cột Marketer trên từng đơn');
