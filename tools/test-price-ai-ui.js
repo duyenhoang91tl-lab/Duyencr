@@ -10,7 +10,8 @@ const zsrc = fs.readFileSync(path.join(__dirname, '..', 'extension-zalo', 'zalo-
 const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pancake-content.js'), 'utf8');
 function cut(src, a, b) { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('khong thay ' + a.slice(0, 40) + ' .. ' + b.slice(0, 40)); return src.slice(i, j); }
 const zchunk = cut(zsrc, '  let _zaiPriceAiSeq = 0;', '  // ── GOI Y TIN NHAN THEO SAN PHAM');
-const pchunk = cut(psrc, '  let _priceAiSeq = 0;', '  function doPriceSearch_() {');
+// menhAskYear_ (tra mệnh theo năm sinh, phiên khác thêm) nằm NGOÀI đoạn cắt: ở đây giả trả rỗng = đi nhánh hỏi AI như cũ (đây là test của nút Hỏi AI về giá)
+const pchunk = "const menhAskYear_ = () => '';\n" + cut(psrc, '  let _priceAiSeq = 0;', '  function doPriceSearch_() {');
 
 // Moi "ben" = {name, mk(gasUrl)} tra ve { run(q) -> bam nut Hoi AI, box, input, calls, setReply, w }
 function zalo(gasUrl) {
