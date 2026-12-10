@@ -46,10 +46,29 @@ store.local.pkApprover={token:'T3',name:'D',expiresAt:Date.now()-1};
 t('token da het han: coi nhu chua dang nhap va don dep',(await ctx.api.status()).loggedIn===false&&!store.local.pkApprover);
 store.local.pkApprover={token:'T4',expiresAt:Date.now()+1e6};await ctx.api.logout();t('dang xuat: xoa token',!store.local.pkApprover);
 
+// ----- background: de xuat viet tat -----
+{const st={local:{pkApprover:{token:'TV',name:'D',expiresAt:Date.now()+1e6}},sync:{}},cl=[];let rp=null;
+ const ar=o=>({get:async()=>JSON.parse(JSON.stringify(o)),set:async v=>Object.assign(o,v),remove:async k=>{[].concat(k).forEach(x=>delete o[x])}});
+ const c2={chrome:{storage:{local:ar(st.local),sync:ar(st.sync)}},DEFAULT_SETTINGS:{gasUrl:'https://w.example/gas'},Date,JSON,Math,Number,String,Array,Object,encodeURIComponent,Error,fetch:async(u,o)=>{cl.push({u,o});return{json:async()=>rp}}};
+ vm.createContext(c2);
+ vm.runInContext('const APPROVER_KEY="pkApprover";\n'+['_apprGet_','handleVtPending','handleVtDecide'].map(n=>fn(bgSrc,n)).join('\n')+'\nasync function _postGas_(body){const r=await fetch("https://w.example/gas",{method:"POST",body:JSON.stringify(body)});const d=await r.json();if(d.error)throw new Error(d.error);return d;}\nthis.api={pend:handleVtPending,dec:handleVtDecide};',c2);
+ rp={ok:true,items:[{id:'a',status:'pending'},{id:'b',status:'approved'},{id:'c',status:'rejected'}]};
+ const vr=await c2.api.pend();
+ t('VT_PENDING: goi vietTatProposals kem token, CHI giu de xuat dang cho',/action=vietTatProposals&token=TV/.test(cl[0].u)&&vr.items.length===1&&vr.items[0].id==='a'&&vr.count===1);
+ await c2.api.dec({id:'a',decision:'approve'});let bb=JSON.parse(cl[cl.length-1].o.body);
+ t('VT_DECIDE: gui vietTatDecide + token + id',bb.action==='vietTatDecide'&&bb.token==='TV'&&bb.id==='a'&&bb.decision==='approve');
+ await c2.api.dec({id:'a',decision:'reject',reason:'y'.repeat(500)});bb=JSON.parse(cl[cl.length-1].o.body);
+ t('VT_DECIDE tu choi: ly do cat 300 ky tu (gui o truong note)',bb.decision==='reject'&&bb.note.length===300);
+ t('VT_DECIDE thieu id/quyet dinh la: bao loi, khong goi mang',(cl.length=0,/Thi/.test(await rej(c2.api.dec({decision:'approve'})))&&/Thi/.test(await rej(c2.api.dec({id:'a',decision:'x'})))&&cl.length===0));
+ rp={error:'Chỉ admin mới duyệt được đề xuất viết tắt.',code:'FORBIDDEN'};
+ t('VT_DECIDE bi FORBIDDEN: xoa token + bao dang nhap lai',/hết hạn|không còn quyền/.test(await rej(c2.api.dec({id:'a',decision:'approve'})))&&!st.local.pkApprover);
+ st.local.pkApprover={token:'TV',expiresAt:Date.now()+1e6};rp={code:'FORBIDDEN',error:'x'};const ex=await c2.api.pend();
+ t('VT_PENDING bi FORBIDDEN: expired + xoa token',ex.loggedIn===false&&ex.expired===true&&!st.local.pkApprover);
+ t('VT_PENDING chua dang nhap: khong goi mang',(cl.length=0,(await c2.api.pend()).loggedIn===false&&cl.length===0));}
 // ===== CONTENT SCRIPT (jsdom) =====
 const dom=new JSDOM('<body></body>',{runScripts:'outside-only',url:'https://pancake.vn/',pretendToBeVisual:true});const w=dom.window;
-const msgs=[],plan={pending:null,decide:{ok:true,data:{ok:true}}},localSt={};
-w.chrome={runtime:{lastError:null,sendMessage:(m,cb)=>{msgs.push(m);const r=m.type==='TPL_PENDING'?plan.pending:m.type==='TPL_DECIDE'?plan.decide:null;setTimeout(()=>cb(r),0)}},
+const msgs=[],plan={pending:null,decide:{ok:true,data:{ok:true}},vtp:null,vtd:{ok:true,data:{ok:true}}},localSt={};
+w.chrome={runtime:{lastError:null,sendMessage:(m,cb)=>{msgs.push(m);const r=m.type==='TPL_PENDING'?plan.pending:m.type==='TPL_DECIDE'?plan.decide:m.type==='VT_PENDING'?plan.vtp:m.type==='VT_DECIDE'?plan.vtd:null;setTimeout(()=>cb(r),0)}},
  storage:{local:{get:async()=>JSON.parse(JSON.stringify(localSt)),set:v=>Object.assign(localSt,v)},onChanged:{addListener(){}}}};
 w.eval(apprSrc);const A=w.__pkAppr,q=s=>w.document.querySelector(s),qa=s=>Array.from(w.document.querySelectorAll(s)),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const items=[{id:'m1',title:'Mau vong tay',content:'Noi dung <b>1</b>',createdBy:'Lan',createdAt:new Date().toISOString(),product:'Vong tay'},{id:'m2',title:'Mau B',content:'B',createdBy:'Hoa'}];
@@ -78,6 +97,24 @@ plan.pending={ok:true,data:{loggedIn:true,name:'D',count:1,items:[items[0]]}};aw
 plan.decide={ok:false,error:'Phien dang nhap het han.'};
 q('.pk-appr-card[data-id="m1"] .pk-appr-ok').click();await wait(20);
 t('loi khi duyet: the van con, hien loi, nut bam lai duoc',qa('.pk-appr-card').length===1&&/Phien dang nhap het han/.test(q('.pk-appr-err').textContent)&&q('.pk-appr-err').style.display!=='none'&&!q('.pk-appr-ok').disabled);
+// ===== DE XUAT VIET TAT (2026-12-10) =====
+const vp=[{id:'vp_1',kind:'vt',abbr:'1TCchao',nhom:'Túi tiền/Cổ',nhomSet:true,options:['Chào <i>mới</i>'],proposer:'Lan',createdAt:new Date().toISOString(),target:{abbr:'1TCchao',nhom:'Túi tiền',options:['Chào cũ'],updatedAt:'x'},conflict:true},
+ {id:'vp_2',kind:'new',abbr:'moi',nhom:'Nhẫn',options:['Mục mới'],proposer:'Hoa',target:null}];
+plan.pending={ok:true,data:{loggedIn:true,name:'D',count:1,items:[items[0]]}};plan.vtp={ok:true,data:{loggedIn:true,count:2,items:vp}};await A.tick(true);
+t('viet tat: gop chung hop cho duyet (1 mau tin + 2 de xuat = nut "3")',/3 m/.test(q('.pk-appr-pill').textContent)&&A.state().items.length===3);
+q('.pk-appr-pill').click();await wait(10);
+const vc=q('.pk-appr-card[data-id="vp_1"]');
+t('the de xuat: hien thu muc HIEN TAI -> DE XUAT, noi dung cu + moi, canh bao xung dot, escape HTML',/T.i ti.n → T.i ti.n\/C/.test(vc.textContent)&&vc.textContent.includes('Chào cũ')&&vc.textContent.includes('<i>mới</i>')&&!vc.querySelector('.pk-appr-content i')&&/ghi đè/.test(vc.textContent));
+t('de xuat muc moi: khong co khoi "Hien tai", co thu muc',!/Hiện tại/.test(q('.pk-appr-card[data-id="vp_2"]').textContent)&&/Thư mục: Nhẫn/.test(q('.pk-appr-card[data-id="vp_2"]').textContent));
+plan.vtp={ok:true,data:{loggedIn:true,count:1,items:[vp[1]]}};
+q('.pk-appr-card[data-id="vp_1"] .pk-appr-ok').click();await wait(20);
+const vd=msgs.filter(m=>m.type==='VT_DECIDE').pop();
+t('duyet de xuat viet tat: gui VT_DECIDE (KHONG phai TPL_DECIDE), the bien mat',vd&&vd.payload.id==='vp_1'&&vd.payload.decision==='approve'&&!qa('.pk-appr-card[data-id="vp_1"]').length&&!msgs.some(m=>m.type==='TPL_DECIDE'&&m.payload.id==='vp_1'));
+q('.pk-appr-card[data-id="vp_2"] .pk-appr-no').click();await wait(10);q('.pk-appr-card[data-id="vp_2"] .pk-appr-reason input').value='Trung';q('.pk-appr-card[data-id="vp_2"] .pk-appr-no').click();await wait(20);
+const vr=msgs.filter(m=>m.type==='VT_DECIDE').pop();
+t('tu choi de xuat viet tat: VT_DECIDE reject + ly do',vr.payload.id==='vp_2'&&vr.payload.decision==='reject'&&vr.payload.reason==='Trung');
+plan.pending={ok:true,data:{loggedIn:true,name:'D',count:1,items:[items[0]]}};plan.vtp={ok:false,error:'x'};await A.tick(true);
+t('loi rieng phan viet tat: danh sach mau tin KHONG mat',A.state().items.length===1&&A.state().items[0].id==='m1');
 // dang xuat / het phien -> nut bien mat
 plan.pending={ok:true,data:{loggedIn:false,expired:true}};await A.tick(true);
 t('het phien/dang xuat: nut noi bien mat, danh sach rong',q('.pk-appr-pill').style.display==='none'&&A.state().items.length===0);

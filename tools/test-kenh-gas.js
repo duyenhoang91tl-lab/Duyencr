@@ -42,7 +42,7 @@ bad({ phanLoai: 'Trả góp' }, /Phan loai/, 'phân loại lạ'); bad({ total: 
 ok(post('kenhSave', { order: Object.assign({}, form, { phanLoai: 'Thanh toán toàn bộ', deposit: 2290000 }) }).ok, 'Thanh toán toàn bộ cho phép tiền CK = tổng + ship (lớn hơn tổng ko ship)');
 // 3) bảng
 let b = get('kenhBoard', {});
-ok(b.ok && b.stages.length === 8 && b.stages[0] === 'Tiếp nhận đơn' && b.stages[6] === 'Hoàn thành' && b.stages[7] === 'Thất bại', 'bảng có đủ 8 giai đoạn đúng thứ tự Base');
+ok(b.ok && b.stages.length === 10 && b.stages[0] === 'Tiếp nhận đơn' && b.stages[6] === 'Chờ chuyển hàng' && b.stages[7] === 'Đã gửi hàng' && b.stages[8] === 'Thành công' && b.stages[9] === 'Thất bại', 'bảng có đủ 10 giai đoạn đúng thứ tự luồng V2');
 ok(b.orders.length === 3 && b.stageCount['Tiếp nhận đơn'] === 3 && b.channels.some(c => c.name === 'Page HT3' && c.count === 3), 'bảng: 3 đơn, kênh Page HT3 đếm 3');
 ok(get('kenhBoard', { kenh: 'Zalo' }).orders.length === 0 && get('kenhBoard', { q: '0968271278' }).orders.length === 3 && get('kenhBoard', { q: '0111' }).orders.length === 0, 'lọc kênh + tìm theo chữ trong sản phẩm');
 // 4) chuyển giai đoạn + nhật ký + lý do thất bại
@@ -81,7 +81,7 @@ ok(!post('kenhComment', { id: id1, text: '  ' }).ok, 'bình luận rỗng bị t
 let d = get('kenhOrder', { id: id1 }); ok(d.comments.length >= 4 && d.comments[0].kind === 'sys' && d.comments[d.comments.length - 1].text === 'Xuất tp' && d.tasks.length === 1 && d.log.length >= 3 && d.canEdit === true, 'chi tiết: bình luận theo thứ tự thời gian (dòng hệ thống + người dùng), có việc, có nhật ký');
 r = post('kenhUpdate', { id: id1, patch: { total: 2300000, deposit: 1100000 } }); ok(r.ok && r.order.total === 2300000 && r.order.deposit === 1100000, 'sửa tổng/cọc');
 ok(!post('kenhUpdate', { id: id1, patch: { deposit: 9999999 } }).ok, 'sửa cọc vượt tổng bị chặn');
-ok(post('kenhUpdate', { id: id1, patch: { stage: 'Hoàn thành', createdBy: 'x', id: '1' } }).ok && get('kenhOrder', { id: id1 }).order.stage !== 'Hoàn thành' && get('kenhOrder', { id: id1 }).order.createdBy === 'hoa', 'patch không đổi được giai đoạn/người tạo/mã');
+ok(post('kenhUpdate', { id: id1, patch: { stage: 'Thành công', createdBy: 'x', id: '1' } }).ok && get('kenhOrder', { id: id1 }).order.stage !== 'Thành công' && get('kenhOrder', { id: id1 }).order.createdBy === 'hoa', 'patch không đổi được giai đoạn/người tạo/mã');
 ok(post('kenhFollow', { id: id1, followers: ['linh', 'ketoan1'] }).ok, 'đặt người theo dõi');
 tokenUser = { role: 'sale', username: 'linh', name: 'Linh' };
 ok(get('kenhOrder', { id: id1 }).ok && get('kenhOrder', { id: id1 }).canEdit === false, 'người theo dõi xem được nhưng không sửa được');
@@ -134,4 +134,14 @@ tokenUser = { role: 'admin', username: 'sep', name: 'Sếp' };
 ok(post('kenhTaskDone', { taskId: tDone, done: true }).ok, 'admin đánh dấu xong');
 nn = noti().slice(before).filter(n => n.kind === 'kenh_done');
 ok(nn.map(n => n.to).sort().join() === 'hoa,linh' && nn.every(n => n.refType === 'kenh' && n.refId === idN && /đã xong việc "Đóng hộp"/.test(n.text)), 'chuông xong việc tới người giao + người theo dõi: ' + JSON.stringify(nn).slice(0, 200));
+// V2 (07/12): đơn cũ lưu giai đoạn 'Hoàn thành' vẫn đọc được và hiện là 'Thành công' (không mất dữ liệu); nhật ký giai đoạn cũng đổi tên
+tokenUser = { role: 'admin', username: 'admin', name: 'Admin' };
+{
+  const si = ctx.KENH_ORDER_HEADERS_.indexOf('stage');
+  const rr = sheets['Đơn Kênh'].rows; ok(si > 0 && rr.length > 1, 'có đơn để thử');
+  rr[1][si] = 'Hoàn thành';   // giả lập dòng cũ
+  const oo = get('kenhOrder', { id: String(rr[1][0]) });
+  ok(oo.ok && oo.order.stage === 'Thành công' && oo.nextStage === '' && oo.canAdvance === false, 'đơn cũ "Hoàn thành" đọc ra "Thành công", hết bước kế: ' + JSON.stringify(oo.order && oo.order.stage));
+  const bb = get('kenhBoard', {}); ok(bb.ok && bb.orders.some(x => x.stage === 'Thành công') && !bb.orders.some(x => x.stage === 'Hoàn thành'), 'bảng không còn cột "Hoàn thành" lạ, đơn cũ nằm ở "Thành công"');
+}
 console.log('ALL KENH GAS TESTS PASSED');

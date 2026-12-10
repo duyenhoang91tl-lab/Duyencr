@@ -2531,6 +2531,22 @@
       } catch (_) { resolve({}); }
     });
   }
+  // Token cho AI (key AI CA NHAN, buoc 2b): phien dang nhap CRM bat ky vai tro o trang Cai dat ('ome_user_auth') — khong co thi dung token admin neu da dang nhap.
+  // Khong dang nhap / het han -> {} (backend dung key chung nhu cu). Giong pancake-background.js _aiTokenField_.
+  function _zaiAiTokenField_() {
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(['ome_user_auth'], (r) => {
+          const a = r && r.ome_user_auth;
+          if (a && a.token) {
+            if (!(a.expiresAt && Date.now() > a.expiresAt)) return resolve({ token: a.token });
+            try { chrome.storage.local.remove('ome_user_auth'); } catch (_) {}
+          }
+          _zaiAdminTokenField_().then(resolve, () => resolve({}));
+        });
+      } catch (_) { resolve({}); }
+    });
+  }
   async function _zaiTplCall_(type, p) {
     try {
       if (!GAS_URL) throw new Error('Chưa cài đặt URL GAS. Nhấn ⚙.');
@@ -2955,7 +2971,7 @@
     box.innerHTML = note('🤖 Đang hỏi AI…');
     let d;
     try {
-      const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'priceQa', q}), headers:{'Content-Type':'text/plain'}});
+      const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'priceQa', q, ...(await _zaiAiTokenField_())}), headers:{'Content-Type':'text/plain'}});
       d = await res.json();
     } catch (e) { if (seq === _zaiPriceAiSeq) box.innerHTML = note('⚠ Không gọi được GAS: ' + e.message, 'zai-price-ai-err'); return; }
     if (seq !== _zaiPriceAiSeq) return;   // da hoi cau khac trong luc cho
@@ -3601,7 +3617,7 @@
     for (let attempt = 0; attempt <= 2; attempt++) {
       let data;
       try {
-        const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'ai',prompt,withProducts:_useProducts}), headers:{'Content-Type':'text/plain'}});
+        const res = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'ai',prompt,withProducts:_useProducts, ...(await _zaiAiTokenField_())}), headers:{'Content-Type':'text/plain'}});
         data = await res.json();
       } catch(e) { return { error: e.message }; }
       if (data && data.ok) return data;

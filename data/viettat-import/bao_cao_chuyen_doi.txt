@@ -1,0 +1,15 @@
+BÁO CÁO CHUYỂN ĐỔI QUICK REPLY -> VIẾT TẮT (CRM + Pancake AI + Zalo AI)
+Nguồn: data/quick_replies_FINAL_chuan_hoa.xlsx
+
+Tổng: 1789 mục, 3067 nội dung, 59 thư mục
+Biến đã đổi: #{LAST_NAME} x25, #{FULL_NAME} x3
+Lỗi giới hạn: KHÔNG
+viettat_FINAL_tatca.json: 1789 mục / 3067 nội dung
+viettat_giong1.json: 369 mục / 622 nội dung (giọng 1 + bản gốc 1 giọng)
+viettat_giong2.json: 369 mục / 622 nội dung (giọng 2 + bản gốc 1 giọng)
+viettat_giong3.json: 369 mục / 622 nội dung (giọng 3 + bản gốc 1 giọng)
+viettat_giong4.json: 369 mục / 622 nội dung (giọng 4 + bản gốc 1 giọng)
+viettat_giong5.json: 369 mục / 622 nội dung (giọng 5 + bản gốc 1 giọng)
+viettat_giong6.json: 369 mục / 622 nội dung (giọng 6 + bản gốc 1 giọng)
+Mục "bản gốc 1 giọng" (chưa có 6 giọng, vd BG): 85 mục
+doi_chieu_hinh_ghi_am.xlsx: 788 tin có hình, 49 tin có ghi âm (phải gắn lại bằng ảnh Drive trong Viết tắt; tên file ghi âm còn từ cấm cần đổi trước khi up)

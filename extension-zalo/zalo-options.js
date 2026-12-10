@@ -59,6 +59,102 @@ document.getElementById("save").addEventListener("click", () => {
 })();
 
 
+// ── Key AI cua toi (buoc 2b, song song Pancake AI: pancake-options.js aiKeyInit + pancake-background.js AIUSER_*/AIKEY_*) ──
+// Zalo AI khong co background nen goi THANG GAS (webLogin, aiKeyList/Save/Delete/Test). Dang nhap MOI vai tro; mat khau KHONG luu, chi luu token phien o storage.local
+// ('ome_user_auth', khong dong bo giua may). zalo-content.js (_zaiAiTokenField_) doc token nay de kem vao action 'ai'/'priceQa'. Key luu o SERVER, o day chi hien dang da che.
+(function aiKeyInit() {
+  const $ = (id) => document.getElementById(id);
+  if (!$("aikLogin")) return;
+  const KEY = "ome_user_auth";
+  const say = (t, ok) => { const m = $("aikMsg"); m.textContent = t || ""; m.style.color = ok ? "#15803d" : "#b91c1c"; };
+  const el = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.appendChild(k)); return e; };
+  const store = { get: () => new Promise((res) => chrome.storage.local.get([KEY, "ome_gas_url"], res)), set: (o) => new Promise((res) => chrome.storage.local.set(o, res)), del: () => new Promise((res) => chrome.storage.local.remove(KEY, res)) };
+  async function auth() {
+    const r = await store.get(), a = r && r[KEY];
+    if (!a || !a.token) return null;
+    if (a.expiresAt && Date.now() > a.expiresAt) { await store.del(); return null; }
+    return a;
+  }
+  async function gas(body) {
+    const r = await store.get(), url = r && r.ome_gas_url;
+    if (!url) throw new Error("Chưa cấu hình URL GAS — nhập ở mục Backend phía trên rồi bấm Lưu cài đặt.");
+    const res = await fetch(url, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } });
+    return res.json();
+  }
+  function showLoggedOut() { $("aikLoggedIn").style.display = "none"; $("aikLoggedOut").style.display = ""; }
+  async function authed(action, p) {   // null = het phien (da xoa) -> UI ve o dang nhap
+    const a = await auth(); if (!a) return null;
+    const d = await gas({ action, token: a.token, provider: String(p.provider || ""), ...(p.key !== undefined ? { key: String(p.key) } : {}) });
+    if (d && d.code === "AUTH") { await store.del(); return null; }
+    return d || {};
+  }
+  function row(p) {
+    const status = p.personal ? "đang dùng key của bạn " + p.personalMasked : (p.team ? "đang dùng key chung của team" : "chưa có key");
+    const keyIn = el("input", { type: "password", placeholder: "Dán key " + p.name, autocomplete: "off" });
+    keyIn.style.cssText = "width:100%;box-sizing:border-box;margin:4px 0;padding:6px 8px;border:1px solid #ccc;border-radius:6px";
+    const stEl = el("div", { textContent: status }); stEl.style.cssText = "font-size:12px;color:#6b7280";
+    const head = el("div", {}, [el("b", { textContent: p.name + (p.free ? " · FREE" : " · trả phí") })]);
+    if (/^https:\/\//i.test(String(p.keyUrl || ""))) {
+      const a = el("a", { href: p.keyUrl, target: "_blank", rel: "noopener noreferrer", textContent: " Lấy key ↗" }); a.style.cssText = "font-size:12px;margin-left:6px";
+      head.appendChild(a);
+    }
+    const mk = (label, grey) => { const b = el("button", { type: "button", textContent: label }); b.style.cssText = "margin:4px 6px 0 0;" + (grey ? "background:#6b7280" : ""); return b; };
+    const bSave = mk("Lưu"), bTest = mk("Thử", true), bDel = mk("Xoá", true);
+    if (!p.personal) bDel.style.display = "none";
+    const call = async (action) => {
+      const key = keyIn.value.trim();
+      if (action === "aiKeySave" && !key) { say("Dán key vào ô trước khi Lưu.", false); return; }
+      [bSave, bTest, bDel].forEach((b) => { b.disabled = true; });
+      let d;
+      try { d = await authed(action, { provider: p.id, key: action === "aiKeyDelete" ? undefined : key }); }
+      catch (e) { [bSave, bTest, bDel].forEach((b) => { b.disabled = false; }); say(String((e && e.message) || e), false); return; }
+      [bSave, bTest, bDel].forEach((b) => { b.disabled = false; });
+      if (d === null) { say("Phiên đăng nhập đã hết hạn — đăng nhập lại.", false); showLoggedOut(); return; }
+      if (action === "aiKeyTest") { say(d.ok ? "✓ " + p.name + ": key dùng được." : "⚠ " + (d.error || "Key không dùng được."), !!d.ok); return; }
+      if (d.error) { say(String(d.error), false); return; }
+      keyIn.value = "";   // o nhap khong bao gio giu key sau khi gui
+      say(action === "aiKeySave" ? "Đã lưu key " + p.name + "." : "Đã xoá key " + p.name + ".", true);
+      await refresh();
+    };
+    bSave.addEventListener("click", () => call("aiKeySave"));
+    bTest.addEventListener("click", () => call("aiKeyTest"));   // o trong = thu key da luu (server tu chon key ca nhan)
+    bDel.addEventListener("click", () => call("aiKeyDelete"));
+    const box = el("div", {}, [head, stEl, keyIn, el("div", {}, [bSave, bTest, bDel])]);
+    box.style.cssText = "border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-bottom:8px";
+    return box;
+  }
+  async function refresh() {
+    const a = await auth();
+    if (!a) { showLoggedOut(); return; }
+    $("aikLoggedOut").style.display = "none"; $("aikLoggedIn").style.display = "";
+    $("aikName").textContent = a.name || a.username || ""; $("aikExp").textContent = a.expiresAt ? "(hết hạn " + new Date(a.expiresAt).toLocaleDateString("vi-VN") + ")" : "";
+    const list = $("aikList"); list.textContent = "Đang tải danh sách nhà cung cấp...";
+    let d;
+    try { d = await authed("aiKeyList", { provider: "" }); } catch (e) { list.textContent = ""; say(String((e && e.message) || e), false); return; }
+    if (d === null) { showLoggedOut(); say("Phiên đăng nhập đã hết hạn — đăng nhập lại.", false); return; }
+    if (d.error) { list.textContent = ""; say(String(d.error), false); return; }
+    const provs = (d.providers || []).slice().sort((x, y) => (y.personal ? 1 : 0) - (x.personal ? 1 : 0) || (y.free ? 1 : 0) - (x.free ? 1 : 0));   // key cua toi truoc, roi nha FREE
+    list.textContent = ""; provs.forEach((p) => list.appendChild(row(p)));
+  }
+  $("aikLogin").addEventListener("click", async () => {
+    const btn = $("aikLogin"); btn.disabled = true; say("Đang đăng nhập...", true);
+    try {
+      const username = $("aikUser").value.trim(), password = $("aikPass").value;
+      if (!username || !password) throw new Error("Nhập tài khoản và mật khẩu CRM.");
+      const d = await gas({ action: "webLogin", username, password });
+      if (!d || !d.ok || !d.token) throw new Error((d && d.error) || "Đăng nhập không thành công.");
+      await store.set({ [KEY]: { token: d.token, username: String((d.user && d.user.username) || username), name: String((d.user && (d.user.name || d.user.username)) || username),
+        expiresAt: Date.now() + Math.max(60000, Number(d.expiresInMs || 6048e5) - 120000) } });
+      say("Đăng nhập thành công. Dán key AI miễn phí bên dưới rồi bấm Lưu.", true); await refresh();
+    } catch (e) { say(String((e && e.message) || e), false); }
+    btn.disabled = false; $("aikPass").value = "";   // xoa mat khau khoi o nhap ngay
+  });
+  $("aikPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("aikLogin").click(); });
+  $("aikLogout").addEventListener("click", async () => { await store.del(); say("Đã đăng xuất.", true); showLoggedOut(); });
+  refresh();
+})();
+
+
 // ── Viet tat (go tat trong o chat) — bat/tat luu NGAY (storage.local); cap nhat ngay = goi thang GAS (action vietTat), giong zalo-viettat.js. Dan xuat tu pancake-options.js ──
 (function () {
   const on = document.getElementById("vtOn"), btn = document.getElementById("vtSync"), st = document.getElementById("vtStatus");

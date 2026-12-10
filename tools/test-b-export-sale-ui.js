@@ -25,8 +25,10 @@ w._srState.dataB = { totalOrders: 2, totalGiaTri: 2000000, totalCod: 0, orders: 
   bySale: [{ name: 'ninh', orders: 1, giaTri: 1000000, cod: 0 }, { name: 'thuong', orders: 1, giaTri: 500000, cod: 0 }, { name: 'linh', orders: 1, giaTri: 500000, cod: 0 }] };
 // 1) quyen
 ok(w._srBxAllowed_() === true, 'truong nhom (leader) duoc xuat');
-w.currentUser = { role: 'cs' }; ok(w._srBxAllowed_() === false, 'nhan vien thuong KHONG duoc xuat');
-w.openBExportSale_(); ok(toasts.some(t => /Chỉ admin/.test(t)) && !w.document.getElementById('srbx-modal'), 'nhan vien thuong bam goi ham -> bi chan, khong mo hop thoai');
+w.currentUser = { role: 'cs' }; ok(w._srBxAllowed_() === true, 'nhan vien thuong duoc xuat (chi phan cua minh - xem _srBxOwnNames_)');
+w.currentUser = null; ok(w._srBxAllowed_() === false, 'chua dang nhap KHONG duoc xuat');
+w.openBExportSale_(); ok(toasts.some(t => /đăng nhập/.test(t)) && !w.document.getElementById('srbx-modal'), 'chua dang nhap bam goi ham -> bi chan, khong mo hop thoai');
+w.currentUser = { role: 'leader' };
 w._srIsAdmin = () => true; ok(w._srBxAllowed_() === true, 'admin duoc xuat'); w.currentUser = { role: 'admin' };
 // 2) mo hop thoai
 w.openBExportSale_();

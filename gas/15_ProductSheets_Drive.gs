@@ -70,18 +70,60 @@ function _productSheetIndexForTab_(ss, tabName) {
   return idx;
 }
 
-// ─── Q&A / FAQ: doc sheet "FAQ" trong CareData, khop tu khoa cau hoi khach -> lay top Q&A ───
-// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI | E=CAU TRA LOI (dong 1 la tieu de)
-function readFaqSheet_(query) {
+// ─── Q&A / FAQ / KICH BAN MAU: doc sheet "FAQ" trong CareData, xep hang cau hoi khach voi tung kich ban -> lay top 3 ───
+// Cot: A=STT | B=Ten SP | C=Trang thai | D=CAU HOI (tinh huong khach) | E=CAU TRA LOI (kich ban mau) (dong 1 la tieu de)
+// Duyen 2026-12-10: co ~3000 kich ban mau cho AI hoc van phong. Cach xep hang cu dem "tu co mat" kieu chuoi con (indexOf) nen voi 3000 dong se
+// NHIEU: tu pho bien (vang, khach...) khop gan het, tu hiem moi la tin hieu that. Nay: khop NGUYEN TU (khong phai chuoi con) + trong so IDF
+// (tu cang hiem trong thu vien cang quan trong) + cap tu LIEN TIEP (bigram, vd "bi phai") + tu trong CAU HOI/TINH HUONG nang gap doi tu trong cau tra loi.
+function _faqTokens_(text) {
+  return _psheetNoAccent_(text).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2; });
+}
+// rows: [{sp,q,a}]. Tra ve {top:[{sp,q,a,score}], strong:boolean}. strong = co kich ban khop DU manh de AI bam sat van phong (xem _buildAISystemPrompt_).
+function _faqRank_(rows, query, topN) {
+  topN = topN || 3;
+  var qAll = _faqTokens_(query).filter(function (w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
+  var qWords = [], seenW = {};
+  qAll.forEach(function (w) { if (!seenW[w]) { seenW[w] = 1; qWords.push(w); } });
+  if (!qWords.length || !rows.length) return { top: [], strong: false };
+  var N = rows.length, df = {}, prep = rows.map(function (r) {
+    var qt = _faqTokens_((r.sp || '') + ' ' + (r.q || '')), qs = {};
+    qt.forEach(function (w) { qs[w] = 1; });
+    Object.keys(qs).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+    return { r: r, qt: qt, qs: qs };
+  });
+  var idf = function (w) { return Math.log(1 + N / (1 + (df[w] || 0))); };
+  var cands = [];
+  prep.forEach(function (x) {
+    var as = null, score = 0, hit = 0, qHit = 0, i;
+    for (i = 0; i < qWords.length; i++) {
+      var w = qWords[i];
+      if (x.qs[w]) { score += 2 * idf(w); hit++; qHit++; }
+      else {
+        if (!as) { as = {}; _faqTokens_(x.r.a || '').forEach(function (t) { as[t] = 1; }); }
+        if (as[w]) { score += 0.5 * idf(w); hit++; }
+      }
+    }
+    if (!qHit && hit < 2) return;   // chi 1 tu le khop o PHAN TRA LOI (vd "qua" trong "qua trinh") la nhieu — bo
+    for (i = 0; i + 1 < qAll.length; i++) {   // cap tu lien tiep trong cau khach xuat hien lien tiep o phan cau hoi cua kich ban
+      for (var j = 0; j + 1 < x.qt.length; j++) {
+        if (x.qt[j] === qAll[i] && x.qt[j + 1] === qAll[i + 1]) { score += 1.5 * (idf(qAll[i]) + idf(qAll[i + 1])) / 2; break; }
+      }
+    }
+    cands.push({ sp: x.r.sp, q: x.r.q, a: x.r.a, score: score, hit: hit });
+  });
+  if (!cands.length) return { top: [], strong: false };
+  cands.sort(function (a, b) { return b.score - a.score; });
+  var best = cands[0].score, top = cands.filter(function (c) { return c.score >= best * 0.45; }).slice(0, topN);
+  // "manh" = khop it nhat 2 tu rieng biet (hoac 1 tu neu cau khach chi co 1 tu) va diem top du lon so voi 1 tu hiem don le
+  var strong = cands[0].hit >= Math.min(2, qWords.length) && best >= 2 * Math.log(1 + N / 3);
+  return { top: top, strong: strong };
+}
+function _faqBlock_(query) {
   var ss = getCrmSS_();
   var sh = null;
   var names = ['FAQ', 'Q&A', 'QA', 'FAQs', 'Hỏi đáp', 'Hoi dap', 'HoiDap'];
   for (var n = 0; n < names.length; n++) { sh = ss.getSheetByName(names[n]); if (sh) break; }
-  if (!sh || sh.getLastRow() < 2) return '';
-  var qWords = _psheetNoAccent_(query).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-    .filter(function(w) { return w.length >= 3 && _PSHEET_STOPWORDS_.indexOf(w) === -1; });
-  if (!qWords.length) return '';
-
+  if (!sh || sh.getLastRow() < 2) return { text: '', strong: false };
   var vals = sh.getDataRange().getValues();
   // Tu do cot: tim cot tieu de chua "cau hoi" / "cau tra loi" / "ten sp"
   var header = vals[0].map(function(h){ return _psheetNoAccent_(h); });
@@ -89,27 +131,22 @@ function readFaqSheet_(query) {
   var cQ  = findCol('cau hoi', 3);
   var cA  = findCol('tra loi', 4);
   var cSP = findCol('ten sp', 1);
-  var cands = [];
+  var rows = [];
   for (var i = 1; i < vals.length; i++) {
-    var sp   = String(vals[i][cSP] || '').trim();
-    var ques = String(vals[i][cQ] || '').trim();
-    var ans  = String(vals[i][cA] || '').trim();
-    if (!ques || !ans) continue;
-    var hay = _psheetNoAccent_(sp + ' ' + ques + ' ' + ans);
-    var score = 0;
-    for (var w = 0; w < qWords.length; w++) { if (hay.indexOf(qWords[w]) !== -1) score++; }
-    if (score > 0) cands.push({ sp: sp, q: ques, a: ans, score: score });
+    var ques = String(vals[i][cQ] || '').trim(), ans = String(vals[i][cA] || '').trim();
+    if (ques && ans) rows.push({ sp: String(vals[i][cSP] || '').trim(), q: ques, a: ans });
   }
-  if (!cands.length) return '';
-  cands.sort(function(a, b) { return b.score - a.score; });
-  var top = cands.slice(0, 4);
-  var blocks = [];
-  for (var k = 0; k < top.length; k++) {
-    var a = top[k].a; if (a.length > 700) a = a.substring(0, 700) + '...';
-    blocks.push((top[k].sp ? '[' + top[k].sp + '] ' : '') + 'HOI: ' + top[k].q + '\nTRA LOI MAU: ' + a);
-  }
-  return blocks.join('\n\n');
+  var rk = _faqRank_(rows, query, 3);
+  if (!rk.top.length) return { text: '', strong: false };
+  var blocks = rk.top.map(function (t) {
+    var a = t.a; if (a.length > 1400) a = a.substring(0, 1400) + '...';
+    return (t.sp ? '[' + t.sp + '] ' : '') + 'HOI: ' + t.q + '\nTRA LOI MAU: ' + a;
+  });
+  return { text: blocks.join('\n\n'), strong: rk.strong };
 }
+// _faqLastStrong_: co "khop manh" cua lan doc gan nhat (de _buildAISystemPrompt_ van goi readFaqSheet_ nhu cu — cac test/stub cu thay readFaqSheet_ van chay).
+var _faqLastStrong_ = false;
+function readFaqSheet_(query) { var b = _faqBlock_(query); _faqLastStrong_ = !!b.strong; return b.text; }
 
 function readExternalProductSheet_(query) {
   var url = getSetting_('productSheetUrl') || DEFAULT_PRODUCT_SHEET_URL;
@@ -422,11 +459,7 @@ function scoreTeam_(list) {
 }
 // Goi AI da nha cung cap, tra ve chuoi JSON (parse tai _taParseJson_). Gioi han token cao hon callAI_ (400) vi bang nhieu nguoi.
 function _taCallAI_(sys, userMsg) {
-  var providers = [
-    { name: 'Groq',       key: getSetting_('apiGroq') || getSetting_('geminiKey'), fn: _aiOpenAICompat_, url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
-    { name: 'Cerebras',   key: getSetting_('apiCerebras'),                         fn: _aiOpenAICompat_, url: 'https://api.cerebras.ai/v1/chat/completions',    model: 'gpt-oss-120b' },
-    { name: 'Gemini',     key: getSetting_('apiGemini'),                           fn: _aiGemini_,       model: 'gemini-flash-latest' }
-  ];
+  var providers = _aiProviders_({ exclude: ['openrouter'] });   // bang nhieu nguoi can model manh: bo model free nho cua OpenRouter
   var errors = [], any = false;
   for (var i = 0; i < providers.length; i++) {
     var pv = providers[i]; if (!pv.key) continue; any = true;
@@ -435,7 +468,7 @@ function _taCallAI_(sys, userMsg) {
     if (r.ok && r.text) return { ok: true, text: r.text, provider: pv.name };
     errors.push(pv.name + ': ' + (r.error || 'tra loi rong'));
   }
-  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiCerebras / apiGemini).' };
+  return { ok: false, error: any ? errors.join(' | ') : 'Chưa cấu hình key AI (Settings: apiGroq / apiOpenAI / apiGrok / apiGemini / apiAnthropic…).' };
 }
 function _taParseJson_(t) {
   var s = String(t || '').replace(/```json|```/gi, '').trim();

@@ -12,7 +12,7 @@
 // Luồng trạng thái mặc định (dự phòng khi máy chủ chưa trả `flow`). Luồng THẬT do admin vẽ ở Settings → 🔁 Luồng trạng thái đơn, máy chủ trả kèm trong crmOrders (`_cro.data.flow`).
 var _CRO_FLOW = { 'Mới':['Đã xác nhận','Hủy'], 'Đã xác nhận':['Đang giao','Hủy'], 'Đang giao':['Đã giao','Hoàn','Hủy'], 'Đã giao':['Hoàn'], 'Hủy':[], 'Hoàn':[] };
 var _CRO_SCOPE = { all:'tất cả đơn', dept:'đơn của phòng bạn quản lý', team:'đơn của team bạn làm trưởng', own:'đơn của chính bạn' };
-var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false, panel:null, onlyNew:false, want:'', cfg:null };
+var _cro = { from:'', to:'', q:'', data:null, loading:false, err:'', sel:'', seq:0, pend:null, busy:false, msg:'', stock:{}, phone:'', init:false, mode:'crm', page:1, pageSize:20, focusSel:false, panel:null, onlyNew:false, khoWait:false, want:'', cfg:null };
 function _croTok(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
 function _croPad(n){ return (n < 10 ? '0' : '') + n; }
 function _croYmd(d){ return d.getFullYear() + '-' + _croPad(d.getMonth() + 1) + '-' + _croPad(d.getDate()); }
@@ -235,8 +235,26 @@ async function _croCfgSave(){
   } catch(e){ c.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
   _cro.busy = false; _croRender();
 }
+function _croToggleKhoWait(){   // lọc "Đơn chờ kho xử lý" (nhân sự kho / admin)
+  _cro.khoWait = !_cro.khoWait; _cro.onlyNew = false; _cro.page = 1; _cro.sel = ''; _cro.panel = null;
+  if (_cro.khoWait){ _cro.from = ''; _cro.to = ''; _cro.phone = ''; } else { _cro.to = _croToday(); _cro.from = _cro.to.slice(0, 8) + '01'; }
+  _cro.data = null; _croLoad();
+}
+async function _croKhoDone(id, khoId){
+  if (_cro.busy) return;
+  _cro.busy = true; _cro.msg = ''; _croRenderList();
+  try {
+    var r = await fetch(gsUrl, { method:'POST', redirect:'follow', body: JSON.stringify({ action:'crmOrderKhoDone', token:_croTok(), orderId:id, khoId:khoId }) }), d = await r.json();
+    if (d && d.ok){
+      ((_cro.data && _cro.data.orders) || []).forEach(function(o){ if (o.orderId === id) (o.khoAssign || []).forEach(function(a){ if (a.khoId === khoId) { a.done = true; a.can = false; } }); });
+      if (_cro.khoWait && _cro.data) _cro.data.orders = _cro.data.orders.filter(function(o){ return o.orderId !== id || (o.khoAssign || []).some(function(a){ return !a.done; }); });
+      _cro.msg = '✓ Đã đánh dấu kho đã xuất hàng.';
+    } else _cro.msg = '❌ ' + ((d && (d.error || d.message)) || 'Không đánh dấu được.');
+  } catch(e){ _cro.msg = '❌ Lỗi kết nối: ' + (e && e.message || e); }
+  _cro.busy = false; _croRenderList();
+}
 function _croToggleNew(){
-  _cro.onlyNew = !_cro.onlyNew; _cro.page = 1; _cro.sel = ''; _cro.panel = null;
+  _cro.onlyNew = !_cro.onlyNew; _cro.khoWait = false; _cro.page = 1; _cro.sel = ''; _cro.panel = null;
   if (_cro.onlyNew){ _cro.from = ''; _cro.to = ''; _cro.phone = ''; } else { _cro.to = _croToday(); _cro.from = _cro.to.slice(0, 8) + '01'; }
   _cro.data = null; _croLoad();
 }
@@ -267,7 +285,8 @@ function _croKhoHtml(o, online){
   return '<div style="margin-top:10px;font-size:13px;border:1px solid var(--border);border-radius:8px;padding:8px 10px"><b>📦 Kho xuất hàng</b>' + as.map(function(a){
     var opts = online.filter(function(k){ return k.id !== a.khoId; }).map(function(k){ return '<option value="' + E(k.id) + '">' + E(k.name) + '</option>'; }).join('');
     return '<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span><b>' + E(a.khoName) + '</b>: ' + (a.lines || []).map(function(l){ return E(l.maHang) + ' ×' + l.qty; }).join(', ') + '</span>' +
-      (a.can && opts ? '<select id="cro-kt-' + E(a.khoId) + '" style="font-size:12px"><option value="">Chuyển sang kho…</option>' + opts + '</select><button class="btn sm" data-id="' + E(o.orderId) + '" data-from="' + E(a.khoId) + '" onclick="_croKhoTransfer(this.dataset.id,this.dataset.from)">🔁 Chuyển kho</button>' : '') + '</div>';
+      (a.can && opts ? '<select id="cro-kt-' + E(a.khoId) + '" style="font-size:12px"><option value="">Chuyển sang kho…</option>' + opts + '</select><button class="btn sm" data-id="' + E(o.orderId) + '" data-from="' + E(a.khoId) + '" onclick="_croKhoTransfer(this.dataset.id,this.dataset.from)">🔁 Chuyển kho</button>' : '') +
+      (a.done ? '<span style="color:#15803d;font-weight:600">✓ Đã xuất</span>' : (a.can ? '<button class="btn sm primary" data-id="' + E(o.orderId) + '" data-from="' + E(a.khoId) + '" onclick="_croKhoDone(this.dataset.id,this.dataset.from)">✓ Đã xuất</button>' : '')) + '</div>';
   }).join('') + '</div>';
 }
 async function _croKhoTransfer(id, from){
@@ -430,6 +449,7 @@ function _croRender(){
     '<div id="cro-scope" style="font-size:12px;margin-bottom:8px">' + _croScopeHtml() + '</div>' + _croApproverBarHtml() +
     (_cro.want ? '<div style="font-size:13px;color:#b45309;margin-bottom:8px">Không thấy đơn ' + _croEsc(_cro.want) + ' (đơn ngoài phạm vi bạn được xem).</div>' : '') +
     (_croGated() && (_croIsApprover() || _cro.onlyNew) ? '<div class="ml-bar"><button class="btn sm' + (_cro.onlyNew ? ' primary' : '') + '" onclick="_croToggleNew()">⏳ ' + (_cro.onlyNew ? 'Đang xem đơn chờ duyệt (' + (Number(_cro.data.total) || 0) + ') ✕' : 'Xem đơn chờ duyệt') + '</button></div>' : '') +
+    (!pos && ((_cro.data && _cro.data.khoOnline && _cro.data.khoOnline.length) || _cro.khoWait) ? '<div class="ml-bar"><button class="btn sm' + (_cro.khoWait ? ' primary' : '') + '" onclick="_croToggleKhoWait()">📦 ' + (_cro.khoWait ? 'Đang xem đơn chờ kho (' + (Number(_cro.data && _cro.data.total) || 0) + ') ✕' : 'Đơn chờ kho xử lý') + '</button></div>' : '') +
     '<div class="ml-bar"><span style="font-size:12px;color:var(--muted)">Từ</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.from) + '" onchange="_croSetDate(\'from\',this.value)">' +
     '<span style="font-size:12px;color:var(--muted)">đến</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.to) + '" onchange="_croSetDate(\'to\',this.value)">' +
     btn('Hôm nay', 'today') + btn('7 ngày', '7d') + btn('Tháng này', 'month') + btn('Tất cả', 'all') + '<button class="btn sm" onclick="_croLoad()">↻ Làm mới</button>' + (!pos && typeof amisExportOpen === 'function' && typeof amisCan_ === 'function' && amisCan_() ? '<button class="btn sm" onclick="amisExportOpen()" title="Xuất các đơn đang hiện ra file mẫu AMIS của kế toán">📤 Xuất HĐ AMIS</button>' : '') + '</div>' +
@@ -500,10 +520,10 @@ async function _croLoad(){
   try {
     if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
     var url = gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=' + (_cro.mode === 'pos' ? 'posOrders' : 'crmOrders') + '&limit=500&token=' + encodeURIComponent(_croTok()) + (_cro.phone ? '&phone=' + encodeURIComponent(_cro.phone) : '') +
-      (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '') + (_cro.onlyNew && _cro.mode === 'crm' ? '&status=' + encodeURIComponent('Mới') : '');
+      (_cro.from ? '&from=' + encodeURIComponent(_cro.from) : '') + (_cro.to ? '&to=' + encodeURIComponent(_cro.to) : '') + (_cro.onlyNew && _cro.mode === 'crm' ? '&status=' + encodeURIComponent('Mới') : '') + (_cro.khoWait && _cro.mode === 'crm' ? '&khoWait=1' : '');
     var r = await fetch(url, { redirect:'follow' }), d = await r.json();
     if (my !== _cro.seq) return;   // đã có lần tải mới hơn → bỏ kết quả cũ
-    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || ''), approver: !!d.approver, approvers: d.approvers, depts: d.depts, people: d.people, approverUsers: d.approverUsers, flow: d.flow };
+    if (d && d.ok){ _cro.data = { total: Number(d.total) || (d.orders || []).length, orders: d.orders || [], scope: String(d.scope || ''), approver: !!d.approver, approvers: d.approvers, depts: d.depts, people: d.people, approverUsers: d.approverUsers, flow: d.flow, khoOnline: d.khoOnline || [] };
       if (_cro.sel && !_cro.data.orders.some(function(o){ return o.orderId === _cro.sel; })){ if (_cro.focusSel) _cro.want = _cro.sel; _cro.sel = ''; _cro.focusSel = false; } }
     else { _cro.err = (d && (d.error || d.message)) || 'GAS chưa có action ' + (_cro.mode === 'pos' ? 'posOrders' : 'crmOrders') + ' — cần deploy lại GAS.'; }
   } catch(e){ if (my !== _cro.seq) return; _cro.err = 'Lỗi kết nối: ' + (e && e.message || e); }
