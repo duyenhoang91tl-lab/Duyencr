@@ -24,18 +24,22 @@ assert.strictEqual(D[1].closed,4);assert.strictEqual(D[1].held,400);assert.stric
 // Team KD 1 (D[0], tên "TEAM KD 1 online" vẫn nhận): chỉ Dung Nguyen; Huyền Nguyễn 0/0 bị bỏ khỏi biểu đồ chốt
 assert.deepStrictEqual(D[0].saleRows.map(r=>r.name),['Dung Nguyen']);assert.strictEqual(D[0].rate,8);assert.strictEqual(D[0].closeRows.length,1);
 assert.strictEqual(D.map(x=>x.def.label).join('|'),'Phòng KD 1|Phòng KD 2');
-// Duyên 2026-12-09: team CŨ tên có "Huyền" vẫn được nhận là KD 1 (chưa kịp đổi tên); "Team Thủy" KHÔNG tự thành KD 2
+// Duyên 2026-12-10 CHỐT: KD 1 = Duyên = team cũ "Thủy"; KD 2 = Tâm = team cũ "Huyền" (nhận khi chưa đổi tên)
 const find=vm.runInContext('_srTeamFind_',ctx), defs0=vm.runInContext('_SR_TEAMVIEW_DEFS_',ctx);
-assert.strictEqual(find([{name:'Team Huyền'}],defs0[0]).name,'Team Huyền');
-assert.strictEqual(find([{name:'Team Thủy'}],defs0[1]),null);
-assert.strictEqual(find([{name:'Team Huyền'},{name:'Kinh doanh 1'}],defs0[0]).name,'Kinh doanh 1','khoa chinh KD 1 thang alt huyen');
+assert.strictEqual(find([{name:'Team Thủy'}],defs0[0]).name,'Team Thủy','Team Thuy = KD 1');
+assert.strictEqual(find([{name:'Team Huyền'}],defs0[1]).name,'Team Huyền','Team Huyen = KD 2');
+assert.strictEqual(find([{name:'Team Huyền'}],defs0[0]),null,'Team Huyen KHONG con la KD 1');
+assert.strictEqual(find([{name:'Team Thủy'}],defs0[1]),null,'Team Thuy KHONG la KD 2');
+assert.strictEqual(find([{name:'Team Thủy'},{name:'Kinh doanh 1'}],defs0[0]).name,'Kinh doanh 1','ten co so KD thang ten cu');
+assert.strictEqual(find([{name:'Phòng KD 2 Thủy'}],defs0[0]),null,'team da co so KD 2 khong bi nhan nham la KD 1 qua chu Thuy');
+assert.strictEqual(defs0[0].owner+'|'+defs0[1].owner,'Duyên|Tâm');
 assert.strictEqual(find([{name:'TEAM KD2'}],defs0[1]).name,'TEAM KD2');
 // Team chưa cài -> team=null, báo hướng dẫn, không vẽ
 const D2=vm.runInContext('_srTeamViewData_',ctx)([teams[2]],sale,close);
 assert.strictEqual(D2[0].team,null);assert.strictEqual(D2[0].saleRows.length,0);
 const H=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
-assert(H.includes('Phòng KD 1')&&H.includes('Phòng KD 2')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Trưởng phòng Thủy Hà')&&H.includes('Trưởng phòng Huyền Nguyễn'));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
-assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả phòng: <b style="font-size:15px;color:#0e7490">1%'));
+assert(H.includes('Phòng KD 1 · Duyên')&&H.includes('Phòng KD 2 · Tâm')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Trưởng phòng Thủy Hà')&&H.includes('Trưởng phòng Huyền Nguyễn'));assert.strictEqual(calls.pie,2,'2 bieu do tron');assert.strictEqual(calls.bar,2,'2 bieu do ty le chot');
+assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả phòng: <b style="font-size:15px;color:#9333ea">1%'));
 ctx.teams=[];calls.pie=0;
 const H2=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
 assert(H2.includes('Quản lý Team')&&calls.pie===0,'chua cai team -> huong dan, khong ve');
