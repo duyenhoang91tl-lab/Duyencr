@@ -27136,10 +27136,14 @@ function commCloseDoPost_(action, d) {
   try {
     var a = _khoAuth_(d); if (a.err) return a.err;
     if (String(a.user.role || '').toLowerCase() !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin chot ky hoa hong.', code: 'FORBIDDEN' });
+    var pf = { t0: Date.now() };   // perf (ms TICH LUY, chi do — khong doi cach tinh): cho khoa, doc so, doc "du lieu don" tra don Huy/Hoan, tinh, ghi
     return _khoWithLock_(function () {
+      pf.khoa = Date.now() - pf.t0;
       var codes = []; (d.lines || []).forEach(function (l) { if (l && l.orderId) codes.push(String(l.orderId).trim()); });
       var ledger = _commLedgerReadAll_(); ledger.forEach(function (e) { if (e.type === 'pay') codes.push(e.orderId); });
-      var res = _commCloseCompute_({ period: String(d.period || ''), lines: d.lines, ledger: ledger, closed: _commClosedReadAll_(), excluded: _commExcludedByCode_(codes), todayYmd: _vnYmd_(new Date()) });
+      var closedAll = _commClosedReadAll_(); pf.docSo = Date.now() - pf.t0; pf.soDong = (d.lines || []).length; pf.soSo = ledger.length;
+      var exMap = _commExcludedByCode_(codes); pf.docDonHuyHoan = Date.now() - pf.t0;
+      var res = _commCloseCompute_({ period: String(d.period || ''), lines: d.lines, ledger: ledger, closed: closedAll, excluded: exMap, todayYmd: _vnYmd_(new Date()) }); pf.tinh = Date.now() - pf.t0;
       if (!res.ok) return jsonOut_({ ok: false, error: res.error, code: res.code || '' });
       var by = _kpiMyNames_(a.user)[0] || '', now = new Date();
       if (action === 'commCloseSave') {
@@ -27153,7 +27157,9 @@ function commCloseDoPost_(action, d) {
         getSheet_(SH_COMMCLOSE_, COMMCLOSE_HEADERS_).appendRow([res.settle.period, now, by, JSON.stringify(res.settle.totals), JSON.stringify(co), res.rows.length]);
         _loyaltyAudit_(by, 'comm-close', res.settle.period, '', 'payable=' + res.settle.totals.payable + ' claw=' + res.settle.totals.clawback + ' rows=' + res.rows.length);
       }
-      return jsonOut_({ ok: true, saved: action === 'commCloseSave', settle: res.settle, rows: res.rows.length, dup: res.dup, noCode: res.noCode, refundNow: res.refundNow.length, prevPeriod: res.prevPeriod });
+      pf.tong = Date.now() - pf.t0;
+      try { Logger.log('commClose ' + action + ' period=' + res.settle.period + ' perf(ms tich luy)=' + JSON.stringify(pf)); } catch (eLg) {}
+      return jsonOut_({ ok: true, saved: action === 'commCloseSave', settle: res.settle, rows: res.rows.length, dup: res.dup, noCode: res.noCode, refundNow: res.refundNow.length, prevPeriod: res.prevPeriod, perf: pf });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi chot ky hoa hong: ' + (err && err.message || err) }); }
 }
