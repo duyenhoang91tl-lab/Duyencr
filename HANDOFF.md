@@ -7,6 +7,11 @@
 - [ ] **VIỆC KẾ TIẾP (Duyên làm tay):** (1) nạp 3000 kịch bản vào sheet `FAQ` trong file CareData (cột: STT | Tên SP | Trạng thái | CÂU HỎI = TÌNH HUỐNG khách | CÂU TRẢ LỜI) theo mẫu CSV — cột CÂU HỎI quyết định kịch bản có được chọn; (2) thử vài tin khách thật (vd "vàng em mua bị phai màu") rồi gửi lại câu AI trả để chỉnh trọng số/văn phong; (3) muốn đổi văn phong chung: Settings khoá `aiStyleGuide`.
 - Chưa làm (nếu cần sau): ghép nhiều kịch bản khi khách hỏi 2 ý một lúc; chấm điểm bằng embedding (cần API) — hiện chỉ dùng từ khoá, 0 chi phí thêm.
 
+## 🔧 Nút nổi Viết Tắt: SỬA "bấm không ra gì" + KẾ HOẠCH tab Tra giá (10/12/2026)
+- Duyên báo: thấy nút nổi nhưng bấm không ra gì; muốn nút nổi có 2 việc: (1) công năng Pancake AI — chọn **Tra cứu giá**, (2) bấm ra mục viết tắt tìm mẫu như Pancake AI.
+- ✅ Đã sửa (chưa xác nhận trên máy thật): NGUYÊN NHÂN GỐC khả dĩ nhất — bảng LƯỚT mở khi ô chat còn trống/app gửi sự kiện chọn-con trỏ ngay sau khi bấm → nhánh gõ-viết-tắt thấy "ô trống / không khớp" và gọi `hide()` → bảng đóng trong chớp mắt. Thêm cờ `browsing` + `QuickBtn.ignoreTextEvents(searching, browsing, popupOpen)`: bảng lướt chỉ đóng bằng ✕/chọn mẫu. Test `test/run-quickbtn-test.sh` +5 ca, phá thử 2 kiểu đều bị bắt. Thêm dòng Diag "đã bấm nút nổi → mở bảng lướt" để lần sau chẩn đoán được (app Viết Tắt › mục chẩn đoán).
+- ⏭ VIỆC KẾ TIẾP: tab "💰 Tra giá" trong bảng (cạnh "⌨️ Viết tắt"): ô tìm → GAS `priceSearch` (GET, tìm trong DANH_MUC) → bấm dòng để chèn tên+giá vào ô chat. Cần đọc cách extension `pancake-content.js` gọi/hiển thị `priceSearch` và `Sync.kt` gọi GAS (URL/khoá) trước khi viết.
+
 ## 2026-12-08 (phiên Claude — PANCAKE AI: PHÍM GỌI VIẾT TẮT TỰ ĐẶT THEO TỪNG MÁY + BỎ PHÍM "/") — XONG 3/3, CHỜ DUYÊN THỬ
 - YÊU CẦU DUYÊN: mỗi máy/người tự cài phím viết tắt riêng (không bắt buộc `\`); bỏ phím `/` vì trùng mẫu trả lời nhanh gốc của Pancake.
 - THIẾT KẾ: khoá `vtKey` ở chrome.storage.local (riêng từng máy, mặc định `\`). Hợp lệ = 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng và KHÔNG phải `/`; sai thì tự quay về `\`. Đổi ở Cài đặt có hiệu lực ngay (storage.onChanged), không cần tải lại trang.

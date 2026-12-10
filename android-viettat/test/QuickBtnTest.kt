@@ -35,5 +35,12 @@ fun main() {
     ok(QuickBtn.currentText(null, false) == "", "ô null → trống")
     ok(QuickBtn.currentText("", false) == "", "ô trống → trống")
 
+    // 4) bảng lướt không bị đóng bởi sự kiện chữ của ô chat (nguyên nhân gốc "bấm nút nổi không ra gì")
+    ok(QuickBtn.ignoreTextEvents(searching = false, browsing = true, popupOpen = true), "bảng lướt đang mở → bỏ qua sự kiện gõ (không tự đóng)")
+    ok(QuickBtn.ignoreTextEvents(searching = true, browsing = false, popupOpen = true), "đang gõ ô tìm → bỏ qua sự kiện")
+    ok(!QuickBtn.ignoreTextEvents(searching = false, browsing = false, popupOpen = true), "bảng gõ-viết-tắt thường → vẫn xử lý sự kiện (tự đóng khi hết khớp)")
+    ok(!QuickBtn.ignoreTextEvents(searching = false, browsing = true, popupOpen = false), "bảng đã đóng (cờ cũ còn sót) → không chặn sự kiện")
+    ok(!QuickBtn.ignoreTextEvents(searching = true, browsing = true, popupOpen = false), "không có bảng → không chặn")
+
     println(if (bad == 0) "TAT CA QUA" else "$bad LOI"); if (bad > 0) System.exit(1)
 }

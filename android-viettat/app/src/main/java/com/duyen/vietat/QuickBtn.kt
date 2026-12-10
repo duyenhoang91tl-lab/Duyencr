@@ -22,4 +22,11 @@ object QuickBtn {
 
     /** Chữ hiện có trong ô chat để NỐI mẫu vào cuối: ô đang hiện chữ gợi ý (hint, vd "Nhập tin nhắn") coi như TRỐNG — nếu không sẽ chèn lẫn cả chữ gợi ý. */
     fun currentText(text: CharSequence?, showingHint: Boolean): String = if (showingHint) "" else text?.toString().orEmpty()
+
+    /**
+     * Có bỏ qua sự kiện gõ/chọn chữ của app chat khi bảng đang mở không. NGUYÊN NHÂN GỐC "bấm nút nổi không ra gì" (Duyên 10/12/2026):
+     * bảng LƯỚT mở khi ô chat còn TRỐNG (hoặc app gửi sự kiện chọn/con trỏ ngay sau khi bấm) → nhánh xử lý gõ-viết-tắt thấy "ô trống/không khớp mục nào"
+     * và gọi hide() → bảng vừa hiện đã bị đóng ngay trong chớp mắt. Bảng lướt (và bảng đang gõ ô tìm) chỉ được đóng bằng nút ✕/chọn mẫu, không theo chữ trong ô chat.
+     */
+    fun ignoreTextEvents(searching: Boolean, browsing: Boolean, popupOpen: Boolean): Boolean = popupOpen && (searching || browsing)
 }

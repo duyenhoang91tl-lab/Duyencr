@@ -32,9 +32,11 @@ class ExpanderService : AccessibilityService() {
     private var lastText = ""
     /** Đang mở rộng bảng + gõ ô tìm (cửa sổ nhận bàn phím): bỏ qua MỌI sự kiện Trợ năng — chữ gõ ở ô tìm của chính app cũng sinh sự kiện và sẽ làm bảng tự đóng. */
     private var searching = false
+    /** Bảng đang ở chế độ LƯỚT (mở từ nút nổi): không đóng theo sự kiện gõ chữ của ô chat — xem QuickBtn.ignoreTextEvents. */
+    private var browsing = false
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
-        if (searching && popup != null) return
+        if (QuickBtn.ignoreTextEvents(searching, browsing, popup != null)) return
         if (e.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { onFocusEvent(e); return }
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
@@ -153,7 +155,8 @@ class ExpanderService : AccessibilityService() {
         val text = QuickBtn.currentText(n.text, n.isShowingHintText)
         val name = findName()
         hideBtn()
-        try { show(n, text, "", emptyList(), name, browse = true) }
+        Diag.note(pkg, text, "đã bấm nút nổi → mở bảng lướt (máy có ${Store.snippets.size} mục viết tắt)")
+        try { show(n, text, "", emptyList(), name, browse = true); browsing = true }
         catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
     }
 
@@ -578,7 +581,7 @@ class ExpanderService : AccessibilityService() {
         if (caption != null) say("Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn")
     }
 
-    private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
+    private fun hide() { searching = false; browsing = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
     override fun onInterrupt() { hide(); hideBtn() }
     override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }
