@@ -35,6 +35,9 @@ Khi gõ viết tắt và bảng chọn hiện lên, đầu bảng có **chip l�
 ## 🔘 Nút nổi Viết Tắt — lướt mẫu không cần gõ viết tắt (từ bản 1.35)
 Khi đã bật Trợ năng, ở ô chat của Zalo/Messenger/Pancake… sẽ hiện **một nút tròn icon Viết Tắt** ngay trên góc phải ô gõ. **Bấm nút** là mở bảng mẫu ngay (40 mẫu đầu của toàn kho + "Xem thêm"; dùng chip Mã · Sale · Thư mục hoặc 🔍 để lọc). Chọn mẫu rồi bấm Chèn → mẫu được **nối vào cuối** ô chat (không có chữ viết tắt để thay). **Nhấn giữ nút** = tắt; bật lại ở app › ⋮ › "🔘 Bật nút nổi Viết Tắt". Nút không hiện ở ô mật khẩu và trong chính app Viết Tắt. Gõ viết tắt như cũ vẫn bung bảng bình thường.
 
+## 🧭 Hướng dẫn cho người mới (từ bản 1.36)
+Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đầu trong 3 bước" kèm 2 nút: **Mở Trợ năng** và **Mở thông tin app**. Máy Android 13+ cài APK ngoài CH Play sẽ bị khoá công tắc ("Cài đặt bị hạn chế"): vào Thông tin app › ⋮ › "Cho phép cài đặt bị hạn chế" rồi quay lại bật Viết Tắt. Gõ viết tắt xong **không bấm cách**. Máy Xiaomi/Oppo/Samsung: Cài đặt › Pin › Viết Tắt › "Không hạn chế" để app không bị tắt ngầm.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
