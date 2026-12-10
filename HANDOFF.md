@@ -1,8 +1,8 @@
-## 2026-12-10 (phiên Claude — ANDROID: TÊN SALE THEO CRM + MÃ BH) — BƯỚC 7, đang đưa lên main sau khi CI nhánh wip biên dịch xanh
+## 2026-12-10 (phiên Claude — ANDROID: TÊN SALE THEO CRM + MÃ BH) — BƯỚC 7, XONG: CI nhánh wip biên dịch XANH (sha d820dad5) → đã merge vào main
 - Bối cảnh: app Android đã có chip Mã·Sale·Thư mục + ô tìm (SnipFilter.kt, phiên khác) nhưng tên sale cố định, thiếu mã BH (Bảo hành) so với bảng của Duyên.
 - ✅ Code: `SnipFilter.kt` — LEGEND thêm BH (9 mã), `sanitizeSales()` (cùng luật với GAS `vietTatSaleMap_`: khoá 1-2 chữ số, "01"="1" khoá chuẩn thắng, tên ≤40, ≤30 sale, rác → mặc định), `parseAbbr` chuẩn hoá số sale; `Sync.kt` — `Crm.pull` lưu `saleMap` từ action `vietTat` vào prefs "crm", `Crm.saleMap(c)` đọc ra; `Picker.kt` — chip Sale dùng `Crm.saleMap(ctx)`; versionCode 40 / 1.39; README-vi.md.
 - Test JVM `test/SnipFilterTest.kt` +10 ca → TẤT CẢ QUA; phá thử 5 kiểu (khoá 01 đè 1, tên 40, tối đa 30, bỏ BH, không chuẩn hoá số) đều bị bắt. (run-store-test cần android.jar — không chạy được ở sandbox, lỗi có sẵn từ trước.)
-- ⚠️ Phần Sync.kt/Picker.kt CHƯA biên dịch cục bộ (không có Android SDK) → đẩy nhánh `wip/viettat-salemap` cho workflow Check Android VietTat; xanh mới merge vào main (kết quả ghi bên dưới).
+- ⚠️ Phần Sync.kt/Picker.kt CHƯA biên dịch cục bộ (không có Android SDK) → đẩy nhánh `wip/viettat-salemap` cho workflow Check Android VietTat; đã xanh nên đã merge vào main; workflow Build Android VietTat trên main sẽ ra APK 1.39.
 - Duyên: cài APK 1.39 (workflow Build Android VietTat sau khi lên main) → ⋮ › Cập nhật từ CRM → mở bảng chọn xem chip Sale + chip BH.
 
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: THÔNG BÁO LỖI MẠNG CỦA ĐỒNG BỘ CRM DỄ HIỂU) — ĐANG LÀM, từng bước 1 file, push main
