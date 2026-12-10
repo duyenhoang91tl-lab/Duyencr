@@ -1,8 +1,15 @@
+## 2026-12-10 (phiên Claude — TỔNG KẾT TRẠNG THÁI CI / NGÂN SÁCH TRANG) — XONG, push main
+- ĐÃ XONG: (1) 9/12 nâng scriptTags 146→147 (b4c007a1 trước đó d9a26119); (2) Duyên chốt: bước `test-budget` trong `.github/workflows/deploy-web.yml` CHỈ CẢNH BÁO (`|| echo "::warning::"`), không chặn deploy. Cổng chặn cứng = `node tools/measure-load.js --check` (bản nén thật) — đo 10/12 vẫn ĐẠT.
+- ĐO 10/12 trên main: jsBytes 4.100.040/4.100.000 (vượt 40 byte → chỉ còn cảnh báo vàng, KHÔNG làm đỏ deploy), jsGzip/css/thẻ script trong trần. Vì vậy CI hiện xanh dù test-budget chạy tay báo FAIL.
+- ĐANG LÀM: không có. CHƯA XÁC NHẬN được run Actions thật từ phiên Claude (API GitHub bị chặn: tài khoản GitHub chưa liên kết ở claude.ai) → Duyên xem tab Actions: run mới nhất của deploy-web phải xanh.
+- ➡️ VIỆC KẾ TIẾP: (a) tách file ít dùng (Đối soát kế toán js/102-104, Đơn mẫu js/99-j, Viết tắt js/57...) ra nạp khi mở tab — CẦN số đo trình duyệt thật vì các file dùng chung biến toàn cục; mỗi bước 1 file, test + push + ghi HANDOFF; (b) khi làm xong thì hạ trần test-budget về sát số đo mới; (c) Duyên nên revoke token GitHub đã dán nhiều lần trong chat và tạo token mới.
+
 ## 2026-12-09 (phiên Claude — MÃ SALE 1-6: BACKEND GAS) — BƯỚC 3 XONG, push main
 - ✅ gas_v13.js (+ gas/*.gs đã split-gas, --check khớp 100%): hàm `vietTatSaleMap_()` đọc Settings key `vtSaleMap` (JSON {"1":"Ngà",...}); chưa gán / hỏng / rỗng → mặc định 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc. Lọc rác: khoá chỉ 1-2 chữ số ("01"="1", khoá chuẩn thắng), tên ≤40 ký tự, tối đa 30 sale. Action `vietTat` (GET) nay trả thêm `saleMap` → app Viết Tắt (viettat.html) đã đọc + lưu `vt_sale`; extension sẽ đọc ở bước 4. Ghi key `vtSaleMap` qua `setSetting` CHỈ ADMIN đã đăng nhập (đã thêm vào danh sách key đi qua `_bizRulesWriteDenied_` ở doPost).
 - Test mới `tools/test-viettat-salemap-gas.js` (15 ca; phá thử 3 kiểu đều bị bắt). test-viettat-gas vẫn xanh.
 - Deploy: push main tự chạy deploy-gas — Claude kiểm tra run xanh (ghi kết quả ngay dưới nếu có).
 - ➡️ BƯỚC 4: extension Pancake — pancake-background.js/pancake-viettat.js nạp `saleMap` từ action `vietTat` vào storage.local `vtSaleMap` (bộ lọc đã đọc key này). ➡️ BƯỚC 5: CRM (js/57-viettat.js hoặc nơi quản lý Viết tắt) ô "Gán mã sale 1-6" cho admin → gọi setSetting key `vtSaleMap` kèm token admin.
+
 
 ## 2026-12-10 (phiên Claude — BÁO CÁO B MỤC 2: PHÒNG KD CHỈ TÍNH NHÂN VIÊN TEAM KD 1 + KD 2, DOANH THU GỒM CẢ ĐƠN NG) — XONG, push main
 - DUYÊN YÊU CẦU: (1) doanh thu Báo cáo A/B vẫn phải tính sản phẩm kênh nguồn = đơn có mã bắt đầu NG; (2) "báo cáo phòng kinh doanh Duyên Tâm (KD1 KD2) chỉ tính trong các bạn nhân viên thuộc 2 team này".
@@ -74,9 +81,12 @@
   · NGUYÊN NHÂN GỐC lỗi bắt được khi viết test: khối `baseId` đặt SAU phần xử lý ảnh nên `baseId` còn undefined (var hoisting) → `TypeError`; đã dời lên trước phần ảnh.
   · Test mới `tools/test-viettat-override-gas.js` (31 ca: ẩn/hiện đúng người, không nhân đôi, quyền, tpl_, đề xuất thư mục, duyệt/từ chối, xoá bản riêng; phá thử: bỏ ẩn mục gốc → 3 ca LỖI; bỏ xoá bản riêng sau duyệt → 2 ca LỖI). `test-viettat-audio-gas.js` sửa kỳ vọng dòng mới 10→11 cột (do thêm baseId). propose/gas/banned/media-opt/usage/tpl vẫn xanh.
   · ⚠️ KHÔNG có UI duyệt đề xuất Viết tắt ở CRM web (chỉ có thông báo chuông kind `vtpropose`) — Bước 4 sẽ thêm màn duyệt ngay trong Pancake AI (cạnh duyệt mẫu tin).
-- [ ] Bước 3 (extension): hộp sửa thêm ô "Thư mục / chủ đề" (gợi ý thư mục có sẵn, gõ đường dẫn mới = tạo thư mục mới) + 2 nút "Lưu cho riêng tôi" / "Gửi admin duyệt cho cả team" (admin đã đăng nhập: "Áp dụng cho cả team").
+- ✅ Bước 3 (extension-pancake; manifest 2026.12.09.7; KHÔNG cần deploy GAS thêm): hộp sửa ✏️ ở bảng `\` thêm ô **Thư mục / chủ đề** (điền sẵn, gợi ý thư mục có sẵn gồm cả cấp cha; gõ tên mới = tạo thư mục mới; chuẩn hoá như server: tách / \ >, tối đa 3 cấp; trống = thư mục gốc). Chỉ đổi thư mục cũng tính là có thay đổi.
+  · Mục RIÊNG: nút Lưu (sửa tại chỗ, kể cả đổi thư mục). Mục CHUNG / mẫu tin CRM: nút chính **"Lưu cho riêng tôi"** (as=me → bản riêng ghi đè qua baseId, chỉ mình thấy) + **"Lưu riêng + gửi admin duyệt"** (as=both: bản riêng rồi đề xuất kèm nhom; đề xuất lỗi thì bản riêng VẪN giữ + báo lý do). Admin đã đăng nhập extension: nút thứ hai thành **"Áp dụng cho cả team"** (as=team: đề xuất + duyệt ngay).
+  · Bản riêng ghi đè hiện dấu ★ ở cột Ký tự tắt + nút **"↩ Dùng lại bản chung"** (message mới VIETTAT_DELETE → deleteVietTat, chỉ nhận id vt_).
+  · Test: tools/test-viettat-ext-edit.js mở rộng (57 ca ok). Phá thử 5 kiểu (bỏ baseId / as=me vẫn đề xuất / as=both tự duyệt / bỏ giới hạn 3 cấp / đổi thư mục không tính thay đổi) → đều bị bắt. filter/table/ext/ext-fresh/override-gas/propose vẫn xanh.
 - [ ] Bước 4: màn ADMIN DUYỆT đề xuất Viết tắt (so sánh chữ + thư mục hiện tại ↔ đề xuất, Duyệt/Từ chối) trong Pancake AI. Bước 5: đổi tên cả thư mục (chip Thư mục ✏️) + README.
-- VIỆC TIẾP: Duyên reload extension Pancake → gõ `\` → tick chip Sale: vẫn thấy mẫu chung (không số), không thấy mẫu số của sale khác.
+- VIỆC TIẾP (Duyên): reload extension Pancake (GAS tự deploy) → gõ `\` → ✏️ một mẫu chung → đổi thư mục → "Lưu cho riêng tôi": chỉ bạn thấy ở thư mục mới, người khác vẫn thấy bản gốc. Tick chip Sale vẫn thấy mẫu chung.
 
 ## 2026-12-09 (phiên Claude — PANCAKE AI: HỘP SỬA MẪU Ở BẢNG \ KHÔNG THẤY NÚT LƯU) — XONG (chỉ extension-pancake; KHÔNG cần deploy GAS)
 - DUYÊN BÁO: "pancake ai có nút sửa nhưng không có nút lưu" → xác nhận là nút ✏️ ở mỗi dòng bảng `\`.
