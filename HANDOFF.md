@@ -385,7 +385,8 @@
 ## 2026-12-10 (phiên Claude — TÌM ẢNH SẢN PHẨM: Ô TÍCH + NÚT CHÈN ẢNH) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
 - DUYÊN: mục 🖼 Tìm ảnh sản phẩm — tìm xong muốn có nốt tích chọn ảnh rồi bấm Chèn. Trước đây chỉ HIỂN THỊ tối đa 6 ảnh (không chọn/chèn được); khối 📚 Thư viện sản phẩm chỉ có "📷 Copy ảnh" từng ảnh.
 - ✅ Bước 1 (Pancake AI, extension-pancake/pancake-content.js + .css): mỗi ảnh kết quả có ô "Chọn ảnh này"; thanh dưới có "☑ Chọn tất cả / ☐ Bỏ chọn tất cả" và "📤 Chèn ảnh đã chọn (n)" → tải byte ảnh (GET_DRIVE_IMAGE, có cache) → dán vào ô chat bằng ClipboardEvent (cùng cách ảnh combo/viết tắt); lỗi thì báo lý do ở dòng trạng thái; mặc định KHÔNG tích sẵn (CS tự chọn, tránh gửi nhầm). Tích được giữ khi đổi bộ lọc. Test `tools/test-pancake-img-pick.js` (đã mutation cache); test-pancake-chips/price-compact/ai-thuvien + check-health xanh. Duyên: reload extension + F5 Pancake.
-- ⏭ Bước 2: khối 📚 Thư viện sản phẩm (ai-thuvien.js — HAI BẢN GIỐNG HỆT pancake/zalo, tools/test-ai-thuvien.js kiểm): ô tích + "Chèn ảnh đã chọn" (api.insert do mỗi extension truyền). Bước 3: Zalo AI (extension-zalo/zalo-content.js ~2206) làm y hệt bước 1 (quy tắc song song).
+- ✅ Bước 2 (ai-thuvien.js, 2 bản giống hệt): khối 📚 Thư viện sản phẩm có ô tích từng ảnh + "Chọn tất cả/Bỏ chọn" + "📤 Chèn ảnh đã chọn (n)" — CHỈ hiện khi extension truyền `api.insert(files)` (Pancake đã truyền = `_pkPasteFiles_` dán vào ô chat; Zalo chưa truyền nên chưa hiện). Test `tools/test-ai-thuvien-pick.js` (jsdom, đã mutation) + test-ai-thuvien cũ xanh. CSS .aiplib-tick/.aiplib-bar thêm cả 2 extension.
+- ⏭ Bước 3: Zalo AI (extension-zalo/zalo-content.js ~2206 mục "Tìm ảnh sản phẩm" + _zaiPlibApi_ ~2388) làm y hệt bước 1 + truyền api.insert (dán vào ô chat Zalo web) — quy tắc song song; cần xem cách Zalo AI dán ảnh/viết tắt vào ô chat.
 
 
 ## 2026-12-09 (phiên Claude — DUYỆT MẪU HÀNG LOẠT + VIẾT TẮT AI CŨNG DÙNG) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)

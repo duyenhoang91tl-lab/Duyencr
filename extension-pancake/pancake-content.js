@@ -3694,6 +3694,7 @@
   const _pkPlibApi_ = {
     product: (q) => _pkPlibCall_('GET_PLIB_PRODUCT', { q }),
     image: (id, w) => _pkPlibCall_('GET_PLIB_IMAGE', { id, w }),
+    insert: (files) => _pkPasteFiles_(files),   // chèn ảnh đã tích vào ô chat (ai-thuvien.js)
   };
   function syncImgLib_() {
     AiPlib.show(panelEl.querySelector('#pk-img-lib'), AiPlib.pairs(_imgFlatItems || [], _imgBld.ten), _pkPlibApi_);
@@ -3823,6 +3824,16 @@
     for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
     mime = mime || 'image/jpeg';
     return new File([u], name + '.' + (({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'jpg'), { type: mime });
+  }
+  function _pkPasteFiles_(files) {
+    const box = _slashGetChatBox_();
+    if (!box || !files || !files.length) return false;
+    try {
+      const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      return true;
+    } catch (e) { return false; }
   }
   function _imgTickCount_() { return _imgShown.filter((l) => l && _imgSel.has(l)).length; }
   function _imgUpdateBar_() {
