@@ -35,5 +35,19 @@ fun main() {
     ok(QuickBtn.currentText(null, false) == "", "ô null → trống")
     ok(QuickBtn.currentText("", false) == "", "ô trống → trống")
 
+    // 4) nút nổi KÉO ĐƯỢC (10/12/2026): vị trí mặc định, kẹp khi kéo, phân biệt kéo/bấm
+    var q = QuickBtn.defaultPos(1080, 2400, 144, 24)
+    ok(q.first == 1080 - 144 - 24 && q.second == 1080, "vị trí mặc định: sát mép phải, 45% chiều cao: $q")
+    q = QuickBtn.clampPos(-500, -500, 1080, 2400, 144, 24, 240)
+    ok(q.first == 24 && q.second == 240, "kéo ra ngoài góc trên-trái → kẹp về lề/minTop: $q")
+    q = QuickBtn.clampPos(5000, 5000, 1080, 2400, 144, 24, 240)
+    ok(q.first == 1080 - 144 - 24 && q.second == 2400 - 144 - 24, "kéo ra ngoài góc dưới-phải → kẹp trong màn hình: $q")
+    q = QuickBtn.clampPos(300, 900, 1080, 2400, 144, 24, 240)
+    ok(q.first == 300 && q.second == 900, "vị trí hợp lệ giữ nguyên: $q")
+    q = QuickBtn.clampPos(300, 900, 100, 100, 144, 24, 240)
+    ok(q.first == 24 && q.second == 240, "màn quá nhỏ không đảo ngược: $q")
+    ok(!QuickBtn.isDrag(3, 4, 8), "xê dịch nhỏ (≤ slop) = BẤM, không phải kéo")
+    ok(QuickBtn.isDrag(30, 0, 8) && QuickBtn.isDrag(0, -30, 8), "xê dịch lớn = KÉO")
+
     println(if (bad == 0) "TAT CA QUA" else "$bad LOI"); if (bad > 0) System.exit(1)
 }
