@@ -129,13 +129,15 @@ fun App(crm: CrmWeb) {
         if (r.resultCode == android.app.Activity.RESULT_OK && d != null) ScreenTranslateService.start(ctx, r.resultCode, d)
         else Toast.makeText(ctx, "Chưa cho phép chụp màn hình", Toast.LENGTH_SHORT).show()
     }
-    val startTranslate = {
+    var trGuide by remember { mutableStateOf(false) }   // hộp hướng dẫn lần đầu Dịch màn hình
+    val startTranslate0 = {
         if (!Settings.canDrawOverlays(ctx)) {
             Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Viết Tắt rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
         } else if (ScreenTranslateService.running) ScreenTranslateService.stop(ctx)
         else projLauncher.launch((ctx.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent())
     }
+    val startTranslate = { if (!ScreenTranslateService.running && !TranslateGuidePrefs.seen(ctx)) trGuide = true else startTranslate0() }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val t = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
@@ -229,6 +231,9 @@ fun App(crm: CrmWeb) {
             }
         }
     }
+    if (trGuide) TranslateGuideDialog(
+        onContinue = { TranslateGuidePrefs.markSeen(ctx); trGuide = false; startTranslate0() },
+        onCancel = { trGuide = false })
     if (diag) DiagDialog { diag = false }
     editing?.let { SnippetDialog(it) { editing = null; doSync() } }
     if (pickFolder) FolderTreeDialog("Chọn thư mục", Store.folders, selKey, true,

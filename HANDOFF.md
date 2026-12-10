@@ -1,6 +1,6 @@
 ## 2026-12-10 (phiên Claude — DỄ DÙNG TIẾP: HƯỚNG DẪN LẦN ĐẦU CHO "🌐 DỊCH MÀN HÌNH") — ĐANG LÀM, từng bước 1 file, push main
 - ✅ Bước 1: TranslateGuide.kt (TranslateGuidePrefs.seen/markSeen + TranslateGuideDialog giải thích 3 việc: quyền hiện trên app khác, chọn "Toàn bộ màn hình", dùng nút nổi Dịch/Xoá/Tắt). Chưa gắn.
-- ⏭ Bước 2: MainActivity — bấm "🌐 Dịch màn hình" lần đầu (chưa seen, chưa chạy) → hiện hộp; "Đã hiểu" → markSeen + chạy luồng cũ. Bước 3: versionCode 38 / 1.37 + README. CHƯA biên dịch.
+- ✅ Bước 2: MainActivity — startTranslate0 = luồng cũ; startTranslate mới: lần đầu (chưa seen, dịch chưa chạy) → hiện TranslateGuideDialog, "Đã hiểu" → markSeen + startTranslate0; "Để sau" không đánh dấu. ⏭ Bước 3: versionCode 38 / 1.37 + README. CHƯA biên dịch.
 
 ## 2026-12-10 (phiên Claude — RÀ SOÁT "APP VIẾT TẮT ĐÃ DỄ DÙNG CHO MỌI NGƯỜI CHƯA?") — ĐANG LÀM, từng bước 1 file, push main mỗi bước
 - KẾT LUẬN RÀ SOÁT (đọc code, chưa thử máy thật): CHƯA. Tính năng đủ nhưng người mới gặp rào cản: (1) chỉ có dòng "Bật trong Cài đặt › Trợ năng" + nút nhảy vào cài đặt hệ thống, không chỉ tìm đúng mục; (2) APK ngoài CH Play bị Android 13+ khoá công tắc Trợ năng ("Cài đặt bị hạn chế") — app không hề hướng dẫn gỡ khoá; (3) bẫy "gõ viết tắt xong KHÔNG bấm cách" chỉ nằm trong hộp Kiểm tra; (4) máy Xiaomi/Oppo/Samsung tắt app ngầm; (5) nút nổi mới thêm chưa có chỗ nào giới thiệu.
