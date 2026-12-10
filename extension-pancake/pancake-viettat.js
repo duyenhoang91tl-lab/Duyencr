@@ -246,7 +246,7 @@
     const ids = Object.keys(saleMap).sort((a, b) => (+a - +b) || a.localeCompare(b));
     const folders = [...new Set(snippets.map((s) => topFolder(s.nhom)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
     return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id] + ' + mẫu chung cả team')).join('') + '</div>' +
-      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '</div>' : '') +
+      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '<span class="lg rn" data-f="rename" data-v="" style="display:none" title="Đổi tên thư mục đang chọn — chỉ áp dụng cho BẢN RIÊNG của bạn">✏️ Đổi tên</span></div>' : '') +
       '<div class="qw"><input class="qs" type="search" placeholder="🔍 Tìm trong nội dung mẫu (vd: kim túi)" value="' + esc(qflt.q) + '" autocomplete="off" spellcheck="false"><span class="qn"></span><a data-f="clear" data-v="">✕ Bỏ lọc</a></div>';
   }
   function listHtml(st) {
@@ -255,13 +255,14 @@
   }
   function applyFilter(st) {
     st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX); st.idx = 0;
-    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
+    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else if (f === 'rename') e.style.display = qflt.folder ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
     const n = qbox.querySelector('.qn'); if (n) n.textContent = fltActive() ? st.all.length + ' mẫu' : '';
     const l = qbox.querySelector('.ql'); if (l) { l.innerHTML = listHtml(st); l.scrollTop = 0; }
     wireThumbs(); setRow(0, false);
   }
   function setFlt(f, v) {
     const st = state; if (!st || !st.table) return;
+    if (f === 'rename') return renameFolder(qflt.folder);
     if (f === 'clear') { qflt = { code: '', sale: '', folder: '', q: '' }; const i = qbox.querySelector('.qs'); if (i) i.value = ''; }
     else qflt[f] = qflt[f] === v ? '' : v;
     qfltQ = st.q; applyFilter(st);
@@ -449,6 +450,34 @@
     };
     try { chrome.runtime.sendMessage({ type: 'VIETTAT_DELETE', payload: { id: s.id } }, (r) => fin(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r)); }
     catch (_) { fin({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
+  }
+
+  // ---------- ĐỔI TÊN CẢ THƯ MỤC (bản riêng) ----------
+  // Mọi mẫu trong thư mục (và thư mục con) đổi tiền tố đường dẫn: mẫu RIÊNG sửa tại chỗ; mẫu CHUNG / mẫu tin CRM → tạo BẢN RIÊNG ghi đè (as=me) — team không bị đổi.
+  // Tuần tự (không dội GAS), tối đa RENAME_MAX mẫu/lần.
+  const RENAME_MAX = 60;
+  let renaming = false;
+  async function renameFolder(oldPath) {
+    if (renaming || !oldPath) return;
+    const inF = (s) => { const n = String(s.nhom || ''); return n === oldPath || n.startsWith(oldPath + '/'); };
+    const list = snippets.filter(inF);
+    if (!list.length) return;
+    if (list.length > RENAME_MAX) { toast('Thư mục có ' + list.length + ' mẫu — quá nhiều để đổi 1 lần (tối đa ' + RENAME_MAX + '). Hãy đổi theo thư mục con.'); return; }
+    const raw = prompt('Đổi tên thư mục "' + oldPath + '" (' + list.length + ' mẫu) thành:\n(chỉ đổi cho BẢN RIÊNG của bạn; mẫu chung của team giữ nguyên với người khác)', oldPath);
+    if (raw == null) return;
+    const np = normNhom(raw);
+    if (np === oldPath) return;
+    if (!np) { toast('Tên thư mục mới không được để trống'); return; }
+    renaming = true; let ok = 0, last = '';
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i], nh = np + String(x.nhom).slice(oldPath.length), nhom = normNhom(nh);
+      toast('Đang đổi tên thư mục… ' + (i + 1) + '/' + list.length);
+      const personal = !isTeam(x);
+      const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: x.id, abbr: x.abbr, keyword: x.keyword || '', nhom, scope: x.scope || 'me', fromTpl: !!x.fromTpl, updatedAt: x.updatedAt || '', as: 'me', options: x.options || [], images: Array.isArray(x.images) ? x.images : [], audios: Array.isArray(x.audios) ? x.audios : [] } }, (v) => res(chrome.runtime.lastError ? { ok: false, error: 'mất kết nối extension' } : v)); } catch (_) { res({ ok: false, error: 'mất kết nối extension' }); } });
+      if (r && r.ok) ok++; else { last = (r && r.error) || 'lỗi'; if (!personal && /Từ cấm|từ cấm/.test(last)) continue; }
+    }
+    renaming = false; qflt.folder = ''; await refresh(true);
+    toast(ok === list.length ? '✅ Đã đổi tên thư mục thành "' + np + '" (' + ok + ' mẫu, bản riêng của bạn)' : '⚠ Đổi được ' + ok + '/' + list.length + ' mẫu' + (last ? ' — lỗi: ' + last : ''));
   }
 
   function chooseRow(i) {
