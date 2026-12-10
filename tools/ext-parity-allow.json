@@ -19,6 +19,13 @@
     }
   },
   "onlyPancake": {
+    "saveVietTat": {"status": "gap", "note": "Luu/sua 1 mau viet tat tu bang \\ trong o chat (VIETTAT_SAVE). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "deleteVietTat": {"status": "gap", "note": "Xoa 1 mau viet tat tu bang \\ (VIETTAT_DELETE). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "vietTatPropose": {"status": "gap", "note": "De xuat mau chung moi/sua mau chung (sale thuong). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "vietTatProposals": {"status": "gap", "note": "Danh sach mau chung cho duyet (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "vietTatDecide": {"status": "gap", "note": "Duyet/tu choi de xuat mau chung (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "templateFile": {"status": "gap", "note": "Tai file mau tin (anh/ghi am) de dinh kem khi chen mau. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
+    "uploadTemplateImage": {"status": "gap", "note": "Tai anh len cho mau tin tu extension. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI CHUA co service worker (Duyen chot 10/12: CO lam, theo tung buoc) — hien Zalo chi chan va chi dan lam o CRM"},
     "tplPending": {"status": "gap", "note": "Danh sach mau cho duyet cho extension Pancake AI (xem webLogin)"},
     "approveMessageTemplate": {"status": "gap", "note": "Duyet/tu choi mau tin tu extension Pancake AI (xem webLogin)"},
     "scanBanned": {"status": "gap", "note": "Nut \"Quet tu cam\" truoc khi gui (2026-10-21, Duyen yeu cau rieng cho Pancake AI); Zalo AI chua co — cho Duyen chot co lam khong (docs/crm-kb/04-extension-pancake.md)"},
