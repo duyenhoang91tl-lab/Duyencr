@@ -382,7 +382,7 @@ function doPostCore_(e) {
     if (action === 'aiKeySave')           return aiKeySave_(data);
     if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
     if (action === 'aiKeyTest')           return aiKeyTest_(data);
-    if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
+    if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
     // ── BROADCAST: danh dau 1 SDT da gui/loi/bo qua trong 1 chien dich ──

@@ -74,6 +74,16 @@ ok(/Chua co key/.test(t.error || ''), 'chua co key nao de thu -> bao ro');
 let d = e.post('aiKeyDelete_', { token: 'TOK-LAN', provider: 'groq' });
 ok(d.ok && !e.props['apiUser_lan.sale_groq'] && !e.post('aiKeyList_', { token: 'TOK-LAN' }).providers.find(p => p.id === 'groq').personal, 'xoa key ca nhan -> list bao khong con');
 ok(e.run("_aiProviders_({ username: 'lan.sale' }).filter(function(p){return p.id==='groq'})[0].key") === 'TEAMGROQ-1234567890', 'sau khi xoa -> quay lai dung key chung');
+// 4b) priceQa_ truyen token xuong callAI_ (Pancake AI "Hoi AI ve gia" dung key ca nhan)
+e = makeEnv(TEAM);
+let capTok = 'chua-goi';
+e.ctx.priceAsk_ = () => ({ ok: true, found: true, text: 'x', unit: '' }); e.ctx._tkAiAnswer_ = () => ''; e.ctx._tkAiStripIntent_ = q => q;
+e.ctx.callAI_ = d => { capTok = d.token; return e.ctx.jsonOut_({ ok: true, text: 'tra loi' }); };
+e.run("priceQa_('gia nhan bac', 'TOK-LAN')");
+ok(capTok === 'TOK-LAN', 'priceQa_(q, token) truyen token xuong callAI_');
+capTok = 'chua-goi'; e.run("priceQa_('gia nhan bac')");
+ok(capTok === '', 'priceQa_ khong token -> token rong (key chung nhu cu)');
+ok(/priceQa_\(data\.q \|\| data\.prompt, data\.token\)/.test(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8')), 'doPost action priceQa truyen data.token');
 // 5) dispatch co du 4 action
 const src = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
 ['aiKeyList', 'aiKeySave', 'aiKeyDelete', 'aiKeyTest'].forEach(a => ok(new RegExp("action === '" + a + "'\\)\\s+return " + a + "_\\(data\\)").test(src), 'doPost co action ' + a));
