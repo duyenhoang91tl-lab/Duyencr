@@ -8,6 +8,7 @@ const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNa
 const calls={pie:0,bar:0};
 const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',
   _srChartSvg:(rows,nk,vk,type)=>{calls.pie++;return '[PIE '+rows.map(r=>r.name).join('|')+']'},
+  _srTeamLegendHtml_:()=>'[LEGEND]',
   _srCloseRateBarHtml_:(rows)=>{calls.bar++;return '[BAR '+rows.map(r=>r.name+':'+r.closeRate).join('|')+']'},
   _srOrderShares_:o=>o.sh||[],_personAliases:n=>n==='The Thuy P'?['Thủy Phạm']:[]});
 vm.runInContext(defs+names.map(fnSrc).join('\n'),ctx);
@@ -37,7 +38,7 @@ const D2=vm.runInContext('_srTeamViewData_',ctx)([teams[2]],sale,close);
 assert.strictEqual(D2[0].team,null);assert.strictEqual(D2[0].saleRows.length,0);
 const H=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:close,saleCloseRateFrom:'01/11'},sale);
 assert(H.includes('Phòng KD 1')&&H.includes('Phòng KD 2')&&!/Team KD|Team Thủy|Team Huyền/.test(H)&&H.includes('Duyên · văn phòng (offline) · Lead Thủy Hà')&&H.includes('chị Tâm · sale online · PHÒNG KD 2 online · Lead Huyền Nguyễn')&&!/Trưởng phòng/.test(H)&&H.indexOf('Phòng KD 1')<H.indexOf('Phòng KD 2'));assert.strictEqual(calls.pie,3,'3 bieu do tron (chung + KD1 + KD2)');assert.strictEqual(calls.bar,3,'3 bieu do ty le chot');
-assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Cả phòng: <b style="font-size:15px;color:#9333ea">1%'));
+assert(!/Zed/.test(H),'khong lan nguoi ngoai team');assert(H.includes('Tỷ lệ chốt TB: <b style="font-size:15px;color:#9333ea">1%'));
 // Đúng tên team thật trong Quản lý Team CS (ảnh Duyên 2026-12-10): Team Thủy → Phòng KD 1 (Duyên), Team Huyền → Phòng KD 2 (Tâm) — KHÔNG cần đổi tên team
 { const real=[{id:1,name:'Team Thủy',leader:'Thuydinh1995',members:['Mai Ninh']},{id:2,name:'Team Huyền',leader:'huyenmaii1990',members:['Dung Nguyen']}];
   const R=vm.runInContext('_srTeamViewData_',ctx)(real,sale,close);
@@ -67,7 +68,7 @@ const lg=vm.runInContext('_srCrLegendHtml_',ctx)([0,1,1.5,2,2.5].map(f=>({from:f
 assert(lg.includes('1.5–&lt;2%')&&lg.includes('1–&lt;1.5%')&&!lg.includes('1.5–1%'));
 assert(vm.runInContext('_srCrLegendHtml_',ctx)([0,3,6].map(f=>({from:f,color:'#000'}))).includes('3–5%'));
 
-// ── Thẻ "Phòng KD chung" (Duyên chốt 2026-12-10: 3 thẻ xếp dọc chung → KD 1 → KD 2) ──
+// ── Thẻ "Phòng Kinh doanh" (Duyên chốt 2026-12-10: 3 thẻ xếp dọc chung → KD 1 → KD 2) ──
 { const CD=vm.runInContext('_srTeamCommonData_',ctx), VD=vm.runInContext('_srTeamViewData_',ctx);
   const tm=[{name:'Team Thủy',leader:'T',members:['An','Bình']},{name:'Team Huyền',leader:'H',members:['Bình','Cúc']}]; // Bình nằm ở CẢ 2 phòng
   const sl=[{name:'An',orders:2,giaTri:100},{name:'Bình',orders:1,giaTri:50},{name:'Cúc',orders:1,giaTri:70},{name:'Zed',orders:9,giaTri:999}];
@@ -76,7 +77,7 @@ assert(vm.runInContext('_srCrLegendHtml_',ctx)([0,3,6].map(f=>({from:f,color:'#0
   assert.strictEqual(JSON.stringify(C.saleRows.map(r=>r.name)),'["An","Cúc","Bình"]','gop 2 phong, Binh o 2 phong chi 1 lan, sap giam theo doanh thu, khong lan Zed');
   assert.strictEqual(C.giaTri,220);assert.strictEqual(C.orders,4,'khong co d.orders -> cong so don tung nguoi (Binh 1 lan)');assert.strictEqual(C.tb,55);
   assert.strictEqual(C.closed,6);assert.strictEqual(C.held,250);assert.strictEqual(C.rate,2.4,'ty le chung = tong don / tong tuong tac (6/250), khong phai TB cac ty le');
-  assert.strictEqual(C.def.label,'Phòng KD chung');assert(C.team,'co team khi tim thay phong');
+  assert.strictEqual(C.def.label,'Phòng Kinh doanh');assert(C.team,'co team khi tim thay phong');
   // đơn bán chung (An + Bình cùng 1 đơn) chỉ đếm 1 khi có d.orders
   const ords=[{sh:[{name:'An'},{name:'Bình'}]},{sh:[{name:'Cúc'}]},{sh:[{name:'Zed'}]},{sh:[{name:'An'}]}];
   assert.strictEqual(CD(base,{orders:ords}).orders,3,'don ban chung dem 1 lan, don cua nguoi ngoai phong khong tinh');
@@ -85,6 +86,6 @@ assert(vm.runInContext('_srCrLegendHtml_',ctx)([0,3,6].map(f=>({from:f,color:'#0
   const none=CD(VD([{name:'Khác',members:['An']}],sl,cl),{});assert.strictEqual(none.team,null);assert.strictEqual(none.saleRows.length,0);assert.strictEqual(none.rate,0);
   // thứ tự thẻ trong HTML: chung → KD 1 → KD 2
   ctx.teams=tm;const HH=vm.runInContext('_srTeamViewHtml_',ctx)({saleCloseRate:cl,saleCloseRateFrom:'01/11'},sl);
-  assert(HH.indexOf('Phòng KD chung')>=0&&HH.indexOf('Phòng KD chung')<HH.indexOf('Phòng KD 1')&&HH.indexOf('Phòng KD 1')<HH.indexOf('Phòng KD 2'),'thu tu: chung -> KD 1 -> KD 2');
-  assert(HH.includes('Cả phòng: <b style="font-size:15px;color:#6d28d9">2.4%'),'o Ca phong cua the chung 2.4%');ctx.teams=teams; }
+  assert(HH.indexOf('Phòng Kinh doanh')>=0&&HH.indexOf('Phòng Kinh doanh')<HH.indexOf('Phòng KD 1')&&HH.indexOf('Phòng KD 1')<HH.indexOf('Phòng KD 2'),'thu tu: chung -> KD 1 -> KD 2');
+  assert(HH.includes('Tỷ lệ chốt TB: <b style="font-size:15px;color:#6d28d9">2.4%'),'o Ca phong cua the chung 2.4%');ctx.teams=teams; }
 console.log('TAT CA QUA');

@@ -1857,6 +1857,7 @@
               <input type="text" id="pk-birthyear" inputmode="numeric" maxlength="4" placeholder="Năm sinh" title="Chưa có ngày sinh đầy đủ thì chỉ nhập năm sinh" value="${bdayYearOnly_(care?.birthday) || (care?.birthday && toInputDate_(care.birthday) ? toInputDate_(care.birthday).slice(0, 4) : '')}" ${(care?.birthday && !bdayYearOnly_(care.birthday)) ? 'readonly' : ''} style="width:84px" />
             </div>
             <div id="pk-menh-box" style="font-size:11px;line-height:1.5;margin-top:4px"></div>
+            <div id="pk-chiso-box" style="font-size:11px;line-height:1.5;margin-top:4px"></div>
           </div>
         </div>
 
@@ -2100,6 +2101,8 @@
     if (!inp || !yEl || !out) return;
     if (inp.value) { yEl.value = inp.value.slice(0, 4); yEl.readOnly = true; } else yEl.readOnly = false;
     out.innerHTML = menhBoxHtml(yEl.value);
+    const cs = panelEl.querySelector('#pk-chiso-box');   // 🔢 Chỉ số (thần số học): chỉ khi có đủ ngày/tháng/năm sinh
+    if (cs) cs.innerHTML = (typeof chiSoBoxHtml_ === 'function') ? chiSoBoxHtml_(inp.value) : '';
   }
   // Đọc/ghi ngày sinh hiệu lực: ngày đầy đủ ("YYYY-MM-DD") hoặc chỉ năm ("YYYY") — cùng cột birthday.
   function readBirthdayValue_() {
@@ -2966,6 +2969,14 @@
     const box = panelEl.querySelector('#pk-price-ai');
     box.style.display = '';
     if (!q) { box.innerHTML = '<div class="pk-price-loading">Gõ câu hỏi về giá trước (vd: giá nhẫn bạc trơn size 12).</div>'; try { qi.focus(); } catch (e) {} return; }
+    if (typeof chiSoCoTuKhoa_ === 'function' && chiSoCoTuKhoa_(q)) {   // 🔢 "chỉ số 15/03/1992": tính tại chỗ, không gọi AI (đứng TRƯỚC nhánh mệnh vì ngày có chứa năm)
+      ++_priceAiSeq;
+      const cr = chiSoTim_(q);
+      box.innerHTML = !cr.found ? '<div class="pk-price-ai-err">Gõ kèm ngày sinh đầy đủ, vd: chỉ số 15/03/1992.</div>'
+        : !cr.ok ? '<div class="pk-price-ai-err">Ngày sinh không hợp lệ (vd 31/02 không có, năm từ 1900). Kiểm tra lại ngày/tháng/năm.</div>'
+        : '<div class="pk-price-ai-txt" style="white-space:pre-wrap">' + escapeHtml(chiSoText_(cr)) + '</div>';
+      return;
+    }
     const menhY = menhAskYear_(q);
     if (menhY) {   // tra mệnh trực tiếp bằng công thức nạp âm, không gọi AI
       ++_priceAiSeq;

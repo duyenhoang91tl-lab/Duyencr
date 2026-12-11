@@ -1133,6 +1133,14 @@ function _posMatchOne_(list, q) {
   }
   return best ? { found: true, name: best.n, code: best.c, price: best.p, date: best.d } : { found: false };
 }
+// GET action=posProductsFlat. Tra { ok, items:[{n: ten SP tren don POS, c: ma SP, p: don gia (DONG day du), d:'yyyy-MM-dd'}] } — moi (ten+ma) 1 dong = don CO NGAY MOI NHAT (readPosLastPrices_, bo don Huy/Hoan). Moi nhat truoc, toi da 3000.
+function posProductsFlat_() {
+  try {
+    var list = readPosLastPrices_().filter(function (e) { return e && e.n && e.p > 0; });
+    list.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+    return { ok: true, total: list.length, items: list.slice(0, 3000).map(function (e) { return { n: e.n, c: e.c || '', p: e.p, d: e.d }; }) };
+  } catch (err) { return { ok: false, error: 'Khong doc duoc san pham POS: ' + (err && err.message || err) }; }
+}
 // Action GET posPrice&q=<JSON mang [{t,m,c,s}] toi da 40>. Tra { ok, results:[{found,name,code,price(dong),date}] } SONG SONG voi q.
 function posPrice_(qJson) {
   try {
@@ -2182,6 +2190,14 @@ function _adminKeyOk_(k) { return _secEq_(k, getSetting_('adminKey')); }
 function _isSensitiveSettingKey_(key) {
   var k = String(key || '').trim();
   return /^api/i.test(k) || /^geminiKey$/i.test(k) || /^gasSource/i.test(k) || k === 'adminKey' || k === 'demoToken';
+}
+// Cai dat AI CHUNG cua team (thu tu nha + model) — CHI admin da dang nhap (Duyen 2026-12-10, AI key free B4B): doi aiProviderOrder rong = bat ca nha tra phi, doi model = doi chi phi/chat luong cua ca team.
+function _isAiAdminWriteKey_(key) { var k = String(key || '').trim(); return k === 'aiProviderOrder' || /^aiModel_/i.test(k); }
+function _aiAdminWriteDenied_(token) {
+  var u = null;
+  try { u = token ? _sessUser_(token) : null; } catch (e) { u = null; }
+  if (!u || String(u.role || '') !== 'admin') return { error: 'Chi admin (da dang nhap) moi duoc doi nha AI / thu tu / model cua ca team.', code: 'FORBIDDEN', action: 'setSetting' };
+  return null;
 }
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
@@ -3398,6 +3414,7 @@ function doGetCore_(e) {
     if (action === 'goldWeightList') return jsonOut_(goldWeightList_(String((e && e.parameter && e.parameter.refresh) || '') === '1'));   // Check phan vang (CRM + Pancake AI)
     if (action === 'comboList' || action === 'comboSearch') return jsonOut_(comboList_(e && e.parameter ? e.parameter.q : ''));   // combo co san (sheet COMBO)
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
+    if (action === 'posProductsFlat') return jsonOut_(posProductsFlat_());   // danh sach SP + gia don POS gan nhat (SP nguon khong co DANH_MUC) cho o chon san pham cua Tao don (js/99-d-crm-order.js)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
     if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat
@@ -5288,7 +5305,7 @@ function xoaSdtKhongPhaiVN_(opts) {
     // DT TONG / du lieu don: CHI DEM (khong xoa)
     try {
       var bo = 0; readAllOrders_().forEach(function (o) { if (o.phone && !isValidVnPhone_(o.phone)) bo++; });
-      res.orders = { dtTongDonSdtKhongHopLe: bo, ghiChu: 'KHONG xoa don (mat doanh thu). Neu muon xoa, bao Claude de lam rieng kem sao luu.' };
+      res.orders = { dtTongDonSdtKhongHopLe: bo, ghiChu: 'KHONG xoa don (mat doanh thu). Neu muon xoa, bao quan tri de lam rieng kem sao luu.' };
     } catch (eo) { res.orders = { error: String(eo && eo.message || eo) }; }
     res.ms = new Date().getTime() - t0;
     if (!dry && !res.done) res.hint = 'Chua het (het ngan sach thoi gian) — chay lai xoaSdtLoiThat.';
@@ -6050,6 +6067,47 @@ function _srSaleRevExKenh_(matched, byCreator, wantSale, unassigned) {
   rows.sort(function (a, b) { return b.giaTri - a.giaTri; });
   return { rows: rows, excludedOrders: exOrders, excludedRevenue: exRev, keptOrders: keptOrders, keptRevenue: keptRev };
 }
+// ── 2026-12-10 (Duyên): Báo cáo A CŨNG PHẢI tính đơn KÊNH NGUỒN mã "NG…" ──
+// NGUYÊN NHÂN GỐC: A đọc Base (DT TỔNG) mà Base "đơn các kênh" KHÔNG chứa mã NG → A thiếu đơn NG (B đọc Pos nên đã có, xem tools/test-b-ng-counted.js).
+// Cách làm: lấy đơn NG từ Pos ("dữ liệu đơn", ghi chú có mã NG…) và thêm vào A thành dòng kiểu Base (kênh = Nguồn đơn Pos, sale = Thẻ Pos, giá trị = giá Pos).
+// CHỐNG ĐẾM TRÙNG: mã NG đã có trên Base (Duyên đã cập nhật báo cáo nguồn) → KHÔNG thêm. Đơn ghép "thường + NG": chỉ thêm PHẦN CÒN LẠI = giá Pos − tổng Base của các mã đã có.
+// Tắt khẩn: Settings aIncludeNG = 0. Lỗi đọc Pos → A chạy như cũ (ngPos.err). Mọi bước lọc ngày/trạng thái/sale/kênh sau đó đi qua cùng vòng lọc với dòng Base.
+function _aNgCodeKey_(c) { return _counterCodeNoYear_(_normCounterCode_(c)); }
+function _aNgExtraRows_(baseRows) {
+  var res = { rows: [], count: 0, total: 0, err: '' };
+  try {
+    var sw = getSetting_('aIncludeNG');
+    if (String(sw == null ? '' : sw).trim() === '0') { res.off = true; return res; }
+    var baseSum = {}, baseHas = {}, i, j;
+    for (i = 0; i < baseRows.length; i++) {
+      var br = baseRows[i], raw = String(br.maBoDem || '').trim();
+      if (!raw) continue;
+      var bc = _extractCounterCodes_(raw); if (!bc.length) bc = [raw];
+      var live = !_isExcludedOrderStatus_(br.trangThai);
+      for (j = 0; j < bc.length; j++) { var k = _aNgCodeKey_(bc[j]); baseHas[k] = true; if (live) baseSum[k] = (baseSum[k] || 0) + (Number(br.giaTriDon) || 0); }
+    }
+    var pos = _mergeTachDon_(readDonChiTiet_()), hid = _donHiddenChecker_();
+    for (i = 0; i < pos.length; i++) {
+      var p = pos[i], codes = _splitBhCodes_(_extractCounterCodes_(p.ghiChu)).normal;
+      var ng = codes.filter(function(c) { return /^NG\d/.test(c); });
+      if (!ng.length) continue;
+      if (_donHasExcludedStatus_(p.trangThai)) continue;
+      var missingNg = ng.filter(function(c) { return !baseHas[_aNgCodeKey_(c)]; });
+      if (!missingNg.length) continue;   // mã NG đã có trên Base → A đã tính, không thêm lần nữa
+      var posVal = Number(p.giaTriSauGiam) || 0, found = 0, seenK = {};
+      codes.forEach(function(c) { var kk = _aNgCodeKey_(c); if (baseHas[kk] && !seenK[kk]) { seenK[kk] = true; found += baseSum[kk] || 0; } });
+      var amount = posVal - found;
+      if (!(amount > 0)) continue;
+      var names = _donSaleNamesFromThe_(p.theSale);
+      if (hid && (hid.channelHidden(p.nguonDon) || (names.length && names.every(function(n) { return hid.saleHidden(n); })))) continue;
+      res.rows.push({ ngayTao: p.ngayTaoDon, nguoiTao: names[0] || '', giaoCho: '', giaiDoan: '', trangThai: p.trangThai || 'Hoàn thành', thoiGianHT: p.ngayTaoDon,
+        kenhBan: p.nguonDon || 'Nguồn', saleBan: names.join(', '), sanPham: p.sanPham, phanLoai: '', giaTriCoc: 0, giaTriDon: amount, giaTriChenh: 0,
+        id: 'POS-' + missingNg[0], maBoDem: missingNg.join(', '), soDienThoai: normPhone_(String(p.soDienThoai || '')), bhZero: false, fromPosNg: true });
+      res.count++; res.total += amount;
+    }
+  } catch (e) { res.err = String(e && e.message || e); res.rows = []; res.count = 0; res.total = 0; }
+  return res;
+}
 function buildSalesReportA_(filters) {
   filters = filters || {};
   var dateField = filters.dateField === 'thoiGianHT' ? 'thoiGianHT' : 'ngayTao';
@@ -6066,7 +6124,9 @@ function buildSalesReportA_(filters) {
   var saleFilterFoldA = _expandSaleFilterWithPancakeAliases_(saleFilterArr).map(_normTxt_);
   var wantSaleA_ = _saleWantedFn_(saleFilterFoldA);
 
-  var rows = readDTTong_(true, true);   // withPhone=true (2026-10-25): de bam o bao cao mo duoc ho so khach / xem don chi tiet
+  var rows = readDTTong_(true, true), ngPosA_ = _aNgExtraRows_(rows);   // + đơn kênh nguồn NG… từ Pos (xem _aNgExtraRows_)
+  if (ngPosA_.rows.length) rows = rows.concat(ngPosA_.rows);
+  // withPhone=true (2026-10-25): de bam o bao cao mo duoc ho so khach / xem don chi tiet
   var matched = [];
   // CHAN DOAN (2026-10-17, Duyen: "Theo Sale van 0 dong"): dem so dong con lai sau TUNG buoc loc + ten Sale that cua cac don trong ky bi loai vi Sale,
   // de khi ra 0 don biet ngay mat o buoc nao (ngay / trang thai / kenh / ten Sale) thay vi doan.
@@ -6220,6 +6280,7 @@ function buildSalesReportA_(filters) {
 
   return {
     totalOrders: matched.length,
+    ngPos: { count: ngPosA_.count, total: Math.round(ngPosA_.total), err: ngPosA_.err, off: !!ngPosA_.off },   // đơn kênh nguồn NG… lấy từ Pos đã cộng vào A (tổng trước lọc ngày/sale)
     diag: diag,
     totalCoc: totalCoc,
     totalGiaTri: totalGiaTri,
@@ -7599,6 +7660,7 @@ function buildSalesReportB_(filters) {
 
   _pf.vongLocGhep = Date.now() - _pf.t0; _pf.soDongPos = rows.length; _pf.soDonKhop = matched.length;
   var totalGiaTri = 0, totalCod = 0;
+  var quayRest = { total: 0, count: 0 };   // SO DO (Duyen 2026-12-11): phan 70% cua don Quay 30/70 KHONG thuoc sale nao -> co trong totalGiaTri nhung KHONG co trong bySale/byTeamSale (giai thich chenh the tong ↔ bang Team). Khong dung de tinh tien.
   var products = {}; // maSanPham -> { name, soLuong }
   var bySale = {};   // ten sale -> { orders, giaTri, cod } — tien CHIA DEU cho so sale/don, so don GIU NGUYEN
 
@@ -7616,6 +7678,7 @@ function buildSalesReportB_(filters) {
     var m = matched[j];
     totalGiaTri += m.giaTriSauGiam;
     totalCod += m.cod;
+    if (m.saleRatio && m.saleRatio !== 1) { quayRest.total += (Number(m.giaTriSauGiam) || 0) * (1 - m.saleRatio); quayRest.count++; }
     var drillBs = [], drillBt = {}, drillBc = [];   // dong gop cua don nay vao bang Theo Sale / Theo Team (cho cua so chi tiet — cong lai khop bang); drillBc = phan COD theo sale
     m.bs = drillBs; m.bt = drillBt; m.bc = drillBc;
 
@@ -7773,6 +7836,7 @@ function buildSalesReportB_(filters) {
     saleIdentity: _cn.aliasMap,   // ten chinh -> moi ten cung nguoi (client tra cau hinh % hoa hong/kenh/ngay bat dau theo ten bat ky)
     totalOrders: matched.length,
     totalGiaTri: totalGiaTri,
+    quayRest: { total: Math.round(quayRest.total), count: quayRest.count },   // phan Quay (70%) khong thuoc sale — chi de doi chieu
     totalCod: totalCod,
     products: productArr,
     bySale: _srKdMark_(bySaleArr, filters),
@@ -9007,6 +9071,7 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
+    if (d0.action === 'setSetting' && _isAiAdminWriteKey_(d0.key)) { var _aiDen = _aiAdminWriteDenied_(d0.token); if (_aiDen) return jsonOut_(_aiDen); }   // aiProviderOrder / aiModel_*: chi admin
     if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
@@ -14177,6 +14242,25 @@ function priceAsk_(q, out, comboOnly) {
   if (r && r.ok) r.combos = _priceAskCombos_(String(q || '').slice(0, 200));   // + combo co san khop (sheet COMBO)
   return r;
 }
+// Hoi gia SP KHONG co trong DANH_MUC (SP nguon): tim trong gia don POS gan nhat (readPosLastPrices_). Moi tu khoa (sau khi bo tu thua) phai khop NGUYEN TU trong ten ("10" khong khop "100").
+// Can >= 2 tu khoa de tranh khop bua; toi da 6 dong, SP co ngay don moi nhat len truoc. Tra chuoi van ban (gia DONG day du) hoac '' neu khong co.
+function _posAskFallback_(q) {
+  var extra = ['sao', 'bn', 'vay', 'nhe', 'nha', 'a', 'ak', 'ah', 'day', 'dau', 'het', 'on', 'oi', 'ban'];   // tu thua khi hoi mieng (ngoai _PRICE_STOPWORDS_)
+  var toks = _posTokens_(q).filter(function (w) { return _PRICE_STOPWORDS_.indexOf(w) === -1 && extra.indexOf(w) === -1; });
+  if (toks.length < 2) return '';
+  var list = readPosLastPrices_(), hits = [];
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i];
+    if (_posAllHit_(_posWordsOf_(e.n + ' ' + (e.c || '')), toks) && e.p > 0) hits.push(e);
+  }
+  if (!hits.length) return '';
+  hits.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  var lines = hits.slice(0, 6).map(function (e) {
+    var d = String(e.d || '').split('-');
+    return '- ' + e.n + ': ' + String(e.p).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ (giá đơn POS gần nhất' + (d.length === 3 ? ' ' + d[2] + '/' + d[1] + '/' + d[0] : '') + ')';
+  });
+  return 'Sản phẩm này không có trong bảng giá DANH_MUC; giá lấy từ đơn POS gần nhất:\n' + lines.join('\n');
+}
 function priceAskBase_(q, out) {
   q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!q) return { ok: false, error: 'Thieu cau hoi (q)' };
@@ -14186,6 +14270,10 @@ function priceAskBase_(q, out) {
   var info = '';
   try { info = _priceVariantsForPrompt_(q, { allowSingle: true, out: out }); } catch (e2) { return { ok: false, error: 'Loi tra gia: ' + String(e2 && e2.message || e2) }; }
   if (info) return { ok: true, found: true, text: info, unit: 'nghin dong (vd 2.310 = 2.310.000d)' };
+  // Khong co trong DANH_MUC (vd SP nguon "TRANG SUC LAC MANH VIEN MAN MAU SO 10") -> tra gia tu don POS gan nhat (sheet "du lieu don" cot I ten / cot T don gia).
+  var posHit = null;
+  try { posHit = _posAskFallback_(q); } catch (e3) { posHit = null; }
+  if (posHit) return { ok: true, found: true, text: posHit, unit: 'dong', source: 'pos' };
   // Khong khop du de bao gia chinh xac -> goi y ten san pham gan dung de nguoi dung hoi lai cu the hon
   var toks = _stripVN_(q).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2 && _PRICE_STOPWORDS_.indexOf(w) === -1; });
   var names = [], seen = {};
