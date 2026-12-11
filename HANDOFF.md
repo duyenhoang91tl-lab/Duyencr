@@ -1,3 +1,10 @@
+## 2026-12-10 (phiên Claude — DANH SÁCH KH TRÊN ĐIỆN THOẠI: ẨN GỌI/ZALO KHỎI CỘT GHIM) — XONG, push main
+- Duyên yêu cầu: cột trắng ghim bên trái chỉ giữ TÊN + SĐT, ẩn 2 nút Gọi/Zalo để vùng vuốt ngang rộng hơn.
+- NGUYÊN NHÂN GỐC: thẻ khách ≤640px (css/16, dòng `.cm-line` = CS + Gọi + Zalo) làm cột tên ghim rộng 262px ≈ 65% màn 411px, vùng vuốt chỉ còn ~1/3.
+- ĐÃ SỬA: css/16-mobile-list.css — `.cm-line{display:none}` trên điện thoại, cột tên 262→170px. KHÔNG đổi JS (js/02 vẫn dựng markup), GIỮ chiều cao dòng 88px (khớp js/06 VT_ROW_H). index.html đổi `?v=20261210a` cho css/16. tools/test-phone-card.js cập nhật (+ thử phá: bật lại flex / trả 262 đều bị bắt).
+- Máy tính không đổi. Nhắc Duyên Ctrl+F5 / tải lại app.
+- VIỆC KẾ TIẾP (tuỳ Duyên): nếu muốn gọn hơn, hạ chiều cao dòng 88→58 (phải đổi CÙNG LÚC css/16 + js/06 + test-phone-card); dòng CS (👤 nick) cũng đã ẩn — nếu cần hiện lại nick nhỏ dưới SĐT thì báo.
+
 ## 2026-12-10 (phiên Claude — VIẾT TẮT HIỀN TOUR: PHÁT HIỆN LỆCH QUY ƯỚC, CHỜ DUYÊN CHỌN) — BƯỚC 4 (chỉ đọc, không đổi file)
 - PHÁT HIỆN: mục Viết tắt của CRM/Pancake AI/app Viết Tắt dùng quy ước `[số sale][MÃ HOA][chữ thường]` (vd `1TCchung5`), mã: TC, TV, BG, XL, C, G, HD, BH, CS (js/57-viettat.js `_VT_CODES`/`_vtParseAbbr`); viết tắt tối đa 30 ký tự; gõ tắt bằng phím `\`. Tên kiểu `gia.nhankimcat2027` (bước 1-3) KHÔNG theo quy ước này nên sẽ không có chip lọc Mã/Sale nếu nhập vào mục Viết tắt. Dài nhất của bộ tên mới = 29 ký tự (không vượt 30).
 - ĐANG CHỜ: Duyên cho biết file Hiền Tour dùng cho (a) quick reply gốc của Pancake (giữ tên dấu chấm) hay (b) mục Viết tắt của Duyên AI (cần đổi sang dạng `[số sale][MÃ]...`; cần biết số sale).
