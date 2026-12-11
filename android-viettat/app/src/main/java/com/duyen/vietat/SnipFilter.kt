@@ -79,6 +79,12 @@ object SnipFilter {
 
     fun filter(rows: List<Row>, qr: Query): List<Row> = rows.filter { matches(it, qr) }
 
+    /** Ô tìm TRONG dropdown (CS / Chủ đề): lọc (giá trị, nhãn) theo nhãn, không dấu + không phân biệt hoa thường; ô trống = giữ nguyên. */
+    fun filterItems(items: List<Pair<String, String>>, q: String): List<Pair<String, String>> {
+        val f = fold(q).trim()
+        return if (f.isEmpty()) items else items.filter { fold(it.second).contains(f) }
+    }
+
     /** Số mẫu hiện mỗi "trang" của bảng chọn (40 mẫu đầu, bấm "Xem thêm" ra thêm 40). */
     const val PAGE = 40
     /** Số mẫu đang hiện khi có [total] mẫu khớp và đã mở [pages] trang (pages<1 coi như 1). */

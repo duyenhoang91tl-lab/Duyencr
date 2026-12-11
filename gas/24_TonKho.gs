@@ -1006,10 +1006,10 @@ function _tkAiMatch_(lines, items) {
   return picked;
 }
 // Tra { ask: co y hoi ton, items: [{code,name,total,by:[{kho,ton}]}] } | null (khong lien quan / chua co du lieu ton).
-function _tkAiLookup_(userMsg) {
+function _tkAiLookup_(userMsg, force) {   // force (tham so TUY CHON, mac dinh false): tab Ton kho cua web CRM — NGUOI DUNG DA CHON ngay muc dich hoi ton nen khong doi tu "con hang/ton kho"
   var seg = _tkAiSegment_(userMsg);
   var ask = seg.ask.some(_tkAiIntent_), codey = seg.lines.some(function (x) { return /[A-Za-z0-9]{2,}-[A-Za-z0-9]{2,}/.test(x); });
-  if (!ask && !codey) return null;
+  if (!ask && !codey && !force) return null;
   try { _tkLinkAuto_(TKLINK_AUTO_QUAY_); _tkLinkAuto_(TKLINK_AUTO_); } catch (eAuto) {}   // chua ai mo tab Ton kho -> hoi AI van tu gan file (nhanh: da gan thi thoat ngay; loi thi nghi 10 phut)
   var khos = {}; readKho_().forEach(function (k) { if (k.active) khos[k.id] = k.name; });
   var by = {}, items = [];
@@ -1021,7 +1021,8 @@ function _tkAiLookup_(userMsg) {
   });
   if (!items.length) return null;
   var found = _tkAiMatch_(seg.lines, items);
-  if (!ask && !found.length) return null;
+  if (!found.length && !found.miss) { var viaPos = _tkAiPosMatch_(seg.lines, items); if (viaPos.length) found = viaPos; }   // ten trong bang ton khong khop -> noi qua TEN SP tren POS -> MA HANG -> ton
+  if (!ask && !found.length && !force) return null;
   return { ask: ask, items: found, miss: found.miss || null };
 }
 function _tkAiStaffLines_(r) {
@@ -1079,8 +1080,45 @@ function _tkAiGrouped_(items, q) {
     return '📦 ' + g.title.charAt(0) + g.title.slice(1).toLowerCase() + '\n' + lines.join('\n');
   }).join('\n\n');
 }
-function _tkAiAnswer_(q) {
-  var r = _tkAiLookup_(q); if (!r) return '';
+// ── TEN SP POS → MA HANG → TON KHO (Duyen 11/12/2026: "bang ton kho co ma SP, ten SP khop ma tren POS thi go ten phai ra") ──
+// Doc sheet "du lieu don" (N dong cuoi): cot I = ten SP (cach nhau dau phay), cot J = ma SP (cach nhau dau ;). Chi ghep khi SO TEN = SO MA (khong doan). Cache 10 phut.
+function _posNameCodeList_() {
+  var ck = 'pos_name_code_v1', cached = _cacheGetBig_(ck);
+  if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
+  var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET); if (!sh) return [];
+  var last = sh.getLastRow(); if (last < 2) return [];
+  var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
+  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues(), seen = {}, out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var names = splitMulti_(vals[i][0] ? String(vals[i][0]) : '', ','), codes = splitMulti_(vals[i][1] ? String(vals[i][1]) : '', ';');
+    if (!names.length || names.length !== codes.length) continue;
+    for (var k = 0; k < names.length; k++) {
+      var nm = String(names[k] || '').trim(), cd = String(codes[k] || '').trim(); if (!nm || !cd) continue;
+      var key = _stripVN_(nm) + '|' + cd.toLowerCase().replace(/\s+/g, ''); if (seen[key]) continue; seen[key] = 1; out.push({ n: nm, c: cd });
+    }
+  }
+  try { _cachePutBig_(ck, JSON.stringify(out), 600); } catch (e1) {}
+  return out;
+}
+// Cau hoi (da bo chu \"con hang\"...) phai co >= 2 tu va MOI tu deu nam trong TEN SP POS (khong can dung thu tu); ma cua SP do phai co trong bang ton. Qua chung chung (> 40 ma) → bo.
+function _tkAiPosMatch_(lines, items) {
+  var picked = [], seen = {}, byCode = {};
+  items.forEach(function (it) { var k = String(it.code).toUpperCase().replace(/\s+/g, ''); if (k) byCode[k] = it; });
+  var list; try { list = _posNameCodeList_(); } catch (e) { return picked; }
+  if (!list || !list.length) return picked;
+  lines.forEach(function (line) {
+    var toks = _posTokens_(_tkAiStripIntent_(line)).filter(function (w) { return !TKAI_SKIP_[w]; });
+    if (toks.length < 2) return;
+    var hit = {}, n = 0;
+    list.forEach(function (e) { if (_posAllHit_(_posWordsOf_(e.n), toks)) { var k = String(e.c).toUpperCase().replace(/\s+/g, ''); if (byCode[k] && !hit[k]) { hit[k] = 1; n++; } } });
+    if (!n || n > 40) return;
+    Object.keys(hit).forEach(function (k) { var it = byCode[k]; if (!seen[it.code]) { seen[it.code] = 1; picked.push(it); } });
+  });
+  return picked;
+}
+function _tkAiAnswer_(q, force) {
+  var r = _tkAiLookup_(q, force);
+  if (!r) return force ? '📦 Tồn kho: chưa tìm thấy mặt hàng nào khớp "' + String(q || '').slice(0, 60) + '" — gõ thêm tên sản phẩm (vd: nhẫn tỳ hưu thiên lộc) hoặc mã hàng.' : '';
   if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
   if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
   if (r.items.length > 1) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q); } catch (eG) {} if (gr) return gr; }
