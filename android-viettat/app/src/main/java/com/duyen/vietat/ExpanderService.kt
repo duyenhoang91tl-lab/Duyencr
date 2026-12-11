@@ -116,7 +116,12 @@ class ExpanderService : AccessibilityService() {
             return
         }
         val n = e.source ?: return
-        if (QuickBtn.offer(packageName, pkg, n.isEditable, n.isPassword)) showBtn(n, pkg) else hideBtn()
+        // 1 nút duy nhất, không chớp: đã có nút ở cùng app thì giữ nguyên (xem QuickBtn.afterFocus).
+        when (QuickBtn.afterFocus(btn != null, btnPkg, packageName, pkg, n.isEditable, n.isPassword)) {
+            QuickBtn.Act.SHOW -> showBtn(n, pkg)
+            QuickBtn.Act.HIDE -> hideBtn()
+            QuickBtn.Act.KEEP -> {}
+        }
     }
 
     private fun showBtn(n: AccessibilityNodeInfo, pkg: String) {
@@ -125,7 +130,9 @@ class ExpanderService : AccessibilityService() {
         fun dp(v: Int) = (v * dm.density).toInt()
         val size = dp(44)
         val r = Rect().also { n.getBoundsInScreen(it) }
-        val pos = QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, size, dp(8), dp(80))
+        // Đã kéo nút lần nào thì dùng đúng chỗ đó (kẹp trong màn hình); chưa thì đặt ngay trên góc phải ô gõ.
+        val pos = QuickBtnPrefs.pos(this)?.let { QuickBtn.clampPos(dm.widthPixels, dm.heightPixels, it.first, it.second, size) }
+            ?: QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, size, dp(8), dp(80))
         val iv = ImageView(this)
         iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
         iv.setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -142,6 +149,27 @@ class ExpanderService : AccessibilityService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.BOTTOM or Gravity.END; x = pos.first; y = pos.second }
+        // KÉO nút theo ý: chạm giữ rồi kéo = di chuyển (nhớ vị trí); chạm nhẹ = mở bảng mẫu; nhấn giữ không kéo = tắt nút (như cũ).
+        var downX = 0f; var downY = 0f; var startR = 0; var startB = 0; var dragging = false
+        val slop = dp(8)
+        iv.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downX = ev.rawX; downY = ev.rawY; startR = lp.x; startB = lp.y; dragging = false; false }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (!dragging && (Math.abs(ev.rawX - downX) > slop || Math.abs(ev.rawY - downY) > slop)) { dragging = true; v.cancelLongPress() }
+                    if (dragging) {
+                        // gravity BOTTOM|END: x/y là khoảng cách tới mép phải/dưới → kéo sang trái/lên = tăng x/y
+                        val c = QuickBtn.clampPos(dm.widthPixels, dm.heightPixels, startR - (ev.rawX - downX).toInt(), startB - (ev.rawY - downY).toInt(), size)
+                        lp.x = c.first; lp.y = c.second
+                        runCatching { wm.updateViewLayout(v, lp) }
+                    }
+                    dragging
+                }
+                android.view.MotionEvent.ACTION_UP -> { if (dragging) { QuickBtnPrefs.setPos(this, lp.x, lp.y); dragging = false; true } else false }
+                android.view.MotionEvent.ACTION_CANCEL -> { dragging = false; false }
+                else -> false
+            }
+        }
         wm.addView(iv, lp)
         btn = iv; btnPkg = pkg
     }

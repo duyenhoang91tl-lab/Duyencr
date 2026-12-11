@@ -35,5 +35,23 @@ fun main() {
     ok(QuickBtn.currentText(null, false) == "", "ô null → trống")
     ok(QuickBtn.currentText("", false) == "", "ô trống → trống")
 
+
+    // 4) 1 nút, không nhấp nháy: focus sang chỗ không gõ được trong CÙNG app thì giữ nút; chỉ ẩn khi đổi app / mật khẩu / app mình
+    val A = QuickBtn.Act.SHOW; val K = QuickBtn.Act.KEEP; val H = QuickBtn.Act.HIDE
+    ok(QuickBtn.afterFocus(false, "", own, "com.zing.zalo", true, false) == A, "chưa có nút + ô chat → HIỆN")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "com.zing.zalo", true, false) == K, "đã có nút ở cùng app + focus lại ô chat → GIỮ (không vẽ lại, không chớp)")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "com.zing.zalo", false, false) == K, "đã có nút, focus vào danh sách tin (không gõ được) → GIỮ, không ẩn")
+    ok(QuickBtn.afterFocus(false, "", own, "com.zing.zalo", false, false) == H, "chưa có nút + focus chỗ không gõ được → không hiện")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "com.facebook.orca", false, false) == H, "sang app khác (không gõ được) → ẨN")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "com.facebook.orca", true, false) == A, "sang app khác có ô chat → HIỆN lại cho app mới")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "com.zing.zalo", true, true) == H, "ô mật khẩu → ẨN")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, own, false, false) == H, "vào chính app Viết Tắt → ẨN")
+    ok(QuickBtn.afterFocus(true, "com.zing.zalo", own, "", false, false) == H, "không biết app (rỗng) → ẨN")
+    var c = QuickBtn.clampPos(1080, 2400, 500, 700, 132)
+    ok(c.first == 500 && c.second == 700, "kéo trong màn hình → giữ nguyên: $c")
+    c = QuickBtn.clampPos(1080, 2400, -50, -9, 132); ok(c.first == 0 && c.second == 0, "kéo ra ngoài mép dưới/phải → kẹp về 0: $c")
+    c = QuickBtn.clampPos(1080, 2400, 5000, 9000, 132); ok(c.first == 1080 - 132 && c.second == 2400 - 132, "kéo quá mép trái/trên → kẹp: $c")
+    c = QuickBtn.clampPos(100, 100, 50, 50, 132); ok(c.first == 0 && c.second == 0, "màn nhỏ hơn nút → không âm: $c")
+
     println(if (bad == 0) "TAT CA QUA" else "$bad LOI"); if (bad > 0) System.exit(1)
 }

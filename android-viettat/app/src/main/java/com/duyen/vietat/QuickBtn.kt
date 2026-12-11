@@ -22,4 +22,22 @@ object QuickBtn {
 
     /** Chữ hiện có trong ô chat để NỐI mẫu vào cuối: ô đang hiện chữ gợi ý (hint, vd "Nhập tin nhắn") coi như TRỐNG — nếu không sẽ chèn lẫn cả chữ gợi ý. */
     fun currentText(text: CharSequence?, showingHint: Boolean): String = if (showingHint) "" else text?.toString().orEmpty()
+
+    /** Việc cần làm với nút nổi sau 1 sự kiện focus: hiện mới / giữ nguyên / ẩn. */
+    enum class Act { SHOW, KEEP, HIDE }
+
+    /**
+     * CHỈ 1 NÚT, KHÔNG NHẤP NHÁY (Duyên 11/12/2026: "hiện 1 nút duy nhất", "lúc ẩn lúc hiện").
+     * NGUYÊN NHÂN GỐC trước đây: mọi sự kiện focus vào chỗ KHÔNG gõ được (danh sách tin, nút gửi…) đều ẨN nút, rồi focus lại ô chat lại VẼ MỚI nút
+     * → nút chớp tắt liên tục. Nay: nút đã có sẵn ở cùng app thì GIỮ NGUYÊN (không vẽ lại); chỉ ẨN khi sang app khác, ô mật khẩu hoặc chính app Viết Tắt.
+     */
+    fun afterFocus(hasBtn: Boolean, btnPkg: String, ownPkg: String, pkg: String, editable: Boolean, password: Boolean): Act {
+        if (offer(ownPkg, pkg, editable, password)) return if (hasBtn && btnPkg == pkg) Act.KEEP else Act.SHOW
+        if (!hasBtn || password || pkg.isEmpty() || pkg == ownPkg || pkg != btnPkg) return Act.HIDE
+        return Act.KEEP
+    }
+
+    /** Kẹp vị trí nút (khoảng cách [right]/[bottom] từ góc dưới-phải) vào trong màn hình — dùng khi người dùng KÉO nút hoặc xoay màn hình. */
+    fun clampPos(screenW: Int, screenH: Int, right: Int, bottom: Int, size: Int): Pair<Int, Int> =
+        right.coerceIn(0, maxOf(0, screenW - size)) to bottom.coerceIn(0, maxOf(0, screenH - size))
 }
