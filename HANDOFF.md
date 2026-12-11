@@ -1,3 +1,11 @@
+## 2026-12-11 (phiên Claude — "VIÊN MÃN" TÌM KHÔNG RA Ở HỎI AI + TẠO ĐƠN: BƯỚC 1 = THÊM CHẨN ĐOÁN `posDiag`) — push main
+- DUYÊN BÁO: cả Hỏi AI lẫn Tạo đơn gõ "viên mãn" đều không ra SP nguồn.
+- ĐÃ LOẠI TRỪ: web Cloudflare đỏ không phải lý do (Pages chạy thật, GAS deploy xanh); `_coWords`/`_stripVN_` bỏ dấu đúng; cả 2 nơi cùng đọc `readPosLastPrices_` → lỗi nằm ở DỮ LIỆU/đọc sheet "dữ liệu đơn", không phải giao diện.
+- NGHI NGỜ (chưa xác nhận, KHÔNG có quyền xem sheet): dòng bị bỏ lặng lẽ trong `_posLastPricesFromRows_` khi (a) cột T không đọc được (vd "5.550k" → NaN → bỏ; chỉ nhận số/"5.550.000"/có đ), (b) số tên SP (tách theo dấu phẩy) ≠ số giá/SL, (c) trạng thái đơn bị loại, (d) SP nằm ngoài 8000 dòng cuối, (e) cache 10 phút.
+- ✅ BƯỚC 1: `gas_v13.js` (+ gas/*.gs, split-gas --check khớp) action GET MỚI `posDiag&q=<từ khóa>` → liệt kê ≤15 dòng có tên SP chứa đủ từ khóa + LÝ DO từng dòng (OK / BỎ: ngày / trạng thái / đơn giá cột T / lệch số SP-giá) + số dòng quét; chỉ đọc, không cache. Test `tools/test-pos-diag-gas.js`; test-pos-products-flat/price-ask-pos-fallback/pos-price vẫn đạt.
+- ĐANG LÀM: chờ Duyên chạy chẩn đoán.
+- ⏭ VIỆC KẾ TIẾP: (1) chờ Actions "Deploy GAS" xanh; (2) Duyên mở `<URL GAS>?action=posDiag&q=vien man` (URL = gsUrl của CRM) và gửi kết quả (đặc biệt `matches[].result`, `priceRaw`); (3) sửa theo nguyên nhân thật: nếu cột T dạng "5.550k" thì thêm đọc hậu tố k (×1000) ở `_donMoneyToken_`/`_donListPriceParts_` (cẩn thận ảnh hưởng readDonChiTiet_), nếu lệch số SP thì nới cách tách.
+
 ## 2026-12-11 (phiên Claude — NỚI NGÂN SÁCH JS ĐỂ DEPLOY WEB CLOUDFLARE XANH) — XONG, push main
 - DUYÊN QUYẾT: nới ngân sách cho xanh (phương án a của mục ⚠️ DEPLOY WEB CLOUDFLARE ĐỎ bên dưới).
 - ✅ `tools/measure-load.js`: `jsGzKB` 880→900 kèm lý do (main đo 884 KB). Chạy `measure-load --check` local: đạt.

@@ -1141,6 +1141,39 @@ function posProductsFlat_() {
     return { ok: true, total: list.length, items: list.slice(0, 3000).map(function (e) { return { n: e.n, c: e.c || '', p: e.p, d: e.d }; }) };
   } catch (err) { return { ok: false, error: 'Khong doc duoc san pham POS: ' + (err && err.message || err) }; }
 }
+// GET action=posDiag&q=<tu khoa, vd "vien man">. CHAN DOAN vi sao SP nguon khong ra o Hoi AI / Tao don: liet ke cac dong "dữ liệu đơn" (trong cung vung quet voi readPosLastPrices_, KHONG qua cache) co ten SP (cot I) chua du tu khoa va ly do tung dong bi bo/giu. Chi doc.
+function posDiag_(q) {
+  try {
+    var toks = _posTokens_(q);
+    if (!toks.length) return { ok: false, error: 'Thieu q (tu khoa, vd q=vien man)' };
+    var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
+    if (!sh) return { ok: false, error: 'Khong thay sheet ' + DON_CHITIET_SHEET };
+    var last = sh.getLastRow(), first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
+    var out = { ok: true, sheetLastRow: last, scanFromRow: first, scanRows: Math.max(0, last - first + 1), keywords: toks, matches: [] };
+    if (last < 2) return out;
+    var vals = sh.getRange(first, 1, last - first + 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();
+    var lastYmd = '';
+    for (var i = 0; i < vals.length; i++) {
+      var r = vals[i], raw = r[1], ymd = '';
+      if (Object.prototype.toString.call(raw) === '[object Date]' && !isNaN(raw)) ymd = _vnYmd_(raw);
+      else if (raw !== '' && raw != null) { var pd = parseVNDate_(raw); ymd = pd ? _vnYmd_(pd) : ''; }
+      if (ymd) lastYmd = ymd; else ymd = lastYmd;
+      if (!_posAllHit_(_posWordsOf_(r[8]), toks)) continue;
+      var names = splitMulti_(r[8] ? String(r[8]) : '', ','), prices = _donListPriceParts_(r[19], r[10]);
+      var why = 'OK (se vao danh sach gia POS)';
+      if (!ymd) why = 'BO: khong doc duoc ngay (cot B)';
+      else if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) why = 'BO: trang thai don bi loai (cot O = ' + r[14] + ')';
+      else if (!prices) why = 'BO: khong doc duoc don gia cot T (' + JSON.stringify(r[19]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
+      else if (names.length !== prices.length) why = 'BO: so ten SP (' + names.length + ', tach theo dau phay) khac so gia (' + prices.length + ')';
+      else if (!(prices[0] > 0) && names.length === 1) why = 'BO: don gia <= 0';
+      if (out.matches.length < 15) out.matches.push({ row: first + i, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], priceRaw: r[19], status: r[14], result: why });
+      out.matchCount = (out.matchCount || 0) + 1;
+    }
+    out.matchCount = out.matchCount || 0;
+    if (!out.matchCount) out.note = 'Khong dong nao trong ' + out.scanRows + ' dong cuoi chua du tu khoa o cot I (ten SP). Neu SP nam o dong cu hon thi nam NGOAI vung quet (POS_PRICE_MAX_ROWS_).';
+    return out;
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+}
 // Action GET posPrice&q=<JSON mang [{t,m,c,s}] toi da 40>. Tra { ok, results:[{found,name,code,price(dong),date}] } SONG SONG voi q.
 function posPrice_(qJson) {
   try {
@@ -3414,6 +3447,7 @@ function doGetCore_(e) {
     if (action === 'goldWeightList') return jsonOut_(goldWeightList_(String((e && e.parameter && e.parameter.refresh) || '') === '1'));   // Check phan vang (CRM + Pancake AI)
     if (action === 'comboList' || action === 'comboSearch') return jsonOut_(comboList_(e && e.parameter ? e.parameter.q : ''));   // combo co san (sheet COMBO)
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
+    if (action === 'posDiag') return jsonOut_(posDiag_(e && e.parameter ? e.parameter.q : ''));   // chan doan SP nguon khong ra gia (xem posDiag_)
     if (action === 'posProductsFlat') return jsonOut_(posProductsFlat_());   // danh sach SP + gia don POS gan nhat (SP nguon khong co DANH_MUC) cho o chon san pham cua Tao don (js/99-d-crm-order.js)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
