@@ -247,6 +247,7 @@ function _bdayUiSync_() {
   if (d && d.value) { yEl.value = d.value.slice(0, 4); yEl.readOnly = true; }
   else yEl.readOnly = false;
   const box = document.getElementById('cs-menh-box'); if (box) box.innerHTML = menhBoxHtml(yEl.value, (d && d.value) || '');
+  const cb = document.getElementById('cs-chiso-box'); if (cb) cb.innerHTML = (typeof chiSoBoxHtml_ === 'function') ? chiSoBoxHtml_((d && d.value) || '') : '';   // 🔢 Chỉ số: chỉ khi có đủ ngày/tháng/năm
 }
 
 function _upsertBirthdaySchedule(phone, bdayStr) {
