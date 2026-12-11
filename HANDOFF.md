@@ -1,3 +1,9 @@
+## 2026-12-11 (phiên Claude — NỚI NGÂN SÁCH JS ĐỂ DEPLOY WEB CLOUDFLARE XANH) — XONG, push main
+- DUYÊN QUYẾT: nới ngân sách cho xanh (phương án a của mục ⚠️ DEPLOY WEB CLOUDFLARE ĐỎ bên dưới).
+- ✅ `tools/measure-load.js`: `jsGzKB` 880→900 kèm lý do (main đo 884 KB). Chạy `measure-load --check` local: đạt.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) xem Actions "Deploy web nén lên Cloudflare" xanh sau push này; (2) Duyên cho biết tìm SP POS ở màn hình nào chưa ra — hiện POS chỉ có ở Tạo đơn (js/99-d-crm-order.js) và Hỏi AI giá (GAS priceAsk); tab Bảng giá + Soạn đơn Pancake/Zalo CHƯA có; (3) lâu dài tách file ít dùng (js/11).
+
 ## 2026-12-10 (phiên Claude — "CHỈ SỐ" THẦN SỐ HỌC cho CRM + Pancake AI + Zalo AI) — XONG CRM + Pancake AI (Zalo AI chưa — chờ Duyên), push main
 - DUYÊN YÊU CẦU: khi điền ngày/tháng/năm sinh của khách thì hệ thống tự tính "chỉ số": 3 cụm ngày + tháng + năm, MỖI cụm cộng ra 1 số cuối; gặp 11/22/33/44 thì giữ nguyên; tên tác vụ = "chỉ số"; làm cho Zalo AI ("mèo ai" trong tin = đọc là Zalo AI — ⚠ Duyên xác nhận nếu ý khác), Pancake AI và CRM.
 - ✅ BƯỚC 1: `js/79-c-than-so-hoc.js` — thư viện thuần: `chiSoRut_` (rút gọn, dừng ở 11/22/33/44 kể cả số ban đầu như ngày 22, năm 1993→22), `chiSoThanSo_(d,m,y)`, `chiSoTuChuoi_` (đọc 'YYYY-MM-DD' / 'DD/MM/YYYY'; chỉ có năm → không tính), `chiSoBoxHtml_` (khối "🔢 Chỉ số: Ngày a · Tháng b · Năm c" + dòng cách tính; chưa đủ ngày/sai ngày → rỗng). Ví dụ: 29/03/1993 → 11 · 3 · 22; 15/12/1999 → 6 · 3 · 1.
