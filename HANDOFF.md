@@ -1,3 +1,13 @@
+## 2026-12-11 (phiên Claude — HỎI GIÁ SP NGUỒN: TRA GIÁ TỪ ĐƠN POS KHI KHÔNG CÓ Ở DANH_MUC) — BƯỚC 1/2 XONG, push main
+- DUYÊN: "sản phẩm nguồn (vd TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10, NHẪN 4 LÁ mẫu số 10: 5.550k) có trong sheet dữ liệu đơn cột I (tên) + cột T (giá); cho khi lên đơn hay hỏi AI cũng tra được giá".
+- NGUYÊN NHÂN GỐC: SP nguồn không nằm trong bảng giá DANH_MUC; `priceAsk`/`priceAskBase_` (Hỏi AI giá) chỉ tra DANH_MUC nên báo không thấy. Giá POS gần nhất (`posPrice`/`readPosLastPrices_`, cột I+T) chỉ được tab Combo và Đơn CRM (mã SP) dùng, chưa nối vào Hỏi AI.
+- ✅ `gas_v13.js` (+ `gas/16_BannedWords_AI.gs`, split-gas --check khớp): hàm mới `_posAskFallback_(q)`; `priceAskBase_` khi DANH_MUC KHÔNG khớp → tra giá đơn POS gần nhất: bỏ từ thừa, mỗi từ khoá khớp NGUYÊN TỪ ("10" không khớp "100"), cần ≥2 từ khoá, tối đa 6 dòng, đơn mới nhất lên trước, bỏ đơn Hủy/Hoàn. Trả `{found:true, source:'pos', unit:'dong', text:"- TÊN: 5.550.000đ (giá đơn POS gần nhất dd/mm/yyyy)"}`. DANH_MUC có khớp → giữ NGUYÊN hành vi cũ. POS đọc lỗi → found:false (không làm hỏng Hỏi giá).
+- 🧪 `tools/test-price-ask-pos-fallback.js` (mới; phá thử 5 kiểu, đã bắt hết sau khi bổ sung ca). test-pos-price, test-price-fallback, test-combo-tab, test-crm-order-code vẫn đạt (test-price-ai-ui bỏ qua do thiếu jsdom).
+- ⚠ Giá lấy từ ĐƠN GẦN NHẤT (cột T), không phải "giá gốc" niêm yết trên POS; SP nguồn chưa từng có đơn thì chưa tra được.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP (bước 2): nối vào "Soạn đơn"/lên đơn (js/99-d-crm-order.js, extension Pancake `pkb-`): khi chọn/gõ SP không có ở DANH_MUC → gợi ý giá từ `posPrice`. Rồi (bước 3) kiểm tra Hỏi AI của extension Pancake/Zalo (action `ai`/`priceQa_`) có nhận được dòng giá POS không (hiện chỉ `priceAsk` đã có).
+- Duyên: chờ deploy-gas xanh rồi thử Hỏi giá "trang sức lắc mảnh viên mãn mẫu số 10".
+
 ## 2026-12-11 (phiên Claude B — MÈO AI CHO PANCAKE AI) — BƯỚC A XONG (thư viện mệnh cho extension; reload extension)
 - DUYÊN YÊU CẦU: "hãy cho Pancake AI cũng có con mèo AI để sử dụng y như trên CRM các tính năng của mèo AI". Phiên khác lo "🔮 Tính mệnh" trong dock CRM (js/38) — xem mục PHỐI HỢP bên dưới; phiên B lo bản Pancake.
 - KẾ HOẠCH (mỗi bước 1 file, push main): **A** `extension-pancake/ai-menh-tinh.js` (XONG) · **B** `extension-pancake/pancake-meo-ai.js`: khung dock "Trợ lý AI" tự đủ (nút mèo nổi + thanh chế độ + nhật ký + ô nhập) với 2 chế độ chạy tại chỗ: 🔮 Tính mệnh + 💰 Giá sản phẩm (dùng `ASK_PRICE` có sẵn) · **C** background `MEO_GET` (danh sách trắng action) + chế độ 📦 Tồn kho (`tonKhoAsk`) · **D** chế độ 👤 Khách đang mở (`lookup`) + 🧊 Khách cần chăm (`reminders`) · **E** README + chốt. 📊 Doanh số (Báo cáo B cần token + nhiều dữ liệu) — CHƯA làm, hỏi Duyên có cần trên Pancake không.
