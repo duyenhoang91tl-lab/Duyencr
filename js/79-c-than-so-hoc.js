@@ -15,6 +15,17 @@ function chiSoRut_(n) {
   }
   return { v: n, chain: chain };
 }
+// Rút gọn HẾT về 1 chữ số (KHÔNG giữ 11/22/33/44) — dùng cho NĂM THẾ GIỚI: 2027 → 2+0+2+7 = 11 → 1+1 = 2.
+function chiSoRutHet_(n) {
+  n = Math.floor(Math.abs(Number(n) || 0));
+  var chain = [n];
+  while (n > 9) {
+    var s = 0, t = String(n);
+    for (var i = 0; i < t.length; i++) s += +t.charAt(i);
+    n = s; chain.push(n);
+  }
+  return { v: n, chain: chain };
+}
 // Diễn giải các bước: [1993,22] → "1+9+9+3 = 22"; [28→10→1] → "1+9+9+9 = 28 → 2+8 = 10 → 1+0 = 1"; 1 chữ số → "3".
 function chiSoBuoc_(chain) {
   if (chain.length < 2) return String(chain[0]);
@@ -30,8 +41,8 @@ function chiSoNgayHopLe_(d, m, y) {
 // Tính chỉ số từ ngày/tháng/năm (số). Trả {ok:true, ngay:{goc,v,chain,buoc}, thang:{…}, nam:{…}, duongDoi:{v,buoc}, namTheGioi:{goc,v,buoc}, namCaNhan:{nam,v,buoc}} hoặc {ok:false}.
 //  • ngay/thang/nam: 3 cụm, mỗi cụm rút về 1 số (giữ 11/22/33/44).
 //  • duongDoi (CHỈ SỐ ĐƯỜNG ĐỜI) = ngày + tháng + năm (3 số đã rút) rồi rút tiếp, giữ 11/22/33/44. vd 11+3+22 = 36 → 3+6 = 9.
-//  • namTheGioi = năm xem (mặc định 2027) rút về 1 số, giữ 11/22/33/44 → 2027 = 2+0+2+7 = 11.
-//  • namCaNhan (CHỈ SỐ NĂM 2027) = đường đời + năm thế giới rồi rút, giữ 11/22/33/44. vd 9 + 11 = 20 → 2+0 = 2.
+//  • namTheGioi = năm xem (mặc định 2027) rút gọn HẾT về 1 chữ số (Duyên: "năm thế giới thì rút gọn lại") → 2027 = 2+0+2+7 = 11 → 1+1 = 2.
+//  • namCaNhan (CHỈ SỐ NĂM 2027) = đường đời + năm thế giới rồi rút, giữ 11/22/33/44 như mọi kết quả khác. vd 9 + 2 = 11 (giữ 11); 6 + 2 = 8.
 function chiSoThanSo_(d, m, y, namXem) {
   d = +d; m = +m; y = +y;
   if (!chiSoNgayHopLe_(d, m, y)) return { ok: false };
@@ -39,7 +50,7 @@ function chiSoThanSo_(d, m, y, namXem) {
   var ng = mk(d), th = mk(m), na = mk(y);
   var tong = ng.v + th.v + na.v, dd = chiSoRut_(tong);
   var duongDoi = { v: dd.v, chain: dd.chain, buoc: ng.v + ' + ' + th.v + ' + ' + na.v + ' = ' + tong + (dd.chain.length > 1 ? ' → ' + chiSoBuoc_(dd.chain) : '') };
-  var nx = +namXem || CHISO_NAM_XEM_, ntg = mk(nx);
+  var nx = +namXem || CHISO_NAM_XEM_, ntgR = chiSoRutHet_(nx), ntg = { goc: nx, v: ntgR.v, chain: ntgR.chain, buoc: chiSoBuoc_(ntgR.chain) };
   var tong2 = duongDoi.v + ntg.v, cn = chiSoRut_(tong2);
   var namCaNhan = { nam: nx, v: cn.v, chain: cn.chain, buoc: duongDoi.v + ' + ' + ntg.v + ' = ' + tong2 + (cn.chain.length > 1 ? ' → ' + chiSoBuoc_(cn.chain) : '') };
   return { ok: true, ngay: ng, thang: th, nam: na, duongDoi: duongDoi, namTheGioi: { goc: nx, v: ntg.v, chain: ntg.chain, buoc: ntg.buoc }, namCaNhan: namCaNhan };
@@ -63,7 +74,7 @@ function chiSoBoxHtml_(s) {
     + '<div style="font-weight:700;color:#0f766e;margin-top:3px" title="Đường đời = ngày + tháng + năm sinh (đã rút) cộng lại rồi rút về 1 số">🛤 Chỉ số đường đời: <b>' + r.duongDoi.v + '</b></div>'
     + '<div style="color:#9ca3af;font-size:10px">' + r.duongDoi.buoc + '</div>'
     + '<div style="font-weight:700;color:#c2410c;margin-top:3px" title="Chỉ số năm = chỉ số đường đời + năm thế giới">📅 Chỉ số năm ' + r.namCaNhan.nam + ': <b>' + r.namCaNhan.v + '</b></div>'
-    + '<div style="color:#9ca3af;font-size:10px">Đường đời ' + r.duongDoi.v + ' + năm thế giới ' + r.namTheGioi.goc + ' (' + r.namTheGioi.buoc + ') → ' + r.namCaNhan.buoc + '</div>';
+    + '<div style="color:#9ca3af;font-size:10px">Đường đời ' + r.duongDoi.v + ' + năm thế giới ' + r.namTheGioi.goc + ' → ' + r.namTheGioi.v + ' (' + r.namTheGioi.buoc + '): ' + r.namCaNhan.buoc + '</div>';
 }
 // Tìm 1 ngày sinh đầy đủ ngay trong câu hỏi tự do ("chỉ số 15/03/1992", "sinh 1992-03-15 thì sao"): DD/MM/YYYY (/ . -) hoặc YYYY-MM-DD. Trả kết quả chiSoThanSo_ + {found:true,label:'DD/MM/YYYY'}; không thấy ngày → {ok:false, found:false}; thấy nhưng sai ngày (31/02…) → {ok:false, found:true}.
 function chiSoTim_(text) {
@@ -88,5 +99,5 @@ function chiSoText_(r) {
     '\n• Năm ' + r.nam.buoc + (r.nam.chain.length > 1 && CHISO_GIU_.indexOf(r.nam.v) >= 0 ? ' (giữ nguyên ' + r.nam.v + ')' : '') +
     '\n👉 Chỉ số: ' + r.ngay.v + ' · ' + r.thang.v + ' · ' + r.nam.v +
     '\n🛤 Chỉ số đường đời: ' + r.duongDoi.v + '  (' + r.duongDoi.buoc + ')' +
-    '\n📅 Chỉ số năm ' + r.namCaNhan.nam + ': ' + r.namCaNhan.v + '  (đường đời ' + r.duongDoi.v + ' + năm thế giới ' + r.namTheGioi.goc + ' [' + r.namTheGioi.buoc + ']: ' + r.namCaNhan.buoc + ')';
+    '\n📅 Chỉ số năm ' + r.namCaNhan.nam + ': ' + r.namCaNhan.v + '  (đường đời ' + r.duongDoi.v + ' + năm thế giới ' + r.namTheGioi.goc + ' → ' + r.namTheGioi.v + ' [' + r.namTheGioi.buoc + ']: ' + r.namCaNhan.buoc + ')';
 }

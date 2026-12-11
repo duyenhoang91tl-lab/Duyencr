@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const FILES = [['js/79-c-than-so-hoc.js', true], ['extension-pancake/than-so-hoc.js', false], ['extension-zalo/than-so-hoc.js', false]].filter((f) => f[1] || fs.existsSync(path.join(root, f[0])));
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
-const load = (f) => { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8') + '\nthis.__x={chiSoRut_,chiSoThanSo_,chiSoTuChuoi_,chiSoBoxHtml_,chiSoBuoc_,chiSoTim_,chiSoCoTuKhoa_,chiSoText_};', ctx); return ctx.__x; };
+const load = (f) => { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8') + '\nthis.__x={chiSoRutHet_,chiSoRut_,chiSoThanSo_,chiSoTuChuoi_,chiSoBoxHtml_,chiSoBuoc_,chiSoTim_,chiSoCoTuKhoa_,chiSoText_};', ctx); return ctx.__x; };
 const src0 = fs.readFileSync(path.join(root, FILES[0][0]), 'utf8').replace(/^\/\/ 🔢 CHỈ SỐ.*\n/, '');
 for (const [f] of FILES) {
   const L = load(f); console.log('--', f);
@@ -42,21 +42,23 @@ for (const [f] of FILES) {
   const tx = L.chiSoText_(L.chiSoTim_('chỉ số 29/03/1993'));
   ok(/sinh ngày 29\/03\/1993/.test(tx) && /Ngày 2\+9 = 11 \(giữ nguyên 11\)/.test(tx) && /Tháng 3\n/.test(tx) && /Năm 1\+9\+9\+3 = 22 \(giữ nguyên 22\)/.test(tx) && /Chỉ số: 11 · 3 · 22/.test(tx), 'văn bản trả lời đủ cách tính + dòng kết quả');
   ok(!/giữ nguyên/.test(L.chiSoText_(L.chiSoTim_('15/12/1999'))) && L.chiSoText_({ ok: false }) === '', 'không số giữ → không ghi "giữ nguyên"; kết quả sai → rỗng');
-  // chỉ số đường đời + chỉ số năm 2027
+  // chỉ số đường đời + chỉ số năm 2027 (năm thế giới RÚT GỌN HẾT: 2027 → 11 → 2)
   r = L.chiSoThanSo_(29, 3, 1993);
   ok(r.duongDoi.v === 9 && r.duongDoi.buoc === '11 + 3 + 22 = 36 → 3+6 = 9', '29/03/1993: đường đời = 11+3+22 = 36 → 9');
-  ok(r.namTheGioi.goc === 2027 && r.namTheGioi.v === 11 && r.namTheGioi.buoc === '2+0+2+7 = 11', 'năm thế giới 2027 = 11 (giữ nguyên số đặc biệt)');
-  ok(r.namCaNhan.nam === 2027 && r.namCaNhan.v === 2 && r.namCaNhan.buoc === '9 + 11 = 20 → 2+0 = 2', '29/03/1993: chỉ số năm 2027 = 9 + 11 = 20 → 2');
-  r = L.chiSoThanSo_(15, 12, 1999); ok(r.duongDoi.v === 1 && r.namCaNhan.v === 3, '15/12/1999: đường đời 1 → năm 2027 = 1+11 = 12 → 3');
+  ok(r.namTheGioi.goc === 2027 && r.namTheGioi.v === 2 && r.namTheGioi.buoc === '2+0+2+7 = 11 → 1+1 = 2', 'năm thế giới 2027 rút gọn HẾT: 2+0+2+7 = 11 → 2 (không giữ 11)');
+  ok(r.namCaNhan.nam === 2027 && r.namCaNhan.v === 11 && r.namCaNhan.buoc === '9 + 2 = 11' && r.namCaNhan.chain.length === 1, '29/03/1993: chỉ số năm 2027 = 9 + 2 = 11 (kết quả 11 giữ nguyên)');
+  r = L.chiSoThanSo_(15, 12, 1999); ok(r.duongDoi.v === 1 && r.namCaNhan.v === 3 && r.namCaNhan.buoc === '1 + 2 = 3', '15/12/1999: đường đời 1 → năm 2027 = 1+2 = 3');
   r = L.chiSoThanSo_(22, 11, 2002); ok(r.duongDoi.v === 1 && r.duongDoi.buoc === '22 + 11 + 4 = 37 → 3+7 = 10 → 1+0 = 1' && r.namCaNhan.v === 3, '22/11/2002: 22+11+4 = 37 → 10 → 1; năm 2027 = 3');
-  r = L.chiSoThanSo_(1, 1, 2000); ok(r.duongDoi.v === 4 && r.duongDoi.chain.length === 1 && r.duongDoi.buoc === '1 + 1 + 2 = 4' && r.namCaNhan.v === 6, '01/01/2000: tổng 4 là 1 chữ số → không có bước thừa; năm 2027 = 4+11 = 15 → 6');
-  r = L.chiSoThanSo_(2, 2, 2000); ok(r.duongDoi.v === 6, '02/02/2000: 2+2+2 = 6');
-  r = L.chiSoThanSo_(9, 9, 2000); ok(r.duongDoi.v === 2 && r.duongDoi.buoc === '9 + 9 + 2 = 20 → 2+0 = 2', '09/09/2000: 9+9+2 = 20 → 2');
-  r = L.chiSoThanSo_(29, 9, 1991); ok(r.duongDoi.v === 22 && r.duongDoi.chain.length === 1 && r.duongDoi.buoc === '11 + 9 + 2 = 22' && r.namCaNhan.v === 33 && r.namCaNhan.buoc === '22 + 11 = 33', '29/09/1991: tổng 11+9+2 = 22 giữ nguyên; năm 2027 = 22+11 = 33 giữ nguyên');
-  r = L.chiSoThanSo_(15, 3, 1992, 2028); ok(r.namTheGioi.v === 3 && r.namCaNhan.nam === 2028, 'truyền năm xem khác (2028 → năm thế giới 3)');
-  ok(/Chỉ số đường đời: <b>9<\/b>/.test(L.chiSoBoxHtml_('1993-03-29')) && /Chỉ số năm 2027: <b>2<\/b>/.test(L.chiSoBoxHtml_('1993-03-29')) && /11 \+ 3 \+ 22 = 36/.test(L.chiSoBoxHtml_('1993-03-29')), 'khối HTML có đường đời + chỉ số năm 2027 + cách tính');
+  r = L.chiSoThanSo_(1, 1, 2000); ok(r.duongDoi.v === 4 && r.duongDoi.chain.length === 1 && r.duongDoi.buoc === '1 + 1 + 2 = 4' && r.namCaNhan.v === 6, '01/01/2000: tổng 4 là 1 chữ số → không có bước thừa; năm 2027 = 4+2 = 6');
+  r = L.chiSoThanSo_(2, 2, 2000); ok(r.duongDoi.v === 6 && r.namCaNhan.v === 8, '02/02/2000: 2+2+2 = 6; năm 2027 = 6+2 = 8');
+  r = L.chiSoThanSo_(9, 9, 2000); ok(r.duongDoi.v === 2 && r.duongDoi.buoc === '9 + 9 + 2 = 20 → 2+0 = 2' && r.namCaNhan.v === 4, '09/09/2000: 9+9+2 = 20 → 2; năm 2027 = 4');
+  r = L.chiSoThanSo_(29, 9, 1991); ok(r.duongDoi.v === 22 && r.duongDoi.chain.length === 1 && r.duongDoi.buoc === '11 + 9 + 2 = 22' && r.namCaNhan.v === 6 && r.namCaNhan.buoc === '22 + 2 = 24 → 2+4 = 6', '29/09/1991: tổng 11+9+2 = 22 giữ nguyên; năm 2027 = 22+2 = 24 → 6');
+  r = L.chiSoThanSo_(15, 3, 1992, 2028); ok(r.namTheGioi.v === 3 && r.namTheGioi.buoc === '2+0+2+8 = 12 → 1+2 = 3' && r.namCaNhan.nam === 2028, 'truyền năm xem khác (2028 → năm thế giới 12 → 3)');
+  ok(L.chiSoRutHet_(11).v === 2 && L.chiSoRutHet_(22).v === 4 && L.chiSoRutHet_(33).v === 6 && L.chiSoRutHet_(44).v === 8 && L.chiSoRutHet_(7).v === 7, 'chiSoRutHet_ rút HẾT: 11→2, 22→4, 33→6, 44→8');
+  const hh = L.chiSoBoxHtml_('1993-03-29');
+  ok(/Chỉ số đường đời: <b>9<\/b>/.test(hh) && /Chỉ số năm 2027: <b>11<\/b>/.test(hh) && /11 \+ 3 \+ 22 = 36/.test(hh) && /2\+0\+2\+7 = 11 → 1\+1 = 2/.test(hh), 'khối HTML có đường đời 9 + chỉ số năm 2027 = 11 + cách tính năm thế giới');
   const tx2 = L.chiSoText_(L.chiSoTim_('29/03/1993'));
-  ok(/Chỉ số đường đời: 9 {2}\(11 \+ 3 \+ 22 = 36 → 3\+6 = 9\)/.test(tx2) && /Chỉ số năm 2027: 2 /.test(tx2) && /năm thế giới 2027 \[2\+0\+2\+7 = 11\]: 9 \+ 11 = 20 → 2\+0 = 2/.test(tx2), 'văn bản trả lời có đường đời + chỉ số năm 2027');
+  ok(/Chỉ số đường đời: 9 {2}\(11 \+ 3 \+ 22 = 36 → 3\+6 = 9\)/.test(tx2) && /Chỉ số năm 2027: 11 /.test(tx2) && /năm thế giới 2027 → 2 \[2\+0\+2\+7 = 11 → 1\+1 = 2\]: 9 \+ 2 = 11/.test(tx2), 'văn bản trả lời có đường đời + chỉ số năm 2027 + năm thế giới rút gọn');
   if (f !== FILES[0][0]) ok(fs.readFileSync(path.join(root, f), 'utf8').replace(/^\/\/ 🔢 CHỈ SỐ.*\n/, '') === src0, 'giống hệt bản CRM (trừ dòng đầu chú thích)');
 }
 console.log(bad ? '\n' + bad + ' FAIL' : '\nALL THAN-SO-HOC TESTS PASSED'); process.exit(bad ? 1 : 0);
