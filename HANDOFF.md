@@ -1,3 +1,107 @@
+## 2026-12-10 (phiên Claude — GÕ TẮT CRM MẶC ĐỊNH TẮT + HỎI AI RA MẪU TIN NHẮN) — XONG, push main
+- DUYÊN YÊU CẦU: chat/viết trên CRM hay bật gợi ý gõ tắt → chỉ dùng khi MÌNH BẬT gõ tắt (CRM) hoặc bật gõ tắt ở Pancake; còn hỏi Trợ lý AI kiến thức thì AI trả MẪU TIN NHẮN (VD hỏi "tư vấn túi tiền" → gửi lại mẫu tư vấn túi tiền).
+- NGUYÊN NHÂN GỐC: js/57-viettat.js (IIFE "gõ tắt trong ô nhiều dòng của CRM") chạy cho MỌI textarea (trừ data-vt=off) không có công tắc nào. Pancake đã có công tắc `vtOn` mặc định TẮT (extension) nên không đổi.
+- ✅ (1) CRM: công tắc "⌨️ Bật gõ tắt khi chat / viết trên CRM" ở đầu mục Viết tắt (`#vt-crm-on`, localStorage `ome_vt_crm_on`, MẶC ĐỊNH TẮT; `vtCrmOn()/vtCrmSet()`); tắt thì ô chat/ghi chú không hiện gợi ý. Mục Viết tắt, ô "💡 Gợi ý tin nhắn" và hỏi AI vẫn tra được bình thường. (2) Trợ lý AI (js/38 `proTplPlan_/proTplFind_/proTplHtml_` + nhánh trong `proAiSend_`): câu có ý hỏi mẫu/kiến thức (tư vấn, chào, chốt, xử lý từ chối, bảo hành, size/chính sách, giục CK, hoặc "là gì/ý nghĩa/công dụng/mẫu/tin nhắn") → tra thẳng kho Mẫu tin nhắn đã duyệt + kho Viết tắt (mã TV/TC/C/XL/BH/HD-CS/G theo ý hỏi), mặc định giọng 1, thêm "giọng 2…6" để đổi giọng, có nút Copy; "túi tiền"→"túi", "kim tiền"→"kim" (vì từ cấm). Không khớp mẫu nào thì chạy luồng cũ (tra giá/AI). Chỉ tên sản phẩm (không có ý hỏi mẫu) vẫn tra bảng giá như cũ.
+- 🧪 `tools/test-ai-tpl-answer.js` (9 ca) + `tools/test-tplhub-ui.js` (24 ca) xanh; test pro-dock/viettat/msgtpl liên quan xanh. js/38 v=20261210i, js/57 v=20261210a.
+- ⏭ Duyên Ctrl+F5, hỏi AI "tư vấn túi tiền" và thử bật/tắt công tắc ở mục Viết tắt. GIỌNG mặc định đang là 1 vì CRM chưa có bảng tên→giọng (vtSaleMap ở GAS `getSetting_`): nếu muốn tự chọn giọng theo người đăng nhập thì cần thêm. Zalo extension đang mặc định BẬT gõ tắt (`vtOn !== false`) — chưa đổi vì Duyên chưa yêu cầu.
+## 2026-12-11 (phiên Claude — BÁO CÁO A/B: "TỔNG SỐ ĐƠN" = SỐ ĐƠN THỰC) — push main
+- DUYÊN: "tổng số đơn = số đơn thực, chỉ tỷ lệ chốt từng bạn mới tính theo đơn tham gia".
+- NGUYÊN NHÂN GỐC: dải KPI trên biểu đồ (`_srChartSvg`) cộng số đơn từng sale → đơn bán chung bị đếm nhiều lần (486 lượt thay vì 372 đơn), nhãn "Tổng lượt đơn theo sale".
+- ✅ `_srChartSvg` opts `ordersTotal` (tuỳ chọn); hàm mới `_srDistinctOrdersOf_(d, rows)` (đơn không trùng của nhóm sale, null nếu không có d.orders). Áp: A Theo Sale, A không-FB, B Theo Sale, biểu đồ tròn từng phòng KD (`_srTeamViewData_` thêm tham số tuỳ chọn d). Nhãn → "Tổng số đơn" + dòng ℹ️. Bảng/số đơn từng người + tỷ lệ chốt từng người GIỮ NGUYÊN (tính theo đơn tham gia). Trung bình/đơn chia theo số đơn thực.
+- 🧪 `tools/test-chart-real-orders.js` (mới, đã phá thử), sửa harness test-b-team-view/quick-layout. index.html js/10 v=…e, js/11 v=…f.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, xem Báo cáo A/B: ô Tổng số đơn khớp thẻ "Số lượng đơn". Chưa áp: biểu đồ Kênh/MKT/Nguồn/Team (vẫn cộng lượt) — nói nếu cần.
+
+## 2026-12-11 (phiên Claude — TRỢ LÝ AI: TỒN KHO GÕ TÊN SP KHÔNG RA + GIÁ "LẮC VIÊN MÃN" CỘT S) — XONG code, CHỜ deploy-gas xanh + Ctrl+F5
+- DUYÊN BÁO (ảnh): (1) tab 📦 Tồn kho gõ "Nhẫn tỳ hưu thiên lộc" / "Tỳ hưu thiên lộc nhẫn" → "Chưa rõ mặt hàng."; (2) giá lắc viên mãn phải lấy theo cột S.
+- NGUYÊN NHÂN GỐC (1): GAS `tonKhoAsk` → `_tkAiLookup_` chỉ chạy khi câu có CHỮ HỎI TỒN ("còn hàng/còn không/tồn kho…") hoặc có mã dạng AB-CD; tab Tồn kho gõ trần tên SP nên trả null → web hiện "Chưa rõ mặt hàng." (test cũ chỉ thử câu có "còn không" nên không bắt được). Thêm: nếu tên trong bảng tồn chỉ là mã/không khớp thì không nối được sang tên SP POS.
+- ✅ ĐÃ LÀM: `gas_v13.js` (+ gas/*.gs, split-gas --check khớp): `_tkAiLookup_(msg, force)` / `_tkAiAnswer_(q, force)` tham số TUỲ CHỌN (caller cũ không đổi: Zalo AI, `_tkAiBlock_`, hỏi giá nối tồn vẫn cần chữ hỏi); `tonKhoAsk` đọc `force=1`; HÀM MỚI `_posNameCodeList_` (đọc sheet "dữ liệu đơn" cột I tên SP + cột J mã SP, chỉ ghép khi số tên = số mã, cache 10 phút) + `_tkAiPosMatch_` (đường DỰ PHÒNG khi khớp tên trong bảng tồn không ra: câu ≥ 2 từ, mọi từ nằm trong tên SP POS, mã so không phân biệt dấu cách "LMVM -10K" = "LMVM-10K", > 40 mã thì bỏ vì quá chung chung). Web: `js/38-pro-dock.js` `proStockRequest_(..., force)` chỉ tab Tồn kho gửi `&force=1` (index.html `?v=20261211c`). Test MỚI `tools/test-tonkho-ask-force.js` (9 ca + 3 mutation đỏ); test-tonkho-link, test-pos-*, check-health đạt.
+- GIÁ CỘT S (2): phiên khác đã sửa ở Bước 5 (`POS_COL_DONGIA_=18`, commit bdf1b81a) — Hỏi giá dùng đường này khi SP không có trong DANH_MUC. Mình KHÔNG đụng. Nếu sau deploy còn sai thì cần Duyên gửi ảnh câu trả lời "lắc viên mãn" (xem nó ra từ DANH_MUC hay từ đơn POS).
+- ĐÃ BIẾT ĐỎ TỪ TRƯỚC (không do bước này): `tools/test-pro-dock-drag.js` (lỗi nạp module) — chưa tìm nguyên nhân.
+- ➡️ VIỆC KẾ TIẾP: deploy-gas xanh → Ctrl+F5 → tab 📦 Tồn kho gõ "nhẫn tỳ hưu thiên lộc" (cache POS 10 phút); nếu bảng tồn có SP không ra, gửi mã + tên SP trên POS để xem vì sao không ghép được (có thể số tên ≠ số mã ở dòng đơn, hoặc mã POS khác mã bảng tồn).
+## 2026-12-11 (phiên Claude — ANDROID: TĂNG TƯƠNG PHẢN Ô DỊCH MÀN HÌNH) — XONG code, CHỜ CI + Duyên cài thử
+- YÊU CẦU (Duyên, ảnh Taobao/Tmall): ô dịch khó nhìn, nét chữ Trung gốc còn lộ quanh/sau ô.
+- NGUYÊN NHÂN GỐC: bản 8/12 đã đặc 100% + chữ trắng nhưng nền chỉ pha 20% độ sáng nên vẫn xám (#333333 trên trang trắng, tương phản ~12,6:1), chữ mảnh, ô chỉ trùm kín đến 3dp nên rìa nét chữ gốc vẫn lộ.
+- ĐÃ LÀM: TranslateColors.DARK_PERCENT 20 → 8 (nền gần đen #141414, tương phản kém nhất 18,4:1); ScreenTranslateOverlay — chữ ĐẬM (cả lúc vẽ và lúc đo widenFor), ô trùm rộng 4dp (setItems + addItems), cỡ chữ ban đầu 0.8 → 0.85 chiều cao dòng gốc (vòng lặp thu nhỏ vẫn giữ vừa ô). Test: tools/test-viettat-translate-contrast.js (đòi DARK_PERCENT ≤ 8, bold ≥ 2 chỗ, pad 4dp) + android-viettat/test/TranslateColorsTest.kt (≥ 15:1; mutation đặt lại 20 → 3 ca đỏ). Chế độ BONG BÓNG truyện tranh KHÔNG đổi (giữ màu nền gốc, chữ đen/trắng theo contrast()).
+- ➡️ VIỆC KẾ TIẾP: CI xanh → cài APK mới → dịch lại trang Taobao: nếu chữ đậm làm ô tràn/xuống dòng quá nhiều thì giảm hệ số 0.85 về 0.8; nếu còn lộ chữ gốc ở mép thì tăng pad 4dp → 5dp.
+## 2026-12-10 (phiên Claude, lần 2 — ANDROID: ô tìm TRONG dropdown + bảng cao gần full màn) — XONG code, CHỜ CI + Duyên cài thử
+- YÊU CẦU (Duyên, sau khi thử bản 3 hàng nút + dropdown, ảnh chụp OK): dropdown CS/Chủ đề nhiều mục kéo mãi không tới → cần gõ tìm ngay trong dropdown; bảng chọn cao lên gần full màn.
+- ĐÃ LÀM: Picker.kt — khi mở dropdown có ô "🔍 Tìm cs… / Tìm chủ đề…" phía trên danh sách (lọc không dấu, không phân biệt hoa thường; nhấn Enter/tìm = chọn mục đầu tiên khớp); mở dropdown tự bật chế độ nhận bàn phím của cửa sổ nổi (như nút 🔍 dưới), đóng dropdown thì trả focus lại ô chat. SnipFilter.filterItems (+5 test, mutation đỏ). ExpanderService.kt — chiều cao bảng: trước tối đa 50% màn → nay tối đa 92% (nằm trên ô gõ, chừa 56dp cho thanh trạng thái); chế độ mở ô tìm giữ nguyên chiều cao.
+- ➡️ VIỆC KẾ TIẾP: CI build xanh → cài APK mới → thử: gõ "tui" trong Chủ đề ra đúng mục; gõ tên CS; bảng đủ cao; ô chat vẫn nhận chữ chèn sau khi dùng dropdown. Nếu bàn phím che ô tìm trong dropdown thì chuyển ô tìm xuống/đẩy cửa sổ lên.
+## 2026-12-11 (phiên Claude — ĐƠN GIÁ POS ĐỌC Ở CỘT S (KHÔNG PHẢI T) — GIÁ "VIÊN MÃN" ĐÚNG 5.550k) — BƯỚC 5, push main
+- DUYÊN XÁC NHẬN: đơn giá chuẩn ở **cột S** của sheet "dữ liệu đơn" (vd "5550000 ;0 ;0"), không phải T.
+- ✅ BƯỚC 5: `gas_v13.js` (+ gas/*.gs, split-gas --check khớp): hằng MỚI `POS_COL_DONGIA_ = 18` (cột S) dùng cho TÌM GIÁ POS (`_posLastPricesFromRows_` → posPrice/combo, posProductsFlat → Tạo đơn, `_posAskFallback_` → Hỏi AI giá, `posDiag`). Test đổi dữ liệu mẫu sang index 18 (mutation: trả về 19 → test đỏ). Thêm ca ĐƠN THẬT 09/12 (3 SP, SL "1 ,1 ,2001") → lắc viên mãn = 5.550.000, mã LMVM -10K, SP giá 0 bị bỏ. Giá cột L vẫn TẮT (`POS_FALLBACK_L_=false`).
+- ⚠ CHƯA ĐỤNG (cần Duyên quyết): `readDonChiTiet_`/`_donConvertRows_` (báo cáo) vẫn đọc `DON_COL_TRATRUOC=18` (S = "tiền trả trước") và `DON_COL_DONGIA=19` (T = giá niêm yết → `giaNiemYet`). Nếu S thật sự là ĐƠN GIÁ thì `tienTraTruoc` đang lấy nhầm chuỗi đơn giá (số hóa → 0 hoặc sai) và `giaNiemYet` đang = 0 → ẢNH HƯỞNG báo cáo dùng 2 trường này. Chưa sửa để khỏi vỡ báo cáo; cần Duyên cho biết cột nào là "tiền trả trước" thật.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Ctrl+F5 → thử "viên mãn" ở Tạo đơn + Hỏi AI giá (cache 10 phút); (2) Duyên trả lời mục ⚠ (cột trả trước / giá niêm yết); (3) quyết định có xoá hẳn đường giá cột L không; (4) Cloudflare đỏ do ngân sách JS (đã nới 900 ở f558765d — xem Actions).
+
+## 2026-12-11 (phiên Claude — GIÁ "VIÊN MÃN" SAI 5.950k THAY VÌ 5.550k: TẮT GIÁ CỘT L + CHẨN ĐOÁN LẠI) — BƯỚC 4, push main
+- DUYÊN BÁO: đơn mẫu 09/12/2026 (3 SP: lắc viên mãn / COMBO TAM LỘC / HƯƠNG TRẦM, SL "1 ,1 ,2001", cột L=5550000, trạng thái Đã nhận) giá lắc viên mãn đúng 5.550k, nhưng CRM tìm ra 5.950k.
+- ĐÃ KIỂM (dán đúng dòng đó vào `_posLastPricesFromRows_`): chuỗi giá "5550000 ;0 ;0" nằm ở **vị trí cột S (index 18)**, còn cột T (index 19, nơi code đọc đơn giá) TRỐNG → dòng này cũng bị bỏ. 5.950k nhiều khả năng đến từ **giá cột L của đơn 10/12 qua phương án dự phòng bước 2 (suy đoán của mình, sai)**.
+- ✅ BƯỚC 4: `gas_v13.js` (+ gas/*.gs): `POS_FALLBACK_L_ = false` → TẮT dùng giá cột L (không còn hiện giá sai); `posDiag` nay quét TOÀN sheet (không chỉ 8000 dòng cuối), mỗi dòng trả thêm `L_sauGiam`, `S`, `T_priceRaw`, `inScan` (dòng nằm trong/ngoài vùng quét thật). Test `tools/test-pos-fallback-l.js` đổi: mặc định tắt, bật lại bằng cờ.
+- CHƯA BIẾT (cần dữ liệu): (a) chuỗi giá nằm ở S hay T trong sheet THẬT (paste có thể lệch cột); (b) đơn 09/12 có trong 8000 dòng cuối không (posDiag lần 1 chỉ thấy dòng 35780).
+- ĐANG LÀM: chờ Duyên chạy lại `posDiag&q=vien man`.
+- ⏭ VIỆC KẾ TIẾP: Duyên gửi kết quả (xem `matches[].row/inScan/S/T_priceRaw/L_sauGiam`). Nếu giá ở S: đọc S khi T trống VÀ S dạng danh sách có ";" khớp số SP (không đọc S dạng 1 số đơn lẻ vì S cũng là tiền trả trước). Nếu đơn 09/12 ngoài vùng quét: nâng `POS_PRICE_MAX_ROWS_` hoặc quét toàn sheet. Cũng kiểm lại tách tên có khoảng trắng trước dấu phẩy ("... 10 ,COMBO").
+
+## 2026-12-11 (phiên Claude — "VIÊN MÃN" BƯỚC 3: NHÃN "GIÁ SAU GIẢM" Ở TẠO ĐƠN) — XONG, push main
+- ✅ `js/99-d-crm-order.js` (`?v=20261211b` trong index.html): `_coPosLoad` đọc cờ `f` của GAS → dòng SP POS dùng giá cột L hiện "giá SAU GIẢM đơn POS dd/mm/yyyy" (không còn ghi lẫn là giá đơn thường). Test `tools/test-crm-order-pos-pick.js` thêm 1 ca (phá thử: bỏ nhãn → bị bắt); test-crm-order*, check-health đạt.
+- TÓM TẮT cả chuỗi "viên mãn": gốc = cột T trống ở dòng 35780 → GAS (bước 2, đã push) dùng cột L khi 1 SP/SL 1 → Tạo đơn + Hỏi AI giá thấy SP, ghi rõ "sau giảm".
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Actions "Deploy GAS" + "Deploy web" xanh (web Cloudflare có thể còn đỏ do ngân sách JS 884>880 — Duyên chưa quyết nới); (2) Duyên Ctrl+F5 → Tạo đơn gõ "viên mãn" / Hỏi AI giá "viên mãn" (GAS cache 10 phút); (3) nếu cần giá NIÊM YẾT đúng: điền cột T ở sheet; (4) Soạn đơn Pancake/Zalo + tab Bảng giá chưa có SP POS.
+
+## 2026-12-11 (phiên Claude — "VIÊN MÃN" KHÔNG RA: NGUYÊN NHÂN GỐC + BƯỚC 2 GAS DÙNG GIÁ SAU GIẢM CỘT L) — push main
+- NGUYÊN NHÂN GỐC (posDiag, Duyên chạy): sheet "dữ liệu đơn" dòng 35780 (10/12/2026, "TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10", mã "LMVM -10K", SL 1, trạng thái Đã nhận) có **cột T (đơn giá niêm yết) TRỐNG** → `_posLastPricesFromRows_` bỏ dòng → cả Hỏi AI lẫn Tạo đơn không thấy. Chỉ có 1 dòng khớp trong 8000 dòng cuối.
+- ✅ BƯỚC 2 (GAS, `gas_v13.js` + gas/*.gs, split-gas --check khớp): khi cột T trống và đơn CHỈ 1 SP, SL = 1, cột L (giá trị sau giảm) > 0 → dùng L làm giá, đánh dấu `f` (posProductsFlat trả `f:1`; Hỏi AI ghi "giá SAU GIẢM của đơn POS dd/mm/yyyy"). Giá niêm yết cột T LUÔN thắng (kể cả đơn cũ hơn). CHỈ cho 2 chỗ tìm kiếm; `posPrice` (combo/điền mã) KHÔNG đổi. Cache riêng `pos_last_price_v2fb`. posDiag báo OK khi dùng cột L. Test `tools/test-pos-fallback-l.js` (+ test-pos-diag-gas, products-flat, price-ask-pos, pos-price, combo-tab đạt).
+- ⚠ Giá cột L là giá SAU GIẢM (có thể thấp hơn niêm yết); đơn nhiều SP / SL>1 vẫn không đoán. Nếu muốn giá niêm yết đúng cho SP nguồn thì cần điền cột T ở sheet (do Base/POS đồng bộ).
+- ĐANG LÀM: bước 3.
+- ⏭ VIỆC KẾ TIẾP: (3) `js/99-d-crm-order.js`: dòng POS có `f` hiện "giá SAU GIẢM đơn POS" thay vì "giá đơn POS" (+ bump ?v= index.html); (4) Duyên: chờ Deploy GAS xanh, Ctrl+F5, gõ "viên mãn" ở Tạo đơn + Hỏi AI giá (cache 10 phút).
+
+## 2026-12-11 (phiên Claude — "VIÊN MÃN" TÌM KHÔNG RA Ở HỎI AI + TẠO ĐƠN: BƯỚC 1 = THÊM CHẨN ĐOÁN `posDiag`) — push main
+- DUYÊN BÁO: cả Hỏi AI lẫn Tạo đơn gõ "viên mãn" đều không ra SP nguồn.
+- ĐÃ LOẠI TRỪ: web Cloudflare đỏ không phải lý do (Pages chạy thật, GAS deploy xanh); `_coWords`/`_stripVN_` bỏ dấu đúng; cả 2 nơi cùng đọc `readPosLastPrices_` → lỗi nằm ở DỮ LIỆU/đọc sheet "dữ liệu đơn", không phải giao diện.
+- NGHI NGỜ (chưa xác nhận, KHÔNG có quyền xem sheet): dòng bị bỏ lặng lẽ trong `_posLastPricesFromRows_` khi (a) cột T không đọc được (vd "5.550k" → NaN → bỏ; chỉ nhận số/"5.550.000"/có đ), (b) số tên SP (tách theo dấu phẩy) ≠ số giá/SL, (c) trạng thái đơn bị loại, (d) SP nằm ngoài 8000 dòng cuối, (e) cache 10 phút.
+- ✅ BƯỚC 1: `gas_v13.js` (+ gas/*.gs, split-gas --check khớp) action GET MỚI `posDiag&q=<từ khóa>` → liệt kê ≤15 dòng có tên SP chứa đủ từ khóa + LÝ DO từng dòng (OK / BỎ: ngày / trạng thái / đơn giá cột T / lệch số SP-giá) + số dòng quét; chỉ đọc, không cache. Test `tools/test-pos-diag-gas.js`; test-pos-products-flat/price-ask-pos-fallback/pos-price vẫn đạt.
+- ĐANG LÀM: chờ Duyên chạy chẩn đoán.
+- ⏭ VIỆC KẾ TIẾP: (1) chờ Actions "Deploy GAS" xanh; (2) Duyên mở `<URL GAS>?action=posDiag&q=vien man` (URL = gsUrl của CRM) và gửi kết quả (đặc biệt `matches[].result`, `priceRaw`); (3) sửa theo nguyên nhân thật: nếu cột T dạng "5.550k" thì thêm đọc hậu tố k (×1000) ở `_donMoneyToken_`/`_donListPriceParts_` (cẩn thận ảnh hưởng readDonChiTiet_), nếu lệch số SP thì nới cách tách.
+
+## 2026-12-11 (phiên Claude — NỚI NGÂN SÁCH JS ĐỂ DEPLOY WEB CLOUDFLARE XANH) — XONG, push main
+- DUYÊN QUYẾT: nới ngân sách cho xanh (phương án a của mục ⚠️ DEPLOY WEB CLOUDFLARE ĐỎ bên dưới).
+- ✅ `tools/measure-load.js`: `jsGzKB` 880→900 kèm lý do (main đo 884 KB). Chạy `measure-load --check` local: đạt.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) xem Actions "Deploy web nén lên Cloudflare" xanh sau push này; (2) Duyên cho biết tìm SP POS ở màn hình nào chưa ra — hiện POS chỉ có ở Tạo đơn (js/99-d-crm-order.js) và Hỏi AI giá (GAS priceAsk); tab Bảng giá + Soạn đơn Pancake/Zalo CHƯA có; (3) lâu dài tách file ít dùng (js/11).
+
+## 2026-12-10 (phiên Claude — "CHỈ SỐ" THẦN SỐ HỌC cho CRM + Pancake AI + Zalo AI) — XONG CRM + Pancake AI (Zalo AI chưa — chờ Duyên), push main
+- DUYÊN YÊU CẦU: khi điền ngày/tháng/năm sinh của khách thì hệ thống tự tính "chỉ số": 3 cụm ngày + tháng + năm, MỖI cụm cộng ra 1 số cuối; gặp 11/22/33/44 thì giữ nguyên; tên tác vụ = "chỉ số"; làm cho Zalo AI ("mèo ai" trong tin = đọc là Zalo AI — ⚠ Duyên xác nhận nếu ý khác), Pancake AI và CRM.
+- ✅ BƯỚC 1: `js/79-c-than-so-hoc.js` — thư viện thuần: `chiSoRut_` (rút gọn, dừng ở 11/22/33/44 kể cả số ban đầu như ngày 22, năm 1993→22), `chiSoThanSo_(d,m,y)`, `chiSoTuChuoi_` (đọc 'YYYY-MM-DD' / 'DD/MM/YYYY'; chỉ có năm → không tính), `chiSoBoxHtml_` (khối "🔢 Chỉ số: Ngày a · Tháng b · Năm c" + dòng cách tính; chưa đủ ngày/sai ngày → rỗng). Ví dụ: 29/03/1993 → 11 · 3 · 22; 15/12/1999 → 6 · 3 · 1.
+- Test `tools/test-than-so-hoc.js` (21 ca/bản; phá thử 6 kiểu đều bị bắt) — tự kiểm tra thêm các bản sao ở extension-pancake/ và extension-zalo/ GIỐNG HỆT bản CRM khi chúng xuất hiện.
+- ✅ BƯỚC 2 (CRM): index.html nạp thư viện; js/03 dựng khối `#cs-chiso-box` ngay dưới khối Mệnh từ `care.birthday`; js/04 `_bdayUiSync_` (chạy sau mỗi lần đổi ô ngày sinh) cập nhật khối — điền đủ ngày → hiện "🔢 Chỉ số: Ngày · Tháng · Năm" + cách tính; xoá ngày / chỉ có năm → mất. Test `tools/test-chiso-crm.js` (7 ca, phá thử bị bắt); syntax-check index.html OK. Duyên: Ctrl+F5 CRM → mở hồ sơ khách → chọn ngày sinh đủ để thấy chỉ số.
+- ⚠️ ĐỌC LẠI YÊU CẦU: "mèo ai" = Trợ lý AI (con mèo) trên CRM (js/38-pro-dock.js, như nút 🔮 Tính mệnh), KHÔNG phải Zalo AI → phạm vi đúng = CRM (hồ sơ khách + Trợ lý AI) và Pancake AI. Zalo AI chưa làm (Duyên chưa yêu cầu rõ; bảo thì làm ở bước sau).
+- ✅ BƯỚC 3a (CRM Trợ lý AI, commit d0dd131d): thư viện thêm `chiSoTim_` (tìm ngày sinh trong câu), `chiSoCoTuKhoa_` ("chỉ số"/"thần số"), `chiSoText_` (văn bản có các bước); js/38 thêm nút chế độ "🔢 Chỉ số" (data-mode="chiso"): gõ ngày sinh đầy đủ (vd 15/03/1992) → hiện cách tính từng cụm + dòng "Chỉ số: a · b · c" + nút 📋 Copy chỉ số; ngày sai/thiếu → hướng dẫn; tính tại chỗ, không gọi AI. Test mới `tools/test-pro-dock-chiso-mode.js` (11 ca, phá thử bị bắt); test-pro-dock-menh-mode, test-than-so-hoc, mọi test-pro-* vẫn xanh; syntax-check index.html OK. Duyên: Ctrl+F5 CRM → Trợ lý AI (con mèo) → bấm "🔢 Chỉ số" → gõ 15/03/1992.
+- ✅ BƯỚC 3b (Pancake AI, manifest 2026.12.11.2): `extension-pancake/than-so-hoc.js` = bản sao NGUYÊN VĂN js/79-c (test so sánh) + manifest 2 nhóm nạp TRƯỚC pancake-content.js; pancake-content.js: khối `#pk-chiso-box` dưới ô Mệnh, `updateMenhBadge_` điền đủ ngày sinh → hiện "🔢 Chỉ số: Ngày · Tháng · Năm" + cách tính (xoá ngày/chỉ có năm → mất); ô hỏi `#pk-ask-q` (`askPriceAi_`): câu có "chỉ số"/"thần số" + ngày (vd "chỉ số 15/03/1992") → trả kết quả + các bước tại chỗ, KHÔNG gọi AI, đứng trước nhánh mệnh; thiếu ngày/ngày sai → hướng dẫn/báo lỗi; chỉ gõ ngày không có từ khoá → đi đường cũ. Test mới `tools/test-chiso-pancake.js` (13 ca; phá thử 3 kiểu bị bắt); test-pk-*/viettat-ext*/than-so-hoc/chiso-crm vẫn xanh. Duyên: reload extension Pancake AI + F5 → thử chọn ngày sinh khách, và gõ "chỉ số 15/03/1992" vào ô hỏi.
+- ✅ BƯỚC 3c (Duyên yêu cầu thêm): mục Chỉ số nay ra **2 kết quả** — (1) **CHỈ SỐ ĐƯỜNG ĐỜI** và (2) **CHỈ SỐ NĂM 2027 = chỉ số đường đời + năm thế giới 2027**. Thư viện `chiSoThanSo_` trả thêm `duongDoi` / `namTheGioi` / `namCaNhan`; hằng `CHISO_NAM_XEM_ = 2027` (sang năm sửa 1 số ở js/79-c rồi `cp` sang extension-pancake/than-so-hoc.js — test so 2 bản). Hiện ở: khối dưới ô ngày sinh (CRM + Pancake), Trợ lý AI CRM (kèm nút Copy), ô hỏi Pancake. Test: than-so-hoc (+13 ca, phá thử 5 kiểu bị bắt), chiso-crm, chiso-pancake, pro-dock-chiso-mode xanh. manifest Pancake 2026.12.11.3.
+- ✅ BƯỚC 3d (Duyên chỉnh: "năm thế giới thì rút gọn lại chứ"): NĂM THẾ GIỚI rút gọn HẾT về 1 chữ số, KHÔNG giữ 11 → 2027 = 2+0+2+7 = 11 → 1+1 = **2** (hàm mới `chiSoRutHet_`, dùng riêng cho năm thế giới). CHỈ SỐ NĂM 2027 = đường đời + 2, rồi rút giữ 11/22/33/44 như mọi kết quả khác. Ví dụ: 29/03/1993 → đường đời 9 → 9 + 2 = **11** (giữ nguyên 11); 15/12/1999 → 1 + 2 = 3; 29/09/1991 → đường đời 22 → 22 + 2 = 24 → 6. Test than-so-hoc / chiso-crm / chiso-pancake / pro-dock-chiso-mode cập nhật theo, phá thử 3 kiểu (giữ 11 cũ, rút còn giữ 11, cộng 2027) đều bị bắt. manifest Pancake 2026.12.11.4.
+- ⚠️ GIẢ ĐỊNH CÒN LẠI CẦN DUYÊN XÁC NHẬN: ĐƯỜNG ĐỜI = cộng 3 số ngày + tháng + năm (đã rút, giữ 11/22/33/44) rồi rút tiếp, cũng giữ 11/22/33/44 — vd 29/03/1993: 11+3+22 = 36 → 3+6 = 9. Và chỉ số năm 2027 có giữ 11/22/33/44 ở kết quả cuối (vd 9+2 = 11 → giữ 11) — nếu Duyên muốn rút hết (11 → 2) báo để sửa.
+- ➡️ (tuỳ Duyên) Zalo AI: extension-zalo/than-so-hoc.js (bản sao) + manifest + zalo-content.js (`#zai-birthday`/`#zai-menh-box`, `wireBirthdayFields_`); test-than-so-hoc.js tự kiểm tra bản sao khi file xuất hiện.
+
+## 2026-12-11 (phiên Claude — SP NGUỒN KHI LÊN ĐƠN: BƯỚC 2b/2 — Ô CHỌN SẢN PHẨM Ở TẠO ĐƠN CRM) — push main
+- ✅ `js/99-d-crm-order.js` (`?v=20261211a`): `_coCatLoad` tải thêm GAS `posProductsFlat` (hàm `_coPosLoad`; lỗi/mất mạng → bỏ qua, bảng giá vẫn dùng). `_coSearch` bổ sung SP POS khi DANH_MUC khớp <12 dòng; SP POS trùng TÊN với DANH_MUC thì bỏ (ưu tiên giá niêm yết); khớp NGUYÊN TỪ ("10" không khớp "100"). Dòng POS hiện "giá đơn POS dd/mm/yyyy" + giá. `_coPickAdd` nhánh POS: giá ĐỒNG giữ nguyên (KHÔNG qua `_coKToVnd` nên 80.000đ không bị ×1000), có mã SP thì điền luôn (codeSrc 'pos'), không có mã thì hỏi `posPrice` gợi ý; thêm lần 2 → tăng SL.
+- 🧪 `tools/test-crm-order-pos-pick.js` (mới, 12 ca). Test bắt được 1 lỗi thật khi làm: lần đầu POS dùng khớp chuỗi con nên "mẫu số 10" dính "mẫu số 100" → đã sửa. Phá thử 7 kiểu, bắt hết (trừ 2 biến thể tương đương/không hợp lệ đã thay bằng biến thể đúng). Toàn bộ test-crm-order*, test-crm-orders*, test-builder-ui, test-pos-price… đạt.
+- ⚠ Giá = đơn POS GẦN NHẤT (cột T), không phải giá gốc niêm yết; SP nguồn chưa từng có đơn thì chưa tìm được. Tạo đơn chỉ thấy SP POS sau khi tải lại trang (Ctrl+F5) vì bảng giá tải 1 lần.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Duyên Ctrl+F5 → Tạo đơn → gõ "lắc mảnh viên mãn mẫu số 10" / "nhẫn 4 lá mẫu số 10" xem có ra giá. (2) Extension Pancake/Zalo "Soạn đơn" (đọc `priceCatalogTree`/`priceSearch`) CHƯA nối POS — Duyên cho biết có cần không (nếu cần: làm 1 bước riêng, sửa Pancake rồi theo quy tắc song song 08-extension-parity.md sang Zalo). (3) Hỏi AI trong extension (action `ai`/`priceQa_`) mới nhận giá POS qua `priceAsk`; nếu cần AI trong chat cũng biết giá POS thì nối `_posAskFallback_` vào `_priceVariantsForPrompt_`.
+## 2026-12-11 (phiên Claude A — TÍNH MỆNH BƯỚC 2b: CHẾ ĐỘ "🔮 TÍNH MỆNH" TRONG TRỢ LÝ AI CRM) — XONG, push main (chỉ WEB, KHÔNG đụng GAS)
+- DUYÊN YÊU CẦU: con mèo AI tính mệnh từ năm sinh / ngày sinh (màu hợp, tương sinh, tương khắc). Phối hợp 2 phiên: phiên A (mình) = dock CRM + chèn mệnh; phiên B = Mèo AI trong extension Pancake (xem mục "PHỐI HỢP").
+- ✅ `js/38-pro-dock.js` (index.html v=20261211a): nút chế độ **🔮 Tính mệnh** (thanh chế độ, 3 gợi ý bấm nhanh "1990 / 15/03/1992 / sinh năm 1985"). Gõ năm hoặc ngày sinh đầy đủ → `proMenhAnswer_` (chỉ TRÌNH BÀY, công thức dùng nguyên `menhParse_/menhTinh_/menhReply_` của js/79): năm Can Chi, MỆNH + nạp âm (vd Kiếm Phong Kim), ngày âm lịch + báo "sinh TRƯỚC Tết nên tính theo năm âm trước", màu tương hợp / tương sinh / nên tránh, nhắc xin ngày sinh khi chỉ có năm; chip **📋 Copy câu gửi khách** (câu = `menhReply_`, có ngày sinh thì ghi "sinh ngày d/m/yyyy"). Tính tại chỗ, KHÔNG gọi AI/GAS. Nhánh nằm TRƯỚC nhánh "gõ năm ở chế độ khác" (nhánh cũ giữ nguyên, vẫn dùng bảng js/04).
+- NGUYÊN NHÂN GỐC ngày sinh sai bị bỏ lặng lẽ: `menhParse_("31/02/1990")` từ chối ngày rồi rơi về khớp "1990" → tính theo năm như không có chuyện gì. Dock nay phát hiện mẫu ngày bị từ chối và báo "Ngày sinh không hợp lệ" thay vì trả mệnh theo năm.
+- 🧪 `tools/test-pro-dock-menh-mode.js` (16 ca: 1990 Canh Ngọ Thổ; 04/02/2000 Kỷ Mão trước Tết vs 05/02/2000 Canh Thìn; Copy = menhReply_ từng chữ; ngày sai; năm ngoài 1900–2100; nút + nhánh send + chip copy); phá thử 4 kiểu (copy sai nội dung / bỏ báo ngày sai / bỏ ngày khi tính / không rẽ nhánh) đều bị bắt. Chạy thật trong Chromium: mở dock → 🔮 → gõ 15/03/1992 → "Nhâm Thân, MỆNH KIM (Kiếm Phong Kim)" → bấm Copy → clipboard đúng, 0 lỗi console. test-ui-pro-dock, test-pro-dock-menh, test-ai-key-ui, test-menh-tinh xanh.
+- ⏭ VIỆC KẾ TIẾP: (1) Duyên Ctrl+F5 → Trợ lý AI → 🔮 Tính mệnh thử vài năm/ngày sinh. (2) Bước 3 (chèn mệnh vào ô chat extension/GAS) — phần extension Pancake do phiên B (Mèo AI, bước B `pancake-meo-ai.js`), KHÔNG làm trùng; phần còn lại cho Zalo AI/GAS làm sau khi Duyên chốt. (3) Tuỳ chọn: ô xưng hô (anh/chị/cô/chú) cho câu gửi khách; nút tính mệnh ngay trong hồ sơ khách khi có ngày sinh.
+
+## 2026-12-11 (phiên Claude — SP NGUỒN KHI LÊN ĐƠN: BƯỚC 2a/2 — GAS `posProductsFlat`) — push main
+- MỤC TIÊU (Duyên): lên đơn (tab Tạo đơn CRM) cũng tìm được SP nguồn + giá như Hỏi AI. SP nguồn chỉ có ở sheet "dữ liệu đơn" (cột I tên, cột T giá), không có ở DANH_MUC nên ô chọn SP (đang đọc `priceCatalogFlat`) không thấy.
+- ✅ `gas_v13.js` (+ `gas/04_doGet.gs`, `gas/02_PriceCatalog_CTKM.gs`; split-gas --check khớp): action GET MỚI `posProductsFlat` → `{ok,total,items:[{n,c,p(ĐỒNG đầy đủ),d}]}` — mỗi (tên+mã) 1 dòng = đơn MỚI NHẤT, bỏ đơn Hủy/Hoàn, mới nhất trước, tối đa 3000 (dùng `readPosLastPrices_`, cache 10 phút). Hàm `posProductsFlat_`. Chỉ đọc, không ghi gì. Không thêm vào DEMO_SESSION_EXTRA_GET_ (tài khoản test chưa cần).
+- 🧪 `tools/test-pos-products-flat.js` (mới; phá thử 3 kiểu: 2 bị bắt, 1 là mutation tương đương vì `readPosLastPrices_` đã bỏ giá ≤0).
+- ĐANG LÀM: bước 2b.
+- ⏭ VIỆC KẾ TIẾP (2b): `js/99-d-crm-order.js` — `_coCatLoad` tải thêm `posProductsFlat` (lỗi thì bỏ qua, không làm hỏng bảng giá), `_coSearch` bổ sung SP POS khi DANH_MUC khớp ít/không khớp (không trùng tên với DANH_MUC), giá POS là ĐỒNG (KHÔNG qua `_coKToVnd` vì 80.000đ sẽ bị ×1000), có mã SP thì điền luôn mã. Bump `?v=` trong index.html. Rồi kiểm tra Soạn đơn của extension Pancake/Zalo (đọc priceCatalogTree — Duyên cho biết có cần không).
+
 ## 2026-12-11 (phiên Claude B — MÈO AI CHO PANCAKE AI) — BƯỚC B XONG (khung dock + 🔮 Tính mệnh + 💰 Giá; reload extension)
 - ✅ **BƯỚC B:** `extension-pancake/pancake-meo-ai.js` (manifest 2 nhóm, nạp SAU pancake-content.js; version 2026.12.11.2). Nút mèo Samoyed nổi (kéo đi chỗ khác được, nhớ vị trí `pkMeoPos` ở storage.local) → khung "Trợ lý AI": thanh chế độ + nhật ký + gợi ý + ô nhập (Enter gửi, Esc đóng, phím gõ không lọt ra phím tắt của Pancake). Chế độ = mục trong mảng `MODES` ({id,label,ph,hint,sug,run(q)→{text|html,copy,chips,provider,note}}) → bước C/D CHỈ THÊM MỤC. Hiện có: **💰 Giá** (gửi `ASK_PRICE` có sẵn → GAS priceQa) và **🔮 Tính mệnh** (tại chỗ, `window.PkMenh`: âm lịch + nạp âm; thẻ "Mệnh Thổ – Lộ Bàng Thổ", màu tương sinh/tương hợp/tương khắc có chấm màu theo BẢNG MÀU TEAM, nút "📋 Copy câu gửi khách"). Như CRM: ở chế độ khác, câu CHỈ gồm năm/ngày sinh + từ khoá mệnh tự tra mệnh ("giá nhẫn bạc 2020" vẫn hỏi giá). Ô "Hỏi AI" cũ trong panel GIỮ NGUYÊN (còn dùng hộp mệnh cũ 5 hành — chưa nâng, chờ Duyên).
 - NGUYÊN NHÂN GỐC cần nhớ: kết quả async về muộn (hỏi giá treo → đổi chế độ) phải bỏ qua bằng `S.seq`; test cũ của mình KHÔNG bắt được vì ghi vào `log[-1]` (không hiện) → đã sửa kịch bản. Assert ném lỗi không in "FAIL" nên đã bọc try/catch.
@@ -110,6 +214,15 @@
 - ĐÃ LÀM: Picker.kt — mã viết tắt thành LƯỚI 3 cột × 3 hàng chia đều; hàng dưới là 2 dropdown "CS ▾" và "Chủ đề ▾" xổ ngay trong bảng (không dùng popup riêng vì popup trong cửa sổ nổi Trợ năng không chắc hiện). ExpanderService.kt — nút tròn hiện CỐ ĐỊNH (trước: chỉ hiện khi ô gõ nhận focus + bị ẩn mỗi lần đổi cửa sổ/onInterrupt = "lúc ẩn lúc hiện"), kéo được, nhớ vị trí (QuickBtnPrefs.pos), chỉ ẩn khi đang ở app Duyên CRM hoặc tắt công tắc ⋮ › Nút nổi; bấm = tìm ô chat đang focus rồi mở bảng (không có ô → nhắc "Bấm vào ô chat trước"). Bỏ "nhấn giữ = tắt" để khỏi tắt nhầm lúc kéo. QuickBtn.kt thêm clampPos/defaultPos/isDrag (+test, mutation đỏ). Máy dev không có Android SDK: chỉ chạy test JVM + soi cú pháp; BUILD THẬT ở CI.
 - NÚT CRM VUÔNG Ở MÉP PHẢI (bấm không tác dụng): rất có thể là NÚT TRỢ NĂNG CỦA HỆ THỐNG (Android hiện icon dịch vụ), không phải code app → app không xoá được. Duyên tắt ở Cài đặt › Trợ năng › Nút/Lối tắt trợ năng (bỏ "Duyên CRM"/"Viết Tắt" khỏi nút nổi).
 - ➡️ VIỆC KẾ TIẾP: xem run "Build Android VietTat" xanh → tải VietTat.apk (Release viettat-latest) → cài đè → thử: nút kéo được & không biến mất, 3 hàng nút mã, 2 dropdown lọc đúng. Nếu 3 hàng chiếm quá nhiều chỗ danh sách → giảm còn 2 hàng (5+4 cột).
+
+## 2026-12-10 (phiên Claude — DANH SÁCH KH TRÊN ĐIỆN THOẠI: ẨN GỌI/ZALO KHỎI CỘT GHIM) — XONG, push main
+- Duyên yêu cầu: cột trắng ghim bên trái chỉ giữ TÊN + SĐT, ẩn 2 nút Gọi/Zalo để vùng vuốt ngang rộng hơn.
+- NGUYÊN NHÂN GỐC: thẻ khách ≤640px (css/16, dòng `.cm-line` = CS + Gọi + Zalo) làm cột tên ghim rộng 262px ≈ 65% màn 411px, vùng vuốt chỉ còn ~1/3.
+- ĐÃ SỬA: css/16-mobile-list.css — `.cm-line{display:none}` trên điện thoại, cột tên 262→170px. KHÔNG đổi JS (js/02 vẫn dựng markup), GIỮ chiều cao dòng 88px (khớp js/06 VT_ROW_H). index.html đổi `?v=20261210a` cho css/16. tools/test-phone-card.js cập nhật (+ thử phá: bật lại flex / trả 262 đều bị bắt).
+- Máy tính không đổi. Nhắc Duyên Ctrl+F5 / tải lại app.
+- VIỆC KẾ TIẾP (tuỳ Duyên): nếu muốn gọn hơn, hạ chiều cao dòng 88→58 (phải đổi CÙNG LÚC css/16 + js/06 + test-phone-card); dòng CS (👤 nick) cũng đã ẩn — nếu cần hiện lại nick nhỏ dưới SĐT thì báo.
+- ⚠️ DEPLOY WEB CLOUDFLARE ĐỎ (không do mục này): bước `measure-load --check` báo JS gzip 884 KB > ngân sách 880 KB (css 57/70 ổn). Đã đỏ từ trước commit này (run 5ab5b7e3), do JS các phiên khác thêm. GitHub Pages (trang chạy thật) vẫn xanh nên bản sửa Gọi/Zalo đã lên. CHƯA nới ngân sách — chờ Duyên quyết: (a) nới 880→900 kèm lý do (tools/measure-load.js + test-budget.js), hoặc (b) tách file JS ít dùng nạp khi cần (js/11 đã 54 KB/60).
+
 ## 2026-12-10 (phiên Claude — VIẾT TẮT HIỀN TOUR: PHÁT HIỆN LỆCH QUY ƯỚC, CHỜ DUYÊN CHỌN) — BƯỚC 4 (chỉ đọc, không đổi file)
 - PHÁT HIỆN: mục Viết tắt của CRM/Pancake AI/app Viết Tắt dùng quy ước `[số sale][MÃ HOA][chữ thường]` (vd `1TCchung5`), mã: TC, TV, BG, XL, C, G, HD, BH, CS (js/57-viettat.js `_VT_CODES`/`_vtParseAbbr`); viết tắt tối đa 30 ký tự; gõ tắt bằng phím `\`. Tên kiểu `gia.nhankimcat2027` (bước 1-3) KHÔNG theo quy ước này nên sẽ không có chip lọc Mã/Sale nếu nhập vào mục Viết tắt. Dài nhất của bộ tên mới = 29 ký tự (không vượt 30).
 - ĐANG CHỜ: Duyên cho biết file Hiền Tour dùng cho (a) quick reply gốc của Pancake (giữ tên dấu chấm) hay (b) mục Viết tắt của Duyên AI (cần đổi sang dạng `[số sale][MÃ]...`; cần biết số sale).
@@ -207,7 +320,6 @@
 - ⚠️ LỆCH SONG SONG (KHÔNG do bước này; đã có sẵn ở e75dea90 trước khi merge): (1) `node tools/check-ext-parity.js` báo 7 action chỉ có ở Pancake (`saveVietTat`, `deleteVietTat`, `templateFile`, `uploadTemplateImage`, `vietTatDecide/Proposals/Propose`) — thêm vào `tools/ext-parity-allow.json` (gap) hoặc làm cho Zalo; (2) `node tools/derive-zalo-viettat.js --check` văng lỗi vì Pancake nay có `vtKey` (phím kích hoạt cấu hình được, mặc định `\`) + `vtSaleMap` + chip mã/sale + sửa/đổi tên thư mục — các phần này dùng action nền mà Zalo (không có service worker) chưa có. Zalo hiện ĐÓNG BĂNG ở bản Pancake 77876548 (có `\` cố định, chưa có chip mã/sale, chưa có sửa/thư mục cá nhân). Đừng chạy lại `derive-zalo-viettat.js` khi chưa cập nhật nó (sẽ lỗi, không ghi đè).
 - ⏭ VIỆC KẾ TIẾP (cần Duyên chốt): có muốn Zalo AI theo kịp Pancake (chip mã/sale, sửa mẫu, thư mục) không? Nếu có: bổ sung background cho Zalo hoặc chuyển các action sang content-script; cập nhật derive rồi mới sinh lại. Nếu chưa: ghi 7 action vào ext-parity-allow.json với lý do để kiểm tra parity xanh.
 
-
 ## 2026-12-10 (phiên Claude — CHỐT HOA HỒNG: THÊM MỐC ĐO, CHƯA TỐI ƯU) — XONG (GAS tự deploy)
 - NGUYÊN NHÂN GỐC cần đo: chưa có số đo cho `commClosePreview/commCloseSave`. Nghi: `_commExcludedByCode_` gọi `readDonChiTiet_()` đọc cả sheet "dữ liệu đơn" (~46k dòng) mỗi lần xem trước/chốt, cộng chờ khoá `_khoWithLock_`. KHÔNG đoán, chỉ đo.
 - ✅ `commCloseDoPost_` trả thêm `perf` (ms TÍCH LUỸ: khoa, docSo, docDonHuyHoan, tinh, tong; soDong, soSo) và ghi 1 dòng log `commClose <action> period=… perf(ms tich luy)=…`. Cách tính chốt kỳ không đổi. Test `tools/test-comm-close-perf.js` (phá thử 3 chỗ đều đỏ); 4 test comm-close/comm-lines vẫn xanh.
@@ -267,7 +379,6 @@
 - ✅ BƯỚC 2 XONG: pancake-content.js module "slash" (`_slashFind_`): ĐÃ BỎ nhánh `/`, dùng cùng `vtKey` (nghe storage.onChanged). Test tools/test-pancake-slash-abbr.js đổi ca "/" thành "/ không còn gọi" + ca phím `;` và `;;` (phá thử 2 lần: thêm lại `/`, cứng `\` → đều bắt).
 - ✅ BƯỚC 3 XONG: pancake-options.html/js có ô "Phím gọi viết tắt" + nút "Về mặc định" (lưu ngay khi gõ, từ chối `/`/chữ/số/khoảng trắng và báo lý do). Test mới tools/test-pancake-options-key.js (cần jsdom; phá thử: bỏ chặn `/` → test bắt). Manifest Pancake AI 2026.12.10.7; docs/crm-kb/04-extension-pancake.md đã ghi.
 - ⏭ VIỆC KẾ TIẾP: Duyên reload extension Pancake AI (chrome://extensions) → Cài đặt › "Phím gọi viết tắt" đặt thử `;` → gõ `;1TCchung5` trong ô chat; gõ `/` không còn bật popup của extension (mẫu nhanh gốc Pancake chạy như bình thường). Lưu ý: phím ngắn như `.` hay `,` sẽ bật bảng mỗi khi gõ dấu đó — nên chọn ký tự ít gặp (`\` `;` `~`).
-
 
 ## 2026-12-10 (phiên Claude — THƯỞNG ĐỘI CHẬM + DÒ LỖI TOÀN BỘ TEST) — XONG (GAS tự deploy; CHƯA đo lại trên máy thật)
 - SỐ ĐO 30/11 (xemThoiGianTeamBonus 29,5 s): Tỷ lệ chốt tháng 7,7 s + 5 tuần 15,5 s ≈ 23 s. NGUYÊN NHÂN GỐC: mỗi kỳ (tháng + 5 tuần) đọc lại Settings/Users/PancakePageMap/PancakeStats/PancakeStatsDaily; nhớ 5 s của PancakeStats không đủ vì 1 kỳ ~3,4 s. Phiên khác đã nhớ PancakeStats trong _RPT_MEMO_ (giữ bản của họ); phiên này thêm nhớ PancakeStatsDaily (`_pkDailyRows_`) và đo con: `_srCloseRateSectionsFromBase_(…, perf)` + `perf.chiTietTyLeChot` {ngayPancake, locDon, bcPancake, ghepTen, bangTyLe} + `perf.tungTuan` (ms từng tuần). Kết quả thưởng không đổi. Test tools/test-team-bonus-speed.js (214 → 10 lượt đọc sheet trên dữ liệu giả; phá thử 6 chỗ đều đỏ).
@@ -341,7 +452,6 @@
 - Test mới `tools/test-viettat-salemap-gas.js` (15 ca; phá thử 3 kiểu đều bị bắt). test-viettat-gas vẫn xanh.
 - Deploy: push main tự chạy deploy-gas — Claude kiểm tra run xanh (ghi kết quả ngay dưới nếu có).
 - ➡️ BƯỚC 4: extension Pancake — pancake-background.js/pancake-viettat.js nạp `saleMap` từ action `vietTat` vào storage.local `vtSaleMap` (bộ lọc đã đọc key này). ➡️ BƯỚC 5: CRM (js/57-viettat.js hoặc nơi quản lý Viết tắt) ô "Gán mã sale 1-6" cho admin → gọi setSetting key `vtSaleMap` kèm token admin.
-
 
 ## 2026-12-10 (phiên Claude — BÁO CÁO B MỤC 2: PHÒNG KD CHỈ TÍNH NHÂN VIÊN TEAM KD 1 + KD 2, DOANH THU GỒM CẢ ĐƠN NG) — XONG, push main
 - DUYÊN YÊU CẦU: (1) doanh thu Báo cáo A/B vẫn phải tính sản phẩm kênh nguồn = đơn có mã bắt đầu NG; (2) "báo cáo phòng kinh doanh Duyên Tâm (KD1 KD2) chỉ tính trong các bạn nhân viên thuộc 2 team này".
@@ -593,7 +703,6 @@
 - ✅ Bước 3 (Zalo AI, extension-zalo/zalo-content.js + .css): y hệt Pancake — ô "Chọn ảnh này", Chọn tất cả/Bỏ chọn, "📤 Chèn ảnh đã chọn (n)" dán vào ô chat Zalo (findZaloComposeInput_ + ClipboardEvent), cache file, báo lý do lỗi ở `#zai-img-status`; truyền `insert` cho thư viện sản phẩm nên khối 📚 bên Zalo cũng có ô tích + Chèn. Test `tools/test-zalo-img-pick.js` (đã mutation cache). Mọi test liên quan xanh, check-health 0 lỗi.
 - ⚠ Cần Duyên: reload extension Pancake AI + Zalo AI (chrome://extensions), F5 tab. Mặc định KHÔNG tích sẵn — nếu muốn tích sẵn tất cả ảnh thì báo để đổi.
 - ⏭ VIỆC KẾ TIẾP: Duyên thử thật trên Pancake/Zalo (tìm sản phẩm → tích → Chèn); nếu Pancake/Zalo không nhận dán ảnh tự động thì dùng "📷 Copy ảnh" + Ctrl+V như cũ (báo mình để xem chi tiết).
-
 
 ## 2026-12-09 (phiên Claude — DUYỆT MẪU HÀNG LOẠT + VIẾT TẮT AI CŨNG DÙNG) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
 - DUYÊN YÊU CẦU: (1) mục viết tắt trên CRM ai cũng dùng được; (2) admin duyệt mẫu: cho TÍCH CHỌN và duyệt 1 loạt, lọc mẫu chưa duyệt để duyệt 1 loạt.
@@ -1018,7 +1127,6 @@
 - Không có kotlinc ở môi trường này → chưa biên dịch thử ở máy; dựa vào workflow check-android/build-android. Thư mục cũ "dành riêng viết tắt/android" (bản cũ) KHÔNG sửa.
 - ➡️ VIỆC KẾ TIẾP: xem check-android xanh; nếu đỏ thì sửa lỗi biên dịch trong Data.kt/MainActivity.kt đoạn "GOM TRÙNG"; Duyên cài APK mới thử 2 mục cùng viết tắt.
 
-
 ## 2026-12-04 (phiên Claude — AMIS B5: CẤU HÌNH XUẤT HĐ DÙNG CHUNG TRÊN SERVER)
 - NGUYÊN NHÂN GỐC: bảng tên sale→mã NV, kho, kiểu số chứng từ lưu localStorage từng máy → mỗi kế toán/máy một kiểu, xuất HĐ lệch nhau.
 - ✅ gas_v13.js (+ `node tools/split-gas.js` → gas/11_ExportSheet_doPost.gs, --check khớp 100%): Settings key `amisCfg` thêm vào danh sách setSetting CHỈ ADMIN (cùng chuỗi với crmOrderApprovers). Test `tools/test-crm-order-approval.js` thêm 1 ca (mutation bị bắt).
@@ -1205,7 +1313,6 @@
 - Test: `tools/test-viettat-mobile-add.js` (mới, đã mutation); web/pwa/narrow-layout vẫn pass.
 - CHƯA LÀM: app Android ĐÃ có form thêm/sửa toàn màn hình (phiên khác làm) nhưng CHƯA có gom trùng viết tắt thành tuitien1 + thư mục — cần quyết có làm không; thêm hình/ghi âm trên điện thoại (hiện chỉ làm trên CRM); mục CHUNG (team) chỉ admin tạo trên CRM.
 - ➡️ VIỆC KẾ TIẾP: Duyên mở viettat.html (iPhone/Android Chrome), ⋮ › Cập nhật rồi thử ＋ tạo 2 mục cùng viết tắt; hỏi Duyên có muốn thêm gom trùng cho app Android.
-
 
 ## 2026-12-02 (phiên Claude — VIẾT TẮT: GOM TRÙNG VÀO 1 THƯ MỤC + FORM THÊM TOÀN MÀN HÌNH) — XONG code (web Ctrl+F5)
 - DUYÊN YÊU CẦU: đặt viết tắt trùng thì gom hết vào cùng 1 thư mục (vd tuitien, tuitien1); màn hình thêm nội dung toàn màn hình, thêm dễ dùng hơn.
@@ -1533,7 +1640,6 @@
 - ⏳ **DUYÊN CẦN LÀM (sau khi deploy-gas xanh):** chạy lại `xemThoiGianOrgOverviewThangTruoc`, gửi dòng `timing(ms)=…`.
 - [ ] **BƯỚC KẾ TIẾP:** (4) đo ~5,5 s SAU mốc `tong` trong B (thêm mốc `dungKetQua` bằng cách gán kết quả vào biến rồi mới `return`) — chưa sửa, cần số; (5) kpiPancake: `soatNguonDuLieu` 4,1 s + `docDonDtTong` 3,3 s (đọc lại DT TỔNG đã đọc ở nơi khác ⇒ dùng chung qua `_rptMemo_`) — xem code từng đoạn rồi mới sửa.
 
-
 ## 2026-12-01 (phiên Claude — `orgOverview` 524: SỐ ĐO CẢ THÁNG 11 + THÊM ĐO CHI TIẾT BƯỚC 2)
 - 📊 SỐ ĐO THÁNG 11 (`xemThoiGianOrgOverviewThangTruoc`, 01–30/11, 67 người, GAS chạy thẳng): total **70.927 ms** = **posMetrics 37.870 (53%)** + kpiPancake 18.624 (26%) + kpiSale 10.195 (14%) + careLeads 1.279 + failedOrders 0. ⇒ Cộng thêm thời gian Worker/khởi động lạnh thì dễ vượt 100 s ⇒ 524.
 - 📊 Kèm `xemThoiGianKpiSale` (kỳ tháng này = 1 ngày): Báo cáo B tốn ~7,3 s ngay cả 1 ngày — `docGopDon` 4.077 ms (đọc gộp đơn, 46.632 dòng Pos), `gopBang` +1.0 s, `tyLeChot` +2.0 s ⇒ phần lớn là chi phí CỐ ĐỊNH đọc sheet Pos, không phụ thuộc số ngày.
@@ -1858,7 +1964,6 @@
 - 🔧 **ĐANG LÀM:** Không. Phiên này đã xong.
 - ➡️ **BƯỚC KẾ TIẾP:** Duyên Ctrl+F5 → ⚙ Cấu hình → "Quy trình & mẫu tin" xem nút "🔀 Luồng lên đơn".
 
-
 ## 2026-11-30 (phiên Claude "tối ưu chung" — KPI PANCAKE / TỔNG QUAN, BƯỚC 1: bỏ đọc lặp) — CODE XONG (GAS tự deploy; CHƯA đo trên máy thật)
 - PHẠM VI (để không giẫm chân): phiên này làm **KPI Pancake** (`buildKpiReport_`, đo cũ 11–21 s trong Tổng quan). Báo cáo B / KPI thưởng / chia data để phiên "BÁO CÁO B" làm.
 - NGUYÊN NHÂN GỐC (đếm trên dữ liệu giả có bảng Pancake): `readAllOrders_` đọc lại cả DT TỔNG dù cùng request đã đọc; sheet `PancakePageMap` bị đọc 8 lần trong KPI Sale / Tổng quan.
@@ -1951,19 +2056,16 @@
 - ⚠ GIỚI HẠN đã biết: dòng hoa hồng lấy từ Báo cáo B thuần (chưa cộng điều chỉnh "đơn chia với cửa hàng"/storeCase của Báo cáo E nếu có) → so số tab này với Báo cáo E cùng tháng trước khi chốt thật; lệch thì cho mình biết. Kỳ chốt rồi không mở lại (muốn sửa phải xoá dòng CommClose/CommLedger trong sheet bằng tay).
 - ➡️ VIỆC KẾ TIẾP: Duyên thử xem trước tháng 10 (không bấm Chốt), đối chiếu tổng với Báo cáo E; báo lệch/thiếu mã.
 
-
 ## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 3/4 (backend chốt kỳ)
 - ĐÃ XONG (gas/34c_CommClose.gs): sheet `CommLedger` (orderId,sale,period,type pay/claw,amount,createdAt,createdBy) + `CommClose` (period,closedAt,closedBy,totals,carryOut,rows). Hàm thuần `_commCloseCompute_` (chống trùng (maBoDem,sale), bỏ đơn thiếu mã, tra trạng thái HIỆN TẠI theo maBoDem qua `_commExcludedByCode_` để trừ lại đơn đã trả mà nay Hủy/Hoàn, nhận carryIn từ kỳ đã chốt gần nhất, chặn kỳ chưa kết thúc / đã chốt). Action: GET `commCloseState` (kỳ đã chốt), POST `commClosePreview` (không ghi) và `commCloseSave` (ghi sổ + AuditLog `comm-close`, trong khoá). CHỈ ADMIN. Body: {token, period:'YYYY-MM', lines:[{orderId,sale,date,commission}]}. Test tools/test-comm-close-api.js (có thử phá).
 - VIỆC TIẾP: (4) UI trong Báo cáo E: chọn tháng đã kết thúc → tải B cả tháng → `_cmlLinesFromOrders_` → hiện "Đơn thiếu mã bộ đếm" (không chốt được) → Xem trước (`commClosePreview`) bảng từng sale: hoa hồng, trừ hoàn, carry, thực trả → nút Chốt (`commCloseSave`), xác nhận 2 lần; hiện danh sách kỳ đã chốt.
 - Lưu ý: lines nên lấy từ B của CẢ THÁNG, không lọc sale (chốt thiếu sale thì kỳ coi như chốt luôn, sale bị sót không trả được trong kỳ này).
 - Cần deploy GAS (workflow tự động).
 
-
 ## 2026-11-30 — 7c chốt kỳ hoa hồng, bước 2/4 (dòng hoa hồng từng đơn)
 - ĐÃ XONG: báo cáo B trả thêm `maBoDem` cho từng đơn; file mới js/99-h-comm-lines.js `_cmlLinesFromOrders_(orders)` gọi CHÍNH `_computeCommissionData_` cho từng đơn → dòng {orderId=maBoDem, sale, date YYYY-MM-DD, commission, refunded:false}; đơn thiếu mã bộ đếm vào `missing`. Test tools/test-comm-lines.js (tổng theo sale khớp Báo cáo E). Đổi thiết kế so với dự kiến: KHÔNG viết lại luật hoa hồng ở server (tránh lệch số), client gửi dòng lên.
 - VIỆC TIẾP: (3) GAS: sheet CommLedger + action chốt kỳ (admin): nhận lines từ client, đọc sổ, dò trạng thái hiện tại theo maBoDem trong readDonChiTiet_ để tạo dòng refunded cho đơn đã trả, chạy `_commSettle_`/`_commLedgerRows_`, ghi sổ trong `_khoWithLock_`, chống chốt trùng; (4) UI chốt kỳ trong Báo cáo E.
 - Cần deploy lại GAS (tự động qua workflow) + Ctrl+F5.
-
 
 ## 2026-11-29 — 7c chốt kỳ hoa hồng, bước 1/4
 - ĐÃ XONG: `_donConvertRows_` đọc cột R "mã bộ đếm" (DON_COL_MABODEM=17) thành `obj.maBoDem` (rỗng nếu thiếu). Test: tools/test-don-mabodem.js.
@@ -2104,14 +2206,12 @@
 - 🔎 CÒN HỞ, CHƯA SỬA (chờ Duyên quyết): hộp thư Pancake qua Worker (`PK_NATIVE`) vẫn chỉ chặn theo `PK_DENY_USERS` trong khi GAS chặn mọi tài khoản demo (sửa bằng `staff`, đổi lại: mất danh sách quyền thì poll về GAS, tốn hạn mức UrlFetch); các cache chung khác của Worker (vd `priceCatalogFlat`, `dashboard`) vẫn có thể trả bản chưa che cho tài khoản test.
 - [ ] VIỆC KẾ TIẾP: 3 bước trên → theo dõi vài ngày → bật S2; log `xemThoiGianOrgOverview` để tối ưu 524; mở rộng `sb_blob` (`priceCatalogFlat` trước; `orders`/`cskhDuyenLite` bị GAS lọc theo người nên PHẢI dùng danh sách `full`).
 
-
 ## 2026-11-29 (phiên Claude — `orgOverview` 524: THÊM ĐO THỜI GIAN TỪNG BƯỚC) — XONG (GAS tự deploy qua Actions; CHƯA tối ưu — cần số đo)
 - VẤN ĐỀ: `action=orgOverview&from=2026-11-01&to=2026-11-29` lỗi **524 sau 2,1 phút** (Cloudflare chỉ chờ Apps Script ~100 s). `orgOverview_` chạy TUẦN TỰ 5 báo cáo nặng: `posMetrics_` (Báo cáo B + G) → `buildSaleKpiReport_` → `buildKpiReport_` (Pancake) → (G lặp nếu pos lỗi) → `buildCareLeadReport_`; cache kết quả chỉ 300 s nên lần đầu/hết hạn luôn chậm.
 - ✅ ĐÃ LÀM (không đổi kết quả): `orgOverview_` trả thêm trường `timing` {posMetrics,kpiSale,kpiPancake,failedOrders,careLeads,total} (ms), ghi Logger, thêm hàm chạy tay `xemThoiGianOrgOverview` (bỏ qua cache). `buildTeamMetrics_` thêm tham số 4 `timing` TUỲ CHỌN (callers cũ như `teamAnalysis` không truyền). Test `tools/test-org-timing.js` (mutation: bỏ `out.timing` → đỏ); test-metrics, test-sale-match-reports, test-gas-ping, test-overview-error vẫn xanh; split-gas --check OK.
 - ⏳ **DUYÊN CẦN LÀM:** Apps Script Editor → chọn `xemThoiGianOrgOverview` → Run → gửi dòng Execution log `timing(ms)=…`. Chưa có số thì KHÔNG tối ưu mò.
 - [ ] **VIỆC KẾ TIẾP:** theo số đo, tối ưu ĐÚNG bước chậm nhất (ứng viên: `buildSalesReportB_`/`buildSaleKpiReport_` đọc cả sheet đơn; có thể cache chung kết quả B giữa orgOverview/teamAnalysis; hoặc chạy làm nóng cache theo trigger). Client cũng nên hiện thông báo "chọn khoảng ngày ngắn hơn" khi 524 (đã có gợi ý ở `test-overview-error`).
 - 📌 LƯU Ý QUY TRÌNH: hướng dẫn Project cũ ghi "rebase" và "đồng bộ khối gas-code-v9" — repo ĐÃ đổi: CHỈ merge (`tools/safe-push.sh`), khối `gas-code-v9` đã xoá từ 10/2026. Phiên mới theo `docs/crm-kb/01-rules-and-deploy.md`.
-
 
 ## 2026-11-29 (phiên Claude — SUPABASE S2c: ĐÃ BẬT VÀ ĐO XONG TRÊN MÁY THẬT) — XONG, ĐANG CHẠY
 - ✅ Duyên đã bật theo "BƯỚC 4/4" (Actions deploy-supabase/deploy-gas/deploy-worker đều xanh trước khi bật): chạy `sbBlobDonBat` → log `bytes=3101473; blob=true` (chuỗi `donPhones` ≈3,1 MB), Cloudflare Worker thêm biến `SB_BLOB=1`.
@@ -2120,17 +2220,14 @@
 - 🔎 PHÁT HIỆN LÚC ĐO (chưa sửa ở mục này): `action=orgOverview&from=2026-11-01&to=2026-11-29` lỗi **524 sau 2,1 phút** (Cloudflare chờ Apps Script >100 s) và 1 request cùng action bị huỷ sau 24,95 s. Lệnh khác lúc mở app vẫn ~2–4,7 s/lệnh qua Apps Script (khớp số đo cũ). Xem mục điều tra `orgOverview` bên dưới/ở phiên kế.
 - [ ] **VIỆC KẾ TIẾP:** (1) điều tra `orgOverview` 524; (2) S2 (`customers` FULL qua Worker, `SB_NATIVE=1`) theo thứ tự bật ở mục S1b-2; (3) mở rộng `sb_blob` cho `priceCatalogFlat`/`orders`/`cskhDuyenLite` sau khi theo dõi S2c ổn vài ngày.
 
-
 ## 2026-11-29 (phiên Claude — TICKET 11b-5: CHUÔNG KHI TICKET QUÁ HẠN, KHÔNG CẦN TRIGGER) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
 - `ticketOverdueSweep_` (gas_v13.js, khối Ticket): ticket MỞ + quá hạn + chưa báo → chuông `ticket_overdue` cho người được giao + người được BÁO (`ticketConfig.owners[loại]`), rồi ghi cột mới **`escalatedAt`** (cột 16 sheet Ticket, `getSheet_` tự thêm cột) → mỗi ticket chỉ báo 1 LẦN. Chạy khi có người mở app (action `notifications` — máy mở app tự hỏi 60 giây/lần) hoặc mở danh sách ticket; tối đa 3 phút/lần (Cache), lỗi bị nuốt. Không thêm trigger GAS nào. Client: icon ⚠️ cho `ticket_overdue`, bấm chuông → tab Ticket.
 - Cũng đổi: mã ticket thêm 1 chữ số ngẫu nhiên (3 chữ số) vì cùng 1 giây có thể trùng. Test `test-ticket-sheet.js` (thêm ca quá hạn: báo 1 lần, ghi escalatedAt).
 - [ ] **CÒN LẠI:** hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`, chưa nối chat — cần Duyên nói rõ lấy mốc "khách nhắn" từ đâu: Pancake/Zalo extension hay sheet chat); 7c chốt kỳ hoa hồng (rủi ro cao, cần tách hoa hồng từng đơn ở server).
 
-
 ## 2026-11-29 (phiên Claude — TICKET 11b-4: CHUÔNG 🔔 KHI GIAO / ĐÓNG TICKET) — XONG (GAS: CẦN DEPLOY; web: Ctrl+F5)
 - `ticketSave` → chuông `ticket_assign` cho NGƯỜI ĐƯỢC GIAO ("giao bạn ticket … (hạn dd/MM HH:mm)"; không báo nếu giao cho chính người tạo); `ticketDone` → chuông `ticket_done` cho NGƯỜI TẠO. Dùng `_notifyTaskEvent_` (thêm tham số cuối `refType`, mặc định 'task' → không đổi hành vi cũ; 'ticket' để bấm chuông mở tab Ticket). Client js/39: nhận kind `ticket_*` như sự kiện quy trình, icon 🎫/✅, bấm → mở tab 🎫 Ticket. Test: test-ticket-sheet (thêm ca chuông), test-notify*, test-task-flow*, test-kenh-* xanh; split-gas --check OK 40 file.
 - [ ] **CÒN LẠI:** chuông khi ticket QUÁ HẠN cần trigger theo giờ trên GAS (chưa làm — cần Duyên đồng ý thêm trigger); nối hạn trả lời tin 30 phút/2 giờ (`_ticketReplyDueMs_`) vào chat; 7c chốt kỳ hoa hồng (rủi ro cao).
-
 
 ## 2026-11-29 (phiên Claude — TỐI ƯU `loyaltyGet`: BỎ 2 LẦN ĐỌC SHEET THỪA MỖI LẦN ĐỔI SĐT Ở TẠO ĐƠN) — XONG (GAS: tự deploy qua Actions, chưa đo trên GAS thật)
 - Duyên: "tiếp tục tối ưu". Phần lớn thread tốc độ (Supabase S2/S2c, `donPhones` 7,3 s) đang CHỜ DUYÊN BẬT công tắc + gửi số đo nên KHÔNG tối ưu thêm cho tới khi có số (tránh làm mò). Việc làm được ngay, thuộc phần của mình (mục "loyaltyGet quét sổ điểm mỗi lần đổi SĐT" đã nêu rủi ro ở bước 2c/4b): màn Tạo đơn gọi `loyaltyGet` mỗi lần đổi SĐT.
@@ -2639,7 +2736,6 @@
 - ⏳ **DUYÊN CẦN LÀM:** deploy GAS 9c-1 (Actions xanh) rồi Ctrl+F5; thử: ➕ Tạo đơn → nhập SĐT khách đã mua ≥ 1 lần + 1 sản phẩm → thấy nhãn thẻ → Áp dụng → ô giảm % từng dòng đổi, Miễn ship tick (đơn ≥ 1tr).
 - [ ] **VIỆC KẾ TIẾP:** hiện thẻ ở khối "Hạng & điểm" (hồ sơ khách) — GỘP vào `js/99-c-loyalty-card.js` (đã sát trần script); 7b hoa hồng chốt kỳ 1–5 + trừ đơn hoàn kỳ sau; 8b KPI tự cam kết + duyệt (2 bậc TV 100tr / CT 500tr); 11b sheet Ticket + action. Còn chờ Duyên: ai được giao ticket + trưởng phòng nào được báo khi trễ.
 
-
 ## 2026-11-28 (phiên Claude — 11 HẠNG MỤC CRM, MỤC 9: BÁO GIÁ QUYỀN LỢI THẺ CHO MÀN TẠO ĐƠN) — BƯỚC 9c-1 XONG (GAS, CẦN DEPLOY); 9c-2 (web) CHƯA LÀM
 - Cách nối ÍT RỦI RO: server chỉ BÁO GIÁ, màn Tạo đơn tự điền; `crmOrderSave`/`gas/35_CrmOrder.gs` (của phiên khác) KHÔNG đổi, nên không lo giảm 2 lần hay lệch cách tính tiền.
 - ✅ POST `loyaltyBenefitQuote {phone, items:[{name,qty,price}]}` (mọi tài khoản đăng nhập, CHỈ ĐỌC — test khẳng định không ghi sổ điểm): trả `level` (none/vip/super) + `label`, `history {orders, cumulative}`, từng dòng `{pct, discount, rule: full|cap|excluded|none}`, `discount`, `afterDiscount`, `freeShip`, `freeShipMin`. Lịch sử xét thẻ = đơn POS hợp lệ (không Hủy/Hoàn) + đơn CRM **Đã xác nhận / Đang giao / Đã giao** của SĐT (đơn CRM 'Mới' CHƯA tính vì có thể bị hủy; Hoàn/Hủy không tính). Ví dụ test: POS 30tr + CRM 20tr = 50tr → SUPER giảm 10%.
@@ -3003,7 +3099,6 @@
 - 🧪 Duyên thử bước 1: Ctrl+F5 → Hồ sơ nhân viên: mở ra nhanh, chưa có số; bấm "📊 Tải kết quả làm việc" mới tính; đổi kỳ → phải bấm tải lại.
 - Việc tay: revoke token GitHub đã dán (token dán nhiều lần trong các phiên).
 
-
 ## 2026-11-26 (phiên Claude — Ô "CS CHĂM SÓC" Ở HỒ SƠ KHÁCH BÁO "KHÔNG TÌM THẤY CS", CS MỚI CÓ TÀI KHOẢN KHÔNG CHỌN ĐƯỢC TÊN MÌNH) — XONG, ĐÃ PUSH (chỉ web, Ctrl+F5; không đụng GAS/extension)
 - NGUYÊN NHÂN GỐC (đọc code `renderCareTab` + `_csPickList_`, js/03): danh sách chọn chỉ lấy CS có trong ĐƠN (+ thành viên Team nếu là admin). CS vừa được tạo tài khoản CRM, chưa có đơn nào → tên không có trong danh sách dù Chia data (js/07 `_assignAcctEntries`, lấy tên từ tài khoản) đã chia đúng tên đó → ô báo "Không tìm thấy CS".
 - ✅ `js/03-fn-refreshopendptab.js` (`?v=20261126b`): thêm `_csAccountNames_()` (tên tài khoản CRM đang hoạt động, bỏ khoá/chỉ xem/tên toàn số, cùng quy tắc tên names[0]→name→username với Chia data; thêm người đang đăng nhập nếu không phải admin/viewer); `_csPickList_` nhận tham số thứ 4 `extraNames` (tương thích ngược). `renderCareTab` truyền thêm tên tài khoản + CS đang gán của khách (không bị mất khi không còn trong đơn). `tools/test-aa-ui.js` +3 ca, 28 ca xanh (cần jsdom).
@@ -3033,19 +3128,16 @@
 - [ ] **VIỆC KẾ TIẾP (Duyên):** (1) chờ/kiểm tab Actions xanh để GAS mới chạy (nếu GAS cũ chưa có `credits[].team` thì Theo Team giữ nguyên như cũ, không lỗi); (2) Ctrl+F5 → Báo cáo B → so tổng Theo Team với Theo Sale cùng kỳ (chênh phải bằng phần sale chưa có team = dòng "(chưa có Team)"); (3) nếu cần: gộp phần quầy vào xuất Excel mẫu (js/13 ~1528 dùng `d.byTeamSale`) và KPI/Theo Nguồn (quầy chưa tính vào nguồn).
 - Việc tay: GAS tự deploy qua Actions (theo KB repo) → xem tab Actions xanh; nếu không tự chạy thì dán lại gas_v13.js vào Apps Script rồi Deploy → New version. Chưa cần reload extension (không đụng extension).
 
-
 ## 2026-11-26 (phiên Claude — BÁO CÁO G "LOAD MÃI KHÔNG RA") — ĐÃ SỬA PHÍA WEB + ĐÃ PUSH; NGUYÊN NHÂN GỐC CHƯA ĐO ĐƯỢC, chờ Duyên thử
 - Báo cáo G không có API riêng: `_srLoad` (js/11) gọi `salesReportB` với khoảng ngày kéo thêm 30 ngày Pos (`_srGPosTo_`) nên KHÔNG dùng chung cache với B/E và phải tính lại cả 2 tháng; B ngày càng nặng (ghép Base, check ngược…) → hay vượt 55s của `_srFetch`. NGUYÊN NHÂN GỐC "kẹt mãi" gồm 2 phần suy ra từ code (CHƯA đo thời gian GAS thật): (a) quá 55s bị huỷ; (b) nếu bước xử lý/vẽ G ném lỗi thì trang ở nguyên chữ "Đang tải" (không ai bắt lỗi).
 - ✅ `js/10`: `_srFetch/_srFetchText_` nhận tham số `timeoutMs` (mặc định VẪN 55s cho mọi báo cáo khác; thông báo timeout ghi đúng số giây). `js/11`: nhánh G chờ tới 150s (GAS tối đa 6 phút và cache kết quả 120s nên chờ thêm là đúng) + bọc try/catch xử lý dữ liệu G → lỗi hiện thành khung đỏ. `js/12`: `renderSalesReportTabG_` bọc try/catch quanh `_srRenderG_` → lỗi vẽ hiện khung đỏ kèm nội dung lỗi thay vì kẹt "Đang tải". `?v=20261126a` cho js/10, 11, 12. `tools/test-sr-g-load.js` (5 ca) + test-srfetch-error/-cache, test-gs-fetch-timeout, test-bonus-g-eligible xanh. KHÔNG đụng GAS.
 - [ ] **VIỆC KẾ TIẾP:** Duyên Ctrl+F5 → Báo cáo G (tháng này). (1) Nếu ra: ổn. (2) Nếu hiện khung đỏ "lỗi khi vẽ/khi xử lý": gửi nguyên chữ trong khung → sửa đúng lỗi đó. (3) Nếu vẫn quá 150 giây: cần giảm tải máy chủ — mở Apps Script → Executions → tìm dòng log "PERF salesReportB … buildMs=…" lúc bấm G, gửi số buildMs/khoảng ngày để tối ưu `buildSalesReportB_` (hoặc thêm API riêng cho G không tính phần check ngược).
-
 
 ## 2026-11-26 (phiên Claude — CHIA DATA RỒI NHƯNG SALE KHÔNG THẤY KHÁCH, LẦN 4: SĐT KHÔNG CÓ DỮ LIỆU TRÊN MÁY SALE) — CODE XONG + ĐÃ PUSH, chờ Duyên thử thật
 - NGUYÊN NHÂN GỐC (đọc code, CHƯA kiểm bằng tài khoản/dữ liệu thật): `buildCustomers` (js/02) chỉ tạo khách từ dữ liệu máy đó tải được; SĐT được chia mà máy sale không có nguồn nào thì không có dòng nào để hiện. 3 lần sửa trước chỉ sửa khớp tên.
 - ✅ `js/100-assign-customers.js` (mới, `?v=20261126a`): bọc `posCustomersInject_` + `pullAssignHistory`; SĐT trong đợt chia chưa có khách → khách tạm `assignOnly` (tên = SĐT hoặc tên trong careLeads); đơn POS về thì thay khách tạm; xoá đợt chia thì khách tạm biến mất; không ghi careData/Sheet. Quyền XEM vẫn do `_inUserScope` (js/08). `js/89` bỏ qua khách `assignOnly` khi đánh dấu SĐT đã có. `tools/test-assign-customers.js` xanh (5 ca). index.html + js/INDEX.md đã ghép vào bản mới nhất (code do Duyên đưa qua file zip "chia-data-sale"; KHÔNG ghi đè index.html/HANDOFF của zip vì zip cũ hơn repo).
 - ⚠ `test-budget` ĐỎ TỪ TRƯỚC (jsBytes/jsGzip/scriptTags vượt trần; thêm js/100 chỉ +1 thẻ) — cần xử riêng, không do bước này.
 - [ ] **VIỆC KẾ TIẾP:** Duyên Ctrl+F5, đăng nhập tài khoản sale → Danh sách KH phải thấy khách được chia (khách chưa có dữ liệu hiện tên = SĐT). Nếu vẫn trống: kiểm "Data của tôi" + gửi tên tài khoản, tên ghi trong Lịch sử chia, 1 SĐT, ảnh màn hình.
-
 
 ## 2026-11-28 (phiên Claude — SO SÁNH TỐC ĐỘ VỚI CRM KHÁC `customercare-crm-3equjnted.gobrev.dev/#leads`) — CHỈ KHẢO SÁT, KHÔNG SỬA CODE
 - ĐỀ BÀI Duyên: xem CRM kia dùng hệ thống gì mà nhanh, CRM của mình chậm.
@@ -3120,7 +3212,6 @@
 - ✅ **BƯỚC 2/2 XONG (web, `js/99-b-export-sale-ui.js` + thẻ script js/98, js/99 trong index.html + 1 dòng menu ở js/13 `_srbSubCfg_`, js/13 ?v=20261126a):** Báo cáo B › menu **Tác vụ** › "📤 Xuất doanh thu (cả team / từng sale)" — CHỈ admin + trưởng nhóm (`_srBxAllowed_`; nhân viên thường không thấy nút, gọi hàm cũng bị chặn). Hộp thoại: nút chọn nhanh theo Team (khớp sale theo tên hoặc cùng người qua `_personAliases`), ô tìm + tick nhiều sale (không tick = tất cả), 3 chế độ: 1 file chung cả team / 1 file mỗi sale 1 sheet / mỗi sale 1 file riêng (tải lần lượt cách 700ms — trình duyệt có thể hỏi "cho phép tải nhiều file"). Bắt buộc đã bấm "Lọc" (dùng `_srState.dataB`, khoảng ngày + bộ lọc đang xem). Test: `node tools/test-b-export-sale.js` (19 ca) + `NODE_PATH=<jsdom> node tools/test-b-export-sale-ui.js` (15 ca, có ca nhân viên thường bị chặn, chọn theo team qua alias); test-recon-export vẫn xanh.
 - VIỆC DUYÊN THỬ: Ctrl+F5 → Báo cáo B → Lọc → Tác vụ → "📤 Xuất doanh thu" → chọn Team / vài sale → mở file: tổng cuối = số bảng "Theo Sale"; file của sale nào chỉ có đơn của sale đó.
 - ➡️ **VIỆC KẾ TIẾP (nếu Duyên muốn):** (1) cho phép sale tự xuất file CỦA MÌNH (hiện chỉ admin + trưởng nhóm); (2) gộp mọi file `files` thành 1 file .zip (cần thêm thư viện JSZip, repo chưa có); (3) tuỳ chọn ẩn SĐT khách khi gửi file cho sale.
-
 
 ## 2026-11-26 (phiên Claude — ĐÃ CHIA DATA CHO SALE NHƯNG KHÔNG HIỆN Ở DANH SÁCH KH, LẦN 3: TÊN THẺ "KHỚP SALE") — XONG 2/2 (web Ctrl+F5 + GAS cần deploy lại; chờ Duyên thử thật)
 - ĐỀ BÀI Duyên: đã chia data cho sale nhưng Danh sách KH không hiện khách.
