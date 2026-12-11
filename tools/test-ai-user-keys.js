@@ -85,6 +85,24 @@ ok(capTok === 'TOK-LAN', 'priceQa_(q, token) truyen token xuong callAI_');
 capTok = 'chua-goi'; e.run("priceQa_('gia nhan bac')");
 ok(capTok === '', 'priceQa_ khong token -> token rong (key chung nhu cu)');
 ok(/priceQa_\(data\.q \|\| data\.prompt, data\.token\)/.test(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8')), 'doPost action priceQa truyen data.token');
+// 4c) Cai dat AI chung cua team (aiProviderOrder / aiModel_*): CHI admin dang nhap duoc ghi qua doPost
+e = makeEnv(TEAM);
+e.ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyen', role: 'admin' } : (tok === 'TOK-LAN' ? { username: 'lan', role: 'sale' } : null);
+e.ctx._demoSessionUser_ = () => null; e.ctx._ntlNote_ = () => {}; e.ctx._enforceCheck_ = () => null;
+const post = d => { try { return e.out(e.ctx.doPost({ postData: { contents: JSON.stringify(d) } })); } catch (x) { return { threw: String(x && x.message) }; } };
+ok(e.run("_isAiAdminWriteKey_('aiProviderOrder') && _isAiAdminWriteKey_('aiModel_groq') && !_isAiAdminWriteKey_('aiProviderOrderX') && !_isAiAdminWriteKey_('closeRateThresholds')"), '_isAiAdminWriteKey_: chi aiProviderOrder + aiModel_*');
+let w = post({ action: 'setSetting', key: 'aiProviderOrder', value: 'openai' });
+ok(w.code === 'FORBIDDEN' && e.props.aiProviderOrder === undefined, 'khong token -> bi chan, khong ghi aiProviderOrder');
+w = post({ action: 'setSetting', key: 'aiModel_groq', value: 'x', token: 'TOK-LAN' });
+ok(w.code === 'FORBIDDEN' && e.props.aiModel_groq === undefined, 'sale (khong phai admin) -> bi chan, khong ghi aiModel_groq');
+w = post({ action: 'setSetting', key: 'aiProviderOrder', value: 'groq,gemini', token: 'TOK-HET-HAN' });
+ok(w.code === 'FORBIDDEN' && e.props.aiProviderOrder === undefined, 'token het han/la -> bi chan');
+w = post({ action: 'setSetting', key: 'aiProviderOrder', value: 'groq,gemini', token: 'TOK-ADMIN' });
+ok(!w.error && w.threw === undefined && e.props.aiProviderOrder === 'groq,gemini', 'admin dang nhap -> ghi duoc aiProviderOrder (' + JSON.stringify(w).slice(0, 80) + ')');
+w = post({ action: 'setSetting', key: 'aiModel_groq', value: 'llama-x', token: 'TOK-ADMIN' });
+ok(e.props.aiModel_groq === 'llama-x', 'admin ghi duoc aiModel_<nha>');
+w = post({ action: 'setSetting', key: 'someOtherKey', value: '1', token: 'TOK-LAN' });
+ok(w.code !== 'FORBIDDEN' && e.props.someOtherKey === '1', 'khoa khac khong bi anh huong (sale van ghi duoc nhu cu)');
 // 5) dispatch co du 4 action
 const src = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
 ['aiKeyList', 'aiKeySave', 'aiKeyDelete', 'aiKeyTest'].forEach(a => ok(new RegExp("action === '" + a + "'\\)\\s+return " + a + "_\\(data\\)").test(src), 'doPost co action ' + a));

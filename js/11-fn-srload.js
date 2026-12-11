@@ -679,27 +679,43 @@ function _srPageTotals_(scbp, rowsOverride){
   var ac = 0, ah = 0; rows.forEach(function(r){ if (r.total){ ac += Number(r.total.closed)||0; ah += Number(r.total.held)||0; } });
   return { pages: pg, all: { closed:ac, held:ah, rate:rate(ac,ah) } };
 }
+// TLC RIÊNG TỪNG PHÒNG KD (Duyên 2026-12-11: "tlc chia theo PKD 1, PKD 2"): Phòng KD 1 / KD 2 = team trong tab Quản lý Team (_SR_TEAMVIEW_DEFS_, _srTeamFind_).
+// Cùng công thức _srPageTotals_ trên dòng của thành viên (+ leader) từng team. Chưa có team nào → [] (không thêm cột); chỉ trả phòng ĐÃ tìm thấy.
+function _srPageDeptTotals_(scbp){
+  if (typeof teams === 'undefined' || !teams || !_SR_TEAMVIEW_DEFS_) return [];
+  var out = [];
+  _SR_TEAMVIEW_DEFS_.forEach(function(def){
+    var t = _srTeamFind_(teams, def); if (!t) return;
+    out.push({ def: def, t: _srPageTotals_(scbp, _srTeamPick_(scbp.rows || [], _srTeamNameSet_(t))) });
+  });
+  return out;
+}
 // Bảng TÓM TẮT theo Page (Báo cáo B phần 5, Duyên 2026-12-04): mỗi Page đã nạp báo cáo Pancake 1 dòng — tỷ lệ chốt của CẢ Page và tỷ lệ riêng PHÒNG KD trên Page đó.
 // Cùng nguồn + công thức với tiêu đề cột bảng ngang bên dưới (_srPageTotals_, _srKdScopeRows_) nên 2 chỗ luôn khớp nhau. Chưa phân loại ai vào PKD (hoặc cả bảng đều là PKD) → bỏ 3 cột PKD.
 function _srPageSummaryHtml_(scbp, fromNote){
   var allRows = scbp.rows || [], kdRows = _srKdScopeRows_(allRows);
   var showKd = kdRows.length > 0 && kdRows.length < allRows.length;
-  var T = _srPageTotals_(scbp), K = showKd ? _srPageTotals_(scbp, kdRows) : null;
+  var T = _srPageTotals_(scbp), K = showKd ? _srPageTotals_(scbp, kdRows) : null, D = _srPageDeptTotals_(scbp);   // D = TLC riêng Phòng KD 1 / KD 2 (nếu đã có team)
   var rateCell = function(t, color){ return t && t.held ? '<td class="r"><b style="color:' + color + '">' + t.rate + '%</b></td>' : '<td class="r" style="color:var(--muted)">—</td>'; };
+  var cnt = function(t){ return '<div style="font-size:10.5px;color:var(--muted)">' + fmt(t.closed) + '/' + fmt(t.held) + '</div>'; };   // đơn chốt / tương tác
+  var deptCell = function(t, color){ return t && t.held ? '<td class="r"><b style="color:' + color + '">' + t.rate + '%</b>' + cnt(t) + '</td>' : '<td class="r" style="color:var(--muted)">—</td>'; };
   var list = scbp.pages.map(function(p, i){ return { p: p, t: T.pages[i], k: K ? K.pages[i] : null }; })
     .filter(function(x){ return x.t.held > 0 || x.t.closed > 0; })
     .sort(function(a, b){ return b.t.held - a.t.held; });
-  var h = '<div class="dash-section-title">Tỷ lệ chốt theo Page <span class="sr-sub">(Số đơn Base ÷ Tổng tương tác Pancake' + (fromNote || '') + ' — mỗi Page đã nạp báo cáo 1 dòng; cột PKD = chỉ người Online + Văn phòng)</span></div>';
+  var h = '<div class="dash-section-title">Tỷ lệ chốt theo Page <span class="sr-sub">(Số đơn Base ÷ Tổng tương tác Pancake' + (fromNote || '') + ' — mỗi Page đã nạp báo cáo 1 dòng; cột PKD = chỉ người Online + Văn phòng' + (D.length ? '; PKD 1 / PKD 2 = thành viên từng phòng trong Quản lý Team, dưới tỷ lệ là đơn chốt/tương tác' : '') + ')</span></div>';
   h += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Page</th><th class="r">Tương tác</th><th class="r">Đơn chốt</th><th class="r">TLC cả Page</th>' +
-    (showKd ? '<th class="r">Tương tác PKD</th><th class="r">Đơn chốt PKD</th><th class="r">TLC PKD</th>' : '') + '</tr></thead><tbody>';
-  if (!list.length) h += '<tr><td colspan="' + (showKd ? 7 : 4) + '" class="sr-empty">Chưa có Page nào có tương tác trong kỳ</td></tr>';
+    (showKd ? '<th class="r">Tương tác PKD</th><th class="r">Đơn chốt PKD</th><th class="r">TLC PKD</th>' : '') +
+    D.map(function(x){ return '<th class="r" style="color:' + x.def.color + '">TLC ' + esc(x.def.label.replace('Phòng ', 'P')) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="' + ((showKd ? 7 : 4) + D.length) + '" class="sr-empty">Chưa có Page nào có tương tác trong kỳ</td></tr>';
   list.forEach(function(x){
     h += '<tr><td>' + esc(x.p.pageName) + '</td><td class="r">' + fmt(x.t.held) + '</td><td class="r">' + fmt(x.t.closed) + '</td>' + rateCell(x.t, 'var(--green,#15803d)') +
-      (showKd ? '<td class="r">' + fmt(x.k.held) + '</td><td class="r">' + fmt(x.k.closed) + '</td>' + rateCell(x.k, '#0e7490') : '') + '</tr>';
+      (showKd ? '<td class="r">' + fmt(x.k.held) + '</td><td class="r">' + fmt(x.k.closed) + '</td>' + rateCell(x.k, '#0e7490') : '') +
+      D.map(function(d){ return deptCell(d.t.pages[scbp.pages.indexOf(x.p)], d.def.color); }).join('') + '</tr>';
   });
   if (list.length){
     var tot = ['Tổng', fmt(T.all.held), fmt(T.all.closed), '<b>' + T.all.rate + '%</b>'];
     if (showKd) tot.push(fmt(K.all.held), fmt(K.all.closed), '<b>' + K.all.rate + '%</b>');
+    D.forEach(function(d){ tot.push(d.t.all.held ? '<b>' + d.t.all.rate + '%</b>' + cnt(d.t.all) : '—'); });
     h += _srTotalRowHtml_(tot);
   }
   return h + '</tbody></table></div>';
