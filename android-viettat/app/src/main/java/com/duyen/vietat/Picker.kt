@@ -15,6 +15,7 @@ import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -237,94 +238,93 @@ class Picker(
         return tv
     }
 
-    // ───── Bố cục chip (Duyên 10/12/2026): chip mã xếp LƯỚI 2–3 hàng (chia đều, bấm to dễ); Sale và Chủ đề (thư mục) là DROPDOWN dạng danh sách xổ NGAY TRONG bảng
-    // (không dùng PopupWindow/Spinner vì bảng là cửa sổ Trợ năng không nhận focus — popup hệ thống dễ không hiện/không bấm được). Logic chia hàng/nhãn: [ChipLayout] (có test JVM).
-    private var openDrop = ""                                   // "" | "sale" | "folder": dropdown đang xổ
-    private lateinit var ddSale: TextView
-    private lateinit var ddFolder: TextView
-    private lateinit var ddPanel: ScrollView
+    // ---------- DROPDOWN CS + CHỦ ĐỀ (Duyên 10/12/2026): danh sách xổ NGAY TRONG bảng (không dùng popup riêng — popup trong cửa sổ nổi Trợ năng không chắc hiện) ----------
+    private val ddItems = HashMap<String, List<Pair<String, String>>>()   // loại (sale|folder) → (giá trị, nhãn)
+    private val ddTitle = HashMap<String, String>()
+    private val ddViews = HashMap<String, TextView>()
+    private lateinit var ddPanel: android.widget.ScrollView
     private lateinit var ddList: LinearLayout
-    private var saleItems: List<Pair<String, String>> = emptyList()    // (nhãn, giá trị) — "Tất cả" đứng đầu
-    private var folderItems: List<Pair<String, String>> = emptyList()
+    private var ddOpen = ""
 
-    private fun dropBtn(): TextView = TextView(ctx).apply {
-        textSize = 13.5f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-        setPadding(dp(12), 0, dp(10), 0)
+    private fun ddCur(kind: String) = if (kind == "sale") qry.sale else qry.folder
+
+    private fun dropdown(kind: String, title: String, items: List<Pair<String, String>>): TextView {
+        ddItems[kind] = items; ddTitle[kind] = title
+        val tv = TextView(ctx).apply {
+            textSize = 13f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+            setOnClickListener { openDd(kind) }
+        }
+        ddViews[kind] = tv
+        return tv
     }
 
-    private fun styleDrop(tv: TextView, kind: String) {
-        val cur = if (kind == "sale") qry.sale else qry.folder
-        val shown = if (cur.isEmpty()) null else (if (kind == "sale") saleItems else folderItems).firstOrNull { it.second == cur }?.first ?: cur
-        val on = cur.isNotEmpty() || openDrop == kind
-        tv.text = if (kind == "sale") ChipLayout.dropLabel("👤", "CS", shown) else ChipLayout.dropLabel("📁", "Chủ đề", shown)
-        tv.background = box(if (cur.isNotEmpty()) cTint else cCard, if (on) cAccent else cLine, 1, 10)
-        tv.setTextColor(if (on) cAccent else cText)
+    /** Cập nhật chữ + màu 2 dropdown theo bộ lọc hiện tại (đang chọn = nền màu, ghi rõ giá trị). */
+    private fun refreshDd() {
+        for ((kind, tv) in ddViews) {
+            val cur = ddCur(kind)
+            val label = ddItems[kind].orEmpty().firstOrNull { it.first == cur }?.second
+            tv.text = if (cur.isEmpty() || label == null) "${ddTitle[kind]} ▾" else "${ddTitle[kind]}: $label ▾"
+            styleChip(tv, cur.isNotEmpty(), cAccent)
+        }
     }
 
-    private fun updateDrops() {
-        if (::ddSale.isInitialized && saleItems.isNotEmpty()) styleDrop(ddSale, "sale")
-        if (::ddFolder.isInitialized && folderItems.isNotEmpty()) styleDrop(ddFolder, "folder")
-    }
+    private fun closeDd() { ddOpen = ""; if (::ddPanel.isInitialized) ddPanel.visibility = View.GONE }
 
-    private fun toggleDrop(kind: String) { openDrop = if (openDrop == kind) "" else kind; renderDrop() }
-
-    private fun pickDrop(kind: String, v: String) {
-        qry = if (kind == "sale") SnipFilter.Query(qry.code, v, qry.folder, qry.q) else SnipFilter.Query(qry.code, qry.sale, v, qry.q)
-        openDrop = ""; renderDrop(); applyQuery()
-    }
-
-    private fun renderDrop() {
-        updateDrops()
+    private fun openDd(kind: String) {
+        if (ddOpen == kind) { closeDd(); return }
+        ddOpen = kind
+        val items = ddItems[kind].orEmpty()
+        val cur = ddCur(kind)
         ddList.removeAllViews()
-        if (openDrop.isEmpty()) { ddPanel.visibility = View.GONE; return }
-        val items = if (openDrop == "sale") saleItems else folderItems
-        val cur = if (openDrop == "sale") qry.sale else qry.folder
-        val kind = openDrop
-        items.forEach { (label, value) ->
-            val on = value == cur
+        fun addRow(value: String, label: String) {
             ddList.addView(TextView(ctx).apply {
-                text = (if (on) "✓  " else "     ") + label; textSize = 15f; setTextColor(if (on) cAccent else cText)
-                if (on) typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(14), dp(11), dp(14), dp(11))
-                layoutParams = LinearLayout.LayoutParams(MP, WC)
-                setOnClickListener { pickDrop(kind, value) }
+                text = (if (cur == value) "✓  " else "     ") + label; textSize = 14f
+                setTextColor(if (cur == value) cAccent else cText)
+                if (cur == value) typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setOnClickListener { pickDd(kind, value); closeDd() }
             })
         }
-        ddList.measure(View.MeasureSpec.makeMeasureSpec(ctx.resources.displayMetrics.widthPixels, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
-        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, minOf(ddList.measuredHeight, dp(210))).apply { setMargins(dp(12), dp(2), dp(12), dp(4)) }
-        ddPanel.visibility = View.VISIBLE
+        addRow("", "Tất cả")
+        items.forEach { addRow(it.first, it.second) }
+        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, dp(minOf(items.size + 1, 5) * 42 + 4)).apply { setMargins(dp(8), dp(2), dp(8), dp(4)) }
         ddPanel.scrollTo(0, 0)
+        ddPanel.visibility = View.VISIBLE
+    }
+
+    private fun pickDd(kind: String, v: String) {
+        qry = if (kind == "sale") SnipFilter.Query(qry.code, v, qry.folder, qry.q) else SnipFilter.Query(qry.code, qry.sale, v, qry.q)
+        applyQuery()
     }
 
     private fun buildChips(): View {
-        val wrap = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(9), dp(2), dp(9), dp(2)) }
-        // Chip mã (chú giải) xếp 2–3 hàng, mỗi hàng chia đều chiều ngang; mỗi chip có màu riêng khi bật. Nhãn dài (vd "HD Hướng dẫn đo size") xuống 2 dòng thay vì bị cắt.
-        val codeChips = SnipFilter.LEGEND.map { (c, n, col) -> chip("code", c, "$c $n", col) }
-        var at = 0
-        ChipLayout.rows(codeChips.size).forEach { cnt ->
+        val wrap = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(2), dp(8), dp(2)) }
+        // Mã viết tắt (Tiếp cận · Tư vấn · Báo giá…): LƯỚI 3 CỘT chia đều (3 hàng) để CS bấm cho dễ; mỗi nút có màu riêng khi bật.
+        SnipFilter.LEGEND.chunked(3).forEach { part ->
             val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            repeat(cnt) {
-                val tv = codeChips[at++]
-                tv.layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
-                tv.textSize = 12f; tv.maxLines = 2; tv.ellipsize = TextUtils.TruncateAt.END; tv.setPadding(dp(4), dp(2), dp(4), dp(2))
-                row.addView(tv)
+            part.forEach { (c, n, col) ->
+                row.addView(chip("code", c, "$c $n", col).apply {
+                    textSize = 12f; maxLines = 2; setPadding(dp(4), dp(9), dp(4), dp(9))
+                    layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                })
             }
+            repeat(3 - part.size) { row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }
             wrap.addView(row)
         }
-        // Hàng dropdown: tên CS (Sale) + chủ đề (thư mục) — chỉ hiện cái có dữ liệu.
-        saleItems = ChipLayout.dropItems(Crm.saleMap(ctx).map { (id, n) -> "$id $n" to id })
-            .let { if (it.size > 1) it else emptyList() }
-        folderItems = ChipLayout.dropItems(SnipFilter.folders(rowsLib).map { it to it }).let { if (it.size > 1) it else emptyList() }
-        ddSale = dropBtn(); ddFolder = dropBtn()
-        ddSale.setOnClickListener { toggleDrop("sale") }; ddFolder.setOnClickListener { toggleDrop("folder") }
-        val ddRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        if (saleItems.isNotEmpty()) ddRow.addView(ddSale, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
-        if (folderItems.isNotEmpty()) ddRow.addView(ddFolder, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
-        if (ddRow.childCount > 0) wrap.addView(ddRow)
+        // Hàng dropdown: CS (Sale) | Chủ đề (Thư mục có thật trong kho).
+        val dd = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        dd.addView(dropdown("sale", "CS", Crm.saleMap(ctx).map { (id, n) -> id to "$id $n" }))
+        val folders = SnipFilter.folders(rowsLib)
+        if (folders.isNotEmpty()) dd.addView(dropdown("folder", "Chủ đề", folders.map { it to it }))
+        wrap.addView(dd)
         ddList = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        ddPanel = ScrollView(ctx).apply { visibility = View.GONE; background = box(cCard, cLine, 1, 10); addView(ddList) }
-        wrap.addView(ddPanel, LinearLayout.LayoutParams(MP, WC))
-        updateDrops()
+        ddPanel = android.widget.ScrollView(ctx).apply {
+            visibility = View.GONE; background = box(cCard, cLine, 1, 12); addView(ddList)
+        }
+        wrap.addView(ddPanel)
+        refreshDd()
         return wrap
     }
 
@@ -367,7 +367,7 @@ class Picker(
             val col = if (k == "code") SnipFilter.LEGEND.firstOrNull { it.first == v }?.third ?: cAccent else cAccent
             styleChip(tv, on, col)
         }
-        updateDrops()
+        refreshDd()
         if (::matchTv.isInitialized) { matchTv.text = if (qry.active) "$matchTotal mẫu" else ""; clearTv.visibility = if (qry.active) View.VISIBLE else View.GONE }
         fillList(); refresh()
     }

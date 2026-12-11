@@ -56,7 +56,5 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 ## 🏷 Tên sale 1–6 theo CRM (1.39)
 Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.
 
-## 10/12/2026 · Bảng chọn gọn hơn + nút nổi bền, kéo được (1.40)
-- **Bảng chọn**: chip mã TC/TV/BG/XL… xếp **lưới 2–3 hàng** chia đều (bấm to, không phải vuốt ngang); **Tên CS** và **Chủ đề** (thư mục) là **dropdown** xổ ngay trong bảng (chọn "Tất cả" = bỏ lọc).
-- **Nút nổi Viết Tắt (tròn, trắng)**: không còn "lúc ẩn lúc hiện" — giữ nguyên khi bạn bấm sang ô khác/kéo thanh thông báo, tự hiện lại sau khi đóng bảng mẫu, chỉ ẩn khi sang app khác. **Kéo** đi đâu tuỳ ý (nhớ vị trí, xoay màn hình vẫn đúng chỗ); chạm nhẹ = mở bảng; **nhấn giữ ~1 giây** = tắt. Menu ⋮ › **Đặt lại vị trí nút nổi** để quay về tự đặt gần ô chat.
-- **Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)**: KHÔNG phải app vẽ, mà là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Cách gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở đúng trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy.
+## Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)
+Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy. Nút CRM **tròn, trắng** của app vẫn giữ (kéo đi đâu cũng được).

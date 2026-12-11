@@ -14,17 +14,11 @@ object QuickBtnPrefs {
 
     fun set(c: Context, on: Boolean) { c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply() }
 
-    private const val KX = "quick_btn_fx"
-    private const val KY = "quick_btn_fy"
-
-    /** Vị trí nút do NGƯỜI DÙNG KÉO (tỉ lệ 0..1 của khoảng trượt, tính từ góc dưới-phải — xem [QuickBtn.toFraction]); null = chưa kéo lần nào → nút tự đặt gần ô gõ. */
-    fun pos(c: Context): Pair<Float, Float>? {
+    /** Vị trí nút nổi do người dùng kéo (px, góc trên-trái); null = chưa kéo lần nào. */
+    fun pos(c: Context): Pair<Int, Int>? {
         val sp = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        return if (sp.contains(KX) && sp.contains(KY)) sp.getFloat(KX, 0f) to sp.getFloat(KY, 0f) else null
+        return if (sp.contains("btn_x") && sp.contains("btn_y")) sp.getInt("btn_x", 0) to sp.getInt("btn_y", 0) else null
     }
 
-    fun setPos(c: Context, fx: Float, fy: Float) { c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putFloat(KX, fx).putFloat(KY, fy).apply() }
-
-    /** Quên vị trí đã kéo → nút quay lại tự đặt gần ô gõ (menu ⋮ › Đặt lại vị trí nút nổi). */
-    fun resetPos(c: Context) { c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().remove(KX).remove(KY).apply() }
+    fun setPos(c: Context, x: Int, y: Int) { c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt("btn_x", x).putInt("btn_y", y).apply() }
 }

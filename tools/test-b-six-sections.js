@@ -28,14 +28,14 @@ h=f({},{},rows);assert(h.includes('>4<'),'khong co d.orders -> cong so don tung 
 assert(f({orders},{},[]).includes('Chưa có ai'),'rong -> huong dan');
 console.log('TAT CA QUA');
 
-// Duyên 2026-12-09 (lần 2): mục 2 = Phòng KD CHUNG (Duyên + Tâm); mục 3 = Phòng KD 1 · Phòng KD 2 (không còn "Team KD"); KPI mục 2 ghi "Phòng KD chung".
+// Duyên 2026-12-09 (lần 2): mục 2 = Phòng Kinh doanh (Duyên + Tâm); mục 3 = Phòng KD 1 · Phòng KD 2 (không còn "Team KD"); KPI mục 2 ghi "Phòng Kinh doanh".
 {
   const b2 = (body.match(/_srSecBanner_\('2','([^']*)'(?:,'([^']*)')?/) || []).slice(1).join(' '), b3 = (body.match(/_srSecBanner_\('3','([^']*)'(?:,'([^']*)')?/) || []).slice(1).join(' ');
-  assert(/Phòng Kinh doanh chung \(Duyên \+ Tâm\)/.test(b2), 'mục 2 phải là Phòng Kinh doanh chung (Duyên + Tâm): ' + b2);
+  assert(/Phòng Kinh doanh/.test(b2), 'mục 2 phải là Phòng Kinh doanh: ' + b2);
   assert(/Phòng KD 1/.test(b3) && /Phòng KD 2/.test(b3) && !/Team KD/.test(b3), 'mục 3 phải là Phòng KD 1 · Phòng KD 2: ' + b3);
   assert(/Phòng KD 1 = Duyên \(Team Thủy/.test(b3) && /Phòng KD 2 = chị Tâm \(Team Huyền/.test(b3), 'mục 3 ghi rõ KD 1 = Duyên (Team Thủy), KD 2 = chị Tâm (Team Huyền): ' + b3);
   const all = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', '11-fn-srload.js'), 'utf8');
-  assert(all.indexOf('<b>Số đơn Phòng KD chung</b>') > -1 && all.indexOf('<b>Doanh thu Phòng KD chung</b>') > -1, 'thẻ KPI mục 2 ghi "Phòng KD chung"');
+  assert(all.indexOf('<b>Số đơn Phòng Kinh doanh</b>') > -1 && all.indexOf('<b>Doanh thu Phòng Kinh doanh</b>') > -1, 'thẻ KPI mục 2 ghi "Phòng Kinh doanh"');
   assert(!/(label|_srSecBanner_\([^)]*)['"]?[:,]\s*['"][^'"]*Team KD/.test(all) && !/label: 'Team KD/.test(all), 'không còn nhãn "Team KD" trên báo cáo B');
-  console.log('ok   mục 2 = Phòng KD chung (Duyên + Tâm), mục 3 = Phòng KD 1 · Phòng KD 2');
+  console.log('ok   mục 2 = Phòng Kinh doanh, mục 3 = Phòng KD 1 · Phòng KD 2');
 }

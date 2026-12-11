@@ -86,23 +86,3 @@ object SnipFilter {
     /** Số mẫu còn lại chưa hiện (>0 thì hiện nút "Xem thêm"). */
     fun remaining(total: Int, pages: Int): Int = maxOf(total, 0) - shown(total, pages)
 }
-
-/**
- * BỐ CỤC CHIP CỦA BẢNG CHỌN (Duyên 10/12/2026, logic thuần để test trên JVM): chip mã (TC/TV/BG/XL…) xếp LƯỚI 2–3 hàng chia đều thay vì 1 hàng cuộn ngang
- * (CS bấm cho dễ); Sale và Thư mục (chủ đề) đổi thành DROPDOWN.
- */
-object ChipLayout {
-    /** Chia [n] chip thành 2 hàng (≤6 chip) hoặc 3 hàng (nhiều hơn), hàng đầu nhiều hơn nếu lẻ: 9 → [3,3,3]; 7 → [3,2,2]; 5 → [3,2]; 1 → [1]; 0 → rỗng. */
-    fun rows(n: Int): List<Int> {
-        if (n <= 0) return emptyList()
-        val r = minOf(n, if (n <= 6) 2 else 3)
-        val base = n / r; val extra = n % r
-        return List(r) { if (it < extra) base + 1 else base }
-    }
-
-    /** Chữ trên nút dropdown: chưa chọn → "👤 CS: Tất cả ▾", đã chọn → "👤 1 Ngà ▾". */
-    fun dropLabel(icon: String, title: String, current: String?): String = "$icon ${if (current.isNullOrEmpty()) "$title: Tất cả" else current} ▾"
-
-    /** Danh sách trong dropdown: "Tất cả" (giá trị rỗng = bỏ lọc) rồi các mục (nhãn, giá trị). */
-    fun dropItems(items: List<Pair<String, String>>): List<Pair<String, String>> = listOf("Tất cả" to "") + items
-}

@@ -181,10 +181,6 @@ fun App(crm: CrmWeb) {
                                 menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
                                 Toast.makeText(ctx, if (quick) "Đã bật: ở ô chat sẽ có nút Viết Tắt, bấm để lướt mẫu" else "Đã tắt nút nổi", Toast.LENGTH_SHORT).show()
                             })
-                            DropdownMenuItem({ Text("↺ Đặt lại vị trí nút nổi") }, {
-                                menu = false; QuickBtnPrefs.resetPos(ctx)
-                                Toast.makeText(ctx, "Đã đặt lại: nút nổi sẽ đi theo ô chat như ban đầu (kéo nút để đổi chỗ)", Toast.LENGTH_SHORT).show()
-                            })
                             // Nút CRM thứ 2 (bám mép màn hình, bấm không có tác dụng) KHÔNG phải do app vẽ: đó là "Nút Trợ năng" nổi của Android gắn với dịch vụ Viết Tắt → chỉ gỡ được ở Cài đặt hệ thống.
                             DropdownMenuItem({ Text("🧹 Gỡ nút CRM nổi của hệ thống") }, {
                                 menu = false
