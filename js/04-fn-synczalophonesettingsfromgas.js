@@ -157,17 +157,49 @@ function menhFromYear(y) {
   return ['', 'Kim', 'Thủy', 'Hỏa', 'Thổ', 'Mộc'][s];
 }
 function menhYearValid(y) { y = String(y == null ? '' : y).trim(); return /^\d{4}$/.test(y) && +y >= 1900 && +y <= new Date().getFullYear(); }
-function menhBoxHtml(y) {
+// Tên NẠP ÂM (vd 1990 = Lộ Bàng Thổ): 30 tên, mỗi tên dùng cho 2 năm liền (Giáp Tý + Ất Sửu...). Chữ CUỐI của tên = hành mệnh (khớp menhFromYear, có test 1900–2100).
+function menhNapAm_(y) {
+  y = parseInt(y, 10); if (!y || y < 1900 || y > 2100) return '';
+  return ['Hải Trung Kim','Lư Trung Hỏa','Đại Lâm Mộc','Lộ Bàng Thổ','Kiếm Phong Kim','Sơn Đầu Hỏa','Giản Hạ Thủy','Thành Đầu Thổ','Bạch Lạp Kim','Dương Liễu Mộc','Tuyền Trung Thủy','Ốc Thượng Thổ','Tích Lịch Hỏa','Tùng Bách Mộc','Trường Lưu Thủy','Sa Trung Kim','Sơn Hạ Hỏa','Bình Địa Mộc','Bích Thượng Thổ','Kim Bạc Kim','Phú Đăng Hỏa','Thiên Hà Thủy','Đại Trạch Thổ','Thoa Xuyến Kim','Tang Đố Mộc','Đại Khê Thủy','Sa Trung Thổ','Thiên Thượng Hỏa','Thạch Lựu Mộc','Đại Hải Thủy'][Math.floor(((y - 4) % 60) / 2)];
+}
+function menhCanChi_(y) {
+  y = parseInt(y, 10); if (!y || y < 1900 || y > 2100) return '';
+  return 'Giáp Ất Bính Đinh Mậu Kỷ Canh Tân Nhâm Quý'.split(' ')[(y - 4) % 10] + ' ' + 'Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi'.split(' ')[(y - 4) % 12];
+}
+// Đọc NĂM SINH hoặc NGÀY SINH từ chữ gõ vào: "1990", "15/03/1990", "15-3-1990", "1990-03-15", "ngày 5 tháng 3 năm 1990". Trả {y,m,d} (m,d = 0 nếu chỉ có năm) hoặc null (không nhận ra / ngày không có thật / sau năm nay).
+function menhParseBirth_(text) {
+  const s = String(text == null ? '' : text); let r, y, mo = 0, d = 0;
+  if ((r = s.match(/(?:^|\D)((?:19|20)\d{2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?!\d)/))) { y = +r[1]; mo = +r[2]; d = +r[3]; }
+  else if ((r = s.match(/(?:^|\D)(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*((?:19|20)\d{2})(?!\d)/))) { d = +r[1]; mo = +r[2]; y = +r[3]; }
+  else if ((r = s.match(/(\d{1,2})\s*th[aá]ng\s*(\d{1,2})\s*n[aă]m\s*((?:19|20)\d{2})/i))) { d = +r[1]; mo = +r[2]; y = +r[3]; }
+  else if ((r = s.match(/(?:^|\D)((?:19|20)\d{2})(?!\d)/))) { y = +r[1]; }
+  else return null;
+  if (!menhYearValid(String(y))) return null;
+  if (mo || d) { const t = new Date(y, mo - 1, d); if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d || t > new Date()) return null; }
+  return { y: y, m: mo, d: d };
+}
+// md (TUỲ CHỌN) = {m,d} khi biết cả ngày sinh: hiện ngày + nhắc Tết nếu sinh tháng 1–2 dương lịch (năm trước có nạp âm KHÁC thì mới nhắc).
+function menhBoxHtml(y, md) {
   y = String(y == null ? '' : y).trim();
   if (!y) return '';
   if (!menhYearValid(y)) return y.length === 4 ? '<span style="color:#dc2626">Năm sinh không hợp lệ</span>' : '';
   const m = menhFromYear(y), t = menhMau_()[m], sw = menhSwatch_();
   const chips = (arr) => arr.map((c) => '<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + sw[c] + ';border:1px solid rgba(0,0,0,.3)"></i>' + c + '</span>').join('');
-  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' <span style="font-weight:400;color:#6b7280">(sinh năm ' + y + ')</span></div>'
+  const born = md && md.d ? 'sinh ngày ' + md.d + '/' + md.m + '/' + y : 'sinh năm ' + y, p = +y - 1;
+  const tet = md && md.m && md.m <= 2 && p >= 1900 && menhNapAm_(p) !== menhNapAm_(y)
+    ? '<div style="color:#b45309;font-size:11px">⚠ Sinh tháng 1–2 dương lịch: nếu trước Tết Nguyên Đán thì tính theo năm ' + p + ' (' + menhCanChi_(p) + ') → Mệnh ' + menhFromYear(p) + ' – ' + menhNapAm_(p) + '.</div>' : '';
+  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' – ' + menhNapAm_(y) + ' <span style="font-weight:400;color:#6b7280">(' + born + ' · ' + menhCanChi_(y) + ')</span></div>'
+    + tet
     + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div>'
     + '<div><b>Tương hợp:</b> ' + chips(t.hop) + '</div>'
-  + '<div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
+    + '<div><b>Tương khắc (màu cần tránh):</b> ' + chips(t.khac) + '</div>'
     + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).</div>';
+}
+// Câu TƯ VẤN gửi khách (chữ thường, không HTML) — nút "Copy câu gửi khách" ở Trợ lý AI dùng.
+function menhReplyText_(y) {
+  y = String(y == null ? '' : y).trim(); if (!menhYearValid(y)) return '';
+  const m = menhFromYear(y), t = menhMau_()[m], j = (a) => a.join(', ').toLowerCase();
+  return 'Dạ chị/anh sinh năm ' + y + ' (' + menhCanChi_(y) + ') thuộc mệnh ' + m + ' – ' + menhNapAm_(y) + ' ạ. Màu tương sinh: ' + j(t.sinh) + '. Màu tương hợp: ' + j(t.hop) + '. Màu nên tránh: ' + j(t.khac) + ' ạ.';
 }
 // Giá trị sinh nhật lưu trong cột birthday: "YYYY-MM-DD" (đủ ngày) HOẶC "YYYY" (chỉ năm sinh).
 function bdayYearOnly_(v) { const s = String(v == null ? '' : v).trim(); return /^\d{4}$/.test(s) ? s : ''; }

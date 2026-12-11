@@ -11,7 +11,7 @@ const KHAC={Kim:['Đỏ','Hồng','Tím'],Mộc:['Trắng'],Thủy:['Vàng','Nâ
 const known={1990:'Thổ',1995:'Mộc',1984:'Kim',1985:'Kim',1992:'Kim',2000:'Thủy'};
 function run(file){
   const src=fs.readFileSync(path.join(root,file),'utf8');const ctx={};vm.createContext(ctx);
-  vm.runInContext(names.map(n=>fn(src,n)).join('\n'),ctx);
+  vm.runInContext(names.concat(['menhNapAm_','menhCanChi_']).filter(n=>src.indexOf('function '+n+'(')>=0).map(n=>fn(src,n)).join('\n'),ctx); // menhNapAm_/menhCanChi_: nạp âm (bước Mèo AI) — Pancake được nâng ở bước sau
   const T=vm.runInContext('menhMau_()',ctx);
   ALL.forEach(m=>{ok(JSON.stringify(T[m].khac)===JSON.stringify(KHAC[m]),file+' khắc '+m+': '+JSON.stringify(T[m].khac));
     ok(!T[m].khac.some(c=>T[m].sinh.concat(T[m].hop).includes(c)),file+' '+m+': màu khắc không trùng màu sinh/hợp');});
