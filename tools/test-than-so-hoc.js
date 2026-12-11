@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const FILES = [['js/79-c-than-so-hoc.js', true], ['extension-pancake/than-so-hoc.js', false], ['extension-zalo/than-so-hoc.js', false]].filter((f) => f[1] || fs.existsSync(path.join(root, f[0])));
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
-const load = (f) => { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8') + '\nthis.__x={chiSoRut_,chiSoThanSo_,chiSoTuChuoi_,chiSoBoxHtml_,chiSoBuoc_};', ctx); return ctx.__x; };
+const load = (f) => { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8') + '\nthis.__x={chiSoRut_,chiSoThanSo_,chiSoTuChuoi_,chiSoBoxHtml_,chiSoBuoc_,chiSoTim_,chiSoCoTuKhoa_,chiSoText_};', ctx); return ctx.__x; };
 const src0 = fs.readFileSync(path.join(root, FILES[0][0]), 'utf8').replace(/^\/\/ 🔢 CHỈ SỐ.*\n/, '');
 for (const [f] of FILES) {
   const L = load(f); console.log('--', f);
@@ -33,6 +33,15 @@ for (const [f] of FILES) {
   ok(L.chiSoBoxHtml_('1995') === '' && L.chiSoBoxHtml_('') === '' && L.chiSoBoxHtml_('1995-02-31') === '', 'chưa đủ/ sai ngày → không hiện khối');
   const h = L.chiSoBoxHtml_('1993-03-29');
   ok(/Chỉ số: Ngày <b>11<\/b> · Tháng <b>3<\/b> · Năm <b>22<\/b>/.test(h) && /2\+9 = 11/.test(h) && /1\+9\+9\+3 = 22/.test(h), 'khối HTML đủ 3 số + cách tính');
+  // tìm ngày trong câu hỏi tự do
+  ok(L.chiSoTim_('chỉ số 29/03/1993 là gì').nam.v === 22 && L.chiSoTim_('chỉ số 29/03/1993').label === '29/03/1993', 'tìm DD/MM/YYYY trong câu hỏi');
+  ok(L.chiSoTim_('sinh 1993-3-9 nhé').ngay.v === 9 && L.chiSoTim_('sinh 1993-3-9 nhé').label === '09/03/1993', 'tìm YYYY-MM-DD, nhãn đệm 0');
+  ok(L.chiSoTim_('chỉ số 31/02/1990').found === true && L.chiSoTim_('chỉ số 31/02/1990').ok === false, 'ngày sai (31/02) → found nhưng không ok');
+  ok(L.chiSoTim_('sinh năm 1990').found === false && L.chiSoTim_('giá nhẫn 12/2025').found === false && L.chiSoTim_('mã 123456789').found === false, 'không có ngày đầy đủ → không tìm thấy (năm / tháng-năm / số dài)');
+  ok(L.chiSoCoTuKhoa_('Chỉ số 15/03/1992') && L.chiSoCoTuKhoa_('xem CHI SO than so hoc') && L.chiSoCoTuKhoa_('thần số học') && !L.chiSoCoTuKhoa_('giá nhẫn bạc') && !L.chiSoCoTuKhoa_('chỉ sốt'), 'nhận từ khoá "chỉ số/thần số" (bỏ dấu, không nhầm chữ khác)');
+  const tx = L.chiSoText_(L.chiSoTim_('chỉ số 29/03/1993'));
+  ok(/sinh ngày 29\/03\/1993/.test(tx) && /Ngày 2\+9 = 11 \(giữ nguyên 11\)/.test(tx) && /Tháng 3\n/.test(tx) && /Năm 1\+9\+9\+3 = 22 \(giữ nguyên 22\)/.test(tx) && /Chỉ số: 11 · 3 · 22/.test(tx), 'văn bản trả lời đủ cách tính + dòng kết quả');
+  ok(!/giữ nguyên/.test(L.chiSoText_(L.chiSoTim_('15/12/1999'))) && L.chiSoText_({ ok: false }) === '', 'không số giữ → không ghi "giữ nguyên"; kết quả sai → rỗng');
   if (f !== FILES[0][0]) ok(fs.readFileSync(path.join(root, f), 'utf8').replace(/^\/\/ 🔢 CHỈ SỐ.*\n/, '') === src0, 'giống hệt bản CRM (trừ dòng đầu chú thích)');
 }
 console.log(bad ? '\n' + bad + ' FAIL' : '\nALL THAN-SO-HOC TESTS PASSED'); process.exit(bad ? 1 : 0);

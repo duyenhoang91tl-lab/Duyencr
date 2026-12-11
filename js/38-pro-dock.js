@@ -173,7 +173,8 @@ var PRO_AI_SUGGEST = {
   price: [],
   stock: [],   // 📦 Tồn kho: gõ mã hàng/tên sản phẩm là tra, không cần gợi ý
   leads: ['Tóm tắt khách nóng/ấm/nguội', 'Ai sắp mất?', 'Nên gọi ai trước?'],
-  menh: ['1990', '15/03/1992', 'sinh năm 1985']   // 🔮 Tính mệnh: gõ năm sinh hoặc ngày sinh đầy đủ
+  menh: ['1990', '15/03/1992', 'sinh năm 1985'],   // 🔮 Tính mệnh: gõ năm sinh hoặc ngày sinh đầy đủ
+  chiso: ['15/03/1992', '29/03/1993', '22/11/2002']   // 🔢 Chỉ số (thần số học): gõ ngày sinh đầy đủ dd/mm/yyyy
 };
 
 
@@ -480,7 +481,7 @@ function proDockEnsure_(){
   dock.querySelector('#pro-dock-ai').onclick = function(){ if (dock._proMovedAt && Date.now()-dock._proMovedAt < 350) return; proAiToggle_(); };   // vừa kéo xong thì không mở panel
   var p = document.createElement('div'); p.id = 'pro-ai';
   p.innerHTML = '<div class="pro-ai-h"><b style="display:inline-flex;align-items:center;gap:6px">' + proCatIcon_(24) + ' Trợ lý AI</b><span class="pro-sp"></span><button type="button" data-ai="keys" title="Key AI của tôi (miễn phí)" aria-label="Key AI của tôi" style="font-size:16px">🔑</button><button type="button" data-ai="close" aria-label="Đóng">×</button></div>'
-    + '<div class="pro-ai-modes"><button type="button" data-mode="customer">👤 Khách đang mở</button><button type="button" data-mode="sales">📊 Doanh số</button><button type="button" data-mode="price">💰 Giá sản phẩm</button><button type="button" data-mode="stock">📦 Tồn kho</button><button type="button" data-mode="leads">🧊 Khách cần chăm</button><button type="button" data-mode="menh">🔮 Tính mệnh</button></div>'
+    + '<div class="pro-ai-modes"><button type="button" data-mode="customer">👤 Khách đang mở</button><button type="button" data-mode="sales">📊 Doanh số</button><button type="button" data-mode="price">💰 Giá sản phẩm</button><button type="button" data-mode="stock">📦 Tồn kho</button><button type="button" data-mode="leads">🧊 Khách cần chăm</button><button type="button" data-mode="menh">🔮 Tính mệnh</button><button type="button" data-mode="chiso">🔢 Chỉ số</button></div>'
     + '<div class="pro-ai-range" id="pro-ai-range" style="display:none"></div>'
     + '<div class="pro-ai-note">'+proEsc_(proAiNote_())+'</div>'
     + '<div class="pro-ai-log" id="pro-ai-log"></div><div class="pro-ai-sug" id="pro-ai-sug"></div>'
@@ -512,14 +513,14 @@ function proAiMode_(m){
   var p = document.getElementById('pro-ai'); if (!p) return;
   p.querySelectorAll('[data-mode]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mode')===m); });
   var cw = document.getElementById('pro-ai-combo-wrap'); if (cw) cw.style.display = m==='price' ? 'flex' : 'none';   // ô tích Combo chỉ ở chế độ 💰 Giá sản phẩm
-  var qIn = document.getElementById('pro-ai-q'); if (qIn) qIn.placeholder = m==='price' ? 'Hỏi giá sản phẩm… (vd: giá + tên sản phẩm)' : m==='stock' ? 'Gõ mã hàng hoặc tên sản phẩm để xem tồn… (vd: nhẫn thạch anh)' : m==='leads' ? 'Hỏi về khách nóng/ấm/nguội… (vd: ai sắp mất?)' : m==='menh' ? 'Gõ năm sinh (vd 1990) hoặc ngày sinh đầy đủ (vd 15/03/1990)…' : 'Hỏi về khách hoặc doanh số…';
+  var qIn = document.getElementById('pro-ai-q'); if (qIn) qIn.placeholder = m==='price' ? 'Hỏi giá sản phẩm… (vd: giá + tên sản phẩm)' : m==='stock' ? 'Gõ mã hàng hoặc tên sản phẩm để xem tồn… (vd: nhẫn thạch anh)' : m==='leads' ? 'Hỏi về khách nóng/ấm/nguội… (vd: ai sắp mất?)' : m==='menh' ? 'Gõ năm sinh (vd 1990) hoặc ngày sinh đầy đủ (vd 15/03/1990)…' : m==='chiso' ? 'Gõ ngày sinh đầy đủ (vd 15/03/1992) để xem chỉ số…' : 'Hỏi về khách hoặc doanh số…';
   proRangeRender_();
   document.getElementById('pro-ai-sug').innerHTML = PRO_AI_SUGGEST[m].map(function(x){ return '<button type="button" class="pro-chip" data-sug="'+proEsc_(x)+'">'+proEsc_(x)+'</button>'; }).join('');
   proAiLogRender_();
 }
 function proAiLogRender_(){
   var el = document.getElementById('pro-ai-log'); if (!el) return;
-  var hint = _proDock.mode==='menh' ? 'Gõ NĂM SINH (vd 1990) hoặc NGÀY SINH đầy đủ (vd 15/03/1990) để xem mệnh, nạp âm, màu hợp / sinh / nên tránh và câu gửi khách. Tính theo ÂM LỊCH, không dùng AI, không gửi dữ liệu đi đâu. Chỉ có năm thì sinh tháng 1–2 dương lịch cần thêm ngày sinh để biết trước/sau Tết.' : _proDock.mode==='leads' ? 'Hỏi về khách nóng / ấm / nguội trong phạm vi của bạn (nguội = quá 60 ngày chưa chăm). Tính từ số liệu hệ thống, không dùng AI, không gửi dữ liệu đi đâu. Bấm gợi ý bên dưới.' : _proDock.mode==='stock' ? 'Gõ mã hàng hoặc tên sản phẩm (có thể kèm size) để xem TỒN KHO còn bao nhiêu, ở kho nào. Lấy trực tiếp từ bảng tồn kho, không do AI tự nghĩ.' : _proDock.mode==='price' ? 'Gõ tên sản phẩm để tra giá trong bảng giá (có thể kèm chất liệu, size, SAPHIA/RUBY). Giá lấy trực tiếp từ DANH_MUC, không do AI tự nghĩ.' : _proDock.mode==='customer' ? 'Hỏi về khách đang mở trong hồ sơ ('+proEsc_((function(){ try { var c = allCustomers.find(function(x){ return x.phone===currentPhone; }); return c ? c.name : 'chưa mở khách nào'; } catch(e){ return 'chưa mở khách nào'; } })())+').' : 'Hỏi về doanh số theo BÁO CÁO B (Pos). Chọn kỳ bằng thanh lọc phía trên: Hôm nay / Tuần này / Tháng này / Khác… hoặc chọn từ ngày → đến ngày.';
+  var hint = _proDock.mode==='chiso' ? 'Gõ NGÀY SINH đầy đủ (vd 15/03/1992) để xem CHỈ SỐ: ngày, tháng, năm mỗi cụm cộng về 1 số (gặp 11, 22, 33, 44 thì giữ nguyên). Tính tại chỗ, không dùng AI, không gửi dữ liệu đi đâu.' : _proDock.mode==='menh' ? 'Gõ NĂM SINH (vd 1990) hoặc NGÀY SINH đầy đủ (vd 15/03/1990) để xem mệnh, nạp âm, màu hợp / sinh / nên tránh và câu gửi khách. Tính theo ÂM LỊCH, không dùng AI, không gửi dữ liệu đi đâu. Chỉ có năm thì sinh tháng 1–2 dương lịch cần thêm ngày sinh để biết trước/sau Tết.' : _proDock.mode==='leads' ? 'Hỏi về khách nóng / ấm / nguội trong phạm vi của bạn (nguội = quá 60 ngày chưa chăm). Tính từ số liệu hệ thống, không dùng AI, không gửi dữ liệu đi đâu. Bấm gợi ý bên dưới.' : _proDock.mode==='stock' ? 'Gõ mã hàng hoặc tên sản phẩm (có thể kèm size) để xem TỒN KHO còn bao nhiêu, ở kho nào. Lấy trực tiếp từ bảng tồn kho, không do AI tự nghĩ.' : _proDock.mode==='price' ? 'Gõ tên sản phẩm để tra giá trong bảng giá (có thể kèm chất liệu, size, SAPHIA/RUBY). Giá lấy trực tiếp từ DANH_MUC, không do AI tự nghĩ.' : _proDock.mode==='customer' ? 'Hỏi về khách đang mở trong hồ sơ ('+proEsc_((function(){ try { var c = allCustomers.find(function(x){ return x.phone===currentPhone; }); return c ? c.name : 'chưa mở khách nào'; } catch(e){ return 'chưa mở khách nào'; } })())+').' : 'Hỏi về doanh số theo BÁO CÁO B (Pos). Chọn kỳ bằng thanh lọc phía trên: Hôm nay / Tuần này / Tháng này / Khác… hoặc chọn từ ngày → đến ngày.';
   el.innerHTML = (_proDock.log.length ? '' : '<div class="pro-ai-hint">'+hint+'</div>') + _proDock.log.map(function(m, mi){
     var chips = (m.chips && m.chips.length) ? '<div class="pro-ai-chips">'+m.chips.map(function(c, ci){ return '<button type="button" class="pro-pc'+(c.kind==='reset'?' alt':'')+'" data-pc="'+mi+':'+ci+'">'+proEsc_(c.label)+'</button>'; }).join('')+'</div>' : '';
     return '<div class="pro-ai-m '+m.role+'">'+proAnswerHtml_(m.text)+proImgsHtml_(m.images)+proRichHtml_(m.rich)+(m.html?'<div class="pro-menh" style="font-size:12px;line-height:1.6;margin-top:4px">'+m.html+'</div>':'')+chips+(m.provider?'<div class="pro-ai-by">AI: '+proEsc_(m.provider)+'</div>':'')+'</div>'; }).join('');
@@ -752,6 +753,15 @@ function proMenhAnswer_(question){
   var reply = typeof menhReply_ === 'function' ? menhReply_(r) : '';
   return { role:'bot', text:t, chips: reply ? [{ kind:'copy', label:'📋 Copy câu gửi khách', text:reply }] : [], provider:'Tính mệnh theo âm lịch (tính tại chỗ, không dùng AI)' };
 }
+// ── 🔢 CHỈ SỐ (Duyên 2026-12-10): nhập ngày sinh đầy đủ → 3 cụm ngày/tháng/năm, mỗi cụm cộng về 1 số, giữ 11/22/33/44. Công thức ở js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_); đây chỉ trình bày.
+function proChiSoAnswer_(question){
+  if (typeof chiSoTim_ !== 'function' || typeof chiSoText_ !== 'function') return { role:'bot', text:'Chưa nạp được thư viện chỉ số — bấm Ctrl+F5 rồi thử lại.' };
+  var r = chiSoTim_(question);
+  if (!r.found) return { role:'bot', text:'Chưa thấy ngày sinh đầy đủ. Gõ ngày/tháng/năm sinh, vd 15/03/1992.' };
+  if (!r.ok) return { role:'bot', text:'Ngày sinh không hợp lệ (vd 31/02 không có, năm từ 1900). Kiểm tra lại ngày/tháng/năm.' };
+  var t = chiSoText_(r);
+  return { role:'bot', text:t, chips:[{ kind:'copy', label:'📋 Copy chỉ số', text:'Chỉ số ngày sinh ' + r.label + ': ' + r.ngay.v + ' · ' + r.thang.v + ' · ' + r.nam.v }], provider:'Chỉ số thần số học (tính tại chỗ, không dùng AI)' };
+}
 function proCopy_(text){
   try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return proCopyOld_(text); }); } catch(e){}
   return Promise.resolve(proCopyOld_(text));
@@ -770,6 +780,10 @@ function proMenhYear_(question){
 async function proAiSend_(){
   if (_proDock.busy) return;
   var q = document.getElementById('pro-ai-q'), question = (q.value||'').trim(); if (!question) return;
+  if (_proDock.mode==='chiso'){   // 🔢 Chỉ số: tính tại chỗ bằng js/79-c, không gọi AI
+    _proDock.log.push({ role:'user', text:question }); q.value = '';
+    _proDock.log.push(proChiSoAnswer_(question)); proAiLogRender_(); return;
+  }
   if (_proDock.mode==='menh'){   // 🔮 Tính mệnh: tính tại chỗ bằng js/79 (âm lịch), không gọi AI
     _proDock.log.push({ role:'user', text:question }); q.value = '';
     _proDock.log.push(proMenhAnswer_(question)); proAiLogRender_(); return;

@@ -49,3 +49,26 @@ function chiSoBoxHtml_(s) {
   return '<div style="font-weight:700;color:#7c3aed" title="Ngày + tháng + năm sinh, mỗi cụm cộng về 1 số (giữ nguyên 11, 22, 33, 44)">🔢 Chỉ số: ' + cum('Ngày', r.ngay) + ' · ' + cum('Tháng', r.thang) + ' · ' + cum('Năm', r.nam) + '</div>'
     + '<div style="color:#9ca3af;font-size:10px">Ngày ' + r.ngay.buoc + ' · Tháng ' + r.thang.buoc + ' · Năm ' + r.nam.buoc + '. Gặp 11, 22, 33, 44 thì giữ nguyên.</div>';
 }
+// Tìm 1 ngày sinh đầy đủ ngay trong câu hỏi tự do ("chỉ số 15/03/1992", "sinh 1992-03-15 thì sao"): DD/MM/YYYY (/ . -) hoặc YYYY-MM-DD. Trả kết quả chiSoThanSo_ + {found:true,label:'DD/MM/YYYY'}; không thấy ngày → {ok:false, found:false}; thấy nhưng sai ngày (31/02…) → {ok:false, found:true}.
+function chiSoTim_(text) {
+  var s = String(text == null ? '' : text), d, m, y, a = /(?:^|[^\d])(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?!\d)/.exec(s);
+  if (a) { d = +a[1]; m = +a[2]; y = +a[3]; }
+  else { var b = /(?:^|[^\d])(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(s); if (!b) return { ok: false, found: false }; y = +b[1]; m = +b[2]; d = +b[3]; }
+  var r = chiSoThanSo_(d, m, y); r.found = true;
+  r.label = (d < 10 ? '0' : '') + d + '/' + (m < 10 ? '0' : '') + m + '/' + y;
+  return r;
+}
+// Câu hỏi có nhắc "chỉ số" / "thần số (học)" (không phân biệt dấu/hoa thường)? Dùng ở nơi cần đoán ý (ô hỏi chung của Pancake AI).
+function chiSoCoTuKhoa_(text) {
+  var t = String(text == null ? '' : text).toLowerCase().replace(/đ/g, 'd');
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return /(^|[^a-z])(chi so|than so)([^a-z]|$)/.test(t);
+}
+// Văn bản thuần (CRM Trợ lý AI + Copy gửi khách): kết quả của chiSoTim_/chiSoThanSo_.
+function chiSoText_(r) {
+  if (!r || !r.ok) return '';
+  return '🔢 Chỉ số' + (r.label ? ' — sinh ngày ' + r.label : '') + ':\n• Ngày ' + r.ngay.buoc + (r.ngay.chain.length > 1 && CHISO_GIU_.indexOf(r.ngay.v) >= 0 ? ' (giữ nguyên ' + r.ngay.v + ')' : '') +
+    '\n• Tháng ' + r.thang.buoc + (r.thang.chain.length > 1 && CHISO_GIU_.indexOf(r.thang.v) >= 0 ? ' (giữ nguyên ' + r.thang.v + ')' : '') +
+    '\n• Năm ' + r.nam.buoc + (r.nam.chain.length > 1 && CHISO_GIU_.indexOf(r.nam.v) >= 0 ? ' (giữ nguyên ' + r.nam.v + ')' : '') +
+    '\n👉 Chỉ số: ' + r.ngay.v + ' · ' + r.thang.v + ' · ' + r.nam.v;
+}
