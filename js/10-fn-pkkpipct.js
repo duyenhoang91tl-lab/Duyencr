@@ -1162,7 +1162,7 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
   // ngay, khong phai crop/ghep nhieu anh: Tong so don | Tong tien | TB don.
   var totalOrders = ordersKey ? data.reduce(function(s,d){ return s+d.orders; }, 0) : 0;
   var avgOrder = totalOrders ? total/totalOrders : 0;
-  var _ordLbl = (opts && opts.ordersLabel) || 'Tổng số đơn', _ordHint = (opts && opts.ordersHint) ? '<div style="font-size:11.5px;color:var(--muted);margin:-6px 0 12px">ℹ️ ' + esc(opts.ordersHint) + '</div>' : '';
+  var _ordLbl = (opts && opts.ordersLabel) || 'Tổng số đơn', _ordHint = (opts && opts.ordersHint) ? '<div class="guide-text" style="font-size:11.5px;color:var(--muted);margin:-6px 0 12px">ℹ️ ' + esc(opts.ordersHint) + '</div>' : '';
   var summaryStrip = (ordersKey && _pro) ? _proKpiStrip_(totalOrders, total, avgOrder, moneyFmt, _ordLbl) + _ordHint : ordersKey ? (
     '<div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:14px;padding:12px 18px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)">'+
       '<div><div style="font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.3px">📦 '+esc(_ordLbl.toUpperCase())+'</div><div style="font-size:19px;font-weight:800;margin-top:2px">'+fmt(totalOrders)+'</div></div>'+

@@ -1553,7 +1553,7 @@ function _srPosAdjustBlockHtml_(a){
   var tongGt = orders.reduce(function(s, o){ return s + (Number(o.giaTri) || 0); }, 0);
   // Gọn như các khối khác (Duyên 2026-11-06 đã bỏ ghi chú thừa): CHỈ 1 dòng tiêu đề — số đơn · tổng giá trị (· phát sinh sau chốt nếu có); không hộp giải thích.
   var cnt = q ? orders.length : rf.soDon, tot = q ? tongGt : rf.tongGiaTri;
-  var h = '<div class="dash-section-title" style="margin-top:18px">📋 Đơn hoàn/hủy tháng '+esc(a.prevMonth)+' <span class="sr-sub">· '+(cnt ? '<b>'+fmt(cnt)+'</b> đơn · <b style="color:#dc2626">'+_srMoney(tot)+'</b>' : 'không có đơn')+
+  var h = '<div class="dash-section-title" style="margin-top:18px">📋 Đơn hoàn/hủy tháng '+esc(a.prevMonth)+' <span class="sr-sub sr-keep">· '+(cnt ? '<b>'+fmt(cnt)+'</b> đơn · <b style="color:#dc2626">'+_srMoney(tot)+'</b>' : 'không có đơn')+
     (a.totalDeduction && cnt ? ' · phát sinh sau chốt '+_srMoney(a.totalDeduction) : '')+(rf.truncated ? ' · chỉ tải 3.000 đơn đầu' : '')+'</span></div>';
   if (!orders.length) return h;
   h += '<table class="dash-table"><thead><tr><th>Sale</th><th class="r">Số đơn hoàn/hủy</th><th class="r">Giá trị (đơn nhiều Sale chia đều)</th></tr></thead><tbody>';
@@ -1789,7 +1789,7 @@ function _srTeamViewHtml_(d, saleRows){
 function _srSecBanner_(num, title, sub){
   return '<div class="sr-sec-banner" style="margin:28px 0 12px;padding:8px 12px;border-left:5px solid #6d28d9;background:rgba(109,40,217,.07);border-radius:6px">' +
     '<span style="font-size:16px;font-weight:800">' + num + '. ' + title + '</span>' +
-    (sub ? ' <span style="font-size:11.5px;color:var(--muted);font-weight:400">— ' + sub + '</span>' : '') + '</div>';
+    (sub ? ' <span class="sr-sub" style="font-size:11.5px;color:var(--muted);font-weight:400">— ' + sub + '</span>' : '') + '</div>';
 }
 // Dải KPI của PHÒNG KINH DOANH: tiền + COD = cộng các dòng Sale thuộc phòng (cùng phạm vi bảng Theo Sale, đã chia đều đơn bán chung);
 // SỐ ĐƠN đếm KHÔNG TRÙNG (1 đơn bán chung nhiều sale chỉ tính 1) từ d.orders; không có d.orders → rơi về cộng số đơn từng sale.
