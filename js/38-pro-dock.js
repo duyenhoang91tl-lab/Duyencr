@@ -725,10 +725,10 @@ function proStockIntent_(q){
   if (/(^|\s)c[òo]n (không|khong|ko)\s*\??$/i.test(String(q).normalize().trim())) return true;
   return /[a-z0-9]{2,}-[a-z0-9]{2,}/.test(n) && /(^|[^a-z])(con|ton)([^a-z]|$)/.test(n);
 }
-async function proStockRequest_(gsUrl, question, fetchFn){
+async function proStockRequest_(gsUrl, question, fetchFn, force){   // force=true: tab 📦 Tồn kho → gõ trần tên SP cũng tra (không cần "còn hàng")
   try {
     if (!gsUrl) throw 'chưa có link GAS';
-    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)));
+    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)) + (force ? '&force=1' : ''));
     var d = await r.json();
     if (d.ok) return d.text || 'Chưa rõ mặt hàng.';
     throw d.error;
@@ -798,7 +798,7 @@ async function proAiSend_(){
   if (_proDock.mode==='stock' || proStockIntent_(question)){   // chế độ 📦 Tồn kho (nút bấm): mọi câu hỏi đều tra tồn; chế độ khác vẫn tự nhận từ khoá "còn hàng/tồn kho"
     _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.busy = true;
     _proDock.log.push({ role:'bot', text:'⏳' }); proAiLogRender_();
-    var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch);
+    var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch, _proDock.mode==='stock');
     _proDock.log.pop(); _proDock.log.push({ role:'bot', text:st, provider:'Tồn kho' });
     _proDock.busy = false; proAiLogRender_(); return;
   }
