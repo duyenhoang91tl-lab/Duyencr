@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — "VIÊN MÃN" KHÔNG RA: NGUYÊN NHÂN GỐC + BƯỚC 2 GAS DÙNG GIÁ SAU GIẢM CỘT L) — push main
+- NGUYÊN NHÂN GỐC (posDiag, Duyên chạy): sheet "dữ liệu đơn" dòng 35780 (10/12/2026, "TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10", mã "LMVM -10K", SL 1, trạng thái Đã nhận) có **cột T (đơn giá niêm yết) TRỐNG** → `_posLastPricesFromRows_` bỏ dòng → cả Hỏi AI lẫn Tạo đơn không thấy. Chỉ có 1 dòng khớp trong 8000 dòng cuối.
+- ✅ BƯỚC 2 (GAS, `gas_v13.js` + gas/*.gs, split-gas --check khớp): khi cột T trống và đơn CHỈ 1 SP, SL = 1, cột L (giá trị sau giảm) > 0 → dùng L làm giá, đánh dấu `f` (posProductsFlat trả `f:1`; Hỏi AI ghi "giá SAU GIẢM của đơn POS dd/mm/yyyy"). Giá niêm yết cột T LUÔN thắng (kể cả đơn cũ hơn). CHỈ cho 2 chỗ tìm kiếm; `posPrice` (combo/điền mã) KHÔNG đổi. Cache riêng `pos_last_price_v2fb`. posDiag báo OK khi dùng cột L. Test `tools/test-pos-fallback-l.js` (+ test-pos-diag-gas, products-flat, price-ask-pos, pos-price, combo-tab đạt).
+- ⚠ Giá cột L là giá SAU GIẢM (có thể thấp hơn niêm yết); đơn nhiều SP / SL>1 vẫn không đoán. Nếu muốn giá niêm yết đúng cho SP nguồn thì cần điền cột T ở sheet (do Base/POS đồng bộ).
+- ĐANG LÀM: bước 3.
+- ⏭ VIỆC KẾ TIẾP: (3) `js/99-d-crm-order.js`: dòng POS có `f` hiện "giá SAU GIẢM đơn POS" thay vì "giá đơn POS" (+ bump ?v= index.html); (4) Duyên: chờ Deploy GAS xanh, Ctrl+F5, gõ "viên mãn" ở Tạo đơn + Hỏi AI giá (cache 10 phút).
+
 ## 2026-12-11 (phiên Claude — "VIÊN MÃN" TÌM KHÔNG RA Ở HỎI AI + TẠO ĐƠN: BƯỚC 1 = THÊM CHẨN ĐOÁN `posDiag`) — push main
 - DUYÊN BÁO: cả Hỏi AI lẫn Tạo đơn gõ "viên mãn" đều không ra SP nguồn.
 - ĐÃ LOẠI TRỪ: web Cloudflare đỏ không phải lý do (Pages chạy thật, GAS deploy xanh); `_coWords`/`_stripVN_` bỏ dấu đúng; cả 2 nơi cùng đọc `readPosLastPrices_` → lỗi nằm ở DỮ LIỆU/đọc sheet "dữ liệu đơn", không phải giao diện.

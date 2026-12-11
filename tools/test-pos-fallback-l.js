@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// Test: don POS chua co don gia cot T (don moi) -> Hoi AI / Tao don van thay SP, gia = GIA SAU GIAM cot L (chi 1 SP, SL 1). Chay: node tools/test-pos-fallback-l.js
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
+const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent,
+  Logger: { log() {} }, PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {}, getProperties: () => ({}) }) },
+  CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, remove() {}, removeAll() {} }) },
+  ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) }, Utilities: { getUuid: () => 'x' } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
+const row = o => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[11] = o.l == null ? '' : o.l; r[14] = o.st || ''; r[19] = o.gia == null ? '' : o.gia; return r; };
+const V = 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10';
+let vals = [row({ d: '10/12/2026', names: V, codes: 'LMVM -10K', qty: '1', l: 5550000, st: 'Đã nhận' })];
+ctx.getDTSS_ = () => ({ getSheetByName: n => (n === 'dữ liệu đơn' ? { getLastRow: () => vals.length + 1, getMaxColumns: () => 30, getRange: (rr, c, nr) => ({ getValues: () => vals.slice(rr - 2, rr - 2 + nr) }) } : null) });
+let r = ctx.posProductsFlat_();
+ok(r.ok && r.items.length === 1 && r.items[0].p === 5550000 && r.items[0].f === 1, 'T trong, 1 SP SL 1 -> lay cot L, danh dau f');
+ok(ctx._posAskFallback_('giá viên mãn').indexOf('5.550.000đ (giá SAU GIẢM của đơn POS 10/12/2026)') >= 0, 'Hoi AI ra gia + ghi ro la gia sau giam');
+ok(ctx.posPrice_(JSON.stringify([{ t: V }])).results[0].found === false, 'posPrice (combo) KHONG dung gia sau giam');
+// nhieu SP / SL>1 / L trong -> khong doan
+vals = [row({ d: '10/12/2026', names: V + ', NHẪN', qty: '1,1', l: 9e6 }), row({ d: '10/12/2026', names: V, qty: '2', l: 9e6 }), row({ d: '10/12/2026', names: V, qty: '1', l: '' })];
+ok(ctx.posProductsFlat_().items.length === 0, 'nhieu SP / SL>1 / L trong -> bo, khong doan');
+// co don gia niem yet cot T thi uu tien, du don sau giam moi hon
+vals = [row({ d: '05/12/2026', names: V, codes: 'LMVM -10K', qty: '1', gia: '6.000.000', l: 5e6 }), row({ d: '10/12/2026', names: V, codes: 'LMVM -10K', qty: '1', l: 5550000 })];
+r = ctx.posProductsFlat_();
+ok(r.items.length === 1 && r.items[0].p === 6000000 && !r.items[0].f, 'co gia niem yet cot T -> uu tien, khong de gia sau giam len');
+vals = [row({ d: '10/12/2026', names: V, codes: 'LMVM -10K', qty: '1', gia: '6.000.000', l: 5e6 }), row({ d: '11/12/2026', names: V, codes: 'LMVM -10K', qty: '1', l: 5550000 })];
+ok(ctx.posProductsFlat_().items[0].p === 6000000, 'T cu van thang don sau giam moi');
+vals = [row({ d: '10/12/2026', names: V, qty: '1', l: 5550000 })];
+const dg = ctx.posDiag_('viên mãn'); ok(/^OK/.test(dg.matches[0].result) && /SAU GIAM/.test(dg.matches[0].result), 'posDiag bao dung gia sau giam');
+console.log('ALL POS-FALLBACK-L TESTS PASSED');
