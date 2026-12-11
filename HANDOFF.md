@@ -108,6 +108,7 @@
 - ⚠ MÀU: js/79 (phiên kia) đã dùng đúng bảng màu team nên câu gửi khách = `PkMenh.reply` nguyên; test ép 5 hành khớp `MAU` của dock và `MAU` khớp js/04. Đổi bảng màu ở js/04 phải đổi cả js/79 → chép lại ai-menh-tinh.js → MAU trong pancake-meo-ai.js (test đỏ nếu quên).
 - 🧪 `tools/test-pk-meo-ai.js` (61 ca, jsdom: `npm i --no-save jsdom`): mở/đóng, 2 chế độ, copy, ngày sinh 04/02 vs 05/02/2000, giá tìm thấy/không thấy+chip/lỗi/mất kết nối, kết quả cũ bị bỏ, XSS, kéo nút, parity màu, manifest. Phá thử 7+3 kiểu đều bị bắt. test-pancake-*, test-pk-*, test-menh-*, check-ext-parity, check-health xanh.
 - ⏭ VIỆC KẾ TIẾP: **BƯỚC C** background `MEO_GET` (danh sách trắng: tonKhoAsk…) + chế độ 📦 Tồn kho (thêm cờ `noMenh` cho chế độ này vì mã hàng toàn số) · **D** 👤 Khách đang mở (`lookup` theo SĐT panel) + 🧊 Khách cần chăm (`reminders`) · **E** README. 📊 Doanh số CHƯA làm — chờ Duyên quyết có cần trên Pancake.
+- ❓ QUY TẮC SONG SONG (docs/crm-kb/08): Mèo AI hiện CHỈ có ở Pancake AI (dock CRM + Pancake). Zalo AI chưa có — hỏi Duyên có muốn làm bản Zalo không (cùng khung `MODES`, chép sang extension-zalo).
 - 👉 DUYÊN: chrome://extensions → Reload "Duyên AI - Pancake" → Ctrl+F5 Pancake → bấm mèo (góc trái dưới, kéo được) → thử 🔮 gõ 15/03/1990.
 
 ## 2026-12-11 (phiên Claude — HỎI GIÁ SP NGUỒN: TRA GIÁ TỪ ĐƠN POS KHI KHÔNG CÓ Ở DANH_MUC) — BƯỚC 1/2 XONG, push main

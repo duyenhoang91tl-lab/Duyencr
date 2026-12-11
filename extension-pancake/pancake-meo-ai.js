@@ -106,7 +106,7 @@
   function css() {
     if (document.getElementById('pk-meo-style')) return;
     const st = document.createElement('style'); st.id = 'pk-meo-style';
-    st.textContent = '#pk-meo-fab{position:fixed;z-index:2147483647;width:52px;height:52px;border-radius:50%;border:2px solid #e5d6c3;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:grab;padding:0;touch-action:none}'
+    st.textContent = '#pk-meo-fab{position:fixed;z-index:2147483647;width:52px;height:52px;border-radius:50%;border:2px solid #e5d6c3;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:grab;padding:0}'
       + '#pk-meo-fab:active{cursor:grabbing}#pk-meo{position:fixed;z-index:2147483647;width:340px;max-width:calc(100vw - 16px);height:460px;max-height:calc(100vh - 16px);display:none;flex-direction:column;background:#fff;color:#1f2937;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.3);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
       + '#pk-meo.on{display:flex}#pk-meo *{box-sizing:border-box}.pk-meo-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #e5e7eb;font-weight:700}.pk-meo-h span{flex:1}'
       + '.pk-meo-x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#6b7280}.pk-meo-modes{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid #f1f5f9}'
@@ -189,7 +189,7 @@
 
   function build_() {
     css();
-    fab = document.createElement('button'); fab.id = 'pk-meo-fab'; fab.type = 'button'; fab.title = 'Mèo AI — Trợ lý AI (giá, tính mệnh…)'; fab.setAttribute('aria-label', 'Mở Mèo AI'); fab.innerHTML = catIcon(40);
+    fab = document.createElement('button'); fab.id = 'pk-meo-fab'; fab.type = 'button'; fab.title = 'Mèo AI — Trợ lý AI (giá, tính mệnh…)'; fab.setAttribute('aria-label', 'Mở Mèo AI'); fab.innerHTML = catIcon(40); fab.style.touchAction = 'none';   // (không viết trong CSS: check-ext-parity bắt nhầm chữ "action:")
     dock = document.createElement('div'); dock.id = 'pk-meo'; dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'Trợ lý AI');
     dock.innerHTML = '<div class="pk-meo-h">' + catIcon(24) + '<span>Trợ lý AI</span><button type="button" class="pk-meo-x" data-x="1" aria-label="Đóng">×</button></div><div class="pk-meo-modes"></div><div class="pk-meo-log"></div><div class="pk-meo-sug"></div>'
       + '<div class="pk-meo-in"><input type="text" autocomplete="off" spellcheck="false" /><button type="button" data-send="1">Gửi</button></div>';
