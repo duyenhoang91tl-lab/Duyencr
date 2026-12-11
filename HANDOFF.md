@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — SP NGUỒN KHI LÊN ĐƠN: BƯỚC 2a/2 — GAS `posProductsFlat`) — push main
+- MỤC TIÊU (Duyên): lên đơn (tab Tạo đơn CRM) cũng tìm được SP nguồn + giá như Hỏi AI. SP nguồn chỉ có ở sheet "dữ liệu đơn" (cột I tên, cột T giá), không có ở DANH_MUC nên ô chọn SP (đang đọc `priceCatalogFlat`) không thấy.
+- ✅ `gas_v13.js` (+ `gas/04_doGet.gs`, `gas/02_PriceCatalog_CTKM.gs`; split-gas --check khớp): action GET MỚI `posProductsFlat` → `{ok,total,items:[{n,c,p(ĐỒNG đầy đủ),d}]}` — mỗi (tên+mã) 1 dòng = đơn MỚI NHẤT, bỏ đơn Hủy/Hoàn, mới nhất trước, tối đa 3000 (dùng `readPosLastPrices_`, cache 10 phút). Hàm `posProductsFlat_`. Chỉ đọc, không ghi gì. Không thêm vào DEMO_SESSION_EXTRA_GET_ (tài khoản test chưa cần).
+- 🧪 `tools/test-pos-products-flat.js` (mới; phá thử 3 kiểu: 2 bị bắt, 1 là mutation tương đương vì `readPosLastPrices_` đã bỏ giá ≤0).
+- ĐANG LÀM: bước 2b.
+- ⏭ VIỆC KẾ TIẾP (2b): `js/99-d-crm-order.js` — `_coCatLoad` tải thêm `posProductsFlat` (lỗi thì bỏ qua, không làm hỏng bảng giá), `_coSearch` bổ sung SP POS khi DANH_MUC khớp ít/không khớp (không trùng tên với DANH_MUC), giá POS là ĐỒNG (KHÔNG qua `_coKToVnd` vì 80.000đ sẽ bị ×1000), có mã SP thì điền luôn mã. Bump `?v=` trong index.html. Rồi kiểm tra Soạn đơn của extension Pancake/Zalo (đọc priceCatalogTree — Duyên cho biết có cần không).
+
 ## 2026-12-11 (phiên Claude — HỎI GIÁ SP NGUỒN: TRA GIÁ TỪ ĐƠN POS KHI KHÔNG CÓ Ở DANH_MUC) — BƯỚC 1/2 XONG, push main
 - DUYÊN: "sản phẩm nguồn (vd TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10, NHẪN 4 LÁ mẫu số 10: 5.550k) có trong sheet dữ liệu đơn cột I (tên) + cột T (giá); cho khi lên đơn hay hỏi AI cũng tra được giá".
 - NGUYÊN NHÂN GỐC: SP nguồn không nằm trong bảng giá DANH_MUC; `priceAsk`/`priceAskBase_` (Hỏi AI giá) chỉ tra DANH_MUC nên báo không thấy. Giá POS gần nhất (`posPrice`/`readPosLastPrices_`, cột I+T) chỉ được tab Combo và Đơn CRM (mã SP) dùng, chưa nối vào Hỏi AI.

@@ -876,6 +876,14 @@ function _posMatchOne_(list, q) {
   }
   return best ? { found: true, name: best.n, code: best.c, price: best.p, date: best.d } : { found: false };
 }
+// GET action=posProductsFlat. Tra { ok, items:[{n: ten SP tren don POS, c: ma SP, p: don gia (DONG day du), d:'yyyy-MM-dd'}] } — moi (ten+ma) 1 dong = don CO NGAY MOI NHAT (readPosLastPrices_, bo don Huy/Hoan). Moi nhat truoc, toi da 3000.
+function posProductsFlat_() {
+  try {
+    var list = readPosLastPrices_().filter(function (e) { return e && e.n && e.p > 0; });
+    list.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+    return { ok: true, total: list.length, items: list.slice(0, 3000).map(function (e) { return { n: e.n, c: e.c || '', p: e.p, d: e.d }; }) };
+  } catch (err) { return { ok: false, error: 'Khong doc duoc san pham POS: ' + (err && err.message || err) }; }
+}
 // Action GET posPrice&q=<JSON mang [{t,m,c,s}] toi da 40>. Tra { ok, results:[{found,name,code,price(dong),date}] } SONG SONG voi q.
 function posPrice_(qJson) {
   try {
