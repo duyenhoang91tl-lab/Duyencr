@@ -44,6 +44,10 @@ const POS = { ok: true, items: [
   ok(asked.length === 1, 'SP POS không có mã → hỏi posPrice gợi ý mã');
   w._coPick.q = 'nhẫn 4 lá mẫu số 10'; w._coPickRender();
   ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá đơn POS 09\/12\/2026/.test(els['co-pick-res'].innerHTML), 'danh sách hiện giá + ngày đơn POS');
+  // SP nguồn chưa có đơn giá cột T → GAS trả f:1 (giá sau giảm) → nhãn phải ghi rõ
+  posReply = { ok: true, items: [{ n: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10', c: 'LMVM -10K', p: 5550000, d: '2026-12-10', f: 1 }] }; w._coCat.loaded = false; await w._coCatLoad();
+  w._coPick.q = 'viên mãn'; w._coPickRender();
+  ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá SAU GIẢM đơn POS 10\/12\/2026/.test(els['co-pick-res'].innerHTML), 'SP POS dùng giá sau giảm (f) → nhãn "giá SAU GIẢM đơn POS"');
   // POS lỗi / mạng lỗi → bảng giá vẫn chạy
   posReply = { ok: false, error: 'x' }; w._coCat.loaded = false; await w._coCatLoad();
   ok(w._coCat.loaded && w._coCat.pos.length === 0 && w._coSearch('vòng tay bạc').length === 1, 'GAS lỗi → bỏ qua SP POS, bảng giá vẫn dùng được');
