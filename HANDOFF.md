@@ -141,6 +141,7 @@
 - ĐÃ SỬA: css/16-mobile-list.css — `.cm-line{display:none}` trên điện thoại, cột tên 262→170px. KHÔNG đổi JS (js/02 vẫn dựng markup), GIỮ chiều cao dòng 88px (khớp js/06 VT_ROW_H). index.html đổi `?v=20261210a` cho css/16. tools/test-phone-card.js cập nhật (+ thử phá: bật lại flex / trả 262 đều bị bắt).
 - Máy tính không đổi. Nhắc Duyên Ctrl+F5 / tải lại app.
 - VIỆC KẾ TIẾP (tuỳ Duyên): nếu muốn gọn hơn, hạ chiều cao dòng 88→58 (phải đổi CÙNG LÚC css/16 + js/06 + test-phone-card); dòng CS (👤 nick) cũng đã ẩn — nếu cần hiện lại nick nhỏ dưới SĐT thì báo.
+- ⚠️ DEPLOY WEB CLOUDFLARE ĐỎ (không do mục này): bước `measure-load --check` báo JS gzip 884 KB > ngân sách 880 KB (css 57/70 ổn). Đã đỏ từ trước commit này (run 5ab5b7e3), do JS các phiên khác thêm. GitHub Pages (trang chạy thật) vẫn xanh nên bản sửa Gọi/Zalo đã lên. CHƯA nới ngân sách — chờ Duyên quyết: (a) nới 880→900 kèm lý do (tools/measure-load.js + test-budget.js), hoặc (b) tách file JS ít dùng nạp khi cần (js/11 đã 54 KB/60).
 
 ## 2026-12-10 (phiên Claude — VIẾT TẮT HIỀN TOUR: PHÁT HIỆN LỆCH QUY ƯỚC, CHỜ DUYÊN CHỌN) — BƯỚC 4 (chỉ đọc, không đổi file)
 - PHÁT HIỆN: mục Viết tắt của CRM/Pancake AI/app Viết Tắt dùng quy ước `[số sale][MÃ HOA][chữ thường]` (vd `1TCchung5`), mã: TC, TV, BG, XL, C, G, HD, BH, CS (js/57-viettat.js `_VT_CODES`/`_vtParseAbbr`); viết tắt tối đa 30 ký tự; gõ tắt bằng phím `\`. Tên kiểu `gia.nhankimcat2027` (bước 1-3) KHÔNG theo quy ước này nên sẽ không có chip lọc Mã/Sale nếu nhập vào mục Viết tắt. Dài nhất của bộ tên mới = 29 ký tự (không vượt 30).
