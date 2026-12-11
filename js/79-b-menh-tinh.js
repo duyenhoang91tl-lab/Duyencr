@@ -3,10 +3,11 @@
 //   menhParse_(text)            → { year, month, day, hasDate } | null   (đọc "1990", "sinh năm 1990", "15/03/1990", "15-3-1990", "1990-03-15")
 //   menhTinh_(year, month, day) → { ok, ... } (month/day tuỳ chọn)
 //   menhReply_(r, opts)         → câu trả lời khách sẵn gửi (opts.xungHo mặc định "anh/chị")
+//   menhIso_(parsed)            → 'YYYY-MM-DD' từ kết quả menhParse_ (rỗng nếu chỉ có năm)
 // CÁCH TÍNH (đúng nghề, không "ước chừng"): năm theo ÂM LỊCH. Có ngày tháng năm sinh dương → đổi sang âm lịch bằng thuật toán thiên văn Hồ Ngọc Đức
 // (múi giờ +7) nên sinh trước Tết thì tính năm trước (vd 04/02/2000 = Kỷ Mão, 05/02/2000 = Canh Thìn). Chỉ có năm sinh → tính theo năm đó và nhắc
 // "sinh tháng 1–2 dương lịch cần ngày sinh để xác định trước/sau Tết". Can Chi → Nạp Âm (60 Giáp Tý chia 30 cặp) → hành (Kim/Mộc/Thủy/Hỏa/Thổ).
-// MÀU: tương hợp = màu CÙNG hành (bản mệnh); tương sinh = màu hành SINH RA mệnh (hỗ trợ); cần tránh = màu hành KHẮC mệnh. Đây là phong thủy dân gian để tham khảo.
+// MÀU (bảng của team, cùng js/04): tương hợp = màu CÙNG hành (bản mệnh); tương sinh = màu hành SINH RA mệnh (hỗ trợ); cần tránh/tương khắc = màu hành KHẮC mệnh. Phong thủy dân gian, chỉ để tham khảo.
 var MENH_CAN_ = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
 var MENH_CHI_ = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
 // 30 nạp âm theo thứ tự 60 Giáp Tý (mỗi nạp âm = 2 năm liên tiếp). [tên, hành, ý nghĩa]
@@ -18,7 +19,7 @@ var MENH_NAPAM_ = [
   ['Phúc Đăng Hỏa','Hỏa','lửa ngọn đèn'],['Thiên Hà Thủy','Thủy','nước sông trời'],['Đại Dịch Thổ','Thổ','đất trạm lớn'],['Thoa Xuyến Kim','Kim','vàng trang sức'],['Tang Đố Mộc','Mộc','gỗ cây dâu'],
   ['Đại Khê Thủy','Thủy','nước khe lớn'],['Sa Trung Thổ','Thổ','đất trong cát'],['Thiên Thượng Hỏa','Hỏa','lửa trên trời'],['Thạch Lựu Mộc','Mộc','cây thạch lựu'],['Đại Hải Thủy','Thủy','nước biển lớn']
 ];
-var MENH_MAU_ = { 'Kim': ['trắng','xám','ghi','bạc'], 'Mộc': ['xanh lá','xanh non','xanh rêu'], 'Thủy': ['đen','xanh dương','xanh nước biển'], 'Hỏa': ['đỏ','hồng','cam','tím'], 'Thổ': ['vàng','nâu','nâu đất'] };
+var MENH_MAU_ = { 'Kim': ['Trắng'], 'Mộc': ['Xanh lá cây'], 'Thủy': ['Đen','Xanh dương'], 'Hỏa': ['Đỏ','Hồng','Tím'], 'Thổ': ['Vàng','Nâu'] };   // MÀU THEO HÀNH — ĐÚNG bảng của team (js/04 menhMau_: tương hợp = màu cùng hành; tương sinh/khắc suy từ quan hệ ngũ hành). tools/test-menh-tinh.js so khớp 2 bảng để không lệch
 var MENH_SINH_ = { 'Mộc': 'Hỏa', 'Hỏa': 'Thổ', 'Thổ': 'Kim', 'Kim': 'Thủy', 'Thủy': 'Mộc' };   // X sinh ra Y
 var MENH_KHAC_ = { 'Mộc': 'Thổ', 'Thổ': 'Thủy', 'Thủy': 'Hỏa', 'Hỏa': 'Kim', 'Kim': 'Mộc' };   // X khắc Y
 
@@ -119,11 +120,18 @@ function menhTinh_(year, month, day){
 function menhReply_(r, opts){
   if (!r || !r.ok) return (r && r.error) || '';
   var xh = (opts && opts.xungHo) || 'anh/chị';
+  function low(a){ return a.join(', ').toLowerCase(); }
   var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
   var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
-    '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + r.tuongHop.join(', ') + '.\n' +
-    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + r.tuongSinh.join(', ') + '.\n' +
-    '⚠️ Màu nên tránh (hành ' + r.hanhKhac + ' khắc ' + r.hanh + '): ' + r.canTranh.join(', ') + '.';
+    '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + low(r.tuongHop) + '.\n' +
+    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.\n' +
+    '⚠️ Màu nên tránh (hành ' + r.hanhKhac + ' khắc ' + r.hanh + '): ' + low(r.canTranh) + '.';
   if (r.needDate) s += '\n(Nếu ' + xh + ' sinh vào tháng 1–2 dương lịch, ' + xh + ' cho em xin ngày sinh để em xem trước hay sau Tết cho chuẩn nhé ạ.)';
   return s;
+}
+// parsed (từ menhParse_) → 'YYYY-MM-DD' khi có ngày đầy đủ, ngược lại ''
+function menhIso_(p){
+  if (!p || !p.hasDate) return '';
+  function z(n){ return (n < 10 ? '0' : '') + n; }
+  return p.year + '-' + z(p.month) + '-' + z(p.day);
 }

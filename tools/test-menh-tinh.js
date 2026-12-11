@@ -43,11 +43,11 @@ ok(Object.keys(seen).length === 5, 'đủ 5 hành trong 60 năm; hành sinh/kh�
 // 5) Màu — ví dụ Duyên: Lộ Bàng Thổ
 const r90 = J('menhTinh_(1990,3,15)');
 ok(r90.hanh === 'Thổ' && r90.napAm === 'Lộ Bàng Thổ' && !r90.beforeTet && r90.lunarDate === '19/2/1990', '15/03/1990 → Canh Ngọ · Lộ Bàng Thổ, âm 19/2/1990');
-ok(r90.tuongHop.join() === 'vàng,nâu,nâu đất' && r90.tuongSinh.join() === 'đỏ,hồng,cam,tím' && r90.canTranh.join() === 'xanh lá,xanh non,xanh rêu', 'Thổ: hợp vàng/nâu · sinh (Hỏa) đỏ/hồng/cam/tím · tránh (Mộc) xanh lá');
-ok(J('menhTinh_(1996,7,1)').tuongHop.join() === 'đen,xanh dương,xanh nước biển' && J('menhTinh_(1996,7,1)').canTranh.join() === 'vàng,nâu,nâu đất', 'Thủy: hợp đen/xanh dương · tránh (Thổ) vàng/nâu');
-ok(J('menhTinh_(1984,7,1)').tuongSinh.join() === 'vàng,nâu,nâu đất' && J('menhTinh_(1984,7,1)').canTranh.join() === 'đỏ,hồng,cam,tím', 'Kim: sinh (Thổ) vàng/nâu · tránh (Hỏa) đỏ/hồng');
-ok(J('menhTinh_(1988,7,1)').tuongSinh.join() === 'đen,xanh dương,xanh nước biển' && J('menhTinh_(1988,7,1)').canTranh.join() === 'trắng,xám,ghi,bạc', 'Mộc: sinh (Thủy) đen/xanh dương · tránh (Kim) trắng/xám');
-ok(J('menhTinh_(1995,7,1)').tuongSinh.join() === 'xanh lá,xanh non,xanh rêu' && J('menhTinh_(1995,7,1)').canTranh.join() === 'đen,xanh dương,xanh nước biển', 'Hỏa: sinh (Mộc) xanh lá · tránh (Thủy) đen/xanh dương');
+ok(r90.tuongHop.join() === 'Vàng,Nâu' && r90.tuongSinh.join() === 'Đỏ,Hồng,Tím' && r90.canTranh.join() === 'Xanh lá cây', 'Thổ: hợp Vàng/Nâu · sinh (Hỏa) Đỏ/Hồng/Tím · tránh (Mộc) Xanh lá cây');
+ok(J('menhTinh_(1996,7,1)').tuongHop.join() === 'Đen,Xanh dương' && J('menhTinh_(1996,7,1)').canTranh.join() === 'Vàng,Nâu', 'Thủy: hợp Đen/Xanh dương · tránh (Thổ) Vàng/Nâu');
+ok(J('menhTinh_(1984,7,1)').tuongSinh.join() === 'Vàng,Nâu' && J('menhTinh_(1984,7,1)').tuongHop.join() === 'Trắng' && J('menhTinh_(1984,7,1)').canTranh.join() === 'Đỏ,Hồng,Tím', 'Kim: hợp Trắng · sinh (Thổ) Vàng/Nâu · tránh (Hỏa) Đỏ/Hồng/Tím');
+ok(J('menhTinh_(1988,7,1)').tuongSinh.join() === 'Đen,Xanh dương' && J('menhTinh_(1988,7,1)').canTranh.join() === 'Trắng', 'Mộc: sinh (Thủy) Đen/Xanh dương · tránh (Kim) Trắng');
+ok(J('menhTinh_(1995,7,1)').tuongSinh.join() === 'Xanh lá cây' && J('menhTinh_(1995,7,1)').canTranh.join() === 'Đen,Xanh dương', 'Hỏa: sinh (Mộc) Xanh lá cây · tránh (Thủy) Đen/Xanh dương');
 // 6) Ngày sinh quyết định trước/sau Tết
 const a = J('menhTinh_(2000,2,4)'), b = J('menhTinh_(2000,2,5)');
 ok(a.lunarYear === 1999 && a.napAm === 'Thành Đầu Thổ' && a.beforeTet === true && b.lunarYear === 2000 && b.napAm === 'Bạch Lạp Kim' && b.beforeTet === false, '04/02/2000 = Kỷ Mão Thổ; 05/02/2000 = Canh Thìn Kim (trước/sau Tết)');
@@ -69,8 +69,33 @@ ok(P('SĐT 0912345678') === null && P('số lượng 3 hộp') === null && P('')
 ok(P('mã 123456') === null && P('năm 20245') === null, 'số dài không bị nhận nhầm là năm');
 // 9) Câu gửi khách
 const rep = J('menhReply_(menhTinh_(1990,3,15))');
-ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.includes('mệnh Thổ – Lộ Bàng Thổ') && rep.includes('Màu tương hợp') && rep.includes('vàng, nâu') && rep.includes('Màu tương sinh') && rep.includes('đỏ, hồng, cam, tím') && rep.includes('Màu nên tránh') && rep.includes('xanh lá') && !rep.includes('Tết'), 'câu gửi khách đủ mệnh + 3 nhóm màu (có ngày sinh → không nhắc Tết)');
+ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.includes('mệnh Thổ – Lộ Bàng Thổ') && rep.includes('Màu tương hợp') && rep.includes('vàng, nâu') && rep.includes('Màu tương sinh') && rep.includes('đỏ, hồng, tím') && rep.includes('Màu nên tránh') && rep.includes('xanh lá cây') && !rep.includes('Tết'), 'câu gửi khách đủ mệnh + 3 nhóm màu (có ngày sinh → không nhắc Tết)');
 const rep2 = J('menhReply_(menhTinh_(1990), {xungHo:"chị"})');
 ok(rep2.startsWith('Dạ chị sinh năm 1990') && rep2.includes('xin ngày sinh'), 'chỉ có năm: nhắc xin ngày sinh, đổi xưng hô');
 ok(J('menhReply_(menhTinh_(1800))').includes('1900') && J('menhReply_(null)') === '', 'lỗi → trả thông báo / rỗng');
+
+// 10) KHỚP với hộp mệnh có sẵn của team (js/04): cùng bảng màu, cùng hành mọi năm 1900–2100, mọi màu đều có chấm màu
+{ const src04 = fs.readFileSync(path.join(__dirname, '..', 'js', '04-fn-synczalophonesettingsfromgas.js'), 'utf8');
+  const fn = name => { const i = src04.indexOf('function ' + name + '('); let d = 0, j = src04.indexOf('{', i); for (let k = j; k < src04.length; k++) { if (src04[k] === '{') d++; else if (src04[k] === '}' && --d === 0) return src04.slice(i, k + 1); } };
+  const c4 = vm.createContext({ Math, String, Number, console, parseInt, Date });
+  vm.runInContext(['menhMau_', 'menhSwatch_', 'menhFromYear', 'menhYearValid', 'menhBoxHtml'].map(fn).join('\n'), c4);
+  const T = JSON.parse(vm.runInContext('JSON.stringify(menhMau_())', c4)), SW = JSON.parse(vm.runInContext('JSON.stringify(menhSwatch_())', c4));
+  ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'].forEach(h => {
+    let y = 1950; while (J(`menhTinh_(${y},7,1)`).hanh !== h) y++;
+    const r = J(`menhTinh_(${y},7,1)`);
+    ok(JSON.stringify(r.tuongSinh) === JSON.stringify(T[h].sinh) && JSON.stringify(r.tuongHop) === JSON.stringify(T[h].hop) && JSON.stringify(r.canTranh) === JSON.stringify(T[h].khac), `bảng màu ${h} khớp js/04 (sinh/hợp/khắc)`);
+    r.tuongSinh.concat(r.tuongHop, r.canTranh).forEach(col => { if (!SW[col]) ok(false, 'thiếu chấm màu cho ' + col); });
+  });
+  let same = true; for (let y = 1900; y <= 2100; y++) { if (vm.runInContext(`menhFromYear(${y})`, c4) !== J(`menhTinh_(${y},7,1)`).hanh) { same = false; console.error('lệch hành năm ' + y); } }
+  ok(same, 'hành của thư viện = công thức menhFromYear của js/04 cho MỌI năm 1900–2100');
+  // hộp mệnh: có thư viện → thêm nạp âm + ngày sinh; không có thư viện → như cũ
+  const old = vm.runInContext('menhBoxHtml("1990")', c4);
+  ok(/Mệnh Thổ/.test(old) && !/Lộ Bàng/.test(old) && /Tương khắc/.test(old), 'chưa nạp thư viện: hộp mệnh như cũ (không nạp âm)');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', '79-b-menh-tinh.js'), 'utf8'), c4);
+  const h1 = vm.runInContext('menhBoxHtml("1990")', c4), h2 = vm.runInContext('menhBoxHtml("2000","2000-02-04")', c4), h3 = vm.runInContext('menhBoxHtml("2000","2000-02-05")', c4), h4 = vm.runInContext('menhBoxHtml("1990","1991-03-15")', c4);
+  ok(/Mệnh Thổ – <span[^>]*>Lộ Bàng Thổ<\/span>/.test(h1) && /đất ven đường/.test(h1) && /Canh Ngọ/.test(h1) && /xin|cần ngày sinh/.test(h1) && /Tương sinh:<\/b>.*Đỏ.*Hồng.*Tím/.test(h1) && /Tương khắc \(nên tránh\):<\/b>.*Xanh lá cây/.test(h1), 'chỉ năm 1990: Mệnh Thổ – Lộ Bàng Thổ + Can Chi + màu + nhắc cần ngày sinh');
+  ok(/Mệnh Thổ – <span[^>]*>Thành Đầu Thổ/.test(h2) && /trước Tết/.test(h2) && /sinh 4\/2\/2000/.test(h2), 'sinh 04/02/2000 → trước Tết: Thành Đầu Thổ, ghi rõ tính năm âm 1999');
+  ok(/Mệnh Kim – <span[^>]*>Bạch Lạp Kim/.test(h3) && !/trước Tết/.test(h3) && /theo ngày sinh/.test(h3), 'sinh 05/02/2000 → Bạch Lạp Kim, không nhắc trước Tết');
+  ok(/Lộ Bàng Thổ/.test(h4) && /cần ngày sinh/.test(h4), 'ngày sinh khác năm với ô năm → bỏ ngày, tính theo năm');
+}
 console.log('\nALL MENH TESTS PASSED');
