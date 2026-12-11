@@ -739,7 +739,7 @@ function _srSaleCloseRowHtml_(r, scbp, T){
     var rt = bold ? '<b>'+cell.rate+'%</b>' : cell.rate+'%';
     return '<td class="r"><span'+st+'>'+rt+'</span> <span style="color:var(--muted);font-size:10.5px">('+cell.closed+'/'+cell.held+')</span></td>';
   };
-  return '<tr><td>'+esc(r.name)+'</td>'+
+  return '<tr><td>'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'</td>'+
     scbp.pages.map(function(p, i){
       var cell = r.perPage[p.kenhBan];
       if (!cell || !cell.held) return '<td style="text-align:right;color:var(--muted)">—</td>';
@@ -899,7 +899,7 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded){
   // (khong co mau so) — truoc day bi AN im lang nen don cua ho 'bien mat' khoi bieu do. Nay liet ke ro de biet ma lien ket.
   var orphans = (rows||[]).filter(function(r){ return !(r.held>0) && r.closed>0; }).sort(function(a,b){ return b.closed-a.closed; });
   var orphanTot = orphans.reduce(function(s,r){return s+r.closed;},0);
-  var orphanBox_ = orphans.length ? '<div style="font-size:11px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:6px 8px;margin:6px 0">⚠️ <b>'+orphanTot+' đơn</b> chưa gán được vào tương tác Pancake nên KHÔNG nằm trong biểu đồ/trung bình: '+orphans.slice(0,8).map(function(r){ return esc(r.name)+' ('+r.closed+')'; }).join(', ')+(orphans.length>8?' …':'')+'. Nếu đây là tên khác của 1 Sale đã có → thêm vào "Tên khác" ở 🔑 Tài khoản (hoặc Quản lý tài khoản) để gộp.</div>' : '';
+  var orphanBox_ = orphans.length ? '<div style="font-size:11px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:6px 8px;margin:6px 0">⚠️ <b>'+orphanTot+' đơn</b> chưa gán được vào tương tác Pancake nên KHÔNG nằm trong biểu đồ/trung bình: '+orphans.slice(0,8).map(function(r){ return esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+' ('+r.closed+')'; }).join(', ')+(orphans.length>8?' …':'')+'. Nếu đây là tên khác của 1 Sale đã có → thêm vào "Tên khác" ở 🔑 Tài khoản (hoặc Quản lý tài khoản) để gộp.</div>' : '';
   // MẶC ĐỊNH ẨN — bấm 👁 mới hiện (Duyên yêu cầu 2026-10-12; _warnBox ở js/10-fn-pkkpipct.js)
   var orphanHtml = orphanBox_ ? _warnBox('cr-orphan', orphanBox_, orphanTot+' đơn chưa gán vào tương tác Pancake') : '';
   // Mẫu số CHỈ tính tương tác của Page đã khớp Kênh bán (cùng quy tắc bảng theo Kênh / Sale×Page). Phần ở Page chưa khớp được báo ở đây (ẩn sau 👁).
@@ -914,10 +914,10 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded){
   var GRID = 'display:grid;grid-template-columns:84px minmax(28px,1fr) 94px 40px 40px 40px;align-items:center;gap:5px;margin-bottom:6px';
   var bars = filtered.map(function(r){
     var w = maxRate > 0 ? Math.max(r.closeRate > 0 ? 3 : 0, Math.min(100, r.closeRate/maxRate*100)) : 0;
-    var nameCell = '<div style="font-size:11px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.name)+'">'+esc(r.name)+'</div>';
+    var nameCell = '<div style="font-size:11px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'">'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'</div>';
     var barCell = '<div style="background:var(--surface2);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+w+'%;height:100%;background:'+colorFor(r.closeRate)+';border-radius:4px"></div></div>';
     var numCell = '<div style="font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+r.closeRate+'%</b> ('+r.closed+'/'+r.held+')</div>';
-    if (!extra) return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px"><div style="width:112px;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.name)+'">'+esc(r.name)+'</div><div style="flex:1;background:var(--surface2);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+w+'%;height:100%;background:'+colorFor(r.closeRate)+';border-radius:4px"></div></div><div style="width:104px;font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+r.closeRate+'%</b> ('+r.closed+'/'+r.held+')</div></div>';
+    if (!extra) return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px"><div style="width:112px;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'">'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'</div><div style="flex:1;background:var(--surface2);border-radius:4px;overflow:hidden;height:15px"><div style="width:'+w+'%;height:100%;background:'+colorFor(r.closeRate)+';border-radius:4px"></div></div><div style="width:104px;font-size:11px;color:var(--muted);white-space:nowrap"><b style="color:var(--text)">'+r.closeRate+'%</b> ('+r.closed+'/'+r.held+')</div></div>';
     return '<div style="'+GRID+'">'+nameCell+barCell+numCell+_srCrExtraCells_(r)+'</div>';
   }).join('');
   if (extra) {
@@ -1125,7 +1125,7 @@ function _srRenderA(d){
   if (_srState.aSaleView === 'table'){
     saleHtml += '<table class="dash-table"><thead><tr>'+_srColTh_('aSale','name','Sale',_SR_COLTH_ROWSFN_['aSale'],_SR_COLTH_GETTER_['aSale'].name)+'<th class="r">Số đơn</th>'+_srCocTh()+'<th class="r"><b>Tổng đơn</b></th><th class="r">TB đơn</th></tr></thead><tbody>';
     saleRows.forEach(function(s){
-      saleHtml += '<tr'+_srDrillAttr_('aSale',s.name)+'><td>'+esc(s.name)+'</td><td class="r">'+fmt(s.orders)+'</td>'+_srCocTd(s.coc)+'<td class="r"><b>'+_srMoney(s.giaTri)+'</b></td><td class="r">'+_srMoney(s.trungBinhDon)+'</td></tr>';
+      saleHtml += '<tr'+_srDrillAttr_('aSale',s.name)+'><td>'+esc((typeof _staffShort_==='function'?_staffShort_(s.name):s.name))+'</td><td class="r">'+fmt(s.orders)+'</td>'+_srCocTd(s.coc)+'<td class="r"><b>'+_srMoney(s.giaTri)+'</b></td><td class="r">'+_srMoney(s.trungBinhDon)+'</td></tr>';
     });
     if (!saleRows.length) saleHtml += '<tr><td colspan="'+_srCocColspan(5)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     else {
@@ -1494,7 +1494,7 @@ function _srSaleNoFbHtml_(d){
   var rows = d.bySaleNoFb.filter(function(r){ return !q || String(r.name || '').toLowerCase().indexOf(q) !== -1; });
   if (_srState.aSaleNoFbView === 'table' || !_srState.aSaleNoFbView){
     h += '<table class="dash-table"><thead><tr><th>Sale</th><th class="r">Số đơn</th><th class="r"><b>Doanh thu</b></th><th class="r">TB đơn</th></tr></thead><tbody>';
-    rows.forEach(function(r){ h += '<tr><td>' + esc(r.name) + '</td><td class="r">' + fmt(r.orders) + '</td><td class="r"><b>' + _srMoney(r.giaTri) + '</b></td><td class="r">' + _srMoney(r.trungBinhDon) + '</td></tr>'; });
+    rows.forEach(function(r){ h += '<tr><td>' + esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name)) + '</td><td class="r">' + fmt(r.orders) + '</td><td class="r"><b>' + _srMoney(r.giaTri) + '</b></td><td class="r">' + _srMoney(r.trungBinhDon) + '</td></tr>'; });
     if (!rows.length) h += '<tr><td colspan="4" class="sr-empty">Không có dữ liệu</td></tr>';
     else { var o = rows.reduce(function(a, r){ return a + (r.orders || 0); }, 0), g = rows.reduce(function(a, r){ return a + (r.giaTri || 0); }, 0); h += _srTotalRowHtml_(['Tổng', fmt(o), _srMoney(g), _srMoney(o ? Math.round(g / o) : 0)]); }
     h += '</tbody></table>';
@@ -1531,7 +1531,7 @@ function _srPosAdjustBlockHtml_(a){
     (a.totalDeduction && cnt ? ' · phát sinh sau chốt '+_srMoney(a.totalDeduction) : '')+(rf.truncated ? ' · chỉ tải 3.000 đơn đầu' : '')+'</span></div>';
   if (!orders.length) return h;
   h += '<table class="dash-table"><thead><tr><th>Sale</th><th class="r">Số đơn hoàn/hủy</th><th class="r">Giá trị (đơn nhiều Sale chia đều)</th></tr></thead><tbody>';
-  sales.forEach(function(r){ h += '<tr><td>'+esc(r.name)+'</td><td class="r">'+fmt(r.so)+'</td><td class="r">'+_srMoney(r.gt)+'</td></tr>'; });
+  sales.forEach(function(r){ h += '<tr><td>'+esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name))+'</td><td class="r">'+fmt(r.so)+'</td><td class="r">'+_srMoney(r.gt)+'</td></tr>'; });
   h += _srTotalRowHtml_(['Tổng (đơn không trùng)', fmt(orders.length), _srMoney(tongGt)]) + '</tbody></table>';
   h += '<div style="overflow-x:auto;margin-top:10px"><table class="dash-table"><thead><tr><th>Ngày đơn</th><th class="r">Dòng Pos</th><th>Nguồn</th><th>Sale (thẻ)</th><th class="r">Giá trị</th><th>Trạng thái</th><th>Khách</th><th>SĐT</th></tr></thead><tbody>';
   orders.slice(0, N).forEach(function(o){
@@ -1599,7 +1599,7 @@ function _srDefSub_(def, t){
   var p = [], b = String((def && def.sub) || ''), nm = t && String(t.name || '').trim(), ld = t && String(t.leader || '').trim();
   if (b) p.push(b);
   if (nm && def && _srTeamFold_(nm) !== _srTeamFold_(def.label)) p.push(nm);
-  if (ld) p.push('Lead ' + ld);
+  if (ld) p.push('Lead ' + (typeof _staffShort_==='function'?_staffShort_(ld):ld));
   return p.join(' · ');
 }
 function _srDefHead_(def, t, mb){
@@ -1893,7 +1893,7 @@ function _srRenderB(d){
     saleHtmlB_ += '<table class="dash-table"><thead><tr>'+_srColTh_('bSale','name','Sale',_SR_COLTH_ROWSFN_['bSale'],_SR_COLTH_GETTER_['bSale'].name)+'<th class="r">Số đơn</th><th class="r">Giá trị sau giảm giá</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
     saleRows.forEach(function(s){
       var tb = s.orders ? Math.round(s.giaTri/s.orders) : 0;
-      saleHtmlB_ += '<tr'+_srDrillAttr_('bSale',s.name)+'><td>'+esc(s.name)+'</td><td class="r">'+fmt(s.orders)+'</td><td class="r">'+_srMoney(s.giaTri)+'</td><td class="r">'+_srMoney(tb)+'</td><td class="r">'+_srMoney(s.cod)+'</td></tr>';
+      saleHtmlB_ += '<tr'+_srDrillAttr_('bSale',s.name)+'><td>'+esc((typeof _staffShort_==='function'?_staffShort_(s.name):s.name))+'</td><td class="r">'+fmt(s.orders)+'</td><td class="r">'+_srMoney(s.giaTri)+'</td><td class="r">'+_srMoney(tb)+'</td><td class="r">'+_srMoney(s.cod)+'</td></tr>';
     });
     if (!saleRows.length) saleHtmlB_ += '<tr><td colspan="5" class="sr-empty">Không có dữ liệu</td></tr>';
     else { var bSOrd=saleRows.reduce(function(s,r){return s+(r.orders||0);},0), bSGt=saleRows.reduce(function(s,r){return s+(r.giaTri||0);},0);
@@ -2082,7 +2082,7 @@ function _srPurePanelHtml_(d){
        'Bấm nút để tải Excel đối chiếu từng đơn (thuần ↔ sau điều chỉnh) + danh sách cần kiểm tra tay. ' +
        '<button class="btn sm" onclick="_srPureExport_()">📥 Xuất Excel đối chiếu Base / quầy</button></div>';
   h += '<table class="dash-table"><thead><tr><th>Sale</th><th style="text-align:right">Số đơn</th><th style="text-align:right">Giá trị (Pos gốc)</th><th style="text-align:right">TB đơn</th><th style="text-align:right">COD</th></tr></thead><tbody>';
-  rows.forEach(function(r){ h += '<tr' + (typeof _srDrillAttr_ === 'function' ? _srDrillAttr_('nSale', r.name) : '') + '><td>' + esc(r.name) + '</td><td style="text-align:right">' + fmt(r.orders) + '</td><td style="text-align:right">' + _srMoney(r.giaTri) + '</td><td style="text-align:right">' + _srMoney(r.orders ? r.giaTri / r.orders : 0) + '</td><td style="text-align:right">' + _srMoney(r.cod) + '</td></tr>'; });
+  rows.forEach(function(r){ h += '<tr' + (typeof _srDrillAttr_ === 'function' ? _srDrillAttr_('nSale', r.name) : '') + '><td>' + esc((typeof _staffShort_==='function'?_staffShort_(r.name):r.name)) + '</td><td style="text-align:right">' + fmt(r.orders) + '</td><td style="text-align:right">' + _srMoney(r.giaTri) + '</td><td style="text-align:right">' + _srMoney(r.orders ? r.giaTri / r.orders : 0) + '</td><td style="text-align:right">' + _srMoney(r.cod) + '</td></tr>'; });
   if (!rows.length) h += '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px">Không có dữ liệu</td></tr>';
   else h += _srTotalRowHtml_(['Tổng', fmt(tOrd), _srMoney(tGt), _srMoney(tOrd ? tGt / tOrd : 0), _srMoney(tCod)]).replace('<tr ', '<tr' + (typeof _srDrillAttr_ === 'function' ? _srDrillAttr_('nAll', '') : '') + ' ');
   h += '</tbody></table>';

@@ -4,6 +4,12 @@
 - ⏳ NHÁNH `wip/viettat-chip-dropdown` (CHƯA merge main vì Kotlin view chưa biên dịch được trong phiên — merge nhầm thì build-android.yml đỏ, không ra APK): `Picker.kt` (lưới 3 cột + 2 nút PopupMenu CS/chủ đề), `QuickBtn.kt` + `ExpanderService.kt` + `QuickBtnPrefs.kt` (nút nổi CHỈ 1 nút, hết chớp, kéo được + nhớ vị trí). Test JVM QuickBtn chạy thật xanh (+13 ca, phá thử 4 kiểu bị bắt). Chi tiết 2 mục cùng ngày ở nhánh đó.
 - ⏭ VIỆC KẾ TIẾP: xem Actions → "Check Android VietTat (wip)" của nhánh wip/viettat-chip-dropdown; XANH → merge nhánh vào main (CHỈ MERGE) → Duyên cài lại APK thử bảng mẫu + nút nổi; ĐỎ → gửi log lỗi biên dịch để sửa. (Phiên này không đọc được trạng thái Actions qua API.) Nếu vẫn thấy 2 nút: có thể đang cài 2 app Viết Tắt hoặc nút 🌐 Dịch màn hình — xem mục nhánh wip.
 
+## 2026-12-11 (phiên Claude — BÁO CÁO PHÒNG KD, BƯỚC 1/3: TÊN NGẮN NHÂN VIÊN) — XONG, push main
+- ĐÃ XONG: `_staffShort_` (cuối `js/97-staff-directory.js`) đổi tên HIỂN THỊ ở báo cáo A/B (biểu đồ, tỷ lệ chốt, bảng Theo Sale, Lead): 16 tên theo Duyên đưa; người mới lấy tên cuối trong Hồ sơ nhân viên, trùng thì thêm họ. Dữ liệu/bộ lọc/khoá bấm xem đơn giữ tên tài khoản. Test `tools/test-staff-short-names.js` (đã phá thử).
+- Bộ test: 22 file đỏ GIỐNG HỆT trước khi sửa (lỗi có sẵn).
+- ĐANG LÀM: bước 2 — nhãn "Phòng Kinh doanh", 1 ô mốc duy nhất, mỗi phòng chỉ còn tỷ lệ chốt TB.
+- ⏭ VIỆC KẾ TIẾP: bước 2 → bước 3 (ghi chú mặc định ẩn + nút 👁; số tiền gọn trong ô).
+
 ## 2026-12-10 (phiên Claude — APP ANDROID: bảng mẫu xếp lại + nút nổi CRM luôn hiện, kéo được) — XONG code, CHỜ CI build APK + Duyên cài thử
 - YÊU CẦU (Duyên): (1) nút TC/TV/BG/XL… xếp 2–3 hàng phía trên cho CS dễ bấm; (2) tên CS → dropdown, chủ đề (thư mục) → dropdown; (3) chỉ giữ 1 nút CRM tròn, kéo theo ý, hết lúc ẩn lúc hiện; bỏ nút CRM dưới-phải.
 - ĐÃ LÀM: Picker.kt — mã viết tắt thành LƯỚI 3 cột × 3 hàng chia đều; hàng dưới là 2 dropdown "CS ▾" và "Chủ đề ▾" xổ ngay trong bảng (không dùng popup riêng vì popup trong cửa sổ nổi Trợ năng không chắc hiện). ExpanderService.kt — nút tròn hiện CỐ ĐỊNH (trước: chỉ hiện khi ô gõ nhận focus + bị ẩn mỗi lần đổi cửa sổ/onInterrupt = "lúc ẩn lúc hiện"), kéo được, nhớ vị trí (QuickBtnPrefs.pos), chỉ ẩn khi đang ở app Duyên CRM hoặc tắt công tắc ⋮ › Nút nổi; bấm = tìm ô chat đang focus rồi mở bảng (không có ô → nhắc "Bấm vào ô chat trước"). Bỏ "nhấn giữ = tắt" để khỏi tắt nhầm lúc kéo. QuickBtn.kt thêm clampPos/defaultPos/isDrag (+test, mutation đỏ). Máy dev không có Android SDK: chỉ chạy test JVM + soi cú pháp; BUILD THẬT ở CI.

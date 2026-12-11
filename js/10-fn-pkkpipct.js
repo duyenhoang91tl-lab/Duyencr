@@ -1177,7 +1177,7 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
     // vẫn hiện đủ, cột tự rộng theo layout multi-column bên dưới thay vì cắt bớt chữ.
     return '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid">'+
       '<span style="width:10px;height:10px;border-radius:2px;background:'+_col(i)+';flex:none;display:inline-block"></span>'+
-      '<span style="white-space:nowrap">'+esc(d.name)+'</span>'+
+      '<span style="white-space:nowrap">'+esc((typeof _staffShort_==='function'?_staffShort_(d.name):d.name))+'</span>'+
       '<span style="color:var(--muted);white-space:nowrap;margin-left:auto;padding-left:8px">'+fmtVal(d.value)+' ('+pct.toFixed(1)+'%)</span></div>';
   }).join('');
 
@@ -1192,9 +1192,9 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
       var large = sweep>180?1:0;
       var color = _col(i);
       if (frac>=0.9999){
-        paths += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+color+'"><title>'+esc(d.name)+': '+fmtVal(d.value)+'</title></circle>';
+        paths += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+color+'"><title>'+esc((typeof _staffShort_==='function'?_staffShort_(d.name):d.name))+': '+fmtVal(d.value)+'</title></circle>';
       } else {
-        paths += '<path d="M'+cx+','+cy+' L'+x1.toFixed(2)+','+y1.toFixed(2)+' A'+r+','+r+' 0 '+large+' 1 '+x2.toFixed(2)+','+y2.toFixed(2)+' Z" fill="'+color+'"><title>'+esc(d.name)+': '+fmtVal(d.value)+'</title></path>';
+        paths += '<path d="M'+cx+','+cy+' L'+x1.toFixed(2)+','+y1.toFixed(2)+' A'+r+','+r+' 0 '+large+' 1 '+x2.toFixed(2)+','+y2.toFixed(2)+' Z" fill="'+color+'"><title>'+esc((typeof _staffShort_==='function'?_staffShort_(d.name):d.name))+': '+fmtVal(d.value)+'</title></path>';
       }
       // Nhan % NGAY TREN mieng banh — chi hien voi mieng du to (>=5%) de khong chong chit chu voi
       // cac mieng nho; chu trang co vien mo (paint-order stroke) de doc duoc tren MOI mau nen.
@@ -1239,7 +1239,7 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
   var barsHtml = data.map(function(d,i){
     var w = maxV ? (d.value/maxV*100) : 0;
     return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'+
-      '<div style="width:130px;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(d.name)+'">'+esc(d.name)+'</div>'+
+      '<div style="width:130px;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((typeof _staffShort_==='function'?_staffShort_(d.name):d.name))+'">'+esc((typeof _staffShort_==='function'?_staffShort_(d.name):d.name))+'</div>'+
       '<div style="flex:1;background:var(--surface2);border-radius:'+(_pro?'7px':'4px')+';overflow:hidden;height:'+(_pro?'14px':'16px')+'">'+
       '<div style="width:'+w.toFixed(1)+'%;height:100%;'+(_pro?'border-radius:7px;':'')+'background:'+_col(i)+'"></div></div>'+
       '<div style="width:120px;font-size:11px;color:var(--muted)">'+fmtVal(d.value)+'</div></div>';
