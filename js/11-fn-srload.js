@@ -1,6 +1,6 @@
 // useCache===true CHI cho duong XEM (bam Loc/doi bao cao: _srApply, _srSetSub) -> duoc dung bo nho dem 60s cua _srFetch (js/10).
 // Moi duong GHI (luu/xoa chia tay, doi cong tat, chot thang...) goi _srLoad() KHONG tham so => xoa cache va lay so moi, nen khong bao gio thay so cu sau khi vua sua.
-// Chữ "Đang tải…" tĩnh khiến người dùng tưởng đã treo (G/B lần đầu trong ngày có thể 1–2 phút): hiện số giây đã chờ; tự dừng khi loading=false.
+// Đồng hồ giây cho "Đang tải…" (tự dừng khi loading=false).
 var _srTk_ = 0, _srTk0_ = 0;
 function _srLoadTicker_(){
   _srTk0_ = Date.now(); if (_srTk_) return;

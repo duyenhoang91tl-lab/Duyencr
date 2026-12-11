@@ -1130,7 +1130,7 @@ function closeDp(e) {
     _dpFullSync_();
   }
 }
-// Hồ sơ khách: mặc định ngăn 500px bên phải; nút ⛶ phóng to toàn màn hình, bấm lại (🗗) thu nhỏ. Mỗi lần mở lại là thu nhỏ (reset ở closeDp).
+// Hồ sơ khách: ⛶ phóng to / 🗗 thu nhỏ; đóng là về thu nhỏ.
 function _dpFullSync_() {
   var b = document.getElementById('dp-full-btn'), f = document.getElementById('dp-overlay').classList.contains('dp-full');
   if (b) { b.textContent = f ? '🗗' : '⛶'; b.title = b.ariaLabel = f ? 'Thu nhỏ' : 'Phóng to toàn màn hình'; }
