@@ -473,8 +473,10 @@ function openMsgTemplateForm(id) {
   document.getElementById('mt-f-group').value = (t && t.nhom && !t.nhomAuto) ? t.nhom : '';   // nhom tu phan loai KHONG dien san: de trong = tiep tuc tu phan loai
   document.getElementById('mt-f-topic').value = t ? (t.topic || '') : '';
   document.getElementById('mt-f-tags').value = t ? t.tags : '';
-  document.getElementById('mt-f-abbr').value = t ? (t.abbr || '') : '';
-  document.getElementById('mt-f-abbr-err').textContent = '';
+  // Mã viết tắt chỉ sửa ở mục ⌨️ Viết tắt; đây chỉ hiện + nút nhảy sang.
+  var ai = document.getElementById('mt-f-abbr-info'), ab = t ? String(t.abbr || '') : '';
+  ai.innerHTML = '⌨️ ' + (ab ? 'Mã viết tắt: <b style="color:var(--text)">' + esc(ab) + '</b>' : 'Mã viết tắt tự lấy theo tiêu đề khi mẫu được duyệt') + ' — đổi mã ở mục ⌨️ Viết tắt. ' +
+    '<button type="button" class="btn sm" onclick="mtOpenVietTat(' + esc(JSON.stringify(ab)).replace(/&quot;/g, '&#34;') + ')">Mở Viết tắt</button>';
   document.getElementById('mt-f-content').value = t ? t.content : '';
   // Khoi tao anh: khi sua thi nap URLs cu; khi them moi thi xoa trang
   _mtImgUrls = (t && Array.isArray(t.images)) ? t.images.slice() : [];
@@ -491,6 +493,12 @@ function closeMsgTemplateForm() {
   document.getElementById('mt-form-wrap').style.display = 'none';
 }
 
+// Nhảy sang ⌨️ Viết tắt, lọc theo mã.
+function mtOpenVietTat(abbr) {
+  var q = document.getElementById('vt-search'), sec = document.getElementById('vt-section');
+  if (q) { q.value = abbr || ''; if (typeof vtRender === 'function') { try { vtRender(); } catch (e) {} } }
+  if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 async function saveMsgTemplateUI() {
   var title = (document.getElementById('mt-f-title').value || '').trim();
   var content = (document.getElementById('mt-f-content').value || '').trim();
@@ -499,25 +507,21 @@ async function saveMsgTemplateUI() {
   var topic = (document.getElementById('mt-f-topic').value || '').trim();
   var nhom = (document.getElementById('mt-f-group').value || '').trim();   // '' = de he thong tu phan loai
   var id = (document.getElementById('mt-f-id').value || '').trim();
-  var abbr = (document.getElementById('mt-f-abbr').value || '').trim();   // luon gui (ke ca rong) de xoa duoc viet tat da dat
-  var abbrErrEl = document.getElementById('mt-f-abbr-err'); abbrErrEl.textContent = '';
   if (!title && content) { title = mtAutoTitle(); }
   if (!title || !content) { alert('Vui lòng nhập nội dung mẫu (tiêu đề sẽ tự lấy từ dòng đầu nếu để trống).'); return; }
   var _hits = mtBannedHits_(content);
   if (_hits.length && typeof uiConfirm === 'function' && !(await uiConfirm('Mẫu còn ' + _hits.length + ' từ cấm: ' + _hits.map(function (h) { return h.w; }).join(', ') + '. Vẫn lưu?'))) return;
-  if (/\s/.test(abbr)) { abbrErrEl.textContent = 'Viết tắt phải là 1 từ, không có khoảng trắng.'; document.getElementById('mt-f-abbr').focus(); return; }
   var btn = document.getElementById('mt-f-save-btn');
   btn.disabled = true; btn.textContent = 'Đang lưu...';
   var d = null;
   try {
     var body = { action: 'saveMessageTemplate', template: {
-      id: id || undefined, title: title, content: content, tags: tags, product: product, topic: topic, nhom: nhom, abbr: abbr,
+      id: id || undefined, title: title, content: content, tags: tags, product: product, topic: topic, nhom: nhom,   // KHÔNG gửi abbr → server giữ nguyên mã viết tắt hiện có (đổi ở tab Viết tắt)
       images: _mtImgUrls.slice(),   // mang URL anh da upload (co the rong)
       createdBy: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || ''
     } };
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) });
     d = await r.json();
-    if (d && d.code === 'ABBR') { abbrErrEl.textContent = '⚠ ' + d.error; document.getElementById('mt-f-abbr').focus(); return; }   // trung/sai dinh dang: giu form de sua, KHONG dong
     if (d && d.error) { alert('Lỗi: ' + d.error); return; }
   } catch (e) { alert('Lỗi kết nối, thử lại.'); return; }
   finally { btn.disabled = false; btn.textContent = 'Lưu mẫu'; }

@@ -15,9 +15,9 @@ object SnipFilter {
         Triple("TC", "Tiếp cận", 0xFF3B6FB6.toInt()), Triple("TV", "Tư vấn", 0xFF1F9E8F.toInt()),
         Triple("BG", "Báo giá", 0xFFF08A24.toInt()), Triple("XL", "Xử lý từ chối", 0xFFD94545.toInt()),
         Triple("C", "Chốt", 0xFF3AA655.toInt()), Triple("G", "Giục chuyển khoản", 0xFF8E5BC2.toInt()),
-        Triple("HD", "Hướng dẫn đo size", 0xFF3F51B5.toInt()), Triple("CS", "Chăm sóc sau mua", 0xFFE0707A.toInt()),
+        Triple("HD", "Hướng dẫn đo size", 0xFF3F51B5.toInt()), Triple("BH", "Bảo hành", 0xFFE8A33D.toInt()), Triple("CS", "Chăm sóc sau mua", 0xFFE0707A.toInt()),
     )
-    /** Số đầu ký tự tắt → tên sale (mặc định như SALE_DEFAULT của máy tính; điện thoại chưa đồng bộ danh sách sale từ CRM). */
+    /** Số đầu ký tự tắt → tên sale mặc định; admin gán lại ở CRM (Settings vtSaleMap) → Crm.pull lưu, Picker dùng [sanitizeSales] (12/2026). */
     val SALE_DEFAULT: Map<String, String> = linkedMapOf("1" to "Ngà", "2" to "Thủy", "3" to "Phương Anh", "4" to "Thương", "5" to "Nguyệt", "6" to "Ngọc")
 
     private val CODES = LEGEND.map { it.first }.sortedByDescending { it.length }
@@ -33,7 +33,22 @@ object SnipFilter {
     fun parseAbbr(abbr: String): Parsed {
         val m = ABBR_RE.find(abbr)!!
         val run = m.groupValues[2]
-        return Parsed(m.groupValues[1], CODES.firstOrNull { run.startsWith(it) } ?: "")
+        return Parsed(m.groupValues[1].toIntOrNull()?.toString() ?: "", CODES.firstOrNull { run.startsWith(it) } ?: "")
+    }
+
+    /** Lọc bảng gán sale từ CRM (giống vietTatSaleMap_ ở GAS): khoá 1-2 chữ số ("01" = "1", khoá chuẩn thắng), tên cắt 40 ký tự, tối đa 30, xếp theo số; rỗng/hỏng → [SALE_DEFAULT]. */
+    fun sanitizeSales(m: Map<String, String>?): Map<String, String> {
+        val out = HashMap<String, String>()
+        m?.forEach { (k0, v0) ->
+            val k = k0.trim(); val name = v0.trim().take(40)
+            if (Regex("^[0-9]{1,2}$").matches(k) && name.isNotEmpty() && (out.size < 30 || out.containsKey(k.toInt().toString()))) {
+                val norm = k.toInt().toString()
+                if (k != norm && out.containsKey(norm)) return@forEach
+                out[norm] = name
+            }
+        }
+        if (out.isEmpty()) return SALE_DEFAULT
+        return out.entries.sortedBy { it.key.toInt() }.associateTo(LinkedHashMap()) { it.key to it.value }
     }
 
     fun fold(s: String): String = Normalizer.normalize(s.lowercase().replace('đ', 'd'), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
@@ -63,6 +78,12 @@ object SnipFilter {
     }
 
     fun filter(rows: List<Row>, qr: Query): List<Row> = rows.filter { matches(it, qr) }
+
+    /** Ô tìm TRONG dropdown (CS / Chủ đề): lọc (giá trị, nhãn) theo nhãn, không dấu + không phân biệt hoa thường; ô trống = giữ nguyên. */
+    fun filterItems(items: List<Pair<String, String>>, q: String): List<Pair<String, String>> {
+        val f = fold(q).trim()
+        return if (f.isEmpty()) items else items.filter { fold(it.second).contains(f) }
+    }
 
     /** Số mẫu hiện mỗi "trang" của bảng chọn (40 mẫu đầu, bấm "Xem thêm" ra thêm 40). */
     const val PAGE = 40

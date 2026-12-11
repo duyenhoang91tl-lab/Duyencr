@@ -32,6 +32,15 @@ Lần đầu mỗi ngôn ngữ cần mạng để tải gói dịch (~30MB). Gi�
 ## 🏷 Chip bấm nhanh + ô tìm trong bảng chọn viết tắt (từ bản 1.34)
 Khi gõ viết tắt và bảng chọn hiện lên, đầu bảng có **chip lọc giống bảng "\\" trên máy tính**: hàng 1 là mã (TC Tiếp cận · TV Tư vấn · BG Báo giá · XL Xử lý từ chối · C Chốt · G Giục chuyển khoản · HD Hướng dẫn đo size · CS Chăm sóc sau mua), hàng 2 là Sale (1 Ngà … 6 Ngọc) rồi Thư mục. Bấm chip để lọc, bấm lại để bỏ; các chip kết hợp với nhau (VD: sale 1 + BG). Bấm icon **🔍** ở thanh dưới để **mở rộng** bảng (cao hơn, hiện bàn phím) và gõ **tìm trong nội dung mẫu** (bỏ dấu, hoa/thường, đủ mọi từ). Đang lọc/tìm thì tìm trong **toàn bộ kho mẫu** (tối đa 40 mẫu), "✕ Bỏ lọc" để quay lại các mẫu khớp chữ đang gõ. Các mục đã tick vẫn giữ khi đổi lọc. Tên sale hiện dùng danh sách mặc định (chưa đồng bộ từ CRM). Logic lọc: `SnipFilter.kt`, test `test/run-snipfilter-test.sh`.
 
+## 🔘 Nút nổi Viết Tắt — lướt mẫu không cần gõ viết tắt (từ bản 1.35)
+Khi đã bật Trợ năng, ở ô chat của Zalo/Messenger/Pancake… sẽ hiện **một nút tròn icon Viết Tắt** ngay trên góc phải ô gõ. **Bấm nút** là mở bảng mẫu ngay (40 mẫu đầu của toàn kho + "Xem thêm"; dùng chip Mã · Sale · Thư mục hoặc 🔍 để lọc). Chọn mẫu rồi bấm Chèn → mẫu được **nối vào cuối** ô chat (không có chữ viết tắt để thay). **Nhấn giữ nút** = tắt; bật lại ở app › ⋮ › "🔘 Bật nút nổi Viết Tắt". Nút không hiện ở ô mật khẩu và trong chính app Viết Tắt. Gõ viết tắt như cũ vẫn bung bảng bình thường.
+
+## 🧭 Hướng dẫn cho người mới (từ bản 1.36)
+Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đầu trong 3 bước" kèm 2 nút: **Mở Trợ năng** và **Mở thông tin app**. Máy Android 13+ cài APK ngoài CH Play sẽ bị khoá công tắc ("Cài đặt bị hạn chế"): vào Thông tin app › ⋮ › "Cho phép cài đặt bị hạn chế" rồi quay lại bật Viết Tắt. Gõ viết tắt xong **không bấm cách**. Máy Xiaomi/Oppo/Samsung: Cài đặt › Pin › Viết Tắt › "Không hạn chế" để app không bị tắt ngầm.
+
+## 🌐 Lần đầu dùng Dịch màn hình (từ bản 1.37)
+Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
@@ -44,3 +53,5 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 ## Kiểm thử Data.kt trên máy tính (không cần điện thoại)
 `android-viettat/test/run-store-test.sh` chạy `StoreOverrideTest.kt` (18 ca: bản cá nhân hoá mục CRM, ☁ CRM không ghi đè, khôi phục, mục bị xoá khỏi CRM, danh sách rỗng, lưu/đọc lại, nhập file) trên JVM. Cần: `kotlinc` ≥ 1.9, JDK 17+ (có `javac`), `android.jar` (chỉ để biên dịch) và mã nguồn `org.json` (stleary/JSON-java) — đặt đường dẫn qua biến `KT`, `AJAR`, `JSONSRC`.
 
+## 🏷 Tên sale 1–6 theo CRM (1.39)
+Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.

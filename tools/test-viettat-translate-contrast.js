@@ -23,5 +23,7 @@ assert(/TranslateColors\.darkBg\(sampleBg\(bmp, raw\.rect\)\)/.test(svc)&&/Trans
 assert(!/lum > 140/.test(svc),'khong con nguong sang 140');
 // Chế độ bong bóng truyện tranh (phiên khác thêm): giữ nền gốc nhưng chọn chữ đen/trắng theo TỶ LỆ TƯƠNG PHẢN WCAG của TranslateColors, không theo ngưỡng sáng
 assert(/TranslateColors\.contrast\(bg, Color\.BLACK\) >= TranslateColors\.contrast\(bg, Color\.WHITE\)/.test(svc),'bong bong: chon chu theo contrast()');
-assert(/val pad = 3f \* density/.test(ovl),'o rong 3dp');
+assert(/val pad = 4f \* density/.test(ovl)&&!/val pad = 3f \* density/.test(ovl),'o rong 4dp (ca setItems va addItems)');
+assert(/DARK_PERCENT = (\d)\b/.test(kt)&&P<=8,'nen phai gan den (DARK_PERCENT <= 8)');
+assert((ovl.match(/Typeface\.DEFAULT_BOLD/g)||[]).length>=2,'chu dam khi ve VA khi do (widenFor)');
 console.log('TAT CA QUA (tuong phan kem nhat '+worst.toFixed(1)+':1, DARK_PERCENT='+P+')');

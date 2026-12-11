@@ -1090,7 +1090,7 @@ function _tplPromptBlock_(userMsg) {
   var q = ' ' + _psheetNoAccent_(userMsg).replace(/\s+/g, ' ') + ' ';
   if (q.length < 4) return '';
   var list;
-  try { list = readMessageTemplates_({ priv: false, name: '' }); } catch (e) { return ''; }
+  try { list = _aiTplList_(); } catch (e) { return ''; }
   var scored = [];
   list.forEach(function (t) {
     if (t.status !== 'approved') return;

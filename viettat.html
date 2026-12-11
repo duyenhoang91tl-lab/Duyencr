@@ -51,6 +51,11 @@
   /* hàng chip: thư mục · số mục · tên khách */
   .chiprow { margin-top:8px; align-items:center; }
   #fchips { margin-top:6px; } #fchips .fr { display:flex; gap:6px; overflow-x:auto; white-space:nowrap; padding-bottom:4px; -webkit-overflow-scrolling:touch; } #fchips .fr + .fr { margin-top:2px; }
+  /* Mã (TC/TV/BG/XL…) xếp 2–3 hàng, KHÔNG phải cuộn ngang; Sale (tên CS) + Thư mục (chủ đề) là 2 ô chọn xổ xuống cạnh nhau */
+  #fchips .fr.codes { flex-wrap:wrap; overflow:visible; white-space:normal; gap:6px; padding-bottom:2px; } #fchips .fr.codes .lb { width:100%; }
+  #fchips .fr.codes .fc { flex:1 1 calc(33.33% - 6px); min-width:88px; text-align:center; padding:7px 6px; font-size:13px; border-radius:12px; line-height:1.25; }
+  #fchips .fr.sels { display:grid; grid-template-columns:1fr 1fr; gap:8px; overflow:visible; padding:4px 0 2px; }
+  #fchips .fr.sels select { width:100%; min-width:0; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--txt); font-size:14px; padding:8px 8px; } #fchips .fr.sels select.on { background:var(--blue); color:#fff; border-color:transparent; }
   #fchips .lb { flex:none; align-self:center; font-size:12px; color:var(--muted); font-weight:700; }
   #fchips .fc { flex:none; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--txt); font-size:13px; padding:5px 11px; cursor:pointer; } #fchips .fc.on { background:var(--blue); color:#fff; border-color:transparent; }
   #nhomWrap { position:relative; min-width:0; flex:0 1 auto; max-width:58%; }
@@ -327,9 +332,11 @@ function parseAbbr(a) {
 }
 function fillChips() {
   var folders = topFolders(), sm = saleMap(), ids = Object.keys(sm).sort(function (a, b) { return (+a - +b) || (a < b ? -1 : 1); });
-  $('fchips').innerHTML = '<div class="fr"><span class="lb">Mã</span>' + CODES.map(function (c) { return '<button type="button" class="fc' + (S.code === c[0] ? ' on' : '') + '" data-code="' + c[0] + '" title="' + esc(c[1]) + '">' + c[0] + ' ' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
-    '<div class="fr"><span class="lb">Sale</span>' + ids.map(function (id) { return '<button type="button" class="fc' + (S.sale === id ? ' on' : '') + '" data-sale="' + esc(id) + '">' + esc(id) + ' ' + esc(sm[id]) + '</button>'; }).join('') + '</div>' +
-    (folders.length ? '<div class="fr"><span class="lb">Thư mục</span>' + folders.map(function (f) { return '<button type="button" class="fc' + (S.nhom === f ? ' on' : '') + '" data-fold="' + esc(f) + '">📁 ' + esc(f) + '</button>'; }).join('') + '</div>' : '');
+  var top = S.nhom ? nPath(S.nhom).split('/')[0] : '';   // đang ở thư mục con (Mẹ/Con) → ô chủ đề hiện thư mục cấp 1
+  var opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+  $('fchips').innerHTML = '<div class="fr codes"><span class="lb">Mã</span>' + CODES.map(function (c) { return '<button type="button" class="fc' + (S.code === c[0] ? ' on' : '') + '" data-code="' + c[0] + '" title="' + esc(c[1]) + '">' + c[0] + ' ' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="fr sels"><select id="selSale" aria-label="Tên CS" class="' + (S.sale ? 'on' : '') + '">' + opt('', '👤 Tất cả CS', S.sale) + ids.map(function (id) { return opt(id, id + ' ' + sm[id], S.sale); }).join('') + '</select>' +
+    '<select id="selFold" aria-label="Chủ đề / thư mục" class="' + (top && folders.indexOf(top) !== -1 ? 'on' : '') + '">' + opt('', '📁 Tất cả chủ đề', top) + folders.map(function (f) { return opt(f, '📁 ' + f, top); }).join('') + '</select></div>';
 }
 // Thư mục CẤP 1 (phần đầu của "Mẹ/Con/Cháu"), không trùng, xếp theo tiếng Việt — giống hàng "Thư mục" ở bảng \ của Pancake AI.
 function topFolders() {
@@ -565,6 +572,11 @@ $('fchips').addEventListener('click', function (e) {
   if (b.dataset.fold !== undefined) { setNhom(S.nhom === b.dataset.fold ? '' : b.dataset.fold); return; }   // chip Thư mục: bấm = lọc (gồm thư mục con), bấm lại = bỏ
   if (b.dataset.code) S.code = S.code === b.dataset.code ? '' : b.dataset.code; else S.sale = S.sale === b.dataset.sale ? '' : b.dataset.sale;
   S.limit = 120; fillChips(); render();
+});
+$('fchips').addEventListener('change', function (e) {
+  var t = e.target; if (!t || !t.id) return;
+  if (t.id === 'selSale') { S.sale = t.value; S.limit = 120; fillChips(); render(); }
+  else if (t.id === 'selFold') setNhom(t.value);   // chủ đề = thư mục cấp 1, dùng chung S.nhom với nút 📁 phía trên
 });
 $('qx').addEventListener('click', function () { $('q').value = ''; S.q = ''; render(); $('q').focus(); });
 function setNhom(v) { S.nhom = v; S.limit = 120; if (v && v !== CHUNG) expandPath(v); fillNhom(); render(); }

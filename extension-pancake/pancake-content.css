@@ -1689,6 +1689,11 @@
 .pk-tplm-btn:disabled { opacity: .6; cursor: default; }
 @media (max-width: 560px) { .pk-tplm-grid { grid-template-columns: 1fr; } }
 
+/* Tìm ảnh sản phẩm: ô tích + nút Chèn ảnh đã chọn (2026-12-09) */
+.pk-img-tick { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 4px 0; cursor: pointer; user-select: none; }
+.pk-img-tick input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.pk-img-bar { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; margin-top: 6px; background: var(--pk-bg, #fff); border-top: 1px solid var(--pk-border, #e5e7eb); }
+.pk-img-bar button:disabled { opacity: .5; cursor: not-allowed; }
 /* ── S2.2: hàng biểu tượng trong khối + đính kèm (ảnh thu nhỏ, chip tệp/audio), yêu cầu địa chỉ, menu biến ── */
 .pk-tplm-tools { display: flex; align-items: center; gap: 4px; padding-top: 4px; }
 .pk-tplm-tool { position: relative; border: 0; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; color: #6b7280; padding: 6px 8px; border-radius: 8px; }
@@ -1719,3 +1724,8 @@
 .pk-tplm-varmenu button { border: 0; background: transparent; text-align: left; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; color: #111827; cursor: pointer; }
 .pk-tplm-varmenu button:hover { background: #eff6ff; }
 .pk-tpl-att { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Thư viện sản phẩm: ô tích + chèn ảnh đã chọn (2026-12-09) */
+.aiplib-tick { display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer; user-select: none; }
+.aiplib-tick input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.aiplib-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }

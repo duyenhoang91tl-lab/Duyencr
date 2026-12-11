@@ -12,7 +12,7 @@ const ctx = { esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replac
   _srTotalRowHtml_: cells => '<tr class="tot">' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>', _srCloseRateKpiCard_: () => '', _srSecBanner_: (n, t) => '<div class="sec">' + n + '. ' + t + '</div>', _srKdKpiHtml_: () => '', _srTeamViewHtml_: () => '', _srCloseRateBarHtml_: () => '',
   _SR_COLTH_ROWSFN_: {}, _SR_COLTH_GETTER_: {}, _srNoDataHtml_: () => 'NODATA', _srMergeStoreIntoBySale_: function(rows){ return { rows: rows, storeTotal: 0 }; }, _srPosMonthPanelHtml_: () => '', _srBaseCheckPanelHtml_: () => '', _srChartSvg: () => 'CHART' };
 vm.createContext(ctx);
-vm.runInContext(fnSrc('_srKdScopeRows_') + '\n' + fnSrc('_srKdScopeData_') + '\n' + fnSrc('_srKdNoteHtml_') + '\n' + fnSrc('_srPosAdjustBannerHtml_') + '\n' + fnSrc('_srPosAdjustBlockHtml_') + '\n' + fnSrc('_srBKpiForSaleFilter_') + '\n' + fnSrc('_srRenderB'), ctx);
+vm.runInContext(fnSrc('_srKdScopeRows_') + '\n' + fnSrc('_srKdScopeData_') + '\n' + fnSrc('_srKdTeamScopeRows_') + '\n' + fnSrc('_srKdTeamScopeData_') + '\n' + fnSrc('_srKdNoteHtml_') + '\n' + fnSrc('_srPosAdjustBannerHtml_') + '\n' + fnSrc('_srPosAdjustBlockHtml_') + '\n' + fnSrc('_srBKpiForSaleFilter_') + '\n' + fnSrc('_srRenderB'), ctx);
 let h;
 const base = { totalOrders: 10, totalGiaTri: 1200000, totalCod: 0, bySale: [
   { name: 'anhtrinh1995', orders: 6, giaTri: 700000, giaTriGoc: 700000, truHoanHuy: 150000, giaTriSauTru: 550000, cod: 0 }, { name: 'yenNTH2004', orders: 4, giaTri: 500000, giaTriGoc: 500000, truHoanHuy: 0, giaTriSauTru: 500000, cod: 0 }] };
@@ -28,7 +28,7 @@ const hc = h.replace(/,/g, '');
 const mi = hc.indexOf('Đơn hoàn/hủy tháng 2026-10');
 const mainTbl = hc.slice(hc.indexOf('Theo Sale'), mi);   // bang Theo Sale chinh (truoc khoi hoan/huy)
 const blk = hc.slice(mi);
-ok(mi > -1 && /Đơn hoàn\/hủy tháng 2026-10 <span class="sr-sub">· <b>3<\/b> đơn · <b[^>]*>640000đ<\/b> · phát sinh sau chốt 180000đ<\/span>/.test(hc), 'khoi "Don hoan/huy thang 10": MOT dong tieu de ngan: 3 don · 640.000 · phat sinh sau chot 180.000');
+ok(mi > -1 && /Đơn hoàn\/hủy tháng 2026-10 <span class="sr-sub sr-keep">· <b>3<\/b> đơn · <b[^>]*>640000đ<\/b> · phát sinh sau chốt 180000đ<\/span>/.test(hc), 'khoi "Don hoan/huy thang 10": MOT dong tieu de ngan: 3 don · 640.000 · phat sinh sau chot 180.000');
 ok(!/Đã trừ hoàn|sau trừ\)|Sau trừ|Trừ hoàn|trừ hoàn|đã chốt 2026|mốc chốt|KHÔNG bị trừ/.test(hc), 'KHONG co cot/chu "Sau tru", "Tru hoan/huy", va khong co hop ghi chu giai thich (Duyen 2026-11-06 bo ghi chu thua)');
 ok(/anhtrinh1995<\/td><td class="r">6<\/td><td class="r">700000đ<\/td>/.test(mainTbl) && /class="tot"><td>Tổng<\/td><td>10<\/td><td>1200000đ<\/td><td>120000đ<\/td>/.test(mainTbl), 'bang Theo Sale giu DOANH THU CHUAN: anhtrinh1995 700.000, tong 1.200.000');
 ok(/<div class="kpi-val" style="color:#16a34a">1200000đ<\/div><div class="kpi-label"><b>Tổng giá trị đơn hàng sau giảm giá<\/b>/.test(hc), 'the Tong gia tri = doanh thu chuan 1.200.000');
@@ -51,7 +51,7 @@ ok((h.slice(h.lastIndexOf('<tbody>')).match(/<tr>/g) || []).length === 200 && /C
 h = R(PA({ refund: { month: '2026-10', soDon: 5000, tongGiaTri: 50000, truncated: true, orders: many } }));
 ok(/chỉ tải 3\.000 đơn đầu/.test(h), 'cat 3.000 don: ghi ngan ngay tieu de');
 h = R(PA({ totalDeduction: 0, refund: { month: '2026-10', soDon: 0, tongGiaTri: 0, truncated: false, orders: [] } }));
-ok(/Đơn hoàn\/hủy tháng 2026-10 <span class="sr-sub">· không có đơn<\/span>/.test(h) && !/Số đơn hoàn\/hủy<\/th>/.test(h), 'thang da chot khong co don hoan/huy: ghi "khong co don", khong hien bang rong');
+ok(/Đơn hoàn\/hủy tháng 2026-10 <span class="sr-sub sr-keep">· không có đơn<\/span>/.test(h) && !/Số đơn hoàn\/hủy<\/th>/.test(h), 'thang da chot khong co don hoan/huy: ghi "khong co don", khong hien bang rong');
 h = R({ applied: true, month: '2026-11', prevMonth: '2026-10', closedAt: '2026-10-31', totalDeduction: 0, rows: [] });
 ok(!/Đơn hoàn\/hủy tháng/.test(h), 'backend cu (chua co posAdjust.refund) -> khong hien khoi, khong loi');
 // khong ap -> chi ghi chu xam, KHONG co bao cao

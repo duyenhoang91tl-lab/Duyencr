@@ -112,6 +112,7 @@ fun App(crm: CrmWeb) {
     var q by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi Viết Tắt ở ô chat (bấm = lướt mẫu)
     var diag by remember { mutableStateOf(false) }
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
@@ -128,13 +129,15 @@ fun App(crm: CrmWeb) {
         if (r.resultCode == android.app.Activity.RESULT_OK && d != null) ScreenTranslateService.start(ctx, r.resultCode, d)
         else Toast.makeText(ctx, "Chưa cho phép chụp màn hình", Toast.LENGTH_SHORT).show()
     }
-    val startTranslate = {
+    var trGuide by remember { mutableStateOf(false) }   // hộp hướng dẫn lần đầu Dịch màn hình
+    val startTranslate0 = {
         if (!Settings.canDrawOverlays(ctx)) {
             Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Viết Tắt rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
         } else if (ScreenTranslateService.running) ScreenTranslateService.stop(ctx)
         else projLauncher.launch((ctx.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent())
     }
+    val startTranslate = { if (!ScreenTranslateService.running && !TranslateGuidePrefs.seen(ctx)) trGuide = true else startTranslate0() }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val t = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
@@ -157,12 +160,13 @@ fun App(crm: CrmWeb) {
         }) { Text("+ Thêm viết tắt") }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!on) StartGuideCard(ctx)   // người mới: hướng dẫn 3 bước (tìm mục Viết Tắt, gỡ "Cài đặt bị hạn chế", gõ xong không bấm cách)
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer)) {
                 Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (on) "● Viết tắt đang bật" else "○ Chưa bật dịch vụ Viết Tắt", style = MaterialTheme.typography.titleSmall)
-                        Text(if (on) "Gõ viết tắt ở Zalo, Messenger, Pancake…" else "Bật trong Cài đặt › Trợ năng để gõ tắt hoạt động", style = MaterialTheme.typography.bodySmall)
+                        Text(if (on) "Gõ viết tắt ở Zalo, Messenger, Pancake… (gõ xong KHÔNG bấm cách) hoặc bấm nút tròn Viết Tắt ở ô chat để lướt mẫu" else "Làm theo hướng dẫn phía trên để bật", style = MaterialTheme.typography.bodySmall)
                         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
                     if (!on) Button({ ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Bật") }
@@ -173,6 +177,10 @@ fun App(crm: CrmWeb) {
                             DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình") }, { menu = false; startTranslate() })
+                            DropdownMenuItem({ Text(if (quick) "🔘 Tắt nút nổi Viết Tắt" else "🔘 Bật nút nổi Viết Tắt") }, {
+                                menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
+                                Toast.makeText(ctx, if (quick) "Đã bật: ở ô chat sẽ có nút Viết Tắt, bấm để lướt mẫu" else "Đã tắt nút nổi", Toast.LENGTH_SHORT).show()
+                            })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
                             if (on) DropdownMenuItem({ Text("Mở cài đặt Trợ năng") }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
@@ -223,6 +231,9 @@ fun App(crm: CrmWeb) {
             }
         }
     }
+    if (trGuide) TranslateGuideDialog(
+        onContinue = { TranslateGuidePrefs.markSeen(ctx); trGuide = false; startTranslate0() },
+        onCancel = { trGuide = false })
     if (diag) DiagDialog { diag = false }
     editing?.let { SnippetDialog(it) { editing = null; doSync() } }
     if (pickFolder) FolderTreeDialog("Chọn thư mục", Store.folders, selKey, true,

@@ -120,12 +120,12 @@ function switchTab(tab, el) {
 }
 
 // ── Thanh "Tổng quan & tác vụ" của tab Danh sách KH (xem css/01-base.css, khối .lov-bar) ──
-// Nhớ trong localStorage 'ome_list_ov_open' ('1' mở). Chưa chọn: thu gọn mọi cỡ màn hình (6 ô thống kê đã có ở trang Tổng quan); máy tính vẫn luôn thấy thanh công cụ (css/16).
+// Thanh Tổng quan: nhớ 'ome_list_ov_open' ('1' mở), mặc định thu gọn (css/16).
 function _lovIsOpen_() {
   var v = null; try { v = localStorage.getItem('ome_list_ov_open'); } catch (e) {}
   return v === '1';
 }
-// Thanh "📋 Cột hiển thị": ẩn mặc định, mở bằng nút cạnh "Lọc nâng cao"; nhớ 'ome_list_cols_open'.
+// Thanh Cột hiển thị: nhớ 'ome_list_cols_open'.
 function _colsIsOpen_() { try { return localStorage.getItem('ome_list_cols_open') === '1'; } catch (e) { return false; } }
 function toggleColBar() {
   try { localStorage.setItem('ome_list_cols_open', _colsIsOpen_() ? '0' : '1'); } catch (e) {}
@@ -136,7 +136,7 @@ function _lovSync_() {
   var onList = !!list && list.style.display !== 'none';
   document.body.classList.toggle('lov-on-list', onList);
   document.body.classList.toggle('lov-open', _lovIsOpen_());
-  // Hàng 6 ô thống kê khách chỉ có nghĩa ở Lịch gọi / Quá hạn (và Danh sách KH khi mở thanh Tổng quan); các màn khác ẩn (css/16).
+  // Thống kê khách chỉ hiện ở Lịch gọi/Quá hạn (css/16).
   var shown = function (id) { var e = document.getElementById(id); return !!e && e.style.display !== 'none' && e.style.display !== ''; };
   document.body.classList.toggle('stats-ok', shown('tab-schedule') || shown('tab-overdue'));
   var co = _colsIsOpen_();

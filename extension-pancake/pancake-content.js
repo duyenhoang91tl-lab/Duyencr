@@ -1857,6 +1857,7 @@
               <input type="text" id="pk-birthyear" inputmode="numeric" maxlength="4" placeholder="Năm sinh" title="Chưa có ngày sinh đầy đủ thì chỉ nhập năm sinh" value="${bdayYearOnly_(care?.birthday) || (care?.birthday && toInputDate_(care.birthday) ? toInputDate_(care.birthday).slice(0, 4) : '')}" ${(care?.birthday && !bdayYearOnly_(care.birthday)) ? 'readonly' : ''} style="width:84px" />
             </div>
             <div id="pk-menh-box" style="font-size:11px;line-height:1.5;margin-top:4px"></div>
+            <div id="pk-chiso-box" style="font-size:11px;line-height:1.5;margin-top:4px"></div>
           </div>
         </div>
 
@@ -2100,6 +2101,8 @@
     if (!inp || !yEl || !out) return;
     if (inp.value) { yEl.value = inp.value.slice(0, 4); yEl.readOnly = true; } else yEl.readOnly = false;
     out.innerHTML = menhBoxHtml(yEl.value);
+    const cs = panelEl.querySelector('#pk-chiso-box');   // 🔢 Chỉ số (thần số học): chỉ khi có đủ ngày/tháng/năm sinh
+    if (cs) cs.innerHTML = (typeof chiSoBoxHtml_ === 'function') ? chiSoBoxHtml_(inp.value) : '';
   }
   // Đọc/ghi ngày sinh hiệu lực: ngày đầy đủ ("YYYY-MM-DD") hoặc chỉ năm ("YYYY") — cùng cột birthday.
   function readBirthdayValue_() {
@@ -2966,6 +2969,14 @@
     const box = panelEl.querySelector('#pk-price-ai');
     box.style.display = '';
     if (!q) { box.innerHTML = '<div class="pk-price-loading">Gõ câu hỏi về giá trước (vd: giá nhẫn bạc trơn size 12).</div>'; try { qi.focus(); } catch (e) {} return; }
+    if (typeof chiSoCoTuKhoa_ === 'function' && chiSoCoTuKhoa_(q)) {   // 🔢 "chỉ số 15/03/1992": tính tại chỗ, không gọi AI (đứng TRƯỚC nhánh mệnh vì ngày có chứa năm)
+      ++_priceAiSeq;
+      const cr = chiSoTim_(q);
+      box.innerHTML = !cr.found ? '<div class="pk-price-ai-err">Gõ kèm ngày sinh đầy đủ, vd: chỉ số 15/03/1992.</div>'
+        : !cr.ok ? '<div class="pk-price-ai-err">Ngày sinh không hợp lệ (vd 31/02 không có, năm từ 1900). Kiểm tra lại ngày/tháng/năm.</div>'
+        : '<div class="pk-price-ai-txt" style="white-space:pre-wrap">' + escapeHtml(chiSoText_(cr)) + '</div>';
+      return;
+    }
     const menhY = menhAskYear_(q);
     if (menhY) {   // tra mệnh trực tiếp bằng công thức nạp âm, không gọi AI
       ++_priceAiSeq;
@@ -3651,6 +3662,10 @@
   let _imgLiveTimer = null;
   const _imgBldBlank_ = () => ({ q: '', nhom: '', ten: '', size: '', cl: '', cl2: '', mau: '' });
   let _imgBld = _imgBldBlank_();
+  // TÍCH CHỌN + CHÈN ẢNH (2026-12-09, Duyên: "tìm xong có nốt tích và chèn"): mỗi ảnh kết quả có ô tích, nút "Chọn tất cả", "📤 Chèn ảnh đã chọn" dán vào ô chat (cùng cách ảnh combo / viết tắt).
+  const _imgSel = new Set();    // link ảnh Drive đang được tích (giữ khi đổi bộ lọc)
+  const _imgFiles = new Map();  // link → File đã tải xong (chèn không phải tải lại)
+  let _imgShown = [];           // link của các ảnh đang hiện (theo thứ tự trên màn hình)
 
   function initImgSearch_() {
     const host = panelEl.querySelector('#pk-img-body');
@@ -3690,6 +3705,7 @@
   const _pkPlibApi_ = {
     product: (q) => _pkPlibCall_('GET_PLIB_PRODUCT', { q }),
     image: (id, w) => _pkPlibCall_('GET_PLIB_IMAGE', { id, w }),
+    insert: (files) => _pkPasteFiles_(files),   // chèn ảnh đã tích vào ô chat (ai-thuvien.js)
   };
   function syncImgLib_() {
     AiPlib.show(panelEl.querySelector('#pk-img-lib'), AiPlib.pairs(_imgFlatItems || [], _imgBld.ten), _pkPlibApi_);
@@ -3796,9 +3812,12 @@
         const label = [it.t || it.m, it.s, (_imgBld.cl && _imgBld.cl !== '__none__') ? (_imgBld.cl + (_imgBld.cl2 ? ': ' + _imgBld.cl2 : '')) : _parseMaterialTree_(it.c).map((n) => n.parent).join(' / '), it.mau].filter(Boolean).join(' · ');
         return `<div class="pk-price-item">
           <div class="pk-ctkm-title">${escapeHtml(label)}</div>
+          ${it.img ? `<label class="pk-img-tick"><input type="checkbox" class="pkimg-tick" data-i="${i}"${_imgSel.has(it.img) ? ' checked' : ''} /> Chọn ảnh này</label>` : ''}
           <div id="pkimg-slot-${i}">${it.img ? '<div class="pk-price-loading">Đang tải ảnh...</div>' : '<div class="pk-price-loading">Sản phẩm này chưa có link ảnh.</div>'}</div>
         </div>`;
       }).join('') + '</div>';
+      _imgShown = toShow.map((it) => it.img || '');
+      if (_imgShown.some(Boolean)) html += '<div class="pk-img-bar"><button type="button" class="pk-btn-outline" id="pkimg-all"></button><button type="button" class="pk-price-addbtn" id="pkimg-ins"></button></div>';
       if (uniq.length > toShow.length) html += `<div class="pk-price-loading">Còn ${uniq.length - toShow.length} biến thể khác chưa hiện — chọn thêm Kiểu/Size/Chất liệu/Màu sắc ở trên để thu hẹp xuống dưới 6.</div>`;
       dyn.innerHTML = html;
       _bindImgBuilder_(dyn);
@@ -3806,8 +3825,61 @@
       return;
     }
 
+    _imgShown = [];
     dyn.innerHTML = html;
     _bindImgBuilder_(dyn);
+  }
+
+  function _b64ToImgFile_(b64, mime, name) {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    mime = mime || 'image/jpeg';
+    return new File([u], name + '.' + (({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'jpg'), { type: mime });
+  }
+  function _pkPasteFiles_(files) {
+    const box = _slashGetChatBox_();
+    if (!box || !files || !files.length) return false;
+    try {
+      const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function _imgTickCount_() { return _imgShown.filter((l) => l && _imgSel.has(l)).length; }
+  function _imgUpdateBar_() {
+    const n = _imgTickCount_(), tot = _imgShown.filter(Boolean).length;
+    const ins = panelEl.querySelector('#pkimg-ins'), all = panelEl.querySelector('#pkimg-all');
+    if (ins) { ins.textContent = '📤 Chèn ảnh đã chọn (' + n + ')'; ins.disabled = !n; }
+    if (all) all.textContent = (n && n === tot) ? '☐ Bỏ chọn tất cả' : '☑ Chọn tất cả (' + tot + ')';
+  }
+  function _getPickedImgFile_(link, idx) {
+    if (_imgFiles.has(link)) return Promise.resolve(_imgFiles.get(link));
+    return new Promise((resolve, reject) => {
+      safeSendMessage_({ type: 'GET_DRIVE_IMAGE', payload: { link } }, (resp) => {
+        const im = resp?.ok && resp.data && resp.data.image;
+        if (!im || !im.base64) { reject(new Error(resp?.error || 'không tải được ảnh (file chưa chia sẻ hoặc quá lớn)')); return; }
+        try { const f = _b64ToImgFile_(im.base64, im.mimeType, 'sp-' + (idx + 1)); _imgFiles.set(link, f); resolve(f); } catch (e) { reject(e); }
+      });
+    });
+  }
+  async function _insertPickedImgs_() {
+    const picks = _imgShown.map((l, i) => ({ l, i })).filter((x) => x.l && _imgSel.has(x.l));
+    if (!picks.length) { setStatus('⚠ Chưa tích ảnh nào.'); return; }
+    const box = _slashGetChatBox_();
+    if (!box) { setStatus('⚠ Chưa thấy ô chat — mở cuộc chat (bấm vào ô soạn tin) rồi thử lại.'); return; }
+    setStatus('Đang lấy ' + picks.length + ' ảnh…');
+    const got = await Promise.all(picks.map((x) => _getPickedImgFile_(x.l, x.i).then((f) => ({ f }), (e) => ({ err: String((e && e.message) || e) }))));
+    const files = got.filter((x) => x.f).map((x) => x.f), errs = got.filter((x) => x.err).map((x) => x.err);
+    if (!files.length) { setStatus('⚠ Không lấy được ảnh — ' + errs[0]); return; }
+    let done = false;
+    try {
+      const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f));
+      box.focus();
+      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      done = true;
+    } catch (e) {}
+    setStatus((done ? '✅ Đã chèn ' + files.length + ' ảnh vào ô chat' : 'Không dán tự động được') + (errs.length ? ' · lỗi ' + errs.length + ' ảnh (' + errs[0] + ')' : '') + ' — kiểm tra rồi bấm Gửi.');
   }
 
   function _loadImgSlot_(i, link) {
@@ -3817,6 +3889,7 @@
       if (!resp?.ok) { slot.innerHTML = `<div class="pk-price-loading">${escapeHtml(resp?.error || PK_API_ERR)}</div>`; return; }
       const data = resp.data;
       if (data.image && data.image.base64) {
+        try { _imgFiles.set(link, _b64ToImgFile_(data.image.base64, data.image.mimeType, 'sp-' + (i + 1))); } catch (e) {}
         slot.innerHTML = `<img src="data:${data.image.mimeType};base64,${data.image.base64}" style="max-width:100%;border-radius:8px;border:1px solid var(--pk-border,#e5e7eb)" />` +
           `<div style="margin-top:4px"><a href="${escapeHtml(data.imageLink)}" target="_blank" class="pk-btn-outline" style="display:inline-block;text-decoration:none;font-size:11px">🔗 Mở trên Drive</a></div>`;
       } else if (data.imageLink) {
@@ -3836,6 +3909,20 @@
     on('pkimg-cl', (e) => { _imgBld.cl = e.target.value; _imgBld.cl2 = ''; _imgBld.mau = ''; renderImgDyn_(); });
     on('pkimg-cl2', (e) => { _imgBld.cl2 = e.target.value; _imgBld.mau = ''; renderImgDyn_(); });
     on('pkimg-mau', (e) => { _imgBld.mau = e.target.value; renderImgDyn_(); });
+    dyn.querySelectorAll('.pkimg-tick').forEach((cb) => cb.addEventListener('change', () => {
+      const l = _imgShown[Number(cb.dataset.i)]; if (!l) return;
+      if (cb.checked) _imgSel.add(l); else _imgSel.delete(l);
+      _imgUpdateBar_();
+    }));
+    const all = dyn.querySelector('#pkimg-all'), ins = dyn.querySelector('#pkimg-ins');
+    if (all) all.addEventListener('click', () => {
+      const links = _imgShown.filter(Boolean), every = links.length && links.every((l) => _imgSel.has(l));
+      links.forEach((l) => { if (every) _imgSel.delete(l); else _imgSel.add(l); });
+      dyn.querySelectorAll('.pkimg-tick').forEach((cb) => { cb.checked = _imgSel.has(_imgShown[Number(cb.dataset.i)]); });
+      _imgUpdateBar_();
+    });
+    if (ins) ins.addEventListener('click', () => { _insertPickedImgs_(); });
+    _imgUpdateBar_();
   }
 
   function _parsePriceNum_(v) {
@@ -5387,9 +5474,9 @@
   // nếu mẫu có ảnh đính kèm thì tự copy ảnh vào clipboard đồng thời.
   //
   // Cú pháp phím tắt:
-  //   /          → mở popup, hiện TẤT CẢ mẫu (tối đa 30)
-  //   /giá       → lọc mẫu chứa "giá"
-  //   /ship      → lọc mẫu chứa "ship"
+  //   (12/2026: ĐÃ BỎ phím "/" — trùng mẫu trả lời nhanh gốc của Pancake; phím gọi do từng máy tự đặt, mặc định "\")
+  //   \          → mở popup, hiện TẤT CẢ mẫu (tối đa 30)
+  //   \giá       → lọc mẫu chứa "giá"
   //   \tui tien  → (05/12/2026, Duyên) dấu "\" thay cho "/" (tránh trùng "/" của Pancake): gõ VIẾT TẮT của mẫu (không dấu, có
   //               khoảng trắng cũng được) hoặc tên mẫu/sản phẩm → mẫu viết tắt khớp ĐÚNG lên đầu. Enter/Tab chèn mẫu đang chọn.
   //   Escape     → đóng popup
@@ -5451,15 +5538,21 @@
     return out.sort((x, y) => x.r - y.r || x.i - y.i).slice(0, 30).map((x) => x.item);
   }
 
-  // Tìm lệnh đang gõ ngay trước con trỏ: "/từ" (như cũ, dừng ở khoảng trắng) hoặc "\nhiều từ" (cho phép khoảng trắng, tối đa 40 ký tự).
+  // PHÍM GỌI (2026-12-08, Duyên): mỗi máy tự đặt ở Cài đặt (storage.local `vtKey`, mặc định \), cùng khoá với pancake-viettat.js.
+  // ĐÃ BỎ phím "/" (trùng mẫu trả lời nhanh gốc của Pancake). Hợp lệ = 1-2 ký tự không phải chữ/số/khoảng trắng và không phải "/".
+  let _slashKey_ = '\\';
+  function _slashCleanKey_(k) { k = String(k == null ? '' : k).trim(); return /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k) ? k : '\\'; }
+  try {
+    chrome.storage.local.get({ vtKey: '\\' }, (v) => { _slashKey_ = _slashCleanKey_(v && v.vtKey); });
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.vtKey) _slashKey_ = _slashCleanKey_(ch.vtKey.newValue); });
+  } catch (e) { /* ngoài extension (test) → giữ mặc định */ }
+
+  // Tìm lệnh đang gõ ngay trước con trỏ: "<phím>nhiều từ" (cho phép khoảng trắng, tối đa 40 ký tự, không vượt qua xuống dòng).
   function _slashFind_(text, pos) {
-    let sawSpace = false;
-    for (let i = pos - 1; i >= 0 && pos - i <= 41; i--) {
-      const ch = text[i];
-      if (ch === '\n') return null;
-      if (ch === '\\') return { start: i, query: text.slice(i + 1, pos) };
-      if (ch === '/' && !sawSpace) return { start: i, query: text.slice(i + 1, pos) };
-      if (ch === ' ') sawSpace = true;
+    const k = _slashKey_ || '\\';
+    for (let i = pos - k.length; i >= 0 && pos - i <= 41; i--) {
+      if (text[i] === '\n') return null;
+      if (text.startsWith(k, i)) return { start: i, query: text.slice(i + k.length, pos) };
     }
     return null;
   }
@@ -5597,7 +5690,7 @@
     } catch (_) { /* bỏ qua nếu lỗi DOM */ }
   }
 
-  // Lấy phần query sau "/" hoặc "\" tại vị trí cursor hiện tại (null = không đang gõ lệnh)
+  // Lấy phần query sau phím gọi (vtKey) tại vị trí cursor hiện tại (null = không đang gõ lệnh)
   function _slashGetQuery_(chatBox) {
     try {
       if (chatBox.isContentEditable) {

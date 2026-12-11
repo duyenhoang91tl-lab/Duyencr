@@ -196,6 +196,14 @@ const bgSrc = (() => { const i = bg.indexOf('async function handleSaveVietTat');
   ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE'), 'tên không đổi → không gửi gì');
   E = await boot({ snips: SN3, reply: (m) => m.type === 'VIETTAT_SAVE' && m.payload.id === 'vt_b' ? { ok: false, error: '⚠️ Từ cấm “x”' } : null }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
   ok(/Đổi được 2\/3 mẫu/.test(E.sr().querySelector('.t').textContent), 'một mẫu lỗi (từ cấm) → vẫn đổi các mẫu khác, báo 2/3 + lý do');
+  // admin đã đăng nhập: hỏi đổi cho cả team
+  E = await boot({ snips: SN3, admin: true }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.w.confirm = () => true; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  const sv6 = E.msgs.filter((m) => m.type === 'VIETTAT_SAVE').map((m) => m.payload);
+  ok(sv6.length === 3 && sv6.every((x) => x.as === 'team') && /CẢ TEAM/.test(E.sr().querySelector('.t').textContent), 'admin chọn OK → mọi lệnh as=team (áp dụng cho cả team) + toast ghi rõ');
+  E = await boot({ snips: SN3, admin: true }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; E.w.confirm = () => false; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  ok(E.msgs.filter((m) => m.type === 'VIETTAT_SAVE').every((x) => x.payload.as === 'me') && /bản riêng/.test(E.sr().querySelector('.t').textContent), 'admin chọn Hủy → chỉ bản riêng (as=me)');
+  E = await boot({ snips: SN3 }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Túi tiền"]')); E.w.prompt = () => 'Ví'; let asked = 0; E.w.confirm = () => { asked++; return true; }; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(80);
+  ok(asked === 0, 'sale thường (chưa đăng nhập admin): KHÔNG bao giờ hỏi đổi cho cả team');
   const BIG = Array.from({ length: 61 }, (_, i) => ({ id: 'vt_' + i, abbr: 'x' + i, options: ['x'], scope: 'me', nhom: 'Lớn', images: [], audios: [], updatedAt: 1 }));
   E = await boot({ snips: BIG }); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="Lớn"]')); E.w.prompt = () => 'Nhỏ'; E.msgs.length = 0; E.md(E.sr().querySelector('.q [data-f="rename"]')); await sleep(30);
   ok(!E.msgs.some((m) => m.type === 'VIETTAT_SAVE') && /quá nhiều/.test(E.sr().querySelector('.t').textContent), 'thư mục > 60 mẫu: từ chối, bảo đổi theo thư mục con (không dội GAS)');
