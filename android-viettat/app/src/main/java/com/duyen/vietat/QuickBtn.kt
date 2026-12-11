@@ -20,6 +20,26 @@ object QuickBtn {
         return right to bottom
     }
 
+    /** KÉO NÚT (Duyên 10/12/2026): kẹp (right, bottom) trong màn hình — cách mỗi mép tối thiểu [margin]; màn nhỏ hơn nút không làm giá trị âm/đảo ngược. */
+    fun clampPos(screenW: Int, screenH: Int, size: Int, margin: Int, right: Int, bottom: Int): Pair<Int, Int> =
+        right.coerceIn(margin, maxOf(margin, screenW - size - margin)) to bottom.coerceIn(margin, maxOf(margin, screenH - size - margin))
+
+    /** Lưu vị trí theo TỈ LỆ (0..1) của khoảng trượt được, để xoay màn hình/đổi cỡ vẫn đúng chỗ. */
+    fun toFraction(screenW: Int, screenH: Int, size: Int, right: Int, bottom: Int): Pair<Float, Float> {
+        val rw = maxOf(1, screenW - size); val rh = maxOf(1, screenH - size)
+        return (right.toFloat() / rw).coerceIn(0f, 1f) to (bottom.toFloat() / rh).coerceIn(0f, 1f)
+    }
+
+    /** Từ tỉ lệ đã lưu → (right, bottom) cho màn hình HIỆN TẠI, đã kẹp trong màn hình. */
+    fun fromFraction(screenW: Int, screenH: Int, size: Int, margin: Int, fx: Float, fy: Float): Pair<Int, Int> =
+        clampPos(screenW, screenH, size, margin, (fx.coerceIn(0f, 1f) * maxOf(1, screenW - size)).toInt(), (fy.coerceIn(0f, 1f) * maxOf(1, screenH - size)).toInt())
+
+    /** Cửa sổ đang hoạt động đổi sang [activePkg]: chỉ ẨN nút khi sang MỘT APP KHÁC thật sự. Cửa sổ hệ thống thoáng qua (thanh thông báo/bảng âm lượng = systemui) hoặc chưa biết (null/rỗng) → GIỮ nút (trước đây ẩn nhầm → "lúc ẩn lúc hiện"). */
+    fun shouldHide(btnPkg: String, activePkg: String?): Boolean = !activePkg.isNullOrEmpty() && activePkg != btnPkg && activePkg != "com.android.systemui"
+
+    /** Cử chỉ: di chuyển quá [slop] px so với điểm chạm = KÉO (không phải bấm). */
+    fun isDrag(dx: Float, dy: Float, slop: Float): Boolean = dx * dx + dy * dy > slop * slop
+
     /** Chữ hiện có trong ô chat để NỐI mẫu vào cuối: ô đang hiện chữ gợi ý (hint, vd "Nhập tin nhắn") coi như TRỐNG — nếu không sẽ chèn lẫn cả chữ gợi ý. */
     fun currentText(text: CharSequence?, showingHint: Boolean): String = if (showingHint) "" else text?.toString().orEmpty()
 }

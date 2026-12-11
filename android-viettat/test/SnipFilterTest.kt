@@ -1,3 +1,4 @@
+import com.duyen.vietat.ChipLayout
 import com.duyen.vietat.SnipFilter
 import com.duyen.vietat.SnipFilter.Query
 import com.duyen.vietat.SnipFilter.Row
@@ -67,6 +68,21 @@ fun main() {
     check("remaining hết", SnipFilter.remaining(100, 3) == 0)
     check("remaining đúng 40 mẫu → không còn nút", SnipFilter.remaining(40, 1) == 0)
     check("remaining 41 mẫu → còn 1", SnipFilter.remaining(41, 1) == 1)
+
+    // ChipLayout: chip mã xếp 2–3 hàng đều nhau; dropdown Sale/Thư mục
+    check("rows 9 → [3,3,3]", ChipLayout.rows(9) == listOf(3, 3, 3))
+    check("rows 7 → [3,2,2] (hàng đầu nhiều hơn)", ChipLayout.rows(7) == listOf(3, 2, 2))
+    check("rows 10 → [4,3,3]", ChipLayout.rows(10) == listOf(4, 3, 3))
+    check("rows 6 → 2 hàng [3,3]", ChipLayout.rows(6) == listOf(3, 3))
+    check("rows 5 → [3,2]", ChipLayout.rows(5) == listOf(3, 2))
+    check("rows 1 → [1]", ChipLayout.rows(1) == listOf(1))
+    check("rows 2 → [1,1]", ChipLayout.rows(2) == listOf(1, 1))
+    check("rows 0 và âm → rỗng", ChipLayout.rows(0).isEmpty() && ChipLayout.rows(-3).isEmpty())
+    check("LEGEND hiện tại (${SnipFilter.LEGEND.size} mã) xếp đúng 2–3 hàng và đủ số chip", ChipLayout.rows(SnipFilter.LEGEND.size).let { it.size in 2..3 && it.sum() == SnipFilter.LEGEND.size && it.all { c -> c >= 1 } })
+    check("rows: mọi n 1..30 → tổng đúng, ≤3 hàng, chênh giữa các hàng ≤1", (1..30).all { n -> ChipLayout.rows(n).let { r -> r.sum() == n && r.size <= 3 && (r.maxOrNull()!! - r.minOrNull()!!) <= 1 } })
+    check("dropLabel chưa chọn", ChipLayout.dropLabel("👤", "CS", "") == "👤 CS: Tất cả ▾" && ChipLayout.dropLabel("📁", "Chủ đề", null) == "📁 Chủ đề: Tất cả ▾")
+    check("dropLabel đã chọn", ChipLayout.dropLabel("👤", "CS", "1 Ngà") == "👤 1 Ngà ▾")
+    check("dropItems có 'Tất cả' (giá trị rỗng) đứng đầu", ChipLayout.dropItems(listOf("1 Ngà" to "1", "2 Thủy" to "2")) == listOf("Tất cả" to "", "1 Ngà" to "1", "2 Thủy" to "2"))
 
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }

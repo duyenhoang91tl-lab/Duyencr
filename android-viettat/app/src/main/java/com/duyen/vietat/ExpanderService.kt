@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -99,51 +100,128 @@ class ExpanderService : AccessibilityService() {
     }
 
     // ───────────── NÚT NỔI VIẾT TẮT (Duyên 09/12/2026): ở ô chat hiện icon, BẤM = mở bảng mẫu để lướt/tìm, không cần gõ viết tắt ─────────────
+    // 10/12/2026 (Duyên: "nút tròn bấm có tác dụng nhưng lúc ẩn lúc hiện"; muốn KÉO được): NGUYÊN NHÂN GỐC — (1) mỗi sự kiện focus đều xoá rồi vẽ lại nút; (2) focus sang ô không gõ được là ẩn luôn;
+    // (3) đổi cửa sổ thoáng qua (thanh thông báo…) cũng ẩn; (4) mở bảng mẫu ẩn nút nhưng đóng bảng xong KHÔNG ai vẽ lại. Nay: đã có nút trong cùng app thì GIỮ NGUYÊN; chỉ ẩn khi sang app khác/tắt công tắc
+    // (QuickBtn.shouldHide); đóng bảng xong tự hiện lại; quay lại app cũ thì tự hiện lại; KÉO đi đâu tuỳ ý, nhớ vị trí (QuickBtnPrefs.pos).
     private var btn: View? = null
+    private var btnLp: WindowManager.LayoutParams? = null
     private var btnPkg = ""
+    private var btnNode: AccessibilityNodeInfo? = null                         // ô gõ gần nhất (để mở bảng khi ô đã mất focus)
+    private var btnSuspended: Pair<AccessibilityNodeInfo, String>? = null      // nút bị ẩn TẠM vì đang mở bảng → đóng bảng xong hiện lại
+    private var lastOffer: Pair<AccessibilityNodeInfo, String>? = null         // ô chat gần nhất đã hiện nút (để hiện lại khi quay về app đó)
 
-    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null; btnPkg = "" }
+    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null; btnLp = null; btnPkg = ""; btnNode = null }
+    private fun suspendBtn() { val n = btnNode; if (btn != null && n != null) btnSuspended = n to btnPkg; hideBtn() }
+    private fun resumeBtn() {
+        val s = btnSuspended ?: return
+        btnSuspended = null
+        if (QuickBtnPrefs.enabled(this) && popup == null && btn == null) runCatching { showBtn(s.first, s.second) }
+    }
 
-    /** Ô gõ nhận focus → hiện nút; focus sang chỗ không gõ được/đổi app → ẩn. Chính app Viết Tắt, ô mật khẩu, công tắc tắt → không hiện. */
+    /** Ô gõ nhận focus → hiện nút (nếu chưa có); đổi sang app khác/tắt công tắc → ẩn. Chính app Viết Tắt, ô mật khẩu → không hiện. */
     private fun onFocusEvent(e: AccessibilityEvent) {
-        if (!QuickBtnPrefs.enabled(this)) { hideBtn(); return }
+        if (!QuickBtnPrefs.enabled(this)) { btnSuspended = null; hideBtn(); return }
         val pkg = e.packageName?.toString().orEmpty()
         if (pkg == packageName || popup != null) return
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            // Bàn phím (cửa sổ khác gói) cũng sinh sự kiện này nên chỉ ẩn khi cửa sổ ĐANG HOẠT ĐỘNG đã sang app khác.
+            // Bàn phím/thanh thông báo cũng sinh sự kiện này nên chỉ xét cửa sổ ĐANG HOẠT ĐỘNG.
             val ap = rootInActiveWindow?.packageName?.toString()
-            if (ap != null && ap != btnPkg) hideBtn()
+            if (btn != null) { if (QuickBtn.shouldHide(btnPkg, ap)) hideBtn() }
+            else lastOffer?.let { (n, p) -> if (ap == p) runCatching { if (n.refresh() && n.isEditable) showBtn(n, p) } }   // quay về app chat cũ → hiện lại
             return
         }
         val n = e.source ?: return
-        if (QuickBtn.offer(packageName, pkg, n.isEditable, n.isPassword)) showBtn(n, pkg) else hideBtn()
+        if (QuickBtn.offer(packageName, pkg, n.isEditable, n.isPassword)) {
+            btnNode = n
+            if (btn != null && btnPkg == pkg) { if (QuickBtnPrefs.pos(this) == null) moveBtnNear(n) }   // đã có nút: KHÔNG vẽ lại; chỉ đi theo ô gõ khi người dùng chưa tự kéo
+            else showBtn(n, pkg)
+        } else if (btn != null && QuickBtn.shouldHide(btnPkg, pkg)) hideBtn()
+        // focus sang ô KHÔNG gõ được trong cùng app → GIỮ nút (trước đây ẩn → lúc ẩn lúc hiện)
     }
 
     private fun showBtn(n: AccessibilityNodeInfo, pkg: String) {
         hideBtn()
         val dm = resources.displayMetrics
         fun dp(v: Int) = (v * dm.density).toInt()
-        val size = dp(44)
+        val size = dp(44); val margin = dp(8)
+        val saved = QuickBtnPrefs.pos(this)
         val r = Rect().also { n.getBoundsInScreen(it) }
-        val pos = QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, size, dp(8), dp(80))
+        val pos = if (saved != null) QuickBtn.fromFraction(dm.widthPixels, dm.heightPixels, size, margin, saved.first, saved.second)
+                  else QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, size, margin, dp(80))
         val iv = ImageView(this)
         iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
         iv.setPadding(dp(6), dp(6), dp(6), dp(6))
         iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF2FFFFFF.toInt()); setStroke(dp(1), 0x33000000) }
         iv.elevation = dp(4).toFloat()
-        iv.setOnClickListener { openBrowse(n) }
-        iv.setOnLongClickListener {
-            QuickBtnPrefs.set(this, false); hideBtn()
-            say("Đã tắt nút nổi. Bật lại ở app Viết Tắt › ⋮ › Nút nổi Viết Tắt")
-            true
-        }
+        iv.contentDescription = "Viết Tắt: bấm để mở bảng mẫu, kéo để đổi chỗ, nhấn giữ để tắt"
         val lp = WindowManager.LayoutParams(
             size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.BOTTOM or Gravity.END; x = pos.first; y = pos.second }
+        attachDrag(iv, lp, size, dp(4))
         wm.addView(iv, lp)
-        btn = iv; btnPkg = pkg
+        btn = iv; btnLp = lp; btnPkg = pkg; btnNode = n; lastOffer = n to pkg
+    }
+
+    /** Chạm nút: KÉO (quá ~8dp) = đổi chỗ + nhớ vị trí; chạm nhẹ = mở bảng mẫu; nhấn giữ ~1 giây không kéo = tắt nút nổi. */
+    private fun attachDrag(iv: View, lp: WindowManager.LayoutParams, size: Int, margin: Int) {
+        val slop = 8 * resources.displayMetrics.density
+        var sx = 0f; var sy = 0f; var sr = 0; var sb = 0; var moved = false; var longDone = false
+        val longPress = Runnable {
+            if (!moved) {
+                longDone = true
+                QuickBtnPrefs.set(this, false); btnSuspended = null; hideBtn()
+                say("Đã tắt nút nổi. Bật lại ở app Viết Tắt › ⋮ › Nút nổi Viết Tắt")
+            }
+        }
+        iv.setOnTouchListener { v, ev ->
+            val dm = resources.displayMetrics
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { sx = ev.rawX; sy = ev.rawY; sr = lp.x; sb = lp.y; moved = false; longDone = false; v.postDelayed(longPress, 1000) }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX - sx; val dy = ev.rawY - sy
+                    if (!moved && QuickBtn.isDrag(dx, dy, slop)) { moved = true; v.removeCallbacks(longPress) }
+                    if (moved) {
+                        // gravity BOTTOM|END: x = cách mép PHẢI, y = cách mép DƯỚI → kéo sang phải/xuống thì TRỪ
+                        val p = QuickBtn.clampPos(dm.widthPixels, dm.heightPixels, size, margin, (sr - dx).toInt(), (sb - dy).toInt())
+                        lp.x = p.first; lp.y = p.second
+                        runCatching { wm.updateViewLayout(v, lp) }
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    v.removeCallbacks(longPress)
+                    if (moved) { val f = QuickBtn.toFraction(dm.widthPixels, dm.heightPixels, size, lp.x, lp.y); QuickBtnPrefs.setPos(this, f.first, f.second) }
+                    else if (!longDone) onBtnClick()
+                }
+                MotionEvent.ACTION_CANCEL -> v.removeCallbacks(longPress)
+            }
+            true
+        }
+    }
+
+    /** Chưa tự kéo lần nào: nút đi theo ô gõ (ngay TRÊN góc phải ô), như bản đầu. */
+    private fun moveBtnNear(n: AccessibilityNodeInfo) {
+        val v = btn ?: return; val lp = btnLp ?: return
+        val dm = resources.displayMetrics
+        val r = Rect().also { n.getBoundsInScreen(it) }
+        val p = QuickBtn.place(dm.widthPixels, dm.heightPixels, r.top, r.right, lp.width, (8 * dm.density).toInt(), (80 * dm.density).toInt())
+        if (p.first != lp.x || p.second != lp.y) { lp.x = p.first; lp.y = p.second; runCatching { wm.updateViewLayout(v, lp) } }
+    }
+
+    /** Ô gõ MỚI NHẤT còn dùng được: ô đang focus trong đúng app của nút, nếu không thì ô nhớ lần trước (làm tươi lại); null = phải bấm vào ô chat trước. */
+    private fun freshNode(): AccessibilityNodeInfo? {
+        val f = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        if (f != null && f.isEditable && !f.isPassword && f.packageName?.toString() == btnPkg) return f
+        val n = btnNode ?: return null
+        val alive = runCatching { n.refresh() }.getOrDefault(false)
+        return if (alive && n.isEditable) n else null
+    }
+
+    private fun onBtnClick() {
+        val n = freshNode()
+        if (n == null) { say("Bấm vào ô chat trước, rồi bấm lại nút Viết Tắt", 4000); return }
+        openBrowse(n)
     }
 
     /** Bấm nút nổi: mở bảng ở chế độ LƯỚT (toàn kho mẫu); chèn = NỐI vào cuối ô chat (không có chữ viết tắt để thay). */
@@ -152,14 +230,13 @@ class ExpanderService : AccessibilityService() {
         runCatching { n.refresh() }
         val text = QuickBtn.currentText(n.text, n.isShowingHintText)
         val name = findName()
-        hideBtn()
         try { show(n, text, "", emptyList(), name, browse = true) }
-        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
+        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}"); resumeBtn() }
     }
 
     /** Màn chọn TO (Picker): cuộn, chọn nhiều chữ + hình, bấm đúp hình để phóng/thu. Không giới hạn số lựa chọn như popup cũ (≤8). */
     private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?, browse: Boolean = false) {
-        hide(); hideBtn()
+        hide(); suspendBtn()   // nút nổi chỉ ẨN TẠM trong lúc mở bảng; hide() (đóng bảng) sẽ hiện lại
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val sh = resources.displayMetrics.heightPixels
@@ -578,7 +655,7 @@ class ExpanderService : AccessibilityService() {
         if (caption != null) say("Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn")
     }
 
-    private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
+    private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = ""; resumeBtn() }
     override fun onInterrupt() { hide(); hideBtn() }
     override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }
