@@ -1107,6 +1107,13 @@ function _srKdNoteHtml_(dKd){
   return '<div style="font-size:11px;color:var(--muted);margin:4px 0 8px">Đang ẩn <b>' + h.length + '</b> tài khoản ngoài phòng kinh doanh (vẫn tính ở mục từng Page trở đi): ' + esc(h.slice(0, 14).join(', ')) + (h.length > 14 ? '…' : '') +
     '. Thiếu bạn nào → vào Báo cáo E › Phân loại Sale (Online/Văn phòng/Thử việc) hoặc khớp tên Sale↔Pancake.</div>';
 }
+// Ghi chú Báo cáo A: đơn kênh nguồn (mã NG…) lấy từ Pos vì Base "đơn các kênh" không chứa mã NG (Duyên 2026-12-10; GAS _aNgExtraRows_). Hết khi Base đã có mã NG (không cộng trùng).
+function _srNgPosNoteA_(d) {
+  var n = d && d.ngPos; if (!n) return '';
+  if (n.err) return '<div style="font-size:11px;color:#b45309;margin:-6px 0 8px">⚠ Không đọc được đơn kênh nguồn (NG…) từ Pos nên số trên chỉ gồm Base: ' + esc(n.err) + '</div>';
+  if (!n.count) return '';
+  return '<div style="font-size:11px;color:var(--muted);margin:-6px 0 8px" title="Base “đơn các kênh” không chứa mã NG; khi bạn cập nhật báo cáo nguồn lên Base thì mã NG tự thôi lấy từ Pos (không cộng trùng).">ℹ Tổng đơn đã gồm <b>' + fmt(n.count) + '</b> đơn kênh nguồn (mã NG…) lấy từ Pos: <b>' + _srMoney(n.total) + '</b> (toàn bộ đơn NG chưa có trên Base, trước khi lọc ngày/sale).</div>';
+}
 function _srRenderA(d){
   if (!d) return _srNoDataHtml_();
   var dKd_ = _srKdScopeData_(d);   // bản chỉ phòng kinh doanh cho mục 1-2; d gốc giữ cho mục 3 trở đi
@@ -1119,6 +1126,7 @@ function _srRenderA(d){
     _srCloseRateKpiCard_(dKd_) +
     '</div>' +
     '<div style="font-size:11px;color:var(--muted);margin:-10px 0 10px">Tổng đơn = cộng dồn "Tổng giá trị đơn hàng" (không ship) của TỪNG đơn + phần "Giá trị chênh lệch" của riêng các đơn đổi hàng — đây mới là số doanh thu chuẩn để đối chiếu, không phải cột Cọc.</div>' +
+    _srNgPosNoteA_(d) +
     '<label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);margin-bottom:12px;cursor:pointer">'+
       '<input type="checkbox" '+(_srState.showCoc!==false?'checked':'')+' onchange="_srState.showCoc=this.checked;renderSalesReportTab()"> Hiện cột Cọc trong các bảng bên dưới'+
     '</label>';
