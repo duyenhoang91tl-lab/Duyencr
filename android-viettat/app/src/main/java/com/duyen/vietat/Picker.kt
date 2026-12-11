@@ -270,13 +270,20 @@ class Picker(
         }
     }
 
-    private fun closeDd() { ddOpen = ""; if (::ddPanel.isInitialized) ddPanel.visibility = View.GONE }
+    private lateinit var ddBox: LinearLayout
+    private lateinit var ddSearch: EditText
+    private var ddFocus = false   // dropdown đã bật chế độ nhận bàn phím (để gõ ô tìm trong dropdown)
 
-    private fun openDd(kind: String) {
-        if (ddOpen == kind) { closeDd(); return }
-        ddOpen = kind
-        val items = ddItems[kind].orEmpty()
+    private fun closeDd() {
+        ddOpen = ""
+        if (::ddBox.isInitialized) ddBox.visibility = View.GONE
+        if (ddFocus) { ddFocus = false; if (!expanded) onExpand(false) }   // trả focus lại cho ô chat của app
+    }
+
+    /** Vẽ lại các dòng của dropdown [kind] theo chữ đang gõ ở ô tìm (không dấu, không phân biệt hoa thường). */
+    private fun fillDd(kind: String) {
         val cur = ddCur(kind)
+        val q = if (::ddSearch.isInitialized) ddSearch.text?.toString().orEmpty() else ""
         ddList.removeAllViews()
         fun addRow(value: String, label: String) {
             ddList.addView(TextView(ctx).apply {
@@ -287,11 +294,28 @@ class Picker(
                 setOnClickListener { pickDd(kind, value); closeDd() }
             })
         }
-        addRow("", "Tất cả")
-        items.forEach { addRow(it.first, it.second) }
-        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, dp(minOf(items.size + 1, 5) * 42 + 4)).apply { setMargins(dp(8), dp(2), dp(8), dp(4)) }
+        val shown = SnipFilter.filterItems(ddItems[kind].orEmpty(), q)
+        if (q.isBlank()) addRow("", "Tất cả")
+        shown.forEach { addRow(it.first, it.second) }
+        if (shown.isEmpty()) ddList.addView(TextView(ctx).apply { text = "Không có kết quả"; textSize = 14f; setTextColor(cSub); setPadding(dp(14), dp(10), dp(14), dp(10)) })
         ddPanel.scrollTo(0, 0)
-        ddPanel.visibility = View.VISIBLE
+    }
+
+    private fun openDd(kind: String) {
+        if (ddOpen == kind) { closeDd(); return }
+        ddOpen = kind
+        ddSearch.hint = "🔍 Tìm ${ddTitle[kind].orEmpty().lowercase()}…"
+        ddSearch.setText("")
+        fillDd(kind)
+        val rows = minOf((ddItems[kind]?.size ?: 0) + 1, 6)
+        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, dp(rows * 42 + 4))
+        ddBox.visibility = View.VISIBLE
+        // ô tìm trong dropdown cần bàn phím → cửa sổ nổi phải nhận focus (giống nút 🔍 ở dưới)
+        if (!expanded && !ddFocus) { ddFocus = true; onExpand(true) }
+        ddSearch.postDelayed({
+            ddSearch.requestFocus()
+            (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(ddSearch, InputMethodManager.SHOW_IMPLICIT)
+        }, 200)
     }
 
     private fun pickDd(kind: String, v: String) {
@@ -320,10 +344,32 @@ class Picker(
         if (folders.isNotEmpty()) dd.addView(dropdown("folder", "Chủ đề", folders.map { it to it }))
         wrap.addView(dd)
         ddList = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        ddPanel = android.widget.ScrollView(ctx).apply {
-            visibility = View.GONE; background = box(cCard, cLine, 1, 12); addView(ddList)
+        ddPanel = android.widget.ScrollView(ctx).apply { addView(ddList) }
+        ddSearch = EditText(ctx).apply {
+            textSize = 14f; setTextColor(cText); setHintTextColor(cSub)
+            inputType = InputType.TYPE_CLASS_TEXT; imeOptions = EditorInfo.IME_ACTION_SEARCH; setSingleLine(true)
+            background = box(cBg, cLine, 1, 16); setPadding(dp(12), dp(8), dp(12), dp(8))
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(6), dp(6), dp(6), dp(4)) }
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) { if (ddOpen.isNotEmpty()) fillDd(ddOpen) }
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            })
+            setOnEditorActionListener { _, act, _ ->
+                if (act == EditorInfo.IME_ACTION_SEARCH) {
+                    val kind = ddOpen
+                    val first = SnipFilter.filterItems(ddItems[kind].orEmpty(), text?.toString().orEmpty()).firstOrNull()
+                    if (first != null) { pickDd(kind, first.first); closeDd() }
+                    true
+                } else false
+            }
         }
-        wrap.addView(ddPanel)
+        ddBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE; background = box(cCard, cLine, 1, 12)
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(8), dp(2), dp(8), dp(4)) }
+            addView(ddSearch); addView(ddPanel)
+        }
+        wrap.addView(ddBox)
         refreshDd()
         return wrap
     }

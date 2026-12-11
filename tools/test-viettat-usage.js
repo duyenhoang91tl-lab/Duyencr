@@ -35,7 +35,7 @@ const SNIP = [
 ];
 (async () => {
   const E = await boot({ admin: true, resp: { ok: true, snippets: SNIP, canTeam: true, me: 'Duyen' } });
-  const w = E.w, $ = E.$, d = w.document, ls = w.localStorage; E.w.switchTab('zaloai'); await sleep(30);
+  const w = E.w, $ = E.$, d = w.document, ls = w.localStorage; ls.setItem('ome_vt_crm_on', '1'); E.w.switchTab('zaloai'); await sleep(30);
   const clip = []; Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { clip.push(t); } }, configurable: true }); w.toast = () => {};
   const order = () => [...$('vt-list').querySelectorAll('code')].map((x) => x.textContent).join(',');
   ok(order() === 'aa,cc,bb' || order() === 'aa,bb,cc' || /aa/.test(order()), 'mac dinh: sap theo thu muc: ' + order());

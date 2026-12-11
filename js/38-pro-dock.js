@@ -725,10 +725,10 @@ function proStockIntent_(q){
   if (/(^|\s)c[òo]n (không|khong|ko)\s*\??$/i.test(String(q).normalize().trim())) return true;
   return /[a-z0-9]{2,}-[a-z0-9]{2,}/.test(n) && /(^|[^a-z])(con|ton)([^a-z]|$)/.test(n);
 }
-async function proStockRequest_(gsUrl, question, fetchFn){
+async function proStockRequest_(gsUrl, question, fetchFn, force){   // force=true: tab 📦 Tồn kho → gõ trần tên SP cũng tra (không cần "còn hàng")
   try {
     if (!gsUrl) throw 'chưa có link GAS';
-    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)));
+    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)) + (force ? '&force=1' : ''));
     var d = await r.json();
     if (d.ok) return d.text || 'Chưa rõ mặt hàng.';
     throw d.error;
@@ -777,6 +777,51 @@ function proMenhYear_(question){
   if (!strip || /\b(menh|sinh|tuoi|nam sinh|mau|hop|khac|ngu hanh|kim|moc|thuy|hoa|tho)\b/.test(strip)) return m[1];
   return '';
 }
+// ── HỎI AI KIẾN THỨC → TRẢ MẪU TIN NHẮN (2026-12-10, Duyên: hỏi "tư vấn túi tiền" thì AI gửi lại tin nhắn mẫu tư vấn túi tiền) ──
+// Tra thẳng kho Mẫu tin nhắn (đã duyệt) + kho Viết tắt (mẫu quick reply) — KHÔNG gọi AI. Chỉ chạy khi câu hỏi có ý hỏi mẫu/kiến thức (tư vấn, chào, chốt, xử lý từ chối, bảo hành, size… hoặc "là gì/ý nghĩa/công dụng/mẫu/tin nhắn"); câu chỉ có tên sản phẩm vẫn tra bảng giá như cũ.
+var PRO_TPL_STOP = ['tu','van','tin','nhan','mau','cho','ve','gui','lai','hay','giup','minh','toi','em','chi','khach','noi','dung','hoi','ai','la','gi','nhu','the','nao','nen','sao','cua','voi','mot','cac','nhung','di','nhe','xin','can','muon','viet','soan','kich','ban','cau','tra','loi','kien','thuc','y','nghia','cong','tac','dung','giai','thich','giong','chot','don','xu','ly','bao','hanh','size','tiep','chao','sau','mua','giuc','chuyen','khoan','dat','suy','nghi','tu choi'];
+var PRO_TPL_INTENTS = [
+  { re: /\btu van\b/, label: 'tư vấn', ab: /^[1-6]?TV/i },
+  { re: /\b(tiep can|chao khach|chao hoi|mo dau)\b/, label: 'tiếp cận / chào', ab: /^[1-6]?TC/i },
+  { re: /\b(chot don|chot)\b/, label: 'chốt đơn', ab: /^[1-6]?C\d/i },
+  { re: /\b(xu ly|tu choi|dat qua|qua dat|suy nghi|so lua dao)\b/, label: 'xử lý từ chối', ab: /^[1-6]?XL/i },
+  { re: /\bbao hanh\b/, label: 'bảo hành', ab: /^[1-6]?BH/i },
+  { re: /\b(do size|size|chinh sach)\b/, label: 'size / chính sách', ab: /^[1-6]?(HD|CS)/i },
+  { re: /\b(giuc|chuyen khoan)\b/, label: 'giục chuyển khoản', ab: /^[1-6]?G\d/i }
+];
+function proTplPlan_(question){
+  var n = proNorm_(question).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim(); if (!n) return null;
+  n = n.replace(/\btui tien\b/g,'tui').replace(/\bkim tien\b/g,'kim').replace(/\bphong thuy\b/g,' ');
+  var intent = null; PRO_TPL_INTENTS.some(function(it){ if (it.re.test(n)){ intent = it; return true; } return false; });
+  var knowledge = /\b(mau|tin nhan|kien thuc|y nghia|cong dung|tac dung|la gi|the nao|nhu nao|giai thich|noi gi|noi sao)\b/.test(n);
+  if (!intent && !knowledge) return null;
+  var vm = n.match(/\bgiong\s*([1-6])\b/), voice = vm ? vm[1] : '1';
+  var words = n.split(' ').filter(function(w){ return w && w.length>1 && PRO_TPL_STOP.indexOf(w)<0 && !/^\d+$/.test(w); });
+  if (!words.length) return null;
+  return { words: words, intent: intent, voice: voice };
+}
+// deps = { tpls:[mẫu đã duyệt], vts:[viết tắt], search:tplSearch, vtSearch:_tplVtSearch, fold }
+function proTplFind_(plan, deps){
+  var q = plan.words.join(' '), fold = deps.fold || proNorm_, ws = plan.words.map(fold);
+  var strong = function(hay){ var h = fold(hay); return ws.some(function(w){ return h.indexOf(w) >= 0; }); };
+  var tpls = (deps.search ? deps.search(deps.tpls || [], q) : []).filter(function(t){ return strong([t.abbr,t.product,t.topic,t.tags,t.title].join(' ')); }).slice(0,3);
+  var vts = (deps.vtSearch ? deps.vtSearch(q) : []).filter(function(s){ return strong([s.abbr,s.keyword,s.nhom].join(' ')); });
+  var note = '';
+  if (plan.intent){ var byI = vts.filter(function(s){ return plan.intent.ab.test(String(s.abbr||'')); }); if (byI.length) vts = byI; else if (vts.length) note = 'Chưa có mẫu "'+plan.intent.label+'" riêng cho từ khoá này — đây là các mẫu liên quan.'; }
+  var byV = vts.filter(function(s){ return /^[1-6]/.test(String(s.abbr||'')) ? String(s.abbr).charAt(0)===plan.voice : true; });
+  var hasVoice = vts.some(function(s){ return /^[1-6]/.test(String(s.abbr||'')); });
+  if (byV.length) vts = byV;
+  vts = vts.slice(0,4);
+  if (!tpls.length && !vts.length) return null;
+  return { tpls: tpls, vts: vts, note: note, voiceShown: hasVoice ? plan.voice : '' };
+}
+function proTplHtml_(res, resolve){
+  var esc = function(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }, rs = resolve || function(x){ return x; }, h = '';
+  var card = function(title, texts){ return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin:6px 0"><div style="font-weight:700;font-size:12.5px;margin-bottom:4px">'+esc(title)+'</div>'+texts.map(function(tx){ var t = String(tx||''); return '<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:4px"><div style="font-size:12.5px;white-space:pre-wrap;flex:1">'+esc(t)+'</div><button type="button" class="btn sm primary" style="flex-shrink:0" onclick="_tplCopyText(decodeURIComponent(\''+encodeURIComponent(t)+'\'),this)">📋 Copy</button></div>'; }).join('')+'</div>'; };
+  res.tpls.forEach(function(t){ h += card('💬 '+(t.title||''), [t.content]); });
+  res.vts.forEach(function(s){ h += card('⌨️ '+(s.abbr||''), (Array.isArray(s.options)?s.options:[]).slice(0,3).map(rs)); });
+  return (res.note ? '<div style="font-size:12px;color:var(--muted);margin-bottom:4px">'+esc(res.note)+'</div>' : '')+h+(res.voiceShown ? '<div style="font-size:11.5px;color:var(--muted)">Đang hiện giọng '+res.voiceShown+' — thêm "giọng 2…6" vào câu hỏi để đổi giọng.</div>' : '');
+}
 async function proAiSend_(){
   if (_proDock.busy) return;
   var q = document.getElementById('pro-ai-q'), question = (q.value||'').trim(); if (!question) return;
@@ -798,7 +843,7 @@ async function proAiSend_(){
   if (_proDock.mode==='stock' || proStockIntent_(question)){   // chế độ 📦 Tồn kho (nút bấm): mọi câu hỏi đều tra tồn; chế độ khác vẫn tự nhận từ khoá "còn hàng/tồn kho"
     _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.busy = true;
     _proDock.log.push({ role:'bot', text:'⏳' }); proAiLogRender_();
-    var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch);
+    var st = await proStockRequest_(typeof gsUrl!=='undefined' ? gsUrl : '', proScrub_(question), fetch, _proDock.mode==='stock');
     _proDock.log.pop(); _proDock.log.push({ role:'bot', text:st, provider:'Tồn kho' });
     _proDock.busy = false; proAiLogRender_(); return;
   }
@@ -813,6 +858,24 @@ async function proAiSend_(){
     if (pr.ok && !pr.found && (pr.suggestions||[]).length){ pm.text = proPriceNotFoundText_(); pm.chips = pr.suggestions.slice(0,8).map(function(n){ return { kind:'name', label:n }; }); }   // gợi ý thành nút bấm → xem thông tin + giá
     _proDock.log.push(pm);
     _proDock.busy = false; proAiLogRender_(); return;
+  }
+  if (['price','stock','leads','sales'].indexOf(_proDock.mode)<0 && !proRuleUnderstands_(_proDock.mode, question) && typeof tplSearch==='function'){
+    var tplan = proTplPlan_(question);
+    if (tplan){
+      _proDock.busy = true;
+      try {
+        if (typeof loadMsgTemplates==='function' && (!_msgTplLoadedAt || Date.now()-_msgTplLoadedAt>300000)) await loadMsgTemplates();
+        if (typeof loadVietTat==='function' && typeof _vtSt!=='undefined' && !(_vtSt.list||[]).length) await loadVietTat(false);
+      } catch(e){}
+      var tres = null;
+      try { tres = proTplFind_(tplan, { tpls:(typeof _msgTemplates!=='undefined'?_msgTemplates:[]).filter(function(t){ return t.status==='approved'; }), search:tplSearch, vtSearch:typeof _tplVtSearch==='function'?_tplVtSearch:null, fold:typeof _tplFold==='function'?_tplFold:null }); } catch(e){ tres = null; }
+      _proDock.busy = false;
+      if (tres){
+        _proDock.log.push({ role:'user', text:question }); q.value = '';
+        _proDock.log.push({ role:'bot', text:'', html:proTplHtml_(tres, typeof _tplVtText==='function'?_tplVtText:null), provider:'Mẫu tin nhắn (tra trực tiếp, không dùng AI)' });
+        proAiLogRender_(); return;
+      }
+    }
   }
   if (PRO_AI_ENGINE==='rule' && _proDock.mode!=='price' && !proRuleUnderstands_(_proDock.mode, question) && proLooksLikeProduct_(question)){
     _proDock.log.push({ role:'user', text:question }); _proDock.busy = true;
@@ -996,4 +1059,4 @@ async function proKeysOpen_(){
   load();
 }
 try { proCatFill_(); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', function(){ try { proCatFill_(); } catch (e) {} }); } catch (e) {}
-if (typeof module!=='undefined') module.exports = { proAdmRows_, proAdmCollect_, proAdmHtml_, proAdmSave_, proAdmClick_, proComboImages_, proImgsHtml_, proRuleUnderstands_, proLooksLikeProduct_, proIntent_, proRuleCustomer_, proRuleSales_, proRuleAnswer_, proNorm_, proTabsAdd_, proTabsRemove_, proScrub_, proClip_, proCustomerContext_, proSalesContext_, proAskPrompt_, proAskRequest_, proAnswerHtml_, proPriceIntent_, proPriceRequest_, proPriceFormat_, proComboText_, proDockClamp_, proPriceItemRequest_, proPriceMoney_, proPriceNext_, proPriceInfoText_, proPricePriceText_, proSalesBLoad_, proSalesBBuild_, proSalesBContext_, proSalesBIntent_, proRuleSalesB_, proRuleSalesBAnswer_, proRichHtml_, proRichSalesB_, proLeadsIntent_, proLeadsAnswer_ };
+if (typeof module!=='undefined') module.exports = { proTplPlan_, proTplFind_, proTplHtml_, proAdmRows_, proAdmCollect_, proAdmHtml_, proAdmSave_, proAdmClick_, proComboImages_, proImgsHtml_, proRuleUnderstands_, proLooksLikeProduct_, proIntent_, proRuleCustomer_, proRuleSales_, proRuleAnswer_, proNorm_, proTabsAdd_, proTabsRemove_, proScrub_, proClip_, proCustomerContext_, proSalesContext_, proAskPrompt_, proAskRequest_, proAnswerHtml_, proPriceIntent_, proPriceRequest_, proPriceFormat_, proComboText_, proDockClamp_, proPriceItemRequest_, proPriceMoney_, proPriceNext_, proPriceInfoText_, proPricePriceText_, proSalesBLoad_, proSalesBBuild_, proSalesBContext_, proSalesBIntent_, proRuleSalesB_, proRuleSalesBAnswer_, proRichHtml_, proRichSalesB_, proLeadsIntent_, proLeadsAnswer_ };

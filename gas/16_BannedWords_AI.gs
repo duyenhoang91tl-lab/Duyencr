@@ -187,7 +187,7 @@ function _posAskFallback_(q) {
   var extra = ['sao', 'bn', 'vay', 'nhe', 'nha', 'a', 'ak', 'ah', 'day', 'dau', 'het', 'on', 'oi', 'ban'];   // tu thua khi hoi mieng (ngoai _PRICE_STOPWORDS_)
   var toks = _posTokens_(q).filter(function (w) { return _PRICE_STOPWORDS_.indexOf(w) === -1 && extra.indexOf(w) === -1; });
   if (toks.length < 2) return '';
-  var list = readPosLastPrices_(), hits = [];
+  var list = readPosLastPrices_(true), hits = [];
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     if (_posAllHit_(_posWordsOf_(e.n + ' ' + (e.c || '')), toks) && e.p > 0) hits.push(e);
@@ -196,7 +196,7 @@ function _posAskFallback_(q) {
   hits.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
   var lines = hits.slice(0, 6).map(function (e) {
     var d = String(e.d || '').split('-');
-    return '- ' + e.n + ': ' + String(e.p).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ (giá đơn POS gần nhất' + (d.length === 3 ? ' ' + d[2] + '/' + d[1] + '/' + d[0] : '') + ')';
+    return '- ' + e.n + ': ' + String(e.p).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ (' + (e.f ? 'giá SAU GIẢM của đơn POS' : 'giá đơn POS gần nhất') + (d.length === 3 ? ' ' + d[2] + '/' + d[1] + '/' + d[0] : '') + ')';
   });
   return 'Sản phẩm này không có trong bảng giá DANH_MUC; giá lấy từ đơn POS gần nhất:\n' + lines.join('\n');
 }

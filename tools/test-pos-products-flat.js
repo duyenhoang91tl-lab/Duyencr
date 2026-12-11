@@ -11,7 +11,7 @@ const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt
 vm.createContext(ctx);
 const src = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
 vm.runInContext(src, ctx, { filename: 'gas_v13.js' });
-const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[19] = o.gia; return r; };
+const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[18] = o.gia; return r; };
 let vals = [
   row({ d: '05/12/2026', names: 'TRANG SỨC NHẪN 4 LÁ MẪU SỐ 10', codes: 'N4L10', qty: '1', gia: '5.550.000' }),
   row({ d: '10/12/2026', names: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10', codes: 'LMVM10', qty: '1', gia: '5.550.000' }),

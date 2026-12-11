@@ -10,7 +10,7 @@ const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt
   Utilities: { getUuid: () => 'x' } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
-const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[19] = o.gia; return r; };
+const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[18] = o.gia; return r; };
 const vals = [
   row({ d: '10/12/2026', names: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10', codes: 'LMVM10', qty: '1', gia: '5.550.000' }),
   row({ d: '11/12/2026', names: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 100', codes: 'LMVM100', qty: '1', gia: '9.990.000' }),
