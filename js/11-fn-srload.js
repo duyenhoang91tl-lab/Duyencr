@@ -722,14 +722,19 @@ function _srPageSummaryHtml_(scbp, fromNote){
 }
 // Tiêu đề cột bảng "Tỷ lệ chốt theo Sale — từng Page": tỷ lệ chốt TỔNG của Page (mọi người) và, khi đang có phạm vi phòng KD
 // (_srKdScopeRows_ lọc được ít nhất 1 người), thêm dòng "PKD" = tỷ lệ riêng người Online + Văn phòng bên cạnh (Duyên yêu cầu 2026-11-21).
-function _srPageThHtml_(scbp){
+function _srPageThHtml_(scbp, withDept){
   var allRows = scbp.rows || [], kdRows = _srKdScopeRows_(allRows);
   var showKd = kdRows.length > 0 && kdRows.length < allRows.length;
   var T = _srPageTotals_(scbp), K = showKd ? _srPageTotals_(scbp, kdRows) : null;
+  // withDept (CHỈ Báo cáo B, Duyên 2026-12-11 "tỷ lệ chốt theo page của MKT có thêm TLC theo PKD 1, PKD 2 và tổng"): thêm dòng TLC riêng Phòng KD 1 / KD 2 dưới mỗi Page.
+  var D = withDept ? _srPageDeptTotals_(scbp) : [];
   var sub = function(t, lbl, color){ return t.held ? '<div style="font-weight:600;color:'+color+';white-space:nowrap">'+(lbl?'<span style="font-weight:400;font-size:10.5px">'+lbl+' </span>':'')+t.rate+'% <span style="font-weight:400;color:var(--muted);font-size:10.5px">('+t.closed+'/'+t.held+')</span></div>' : '<div style="font-weight:400;color:var(--muted)">'+(lbl?lbl+' ':'')+'—</div>'; };
-  var cell = function(t, k){ return sub(t, showKd ? 'Tổng' : '', 'var(--green,#15803d)') + (showKd ? sub(k, 'PKD', '#0e7490') : ''); };
-  return scbp.pages.map(function(p,i){ return '<th style="text-align:right">'+esc(p.pageName)+cell(T.pages[i], K && K.pages[i])+'</th>'; }).join('') +
-    '<th style="text-align:right"><b>Tổng cá nhân</b>'+cell(T.all, K && K.all)+'</th>';
+  var cell = function(t, k, di){
+    return sub(t, (showKd || D.length) ? 'Tổng' : '', 'var(--green,#15803d)') + (showKd ? sub(k, D.length ? 'PKD chung' : 'PKD', '#0e7490') : '') +
+      D.map(function(d){ return sub(di == null ? d.t.all : d.t.pages[di], d.def.label.replace('Phòng KD', 'PKD'), d.def.color); }).join('');
+  };
+  return scbp.pages.map(function(p,i){ return '<th style="text-align:right">'+esc(p.pageName)+cell(T.pages[i], K && K.pages[i], i)+'</th>'; }).join('') +
+    '<th style="text-align:right"><b>Tổng cá nhân</b>'+cell(T.all, K && K.all, null)+'</th>';
 }
 // Tô màu chữ tỷ lệ chốt của từng Sale so với TRUNG BÌNH (Duyên yêu cầu 2026-12-05): <60% TB đỏ · 60–85% cam · 85–100% vàng · >100% xanh.
 // "Trung bình" = tỷ lệ chốt chung ở tiêu đề cột (cộng chốt ÷ cộng tương tác của mọi sale): ô theo Page so với TB của Page đó, ô "Tổng cá nhân" so với TB tổng.
@@ -788,7 +793,7 @@ function _srBTeamDiagHtml_(x){
     rows.push(['Phần Quầy 70% không thuộc sale (số đơn)', f(qr) + ' (' + (x.quayCount || 0) + ')'], ['Chênh còn lại chưa giải thích được', f(-diff - qr)]);
   }
   return '<div style="margin:8px 0;padding:8px 10px;border:1px dashed #d97706;border-radius:8px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.6">' +
-    '<b>⚠ Thẻ tổng và bảng Team đang lệch nhau</b> — chụp dòng này gửi Claude để tìm đúng chỗ lệch:<br>' +
+    '<b>⚠ Thẻ tổng và bảng Team đang lệch nhau</b> — số liệu đối chiếu:<br>' +
     rows.map(function(r){ return esc(r[0]) + ': <b>' + esc(r[1]) + '</b>'; }).join(' · ') + '</div>';
 }
 function renderSalesReportTab(){
@@ -1983,7 +1988,7 @@ function _srRenderB(d){
     html += '<div class="dash-section-title" style="margin-top:18px">Tỷ lệ chốt theo Sale — từng Page<span class="sr-sub"> (Số đơn Base ÷ Tổng tương tác Pancake'+bSaleCloseNote+')</span></div>';
     html += _srRateLegendHtml_();
     html += '<div style="overflow-x:auto"><table class="dash-table"><thead><tr><th>Sale</th>'+
-      _srPageThHtml_(scbpB_)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
+      _srPageThHtml_(scbpB_, true)+'</tr></thead><tbody>';   // tiêu đề cột: tên Page + tỷ lệ chốt chung của Page
     if (!scbpRowsB_.length){
       html += '<tr><td colspan="'+(scbpB_.pages.length+2)+'" class="sr-empty">Không có dữ liệu</td></tr>';
     } else {

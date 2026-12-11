@@ -5296,7 +5296,7 @@ function xoaSdtKhongPhaiVN_(opts) {
     // DT TONG / du lieu don: CHI DEM (khong xoa)
     try {
       var bo = 0; readAllOrders_().forEach(function (o) { if (o.phone && !isValidVnPhone_(o.phone)) bo++; });
-      res.orders = { dtTongDonSdtKhongHopLe: bo, ghiChu: 'KHONG xoa don (mat doanh thu). Neu muon xoa, bao Claude de lam rieng kem sao luu.' };
+      res.orders = { dtTongDonSdtKhongHopLe: bo, ghiChu: 'KHONG xoa don (mat doanh thu). Neu muon xoa, bao quan tri de lam rieng kem sao luu.' };
     } catch (eo) { res.orders = { error: String(eo && eo.message || eo) }; }
     res.ms = new Date().getTime() - t0;
     if (!dry && !res.done) res.hint = 'Chua het (het ngan sach thoi gian) — chay lai xoaSdtLoiThat.';
