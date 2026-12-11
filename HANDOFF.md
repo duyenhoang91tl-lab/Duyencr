@@ -1,3 +1,7 @@
+## 2026-12-10 (phiên Claude — AI KEY FREE, BƯỚC 4A: TÀI LIỆU KB 19) — XONG, push main
+- ✅ Mới `docs/crm-kb/19-ai-key-ca-nhan.md` + 1 dòng định tuyến trong `00-READ-FIRST.md`: cách `callAI_` chọn nhà/key (danh mục, `aiProviderOrder` RỖNG = mọi nhà kể cả trả phí / CÓ GIÁ TRỊ = chỉ các nhà liệt kê, `aiModel_<id>`), key cá nhân `apiUser_<user>_<nhà>` và LÝ DO không đi qua setSetting chung, 4 action `aiKey*`, nơi thao tác (CRM web / Pancake / Zalo), bẫy, danh sách test. Chỉ tài liệu, không đổi code.
+- ⏭ VIỆC KẾ TIẾP: **4B** chặn ghi `aiProviderOrder`/`aiModel_*` ở server (chỉ admin, theo token) + test; sau đó nút kiểm tra key hàng loạt cho admin; client hiển thị `bannedHits` (Bước 3).
+
 ## 2026-12-10 (phiên Claude — VIẾT TẮT HIỀN TOUR: PHÁT HIỆN LỆCH QUY ƯỚC, CHỜ DUYÊN CHỌN) — BƯỚC 4 (chỉ đọc, không đổi file)
 - PHÁT HIỆN: mục Viết tắt của CRM/Pancake AI/app Viết Tắt dùng quy ước `[số sale][MÃ HOA][chữ thường]` (vd `1TCchung5`), mã: TC, TV, BG, XL, C, G, HD, BH, CS (js/57-viettat.js `_VT_CODES`/`_vtParseAbbr`); viết tắt tối đa 30 ký tự; gõ tắt bằng phím `\`. Tên kiểu `gia.nhankimcat2027` (bước 1-3) KHÔNG theo quy ước này nên sẽ không có chip lọc Mã/Sale nếu nhập vào mục Viết tắt. Dài nhất của bộ tên mới = 29 ký tự (không vượt 30).
 - ĐANG CHỜ: Duyên cho biết file Hiền Tour dùng cho (a) quick reply gốc của Pancake (giữ tên dấu chấm) hay (b) mục Viết tắt của Duyên AI (cần đổi sang dạng `[số sale][MÃ]...`; cần biết số sale).
