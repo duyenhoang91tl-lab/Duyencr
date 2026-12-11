@@ -6,7 +6,8 @@ vm.runInContext(['js/33-pro-profile.js','js/38-pro-dock.js','js/79-b-menh-tinh.j
 const X=ctx.X;
 let a=X.proChiSoAnswer_('29/03/1993');
 ok(/sinh ngày 29\/03\/1993/.test(a.text)&&/Ngày 2\+9 = 11 \(giữ nguyên 11\)/.test(a.text)&&/Năm 1\+9\+9\+3 = 22/.test(a.text)&&/Chỉ số: 11 · 3 · 22/.test(a.text),'29/03/1993 → 11 · 3 · 22, giữ nguyên 11 và 22');
-ok(a.chips.length===1&&a.chips[0].kind==='copy'&&a.chips[0].text==='Chỉ số ngày sinh 29/03/1993: 11 · 3 · 22','nút Copy: "Chỉ số ngày sinh 29/03/1993: 11 · 3 · 22"');
+ok(a.chips.length===1&&a.chips[0].kind==='copy'&&a.chips[0].text==='Chỉ số ngày sinh 29/03/1993: 11 · 3 · 22 | đường đời 9 | năm 2027: 2','nút Copy: ba cụm + đường đời 9 + năm 2027: 2');
+ok(/Chỉ số đường đời: 9/.test(a.text)&&/Chỉ số năm 2027: 2/.test(a.text)&&/9 \+ 11 = 20 → 2\+0 = 2/.test(a.text),'trả lời có chỉ số đường đời + chỉ số năm 2027 và cách tính');
 a=X.proChiSoAnswer_('15/12/1999'); ok(/Chỉ số: 6 · 3 · 1/.test(a.text)&&/1\+9\+9\+9 = 28 → 2\+8 = 10 → 1\+0 = 1/.test(a.text)&&!/giữ nguyên/.test(a.text),'15/12/1999 → 6 · 3 · 1, hiện đủ các bước 28→10→1');
 a=X.proChiSoAnswer_('chỉ số của chị sinh 22-11-2002 nhé'); ok(/Chỉ số: 22 · 11 · 4/.test(a.text),'câu có chữ + dấu gạch ngang vẫn nhận ngày');
 a=X.proChiSoAnswer_('1990'); ok(/Chưa thấy ngày sinh đầy đủ/.test(a.text)&&!a.chips,'chỉ có năm → hướng dẫn gõ đủ ngày, không nút');

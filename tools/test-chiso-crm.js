@@ -12,7 +12,7 @@ const dom = new JSDOM('<body><input id="cs-birthday" type="date"><input id="cs-b
 const w = dom.window;
 w.eval(rd('js/79-c-than-so-hoc.js')); w.eval('function menhBoxHtml(){return "";}'); w.eval(fn(j04, '_bdayUiSync_'));
 const set = (v) => { w.document.getElementById('cs-birthday').value = v; w._bdayUiSync_(); return w.document.getElementById('cs-chiso-box').innerHTML; };
-let h = set('1993-03-29'); ok(/Ngày <b>11<\/b> · Tháng <b>3<\/b> · Năm <b>22<\/b>/.test(h), 'điền 29/03/1993 → Chỉ số 11 · 3 · 22');
+let h = set('1993-03-29'); ok(/Ngày <b>11<\/b> · Tháng <b>3<\/b> · Năm <b>22<\/b>/.test(h) && /Chỉ số đường đời: <b>9<\/b>/.test(h) && /Chỉ số năm 2027: <b>2<\/b>/.test(h), 'điền 29/03/1993 → 11 · 3 · 22 + đường đời 9 + chỉ số năm 2027 = 2');
 h = set('1999-12-15'); ok(/Ngày <b>6<\/b> · Tháng <b>3<\/b> · Năm <b>1<\/b>/.test(h), 'đổi sang 15/12/1999 → 6 · 3 · 1 (tự cập nhật)');
 h = set(''); ok(h === '', 'xoá ngày sinh → khối chỉ số biến mất');
 w.document.getElementById('cs-birthyear').value = '1995'; h = set(''); ok(h === '', 'chỉ có năm sinh → không hiện chỉ số');

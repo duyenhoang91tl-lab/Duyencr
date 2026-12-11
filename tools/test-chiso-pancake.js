@@ -17,7 +17,7 @@ w.eval('var panelEl = document.getElementById("p"); var _priceAiSeq = 0; functio
 w.eval(fn('menhAskYear_') + '\n' + fn('updateMenhBadge_') + '\n' + fn('askPriceAi_'));
 const $ = (id) => w.document.getElementById(id);
 const setDate = (v) => { $('pk-birthday').value = v; w.updateMenhBadge_(); return $('pk-chiso-box').innerHTML; };
-let h = setDate('1993-03-29'); ok(/Ngày <b>11<\/b> · Tháng <b>3<\/b> · Năm <b>22<\/b>/.test(h), 'điền 29/03/1993 → Chỉ số 11 · 3 · 22');
+let h = setDate('1993-03-29'); ok(/Ngày <b>11<\/b> · Tháng <b>3<\/b> · Năm <b>22<\/b>/.test(h) && /Chỉ số đường đời: <b>9<\/b>/.test(h) && /Chỉ số năm 2027: <b>2<\/b>/.test(h), 'điền 29/03/1993 → 11 · 3 · 22 + đường đời 9 + chỉ số năm 2027 = 2');
 h = setDate('1999-12-15'); ok(/Ngày <b>6<\/b> · Tháng <b>3<\/b> · Năm <b>1<\/b>/.test(h), 'đổi ngày → tự cập nhật 6 · 3 · 1');
 h = setDate(''); ok(h === '', 'xoá ngày → mất khối chỉ số');
 $('pk-birthyear').value = '1995'; h = setDate(''); ok(h === '', 'chỉ có năm → không hiện chỉ số');
