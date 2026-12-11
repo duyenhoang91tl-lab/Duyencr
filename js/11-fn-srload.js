@@ -766,7 +766,12 @@ function _srSaleCloseRowHtml_(r, scbp, T){
 // CHẨN ĐOÁN lệch số mục 1 Báo cáo B (Duyên 2026-12-05: thẻ "Tổng kết cả công ty" 4,64 tỷ / 2.046 đơn nhưng tổng bảng Theo Team Sale 10,2 tỷ / 2.192 đơn).
 // Lý thuyết từ code: byTeamSale backend = tổng tiền chia theo sale (không thể vượt totalGiaTri), thẻ và bảng Team cùng điều kiện cộng chia quầy → KHÔNG tự lệch được; nên cần SỐ ĐO thật thay vì đoán (quy tắc repo #7).
 // Chỉ admin thấy, chỉ hiện khi 2 số lệch > 1% (và > 1.000đ). Khi Duyên gửi lại dòng này sẽ biết lệch ở Pos / bySale / byTeam / phần quầy / bộ lọc.
+// Duyên 2026-12-11: MẶC ĐỊNH ẨN. Bật khi cần soi: localStorage.setItem('srDiag','1') (tắt: removeItem) hoặc gọi srDiagToggle() trong console; sau đó tải lại báo cáo.
+// Chênh của Duyên (-173.492.200đ) nằm hoàn toàn ở phía Pos (Thẻ = Pos + quầy, Team = Σ byTeamSale + quầy, 2 phần quầy bằng nhau) → nghi phần 70% đơn Quầy 30/70 (không thuộc sale nào) → backend trả thêm quayRest để đối chiếu.
+function _srDiagOn_(){ try { return localStorage.getItem('srDiag') === '1'; } catch (e) { return false; } }
+function srDiagToggle(){ try { var on = !_srDiagOn_(); if (on) localStorage.setItem('srDiag', '1'); else localStorage.removeItem('srDiag'); toast(on ? 'Đã BẬT dòng chẩn đoán lệch — tải lại báo cáo.' : 'Đã TẮT dòng chẩn đoán lệch.'); return on; } catch (e) { return false; } }
 function _srBTeamDiagHtml_(x){
+  if (!_srDiagOn_()) return '';
   var kpi = Number(x.kpiGiaTri) || 0, team = Number(x.teamSum) || 0, diff = team - kpi;
   if (Math.abs(diff) <= 1000 || Math.abs(diff) <= Math.max(kpi, team) * 0.01) return '';
   var f = function(n){ return (typeof _srMoney === 'function') ? _srMoney(Number(n) || 0) : String(Math.round(Number(n) || 0)); };
@@ -778,6 +783,10 @@ function _srBTeamDiagHtml_(x){
     ['Đang chọn Sale · theo người tạo đơn', (x.selCount || 0) + ' · ' + (x.byCreator ? 'có' : 'không')],
     ['Số đơn thẻ / Σ đơn bảng Team', (x.kpiOrders || 0) + ' / ' + (x.teamOrders || 0)]
   ];
+  if (x.quayRest != null) {   // đối chiếu: phần 70% đơn Quầy 30/70 có trong Thẻ nhưng không thuộc sale/team nào
+    var qr = Number(x.quayRest) || 0;
+    rows.push(['Phần Quầy 70% không thuộc sale (số đơn)', f(qr) + ' (' + (x.quayCount || 0) + ')'], ['Chênh còn lại chưa giải thích được', f(-diff - qr)]);
+  }
   return '<div style="margin:8px 0;padding:8px 10px;border:1px dashed #d97706;border-radius:8px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.6">' +
     '<b>⚠ Thẻ tổng và bảng Team đang lệch nhau</b> — chụp dòng này gửi Claude để tìm đúng chỗ lệch:<br>' +
     rows.map(function(r){ return esc(r[0]) + ': <b>' + esc(r[1]) + '</b>'; }).join(' · ') + '</div>';
@@ -1887,7 +1896,7 @@ function _srRenderB(d){
         var _stTeam = (typeof _srMergeStoreIntoByTeam_ === 'function' && storeAll_) ? _srMergeStoreIntoByTeam_([], storeAll_).storeTotal : 0;
         html += _srBTeamDiagHtml_({ kpiGiaTri: kpiAll_.giaTri, kpiOrders: kpiAll_.orders, teamSum: _sumOf(bTeamBase_, 'giaTri'), teamOrders: _sumOf(bTeamBase_, 'orders'),
           pos: dAll_.totalGiaTri, sumBySale: _sumOf(dAll_.bySale, 'giaTri'), sumByTeam: _sumOf(dAll_.byTeamSale, 'giaTri'), storeSale: bSaleMergedAll_.storeTotal, storeTeam: _stTeam,
-          chiaQuay: !!_srState.bChiaQuay, storeOk: !!_srStoreForBOk_(), hasStore: !!(allMode_ ? _srState.dataBStoreAll : _srState.dataBStore), selCount: allMode_ ? 0 : (_srState.bSale || []).length, byCreator: !!_srState.byCreator });
+          quayRest: dAll_.quayRest ? dAll_.quayRest.total : null, quayCount: dAll_.quayRest ? dAll_.quayRest.count : 0, chiaQuay: !!_srState.bChiaQuay, storeOk: !!_srStoreForBOk_(), hasStore: !!(allMode_ ? _srState.dataBStoreAll : _srState.dataBStore), selCount: allMode_ ? 0 : (_srState.bSale || []).length, byCreator: !!_srState.byCreator });
       } catch (eDg) {}
       html += '<div class="dash-section-title" style="margin-top:18px">Theo Team Sale'+_srViewToggleHtml('bTeamView')+'</div>';
       html += '<input type="text" placeholder="🔍 Tìm nhanh theo tên team..." value="'+esc(_srState.bTeamSearch)+'" oninput="_srState.bTeamSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';

@@ -7651,6 +7651,7 @@ function buildSalesReportB_(filters) {
 
   _pf.vongLocGhep = Date.now() - _pf.t0; _pf.soDongPos = rows.length; _pf.soDonKhop = matched.length;
   var totalGiaTri = 0, totalCod = 0;
+  var quayRest = { total: 0, count: 0 };   // SO DO (Duyen 2026-12-11): phan 70% cua don Quay 30/70 KHONG thuoc sale nao -> co trong totalGiaTri nhung KHONG co trong bySale/byTeamSale (giai thich chenh the tong ↔ bang Team). Khong dung de tinh tien.
   var products = {}; // maSanPham -> { name, soLuong }
   var bySale = {};   // ten sale -> { orders, giaTri, cod } — tien CHIA DEU cho so sale/don, so don GIU NGUYEN
 
@@ -7668,6 +7669,7 @@ function buildSalesReportB_(filters) {
     var m = matched[j];
     totalGiaTri += m.giaTriSauGiam;
     totalCod += m.cod;
+    if (m.saleRatio && m.saleRatio !== 1) { quayRest.total += (Number(m.giaTriSauGiam) || 0) * (1 - m.saleRatio); quayRest.count++; }
     var drillBs = [], drillBt = {}, drillBc = [];   // dong gop cua don nay vao bang Theo Sale / Theo Team (cho cua so chi tiet — cong lai khop bang); drillBc = phan COD theo sale
     m.bs = drillBs; m.bt = drillBt; m.bc = drillBc;
 
@@ -7825,6 +7827,7 @@ function buildSalesReportB_(filters) {
     saleIdentity: _cn.aliasMap,   // ten chinh -> moi ten cung nguoi (client tra cau hinh % hoa hong/kenh/ngay bat dau theo ten bat ky)
     totalOrders: matched.length,
     totalGiaTri: totalGiaTri,
+    quayRest: { total: Math.round(quayRest.total), count: quayRest.count },   // phan Quay (70%) khong thuoc sale — chi de doi chieu
     totalCod: totalCod,
     products: productArr,
     bySale: _srKdMark_(bySaleArr, filters),
