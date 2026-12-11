@@ -25,7 +25,7 @@ Token đi kèm action `ai` và `priceQa` (Pancake: `_aiTokenField_`; Zalo: `_zai
 - Extension có thể có "AI riêng" (`aiProvider`/`aiApiKey` trong Options Pancake) gọi THẲNG nhà cung cấp, không qua GAS → đi đường đó thì không dùng key team/cá nhân.
 - Muốn đổi model/thứ tự mà không thấy tác dụng: kiểm `aiProviderOrder` có giá trị (chỉ nhà trong danh sách mới chạy) và nhà đó đã có key (cá nhân hoặc chung).
 - Giới hạn gói FREE của từng nhà đổi thường xuyên — xem trang nhà cung cấp, đừng hardcode số.
-- Hiện `setSetting` chưa chặn riêng `aiProviderOrder`/`aiModel_*` theo vai trò (UI chỉ ẩn khung với người không phải admin).
+- Ghi `aiProviderOrder` / `aiModel_*` qua `setSetting` CHỈ admin đã đăng nhập (`_isAiAdminWriteKey_` + `_aiAdminWriteDenied_` ở `doPost`; request phải kèm `token`, không token/không phải admin → `FORBIDDEN`). Client nào mới ghi 2 khoá này nhớ gửi `token`.
 
 ## Test (`tools/`)
-`test-ai-user-keys.js` (backend key riêng, 32 ca) · `test-ai-providers.js` (catalog/thứ tự/lỗi) · `test-ai-key-ui.js` (cửa sổ 🔑 web) · `test-ai-admin-settings.js` (khung admin, cần jsdom) · `test-ai-key-options.js` (Options extension) · `test-pancake-ai-token.js` · `test-ai-style-guard.js` (khối giọng văn + từ cấm đầu ra).
+`test-ai-user-keys.js` (backend key riêng + chặn ghi cài đặt team qua doPost, 38 ca) · `test-ai-providers.js` (catalog/thứ tự/lỗi) · `test-ai-key-ui.js` (cửa sổ 🔑 web) · `test-ai-admin-settings.js` (khung admin, cần jsdom) · `test-ai-key-options.js` (Options extension) · `test-pancake-ai-token.js` · `test-ai-style-guard.js` (khối giọng văn + từ cấm đầu ra).

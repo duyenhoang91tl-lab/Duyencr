@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — AI KEY FREE, BƯỚC 4B: SERVER CHẶN GHI CÀI ĐẶT AI CỦA TEAM NẾU KHÔNG PHẢI ADMIN) — XONG, push main
+- NGUYÊN NHÂN GỐC: `setSetting` ai có link GAS cũng gọi được, nên bất kỳ ai cũng đổi được `aiProviderOrder` (để RỖNG = bật cả nhà TRẢ PHÍ → tốn tiền) hoặc `aiModel_<nhà>` của cả team; khung ⚙ ở CRM mới chỉ ẩn nút, server không kiểm.
+- ✅ gas_v13.js (+gas/*.gs khớp 100%; deploy-gas tự đưa lên): `_isAiAdminWriteKey_` (aiProviderOrder, aiModel_*) + `_aiAdminWriteDenied_(token)` gắn trong `doPost` cạnh các chặn setSetting khác → không token / token hết hạn / không phải admin → `{error, code:'FORBIDDEN'}`. Admin dùng khung ⚙ ở CRM vẫn lưu bình thường (UI đã gửi `token`). Khoá khác không đổi hành vi.
+- 🧪 test-ai-user-keys +6 ca chạy `doPost` thật (không token, sale, token lạ → chặn và KHÔNG ghi; admin ghi được; khoá khác không ảnh hưởng); phá thử bỏ cổng → 4 ca đỏ, nới điều kiện admin → 2 ca đỏ. test-ai-providers, test-ai-admin-settings, test-ai-key-ui, test-banned-cfg, test-crm-ask xanh. Đã cập nhật `docs/crm-kb/19-ai-key-ca-nhan.md`.
+- ⚠️ Ghi chú: tài khoản "bootstrap admin" (chưa có tài khoản nào trong sheet) không có token nên không lưu được khung ⚙ — tạo tài khoản admin trước.
+- ⏭ VIỆC KẾ TIẾP: nút kiểm tra key hàng loạt cho admin (thử key chung của từng nhà trong 1 lần bấm); client (Pancake/Zalo/CRM) hiển thị cảnh báo `bannedHits` + `rewritten` của Bước 3.
+
 ## 2026-12-10 (phiên Claude — AI KEY FREE, BƯỚC 4A: TÀI LIỆU KB 19) — XONG, push main
 - ✅ Mới `docs/crm-kb/19-ai-key-ca-nhan.md` + 1 dòng định tuyến trong `00-READ-FIRST.md`: cách `callAI_` chọn nhà/key (danh mục, `aiProviderOrder` RỖNG = mọi nhà kể cả trả phí / CÓ GIÁ TRỊ = chỉ các nhà liệt kê, `aiModel_<id>`), key cá nhân `apiUser_<user>_<nhà>` và LÝ DO không đi qua setSetting chung, 4 action `aiKey*`, nơi thao tác (CRM web / Pancake / Zalo), bẫy, danh sách test. Chỉ tài liệu, không đổi code.
 - ⏭ VIỆC KẾ TIẾP: **4B** chặn ghi `aiProviderOrder`/`aiModel_*` ở server (chỉ admin, theo token) + test; sau đó nút kiểm tra key hàng loạt cho admin; client hiển thị `bannedHits` (Bước 3).

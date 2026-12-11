@@ -2183,6 +2183,14 @@ function _isSensitiveSettingKey_(key) {
   var k = String(key || '').trim();
   return /^api/i.test(k) || /^geminiKey$/i.test(k) || /^gasSource/i.test(k) || k === 'adminKey' || k === 'demoToken';
 }
+// Cai dat AI CHUNG cua team (thu tu nha + model) — CHI admin da dang nhap (Duyen 2026-12-10, AI key free B4B): doi aiProviderOrder rong = bat ca nha tra phi, doi model = doi chi phi/chat luong cua ca team.
+function _isAiAdminWriteKey_(key) { var k = String(key || '').trim(); return k === 'aiProviderOrder' || /^aiModel_/i.test(k); }
+function _aiAdminWriteDenied_(token) {
+  var u = null;
+  try { u = token ? _sessUser_(token) : null; } catch (e) { u = null; }
+  if (!u || String(u.role || '') !== 'admin') return { error: 'Chi admin (da dang nhap) moi duoc doi nha AI / thu tu / model cua ca team.', code: 'FORBIDDEN', action: 'setSetting' };
+  return null;
+}
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
   return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
@@ -9051,6 +9059,7 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
+    if (d0.action === 'setSetting' && _isAiAdminWriteKey_(d0.key)) { var _aiDen = _aiAdminWriteDenied_(d0.token); if (_aiDen) return jsonOut_(_aiDen); }   // aiProviderOrder / aiModel_*: chi admin
     if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
