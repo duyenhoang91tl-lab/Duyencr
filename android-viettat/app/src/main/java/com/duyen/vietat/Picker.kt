@@ -216,11 +216,13 @@ class Picker(
         tv.setTextColor(if (on) Color.WHITE else cText)
     }
 
-    private fun chip(kind: String, value: String, label: String, color: Int): TextView {
+    /** [grid] = nút mã xếp lưới 3 cột (mỗi ô chia đều bề ngang, chữ dài xuống 2 dòng) thay vì 1 hàng cuộn ngang. */
+    private fun chip(kind: String, value: String, label: String, color: Int, grid: Boolean = false): TextView {
         val tv = TextView(ctx).apply {
-            text = label; textSize = 13f; gravity = Gravity.CENTER; maxLines = 1
-            setPadding(dp(10), dp(5), dp(10), dp(5))
-            layoutParams = LinearLayout.LayoutParams(WC, WC).apply { rightMargin = dp(6) }
+            text = label; textSize = if (grid) 12.5f else 13f; gravity = Gravity.CENTER; maxLines = if (grid) 2 else 1
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            layoutParams = if (grid) LinearLayout.LayoutParams(0, WC, 1f).apply { rightMargin = dp(6); bottomMargin = dp(6) }
+                           else LinearLayout.LayoutParams(WC, WC).apply { rightMargin = dp(6) }
             setOnClickListener {
                 // Bấm lại chip đang bật = bỏ chọn (như máy tính).
                 val on = when (kind) { "code" -> qry.code == value; "sale" -> qry.sale == value; else -> qry.folder == value }
@@ -244,19 +246,68 @@ class Picker(
         setPadding(dp(12), dp(2), dp(6), dp(2))
     }
 
+    // Ô chọn xổ xuống (Duyên 11/12/2026): tên CS + chủ đề (thư mục) thành 2 nút bấm mở danh sách, thay cho 1 hàng chip dài phải cuộn ngang.
+    private lateinit var saleBtn: TextView
+    private lateinit var folderBtn: TextView
+    private val saleList: List<Pair<String, String>> by lazy { Crm.saleMap(ctx).toList() }
+
+    private fun dropdown(): TextView = TextView(ctx).apply {
+        textSize = 13.5f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { rightMargin = dp(6) }
+    }
+
+    /** Mở danh sách chọn gắn dưới nút [anchor]: dòng đầu = "Tất cả" (bỏ lọc), còn lại là [labels] theo thứ tự [values]. */
+    private fun showMenu(anchor: View, all: String, labels: List<String>, values: List<String>, onPick: (String) -> Unit) {
+        val pm = android.widget.PopupMenu(ctx, anchor)
+        pm.menu.add(0, 0, 0, all)
+        labels.forEachIndexed { i, l -> pm.menu.add(0, i + 1, i + 1, l) }
+        pm.setOnMenuItemClickListener { it ->
+            onPick(if (it.itemId == 0) "" else values[it.itemId - 1]); true
+        }
+        pm.show()
+    }
+
+    /** Cập nhật chữ + màu 2 ô chọn theo bộ lọc hiện tại (đang lọc = tô nổi, chữ hiện giá trị đã chọn). */
+    private fun updateDropdowns() {
+        if (!::saleBtn.isInitialized || !::folderBtn.isInitialized) return
+        val sName = saleList.firstOrNull { it.first == qry.sale }?.let { "${it.first} ${it.second}" } ?: qry.sale
+        saleBtn.text = "👤 " + (if (qry.sale.isEmpty()) "Tất cả CS" else sName) + " ▾"
+        folderBtn.text = "📁 " + (if (qry.folder.isEmpty()) "Tất cả chủ đề" else qry.folder) + " ▾"
+        styleChip(saleBtn, qry.sale.isNotEmpty(), cAccent)
+        styleChip(folderBtn, qry.folder.isNotEmpty(), cAccent)
+    }
+
     private fun buildChips(): View {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        // Hàng 1: mã viết tắt (chú giải) — mỗi chip có màu riêng khi bật.
-        box.addView(hscroll(SnipFilter.LEGEND.map { (c, n, col) -> chip("code", c, "$c $n", col) }))
-        // Hàng 2: Sale rồi Thư mục (chỉ hiện những thư mục có thật trong kho).
-        val row2 = ArrayList<View>()
-        Crm.saleMap(ctx).forEach { (id, n) -> row2 += chip("sale", id, "$id $n", cAccent) }
-        val folders = SnipFilter.folders(rowsLib)
-        if (folders.isNotEmpty()) {
-            row2 += TextView(ctx).apply { text = "│"; setTextColor(cLine); setPadding(0, 0, dp(6), 0); gravity = Gravity.CENTER }
-            folders.forEach { row2 += chip("folder", it, it, cAccent) }
+        // Mã viết tắt (TC/TV/BG/XL…): lưới 3 cột × 3 hàng ngay phía trên, bấm thẳng không phải cuộn ngang.
+        val codes = SnipFilter.LEGEND.map { (c, n, col) -> chip("code", c, "$c $n", col, grid = true) }
+        codes.chunked(3).forEach { rowViews ->
+            box.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(2), dp(6), 0)
+                rowViews.forEach { addView(it) }
+                repeat(3 - rowViews.size) { addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f).apply { rightMargin = dp(6) }) }
+            })
         }
-        box.addView(hscroll(row2))
+        // Hàng dưới: 2 ô chọn xổ xuống — tên CS · chủ đề (chỉ hiện những thư mục có thật trong kho).
+        val folders = SnipFilter.folders(rowsLib)
+        saleBtn = dropdown(); folderBtn = dropdown()
+        saleBtn.setOnClickListener {
+            showMenu(saleBtn, "Tất cả CS", saleList.map { "${it.first} ${it.second}" }, saleList.map { it.first }) { v ->
+                qry = SnipFilter.Query(qry.code, v, qry.folder, qry.q); applyQuery()
+            }
+        }
+        folderBtn.setOnClickListener {
+            showMenu(folderBtn, "Tất cả chủ đề", folders, folders) { v ->
+                qry = SnipFilter.Query(qry.code, qry.sale, v, qry.q); applyQuery()
+            }
+        }
+        box.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(4), dp(6), dp(4))
+            addView(saleBtn)
+            if (folders.isNotEmpty()) addView(folderBtn)
+        })
+        updateDropdowns()
         return box
     }
 
@@ -299,6 +350,7 @@ class Picker(
             val col = if (k == "code") SnipFilter.LEGEND.firstOrNull { it.first == v }?.third ?: cAccent else cAccent
             styleChip(tv, on, col)
         }
+        updateDropdowns()
         if (::matchTv.isInitialized) { matchTv.text = if (qry.active) "$matchTotal mẫu" else ""; clearTv.visibility = if (qry.active) View.VISIBLE else View.GONE }
         fillList(); refresh()
     }
