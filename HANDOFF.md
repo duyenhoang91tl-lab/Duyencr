@@ -1,3 +1,13 @@
+## 2026-12-10 (phiên Claude — APP ANDROID: bảng mẫu xếp lại + nút nổi CRM luôn hiện, kéo được) — XONG code, CHỜ CI build APK + Duyên cài thử
+- YÊU CẦU (Duyên): (1) nút TC/TV/BG/XL… xếp 2–3 hàng phía trên cho CS dễ bấm; (2) tên CS → dropdown, chủ đề (thư mục) → dropdown; (3) chỉ giữ 1 nút CRM tròn, kéo theo ý, hết lúc ẩn lúc hiện; bỏ nút CRM dưới-phải.
+- ĐÃ LÀM: Picker.kt — mã viết tắt thành LƯỚI 3 cột × 3 hàng chia đều; hàng dưới là 2 dropdown "CS ▾" và "Chủ đề ▾" xổ ngay trong bảng (không dùng popup riêng vì popup trong cửa sổ nổi Trợ năng không chắc hiện). ExpanderService.kt — nút tròn hiện CỐ ĐỊNH (trước: chỉ hiện khi ô gõ nhận focus + bị ẩn mỗi lần đổi cửa sổ/onInterrupt = "lúc ẩn lúc hiện"), kéo được, nhớ vị trí (QuickBtnPrefs.pos), chỉ ẩn khi đang ở app Duyên CRM hoặc tắt công tắc ⋮ › Nút nổi; bấm = tìm ô chat đang focus rồi mở bảng (không có ô → nhắc "Bấm vào ô chat trước"). Bỏ "nhấn giữ = tắt" để khỏi tắt nhầm lúc kéo. QuickBtn.kt thêm clampPos/defaultPos/isDrag (+test, mutation đỏ). Máy dev không có Android SDK: chỉ chạy test JVM + soi cú pháp; BUILD THẬT ở CI.
+- NÚT CRM VUÔNG Ở MÉP PHẢI (bấm không tác dụng): rất có thể là NÚT TRỢ NĂNG CỦA HỆ THỐNG (Android hiện icon dịch vụ), không phải code app → app không xoá được. Duyên tắt ở Cài đặt › Trợ năng › Nút/Lối tắt trợ năng (bỏ "Duyên CRM"/"Viết Tắt" khỏi nút nổi).
+- ➡️ VIỆC KẾ TIẾP: xem run "Build Android VietTat" xanh → tải VietTat.apk (Release viettat-latest) → cài đè → thử: nút kéo được & không biến mất, 3 hàng nút mã, 2 dropdown lọc đúng. Nếu 3 hàng chiếm quá nhiều chỗ danh sách → giảm còn 2 hàng (5+4 cột).
+## 2026-12-10 (phiên Claude — VIẾT TẮT HIỀN TOUR: PHÁT HIỆN LỆCH QUY ƯỚC, CHỜ DUYÊN CHỌN) — BƯỚC 4 (chỉ đọc, không đổi file)
+- PHÁT HIỆN: mục Viết tắt của CRM/Pancake AI/app Viết Tắt dùng quy ước `[số sale][MÃ HOA][chữ thường]` (vd `1TCchung5`), mã: TC, TV, BG, XL, C, G, HD, BH, CS (js/57-viettat.js `_VT_CODES`/`_vtParseAbbr`); viết tắt tối đa 30 ký tự; gõ tắt bằng phím `\`. Tên kiểu `gia.nhankimcat2027` (bước 1-3) KHÔNG theo quy ước này nên sẽ không có chip lọc Mã/Sale nếu nhập vào mục Viết tắt. Dài nhất của bộ tên mới = 29 ký tự (không vượt 30).
+- ĐANG CHỜ: Duyên cho biết file Hiền Tour dùng cho (a) quick reply gốc của Pancake (giữ tên dấu chấm) hay (b) mục Viết tắt của Duyên AI (cần đổi sang dạng `[số sale][MÃ]...`; cần biết số sale).
+- VIỆC KẾ TIẾP: tuỳ câu trả lời → (a) áp tên Duyên sửa trong `data/viet_tat_can_xac_nhan.xlsx`; (b) sinh bản tên theo quy ước mã (gia→BG, chao→TC, tvthem→TV, chedat→XL, coc/ck→G, do→HD, chinhsach.baohanh→BH...) rồi nhập qua mục Viết tắt (file .json/.zip của app Viết Tắt).
+
 ## 2026-12-10 (phiên Claude — BÁO CÁO A CŨNG TÍNH ĐƠN KÊNH NGUỒN MÃ "NG…") — XONG code (GAS: tự deploy; web: Ctrl+F5)
 - DUYÊN YÊU CẦU: "báo cáo A hay B vẫn tính sp kênh nguồn, là đơn có mã đơn bắt đầu NG" (trước đó: doanh thu Báo cáo B của team kinh doanh phải gồm cả sản phẩm nguồn).
 - HIỆN TRẠNG KIỂM ĐƯỢC: **B ĐÃ tính đơn NG** (đọc Pos; khoá bằng `tools/test-b-ng-counted.js`, không cần sửa). **A THIẾU** vì A đọc Base (DT TỔNG) mà Base "đơn các kênh" không chứa mã NG → NGUYÊN NHÂN GỐC.
@@ -3070,3 +3080,7 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ĐÃ XONG: chạy lại ĐỦ 9 bước deploy-web.yml ở local trên main mới nhất → tất cả đạt (check-health, build-dist, test-dist-hash, measure-load --check, node --check dist, test-dist-equivalence, test-ui-dialogs, test-write-guard). Nguyên nhân đỏ cũ là test-budget (scriptTags 147>146) — đã được sửa ở d9a26119 (nâng trần 147) + b4c007a1 (test-budget chỉ cảnh báo, không chặn deploy).
 - LƯU Ý: jsBytes hiện 4.100.040 > trần 4.100.000 → chỉ còn CẢNH BÁO (không đỏ). Cổng cứng là measure-load --check (đang đạt). Phiên sau: tách file JS ít dùng ra nạp khi cần, đừng nâng trần tiếp.
 - ĐANG LÀM: không. BƯỚC KẾ: nếu Actions vẫn đỏ, gửi tên bước lỗi + log (phiên này không đọc được log Actions).
+
+## 10/12/2026 (tối) — Nâng trần ngân sách nguồn (Duyên chọn phương án 2)
+- ĐÃ XONG: tools/test-budget.js nâng jsBytes→4,2 MB, jsGzip→1,34 MB, indexBytes→165 KB (có ghi chú ngày + lý do). Bước này chỉ cảnh báo, cổng cứng là measure-load --check (đạt).
+- ĐANG LÀM: không. BƯỚC KẾ (khi cần): làm thử nạp lười 1 file ít dùng (js/12 báo cáo E) có test riêng trước khi nâng trần lần nữa.

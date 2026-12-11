@@ -22,4 +22,14 @@ object QuickBtn {
 
     /** Chữ hiện có trong ô chat để NỐI mẫu vào cuối: ô đang hiện chữ gợi ý (hint, vd "Nhập tin nhắn") coi như TRỐNG — nếu không sẽ chèn lẫn cả chữ gợi ý. */
     fun currentText(text: CharSequence?, showingHint: Boolean): String = if (showingHint) "" else text?.toString().orEmpty()
+
+    /** Nút nổi KÉO ĐƯỢC (Duyên 10/12/2026): toạ độ góc TRÊN-TRÁI (px). Kẹp trong màn hình: cách mép [margin], không lên quá [minTop] từ mép trên. */
+    fun clampPos(x: Int, y: Int, screenW: Int, screenH: Int, size: Int, margin: Int, minTop: Int): Pair<Int, Int> =
+        x.coerceIn(margin, maxOf(margin, screenW - size - margin)) to y.coerceIn(minTop, maxOf(minTop, screenH - size - margin))
+
+    /** Vị trí lần đầu: sát mép phải, 45% chiều cao màn hình. */
+    fun defaultPos(screenW: Int, screenH: Int, size: Int, margin: Int): Pair<Int, Int> = (screenW - size - margin) to (screenH * 45 / 100)
+
+    /** Ngón tay đã di chuyển quá ngưỡng [slop] = đang KÉO (không phải bấm). */
+    fun isDrag(dx: Int, dy: Int, slop: Int): Boolean = dx * dx + dy * dy > slop * slop
 }
