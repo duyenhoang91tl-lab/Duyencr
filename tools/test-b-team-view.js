@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 const src=read('js/11-fn-srload.js');
 function fnSrc(n){const i=src.indexOf('function '+n+'(');assert(i>=0,'thieu '+n);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]=='{')d++;else if(src[k]=='}'){d--;if(!d)return src.slice(i,k+1);}}}
 const defs=src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_'),src.indexOf('function _srTeamFold_'))+src.slice(src.indexOf('var _SR_TEAMVIEW_COMMON_'),src.indexOf('function _srTeamCommonData_'));
-const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_'];
+const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srDistinctOrdersOf_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_'];
 const calls={pie:0,bar:0};
 const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',
   _srChartSvg:(rows,nk,vk,type)=>{calls.pie++;return '[PIE '+rows.map(r=>r.name).join('|')+']'},

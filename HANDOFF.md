@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — BÁO CÁO A/B: "TỔNG SỐ ĐƠN" = SỐ ĐƠN THỰC) — push main
+- DUYÊN: "tổng số đơn = số đơn thực, chỉ tỷ lệ chốt từng bạn mới tính theo đơn tham gia".
+- NGUYÊN NHÂN GỐC: dải KPI trên biểu đồ (`_srChartSvg`) cộng số đơn từng sale → đơn bán chung bị đếm nhiều lần (486 lượt thay vì 372 đơn), nhãn "Tổng lượt đơn theo sale".
+- ✅ `_srChartSvg` opts `ordersTotal` (tuỳ chọn); hàm mới `_srDistinctOrdersOf_(d, rows)` (đơn không trùng của nhóm sale, null nếu không có d.orders). Áp: A Theo Sale, A không-FB, B Theo Sale, biểu đồ tròn từng phòng KD (`_srTeamViewData_` thêm tham số tuỳ chọn d). Nhãn → "Tổng số đơn" + dòng ℹ️. Bảng/số đơn từng người + tỷ lệ chốt từng người GIỮ NGUYÊN (tính theo đơn tham gia). Trung bình/đơn chia theo số đơn thực.
+- 🧪 `tools/test-chart-real-orders.js` (mới, đã phá thử), sửa harness test-b-team-view/quick-layout. index.html js/10 v=…e, js/11 v=…f.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, xem Báo cáo A/B: ô Tổng số đơn khớp thẻ "Số lượng đơn". Chưa áp: biểu đồ Kênh/MKT/Nguồn/Team (vẫn cộng lượt) — nói nếu cần.
+
 ## 2026-12-11 (phiên Claude — BÁO CÁO B: TLC PKD 1/PKD 2/TỔNG Ở BẢNG "TỶ LỆ CHỐT THEO SALE — TỪNG PAGE" + BỎ CHỮ "CLAUDE" TRÊN GIAO DIỆN CRM) — push main
 - DUYÊN: "bỏ các dòng ghi chú và nhắc đến claude trên crm; báo cáo B tỷ lệ chốt theo page của MKT có thêm TLC theo PKD 1, PKD 2 và tổng".
 - ✅ `_srPageThHtml_(scbp, withDept)`: tham số mới TUỲ CHỌN (Báo cáo A không truyền → giữ nguyên). Báo cáo B truyền `true` → dưới mỗi Page + cột "Tổng cá nhân" có thêm dòng Tổng · PKD chung · PKD 1 · PKD 2 (dùng `_srPageDeptTotals_`). Chưa cấu hình team "Phòng KD 1/2" trong Quản lý Team → không thêm dòng (như cũ). Bảng "Tổng kết theo Page" phía trên đã có sẵn TLC PKD 1/2/Tổng từ commit trước.
