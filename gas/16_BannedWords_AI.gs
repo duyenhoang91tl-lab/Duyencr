@@ -181,6 +181,25 @@ function priceAsk_(q, out, comboOnly) {
   if (r && r.ok) r.combos = _priceAskCombos_(String(q || '').slice(0, 200));   // + combo co san khop (sheet COMBO)
   return r;
 }
+// Hoi gia SP KHONG co trong DANH_MUC (SP nguon): tim trong gia don POS gan nhat (readPosLastPrices_). Moi tu khoa (sau khi bo tu thua) phai khop NGUYEN TU trong ten ("10" khong khop "100").
+// Can >= 2 tu khoa de tranh khop bua; toi da 6 dong, SP co ngay don moi nhat len truoc. Tra chuoi van ban (gia DONG day du) hoac '' neu khong co.
+function _posAskFallback_(q) {
+  var extra = ['sao', 'bn', 'vay', 'nhe', 'nha', 'a', 'ak', 'ah', 'day', 'dau', 'het', 'on', 'oi', 'ban'];   // tu thua khi hoi mieng (ngoai _PRICE_STOPWORDS_)
+  var toks = _posTokens_(q).filter(function (w) { return _PRICE_STOPWORDS_.indexOf(w) === -1 && extra.indexOf(w) === -1; });
+  if (toks.length < 2) return '';
+  var list = readPosLastPrices_(), hits = [];
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i];
+    if (_posAllHit_(_posWordsOf_(e.n + ' ' + (e.c || '')), toks) && e.p > 0) hits.push(e);
+  }
+  if (!hits.length) return '';
+  hits.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  var lines = hits.slice(0, 6).map(function (e) {
+    var d = String(e.d || '').split('-');
+    return '- ' + e.n + ': ' + String(e.p).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ (giá đơn POS gần nhất' + (d.length === 3 ? ' ' + d[2] + '/' + d[1] + '/' + d[0] : '') + ')';
+  });
+  return 'Sản phẩm này không có trong bảng giá DANH_MUC; giá lấy từ đơn POS gần nhất:\n' + lines.join('\n');
+}
 function priceAskBase_(q, out) {
   q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!q) return { ok: false, error: 'Thieu cau hoi (q)' };
@@ -190,6 +209,10 @@ function priceAskBase_(q, out) {
   var info = '';
   try { info = _priceVariantsForPrompt_(q, { allowSingle: true, out: out }); } catch (e2) { return { ok: false, error: 'Loi tra gia: ' + String(e2 && e2.message || e2) }; }
   if (info) return { ok: true, found: true, text: info, unit: 'nghin dong (vd 2.310 = 2.310.000d)' };
+  // Khong co trong DANH_MUC (vd SP nguon "TRANG SUC LAC MANH VIEN MAN MAU SO 10") -> tra gia tu don POS gan nhat (sheet "du lieu don" cot I ten / cot T don gia).
+  var posHit = null;
+  try { posHit = _posAskFallback_(q); } catch (e3) { posHit = null; }
+  if (posHit) return { ok: true, found: true, text: posHit, unit: 'dong', source: 'pos' };
   // Khong khop du de bao gia chinh xac -> goi y ten san pham gan dung de nguoi dung hoi lai cu the hon
   var toks = _stripVN_(q).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 2 && _PRICE_STOPWORDS_.indexOf(w) === -1; });
   var names = [], seen = {};
