@@ -5,6 +5,11 @@
 - KHÔNG đụng: bảng "Tỷ lệ chốt theo Sale — từng Page" (tiêu đề cột `_srPageThHtml_` vẫn chỉ Tổng + PKD) — nếu Duyên muốn thêm PKD 1/PKD 2 ở đó thì nói.
 - ⏸ B5 (Zalo: mẫu tin có tệp đính kèm) TẠM DỪNG giữa chừng, CHƯA sửa file nào: đã khảo sát — Zalo chưa hiểu định dạng khối của mẫu tin (U+2028 = xuống dòng trong khối, U+200B = khối chỉ có tệp, `extra.blocks` = ảnh/tệp, biến `{tên khách}/{sđt}/{tên CS}`); Zalo chèn nguyên ký tự ẩn và editor Zalo (`zai-tpl-f-content`) có thể làm lệch khối nếu sửa mẫu có đính kèm. Kế hoạch: B5a = port `tplText_/tplFill_/tplMeta/tplBlockFiles_` + chèn đúng chữ/biến + chặn sửa mẫu có đính kèm ở Zalo (báo "sửa ở CRM/Pancake AI"); B5b = chèn kèm tệp bằng hàm dán file Zalo đã có (zalo-content.js ~1878/2544) + GET templateFile trực tiếp qua GAS; B5c = soạn + tải tệp lên (uploadTemplateImage). Các action `templateFile/uploadTemplateImage` còn là gap trong tools/ext-parity-allow.json.
 
+## 2026-12-11 (phiên Claude — BÁO CÁO PHÒNG KD, BƯỚC 2/3: NHÃN + 1 Ô MỐC) — XONG, push main
+- ĐÃ XONG: "Phòng KD chung · Duyên + Tâm" → "Phòng Kinh doanh"; khối Xem theo phòng KD chỉ còn 1 ô mốc tỷ lệ chốt (kèm ✎ sửa mốc) thay cho ghi chú dài; mỗi phòng chỉ còn 1 ô "Tỷ lệ chốt TB"; ghi chú công thức gắn guide-text (mặc định ẩn). Cập nhật test-b-*.
+- ĐANG LÀM: bước 3.
+- ⏭ VIỆC KẾ TIẾP: ghi chú mặc định ẩn + nút 👁; số tiền gọn trong ô thẻ tổng.
+
 ## 2026-12-11 (phiên Claude — AI KEY FREE, BƯỚC 4B: SERVER CHẶN GHI CÀI ĐẶT AI CỦA TEAM NẾU KHÔNG PHẢI ADMIN) — XONG, push main
 - NGUYÊN NHÂN GỐC: `setSetting` ai có link GAS cũng gọi được, nên bất kỳ ai cũng đổi được `aiProviderOrder` (để RỖNG = bật cả nhà TRẢ PHÍ → tốn tiền) hoặc `aiModel_<nhà>` của cả team; khung ⚙ ở CRM mới chỉ ẩn nút, server không kiểm.
 - ✅ gas_v13.js (+gas/*.gs khớp 100%; deploy-gas tự đưa lên): `_isAiAdminWriteKey_` (aiProviderOrder, aiModel_*) + `_aiAdminWriteDenied_(token)` gắn trong `doPost` cạnh các chặn setSetting khác → không token / token hết hạn / không phải admin → `{error, code:'FORBIDDEN'}`. Admin dùng khung ⚙ ở CRM vẫn lưu bình thường (UI đã gửi `token`). Khoá khác không đổi hành vi.
