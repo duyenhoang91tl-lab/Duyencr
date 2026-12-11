@@ -1082,8 +1082,10 @@ function _donListPriceParts_(rawDonGia, soLuong) {
 }
 // vals = cac dong A:T cua sheet (cu -> moi, nhu getValues). Tra [{n: ten SP tren don, c: ma SP, p: don gia dong, d: 'yyyy-MM-dd'}] — moi (ten + ma) CHI giu don CO NGAY MOI NHAT (ngang ngay thi dong sau thang). Bo don Huy/Hoan.
 // opt.fallbackL: don CHUA co don gia cot T (don moi chua dong bo) + dung 1 SP, SL=1 -> lay GIA TRI SAU GIAM cot L (don gia that su khach tra) danh dau f:true; chi dung cho tim kiem (Hoi AI / Tao don), KHONG cho posPrice (combo).
+// TAT (false) 11/12/2026: gia cot L la gia SAU GIAM/co the gom phi -> Duyen bao hien sai (5.950k thay vi 5.550k). Chi bat lai khi da xac nhan y nghia cot L.
+var POS_FALLBACK_L_ = false;
 function _posLastPricesFromRows_(vals, opt) {
-  var fb = !!(opt && opt.fallbackL), best = {}, lastYmd = '';
+  var fb = POS_FALLBACK_L_ && !!(opt && opt.fallbackL), best = {}, lastYmd = '';
   for (var i = 0; i < vals.length; i++) {
     var r = vals[i], ymd = '', raw = r[1];
     if (Object.prototype.toString.call(raw) === '[object Date]' && !isNaN(raw)) ymd = _vnYmd_(raw);
@@ -1155,8 +1157,8 @@ function posDiag_(q) {
     if (!toks.length) return { ok: false, error: 'Thieu q (tu khoa, vd q=vien man)' };
     var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
     if (!sh) return { ok: false, error: 'Khong thay sheet ' + DON_CHITIET_SHEET };
-    var last = sh.getLastRow(), first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-    var out = { ok: true, sheetLastRow: last, scanFromRow: first, scanRows: Math.max(0, last - first + 1), keywords: toks, matches: [] };
+    var last = sh.getLastRow(), first = 2, winFirst = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);   // quet TOAN sheet, danh dau dong nam trong/ngoai vung quet that (winFirst)
+    var out = { ok: true, sheetLastRow: last, scanFromRow: first, scanRows: Math.max(0, last - first + 1), realScanFromRow: winFirst, keywords: toks, matches: [] };
     if (last < 2) return out;
     var vals = sh.getRange(first, 1, last - first + 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();
     var lastYmd = '';
@@ -1170,11 +1172,11 @@ function posDiag_(q) {
       var why = 'OK (se vao danh sach gia POS)';
       if (!ymd) why = 'BO: khong doc duoc ngay (cot B)';
       else if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) why = 'BO: trang thai don bi loai (cot O = ' + r[14] + ')';
-      else if (!prices && names.length === 1 && String(r[10]).trim() === '1' && _normMoney_(r[11]) > 0) why = 'OK (cot T trong -> dung GIA SAU GIAM cot L = ' + _normMoney_(r[11]) + ', chi cho Hoi AI / Tao don)';
+      else if (POS_FALLBACK_L_ && !prices && names.length === 1 && String(r[10]).trim() === '1' && _normMoney_(r[11]) > 0) why = 'OK (cot T trong -> dung GIA SAU GIAM cot L = ' + _normMoney_(r[11]) + ', chi cho Hoi AI / Tao don)';
       else if (!prices) why = 'BO: khong doc duoc don gia cot T (' + JSON.stringify(r[19]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
       else if (names.length !== prices.length) why = 'BO: so ten SP (' + names.length + ', tach theo dau phay) khac so gia (' + prices.length + ')';
       else if (!(prices[0] > 0) && names.length === 1) why = 'BO: don gia <= 0';
-      if (out.matches.length < 15) out.matches.push({ row: first + i, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], priceRaw: r[19], status: r[14], result: why });
+      if (out.matches.length < 25) out.matches.push({ row: first + i, inScan: (first + i) >= winFirst, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], L_sauGiam: r[11], S: r[18], T_priceRaw: r[19], priceRaw: r[19], status: r[14], result: why });
       out.matchCount = (out.matchCount || 0) + 1;
     }
     out.matchCount = out.matchCount || 0;

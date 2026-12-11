@@ -8,6 +8,10 @@ const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) }, Utilities: { getUuid: () => 'x' } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
+ok(ctx.POS_FALLBACK_L_ === false, 'MAC DINH TAT: gia cot L (sau giam) khong duoc dung');
+const offList = ctx._posLastPricesFromRows_([(() => { const r = new Array(20).fill(''); r[1] = '10/12/2026'; r[8] = 'LẮC VIÊN MÃN'; r[10] = '1'; r[11] = 5950000; return r; })()], { fallbackL: true });
+ok(offList.length === 0, 'tat co -> khong lay gia cot L, khong hien gia sai');
+ctx.POS_FALLBACK_L_ = true;   // cac ca duoi kiem tra co che du phong khi BAT lai
 const row = o => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[11] = o.l == null ? '' : o.l; r[14] = o.st || ''; r[19] = o.gia == null ? '' : o.gia; return r; };
 const V = 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10';
 let vals = [row({ d: '10/12/2026', names: V, codes: 'LMVM -10K', qty: '1', l: 5550000, st: 'Đã nhận' })];

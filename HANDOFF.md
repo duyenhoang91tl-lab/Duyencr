@@ -1,3 +1,11 @@
+## 2026-12-11 (phiên Claude — GIÁ "VIÊN MÃN" SAI 5.950k THAY VÌ 5.550k: TẮT GIÁ CỘT L + CHẨN ĐOÁN LẠI) — BƯỚC 4, push main
+- DUYÊN BÁO: đơn mẫu 09/12/2026 (3 SP: lắc viên mãn / COMBO TAM LỘC / HƯƠNG TRẦM, SL "1 ,1 ,2001", cột L=5550000, trạng thái Đã nhận) giá lắc viên mãn đúng 5.550k, nhưng CRM tìm ra 5.950k.
+- ĐÃ KIỂM (dán đúng dòng đó vào `_posLastPricesFromRows_`): chuỗi giá "5550000 ;0 ;0" nằm ở **vị trí cột S (index 18)**, còn cột T (index 19, nơi code đọc đơn giá) TRỐNG → dòng này cũng bị bỏ. 5.950k nhiều khả năng đến từ **giá cột L của đơn 10/12 qua phương án dự phòng bước 2 (suy đoán của mình, sai)**.
+- ✅ BƯỚC 4: `gas_v13.js` (+ gas/*.gs): `POS_FALLBACK_L_ = false` → TẮT dùng giá cột L (không còn hiện giá sai); `posDiag` nay quét TOÀN sheet (không chỉ 8000 dòng cuối), mỗi dòng trả thêm `L_sauGiam`, `S`, `T_priceRaw`, `inScan` (dòng nằm trong/ngoài vùng quét thật). Test `tools/test-pos-fallback-l.js` đổi: mặc định tắt, bật lại bằng cờ.
+- CHƯA BIẾT (cần dữ liệu): (a) chuỗi giá nằm ở S hay T trong sheet THẬT (paste có thể lệch cột); (b) đơn 09/12 có trong 8000 dòng cuối không (posDiag lần 1 chỉ thấy dòng 35780).
+- ĐANG LÀM: chờ Duyên chạy lại `posDiag&q=vien man`.
+- ⏭ VIỆC KẾ TIẾP: Duyên gửi kết quả (xem `matches[].row/inScan/S/T_priceRaw/L_sauGiam`). Nếu giá ở S: đọc S khi T trống VÀ S dạng danh sách có ";" khớp số SP (không đọc S dạng 1 số đơn lẻ vì S cũng là tiền trả trước). Nếu đơn 09/12 ngoài vùng quét: nâng `POS_PRICE_MAX_ROWS_` hoặc quét toàn sheet. Cũng kiểm lại tách tên có khoảng trắng trước dấu phẩy ("... 10 ,COMBO").
+
 ## 2026-12-11 (phiên Claude — "VIÊN MÃN" BƯỚC 3: NHÃN "GIÁ SAU GIẢM" Ở TẠO ĐƠN) — XONG, push main
 - ✅ `js/99-d-crm-order.js` (`?v=20261211b` trong index.html): `_coPosLoad` đọc cờ `f` của GAS → dòng SP POS dùng giá cột L hiện "giá SAU GIẢM đơn POS dd/mm/yyyy" (không còn ghi lẫn là giá đơn thường). Test `tools/test-crm-order-pos-pick.js` thêm 1 ca (phá thử: bỏ nhãn → bị bắt); test-crm-order*, check-health đạt.
 - TÓM TẮT cả chuỗi "viên mãn": gốc = cột T trống ở dòng 35780 → GAS (bước 2, đã push) dùng cột L khi 1 SP/SL 1 → Tạo đơn + Hỏi AI giá thấy SP, ghi rõ "sau giảm".
