@@ -37,6 +37,10 @@ JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), { runScripts: 'dangerou
   w.eval("_msgTemplates=[{id:'t1',title:'A',content:'x',tags:'',abbr:'ck',images:[],product:'',topic:'',nhom:''}]; _msgTplGroups=[]");
   w.openMsgTemplateForm('t1'); ok(d.getElementById('mt-f-more').open === true && d.getElementById('mt-f-abbr').value === 'ck', 'sửa mẫu có viết tắt → mở thẻ ③');
   w.openMsgTemplateForm(); ok(d.getElementById('mt-f-more').open === false && d.getElementById('mt-f-title').value === '', 'mẫu mới → thẻ ③ đóng, form trống');
+  // công tắc gõ tắt trên CRM: mặc định TẮT
+  ok(w.vtCrmOn() === false && d.getElementById('vt-crm-on').checked === false, 'gõ tắt CRM mặc định TẮT');
+  w.vtCrmSet(true); ok(w.vtCrmOn() === true && d.getElementById('vt-crm-on').checked, 'bật công tắc → vtCrmOn true');
+  w.vtCrmSet(false); ok(w.vtCrmOn() === false, 'tắt lại');
   const real = errs.filter(m => !/Could not load script|Could not load link|xlsx|ENOTFOUND|EAI_AGAIN|fetch|Not implemented/i.test(m));
   ok(real.length === 0, 'không lỗi JS khi nạp trang ' + JSON.stringify(real.slice(0, 3)));
   console.log(bad ? 'CÓ LỖI ' + bad : 'TẤT CẢ OK'); process.exit(bad ? 1 : 0);

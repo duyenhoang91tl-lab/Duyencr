@@ -796,6 +796,15 @@ async function vtDelete(id) {
 })();
 
 // ---------- gõ tắt trong ô nhiều dòng của CRM ----------
+// Công tắc gõ tắt trên CRM: MẶC ĐỊNH TẮT (ô chat/ghi chú không tự bật gợi ý). Lưu riêng từng máy (localStorage ome_vt_crm_on). Tìm viết tắt vẫn dùng được ở mục Viết tắt + ô "💡 Gợi ý tin nhắn" + hỏi Trợ lý AI.
+function vtCrmOn() { try { return localStorage.getItem('ome_vt_crm_on') === '1'; } catch (e) { return false; } }
+function vtCrmSet(on) {
+  try { localStorage.setItem('ome_vt_crm_on', on ? '1' : '0'); } catch (e) {}
+  var cb = document.getElementById('vt-crm-on'); if (cb) cb.checked = !!on;
+  if (on && typeof loadVietTat === 'function') loadVietTat(false);
+  if (typeof toast === 'function') toast(on ? '⌨️ Đã BẬT gõ tắt trên CRM' : '⌨️ Đã TẮT gõ tắt trên CRM');
+}
+(function () { function sync() { var cb = document.getElementById('vt-crm-on'); if (cb) cb.checked = vtCrmOn(); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync(); })();
 (function () {
   var st = null, host = null, box = null;
   function ui() {
@@ -845,9 +854,10 @@ async function vtDelete(id) {
     var hit = (s.hits || []).filter(function (h) { return h.options && h.options.indexOf(o) >= 0; })[0]; if (hit) _vtNoteUse(hit.id);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  document.addEventListener('focusin', function (e) { if (eligible(e.target)) loadVietTat(false); }, true);
+  document.addEventListener('focusin', function (e) { if (vtCrmOn() && eligible(e.target)) loadVietTat(false); }, true);
   document.addEventListener('input', function (e) {
     var el = e.target;
+    if (!vtCrmOn()) { if (st) hide(); return; }   // 2026-12-10: gõ tắt trong ô nhiều dòng của CRM MẶC ĐỊNH TẮT — chỉ chạy khi Duyên bật công tắc ở mục Viết tắt
     if (!eligible(el) || !_vtSt.list.length || el.selectionStart !== el.selectionEnd) { if (st) hide(); return; }
     var before = el.value.slice(0, el.selectionStart), a = _vtAnalyze(before);
     if (!a) { hide(); return; }
