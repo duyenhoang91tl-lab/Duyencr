@@ -1094,7 +1094,7 @@ function _posLastPricesFromRows_(vals, opt) {
     if (!ymd) continue;
     if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) continue;
     var names = splitMulti_(r[8] ? String(r[8]) : '', ','), codes = splitMulti_(r[9] ? String(r[9]) : '', ';');
-    var prices = _donListPriceParts_(r[19], r[10]), isFb = false;
+    var prices = _donListPriceParts_(r[POS_COL_DONGIA_], r[10]), isFb = false;
     if (!prices && fb && names.length === 1 && String(r[10] == null ? '' : r[10]).trim() === '1') {   // T trong -> gia sau giam cot L (chi khi 1 SP, SL 1)
       var lv = _normMoney_(r[11]); if (lv > 0) { prices = [lv]; isFb = true; }
     }
@@ -1168,15 +1168,15 @@ function posDiag_(q) {
       else if (raw !== '' && raw != null) { var pd = parseVNDate_(raw); ymd = pd ? _vnYmd_(pd) : ''; }
       if (ymd) lastYmd = ymd; else ymd = lastYmd;
       if (!_posAllHit_(_posWordsOf_(r[8]), toks)) continue;
-      var names = splitMulti_(r[8] ? String(r[8]) : '', ','), prices = _donListPriceParts_(r[19], r[10]);
+      var names = splitMulti_(r[8] ? String(r[8]) : '', ','), prices = _donListPriceParts_(r[POS_COL_DONGIA_], r[10]);
       var why = 'OK (se vao danh sach gia POS)';
       if (!ymd) why = 'BO: khong doc duoc ngay (cot B)';
       else if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) why = 'BO: trang thai don bi loai (cot O = ' + r[14] + ')';
       else if (POS_FALLBACK_L_ && !prices && names.length === 1 && String(r[10]).trim() === '1' && _normMoney_(r[11]) > 0) why = 'OK (cot T trong -> dung GIA SAU GIAM cot L = ' + _normMoney_(r[11]) + ', chi cho Hoi AI / Tao don)';
-      else if (!prices) why = 'BO: khong doc duoc don gia cot T (' + JSON.stringify(r[19]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
+      else if (!prices) why = 'BO: khong doc duoc don gia cot S (' + JSON.stringify(r[POS_COL_DONGIA_]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
       else if (names.length !== prices.length) why = 'BO: so ten SP (' + names.length + ', tach theo dau phay) khac so gia (' + prices.length + ')';
       else if (!(prices[0] > 0) && names.length === 1) why = 'BO: don gia <= 0';
-      if (out.matches.length < 25) out.matches.push({ row: first + i, inScan: (first + i) >= winFirst, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], L_sauGiam: r[11], S: r[18], T_priceRaw: r[19], priceRaw: r[19], status: r[14], result: why });
+      if (out.matches.length < 25) out.matches.push({ row: first + i, inScan: (first + i) >= winFirst, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], L_sauGiam: r[11], S_donGia: r[18], T: r[19], priceRaw: r[POS_COL_DONGIA_], status: r[14], result: why });
       out.matchCount = (out.matchCount || 0) + 1;
     }
     out.matchCount = out.matchCount || 0;
@@ -3895,6 +3895,7 @@ var DON_COL_MABODEM = 17;
 var DON_COL_TRATRUOC = 18;
 // Cot T (thu 20) "Đơn giá" (Duyen 2026-11-05) = GIA NIEM YET truoc giam cua tung san pham (cung thu tu voi cot Ma san pham ';' / So luong ','). CHI doc o readDonChiTiet_ (DON_CHITIET_WIDTH van 17).
 var DON_COL_DONGIA = 19;
+var POS_COL_DONGIA_ = 18;   // cot S — DON GIA tung SP (vd "5550000 ;0 ;0") DUNG CHO TIM GIA POS (Hoi AI / Tao don / combo). Duyen xac nhan 11/12/2026: gia chuan o cot S, KHONG phai T. (giaNiemYet bao cao van doc DON_COL_DONGIA — xem HANDOFF)
 
 
 // ─── DT TỔNG = nguon "don hang" CHUAN MOI (thay the hoan toan OrderData21_22..26 cu) ───

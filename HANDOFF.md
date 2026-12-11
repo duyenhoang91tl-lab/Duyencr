@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — ĐƠN GIÁ POS ĐỌC Ở CỘT S (KHÔNG PHẢI T) — GIÁ "VIÊN MÃN" ĐÚNG 5.550k) — BƯỚC 5, push main
+- DUYÊN XÁC NHẬN: đơn giá chuẩn ở **cột S** của sheet "dữ liệu đơn" (vd "5550000 ;0 ;0"), không phải T.
+- ✅ BƯỚC 5: `gas_v13.js` (+ gas/*.gs, split-gas --check khớp): hằng MỚI `POS_COL_DONGIA_ = 18` (cột S) dùng cho TÌM GIÁ POS (`_posLastPricesFromRows_` → posPrice/combo, posProductsFlat → Tạo đơn, `_posAskFallback_` → Hỏi AI giá, `posDiag`). Test đổi dữ liệu mẫu sang index 18 (mutation: trả về 19 → test đỏ). Thêm ca ĐƠN THẬT 09/12 (3 SP, SL "1 ,1 ,2001") → lắc viên mãn = 5.550.000, mã LMVM -10K, SP giá 0 bị bỏ. Giá cột L vẫn TẮT (`POS_FALLBACK_L_=false`).
+- ⚠ CHƯA ĐỤNG (cần Duyên quyết): `readDonChiTiet_`/`_donConvertRows_` (báo cáo) vẫn đọc `DON_COL_TRATRUOC=18` (S = "tiền trả trước") và `DON_COL_DONGIA=19` (T = giá niêm yết → `giaNiemYet`). Nếu S thật sự là ĐƠN GIÁ thì `tienTraTruoc` đang lấy nhầm chuỗi đơn giá (số hóa → 0 hoặc sai) và `giaNiemYet` đang = 0 → ẢNH HƯỞNG báo cáo dùng 2 trường này. Chưa sửa để khỏi vỡ báo cáo; cần Duyên cho biết cột nào là "tiền trả trước" thật.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Ctrl+F5 → thử "viên mãn" ở Tạo đơn + Hỏi AI giá (cache 10 phút); (2) Duyên trả lời mục ⚠ (cột trả trước / giá niêm yết); (3) quyết định có xoá hẳn đường giá cột L không; (4) Cloudflare đỏ do ngân sách JS (đã nới 900 ở f558765d — xem Actions).
+
 ## 2026-12-11 (phiên Claude — GIÁ "VIÊN MÃN" SAI 5.950k THAY VÌ 5.550k: TẮT GIÁ CỘT L + CHẨN ĐOÁN LẠI) — BƯỚC 4, push main
 - DUYÊN BÁO: đơn mẫu 09/12/2026 (3 SP: lắc viên mãn / COMBO TAM LỘC / HƯƠNG TRẦM, SL "1 ,1 ,2001", cột L=5550000, trạng thái Đã nhận) giá lắc viên mãn đúng 5.550k, nhưng CRM tìm ra 5.950k.
 - ĐÃ KIỂM (dán đúng dòng đó vào `_posLastPricesFromRows_`): chuỗi giá "5550000 ;0 ;0" nằm ở **vị trí cột S (index 18)**, còn cột T (index 19, nơi code đọc đơn giá) TRỐNG → dòng này cũng bị bỏ. 5.950k nhiều khả năng đến từ **giá cột L của đơn 10/12 qua phương án dự phòng bước 2 (suy đoán của mình, sai)**.
