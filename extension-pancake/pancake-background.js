@@ -149,7 +149,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  // Mèo AI (pancake-meo-ai.js) — chế độ 📦 Tồn kho: hỏi GAS tonKhoAsk (cùng nguồn với tab Tồn kho của Trợ lý AI trên CRM). Chỉ ĐỌC.
+  // Mèo AI: hỏi tồn kho (xem handleAskStock)
   if (msg?.type === "ASK_STOCK") {
     handleAskStock(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1350,21 +1350,6 @@ async function handleGetPrice(payload) {
 // Hoi AI ve GIA (van ngan) — GAS action:'priceQa' (POST). Gia luon lay tu bang gia DANH_MUC (backend), AI chi dien dat lai ngan gon;
 // khong tim thay san pham thi backend KHONG goi AI (tra goi y ten); AI loi thi backend tra danh sach gia chinh xac (aiError). Luon di qua GAS
 // (can doc Sheet gia) — KHONG dung AI rieng cua CS (aiProvider/aiApiKey) vi AI rieng khong co du lieu gia.
-// Tồn kho theo mã hàng / tên SP — GET action 'tonKhoAsk' (force=1: gõ trần tên SP cũng tra, như tab 📦 Tồn kho trên CRM). Trả { text }.
-async function handleAskStock(payload) {
-  const settings = await chrome.storage.sync.get(null);
-  const cfg = { ...DEFAULT_SETTINGS, ...settings };
-  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
-  const q = String(payload?.q || "").trim().slice(0, 200);
-  if (!q) throw new Error("Thiếu mã hàng / tên sản phẩm.");
-  const tk = await _aiTokenField_();
-  const url = cfg.gasUrl + (cfg.gasUrl.includes("?") ? "&" : "?") + "action=tonKhoAsk&force=1&q=" + encodeURIComponent(q) + (tk.token ? "&token=" + encodeURIComponent(tk.token) : "");
-  let data;
-  try { const res = await fetch(url, { method: "GET", redirect: "follow" }); data = await res.json(); }
-  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
-  if (!data || data.ok === false || data.error) throw new Error(String((data && (data.error || data.message)) || "GAS không trả kết quả tồn kho."));
-  return { text: String(data.text || "Chưa rõ mặt hàng.") };
-}
 async function handleAskPrice(payload) {
   const settings = await chrome.storage.sync.get(null);
   const cfg = { ...DEFAULT_SETTINGS, ...settings };
@@ -1381,6 +1366,22 @@ async function handleAskPrice(payload) {
     throw new Error(/unknown action|priceQa/i.test(err) ? err + " (GAS chưa lên bản có 'Hỏi AI về giá' — chờ deploy xong rồi thử lại)" : err);
   }
   return { found: !!data.found, text: data.text || "", provider: data.provider || "", aiError: data.aiError || "", suggestions: Array.isArray(data.suggestions) ? data.suggestions : [] };
+}
+
+// Mèo AI (pancake-meo-ai.js) chế độ 📦 Tồn kho: GET action=tonKhoAsk&q=<tên SP>&force=1 (y hệt tab Tồn kho của dock CRM js/38 proStockRequest_). Chỉ ĐỌC, không cần token.
+async function handleAskStock(payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const q = String(payload?.q || "").trim().slice(0, 200);
+  if (!q) throw new Error("Thiếu câu hỏi.");
+  let data;
+  try {
+    const res = await fetch(cfg.gasUrl + (cfg.gasUrl.includes("?") ? "&" : "?") + "action=tonKhoAsk&force=1&q=" + encodeURIComponent(q));
+    data = await res.json();
+  } catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (!data || data.ok === false || data.error) throw new Error(String((data && (data.error || data.message)) || "Lỗi GAS không rõ"));
+  return { text: String(data.text || "Chưa rõ mặt hàng.") };
 }
 
 // Tra cuu CTKM theo tu khoa — action:'ctkmSearch' (GET, chi doc). Cung co che voi

@@ -19,6 +19,7 @@ const vals = [
 ];
 ctx.getDTSS_ = () => ({ getSheetByName: n => (n === 'dữ liệu đơn' ? { getLastRow: () => vals.length + 1, getMaxColumns: () => 30, getRange: (rr, c, nr) => ({ getValues: () => vals.slice(rr - 2, rr - 2 + nr) }) } : null) });
 let r = ctx.posDiag_('viên mãn');
+r.matches.reverse();   // posDiag nay xep MOI NHAT truoc (cung ngay: hang duoi truoc) -> dao lai de doi chieu theo thu tu hang
 ok(r.ok && r.matchCount === 4 && r.matches.length === 4, '4 dong chua tu khoa (dong NHAN KHAC khong)');
 ok(/^OK/.test(r.matches[0].result), 'dong dung dinh dang -> OK');
 ok(/don gia cot S/.test(r.matches[1].result), 'don gia "5.550k" -> bao khong doc duoc cot T');

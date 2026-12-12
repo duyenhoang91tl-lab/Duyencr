@@ -278,13 +278,15 @@ object Store {
         val nf = Folder(java.util.UUID.randomUUID().toString(), name, System.currentTimeMillis()); folders += nf; return nf.id
     }
 
-    fun match(w: String): List<Snippet> {
+    /** [suggest]=false (công tắc Gợi ý TẮT): chỉ khớp viết tắt, KHÔNG gợi ý theo từ khoá. Mặc định true = như cũ. */
+    fun match(w: String, suggest: Boolean = true): List<Snippet> {
         // NGUYÊN NHÂN GỐC "chọn 3 mẫu mà chèn ra cả mẫu của nhóm khác" (Duyên 16/11): trước đây khớp viết tắt VÀ khớp từ khoá được GỘP chung,
         // nên mục của nhóm khác chỉ cần có từ khoá bắt đầu bằng chữ đang gõ là bị đổ hết nội dung vào bảng chọn. Nay có mục khớp ĐÚNG viết tắt thì CHỈ lấy các mục đó;
         // chỉ khi không có mục nào trùng viết tắt mới dùng khớp từ khoá.
         // Gõ từ gốc (tuitien) → hiện cả nhóm tuitien, tuitien1, tuitien2… (2026-12-02); gõ có số (tuitien1) thì chỉ đúng mục đó.
         val exact = snippets.filter { it.abbr.equals(w, true) || (w.isNotEmpty() && !w.last().isDigit() && it.abbr.length > w.length && it.abbr.startsWith(w, true) && it.abbr.substring(w.length).all { c -> c.isDigit() }) }
         if (exact.isNotEmpty()) return exact
+        if (!suggest) return emptyList()
         return snippets.filter { s ->
             w.length >= 2 && s.keyword.split(",").map { it.trim() }.any { it.isNotEmpty() && it.startsWith(w, true) }
         }
