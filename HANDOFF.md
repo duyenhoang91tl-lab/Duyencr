@@ -1,8 +1,8 @@
-## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — BƯỚC 1 (GAS)
+## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — BƯỚC 2 (web)
 - DUYÊN: Tạo đơn khớp chất liệu + giá như màn Tạo đơn của Pancake POS.
-- NGUYÊN NHÂN GỐC: CRM không có danh mục POS; chỉ có bảng giá DANH_MUC và giá suy từ đơn đã bán (sheet "dữ liệu đơn") nên thiếu biến thể và có thể lệch giá.
-- ✅ `gas_v13.js` (+ gas/*.gs): action mới `posCatalog` đọc Open API POS (`/shops/{id}/products/variations`, giá `retail_price`), cache 15 phút, cần Script Property `POS_API_KEY` (+ `POS_SHOP_ID` nếu key thấy nhiều shop); hàm chạy tay `xemKetNoiPOS`. Chưa có key = web như cũ.
-- ⏭ BƯỚC KẾ TIẾP: bước 2 `js/99-d-crm-order.js`, bước 3 index.html, bước 4 test.
+- NGUYÊN NHÂN GỐC: CRM không có danh mục POS; chỉ có bảng giá DANH_MUC và giá suy từ đơn đã bán.
+- ✅ (1) GAS `posCatalog` (đã push). (2) `js/99-d-crm-order.js`: có danh mục POS thì mỗi mẫu mã 1 dòng (tên · mã · giá POS), xếp trước bảng giá; chưa có key/lỗi → như cũ.
+- ⏭ BƯỚC KẾ TIẾP: bước 3 index.html, bước 4 test.
 
 ## 2026-12-12 (phiên Claude, lần 5 — GIÁ LẮC VIÊN MÃN 5.950k: ĐƠN BẢO HÀNH 10/12 — XONG, push main)
 - DỮ LIỆU THẬT (Duyên gửi đúng dòng sheet "dữ liệu đơn"): STT 64, 10/12/2026, **Nguồn đơn (cột H) = "Bảo hành"**, SP "TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10", mã LMVM -10K, SL 1, L = 5.950.000, S = 5950000, Đã nhận, ghi chú "BH198T11/2026 bù dt", mã bộ đếm M50485.
