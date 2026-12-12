@@ -5,8 +5,8 @@ const fs = require('fs'), path = require('path');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pancake-content.js'), 'utf8');
-function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
-const help = ['_stripVNlocal_', 'isMyOpenTpl_', 'tplLines_', 'rankMsgTemplates_', 'renderMsgTemplateRows_'].map(n => fnSrc(psrc, n)).join('\n');
+function fnSrc(src, name) { let i = src.indexOf('async function ' + name + '('); if (i < 0) i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
+const help = ['_stripVNlocal_', 'isMyOpenTpl_', 'tplLines_', 'tplText_', '_tplMeta_', 'tplFill_', 'tplLeftVars_', 'tplBlockFiles_', 'tplAttBadge_', 'tplCtx_', 'tplOut_', 'rankMsgTemplates_', 'renderMsgTemplateRows_'].map(n => fnSrc(psrc, n)).join('\n');
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TPLS = [
   { id: 'a1', title: 'Chao khach', content: 'Em chào chị Lan ạ\nChị có khỏe không?\n\n  Em tư vấn chị nhẫn nhé  ', product: 'Nhẫn', status: 'approved', createdBy: 'Admin' },
@@ -20,7 +20,7 @@ const TPLS = [
   const clip = [], inserted = []; let status = '';
   w.navigator.clipboard = { writeText: async t => { clip.push(t); } };
   const f = new w.Function('panelEl', 'settings', 'safeSendMessage_', 'escapeHtml', 'insertReply', 'setStatus', 'navigator', 'confirm',
-    'let _msgTemplates = [], _msgTplTs = 0;\n' + help + '\nreturn { set: (l) => { _msgTemplates = l; }, render: renderMsgTemplateRows_, lines: tplLines_ };');
+    'let _currentCare = null, _currentPhone = \'\'; const _tplFileCache_ = new Map();\nlet _msgTemplates = [], _msgTplTs = 0;\n' + help + '\n' + fnSrc(psrc, '_getTplFile_') + '\nconst _slashGetChatBox_ = () => null;\n' + fnSrc(psrc, 'tplAttach_') + '\n' + fnSrc(psrc, 'tplInsert_') + '\nreturn { set: (l) => { _msgTemplates = l; }, render: renderMsgTemplateRows_, lines: tplLines_ };');
   const S = f(w.document.getElementById('panel'), { csName: 'Hoa' }, () => {}, esc, t => inserted.push(t), t => { status = t; }, w.navigator, () => true);
   S.set(TPLS); S.render();
   const box = w.document.getElementById('pk-tpl-result');

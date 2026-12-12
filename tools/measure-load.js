@@ -6,7 +6,9 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 // 30/11/2026: NỚI jsGzKB 780→800: main đã 782 KB (chặn deploy web) do các tính năng gộp 29–30/11 (Đơn các kênh, Chốt hoa hồng, đơn mẫu), thêm tự gắn file kho → 783 KB.
 // 1/12/2026: NỚI jsGzKB 800→830: main đo 814 KB (chặn deploy web từ 11h45), lý do chi tiết ở tools/test-budget.js.
 // 2/12/2026: NỚI jsGzKB 830→860: main đo 835 KB (chặn deploy web từ 4ab2cc6), cùng lý do + việc tiếp (tách file nạp khi cần) ở tools/test-budget.js.
-const BUDGET = { jsGzKB: 860, cssGzKB: 70, maxFileGzKB: 60 };
+// 6/12/2026: NỚI jsGzKB 860→880: main đo 861 KB (chặn deploy web sau form Thêm KH/Đơn mới + tô màu tỷ lệ chốt + dòng chẩn đoán B); lý do + việc tiếp (TÁCH file ít dùng nạp khi cần, js/11 đã 51/60 KB gz) ở tools/test-budget.js và HANDOFF.
+// 11/12/2026: NỚI jsGzKB 880→900 (Duyên đồng ý): main đo 884 KB, chặn deploy web Cloudflare từ ~08:31; do Chỉ số thần số học + Tính mệnh + SP nguồn POS. Việc tiếp: tách file ít dùng nạp khi cần (js/11 đã 54/60 KB gz).
+const BUDGET = { jsGzKB: 900, cssGzKB: 70, maxFileGzKB: 60 };
 const dist = process.env.DIST_DIR || path.join(__dirname, '..', 'dist');
 function sizes(dir, ext) { const d = path.join(dist, dir); if (!fs.existsSync(d)) return []; return fs.readdirSync(d).filter(f => f.endsWith(ext)).map(f => { const b = fs.readFileSync(path.join(d, f)); return { f, min: b.length, gz: zlib.gzipSync(b, { level: 6 }).length }; }); }
 const js = sizes('js', '.js'), css = sizes('css', '.css');

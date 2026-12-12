@@ -7,7 +7,7 @@ function fn(name) { const i = src.indexOf('function ' + name + '('); if (i < 0) 
 function line(re) { const m = re.exec(src); if (!m) throw new Error('thieu ' + re); return m[0]; }
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const consts = ['var SH_VIETTAT="VietTat";', line(/var VIETTAT_HEADERS = \[[^\]]*\];/), line(/var VIETTAT_MAX_AUDIOS = [^\n]*;/), line(/var VIETTAT_MAX_IMAGES = [^\n]*;/)].join('\n').replace('VIETTAT_NHOM_MAX', 'VIETTAT_NHOM_MAX') + '\nvar VIETTAT_NHOM_MAX=100,VIETTAT_UPLOAD_MAX_BYTES=3*1024*1024,VIETTAT_FOLDER_SCAN=600;\nvar MSG_TPL_APPROVER_ROLES_=["admin"];';
-const names = ['_stripVN_', '_vtKey_', '_vtSame_', '_vtNhom_', '_vtImgsFromCell_', '_vtAudsFromCell_', '_vtRowToObj_', 'readVietTat_', 'saveVietTat_', 'deleteVietTat_', '_vtKnownIds_', '_vtKnownImageIds_', '_vtCheckImage_',
+const names = ['_stripVN_', '_vtKey_', '_vtSame_', '_vtNhom_', '_vtImgsFromCell_', '_vtAudsFromCell_', '_vtRowToObj_', 'readVietTat_', '_vtBannedErr_', 'saveVietTat_', 'deleteVietTat_', '_vtKnownIds_', '_vtKnownImageIds_', '_vtOptNum_', '_vtWithOpt_', '_vtKnownOpts_', '_vtCheckImage_',
   '_vtAudioMime_', 'vietTatUploadAudio_', '_vtCheckAudio_', 'vietTatAudio_', '_vtFolder_'];
 const rows = [];
 const sheet = { getLastRow: () => rows.length + 1,
@@ -48,7 +48,7 @@ r = ctx.saveVietTat_({ abbr: 'chao', options: ['Chào chị ạ'], scope: 'team'
 ok(r.ok, 'admin luu muc CHUNG kem 2 tep ghi am (bo ID trung / sai dinh dang)'); const id1 = r.id;
 let it = ctx.readVietTat_(hoa).find(s => s.id === id1);
 ok(it && it.audios.length === 2 && it.audios[0].id === A1 && it.audios[1].name === 'bao gia.mp3' && Array.isArray(it.images), 'doc lai: audios dung thu tu, images van la mang');
-ok(rows[0].length === 10 && JSON.parse(rows[0][9]).length === 2, 'sheet co cot thu 10 (audios)');
+ok(rows[0].length === 11 && JSON.parse(rows[0][9]).length === 2 && rows[0][10] === '', 'sheet co cot thu 10 (audios) + cot thu 11 baseId (rong voi muc chung/rieng thuong)');
 ok(/khong dung duoc.*am thanh/.test(ctx.saveVietTat_({ abbr: 'x1', options: ['a'], scope: 'team', audios: [{ id: IMGF, name: 'a.jpg' }] }, admin).error), 'tep anh nhet vao audios bi tu choi');
 ok(/qua lon/.test(ctx.saveVietTat_({ abbr: 'x2', options: ['a'], scope: 'team', audios: [{ id: BIG, name: 'dai.wav' }] }, admin).error), 'tep Drive > 10MB bi tu choi');
 ok(/khong dung duoc/.test(ctx.saveVietTat_({ abbr: 'x3', options: ['a'], scope: 'team', audios: [{ id: NOPE, name: 'khong co' }] }, admin).error), 'ID khong ton tai / khong doc duoc bi tu choi (chong luu ID tuy y)');
@@ -87,4 +87,19 @@ rows.push(['vt_old', '', 'cu', 'k', JSON.stringify(['cũ']), '', 'X', 1, '[]']);
 const old = ctx.readVietTat_(hoa).find(s => s.id === 'vt_old');
 ok(old && Array.isArray(old.audios) && old.audios.length === 0, 'hang cu (9 cot, khong co audios) van doc binh thuong, audios = []');
 ok(ctx.deleteVietTat_(id1, admin).ok && !ctx.readVietTat_(hoa).find(s => s.id === id1), 'xoa muc van chay');
+// ---- ảnh / ghi âm RIÊNG từng Nội dung (opt) — Duyên 6/12 ----
+{
+  files[A1] = F(A1, 'loi chao.m4a', 'audio/mp4', 1000); files[A2] = F(A2, 'bao gia.mp3', 'audio/mpeg', 2000);
+  const sv = (d) => ctx.saveVietTat_(Object.assign({ abbr: 'optx', scope: 'team' }, d), admin), get = (id) => ctx.readVietTat_(hoa).find(x => x.id === id);
+  let q = sv({ options: ['ND1', 'ND2', 'ND3'], images: [{ id: IMGF, name: 'a.jpg', opt: 2 }], audios: [{ id: A1, name: 'l.m4a', opt: 3 }, { id: A2, name: 'b.mp3' }] });
+  ok(q.ok, 'lưu có opt: ' + JSON.stringify(q)); let g = get(q.id);
+  ok(g.images[0].opt === 2 && g.audios.find(a => a.id === A1).opt === 3 && g.audios.find(a => a.id === A2).opt === undefined, 'opt lưu + đọc lại; không opt = gửi mọi nội dung: ' + JSON.stringify([g.images, g.audios]));
+  q = sv({ id: q.id, options: ['ND1', 'ND2', 'ND3'], images: [{ id: IMGF, name: 'a.jpg' }], audios: [{ id: A1, name: 'l.m4a' }, { id: A2, name: 'b.mp3' }] }); g = get(q.id);
+  ok(g.images[0].opt === 2 && g.audios.find(a => a.id === A1).opt === 3, 'client CŨ (không gửi opt) lưu lại → giữ opt đang có');
+  q = sv({ id: q.id, options: ['ND1', 'ND2', 'ND3'], images: [{ id: IMGF, name: 'a.jpg', opt: 0 }], audios: [] }); g = get(q.id);
+  ok(g.images[0].opt === undefined && g.audios.length === 0, 'opt = 0 → quay về gửi mọi nội dung');
+  q = sv({ options: ['ND1'], images: [{ id: IMGF, name: 'a.jpg', opt: 5 }] }); g = get(q.id);
+  ok(g.images[0].opt === undefined, 'opt vượt số nội dung → coi như gửi mọi nội dung (không mất ảnh)');
+  q = sv({ options: ['ND1', 'ND2'], images: [{ id: IMGF, name: 'a.jpg', opt: 'abc' }, ] }); ok(get(q.id).images[0].opt === undefined, 'opt rác bị bỏ');
+}
 console.log(bad ? '\n' + bad + ' FAIL' : '\nALL OK'); process.exit(bad ? 1 : 0);

@@ -21,7 +21,7 @@ const NOTIFIED = [], CLEARED = [];
 Object.assign(ctx, { buildPriceCatalogFlat_: () => ({ ok: true, items: [] }), CacheService: { getScriptCache: () => ({ get: () => null, put: () => {} }) }, _tplNotifyPending_: (id, title, author) => { NOTIFIED.push({ id, title, author }); return 1; }, _tplNotifClear_: id => { CLEARED.push(id); } });
 vm.createContext(ctx);
 vm.runInContext('var _tplCatIdxMemo_ = null; var MSG_TPL_CAT_CACHE_KEY_ = "tplcat_v1";' + fn('_stripVN_') + fn('_tplFoldAcc_') + fn('_tplCatalogIndex_') + fn('_tplClassify_') + fn('_tplGroupList_'), ctx);
-vm.runInContext(consts + fn('_tplCaller_') + fn('_tplRowToObj_') + fn('_tplOwns_') + fn('readMessageTemplates_') + fn('saveMessageTemplate_') + fn('deleteMessageTemplate_') + fn('approveMessageTemplate_'), ctx);
+vm.runInContext(consts + fn('_tplCaller_') + fn('_tplParseExtra_') + fn('_tplSanitizeExtra_') + fn('_tplRowToObj_') + fn('_tplOwns_') + fn('readMessageTemplates_') + fn('saveMessageTemplate_') + fn('deleteMessageTemplate_') + fn('approveMessageTemplate_'), ctx);
 const H = vm.runInContext('MSG_TPL_HEADERS', ctx);
 const reset = () => { data = [H.slice()]; };
 const C = (t, ek, n) => ctx._tplCaller_(t, ek, n);
@@ -93,7 +93,7 @@ const long = save(T({ title: 't'.repeat(500), content: 'c'.repeat(9000), product
 // 13) hook that su nam trong code (khong bi sua mat sau nay)
 ok(/saveMessageTemplate_\(data\.template \|\| data, _tplCaller_\(data\.token, data\.ek,/.test(src) && /deleteMessageTemplate_\(data\.id, _tplCaller_\(/.test(src) && /approveMessageTemplate_\(data\.id, data\.decision, data\.reason, _tplCaller_\(/.test(src) && /readMessageTemplates_\(_tc\)/.test(src), 'dispatch phai truyen caller');
 // 10) 21/10/2026 — NHOM san pham luu duoc + AI hoc tu mau DA DUYET khop san pham/nhom (chua duyet / bi tu choi KHONG vao prompt)
-vm.runInContext(fn('_psheetNoAccent_') + fn('_tplPromptBlock_'), ctx);
+vm.runInContext(fn('_psheetNoAccent_') + fn('_aiTplList_') + fn('_tplPromptBlock_'), ctx);   // _aiTplList_: _tplPromptBlock_ doc mau qua ham nay (memo trong _buildAISystemPrompt_)
 reset();
 r = save(T({ title: 'Mau Nhan', product: 'Nhẫn Vàng 9999', nhom: 'Nhẫn', topic: 'Khách hỏi giá', content: 'Dạ em chào chị ạ\nNhẫn bên em giá tốt lắm ạ' }), C('tok_admin', '', ''));
 ok(r.ok && ctx._tplRowToObj_(data[1]).nhom === 'Nhẫn', 'luu duoc cot nhom san pham');

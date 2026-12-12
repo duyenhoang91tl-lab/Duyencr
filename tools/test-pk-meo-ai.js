@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+// Test (jsdom): Mèo AI của Pancake AI — extension-pancake/pancake-meo-ai.js. Chạy: node tools/test-pk-meo-ai.js (cần: npm i --no-save jsdom)
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const { JSDOM } = require('jsdom');
+const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
+const MENH = read('extension-pancake/ai-menh-tinh.js'), MEO = read('extension-pancake/pancake-meo-ai.js');
+const tick = async (n) => { for (let i = 0; i < (n || 4); i++) await new Promise((r) => setTimeout(r, 0)); };
+
+function boot(handler) {
+  const dom = new JSDOM('<!doctype html><body><div id="page"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://pancake.vn/' });
+  const w = dom.window, sent = [], stored = [], copied = [];
+  w.chrome = { runtime: { lastError: null, sendMessage: (msg, cb) => { sent.push(msg); Promise.resolve(handler ? handler(msg) : null).then((r) => cb && cb(r)); } },
+    storage: { local: { get: (d, cb) => cb && cb(d), set: (o) => stored.push(o) } } };
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
+  w.eval(MENH); w.eval(MEO);
+  const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
+  const type = async (q) => { const i = $('#pk-meo input'); i.value = q; i.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(); };
+  const logText = () => $('.pk-meo-log').textContent;
+  return { w, sent, stored, copied, $, $$, type, logText };
+}
+
+// ── 1. khung + mở/đóng ──
+{
+  const t = boot(); const { $, $$, w } = t;
+  ok(!!$('#pk-meo-fab') && !!$('#pk-meo') && !$('#pk-meo').classList.contains('on'), 'có nút mèo nổi + khung đang ĐÓNG');
+  ok($('#pk-meo-fab svg.pk-meo-cat') && $('#pk-meo .pk-meo-h svg'), 'icon mèo ở nút nổi + tiêu đề');
+  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '👤 Khách đang mở|⏰ Nhắc hẹn hôm nay|💰 Giá sản phẩm|📦 Tồn kho|🔮 Tính mệnh', 'thanh chế độ: Khách + Nhắc hẹn + Giá + Tồn kho + Tính mệnh');
+  $('#pk-meo-fab').click(); ok($('#pk-meo').classList.contains('on'), 'bấm nút mèo → MỞ khung');
+  ok(/GIÁ/.test($('.pk-meo-hint').textContent), 'chế độ mặc định = Giá, có dòng hướng dẫn');
+  $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'bấm × → ĐÓNG');
+  $('#pk-meo-fab').click(); $('#pk-meo input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); ok(!$('#pk-meo').classList.contains('on'), 'Esc → ĐÓNG');
+  w.eval(MEO); ok(w.document.querySelectorAll('#pk-meo-fab').length === 1, 'nạp lại file KHÔNG tạo thêm nút (chống nạp đôi)');
+  let leaked = false; w.document.addEventListener('keydown', () => { leaked = true; });
+  $('#pk-meo input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'a', bubbles: true })); ok(!leaked, 'phím gõ trong ô nhập KHÔNG lọt ra phím tắt của trang');
+}
+// ── 2. 🔮 Tính mệnh ──
+(async () => {
+  {
+    const t = boot(); const { $, $$, type, logText, copied, sent } = t;
+    $('#pk-meo-fab').click(); $('[data-mode="menh"]').click();
+    ok(/NĂM SINH hoặc NGÀY THÁNG NĂM SINH/.test($('.pk-meo-hint').textContent), 'chế độ 🔮 có hướng dẫn năm/ngày sinh');
+    await type('1990');
+    const L = logText();
+    ok(/Mệnh Thổ – Lộ Bàng Thổ/.test(L) && /Canh Ngọ/.test(L), '1990 → "Mệnh Thổ – Lộ Bàng Thổ", Canh Ngọ');
+    ok(/Tương sinh:\s*Đỏ\s*Hồng\s*Tím/.test(L) && /Tương hợp:\s*Vàng\s*Nâu/.test(L) && /Tương khắc \(nên tránh\):\s*Xanh lá cây/.test(L), 'màu theo BẢNG MÀU TEAM: sinh Đỏ/Hồng/Tím · hợp Vàng/Nâu · tránh Xanh lá cây');
+    ok($$('.pk-meo-sw i').length === 6 && /rgb\(220, 38, 38\)|#dc2626/i.test($$('.pk-meo-sw i')[0].style.background), 'có chấm màu cho từng màu (6 chấm, Đỏ = #dc2626)');
+    ok(/Chỉ có năm sinh/.test(L), 'chỉ có năm → nhắc cần ngày sinh nếu sinh tháng 1–2');
+    ok(sent.length === 0, 'tính mệnh chạy TẠI CHỖ, không gửi gì cho background');
+    $('[data-copy]').click(); await tick();
+    ok(copied.length === 1 && /Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && /tương hợp[^.]*vàng, nâu/i.test(copied[0]) && /nên tránh[^.]*xanh lá cây/i.test(copied[0]), 'Copy câu gửi khách: nạp âm + màu theo bảng team');
+    ok(!/xám|ghi|bạc/.test(copied[0]), 'câu gửi khách KHÔNG lẫn màu mặc định của js/79 (xám/ghi/bạc) — khớp thẻ hiển thị');
+    ok(/Đã copy/.test($('[data-copy]').textContent), 'nút đổi thành "✓ Đã copy"');
+    await type('04/02/2000'); ok(/Kỷ Mão/.test(logText()) && /trước Tết/.test(logText()) && /Đã tính theo ngày sinh/.test(logText()), '04/02/2000 → Kỷ Mão, nói rõ trước Tết (âm lịch)');
+    await type('05/02/2000'); ok(/Canh Thìn/.test($$('.pk-meo-m.b').pop().textContent), '05/02/2000 → Canh Thìn');
+    await type('khách sinh ngày 15/03/1985 nhé'); ok(/Hải Trung Kim/.test($$('.pk-meo-m.b').pop().textContent), 'câu có chữ xung quanh: 15/03/1985 → Hải Trung Kim');
+    await type('1850'); ok(/Chưa nhận ra năm sinh|1900–2100/.test($$('.pk-meo-m.b').pop().textContent), '1850 → báo lỗi, không tính');
+    await type('xin chào'); ok(/Chưa nhận ra năm sinh/.test($$('.pk-meo-m.b').pop().textContent), 'câu không có năm sinh → hướng dẫn gõ');
+    $('[data-sug="1990"]').click(); await tick(); ok($$('.pk-meo-m.u').pop().textContent === '1990', 'bấm gợi ý "1990" = hỏi luôn');
+  }
+  // ── 3. 💰 Giá ──
+  {
+    const t = boot((m) => m.payload.q === 'nhẫn bạc'
+      ? { ok: true, data: { found: true, text: 'Nhẫn bạc trơn: 500.000đ', provider: 'Gemini' } }
+      : m.payload.q === 'xyz' ? { ok: true, data: { found: false, suggestions: ['Nhẫn bạc A', 'Nhẫn bạc B'] } }
+      : m.payload.q === 'lỗi' ? { ok: false, error: 'GAS không phản hồi' }
+      : m.payload.q === 'aierr' ? { ok: true, data: { found: true, text: 'Danh sách giá gốc', provider: '', aiError: 'x' } }
+      : m.payload.q === 'mất' ? null : { ok: true, data: { found: false, suggestions: [] } });
+    const { $, $$, type, logText, copied, sent } = t;
+    $('#pk-meo-fab').click();
+    await type('nhẫn bạc');
+    ok(sent.length === 1 && sent[0].type === 'ASK_PRICE' && sent[0].payload.q === 'nhẫn bạc', 'gửi ASK_PRICE {q}');
+    ok(/Nhẫn bạc trơn: 500\.000đ/.test(logText()) && /AI: Gemini/.test(logText()) && /bảng giá DANH_MUC/.test(logText()), 'hiện giá + nguồn + nhà AI');
+    $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn bạc trơn: 500.000đ', 'Copy đúng nội dung giá');
+    await type('xyz'); ok(/Chưa tìm thấy sản phẩm/.test(logText()) && $$('[data-chip]').length === 2, 'không thấy → gợi ý 2 chip tên sản phẩm');
+    $$('[data-chip]')[1].click(); await tick(); ok(sent[sent.length - 1].payload.q === 'Nhẫn bạc B', 'bấm chip → hỏi lại đúng tên gợi ý');
+    await type('lỗi'); ok(/⚠ GAS không phản hồi/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi từ background → hiện ⚠ + lý do');
+    await type('mất'); ok(/Không gọi được extension/.test($$('.pk-meo-m.b').pop().textContent), 'mất kết nối extension (null) → báo tải lại trang, không treo');
+    await type('aierr'); ok(/Lỗi API — hiện danh sách giá gốc/.test($$('.pk-meo-m.b').pop().textContent), 'AI lỗi nhưng có giá gốc → có cảnh báo');
+    const n = sent.length;
+    await type('sinh năm 1990'); ok(sent.length === n && /Lộ Bàng Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá: "sinh năm 1990" tự tra MỆNH (không hỏi giá)');
+    await type('15/03/1990'); ok(sent.length === n && /Mệnh Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá: gõ riêng ngày sinh → tự tra mệnh');
+    await type('giá nhẫn bạc 2020'); ok(sent.length === n + 1 && sent[sent.length - 1].payload.q === 'giá nhẫn bạc 2020', '"giá nhẫn bạc 2020" vẫn đi HỎI GIÁ (không nhầm năm sinh)');
+    await type('<img src=x onerror=alert(1)>'); ok(!t.w.document.querySelector('.pk-meo-log img') && /<img/.test($$('.pk-meo-m.u').pop().textContent), 'chữ khách gõ được escape, không chèn thẻ HTML (XSS)');
+  }
+  // ── 3b. 📦 Tồn kho ──
+  {
+    const t = boot((m) => m.type !== 'ASK_STOCK' ? null : m.payload.q === 'lỗi' ? { ok: false, error: 'GAS 500' } : m.payload.q === 'mất' ? null : { ok: true, data: { text: 'Nhẫn bạc trơn: còn 12 chiếc' } });
+    const { $, $$, type, logText, sent, copied } = t; $('#pk-meo-fab').click(); $('[data-mode="stock"]').click();
+    ok(/CÒN HÀNG/.test($('.pk-meo-hint').textContent), 'chế độ 📦 có hướng dẫn');
+    await type('nhẫn bạc trơn'); ok(sent.length === 1 && sent[0].type === 'ASK_STOCK' && sent[0].payload.q === 'nhẫn bạc trơn', 'gửi ASK_STOCK {q}');
+    ok(/còn 12 chiếc/.test(logText()) && /Tồn kho tra từ sheet/.test(logText()), 'hiện số tồn + nguồn');
+    $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn bạc trơn: còn 12 chiếc', 'Copy đúng nội dung tồn kho');
+    await type('1990'); ok(sent.length === 2 && sent[1].type === 'ASK_STOCK' && sent[1].payload.q === '1990', 'mã hàng toàn số "1990" ở 📦 vẫn HỎI TỒN KHO (không nhầm năm sinh)');
+    await type('lỗi'); ok(/⚠ Không tra được: GAS 500/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi → ⚠ Không tra được + lý do');
+    await type('mất'); ok(/Không gọi được extension/.test($$('.pk-meo-m.b').pop().textContent), 'mất kết nối → báo, không treo');
+  }
+  // ── 3c. background handleAskStock (mock fetch/chrome) ──
+  {
+    const vm = require('vm'), bg = read('extension-pancake/pancake-background.js');
+    const fn = (s, n) => { const i = s.indexOf('async function ' + n + '('); let d = 0; for (let k = s.indexOf('{', i); k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
+    const run = async (gasUrl, q, resp, throws) => { const urls = []; const ctx = { DEFAULT_SETTINGS: {}, encodeURIComponent, String, Error, chrome: { storage: { sync: { get: async () => ({ gasUrl }) } } }, fetch: async (u) => { urls.push(u); if (throws) throw new Error('net'); return { json: async () => resp }; } };
+      vm.createContext(ctx); vm.runInContext(fn(bg, 'handleAskStock'), ctx);
+      try { return { r: await ctx.handleAskStock({ q }), urls }; } catch (e) { return { e: e.message, urls }; } };
+    let o = await run('https://x/exec', 'nhẫn bạc', { ok: true, text: 'còn 3' });
+    ok(o.r && o.r.text === 'còn 3' && o.urls[0] === 'https://x/exec?action=tonKhoAsk&force=1&q=' + encodeURIComponent('nhẫn bạc'), 'handleAskStock gọi GET tonKhoAsk&force=1&q= đúng như CRM');
+    o = await run('https://x/exec?a=1', 'x', { ok: true, text: 't' }); ok(/\?a=1&action=tonKhoAsk/.test(o.urls[0]), 'URL đã có "?" → nối bằng &');
+    o = await run('', 'x', {}); ok(/Chưa cấu hình URL/.test(o.e || ''), 'chưa có link GAS → báo rõ');
+    o = await run('https://x/exec', '  ', {}); ok(/Thiếu câu hỏi/.test(o.e || ''), 'câu rỗng → báo thiếu');
+    o = await run('https://x/exec', 'x', { ok: false, error: 'Không có quyền' }); ok(/Không có quyền/.test(o.e || ''), 'GAS trả ok:false → ném lỗi gốc');
+    o = await run('https://x/exec', 'x', {}, true); ok(/Không gọi được GAS: net/.test(o.e || ''), 'mất mạng → "Không gọi được GAS"');
+    o = await run('https://x/exec', 'x', { ok: true }); ok(o.r && o.r.text === 'Chưa rõ mặt hàng.', 'GAS không có text → câu mặc định như CRM');
+    ok(/msg\?\.type === "ASK_STOCK"/.test(bg), 'background có listener ASK_STOCK');
+  }
+  // ── 3d. 👤 Khách đang mở ──
+  {
+    const care = { name: 'Lan', status: 'Đang chăm', khStatus: 'VIP', cs: 'Hà', schedHen: '2026-12-13', schedHenNote: 'gọi lại', note: 'thích bạc', birthday: '1990-03-15' };
+    const orders = [{ date: '2026-11-01', product: 'Nhẫn bạc', revenue: '500000', status: 'Hoàn thành' }, { date: '2026-10-01', product: 'Vòng thạch anh', revenue: 500000 }];
+    const t = boot((m) => m.type !== 'LOOKUP_CUSTOMER' ? null : m.payload.phone === '0900000001' ? { ok: false, error: 'GAS 500' } : m.payload.phone === '0900000002' ? { ok: true, data: { care: null, orders: [] } }
+      : m.payload.phone === '0900000003' ? { ok: true, data: { care: { name: '<b>x</b>' }, orders: [] } } : m.payload.phone === '0900000004' ? null : { ok: true, data: { care, orders } });
+    const { $, $$, w, type, logText, sent, copied } = t; $('#pk-meo-fab').click(); $('[data-mode="customer"]').click();
+    ok(/KHÁCH ĐANG MỞ/.test($('.pk-meo-hint').textContent), 'chế độ 👤 có hướng dẫn');
+    $('[data-send]').click(); await tick(); ok(sent.length === 0 && /Chưa có khách đang mở/.test(logText()), 'không có SĐT → hướng dẫn, không gửi gì');
+    const inp = w.document.createElement('input'); inp.id = 'pk-ai-phone-input'; inp.value = '0912 345.678'; w.document.body.appendChild(inp);
+    $('[data-send]').click(); await tick();
+    ok(sent.length === 1 && sent[0].type === 'LOOKUP_CUSTOMER' && sent[0].payload.phone === '0912345678', 'ô trống → lấy SĐT từ ô SĐT của panel (chuẩn hoá bỏ dấu cách/chấm)');
+    const L = logText();
+    ok(/Lan · 0912345678/.test(L) && /Đang chăm · VIP/.test(L) && /CS phụ trách: Hà/.test(L) && /Lịch hẹn: 2026-12-13 — gọi lại/.test(L) && /Ghi chú: thích bạc/.test(L), 'hiện tên, trạng thái, CS, lịch hẹn, ghi chú');
+    ok(/Mệnh: Thổ – Lộ Bàng Thổ \(Canh Ngọ\)/.test(L) && /màu hợp: Vàng, Nâu · sinh: Đỏ, Hồng, Tím · tránh: Xanh lá cây/.test(L), 'có ngày sinh → hiện mệnh + nạp âm + màu theo bảng team');
+    ok(/2 đơn/.test(L) && /1[.,]000[.,]000đ/.test(L) && /Nhẫn bạc/.test(L) && /Vòng thạch anh/.test(L), 'đơn hàng: 2 đơn, tổng 1.000.000đ, liệt kê sản phẩm');
+    $('[data-copy]').click(); await tick(); ok(/Lan · 0912345678/.test(copied.pop()), 'Copy được bản tóm tắt');
+    await type('+84 987 654 321'); ok(sent[sent.length - 1].payload.phone === '0987654321', 'SĐT gõ thẳng (+84…) ưu tiên hơn ô panel, đổi về 0…');
+    await type('0900000001'); ok(/⚠ Không tra được: GAS 500/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi GAS → ⚠');
+    await type('0900000002'); ok(/Chưa có khách 0900000002 trong CRM/.test($$('.pk-meo-m.b').pop().textContent), 'khách chưa có → nói rõ');
+    await type('0900000003'); ok(!t.w.document.querySelector('.pk-meo-log b') && /<b>x<\/b>/.test($$('.pk-meo-m.b').pop().textContent), 'tên khách có HTML được escape (XSS)');
+    await type('0900000004'); ok(/Không gọi được extension/.test($$('.pk-meo-m.b').pop().textContent), 'mất kết nối → báo');
+  }
+  // ── 3e. ⏰ Nhắc hẹn hôm nay ──
+  {
+    let rem = [{ phone: '0911111111', schedHenNote: 'gọi lại về nhẫn' }, { phone: '0922222222' }];
+    const t = boot((m) => m.type === 'GET_REMINDERS' ? (rem === 'err' ? { ok: false, error: 'AUTH' } : { ok: true, data: { reminders: rem } }) : m.type === 'LOOKUP_CUSTOMER' ? { ok: true, data: { care: { name: 'Mai' }, orders: [] } } : null);
+    const { $, $$, w, logText, sent } = t; const sel = w.document.createElement('select'); sel.id = 'pk-cs-sel'; sel.innerHTML = '<option value="Hà" selected>Hà</option>'; w.document.body.appendChild(sel);
+    $('#pk-meo-fab').click(); $('[data-mode="rem"]').click(); $('[data-send]').click(); await tick();
+    ok(sent[0].type === 'GET_REMINDERS' && sent[0].payload.cs === 'Hà', 'gửi GET_REMINDERS kèm CS đang chọn trong panel');
+    ok(/2 khách cần nhắc hẹn hôm nay/.test(logText()) && $$('[data-chip]').length === 2 && /0911111111 · gọi lại về nhẫn/.test($$('[data-chip]')[0].textContent), 'liệt kê 2 khách, chip = SĐT + ghi chú hẹn');
+    $$('[data-chip]')[0].click(); await tick();
+    ok(sent[sent.length - 1].type === 'LOOKUP_CUSTOMER' && sent[sent.length - 1].payload.phone === '0911111111' && /Mai/.test(logText()), 'bấm SĐT → mở hồ sơ khách (tra LOOKUP_CUSTOMER) ngay trong khung');
+    ok($('[data-mode="rem"]').classList.contains('on'), 'vẫn ở tab Nhắc hẹn (không bị nhảy tab)');
+    rem = []; $('[data-send]').click(); await tick(); ok(/Không có nhắc hẹn hôm nay/.test($$('.pk-meo-m.b').pop().textContent), 'danh sách rỗng → thông báo');
+    rem = 'err'; $('[data-send]').click(); await tick(); ok(/⚠ Không lấy được nhắc hẹn: AUTH/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi → ⚠ + lý do');
+  }
+  // ── 4. kết quả cũ bị bỏ khi đổi chế độ ──
+  {
+    let release; const t = boot(() => new Promise((r) => { release = () => r({ ok: true, data: { found: true, text: 'GIÁ CŨ' } }); }));
+    const { $, type, logText } = t; $('#pk-meo-fab').click();
+    const p = type('nhẫn'); await tick(2); ok(/⏳/.test(logText()), 'đang chờ → hiện ⏳');
+    $('[data-mode="menh"]').click(); await type('1990');
+    ok(/Lộ Bàng Thổ/.test(logText()), 'đổi sang 🔮 và hỏi mệnh xong');
+    release(); await tick(); await p;
+    ok(!/GIÁ CŨ/.test(logText()) && /Lộ Bàng Thổ/.test(logText()), 'giá cũ về muộn KHÔNG đè lên kết quả mệnh mới');
+  }
+  // ── 5. kéo nút mèo ──
+  {
+    const t = boot(); const { $, w, stored } = t; const f = $('#pk-meo-fab');
+    const ev = (type, x, y) => f.dispatchEvent(new w.MouseEvent(type, { clientX: x, clientY: y, bubbles: true }));
+    const l0 = f.style.left; ev('pointerdown', 100, 100); ev('pointermove', 160, 140); ev('pointerup', 160, 140); f.click();
+    ok(f.style.left !== l0 && stored.some((o) => o.pkMeoPos), 'kéo nút → đổi vị trí + lưu pkMeoPos');
+    ok(!$('#pk-meo').classList.contains('on'), 'thả sau khi kéo KHÔNG bật khung (chỉ bấm thật mới mở)');
+    f.click(); ok($('#pk-meo').classList.contains('on'), 'bấm thật sau đó → mở');
+  }
+  // ── 6. looksLikeMenh + parity bảng màu với CRM + manifest ──
+  {
+    const t = boot(); const K = (q) => t.w.PkMeo.looksLikeMenh(q);
+    ['1990', 'sinh năm 1990', 'mệnh 15/03/1990', 'tuổi 1992 hợp màu gì', 'khách sinh năm 1995 hợp màu gì ạ'].forEach((q) => ok(K(q) === true, 'nhận là hỏi mệnh: ' + q));
+    ['giá nhẫn bạc 2020', 'vòng 1990 giá', 'mã 2020 giá bao nhiêu', 'xin chào', 'giá'].forEach((q) => ok(K(q) === false, 'KHÔNG nhận (không phải mệnh): ' + q));
+    const crm = read('js/04-fn-synczalophonesettingsfromgas.js'), vm = require('vm'); const fn = (s, n) => { const i = s.indexOf('function ' + n + '('); let d = 0; for (let k = s.indexOf('{', i); k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
+    const ctx = {}; vm.createContext(ctx); vm.runInContext(fn(crm, 'menhMau_') + '\n' + fn(crm, 'menhSwatch_'), ctx);
+    const M = vm.runInContext('menhMau_()', ctx), SWc = vm.runInContext('menhSwatch_()', ctx);
+    try { assert.deepStrictEqual(JSON.parse(JSON.stringify(t.w.PkMeo.MAU)), JSON.parse(JSON.stringify(M))); ok(true, 'bảng màu team Pancake = js/04 menhMau_ (giống từng màu)'); } catch (e) { ok(false, 'bảng màu team lệch js/04'); }
+    try { assert.deepStrictEqual(JSON.parse(JSON.stringify(t.w.PkMeo.SW)), JSON.parse(JSON.stringify(SWc))); ok(true, 'màu chấm swatch = js/04 menhSwatch_'); } catch (e) { ok(false, 'swatch lệch js/04'); }
+    const low = (a) => a.map((v) => v.toLowerCase()).join(', '), YR = { Kim: 1984, 'Mộc': 1988, 'Thủy': 1996, 'Hỏa': 1995, 'Thổ': 1990 };
+    Object.keys(YR).forEach((h) => { const r = t.w.PkMenh.tinh(YR[h]), tx = t.w.PkMenh.reply(r), T = t.w.PkMeo.MAU[h];
+      ok(r.hanh === h && tx.includes('hợp (bản mệnh ' + h + '): ' + low(T.hop) + '.') && tx.includes(': ' + low(T.sinh) + '.') && tx.includes(': ' + low(T.khac) + '.'), 'câu gửi khách mệnh ' + h + ' = đúng màu bảng team'); });
+    const m = JSON.parse(read('extension-pancake/manifest.json'));
+    m.content_scripts.forEach((g, i) => { const a = g.js.indexOf('ai-menh-tinh.js'), c = g.js.indexOf('pancake-content.js'), e = g.js.indexOf('pancake-meo-ai.js'); ok(a >= 0 && a < e && c >= 0 && c < e, 'nhóm ' + i + ': pancake-meo-ai.js nạp SAU ai-menh-tinh.js và pancake-content.js'); });
+  }
+  process.exit(bad ? 1 : 0);
+})();

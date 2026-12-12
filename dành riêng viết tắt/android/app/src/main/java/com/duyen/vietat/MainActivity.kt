@@ -61,14 +61,18 @@ fun Root(crm: CrmWeb) {
     // BẢN ĐỘC LẬP: tab CRM (trang web) chỉ hiện khi người dùng đã nhập địa chỉ web ở "Kết nối máy chủ"; mặc định chỉ có màn Viết tắt, chạy offline.
     var webOn by remember { mutableStateOf(Crm.webConfigured(ctx)) }
     var tab by remember { mutableStateOf(if (webOn) 0 else 1) }
+    // Thanh tab LUÔN hiện (trước đây chỉ hiện khi đã nhập địa chỉ web → mặc định không có chỗ nào bấm sang "Gõ dịch").
+    // tab 0 = Web (chỉ khi đã kết nối) · tab 1 = Viết tắt · tab 2 = Gõ dịch (chép từ app CRM, dịch ngay trên máy).
     Scaffold(bottomBar = {
-        if (webOn) NavigationBar {
-            NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("Web") })
+        NavigationBar {
+            if (webOn) NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("Web") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
+            NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (webOn && tab == 0) CrmWebScreen(crm)
+            if (tab == 2) GoDichScreen()
+            else if (webOn && tab == 0) CrmWebScreen(crm)
             else App(crm) { webOn = Crm.webConfigured(ctx); if (webOn) { crm.load() } else { tab = 1 } }
         }
     }
@@ -247,8 +251,6 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     }
 }
 
-
-/** Hình thu nhỏ để XEM trong hộp sửa (giải mã giảm kích thước, tránh tràn bộ nhớ với ảnh lớn); null nếu tệp chưa có/hỏng. */
 private fun thumb(path: String, target: Int = 480): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
     val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, b)

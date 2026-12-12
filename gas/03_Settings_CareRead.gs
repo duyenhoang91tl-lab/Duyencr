@@ -862,9 +862,17 @@ function _isSensitiveSettingKey_(key) {
   var k = String(key || '').trim();
   return /^api/i.test(k) || /^geminiKey$/i.test(k) || /^gasSource/i.test(k) || k === 'adminKey' || k === 'demoToken';
 }
+// Cai dat AI CHUNG cua team (thu tu nha + model) — CHI admin da dang nhap (Duyen 2026-12-10, AI key free B4B): doi aiProviderOrder rong = bat ca nha tra phi, doi model = doi chi phi/chat luong cua ca team.
+function _isAiAdminWriteKey_(key) { var k = String(key || '').trim(); return k === 'aiProviderOrder' || /^aiModel_/i.test(k); }
+function _aiAdminWriteDenied_(token) {
+  var u = null;
+  try { u = token ? _sessUser_(token) : null; } catch (e) { u = null; }
+  if (!u || String(u.role || '') !== 'admin') return { error: 'Chi admin (da dang nhap) moi duoc doi nha AI / thu tu / model cua ca team.', code: 'FORBIDDEN', action: 'setSetting' };
+  return null;
+}
 function _isSensitiveWriteKey_(key) {
   var k = String(key || '').trim();
-  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k);
+  return k === 'adminKey' || k === 'demoToken' || /^gasSource/i.test(k) || /^apiUser_/i.test(k);   // apiUser_* = key AI RIENG tung nguoi: chi ghi qua action aiKeySave (can dang nhap), khong qua setSetting chung
 }
 function _demoToken_() {
   var t = getSetting_('demoToken');

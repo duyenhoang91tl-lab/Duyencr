@@ -20,6 +20,27 @@ Thư mục con trên CRM (vd `Túi tiền/Cổ`, `Túi tiền/Lắc`) hiện th�
 ## Xem & sửa mục lấy từ CRM (từ bản 1.23)
 Bấm vào mục có nhãn **☁ CRM** → hộp mở ra cho xem ĐỦ nội dung: chữ, **hình hiện thu nhỏ**, ghi âm có nút **▶ Nghe**. Sửa được viết tắt/từ khoá/nội dung; bản sửa là **BẢN CÁ NHÂN HOÁ — chỉ trên máy này** (không đổi trên CRM, người khác không bị ảnh hưởng) và được giữ qua mọi lần ☁ CRM. Mục đã cá nhân hoá có nhãn **☁ CRM · ✎ cá nhân hoá** và nút **↩ Khôi phục bản chung từ CRM**. Mục CRM không có nút Xoá và không đổi được thư mục. Nếu mục gốc bị xoá trên CRM, bản của bạn được giữ thành mục riêng ở thư mục "Chung". (Hình/ghi âm chưa tải về máy thì bấm ⋮ › ☁ Cập nhật từ CRM.)
 
+## ✍ Gõ dịch (từ bản 1.28)
+Tab thứ 3 ở thanh dưới (✍ **Gõ dịch**): gõ 1 câu (vd "trời hôm nay đẹp quá") → app tự nhận ngôn ngữ đang gõ và tự dịch sau khi ngừng gõ ~0,6 giây. Chọn ngôn ngữ đích ở dropdown **Dịch sang** (Anh, Trung, Nhật, Hàn, Nga, Tây Ban Nha, Pháp, Đức, Thái, Indonesia… ~20 ngôn ngữ; app nhớ lựa chọn lần trước). Bấm **📋 Sao chép** để chép kết quả rồi dán đâu tùy ý. Dịch trên máy bằng ML Kit: lần đầu mỗi cặp ngôn ngữ cần mạng để tải gói (~30MB), sau đó dùng offline. Test logic: `android-viettat/test/run-godich-test.sh` (cần kotlinc ≥ 1.9).
+
+## 🌐 Dịch màn hình + truyện tranh (từ bản 1.29)
+Menu ⋮ › **🌐 Dịch màn hình** → cấp quyền hiển thị trên ứng dụng khác + quay màn hình → hiện **icon tròn 🌐 thu nhỏ** nổi trên màn hình (từ bản 1.30; mờ khi rảnh + né mép từ 1.31): **kéo** để đổi chỗ (thả ra tự hít vào mép trái/phải), **bấm** để bung menu (hiện mượt, tự né mép dưới/phải màn hình), bấm lại icon (hoặc chọn Dịch/Xoá) để thu về. Rảnh 3 giây icon tự mờ đi cho đỡ vướng; chạm vào là rõ lại. Menu gồm: **🌐 Dịch màn hình** (chữ Việt đè lên chữ gốc) · **Ngôn ngữ** (Tự động/Anh/Nhật/Trung/Hàn/Nga/Tây Ban Nha — Nga chưa quét được) · **📖 Truyện** · **🔄 Cuộn** · **🧹 Xoá bản dịch** · **✕ Tắt dịch** · dòng trạng thái. Hai nút dành cho truyện tranh:
+- **📖 Truyện: Bật** — gom các dòng chữ thành từng **bong bóng thoại** rồi dịch cả câu (không dịch vụn từng dòng); chữ căn giữa trong ô bong bóng; truyện tiếng Anh viết HOA toàn bộ được hạ thành chữ thường trước khi dịch cho đúng nghĩa; manga chữ dọc đọc từ phải sang trái.
+- **🔄 Cuộn: Bật** — kéo cuộn (webtoon) thì **bản dịch trượt theo tay** (từ bản 1.34; app dò xem nội dung dời bao nhiêu pixel rồi dời bản dịch theo; dò không chắc thì xoá bản dịch như trước), **dừng cuộn ~0,5 giây là tự dịch lại** để chuẩn vị trí và dịch phần mới lộ ra, không phải bấm Dịch mỗi lần. Ô trạng thái bên cạnh cho biết đang cuộn / đang dịch / đã dịch bao nhiêu khối. Nên bật cả 📖 Truyện + 🔄 Cuộn khi đọc truyện.
+Lần đầu mỗi ngôn ngữ cần mạng để tải gói dịch (~30MB). Giới hạn: khi cuộn nhanh hoặc nền trơn/lặp bản dịch có thể lệch vài pixel cho tới khi dừng (lúc đó dịch lại cho chuẩn); nội dung mới lộ ra chỉ được dịch sau khi dừng; chữ dọc tuỳ ML Kit đọc được; màn hình có video/ảnh động sẽ khiến chế độ Cuộn dịch lại liên tục (tắt 🔄 khi đó). Kiểm thử trên máy tính: gom bong bóng `android-viettat/test/run-comic-test.sh`, dò độ dời cuộn `android-viettat/test/run-scroll-test.sh`.
+
+## 🏷 Chip bấm nhanh + ô tìm trong bảng chọn viết tắt (từ bản 1.34)
+Khi gõ viết tắt và bảng chọn hiện lên, đầu bảng có **chip lọc giống bảng "\\" trên máy tính**: hàng 1 là mã (TC Tiếp cận · TV Tư vấn · BG Báo giá · XL Xử lý từ chối · C Chốt · G Giục chuyển khoản · HD Hướng dẫn đo size · CS Chăm sóc sau mua), hàng 2 là Sale (1 Ngà … 6 Ngọc) rồi Thư mục. Bấm chip để lọc, bấm lại để bỏ; các chip kết hợp với nhau (VD: sale 1 + BG). Bấm icon **🔍** ở thanh dưới để **mở rộng** bảng (cao hơn, hiện bàn phím) và gõ **tìm trong nội dung mẫu** (bỏ dấu, hoa/thường, đủ mọi từ). Đang lọc/tìm thì tìm trong **toàn bộ kho mẫu** (tối đa 40 mẫu), "✕ Bỏ lọc" để quay lại các mẫu khớp chữ đang gõ. Các mục đã tick vẫn giữ khi đổi lọc. Tên sale hiện dùng danh sách mặc định (chưa đồng bộ từ CRM). Logic lọc: `SnipFilter.kt`, test `test/run-snipfilter-test.sh`.
+
+## 🔘 Nút nổi Viết Tắt — lướt mẫu không cần gõ viết tắt (từ bản 1.35)
+Khi đã bật Trợ năng, ở ô chat của Zalo/Messenger/Pancake… sẽ hiện **một nút tròn icon Viết Tắt** ngay trên góc phải ô gõ. **Bấm nút** là mở bảng mẫu ngay (40 mẫu đầu của toàn kho + "Xem thêm"; dùng chip Mã · Sale · Thư mục hoặc 🔍 để lọc). Chọn mẫu rồi bấm Chèn → mẫu được **nối vào cuối** ô chat (không có chữ viết tắt để thay). **Nhấn giữ nút** = tắt; bật lại ở app › ⋮ › "🔘 Bật nút nổi Viết Tắt". Nút không hiện ở ô mật khẩu và trong chính app Viết Tắt. Gõ viết tắt như cũ vẫn bung bảng bình thường.
+
+## 🧭 Hướng dẫn cho người mới (từ bản 1.36)
+Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đầu trong 3 bước" kèm 2 nút: **Mở Trợ năng** và **Mở thông tin app**. Máy Android 13+ cài APK ngoài CH Play sẽ bị khoá công tắc ("Cài đặt bị hạn chế"): vào Thông tin app › ⋮ › "Cho phép cài đặt bị hạn chế" rồi quay lại bật Viết Tắt. Gõ viết tắt xong **không bấm cách**. Máy Xiaomi/Oppo/Samsung: Cài đặt › Pin › Viết Tắt › "Không hạn chế" để app không bị tắt ngầm.
+
+## 🌐 Lần đầu dùng Dịch màn hình (từ bản 1.37)
+Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
 
@@ -32,3 +53,8 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 ## Kiểm thử Data.kt trên máy tính (không cần điện thoại)
 `android-viettat/test/run-store-test.sh` chạy `StoreOverrideTest.kt` (18 ca: bản cá nhân hoá mục CRM, ☁ CRM không ghi đè, khôi phục, mục bị xoá khỏi CRM, danh sách rỗng, lưu/đọc lại, nhập file) trên JVM. Cần: `kotlinc` ≥ 1.9, JDK 17+ (có `javac`), `android.jar` (chỉ để biên dịch) và mã nguồn `org.json` (stleary/JSON-java) — đặt đường dẫn qua biến `KT`, `AJAR`, `JSONSRC`.
 
+## 🏷 Tên sale 1–6 theo CRM (1.39)
+Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.
+
+## Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)
+Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy. Nút CRM **tròn, trắng** của app vẫn giữ (kéo đi đâu cũng được).

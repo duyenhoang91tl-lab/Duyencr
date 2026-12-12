@@ -27,11 +27,15 @@ class ExpanderService : AccessibilityService() {
     private var popup: View? = null
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
 
-    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis() }
+    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis(); showBtn() }
 
     private var lastText = ""
+    /** Đang mở rộng bảng + gõ ô tìm (cửa sổ nhận bàn phím): bỏ qua MỌI sự kiện Trợ năng — chữ gõ ở ô tìm của chính app cũng sinh sự kiện và sẽ làm bảng tự đóng. */
+    private var searching = false
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (searching && popup != null) return
+        if (e.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { onFocusEvent(e); return }
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
         val pkg = e.packageName?.toString().orEmpty()
@@ -94,20 +98,97 @@ class ExpanderService : AccessibilityService() {
             .firstOrNull { !(it.desc && it.click) }?.s
     }
 
+    // ───────────── NÚT NỔI VIẾT TẮT (Duyên 09/12/2026; sửa 10/12/2026): LUÔN HIỆN + KÉO ĐƯỢC, BẤM = mở bảng mẫu để lướt/tìm ─────────────
+    // Trước đây nút chỉ hiện khi ô gõ nhận focus và ẩn khi đổi cửa sổ/onInterrupt → "lúc ẩn lúc hiện". Giờ hiện cố định (nhớ vị trí kéo), chỉ ẩn khi đang ở chính app Duyên CRM hoặc khi tắt công tắc.
+    private var btn: View? = null
+
+    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null }
+
+    private fun onFocusEvent(e: AccessibilityEvent) {
+        if (!QuickBtnPrefs.enabled(this)) { hideBtn(); return }
+        if (popup != null) return
+        val ap = rootInActiveWindow?.packageName?.toString()
+        if (ap == packageName) hideBtn()          // đang ở trong app Duyên CRM: không cần nút nổi
+        else if (btn == null) showBtn()           // ap == null (đang chuyển cửa sổ) cũng giữ/hiện nút, không ẩn
+    }
+
+    private fun showBtn() {
+        if (btn != null || !QuickBtnPrefs.enabled(this)) return
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val size = dp(48); val margin = dp(8); val minTop = dp(80)
+        val start = QuickBtnPrefs.pos(this) ?: QuickBtn.defaultPos(dm.widthPixels, dm.heightPixels, size, margin)
+        val pos = QuickBtn.clampPos(start.first, start.second, dm.widthPixels, dm.heightPixels, size, margin, minTop)
+        val iv = ImageView(this)
+        iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
+        iv.setPadding(dp(6), dp(6), dp(6), dp(6))
+        iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF2FFFFFF.toInt()); setStroke(dp(1), 0x33000000) }
+        iv.elevation = dp(4).toFloat()
+        val lp = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = pos.first; y = pos.second }
+        var sx = 0; var sy = 0; var ox = 0; var oy = 0; var drag = false
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        iv.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { sx = ev.rawX.toInt(); sy = ev.rawY.toInt(); ox = lp.x; oy = lp.y; drag = false; true }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX.toInt() - sx; val dy = ev.rawY.toInt() - sy
+                    if (!drag && QuickBtn.isDrag(dx, dy, slop)) drag = true
+                    if (drag) {
+                        val m = resources.displayMetrics
+                        val p = QuickBtn.clampPos(ox + dx, oy + dy, m.widthPixels, m.heightPixels, size, margin, minTop)
+                        lp.x = p.first; lp.y = p.second
+                        runCatching { wm.updateViewLayout(v, lp) }
+                    }
+                    true
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (drag) QuickBtnPrefs.setPos(this, lp.x, lp.y) else openBrowse()
+                    true
+                }
+                else -> true
+            }
+        }
+        wm.addView(iv, lp)
+        btn = iv
+    }
+
+    /** Bấm nút nổi: tìm ô gõ đang focus của app phía sau (không có thì ô gõ nhìn thấy đầu tiên), mở bảng ở chế độ LƯỚT; chèn = NỐI vào cuối ô chat. */
+    private fun openBrowse() {
+        val root = rootInActiveWindow
+        val n = root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable && !it.isPassword } ?: root?.let { findEditable(it) }
+        if (n == null) { say("Bấm vào ô chat trước, rồi bấm nút CRM nhé", 3500); return }
+        val pkg = n.packageName?.toString().orEmpty()
+        runCatching { n.refresh() }
+        val text = QuickBtn.currentText(n.text, n.isShowingHintText)
+        val name = findName()
+        try { show(n, text, "", emptyList(), name, browse = true) }
+        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
+    }
+
+    private fun findEditable(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var found: AccessibilityNodeInfo? = null
+        fun walk(x: AccessibilityNodeInfo?, depth: Int) {
+            if (x == null || found != null || depth > 30) return
+            if (x.isEditable && !x.isPassword && x.isVisibleToUser) { found = x; return }
+            for (i in 0 until x.childCount) walk(x.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return found
+    }
+
     /** Màn chọn TO (Picker): cuộn, chọn nhiều chữ + hình, bấm đúp hình để phóng/thu. Không giới hạn số lựa chọn như popup cũ (≤8). */
-    private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?) {
+    private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?, browse: Boolean = false) {
         hide()
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val sh = resources.displayMetrics.heightPixels
         val r = Rect().also { n.getBoundsInScreen(it) }
-        // Bảng chọn GỌN: cao tối đa 50% màn hình, nằm TRÊN ô gõ (không che ô gõ), tối thiểu 260dp
-        val heightPx = (r.top - dp(24)).coerceIn(dp(260), (sh * 0.5f).toInt())
-        val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
-            onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
-            onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
-            onClose = { hide() })
-        val box = picker.build()
+        // Bảng chọn CAO gần FULL màn hình (Duyên 10/12/2026: lọc theo chủ đề/CS có nhiều mẫu, 50% quá chật): nằm TRÊN ô gõ, chừa dp(56) cho thanh trạng thái, tối đa 92% màn hình, tối thiểu 260dp
+        val heightPx = (r.top - dp(56)).coerceIn(dp(260), (sh * 0.92f).toInt())
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -116,7 +197,26 @@ class ExpanderService : AccessibilityService() {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING   // bàn phím đang mở sẵn cho ô chat: không co/đẩy cửa sổ khi chuyển sang gõ ô tìm
         }
+        // MỞ RỘNG (icon 🔍): cao hơn + cho cửa sổ NHẬN bàn phím để gõ ô tìm; thu gọn → như cũ (không cướp focus của ô chat).
+        val expandedH = heightPx   // đã cao gần full; mở ô tìm không đổi chiều cao
+        fun focusChat() { runCatching { n.refresh(); n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) } }
+        lateinit var boxRef: View
+        val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
+            onInsert = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = false); hide() },
+            onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
+            onClose = { hide() },
+            library = Store.snippets.toList(),
+            browse = browse,
+            folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
+            onExpand = { on ->
+                searching = on
+                lp.height = if (on) expandedH else heightPx
+                lp.flags = if (on) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                runCatching { wm.updateViewLayout(boxRef, lp) }
+            })
+        val box = picker.build(); boxRef = box
         wm.addView(box, lp); popup = box
     }
 
@@ -501,7 +601,7 @@ class ExpanderService : AccessibilityService() {
         if (caption != null) say("Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn")
     }
 
-    private fun hide() { popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
-    override fun onInterrupt() = hide()
-    override fun onDestroy() { Diag.connectedAt = 0L; hide(); super.onDestroy() }
+    private fun hide() { searching = false; popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
+    override fun onInterrupt() { hide() }   // KHÔNG ẩn nút nổi ở đây (hệ thống gọi onInterrupt thường xuyên → nút lúc ẩn lúc hiện)
+    override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }

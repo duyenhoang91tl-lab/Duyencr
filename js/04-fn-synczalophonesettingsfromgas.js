@@ -141,11 +141,11 @@ async function _saveZaloPhoneSettings(btn) {
 // Dần,Mão,Thân,Dậu=1; Thìn,Tỵ,Tuất,Hợi=2); tổng >5 thì trừ 5 → 1 Kim, 2 Thủy, 3 Hỏa, 4 Thổ, 5 Mộc.
 // Đã đối chiếu đủ 1900–2100 với chuỗi nạp âm 60 năm. Tính theo năm dương lịch (sinh trước Tết thì lấy năm trước).
 function menhMau_() { return {
-  'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'] },
-  'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'] },
-  'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'] },
-  'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'] },
-  'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'] }
+  'Kim':  { sinh: ['Vàng','Nâu'],              hop: ['Trắng'],                    khac: ['Đỏ','Hồng','Tím'] },
+  'Mộc':  { sinh: ['Đen','Xanh dương'],        hop: ['Xanh lá cây'],              khac: ['Trắng'] },
+  'Thủy': { sinh: ['Trắng'],                   hop: ['Đen','Xanh dương'],         khac: ['Vàng','Nâu'] },
+  'Hỏa':  { sinh: ['Xanh lá cây'],             hop: ['Đỏ','Hồng','Tím'],          khac: ['Đen','Xanh dương'] },
+  'Thổ':  { sinh: ['Đỏ','Hồng','Tím'],         hop: ['Vàng','Nâu'],               khac: ['Xanh lá cây'] }
 }; }
 function menhSwatch_() { return { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' }; }
 function menhFromYear(y) {
@@ -157,16 +157,26 @@ function menhFromYear(y) {
   return ['', 'Kim', 'Thủy', 'Hỏa', 'Thổ', 'Mộc'][s];
 }
 function menhYearValid(y) { y = String(y == null ? '' : y).trim(); return /^\d{4}$/.test(y) && +y >= 1900 && +y <= new Date().getFullYear(); }
-function menhBoxHtml(y) {
+// menhBoxHtml(y, full): y = năm sinh (4 số); full (tuỳ chọn) = ngày sinh đủ 'YYYY-MM-DD'. Khi đã nạp js/79-b-menh-tinh.js thì hộp hiện THÊM tên nạp âm
+// (vd "Lộ Bàng Thổ") + Can Chi, và nếu có ngày sinh đầy đủ thì tính theo ÂM LỊCH (sinh trước Tết → năm trước). Chưa nạp thư viện → như cũ (chỉ theo năm).
+function menhBoxHtml(y, full) {
   y = String(y == null ? '' : y).trim();
   if (!y) return '';
   if (!menhYearValid(y)) return y.length === 4 ? '<span style="color:#dc2626">Năm sinh không hợp lệ</span>' : '';
-  const m = menhFromYear(y), t = menhMau_()[m], sw = menhSwatch_();
+  var fm = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(full == null ? '' : full).trim());
+  if (fm && fm[1] !== y) fm = null;   // ngày sinh không cùng năm với ô năm → bỏ qua ngày
+  var ex = (typeof menhTinh_ === 'function') ? menhTinh_(+y, fm ? +fm[2] : 0, fm ? +fm[3] : 0) : null;
+  if (ex && !ex.ok) ex = null;
+  const m = ex ? ex.hanh : menhFromYear(y), t = menhMau_()[m], sw = menhSwatch_();
   const chips = (arr) => arr.map((c) => '<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + sw[c] + ';border:1px solid rgba(0,0,0,.3)"></i>' + c + '</span>').join('');
-  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' <span style="font-weight:400;color:#6b7280">(sinh năm ' + y + ')</span></div>'
+  var napAm = ex ? ' – <span style="color:#7c3aed">' + ex.napAm + '</span> <span style="font-weight:400;color:#6b7280">(' + ex.napAmY + ')</span>' : '';
+  var sub = ex && ex.hasDate ? 'sinh ' + ex.src + ' · năm ' + ex.canChi + (ex.beforeTet ? ' · trước Tết nên tính năm âm ' + ex.lunarYear : '') : (ex ? 'sinh năm ' + y + ' · ' + ex.canChi : 'sinh năm ' + y);
+  var foot = ex && ex.hasDate ? 'Đã tính theo ngày sinh (đổi sang âm lịch).' : (ex ? 'Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.' : 'Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).');
+  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + napAm + ' <span style="font-weight:400;color:#6b7280">(' + sub + ')</span></div>'
     + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div>'
     + '<div><b>Tương hợp:</b> ' + chips(t.hop) + '</div>'
-    + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).</div>';
+  + '<div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
+    + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. ' + foot + '</div>';
 }
 // Giá trị sinh nhật lưu trong cột birthday: "YYYY-MM-DD" (đủ ngày) HOẶC "YYYY" (chỉ năm sinh).
 function bdayYearOnly_(v) { const s = String(v == null ? '' : v).trim(); return /^\d{4}$/.test(s) ? s : ''; }
@@ -236,7 +246,8 @@ function _bdayUiSync_() {
   if (!yEl) return;
   if (d && d.value) { yEl.value = d.value.slice(0, 4); yEl.readOnly = true; }
   else yEl.readOnly = false;
-  const box = document.getElementById('cs-menh-box'); if (box) box.innerHTML = menhBoxHtml(yEl.value);
+  const box = document.getElementById('cs-menh-box'); if (box) box.innerHTML = menhBoxHtml(yEl.value, (d && d.value) || '');
+  const cb = document.getElementById('cs-chiso-box'); if (cb) cb.innerHTML = (typeof chiSoBoxHtml_ === 'function') ? chiSoBoxHtml_((d && d.value) || '') : '';   // 🔢 Chỉ số: chỉ khi có đủ ngày/tháng/năm
 }
 
 function _upsertBirthdaySchedule(phone, bdayStr) {
@@ -718,10 +729,120 @@ function _toggleAddOrderForm() {
 //  CareData.name đã có sẵn cho "khách mới chưa có đơn hàng nào").
 //  Sản phẩm/doanh thu (đơn hàng thật) điền sau trong trang chi tiết khách.
 // ═══════════════════════════════════════════════════════
+// ── Các nhóm CHỌN NHIỀU của form "Thêm KH / Đơn mới" (Duyên 2026-12-05): Nhu cầu · Vị trí đeo · Vật phẩm quan tâm ──
+// Danh sách lựa chọn lưu CHUNG cả team ở Settings (khoá quickAddOpts, JSON {nhuCau:[],viTriDeo:[],vatPham:[]}) + cache localStorage 'ome_qa_opts'; Duyên tự thêm lựa chọn
+// ngay trong form (nút ＋ Thêm; gõ nhiều mục cách nhau dấu phẩy). Chỉ admin được XOÁ lựa chọn (✎). Giá trị đã chọn lưu cho khách dạng chuỗi ngăn cách ' | '.
+// Các hàm _qa*_ thuần (không đụng DOM) để test bằng Node: tools/test-quickadd-opts.js.
+var _QA_SEP_ = ' | ';
+var _QA_GROUPS_ = [
+  { key: 'nhuCau',   label: 'Nhu cầu của khách', hint: 'chọn nhiều' },
+  { key: 'viTriDeo', label: 'Vị trí đeo',        hint: 'chọn nhiều' },
+  { key: 'vatPham',  label: 'Vật phẩm quan tâm', hint: 'chọn nhiều' }
+];
+// nhuCau CHƯA được Duyên liệt kê → 6 mục dưới là gợi ý tạm, Duyên sửa/xoá/thêm ngay trong form.
+var _QA_DEFAULTS_ = {
+  nhuCau:   ['Tài lộc', 'Bình an', 'Sức khỏe', 'Tình duyên', 'Công danh', 'Làm quà tặng'],
+  viTriDeo: ['Nhẫn', 'Lắc', 'Vòng cổ', 'Chuỗi'],
+  vatPham:  ['Tỳ hưu', 'Hồ ly', 'Nhẫn kim hút tiền', 'Nhẫn tour']
+};
+var _qaOpts_ = null, _qaSel_ = { nhuCau: [], viTriDeo: [], vatPham: [] }, _qaEdit_ = false, _qaSrcCache_ = { n: -1, list: [] };
+function _qaMergeOpts_(stored){   // stored hỏng/thiếu nhóm/nhóm rỗng → dùng mặc định của nhóm đó; bỏ trùng (không phân biệt hoa thường) và ô trống
+  var out = {};
+  _QA_GROUPS_.forEach(function(g){
+    var src = (stored && Array.isArray(stored[g.key]) && stored[g.key].length) ? stored[g.key] : _QA_DEFAULTS_[g.key], seen = {}, arr = [];
+    src.forEach(function(x){ x = String(x == null ? '' : x).trim(); var k = x.toLowerCase(); if (x && !seen[k]) { seen[k] = 1; arr.push(x); } });
+    out[g.key] = arr.length ? arr : _QA_DEFAULTS_[g.key].slice();
+  });
+  return out;
+}
+function _qaAddToList_(list, text){   // "Tỳ hưu, Hồ ly" → thêm từng mục chưa có; trả {list, added[]}
+  var arr = (list || []).slice(), have = {}, added = [];
+  arr.forEach(function(x){ have[String(x).toLowerCase()] = 1; });
+  String(text || '').split(/[,;\n]/).forEach(function(x){ x = x.trim(); var k = x.toLowerCase(); if (x && !have[k]) { have[k] = 1; arr.push(x); added.push(x); } });
+  return { list: arr, added: added };
+}
+function _qaJoin_(arr){ return (arr || []).map(function(x){ return String(x).trim(); }).filter(Boolean).join(_QA_SEP_); }
+function _qaSplit_(str){ return String(str || '').split(_QA_SEP_.trim()).map(function(x){ return x.trim(); }).filter(Boolean); }
+function _qaOptsGet_(){ if (!_qaOpts_) _qaOpts_ = _qaMergeOpts_(typeof loadLS === 'function' ? loadLS('ome_qa_opts') : null); return _qaOpts_; }
+async function _qaOptsPull_(){   // lấy bản chung của team từ Settings (không chặn mở form); có thay đổi thì vẽ lại
+  if (typeof gsUrl === 'undefined' || !gsUrl) return;
+  try {
+    var r = await fetch(gsUrl + '?action=getSetting&key=quickAddOpts', { redirect: 'follow' });
+    var d = await r.json();
+    if (d && d.value) {
+      var merged = _qaMergeOpts_(JSON.parse(d.value));
+      if (JSON.stringify(merged) !== JSON.stringify(_qaOptsGet_())) { _qaOpts_ = merged; saveLS('ome_qa_opts', merged); _qaRender_(); }
+    }
+  } catch (e) {}
+}
+async function _qaOptsSave_(){
+  saveLS('ome_qa_opts', _qaOpts_);
+  if (typeof gsUrl === 'undefined' || !gsUrl) return;
+  try { await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'quickAddOpts', value: JSON.stringify(_qaOpts_) }) }); }
+  catch (e) { if (typeof toast === 'function') toast('⚠ Đã lưu trên máy này nhưng chưa đồng bộ được danh sách lựa chọn lên hệ thống'); }
+}
+function _qaIsAdmin_(){ try { return (typeof _authAccount !== 'undefined' && _authAccount && _authAccount.role === 'admin') || (typeof _bootstrapAdmin !== 'undefined' && !!_bootstrapAdmin); } catch (e) { return false; } }
+function _qaRender_(){
+  var box = document.getElementById('qa-groups'); if (!box) return;
+  var o = _qaOptsGet_(), adm = _qaIsAdmin_();
+  box.innerHTML = _QA_GROUPS_.map(function(g){
+    var chips = o[g.key].map(function(name, i){
+      var on = _qaSel_[g.key].indexOf(name) >= 0;
+      var st = 'display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:14px;font-size:12.5px;cursor:pointer;user-select:none;border:1px solid ' + (on ? 'var(--accent,#7c3aed)' : 'var(--border)') + ';background:' + (on ? 'var(--accent-bg,#ede9fe)' : 'var(--surface)') + ';color:' + (on ? 'var(--accent,#6d28d9)' : 'inherit') + ';font-weight:' + (on ? '600' : '400');
+      return '<span style="' + st + '" onclick="_qaToggle_(\'' + g.key + '\',' + i + ')">' + (on ? '✓ ' : '') + esc(name) +
+        (_qaEdit_ && adm ? '<b title="Xoá lựa chọn này" style="color:#dc2626;margin-left:2px" onclick="event.stopPropagation();_qaRemove_(\'' + g.key + '\',' + i + ')">×</b>' : '') + '</span>';
+    }).join('');
+    return '<div style="margin-bottom:10px"><div class="form-label" style="display:flex;justify-content:space-between;align-items:center"><span>' + esc(g.label) + ' <span style="font-weight:400;color:var(--muted)">(' + g.hint + ')</span></span>' +
+      '<span style="font-weight:400;font-size:12px"><a href="#" onclick="_qaAdd_(\'' + g.key + '\');return false" style="color:var(--accent,#6d28d9);text-decoration:none">＋ Thêm</a>' +
+      (adm ? ' · <a href="#" onclick="_qaEdit_=!_qaEdit_;_qaRender_();return false" style="color:var(--muted);text-decoration:none">' + (_qaEdit_ ? 'Xong' : '✎ Sửa') + '</a>' : '') + '</span></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chips + '</div></div>';
+  }).join('');
+}
+function _qaToggle_(g, i){
+  var name = _qaOptsGet_()[g][i]; if (name === undefined) return;
+  var k = _qaSel_[g].indexOf(name);
+  if (k >= 0) _qaSel_[g].splice(k, 1); else _qaSel_[g].push(name);
+  _qaRender_();
+}
+function _qaAdd_(g){
+  var txt = prompt('Thêm lựa chọn mới (nhiều mục cách nhau dấu phẩy):', ''); if (txt === null) return;
+  var r = _qaAddToList_(_qaOptsGet_()[g], txt);
+  if (!r.added.length) { if (typeof toast === 'function') toast(String(txt).trim() ? 'Lựa chọn này đã có rồi' : 'Chưa nhập gì'); return; }
+  _qaOpts_[g] = r.list;
+  r.added.forEach(function(x){ _qaSel_[g].push(x); });   // thêm xong tự chọn luôn cho khách đang nhập
+  _qaRender_(); _qaOptsSave_();
+}
+function _qaRemove_(g, i){
+  if (!_qaIsAdmin_()) return;
+  var name = _qaOptsGet_()[g][i]; if (name === undefined) return;
+  if (!confirm('Xoá lựa chọn "' + name + '"? (khách đã lưu trước đó vẫn giữ nguyên chữ này)')) return;
+  _qaOpts_[g].splice(i, 1);
+  if (!_qaOpts_[g].length) _qaOpts_[g] = _QA_DEFAULTS_[g].slice();
+  var k = _qaSel_[g].indexOf(name); if (k >= 0) _qaSel_[g].splice(k, 1);
+  _qaRender_(); _qaOptsSave_();
+}
+function _qaFillSources_(){   // CÙNG danh sách nguồn với form "Thêm đơn hàng" (nguồn các đơn đã có); chỉ dựng lại khi số khách đổi
+  var dl = document.getElementById('qa-source-list'); if (!dl) return;
+  if (typeof allCustomers !== 'undefined' && _qaSrcCache_.n !== allCustomers.length) {
+    var set = {}; allCustomers.forEach(function(cx){ (cx.orders || []).forEach(function(o){ if (o && o.source) set[o.source] = 1; }); });
+    _qaSrcCache_ = { n: allCustomers.length, list: Object.keys(set).sort() };
+  }
+  dl.innerHTML = _qaSrcCache_.list.map(function(x){ return '<option value="' + esc(x) + '">'; }).join('');
+}
+function _qaInfoLineHtml_(lead){   // dòng chỉ-đọc ở trang chi tiết khách: Nguồn / Nhu cầu / Vị trí đeo / Vật phẩm (chỉ hiện mục có giá trị)
+  if (!lead) return '';
+  var parts = [['Nguồn', lead.source], ['Nhu cầu', lead.nhuCau], ['Vị trí đeo', lead.viTriDeo], ['Vật phẩm quan tâm', lead.vatPham]].filter(function(x){ return x[1]; });
+  if (!parts.length) return '';
+  return '<div class="form-row" style="font-size:12px;line-height:1.7">' + parts.map(function(x){
+    return '<div><span style="color:var(--muted)">' + x[0] + ':</span> <b>' + esc(x[0] === 'Nguồn' ? x[1] : _qaSplit_(x[1]).join(', ')) + '</b></div>';
+  }).join('') + '</div>';
+}
 function openQuickAddModal(){
   const m = document.getElementById('quick-add-modal');
   if (m) m.style.display = 'flex';
-  ['qa-name','qa-phone','qa-page','qa-note'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['qa-name','qa-phone','qa-page','qa-source','qa-note'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  _qaSel_ = { nhuCau: [], viTriDeo: [], vatPham: [] }; _qaEdit_ = false;
+  _qaFillSources_(); _qaRender_(); _qaOptsPull_();
   setTimeout(() => { const el = document.getElementById('qa-name'); if (el) el.focus(); }, 50);
 }
 function closeQuickAddModal(){
@@ -734,6 +855,9 @@ async function submitQuickAddCustomer(){
   const note  = (document.getElementById('qa-note').value || '').trim();
   const pageEl = document.getElementById('qa-page');
   const pageVal = pageEl ? (pageEl.value || '').trim() : '';   // page/fanpage khách đến từ (không bắt buộc)
+  const srcEl = document.getElementById('qa-source');
+  const sourceVal = srcEl ? (srcEl.value || '').trim() : '';
+  const nhuCauVal = _qaJoin_(_qaSel_.nhuCau), viTriVal = _qaJoin_(_qaSel_.viTriDeo), vatPhamVal = _qaJoin_(_qaSel_.vatPham);   // không chọn gì → '' → GIỮ giá trị đã lưu của khách (như Page)
   if (!name)  { toast('Vui lòng nhập tên khách hàng'); return; }
   if (!phoneRaw) { toast('Vui lòng nhập số điện thoại'); return; }
   if (!note)  { toast('Vui lòng nhập ghi chú'); return; }
@@ -772,7 +896,11 @@ async function submitQuickAddCustomer(){
     note: mergedNoteStr,
     cs: existingLead.cs || userName,
     createdAt: existingLead.createdAt || new Date().toISOString(),
-    page: pageVal || existingLead.page || ''   // để trống thì giữ page đã lưu trước đó
+    page: pageVal || existingLead.page || '',   // để trống thì giữ page đã lưu trước đó
+    source: sourceVal || existingLead.source || '',
+    nhuCau: nhuCauVal || existingLead.nhuCau || '',
+    viTriDeo: viTriVal || existingLead.viTriDeo || '',
+    vatPham: vatPhamVal || existingLead.vatPham || ''
   };
   saveLS('ome_care_leads', careLeads);
 
@@ -780,7 +908,7 @@ async function submitQuickAddCustomer(){
   const _c = allCustomers.find(x => x.phone === phone);
   if (_c) _c._lastActionDate = Date.now();
   if (typeof applyFilters === 'function') applyFilters();
-  logAudit('order_manual', phone, '', 'Thêm KH/Đơn nhanh (nguồn Chăm sóc): ' + name + (note ? (' · ' + note) : ''));
+  logAudit('order_manual', phone, '', 'Thêm KH/Đơn nhanh (nguồn Chăm sóc): ' + name + (note ? (' · ' + note) : '') + (sourceVal ? (' · Nguồn: ' + sourceVal) : '') + (nhuCauVal ? (' · Nhu cầu: ' + nhuCauVal) : '') + (viTriVal ? (' · Vị trí đeo: ' + viTriVal) : '') + (vatPhamVal ? (' · Vật phẩm: ' + vatPhamVal) : ''));
   closeQuickAddModal();
   toast(isNewCustomer ? '✓ Đã thêm khách hàng mới (nguồn: Chăm sóc)' : '✓ Đã ghi chú thêm cho khách có sẵn');
   openDp(phone);
@@ -791,7 +919,8 @@ async function submitQuickAddCustomer(){
     queueCareSync(phone);
     try {
       await fetch(gsUrl, { method:'POST', redirect:'follow',
-        body: JSON.stringify({ action:'addCareLead', phone, name: careLeads[phone].name, note: careLeads[phone].note, cs: careLeads[phone].cs, page: careLeads[phone].page || '' }) });
+        body: JSON.stringify({ action:'addCareLead', phone, name: careLeads[phone].name, note: careLeads[phone].note, cs: careLeads[phone].cs, page: careLeads[phone].page || '',
+          source: careLeads[phone].source || '', nhuCau: careLeads[phone].nhuCau || '', viTriDeo: careLeads[phone].viTriDeo || '', vatPham: careLeads[phone].vatPham || '' }) });
     } catch(e) { console.warn('addCareLead sync error:', e.message); }
   }
 }
@@ -1011,7 +1140,7 @@ function closeDp(e) {
     _dpFullSync_();
   }
 }
-// Hồ sơ khách: mặc định ngăn 500px bên phải; nút ⛶ phóng to toàn màn hình, bấm lại (🗗) thu nhỏ. Mỗi lần mở lại là thu nhỏ (reset ở closeDp).
+// Hồ sơ khách: ⛶ phóng to / 🗗 thu nhỏ; đóng là về thu nhỏ.
 function _dpFullSync_() {
   var b = document.getElementById('dp-full-btn'), f = document.getElementById('dp-overlay').classList.contains('dp-full');
   if (b) { b.textContent = f ? '🗗' : '⛶'; b.title = b.ariaLabel = f ? 'Thu nhỏ' : 'Phóng to toàn màn hình'; }

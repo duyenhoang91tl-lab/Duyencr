@@ -26,7 +26,7 @@ function closeKtRecon_(){ var ov = document.getElementById('kt-modal'); if (ov){
 function _ktRender_(){
   var ov = document.getElementById('kt-modal'); if (!ov) return;
   var S = _ktState, kt = S.kt, res = S.res, e = _ktEsc_, h = '';
-  h += '<div class="modal" style="max-width:760px;width:96vw;max-height:88vh;overflow:auto;padding:18px 20px;background:var(--surface);border-radius:12px">';
+  h += '<div class="modal" style="max-width:760px;width:96vw;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:18px 20px;background:var(--surface);border-radius:12px">';
   h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:16px;flex:1">🧾 Đối soát CRM ↔ Kế toán cuối tháng</b><button class="btn btn-sm" onclick="closeKtRecon_()">✕</button></div>';
   h += '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Up file kế toán gửi (vd CHECK_DTHU_THÁNG 10) → CRM tự đối chiếu theo <b>mã bộ đếm</b> → tải Excel xem kế toán thiếu đơn / lệch giá trị / lệch sale (đơn KT có thêm mà CRM không có tự coi là đúng).</div>';
   h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><input type="file" id="kt-file" accept=".xlsx,.xls" onchange="_ktOnFile_(this)"' + (S.busy ? ' disabled' : '') + '>' + (S.fileName ? '<span style="font-size:12px;color:var(--muted)">' + e(S.fileName) + '</span>' : '') + '</div>';
