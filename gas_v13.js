@@ -22967,8 +22967,15 @@ function _tkAiSegment_(userMsg) {
   if (ctx && body) lines.push(ctx[1].trim());
   return { lines: lines.map(function (x) { return x.replace(/^(CS|Khách|\?)\s*:\s*/, ''); }), ask: ask };
 }
+// Cau chi co DUNG 1 loai hang (vd "nhan", "cac loai nhan", "vong tay") → tra ve loai do ('nhan'...), nguoc lai ''. Chi dung khi force (tab Ton kho web CRM). Duyen 12/12/2026: "nhan dung rieng van phai ra tat ca cac loai nhan"
+function _tkAiKindOnly_(line) {
+  var fill = { cac: 1, loai: 1, tat: 1, ca: 1, nhung: 1, mon: 1, kieu: 1 };
+  var ws = _tkAiWords_(line).map(function (w) { return _tkLinkNorm_(w); }).filter(function (w) { return w && !TKAI_SKIP_[w] && !fill[w]; });
+  var k = ws.join(' ');
+  return TKAI_KINDS_.indexOf(k) >= 0 ? k : '';
+}
 // items = [{code,name,...}]. Uu tien ma hang; khong co ma -> cham diem tu trong ten (co dau thi phai dung dau).
-function _tkAiMatch_(lines, items) {
+function _tkAiMatch_(lines, items, force) {   // force (TUY CHON, mac dinh false): tab Ton kho web — cau chi la 1 loai hang ("nhan") thi lay MOI mon cua loai do
   var picked = [], seen = {};
   var add = function (it) { if (!seen[it.code]) { seen[it.code] = 1; picked.push(it); } };
   var up = ' ' + lines.join(' \n ').toUpperCase().replace(/[ \t]+/g, ' ') + ' ';
@@ -22987,6 +22994,7 @@ function _tkAiMatch_(lines, items) {
   lines.forEach(function (line) {
     var q = _tkAiWords_(line).filter(function (w) { return !TKAI_SKIP_[_tkLinkNorm_(w)] || w === 'đá'; });
     if (!q.length) return;
+    if (force) { var kOnly = _tkAiKindOnly_(line); if (kOnly) { prep.forEach(function (p) { if ((' ' + p.name + ' ').indexOf(' ' + kOnly + ' ') >= 0) add(p.it); }); return; } }
     var plainLine = _tkLinkNorm_(line), qSize = plainLine.match(/size\s*(\d+)/), hits = [];
     prep.forEach(function (p) {
       if (qSize && p.size && p.size !== qSize[1]) return;
@@ -23039,7 +23047,7 @@ function _tkAiLookup_(userMsg, force) {   // force (tham so TUY CHON, mac dinh f
     it.total += r.ton; it.by.push({ kho: khos[r.khoId], ton: r.ton });
   });
   if (!items.length) return null;
-  var found = _tkAiMatch_(seg.lines, items);
+  var found = _tkAiMatch_(seg.lines, items, force);
   if (!found.length && !found.miss) { var viaPos = _tkAiPosMatch_(seg.lines, items); if (viaPos.length) found = viaPos; }   // ten trong bang ton khong khop -> noi qua TEN SP tren POS -> MA HANG -> ton
   if (!ask && !found.length && !force) return null;
   return { ask: ask, items: found, miss: found.miss || null };
@@ -23069,6 +23077,7 @@ function _tkAiBlock_(userMsg, staff) {
 function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pretty): chen **...** quanh SIZE va SO LUONG — chi web CRM (md=1) hien thi duoc; extension Pancake/Zalo hien chu thuong nen KHONG bat   // pretty (TUY CHON, mac dinh false): kieu DE DOC cho tab Ton kho cua web CRM — moi kho 1 khoi, moi size 1 dong, co tong (Duyen 11/12/2026). false = kieu gon cu (Zalo AI / test cu khong doi)
   var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
   var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
+  var kindOnly = !!(pretty && _tkAiKindOnly_(q));   // chi hoi 1 loai ("nhan") → moi MAU 1 nhom (neu khong tat ca nhan don thanh 1 dong dai)
   var groups = {}, order = [];
   items.forEach(function (it) {
     var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
@@ -23079,7 +23088,7 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
       var n = _tkLinkNorm_(t), nx = toks[ti + 1] ? _tkLinkNorm_(toks[ti + 1].replace(/[()\[\]]/g, '')) : '', pv = ti ? _tkLinkNorm_(toks[ti - 1].replace(/[()\[\]]/g, '')) : '';
       // chi bo cum "TRANG SỨC" (di lien nhau); "trắng" dung rieng (TA TRẮNG, ĐÁ TRẮNG) la ten da → PHAI giu (truoc day bi nuot thanh "3 ta")
       if ((n === 'trang' && nx === 'suc') || (n === 'suc' && pv === 'trang')) return;
-      if (qset[n] || kindW[n]) { base.push(t); if (TKAI_STRONG_[n]) stones.push(t.toLowerCase()); } else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+      if (qset[n] || kindW[n] || kindOnly) { base.push(t); if (TKAI_STRONG_[n]) stones.push(t.toLowerCase()); } else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
     });
     var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
     if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }

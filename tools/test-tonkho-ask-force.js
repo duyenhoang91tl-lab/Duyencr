@@ -7,7 +7,7 @@ const SRC = process.env.GAS_SRC ? fs.readFileSync(process.env.GAS_SRC, 'utf8') :
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
 const fnSrc = n => { const i = SRC.indexOf('function ' + n + '('); if (i < 0) throw new Error('thieu ham ' + n); let j = SRC.indexOf('\n}\n', i); return SRC.slice(i, j + 3); };
 const helpers = ['splitMulti_', '_stripVN_', '_posWordsOf_', '_posTokens_', '_posAllHit_'].map(fnSrc).join('\n');
-const code = helpers + '\n' + SRC.slice(SRC.indexOf('var TKAI_MAX_ ='), SRC.indexOf('function _tkAiAnswer_(q, force)')) + '\n' + fnSrc('_tkAiAnswer_') + '\n' + fnSrc('_tkAiStripIntent_') + '\n' + fnSrc('_tkAiLookup_') + '\n' + fnSrc('_tkLinkNorm_') + '\n' + fnSrc('_tonkhoCode_');
+const code = helpers + '\n' + SRC.slice(SRC.indexOf('var TKAI_MAX_ ='), SRC.indexOf('function _tkAiAnswer_(q, force')) + '\n' + fnSrc('_tkAiAnswer_') + '\n' + fnSrc('_tkAiStripIntent_') + '\n' + fnSrc('_tkAiLookup_') + '\n' + fnSrc('_tkLinkNorm_') + '\n' + fnSrc('_tonkhoCode_');
 let posRows = [], stock = [];
 const ctx = { Logger: { log() {} }, DON_CHITIET_SHEET: 'dữ liệu đơn', POS_PRICE_MAX_ROWS_: 8000,
   getDTSS_: () => ({ getSheetByName: () => ({ getLastRow: () => posRows.length + 1, getRange: (r, c, nr) => ({ getValues: () => posRows.slice(r - 2, r - 2 + nr) }) }) }),
@@ -73,6 +73,18 @@ ok(/Size 1: 167 tỳ hưu thiên lộc tour · 17 hoa tứ lộc tour · 5 trơn
 ok(!/cẩm thạch|saphia|moon|\b10 /.test(a.replace(/mẫu số 10/g, '')) && !/\b7 /.test(a.replace(/mẫu số 10/g, '')) && /tổng 243/.test(a), '5b) KHÔNG lẫn nhẫn khác đá (cẩm thạch/saphia/moon) hay charm tour: ' + a);
 ok(/Size 2: 54 tỳ hưu thiên lộc tour/.test(a), '5c) đá trong ngoặc "(TOUR)" vẫn được tính: ' + a);
 ok(!/tour/.test(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc cẩm thạch', true).replace(/Nhẫn tỳ hưu thiên lộc cẩm thạch/i, '')), '5d) hỏi không có đá tour thì không tự chèn chữ tour');
+
+// --- 6) "nhẫn" ĐỨNG RIÊNG (tab Tồn kho, force) → ra TẤT CẢ các loại nhẫn, không lẫn charm/vòng (Duyên 12/12/2026) ---
+stock = [['B1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', 4, 'K2'], ['B2', 'TRANG SỨC NHẪN HOA TỨ LỘC TOUR SIZE 2', 3, 'K2'], ['B3', 'TRANG SỨC NHẪN TRƠN CAO CẤP MẪU SỐ 10 MOON SIZE 1', 9, 'K1'],
+  ['B4', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 7, 'K2'], ['B5', 'VÒNG TAY HỒ LY RUBY', 5, 'K2']];
+posRows = [];
+a = run('_tkAiAnswer_', 'nhẫn', true, true);
+ok(/tỳ hưu thiên lộc cẩm thạch/i.test(a) && /hoa tứ lộc tour/i.test(a) && /trơn cao cấp mẫu số 10 moon/i.test(a), '6a) "nhẫn" riêng + force → ra đủ 3 loại nhẫn: ' + a);
+ok(!/charm|vòng|aqua|ruby/i.test(a), '6b) không lẫn charm / vòng tay: ' + a);
+ok(/tất cả các loại nhẫn|^📦/.test(a) && /Nhẫn tỳ hưu thiên lộc cẩm thạch/.test(a), '6c) mỗi mẫu nhẫn 1 nhóm riêng (không dồn 1 dòng): ' + a);
+ok(/trơn cao cấp mẫu số 10 moon/i.test(run('_tkAiAnswer_', 'các loại nhẫn', true)) && /Nhẫn/.test(run('_tkAiAnswer_', 'Nhẫn', true)), '6d) "các loại nhẫn", "Nhẫn" (không md) cũng ra');
+ok(run('_tkAiAnswer_', 'nhẫn') === '' , '6e) KHÔNG force + chỉ "nhẫn" → vẫn rỗng (Zalo/Pancake AI không đổi)');
+ok(!/charm|aqua/i.test(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc', true)) && /cẩm thạch/.test(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc', true)), '6f) câu cụ thể hơn "nhẫn" vẫn chạy đường cũ');
 
 // --- web: tab Ton kho phai GUI force=1 (neu khong GAS van doi chu \"con hang\" → \"Chua ro mat hang.\") ---
 const web = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');

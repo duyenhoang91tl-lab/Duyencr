@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude — TỒN KHO: "NHẪN" ĐỨNG RIÊNG RA TẤT CẢ CÁC LOẠI NHẪN) — XONG code, CHỜ deploy-gas xanh
+- DUYÊN YÊU CẦU: gõ riêng "nhẫn" ở tab Tồn kho thì vẫn phải ra mọi loại nhẫn.
+- NGUYÊN NHÂN GỐC: `_tkAiMatch_` chấm điểm theo từ; "nhẫn" là 1 từ mạnh nhưng không nằm trong TKAI_STRONG_ (strong=1, không đủ ngưỡng ≥2 / strong*2+weak≥3) → không món nào khớp → "chưa xác định được mặt hàng".
+- ĐÃ LÀM (gas_v13.js, split-gas khớp 100%): hàm mới `_tkAiKindOnly_(line)` (câu chỉ có đúng 1 loại: nhẫn / vòng tay / charm / hạt / dây chuyền / mặt cổ / vòng cổ, bỏ từ đệm "các loại"...). `_tkAiMatch_(lines, items, force)` — tham số TUỲ CHỌN `force`: nếu câu chỉ là 1 loại thì lấy MỌI món có từ đó trong tên. `_tkAiGrouped_` (kiểu pretty): câu chỉ 1 loại thì mỗi MẪU 1 nhóm riêng (không dồn thành 1 dòng). Chỉ chạy khi `force=1` (tab Tồn kho web); Zalo AI/Pancake AI (Mèo AI) không force nên KHÔNG đổi hành vi. Áp dụng cho cả các loại khác (vòng tay, charm...) vì cùng cơ chế.
+- TEST: `tools/test-tonkho-ask-force.js` ca 6a–6f (+2 mutation đỏ); test-tonkho*/test-pos-*/test-pk-ask-stock-menh xanh.
+- ➡️ VIỆC KẾ TIẾP: deploy-gas xanh → tab Tồn kho gõ "nhẫn": ra danh sách từng mẫu nhẫn (có thể dài). Nếu muốn giới hạn số mẫu/chỉ nhẫn còn hàng thì báo mình.
 ## 2026-12-12 (phiên Claude — TỒN KHO "NHẪN TOUR": ĐÁ TRONG NGOẶC BỊ BỎ SÓT + DÒNG KHÔNG GHI "TOUR") — XONG code, CHỜ deploy-gas xanh
 - DUYÊN BÁO (ảnh): hỏi "nhẫn tour" ra "nhẫn tỳ hưu thiên lộc" → cho rằng sai vì tỳ hưu thiên lộc chỉ đáp ứng "nhẫn", không đáp ứng "tour".
 - ĐÃ ĐỐI CHIẾU: các số ở "nhẫn tour" (Size 0: 14, Size 1: 167, Size 2: 54, Size 3: 37, Size 5: 11) TRÙNG ĐÚNG các dòng "… tour" của câu hỏi "tỳ hưu thiên lộc" trước đó → đó là hàng TOUR thật; hàm khớp (`_tkAiMatch_`) đòi đủ cả "nhẫn" lẫn "tour" (thử trên dữ liệu giả lập: nhẫn tỳ hưu cẩm thạch/saphia, charm tour đều bị loại). Nhưng nhãn dòng chỉ ghi "tỳ hưu thiên lộc" vì chữ "tour" đã đưa lên tiêu đề → nhìn như không có tour.
