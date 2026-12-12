@@ -1155,6 +1155,68 @@ function _posMatchOne_(list, q) {
   }
   return best ? { found: true, name: best.n, code: best.c, price: best.p, date: best.d } : { found: false };
 }
+// ── DANH MUC THAT cua Pancake POS (Open API) — GET action=posCatalog. Moi bien the 1 dong {n: ten SP, c: ma mau, m: thuoc tinh, p: gia ban le (DONG)}, dung nhu man "Tao don" cua POS.
+// Can Script Property POS_API_KEY (POS: Cau hinh -> Nang cao -> Ket noi ben thu 3 -> Webhook/API -> API KEY). POS_SHOP_ID chi can khi key thay NHIEU shop. CHUA dat key -> configured:false, web dung du lieu cu.
+// Khoa API KHONG duoc lo ra ngoai: loi cua UrlFetchApp co the kem URL nen moi thong bao deu qua _posApiClean_. Tai lieu: https://pos.pancake.vn/developers/api/en/product
+var POS_API_BASE_ = 'https://pos.pages.fm/api/v1';
+var POS_CATALOG_CACHE_ = 'pos_catalog_v1';
+var POS_CATALOG_PAGE_SIZE_ = 100;
+var POS_CATALOG_MAX_PAGES_ = 100;
+function _posApiClean_(s) { return String(s == null ? '' : s).replace(/api_key=[^&\s'"]+/g, 'api_key=***'); }
+function _posApiJson_(resp) {
+  var code = resp.getResponseCode();
+  if (code !== 200) throw new Error('POS API tra ma ' + code + (code === 401 || code === 403 ? ' (kiem tra lai POS_API_KEY)' : ''));
+  var d = JSON.parse(resp.getContentText());
+  if (d && d.success === false) throw new Error('POS API bao loi');
+  return d;
+}
+function _posShop_(key, wantId) {
+  var d = _posApiJson_(UrlFetchApp.fetch(POS_API_BASE_ + '/shops?api_key=' + encodeURIComponent(key), { muteHttpExceptions: true }));
+  var shops = (d && (d.shops || d.data)) || [];
+  var hit = wantId ? shops.filter(function (x) { return String(x.id) === String(wantId); })[0] : (shops.length === 1 ? shops[0] : null);
+  if (!hit) throw new Error((wantId ? 'Khong thay shop POS_SHOP_ID=' + wantId : 'Can dat Script Property POS_SHOP_ID') + '. Shop key nay thay: ' + shops.map(function (x) { return x.id + ' = ' + x.name; }).join('; '));
+  return hit;
+}
+function _posCatalogRows_(list, divisor, out) {
+  (list || []).forEach(function (v) {
+    if (!v || v.is_hidden || v.is_locked || v.is_removed) return;
+    var prod = v.product || {};
+    var n = String(prod.name || v.name || '').trim();
+    var p = Math.round(Number(v.retail_price) / divisor);
+    if (!n || !(p > 0)) return;
+    var m = (v.fields || []).map(function (f) { return String((f && f.value) || '').trim(); }).filter(function (x) { return x; }).join(' · ');
+    out.push({ n: n, c: String(v.display_id || prod.display_id || '').trim(), m: m, p: p });
+  });
+}
+function posCatalog_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var key = String(props.getProperty('POS_API_KEY') || '').trim();
+    if (!key) return { ok: true, configured: false, items: [] };
+    var cached = _cacheGetBig_(POS_CATALOG_CACHE_);
+    if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
+    var shop = _posShop_(key, String(props.getProperty('POS_SHOP_ID') || '').trim());
+    var divisor = String(shop.currency || '').toUpperCase() === 'VND100' ? 100 : 1;
+    var url = function (page) { return POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/products/variations?api_key=' + encodeURIComponent(key) + '&page_size=' + POS_CATALOG_PAGE_SIZE_ + '&page_number=' + page; };
+    var first = _posApiJson_(UrlFetchApp.fetch(url(1), { muteHttpExceptions: true })), items = [];
+    _posCatalogRows_(first.data, divisor, items);
+    var pages = Math.min(Number(first.total_pages) || 1, POS_CATALOG_MAX_PAGES_);
+    for (var from = 2; from <= pages; from += 5) {
+      var reqs = [];
+      for (var pg = from; pg < from + 5 && pg <= pages; pg++) reqs.push({ url: url(pg), muteHttpExceptions: true });
+      UrlFetchApp.fetchAll(reqs).forEach(function (r) { _posCatalogRows_(_posApiJson_(r).data, divisor, items); });
+    }
+    var out = { ok: true, configured: true, total: items.length, items: items };
+    _cachePutBig_(POS_CATALOG_CACHE_, JSON.stringify(out), 900);
+    return out;
+  } catch (err) { return { ok: false, configured: true, items: [], error: 'Khong doc duoc danh muc POS: ' + _posApiClean_(err && err.message || err) }; }
+}
+// CHAY TAY trong Apps Script Editor sau khi dat POS_API_KEY: xoa cache, doc lai danh muc va ghi so bien the + 5 dong dau vao log.
+function xemKetNoiPOS() {
+  CacheService.getScriptCache().remove(POS_CATALOG_CACHE_ + '_n');
+  var r = posCatalog_();
+  Logger.log(!r.configured ? 'CHUA dat Script Property POS_API_KEY' : !r.ok ? r.error : 'OK: ' + r.total + ' bien the. Vi du: ' + JSON.stringify(r.items.slice(0, 5)));
+}
 // GET action=posProductsFlat. Tra { ok, items:[{n: ten SP tren don POS, c: ma SP, p: don gia (DONG day du), d:'yyyy-MM-dd'}] } — moi (ten+ma) 1 dong = don CO NGAY MOI NHAT (readPosLastPrices_, bo don Huy/Hoan). Moi nhat truoc, toi da 3000.
 function posProductsFlat_() {
   try {
@@ -3477,6 +3539,7 @@ function doGetCore_(e) {
     if (action === 'comboList' || action === 'comboSearch') return jsonOut_(comboList_(e && e.parameter ? e.parameter.q : ''));   // combo co san (sheet COMBO)
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
     if (action === 'posDiag') return jsonOut_(posDiag_(e && e.parameter ? e.parameter.q : ''));   // chan doan SP nguon khong ra gia (xem posDiag_)
+    if (action === 'posCatalog') return jsonOut_(posCatalog_());   // danh muc THAT cua Pancake POS (Open API, can Script Property POS_API_KEY) cho Tao don
     if (action === 'posProductsFlat') return jsonOut_(posProductsFlat_());   // danh sach SP + gia don POS gan nhat (SP nguon khong co DANH_MUC) cho o chon san pham cua Tao don (js/99-d-crm-order.js)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
