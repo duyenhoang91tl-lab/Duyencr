@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – Raccourcis de texte</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Affiche une fenêtre avec vos textes, photos ou messages vocaux enregistrés lorsque vous saisissez l\'un de vos raccourcis, pour les insérer rapidement. Il lit le champ de saisie uniquement pour comparer vos raccourcis ; il ne le stocke ni ne l\'envoie nulle part.</string>
+    <string name="disc_title">Autorisation d\'accessibilité</string>
+    <string name="disc_agree">Accepter et continuer</string>
+    <string name="disc_decline">Non merci</string>
+    <string name="disc_declined">Les raccourcis ne fonctionneront pas tant que vous n\'aurez pas autorisé le service d\'accessibilité.</string>
+    <string name="menu_server">Connexion à un serveur (facultatif)</string>
+    <string name="menu_privacy">Politique de confidentialité</string>
+    <string name="srv_title">Connexion à un serveur (facultatif)</string>
+    <string name="srv_help">VietTat fonctionne entièrement hors ligne avec les raccourcis stockés sur votre téléphone. Si vous disposez de votre propre serveur de raccourcis, saisissez ses adresses ici (https uniquement). Laissez les deux champs vides pour rester hors ligne.</string>
+    <string name="srv_sync_label">Adresse de synchronisation (https://…)</string>
+    <string name="srv_web_label">Adresse de la page web pour l\'onglet Web (https://…)</string>
+    <string name="srv_name_label">Votre nom sur le serveur</string>
+    <string name="srv_save">Enregistrer</string>
+    <string name="srv_cancel">Annuler</string>
+    <string name="srv_invalid">Les adresses doivent commencer par https://</string>
+    <string name="srv_saved">Enregistré</string>
+    <string name="srv_offline">Mode hors ligne — les raccourcis stockés sur ce téléphone sont utilisés.</string>
+    <string name="disc_body">VietTat a besoin de votre autorisation pour utiliser le service d\'accessibilité d\'Android.\n\nObjectif : vous permettre de saisir un raccourci dans n\'importe quelle application de messagerie et d\'insérer aussitôt le texte, les photos ou les messages vocaux que vous avez enregistrés.\n\nCe que fait le service :\n• Il lit le texte du champ dans lequel vous écrivez, uniquement pour le comparer à vos raccourcis. Les champs de mot de passe sont ignorés.\n• Il détecte quelle application est à l\'écran et, lorsque vous choisissez d\'envoyer des photos, observe l\'écran pour trouver le bouton photo de l\'application de messagerie.\n• Il insère ou colle le contenu que vous avez choisi et, seulement après que vous avez appuyé sur Insérer ou Envoyer dans VietTat, appuie sur le bouton photo de l\'application de messagerie.\n\nCe qu\'il ne fait PAS :\n• Il n\'enregistre, ne journalise et ne transmet ni ce que vous saisissez ni le contenu de votre écran. (Quelques derniers caractères sont conservés en mémoire uniquement pour l\'auto-vérification à l\'écran et sont effacés à la fermeture de l\'application.)\n• Il ne partage aucune donnée avec nous ni avec des tiers.\n• Vos raccourcis restent sur votre téléphone, sauf si vous choisissez de connecter votre propre serveur dans les Paramètres.\n\nVous pouvez désactiver le service à tout moment dans Paramètres › Accessibilité.</string>
+</resources>

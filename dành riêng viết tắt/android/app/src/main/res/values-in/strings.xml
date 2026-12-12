@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – Pintasan Teks</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Menampilkan popup berisi teks, foto, atau rekaman suara tersimpan saat Anda mengetik singkatan Anda sendiri agar dapat disisipkan dengan cepat. Layanan hanya membaca kolom yang Anda ketik untuk mencocokkan singkatan; tidak menyimpan atau mengirimkannya ke mana pun.</string>
+    <string name="disc_title">Izin Aksesibilitas</string>
+    <string name="disc_agree">Setuju dan lanjutkan</string>
+    <string name="disc_decline">Tidak, terima kasih</string>
+    <string name="disc_declined">Singkatan tidak akan berfungsi sampai Anda mengizinkan layanan Aksesibilitas.</string>
+    <string name="menu_server">Koneksi server (opsional)</string>
+    <string name="menu_privacy">Kebijakan privasi</string>
+    <string name="srv_title">Koneksi server (opsional)</string>
+    <string name="srv_help">VietTat berfungsi sepenuhnya offline dengan singkatan yang tersimpan di ponsel Anda. Jika Anda memiliki server singkatan sendiri, masukkan alamatnya di sini (hanya https). Kosongkan keduanya untuk tetap offline.</string>
+    <string name="srv_sync_label">Alamat sinkronisasi (https://…)</string>
+    <string name="srv_web_label">Alamat halaman web untuk tab Web (https://…)</string>
+    <string name="srv_name_label">Nama Anda di server</string>
+    <string name="srv_save">Simpan</string>
+    <string name="srv_cancel">Batal</string>
+    <string name="srv_invalid">Alamat harus diawali dengan https://</string>
+    <string name="srv_saved">Tersimpan</string>
+    <string name="srv_offline">Mode offline — menggunakan singkatan yang tersimpan di ponsel ini.</string>
+    <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar dan — saat Anda memilih mengirim foto — melihat layar untuk menemukan tombol foto aplikasi chat.\n• Menyisipkan atau menempel konten yang Anda pilih, dan hanya setelah Anda mengetuk Sisipkan atau Kirim di VietTat, mengetuk tombol foto aplikasi chat.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
+</resources>

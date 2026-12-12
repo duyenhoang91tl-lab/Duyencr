@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – Textkürzel</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Zeigt ein Popup mit Ihren gespeicherten Texten, Fotos oder Sprachnachrichten, wenn Sie eines Ihrer eigenen Kürzel eingeben, damit Sie sie schnell einfügen können. Er liest das Eingabefeld nur, um Ihre Kürzel abzugleichen; nichts wird gespeichert oder irgendwohin gesendet.</string>
+    <string name="disc_title">Berechtigung für Bedienungshilfen</string>
+    <string name="disc_agree">Zustimmen und fortfahren</string>
+    <string name="disc_decline">Nein, danke</string>
+    <string name="disc_declined">Die Kürzel funktionieren erst, wenn Sie den Bedienungshilfen-Dienst erlauben.</string>
+    <string name="menu_server">Serververbindung (optional)</string>
+    <string name="menu_privacy">Datenschutzerklärung</string>
+    <string name="srv_title">Serververbindung (optional)</string>
+    <string name="srv_help">VietTat funktioniert vollständig offline mit den auf Ihrem Telefon gespeicherten Kürzeln. Wenn Sie einen eigenen Kürzel-Server betreiben, geben Sie hier dessen Adressen ein (nur https). Lassen Sie beide Felder leer, um offline zu bleiben.</string>
+    <string name="srv_sync_label">Synchronisierungsadresse (https://…)</string>
+    <string name="srv_web_label">Webseitenadresse für den Web-Tab (https://…)</string>
+    <string name="srv_name_label">Ihr Name auf dem Server</string>
+    <string name="srv_save">Speichern</string>
+    <string name="srv_cancel">Abbrechen</string>
+    <string name="srv_invalid">Adressen müssen mit https:// beginnen</string>
+    <string name="srv_saved">Gespeichert</string>
+    <string name="srv_offline">Offline-Modus – es werden die auf diesem Telefon gespeicherten Kürzel verwendet.</string>
+    <string name="disc_body">VietTat braucht Ihre Erlaubnis, den Bedienungshilfen-Dienst von Android zu verwenden.\n\nZweck: Sie können in jeder Chat-App ein Kürzel eintippen und sofort den gespeicherten Text, die Fotos oder Sprachnachrichten Ihrer Wahl einfügen.\n\nWas der Dienst tut:\n• Er liest den Text des Feldes, in das Sie tippen, nur um ihn mit Ihren Kürzeln abzugleichen. Passwortfelder werden ignoriert.\n• Er erkennt, welche App auf dem Bildschirm ist, und sucht – wenn Sie das Senden von Fotos wählen – auf dem Bildschirm die Foto-Schaltfläche der Chat-App.\n• Er fügt den von Ihnen gewählten Inhalt ein und tippt die Foto-Schaltfläche der Chat-App erst an, nachdem Sie in VietTat auf Einfügen oder Senden getippt haben.\n\nWas der Dienst NICHT tut:\n• Er speichert, protokolliert oder überträgt weder Ihre Eingaben noch den Bildschirminhalt. (Einige zuletzt eingegebene Zeichen werden nur im Arbeitsspeicher für die Selbstprüfung auf dem Bildschirm gehalten und beim Schließen der App verworfen.)\n• Er gibt keine Daten an uns oder Dritte weiter.\n• Ihre Kürzel bleiben auf Ihrem Telefon, es sei denn, Sie verbinden in den Einstellungen Ihren eigenen Server.\n\nSie können den Dienst jederzeit unter Einstellungen › Bedienungshilfen ausschalten.</string>
+</resources>
