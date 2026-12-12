@@ -9,7 +9,7 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 | Máy chủ | ghi cứng CRM Duyên (Apps Script + Worker) | **không có địa chỉ nào trong mã**; chạy **offline**, máy chủ là tuỳ chọn (menu ⋮ › Kết nối máy chủ, chỉ https) |
 | Tab CRM | luôn hiện | chỉ hiện khi tự nhập địa chỉ web (tên "Web") |
 | Lần đầu mở | màn trống/tải CRM | có **công bố Trợ năng** (Đồng ý/Không) + 3 mục viết tắt mẫu theo ngôn ngữ máy |
-| Ngôn ngữ | tiếng Việt | công bố/menu máy chủ/mô tả dịch vụ **EN mặc định + VI**; phần còn lại của màn chính vẫn tiếng Việt |
+| Ngôn ngữ | tiếng Việt | **8 ngôn ngữ** (EN mặc định, vi, es, pt-BR, fr, de, ja, id) cho toàn bộ giao diện; chính sách pháp lý 8 ngôn ngữ ở `store/legal/` |
 | Tên hiển thị | Duyên CRM | EN "VietTat – Text Shortcuts" / VI "Viết Tắt" |
 | Khóa ký | khóa debug công khai trong repo | **không có khóa trong repo**; release ký bằng khóa của bạn qua GitHub Secrets |
 | targetSdk / compileSdk | 34 | **36** (Play bắt buộc API 36 từ 31/8/2026) |
@@ -27,7 +27,9 @@ Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ 
 - **Khi điền Data safety trên Play:** văn bản gõ ở tab Gõ dịch được xử lý TRÊN MÁY (không gửi đi); mạng chỉ dùng để tải gói ngôn ngữ ML Kit từ Google. Cập nhật `store/PLAY-LISTING.md` + chính sách quyền riêng tư nếu muốn nêu rõ.
 
 ## Tài liệu đăng Play (thư mục `store/`)
-- `store/privacy-policy.html` — chính sách quyền riêng tư EN+VI (URL đã khai trong `strings.xml › privacy_url`).
+- `store/privacy-policy.html` + `store/legal/*.html` — chính sách quyền riêng tư, điều khoản, cam kết **8 ngôn ngữ**; điền thông tin nhà phát triển bằng `store/fill-legal.py`.
+- `store/LISTINGS.md` — tên/mô tả ngắn/mô tả dài cho listing từng ngôn ngữ.
+- Chuỗi giao diện: sửa bảng dịch trong `android/i18n/t_*.py` rồi chạy `python3 android/i18n/gen_strings.py` (KHÔNG sửa tay `strings.xml`).
 - `store/PLAY-LISTING.md` — mô tả cửa hàng EN/VI, khai báo Trợ năng + video cần quay, Data safety, checklist, **rủi ro bị từ chối**.
 
 ## Build
@@ -48,7 +50,7 @@ Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ 
 
 ## Việc còn mở (xem HANDOFF.md đầu file)
 - **Chưa build/chạy thử trên máy thật** (phiên làm việc không có Android SDK): chạy workflow, cài APK, thử Android 15/16.
-- Chuyển hết chuỗi UI tiếng Việt còn lại sang `strings.xml` (+ `values-vi`) nếu nhắm người dùng nước ngoài.
+- Nhờ người bản ngữ/luật sư rà bản dịch AI (UI + pháp lý); điền thông tin nhà phát triển bằng `fill-legal.py`; khai Trader status (DSA) nếu bán ở EU.
 - Cân nhắc **tắt tính năng tự bấm nút ảnh** của app chat ở bản Play đầu tiên (rủi ro bị từ chối cao nhất, xem `store/PLAY-LISTING.md` mục 6).
 - Chốt `applicationId`, tạo khóa upload + 4 Secrets, làm đồ hoạ (icon 512, ảnh bìa, ảnh chụp), quay video khai báo Trợ năng.
 - Bản web/PWA `viettat.html` KHÔNG được nhân bản vào đây (chỉ app Android).
