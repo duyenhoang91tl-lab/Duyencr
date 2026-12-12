@@ -1,3 +1,11 @@
+## 2026-12-12 (phiên Claude — APP VIẾT TẮT: BẢNG CHỌN NỔI THI THOẢNG CHỈ NỬA MÀN HÌNH, KHÔNG KÉO TỚI ẢNH) — push main
+- DUYÊN BÁO: gõ viết tắt (vd tuitien) bảng hiện ra nhưng đôi khi chỉ nửa màn hình, chọn ảnh thì không kéo xuống được các ảnh phía dưới.
+- NGUYÊN NHÂN GỐC: chiều cao cửa sổ nổi = (đỉnh ô chat − 56dp) kẹp 260dp..92% → phụ thuộc vị trí ô chat: bàn phím đang mở thì ô chat nằm giữa màn hình nên bảng chỉ ~50%, toạ độ ô chat đọc chưa kịp cập nhật thì rơi về mức tối thiểu 260dp; phần ảnh nằm dưới danh sách chữ nên bị cắt.
+- ✅ android-viettat: `PickerGeometry.compute` (file mới, thuần Kotlin): chiều cao luôn ~92% màn hình (chừa thanh trạng thái), không còn phụ thuộc ô chat; neo đáy trong phạm vi đó. ExpanderService.show dùng nó. 🧪 test/PickerGeometryTest.kt (chạy JVM, phá thử về công thức cũ → 4 ca đỏ).
+- ⚠ Chưa biên dịch/chạy trên máy thật (sandbox không có Android SDK) → chờ workflow Build Android xanh. Nếu vẫn không kéo được ảnh dù bảng đã cao: lỗi nằm ở cuộn của ScrollView trong cửa sổ không focus → báo lại kèm ảnh chụp.
+- Bản CH Play (`dành riêng viết tắt`) CỐ Ý còn bảng gọn 50% — chưa đổi; Duyên cần thì áp tương tự.
+- ⏭ VIỆC KẾ TIẾP: Duyên cài APK mới, gõ tuitien khi bàn phím đang mở → bảng phải cao gần full, kéo xuống tới ảnh.
+
 ## 2026-12-12 (phiên Claude — APP VIẾT TẮT: GOM CHUNG MỘT KHO THƯ MỤC CRM + ĐIỆN THOẠI) — push main
 - DUYÊN: khi chỉnh mẫu viết tắt thì cho đưa vào thư mục có sẵn hoặc đổi tên thư mục có sẵn để gom vào nhau; KHÔNG tách thư mục CRM với thư mục điện thoại — muốn tất cả vào chung một kho.
 - NGUYÊN NHÂN GỐC: `Store.replaceCrm` xoá-rồi-nạp lại TOÀN BỘ thư mục + mục `crm_*` mỗi lần ☁ CRM nên mọi thay đổi trên chúng bị mất; UI chặn luôn từ đầu (mục CRM không chọn được thư mục, hộp "Lưu vào thư mục" lọc bỏ thư mục CRM, không có đổi tên thư mục).

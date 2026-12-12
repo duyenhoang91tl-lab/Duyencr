@@ -188,7 +188,10 @@ class ExpanderService : AccessibilityService() {
         val sh = resources.displayMetrics.heightPixels
         val r = Rect().also { n.getBoundsInScreen(it) }
         // Bảng chọn CAO gần FULL màn hình (Duyên 10/12/2026: lọc theo chủ đề/CS có nhiều mẫu, 50% quá chật): nằm TRÊN ô gõ, chừa dp(56) cho thanh trạng thái, tối đa 92% màn hình, tối thiểu 260dp
-        val heightPx = (r.top - dp(56)).coerceIn(dp(260), (sh * 0.92f).toInt())
+        // Chiều cao KHÔNG phụ thuộc vị trí ô chat nữa (xem PickerGeometry: lỗi "nửa màn hình, không kéo tới ảnh phía dưới", 12/12/2026).
+        val sbId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val geo = PickerGeometry.compute(sh, if (sbId > 0) resources.getDimensionPixelSize(sbId) else dp(24), r.top, d)
+        val heightPx = geo.height
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -196,7 +199,7 @@ class ExpanderService : AccessibilityService() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
+            y = geo.bottomMargin
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING   // bàn phím đang mở sẵn cho ô chat: không co/đẩy cửa sổ khi chuyển sang gõ ô tìm
         }
         val origY = lp.y
