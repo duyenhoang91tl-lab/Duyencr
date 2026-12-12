@@ -2,7 +2,9 @@
 // Bản Pancake của dock Trợ lý AI trên CRM (js/38-pro-dock.js): nút mèo nổi (kéo đi chỗ khác được, nhớ vị trí) → mở khung có THANH CHẾ ĐỘ + nhật ký + ô nhập.
 // Mỗi chế độ = 1 mục trong MODES ({ id, label, ph, hint, sug, run(q) → { text|html, copy, chips, provider, note } }) → thêm chế độ = thêm 1 mục, không đụng khung.
 // CHẾ ĐỘ HIỆN CÓ: 🔮 Tính mệnh (tại chỗ, dùng window.PkMenh của ai-menh-tinh.js = bản sao js/79: âm lịch + nạp âm; màu theo BẢNG MÀU CỦA TEAM như hộp mệnh CRM js/04)
-//   · 💰 Giá sản phẩm (gửi ASK_PRICE có sẵn của background → GAS priceQa, giá lấy từ bảng giá DANH_MUC) · 📦 Tồn kho (ASK_STOCK → GAS tonKhoAsk, như tab Tồn kho CRM).
+//   · 💰 Giá sản phẩm (gửi ASK_PRICE có sẵn của background → GAS priceQa, giá lấy từ bảng giá DANH_MUC) · 📦 Tồn kho (ASK_STOCK → GAS tonKhoAsk, như tab Tồn kho CRM)
+//   · 👤 Khách đang mở (LOOKUP_CUSTOMER: hồ sơ + đơn + mệnh theo ngày sinh; SĐT lấy từ ô SĐT của panel hoặc gõ thẳng) · ⏰ Nhắc hẹn hôm nay (GET_REMINDERS).
+//   LƯU Ý: "🧊 Khách cần chăm" của CRM (điểm khách nóng/nguội trên TOÀN BỘ danh sách khách, js/77) cần dữ liệu CRM đầy đủ nên CHƯA có ở Pancake — ⏰ là thứ gần nhất extension có.
 // Mã hàng toàn số ở 📦 (noMenh) không bị nhầm thành năm sinh.
 // KHÔNG tự gửi tin cho khách, KHÔNG ghi gì lên server: chỉ tra cứu + nút "Copy" để CS tự dán. Ô "Hỏi AI" cũ trong panel (#pk-ask-row) giữ nguyên.
 (function () {
@@ -100,8 +102,56 @@
     return { text: t || 'Chưa rõ mặt hàng.', copy: t || '', provider: 'Tồn kho tra từ sheet kho' };
   }
 
-  // ═══════════ DANH SÁCH CHẾ ĐỘ (bước D thêm: 👤 Khách đang mở, 🧊 Khách cần chăm) ═══════════
+  // ═══════════ CHẾ ĐỘ 👤 KHÁCH ĐANG MỞ ═══════════
+  const phoneIn_ = (q) => { const m = String(q || '').replace(/[\s.\-]/g, '').match(/(?:\+?84|0)\d{8,10}/); return m ? m[0].replace(/^\+?84/, '0') : ''; };
+  const money_ = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.-]/g, '')); return String(v == null ? '' : v).trim() === '' ? '' : (isFinite(n) ? n.toLocaleString('vi-VN') + 'đ' : String(v)); };
+  async function runCustomer_(q) {
+    let phone = phoneIn_(q);
+    if (!phone) { const el = document.querySelector('#pk-ai-phone-input'); phone = phoneIn_(el && el.value); }
+    if (!phone) return { text: 'Chưa có khách đang mở. Mở chat khách (hoặc nhập SĐT ở ô SĐT của panel) rồi hỏi lại, hoặc gõ thẳng SĐT vào đây.' };
+    const resp = await send({ type: 'LOOKUP_CUSTOMER', payload: { phone: phone } });
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp.ok) return { text: '⚠ Không tra được: ' + (resp.error || 'Lỗi không rõ') };
+    const d = resp.data || {}, c = d.care || null, od = Array.isArray(d.orders) ? d.orders : [];
+    if (!c && !od.length) return { text: 'Chưa có khách ' + phone + ' trong CRM (chưa có dòng chăm sóc, chưa có đơn).' };
+    const name = (c && c.name) || (od[0] && od[0].name) || '', L = [];
+    L.push('👤 ' + (name ? name + ' · ' : '') + phone);
+    if (c) {
+      const st = [c.status, c.khStatus].filter(Boolean).join(' · '); if (st) L.push('Trạng thái: ' + st);
+      if (c.cs) L.push('CS phụ trách: ' + c.cs);
+      if (c.schedHen || c.schedHenNote) L.push('Lịch hẹn: ' + [c.schedHen, c.schedHenNote].filter(Boolean).join(' — '));
+      if (c.note) L.push('Ghi chú: ' + String(c.note).slice(0, 300));
+      const P = window.PkMenh, bp = P && c.birthday ? P.parse(c.birthday) : null, br = bp ? P.tinh(bp.year, bp.hasDate ? bp.month : 0, bp.hasDate ? bp.day : 0) : null;
+      if (br && br.ok) L.push('Mệnh: ' + br.hanh + ' – ' + br.napAm + ' (' + br.canChi + ') — màu hợp: ' + MAU[br.hanh].hop.join(', ') + ' · sinh: ' + MAU[br.hanh].sinh.join(', ') + ' · tránh: ' + MAU[br.hanh].khac.join(', '));
+    }
+    if (od.length) {
+      const tot = od.reduce((a, o) => a + (Number(String(o.revenue == null ? '' : o.revenue).replace(/[^\d.-]/g, '')) || 0), 0);
+      L.push('Đơn hàng: ' + od.length + ' đơn' + (tot ? ' · tổng ' + money_(tot) : ''));
+      od.slice(0, 3).forEach((o) => L.push(' • ' + [o.date || o.orderDate, o.product || o.productDetail, money_(o.revenue), o.status].filter(Boolean).join(' · ')));
+    } else L.push('Chưa có đơn hàng.');
+    const text = L.join('\n');
+    return { text: text, copy: text, provider: 'Dữ liệu CRM (tra cứu trực tiếp, không dùng AI)' };
+  }
+
+  // ═══════════ CHẾ ĐỘ ⏰ NHẮC HẸN HÔM NAY ═══════════
+  async function runReminders_() {
+    const sel = document.querySelector('#pk-cs-sel'), cs = (sel && sel.value) || '';
+    const resp = await send({ type: 'GET_REMINDERS', payload: { cs: cs } });
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp.ok) return { text: '⚠ Không lấy được nhắc hẹn: ' + (resp.error || 'Lỗi không rõ') };
+    const list = (resp.data && resp.data.reminders) || [];
+    if (!list.length) return { text: 'Không có nhắc hẹn hôm nay 🎉' };
+    const shown = list.slice(0, 12);
+    return { text: '⏰ ' + list.length + ' khách cần nhắc hẹn hôm nay' + (list.length > shown.length ? ' (hiện ' + shown.length + ' đầu)' : '') + (cs ? ' — CS ' + cs : '') + '. Bấm số để mở hồ sơ:',
+      chips: shown.map((r) => ({ label: String(r.phone) + (r.schedHenNote ? ' · ' + String(r.schedHenNote).slice(0, 24) : ''), q: String(r.phone), mode: 'customer' })), provider: 'Cột Hẹn trong CareData (GAS reminders)' };
+  }
+
+  // ═══════════ DANH SÁCH CHẾ ĐỘ (thêm chế độ = thêm 1 mục) ═══════════
   const MODES = [
+    { id: 'customer', label: '👤 Khách đang mở', ph: 'Để trống = khách đang mở, hoặc gõ SĐT…', run: runCustomer_, noMenh: true, emptyOk: true, sug: [],
+      hint: 'Xem nhanh hồ sơ KHÁCH ĐANG MỞ: trạng thái, lịch hẹn, ghi chú, mệnh (nếu có ngày sinh) và đơn hàng gần đây. Bấm Gửi để tra khách đang mở, hoặc gõ SĐT khác.' },
+    { id: 'rem', label: '⏰ Nhắc hẹn hôm nay', ph: 'Bấm Gửi để xem danh sách…', run: runReminders_, noMenh: true, emptyOk: true, sug: ['Xem nhắc hẹn hôm nay'],
+      hint: 'Danh sách khách có lịch hẹn HÔM NAY / quá hạn của CS đang chọn trong panel. Bấm vào số điện thoại để mở hồ sơ.' },
     { id: 'price', label: '💰 Giá sản phẩm', ph: 'Hỏi giá sản phẩm… (vd: nhẫn bạc trơn size 12)', run: runPrice_, sug: ['nhẫn bạc trơn size 12', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để hỏi GIÁ. Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
     { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
@@ -152,12 +202,12 @@
     renderModes_(); renderSug_(); dock.querySelector('input').placeholder = mode().ph || ''; renderLog_();
   }
 
-  async function ask(question) {
-    const q = String(question == null ? '' : question).trim(); if (!q || S.busy) return;
+  async function ask(question, modeId) {
+    let m = (modeId && MODES.filter((x) => x.id === modeId)[0]) || mode();
+    const q = String(question == null ? '' : question).trim(); if ((!q && !m.emptyOk) || S.busy) return;
     const seq = ++S.seq;
-    let m = mode();
     if (m.id !== 'menh' && !m.noMenh && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
-    S.log.push({ role: 'user', text: q }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
+    S.log.push({ role: 'user', text: q || m.label }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
     let out;
     try { out = await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }
     if (seq !== S.seq) return;   // đã đổi chế độ / hỏi câu khác trong lúc chờ
@@ -212,7 +262,7 @@
       if (t.hasAttribute('data-mode')) return setMode(t.getAttribute('data-mode'));
       if (t.hasAttribute('data-sug')) return ask(t.getAttribute('data-sug'));
       if (t.hasAttribute('data-send')) { const i = dock.querySelector('input'); const v = i.value; i.value = ''; return ask(v); }
-      if (t.hasAttribute('data-chip')) { const [mi, ci] = t.getAttribute('data-chip').split(':').map(Number); const c = S.log[mi] && S.log[mi].chips && S.log[mi].chips[ci]; return c && ask(c.q); }
+      if (t.hasAttribute('data-chip')) { const [mi, ci] = t.getAttribute('data-chip').split(':').map(Number); const c = S.log[mi] && S.log[mi].chips && S.log[mi].chips[ci]; return c && ask(c.q, c.mode); }
       if (t.hasAttribute('data-copy')) { const mi = +t.getAttribute('data-copy'); return copyText_(S.log[mi].copy, mi); }
     });
     const inp = dock.querySelector('input');
