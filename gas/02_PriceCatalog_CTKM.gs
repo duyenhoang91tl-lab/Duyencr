@@ -806,7 +806,7 @@ function comboList_(q) {
 // ── GIA NIEM YET THEO POS cho form tao combo (Duyen 2026-11-18): chon SP tu bang gia, gia niem yet = DON GIA (cot T "Đơn giá") cua don POS GAN NHAT co SP do. ──
 // KHAC _donListPriceTotal_ (chi tra TONG): o day can don gia TUNG san pham de gan vao tung dong combo. Khong doan: so gia phai khop so luong (hoac 1 gia + 1 so luong), sai thi bo dong.
 var POS_PRICE_HEAD_ROWS_ = 3000;   // quet them N dong DAU sheet (khoi don 09/12 -> 13/11 nam o hang 2..~2200)
-var POS_PRICE_MAX_ROWS_ = 8000;   // chi quet N dong CUOI sheet "dữ liệu đơn" (don gan nhat nam duoi cung) cho nhanh
+var POS_PRICE_MAX_ROWS_ = 60000;   // quet TOAN BO sheet "dữ liệu đơn" (cot I ten SP du chat lieu/size + cot S don gia) — truoc chi 8000 dong cuoi + 3000 dong dau nen mau it ban bi thieu o Tao don
 // Google Sheets tu doi so luong dang "1 ,1 ,1" thanh NGAY (2001-01-01) -> getValues tra Date. Doi nguoc ve chuoi "m,d,yy" (chi can DUNG SO PHAN TU = 3 de khop so gia; gia tri tung SL khong dung cho tim gia).
 function _posQtyText_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) { var d = new Date(v.getTime() + 12 * 3600e3); return (d.getUTCMonth() + 1) + ',' + d.getUTCDate() + ',' + (d.getUTCFullYear() - 2000); }
@@ -864,7 +864,7 @@ function _posLastPricesFromRows_(vals, opt) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_(fallbackL) {
-  var ck = fallbackL ? 'pos_last_price_v5fb' : 'pos_last_price_v5';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
+  var ck = fallbackL ? 'pos_last_price_v6fb' : 'pos_last_price_v6';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);

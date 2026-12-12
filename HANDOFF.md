@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude — TẠO ĐƠN: LẤY SP + GIÁ TỪ CỘT I + CỘT S "dữ liệu đơn") — BƯỚC 1 (GAS)
+- DUYÊN: dùng cột S (đơn giá) + cột I (tên SP kèm đủ chất liệu, size) của sheet "dữ liệu đơn" cho Tạo đơn (thay hướng API key).
+- NGUYÊN NHÂN GỐC: GAS chỉ quét 3000 dòng đầu + 8000 dòng cuối (sheet ~35.000 dòng) nên thiếu mẫu; web xếp SP từ đơn SAU bảng giá, chỉ khi còn chỗ (12 dòng) và bỏ SP trùng tên.
+- ✅ `gas_v13.js` (+ gas/*.gs): quét TOÀN BỘ sheet (`POS_PRICE_MAX_ROWS_=60000`), cache đổi `pos_last_price_v6`.
+- ⏭ BƯỚC KẾ TIẾP: bước 2 `js/99-d-crm-order.js`, bước 3 index.html, bước 4 test.
+
 ## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — XONG code, push main — CHỜ Duyên đặt POS_API_KEY
 - DUYÊN: Tạo đơn khớp chất liệu + giá như màn Tạo đơn của Pancake POS.
 - NGUYÊN NHÂN GỐC: CRM không có danh mục POS; chỉ có bảng giá DANH_MUC và giá suy từ đơn đã bán.
