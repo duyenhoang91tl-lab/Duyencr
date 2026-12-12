@@ -13,5 +13,5 @@ const box = y => vm.runInContext('menhBoxHtml("' + y + '")', ctx);
 ok(/Mệnh Thổ/.test(box(1990)) && /Mệnh Kim/.test(box(1985)) && /Mệnh Hỏa/.test(box(1995)), 'mệnh đúng (1990 Thổ, 1985 Kim, 1995 Hỏa)');
 ok(/Tương sinh/.test(box(1990)) && /Đỏ/.test(box(1990)) && /Vàng/.test(box(1990)), 'có màu tương sinh/hợp');
 ok(/không hợp lệ/.test(box(1850)) === false || !vm.runInContext('menhYearValid("1850")', ctx), 'năm quá cũ bị từ chối');
-ok(/proMenhYear_\(question\)/.test(src38) && /html:menhBoxHtml\(menhY\)/.test(src38), 'proAiSend_ gọi tra mệnh trước các nhánh khác');
+ok(/proMenhYear_\(question\)/.test(src38) && /html:menhBoxHtml\(menhY, menhIso\)/.test(src38), 'proAiSend_ gọi tra mệnh trước các nhánh khác');
 process.exit(bad ? 1 : 0);
