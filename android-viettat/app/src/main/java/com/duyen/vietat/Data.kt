@@ -59,6 +59,10 @@ object Store {
         if (local) o.optJSONArray("tombstones")?.let { a ->
             for (i in 0 until a.length()) a.getJSONObject(i).let { tomb[it.getString("id")] = it.getString("kind") to it.getLong("ts") }
         }
+        if (local) {
+            o.optJSONObject("folderRenames")?.let { r -> r.keys().forEach { k -> folderRenames[k] = r.getString(k) } }
+            o.optJSONObject("crmMoves")?.let { r -> r.keys().forEach { k -> crmMoves[k] = r.getString(k) } }
+        }
         if (local) o.optJSONArray("overrides")?.let { a ->
             for (i in 0 until a.length()) {
                 val j = a.getJSONObject(i)
@@ -86,6 +90,8 @@ object Store {
                     .put("keyword", it.keyword).put("options", JSONArray(it.options)).put("updatedAt", it.updatedAt))
             }
         })
+        o.put("folderRenames", JSONObject().also { r -> folderRenames.forEach { (k, v) -> r.put(k, v) } })
+        o.put("crmMoves", JSONObject().also { r -> crmMoves.forEach { (k, v) -> r.put(k, v) } })
         return o.toString(2)
     }
 
@@ -116,7 +122,61 @@ object Store {
 
     /** Bỏ bản cá nhân hoá. Nội dung chung gốc quay lại ở lần ☁ CRM kế tiếp (gọi pull ngay sau khi gọi hàm này). */
     @Synchronized
-    fun restoreCrm(id: String) { overrides.remove(id); save() }
+    fun restoreCrm(id: String) { overrides.remove(id); crmMoves.remove(id); save() }
+
+    /**
+     * GOM CHUNG MỘT KHO (Duyên 12/12/2026): trước đây thư mục CRM ("CRM · …") bị tách riêng khỏi thư mục tự tạo trên điện thoại — mục CRM không đổi được thư mục,
+     * mục tự tạo không lưu được vào thư mục CRM, thư mục CRM không đổi tên được. NGUYÊN NHÂN GỐC: replaceCrm xoá-rồi-nạp lại TOÀN BỘ thư mục + mục crm_* mỗi lần ☁ CRM
+     * nên mọi thay đổi trên chúng mất, và UI chặn luôn từ đầu. Nay lưu riêng 2 bản đồ CHỈ TRÊN MÁY NÀY và ÁP LẠI mỗi lần ☁ CRM (như overrides):
+     *  - folderRenames: id thư mục CRM → tên hiển thị mới (đặt trùng tên thư mục khác = gom chung, vì cây dựng từ tên);
+     *  - crmMoves: id mục CRM → id thư mục người dùng chọn (thư mục tự tạo hoặc thư mục CRM khác).
+     */
+    val folderRenames = mutableMapOf<String, String>()
+    val crmMoves = mutableMapOf<String, String>()
+
+    @Synchronized
+    fun moveCrm(id: String, folderId: String) {
+        crmMoves[id] = folderId
+        val i = snippets.indexOfFirst { it.id == id }
+        if (i >= 0 && folders.any { it.id == folderId }) snippets[i] = snippets[i].copy(folderId = folderId)
+        save()
+    }
+
+    /** Tên thư mục `name` sau khi đổi tiền tố đường dẫn `oldKey` (vd "CRM") thành `newKey` (rỗng = bỏ cấp đó). Không khớp tiền tố → giữ nguyên. */
+    fun renamedPath(name: String, oldKey: String, newKey: String): String {
+        val sg = pathSegs(name); val old = pathSegs(oldKey)
+        if (sg.size < old.size || sg.take(old.size) != old) return name
+        val nw = if (newKey.isBlank()) emptyList() else pathSegs(newKey)
+        return (nw + sg.drop(old.size)).joinToString(" › ").ifEmpty { "Chung" }
+    }
+
+    /** Bản sao FolderTree.segs (FolderTree.kt phụ thuộc Compose nên Data.kt — chạy được trên JVM để test — không gọi trực tiếp). Phải GIỮ GIỐNG FolderTree.segs. */
+    private fun pathSegs(name: String): List<String> {
+        val parts = name.split(" › ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return listOf(name.ifBlank { "(không tên)" })
+        val head = parts[0].split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+        return (head + parts.drop(1)).ifEmpty { listOf(name.ifBlank { "(không tên)" }) }
+    }
+
+    /**
+     * Đổi tên một nút của cây thư mục (cả các thư mục con cháu): tự tạo → đổi tên thật (đồng bộ lên server); thư mục CRM → chỉ nhớ tên mới trên máy này (folderRenames).
+     * Trả về số thư mục đã đổi. newKey trùng tên thư mục khác = gom chung; newKey rỗng = đưa các thư mục con ra cấp ngoài.
+     */
+    @Synchronized
+    fun renameTree(oldKey: String, newKey: String, ids: List<String>): Int {
+        var n = 0
+        val now = System.currentTimeMillis()
+        for (id in ids.toSet()) {
+            val i = folders.indexOfFirst { it.id == id }; if (i < 0) continue
+            val nn = renamedPath(folders[i].name, oldKey, newKey)
+            if (nn == folders[i].name) continue
+            if (isCrm(id)) { folderRenames[id] = nn; folders[i] = folders[i].copy(name = nn) }
+            else folders[i] = folders[i].copy(name = nn, updatedAt = now)
+            n++
+        }
+        if (n > 0) save()
+        return n
+    }
 
     fun deleteSnippet(id: String) {
         snippets.removeAll { it.id == id }; tomb[id] = "snippet" to System.currentTimeMillis(); save()
@@ -146,7 +206,7 @@ object Store {
             val label = nhom.split('/').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" › ")
             val fid = if (mine) (if (nhom.isEmpty()) "crm_me" else "crm_me_" + nhom) else "crm_team_" + nhom
             val fname = if (mine) "CRM · Của tôi" + (if (label.isEmpty()) "" else " · " + label) else "CRM · " + label.ifEmpty { "Chung" }
-            if (fresh.none { it.id == fid }) fresh += Folder(fid, fname, 1)
+            if (fresh.none { it.id == fid }) fresh += Folder(fid, folderRenames[fid] ?: fname, 1)
             // Ảnh của mục CRM (2026-10-25): CRM lưu tham chiếu file Drive [{id,name}] → Sync.Crm.pull đã tải về thành file crm_<id>.<đuôi>; ở đây nối vào cuối danh sách
             // lựa chọn dưới dạng [[img:tên_file]] như ảnh tự tạo trên máy (ảnh chưa tải được thì bỏ qua, lần cập nhật sau thử lại).
             val imgs = j.optJSONArray("images")?.let { ia -> (0 until ia.length()).mapNotNull { k -> imgFiles[ia.optJSONObject(k)?.optString("id").orEmpty()]?.let { f -> "[[img:$f]]" } } } ?: emptyList()
@@ -161,6 +221,16 @@ object Store {
             n++
         }
         folders.addAll(fresh.sortedBy { it.name })
+        // Mục CRM người dùng đã chuyển sang thư mục khác (crmMoves): áp lại; thư mục đích không còn (đã xoá / CRM bỏ nhóm) → về thư mục gốc của CRM.
+        for (i in snippets.indices) {
+            val x = snippets[i]; val mv = crmMoves[x.id] ?: continue
+            if (isCrm(x.id) && mv != x.folderId && folders.any { it.id == mv }) snippets[i] = x.copy(folderId = mv)
+        }
+        // Mục tự tạo đang nằm trong thư mục CRM mà CRM đã bỏ nhóm đó: không để mất tăm (thư mục không còn → không hiện) → về "Chung". CHỈ khi CRM trả về ≥ 1 mục (như bên dưới).
+        if (a.length() > 0) for (i in snippets.indices) {
+            val x = snippets[i]
+            if (!isCrm(x.id) && isCrm(x.folderId) && folders.none { it.id == x.folderId }) snippets[i] = x.copy(folderId = "default")
+        }
         // Mục gốc đã bị XOÁ trên CRM mà người dùng từng cá nhân hoá: giữ bản của họ thành mục riêng (thư mục "Chung") thay vì để mất. CHỈ khi CRM trả về
         // ít nhất 1 mục — danh sách rỗng thường là lỗi máy chủ tạm thời (đã từng xảy ra), lúc đó giữ nguyên để lần sau áp lại.
         orphaned = 0
