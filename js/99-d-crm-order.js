@@ -20,7 +20,7 @@ function _coBlank(){
 var _co = _coBlank();
 var _coLoy = { phone:'', loading:false, data:null, err:'', seq:0 };   // điểm tích luỹ của khách đang nhập SĐT (loyaltyGet)
 var _coCat = { items:[], pos:[], loaded:false, loading:false, err:'' };   // pos = SP nguồn/POS (không có ở DANH_MUC): giá ĐỒNG từ đơn POS gần nhất
-var _coPick = { q:'', list:[] };
+var _coPick = { q:'', list:[], usePos:false };   // usePos: ô "Giá POS" cạnh ô tìm — mặc định TẮT (chỉ bảng giá)
 function _coNum(v){ var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
 function _coVnd(n){ n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
 // Ô nhập TIỀN hiện dấu chấm ngăn hàng nghìn khi gõ (100000 → 100.000). Ô là type=text inputmode=numeric; dữ liệu giữ NGUYÊN là số thuần
@@ -185,10 +185,19 @@ function _coSearch(q){
     for (var k = 0; k < toks.length; k++) if (x._w.indexOf(toks[k]) < 0){ ok = false; break; }
     if (ok) out.push(x);
   }
-  // SP theo đơn POS đứng TRƯỚC. Dòng bảng giá trùng tên mà không có chất liệu/size/giá đá thì bỏ (giá lấy theo đơn POS).
-  var pos = _coSearchPos(toks), seen = {};
-  pos.forEach(function(y){ seen[_coWords(y.t).trim()] = 1; });
-  return pos.concat(out.filter(function(x){ return [x.c, x.s, x.mau].some(function(v){ return v && String(v).trim(); }) || Number(x.sp) > 0 || Number(x.r) > 0 || ![x.t, x.m].some(function(n){ return seen[_coWords(n).trim()]; }); }));
+  // Duyên 2026-12-12: BẢNG GIÁ ưu tiên. Giá POS mặc định ẨN; chỉ khi tích ô "Giá POS" mới thêm SP/giá từ đơn POS, và CHỈ đơn trong _CO_POS_DAYS ngày gần nhất.
+  // SP POS trùng tên với dòng bảng giá đã ra thì bỏ (bảng giá thắng) — POS chỉ bổ sung SP bảng giá không có.
+  if (!_coPick.usePos) return out;
+  var seen = {};
+  out.forEach(function(x){ [x.t, x.m].forEach(function(n){ var k = _coWords(n || '').trim(); if (k) seen[k] = 1; }); });
+  var cut = _coPosCutoff(), pos = _coSearchPos(toks).filter(function(y){ return (y.live || !y.date || y.date >= cut) && !seen[_coWords(y.t).trim()]; });
+  return out.concat(pos);
+}
+var _CO_POS_DAYS = 10;
+function _coPosCutoff(){   // 'YYYY-MM-DD' của (hôm nay − 10 ngày), giờ máy
+  var d = new Date(); d.setDate(d.getDate() - _CO_POS_DAYS);
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 // Giá đá SAPHIA/RUBY (cột H/I bảng giá; GAS trả sp/r, 0 = không có). SP không có 2 cột này chỉ hiện giá mặc định, không ghi nhãn.
 var _CO_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
@@ -213,6 +222,7 @@ function _coPickRender(){
     }).join(''));
 }
 function _coPickQ(v){ _coPick.q = v; _coPickRender(); }
+function _coPickUsePos(on){ _coPick.usePos = !!on; _coPickRender(); }
 function _coAddItem(it){
   _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
   _coRender();
@@ -832,7 +842,8 @@ function _coRender(keepFocus){
     '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="flex:2;min-width:300px">' +
     sec('👤 Khách hàng') + '<div style="' + grid + '">' + _coField('Số điện thoại *', 'phone', { type:'tel', ph:'09…', onchange:'_coFillCustomer();_coLoyLoad()' }) + _coField('Tên khách', 'custName') + _coField('Giới tính', 'gender') + _coField('Sinh nhật', 'birthday', { ph:'dd/mm/yyyy' }) + '</div>' +
     sec('🛍 Sản phẩm') +
-    '<input id="co-pick-q" type="text" placeholder="🔍 Tìm sản phẩm trong bảng giá (không cần dấu)…" value="' + _coEsc(_coPick.q) + '" oninput="_coPickQ(this.value)" onfocus="_coCatLoad()" style="' + _coInp + ';margin-bottom:6px">' +
+    '<input id="co-pick-q" type="text" placeholder="🔍 Tìm sản phẩm trong bảng giá (không cần dấu)…" value="' + _coEsc(_coPick.q) + '" oninput="_coPickQ(this.value)" onfocus="_coCatLoad()" style="' + _coInp + ';margin-bottom:4px">' +
+    '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-bottom:6px;cursor:pointer" title="Mặc định chỉ hiện giá bảng giá. Tích để thêm SP/giá theo đơn POS trong ' + _CO_POS_DAYS + ' ngày gần nhất (SP đã có ở bảng giá thì vẫn dùng bảng giá)"><input type="checkbox" id="co-pick-pos"' + (_coPick.usePos ? ' checked' : '') + ' onchange="_coPickUsePos(this.checked)"> Giá POS (' + _CO_POS_DAYS + ' ngày gần nhất)</label>' +
     '<div id="co-pick-res"></div><div id="co-cmb" style="margin-bottom:6px"></div>' +
     '<div id="co-items">' + (_co.items.length ? _co.items.map(_coItemRow).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;border:1px dashed var(--border);border-radius:8px;text-align:center">Chưa có sản phẩm — tìm ở trên và bấm vào sản phẩm để thêm.</div>') + '</div>' +
     '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button>' +

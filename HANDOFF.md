@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — TẠO ĐƠN: BẢNG GIÁ ƯU TIÊN, GIÁ POS ẨN + Ô "GIÁ POS" 10 NGÀY) — push main
+- DUYÊN: "bảng giá cứ ưu tiên bảng giá, không có mới tìm ở giá POS; mặc định ẩn giá POS, chỉ khi search tích ô giá POS mới hiện, và chỉ lấy giá POS trong vòng 10 ngày gần nhất".
+- NGUYÊN NHÂN GỐC: `_coSearch` (js/99-d-crm-order.js) luôn đặt SP từ đơn POS TRƯỚC bảng giá và bỏ dòng bảng giá trùng tên → giá POS (có thể cũ hàng tháng) đè giá bảng giá.
+- ✅ Ô tìm sản phẩm có ô tick "Giá POS (10 ngày gần nhất)" (`_coPick.usePos`, mặc định TẮT). Tắt → chỉ bảng giá. Tích → bảng giá đứng trước, POS chỉ BỔ SUNG SP bảng giá không có (trùng tên thì bỏ POS), chỉ đơn POS có ngày ≥ hôm nay − 10 ngày (`_CO_POS_DAYS`, `_coPosCutoff`). Danh mục POS thật (Open API, không có ngày) giữ nguyên khi tích.
+- 🧪 test-crm-order-pos-pick/pos-catalog cập nhật (giả lập ngày 12/12), +ca: mặc định ẩn, đơn quá 10 ngày bị loại, bảng giá thắng; đã phá thử bỏ ngưỡng ngày → test bắt. index.html js/99-d-crm-order v=20261212d.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, thử tìm SP phong thủy ở Tạo đơn (tick/bỏ tick Giá POS). Chưa đổi: bảng giá/AI trong extension (vốn đã lấy DANH_MUC, không lấy POS) và combo (js/93, posPrice) — nói nếu muốn áp cùng quy tắc.
+
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
