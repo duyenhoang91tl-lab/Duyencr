@@ -52,8 +52,8 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   type(rows[1].querySelector('[data-k=discValue]'), '500');                                  // nhẫn kim cát giảm 500k
   type(rows[2].querySelector('[data-k=discValue]'), '10'); rows[2].querySelector('[data-k=discType]').value = 'pct'; rows[2].querySelector('[data-k=discType]').dispatchEvent(new w.Event('change', { bubbles: true }));
   type($('gi-gift'), '1 combo ba món trị giá 390k');
-  const want = ['1. Tỳ hưu TL vàng 10k NB 3.950k', '2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k', '3. Chuỗi NB cuốn 5 5 li 2.300k giảm 10% còn 2.070k', 'Quà tặng: 1 combo ba món trị giá 390k', 'Tổng đơn: 11.370k (+ Giá ship 40k)'].join('\n');
-  ok($('gi-out').textContent === want, '6) đơn mẫu ĐÚNG dạng Duyên đưa (có số thứ tự, giảm còn, giảm 10% còn, quà tặng, tổng + ship 40k; từ cấm thiên lộc→TL, ngọc bích→NB):\n' + $('gi-out').textContent);
+  const want = ['1. Tỳ hưu TL vàng 10k NB 3.950k', '2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k', '3. Chuỗi NB cuốn 5 2.300k giảm 10% còn 2.070k', 'Quà tặng: 1 combo ba món trị giá 390k', 'Tổng đơn: 11.370k (+ Giá ship 40k)'].join('\n');
+  ok($('gi-out').textContent === want, '6) đơn mẫu ĐÚNG dạng Duyên đưa (ẩn cột size "5 li" 13/12; có số thứ tự, giảm còn, giảm 10% còn, quà tặng, tổng + ship 40k; từ cấm thiên lộc→TL, ngọc bích→NB):\n' + $('gi-out').textContent);
   ok(!/Chị|Anh/.test($('gi-out').textContent) && !/Lan/.test($('gi-out').textContent), '6b) khách chưa tích → KHÔNG có tên/SĐT');
   // freeship
   click($('gi-free')); $('gi-free').checked = true; $('gi-free').dispatchEvent(new w.Event('change', { bubbles: true }));

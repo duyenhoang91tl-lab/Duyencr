@@ -984,9 +984,9 @@ function giaCalc(items) {
 // Tên dòng đơn mẫu gửi KHÁCH (Duyên 13/12/2026): bỏ "(mặc định)" (cách gọi nội bộ của bảng giá, khách không cần thấy) và KHÔNG lặp chữ đã có trong tên
 // (vd tên "Dây chuyền mẫu v vàng 10k" + chất liệu "vàng 10k" trước đây ra "…vàng 10k vàng 10k size 1"). Lọc theo từng đoạn ngăn bởi " · " (chất liệu · size · màu).
 function giaDesc(it) {
-  var clean = function (x) { return String(x == null ? '' : x).replace(/\s*\(\s*mặc định\s*\)/gi, '').replace(/\s+/g, ' ').trim(); };
+  var clean = function (x) { return String(x == null ? '' : x).replace(/\s*\(\s*mặc định\s*\)/gi, '').replace(/\s*\bsize\s*[0-9a-zA-Z.,\/-]*/gi, '').replace(/\s+/g, ' ').trim(); };   // Duyên 13/12: ẩn cả mục size khỏi đơn mẫu gửi khách
   var nm0 = clean(it.name).replace(/^trang sức\s+/i, '').trim(), nf = fold(nm0), nm = nm0.toLowerCase(); nm = nm ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
-  var parts = String(it.note || '').split(/\s*·\s*/).map(clean).filter(function (x) { return x && fold(x) !== 'mac dinh' && nf.indexOf(fold(x)) < 0; });
+  var parts = String(it.note || '').split(/\s*·\s*/).map(clean).filter(function (x) { return x && fold(x) !== 'mac dinh' && nf.indexOf(fold(x)) < 0 && fold(x) !== fold(it.sz || '~'); });
   return nm + (parts.length ? ' ' + parts.join(' ').toLowerCase() : '');
 }
 // o = { items, showCust, name, phone, freeShip, ship (k), gift, banned } → chữ đơn mẫu ('' nếu chưa có SP)
@@ -1088,7 +1088,7 @@ function giaAdd(i, stone) {
     if (stn) { price = giaKToVnd(x[stn[0]]); nt = [nt, 'Đá ' + stn[1]].filter(Boolean).join(' · '); }   // ghi rõ loại đá, không gộp chung dòng giá mặc định
   }
   var hit = GI.items.filter(function (e) { return e.name === nm && e.note === nt; })[0];
-  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else GI.items.push({ name: nm, note: nt, qty: 1, price: price, discType: 'amt', discValue: '' });
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else GI.items.push({ name: nm, note: nt, sz: x.pos ? '' : String(x.s || '').trim(), qty: 1, price: price, discType: 'amt', discValue: '' });
   $('gi-q').value = ''; giaDrawRes(); giaDrawItems(); giaPreview(); toast('Đã thêm vào đơn mẫu');
 }
 function giaDrawItems() {
