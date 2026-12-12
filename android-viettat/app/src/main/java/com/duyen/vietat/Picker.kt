@@ -54,6 +54,9 @@ class Picker(
     private val browse: Boolean = false,
     /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
     private val onEdit: (Snippet?) -> Unit = {},
+    /** 💡 ở thanh dưới: bật/tắt "Gợi ý khi gõ" NGAY tại bảng (không cần mở lại app). Trả về trạng thái mới; null = không có nút. */
+    private val onToggleSuggest: (() -> Boolean)? = null,
+    private val suggestOn: Boolean = true,
     /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
     private val giaUrl: String = "",
     /** Tra giá mở = true: service đổi cửa sổ nổi sang FULL MÀN HÌNH (nhận bàn phím, trang co lại khi bàn phím hiện); đóng = false: trả như cũ. */
@@ -527,6 +530,12 @@ class Picker(
             setOnClickListener { openGia() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
+        onToggleSuggest?.let { tg ->
+            bar.addView(TextView(ctx).apply {
+                text = "💡"; textSize = 18f; gravity = Gravity.CENTER; alpha = if (suggestOn) 1f else 0.35f
+                setOnClickListener { alpha = if (tg()) 1f else 0.35f }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
         bar.addView(TextView(ctx).apply {
             text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
             setOnClickListener { onEdit(null) }

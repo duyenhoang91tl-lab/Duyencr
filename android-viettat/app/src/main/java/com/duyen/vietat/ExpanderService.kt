@@ -208,7 +208,13 @@ class ExpanderService : AccessibilityService() {
             onInsert = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = false); hide() },
             onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
-            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
+            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },
+            suggestOn = SuggestPrefs.enabled(this),
+            onToggleSuggest = {   // 💡 tắt/bật Gợi ý ngay tại bảng
+                val n = !SuggestPrefs.enabled(this); SuggestPrefs.set(this, n)
+                android.widget.Toast.makeText(this, if (n) "💡 Bật gợi ý: gõ chữ có trong từ khoá cũng hiện mẫu" else "💡 Tắt gợi ý: phải gõ đúng viết tắt mới hiện mẫu", android.widget.Toast.LENGTH_LONG).show()
+                n
+            },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             giaUrl = GiaUrl.build(Crm.webUrl(this)),   // 💰 Tra giá ngay trong bảng chọn
             onGiaFull = { on ->

@@ -1,3 +1,8 @@
+## 2026-12-12 (phiên Claude — APP VIẾT TẮT: NÚT 💡 TẮT/BẬT GỢI Ý NGAY TRONG BẢNG CHỌN NỔI) — push main
+- DUYÊN: "ấn tắt … trực tiếp từ màn hình trợ năng sau khi mở ra chứ không cần quay lại app". Hiểu là: bảng chọn nổi do dịch vụ Trợ năng vẽ (không phải màn Cài đặt hệ thống) có nút tắt/bật Gợi ý ngay tại đó. Nếu Duyên muốn tắt CẢ dịch vụ/nút nổi từ bảng thì nói.
+- ✅ Cả 2 bản (android-viettat 1.43/44, Play 1.3/4): thanh dưới bảng chọn có 💡 (mờ = đang TẮT), bấm đổi `SuggestPrefs` + toast; Picker nhận `onToggleSuggest`/`suggestOn` (tuỳ chọn, mặc định không nút). Nút nổi ở ô chat vẫn nhấn giữ để tắt (đã có từ trước, chỉ bản android-viettat).
+- Chưa biên dịch trong sandbox → chờ build-android (tag viettat-latest) và build-android-rieng xanh. ⏭ VIỆC KẾ TIẾP: Duyên cài APK thử 💡.
+
 ## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU NHIỀU LỰA CHỌN → Ô TICK) — push main
 - DUYÊN: "phần chất liệu hiện cho chọn tích, tích cái gì ra chất liệu đó, đừng hiện một loạt chất liệu ở nội dung soạn đơn".
 - NGUYÊN NHÂN GỐC: `_coPickAdd` (js/99-d-crm-order.js) nhét nguyên ô Chất liệu của DANH_MUC ("1. Aqua 2. Citrin: … 3. …") vào mô tả dòng đơn — lỗi cũ đã sửa ở Pancake AI (`_parseNumberedList_`) nhưng web CRM chưa có.
