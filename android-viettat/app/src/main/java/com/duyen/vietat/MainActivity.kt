@@ -38,11 +38,25 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlin.concurrent.thread
 
+/** Yêu cầu mở hộp sửa mẫu từ bảng chọn nổi (✏ sửa / ➕ thêm): id rỗng = thêm mới. App() nhận rồi xoá. */
+object EditRequest {
+    var pending by mutableStateOf<Pair<String, String>?>(null)   // (id mẫu cần sửa hoặc "", viết tắt điền sẵn khi thêm mới)
+}
+
 class MainActivity : ComponentActivity() {
+    companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
     private lateinit var crm: CrmWeb
+    private fun readEdit(i: Intent?) {
+        if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
+            EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
+            i.removeExtra(EXTRA_EDIT_ID)
+        }
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readEdit(intent) }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this)
         crm = CrmWeb(this)
+        readEdit(intent)
         thread { Crm.pull(this) }   // nạp sẵn kho Viết tắt từ CRM để gõ tắt dùng được ngay (kết nối mặc định, không hỏi gì)
         if (b == null) crm.load() else crm.web.restoreState(b)
         setContent { MaterialTheme { Root(crm) } }
@@ -58,6 +72,7 @@ class MainActivity : ComponentActivity() {
 fun Root(crm: CrmWeb) {
     var tab by remember { mutableStateOf(0) }
     val rctx = LocalContext.current
+    LaunchedEffect(EditRequest.pending) { if (EditRequest.pending != null) tab = 1 }   // ✏/➕ từ bảng chọn nổi → sang tab Viết tắt để hiện hộp sửa
     val gia = remember { GiaWeb(rctx) }   // tab Tra giá / Đơn mẫu: WebView riêng, giữ nguyên khi chuyển tab
     Scaffold(bottomBar = {
         NavigationBar {
@@ -111,11 +126,20 @@ fun App(crm: CrmWeb) {
     var selKey by remember { mutableStateOf<String?>(null) }   // khoá nút cây thư mục đang lọc (null = Tất cả)
     var pickFolder by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Snippet?>(null) }
+    val editReq = EditRequest.pending
+    LaunchedEffect(editReq) {
+        if (editReq != null) {
+            editing = if (editReq.first.isEmpty()) Snippet("", "default", editReq.second, "", listOf(""))
+                      else Store.snippets.firstOrNull { it.id == editReq.first }
+            EditRequest.pending = null
+        }
+    }
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi Viết Tắt ở ô chat (bấm = lướt mẫu)
+    var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ (tắt = chỉ khi gõ đúng viết tắt)
     var diag by remember { mutableStateOf(false) }
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
@@ -180,6 +204,10 @@ fun App(crm: CrmWeb) {
                             DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình") }, { menu = false; startTranslate() })
+                            DropdownMenuItem({ Text(if (suggest) "💡 Gợi ý khi gõ: BẬT (bấm để tắt)" else "💡 Gợi ý khi gõ: TẮT (bấm để bật)") }, {
+                                menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
+                                Toast.makeText(ctx, if (suggest) "Bật gợi ý: gõ chữ có trong từ khoá cũng hiện mẫu" else "Tắt gợi ý: phải gõ đúng viết tắt mới hiện mẫu", Toast.LENGTH_LONG).show()
+                            })
                             DropdownMenuItem({ Text(if (quick) "🔘 Tắt nút nổi Viết Tắt" else "🔘 Bật nút nổi Viết Tắt") }, {
                                 menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
                                 Toast.makeText(ctx, if (quick) "Đã bật: ở ô chat sẽ có nút Viết Tắt, bấm để lướt mẫu" else "Đã tắt nút nổi", Toast.LENGTH_SHORT).show()

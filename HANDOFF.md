@@ -1,3 +1,11 @@
+## 2026-12-12 (phiên Claude — APP VIẾT TẮT ANDROID: ✏ SỬA / ➕ THÊM MẪU NGAY TRONG BẢNG CHỌN + CÔNG TẮC "GỢI Ý KHI GÕ") — push main
+- DUYÊN: "nút sửa ở cuối ô viết tắt để sửa và lưu mẫu, cho thêm mẫu mới; thỉnh thoảng đang chat hiện tin nhắn mẫu rồi tắt — cho cài đặt bật/tắt gợi ý: bật thì gõ từ có trong viết tắt mới gợi ý, tắt thì phải gõ đúng viết tắt".
+- NGUYÊN NHÂN GỐC bảng nhảy lên bất chợt: `Store.match` ngoài khớp viết tắt còn khớp TỪ KHOÁ (chữ đang gõ là tiền tố ≥2 ký tự của 1 từ khoá) → gõ chat bình thường trùng từ khoá là bật bảng.
+- ✅ `SuggestPrefs` (QuickBtnPrefs.kt, mặc định BẬT = như cũ); `Store.match(w, suggest=true)`: tắt → chỉ khớp viết tắt (gồm nhóm tuitien→tuitien1…). ExpanderService truyền công tắc. Menu ⋮ app: "💡 Gợi ý khi gõ: BẬT/TẮT".
+- ✅ Bảng chọn nổi: ✏ cuối mỗi tin mẫu chữ (sửa đúng mẫu đó) + ➕ ở thanh dưới (thêm mới, điền sẵn chữ đang gõ). Bấm → mở app tab Viết tắt đúng hộp sửa cũ (SnippetDialog: ảnh/ghi âm/lưu; mẫu CRM sửa thành bản cá nhân). Cầu nối: `EditRequest` + `MainActivity.onNewIntent`/extras `edit_id`,`edit_abbr`.
+- 🧪 StoreOverrideTest +1 ca (chạy được khi có kotlinc; sandbox không có). CHƯA biên dịch trong sandbox → chờ Actions build-android xanh (tag viettat-latest di chuyển). Version 43/1.42.
+- ⏭ VIỆC KẾ TIẾP: Duyên cài APK mới, thử ✏/➕ và công tắc 💡. Nếu build đỏ sửa ngay. Chưa làm: sửa ngay trong bảng nổi (không rời app chat) — hiện phải mở app; bản Play `dành riêng viết tắt` chưa có.
+
 ## 2026-12-12 (phiên Claude — VIẾT TẮT: TRA GIÁ / ĐƠN MẪU CHO CẢ APP ANDROID LẪN WEB) — XONG code, CHỜ build Android + deploy web xanh
 - DUYÊN YÊU CẦU (đã ghi memory): mọi thứ về "Viết tắt" phải làm cho CẢ app Android lẫn web.
 - ĐÃ LÀM: (1) `viettat.html` thêm chế độ `?gia=1` (mở thẳng màn Tra giá/Đơn mẫu, ẩn phần viết tắt + nút Đóng, không đòi Tên CS). (2) app `android-viettat/` bản 1.41 (code 42): file mới `Gia.kt` (`GiaWeb` giữ WebView + `GiaWebScreen`), `MainActivity.kt` Root thêm tab "💰 Tra giá" (index 3, đặt cạnh Viết tắt) mở `<webUrl>/viettat.html?gia=1` — DÙNG CHUNG MÃ với web nên app/web luôn giống nhau.

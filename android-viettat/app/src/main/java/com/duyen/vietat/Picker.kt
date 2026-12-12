@@ -52,6 +52,8 @@ class Picker(
     private val onExpand: (Boolean) -> Unit = {},
     /** Chế độ LƯỚT (nút nổi, không có chữ viết tắt): mở ra là thấy ngay các mẫu của toàn kho (40 mẫu đầu + "Xem thêm"); chip/ô tìm lọc toàn kho như thường. */
     private val browse: Boolean = false,
+    /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
+    private val onEdit: (Snippet?) -> Unit = {},
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -164,6 +166,11 @@ class Picker(
             maxLines = 3; ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, WC, 1f)
         })
+        val sn = library.firstOrNull { opt in it.options }
+        if (sn != null) row.addView(TextView(ctx).apply {
+            text = "✏"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(sn) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
         row.layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
         row.setOnClickListener { toggle(i) }
         frames[i] = row
@@ -479,6 +486,10 @@ class Picker(
             setOnClickListener { setExpanded(!expanded) }
         }
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
+        bar.addView(TextView(ctx).apply {
+            text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(null) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnShare = TextView(ctx).apply {
             text = "Chia sẻ"; textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))

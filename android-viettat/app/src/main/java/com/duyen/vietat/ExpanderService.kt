@@ -58,7 +58,7 @@ class ExpanderService : AccessibilityService() {
             val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> o.contains("{tên") } }
             if (h.isNotEmpty()) { hits = h; span = text.substring(a.range.first); typed = toks.takeLast(k).joinToString(" ") { it.value }; break }
         }
-        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span) }
+        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span, SuggestPrefs.enabled(this)) }
         if (hits.isEmpty()) {
             Diag.note(pkg, text, "không khớp mục nào với \"$span\" (máy có ${Store.snippets.size} mục viết tắt)")
             hide(); return
@@ -207,6 +207,7 @@ class ExpanderService : AccessibilityService() {
             onInsert = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = false); hide() },
             onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
+            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             browse = browse,
             folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
@@ -218,6 +219,15 @@ class ExpanderService : AccessibilityService() {
             })
         val box = picker.build(); boxRef = box
         wm.addView(box, lp); popup = box
+    }
+
+    /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). Dùng chung hộp sửa của tab Viết tắt (có ảnh/ghi âm, lưu). */
+    private fun openEditor(id: String, abbr: String) {
+        runCatching {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_EDIT_ID, id).putExtra(MainActivity.EXTRA_EDIT_ABBR, abbr))
+        }
     }
 
     private fun setText(n: AccessibilityNodeInfo, t: String): Boolean {

@@ -30,6 +30,7 @@ fun main() {
     Store.savePersonal(a.copy(abbr = "ttt", keyword = "túi tiền riêng", options = listOf("Bản SỬA của tôi", "Nội dung 2"), updatedAt = 99))
     ok(Store.isPersonal("crm_A") && snip("crm_A")!!.options == listOf("Bản SỬA của tôi", "Nội dung 2") && snip("crm_A")!!.abbr == "ttt", "savePersonal: danh sách đổi ngay sang bản sửa")
     ok(Store.match("ttt").size == 1 && Store.match("tt").isEmpty() && Store.match("túi").size == 1, "gõ tắt khớp theo viết tắt/từ khoá MỚI của bản cá nhân hoá")
+    ok(Store.match("túi", false).isEmpty() && Store.match("ttt", false).size == 1, "công tắc Gợi ý TẮT: từ khoá không gợi ý, đúng viết tắt vẫn ra (Duyên 12/12)")
     ok(f.readText().contains("\"overrides\"") && f.readText().contains("Bản SỬA của tôi"), "ghi bản cá nhân hoá vào data.json")
 
     // 3) ☁ CRM lần sau (CRM đã đổi nội dung A) -> bản sửa của tôi KHÔNG bị ghi đè; B lấy nội dung CRM mới
