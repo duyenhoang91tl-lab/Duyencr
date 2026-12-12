@@ -157,17 +157,26 @@ function menhFromYear(y) {
   return ['', 'Kim', 'Thủy', 'Hỏa', 'Thổ', 'Mộc'][s];
 }
 function menhYearValid(y) { y = String(y == null ? '' : y).trim(); return /^\d{4}$/.test(y) && +y >= 1900 && +y <= new Date().getFullYear(); }
-function menhBoxHtml(y) {
+// menhBoxHtml(y, full): y = năm sinh (4 số); full (tuỳ chọn) = ngày sinh đủ 'YYYY-MM-DD'. Khi đã nạp js/79-b-menh-tinh.js thì hộp hiện THÊM tên nạp âm
+// (vd "Lộ Bàng Thổ") + Can Chi, và nếu có ngày sinh đầy đủ thì tính theo ÂM LỊCH (sinh trước Tết → năm trước). Chưa nạp thư viện → như cũ (chỉ theo năm).
+function menhBoxHtml(y, full) {
   y = String(y == null ? '' : y).trim();
   if (!y) return '';
   if (!menhYearValid(y)) return y.length === 4 ? '<span style="color:#dc2626">Năm sinh không hợp lệ</span>' : '';
-  const m = menhFromYear(y), t = menhMau_()[m], sw = menhSwatch_();
+  var fm = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(full == null ? '' : full).trim());
+  if (fm && fm[1] !== y) fm = null;   // ngày sinh không cùng năm với ô năm → bỏ qua ngày
+  var ex = (typeof menhTinh_ === 'function') ? menhTinh_(+y, fm ? +fm[2] : 0, fm ? +fm[3] : 0) : null;
+  if (ex && !ex.ok) ex = null;
+  const m = ex ? ex.hanh : menhFromYear(y), t = menhMau_()[m], sw = menhSwatch_();
   const chips = (arr) => arr.map((c) => '<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + sw[c] + ';border:1px solid rgba(0,0,0,.3)"></i>' + c + '</span>').join('');
-  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + ' <span style="font-weight:400;color:#6b7280">(sinh năm ' + y + ')</span></div>'
+  var napAm = ex ? ' – <span style="color:#7c3aed">' + ex.napAm + '</span> <span style="font-weight:400;color:#6b7280">(' + ex.napAmY + ')</span>' : '';
+  var sub = ex && ex.hasDate ? 'sinh ' + ex.src + ' · năm ' + ex.canChi + (ex.beforeTet ? ' · trước Tết nên tính năm âm ' + ex.lunarYear : '') : (ex ? 'sinh năm ' + y + ' · ' + ex.canChi : 'sinh năm ' + y);
+  var foot = ex && ex.hasDate ? 'Đã tính theo ngày sinh (đổi sang âm lịch).' : (ex ? 'Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.' : 'Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).');
+  return '<div style="font-weight:700;color:#2563eb">Mệnh ' + m + napAm + ' <span style="font-weight:400;color:#6b7280">(' + sub + ')</span></div>'
     + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div>'
     + '<div><b>Tương hợp:</b> ' + chips(t.hop) + '</div>'
   + '<div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
-    + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. Tính theo năm dương lịch (sinh trước Tết → lấy năm trước).</div>';
+    + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. ' + foot + '</div>';
 }
 // Giá trị sinh nhật lưu trong cột birthday: "YYYY-MM-DD" (đủ ngày) HOẶC "YYYY" (chỉ năm sinh).
 function bdayYearOnly_(v) { const s = String(v == null ? '' : v).trim(); return /^\d{4}$/.test(s) ? s : ''; }
@@ -237,7 +246,8 @@ function _bdayUiSync_() {
   if (!yEl) return;
   if (d && d.value) { yEl.value = d.value.slice(0, 4); yEl.readOnly = true; }
   else yEl.readOnly = false;
-  const box = document.getElementById('cs-menh-box'); if (box) box.innerHTML = menhBoxHtml(yEl.value);
+  const box = document.getElementById('cs-menh-box'); if (box) box.innerHTML = menhBoxHtml(yEl.value, (d && d.value) || '');
+  const cb = document.getElementById('cs-chiso-box'); if (cb) cb.innerHTML = (typeof chiSoBoxHtml_ === 'function') ? chiSoBoxHtml_((d && d.value) || '') : '';   // 🔢 Chỉ số: chỉ khi có đủ ngày/tháng/năm
 }
 
 function _upsertBirthdaySchedule(phone, bdayStr) {
