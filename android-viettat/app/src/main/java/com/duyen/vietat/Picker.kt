@@ -131,8 +131,8 @@ class Picker(
         val n = selected.size
         val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
         title.text = listOfNotNull(head, if (name != null) "Khách: ${Store.given(name)}" else null, "chạm để chọn nhiều mục").joinToString("  ·  ").replaceFirstChar { it.uppercase() }
-        count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
-        count.setTextColor(if (n == 0) cSub else cText)
+        count.text = if (n == 0) "" else "Đã chọn $n"
+        count.setTextColor(cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
         for ((i, v) in frames) {
@@ -448,6 +448,7 @@ class Picker(
     private var giaPanel: GiaPanel? = null
     private var giaView: View? = null
     private var rootRef: FrameLayout? = null
+    private var barView: View? = null
 
     private fun openGia() {
         val r = rootRef ?: return
@@ -458,6 +459,7 @@ class Picker(
             r.addView(v, FrameLayout.LayoutParams(MP, MP))   // thêm SAU cùng → phủ lên cả danh sách lẫn thanh dưới
             giaPanel = p; giaView = v
         }
+        barView?.visibility = View.GONE   // thanh dưới có elevation nên nổi ĐÈ lên trang Tra giá (che nút Sao chép đơn mẫu) → ẩn khi đang tra
         onGiaFull(true)   // FULL MÀN HÌNH (Duyên 12/12/2026: không để ô ngắn) + nhận bàn phím để gõ ô tìm của trang Tra giá
         giaView?.visibility = View.VISIBLE
         p.show()
@@ -465,6 +467,7 @@ class Picker(
 
     private fun closeGia() {
         giaView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
         onGiaFull(false)   // trả cửa sổ về như cũ (cao/focus theo trạng thái ô tìm mẫu), không cướp focus ô chat
     }
 
@@ -509,7 +512,8 @@ class Picker(
             setPadding(dp(6), dp(6), dp(8), dp(6))
         }
         bar.addView(TextView(ctx).apply {
-            text = "✕"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
+            text = "✕"; textSize = 18f; setTextColor(cText); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            background = box(cCard, cLine, 1, 22); elevation = 2 * d; contentDescription = "Đóng"   // dạng NÚT tròn
             setOnClickListener { onClose() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
@@ -540,6 +544,7 @@ class Picker(
             setOnClickListener { if (selected.isNotEmpty()) onInsert(selectedOptions()) }
         }
         bar.addView(btnInsert)
+        barView = bar
         root.addView(bar, FrameLayout.LayoutParams(MP, WC, Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(10)) })
 
         preview = ImageView(ctx).apply {

@@ -17,6 +17,7 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/vi
   w.fetch = (u, o) => {
     calls.push(String(u)); let j = { snippets: [] };
     if (/action=priceCatalogFlat/.test(u)) j = { ok: true, count: CAT.length, items: CAT };
+    else if (/action=tonKhoAsk/.test(u)) j = { ok: true, text: '📦 Tỳ hưu — tổng 5' };
     else if (/action=getKnowledge/.test(u)) j = { bannedWords: [{ tuCam: 'ngọc bích', thayThe: 'NB' }] };
     else if (/action=posCatalog/.test(u)) j = { ok: true, configured: false };
     else if (/action=posProductsFlat/.test(u)) j = { ok: true, items: [{ n: 'Lắc POS riêng', c: 'LPR-1', p: 1200000, d: '2099-01-01' }, { n: 'Nhẫn bạc trơn', c: 'NBT', p: 400000, d: '2099-01-01' }, { n: 'Lắc cũ quá hạn', c: 'LCQ', p: 900000, d: '2000-01-01' }] };
@@ -58,9 +59,17 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   click($('gi-free')); $('gi-free').checked = true; $('gi-free').dispatchEvent(new w.Event('change', { bubbles: true }));
   ok(/Tổng đơn: 11\.370k freeship$/.test($('gi-out').textContent) && !/Giá ship/.test($('gi-out').textContent), '7) tích Freeship → "Tổng đơn: … freeship", không còn giá ship: ' + $('gi-out').textContent.split('\n').pop());
   $('gi-free').checked = false; $('gi-free').dispatchEvent(new w.Event('change', { bubbles: true }));
-  ok(/\(\+ Giá ship 40k\)$/.test($('gi-out').textContent), '7b) bỏ tích Freeship → mặc định cộng ship 40k cho cả đơn');
-  ok(!$('gi-ship') && !$('gi-shiprow'), '7c) KHÔNG còn ô nhập giá ship (chỉ 1 ô tích Freeship)');
-  ok(/#gia-wrap input\[type=checkbox\] \{[^}]*appearance:auto/.test(require('fs').readFileSync(__dirname + '/../viettat.html', 'utf8')), '7d) ô tích hiện được (ghi đè appearance:none chung) — trước đây vô hình');
+  ok(!$('gi-ship') && !$('gi-shiprow') && /\(\+ Giá ship 40k\)$/.test($('gi-out').textContent), '7b) bỏ tích → mặc định +40k, không còn ô nhập giá ship');
+  // sửa tên SP
+  const nameBox = () => $('gi-items').querySelector('.gi [data-k=label]');
+  ok(nameBox().value === 'Tỳ hưu thiên lộc vàng 10k ngọc bích', '7c) ô tên điền sẵn tên SP: ' + nameBox().value);
+  type(nameBox(), 'Tỳ Hưu Vàng 10K Cao Cấp'); ok(/^1\. Tỳ Hưu Vàng 10K Cao Cấp 3\.950k$/.test($('gi-out').textContent.split('\n')[0]), '7d) sửa tên → đơn mẫu dùng đúng chữ đã sửa: ' + $('gi-out').textContent.split('\n')[0]);
+  type(nameBox(), ''); ok(/^1\. Tỳ hưu TL vàng 10k NB 3\.950k$/.test($('gi-out').textContent.split('\n')[0]), '7e) xoá trắng tên → dùng lại tên gốc');
+  // kiểm tra kho
+  type($('tk-q'), 'ty huu'); click($('tk-go')); await sleep(30);
+  ok(calls.some((u) => /action=tonKhoAsk&force=1&q=ty%20huu/.test(u)) && $('tk-out').hidden === false && /tổng 5/.test($('tk-out').textContent), '7f) ô Kiểm tra kho gọi tonKhoAsk và hiện kết quả: ' + $('tk-out').textContent);
+  type($('tk-q'), ''); ok($('tk-out').hidden === true, '7g) xoá ô kho → ẩn kết quả');
+  ok(/#gia-wrap input\[type=checkbox\] \{[^}]*appearance:auto/.test(require('fs').readFileSync(__dirname + '/../viettat.html', 'utf8')), '7h) ô tích hiện được (ghi đè appearance:none chung) — trước đây vô hình');
   // khách
   $('gi-cust').checked = true; $('gi-cust').dispatchEvent(new w.Event('change', { bubbles: true }));
   type($('gi-name'), 'Chị Mai'); type($('gi-phone'), '0912345678');

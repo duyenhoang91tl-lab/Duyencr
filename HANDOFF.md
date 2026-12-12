@@ -5,6 +5,12 @@
   3) tools/test-viettat-web-folders.js — NGUYÊN NHÂN: commit ec915790 chủ ý đổi web/PWA: Tên CS + Chủ đề thành 2 ÔCHỌN XỔ XUỐNG (#selSale, #selFold) thay hàng chip; test vẫn tìm chip. Viết lại theo ô chọn (giữ mọi kịch bản: lọc gồm thư mục con, đồng bộ nút 📁, kết hợp Mã/Sale/ô tìm, escape ký tự đặc biệt). Khác biệt hành vi mới: chọn thư mục CON ở bảng cây thì ô chủ đề hiện thư mục CHA. Phá thử 3 lần → đỏ.
 - ⏭ VIỆC KẾ TIẾP: không còn test viết tắt/Pancake đỏ. (Quét toàn bộ tools/test-*.js đã chạy nền — xem báo cáo cuối của phiên nếu còn test khác đỏ.)
 
+## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
+- DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
+- ĐÃ LÀM (app 1.46 + web dùng chung viettat.html): ô 📦 Kiểm tra kho (GAS tonKhoAsk&force=1, chỉ đọc); ô tên SP sửa được (`it.label`); bỏ ô nhập giá ship (cố định 40k); Picker ✕ nút tròn; ẩn thanh dưới khi mở Tra giá (thanh có elevation nên đè lên trang). viettat-sw v7. test-viettat-gia +5 ca.
+- ⚠️ CÓ SẴN TỪ TRƯỚC (chạy trên mã cũ cũng đỏ, chưa sửa): test-viettat-imgsearch, -salemap-gas, -web-folders.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android + deploy web xanh; Duyên cài APK 1.46 thử.
+
 ## 2026-12-12 (phiên Claude — TRA GIÁ: FREESHIP CHỈ 1 Ô TÍCH + MÀN TRA GIÁ FULL TRONG BẢNG CHỌN) — XONG, CHỜ BUILD + DUYÊN THỬ
 - DUYÊN BÁO (ảnh): (1) Freeship chỉ cần 1 ô tích nhỏ, không tích = mặc định +40k, bỏ ô nhập giá ship; (2) màn Tra giá trong bảng chọn phải hiện FULL, không phải ô ngắn.
 - NGUYÊN NHÂN GỐC (1): viettat.html dòng 27 đặt `button, input { appearance:none }` cho MỌI input → mọi ô tích trong màn Tra giá/Đơn mẫu (Giá POS, Ghi tên+SĐT, Freeship) VÔ HÌNH, chỉ thấy chữ; thêm 1 ô nhập "40" giá ship thừa. Sửa: trả `appearance:auto` + accent-color cho checkbox trong #gia-wrap; xoá ô `gi-ship`/`gi-shiprow` (GI.ship cố định '40', không tích Freeship → "(+ Giá ship 40k)", tích → "freeship"). Test tools/test-viettat-gia.js: 7b/7c/7d (phá thử 2 lần → bắt).

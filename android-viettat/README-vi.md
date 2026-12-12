@@ -62,5 +62,11 @@ Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn 
 ## 💰 Tab Tra giá / Đơn mẫu (từ bản 1.41, 2026-12-12)
 Cùng chức năng với mục "Tra giá / Đơn mẫu" của trang web Viết tắt (xem docs/VIET-TAT-WEB.md): tra giá như Tạo đơn của CRM, lên đơn mẫu gửi khách (số thứ tự, giảm còn, quà tặng, Tổng đơn + ship hoặc freeship), tên + SĐT khách mặc định ẩn, bấm 📋 để sao chép. Tab này mở `viettat.html?gia=1` trên cùng máy chủ web CRM nên **dùng chung mã với web** — sửa trên web là app có ngay, không cần cài lại; cần có mạng. Bản riêng `dành riêng viết tắt/` KHÔNG có tab này (chạy offline, không có máy chủ).
 
+### Bản 1.46: kiểm tra kho · sửa tên SP · freeship 1 ô tích · nút ✕
+- Trong 💰 Tra giá có ô **📦 Kiểm tra kho** (gõ tên SP/mã hàng → Kiểm tra).
+- Tên sản phẩm trong đơn mẫu sửa được trước khi sao chép (xoá trắng = tên gốc).
+- Freeship: chỉ còn 1 ô tích; không tích = cộng ship 40k.
+- Bảng chọn: ✕ thành nút tròn, bỏ chữ "Chưa chọn"; mở Tra giá thì ẩn thanh dưới (trước đó đè lên nút Sao chép đơn mẫu).
+
 ### 💰 Tra giá ngay trong bảng chọn viết tắt (bản 1.44)
 Bảng chọn nổi (bấm nút nổi / gõ viết tắt) có thêm nút **💰** ở thanh dưới (cạnh 🔍 và ➕). Bấm 💰 → trang **Tra giá** (cùng trang với tab 💰 Tra giá, `viettat.html?gia=1`) phủ lên bảng chọn để tra trực tiếp, khỏi mở app chính; bấm **← Bảng chọn** để quay lại (mục đang chọn vẫn còn). Code: `GiaPanel.kt` + nút trong `Picker.kt`. Địa chỉ trang ghép bằng `GiaUrl.kt` (có test `test/run-giaurl-test.sh`; lỗi cũ: tên miền có dấu chấm bị coi là tệp nên thành `https://viettat.html`).
