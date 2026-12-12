@@ -107,13 +107,64 @@ function _tktRender(){
   var tb = function(label, k){ return '<button class="btn sm' + (_tkt.status === k ? ' primary' : '') + '" onclick="_tktSetStatus(\'' + k + '\')">' + label + '</button>'; };
   var inp = 'padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--card,#fff);color:inherit;box-sizing:border-box';
   w.innerHTML = '<div style="padding:14px 18px"><div style="font-size:18px;font-weight:700;margin-bottom:4px">🎫 Ticket' + (d && d.overdue ? ' <span style="font-size:12px;color:#b91c1c">· ' + d.overdue + ' trễ hạn</span>' : '') + '</div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + tb('Đang mở', 'open') + tb('Đã đóng', 'done') + tb('Tất cả', 'all') + '<button class="btn sm" onclick="_tktLoad()">↻ Làm mới</button></div>' +
+    _tkcHtml(types) + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + tb('Đang mở', 'open') + tb('Đã đóng', 'done') + tb('Tất cả', 'all') + '<button class="btn sm" onclick="_tktLoad()">↻ Làm mới</button></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:8px;background:var(--surface2);border-radius:8px">' +
     '<select id="tk-type" style="' + inp + '">' + Object.keys(types).map(function(k){ return '<option value="' + _tktEsc(k) + '">' + _tktEsc(types[k]) + '</option>'; }).join('') + '</select>' +
     '<input id="tk-title" placeholder="Tiêu đề *" style="' + inp + ';flex:1 1 200px"><input id="tk-phone" placeholder="SĐT khách" value="' + _tktEsc(_tkt.prefill || '') + '" style="' + inp + ';width:130px"><input id="tk-note" placeholder="Ghi chú" style="' + inp + ';flex:1 1 180px">' +
     (d && d.canManage ? '<input id="tk-assignee" placeholder="Giao cho (tuỳ chọn)" style="' + inp + ';width:150px">' : '') +
     '<button class="btn primary" onclick="_tktCreate()">＋ Tạo ticket</button></div>' +
     '<div id="tk-list">' + _tktListHtml() + '</div></div>';
+}
+// ── ⚙ Cài luồng ticket (CHỈ ADMIN): Duyên tự cài hạn xử lý / người được giao / người được báo khi trễ / giờ làm việc → Settings 'ticketConfig' (GAS chỉ cho admin ghi).
+// owners[loại] = [người được giao, ...người được báo thêm khi trễ]; báo thêm mà thiếu người được giao thì KHÔNG lưu (người đầu tiên sẽ bị coi là người được giao).
+var _TKC = { khieu_nai: 24, ho_tro: 24, doi_tra: 72, danh_bong: 72, bao_hanh: 168, kiem_dinh: 168 };
+function _tkcMin(hm){ var p = String(hm).split(':'); return (+p[0]) * 60 + (+p[1]); }
+function _tkcFromRaw(raw){
+  var o = raw; if (typeof raw === 'string'){ try { o = JSON.parse(raw); } catch(e){ o = null; } } o = (o && typeof o === 'object') ? o : {};
+  var c = { dueHours: {}, owners: o.owners || {}, officeStart: /^\d{1,2}:\d{2}$/.test(o.officeStart) ? o.officeStart : '08:00', officeEnd: /^\d{1,2}:\d{2}$/.test(o.officeEnd) ? o.officeEnd : '17:00', inHoursMinutes: Number(o.inHoursMinutes) > 0 ? Number(o.inHoursMinutes) : 30, offHoursMinutes: Number(o.offHoursMinutes) > 0 ? Number(o.offHoursMinutes) : 120 };
+  Object.keys(_TKC).forEach(function(k){ var h = Number((o.dueHours || {})[k]); c.dueHours[k] = h > 0 ? h : _TKC[k]; }); return c;
+}
+// v = {h:{loại:giờ}, a:{loại:người giao}, n:{loại:'tên1, tên2'}, os, oe, im, fm} → { cfg } hoặc { err }
+function _tkcBuild(v){
+  var cfg = { dueHours: {}, owners: {}, officeStart: String(v.os || '').trim(), officeEnd: String(v.oe || '').trim(), inHoursMinutes: Number(v.im), offHoursMinutes: Number(v.fm) }, k;
+  if (!/^\d{1,2}:\d{2}$/.test(cfg.officeStart) || !/^\d{1,2}:\d{2}$/.test(cfg.officeEnd) || _tkcMin(cfg.officeEnd) <= _tkcMin(cfg.officeStart)) return { err: 'Giờ làm việc không hợp lệ (bắt đầu phải trước kết thúc).' };
+  if (!(cfg.inHoursMinutes > 0) || !(cfg.offHoursMinutes > 0)) return { err: 'Phút trả lời phải lớn hơn 0.' };
+  for (k in _TKC){
+    var h = Number((v.h || {})[k]); if (!(h > 0)) return { err: 'Hạn xử lý của "' + k + '" phải lớn hơn 0 giờ.' }; cfg.dueHours[k] = h;
+    var a = String((v.a || {})[k] || '').trim(), ex = String((v.n || {})[k] || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean), seen = {}, list = [];
+    if (ex.length && !a) return { err: 'Loại "' + k + '": nhập NGƯỜI ĐƯỢC GIAO trước khi nhập người được báo thêm.' };
+    [a].concat(ex).forEach(function(n){ var f = n.toLowerCase(); if (n && !seen[f]){ seen[f] = 1; list.push(n); } });
+    if (list.length) cfg.owners[k] = list;
+  }
+  return { cfg: cfg };
+}
+function _tkcIsAdmin(){ return typeof currentUser !== 'undefined' && !!currentUser && currentUser.role === 'admin'; }
+function _tkcHtml(types){
+  if (!_tkcIsAdmin()) return '';
+  var inp = 'padding:5px 7px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--card);color:inherit;box-sizing:border-box', c = _tkt.cfg;
+  var h = '<div style="margin-bottom:10px"><button class="btn sm" onclick="_tkcToggle()">⚙ Cài luồng ticket' + (_tkt.cfgOpen ? ' ▲' : ' ▼') + '</button></div>';
+  if (!_tkt.cfgOpen) return h;
+  if (!c) return h + '<div style="color:var(--muted);padding:6px">Đang tải…</div>';
+  h += '<div style="padding:10px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px"><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:4px 6px">Loại</th><th style="padding:4px 6px">Hạn (giờ)</th><th style="padding:4px 6px">Người được giao</th><th style="padding:4px 6px">Báo thêm khi trễ</th></tr></thead><tbody>';
+  Object.keys(_TKC).forEach(function(k){
+    var ow = (c.owners && c.owners[k]) || [];
+    h += '<tr><td style="padding:3px 6px">' + _tktEsc((types && types[k]) || k) + '</td><td style="padding:3px 6px"><input id="tkc-h-' + k + '" type="number" min="1" value="' + _tktEsc(c.dueHours[k]) + '" style="' + inp + ';width:70px"></td>' +
+      '<td style="padding:3px 6px"><input id="tkc-a-' + k + '" value="' + _tktEsc(ow[0] || '') + '" style="' + inp + ';width:150px"></td><td style="padding:3px 6px"><input id="tkc-n-' + k + '" value="' + _tktEsc(ow.slice(1).join(', ')) + '" style="' + inp + ';width:220px" placeholder="tên, tên"></td></tr>';
+  });
+  return h + '</tbody></table></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px">Giờ làm việc <input id="tkc-os" value="' + _tktEsc(c.officeStart) + '" style="' + inp + ';width:64px"> – <input id="tkc-oe" value="' + _tktEsc(c.officeEnd) + '" style="' + inp + ';width:64px">' +
+    ' · Trả lời tin: trong giờ <input id="tkc-im" type="number" min="1" value="' + _tktEsc(c.inHoursMinutes) + '" style="' + inp + ';width:64px"> phút, ngoài giờ <input id="tkc-fm" type="number" min="1" value="' + _tktEsc(c.offHoursMinutes) + '" style="' + inp + ';width:64px"> phút <button class="btn sm primary" onclick="_tkcSave()">💾 Lưu</button></div></div>';
+}
+function _tkcToggle(){ _tkt.cfgOpen = !_tkt.cfgOpen; _tktRender(); if (_tkt.cfgOpen && !_tkt.cfg) _tkcLoad(); }
+async function _tkcLoad(){
+  try { var r = await fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=getSetting&key=ticketConfig', { redirect:'follow' }), d = await r.json(); _tkt.cfg = _tkcFromRaw(d && d.value); }
+  catch(e){ _tkt.cfg = _tkcFromRaw(null); }
+  _tktRender();
+}
+async function _tkcSave(){
+  var g = function(id){ var e = document.getElementById(id); return e ? e.value : ''; }, v = { h: {}, a: {}, n: {}, os: g('tkc-os'), oe: g('tkc-oe'), im: g('tkc-im'), fm: g('tkc-fm') };
+  Object.keys(_TKC).forEach(function(k){ v.h[k] = g('tkc-h-' + k); v.a[k] = g('tkc-a-' + k); v.n[k] = g('tkc-n-' + k); });
+  var b = _tkcBuild(v); if (b.err){ toast('❌ ' + b.err); return; }
+  if (await _tktPost({ action:'setSetting', key:'ticketConfig', value: JSON.stringify(b.cfg) })){ _tkt.cfg = b.cfg; toast('✓ Đã lưu luồng ticket'); _tktRender(); }
 }
 function _tktSetStatus(k){ _tkt.status = k; _tktRender(); }
 async function _tktLoad(){
