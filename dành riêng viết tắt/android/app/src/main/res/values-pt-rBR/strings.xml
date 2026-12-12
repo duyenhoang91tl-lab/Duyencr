@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – Atalhos de texto</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Mostra uma janela com seus textos, fotos ou áudios salvos quando você digita um de seus próprios atalhos, para inserir rapidamente. Lê o campo em que você digita apenas para comparar com seus atalhos; não armazena nem envia para lugar nenhum.</string>
+    <string name="disc_title">Permissão de acessibilidade</string>
+    <string name="disc_agree">Concordar e continuar</string>
+    <string name="disc_decline">Não, obrigado</string>
+    <string name="disc_declined">Os atalhos não funcionarão até que você permita o serviço de acessibilidade.</string>
+    <string name="menu_server">Conexão com servidor (opcional)</string>
+    <string name="menu_privacy">Política de privacidade</string>
+    <string name="srv_title">Conexão com servidor (opcional)</string>
+    <string name="srv_help">O VietTat funciona totalmente offline com os atalhos salvos no seu celular. Se você tem seu próprio servidor de atalhos, informe os endereços aqui (somente https). Deixe ambos vazios para continuar offline.</string>
+    <string name="srv_sync_label">Endereço de sincronização (https://…)</string>
+    <string name="srv_web_label">Endereço da página web para a aba Web (https://…)</string>
+    <string name="srv_name_label">Seu nome no servidor</string>
+    <string name="srv_save">Salvar</string>
+    <string name="srv_cancel">Cancelar</string>
+    <string name="srv_invalid">Os endereços devem começar com https://</string>
+    <string name="srv_saved">Salvo</string>
+    <string name="srv_offline">Modo offline — usando os atalhos salvos neste celular.</string>
+    <string name="disc_body">O VietTat precisa da sua permissão para usar o Serviço de Acessibilidade do Android.\n\nFinalidade: para você digitar um atalho em qualquer app de chat e inserir na hora o texto, as fotos ou os áudios que salvou.\n\nO que o serviço faz:\n• Lê o texto do campo em que você está digitando, apenas para compará-lo com seus atalhos. Campos de senha são ignorados.\n• Identifica qual app está na tela e, quando você escolhe enviar fotos, observa a tela para encontrar o botão de fotos do app de chat.\n• Insere ou cola o conteúdo que você escolheu e, somente depois que você tocar em Inserir ou Enviar no VietTat, toca no botão de fotos do app de chat.\n\nO que NÃO faz:\n• Não salva, não registra nem envia o que você digita ou o que aparece na tela. (Alguns caracteres recentes ficam apenas na memória para a verificação na tela e são descartados quando o app fecha.)\n• Não compartilha dados conosco nem com terceiros.\n• Seus atalhos ficam no seu celular, a menos que você conecte seu próprio servidor em Configurações.\n\nVocê pode desativar o serviço a qualquer momento em Configurações › Acessibilidade.</string>
+</resources>

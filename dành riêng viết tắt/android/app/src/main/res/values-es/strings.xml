@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – Atajos de texto</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">Muestra una ventana con tu texto, fotos o notas de voz guardados cuando escribes uno de tus propios atajos, para insertarlos rápido. Solo lee el campo en el que escribes para comparar tus atajos; no lo guarda ni lo envía a ningún sitio.</string>
+    <string name="disc_title">Permiso de accesibilidad</string>
+    <string name="disc_agree">Aceptar y continuar</string>
+    <string name="disc_decline">No, gracias</string>
+    <string name="disc_declined">Los atajos no funcionarán hasta que permitas el servicio de accesibilidad.</string>
+    <string name="menu_server">Conexión a servidor (opcional)</string>
+    <string name="menu_privacy">Política de privacidad</string>
+    <string name="srv_title">Conexión a servidor (opcional)</string>
+    <string name="srv_help">VietTat funciona totalmente sin conexión con los atajos guardados en tu teléfono. Si tienes tu propio servidor de atajos, introduce aquí sus direcciones (solo https). Deja ambas vacías para seguir sin conexión.</string>
+    <string name="srv_sync_label">Dirección de sincronización (https://…)</string>
+    <string name="srv_web_label">Dirección de la página web para la pestaña Web (https://…)</string>
+    <string name="srv_name_label">Tu nombre en el servidor</string>
+    <string name="srv_save">Guardar</string>
+    <string name="srv_cancel">Cancelar</string>
+    <string name="srv_invalid">Las direcciones deben empezar por https://</string>
+    <string name="srv_saved">Guardado</string>
+    <string name="srv_offline">Modo sin conexión: se usan los atajos guardados en este teléfono.</string>
+    <string name="disc_body">VietTat necesita tu permiso para usar el Servicio de accesibilidad de Android.\n\nPara qué: para que puedas escribir un atajo en cualquier app de chat e insertar al instante el texto, las fotos o las notas de voz que guardaste.\n\nQué hace el servicio:\n• Lee el texto del campo en el que escribes, solo para compararlo con tus atajos. Los campos de contraseña se ignoran.\n• Detecta qué app está en pantalla y, cuando eliges enviar fotos, mira la pantalla para encontrar el botón de fotos de la app de chat.\n• Inserta o pega el contenido que elegiste y, solo después de que pulses Insertar o Enviar en VietTat, toca el botón de fotos de la app de chat.\n\nQué NO hace:\n• No guarda, registra ni sube lo que escribes ni lo que hay en tu pantalla. (Unos pocos caracteres recientes se conservan solo en la memoria para la autocomprobación en pantalla y se descartan al cerrar la app.)\n• No comparte datos con nosotros ni con terceros.\n• Tus atajos se quedan en tu teléfono, salvo que decidas conectar tu propio servidor en Ajustes.\n\nPuedes desactivar el servicio en cualquier momento en Ajustes › Accesibilidad.</string>
+</resources>

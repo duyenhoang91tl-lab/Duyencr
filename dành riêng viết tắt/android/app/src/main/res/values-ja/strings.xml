@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
+<resources>
+    <string name="app_name">VietTat – テキスト短縮入力</string>
+    <string name="svc_label">VietTat</string>
+    <string name="svc_desc">自分で登録した短縮入力を入力すると、保存したテキスト・写真・音声をポップアップで表示し、すばやく挿入できます。入力欄の読み取りは短縮入力の照合にのみ使用し、保存や送信は行いません。</string>
+    <string name="disc_title">ユーザー補助の許可</string>
+    <string name="disc_agree">同意して続ける</string>
+    <string name="disc_decline">いいえ</string>
+    <string name="disc_declined">ユーザー補助サービスを許可するまで、短縮入力は機能しません。</string>
+    <string name="menu_server">サーバー接続（任意）</string>
+    <string name="menu_privacy">プライバシーポリシー</string>
+    <string name="srv_title">サーバー接続（任意）</string>
+    <string name="srv_help">VietTat は、スマートフォンに保存した短縮入力だけで完全にオフラインで動作します。独自の短縮入力サーバーをお持ちの場合は、そのアドレスをここに入力してください（https のみ）。両方を空欄にするとオフラインのままです。</string>
+    <string name="srv_sync_label">同期アドレス（https://…）</string>
+    <string name="srv_web_label">Web タブに表示するページのアドレス（https://…）</string>
+    <string name="srv_name_label">サーバー上のあなたの名前</string>
+    <string name="srv_save">保存</string>
+    <string name="srv_cancel">キャンセル</string>
+    <string name="srv_invalid">アドレスは https:// で始まる必要があります</string>
+    <string name="srv_saved">保存しました</string>
+    <string name="srv_offline">オフラインモード — このスマートフォンに保存された短縮入力を使用しています。</string>
+    <string name="disc_body">VietTat は Android のユーザー補助サービスの使用許可を必要とします。\n\n目的：任意のチャットアプリで自分の短縮入力を入力すると、保存しておいたテキスト・写真・音声をすぐに挿入できるようにするためです。\n\nこのサービスが行うこと：\n• 入力中の欄のテキストを読み取り、あなたの短縮入力との照合にのみ使用します。パスワード欄は無視されます。\n• 表示中のアプリを確認し、写真の送信を選んだときは、画面を見てチャットアプリの写真ボタンを探します。\n• 選択した内容を挿入・貼り付けし、VietTat で「挿入」または「送信」をタップした後にのみ、チャットアプリの写真ボタンをタップします。\n\nこのサービスが行わないこと：\n• 入力内容や画面の内容を保存・記録・アップロードしません。（直近の数文字は画面上の自己診断のためにメモリ上にのみ保持され、アプリを閉じると破棄されます。）\n• データを当社や第三者と共有しません。\n• 短縮入力はお使いのスマートフォン内に保存されます（設定で独自のサーバーに接続した場合を除く）。\n\nこのサービスは、設定 › ユーザー補助 でいつでもオフにできます。</string>
+</resources>
