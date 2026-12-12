@@ -1,3 +1,16 @@
+## 2026-12-12 (phiên Claude — XỬ LÝ 3 TEST VIẾT TẮT ĐỎ) — XONG
+- Cả 3 đều là TEST LỖI THỜI (code đúng), không phải lỗi sản phẩm:
+  1) tools/test-viettat-imgsearch.js — NGUYÊN NHÂN: viettat.html có nhánh `?gia=1` nên câu khởi động cuối là `else if (S.name) start(); else showSetup();`; test cắt đúng chuỗi cũ `if (S.name) start(); else showSetup();` và để sót chữ `else` → SyntaxError. Sửa: cắt cả cụm. Phá thử (bỏ tìm theo tên ảnh) → test đỏ.
+  2) tools/test-viettat-salemap-gas.js — NGUYÊN NHÂN: bảo vệ "chỉ admin ghi vtSaleMap" VẪN CÒN trong gas_v13.js nhưng điều kiện setSetting nay là chuỗi dài nhiều khoá, regex cũ dò vị trí cuối chuỗi nên trượt. Sửa: dò theo dòng (nhánh setSetting + khớp key 'vtSaleMap' + gọi _bizRulesWriteDenied_). Phá thử (gỡ vtSaleMap khỏi điều kiện) → test đỏ.
+  3) tools/test-viettat-web-folders.js — NGUYÊN NHÂN: commit ec915790 chủ ý đổi web/PWA: Tên CS + Chủ đề thành 2 ÔCHỌN XỔ XUỐNG (#selSale, #selFold) thay hàng chip; test vẫn tìm chip. Viết lại theo ô chọn (giữ mọi kịch bản: lọc gồm thư mục con, đồng bộ nút 📁, kết hợp Mã/Sale/ô tìm, escape ký tự đặc biệt). Khác biệt hành vi mới: chọn thư mục CON ở bảng cây thì ô chủ đề hiện thư mục CHA. Phá thử 3 lần → đỏ.
+- ⏭ VIỆC KẾ TIẾP: không còn test viết tắt/Pancake đỏ. (Quét toàn bộ tools/test-*.js đã chạy nền — xem báo cáo cuối của phiên nếu còn test khác đỏ.)
+
+## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
+- DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
+- ĐÃ LÀM (app 1.46 + web dùng chung viettat.html): ô 📦 Kiểm tra kho (GAS tonKhoAsk&force=1, chỉ đọc); ô tên SP sửa được (`it.label`); bỏ ô nhập giá ship (cố định 40k); Picker ✕ nút tròn; ẩn thanh dưới khi mở Tra giá (thanh có elevation nên đè lên trang). viettat-sw v7. test-viettat-gia +5 ca.
+- ⚠️ CÓ SẴN TỪ TRƯỚC (chạy trên mã cũ cũng đỏ, chưa sửa): test-viettat-imgsearch, -salemap-gas, -web-folders.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android + deploy web xanh; Duyên cài APK 1.46 thử.
+
 ## 2026-12-12 (phiên Claude — COMBO TRONG APP VIẾT TẮT) — BƯỚC 1/4 XONG (backend)
 - DUYÊN YÊU CẦU: ngay trong app Viết tắt tạo được combo (cách lên giống tab 🎁 Combo của CRM + thêm ảnh); trong bảng chọn viết tắt chọn được combo có sẵn KÈM mẫu tin riêng của combo, HOẶC gắn combo với các mẫu tin có sẵn. CHỐT: combo lưu LÊN CRM (sheet COMBO, cả team thấy, chỉ admin lưu được — `comboSave` kiểm admin); mẫu tin hiện CẢ 2 CÁCH.
 - ✅ BƯỚC 1 (backend): sheet COMBO thêm cột 14 **Mẫu tin** (`COMBO_HEADERS`, `_comboRow_` trả `template`, `_comboNormSave_` nhận `template`). NGUYÊN NHÂN cần xử lý riêng: `comboSave_` ghi ĐÈ cả hàng; form CRM cũ không gửi `template` nên sẽ xoá mất mẫu tin → client không gửi (null) thì GIỮ mẫu tin cũ, gửi chuỗi rỗng mới là xoá. Test tools/test-combo-v2.js +4 ca (phá thử → bắt); test-combo/test-combo-v2 đổi 13→14 cột.

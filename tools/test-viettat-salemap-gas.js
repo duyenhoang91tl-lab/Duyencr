@@ -23,5 +23,7 @@ ok(get('{"1":"' + 'x'.repeat(100) + '"}')['1'].length === 40, 'ten sale cat toi 
 const big = {}; for (let i = 0; i < 60; i++) big[String(i)] = 'S' + i; ok(Object.keys(get(JSON.stringify(big))).length === 30, 'toi da 30 sale');
 const a = get(null); a['1'] = 'SUA'; ok(get(null)['1'] === 'Ngà', 'sua ket qua khong lam hong mac dinh');
 ok(/action === 'vietTat'\)[\s\S]{0,600}saleMap: vietTatSaleMap_\(\)/.test(src), "action 'vietTat' tra saleMap");
-ok(/=== 'vtSaleMap'\)\) \{ var _bizDen = _bizRulesWriteDenied_/.test(src), "setSetting key vtSaleMap chi admin (qua _bizRulesWriteDenied_)");
+// Điều kiện chặn setSetting nay là 1 chuỗi dài nhiều khoá (bizRules, reportsConfig, … amisCfg, vtSaleMap, _ADMIN_ONLY_SETTING_KEYS_) nên không dò theo vị trí cuối chuỗi nữa:
+// dòng chặn phải (1) là nhánh action setSetting, (2) có so khớp key 'vtSaleMap', (3) kết thúc bằng gọi _bizRulesWriteDenied_(token) rồi trả lỗi.
+ok(src.split('\n').some((ln) => /d0\.action === 'setSetting' && \(/.test(ln) && /=== 'vtSaleMap'/.test(ln) && /\)\) \{ var _bizDen = _bizRulesWriteDenied_\(d0\.token\); if \(_bizDen\) return jsonOut_\(_bizDen\); \}/.test(ln)), "setSetting key vtSaleMap chi admin (qua _bizRulesWriteDenied_)");
 console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-SALEMAP-GAS TESTS PASSED'); process.exit(bad ? 1 : 0);

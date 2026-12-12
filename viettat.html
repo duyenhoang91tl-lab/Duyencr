@@ -171,6 +171,10 @@
   #gi-res .hint { font-size:12.5px; color:var(--muted); padding:6px 2px; }
   #gi-items .gi { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:8px 10px; margin-bottom:8px; }
   #gi-items .gt { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  #gi-items .gt textarea { flex:1; min-width:0; box-sizing:border-box; resize:vertical; font-family:inherit; font-size:16px; font-weight:600; line-height:1.35; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bar); color:inherit; }
+  #tk-row { display:flex; gap:8px; } #tk-row .btn { flex:none; padding:10px 14px; }
+  #tk-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 0; }
+  #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; }
   body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close { display:none !important; }
@@ -202,7 +206,7 @@
   <div id="spanel" role="dialog" aria-modal="true">
     <div class="sh-top"><div class="t"><b id="sh-ab"></b><div class="sub" id="sh-sub"></div></div><button type="button" class="lnk" id="sh-edit" hidden>✏ Sửa</button><button type="button" class="lnk" id="sh-all">Chọn hết</button></div>
     <div id="sh-body"></div>
-    <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln">Chưa chọn</span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
+    <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln"></span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
   </div>
 </div>
 <div id="tr"><div class="top"><b>⌨ Thay thế văn bản (iPhone)</b><button type="button" class="btn" id="trx">Đóng</button></div>
@@ -241,6 +245,9 @@
     <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <label class="gchk"><input type="checkbox" id="gi-pos"> Giá POS (chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất)</label>
     <div id="gi-res"></div>
+    <div class="gsec">📦 Kiểm tra kho</div>
+    <div id="tk-row"><input id="tk-q" type="search" placeholder="Tên sản phẩm hoặc mã hàng…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" class="btn" id="tk-go">Kiểm tra</button></div>
+    <pre id="tk-out" hidden></pre>
     <div class="gsec">🧾 Đơn mẫu gửi khách</div>
     <div id="gi-items"></div>
     <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách vào đơn mẫu</label>
@@ -468,7 +475,7 @@ function refreshSel() {
   document.querySelectorAll('#sh-body [data-k]').forEach(function (el) {
     var on = S.sel.has(el.getAttribute('data-k')); el.classList.toggle('on', on); el.querySelector('.mark').textContent = on ? '✓' : '';
   });
-  $('seln').textContent = n ? 'Đã chọn ' + n : 'Chưa chọn';
+  $('seln').textContent = n ? 'Đã chọn ' + n : '';
   $('copy').disabled = n === 0; $('share').disabled = n === 0;
   $('sh-all').textContent = (all && n === all) ? 'Bỏ chọn' : 'Chọn hết';
   // chọn ghi âm/hình thì bắt đầu tải sẵn để lúc bấm Chia sẻ có file ngay (Safari chỉ cho mở bảng chia sẻ khi vừa chạm)
@@ -938,7 +945,7 @@ function giaText(o) {
     if (ln.discount > 0) pr = giaK(ln.unit) + (ln.qty > 1 ? 'x' + ln.qty : '') + (it.discType === 'pct' ? ' giảm ' + String(giaPct(it.discValue)).replace('.', ',') + '% còn ' : ' giảm còn ') + giaK(ln.amount);
     else if (ln.qty > 1) pr = giaKNum(ln.unit) + 'x' + ln.qty + ' = ' + giaK(ln.amount);
     else pr = giaK(ln.amount);
-    lines.push(san((i + 1) + '. ' + giaDesc(it) + ' ' + pr));
+    lines.push(san((i + 1) + '. ' + (String(it.label || '').replace(/\s+/g, ' ').trim() || giaDesc(it)) + ' ' + pr));
   });
   if (String(o.gift || '').trim()) lines.push(san('Quà tặng: ' + String(o.gift).trim()));
   var tong = 'Tổng đơn: ' + giaK(c.total), ship = giaKToVnd(giaInt(o.ship));
@@ -1024,7 +1031,7 @@ function giaAdd(i, stone) {
 }
 function giaDrawItems() {
   $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm phía trên rồi chạm để thêm.</div>' : GI.items.map(function (it, i) {
-    return '<div class="gi" data-i="' + i + '"><div class="gt"><b>' + esc(giaDesc(it)) + '</b><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
+    return '<div class="gi" data-i="' + i + '"><div class="gt"><textarea data-k="label" rows="2" aria-label="Tên sản phẩm (sửa được)">' + esc(it.label != null ? it.label : giaDesc(it)) + '</textarea><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
       '<div class="gr"><div><label>Giá (k)</label><input data-k="price" type="text" inputmode="numeric" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
       '<div style="max-width:70px"><label>SL</label><input data-k="qty" type="text" inputmode="numeric" value="' + esc(it.qty) + '"></div>' +
       '<div><label>Giảm</label><div class="gd"><input data-k="discValue" type="text" inputmode="decimal" value="' + esc(it.discValue) + '" placeholder="0"><select data-k="discType"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div></div>';
@@ -1042,6 +1049,20 @@ function giaOpen() {
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
 $('gi-close').addEventListener('click', giaClose);
+// 📦 Kiểm tra kho: cùng action tonKhoAsk&force=1 như tab Tồn kho của CRM / extension (chỉ đọc).
+var tkSeq = 0;
+async function tkCheck() {
+  var q = $('tk-q').value.trim(), out = $('tk-out'), seq = ++tkSeq;
+  if (!q) { out.hidden = true; return; }
+  out.hidden = false; out.textContent = 'Đang kiểm tra kho…';
+  var t;
+  try { var j = await getJson(GAS + '?action=tonKhoAsk&force=1&q=' + encodeURIComponent(q.slice(0, 200)), 45000); t = (j && j.ok && j.text) || (j && j.error) || 'Chưa đọc được tồn kho.'; }
+  catch (e) { t = 'Không kiểm tra được kho: ' + ((e && e.message) || e); }
+  if (seq === tkSeq) out.textContent = t;   // trả lời cũ về muộn thì bỏ
+}
+$('tk-go').addEventListener('click', tkCheck);
+$('tk-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); tkCheck(); } });
+$('tk-q').addEventListener('input', function () { if (!this.value.trim()) { tkSeq++; $('tk-out').hidden = true; } });
 $('gi-q').addEventListener('input', giaDrawRes);
 $('gi-pos').addEventListener('change', function () { GI.usePos = this.checked; if (GI.usePos) giaPosLoad(); giaDrawRes(); });
 $('gi-res').addEventListener('click', function (e) {
