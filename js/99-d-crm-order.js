@@ -172,12 +172,11 @@ async function _coPosCatalogLoad(){
     } else if (d && d.configured && !d.ok) _coCat.liveErr = String(d.error || '');
   } catch(e){}
 }
-// Danh mục POS: số phải khớp nguyên từ ("10" khác "100"), chữ khớp đầu từ (gõ dở vẫn ra).
-function _coSearchLive(toks){
-  return _coCat.pos.filter(function(y){ return toks.every(function(t){ return y._w.indexOf(' ' + t + (/^\d+$/.test(t) ? ' ' : '')) >= 0; }); }).slice(0, 30);
+// SP kiểu POS (đơn POS cột I tên đủ chất liệu/size + cột S đơn giá, hoặc danh mục POS): số phải khớp nguyên từ ("10" khác "100"), chữ khớp đầu từ (gõ dở vẫn ra); xếp theo tên để các size/chất liệu đứng cạnh nhau.
+function _coSearchPos(toks){
+  return _coCat.pos.filter(function(y){ return toks.every(function(t){ return y._w.indexOf(' ' + t + (/^\d+$/.test(t) ? ' ' : '')) >= 0; }); })
+    .sort(function(a, b){ return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 40);
 }
-// Tên (đã bỏ dấu/chuẩn hoá) của mọi SP DANH_MUC — SP POS trùng tên thì bỏ (ưu tiên giá niêm yết ở bảng giá).
-function _coCatNames(){ var m = {}; _coCat.items.forEach(function(x){ [x.t, x.m].forEach(function(n){ var k = _coWords(n).trim(); if (k) m[k] = 1; }); }); return m; }
 function _coSearch(q){
   var toks = _coWords(q).trim().split(' ').filter(Boolean), out = [];
   if (!toks.length) return out;
@@ -186,16 +185,10 @@ function _coSearch(q){
     for (var k = 0; k < toks.length; k++) if (x._w.indexOf(toks[k]) < 0){ ok = false; break; }
     if (ok) out.push(x);
   }
-  if (_coCat.live) return _coSearchLive(toks).concat(out);
-  if (out.length < 12 && _coCat.pos.length){   // bổ sung SP nguồn từ POS (không trùng tên với bảng giá)
-    var seen = _coCatNames();
-    for (var j = 0; j < _coCat.pos.length && out.length < 12; j++){
-      var y = _coCat.pos[j], good = true;
-      for (var k2 = 0; k2 < toks.length; k2++) if (y._w.indexOf(' ' + toks[k2] + ' ') < 0){ good = false; break; }   // khớp NGUYÊN TỪ: "10" không khớp "100" (mẫu số khác giá khác)
-      if (good && !seen[_coWords(y.t).trim()]) out.push(y);
-    }
-  }
-  return out;
+  // SP theo đơn POS đứng TRƯỚC. Dòng bảng giá trùng tên mà không có chất liệu/size/giá đá thì bỏ (giá lấy theo đơn POS).
+  var pos = _coSearchPos(toks), seen = {};
+  pos.forEach(function(y){ seen[_coWords(y.t).trim()] = 1; });
+  return pos.concat(out.filter(function(x){ return [x.c, x.s, x.mau].some(function(v){ return v && String(v).trim(); }) || Number(x.sp) > 0 || Number(x.r) > 0 || ![x.t, x.m].some(function(n){ return seen[_coWords(n).trim()]; }); }));
 }
 // Giá đá SAPHIA/RUBY (cột H/I bảng giá; GAS trả sp/r, 0 = không có). SP không có 2 cột này chỉ hiện giá mặc định, không ghi nhãn.
 var _CO_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
@@ -213,7 +206,7 @@ function _coPickRender(){
   var warn = _coCat.liveErr ? '<div style="font-size:12px;color:#b45309;padding:4px 6px">' + _coEsc(_coCat.liveErr) + '</div>' : '';
   box.innerHTML = !String(_coPick.q).trim() ? '' : warn + ( !out.length ? '<div style="font-size:12px;color:var(--muted);padding:6px">Không có sản phẩm khớp — có thể bấm "Thêm dòng tay".</div>' :
     out.map(function(x, i){
-      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
+      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
       return '<div onclick="_coPickAdd(' + i + ')" style="cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:4px">' +
         '<span style="font-size:13px"><b>' + _coEsc(x.t || x.m) + '</b>' + (sub ? ' <span style="color:var(--muted)">· ' + _coEsc(sub) + '</span>' : '') + _coStoneHtml(x, i) + '</span>' +
         '<span style="font-size:12px;font-weight:700;color:#c03960;white-space:nowrap">' + (pr ? _coVnd(pr) : 'chưa có giá') + '</span></div>';
@@ -229,7 +222,7 @@ function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy gi�
   if (x.pos){   // SP nguồn từ đơn POS: giá ĐỒNG (không nhân nghìn), có mã thì điền luôn
     var pn = String(x.t || '');
     var pa = x.attr || '';   // danh mục POS: mỗi mẫu mã là 1 dòng riêng (cùng tên khác mã thì không gộp)
-    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.live || pe.code === x.code)){ pe.qty = Math.floor(_coNum(pe.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.code || pe.code === x.code)){ pe.qty = Math.floor(_coNum(pe.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
     _coPick.q = '';
     _coAddItem({ name: pn, note: pa, price: x.vnd, code: x.code || '', codeSrc: x.code ? 'pos' : '' });
     return _coCodeAsk([_co.items[_co.items.length - 1]]);
