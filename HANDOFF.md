@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude, lần 2 — BƯỚC B: QUÉT KHỐI ĐẦU SHEET + posDiag MỚI NHẤT TRƯỚC) — push main
+- ✅ `gas_v13.js` (+ gas/*.gs, khớp): `POS_PRICE_HEAD_ROWS_ = 3000` — `readPosLastPrices_` quét thêm 3000 dòng ĐẦU sheet (khối đơn 09/12→13/11 ở hàng 2..~2200) ngoài 8000 dòng cuối; cache đổi `pos_last_price_v4(fb)`. `posDiag`: liệt kê 25 dòng MỚI NHẤT trước (trước đây lấy 25 dòng đầu theo hàng nên không thấy dòng cuối sheet), `inScan` tính cả khối đầu, thêm `realHeadRows`. Test mới `tools/test-pos-head-block.js` (phá thử đỏ); test-pos-diag-gas sửa theo thứ tự mới; 8 test POS đạt.
+- CÒN MỞ: chưa biết 5.950k đến từ dòng nào (posDiag lần trước chỉ thấy 25 dòng khối đầu). Có thể là đơn ở cuối sheet. Sau deploy, posDiag mới sẽ cho thấy dòng mới nhất + `posChosen`.
+- ĐANG LÀM: không.
+- ⏭ Duyên: deploy-gas xanh → mở lại `?action=posDiag&q=vien man` gửi file; Ctrl+F5 → thử "viên mãn" Tạo đơn + Hỏi AI giá (cache 10 phút). Còn treo: cột K bị Sheets đổi thành ngày cũng ảnh hưởng báo cáo đọc SL (`readDonChiTiet_`) — chưa đụng; cột S báo cáo = tiền trả trước hay đơn giá.
+
 ## 2026-12-12 (phiên Claude, lần 2 — SỐ LƯỢNG BỊ SHEETS ĐỔI THÀNH NGÀY LÀM MẤT ĐƠN KHỎI TÌM GIÁ) — BƯỚC A, push main
 - DỮ LIỆU THẬT (posDiag Duyên gửi 12/12): cột K của nhiều đơn (vd 09/12, 30/11, 23/11, 22/11, 20/11, 18/11, 13/11) là **Date 2001-01-01 / 2001-02-01** — Sheets tự đổi "1 ,1 ,1" thành ngày → số SL = 1 ≠ 3 giá ở cột S → `_donListPriceParts_` trả null → đơn bị BỎ ("BO: khong doc duoc don gia cot S"). Đây là các đơn giá 5.550k mới nhất, nên CRM chỉ còn thấy dòng khác (giá khác).
 - ✅ `gas_v13.js` (+ gas/*.gs, khớp): `_posQtyText_` đổi Date → "m,d,yy" (đúng 3 phần tử) trong `_donListPriceParts_`. Test `tools/test-pos-qty-date.js` (dữ liệu thật; phá thử đỏ). 8 test POS khác đạt.

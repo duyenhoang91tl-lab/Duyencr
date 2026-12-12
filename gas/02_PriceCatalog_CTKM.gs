@@ -805,6 +805,7 @@ function comboList_(q) {
 }
 // ── GIA NIEM YET THEO POS cho form tao combo (Duyen 2026-11-18): chon SP tu bang gia, gia niem yet = DON GIA (cot T "Đơn giá") cua don POS GAN NHAT co SP do. ──
 // KHAC _donListPriceTotal_ (chi tra TONG): o day can don gia TUNG san pham de gan vao tung dong combo. Khong doan: so gia phai khop so luong (hoac 1 gia + 1 so luong), sai thi bo dong.
+var POS_PRICE_HEAD_ROWS_ = 3000;   // quet them N dong DAU sheet (khoi don 09/12 -> 13/11 nam o hang 2..~2200)
 var POS_PRICE_MAX_ROWS_ = 8000;   // chi quet N dong CUOI sheet "dữ liệu đơn" (don gan nhat nam duoi cung) cho nhanh
 // Google Sheets tu doi so luong dang "1 ,1 ,1" thanh NGAY (2001-01-01) -> getValues tra Date. Doi nguoc ve chuoi "m,d,yy" (chi can DUNG SO PHAN TU = 3 de khop so gia; gia tri tung SL khong dung cho tim gia).
 function _posQtyText_(v) {
@@ -860,14 +861,17 @@ function _posLastPricesFromRows_(vals, opt) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_(fallbackL) {
-  var ck = fallbackL ? 'pos_last_price_v3fb' : 'pos_last_price_v3';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
+  var ck = fallbackL ? 'pos_last_price_v4fb' : 'pos_last_price_v4';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
   if (!sh) return [];
   var last = sh.getLastRow(); if (last < 2) return [];
-  var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-  var vals = sh.getRange(first, 1, last - first + 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();
+  var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1), nc = Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns());
+  var vals = sh.getRange(first, 1, last - first + 1, nc).getValues();
+  // Sheet that co 2 khoi: hang 2.. la don MOI -> CU (09/12 xuong 13/11), cuoi sheet la don append. Chi quet 8000 dong cuoi se bo khoi dau -> quet them POS_PRICE_HEAD_ROWS_ dong dau (khong trung vung cuoi).
+  var headEnd = Math.min(first - 1, POS_PRICE_HEAD_ROWS_ + 1);
+  if (headEnd >= 2) vals = sh.getRange(2, 1, headEnd - 1, nc).getValues().concat(vals);
   var out = _posLastPricesFromRows_(vals, { fallbackL: !!fallbackL });
   try { _cachePutBig_(ck, JSON.stringify(out), 600); } catch (e) {}
   return out;
@@ -907,7 +911,7 @@ function posDiag_(q) {
     var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
     if (!sh) return { ok: false, error: 'Khong thay sheet ' + DON_CHITIET_SHEET };
     var last = sh.getLastRow(), first = 2, winFirst = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);   // quet TOAN sheet, danh dau dong nam trong/ngoai vung quet that (winFirst)
-    var out = { ok: true, sheetLastRow: last, scanFromRow: first, scanRows: Math.max(0, last - first + 1), realScanFromRow: winFirst, keywords: toks, matches: [] };
+    var out = { ok: true, sheetLastRow: last, scanFromRow: first, scanRows: Math.max(0, last - first + 1), realScanFromRow: winFirst, realHeadRows: POS_PRICE_HEAD_ROWS_, keywords: toks, matches: [] };
     if (last < 2) return out;
     var vals = sh.getRange(first, 1, last - first + 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();
     var lastYmd = '';
@@ -925,10 +929,12 @@ function posDiag_(q) {
       else if (!prices) why = 'BO: khong doc duoc don gia cot S (' + JSON.stringify(r[POS_COL_DONGIA_]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
       else if (names.length !== prices.length) why = 'BO: so ten SP (' + names.length + ', tach theo dau phay) khac so gia (' + prices.length + ')';
       else if (!(prices[0] > 0) && names.length === 1) why = 'BO: don gia <= 0';
-      if (out.matches.length < 25) out.matches.push({ row: first + i, inScan: (first + i) >= winFirst, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], L_sauGiam: r[11], S_donGia: r[18], T: r[19], priceRaw: r[POS_COL_DONGIA_], status: r[14], result: why });
+      out.matches.push({ row: first + i, inScan: (first + i) >= winFirst || (first + i) <= POS_PRICE_HEAD_ROWS_ + 1, date: ymd, name: String(r[8]).slice(0, 120), code: String(r[9]).slice(0, 60), qty: r[10], L_sauGiam: r[11], S_donGia: r[18], T: r[19], priceRaw: r[POS_COL_DONGIA_], status: r[14], result: why });
       out.matchCount = (out.matchCount || 0) + 1;
     }
     out.matchCount = out.matchCount || 0;
+    out.matches.sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : y.row - x.row; });   // MOI NHAT truoc
+    out.matches = out.matches.slice(0, 25);
     // KET QUA THAT sau khi gop (dung ham that, khong cache) + nguon bang gia DANH_MUC: cho biet gia 5.950k den tu dau (don POS cu / DANH_MUC / combo).
     try { out.posChosen = _posLastPricesFromRows_(vals, { fallbackL: true }).filter(function (e) { return _posAllHit_(_posWordsOf_(e.n + ' ' + e.c), toks); }).map(function (e) { return { n: e.n, c: e.c, p: e.p, d: e.d }; }); } catch (e1) { out.posChosen = 'loi: ' + e1; }
     try { var cat = _priceVariantsForPrompt_(String(q || ''), { allowSingle: true }); out.danhMucHit = cat ? String(cat).slice(0, 600) : ''; } catch (e2) { out.danhMucHit = 'loi: ' + e2; }
