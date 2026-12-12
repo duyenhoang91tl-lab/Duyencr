@@ -2,7 +2,8 @@
 // Bản Pancake của dock Trợ lý AI trên CRM (js/38-pro-dock.js): nút mèo nổi (kéo đi chỗ khác được, nhớ vị trí) → mở khung có THANH CHẾ ĐỘ + nhật ký + ô nhập.
 // Mỗi chế độ = 1 mục trong MODES ({ id, label, ph, hint, sug, run(q) → { text|html, copy, chips, provider, note } }) → thêm chế độ = thêm 1 mục, không đụng khung.
 // CHẾ ĐỘ HIỆN CÓ: 🔮 Tính mệnh (tại chỗ, dùng window.PkMenh của ai-menh-tinh.js = bản sao js/79: âm lịch + nạp âm; màu theo BẢNG MÀU CỦA TEAM như hộp mệnh CRM js/04)
-//   · 💰 Giá sản phẩm (gửi ASK_PRICE có sẵn của background → GAS priceQa, giá lấy từ bảng giá DANH_MUC).
+//   · 💰 Giá sản phẩm (gửi ASK_PRICE có sẵn của background → GAS priceQa, giá lấy từ bảng giá DANH_MUC) · 📦 Tồn kho (ASK_STOCK → GAS tonKhoAsk, như tab Tồn kho CRM).
+// Mã hàng toàn số ở 📦 (noMenh) không bị nhầm thành năm sinh.
 // KHÔNG tự gửi tin cho khách, KHÔNG ghi gì lên server: chỉ tra cứu + nút "Copy" để CS tự dán. Ô "Hỏi AI" cũ trong panel (#pk-ask-row) giữ nguyên.
 (function () {
   'use strict';
@@ -90,10 +91,21 @@
     return { text: String(d.text || ''), copy: String(d.text || ''), provider: 'Giá lấy từ bảng giá DANH_MUC' + (d.provider ? ' · AI: ' + d.provider : ''), note: d.aiError ? '⚠ Lỗi API — hiện danh sách giá gốc' : '' };
   }
 
-  // ═══════════ DANH SÁCH CHẾ ĐỘ (bước C/D thêm: 📦 Tồn kho, 👤 Khách đang mở, 🧊 Khách cần chăm) ═══════════
+  // ═══════════ CHẾ ĐỘ 📦 TỒN KHO ═══════════
+  async function runStock_(q) {
+    const resp = await send({ type: 'ASK_STOCK', payload: { q: q } });
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp.ok) return { text: '⚠ Không tra được: ' + (resp.error || 'Lỗi không rõ') };
+    const t = String((resp.data && resp.data.text) || '');
+    return { text: t || 'Chưa rõ mặt hàng.', copy: t || '', provider: 'Tồn kho tra từ sheet kho' };
+  }
+
+  // ═══════════ DANH SÁCH CHẾ ĐỘ (bước D thêm: 👤 Khách đang mở, 🧊 Khách cần chăm) ═══════════
   const MODES = [
     { id: 'price', label: '💰 Giá sản phẩm', ph: 'Hỏi giá sản phẩm… (vd: nhẫn bạc trơn size 12)', run: runPrice_, sug: ['nhẫn bạc trơn size 12', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để hỏi GIÁ. Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
+    { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
+      hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
       hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' }
   ];
@@ -144,7 +156,7 @@
     const q = String(question == null ? '' : question).trim(); if (!q || S.busy) return;
     const seq = ++S.seq;
     let m = mode();
-    if (m.id !== 'menh' && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
+    if (m.id !== 'menh' && !m.noMenh && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
     S.log.push({ role: 'user', text: q }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
     let out;
     try { out = await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }

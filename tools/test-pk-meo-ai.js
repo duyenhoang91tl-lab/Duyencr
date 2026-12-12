@@ -25,7 +25,7 @@ function boot(handler) {
   const t = boot(); const { $, $$, w } = t;
   ok(!!$('#pk-meo-fab') && !!$('#pk-meo') && !$('#pk-meo').classList.contains('on'), 'có nút mèo nổi + khung đang ĐÓNG');
   ok($('#pk-meo-fab svg.pk-meo-cat') && $('#pk-meo .pk-meo-h svg'), 'icon mèo ở nút nổi + tiêu đề');
-  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '💰 Giá sản phẩm|🔮 Tính mệnh', 'thanh chế độ: Giá + Tính mệnh');
+  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '💰 Giá sản phẩm|📦 Tồn kho|🔮 Tính mệnh', 'thanh chế độ: Giá + Tồn kho + Tính mệnh');
   $('#pk-meo-fab').click(); ok($('#pk-meo').classList.contains('on'), 'bấm nút mèo → MỞ khung');
   ok(/GIÁ/.test($('.pk-meo-hint').textContent), 'chế độ mặc định = Giá, có dòng hướng dẫn');
   $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'bấm × → ĐÓNG');
@@ -82,6 +82,35 @@ function boot(handler) {
     await type('15/03/1990'); ok(sent.length === n && /Mệnh Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá: gõ riêng ngày sinh → tự tra mệnh');
     await type('giá nhẫn bạc 2020'); ok(sent.length === n + 1 && sent[sent.length - 1].payload.q === 'giá nhẫn bạc 2020', '"giá nhẫn bạc 2020" vẫn đi HỎI GIÁ (không nhầm năm sinh)');
     await type('<img src=x onerror=alert(1)>'); ok(!t.w.document.querySelector('.pk-meo-log img') && /<img/.test($$('.pk-meo-m.u').pop().textContent), 'chữ khách gõ được escape, không chèn thẻ HTML (XSS)');
+  }
+  // ── 3b. 📦 Tồn kho ──
+  {
+    const t = boot((m) => m.type !== 'ASK_STOCK' ? null : m.payload.q === 'lỗi' ? { ok: false, error: 'GAS 500' } : m.payload.q === 'mất' ? null : { ok: true, data: { text: 'Nhẫn bạc trơn: còn 12 chiếc' } });
+    const { $, $$, type, logText, sent, copied } = t; $('#pk-meo-fab').click(); $('[data-mode="stock"]').click();
+    ok(/CÒN HÀNG/.test($('.pk-meo-hint').textContent), 'chế độ 📦 có hướng dẫn');
+    await type('nhẫn bạc trơn'); ok(sent.length === 1 && sent[0].type === 'ASK_STOCK' && sent[0].payload.q === 'nhẫn bạc trơn', 'gửi ASK_STOCK {q}');
+    ok(/còn 12 chiếc/.test(logText()) && /Tồn kho tra từ sheet/.test(logText()), 'hiện số tồn + nguồn');
+    $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn bạc trơn: còn 12 chiếc', 'Copy đúng nội dung tồn kho');
+    await type('1990'); ok(sent.length === 2 && sent[1].type === 'ASK_STOCK' && sent[1].payload.q === '1990', 'mã hàng toàn số "1990" ở 📦 vẫn HỎI TỒN KHO (không nhầm năm sinh)');
+    await type('lỗi'); ok(/⚠ Không tra được: GAS 500/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi → ⚠ Không tra được + lý do');
+    await type('mất'); ok(/Không gọi được extension/.test($$('.pk-meo-m.b').pop().textContent), 'mất kết nối → báo, không treo');
+  }
+  // ── 3c. background handleAskStock (mock fetch/chrome) ──
+  {
+    const vm = require('vm'), bg = read('extension-pancake/pancake-background.js');
+    const fn = (s, n) => { const i = s.indexOf('async function ' + n + '('); let d = 0; for (let k = s.indexOf('{', i); k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
+    const run = async (gasUrl, q, resp, throws) => { const urls = []; const ctx = { DEFAULT_SETTINGS: {}, encodeURIComponent, String, Error, chrome: { storage: { sync: { get: async () => ({ gasUrl }) } } }, fetch: async (u) => { urls.push(u); if (throws) throw new Error('net'); return { json: async () => resp }; } };
+      vm.createContext(ctx); vm.runInContext(fn(bg, 'handleAskStock'), ctx);
+      try { return { r: await ctx.handleAskStock({ q }), urls }; } catch (e) { return { e: e.message, urls }; } };
+    let o = await run('https://x/exec', 'nhẫn bạc', { ok: true, text: 'còn 3' });
+    ok(o.r && o.r.text === 'còn 3' && o.urls[0] === 'https://x/exec?action=tonKhoAsk&force=1&q=' + encodeURIComponent('nhẫn bạc'), 'handleAskStock gọi GET tonKhoAsk&force=1&q= đúng như CRM');
+    o = await run('https://x/exec?a=1', 'x', { ok: true, text: 't' }); ok(/\?a=1&action=tonKhoAsk/.test(o.urls[0]), 'URL đã có "?" → nối bằng &');
+    o = await run('', 'x', {}); ok(/Chưa cấu hình URL/.test(o.e || ''), 'chưa có link GAS → báo rõ');
+    o = await run('https://x/exec', '  ', {}); ok(/Thiếu câu hỏi/.test(o.e || ''), 'câu rỗng → báo thiếu');
+    o = await run('https://x/exec', 'x', { ok: false, error: 'Không có quyền' }); ok(/Không có quyền/.test(o.e || ''), 'GAS trả ok:false → ném lỗi gốc');
+    o = await run('https://x/exec', 'x', {}, true); ok(/Không gọi được GAS: net/.test(o.e || ''), 'mất mạng → "Không gọi được GAS"');
+    o = await run('https://x/exec', 'x', { ok: true }); ok(o.r && o.r.text === 'Chưa rõ mặt hàng.', 'GAS không có text → câu mặc định như CRM');
+    ok(/msg\?\.type === "ASK_STOCK"/.test(bg), 'background có listener ASK_STOCK');
   }
   // ── 4. kết quả cũ bị bỏ khi đổi chế độ ──
   {

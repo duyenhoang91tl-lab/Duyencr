@@ -55,3 +55,6 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 
 ## 🏷 Tên sale 1–6 theo CRM (1.39)
 Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.
+
+## Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)
+Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy. Nút CRM **tròn, trắng** của app vẫn giữ (kéo đi đâu cũng được).
