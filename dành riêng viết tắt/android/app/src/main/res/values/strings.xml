@@ -24,6 +24,19 @@
     <string name="privacy_url" translatable="false" formatted="false">https://duyenhoang91tl-lab.github.io/Duyencr/d%C3%A0nh%20ri%C3%AAng%20vi%E1%BA%BFt%20t%E1%BA%AFt/store/privacy-policy.html</string>
     <string name="kind_img">🖼 Photo</string>
     <string name="kind_aud">🎤 Voice clip</string>
+    <string name="gd_title">✍ Type &amp; translate</string>
+    <string name="gd_copied">Copied</string>
+    <string name="gd_translating">Translating…</string>
+    <string name="gd_unknown">Language not recognised yet — try typing more</string>
+    <string name="gd_same">The text is already in %1$s — choose another language to translate to</string>
+    <string name="gd_downloading">Downloading translation pack %1$s → %2$s (first time only, needs internet)…</string>
+    <string name="gd_detected">Detected: %1$s</string>
+    <string name="gd_fail">Could not translate (check your internet the first time the pack downloads): %1$s</string>
+    <string name="gd_error">error</string>
+    <string name="gd_translate_to">Translate to: %1$s  ▾</string>
+    <string name="gd_input_hint">Type here (e.g. the weather is lovely today)</string>
+    <string name="gd_copy">📋 Copy</string>
+    <string name="gd_result_hint">The translation appears here</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Shortcuts</string>
     <string name="tab_translate">Translate</string>
