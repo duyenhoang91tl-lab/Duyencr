@@ -1,7 +1,7 @@
-## 2026-12-12 (phiên Claude — ANDROID VIẾT TẮT: TRA GIÁ LỖI + ĐƯA TRA GIÁ VÀO BẢNG CHỌN) — ĐANG LÀM (2 bước)
+## 2026-12-12 (phiên Claude — ANDROID VIẾT TẮT: TRA GIÁ LỖI + ĐƯA TRA GIÁ VÀO BẢNG CHỌN) — XONG 2/2, CHỜ BUILD + DUYÊN THỬ
 - DUYÊN BÁO (ảnh): tab 💰 Tra giá báo "Không thể tải https://viettat.html/?gia=1 — ERR_NAME_NOT_RESOLVED". Muốn thêm Tra giá ngay trong bảng chọn viết tắt (màn nổi) để khỏi mở app chính.
 - ✅ BƯỚC 1 (lỗi Tra giá): NGUYÊN NHÂN GỐC — Gia.kt coi đoạn cuối của địa chỉ web là "tệp" nếu có dấu chấm, mà TÊN MIỀN cũng có dấu chấm (mặc định duyen-crm-web.duyenhoang91-tl.workers.dev) → cắt mất cả tên miền thành `https:/viettat.html…`. Sửa: logic tách ra `GiaUrl.kt` (thuần Kotlin), chỉ xét phần ĐƯỜNG DẪN sau tên miền. Test mới android-viettat/test/GiaUrlTest.kt (+ run-giaurl-test.sh, 11 ca gồm đúng địa chỉ lỗi; phá thử → 3 ca đỏ). App 1.43 (versionCode 44).
-- ⏳ BƯỚC 2: nút 💰 Tra giá trong bảng chọn viết tắt (Picker/ExpanderService) mở trang Tra giá ngay trên bảng nổi, có nút quay lại bảng chọn.
+- ✅ BƯỚC 2 (code xong, CHƯA BIÊN DỊCH ĐƯỢC Ở MÁY NÀY — không có Android SDK; kiểm cú pháp bằng kotlinc không lỗi cú pháp, chờ workflow Build Android): nút 💰 ở thanh dưới bảng chọn (Picker.kt, tham số `giaUrl`) mở `GiaPanel.kt` (WebView trang Tra giá + "← Bảng chọn" + "Tải lại") phủ lên bảng chọn; mở thì cửa sổ nổi nhận bàn phím (onExpand(true)), đóng thì trả lại; WebView huỷ khi bảng chọn đóng. ExpanderService truyền `giaUrl = GiaUrl.build(Crm.webUrl(this))`. App 1.44 (versionCode 45), README-vi.md đã ghi.
 - ⏭ VIỆC KẾ TIẾP: xem workflow Build Android xanh; Duyên cài APK 1.43 → tab Tra giá phải mở được. (Chưa kiểm được máy chủ có phục vụ /viettat.html — nếu mở ra 404 thì báo.)
 
 ## 2026-12-12 (phiên Claude — BẢN CH PLAY `dành riêng viết tắt/android`: ✏ SỬA/➕ THÊM MẪU + CÔNG TẮC GỢI Ý) — push main

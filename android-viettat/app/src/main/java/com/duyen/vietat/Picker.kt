@@ -54,6 +54,8 @@ class Picker(
     private val browse: Boolean = false,
     /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
     private val onEdit: (Snippet?) -> Unit = {},
+    /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
+    private val giaUrl: String = "",
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -440,6 +442,30 @@ class Picker(
         setOnClickListener { pages++; recompute(); fillList(); refresh() }
     }
 
+    // ===== Tra giá trong bảng chọn (12/2026) =====
+    private var giaPanel: GiaPanel? = null
+    private var giaView: View? = null
+    private var rootRef: FrameLayout? = null
+
+    private fun openGia() {
+        val r = rootRef ?: return
+        var p = giaPanel
+        if (p == null) {
+            p = GiaPanel(ctx, giaUrl, cBg, cText, cSub, cAccent) { closeGia() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))   // thêm SAU cùng → phủ lên cả danh sách lẫn thanh dưới
+            giaPanel = p; giaView = v
+        }
+        onExpand(true)   // cửa sổ nổi nhận bàn phím để gõ vào ô tìm của trang Tra giá
+        giaView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeGia() {
+        giaView?.visibility = View.GONE
+        if (!expanded) onExpand(false)   // trả cửa sổ về như cũ (không cướp focus ô chat); đang mở ô tìm mẫu thì giữ nguyên
+    }
+
     private fun setExpanded(on: Boolean) {
         expanded = on
         searchRow.visibility = if (on) View.VISIBLE else View.GONE
@@ -454,6 +480,11 @@ class Picker(
     fun build(): View {
         val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
         round(root, 20)
+        rootRef = root
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {   // bảng chọn đóng → giải phóng WebView Tra giá
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { giaPanel?.destroy(); giaPanel = null; giaView = null }
+        })
 
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         col.addView(View(ctx).apply { background = box(0x55888888, 0x55888888, 0, 2) },
@@ -485,6 +516,10 @@ class Picker(
             text = "🔍"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
             setOnClickListener { setExpanded(!expanded) }
         }
+        if (giaUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "💰"; textSize = 20f; gravity = Gravity.CENTER
+            setOnClickListener { openGia() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
         bar.addView(TextView(ctx).apply {
             text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER

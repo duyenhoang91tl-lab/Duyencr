@@ -209,6 +209,7 @@ class ExpanderService : AccessibilityService() {
             onClose = { hide() },
             onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
+            giaUrl = GiaUrl.build(Crm.webUrl(this)),   // 💰 Tra giá ngay trong bảng chọn
             browse = browse,
             folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
             onExpand = { on ->
