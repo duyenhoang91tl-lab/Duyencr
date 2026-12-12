@@ -220,6 +220,7 @@ class ExpanderService : AccessibilityService() {
             },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             giaUrl = GiaUrl.build(Crm.webUrl(this)),   // 💰 Tra giá ngay trong bảng chọn
+            menhUrl = GiaUrl.build(Crm.webUrl(this), "viettat.html?menh=1"),   // 🔮 Mệnh & chỉ số (cùng khung/cửa sổ full màn hình)
             onGiaFull = { on ->
                 if (on) {   // Tra giá: cửa sổ phủ FULL màn hình (trừ thanh trạng thái), nhận bàn phím, trang co lại khi bàn phím hiện
                     val sb = resources.getIdentifier("status_bar_height", "dimen", "android")

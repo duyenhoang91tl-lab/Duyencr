@@ -24,6 +24,7 @@ class GiaPanel(
     private val cText: Int,
     private val cSub: Int,
     private val cAccent: Int,
+    private val title: String = "💰 Tra giá",   // 🔮 Mệnh & chỉ số dùng lại đúng khung này (12/2026) → chỉ đổi tiêu đề
     private val onBack: () -> Unit,
 ) {
     private val d = ctx.resources.displayMetrics.density
@@ -45,7 +46,7 @@ class GiaPanel(
             setOnClickListener { onBack() }
         })
         head.addView(TextView(ctx).apply {
-            text = "💰 Tra giá"; textSize = 16f; setTextColor(cText); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            text = title; textSize = 16f; setTextColor(cText); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(TextView(ctx).apply {
             text = "Tải lại"; textSize = 14f; setTextColor(cSub)
@@ -66,7 +67,7 @@ class GiaPanel(
             webViewClient = object : WebViewClient() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) {
-                        e.text = "Không tải được trang Tra giá — kiểm tra mạng rồi bấm Tải lại."
+                        e.text = "Không tải được trang — kiểm tra mạng rồi bấm Tải lại."
                         e.visibility = View.VISIBLE
                     }
                 }
