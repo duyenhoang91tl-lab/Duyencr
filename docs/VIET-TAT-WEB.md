@@ -26,3 +26,15 @@ Trang là PWA đầy đủ (`viettat.webmanifest`, `viettat-sw.js`, biểu tư�
 ## Khác app Android
 Trang web **không tự bung khi gõ viết tắt** trong Zalo/Messenger: iPhone không cho app/trang web nào đọc ô gõ của app khác (muốn làm được phải có bàn phím tuỳ chỉnh bản gốc, cần Mac + Apple Developer). Cách gần nhất: mở trang → gõ viết tắt vào ô tìm → **📋 Chép** (hoặc chạm mục → chọn → Sao chép/Chia sẻ) → dán vào ô chat.
 Hình tải từ Drive khi cuộn tới (hình > 3MB hoặc chưa chia sẻ cho tài khoản chạy GAS sẽ báo lỗi).
+
+## 💰 Tra giá / Đơn mẫu (2026-12-12, Duyên yêu cầu)
+Menu ⋮ → **💰 Tra giá / Đơn mẫu** (toàn màn hình). Tra giá GIỐNG tab Tạo đơn của CRM: bảng giá `priceCatalogFlat` (không cần đăng nhập), gõ không dấu — mọi từ gõ phải có trong tên/chất liệu/size/nhóm; SP có giá đá thì hiện nút **Saphia / Ruby** (ghi "đá …" vào dòng, không gộp với dòng giá mặc định); ô **Giá POS** mặc định TẮT (bật mới gọi `posCatalog`/`posProductsFlat`, chỉ bổ sung SP bảng giá không có, đơn POS ≤10 ngày). Chạm SP → thêm vào đơn mẫu (trùng tên+đá thì tăng SL); mỗi dòng sửa được Giá (k), SL, Giảm (k hoặc %).
+Đơn mẫu để **sao chép gửi khách, KHÔNG lưu đơn**:
+```
+1. Tỳ hưu TL vàng 10k ngọc bích 3.950k
+2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k
+3. Chuỗi ngọc bích cuốn 5 5 li 2.300k giảm 10% còn 2.070k
+Quà tặng: 1 combo ba món trị giá 390k
+Tổng đơn: 11.370k (+ Giá ship 40k)      ← tích Freeship thì: "Tổng đơn: 11.370k freeship"
+```
+Tên + SĐT khách mặc định **ẨN** — tích ô "Ghi tên + SĐT khách" mới ghi (dòng đầu). Giá ship mặc định 40k (nhớ giá trị gõ gần nhất). Từ cấm (sheet "Lưu ý từ cấm", `getKnowledge`) + quy tắc cố định (thiên lộc→TL, túi tiền→túi, Lộc phúc tình→lpt) áp lên mọi dòng như Tạo đơn. Code: khối `GI`/`gia*` trong `viettat.html`; test: `NODE_PATH=<jsdom> node tools/test-viettat-gia.js`. Chưa làm cho app Android Viết Tắt (android-viettat/).

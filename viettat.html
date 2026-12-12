@@ -151,6 +151,28 @@
   #pk { position:fixed; inset:0; z-index:55; background:var(--bg,#fff); display:flex; flex-direction:column; } #pk[hidden] { display:none; }
   #pk .ph { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; } #pk-tabs { display:flex; gap:8px; padding:0 14px; } #pk-tabs .on { background:var(--blue); color:#fff; }
   #pk input { box-sizing:border-box; font-size:16px; padding:11px 12px; margin:8px 14px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; }
+  /* ===== TRA GIÁ / ĐƠN MẪU (2026-12-12) ===== */
+  #gia-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #gia-wrap[hidden] { display:none; }
+  #gia-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #gia-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #gia-wrap .gf { display:flex; gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bar); }
+  #gia-wrap .gf .btn { padding:13px 12px; } #gia-wrap .gf .pri { flex:1; }
+  #gia-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  #gia-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:10px 0 2px; }
+  #gia-wrap input:not([type=checkbox]), #gia-wrap select { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
+  #gia-wrap input[type=checkbox] { width:20px; height:20px; flex:none; }
+  #gia-wrap .gsec { font-weight:700; margin:16px 0 6px; font-size:14px; }
+  #gi-res .r { display:block; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:6px; }
+  #gi-res .r .t { font-weight:600; font-size:14.5px; } #gi-res .r .s { font-size:12.5px; color:var(--muted); }
+  #gi-res .r .p { font-weight:700; color:#c03960; white-space:nowrap; float:right; margin-left:8px; }
+  #gi-res .st { display:inline-block; margin:6px 6px 0 0; padding:5px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bar); font-size:12.5px; color:var(--txt); }
+  #gi-res .hint { font-size:12.5px; color:var(--muted); padding:6px 2px; }
+  #gi-items .gi { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:8px 10px; margin-bottom:8px; }
+  #gi-items .gt { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
+  #gi-custbox, #gi-shiprow { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; } #gi-shiprow input { width:90px; }
+  #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
   .pk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pk-c { position:relative; border:2px solid var(--line); border-radius:10px; padding:3px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .pk-c img { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:7px; } .pk-c.on { border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); } .pk-c.off { opacity:.4; }
@@ -164,7 +186,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div id="fchips"></div>
@@ -210,6 +232,24 @@
     <div class="sub" style="margin-top:10px;font-size:12px;color:var(--muted)">Lưu thành mục RIÊNG của bạn (tên CS: <span id="av-who"></span>).</div>
   </div>
   <div class="af"><button type="button" class="btn" id="av-saven">Lưu &amp; thêm tiếp</button><button type="button" class="btn pri" id="av-save">Lưu</button></div>
+</div>
+<div id="gia-wrap" hidden>
+  <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><button type="button" class="btn" id="gi-close">✕ Đóng</button></div>
+  <div class="gb">
+    <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <label class="gchk"><input type="checkbox" id="gi-pos"> Giá POS (chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất)</label>
+    <div id="gi-res"></div>
+    <div class="gsec">🧾 Đơn mẫu gửi khách</div>
+    <div id="gi-items"></div>
+    <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách vào đơn mẫu</label>
+    <div id="gi-custbox" hidden><input id="gi-name" type="text" placeholder="Tên khách" autocomplete="off"><input id="gi-phone" type="tel" placeholder="SĐT khách" autocomplete="off"></div>
+    <label>Quà tặng (không bắt buộc)</label><input id="gi-gift" type="text" placeholder="vd: 1 combo ba món trị giá 390k" autocomplete="off">
+    <label class="gchk"><input type="checkbox" id="gi-free"> Freeship</label>
+    <div id="gi-shiprow"><input id="gi-ship" type="text" inputmode="numeric" placeholder="Giá ship (k)" autocomplete="off"></div>
+    <div class="gsec">📋 Xem trước</div>
+    <pre id="gi-out"></pre>
+  </div>
+  <div class="gf"><button type="button" class="btn" id="gi-clear">Xoá đơn</button><button type="button" class="btn pri" id="gi-copy">📋 Sao chép đơn mẫu</button></div>
 </div>
 <div id="pk" hidden>
   <div class="ph"><b>🖼 Chọn ảnh</b><button type="button" class="btn" id="pk-x">✕ Đóng</button></div>
@@ -851,6 +891,183 @@ $('sh-body').addEventListener('click', function (e) {
 $('pv').addEventListener('click', function () { this.style.display = 'none'; });
 $('copy').addEventListener('click', doCopy);
 $('share').addEventListener('click', doShare);
+// ===== TRA GIÁ / ĐƠN MẪU (Duyên yêu cầu 2026-12-12): tra giá GIỐNG tab "Tạo đơn" của CRM (bảng giá priceCatalogFlat, giá đá Saphia/Ruby, tuỳ chọn Giá POS) + lên đơn mẫu gửi khách để sao chép (không lưu đơn). =====
+// Dạng đơn mẫu:  1. Tỳ hưu TL vàng 10k ngọc bích 3.950k / 2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k / 3. … 2.300k giảm 10% còn 2.070k
+//                Quà tặng: … / Tổng đơn: … (+ Giá ship 40k) hoặc "freeship". Tên + SĐT khách mặc định ẨN (tích ô mới ghi).
+var GI = { cat: [], pos: [], loaded: false, loading: false, err: '', list: [], items: [], usePos: false, posState: '', banned: [], showCust: false, name: '', phone: '', freeShip: false, ship: ls('vt_gi_ship') || '40', gift: '' };
+var GI_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
+var GI_OVERRIDES = [{ tuCam: 'túi tiền', thayThe: 'túi' }, { tuCam: 'Lộc phúc tình', thayThe: 'lpt' }, { tuCam: 'thiên lộc', thayThe: 'TL' }];
+var GI_POS_DAYS = 10;
+function giaInt(v) { var n = parseInt(String(v == null ? '' : v).replace(/[^0-9]/g, ''), 10); return isFinite(n) ? n : 0; }
+function giaPct(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+function giaKToVnd(n) { n = Math.round(Number(n) || 0); return n > 0 && n < 100000 ? n * 1000 : n; }   // bảng giá ghi nghìn; ≥100000 coi là đồng
+function giaKNum(n) { return String(Math.round((Number(n) || 0) / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function giaK(n) { return giaKNum(n) + 'k'; }
+function giaWords(s) { return ' ' + fold(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+function giaSanitize(str, banned) {
+  var out = String(str == null ? '' : str);
+  GI_OVERRIDES.concat(banned || []).filter(function (b) { return b && b.tuCam; }).sort(function (a, b) { return String(b.tuCam).length - String(a.tuCam).length; }).forEach(function (b) {
+    out = out.replace(new RegExp(String(b.tuCam).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), b.thayThe || '');
+  });
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+// Hàm thuần: tính tiền từng dòng + tổng (giá ĐỒNG; giảm tiền nhập theo nghìn: "500" = 500k).
+function giaCalc(items) {
+  var lines = [], total = 0;
+  (items || []).forEach(function (it) {
+    var q = Math.max(1, Math.floor(giaInt(it.qty)) || 1), price = Math.max(0, Math.round(Number(it.price) || 0)), line = q * price, d;
+    if (it.discType === 'pct') d = Math.round(line * Math.min(100, giaPct(it.discValue)) / 100); else d = giaKToVnd(giaInt(it.discValue));
+    d = Math.min(Math.max(0, d), line);
+    lines.push({ qty: q, unit: price, discount: d, amount: line - d }); total += line - d;
+  });
+  return { lines: lines, total: total };
+}
+function giaDesc(it) {
+  var nm = String(it.name || '').replace(/^trang sức\s+/i, '').trim().toLowerCase(); nm = nm ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
+  return nm + (it.note ? ' ' + String(it.note).replace(/\s*·\s*/g, ' ').trim().toLowerCase() : '');
+}
+// o = { items, showCust, name, phone, freeShip, ship (k), gift, banned } → chữ đơn mẫu ('' nếu chưa có SP)
+function giaText(o) {
+  var items = (o.items || []).filter(function (it) { return String(it.name || '').trim(); });
+  if (!items.length) return '';
+  var c = giaCalc(items), lines = [], san = function (x) { return giaSanitize(x, o.banned); };
+  if (o.showCust) { var cu = [String(o.name || '').trim(), String(o.phone || '').trim()].filter(Boolean).join(' '); if (cu) lines.push(san(cu)); }
+  items.forEach(function (it, i) {
+    var ln = c.lines[i], pr;
+    if (ln.discount > 0) pr = giaK(ln.unit) + (ln.qty > 1 ? 'x' + ln.qty : '') + (it.discType === 'pct' ? ' giảm ' + String(giaPct(it.discValue)).replace('.', ',') + '% còn ' : ' giảm còn ') + giaK(ln.amount);
+    else if (ln.qty > 1) pr = giaKNum(ln.unit) + 'x' + ln.qty + ' = ' + giaK(ln.amount);
+    else pr = giaK(ln.amount);
+    lines.push(san((i + 1) + '. ' + giaDesc(it) + ' ' + pr));
+  });
+  if (String(o.gift || '').trim()) lines.push(san('Quà tặng: ' + String(o.gift).trim()));
+  var tong = 'Tổng đơn: ' + giaK(c.total), ship = giaKToVnd(giaInt(o.ship));
+  if (o.freeShip) tong += ' freeship'; else if (ship > 0) tong += ' (+ Giá ship ' + giaK(ship) + ')';
+  lines.push(tong);
+  return lines.join('\n');
+}
+function giaState() { return { items: GI.items, showCust: GI.showCust, name: GI.name, phone: GI.phone, freeShip: GI.freeShip, ship: GI.ship, gift: GI.gift, banned: GI.banned }; }
+// ── tải dữ liệu: bảng giá (đọc, không cần đăng nhập) · từ cấm · Giá POS (chỉ khi tích) ──
+async function giaLoad() {
+  if (GI.loaded || GI.loading) return;
+  GI.loading = true; GI.err = ''; giaDrawRes();
+  try {
+    var j = await getJson(GAS + '?action=priceCatalogFlat', 45000);
+    if (j && j.ok && Array.isArray(j.items)) { GI.cat = j.items.map(function (x) { x._w = giaWords([x.t, x.m, x.n, x.c, x.s, x.mau].join(' ')); return x; }); GI.loaded = true; }
+    else GI.err = (j && j.error) || 'Chưa tải được bảng giá.';
+  } catch (e) { GI.err = 'Không tải được bảng giá: ' + ((e && e.message) || e); }
+  GI.loading = false; giaDrawRes();
+}
+async function giaLoadBanned() {
+  try { var c = JSON.parse(ls('vt_banned') || 'null'); if (c && Array.isArray(c.list)) { GI.banned = c.list; if (Date.now() - c.ts < 1800000) return; } } catch (e) {}
+  try { var j = await getJson(GAS + '?action=getKnowledge', 20000); if (j && Array.isArray(j.bannedWords)) { GI.banned = j.bannedWords; ls('vt_banned', JSON.stringify({ ts: Date.now(), list: j.bannedWords })); giaPreview(); } } catch (e) {}
+}
+async function giaPosLoad() {
+  if (GI.posState) return;
+  GI.posState = 'loading'; GI.pos = []; giaDrawRes();
+  try {
+    var j = await getJson(GAS + '?action=posCatalog', 45000);
+    if (j && j.ok && j.configured && Array.isArray(j.items) && j.items.length) {
+      GI.posState = 'live';
+      GI.pos = j.items.filter(function (x) { return x && x.n && Number(x.p) > 0; }).map(function (x) { return { t: String(x.n), p: 0, pos: true, live: true, code: String(x.c || ''), attr: String(x.m || ''), vnd: Math.round(Number(x.p)), _w: giaWords([x.n, x.c, x.m].join(' ')) }; });
+    }
+  } catch (e) {}
+  if (GI.posState !== 'live') {
+    try {
+      var d = await getJson(GAS + '?action=posProductsFlat', 45000);
+      GI.posState = 'orders';
+      if (d && d.ok && Array.isArray(d.items)) GI.pos = d.items.filter(function (x) { return x && x.n && Number(x.p) > 0; }).map(function (x) { return { t: String(x.n), p: 0, pos: true, code: String(x.c || ''), vnd: Math.round(Number(x.p)), date: String(x.d || ''), sauGiam: !!x.f, _w: giaWords(String(x.n) + ' ' + String(x.c || '')) }; });
+    } catch (e2) { GI.posState = 'err'; }
+  }
+  giaDrawRes();
+}
+function giaPosCutoff() { var d = new Date(); d.setDate(d.getDate() - GI_POS_DAYS); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+// Tìm không dấu: MỌI từ gõ phải có trong tên/chất liệu/size/nhóm (giống Tạo đơn). Bảng giá ưu tiên; Giá POS chỉ bổ sung SP bảng giá không có.
+function giaSearch(q) {
+  var toks = giaWords(q).trim().split(' ').filter(Boolean), out = [];
+  if (!toks.length) return out;
+  for (var i = 0; i < GI.cat.length && out.length < 20; i++) { var x = GI.cat[i]; if (toks.every(function (t) { return x._w.indexOf(t) >= 0; })) out.push(x); }
+  if (!GI.usePos) return out;
+  var seen = {}; out.forEach(function (x) { [x.t, x.m].forEach(function (n) { var k = giaWords(n || '').trim(); if (k) seen[k] = 1; }); });
+  var cut = giaPosCutoff();
+  var pos = GI.pos.filter(function (y) { return toks.every(function (t) { return y._w.indexOf(' ' + t + (/^\d+$/.test(t) ? ' ' : '')) >= 0; }); })
+    .filter(function (y) { return (y.live || !y.date || y.date >= cut) && !seen[giaWords(y.t).trim()]; })
+    .sort(function (a, b) { return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 20);
+  return out.concat(pos);
+}
+function giaDrawRes() {
+  var box = $('gi-res'), q = $('gi-q').value;
+  if (GI.loading) { box.innerHTML = '<div class="hint">Đang tải bảng giá…</div>'; return; }
+  if (GI.err) { box.innerHTML = '<div class="hint">' + esc(GI.err) + ' <button type="button" class="btn" id="gi-retry" style="padding:6px 12px">Thử lại</button></div>'; return; }
+  if (!String(q).trim()) { box.innerHTML = ''; GI.list = []; return; }
+  var out = giaSearch(q); GI.list = out;
+  var note = (GI.usePos && GI.posState === 'loading') ? '<div class="hint">Đang tải Giá POS…</div>' : '';
+  box.innerHTML = note + (!out.length ? '<div class="hint">Không có sản phẩm khớp.</div>' : out.map(function (x, i) {
+    var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function (v) { return v && String(v).trim(); }).join(' · ');
+    var pr = x.pos ? x.vnd : giaKToVnd(x.p);
+    var st = GI_STONES.filter(function (s) { return !x.pos && Number(x[s[0]]) > 0; }).map(function (s) { return '<span class="st" data-i="' + i + '" data-st="' + s[0] + '">' + s[1] + ' <b style="color:#c03960">' + giaK(giaKToVnd(x[s[0]])) + '</b></span>'; }).join('');
+    return '<div class="r" data-i="' + i + '"><span class="p">' + (pr ? giaK(pr) : 'chưa có giá') + '</span><div class="t">' + esc(x.t || x.m) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + (st ? '<div>' + st + '</div>' : '') + '</div>';
+  }).join(''));
+}
+function giaAdd(i, stone) {
+  var x = GI.list[i]; if (!x) return;
+  var nm, nt, price;
+  if (x.pos) { nm = String(x.t || ''); nt = x.attr || ''; price = x.vnd; }
+  else {
+    nm = String(x.t || x.m || ''); nt = [x.c, x.s, x.mau].filter(function (v) { return v && String(v).trim(); }).join(' · '); price = giaKToVnd(x.p);
+    var stn = GI_STONES.filter(function (s) { return s[0] === stone && Number(x[s[0]]) > 0; })[0];
+    if (stn) { price = giaKToVnd(x[stn[0]]); nt = [nt, 'Đá ' + stn[1]].filter(Boolean).join(' · '); }   // ghi rõ loại đá, không gộp chung dòng giá mặc định
+  }
+  var hit = GI.items.filter(function (e) { return e.name === nm && e.note === nt; })[0];
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else GI.items.push({ name: nm, note: nt, qty: 1, price: price, discType: 'amt', discValue: '' });
+  $('gi-q').value = ''; giaDrawRes(); giaDrawItems(); giaPreview(); toast('Đã thêm vào đơn mẫu');
+}
+function giaDrawItems() {
+  $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm phía trên rồi chạm để thêm.</div>' : GI.items.map(function (it, i) {
+    return '<div class="gi" data-i="' + i + '"><div class="gt"><b>' + esc(giaDesc(it)) + '</b><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
+      '<div class="gr"><div><label>Giá (k)</label><input data-k="price" type="text" inputmode="numeric" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
+      '<div style="max-width:70px"><label>SL</label><input data-k="qty" type="text" inputmode="numeric" value="' + esc(it.qty) + '"></div>' +
+      '<div><label>Giảm</label><div class="gd"><input data-k="discValue" type="text" inputmode="decimal" value="' + esc(it.discValue) + '" placeholder="0"><select data-k="discType"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div></div>';
+  }).join('');
+}
+function giaPreview() {
+  var t = giaText(giaState());
+  $('gi-out').textContent = t || 'Chưa có sản phẩm nào trong đơn mẫu.';
+  $('gi-copy').disabled = !t;
+}
+function giaOpen() {
+  $('gia-wrap').hidden = false; document.body.classList.add('lock');
+  giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes();
+  $('gi-ship').value = GI.ship;
+}
+function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
+$('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
+$('gi-close').addEventListener('click', giaClose);
+$('gi-q').addEventListener('input', giaDrawRes);
+$('gi-pos').addEventListener('change', function () { GI.usePos = this.checked; if (GI.usePos) giaPosLoad(); giaDrawRes(); });
+$('gi-res').addEventListener('click', function (e) {
+  if (e.target.id === 'gi-retry') { GI.err = ''; giaLoad(); return; }
+  var st = e.target.closest('[data-st]'); if (st) { e.stopPropagation(); giaAdd(Number(st.getAttribute('data-i')), st.getAttribute('data-st')); return; }
+  var r = e.target.closest('.r'); if (r) giaAdd(Number(r.getAttribute('data-i')));
+});
+$('gi-items').addEventListener('input', function (e) {
+  var k = e.target.getAttribute('data-k'), row = e.target.closest('.gi'); if (!k || !row) return;
+  var it = GI.items[Number(row.getAttribute('data-i'))]; if (!it) return;
+  if (k === 'price') it.price = giaKToVnd(giaInt(e.target.value)); else if (k === 'discType') it.discType = e.target.value === 'pct' ? 'pct' : 'amt'; else it[k] = e.target.value;
+  giaPreview();
+});
+$('gi-items').addEventListener('change', function (e) { if (e.target.getAttribute('data-k') === 'discType') { var row = e.target.closest('.gi'), it = row && GI.items[Number(row.getAttribute('data-i'))]; if (it) { it.discType = e.target.value === 'pct' ? 'pct' : 'amt'; giaPreview(); } } });
+$('gi-items').addEventListener('click', function (e) { var d = e.target.closest('[data-del]'); if (!d) return; GI.items.splice(Number(d.getAttribute('data-del')), 1); giaDrawItems(); giaPreview(); });
+$('gi-cust').addEventListener('change', function () { GI.showCust = this.checked; $('gi-custbox').hidden = !this.checked; giaPreview(); });
+$('gi-name').addEventListener('input', function () { GI.name = this.value; giaPreview(); });
+$('gi-phone').addEventListener('input', function () { GI.phone = this.value; giaPreview(); });
+$('gi-gift').addEventListener('input', function () { GI.gift = this.value; giaPreview(); });
+$('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; $('gi-ship').disabled = this.checked; giaPreview(); });
+$('gi-ship').addEventListener('input', function () { GI.ship = this.value; ls('vt_gi_ship', this.value); giaPreview(); });
+$('gi-clear').addEventListener('click', function () { GI.items = []; GI.gift = ''; $('gi-gift').value = ''; giaDrawItems(); giaPreview(); });
+$('gi-copy').addEventListener('click', function () {
+  var t = giaText(giaState()); if (!t) { toast('Chưa có sản phẩm nào trong đơn mẫu'); return; }
+  copyText(t).then(function (ok) { toast(ok ? '📋 Đã sao chép đơn mẫu — dán vào ô chat gửi khách' : 'Không chép được — bấm giữ vào khung xem trước để chép tay'); });
+});
 // ===== Cài như app (PWA): iPhone phải tự bấm Chia sẻ → Thêm vào MH chính; Android/Chrome có nút Cài ngay =====
 (function () {
   var standalone = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);

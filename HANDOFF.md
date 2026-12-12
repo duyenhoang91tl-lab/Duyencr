@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — VIẾT TẮT WEB: MỤC "💰 TRA GIÁ / ĐƠN MẪU") — XONG code, CHỜ deploy web xanh
+- DUYÊN YÊU CẦU: Viết tắt có mục tra giá, tra giống phần Tạo đơn; tạo đơn MẪU gửi khách trực tiếp trên Viết tắt (như Pancake AI cũ: tạo xong copy gửi khách); tên + SĐT khách mặc định ẩn, tích ô mới điền; ô tích freeship.
+- ĐÃ LÀM (chỉ `viettat.html`, không đụng GAS/CRM/extension): menu ⋮ → "Tra giá / Đơn mẫu" (khối `GI`/`gia*`). Tra giá = cùng nguồn/luật tìm của Tạo đơn (`priceCatalogFlat`, giá đá Saphia/Ruby, Giá POS tuỳ chọn TẮT mặc định, từ cấm `getKnowledge`). Đơn mẫu dạng "1. … giá / giảm còn / giảm N% còn", "Quà tặng: …", "Tổng đơn: … (+ Giá ship 40k)" hoặc "freeship". Chi tiết docs/VIET-TAT-WEB.md.
+- GIẢ ĐỊNH CẦN DUYÊN XÁC NHẬN: (1) "Tổng đơn" = tiền hàng sau giảm, KHÔNG gồm ship (ship ghi riêng trong ngoặc); (2) giảm tiền nhập theo nghìn ("500" = 500k); (3) giá ship mặc định 40k; (4) "Viết tắt" hiểu là trang web viettat.html — app Android Viết Tắt CHƯA có mục này.
+- TEST: `tools/test-viettat-gia.js` (ví dụ 3 dòng của Duyên + 7 mutation đều đỏ); test-viettat-mobile-add/web/pwa/web-filter/pickimg/media-opt xanh. `test-viettat-web-folders.js` đã ĐỎ từ trước (không do thay đổi này, chưa xử lý).
+- ➡️ VIỆC KẾ TIẾP: deploy web xanh → Duyên mở viettat.html (iPhone: đóng hẳn app mở lại; trình duyệt Ctrl+F5) → ⋮ → Tra giá / Đơn mẫu → thử ví dụ 3 dòng; chỉnh dạng chữ nếu lệch ý. Nếu cần cho app Android: làm riêng sau.
+
 ## 2026-12-12 (phiên Claude — TỒN KHO: "NHẪN" ĐỨNG RIÊNG RA TẤT CẢ CÁC LOẠI NHẪN) — XONG code, CHỜ deploy-gas xanh
 - DUYÊN YÊU CẦU: gõ riêng "nhẫn" ở tab Tồn kho thì vẫn phải ra mọi loại nhẫn.
 - NGUYÊN NHÂN GỐC: `_tkAiMatch_` chấm điểm theo từ; "nhẫn" là 1 từ mạnh nhưng không nằm trong TKAI_STRONG_ (strong=1, không đủ ngưỡng ≥2 / strong*2+weak≥3) → không món nào khớp → "chưa xác định được mặt hàng".
