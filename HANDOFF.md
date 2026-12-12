@@ -1,8 +1,9 @@
-## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — BƯỚC 3 (index.html)
+## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — XONG code, push main — CHỜ Duyên đặt POS_API_KEY
 - DUYÊN: Tạo đơn khớp chất liệu + giá như màn Tạo đơn của Pancake POS.
 - NGUYÊN NHÂN GỐC: CRM không có danh mục POS; chỉ có bảng giá DANH_MUC và giá suy từ đơn đã bán.
-- ✅ GAS `posCatalog`, `js/99-d-crm-order.js`, `index.html` ?v=20261212b (đã push).
-- ⏭ BƯỚC KẾ TIẾP: bước 4 test.
+- ✅ (1) `gas_v13.js` action `posCatalog` + hàm `xemKetNoiPOS`; (2) `js/99-d-crm-order.js`; (3) `index.html` ?v=20261212b; (4) test `tools/test-pos-catalog.js`, `tools/test-crm-order-pos-catalog.js`. CHƯA thử với POS thật (chưa có key).
+- ĐANG LÀM: không.
+- ⏭ BƯỚC KẾ TIẾP (Duyên): POS → Cấu hình → Nâng cao → Kết nối bên thứ 3 → Webhook/API → tạo API KEY; Apps Script → ⚙ Cài đặt dự án → Thuộc tính tập lệnh → thêm `POS_API_KEY` (KHÔNG dán vào chat/file) → chạy `xemKetNoiPOS` → gửi dòng log → Ctrl+F5 thử gõ "tỳ hưu truyền thống". Zalo/Pancake Soạn đơn chưa đổi.
 
 ## 2026-12-12 (phiên Claude, lần 5 — GIÁ LẮC VIÊN MÃN 5.950k: ĐƠN BẢO HÀNH 10/12 — XONG, push main)
 - DỮ LIỆU THẬT (Duyên gửi đúng dòng sheet "dữ liệu đơn"): STT 64, 10/12/2026, **Nguồn đơn (cột H) = "Bảo hành"**, SP "TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10", mã LMVM -10K, SL 1, L = 5.950.000, S = 5950000, Đã nhận, ghi chú "BH198T11/2026 bù dt", mã bộ đếm M50485.
