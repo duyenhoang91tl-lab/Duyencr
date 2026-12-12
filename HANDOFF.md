@@ -1,3 +1,11 @@
+## 2026-12-05 (phiên Claude — VÁ PHÂN QUYỀN GHI CẤU HÌNH: ticketConfig / kpiCommitConfig / loyaltyConfig / loyaltyBenefits CHỈ ADMIN) — XONG (GAS, CẦN DEPLOY)
+- 🐞 LỖ HỔNG: 4 khoá cấu hình do các bước 8b/9/11 thêm (`ticketConfig`, `kpiCommitConfig`, `loyaltyConfig`, `loyaltyBenefits`) KHÔNG nằm trong danh sách chặn của `setSetting` (gas_v13.js, nhánh `d0.action === 'setSetting'` trong `doPost`) nên tài khoản NÀO đăng nhập cũng ghi được — vd tự đặt `kpiCommitConfig.requireApproval=false` (bỏ bước duyệt cam kết KPI) hoặc đổi người được giao/báo trễ ở `ticketConfig`.
+- ✅ Vá: thêm `_ADMIN_ONLY_SETTING_KEYS_` (đặt ngay trên `_bizRulesWriteDenied_`) và nối vào điều kiện chặn sẵn có → chỉ admin (đã đăng nhập) ghi được 4 khoá này; leader/sale/không token → `FORBIDDEN`. Khoá thường (vd `hiddenChannels`) KHÔNG bị ảnh hưởng. Muốn thêm khoá admin-only mới: chỉ cần thêm vào map này.
+- 🧪 `tools/test-config-keys-gate.js` xanh (4 khoá × sale/leader/không token bị chặn, admin ghi được, khoá thường vẫn ghi). Thử bỏ `ticketConfig` khỏi map ⇒ test đỏ đúng chỗ. test-biz-rules/crm-order-approval/audit-config-keys/ticket-sheet/kpi-commit-sheet/loyalty-sheet/entrypoints vẫn xanh; `split-gas --check` OK 40 file.
+- ⏳ **DUYÊN CẦN LÀM:** deploy GAS (Actions xanh). Chưa có màn nào ghi 4 khoá này nên không ảnh hưởng chức năng đang dùng.
+- ℹ Môi trường làm việc của phiên này bị đặt lại giữa chừng (mất thư mục repo chưa commit) → các bước sau làm lại từ bản main mới; LUÔN commit/push từng bước nhỏ.
+- [ ] **VIỆC KẾ TIẾP:** (A2) màn "⚙ Luồng ticket" để Duyên TỰ CÀI hạn xử lý / người được giao / người được báo khi trễ / giờ làm việc (`ticketConfig`, ghi bằng setSetting — nay chỉ admin); (B) KPI nhiều chỉ tiêu do admin hoặc trưởng bộ phận tự cài (khoá cấu hình riêng `kpiPointsConfig` cho phép admin + leader) + hàm tính điểm Σ(trọng số × min(đạt÷định mức, trần)).
+
 ## 2026-12-04 (phiên Claude — THƯ VIỆN ẢNH: "📁 TỪ GOOGLE DRIVE" MỞ THẲNG THƯ MỤC ẢNH SẢN PHẨM CỐ ĐỊNH)
 - DUYÊN YÊU CẦU: nút Từ Google Drive (tab Ảnh) đừng hỏi dán link nữa; cố định thư mục `1Do-SdTTHKORNYBumpJYNUzl_H1u_x8rh` (đã có sẵn ảnh sản phẩm).
 - NGUYÊN NHÂN GỐC: `MLIB.fromDrive` luôn `prompt()` xin link/ID từng tệp; thư mục này vốn đã là `PLIB_SRC_DEFAULT_` ở GAS nhưng thư viện ảnh không dùng.
