@@ -88,6 +88,14 @@
     <string name="save">Lưu</string>
     <string name="save_to_folder">Lưu vào thư mục</string>
     <string name="folder_default">Chung</string>
+    <string name="pk_customer">Khách: %1$s  ·  chạm để chọn nhiều mục</string>
+    <string name="pk_multi">Chạm để chọn nhiều mục</string>
+    <string name="pk_none">Chưa chọn</string>
+    <string name="pk_n">Đã chọn %1$d</string>
+    <string name="pk_voice">🎤\nGhi âm</string>
+    <string name="pk_media">🖼 Hình ảnh / ghi âm (%1$d)</string>
+    <string name="pk_share">Chia sẻ</string>
+    <string name="pk_insert">Chèn</string>
     <string name="svc_copied">Đã sao chép nội dung — nhấn giữ ô chat > Dán</string>
     <string name="svc_no_file">Không tìm thấy file</string>
     <string name="svc_missing">Thiếu %1$d file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại</string>

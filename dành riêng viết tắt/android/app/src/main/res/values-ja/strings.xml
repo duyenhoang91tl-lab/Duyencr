@@ -88,6 +88,14 @@
     <string name="save">保存</string>
     <string name="save_to_folder">フォルダに保存</string>
     <string name="folder_default">共通</string>
+    <string name="pk_customer">相手：%1$s  ·  タップして複数選択</string>
+    <string name="pk_multi">タップして複数選択</string>
+    <string name="pk_none">未選択</string>
+    <string name="pk_n">%1$d 件選択</string>
+    <string name="pk_voice">🎤\n音声</string>
+    <string name="pk_media">🖼 写真／音声（%1$d）</string>
+    <string name="pk_share">共有</string>
+    <string name="pk_insert">挿入</string>
     <string name="svc_copied">内容をコピーしました — チャット欄を長押し › 貼り付け</string>
     <string name="svc_no_file">ファイルが見つかりません</string>
     <string name="svc_missing">%1$d 個のファイルがこの端末にありません → VietTat を開いて ☁ サーバーから更新 をタップし、もう一度お試しください</string>

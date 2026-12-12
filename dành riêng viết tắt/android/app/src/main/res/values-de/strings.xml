@@ -88,6 +88,14 @@
     <string name="save">Speichern</string>
     <string name="save_to_folder">In Ordner speichern</string>
     <string name="folder_default">Allgemein</string>
+    <string name="pk_customer">Kontakt: %1$s  ·  tippen, um mehrere zu wählen</string>
+    <string name="pk_multi">Tippen, um mehrere zu wählen</string>
+    <string name="pk_none">Nichts ausgewählt</string>
+    <string name="pk_n">%1$d ausgewählt</string>
+    <string name="pk_voice">🎤\nSprache</string>
+    <string name="pk_media">🖼 Fotos / Sprache (%1$d)</string>
+    <string name="pk_share">Teilen</string>
+    <string name="pk_insert">Einfügen</string>
     <string name="svc_copied">Inhalt kopiert – halten Sie das Chat-Feld gedrückt › Einfügen</string>
     <string name="svc_no_file">Datei nicht gefunden</string>
     <string name="svc_missing">%1$d Dateien fehlen auf diesem Telefon → öffnen Sie VietTat, tippen Sie auf ☁ Vom Server aktualisieren und versuchen Sie es erneut</string>

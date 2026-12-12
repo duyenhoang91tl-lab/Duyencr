@@ -89,6 +89,14 @@
     <string name="save">Save</string>
     <string name="save_to_folder">Save to folder</string>
     <string name="folder_default">Shared</string>
+    <string name="pk_customer">Contact: %1$s  ·  tap to select several</string>
+    <string name="pk_multi">Tap to select several</string>
+    <string name="pk_none">None selected</string>
+    <string name="pk_n">Selected %1$d</string>
+    <string name="pk_voice">🎤\nVoice</string>
+    <string name="pk_media">🖼 Photos / voice (%1$d)</string>
+    <string name="pk_share">Share</string>
+    <string name="pk_insert">Insert</string>
     <string name="svc_copied">Content copied — long-press the chat field › Paste</string>
     <string name="svc_no_file">File not found</string>
     <string name="svc_missing">%1$d files are not on this phone yet → open VietTat, tap ☁ Update from server and try again</string>

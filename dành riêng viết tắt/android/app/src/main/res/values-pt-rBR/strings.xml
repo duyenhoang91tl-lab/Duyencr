@@ -88,6 +88,14 @@
     <string name="save">Salvar</string>
     <string name="save_to_folder">Salvar na pasta</string>
     <string name="folder_default">Compartilhada</string>
+    <string name="pk_customer">Contato: %1$s  ·  toque para escolher vários</string>
+    <string name="pk_multi">Toque para escolher vários</string>
+    <string name="pk_none">Nenhum selecionado</string>
+    <string name="pk_n">%1$d selecionados</string>
+    <string name="pk_voice">🎤\nÁudio</string>
+    <string name="pk_media">🖼 Fotos / áudio (%1$d)</string>
+    <string name="pk_share">Compartilhar</string>
+    <string name="pk_insert">Inserir</string>
     <string name="svc_copied">Conteúdo copiado — mantenha pressionado o campo do chat › Colar</string>
     <string name="svc_no_file">Arquivo não encontrado</string>
     <string name="svc_missing">Faltam %1$d arquivos neste celular → abra o VietTat, toque em ☁ Atualizar do servidor e tente de novo</string>

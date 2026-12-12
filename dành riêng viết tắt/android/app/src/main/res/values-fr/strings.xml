@@ -88,6 +88,14 @@
     <string name="save">Enregistrer</string>
     <string name="save_to_folder">Enregistrer dans le dossier</string>
     <string name="folder_default">Partagé</string>
+    <string name="pk_customer">Contact : %1$s  ·  touchez pour en choisir plusieurs</string>
+    <string name="pk_multi">Touchez pour en choisir plusieurs</string>
+    <string name="pk_none">Aucune sélection</string>
+    <string name="pk_n">%1$d sélectionnés</string>
+    <string name="pk_voice">🎤\nVoix</string>
+    <string name="pk_media">🖼 Photos / voix (%1$d)</string>
+    <string name="pk_share">Partager</string>
+    <string name="pk_insert">Insérer</string>
     <string name="svc_copied">Contenu copié — appuyez longuement sur le champ de discussion › Coller</string>
     <string name="svc_no_file">Fichier introuvable</string>
     <string name="svc_missing">%1$d fichiers ne sont pas encore sur ce téléphone → ouvrez VietTat, appuyez sur ☁ Mettre à jour depuis le serveur puis réessayez</string>

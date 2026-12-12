@@ -88,6 +88,14 @@
     <string name="save">Simpan</string>
     <string name="save_to_folder">Simpan ke folder</string>
     <string name="folder_default">Umum</string>
+    <string name="pk_customer">Kontak: %1$s  ·  ketuk untuk memilih beberapa</string>
+    <string name="pk_multi">Ketuk untuk memilih beberapa</string>
+    <string name="pk_none">Belum dipilih</string>
+    <string name="pk_n">%1$d dipilih</string>
+    <string name="pk_voice">🎤\nSuara</string>
+    <string name="pk_media">🖼 Foto / suara (%1$d)</string>
+    <string name="pk_share">Bagikan</string>
+    <string name="pk_insert">Sisipkan</string>
     <string name="svc_copied">Konten disalin — tekan lama kolom chat › Tempel</string>
     <string name="svc_no_file">File tidak ditemukan</string>
     <string name="svc_missing">%1$d file belum ada di ponsel ini → buka VietTat, ketuk ☁ Perbarui dari server lalu coba lagi</string>
