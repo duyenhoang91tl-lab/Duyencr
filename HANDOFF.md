@@ -16,7 +16,8 @@
 - ✅ I15: CrmWeb.kt — hộp thoại/toast/nút của tab Web & chọn tệp/ghi âm dùng strings (t_web.py, 161 key × 8 ngôn ngữ); nhật ký chẩn đoán (log) giữ tiếng Việt; thêm import stringResource
 - ✅ I16: GoDich.kt + GoDichLogic.kt — 13 chuỗi tab Gõ dịch vào strings (t_godich.py, 174 key × 8 ngôn ngữ); tên ngôn ngữ dịch theo Locale máy qua GoDichLogic.displayName (nameOf tiếng Việt giữ cho test JVM). Chưa chạy được test JVM (máy này không có kotlinc)
 - ✅ I18: PLAY-LISTING.md + README-vi.md cập nhật: giao diện 8 ngôn ngữ (gen_strings.py), bộ pháp lý 8 trang + fill-legal.py, khai DSA/Trader status, quốc gia phát hành, ghi chú Gõ dịch/ML Kit trong Data safety, checklist thêm mục kiểm ngôn ngữ
-- ⏭ I19: store/LISTINGS.md — tên/mô tả ngắn(≤80)/mô tả dài của listing 6 ngôn ngữ mới (es, pt-BR, fr, de, ja, id) + EN/VI tóm tắt; rồi hỏi Duyên tên NPH/email/quốc gia/luật để chạy fill-legal.py; nhắc xem Actions build, thu hồi token
+- ✅ I19: store/LISTINGS.md — tên/mô tả ngắn/mô tả dài listing Play cho es, pt-BR, fr-FR, de-DE, ja-JP, id (đúng giới hạn ký tự, kiểm bằng script); sửa mô tả EN dùng biến {name}{date}... thay biến tiếng Việt
+- ⏭ Hỏi Duyên: tên nhà phát triển, email liên hệ, quốc gia, luật điều chỉnh → chạy fill-legal.py; Duyên kiểm tra Actions build-android-rieng xanh, thu hồi token PAT; cân nhắc tắt tự bấm nút ảnh ở bản Play đầu; nhờ người bản ngữ rà bản dịch
 
 ## 2026-12-12 (phiên Claude — PANCAKE AI: Ô "HỎI AI" TRA ĐƯỢC TỒN KHO + TÍNH MỆNH NHƯ CRM) — push main
 - DUYÊN: "chỉnh cho Pancake AI cũng tra được kho, tính mệnh như bình thường".

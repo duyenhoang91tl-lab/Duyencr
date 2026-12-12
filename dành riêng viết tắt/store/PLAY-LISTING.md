@@ -26,7 +26,7 @@ HOW IT WORKS
 FEATURES
 • Text, photos and voice clips in one shortcut; pick several at once
 • Folders and sub-folders to keep hundreds of replies organised
-• Variables: {tên} = customer name, {ngày} date, {giờ} time, {thứ} weekday, {ngày mai} tomorrow
+• Variables: {name} = contact name, {date} date, {time} time, {weekday} weekday, {tomorrow} tomorrow
 • Works offline; everything is stored on your phone
 • Export and import your shortcuts as a file (back up or move to a new phone)
 • Optional: connect your own server to share a team list (HTTPS)
