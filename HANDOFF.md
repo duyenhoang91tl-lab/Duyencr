@@ -4,7 +4,8 @@
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I10a: bộ sinh chuỗi android/i18n/gen_strings.py + t_core.py (21 key lõi: tên app, mô tả dịch vụ, CÔNG BỐ NỔI BẬT Trợ năng, kết nối máy chủ) dịch ĐỦ 8 ngôn ngữ -> values, -vi, -es, -pt-rBR, -fr, -de, -ja, -in (XML hợp lệ, --check khớp tham số)
 - ✅ I10b: t_main.py — 65 chuỗi màn Viết tắt / hộp thêm-sửa / thư mục (MainActivity) dịch đủ 8 ngôn ngữ, sinh lại 8 strings.xml (86 key, --check khớp tham số). Biến chèn tên dùng {date}{time}{weekday}{tomorrow}{name}{full name} cho mọi ngôn ngữ ngoài vi
-- ⏭ I10c: sửa MainActivity.kt dùng stringResource/ctx.getString (chưa động code Kotlin ở bước này); I11: Data.kt thêm bí danh biến tiếng Anh {name}{date}{time}{weekday}{tomorrow}{full name} (+ hasNameToken cho ExpanderService/Diag) và samples/labelOf dùng strings
+- ✅ I10c: MainActivity.kt dùng stringResource/ctx.getString cho toàn bộ chữ giao diện (tab, thẻ trạng thái, menu, tìm kiếm, thư mục, SnippetDialog, toast); mọi R.string.* đều có trong t_*.py; ngoặc cân. Menu "Kiểm tra gõ tắt" chỉ hiện ở bản debug (DiagDialog giữ tiếng Việt cho dev)
+- ⏭ I11: Data.kt — bí danh biến tiếng Anh {name}{full name}{date}{time}{weekday}{tomorrow} (+ hasNameToken dùng ở ExpanderService/Diag), samples()/labelOf dùng strings; rồi Picker, FolderTree, ExpanderService, Sync, CrmWeb, GoDich; cần Actions build xanh mới chắc compile
 
 ## 2026-12-05 (phiên Claude — TICKET: MÀN "⚙ CÀI LUỒNG TICKET" ĐỂ DUYÊN TỰ CÀI) — XONG (web, Ctrl+F5; cần GAS bản vá phân quyền đã deploy)
 - Duyên (5/12): "11b cho mình cài luồng tương ứng" → làm màn tự cài, KHÔNG gán cứng người được giao.
