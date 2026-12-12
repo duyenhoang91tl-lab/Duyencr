@@ -68,7 +68,7 @@ async function proAskRequest_(gsUrl, prompt, fetchFn, timeoutMs){
   } catch(e){ return { ok:false, error: e && e.name==='AbortError' ? 'Quá thời gian chờ — thử lại.' : String(e&&e.message||e) }; }
   finally { if (timer) clearTimeout(timer); }
 }
-function proAnswerHtml_(t){ return proEsc_(t).replace(/\n/g,'<br>'); }
+function proAnswerHtml_(t){ return proEsc_(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }   // **chữ** → đậm (đã escape HTML trước nên an toàn); GAS tồn kho kiểu dễ đọc dùng cho SIZE + SỐ LƯỢNG
 // ── HỎI GIÁ SẢN PHẨM: tra TRỰC TIẾP bảng giá DANH_MUC qua GAS action=priceAsk (không để AI tự nghĩ giá) ──
 // Câu hỏi giá: có từ "giá"/"bảng giá"/"đơn giá"/"bao nhiêu tiền"/"nhiêu tiền" (so sánh không dấu).
 function proPriceIntent_(q){ return /\bgia\b|bang gia|don gia|bao nhieu tien|nhieu tien/.test(proNorm_(q)); }
@@ -729,7 +729,7 @@ function proStockIntent_(q){
 async function proStockRequest_(gsUrl, question, fetchFn, force){   // force=true: tab 📦 Tồn kho → gõ trần tên SP cũng tra (không cần "còn hàng")
   try {
     if (!gsUrl) throw 'chưa có link GAS';
-    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)) + (force ? '&force=1' : ''));
+    var r = await fetchFn(gsUrl + '?action=tonKhoAsk&q=' + encodeURIComponent(question.slice(0,200)) + (force ? '&force=1&md=1' : ''));
     var d = await r.json();
     if (d.ok) return d.text || 'Chưa rõ mặt hàng.';
     throw d.error;

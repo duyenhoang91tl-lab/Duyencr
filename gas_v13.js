@@ -3464,7 +3464,7 @@ function doGetCore_(e) {
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
-    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200), !!(e && e.parameter && String(e.parameter.force) === '1')) });   // force=1: tab Ton kho cua web CRM (go tran ten SP, khong can chu 'con hang')
+    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200), !!(e && e.parameter && String(e.parameter.force) === '1'), !!(e && e.parameter && String(e.parameter.md) === '1')) });   // force=1: tab Ton kho cua web CRM (go tran ten SP, khong can chu 'con hang')
     if (action === 'tonKhoLog') return jsonOut_({ log: readTonKhoLog_((e && e.parameter) || {}) });
     // KHONG tra passHash (2026-10-11). Co token hop le -> du truong (perms...); khong token -> rut gon cho extension.
     if (action === 'users')     return jsonOut_({ users: _usersForClient_(readUsers_(ss.getSheetByName(SH_USER)), !!_sessUser_(e && e.parameter && e.parameter.token)) });
@@ -23066,16 +23066,19 @@ function _tkAiBlock_(userMsg, staff) {
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
 // Gom theo TEN san pham -> tung KHO (Quay truoc) -> tung SIZE -> cac loai da. Vd "Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng, 3 cẩm thạch".
 // Duyen 5/12: "hoi theo ten san pham, tra loi phai co ton kho quay + ton kho san xuat". Chi dung khi khop >= 2 mat hang (hoi theo ma thi giu dang dong cu).
-function _tkAiGrouped_(items, q, pretty) {   // pretty (TUY CHON, mac dinh false): kieu DE DOC cho tab Ton kho cua web CRM — moi kho 1 khoi, moi size 1 dong, co tong (Duyen 11/12/2026). false = kieu gon cu (Zalo AI / test cu khong doi)
+function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pretty): chen **...** quanh SIZE va SO LUONG — chi web CRM (md=1) hien thi duoc; extension Pancake/Zalo hien chu thuong nen KHONG bat   // pretty (TUY CHON, mac dinh false): kieu DE DOC cho tab Ton kho cua web CRM — moi kho 1 khoi, moi size 1 dong, co tong (Duyen 11/12/2026). false = kieu gon cu (Zalo AI / test cu khong doi)
   var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
   var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
   var groups = {}, order = [];
   items.forEach(function (it) {
     var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
     var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
-    toks.forEach(function (t) {
-      var n = _tkLinkNorm_(t);
-      if (skip[n]) return;
+    toks.forEach(function (t0, ti) {
+      var t = pretty ? t0.replace(/[()\[\]]/g, '') : t0;   // ten SP co (CẨM THẠCH) → bo ngoac khi hien kieu de doc (Duyen 12/12/2026)
+      if (!t) return;
+      var n = _tkLinkNorm_(t), nx = toks[ti + 1] ? _tkLinkNorm_(toks[ti + 1].replace(/[()\[\]]/g, '')) : '', pv = ti ? _tkLinkNorm_(toks[ti - 1].replace(/[()\[\]]/g, '')) : '';
+      // chi bo cum "TRANG SỨC" (di lien nhau); "trắng" dung rieng (TA TRẮNG, ĐÁ TRẮNG) la ten da → PHAI giu (truoc day bi nuot thanh "3 ta")
+      if ((n === 'trang' && nx === 'suc') || (n === 'suc' && pv === 'trang')) return;
       if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
     });
     var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
@@ -23090,15 +23093,16 @@ function _tkAiGrouped_(items, q, pretty) {   // pretty (TUY CHON, mac dinh false
     var g = groups[bk], names = Object.keys(g.khos).sort(function (a, b) { var qa = /qu[aầ]y/i.test(_tkLinkNorm_(a)) ? 0 : 1, qb = /qu[aầ]y/i.test(_tkLinkNorm_(b)) ? 0 : 1; return qa - qb || (a < b ? -1 : 1); });
     if (pretty) {
       var icon = function (n) { var k = _tkLinkNorm_(n); return /qu[aầ]y/i.test(k) ? '🏪' : /s.{0,2}n\s*xu.{0,2}t/i.test(k) ? '🏭' : '🏬'; };
+      var B = function (x) { return bold ? '**' + x + '**' : String(x); };
       var blocks = names.map(function (kn) {
         var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); }), total = 0, rows = [];
         sizes.forEach(function (sz) {
           var vs = g.khos[kn][sz], keys = Object.keys(vs).filter(function (v) { return vs[v] > 0; });
           if (!keys.length) return;
           keys.forEach(function (v) { total += vs[v]; });
-          rows.push('▸ ' + (sz ? 'Size ' + sz : 'Không size') + ': ' + keys.map(function (v) { return vs[v] + (v ? ' ' + v : ''); }).join(' · '));
+          rows.push('▸ ' + B(sz ? 'Size ' + sz : 'Không size') + ': ' + keys.map(function (v) { return B(vs[v]) + (v ? ' ' + v : ''); }).join(' · '));
         });
-        return icon(kn) + ' ' + short(kn).toUpperCase() + (total > 0 ? ' — tổng ' + total : ' — hết hàng') + (rows.length ? '\n' + rows.join('\n') : '');
+        return icon(kn) + ' ' + short(kn).toUpperCase() + (total > 0 ? ' — tổng ' + B(total) : ' — hết hàng') + (rows.length ? '\n' + rows.join('\n') : '');
       });
       return '📦 ' + (/\s/.test(g.title) ? g.title.charAt(0) + g.title.slice(1).toLowerCase() : g.title) + '\n\n' + blocks.join('\n\n');   // tên có chữ → viết thường kiểu câu; chỉ là MÃ (không dấu cách) → giữ NGUYÊN
     }
@@ -23149,12 +23153,12 @@ function _tkAiPosMatch_(lines, items) {
   });
   return picked;
 }
-function _tkAiAnswer_(q, force) {
+function _tkAiAnswer_(q, force, bold) {
   var r = _tkAiLookup_(q, force);
   if (!r) return force ? '📦 Tồn kho: chưa tìm thấy mặt hàng nào khớp "' + String(q || '').slice(0, 60) + '" — gõ thêm tên sản phẩm (vd: nhẫn tỳ hưu thiên lộc) hoặc mã hàng.' : '';
   if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
   if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
-  if (r.items.length > 1 || force) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q, !!force); } catch (eG) {} if (gr) return gr; }
+  if (r.items.length > 1 || force) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q, !!force, !!bold); } catch (eG) {} if (gr) return gr; }
   var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
   if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
     var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };

@@ -2,6 +2,7 @@
 // Test "Tra ton kho" o Tro ly AI (tab Ton kho): (1) go TRAN ten SP (khong co chu "con hang") van tra duoc khi force=1;
 // (2) bang ton chi co MA (ten = ma) -> noi qua TEN SP tren POS (sheet "du lieu don" cot I ten / cot J ma) -> ma -> ton. Chay: node tools/test-tonkho-ask-force.js
 const fs = require('fs'), vm = require('vm'), path = require('path');
+const web0 = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');
 const SRC = process.env.GAS_SRC ? fs.readFileSync(process.env.GAS_SRC, 'utf8') : fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
 const fnSrc = n => { const i = SRC.indexOf('function ' + n + '('); if (i < 0) throw new Error('thieu ham ' + n); let j = SRC.indexOf('\n}\n', i); return SRC.slice(i, j + 3); };
@@ -51,9 +52,21 @@ ok(!/size 0: 1 aqua, 2 tour;/.test(a), '3d) không còn kiểu gộp một dòng
 a = run('_tkAiAnswer_', 'tỳ hưu thiên lộc còn không');
 ok(/• Quầy: size 0: 1 aqua, 2 tour; size 1: 1 aqua/.test(a), '3e) KHÔNG force → giữ kiểu gọn cũ (Zalo AI không đổi): ' + a);
 
+// --- 4) BO NGOAC trong ten SP + IN DAM size/so luong (chi khi bold=true, web CRM md=1) ---
+stock = [['HLB-CT', 'CHARM HỒ LY BABY (CẨM THẠCH)', 1, 'K2'], ['HLB-CI', 'CHARM HỒ LY BABY (CITRIN)', 1, 'K2'], ['HLB-SA', 'CHARM HỒ LY BABY (SAPHIA)', 3, 'K2'], ['HLB-TT', 'CHARM HỒ LY BABY (TA TRẮNG)', 3, 'K2'], ['HLB-SX', 'CHARM HỒ LY BABY (CẨM THẠCH) SIZE 2', 20, 'K1']];
+a = run('_tkAiAnswer_', 'charm hồ ly baby', true);
+ok(!/[()]/.test(a) && /▸ Không size: 1 cẩm thạch · 1 citrin · 3 saphia · 3 ta trắng/.test(a), '4a) bỏ ngoặc: "1 cẩm thạch · 1 citrin …" không còn "(…)": ' + a);
+ok(!/\*\*/.test(a), '4b) không bold → KHÔNG có ** (extension Pancake/Zalo hiện chữ thường)');
+a = run('_tkAiAnswer_', 'charm hồ ly baby', true, true);
+ok(/▸ \*\*Không size\*\*: \*\*1\*\* cẩm thạch · \*\*1\*\* citrin · \*\*3\*\* saphia · \*\*3\*\* ta trắng/.test(a) && /▸ \*\*Size 2\*\*: \*\*20\*\* cẩm thạch/.test(a) && /QUẦY — tổng \*\*8\*\*/.test(a), '4c) bold: size + số lượng + tổng được **…**: ' + a);
+a = run('_tkAiAnswer_', 'charm hồ ly baby còn không');
+ok(!/\*\*/.test(a), '4d) kiểu gọn cũ (Zalo AI) không có **');
+ok(/proAnswerHtml_\(t\)\{ return proEsc_\(t\)\.replace\(\/\\\*\\\*/.test(web0), '4e) web: proAnswerHtml_ escape HTML TRƯỚC rồi mới đổi **x** → <b>');
+ok(/&force=1&md=1/.test(web0) && /String\(e\.parameter\.md\) === '1'/.test(SRC), '4f) web gửi md=1, GAS đọc md=1');
+
 // --- web: tab Ton kho phai GUI force=1 (neu khong GAS van doi chu \"con hang\" → \"Chua ro mat hang.\") ---
 const web = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');
-ok(/proStockRequest_\(gsUrl, question, fetchFn, force\)/.test(web) && /\(force \? '&force=1' : ''\)/.test(web), 'web: proStockRequest_ co tham so force → them &force=1');
+ok(/proStockRequest_\(gsUrl, question, fetchFn, force\)/.test(web) && /\(force \? '&force=1&md=1' : ''\)/.test(web), 'web: proStockRequest_ co tham so force → them &force=1');
 ok(/proStockRequest_\([^)]*proScrub_\(question\), fetch, _proDock\.mode==='stock'\)/.test(web), 'web: chi tab Tồn kho (mode stock) mới force, tab khác vẫn tự nhận từ khoá');
 ok(/tonKhoAsk'\) return jsonOut_\(\{ ok: true, text: _tkAiAnswer_\([^;]*String\(e\.parameter\.force\) === '1'/.test(SRC), 'GAS: tonKhoAsk đọc force=1');
 console.log('ALL TONKHO ASK-FORCE TESTS PASSED');
