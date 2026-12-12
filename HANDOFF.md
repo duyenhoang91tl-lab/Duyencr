@@ -4,6 +4,12 @@
 - ✅ GAS (`gas_v13.js` + `gas/09_SalesReportB_POS.gs`, split-gas --check khớp): B trả thêm `quayRest: { total, count }` = Σ giaTriSauGiam × (1 − saleRatio) của đơn Quầy 30/70 (CHỈ để đối chiếu, không đổi số tiền nào đang hiển thị). WEB (`js/11-fn-srload.js`, index.html v=20261211c): `_srBTeamDiagHtml_` MẶC ĐỊNH ẨN (hàm `_srDiagOn_`); bật bằng `srDiagToggle()` trong console (hoặc `localStorage.setItem('srDiag','1')`) rồi tải lại báo cáo; khi bật có thêm 2 dòng "Phần Quầy 70% không thuộc sale (số đơn)" và "Chênh còn lại chưa giải thích được". test-b-team-diag.js +10 ca (đã phá thử 3 kiểu).
 - ⏭ VIỆC KẾ TIẾP: (1) chờ deploy-gas xanh; Duyên mở Báo cáo B kỳ đó, gõ `srDiagToggle()` ở Console (F12) → xem 2 dòng mới: nếu "Chênh còn lại" ≈ 0đ → lệch là THIẾT KẾ (phần 70% Quầy) → làm bước (2); nếu ≠ 0 → còn nguyên nhân khác, gửi lại dòng đó. (2) Khi xác nhận: thêm dòng "Phần Quầy 70% (không thuộc team)" vào bảng Theo Team Sale + Theo Sale để Σ bảng = Thẻ (Duyên chốt có làm không), rồi mới bỏ hẳn cảnh báo.
 
+## 2026-12-11 (phiên Claude — TÊN NGẮN ÁP MỌI BÁO CÁO) — XONG, push main
+- ĐÃ XONG: cuối `js/97-staff-directory.js` thêm MutationObserver đổi CHỮ HIỂN THỊ tên tài khoản → tên ngắn trong các khung báo cáo: Báo cáo doanh số, KPI Pancake, Báo cáo Pancake, Dashboard, Tổng quan, Checklist MKT, cửa sổ xem đơn chi tiết. Không đụng ô nhập/ô chọn, value, data-*, title; xuất Excel vẫn tên tài khoản. Test `tools/test-staff-short-names.js` (có phần DOM jsdom).
+- Bộ test: 22 file đỏ giống hệt trước khi sửa.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 xem các báo cáo; màn nào còn hiện tên tài khoản thì chụp gửi (có thể là màn ngoài danh sách khung ở `_SHORT_AREAS_`). Còn chờ Duyên quyết thẻ "Tổng số đơn" 486 (lượt) vs "Số đơn" 372.
+
 ## 2026-12-11 (phiên Claude — BÁO CÁO PHÒNG KD, BƯỚC 3/3: ẨN GHI CHÚ + NÚT 👁 + SỐ TIỀN GỌN) — XONG, push main
 - ĐÃ XONG: ghi chú `.sr-sub` + banner + dòng ℹ️ mặc định ẩn; nút 👁/🙈 góc dưới trái (js/43, dùng chung công tắc ome_show_guides với ❓ Hướng dẫn); dòng chứa số liệu gắn `sr-keep` để không bị ẩn. Số tiền trong thẻ tổng tự co theo ô (`.pro-grid-fit`, css/06-pro), đã đo bằng Chromium.
 - ĐANG LÀM: không.
