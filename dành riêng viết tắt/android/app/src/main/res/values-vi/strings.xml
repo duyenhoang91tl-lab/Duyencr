@@ -174,4 +174,6 @@
     <string name="cw_errors">⚠ %1$d lỗi</string>
     <string name="cw_reload_arrow">↻ Tải lại</string>
     <string name="cw_reload">Tải lại</string>
+    <string name="menu_suggest_on">💡 Gợi ý khi gõ: BẬT (bấm để tắt)</string>
+    <string name="menu_suggest_off">💡 Gợi ý khi gõ: TẮT (bấm để bật)</string>
 </resources>

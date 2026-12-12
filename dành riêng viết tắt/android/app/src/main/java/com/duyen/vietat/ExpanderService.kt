@@ -54,7 +54,7 @@ class ExpanderService : AccessibilityService() {
             val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> hasNameToken(o) } }
             if (h.isNotEmpty()) { hits = h; span = text.substring(a.range.first); typed = toks.takeLast(k).joinToString(" ") { it.value }; break }
         }
-        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span) }
+        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span, SuggestPrefs.enabled(this)) }
         if (hits.isEmpty()) {
             Diag.note(pkg, text, "không khớp mục nào với \"$span\" (máy có ${Store.snippets.size} mục viết tắt)")
             hide(); return
@@ -106,7 +106,8 @@ class ExpanderService : AccessibilityService() {
         val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
             onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
             onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
-            onClose = { hide() })
+            onClose = { hide() },
+            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() })   // ✏ sửa / ➕ thêm mẫu: mở app ở hộp sửa
         val box = picker.build()
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,
@@ -118,6 +119,15 @@ class ExpanderService : AccessibilityService() {
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
         }
         wm.addView(box, lp); popup = box
+    }
+
+    /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). */
+    private fun openEditor(id: String, abbr: String) {
+        runCatching {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_EDIT_ID, id).putExtra(MainActivity.EXTRA_EDIT_ABBR, abbr))
+        }
     }
 
     private fun setText(n: AccessibilityNodeInfo, t: String): Boolean {

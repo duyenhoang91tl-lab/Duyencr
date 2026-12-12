@@ -174,4 +174,6 @@
     <string name="cw_errors">⚠ %1$d Fehler</string>
     <string name="cw_reload_arrow">↻ Neu laden</string>
     <string name="cw_reload">Neu laden</string>
+    <string name="menu_suggest_on">💡 Vorschläge: AN (zum Ausschalten tippen)</string>
+    <string name="menu_suggest_off">💡 Vorschläge: AUS (zum Einschalten tippen)</string>
 </resources>

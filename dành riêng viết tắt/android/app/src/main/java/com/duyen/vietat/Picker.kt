@@ -36,6 +36,8 @@ class Picker(
     private val onInsert: (List<String>) -> Unit,
     private val onShare: (List<String>) -> Unit,
     private val onClose: () -> Unit,
+    /** ✏ cuối mỗi tin mẫu chữ = sửa mẫu đó; ➕ ở thanh dưới = thêm mẫu mới (null). */
+    private val onEdit: (Snippet?) -> Unit = {},
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -134,6 +136,11 @@ class Picker(
             maxLines = 3; ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, WC, 1f)
         })
+        val sn = Store.snippets.firstOrNull { opt in it.options }
+        if (sn != null) row.addView(TextView(ctx).apply {
+            text = "✏"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(sn) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
         row.layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
         row.setOnClickListener { toggle(i) }
         frames[i] = row
@@ -200,6 +207,10 @@ class Picker(
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         bar.addView(count, LinearLayout.LayoutParams(0, WC, 1f).apply { leftMargin = dp(6) })
+        bar.addView(TextView(ctx).apply {
+            text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(null) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnShare = TextView(ctx).apply {
             text = ctx.getString(R.string.pk_share); textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))

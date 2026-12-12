@@ -174,4 +174,6 @@
     <string name="cw_errors">⚠ %1$d errores</string>
     <string name="cw_reload_arrow">↻ Recargar</string>
     <string name="cw_reload">Recargar</string>
+    <string name="menu_suggest_on">💡 Sugerencias: SÍ (toca para desactivar)</string>
+    <string name="menu_suggest_off">💡 Sugerencias: NO (toca para activar)</string>
 </resources>

@@ -39,11 +39,25 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlin.concurrent.thread
 
+/** Yêu cầu mở hộp sửa mẫu từ bảng chọn nổi (✏ sửa / ➕ thêm): id rỗng = thêm mới. App() nhận rồi xoá. */
+object EditRequest {
+    var pending by mutableStateOf<Pair<String, String>?>(null)   // (id mẫu cần sửa hoặc "", viết tắt điền sẵn khi thêm mới)
+}
+
 class MainActivity : ComponentActivity() {
+    companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
     private lateinit var crm: CrmWeb
+    private fun readEdit(i: Intent?) {
+        if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
+            EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
+            i.removeExtra(EXTRA_EDIT_ID)
+        }
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readEdit(intent) }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this)
         crm = CrmWeb(this)
+        readEdit(intent)
         thread { Crm.pull(this) }   // nạp sẵn kho Viết tắt từ CRM để gõ tắt dùng được ngay (kết nối mặc định, không hỏi gì)
         if (b == null) crm.load() else crm.web.restoreState(b)
         setContent { MaterialTheme { Root(crm) } }
@@ -61,6 +75,7 @@ fun Root(crm: CrmWeb) {
     // BẢN ĐỘC LẬP: tab CRM (trang web) chỉ hiện khi người dùng đã nhập địa chỉ web ở "Kết nối máy chủ"; mặc định chỉ có màn Viết tắt, chạy offline.
     var webOn by remember { mutableStateOf(Crm.webConfigured(ctx)) }
     var tab by remember { mutableStateOf(if (webOn) 0 else 1) }
+    LaunchedEffect(EditRequest.pending) { if (EditRequest.pending != null) tab = 1 }   // ✏/➕ từ bảng chọn nổi → sang tab Viết tắt
     // Thanh tab LUÔN hiện (trước đây chỉ hiện khi đã nhập địa chỉ web → mặc định không có chỗ nào bấm sang "Gõ dịch").
     // tab 0 = Web (chỉ khi đã kết nối) · tab 1 = Viết tắt · tab 2 = Gõ dịch (chép từ app CRM, dịch ngay trên máy).
     Scaffold(bottomBar = {
@@ -118,6 +133,15 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     var selKey by remember { mutableStateOf<String?>(null) }   // khoá nút cây thư mục đang lọc (null = Tất cả)
     var pickFolder by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Snippet?>(null) }
+    val editReq = EditRequest.pending
+    LaunchedEffect(editReq) {
+        if (editReq != null) {
+            editing = if (editReq.first.isEmpty()) Snippet("", "default", editReq.second, "", listOf(""))
+                      else Store.snippets.firstOrNull { it.id == editReq.first }
+            EditRequest.pending = null
+        }
+    }
+    var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
@@ -174,6 +198,9 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                         IconButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
                         DropdownMenu(menu, { menu = false }) {
                             if (Crm.configured(ctx)) DropdownMenuItem({ Text(stringResource(R.string.menu_sync)) }, { menu = false; crm.detectName(); doSync() })
+                            DropdownMenuItem({ Text(stringResource(if (suggest) R.string.menu_suggest_on else R.string.menu_suggest_off)) }, {
+                                menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
+                            })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_export)) }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_import)) }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })

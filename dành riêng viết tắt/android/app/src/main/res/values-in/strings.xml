@@ -174,4 +174,6 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
+    <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
 </resources>

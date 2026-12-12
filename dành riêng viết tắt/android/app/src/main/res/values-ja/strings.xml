@@ -174,4 +174,6 @@
     <string name="cw_errors">⚠ エラー %1$d 件</string>
     <string name="cw_reload_arrow">↻ 再読み込み</string>
     <string name="cw_reload">再読み込み</string>
+    <string name="menu_suggest_on">💡 候補表示：オン（タップでオフ）</string>
+    <string name="menu_suggest_off">💡 候補表示：オフ（タップでオン）</string>
 </resources>

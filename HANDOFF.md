@@ -1,3 +1,7 @@
+## 2026-12-12 (phiên Claude — BẢN CH PLAY `dành riêng viết tắt/android`: ✏ SỬA/➕ THÊM MẪU + CÔNG TẮC GỢI Ý) — push main
+- DUYÊN: "làm luôn cho bản CH Play". Chép đúng tính năng của bản android-viettat (xem mục ngay dưới): `SuggestPrefs.kt` (mới), `Store.match(w, suggest)`, ExpanderService (`openEditor`, `onEdit`), Picker (✏ cuối mỗi tin mẫu, ➕ ở thanh dưới; tìm mẫu qua `Store.snippets`), MainActivity (`EditRequest`, `onNewIntent`, chuyển tab Viết tắt, hộp sửa SnippetDialog), menu ⋮ "💡 Gợi ý…" với chuỗi 8 ngôn ngữ (menu_suggest_on/off). Version 3/1.2.
+- CHƯA biên dịch trong sandbox → chờ workflow build-android-rieng xanh. ⏭ VIỆC KẾ TIẾP: kiểm tra run xanh; nếu đỏ sửa ngay; Duyên thử trên máy.
+
 ## 2026-12-12 (phiên Claude — APP VIẾT TẮT ANDROID: ✏ SỬA / ➕ THÊM MẪU NGAY TRONG BẢNG CHỌN + CÔNG TẮC "GỢI Ý KHI GÕ") — push main
 - DUYÊN: "nút sửa ở cuối ô viết tắt để sửa và lưu mẫu, cho thêm mẫu mới; thỉnh thoảng đang chat hiện tin nhắn mẫu rồi tắt — cho cài đặt bật/tắt gợi ý: bật thì gõ từ có trong viết tắt mới gợi ý, tắt thì phải gõ đúng viết tắt".
 - NGUYÊN NHÂN GỐC bảng nhảy lên bất chợt: `Store.match` ngoài khớp viết tắt còn khớp TỪ KHOÁ (chữ đang gõ là tiền tố ≥2 ký tự của 1 từ khoá) → gõ chat bình thường trùng từ khoá là bật bảng.
