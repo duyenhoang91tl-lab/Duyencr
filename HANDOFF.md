@@ -1,3 +1,7 @@
+## 2026-12-12 (phiên Claude, lần 4 — ghi nhận file Base.vn Duyên gửi) — chưa đổi code
+- File `files.xlsx` Duyên đính kèm = xuất nhiệm vụ Base.vn (9 đơn NG116–NG125T12 ngày 10/12). KHÔNG có đơn nào chứa "lắc mảnh viên mãn" (chữ "man" chỉ nằm trong địa chỉ "Phương man") → không giải thích được 5.950k. Các giá trong file: 5.350k/5.550k/5.150k/7.45M… không có 5.950k cho lắc viên mãn.
+- VẪN CẦN: posDiag mới (bước B) → dòng ngày 2026-12-10 trong sheet "dữ liệu đơn" (S_donGia/L_sauGiam/qty). ĐANG LÀM: không.
+
 ## 2026-12-12 (phiên Claude, lần 3 — posDiag ĐÃ CHỈ RA: GIÁ THẮNG = 5.950k CỦA ĐƠN NGÀY 10/12, DANH_MUC KHÔNG LIÊN QUAN) — ghi nhận
 - KẾT QUẢ posDiag (bản deploy trước bước B): `posChosen` = [{LMVM -10K, p 5950000, d 2026-12-10}], `danhMucHit` = "" → 5.950k KHÔNG đến từ DANH_MUC mà từ MỘT DÒNG ĐƠN ngày 10/12/2026 (cuối sheet, ngoài 25 dòng posDiag in ra lúc đó). 25 dòng khối đầu (09/12 → 13/11) đều 5.550k và đã đọc được sau sửa cột K-ngày.
 - Phiên trước ghi dòng 35780 (10/12, mã "LMVM -10K", SL 1, Đã nhận, L = 5.550.000, T trống) — nhiều khả năng chính là dòng này có cột S = 5950000 (hoặc dòng 10/12 khác). CHƯA thấy giá trị cột S của dòng đó.
