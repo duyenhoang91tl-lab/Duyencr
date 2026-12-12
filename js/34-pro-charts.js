@@ -5,10 +5,10 @@ function _proNum_(n){ return (Math.round(Number(n)||0)).toLocaleString('vi-VN');
 // 3 ô số màu: Tổng số đơn | Tổng doanh thu (hoặc số lượng) | Trung bình/đơn. Dùng cùng định dạng tiền _srMoney/fmt như bản cũ.
 function _proKpiStrip_(totalOrders, total, avgOrder, moneyFmt, ordersLabel){
   var money = function(v){ return moneyFmt ? _srMoney(v) : fmt(v); };
-  return '<div class="pro-grid" style="margin-bottom:14px">'
+  return '<div class="pro-grid pro-grid-fit" style="margin-bottom:14px">'
     + '<div class="pro-kpi blue"><span class="k-l">'+(ordersLabel||'Tổng số đơn')+'</span><span class="k-v">'+_proNum_(totalOrders)+'</span></div>'
-    + '<div class="pro-kpi green"><span class="k-l">'+(moneyFmt?'Tổng doanh thu':'Tổng số lượng')+'</span><span class="k-v" style="font-size:22px">'+money(total)+'</span></div>'
-    + '<div class="pro-kpi orange"><span class="k-l">Trung bình / đơn</span><span class="k-v" style="font-size:22px">'+money(avgOrder)+'</span></div>'
+    + '<div class="pro-kpi green"><span class="k-l">'+(moneyFmt?'Tổng doanh thu':'Tổng số lượng')+'</span><span class="k-v k-money">'+money(total)+'</span></div>'
+    + '<div class="pro-kpi orange"><span class="k-l">Trung bình / đơn</span><span class="k-v k-money">'+money(avgOrder)+'</span></div>'
     + '</div>';
 }
 // Báo cáo không có cột đếm đơn: 1 ô "Tổng" thay dòng chữ "Tổng: …"

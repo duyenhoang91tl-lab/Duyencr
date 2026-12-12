@@ -48,6 +48,8 @@ function _srDrillHowText_(o){
 // Tính danh sách đơn của 1 ô. Trả { ok, rows:[{o, share, extra}], msg, tableRow, label }.
 function _srDrillCompute_(kind, key){
   var isN = kind.charAt(0) === 'n', isB = kind.charAt(0) === 'b' || isN, d = isB ? _srState.dataB : _srState.dataA;
+  // Mục 1 Báo cáo B (thẻ Số lượng đơn/Tổng giá trị + bảng Theo Team Sale) là TOÀN CÔNG TY: khi đang lọc Sale, số ở đó lấy từ dataBAll (sale='') nên bấm xem đơn cũng phải đọc đúng bản đó, không thì tổng chi tiết lệch số trên thẻ.
+  if ((kind === 'bAll' || kind === 'bTeam') && _srState.dataBAll && _srState.dataBAll.orders) d = _srState.dataBAll;
   if (!d || !d.orders) return { ok: false, msg: 'Chưa có dữ liệu — bấm "Lọc" để tải báo cáo rồi bấm lại.' };
   if (isN) return _srDrillComputeN_(kind, key, d);
   var orders = d.orders, out = [], need = '', tableRow = null, label = '';

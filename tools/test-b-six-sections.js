@@ -13,7 +13,8 @@ assert(at('saleCloseByPage.pages')>pos[4]&&at('saleCloseByPage.pages')<pos[5],'P
 assert(at("_SR_COLTH_ROWSFN_['bNguon']")>pos[5]&&at("_SR_COLTH_ROWSFN_['bNguon']")<pos[6],'Nguon phai o phan 6');
 assert(at("_SR_COLTH_ROWSFN_['bTeam']")<pos[1],'Theo Team Sale (cong ty) phai o phan 1');
 assert(at('_srTeamViewHtml_')>pos[2]&&at('_srTeamViewHtml_')<pos[3],'team nho phai o phan 3');
-assert(/_srCloseRateKpiCard_\(d\)/.test(body)&&/_srKdKpiHtml_\(d, dKd_/.test(body),'cty dung d, PKD dung dKd_');
+assert(/_srCloseRateKpiCard_\(dAll_\)/.test(body)&&/_srKdKpiHtml_\(d, dKd_/.test(body),'cty dung dAll_ (toan cong ty, khong bi loc Sale), PKD dung dKd_');
+assert(/var dAll_ = allMode_ \? _srState\.dataBAll : d;/.test(body)&&/fmt\(dAll_\.totalOrders\)/.test(body)&&/kpiAll_\.giaTri/.test(body),'the KPI muc 1 lay tu dAll_/kpiAll_');
 // 2) _srKdKpiHtml_
 const ctx=vm.createContext({fmt:n=>String(n),_srMoney:n=>n+'d',_srCloseRateKpiCard_:()=>'[CLOSE]',
   _srOrderShares_:(o)=>o.sh.map(n=>({name:n}))});
@@ -26,3 +27,15 @@ assert(h.includes('1000d')&&h.includes('150d')&&h.includes('333d')&&h.includes('
 h=f({},{},rows);assert(h.includes('>4<'),'khong co d.orders -> cong so don tung sale');
 assert(f({orders},{},[]).includes('Chưa có ai'),'rong -> huong dan');
 console.log('TAT CA QUA');
+
+// Duyên 2026-12-09 (lần 2): mục 2 = Phòng Kinh doanh (Duyên + Tâm); mục 3 = Phòng KD 1 · Phòng KD 2 (không còn "Team KD"); KPI mục 2 ghi "Phòng Kinh doanh".
+{
+  const b2 = (body.match(/_srSecBanner_\('2','([^']*)'(?:,'([^']*)')?/) || []).slice(1).join(' '), b3 = (body.match(/_srSecBanner_\('3','([^']*)'(?:,'([^']*)')?/) || []).slice(1).join(' ');
+  assert(/Phòng Kinh doanh/.test(b2), 'mục 2 phải là Phòng Kinh doanh: ' + b2);
+  assert(/Phòng KD 1/.test(b3) && /Phòng KD 2/.test(b3) && !/Team KD/.test(b3), 'mục 3 phải là Phòng KD 1 · Phòng KD 2: ' + b3);
+  assert(/Phòng KD 1 = Duyên \(Team Thủy/.test(b3) && /Phòng KD 2 = chị Tâm \(Team Huyền/.test(b3), 'mục 3 ghi rõ KD 1 = Duyên (Team Thủy), KD 2 = chị Tâm (Team Huyền): ' + b3);
+  const all = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', '11-fn-srload.js'), 'utf8');
+  assert(all.indexOf('<b>Số đơn Phòng Kinh doanh</b>') > -1 && all.indexOf('<b>Doanh thu Phòng Kinh doanh</b>') > -1, 'thẻ KPI mục 2 ghi "Phòng Kinh doanh"');
+  assert(!/(label|_srSecBanner_\([^)]*)['"]?[:,]\s*['"][^'"]*Team KD/.test(all) && !/label: 'Team KD/.test(all), 'không còn nhãn "Team KD" trên báo cáo B');
+  console.log('ok   mục 2 = Phòng Kinh doanh, mục 3 = Phòng KD 1 · Phòng KD 2');
+}

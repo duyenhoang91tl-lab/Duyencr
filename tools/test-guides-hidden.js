@@ -40,4 +40,8 @@ vm.createContext(c2); vm.runInContext(src+u.slice(u.indexOf('function openHelpMo
 c2.openHelpModal(); ok(/setGuides\(this\.checked\)/.test(captured)&&/Hiện lời hướng dẫn/.test(captured)&&!/ checked /.test(captured),'man Huong dan co o "Hien loi huong dan" (mac dinh chua tich)');
 // 5) cac cau trang thai/canh bao van con nguyen (khong bi an)
 ok(/Chưa nạp báo cáo tương tác Pancake ngày nào — vào tab/.test(rd('js/11-fn-srload.js'))&&!/guide-text[^>]*>[^<]{0,5}Chưa nạp báo cáo/.test(rd('js/11-fn-srload.js')),'cau trang thai "Chua nap bao cao..." van hien');
+// 6) ghi chu bao cao (.sr-sub) mac dinh an, tru dong chua so lieu (.sr-keep); co nut con mat
+ok(/body:not\(\.show-guides\) \.sr-sub:not\(\.sr-keep\)\{display:none !important/.test(css),'CSS an .sr-sub (tru .sr-keep)');
+ok(/sr-sub sr-keep">· /.test(rd('js/11-fn-srload.js')),'dong so don hoan/huy (so lieu) khong bi an');
+ok(u.includes("_ge.id = 'guide-eye'")&&/setGuides\(!_guidesOn\(\)\)/.test(u),'co nut con mat bat/tat ghi chu');
 console.log(fail?('\n'+fail+' FAIL'):'\nALL PASS'); process.exit(fail?1:0);

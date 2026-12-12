@@ -58,3 +58,43 @@ Sale gõ tin trong ô trả lời → bấm **🚫 Quét từ cấm** (`#pk-ban-
 - Lưới nút công cụ 2 cột (`#pk-menu-chips`, `.pk-chip`, badge số đếm) thay ô chọn mục; `<select id="pk-menu-sel">` giữ nguyên trong DOM (ẩn) làm nguồn dữ liệu — mọi code gán `.value` / nghe `change` vẫn chạy. Test: `tools/test-pancake-chips.js`.
 - Header hiện `· v<version>` (đọc từ manifest) để biết trình duyệt đang chạy bản nào.
 - Bước 3 (.7): thẻ khách (`.pk-ai-cust-card` viền gradient trên, tên/SĐT/chip/nhãn), khối gợi ý AI (`.pk-ai-suggestion-item`), nút lưu mẫu và giỏ hàng cùng bảng màu. Chưa nhìn bằng mắt trên Pancake thật.
+
+## ⌨️ Gõ `\` + viết tắt → bảng xem trước giống Pancake (2026-12-08, Duyên yêu cầu; bản ext 2026.12.08.1)
+- Trong ô chat gõ `\` + viết tắt (vd `\vang`) → hiện BẢNG giống danh sách "Mẫu trả lời nhanh" của Pancake: **STT · Ký tự tắt · Chủ đề** (thư mục cuối, có màu) **· Tin nhắn** (ảnh nhỏ + "+N", nội dung 1 dòng, "(+k nội dung)" nếu mục có nhiều nội dung). Rê chuột / ↑↓ → khung đen bên trái hiện ĐỦ nội dung (mọi nội dung của mục).
+- Khớp (`bsMatch`): trùng hệt viết tắt → bắt đầu bằng → từ khoá bắt đầu bằng → chứa trong viết tắt; gõ riêng `\` = hiện tất cả (vẽ tối đa 60 dòng, dưới có "còn N mục nữa — gõ thêm để lọc"). Hỗ trợ `\ch Thanh Huyền` (viết tắt + tên khách, mục dùng `{tên}`).
+- **Tab** hoặc bấm dòng = chèn THAY chữ `\viết-tắt` (mục 1 nội dung: chèn chữ + dán ảnh kèm; mục NHIỀU nội dung: mở màn chọn lớn để chọn từng nội dung/hình). **Alt+1…8** chọn nhanh dòng 1–8, **↑↓** đổi dòng, **Esc** đóng. KHÔNG bắt Enter (Enter là gửi tin trên Pancake). Cách gõ cũ (không có `\`) giữ nguyên.
+- Chỉ chạy khi nút `⌨ Gõ tắt` đang BẬT (mặc định tắt). Ảnh nhỏ lấy từ `drive.google.com/thumbnail` — nếu Pancake chặn tải ảnh ngoài thì ô ảnh tự ẩn, chữ vẫn hiện.
+- Test: `NODE_PATH=<jsdom> node tools/test-viettat-ext.js` (31 ca mới cho `\`, đã thử phá thử). **Zalo AI có bản song song** (sinh bằng `node tools/derive-zalo-viettat.js`, Zalo mặc định BẬT gõ tắt).
+
+### CRM → Viết tắt: kiểu hiển thị BẢNG (2026-12-08)
+- `#vt-view` (cạnh `#vt-sort`): 🗂 Thẻ theo thư mục (MẶC ĐỊNH, như cũ) / 📋 Bảng giống Pancake (`_vtTableHtml`, class `vt-tbl`/`vt-tr`, CSS id `vt-table-css`). Lưu `localStorage.vtView`. Bảng vẫn dùng chung bộ lọc (tìm kiếm, phạm vi, thư mục) và sắp xếp (theo thư mục / dùng nhiều); ≤200 dòng mỗi lượt (`vtTableMore`). Nút 📄/✏️/🗑/⌨️ giống thẻ. Test: `node tools/test-viettat-table.js`.
+
+## Nút ✏️ SỬA mẫu trả lời nhanh trong bảng `\` (2026-12-09, Duyên yêu cầu)
+- Mỗi dòng bảng `\` có nút ✏️ → hộp sửa (pancake-viettat.js: `editorUi/openEditor/saveEditor`): mỗi nội dung 1 ô chữ (giữ nguyên biến `{tên}`…); ảnh/ghi âm/từ khoá/thư mục giữ nguyên (đổi ở CRM). Không đổi gì → Lưu chỉ đóng.
+- Lưu qua background message `VIETTAT_SAVE` → `handleSaveVietTat`: mục RIÊNG của CS → `saveVietTat` (gửi kèm images/audios vì server ghi đè cột ảnh nếu thiếu); mục CHUNG hoặc mẫu tin CRM (`fromTpl`, id `tpl_…`) → `vietTatPropose` (chờ admin duyệt ở CRM); admin đã đăng nhập ở Cài đặt extension (pkApprover) → propose rồi `vietTatDecide approve` luôn = áp dụng ngay (duyệt lỗi → vẫn báo đã gửi đề xuất + lý do).
+- TỪ CẤM: server (`_vtBannedErr_` trong gas_v13.js, gắn vào `saveVietTat_` + `vietTatPropose_`) từ chối `code:'BANNED'` bằng ĐÚNG danh sách của nút 🚫 Quét từ cấm; hộp sửa giữ nguyên chữ, tô đỏ ô vi phạm, hiện từ cấm + gợi ý thay. Áp cho mọi người gọi (kể cả admin/CRM/nhập hàng loạt). Không đọc được danh sách từ cấm → cho qua (ghi log).
+- Test: tools/test-viettat-ext-edit.js (jsdom, 29 ca), tools/test-viettat-banned-gas.js (9 ca).
+
+
+## Bộ lọc bảng `\` (2026-12-09)
+Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (pancake-viettat.js: parseAbbr, filterHits, applyFilter). Sale = số đầu ký tự tắt; tên sale từ storage.local `vtSaleMap` (mặc định 1 Ngà … 6 Ngọc). Test: tools/test-viettat-ext-filter.js.
+- **Phím gọi viết tắt (12/2026):** mỗi máy tự đặt ở Cài đặt Pancake AI › "Phím gọi viết tắt" → `chrome.storage.local.vtKey` (mặc định `\`; 1–2 ký tự không phải chữ/số/khoảng trắng; KHÔNG được là `/` vì trùng mẫu trả lời nhanh gốc của Pancake — đã bỏ hẳn phím `/`). Hai nơi đọc cùng khoá: `pancake-viettat.js` (bảng + Tab/↑↓; `TRIG`/`cleanKey`) và module slash trong `pancake-content.js` (`_slashKey_`/`_slashFind_`); đều nghe `storage.onChanged` nên đổi là có hiệu lực ngay. Test: `tools/test-viettat-ext.js`, `tools/test-pancake-slash-abbr.js`, `tools/test-pancake-options-key.js`.
+
+### Zalo AI: sửa / xoá / đổi tên thư mục ở bảng `\` (2026-12-10, B3)
+- Zalo AI KHÔNG có service worker; `zalo-viettat.js` (sinh từ Pancake bằng `tools/derive-zalo-viettat.js`) gọi THẲNG GAS: `zaiSave` (≈ `handleSaveVietTat`), `zaiDelete` (≈ `handleDeleteVietTat`). Sửa logic ở pancake-background.js thì PHẢI sửa shim trong derive (cùng luật). Chưa có đăng nhập admin ở Zalo → không có "áp dụng cho cả team" tại chỗ. Test: `node tools/test-viettat-zalo-edit.js`.
+
+## 🐱 Mèo AI — khung "Trợ lý AI" (2026-12-11, `pancake-meo-ai.js`)
+Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo Samoyed nổi ở góc trái dưới (**kéo đi chỗ khác được**, nhớ vị trí trong `storage.local.pkMeoPos`) → khung có thanh chế độ, nhật ký, gợi ý, ô nhập (Enter gửi, Esc đóng). Chỉ TRA CỨU + nút Copy, không tự gửi tin cho khách, không ghi gì lên server.
+
+| Chế độ | Làm gì | Nguồn |
+|---|---|---|
+| 👤 Khách đang mở | Hồ sơ khách (trạng thái, CS, lịch hẹn, ghi chú, mệnh nếu có ngày sinh, đơn gần đây). SĐT: gõ thẳng trong khung → hoặc ô SĐT của panel | `LOOKUP_CUSTOMER` |
+| ⏰ Nhắc hẹn hôm nay | Danh sách khách hẹn hôm nay của CS đang chọn; bấm SĐT mở hồ sơ | `GET_REMINDERS` |
+| 💰 Giá sản phẩm | Hỏi giá theo bảng giá DANH_MUC | `ASK_PRICE` |
+| 📦 Tồn kho | Còn hàng / số lượng | `ASK_STOCK` → GAS `tonKhoAsk&force=1` |
+| 🔮 Tính mệnh | Gõ NĂM SINH hoặc NGÀY SINH → "Mệnh Thổ – Lộ Bàng Thổ" + màu tương sinh / tương hợp / tương khắc (nên tránh) + nút "Copy câu gửi khách" | tại chỗ, `window.PkMenh` |
+
+- **Tính mệnh**: công thức (âm lịch + nạp âm) chỉ nằm ở `js/79-b-menh-tinh.js`; `ai-menh-tinh.js` là BẢN SAO NGUYÊN VĂN (test `tools/test-pk-menh-sync.js` đỏ nếu lệch). Bảng màu theo team: `js/04 menhMau_` = `MAU` trong `pancake-meo-ai.js` (test ép khớp). Ở chế độ khác, câu chỉ gồm năm/ngày sinh + từ khoá mệnh tự tra mệnh ("giá nhẫn bạc 2020" vẫn hỏi giá; 📦 và 👤 có cờ `noMenh`).
+- **Thêm chế độ**: thêm 1 mục vào mảng `MODES` ({id,label,ph,hint,sug,run(q)→{text|html,copy,chips,provider,note}}; chip có thể mang `mode` để chạy ở chế độ khác). Cần gọi GAS → thêm message ở `pancake-background.js` (mẫu `handleAskStock`).
+- **Chưa có so với CRM**: 🧊 Khách cần chăm (điểm khách trên toàn bộ danh sách, cần dữ liệu CRM đầy đủ), 📊 Doanh số. Zalo AI chưa có Mèo AI (ghi `gap` ở `tools/ext-parity-allow.json`). Ô "Hỏi AI" cũ trong panel giữ nguyên (còn hộp mệnh cũ 5 hành).
+- Test: `node tools/test-pk-meo-ai.js` (cần `npm i --no-save jsdom`), `node tools/test-pk-menh-sync.js`.

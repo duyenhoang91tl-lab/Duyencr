@@ -12,12 +12,12 @@ function _knStageTimes(log, now){
   var t = {};
   (log || []).forEach(function(l){
     var a = Number(l.enterAt) || 0, b = Number(l.leaveAt) || 0; if (!a) return;
-    if (!b) b = (l.stage === 'Hoàn thành' || l.stage === 'Thất bại') ? a : (now || Date.now());
+    if (!b) b = (l.stage === 'Thành công' || l.stage === 'Hoàn thành' || l.stage === 'Thất bại') ? a : (now || Date.now());
     t[l.stage] = (t[l.stage] || 0) + Math.max(0, b - a);
   });
   return t;
 }
-function _kndFinal(stage){ return stage === 'Hoàn thành' || stage === 'Thất bại'; }
+function _kndFinal(stage){ return stage === 'Thành công' || stage === 'Hoàn thành' || stage === 'Thất bại'; }
 function _kndCanMove(d){ return !!d.canEdit && (!_kndFinal(d.order.stage) || !!d.isAdmin); }
 function _kndStageBar(d){
   var o = d.order, times = _knStageTimes(d.log), can = _kndCanMove(d) && !_knd.busy;

@@ -4,7 +4,7 @@ android {
     // ⚠️ applicationId KHÔNG đổi được sau khi đã đăng lần đầu lên Play Console — đổi ở đây TRƯỚC khi tạo app trên Play nếu muốn tên khác.
     namespace = "com.duyen.vietat"
     compileSdk = 36
-    defaultConfig { applicationId = "com.duyen.vietatriengtu"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0" }
+    defaultConfig { applicationId = "com.duyen.vietatriengtu"; minSdk = 26; targetSdk = 36; versionCode = 2; versionName = "1.1" }
     // KÝ RELEASE (CH Play): đọc từ biến môi trường do GitHub Secrets đưa vào (xem README-vi.md). Không có biến => bản release không ký (chỉ debug dùng được).
     // KHÔNG đặt khóa/mật khẩu trong repo. Bản debug dùng khóa debug mặc định của Android (không dùng khóa công khai của app cũ).
     signingConfigs {
@@ -33,4 +33,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    // GÕ DỊCH (Duyên 08/12/2026): dịch câu gõ ngay trên máy (ML Kit Translate: gói ngôn ngữ tải 1 lần ~30MB/ngôn ngữ, sau đó dùng offline) + tự nhận ngôn ngữ đang gõ.
+    // Cùng phiên bản với app CRM (android-viettat/). Chỉ có tab Gõ dịch, KHÔNG có Dịch màn hình (cần quyền chụp màn hình — chưa đưa vào bản Play).
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
 }

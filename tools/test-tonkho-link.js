@@ -13,7 +13,7 @@ function mkSheet(headers) {
   return { rows, getLastRow: () => rows.length,
     getRange: (r, c, nr, nc) => ({
       getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const y = []; for (let j = 0; j < nc; j++) y.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(y); } return out; },
-      setValues: v => { for (let i = 0; i < v.length; i++) { while (rows.length < r + i) rows.push([]); const row = rows[r - 1 + i] || (rows[r - 1 + i] = []); for (let j = 0; j < v[i].length; j++) row[c - 1 + j] = v[i][j]; } } }),
+      setValues: v => { if (v.length !== nr || v.some(x => x.length !== nc)) throw new Error('Số hàng/cột của dữ liệu (' + v.length + 'x' + (v[0] || []).length + ') không khớp vùng (' + nr + 'x' + nc + ')'); for (let i = 0; i < v.length; i++) { while (rows.length < r + i) rows.push([]); const row = rows[r - 1 + i] || (rows[r - 1 + i] = []); for (let j = 0; j < v[i].length; j++) row[c - 1 + j] = v[i][j]; } } }),
     deleteRow: r => { rows.splice(r - 1, 1); } };
 }
 const users = { admintok: { username: 'Admin1', role: 'admin', active: true }, l1tok: { username: 'leader1', role: 'cs', active: true }, s1tok: { username: 'staff1', role: 'cs', active: true } };
@@ -46,7 +46,7 @@ const ctx = { jsonOut_: x => x,
   Utilities: { getUuid: (() => { let n = 0; return () => String(++n).padStart(8, '0') + 'ab-0000'; })(),
     unzip: b => Object.keys(b.files).map(n => ({ getName: () => n, getDataAsString: () => b.files[n] })) },
   DriveApp: { getFileById: id => { const d = drive[id]; if (!d || d.hidden) throw new Error('no access'); return { getMimeType: () => d.mime || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', getBlob: () => blobOf(d) }; } },
-  SpreadsheetApp: { openById: id => ({ getSheets: () => [{ getDataRange: () => ({ getValues: () => drive[id].values }) }] }) },
+  SpreadsheetApp: { openById: id => ({ getSheets: () => (drive[id].tabs || [{ name: 'Sheet1', values: drive[id].values }]).map(t => ({ getName: () => t.name, getDataRange: () => ({ getValues: () => t.values }) })) }) },
   UrlFetchApp: { fetch: u => { fetched.push(u); const d = drive[u.split('id=')[1]]; return { getResponseCode: () => d ? 200 : 404, getBlob: () => blobOf(d) }; } },
   ScriptApp: { getProjectTriggers: () => triggers.slice(), deleteTrigger: t => { triggers = triggers.filter(x => x !== t); },
     newTrigger: fn => ({ timeBased: () => ({ everyHours: () => ({ create: () => { if (triggerFail) throw new Error('khong du quyen'); triggers.push({ getHandlerFunction: () => fn }); } }) }) }) } };
@@ -150,11 +150,12 @@ const auto = tok => plain(run('tonKhoLinkAuto_', { token: tok }));
 reset(); drive[REAL] = { files: report('KHO SẢN XUẤT', [['A1', 'Hang 1', 5], ['A2', 'Hang 2', '']]) }; drive[OTHER_ID] = { files: report('KHO SẢN XUẤT', [['Z', 'Z', 1]]) };
 ok(auto('').code === 'AUTH', 'chua dang nhap');
 visible = [OTHER_ID]; r = auto('s1tok');
-ok(r.ok && !r.changed && /chưa thấy file/.test(r.error) && run('readKho_').length === 0 && searches.length === 3, 'khong thay DUNG file -> khong tao kho, khong lay file la: ' + J(r));
+ok(r.ok && !r.changed && /chưa thấy file/.test(r.error) && run("readKho_").length === 0 && searches.length === 6, 'khong thay DUNG file -> khong tao kho, khong lay file la: ' + J(r));
 searches = []; r = auto('s1tok'); ok(/chưa thấy file/.test(r.error) && searches.length === 0, 'nghi 10 phut moi tim lai');
 delete cache.tklink_auto; visible = [OTHER_ID, REAL]; r = auto('s1tok');
 let ks = plain(run('readKho_'));
-ok(r.ok && r.changed && !r.error && r.result.created === 2 && ks.length === 1 && ks[0].name === 'KHO SẢN XUẤT' && r.khoId === ks[0].id && triggers.length === 1, 'nhan vien mo Ton kho -> tu tao kho + lay ton: ' + J(r));
+ok(r.ok && r.changed && !/SẢN XUẤT/.test(r.error) && r.result.created === 2 && ks.length === 1 && ks[0].name === 'KHO SẢN XUẤT' && r.khoId === ks[0].id && triggers.length === 1, 'nhan vien mo Ton kho -> tu tao kho + lay ton: ' + J(r));
+ok(ks[0].group === 'online' && ks[0].kind === 'sanxuat', 'kho tự tạo thuộc Kho Online / Sản xuất (điều phối đơn Online lấy được hàng): ' + J(ks[0]));
 let cf = run('_tkLinkCfgAll_')[ks[0].id]; ok(cf.auto === true && cf.fileId === REAL && cf.link.indexOf(REAL) > 0, 'luu link trong Sheet');
 searches = []; r = auto('l1tok'); ok(r.ok && !r.changed && searches.length === 0, 'da gan -> khong lam lai');
 run('tonKhoLink_', { token: 'admintok', khoId: ks[0].id, op: 'off' }); r = auto('admintok'); ok(!r.changed && !run('_tkLinkCfgAll_')[ks[0].id].auto && triggers.length === 0, 'admin da tat thi giu nguyen');
@@ -163,11 +164,16 @@ reset(); const K2 = run('khoSave_', { token: 'admintok', kho: { name: 'Kho sản
 drive[REAL].files = report('KHO SẢN XUẤT', [['A1', 'Hang 1', ''], ['A2', 'Hang 2', '']]); visible = [REAL]; r = auto('admintok');
 cf = run('_tkLinkCfgAll_')[K2]; ok(r.changed && /quá nửa/.test(r.error) && cf.fileId === REAL && cf.auto && /quá nửa/.test(cf.error) && run('readKho_').length === 1 && run('readTonKho_', K2).length === 0 && triggers.length === 1, 'file chua dien: ' + J(r));
 drive[REAL].files = report('KHO SẢN XUẤT', [['A1', 'Hang 1', 3], ['A2', 'Hang 2', 4]]); run('tonKhoLinkTick'); ok(run('readTonKho_', K2).length === 2, 'trigger lay sau khi file dien xong');
+// kho CÓ SẴN chưa có nhóm → được gắn Online/Sản xuất; kho đã có nhóm do admin chọn thì giữ nguyên
+reset(); const KG1 = run('khoSave_', { token: 'admintok', kho: { name: 'Kho sản xuất' } }).kho.id; visible = [REAL]; auto('admintok');
+let kg1 = plain(run('readKho_')).find(k => k.id === KG1); ok(kg1.group === 'online' && kg1.kind === 'sanxuat', 'kho có sẵn chưa nhóm → gắn Online/Sản xuất: ' + J(kg1));
+reset(); const KG2 = run('khoSave_', { token: 'admintok', kho: { name: 'Kho sản xuất', group: 'quay' } }).kho.id; visible = [REAL]; auto('admintok');
+ok(plain(run('readKho_')).find(k => k.id === KG2).group === 'quay', 'admin đã chọn nhóm Quầy → không bị đổi');
 // trigger loi -> thu lai lan sau
 reset(); triggerFail = true; r = auto('admintok'); ks = plain(run('readKho_')); ok(r.changed && /khong du quyen/.test(r.warning) && run('_tkLinkCfgAll_')[ks[0].id].needTrigger === true, 'trigger loi');
 triggerFail = false; auto('s1tok'); ok(triggers.length === 1 && run('_tkLinkCfgAll_')[ks[0].id].needTrigger === false, 'cai lai trigger');
 // kho bi ngung -> khong dung
-reset(); const K3 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT', active: false } }).kho.id; r = auto('admintok'); ok(!r.changed && searches.length === 0 && !run('_tkLinkCfgAll_')[K3], 'kho ngung');
+reset(); const K3 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT', active: false } }).kho.id; r = auto('admintok'); ok(!r.changed && searches.length === 3 && !run('_tkLinkCfgAll_')[K3], 'kho ngung (chi con tim file Quay)');
 ok(src.indexOf("if (action === 'tonKhoLinkAuto')") > 0 && src.indexOf("if (action === 'tonKhoAsk')") > 0, 'action co trong doPost / doGet');
 
 // ===== AI tra ton =====
@@ -205,5 +211,59 @@ const w = vm.createContext({}); vm.runInContext(dock.slice(dock.indexOf('functio
   let url = ''; const res = await w.proStockRequest_('https://x/exec', 'CHLBB-NB còn không', async u => { url = u; return { json: async () => ({ ok: true, text: 'T' }) }; });
   ok(res === 'T' && /\?action=tonKhoAsk&q=CHLBB-NB/.test(url), 'goi tonKhoAsk');
   ok(/Unknown/.test(await w.proStockRequest_('https://x/exec', 'q', async () => ({ json: async () => ({ error: 'Unknown action' }) }))), 'loi may chu');
-  console.log('ALL TONKHO LINK TESTS PASSED');
+  
+// ===== Hỏi tự nhiên kiểu NHÂN VIÊN: loại + tên + đá / size (Duyên 5/12) — dữ liệu lấy từ file kho sản xuất thật =====
+reset(); const K6 = run('khoSave_', { token: 'admintok', kho: { name: 'KHO SẢN XUẤT' } }).kho.id;
+const real = [['NTHTL-CT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', 0], ['NTHTL-LT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 4], ['NTHTL-MO-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC MOON SIZE 1', 0], ['NTHTL-MO-SIZE 2', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC MOON SIZE 2', 3],
+  ['NTHTL-TOUR-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TOUR SIZE 1', 0], ['NTHTL-TOUR-SIZE 3', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TOUR SIZE 3', 2],
+  ['CTHTL-AQ-SIZE 1', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 2], ['CTHTL-AQ-SIZE 0', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 6], ['MCTHTL-MO-SIZE 1', 'TRANG SỨC MẶT CỔ TỲ HƯU THIÊN LỘC MOON SIZE 1', 0], ['CTHTL-TOUR-SIZE 3', 'CHARM TỲ HƯU THIÊN LỘC TOUR SIZE 3', 35]];
+run('tonKhoImport_', { token: 'admintok', khoId: K6, items: real.map(x => ({ maHang: x[0], tenHang: x[1], ton: x[2] })) });
+const cc = q => { const x = plain(run('_tkAiLookup_', q)); return x ? x.items.map(i => i.code).sort().join() : null; };
+const NH = 'NTHTL-CT-SIZE 1,NTHTL-LT-SIZE 1,NTHTL-MO-SIZE 1,NTHTL-MO-SIZE 2,NTHTL-TOUR-SIZE 1,NTHTL-TOUR-SIZE 3';
+ok(cc('nhẫn tỳ hưu thiên lộc còn những size nào') === NH, 'hỏi tự nhiên "còn những size nào" ra ĐÚNG các nhẫn tỳ hưu (không lẫn charm/mặt cổ): ' + cc('nhẫn tỳ hưu thiên lộc còn những size nào'));
+ok(cc('nhẫn tỳ hưu thiên lộc size nào còn hàng') === NH && cc('nhẫn tỳ hưu thiên lộc có những size nào') === NH && cc('shop còn mấy size nhẫn tỳ hưu thiên lộc') === NH, 'các cách hỏi size khác');
+ok(cc('nhẫn tỳ hưu thiên lộc đá moon còn không') === 'NTHTL-MO-SIZE 1,NTHTL-MO-SIZE 2', 'nhẫn + đá moon: chỉ đúng đá moon: ' + cc('nhẫn tỳ hưu thiên lộc đá moon còn không'));
+ok(cc('nhẫn tỳ hưu thiên lộc moon size 2 còn không') === 'NTHTL-MO-SIZE 2', 'nhẫn + moon + size 2');
+let a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đá aqua còn không');
+ok(/KHÔNG có mẫu nào đúng đá aqua/.test(a) && /NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH/.test(a) && !/CHARM TỲ HƯU THIÊN LỘC AQUA/.test(a), 'nhẫn aqua không có → nói KHÔNG có, không đưa charm aqua: ' + a);
+ok(cc('charm tỳ hưu thiên lộc đá aqua còn không') === 'CTHTL-AQ-SIZE 0,CTHTL-AQ-SIZE 1', 'charm aqua vẫn tìm ra');
+a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc còn những size nào');
+ok(/^📦 Nhẫn tỳ hưu thiên lộc\n• Sản xuất: size 1: 4 lam thủy; size 2: 3 moon; size 3: 2 tour$/.test(a), 'gom theo tên sp → kho → size (không còn dòng mã): ' + a);
+// Quầy + Sản xuất cùng 1 câu hỏi theo TÊN (Duyên 5/12)
+const KQ = run('khoSave_', { token: 'admintok', kho: { name: 'KHO QUẦY', group: 'quay' } }).kho.id;
+run('tonKhoImport_', { token: 'admintok', khoId: KQ, items: [{ maHang: 'NTHTL-CT-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', ton: 1 }, { maHang: 'NTHTL-LT-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', ton: 1 }, { maHang: 'NTHTL-TV-SIZE 1', tenHang: 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TÓC VG SIZE 1', ton: 1 }] });
+a = run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc còn những size nào');
+ok(/• Quầy: size 1: 1 cẩm thạch, 1 lam thủy, 1 tóc vàng/.test(a) && a.indexOf('• Quầy') < a.indexOf('• Sản xuất') && /• Sản xuất: size 1: 4 lam thủy; size 2: 3 moon/.test(a), 'Quầy + Sản xuất: ' + a);
+ok(/KHÔNG có mẫu nào đúng đá aqua/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)) && !/NTHTL|\[/.test(run('_tkAiBlock_', prompt('Khách: nhẫn tỳ hưu thiên lộc đá aqua còn không'), false)), 'khách: nói thật không có đá đó, không lộ mã');
+ok(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đẹp quá') === '', 'câu khen không hỏi tồn không bị coi là hỏi');
+
+// ===== KHO QUẦY: Google Sheet nhiều tab ngày, lấy tab mới nhất =====
+const QID = 'QUAYFILE_dddddddddddddddddddddddd';
+ok(/TKLINK_AUTO_QUAY_ = \{ kho: 'KHO QUẦY', idHash: '[0-9a-f]{64}'/.test(src), 'Quầy: code chỉ giữ dấu vân tay');
+ok(src.indexOf('17b4edcb7335217be1249db02cbcb0fdcad044d779787ba313eba4a9e949b90b') > 0, 'Quầy: đúng dấu vân tay file thật');
+ctx.__q = crypto.createHash('sha256').update(QID).digest('hex'); vm.runInContext('TKLINK_AUTO_QUAY_.idHash = __q', ctx);
+const hdr = ['STT', 'Mã hàng', 'Tên hàng', 'ĐVT', 'Đầu kỳ', 'Nhập kho', 'Xuất kho', 'Cuối kỳ'];
+const title = d => [['TỔNG HỢP TỒN KHO'], ['Kho: KHO QUẦY, Ngày ' + d + ' tháng 12 năm 2026'], []];
+reset();
+drive[QID] = { mime: 'application/vnd.google-apps.spreadsheet', tabs: [
+  { name: '1.12', values: title('01').concat([hdr, [1, 'BBSL-CX 1', 'Bông bạc', 'Cái', 3, 0, 0, 3], [2, 'BDA 4', 'Bi đá', 'Cái', 2, 0, 0, 2]]) },
+  { name: '3.12', values: title('03').concat([['STT', 'Mã hàng', 'Tên hàng', 'Đầu kỳ', 'Nhập kho', 'Xuất kho', 'Cuối kỳ'], [1, 'BBSL-CX 1', 'Bông bạc', 3, 0, 1, 2], [2, 'BDA 4', 'Bi đá', 2, 1, 0, 3], [3, 'CTHTL-AQ-SIZE 1', 'Charm tỳ hưu thiên lộc aqua size 1', 0, 4, 0, 4]]) },
+  { name: '2.12', values: title('02').concat([hdr, [1, 'BBSL-CX 1', 'Bông bạc', 'Cái', 3, 0, 0, 3]]) }] };
+visible = [QID]; r = auto('s1tok');
+ks = plain(run('readKho_')).filter(k => k.name === 'KHO QUẦY'); ok(r.ok && r.changed && ks.length === 1 && ks[0].group === 'quay', 'Quầy: tự tạo kho Quầy nhóm quay: ' + J(r) + J(ks));
+const tq = id => Object.fromEntries(plain(run('readTonKho_', id)).map(x => [x.maHang, x.ton]));
+let tqv = tq(ks[0].id); ok(tqv['BBSL-CX 1'] === 2 && tqv['BDA 4'] === 3 && tqv['CTHTL-AQ-SIZE 1'] === 4 && Object.keys(tqv).length === 3, 'Quầy: lấy "Cuối kỳ" của tab ngày MỚI NHẤT (3.12, không có ĐVT): ' + J(tqv));
+// qua nam: tab 1.01 sau 31.12
+ctx.__tabs = [{ getName: () => '31.12', n: 1 }, { getName: () => '2.01', n: 2 }, { getName: () => '30.12', n: 3 }];
+ok(vm.runInContext('_tkPickTab_(__tabs).n', ctx) === 2, 'qua nam: 2.01 sau 31.12');
+ctx.__tabs = [{ getName: () => 'Tong', n: 1 }, { getName: () => 'Sheet2', n: 2 }]; ok(vm.runInContext('_tkPickTab_(__tabs).n', ctx) === 1, 'khong tab ngay -> tab dau');
+// AI hoi: ai cung ra, ca nhan vien thuong (khong phai admin)
+let ansq = plain(run('_tkAiAnswer_', 'CTHTL-AQ-SIZE 1 còn ở quầy không')); ok(/KHO QUẦY 4/.test(ansq), 'hỏi AI ra tồn Quầy: ' + ansq);
+ok(/KHO QUẦY 2/.test(run('_tkAiAnswer_', 'BBSL-CX 1 còn không')), 'AI: mã bông ra tồn quầy');
+// tab moi (4.12) -> lan tick sau cap nhat
+drive[QID].tabs.push({ name: '4.12', values: title('04').concat([hdr, [1, 'BBSL-CX 1', 'Bông bạc', 'Cái', 2, 0, 2, 0], [2, 'BDA 4', 'Bi đá', 'Cái', 3, 0, 0, 3], [3, 'CTHTL-AQ-SIZE 1', 'x', 'Cái', 4, 0, 0, 4]]) });
+run('tonKhoLinkTick'); tqv = tq(ks[0].id); ok(tqv['BBSL-CX 1'] === 0 && tqv['BDA 4'] === 3, 'sang ngày mới: tự lấy tab mới: ' + J(tqv));
+// chua ai mo tab Ton kho: hoi AI van tu gan file Quay
+reset(); visible = [QID]; run('_tkAiAnswer_', 'CTHTL-AQ-SIZE 1 còn ở quầy không'); ok(plain(run('readKho_')).some(k => k.name === 'KHO QUẦY') && /KHO QUẦY 4|Quầy/.test(run('_tkAiAnswer_', 'CTHTL-AQ-SIZE 1 còn không')), 'hỏi AI tự gắn file Quầy');
+console.log('ALL TONKHO LINK TESTS PASSED');
 })();

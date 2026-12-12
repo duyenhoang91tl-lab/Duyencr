@@ -77,7 +77,7 @@ Object.assign(ctx, {
   _loyaltyAppend_() {}, _crmRedeemKey_: () => 'k', SH_LOYALTY_: 'x', LOYALTY_HEADERS_: [], SH_CRM_ORDER_: 'o',
   CRM_ORDER_HEADERS_: ['orderId', 'note', 'createdBy', 'pointsUsed'],
   getSheet_: () => ({ getLastRow: () => 1, getRange: () => ({ setNumberFormat() {}, setValues: r => { savedRows.push(r[0]); } }) }),
-  _loyaltyCrmEarn_: () => { earnCalls++; return { points: 5 }; }, _loyaltyUndoApply_() {}, crmOrderSaleShares_: () => ({ bySale: [], total: 0, lines: [] })   // B6: crmOrderSave trả saleShares
+  _loyaltyCrmEarn_: () => { earnCalls++; return { points: 5 }; }, _loyaltyUndoApply_() {}, crmOrderSaleShares_: () => ({ bySale: [], total: 0, lines: [] }), _crmOverpaidErr_: () => '', _crmDispatchOnCreate_: () => null   // B6: crmOrderSave trả saleShares; 1/12: chặn chuyển khoản thừa (không liên quan phạm vi demo)
 });
 const post = body => { postCore = false; const r = ctx.doPost({ postData: { contents: JSON.stringify(body) } }); return JSON.parse(r.getContent()); };
 

@@ -61,3 +61,8 @@ w._co.discType = 'amt'; w._co.discValue = 100000; w._co.items[0].discType = 'amt
 const P = JSON.stringify(w._coNow ? w._coNow() : {});
 ok(!/\d\.\d{3}/.test(P), 'dữ liệu đơn không chứa dấu chấm ngăn nghìn');
 console.log('ALL PASS');
+
+// 3) ô Đơn giá của dòng nhập tay (giá 0): để TRỐNG, không hiện "0" (gõ 14.000.000 từng thành 140.000.000 vì con trỏ đứng trước số 0)
+w._co = w._coBlank(); w._co.items = [{ name: 'Hàng tay', note: '', qty: 1, price: 0, discType: 'amt', discValue: 0 }]; w._coRender();
+ok(/Đơn giá \(đ\)<input type="text"[^>]*placeholder="0" value=""/.test(html()), 'dòng giá 0: ô Đơn giá trống (placeholder 0), không điền sẵn "0"');
+w._co.items[0].price = 14000000; w._coRender(); ok(/Đơn giá \(đ\)<input[^>]*value="14\.000\.000"/.test(html()), 'giá có số: vẫn hiện 14.000.000');

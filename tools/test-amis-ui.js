@@ -7,9 +7,10 @@ const T = (y, m, d) => new Date(y, m - 1, d, 10).getTime();
 (async () => {
   const dom = new JSDOM('<body></body>', { runScripts: 'outside-only', url: 'http://localhost/' }), w = dom.window;
   w.alert = m => { w.__alert = m; };
-  w.fetch = async () => ({ ok: true, json: async () => JSON.parse(CAT) });
+  w.__calls = []; w.__shared = null;
+  w.fetch = async (u, o) => { w.__calls.push({ u: String(u), o }); if (/getSetting/.test(u)) return { ok: true, json: async () => ({ value: w.__shared }) }; if (o && o.method === 'POST') return { ok: true, json: async () => ({ ok: true }) }; return { ok: true, json: async () => JSON.parse(CAT) }; };
   const writes = []; w.XLSX = { utils: { book_new: () => ({ s: [] }), book_append_sheet: (wb, ws, n) => wb.s.push([ws, n]) }, writeFile: (wb, name, o) => writes.push({ name, o, wb }) };
-  w.eval(CORE + '\n' + UI);
+  w.eval(CORE + '\n' + UI); w.eval('var gsUrl = "https://gas.test/exec";');
   w.eval('var currentUser = { role: "admin" };');
   const code = JSON.parse(CAT).items[1].code;
   w.eval('var _cro = { mode: "crm", q: "", from: "2026-12-04", to: "2026-12-04", data: { orders: ' + JSON.stringify([
@@ -32,5 +33,27 @@ const T = (y, m, d) => new Date(y, m - 1, d, 10).getTime();
   w.eval('currentUser.role = "ketoan"'); assert.strictEqual(w.eval('amisCan_()'), true);
   // nut o tab Don hang chi cho admin/ke toan, chi mode crm
   assert.ok(/amisCan_\(\) \? '<button class="btn sm" onclick="amisExportOpen\(\)"/.test(ORD) && /!pos && typeof amisExportOpen/.test(ORD), 'nut o js/99 phai dieu kien theo quyen va chi mode CRM');
+  // nhan doi chieu ma khi len don
+  const okc = JSON.parse(CAT).items.find(x => x.tkDoanhThu && x.tkGiaVon), nogv = JSON.parse(CAT).items.find(x => !x.tkGiaVon && x.code);
+  assert.ok(/✓ Kế toán: /.test(w.amisCodeBadge_(okc.code.toLowerCase())));                 // khong phan biet hoa/thuong
+  assert.ok(/chưa có trong danh mục/.test(w.amisCodeBadge_('MA-KHONG-CO-123')));
+  assert.ok(/thiếu TK/.test(w.amisCodeBadge_(nogv.code))); assert.strictEqual(w.amisCodeBadge_(''), '');
+  const ORDF = fs.readFileSync(__dirname + '/../js/99-d-crm-order.js', 'utf8');
+  assert.ok(/typeof amisCodeBadge_ === 'function' \? amisCodeBadge_\(it\.code\)/.test(ORDF), 'form don phai goi nhan doi chieu');
+  // cau hinh DUNG CHUNG tren server: co ban chung -> dung ban do; admin doi -> ghi setSetting amisCfg; nguoi khac -> khong ghi
+  const tick = () => new Promise(r => setTimeout(r, 20)), posts = () => w.__calls.filter(c => c.o && c.o.method === 'POST').map(c => JSON.parse(c.o.body));
+  w.eval('currentUser.role = "admin"'); w.localStorage.clear(); w.__shared = JSON.stringify({ nvDefault: 'NV-99', nvMap: { 'Sale A': 'NV-07' } });
+  const old2 = w.document.getElementById('amis-modal'); if (old2) old2.remove(); await w.amisExportOpen();
+  assert.strictEqual(w.eval('_amis.cfg.nvDefault'), 'NV-99'); assert.strictEqual(w.eval('_amis.shared'), true);
+  const n0 = posts().length; w.document.getElementById('amis-nv').value = 'NV-55'; w._amisCfgChange(); await tick();
+  const last = posts().slice(n0).find(p => p.action === 'setSetting' && p.key === 'amisCfg'); assert.ok(last, 'admin doi cau hinh phai ghi setSetting amisCfg');
+  assert.strictEqual(JSON.parse(last.value).nvDefault, 'NV-55');
+  w.eval('currentUser.role = "ketoan"'); w.localStorage.clear(); w.__shared = JSON.stringify({ nvDefault: 'NV-55', nvMap: {} });
+  w.document.getElementById('amis-modal').remove(); await w.amisExportOpen(); const n1 = posts().length;
+  w.document.getElementById('amis-nv').value = 'NV-11'; w._amisCfgChange(); await tick();
+  assert.strictEqual(posts().length, n1, 'nguoi khong phai admin khong duoc ghi cau hinh chung'); assert.strictEqual(w.localStorage.getItem('ome_amis_cfg'), null, 'co ban chung thi khong luu rieng may');
+  assert.strictEqual(w.eval('_amis.cfg.nvDefault'), 'NV-11');   // van ap cho lan xuat nay
+  w.__shared = null; w.document.getElementById('amis-modal').remove(); await w.amisExportOpen(); w.document.getElementById('amis-nv').value = 'NV-22'; w._amisCfgChange();
+  assert.strictEqual(JSON.parse(w.localStorage.getItem('ome_amis_cfg')).nvDefault, 'NV-22');   // chua co ban chung -> luu rieng may nhu cu
   console.log('✓ UI xuất HĐ AMIS đúng');
 })().catch(e => { console.error(e); process.exit(1); });

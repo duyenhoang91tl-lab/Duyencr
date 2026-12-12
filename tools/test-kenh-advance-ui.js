@@ -32,10 +32,10 @@ const { makeKenhWorld } = require('./kenh-test-world');
   await w._kndAdvance(); await flush();
   ok(/Khong co quyen/.test(modal().innerHTML) && /➡ Chuyển tiếp →/.test(modal().innerHTML), 'lỗi máy chủ: hiện lý do, nút vẫn còn');
   w.fetch = real;
-  // 5) đơn đã Hoàn thành: không nút
-  W.as('sep'); for (let i = 0; i < 6; i++) await W.post('kenhAdvance', { id }, 'sep');
+  // 5) đơn đã Thành công (V2: 8 bước từ Tiếp nhận đơn): không nút
+  W.as('sep'); for (let i = 0; i < 8; i++) await W.post('kenhAdvance', { id }, 'sep');
   await w._knOpenDetail(id); h = modal().innerHTML;
-  ok(run('_knd.data.order.stage') === 'Hoàn thành' && !/➡ Chuyển tiếp →/.test(h), 'đơn Hoàn thành: không còn nút chuyển tiếp');
+  ok(run('_knd.data.order.stage') === 'Thành công' && !/➡ Chuyển tiếp →/.test(h), 'đơn Thành công: không còn nút chuyển tiếp');
   // 6) người tạo không có quyền nhưng đơn có việc chờ: chỉ thấy dòng chờ, không nút
   const id2 = (await W.post('kenhSave', { refKey: 'v2', order: base }, 'hoa')).order.id; await W.post('kenhAdvance', { id: id2 }, 'hoa');
   W.as('hoa'); await w._knOpenDetail(id2); ok(!/id="knd-advnote"/.test(modal().innerHTML), 'người không có quyền: không có ô ghi chú / nút');

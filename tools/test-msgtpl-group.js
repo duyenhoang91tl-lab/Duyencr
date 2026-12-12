@@ -20,7 +20,7 @@ const ctx = { _tplNotifClear_: () => {}, _tplNotifyPending_: () => {}, jsonOut_:
   buildPriceCatalogFlat_: () => { catalogCalls++; if (catalogFail) throw new Error('khong doc duoc DANH_MUC'); return { ok: true, items: CAT }; },
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) } };
 vm.createContext(ctx);
-vm.runInContext(src.slice(src.indexOf('var SH_MSG_TPL ='), src.indexOf('function _tplCaller_(')) + fn('_stripVN_') + fn('_tplRowToObj_') + fn('_tplOwns_')
+vm.runInContext(src.slice(src.indexOf('var SH_MSG_TPL ='), src.indexOf('function _tplCaller_(')) + fn('_stripVN_') + fn('_tplParseExtra_') + fn('_tplRowToObj_') + fn('_tplOwns_')
   + fn('_tplFoldAcc_') + fn('_tplCatalogIndex_') + fn('_tplClassify_') + fn('_tplGroupList_') + fn('readMessageTemplates_') + fn('saveMessageTemplate_'), ctx);
 vm.runInContext('var _tplCatIdxMemo_ = null; var MSG_TPL_CAT_CACHE_KEY_ = "tplcat_v1";', ctx);
 const H = vm.runInContext('MSG_TPL_HEADERS', ctx);
@@ -31,7 +31,8 @@ const readAll = () => ctx.readMessageTemplates_(ADMIN);
 
 eq(H[13], 'nhom', 'cot nhom (group) van o vi tri 13 (getSheet_ tu them vao sheet cu)');
 eq(H[14], 'images', 'cot images o vi tri 14 (them 2026-10-29: toi da 4 anh/mau)');
-eq(H[H.length - 1], 'abbr', 'cot cuoi la "abbr" (them 2026-11-14: viet tat rieng cua mau) — images khong con la cot cuoi');
+eq(H[15], 'abbr', 'cot abbr o vi tri 15 (them 2026-11-14: viet tat rieng cua mau)');
+eq(H[H.length - 1], 'extra', 'cot cuoi la "extra" (them 2026-12-05: dinh kem theo tung khoi cua mau) — abbr khong con la cot cuoi');
 // 1) chon tay -> ghi + doc ra dung, nhomAuto=false
 reset(); let r = ctx.saveMessageTemplate_(T({ title: 'Bao hanh', content: 'Bao hanh 12 thang', nhom: 'Lắc tay' }), ADMIN);
 let t = readAll()[0]; eq([t.nhom, t.nhomAuto, data[1][13]], ['Lắc tay', false, 'Lắc tay'], 'admin chon tay "Lắc tay" -> luu cot group, nhomAuto=false');

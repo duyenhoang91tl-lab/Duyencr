@@ -8,7 +8,14 @@ import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.InputType
 import android.text.TextUtils
+import android.text.TextWatcher
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -26,6 +33,8 @@ import java.io.File
  *  - chạm = chọn / bỏ chọn, chọn NHIỀU chữ + nhiều hình cùng lúc; NHẤN GIỮ một hình = xem to (chạm để đóng);
  *  - thanh nổi phía dưới: ✕ đóng · "Đã chọn n" · Chia sẻ · Chèn;
  *  - cao tối đa ~50% màn hình (do ExpanderService quyết định qua [heightPx]); tự đổi sáng/tối theo hệ thống.
+ * CHIP BẤM NHANH + Ô TÌM (Duyên 09/12/2026, giống bảng "\" của máy tính): đầu bảng có chip mã (TC/TV/BG/XL…) · Sale · Thư mục; icon 🔍 ở thanh dưới MỞ RỘNG bảng
+ *    (cao hơn, nhận bàn phím) và hiện ô tìm. Đang lọc/tìm → tìm trong TOÀN kho [library] ([SnipFilter]), không chỉ các mẫu khớp chữ đang gõ; bỏ lọc → về lại các mẫu khớp chữ gõ.
  * Chỉ dựng giao diện; việc chèn/gửi do [onInsert]/[onShare] (ExpanderService) làm, nhận các lựa chọn đã chọn theo đúng thứ tự trong danh sách.
  */
 class Picker(
@@ -36,6 +45,13 @@ class Picker(
     private val onInsert: (List<String>) -> Unit,
     private val onShare: (List<String>) -> Unit,
     private val onClose: () -> Unit,
+    /** Toàn kho mẫu để lọc bằng chip/ô tìm; rỗng = không hiện chip/nút tìm (hành vi cũ). */
+    private val library: List<Snippet> = emptyList(),
+    private val folderName: (Snippet) -> String = { "" },
+    /** Báo ExpanderService đổi cửa sổ: true = mở rộng + nhận bàn phím (để gõ ô tìm), false = thu gọn như cũ. */
+    private val onExpand: (Boolean) -> Unit = {},
+    /** Chế độ LƯỚT (nút nổi, không có chữ viết tắt): mở ra là thấy ngay các mẫu của toàn kho (40 mẫu đầu + "Xem thêm"); chip/ô tìm lọc toàn kho như thường. */
+    private val browse: Boolean = false,
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -52,7 +68,20 @@ class Picker(
     private val cBar = if (dark) 0xFF38383B.toInt() else 0xFFECEAF0.toInt()
     private val cTint = if (dark) 0xFF2B3A55.toInt() else 0xFFDCE8FE.toInt()
 
-    private val selected = LinkedHashSet<Int>()
+    private val selected = LinkedHashSet<String>()   // theo NỘI DUNG lựa chọn (không theo vị trí) để giữ lựa chọn khi danh sách đổi theo bộ lọc
+    private var cur: List<String> = options          // danh sách đang hiển thị (options gốc, hoặc kết quả lọc toàn kho)
+    private var qry = SnipFilter.Query()
+    private var matchTotal = 0
+    private var pages = 1                            // số trang (mỗi trang SnipFilter.PAGE mẫu) đang mở bằng nút "Xem thêm"
+    private var expanded = false
+    private lateinit var listBox: LinearLayout
+    private lateinit var searchRow: LinearLayout
+    private lateinit var search: EditText
+    private lateinit var matchTv: TextView
+    private lateinit var clearTv: TextView
+    private lateinit var btnSearch: TextView
+    private val chips = ArrayList<Triple<String, String, TextView>>()   // (loại: code|sale|folder, giá trị, view)
+    private val rowsLib by lazy { library.map { SnipFilter.Row(it.abbr, it.keyword, folderName(it), it.options.filter { o -> kindOf(o) == null }) } }
     private val frames = HashMap<Int, View>()
     private val marks = HashMap<Int, TextView>()
     private val tiles = HashSet<Int>()
@@ -62,7 +91,7 @@ class Picker(
     private lateinit var btnShare: TextView
     private lateinit var preview: ImageView
 
-    fun selectedOptions(): List<String> = selected.sorted().map { options[it] }
+    fun selectedOptions(): List<String> = cur.filter { it in selected }.distinct() + selected.filter { it !in cur }
 
     private fun decode(path: String, target: Int): Bitmap? = runCatching {
         val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -94,13 +123,14 @@ class Picker(
 
     private fun refresh() {
         val n = selected.size
-        title.text = if (name != null) "Khách: ${Store.given(name)}  ·  chạm để chọn nhiều mục" else "Chạm để chọn nhiều mục"
+        val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
+        title.text = listOfNotNull(head, if (name != null) "Khách: ${Store.given(name)}" else null, "chạm để chọn nhiều mục").joinToString("  ·  ").replaceFirstChar { it.uppercase() }
         count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
         count.setTextColor(if (n == 0) cSub else cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
         for ((i, v) in frames) {
-            val on = i in selected
+            val on = cur[i] in selected
             if (i in tiles) {
                 val p = if (on) dp(6) else 0
                 v.setPadding(p, p, p, p)
@@ -112,7 +142,7 @@ class Picker(
         }
     }
 
-    private fun toggle(i: Int) { if (!selected.add(i)) selected.remove(i); refresh() }
+    private fun toggle(i: Int) { val o = cur[i]; if (!selected.add(o)) selected.remove(o); refresh() }
 
     private fun showPreview(opt: String) {
         preview.setImageBitmap(decode(pathOf(opt), 1600))
@@ -160,6 +190,260 @@ class Picker(
         return f
     }
 
+    private fun fillList() {
+        val list = listBox
+        list.removeAllViews(); frames.clear(); marks.clear(); tiles.clear()
+        fun header(t: String) = TextView(ctx).apply { text = t; textSize = 13f; setTextColor(cSub); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(4), dp(8), dp(4), dp(2)) }
+        val textIdx = cur.indices.filter { kindOf(cur[it]) == null }
+        val mediaIdx = cur.indices.filter { kindOf(cur[it]) != null }
+        if (cur.isEmpty()) list.addView(TextView(ctx).apply { text = "Không có viết tắt nào khớp"; textSize = 14f; setTextColor(cSub); setPadding(dp(8), dp(16), dp(8), dp(16)) })
+        // Tách 2 nhóm có tiêu đề + số lượng để biết ngay có những mẫu chữ nào / hình nào (Duyên 16/11).
+        if (textIdx.isNotEmpty()) list.addView(header("💬 Tin nhắn mẫu (${textIdx.size})"))
+        textIdx.forEach { list.addView(textCard(it, cur[it])) }
+        val cell = (ctx.resources.displayMetrics.widthPixels - dp(20) - dp(8)) / 3
+        if (mediaIdx.isNotEmpty()) list.addView(header("🖼 Hình ảnh / ghi âm (${mediaIdx.size})"))
+        mediaIdx.chunked(3).forEach { idx ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            idx.forEachIndexed { c, i -> row.addView(tile(i, cur[i], cell, c)) }
+            list.addView(row)
+        }
+        if ((qry.active || browse) && SnipFilter.remaining(matchTotal, pages) > 0) list.addView(moreBtn(SnipFilter.remaining(matchTotal, pages)))
+    }
+
+    // ---------- CHIP + Ô TÌM ----------
+    private fun styleChip(tv: TextView, on: Boolean, color: Int) {
+        tv.background = box(if (on) color else cCard, if (on) color else cLine, 1, 16)
+        tv.setTextColor(if (on) Color.WHITE else cText)
+    }
+
+    private fun chip(kind: String, value: String, label: String, color: Int): TextView {
+        val tv = TextView(ctx).apply {
+            text = label; textSize = 13f; gravity = Gravity.CENTER; maxLines = 1
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            layoutParams = LinearLayout.LayoutParams(WC, WC).apply { rightMargin = dp(6) }
+            setOnClickListener {
+                // Bấm lại chip đang bật = bỏ chọn (như máy tính).
+                val on = when (kind) { "code" -> qry.code == value; "sale" -> qry.sale == value; else -> qry.folder == value }
+                val v = if (on) "" else value
+                qry = when (kind) {
+                    "code" -> SnipFilter.Query(v, qry.sale, qry.folder, qry.q)
+                    "sale" -> SnipFilter.Query(qry.code, v, qry.folder, qry.q)
+                    else -> SnipFilter.Query(qry.code, qry.sale, v, qry.q)
+                }
+                applyQuery()
+            }
+        }
+        styleChip(tv, false, color)
+        chips += Triple(kind, value, tv)
+        return tv
+    }
+
+    // ---------- DROPDOWN CS + CHỦ ĐỀ (Duyên 10/12/2026): danh sách xổ NGAY TRONG bảng (không dùng popup riêng — popup trong cửa sổ nổi Trợ năng không chắc hiện) ----------
+    private val ddItems = HashMap<String, List<Pair<String, String>>>()   // loại (sale|folder) → (giá trị, nhãn)
+    private val ddTitle = HashMap<String, String>()
+    private val ddViews = HashMap<String, TextView>()
+    private lateinit var ddPanel: android.widget.ScrollView
+    private lateinit var ddList: LinearLayout
+    private var ddOpen = ""
+
+    private fun ddCur(kind: String) = if (kind == "sale") qry.sale else qry.folder
+
+    private fun dropdown(kind: String, title: String, items: List<Pair<String, String>>): TextView {
+        ddItems[kind] = items; ddTitle[kind] = title
+        val tv = TextView(ctx).apply {
+            textSize = 13f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+            setOnClickListener { openDd(kind) }
+        }
+        ddViews[kind] = tv
+        return tv
+    }
+
+    /** Cập nhật chữ + màu 2 dropdown theo bộ lọc hiện tại (đang chọn = nền màu, ghi rõ giá trị). */
+    private fun refreshDd() {
+        for ((kind, tv) in ddViews) {
+            val cur = ddCur(kind)
+            val label = ddItems[kind].orEmpty().firstOrNull { it.first == cur }?.second
+            tv.text = if (cur.isEmpty() || label == null) "${ddTitle[kind]} ▾" else "${ddTitle[kind]}: $label ▾"
+            styleChip(tv, cur.isNotEmpty(), cAccent)
+        }
+    }
+
+    private lateinit var ddBox: LinearLayout
+    private lateinit var ddSearch: EditText
+    private var ddFocus = false   // dropdown đã bật chế độ nhận bàn phím (để gõ ô tìm trong dropdown)
+
+    private fun closeDd() {
+        ddOpen = ""
+        if (::ddBox.isInitialized) ddBox.visibility = View.GONE
+        if (ddFocus) { ddFocus = false; if (!expanded) onExpand(false) }   // trả focus lại cho ô chat của app
+    }
+
+    /** Vẽ lại các dòng của dropdown [kind] theo chữ đang gõ ở ô tìm (không dấu, không phân biệt hoa thường). */
+    private fun fillDd(kind: String) {
+        val cur = ddCur(kind)
+        val q = if (::ddSearch.isInitialized) ddSearch.text?.toString().orEmpty() else ""
+        ddList.removeAllViews()
+        fun addRow(value: String, label: String) {
+            ddList.addView(TextView(ctx).apply {
+                text = (if (cur == value) "✓  " else "     ") + label; textSize = 14f
+                setTextColor(if (cur == value) cAccent else cText)
+                if (cur == value) typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setOnClickListener { pickDd(kind, value); closeDd() }
+            })
+        }
+        val shown = SnipFilter.filterItems(ddItems[kind].orEmpty(), q)
+        if (q.isBlank()) addRow("", "Tất cả")
+        shown.forEach { addRow(it.first, it.second) }
+        if (shown.isEmpty()) ddList.addView(TextView(ctx).apply { text = "Không có kết quả"; textSize = 14f; setTextColor(cSub); setPadding(dp(14), dp(10), dp(14), dp(10)) })
+        ddPanel.scrollTo(0, 0)
+    }
+
+    private fun openDd(kind: String) {
+        if (ddOpen == kind) { closeDd(); return }
+        ddOpen = kind
+        ddSearch.hint = "🔍 Tìm ${ddTitle[kind].orEmpty().lowercase()}…"
+        ddSearch.setText("")
+        fillDd(kind)
+        val rows = minOf((ddItems[kind]?.size ?: 0) + 1, 6)
+        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, dp(rows * 42 + 4))
+        ddBox.visibility = View.VISIBLE
+        // ô tìm trong dropdown cần bàn phím → cửa sổ nổi phải nhận focus (giống nút 🔍 ở dưới)
+        if (!expanded && !ddFocus) { ddFocus = true; onExpand(true) }
+        ddSearch.postDelayed({
+            ddSearch.requestFocus()
+            (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(ddSearch, InputMethodManager.SHOW_IMPLICIT)
+        }, 200)
+    }
+
+    private fun pickDd(kind: String, v: String) {
+        qry = if (kind == "sale") SnipFilter.Query(qry.code, v, qry.folder, qry.q) else SnipFilter.Query(qry.code, qry.sale, v, qry.q)
+        applyQuery()
+    }
+
+    private fun buildChips(): View {
+        val wrap = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(2), dp(8), dp(2)) }
+        // Mã viết tắt (Tiếp cận · Tư vấn · Báo giá…): LƯỚI 3 CỘT chia đều (3 hàng) để CS bấm cho dễ; mỗi nút có màu riêng khi bật.
+        SnipFilter.LEGEND.chunked(3).forEach { part ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            part.forEach { (c, n, col) ->
+                row.addView(chip("code", c, "$c $n", col).apply {
+                    textSize = 12f; maxLines = 2; setPadding(dp(4), dp(9), dp(4), dp(9))
+                    layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                })
+            }
+            repeat(3 - part.size) { row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }
+            wrap.addView(row)
+        }
+        // Hàng dropdown: CS (Sale) | Chủ đề (Thư mục có thật trong kho).
+        val dd = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        dd.addView(dropdown("sale", "CS", Crm.saleMap(ctx).map { (id, n) -> id to "$id $n" }))
+        val folders = SnipFilter.folders(rowsLib)
+        if (folders.isNotEmpty()) dd.addView(dropdown("folder", "Chủ đề", folders.map { it to it }))
+        wrap.addView(dd)
+        ddList = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        ddPanel = android.widget.ScrollView(ctx).apply { addView(ddList) }
+        ddSearch = EditText(ctx).apply {
+            textSize = 14f; setTextColor(cText); setHintTextColor(cSub)
+            inputType = InputType.TYPE_CLASS_TEXT; imeOptions = EditorInfo.IME_ACTION_SEARCH; setSingleLine(true)
+            background = box(cBg, cLine, 1, 16); setPadding(dp(12), dp(8), dp(12), dp(8))
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(6), dp(6), dp(6), dp(4)) }
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) { if (ddOpen.isNotEmpty()) fillDd(ddOpen) }
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            })
+            setOnEditorActionListener { _, act, _ ->
+                if (act == EditorInfo.IME_ACTION_SEARCH) {
+                    val kind = ddOpen
+                    val first = SnipFilter.filterItems(ddItems[kind].orEmpty(), text?.toString().orEmpty()).firstOrNull()
+                    if (first != null) { pickDd(kind, first.first); closeDd() }
+                    true
+                } else false
+            }
+        }
+        ddBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE; background = box(cCard, cLine, 1, 12)
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(8), dp(2), dp(8), dp(4)) }
+            addView(ddSearch); addView(ddPanel)
+        }
+        wrap.addView(ddBox)
+        refreshDd()
+        return wrap
+    }
+
+    private fun buildSearchRow(): View {
+        searchRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
+        search = EditText(ctx).apply {
+            hint = "🔍 Tìm trong nội dung mẫu (vd: kim túi)"; textSize = 14f; setTextColor(cText); setHintTextColor(cSub)
+            inputType = InputType.TYPE_CLASS_TEXT; imeOptions = EditorInfo.IME_ACTION_SEARCH; setSingleLine(true)
+            background = box(cCard, cLine, 1, 18); setPadding(dp(14), dp(8), dp(14), dp(8))
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) {
+                    val t = e?.toString().orEmpty()
+                    if (t == qry.q) return
+                    qry = SnipFilter.Query(qry.code, qry.sale, qry.folder, t); applyQuery()
+                }
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            })
+        }
+        searchRow.addView(search, LinearLayout.LayoutParams(0, WC, 1f))
+        matchTv = TextView(ctx).apply { textSize = 12f; setTextColor(cSub); setPadding(dp(8), 0, dp(4), 0) }
+        searchRow.addView(matchTv)
+        clearTv = TextView(ctx).apply {
+            text = "✕ Bỏ lọc"; textSize = 13f; setTextColor(cAccent); visibility = View.GONE; setPadding(dp(6), dp(6), dp(2), dp(6))
+            setOnClickListener { qry = SnipFilter.Query(); search.setText(""); applyQuery() }
+        }
+        searchRow.addView(clearTv)
+        return searchRow
+    }
+
+    /** Tính lại danh sách theo bộ lọc, vẽ lại chip + danh sách. Có lọc → tìm trong TOÀN kho (tối đa 40 mẫu); không lọc → về các mẫu khớp chữ đang gõ. */
+    private fun applyQuery() {
+        pages = 1
+        recompute()
+        for ((k, v, tv) in chips) {
+            val on = when (k) { "code" -> qry.code == v; "sale" -> qry.sale == v; else -> qry.folder == v }
+            val col = if (k == "code") SnipFilter.LEGEND.firstOrNull { it.first == v }?.third ?: cAccent else cAccent
+            styleChip(tv, on, col)
+        }
+        refreshDd()
+        if (::matchTv.isInitialized) { matchTv.text = if (qry.active) "$matchTotal mẫu" else ""; clearTv.visibility = if (qry.active) View.VISIBLE else View.GONE }
+        fillList(); refresh()
+    }
+
+    /** Chỉ tính [cur]/[matchTotal] (không đụng view): có lọc → toàn kho khớp; không lọc → (chế độ lướt) toàn kho, ngược lại các mẫu khớp chữ đang gõ. Hiện [pages] trang. */
+    private fun recompute() {
+        if (!qry.active && !browse) { cur = options; matchTotal = 0; return }
+        val ok = if (qry.active) library.indices.filter { SnipFilter.matches(rowsLib[it], qry) } else library.indices.toList()
+        matchTotal = ok.size
+        cur = ok.take(SnipFilter.shown(ok.size, pages)).flatMap { library[it].options }
+    }
+
+    private fun moreBtn(left: Int) = TextView(ctx).apply {
+        text = "Xem thêm ($left mẫu nữa)"; textSize = 14f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        background = box(cCard, cLine, 1, 18); setPadding(dp(12), dp(10), dp(12), dp(10))
+        layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(10) }
+        setOnClickListener { pages++; recompute(); fillList(); refresh() }
+    }
+
+    private fun setExpanded(on: Boolean) {
+        expanded = on
+        searchRow.visibility = if (on) View.VISIBLE else View.GONE
+        btnSearch.setTextColor(if (on) cAccent else cText)
+        onExpand(on)   // service đổi cửa sổ (cao hơn + nhận bàn phím) rồi mới focus ô tìm
+        if (on) search.postDelayed({
+            search.requestFocus()
+            (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(search, InputMethodManager.SHOW_IMPLICIT)
+        }, 200)
+    }
+
     fun build(): View {
         val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
         round(root, 20)
@@ -172,21 +456,11 @@ class Picker(
         }
         col.addView(title)
 
-        val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(2), dp(10), dp(84)) }
-        fun header(t: String) = TextView(ctx).apply { text = t; textSize = 13f; setTextColor(cSub); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(4), dp(8), dp(4), dp(2)) }
-        val textIdx = options.indices.filter { kindOf(options[it]) == null }
-        val mediaIdx = options.indices.filter { kindOf(options[it]) != null }
-        // Tách 2 nhóm có tiêu đề + số lượng để biết ngay có những mẫu chữ nào / hình nào (Duyên 16/11).
-        if (textIdx.isNotEmpty()) list.addView(header("💬 Tin nhắn mẫu (${textIdx.size})"))
-        textIdx.forEach { list.addView(textCard(it, options[it])) }
-        val cell = (ctx.resources.displayMetrics.widthPixels - dp(20) - dp(8)) / 3
-        if (mediaIdx.isNotEmpty()) list.addView(header("🖼 Hình ảnh / ghi âm (${mediaIdx.size})"))
-        mediaIdx.chunked(3).forEach { idx ->
-            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            idx.forEachIndexed { c, i -> row.addView(tile(i, options[i], cell, c)) }
-            list.addView(row)
-        }
-        col.addView(ScrollView(ctx).apply { addView(list) }, LinearLayout.LayoutParams(MP, 0, 1f))
+        if (library.isNotEmpty()) { col.addView(buildChips()); col.addView(buildSearchRow()) }
+        listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(2), dp(10), dp(84)) }
+        recompute()
+        fillList()
+        col.addView(ScrollView(ctx).apply { addView(listBox) }, LinearLayout.LayoutParams(MP, 0, 1f))
         root.addView(col, FrameLayout.LayoutParams(MP, MP))
 
         val bar = LinearLayout(ctx).apply {
@@ -200,6 +474,11 @@ class Picker(
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         bar.addView(count, LinearLayout.LayoutParams(0, WC, 1f).apply { leftMargin = dp(6) })
+        btnSearch = TextView(ctx).apply {
+            text = "🔍"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
+            setOnClickListener { setExpanded(!expanded) }
+        }
+        if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnShare = TextView(ctx).apply {
             text = "Chia sẻ"; textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))

@@ -297,7 +297,8 @@ function renderCareTab(c) {
                value="${esc((bdayYearOnly_(care.birthday) || ((String(care.birthday||'').match(/^(\d{4})-/)||[])[1]) || ''))}"
                ${(care.birthday && !bdayYearOnly_(care.birthday)) ? 'readonly title="Đã có ngày sinh đầy đủ — xoá ô ngày sinh nếu muốn nhập lại chỉ năm"' : ''}
                data-phone="${esc(c.phone)}" oninput="onBirthYearInput(this.value,this.dataset.phone)" style="margin-top:4px">
-        <div id="cs-menh-box" style="font-size:11px;line-height:1.5;margin-top:4px">${menhBoxHtml((bdayYearOnly_(care.birthday) || ((String(care.birthday||'').match(/^(\d{4})-/)||[])[1]) || ''))}</div>
+        <div id="cs-menh-box" style="font-size:11px;line-height:1.5;margin-top:4px">${menhBoxHtml((bdayYearOnly_(care.birthday) || ((String(care.birthday||'').match(/^(\d{4})-/)||[])[1]) || ''), String(care.birthday||''))}</div>
+        <div id="cs-chiso-box" style="font-size:11px;line-height:1.5;margin-top:4px">${typeof chiSoBoxHtml_ === 'function' ? chiSoBoxHtml_(care.birthday) : ''}</div>
       </div>
       <div>
         <div class="form-label">🏷 Nhãn phân loại (tự đặt)</div>
@@ -358,6 +359,7 @@ function renderCareTab(c) {
         </div>
       </div>
     </div>
+    ${typeof _qaInfoLineHtml_ === 'function' ? _qaInfoLineHtml_(careLeads[c.phone]) : ''}
     <div class="form-row">
       <div class="form-label" style="display:flex;align-items:center;justify-content:space-between">
         <span>Ghi chú</span>

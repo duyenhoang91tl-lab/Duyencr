@@ -223,7 +223,10 @@ object Store {
 
     private fun cleanup() {
         val used = snippets.flatMap { it.options }.filter { kindOf(it) != null }.map { mediaNameOf(it) }.toSet()
-        mediaDir.listFiles()?.forEach { if (it.name !in used) it.delete() }
+        // Tệp ảnh/ghi âm CRM (crm_*) vừa tải về (< 30 phút) được GIỮ dù chưa có mục nào tham chiếu: Sync.pull tải từng tệp rồi MỚI gọi replaceCrm nối vào mục;
+        // nếu trong lúc tải có thao tác khác gọi save() (sửa mục, đồng bộ nền…) thì cleanup xoá sạch tệp vừa tải → mục có tên file nhưng file mất → bấm viết tắt không ra ảnh (2026-12-09).
+        val now = System.currentTimeMillis()
+        mediaDir.listFiles()?.forEach { if (it.name !in used && !(it.name.startsWith("crm_") && now - it.lastModified() < 30 * 60 * 1000L)) it.delete() }
     }
 
     fun exportZip(out: OutputStream) {
@@ -267,11 +270,20 @@ object Store {
     }
 
     /** Khớp chính xác từ viết tắt, hoặc từ khoá bắt đầu bằng từ đang gõ (>= 2 ký tự). */
+    // GOM TRÙNG VIẾT TẮT (2026-12-02)
+    fun baseOf(a: String): String = a.trim().trimEnd { it.isDigit() }.ifEmpty { a.trim() }
+    fun nextAbbr(a: String): String { val b = baseOf(a); var n = 1; while (snippets.any { it.abbr.equals(b + n, true) }) n++; return b + n }
+    fun folderFor(name: String): String {
+        folders.firstOrNull { it.name.equals(name, true) }?.let { return it.id }
+        val nf = Folder(java.util.UUID.randomUUID().toString(), name, System.currentTimeMillis()); folders += nf; return nf.id
+    }
+
     fun match(w: String): List<Snippet> {
         // NGUYÊN NHÂN GỐC "chọn 3 mẫu mà chèn ra cả mẫu của nhóm khác" (Duyên 16/11): trước đây khớp viết tắt VÀ khớp từ khoá được GỘP chung,
         // nên mục của nhóm khác chỉ cần có từ khoá bắt đầu bằng chữ đang gõ là bị đổ hết nội dung vào bảng chọn. Nay có mục khớp ĐÚNG viết tắt thì CHỈ lấy các mục đó;
         // chỉ khi không có mục nào trùng viết tắt mới dùng khớp từ khoá.
-        val exact = snippets.filter { it.abbr.equals(w, true) }
+        // Gõ từ gốc (tuitien) → hiện cả nhóm tuitien, tuitien1, tuitien2… (2026-12-02); gõ có số (tuitien1) thì chỉ đúng mục đó.
+        val exact = snippets.filter { it.abbr.equals(w, true) || (w.isNotEmpty() && !w.last().isDigit() && it.abbr.length > w.length && it.abbr.startsWith(w, true) && it.abbr.substring(w.length).all { c -> c.isDigit() }) }
         if (exact.isNotEmpty()) return exact
         return snippets.filter { s ->
             w.length >= 2 && s.keyword.split(",").map { it.trim() }.any { it.isNotEmpty() && it.startsWith(w, true) }

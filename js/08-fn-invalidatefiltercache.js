@@ -1204,6 +1204,43 @@ function pushTeamsToGS(){
   fetch(gsUrl, { method:'POST', redirect:'follow',
     body: JSON.stringify({ action:'saveTeams', teams: teams }) }).then(_writeCheck_('danh sách Team')).catch(_writeCatch_('danh sách Team'));
 }
+// ── 🏢 Cài đặt Phòng Kinh doanh (Duyên 2026-12-10): chọn team nào là Phòng KD 1 / KD 2 bằng 1 ô chọn, không phải tự đổi tên team.
+// Cách hoạt động: chọn team → tên team được thêm tiền tố "Phòng KD n · " (báo cáo B nhận phòng theo tiền tố này, xem _SR_TEAMVIEW_DEFS_/_srTeamFind_). Phòng KD chung = KD 1 + KD 2.
+function _kdDeptPanelHtml_(){
+  if (typeof _SR_TEAMVIEW_DEFS_ === 'undefined') return '';
+  var h = '<div class="team-card" style="border-left:4px solid #6d28d9;margin-bottom:14px"><div style="font-weight:800;font-size:14px;margin-bottom:2px">🏢 Cài đặt Phòng Kinh doanh</div>'+
+    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Chọn team làm Phòng KD 1 / KD 2, đặt leader và thành viên ngay tại đây. <b>Phòng Kinh doanh</b> tự gộp KD 1 + KD 2 (người ở cả 2 phòng chỉ tính 1 lần).</div>';
+  _SR_TEAMVIEW_DEFS_.forEach(function(def, i){
+    var n = i + 1, t = _srTeamFind_(teams, def), people = t ? _groupNamesByPerson([t.leader].concat(t.members||[]).filter(Boolean)) : [];
+    var opts = '<option value="">— chưa chọn —</option>' + teams.map(function(x){ return '<option value="'+esc(x.id)+'"'+(t && t.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('');
+    var names = t ? [...(new Set([t.leader].concat(t.members||[]).filter(Boolean)))] : [];
+    var ldOpts = '<option value="">— chưa đặt —</option>' + names.map(function(m){ return '<option value="'+esc(m)+'"'+(t && t.leader===m?' selected':'')+'>'+esc(m)+'</option>'; }).join('');
+    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-top:1px solid var(--border)">'+
+      '<div style="min-width:150px;font-weight:700;color:'+def.color+'">'+esc(def.label)+' <span style="font-weight:400;font-size:11px;color:var(--muted)">'+esc(def.sub)+'</span></div>'+
+      '<label style="font-size:12px">Team: <select onchange="kdAssignTeam('+n+',this.value)">'+opts+'</select></label>'+
+      (t ? '<label style="font-size:12px">Leader: <select onchange="setTeamLeader(\''+esc(t.id)+'\',this.value)">'+ldOpts+'</select></label>'+
+           '<span style="font-size:12px;color:var(--muted)">'+people.length+' thành viên</span>'+
+           '<a href="javascript:void(0)" style="font-size:12px" onclick="var e=document.getElementById(\'team-card-'+esc(t.id)+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'center\'})">✎ Sửa thành viên ↓</a>'
+         : '<button class="btn sm" onclick="kdCreateTeam('+n+')">+ Tạo team '+esc(def.label)+'</button><span style="font-size:11.5px;color:#b45309">Chưa có team — chọn ở ô bên hoặc tạo mới</span>')+
+      '</div>';
+  });
+  return h + '</div>';
+}
+function kdAssignTeam(n, teamId){
+  if (currentUser.role!=='admin'){ toast('Chỉ Admin mới cài được Phòng KD'); return; }
+  var re = new RegExp('^\\s*ph\\S*\\s+kd\\s*'+n+'\\b','i');
+  teams.forEach(function(x){ if (re.test(x.name||'')) x.name = _srKdRename_(x.name, 0); });   // bỏ tiền tố ở team cũ của phòng này
+  var t = teamId ? teams.find(function(x){ return x.id===teamId; }) : null;
+  if (t){ t.name = _srKdRename_(t.name, n); }
+  saveLS('ome_teams', teams); logAudit('team','', '', 'Cài Phòng KD '+n+' = '+(t ? t.name : '(chưa chọn)')); pushTeamsToGS();
+  renderTeamTab();
+}
+function kdCreateTeam(n){
+  if (currentUser.role!=='admin'){ toast('Chỉ Admin mới tạo được team'); return; }
+  teams.push({ id:_genTeamId(), name:'Phòng KD '+n, leader:'', members:[], color: V9_TEAM_COLORS[teams.length % V9_TEAM_COLORS.length], channels:[], ratePct:{above15:0, below15:0} });
+  saveLS('ome_teams', teams); logAudit('team','', '', 'Tạo team Phòng KD '+n); pushTeamsToGS();
+  renderTeamTab();
+}
 function renderTeamTab(){
   var wrap = document.getElementById('team-wrap');
   if (!wrap) return;
@@ -1219,6 +1256,7 @@ function renderTeamTab(){
         '<button class="btn primary" onclick="addTeam()">+ Thêm Team</button></div>'
              : '<span style="color:var(--muted);font-size:12px">Chỉ Admin mới chỉnh sửa được</span>')+
   '</div>';
+  if (isAdmin) html += _kdDeptPanelHtml_();
   if (!teams.length){
     html += '<div style="color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--border);border-radius:var(--rsm)">Chưa có team nào.'+(isAdmin?' Bấm “+ Thêm Team”.':'')+'</div>';
   }
@@ -1228,7 +1266,7 @@ function renderTeamTab(){
     var channels = t.channels || [];
     var people = _groupNamesByPerson(members);   // thành viên tính theo NGƯỜI (1 người nhiều tên = 1)
     var s = _computeTeamStats(csStats).find(function(x){ return x.id===t.id; }) || {revenue:0,orders:0,held:0,closed:0,closeRate:0};
-    html += '<div class="team-card" style="border-left:4px solid '+(t.color||'var(--green)')+'">';
+    html += '<div class="team-card" id="team-card-'+t.id+'" style="border-left:4px solid '+(t.color||'var(--green)')+'">';
     html += '<div class="team-card-head">'+
       '<input class="team-name-input" value="'+esc(t.name)+'" '+(isAdmin?'onchange="renameTeam(\''+t.id+'\',this.value)"':'disabled')+'>'+
       (isAdmin ? '<button class="icon-btn-sm" title="Xoá team" onclick="deleteTeam(\''+t.id+'\')">🗑</button>' : '')+
