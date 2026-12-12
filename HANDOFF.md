@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — VIẾT TẮT: TRA GIÁ / ĐƠN MẪU CHO CẢ APP ANDROID LẪN WEB) — XONG code, CHỜ build Android + deploy web xanh
+- DUYÊN YÊU CẦU (đã ghi memory): mọi thứ về "Viết tắt" phải làm cho CẢ app Android lẫn web.
+- ĐÃ LÀM: (1) `viettat.html` thêm chế độ `?gia=1` (mở thẳng màn Tra giá/Đơn mẫu, ẩn phần viết tắt + nút Đóng, không đòi Tên CS). (2) app `android-viettat/` bản 1.41 (code 42): file mới `Gia.kt` (`GiaWeb` giữ WebView + `GiaWebScreen`), `MainActivity.kt` Root thêm tab "💰 Tra giá" (index 3, đặt cạnh Viết tắt) mở `<webUrl>/viettat.html?gia=1` — DÙNG CHUNG MÃ với web nên app/web luôn giống nhau.
+- CHƯA LÀM: bản riêng `dành riêng viết tắt/` (offline, không có máy chủ nên không gắn được tab này) — hỏi Duyên nếu cần.
+- KHÔNG THỂ BIÊN DỊCH Kotlin ở máy phiên này → phải xem workflow "Build Android VietTat" xanh; đỏ thì sửa lỗi biên dịch (Annotations của run).
+- ➡️ VIỆC KẾ TIẾP: (1) build-android + deploy-web xanh; (2) Duyên tải VietTat.apk mới (Release viettat-latest) → tab Tra giá thử ví dụ 3 dòng; Android cần mạng. (3) Giả định cần Duyên xác nhận xem mục HANDOFF ngay dưới.
+
 ## 2026-12-12 (phiên Claude — VIẾT TẮT WEB: MỤC "💰 TRA GIÁ / ĐƠN MẪU") — XONG code, CHỜ deploy web xanh
 - DUYÊN YÊU CẦU: Viết tắt có mục tra giá, tra giống phần Tạo đơn; tạo đơn MẪU gửi khách trực tiếp trên Viết tắt (như Pancake AI cũ: tạo xong copy gửi khách); tên + SĐT khách mặc định ẩn, tích ô mới điền; ô tích freeship.
 - ĐÃ LÀM (chỉ `viettat.html`, không đụng GAS/CRM/extension): menu ⋮ → "Tra giá / Đơn mẫu" (khối `GI`/`gia*`). Tra giá = cùng nguồn/luật tìm của Tạo đơn (`priceCatalogFlat`, giá đá Saphia/Ruby, Giá POS tuỳ chọn TẮT mặc định, từ cấm `getKnowledge`). Đơn mẫu dạng "1. … giá / giảm còn / giảm N% còn", "Quà tặng: …", "Tổng đơn: … (+ Giá ship 40k)" hoặc "freeship". Chi tiết docs/VIET-TAT-WEB.md.

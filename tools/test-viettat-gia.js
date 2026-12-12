@@ -89,5 +89,17 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   // hàm thuần
   ok(w.giaText({ items: [] }) === '', '14) chưa có SP → chữ rỗng');
   ok(w.giaText({ items: [{ name: 'A', note: '', qty: 1, price: 1000000, discType: 'amt', discValue: '9999' }], freeShip: true, ship: '' }) === '1. A 1.000k giảm còn 0k\nTổng đơn: 0k freeship', '14b) giảm lố → không âm (về 0)');
+  // chế độ ?gia=1 (tab "Tra giá" của app Android): mở thẳng màn Tra giá, không đòi Tên CS, ẩn phần viết tắt
+  const calls2 = [];
+  const dom2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/viettat.html?gia=1', pretendToBeVisual: true, beforeParse(w2) {
+    w2.fetch = (u) => { calls2.push(String(u)); return Promise.resolve({ json: () => Promise.resolve(/priceCatalogFlat/.test(u) ? { ok: true, items: CAT } : {}) }); };
+    w2.matchMedia = w2.matchMedia || (() => ({ matches: false, addListener() {}, addEventListener() {} }));
+  } });
+  await sleep(300);
+  const d2 = dom2.window.document;
+  ok(d2.getElementById('gia-wrap').hidden === false && d2.body.classList.contains('giaonly'), '15) ?gia=1 → mở thẳng màn Tra giá (app Android) dù chưa có Tên CS');
+  ok(!calls2.some((u) => /action=vietTat&/.test(u)) && calls2.some((u) => /priceCatalogFlat/.test(u)), '15b) ?gia=1 không tải kho viết tắt, chỉ tải bảng giá');
+  ok(/giaonly[^{]*header/.test(html) && /body\.giaonly[^}]*#gi-close[^}]*display:none/.test(html), '15c) CSS ẩn phần viết tắt + nút Đóng của web trong chế độ app');
+  ok(w.document.getElementById('gia-wrap').hidden === false && !w.document.body.classList.contains('giaonly'), '15d) bản web thường (không ?gia=1) KHÔNG vào chế độ app');
   console.log(bad ? ('\n' + bad + ' FAIL') : '\nALL VIETTAT GIA TESTS PASSED'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error('ERR', e); process.exit(1); });

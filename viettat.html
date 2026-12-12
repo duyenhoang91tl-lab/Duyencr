@@ -172,6 +172,7 @@
   #gi-items .gt { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox, #gi-shiprow { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; } #gi-shiprow input { width:90px; }
+  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close { display:none !important; }
   #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
   .pk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pk-c { position:relative; border:2px solid var(--line); border-radius:10px; padding:3px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -1083,7 +1084,9 @@ $('gi-copy').addEventListener('click', function () {
   window.addEventListener('appinstalled', hide);
 })();
 S.name = ls('vt_name'); $('cust').value = ls('vt_cust');
-if (S.name) start(); else showSetup();
+// ?gia=1 (app Android: tab "Tra giá"): bỏ phần viết tắt/đăng nhập tên CS, mở thẳng màn Tra giá / Đơn mẫu — cùng mã với web nên app và web luôn giống nhau.
+if (/[?&]gia=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); giaOpen(); }
+else if (S.name) start(); else showSetup();
 </script>
 </body>
 </html>

@@ -57,14 +57,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root(crm: CrmWeb) {
     var tab by remember { mutableStateOf(0) }
+    val rctx = LocalContext.current
+    val gia = remember { GiaWeb(rctx) }   // tab Tra giá / Đơn mẫu: WebView riêng, giữ nguyên khi chuyển tab
     Scaffold(bottomBar = {
         NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("CRM") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
+            NavigationBarItem(tab == 3, { tab = 3 }, { Text("💰") }, label = { Text("Tra giá") })
             NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); else -> GoDichScreen() } }
+        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); 3 -> GiaWebScreen(gia, rctx); else -> GoDichScreen() } }
     }
 }
 
