@@ -82,3 +82,19 @@ Chip mã viết tắt / sale / thư mục + ô tìm nội dung ở bảng `\` (p
 
 ### Zalo AI: sửa / xoá / đổi tên thư mục ở bảng `\` (2026-12-10, B3)
 - Zalo AI KHÔNG có service worker; `zalo-viettat.js` (sinh từ Pancake bằng `tools/derive-zalo-viettat.js`) gọi THẲNG GAS: `zaiSave` (≈ `handleSaveVietTat`), `zaiDelete` (≈ `handleDeleteVietTat`). Sửa logic ở pancake-background.js thì PHẢI sửa shim trong derive (cùng luật). Chưa có đăng nhập admin ở Zalo → không có "áp dụng cho cả team" tại chỗ. Test: `node tools/test-viettat-zalo-edit.js`.
+
+## 🐱 Mèo AI — khung "Trợ lý AI" (2026-12-11, `pancake-meo-ai.js`)
+Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo Samoyed nổi ở góc trái dưới (**kéo đi chỗ khác được**, nhớ vị trí trong `storage.local.pkMeoPos`) → khung có thanh chế độ, nhật ký, gợi ý, ô nhập (Enter gửi, Esc đóng). Chỉ TRA CỨU + nút Copy, không tự gửi tin cho khách, không ghi gì lên server.
+
+| Chế độ | Làm gì | Nguồn |
+|---|---|---|
+| 👤 Khách đang mở | Hồ sơ khách (trạng thái, CS, lịch hẹn, ghi chú, mệnh nếu có ngày sinh, đơn gần đây). SĐT: gõ thẳng trong khung → hoặc ô SĐT của panel | `LOOKUP_CUSTOMER` |
+| ⏰ Nhắc hẹn hôm nay | Danh sách khách hẹn hôm nay của CS đang chọn; bấm SĐT mở hồ sơ | `GET_REMINDERS` |
+| 💰 Giá sản phẩm | Hỏi giá theo bảng giá DANH_MUC | `ASK_PRICE` |
+| 📦 Tồn kho | Còn hàng / số lượng | `ASK_STOCK` → GAS `tonKhoAsk&force=1` |
+| 🔮 Tính mệnh | Gõ NĂM SINH hoặc NGÀY SINH → "Mệnh Thổ – Lộ Bàng Thổ" + màu tương sinh / tương hợp / tương khắc (nên tránh) + nút "Copy câu gửi khách" | tại chỗ, `window.PkMenh` |
+
+- **Tính mệnh**: công thức (âm lịch + nạp âm) chỉ nằm ở `js/79-b-menh-tinh.js`; `ai-menh-tinh.js` là BẢN SAO NGUYÊN VĂN (test `tools/test-pk-menh-sync.js` đỏ nếu lệch). Bảng màu theo team: `js/04 menhMau_` = `MAU` trong `pancake-meo-ai.js` (test ép khớp). Ở chế độ khác, câu chỉ gồm năm/ngày sinh + từ khoá mệnh tự tra mệnh ("giá nhẫn bạc 2020" vẫn hỏi giá; 📦 và 👤 có cờ `noMenh`).
+- **Thêm chế độ**: thêm 1 mục vào mảng `MODES` ({id,label,ph,hint,sug,run(q)→{text|html,copy,chips,provider,note}}; chip có thể mang `mode` để chạy ở chế độ khác). Cần gọi GAS → thêm message ở `pancake-background.js` (mẫu `handleAskStock`).
+- **Chưa có so với CRM**: 🧊 Khách cần chăm (điểm khách trên toàn bộ danh sách, cần dữ liệu CRM đầy đủ), 📊 Doanh số. Zalo AI chưa có Mèo AI (ghi `gap` ở `tools/ext-parity-allow.json`). Ô "Hỏi AI" cũ trong panel giữ nguyên (còn hộp mệnh cũ 5 hành).
+- Test: `node tools/test-pk-meo-ai.js` (cần `npm i --no-save jsdom`), `node tools/test-pk-menh-sync.js`.

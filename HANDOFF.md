@@ -1,3 +1,8 @@
+## 2026-12-11 (phiên Claude B — MÈO AI CHO PANCAKE AI) — BƯỚC E XONG: HOÀN TẤT PHẦN PANCAKE (chỉ tài liệu)
+- ✅ README `extension-pancake/README.md` + `docs/crm-kb/04-extension-pancake.md`: bảng 5 chế độ, cách thêm chế độ, nguồn công thức mệnh, phần CHƯA có so với CRM. Không đổi code.
+- ❓ CHỜ DUYÊN QUYẾT: (1) làm Mèo AI cho **Zalo AI** (quy tắc song song 15; hiện ghi `gap`) · (2) Pancake có cần 🧊 Khách cần chăm / 📊 Doanh số không · (3) nâng ô "Hỏi AI" cũ trong panel dùng `PkMenh` (nạp âm + âm lịch) thay hộp mệnh 5 hành.
+- 👉 Việc kế tiếp của phiên sau: nếu Duyên chọn (1) → chép `pancake-meo-ai.js` sang `extension-zalo` (đổi vị trí nút, SĐT lấy từ chat Zalo), xoá gap trong `tools/ext-parity-allow.json`.
+
 ## 2026-12-12 (phiên Claude, lần 3 — posDiag ĐÃ CHỈ RA: GIÁ THẮNG = 5.950k CỦA ĐƠN NGÀY 10/12, DANH_MUC KHÔNG LIÊN QUAN) — ghi nhận
 - KẾT QUẢ posDiag (bản deploy trước bước B): `posChosen` = [{LMVM -10K, p 5950000, d 2026-12-10}], `danhMucHit` = "" → 5.950k KHÔNG đến từ DANH_MUC mà từ MỘT DÒNG ĐƠN ngày 10/12/2026 (cuối sheet, ngoài 25 dòng posDiag in ra lúc đó). 25 dòng khối đầu (09/12 → 13/11) đều 5.550k và đã đọc được sau sửa cột K-ngày.
 - Phiên trước ghi dòng 35780 (10/12, mã "LMVM -10K", SL 1, Đã nhận, L = 5.550.000, T trống) — nhiều khả năng chính là dòng này có cột S = 5950000 (hoặc dòng 10/12 khác). CHƯA thấy giá trị cột S của dòng đó.
