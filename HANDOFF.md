@@ -1,8 +1,8 @@
-## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: HIỆN GIÁ ĐÁ SAPHIA/RUBY) — BƯỚC 2/3
+## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: HIỆN GIÁ ĐÁ SAPHIA/RUBY) — BƯỚC 3/3 — XONG, push main
 - DUYÊN: khi tạo đơn, SP có đá saphia/ruby thì hiện cả giá saphia/ruby; còn lại chỉ giá mặc định, không ghi nhãn.
-- ✅ ĐÃ XONG: (1) `js/99-d-crm-order.js` nút giá Saphia/Ruby ở ô chọn SP (nguyên nhân gốc: chỉ đọc `p`, bỏ qua `sp`/`r`); (2) `index.html` ?v=20261212a.
-- ĐANG LÀM: thêm test.
-- ⏭ BƯỚC KẾ TIẾP: bước 3 `tools/test-crm-order-stone-price.js`.
+- ✅ ĐÃ XONG: (1) `js/99-d-crm-order.js` nút giá Saphia/Ruby ở ô chọn SP tab Tạo đơn (nguyên nhân gốc: chỉ đọc `p` cột G, bỏ qua `sp`/`r` cột H/I); chọn đá → mã đơn POS chỉ tự điền khi tên POS có đúng tên đá; (2) `index.html` ?v=20261212a; (3) test `tools/test-crm-order-stone-price.js` (phá thử đỏ); các test-crm-order* đạt.
+- ĐANG LÀM: không.
+- ⏭ BƯỚC KẾ TIẾP: deploy web xanh → Duyên Ctrl+F5 → tab Tạo đơn gõ tên SP có giá Saphia/Ruby để kiểm với bảng giá thật. Chưa đổi Soạn đơn của Pancake/Zalo (đang chọn đá bằng nút tick SAPHIA/RUBY) và ô chọn SP của Pancake POS (không thuộc CRM).
 
 ## 2026-12-11 (phiên Claude B — MÈO AI CHO PANCAKE AI) — BƯỚC C XONG (📦 Tồn kho; reload extension)
 - ✅ **BƯỚC C:** `pancake-background.js` thêm `handleAskStock` + listener `ASK_STOCK` (GET `<gasUrl>?action=tonKhoAsk&force=1&q=<tên SP>` — y hệt `proStockRequest_` của dock CRM, chỉ ĐỌC, không token; nối `&` nếu URL đã có `?`). `pancake-meo-ai.js` thêm chế độ **📦 Tồn kho** (copy kết quả được) với cờ `noMenh` → mã hàng toàn số ("1990") ở tab này vẫn hỏi tồn kho, không bị nhầm năm sinh. Version extension 2026.12.11.6.
