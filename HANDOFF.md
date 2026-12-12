@@ -1,8 +1,16 @@
 ## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
 - DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
-- ĐÃ LÀM (app 1.45 + web dùng chung viettat.html): ô 📦 Kiểm tra kho (GAS tonKhoAsk&force=1, chỉ đọc); ô tên SP sửa được (`it.label`); bỏ ô nhập giá ship (cố định 40k); Picker ✕ nút tròn; ẩn thanh dưới khi mở Tra giá (thanh có elevation nên đè lên trang). viettat-sw v7. test-viettat-gia +5 ca.
+- ĐÃ LÀM (app 1.46 + web dùng chung viettat.html): ô 📦 Kiểm tra kho (GAS tonKhoAsk&force=1, chỉ đọc); ô tên SP sửa được (`it.label`); bỏ ô nhập giá ship (cố định 40k); Picker ✕ nút tròn; ẩn thanh dưới khi mở Tra giá (thanh có elevation nên đè lên trang). viettat-sw v7. test-viettat-gia +5 ca.
 - ⚠️ CÓ SẴN TỪ TRƯỚC (chạy trên mã cũ cũng đỏ, chưa sửa): test-viettat-imgsearch, -salemap-gas, -web-folders.
-- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android + deploy web xanh; Duyên cài APK 1.45 thử.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android + deploy web xanh; Duyên cài APK 1.46 thử.
+
+## 2026-12-12 (phiên Claude — TRA GIÁ: FREESHIP CHỈ 1 Ô TÍCH + MÀN TRA GIÁ FULL TRONG BẢNG CHỌN) — XONG, CHỜ BUILD + DUYÊN THỬ
+- DUYÊN BÁO (ảnh): (1) Freeship chỉ cần 1 ô tích nhỏ, không tích = mặc định +40k, bỏ ô nhập giá ship; (2) màn Tra giá trong bảng chọn phải hiện FULL, không phải ô ngắn.
+- NGUYÊN NHÂN GỐC (1): viettat.html dòng 27 đặt `button, input { appearance:none }` cho MỌI input → mọi ô tích trong màn Tra giá/Đơn mẫu (Giá POS, Ghi tên+SĐT, Freeship) VÔ HÌNH, chỉ thấy chữ; thêm 1 ô nhập "40" giá ship thừa. Sửa: trả `appearance:auto` + accent-color cho checkbox trong #gia-wrap; xoá ô `gi-ship`/`gi-shiprow` (GI.ship cố định '40', không tích Freeship → "(+ Giá ship 40k)", tích → "freeship"). Test tools/test-viettat-gia.js: 7b/7c/7d (phá thử 2 lần → bắt).
+- NGUYÊN NHÂN GỐC (2): cửa sổ nổi của bảng chọn chỉ cao heightPx, nằm trên ô chat; GiaPanel phủ trong cửa sổ đó nên ngắn. Sửa: Picker thêm callback `onGiaFull`; ExpanderService đổi cửa sổ sang full màn hình (trừ thanh trạng thái), nhận bàn phím, ADJUST_RESIZE; "← Bảng chọn" trả như cũ. App 1.45 (versionCode 46). Chưa biên dịch được ở máy này (không có Android SDK) → chờ workflow Build Android.
+- GIỮ Ô "Quà tặng (không bắt buộc)" (Duyên chưa nói bỏ). Nếu Duyên muốn bỏ luôn thì sửa viettat.html (gi-gift) + test.
+- ⚠ 3 test ĐỎ SẴN TRÊN MAIN từ trước, KHÔNG do phiên này: tools/test-viettat-imgsearch.js (SyntaxError), test-viettat-salemap-gas.js (setSetting vtSaleMap chỉ admin), test-viettat-web-folders.js (chip thư mục rỗng) — phiên khác xem.
+- ⏭ VIỆC KẾ TIẾP: workflow Build Android xanh → Duyên cài APK 1.45, Ctrl+F5 web: Tra giá chỉ còn ô tích Freeship (thấy rõ), màn Tra giá trong bảng chọn phủ full.
 
 ## 2026-12-12 (phiên Claude — ANDROID VIẾT TẮT: TRA GIÁ LỖI + ĐƯA TRA GIÁ VÀO BẢNG CHỌN) — XONG 2/2, CHỜ BUILD + DUYÊN THỬ
 - DUYÊN BÁO (ảnh): tab 💰 Tra giá báo "Không thể tải https://viettat.html/?gia=1 — ERR_NAME_NOT_RESOLVED". Muốn thêm Tra giá ngay trong bảng chọn viết tắt (màn nổi) để khỏi mở app chính.

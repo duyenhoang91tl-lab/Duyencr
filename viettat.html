@@ -161,7 +161,8 @@
   #gia-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   #gia-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:10px 0 2px; }
   #gia-wrap input:not([type=checkbox]), #gia-wrap select { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
-  #gia-wrap input[type=checkbox] { width:20px; height:20px; flex:none; }
+  /* Ô TÍCH: luật chung ở dòng 27 (button, input { appearance:none }) làm MỌI ô tích trong màn này VÔ HÌNH (Duyên 12/12/2026: chỉ thấy chữ Freeship, không thấy ô tích) → trả lại ô tích gốc của trình duyệt. */
+  #gia-wrap input[type=checkbox] { -webkit-appearance:checkbox; appearance:auto; accent-color:var(--blue,#2563eb); width:22px; height:22px; flex:none; }
   #gia-wrap .gsec { font-weight:700; margin:16px 0 6px; font-size:14px; }
   #gi-res .r { display:block; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:6px; }
   #gi-res .r .t { font-weight:600; font-size:14.5px; } #gi-res .r .s { font-size:12.5px; color:var(--muted); }
@@ -1081,6 +1082,7 @@ $('gi-cust').addEventListener('change', function () { GI.showCust = this.checked
 $('gi-name').addEventListener('input', function () { GI.name = this.value; giaPreview(); });
 $('gi-phone').addEventListener('input', function () { GI.phone = this.value; giaPreview(); });
 $('gi-gift').addEventListener('input', function () { GI.gift = this.value; giaPreview(); });
+// Ship: KHÔNG tích Freeship → mặc định cộng 40k cho cả đơn (GI.ship = '40' cố định, không còn ô nhập giá ship); tích → "freeship".
 $('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; giaPreview(); });
 $('gi-clear').addEventListener('click', function () { GI.items = []; GI.gift = ''; $('gi-gift').value = ''; giaDrawItems(); giaPreview(); });
 $('gi-copy').addEventListener('click', function () {

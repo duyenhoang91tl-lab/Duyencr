@@ -69,6 +69,7 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   type($('tk-q'), 'ty huu'); click($('tk-go')); await sleep(30);
   ok(calls.some((u) => /action=tonKhoAsk&force=1&q=ty%20huu/.test(u)) && $('tk-out').hidden === false && /tổng 5/.test($('tk-out').textContent), '7f) ô Kiểm tra kho gọi tonKhoAsk và hiện kết quả: ' + $('tk-out').textContent);
   type($('tk-q'), ''); ok($('tk-out').hidden === true, '7g) xoá ô kho → ẩn kết quả');
+  ok(/#gia-wrap input\[type=checkbox\] \{[^}]*appearance:auto/.test(require('fs').readFileSync(__dirname + '/../viettat.html', 'utf8')), '7h) ô tích hiện được (ghi đè appearance:none chung) — trước đây vô hình');
   // khách
   $('gi-cust').checked = true; $('gi-cust').dispatchEvent(new w.Event('change', { bubbles: true }));
   type($('gi-name'), 'Chị Mai'); type($('gi-phone'), '0912345678');

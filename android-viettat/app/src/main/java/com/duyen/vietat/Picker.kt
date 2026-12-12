@@ -56,6 +56,8 @@ class Picker(
     private val onEdit: (Snippet?) -> Unit = {},
     /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
     private val giaUrl: String = "",
+    /** Tra giá mở = true: service đổi cửa sổ nổi sang FULL MÀN HÌNH (nhận bàn phím, trang co lại khi bàn phím hiện); đóng = false: trả như cũ. */
+    private val onGiaFull: (Boolean) -> Unit = {},
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -458,7 +460,7 @@ class Picker(
             giaPanel = p; giaView = v
         }
         barView?.visibility = View.GONE   // thanh dưới có elevation nên nổi ĐÈ lên trang Tra giá (che nút Sao chép đơn mẫu) → ẩn khi đang tra
-        onExpand(true)   // cửa sổ nổi nhận bàn phím để gõ vào ô tìm của trang Tra giá
+        onGiaFull(true)   // FULL MÀN HÌNH (Duyên 12/12/2026: không để ô ngắn) + nhận bàn phím để gõ ô tìm của trang Tra giá
         giaView?.visibility = View.VISIBLE
         p.show()
     }
@@ -466,7 +468,7 @@ class Picker(
     private fun closeGia() {
         giaView?.visibility = View.GONE
         barView?.visibility = View.VISIBLE
-        if (!expanded) onExpand(false)   // trả cửa sổ về như cũ (không cướp focus ô chat); đang mở ô tìm mẫu thì giữ nguyên
+        onGiaFull(false)   // trả cửa sổ về như cũ (cao/focus theo trạng thái ô tìm mẫu), không cướp focus ô chat
     }
 
     private fun setExpanded(on: Boolean) {

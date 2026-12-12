@@ -62,7 +62,7 @@ Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn 
 ## 💰 Tab Tra giá / Đơn mẫu (từ bản 1.41, 2026-12-12)
 Cùng chức năng với mục "Tra giá / Đơn mẫu" của trang web Viết tắt (xem docs/VIET-TAT-WEB.md): tra giá như Tạo đơn của CRM, lên đơn mẫu gửi khách (số thứ tự, giảm còn, quà tặng, Tổng đơn + ship hoặc freeship), tên + SĐT khách mặc định ẩn, bấm 📋 để sao chép. Tab này mở `viettat.html?gia=1` trên cùng máy chủ web CRM nên **dùng chung mã với web** — sửa trên web là app có ngay, không cần cài lại; cần có mạng. Bản riêng `dành riêng viết tắt/` KHÔNG có tab này (chạy offline, không có máy chủ).
 
-### Bản 1.45: kiểm tra kho · sửa tên SP · freeship 1 ô tích · nút ✕
+### Bản 1.46: kiểm tra kho · sửa tên SP · freeship 1 ô tích · nút ✕
 - Trong 💰 Tra giá có ô **📦 Kiểm tra kho** (gõ tên SP/mã hàng → Kiểm tra).
 - Tên sản phẩm trong đơn mẫu sửa được trước khi sao chép (xoá trắng = tên gốc).
 - Freeship: chỉ còn 1 ô tích; không tích = cộng ship 40k.
