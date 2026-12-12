@@ -28,6 +28,16 @@ var _VT_MAX_AUDS = 10, _VT_AUD_MAX_BYTES = 10 * 1024 * 1024, _vtAudSeq = 0, _vtA
 function _vtThumb(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w120'; }
 
 function _vtFold(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+// 2026-12-11: TÌM THÔNG MINH — gõ NHIỀU TỪ (cách nhau dấu cách/chấm/phẩy) thì mẫu phải khớp ĐỦ các từ (vd "gia nhan" ra 1BGnhankim…); mẫu khớp VIẾT TẮT xếp lên đầu.
+function _vtTokens(q) { return String(q || '').split(/[\s.,;]+/).filter(Boolean); }
+function _vtScore(s, toks) {
+  var a = _vtFold(s.abbr), a2 = a.replace(/^\d+/, ''), k = _vtFold(s.keyword), n = _vtFold(s.nhom), sc = 0;
+  toks.forEach(function (t) {
+    if (a === t || a2 === t) sc += 100; else if (a2.indexOf(t) === 0) sc += 60; else if (a.indexOf(t) >= 0) sc += 40;
+    if (k.indexOf(t) >= 0) sc += 20; if (n.indexOf(t) >= 0) sc += 5;
+  });
+  return sc;
+}
 function _vtEsc(s) { return (typeof esc === 'function') ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function _vtGiven(n) { return String(n).trim().split(/\s+/).pop(); }
 function _vtUsesName(s) { return s.options.some(function (o) { return o.indexOf('{tên') >= 0; }); }
@@ -317,7 +327,7 @@ function _vtViewMode() { try { return localStorage.getItem('vtView') === 'table'
 function vtSetView(v) { try { localStorage.setItem('vtView', v === 'table' ? 'table' : 'card'); } catch (e) {} _vtSt.tmax = _VT_STEP; vtRender(); }
 function vtTableMore() { _vtSt.tmax = (_vtSt.tmax || _VT_STEP) + _VT_STEP; vtRender(); }
 function _vtTableHtml(rows, used, usage) {   // usage = lượt dùng (chỉ để sắp xếp)
-  var L = rows.slice().sort(function (a, b) { return (used ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi')) || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }), N = _vtSt.tmax || _VT_STEP;
+  var L = rows.slice().sort(function (a, b) { return (_vtSt.rank ? (_vtSt.rank[b.id] || 0) - (_vtSt.rank[a.id] || 0) : 0) || (used ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi')) || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }), N = _vtSt.tmax || _VT_STEP;
   var h = L.slice(0, N).map(function (s, i) {
     var can = _vtCanEdit(s), p = _vtNP(s.nhom).split('/'), tg = p[p.length - 1], im = s.images || [], o = s.options || [], au = (s.audios || []).length, hue = 0;
     for (var k = 0; k < tg.length; k++) hue = (hue * 31 + tg.charCodeAt(k)) % 360;
@@ -351,13 +361,16 @@ function vtRender() {
   try { vtSaleRender(); } catch (eSl) {}
   try { vtChipsRender(); } catch (eCh) {}
   if (_vtSt.err && !_vtSt.list.length) { el.innerHTML = '<div style="font-size:12px;color:#dc2626">Lỗi tải viết tắt: ' + _vtEsc(_vtSt.err) + ' <button class="btn sm" onclick="loadVietTat(true)">Thử lại</button></div>'; return; }
+  var toks = _vtTokens(q);
   var rows = _vtSt.list.filter(function (s) {
     if (sf && s.scope !== sf) return false;
     if (_vtSt.nf && !_vtInNhom(s.nhom, _vtSt.nf)) return false;
     if (_vtSt.fcode || _vtSt.fsale) { var pa = _vtParseAbbr(s.abbr); if (_vtSt.fcode && pa.code !== _vtSt.fcode) return false; if (_vtSt.fsale && pa.sale !== _vtSt.fsale) return false; }
     if (!q) return true;
-    return _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' ')).indexOf(q) >= 0;   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
+    var hay = _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' '));
+    return toks.every(function (t) { return hay.indexOf(t) >= 0; });   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
   });
+  _vtSt.rank = null; if (toks.length) { _vtSt.rank = {}; rows.forEach(function (r) { _vtSt.rank[r.id] = _vtScore(r, toks); }); }
   try { var cEl = document.getElementById('vt-count'); if (cEl) cEl.textContent = rows.length + '/' + _vtSt.list.length + ' mẫu'; var xEl = document.getElementById('vt-search-x'); if (xEl) xEl.style.display = q ? '' : 'none'; } catch (eCnt) {}   // 2026-12-11: đếm số mẫu đang hiện + nút ✕ xoá ô tìm (thanh công cụ gọn lại)
   if (!rows.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_vtSt.list.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có viết tắt nào — bấm "+ Thêm viết tắt". Ví dụ: viết tắt <b>ch</b> → "Dạ em chào chị {tên} ạ".') + '</div>'; return; }
   var usedMode = _vtSortMode() === 'used', usage = _vtUsage();
@@ -383,7 +396,7 @@ function vtRender() {
       html += '<div class="vt-fold" data-vtn="fold" data-p="' + _vtEsc(pre) + '" title="Bấm để ' + (_vtSt.fold[pre] ? 'xổ' : 'thu') + ' thư mục — ' + _vtEsc(pre) + '" style="font-size:11.5px;font-weight:700;color:var(--muted);margin:6px 0 2px;padding-left:' + ((k - 1) * 16) + 'px">' + (_vtSt.fold[pre] && !qOn ? '▸' : '▾') + ' 🗂 ' + _vtEsc(parts[k - 1]) + ' <span style="font-weight:400">(' + cnt + ')</span></div>';
     }
     if (!qOn && hid(g, true)) return;
-    html += (groups[g] || []).sort(function (a, b) { var d = usedMode ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : 0; return d || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }).map(function (s) {
+    html += (groups[g] || []).sort(function (a, b) { var d = usedMode ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : (_vtSt.rank ? (_vtSt.rank[b.id] || 0) - (_vtSt.rank[a.id] || 0) : 0); return d || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }).map(function (s) {
       var can = _vtCanEdit(s);
       var kw = String(s.keyword || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean).map(function (k) { return '<span class="zi-chip">' + _vtEsc(k) + '</span>'; }).join(' ');
       var imgs = (s.images || []).length ? '<div class="vt-imgs" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center"><span style="font-size:11px;color:var(--muted)">🖼 ' + s.images.length + ' ảnh</span>' +

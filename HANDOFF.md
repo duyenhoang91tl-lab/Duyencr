@@ -1,3 +1,8 @@
+## 2026-12-11 (phiên Claude — TỐI ƯU DỄ DÙNG APP VIẾT TẮT CRM) — BƯỚC 2/3 XONG: TÌM THÔNG MINH (web, Ctrl+F5), push main
+- ✅ B2: js/57-viettat.js (`?v=20261211b`) — (1) gõ NHIỀU TỪ (cách nhau dấu cách / chấm / phẩy) → mẫu phải khớp ĐỦ các từ (AND, không phân biệt dấu/hoa): "gia nhan" ra 1BGnhankim…; trước đây cả cụm phải khớp liền nhau nên gõ 2 từ hay ra rỗng (NGUYÊN NHÂN GỐC). (2) XẾP HẠNG khi đang tìm: khớp VIẾT TẮT (nguyên / đầu / chứa; bỏ số sale đầu khi so) > từ khoá > thư mục; áp cho cả kiểu Thẻ (trong từng thư mục) và Bảng. Không tìm → thứ tự cũ. Hàm mới `_vtTokens`, `_vtScore`, `_vtSt.rank`. Ô tìm đổi gợi ý "gõ nhiều từ cũng ra". Chỉ ảnh hưởng ô tìm của MỤC Viết tắt trên CRM (KHÔNG đổi gõ `\`, extension, app điện thoại/Android).
+- Test: tools/test-viettat-search.js (10 ca; thử phá: chỉ khớp từ đầu / bỏ xếp hạng / bỏ tách dấu chấm → đều bị bắt); 7 test viettat cũ + toolbar + check-health xanh.
+- VIỆC KẾ TIẾP: B3 — form thêm/sửa gọn: hiện sẵn Viết tắt + Nội dung; gom từ khoá / ảnh / ghi âm / thư mục vào "Tuỳ chọn thêm" (giữ nguyên id để vtSave/vtOpenForm/test-viettat-form không vỡ). Sau đó (nếu Duyên muốn) áp tìm nhiều từ cho app điện thoại viettat.html + extension.
+
 ## 2026-12-12 (phiên Claude — TẠO ĐƠN: BẢNG GIÁ ƯU TIÊN, GIÁ POS ẨN + Ô "GIÁ POS" 10 NGÀY) — push main
 - DUYÊN: "bảng giá cứ ưu tiên bảng giá, không có mới tìm ở giá POS; mặc định ẩn giá POS, chỉ khi search tích ô giá POS mới hiện, và chỉ lấy giá POS trong vòng 10 ngày gần nhất".
 - NGUYÊN NHÂN GỐC: `_coSearch` (js/99-d-crm-order.js) luôn đặt SP từ đơn POS TRƯỚC bảng giá và bỏ dòng bảng giá trùng tên → giá POS (có thể cũ hàng tháng) đè giá bảng giá.
