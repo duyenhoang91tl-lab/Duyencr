@@ -65,9 +65,9 @@ fun Root(crm: CrmWeb) {
     // tab 0 = Web (chỉ khi đã kết nối) · tab 1 = Viết tắt · tab 2 = Gõ dịch (chép từ app CRM, dịch ngay trên máy).
     Scaffold(bottomBar = {
         NavigationBar {
-            if (webOn) NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("Web") })
-            NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
-            NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
+            if (webOn) NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text(stringResource(R.string.tab_web)) })
+            NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text(stringResource(R.string.tab_shortcuts)) })
+            NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text(stringResource(R.string.tab_translate)) })
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
@@ -137,13 +137,13 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { on = serviceOn(ctx); kotlinx.coroutines.delay(1500) } }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u ->
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
-            .onSuccess { Toast.makeText(ctx, "Đã xuất file", Toast.LENGTH_SHORT).show() }
+            .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.toast_exported), Toast.LENGTH_SHORT).show() }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val t = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
             val n = if (t == null) -1 else Store.importAny(t)
-            Toast.makeText(ctx, if (n >= 0) "Đã nhập $n mục" else "File không hợp lệ", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, if (n >= 0) ctx.getString(R.string.toast_imported, n) else ctx.getString(R.string.toast_bad_file), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -158,51 +158,52 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
             val fid = (node?.folderId ?: node?.ids?.firstOrNull() ?: Store.folders.first().id).let { if (Store.isCrm(it)) "default" else it }
             editing = Snippet("", fid, "", "", listOf(""))
-        }) { Text("+ Thêm viết tắt") }
+        }) { Text(stringResource(R.string.add_snippet)) }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer)) {
                 Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (on) "● Viết tắt đang bật" else "○ Chưa bật dịch vụ Viết Tắt", style = MaterialTheme.typography.titleSmall)
-                        Text(if (on) "Gõ viết tắt ở Zalo, Messenger, Pancake…" else "Bật trong Cài đặt › Trợ năng để gõ tắt hoạt động", style = MaterialTheme.typography.bodySmall)
+                        Text(if (on) stringResource(R.string.svc_on) else stringResource(R.string.svc_off), style = MaterialTheme.typography.titleSmall)
+                        Text(if (on) stringResource(R.string.svc_on_hint) else stringResource(R.string.svc_off_hint), style = MaterialTheme.typography.bodySmall)
                         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
-                    if (!on) Button({ askService() }) { Text("Bật") }
+                    if (!on) Button({ askService() }) { Text(stringResource(R.string.enable)) }
                     Box {
                         IconButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
                         DropdownMenu(menu, { menu = false }) {
-                            if (Crm.configured(ctx)) DropdownMenuItem({ Text("☁ Cập nhật từ CRM") }, { menu = false; crm.detectName(); doSync() })
-                            DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
-                            DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
+                            if (Crm.configured(ctx)) DropdownMenuItem({ Text(stringResource(R.string.menu_sync)) }, { menu = false; crm.detectName(); doSync() })
+                            DropdownMenuItem({ Text(stringResource(R.string.menu_export)) }, { menu = false; exporter.launch("viettat-backup.zip") })
+                            DropdownMenuItem({ Text(stringResource(R.string.menu_import)) }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })
                             // Play yêu cầu người duyệt thấy được đường MỞ LẠI màn công bố (video khai báo Trợ năng: đồng ý, từ chối, và cách gọi lại).
                             DropdownMenuItem({ Text(stringResource(R.string.disc_title)) }, { menu = false; showDisc = true })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_privacy)) }, { menu = false; runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ctx.getString(R.string.privacy_url)))) } })
-                            DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
-                            if (on) DropdownMenuItem({ Text("Mở cài đặt Trợ năng") }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+                            // Hộp chẩn đoán (tiếng Việt, cho nhà phát triển) chỉ hiện ở bản debug — bản phát hành trên Play không có.
+                            if ((ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) DropdownMenuItem({ Text("🩺 Diagnostics") }, { menu = false; diag = true })
+                            if (on) DropdownMenuItem({ Text(stringResource(R.string.menu_a11y)) }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
                     }
                 }
             }
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
-                placeholder = { Text("Tìm viết tắt, từ khoá, nội dung") },
+                placeholder = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                AssistChip({ pickFolder = true }, { Text("📁 " + (node?.key ?: "Tất cả") + " ▾", maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.weight(1f, fill = false))
-                AssistChip({ newFolder = true }, { Text("+ Thư mục") })
+                AssistChip({ pickFolder = true }, { Text("📁 " + (node?.key ?: stringResource(R.string.all_folders)) + " ▾", maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.weight(1f, fill = false))
+                AssistChip({ newFolder = true }, { Text(stringResource(R.string.new_folder_chip)) })
                 Spacer(Modifier.weight(1f))
-                Text("${shown.size} mục", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.n_items, shown.size), style = MaterialTheme.typography.labelMedium)
             }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
                 Store.deleteFolder(delId); selKey = null; doSync()
-            }) { Text("Xoá thư mục này") }
+            }) { Text(stringResource(R.string.delete_folder)) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
                 if (shown.isEmpty()) item {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text(if (q.isBlank()) "Thư mục này chưa có viết tắt.\nBấm \"+ Thêm viết tắt\" hoặc chọn 📁 Tất cả." else "Không tìm thấy \"$q\"", style = MaterialTheme.typography.bodyMedium)
+                        Text(if (q.isBlank()) stringResource(R.string.empty_folder) else stringResource(R.string.not_found, q), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 items(shown) { s ->
@@ -215,11 +216,11 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(s.abbr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (crmItem) Text(if (Store.isPersonal(s.id)) "☁ CRM · ✎ cá nhân hoá" else "☁ CRM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                if (crmItem) Text(if (Store.isPersonal(s.id)) stringResource(R.string.crm_personal) else stringResource(R.string.crm_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             if (s.keyword.isNotBlank()) Text(s.keyword, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (preview.isNotBlank()) Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${s.options.size} nội dung" + (if (nImg > 0) " · 🖼 $nImg" else "") + (if (nAud > 0) " · 🎤 $nAud" else ""), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.n_contents, s.options.size) + (if (nImg > 0) " · 🖼 $nImg" else "") + (if (nAud > 0) " · 🎤 $nAud" else ""), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -232,7 +233,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         onDecline = { showDisc = false; Toast.makeText(ctx, ctx.getString(R.string.disc_declined), Toast.LENGTH_LONG).show() })
     if (showServer) ServerDialog(onDone = { showServer = false }, onSaved = { showServer = false; onServerSaved(); doSync() })
     editing?.let { SnippetDialog(it) { editing = null; doSync() } }
-    if (pickFolder) FolderTreeDialog("Chọn thư mục", Store.folders, selKey, true,
+    if (pickFolder) FolderTreeDialog(stringResource(R.string.pick_folder), Store.folders, selKey, true,
         count = { n -> Store.snippets.count { it.folderId in n.ids } },
         canPick = { true },
         onPick = { n -> selKey = n?.key; pickFolder = false },
@@ -240,14 +241,14 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     if (newFolder) {
         // Thư mục con: gõ "Mẹ › Con" (đang đứng trong 1 thư mục tự tạo thì điền sẵn tên mẹ). Cây dựng từ tên nên không đổi dữ liệu/đồng bộ.
         var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("CRM")) node.key + " › " else "") }
-        AlertDialog(onDismissRequest = { newFolder = false }, title = { Text("Thư mục mới") },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Tên thư mục") },
-                supportingText = { Text("Thư mục con: gõ  Mẹ › Con  (vd: Túi tiền › Cổ)") }) },
+        AlertDialog(onDismissRequest = { newFolder = false }, title = { Text(stringResource(R.string.folder_new_title)) },
+            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.folder_name_label)) },
+                supportingText = { Text(stringResource(R.string.folder_sub_hint)) }) },
             confirmButton = { TextButton({
                 val nm = name.trim().trimEnd('›', ' ')
                 if (nm.isNotBlank()) { Store.folders += Folder(UUID.randomUUID().toString(), nm, System.currentTimeMillis()); Store.save() }
                 newFolder = false; doSync()
-            }) { Text("Tạo") } })
+            }) { Text(stringResource(R.string.create)) } })
     }
 }
 
@@ -288,12 +289,12 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     val pickImg = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { us ->
         var bad = 0
         us.forEach { u -> runCatching { opts.add("[[img:${copyIn(u, "jpg")}]]") }.onFailure { bad++ } }
-        if (bad > 0) Toast.makeText(ctx, "$bad ảnh không đọc được, đã bỏ qua", Toast.LENGTH_SHORT).show()
+        if (bad > 0) Toast.makeText(ctx, ctx.getString(R.string.bad_images, bad), Toast.LENGTH_SHORT).show()
     }
     val pickAud = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { us ->
         var bad = 0
         us.forEach { u -> runCatching { opts.add("[[aud:${copyIn(u, "m4a")}]]") }.onFailure { bad++ } }
-        if (bad > 0) Toast.makeText(ctx, "$bad tệp âm thanh không đọc được, đã bỏ qua", Toast.LENGTH_SHORT).show()
+        if (bad > 0) Toast.makeText(ctx, ctx.getString(R.string.bad_audio, bad), Toast.LENGTH_SHORT).show()
     }
     fun startRec() {
         val name = "${UUID.randomUUID()}.m4a"
@@ -305,7 +306,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
             r.setOutputFile(File(Store.mediaDir, name).absolutePath)
             r.prepare(); r.start()
             rec = r; recName = name
-        }.onFailure { r.release(); Toast.makeText(ctx, "Không ghi âm được", Toast.LENGTH_SHORT).show() }
+        }.onFailure { r.release(); Toast.makeText(ctx, ctx.getString(R.string.rec_fail), Toast.LENGTH_SHORT).show() }
     }
     fun stopRec() {
         rec?.let { runCatching { it.stop() }; it.release() }
@@ -318,12 +319,12 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         val was = playing; stopPlay()
         if (was == name) return
         val f = File(Store.mediaDir, name)
-        if (!f.exists()) { Toast.makeText(ctx, "Tệp ghi âm chưa có trên máy — bấm ⋮ › ☁ Cập nhật từ CRM", Toast.LENGTH_SHORT).show(); return }
+        if (!f.exists()) { Toast.makeText(ctx, ctx.getString(R.string.rec_missing), Toast.LENGTH_SHORT).show(); return }
         runCatching {
             val mp = MediaPlayer()
             mp.setDataSource(f.absolutePath); mp.setOnCompletionListener { playing = "" }; mp.prepare(); mp.start()
             player = mp; playing = name
-        }.onFailure { Toast.makeText(ctx, "Không phát được tệp này", Toast.LENGTH_SHORT).show() }
+        }.onFailure { Toast.makeText(ctx, ctx.getString(R.string.play_fail), Toast.LENGTH_SHORT).show() }
     }
     DisposableEffect(Unit) { onDispose { player?.let { p -> runCatching { p.stop() }; p.release() } } }
 
@@ -349,25 +350,25 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(if (s.id.isEmpty()) "Thêm viết tắt" else if (crm) "Mục từ CRM" else "Sửa viết tắt", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            TextButton(onDone) { Text("Đóng") }
+            Text(if (s.id.isEmpty()) stringResource(R.string.snip_add_title) else if (crm) stringResource(R.string.snip_server_title) else stringResource(R.string.snip_edit_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onDone) { Text(stringResource(R.string.close)) }
         }
         HorizontalDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (crm) Text(if (personal) "✎ Đang dùng BẢN CÁ NHÂN HOÁ của bạn — chỉ áp dụng trên máy này, không đổi trên CRM."
-                    else "☁ Mục lấy từ CRM. Bạn xem đủ nội dung và sửa được — bản sửa CHỈ áp dụng trên máy này (không đổi trên CRM, người khác không bị ảnh hưởng).",
+                if (crm) Text(if (personal) stringResource(R.string.notice_personal)
+                    else stringResource(R.string.notice_server),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 if (personal) OutlinedButton({
                     Store.restoreCrm(s.id)
-                    Toast.makeText(ctx, "Đang lấy lại bản chung từ CRM…", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, ctx.getString(R.string.restoring), Toast.LENGTH_SHORT).show()
                     onDone()   // App gọi lại ☁ CRM sau khi đóng hộp → bản chung quay lại
-                }, Modifier.fillMaxWidth()) { Text("↩ Khôi phục bản chung từ CRM") }
-                OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text("Viết tắt (vd: stk)") })
-                OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text("Từ khoá (cách nhau dấu phẩy)") })
+                }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_btn)) }
+                OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text(stringResource(R.string.abbr_label)) })
+                OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text(stringResource(R.string.kw_label)) })
                 if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "CRM"), style = MaterialTheme.typography.bodySmall)
                 else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
-                    Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "Chung") + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: stringResource(R.string.folder_default)) + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // NGUYÊN NHÂN GỐC (Duyên 16/11) "không thấy nút thêm tin nhắn" + "chữ lẫn hình khó xem": trước đây vẽ theo THỨ TỰ trong danh sách nên chữ/hình xen kẽ,
                 // còn nút "+ Nội dung" nằm ở hàng nút CUỐI (cuộn ngang) sau cả chục hình. Nay chia 3 phần có tiêu đề + số lượng, nút thêm nằm ngay dưới từng phần, ô chữ có ✕.
@@ -383,41 +384,41 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                     val mf = File(Store.mediaDir, mname)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(labelOf(o), Modifier.weight(1f))
-                            if (!isImg && mf.exists()) TextButton({ togglePlay(mname) }) { Text(if (playing == mname) "■ Dừng" else "▶ Nghe") }
+                            Text(when (kindOf(o)) { "img" -> stringResource(R.string.kind_img); "aud" -> stringResource(R.string.kind_aud); else -> o }, Modifier.weight(1f))
+                            if (!isImg && mf.exists()) TextButton({ togglePlay(mname) }) { Text(if (playing == mname) stringResource(R.string.stop) else stringResource(R.string.listen)) }
                             TextButton({ if (playing == mname) stopPlay(); opts.removeAt(i) }) { Text("✕") }
                         }
                         if (isImg) {
                             val bmp = remember(o) { thumb(mf.absolutePath) }
                             if (bmp != null) Image(bmp, null, Modifier.fillMaxWidth().heightIn(max = 360.dp), contentScale = ContentScale.Fit)
-                            else Text("(hình chưa có trên máy — bấm ⋮ › ☁ Cập nhật từ CRM)", style = MaterialTheme.typography.bodySmall)
-                        } else if (!mf.exists()) Text("(tệp ghi âm chưa có trên máy — bấm ⋮ › ☁ Cập nhật từ CRM)", style = MaterialTheme.typography.bodySmall)
+                            else Text(stringResource(R.string.img_missing), style = MaterialTheme.typography.bodySmall)
+                        } else if (!mf.exists()) Text(stringResource(R.string.aud_missing), style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
-                Text("💬 Tin nhắn mẫu (${textIdx.size})", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.msgs_title, textIdx.size), style = MaterialTheme.typography.titleSmall)
                 textIdx.forEachIndexed { k, i ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                        OutlinedTextField(opts[i], { opts[i] = it }, label = { Text("Nội dung ${k + 1}") },
-                            supportingText = { if (k == 0) Text("Biến: {ngày} {giờ} {thứ} {ngày mai} · {tên} = tên khách, tự lấy từ màn hình (hoặc gõ: viết tắt + tên) · {tên đầy đủ}") },
+                        OutlinedTextField(opts[i], { opts[i] = it }, label = { Text(stringResource(R.string.content_n, k + 1)) },
+                            supportingText = { if (k == 0) Text(stringResource(R.string.vars_hint)) },
                             modifier = Modifier.weight(1f))
                         TextButton({ opts.removeAt(i) }) { Text("✕") }
                     }
                 }
-                OutlinedButton({ opts.add("") }, Modifier.fillMaxWidth()) { Text("+ Thêm tin nhắn mẫu") }
+                OutlinedButton({ opts.add("") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_msg)) }
 
-                Text("🖼 Hình ảnh (${imgIdx.size})", style = MaterialTheme.typography.titleSmall)
-                OutlinedButton({ pickImg.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text("+ Thêm hình ảnh") }
+                Text(stringResource(R.string.images_title, imgIdx.size), style = MaterialTheme.typography.titleSmall)
+                OutlinedButton({ pickImg.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_image)) }
                 imgIdx.forEach { i -> mediaRow(i, opts[i]) }
 
-                Text("🎤 Ghi âm / âm thanh (${audIdx.size})", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.audio_title, audIdx.size), style = MaterialTheme.typography.titleSmall)
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton({
                         if (rec != null) stopRec()
                         else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startRec()
                         else perm.launch(Manifest.permission.RECORD_AUDIO)
-                    }) { Text(if (rec != null) "■ Dừng ghi" else "● Ghi âm") }
-                    TextButton({ pickAud.launch("audio/*") }) { Text("+ File âm thanh") }
+                    }) { Text(if (rec != null) stringResource(R.string.rec_stop) else stringResource(R.string.rec_start)) }
+                    TextButton({ pickAud.launch("audio/*") }) { Text(stringResource(R.string.add_audio)) }
                 }
                 audIdx.forEach { i -> mediaRow(i, opts[i]) }
                 Spacer(Modifier.height(24.dp))
@@ -425,10 +426,10 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         }
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text("Xoá") }
+            if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text(stringResource(R.string.delete)) }
             Spacer(Modifier.weight(1f))
-            TextButton(onDone) { Text("Huỷ") }
-            Button({ doSave() }) { Text("Lưu") }
+            TextButton(onDone) { Text(stringResource(R.string.cancel)) }
+            Button({ doSave() }) { Text(stringResource(R.string.save)) }
         }
     }
     }
@@ -436,7 +437,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     if (pickFolderDlg) {
         val own = Store.folders.filter { !Store.isCrm(it.id) }   // mục tự tạo không được lưu vào thư mục CRM (bị ghi đè khi ☁ CRM)
         val curName = own.firstOrNull { it.id == folder }?.name
-        FolderTreeDialog("Lưu vào thư mục", own, curName?.let { FolderTree.segs(it).joinToString(FolderTree.SEP) }, false,
+        FolderTreeDialog(stringResource(R.string.save_to_folder), own, curName?.let { FolderTree.segs(it).joinToString(FolderTree.SEP) }, false,
             count = { n -> Store.snippets.count { it.folderId in n.ids } },
             canPick = { it.folderId != null },
             onPick = { n -> n?.folderId?.let { folder = it }; pickFolderDlg = false },
