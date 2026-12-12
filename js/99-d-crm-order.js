@@ -181,6 +181,14 @@ function _coSearch(q){
   }
   return out;
 }
+// Giá đá SAPHIA/RUBY (cột H/I bảng giá; GAS trả sp/r, 0 = không có). SP không có 2 cột này chỉ hiện giá mặc định, không ghi nhãn.
+var _CO_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
+function _coStoneHtml(x, i){
+  var h = _CO_STONES.filter(function(s){ return !x.pos && Number(x[s[0]]) > 0; }).map(function(s){
+    return '<button type="button" class="btn sm" style="padding:1px 8px;margin:4px 6px 0 0" onclick="event.stopPropagation();_coPickAdd(' + i + ',\'' + s[0] + '\')">' + s[1] + ' <b style="color:#c03960">' + _coVnd(_coKToVnd(x[s[0]])) + '</b></button>';
+  }).join('');
+  return h ? '<span style="display:block">' + h + '</span>' : '';
+}
 function _coPickRender(){
   var box = document.getElementById('co-pick-res'); if (!box) return;
   if (_coCat.loading){ box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px">Đang tải bảng giá…</div>'; return; }
@@ -190,7 +198,7 @@ function _coPickRender(){
     out.map(function(x, i){
       var sub = x.pos ? (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
       return '<div onclick="_coPickAdd(' + i + ')" style="cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:4px">' +
-        '<span style="font-size:13px"><b>' + _coEsc(x.t || x.m) + '</b>' + (sub ? ' <span style="color:var(--muted)">· ' + _coEsc(sub) + '</span>' : '') + '</span>' +
+        '<span style="font-size:13px"><b>' + _coEsc(x.t || x.m) + '</b>' + (sub ? ' <span style="color:var(--muted)">· ' + _coEsc(sub) + '</span>' : '') + _coStoneHtml(x, i) + '</span>' +
         '<span style="font-size:12px;font-weight:700;color:#c03960;white-space:nowrap">' + (pr ? _coVnd(pr) : 'chưa có giá') + '</span></div>';
     }).join('');
 }
@@ -199,7 +207,7 @@ function _coAddItem(it){
   _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
   _coRender();
 }
-function _coPickAdd(i){
+function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy giá đá Saphia/Ruby; bỏ trống = giá mặc định
   var x = _coPick.list[i]; if (!x) return;
   if (x.pos){   // SP nguồn từ đơn POS: giá ĐỒNG (không nhân nghìn), có mã thì điền luôn
     var pn = String(x.t || '');
@@ -210,9 +218,16 @@ function _coPickAdd(i){
   }
   // cùng sản phẩm đã có trong đơn → tăng số lượng thay vì thêm dòng trùng
   var nm = String(x.t || x.m || ''), nt = [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · ');
+  var price = x.p, cl = String(x.c || '');
+  var st = _CO_STONES.filter(function(s){ return s[0] === stone && Number(x[s[0]]) > 0; })[0];
+  if (st){   // ghi rõ loại đá vào mô tả (không gộp chung dòng giá mặc định) và vào chất liệu tra mã (không tự điền mã của đá khác)
+    price = x[st[0]];
+    nt = [nt, 'Đá ' + st[1]].filter(Boolean).join(' · ');
+    cl = (cl.replace(/sapp?hire|sapp?hia|ruby|rubi/gi, ' ').replace(/\s+/g, ' ').trim() + ' ' + st[1]).trim();
+  }
   for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ e.qty = Math.floor(_coNum(e.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
   _coPick.q = '';
-  _coAddItem({ name: nm, note: nt, price: _coKToVnd(x.p), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: String(x.c || ''), s: String(x.s || '') } });
+  _coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') } });
   return _coCodeAsk([_co.items[_co.items.length - 1]]);
 }
 function _coDelItem(i){ _co.items.splice(i, 1); _coRender(); }

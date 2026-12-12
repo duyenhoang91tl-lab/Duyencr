@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: HIỆN GIÁ ĐÁ SAPHIA/RUBY) — BƯỚC 1/3
+- DUYÊN: khi tạo đơn, SP có đá saphia/ruby thì hiện cả giá saphia/ruby; còn lại chỉ giá mặc định, không ghi nhãn.
+- NGUYÊN NHÂN GỐC: GAS `priceCatalogFlat` đã trả `sp`/`r` (cột H/I) nhưng ô chọn SP ở `js/99-d-crm-order.js` chỉ đọc `p` (cột G).
+- ✅ ĐÃ XONG: `js/99-d-crm-order.js` — dưới tên SP có nút "Saphia <giá>" / "Ruby <giá>"; bấm nút thì thêm dòng với giá đó, mô tả ghi "Đá Saphia/Ruby". Bấm cả dòng = giá mặc định như cũ. Không đổi GAS.
+- ĐANG LÀM: tăng ?v= trong index.html.
+- ⏭ BƯỚC KẾ TIẾP: bước 2 index.html, bước 3 test.
+
 ## 2026-12-11 (phiên Claude B — MÈO AI CHO PANCAKE AI) — BƯỚC C XONG (📦 Tồn kho; reload extension)
 - ✅ **BƯỚC C:** `pancake-background.js` thêm `handleAskStock` + listener `ASK_STOCK` (GET `<gasUrl>?action=tonKhoAsk&force=1&q=<tên SP>` — y hệt `proStockRequest_` của dock CRM, chỉ ĐỌC, không token; nối `&` nếu URL đã có `?`). `pancake-meo-ai.js` thêm chế độ **📦 Tồn kho** (copy kết quả được) với cờ `noMenh` → mã hàng toàn số ("1990") ở tab này vẫn hỏi tồn kho, không bị nhầm năm sinh. Version extension 2026.12.11.6.
 - 🧪 `tools/test-pk-meo-ai.js` nay 76 ca (thêm 15: dock 📦 + `handleAskStock` chạy thật bằng mock fetch/chrome: URL, "?" sẵn có, chưa có link, câu rỗng, GAS ok:false, mất mạng, thiếu text, có listener). Phá thử 3 kiểu (bỏ noMenh / sai tên action / bỏ force=1) → đều bị bắt. Các test pancake/pk/menh, check-ext-parity, check-health xanh.
