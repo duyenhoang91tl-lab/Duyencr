@@ -64,6 +64,16 @@ ok(!/\*\*/.test(a), '4d) kiểu gọn cũ (Zalo AI) không có **');
 ok(/proAnswerHtml_\(t\)\{ return proEsc_\(t\)\.replace\(\/\\\*\\\*/.test(web0), '4e) web: proAnswerHtml_ escape HTML TRƯỚC rồi mới đổi **x** → <b>');
 ok(/&force=1&md=1/.test(web0) && /String\(e\.parameter\.md\) === '1'/.test(SRC), '4f) web gửi md=1, GAS đọc md=1');
 
+// --- 5) "nhẫn tour" = PHẢI có CẢ "nhẫn" VÀ "tour" (Duyên 12/12/2026); đá trong NGOẶC "(TOUR)" vẫn tính; mỗi dòng ghi rõ "tour" ---
+stock = [['A1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC TOUR SIZE 1', 167, 'K2'], ['A2', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', 10, 'K2'], ['A3', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC SAPHIA SIZE 1', 6, 'K2'],
+  ['A4', 'CHARM TỲ HƯU THIÊN LỘC TOUR SIZE 1', 7, 'K2'], ['A5', 'TRANG SỨC NHẪN HOA TỨ LỘC TOUR SIZE 1', 17, 'K2'], ['A6', 'TRANG SỨC NHẪN TRƠN CAO CẤP MẪU SỐ 10 TOUR SIZE 1', 5, 'K2'],
+  ['A7', 'TRANG SỨC NHẪN TRƠN CAO CẤP MẪU SỐ 10 MOON SIZE 1', 9, 'K2'], ['A8', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC (TOUR) SIZE 2', 54, 'K2']];
+a = run('_tkAiAnswer_', 'Nhẫn tour', true);
+ok(/Size 1: 167 tỳ hưu thiên lộc tour · 17 hoa tứ lộc tour · 5 trơn cao cấp mẫu số 10 tour/.test(a), '5a) chỉ ra nhẫn CÓ tour, mỗi dòng ghi "tour": ' + a);
+ok(!/cẩm thạch|saphia|moon|\b10 /.test(a.replace(/mẫu số 10/g, '')) && !/\b7 /.test(a.replace(/mẫu số 10/g, '')) && /tổng 243/.test(a), '5b) KHÔNG lẫn nhẫn khác đá (cẩm thạch/saphia/moon) hay charm tour: ' + a);
+ok(/Size 2: 54 tỳ hưu thiên lộc tour/.test(a), '5c) đá trong ngoặc "(TOUR)" vẫn được tính: ' + a);
+ok(!/tour/.test(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc cẩm thạch', true).replace(/Nhẫn tỳ hưu thiên lộc cẩm thạch/i, '')), '5d) hỏi không có đá tour thì không tự chèn chữ tour');
+
 // --- web: tab Ton kho phai GUI force=1 (neu khong GAS van doi chu \"con hang\" → \"Chua ro mat hang.\") ---
 const web = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');
 ok(/proStockRequest_\(gsUrl, question, fetchFn, force\)/.test(web) && /\(force \? '&force=1&md=1' : ''\)/.test(web), 'web: proStockRequest_ co tham so force → them &force=1');

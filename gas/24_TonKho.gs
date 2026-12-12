@@ -963,7 +963,7 @@ function _tkAiMatch_(lines, items) {
   if (picked.length) return picked;
   var prep = items.map(function (it) {
     var ws = _tkAiWords_(it.name).map(function (w) { return w === 'ng' ? 'ngọc' : w === 'vg' ? 'vàng' : w; }), size = String(it.name).match(/SIZE\s*(\d+)/i);
-    return { it: it, name: _tkLinkNorm_(it.name), size: size ? size[1] : '', words: ws.map(function (w) { return { w: w, f: _tkLinkNorm_(w) }; }) };
+    return { it: it, name: _tkLinkNorm_(it.name).replace(/[^a-z0-9]+/g, ' ').trim(), size: size ? size[1] : '', words: ws.map(function (w) { return { w: w, f: _tkLinkNorm_(w) }; }) };
   });
   lines.forEach(function (line) {
     var q = _tkAiWords_(line).filter(function (w) { return !TKAI_SKIP_[_tkLinkNorm_(w)] || w === 'đá'; });
@@ -1053,19 +1053,20 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
   var groups = {}, order = [];
   items.forEach(function (it) {
     var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
-    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
+    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [], stones = [];
     toks.forEach(function (t0, ti) {
       var t = pretty ? t0.replace(/[()\[\]]/g, '') : t0;   // ten SP co (CẨM THẠCH) → bo ngoac khi hien kieu de doc (Duyen 12/12/2026)
       if (!t) return;
       var n = _tkLinkNorm_(t), nx = toks[ti + 1] ? _tkLinkNorm_(toks[ti + 1].replace(/[()\[\]]/g, '')) : '', pv = ti ? _tkLinkNorm_(toks[ti - 1].replace(/[()\[\]]/g, '')) : '';
       // chi bo cum "TRANG SỨC" (di lien nhau); "trắng" dung rieng (TA TRẮNG, ĐÁ TRẮNG) la ten da → PHAI giu (truoc day bi nuot thanh "3 ta")
       if ((n === 'trang' && nx === 'suc') || (n === 'suc' && pv === 'trang')) return;
-      if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+      if (qset[n] || kindW[n]) { base.push(t); if (TKAI_STRONG_[n]) stones.push(t.toLowerCase()); } else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
     });
     var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
     if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }
     it.by.forEach(function (b) {
       var kk = g.khos[b.kho] = g.khos[b.kho] || {}, sk = kk[size] = kk[size] || {}, v = variant.join(' ') || '';
+      if (pretty && stones.length) v = (v ? v + ' ' : '') + stones.join(' ');   // hoi 'nhan tour' → moi dong ghi ro 'ty huu thien loc tour' de thay dong nao cung la TOUR (Duyen 12/12/2026)
       sk[v] = (sk[v] || 0) + b.ton;
     });
   });
