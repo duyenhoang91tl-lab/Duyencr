@@ -106,6 +106,37 @@
     const KW = ['menh', 'sinh', 'tuoi', 'nam', 'mau', 'hop', 'khac', 'ngu', 'hanh', 'kim', 'moc', 'thuy', 'hoa', 'tho', 'gi', 'la', 'cua', 'khach', 'tuong', 'sinh', 'xung', 'nen', 'dung', 'tranh', 'o', 'a', 'ak', 'nhe', 'ha', 'voi'];
     return words.every((w) => KW.indexOf(w) >= 0) ? m[1] : '';
   }
+  // Hỏi MỆNH ở ô "Hỏi AI" bằng window.PkMenh (ai-menh-tinh.js = bản sao js/79: âm lịch + nạp âm — CÙNG công thức CRM và Mèo AI). Nhận cả NĂM (1990) lẫn NGÀY SINH ĐẦY ĐỦ (15/03/1990, 1990-03-15).
+  // Chỉ nhận khi câu CHỈ gồm năm/ngày sinh + từ khoá mệnh → "giá nhẫn bạc 2020" vẫn đi hỏi giá. Không có PkMenh (chưa nạp) → trả null để dùng đường cũ menhAskYear_.
+  const MENH_ASK_KW_ = ['menh', 'sinh', 'ngay', 'thang', 'tuoi', 'nam', 'mau', 'hop', 'khac', 'ngu', 'hanh', 'kim', 'moc', 'thuy', 'hoa', 'tho', 'gi', 'la', 'cua', 'khach', 'tuong', 'xung', 'nen', 'dung', 'tranh', 'o', 'a', 'ak', 'nhe', 'ha', 'voi'];
+  function menhAskParsed_(question) {
+    const P = (typeof window !== 'undefined') ? window.PkMenh : null;
+    if (!P) return null;
+    const q = String(question || ''), p = P.parse(q);
+    if (!p) return null;
+    const rest = _stripVNlocal_(q).replace(/\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}|\d{4}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{1,2}|\d{1,2}\s*thang\s*\d{1,2}\s*nam\s*\d{4}|\d{4}/g, ' ').replace(/[\s.,!?:;\-–]+/g, ' ').trim();
+    if (rest && !(/^[a-z ]+$/.test(rest) && rest.split(' ').every((w) => MENH_ASK_KW_.indexOf(w) >= 0))) return null;
+    return p;
+  }
+  // Khối kết quả mệnh (HTML) từ kết quả PkMenh.tinh: hành + nạp âm + màu tương sinh/hợp/khắc (BẢNG MÀU CỦA TEAM menhMau_) + ngày âm nếu có ngày sinh.
+  function menhPkBoxHtml_(r) {
+    if (!r || !r.ok) return '<span style="color:#dc2626">' + escapeHtml((r && r.error) || 'Không tính được mệnh.') + '</span>';
+    const t = menhMau_()[r.hanh] || { sinh: [], hop: [], khac: [] }, sw = menhSwatch_();
+    const chips = (arr) => arr.map((c) => '<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + (sw[c] || '#999') + ';border:1px solid rgba(0,0,0,.3)"></i>' + escapeHtml(c) + '</span>').join('');
+    const sub = r.hasDate ? 'sinh ' + r.src + ' · năm ' + r.canChi + (r.lunarDate ? ' · âm lịch ' + r.lunarDate : '') + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + r.canChi;
+    const foot = r.hasDate ? 'Đã tính theo ngày sinh (đổi sang âm lịch).' : 'Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.';
+    return '<div style="font-weight:700;color:#2563eb">Mệnh ' + escapeHtml(r.hanh) + ' – <span style="color:#7c3aed">' + escapeHtml(r.napAm) + '</span> <span style="font-weight:400;color:#6b7280">(' + escapeHtml(r.napAmY || '') + ')</span></div>'
+      + '<div style="color:#6b7280">' + escapeHtml(sub) + '</div>'
+      + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div><div><b>Tương hợp:</b> ' + chips(t.hop) + '</div><div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
+      + '<div style="color:#9ca3af;font-size:10px">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. ' + escapeHtml(foot) + '</div>';
+  }
+  // Câu hỏi TỒN KHO ở ô "Hỏi AI" (giống proStockIntent_ của CRM js/38): có từ khoá còn hàng / hết hàng / tồn kho / check kho…, hoặc "<tên>? còn không", hoặc mã có gạch (LMVM-10) + "còn/tồn". Trả true → gọi ASK_STOCK (GAS tonKhoAsk), KHÔNG hỏi giá.
+  function pkStockIntent_(question) {
+    const raw = String(question || ''), n = _stripVNlocal_(raw);
+    if (/(^|[^a-z])(con hang|het hang|ton kho|ton bao nhieu|check ton|check kho|kiem kho|kiem tra kho)([^a-z]|$)/.test(n)) return true;
+    if (/(^|\s)c[òo]n (không|khong|ko)\s*\??$/i.test(raw.normalize().trim())) return true;
+    return /[a-z0-9]{2,}-[a-z0-9]{2,}/.test(n) && /(^|[^a-z])(con|ton)([^a-z]|$)/.test(n);
+  }
   // Tu dong sua ten san pham dinh tu cam khi Sao chep don hang, theo dung sheet "Luu y tu cam" —
   // khop cum dai truoc (vd "túi tiền" truoc "tiền") de khong cat nham chu con lai trong cum.
   // 2 truong hop rieng nguoi dung yeu cau chinh xac (uu tien hon danh sach doc tu sheet, vi cot
@@ -2977,8 +3008,28 @@
         : '<div class="pk-price-ai-txt" style="white-space:pre-wrap">' + escapeHtml(chiSoText_(cr)) + '</div>';
       return;
     }
+    const menhP = menhAskParsed_(q);
+    if (menhP) {   // 🔮 mệnh theo NĂM hoặc NGÀY SINH ĐẦY ĐỦ (âm lịch + nạp âm, cùng công thức CRM/Mèo AI), tính tại chỗ — không gọi AI
+      ++_priceAiSeq;
+      const mr = window.PkMenh.tinh(menhP.year, menhP.hasDate ? menhP.month : 0, menhP.hasDate ? menhP.day : 0);
+      box.innerHTML = '<div class="pk-price-ai-txt" style="white-space:normal">' + menhPkBoxHtml_(mr) + '</div>';
+      return;
+    }
+    if (pkStockIntent_(q)) {   // 📦 hỏi tồn kho: GAS tonKhoAsk (như chế độ Tồn kho của Mèo AI và tab Tồn kho CRM) — KHÔNG đi hỏi giá
+      const sseq = ++_priceAiSeq;
+      box.innerHTML = '<div class="pk-price-loading">📦 Đang tra tồn kho…</div>';
+      safeSendMessage_({ type: 'ASK_STOCK', payload: { q } }, (resp) => {
+        if (sseq !== _priceAiSeq) return;   // đã hỏi câu khác trong lúc chờ
+        if (!resp?.ok) { box.innerHTML = `<div class="pk-price-ai-err">⚠ Không tra được tồn kho: ${escapeHtml(resp?.error || PK_API_ERR)}</div>`; return; }
+        const txt = String((resp.data && resp.data.text) || '').trim() || 'Chưa rõ mặt hàng. Gõ rõ tên sản phẩm (vd: nhẫn bạc trơn còn hàng không).';
+        box.innerHTML = `<div class="pk-price-ai-txt" style="white-space:pre-wrap">${escapeHtml(txt)}</div><div class="pk-price-ai-foot">Tồn kho tra từ sheet kho <button type="button" class="pk-price-ai-copy">📋 Copy</button></div>`;
+        const cp = box.querySelector('.pk-price-ai-copy');
+        cp.addEventListener('click', () => { try { navigator.clipboard.writeText(txt).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được'; }); } catch (e) { cp.textContent = 'Không copy được'; } });
+      });
+      return;
+    }
     const menhY = menhAskYear_(q);
-    if (menhY) {   // tra mệnh trực tiếp bằng công thức nạp âm, không gọi AI
+    if (menhY) {   // (dự phòng khi chưa nạp PkMenh) tra mệnh theo năm bằng công thức nạp âm, không gọi AI
       ++_priceAiSeq;
       box.innerHTML = menhYearValid(menhY) ? '<div class="pk-price-ai-txt" style="white-space:normal">' + menhBoxHtml(menhY) + '</div>' : '<div class="pk-price-ai-err">Năm sinh ' + escapeHtml(menhY) + ' chưa hợp lệ (từ 1900 đến năm nay).</div>';
       return;

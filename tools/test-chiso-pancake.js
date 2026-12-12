@@ -14,7 +14,7 @@ const dom = new JSDOM('<body><div id="p"><input id="pk-birthday" type="date"><in
 const w = dom.window; let sent = 0;
 w.eval(rd('extension-pancake/than-so-hoc.js'));
 w.eval('var panelEl = document.getElementById("p"); var _priceAiSeq = 0; function menhBoxHtml(){return "MENH";} function menhYearValid(y){return /^\\d{4}$/.test(y)&&+y>=1900;} function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");} var PK_API_ERR="err"; function safeSendMessage_(){ window.__sent=(window.__sent||0)+1; }');
-w.eval(fn('menhAskYear_') + '\n' + fn('updateMenhBadge_') + '\n' + fn('askPriceAi_'));
+w.eval(((pc.match(/^\s*const MENH_ASK_KW_ = .*$/m) || [''])[0]) + '\n' + fn('_stripVNlocal_') + '\n' + fn('menhMau_') + '\n' + fn('menhSwatch_') + '\n' + fn('menhAskYear_') + '\n' + fn('menhAskParsed_') + '\n' + fn('menhPkBoxHtml_') + '\n' + fn('pkStockIntent_') + '\n' + fn('updateMenhBadge_') + '\n' + fn('askPriceAi_'));   // + hàm mệnh/tồn kho mới của ô Hỏi AI (2026-12-12)
 const $ = (id) => w.document.getElementById(id);
 const setDate = (v) => { $('pk-birthday').value = v; w.updateMenhBadge_(); return $('pk-chiso-box').innerHTML; };
 let h = setDate('1993-03-29'); ok(/Ngày <b>2<\/b> · Tháng <b>3<\/b> · Năm <b>4<\/b>/.test(h) && /Chỉ số đường đời: <b>9<\/b>/.test(h) && /Chỉ số năm 2027: <b>11<\/b>/.test(h), 'điền 29/03/1993 → 2 · 3 · 4 + đường đời 9 + chỉ số năm 2027 = 11');
