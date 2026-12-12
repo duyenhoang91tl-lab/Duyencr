@@ -88,4 +88,22 @@
     <string name="save">Enregistrer</string>
     <string name="save_to_folder">Enregistrer dans le dossier</string>
     <string name="folder_default">Partagé</string>
+    <string name="svc_copied">Contenu copié — appuyez longuement sur le champ de discussion › Coller</string>
+    <string name="svc_no_file">Fichier introuvable</string>
+    <string name="svc_missing">%1$d fichiers ne sont pas encore sur ce téléphone → ouvrez VietTat, appuyez sur ☁ Mettre à jour depuis le serveur puis réessayez</string>
+    <string name="svc_gallery_fail">Impossible d\'enregistrer la photo dans la Galerie</string>
+    <string name="svc_pick_n">Sélectionnez les %1$d premières photos de la liste (album VietTat) puis appuyez sur Envoyer</string>
+    <string name="svc_tap_photo">Appuyez sur le bouton PHOTO de l\'application de messagerie, puis sélectionnez les %1$d premières photos de la liste (album VietTat)</string>
+    <string name="svc_audio_note">.\nMessages vocaux (%1$d) : Téléchargements/VietTat — envoyez-les avec le bouton de fichiers.</string>
+    <string name="svc_auto">Ouverture du sélecteur de photos du téléphone : appuyez sur « Importer une photo » → cochez les %1$d photos les plus récentes (album VietTat) → Terminé. Puis appuyez sur Envoyer dans l\'application de messagerie.</string>
+    <string name="svc_btn_fail">Impossible d\'appuyer sur le bouton photo de l\'application de messagerie</string>
+    <string name="svc_share_n"> → ouverture du menu de partage avec %1$d fichiers</string>
+    <string name="svc_saved_album"> (photos enregistrées dans l\'album VietTat).</string>
+    <string name="svc_pasted_n">%1$d photos collées</string>
+    <string name="svc_no_paste">L\'application de messagerie n\'accepte pas les photos collées → ouverture du menu de partage</string>
+    <string name="svc_paste_partial">%1$d photos collées ; l\'application a refusé les %2$d restantes → appuyez sur Partager pour les envoyer</string>
+    <string name="svc_share_via">Envoyer via</string>
+    <string name="svc_caption_copied">Texte copié. Si l\'application de destination ne l\'inclut pas, collez-le dans le message</string>
+    <string name="svc_text_copied_paste">Texte copié — appuyez longuement sur le champ de discussion › Coller s\'il n\'apparaît pas</string>
+    <string name="svc_text_copied">Texte copié — appuyez longuement sur le champ de discussion › Coller</string>
 </resources>

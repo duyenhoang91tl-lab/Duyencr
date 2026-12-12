@@ -88,4 +88,22 @@
     <string name="save">Simpan</string>
     <string name="save_to_folder">Simpan ke folder</string>
     <string name="folder_default">Umum</string>
+    <string name="svc_copied">Konten disalin — tekan lama kolom chat › Tempel</string>
+    <string name="svc_no_file">File tidak ditemukan</string>
+    <string name="svc_missing">%1$d file belum ada di ponsel ini → buka VietTat, ketuk ☁ Perbarui dari server lalu coba lagi</string>
+    <string name="svc_gallery_fail">Tidak dapat menyimpan foto ke Galeri</string>
+    <string name="svc_pick_n">Pilih %1$d foto teratas dalam daftar (album VietTat) lalu ketuk Kirim</string>
+    <string name="svc_tap_photo">Ketuk tombol FOTO di aplikasi chat, lalu pilih %1$d foto teratas dalam daftar (album VietTat)</string>
+    <string name="svc_audio_note">.\nRekaman suara (%1$d): Unduhan/VietTat — kirim dengan tombol berkas.</string>
+    <string name="svc_auto">Membuka pemilih foto ponsel: ketuk \"Unggah foto\" → centang %1$d foto terbaru (album VietTat) → Selesai. Lalu ketuk Kirim di aplikasi chat.</string>
+    <string name="svc_btn_fail">Tidak dapat mengetuk tombol foto aplikasi chat</string>
+    <string name="svc_share_n"> → membuka lembar berbagi dengan %1$d file</string>
+    <string name="svc_saved_album"> (foto tersimpan di album VietTat).</string>
+    <string name="svc_pasted_n">%1$d foto ditempel</string>
+    <string name="svc_no_paste">Aplikasi chat tidak menerima foto yang ditempel → membuka lembar berbagi</string>
+    <string name="svc_paste_partial">%1$d foto ditempel; aplikasi chat menolak %2$d sisanya → ketuk Bagikan untuk mengirimnya</string>
+    <string name="svc_share_via">Kirim melalui</string>
+    <string name="svc_caption_copied">Teks disalin. Jika aplikasi penerima tidak menyertakannya, tempel ke pesan</string>
+    <string name="svc_text_copied_paste">Teks disalin — tekan lama kolom chat › Tempel jika belum terlihat</string>
+    <string name="svc_text_copied">Teks disalin — tekan lama kolom chat › Tempel</string>
 </resources>

@@ -88,4 +88,22 @@
     <string name="save">Guardar</string>
     <string name="save_to_folder">Guardar en carpeta</string>
     <string name="folder_default">Compartida</string>
+    <string name="svc_copied">Contenido copiado: mantén pulsado el campo del chat › Pegar</string>
+    <string name="svc_no_file">Archivo no encontrado</string>
+    <string name="svc_missing">Faltan %1$d archivos en este teléfono → abre VietTat, pulsa ☁ Actualizar desde el servidor e inténtalo de nuevo</string>
+    <string name="svc_gallery_fail">No se pudo guardar la foto en la Galería</string>
+    <string name="svc_pick_n">Selecciona las primeras %1$d fotos de la lista (álbum VietTat) y pulsa Enviar</string>
+    <string name="svc_tap_photo">Pulsa el botón de FOTOS de la app de chat y selecciona las primeras %1$d fotos de la lista (álbum VietTat)</string>
+    <string name="svc_audio_note">.\nNotas de voz (%1$d): Descargas/VietTat; envíalas con el botón de archivos.</string>
+    <string name="svc_auto">Abriendo el selector de fotos del teléfono: pulsa \"Subir foto\" → marca las %1$d fotos más recientes (álbum VietTat) → Hecho. Luego pulsa Enviar en la app de chat.</string>
+    <string name="svc_btn_fail">No se pudo pulsar el botón de fotos de la app de chat</string>
+    <string name="svc_share_n"> → abriendo el menú de compartir con %1$d archivos</string>
+    <string name="svc_saved_album"> (fotos guardadas en el álbum VietTat).</string>
+    <string name="svc_pasted_n">Se pegaron %1$d fotos</string>
+    <string name="svc_no_paste">La app de chat no admite fotos pegadas → abriendo el menú de compartir</string>
+    <string name="svc_paste_partial">Se pegaron %1$d fotos; la app de chat rechazó las %2$d restantes → pulsa Compartir para enviarlas</string>
+    <string name="svc_share_via">Enviar con</string>
+    <string name="svc_caption_copied">Texto copiado. Si la app receptora no lo incluye, pégalo en el mensaje</string>
+    <string name="svc_text_copied_paste">Texto copiado: mantén pulsado el campo del chat › Pegar si no lo ves</string>
+    <string name="svc_text_copied">Texto copiado: mantén pulsado el campo del chat › Pegar</string>
 </resources>

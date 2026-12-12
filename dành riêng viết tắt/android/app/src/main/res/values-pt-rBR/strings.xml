@@ -88,4 +88,22 @@
     <string name="save">Salvar</string>
     <string name="save_to_folder">Salvar na pasta</string>
     <string name="folder_default">Compartilhada</string>
+    <string name="svc_copied">Conteúdo copiado — mantenha pressionado o campo do chat › Colar</string>
+    <string name="svc_no_file">Arquivo não encontrado</string>
+    <string name="svc_missing">Faltam %1$d arquivos neste celular → abra o VietTat, toque em ☁ Atualizar do servidor e tente de novo</string>
+    <string name="svc_gallery_fail">Não foi possível salvar a foto na Galeria</string>
+    <string name="svc_pick_n">Selecione as primeiras %1$d fotos da lista (álbum VietTat) e toque em Enviar</string>
+    <string name="svc_tap_photo">Toque no botão de FOTOS do app de chat e selecione as primeiras %1$d fotos da lista (álbum VietTat)</string>
+    <string name="svc_audio_note">.\nÁudios (%1$d): Downloads/VietTat — envie com o botão de arquivos.</string>
+    <string name="svc_auto">Abrindo o seletor de fotos do celular: toque em \"Enviar foto\" → marque as %1$d fotos mais recentes (álbum VietTat) → Concluído. Depois toque em Enviar no app de chat.</string>
+    <string name="svc_btn_fail">Não foi possível tocar no botão de fotos do app de chat</string>
+    <string name="svc_share_n"> → abrindo a folha de compartilhamento com %1$d arquivos</string>
+    <string name="svc_saved_album"> (fotos salvas no álbum VietTat).</string>
+    <string name="svc_pasted_n">%1$d fotos coladas</string>
+    <string name="svc_no_paste">O app de chat não aceita fotos coladas → abrindo a folha de compartilhamento</string>
+    <string name="svc_paste_partial">%1$d fotos coladas; o app de chat recusou as %2$d restantes → toque em Compartilhar para enviá-las</string>
+    <string name="svc_share_via">Enviar via</string>
+    <string name="svc_caption_copied">Texto copiado. Se o app de destino não o incluir, cole-o na mensagem</string>
+    <string name="svc_text_copied_paste">Texto copiado — mantenha pressionado o campo do chat › Colar se não aparecer</string>
+    <string name="svc_text_copied">Texto copiado — mantenha pressionado o campo do chat › Colar</string>
 </resources>

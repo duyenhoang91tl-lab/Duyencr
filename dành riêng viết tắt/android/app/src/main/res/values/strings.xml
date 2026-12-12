@@ -89,4 +89,22 @@
     <string name="save">Save</string>
     <string name="save_to_folder">Save to folder</string>
     <string name="folder_default">Shared</string>
+    <string name="svc_copied">Content copied — long-press the chat field › Paste</string>
+    <string name="svc_no_file">File not found</string>
+    <string name="svc_missing">%1$d files are not on this phone yet → open VietTat, tap ☁ Update from server and try again</string>
+    <string name="svc_gallery_fail">Could not save the photo to the Gallery</string>
+    <string name="svc_pick_n">Select the first %1$d photos in the list (VietTat album), then tap Send</string>
+    <string name="svc_tap_photo">Tap the chat app\'s PHOTO button, then select the first %1$d photos in the list (VietTat album)</string>
+    <string name="svc_audio_note">.\nVoice clips (%1$d): Downloads/VietTat — send them with the file button.</string>
+    <string name="svc_auto">Opening the phone\'s photo picker: tap \"Upload photo\" → tick the newest %1$d photos (VietTat album) → Done. Then tap Send in the chat app.</string>
+    <string name="svc_btn_fail">Could not tap the chat app\'s photo button</string>
+    <string name="svc_share_n"> → opening the share sheet with %1$d files</string>
+    <string name="svc_saved_album"> (photos saved in the VietTat album).</string>
+    <string name="svc_pasted_n">Pasted %1$d photos</string>
+    <string name="svc_no_paste">The chat app does not accept pasted photos → opening the share sheet</string>
+    <string name="svc_paste_partial">Pasted %1$d photos; the chat app rejected the remaining %2$d → tap Share to send them</string>
+    <string name="svc_share_via">Send via</string>
+    <string name="svc_caption_copied">Text copied. If the receiving app does not include it, paste it into the message</string>
+    <string name="svc_text_copied_paste">Text copied — long-press the chat field › Paste if you don\'t see it</string>
+    <string name="svc_text_copied">Text copied — long-press the chat field › Paste</string>
 </resources>

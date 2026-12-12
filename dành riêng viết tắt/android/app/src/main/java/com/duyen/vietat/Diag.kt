@@ -39,7 +39,7 @@ object Diag {
         for (k in 1..2) {   // kiểu "viết tắt + tên", ví dụ: ch Thanh Huyền (chỉ với nội dung có {tên})
             if (toks.size <= k) break
             val a = toks[toks.size - 1 - k]
-            val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> o.contains("{tên") } }
+            val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> hasNameToken(o) } }
             if (h.isNotEmpty()) { hits = h; span = text.substring(a.range.first); typed = toks.takeLast(k).joinToString(" ") { it.value }; break }
         }
         if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span) }

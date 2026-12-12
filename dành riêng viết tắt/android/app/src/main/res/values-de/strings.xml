@@ -88,4 +88,22 @@
     <string name="save">Speichern</string>
     <string name="save_to_folder">In Ordner speichern</string>
     <string name="folder_default">Allgemein</string>
+    <string name="svc_copied">Inhalt kopiert – halten Sie das Chat-Feld gedrückt › Einfügen</string>
+    <string name="svc_no_file">Datei nicht gefunden</string>
+    <string name="svc_missing">%1$d Dateien fehlen auf diesem Telefon → öffnen Sie VietTat, tippen Sie auf ☁ Vom Server aktualisieren und versuchen Sie es erneut</string>
+    <string name="svc_gallery_fail">Das Foto konnte nicht in der Galerie gespeichert werden</string>
+    <string name="svc_pick_n">Wählen Sie die ersten %1$d Fotos der Liste (Album VietTat) und tippen Sie auf Senden</string>
+    <string name="svc_tap_photo">Tippen Sie in der Chat-App auf die FOTO-Schaltfläche und wählen Sie die ersten %1$d Fotos der Liste (Album VietTat)</string>
+    <string name="svc_audio_note">.\nSprachnachrichten (%1$d): Downloads/VietTat – senden Sie sie über die Datei-Schaltfläche.</string>
+    <string name="svc_auto">Die Fotoauswahl des Telefons wird geöffnet: Tippen Sie auf „Foto hochladen“ → wählen Sie die neuesten %1$d Fotos (Album VietTat) → Fertig. Tippen Sie dann in der Chat-App auf Senden.</string>
+    <string name="svc_btn_fail">Die Foto-Schaltfläche der Chat-App konnte nicht angetippt werden</string>
+    <string name="svc_share_n"> → Teilen-Menü mit %1$d Dateien wird geöffnet</string>
+    <string name="svc_saved_album"> (Fotos im Album VietTat gespeichert).</string>
+    <string name="svc_pasted_n">%1$d Fotos eingefügt</string>
+    <string name="svc_no_paste">Die Chat-App akzeptiert keine eingefügten Fotos → Teilen-Menü wird geöffnet</string>
+    <string name="svc_paste_partial">%1$d Fotos eingefügt; die Chat-App hat die übrigen %2$d abgelehnt → tippen Sie auf Teilen, um sie zu senden</string>
+    <string name="svc_share_via">Senden über</string>
+    <string name="svc_caption_copied">Text kopiert. Falls die Ziel-App ihn nicht übernimmt, fügen Sie ihn in die Nachricht ein</string>
+    <string name="svc_text_copied_paste">Text kopiert – halten Sie das Chat-Feld gedrückt › Einfügen, falls er nicht erscheint</string>
+    <string name="svc_text_copied">Text kopiert – halten Sie das Chat-Feld gedrückt › Einfügen</string>
 </resources>

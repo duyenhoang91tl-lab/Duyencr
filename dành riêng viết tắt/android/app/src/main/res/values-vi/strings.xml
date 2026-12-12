@@ -88,4 +88,22 @@
     <string name="save">Lưu</string>
     <string name="save_to_folder">Lưu vào thư mục</string>
     <string name="folder_default">Chung</string>
+    <string name="svc_copied">Đã sao chép nội dung — nhấn giữ ô chat > Dán</string>
+    <string name="svc_no_file">Không tìm thấy file</string>
+    <string name="svc_missing">Thiếu %1$d file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại</string>
+    <string name="svc_gallery_fail">Không lưu được hình vào Thư viện</string>
+    <string name="svc_pick_n">Chọn %1$d hình đầu danh sách (album VietTat) rồi bấm Gửi</string>
+    <string name="svc_tap_photo">Bấm nút ẢNH của app chat, chọn %1$d hình đầu danh sách (album VietTat)</string>
+    <string name="svc_audio_note">.\nGhi âm (%1$d): Tải xuống/VietTat — gửi bằng nút Tệp.</string>
+    <string name="svc_auto">Tự mở bộ chọn ảnh của máy: bấm \"Tải ảnh lên\" → tick %1$d hình mới nhất (album VietTat) → Xong. Rồi bấm Gửi trong Pancake.</string>
+    <string name="svc_btn_fail">Không bấm được nút ảnh của app chat</string>
+    <string name="svc_share_n"> → mở bảng chia sẻ với %1$d file</string>
+    <string name="svc_saved_album"> (ảnh đã lưu trong album VietTat).</string>
+    <string name="svc_pasted_n">Đã dán %1$d hình</string>
+    <string name="svc_no_paste">App chat không cho dán hình → mở bảng chia sẻ</string>
+    <string name="svc_paste_partial">Đã dán %1$d hình, còn %2$d hình app chat không nhận → bấm Chia sẻ để gửi nốt</string>
+    <string name="svc_share_via">Gửi qua</string>
+    <string name="svc_caption_copied">Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn</string>
+    <string name="svc_text_copied_paste">Chữ đã sao chép — nhấn giữ ô chat > Dán nếu chưa thấy</string>
+    <string name="svc_text_copied">Chữ đã sao chép — nhấn giữ ô chat > Dán</string>
 </resources>

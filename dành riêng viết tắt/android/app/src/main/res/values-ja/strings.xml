@@ -88,4 +88,22 @@
     <string name="save">保存</string>
     <string name="save_to_folder">フォルダに保存</string>
     <string name="folder_default">共通</string>
+    <string name="svc_copied">内容をコピーしました — チャット欄を長押し › 貼り付け</string>
+    <string name="svc_no_file">ファイルが見つかりません</string>
+    <string name="svc_missing">%1$d 個のファイルがこの端末にありません → VietTat を開いて ☁ サーバーから更新 をタップし、もう一度お試しください</string>
+    <string name="svc_gallery_fail">写真をギャラリーに保存できませんでした</string>
+    <string name="svc_pick_n">リストの先頭の %1$d 枚の写真（VietTat アルバム）を選んで送信をタップしてください</string>
+    <string name="svc_tap_photo">チャットアプリの写真ボタンをタップし、リストの先頭の %1$d 枚（VietTat アルバム）を選んでください</string>
+    <string name="svc_audio_note">.\n音声（%1$d 件）：ダウンロード/VietTat — ファイルボタンで送信してください。</string>
+    <string name="svc_auto">端末の写真選択を開きます：「写真をアップロード」をタップ → 最新の %1$d 枚（VietTat アルバム）にチェック → 完了。その後チャットアプリで送信をタップしてください。</string>
+    <string name="svc_btn_fail">チャットアプリの写真ボタンをタップできませんでした</string>
+    <string name="svc_share_n"> → %1$d 個のファイルで共有シートを開きます</string>
+    <string name="svc_saved_album"> （写真は VietTat アルバムに保存済み）</string>
+    <string name="svc_pasted_n">%1$d 枚の写真を貼り付けました</string>
+    <string name="svc_no_paste">チャットアプリは写真の貼り付けに対応していません → 共有シートを開きます</string>
+    <string name="svc_paste_partial">%1$d 枚を貼り付けました。残りの %2$d 枚はチャットアプリが受け付けませんでした → 共有をタップして送信してください</string>
+    <string name="svc_share_via">送信先</string>
+    <string name="svc_caption_copied">テキストをコピーしました。受信側のアプリが含めない場合は、メッセージに貼り付けてください</string>
+    <string name="svc_text_copied_paste">テキストをコピーしました — 表示されない場合はチャット欄を長押し › 貼り付け</string>
+    <string name="svc_text_copied">テキストをコピーしました — チャット欄を長押し › 貼り付け</string>
 </resources>
