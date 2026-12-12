@@ -199,7 +199,7 @@
   #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; }
-  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly #cbw-close, body.giaonly #mh-close { display:none !important; }
+  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close { display:none !important; }
   /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
   #mh-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
   #mh-wrap[hidden] { display:none; }
@@ -285,6 +285,7 @@
     <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <label class="gchk"><input type="checkbox" id="gi-pos"> Giá POS (chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất)</label>
     <div id="gi-res"></div>
+    <button type="button" class="btn" id="gi-cbpick" style="width:100%;margin-top:8px">🎁 Combo — chọn mẫu giá combo / tạo combo mới</button>
     <div class="gsec">📦 Kiểm tra kho</div>
     <div id="tk-row"><input id="tk-q" type="search" placeholder="Tên sản phẩm hoặc mã hàng…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" class="btn" id="tk-go">Kiểm tra</button></div>
     <pre id="tk-out" hidden></pre>
@@ -1052,6 +1053,10 @@ function giaSearch(q) {
     .sort(function (a, b) { return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 20);
   return out.concat(pos);
 }
+function giaComboMatches(q) {
+  var toks = giaWords(q).trim().split(' ').filter(Boolean); if (!toks.length || !CB.loaded) return [];
+  return CB.rows.filter(function (r) { var w = giaWords([r.name, r.code, r.keywords, r.itemsText].join(' ')); return r.active !== false && toks.every(function (t) { return w.indexOf(t) >= 0; }); }).slice(0, 6);
+}
 function giaDrawRes() {
   var box = $('gi-res'), q = $('gi-q').value;
   if (GI.loading) { box.innerHTML = '<div class="hint">Đang tải bảng giá…</div>'; return; }
@@ -1059,7 +1064,10 @@ function giaDrawRes() {
   if (!String(q).trim()) { box.innerHTML = ''; GI.list = []; return; }
   var out = giaSearch(q); GI.list = out;
   var note = (GI.usePos && GI.posState === 'loading') ? '<div class="hint">Đang tải Giá POS…</div>' : '';
-  box.innerHTML = note + (!out.length ? '<div class="hint">Không có sản phẩm khớp.</div>' : out.map(function (x, i) {
+  var cbm = giaComboMatches(q), cbh = cbm.map(function (r) {   // 🎁 combo khớp tên/mã/từ khoá/SP trong combo — chạm để thêm cả combo vào đơn mẫu
+    return '<div class="r" data-cbuse="' + esc(r.code) + '"><span class="p">' + (Number(r.priceVnd) ? giaK(Number(r.priceVnd)) : 'chưa có giá') + '</span><div class="t">🎁 ' + esc(r.name || r.code) + '</div><div class="s">Combo · ' + esc((r.items || []).map(function (it) { return (it.qty > 1 ? it.qty + 'x ' : '') + it.name; }).join(', ')) + '</div></div>';
+  }).join('');
+  box.innerHTML = note + cbh + (!out.length ? (cbm.length ? '' : '<div class="hint">Không có sản phẩm khớp.</div>') : out.map(function (x, i) {
     var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function (v) { return v && String(v).trim(); }).join(' · ');
     var pr = x.pos ? x.vnd : giaKToVnd(x.p);
     var st = GI_STONES.filter(function (s) { return !x.pos && Number(x[s[0]]) > 0; }).map(function (s) { return '<span class="st" data-i="' + i + '" data-st="' + s[0] + '">' + s[1] + ' <b style="color:#c03960">' + giaK(giaKToVnd(x[s[0]])) + '</b></span>'; }).join('');
@@ -1094,7 +1102,7 @@ function giaPreview() {
 }
 function giaOpen() {
   $('gia-wrap').hidden = false; document.body.classList.add('lock');
-  giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes();
+  giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes(); cbLoad();   // cbLoad: combo khớp ô tìm hiện ngay trong kết quả
 }
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
@@ -1162,8 +1170,10 @@ $('tk-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.
 $('tk-q').addEventListener('input', function () { if (!this.value.trim()) { tkSeq++; $('tk-out').hidden = true; } });
 $('gi-q').addEventListener('input', giaDrawRes);
 $('gi-pos').addEventListener('change', function () { GI.usePos = this.checked; if (GI.usePos) giaPosLoad(); giaDrawRes(); });
+$('gi-cbpick').addEventListener('click', function () { CB.pick = true; document.body.classList.add('cb-pick'); cbOpen(); });
 $('gi-res').addEventListener('click', function (e) {
   if (e.target.id === 'gi-retry') { GI.err = ''; giaLoad(); return; }
+  var cbr = e.target.closest('[data-cbuse]'); if (cbr) { giaAddCombo(cbr.getAttribute('data-cbuse')); $('gi-q').value = ''; giaDrawRes(); return; }
   var st = e.target.closest('[data-st]'); if (st) { e.stopPropagation(); giaAdd(Number(st.getAttribute('data-i')), st.getAttribute('data-st')); return; }
   var r = e.target.closest('.r'); if (r) giaAdd(Number(r.getAttribute('data-i')));
 });
@@ -1204,8 +1214,22 @@ $('gi-copy').addEventListener('click', function () {
 // Cách lên combo GIỐNG tab 🎁 Combo của CRM: chọn sản phẩm từ bảng giá (priceCatalogFlat) → giá niêm yết → giá combo; ảnh tải từ máy (uploadTemplateImage) hoặc dán link;
 // THÊM ô "Mẫu tin" (nội dung tin nhắn riêng của combo, cột 14 sheet COMBO). Giá: người dùng nhập ĐỒNG đầy đủ; gửi GAS theo quy ước nghìn/đồng (cbPriceToSend).
 // ⚠ comboSave GHI ĐÈ cả hàng → khi SỬA phải gửi lại ship/freeship/ctkmCodes/ngày đã có (form này không có ô cho chúng) để không làm mất.
-var CB = { rows: [], loaded: false, loading: false, err: '', q: '', edit: null, saving: false, imgBusy: false, login: false, imgMsg: '', find: '' };
+var CB = { pick: false, rows: [], loaded: false, loading: false, err: '', q: '', edit: null, saving: false, imgBusy: false, login: false, imgMsg: '', find: '' };
 var CB_MAX_IMG = 6, CB_IMG_WAIT = 6000;
+// ── 🎁 Combo ngay trong màn Tra giá (Duyên 13/12/2026): chọn combo có sẵn (hoặc tạo mới) → thêm thành 1 dòng vào Đơn mẫu gửi khách ──
+// Giá combo (priceVnd, ĐỒNG) vào thẳng it.price; tên dòng = "Combo … gồm: 2x A, B, tặng C" (label sửa được như mọi dòng khác).
+function giaComboLabel(r) {
+  var nm = String(r.name || r.code || '').trim(), head = /^combo\b/i.test(nm) ? nm : 'Combo ' + nm;
+  var parts = (r.items || []).filter(function (it) { return it && it.name; }).map(function (it) { return (it.gift ? 'tặng ' : '') + (!it.gift && Number(it.qty) > 1 ? it.qty + 'x ' : '') + it.name; });
+  return head + (parts.length ? ' gồm: ' + parts.join(', ') : '');
+}
+function giaAddCombo(code) {
+  var r = CB.rows.filter(function (x) { return x.code === code; })[0]; if (!r) { toast('Không thấy combo này — mở lại danh sách'); return false; }
+  var lb = giaComboLabel(r), hit = GI.items.filter(function (e) { return e.comboCode === code; })[0];
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1;
+  else GI.items.push({ name: String(r.name || r.code), note: '', label: lb, comboCode: code, qty: 1, price: Math.round(Number(r.priceVnd) || 0), discType: 'amt', discValue: '' });
+  giaDrawItems(); giaPreview(); toast('Đã thêm combo vào đơn mẫu'); return true;
+}
 function cbFmt(n) { return (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
 function cbPriceToSend(v) {
   var d = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10) || 0;
@@ -1229,16 +1253,16 @@ async function cbLoad(force) {
     var j = await getJson(GAS + '?action=comboList', 30000);
     if (j && j.ok && Array.isArray(j.rows)) { CB.rows = j.rows; CB.loaded = true; } else CB.err = (j && j.error) || 'Chưa tải được danh sách combo.';
   } catch (e) { CB.err = 'Không tải được combo: ' + ((e && e.message) || e); }
-  CB.loading = false; cbDrawList();
+  CB.loading = false; cbDrawList(); if (!$('gia-wrap').hidden) giaDrawRes();
 }
 function cbOpen() {
   $('cbw-wrap').hidden = false; document.body.classList.add('lock');
   CB.edit = null; cbDrawList(); cbLoad(true); giaLoad();
 }
-function cbClose() { $('cbw-wrap').hidden = true; document.body.classList.remove('lock'); CB.edit = null; }
+function cbClose() { $('cbw-wrap').hidden = true; CB.edit = null; CB.pick = false; document.body.classList.remove('cb-pick'); if ($('gia-wrap').hidden) document.body.classList.remove('lock'); }
 // ── danh sách ──
 function cbDrawList() {
-  $('cbw-title').textContent = '🎁 Combo'; $('cbw-foot').hidden = true;
+  $('cbw-title').textContent = CB.pick ? '🎁 Chọn combo' : '🎁 Combo'; $('cbw-foot').hidden = true;
   var q = fold(CB.q), rows = CB.rows.filter(function (r) { return !q || fold([r.name, r.code, r.keywords, r.itemsText].join(' ')).indexOf(q) >= 0; });
   var h = '<input id="cbw-q" type="search" placeholder="Tìm combo…" value="' + esc(CB.q) + '" autocomplete="off"><button type="button" class="btn pri" id="cbw-new" style="width:100%;margin:10px 0">➕ Tạo combo mới</button>';
   if (CB.loading) h += '<div class="hint">Đang tải combo…</div>';
@@ -1246,7 +1270,7 @@ function cbDrawList() {
   else if (!rows.length) h += '<div class="hint">' + (CB.rows.length ? 'Không có combo khớp.' : 'Chưa có combo nào — bấm ➕ Tạo combo mới.') + '</div>';
   h += rows.map(function (r) {
     var img = (r.images && r.images[0]) ? '<img src="' + esc(r.images[0]) + '" alt="">' : '';
-    return '<div class="cbc" data-code="' + esc(r.code) + '">' + img + '<div class="ct"><b>' + esc(r.name) + '</b> — ' + cbFmt(r.priceVnd) + '<div class="cs">' + esc(r.statusLabel || '') + (r.template ? ' · có mẫu tin' : '') + '</div><div class="cs">' + esc((r.items || []).map(function (it) { return (it.qty > 1 ? it.qty + 'x ' : '') + it.name; }).join(', ')) + '</div></div><button type="button" class="btn" data-edit="' + esc(r.code) + '" style="align-self:center">✏ Sửa</button></div>';
+    return '<div class="cbc" data-code="' + esc(r.code) + '">' + img + '<div class="ct"><b>' + esc(r.name) + '</b> — ' + cbFmt(r.priceVnd) + '<div class="cs">' + esc(r.statusLabel || '') + (r.template ? ' · có mẫu tin' : '') + '</div><div class="cs">' + esc((r.items || []).map(function (it) { return (it.qty > 1 ? it.qty + 'x ' : '') + it.name; }).join(', ')) + '</div></div>' + (CB.pick ? '<button type="button" class="btn pri" data-use="' + esc(r.code) + '" style="align-self:center">➕ Thêm</button>' : '') + '<button type="button" class="btn" data-edit="' + esc(r.code) + '" style="align-self:center">✏ Sửa</button></div>';
   }).join('');
   var body = $('cbw-body'), keep = document.activeElement && document.activeElement.id === 'cbw-q';
   body.innerHTML = h;
@@ -1399,6 +1423,7 @@ $('cbw-body').addEventListener('click', function (e) {
   if (t.id === 'cbw-usetotal') { var tt = cbTotal(); CB.edit.price = tt; $('cbf-price').value = tt; return; }
   if (t.id === 'cbf-addlink') { cbAddLink(); return; }
   if (t.id === 'cbw-dologin') { cbLogin(); return; }
+  var us = t.closest('[data-use]'); if (us) { if (giaAddCombo(us.getAttribute('data-use'))) cbClose(); return; }
   var ed = t.closest('[data-edit]'); if (ed) { cbEditCombo(ed.getAttribute('data-edit')); return; }
   var ad = t.closest('[data-add]'); if (ad) { cbAddItem(Number(ad.getAttribute('data-add'))); return; }
   var dl = t.closest('[data-del]'); if (dl) { CB.edit.items.splice(Number(dl.getAttribute('data-del')), 1); cbDrawItems(); return; }
