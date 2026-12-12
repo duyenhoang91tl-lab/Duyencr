@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn</string>
     <string name="svc_text_copied_paste">Chữ đã sao chép — nhấn giữ ô chat > Dán nếu chưa thấy</string>
     <string name="svc_text_copied">Chữ đã sao chép — nhấn giữ ô chat > Dán</string>
+    <string name="sy_bad_code">Mã đồng bộ không hợp lệ (cần ≥ 16 ký tự)</string>
+    <string name="sy_srv_err">Lỗi server (%1$d)</string>
+    <string name="sy_done">Đã đồng bộ (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Lỗi đồng bộ: %1$s</string>
+    <string name="sy_offline">Chưa kết nối máy chủ — app đang dùng dữ liệu trên máy (Cài đặt › Kết nối máy chủ nếu muốn đồng bộ)</string>
+    <string name="sy_crm_err">Lỗi CRM (%1$d) — máy chủ CRM (Apps Script) đang lỗi hoặc quá tải, thử lại sau ít phút</string>
+    <string name="sy_crm_html">Máy chủ CRM trả trang lỗi thay vì dữ liệu (mã %1$d) — Apps Script đang lỗi hoặc chưa triển khai xong. Thử lại sau vài phút.</string>
+    <string name="sy_crm_reported">CRM báo lỗi: %1$s</string>
+    <string name="sy_updated">Đã cập nhật từ CRM (%1$d mục: chung %2$d, riêng %3$d</string>
+    <string name="sy_imgs">, %1$d hình</string>
+    <string name="sy_img_fail">, %1$d hình lỗi</string>
+    <string name="sy_auds">, %1$d ghi âm</string>
+    <string name="sy_aud_fail">, %1$d ghi âm lỗi</string>
+    <string name="sy_empty"> ⚠ CRM chưa có mục viết tắt nào cho bạn (tạo ở CRM → Zalo AI → ⌨️ Viết tắt)</string>
+    <string name="sy_orphan"> ℹ %1$d mục bạn đã cá nhân hoá không còn trên CRM → đã GIỮ thành mục riêng (thư mục Chung)</string>
+    <string name="sy_no_mine"> ⚠ Chưa thấy mục RIÊNG của \"%1$s\": nếu bạn đã lưu mục riêng trên CRM thì Tên CS (☁ CRM) chưa giống tên tài khoản CRM</string>
+    <string name="sy_upd_fail">Lỗi cập nhật CRM: %1$s</string>
 </resources>

@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Text kopiert. Falls die Ziel-App ihn nicht übernimmt, fügen Sie ihn in die Nachricht ein</string>
     <string name="svc_text_copied_paste">Text kopiert – halten Sie das Chat-Feld gedrückt › Einfügen, falls er nicht erscheint</string>
     <string name="svc_text_copied">Text kopiert – halten Sie das Chat-Feld gedrückt › Einfügen</string>
+    <string name="sy_bad_code">Ungültiger Synchronisierungscode (mindestens 16 Zeichen)</string>
+    <string name="sy_srv_err">Serverfehler (%1$d)</string>
+    <string name="sy_done">Synchronisiert (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Synchronisierungsfehler: %1$s</string>
+    <string name="sy_offline">Nicht mit einem Server verbunden – die App nutzt die Daten auf diesem Telefon (Einstellungen › Serververbindung, um zu synchronisieren)</string>
+    <string name="sy_crm_err">Serverfehler (%1$d) – der Server ist gestört oder überlastet, versuchen Sie es in einigen Minuten erneut</string>
+    <string name="sy_crm_html">Der Server lieferte eine Fehlerseite statt Daten (Code %1$d) – er ist gestört oder nicht vollständig bereitgestellt. Versuchen Sie es in einigen Minuten erneut.</string>
+    <string name="sy_crm_reported">Der Server meldete einen Fehler: %1$s</string>
+    <string name="sy_updated">Vom Server aktualisiert (%1$d Einträge: gemeinsam %2$d, persönlich %3$d</string>
+    <string name="sy_imgs">, %1$d Fotos</string>
+    <string name="sy_img_fail">, %1$d Fotos fehlgeschlagen</string>
+    <string name="sy_auds">, %1$d Sprachnachrichten</string>
+    <string name="sy_aud_fail">, %1$d Sprachnachrichten fehlgeschlagen</string>
+    <string name="sy_empty"> ⚠ Auf dem Server sind noch keine Kürzel für Sie vorhanden</string>
+    <string name="sy_orphan"> ℹ %1$d angepasste Einträge gibt es auf dem Server nicht mehr → als eigene Einträge BEHALTEN (Ordner Allgemein)</string>
+    <string name="sy_no_mine"> ⚠ Keine PERSÖNLICHEN Einträge für „%1$s“ gefunden: Falls Sie welche auf dem Server gespeichert haben, stimmt Ihr Name hier nicht mit Ihrem Serverkonto überein</string>
+    <string name="sy_upd_fail">Fehler beim Aktualisieren vom Server: %1$s</string>
 </resources>

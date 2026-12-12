@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ I14: Sync.kt — 17 thông báo đồng bộ/cập nhật máy chủ dùng strings (t_sync.py, 131 key × 8 ngôn ngữ); thông báo ghép từng đoạn (số mục, ảnh, ghi âm, cảnh báo) nên mỗi đoạn là 1 key để dịch đúng ngữ pháp
+- ⏭ I15: CrmWeb.kt (47 chuỗi hộp thoại/toast), rồi GoDich.kt (17) + GoDichLogic.kt (7); cuối PLAY-LISTING.md + README-vi.md, hỏi Duyên tên NPH/email/quốc gia/luật rồi fill-legal.py; Actions build xanh mới chắc compile
+
 ## 2026-12-12 (phiên Claude — PANCAKE AI: Ô "HỎI AI" TRA ĐƯỢC TỒN KHO + TÍNH MỆNH NHƯ CRM) — push main
 - DUYÊN: "chỉnh cho Pancake AI cũng tra được kho, tính mệnh như bình thường".
 - NGUYÊN NHÂN GỐC (ô "Hỏi AI" đầu panel, `askPriceAi_` trong `extension-pancake/pancake-content.js`): (1) KHÔNG có nhánh tồn kho — "nhẫn bạc còn hàng không" đi thẳng sang hỏi GIÁ (ASK_PRICE). Tồn kho chỉ có ở Mèo AI (chế độ 📦) và CRM. (2) Mệnh dùng hàm cũ `menhAskYear_` chỉ nhận NĂM thuần: gõ "15/03/1990 mệnh gì" bị từ chối (còn dư "15 03") rồi rơi sang hỏi AI giá; năm-only cũng không có âm lịch/nạp âm/trước-sau Tết như CRM.

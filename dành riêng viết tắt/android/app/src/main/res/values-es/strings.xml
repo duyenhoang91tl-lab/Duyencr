@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Texto copiado. Si la app receptora no lo incluye, pégalo en el mensaje</string>
     <string name="svc_text_copied_paste">Texto copiado: mantén pulsado el campo del chat › Pegar si no lo ves</string>
     <string name="svc_text_copied">Texto copiado: mantén pulsado el campo del chat › Pegar</string>
+    <string name="sy_bad_code">Código de sincronización no válido (mínimo 16 caracteres)</string>
+    <string name="sy_srv_err">Error del servidor (%1$d)</string>
+    <string name="sy_done">Sincronizado (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Error de sincronización: %1$s</string>
+    <string name="sy_offline">Sin conexión a un servidor: la app usa los datos de este teléfono (Ajustes › Conexión a servidor si quieres sincronizar)</string>
+    <string name="sy_crm_err">Error del servidor (%1$d): está fallando o sobrecargado, inténtalo de nuevo en unos minutos</string>
+    <string name="sy_crm_html">El servidor devolvió una página de error en lugar de datos (código %1$d): está fallando o no está bien desplegado. Inténtalo de nuevo en unos minutos.</string>
+    <string name="sy_crm_reported">El servidor informó de un error: %1$s</string>
+    <string name="sy_updated">Actualizado desde el servidor (%1$d elementos: comunes %2$d, personales %3$d</string>
+    <string name="sy_imgs">, %1$d fotos</string>
+    <string name="sy_img_fail">, %1$d fotos con error</string>
+    <string name="sy_auds">, %1$d notas de voz</string>
+    <string name="sy_aud_fail">, %1$d notas de voz con error</string>
+    <string name="sy_empty"> ⚠ El servidor aún no tiene atajos para ti</string>
+    <string name="sy_orphan"> ℹ %1$d elementos personalizados ya no existen en el servidor → se CONSERVARON como propios (carpeta General)</string>
+    <string name="sy_no_mine"> ⚠ No se encontraron elementos PERSONALES de \"%1$s\": si los guardaste en el servidor, tu nombre aquí no coincide con el de tu cuenta</string>
+    <string name="sy_upd_fail">Error al actualizar desde el servidor: %1$s</string>
 </resources>

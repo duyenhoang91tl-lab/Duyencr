@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Texte copié. Si l\'application de destination ne l\'inclut pas, collez-le dans le message</string>
     <string name="svc_text_copied_paste">Texte copié — appuyez longuement sur le champ de discussion › Coller s\'il n\'apparaît pas</string>
     <string name="svc_text_copied">Texte copié — appuyez longuement sur le champ de discussion › Coller</string>
+    <string name="sy_bad_code">Code de synchronisation invalide (16 caractères minimum)</string>
+    <string name="sy_srv_err">Erreur du serveur (%1$d)</string>
+    <string name="sy_done">Synchronisé (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Erreur de synchronisation : %1$s</string>
+    <string name="sy_offline">Aucun serveur connecté — l\'application utilise les données du téléphone (Paramètres › Connexion à un serveur pour synchroniser)</string>
+    <string name="sy_crm_err">Erreur du serveur (%1$d) — le serveur est en panne ou surchargé, réessayez dans quelques minutes</string>
+    <string name="sy_crm_html">Le serveur a renvoyé une page d\'erreur au lieu de données (code %1$d) — il est en panne ou mal déployé. Réessayez dans quelques minutes.</string>
+    <string name="sy_crm_reported">Le serveur a signalé une erreur : %1$s</string>
+    <string name="sy_updated">Mis à jour depuis le serveur (%1$d éléments : communs %2$d, personnels %3$d</string>
+    <string name="sy_imgs">, %1$d photos</string>
+    <string name="sy_img_fail">, %1$d photos en échec</string>
+    <string name="sy_auds">, %1$d messages vocaux</string>
+    <string name="sy_aud_fail">, %1$d messages vocaux en échec</string>
+    <string name="sy_empty"> ⚠ Le serveur n\'a encore aucun raccourci pour vous</string>
+    <string name="sy_orphan"> ℹ %1$d éléments personnalisés n\'existent plus sur le serveur → CONSERVÉS comme les vôtres (dossier Général)</string>
+    <string name="sy_no_mine"> ⚠ Aucun élément PERSONNEL pour « %1$s » : si vous en avez enregistré sur le serveur, votre nom ici ne correspond pas à celui de votre compte</string>
+    <string name="sy_upd_fail">Erreur de mise à jour depuis le serveur : %1$s</string>
 </resources>

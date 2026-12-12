@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Teks disalin. Jika aplikasi penerima tidak menyertakannya, tempel ke pesan</string>
     <string name="svc_text_copied_paste">Teks disalin — tekan lama kolom chat › Tempel jika belum terlihat</string>
     <string name="svc_text_copied">Teks disalin — tekan lama kolom chat › Tempel</string>
+    <string name="sy_bad_code">Kode sinkronisasi tidak valid (minimal 16 karakter)</string>
+    <string name="sy_srv_err">Kesalahan server (%1$d)</string>
+    <string name="sy_done">Tersinkron (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Kesalahan sinkronisasi: %1$s</string>
+    <string name="sy_offline">Belum terhubung ke server — aplikasi memakai data di ponsel ini (Pengaturan › Koneksi server jika ingin sinkronisasi)</string>
+    <string name="sy_crm_err">Kesalahan server (%1$d) — server bermasalah atau kelebihan beban, coba lagi beberapa menit lagi</string>
+    <string name="sy_crm_html">Server mengembalikan halaman galat, bukan data (kode %1$d) — server bermasalah atau belum selesai di-deploy. Coba lagi beberapa menit lagi.</string>
+    <string name="sy_crm_reported">Server melaporkan galat: %1$s</string>
+    <string name="sy_updated">Diperbarui dari server (%1$d item: bersama %2$d, pribadi %3$d</string>
+    <string name="sy_imgs">， %1$d foto</string>
+    <string name="sy_img_fail">， %1$d foto gagal</string>
+    <string name="sy_auds">， %1$d rekaman suara</string>
+    <string name="sy_aud_fail">， %1$d rekaman suara gagal</string>
+    <string name="sy_empty"> ⚠ Server belum memiliki singkatan untuk Anda</string>
+    <string name="sy_orphan"> ℹ %1$d item yang Anda sesuaikan sudah tidak ada di server → DISIMPAN sebagai item pribadi (folder Umum)</string>
+    <string name="sy_no_mine"> ⚠ Item PRIBADI untuk \"%1$s\" tidak ditemukan: jika Anda menyimpannya di server, nama Anda di sini tidak sama dengan nama akun server</string>
+    <string name="sy_upd_fail">Kesalahan pembaruan server: %1$s</string>
 </resources>

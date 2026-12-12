@@ -115,4 +115,21 @@
     <string name="svc_caption_copied">Text copied. If the receiving app does not include it, paste it into the message</string>
     <string name="svc_text_copied_paste">Text copied — long-press the chat field › Paste if you don\'t see it</string>
     <string name="svc_text_copied">Text copied — long-press the chat field › Paste</string>
+    <string name="sy_bad_code">Invalid sync code (at least 16 characters)</string>
+    <string name="sy_srv_err">Server error (%1$d)</string>
+    <string name="sy_done">Synced (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Sync error: %1$s</string>
+    <string name="sy_offline">Not connected to a server — the app uses the data on this phone (Settings › Server connection if you want to sync)</string>
+    <string name="sy_crm_err">Server error (%1$d) — the server is failing or overloaded, try again in a few minutes</string>
+    <string name="sy_crm_html">The server returned an error page instead of data (code %1$d) — it is failing or not fully deployed. Try again in a few minutes.</string>
+    <string name="sy_crm_reported">Server reported an error: %1$s</string>
+    <string name="sy_updated">Updated from server (%1$d items: shared %2$d, personal %3$d</string>
+    <string name="sy_imgs">, %1$d photos</string>
+    <string name="sy_img_fail">, %1$d photos failed</string>
+    <string name="sy_auds">, %1$d voice clips</string>
+    <string name="sy_aud_fail">, %1$d voice clips failed</string>
+    <string name="sy_empty"> ⚠ The server has no shortcuts for you yet</string>
+    <string name="sy_orphan"> ℹ %1$d personalized items no longer exist on the server → KEPT as your own items (General folder)</string>
+    <string name="sy_no_mine"> ⚠ No PERSONAL items found for \"%1$s\": if you saved personal items on the server, your name here does not match your server account name</string>
+    <string name="sy_upd_fail">Server update error: %1$s</string>
 </resources>

@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">Texto copiado. Se o app de destino não o incluir, cole-o na mensagem</string>
     <string name="svc_text_copied_paste">Texto copiado — mantenha pressionado o campo do chat › Colar se não aparecer</string>
     <string name="svc_text_copied">Texto copiado — mantenha pressionado o campo do chat › Colar</string>
+    <string name="sy_bad_code">Código de sincronização inválido (mínimo 16 caracteres)</string>
+    <string name="sy_srv_err">Erro do servidor (%1$d)</string>
+    <string name="sy_done">Sincronizado (↑%1$d ↓%2$d)</string>
+    <string name="sy_fail">Erro de sincronização: %1$s</string>
+    <string name="sy_offline">Sem conexão com servidor — o app usa os dados deste celular (Configurações › Conexão com servidor se quiser sincronizar)</string>
+    <string name="sy_crm_err">Erro do servidor (%1$d) — o servidor está com falha ou sobrecarregado, tente novamente em alguns minutos</string>
+    <string name="sy_crm_html">O servidor retornou uma página de erro em vez de dados (código %1$d) — está com falha ou não foi totalmente implantado. Tente novamente em alguns minutos.</string>
+    <string name="sy_crm_reported">O servidor informou um erro: %1$s</string>
+    <string name="sy_updated">Atualizado do servidor (%1$d itens: comuns %2$d, pessoais %3$d</string>
+    <string name="sy_imgs">, %1$d fotos</string>
+    <string name="sy_img_fail">, %1$d fotos com falha</string>
+    <string name="sy_auds">, %1$d áudios</string>
+    <string name="sy_aud_fail">, %1$d áudios com falha</string>
+    <string name="sy_empty"> ⚠ O servidor ainda não tem atalhos para você</string>
+    <string name="sy_orphan"> ℹ %1$d itens personalizados não existem mais no servidor → MANTIDOS como seus (pasta Geral)</string>
+    <string name="sy_no_mine"> ⚠ Nenhum item PESSOAL de \"%1$s\": se você salvou itens pessoais no servidor, seu nome aqui não coincide com o da sua conta</string>
+    <string name="sy_upd_fail">Erro ao atualizar do servidor: %1$s</string>
 </resources>

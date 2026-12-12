@@ -114,4 +114,21 @@
     <string name="svc_caption_copied">テキストをコピーしました。受信側のアプリが含めない場合は、メッセージに貼り付けてください</string>
     <string name="svc_text_copied_paste">テキストをコピーしました — 表示されない場合はチャット欄を長押し › 貼り付け</string>
     <string name="svc_text_copied">テキストをコピーしました — チャット欄を長押し › 貼り付け</string>
+    <string name="sy_bad_code">同期コードが無効です（16文字以上）</string>
+    <string name="sy_srv_err">サーバーエラー（%1$d）</string>
+    <string name="sy_done">同期しました（↑%1$d ↓%2$d）</string>
+    <string name="sy_fail">同期エラー：%1$s</string>
+    <string name="sy_offline">サーバー未接続 — この端末のデータを使用しています（同期するには 設定 › サーバー接続）</string>
+    <string name="sy_crm_err">サーバーエラー（%1$d）— サーバーの不具合または過負荷です。数分後にもう一度お試しください</string>
+    <string name="sy_crm_html">サーバーがデータではなくエラーページを返しました（コード %1$d）— 不具合か、デプロイが完了していません。数分後にもう一度お試しください。</string>
+    <string name="sy_crm_reported">サーバーがエラーを返しました：%1$s</string>
+    <string name="sy_updated">サーバーから更新しました（%1$d 件：共通 %2$d、個人 %3$d</string>
+    <string name="sy_imgs">、写真 %1$d</string>
+    <string name="sy_img_fail">、写真 %1$d 件失敗</string>
+    <string name="sy_auds">、音声 %1$d</string>
+    <string name="sy_aud_fail">、音声 %1$d 件失敗</string>
+    <string name="sy_empty"> ⚠ サーバーにはまだあなたの短縮入力がありません</string>
+    <string name="sy_orphan"> ℹ カスタマイズした %1$d 件はサーバーに存在しないため、個人の項目として保持しました（共通フォルダ）</string>
+    <string name="sy_no_mine"> ⚠「%1$s」の個人項目が見つかりません。サーバーに保存済みの場合、ここでの名前がサーバーのアカウント名と一致していません</string>
+    <string name="sy_upd_fail">サーバー更新エラー：%1$s</string>
 </resources>
