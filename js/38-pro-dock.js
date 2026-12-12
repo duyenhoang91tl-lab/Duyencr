@@ -480,7 +480,7 @@ function proDockEnsure_(){
   try { proDockDragInit_(dock); } catch(e){ console.warn('[ui-pro] drag', e); }
   dock.querySelector('#pro-dock-ai').onclick = function(){ if (dock._proMovedAt && Date.now()-dock._proMovedAt < 350) return; proAiToggle_(); };   // vừa kéo xong thì không mở panel
   var p = document.createElement('div'); p.id = 'pro-ai';
-  p.innerHTML = '<div class="pro-ai-h"><b style="display:inline-flex;align-items:center;gap:6px">' + proCatIcon_(24) + ' Trợ lý AI</b><span class="pro-sp"></span><button type="button" data-ai="keys" title="Key AI của tôi (miễn phí)" aria-label="Key AI của tôi" style="font-size:16px">🔑</button><button type="button" data-ai="close" aria-label="Đóng">×</button></div>'
+  p.innerHTML = '<div class="pro-ai-h"><b style="display:inline-flex;align-items:center;gap:6px">' + proCatIcon_(24) + ' Trợ lý AI</b><span class="pro-sp"></span><button type="button" data-ai="menh" title="Tính mệnh theo năm sinh / ngày sinh" aria-label="Tính mệnh" style="font-size:16px">🔮</button><button type="button" data-ai="keys" title="Key AI của tôi (miễn phí)" aria-label="Key AI của tôi" style="font-size:16px">🔑</button><button type="button" data-ai="close" aria-label="Đóng">×</button></div>'
     + '<div class="pro-ai-modes"><button type="button" data-mode="customer">👤 Khách đang mở</button><button type="button" data-mode="sales">📊 Doanh số</button><button type="button" data-mode="price">💰 Giá sản phẩm</button><button type="button" data-mode="stock">📦 Tồn kho</button><button type="button" data-mode="leads">🧊 Khách cần chăm</button><button type="button" data-mode="menh">🔮 Tính mệnh</button><button type="button" data-mode="chiso">🔢 Chỉ số</button></div>'
     + '<div class="pro-ai-range" id="pro-ai-range" style="display:none"></div>'
     + '<div class="pro-ai-note">'+proEsc_(proAiNote_())+'</div>'
@@ -490,6 +490,7 @@ function proDockEnsure_(){
   document.body.appendChild(p);
   p.onclick = function(e){ var t = e.target; if (!t.closest) return;
     if (t.closest('[data-ai="close"]')) { proAiToggle_(false); return; }
+    if (t.closest('[data-ai="menh"]')) { proMenhOpen_(); return; }
     if (t.closest('[data-ai="keys"]')) { proKeysOpen_(); return; }
     var m = t.closest('[data-mode]'); if (m){ proAiMode_(m.getAttribute('data-mode')); return; }
     var cu = t.closest('[data-pro-cust]'); if (cu){ proOpenCustomer_(cu.getAttribute('data-pro-cust')); return; }   // R8d: bấm tên khách trong bảng → mở hồ sơ
@@ -771,11 +772,68 @@ function proCopyOld_(text){
 }
 // Hỏi MỆNH theo năm sinh (không cần mở khách): "sinh năm 1990", "1985 mệnh gì", "tuổi 1992 hợp màu gì", hoặc chỉ gõ "1990". Dùng đúng bảng mệnh/màu của hồ sơ khách (menhFromYear / menhBoxHtml, js/04).
 function proMenhYear_(question){
-  var s = String(question || ''), m = s.match(/(?:^|[^\d])((?:19|20)\d{2})(?!\d)/); if (!m) return '';
+  var s = String(question || '');
+  var dm = (typeof menhParse_ === 'function') ? menhParse_(s) : null;   // có ngày sinh đầy đủ (15/03/1990, 1990-03-15…) → thay bằng năm để xét phần chữ còn lại
+  if (dm && dm.hasDate){ var dt = s.match(/\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}/); if (dt) s = s.replace(dt[0], ' ' + dm.year + ' '); }
+  var m = s.match(/(?:^|[^\d])((?:19|20)\d{2})(?!\d)/); if (!m) return '';
   var rest = s.replace(m[1], '').replace(/[\s.,!?:;\-–]+/g, ' ').trim().toLowerCase();
   var strip = rest.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   if (!strip || /\b(menh|sinh|tuoi|nam sinh|mau|hop|khac|ngu hanh|kim|moc|thuy|hoa|tho)\b/.test(strip)) return m[1];
   return '';
+}
+// Ngày sinh đầy đủ trong câu hỏi mệnh → 'YYYY-MM-DD' (để hộp mệnh tính theo âm lịch); không có → ''
+function proMenhDate_(question){
+  if (typeof menhParse_ !== 'function' || typeof menhIso_ !== 'function') return '';
+  return menhIso_(menhParse_(String(question || '')));
+}
+// Tính mệnh cho nút 🔮: raw = "1990" hoặc "15/03/1990". Trả { ok, error?, warn?, html?, reply? } — thuần, không đụng DOM (test được).
+function proMenhCompute_(raw, xungHo){
+  if (typeof menhParse_ !== 'function' || typeof menhTinh_ !== 'function' || typeof menhBoxHtml !== 'function') return { ok:false, error:'Chưa tải xong bộ tính mệnh — bấm Ctrl+F5 rồi thử lại.' };
+  var txt = String(raw == null ? '' : raw).trim();
+  if (!txt) return { ok:false, error:'Nhập năm sinh (VD 1990) hoặc ngày tháng năm sinh (VD 15/03/1990).' };
+  var p = menhParse_(txt);
+  if (!p) return { ok:false, error:'Chưa thấy năm sinh hợp lệ. Nhập VD 1990 hoặc 15/03/1990.' };
+  if (p.year > new Date().getFullYear()) return { ok:false, error:'Năm sinh ' + p.year + ' chưa hợp lệ (từ 1900 đến năm nay).' };
+  var r = menhTinh_(p.year, p.month, p.day);
+  if (!r.ok) return { ok:false, error:r.error };
+  var warn = (!p.hasDate && /\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/.test(txt)) ? 'Ngày tháng không hợp lệ nên mình tính theo năm ' + p.year + '.' : '';
+  return { ok:true, warn:warn, html:menhBoxHtml(String(p.year), menhIso_(p)), reply:menhReply_(r, { xungHo: xungHo || 'anh/chị' }) };
+}
+function proMenhOpen_(){
+  var old = document.getElementById('pro-menh'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'pro-menh';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+  var inp = 'border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface);color:var(--text);font-size:13px';
+  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:460px;width:100%;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+    + '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="font-size:15px">🔮 Tính mệnh</b><span style="flex:1"></span><button type="button" data-menh="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Nhập <b>năm sinh</b> hoặc <b>ngày tháng năm sinh</b> của khách. Có ngày sinh đầy đủ thì tính theo âm lịch (đúng cả người sinh trước Tết).</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pro-menh-in" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1990 hoặc 15/03/1990" style="flex:1;min-width:150px;' + inp + '">'
+    + '<select id="pro-menh-xh" style="' + inp + '" title="Cách xưng hô trong câu gửi khách"><option>anh/chị</option><option>anh</option><option>chị</option><option>bạn</option></select>'
+    + '<button type="button" data-menh="go" class="btn primary">Tính</button></div>'
+    + '<div id="pro-menh-out" style="margin-top:10px;font-size:12.5px;line-height:1.6"></div>'
+    + '<div id="pro-menh-act" style="display:none;margin-top:8px"><div style="font-size:11.5px;color:var(--muted);margin-bottom:3px">Câu gửi khách (sửa được):</div>'
+    + '<textarea id="pro-menh-reply" rows="8" style="width:100%;box-sizing:border-box;' + inp + ';font-size:12.5px;line-height:1.5"></textarea>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" data-menh="copy" class="btn primary">📋 Sao chép câu gửi khách</button><span id="pro-menh-msg" style="font-size:11.5px"></span></div></div></div>';
+  document.body.appendChild(ov);
+  var $ = function(id){ return ov.querySelector('#' + id); };
+  function go(){
+    var r = proMenhCompute_($('pro-menh-in').value, $('pro-menh-xh').value), out = $('pro-menh-out'), act = $('pro-menh-act');
+    $('pro-menh-msg').textContent = '';
+    if (!r.ok){ out.innerHTML = '<span style="color:#dc2626">' + proEsc_(r.error) + '</span>'; act.style.display = 'none'; return; }
+    out.innerHTML = (r.warn ? '<div style="color:#b45309;margin-bottom:4px">⚠ ' + proEsc_(r.warn) + '</div>' : '') + r.html;
+    $('pro-menh-reply').value = r.reply; act.style.display = 'block';
+  }
+  ov.onclick = function(e){ var t = e.target; if (!t.closest) return;
+    if (t === ov || t.closest('[data-menh="close"]')){ ov.remove(); return; }
+    if (t.closest('[data-menh="go"]')){ go(); return; }
+    if (t.closest('[data-menh="copy"]')){
+      var ta = $('pro-menh-reply'), msg = $('pro-menh-msg'), done = function(ok){ msg.style.color = ok ? '#047857' : '#b91c1c'; msg.textContent = ok ? '✓ Đã sao chép — dán vào khung chat' : 'Không sao chép được, hãy bôi đen và Ctrl+C'; };
+      try { if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(function(){ done(true); }, function(){ ta.select(); done(document.execCommand && document.execCommand('copy')); }); }
+        else { ta.select(); done(document.execCommand && document.execCommand('copy')); } } catch(e2){ done(false); }
+    }
+  };
+  $('pro-menh-in').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); go(); } });
+  $('pro-menh-in').focus();
 }
 // ── HỎI AI KIẾN THỨC → TRẢ MẪU TIN NHẮN (2026-12-10, Duyên: hỏi "tư vấn túi tiền" thì AI gửi lại tin nhắn mẫu tư vấn túi tiền) ──
 // Tra thẳng kho Mẫu tin nhắn (đã duyệt) + kho Viết tắt (mẫu quick reply) — KHÔNG gọi AI. Chỉ chạy khi câu hỏi có ý hỏi mẫu/kiến thức (tư vấn, chào, chốt, xử lý từ chối, bảo hành, size… hoặc "là gì/ý nghĩa/công dụng/mẫu/tin nhắn"); câu chỉ có tên sản phẩm vẫn tra bảng giá như cũ.
@@ -836,8 +894,8 @@ async function proAiSend_(){
   var menhY = _proDock.mode==='stock' ? '' : proMenhYear_(question);   // 📦 Tồn kho: mã hàng toàn số (vd 2020) không bị hiểu thành năm sinh
   if (menhY && typeof menhBoxHtml === 'function'){
     _proDock.log.push({ role:'user', text:question }); q.value = '';
-    var okY = typeof menhYearValid === 'function' && menhYearValid(menhY);
-    _proDock.log.push(okY ? { role:'bot', text:'', html:menhBoxHtml(menhY), provider:'Bảng mệnh theo năm sinh (tra trực tiếp, không dùng AI)' } : { role:'bot', text:'Năm sinh '+menhY+' chưa hợp lệ (từ 1900 đến năm nay).' });
+    var okY = typeof menhYearValid === 'function' && menhYearValid(menhY), menhIso = proMenhDate_(question);
+    _proDock.log.push(okY ? { role:'bot', text:'', html:menhBoxHtml(menhY, menhIso), provider:'Bảng mệnh theo năm/ngày sinh (tra trực tiếp, không dùng AI)' } : { role:'bot', text:'Năm sinh '+menhY+' chưa hợp lệ (từ 1900 đến năm nay).' });
     proAiLogRender_(); return;
   }
   if (_proDock.mode==='stock' || proStockIntent_(question)){   // chế độ 📦 Tồn kho (nút bấm): mọi câu hỏi đều tra tồn; chế độ khác vẫn tự nhận từ khoá "còn hàng/tồn kho"

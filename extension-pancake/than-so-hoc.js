@@ -1,8 +1,6 @@
 // 🔢 CHỈ SỐ (thần số học) — Duyên yêu cầu 2026-12-10. Thư viện THUẦN (không DOM/mạng), dùng chung 3 nơi: CRM (file này), extension Pancake AI + Zalo AI (bản sao NGUYÊN VĂN: extension-*/than-so-hoc.js — sửa 1 nơi phải sửa cả 3; tools/test-than-so-hoc.js kiểm tra 3 bản giống hệt nhau).
-// Quy tắc (Duyên chỉnh 2026-12-12: "ngày cộng cụm vào một số duy nhất, tháng cũng vậy và năm cũng vậy; chỉ khi cộng vào số cuối cùng ra 11/22/33/44 mới giữ lại"):
-//  • 3 CỤM ngày, tháng, năm: MỖI cụm cộng các chữ số lặp lại tới khi còn ĐÚNG 1 chữ số — KHÔNG giữ 11/22/33/44 ở từng cụm (kể cả ngày 22 → 4, năm 1993 → 22 → 4).
-//  • CHỈ SỐ ĐƯỜNG ĐỜI = cộng 3 số đã rút; chỉ kết quả CUỐI này mới được giữ nguyên nếu ra 11, 22, 33 hoặc 44.
-// Ví dụ: 29/03/1993 → ngày 2+9=11→1+1=2 · tháng 3 · năm 1+9+9+3=22→2+2=4 → đường đời 2+3+4 = 9.  29/09/1991 → ngày 2 · tháng 9 · năm 1+9+9+1=20→2 → 2+9+2 = 13 → 1+3 = 4.  15/12/1999 → ngày 6 · tháng 3 · năm 28→10→1 → 6+3+1 = 10 → 1.
+// Quy tắc (Duyên 2026-12-11): ngày sinh tách 3 CỤM — ngày, tháng, năm. MỖI CỤM cộng các chữ số lặp lại cho tới khi còn ĐÚNG 1 chữ số (KHÔNG giữ 11/22/33/44 ở từng cụm). Chỉ KẾT QUẢ CUỐI (đường đời = ngày+tháng+năm đã rút; chỉ số năm) mới dừng và giữ nguyên nếu ra 11, 22, 33 hoặc 44.
+// Ví dụ: 29/03/1993 → ngày 2+9=11→1+1=2 · tháng 3 · năm 1+9+9+3=22→2+2=4 → đường đời 2+3+4=9.  04/09/1989 → ngày 4 · tháng 9 · năm 1+9+8+9=27→9 → đường đời 4+9+9=22 (kết quả cuối nên GIỮ 22).
 var CHISO_GIU_ = [11, 22, 33, 44];
 // NĂM XEM chỉ số năm (Duyên 2026-12-10: "chỉ số năm 2027"). Sang năm đổi số này ở CẢ 3 bản (hoặc truyền năm khác vào chiSoThanSo_).
 var CHISO_NAM_XEM_ = 2027;
@@ -41,14 +39,15 @@ function chiSoNgayHopLe_(d, m, y) {
   return d <= dim;
 }
 // Tính chỉ số từ ngày/tháng/năm (số). Trả {ok:true, ngay:{goc,v,chain,buoc}, thang:{…}, nam:{…}, duongDoi:{v,buoc}, namTheGioi:{goc,v,buoc}, namCaNhan:{nam,v,buoc}} hoặc {ok:false}.
-//  • ngay/thang/nam: 3 cụm, mỗi cụm rút HẾT về 1 chữ số (không giữ 11/22/33/44).
-//  • duongDoi (CHỈ SỐ ĐƯỜNG ĐỜI) = ngày + tháng + năm (3 số đã rút) rồi rút tiếp; KẾT QUẢ CUỐI ra 11/22/33/44 thì giữ. vd 2+3+4 = 9; 2+9+... = 11 (giữ).
+//  • ngay/thang/nam: 3 cụm, mỗi cụm rút HẾT về 1 chữ số (chiSoRutHet_, KHÔNG giữ 11/22/33/44). vd ngày 29 → 2+9 = 11 → 1+1 = 2; năm 1993 → 22 → 4.
+//  • duongDoi (CHỈ SỐ ĐƯỜNG ĐỜI) = ngày + tháng + năm (3 số đã rút) rồi rút tiếp, giữ 11/22/33/44. vd 2+3+4 = 9; 4+9+9 = 22 (giữ).
 //  • namTheGioi = năm xem (mặc định 2027) rút gọn HẾT về 1 chữ số (Duyên: "năm thế giới thì rút gọn lại") → 2027 = 2+0+2+7 = 11 → 1+1 = 2.
 //  • namCaNhan (CHỈ SỐ NĂM 2027) = đường đời + năm thế giới rồi rút, giữ 11/22/33/44 như mọi kết quả khác. vd 9 + 2 = 11 (giữ 11); 6 + 2 = 8.
 function chiSoThanSo_(d, m, y, namXem) {
   d = +d; m = +m; y = +y;
   if (!chiSoNgayHopLe_(d, m, y)) return { ok: false };
-  var mk = function (g) { var r = chiSoRutHet_(g);   /* 3 cụm rút HẾT về 1 chữ số; chỉ đường đời bên dưới mới giữ 11/22/33/44 */ return { goc: g, v: r.v, chain: r.chain, buoc: chiSoBuoc_(r.chain) }; };
+  var mk = function (g) { var r = chiSoRutHet_(g);   // từng cụm rút HẾT về 1 chữ số
+    return { goc: g, v: r.v, chain: r.chain, buoc: chiSoBuoc_(r.chain) }; };
   var ng = mk(d), th = mk(m), na = mk(y);
   var tong = ng.v + th.v + na.v, dd = chiSoRut_(tong);
   var duongDoi = { v: dd.v, chain: dd.chain, buoc: ng.v + ' + ' + th.v + ' + ' + na.v + ' = ' + tong + (dd.chain.length > 1 ? ' → ' + chiSoBuoc_(dd.chain) : '') };
@@ -71,9 +70,9 @@ function chiSoBoxHtml_(s) {
   var r = chiSoTuChuoi_(s);
   if (!r.ok) return '';
   var cum = function (ten, x) { return ten + ' <b>' + x.v + '</b>'; };
-  return '<div style="font-weight:700;color:#7c3aed" title="Ngày + tháng + năm sinh, mỗi cụm cộng về đúng 1 chữ số">🔢 Chỉ số: ' + cum('Ngày', r.ngay) + ' · ' + cum('Tháng', r.thang) + ' · ' + cum('Năm', r.nam) + '</div>'
-    + '<div style="color:#9ca3af;font-size:10px">Ngày ' + r.ngay.buoc + ' · Tháng ' + r.thang.buoc + ' · Năm ' + r.nam.buoc + '. Mỗi cụm cộng về 1 chữ số; chỉ kết quả cuối (đường đời) ra 11, 22, 33, 44 mới giữ.</div>'
-    + '<div style="font-weight:700;color:#0f766e;margin-top:3px" title="Đường đời = ngày + tháng + năm sinh (đã rút) cộng lại rồi rút; ra 11/22/33/44 thì giữ">🛤 Chỉ số đường đời: <b>' + r.duongDoi.v + '</b></div>'
+  return '<div style="font-weight:700;color:#7c3aed" title="Ngày + tháng + năm sinh, mỗi cụm cộng hết về 1 chữ số">🔢 Chỉ số: ' + cum('Ngày', r.ngay) + ' · ' + cum('Tháng', r.thang) + ' · ' + cum('Năm', r.nam) + '</div>'
+    + '<div style="color:#9ca3af;font-size:10px">Ngày ' + r.ngay.buoc + ' · Tháng ' + r.thang.buoc + ' · Năm ' + r.nam.buoc + '. Chỉ kết quả cuối (đường đời, chỉ số năm) ra 11, 22, 33, 44 mới giữ nguyên.</div>'
+    + '<div style="font-weight:700;color:#0f766e;margin-top:3px" title="Đường đời = ngày + tháng + năm sinh (đã rút) cộng lại rồi rút về 1 số">🛤 Chỉ số đường đời: <b>' + r.duongDoi.v + '</b></div>'
     + '<div style="color:#9ca3af;font-size:10px">' + r.duongDoi.buoc + '</div>'
     + '<div style="font-weight:700;color:#c2410c;margin-top:3px" title="Chỉ số năm = chỉ số đường đời + năm thế giới">📅 Chỉ số năm ' + r.namCaNhan.nam + ': <b>' + r.namCaNhan.v + '</b></div>'
     + '<div style="color:#9ca3af;font-size:10px">Đường đời ' + r.duongDoi.v + ' + năm thế giới ' + r.namTheGioi.goc + ' → ' + r.namTheGioi.v + ' (' + r.namTheGioi.buoc + '): ' + r.namCaNhan.buoc + '</div>';

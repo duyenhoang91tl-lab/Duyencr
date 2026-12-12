@@ -11,7 +11,7 @@ let posRows = [], stock = [];
 const ctx = { Logger: { log() {} }, DON_CHITIET_SHEET: 'dữ liệu đơn', POS_PRICE_MAX_ROWS_: 8000,
   getDTSS_: () => ({ getSheetByName: () => ({ getLastRow: () => posRows.length + 1, getRange: (r, c, nr) => ({ getValues: () => posRows.slice(r - 2, r - 2 + nr) }) }) }),
   _cacheGetBig_: () => null, _cachePutBig_: () => {}, _tkLinkAuto_: () => {}, TKLINK_AUTO_QUAY_: 1, TKLINK_AUTO_: 2,
-  readKho_: () => [{ id: 'K1', name: 'KHO SẢN XUẤT', active: true }], readTonKho_: () => stock.map(x => ({ khoId: 'K1', maHang: x[0], tenHang: x[1], ton: x[2] })) };
+  readKho_: () => [{ id: 'K1', name: 'KHO SẢN XUẤT', active: true }, { id: 'K2', name: 'KHO QUẦY', active: true }, { id: 'K3', name: 'KHO CHÍNH', active: true }], readTonKho_: () => stock.map(x => ({ khoId: x[3] || 'K1', maHang: x[0], tenHang: x[1], ton: x[2] })) };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const run = (fn, ...a) => { ctx.__a = a; return vm.runInContext(fn + '(...__a)', ctx); };
 
@@ -19,8 +19,8 @@ const run = (fn, ...a) => { ctx.__a = a; return vm.runInContext(fn + '(...__a)',
 stock = [['NTHTL-CT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC CẨM THẠCH SIZE 1', 0], ['NTHTL-LT-SIZE 1', 'TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 4], ['CTHTL-AQ-SIZE 1', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 2]];
 posRows = [];
 let a = run('_tkAiAnswer_', 'Nhẫn tỳ hưu thiên lộc', true);
-ok(/Nhẫn tỳ hưu thiên lộc/.test(a) && /size 1: 4 lam thủy/.test(a) && !/CHARM|AQUA/i.test(a.replace(/Nhẫn/g, '')), '1) go tran "Nhẫn tỳ hưu thiên lộc" + force → ra tồn nhẫn, không lẫn charm: ' + a);
-ok(/size 1: 4 lam thủy/.test(run('_tkAiAnswer_', 'Tỳ hưu thiên lộc nhẫn', true)), '1b) đảo thứ tự từ vẫn ra');
+ok(/Nhẫn tỳ hưu thiên lộc/.test(a) && /Size 1: 4 lam thủy/.test(a) && !/CHARM|AQUA/i.test(a.replace(/Nhẫn/g, '')), '1) go tran "Nhẫn tỳ hưu thiên lộc" + force → ra tồn nhẫn, không lẫn charm: ' + a);
+ok(/Size 1: 4 lam thủy/.test(run('_tkAiAnswer_', 'Tỳ hưu thiên lộc nhẫn', true)), '1b) đảo thứ tự từ vẫn ra');
 ok(run('_tkAiAnswer_', 'Nhẫn tỳ hưu thiên lộc') === '', '1c) KHÔNG force + không có chữ "còn hàng" → vẫn rỗng như cũ (Zalo AI/giá không đổi hành vi)');
 ok(run('_tkAiAnswer_', 'nhẫn tỳ hưu thiên lộc đẹp quá') === '', '1d) câu khen không force → rỗng');
 
@@ -38,6 +38,19 @@ a = run('_tkAiAnswer_', 'sản phẩm không tồn tại xyz', true);
 ok(/chưa (xác định|tìm thấy)/.test(a) && /mặt hàng/.test(a), '2d) không có gì khớp + force → báo rõ chưa tìm thấy (không để trống): ' + a);
 a = run('_tkAiAnswer_', 'SP LỆCH SỐ LƯỢNG', true);
 ok(!/ONLYONE/.test(a), '2e) dòng POS lệch số tên/số mã không được ghép bừa');
+// --- 3) TRINH BAY DE DOC (force): moi kho 1 khoi, moi size 1 dong, co tong; kieu cu (khong force) KHONG doi ---
+stock = [['CTHTL-AQ-0', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 1, 'K2'], ['CTHTL-TOUR-0', 'CHARM TỲ HƯU THIÊN LỘC TOUR SIZE 0', 2, 'K2'], ['CTHTL-AQ-1', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 1, 'K2'], ['CTHTL-LT-1', 'CHARM TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 12, 'K1'], ['CTHTL-AQ-0S', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 6, 'K1'], ['CTHTL-OUT-2', 'CHARM TỲ HƯU THIÊN LỘC MOON SIZE 2', 0, 'K1'], ['CTHTL-CH-3', 'CHARM TỲ HƯU THIÊN LỘC SAPHIA SIZE 3', 5, 'K3']];
+posRows = [];
+a = run('_tkAiAnswer_', 'tỳ hưu thiên lộc', true);
+const L3 = a.split('\n');
+ok(L3[0].startsWith('📦 ') && L3[1] === '', '3a) tiêu đề rồi 1 dòng trống: ' + JSON.stringify(L3.slice(0, 2)));
+ok(L3.indexOf('🏪 QUẦY — tổng 4') > 0 && L3.indexOf('▸ Size 0: 1 aqua · 2 tour') > 0 && L3.indexOf('▸ Size 1: 1 aqua') > 0, '3b) Quầy đứng đầu, mỗi size 1 dòng, có tổng: ' + a);
+ok(L3.indexOf('🏭 SẢN XUẤT — tổng 18') > L3.indexOf('🏪 QUẦY — tổng 4') && L3.indexOf('▸ Size 1: 12 lam thủy') > 0 && L3.indexOf('▸ Size 0: 6 aqua') > 0, '3c) Sản xuất sau Quầy, size 2 hết hàng không in dòng rỗng: ' + a);
+ok(L3.indexOf('🏪 QUẦY — tổng 4') < L3.indexOf('🏬 CHÍNH — tổng 5') && L3.indexOf('🏬 CHÍNH — tổng 5') < L3.indexOf('🏭 SẢN XUẤT — tổng 18'), '3c2) thứ tự: Quầy đầu, rồi các kho khác theo tên: ' + a);
+ok(!/size 0: 1 aqua, 2 tour;/.test(a), '3d) không còn kiểu gộp một dòng dài');
+a = run('_tkAiAnswer_', 'tỳ hưu thiên lộc còn không');
+ok(/• Quầy: size 0: 1 aqua, 2 tour; size 1: 1 aqua/.test(a), '3e) KHÔNG force → giữ kiểu gọn cũ (Zalo AI không đổi): ' + a);
+
 // --- web: tab Ton kho phai GUI force=1 (neu khong GAS van doi chu \"con hang\" → \"Chua ro mat hang.\") ---
 const web = fs.readFileSync(path.join(__dirname, '..', 'js', '38-pro-dock.js'), 'utf8');
 ok(/proStockRequest_\(gsUrl, question, fetchFn, force\)/.test(web) && /\(force \? '&force=1' : ''\)/.test(web), 'web: proStockRequest_ co tham so force → them &force=1');

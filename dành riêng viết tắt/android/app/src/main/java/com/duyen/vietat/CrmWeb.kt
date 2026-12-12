@@ -54,6 +54,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -146,7 +147,7 @@ class CrmWeb(private val act: Activity) {
         i.type = "*/*"
         if (multi) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         if (mimes.isNotEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
-        if (!launch(i) { c, d -> finishPick(pickedUris(c, d)) }) { toastShort("Không mở được bộ chọn tệp"); finishPick(null) }
+        if (!launch(i) { c, d -> finishPick(pickedUris(c, d)) }) { toastShort(act.getString(R.string.cw_no_files)); finishPick(null) }
     }
     private fun pickPhotos(multi: Boolean) {
         val fallback = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
@@ -157,12 +158,12 @@ class CrmWeb(private val act: Activity) {
             if (multi) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
             if (launch(i, done)) return
         }
-        if (!launch(fallback, done)) { toastShort("Không mở được bộ chọn ảnh"); finishPick(null) }
+        if (!launch(fallback, done)) { toastShort(act.getString(R.string.cw_no_photos)); finishPick(null) }
     }
     private fun pickAudioFiles(multi: Boolean) {
         val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*")
         if (multi) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        if (!launch(i) { c, d -> finishPick(pickedUris(c, d)) }) { toastShort("Không mở được bộ chọn ghi âm"); finishPick(null) }
+        if (!launch(i) { c, d -> finishPick(pickedUris(c, d)) }) { toastShort(act.getString(R.string.cw_no_audio_pick)); finishPick(null) }
     }
     private fun takePhoto() {
         try {
@@ -170,14 +171,14 @@ class CrmWeb(private val act: Activity) {
             val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             i.clipData = ClipData.newRawUri("", uri)
-            if (!launch(i) { c, _ -> finishPick(if (c == Activity.RESULT_OK && f.length() > 0) arrayOf(uri) else null) }) { toastShort("Máy không có ứng dụng chụp ảnh"); finishPick(null) }
-        } catch (e: Exception) { toastShort("Không mở được máy ảnh: ${e.message}"); finishPick(null) }
+            if (!launch(i) { c, _ -> finishPick(if (c == Activity.RESULT_OK && f.length() > 0) arrayOf(uri) else null) }) { toastShort(act.getString(R.string.cw_no_camera)); finishPick(null) }
+        } catch (e: Exception) { toastShort(act.getString(R.string.cw_cam_fail, e.message.orEmpty())); finishPick(null) }
     }
     private fun startRecording() {
         if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { recordDialog(); return }
         val lp = launchPerm
         if (lp == null) { finishPick(null); return }
-        permHandler = { ok -> if (ok) recordDialog() else { toastShort("Cần cho phép ghi âm (Cài đặt → Ứng dụng → Duyên CRM → Quyền) để ghi âm"); finishPick(null) } }
+        permHandler = { ok -> if (ok) recordDialog() else { toastShort(act.getString(R.string.cw_need_mic)); finishPick(null) } }
         lp()
     }
     private fun recordDialog() {
@@ -188,10 +189,10 @@ class CrmWeb(private val act: Activity) {
             rec.setAudioSource(MediaRecorder.AudioSource.MIC); rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC); rec.setAudioEncodingBitRate(96000); rec.setAudioSamplingRate(44100)
             rec.setOutputFile(f.absolutePath); rec.prepare(); rec.start()
-        } catch (e: Exception) { runCatching { rec.release() }; toastShort("Không bắt đầu ghi âm được: ${e.message}"); finishPick(null); return }
-        val tv = TextView(act).apply { text = "● Đang ghi âm…  00:00"; textSize = 20f; setPadding(56, 40, 56, 16) }
+        } catch (e: Exception) { runCatching { rec.release() }; toastShort(act.getString(R.string.cw_rec_fail, e.message.orEmpty())); finishPick(null); return }
+        val tv = TextView(act).apply { text = act.getString(R.string.cw_rec_time, 0, 0); textSize = 20f; setPadding(56, 40, 56, 16) }
         val t0 = SystemClock.elapsedRealtime(); val h = Handler(Looper.getMainLooper())
-        val tick = object : Runnable { override fun run() { val sec = (SystemClock.elapsedRealtime() - t0) / 1000; tv.text = "● Đang ghi âm…  %02d:%02d".format(sec / 60, sec % 60); h.postDelayed(this, 500) } }
+        val tick = object : Runnable { override fun run() { val sec = (SystemClock.elapsedRealtime() - t0) / 1000; tv.text = act.getString(R.string.cw_rec_time, (sec / 60).toInt(), (sec % 60).toInt()); h.postDelayed(this, 500) } }
         h.post(tick)
         var done = false
         fun stop(use: Boolean) {
@@ -200,8 +201,8 @@ class CrmWeb(private val act: Activity) {
             runCatching { rec.release() }
             if (use && ok && f.length() > 0) finishPick(arrayOf(fileUri(f))) else { f.delete(); finishPick(null) }
         }
-        AlertDialog.Builder(act).setTitle("🎙 Ghi âm").setView(tv).setCancelable(false)
-            .setPositiveButton("Dừng & dùng") { _, _ -> stop(true) }.setNegativeButton("Huỷ") { _, _ -> stop(false) }.show()
+        AlertDialog.Builder(act).setTitle(act.getString(R.string.cw_rec_title)).setView(tv).setCancelable(false)
+            .setPositiveButton(act.getString(R.string.cw_rec_stop_use)) { _, _ -> stop(true) }.setNegativeButton(act.getString(R.string.cancel)) { _, _ -> stop(false) }.show()
     }
 
     /** Bảng chọn đính kèm theo loại tệp ô tải lên cho phép (accept). Chỉ có 1 lựa chọn thì mở thẳng. */
@@ -213,12 +214,12 @@ class CrmWeb(private val act: Activity) {
         val wantImg = any || acc.any { it.startsWith("image") }
         val wantAud = any || acc.any { it.startsWith("audio") }
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
-        if (wantImg) { labels.add("📷  Máy ảnh"); acts.add { takePhoto() }; labels.add("🖼  Ảnh"); acts.add { pickPhotos(multi) } }
-        labels.add("📁  Tệp"); acts.add { pickFiles(if (any) emptyList() else mimes, multi) }
-        if (wantAud) { labels.add("🎙  Ghi âm mới"); acts.add { startRecording() }; labels.add("🎵  Chọn file ghi âm"); acts.add { pickAudioFiles(multi) } }
+        if (wantImg) { labels.add(act.getString(R.string.cw_camera)); acts.add { takePhoto() }; labels.add(act.getString(R.string.cw_photos)); acts.add { pickPhotos(multi) } }
+        labels.add(act.getString(R.string.cw_files)); acts.add { pickFiles(if (any) emptyList() else mimes, multi) }
+        if (wantAud) { labels.add(act.getString(R.string.cw_rec_new)); acts.add { startRecording() }; labels.add(act.getString(R.string.cw_pick_audio)); acts.add { pickAudioFiles(multi) } }
         if (acts.size == 1) { acts[0](); return }
-        AlertDialog.Builder(act).setTitle("Thêm vào CRM").setItems(labels.toTypedArray()) { _, i -> acts[i]() }
-            .setNegativeButton("Huỷ") { _, _ -> finishPick(null) }.setOnCancelListener { finishPick(null) }.show()
+        AlertDialog.Builder(act).setTitle(act.getString(R.string.cw_add_title)).setItems(labels.toTypedArray()) { _, i -> acts[i]() }
+            .setNegativeButton(act.getString(R.string.cancel)) { _, _ -> finishPick(null) }.setOnCancelListener { finishPick(null) }.show()
     }
 
     /** Lưu file do trang tạo ra (blob/data) vào bộ nhớ đệm rồi mở bảng chia sẻ để lưu/mở (Excel, Drive, Zalo…). */
@@ -241,11 +242,11 @@ class CrmWeb(private val act: Activity) {
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    Toast.makeText(act, "Đã tạo file $safe — chọn nơi lưu/mở", Toast.LENGTH_LONG).show()
-                    runCatching { act.startActivity(Intent.createChooser(i, "Lưu / mở: $safe")) }
+                    Toast.makeText(act, act.getString(R.string.cw_file_made, safe), Toast.LENGTH_LONG).show()
+                    runCatching { act.startActivity(Intent.createChooser(i, act.getString(R.string.cw_save_open, safe))) }
                 }
             } catch (e: Exception) {
-                act.runOnUiThread { Toast.makeText(act, "Không lưu được file: ${e.message}", Toast.LENGTH_LONG).show() }
+                act.runOnUiThread { Toast.makeText(act, act.getString(R.string.cw_file_fail, e.message.orEmpty()), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -395,7 +396,7 @@ class CrmWeb(private val act: Activity) {
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) { this@CrmWeb.canBack = view.canGoBack() }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, e: WebResourceError) {
-                if (request.isForMainFrame) this@CrmWeb.error = "Không tải được CRM (${e.description}). Kiểm tra mạng rồi bấm Tải lại."
+                if (request.isForMainFrame) this@CrmWeb.error = act.getString(R.string.cw_load_fail, e.description.toString())
                 this@CrmWeb.log("MẠNG ${e.description}: ${safeUrl(request.url.toString())}")
             }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, r: WebResourceResponse) {
@@ -403,7 +404,7 @@ class CrmWeb(private val act: Activity) {
             }
             override fun onRenderProcessGone(view: WebView, d: RenderProcessGoneDetail): Boolean {
                 this@CrmWeb.log("WebView bị dừng (hết bộ nhớ/lỗi: crash=${d.didCrash()}). Mở lại app.")
-                this@CrmWeb.error = "Trình duyệt web của máy bị dừng. Đóng app rồi mở lại."
+                this@CrmWeb.error = act.getString(R.string.cw_web_stopped)
                 return true
             }
         }
@@ -424,12 +425,12 @@ class CrmWeb(private val act: Activity) {
             }
             override fun onJsConfirm(v: WebView, url: String?, message: String?, r: JsResult): Boolean {
                 AlertDialog.Builder(act).setMessage(message).setCancelable(false)
-                    .setPositiveButton("OK") { _, _ -> r.confirm() }.setNegativeButton("Huỷ") { _, _ -> r.cancel() }.show(); return true
+                    .setPositiveButton("OK") { _, _ -> r.confirm() }.setNegativeButton(act.getString(R.string.cancel)) { _, _ -> r.cancel() }.show(); return true
             }
             override fun onJsPrompt(v: WebView, url: String?, message: String?, def: String?, r: JsPromptResult): Boolean {
                 val et = EditText(act); et.setText(def.orEmpty())
                 AlertDialog.Builder(act).setMessage(message).setView(et).setCancelable(false)
-                    .setPositiveButton("OK") { _, _ -> r.confirm(et.text.toString()) }.setNegativeButton("Huỷ") { _, _ -> r.cancel() }.show(); return true
+                    .setPositiveButton("OK") { _, _ -> r.confirm(et.text.toString()) }.setNegativeButton(act.getString(R.string.cancel)) { _, _ -> r.cancel() }.show(); return true
             }
         }
     }
@@ -444,26 +445,26 @@ fun CrmWebScreen(crm: CrmWeb) {
     var showLog by remember { mutableStateOf(false) }
     if (showLog) {
         val text = crm.info() + "\n\n" + crm.logs.joinToString("\n")
-        AlertDialog(onDismissRequest = { showLog = false }, title = { Text("Chẩn đoán trang CRM") },
+        AlertDialog(onDismissRequest = { showLog = false }, title = { Text(stringResource(R.string.cw_diag_title)) },
             text = { Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                TextButton({ crm.probe() }) { Text("🔍 Quét lại trang") }
-                TextButton({ crm.netTest() }) { Text("🌐 Kiểm tra kết nối dữ liệu") }
+                TextButton({ crm.probe() }) { Text(stringResource(R.string.cw_rescan)) }
+                TextButton({ crm.netTest() }) { Text(stringResource(R.string.cw_nettest)) }
                 Text(text, style = MaterialTheme.typography.bodySmall)
             } },
             confirmButton = {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 TextButton({
                     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("chuan-doan", text))
-                    Toast.makeText(ctx, "Đã sao chép — dán gửi cho người hỗ trợ", Toast.LENGTH_SHORT).show()
-                }) { Text("Sao chép") }
+                    Toast.makeText(ctx, ctx.getString(R.string.cw_copied), Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.cw_copy)) }
             },
-            dismissButton = { TextButton({ crm.logs.clear(); showLog = false }) { Text("Xoá & đóng") } })
+            dismissButton = { TextButton({ crm.logs.clear(); showLog = false }) { Text(stringResource(R.string.cw_clear_close)) } })
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Duyên CRM", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (crm.logs.isNotEmpty()) TextButton({ showLog = true }) { Text("⚠ ${crm.logs.size} lỗi") }
-            TextButton({ crm.error = null; crm.web.reload() }) { Text("↻ Tải lại") }
+            Text(stringResource(R.string.tab_web), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (crm.logs.isNotEmpty()) TextButton({ showLog = true }) { Text(stringResource(R.string.cw_errors, crm.logs.size)) }
+            TextButton({ crm.error = null; crm.web.reload() }) { Text(stringResource(R.string.cw_reload_arrow)) }
         }
         if (crm.progress in 1..99) LinearProgressIndicator(progress = { crm.progress / 100f }, modifier = Modifier.fillMaxWidth())
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -471,7 +472,7 @@ fun CrmWebScreen(crm: CrmWeb) {
             crm.error?.let { msg ->
                 Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(msg)
-                    Button({ crm.load() }, Modifier.padding(top = 12.dp)) { Text("Tải lại") }
+                    Button({ crm.load() }, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.cw_reload)) }
                 }
             }
         }

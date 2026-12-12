@@ -94,8 +94,8 @@ class Picker(
 
     private fun refresh() {
         val n = selected.size
-        title.text = if (name != null) "Khách: ${Store.given(name)}  ·  chạm để chọn nhiều mục" else "Chạm để chọn nhiều mục"
-        count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
+        title.text = if (name != null) ctx.getString(R.string.pk_customer, Store.given(name)) else ctx.getString(R.string.pk_multi)
+        count.text = if (n == 0) ctx.getString(R.string.pk_none) else ctx.getString(R.string.pk_n, n)
         count.setTextColor(if (n == 0) cSub else cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
@@ -148,7 +148,7 @@ class Picker(
             f.setOnLongClickListener { showPreview(opt); true }
         } else {
             f.addView(TextView(ctx).apply {
-                text = "🎤\nGhi âm"; textSize = 13f; setTextColor(cSub); gravity = Gravity.CENTER
+                text = ctx.getString(R.string.pk_voice); textSize = 13f; setTextColor(cSub); gravity = Gravity.CENTER
             }, FrameLayout.LayoutParams(MP, MP))
         }
         val mk = TextView(ctx).apply { textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
@@ -177,10 +177,10 @@ class Picker(
         val textIdx = options.indices.filter { kindOf(options[it]) == null }
         val mediaIdx = options.indices.filter { kindOf(options[it]) != null }
         // Tách 2 nhóm có tiêu đề + số lượng để biết ngay có những mẫu chữ nào / hình nào (Duyên 16/11).
-        if (textIdx.isNotEmpty()) list.addView(header("💬 Tin nhắn mẫu (${textIdx.size})"))
+        if (textIdx.isNotEmpty()) list.addView(header(ctx.getString(R.string.msgs_title, textIdx.size)))
         textIdx.forEach { list.addView(textCard(it, options[it])) }
         val cell = (ctx.resources.displayMetrics.widthPixels - dp(20) - dp(8)) / 3
-        if (mediaIdx.isNotEmpty()) list.addView(header("🖼 Hình ảnh / ghi âm (${mediaIdx.size})"))
+        if (mediaIdx.isNotEmpty()) list.addView(header(ctx.getString(R.string.pk_media, mediaIdx.size)))
         mediaIdx.chunked(3).forEach { idx ->
             val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
             idx.forEachIndexed { c, i -> row.addView(tile(i, options[i], cell, c)) }
@@ -201,13 +201,13 @@ class Picker(
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         bar.addView(count, LinearLayout.LayoutParams(0, WC, 1f).apply { leftMargin = dp(6) })
         btnShare = TextView(ctx).apply {
-            text = "Chia sẻ"; textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
+            text = ctx.getString(R.string.pk_share); textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))
             setOnClickListener { if (selected.isNotEmpty()) onShare(selectedOptions()) }
         }
         bar.addView(btnShare)
         btnInsert = TextView(ctx).apply {
-            text = "Chèn"; textSize = 15f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            text = ctx.getString(R.string.pk_insert); textSize = 15f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
             background = box(cAccent, cAccent, 0, 22)
             setPadding(dp(22), dp(10), dp(22), dp(10))
             setOnClickListener { if (selected.isNotEmpty()) onInsert(selectedOptions()) }

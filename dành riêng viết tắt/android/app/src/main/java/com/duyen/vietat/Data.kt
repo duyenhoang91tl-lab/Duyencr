@@ -23,7 +23,8 @@ fun kindOf(o: String): String? = when {
     else -> null
 }
 fun mediaNameOf(o: String) = o.substring(6, o.length - 2)
-fun labelOf(o: String) = when (kindOf(o)) { "img" -> "🖼 Hình ảnh"; "aud" -> "🎤 Ghi âm"; else -> o }
+/** Biến chèn tên khách có trong nội dung không: {tên} (vi) hoặc {name} / {full name} (các ngôn ngữ khác). */
+fun hasNameToken(o: String) = o.contains("{tên") || o.contains("{name") || o.contains("{full name")
 
 object Store {
     val mediaDir: File get() = File(file!!.parentFile, "media").also { it.mkdirs() }
@@ -37,21 +38,45 @@ object Store {
         file = File(c.filesDir, "data.json")
         val firstRun = !file!!.exists()   // lần đầu cài: chưa có data.json → nạp vài mục MẪU để người dùng mới thấy ngay cách dùng (bản độc lập không có kho CRM để tải về)
         runCatching { parse(file!!.readText(), true) }
-        if (folders.isEmpty()) { folders += Folder("default", "Chung", 1); if (firstRun) snippets += samples(); save() }
+        if (folders.isEmpty()) { folders += Folder("default", defaultFolderName(), 1); if (firstRun) snippets += samples(); save() }
     }
 
-    /** Mục mẫu theo ngôn ngữ máy (vi / còn lại = English). Người dùng sửa/xoá tuỳ ý. Biến: {tên} = tên khách, {ngày} {giờ} {thứ} {ngày mai}. */
-    internal fun samples(lang: String = java.util.Locale.getDefault().language): List<Snippet> {
+    /** Tên thư mục mặc định theo ngôn ngữ máy khi cài lần đầu (id vẫn là "default"). vi giữ "Chung" như bản gốc. */
+    internal fun defaultFolderName(lang: String = Locale.getDefault().language) = when (lang) {
+        "vi" -> "Chung"; "es" -> "General"; "pt" -> "Geral"; "fr" -> "Général"; "de" -> "Allgemein"; "ja" -> "共通"; "in", "id" -> "Umum"; else -> "General"
+    }
+
+    /** Mục mẫu theo ngôn ngữ máy (vi, es, pt, fr, de, ja, id; còn lại = English). Người dùng sửa/xoá tuỳ ý.
+     *  Biến: vi {tên} {ngày} {giờ} {thứ} {ngày mai} · ngôn ngữ khác {name} {date} {time} {weekday} {tomorrow} {full name} (cả hai bộ đều dùng được ở mọi ngôn ngữ). */
+    internal fun samples(lang: String = Locale.getDefault().language): List<Snippet> {
         val t = System.currentTimeMillis()
-        return if (lang == "vi") listOf(
-            Snippet("sample_1", "default", "ch", "chào hỏi", listOf("Chào {tên} 😊 Mình có thể giúp gì cho bạn ạ?"), t),
-            Snippet("sample_2", "default", "cn", "cảm ơn", listOf("Cảm ơn {tên} nhiều nhé! Chúc bạn một ngày tốt lành 🌷"), t),
-            Snippet("sample_3", "default", "dc", "đợi chút", listOf("Bạn chờ mình một chút nhé, mình kiểm tra rồi báo lại ngay ạ."), t)
-        ) else listOf(
-            Snippet("sample_1", "default", "hi", "hello greeting", listOf("Hello {tên}! How can I help you today? 😊"), t),
-            Snippet("sample_2", "default", "ty", "thanks thank you", listOf("Thank you {tên}! Have a great day 🌷"), t),
-            Snippet("sample_3", "default", "wait", "one moment", listOf("One moment please — let me check and get right back to you."), t)
-        )
+        fun L(vararg x: Triple<String, String, String>) = x.mapIndexed { i, (a, k, o) -> Snippet("sample_${i + 1}", "default", a, k, listOf(o), t) }
+        return when (lang) {
+            "vi" -> L(Triple("ch", "chào hỏi", "Chào {tên} 😊 Mình có thể giúp gì cho bạn ạ?"),
+                Triple("cn", "cảm ơn", "Cảm ơn {tên} nhiều nhé! Chúc bạn một ngày tốt lành 🌷"),
+                Triple("dc", "đợi chút", "Bạn chờ mình một chút nhé, mình kiểm tra rồi báo lại ngay ạ."))
+            "es" -> L(Triple("hola", "saludo", "¡Hola {name}! ¿En qué puedo ayudarte hoy? 😊"),
+                Triple("gr", "gracias", "¡Gracias {name}! Que tengas un excelente día 🌷"),
+                Triple("esp", "espera un momento", "Un momento, por favor: lo reviso y te respondo enseguida."))
+            "pt" -> L(Triple("oi", "saudação", "Olá {name}! Como posso ajudar você hoje? 😊"),
+                Triple("obg", "obrigado", "Obrigado, {name}! Tenha um ótimo dia 🌷"),
+                Triple("um", "um momento", "Um momento, por favor — vou verificar e já retorno."))
+            "fr" -> L(Triple("bj", "bonjour salutation", "Bonjour {name} ! Comment puis-je vous aider aujourd'hui ? 😊"),
+                Triple("mrc", "merci", "Merci {name} ! Excellente journée 🌷"),
+                Triple("att", "un instant", "Un instant, s'il vous plaît — je vérifie et je reviens vers vous tout de suite."))
+            "de" -> L(Triple("hal", "hallo begrüßung", "Hallo {name}! Wie kann ich Ihnen heute helfen? 😊"),
+                Triple("dk", "danke", "Vielen Dank, {name}! Einen schönen Tag noch 🌷"),
+                Triple("mom", "einen moment", "Einen Moment bitte – ich prüfe das kurz und melde mich sofort zurück."))
+            "ja" -> L(Triple("konnichiwa", "挨拶", "{name}さん、こんにちは！本日はどのようなご用件でしょうか？😊"),
+                Triple("arigato", "お礼 ありがとう", "{name}さん、ありがとうございます！良い一日をお過ごしください 🌷"),
+                Triple("shoshou", "少々お待ちください", "少々お待ちください。確認してすぐにご連絡いたします。"))
+            "in", "id" -> L(Triple("hai", "sapaan halo", "Halo {name}! Ada yang bisa saya bantu hari ini? 😊"),
+                Triple("tks", "terima kasih", "Terima kasih {name}! Semoga harimu menyenangkan 🌷"),
+                Triple("tgg", "tunggu sebentar", "Mohon tunggu sebentar ya — saya cek dulu lalu segera kabari."))
+            else -> L(Triple("hi", "hello greeting", "Hello {name}! How can I help you today? 😊"),
+                Triple("ty", "thanks thank you", "Thank you {name}! Have a great day 🌷"),
+                Triple("wait", "one moment", "One moment please — let me check and get right back to you."))
+        }
     }
 
     private fun parse(text: String, local: Boolean = false): Int {
@@ -268,16 +293,20 @@ object Store {
         return importJson(String(b))
     }
 
-    /** Biến có sẵn: {ngày} {giờ} {thứ} {ngày mai}. Biến khác ({tên khách}...) được giữ lại và bôi đen để gõ đè. */
+    /** Biến có sẵn: vi {ngày} {giờ} {thứ} {ngày mai} · en {date} {time} {weekday} {tomorrow}. Biến khác ({tên khách}...) được giữ lại và bôi đen để gõ đè. */
     fun given(full: String) = full.trim().split(Regex("\\s+")).last()
 
     fun resolve(t: String, name: String? = null): String {
-        val vn = Locale("vi", "VN"); val now = Calendar.getInstance()
-        fun f(p: String, c: Calendar = now) = SimpleDateFormat(p, vn).format(c.time)
+        val vn = Locale("vi", "VN"); val loc = Locale.getDefault(); val now = Calendar.getInstance()
+        fun f(p: String, c: Calendar = now, l: Locale = vn) = SimpleDateFormat(p, l).format(c.time)
+        // Ngày theo kiểu của ngôn ngữ máy khi dùng biến tiếng Anh (vd 12/12/26, 12.12.26, 2026/12/12); biến tiếng Việt giữ dd/MM/yyyy như bản gốc.
+        fun d(c: Calendar = now) = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, loc).format(c.time)
         val tm = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
         var r = t.replace("{ngày mai}", f("dd/MM/yyyy", tm)).replace("{ngày}", f("dd/MM/yyyy"))
             .replace("{giờ}", f("HH:mm")).replace("{thứ}", f("EEEE"))
+            .replace("{tomorrow}", d(tm)).replace("{date}", d()).replace("{time}", f("HH:mm", now, loc)).replace("{weekday}", f("EEEE", now, loc))
         if (name != null) r = r.replace("{tên đầy đủ}", name.trim()).replace("{tên khách}", given(name)).replace("{tên}", given(name))
+            .replace("{full name}", name.trim()).replace("{name}", given(name))
         return r
     }
 

@@ -19,13 +19,34 @@
     }
   },
   "onlyPancake": {
-    "vietTatProposals": {"status": "gap", "note": "Danh sach mau chung cho duyet (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
-    "vietTatDecide": {"status": "gap", "note": "Duyet/tu choi de xuat mau chung (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
-    "templateFile": {"status": "gap", "note": "Tai file mau tin (anh/ghi am) de dinh kem khi chen mau. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
-    "uploadTemplateImage": {"status": "gap", "note": "Tai anh len cho mau tin tu extension. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
-    "tplPending": {"status": "gap", "note": "Danh sach mau cho duyet cho extension Pancake AI (xem webLogin)"},
-    "approveMessageTemplate": {"status": "gap", "note": "Duyet/tu choi mau tin tu extension Pancake AI (xem webLogin)"},
-    "scanBanned": {"status": "gap", "note": "Nut \"Quet tu cam\" truoc khi gui (2026-10-21, Duyen yeu cau rieng cho Pancake AI); Zalo AI chua co — cho Duyen chot co lam khong (docs/crm-kb/04-extension-pancake.md)"},
+    "vietTatProposals": {
+      "status": "gap",
+      "note": "Danh sach mau chung cho duyet (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"
+    },
+    "vietTatDecide": {
+      "status": "gap",
+      "note": "Duyet/tu choi de xuat mau chung (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"
+    },
+    "templateFile": {
+      "status": "gap",
+      "note": "Tai file mau tin (anh/ghi am) de dinh kem khi chen mau. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"
+    },
+    "uploadTemplateImage": {
+      "status": "gap",
+      "note": "Tai anh len cho mau tin tu extension. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"
+    },
+    "tplPending": {
+      "status": "gap",
+      "note": "Danh sach mau cho duyet cho extension Pancake AI (xem webLogin)"
+    },
+    "approveMessageTemplate": {
+      "status": "gap",
+      "note": "Duyet/tu choi mau tin tu extension Pancake AI (xem webLogin)"
+    },
+    "scanBanned": {
+      "status": "gap",
+      "note": "Nut \"Quet tu cam\" truoc khi gui (2026-10-21, Duyen yeu cau rieng cho Pancake AI); Zalo AI chua co — cho Duyen chot co lam khong (docs/crm-kb/04-extension-pancake.md)"
+    },
     "saveCannedResponse": {
       "status": "platform",
       "note": "Cau tra loi nhanh (canned) la tinh nang cua nen tang Pancake"
@@ -65,6 +86,10 @@
     "chatCoach": {
       "status": "platform",
       "note": "Nhac quy trinh chat (GAS v13.60-coach): doc kho hoi thoai Pancake phia server (Supabase pk_conversations/pk_messages/pk_staff do webhook Pancake ghi, khoa conv = page_id_psid). Zalo KHONG co kho tin nhan phia server (GAS chi co 3 bang pk_*) nen khong co du lieu de nhac — gan chat voi nen tang. Da kiem 2026-11-27."
+    },
+    "tonKhoAsk": {
+      "status": "gap",
+      "note": "Meo AI (pancake-meo-ai.js, che do Ton kho) moi co o Pancake AI + dock CRM. Zalo AI chua co Meo AI — cho Duyen chot co lam ban Zalo khong (cung khung MODES, chep sang extension-zalo)"
     }
   }
 }

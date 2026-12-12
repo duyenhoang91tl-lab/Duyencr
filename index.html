@@ -907,23 +907,27 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             </div>
           </div>
         </details>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="vt-bar1" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <input id="vt-search" class="zai-input" placeholder="Tìm: viết tắt, từ khoá, nội dung… (gõ nhiều từ cũng ra)" style="flex:1;min-width:0;font-size:14px;padding:9px 12px" oninput="vtRender()">
+          <button type="button" class="btn sm" id="vt-search-x" onclick="var i=document.getElementById('vt-search');i.value='';vtRender();i.focus()" title="Xoá ô tìm" style="display:none">✕</button>
+          <button class="btn sm primary" onclick="vtOpenForm()" style="white-space:nowrap;padding:8px 12px">+ Thêm viết tắt</button>
+        </div>
+        <div class="vt-bar2" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted)">Lọc:</span>
           <span class="vt-tree-wrap"><button type="button" class="assign-input" id="vt-nf-btn" onclick="vtToggleTree('f')" style="font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Lọc theo thư mục — chọn thư mục mẹ sẽ gồm cả thư mục con">🗂 Tất cả thư mục ▾</button><div id="vt-nf-panel" class="vt-tree-panel" hidden></div></span>
+          <select id="vt-scope-filter" class="assign-input" onchange="vtRender()" style="font-size:12px;padding:4px 8px"><option value="">Tất cả</option><option value="team">👥 Chung (cả team)</option><option value="me">🙋 Của tôi</option></select>
           <select id="vt-sort" class="assign-input" onchange="vtSetSort(this.value)" title="Cách sắp xếp danh sách" style="font-size:12px;padding:4px 8px"><option value="folder">🗂 Theo thư mục</option><option value="used">🔥 Dùng nhiều nhất</option></select>
           <select id="vt-view" class="assign-input" onchange="vtSetView(this.value)" title="Kiểu hiển thị danh sách" style="font-size:12px;padding:4px 8px"><option value="card">🗂 Thẻ theo thư mục</option><option value="table">📋 Bảng (giống Pancake)</option></select>
-          <select id="vt-scope-filter" class="assign-input" onchange="vtRender()" style="font-size:12px;padding:4px 8px"><option value="">Tất cả</option><option value="team">👥 Chung (cả team)</option><option value="me">🙋 Của tôi</option></select>
-          <input id="vt-search" class="zai-input" placeholder="Tìm viết tắt / từ khoá / nội dung / tên ảnh..." style="flex:1;min-width:180px" oninput="vtRender()">
-          <button class="btn sm primary" onclick="vtOpenForm()">+ Thêm viết tắt</button>
-          <input type="file" id="vt-imp-file" accept=".json,.zip,application/json,application/zip" data-vt="off" style="display:none" onchange="vtImportFile(this.files[0]); this.value=''">
-          <button class="btn sm" onclick="document.getElementById('vt-imp-file').click()" title="Chọn file data.json hoặc .zip xuất từ app Viết Tắt cũ (Chrome/Android)">📥 Nhập từ app Viết Tắt cũ</button>
+          <span id="vt-count" style="font-size:11.5px;color:var(--muted);margin-left:auto"></span>
         </div>
         <div id="vt-fchips" style="margin:-2px 0 8px"></div>
         <div id="vt-imp-msg" style="font-size:11px;color:var(--muted);margin:-4px 0 8px"></div>
-        <details style="font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">📱 Cài Viết tắt về điện thoại (iPhone / Android)</summary>
+        <details style="font-size:12px;margin:0 0 10px"><summary style="cursor:pointer;color:var(--accent,#1e66f5);font-weight:600">📱 Cài về điện thoại · 📥 Nhập từ app Viết Tắt cũ</summary>
           <div style="margin-top:6px;line-height:1.6;color:var(--muted)">
             <b>iPhone / iPad:</b> mở link <a href="https://duyenhoang91tl-lab.github.io/Duyencr/viettat.html" target="_blank" rel="noopener">duyenhoang91tl-lab.github.io/Duyencr/viettat.html</a> bằng <b>Safari</b> → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>. Mở từ biểu tượng "Viết tắt" như một app (xem được khi mất mạng).<br>
             <b>Android:</b> mở link trên bằng Chrome → <b>Cài ngay</b>; hoặc tải <a href="https://github.com/duyenhoang91tl-lab/Duyencr/releases/tag/viettat-latest" target="_blank" rel="noopener">VietTat.apk</a> (app tự hiện gợi ý khi gõ trong Zalo/Messenger).<br>
             iPhone không cho app gõ-tự-hiện trong Zalo/Messenger: mở app Viết tắt → chọn tin/hình → <b>Sao chép</b> hoặc <b>Chia sẻ</b> → dán vào ô chat. Lần đầu nhập <b>Tên CS</b> giống trong CRM.
+          
+            <div style="margin-top:8px"><input type="file" id="vt-imp-file" accept=".json,.zip,application/json,application/zip" data-vt="off" style="display:none" onchange="vtImportFile(this.files[0]); this.value=''"> <button class="btn sm" onclick="document.getElementById('vt-imp-file').click()" title="Chọn file data.json hoặc .zip xuất từ app Viết Tắt cũ (Chrome/Android)">📥 Nhập từ app Viết Tắt cũ</button></div>
           </div>
         </details>
         <style>
@@ -1050,8 +1054,8 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/97-write-guard.js?v=20261126a"></script>
 <script src="js/01-fn-splitmulti.js?v=20261205c"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
-<script src="js/03-fn-refreshopendptab.js?v=20261205c"></script>
-<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261205c"></script>
+<script src="js/03-fn-refreshopendptab.js?v=20261210m"></script>
+<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261210m"></script>
 <script src="js/05-fn-saveeditphone.js?v=20261201a"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 
@@ -1876,7 +1880,7 @@ function openBcLogModal(phone){
 <script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261211d"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
-<script src="js/38-pro-dock.js?v=20261211f"></script>
+<script src="js/38-pro-dock.js?v=20261212b"></script>
 <script src="js/39-fn-notify.js?v=20261203a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
@@ -1900,7 +1904,7 @@ function openBcLogModal(phone){
 <script src="js/55-fn-shell.js?v=20261019c"></script>
 <script src="js/56-fn-qrpills.js?v=20261126a"></script>
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
-<script src="js/57-viettat.js?v=20261210a"></script>
+<script src="js/57-viettat.js?v=20261211b"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
 <script src="js/59-conn-diag.js?v=20261201b"></script>
 <script src="js/59-report-drill.js?v=20261209c"></script>
@@ -1915,8 +1919,8 @@ function openBcLogModal(phone){
 <script src="js/66-sakura-petals.js?v=20261128a"></script>
 <script src="js/67-pancake-namemap-modal.js?v=20261127a"></script><!-- 🔗 Khớp tên Pancake ↔ Sale (Cài đặt team); gỡ = xoá dòng này + act:pancakemap ở js/29-sidenav.js + khôi phục mục ở js/09 -->
 <script src="js/79-mascot-samoyed.js?v=20261128a"></script><!-- 🐶 linh vật chó Samoyed (từ game ChromaBlast); gỡ = xoá dòng này + mục act:mascot ở js/29-sidenav.js + it('mascot') ở js/37 -->
-<script src="js/79-c-than-so-hoc.js?v=20261212a"></script><!-- 🔢 Chỉ số thần số học từ ngày sinh (thư viện thuần; khối #cs-chiso-box ở js/03; gỡ = xoá dòng này + khối đó + dòng trong _bdayUiSync_ js/04) -->
-<script src="js/79-b-menh-tinh.js?v=20261210a"></script><!-- 🔮 tính mệnh từ năm/ngày sinh (thư viện thuần, nút nằm ở Trợ lý AI js/38) -->
+<script src="js/79-c-than-so-hoc.js?v=20261211a"></script><!-- 🔢 Chỉ số thần số học từ ngày sinh (thư viện thuần; khối #cs-chiso-box ở js/03; gỡ = xoá dòng này + khối đó + dòng trong _bdayUiSync_ js/04) -->
+<script src="js/79-b-menh-tinh.js?v=20261210m"></script><!-- 🔮 tính mệnh từ năm/ngày sinh (thư viện thuần, nút nằm ở Trợ lý AI js/38) -->
 <script src="js/68-ui-kit.js?v=20261115a"></script>
 <script src="js/69-pro-smart-search.js?v=20261118a"></script>
 <script src="js/70-task-board.js?v=20261115a"></script><!-- R6a: bảng công việc dạng cột (kéo thả theo giai đoạn) --><!-- R5c: tìm kiếm thông minh (bỏ dấu, SĐT đủ kiểu, gợi ý khi gõ) --><!-- 🌸 cánh đào rơi nhẹ; gỡ = xoá dòng này + mục act:sakura ở js/29-sidenav.js -->
@@ -1951,7 +1955,7 @@ function openBcLogModal(phone){
 <script src="js/99-acct-pk-normalize.js?v=20261127a"></script><!-- XUAT DOANH THU B cả team/từng sale, hàm dựng file; gỡ = xoá dòng này + js/99 + 1 dòng menu trong js/13 -->
 <script src="js/99-b-export-sale-ui.js?v=20261201i"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
-<script src="js/99-d-crm-order.js?v=20261211b"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
+<script src="js/99-d-crm-order.js?v=20261212e"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
 <script src="js/99-d-crm-orders.js?v=20261206a"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
@@ -1963,7 +1967,7 @@ function openBcLogModal(phone){
 <script src="js/101-kenh-flow-config.js?v=20261201a"></script><!-- Luong len don B1b: Settings → Luong len don (admin chon bo phan tham gia tung giai doan; phong lay tu Phong ban) -->
 <script src="js/99-e-crm-card-benefit.js?v=20261128a"></script><!-- Muc 9 buoc 9c-2: quyen loi the (VIP 5% / Super VIP 10% / mien ship) tu dien o man Tao don, goi GAS loyaltyBenefitQuote; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
 <script src="js/99-f-crm-order-pos-tags.js?v=20261129a"></script><!-- Tao don: gan the Pos cho o NV cham soc + Marketer; nap SAU js/99-d-crm-order; go = xoa dong nay + file js -->
-<script src="js/99-g-order-from-profile.js?v=20261201g"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
+<script src="js/99-g-order-from-profile.js?v=20261205a"></script><!-- Ho so khach: "+ Them don hang"/"Tao don" mo man Tao don that (co san SDT); nap SAU js/99-d; go = xoa dong nay + file js -->
 <script src="js/99-h-comm-lines.js?v=20261130a"></script><!-- 7c chot ky hoa hong: dong hoa hong tung don x sale (goi _computeCommissionData_ tung don); go = xoa dong nay + file js -->
 <script src="js/99-i-comm-close-ui.js?v=20261130a"></script><!-- 7c chot ky hoa hong: tab admin "Chot hoa hong" (xem truoc/chot); nap SAU js/99-h; go = xoa dong nay + file js + muc commclose o js/29 -->
 <script src="js/99-j-crm-brief.js?v=20261206a"></script><!-- Don mau (buoc 1 luong len don 2 buoc): tab "Don mau"; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmbriefs trong js/29 va js/05 -->

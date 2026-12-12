@@ -5,7 +5,7 @@ vm.createContext(ctx);
 vm.runInContext(['js/33-pro-profile.js','js/38-pro-dock.js','js/79-b-menh-tinh.js','js/79-c-than-so-hoc.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nthis.X={proChiSoAnswer_,PRO_AI_SUGGEST};',ctx);
 const X=ctx.X;
 let a=X.proChiSoAnswer_('29/03/1993');
-ok(/sinh ngày 29\/03\/1993/.test(a.text)&&/Ngày 2\+9 = 11 → 1\+1 = 2/.test(a.text)&&/Năm 1\+9\+9\+3 = 22 → 2\+2 = 4/.test(a.text)&&/Chỉ số: 2 · 3 · 4/.test(a.text)&&!/giữ nguyên/.test(a.text),'29/03/1993 → 2 · 3 · 4 (cụm 11 và 22 rút hết, không giữ)');
+ok(/sinh ngày 29\/03\/1993/.test(a.text)&&/Ngày 2\+9 = 11 → 1\+1 = 2/.test(a.text)&&/Năm 1\+9\+9\+3 = 22 → 2\+2 = 4/.test(a.text)&&/Chỉ số: 2 · 3 · 4/.test(a.text)&&!/giữ nguyên/.test(a.text),'29/03/1993 → 2 · 3 · 4 (từng cụm cộng hết về 1 chữ số)');
 ok(a.chips.length===1&&a.chips[0].kind==='copy'&&a.chips[0].text==='Chỉ số ngày sinh 29/03/1993: 2 · 3 · 4 | đường đời 9 | năm 2027: 11','nút Copy: ba cụm 2 · 3 · 4 + đường đời 9 + năm 2027: 11');
 ok(/Chỉ số đường đời: 9/.test(a.text)&&/Chỉ số năm 2027: 11/.test(a.text)&&/9 \+ 2 = 11/.test(a.text)&&/2\+0\+2\+7 = 11 → 1\+1 = 2/.test(a.text),'trả lời có chỉ số đường đời + chỉ số năm 2027 và cách tính');
 a=X.proChiSoAnswer_('15/12/1999'); ok(/Chỉ số: 6 · 3 · 1/.test(a.text)&&/1\+9\+9\+9 = 28 → 2\+8 = 10 → 1\+0 = 1/.test(a.text)&&!/giữ nguyên/.test(a.text),'15/12/1999 → 6 · 3 · 1, hiện đủ các bước 28→10→1');

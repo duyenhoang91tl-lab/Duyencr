@@ -51,7 +51,7 @@ class ExpanderService : AccessibilityService() {
         for (k in 1..2) {
             if (toks.size <= k) break
             val a = toks[toks.size - 1 - k]
-            val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> o.contains("{tên") } }
+            val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> hasNameToken(o) } }
             if (h.isNotEmpty()) { hits = h; span = text.substring(a.range.first); typed = toks.takeLast(k).joinToString(" ") { it.value }; break }
         }
         if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span) }
@@ -61,7 +61,7 @@ class ExpanderService : AccessibilityService() {
         }
         if (popup != null && text == lastText) return
         lastText = text
-        val name = typed ?: if (hits.any { s -> s.options.any { it.contains("{tên") } }) findName() else null
+        val name = typed ?: if (hits.any { s -> s.options.any { hasNameToken(it) } }) findName() else null
         Diag.note(pkg, text, "khớp ${hits.size} mục với \"$span\" → hiện màn chọn")
         try { show(n, text, span, hits, name) }
         catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được màn chọn: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
@@ -142,7 +142,7 @@ class ExpanderService : AccessibilityService() {
             putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length)
         })
         val ok = n.performAction(AccessibilityNodeInfo.ACTION_PASTE)
-        if (!ok) say("Đã sao chép nội dung — nhấn giữ ô chat > Dán")
+        if (!ok) say(getString(R.string.svc_copied))
         return ok
     }
 
@@ -194,9 +194,9 @@ class ExpanderService : AccessibilityService() {
         val uris = media.mapNotNull { m ->
             File(Store.mediaDir, mediaNameOf(m)).takeIf { it.exists() }?.let { FileProvider.getUriForFile(this, "$packageName.files", it) }
         }
-        if (uris.isEmpty()) { say("Không tìm thấy file"); return }
+        if (uris.isEmpty()) { say(getString(R.string.svc_no_file)); return }
         val allImg = media.all { kindOf(it) == "img" }
-        if (uris.size < media.size) say("Thiếu ${media.size - uris.size} file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại", 9000)
+        if (uris.size < media.size) say(getString(R.string.svc_missing, media.size - uris.size), 9000)
         // Đúng 1 hình + "Chèn" → dán thẳng vào ô chat. Ghi âm/tệp lẫn vào, hoặc bấm "Chia sẻ" → bảng chia sẻ Android.
         if (allImg && !share && uris.size == 1) { pasteImages(uris, 0, n); return }
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
@@ -213,22 +213,24 @@ class ExpanderService : AccessibilityService() {
         Thread {
             val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
             val auds = media.filter { kindOf(it) == "aud" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
-            if (imgs.size + auds.size < media.size) say("Thiếu ${media.size - imgs.size - auds.size} file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại", 9000)
+            if (imgs.size + auds.size < media.size) say(getString(R.string.svc_missing, media.size - imgs.size - auds.size), 9000)
             val okImg = saveMedia(imgs, true); val okAud = saveMedia(auds, false)
             ui.post {
-                if (okImg == 0) { say("Không lưu được hình vào Thư viện"); return@post }
+                if (okImg == 0) { say(getString(R.string.svc_gallery_fail)); return@post }
                 ui.postDelayed({
                     val pk = rootInActiveWindow?.packageName?.toString().orEmpty()
                     val clicked = clickChatGalleryButton()
                     val auto = clicked && pk.contains("pancake", true)
-                    val msg = (if (clicked) "Chọn $okImg hình đầu danh sách (album VietTat) rồi bấm Gửi" else "Bấm nút ẢNH của app chat, chọn $okImg hình đầu danh sách (album VietTat)") +
-                        (if (okAud > 0) ".\nGhi âm ($okAud): Tải xuống/VietTat — gửi bằng nút Tệp." else "")
+                    val msg = (if (clicked) getString(R.string.svc_pick_n, okImg) else getString(R.string.svc_tap_photo, okImg)) +
+                        (if (okAud > 0) getString(R.string.svc_audio_note, okAud) else "")
                     if (clicked) {
-                        say(if (auto) "Tự mở bộ chọn ảnh của máy: bấm \"Tải ảnh lên\" → tick $okImg hình mới nhất (album VietTat) → Xong. Rồi bấm Gửi trong Pancake." else msg)
+                        say(if (auto) getString(R.string.svc_auto, okImg) else msg)
                         if (auto) startAutoUpload(okImg)
                     } else {
                         val all = media.mapNotNull { m -> File(Store.mediaDir, mediaNameOf(m)).takeIf { it.exists() }?.let { FileProvider.getUriForFile(this, "$packageName.files", it) } }
-                        say("Không bấm được nút ảnh của app chat" + (if (all.isNotEmpty()) " → mở bảng chia sẻ với ${all.size} file" else "") + " (ảnh đã lưu trong album VietTat).\n" + Diag.lastInsert.take(240), 10000)
+                        say(getString(R.string.svc_btn_fail) + (if (all.isNotEmpty()) getString(R.string.svc_share_n, all.size) else "") + getString(R.string.svc_saved_album) +
+                            // Chi tiết chẩn đoán (tiếng Việt) chỉ cho bản debug.
+                            (if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) "\n" + Diag.lastInsert.take(240) else ""), 10000)
                         if (all.isNotEmpty()) shareChooser(all, media.all { kindOf(it) == "img" }, media.all { kindOf(it) == "aud" })
                     }
                 }, 500)
@@ -242,7 +244,7 @@ class ExpanderService : AccessibilityService() {
         var tries = 0; var seenAway = false
         fun tick() {
             tries++
-            if (tries > 180) { say("Chữ đã sao chép — nhấn giữ ô chat > Dán nếu chưa thấy"); return }
+            if (tries > 180) { say(getString(R.string.svc_text_copied_paste)); return }
             val root = rootInActiveWindow
             val cur = root?.packageName?.toString().orEmpty()
             if (cur != pk) seenAway = true
@@ -253,7 +255,7 @@ class ExpanderService : AccessibilityService() {
                     if (empty) {
                         val ok = setText(ed, text) || ed.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                         dlog("khôi phục chữ sau bộ chọn ảnh: " + if (ok) "xong" else "app từ chối (chữ nằm trong clipboard)")
-                        if (!ok) say("Chữ đã sao chép — nhấn giữ ô chat > Dán")
+                        if (!ok) say(getString(R.string.svc_text_copied))
                         return
                     }
                     if (ed.text.toString().contains(text.take(20))) return   // chữ vẫn còn trong ô → không cần làm gì
@@ -476,14 +478,14 @@ class ExpanderService : AccessibilityService() {
      * app chat nhận xong (1,6 giây) → hình kế tiếp. Hình đầu bị từ chối → dự phòng bảng chia sẻ; hình sau bị từ chối → báo còn bao nhiêu hình chưa dán.
      */
     private fun pasteImages(uris: List<android.net.Uri>, i: Int, first: AccessibilityNodeInfo) {
-        if (i >= uris.size) { say("Đã dán ${uris.size} hình"); return }
+        if (i >= uris.size) { say(getString(R.string.svc_pasted_n, uris.size)); return }
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newUri(contentResolver, "viettat", uris[i]))
         val node = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: first.also { it.refresh() }
         val ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
         Diag.lastInsert = "dán hình ${i + 1}/${uris.size}: " + if (ok) "app nhận" else "app TỪ CHỐI dán"
         if (!ok) {
-            if (i == 0) { say("App chat không cho dán hình → mở bảng chia sẻ"); shareChooser(uris, true, false) }
-            else say("Đã dán $i hình, còn ${uris.size - i} hình app chat không nhận → bấm Chia sẻ để gửi nốt")
+            if (i == 0) { say(getString(R.string.svc_no_paste)); shareChooser(uris, true, false) }
+            else say(getString(R.string.svc_paste_partial, i, uris.size - i))
             return
         }
         ui.postDelayed({ pasteImages(uris, i + 1, node) }, 1600)
@@ -497,8 +499,8 @@ class ExpanderService : AccessibilityService() {
             if (caption != null) putExtra(Intent.EXTRA_TEXT, caption)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(send, "Gửi qua").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        if (caption != null) say("Đã sao chép chữ. Nếu ứng dụng nhận không kèm chữ, hãy dán vào tin nhắn")
+        startActivity(Intent.createChooser(send, getString(R.string.svc_share_via)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (caption != null) say(getString(R.string.svc_caption_copied))
     }
 
     private fun hide() { popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
