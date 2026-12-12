@@ -215,7 +215,7 @@ function _coPickRender(){
   var warn = _coCat.liveErr ? '<div style="font-size:12px;color:#b45309;padding:4px 6px">' + _coEsc(_coCat.liveErr) + '</div>' : '';
   box.innerHTML = !String(_coPick.q).trim() ? '' : warn + ( !out.length ? '<div style="font-size:12px;color:var(--muted);padding:6px">Không có sản phẩm khớp — có thể bấm "Thêm dòng tay".</div>' :
     out.map(function(x, i){
-      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
+      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [(_coMatOptions(x.c) ? _coMatOptions(x.c).length + ' chất liệu để chọn' : x.c), x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
       return '<div onclick="_coPickAdd(' + i + ')" style="cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:4px">' +
         '<span style="font-size:13px"><b>' + _coEsc(x.t || x.m) + '</b>' + (sub ? ' <span style="color:var(--muted)">· ' + _coEsc(sub) + '</span>' : '') + _coStoneHtml(x, i) + '</span>' +
         '<span style="font-size:12px;font-weight:700;color:#c03960;white-space:nowrap">' + (pr ? _coVnd(pr) : 'chưa có giá') + '</span></div>';
@@ -223,6 +223,43 @@ function _coPickRender(){
 }
 function _coPickQ(v){ _coPick.q = v; _coPickRender(); }
 function _coPickUsePos(on){ _coPick.usePos = !!on; _coPickRender(); }
+// ── Ô "Chất liệu" của bảng giá nhét NHIỀU lựa chọn ("1. Aqua xanh biển 2. Citrin: vàng mỡ gà, cam 3. Thạch anh…"): KHÔNG đổ cả cụm vào dòng đơn;
+// hiện ô tick, tick cái nào dòng đơn ghi đúng chất liệu đó (Duyên 2026-12-12). Cùng quy tắc tách với _parseNumberedList_/_parseMaterialTree_ của Pancake AI.
+function _coMatSplit(str, ch){ var out = [], d = 0, cur = ''; String(str).split('').forEach(function(c){ if (c === '(' || c === '[') d++; else if ((c === ')' || c === ']') && d > 0) d--; if (c === ch && d === 0){ out.push(cur); cur = ''; } else cur += c; }); out.push(cur); return out; }
+function _coMatOptions(str){
+  str = String(str || '').trim(); if (!str) return null;
+  var re = /(\d+)\.\s*/g, marks = [], m, groups = null;
+  while ((m = re.exec(str))) marks.push({ idx: m.index, num: Number(m[1]), end: re.lastIndex });
+  if (marks.length >= 2 && marks.every(function(k, i){ return k.num === i + 1; })){
+    groups = marks.map(function(k, i){ return str.slice(k.end, i + 1 < marks.length ? marks[i + 1].idx : str.length).trim(); }).filter(Boolean);
+  } else if (/\r?\n|;|\|/.test(str)) groups = str.split(/\r?\n|;|\|/);
+  if (!groups) return null;
+  var out = [], seen = {}, clean = function(x){ return String(x).replace(/\s+/g, ' ').trim(); };
+  var add = function(t){ t = clean(t); var k = t.toLowerCase(); if (t && !seen[k]){ seen[k] = 1; out.push(t); } };
+  groups.forEach(function(g){
+    g = clean(g).replace(/^\d{1,2}\.\s+/, ''); if (!g) return;
+    var colon = _coMatSplit(g, ':');
+    if (colon.length >= 2 && clean(colon[0]) && clean(colon[0]).indexOf(',') === -1){
+      var kids = _coMatSplit(colon.slice(1).join(':'), ',').map(clean).filter(Boolean);
+      if (kids.length) kids.forEach(function(c){ add(clean(colon[0]) + ': ' + c); }); else add(colon[0]);
+    } else _coMatSplit(g, ',').forEach(add);
+  });
+  return out.length >= 2 ? out : null;
+}
+function _coMatToggle(i, j){
+  var it = _co.items[i]; if (!it || !it.matOpts) return;
+  var o = it.matOpts[j], k = it.matSel.indexOf(o); if (k >= 0) it.matSel.splice(k, 1); else it.matSel.push(o);
+  it.matSel.sort(function(a, b){ return it.matOpts.indexOf(a) - it.matOpts.indexOf(b); });
+  it.note = [it.matSel.join(', '), it.noteBase].filter(function(v){ return v && String(v).trim(); }).join(' · ');
+  if (it.posQ) it.posQ.c = it.matSel.join(' ');
+  it.codeHint = null; if (it.codeSrc === 'pos'){ it.code = ''; it.codeSrc = ''; }
+  _coRender();
+}
+function _coMatHtml(it, i){
+  if (!it.matOpts) return '';
+  return '<div style="margin:-2px 0 6px;padding:6px 8px;border:1px dashed var(--border);border-radius:8px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Chất liệu — tick loại khách chọn' + (it.matSel.length ? '' : ' <b style="color:#b45309">(chưa chọn)</b>') + '</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">' +
+    it.matOpts.map(function(o, j){ return '<label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') + '</div></div>';
+}
 function _coAddItem(it){
   _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
   _coRender();
@@ -238,24 +275,24 @@ function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy gi�
     return _coCodeAsk([_co.items[_co.items.length - 1]]);
   }
   // cùng sản phẩm đã có trong đơn → tăng số lượng thay vì thêm dòng trùng
-  var nm = String(x.t || x.m || ''), nt = [x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · ');
-  var price = x.p, cl = String(x.c || '');
+  var nm = String(x.t || x.m || ''), mats = _coMatOptions(x.c), nt = [mats ? '' : x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · ');
+  var price = x.p, cl = mats ? '' : String(x.c || '');
   var st = _CO_STONES.filter(function(s){ return s[0] === stone && Number(x[s[0]]) > 0; })[0];
   if (st){   // ghi rõ loại đá vào mô tả (không gộp chung dòng giá mặc định) và vào chất liệu tra mã (không tự điền mã của đá khác)
     price = x[st[0]];
     nt = [nt, 'Đá ' + st[1]].filter(Boolean).join(' · ');
     cl = (cl.replace(/sapp?hire|sapp?hia|ruby|rubi/gi, ' ').replace(/\s+/g, ' ').trim() + ' ' + st[1]).trim();
   }
-  for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ e.qty = Math.floor(_coNum(e.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+  if (!mats) for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ e.qty = Math.floor(_coNum(e.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
   _coPick.q = '';
-  _coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') } });
+  _coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined });
   return _coCodeAsk([_co.items[_co.items.length - 1]]);
 }
 function _coDelItem(i){ _co.items.splice(i, 1); _coRender(); }
 function _coItemSet(i, k, v){
   var it = _co.items[i]; if (!it) return;
   if (k === 'code'){ it.code = String(v).trim(); it.codeSrc = it.code ? 'tay' : ''; it.codeHint = null; it.codeState = ''; _coCodeRender(i); _coSummary(); return; }
-  if ((k === 'name' || k === 'note') && it[k] !== v){ if (it.codeSrc === 'pos'){ it.code = ''; it.codeSrc = ''; } it.codeHint = null; it.codeState = ''; it.posQ = null; it[k] = v; _coCodeRender(i); _coSummary(); return; }   // đổi tên/mô tả → mã tự điền không còn chắc đúng
+  if ((k === 'name' || k === 'note') && it[k] !== v){ if (it.codeSrc === 'pos'){ it.code = ''; it.codeSrc = ''; } it.codeHint = null; it.codeState = ''; it.posQ = null; it[k] = v; if (k === 'note' && it.matOpts){ it.noteBase = v; it.matSel = []; }_coCodeRender(i); _coSummary(); return; }   // đổi tên/mô tả → mã tự điền không còn chắc đúng
   if (k === 'qty' || k === 'price' || k === 'discValue' || k === 'taxPct') it[k] = _coNum(v); else it[k] = v;
   _coSummary();
 }
@@ -836,6 +873,7 @@ function _coItemRow(it, i){
     '<button class="btn sm" title="Xoá dòng" onclick="_coDelItem(' + i + ')">🗑</button></div>' +
     '<div style="display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>' +
     (it.comboName ? '<div style="font-size:11px;color:#b5305a;margin:-2px 0 4px">🎁 Combo: ' + _coEsc(it.comboName) + ' — giá đã chia theo giá combo</div>' : '') + '<input value="' + _coEsc(it.note) + '" placeholder="Chất liệu · size · màu / ghi chú dòng" oninput="_coItemSet(' + i + ',\'note\',this.value)" style="' + _coInp + ';margin-bottom:6px">' +
+    _coMatHtml(it, i) +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:end">' +
       '<label style="font-size:11px;color:var(--muted)">Số lượng<input type="number" min="1" value="' + _coEsc(it.qty) + '" oninput="_coItemSet(' + i + ',\'qty\',this.value)" style="' + _coInp + '"></label>' +
       '<label style="font-size:11px;color:var(--muted)">Đơn giá (đ)<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (Number(it.price) ? _coFmtMoney(it.price) : '') + '" oninput="_coMoneyItem(this,' + i + ',\'price\')" style="' + _coInp + '"></label>' +

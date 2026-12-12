@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU NHIỀU LỰA CHỌN → Ô TICK) — push main
+- DUYÊN: "phần chất liệu hiện cho chọn tích, tích cái gì ra chất liệu đó, đừng hiện một loạt chất liệu ở nội dung soạn đơn".
+- NGUYÊN NHÂN GỐC: `_coPickAdd` (js/99-d-crm-order.js) nhét nguyên ô Chất liệu của DANH_MUC ("1. Aqua 2. Citrin: … 3. …") vào mô tả dòng đơn — lỗi cũ đã sửa ở Pancake AI (`_parseNumberedList_`) nhưng web CRM chưa có.
+- ✅ `_coMatOptions` (cùng quy tắc Pancake: danh sách đánh số / nhiều dòng / `Cha: con, con`), `_coMatToggle`, `_coMatHtml`. Dòng đơn có `matOpts/matSel/noteBase`: mô tả chỉ gồm size·màu cho tới khi tick; tick → "Citrin, Thạch anh · size 14" (theo thứ tự danh sách); chưa chọn thì có nhắc "(chưa chọn)". Kết quả tìm chỉ ghi "N chất liệu để chọn". Cùng SP nhiều chất liệu KHÔNG gộp số lượng (thêm lần nữa = dòng mới). Chất liệu đơn giữ như cũ. Sửa tay ô mô tả → bỏ tick (mô tả tay thắng). Sao chép đơn gửi khách tự đúng vì dùng it.note.
+- 🧪 tools/test-crm-order-material.js (mới, đã phá thử). index.html js/99-d-crm-order v=20261212f.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, tìm SP có ô chất liệu dài, thử tick. Chưa áp: dòng thêm từ Combo / sửa đơn cũ (không có matOpts nên như cũ).
+
 ## 2026-12-12 (phiên Claude — XỬ LÝ 3 TEST VIẾT TẮT ĐỎ) — XONG
 - Cả 3 đều là TEST LỖI THỜI (code đúng), không phải lỗi sản phẩm:
   1) tools/test-viettat-imgsearch.js — NGUYÊN NHÂN: viettat.html có nhánh `?gia=1` nên câu khởi động cuối là `else if (S.name) start(); else showSetup();`; test cắt đúng chuỗi cũ `if (S.name) start(); else showSetup();` và để sót chữ `else` → SyntaxError. Sửa: cắt cả cụm. Phá thử (bỏ tìm theo tên ảnh) → test đỏ.
