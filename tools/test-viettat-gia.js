@@ -58,7 +58,9 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   click($('gi-free')); $('gi-free').checked = true; $('gi-free').dispatchEvent(new w.Event('change', { bubbles: true }));
   ok(/Tổng đơn: 11\.370k freeship$/.test($('gi-out').textContent) && !/Giá ship/.test($('gi-out').textContent), '7) tích Freeship → "Tổng đơn: … freeship", không còn giá ship: ' + $('gi-out').textContent.split('\n').pop());
   $('gi-free').checked = false; $('gi-free').dispatchEvent(new w.Event('change', { bubbles: true }));
-  type($('gi-ship'), '30'); ok(/\(\+ Giá ship 30k\)$/.test($('gi-out').textContent), '7b) đổi giá ship 30k');
+  ok(/\(\+ Giá ship 40k\)$/.test($('gi-out').textContent), '7b) bỏ tích Freeship → mặc định cộng ship 40k cho cả đơn');
+  ok(!$('gi-ship') && !$('gi-shiprow'), '7c) KHÔNG còn ô nhập giá ship (chỉ 1 ô tích Freeship)');
+  ok(/#gia-wrap input\[type=checkbox\] \{[^}]*appearance:auto/.test(require('fs').readFileSync(__dirname + '/../viettat.html', 'utf8')), '7d) ô tích hiện được (ghi đè appearance:none chung) — trước đây vô hình');
   // khách
   $('gi-cust').checked = true; $('gi-cust').dispatchEvent(new w.Event('change', { bubbles: true }));
   type($('gi-name'), 'Chị Mai'); type($('gi-phone'), '0912345678');

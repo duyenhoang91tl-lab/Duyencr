@@ -199,6 +199,7 @@ class ExpanderService : AccessibilityService() {
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING   // bàn phím đang mở sẵn cho ô chat: không co/đẩy cửa sổ khi chuyển sang gõ ô tìm
         }
+        val origY = lp.y
         // MỞ RỘNG (icon 🔍): cao hơn + cho cửa sổ NHẬN bàn phím để gõ ô tìm; thu gọn → như cũ (không cướp focus của ô chat).
         val expandedH = heightPx   // đã cao gần full; mở ô tìm không đổi chiều cao
         fun focusChat() { runCatching { n.refresh(); n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) } }
@@ -210,6 +211,20 @@ class ExpanderService : AccessibilityService() {
             onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             giaUrl = GiaUrl.build(Crm.webUrl(this)),   // 💰 Tra giá ngay trong bảng chọn
+            onGiaFull = { on ->
+                if (on) {   // Tra giá: cửa sổ phủ FULL màn hình (trừ thanh trạng thái), nhận bàn phím, trang co lại khi bàn phím hiện
+                    val sb = resources.getIdentifier("status_bar_height", "dimen", "android")
+                    val sbh = if (sb > 0) resources.getDimensionPixelSize(sb) else dp(24)
+                    lp.height = sh - sbh; lp.y = 0
+                    lp.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                    lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                } else {    // quay về bảng chọn: như cũ (cao heightPx / expandedH, focus theo ô tìm mẫu)
+                    lp.height = if (searching) expandedH else heightPx; lp.y = origY
+                    lp.flags = if (searching) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                    lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                }
+                runCatching { wm.updateViewLayout(boxRef, lp) }
+            },
             browse = browse,
             folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
             onExpand = { on ->

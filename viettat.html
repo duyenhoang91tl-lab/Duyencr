@@ -161,7 +161,8 @@
   #gia-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   #gia-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:10px 0 2px; }
   #gia-wrap input:not([type=checkbox]), #gia-wrap select { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
-  #gia-wrap input[type=checkbox] { width:20px; height:20px; flex:none; }
+  /* Ô TÍCH: luật chung ở dòng 27 (button, input { appearance:none }) làm MỌI ô tích trong màn này VÔ HÌNH (Duyên 12/12/2026: chỉ thấy chữ Freeship, không thấy ô tích) → trả lại ô tích gốc của trình duyệt. */
+  #gia-wrap input[type=checkbox] { -webkit-appearance:checkbox; appearance:auto; accent-color:var(--blue,#2563eb); width:22px; height:22px; flex:none; }
   #gia-wrap .gsec { font-weight:700; margin:16px 0 6px; font-size:14px; }
   #gi-res .r { display:block; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:6px; }
   #gi-res .r .t { font-weight:600; font-size:14.5px; } #gi-res .r .s { font-size:12.5px; color:var(--muted); }
@@ -171,7 +172,7 @@
   #gi-items .gi { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:8px 10px; margin-bottom:8px; }
   #gi-items .gt { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
-  #gi-custbox, #gi-shiprow { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; } #gi-shiprow input { width:90px; }
+  #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; }
   body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close { display:none !important; }
   #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
@@ -246,7 +247,6 @@
     <div id="gi-custbox" hidden><input id="gi-name" type="text" placeholder="Tên khách" autocomplete="off"><input id="gi-phone" type="tel" placeholder="SĐT khách" autocomplete="off"></div>
     <label>Quà tặng (không bắt buộc)</label><input id="gi-gift" type="text" placeholder="vd: 1 combo ba món trị giá 390k" autocomplete="off">
     <label class="gchk"><input type="checkbox" id="gi-free"> Freeship</label>
-    <div id="gi-shiprow"><input id="gi-ship" type="text" inputmode="numeric" placeholder="Giá ship (k)" autocomplete="off"></div>
     <div class="gsec">📋 Xem trước</div>
     <pre id="gi-out"></pre>
   </div>
@@ -895,7 +895,7 @@ $('share').addEventListener('click', doShare);
 // ===== TRA GIÁ / ĐƠN MẪU (Duyên yêu cầu 2026-12-12): tra giá GIỐNG tab "Tạo đơn" của CRM (bảng giá priceCatalogFlat, giá đá Saphia/Ruby, tuỳ chọn Giá POS) + lên đơn mẫu gửi khách để sao chép (không lưu đơn). =====
 // Dạng đơn mẫu:  1. Tỳ hưu TL vàng 10k ngọc bích 3.950k / 2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k / 3. … 2.300k giảm 10% còn 2.070k
 //                Quà tặng: … / Tổng đơn: … (+ Giá ship 40k) hoặc "freeship". Tên + SĐT khách mặc định ẨN (tích ô mới ghi).
-var GI = { cat: [], pos: [], loaded: false, loading: false, err: '', list: [], items: [], usePos: false, posState: '', banned: [], showCust: false, name: '', phone: '', freeShip: false, ship: ls('vt_gi_ship') || '40', gift: '' };
+var GI = { cat: [], pos: [], loaded: false, loading: false, err: '', list: [], items: [], usePos: false, posState: '', banned: [], showCust: false, name: '', phone: '', freeShip: false, ship: '40', gift: '' };
 var GI_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
 var GI_OVERRIDES = [{ tuCam: 'túi tiền', thayThe: 'túi' }, { tuCam: 'Lộc phúc tình', thayThe: 'lpt' }, { tuCam: 'thiên lộc', thayThe: 'TL' }];
 var GI_POS_DAYS = 10;
@@ -1038,7 +1038,6 @@ function giaPreview() {
 function giaOpen() {
   $('gia-wrap').hidden = false; document.body.classList.add('lock');
   giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes();
-  $('gi-ship').value = GI.ship;
 }
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
@@ -1062,8 +1061,8 @@ $('gi-cust').addEventListener('change', function () { GI.showCust = this.checked
 $('gi-name').addEventListener('input', function () { GI.name = this.value; giaPreview(); });
 $('gi-phone').addEventListener('input', function () { GI.phone = this.value; giaPreview(); });
 $('gi-gift').addEventListener('input', function () { GI.gift = this.value; giaPreview(); });
-$('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; $('gi-ship').disabled = this.checked; giaPreview(); });
-$('gi-ship').addEventListener('input', function () { GI.ship = this.value; ls('vt_gi_ship', this.value); giaPreview(); });
+// Ship: KHÔNG tích Freeship → mặc định cộng 40k cho cả đơn (GI.ship = '40' cố định, không còn ô nhập giá ship); tích → "freeship".
+$('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; giaPreview(); });
 $('gi-clear').addEventListener('click', function () { GI.items = []; GI.gift = ''; $('gi-gift').value = ''; giaDrawItems(); giaPreview(); });
 $('gi-copy').addEventListener('click', function () {
   var t = giaText(giaState()); if (!t) { toast('Chưa có sản phẩm nào trong đơn mẫu'); return; }
