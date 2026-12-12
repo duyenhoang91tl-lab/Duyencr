@@ -15,7 +15,7 @@ JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), { runScripts: 'dangerou
   w.tplHubShow('tpl'); ok(vis() === 'tpl', 'Mẫu tin nhắn');
   w.tplHubShow('xyz'); ok(vis() === 'suggest', 'tên lạ → về Gợi ý nhanh');
   // id cũ còn nguyên
-  ['mt-form-wrap','mt-f-id','mt-f-title','mt-f-product','mt-f-group','mt-f-topic','mt-f-tags','mt-f-abbr','mt-f-abbr-err','mt-f-content','mt-f-imgs','mt-f-img-previews','mt-f-img-btn','mt-f-img-status','mt-f-save-btn','mt-form-hint','mt-list','mt-suggest','mt-bulk','mt-search','mt-status-filter','mt-group-filter','vt-section','vt-list'].forEach(id => { if (!d.getElementById(id)) { bad++; console.log('FAIL thiếu id', id); } });
+  ['mt-form-wrap','mt-f-id','mt-f-title','mt-f-product','mt-f-group','mt-f-topic','mt-f-tags','mt-f-abbr-info','mt-f-content','mt-f-imgs','mt-f-img-previews','mt-f-img-btn','mt-f-img-status','mt-f-save-btn','mt-form-hint','mt-list','mt-suggest','mt-bulk','mt-search','mt-status-filter','mt-group-filter','vt-section','vt-list'].forEach(id => { if (!d.getElementById(id)) { bad++; console.log('FAIL thiếu id', id); } });
   ok(!!d.getElementById('mt-f-more') && !!d.getElementById('mt-f-live'), 'có thẻ ③ tuỳ chọn thêm + dòng kiểm tra');
   // từ cấm
   w.eval("_mtBanned=[{tuCam:'cam kết',thayThe:'đồng hành'},{tuCam:'lộc',thayThe:''},{tuCam:'tài lộc',thayThe:'thành quả'}]");
@@ -35,8 +35,12 @@ JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), { runScripts: 'dangerou
   d.getElementById('mt-f-title').value = 'Của tôi'; ok(w.mtAutoTitle() === 'Của tôi', 'đã có tiêu đề thì không đè');
   // mở form sửa: thẻ ③ tự mở khi mẫu có viết tắt
   w.eval("_msgTemplates=[{id:'t1',title:'A',content:'x',tags:'',abbr:'ck',images:[],product:'',topic:'',nhom:''}]; _msgTplGroups=[]");
-  w.openMsgTemplateForm('t1'); ok(d.getElementById('mt-f-more').open === true && d.getElementById('mt-f-abbr').value === 'ck', 'sửa mẫu có viết tắt → mở thẻ ③');
+  w.openMsgTemplateForm('t1'); ok(d.getElementById('mt-f-more').open === true, 'sửa mẫu có viết tắt → mở thẻ ③');
   w.openMsgTemplateForm(); ok(d.getElementById('mt-f-more').open === false && d.getElementById('mt-f-title').value === '', 'mẫu mới → thẻ ③ đóng, form trống');
+  // công tắc gõ tắt trên CRM: mặc định TẮT
+  ok(w.vtCrmOn() === false && d.getElementById('vt-crm-on').checked === false, 'gõ tắt CRM mặc định TẮT');
+  w.vtCrmSet(true); ok(w.vtCrmOn() === true && d.getElementById('vt-crm-on').checked, 'bật công tắc → vtCrmOn true');
+  w.vtCrmSet(false); ok(w.vtCrmOn() === false, 'tắt lại');
   const real = errs.filter(m => !/Could not load script|Could not load link|xlsx|ENOTFOUND|EAI_AGAIN|fetch|Not implemented/i.test(m));
   ok(real.length === 0, 'không lỗi JS khi nạp trang ' + JSON.stringify(real.slice(0, 3)));
   console.log(bad ? 'CÓ LỖI ' + bad : 'TẤT CẢ OK'); process.exit(bad ? 1 : 0);

@@ -889,6 +889,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
       <!-- VIET TAT (2026-10-25): go tat -> Tab chen noi dung. Cung nguon (sheet VietTat) voi extension Pancake AI; logic o js/57-viettat.js -->
       <div id="vt-section" class="tplhub-pane" data-pane="vt" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px" data-vt="off">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer"><input type="checkbox" id="vt-crm-on" onchange="vtCrmSet(this.checked)"> <span><b>⌨️ Bật gõ tắt khi chat / viết trên CRM</b> — mặc định TẮT. Bật thì gõ mã viết tắt trong ô nhiều dòng sẽ hiện gợi ý (Tab để chèn). Trên Pancake bật/tắt riêng bằng nút ⌨️ của tiện ích.</span></label>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
           <div class="zai-label" style="margin:0;font-size:13px;font-weight:700">⌨️ Viết tắt</div>
           <span class="guide-text" style="font-size:11px;color:var(--muted)">Gõ viết tắt hoặc từ khoá trong ô chat Pancake AI (hoặc ô ghi chú CRM) → <b>Tab</b> để chèn · ↑↓ đổi · Alt+1…8 chọn nhanh · Esc đóng</span>
@@ -1049,8 +1050,8 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/97-write-guard.js?v=20261126a"></script>
 <script src="js/01-fn-splitmulti.js?v=20261205c"></script>
 <script src="js/02-fn-showrowerrorbanner.js?v=20261128k1"></script>
-<script src="js/03-fn-refreshopendptab.js?v=20261205c"></script>
-<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261205c"></script>
+<script src="js/03-fn-refreshopendptab.js?v=20261210m"></script>
+<script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261210m"></script>
 <script src="js/05-fn-saveeditphone.js?v=20261201a"></script>
 <script src="js/06-main-renew-sources.js?v=20261128k1"></script>
 
@@ -1131,7 +1132,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <!-- ════════════ V9 FEATURE LAYER ════════════ -->
 <script src="js/08-fn-invalidatefiltercache.js?v=20261211a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
-<script src="js/10-fn-pkkpipct.js?v=20261211d"></script>
+<script src="js/10-fn-pkkpipct.js?v=20261211e"></script>
 <script src="js/11-fn-srload.js?v=20261211f"></script>
 <script src="js/12-fn-rendersalesreporttabe.js?v=20261205c"></script>
 <script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261205c"></script>
@@ -1875,7 +1876,7 @@ function openBcLogModal(phone){
 <script src="js/33-pro-profile.js?v=20261129a"></script>
 <script src="js/34-pro-charts.js?v=20261211d"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
-<script src="js/38-pro-dock.js?v=20261211c"></script>
+<script src="js/38-pro-dock.js?v=20261211f"></script>
 <script src="js/39-fn-notify.js?v=20261203a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
@@ -1899,7 +1900,7 @@ function openBcLogModal(phone){
 <script src="js/55-fn-shell.js?v=20261019c"></script>
 <script src="js/56-fn-qrpills.js?v=20261126a"></script>
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
-<script src="js/57-viettat.js?v=20261207a"></script>
+<script src="js/57-viettat.js?v=20261210a"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
 <script src="js/59-conn-diag.js?v=20261201b"></script>
 <script src="js/59-report-drill.js?v=20261209c"></script>
@@ -1914,8 +1915,8 @@ function openBcLogModal(phone){
 <script src="js/66-sakura-petals.js?v=20261128a"></script>
 <script src="js/67-pancake-namemap-modal.js?v=20261127a"></script><!-- 🔗 Khớp tên Pancake ↔ Sale (Cài đặt team); gỡ = xoá dòng này + act:pancakemap ở js/29-sidenav.js + khôi phục mục ở js/09 -->
 <script src="js/79-mascot-samoyed.js?v=20261128a"></script><!-- 🐶 linh vật chó Samoyed (từ game ChromaBlast); gỡ = xoá dòng này + mục act:mascot ở js/29-sidenav.js + it('mascot') ở js/37 -->
-<script src="js/79-c-than-so-hoc.js?v=20261210a"></script><!-- 🔢 Chỉ số thần số học từ ngày sinh (thư viện thuần; khối #cs-chiso-box ở js/03; gỡ = xoá dòng này + khối đó + dòng trong _bdayUiSync_ js/04) -->
-<script src="js/79-b-menh-tinh.js?v=20261210a"></script><!-- 🔮 tính mệnh từ năm/ngày sinh (thư viện thuần, nút nằm ở Trợ lý AI js/38) -->
+<script src="js/79-c-than-so-hoc.js?v=20261211a"></script><!-- 🔢 Chỉ số thần số học từ ngày sinh (thư viện thuần; khối #cs-chiso-box ở js/03; gỡ = xoá dòng này + khối đó + dòng trong _bdayUiSync_ js/04) -->
+<script src="js/79-b-menh-tinh.js?v=20261210m"></script><!-- 🔮 tính mệnh từ năm/ngày sinh (thư viện thuần, nút nằm ở Trợ lý AI js/38) -->
 <script src="js/68-ui-kit.js?v=20261115a"></script>
 <script src="js/69-pro-smart-search.js?v=20261118a"></script>
 <script src="js/70-task-board.js?v=20261115a"></script><!-- R6a: bảng công việc dạng cột (kéo thả theo giai đoạn) --><!-- R5c: tìm kiếm thông minh (bỏ dấu, SĐT đủ kiểu, gợi ý khi gõ) --><!-- 🌸 cánh đào rơi nhẹ; gỡ = xoá dòng này + mục act:sakura ở js/29-sidenav.js -->
@@ -1950,7 +1951,7 @@ function openBcLogModal(phone){
 <script src="js/99-acct-pk-normalize.js?v=20261127a"></script><!-- XUAT DOANH THU B cả team/từng sale, hàm dựng file; gỡ = xoá dòng này + js/99 + 1 dòng menu trong js/13 -->
 <script src="js/99-b-export-sale-ui.js?v=20261201i"></script><!-- XUAT DOANH THU B: hộp thoại chọn team/sale (admin + trưởng nhóm) -->
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
-<script src="js/99-d-crm-order.js?v=20261211b"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
+<script src="js/99-d-crm-order.js?v=20261212c"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
 <script src="js/99-d-crm-orders.js?v=20261206a"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->

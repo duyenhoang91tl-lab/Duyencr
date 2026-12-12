@@ -1161,6 +1161,8 @@ function _srChartSvg(rows, nameKey, valueKey, type, moneyFmt, ordersKey, opts){
   // thanh KPI gon phia tren bieu do, canh nhau tren 1 hang de chup man hinh gui bao cao duoc
   // ngay, khong phai crop/ghep nhieu anh: Tong so don | Tong tien | TB don.
   var totalOrders = ordersKey ? data.reduce(function(s,d){ return s+d.orders; }, 0) : 0;
+  // opts.ordersTotal (tuỳ chọn): SỐ ĐƠN THỰC (đơn bán chung nhiều sale chỉ 1 đơn) — thay cho cộng số đơn từng sale (lượt). Trung bình/đơn cũng chia theo số này.
+  if (ordersKey && opts && opts.ordersTotal != null && isFinite(Number(opts.ordersTotal))) totalOrders = Number(opts.ordersTotal);
   var avgOrder = totalOrders ? total/totalOrders : 0;
   var _ordLbl = (opts && opts.ordersLabel) || 'Tổng số đơn', _ordHint = (opts && opts.ordersHint) ? '<div class="guide-text" style="font-size:11.5px;color:var(--muted);margin:-6px 0 12px">ℹ️ ' + esc(opts.ordersHint) + '</div>' : '';
   var summaryStrip = (ordersKey && _pro) ? _proKpiStrip_(totalOrders, total, avgOrder, moneyFmt, _ordLbl) + _ordHint : ordersKey ? (

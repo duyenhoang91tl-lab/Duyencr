@@ -8,7 +8,7 @@ function mk(quick, teams){
   const ctx={esc:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;'),fmt:n=>String(n),_srMoney:n=>n+'đ',teams,_srState:{bTeamQuick:quick},
     _srChartSvg:(rows,a,b,c,d,e,o)=>'<PIE compact='+!!(o&&o.compact)+' strip='+(e||'none')+'>',_srTeamLegendHtml_:()=>'[LEGEND]',_srCloseRateBarHtml_:()=>'<BARS>'};
   vm.createContext(ctx);
-  vm.runInContext(defs+['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_'].map(grab).join('\n'),ctx);
+  vm.runInContext(defs+['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srDistinctOrdersOf_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_'].map(grab).join('\n'),ctx);
   return ctx;
 }
 const teams=[{name:'Team KD 2',leader:'a',members:['An','Bình']},{name:'Team KD 1',leader:'c',members:['Cúc']}];
