@@ -13,9 +13,11 @@ const blank = () => new Array(20).fill('');
 const vals = []; for (let i = 0; i < N; i++) vals.push(blank());
 vals[0] = Object.assign(blank(), { 1: '09/12/2026', 8: V, 9: 'LMVM -10K', 10: '1', 14: 'Đã nhận', 18: '5550000' });          // hang 2 (khoi dau)
 vals[N - 1] = Object.assign(blank(), { 1: '01/12/2026', 8: V, 9: 'LMVM -10K', 10: '1', 14: 'Đã nhận', 18: '5950000' });     // cuoi sheet, don CU hon
+vals[5000] = Object.assign(blank(), { 1: '15/06/2026', 8: 'NHẪN TỲ HƯU AQUA SIZE 2', 9: 'AQ2', 10: '1', 14: 'Đã nhận', 18: '8950000' });   // khoi GIUA sheet
 ctx.getDTSS_ = () => ({ getSheetByName: n => (n === 'dữ liệu đơn' ? { getLastRow: () => N + 1, getMaxColumns: () => 30, getRange: (rr, c, nr) => ({ getValues: () => vals.slice(rr - 2, rr - 2 + nr) }) } : null) });
 const list = ctx.readPosLastPrices_(false);
-ok(list.length === 1 && list[0].p === 5550000, 'khoi dau (09/12, 5.550k) phai thang don cu o cuoi (5.950k): ' + JSON.stringify(list));
+ok(list.some(x => x.c === 'AQ2' && x.p === 8950000), 'mau o GIUA sheet cung phai co');
+ok(list.length === 2 && list.find(x => x.c !== 'AQ2').p === 5550000, 'khoi dau (09/12, 5.550k) phai thang don cu o cuoi (5.950k): ' + JSON.stringify(list));
 const dg = ctx.posDiag_('vien man');
 ok(dg.matches[0].date === '2026-12-09', 'posDiag liet ke dong moi nhat truoc');
 console.log('POS HEAD BLOCK TESTS PASSED');

@@ -28,7 +28,11 @@ const POS = { ok: true, items: [
   let r = w._coSearch('nhẫn 4 lá mẫu số 10');
   ok(r.length === 1 && r[0].pos && r[0].vnd === 5550000 && r[0].code === 'N4L10', 'tìm NHẪN 4 LÁ mẫu số 10 → SP POS 5.550.000đ, mã N4L10 (không dính "mẫu số 100")');
   r = w._coSearch('vòng tay bạc');
-  ok(r.length === 1 && !r[0].pos && r[0].p === 450, 'SP có ở DANH_MUC → dùng bảng giá, SP POS trùng tên bị bỏ (không lặp)');
+  ok(r.length === 2 && r[0].pos && r[0].vnd === 450000 && !r[1].pos && r[1].p === 450, 'SP trùng tên: giá đơn POS đứng trước, dòng bảng giá có chất liệu/size vẫn còn');
+  w._coCat.items[0].c = ''; w._coCat.items[0].s = '';
+  r = w._coSearch('vòng tay bạc');
+  ok(r.length === 1 && r[0].pos, 'dòng bảng giá trùng tên, không chất liệu/size/giá đá → bỏ, lấy giá đơn POS');
+  w._coCat.items[0].c = 'Bạc'; w._coCat.items[0].s = '54';
   w._co = w._coBlank(); w._co.phone = '0912345678'; w._coRender();
   w._coPick.list = w._coSearch('nhẫn 4 lá mẫu số 10');
   await w._coPickAdd(0);
@@ -48,6 +52,12 @@ const POS = { ok: true, items: [
   posReply = { ok: true, items: [{ n: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10', c: 'LMVM -10K', p: 5550000, d: '2026-12-10', f: 1 }] }; w._coCat.loaded = false; await w._coCatLoad();
   w._coPick.q = 'viên mãn'; w._coPickRender();
   ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá SAU GIẢM đơn POS 10\/12\/2026/.test(els['co-pick-res'].innerHTML), 'SP POS dùng giá sau giảm (f) → nhãn "giá SAU GIẢM đơn POS"');
+  // tên cột I đủ chất liệu + size: mỗi mẫu 1 dòng, xếp theo tên, gõ dở vẫn ra, tên khác mã không gộp
+  posReply = { ok: true, items: ['MOON SIZE 1', 'AQUA SIZE 2', 'AQUA SIZE 1'].map((v, i) => ({ n: 'NHẪN TỲ HƯU ' + v, c: 'C' + i, p: 7950000 + i, d: '2026-12-0' + (i + 1) })) }; w._coCat.loaded = false; await w._coCatLoad();
+  r = w._coSearch('tỳ hư');
+  ok(r.map(x => x.t.replace('NHẪN TỲ HƯU ', '')).join('|') === 'AQUA SIZE 1|AQUA SIZE 2|MOON SIZE 1', 'đủ chất liệu + size, xếp theo tên');
+  w._coPick.q = 'tỳ hưu aqua'; w._coPickRender();
+  ok(/C2 · giá đơn POS 03\/12\/2026/.test(els['co-pick-res'].innerHTML), 'hiện mã + ngày đơn');
   // POS lỗi / mạng lỗi → bảng giá vẫn chạy
   posReply = { ok: false, error: 'x' }; w._coCat.loaded = false; await w._coCatLoad();
   ok(w._coCat.loaded && w._coCat.pos.length === 0 && w._coSearch('vòng tay bạc').length === 1, 'GAS lỗi → bỏ qua SP POS, bảng giá vẫn dùng được');
