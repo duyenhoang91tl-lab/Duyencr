@@ -9,7 +9,10 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I14: Sync.kt — 17 thông báo đồng bộ/cập nhật máy chủ dùng strings (t_sync.py, 131 key × 8 ngôn ngữ); thông báo ghép từng đoạn (số mục, ảnh, ghi âm, cảnh báo) nên mỗi đoạn là 1 key để dịch đúng ngữ pháp
-- ⏭ I15: CrmWeb.kt (47 chuỗi hộp thoại/toast), rồi GoDich.kt (17) + GoDichLogic.kt (7); cuối PLAY-LISTING.md + README-vi.md, hỏi Duyên tên NPH/email/quốc gia/luật rồi fill-legal.py; Actions build xanh mới chắc compile
+- ✅ I15: CrmWeb.kt — hộp thoại/toast/nút của tab Web & chọn tệp/ghi âm dùng strings (t_web.py, 161 key × 8 ngôn ngữ); nhật ký chẩn đoán (log) giữ tiếng Việt; thêm import stringResource
+- ✅ I16: GoDich.kt + GoDichLogic.kt — 13 chuỗi tab Gõ dịch vào strings (t_godich.py, 174 key × 8 ngôn ngữ); tên ngôn ngữ dịch theo Locale máy qua GoDichLogic.displayName (nameOf tiếng Việt giữ cho test JVM). Chưa chạy được test JVM (máy này không có kotlinc)
+- ✅ I18: PLAY-LISTING.md + README-vi.md cập nhật: giao diện 8 ngôn ngữ (gen_strings.py), bộ pháp lý 8 trang + fill-legal.py, khai DSA/Trader status, quốc gia phát hành, ghi chú Gõ dịch/ML Kit trong Data safety, checklist thêm mục kiểm ngôn ngữ
+- ⏭ I19: store/LISTINGS.md — tên/mô tả ngắn(≤80)/mô tả dài của listing 6 ngôn ngữ mới (es, pt-BR, fr, de, ja, id) + EN/VI tóm tắt; rồi hỏi Duyên tên NPH/email/quốc gia/luật để chạy fill-legal.py; nhắc xem Actions build, thu hồi token
 
 ## 2026-12-12 (phiên Claude — PANCAKE AI: Ô "HỎI AI" TRA ĐƯỢC TỒN KHO + TÍNH MỆNH NHƯ CRM) — push main
 - DUYÊN: "chỉnh cho Pancake AI cũng tra được kho, tính mệnh như bình thường".

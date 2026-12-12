@@ -4,7 +4,7 @@
 
 ## 1. Tài khoản & app
 - Tài khoản nhà phát triển Google Play (phí đăng ký một lần; cần xác minh danh tính/địa chỉ theo quốc gia bạn chọn). Tài khoản **cá nhân** mới thường phải chạy **thử nghiệm kín (closed testing) với số người thử tối thiểu trong 14 ngày liên tục** trước khi xin lên bản chính thức — kiểm tra con số hiện hành trong Console.
-- Tạo app: ngôn ngữ mặc định **English (United States)**, thêm bản dịch **Tiếng Việt**; loại **App**, miễn phí.
+- Tạo app: ngôn ngữ mặc định **English (United States)**, thêm bản dịch cho **7 ngôn ngữ còn lại: vi, es-419/es-ES, pt-BR, fr-FR, de-DE, ja-JP, id** (mô tả từng ngôn ngữ ở `store/LISTINGS.md`; chuỗi trong app đã có đủ 8 ngôn ngữ); loại **App**, miễn phí.
 - `applicationId` = `com.duyen.vietatriengtu` (đổi trong `android/app/build.gradle.kts` **trước** khi tạo app trên Play; sau đó không đổi được).
 - Mỗi bản phát hành: tăng `versionCode`; tải **AAB** (workflow "Build Android VietTat RIENG" → chạy tay → artifact `VietTatRieng-release-aab`); bật **Play App Signing**.
 
@@ -67,6 +67,15 @@ Viết Tắt dùng Dịch vụ Trợ năng của Android để nhìn chữ bạn
 
 **Đồ hoạ cần chuẩn bị (chưa có — phải tạo):** icon 512×512 PNG; ảnh bìa (feature graphic) 1024×500; tối thiểu 2 ảnh chụp điện thoại (nên 4–8): màn danh sách, màn chọn nội dung khi gõ tắt, hộp công bố Trợ năng, form sửa. Chụp bản **tiếng Anh** cho listing EN.
 
+### Chính sách pháp lý đa ngôn ngữ (`store/legal/`)
+- 8 trang: `privacy-policy.html` (EN) + `legal/{vi,es,pt-BR,fr,de,ja,id}.html` (chính sách quyền riêng tư + điều khoản sử dụng + 10 cam kết; có quyền theo vùng GDPR/UK GDPR, CCPA/CPRA, LGPD, PIPEDA/Luật 25 Québec, Úc, APPI, UU PDP Indonesia, PDP Việt Nam, COPPA).
+- **Trước khi nộp:** chạy `python3 store/fill-legal.py --name "<tên nhà phát triển>" --email "<email liên hệ>" --country "<quốc gia>" --law "<luật điều chỉnh>"` rồi `--check` (phải không còn token `[[...]]`). Mỗi listing ngôn ngữ trỏ tới trang cùng ngôn ngữ; ô Privacy policy trong Console cần 1 URL (dùng trang EN, trang này có thanh chọn ngôn ngữ).
+- Bản dịch do AI soạn — **nên nhờ người bản ngữ/luật sư xem** trước khi coi là văn bản pháp lý chính thức. Nhà phát triển ở DE/AT/CH cần thêm **Impressum** (địa chỉ pháp lý) theo luật địa phương.
+
+### Khai báo DSA (EEA/UK) và quốc gia phát hành
+- Nếu phát hành ở EU/EEA: Play Console › Settings › **Trader status** — khai báo là **trader** (có hoạt động thương mại/mục đích kinh doanh) hoặc **non-trader**; trader phải cung cấp tên, địa chỉ, email, điện thoại (hiển thị công khai trên trang app ở EU). Khai đúng thực tế; hỏi người có chuyên môn nếu chưa chắc.
+- Countries/regions: chọn nước muốn bán; có thể **bỏ Việt Nam**. Với mỗi nước chọn, chính sách quyền riêng tư phải đúng luật nước đó (đã có các mục vùng).
+
 ## 3. Khai báo Dịch vụ Trợ năng (Play Console › App content)
 Bản đọc chính sách Google (đã kiểm tra 03/12/2026): app này **không phải công cụ trợ năng** (không dành cho người khuyết tật) nên:
 - **KHÔNG** bật `isAccessibilityTool`; khai báo là app thường dùng API cho **chức năng của app** (app functionality).
@@ -83,6 +92,7 @@ Bản đọc chính sách Google (đã kiểm tra 03/12/2026): app này **không
 | Âm thanh (ghi âm) | Chỉ ghi khi người dùng bấm Ghi âm, lưu trên máy, **không gửi** cho nhà phát triển |
 | Ảnh/tệp | Người dùng tự chọn bằng bộ chọn hệ thống, lưu trên máy |
 | Quảng cáo / phân tích | Không |
+Tab ✍ Gõ dịch: văn bản xử lý **trên máy** bằng ML Kit; chỉ có mạng khi **tải gói ngôn ngữ** (từ Google, không kèm nội dung gõ). Khai "không thu thập" vẫn đúng theo định nghĩa, nhưng nên nêu trong chính sách (đã có).
 Lưu ý: nếu sau này thêm máy chủ của chính bạn, đăng nhập, phân tích hay quảng cáo → **phải khai báo lại** Data safety và sửa chính sách.
 
 ## 5. Quyền & nội dung khác
@@ -96,7 +106,7 @@ Lưu ý: nếu sau này thêm máy chủ của chính bạn, đăng nhập, phâ
 1. **Tự bấm nút ảnh của app khác** (`ExpanderService`, khi gửi nhiều hình) là phần Play dễ coi là "thao tác thay người dùng". Hợp lệ hơn nếu chỉ chạy sau khi người dùng bấm Chèn/Gửi (đã làm và đã nêu trong công bố), nhưng đây là điểm rủi ro nhất. **Phương án an toàn:** bản đầu đăng Play có thể **tắt tự-bấm** (chỉ chèn chữ + mở bảng chia sẻ cho hình) rồi bật lại sau khi đã được duyệt — cần sửa code, mình làm khi bạn muốn.
 2. Play giới hạn Trợ năng cho app không phải công cụ trợ năng; **có thể** bị yêu cầu giải thích thêm/video lại. Đã chuẩn bị công bố + chính sách + video để giảm rủi ro, không đảm bảo được duyệt.
 3. **Chưa build/chạy thử trên máy thật** trong phiên làm việc này (không có Android SDK). Phải: chạy workflow, cài APK, thử trên Android 15/16 (giao diện toàn màn hình mặc định ở targetSdk 36; bàn phím che ô nhập; menu ⋮; công bố).
-4. Phần lớn chữ trong màn chính vẫn **tiếng Việt ghi cứng**; công bố, menu máy chủ/chính sách, mô tả dịch vụ đã song ngữ. Người dùng/giám khảo nước ngoài sẽ thấy UI tiếng Việt → nên chuyển hết sang `strings.xml` trước khi quảng bá quốc tế.
+4. **Đã làm (12/2026):** toàn bộ chữ giao diện đã nằm trong `strings.xml` 8 ngôn ngữ (sinh từ `android/i18n/t_*.py` bằng `python3 android/i18n/gen_strings.py`; thêm chuỗi mới = sửa bảng rồi chạy lại, `--check` kiểm đủ ngôn ngữ + tham số). Còn tiếng Việt: hộp chẩn đoán (chỉ bản debug) và nhật ký lỗi. Bản dịch do AI — nên có người bản ngữ rà, nhất là công bố Trợ năng.
 5. App còn nhắc "Zalo/Messenger/Pancake/CRM" trong một số thông báo chẩn đoán; không vi phạm nhưng nên làm gọn.
 
 ## 7. Checklist trước khi bấm Gửi duyệt
@@ -105,7 +115,8 @@ Lưu ý: nếu sau này thêm máy chủ của chính bạn, đăng nhập, phâ
 - [ ] Thử Từ chối công bố, thử mở lại từ menu
 - [ ] Thử offline (tắt mạng) và thử nối máy chủ https hợp lệ / sai (báo lỗi)
 - [ ] URL chính sách quyền riêng tư mở được
-- [ ] Icon 512, ảnh bìa 1024×500, ≥2 ảnh chụp (EN và VI)
+- [ ] Icon 512, ảnh bìa 1024×500, ≥2 ảnh chụp cho từng ngôn ngữ listing (đổi ngôn ngữ máy để chụp)
+- [ ] `fill-legal.py --check` sạch; 8 trang pháp lý mở được; Trader status (DSA) đã khai nếu bán ở EU; thử đổi ngôn ngữ máy sang es/pt/fr/de/ja/id xem UI không bị cắt chữ
 - [ ] Data safety + Khai báo Trợ năng + Content rating + Target audience đã điền
 - [ ] Video khai báo Trợ năng đã tải lên
 - [ ] Đã tăng `versionCode`; đã lưu khóa upload (`upload.jks`) ở 2 nơi an toàn
