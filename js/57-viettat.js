@@ -358,6 +358,7 @@ function vtRender() {
     if (!q) return true;
     return _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' ')).indexOf(q) >= 0;   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
   });
+  try { var cEl = document.getElementById('vt-count'); if (cEl) cEl.textContent = rows.length + '/' + _vtSt.list.length + ' mẫu'; var xEl = document.getElementById('vt-search-x'); if (xEl) xEl.style.display = q ? '' : 'none'; } catch (eCnt) {}   // 2026-12-11: đếm số mẫu đang hiện + nút ✕ xoá ô tìm (thanh công cụ gọn lại)
   if (!rows.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_vtSt.list.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có viết tắt nào — bấm "+ Thêm viết tắt". Ví dụ: viết tắt <b>ch</b> → "Dạ em chào chị {tên} ạ".') + '</div>'; return; }
   var usedMode = _vtSortMode() === 'used', usage = _vtUsage();
   var sortSel = document.getElementById('vt-sort'); if (sortSel) sortSel.value = usedMode ? 'used' : 'folder';
