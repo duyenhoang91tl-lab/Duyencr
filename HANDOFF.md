@@ -1,3 +1,11 @@
+## 2026-12-12 (phiên Claude — GIÁ "LẮC MẢNH VIÊN MÃN" VẪN 5.950k: GỘP MÃ LỆCH DẤU CÁCH + posDiag CHỈ RA NGUỒN) — BƯỚC 6, push main
+- DUYÊN BÁO: giá nguồn lắc 5.550k ở cột S "dữ liệu đơn" nhưng CRM vẫn ra 5.950k.
+- NGUYÊN NHÂN GỐC (khả năng cao, KHÔNG xác nhận được trên sheet thật vì phiên này không gọi được script.google.com): `_posLastPricesFromRows_` khoá theo (tên + mã) nên "LMVM -10K" (đơn 09/12) và "LMVM-10K" (đơn cũ 5.950k) thành 2 dòng riêng → Tạo đơn/Hỏi AI hiện cả giá cũ. Cache 10 phút cũng có thể còn giá cũ.
+- ✅ `gas_v13.js` (+ gas/*.gs, split-gas --check khớp): khoá gộp mã không phân biệt dấu cách/gạch; cache đổi `pos_last_price_v3(fb)`; `posDiag` thêm `posChosen` (giá cuối cùng sau gộp) + `danhMucHit` (bảng giá DANH_MUC có trả SP này không). Test mới `tools/test-pos-code-merge.js` (phá thử: bỏ chuẩn hoá mã → đỏ); 8 test POS liên quan đạt.
+- ⚠ Nếu vẫn 5.950k sau deploy: 5.950k có thể nằm ở DANH_MUC (Hỏi giá tra DANH_MUC trước POS) hoặc ở dòng đơn mà cột S là 1 số đơn (cột S cũng từng là "tiền trả trước").
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: deploy-gas xanh → Duyên mở `<URL GAS>?action=posDiag&q=vien man`, gửi `posChosen`, `danhMucHit` và `matches[].S_donGia/date`; từ đó biết 5.950k đến từ đâu rồi sửa đúng chỗ. Cũng còn treo: cột S báo cáo (tiền trả trước vs đơn giá).
+
 ## 2026-12-11 (phiên Claude — CHỈ SỐ THẦN SỐ HỌC: TỪNG CỤM CỘNG HẾT VỀ 1 CHỮ SỐ, CHỈ KẾT QUẢ CUỐI MỚI GIỮ 11/22/33/44) — push main
 - DUYÊN: "ngày cộng cụm vào 1 số duy nhất, tháng cũng vậy, năm cũng vậy; chỉ khi cộng ra số cuối cùng là 11/22/33/44 mới giữ lại. Chỉ chỉnh phần tính chỉ số; tính năm thì chuẩn rồi."
 - NGUYÊN NHÂN GỐC: `chiSoThanSo_` dùng `chiSoRut_` (dừng+giữ 11/22/33/44) cho CẢ 3 cụm ngày/tháng/năm, nên 29/03/1993 ra 11·3·22 rồi đường đời 11+3+22=36→9. Đúng ý Duyên: từng cụm phải rút HẾT.

@@ -845,7 +845,7 @@ function _posLastPricesFromRows_(vals, opt) {
     for (var k = 0; k < names.length; k++) {
       var nm = String(names[k] || '').trim(); if (!nm || !(prices[k] > 0)) continue;
       var code = codes.length === names.length ? String(codes[k] || '').trim() : '';
-      var key = _stripVN_(nm) + '|' + code.toLowerCase(), cur = best[key];
+      var key = _stripVN_(nm) + '|' + _stripVN_(code).replace(/[^a-z0-9]/g, ''), cur = best[key];   // ma so khong phan biet dau cach/gach: "LMVM -10K" = "LMVM-10K" (truoc day thanh 2 dong rieng -> hien ca gia cu)
       if (cur && !cur.f && isFb) continue;   // da co don gia niem yet (cot T) -> khong de gia sau giam de len
       var rec = { n: nm, c: code, p: Math.round(prices[k]), d: ymd }; if (isFb) rec.f = true;
       if (!cur || (cur.f && !isFb) || ymd >= cur.d) best[key] = rec;
@@ -854,7 +854,7 @@ function _posLastPricesFromRows_(vals, opt) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_(fallbackL) {
-  var ck = fallbackL ? 'pos_last_price_v2fb' : 'pos_last_price_v1';
+  var ck = fallbackL ? 'pos_last_price_v3fb' : 'pos_last_price_v3';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
@@ -923,6 +923,9 @@ function posDiag_(q) {
       out.matchCount = (out.matchCount || 0) + 1;
     }
     out.matchCount = out.matchCount || 0;
+    // KET QUA THAT sau khi gop (dung ham that, khong cache) + nguon bang gia DANH_MUC: cho biet gia 5.950k den tu dau (don POS cu / DANH_MUC / combo).
+    try { out.posChosen = _posLastPricesFromRows_(vals, { fallbackL: true }).filter(function (e) { return _posAllHit_(_posWordsOf_(e.n + ' ' + e.c), toks); }).map(function (e) { return { n: e.n, c: e.c, p: e.p, d: e.d }; }); } catch (e1) { out.posChosen = 'loi: ' + e1; }
+    try { var cat = _priceVariantsForPrompt_(String(q || ''), { allowSingle: true }); out.danhMucHit = cat ? String(cat).slice(0, 600) : ''; } catch (e2) { out.danhMucHit = 'loi: ' + e2; }
     if (!out.matchCount) out.note = 'Khong dong nao trong ' + out.scanRows + ' dong cuoi chua du tu khoa o cot I (ten SP). Neu SP nam o dong cu hon thi nam NGOAI vung quet (POS_PRICE_MAX_ROWS_).';
     return out;
   } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
