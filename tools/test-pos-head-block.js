@@ -20,4 +20,7 @@ ok(list.some(x => x.c === 'AQ2' && x.p === 8950000), 'mau o GIUA sheet cung phai
 ok(list.length === 2 && list.find(x => x.c !== 'AQ2').p === 5550000, 'khoi dau (09/12, 5.550k) phai thang don cu o cuoi (5.950k): ' + JSON.stringify(list));
 const dg = ctx.posDiag_('vien man');
 ok(dg.matches[0].date === '2026-12-09', 'posDiag liet ke dong moi nhat truoc');
+// dong o KHOI GIUA sheet (truoc day ngoai ca 3000 dong dau lan 8000 dong cuoi) cung phai ra
+vals[5000] = Object.assign(blank(), { 1: '05/10/2026', 8: 'TRANG SỨC NHẪN HỒ LY BABY SAPHIA SIZE 1', 9: 'HL-SA-1', 10: '1', 14: 'Đã nhận', 18: '7750000' });
+ok(ctx.readPosLastPrices_(false).some(e => e.c === 'HL-SA-1' && e.p === 7750000), 'dong o khoi giua sheet phai duoc quet');
 console.log('POS HEAD BLOCK TESTS PASSED');

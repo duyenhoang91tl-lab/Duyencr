@@ -1,10 +1,9 @@
 ## 2026-12-12 (phiên Claude — TẠO ĐƠN: LẤY SP + GIÁ TỪ CỘT I + CỘT S "dữ liệu đơn") — XONG, push main
-- DUYÊN: dùng cột S (đơn giá) + cột I (tên SP kèm đủ chất liệu, size) của sheet "dữ liệu đơn" cho Tạo đơn (thay hướng API key).
-- NGUYÊN NHÂN GỐC: GAS chỉ quét 3000 dòng đầu + 8000 dòng cuối nên thiếu mẫu; web xếp SP từ đơn SAU bảng giá, chỉ khi còn chỗ và bỏ SP trùng tên.
-- ✅ (1) `gas_v13.js` quét toàn sheet; (2) `js/99-d-crm-order.js`; (3) `index.html` ?v=20261212c; (4) test `test-crm-order-pos-pick.js`, `test-pos-head-block.js` (phá thử đỏ). Chưa thử trên sheet thật.
-- KHÔNG cần đặt `POS_API_KEY` nữa (action `posCatalog` để sẵn, không chạy khi chưa có key).
+- DUYÊN: dùng cột S (đơn giá) + cột I (tên SP đủ chất liệu, size) của "dữ liệu đơn"; sau đó gửi ảnh màn Tạo đơn và chốt: thiết kế để giá như hiện tại (dòng bảng giá + nút Saphia/Ruby) là OK.
+- ✅ `gas_v13.js`: quét TOÀN BỘ sheet đơn (trước chỉ 3000 dòng đầu + 8000 dòng cuối) — nguyên nhân gốc thiếu mẫu; test `tools/test-pos-head-block.js` thêm ca khối giữa.
+- KHÔNG đổi giao diện/web: SP từ đơn POS vẫn nằm SAU bảng giá, chỉ khi còn chỗ (12 dòng), bỏ SP trùng tên. SP có trong bảng giá dùng GIÁ BẢNG GIÁ, không phải cột S.
 - ĐANG LÀM: không.
-- ⏭ BƯỚC KẾ TIẾP: deploy-gas + web xanh → Duyên Ctrl+F5 → Tạo đơn gõ "tỳ hưu"; nếu thiếu/sai mẫu thì gửi `?action=posDiag&q=<tên>` (dòng lệch số tên ở cột I / số giá ở cột S, vd tên có dấu phẩy, bị bỏ). Lần tải đầu sau mỗi 10 phút quét cả sheet nên chậm hơn — nếu quá lâu thì đo rồi mới tối ưu.
+- ⏭ BƯỚC KẾ TIẾP: Duyên Ctrl+F5 thử mẫu trước đây không ra. Nếu muốn giá cột S đè giá bảng giá thì báo. `POS_API_KEY` không bắt buộc (action posCatalog nằm yên khi chưa có key).
 
 ## 2026-12-12 (phiên Claude — TẠO ĐƠN CRM: CHẤT LIỆU + GIÁ KHỚP PANCAKE POS) — XONG code, push main — CHỜ Duyên đặt POS_API_KEY
 - DUYÊN: Tạo đơn khớp chất liệu + giá như màn Tạo đơn của Pancake POS.
