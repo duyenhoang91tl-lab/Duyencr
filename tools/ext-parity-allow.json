@@ -19,6 +19,7 @@
     }
   },
   "onlyPancake": {
+    "tonKhoAsk": {"status": "gap", "note": "Mèo AI (pancake-meo-ai.js) chế độ 📦 Tồn kho hỏi GAS tonKhoAsk. Zalo AI CHƯA có Mèo AI nên chưa gọi action này — hỏi Duyên có muốn làm bản Zalo không (HANDOFF 2026-12-12)."},
     "vietTatProposals": {"status": "gap", "note": "Danh sach mau chung cho duyet (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
     "vietTatDecide": {"status": "gap", "note": "Duyet/tu choi de xuat mau chung (admin). Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},
     "templateFile": {"status": "gap", "note": "Tai file mau tin (anh/ghi am) de dinh kem khi chen mau. Viet tat sua/de xuat/duyet trong extension: Pancake co pancake-background.js, Zalo AI khong co service worker/dang nhap admin (Duyen chot 10/12: CO lam, theo tung buoc) — luu/xoa/de xuat da lam truc tiep (B3), phan admin/tai file con thieu"},

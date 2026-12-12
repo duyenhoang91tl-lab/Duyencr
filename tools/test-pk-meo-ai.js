@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const { JSDOM } = require('jsdom');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
-const MENH = read('extension-pancake/ai-menh-tinh.js'), MEO = read('extension-pancake/pancake-meo-ai.js');
+const MENH = read('extension-pancake/ai-menh-tinh.js'), THANSO = read('extension-pancake/than-so-hoc.js'), MEO = read('extension-pancake/pancake-meo-ai.js');
 const tick = async (n) => { for (let i = 0; i < (n || 4); i++) await new Promise((r) => setTimeout(r, 0)); };
 
 function boot(handler) {
@@ -13,7 +13,7 @@ function boot(handler) {
   w.chrome = { runtime: { lastError: null, sendMessage: (msg, cb) => { sent.push(msg); Promise.resolve(handler ? handler(msg) : null).then((r) => cb && cb(r)); } },
     storage: { local: { get: (d, cb) => cb && cb(d), set: (o) => stored.push(o) } } };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
-  w.eval(MENH); w.eval(MEO);
+  w.eval(MENH); w.eval(THANSO); w.eval(MEO);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   const type = async (q) => { const i = $('#pk-meo input'); i.value = q; i.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(); };
   const logText = () => $('.pk-meo-log').textContent;
@@ -25,7 +25,7 @@ function boot(handler) {
   const t = boot(); const { $, $$, w } = t;
   ok(!!$('#pk-meo-fab') && !!$('#pk-meo') && !$('#pk-meo').classList.contains('on'), 'có nút mèo nổi + khung đang ĐÓNG');
   ok($('#pk-meo-fab svg.pk-meo-cat') && $('#pk-meo .pk-meo-h svg'), 'icon mèo ở nút nổi + tiêu đề');
-  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '💰 Giá sản phẩm|🔮 Tính mệnh', 'thanh chế độ: Giá + Tính mệnh');
+  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '💰 Giá sản phẩm|🔮 Tính mệnh|📦 Tồn kho|🔢 Chỉ số', 'thanh chế độ: Giá + Mệnh + Tồn kho + Chỉ số');
   $('#pk-meo-fab').click(); ok($('#pk-meo').classList.contains('on'), 'bấm nút mèo → MỞ khung');
   ok(/GIÁ/.test($('.pk-meo-hint').textContent), 'chế độ mặc định = Giá, có dòng hướng dẫn');
   $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'bấm × → ĐÓNG');
@@ -117,6 +117,30 @@ function boot(handler) {
       ok(r.hanh === h && tx.includes('hợp (bản mệnh ' + h + '): ' + low(T.hop) + '.') && tx.includes(': ' + low(T.sinh) + '.') && tx.includes(': ' + low(T.khac) + '.'), 'câu gửi khách mệnh ' + h + ' = đúng màu bảng team'); });
     const m = JSON.parse(read('extension-pancake/manifest.json'));
     m.content_scripts.forEach((g, i) => { const a = g.js.indexOf('ai-menh-tinh.js'), c = g.js.indexOf('pancake-content.js'), e = g.js.indexOf('pancake-meo-ai.js'); ok(a >= 0 && a < e && c >= 0 && c < e, 'nhóm ' + i + ': pancake-meo-ai.js nạp SAU ai-menh-tinh.js và pancake-content.js'); });
+  }
+  // ── 7. 📦 Tồn kho + 🔢 Chỉ số (Duyên 2026-12-12) ──
+  {
+    const t = boot((m) => m.type === 'ASK_STOCK' ? (m.payload.q === 'lỗi' ? { ok: false, error: 'GAS lỗi' } : m.payload.q === 'mất' ? null : { ok: true, data: { text: 'Nhẫn tỳ hưu: còn 5 (kho Hà Nội)' } }) : null);
+    const { $, $$, type, logText, copied, sent } = t; $('#pk-meo-fab').click(); $('[data-mode="stock"]').click();
+    ok(/MÃ HÀNG hoặc TÊN sản phẩm/.test($('.pk-meo-hint').textContent), 'chế độ 📦 có hướng dẫn');
+    await type('nhẫn tỳ hưu'); ok(sent.length === 1 && sent[0].type === 'ASK_STOCK' && sent[0].payload.q === 'nhẫn tỳ hưu', 'gửi ASK_STOCK {q}');
+    ok(/còn 5 \(kho Hà Nội\)/.test(logText()) && /bảng tồn/.test(logText()), 'hiện kết quả tồn + nguồn');
+    $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn tỳ hưu: còn 5 (kho Hà Nội)', 'Copy đúng nội dung tồn');
+    await type('2020'); ok(sent[sent.length - 1].payload.q === '2020' && !/Mệnh/.test($$('.pk-meo-m.b').pop().textContent), 'mã hàng toàn số \"2020\" ở chế độ Tồn kho đi TRA TỒN, không bị hiểu thành năm sinh');
+    await type('lỗi'); ok(/⚠ Không tra được: GAS lỗi/.test($$('.pk-meo-m.b').pop().textContent), 'lỗi → ⚠ + lý do');
+    await type('mất'); ok(/Không gọi được extension/.test($$('.pk-meo-m.b').pop().textContent), 'mất kết nối → báo tải lại trang');
+  }
+  {
+    const t = boot(); const { $, $$, type, logText, copied, sent } = t; $('#pk-meo-fab').click(); $('[data-mode="chiso"]').click();
+    ok(/NGÀY SINH đầy đủ/.test($('.pk-meo-hint').textContent), 'chế độ 🔢 có hướng dẫn');
+    await type('29/03/1993'); const L = logText();
+    ok(/Chỉ số: 2 · 3 · 4/.test(L) && /đường đời: 9/.test(L) && /Chỉ số năm 2027: 11/.test(L), '29/03/1993 → 2 · 3 · 4, đường đời 9, chỉ số năm 2027 = 11 (đúng quy tắc mới)');
+    ok(sent.length === 0 && !/Mệnh/.test(L), 'chỉ số tính TẠI CHỖ, ngày sinh KHÔNG bị chuyển sang tra mệnh');
+    $('[data-copy]').click(); await tick(); ok(/🔢 Chỉ số — sinh ngày 29\/03\/1993/.test(copied.pop()), 'Copy văn bản chỉ số đầy đủ');
+    await type('khách sinh ngày 15/03/1992 nhé'); ok(/sinh ngày 15\/03\/1992/.test($$('.pk-meo-m.b').pop().textContent), 'câu có chữ xung quanh vẫn tìm được ngày sinh');
+    await type('31/02/1992'); ok(/không hợp lệ/.test($$('.pk-meo-m.b').pop().textContent), 'ngày không có thật → báo không hợp lệ');
+    await type('xin chào'); ok(/Chưa thấy ngày sinh đầy đủ/.test($$('.pk-meo-m.b').pop().textContent), 'không có ngày sinh → hướng dẫn');
+    await type('1992'); ok(/Chưa thấy ngày sinh đầy đủ/.test($$('.pk-meo-m.b').pop().textContent), 'chỉ có năm → cần ngày sinh đầy đủ');
   }
   process.exit(bad ? 1 : 0);
 })();

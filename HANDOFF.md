@@ -1,3 +1,12 @@
+## 2026-12-12 (phiên Claude — PANCAKE AI: MÈO AI SAU KHI TẠO ĐƠN → COPY ĐƠN · MỆNH · KHO · CHỈ SỐ) — BƯỚC 1/2 XONG
+- DUYÊN YÊU CẦU: "chỉnh để Pancake AI cũng có con mèo AI tạo đơn như trên CRM: tạo xong thì copy đơn, check mệnh, check kho, chỉ số" (Duyên chốt hướng: sau khi tạo đơn ở "Soạn đơn" hiện 4 nút; 3 nút sau mở mèo ở đúng chế độ, tự điền sẵn).
+- ✅ BƯỚC 1 (mèo Pancake có đủ chế độ): `extension-pancake/pancake-meo-ai.js` thêm **📦 Tồn kho** (gửi `ASK_STOCK`) và **🔢 Chỉ số** (dùng `than-so-hoc.js`: `chiSoTim_`/`chiSoText_`, tính tại chỗ) — cả hai cờ `noMenh` để mã hàng toàn số (2020) và ngày sinh không bị chuyển sang tra mệnh. `pancake-background.js` thêm `ASK_STOCK` → `handleAskStock` (GET GAS `tonKhoAsk&force=1`, kèm token nếu có; chỉ ĐỌC). manifest `2026.12.12.1`. `tools/ext-parity-allow.json`: `tonKhoAsk` ghi "gap" (Zalo chưa có mèo).
+- 🧪 `tools/test-pk-meo-ai.js` 76 ca (thêm 15 ca cho 2 chế độ); phá thử 6 kiểu → bắt hết. test-pk-*, test-pancake-*, test-chiso-pancake, test-menh-*, check-ext-parity, check-health xanh.
+- NGUYÊN NHÂN GỐC: mèo Pancake mới có 2/7 chế độ của mèo CRM (Giá, Mệnh) nên chưa thể gọi Tồn kho / Chỉ số.
+- ⚠ TRÙNG VIỆC: HANDOFF 2026-12-11 (bước B mèo Pancake) từng dự định "bước C = Tồn kho, D = khách đang mở/khách cần chăm". Bước C (Tồn kho) NAY ĐÃ LÀM ở đây (dùng `ASK_STOCK`, không phải `MEO_GET`). Phiên khác làm tiếp D thì KHÔNG làm lại Tồn kho/Chỉ số.
+- ĐANG LÀM: BƯỚC 2 — sau khi tạo đơn ở "Soạn đơn" (pkb-) hiện thanh 4 nút: 📋 Copy đơn · 🔮 Check mệnh · 📦 Check kho · 🔢 Chỉ số.
+- ➡️ VIỆC KẾ TIẾP: bước 2 (file mới `extension-pancake/pancake-meo-order.js` + 1 dòng nạp trong manifest, dùng `window.PkMeo.setMode/open/ask`). Duyên reload extension Pancake AI → bấm mèo → thử 📦 gõ tên SP và 🔢 gõ 29/03/1993 (phải ra 2 · 3 · 4, đường đời 9, chỉ số năm 2027 = 11).
+
 ## 2026-12-11 (phiên Claude — CHỈ SỐ THẦN SỐ HỌC: TỪNG CỤM CỘNG HẾT VỀ 1 CHỮ SỐ, CHỈ KẾT QUẢ CUỐI MỚI GIỮ 11/22/33/44) — push main
 - DUYÊN: "ngày cộng cụm vào 1 số duy nhất, tháng cũng vậy, năm cũng vậy; chỉ khi cộng ra số cuối cùng là 11/22/33/44 mới giữ lại. Chỉ chỉnh phần tính chỉ số; tính năm thì chuẩn rồi."
 - NGUYÊN NHÂN GỐC: `chiSoThanSo_` dùng `chiSoRut_` (dừng+giữ 11/22/33/44) cho CẢ 3 cụm ngày/tháng/năm, nên 29/03/1993 ra 11·3·22 rồi đường đời 11+3+22=36→9. Đúng ý Duyên: từng cụm phải rút HẾT.

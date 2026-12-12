@@ -90,12 +90,37 @@
     return { text: String(d.text || ''), copy: String(d.text || ''), provider: 'Giá lấy từ bảng giá DANH_MUC' + (d.provider ? ' · AI: ' + d.provider : ''), note: d.aiError ? '⚠ Lỗi API — hiện danh sách giá gốc' : '' };
   }
 
-  // ═══════════ DANH SÁCH CHẾ ĐỘ (bước C/D thêm: 📦 Tồn kho, 👤 Khách đang mở, 🧊 Khách cần chăm) ═══════════
+  // ═══════════ CHẾ ĐỘ 📦 TỒN KHO (Duyên 2026-12-12) ═══════════
+  // Gửi ASK_STOCK → GAS tonKhoAsk (force: gõ trần mã/tên SP cũng tra, giống tab 📦 Tồn kho của Trợ lý AI trên CRM). Chỉ đọc.
+  async function runStock_(q) {
+    const resp = await send({ type: 'ASK_STOCK', payload: { q: q } });
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp.ok) return { text: '⚠ Không tra được: ' + (resp.error || 'Lỗi không rõ') };
+    const d = resp.data || {}, tx = String(d.text || '').trim();
+    return { text: tx || 'Chưa rõ mặt hàng.', copy: tx || '', provider: 'Tồn kho lấy từ bảng tồn của kho' };
+  }
+
+  // ═══════════ CHẾ ĐỘ 🔢 CHỈ SỐ (Duyên 2026-12-12) ═══════════
+  // Dùng thư viện than-so-hoc.js (bản chép NGUYÊN VĂN js/79-c): chiSoTim_ tìm ngày sinh trong câu, chiSoText_ ra văn bản. Tính tại chỗ, không gọi AI/mạng.
+  async function runChiSo_(q) {
+    if (typeof chiSoTim_ !== 'function' || typeof chiSoText_ !== 'function') return { text: '⚠ Chưa nạp bảng chỉ số — tải lại trang Pancake (Ctrl+F5) sau khi reload extension.' };
+    const r = chiSoTim_(q);
+    if (!r || !r.found) return { text: 'Chưa thấy ngày sinh đầy đủ. Gõ ngày/tháng/năm sinh, vd 15/03/1992.' };
+    if (!r.ok) return { text: '⚠ Ngày sinh ' + (r.label || '') + ' không hợp lệ (vd 31/02 không có). Kiểm tra lại ngày/tháng/năm.' };
+    const tx = chiSoText_(r);
+    return { text: tx, copy: tx, provider: 'Chỉ số thần số học (tính tại chỗ, không dùng AI)' };
+  }
+
+  // ═══════════ DANH SÁCH CHẾ ĐỘ (bước D thêm: 👤 Khách đang mở, 🧊 Khách cần chăm) ═══════════
   const MODES = [
     { id: 'price', label: '💰 Giá sản phẩm', ph: 'Hỏi giá sản phẩm… (vd: nhẫn bạc trơn size 12)', run: runPrice_, sug: ['nhẫn bạc trơn size 12', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để hỏi GIÁ. Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
-      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' }
+      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' },
+    { id: 'stock', label: '📦 Tồn kho', ph: 'Gõ mã hàng hoặc tên sản phẩm để xem tồn…', run: runStock_, sug: [], noMenh: true,
+      hint: 'Gõ MÃ HÀNG hoặc TÊN sản phẩm (vd nhẫn tỳ hưu thiên lộc) để xem còn hàng không / tồn bao nhiêu. Mã hàng toàn số (vd 2020) không bị hiểu thành năm sinh.' },
+    { id: 'chiso', label: '🔢 Chỉ số', ph: 'Gõ ngày sinh đầy đủ (vd 15/03/1992)…', run: runChiSo_, sug: ['15/03/1992', '29/03/1993'], noMenh: true,
+      hint: 'Gõ NGÀY SINH đầy đủ để xem CHỈ SỐ: ngày, tháng, năm mỗi cụm cộng về 1 số (chỉ kết quả cuối đường đời / chỉ số năm ra 11, 22, 33, 44 mới giữ), kèm chỉ số đường đời và chỉ số năm.' }
   ];
 
   // ═══════════ KHUNG GIAO DIỆN ═══════════
@@ -144,7 +169,7 @@
     const q = String(question == null ? '' : question).trim(); if (!q || S.busy) return;
     const seq = ++S.seq;
     let m = mode();
-    if (m.id !== 'menh' && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
+    if (!m.noMenh && m.id !== 'menh' && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
     S.log.push({ role: 'user', text: q }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
     let out;
     try { out = await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }
@@ -189,7 +214,7 @@
 
   function build_() {
     css();
-    fab = document.createElement('button'); fab.id = 'pk-meo-fab'; fab.type = 'button'; fab.title = 'Mèo AI — Trợ lý AI (giá, tính mệnh…)'; fab.setAttribute('aria-label', 'Mở Mèo AI'); fab.innerHTML = catIcon(40); fab.style.touchAction = 'none';   // (không viết trong CSS: check-ext-parity bắt nhầm chữ "action:")
+    fab = document.createElement('button'); fab.id = 'pk-meo-fab'; fab.type = 'button'; fab.title = 'Mèo AI — Trợ lý AI (giá, tồn kho, mệnh, chỉ số…)'; fab.setAttribute('aria-label', 'Mở Mèo AI'); fab.innerHTML = catIcon(40); fab.style.touchAction = 'none';   // (không viết trong CSS: check-ext-parity bắt nhầm chữ "action:")
     dock = document.createElement('div'); dock.id = 'pk-meo'; dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'Trợ lý AI');
     dock.innerHTML = '<div class="pk-meo-h">' + catIcon(24) + '<span>Trợ lý AI</span><button type="button" class="pk-meo-x" data-x="1" aria-label="Đóng">×</button></div><div class="pk-meo-modes"></div><div class="pk-meo-log"></div><div class="pk-meo-sug"></div>'
       + '<div class="pk-meo-in"><input type="text" autocomplete="off" spellcheck="false" /><button type="button" data-send="1">Gửi</button></div>';

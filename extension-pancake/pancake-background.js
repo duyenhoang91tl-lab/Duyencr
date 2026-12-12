@@ -149,6 +149,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Mèo AI (pancake-meo-ai.js) — chế độ 📦 Tồn kho: hỏi GAS tonKhoAsk (cùng nguồn với tab Tồn kho của Trợ lý AI trên CRM). Chỉ ĐỌC.
+  if (msg?.type === "ASK_STOCK") {
+    handleAskStock(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Soan 1 trong 3 "cau mo dau" chu dong (goc nhin khac nhau) — giong het OPENER_ANGLES ben
   // Zalo AI. Dung khi CS muon chu dong nhan truoc cho khach (khong phai tra loi tin khach gui).
   if (msg?.type === "FETCH_OPENER") {
@@ -1342,6 +1350,21 @@ async function handleGetPrice(payload) {
 // Hoi AI ve GIA (van ngan) — GAS action:'priceQa' (POST). Gia luon lay tu bang gia DANH_MUC (backend), AI chi dien dat lai ngan gon;
 // khong tim thay san pham thi backend KHONG goi AI (tra goi y ten); AI loi thi backend tra danh sach gia chinh xac (aiError). Luon di qua GAS
 // (can doc Sheet gia) — KHONG dung AI rieng cua CS (aiProvider/aiApiKey) vi AI rieng khong co du lieu gia.
+// Tồn kho theo mã hàng / tên SP — GET action 'tonKhoAsk' (force=1: gõ trần tên SP cũng tra, như tab 📦 Tồn kho trên CRM). Trả { text }.
+async function handleAskStock(payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const q = String(payload?.q || "").trim().slice(0, 200);
+  if (!q) throw new Error("Thiếu mã hàng / tên sản phẩm.");
+  const tk = await _aiTokenField_();
+  const url = cfg.gasUrl + (cfg.gasUrl.includes("?") ? "&" : "?") + "action=tonKhoAsk&force=1&q=" + encodeURIComponent(q) + (tk.token ? "&token=" + encodeURIComponent(tk.token) : "");
+  let data;
+  try { const res = await fetch(url, { method: "GET", redirect: "follow" }); data = await res.json(); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (!data || data.ok === false || data.error) throw new Error(String((data && (data.error || data.message)) || "GAS không trả kết quả tồn kho."));
+  return { text: String(data.text || "Chưa rõ mặt hàng.") };
+}
 async function handleAskPrice(payload) {
   const settings = await chrome.storage.sync.get(null);
   const cfg = { ...DEFAULT_SETTINGS, ...settings };
