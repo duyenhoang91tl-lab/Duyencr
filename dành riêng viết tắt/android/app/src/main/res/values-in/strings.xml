@@ -21,6 +21,8 @@
     <string name="srv_saved">Tersimpan</string>
     <string name="srv_offline">Mode offline — menggunakan singkatan yang tersimpan di ponsel ini.</string>
     <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar dan — saat Anda memilih mengirim foto — melihat layar untuk menemukan tombol foto aplikasi chat.\n• Menyisipkan atau menempel konten yang Anda pilih, dan hanya setelah Anda mengetuk Sisipkan atau Kirim di VietTat, mengetuk tombol foto aplikasi chat.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
+    <string name="kind_img">🖼 Foto</string>
+    <string name="kind_aud">🎤 Rekaman suara</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Singkatan</string>
     <string name="tab_translate">Terjemah</string>

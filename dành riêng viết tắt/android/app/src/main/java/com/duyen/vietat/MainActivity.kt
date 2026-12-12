@@ -384,7 +384,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                     val mf = File(Store.mediaDir, mname)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(labelOf(o), Modifier.weight(1f))
+                            Text(when (kindOf(o)) { "img" -> stringResource(R.string.kind_img); "aud" -> stringResource(R.string.kind_aud); else -> o }, Modifier.weight(1f))
                             if (!isImg && mf.exists()) TextButton({ togglePlay(mname) }) { Text(if (playing == mname) stringResource(R.string.stop) else stringResource(R.string.listen)) }
                             TextButton({ if (playing == mname) stopPlay(); opts.removeAt(i) }) { Text("✕") }
                         }

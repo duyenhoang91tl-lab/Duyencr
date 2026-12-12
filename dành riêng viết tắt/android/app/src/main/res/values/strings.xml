@@ -22,6 +22,8 @@
     <string name="srv_offline">Offline mode — using the shortcuts stored on this phone.</string>
     <string name="disc_body">VietTat needs your permission to use Android\'s Accessibility Service.\n\nWhy: so you can type a shortcut in any chat app and instantly insert the saved text, photos or voice clips you choose.\n\nWhat the service does:\n• Reads the text of the field you are typing in, only to match it with your shortcuts. Password fields are ignored.\n• Reads which app is on screen, and — when you choose to send photos — looks at the screen to find the chat app\'s photo button.\n• Inserts or pastes the content you selected, and only after you tap Insert or Send in VietTat, taps the chat app\'s photo button.\n\nWhat it does NOT do:\n• It does not save, log or upload what you type or what is on your screen. (A few recent characters are kept in memory only for the on-screen self-check and are discarded when the app closes.)\n• It does not share data with us or any third party.\n• Your shortcuts stay on your phone, unless you choose to connect your own server in Settings.\n\nYou can turn the service off at any time in Settings › Accessibility.</string>
     <string name="privacy_url" translatable="false" formatted="false">https://duyenhoang91tl-lab.github.io/Duyencr/d%C3%A0nh%20ri%C3%AAng%20vi%E1%BA%BFt%20t%E1%BA%AFt/store/privacy-policy.html</string>
+    <string name="kind_img">🖼 Photo</string>
+    <string name="kind_aud">🎤 Voice clip</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Shortcuts</string>
     <string name="tab_translate">Translate</string>
