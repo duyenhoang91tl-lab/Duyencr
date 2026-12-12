@@ -71,6 +71,7 @@ object Crm {
     // máy chủ (Google Apps Script cho kho viết tắt, địa chỉ web cho tab CRM) là TUỲ CHỌN, người dùng tự nhập ở Cài đặt › Kết nối máy chủ.
     const val DEFAULT_URL = ""
     const val DEFAULT_WEB = ""
+    fun prefs(c: Context) = c.getSharedPreferences("crm", 0)
     fun url(c: Context) = prefs(c).getString("url", "").orEmpty().trim().ifEmpty { DEFAULT_URL }
     fun name(c: Context) = prefs(c).getString("name", "").orEmpty().trim()
     fun webUrl(c: Context) = prefs(c).getString("web", "").orEmpty().trim().ifEmpty { DEFAULT_WEB }
