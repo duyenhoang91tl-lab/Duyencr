@@ -892,7 +892,7 @@ function readCTKMCatalog_() {
 // Cot "San pham": MOI DONG 1 mon, dang "Ten | Chat lieu | Size | SL" (chi Ten bat buoc; SL mac dinh 1;
 // cung nhan "2 x Ten" o dau dong).
 var COMBO_SHEET_NAME = 'COMBO';
-var COMBO_HEADERS = ['Mã combo', 'Tên combo', 'Sản phẩm', 'Giá combo', 'Điều kiện / Ghi chú', 'Từ ngày', 'Đến ngày', 'Từ khóa', 'Hoạt động', 'Ảnh', 'Ship (đ)', 'Freeship', 'CTKM combo'];   // cột 11-13 thêm 18/11/2026: phí ship, freeship (TRUE/FALSE), mã CTKM combo đã tích (cách nhau dấu phẩy)
+var COMBO_HEADERS = ['Mã combo', 'Tên combo', 'Sản phẩm', 'Giá combo', 'Điều kiện / Ghi chú', 'Từ ngày', 'Đến ngày', 'Từ khóa', 'Hoạt động', 'Ảnh', 'Ship (đ)', 'Freeship', 'CTKM combo', 'Mẫu tin'];   // cột 11-13 thêm 18/11/2026: phí ship, freeship (TRUE/FALSE), mã CTKM combo đã tích (cách nhau dấu phẩy); cột 14 'Mẫu tin' (12/12/2026, app Viết tắt): nội dung tin nhắn riêng của combo (nhiều dòng)
 var _COMBO_STOP_ = ['combo', 'bo', 'gia', 'bao', 'nhieu', 'cho', 'toi', 'minh', 'hoi', 'xin', 'la', 'cua', 'nao', 'co', 'khong', 'the', 'nhe', 'a', 'va', 'tien', 'vnd', 'dong'];
 
 function _comboParseItems_(text) {
@@ -972,6 +972,7 @@ function _comboRow_(r, todayYmd, ctkmMap) {
     note: String(r[4] == null ? '' : r[4]), start: sd ? _vnYmd_(sd) : '', end: ed ? _vnYmd_(ed) : '',
     keywords: String(r[7] == null ? '' : r[7]), active: active, expired: expired, upcoming: upcoming,
     imagesText: String(r[9] == null ? '' : r[9]), images: _comboImageUrls_(r[9]),
+    template: String(r[13] == null ? '' : r[13]),
     usable: active && !expired && !upcoming, statusLabel: label
   };
   return _comboPricing_(o, r, ctkmMap);
@@ -1300,7 +1301,8 @@ function _comboNormSave_(c) {
   if (sd && ed && _vnYmd_(ed) < _vnYmd_(sd)) return { error: 'Ngay ket thuc truoc ngay bat dau.' };
   return { rec: [String(c.code || '').trim(), name, text, c.priceText ? String(c.priceText).trim() : price, String(c.note || ''),
     sd ? _vnYmd_(sd) : '', ed ? _vnYmd_(ed) : '', String(c.keywords || ''), c.active === false ? false : true,
-    _comboImageUrlsRaw_(c), Math.max(0, Math.round(_comboPriceNum_(c.ship))) || '', c.freeship === true || _comboBool_(c.freeship), _comboCodes_(c.ctkmCodes != null ? c.ctkmCodes : c.ctkm).join(',')] };
+    _comboImageUrlsRaw_(c), Math.max(0, Math.round(_comboPriceNum_(c.ship))) || '', c.freeship === true || _comboBool_(c.freeship), _comboCodes_(c.ctkmCodes != null ? c.ctkmCodes : c.ctkm).join(','),
+    c.template == null ? null : String(c.template).slice(0, 4000)] };   // null = client cũ không gửi mẫu tin → comboSave_ giữ nguyên mẫu tin đang có (không xoá nhầm)
 }
 function comboSave_(data) {
   var a = _khoAuth_(data); if (a.err) return a.err;
@@ -1314,6 +1316,7 @@ function comboSave_(data) {
       for (var j = 0; j < codes.length; j++) if (String(codes[j][0]).trim().toUpperCase() === code.toUpperCase()) { row = j + 2; break; }
     }
     var tgt = row || (last + 1);
+    if (rec[13] === null) rec[13] = row ? String(sh.getRange(row, 14, 1, 1).getValues()[0][0] || '') : '';   // form CRM cũ không có ô Mẫu tin → giữ mẫu tin đã lưu
     sh.getRange(tgt, 1, 1, COMBO_HEADERS.length).setValues([rec]);
     _comboImageIds_(rec[9]).forEach(function (id) {   // de CRM/Tro ly AI hien anh: chia se 'bat ky ai co link' (khong duoc quyen thi bo qua)
       try { DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}

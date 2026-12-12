@@ -64,7 +64,7 @@ ok(J(ctx.comboDelete_({ token: 't', code: 'NOPE' })).error, 'delete missing');
 const g = J(ctx.doGet({ parameter: { action: 'comboList', q: 'vong' } }));
 ok(g.ok && g.rows.length === 1, 'doGet comboList');
 // ── 2026-11-18: ANH COMBO (cot 10 'Anh') ──
-ok(sheet.maxCols === 13 && String(sheet.rows[0][9]) === 'Ảnh' && String(sheet.rows[0][10]) === 'Ship (đ)' && String(sheet.rows[0][12]) === 'CTKM combo', 'sheet cu 9 cot: tu them cot Anh + Ship/Freeship/CTKM (cot 10-13) + tieu de');
+ok(sheet.maxCols === 14 && String(sheet.rows[0][13]) === 'Mẫu tin' && String(sheet.rows[0][9]) === 'Ảnh' && String(sheet.rows[0][10]) === 'Ship (đ)' && String(sheet.rows[0][12]) === 'CTKM combo', 'sheet cu 9 cot: tu them cot Anh + Ship/Freeship/CTKM (cot 10-13) + tieu de');
 const FID = '1AbCdEfGhIjKlMnOpQrStUv';
 ok(JSON.stringify(ctx._comboImageUrls_('https://drive.google.com/file/d/' + FID + '/view?usp=sharing\nhttps://drive.google.com/uc?export=view&id=' + FID + '2\nhttps://cdn.example.com/a.jpg\nhttps://drive.google.com/drive/folders/' + FID + '\nrac roi')) ===
   JSON.stringify(['https://drive.google.com/thumbnail?id=' + FID + '&sz=w600', 'https://drive.google.com/thumbnail?id=' + FID + '2&sz=w600', 'https://cdn.example.com/a.jpg']), 'doi link Drive -> thumbnail, giu link http, BO link thu muc va chu rac');
