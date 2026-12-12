@@ -806,7 +806,13 @@ function comboList_(q) {
 // ── GIA NIEM YET THEO POS cho form tao combo (Duyen 2026-11-18): chon SP tu bang gia, gia niem yet = DON GIA (cot T "Đơn giá") cua don POS GAN NHAT co SP do. ──
 // KHAC _donListPriceTotal_ (chi tra TONG): o day can don gia TUNG san pham de gan vao tung dong combo. Khong doan: so gia phai khop so luong (hoac 1 gia + 1 so luong), sai thi bo dong.
 var POS_PRICE_MAX_ROWS_ = 8000;   // chi quet N dong CUOI sheet "dữ liệu đơn" (don gan nhat nam duoi cung) cho nhanh
+// Google Sheets tu doi so luong dang "1 ,1 ,1" thanh NGAY (2001-01-01) -> getValues tra Date. Doi nguoc ve chuoi "m,d,yy" (chi can DUNG SO PHAN TU = 3 de khop so gia; gia tri tung SL khong dung cho tim gia).
+function _posQtyText_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) { var d = new Date(v.getTime() + 12 * 3600e3); return (d.getUTCMonth() + 1) + ',' + d.getUTCDate() + ',' + (d.getUTCFullYear() - 2000); }
+  return v;
+}
 function _donListPriceParts_(rawDonGia, soLuong) {
+  soLuong = _posQtyText_(soLuong);
   var prices;
   if (typeof rawDonGia === 'number') prices = [rawDonGia];
   else {

@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude, lần 2 — SỐ LƯỢNG BỊ SHEETS ĐỔI THÀNH NGÀY LÀM MẤT ĐƠN KHỎI TÌM GIÁ) — BƯỚC A, push main
+- DỮ LIỆU THẬT (posDiag Duyên gửi 12/12): cột K của nhiều đơn (vd 09/12, 30/11, 23/11, 22/11, 20/11, 18/11, 13/11) là **Date 2001-01-01 / 2001-02-01** — Sheets tự đổi "1 ,1 ,1" thành ngày → số SL = 1 ≠ 3 giá ở cột S → `_donListPriceParts_` trả null → đơn bị BỎ ("BO: khong doc duoc don gia cot S"). Đây là các đơn giá 5.550k mới nhất, nên CRM chỉ còn thấy dòng khác (giá khác).
+- ✅ `gas_v13.js` (+ gas/*.gs, khớp): `_posQtyText_` đổi Date → "m,d,yy" (đúng 3 phần tử) trong `_donListPriceParts_`. Test `tools/test-pos-qty-date.js` (dữ liệu thật; phá thử đỏ). 8 test POS khác đạt.
+- PHÁT HIỆN: sheet có 2 khối — hàng 2..~2200 là đơn 09/12 → 13/11 (mới → cũ), cuối sheet (hàng ~35780) là đơn mới append; vùng quét `POS_PRICE_MAX_ROWS_` chỉ lấy 8000 dòng CUỐI nên bỏ cả khối đầu (`inScan:false`).
+- ⏭ BƯỚC B: quét thêm khối đầu sheet + posDiag liệt kê dòng mới nhất trước; sau đó Duyên chạy lại posDiag.
+
 ## 2026-12-12 (phiên Claude — GIÁ "LẮC MẢNH VIÊN MÃN" VẪN 5.950k: GỘP MÃ LỆCH DẤU CÁCH + posDiag CHỈ RA NGUỒN) — BƯỚC 6, push main
 - DUYÊN BÁO: giá nguồn lắc 5.550k ở cột S "dữ liệu đơn" nhưng CRM vẫn ra 5.950k.
 - NGUYÊN NHÂN GỐC (khả năng cao, KHÔNG xác nhận được trên sheet thật vì phiên này không gọi được script.google.com): `_posLastPricesFromRows_` khoá theo (tên + mã) nên "LMVM -10K" (đơn 09/12) và "LMVM-10K" (đơn cũ 5.950k) thành 2 dòng riêng → Tạo đơn/Hỏi AI hiện cả giá cũ. Cache 10 phút cũng có thể còn giá cũ.
