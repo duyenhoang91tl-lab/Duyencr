@@ -3400,3 +3400,8 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 ## 10/12/2026 (tối) — Nâng trần ngân sách nguồn (Duyên chọn phương án 2)
 - ĐÃ XONG: tools/test-budget.js nâng jsBytes→4,2 MB, jsGzip→1,34 MB, indexBytes→165 KB (có ghi chú ngày + lý do). Bước này chỉ cảnh báo, cổng cứng là measure-load --check (đạt).
 - ĐANG LÀM: không. BƯỚC KẾ (khi cần): làm thử nạp lười 1 file ít dùng (js/12 báo cáo E) có test riêng trước khi nâng trần lần nữa.
+
+## 12/12/2026 — Rà lại hàng đợi "đơn giản hoá CRM" (không đổi code)
+- ĐÃ KIỂM: app Android đã tên "Duyên CRM" (AndroidManifest, README, MainActivity) → mục "(a) đổi tên app" trong rà soát 10/12 ĐÃ XONG, bỏ khỏi hàng đợi. Tab CRM là web CRM trong WebView nên màn đăng nhập là của web → không cần màn hướng dẫn đăng nhập riêng ở app.
+- CÒN LẠI (chưa làm, cần Duyên chọn/gửi ảnh): (1) nút nổi Viết tắt tự ẩn khi bàn phím đóng (Android, chưa biên dịch được ở môi trường này); (2) các màn Báo cáo/Cài đặt trên web — chưa đánh giá được vì thiếu dữ liệu thật: Duyên gửi ảnh màn nào khó dùng thì sửa đúng chỗ.
+- ĐANG LÀM: không. BƯỚC KẾ: chờ Duyên chọn (1) hoặc gửi ảnh màn khó dùng.
