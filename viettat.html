@@ -199,7 +199,20 @@
   #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; }
-  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly #cbw-close { display:none !important; }
+  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly #cbw-close, body.giaonly #mh-close { display:none !important; }
+  /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
+  #mh-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #mh-wrap[hidden] { display:none; }
+  #mh-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #mh-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #mh-wrap .gf { display:flex; gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bar); }
+  #mh-wrap .gf .btn { padding:13px 12px; flex:1; }
+  #mh-q { width:100%; box-sizing:border-box; font-size:18px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
+  #mh-out .mc { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:10px 12px; margin-top:12px; font-size:14.5px; line-height:1.5; }
+  #mh-out .mc .big { font-weight:700; font-size:17px; } #mh-out .mc .sub { color:var(--muted); font-size:12.5px; }
+  #mh-out .chip { display:inline-flex; align-items:center; gap:4px; margin:2px 10px 2px 0; white-space:nowrap; }
+  #mh-out .chip i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid #9ca3af; }
+  #mh-out .err { color:#dc2626; margin-top:12px; } #mh-out .hint { color:var(--muted); font-size:13px; margin-top:12px; }
   #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
   .pk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pk-c { position:relative; border:2px solid var(--line); border-radius:10px; padding:3px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -214,7 +227,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div id="fchips"></div>
@@ -286,6 +299,14 @@
   </div>
   <div class="gf"><button type="button" class="btn" id="gi-clear">Xoá đơn</button><button type="button" class="btn pri" id="gi-copy">📋 Sao chép đơn mẫu</button></div>
 </div>
+<div id="mh-wrap" hidden>
+  <div class="gh"><b>🔮 Mệnh &amp; chỉ số</b><button type="button" class="btn" id="mh-close">✕ Đóng</button></div>
+  <div class="gb">
+    <input id="mh-q" type="text" inputmode="text" placeholder="Ngày sinh khách: 15/03/1990 (hoặc chỉ năm 1990)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div id="mh-out"><div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div></div>
+  </div>
+  <div class="gf"><button type="button" class="btn" id="mh-copy-m" disabled>📋 Chép mệnh</button><button type="button" class="btn" id="mh-copy-c" disabled>📋 Chép chỉ số</button></div>
+</div>
 <div id="pk" hidden>
   <div class="ph"><b>🖼 Chọn ảnh</b><button type="button" class="btn" id="pk-x">✕ Đóng</button></div>
   <div id="pk-tabs"><button type="button" class="btn" data-tab="drive">📁 Ảnh sản phẩm</button><button type="button" class="btn" data-tab="lib">🗂 Thư viện</button></div>
@@ -296,6 +317,8 @@
 <div id="pv"><img alt=""></div>
 <audio id="aud" playsinline preload="none"></audio>
 <div id="toast"></div>
+<script src="js/79-b-menh-tinh.js"></script>
+<script src="js/79-c-than-so-hoc.js"></script>
 <script>
 'use strict';
 // Trang "Viết tắt" cho ĐIỆN THOẠI (iPhone/Safari + Android/Chrome, mở bằng trình duyệt hoặc "Thêm vào màn hình chính"). Cùng kho với CRM (sheet VietTat qua GAS action=vietTat).
@@ -1076,6 +1099,53 @@ function giaOpen() {
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
 $('gi-close').addEventListener('click', giaClose);
+// ── 🔮 Mệnh & chỉ số (Duyên 12/12/2026: "check mệnh + chỉ số ngay trên trợ năng, giống tra giá") ──
+// Dùng CHUNG thư viện với CRM/Pancake: js/79-b-menh-tinh.js (menhParse_/menhTinh_/menhReply_) + js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_).
+var MH_SW = { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' };
+var mhTextM = '', mhTextC = '';
+function mhEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function mhChips(arr) { return arr.map(function (c) { return '<span class="chip"><i style="background:' + (MH_SW[c] || '#999') + '"></i>' + mhEsc(c) + '</span>'; }).join(''); }
+function mhCalc() {
+  var q = $('mh-q').value.trim(), out = $('mh-out');
+  mhTextM = ''; mhTextC = '';
+  if (typeof menhParse_ !== 'function' || typeof chiSoTim_ !== 'function') { out.innerHTML = '<div class="err">Chưa nạp được thư viện tính mệnh — kiểm tra mạng rồi mở lại.</div>'; }
+  else if (!q) { out.innerHTML = '<div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div>'; }
+  else {
+    var p = menhParse_(q), h = '';
+    if (!p) h = '<div class="err">Chưa hiểu ngày sinh — gõ dạng 15/03/1990 hoặc 1990.</div>';
+    else if (!p.hasDate && /\d{1,4}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{1,4}/.test(q)) h = '<div class="err">Ngày sinh không hợp lệ (ngày/tháng không tồn tại) — kiểm tra lại, vd 15/03/1990.</div>';   // thư viện rơi về "chỉ năm" khi ngày sai → không để ra mệnh theo năm nhầm
+    else {
+      var r = menhTinh_(p.year, p.month, p.day);
+      if (!r.ok) h = '<div class="err">' + mhEsc(r.error) + '</div>';
+      else {
+        mhTextM = menhReply_(r);
+        h += '<div class="mc"><div class="big">🔮 Mệnh ' + mhEsc(r.hanh) + ' – ' + mhEsc(r.napAm) + '</div>'
+          + '<div class="sub">' + (r.hasDate ? 'sinh ' + mhEsc(r.src) + ' · năm ' + mhEsc(r.canChi) + (r.lunarDate ? ' · âm lịch ' + mhEsc(r.lunarDate) : '') + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + mhEsc(r.canChi)) + ' (' + mhEsc(r.napAmY || '') + ')</div>'
+          + '<div><b>🎨 Tương hợp:</b> ' + mhChips(r.tuongHop) + '</div><div><b>🌱 Tương sinh:</b> ' + mhChips(r.tuongSinh) + '</div><div><b>⚠️ Nên tránh:</b> ' + mhChips(r.canTranh) + '</div>'
+          + (r.needDate ? '<div class="sub">Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.</div>' : '') + '</div>';
+      }
+      if (p.hasDate) {
+        var c = chiSoTim_(p.day + '/' + p.month + '/' + p.year);
+        if (c.ok) {
+          mhTextC = chiSoText_(c);
+          h += '<div class="mc"><div class="big">🔢 Chỉ số ' + c.ngay.v + ' · ' + c.thang.v + ' · ' + c.nam.v + '</div>'
+            + '<div class="sub">Ngày ' + mhEsc(c.ngay.buoc) + ' · Tháng ' + mhEsc(c.thang.buoc) + ' · Năm ' + mhEsc(c.nam.buoc) + '</div>'
+            + '<div>🛤 <b>Đường đời: ' + c.duongDoi.v + '</b> <span class="sub">(' + mhEsc(c.duongDoi.buoc) + ')</span></div>'
+            + '<div>📅 <b>Chỉ số năm ' + c.namCaNhan.nam + ': ' + c.namCaNhan.v + '</b> <span class="sub">(' + mhEsc(c.namCaNhan.buoc) + ')</span></div></div>';
+        }
+      } else h += '<div class="hint">Muốn xem cả chỉ số (thần số học) thì gõ đủ ngày/tháng/năm sinh.</div>';
+    }
+    out.innerHTML = h;
+  }
+  $('mh-copy-m').disabled = !mhTextM; $('mh-copy-c').disabled = !mhTextC;
+}
+function mhOpen() { $('mh-wrap').hidden = false; document.body.classList.add('lock'); mhCalc(); setTimeout(function () { try { $('mh-q').focus(); } catch (e) {} }, 150); }
+function mhClose() { $('mh-wrap').hidden = true; document.body.classList.remove('lock'); }
+$('mhbtn').addEventListener('click', function () { closeLayers(); mhOpen(); });
+$('mh-close').addEventListener('click', mhClose);
+$('mh-q').addEventListener('input', mhCalc);
+$('mh-copy-m').addEventListener('click', function () { if (mhTextM) copyText(mhTextM).then(function () { toast('Đã sao chép mệnh — dán vào ô chat'); }); });
+$('mh-copy-c').addEventListener('click', function () { if (mhTextC) copyText(mhTextC).then(function () { toast('Đã sao chép chỉ số — dán vào ô chat'); }); });
 // 📦 Kiểm tra kho: cùng action tonKhoAsk&force=1 như tab Tồn kho của CRM / extension (chỉ đọc).
 var tkSeq = 0;
 async function tkCheck() {
@@ -1362,6 +1432,8 @@ S.name = ls('vt_name'); $('cust').value = ls('vt_cust');
 if (/[?&]gia=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); giaOpen(); }
 // ?combo=1 (app Android: nút 🎁 tạo combo): mở thẳng màn Combo, bỏ phần viết tắt/đăng nhập tên CS.
 else if (/[?&]combo=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); cbOpen(); }
+// ?menh=1 (app Android: nút 🔮 trong bảng chọn viết tắt): mở thẳng màn Mệnh & chỉ số.
+else if (/[?&]menh=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); mhOpen(); }
 else if (S.name) start(); else showSetup();
 </script>
 </body>
