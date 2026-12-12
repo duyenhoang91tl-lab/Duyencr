@@ -43,12 +43,8 @@ class GiaWeb(act: Context) {
         }
     }
 
-    /** Địa chỉ trang: cùng máy chủ web CRM (đã có viettat.html) + ?gia=1. Nếu địa chỉ web đã trỏ tới 1 tệp thì lấy thư mục chứa nó. */
-    fun url(c: Context): String {
-        val u = Crm.webUrl(c).substringBefore('?').substringBefore('#')
-        val base = if (u.substringAfterLast('/').contains('.')) u.substringBeforeLast('/') else u
-        return base.trimEnd('/') + "/viettat.html?gia=1"
-    }
+    /** Địa chỉ trang: cùng máy chủ web CRM (đã có viettat.html) + ?gia=1 — cách ghép xem GiaUrl.kt (có test). */
+    fun url(c: Context): String = GiaUrl.build(Crm.webUrl(c))
 
     fun ensureLoaded(c: Context) { if (!loaded) reload(c) }
     fun reload(c: Context) { loaded = true; err = null; web.loadUrl(url(c)) }

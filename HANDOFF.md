@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude — ANDROID VIẾT TẮT: TRA GIÁ LỖI + ĐƯA TRA GIÁ VÀO BẢNG CHỌN) — ĐANG LÀM (2 bước)
+- DUYÊN BÁO (ảnh): tab 💰 Tra giá báo "Không thể tải https://viettat.html/?gia=1 — ERR_NAME_NOT_RESOLVED". Muốn thêm Tra giá ngay trong bảng chọn viết tắt (màn nổi) để khỏi mở app chính.
+- ✅ BƯỚC 1 (lỗi Tra giá): NGUYÊN NHÂN GỐC — Gia.kt coi đoạn cuối của địa chỉ web là "tệp" nếu có dấu chấm, mà TÊN MIỀN cũng có dấu chấm (mặc định duyen-crm-web.duyenhoang91-tl.workers.dev) → cắt mất cả tên miền thành `https:/viettat.html…`. Sửa: logic tách ra `GiaUrl.kt` (thuần Kotlin), chỉ xét phần ĐƯỜNG DẪN sau tên miền. Test mới android-viettat/test/GiaUrlTest.kt (+ run-giaurl-test.sh, 11 ca gồm đúng địa chỉ lỗi; phá thử → 3 ca đỏ). App 1.43 (versionCode 44).
+- ⏳ BƯỚC 2: nút 💰 Tra giá trong bảng chọn viết tắt (Picker/ExpanderService) mở trang Tra giá ngay trên bảng nổi, có nút quay lại bảng chọn.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android xanh; Duyên cài APK 1.43 → tab Tra giá phải mở được. (Chưa kiểm được máy chủ có phục vụ /viettat.html — nếu mở ra 404 thì báo.)
+
 ## 2026-12-12 (phiên Claude — BẢN CH PLAY `dành riêng viết tắt/android`: ✏ SỬA/➕ THÊM MẪU + CÔNG TẮC GỢI Ý) — push main
 - DUYÊN: "làm luôn cho bản CH Play". Chép đúng tính năng của bản android-viettat (xem mục ngay dưới): `SuggestPrefs.kt` (mới), `Store.match(w, suggest)`, ExpanderService (`openEditor`, `onEdit`), Picker (✏ cuối mỗi tin mẫu, ➕ ở thanh dưới; tìm mẫu qua `Store.snippets`), MainActivity (`EditRequest`, `onNewIntent`, chuyển tab Viết tắt, hộp sửa SnippetDialog), menu ⋮ "💡 Gợi ý…" với chuỗi 8 ngôn ngữ (menu_suggest_on/off). Version 3/1.2.
 - CHƯA biên dịch trong sandbox → chờ workflow build-android-rieng xanh. ⏭ VIỆC KẾ TIẾP: kiểm tra run xanh; nếu đỏ sửa ngay; Duyên thử trên máy.
