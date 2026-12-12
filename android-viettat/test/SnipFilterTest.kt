@@ -68,5 +68,13 @@ fun main() {
     check("remaining đúng 40 mẫu → không còn nút", SnipFilter.remaining(40, 1) == 0)
     check("remaining 41 mẫu → còn 1", SnipFilter.remaining(41, 1) == 1)
 
+    // ô tìm TRONG dropdown (CS / Chủ đề)
+    val dd = listOf("Chung" to "Chung", "Túi tiền" to "Túi tiền", "Túi tiền › Cổ" to "Túi tiền › Cổ", "1" to "1 Ngà", "2" to "2 Thúy", "3" to "3 Phương Anh")
+    check("dropdown: gõ rỗng giữ nguyên", SnipFilter.filterItems(dd, "  ") == dd)
+    check("dropdown: không dấu 'tui' ra cả 2 mục Túi tiền", SnipFilter.filterItems(dd, "tui").map { it.first } == listOf("Túi tiền", "Túi tiền › Cổ"))
+    check("dropdown: hoa/thường + đ: 'NGA' ra 1 Ngà", SnipFilter.filterItems(dd, "NGA").map { it.first } == listOf("1"))
+    check("dropdown: 'phuong' ra 3 Phương Anh", SnipFilter.filterItems(dd, "phuong").map { it.first } == listOf("3"))
+    check("dropdown: không khớp → rỗng", SnipFilter.filterItems(dd, "zzz").isEmpty())
+
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }

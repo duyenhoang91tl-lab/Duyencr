@@ -13,7 +13,10 @@ ok(jsDesk === 58 && jsDesk === cssDesk, 'chiều cao dòng máy tính vẫn 58: 
 ok(/matchMedia\('\(max-width:640px\)'\)/.test(js6), 'JS dùng cùng ngưỡng (max-width:640px) với CSS bằng matchMedia');
 // 2) Máy tính: dòng thẻ ẨN mặc định, chỉ hiện trong @media ≤640px
 ok(/\n\.cm-line\{display:none;\}/.test(css16), '.cm-line ẩn mặc định (máy tính không đổi)');
-ok(/@media \(max-width:640px\)\{[^}]*\n[^]*td\.col-name \.cm-line\{display:flex/.test(css16), '.cm-line chỉ hiện trong @media ≤640px');
+ok(!/\.cm-line\{display:(flex|block)/.test(css16), '.cm-line KHÔNG còn bật hiện ở đâu (Duyên 10/12: ẩn Gọi/Zalo khỏi cột ghim)');
+ok(/@media \(max-width:640px\)\{[^]*td\.col-name \.cm-line\{display:none;\}/.test(css16), '.cm-line ẩn rõ ràng trong @media ≤640px');
+const wName = +(css16.match(/th\.col-name,html body #main-table td\.col-name\{width:(\d+)px;min-width:\d+px;max-width:\d+px;\}\s*\n\s*\/\* Duyên 2026-12-10/) || [])[1];
+ok(wName > 0 && wName <= 190, 'cột tên ghim trên điện thoại thu hẹp (' + wName + 'px ≤ 190) để vùng vuốt ngang rộng');
 // 3) _cardLineHtml_
 const ctx = { esc: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), _csCanonText_: s => 'CANON:' + s };
 vm.createContext(ctx); vm.runInContext(fn(js2, '_cardLineHtml_'), ctx);

@@ -20,6 +20,12 @@ object GoDichLogic {
     /** Giới hạn độ dài dịch 1 lần (ML Kit dịch tốt đoạn ngắn–vừa). */
     const val MAX_CHARS = 5000
 
+    /** Tên ngôn ngữ theo NGÔN NGỮ MÁY (Locale) — hiển thị cho người dùng; nameOf() (tiếng Việt) chỉ còn làm dự phòng/test. */
+    fun displayName(code: String): String {
+        val n = java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.getDefault())
+        return if (n.isBlank() || n.equals(code, true)) nameOf(code) else n.replaceFirstChar { it.uppercase() }
+    }
+
     fun nameOf(code: String): String = LANGS.firstOrNull { it.first == code }?.second ?: code
 
     /** Mã nhận diện của ML Kit language-id ("zh", "ja", "en", "zh-Latn", "und"…) → mã dịch được, hoặc null nếu không nhận ra/không hỗ trợ. */

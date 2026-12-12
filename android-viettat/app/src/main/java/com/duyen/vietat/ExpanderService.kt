@@ -58,7 +58,7 @@ class ExpanderService : AccessibilityService() {
             val h = Store.snippets.filter { it.abbr.equals(a.value, true) && it.options.any { o -> o.contains("{tên") } }
             if (h.isNotEmpty()) { hits = h; span = text.substring(a.range.first); typed = toks.takeLast(k).joinToString(" ") { it.value }; break }
         }
-        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span) }
+        if (hits.isEmpty()) { span = toks.last().value; hits = Store.match(span, SuggestPrefs.enabled(this)) }
         if (hits.isEmpty()) {
             Diag.note(pkg, text, "không khớp mục nào với \"$span\" (máy có ${Store.snippets.size} mục viết tắt)")
             hide(); return
@@ -187,8 +187,8 @@ class ExpanderService : AccessibilityService() {
         fun dp(v: Int) = (v * d).toInt()
         val sh = resources.displayMetrics.heightPixels
         val r = Rect().also { n.getBoundsInScreen(it) }
-        // Bảng chọn GỌN: cao tối đa 50% màn hình, nằm TRÊN ô gõ (không che ô gõ), tối thiểu 260dp
-        val heightPx = (r.top - dp(24)).coerceIn(dp(260), (sh * 0.5f).toInt())
+        // Bảng chọn CAO gần FULL màn hình (Duyên 10/12/2026: lọc theo chủ đề/CS có nhiều mẫu, 50% quá chật): nằm TRÊN ô gõ, chừa dp(56) cho thanh trạng thái, tối đa 92% màn hình, tối thiểu 260dp
+        val heightPx = (r.top - dp(56)).coerceIn(dp(260), (sh * 0.92f).toInt())
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -200,13 +200,14 @@ class ExpanderService : AccessibilityService() {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING   // bàn phím đang mở sẵn cho ô chat: không co/đẩy cửa sổ khi chuyển sang gõ ô tìm
         }
         // MỞ RỘNG (icon 🔍): cao hơn + cho cửa sổ NHẬN bàn phím để gõ ô tìm; thu gọn → như cũ (không cướp focus của ô chat).
-        val expandedH = (r.top - dp(24)).coerceIn(dp(300), (sh * 0.7f).toInt())
+        val expandedH = heightPx   // đã cao gần full; mở ô tìm không đổi chiều cao
         fun focusChat() { runCatching { n.refresh(); n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) } }
         lateinit var boxRef: View
         val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
             onInsert = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = false); hide() },
             onShare = { sel -> if (searching) focusChat(); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
+            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             browse = browse,
             folderName = { sn -> Store.folders.firstOrNull { it.id == sn.folderId }?.name.orEmpty() },
@@ -218,6 +219,15 @@ class ExpanderService : AccessibilityService() {
             })
         val box = picker.build(); boxRef = box
         wm.addView(box, lp); popup = box
+    }
+
+    /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). Dùng chung hộp sửa của tab Viết tắt (có ảnh/ghi âm, lưu). */
+    private fun openEditor(id: String, abbr: String) {
+        runCatching {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_EDIT_ID, id).putExtra(MainActivity.EXTRA_EDIT_ABBR, abbr))
+        }
     }
 
     private fun setText(n: AccessibilityNodeInfo, t: String): Boolean {

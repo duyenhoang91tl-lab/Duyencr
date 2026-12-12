@@ -149,6 +149,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Mèo AI: hỏi tồn kho (xem handleAskStock)
+  if (msg?.type === "ASK_STOCK") {
+    handleAskStock(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Soan 1 trong 3 "cau mo dau" chu dong (goc nhin khac nhau) — giong het OPENER_ANGLES ben
   // Zalo AI. Dung khi CS muon chu dong nhan truoc cho khach (khong phai tra loi tin khach gui).
   if (msg?.type === "FETCH_OPENER") {
@@ -1358,6 +1366,22 @@ async function handleAskPrice(payload) {
     throw new Error(/unknown action|priceQa/i.test(err) ? err + " (GAS chưa lên bản có 'Hỏi AI về giá' — chờ deploy xong rồi thử lại)" : err);
   }
   return { found: !!data.found, text: data.text || "", provider: data.provider || "", aiError: data.aiError || "", suggestions: Array.isArray(data.suggestions) ? data.suggestions : [] };
+}
+
+// Mèo AI (pancake-meo-ai.js) chế độ 📦 Tồn kho: GET action=tonKhoAsk&q=<tên SP>&force=1 (y hệt tab Tồn kho của dock CRM js/38 proStockRequest_). Chỉ ĐỌC, không cần token.
+async function handleAskStock(payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const q = String(payload?.q || "").trim().slice(0, 200);
+  if (!q) throw new Error("Thiếu câu hỏi.");
+  let data;
+  try {
+    const res = await fetch(cfg.gasUrl + (cfg.gasUrl.includes("?") ? "&" : "?") + "action=tonKhoAsk&force=1&q=" + encodeURIComponent(q));
+    data = await res.json();
+  } catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (!data || data.ok === false || data.error) throw new Error(String((data && (data.error || data.message)) || "Lỗi GAS không rõ"));
+  return { text: String(data.text || "Chưa rõ mặt hàng.") };
 }
 
 // Tra cuu CTKM theo tu khoa — action:'ctkmSearch' (GET, chi doc). Cung co che voi

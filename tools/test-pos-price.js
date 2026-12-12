@@ -10,7 +10,7 @@ const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt
   Utilities: { getUuid: () => 'x' } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
-const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[19] = o.gia; return r; };
+const row = (o) => { const r = new Array(20).fill(''); r[1] = o.d; r[8] = o.names; r[9] = o.codes || ''; r[10] = o.qty; r[14] = o.st || ''; r[18] = o.gia; return r; };
 
 // 1) don gia tung SP (vi du POS Duyen gui: 3 mau ma, 5 SP)
 const parts = ctx._donListPriceParts_('4.550.000;380.000;6.350.000', '1,3,1');
