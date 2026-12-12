@@ -1,3 +1,9 @@
+## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
+- DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
+- ĐÃ LÀM (app 1.45 + web dùng chung viettat.html): ô 📦 Kiểm tra kho (GAS tonKhoAsk&force=1, chỉ đọc); ô tên SP sửa được (`it.label`); bỏ ô nhập giá ship (cố định 40k); Picker ✕ nút tròn; ẩn thanh dưới khi mở Tra giá (thanh có elevation nên đè lên trang). viettat-sw v7. test-viettat-gia +5 ca.
+- ⚠️ CÓ SẴN TỪ TRƯỚC (chạy trên mã cũ cũng đỏ, chưa sửa): test-viettat-imgsearch, -salemap-gas, -web-folders.
+- ⏭ VIỆC KẾ TIẾP: xem workflow Build Android + deploy web xanh; Duyên cài APK 1.45 thử.
+
 ## 2026-12-12 (phiên Claude — ANDROID VIẾT TẮT: TRA GIÁ LỖI + ĐƯA TRA GIÁ VÀO BẢNG CHỌN) — XONG 2/2, CHỜ BUILD + DUYÊN THỬ
 - DUYÊN BÁO (ảnh): tab 💰 Tra giá báo "Không thể tải https://viettat.html/?gia=1 — ERR_NAME_NOT_RESOLVED". Muốn thêm Tra giá ngay trong bảng chọn viết tắt (màn nổi) để khỏi mở app chính.
 - ✅ BƯỚC 1 (lỗi Tra giá): NGUYÊN NHÂN GỐC — Gia.kt coi đoạn cuối của địa chỉ web là "tệp" nếu có dấu chấm, mà TÊN MIỀN cũng có dấu chấm (mặc định duyen-crm-web.duyenhoang91-tl.workers.dev) → cắt mất cả tên miền thành `https:/viettat.html…`. Sửa: logic tách ra `GiaUrl.kt` (thuần Kotlin), chỉ xét phần ĐƯỜNG DẪN sau tên miền. Test mới android-viettat/test/GiaUrlTest.kt (+ run-giaurl-test.sh, 11 ca gồm đúng địa chỉ lỗi; phá thử → 3 ca đỏ). App 1.43 (versionCode 44).
