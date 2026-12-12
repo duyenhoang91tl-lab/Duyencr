@@ -1091,6 +1091,8 @@ function _donListPriceParts_(rawDonGia, soLuong) {
 // opt.fallbackL: don CHUA co don gia cot T (don moi chua dong bo) + dung 1 SP, SL=1 -> lay GIA TRI SAU GIAM cot L (don gia that su khach tra) danh dau f:true; chi dung cho tim kiem (Hoi AI / Tao don), KHONG cho posPrice (combo).
 // TAT (false) 11/12/2026: gia cot L la gia SAU GIAM/co the gom phi -> Duyen bao hien sai (5.950k thay vi 5.550k). Chi bat lai khi da xac nhan y nghia cot L.
 var POS_FALLBACK_L_ = false;
+// Cot H (index 7) "Nguon don" = "Bao hanh" (hoac Bao hanh/Doi bao hanh...): don bao hanh co gia ghi tren dong nhung khong phai gia ban (vd don 10/12 LMVM -10K 5.950k "BH198T11/2026 bu dt" lam sai gia nguon lac 5.550k).
+function _posIsWarrantySource_(v) { return /(^|[^a-z])bao hanh/.test(_stripVN_(String(v == null ? '' : v)).toLowerCase()); }
 function _posLastPricesFromRows_(vals, opt) {
   var fb = POS_FALLBACK_L_ && !!(opt && opt.fallbackL), best = {}, lastYmd = '';
   for (var i = 0; i < vals.length; i++) {
@@ -1100,6 +1102,7 @@ function _posLastPricesFromRows_(vals, opt) {
     if (ymd) lastYmd = ymd; else ymd = lastYmd;   // dong thieu ngay ke thua ngay dong tren (giong _donConvertRows_)
     if (!ymd) continue;
     if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) continue;
+    if (_posIsWarrantySource_(r[7])) continue;   // don BAO HANH (cot H "Nguon don") la don den/bu, KHONG phai gia ban -> khong lay lam gia SP
     var names = splitMulti_(r[8] ? String(r[8]) : '', ','), codes = splitMulti_(r[9] ? String(r[9]) : '', ';');
     var prices = _donListPriceParts_(r[POS_COL_DONGIA_], r[10]), isFb = false;
     if (!prices && fb && names.length === 1 && String(r[10] == null ? '' : r[10]).trim() === '1') {   // T trong -> gia sau giam cot L (chi khi 1 SP, SL 1)
@@ -1118,7 +1121,7 @@ function _posLastPricesFromRows_(vals, opt) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_(fallbackL) {
-  var ck = fallbackL ? 'pos_last_price_v4fb' : 'pos_last_price_v4';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
+  var ck = fallbackL ? 'pos_last_price_v5fb' : 'pos_last_price_v5';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
@@ -1182,6 +1185,7 @@ function posDiag_(q) {
       var why = 'OK (se vao danh sach gia POS)';
       if (!ymd) why = 'BO: khong doc duoc ngay (cot B)';
       else if (_donHasExcludedStatus_(r[14] ? String(r[14]).trim() : '')) why = 'BO: trang thai don bi loai (cot O = ' + r[14] + ')';
+      else if (_posIsWarrantySource_(r[7])) why = 'BO: don BAO HANH (cot H = ' + r[7] + ') khong phai gia ban';
       else if (POS_FALLBACK_L_ && !prices && names.length === 1 && String(r[10]).trim() === '1' && _normMoney_(r[11]) > 0) why = 'OK (cot T trong -> dung GIA SAU GIAM cot L = ' + _normMoney_(r[11]) + ', chi cho Hoi AI / Tao don)';
       else if (!prices) why = 'BO: khong doc duoc don gia cot S (' + JSON.stringify(r[POS_COL_DONGIA_]) + ') voi so luong cot K (' + JSON.stringify(r[10]) + ') — sai dinh dang hoac so gia khac so SP';
       else if (names.length !== prices.length) why = 'BO: so ten SP (' + names.length + ', tach theo dau phay) khac so gia (' + prices.length + ')';

@@ -1,3 +1,11 @@
+## 2026-12-12 (phiên Claude, lần 5 — GIÁ LẮC VIÊN MÃN 5.950k: ĐƠN BẢO HÀNH 10/12 — XONG, push main)
+- DỮ LIỆU THẬT (Duyên gửi đúng dòng sheet "dữ liệu đơn"): STT 64, 10/12/2026, **Nguồn đơn (cột H) = "Bảo hành"**, SP "TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10", mã LMVM -10K, SL 1, L = 5.950.000, S = 5950000, Đã nhận, ghi chú "BH198T11/2026 bù dt", mã bộ đếm M50485.
+- NGUYÊN NHÂN GỐC: đây là đơn BẢO HÀNH/bù doanh thu, giá 5.950k ghi trên dòng không phải giá bán; vì là đơn MỚI NHẤT (10/12) nên thắng đơn bán 09/12 (5.550k) trong `_posLastPricesFromRows_` → Hỏi AI/Tạo đơn ra 5.950k. (Các lần trước: cột K bị Sheets đổi thành ngày + vùng quét thiếu khối đầu — đã sửa, vẫn đúng nhưng không phải nguyên nhân chính.)
+- ✅ `gas_v13.js` (+ gas/*.gs, khớp 100%): hàm MỚI `_posIsWarrantySource_` (cột H, không phân biệt dấu/hoa thường: "Bảo hành", "BAO HANH"…) → `_posLastPricesFromRows_` BỎ dòng nguồn Bảo hành; `posDiag` báo "BO: don BAO HANH"; cache đổi `pos_last_price_v5(fb)`. Test mới `tools/test-pos-warranty-skip.js` (dữ liệu thật; phá thử đỏ); 10 test POS khác đạt.
+- LƯU Ý: chỉ loại nguồn "Bảo hành". Nếu có nguồn khác không phải giá bán (vd "Đổi hàng", "Tặng") cho Duyên báo tên đúng ở cột H để thêm vào.
+- ĐANG LÀM: không. Báo cáo doanh thu (readDonChiTiet_) vẫn tính đơn Bảo hành như cũ — chưa đụng.
+- ⏭ Duyên: deploy-gas xanh → Ctrl+F5 → Tạo đơn/Hỏi AI giá "lắc viên mãn" phải ra 5.550k, ghi "giá đơn POS 09/12/2026".
+
 ## 2026-12-12 (phiên Claude, lần 4 — ghi nhận file Base.vn Duyên gửi) — chưa đổi code
 - File `files.xlsx` Duyên đính kèm = xuất nhiệm vụ Base.vn (9 đơn NG116–NG125T12 ngày 10/12). KHÔNG có đơn nào chứa "lắc mảnh viên mãn" (chữ "man" chỉ nằm trong địa chỉ "Phương man") → không giải thích được 5.950k. Các giá trong file: 5.350k/5.550k/5.150k/7.45M… không có 5.950k cho lắc viên mãn.
 - VẪN CẦN: posDiag mới (bước B) → dòng ngày 2026-12-10 trong sheet "dữ liệu đơn" (S_donGia/L_sauGiam/qty). ĐANG LÀM: không.
