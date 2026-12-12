@@ -4,6 +4,9 @@
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ I19b: store/LISTINGS.md — tên/mô tả ngắn/mô tả dài listing Play cho es, pt-BR, fr-FR, de-DE, ja-JP, id (đúng giới hạn ký tự, kiểm bằng script)
 - ⏭ Hỏi Duyên: tên nhà phát triển, email liên hệ, quốc gia, luật điều chỉnh → chạy fill-legal.py; Duyên kiểm tra Actions build-android-rieng xanh, thu hồi token PAT; cân nhắc tắt tự bấm nút ảnh ở bản Play đầu; nhờ người bản ngữ rà bản dịch
+## 2026-12-12 (phiên Claude B — MÈO AI CHO ZALO AI) — BƯỚC 2b XONG: thư viện mệnh cho Zalo (reload extension Zalo AI)
+- ✅ `extension-zalo/ai-menh-tinh.js` = bản sao NGUYÊN VĂN `extension-pancake/ai-menh-tinh.js` (= js/79 + `window.PkMenh`); manifest Zalo nạp sau `ai-thuvien.js`, trước `zalo-content.js` (version 2026.12.12.1). `tools/test-pk-menh-sync.js` nay kiểm CẢ 2 extension (19 ca): giống hệt js/79, PkMenh chạy đúng, thứ tự manifest. Phá thử 2 kiểu (sửa 1 chữ bản Zalo / gỡ khỏi manifest) → bắt.
+- ⏭ VIỆC KẾ TIẾP: **2c** `extension-zalo/zalo-meo-ai.js` (ENV Zalo + SHARED chép nguyên từ pancake-meo-ai.js) + `tools/test-meo-sync.js` + test jsdom Zalo + xoá gap `tonKhoAsk` ở tools/ext-parity-allow.json + README Zalo.
 
 ## 2026-12-12 (phiên Claude B — MÈO AI CHO ZALO AI) — BƯỚC 2a XONG: tách pancake-meo-ai.js thành ENV + SHARED (không đổi hành vi; reload extension Pancake không cần)
 - DUYÊN CHỐT: (1) KHÔNG làm Khách cần chăm/Doanh số trên Pancake · (2) CÓ làm Mèo AI cho Zalo AI · (3) ô "Hỏi AI" Pancake dùng chung mệnh = ĐÃ XONG bởi phiên khác (commit 30f6ddc9, test-pk-ask-stock-menh 29 ca) — phiên B không làm lại.
