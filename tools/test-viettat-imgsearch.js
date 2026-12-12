@@ -47,7 +47,8 @@ const SNIP = [
   const { JSDOM } = require('jsdom'); const fs = require('fs');
   const ph = fs.readFileSync(path.join(root, 'viettat.html'), 'utf8');
   const dom = new JSDOM(ph, { runScripts: 'outside-only', url: 'https://x.test/' }); const pw = dom.window; pw.fetch = () => Promise.reject(new Error('off'));
-  pw.eval(ph.match(/<script>([\s\S]*?)<\/script>/)[1].replace("if (S.name) start(); else showSetup();", '').replace("'use strict';", ''));
+  // (viettat.html có nhánh ?gia=1 ở cuối nên câu khởi động là "else if (S.name) start(); else showSetup();" — cắt cả cụm, không để sót chữ else)
+  pw.eval(ph.match(/<script>([\s\S]*?)<\/script>/)[1].replace("else if (S.name) start(); else showSetup();", '').replace("'use strict';", ''));
   pw.eval('S.snaps=' + JSON.stringify(SNIP) + '; $("top").style.display="block"; fillNhom(); render();');
   const pm = (q) => pw.eval('S.snaps.filter(function (s) { return matches(s, ' + JSON.stringify(q) + '); }).map(function (s) { return s.abbr; }).join()');
   ok(pm('nhan bac') === 'aa', 'PWA: tim theo ten anh (khong dau): ' + pm('nhan bac'));

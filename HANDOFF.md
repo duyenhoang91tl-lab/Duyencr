@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — XỬ LÝ 3 TEST VIẾT TẮT ĐỎ) — XONG
+- Cả 3 đều là TEST LỖI THỜI (code đúng), không phải lỗi sản phẩm:
+  1) tools/test-viettat-imgsearch.js — NGUYÊN NHÂN: viettat.html có nhánh `?gia=1` nên câu khởi động cuối là `else if (S.name) start(); else showSetup();`; test cắt đúng chuỗi cũ `if (S.name) start(); else showSetup();` và để sót chữ `else` → SyntaxError. Sửa: cắt cả cụm. Phá thử (bỏ tìm theo tên ảnh) → test đỏ.
+  2) tools/test-viettat-salemap-gas.js — NGUYÊN NHÂN: bảo vệ "chỉ admin ghi vtSaleMap" VẪN CÒN trong gas_v13.js nhưng điều kiện setSetting nay là chuỗi dài nhiều khoá, regex cũ dò vị trí cuối chuỗi nên trượt. Sửa: dò theo dòng (nhánh setSetting + khớp key 'vtSaleMap' + gọi _bizRulesWriteDenied_). Phá thử (gỡ vtSaleMap khỏi điều kiện) → test đỏ.
+  3) tools/test-viettat-web-folders.js — NGUYÊN NHÂN: commit ec915790 chủ ý đổi web/PWA: Tên CS + Chủ đề thành 2 ÔCHỌN XỔ XUỐNG (#selSale, #selFold) thay hàng chip; test vẫn tìm chip. Viết lại theo ô chọn (giữ mọi kịch bản: lọc gồm thư mục con, đồng bộ nút 📁, kết hợp Mã/Sale/ô tìm, escape ký tự đặc biệt). Khác biệt hành vi mới: chọn thư mục CON ở bảng cây thì ô chủ đề hiện thư mục CHA. Phá thử 3 lần → đỏ.
+- ⏭ VIỆC KẾ TIẾP: không còn test viết tắt/Pancake đỏ. (Quét toàn bộ tools/test-*.js đã chạy nền — xem báo cáo cuối của phiên nếu còn test khác đỏ.)
+
 ## 2026-12-12 (phiên Claude — TRA GIÁ: FREESHIP CHỈ 1 Ô TÍCH + MÀN TRA GIÁ FULL TRONG BẢNG CHỌN) — XONG, CHỜ BUILD + DUYÊN THỬ
 - DUYÊN BÁO (ảnh): (1) Freeship chỉ cần 1 ô tích nhỏ, không tích = mặc định +40k, bỏ ô nhập giá ship; (2) màn Tra giá trong bảng chọn phải hiện FULL, không phải ô ngắn.
 - NGUYÊN NHÂN GỐC (1): viettat.html dòng 27 đặt `button, input { appearance:none }` cho MỌI input → mọi ô tích trong màn Tra giá/Đơn mẫu (Giá POS, Ghi tên+SĐT, Freeship) VÔ HÌNH, chỉ thấy chữ; thêm 1 ô nhập "40" giá ship thừa. Sửa: trả `appearance:auto` + accent-color cho checkbox trong #gia-wrap; xoá ô `gi-ship`/`gi-shiprow` (GI.ship cố định '40', không tích Freeship → "(+ Giá ship 40k)", tích → "freeship"). Test tools/test-viettat-gia.js: 7b/7c/7d (phá thử 2 lần → bắt).
