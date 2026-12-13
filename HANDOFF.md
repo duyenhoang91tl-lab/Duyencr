@@ -1,3 +1,10 @@
+## 2026-12-13 (phiên Claude — TẠO ĐƠN: LƯU ĐƠN XONG TỰ SAO CHÉP ĐƠN THEO MẪU PANCAKE AI) — push main
+- DUYÊN: "trên phần tạo đơn CRM, copy đơn cũng ra thông tin đơn copy giống Pancake AI" → chọn: "Tự copy khi lưu đơn".
+- ✅ `js/99-d-crm-order.js`: `_coSave` dựng chữ bằng `_coCopyText` (mẫu Pancake AI, qua bộ lọc từ cấm) NGAY từ form trước khi gọi lưu; lưu thành công → `_coAutoCopy` chép vào clipboard, toast "Đã lưu đơn … · 📋 đã sao chép đơn gửi khách". Đơn TRÙNG (lưu trước đó) KHÔNG đè clipboard; lưu lỗi không chép; trình duyệt chặn clipboard (đã qua bước chờ mạng) → toast "bấm 📋 Sao chép đơn" (nút ở màn Đã lưu vẫn còn, đơn vẫn lưu).
+- 🧪 `tools/test-crm-order-copy.js` +4 ca (tự chép / trùng / lỗi / bị chặn); phá thử 3 kiểu → bắt cả 3; 34 test test-crm-order* đạt; index.html js/99-d-crm-order v=20261213a.
+- ĐANG LÀM: không. Chưa làm: nút copy cho đơn CŨ trong lịch sử đơn (Duyên không chọn lần này).
+- ⏭ Duyên: Ctrl+F5, tạo 1 đơn, bấm Lưu rồi Ctrl+V vào chat so với Pancake AI. Nếu trình duyệt hay chặn tự chép, báo mình để đổi cách chép ngay lúc bấm nút.
+
 ## 2026-12-12 (phiên Claude — APP VIẾT TẮT: BẢNG CHỌN NỔI THI THOẢNG CHỈ NỬA MÀN HÌNH, KHÔNG KÉO TỚI ẢNH) — push main
 - DUYÊN BÁO: gõ viết tắt (vd tuitien) bảng hiện ra nhưng đôi khi chỉ nửa màn hình, chọn ảnh thì không kéo xuống được các ảnh phía dưới.
 - NGUYÊN NHÂN GỐC: chiều cao cửa sổ nổi = (đỉnh ô chat − 56dp) kẹp 260dp..92% → phụ thuộc vị trí ô chat: bàn phím đang mở thì ô chat nằm giữa màn hình nên bảng chỉ ~50%, toạ độ ô chat đọc chưa kịp cập nhật thì rơi về mức tối thiểu 260dp; phần ảnh nằm dưới danh sách chữ nên bị cắt.

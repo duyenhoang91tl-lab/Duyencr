@@ -737,6 +737,12 @@ function _coCmbResRender(){
   }).join(''));
 }
 // ── Lưu ──
+// Chép chữ vào clipboard; true/false (null = không có chữ). Trình duyệt có thể từ chối vì đã qua bước chờ mạng → rơi về nút "📋 Sao chép đơn" ở màn Đã lưu.
+async function _coAutoCopy(text){
+  if (!text) return null;
+  try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  try { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); return !!ok; } catch(e2){ return false; }
+}
 async function _coSave(){
   if (_co.busy) return;
   var err = _coValidate(_coNow());
@@ -744,6 +750,10 @@ async function _coSave(){
   if (!_co.refKey) _co.refKey = _coNewRef();   // giữ nguyên khi lỗi/thử lại → server không tạo đơn thứ 2
   _co.busy = true; _co.msg = 'Đang lưu đơn…'; _co.msgOk = true; _coMsgRender();
   var body = { refKey: _co.refKey, pointsUse: _coPointsUse(_co), order: _coPayload(_co) };
+  // Duyên 13/12: lưu xong TỰ sao chép đơn (mẫu Pancake AI). Dựng chữ NGAY từ form (trước khi lưu, vì lưu xong màn hình đổi) — chép sau khi lưu thành công.
+  var copyText = '';
+  try { if (typeof mtLoadBanned_ === 'function') await mtLoadBanned_(); } catch(e){}
+  try { copyText = _coCopyText(_coNow(), (typeof _mtBanned !== 'undefined' && _mtBanned) || []); } catch(e){ copyText = ''; }
   if (_co.brief) body.fromBrief = _co.brief.briefId;   // máy chủ đổi đơn mẫu sang 'Đã lên đơn'
   if (_co.kenhId) body.kenhId = String(_co.kenhId);   // lên đơn từ nhiệm vụ ở Đơn các kênh (B5): máy chủ kiểm quyền + ghi liên kết hai chiều
   var d = await _coPost('crmOrderSave', body);
@@ -751,7 +761,8 @@ async function _coSave(){
   if (d && d.ok && d.order){
     _co.saved = d.order; _co.refKey = ''; _co.msg = ''; _co.msgOk = true; _co.briefMiss = !!body.fromBrief && !d.duplicate && !d.briefConverted; _co.approvers = Array.isArray(d.approvers) ? d.approvers : null; _co.dispatch = d.dispatch || null;
     _co.earned = { points: Number(d.pointsEarned) || 0, expiresOn: d.pointsExpireOn || '', error: d.pointsEarnError || '', retry: body };
-    if (typeof toast === 'function') toast((d.duplicate ? 'Đơn đã lưu trước đó: ' : '✓ Đã lưu đơn ') + d.order.orderId);
+    var copied = d.duplicate ? null : await _coAutoCopy(copyText);   // đơn trùng (lưu trước đó) → không đè clipboard
+    if (typeof toast === 'function') toast((d.duplicate ? 'Đơn đã lưu trước đó: ' : '✓ Đã lưu đơn ') + d.order.orderId + (copied === true ? ' · 📋 đã sao chép đơn gửi khách' : copied === false ? ' · bấm "📋 Sao chép đơn" để chép' : ''));
     _coRender();
   } else {
     _co.msg = (d && d.error) || 'Lưu đơn thất bại.'; _co.msgOk = false; _coMsgRender();
