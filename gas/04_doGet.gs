@@ -19,7 +19,8 @@ function doGet(e) {
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
   if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
-  if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
+  if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);
+  if (KPIPTS_GET_ACTIONS_[action] === 1) return kpiPointsDoGet_(action, p);   // diem KPI nhieu chi tieu: doc cau hinh (token)   // KPI tu cam ket (token): danh sach theo thang   // diem tich luy + lich su hang khach (token, moi tai khoan dang nhap)
   if (CRM_ORDER_GET_ACTIONS_[action] === 1) return crmOrderDoGet_(action, p);   // danh sach Don CRM (sheet rieng, token): admin xem tat ca, tai khoan khac chi don cua minh
   if (KENH_GET_ACTIONS_[action] === 1) return kenhDoGet_(action, p);   // Don cac kenh theo giai doan kieu Base (sheet rieng 'Don Kenh', token)
   if (POS_ORDER_GET_ACTIONS_[action] === 1) return posOrderDoGet_(action, p);   // Don POS (sheet 'du lieu don') CHI XEM, token, phan quyen nhu Don CRM
@@ -127,7 +128,7 @@ function doGetCore_(e) {
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
-    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200)) });
+    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200), !!(e && e.parameter && String(e.parameter.force) === '1'), !!(e && e.parameter && String(e.parameter.md) === '1')) });   // force=1: tab Ton kho cua web CRM (go tran ten SP, khong can chu 'con hang')
     if (action === 'tonKhoLog') return jsonOut_({ log: readTonKhoLog_((e && e.parameter) || {}) });
     // KHONG tra passHash (2026-10-11). Co token hop le -> du truong (perms...); khong token -> rut gon cho extension.
     if (action === 'users')     return jsonOut_({ users: _usersForClient_(readUsers_(ss.getSheetByName(SH_USER)), !!_sessUser_(e && e.parameter && e.parameter.token)) });
@@ -201,6 +202,9 @@ function doGetCore_(e) {
     if (action === 'goldWeightList') return jsonOut_(goldWeightList_(String((e && e.parameter && e.parameter.refresh) || '') === '1'));   // Check phan vang (CRM + Pancake AI)
     if (action === 'comboList' || action === 'comboSearch') return jsonOut_(comboList_(e && e.parameter ? e.parameter.q : ''));   // combo co san (sheet COMBO)
     if (action === 'posPrice') return jsonOut_(posPrice_(e && e.parameter ? e.parameter.q : ''));   // don gia niem yet cua don POS GAN NHAT theo tung SP (form tao combo, js/93)
+    if (action === 'posDiag') return jsonOut_(posDiag_(e && e.parameter ? e.parameter.q : ''));   // chan doan SP nguon khong ra gia (xem posDiag_)
+    if (action === 'posCatalog') return jsonOut_(posCatalog_());   // danh muc THAT cua Pancake POS (Open API, can Script Property POS_API_KEY) cho Tao don
+    if (action === 'posProductsFlat') return jsonOut_(posProductsFlat_());   // danh sach SP + gia don POS gan nhat (SP nguon khong co DANH_MUC) cho o chon san pham cua Tao don (js/99-d-crm-order.js)
     if (action === 'ctkmComboList') return jsonOut_({ ok: true, rows: readCtkmComboList_() });   // CTKM combo tao san (sheet CTKM_COMBO)
     if (action === 'comboImage') return jsonOut_(comboImage_(e && e.parameter ? e.parameter.id : ''));   // byte anh combo (extension dan vao o chat)
     if (action === 'templateFile') return jsonOut_(templateFile_(e && e.parameter ? e.parameter.id : ''));   // byte tep dinh kem cua MAU TIN (anh/audio/PDF) de extension dinh vao o chat

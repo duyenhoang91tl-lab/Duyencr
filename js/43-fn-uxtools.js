@@ -7,9 +7,19 @@ function _themeIsDark(){ try { return localStorage.getItem('ome_theme') === 'dar
 function applyTheme(){ document.documentElement.setAttribute('data-theme', _themeIsDark() ? 'dark' : 'light'); }
 // ── Lời hướng dẫn trong màn hình: MẶC ĐỊNH ẨN; bật lại ở ❓ Hướng dẫn sử dụng. Lưu localStorage 'ome_show_guides' ('1' = hiện). CSS: css/01-base.css ──
 function _guidesOn(){ try { return localStorage.getItem('ome_show_guides') === '1'; } catch(e){ return false; } }
-function applyGuides(){ if (document.body) document.body.classList.toggle('show-guides', _guidesOn()); }
+function applyGuides(){ if (document.body) document.body.classList.toggle('show-guides', _guidesOn()); _guideEyeSync_(); }
+function _guideEyeSync_(){
+  var b = document.getElementById && document.getElementById('guide-eye'); if (!b) return;
+  var on = _guidesOn(); b.textContent = on ? '🙈' : '👁';
+  b.title = on ? 'Ẩn ghi chú' : 'Hiện ghi chú'; b.setAttribute('aria-label', b.title);
+}
 function setGuides(on){ try { localStorage.setItem('ome_show_guides', on ? '1' : '0'); } catch(e){} applyGuides(); }
 applyGuides();
+if (typeof document !== 'undefined' && document.createElement && document.body && document.body.appendChild && !document.getElementById('guide-eye')) {
+  var _ge = document.createElement('button'); _ge.type = 'button'; _ge.id = 'guide-eye';
+  _ge.addEventListener('click', function(){ setGuides(!_guidesOn()); });
+  document.body.appendChild(_ge); _guideEyeSync_();
+}
 function toggleTheme(){ try { localStorage.setItem('ome_theme', _themeIsDark() ? 'light' : 'dark'); } catch(e){} applyTheme(); }
 applyTheme();
 

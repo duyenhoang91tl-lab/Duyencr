@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -37,9 +38,9 @@ object FolderTree {
     /** "CRM · Của tôi · Túi tiền › Cổ" → [CRM, Của tôi, Túi tiền, Cổ]; "Chung" → [Chung]. */
     fun segs(name: String): List<String> {
         val parts = name.split(SEP).map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.isEmpty()) return listOf(name.ifBlank { "(không tên)" })
+        if (parts.isEmpty()) return listOf(name.ifBlank { "(?)" })
         val head = parts[0].split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
-        return (head + parts.drop(1)).ifEmpty { listOf(name.ifBlank { "(không tên)" }) }
+        return (head + parts.drop(1)).ifEmpty { listOf(name.ifBlank { "(?)" }) }
     }
 
     fun build(folders: List<Folder>): List<FNode> {
@@ -113,7 +114,7 @@ fun FolderTreeDialog(
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 if (showAll) item {
                     TextButton({ onPick(null) }) {
-                        Text("Tất cả", fontWeight = if (selectedKey == null) FontWeight.Bold else FontWeight.Normal)
+                        Text(stringResource(R.string.all_folders), fontWeight = if (selectedKey == null) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
                 items(rows, key = { it.key }) { n ->
@@ -133,6 +134,6 @@ fun FolderTreeDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text("Đóng") } }
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.close)) } }
     )
 }

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -33,6 +34,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
 
     private val laid = ArrayList<Laid>()
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFFFFFFFF.toInt(); strokeWidth = 1.5f * context.resources.displayMetrics.density }   // viền trắng: tách ô dịch khỏi nền trang → dễ nhìn, tương phản cao (Duyên 12/12/2026)
     private val loc = IntArray(2)
     private val density = context.resources.displayMetrics.density
 
@@ -65,8 +67,8 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
      */
     fun addItems(items: List<Item>, captureOffsetY: Float) {
         if (items.isEmpty()) return
-        val pad = 3f * density
-        val minSize = 9f * density
+        val pad = 4f * density
+        val minSize = 11f * density   // 11dp (trước 9dp): chữ dịch không bị co nhỏ khó đọc để chạy theo ô gốc; ô tự giãn chiều cao nếu cần (Duyên 12/12/2026)
         val dy = Math.round(captureOffsetY)
         for (it in items) {
             val r = Rect(it.rect); r.offset(0, -dy)
@@ -86,8 +88,8 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     fun setItems(items: List<Item>) {
         laid.clear()
         offsetY = 0f
-        val pad = 3f * density   // rộng hơn chút (trước 2dp) để ô đậm che kín chữ Trung gốc ở mép
-        val minSize = 9f * density
+        val pad = 4f * density   // 4dp (trước 3dp, từng 2dp): ô đậm trùm rộng hơn để che kín chữ Trung gốc ở mép (Duyên 11/12/2026: còn lộ nét chữ gốc quanh ô)
+        val minSize = 11f * density   // 11dp (trước 9dp): chữ dịch không bị co nhỏ khó đọc để chạy theo ô gốc; ô tự giãn chiều cao nếu cần (Duyên 12/12/2026)
         for (it in items) laid.add(layOut(it, pad, minSize))
         invalidate()
     }
@@ -112,7 +114,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
                     left, top + (boxH - layout.height) / 2f)
             } else {
                 var w = it.rect.width().coerceAtLeast(1)
-                var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.8f).coerceAtLeast(minSize)
+                var size = ((h.toFloat() / it.lines.coerceAtLeast(1)) * 0.85f).coerceAtLeast(minSize)
                 var layout = build(it, w, size, Layout.Alignment.ALIGN_NORMAL)
                 // Tiếng Việt dài hơn tiếng Trung → thu nhỏ dần cho vừa chiều cao khối gốc, nhưng không nhỏ hơn 9sp.
                 while (layout.height > h && size > minSize) {
@@ -135,7 +137,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
 
     /** Bề ngang cần để TỪ DÀI NHẤT không bị cắt giữa từ (≥ [w]), tối đa 90% bề ngang màn hình. Trả về [w] nếu đã đủ. */
     private fun widenFor(text: String, size: Float, w: Int): Int {
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG); tp.textSize = size
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG); tp.textSize = size; tp.typeface = Typeface.DEFAULT_BOLD   // đo bằng chữ ĐẬM như lúc vẽ
         var longest = 0f
         for (word in text.split(Regex("\\s+"))) if (word.isNotEmpty()) longest = maxOf(longest, tp.measureText(word))
         val need = Math.ceil(longest.toDouble()).toInt() + 1
@@ -146,6 +148,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
         tp.color = it.fg
         tp.textSize = size
+        tp.typeface = Typeface.DEFAULT_BOLD   // chữ đậm: nét dày hơn, dễ đọc hơn trên nền đen (Duyên 11/12/2026)
         return StaticLayout.Builder.obtain(it.text, 0, it.text.length, tp, width)
             .setAlignment(align)
             .setIncludePad(false)
@@ -162,6 +165,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
             val radius = (if (l.item.comic) 10f else 3f) * density
             bgPaint.color = l.item.bg or 0xFF000000.toInt()   // luôn đặc 100% để che hẳn chữ gốc
             canvas.drawRoundRect(l.box, radius, radius, bgPaint)
+            canvas.drawRoundRect(l.box, radius, radius, borderPaint)
             canvas.save()
             canvas.translate(l.tx, l.ty)
             l.layout.draw(canvas)

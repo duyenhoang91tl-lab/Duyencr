@@ -52,7 +52,7 @@ ok(ls.ok && ls.rows.length === 3 && ls.rows.find(x => x.code === 'KMQUA').type =
 const cs = c => J(ctx.comboSave_({ token: 't', combo: c }));
 const items = [{ name: 'CHARM BI MẪU SỐ 10 SIZE 3', chatLieu: '(mặc định)', size: '', qty: 2, vang: '10k', price: 380000 }, { name: 'CHUỖI LAM THỦY 6 LI', size: '1 VÒNG ĐƠN', qty: 1, price: 1550000 }, { name: 'HẠT ĐỒNG ĐIẾU LAM THỦY', size: '(mặc định)', qty: 1, price: 990000 }];
 const sv = cs({ name: 'Vòng cầu đơn', code: 'CB261118171102', price: 3300000, items, ship: 40000, ctkmCodes: ['km261118171102', 'KMOLD', 'NOPE'] });
-ok(sv.ok && sheets.COMBO.maxCols === 13 && sheets.COMBO.rows[1].length === 13 && sheets.COMBO.rows[1][12] === 'KM261118171102,KMOLD,NOPE' && sheets.COMBO.rows[1][10] === 40000 && sheets.COMBO.rows[1][11] === false, 'luu 13 cot, sheet cu 10 cot duoc mo rong');
+ok(sv.ok && sheets.COMBO.maxCols === 14 && sheets.COMBO.rows[1].length === 14 && sheets.COMBO.rows[1][12] === 'KM261118171102,KMOLD,NOPE' && sheets.COMBO.rows[1][10] === 40000 && sheets.COMBO.rows[1][11] === false, 'luu 14 cot, sheet cu 10 cot duoc mo rong');
 let c = J(ctx.jsonOut_(ctx.comboList_(''))).rows[0];
 ok(c.discount === 200000 && c.finalPrice === 3100000 && c.total === 3140000 && c.ship === 40000 && c.freeship === false, 'giam 200k (CTKM tat va ma la bi bo), con 3.100.000, +ship 40k = 3.140.000: ' + JSON.stringify([c.discount, c.finalPrice, c.total]));
 ok(c.listTotal === 3300000 && c.ctkms.length === 1 && c.gifts.length === 0, 'tong niem yet = 3.300.000, 1 CTKM dang ap dung');
@@ -70,6 +70,21 @@ ok(c.listTotal === 3300000, 'dong qua KHONG cong vao tong niem yet');
 cs({ name: 'Cũ', code: 'CBOLD', price: 990000, itemsText: 'Dây chuyền Bạc Ý' });
 const o = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CBOLD');
 ok(o.discount === 0 && o.total === 990000 && o.ship === 0 && ctx._comboFormatText_(o).split('\n').length === 3, 'combo cu: khong giam/ship, chu gon');
+// MAU TIN rieng cua combo (cot 14, app Viet tat 12/12/2026): luu duoc, doc ra, client cu khong gui thi GIU NGUYEN
+cs({ name: 'Vòng cầu đơn', code: 'CB261118171102', price: 3300000, items, template: 'Dạ chị ơi combo này đang ưu đãi ạ\nChị chốt giúp em nhé' });
+let tp = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB261118171102');
+ok(tp.template === 'Dạ chị ơi combo này đang ưu đãi ạ\nChị chốt giúp em nhé' && sheets.COMBO.rows[1][13] === tp.template, 'luu + doc mau tin combo');
+cs({ name: 'Vòng cầu đơn đổi tên', code: 'CB261118171102', price: 3300000, items });   // form CRM cu: khong co truong template
+tp = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB261118171102');
+ok(tp.name === 'Vòng cầu đơn đổi tên' && tp.template === 'Dạ chị ơi combo này đang ưu đãi ạ\nChị chốt giúp em nhé', 'client cu khong gui template -> giu mau tin cu');
+cs({ name: 'Vòng cầu đơn đổi tên', code: 'CB261118171102', price: 3300000, items, template: '' });
+tp = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB261118171102');
+ok(tp.template === '', 'gui template rong -> xoa mau tin');
+cs({ name: 'Mới tinh', code: 'CBNEW', price: 500000, items });
+ok(J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CBNEW').template === '', 'combo moi khong gui template -> rong');
+// comboList tra san 'text' (chu combo dung san) de app Viet tat chen thang
+const lt = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB261118171102');
+ok(typeof lt.text === 'string' && lt.text === ctx._comboFormatText_(lt) && /^🎁 Vòng cầu đơn đổi tên \(CB261118171102\)/.test(lt.text), 'comboList co text dung san: ' + lt.text.split('\n')[0]);
 // xoa CTKM
 ok(J(ctx.ctkmComboDelete_({ token: 't', code: 'kmold' })).ok && !sheets.CTKM_COMBO.rows.some(x => x[0] === 'KMOLD'), 'xoa CTKM combo');
 ok(J(ctx.ctkmComboDelete_({ token: 't', code: 'NOPE' })).error, 'xoa khong co');

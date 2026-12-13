@@ -222,7 +222,8 @@ function doPost(e) {
     if (d0.action === 'saveUsers') { var _ua = _usersWriteAuth_(d0.token); if (!_ua.ok) return jsonOut_({ error: _ua.error, code: 'AUTH' }); }
     if (d0.action === 'setGasSource' && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de dong bo ma nguon GAS.' });
     if (d0.action === 'setSetting' && _isSensitiveWriteKey_(d0.key) && !_adminKeyOk_(d0.adminKey)) return jsonOut_({ error: 'Khong duoc ghi key nay.' });
-    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap')) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
+    if (d0.action === 'setSetting' && _isAiAdminWriteKey_(d0.key)) { var _aiDen = _aiAdminWriteDenied_(d0.token); if (_aiDen) return jsonOut_(_aiDen); }   // aiProviderOrder / aiModel_*: chi admin
+    if (d0.action === 'setSetting' && (String(d0.key || '').trim() === 'bizRules' || String(d0.key || '').trim() === 'reportsConfig' || String(d0.key || '').trim() === 'bannedWordsCfg' || String(d0.key || '').trim() === 'teamBonusCfg' || String(d0.key || '').trim() === 'POS_GHEP_MIN_CODES' || String(d0.key || '').trim() === 'POS_GHEP_RATIO' || String(d0.key || '').trim() === ACCT_EXTRA_KEY_ || String(d0.key || '').trim() === 'resaleNotifyLookback' || String(d0.key || '').trim() === 'resaleNotifyDays' || String(d0.key || '').trim() === 'resaleNotify' || String(d0.key || '').trim() === 'crmOrderApprovers' || String(d0.key || '').trim() === 'amisCfg' || String(d0.key || '').trim() === 'vtSaleMap' || _ADMIN_ONLY_SETTING_KEYS_[String(d0.key || '').trim()] === 1)) { var _bizDen = _bizRulesWriteDenied_(d0.token); if (_bizDen) return jsonOut_(_bizDen); }
   }
   if (d0 && typeof d0 === 'object') {
     _AUDIT_TOKEN_ = String(d0.token || '');
@@ -252,7 +253,8 @@ function doPostCore_(e) {
     if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);
     if (TICKET_POST_ACTIONS_[action] === 1) return ticketDoPost_(action, data);   // Ticket: tao / dong (token)
     if (COMMCLOSE_POST_ACTIONS_[action] === 1) return commCloseDoPost_(action, data);   // chot ky hoa hong: xem truoc / luu (token, admin)
-    if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);   // KPI tu cam ket: gui / duyet (token)   // dung diem tru vao don (token)
+    if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);
+    if (KPIPTS_POST_ACTIONS_[action] === 1) return kpiPointsDoPost_(action, data);   // diem KPI nhieu chi tieu: luu (admin / truong bo phan cua minh)   // KPI tu cam ket: gui / duyet (token)   // dung diem tru vao don (token)
     if (CRM_ORDER_POST_ACTIONS_[action] === 1) return crmOrderDoPost_(action, data);   // len Don CRM (sheet rieng 'Don CRM', KHONG ghi DT Tong; token)
     if (KENH_POST_ACTIONS_[action] === 1) return kenhDoPost_(action, data);   // Don cac kenh theo giai doan: tao/sua/chuyen giai doan/viec con/binh luan (token)
     if (TEAMBONUS_POST_ACTIONS_[action] === 1) return teamBonusDoPost_(action, data);   // ghi/xoa nhat ky phat doi Sale (chi admin)

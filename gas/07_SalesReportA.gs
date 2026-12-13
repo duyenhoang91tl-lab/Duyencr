@@ -299,6 +299,47 @@ function _srSaleRevExKenh_(matched, byCreator, wantSale, unassigned) {
   rows.sort(function (a, b) { return b.giaTri - a.giaTri; });
   return { rows: rows, excludedOrders: exOrders, excludedRevenue: exRev, keptOrders: keptOrders, keptRevenue: keptRev };
 }
+// ── 2026-12-10 (Duyên): Báo cáo A CŨNG PHẢI tính đơn KÊNH NGUỒN mã "NG…" ──
+// NGUYÊN NHÂN GỐC: A đọc Base (DT TỔNG) mà Base "đơn các kênh" KHÔNG chứa mã NG → A thiếu đơn NG (B đọc Pos nên đã có, xem tools/test-b-ng-counted.js).
+// Cách làm: lấy đơn NG từ Pos ("dữ liệu đơn", ghi chú có mã NG…) và thêm vào A thành dòng kiểu Base (kênh = Nguồn đơn Pos, sale = Thẻ Pos, giá trị = giá Pos).
+// CHỐNG ĐẾM TRÙNG: mã NG đã có trên Base (Duyên đã cập nhật báo cáo nguồn) → KHÔNG thêm. Đơn ghép "thường + NG": chỉ thêm PHẦN CÒN LẠI = giá Pos − tổng Base của các mã đã có.
+// Tắt khẩn: Settings aIncludeNG = 0. Lỗi đọc Pos → A chạy như cũ (ngPos.err). Mọi bước lọc ngày/trạng thái/sale/kênh sau đó đi qua cùng vòng lọc với dòng Base.
+function _aNgCodeKey_(c) { return _counterCodeNoYear_(_normCounterCode_(c)); }
+function _aNgExtraRows_(baseRows) {
+  var res = { rows: [], count: 0, total: 0, err: '' };
+  try {
+    var sw = getSetting_('aIncludeNG');
+    if (String(sw == null ? '' : sw).trim() === '0') { res.off = true; return res; }
+    var baseSum = {}, baseHas = {}, i, j;
+    for (i = 0; i < baseRows.length; i++) {
+      var br = baseRows[i], raw = String(br.maBoDem || '').trim();
+      if (!raw) continue;
+      var bc = _extractCounterCodes_(raw); if (!bc.length) bc = [raw];
+      var live = !_isExcludedOrderStatus_(br.trangThai);
+      for (j = 0; j < bc.length; j++) { var k = _aNgCodeKey_(bc[j]); baseHas[k] = true; if (live) baseSum[k] = (baseSum[k] || 0) + (Number(br.giaTriDon) || 0); }
+    }
+    var pos = _mergeTachDon_(readDonChiTiet_()), hid = _donHiddenChecker_();
+    for (i = 0; i < pos.length; i++) {
+      var p = pos[i], codes = _splitBhCodes_(_extractCounterCodes_(p.ghiChu)).normal;
+      var ng = codes.filter(function(c) { return /^NG\d/.test(c); });
+      if (!ng.length) continue;
+      if (_donHasExcludedStatus_(p.trangThai)) continue;
+      var missingNg = ng.filter(function(c) { return !baseHas[_aNgCodeKey_(c)]; });
+      if (!missingNg.length) continue;   // mã NG đã có trên Base → A đã tính, không thêm lần nữa
+      var posVal = Number(p.giaTriSauGiam) || 0, found = 0, seenK = {};
+      codes.forEach(function(c) { var kk = _aNgCodeKey_(c); if (baseHas[kk] && !seenK[kk]) { seenK[kk] = true; found += baseSum[kk] || 0; } });
+      var amount = posVal - found;
+      if (!(amount > 0)) continue;
+      var names = _donSaleNamesFromThe_(p.theSale);
+      if (hid && (hid.channelHidden(p.nguonDon) || (names.length && names.every(function(n) { return hid.saleHidden(n); })))) continue;
+      res.rows.push({ ngayTao: p.ngayTaoDon, nguoiTao: names[0] || '', giaoCho: '', giaiDoan: '', trangThai: p.trangThai || 'Hoàn thành', thoiGianHT: p.ngayTaoDon,
+        kenhBan: p.nguonDon || 'Nguồn', saleBan: names.join(', '), sanPham: p.sanPham, phanLoai: '', giaTriCoc: 0, giaTriDon: amount, giaTriChenh: 0,
+        id: 'POS-' + missingNg[0], maBoDem: missingNg.join(', '), soDienThoai: normPhone_(String(p.soDienThoai || '')), bhZero: false, fromPosNg: true });
+      res.count++; res.total += amount;
+    }
+  } catch (e) { res.err = String(e && e.message || e); res.rows = []; res.count = 0; res.total = 0; }
+  return res;
+}
 function buildSalesReportA_(filters) {
   filters = filters || {};
   var dateField = filters.dateField === 'thoiGianHT' ? 'thoiGianHT' : 'ngayTao';
@@ -315,7 +356,9 @@ function buildSalesReportA_(filters) {
   var saleFilterFoldA = _expandSaleFilterWithPancakeAliases_(saleFilterArr).map(_normTxt_);
   var wantSaleA_ = _saleWantedFn_(saleFilterFoldA);
 
-  var rows = readDTTong_(true, true);   // withPhone=true (2026-10-25): de bam o bao cao mo duoc ho so khach / xem don chi tiet
+  var rows = readDTTong_(true, true), ngPosA_ = _aNgExtraRows_(rows);   // + đơn kênh nguồn NG… từ Pos (xem _aNgExtraRows_)
+  if (ngPosA_.rows.length) rows = rows.concat(ngPosA_.rows);
+  // withPhone=true (2026-10-25): de bam o bao cao mo duoc ho so khach / xem don chi tiet
   var matched = [];
   // CHAN DOAN (2026-10-17, Duyen: "Theo Sale van 0 dong"): dem so dong con lai sau TUNG buoc loc + ten Sale that cua cac don trong ky bi loai vi Sale,
   // de khi ra 0 don biet ngay mat o buoc nao (ngay / trang thai / kenh / ten Sale) thay vi doan.
@@ -469,6 +512,7 @@ function buildSalesReportA_(filters) {
 
   return {
     totalOrders: matched.length,
+    ngPos: { count: ngPosA_.count, total: Math.round(ngPosA_.total), err: ngPosA_.err, off: !!ngPosA_.off },   // đơn kênh nguồn NG… lấy từ Pos đã cộng vào A (tổng trước lọc ngày/sale)
     diag: diag,
     totalCoc: totalCoc,
     totalGiaTri: totalGiaTri,

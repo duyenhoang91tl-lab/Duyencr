@@ -41,8 +41,8 @@ object Sync {
             val out = Store.changesSince(p.getLong("pushed", 0))
             val req = JSONObject().put("since", p.getLong("since", 0)).put("changes", out)
             val (code, bytes) = call(c, "POST", "/api/sync", req.toString().toByteArray())
-            if (code == 401) return "Mã đồng bộ không hợp lệ (cần ≥ 16 ký tự)"
-            if (code != 200) return "Lỗi server ($code)"
+            if (code == 401) return c.getString(R.string.sy_bad_code)
+            if (code != 200) return c.getString(R.string.sy_srv_err, code)
             val r = JSONObject(String(bytes))
             val got = Store.applyRemote(r.getJSONArray("changes"))
 
@@ -58,9 +58,9 @@ object Sync {
                 }
             }
             p.edit().putLong("since", r.getLong("now") - 2000).putLong("pushed", start).apply()
-            "Đã đồng bộ (↑${out.length()} ↓$got)"
+            c.getString(R.string.sy_done, out.length(), got)
         } catch (e: Exception) {
-            "Lỗi đồng bộ: ${e.message}"
+            c.getString(R.string.sy_fail, e.message.orEmpty())
         } finally { busy.set(false) }
     }
 }
@@ -128,7 +128,7 @@ object Crm {
 
     /** Chạy trên luồng nền. Trả về thông báo trạng thái ("" nếu đang chạy dở). */
     fun pull(c: Context): String {
-        if (!configured(c)) return "Chưa kết nối máy chủ — app đang dùng dữ liệu trên máy (Cài đặt › Kết nối máy chủ nếu muốn đồng bộ)"
+        if (!configured(c)) return c.getString(R.string.sy_offline)
         if (!busy.compareAndSet(false, true)) return ""
         return try {
             val base = url(c)
@@ -138,11 +138,11 @@ object Crm {
             val code = con.responseCode
             val body = (if (code < 400) con.inputStream else con.errorStream)?.use { String(it.readBytes()) }.orEmpty()
             con.disconnect()
-            if (code != 200) return "Lỗi CRM ($code) — máy chủ CRM (Apps Script) đang lỗi hoặc quá tải, thử lại sau ít phút"
+            if (code != 200) return c.getString(R.string.sy_crm_err, code)
             // Apps Script lỗi thường trả TRANG HTML thay vì JSON → trước đây hiện thông báo khó hiểu "Value <!DOCTYPE… cannot be converted to JSONObject"
-            if (body.trimStart().startsWith("<")) return "Máy chủ CRM trả trang lỗi thay vì dữ liệu (mã $code) — Apps Script đang lỗi hoặc chưa triển khai xong. Thử lại sau vài phút."
+            if (body.trimStart().startsWith("<")) return c.getString(R.string.sy_crm_html, code)
             val r = JSONObject(body)
-            if (r.has("error")) return "CRM báo lỗi: " + r.optString("error")
+            if (r.has("error")) return c.getString(R.string.sy_crm_reported, r.optString("error"))
             val arr = r.getJSONArray("snippets")
             var teamN = 0; var mineN = 0
             for (i in 0 until arr.length()) { if (arr.getJSONObject(i).optString("scope") == "me") mineN++ else teamN++ }
@@ -161,13 +161,13 @@ object Crm {
             for (id in audIds) { val f = fetchAudio(base, c, id); if (f != null) audFiles[id] = f else audFailed++ }
             val n = Store.replaceCrm(arr, files, audFiles)
             // Báo rõ chung/riêng: nếu đã lưu mục RIÊNG trên CRM mà riêng = 0 thì Tên CS trong app chưa khớp tên tài khoản CRM (mục riêng chỉ gửi cho đúng chủ).
-            "Đã cập nhật từ CRM ($n mục: chung $teamN, riêng $mineN" + (if (ids.isNotEmpty()) ", ${files.size} hình" else "") + (if (failed > 0) ", $failed hình lỗi" else "") +
-                (if (audIds.isNotEmpty()) ", ${audFiles.size} ghi âm" else "") + (if (audFailed > 0) ", $audFailed ghi âm lỗi" else "") + ")" +
-                (if (n == 0) " ⚠ CRM chưa có mục viết tắt nào cho bạn (tạo ở CRM → Zalo AI → ⌨️ Viết tắt)" else "") +
-                (if (Store.orphaned > 0) " ℹ ${Store.orphaned} mục bạn đã cá nhân hoá không còn trên CRM → đã GIỮ thành mục riêng (thư mục Chung)" else "") +
-                (if (n > 0 && mineN == 0) " ⚠ Chưa thấy mục RIÊNG của \"${name(c)}\": nếu bạn đã lưu mục riêng trên CRM thì Tên CS (☁ CRM) chưa giống tên tài khoản CRM" else "")
+            c.getString(R.string.sy_updated, n, teamN, mineN) + (if (ids.isNotEmpty()) c.getString(R.string.sy_imgs, files.size) else "") + (if (failed > 0) c.getString(R.string.sy_img_fail, failed) else "") +
+                (if (audIds.isNotEmpty()) c.getString(R.string.sy_auds, audFiles.size) else "") + (if (audFailed > 0) c.getString(R.string.sy_aud_fail, audFailed) else "") + ")" +
+                (if (n == 0) c.getString(R.string.sy_empty) else "") +
+                (if (Store.orphaned > 0) c.getString(R.string.sy_orphan, Store.orphaned) else "") +
+                (if (n > 0 && mineN == 0) c.getString(R.string.sy_no_mine, name(c)) else "")
         } catch (e: Exception) {
-            "Lỗi cập nhật CRM: ${e.message}"
+            c.getString(R.string.sy_upd_fail, e.message.orEmpty())
         } finally { busy.set(false) }
     }
 }

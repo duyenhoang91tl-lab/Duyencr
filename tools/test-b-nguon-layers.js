@@ -29,7 +29,7 @@ assert.strictEqual(by([{nguonDon:'X',sh:[sh('Nguyễn  Thủy',10)]}],{'nguyen t
 // 3 lớp HTML
 const teams=[{name:'Team KD 2',leader:'A',members:[]}];
 let h=layers({orders},[{name:'A'},{name:'B'}],teams);
-assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — Phòng KD 1 · Phòng KD 2')&&h.includes('Phòng Kinh doanh chung (Duyên + Tâm)'));
+assert(h.includes('Nguồn đơn — Phòng Kinh doanh')&&h.includes('Nguồn đơn — Phòng KD 1 · Phòng KD 2')&&h.includes('Phòng Kinh doanh'));
 assert(h.includes('<tr class="tot">Tổng (3 nguồn)|4|<b>1150d</b>'),'dong tong KD: '+h);
 assert(h.includes('Chưa có team “Phòng KD 1”'),'team thieu → huong dan');
 assert(h.includes('Phòng KD 2')&&h.includes('Duyên · văn phòng (offline) · Team KD 2 · Lead A')||h.includes('Lead A')&&h.includes('400d'));

@@ -1,0 +1,27 @@
+// Chế độ "🔮 Tính mệnh" của Trợ lý AI (js/38 proMenhAnswer_ + js/79 menhParse_/menhTinh_/menhReply_): trình bày đúng, nút Copy, lỗi nhập, cấu hình nút/chế độ.
+const fs=require('fs'),vm=require('vm');let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('FAIL',t)}else console.log('ok  ',t)};
+const ctx={console,AbortController,setTimeout,clearTimeout,careData:{},schedules:[],SCHED_TYPES:[]};
+vm.createContext(ctx);
+vm.runInContext(['js/33-pro-profile.js','js/38-pro-dock.js','js/79-b-menh-tinh.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nthis.X={proMenhAnswer_,proCopy_,PRO_AI_SUGGEST,menhReply_,menhTinh_,menhParse_};',ctx);
+const X=ctx.X;
+let a=X.proMenhAnswer_('1990');
+ok(/năm Canh Ngọ/.test(a.text)&&/MỆNH THỔ/.test(a.text)&&/Lộ Bàng Thổ/.test(a.text),'gõ 1990 → Canh Ngọ, mệnh Thổ, Lộ Bàng Thổ');
+ok(/Màu tương hợp/.test(a.text)&&/Màu tương sinh/.test(a.text)&&/Màu nên tránh/.test(a.text),'có đủ 3 dòng màu hợp / sinh / tránh');
+ok(/cần ngày sinh đầy đủ/.test(a.text),'chỉ có năm → nhắc cần ngày sinh (trước/sau Tết)');
+ok(a.chips.length===1&&a.chips[0].kind==='copy'&&/^Dạ anh\/chị sinh năm 1990/.test(a.chips[0].text),'có nút Copy câu gửi khách: "Dạ anh/chị sinh năm 1990…"');
+ok(a.chips[0].text===X.menhReply_(X.menhTinh_(1990)),'câu gửi khách = menhReply_ của js/79 (không viết lại)');
+a=X.proMenhAnswer_('04/02/2000'); let b=X.proMenhAnswer_('05/02/2000');
+ok(/năm Kỷ Mão/.test(a.text)&&/TRƯỚC Tết/.test(a.text)&&/năm Canh Thìn/.test(b.text)&&!/TRƯỚC Tết/.test(b.text),'ngày sinh đầy đủ: 04/02/2000 trước Tết (Kỷ Mão), 05/02/2000 sau Tết (Canh Thìn)');
+ok(/Âm lịch: /.test(a.text)&&!/cần ngày sinh đầy đủ/.test(a.text),'có ngày → hiện ngày âm lịch, không nhắc xin ngày sinh');
+ok(/sinh ngày 4\/2\/2000/.test(a.chips[0].text),'câu gửi khách ghi đúng ngày sinh (4/2/2000)');
+a=X.proMenhAnswer_('sinh năm 1985 mệnh gì'); ok(/MỆNH/.test(a.text)&&/1985/.test(a.text),'câu có chữ vẫn nhận năm sinh');
+a=X.proMenhAnswer_('abc'); ok(/Chưa thấy năm sinh/.test(a.text)&&!a.chips,'không có năm → hướng dẫn, không nút');
+a=X.proMenhAnswer_('31/02/1990'); ok(!/MỆNH/.test(a.text)&&/không hợp lệ/.test(a.text)&&!a.chips,'ngày không tồn tại (31/02) → báo lỗi, KHÔNG lặng lẽ tính theo năm');
+a=X.proMenhAnswer_('1850'); ok(!/MỆNH/.test(a.text),'năm ngoài 1900–2100 → không tính');
+ok(JSON.stringify(Array.from(X.PRO_AI_SUGGEST.menh))===JSON.stringify(['1990','15/03/1992','sinh năm 1985']),'có 3 gợi ý bấm nhanh');
+const src=fs.readFileSync('js/38-pro-dock.js','utf8');
+ok(/data-mode="menh">🔮 Tính mệnh</.test(src),'có nút chế độ 🔮 Tính mệnh');
+ok(/_proDock\.mode==='menh'\)\{.{0,300}proMenhAnswer_\(question\)/.test(src.replace(/\n/g,' ')),'proAiSend_ rẽ nhánh chế độ menh (không gọi AI)');
+ok(src.indexOf("_proDock.mode==='menh'")<src.indexOf('var menhY = _proDock.mode'),'nhánh menh đứng trước nhánh hỏi năm cũ');
+ok(/c\.kind==='copy'/.test(src),'chip kind copy được xử lý');
+console.log(bad?'FAILED '+bad:'TAT CA QUA');process.exit(bad?1:0);

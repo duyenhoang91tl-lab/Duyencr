@@ -52,6 +52,21 @@ class Picker(
     private val onExpand: (Boolean) -> Unit = {},
     /** Chế độ LƯỚT (nút nổi, không có chữ viết tắt): mở ra là thấy ngay các mẫu của toàn kho (40 mẫu đầu + "Xem thêm"); chip/ô tìm lọc toàn kho như thường. */
     private val browse: Boolean = false,
+    /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
+    private val onEdit: (Snippet?) -> Unit = {},
+    /** 💡 ở thanh dưới: bật/tắt "Gợi ý khi gõ" NGAY tại bảng (không cần mở lại app). Trả về trạng thái mới; null = không có nút. */
+    private val onToggleSuggest: (() -> Boolean)? = null,
+    private val suggestOn: Boolean = true,
+    /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
+    private val giaUrl: String = "",
+    /** Tra giá mở = true: service đổi cửa sổ nổi sang FULL MÀN HÌNH (nhận bàn phím, trang co lại khi bàn phím hiện); đóng = false: trả như cũ. */
+    private val onGiaFull: (Boolean) -> Unit = {},
+    /** Địa chỉ trang 🔮 Mệnh & chỉ số (GiaUrl.build(url, "viettat.html?menh=1")). Rỗng = không hiện nút 🔮; dùng chung khung + cửa sổ full màn hình với Tra giá. */
+    private val menhUrl: String = "",
+    /** 🎁 Combo (12/2026): true = hiện nút 🎁 ở thanh dưới → danh sách combo từ CRM; chọn combo = chữ combo + mẫu tin riêng + ảnh, rồi 🔍 để ghép thêm mẫu tin có sẵn. */
+    private val comboOn: Boolean = false,
+    /** ＋ Tạo combo mới: ExpanderService mở app (tab 🎁 Combo) rồi đóng bảng chọn. */
+    private val onComboForm: () -> Unit = {},
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -74,6 +89,13 @@ class Picker(
     private var matchTotal = 0
     private var pages = 1                            // số trang (mỗi trang SnipFilter.PAGE mẫu) đang mở bằng nút "Xem thêm"
     private var expanded = false
+    // ----- 🎁 Combo -----
+    private var comboList = false                 // đang xem DANH SÁCH combo (thay cho danh sách mẫu)
+    private var comboCur: Combo? = null           // combo đã chọn: cur = các lựa chọn của combo (chữ combo, mẫu tin, ảnh); các mục đã chọn giữ nguyên khi chuyển sang tìm mẫu để ghép
+    private var comboOpts: List<String>? = null
+    private var combos: List<Combo> = emptyList()
+    private var comboMsg = ""
+    private var comboLoading = false
     private lateinit var listBox: LinearLayout
     private lateinit var searchRow: LinearLayout
     private lateinit var search: EditText
@@ -123,10 +145,13 @@ class Picker(
 
     private fun refresh() {
         val n = selected.size
-        val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
+        val head = if (comboList) "🎁 Chọn combo (${combos.size})"
+            else if (comboCur != null && qry.active) "Ghép mẫu tin: $matchTotal mẫu (giữ nguyên mục combo đã chọn)"
+            else if (comboCur != null) "🎁 ${comboCur!!.name}"
+            else if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
         title.text = listOfNotNull(head, if (name != null) "Khách: ${Store.given(name)}" else null, "chạm để chọn nhiều mục").joinToString("  ·  ").replaceFirstChar { it.uppercase() }
-        count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
-        count.setTextColor(if (n == 0) cSub else cText)
+        count.text = if (n == 0) "" else "Đã chọn $n"
+        count.setTextColor(cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
         for ((i, v) in frames) {
@@ -164,6 +189,11 @@ class Picker(
             maxLines = 3; ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, WC, 1f)
         })
+        val sn = library.firstOrNull { opt in it.options }
+        if (sn != null) row.addView(TextView(ctx).apply {
+            text = "✏"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(sn) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
         row.layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
         row.setOnClickListener { toggle(i) }
         frames[i] = row
@@ -193,7 +223,9 @@ class Picker(
     private fun fillList() {
         val list = listBox
         list.removeAllViews(); frames.clear(); marks.clear(); tiles.clear()
+        if (comboList) { drawComboList(list); return }
         fun header(t: String) = TextView(ctx).apply { text = t; textSize = 13f; setTextColor(cSub); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(4), dp(8), dp(4), dp(2)) }
+        if (comboOpts != null && !qry.active) list.addView(comboBanner())
         val textIdx = cur.indices.filter { kindOf(cur[it]) == null }
         val mediaIdx = cur.indices.filter { kindOf(cur[it]) != null }
         if (cur.isEmpty()) list.addView(TextView(ctx).apply { text = "Không có viết tắt nào khớp"; textSize = 14f; setTextColor(cSub); setPadding(dp(8), dp(16), dp(8), dp(16)) })
@@ -238,26 +270,140 @@ class Picker(
         return tv
     }
 
-    private fun hscroll(views: List<View>) = HorizontalScrollView(ctx).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; views.forEach { addView(it) } })
-        setPadding(dp(12), dp(2), dp(6), dp(2))
+    // ---------- DROPDOWN CS + CHỦ ĐỀ (Duyên 10/12/2026): danh sách xổ NGAY TRONG bảng (không dùng popup riêng — popup trong cửa sổ nổi Trợ năng không chắc hiện) ----------
+    private val ddItems = HashMap<String, List<Pair<String, String>>>()   // loại (sale|folder) → (giá trị, nhãn)
+    private val ddTitle = HashMap<String, String>()
+    private val ddViews = HashMap<String, TextView>()
+    private lateinit var ddPanel: android.widget.ScrollView
+    private lateinit var ddList: LinearLayout
+    private var ddOpen = ""
+
+    private fun ddCur(kind: String) = if (kind == "sale") qry.sale else qry.folder
+
+    private fun dropdown(kind: String, title: String, items: List<Pair<String, String>>): TextView {
+        ddItems[kind] = items; ddTitle[kind] = title
+        val tv = TextView(ctx).apply {
+            textSize = 13f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+            setOnClickListener { openDd(kind) }
+        }
+        ddViews[kind] = tv
+        return tv
+    }
+
+    /** Cập nhật chữ + màu 2 dropdown theo bộ lọc hiện tại (đang chọn = nền màu, ghi rõ giá trị). */
+    private fun refreshDd() {
+        for ((kind, tv) in ddViews) {
+            val cur = ddCur(kind)
+            val label = ddItems[kind].orEmpty().firstOrNull { it.first == cur }?.second
+            tv.text = if (cur.isEmpty() || label == null) "${ddTitle[kind]} ▾" else "${ddTitle[kind]}: $label ▾"
+            styleChip(tv, cur.isNotEmpty(), cAccent)
+        }
+    }
+
+    private lateinit var ddBox: LinearLayout
+    private lateinit var ddSearch: EditText
+    private var ddFocus = false   // dropdown đã bật chế độ nhận bàn phím (để gõ ô tìm trong dropdown)
+
+    private fun closeDd() {
+        ddOpen = ""
+        if (::ddBox.isInitialized) ddBox.visibility = View.GONE
+        if (ddFocus) { ddFocus = false; if (!expanded) onExpand(false) }   // trả focus lại cho ô chat của app
+    }
+
+    /** Vẽ lại các dòng của dropdown [kind] theo chữ đang gõ ở ô tìm (không dấu, không phân biệt hoa thường). */
+    private fun fillDd(kind: String) {
+        val cur = ddCur(kind)
+        val q = if (::ddSearch.isInitialized) ddSearch.text?.toString().orEmpty() else ""
+        ddList.removeAllViews()
+        fun addRow(value: String, label: String) {
+            ddList.addView(TextView(ctx).apply {
+                text = (if (cur == value) "✓  " else "     ") + label; textSize = 14f
+                setTextColor(if (cur == value) cAccent else cText)
+                if (cur == value) typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setOnClickListener { pickDd(kind, value); closeDd() }
+            })
+        }
+        val shown = SnipFilter.filterItems(ddItems[kind].orEmpty(), q)
+        if (q.isBlank()) addRow("", "Tất cả")
+        shown.forEach { addRow(it.first, it.second) }
+        if (shown.isEmpty()) ddList.addView(TextView(ctx).apply { text = "Không có kết quả"; textSize = 14f; setTextColor(cSub); setPadding(dp(14), dp(10), dp(14), dp(10)) })
+        ddPanel.scrollTo(0, 0)
+    }
+
+    private fun openDd(kind: String) {
+        if (ddOpen == kind) { closeDd(); return }
+        ddOpen = kind
+        ddSearch.hint = "🔍 Tìm ${ddTitle[kind].orEmpty().lowercase()}…"
+        ddSearch.setText("")
+        fillDd(kind)
+        val rows = minOf((ddItems[kind]?.size ?: 0) + 1, 6)
+        ddPanel.layoutParams = LinearLayout.LayoutParams(MP, dp(rows * 42 + 4))
+        ddBox.visibility = View.VISIBLE
+        // ô tìm trong dropdown cần bàn phím → cửa sổ nổi phải nhận focus (giống nút 🔍 ở dưới)
+        if (!expanded && !ddFocus) { ddFocus = true; onExpand(true) }
+        ddSearch.postDelayed({
+            ddSearch.requestFocus()
+            (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(ddSearch, InputMethodManager.SHOW_IMPLICIT)
+        }, 200)
+    }
+
+    private fun pickDd(kind: String, v: String) {
+        qry = if (kind == "sale") SnipFilter.Query(qry.code, v, qry.folder, qry.q) else SnipFilter.Query(qry.code, qry.sale, v, qry.q)
+        applyQuery()
     }
 
     private fun buildChips(): View {
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        // Hàng 1: mã viết tắt (chú giải) — mỗi chip có màu riêng khi bật.
-        box.addView(hscroll(SnipFilter.LEGEND.map { (c, n, col) -> chip("code", c, "$c $n", col) }))
-        // Hàng 2: Sale rồi Thư mục (chỉ hiện những thư mục có thật trong kho).
-        val row2 = ArrayList<View>()
-        SnipFilter.SALE_DEFAULT.forEach { (id, n) -> row2 += chip("sale", id, "$id $n", cAccent) }
-        val folders = SnipFilter.folders(rowsLib)
-        if (folders.isNotEmpty()) {
-            row2 += TextView(ctx).apply { text = "│"; setTextColor(cLine); setPadding(0, 0, dp(6), 0); gravity = Gravity.CENTER }
-            folders.forEach { row2 += chip("folder", it, it, cAccent) }
+        val wrap = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(2), dp(8), dp(2)) }
+        // Mã viết tắt (Tiếp cận · Tư vấn · Báo giá…): LƯỚI 3 CỘT chia đều (3 hàng) để CS bấm cho dễ; mỗi nút có màu riêng khi bật.
+        SnipFilter.LEGEND.chunked(3).forEach { part ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            part.forEach { (c, n, col) ->
+                row.addView(chip("code", c, "$c $n", col).apply {
+                    textSize = 12f; maxLines = 2; setPadding(dp(4), dp(9), dp(4), dp(9))
+                    layoutParams = LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                })
+            }
+            repeat(3 - part.size) { row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }
+            wrap.addView(row)
         }
-        box.addView(hscroll(row2))
-        return box
+        // Hàng dropdown: CS (Sale) | Chủ đề (Thư mục có thật trong kho).
+        val dd = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        dd.addView(dropdown("sale", "CS", Crm.saleMap(ctx).map { (id, n) -> id to "$id $n" }))
+        val folders = SnipFilter.folders(rowsLib)
+        if (folders.isNotEmpty()) dd.addView(dropdown("folder", "Chủ đề", folders.map { it to it }))
+        wrap.addView(dd)
+        ddList = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        ddPanel = android.widget.ScrollView(ctx).apply { addView(ddList) }
+        ddSearch = EditText(ctx).apply {
+            textSize = 14f; setTextColor(cText); setHintTextColor(cSub)
+            inputType = InputType.TYPE_CLASS_TEXT; imeOptions = EditorInfo.IME_ACTION_SEARCH; setSingleLine(true)
+            background = box(cBg, cLine, 1, 16); setPadding(dp(12), dp(8), dp(12), dp(8))
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(6), dp(6), dp(6), dp(4)) }
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) { if (ddOpen.isNotEmpty()) fillDd(ddOpen) }
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            })
+            setOnEditorActionListener { _, act, _ ->
+                if (act == EditorInfo.IME_ACTION_SEARCH) {
+                    val kind = ddOpen
+                    val first = SnipFilter.filterItems(ddItems[kind].orEmpty(), text?.toString().orEmpty()).firstOrNull()
+                    if (first != null) { pickDd(kind, first.first); closeDd() }
+                    true
+                } else false
+            }
+        }
+        ddBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE; background = box(cCard, cLine, 1, 12)
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(8), dp(2), dp(8), dp(4)) }
+            addView(ddSearch); addView(ddPanel)
+        }
+        wrap.addView(ddBox)
+        refreshDd()
+        return wrap
     }
 
     private fun buildSearchRow(): View {
@@ -292,6 +438,7 @@ class Picker(
 
     /** Tính lại danh sách theo bộ lọc, vẽ lại chip + danh sách. Có lọc → tìm trong TOÀN kho (tối đa 40 mẫu); không lọc → về các mẫu khớp chữ đang gõ. */
     private fun applyQuery() {
+        if (comboList && (qry.code.isNotEmpty() || qry.sale.isNotEmpty() || qry.folder.isNotEmpty())) comboList = false   // chọn chip mã/sale/thư mục = quay về tìm mẫu
         pages = 1
         recompute()
         for ((k, v, tv) in chips) {
@@ -299,12 +446,14 @@ class Picker(
             val col = if (k == "code") SnipFilter.LEGEND.firstOrNull { it.first == v }?.third ?: cAccent else cAccent
             styleChip(tv, on, col)
         }
+        refreshDd()
         if (::matchTv.isInitialized) { matchTv.text = if (qry.active) "$matchTotal mẫu" else ""; clearTv.visibility = if (qry.active) View.VISIBLE else View.GONE }
         fillList(); refresh()
     }
 
     /** Chỉ tính [cur]/[matchTotal] (không đụng view): có lọc → toàn kho khớp; không lọc → (chế độ lướt) toàn kho, ngược lại các mẫu khớp chữ đang gõ. Hiện [pages] trang. */
     private fun recompute() {
+        comboOpts?.let { if (!qry.active) { cur = it; matchTotal = 0; return } }   // đã chọn combo, chưa tìm/lọc → hiện các lựa chọn của combo
         if (!qry.active && !browse) { cur = options; matchTotal = 0; return }
         val ok = if (qry.active) library.indices.filter { SnipFilter.matches(rowsLib[it], qry) } else library.indices.toList()
         matchTotal = ok.size
@@ -316,6 +465,124 @@ class Picker(
         background = box(cCard, cLine, 1, 18); setPadding(dp(12), dp(10), dp(12), dp(10))
         layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(10) }
         setOnClickListener { pages++; recompute(); fillList(); refresh() }
+    }
+
+    // ===== 🎁 Combo (12/2026) =====
+    private fun cardBox(text: String, sub: String = "", accent: Boolean = false, click: () -> Unit): View = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        background = box(if (accent) cTint else cCard, if (accent) cAccent else cLine, 1, 12)
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        addView(TextView(ctx).apply { this.text = text; textSize = 15f; setTextColor(if (accent) cAccent else cText); typeface = if (accent) Typeface.DEFAULT_BOLD else Typeface.DEFAULT })
+        if (sub.isNotEmpty()) addView(TextView(ctx).apply { this.text = sub; textSize = 12f; setTextColor(cSub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+        layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
+        setOnClickListener { click() }
+    }
+
+    /** Danh sách combo từ CRM (lọc theo ô tìm nếu đang mở). Chạm 1 combo = chọn combo đó. */
+    private fun drawComboList(list: LinearLayout) {
+        list.addView(cardBox("← Quay lại danh sách mẫu") { comboList = false; recompute(); fillList(); refresh() })
+        list.addView(cardBox("＋ Tạo combo mới (mở app, tab 🎁 Combo)", accent = true) { onComboForm() })
+        val shown = combos.filter { ComboOpts.matches(it, qry.q) }
+        if (comboLoading && combos.isEmpty()) list.addView(TextView(ctx).apply { text = "Đang tải combo từ CRM…"; textSize = 14f; setTextColor(cSub); setPadding(dp(8), dp(16), dp(8), dp(4)) })
+        else if (shown.isEmpty()) list.addView(TextView(ctx).apply {
+            text = comboMsg.ifEmpty { if (combos.isEmpty()) "Chưa có combo nào trên CRM — bấm ＋ Tạo combo mới." else "Không có combo khớp." }
+            textSize = 14f; setTextColor(cSub); setPadding(dp(8), dp(16), dp(8), dp(4))
+        })
+        shown.take(60).forEach { c -> list.addView(cardBox("🎁 ${c.name} — ${ComboOpts.money(c.priceVnd)}", ComboOpts.subtitle(c)) { pickCombo(c) }) }
+    }
+
+    /** Đầu danh sách khi đã chọn combo: tên combo + bỏ combo + lối ghép mẫu tin có sẵn. */
+    private fun comboBanner(): View = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(MP, WC)
+        addView(cardBox("✕ Bỏ combo ${comboCur?.name.orEmpty()}", if (comboLoading) "Đang tải ảnh combo…" else "") { clearCombo() })
+        if (library.isNotEmpty()) addView(cardBox("➕ Ghép thêm mẫu tin có sẵn", "Gõ vào ô tìm hoặc chọn chip mã/Sale/thư mục — các mục combo đã chọn được giữ lại", accent = true) { if (!expanded) setExpanded(true) })
+    }
+
+    private fun openCombos() {
+        comboList = true; comboMsg = ""
+        combos = Combos.cached(ctx)   // hiện ngay bản đã lưu, rồi cập nhật từ CRM
+        comboLoading = true; fillList(); refresh()
+        Thread {
+            val got = Combos.refresh(ctx)
+            val fresh = Combos.cached(ctx)
+            listBox.post {
+                comboLoading = false; combos = fresh
+                comboMsg = if (!got && fresh.isEmpty()) "Không tải được combo — kiểm tra mạng rồi bấm 🎁 lại." else ""
+                if (comboList) { fillList(); refresh() }
+            }
+        }.start()
+    }
+
+    private fun pickCombo(c: Combo) {
+        comboList = false; comboCur = c
+        val have = Combos.haveImages(c)
+        comboOpts = ComboOpts.options(c, have)
+        comboLoading = have.size < c.images.size
+        recompute(); fillList(); refresh()
+        if (comboLoading) Thread {
+            val files = Combos.downloadImages(c)
+            listBox.post {
+                if (comboCur?.code == c.code) { comboLoading = false; comboOpts = ComboOpts.options(c, files); recompute(); fillList(); refresh() }
+            }
+        }.start()
+    }
+
+    private fun clearCombo() {
+        comboCur = null; comboOpts = null; comboList = false; comboLoading = false
+        recompute(); fillList(); refresh()
+    }
+
+    // ===== Tra giá trong bảng chọn (12/2026) =====
+    private var giaPanel: GiaPanel? = null
+    private var giaView: View? = null
+    private var rootRef: FrameLayout? = null
+    private var barView: View? = null
+
+    private fun openGia() {
+        val r = rootRef ?: return
+        var p = giaPanel
+        if (p == null) {
+            p = GiaPanel(ctx, giaUrl, cBg, cText, cSub, cAccent) { closeGia() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))   // thêm SAU cùng → phủ lên cả danh sách lẫn thanh dưới
+            giaPanel = p; giaView = v
+        }
+        barView?.visibility = View.GONE   // thanh dưới có elevation nên nổi ĐÈ lên trang Tra giá (che nút Sao chép đơn mẫu) → ẩn khi đang tra
+        onGiaFull(true)   // FULL MÀN HÌNH (Duyên 12/12/2026: không để ô ngắn) + nhận bàn phím để gõ ô tìm của trang Tra giá
+        giaView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeGia() {
+        giaView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
+        onGiaFull(false)   // trả cửa sổ về như cũ (cao/focus theo trạng thái ô tìm mẫu), không cướp focus ô chat
+    }
+
+    // ===== 🔮 Mệnh & chỉ số trong bảng chọn (12/2026, Duyên: "check mệnh + chỉ số ngay trên trợ năng giống tra giá") =====
+    private var menhPanel: GiaPanel? = null
+    private var menhView: View? = null
+
+    private fun openMenh() {
+        val r = rootRef ?: return
+        var p = menhPanel
+        if (p == null) {
+            p = GiaPanel(ctx, menhUrl, cBg, cText, cSub, cAccent, "🔮 Mệnh & chỉ số") { closeMenh() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))
+            menhPanel = p; menhView = v
+        }
+        barView?.visibility = View.GONE
+        onGiaFull(true)   // cùng cửa sổ FULL màn hình + nhận bàn phím như Tra giá (cần gõ ngày sinh)
+        menhView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeMenh() {
+        menhView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
+        onGiaFull(false)
     }
 
     private fun setExpanded(on: Boolean) {
@@ -332,6 +599,11 @@ class Picker(
     fun build(): View {
         val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
         round(root, 20)
+        rootRef = root
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {   // bảng chọn đóng → giải phóng WebView Tra giá
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { giaPanel?.destroy(); giaPanel = null; giaView = null; menhPanel?.destroy(); menhPanel = null; menhView = null }
+        })
 
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         col.addView(View(ctx).apply { background = box(0x55888888, 0x55888888, 0, 2) },
@@ -354,7 +626,8 @@ class Picker(
             setPadding(dp(6), dp(6), dp(8), dp(6))
         }
         bar.addView(TextView(ctx).apply {
-            text = "✕"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
+            text = "✕"; textSize = 18f; setTextColor(cText); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            background = box(cCard, cLine, 1, 22); elevation = 2 * d; contentDescription = "Đóng"   // dạng NÚT tròn
             setOnClickListener { onClose() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
@@ -363,7 +636,29 @@ class Picker(
             text = "🔍"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
             setOnClickListener { setExpanded(!expanded) }
         }
+        if (comboOn) bar.addView(TextView(ctx).apply {
+            text = "🎁"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Combo"
+            setOnClickListener { if (comboList) { comboList = false; recompute(); fillList(); refresh() } else openCombos() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        if (giaUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "💰"; textSize = 20f; gravity = Gravity.CENTER
+            setOnClickListener { openGia() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        if (menhUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "🔮"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Mệnh và chỉ số"
+            setOnClickListener { openMenh() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
+        onToggleSuggest?.let { tg ->
+            bar.addView(TextView(ctx).apply {
+                text = "💡"; textSize = 18f; gravity = Gravity.CENTER; alpha = if (suggestOn) 1f else 0.35f
+                setOnClickListener { alpha = if (tg()) 1f else 0.35f }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        bar.addView(TextView(ctx).apply {
+            text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(null) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnShare = TextView(ctx).apply {
             text = "Chia sẻ"; textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -377,6 +672,7 @@ class Picker(
             setOnClickListener { if (selected.isNotEmpty()) onInsert(selectedOptions()) }
         }
         bar.addView(btnInsert)
+        barView = bar
         root.addView(bar, FrameLayout.LayoutParams(MP, WC, Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(10)) })
 
         preview = ImageView(ctx).apply {

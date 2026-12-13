@@ -878,7 +878,7 @@ function applyFilters() {
 //  TABLE
 // ═══════════════════════════════════════════════════════
 // ── HTML cho 1 dòng KH (tách riêng để virtual table tái sử dụng) ──
-// Dòng 3 của thẻ khách (chỉ hiện ≤640px, css/16): CS (ưu tiên người đang chăm) + nút Gọi/Zalo; chặn nổi bọt để bấm nút không mở hồ sơ.
+// Dòng 3 thẻ khách (≤640px): CS + nút Gọi/Zalo, không mở hồ sơ.
 function _cardLineHtml_(c, csNames) {
   var ph = String(c.phone || '').replace(/[^0-9+]/g, '');
   var who = c.careCS ? (typeof _csCanonText_ === 'function' ? _csCanonText_(c.careCS) : c.careCS) : (csNames && csNames[0]) || '';

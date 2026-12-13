@@ -76,6 +76,13 @@ object Crm {
     fun webUrl(c: Context) = prefs(c).getString("web", "").orEmpty().trim().ifEmpty { DEFAULT_WEB }
     // Địa chỉ web CRM + địa chỉ dữ liệu đều có mặc định sẵn → luôn sẵn sàng; Tên CS tự lấy từ tài khoản đang đăng nhập trong tab CRM (CrmWeb.detectName), chưa có thì chỉ lấy mục CHUNG của team.
     fun configured(c: Context) = url(c).isNotEmpty()
+    /** Bảng số → tên sale do admin gán ở CRM (đã lưu lần cập nhật gần nhất); chưa có → mặc định. Dùng cho chip Sale của bảng chọn. */
+    fun saleMap(c: Context): Map<String, String> {
+        val raw = prefs(c).getString("saleMap", "").orEmpty()
+        val m = LinkedHashMap<String, String>()
+        try { if (raw.isNotEmpty()) JSONObject(raw).let { o -> o.keys().forEach { k -> m[k] = o.optString(k) } } } catch (e: Exception) { m.clear() }
+        return SnipFilter.sanitizeSales(m)
+    }
 
     /** Tải 1 tệp CRM (Drive) về thư mục media dưới tên crm_<id>.<đuôi>; đã có thì dùng lại, không tải lại. Trả về tên file hoặc null nếu lỗi.
      *  action = vietTatImage (ảnh) hoặc vietTatAudio (tệp ghi âm đính kèm, 2026-11-14); khác nhau ở cách chọn đuôi file. */
@@ -132,6 +139,7 @@ object Crm {
             val r = JSONObject(body)
             if (r.has("error")) return "CRM báo lỗi: " + r.optString("error")
             val arr = r.getJSONArray("snippets")
+            r.optJSONObject("saleMap")?.let { prefs(c).edit().putString("saleMap", it.toString()).apply() }   // mã sale 1-6 admin gán ở CRM (server cũ không trả → giữ bản đã lưu)
             var teamN = 0; var mineN = 0
             for (i in 0 until arr.length()) { if (arr.getJSONObject(i).optString("scope") == "me") mineN++ else teamN++ }
             val ids = LinkedHashSet<String>()
@@ -156,7 +164,12 @@ object Crm {
                 (if (Store.orphaned > 0) " ℹ ${Store.orphaned} mục bạn đã cá nhân hoá không còn trên CRM → đã GIỮ thành mục riêng (thư mục Chung)" else "") +
                 (if (n > 0 && mineN == 0) " ⚠ Chưa thấy mục RIÊNG của \"${name(c)}\": nếu bạn đã lưu mục riêng trên CRM thì Tên CS (☁ CRM) chưa giống tên tài khoản CRM" else "")
         } catch (e: Exception) {
-            "Lỗi cập nhật CRM: ${e.message}"
+            // Lỗi mạng hiện nguyên văn tiếng Anh ("Unable to resolve host…") người dùng không hiểu → nói rõ việc cần làm.
+            when (e) {
+                is java.net.UnknownHostException, is java.net.ConnectException -> "Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi bấm ⋮ › Cập nhật từ CRM"
+                is java.net.SocketTimeoutException -> "Mạng chậm nên chưa tải xong — thử lại ở ⋮ › Cập nhật từ CRM"
+                else -> "Lỗi cập nhật CRM: ${e.message}"
+            }
         } finally { busy.set(false) }
     }
 }

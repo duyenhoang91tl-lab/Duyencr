@@ -5,11 +5,12 @@ package com.duyen.vietat
  * NGUYÊN NHÂN GỐC chữ khó đọc: trước đây nền = trung bình 4 điểm màu của ảnh chụp, chữ đen/trắng chọn theo ngưỡng sáng 140 →
  * trên ảnh sáng/pastel/tông trung bình (vd trang Taobao) chữ và nền cùng tông, tương phản thấp, chữ Trung gốc còn lộ phía sau.
  * Nay: nền = màu ảnh pha [DARK_PERCENT]% độ sáng (giữ chút sắc thái của khối gốc), đặc 100% (che hẳn chữ gốc), chữ trắng.
- * Mọi màu nguồn cho tương phản ≥ 12:1 (chuẩn WCAG AAA là 7:1). Hàm thuần Int ARGB, không phụ thuộc android.graphics → test được trên JVM.
+ * (11/12/2026: DARK_PERCENT 20 → 8 + chữ ĐẬM ở Overlay.) Mọi màu nguồn cho tương phản ≥ 12:1 (chuẩn WCAG AAA là 7:1). Hàm thuần Int ARGB, không phụ thuộc android.graphics → test được trên JVM.
  */
 object TranslateColors {
-    /** Giữ bao nhiêu % độ sáng của màu lấy từ ảnh (20 → tối đa xám ~51/255). Đổi số này thì chạy lại tools/test-viettat-translate-contrast.js. */
-    const val DARK_PERCENT = 20
+    /** 12/12/2026 (Duyên xin chữ dễ đọc hơn, tương phản cao): 8 → 0 = nền ĐEN TUYỀN + chữ trắng = 21:1 (tối đa theo WCAG; trước ~15-20:1, nền vẫn ngả màu ảnh nên trên ảnh nhiều màu chữ vẫn chưa "đã mắt"). Overlay thêm viền trắng quanh ô + cỡ chữ tối thiểu 11dp.
+     *  Lịch sử: Giữ bao nhiêu % độ sáng của màu lấy từ ảnh (8 → tối đa ~20/255, gần đen; trước 20 → xám ~51 vẫn nhạt, Duyên 11/12/2026 xin tăng tương phản). Đổi số này thì chạy lại tools/test-viettat-translate-contrast.js. */
+    const val DARK_PERCENT = 0
 
     /** Màu chữ dịch: trắng đặc. */
     val FG: Int = 0xFFFFFFFF.toInt()

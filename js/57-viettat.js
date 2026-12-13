@@ -28,6 +28,16 @@ var _VT_MAX_AUDS = 10, _VT_AUD_MAX_BYTES = 10 * 1024 * 1024, _vtAudSeq = 0, _vtA
 function _vtThumb(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w120'; }
 
 function _vtFold(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+// 2026-12-11: TÌM THÔNG MINH — gõ NHIỀU TỪ (cách nhau dấu cách/chấm/phẩy) thì mẫu phải khớp ĐỦ các từ (vd "gia nhan" ra 1BGnhankim…); mẫu khớp VIẾT TẮT xếp lên đầu.
+function _vtTokens(q) { return String(q || '').split(/[\s.,;]+/).filter(Boolean); }
+function _vtScore(s, toks) {
+  var a = _vtFold(s.abbr), a2 = a.replace(/^\d+/, ''), k = _vtFold(s.keyword), n = _vtFold(s.nhom), sc = 0;
+  toks.forEach(function (t) {
+    if (a === t || a2 === t) sc += 100; else if (a2.indexOf(t) === 0) sc += 60; else if (a.indexOf(t) >= 0) sc += 40;
+    if (k.indexOf(t) >= 0) sc += 20; if (n.indexOf(t) >= 0) sc += 5;
+  });
+  return sc;
+}
 function _vtEsc(s) { return (typeof esc === 'function') ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function _vtGiven(n) { return String(n).trim().split(/\s+/).pop(); }
 function _vtUsesName(s) { return s.options.some(function (o) { return o.indexOf('{tên') >= 0; }); }
@@ -264,13 +274,13 @@ function _vtAskName(parent) {
     if (act === 'tg') { _vtSt.open[kind][p] = !_vtSt.open[kind][p]; _vtRenderPanel(kind); return; }
     if (act === 'pick') {
       pan.hidden = true;
-      if (kind === 'f') { _vtSt.nf = p; vtRender(); } else document.getElementById('vt-f-nhom').value = p;
+      if (kind === 'f') { _vtSt.nf = p; vtRender(); } else { document.getElementById('vt-f-nhom').value = p; vtMoreSum(); }
       return;
     }
     if (act === 'add' || act === 'newroot') {
       e.preventDefault(); var nm = _vtAskName(act === 'add' ? p : ''); if (!nm) return;
       var np = act === 'add' ? p + '/' + nm : nm; if (np.split('/').length > _VT_MAXDEPTH) { alert('Tối đa ' + _VT_MAXDEPTH + ' cấp thư mục.'); return; }
-      document.getElementById('vt-f-nhom').value = np; pan.hidden = true;
+      document.getElementById('vt-f-nhom').value = np; vtMoreSum(); pan.hidden = true;
       if (typeof toast === 'function') toast('Thư mục "' + np.split('/').join(' › ') + '" sẽ được tạo khi bấm Lưu viết tắt');
     }
   });
@@ -317,7 +327,7 @@ function _vtViewMode() { try { return localStorage.getItem('vtView') === 'table'
 function vtSetView(v) { try { localStorage.setItem('vtView', v === 'table' ? 'table' : 'card'); } catch (e) {} _vtSt.tmax = _VT_STEP; vtRender(); }
 function vtTableMore() { _vtSt.tmax = (_vtSt.tmax || _VT_STEP) + _VT_STEP; vtRender(); }
 function _vtTableHtml(rows, used, usage) {   // usage = lượt dùng (chỉ để sắp xếp)
-  var L = rows.slice().sort(function (a, b) { return (used ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi')) || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }), N = _vtSt.tmax || _VT_STEP;
+  var L = rows.slice().sort(function (a, b) { return (_vtSt.rank ? (_vtSt.rank[b.id] || 0) - (_vtSt.rank[a.id] || 0) : 0) || (used ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : _vtNP(a.nhom).localeCompare(_vtNP(b.nhom), 'vi')) || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }), N = _vtSt.tmax || _VT_STEP;
   var h = L.slice(0, N).map(function (s, i) {
     var can = _vtCanEdit(s), p = _vtNP(s.nhom).split('/'), tg = p[p.length - 1], im = s.images || [], o = s.options || [], au = (s.audios || []).length, hue = 0;
     for (var k = 0; k < tg.length; k++) hue = (hue * 31 + tg.charCodeAt(k)) % 360;
@@ -351,13 +361,17 @@ function vtRender() {
   try { vtSaleRender(); } catch (eSl) {}
   try { vtChipsRender(); } catch (eCh) {}
   if (_vtSt.err && !_vtSt.list.length) { el.innerHTML = '<div style="font-size:12px;color:#dc2626">Lỗi tải viết tắt: ' + _vtEsc(_vtSt.err) + ' <button class="btn sm" onclick="loadVietTat(true)">Thử lại</button></div>'; return; }
+  var toks = _vtTokens(q);
   var rows = _vtSt.list.filter(function (s) {
     if (sf && s.scope !== sf) return false;
     if (_vtSt.nf && !_vtInNhom(s.nhom, _vtSt.nf)) return false;
     if (_vtSt.fcode || _vtSt.fsale) { var pa = _vtParseAbbr(s.abbr); if (_vtSt.fcode && pa.code !== _vtSt.fcode) return false; if (_vtSt.fsale && pa.sale !== _vtSt.fsale) return false; }
     if (!q) return true;
-    return _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' ')).indexOf(q) >= 0;   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
+    var hay = _vtFold([s.abbr, s.keyword, s.nhom, s.options.join(' '), (s.images || []).map(function (x) { return x.name; }).join(' '), (s.audios || []).map(function (x) { return x.name; }).join(' ')].join(' '));
+    return toks.every(function (t) { return hay.indexOf(t) >= 0; });   // 2026-11-14: tìm được cả theo TÊN FILE ảnh/ghi âm đính kèm
   });
+  _vtSt.rank = null; if (toks.length) { _vtSt.rank = {}; rows.forEach(function (r) { _vtSt.rank[r.id] = _vtScore(r, toks); }); }
+  try { var cEl = document.getElementById('vt-count'); if (cEl) cEl.textContent = rows.length + '/' + _vtSt.list.length + ' mẫu'; var xEl = document.getElementById('vt-search-x'); if (xEl) xEl.style.display = q ? '' : 'none'; } catch (eCnt) {}   // 2026-12-11: đếm số mẫu đang hiện + nút ✕ xoá ô tìm (thanh công cụ gọn lại)
   if (!rows.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">' + (_vtSt.list.length ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có viết tắt nào — bấm "+ Thêm viết tắt". Ví dụ: viết tắt <b>ch</b> → "Dạ em chào chị {tên} ạ".') + '</div>'; return; }
   var usedMode = _vtSortMode() === 'used', usage = _vtUsage();
   var sortSel = document.getElementById('vt-sort'); if (sortSel) sortSel.value = usedMode ? 'used' : 'folder';
@@ -382,7 +396,7 @@ function vtRender() {
       html += '<div class="vt-fold" data-vtn="fold" data-p="' + _vtEsc(pre) + '" title="Bấm để ' + (_vtSt.fold[pre] ? 'xổ' : 'thu') + ' thư mục — ' + _vtEsc(pre) + '" style="font-size:11.5px;font-weight:700;color:var(--muted);margin:6px 0 2px;padding-left:' + ((k - 1) * 16) + 'px">' + (_vtSt.fold[pre] && !qOn ? '▸' : '▾') + ' 🗂 ' + _vtEsc(parts[k - 1]) + ' <span style="font-weight:400">(' + cnt + ')</span></div>';
     }
     if (!qOn && hid(g, true)) return;
-    html += (groups[g] || []).sort(function (a, b) { var d = usedMode ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : 0; return d || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }).map(function (s) {
+    html += (groups[g] || []).sort(function (a, b) { var d = usedMode ? (+usage[b.id] || 0) - (+usage[a.id] || 0) : (_vtSt.rank ? (_vtSt.rank[b.id] || 0) - (_vtSt.rank[a.id] || 0) : 0); return d || String(a.abbr).localeCompare(String(b.abbr), 'vi'); }).map(function (s) {
       var can = _vtCanEdit(s);
       var kw = String(s.keyword || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean).map(function (k) { return '<span class="zi-chip">' + _vtEsc(k) + '</span>'; }).join(' ');
       var imgs = (s.images || []).length ? '<div class="vt-imgs" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center"><span style="font-size:11px;color:var(--muted)">🖼 ' + s.images.length + ' ảnh</span>' +
@@ -497,8 +511,16 @@ function vtOpenForm(id) {
   var fw0 = document.getElementById('vt-form-wrap'); fw0.style.display = 'block'; fw0.classList.add('vt-full'); fw0.scrollTop = 0;   // toàn màn hình (2026-12-02)
   var tt = document.getElementById('vt-f-title'); if (tt) tt.textContent = s ? '✏️ Sửa viết tắt' : '➕ Thêm viết tắt';
   var sn = document.getElementById('vt-f-saven-btn'); if (sn) sn.style.display = s ? 'none' : '';
-  _vtUpdateMedia(_vtDraftImgs.length || (typeof _vtDraftAuds !== 'undefined' && _vtDraftAuds.length)); vtAbbrCheck(); vtRenderChips();
+  _vtUpdateMedia(_vtDraftImgs.length || (typeof _vtDraftAuds !== 'undefined' && _vtDraftAuds.length)); vtAbbrCheck(); vtRenderChips(); vtMoreSum();
   document.getElementById('vt-f-abbr').focus();
+}
+// 2026-12-11 (B3): Từ khoá + Thư mục gom vào mục gập "🏷 Từ khoá & 📂 thư mục" — dòng tóm tắt bên cạnh luôn cho thấy đang đặt gì (khỏi phải mở ra để kiểm).
+function vtMoreSum() {
+  var el = document.getElementById('vt-f-moresum'); if (!el) return;
+  var kw = (document.getElementById('vt-f-keyword').value || '').split(',').filter(function (k) { return k.trim(); }).length;
+  var nh = _vtNP(document.getElementById('vt-f-nhom').value), p = [];
+  if (nh) p.push('📂 ' + nh.split('/').join(' › ')); if (kw) p.push('🏷 ' + kw + ' từ khoá');
+  el.textContent = p.length ? '— ' + p.join(' · ') : '(không bắt buộc)';
 }
 // Chip thư mục có sẵn: chạm 1 lần để chọn thay vì gõ đường dẫn.
 function vtRenderChips() {
@@ -508,7 +530,7 @@ function vtRenderChips() {
   var names = Object.keys(seen).sort(function (a, b) { return (cnt[b] - cnt[a]) || a.localeCompare(b, 'vi'); }).slice(0, 14);
   w.innerHTML = names.length ? '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">📂 Chạm để chọn thư mục có sẵn:</div>' + names.map(function (n) { return '<span class="vt-chip' + (n === cur ? ' on' : '') + '" data-p="' + _vtEsc(n) + '" onclick="vtPickNhom(this.dataset.p)">' + _vtEsc(n.split('/').join(' › ')) + ' (' + cnt[n] + ')</span>'; }).join('') : '';
 }
-function vtPickNhom(p) { var i = document.getElementById('vt-f-nhom'); if (i) { i.value = p; vtRenderChips(); } }
+function vtPickNhom(p) { var i = document.getElementById('vt-f-nhom'); if (i) { i.value = p; vtRenderChips(); vtMoreSum(); } }
 
 // NHÂN BẢN (2026-11-14): tạo mục MỚI từ nội dung mục có sẵn (biến thể: cùng thư mục/từ khoá/ảnh/ghi âm, viết tắt tự thêm số cho khỏi trùng) — mở form, chưa lưu gì cho tới khi bấm Lưu.
 // Cho cả mục lấy từ Mẫu tin (bản nhân bản là mục viết tắt thường). Mục CHUNG chỉ nhân bản thành CHUNG nếu là admin, ngược lại thành "Của tôi" (server cũng kiểm lại).
@@ -525,7 +547,7 @@ function vtClone(id) {
   var w = document.getElementById('vt-f-opts'); w.innerHTML = '';
   (s.options && s.options.length ? s.options : ['']).forEach(function (o) { w.appendChild(_vtOptRow(o)); });
   _vtMediaBind(); _vtOptRenumber();
-  _vtUpdateMedia(_vtDraftImgs.length || _vtDraftAuds.length); vtAbbrCheck();
+  _vtUpdateMedia(_vtDraftImgs.length || _vtDraftAuds.length); vtAbbrCheck(); vtMoreSum();
   var fw = document.getElementById('vt-form-wrap'); try { if (fw.scrollIntoView) fw.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   var ia = document.getElementById('vt-f-abbr'); ia.focus(); try { ia.select(); } catch (e) {}
   if (typeof toast === 'function') toast('📄 Đã nhân bản "' + s.abbr + '" — đổi viết tắt/nội dung rồi bấm Lưu');
@@ -766,7 +788,7 @@ async function vtSave(again) {
   var keepNhom = (document.getElementById('vt-f-nhom').value || '').trim(), keepScope = document.getElementById('vt-f-scope').value;
   vtCloseForm(); if (typeof toast === 'function') toast('✓ Đã lưu viết tắt "' + abbr + '"' + (grouped ? ' (gom vào thư mục ' + keepNhom.split('/').join(' › ') + ')' : ''));
   var ld = loadVietTat(true);
-  if (again === true) { await ld; vtOpenForm(); document.getElementById('vt-f-nhom').value = keepNhom; var sc = document.getElementById('vt-f-scope'); if (!sc.querySelector('option[value="' + keepScope + '"]').disabled) sc.value = keepScope; vtRenderChips(); }
+  if (again === true) { await ld; vtOpenForm(); document.getElementById('vt-f-nhom').value = keepNhom; vtMoreSum(); var sc = document.getElementById('vt-f-scope'); if (!sc.querySelector('option[value="' + keepScope + '"]').disabled) sc.value = keepScope; vtRenderChips(); }
 }
 // Chuyển các mục cùng từ gốc (tuitien, tuitien1...) CHƯA có thư mục vào thư mục chung của nhóm; chỉ mục mình sửa được, lỗi từng mục thì bỏ qua.
 async function _vtMoveSiblings(base, nhom, newId) {
@@ -799,6 +821,15 @@ async function vtDelete(id) {
 })();
 
 // ---------- gõ tắt trong ô nhiều dòng của CRM ----------
+// Công tắc gõ tắt trên CRM: MẶC ĐỊNH TẮT (ô chat/ghi chú không tự bật gợi ý). Lưu riêng từng máy (localStorage ome_vt_crm_on). Tìm viết tắt vẫn dùng được ở mục Viết tắt + ô "💡 Gợi ý tin nhắn" + hỏi Trợ lý AI.
+function vtCrmOn() { try { return localStorage.getItem('ome_vt_crm_on') === '1'; } catch (e) { return false; } }
+function vtCrmSet(on) {
+  try { localStorage.setItem('ome_vt_crm_on', on ? '1' : '0'); } catch (e) {}
+  var cb = document.getElementById('vt-crm-on'); if (cb) cb.checked = !!on;
+  if (on && typeof loadVietTat === 'function') loadVietTat(false);
+  if (typeof toast === 'function') toast(on ? '⌨️ Đã BẬT gõ tắt trên CRM' : '⌨️ Đã TẮT gõ tắt trên CRM');
+}
+(function () { function sync() { var cb = document.getElementById('vt-crm-on'); if (cb) cb.checked = vtCrmOn(); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync(); })();
 (function () {
   var st = null, host = null, box = null;
   function ui() {
@@ -848,9 +879,10 @@ async function vtDelete(id) {
     var hit = (s.hits || []).filter(function (h) { return h.options && h.options.indexOf(o) >= 0; })[0]; if (hit) _vtNoteUse(hit.id);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  document.addEventListener('focusin', function (e) { if (eligible(e.target)) loadVietTat(false); }, true);
+  document.addEventListener('focusin', function (e) { if (vtCrmOn() && eligible(e.target)) loadVietTat(false); }, true);
   document.addEventListener('input', function (e) {
     var el = e.target;
+    if (!vtCrmOn()) { if (st) hide(); return; }   // 2026-12-10: gõ tắt trong ô nhiều dòng của CRM MẶC ĐỊNH TẮT — chỉ chạy khi Duyên bật công tắc ở mục Viết tắt
     if (!eligible(el) || !_vtSt.list.length || el.selectionStart !== el.selectionEnd) { if (st) hide(); return; }
     var before = el.value.slice(0, el.selectionStart), a = _vtAnalyze(before);
     if (!a) { hide(); return; }

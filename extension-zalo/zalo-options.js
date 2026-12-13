@@ -165,6 +165,22 @@ document.getElementById("save").addEventListener("click", () => {
     if (v.vtAt) say("Đã có " + (v.vtData || []).length + " mục (cập nhật " + new Date(v.vtAt).toLocaleString("vi-VN") + ")");
   });
   on.addEventListener("change", () => chrome.storage.local.set({ vtOn: on.checked }));
+  // Phím gọi viết tắt (riêng từng máy, lưu ngay): 1-2 ký tự không phải chữ/số/khoảng trắng, không phải "/" (trùng mẫu nhanh gốc Pancake)
+  const kin = document.getElementById("vtKey"), kst = document.getElementById("vtKeyStatus"), kdef = document.getElementById("vtKeyDefault");
+  if (kin) {
+    const ksay = (t, bad) => { kst.textContent = t; kst.style.color = bad ? "#b91c1c" : "#166534"; };
+    const valid = (k) => /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k);
+    chrome.storage.local.get({ vtKey: "\\" }, (v) => { kin.value = valid(String(v.vtKey || "").trim()) ? String(v.vtKey).trim() : "\\"; });
+    const save = () => {
+      const k = kin.value.trim();
+      if (!k) { ksay("Nhập 1–2 ký tự (hoặc bấm Về mặc định)", true); return; }
+      if (k.indexOf("/") >= 0) { ksay("Không dùng \"/\" — trùng mẫu trả lời nhanh gốc của Pancake", true); return; }
+      if (!valid(k)) { ksay("Chỉ nhận 1–2 ký tự KHÔNG phải chữ/số/khoảng trắng (vd \\ ; ~ ;;)", true); return; }
+      chrome.storage.local.set({ vtKey: k }, () => ksay("✓ Đã lưu: gõ " + k + " + viết tắt"));
+    };
+    kin.addEventListener("input", save);
+    kdef.addEventListener("click", () => { kin.value = "\\"; save(); });
+  }
   btn.addEventListener("click", () => {
     btn.disabled = true; say("Đang cập nhật...");
     chrome.storage.local.get({ ome_gas_url: "", ome_current_cs: "", ome_ext_key: "" }, async (l) => {

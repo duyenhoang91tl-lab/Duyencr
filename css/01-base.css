@@ -1056,7 +1056,12 @@ body:not(.show-guides) .guide-text,
 body:not(.show-guides) .task-form-hint,
 body:not(.show-guides) .tf-hint,
 body:not(.show-guides) .srb-m-hint,
-body:not(.show-guides) .pro-ai-hint{display:none !important;}
+body:not(.show-guides) .pro-ai-hint,
+body:not(.show-guides) .sr-sub:not(.sr-keep){display:none !important;}
+/* Nut con mat: hien/an ghi chu ngay tren man hinh (js/43) */
+#guide-eye{position:fixed;left:10px;bottom:84px;z-index:900;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:16px;line-height:1;cursor:pointer;opacity:.75;padding:0;}
+#guide-eye:hover,#guide-eye:focus-visible{opacity:1;}
+@media print{#guide-eye{display:none;}}
 
 /* Danh dau chua doc / da doc (js/41 pkSeenToggle) */
 .sc-conv{position:relative;}

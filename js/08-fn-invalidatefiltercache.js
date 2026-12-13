@@ -1209,7 +1209,7 @@ function pushTeamsToGS(){
 function _kdDeptPanelHtml_(){
   if (typeof _SR_TEAMVIEW_DEFS_ === 'undefined') return '';
   var h = '<div class="team-card" style="border-left:4px solid #6d28d9;margin-bottom:14px"><div style="font-weight:800;font-size:14px;margin-bottom:2px">🏢 Cài đặt Phòng Kinh doanh</div>'+
-    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Chọn team làm Phòng KD 1 / KD 2, đặt leader và thành viên ngay tại đây. <b>Phòng KD chung</b> tự gộp KD 1 + KD 2 (người ở cả 2 phòng chỉ tính 1 lần).</div>';
+    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Chọn team làm Phòng KD 1 / KD 2, đặt leader và thành viên ngay tại đây. <b>Phòng Kinh doanh</b> tự gộp KD 1 + KD 2 (người ở cả 2 phòng chỉ tính 1 lần).</div>';
   _SR_TEAMVIEW_DEFS_.forEach(function(def, i){
     var n = i + 1, t = _srTeamFind_(teams, def), people = t ? _groupNamesByPerson([t.leader].concat(t.members||[]).filter(Boolean)) : [];
     var opts = '<option value="">— chưa chọn —</option>' + teams.map(function(x){ return '<option value="'+esc(x.id)+'"'+(t && t.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('');
