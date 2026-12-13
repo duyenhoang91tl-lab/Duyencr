@@ -12,6 +12,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); fai
 const props = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'K' };
 const net = { calls: [], row: null, fail: false };
 const ctx = {
+  installSbHeartbeatTrigger_: () => { ctx.hbN = (ctx.hbN || 0) + 1; return 'Da tao trigger'; },
   sbPublishAcl_: () => { ctx.aclN = (ctx.aclN || 0) + 1; return { ok: true }; },
   Logger: { log() {} },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, getProperties: () => Object.assign({}, props) }) },
@@ -109,13 +110,24 @@ net.row = { key: 'donPhones', ok: true, n_bytes: 1234, updated_at: new Date(Date
 st = ctx.sbBlobStatus_(); ok(st.row.n_bytes === 1234 && st.ageSec >= 89 && st.ageSec <= 95, 'status: tra dong sb_blob + ageSec');
 net.fail = true; st = ctx.sbBlobStatus_(); ok(/boom|500|sb_/i.test(st.rowErr || '') || !!st.rowErr, 'status: loi Supabase (vd chua ap schema) -> rowErr, khong nem'); net.fail = false;
 reset(); buildN = 0; let sr = ctx.sbBlobSet_(true);
-ctx.aclN = 0; reset(); buildN = 0; sr = ctx.sbBlobSet_(true);
+ctx.aclN = 0; ctx.hbN = 0; reset(); buildN = 0; sr = ctx.sbBlobSet_(true);
 ok(props.SB_BLOB_DON === 'on' && buildN === 1 && sr.on === true && sr.publish.ok === true && net.calls.some(c => c.method === 'POST'), 'sbBlobSet(true): bat cong tac + tinh va ghi NGAY 1 ban');
+ok(ctx.hbN === 1 && /trigger/i.test(sr.trigger), 'sbBlobSet(true): tu cai nhip tim 5 phut (khong can Editor)');
 ok(ctx.aclN === 1 && sr.acl.ok === true, 'sbBlobSet(true): day ban quyen acl ngay (Worker can acl moi tra donPhones)');
 reset(); sr = ctx.sbBlobSet_(false);
 ok(props.SB_BLOB_DON === 'off' && sr.on === false && net.calls.some(c => c.method === 'PATCH' && c.body.ok === false), 'sbBlobSet(false): huy ban sao roi tat cong tac');
 ok(/if \(action === 'sbBlobStatus'\) \{\s*if \(!_adminKeyOk_\(/.test(src), 'action GET sbBlobStatus doi adminKey');
 ok(/if \(action === 'sbBlobSet'\) \{\s*if \(!_adminKeyOk_\(data\.adminKey\)\)/.test(src), 'action POST sbBlobSet doi adminKey');
 ok(!/if \(action === 'sbBlobSet'\)[\s\S]{0,200}e\.parameter/.test(src), 'sbBlobSet chi qua POST (data), khong doc e.parameter');
+
+// 14) trang thai nhip tim + loi cai nhip tim khong lam hong Bat
+ctx.ScriptApp = { getProjectTriggers: () => [{ getHandlerFunction: () => 'sbNhipTimTick_' }, { getHandlerFunction: () => 'khac' }] };
+reset(); st = ctx.sbBlobStatus_(); ok(st.heartbeat === 1, 'status: dem dung so trigger sbNhipTimTick_');
+ctx.ScriptApp = { getProjectTriggers: () => [] }; st = ctx.sbBlobStatus_(); ok(st.heartbeat === 0, 'status: chua cai nhip tim -> heartbeat=0');
+ctx.ScriptApp = { getProjectTriggers: () => { throw new Error('Authorization required'); } }; st = ctx.sbBlobStatus_(); ok(st.heartbeat === undefined && /Authorization/.test(st.heartbeatErr), 'status: khong doc duoc trigger -> heartbeatErr, khong nem');
+ctx.installSbHeartbeatTrigger_ = () => { throw new Error('khong du quyen'); };
+reset(); buildN = 0; sr = ctx.sbBlobSet_(true);
+ok(sr.on === true && sr.publish.ok === true && /LOI cai nhip tim: khong du quyen/.test(sr.trigger), 'Bat: cai nhip tim loi -> van bat + ghi ban sao, bao ro loi');
+ok(/heartbeat\b/.test(src) && /function sbBlobSet_[\s\S]{0,900}installSbHeartbeatTrigger_\(\)/.test(src), 'sbBlobSet_ goi installSbHeartbeatTrigger_');
 if (fails) { console.error(fails + ' test FAIL'); process.exit(1); }
 console.log('ALL SB_BLOB GAS TESTS PASSED');

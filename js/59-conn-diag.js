@@ -293,9 +293,12 @@ function _cdBoostFmt_(d) {
   if (d.error) return '⚠ Máy chủ báo lỗi: ' + d.error;
   var st = d.status || d, L = [];
   if (d.status && d.on === true) L.push(d.publish && d.publish.ok ? '✅ Đã bật và ghi bản sao (' + _cdFmtBytes_(d.publish.bytes) + (d.ms ? ', mất ' + Math.round(d.ms / 1000) + ' giây' : '') + ').' : '⚠ Đã bật công tắc nhưng CHƯA ghi được bản sao: ' + ((d.publish && (d.publish.reason || d.publish.skipped)) || 'không rõ lý do'));
-  else if (d.status && d.on === false) L.push('⏹ Đã tắt và huỷ bản sao — mọi lời gọi đi Apps Script như cũ.');
+  if (d.status && d.on === true && d.trigger) L.push(/^LOI/i.test(d.trigger) ? '⚠ ' + d.trigger : '⏱ ' + d.trigger);
+  if (d.status && d.on === false) L.push('⏹ Đã tắt và huỷ bản sao — mọi lời gọi đi Apps Script như cũ.');
   L.push('Công tắc: ' + (st.on ? 'BẬT' : 'TẮT') + ' · Supabase: ' + (st.configured ? 'đã cấu hình' : '⚠ CHƯA cấu hình'));
   L.push('Bản sao danh sách đơn: ' + (st.row ? (st.row.ok ? 'dùng được' : 'đã huỷ (đợi làm mới ≤5 phút)') + ' · ' + _cdFmtBytes_(st.row.n_bytes) + ' · cách đây ' + _cdFmtAge_(st.ageSec) : 'chưa có' + (st.rowErr ? ' (' + st.rowErr + ')' : '')));
+  if (typeof st.heartbeat === 'number') L.push('Nhịp tim 5 phút (tự làm mới bản sao): ' + (st.heartbeat > 0 ? 'đã cài' : '⚠ CHƯA cài — bấm “Bật” để cài tự động'));
+  else if (st.heartbeatErr) L.push('Nhịp tim: không kiểm tra được (' + st.heartbeatErr + ')');
   L.push('Bản quyền (acl): ' + (st.acl ? (st.acl.ok ? 'ok' : 'đã huỷ') + ' · cách đây ' + _cdFmtAge_(st.aclAgeSec) : 'chưa có — Worker sẽ chưa dùng bản sao'));
   if (st.err) L.push('Lỗi gần nhất: ' + st.err);
   if (st.on && st.row && st.row.ok && st.acl && st.acl.ok) L.push('→ Sẵn sàng: bấm “Đo thử” — dòng cache phải là NATIVE-BLOB.');
