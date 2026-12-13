@@ -1,3 +1,10 @@
+## 2026-12-11 (phiên Claude — TỐI ƯU DỄ DÙNG APP VIẾT TẮT CRM) — BƯỚC 3/3 XONG: FORM THÊM/SỬA GỌN (web, Ctrl+F5), push main
+- ✅ B3: index.html — form ➕ Thêm / ✏️ Sửa viết tắt: hiện sẵn **Viết tắt + Chung/Của tôi** rồi tới **Nội dung** (trước đây Từ khoá + cả hàng Thư mục/Chọn thư mục/Phạm vi/chip chen giữa, đẩy Nội dung xuống dưới — NGUYÊN NHÂN GỐC "nhiều ô, rối"). **Từ khoá + Thư mục (ô nhập, 📂 chọn/tạo, chip có sẵn)** gom vào mục gập `#vt-f-more` "🏷 Từ khoá & 📂 thư mục", mặc định ĐÓNG, kèm dòng tóm tắt `#vt-f-moresum` ("— 📂 Nhẫn › Kim Cát · 🏷 3 từ khoá" / "(không bắt buộc)"). Ảnh & ghi âm vẫn là mục gập riêng (có từ trước). Dòng cảnh báo trùng viết tắt/từ khoá để NGOÀI mục gập nên luôn thấy. GIỮ nguyên mọi id → vtSave/vtOpenForm/vtClone không đổi logic.
+- js/57-viettat.js (`?v=20261211c`): hàm mới `vtMoreSum()` gọi khi mở form, nhân bản, chọn chip/cây thư mục, "Lưu & thêm tiếp", và `oninput` ô từ khoá/thư mục.
+- Test: tools/test-viettat-formmore.js (14 ca; thử phá: không cập nhật tóm tắt / mở sẵn mục gập / chip không cập nhật → đều bị bắt); 11 test viettat/mt-abbr cũ + check-health xanh.
+- TỔNG KẾT 3 BƯỚC (Duyên chọn a, b, d): B1 thanh công cụ gọn (ô tìm + Thêm lên hàng trên, lọc xuống hàng nhỏ, đếm N/M mẫu, ✕ xoá tìm) · B2 tìm nhiều từ + xếp khớp viết tắt lên đầu · B3 form gọn. CHỈ web CRM (mục ⌨️ Viết tắt); chưa đổi extension / app điện thoại / Android.
+- VIỆC KẾ TIẾP (tuỳ Duyên): (1) xem thực tế trên máy + điện thoại rồi báo chỗ chưa vừa; (2) áp tìm nhiều từ cho app điện thoại viettat.html và extension; (3) bộ viết tắt Hiền Tour (data/viet_tat_can_xac_nhan.xlsx) vẫn chờ Duyên chọn quy ước tên (dấu chấm hay dạng [số sale][MÃ]).
+
 ## 2026-12-12 (phiên Claude — APP VIẾT TẮT: DỊCH MÀN HÌNH CHỮ DỄ ĐỌC, TƯƠNG PHẢN CAO) — push main
 - DUYÊN: phần dịch màn hình cho chữ dễ đọc hơn, tương phản cao.
 - NGUYÊN NHÂN GỐC còn khó đọc: nền ô dịch vẫn pha ~8% màu ảnh (ngả màu, ~15-20:1) nên trên ảnh nhiều màu chưa "đã mắt"; chữ bị co tới 9dp để chạy theo ô gốc nhỏ; ô dịch không có viền nên lẫn vào nền trang.
