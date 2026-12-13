@@ -767,6 +767,7 @@ function readComboCatalog_() {
   vals.forEach(function (r, i) {
     if (!String(r[0] || '').trim() && !String(r[1] || '').trim()) return;
     var o = _comboRow_(r, today, cmap); o.row = i + 2;
+    o.text = _comboFormatText_(o);   // chữ combo dựng sẵn (cùng mẫu CRM/Pancake) — app Viết tắt chèn thẳng, không phải tự dựng lại
     rows.push(o);
   });
   rows.sort(function (a, b) { return (a.usable ? 0 : 1) - (b.usable ? 0 : 1); });

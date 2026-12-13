@@ -39,14 +39,18 @@ import java.util.UUID
 import kotlin.concurrent.thread
 
 /** Yêu cầu mở hộp sửa mẫu từ bảng chọn nổi (✏ sửa / ➕ thêm): id rỗng = thêm mới. App() nhận rồi xoá. */
+object ComboRequest { var open by mutableStateOf(0) }   // ＋ Tạo combo từ bảng chọn nổi → mở tab 🎁 Combo (đếm lần để mỗi lần bấm đều kích hoạt)
+
 object EditRequest {
     var pending by mutableStateOf<Pair<String, String>?>(null)   // (id mẫu cần sửa hoặc "", viết tắt điền sẵn khi thêm mới)
 }
 
 class MainActivity : ComponentActivity() {
-    companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
+    companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr"; const val EXTRA_OPEN_COMBO = "open_combo" }
     private lateinit var crm: CrmWeb
+    private lateinit var comboWeb: CrmWeb   // tab 🎁 Combo: viettat.html?combo=1 trong WebView riêng (có bộ chọn ảnh/tệp như tab CRM)
     private fun readEdit(i: Intent?) {
+        if (i != null && i.getBooleanExtra(EXTRA_OPEN_COMBO, false)) { ComboRequest.open++; i.removeExtra(EXTRA_OPEN_COMBO) }
         if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
             EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
             i.removeExtra(EXTRA_EDIT_ID)
@@ -56,22 +60,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this)
         crm = CrmWeb(this)
+        comboWeb = CrmWeb(this) { GiaUrl.build(Crm.webUrl(this), "viettat.html?combo=1") }
         readEdit(intent)
         thread { Crm.pull(this) }   // nạp sẵn kho Viết tắt từ CRM để gõ tắt dùng được ngay (kết nối mặc định, không hỏi gì)
         if (b == null) crm.load() else crm.web.restoreState(b)
-        setContent { MaterialTheme { Root(crm) } }
+        setContent { MaterialTheme { Root(crm, comboWeb) } }
     }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); crm.web.saveState(out) }
-    override fun onPause() { super.onPause(); crm.web.onPause() }
-    override fun onResume() { super.onResume(); crm.web.onResume(); crm.detectName() }
-    override fun onDestroy() { crm.web.destroy(); super.onDestroy() }
+    override fun onPause() { super.onPause(); crm.web.onPause(); comboWeb.web.onPause() }
+    override fun onResume() { super.onResume(); crm.web.onResume(); comboWeb.web.onResume(); crm.detectName() }
+    override fun onDestroy() { crm.web.destroy(); comboWeb.web.destroy(); super.onDestroy() }
 }
 
 /** App "Duyên CRM": tab CRM (web CRM trong app) + tab Viết tắt (gõ tắt, dữ liệu lấy từ CRM). */
 @Composable
-fun Root(crm: CrmWeb) {
+fun Root(crm: CrmWeb, comboWeb: CrmWeb) {
     var tab by remember { mutableStateOf(0) }
     val rctx = LocalContext.current
+    LaunchedEffect(ComboRequest.open) { if (ComboRequest.open > 0) tab = 4 }   // ＋ Tạo combo từ bảng chọn nổi → tab 🎁 Combo
     LaunchedEffect(EditRequest.pending) { if (EditRequest.pending != null) tab = 1 }   // ✏/➕ từ bảng chọn nổi → sang tab Viết tắt để hiện hộp sửa
     val gia = remember { GiaWeb(rctx) }   // tab Tra giá / Đơn mẫu: WebView riêng, giữ nguyên khi chuyển tab
     Scaffold(bottomBar = {
@@ -79,10 +85,11 @@ fun Root(crm: CrmWeb) {
             NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("CRM") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
             NavigationBarItem(tab == 3, { tab = 3 }, { Text("💰") }, label = { Text("Tra giá") })
+            NavigationBarItem(tab == 4, { tab = 4 }, { Text("🎁") }, label = { Text("Combo") })
             NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); 3 -> GiaWebScreen(gia, rctx); else -> GoDichScreen() } }
+        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); 3 -> GiaWebScreen(gia, rctx); 4 -> { LaunchedEffect(Unit) { comboWeb.ensureLoaded() }; CrmWebScreen(comboWeb) }; else -> GoDichScreen() } }
     }
 }
 

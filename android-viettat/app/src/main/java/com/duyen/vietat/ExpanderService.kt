@@ -211,6 +211,8 @@ class ExpanderService : AccessibilityService() {
             onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },   // ✏ sửa mẫu / ➕ thêm mẫu mới (mở app, hộp sửa như tab Viết tắt)
             library = Store.snippets.toList(),
             giaUrl = GiaUrl.build(Crm.webUrl(this)),   // 💰 Tra giá ngay trong bảng chọn
+            comboOn = true,   // 🎁 Combo: chọn combo có sẵn (kèm mẫu tin riêng + ảnh), ghép thêm mẫu tin
+            onComboForm = { openComboForm(); hide() },   // ＋ Tạo combo mới → mở app, tab 🎁 Combo
             onGiaFull = { on ->
                 if (on) {   // Tra giá: cửa sổ phủ FULL màn hình (trừ thanh trạng thái), nhận bàn phím, trang co lại khi bàn phím hiện
                     val sb = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -238,6 +240,14 @@ class ExpanderService : AccessibilityService() {
     }
 
     /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). Dùng chung hộp sửa của tab Viết tắt (có ảnh/ghi âm, lưu). */
+    private fun openComboForm() {
+        runCatching {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_COMBO, true))
+        }
+    }
+
     private fun openEditor(id: String, abbr: String) {
         runCatching {
             startActivity(Intent(this, MainActivity::class.java)

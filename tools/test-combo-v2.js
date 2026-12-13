@@ -82,6 +82,9 @@ tp = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB2611181711
 ok(tp.template === '', 'gui template rong -> xoa mau tin');
 cs({ name: 'Mới tinh', code: 'CBNEW', price: 500000, items });
 ok(J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CBNEW').template === '', 'combo moi khong gui template -> rong');
+// comboList tra san 'text' (chu combo dung san) de app Viet tat chen thang
+const lt = J(ctx.jsonOut_(ctx.comboList_(''))).rows.find(x => x.code === 'CB261118171102');
+ok(typeof lt.text === 'string' && lt.text === ctx._comboFormatText_(lt) && /^🎁 Vòng cầu đơn đổi tên \(CB261118171102\)/.test(lt.text), 'comboList co text dung san: ' + lt.text.split('\n')[0]);
 // xoa CTKM
 ok(J(ctx.ctkmComboDelete_({ token: 't', code: 'kmold' })).ok && !sheets.CTKM_COMBO.rows.some(x => x[0] === 'KMOLD'), 'xoa CTKM combo');
 ok(J(ctx.ctkmComboDelete_({ token: 't', code: 'NOPE' })).error, 'xoa khong co');
