@@ -132,6 +132,8 @@ fun App(crm: CrmWeb) {
     val ctx = LocalContext.current
     var selKey by remember { mutableStateOf<String?>(null) }   // khoá nút cây thư mục đang lọc (null = Tất cả)
     var pickFolder by remember { mutableStateOf(false) }
+    var renameKey by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Snippet?>(null) }
     val editReq = EditRequest.pending
     LaunchedEffect(editReq) {
@@ -189,7 +191,7 @@ fun App(crm: CrmWeb) {
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
-            val fid = (node?.folderId ?: node?.ids?.firstOrNull() ?: Store.folders.first().id).let { if (Store.isCrm(it)) "default" else it }
+            val fid = (node?.folderId ?: node?.ids?.firstOrNull() ?: Store.folders.first().id)
             editing = Snippet("", fid, "", "", listOf(""))
         }) { Text("+ Thêm viết tắt") }
     }) { pad ->
@@ -247,6 +249,8 @@ fun App(crm: CrmWeb) {
                 Spacer(Modifier.weight(1f))
                 Text("${shown.size} mục", style = MaterialTheme.typography.labelMedium)
             }
+            // GOM CHUNG MỘT KHO (Duyên 12/12): đổi tên được MỌI thư mục (cả CRM, cả thư mục mẹ như "CRM"); đặt trùng tên thư mục khác = gom vào nhau.
+            if (node != null) TextButton({ renameKey = node.key; renameText = node.key }) { Text("✎ Đổi tên / gom thư mục này") }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
                 Store.deleteFolder(delId); selKey = null; doSync()
@@ -288,6 +292,18 @@ fun App(crm: CrmWeb) {
         canPick = { true },
         onPick = { n -> selKey = n?.key; pickFolder = false },
         onDismiss = { pickFolder = false })
+    renameKey?.let { rk ->
+        val rn = node?.takeIf { it.key == rk }
+        AlertDialog(onDismissRequest = { renameKey = null }, title = { Text("Đổi tên / gom thư mục") },
+            text = { OutlinedTextField(renameText, { renameText = it }, singleLine = true, label = { Text("Tên mới") },
+                supportingText = { Text("Gõ trùng tên thư mục khác để GOM vào nhau (vd CRM › BH Bảo hành → Bảo hành). Để trống = đưa các thư mục con ra ngoài, bỏ cấp này. Thư mục con: Mẹ › Con. Đổi tên thư mục CRM chỉ áp dụng trên máy này.") }) },
+            confirmButton = { TextButton({
+                val nk = renameText.trim().trim('›', ' ')
+                if (rn != null) Store.renameTree(rk, nk, rn.ids)
+                selKey = nk.ifBlank { null }; renameKey = null; doSync()
+            }) { Text("Lưu") } },
+            dismissButton = { TextButton({ renameKey = null }) { Text("Huỷ") } })
+    }
     if (newFolder) {
         // Thư mục con: gõ "Mẹ › Con" (đang đứng trong 1 thư mục tự tạo thì điền sẵn tên mẹ). Cây dựng từ tên nên không đổi dữ liệu/đồng bộ.
         var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("CRM")) node.key + " › " else "") }
@@ -315,7 +331,7 @@ private fun thumb(path: String, target: Int = 480): androidx.compose.ui.graphics
 @Composable
 fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     val ctx = LocalContext.current
-    // Mục lấy từ CRM (id "crm_…"): xem đủ nội dung + sửa thành BẢN CÁ NHÂN HOÁ chỉ trên máy này (Store.savePersonal); không xoá được, không đổi thư mục.
+    // Mục lấy từ CRM (id "crm_…"): xem đủ nội dung + sửa thành BẢN CÁ NHÂN HOÁ chỉ trên máy này (Store.savePersonal); không xoá được; chuyển thư mục được (chỉ trên máy này).
     val crm = Store.isCrm(s.id)
     val personal = crm && Store.isPersonal(s.id)
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -396,7 +412,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
             Toast.makeText(ctx, "Trùng viết tắt → lưu thành " + n.abbr + ", gom vào thư mục " + base, Toast.LENGTH_LONG).show()
         }
         if (n.abbr.isNotEmpty() && n.options.isNotEmpty()) {
-            if (crm) Store.savePersonal(n)   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè)
+            if (crm) { Store.savePersonal(n); if (n.folderId != s.folderId) Store.moveCrm(n.id, n.folderId) }   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè) + nhớ thư mục đã chuyển
             else {
                 val i = Store.snippets.indexOfFirst { it.id == n.id }
                 if (i >= 0) Store.snippets[i] = n else Store.snippets += n
@@ -430,8 +446,8 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 }, Modifier.fillMaxWidth()) { Text("↩ Khôi phục bản chung từ CRM") }
                 OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text("Viết tắt (vd: stk)") })
                 OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text("Từ khoá (cách nhau dấu phẩy)") })
-                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "CRM"), style = MaterialTheme.typography.bodySmall)
-                else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
+                // GOM CHUNG MỘT KHO (Duyên 12/12): mục CRM cũng chuyển được sang thư mục khác (chỉ trên máy này), mục tự tạo cũng lưu được vào thư mục CRM.
+                OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
                     Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "Chung") + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // NGUYÊN NHÂN GỐC (Duyên 16/11) "không thấy nút thêm tin nhắn" + "chữ lẫn hình khó xem": trước đây vẽ theo THỨ TỰ trong danh sách nên chữ/hình xen kẽ,
@@ -499,7 +515,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     }
     }
     if (pickFolderDlg) {
-        val own = Store.folders.filter { !Store.isCrm(it.id) }   // mục tự tạo không được lưu vào thư mục CRM (bị ghi đè khi ☁ CRM)
+        val own = Store.folders.toList()   // MỌI thư mục (cả CRM): mục CRM chuyển được (Store.moveCrm), mục tự tạo vào thư mục CRM được giữ lại khi ☁ CRM
         val curName = own.firstOrNull { it.id == folder }?.name
         FolderTreeDialog("Lưu vào thư mục", own, curName?.let { FolderTree.segs(it).joinToString(FolderTree.SEP) }, false,
             count = { n -> Store.snippets.count { it.folderId in n.ids } },

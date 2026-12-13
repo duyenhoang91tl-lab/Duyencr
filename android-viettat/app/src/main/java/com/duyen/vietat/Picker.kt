@@ -54,10 +54,15 @@ class Picker(
     private val browse: Boolean = false,
     /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
     private val onEdit: (Snippet?) -> Unit = {},
+    /** 💡 ở thanh dưới: bật/tắt "Gợi ý khi gõ" NGAY tại bảng (không cần mở lại app). Trả về trạng thái mới; null = không có nút. */
+    private val onToggleSuggest: (() -> Boolean)? = null,
+    private val suggestOn: Boolean = true,
     /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
     private val giaUrl: String = "",
     /** Tra giá mở = true: service đổi cửa sổ nổi sang FULL MÀN HÌNH (nhận bàn phím, trang co lại khi bàn phím hiện); đóng = false: trả như cũ. */
     private val onGiaFull: (Boolean) -> Unit = {},
+    /** Địa chỉ trang 🔮 Mệnh & chỉ số (GiaUrl.build(url, "viettat.html?menh=1")). Rỗng = không hiện nút 🔮; dùng chung khung + cửa sổ full màn hình với Tra giá. */
+    private val menhUrl: String = "",
     /** 🎁 Combo (12/2026): true = hiện nút 🎁 ở thanh dưới → danh sách combo từ CRM; chọn combo = chữ combo + mẫu tin riêng + ảnh, rồi 🔍 để ghép thêm mẫu tin có sẵn. */
     private val comboOn: Boolean = false,
     /** ＋ Tạo combo mới: ExpanderService mở app (tab 🎁 Combo) rồi đóng bảng chọn. */
@@ -555,6 +560,31 @@ class Picker(
         onGiaFull(false)   // trả cửa sổ về như cũ (cao/focus theo trạng thái ô tìm mẫu), không cướp focus ô chat
     }
 
+    // ===== 🔮 Mệnh & chỉ số trong bảng chọn (12/2026, Duyên: "check mệnh + chỉ số ngay trên trợ năng giống tra giá") =====
+    private var menhPanel: GiaPanel? = null
+    private var menhView: View? = null
+
+    private fun openMenh() {
+        val r = rootRef ?: return
+        var p = menhPanel
+        if (p == null) {
+            p = GiaPanel(ctx, menhUrl, cBg, cText, cSub, cAccent, "🔮 Mệnh & chỉ số") { closeMenh() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))
+            menhPanel = p; menhView = v
+        }
+        barView?.visibility = View.GONE
+        onGiaFull(true)   // cùng cửa sổ FULL màn hình + nhận bàn phím như Tra giá (cần gõ ngày sinh)
+        menhView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeMenh() {
+        menhView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
+        onGiaFull(false)
+    }
+
     private fun setExpanded(on: Boolean) {
         expanded = on
         searchRow.visibility = if (on) View.VISIBLE else View.GONE
@@ -572,7 +602,7 @@ class Picker(
         rootRef = root
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {   // bảng chọn đóng → giải phóng WebView Tra giá
             override fun onViewAttachedToWindow(v: View) {}
-            override fun onViewDetachedFromWindow(v: View) { giaPanel?.destroy(); giaPanel = null; giaView = null }
+            override fun onViewDetachedFromWindow(v: View) { giaPanel?.destroy(); giaPanel = null; giaView = null; menhPanel?.destroy(); menhPanel = null; menhView = null }
         })
 
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -614,7 +644,17 @@ class Picker(
             text = "💰"; textSize = 20f; gravity = Gravity.CENTER
             setOnClickListener { openGia() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        if (menhUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "🔮"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Mệnh và chỉ số"
+            setOnClickListener { openMenh() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
+        onToggleSuggest?.let { tg ->
+            bar.addView(TextView(ctx).apply {
+                text = "💡"; textSize = 18f; gravity = Gravity.CENTER; alpha = if (suggestOn) 1f else 0.35f
+                setOnClickListener { alpha = if (tg()) 1f else 0.35f }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
         bar.addView(TextView(ctx).apply {
             text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
             setOnClickListener { onEdit(null) }

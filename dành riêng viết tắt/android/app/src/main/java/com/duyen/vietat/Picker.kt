@@ -38,6 +38,9 @@ class Picker(
     private val onClose: () -> Unit,
     /** ✏ cuối mỗi tin mẫu chữ = sửa mẫu đó; ➕ ở thanh dưới = thêm mẫu mới (null). */
     private val onEdit: (Snippet?) -> Unit = {},
+    /** 💡 ở thanh dưới: bật/tắt "Gợi ý khi gõ" NGAY tại bảng (không cần mở lại app). Trả về trạng thái mới; null = không có nút. */
+    private val onToggleSuggest: (() -> Boolean)? = null,
+    private val suggestOn: Boolean = true,
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -207,6 +210,12 @@ class Picker(
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
         bar.addView(count, LinearLayout.LayoutParams(0, WC, 1f).apply { leftMargin = dp(6) })
+        onToggleSuggest?.let { tg ->
+            bar.addView(TextView(ctx).apply {
+                text = "💡"; textSize = 18f; gravity = Gravity.CENTER; alpha = if (suggestOn) 1f else 0.35f
+                setOnClickListener { alpha = if (tg()) 1f else 0.35f }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
         bar.addView(TextView(ctx).apply {
             text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
             setOnClickListener { onEdit(null) }

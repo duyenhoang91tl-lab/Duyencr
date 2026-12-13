@@ -48,6 +48,7 @@ const PARTS = [
   ['34b_Ticket', 'var TICKET_SECTION_ ='],
   ['34c_CommClose', 'var COMMCLOSE_SECTION_ ='],
   ['34d_KpiCommit', 'var KPICOMMIT_SECTION_ ='],
+  ['34e_KpiPoints', 'var KPIPTS_SECTION_ ='],
   ['35_CrmOrder', 'var CRMORDER_SECTION_ ='],
   ['36_CrmStage', 'var CRMSTAGE_SECTION_ ='],
   ['36b_PosOrders', 'var POSORDER_SECTION_ =']

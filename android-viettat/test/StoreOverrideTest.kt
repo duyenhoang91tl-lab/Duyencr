@@ -81,6 +81,52 @@ fun main() {
     Store.replaceCrm(crm(Triple("A", "tt", listOf("A CRM"))))
     ok(snip("own1") != null, "mục tự tạo trên máy vẫn còn sau ☁ CRM")
 
+    // 10) GOM CHUNG MỘT KHO (Duyên 12/12/2026): đổi tên/gom thư mục + chuyển mục CRM sang thư mục khác, bền qua ☁ CRM và khởi động lại
+    fun crm2(vararg items: Triple<String, String, String>): JSONArray = JSONArray().also { a ->
+        items.forEach { (id, abbr, nhom) -> a.put(JSONObject().put("id", id).put("abbr", abbr).put("keyword", "").put("nhom", nhom).put("scope", "team")
+            .put("options", JSONArray(listOf("nd " + abbr))).put("updatedAt", 5)) }
+    }
+    fun fname(id: String) = Store.folders.firstOrNull { it.id == id }?.name
+    Store.folders.clear(); Store.snippets.clear(); Store.overrides.clear(); Store.folderRenames.clear(); Store.crmMoves.clear()
+    Store.folders += Folder("default", "Chung", 1); Store.folders += Folder("own_bh", "Bảo hành", 1)
+    Store.snippets += Snippet("own1", "own_bh", "bh0", "", listOf("riêng"), 1)
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành"), Triple("2", "cd", "C Chốt đơn")))
+    ok(fname("crm_team_BH Bảo hành") == "CRM · BH Bảo hành", "thư mục CRM mặc định tên CRM · …")
+    val ids = listOf("crm_team_BH Bảo hành", "crm_team_C Chốt đơn")
+    ok(Store.renamedPath("CRM · BH Bảo hành", "CRM", "") == "BH Bảo hành" && Store.renamedPath("CRM · Của tôi · X", "CRM", "") == "Của tôi › X", "renamedPath: bỏ cấp CRM, giữ cấp còn lại")
+    ok(Store.renamedPath("Chung", "CRM", "") == "Chung" && Store.renamedPath("CRM", "CRM", "") == "Chung", "renamedPath: không khớp tiền tố giữ nguyên; rỗng hoàn toàn → Chung")
+    ok(Store.renameTree("CRM", "", ids) == 2 && fname(ids[0]) == "BH Bảo hành" && fname(ids[1]) == "C Chốt đơn", "renameTree: bỏ cấp CRM → các thư mục con ra ngoài ngang hàng thư mục máy")
+    // gom: đổi "BH Bảo hành" thành "Bảo hành" (trùng thư mục tự tạo)
+    ok(Store.renameTree("BH Bảo hành", "Bảo hành", listOf(ids[0])) == 1 && fname(ids[0]) == "Bảo hành" && fname("own_bh") == "Bảo hành", "gom: 2 thư mục (CRM + máy) cùng tên → cây gộp thành 1 nút")
+    ok(Store.folderRenames[ids[0]] == "Bảo hành" && !Store.folderRenames.containsKey("own_bh"), "chỉ thư mục CRM nhớ trong folderRenames; thư mục tự tạo đổi tên thật")
+    Store.renameTree("Bảo hành", "Bảo hành máy", listOf("own_bh"))
+    ok(fname("own_bh") == "Bảo hành máy" && Store.folders.first { it.id == "own_bh" }.updatedAt > 1 && !Store.folderRenames.containsKey("own_bh"), "thư mục tự tạo đổi tên có updatedAt mới (để đồng bộ), không vào folderRenames")
+    Store.renameTree("Bảo hành máy", "Bảo hành", listOf("own_bh"))   // trả lại tên để gom tiếp
+    // ☁ CRM lần sau: tên đã đổi vẫn giữ
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành"), Triple("2", "cd", "C Chốt đơn")))
+    ok(fname(ids[0]) == "Bảo hành" && fname(ids[1]) == "C Chốt đơn", "☁ CRM lần sau: GIỮ tên thư mục đã đổi")
+    // chuyển mục CRM sang thư mục tự tạo + sang thư mục CRM khác
+    Store.moveCrm("crm_1", "default")
+    ok(snip("crm_1")!!.folderId == "default", "moveCrm: mục CRM sang thư mục Chung ngay")
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành"), Triple("2", "cd", "C Chốt đơn")))
+    ok(snip("crm_1")!!.folderId == "default" && snip("crm_2")!!.folderId == ids[1], "☁ CRM lần sau: mục đã chuyển vẫn ở thư mục mới, mục khác nguyên")
+    // khởi động lại
+    val text2 = f.readText()
+    Store.folders.clear(); Store.snippets.clear(); Store.overrides.clear(); Store.folderRenames.clear(); Store.crmMoves.clear()
+    parse.invoke(Store, text2, true)
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành"), Triple("2", "cd", "C Chốt đơn")))
+    ok(fname(ids[0]) == "Bảo hành" && snip("crm_1")!!.folderId == "default", "khởi động lại + ☁ CRM: tên đã đổi và mục đã chuyển vẫn còn")
+    // thư mục đích của mục đã chuyển không còn → về thư mục gốc CRM, không mất
+    Store.moveCrm("crm_2", "own_gone")
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành"), Triple("2", "cd", "C Chốt đơn")))
+    ok(snip("crm_2")!!.folderId == ids[1], "thư mục đích không tồn tại → mục về thư mục gốc của CRM")
+    // mục tự tạo lưu trong thư mục CRM; CRM bỏ nhóm đó → về Chung, không biến mất
+    Store.snippets += Snippet("own2", ids[1], "mine", "", listOf("của tôi"), 1)
+    Store.replaceCrm(crm2(Triple("1", "bh1", "BH Bảo hành")))
+    ok(snip("own2")!!.folderId == "default", "mục tự tạo nằm trong thư mục CRM đã bị bỏ → về Chung (không mất tăm)")
+    Store.restoreCrm("crm_1")
+    ok(!Store.crmMoves.containsKey("crm_1"), "restoreCrm: bỏ luôn việc chuyển thư mục")
+
     println(if (fails == 0) "\nALL STORE-OVERRIDE TESTS PASSED" else "\nFAILED $fails")
     System.exit(if (fails == 0) 0 else 1)
 }

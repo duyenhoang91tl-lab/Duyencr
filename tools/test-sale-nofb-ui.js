@@ -7,7 +7,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); i
 const charts = [];
 const ctx = { _srState: { saleSearch: '' }, esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), fmt: n => (n || 0).toLocaleString('vi-VN'), _srMoney: n => (n || 0).toLocaleString('vi-VN') + 'đ',
   _srViewToggleHtml: k => '[toggle:' + k + ']', _srTotalRowHtml_: c => '<tr class="tot">' + c.join('|') + '</tr>', _srChartSvg: (rows, n, v, view, mf, ok2, opts) => { charts.push({ rows, view, opts }); return '<svg data-view="' + view + '"></svg>'; } };
-vm.createContext(ctx); vm.runInContext(grab('_srSaleNoFbHtml_'), ctx);
+vm.createContext(ctx); vm.runInContext(grab('_srDistinctOrdersOf_') + '\n' + grab('_srSaleNoFbHtml_'), ctx);   // _srSaleNoFbHtml_ gọi _srDistinctOrdersOf_ (đếm số đơn thực, commit b69777d1)
 const F = vm.runInContext('_srSaleNoFbHtml_', ctx);
 const d = { bySaleNoFb: [{ name: 'A', orders: 2, giaTri: 700000, trungBinhDon: 350000 }, { name: 'B', orders: 1, giaTri: 200000, trungBinhDon: 200000 }], noFb: { kenh: ['facebook'], excludedOrders: 2, excludedRevenue: 1300000, keptOrders: 2, keptRevenue: 900000 } };
 let h = F(d);
