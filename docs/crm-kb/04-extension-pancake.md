@@ -96,5 +96,6 @@ Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo
 
 - **Tính mệnh**: công thức (âm lịch + nạp âm) chỉ nằm ở `js/79-b-menh-tinh.js`; `ai-menh-tinh.js` là BẢN SAO NGUYÊN VĂN (test `tools/test-pk-menh-sync.js` đỏ nếu lệch). Bảng màu theo team: `js/04 menhMau_` = `MAU` trong `pancake-meo-ai.js` (test ép khớp). Ở chế độ khác, câu chỉ gồm năm/ngày sinh + từ khoá mệnh tự tra mệnh ("giá nhẫn bạc 2020" vẫn hỏi giá; 📦 và 👤 có cờ `noMenh`).
 - **Thêm chế độ**: thêm 1 mục vào mảng `MODES` ({id,label,ph,hint,sug,run(q)→{text|html,copy,chips,provider,note}}; chip có thể mang `mode` để chạy ở chế độ khác). Cần gọi GAS → thêm message ở `pancake-background.js` (mẫu `handleAskStock`).
-- **Chưa có so với CRM**: 🧊 Khách cần chăm (điểm khách trên toàn bộ danh sách, cần dữ liệu CRM đầy đủ), 📊 Doanh số. Zalo AI chưa có Mèo AI (ghi `gap` ở `tools/ext-parity-allow.json`). Ô "Hỏi AI" cũ trong panel giữ nguyên (còn hộp mệnh cũ 5 hành).
-- Test: `node tools/test-pk-meo-ai.js` (cần `npm i --no-save jsdom`), `node tools/test-pk-menh-sync.js`.
+- **Không có so với CRM (Duyên chốt 12/12: không làm)**: 🧊 Khách cần chăm (điểm khách trên toàn bộ danh sách, cần dữ liệu CRM đầy đủ), 📊 Doanh số. Zalo AI đã có bản song song (`extension-zalo/zalo-meo-ai.js`, khối SHARED giống hệt — `tools/test-meo-sync.js`). Ô "Hỏi AI" trong panel đã dùng chung `PkMenh` + tra tồn kho.
+- Khối `ENV` (gọi dữ liệu, SĐT, CS) là phần riêng; khối `SHARED` KHÔNG sửa tay ở bản Zalo, chép nguyên từ file này.
+- Test: `node tools/test-pk-meo-ai.js` (cần `npm i --no-save jsdom`), `node tools/test-pk-menh-sync.js`, `node tools/test-meo-sync.js`.

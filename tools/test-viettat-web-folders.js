@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Test: app Viết Tắt điện thoại (viettat.html — bản cài icon/PWA) có hàng chip "Thư mục" như bảng \ của Pancake AI:
-// thư mục CẤP 1, bấm = lọc (gồm cả thư mục con), bấm lại = bỏ, kết hợp AND với chip Mã/Sale/ô tìm, đồng bộ với nút 📁 thả xuống. Cần jsdom.
+// Test: app Viết Tắt điện thoại (viettat.html — bản cài icon/PWA): ô chọn "Chủ đề" (thư mục CẤP 1) lọc gồm cả thư mục con, kết hợp AND với nút Mã / ô Tên CS / ô tìm,
+// đồng bộ với nút 📁 thả xuống. (Từ 2026-12 là ô chọn xổ xuống, trước đó là hàng chip.) Cần jsdom.
 let JSDOM; try { ({ JSDOM } = require('jsdom')); } catch (e) { try { ({ JSDOM } = require('/tmp/node_modules/jsdom')); } catch (e2) { console.log('SKIP: chua cai jsdom'); process.exit(0); } }
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'viettat.html'), 'utf8');
@@ -17,48 +17,52 @@ function boot(snips) {
 }
 const ab = (d) => [...d.querySelectorAll('#list .sn .ab')].map((e) => e.textContent).sort();
 const click = (w, sel) => { const e = w.document.querySelector(sel); if (!e) throw new Error('khong thay ' + sel); e.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
-const folderChips = (d) => [...d.querySelectorAll('#fchips [data-fold]')].map((e) => e.dataset.fold);
+// Từ 2026-12 (commit ec915790) Tên CS + Chủ đề là 2 Ô CHỌN XỔ XUỐNG (#selSale, #selFold) thay cho hàng chip; nút Mã vẫn là nút. Các ô bị dựng lại sau mỗi lần đổi → luôn truy vấn lại.
+const selFold = (d) => d.getElementById('selFold');
+const folderChips = (d) => [...d.querySelectorAll('#selFold option')].map((o) => o.value).filter((v) => v !== '');   // các thư mục cấp 1 trong ô chọn
+const pickFold = (w, v) => { const s = w.document.getElementById('selFold'); s.value = v; s.dispatchEvent(new w.Event('change', { bubbles: true })); };
+const pickSale = (w, v) => { const s = w.document.getElementById('selSale'); s.value = v; s.dispatchEvent(new w.Event('change', { bubbles: true })); };
 (async () => {
   let w = boot(); await sleep(150); let d = w.document;
-  // 1) hàng "Thư mục": chỉ thư mục CẤP 1, không trùng, xếp theo tiếng Việt, bỏ khoảng trắng/gạch thừa
-  ok(JSON.stringify(folderChips(d)) === JSON.stringify(['Đá quý', 'Lắc', 'Túi']), 'chip thư mục = cấp 1, không trùng, xếp tiếng Việt: ' + JSON.stringify(folderChips(d)));
-  ok(/Thư mục/.test(d.getElementById('fchips').textContent) && d.querySelectorAll('#fchips .fr').length === 3, 'có đủ 3 hàng chip: Mã · Sale · Thư mục');
+  // 1) ô "Chủ đề": chỉ thư mục CẤP 1, không trùng, xếp theo tiếng Việt, bỏ khoảng trắng/gạch thừa
+  ok(JSON.stringify(folderChips(d)) === JSON.stringify(['Đá quý', 'Lắc', 'Túi']), 'ô chủ đề = thư mục cấp 1, không trùng, xếp tiếng Việt: ' + JSON.stringify(folderChips(d)));
+  ok(!!selFold(d) && !!d.getElementById('selSale') && d.querySelectorAll('#fchips .fr').length === 2 && d.querySelectorAll('#fchips [data-code]').length > 0, 'có đủ: hàng nút Mã + hàng 2 ô chọn (Tên CS · Chủ đề)');
   ok(ab(d).length === 8, 'chưa chọn gì → đủ 8 mục');
-  // 2) bấm chip thư mục = lọc, GỒM thư mục con; tô đậm; bấm lại = bỏ
-  click(w, '#fchips [data-fold="Túi"]');
-  ok(JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2', '3XLdat1', 'ch']), 'bấm Túi → mẫu thư mục Túi + con (Túi/Kim, Túi/Da/Đen): ' + JSON.stringify(ab(d)));
-  ok(d.querySelector('#fchips [data-fold="Túi"]').classList.contains('on') && !d.querySelector('#fchips [data-fold="Lắc"]').classList.contains('on'), 'chip Túi tô đậm, chip khác không');
-  click(w, '#fchips [data-fold="Túi"]'); ok(ab(d).length === 8 && !d.querySelector('#fchips [data-fold="Túi"]').classList.contains('on'), 'bấm lại → bỏ lọc, hết tô đậm');
-  // 3) chọn chip khác thay chip cũ (1 thư mục tại 1 thời điểm), "Lắc" không lẫn thư mục tên bắt đầu giống
-  click(w, '#fchips [data-fold="Lắc"]'); click(w, '#fchips [data-fold="Đá quý"]');
-  ok(JSON.stringify(ab(d)) === JSON.stringify(['4CSsaumua1']) && !d.querySelector('#fchips [data-fold="Lắc"]').classList.contains('on'), 'chọn Đá quý thay Lắc');
+  // 2) chọn chủ đề = lọc, GỒM thư mục con; ô tô đậm; chọn "Tất cả" = bỏ
+  pickFold(w, 'Túi');
+  ok(JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2', '3XLdat1', 'ch']), 'chọn Túi → mẫu thư mục Túi + con (Túi/Kim, Túi/Da/Đen): ' + JSON.stringify(ab(d)));
+  ok(selFold(d).value === 'Túi' && selFold(d).classList.contains('on'), 'ô chủ đề hiện Túi và tô đậm');
+  pickFold(w, ''); ok(ab(d).length === 8 && selFold(d).value === '' && !selFold(d).classList.contains('on'), 'chọn "Tất cả chủ đề" → bỏ lọc, hết tô đậm');
+  // 3) chọn thư mục khác thay thư mục cũ (1 thư mục tại 1 thời điểm), "Lắc" không lẫn thư mục tên bắt đầu giống
+  pickFold(w, 'Lắc'); pickFold(w, 'Đá quý');
+  ok(JSON.stringify(ab(d)) === JSON.stringify(['4CSsaumua1']) && selFold(d).value === 'Đá quý', 'chọn Đá quý thay Lắc');
   // 4) đồng bộ với nút 📁 thả xuống
   ok(/Đá quý/.test(d.getElementById('nhomBtn').textContent), 'nút 📁 hiện đúng thư mục đang lọc: ' + d.getElementById('nhomBtn').textContent);
-  click(w, '#fchips [data-fold="Đá quý"]'); ok(/Tất cả/.test(d.getElementById('nhomBtn').textContent), 'bỏ chip → nút 📁 về "Tất cả"');
+  pickFold(w, ''); ok(/Tất cả/.test(d.getElementById('nhomBtn').textContent), 'chọn "Tất cả chủ đề" → nút 📁 về "Tất cả"');
   click(w, '#nhomBtn'); click(w, '#nhomPanel [data-pick="Lắc"]');
-  ok(d.querySelector('#fchips [data-fold="Lắc"]').classList.contains('on') && JSON.stringify(ab(d)) === JSON.stringify(['2CTeam', '2Cchot1', '2TVlackimvangda1']), 'chọn "Lắc" ở bảng cây 📁 → chip Lắc tự tô đậm + lọc đúng (gồm Lắc/Vàng và " / Lắc / "): ' + JSON.stringify(ab(d)));
+  ok(selFold(d).value === 'Lắc' && selFold(d).classList.contains('on') && JSON.stringify(ab(d)) === JSON.stringify(['2CTeam', '2Cchot1', '2TVlackimvangda1']), 'chọn "Lắc" ở bảng cây 📁 → ô chủ đề tự hiện Lắc + lọc đúng (gồm Lắc/Vàng và " / Lắc / "): ' + JSON.stringify(ab(d)));
   click(w, '#nhomBtn'); click(w, '#nhomPanel [data-pick="Túi/Kim"]');
-  ok(!d.querySelector('#fchips [data-fold="Túi"]').classList.contains('on') && JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2']), 'chọn thư mục CON ở bảng cây: không tô chip cha, vẫn lọc đúng');
-  click(w, '#nhomBtn'); click(w, '#nhomPanel [data-pick="*chung"]'); ok(folderChips(d).every((f) => !d.querySelector('#fchips [data-fold="' + f + '"]').classList.contains('on')) && JSON.stringify(ab(d)) === JSON.stringify(['1TCchung5']), 'chọn "Chung" ở bảng cây: không chip nào tô đậm');
+  ok(selFold(d).value === 'Túi' && JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2']), 'chọn thư mục CON ở bảng cây: ô chủ đề hiện thư mục cha (Túi) nhưng vẫn lọc đúng đúng thư mục con');
+  click(w, '#nhomBtn'); click(w, '#nhomPanel [data-pick="*chung"]'); ok(selFold(d).value === '' && !selFold(d).classList.contains('on') && JSON.stringify(ab(d)) === JSON.stringify(['1TCchung5']), 'chọn "Chung" ở bảng cây: ô chủ đề về "Tất cả", không tô đậm');
   click(w, '#nhomBtn'); click(w, '#nhomPanel [data-pick=""]');
   // 5) kết hợp AND với Mã / Sale / ô tìm
-  click(w, '#fchips [data-fold="Túi"]'); click(w, '#fchips [data-code="XL"]');
+  pickFold(w, 'Túi'); click(w, '#fchips [data-code="XL"]');
   ok(JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2', '3XLdat1']), 'thư mục Túi + mã XL: ' + JSON.stringify(ab(d)));
-  click(w, '#fchips [data-sale="3"]'); ok(JSON.stringify(ab(d)) === JSON.stringify(['3XLdat1']), '+ sale 3 → còn 3XLdat1');
-  click(w, '#fchips [data-sale="3"]'); click(w, '#fchips [data-code="XL"]');
+  pickSale(w, '3'); ok(JSON.stringify(ab(d)) === JSON.stringify(['3XLdat1']), '+ sale 3 → còn 3XLdat1');
+  pickSale(w, ''); click(w, '#fchips [data-code="XL"]');
   const q = d.getElementById('q'); q.value = 'kim tui'; q.dispatchEvent(new w.Event('input', { bubbles: true }));
   ok(JSON.stringify(ab(d)) === JSON.stringify(['1XLkimtui2']), 'thư mục Túi + ô tìm "kim tui"');
-  q.value = ''; q.dispatchEvent(new w.Event('input', { bubbles: true })); click(w, '#fchips [data-fold="Túi"]');
-  // 6) cập nhật từ CRM làm đổi thư mục → hàng chip làm mới; không có thư mục nào → ẩn cả hàng
+  q.value = ''; q.dispatchEvent(new w.Event('input', { bubbles: true })); pickFold(w, '');
+  // 6) cập nhật từ CRM làm đổi thư mục → ô chủ đề làm mới; không có thư mục nào → chỉ còn "Tất cả chủ đề"
   w = boot([mk('1', '1TCa', 'a'), mk('2', '2TVb', 'b')]); await sleep(150); d = w.document;
-  ok(d.querySelectorAll('#fchips [data-fold]').length === 0 && !/Thư mục/.test(d.getElementById('fchips').textContent) && d.querySelectorAll('#fchips .fr').length === 2, 'kho chưa có thư mục nào: ẩn hàng Thư mục (còn Mã + Sale)');
+  ok(folderChips(d).length === 0 && selFold(d).options.length === 1 && d.querySelectorAll('#fchips .fr').length === 2, 'kho chưa có thư mục nào: ô chủ đề chỉ còn "Tất cả chủ đề"');
   w = boot([mk('1', '1TCa', 'a', 'Nhẫn'), mk('2', '2TVb', 'b', 'Nhẫn/Vàng'), mk('3', '3TVc', 'c', 'Nhẫn')]); await sleep(150); d = w.document;
-  ok(JSON.stringify(folderChips(d)) === JSON.stringify(['Nhẫn']), 'dữ liệu mới từ CRM → chip thư mục theo dữ liệu mới: ' + JSON.stringify(folderChips(d)));
+  ok(JSON.stringify(folderChips(d)) === JSON.stringify(['Nhẫn']), 'dữ liệu mới từ CRM → ô chủ đề theo dữ liệu mới: ' + JSON.stringify(folderChips(d)));
   // 7) tên thư mục có ký tự đặc biệt không phá giao diện
-  w = boot([mk('1', '1TCa', 'a', 'A"B<i>&'), mk('2', '2TVb', 'b', 'Khác')]); await sleep(150); d = w.document;
-  ok(d.querySelectorAll('#fchips [data-fold]').length === 2 && !d.querySelector('#fchips i'), 'tên thư mục có " < > & được escape, không chèn HTML');
-  const oddChip = () => [...d.querySelectorAll('#fchips [data-fold]')].find((e) => e.dataset.fold === 'A"B<i>&');   // chip bị dựng lại sau mỗi lần bấm → luôn truy vấn lại
-  click(w, '#fchips [data-fold="Khác"]'); click(w, '#fchips [data-fold="Khác"]');
-  ok(!!oddChip(), 'chip tên đặc biệt hiện đúng chữ gốc'); if (oddChip()) { oddChip().dispatchEvent(new w.MouseEvent('click', { bubbles: true })); ok(JSON.stringify(ab(d)) === JSON.stringify(['1TCa']) && oddChip().classList.contains('on'), 'bấm chip tên đặc biệt vẫn lọc đúng + tô đậm'); }
+  const ODD = 'A"B<i>&';
+  w = boot([mk('1', '1TCa', 'a', ODD), mk('2', '2TVb', 'b', 'Khác')]); await sleep(150); d = w.document;
+  ok(folderChips(d).length === 2 && !d.querySelector('#fchips i'), 'tên thư mục có " < > & được escape, không chèn HTML');
+  ok(folderChips(d).indexOf(ODD) !== -1, 'ô chủ đề hiện đúng chữ gốc của tên đặc biệt');
+  pickFold(w, ODD); ok(JSON.stringify(ab(d)) === JSON.stringify(['1TCa']) && selFold(d).value === ODD && selFold(d).classList.contains('on'), 'chọn tên đặc biệt vẫn lọc đúng + tô đậm');
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-WEB-FOLDERS TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

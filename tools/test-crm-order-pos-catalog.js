@@ -19,7 +19,9 @@ const P = (code, p, n) => ({ n: n || 'TRANG SỨC NHẪN TỲ HƯU TRUYỀN TH�
   await load({ ok: true, configured: true, items: [P('AQUA SIZE 1', 7950000), P('AQUA SIZE 2', 8950000), P('MOON SIZE 1', 7950000), P('M10', 1, 'MẪU SỐ 10'), P('M100', 2, 'MẪU SỐ 100')] });
   ok(history === 0 && w._coCat.pos.length === 5, 'có danh mục POS → không dùng SP suy từ đơn');
   let r = w._coSearch('tỳ hư');
-  ok(r.length === 4 && r[0].live && r[1].vnd === 8950000 && !r[3].live, 'mẫu POS đứng trước, bảng giá vẫn còn phía sau');
+  ok(r.length === 1 && r.filter(x => x.live).length === 0, 'mặc định ẩn giá POS: chỉ bảng giá');
+  w._coPick.usePos = true; r = w._coSearch('tỳ hư');
+  ok(r.length >= 4 && !r[0].live && r.some(x => x.live && x.vnd === 8950000), 'tích Giá POS: bảng giá đứng trước, POS thêm phía sau');
   ok(w._coSearch('mẫu số 10').length === 1, '"10" không dính "100"');
   w._coPick.q = 'aqua size 2'; w._coPickRender();
   ok(/AQUA SIZE 2/.test(els['co-pick-res'].innerHTML) && /8\.950\.000/.test(els['co-pick-res'].innerHTML), 'hiện đúng chất liệu + giá POS');

@@ -122,3 +122,43 @@ function _staffShort_(name){
   var parts = full.trim().split(/\s+/);
   return (dup && parts.length > 1) ? parts[0] + ' ' + given : given;
 }
+// ═══ ÁP TÊN NGẮN CHO MỌI MÀN BÁO CÁO (Duyên yêu cầu 2026-12-11) ═══
+// Đổi CHỮ ĐÃ VẼ RA trong các khung báo cáo (kể cả báo cáo thêm sau này), không sửa dữ liệu / value / data-* / title.
+// Không đụng ô nhập và ô chọn (<option> không có value mà đổi chữ là đổi luôn giá trị). File Excel xuất từ dữ liệu nên giữ tên tài khoản.
+var _SHORT_AREAS_ = '#tab-salesreport,#tab-kpipancake,#tab-pancake,#tab-dashboard,#tab-overview,#tab-mktchecklist,#srd-modal,#bd-order-modal';
+var _SHORT_SKIP_ = 'select,option,textarea,script,style,[contenteditable="true"]';
+var _SHORT_RE_ = new RegExp('(^|[^A-Za-z0-9_.@/])(' + Object.keys(_STAFF_SHORT_).join('|') + ')(?![A-Za-z0-9_@/]|\\.[A-Za-z0-9])', 'gi');
+function _shortText_(t){
+  var s = String(t || '');
+  if (!/[A-Za-z]/.test(s)) return s;
+  var out = s.replace(_SHORT_RE_, function(m, pre, u){ return pre + _STAFF_SHORT_[u.toLowerCase()]; });
+  if (out !== s) return out;
+  // Cả đoạn chữ là đúng 1 tên tài khoản (tên phụ cùng người, hoặc người mới có hồ sơ)
+  var one = s.trim();
+  if (!/^[A-Za-z0-9._]{3,40}$/.test(one)) return s;
+  var v = _staffShort_(one);
+  return v === one ? s : s.replace(one, function(){ return v; });
+}
+function _shortApply_(node){
+  if (!node) return;
+  var el = node.nodeType === 1 ? node : node.parentElement;
+  if (!el || !el.closest) return;
+  // phần tử mới bọc cả khung báo cáo (vd tab vừa tạo) → xử lý các khung bên trong
+  if (!el.closest(_SHORT_AREAS_)){
+    if (node.nodeType === 1) Array.prototype.forEach.call(el.querySelectorAll(_SHORT_AREAS_), _shortApply_);
+    return;
+  }
+  if (el.closest(_SHORT_SKIP_)) return;
+  if (node.nodeType === 3){ var v = _shortText_(node.nodeValue); if (v !== node.nodeValue) node.nodeValue = v; return; }
+  if (node.nodeType === 1) Array.prototype.forEach.call(node.childNodes, _shortApply_);
+}
+if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.body){
+  new MutationObserver(function(list){
+    for (var i = 0; i < list.length; i++){
+      var added = list[i].addedNodes;
+      for (var j = 0; j < added.length; j++){
+        try { _shortApply_(added[j]); } catch (e) {}   // lỗi đổi tên không được làm hỏng báo cáo
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}

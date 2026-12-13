@@ -892,7 +892,7 @@ function readCTKMCatalog_() {
 // Cot "San pham": MOI DONG 1 mon, dang "Ten | Chat lieu | Size | SL" (chi Ten bat buoc; SL mac dinh 1;
 // cung nhan "2 x Ten" o dau dong).
 var COMBO_SHEET_NAME = 'COMBO';
-var COMBO_HEADERS = ['Mã combo', 'Tên combo', 'Sản phẩm', 'Giá combo', 'Điều kiện / Ghi chú', 'Từ ngày', 'Đến ngày', 'Từ khóa', 'Hoạt động', 'Ảnh', 'Ship (đ)', 'Freeship', 'CTKM combo'];   // cột 11-13 thêm 18/11/2026: phí ship, freeship (TRUE/FALSE), mã CTKM combo đã tích (cách nhau dấu phẩy)
+var COMBO_HEADERS = ['Mã combo', 'Tên combo', 'Sản phẩm', 'Giá combo', 'Điều kiện / Ghi chú', 'Từ ngày', 'Đến ngày', 'Từ khóa', 'Hoạt động', 'Ảnh', 'Ship (đ)', 'Freeship', 'CTKM combo', 'Mẫu tin'];   // cột 11-13 thêm 18/11/2026: phí ship, freeship (TRUE/FALSE), mã CTKM combo đã tích (cách nhau dấu phẩy); cột 14 'Mẫu tin' (12/12/2026, app Viết tắt): nội dung tin nhắn riêng của combo (nhiều dòng)
 var _COMBO_STOP_ = ['combo', 'bo', 'gia', 'bao', 'nhieu', 'cho', 'toi', 'minh', 'hoi', 'xin', 'la', 'cua', 'nao', 'co', 'khong', 'the', 'nhe', 'a', 'va', 'tien', 'vnd', 'dong'];
 
 function _comboParseItems_(text) {
@@ -972,6 +972,7 @@ function _comboRow_(r, todayYmd, ctkmMap) {
     note: String(r[4] == null ? '' : r[4]), start: sd ? _vnYmd_(sd) : '', end: ed ? _vnYmd_(ed) : '',
     keywords: String(r[7] == null ? '' : r[7]), active: active, expired: expired, upcoming: upcoming,
     imagesText: String(r[9] == null ? '' : r[9]), images: _comboImageUrls_(r[9]),
+    template: String(r[13] == null ? '' : r[13]),
     usable: active && !expired && !upcoming, statusLabel: label
   };
   return _comboPricing_(o, r, ctkmMap);
@@ -1300,7 +1301,8 @@ function _comboNormSave_(c) {
   if (sd && ed && _vnYmd_(ed) < _vnYmd_(sd)) return { error: 'Ngay ket thuc truoc ngay bat dau.' };
   return { rec: [String(c.code || '').trim(), name, text, c.priceText ? String(c.priceText).trim() : price, String(c.note || ''),
     sd ? _vnYmd_(sd) : '', ed ? _vnYmd_(ed) : '', String(c.keywords || ''), c.active === false ? false : true,
-    _comboImageUrlsRaw_(c), Math.max(0, Math.round(_comboPriceNum_(c.ship))) || '', c.freeship === true || _comboBool_(c.freeship), _comboCodes_(c.ctkmCodes != null ? c.ctkmCodes : c.ctkm).join(',')] };
+    _comboImageUrlsRaw_(c), Math.max(0, Math.round(_comboPriceNum_(c.ship))) || '', c.freeship === true || _comboBool_(c.freeship), _comboCodes_(c.ctkmCodes != null ? c.ctkmCodes : c.ctkm).join(','),
+    c.template == null ? null : String(c.template).slice(0, 4000)] };   // null = client cũ không gửi mẫu tin → comboSave_ giữ nguyên mẫu tin đang có (không xoá nhầm)
 }
 function comboSave_(data) {
   var a = _khoAuth_(data); if (a.err) return a.err;
@@ -1314,6 +1316,7 @@ function comboSave_(data) {
       for (var j = 0; j < codes.length; j++) if (String(codes[j][0]).trim().toUpperCase() === code.toUpperCase()) { row = j + 2; break; }
     }
     var tgt = row || (last + 1);
+    if (rec[13] === null) rec[13] = row ? String(sh.getRange(row, 14, 1, 1).getValues()[0][0] || '') : '';   // form CRM cũ không có ô Mẫu tin → giữ mẫu tin đã lưu
     sh.getRange(tgt, 1, 1, COMBO_HEADERS.length).setValues([rec]);
     _comboImageIds_(rec[9]).forEach(function (id) {   // de CRM/Tro ly AI hien anh: chia se 'bat ky ai co link' (khong duoc quyen thi bo qua)
       try { DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
@@ -3465,7 +3468,7 @@ function doGetCore_(e) {
     if (action === 'khoCombo')  return jsonOut_({ combos: readKhoCombo_() });
     if (action === 'tonKhoTruDonTrangThai') return jsonOut_(tonKhoTruDonStatus_());
     if (action === 'tonKho')    return jsonOut_({ items: readTonKho_((e && e.parameter && e.parameter.khoId) || '') });
-    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200), !!(e && e.parameter && String(e.parameter.force) === '1')) });   // force=1: tab Ton kho cua web CRM (go tran ten SP, khong can chu 'con hang')
+    if (action === 'tonKhoAsk') return jsonOut_({ ok: true, text: _tkAiAnswer_(String((e && e.parameter && e.parameter.q) || '').slice(0, 200), !!(e && e.parameter && String(e.parameter.force) === '1'), !!(e && e.parameter && String(e.parameter.md) === '1')) });   // force=1: tab Ton kho cua web CRM (go tran ten SP, khong can chu 'con hang')
     if (action === 'tonKhoLog') return jsonOut_({ log: readTonKhoLog_((e && e.parameter) || {}) });
     // KHONG tra passHash (2026-10-11). Co token hop le -> du truong (perms...); khong token -> rut gon cho extension.
     if (action === 'users')     return jsonOut_({ users: _usersForClient_(readUsers_(ss.getSheetByName(SH_USER)), !!_sessUser_(e && e.parameter && e.parameter.token)) });
@@ -22969,8 +22972,15 @@ function _tkAiSegment_(userMsg) {
   if (ctx && body) lines.push(ctx[1].trim());
   return { lines: lines.map(function (x) { return x.replace(/^(CS|Khách|\?)\s*:\s*/, ''); }), ask: ask };
 }
+// Cau chi co DUNG 1 loai hang (vd "nhan", "cac loai nhan", "vong tay") → tra ve loai do ('nhan'...), nguoc lai ''. Chi dung khi force (tab Ton kho web CRM). Duyen 12/12/2026: "nhan dung rieng van phai ra tat ca cac loai nhan"
+function _tkAiKindOnly_(line) {
+  var fill = { cac: 1, loai: 1, tat: 1, ca: 1, nhung: 1, mon: 1, kieu: 1 };
+  var ws = _tkAiWords_(line).map(function (w) { return _tkLinkNorm_(w); }).filter(function (w) { return w && !TKAI_SKIP_[w] && !fill[w]; });
+  var k = ws.join(' ');
+  return TKAI_KINDS_.indexOf(k) >= 0 ? k : '';
+}
 // items = [{code,name,...}]. Uu tien ma hang; khong co ma -> cham diem tu trong ten (co dau thi phai dung dau).
-function _tkAiMatch_(lines, items) {
+function _tkAiMatch_(lines, items, force) {   // force (TUY CHON, mac dinh false): tab Ton kho web — cau chi la 1 loai hang ("nhan") thi lay MOI mon cua loai do
   var picked = [], seen = {};
   var add = function (it) { if (!seen[it.code]) { seen[it.code] = 1; picked.push(it); } };
   var up = ' ' + lines.join(' \n ').toUpperCase().replace(/[ \t]+/g, ' ') + ' ';
@@ -22984,11 +22994,12 @@ function _tkAiMatch_(lines, items) {
   if (picked.length) return picked;
   var prep = items.map(function (it) {
     var ws = _tkAiWords_(it.name).map(function (w) { return w === 'ng' ? 'ngọc' : w === 'vg' ? 'vàng' : w; }), size = String(it.name).match(/SIZE\s*(\d+)/i);
-    return { it: it, name: _tkLinkNorm_(it.name), size: size ? size[1] : '', words: ws.map(function (w) { return { w: w, f: _tkLinkNorm_(w) }; }) };
+    return { it: it, name: _tkLinkNorm_(it.name).replace(/[^a-z0-9]+/g, ' ').trim(), size: size ? size[1] : '', words: ws.map(function (w) { return { w: w, f: _tkLinkNorm_(w) }; }) };
   });
   lines.forEach(function (line) {
     var q = _tkAiWords_(line).filter(function (w) { return !TKAI_SKIP_[_tkLinkNorm_(w)] || w === 'đá'; });
     if (!q.length) return;
+    if (force) { var kOnly = _tkAiKindOnly_(line); if (kOnly) { prep.forEach(function (p) { if ((' ' + p.name + ' ').indexOf(' ' + kOnly + ' ') >= 0) add(p.it); }); return; } }
     var plainLine = _tkLinkNorm_(line), qSize = plainLine.match(/size\s*(\d+)/), hits = [];
     prep.forEach(function (p) {
       if (qSize && p.size && p.size !== qSize[1]) return;
@@ -23041,7 +23052,7 @@ function _tkAiLookup_(userMsg, force) {   // force (tham so TUY CHON, mac dinh f
     it.total += r.ton; it.by.push({ kho: khos[r.khoId], ton: r.ton });
   });
   if (!items.length) return null;
-  var found = _tkAiMatch_(seg.lines, items);
+  var found = _tkAiMatch_(seg.lines, items, force);
   if (!found.length && !found.miss) { var viaPos = _tkAiPosMatch_(seg.lines, items); if (viaPos.length) found = viaPos; }   // ten trong bang ton khong khop -> noi qua TEN SP tren POS -> MA HANG -> ton
   if (!ask && !found.length && !force) return null;
   return { ask: ask, items: found, miss: found.miss || null };
@@ -23068,28 +23079,48 @@ function _tkAiBlock_(userMsg, staff) {
 // Tra loi ton cho nhan vien (o "Hoi AI" gia cua 2 extension): so lay thang tu kho, khong qua AI. '' neu cau khong hoi ton.
 // Gom theo TEN san pham -> tung KHO (Quay truoc) -> tung SIZE -> cac loai da. Vd "Quầy: size 1: 1 cẩm thạch, 1 aqua; Sản xuất: size 1: 2 tóc vàng, 3 cẩm thạch".
 // Duyen 5/12: "hoi theo ten san pham, tra loi phai co ton kho quay + ton kho san xuat". Chi dung khi khop >= 2 mat hang (hoi theo ma thi giu dang dong cu).
-function _tkAiGrouped_(items, q) {
+function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pretty): chen **...** quanh SIZE va SO LUONG — chi web CRM (md=1) hien thi duoc; extension Pancake/Zalo hien chu thuong nen KHONG bat   // pretty (TUY CHON, mac dinh false): kieu DE DOC cho tab Ton kho cua web CRM — moi kho 1 khoi, moi size 1 dong, co tong (Duyen 11/12/2026). false = kieu gon cu (Zalo AI / test cu khong doi)
   var qset = {}; _tkAiWords_(q).forEach(function (w) { qset[_tkLinkNorm_(w)] = 1; });
   var kindW = { charm: 1, nhan: 1, mat: 1, co: 1, vong: 1, tay: 1, day: 1, chuyen: 1, hat: 1 }, skip = { trang: 1, suc: 1 };
+  var kindOnly = !!(pretty && _tkAiKindOnly_(q));   // chi hoi 1 loai ("nhan") → moi MAU 1 nhom (neu khong tat ca nhan don thanh 1 dong dai)
   var groups = {}, order = [];
   items.forEach(function (it) {
     var name = String(it.name || it.code), sm = name.match(/SIZE\s*(\d+)/i) || String(it.code).match(/SIZE\s*(\d+)/i), size = sm ? sm[1] : '';
-    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [];
-    toks.forEach(function (t) {
-      var n = _tkLinkNorm_(t);
-      if (skip[n]) return;
-      if (qset[n] || kindW[n]) base.push(t); else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
+    var toks = name.replace(/SIZE\s*\d+/i, ' ').split(/\s+/).filter(Boolean), base = [], variant = [], stones = [];
+    toks.forEach(function (t0, ti) {
+      var t = pretty ? t0.replace(/[()\[\]]/g, '') : t0;   // ten SP co (CẨM THẠCH) → bo ngoac khi hien kieu de doc (Duyen 12/12/2026)
+      if (!t) return;
+      var n = _tkLinkNorm_(t), nx = toks[ti + 1] ? _tkLinkNorm_(toks[ti + 1].replace(/[()\[\]]/g, '')) : '', pv = ti ? _tkLinkNorm_(toks[ti - 1].replace(/[()\[\]]/g, '')) : '';
+      // chi bo cum "TRANG SỨC" (di lien nhau); "trắng" dung rieng (TA TRẮNG, ĐÁ TRẮNG) la ten da → PHAI giu (truoc day bi nuot thanh "3 ta")
+      if ((n === 'trang' && nx === 'suc') || (n === 'suc' && pv === 'trang')) return;
+      if (qset[n] || kindW[n] || kindOnly) { base.push(t); if (TKAI_STRONG_[n]) stones.push(t.toLowerCase()); } else variant.push(t === 'VG' ? 'vàng' : t === 'NG' ? 'ngọc' : t.toLowerCase());
     });
     var bk = base.join(' ').toUpperCase() || name.toUpperCase(), g = groups[bk];
     if (!g) { g = groups[bk] = { title: bk, khos: {} }; order.push(bk); }
     it.by.forEach(function (b) {
       var kk = g.khos[b.kho] = g.khos[b.kho] || {}, sk = kk[size] = kk[size] || {}, v = variant.join(' ') || '';
+      if (pretty && stones.length) v = (v ? v + ' ' : '') + stones.join(' ');   // hoi 'nhan tour' → moi dong ghi ro 'ty huu thien loc tour' de thay dong nao cung la TOUR (Duyen 12/12/2026)
       sk[v] = (sk[v] || 0) + b.ton;
     });
   });
   var short = function (n) { var t = String(n).replace(/^kho\s+/i, '').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
   return order.map(function (bk) {
     var g = groups[bk], names = Object.keys(g.khos).sort(function (a, b) { var qa = /qu[aầ]y/i.test(_tkLinkNorm_(a)) ? 0 : 1, qb = /qu[aầ]y/i.test(_tkLinkNorm_(b)) ? 0 : 1; return qa - qb || (a < b ? -1 : 1); });
+    if (pretty) {
+      var icon = function (n) { var k = _tkLinkNorm_(n); return /qu[aầ]y/i.test(k) ? '🏪' : /s.{0,2}n\s*xu.{0,2}t/i.test(k) ? '🏭' : '🏬'; };
+      var B = function (x) { return bold ? '**' + x + '**' : String(x); };
+      var blocks = names.map(function (kn) {
+        var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); }), total = 0, rows = [];
+        sizes.forEach(function (sz) {
+          var vs = g.khos[kn][sz], keys = Object.keys(vs).filter(function (v) { return vs[v] > 0; });
+          if (!keys.length) return;
+          keys.forEach(function (v) { total += vs[v]; });
+          rows.push('▸ ' + B(sz ? 'Size ' + sz : 'Không size') + ': ' + keys.map(function (v) { return B(vs[v]) + (v ? ' ' + v : ''); }).join(' · '));
+        });
+        return icon(kn) + ' ' + short(kn).toUpperCase() + (total > 0 ? ' — tổng ' + B(total) : ' — hết hàng') + (rows.length ? '\n' + rows.join('\n') : '');
+      });
+      return '📦 ' + (/\s/.test(g.title) ? g.title.charAt(0) + g.title.slice(1).toLowerCase() : g.title) + '\n\n' + blocks.join('\n\n');   // tên có chữ → viết thường kiểu câu; chỉ là MÃ (không dấu cách) → giữ NGUYÊN
+    }
     var lines = names.map(function (kn) {
       var sizes = Object.keys(g.khos[kn]).sort(function (a, b) { return (+a || 0) - (+b || 0); });
       var parts = sizes.map(function (sz) {
@@ -23137,12 +23168,12 @@ function _tkAiPosMatch_(lines, items) {
   });
   return picked;
 }
-function _tkAiAnswer_(q, force) {
+function _tkAiAnswer_(q, force, bold) {
   var r = _tkAiLookup_(q, force);
   if (!r) return force ? '📦 Tồn kho: chưa tìm thấy mặt hàng nào khớp "' + String(q || '').slice(0, 60) + '" — gõ thêm tên sản phẩm (vd: nhẫn tỳ hưu thiên lộc) hoặc mã hàng.' : '';
   if (r.miss && !r.items.length) return '📦 Tồn kho: KHÔNG có mẫu nào đúng đá ' + r.miss.stones.join(' + ') + '. Các mẫu cùng loại đang có:\n' + _tkAiStaffLines_({ items: r.miss.near });
   if (!r.items.length) return '📦 Tồn kho: chưa xác định được mặt hàng — gõ mã hàng hoặc tên đầy đủ.';
-  if (r.items.length > 1) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q); } catch (eG) {} if (gr) return gr; }
+  if (r.items.length > 1 || force) { var gr = ''; try { gr = _tkAiGrouped_(r.items, q, !!force, !!bold); } catch (eG) {} if (gr) return gr; }
   var out = '📦 Tồn kho:\n' + _tkAiStaffLines_(r);
   if (r.items.length > 1) {   // hỏi 'còn những size nào' → gom sẵn còn / hết
     var has = r.items.filter(function (it) { return it.total > 0; }), none = r.items.filter(function (it) { return !(it.total > 0); }), nm = function (it) { return (it.name || it.code); };

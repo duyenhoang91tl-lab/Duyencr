@@ -86,10 +86,6 @@
     "chatCoach": {
       "status": "platform",
       "note": "Nhac quy trinh chat (GAS v13.60-coach): doc kho hoi thoai Pancake phia server (Supabase pk_conversations/pk_messages/pk_staff do webhook Pancake ghi, khoa conv = page_id_psid). Zalo KHONG co kho tin nhan phia server (GAS chi co 3 bang pk_*) nen khong co du lieu de nhac — gan chat voi nen tang. Da kiem 2026-11-27."
-    },
-    "tonKhoAsk": {
-      "status": "gap",
-      "note": "Meo AI (pancake-meo-ai.js, che do Ton kho) moi co o Pancake AI + dock CRM. Zalo AI chua co Meo AI — cho Duyen chot co lam ban Zalo khong (cung khung MODES, chep sang extension-zalo)"
     }
   }
 }

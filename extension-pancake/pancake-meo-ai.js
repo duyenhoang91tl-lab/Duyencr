@@ -12,15 +12,22 @@
   if (window.top !== window) return;
   if (window.__pkMeoLoaded) return; window.__pkMeoLoaded = true;
 
+  // ── ENV: phần KHÁC NHAU giữa Pancake AI và Zalo AI (bản Zalo: extension-zalo/zalo-meo-ai.js gọi GAS trực tiếp vì Zalo không có service worker) ──
+  //<<< ENV
+  const ENV = {
+    page: 'Pancake', posKey: 'pkMeoPos',
+    // Pancake: mọi cuộc gọi dữ liệu đi qua background (ASK_PRICE / ASK_STOCK / LOOKUP_CUSTOMER / GET_REMINDERS)
+    send: (msg) => new Promise((res) => { try { chrome.runtime.sendMessage(msg, (r) => { try { void chrome.runtime.lastError; } catch (_) {} res(r || null); }); } catch (e) { res(null); } }),
+    phone: () => { const el = document.querySelector('#pk-ai-phone-input'); return el ? el.value : ''; },   // ô SĐT của panel Pancake
+    cs: async () => { const el = document.querySelector('#pk-cs-sel'); return el ? el.value : ''; }          // CS đang chọn trong panel
+  };
+  //>>> ENV
+  //<<< SHARED (GIỐNG HỆT extension-zalo/zalo-meo-ai.js — sửa ở đây thì chép nguyên sang đó; tools/test-meo-sync.js đỏ nếu lệch)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fold = (s) => String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
-  // Gửi message cho background; KHÔNG BAO GIỜ ném lỗi ("Extension context invalidated" sau khi reload extension → trả null)
-  function send(msg) {
-    return new Promise((res) => {
-      try { chrome.runtime.sendMessage(msg, (r) => { safe(() => chrome.runtime.lastError); res(r || null); }); } catch (e) { res(null); }
-    });
-  }
+  // Gọi dữ liệu qua ENV.send (Pancake: message cho background; Zalo: fetch GAS trực tiếp) — KHÔNG BAO GIỜ ném lỗi, hỏng → null.
+  const send = (msg) => Promise.resolve().then(() => ENV.send(msg)).catch(() => null);
 
   // ── Bảng màu theo mệnh CỦA TEAM (COPY từ js/04 menhMau_/menhSwatch_ — tools/test-pk-meo-ai.js kiểm 2 bản giống nhau) ──
   const MAU = {
@@ -65,7 +72,7 @@
   // Câu gửi khách = PkMenh.reply (js/79 đã dùng đúng bảng màu team; tools/test-pk-meo-ai.js ép 5 hành khớp MAU)
   const menhReply_ = (r) => window.PkMenh.reply(r);
   async function runMenh_(q) {
-    const P = window.PkMenh; if (!P) return { text: '⚠ Chưa nạp bảng tính mệnh — tải lại trang Pancake (Ctrl+F5) sau khi reload extension.' };
+    const P = window.PkMenh; if (!P) return { text: '⚠ Chưa nạp bảng tính mệnh — tải lại trang ' + ENV.page + ' (Ctrl+F5) sau khi reload extension.' };
     const p = P.parse(q);
     if (!p) return { text: 'Chưa nhận ra năm sinh. Gõ năm sinh (vd 1990) hoặc ngày sinh đầy đủ (vd 15/03/1990).' };
     const r = P.tinh(p.year, p.hasDate ? p.month : 0, p.hasDate ? p.day : 0);
@@ -83,7 +90,7 @@
   // ═══════════ CHẾ ĐỘ 💰 GIÁ SẢN PHẨM ═══════════
   async function runPrice_(q) {
     const resp = await send({ type: 'ASK_PRICE', payload: { q: q } });
-    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang ' + ENV.page + ' (Ctrl+F5) rồi thử lại.' };
     if (!resp.ok) return { text: '⚠ ' + (resp.error || 'Lỗi không rõ') };
     const d = resp.data || {};
     if (!d.found) {
@@ -96,7 +103,7 @@
   // ═══════════ CHẾ ĐỘ 📦 TỒN KHO ═══════════
   async function runStock_(q) {
     const resp = await send({ type: 'ASK_STOCK', payload: { q: q } });
-    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang ' + ENV.page + ' (Ctrl+F5) rồi thử lại.' };
     if (!resp.ok) return { text: '⚠ Không tra được: ' + (resp.error || 'Lỗi không rõ') };
     const t = String((resp.data && resp.data.text) || '');
     return { text: t || 'Chưa rõ mặt hàng.', copy: t || '', provider: 'Tồn kho tra từ sheet kho' };
@@ -107,10 +114,10 @@
   const money_ = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.-]/g, '')); return String(v == null ? '' : v).trim() === '' ? '' : (isFinite(n) ? n.toLocaleString('vi-VN') + 'đ' : String(v)); };
   async function runCustomer_(q) {
     let phone = phoneIn_(q);
-    if (!phone) { const el = document.querySelector('#pk-ai-phone-input'); phone = phoneIn_(el && el.value); }
+    if (!phone) phone = phoneIn_(ENV.phone());
     if (!phone) return { text: 'Chưa có khách đang mở. Mở chat khách (hoặc nhập SĐT ở ô SĐT của panel) rồi hỏi lại, hoặc gõ thẳng SĐT vào đây.' };
     const resp = await send({ type: 'LOOKUP_CUSTOMER', payload: { phone: phone } });
-    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang ' + ENV.page + ' (Ctrl+F5) rồi thử lại.' };
     if (!resp.ok) return { text: '⚠ Không tra được: ' + (resp.error || 'Lỗi không rõ') };
     const d = resp.data || {}, c = d.care || null, od = Array.isArray(d.orders) ? d.orders : [];
     if (!c && !od.length) return { text: 'Chưa có khách ' + phone + ' trong CRM (chưa có dòng chăm sóc, chưa có đơn).' };
@@ -135,15 +142,27 @@
 
   // ═══════════ CHẾ ĐỘ ⏰ NHẮC HẸN HÔM NAY ═══════════
   async function runReminders_() {
-    const sel = document.querySelector('#pk-cs-sel'), cs = (sel && sel.value) || '';
+    const cs = (await ENV.cs()) || '';
     const resp = await send({ type: 'GET_REMINDERS', payload: { cs: cs } });
-    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang Pancake (Ctrl+F5) rồi thử lại.' };
+    if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang ' + ENV.page + ' (Ctrl+F5) rồi thử lại.' };
     if (!resp.ok) return { text: '⚠ Không lấy được nhắc hẹn: ' + (resp.error || 'Lỗi không rõ') };
     const list = (resp.data && resp.data.reminders) || [];
     if (!list.length) return { text: 'Không có nhắc hẹn hôm nay 🎉' };
     const shown = list.slice(0, 12);
     return { text: '⏰ ' + list.length + ' khách cần nhắc hẹn hôm nay' + (list.length > shown.length ? ' (hiện ' + shown.length + ' đầu)' : '') + (cs ? ' — CS ' + cs : '') + '. Bấm số để mở hồ sơ:',
       chips: shown.map((r) => ({ label: String(r.phone) + (r.schedHenNote ? ' · ' + String(r.schedHenNote).slice(0, 24) : ''), q: String(r.phone), mode: 'customer' })), provider: 'Cột Hẹn trong CareData (GAS reminders)' };
+  }
+
+  // ═══════════ CHẾ ĐỘ 🔢 CHỈ SỐ (Duyên 2026-12-12) ═══════════
+  // Dùng thư viện than-so-hoc.js (bản chép NGUYÊN VĂN js/79-c): chiSoTim_ tìm ngày sinh trong câu, chiSoText_ ra văn bản. Tính tại chỗ, không gọi AI/mạng.
+  // Chế độ này CHỈ HIỆN khi bản extension có thư viện đó (cờ needs) → khối SHARED vẫn giống hệt giữa Pancake và Zalo.
+  async function runChiSo_(q) {
+    if (typeof chiSoTim_ !== 'function' || typeof chiSoText_ !== 'function') return { text: '⚠ Chưa nạp bảng chỉ số — tải lại trang (Ctrl+F5) sau khi reload extension.' };
+    const r = chiSoTim_(q);
+    if (!r || !r.found) return { text: 'Chưa thấy ngày sinh đầy đủ. Gõ ngày/tháng/năm sinh, vd 15/03/1992.' };
+    if (!r.ok) return { text: '⚠ Ngày sinh ' + (r.label || '') + ' không hợp lệ (vd 31/02 không có). Kiểm tra lại ngày/tháng/năm.' };
+    const tx = chiSoText_(r);
+    return { text: tx, copy: tx, provider: 'Chỉ số thần số học (tính tại chỗ, không dùng AI)' };
   }
 
   // ═══════════ DANH SÁCH CHẾ ĐỘ (thêm chế độ = thêm 1 mục) ═══════════
@@ -157,8 +176,10 @@
     { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
-      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' }
-  ];
+      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' },
+    { id: 'chiso', label: '🔢 Chỉ số', ph: 'Gõ ngày sinh đầy đủ (vd 15/03/1992)…', run: runChiSo_, noMenh: true, needs: 'chiSoTim_', sug: ['15/03/1992', '29/03/1993'],
+      hint: 'Gõ NGÀY SINH đầy đủ để xem CHỈ SỐ: ngày, tháng, năm mỗi cụm cộng về 1 số (chỉ kết quả cuối đường đời / chỉ số năm ra 11, 22, 33, 44 mới giữ), kèm chỉ số đường đời và chỉ số năm.' }
+  ].filter((m) => !m.needs || typeof window[m.needs] === 'function');   // mode có cờ needs chỉ hiện khi thư viện tương ứng đã nạp (Zalo chưa có than-so-hoc.js)
 
   // ═══════════ KHUNG GIAO DIỆN ═══════════
   const S = { open: false, mode: 'price', log: [], busy: false, seq: 0, pos: null };
@@ -244,7 +265,7 @@
       if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return; moved = true;
       S.pos = { l: st.l + dx, t: st.t + dy }; placeFab_(); if (S.open) placeDock_();
     });
-    const end = () => { if (st && moved) safe(() => chrome.storage.local.set({ pkMeoPos: S.pos })); st = null; };
+    const end = () => { if (st && moved) safe(() => { const o = {}; o[ENV.posKey] = S.pos; chrome.storage.local.set(o); }); st = null; };
     fab.addEventListener('pointerup', end); fab.addEventListener('pointercancel', end);
     fab.addEventListener('click', () => { if (moved) { moved = false; return; } setOpen(!S.open); });
   }
@@ -274,9 +295,10 @@
 
   function init_() {
     if (!document.body) return false;
-    safe(() => chrome.storage.local.get({ pkMeoPos: null }, (v) => { if (v && v.pkMeoPos && typeof v.pkMeoPos.l === 'number') { S.pos = v.pkMeoPos; if (fab) placeFab_(); } }));
+    safe(() => { const g = {}; g[ENV.posKey] = null; chrome.storage.local.get(g, (v) => { const q = v && v[ENV.posKey]; if (q && typeof q.l === 'number') { S.pos = q; if (fab) placeFab_(); } }); });
     build_(); return true;
   }
   if (!init_()) document.addEventListener('DOMContentLoaded', init_, { once: true });
   window.PkMeo = { MODES: MODES, MAU: MAU, SW: SW, open: () => setOpen(true), close: () => setOpen(false), setMode: setMode, ask: ask, state: S, looksLikeMenh: looksLikeMenh_ };
+  //>>> SHARED
 })();

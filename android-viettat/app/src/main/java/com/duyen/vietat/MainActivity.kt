@@ -38,11 +38,25 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlin.concurrent.thread
 
+/** Yêu cầu mở hộp sửa mẫu từ bảng chọn nổi (✏ sửa / ➕ thêm): id rỗng = thêm mới. App() nhận rồi xoá. */
+object EditRequest {
+    var pending by mutableStateOf<Pair<String, String>?>(null)   // (id mẫu cần sửa hoặc "", viết tắt điền sẵn khi thêm mới)
+}
+
 class MainActivity : ComponentActivity() {
+    companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
     private lateinit var crm: CrmWeb
+    private fun readEdit(i: Intent?) {
+        if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
+            EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
+            i.removeExtra(EXTRA_EDIT_ID)
+        }
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readEdit(intent) }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Store.init(this)
         crm = CrmWeb(this)
+        readEdit(intent)
         thread { Crm.pull(this) }   // nạp sẵn kho Viết tắt từ CRM để gõ tắt dùng được ngay (kết nối mặc định, không hỏi gì)
         if (b == null) crm.load() else crm.web.restoreState(b)
         setContent { MaterialTheme { Root(crm) } }
@@ -57,14 +71,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root(crm: CrmWeb) {
     var tab by remember { mutableStateOf(0) }
+    val rctx = LocalContext.current
+    LaunchedEffect(EditRequest.pending) { if (EditRequest.pending != null) tab = 1 }   // ✏/➕ từ bảng chọn nổi → sang tab Viết tắt để hiện hộp sửa
+    val gia = remember { GiaWeb(rctx) }   // tab Tra giá / Đơn mẫu: WebView riêng, giữ nguyên khi chuyển tab
     Scaffold(bottomBar = {
         NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Text("🏠") }, label = { Text("CRM") })
             NavigationBarItem(tab == 1, { tab = 1 }, { Text("⌨") }, label = { Text("Viết tắt") })
+            NavigationBarItem(tab == 3, { tab = 3 }, { Text("💰") }, label = { Text("Tra giá") })
             NavigationBarItem(tab == 2, { tab = 2 }, { Text("✍") }, label = { Text("Gõ dịch") })
         }
     }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); else -> GoDichScreen() } }
+        Box(Modifier.padding(pad).fillMaxSize()) { when (tab) { 0 -> CrmWebScreen(crm); 1 -> App(crm); 3 -> GiaWebScreen(gia, rctx); else -> GoDichScreen() } }
     }
 }
 
@@ -107,12 +125,23 @@ fun App(crm: CrmWeb) {
     val ctx = LocalContext.current
     var selKey by remember { mutableStateOf<String?>(null) }   // khoá nút cây thư mục đang lọc (null = Tất cả)
     var pickFolder by remember { mutableStateOf(false) }
+    var renameKey by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Snippet?>(null) }
+    val editReq = EditRequest.pending
+    LaunchedEffect(editReq) {
+        if (editReq != null) {
+            editing = if (editReq.first.isEmpty()) Snippet("", "default", editReq.second, "", listOf(""))
+                      else Store.snippets.firstOrNull { it.id == editReq.first }
+            EditRequest.pending = null
+        }
+    }
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi Viết Tắt ở ô chat (bấm = lướt mẫu)
+    var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ (tắt = chỉ khi gõ đúng viết tắt)
     var diag by remember { mutableStateOf(false) }
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
@@ -155,7 +184,7 @@ fun App(crm: CrmWeb) {
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
-            val fid = (node?.folderId ?: node?.ids?.firstOrNull() ?: Store.folders.first().id).let { if (Store.isCrm(it)) "default" else it }
+            val fid = (node?.folderId ?: node?.ids?.firstOrNull() ?: Store.folders.first().id)
             editing = Snippet("", fid, "", "", listOf(""))
         }) { Text("+ Thêm viết tắt") }
     }) { pad ->
@@ -177,6 +206,10 @@ fun App(crm: CrmWeb) {
                             DropdownMenuItem({ Text("Xuất file") }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text("Nhập file") }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(if (ScreenTranslateService.running) "🌐 Tắt dịch màn hình" else "🌐 Dịch màn hình") }, { menu = false; startTranslate() })
+                            DropdownMenuItem({ Text(if (suggest) "💡 Gợi ý khi gõ: BẬT (bấm để tắt)" else "💡 Gợi ý khi gõ: TẮT (bấm để bật)") }, {
+                                menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
+                                Toast.makeText(ctx, if (suggest) "Bật gợi ý: gõ chữ có trong từ khoá cũng hiện mẫu" else "Tắt gợi ý: phải gõ đúng viết tắt mới hiện mẫu", Toast.LENGTH_LONG).show()
+                            })
                             DropdownMenuItem({ Text(if (quick) "🔘 Tắt nút nổi Viết Tắt" else "🔘 Bật nút nổi Viết Tắt") }, {
                                 menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
                                 Toast.makeText(ctx, if (quick) "Đã bật: ở ô chat sẽ có nút Viết Tắt, bấm để lướt mẫu" else "Đã tắt nút nổi", Toast.LENGTH_SHORT).show()
@@ -209,6 +242,8 @@ fun App(crm: CrmWeb) {
                 Spacer(Modifier.weight(1f))
                 Text("${shown.size} mục", style = MaterialTheme.typography.labelMedium)
             }
+            // GOM CHUNG MỘT KHO (Duyên 12/12): đổi tên được MỌI thư mục (cả CRM, cả thư mục mẹ như "CRM"); đặt trùng tên thư mục khác = gom vào nhau.
+            if (node != null) TextButton({ renameKey = node.key; renameText = node.key }) { Text("✎ Đổi tên / gom thư mục này") }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
                 Store.deleteFolder(delId); selKey = null; doSync()
@@ -250,6 +285,18 @@ fun App(crm: CrmWeb) {
         canPick = { true },
         onPick = { n -> selKey = n?.key; pickFolder = false },
         onDismiss = { pickFolder = false })
+    renameKey?.let { rk ->
+        val rn = node?.takeIf { it.key == rk }
+        AlertDialog(onDismissRequest = { renameKey = null }, title = { Text("Đổi tên / gom thư mục") },
+            text = { OutlinedTextField(renameText, { renameText = it }, singleLine = true, label = { Text("Tên mới") },
+                supportingText = { Text("Gõ trùng tên thư mục khác để GOM vào nhau (vd CRM › BH Bảo hành → Bảo hành). Để trống = đưa các thư mục con ra ngoài, bỏ cấp này. Thư mục con: Mẹ › Con. Đổi tên thư mục CRM chỉ áp dụng trên máy này.") }) },
+            confirmButton = { TextButton({
+                val nk = renameText.trim().trim('›', ' ')
+                if (rn != null) Store.renameTree(rk, nk, rn.ids)
+                selKey = nk.ifBlank { null }; renameKey = null; doSync()
+            }) { Text("Lưu") } },
+            dismissButton = { TextButton({ renameKey = null }) { Text("Huỷ") } })
+    }
     if (newFolder) {
         // Thư mục con: gõ "Mẹ › Con" (đang đứng trong 1 thư mục tự tạo thì điền sẵn tên mẹ). Cây dựng từ tên nên không đổi dữ liệu/đồng bộ.
         var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("CRM")) node.key + " › " else "") }
@@ -277,7 +324,7 @@ private fun thumb(path: String, target: Int = 480): androidx.compose.ui.graphics
 @Composable
 fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     val ctx = LocalContext.current
-    // Mục lấy từ CRM (id "crm_…"): xem đủ nội dung + sửa thành BẢN CÁ NHÂN HOÁ chỉ trên máy này (Store.savePersonal); không xoá được, không đổi thư mục.
+    // Mục lấy từ CRM (id "crm_…"): xem đủ nội dung + sửa thành BẢN CÁ NHÂN HOÁ chỉ trên máy này (Store.savePersonal); không xoá được; chuyển thư mục được (chỉ trên máy này).
     val crm = Store.isCrm(s.id)
     val personal = crm && Store.isPersonal(s.id)
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -358,7 +405,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
             Toast.makeText(ctx, "Trùng viết tắt → lưu thành " + n.abbr + ", gom vào thư mục " + base, Toast.LENGTH_LONG).show()
         }
         if (n.abbr.isNotEmpty() && n.options.isNotEmpty()) {
-            if (crm) Store.savePersonal(n)   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè)
+            if (crm) { Store.savePersonal(n); if (n.folderId != s.folderId) Store.moveCrm(n.id, n.folderId) }   // mục CRM → bản cá nhân hoá (☁ CRM áp lại, không bị ghi đè) + nhớ thư mục đã chuyển
             else {
                 val i = Store.snippets.indexOfFirst { it.id == n.id }
                 if (i >= 0) Store.snippets[i] = n else Store.snippets += n
@@ -392,8 +439,8 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 }, Modifier.fillMaxWidth()) { Text("↩ Khôi phục bản chung từ CRM") }
                 OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text("Viết tắt (vd: stk)") })
                 OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text("Từ khoá (cách nhau dấu phẩy)") })
-                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "CRM"), style = MaterialTheme.typography.bodySmall)
-                else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
+                // GOM CHUNG MỘT KHO (Duyên 12/12): mục CRM cũng chuyển được sang thư mục khác (chỉ trên máy này), mục tự tạo cũng lưu được vào thư mục CRM.
+                OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
                     Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "Chung") + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // NGUYÊN NHÂN GỐC (Duyên 16/11) "không thấy nút thêm tin nhắn" + "chữ lẫn hình khó xem": trước đây vẽ theo THỨ TỰ trong danh sách nên chữ/hình xen kẽ,
@@ -461,7 +508,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     }
     }
     if (pickFolderDlg) {
-        val own = Store.folders.filter { !Store.isCrm(it.id) }   // mục tự tạo không được lưu vào thư mục CRM (bị ghi đè khi ☁ CRM)
+        val own = Store.folders.toList()   // MỌI thư mục (cả CRM): mục CRM chuyển được (Store.moveCrm), mục tự tạo vào thư mục CRM được giữ lại khi ☁ CRM
         val curName = own.firstOrNull { it.id == folder }?.name
         FolderTreeDialog("Lưu vào thư mục", own, curName?.let { FolderTree.segs(it).joinToString(FolderTree.SEP) }, false,
             count = { n -> Store.snippets.count { it.folderId in n.ids } },

@@ -1,6 +1,6 @@
 # Duyên CRM (Android) — CRM + gõ tắt trên điện thoại
 
-App gồm 2 tab:
+App gồm các tab (CRM · Viết tắt · 💰 Tra giá · ✍ Gõ dịch):
 - **CRM**: chạy web CRM ngay trong app (đăng nhập giữ nguyên, nút Back quay lại, chọn file để nhập, **đính kèm như Claude: 📷 Máy ảnh / 🖼 Ảnh / 📁 Tệp / 🎙 Ghi âm mới / 🎵 chọn file ghi âm** (hiện khi bấm ô tải tệp của CRM, tự lọc theo loại tệp ô đó cho phép; chọn được nhiều tệp nếu ô cho phép), xuất Excel qua bảng chia sẻ của Android). Mọi tính năng mới của CRM có ngay, không cần cài lại app.
 - **Viết tắt**: gõ tắt trong mọi ô chat (mô tả bên dưới).
 
@@ -58,3 +58,18 @@ Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › 
 
 ## Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)
 Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy. Nút CRM **tròn, trắng** của app vẫn giữ (kéo đi đâu cũng được).
+
+## 💰 Tab Tra giá / Đơn mẫu (từ bản 1.41, 2026-12-12)
+Cùng chức năng với mục "Tra giá / Đơn mẫu" của trang web Viết tắt (xem docs/VIET-TAT-WEB.md): tra giá như Tạo đơn của CRM, lên đơn mẫu gửi khách (số thứ tự, giảm còn, quà tặng, Tổng đơn + ship hoặc freeship), tên + SĐT khách mặc định ẩn, bấm 📋 để sao chép. Tab này mở `viettat.html?gia=1` trên cùng máy chủ web CRM nên **dùng chung mã với web** — sửa trên web là app có ngay, không cần cài lại; cần có mạng. Bản riêng `dành riêng viết tắt/` KHÔNG có tab này (chạy offline, không có máy chủ).
+
+### Bản 1.47: 🔮 Mệnh & chỉ số ngay trong bảng chọn viết tắt
+Nút **🔮** cạnh 💰 ở thanh dưới của bảng chọn (nơi hiện khi gõ viết tắt) mở màn **Mệnh & chỉ số** phủ full màn hình: gõ ngày sinh khách (15/03/1990, hoặc chỉ năm 1990) → ra mệnh (tính theo âm lịch, nạp âm, màu tương hợp/tương sinh/nên tránh) và, nếu đủ ngày, chỉ số thần số học (ngày·tháng·năm, đường đời, chỉ số năm). Hai nút **📋 Chép mệnh / Chép chỉ số** ra câu sẵn gửi khách để dán vào ô chat. Dùng đúng trang `viettat.html?menh=1` và thư viện chung với CRM/Pancake nên công thức giống hệt. "← Bảng chọn" quay lại bảng chọn.
+
+### Bản 1.46: kiểm tra kho · sửa tên SP · freeship 1 ô tích · nút ✕
+- Trong 💰 Tra giá có ô **📦 Kiểm tra kho** (gõ tên SP/mã hàng → Kiểm tra).
+- Tên sản phẩm trong đơn mẫu sửa được trước khi sao chép (xoá trắng = tên gốc).
+- Freeship: chỉ còn 1 ô tích; không tích = cộng ship 40k.
+- Bảng chọn: ✕ thành nút tròn, bỏ chữ "Chưa chọn"; mở Tra giá thì ẩn thanh dưới (trước đó đè lên nút Sao chép đơn mẫu).
+
+### 💰 Tra giá ngay trong bảng chọn viết tắt (bản 1.44)
+Bảng chọn nổi (bấm nút nổi / gõ viết tắt) có thêm nút **💰** ở thanh dưới (cạnh 🔍 và ➕). Bấm 💰 → trang **Tra giá** (cùng trang với tab 💰 Tra giá, `viettat.html?gia=1`) phủ lên bảng chọn để tra trực tiếp, khỏi mở app chính; bấm **← Bảng chọn** để quay lại (mục đang chọn vẫn còn). Code: `GiaPanel.kt` + nút trong `Picker.kt`. Địa chỉ trang ghép bằng `GiaUrl.kt` (có test `test/run-giaurl-test.sh`; lỗi cũ: tên miền có dấu chấm bị coi là tệp nên thành `https://viettat.html`).

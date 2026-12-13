@@ -52,6 +52,17 @@ class Picker(
     private val onExpand: (Boolean) -> Unit = {},
     /** Chế độ LƯỚT (nút nổi, không có chữ viết tắt): mở ra là thấy ngay các mẫu của toàn kho (40 mẫu đầu + "Xem thêm"); chip/ô tìm lọc toàn kho như thường. */
     private val browse: Boolean = false,
+    /** ✏ cuối mỗi mẫu chữ = sửa mẫu đó (Snippet); ➕ ở thanh dưới = thêm mẫu mới (null). Mặc định không làm gì. */
+    private val onEdit: (Snippet?) -> Unit = {},
+    /** 💡 ở thanh dưới: bật/tắt "Gợi ý khi gõ" NGAY tại bảng (không cần mở lại app). Trả về trạng thái mới; null = không có nút. */
+    private val onToggleSuggest: (() -> Boolean)? = null,
+    private val suggestOn: Boolean = true,
+    /** Địa chỉ trang Tra giá (GiaUrl.build). Rỗng = không hiện nút 💰; có = 💰 ở thanh dưới mở Tra giá phủ lên bảng chọn (không cần mở app chính). */
+    private val giaUrl: String = "",
+    /** Tra giá mở = true: service đổi cửa sổ nổi sang FULL MÀN HÌNH (nhận bàn phím, trang co lại khi bàn phím hiện); đóng = false: trả như cũ. */
+    private val onGiaFull: (Boolean) -> Unit = {},
+    /** Địa chỉ trang 🔮 Mệnh & chỉ số (GiaUrl.build(url, "viettat.html?menh=1")). Rỗng = không hiện nút 🔮; dùng chung khung + cửa sổ full màn hình với Tra giá. */
+    private val menhUrl: String = "",
 ) {
     private val d = ctx.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
@@ -125,8 +136,8 @@ class Picker(
         val n = selected.size
         val head = if (qry.active) "Đang lọc: $matchTotal mẫu" else if (browse && library.isNotEmpty()) "Tất cả: ${library.size} mẫu" else null
         title.text = listOfNotNull(head, if (name != null) "Khách: ${Store.given(name)}" else null, "chạm để chọn nhiều mục").joinToString("  ·  ").replaceFirstChar { it.uppercase() }
-        count.text = if (n == 0) "Chưa chọn" else "Đã chọn $n"
-        count.setTextColor(if (n == 0) cSub else cText)
+        count.text = if (n == 0) "" else "Đã chọn $n"
+        count.setTextColor(cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
         for ((i, v) in frames) {
@@ -164,6 +175,11 @@ class Picker(
             maxLines = 3; ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, WC, 1f)
         })
+        val sn = library.firstOrNull { opt in it.options }
+        if (sn != null) row.addView(TextView(ctx).apply {
+            text = "✏"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(sn) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
         row.layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
         row.setOnClickListener { toggle(i) }
         frames[i] = row
@@ -433,6 +449,58 @@ class Picker(
         setOnClickListener { pages++; recompute(); fillList(); refresh() }
     }
 
+    // ===== Tra giá trong bảng chọn (12/2026) =====
+    private var giaPanel: GiaPanel? = null
+    private var giaView: View? = null
+    private var rootRef: FrameLayout? = null
+    private var barView: View? = null
+
+    private fun openGia() {
+        val r = rootRef ?: return
+        var p = giaPanel
+        if (p == null) {
+            p = GiaPanel(ctx, giaUrl, cBg, cText, cSub, cAccent) { closeGia() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))   // thêm SAU cùng → phủ lên cả danh sách lẫn thanh dưới
+            giaPanel = p; giaView = v
+        }
+        barView?.visibility = View.GONE   // thanh dưới có elevation nên nổi ĐÈ lên trang Tra giá (che nút Sao chép đơn mẫu) → ẩn khi đang tra
+        onGiaFull(true)   // FULL MÀN HÌNH (Duyên 12/12/2026: không để ô ngắn) + nhận bàn phím để gõ ô tìm của trang Tra giá
+        giaView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeGia() {
+        giaView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
+        onGiaFull(false)   // trả cửa sổ về như cũ (cao/focus theo trạng thái ô tìm mẫu), không cướp focus ô chat
+    }
+
+    // ===== 🔮 Mệnh & chỉ số trong bảng chọn (12/2026, Duyên: "check mệnh + chỉ số ngay trên trợ năng giống tra giá") =====
+    private var menhPanel: GiaPanel? = null
+    private var menhView: View? = null
+
+    private fun openMenh() {
+        val r = rootRef ?: return
+        var p = menhPanel
+        if (p == null) {
+            p = GiaPanel(ctx, menhUrl, cBg, cText, cSub, cAccent, "🔮 Mệnh & chỉ số") { closeMenh() }
+            val v = p.build()
+            r.addView(v, FrameLayout.LayoutParams(MP, MP))
+            menhPanel = p; menhView = v
+        }
+        barView?.visibility = View.GONE
+        onGiaFull(true)   // cùng cửa sổ FULL màn hình + nhận bàn phím như Tra giá (cần gõ ngày sinh)
+        menhView?.visibility = View.VISIBLE
+        p.show()
+    }
+
+    private fun closeMenh() {
+        menhView?.visibility = View.GONE
+        barView?.visibility = View.VISIBLE
+        onGiaFull(false)
+    }
+
     private fun setExpanded(on: Boolean) {
         expanded = on
         searchRow.visibility = if (on) View.VISIBLE else View.GONE
@@ -447,6 +515,11 @@ class Picker(
     fun build(): View {
         val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
         round(root, 20)
+        rootRef = root
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {   // bảng chọn đóng → giải phóng WebView Tra giá
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { giaPanel?.destroy(); giaPanel = null; giaView = null; menhPanel?.destroy(); menhPanel = null; menhView = null }
+        })
 
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         col.addView(View(ctx).apply { background = box(0x55888888, 0x55888888, 0, 2) },
@@ -469,7 +542,8 @@ class Picker(
             setPadding(dp(6), dp(6), dp(8), dp(6))
         }
         bar.addView(TextView(ctx).apply {
-            text = "✕"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
+            text = "✕"; textSize = 18f; setTextColor(cText); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            background = box(cCard, cLine, 1, 22); elevation = 2 * d; contentDescription = "Đóng"   // dạng NÚT tròn
             setOnClickListener { onClose() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
@@ -478,7 +552,25 @@ class Picker(
             text = "🔍"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
             setOnClickListener { setExpanded(!expanded) }
         }
+        if (giaUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "💰"; textSize = 20f; gravity = Gravity.CENTER
+            setOnClickListener { openGia() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        if (menhUrl.isNotEmpty()) bar.addView(TextView(ctx).apply {
+            text = "🔮"; textSize = 20f; gravity = Gravity.CENTER; contentDescription = "Mệnh và chỉ số"
+            setOnClickListener { openMenh() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         if (library.isNotEmpty()) bar.addView(btnSearch, LinearLayout.LayoutParams(dp(44), dp(44)))
+        onToggleSuggest?.let { tg ->
+            bar.addView(TextView(ctx).apply {
+                text = "💡"; textSize = 18f; gravity = Gravity.CENTER; alpha = if (suggestOn) 1f else 0.35f
+                setOnClickListener { alpha = if (tg()) 1f else 0.35f }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        bar.addView(TextView(ctx).apply {
+            text = "➕"; textSize = 18f; setTextColor(cAccent); gravity = Gravity.CENTER
+            setOnClickListener { onEdit(null) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         btnShare = TextView(ctx).apply {
             text = "Chia sẻ"; textSize = 15f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -492,6 +584,7 @@ class Picker(
             setOnClickListener { if (selected.isNotEmpty()) onInsert(selectedOptions()) }
         }
         bar.addView(btnInsert)
+        barView = bar
         root.addView(bar, FrameLayout.LayoutParams(MP, WC, Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(10)) })
 
         preview = ImageView(ctx).apply {
