@@ -1,3 +1,10 @@
+## 2026-12-12 (phiên Claude — APP VIẾT TẮT: DỊCH MÀN HÌNH CHỮ DỄ ĐỌC, TƯƠNG PHẢN CAO) — push main
+- DUYÊN: phần dịch màn hình cho chữ dễ đọc hơn, tương phản cao.
+- NGUYÊN NHÂN GỐC còn khó đọc: nền ô dịch vẫn pha ~8% màu ảnh (ngả màu, ~15-20:1) nên trên ảnh nhiều màu chưa "đã mắt"; chữ bị co tới 9dp để chạy theo ô gốc nhỏ; ô dịch không có viền nên lẫn vào nền trang.
+- ✅ TranslateColors.DARK_PERCENT 8 → 0 (nền đen tuyền + chữ trắng đậm = 21:1, tối đa WCAG); ScreenTranslateOverlay: cỡ chữ tối thiểu 9dp → 11dp (ô tự giãn chiều cao khi cần) + viền trắng 1,5dp quanh ô. Test: TranslateColorsTest cập nhật 2 ca theo nền đen tuyền; tools/test-viettat-translate-contrast.js xanh (kém nhất 21.0:1).
+- ⚠ Overlay.kt (vẽ) chưa biên dịch ở sandbox → chờ workflow Build Android xanh. Nếu 11dp làm ô dịch chồng nhau quá nhiều, hạ minSize về 10dp (2 chỗ `val minSize` trong ScreenTranslateOverlay.kt).
+- ⏭ VIỆC KẾ TIẾP: Duyên cài APK mới thử dịch màn hình ở trang nhiều chữ (Taobao…) → báo nếu chữ chồng nhau hoặc viền chưa ưng.
+
 ## 2026-12-13 (phiên Claude — VIẾT TẮT: ĐƠN GIẢN HOÁ MÀN TRA GIÁ / ĐƠN MẪU) — XONG code, CHỜ deploy web xanh
 - DUYÊN: xác nhận 3 giả định (Tổng đơn chưa gồm ship; giảm tiền nhập theo nghìn; ship mặc định 40k) → "đúng rồi"; yêu cầu tiếp tục tối ưu, đơn giản hoá màn hình.
 - ĐÃ LÀM (chỉ `viettat.html`; app Android dùng chung mã nên tự có): bỏ nhãn Giá/SL/Giảm trong hàng SP (thay bằng placeholder), ô Giá POS nhãn ngắn (giải thích đưa vào title), nhãn "Quà tặng" thành placeholder, bỏ tiêu đề "Xem trước", gộp quà/khách/freeship/xem trước vào khối `#gi-opts` — CHỈ HIỆN khi đã có SP. Giữ nguyên phần phiên khác thêm (ô sửa tên SP `data-k=label`, nút Combo, Kiểm tra kho, Mệnh).
