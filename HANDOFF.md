@@ -12,6 +12,14 @@
 - ⚠ Overlay.kt (vẽ) chưa biên dịch ở sandbox → chờ workflow Build Android xanh. Nếu 11dp làm ô dịch chồng nhau quá nhiều, hạ minSize về 10dp (2 chỗ `val minSize` trong ScreenTranslateOverlay.kt).
 - ⏭ VIỆC KẾ TIẾP: Duyên cài APK mới thử dịch màn hình ở trang nhiều chữ (Taobao…) → báo nếu chữ chồng nhau hoặc viền chưa ưng.
 
+## 2026-12-02 (phiên Claude — 🩺 CHẨN ĐOÁN: SỬA BÁO ĐỘNG GIẢ "0 KHÁCH → LỖI PHÍA TRANG") — XONG (web, js/59-conn-diag.js ?v=20261202a)
+- TRIỆU CHỨNG (báo cáo của Duyên 02/12 01:13, 4G 1,5 Mbps): "Dữ liệu trong bộ nhớ allCustomers=0" + gợi ý cuối "Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang".
+- NGUYÊN NHÂN GỐC (báo động giả, KHÔNG phải lỗi trang): `_cdRun` chụp trạng thái ở ĐẦU (lúc trang mới mở 0,7 s, các request getSettings/users/donPhones còn "đang chờ") rồi đo ~15–20 s trên 4G yếu, cuối cùng vẫn dùng ảnh chụp cũ để kết luận. Báo cáo cho thấy `customers` qua Worker 200 · rows=9404 bình thường.
+- ✅ ĐÃ SỬA: gợi ý đọc LẠI số khách hiện tại (`liveN`) và số request còn chờ (`pend`): có khách ⇒ "bình thường"; còn chờ ⇒ "CHƯA kết luận, đợi ~30 s rồi bấm lại"; hết chờ mà vẫn 0 ⇒ mới báo lỗi thật. Test `tools/test-conn-diag-boost.js` +3 kiểm (25 kiểm; thử phá 2 nhánh ⇒ đỏ); `test-conn-diag.js` cũ PASS.
+- 📊 SỐ ĐO RÚT RA (cùng báo cáo): `ping` qua Worker 2,7–2,9 s, `count` 4,4–6,3 s (Apps Script nền tảng chậm, không phụ thuộc dữ liệu) ⇒ mọi lời gọi còn đi Apps Script đều ≥2,7 s trên mạng này; `priceCatalogFlat` qua Worker HIT 55–60 ms. ⇒ cách tăng tốc thật là đưa thêm action sang đường Worker/Supabase (đã có `donPhones` ở nút ⚡; Duyên CHƯA gửi kết quả bấm ⚡ Bật/Đo thử).
+- ℹ️ Môi trường: thư mục làm việc của phiên bị reset giữa chừng (mất bản sửa chưa commit — đã làm lại). Phiên sau: commit sớm.
+- [ ] **VIỆC KẾ TIẾP:** Duyên bấm ⚡ Xem → Bật → Đo thử trong 🩺 và gửi kết quả; sau đó mở rộng `sb_blob` sang `orders`/`cskhDuyenLite`, và cho nút ⚡ cài nhịp tim.
+
 ## 2026-12-13 (phiên Claude — VIẾT TẮT: ĐƠN GIẢN HOÁ MÀN TRA GIÁ / ĐƠN MẪU) — XONG code, CHỜ deploy web xanh
 - DUYÊN: xác nhận 3 giả định (Tổng đơn chưa gồm ship; giảm tiền nhập theo nghìn; ship mặc định 40k) → "đúng rồi"; yêu cầu tiếp tục tối ưu, đơn giản hoá màn hình.
 - ĐÃ LÀM (chỉ `viettat.html`; app Android dùng chung mã nên tự có): bỏ nhãn Giá/SL/Giảm trong hàng SP (thay bằng placeholder), ô Giá POS nhãn ngắn (giải thích đưa vào title), nhãn "Quà tặng" thành placeholder, bỏ tiêu đề "Xem trước", gộp quà/khách/freeship/xem trước vào khối `#gi-opts` — CHỈ HIỆN khi đã có SP. Giữ nguyên phần phiên khác thêm (ô sửa tên SP `data-k=label`, nút Combo, Kiểm tra kho, Mệnh).

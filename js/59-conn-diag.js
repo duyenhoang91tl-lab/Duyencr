@@ -269,7 +269,14 @@ async function _cdRun(deep, pre) {
   if (t1.ok && !t3.ok) tips.push('count được nhưng customers thì không: ' + (t3.json && t3.json.error ? 'máy chủ báo lỗi "' + t3.json.error + '" (kiểm tra đăng nhập/quyền).' : 'phản hồi quá chậm/quá lớn hoặc bị cắt giữa chừng (xem thời gian & dung lượng ở trên).'));
   if (/KHÔNG có token/.test(out[0])) tips.push('Chưa có token đăng nhập trên máy này → đăng nhập lại.');
   if (/ĐÃ HẾT HẠN/.test(out[0])) tips.push('Phiên đăng nhập đã hết hạn → đăng nhập lại.');
-  if (t1.ok && t3.ok && /allCustomers=0/.test(out[0])) tips.push('Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang (gửi nguyên báo cáo này cho mình).');
+  // NGUYÊN NHÂN GỐC báo động giả: ảnh chụp trạng thái (out[0]) lấy ở ĐẦU, còn các phép đo mất ~15-20 s trên 4G yếu → trang vừa mở thì lúc chụp allCustomers=0 và request còn "đang chờ", nhưng gợi ý cuối vẫn kết luận "lỗi xử lý phía trang". Nay đọc LẠI số khách hiện tại + số request còn chờ.
+  var liveN = -1; try { liveN = (allCustomers || []).length; } catch (eN) {}
+  var pend = 0; try { pend = _gsNetLog.filter(function (r) { return r && r.st === undefined && !r.err && r.ms == null; }).length; } catch (eP) {}
+  if (t1.ok && t3.ok && /allCustomers=0/.test(out[0])) {
+    if (liveN > 0) tips.push('Lúc bắt đầu đo trang chưa tải xong (0 khách), nhưng bây giờ đã có ' + liveN + ' khách → bình thường, không có lỗi xử lý phía trang.');
+    else if (liveN === 0 && pend > 0) tips.push('Trang vẫn đang tải (' + pend + ' yêu cầu còn chờ phản hồi, mạng chậm) → CHƯA kết luận được. Đợi khoảng 30 giây rồi bấm “Kiểm tra đầy đủ” lại; nếu lúc đó vẫn 0 khách mới là lỗi.');
+    else if (liveN === 0) tips.push('Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang (gửi nguyên báo cáo này cho mình).');
+  }
   if (tw0 && !tw0.ok) tips.push('Worker KHÔNG trả lời ping → Worker đang hỏng/hết hạn mức; CRM sẽ lùi về Apps Script (chậm). Xem dòng "Worker từng bị bỏ" ở trên để biết lỗi gì.');
   if (tw0 && tw0.ok && tw2 && /no-valid-token/i.test(tw2.line)) tips.push('W1/W2 báo BYPASS:no-valid-token: phiên đăng nhập hết hạn/không có token nên Worker không cache — đăng nhập lại rồi chạy lại.');
   else if (tw0 && tw0.ok && tw2 && !/cache=(HIT|SWR)/i.test(tw2.line)) tips.push('Worker sống nhưng priceCatalogFlat lần 2 KHÔNG phải HIT → Worker không giữ được cache; gửi mình dòng W1/W2.');
