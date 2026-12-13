@@ -15,8 +15,8 @@ const zchunk0 = zsrc.slice(zsrc.indexOf('  function _zaiImgStatus_('), zsrc.inde
 const zapi = (() => { const a = zsrc.indexOf('  const ZAI_API_ERR'), i = zsrc.indexOf('function _zaiApiErr_('); let d = 0, k = zsrc.indexOf('{', i); for (let m = k; m < zsrc.length; m++) { if (zsrc[m] === '{') d++; else if (zsrc[m] === '}' && --d === 0) return zsrc.slice(a, m + 1); } })();
 const zchunk = zapi + '\n' + zchunk0;
 const pParts = [constSpan(psrc, '_fold_') ? '' : '', fnSpan(psrc, 'function _stripVNlocal_'), constSpan(psrc, '_fold_'), constSpan(psrc, '_vnSort_'), constSpan(psrc, '_itemNames_'), fnSpan(psrc, 'function _parseNumberedList_'), fnSpan(psrc, 'function _splitTopLevel_'), fnSpan(psrc, 'function _parseMaterialTree_')];
-const pstate = psrc.match(/  let _imgFlatItems = null;[\s\S]*?let _imgBld = _imgBldBlank_\(\);\n/)[0];
-const pchunk = pParts.join('\n') + '\n' + pstate + ['initImgSearch_', 'loadImgFlat_', '_bindImgBuilder_', '_loadImgSlot_', 'renderImgDyn_'].map(n => fnSpan(psrc, 'function ' + n)).join('\n');
+const pstate = psrc.match(/  let _imgFlatItems = null;[\s\S]*?let _imgShown = \[\];[^\n]*\n/)[0];   // kéo dài tới _imgShown (state thêm cho nút "Chèn ảnh đã tích", commit 3376cf52)
+const pchunk = pParts.join('\n') + '\n' + pstate + ['initImgSearch_', 'loadImgFlat_', '_imgTickCount_', '_imgUpdateBar_', '_bindImgBuilder_', '_loadImgSlot_', 'renderImgDyn_'].map(n => fnSpan(psrc, 'function ' + n)).join('\n');
 const esc1 = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');   // escHtml cua Zalo
 const escA = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -32,8 +32,8 @@ const ITEMS = [
 for (let i = 0; i < 8; i++) ITEMS.push({ n: 'Vòng', t: 'Vòng Nhiều', m: 'VN', s: 'Size ' + (10 + i), c: 'Bạc 925', mau: '', img: 'https://drive/v' + i });   // 8 bien the CUNG TEN (thu gioi han 6 anh)
 for (let i = 0; i < 9; i++) ITEMS.push({ n: 'Dây chuyền', t: 'Dây Ý ' + i, m: 'DY' + i, s: '', c: 'Bạc', mau: '', img: 'https://drive/d' + i });   // nhieu bien the (>6) de thu "Con N bien the khac"
 const SLOT = { 'https://drive/1': { ok: true, image: { mimeType: 'image/png', base64: 'AAAA', name: 'a' }, imageLink: 'https://drive/1?x=1&y="2"' }, 'https://drive/2': { ok: true, imageLink: 'https://drive/2' }, 'https://drive/3': { ok: false, error: 'Khong doc duoc <anh>' }, 'https://drive/4': { ok: true, imageLink: '' } };
-const CP = [['pk-price-item', 'ITEM'], ['pk-ctkm-title', 'TITLE'], ['pk-price-loading', 'LOADING'], ['pk-builder-row', 'ROW'], ['pk-btn-outline', 'BTN'], ['pkimg-', 'img-'], ['var(--pk-border,#e5e7eb)', '#e5e7eb']];
-const CZ = [['zai-ctkm-item', 'ITEM'], ['zai-ctkm-title', 'TITLE'], ['zai-ctkm-loading', 'LOADING'], ['zai-builder-row', 'ROW'], ['zai-btn zai-btn-secondary zai-btn-sm', 'BTN'], ['zaiimg-', 'img-']];
+const CP = [['pk-price-item', 'ITEM'], ['pk-ctkm-title', 'TITLE'], ['pk-price-loading', 'LOADING'], ['pk-builder-row', 'ROW'], ['pk-btn-outline', 'BTN'], ['pkimg-', 'img-'], ['pk-img-tick', 'TICK'], ['pk-img-bar', 'IMGBAR'], ['pk-price-addbtn', 'BTNINS'], ['var(--pk-border,#e5e7eb)', '#e5e7eb']];
+const CZ = [['zai-ctkm-item', 'ITEM'], ['zai-ctkm-title', 'TITLE'], ['zai-ctkm-loading', 'LOADING'], ['zai-builder-row', 'ROW'], ['zai-btn zai-btn-secondary zai-btn-sm', 'BTN'], ['zaiimg-', 'img-'], ['zai-img-tick', 'TICK'], ['zai-img-bar', 'IMGBAR'], ['zai-btn zai-btn-sm', 'BTNINS']];   // ô tích + thanh "Chèn ảnh đã tích": 2 bên cùng cấu trúc, chỉ khác tiền tố class (commit 3376cf52)
 const canon = (h, m) => { let x = h; for (const [a, b] of m) x = x.split(a).join(b); return x.replace(/\s+/g, ' '); };
 
 function zalo(flat) {
@@ -87,8 +87,8 @@ const FLAT = { ok: true, items: ITEMS };
   ok(Z2.dyn.querySelectorAll('.zai-ctkm-item').length === 1, 'trung link anh chi hien 1 the');
   await pick(Z2, 'ten', 'Nhẫn Trơn <b>x</b>'); await pick(P2, 'ten', 'Nhẫn Trơn <b>x</b>'); cmp2('san pham chua co link anh'); ok(/chưa có link ảnh/.test(Z2.dyn.textContent), 'Zalo: bao chua co link anh');
   await pick(Z2, 'nhom', 'Charm'); await pick(P2, 'nhom', 'Charm'); await pick(Z2, 'ten', 'Charm Rồng'); await pick(P2, 'ten', 'Charm Rồng'); await sleep(60); cmp2('anh bi loi doc', true);   // Pancake: loi doc anh la cau chuan 'Lỗi API' (ddaf130); Zalo nay cung 'Lỗi API' (_zaiApiErr_) -> mock Pancake tra thang resp nen so HTML khong tinh cau loi, kiem tra rieng
-  ok(/Khong doc duoc &lt;anh&gt;/.test(P2.dyn.innerHTML), 'Pancake: hien loi doc anh da escape'); if (!/Lỗi API\s*$/.test(Z2.dyn.textContent)) console.log('!!   CANH BAO: cau bao loi doc anh cua Zalo CHUA giong Pancake — can lam Zalo song song');
-  ok(/Lỗi API\s*$/.test(Z2.dyn.textContent) && !/Khong doc duoc/.test(Z2.dyn.textContent) && !Z2.dyn.querySelector('anh'), 'Zalo: loi doc anh hien cau chuan "Lỗi API" (_zaiApiErr_, song song Pancake ddaf130), khong lo chi tiet');
+  ok(/Khong doc duoc &lt;anh&gt;/.test(P2.dyn.innerHTML), 'Pancake: hien loi doc anh da escape'); if (!/^Lỗi API$/.test(((Z2.dyn.querySelector('.zai-ctkm-loading') || {}).textContent || '').trim())) console.log('!!   CANH BAO: cau bao loi doc anh cua Zalo CHUA giong Pancake — can lam Zalo song song');
+  ok(/^Lỗi API$/.test(((Z2.dyn.querySelector('.zai-ctkm-loading') || {}).textContent || '').trim()) && !/Khong doc duoc/.test(Z2.dyn.textContent) && !Z2.dyn.querySelector('anh'), 'Zalo: loi doc anh hien cau chuan "Lỗi API" (_zaiApiErr_, song song Pancake ddaf130), khong lo chi tiet');
   // >6 bien the cung ten: chi hien 6 anh + nhac con bao nhieu bien the
   await pick(Z2, 'nhom', 'Vòng'); await pick(P2, 'nhom', 'Vòng'); await pick(Z2, 'ten', 'Vòng Nhiều'); await pick(P2, 'ten', 'Vòng Nhiều'); await sleep(80); cmp2('8 bien the cung ten');
   ok(Z2.dyn.querySelectorAll('.zai-ctkm-item').length === 6 && /Còn 2 biến thể khác chưa hiện/.test(Z2.dyn.textContent), 'toi da 6 anh + nhac "Con 2 bien the khac"');
