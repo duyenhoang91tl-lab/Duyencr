@@ -1,3 +1,7 @@
+## 2026-12-11 (phiên Claude — DỊCH MÀN HÌNH PLAY: ẢNH CỬA HÀNG) — push main
+- ✅ `dich-man-hinh-play/store/assets/icon-512.png` (512×512) + `feature-1024x500.png` (ảnh bìa, tiêu đề EN + dòng VI) — vẽ bằng Python/PIL (hình 2 bong bóng 文 / A, nền xanh). Đã xem lại ảnh bìa: chữ không bị cắt.
+- ➡️ CÒN THIẾU cho Play: ảnh chụp màn hình điện thoại (≥2, chụp từ máy thật), video minh chứng mediaProjection, điền `[[...]]` chính sách, keystore + Secrets. Icon launcher trong app (res/mipmap-*) chưa đổi theo hình mới — làm bước sau nếu Duyên muốn đồng bộ.
+
 ## 2026-12-10 (phiên Claude — APP RIÊNG "DỊCH MÀN HÌNH" CH PLAY: HỒ SƠ CỬA HÀNG) — ĐANG LÀM, từng bước 1 file, push main
 - Tiếp việc còn mở ở README `dich-man-hinh-play/` (chưa có mô tả cửa hàng, chính sách riêng tư, test JVM).
 - ✅ Bước 1: `dich-man-hinh-play/store/privacy-policy.html` — chính sách riêng tư EN + VI trong 1 trang (ghi rõ: ghi màn hình chỉ xử lý trên máy, không lưu/không gửi; mạng chỉ tải gói ngôn ngữ ML Kit). Còn chỗ trống `[[DEVELOPER_NAME]]`, `[[DEVELOPER_COUNTRY]]`, `[[CONTACT_EMAIL]]` → DUYÊN ĐIỀN trước khi đưa lên mạng (không tự bịa thông tin cá nhân).
