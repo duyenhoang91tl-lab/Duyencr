@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
@@ -37,8 +38,8 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
 }
 
 private fun copyText(ctx: Context, text: String) {
-    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Gõ dịch", text))
-    Toast.makeText(ctx, "Đã sao chép", Toast.LENGTH_SHORT).show()
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("VietTat", text))
+    Toast.makeText(ctx, ctx.getString(R.string.gd_copied), Toast.LENGTH_SHORT).show()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,53 +60,54 @@ fun GoDichScreen() {
     LaunchedEffect(input, target) {
         if (input.isBlank()) { result = ""; info = ""; busy = false; return@LaunchedEffect }
         delay(GoDichLogic.DEBOUNCE_MS)
-        busy = true; info = "Đang dịch…"
+        busy = true; info = ctx.getString(R.string.gd_translating)
         try {
             val text = GoDichLogic.clip(input.trim())
             val det = LanguageIdentification.getClient().identifyLanguage(text).await()
             when (val p = GoDichLogic.plan(text, det, target)) {
                 is GoDichLogic.Plan.Empty -> { result = ""; info = "" }
-                is GoDichLogic.Plan.Unknown -> { result = ""; info = "Chưa nhận ra ngôn ngữ đang gõ — thử gõ thêm chữ" }
-                is GoDichLogic.Plan.Same -> { result = text; info = "Câu đang gõ đã là ${GoDichLogic.nameOf(p.code)} — chọn ngôn ngữ khác để dịch" }
+                is GoDichLogic.Plan.Unknown -> { result = ""; info = ctx.getString(R.string.gd_unknown) }
+                is GoDichLogic.Plan.Same -> { result = text; info = ctx.getString(R.string.gd_same, GoDichLogic.displayName(p.code)) }
                 is GoDichLogic.Plan.Translate -> {
                     val key = p.src + ">" + p.dst
                     val tr = translators.getOrPut(key) {
                         Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(p.src).setTargetLanguage(p.dst).build())
                     }
-                    info = "Đang tải gói dịch ${GoDichLogic.nameOf(p.src)} → ${GoDichLogic.nameOf(p.dst)} (chỉ lần đầu, cần mạng)…"
+                    info = ctx.getString(R.string.gd_downloading, GoDichLogic.displayName(p.src), GoDichLogic.displayName(p.dst))
                     tr.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
                     result = tr.translate(text).await()
-                    info = "Phát hiện: ${GoDichLogic.nameOf(p.src)}"
+                    info = ctx.getString(R.string.gd_detected, GoDichLogic.displayName(p.src))
                 }
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e
-        } catch (e: Exception) { result = ""; info = "Chưa dịch được (kiểm tra mạng lần đầu tải gói): " + (e.message ?: "lỗi") }
+        } catch (e: Exception) { result = ""; info = ctx.getString(R.string.gd_fail, e.message ?: ctx.getString(R.string.gd_error)) }
         busy = false
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("✍ Gõ dịch", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.gd_title), style = MaterialTheme.typography.titleLarge)
         Box {
-            OutlinedButton({ menu = true }, Modifier.fillMaxWidth()) { Text("Dịch sang: " + GoDichLogic.nameOf(target) + "  ▾") }
+            OutlinedButton({ menu = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.gd_translate_to, GoDichLogic.displayName(target))) }
             DropdownMenu(menu, { menu = false }) {
-                GoDichLogic.LANGS.forEach { (code, name) ->
+                GoDichLogic.LANGS.forEach { (code, _) ->
+                    val name = GoDichLogic.displayName(code)
                     DropdownMenuItem({ Text(name + if (code == target) "  ✓" else "") }, {
                         menu = false; target = code; prefs.edit().putString("target", code).apply()
                     })
                 }
             }
         }
-        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text("Gõ vào đây (vd: trời hôm nay đẹp quá)") },
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text(stringResource(R.string.gd_input_hint)) },
             trailingIcon = { if (input.isNotEmpty()) TextButton({ input = "" }) { Text("✕") } })
         if (info.isNotEmpty()) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(GoDichLogic.nameOf(target), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Text(GoDichLogic.displayName(target), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    TextButton({ copyText(ctx, result) }, enabled = result.isNotEmpty()) { Text("📋 Sao chép") }
+                    TextButton({ copyText(ctx, result) }, enabled = result.isNotEmpty()) { Text(stringResource(R.string.gd_copy)) }
                 }
-                SelectionContainer { Text(result.ifEmpty { "Kết quả dịch hiện ở đây" }, style = MaterialTheme.typography.bodyLarge) }
+                SelectionContainer { Text(result.ifEmpty { stringResource(R.string.gd_result_hint) }, style = MaterialTheme.typography.bodyLarge) }
             }
         }
     }

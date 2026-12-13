@@ -41,6 +41,7 @@ var DON_COL_MABODEM = 17;
 var DON_COL_TRATRUOC = 18;
 // Cot T (thu 20) "Đơn giá" (Duyen 2026-11-05) = GIA NIEM YET truoc giam cua tung san pham (cung thu tu voi cot Ma san pham ';' / So luong ','). CHI doc o readDonChiTiet_ (DON_CHITIET_WIDTH van 17).
 var DON_COL_DONGIA = 19;
+var POS_COL_DONGIA_ = 18;   // cot S — DON GIA tung SP (vd "5550000 ;0 ;0") DUNG CHO TIM GIA POS (Hoi AI / Tao don / combo). Duyen xac nhan 11/12/2026: gia chuan o cot S, KHONG phai T. (giaNiemYet bao cao van doc DON_COL_DONGIA — xem HANDOFF)
 
 
 // ─── DT TỔNG = nguon "don hang" CHUAN MOI (thay the hoan toan OrderData21_22..26 cu) ───
@@ -664,6 +665,9 @@ function _bizRules_() {
   return r;
 }
 
+// Cac KHOA CAU HINH moi (2026-11) CHI ADMIN duoc ghi qua setSetting — truoc day khong nam trong danh sach chan nen tai khoan nao dang nhap cung sua duoc
+// (VD tu bat 'kpiCommitConfig.requireApproval=false' de cam ket khong can duyet, hoac doi nguoi duoc giao/bao tre o 'ticketConfig').
+var _ADMIN_ONLY_SETTING_KEYS_ = { ticketConfig: 1, kpiCommitConfig: 1, loyaltyConfig: 1, loyaltyBenefits: 1 };
 // Ghi bizRules = doi cach tinh tien hoa hong/doanh thu cua ca cong ty => BAT BUOC token phien cua ADMIN (khac cac setting thuong: khong token
 // van qua duoc cho extension cu). Extension khong bao gio ghi key nay; web luon tu gan token (js/06 fetch wrapper).
 function _bizRulesWriteDenied_(token) {

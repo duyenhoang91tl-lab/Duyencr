@@ -1,0 +1,21 @@
+// Chế độ "🔢 Chỉ số" của Trợ lý AI CRM (js/38 proChiSoAnswer_ + js/79-c chiSoTim_/chiSoText_): trình bày đúng, Copy, lỗi nhập, cấu hình nút/chế độ.
+const fs=require('fs'),vm=require('vm');let bad=0;const ok=(c,t)=>{if(!c){bad++;console.log('FAIL',t)}else console.log('ok  ',t)};
+const ctx={console,AbortController,setTimeout,clearTimeout,careData:{},schedules:[],SCHED_TYPES:[]};
+vm.createContext(ctx);
+vm.runInContext(['js/33-pro-profile.js','js/38-pro-dock.js','js/79-b-menh-tinh.js','js/79-c-than-so-hoc.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nthis.X={proChiSoAnswer_,PRO_AI_SUGGEST};',ctx);
+const X=ctx.X;
+let a=X.proChiSoAnswer_('29/03/1993');
+ok(/sinh ngày 29\/03\/1993/.test(a.text)&&/Ngày 2\+9 = 11 → 1\+1 = 2/.test(a.text)&&/Năm 1\+9\+9\+3 = 22 → 2\+2 = 4/.test(a.text)&&/Chỉ số: 2 · 3 · 4/.test(a.text)&&!/giữ nguyên/.test(a.text),'29/03/1993 → 2 · 3 · 4 (từng cụm cộng hết về 1 chữ số)');
+ok(a.chips.length===1&&a.chips[0].kind==='copy'&&a.chips[0].text==='Chỉ số ngày sinh 29/03/1993: 2 · 3 · 4 | đường đời 9 | năm 2027: 11','nút Copy: ba cụm 2 · 3 · 4 + đường đời 9 + năm 2027: 11');
+ok(/Chỉ số đường đời: 9/.test(a.text)&&/Chỉ số năm 2027: 11/.test(a.text)&&/9 \+ 2 = 11/.test(a.text)&&/2\+0\+2\+7 = 11 → 1\+1 = 2/.test(a.text),'trả lời có chỉ số đường đời + chỉ số năm 2027 và cách tính');
+a=X.proChiSoAnswer_('15/12/1999'); ok(/Chỉ số: 6 · 3 · 1/.test(a.text)&&/1\+9\+9\+9 = 28 → 2\+8 = 10 → 1\+0 = 1/.test(a.text)&&!/giữ nguyên/.test(a.text),'15/12/1999 → 6 · 3 · 1, hiện đủ các bước 28→10→1');
+a=X.proChiSoAnswer_('chỉ số của chị sinh 22-11-2002 nhé'); ok(/Chỉ số: 4 · 2 · 4/.test(a.text),'câu có chữ + dấu gạch ngang vẫn nhận ngày');
+a=X.proChiSoAnswer_('1990'); ok(/Chưa thấy ngày sinh đầy đủ/.test(a.text)&&!a.chips,'chỉ có năm → hướng dẫn gõ đủ ngày, không nút');
+a=X.proChiSoAnswer_('31/02/1990'); ok(/không hợp lệ/.test(a.text)&&!a.chips&&!/Chỉ số:/.test(a.text),'ngày không tồn tại (31/02) → báo lỗi, không tính bậy');
+ok(JSON.stringify(Array.from(X.PRO_AI_SUGGEST.chiso))===JSON.stringify(['15/03/1992','29/03/1993','22/11/2002']),'có 3 gợi ý bấm nhanh');
+const src=fs.readFileSync('js/38-pro-dock.js','utf8');
+ok(/data-mode="chiso">🔢 Chỉ số</.test(src),'có nút chế độ 🔢 Chỉ số');
+ok(/_proDock\.mode==='chiso'\)\{.{0,300}proChiSoAnswer_\(question\)/.test(src.replace(/\n/g,' ')),'proAiSend_ rẽ nhánh chế độ chiso (không gọi AI)');
+ok(src.indexOf("_proDock.mode==='chiso'){")<src.indexOf("_proDock.mode==='menh'){")&&src.indexOf("_proDock.mode==='menh'){")<src.indexOf('var menhY = _proDock.mode'),'nhánh chiso đứng trước nhánh menh và nhánh hỏi năm cũ');
+ok(/m==='chiso' \? 'Gõ ngày sinh đầy đủ/.test(src)&&/_proDock\.mode==='chiso' \? 'Gõ NGÀY SINH đầy đủ/.test(src),'có placeholder + dòng hướng dẫn riêng cho chế độ chỉ số');
+console.log(bad?'FAILED '+bad:'TAT CA QUA');process.exit(bad?1:0);

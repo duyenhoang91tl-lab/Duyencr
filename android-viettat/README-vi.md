@@ -1,6 +1,6 @@
 # Duyên CRM (Android) — CRM + gõ tắt trên điện thoại
 
-App gồm 2 tab:
+App gồm các tab (CRM · Viết tắt · 💰 Tra giá · ✍ Gõ dịch):
 - **CRM**: chạy web CRM ngay trong app (đăng nhập giữ nguyên, nút Back quay lại, chọn file để nhập, **đính kèm như Claude: 📷 Máy ảnh / 🖼 Ảnh / 📁 Tệp / 🎙 Ghi âm mới / 🎵 chọn file ghi âm** (hiện khi bấm ô tải tệp của CRM, tự lọc theo loại tệp ô đó cho phép; chọn được nhiều tệp nếu ô cho phép), xuất Excel qua bảng chia sẻ của Android). Mọi tính năng mới của CRM có ngay, không cần cài lại app.
 - **Viết tắt**: gõ tắt trong mọi ô chat (mô tả bên dưới).
 
@@ -55,3 +55,9 @@ Từ bản có khóa ký cố định (versionCode 3 trở đi), tải VietTat.a
 
 ## 🏷 Tên sale 1–6 theo CRM (1.39)
 Chip **Sale** trong bảng chọn lấy tên do admin gán ở CRM (Zalo AI › ⌨️ Viết tắt › 🏷 Gán mã sale). Máy nhận bảng mới sau **⋮ › Cập nhật từ CRM**; chưa gán thì dùng Ngà, Thủy, Phương Anh, Thương, Nguyệt, Ngọc. Chú giải mã có thêm **BH Bảo hành**.
+
+## Nút CRM thứ hai ở mép màn hình (bấm không có tác dụng)
+Không phải app vẽ: đó là **Nút Trợ năng nổi của Android** gắn với dịch vụ Viết Tắt nên app không tự gỡ được. Gỡ: menu ⋮ › **Gỡ nút CRM nổi của hệ thống** (mở trang dịch vụ) › **Lối tắt** › tắt **Nút Trợ năng**; hoặc Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt. Tên mục khác nhau tuỳ hãng máy. Nút CRM **tròn, trắng** của app vẫn giữ (kéo đi đâu cũng được).
+
+## 💰 Tab Tra giá / Đơn mẫu (từ bản 1.41, 2026-12-12)
+Cùng chức năng với mục "Tra giá / Đơn mẫu" của trang web Viết tắt (xem docs/VIET-TAT-WEB.md): tra giá như Tạo đơn của CRM, lên đơn mẫu gửi khách (số thứ tự, giảm còn, quà tặng, Tổng đơn + ship hoặc freeship), tên + SĐT khách mặc định ẩn, bấm 📋 để sao chép. Tab này mở `viettat.html?gia=1` trên cùng máy chủ web CRM nên **dùng chung mã với web** — sửa trên web là app có ngay, không cần cài lại; cần có mạng. Bản riêng `dành riêng viết tắt/` KHÔNG có tab này (chạy offline, không có máy chủ).

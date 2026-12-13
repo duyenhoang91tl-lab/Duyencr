@@ -24,20 +24,20 @@ t.ctx._vtSt.canTeam = true; ok(/data-vtas="open"/.test(t.ctx._vtAsBtn({ ...A, sc
   const t3 = mkCtx([{ id: 'a', abbr: '1Tour3', keyword: 'Tour', nhom: '', scope: 'me', options: ['x'], images: [], audios: [] }]); t3.ctx.fetch = async () => ({ json: async () => ({ error: 'Lỗi gì đó' }) }); await t3.ctx.vtAssignNhom('a', 'X');
   ok(t3.ctx._vtSt.list[0].nhom === '' && /ALERT Lỗi/.test(t3.toasts[0]), 'server báo lỗi → KHÔNG đổi nhom trên màn, báo lỗi');
   // ---- tìm theo loại (đọc đúng bộ lọc trong vtRender)
-  const flt = js57.match(/var by = \(document\.getElementById\('vt-search-by'\)[\s\S]*?indexOf\(q\) >= 0;/);
+  const flt = js57.match(/var by = \(document\.getElementById\('vt-search-by'\)[\s\S]*?return toks\.every\(function \(t\) \{ return hay\.indexOf\(t\) >= 0; \}\);/);
   ok(!!flt, 'vtRender có bộ lọc theo loại tìm (vt-search-by)');
   const mk = (kw, nhom, opt, abbr) => ({ abbr, keyword: kw, nhom, options: [opt], images: [], audios: [] });
   const items = [mk('Tour', '', 'Em đeo tour 10 năm', '1Tour3'), mk('Tour', '', 'Vật phẩm độc đáo', '1Tour4'), mk('khuyen mai', 'Khuyến mãi', 'Chương trình tháng 12', 'ckm')];
-  const run = (by, q) => { const cx = { document: { getElementById: id => id === 'vt-search-by' ? { value: by } : null }, _vtFold: s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim(), q: '' };
-    cx.q = cx._vtFold(q); vm.createContext(cx); return items.filter(s => { cx.s = s; return vm.runInContext('(function(){' + flt[0].replace(/return (_vtFold)/, 'return $1') + '})()', Object.assign(cx, { s })); }).map(s => s.abbr); };
-  const wrap = (by, q) => { const cx = { document: { getElementById: id => id === 'vt-search-by' ? { value: by } : null }, _vtFold: s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim() }; cx.q = cx._vtFold(q); vm.createContext(cx);
-    return items.filter(s => { cx.s = s; return vm.runInContext('(function(s,q){ ' + flt[0] + ' })(s,q)', cx); }).map(s => s.abbr); };
+  const wrap = (by, q) => { const cx = { document: { getElementById: id => id === 'vt-search-by' ? { value: by } : null }, _vtFold: s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim() }; cx.toks = cx._vtFold(q).split(/\s+/).filter(Boolean); vm.createContext(cx);
+    return items.filter(s => { cx.s = s; return vm.runInContext('(function(s,toks){ ' + flt[0] + ' })(s,toks)', cx); }).map(s => s.abbr); };
   ok(JSON.stringify(wrap('', 'tour')) === '["1Tour3","1Tour4"]', 'không chọn loại (tất cả): "tour" ra cả 2 mục có chữ tour ở mã/chủ đề/nội dung');
   ok(JSON.stringify(wrap('content', 'tour')) === '["1Tour3"]', 'theo Nội dung: chỉ mục có "tour" trong nội dung');
   ok(JSON.stringify(wrap('topic', 'tour')) === '["1Tour3","1Tour4"]', 'theo Chủ đề: theo từ khoá');
   ok(JSON.stringify(wrap('folder', 'khuyen')) === '["ckm"]', 'theo Thư mục: "khuyen" khớp "Khuyến mãi" (không dấu)');
   ok(JSON.stringify(wrap('code', 'ckm')) === '["ckm"]', 'theo Mã viết tắt');
-  ok(!/id="vt-search-by"[^>]*>\s*<option value="">🔎 Tìm: tất cả/.test(html) === false && /<option value="content">/.test(html) && /<option value="topic">/.test(html) && /<option value="folder">/.test(html) && /<option value="code">/.test(html), 'index.html: ô "Tìm theo" mặc định "tất cả" + nội dung/chủ đề/thư mục/mã');
+  ok(JSON.stringify(wrap('', 'tour doc')) === '["1Tour4"]', 'nhiều từ (tất cả): "tour doc" → mọi từ phải có (tour ở chủ đề, "độc" ở nội dung)');
+  ok(JSON.stringify(wrap('content', 'tour doc')) === '[]', 'nhiều từ theo Nội dung: mọi từ phải nằm TRONG nội dung (1Tour4 chỉ có "độc" ở nội dung, "tour" ở chủ đề → không khớp)');
+  ok(!/id="vt-search-by"[^>]*>\s*<option value="">🔎 Tất cả/.test(html) === false && /<option value="content">/.test(html) && /<option value="topic">/.test(html) && /<option value="folder">/.test(html) && /<option value="code">/.test(html), 'index.html: ô "Tìm theo" mặc định "tất cả" + nội dung/chủ đề/thư mục/mã');
   ok(/var by = document\.getElementById\('vt-search-by'\); if \(by\) by\.value = abbr \? 'code' : '';/.test(js20), 'nút "Mở Viết tắt" của form mẫu tin chuyển sang tìm theo Mã');
   console.log(fail ? fail + ' lỗi' : 'TẤT CẢ OK'); process.exit(fail ? 1 : 0);
 })();
