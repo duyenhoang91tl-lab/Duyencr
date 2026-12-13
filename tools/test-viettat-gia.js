@@ -97,6 +97,9 @@ const click = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true
   type($('gi-q'), 'lac cu qua han'); ok(/Không có sản phẩm khớp/.test($('gi-res').textContent), '13d) đơn POS quá 10 ngày → không hiện');
   $('gi-pos').checked = false; $('gi-pos').dispatchEvent(new w.Event('change', { bubbles: true }));
   type($('gi-q'), 'lac pos'); ok(/Không có sản phẩm khớp/.test($('gi-res').textContent), '13e) bỏ tích Giá POS → SP POS biến mất (dù đã tải)');
+  click($('gi-clear')); ok($('gi-opts').hidden === true, '16) màn gọn: chưa có SP → ẩn khối quà/khách/freeship/xem trước');
+  type($('gi-q'), 'ty huu'); click($('gi-res').querySelector('.r')); ok($('gi-opts').hidden === false, '16b) thêm SP → hiện khối đó');
+  ok(!/Xem trước/.test(html.slice(html.indexOf('id="gia-wrap"'), html.indexOf('id="gi-out"') + 20)) && !$('gia-wrap').querySelector('#gi-items label'), '16c) bỏ tiêu đề/nhãn thừa (Xem trước, nhãn Giá/SL/Giảm)');
   // hàm thuần
   ok(w.giaText({ items: [] }) === '', '14) chưa có SP → chữ rỗng');
   ok(w.giaText({ items: [{ name: 'A', note: '', qty: 1, price: 1000000, discType: 'amt', discValue: '9999' }], freeShip: true, ship: '' }) === '1. A 1.000k giảm còn 0k\nTổng đơn: 0k freeship', '14b) giảm lố → không âm (về 0)');

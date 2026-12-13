@@ -1,3 +1,10 @@
+## 2026-12-13 (phiên Claude — VIẾT TẮT: ĐƠN GIẢN HOÁ MÀN TRA GIÁ / ĐƠN MẪU) — XONG code, CHỜ deploy web xanh
+- DUYÊN: xác nhận 3 giả định (Tổng đơn chưa gồm ship; giảm tiền nhập theo nghìn; ship mặc định 40k) → "đúng rồi"; yêu cầu tiếp tục tối ưu, đơn giản hoá màn hình.
+- ĐÃ LÀM (chỉ `viettat.html`; app Android dùng chung mã nên tự có): bỏ nhãn Giá/SL/Giảm trong hàng SP (thay bằng placeholder), ô Giá POS nhãn ngắn (giải thích đưa vào title), nhãn "Quà tặng" thành placeholder, bỏ tiêu đề "Xem trước", gộp quà/khách/freeship/xem trước vào khối `#gi-opts` — CHỈ HIỆN khi đã có SP. Giữ nguyên phần phiên khác thêm (ô sửa tên SP `data-k=label`, nút Combo, Kiểm tra kho, Mệnh).
+- LƯU Ý: nhiều phiên cùng sửa màn này — khi sửa `giaDrawItems`/khối HTML `gia-wrap` phải `git pull` + đọc bản mới nhất trước (phiên này suýt đè mất ô sửa tên SP).
+- TEST: `tools/test-viettat-gia.js` ca 16–16c + mutation đỏ; toàn bộ tools/test-viettat-*.js xanh.
+- ➡️ VIỆC KẾ TIẾP: deploy web xanh → Duyên xem màn mới (web Ctrl+F5; app tự có vì cùng mã); nói rõ chỗ nào còn rối để gọn tiếp.
+
 ## 2026-12-13 (phiên Claude — TẠO ĐƠN: LƯU ĐƠN XONG TỰ SAO CHÉP ĐƠN THEO MẪU PANCAKE AI) — push main
 - DUYÊN: "trên phần tạo đơn CRM, copy đơn cũng ra thông tin đơn copy giống Pancake AI" → chọn: "Tự copy khi lưu đơn".
 - ✅ `js/99-d-crm-order.js`: `_coSave` dựng chữ bằng `_coCopyText` (mẫu Pancake AI, qua bộ lọc từ cấm) NGAY từ form trước khi gọi lưu; lưu thành công → `_coAutoCopy` chép vào clipboard, toast "Đã lưu đơn … · 📋 đã sao chép đơn gửi khách". Đơn TRÙNG (lưu trước đó) KHÔNG đè clipboard; lưu lỗi không chép; trình duyệt chặn clipboard (đã qua bước chờ mạng) → toast "bấm 📋 Sao chép đơn" (nút ở màn Đã lưu vẫn còn, đơn vẫn lưu).
