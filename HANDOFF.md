@@ -5,6 +5,12 @@
 - TỔNG KẾT 3 BƯỚC (Duyên chọn a, b, d): B1 thanh công cụ gọn (ô tìm + Thêm lên hàng trên, lọc xuống hàng nhỏ, đếm N/M mẫu, ✕ xoá tìm) · B2 tìm nhiều từ + xếp khớp viết tắt lên đầu · B3 form gọn. CHỈ web CRM (mục ⌨️ Viết tắt); chưa đổi extension / app điện thoại / Android.
 - VIỆC KẾ TIẾP (tuỳ Duyên): (1) xem thực tế trên máy + điện thoại rồi báo chỗ chưa vừa; (2) áp tìm nhiều từ cho app điện thoại viettat.html và extension; (3) bộ viết tắt Hiền Tour (data/viet_tat_can_xac_nhan.xlsx) vẫn chờ Duyên chọn quy ước tên (dấu chấm hay dạng [số sale][MÃ]).
 
+## 2026-12-02 (phiên Claude — ⚡ NÚT BẬT TỰ CÀI NHỊP TIM: BỎ HẲN NHU CẦU APPS SCRIPT EDITOR) — XONG (GAS tự deploy + web js/59 ?v=20261202b)
+- NGUYÊN NHÂN GỐC: bản sao `donPhones`/`acl` chỉ tự làm mới nếu trigger nhịp tim `sbNhipTimTick_` (5 phút) đã cài — việc đó trước đây cần chạy `sbNhipTimCaiTrigger` trong Editor (cần máy tính); chưa cài ⇒ bản sao hết hạn ~20 phút và Worker về GAS (an toàn nhưng không nhanh).
+- ✅ ĐÃ LÀM: `sbBlobSet_(true)` gọi `installSbHeartbeatTrigger_()` (idempotent, không tạo trùng; lỗi cài KHÔNG làm hỏng việc bật — trả `trigger:"LOI …"`); `sbBlobStatus_()` thêm `heartbeat` (số trigger) / `heartbeatErr`. Giao diện ⚡ hiện "Nhịp tim 5 phút: đã cài / ⚠ CHƯA cài — bấm Bật" và kết quả cài. Tắt KHÔNG gỡ nhịp tim (còn dùng cho `sb_state`, `acl`, `orgOverviewWarm_`, `reportsWarmTick_`). Test GAS 40 kiểm, giao diện 31 kiểm (thử phá ⇒ đỏ).
+- ⚠️ CHƯA XÁC NHẬN trên GAS thật: web app chạy dưới tài khoản chủ nên tạo trigger được nếu scope `script.scriptapp` đã cấp (đã cấp nếu Duyên từng chạy `sbNhipTimCaiTrigger`/các trigger khác trong Editor). Nếu "Bật" báo `LOI cai nhip tim: …Authorization…` ⇒ chỉ lúc đó mới cần 1 lần chạy hàm trong Editor.
+- [ ] **VIỆC KẾ TIẾP:** Duyên bấm ⚡ Xem → Bật → Đo thử và gửi kết quả. Sau đó mở rộng `sb_blob` sang `orders` / `cskhDuyenLite` (lời gọi nặng còn lại); cần đo kích thước và cách huỷ khi sửa đơn/khách.
+
 ## 2026-12-12 (phiên Claude — APP VIẾT TẮT: DỊCH MÀN HÌNH CHỮ DỄ ĐỌC, TƯƠNG PHẢN CAO) — push main
 - DUYÊN: phần dịch màn hình cho chữ dễ đọc hơn, tương phản cao.
 - NGUYÊN NHÂN GỐC còn khó đọc: nền ô dịch vẫn pha ~8% màu ảnh (ngả màu, ~15-20:1) nên trên ảnh nhiều màu chưa "đã mắt"; chữ bị co tới 9dp để chạy theo ô gốc nhỏ; ô dịch không có viền nên lẫn vào nền trang.
