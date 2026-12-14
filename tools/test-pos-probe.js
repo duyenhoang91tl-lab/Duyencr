@@ -11,9 +11,9 @@ function makeEnv(mode) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => ({ POS_API_KEY: 'KEYSECRET1234567' })[k] || null }) },
     UrlFetchApp: { fetch: (url) => { env.calls.push(url);
       if (/\/shops\?/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ success: true, shops: [{ id: 7, name: 'Shop A' }] }) };
-      const filtered = /startDateTime/.test(url), boom = mode === 'boom' && /start_date/.test(url);
+      const filtered = /startDateTime/.test(url), boom = mode === 'boom' && /updateStatus=updated_at/.test(url);
       if (boom) throw new Error('loi mang ' + url);
-      const code = /start_date/.test(url) ? 400 : 200;
+      const code = /updateStatus=updated_at/.test(url) ? 400 : 200;   // gia lap 1 bien the bi POS tu choi
       return { getResponseCode: () => code, getContentText: () => JSON.stringify({ success: true, total_entries: filtered ? 2 : 50, total_pages: 1, data: [ORDER, ORDER] }) }; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) } };
   vm.createContext(ctx);
@@ -28,7 +28,9 @@ ok(e.post({}).code === 'AUTH' && e.post({ token: 'TOK-CS' }).code === 'FORBIDDEN
 let r = e.post({ token: 'TOK-ADMIN', from: '2026-12-01', to: '2026-12-14' });
 ok(r.ok && r.shop === 'Shop A' && r.tries.length === 3, 'goi thu 3 kieu tham so ngay');
 ok(r.tries[0].http === 200 && r.tries[0].total === 2 && r.tries[0].count === 2, 'kieu epoch: tra so don + so dong');
-ok(r.tries[1].http === 400 && !r.tries[1].paths, 'kieu start_date bi 400 -> ghi nhan ma, khong vo');
+ok(r.tries[1].http === 400 && !r.tries[1].paths, 'kieu updated_at bi 400 -> ghi nhan ma, khong vo');
+ok(/updateStatus=inserted_at/.test(r.tries[0].variant) && /updateStatus=updated_at/.test(r.tries[1].variant) && r.tries[2].variant === 'khong loc ngay', 'ten 3 bien the: inserted_at / updated_at / khong loc');
+ok(e.calls.filter(u => /orders\?/.test(u)).slice(0, 3).every((u, i) => i === 2 ? !/startDateTime/.test(u) : /updateStatus=(inserted_at|updated_at)&startDateTime=\d+&endDateTime=\d+/.test(u)) && !e.calls.some(u => /start_date/.test(u)), 'URL theo tai lieu: updateStatus + startDateTime/endDateTime; KHONG con start_date');
 const T = r.tries[0];
 ok(T.paths['items[]'] === 'object' && T.paths['items[].variation_info.display_id'] === 'string' && T.paths['tags'] === 'array[1]' && T.paths['total_price'] === 'number', 'cau truc: duong dan truong + kieu (ke ca mang long)');
 const dump = JSON.stringify(r);

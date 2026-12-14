@@ -709,9 +709,10 @@ function posOrdersProbe_(data) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.' });
     var t0 = Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000), t1 = Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000);
     var base = POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&page_size=3&page_number=1';
+    // THEO TAI LIEU CHINH THUC (order.pancake.vn/developers/api — Orders): loc theo thoi gian CHI co tac dung khi kem updateStatus (inserted_at = luc tao don, updated_at = luc sua gan nhat) + startDateTime/endDateTime (epoch giay).
     var variants = [
-      { name: 'startDateTime/endDateTime (epoch giay)', q: '&startDateTime=' + t0 + '&endDateTime=' + t1 },
-      { name: 'start_date/end_date (yyyy-MM-dd)', q: '&start_date=' + from + '&end_date=' + to },
+      { name: 'updateStatus=inserted_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=inserted_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
+      { name: 'updateStatus=updated_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=updated_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
       { name: 'khong loc ngay', q: '' }
     ];
     var tries = variants.map(function (v) {
