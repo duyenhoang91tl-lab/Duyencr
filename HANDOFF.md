@@ -5,6 +5,13 @@
 - ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
 - Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
 
+
+## 2026-12-14 (phiên Claude — RÀ SOÁT APP VIẾT TẮT: LÊN CH PLAY / iOS?) — BƯỚC 1/6 XONG (chỉ tài liệu, không đổi code app)
+- Duyên hỏi: app Viết Tắt đẩy CH Play được không, có đẩy được iOS không. Kết quả ở `docs/ANDROID-VIETTAT-CHPLAY-IOS.md`.
+- KẾT LUẬN: CH Play làm được nhưng phải sửa trước: (1) targetSdk 34 → 36 (bắt buộc từ 31/08/2026), (2) build .aab ký bằng khoá riêng trong GitHub Secrets + Play App Signing (khoá hiện tại công khai trong repo), (3) chính sách riêng tư + Data safety, (4) tên app "Duyên CRM" lệch chức năng. RỦI RO LỚN NHẤT: Trợ năng (ExpanderService) — cần thông báo đồng ý trong app + Phiếu khai báo + video; có thể bị từ chối. Dịch màn hình cần khai foreground service mediaProjection. iOS: KHÔNG port được (không có API tương đương); chỉ làm được app riêng dạng bàn phím tuỳ chỉnh (Swift, cần Mac + Apple Developer) hoặc dùng PWA web CRM.
+- ĐANG LÀM: không. CHƯA biên dịch/thử gì trên Android (không có Android SDK ở phiên này).
+- ➡️ BƯỚC KẾ TIẾP (mỗi bước 1 file, push main): 1) build.gradle.kts target 36 + nâng thư viện; 2) workflow build-android-play.yml (.aab, secrets); 3) manifest/strings (đổi tên, bỏ RECORD_AUDIO nếu thừa); 4) màn đồng ý nổi bật trước khi mở Trợ năng; 5) trang chính sách riêng tư. Duyên cần quyết: tài khoản Play cá nhân hay tổ chức (cá nhân thường phải thử nghiệm kín ~12 người/14 ngày) và có muốn làm bàn phím iOS không.
+
 ## 2026-12-11 (phiên Claude — ÁP TÌM NHIỀU TỪ CHO CÁC APP VIẾT TẮT) — BƯỚC 2/3 XONG: APP ANDROID `android-viettat`, push main
 - PHÁT HIỆN: app Android chính ĐÃ có tìm nhiều từ từ phiên trước — tab Viết tắt dùng `SnipFilter.searchScore` (AND, bỏ dấu, tách dấu cách/chấm/phẩy, khớp viết tắt xếp lên đầu; MainActivity.kt ~dòng 188) và bảng chọn `Picker.kt:458` dùng `SnipFilter.matches` (AND). Dòng `contains(q)` mình thấy lúc đầu nằm ở BẢN SAO RIÊNG `dành riêng viết tắt/android/` (xem dưới).
 - ✅ Chỉ còn LỆCH NHỎ đã sửa: `SnipFilter.matches` (bảng chọn) tách từ chỉ bằng khoảng trắng, nên "kim.tui", "bao,gia" bị coi là 1 từ → không ra; nay tách bằng `[\s.,;]+` giống searchScore. Chuỗi toàn dấu câu ("...") coi như chưa tìm. Test JVM `android-viettat/test/SnipFilterTest.kt` thêm 4 ca (chạy `bash android-viettat/test/run-snipfilter-test.sh` với kotlinc 1.9.24 tải từ github.com/JetBrains/kotlin/releases vào /tmp/kt); phá thử (trả lại `\s+`) → 3 ca SAI; chạy lại SnipFilter + Combo test + test-android-multi-pick đều qua. Cần BUILD APK MỚI (workflow build-android chạy khi push main) rồi cài lại để có hiệu lực.
