@@ -61,7 +61,7 @@ function mk(opts) {
   ok(!$('sheet').hidden && $('sh-ab').textContent === 'ch' && d.body.classList.contains('lock'), 'bam the -> mo bang chon, khoa cuon nen');
   const opts = () => [...d.querySelectorAll('#sh-body .opt')];
   ok(opts().length === 2 && /chào Huyền ạ/.test(opts()[0].textContent) && /Khách: Huyền/.test($('sh-sub').textContent), 'bang chon: 2 noi dung, thay bien, ghi ten khach');
-  ok($('copy').disabled && /Chưa chọn/.test($('seln').textContent), 'chua chon gi -> nut Sao chep tat');
+  ok($('copy').disabled && $('seln').textContent === '', 'chua chon gi -> nut Sao chep tat');
   opts()[0].click(); opts()[1].click();
   ok(opts().every(c => c.classList.contains('on')) && /Đã chọn 2/.test($('seln').textContent) && !$('copy').disabled, 'bam 1 lan = chon, chon nhieu (2), hien so luong');
   opts()[1].click(); ok(!opts()[1].classList.contains('on') && /Đã chọn 1/.test($('seln').textContent), 'bam lai = bo chon');

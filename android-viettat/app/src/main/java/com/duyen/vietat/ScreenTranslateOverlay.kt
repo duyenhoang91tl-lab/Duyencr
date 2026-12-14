@@ -34,6 +34,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
 
     private val laid = ArrayList<Laid>()
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFFFFFFFF.toInt(); strokeWidth = 1.5f * context.resources.displayMetrics.density }   // viền trắng: tách ô dịch khỏi nền trang → dễ nhìn, tương phản cao (Duyên 12/12/2026)
     private val loc = IntArray(2)
     private val density = context.resources.displayMetrics.density
 
@@ -67,7 +68,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
     fun addItems(items: List<Item>, captureOffsetY: Float) {
         if (items.isEmpty()) return
         val pad = 4f * density
-        val minSize = 9f * density
+        val minSize = 11f * density   // 11dp (trước 9dp): chữ dịch không bị co nhỏ khó đọc để chạy theo ô gốc; ô tự giãn chiều cao nếu cần (Duyên 12/12/2026)
         val dy = Math.round(captureOffsetY)
         for (it in items) {
             val r = Rect(it.rect); r.offset(0, -dy)
@@ -88,7 +89,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
         laid.clear()
         offsetY = 0f
         val pad = 4f * density   // 4dp (trước 3dp, từng 2dp): ô đậm trùm rộng hơn để che kín chữ Trung gốc ở mép (Duyên 11/12/2026: còn lộ nét chữ gốc quanh ô)
-        val minSize = 9f * density
+        val minSize = 11f * density   // 11dp (trước 9dp): chữ dịch không bị co nhỏ khó đọc để chạy theo ô gốc; ô tự giãn chiều cao nếu cần (Duyên 12/12/2026)
         for (it in items) laid.add(layOut(it, pad, minSize))
         invalidate()
     }
@@ -164,6 +165,7 @@ class ScreenTranslateOverlay(context: Context) : View(context) {
             val radius = (if (l.item.comic) 10f else 3f) * density
             bgPaint.color = l.item.bg or 0xFF000000.toInt()   // luôn đặc 100% để che hẳn chữ gốc
             canvas.drawRoundRect(l.box, radius, radius, bgPaint)
+            canvas.drawRoundRect(l.box, radius, radius, borderPaint)
             canvas.save()
             canvas.translate(l.tx, l.ty)
             l.layout.draw(canvas)

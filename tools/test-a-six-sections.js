@@ -28,7 +28,7 @@ ok(/_srKdScopeRows_\(_srKeepSelectedSales_\(d\.bySale/.test(body)&&/var dKd_ = _
 // ── 2) Phần 3 chạy với dữ liệu DẠNG A: d.orders của A không có saleShares → phải bỏ orders, số đơn = cộng từng người ──
 ok(/_srTeamViewHtml_\(Object\.assign\(\{\}, d, \{ orders: null \}\)/.test(body),'phần 3 truyền d bỏ orders');
 const defs=src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_'),src.indexOf('function _srTeamFold_'))+src.slice(src.indexOf('var _SR_TEAMVIEW_COMMON_'),src.indexOf('function _srTeamCommonData_'));
-const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_'];
+const names=['_srTeamFold_','_srDefSub_','_srDefHead_','_srTeamFind_','_srTeamNameSet_','_srTeamPick_','_srTeamViewData_','_srTeamCommonData_','_srTeamViewHtml_','_srDistinctOrdersOf_'];   // _srDistinctOrdersOf_: _srTeamViewData_ gọi để đếm số đơn thực (commit b69777d1)
 const ctx=vm.createContext({_srState:{},fmt:n=>String(n),esc:s=>String(s),_srMoney:n=>n+'d',_srChartSvg:()=>'[PIE]',_srTeamLegendHtml_:()=>'',_srCloseRateBarHtml_:()=>'[BAR]',
   _srOrderShares_:o=>o.sh||[],_personAliases:()=>[]});   // _srOrderShares_ giả lập đúng thực tế: đơn dạng A (saleBan/bs) không có sh → []
 vm.runInContext(defs+names.map(fnSrc).join('\n'),ctx);

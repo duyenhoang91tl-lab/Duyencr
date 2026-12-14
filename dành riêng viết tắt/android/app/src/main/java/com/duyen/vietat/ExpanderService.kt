@@ -107,7 +107,13 @@ class ExpanderService : AccessibilityService() {
             onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
             onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
-            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() })   // ✏ sửa / ➕ thêm mẫu: mở app ở hộp sửa
+            onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },
+            suggestOn = SuggestPrefs.enabled(this),
+            onToggleSuggest = {   // 💡 tắt/bật Gợi ý ngay tại bảng
+                val n = !SuggestPrefs.enabled(this); SuggestPrefs.set(this, n)
+                android.widget.Toast.makeText(this, if (n) "💡 Bật gợi ý: gõ chữ có trong từ khoá cũng hiện mẫu" else "💡 Tắt gợi ý: phải gõ đúng viết tắt mới hiện mẫu", android.widget.Toast.LENGTH_LONG).show()
+                n
+            })   // ✏ sửa / ➕ thêm mẫu: mở app ở hộp sửa
         val box = picker.build()
         val lp = WindowManager.LayoutParams(
             resources.displayMetrics.widthPixels, heightPx,

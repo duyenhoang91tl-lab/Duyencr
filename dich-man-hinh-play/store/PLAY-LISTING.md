@@ -99,7 +99,7 @@ Dịch máy có thể sai; đừng dùng cho quyết định y tế, pháp lý, 
 - "Chức năng cốt lõi: nút nổi và lớp bản dịch vẽ đè lên màn hình. Không có quyền này app không hoạt động."
 
 ## Ảnh chụp màn hình cửa hàng (cần làm — chưa có)
-Tối thiểu 2 ảnh điện thoại, nên 4–6: (1) màn hình chính có lời giải thích · (2) menu nổi mở · (3) trang tiếng Trung trước dịch · (4) cùng trang sau khi dịch · (5) chế độ truyện tranh. Icon 512×512 (có thể xuất từ icon launcher trong `res/mipmap-xxxhdpi`, nên vẽ lại nét hơn) và ảnh bìa 1024×500.
+✅ ĐÃ CÓ: `assets/icon-512.png` (icon 512×512 — hai bong bóng 文 / A) và `assets/feature-1024x500.png` (ảnh bìa). Còn thiếu: ảnh chụp màn hình điện thoại, tối thiểu 2, nên 4–6: (1) màn hình chính có lời giải thích · (2) menu nổi mở · (3) trang tiếng Trung trước dịch · (4) cùng trang sau khi dịch · (5) chế độ truyện tranh — phải chụp từ máy thật sau khi cài APK.
 
 ## Trước khi bấm Gửi duyệt
 - [ ] Điền 3 chỗ `[[...]]` trong chính sách rồi đăng lên 1 địa chỉ https công khai; dán địa chỉ vào Play Console.

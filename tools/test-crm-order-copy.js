@@ -44,5 +44,22 @@ const O = (x) => Object.assign(w._coBlank(), x);
   await w._coCopyOrder();
   ok(copied === 'Nhẫn e 250k\nBáo giá: 250k\nFreeship', 'bấm nút → chép đúng nội dung vào clipboard');
   ok(toasts.some(m => /Đã sao chép/.test(m)), 'báo đã sao chép');
+  // LƯU ĐƠN → TỰ chép đơn (13/12): chữ dựng từ form TRƯỚC khi lưu; đơn trùng không đè clipboard; clipboard bị chặn → báo dùng nút
+  w._coValidate = () => ''; w._coRender = () => {}; w._coMsgRender = () => {};
+  const form = () => O({ freeShip: true, items: [{ name: 'Nhẫn F', qty: 1, price: 300000 }] });
+  copied = null; toasts.length = 0; w._co = form(); w._coPost = async () => { w._co.items = []; return { ok: true, order: { orderId: 'D1' } }; };   // form đổi sau khi lưu → vẫn chép đúng bản lúc bấm Lưu
+  await w._coSave();
+  ok(copied === 'Nhẫn f 300k\nBáo giá: 300k\nFreeship', 'lưu xong → TỰ chép đơn vào clipboard');
+  ok(toasts.some(m => /Đã lưu đơn D1/.test(m) && /đã sao chép/.test(m)), 'toast báo đã lưu + đã sao chép');
+  copied = 'CU'; toasts.length = 0; w._co = form(); w._coPost = async () => ({ ok: true, duplicate: true, order: { orderId: 'D2' } });
+  await w._coSave();
+  ok(copied === 'CU', 'đơn trùng (lưu trước đó) → KHÔNG đè clipboard');
+  copied = 'CU'; w._co = form(); w._coPost = async () => ({ ok: false, error: 'lỗi' });
+  await w._coSave();
+  ok(copied === 'CU', 'lưu lỗi → không chép');
+  w.navigator.clipboard.writeText = async () => { throw new Error('blocked'); }; w.document.createElement = () => { throw new Error('no dom'); };
+  toasts.length = 0; w._co = form(); w._coPost = async () => ({ ok: true, order: { orderId: 'D3' } });
+  await w._coSave();
+  ok(toasts.some(m => /Đã lưu đơn D3/.test(m) && /Sao chép đơn/.test(m)), 'clipboard bị chặn → toast chỉ nút "Sao chép đơn", đơn vẫn lưu');
   console.log('ALL CRM-ORDER-COPY TESTS PASSED');
 })();

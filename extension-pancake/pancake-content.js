@@ -955,6 +955,12 @@
         setStatus('📋 Đã sao chép đơn hàng — dán vào khung chat để gửi khách.');
       }).catch(() => { setStatus('Không sao chép được, hãy bôi đen và copy thủ công.'); });
     });
+    // 🔮 Mệnh · 📦 Kho · 🔢 Chỉ số sau khi tạo đơn (Duyên 2026-12-12): pancake-meo-order.js tự CHÈN 3 nút (data-meo-order) vào hàng nút này — KHÔNG đưa vào markup vì
+    // HTML giỏ hàng phải giống hệt Zalo (tools/test-cart-ui.js). Ở đây chỉ nghe click chung và GỬI SỰ KIỆN cho mèo kèm ngày sinh trong panel + các SP đang tick. Không ghi gì.
+    panelEl.querySelector('#pk-cart-actions').addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-meo-order]'); if (!b) return;
+      document.dispatchEvent(new CustomEvent('pk-meo-order', { detail: { kind: b.getAttribute('data-meo-order'), birthday: readBirthdayValue_(), items: _cartItems.filter((i) => i.checked).map((i) => ({ name: String(i.name || ''), size: String(i.size || ''), qty: i.qty })) } }));
+    });
     panelEl.querySelector('#pk-cart-clear').addEventListener('click', () => {
       if (!_cartItems.length) return;
       if (!confirm('Xoá toàn bộ đơn hàng đang tính cho khách này?')) return;

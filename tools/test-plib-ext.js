@@ -104,7 +104,7 @@ const all = ai('nhẫn kim tiền, vòng cuốn nam bích, charm hồ ly và com
 addInfo('Lắc Tay Dài', 'x'.repeat(3000)); assert(ai('lắc tay dài').length < 1560 && ai('lắc tay dài').endsWith('...'), 'cat noi dung dai');
 const bp = fnSource('_buildAISystemPrompt_'); assert(bp.indexOf('_plibAiBlock_(userMsg)') > 0 && bp.indexOf('_plibAiBlock_') > bp.indexOf('if (withProducts)') && /if \(plibBlock\) parts\.push/.test(bp));
 // chay that _buildAISystemPrompt_ voi cac nguon khac de trong: khong bat Tra cuu san pham van co noi dung
-Object.assign(ctx, { readAIContext_: () => ({ products: [], faqs: [], combos: [] }), _bannedWordsPromptBlock_: () => '', readFaqSheet_: () => '', _tplPromptBlock_: () => '', readCTKMPromotions_: () => '', _priceVariantsForPrompt_: () => '', readExternalProductSheet_: () => '', readDriveKnowledgeFolder_: () => '' });
+Object.assign(ctx, { readAIContext_: () => ({ products: [], faqs: [], combos: [] }), _bannedWordsPromptBlock_: () => '', readFaqSheet_: () => '', _tplPromptBlock_: () => '', readCTKMPromotions_: () => '', _priceVariantsForPrompt_: () => '', readExternalProductSheet_: () => '', readDriveKnowledgeFolder_: () => '', _aiStyleBlock_: () => '' });   // _aiStyleBlock_ (khối giọng văn, commit 8965826e) không liên quan thư viện SP → giả rỗng
 vm.runInContext(bp, ctx);
 assert(ctx._buildAISystemPrompt_('nhẫn kim tiền', false).includes('THONG TIN TU VAN SAN PHAM') && ctx._buildAISystemPrompt_('nhẫn kim tiền', false).includes('KIM-TIEN'));
 assert(!ctx._buildAISystemPrompt_('chào shop', true).includes('THONG TIN TU VAN SAN PHAM'));

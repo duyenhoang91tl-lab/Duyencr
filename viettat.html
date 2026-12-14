@@ -151,6 +151,28 @@
   #pk { position:fixed; inset:0; z-index:55; background:var(--bg,#fff); display:flex; flex-direction:column; } #pk[hidden] { display:none; }
   #pk .ph { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; } #pk-tabs { display:flex; gap:8px; padding:0 14px; } #pk-tabs .on { background:var(--blue); color:#fff; }
   #pk input { box-sizing:border-box; font-size:16px; padding:11px 12px; margin:8px 14px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; }
+
+  /* ===== COMBO (2026-12-12): tạo/sửa combo lưu lên CRM (sheet COMBO) ngay trong app Viết tắt ===== */
+  #cbw-wrap { position:fixed; inset:0; z-index:52; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #cbw-wrap[hidden] { display:none; }
+  #cbw-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #cbw-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #cbw-wrap .gf { display:flex; gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bar); }
+  #cbw-wrap .gf .btn { padding:13px 12px; } #cbw-wrap .gf .pri { flex:1; }
+  #cbw-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  #cbw-wrap input:not([type=checkbox]):not([type=file]), #cbw-wrap select, #cbw-wrap textarea { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
+  #cbw-wrap textarea { min-height:90px; resize:vertical; }
+  #cbw-wrap input[type=checkbox] { -webkit-appearance:checkbox; appearance:auto; accent-color:var(--blue,#2563eb); width:22px; height:22px; flex:none; }
+  #cbw-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:12px 0 2px; }
+  #cbw-wrap .cbc { display:flex; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; background:var(--card); }
+  #cbw-wrap .cbc img { width:64px; height:64px; object-fit:cover; border-radius:8px; flex:none; }
+  #cbw-wrap .cbc .ct { flex:1; min-width:0; font-size:14px; } #cbw-wrap .cbc .cs { font-size:12px; color:var(--muted); margin-top:2px; }
+  #cbw-wrap .cbi { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:6px; background:var(--card); font-size:14px; }
+  #cbw-wrap .cbi .gr { display:flex; gap:8px; margin-top:6px; } #cbw-wrap .cbi .gr > div { flex:1; }
+  #cbw-wrap .cbr { padding:9px 10px; border:1px solid var(--line); border-radius:10px; margin-top:6px; font-size:14px; background:var(--card); }
+  #cbw-wrap .cbth { position:relative; display:inline-block; margin:0 6px 6px 0; } #cbw-wrap .cbth img { width:76px; height:76px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+  #cbw-wrap .cbth button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%; border:none; background:#c0392b; color:#fff; padding:0; line-height:20px; }
+  #cbw-wrap .cberr { color:#c0392b; font-size:13px; margin-top:8px; } #cbw-wrap .hint { font-size:12.5px; color:var(--muted); padding:6px 2px; }
   /* ===== TRA GIÁ / ĐƠN MẪU (2026-12-12) ===== */
   #gia-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
   #gia-wrap[hidden] { display:none; }
@@ -161,7 +183,8 @@
   #gia-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   #gia-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:10px 0 2px; }
   #gia-wrap input:not([type=checkbox]), #gia-wrap select { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
-  #gia-wrap input[type=checkbox] { width:20px; height:20px; flex:none; }
+  /* Ô TÍCH: luật chung ở dòng 27 (button, input { appearance:none }) làm MỌI ô tích trong màn này VÔ HÌNH (Duyên 12/12/2026: chỉ thấy chữ Freeship, không thấy ô tích) → trả lại ô tích gốc của trình duyệt. */
+  #gia-wrap input[type=checkbox] { -webkit-appearance:checkbox; appearance:auto; accent-color:var(--blue,#2563eb); width:22px; height:22px; flex:none; }
   #gia-wrap .gsec { font-weight:700; margin:16px 0 6px; font-size:14px; }
   #gi-res .r { display:block; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:6px; }
   #gi-res .r .t { font-weight:600; font-size:14.5px; } #gi-res .r .s { font-size:12.5px; color:var(--muted); }
@@ -170,10 +193,27 @@
   #gi-res .hint { font-size:12.5px; color:var(--muted); padding:6px 2px; }
   #gi-items .gi { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:8px 10px; margin-bottom:8px; }
   #gi-items .gt { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  #gi-items .gt textarea { flex:1; min-width:0; box-sizing:border-box; resize:vertical; font-family:inherit; font-size:16px; font-weight:600; line-height:1.35; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bar); color:inherit; }
+  #tk-row { display:flex; gap:8px; } #tk-row .btn { flex:none; padding:10px 14px; }
+  #tk-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 0; }
+  #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
-  #gi-custbox, #gi-shiprow { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; } #gi-shiprow input { width:90px; }
-  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close { display:none !important; }
-  #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
+  #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden], #gi-opts[hidden] { display:none; }
+  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close { display:none !important; }
+  /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
+  #mh-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #mh-wrap[hidden] { display:none; }
+  #mh-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #mh-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #mh-wrap .gf { display:flex; gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bar); }
+  #mh-wrap .gf .btn { padding:13px 12px; flex:1; }
+  #mh-q { width:100%; box-sizing:border-box; font-size:18px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
+  #mh-out .mc { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:10px 12px; margin-top:12px; font-size:14.5px; line-height:1.5; }
+  #mh-out .mc .big { font-weight:700; font-size:17px; } #mh-out .mc .sub { color:var(--muted); font-size:12.5px; }
+  #mh-out .chip { display:inline-flex; align-items:center; gap:4px; margin:2px 10px 2px 0; white-space:nowrap; }
+  #mh-out .chip i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid #9ca3af; }
+  #mh-out .err { color:#dc2626; margin-top:12px; } #mh-out .hint { color:var(--muted); font-size:13px; margin-top:12px; }
+  #gi-out { margin-top:10px !important; white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
   .pk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pk-c { position:relative; border:2px solid var(--line); border-radius:10px; padding:3px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .pk-c img { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:7px; } .pk-c.on { border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); } .pk-c.off { opacity:.4; }
@@ -187,7 +227,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div id="fchips"></div>
@@ -201,7 +241,7 @@
   <div id="spanel" role="dialog" aria-modal="true">
     <div class="sh-top"><div class="t"><b id="sh-ab"></b><div class="sub" id="sh-sub"></div></div><button type="button" class="lnk" id="sh-edit" hidden>✏ Sửa</button><button type="button" class="lnk" id="sh-all">Chọn hết</button></div>
     <div id="sh-body"></div>
-    <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln">Chưa chọn</span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
+    <div id="bar"><button type="button" class="btn x" id="clear" aria-label="Đóng">✕</button><span class="n" id="seln"></span><button type="button" class="btn" id="share" disabled>Chia sẻ</button><button type="button" class="btn pri" id="copy" disabled>Sao chép</button></div>
   </div>
 </div>
 <div id="tr"><div class="top"><b>⌨ Thay thế văn bản (iPhone)</b><button type="button" class="btn" id="trx">Đóng</button></div>
@@ -234,23 +274,40 @@
   </div>
   <div class="af"><button type="button" class="btn" id="av-saven">Lưu &amp; thêm tiếp</button><button type="button" class="btn pri" id="av-save">Lưu</button></div>
 </div>
+<div id="cbw-wrap" hidden>
+  <div class="gh"><b id="cbw-title">🎁 Combo</b><button type="button" class="btn" id="cbw-close">✕ Đóng</button></div>
+  <div class="gb" id="cbw-body"></div>
+  <div class="gf" id="cbw-foot" hidden><button type="button" class="btn" id="cbw-cancel">← Danh sách</button><button type="button" class="btn pri" id="cbw-save">💾 Lưu combo lên CRM</button></div>
+</div>
 <div id="gia-wrap" hidden>
   <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><button type="button" class="btn" id="gi-close">✕ Đóng</button></div>
   <div class="gb">
     <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-    <label class="gchk"><input type="checkbox" id="gi-pos"> Giá POS (chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất)</label>
+    <label class="gchk" title="Chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất"><input type="checkbox" id="gi-pos"> Giá POS</label>
     <div id="gi-res"></div>
+    <button type="button" class="btn" id="gi-cbpick" style="width:100%;margin-top:8px">🎁 Combo — chọn mẫu giá combo / tạo combo mới</button>
+    <div class="gsec">📦 Kiểm tra kho</div>
+    <div id="tk-row"><input id="tk-q" type="search" placeholder="Tên sản phẩm hoặc mã hàng…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" class="btn" id="tk-go">Kiểm tra</button></div>
+    <pre id="tk-out" hidden></pre>
     <div class="gsec">🧾 Đơn mẫu gửi khách</div>
     <div id="gi-items"></div>
-    <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách vào đơn mẫu</label>
+    <div id="gi-opts" hidden>
+    <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách</label>
     <div id="gi-custbox" hidden><input id="gi-name" type="text" placeholder="Tên khách" autocomplete="off"><input id="gi-phone" type="tel" placeholder="SĐT khách" autocomplete="off"></div>
-    <label>Quà tặng (không bắt buộc)</label><input id="gi-gift" type="text" placeholder="vd: 1 combo ba món trị giá 390k" autocomplete="off">
+    <input id="gi-gift" type="text" placeholder="Quà tặng (vd: 1 combo ba món trị giá 390k)" autocomplete="off" style="margin-top:8px">
     <label class="gchk"><input type="checkbox" id="gi-free"> Freeship</label>
-    <div id="gi-shiprow"><input id="gi-ship" type="text" inputmode="numeric" placeholder="Giá ship (k)" autocomplete="off"></div>
-    <div class="gsec">📋 Xem trước</div>
     <pre id="gi-out"></pre>
+    </div>
   </div>
   <div class="gf"><button type="button" class="btn" id="gi-clear">Xoá đơn</button><button type="button" class="btn pri" id="gi-copy">📋 Sao chép đơn mẫu</button></div>
+</div>
+<div id="mh-wrap" hidden>
+  <div class="gh"><b>🔮 Mệnh &amp; chỉ số</b><button type="button" class="btn" id="mh-close">✕ Đóng</button></div>
+  <div class="gb">
+    <input id="mh-q" type="text" inputmode="text" placeholder="Ngày sinh khách: 15/03/1990 (hoặc chỉ năm 1990)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div id="mh-out"><div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div></div>
+  </div>
+  <div class="gf"><button type="button" class="btn" id="mh-copy-m" disabled>📋 Chép mệnh</button><button type="button" class="btn" id="mh-copy-c" disabled>📋 Chép chỉ số</button></div>
 </div>
 <div id="pk" hidden>
   <div class="ph"><b>🖼 Chọn ảnh</b><button type="button" class="btn" id="pk-x">✕ Đóng</button></div>
@@ -262,6 +319,8 @@
 <div id="pv"><img alt=""></div>
 <audio id="aud" playsinline preload="none"></audio>
 <div id="toast"></div>
+<script src="js/79-b-menh-tinh.js"></script>
+<script src="js/79-c-than-so-hoc.js"></script>
 <script>
 'use strict';
 // Trang "Viết tắt" cho ĐIỆN THOẠI (iPhone/Safari + Android/Chrome, mở bằng trình duyệt hoặc "Thêm vào màn hình chính"). Cùng kho với CRM (sheet VietTat qua GAS action=vietTat).
@@ -468,7 +527,7 @@ function refreshSel() {
   document.querySelectorAll('#sh-body [data-k]').forEach(function (el) {
     var on = S.sel.has(el.getAttribute('data-k')); el.classList.toggle('on', on); el.querySelector('.mark').textContent = on ? '✓' : '';
   });
-  $('seln').textContent = n ? 'Đã chọn ' + n : 'Chưa chọn';
+  $('seln').textContent = n ? 'Đã chọn ' + n : '';
   $('copy').disabled = n === 0; $('share').disabled = n === 0;
   $('sh-all').textContent = (all && n === all) ? 'Bỏ chọn' : 'Chọn hết';
   // chọn ghi âm/hình thì bắt đầu tải sẵn để lúc bấm Chia sẻ có file ngay (Safari chỉ cho mở bảng chia sẻ khi vừa chạm)
@@ -895,7 +954,7 @@ $('share').addEventListener('click', doShare);
 // ===== TRA GIÁ / ĐƠN MẪU (Duyên yêu cầu 2026-12-12): tra giá GIỐNG tab "Tạo đơn" của CRM (bảng giá priceCatalogFlat, giá đá Saphia/Ruby, tuỳ chọn Giá POS) + lên đơn mẫu gửi khách để sao chép (không lưu đơn). =====
 // Dạng đơn mẫu:  1. Tỳ hưu TL vàng 10k ngọc bích 3.950k / 2. Nhẫn kim cát vàng 10k 5.850k giảm còn 5.350k / 3. … 2.300k giảm 10% còn 2.070k
 //                Quà tặng: … / Tổng đơn: … (+ Giá ship 40k) hoặc "freeship". Tên + SĐT khách mặc định ẨN (tích ô mới ghi).
-var GI = { cat: [], pos: [], loaded: false, loading: false, err: '', list: [], items: [], usePos: false, posState: '', banned: [], showCust: false, name: '', phone: '', freeShip: false, ship: ls('vt_gi_ship') || '40', gift: '' };
+var GI = { cat: [], pos: [], loaded: false, loading: false, err: '', list: [], items: [], usePos: false, posState: '', banned: [], showCust: false, name: '', phone: '', freeShip: false, ship: '40', gift: '' };
 var GI_STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
 var GI_OVERRIDES = [{ tuCam: 'túi tiền', thayThe: 'túi' }, { tuCam: 'Lộc phúc tình', thayThe: 'lpt' }, { tuCam: 'thiên lộc', thayThe: 'TL' }];
 var GI_POS_DAYS = 10;
@@ -923,9 +982,13 @@ function giaCalc(items) {
   });
   return { lines: lines, total: total };
 }
+// Tên dòng đơn mẫu gửi KHÁCH (Duyên 13/12/2026): bỏ "(mặc định)" (cách gọi nội bộ của bảng giá, khách không cần thấy) và KHÔNG lặp chữ đã có trong tên
+// (vd tên "Dây chuyền mẫu v vàng 10k" + chất liệu "vàng 10k" trước đây ra "…vàng 10k vàng 10k size 1"). Lọc theo từng đoạn ngăn bởi " · " (chất liệu · size · màu).
 function giaDesc(it) {
-  var nm = String(it.name || '').replace(/^trang sức\s+/i, '').trim().toLowerCase(); nm = nm ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
-  return nm + (it.note ? ' ' + String(it.note).replace(/\s*·\s*/g, ' ').trim().toLowerCase() : '');
+  var clean = function (x) { return String(x == null ? '' : x).replace(/\s*\(\s*mặc định\s*\)/gi, '').replace(/\s*\bsize\s*[0-9a-zA-Z.,\/-]*/gi, '').replace(/\s+/g, ' ').trim(); };   // Duyên 13/12: ẩn cả mục size khỏi đơn mẫu gửi khách
+  var nm0 = clean(it.name).replace(/^trang sức\s+/i, '').trim(), nf = fold(nm0), nm = nm0.toLowerCase(); nm = nm ? nm.charAt(0).toUpperCase() + nm.slice(1) : nm;
+  var parts = String(it.note || '').split(/\s*·\s*/).map(clean).filter(function (x) { return x && fold(x) !== 'mac dinh' && nf.indexOf(fold(x)) < 0 && fold(x) !== fold(it.sz || '~'); });
+  return nm + (parts.length ? ' ' + parts.join(' ').toLowerCase() : '');
 }
 // o = { items, showCust, name, phone, freeShip, ship (k), gift, banned } → chữ đơn mẫu ('' nếu chưa có SP)
 function giaText(o) {
@@ -938,7 +1001,7 @@ function giaText(o) {
     if (ln.discount > 0) pr = giaK(ln.unit) + (ln.qty > 1 ? 'x' + ln.qty : '') + (it.discType === 'pct' ? ' giảm ' + String(giaPct(it.discValue)).replace('.', ',') + '% còn ' : ' giảm còn ') + giaK(ln.amount);
     else if (ln.qty > 1) pr = giaKNum(ln.unit) + 'x' + ln.qty + ' = ' + giaK(ln.amount);
     else pr = giaK(ln.amount);
-    lines.push(san((i + 1) + '. ' + giaDesc(it) + ' ' + pr));
+    lines.push(san((i + 1) + '. ' + (String(it.label || '').replace(/\s+/g, ' ').trim() || giaDesc(it)) + ' ' + pr));
   });
   if (String(o.gift || '').trim()) lines.push(san('Quà tặng: ' + String(o.gift).trim()));
   var tong = 'Tổng đơn: ' + giaK(c.total), ship = giaKToVnd(giaInt(o.ship));
@@ -956,7 +1019,7 @@ async function giaLoad() {
     if (j && j.ok && Array.isArray(j.items)) { GI.cat = j.items.map(function (x) { x._w = giaWords([x.t, x.m, x.n, x.c, x.s, x.mau].join(' ')); return x; }); GI.loaded = true; }
     else GI.err = (j && j.error) || 'Chưa tải được bảng giá.';
   } catch (e) { GI.err = 'Không tải được bảng giá: ' + ((e && e.message) || e); }
-  GI.loading = false; giaDrawRes();
+  GI.loading = false; giaDrawRes(); if (CB.edit) cbDrawRes();   // màn Combo đang mở form → vẽ lại kết quả tìm khi bảng giá tải xong
 }
 async function giaLoadBanned() {
   try { var c = JSON.parse(ls('vt_banned') || 'null'); if (c && Array.isArray(c.list)) { GI.banned = c.list; if (Date.now() - c.ts < 1800000) return; } } catch (e) {}
@@ -995,6 +1058,10 @@ function giaSearch(q) {
     .sort(function (a, b) { return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 20);
   return out.concat(pos);
 }
+function giaComboMatches(q) {
+  var toks = giaWords(q).trim().split(' ').filter(Boolean); if (!toks.length || !CB.loaded) return [];
+  return CB.rows.filter(function (r) { var w = giaWords([r.name, r.code, r.keywords, r.itemsText].join(' ')); return r.active !== false && toks.every(function (t) { return w.indexOf(t) >= 0; }); }).slice(0, 6);
+}
 function giaDrawRes() {
   var box = $('gi-res'), q = $('gi-q').value;
   if (GI.loading) { box.innerHTML = '<div class="hint">Đang tải bảng giá…</div>'; return; }
@@ -1002,7 +1069,10 @@ function giaDrawRes() {
   if (!String(q).trim()) { box.innerHTML = ''; GI.list = []; return; }
   var out = giaSearch(q); GI.list = out;
   var note = (GI.usePos && GI.posState === 'loading') ? '<div class="hint">Đang tải Giá POS…</div>' : '';
-  box.innerHTML = note + (!out.length ? '<div class="hint">Không có sản phẩm khớp.</div>' : out.map(function (x, i) {
+  var cbm = giaComboMatches(q), cbh = cbm.map(function (r) {   // 🎁 combo khớp tên/mã/từ khoá/SP trong combo — chạm để thêm cả combo vào đơn mẫu
+    return '<div class="r" data-cbuse="' + esc(r.code) + '"><span class="p">' + (Number(r.priceVnd) ? giaK(Number(r.priceVnd)) : 'chưa có giá') + '</span><div class="t">🎁 ' + esc(r.name || r.code) + '</div><div class="s">Combo · ' + esc((r.items || []).map(function (it) { return (it.qty > 1 ? it.qty + 'x ' : '') + it.name; }).join(', ')) + '</div></div>';
+  }).join('');
+  box.innerHTML = note + cbh + (!out.length ? (cbm.length ? '' : '<div class="hint">Không có sản phẩm khớp.</div>') : out.map(function (x, i) {
     var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [x.c, x.s, x.mau].filter(function (v) { return v && String(v).trim(); }).join(' · ');
     var pr = x.pos ? x.vnd : giaKToVnd(x.p);
     var st = GI_STONES.filter(function (s) { return !x.pos && Number(x[s[0]]) > 0; }).map(function (s) { return '<span class="st" data-i="' + i + '" data-st="' + s[0] + '">' + s[1] + ' <b style="color:#c03960">' + giaK(giaKToVnd(x[s[0]])) + '</b></span>'; }).join('');
@@ -1019,34 +1089,98 @@ function giaAdd(i, stone) {
     if (stn) { price = giaKToVnd(x[stn[0]]); nt = [nt, 'Đá ' + stn[1]].filter(Boolean).join(' · '); }   // ghi rõ loại đá, không gộp chung dòng giá mặc định
   }
   var hit = GI.items.filter(function (e) { return e.name === nm && e.note === nt; })[0];
-  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else GI.items.push({ name: nm, note: nt, qty: 1, price: price, discType: 'amt', discValue: '' });
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else GI.items.push({ name: nm, note: nt, sz: x.pos ? '' : String(x.s || '').trim(), qty: 1, price: price, discType: 'amt', discValue: '' });
   $('gi-q').value = ''; giaDrawRes(); giaDrawItems(); giaPreview(); toast('Đã thêm vào đơn mẫu');
 }
 function giaDrawItems() {
-  $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm phía trên rồi chạm để thêm.</div>' : GI.items.map(function (it, i) {
-    return '<div class="gi" data-i="' + i + '"><div class="gt"><b>' + esc(giaDesc(it)) + '</b><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
-      '<div class="gr"><div><label>Giá (k)</label><input data-k="price" type="text" inputmode="numeric" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
-      '<div style="max-width:70px"><label>SL</label><input data-k="qty" type="text" inputmode="numeric" value="' + esc(it.qty) + '"></div>' +
-      '<div><label>Giảm</label><div class="gd"><input data-k="discValue" type="text" inputmode="decimal" value="' + esc(it.discValue) + '" placeholder="0"><select data-k="discType"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div></div>';
+  $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm rồi chạm để thêm vào đơn mẫu.</div>' : GI.items.map(function (it, i) {
+    return '<div class="gi" data-i="' + i + '"><div class="gt"><textarea data-k="label" rows="2" aria-label="Tên sản phẩm (sửa được)">' + esc(it.label != null ? it.label : giaDesc(it)) + '</textarea><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
+      '<div class="gr"><div><input data-k="price" type="text" inputmode="numeric" aria-label="Giá (k)" placeholder="Giá (k)" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
+      '<div style="max-width:58px"><input data-k="qty" type="text" inputmode="numeric" aria-label="Số lượng" placeholder="SL" value="' + esc(it.qty) + '"></div>' +
+      '<div class="gd"><input data-k="discValue" type="text" inputmode="decimal" aria-label="Giảm" placeholder="Giảm" value="' + esc(it.discValue) + '"><select data-k="discType" aria-label="Đơn vị giảm"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div>';
   }).join('');
 }
+
 function giaPreview() {
   var t = giaText(giaState());
   $('gi-out').textContent = t || 'Chưa có sản phẩm nào trong đơn mẫu.';
+  $('gi-opts').hidden = !GI.items.length;   // chưa có SP thì ẩn quà/khách/freeship/xem trước cho màn gọn
   $('gi-copy').disabled = !t;
 }
 function giaOpen() {
   $('gia-wrap').hidden = false; document.body.classList.add('lock');
-  giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes();
-  $('gi-ship').value = GI.ship;
+  giaLoad(); giaLoadBanned(); giaDrawItems(); giaPreview(); giaDrawRes(); cbLoad();   // cbLoad: combo khớp ô tìm hiện ngay trong kết quả
 }
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
 $('gi-close').addEventListener('click', giaClose);
+// ── 🔮 Mệnh & chỉ số (Duyên 12/12/2026: "check mệnh + chỉ số ngay trên trợ năng, giống tra giá") ──
+// Dùng CHUNG thư viện với CRM/Pancake: js/79-b-menh-tinh.js (menhParse_/menhTinh_/menhReply_) + js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_).
+var MH_SW = { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' };
+var mhTextM = '', mhTextC = '';
+function mhEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function mhChips(arr) { return arr.map(function (c) { return '<span class="chip"><i style="background:' + (MH_SW[c] || '#999') + '"></i>' + mhEsc(c) + '</span>'; }).join(''); }
+function mhCalc() {
+  var q = $('mh-q').value.trim(), out = $('mh-out');
+  mhTextM = ''; mhTextC = '';
+  if (typeof menhParse_ !== 'function' || typeof chiSoTim_ !== 'function') { out.innerHTML = '<div class="err">Chưa nạp được thư viện tính mệnh — kiểm tra mạng rồi mở lại.</div>'; }
+  else if (!q) { out.innerHTML = '<div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div>'; }
+  else {
+    var p = menhParse_(q), h = '';
+    if (!p) h = '<div class="err">Chưa hiểu ngày sinh — gõ dạng 15/03/1990 hoặc 1990.</div>';
+    else if (!p.hasDate && /\d{1,4}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{1,4}/.test(q)) h = '<div class="err">Ngày sinh không hợp lệ (ngày/tháng không tồn tại) — kiểm tra lại, vd 15/03/1990.</div>';   // thư viện rơi về "chỉ năm" khi ngày sai → không để ra mệnh theo năm nhầm
+    else {
+      var r = menhTinh_(p.year, p.month, p.day);
+      if (!r.ok) h = '<div class="err">' + mhEsc(r.error) + '</div>';
+      else {
+        mhTextM = menhReply_(r);
+        h += '<div class="mc"><div class="big">🔮 Mệnh ' + mhEsc(r.hanh) + ' – ' + mhEsc(r.napAm) + '</div>'
+          + '<div class="sub">' + (r.hasDate ? 'sinh ' + mhEsc(r.src) + ' · năm ' + mhEsc(r.canChi) + (r.lunarDate ? ' · âm lịch ' + mhEsc(r.lunarDate) : '') + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + mhEsc(r.canChi)) + ' (' + mhEsc(r.napAmY || '') + ')</div>'
+          + '<div><b>🎨 Tương hợp:</b> ' + mhChips(r.tuongHop) + '</div><div><b>🌱 Tương sinh:</b> ' + mhChips(r.tuongSinh) + '</div><div><b>⚠️ Nên tránh:</b> ' + mhChips(r.canTranh) + '</div>'
+          + (r.needDate ? '<div class="sub">Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.</div>' : '') + '</div>';
+      }
+      if (p.hasDate) {
+        var c = chiSoTim_(p.day + '/' + p.month + '/' + p.year);
+        if (c.ok) {
+          mhTextC = chiSoText_(c);
+          h += '<div class="mc"><div class="big">🔢 Chỉ số ' + c.ngay.v + ' · ' + c.thang.v + ' · ' + c.nam.v + '</div>'
+            + '<div class="sub">Ngày ' + mhEsc(c.ngay.buoc) + ' · Tháng ' + mhEsc(c.thang.buoc) + ' · Năm ' + mhEsc(c.nam.buoc) + '</div>'
+            + '<div>🛤 <b>Đường đời: ' + c.duongDoi.v + '</b> <span class="sub">(' + mhEsc(c.duongDoi.buoc) + ')</span></div>'
+            + '<div>📅 <b>Chỉ số năm ' + c.namCaNhan.nam + ': ' + c.namCaNhan.v + '</b> <span class="sub">(' + mhEsc(c.namCaNhan.buoc) + ')</span></div></div>';
+        }
+      } else h += '<div class="hint">Muốn xem cả chỉ số (thần số học) thì gõ đủ ngày/tháng/năm sinh.</div>';
+    }
+    out.innerHTML = h;
+  }
+  $('mh-copy-m').disabled = !mhTextM; $('mh-copy-c').disabled = !mhTextC;
+}
+function mhOpen() { $('mh-wrap').hidden = false; document.body.classList.add('lock'); mhCalc(); setTimeout(function () { try { $('mh-q').focus(); } catch (e) {} }, 150); }
+function mhClose() { $('mh-wrap').hidden = true; document.body.classList.remove('lock'); }
+$('mhbtn').addEventListener('click', function () { closeLayers(); mhOpen(); });
+$('mh-close').addEventListener('click', mhClose);
+$('mh-q').addEventListener('input', mhCalc);
+$('mh-copy-m').addEventListener('click', function () { if (mhTextM) copyText(mhTextM).then(function () { toast('Đã sao chép mệnh — dán vào ô chat'); }); });
+$('mh-copy-c').addEventListener('click', function () { if (mhTextC) copyText(mhTextC).then(function () { toast('Đã sao chép chỉ số — dán vào ô chat'); }); });
+// 📦 Kiểm tra kho: cùng action tonKhoAsk&force=1 như tab Tồn kho của CRM / extension (chỉ đọc).
+var tkSeq = 0;
+async function tkCheck() {
+  var q = $('tk-q').value.trim(), out = $('tk-out'), seq = ++tkSeq;
+  if (!q) { out.hidden = true; return; }
+  out.hidden = false; out.textContent = 'Đang kiểm tra kho…';
+  var t;
+  try { var j = await getJson(GAS + '?action=tonKhoAsk&force=1&q=' + encodeURIComponent(q.slice(0, 200)), 45000); t = (j && j.ok && j.text) || (j && j.error) || 'Chưa đọc được tồn kho.'; }
+  catch (e) { t = 'Không kiểm tra được kho: ' + ((e && e.message) || e); }
+  if (seq === tkSeq) out.textContent = t;   // trả lời cũ về muộn thì bỏ
+}
+$('tk-go').addEventListener('click', tkCheck);
+$('tk-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); tkCheck(); } });
+$('tk-q').addEventListener('input', function () { if (!this.value.trim()) { tkSeq++; $('tk-out').hidden = true; } });
 $('gi-q').addEventListener('input', giaDrawRes);
 $('gi-pos').addEventListener('change', function () { GI.usePos = this.checked; if (GI.usePos) giaPosLoad(); giaDrawRes(); });
+$('gi-cbpick').addEventListener('click', function () { CB.pick = true; document.body.classList.add('cb-pick'); cbOpen(); });
 $('gi-res').addEventListener('click', function (e) {
   if (e.target.id === 'gi-retry') { GI.err = ''; giaLoad(); return; }
+  var cbr = e.target.closest('[data-cbuse]'); if (cbr) { giaAddCombo(cbr.getAttribute('data-cbuse')); $('gi-q').value = ''; giaDrawRes(); return; }
   var st = e.target.closest('[data-st]'); if (st) { e.stopPropagation(); giaAdd(Number(st.getAttribute('data-i')), st.getAttribute('data-st')); return; }
   var r = e.target.closest('.r'); if (r) giaAdd(Number(r.getAttribute('data-i')));
 });
@@ -1062,8 +1196,8 @@ $('gi-cust').addEventListener('change', function () { GI.showCust = this.checked
 $('gi-name').addEventListener('input', function () { GI.name = this.value; giaPreview(); });
 $('gi-phone').addEventListener('input', function () { GI.phone = this.value; giaPreview(); });
 $('gi-gift').addEventListener('input', function () { GI.gift = this.value; giaPreview(); });
-$('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; $('gi-ship').disabled = this.checked; giaPreview(); });
-$('gi-ship').addEventListener('input', function () { GI.ship = this.value; ls('vt_gi_ship', this.value); giaPreview(); });
+// Ship: KHÔNG tích Freeship → mặc định cộng 40k cho cả đơn (GI.ship = '40' cố định, không còn ô nhập giá ship); tích → "freeship".
+$('gi-free').addEventListener('change', function () { GI.freeShip = this.checked; giaPreview(); });
 $('gi-clear').addEventListener('click', function () { GI.items = []; GI.gift = ''; $('gi-gift').value = ''; giaDrawItems(); giaPreview(); });
 $('gi-copy').addEventListener('click', function () {
   var t = giaText(giaState()); if (!t) { toast('Chưa có sản phẩm nào trong đơn mẫu'); return; }
@@ -1083,9 +1217,255 @@ $('gi-copy').addEventListener('click', function () {
   btn.onclick = function () { if (!dp) return; dp.prompt(); dp.userChoice.then(function () { dp = null; hide(); }); };
   window.addEventListener('appinstalled', hide);
 })();
+// ===== COMBO (Duyên yêu cầu 2026-12-12): tạo/sửa combo NGAY trong app Viết tắt, lưu LÊN CRM (sheet COMBO — cả team thấy, chỉ admin lưu được).
+// Cách lên combo GIỐNG tab 🎁 Combo của CRM: chọn sản phẩm từ bảng giá (priceCatalogFlat) → giá niêm yết → giá combo; ảnh tải từ máy (uploadTemplateImage) hoặc dán link;
+// THÊM ô "Mẫu tin" (nội dung tin nhắn riêng của combo, cột 14 sheet COMBO). Giá: người dùng nhập ĐỒNG đầy đủ; gửi GAS theo quy ước nghìn/đồng (cbPriceToSend).
+// ⚠ comboSave GHI ĐÈ cả hàng → khi SỬA phải gửi lại ship/freeship/ctkmCodes/ngày đã có (form này không có ô cho chúng) để không làm mất.
+var CB = { pick: false, rows: [], loaded: false, loading: false, err: '', q: '', edit: null, saving: false, imgBusy: false, login: false, imgMsg: '', find: '' };
+var CB_MAX_IMG = 6, CB_IMG_WAIT = 6000;
+// ── 🎁 Combo ngay trong màn Tra giá (Duyên 13/12/2026): chọn combo có sẵn (hoặc tạo mới) → thêm thành 1 dòng vào Đơn mẫu gửi khách ──
+// Giá combo (priceVnd, ĐỒNG) vào thẳng it.price; tên dòng = "Combo … gồm: 2x A, B, tặng C" (label sửa được như mọi dòng khác).
+function giaComboLabel(r) {
+  var nm = String(r.name || r.code || '').trim(), head = /^combo\b/i.test(nm) ? nm : 'Combo ' + nm;
+  var parts = (r.items || []).filter(function (it) { return it && it.name; }).map(function (it) { return (it.gift ? 'tặng ' : '') + (!it.gift && Number(it.qty) > 1 ? it.qty + 'x ' : '') + it.name; });
+  return head + (parts.length ? ' gồm: ' + parts.join(', ') : '');
+}
+function giaAddCombo(code) {
+  var r = CB.rows.filter(function (x) { return x.code === code; })[0]; if (!r) { toast('Không thấy combo này — mở lại danh sách'); return false; }
+  var lb = giaComboLabel(r), hit = GI.items.filter(function (e) { return e.comboCode === code; })[0];
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1;
+  else GI.items.push({ name: String(r.name || r.code), note: '', label: lb, comboCode: code, qty: 1, price: Math.round(Number(r.priceVnd) || 0), discType: 'amt', discValue: '' });
+  giaDrawItems(); giaPreview(); toast('Đã thêm combo vào đơn mẫu'); return true;
+}
+function cbFmt(n) { return (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
+function cbPriceToSend(v) {
+  var d = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10) || 0;
+  if (!d) return { err: 'Nhập giá combo bằng đồng, vd 250000.' };
+  if (d >= 100000) return { n: d };
+  if (d < 1000 || d % 1000) return { err: 'Giá dưới 100.000đ phải tròn nghìn (vd 85000).' };
+  return { n: d / 1000 };
+}
+async function cbPost(action, body) {
+  try {
+    var r = await fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify(Object.assign({ action: action, token: pkToken() }, body || {})) });
+    var d = await r.json();
+    if (d && d.code === 'AUTH') { ls('vt_token', ''); CB.login = true; }
+    return d;
+  } catch (e) { return { error: 'Mất kết nối máy chủ: ' + ((e && e.message) || e) }; }
+}
+async function cbLoad(force) {
+  if (CB.loading || (CB.loaded && !force)) return;
+  CB.loading = true; CB.err = ''; cbDrawList();
+  try {
+    var j = await getJson(GAS + '?action=comboList', 30000);
+    if (j && j.ok && Array.isArray(j.rows)) { CB.rows = j.rows; CB.loaded = true; } else CB.err = (j && j.error) || 'Chưa tải được danh sách combo.';
+  } catch (e) { CB.err = 'Không tải được combo: ' + ((e && e.message) || e); }
+  CB.loading = false; cbDrawList(); if (!$('gia-wrap').hidden) giaDrawRes();
+}
+function cbOpen() {
+  $('cbw-wrap').hidden = false; document.body.classList.add('lock');
+  CB.edit = null; cbDrawList(); cbLoad(true); giaLoad();
+}
+function cbClose() { $('cbw-wrap').hidden = true; CB.edit = null; CB.pick = false; document.body.classList.remove('cb-pick'); if ($('gia-wrap').hidden) document.body.classList.remove('lock'); }
+// ── danh sách ──
+function cbDrawList() {
+  $('cbw-title').textContent = CB.pick ? '🎁 Chọn combo' : '🎁 Combo'; $('cbw-foot').hidden = true;
+  var q = fold(CB.q), rows = CB.rows.filter(function (r) { return !q || fold([r.name, r.code, r.keywords, r.itemsText].join(' ')).indexOf(q) >= 0; });
+  var h = '<input id="cbw-q" type="search" placeholder="Tìm combo…" value="' + esc(CB.q) + '" autocomplete="off"><button type="button" class="btn pri" id="cbw-new" style="width:100%;margin:10px 0">➕ Tạo combo mới</button>';
+  if (CB.loading) h += '<div class="hint">Đang tải combo…</div>';
+  else if (CB.err) h += '<div class="hint">' + esc(CB.err) + ' <button type="button" class="btn" id="cbw-retry" style="padding:6px 12px">Thử lại</button></div>';
+  else if (!rows.length) h += '<div class="hint">' + (CB.rows.length ? 'Không có combo khớp.' : 'Chưa có combo nào — bấm ➕ Tạo combo mới.') + '</div>';
+  h += rows.map(function (r) {
+    var img = (r.images && r.images[0]) ? '<img src="' + esc(r.images[0]) + '" alt="">' : '';
+    return '<div class="cbc" data-code="' + esc(r.code) + '">' + img + '<div class="ct"><b>' + esc(r.name) + '</b> — ' + cbFmt(r.priceVnd) + '<div class="cs">' + esc(r.statusLabel || '') + (r.template ? ' · có mẫu tin' : '') + '</div><div class="cs">' + esc((r.items || []).map(function (it) { return (it.qty > 1 ? it.qty + 'x ' : '') + it.name; }).join(', ')) + '</div></div>' + (CB.pick ? '<button type="button" class="btn pri" data-use="' + esc(r.code) + '" style="align-self:center">➕ Thêm</button>' : '') + '<button type="button" class="btn" data-edit="' + esc(r.code) + '" style="align-self:center">✏ Sửa</button></div>';
+  }).join('');
+  var body = $('cbw-body'), keep = document.activeElement && document.activeElement.id === 'cbw-q';
+  body.innerHTML = h;
+  if (keep) { var el = $('cbw-q'); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+}
+// ── form tạo/sửa ──
+function cbNewCombo() { CB.edit = { isNew: true, code: '', name: '', price: '', items: [], note: '', keywords: '', template: '', images: [], start: '', end: '', ship: 0, freeship: false, ctkmCodes: [], active: true, err: '' }; CB.imgMsg = ''; CB.find = ''; cbDrawForm(); }
+function cbEditCombo(code) {
+  var r = CB.rows.filter(function (x) { return x.code === code; })[0]; if (!r) return;
+  CB.edit = { isNew: false, code: r.code, name: r.name, price: r.priceVnd || '', note: r.note || '', keywords: r.keywords || '', template: r.template || '', images: (r.images || []).slice(),
+    start: r.start || '', end: r.end || '', ship: r.ship || 0, freeship: !!r.freeship, ctkmCodes: (r.ctkmCodes || []).slice(), active: r.active !== false, err: '',
+    items: (r.items || []).map(function (it) { return { name: it.name, chatLieu: it.chatLieu || '', size: it.size || '', qty: it.qty || 1, price: it.price || 0, vang: it.vang || '', gift: !!it.gift }; }) };
+  CB.imgMsg = ''; CB.find = ''; cbDrawForm();
+}
+function cbDrawForm() {
+  var e = CB.edit; if (!e) { cbDrawList(); return; }
+  $('cbw-title').textContent = e.isNew ? '🎁 Tạo combo mới' : '🎁 Sửa combo ' + e.code; $('cbw-foot').hidden = false;
+  var login = CB.login ? '<div class="cbr" id="cbw-login"><b>Cần đăng nhập CRM (tài khoản admin) để lưu combo</b>' +
+    '<input id="cbw-u" type="text" placeholder="Tài khoản" autocomplete="username" style="margin-top:6px"><input id="cbw-p" type="password" placeholder="Mật khẩu" autocomplete="current-password" style="margin-top:6px"><button type="button" class="btn pri" id="cbw-dologin" style="width:100%;margin-top:6px">Đăng nhập</button></div>' : '';
+  $('cbw-body').innerHTML = login +
+    '<label>Tên combo</label><input id="cbf-name" type="text" value="' + esc(e.name) + '" autocomplete="off">' +
+    '<label>Từ khoá (cách nhau dấu phẩy, giúp tìm combo)</label><input id="cbf-kw" type="text" value="' + esc(e.keywords) + '" placeholder="vd: bốn lá, may mắn" autocomplete="off">' +
+    '<div class="gsec" style="font-weight:700;margin:16px 0 6px;font-size:14px">Sản phẩm trong combo</div>' +
+    '<input id="cbf-find" type="search" placeholder="🔍 Gõ tên sản phẩm trong bảng giá…" value="' + esc(CB.find) + '" autocomplete="off"><div id="cbw-res"></div><div id="cbw-items"></div><div id="cbw-total"></div>' +
+    '<label>Giá combo (đồng đầy đủ, vd 1299000)</label><input id="cbf-price" type="text" inputmode="numeric" value="' + esc(e.price) + '">' +
+    '<label>Điều kiện / ghi chú</label><input id="cbf-note" type="text" value="' + esc(e.note) + '" autocomplete="off">' +
+    '<label>💬 Mẫu tin của combo (nội dung chèn kèm khi chọn combo này trong bảng chọn viết tắt)</label><textarea id="cbf-tpl" placeholder="vd: Dạ chị ơi, combo này em đang ưu đãi…">' + esc(e.template) + '</textarea>' +
+    '<label>Ảnh combo (tối đa ' + CB_MAX_IMG + ')</label><div id="cbw-imgs"></div>' +
+    '<label class="btn" style="display:block;text-align:center;cursor:pointer;margin:0">📷 Tải ảnh từ điện thoại<input id="cbf-file" type="file" accept="image/*" multiple hidden></label>' +
+    '<div style="display:flex;gap:6px;margin-top:8px"><input id="cbf-link" type="text" placeholder="…hoặc dán link ảnh / link file Drive" autocomplete="off"><button type="button" class="btn" id="cbf-addlink">➕</button></div>' +
+    '<label class="gchk"><input type="checkbox" id="cbf-active"' + (e.active ? ' checked' : '') + '> Đang áp dụng (bỏ tích = tắt combo)</label>' +
+    '<div class="cberr" id="cbw-err"></div>';
+  cbDrawRes(); cbDrawItems(); cbDrawImgs(); cbErr(e.err);
+}
+function cbErr(t) { var el = $('cbw-err'); if (el) el.textContent = t || ''; }
+function cbDrawRes() {
+  var box = $('cbw-res'); if (!box) return;
+  var q = CB.find;
+  if (GI.loading) { box.innerHTML = '<div class="hint">Đang tải bảng giá…</div>'; return; }
+  if (GI.err) { box.innerHTML = '<div class="hint">' + esc(GI.err) + ' <button type="button" class="btn" id="cbw-gretry" style="padding:6px 12px">Thử lại</button></div>'; return; }
+  if (!String(q).trim()) { box.innerHTML = ''; CB.list = []; return; }
+  var saved = GI.usePos; GI.usePos = false; var out = giaSearch(q); GI.usePos = saved; CB.list = out;
+  box.innerHTML = !out.length ? '<div class="hint">Không có sản phẩm khớp.</div>' : out.map(function (x, i) {
+    var sub = [x.c, x.s, x.mau].filter(function (v) { return v && String(v).trim(); }).join(' · ');
+    return '<div class="cbr" data-add="' + i + '"><b>' + esc(x.t || x.m) + '</b> — ' + giaK(giaKToVnd(x.p)) + (sub ? '<div class="cs" style="font-size:12px;color:var(--muted)">' + esc(sub) + '</div>' : '') + '</div>';
+  }).join('');
+}
+function cbAddItem(i) {
+  var x = (CB.list || [])[i], e = CB.edit; if (!x || !e) return;
+  var nm = String(x.t || x.m || ''), cl = String(x.c || ''), sz = String(x.s || ''), pr = giaKToVnd(x.p);
+  var hit = e.items.filter(function (it) { return it.name === nm && it.chatLieu === cl && it.size === sz; })[0];
+  if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1; else e.items.push({ name: nm, chatLieu: cl, size: sz, qty: 1, price: pr, vang: '', gift: false });
+  CB.find = ''; var f = $('cbf-find'); if (f) f.value = ''; cbDrawRes(); cbDrawItems();
+}
+function cbTotal() { var t = 0; (CB.edit ? CB.edit.items : []).forEach(function (it) { if (!it.gift) t += (Number(it.price) || 0) * Math.max(1, Math.floor(giaInt(it.qty)) || 1); }); return t; }
+function cbDrawItems() {
+  var e = CB.edit; if (!e) return;
+  $('cbw-items').innerHTML = !e.items.length ? '<div class="hint">Chưa có sản phẩm — gõ tên ở ô tìm phía trên rồi chạm để thêm.</div>' : e.items.map(function (it, i) {
+    return '<div class="cbi" data-i="' + i + '"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(it.name) + '</b><button type="button" class="btn" data-del="' + i + '" style="padding:2px 10px">✕</button></div>' +
+      '<div style="font-size:12px;color:var(--muted)">' + esc([it.chatLieu, it.size].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="gr"><div><label>Đơn giá niêm yết (đ)</label><input data-k="price" type="text" inputmode="numeric" value="' + (it.price || '') + '"></div><div style="max-width:90px"><label>SL</label><input data-k="qty" type="text" inputmode="numeric" value="' + esc(it.qty) + '"></div></div></div>';
+  }).join('');
+  cbDrawTotal();
+}
+function cbDrawTotal() {
+  var el = $('cbw-total'); if (!el) return; var t = cbTotal();
+  el.innerHTML = t > 0 ? '<div class="hint">Tổng giá niêm yết: <b>' + cbFmt(t) + '</b> <button type="button" class="btn" id="cbw-usetotal" style="padding:6px 12px;margin-left:6px">⬇ Dùng tổng làm giá combo</button></div>' : '';
+}
+function cbDrawImgs() {
+  var e = CB.edit, el = $('cbw-imgs'); if (!e || !el) return;
+  el.innerHTML = e.images.map(function (u, i) { return '<span class="cbth"><img src="' + esc(u) + '" alt=""><button type="button" data-imgdel="' + i + '" title="Xoá ảnh">×</button></span>'; }).join('') +
+    (CB.imgMsg ? '<div class="hint"' + (/^⚠/.test(CB.imgMsg) ? ' style="color:#c0392b"' : '') + '>' + esc(CB.imgMsg) + '</div>' : '');
+}
+function cbReadImg(file) {   // thu nhỏ ≤1280px như CRM trước khi tải lên
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onerror = function () { reject(new Error('không đọc được ảnh')); };
+    fr.onload = function () {
+      var raw = { b64: String(fr.result).split(',')[1], mime: file.type || 'image/jpeg' };
+      try {
+        var im = new Image(), done = false, fin = function (v) { if (!done) { done = true; resolve(v); } };
+        setTimeout(function () { fin(raw); }, CB_IMG_WAIT);   // ảnh không giải mã được (HEIC lạ…) mà không báo lỗi → đừng treo, gửi bản gốc
+        im.onerror = function () { fin(raw); };
+        im.onload = function () {
+          try {
+            var k = Math.min(1, 1280 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            fin({ b64: cv.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg' });
+          } catch (x) { fin(raw); }
+        };
+        im.src = fr.result;
+      } catch (x) { resolve(raw); }
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function cbPickImgs(files) {
+  var e = CB.edit; if (!e) return;
+  var list = Array.prototype.slice.call(files || []), room = CB_MAX_IMG - e.images.length, fails = [];
+  if (!list.length) return;
+  if (room <= 0) { CB.imgMsg = '⚠ Tối đa ' + CB_MAX_IMG + ' ảnh/combo.'; cbDrawImgs(); return; }
+  CB.imgBusy = true;
+  for (var i = 0; i < list.length && i < room; i++) {
+    var f = list[i];
+    if (!/^image\//.test(f.type || '')) { fails.push((f.name || 'tệp') + ' không phải ảnh'); continue; }
+    if (f.size > 12 * 1024 * 1024) { fails.push((f.name || 'ảnh') + ' quá 12MB'); continue; }
+    CB.imgMsg = 'Đang tải ảnh ' + (i + 1) + '/' + Math.min(list.length, room) + '…'; cbDrawImgs();
+    try {
+      var im = await cbReadImg(f);
+      var d = await cbPost('uploadTemplateImage', { imageBase64: im.b64, filename: String(f.name || 'combo.jpg').replace(/\.[^.]+$/, '') + '.jpg', mimeType: im.mime });
+      if (d && d.ok && d.url) e.images.push(d.url); else fails.push((f.name || 'ảnh') + ': ' + ((d && d.error) || 'tải lên không thành công'));
+    } catch (x) { fails.push((f.name || 'ảnh') + ': ' + ((x && x.message) || x)); }
+  }
+  if (list.length > room) fails.push('chỉ nhận thêm ' + room + ' ảnh');
+  CB.imgBusy = false; CB.imgMsg = fails.length ? '⚠ ' + fails.join('; ') : ''; cbDrawImgs();
+  if (CB.login) cbDrawForm();
+}
+function cbAddLink() {
+  var e = CB.edit, inp = $('cbf-link'); if (!e || !inp) return;
+  var u = inp.value.trim(); if (!u) return;
+  if (e.images.length >= CB_MAX_IMG) { CB.imgMsg = '⚠ Tối đa ' + CB_MAX_IMG + ' ảnh/combo.'; cbDrawImgs(); return; }
+  if (!(/^https?:\/\/\S+$/i.test(u)) || /\/folders\//.test(u)) { CB.imgMsg = '⚠ Link ảnh không hợp lệ (link thư mục Drive không dùng được).'; cbDrawImgs(); return; }
+  e.images.push(u); inp.value = ''; CB.imgMsg = ''; cbDrawImgs();
+}
+async function cbSave() {
+  var e = CB.edit; if (!e || CB.saving) return;
+  if (CB.imgBusy) { cbErr('Đang tải ảnh lên — chờ xong rồi lưu.'); return; }
+  var name = String(e.name || '').trim(), pr = cbPriceToSend(e.price), items = e.items.filter(function (it) { return it.name; });
+  var err = !name ? 'Nhập tên combo.' : !items.length ? 'Combo cần ít nhất 1 sản phẩm.' : pr.err ? pr.err : '';
+  if (err) { e.err = err; cbErr(err); return; }
+  if (!pkToken()) { CB.login = true; cbDrawForm(); cbErr('Đăng nhập CRM bằng tài khoản admin để lưu combo.'); return; }
+  CB.saving = true; $('cbw-save').disabled = true; $('cbw-save').textContent = 'Đang lưu…'; cbErr('');
+  var d = await cbPost('comboSave', { combo: { code: e.code, name: name, price: pr.n, items: items.map(function (it) { return { name: it.name, chatLieu: it.chatLieu, size: it.size, qty: Math.max(1, Math.floor(giaInt(it.qty)) || 1), price: Number(it.price) || 0, vang: it.vang, gift: !!it.gift }; }),
+    note: e.note, start: e.start, end: e.end, keywords: e.keywords, template: e.template, active: !!e.active, images: e.images.slice(0, CB_MAX_IMG), ship: e.ship || 0, freeship: !!e.freeship, ctkmCodes: (e.ctkmCodes || []).slice() } });
+  CB.saving = false;
+  var sv = $('cbw-save'); if (sv) { sv.disabled = false; sv.textContent = '💾 Lưu combo lên CRM'; }
+  if (d && d.ok) { toast(d.created ? '✅ Đã tạo combo ' + d.code : '✅ Đã lưu combo ' + d.code); CB.edit = null; CB.login = false; await cbLoad(true); return; }
+  var msg = (d && d.code === 'FORBIDDEN') ? 'Chỉ tài khoản admin mới lưu được combo.' : (d && d.code === 'AUTH') ? 'Đăng nhập CRM bằng tài khoản admin để lưu combo.' : ((d && d.error) || 'Lưu không thành công.');
+  e.err = msg; if (CB.login) cbDrawForm(); cbErr(msg);
+}
+$('cbw-close').addEventListener('click', cbClose);
+$('cbw-cancel').addEventListener('click', function () { CB.edit = null; cbDrawList(); });
+$('cbw-save').addEventListener('click', cbSave);
+$('cbw-body').addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.id === 'cbw-new') { cbNewCombo(); return; }
+  if (t.id === 'cbw-retry') { cbLoad(true); return; }
+  if (t.id === 'cbw-gretry') { GI.err = ''; giaLoad(); return; }
+  if (t.id === 'cbw-usetotal') { var tt = cbTotal(); CB.edit.price = tt; $('cbf-price').value = tt; return; }
+  if (t.id === 'cbf-addlink') { cbAddLink(); return; }
+  if (t.id === 'cbw-dologin') { cbLogin(); return; }
+  var us = t.closest('[data-use]'); if (us) { if (giaAddCombo(us.getAttribute('data-use'))) cbClose(); return; }
+  var ed = t.closest('[data-edit]'); if (ed) { cbEditCombo(ed.getAttribute('data-edit')); return; }
+  var ad = t.closest('[data-add]'); if (ad) { cbAddItem(Number(ad.getAttribute('data-add'))); return; }
+  var dl = t.closest('[data-del]'); if (dl) { CB.edit.items.splice(Number(dl.getAttribute('data-del')), 1); cbDrawItems(); return; }
+  var id = t.closest('[data-imgdel]'); if (id) { CB.edit.images.splice(Number(id.getAttribute('data-imgdel')), 1); CB.imgMsg = ''; cbDrawImgs(); return; }
+});
+$('cbw-body').addEventListener('input', function (ev) {
+  var t = ev.target, e = CB.edit;
+  if (t.id === 'cbw-q') { CB.q = t.value; cbDrawList(); return; }
+  if (!e) return;
+  var map = { 'cbf-name': 'name', 'cbf-kw': 'keywords', 'cbf-price': 'price', 'cbf-note': 'note', 'cbf-tpl': 'template' };
+  if (map[t.id]) { e[map[t.id]] = t.value; return; }
+  if (t.id === 'cbf-find') { CB.find = t.value; cbDrawRes(); return; }
+  var k = t.getAttribute('data-k'), row = t.closest('.cbi');
+  if (k && row) { var it = e.items[Number(row.getAttribute('data-i'))]; if (it) { it[k] = k === 'price' ? giaInt(t.value) : t.value; cbDrawTotal(); } }
+});
+$('cbw-body').addEventListener('change', function (ev) {
+  var t = ev.target, e = CB.edit; if (!e) return;
+  if (t.id === 'cbf-active') e.active = t.checked;
+  if (t.id === 'cbf-file') { var fl = Array.prototype.slice.call(t.files || []); t.value = ''; cbPickImgs(fl); }
+});
+async function cbLogin() {
+  var u = ($('cbw-u').value || '').trim(), p = $('cbw-p').value; if (!u || !p) { toast('Nhập đủ tài khoản và mật khẩu'); return; }
+  try {
+    var r = await fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'webLogin', username: u, password: p }) }), d = await r.json();
+    if (!d || !d.ok || !d.token) { toast((d && d.error) || 'Đăng nhập không được'); return; }
+    ls('vt_token', d.token); CB.login = false; var keep = CB.edit; cbDrawForm(); toast('Đã đăng nhập — bấm Lưu combo lại');
+  } catch (x) { toast('Lỗi kết nối, thử lại'); }
+}
 S.name = ls('vt_name'); $('cust').value = ls('vt_cust');
 // ?gia=1 (app Android: tab "Tra giá"): bỏ phần viết tắt/đăng nhập tên CS, mở thẳng màn Tra giá / Đơn mẫu — cùng mã với web nên app và web luôn giống nhau.
 if (/[?&]gia=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); giaOpen(); }
+// ?combo=1 (app Android: nút 🎁 tạo combo): mở thẳng màn Combo, bỏ phần viết tắt/đăng nhập tên CS.
+else if (/[?&]combo=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); cbOpen(); }
+// ?menh=1 (app Android: nút 🔮 trong bảng chọn viết tắt): mở thẳng màn Mệnh & chỉ số.
+else if (/[?&]menh=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); mhOpen(); }
 else if (S.name) start(); else showSetup();
 </script>
 </body>

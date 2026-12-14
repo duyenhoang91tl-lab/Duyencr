@@ -75,7 +75,7 @@ import java.io.File
  * hộp thoại xác nhận/thông báo của CRM (alert/confirm/prompt), XUẤT FILE (Excel…) qua bảng chia sẻ của Android.
  * Dữ liệu 100% là của CRM trên web — app chỉ là "vỏ" nên mọi tính năng mới của CRM có ngay, không cần cài lại app.
  */
-class CrmWeb(private val act: Activity) {
+class CrmWeb(private val act: Activity, private val startUrl: (() -> String)? = null) {
     var progress by mutableStateOf(0)
     var canBack by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
@@ -95,7 +95,9 @@ class CrmWeb(private val act: Activity) {
     private var resultHandler: ((Int, Intent?) -> Unit)? = null
     private var permHandler: ((Boolean) -> Unit)? = null
 
-    private fun home() = Crm.webUrl(act)
+    private fun home() = startUrl?.invoke() ?: Crm.webUrl(act)   // tab 🎁 Combo dùng chung lớp này nhưng mở thẳng viettat.html?combo=1
+    private var started = false
+    fun ensureLoaded() { if (!started) { started = true; load() } }
 
     fun load() { error = null; web.loadUrl(home()) }
 

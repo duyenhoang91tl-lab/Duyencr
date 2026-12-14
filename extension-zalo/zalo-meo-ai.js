@@ -195,6 +195,18 @@
       chips: shown.map((r) => ({ label: String(r.phone) + (r.schedHenNote ? ' · ' + String(r.schedHenNote).slice(0, 24) : ''), q: String(r.phone), mode: 'customer' })), provider: 'Cột Hẹn trong CareData (GAS reminders)' };
   }
 
+  // ═══════════ CHẾ ĐỘ 🔢 CHỈ SỐ (Duyên 2026-12-12) ═══════════
+  // Dùng thư viện than-so-hoc.js (bản chép NGUYÊN VĂN js/79-c): chiSoTim_ tìm ngày sinh trong câu, chiSoText_ ra văn bản. Tính tại chỗ, không gọi AI/mạng.
+  // Chế độ này CHỈ HIỆN khi bản extension có thư viện đó (cờ needs) → khối SHARED vẫn giống hệt giữa Pancake và Zalo.
+  async function runChiSo_(q) {
+    if (typeof chiSoTim_ !== 'function' || typeof chiSoText_ !== 'function') return { text: '⚠ Chưa nạp bảng chỉ số — tải lại trang (Ctrl+F5) sau khi reload extension.' };
+    const r = chiSoTim_(q);
+    if (!r || !r.found) return { text: 'Chưa thấy ngày sinh đầy đủ. Gõ ngày/tháng/năm sinh, vd 15/03/1992.' };
+    if (!r.ok) return { text: '⚠ Ngày sinh ' + (r.label || '') + ' không hợp lệ (vd 31/02 không có). Kiểm tra lại ngày/tháng/năm.' };
+    const tx = chiSoText_(r);
+    return { text: tx, copy: tx, provider: 'Chỉ số thần số học (tính tại chỗ, không dùng AI)' };
+  }
+
   // ═══════════ DANH SÁCH CHẾ ĐỘ (thêm chế độ = thêm 1 mục) ═══════════
   const MODES = [
     { id: 'customer', label: '👤 Khách đang mở', ph: 'Để trống = khách đang mở, hoặc gõ SĐT…', run: runCustomer_, noMenh: true, emptyOk: true, sug: [],
@@ -206,8 +218,10 @@
     { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
-      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' }
-  ];
+      hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' },
+    { id: 'chiso', label: '🔢 Chỉ số', ph: 'Gõ ngày sinh đầy đủ (vd 15/03/1992)…', run: runChiSo_, noMenh: true, needs: 'chiSoTim_', sug: ['15/03/1992', '29/03/1993'],
+      hint: 'Gõ NGÀY SINH đầy đủ để xem CHỈ SỐ: ngày, tháng, năm mỗi cụm cộng về 1 số (chỉ kết quả cuối đường đời / chỉ số năm ra 11, 22, 33, 44 mới giữ), kèm chỉ số đường đời và chỉ số năm.' }
+  ].filter((m) => !m.needs || typeof window[m.needs] === 'function');   // mode có cờ needs chỉ hiện khi thư viện tương ứng đã nạp (Zalo chưa có than-so-hoc.js)
 
   // ═══════════ KHUNG GIAO DIỆN ═══════════
   const S = { open: false, mode: 'price', log: [], busy: false, seq: 0, pos: null };
