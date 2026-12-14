@@ -144,6 +144,12 @@
 - DUYÊN LÀM: Ctrl+F5 → menu trái → Cài đặt team → 🔌 Kết nối POS (API key) → "🧪 Xem mẫu đơn POS" → bấm vào khung chữ, Ctrl+C, gửi cho Claude (SĐT/tên đã che). Chưa cần đặt `POS_SOURCE` (để trống = TẮT).
 - ⏭ BƯỚC KẾ TIẾP: B2 (bộ ánh xạ đơn POS → cột A:T theo ĐÚNG trường trong mẫu, hàm thuần + test) → B3 (đồng bộ ghi sheet `pos`, upsert theo mã đơn, kéo từ 01/12, trigger) → B5 (rà các chỗ ở mục ⚠️) → rồi mới bật `POS_SOURCE='1'` và đối chiếu số báo cáo B tháng 12 với cách cũ.
 
+## 2026-12-14 (phiên Claude — HƯỚNG DẪN CÀI API CHO CRM)
+- DUYÊN YÊU CẦU: "hướng dẫn mình cài API cho CRM". Không đổi code; viết hướng dẫn theo code hiện tại.
+- ✅ XONG: `docs/HUONG-DAN-CAI-API.md` — 3 loại API: (1) API AI (Groq/Gemini/Cerebras… 11 nhà; cách dán "🔑 Key AI của tôi" ở Trợ lý AI / Options extension; key chung của team ở sheet Settings `api*`; `aiProviderOrder`, `aiModel_<nhà>`), (2) `POS_API_KEY` trong Script Properties (danh mục Pancake POS), (3) URL Web App GAS cho extension. Kèm lỗi thường gặp + quy tắc KHÔNG dán key vào chat/repo.
+- ĐANG LÀM: không. Cần Duyên cho biết "API" mình đang hiểu có đúng không (AI / POS / GAS URL / Cloudflare-Supabase) — nếu là loại khác (vd Cloudflare Worker, Supabase, API cho bên thứ 3 gọi vào CRM) thì mình viết tiếp mục đó.
+- ➡️ VIỆC KẾ TIẾP: Duyên làm theo mục 1a (dán key Groq/Gemini → Lưu → Thử) và báo kết quả/lỗi.
+
 ## 2026-12-14 (phiên Claude — ĐỌC ĐƠN TRỰC TIẾP TỪ POS, GHI SHEET `pos`) — mỗi bước 1 file, push main
 - Duyên (14/12): "kết nối POS rồi thì mình KHÔNG up doanh số nữa, đọc trực tiếp từ POS, ghi sheet tên là `pos`". Đã chốt qua hỏi đáp: (1) sheet `pos` nằm trong file "DT tổng" gốc (`DT_SS_ID`, cùng file "dữ liệu đơn"); (2) báo cáo CHUYỂN LUÔN sang đọc `pos` (không chờ đối chiếu); (3) kéo đơn POS từ 01/12/2026.
 - KẾ HOẠCH (mỗi bước 1 file, push + HANDOFF): B1 xem MẪU đơn thật từ POS (không đoán tên trường) → B2 bộ ánh xạ đơn POS → các cột A:T của "dữ liệu đơn" (hàm thuần + test) → B3 hàm đồng bộ ghi sheet `pos` (upsert theo mã đơn POS, từ 01/12) + trigger → B4 `readDonChiTiet_` đọc: "dữ liệu đơn" (đơn TRƯỚC 01/12) + `pos` (từ 01/12) để báo cáo tháng cũ không mất; công tắc Script Property để quay về → B5 các chỗ khác đọc sheet đơn (giá POS, dedupe, Supabase `src_row`, lưu trữ, import) rà từng chỗ.
@@ -209,7 +215,8 @@
 - DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
 - ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
 - ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
-- ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
+- ✅ Bước 3 (Sync.kt + MainActivity.kt CrmDialog): `Crm.myProposals(c, tên CS)` (GET vietTatProposals&by=, tối đa 30 dòng) + nút "📨 Đề xuất của tôi" trong hộp thoại "Cập nhật viết tắt" (☁ CRM): hiện từng đề xuất "abbr — mục mới/sửa mục chung — ⏳ chờ duyệt / ✅ đã duyệt / ❌ bị từ chối: lý do"; hộp thoại cuộn được. Chờ workflow Build Android biên dịch xanh + Duyên cài APK thử: tạo mục mới → 📨 Đề xuất → admin thấy ở khối "Đề xuất mục chung chờ duyệt" trên CRM → ☁ CRM → "Đề xuất của tôi".
+- Bước 1-2 đã BUILD XANH (Build Android VietTat trên 46e81772 và c1e78ffe).
 - Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
 
 
