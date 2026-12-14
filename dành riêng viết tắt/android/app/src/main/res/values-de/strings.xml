@@ -174,4 +174,8 @@
     <string name="cw_errors">⚠ %1$d Fehler</string>
     <string name="cw_reload_arrow">↻ Neu laden</string>
     <string name="cw_reload">Neu laden</string>
+    <string name="add_image_drive">+ Foto per Google-Drive-Link</string>
+    <string name="drive_bad_link">Ungültiger Google-Drive-Link</string>
+    <string name="drive_fail">Download fehlgeschlagen. Datei für „Jeder mit dem Link“ freigeben; es muss ein Bild sein.</string>
+    <string name="drive_hint">Google-Drive-Link eines Fotos einfügen (für „Jeder mit dem Link“ freigegeben).</string>
 </resources>

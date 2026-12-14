@@ -174,4 +174,8 @@
     <string name="cw_errors">⚠ %1$d lỗi</string>
     <string name="cw_reload_arrow">↻ Tải lại</string>
     <string name="cw_reload">Tải lại</string>
+    <string name="add_image_drive">+ Ảnh từ link Google Drive</string>
+    <string name="drive_bad_link">Link Google Drive không hợp lệ</string>
+    <string name="drive_fail">Không tải được. Hãy chia sẻ tệp ở chế độ \'Bất kỳ ai có liên kết\' và chắc chắn đó là ảnh.</string>
+    <string name="drive_hint">Dán link Google Drive của ảnh (đã chia sẻ \'Bất kỳ ai có liên kết\').</string>
 </resources>
