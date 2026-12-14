@@ -1,3 +1,9 @@
+## 2026-12-15 (phiên Claude — BẢN PLAY: ĐỔI TÊN "VietTat/Viết Tắt" → "SmartExpand" Ở TRANG CHÍNH SÁCH + TÀI LIỆU CỬA HÀNG) — ĐANG LÀM, bước 1/3 xong
+- Duyên yêu cầu: mọi chỗ của bản Play còn ghi VietTat/Viết Tắt phải thành SmartExpand. NGUYÊN NHÂN GỐC: lần đổi trước (14/12) chỉ đổi chuỗi trong app; trang chính sách công khai (URL dán vào Play Console) và tài liệu cửa hàng vẫn ghi tên cũ, nên người duyệt Google thấy tên lệch với app.
+- ✅ Bước 1: `store/privacy-policy.html` + `store/legal/{vi,es,pt-BR,fr,de,ja,id}.html`: tên app → SmartExpand, bỏ đoạn "(còn hiển thị là Viết Tắt / VietTat – Text Shortcuts)". GIỮ NGUYÊN `Pictures/VietTat`, `Downloads/VietTat` vì là tên thư mục THẬT mã còn dùng (ExpanderService.kt) — chính sách phải mô tả đúng.
+- ⚠️ Chưa đổi dòng "Last updated: 4 December 2026" (8 ngôn ngữ, định dạng khác nhau) — đổi khi chốt nộp.
+- VIỆC KẾ TIẾP: bước 2 store/LISTINGS.md + PLAY-LISTING.md + SUBMIT-GUIDE.md (tiêu đề Play ≤30 ký tự); bước 3 README-vi.md, thu-vien-nhom/, ảnh đầu trang VI (make_graphics.py). Giữ có chủ ý: tên workflow "Build Android VietTat RIENG", package com.duyen.vietat, rootProject.name, album VietTat.
+
 ## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI TÊN TRONG APP "VietTat/Viết Tắt" → "SmartExpand") — XONG code, CHƯA BIÊN DỊCH
 - Duyên yêu cầu: app Viết Tắt bản riêng khi tải về/cài hiển thị tên chuẩn **SmartExpand**.
 - NGUYÊN NHÂN GỐC: tên hiển thị lấy từ `app_name`/`svc_label` (và nhiều chuỗi nhắc tên app) trong `android/i18n/t_*.py`, vẫn là "VietTat"/"Viết Tắt". Đã đổi ở `t_core.py`, `t_main.py`, `t_svc.py`, `t_web.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml). `--check` + `--verify` xanh; `tools/test-play-i18n-sync.js` xanh (4 phá thử đều bắt được).
