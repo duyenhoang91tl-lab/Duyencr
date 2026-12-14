@@ -3,8 +3,10 @@
 - THIẾT KẾ: key lưu CHUNG chỗ cũ (Script Property `POS_API_KEY` + `POS_SHOP_ID` tuỳ chọn) nên `posCatalog_` chạy luôn không đổi. Chỉ ADMIN (đang đăng nhập) nhập; key KHÔNG BAO GIỜ trả nguyên về web (chỉ bản che); lỗi đi qua `_posApiClean_` (lỗi UrlFetchApp có thể kèm URL chứa key). KHÔNG qua setSetting chung (ai cũng gọi được).
 - ĐÃ XONG:
   - ✅ Bước 1 (gas_v13.js + gas/*.gs): 4 action POST cần token + role admin: `posKeyStatus` / `posKeySave` / `posKeyDelete` / `posKeyTest` (thử key vừa gõ chưa lưu: trả danh sách shop + số biến thể SP; nhiều shop thì `needShop`). Test `tools/test-pos-key.js` (25 ca; phá thử: bỏ kiểm tra admin → 7 ca đỏ, lộ key trong lỗi → 2 đỏ, không xoá cache → 2 đỏ). split-gas --check khớp 100%.
-- ĐANG LÀM: bước 2.
-- ⏭ BƯỚC KẾ TIẾP: 2) giao diện web (file nạp-khi-cần `js/107-pos-key.js`, vì JS nén đã sát trần 900 KB) + nút cho admin; 3) CHUYỂN DỮ LIỆU thật POS→CRM (đơn hàng): cần Duyên chốt đơn từ POS nên ghi vào sheet nào / thay hay song song với cách đọc đơn POS hiện có (`readPosLastPrices_`, sheet đơn POS) — Claude chưa tự quyết vì đụng báo cáo doanh thu.
+  - ✅ Bước 2 (web): nút "🔌 Kết nối POS (API key)" trong ⚙️ Tác vụ dữ liệu (CHỈ admin thấy: `openSettingsModal` ở js/01 bật/tắt `#poskeybtn`) → mở hộp thoại: ô key (password), ô mã shop, Thử kết nối (hiện tên shop + số biến thể; nhiều shop thì bấm chọn), Lưu, Xoá. Code ở `js/109-pos-key.js` = module NẠP KHI CẦN `poskey` (thẻ `type="text/lazy"` trong index.html, JS nén vẫn 897/900 KB). Test `tools/test-pos-key-ui.js` (24 ca, thêm vào CI deploy-web; phá thử: bỏ thoát HTML → 2 đỏ, nút luôn hiện → 2 đỏ, ô key thành text → 2 đỏ). check-health, build-dist, test-dist-hash, measure-load --check, test-lazy-js đều qua.
+- ĐANG LÀM: chờ workflow deploy-gas + deploy-web xanh.
+- DUYÊN LÀM SAU KHI XANH: Ctrl+F5 → đăng nhập admin → ⚙️ Tác vụ dữ liệu → 🔌 Kết nối POS → dán API key → Thử kết nối → Lưu. (Không cần vào Apps Script đặt Script Property nữa.)
+- ⏭ BƯỚC KẾ TIẾP: 3) CHUYỂN DỮ LIỆU thật POS→CRM (đơn hàng): cần Duyên chốt đơn từ POS nên ghi vào sheet nào / thay hay song song với cách đọc đơn POS hiện có (`readPosLastPrices_`, sheet đơn POS) — Claude chưa tự quyết vì đụng báo cáo doanh thu.
 
 ## 2026-12-14 (phiên Claude — THƯ VIỆN ĐỘI NHÓM CHO BẢN CH PLAY) — mỗi bước 1 file, push main
 - Duyên: CH Play muốn có thư viện cho đội nhóm cùng dùng → Google Sheet + Apps Script riêng của trưởng nhóm, app đọc qua "Kết nối máy chủ".

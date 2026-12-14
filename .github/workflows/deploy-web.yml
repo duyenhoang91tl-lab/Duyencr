@@ -52,6 +52,9 @@ jobs:
       - name: Kiểm tra bộ nạp-khi-cần (js/00-lazy.js)
         run: node tools/test-lazy-js.js
 
+      - name: Kiểm tra mục nhập API key POS (js/109-pos-key.js, admin)
+        run: node tools/test-pos-key-ui.js
+
       - name: Cảnh báo ngân sách nguồn (tổng js/css, số thẻ script, !important) — CHỈ CẢNH BÁO, không chặn deploy; cổng chặn cứng là measure-load --check
         run: node tools/test-budget.js || echo "::warning::Ngân sách nguồn vượt trần (xem số đo ở log). Không chặn deploy; cổng cứng là measure-load. Cân nhắc tách file ít dùng."
 

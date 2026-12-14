@@ -900,7 +900,7 @@ function openGsModal() {
   document.getElementById('gs-modal').classList.add('open');
 }
 function closeGsModal() { document.getElementById('gs-modal').classList.remove('open'); }
-function openSettingsModal() { document.getElementById('settings-modal').classList.add('open'); }
+function openSettingsModal() { document.getElementById('settings-modal').classList.add('open'); var pb = document.getElementById('poskeybtn'); if (pb) pb.style.display = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') ? '' : 'none'; }
 function closeSettingsModal() { document.getElementById('settings-modal').classList.remove('open'); }
 function toggleSidebar(force){
   var sb = document.querySelector('.sidebar');
