@@ -26,16 +26,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const reg = {}, staticReg = {};
   for (const t of eagerTags) { const f = src(t); if (!fs.existsSync(path.join(root, f))) continue; const code = fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
     for (const m of code.matchAll(/LazyJs\.stub\(\s*'([^']+)'\s*,\s*\[([^\]]*)\]/g)) (staticReg[m[1]] = staticReg[m[1]] || []).push(...[...m[2].matchAll(/'([^']+)'/g)].map(x => x[1])); }
+  const staticTabs = {};   // LazyJs.tab('module', 'idTab', 'nhãn'): tab đăng ký ngay, module phải đăng ký lại bằng hàm vẽ thật
+  for (const t of eagerTags) { const f = src(t); if (!fs.existsSync(path.join(root, f))) continue; for (const m of fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1').matchAll(/LazyJs\.tab\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*'([^']*)'/g)) (staticTabs[m[1]] = staticTabs[m[1]] || []).push(m[2]); }
+  w.eval("var _EXTRA_TABS = {}; function registerExtraTab(id, label, fn) { _EXTRA_TABS[id] = { label: label, render: fn }; }");   // thay js/40 (chỉ cần đăng ký tab)
   const origStub = w.LazyJs.stub; w.LazyJs.stub = (m, fns) => { (reg[m] = reg[m] || []).push(...fns); origStub(m, fns); };
   stubs.forEach(f => w.eval(fs.readFileSync(path.join(root, f), 'utf8')));
-  Object.keys(mods).forEach(n => ok((staticReg[n] || []).length > 0, '[' + n + '] có lệnh LazyJs.stub(\'' + n + '\', [...]) trong file nạp ngay: ' + (staticReg[n] || []).join(', ')));
+  Object.keys(mods).forEach(n => ok((staticReg[n] || []).length + (staticTabs[n] || []).length > 0, '[' + n + '] có lệnh LazyJs.stub/LazyJs.tab trong file nạp ngay: ' + (staticReg[n] || []).concat((staticTabs[n] || []).map(i => 'tab:' + i)).join(', ')));
   for (const [name, files] of Object.entries(mods)) {
     (reg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && w[fn].__lazyStub === name, '[' + name + '] ' + fn + ' lúc đầu là hàm giả'));   // chỉ kiểm động với stub nằm trong file *-stub.js (chạy được riêng)
     // file lazy phải nằm SAU stub trong index (stub có trước khi người dùng bấm) — thẻ lazy không chạy lúc mở trang nên thứ tự chỉ cần cùng trang; kiểm đủ file tồn tại
     files.forEach(f => ok(fs.existsSync(path.join(root, f)), '[' + name + '] file tồn tại: ' + f));
+    (staticTabs[name] || []).forEach(id => { if (!w._EXTRA_TABS[id]) w.LazyJs.tab(name, id, 'x'); ok(w._EXTRA_TABS[id] && w._EXTRA_TABS[id].render.__lazyStub === name, '[' + name + '] tab ' + id + ' lúc đầu là hàm vẽ giả'); });
     await w.LazyJs.load(name).catch(e => errs.push('load ' + name + ': ' + e.message)); await sleep(5);
     ok(loaded.length === files.length && JSON.stringify(loaded) === JSON.stringify(files), '[' + name + '] đã tải ĐÚNG ' + files.length + ' file theo đúng thứ tự thẻ: ' + loaded.join(', ')); loaded.length = 0;
     ok(w.LazyJs.isLoaded(name), '[' + name + '] nạp đủ ' + files.length + ' file thật không lỗi' + (errs.length ? ' — LỖI: ' + errs.join(' | ') : ''));
+    (staticTabs[name] || []).forEach(id => ok(w._EXTRA_TABS[id] && typeof w._EXTRA_TABS[id].render === 'function' && !w._EXTRA_TABS[id].render.__lazyStub, '[' + name + '] tab ' + id + ' đã được module ĐĂNG KÝ LẠI bằng hàm vẽ thật'));
     (staticReg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && !w[fn].__lazyStub, '[' + name + '] ' + fn + ' có HÀM THẬT (do file lazy định nghĩa) sau khi nạp'));
   }
   // CHỐNG QUÊN CỬA VÀO: tên toàn cục do file lazy định nghĩa mà file khác (nạp ngay HOẶC module lazy khác HOẶC index.html) còn gọi → bắt buộc là hàm cửa vào đã stub.
