@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — THƯ VIỆN ĐỘI NHÓM CHO BẢN CH PLAY) — mỗi bước 1 file, push main
+- Duyên: CH Play muốn có thư viện cho đội nhóm cùng dùng → Google Sheet + Apps Script riêng của trưởng nhóm, app đọc qua "Kết nối máy chủ".
+- ĐÃ XONG:
+  - ✅ Bước 1: `thu-vien-nhom/Code.gs`.
+- ĐANG LÀM: bước 2
+- ⏭ BƯỚC KẾ TIẾP: tools/test-play-team-lib.js
+
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
 - ✅ B1 hạ tầng: `js/00-lazy.js` (LazyJs.load/stub/isLoaded) + thẻ trong index.html (đứng đầu các file js); `tools/measure-load.js` + `tools/test-budget.js` chỉ tính file tải ngay (thẻ `type="text/lazy"` tính riêng); test `tools/test-lazy-js.js` (11 ca; phá thử: bỏ cache nạp / bỏ thử lại / bỏ chống lặp → đỏ hoặc treo) và thêm vào CI deploy-web. Nâng trần indexBytes 165.000→170.000 (index.html đã 166.948 do phiên khác trước khi thêm thẻ). Chưa tách module nào nên JS nén vẫn 897 KB.
