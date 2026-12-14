@@ -1,3 +1,4 @@
 <resources>
+    <string name="app_name">Text Shortcut</string>
     <string name="svc_desc">Gợi ý nội dung khi bạn gõ từ viết tắt hoặc từ khoá, hiển thị popup để chọn nhanh.</string>
 </resources>

@@ -6,6 +6,12 @@
 
 
 
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 3/5: ĐỔI TÊN APP TIẾNG ANH) — CODE XONG, CHƯA BIÊN DỊCH
+- ✅ Tên app + tên dịch vụ Trợ năng = **"Text Shortcut"** (`strings.xml app_name`, manifest dùng `@string/app_name` cho cả `<application>` lẫn `ExpanderService`); tiêu đề tab CRM trong app, các hướng dẫn trỏ vào Cài đặt hệ thống (StartGuide, Diag, TranslateGuide, Toast Nút Trợ năng/quyền hiện trên app khác, thông báo thiếu file) đổi theo để người dùng tìm đúng tên. Tên tính năng/tab trong app vẫn là "Viết tắt". versionCode 52 / 1.51. README-vi.md ghi tên mới. ĐỔI TÊN KHÁC: sửa 1 dòng `app_name` rồi grep "Text Shortcut" trong `app/src/main/java`.
+- Còn lại bước 3 (quyết định ở bước 1): giữ `RECORD_AUDIO` vì app ghi âm thật (MainActivity ghi âm + CrmWeb đính kèm ghi âm) → phải khai ở Play Console (xem bước 4).
+- ➡️ BƯỚC KẾ TIẾP: 4) màn đồng ý nổi bật trước khi mở Trợ năng + `docs/CHPLAY-PHIEU-KHAI-BAO.md` (lời giải trình, Data safety, foreground service, kịch bản video); 5) trang chính sách riêng tư.
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 1/5: TARGET API 36) — CODE XONG, CHƯA BIÊN DỊCH
 - Duyên chốt (14/12): (1) nâng API 36 — làm; (2) workflow .aab + khoá ký + tài khoản Play — **DUYÊN TỰ LÀM**; (3) manifest/tên app tiếng Anh; (4) thông báo đồng ý + phiếu khai báo + kịch bản video; (5) trang chính sách riêng tư.
 - ✅ Bước 1: AGP 8.5.2 → 8.10.1, compileSdk/targetSdk 34 → 36, versionCode 51 / 1.50, `android.suppressUnsupportedCompileSdk=36` (dự phòng), Gradle 8.7 → 8.11.1 ở `build-android.yml` + `check-android.yml` (2 workflow kia đã dùng 8.11.1). Kotlin 1.9.24 + Compose compiler 1.5.14 GIỮ NGUYÊN (đổi sang Kotlin 2 phải đổi plugin Compose — để dành).
