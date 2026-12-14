@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const zsrc = fs.readFileSync(path.join(__dirname, '..', 'extension-zalo', 'zalo-content.js'), 'utf8');
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
 function constSrc(src, name) { const i = src.indexOf('const ' + name + ' ='); if (i < 0) throw new Error('khong thay const ' + name); const j = src.indexOf('\n  };', i); const k = src.indexOf('\n', i); return src.slice(i, (src.slice(i, k).trim().endsWith(';') || src.slice(i, k).trim().endsWith('}') ) ? k : j + 5); }
-const help = [fnSrc(zsrc, 'zaiFold_'), fnSrc(zsrc, '_zaiLocalStripVN_'), constSrc(zsrc, '_zaiItemFold_'), constSrc(zsrc, '_zaiItemNames_'), fnSrc(zsrc, 'zaiEnsureTplCatalog_'), fnSrc(zsrc, 'openTplFormZai_')].join('\n');
+const help = [fnSrc(zsrc, 'zaiTplLines_'), fnSrc(zsrc, '_zaiTplMeta_'), fnSrc(zsrc, 'zaiTplBlockFiles_'), fnSrc(zsrc, 'zaiFold_'), fnSrc(zsrc, '_zaiLocalStripVN_'), constSrc(zsrc, '_zaiItemFold_'), constSrc(zsrc, '_zaiItemNames_'), fnSrc(zsrc, 'zaiEnsureTplCatalog_'), fnSrc(zsrc, 'openTplFormZai_')].join('\n');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ITEMS = [{ n: 'Nhẫn', t: 'Nhẫn Vàng 9999', m: 'Nhẫn Lộc' }, { n: 'Nhẫn', t: 'Nhẫn Bạc', m: '' }, { n: 'Lắc', t: 'Lắc Tay Vàng', m: '' }, { n: 'Charm', t: 'Lắc Tay Vàng', m: '' }];
 async function mk(catalogOk) {
