@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — HƯỚNG DẪN CÀI API CHO CRM)
+- DUYÊN YÊU CẦU: "hướng dẫn mình cài API cho CRM". Không đổi code; viết hướng dẫn theo code hiện tại.
+- ✅ XONG: `docs/HUONG-DAN-CAI-API.md` — 3 loại API: (1) API AI (Groq/Gemini/Cerebras… 11 nhà; cách dán "🔑 Key AI của tôi" ở Trợ lý AI / Options extension; key chung của team ở sheet Settings `api*`; `aiProviderOrder`, `aiModel_<nhà>`), (2) `POS_API_KEY` trong Script Properties (danh mục Pancake POS), (3) URL Web App GAS cho extension. Kèm lỗi thường gặp + quy tắc KHÔNG dán key vào chat/repo.
+- ĐANG LÀM: không. Cần Duyên cho biết "API" mình đang hiểu có đúng không (AI / POS / GAS URL / Cloudflare-Supabase) — nếu là loại khác (vd Cloudflare Worker, Supabase, API cho bên thứ 3 gọi vào CRM) thì mình viết tiếp mục đó.
+- ➡️ VIỆC KẾ TIẾP: Duyên làm theo mục 1a (dán key Groq/Gemini → Lưu → Thử) và báo kết quả/lỗi.
+
 ## 2026-12-14 (phiên Claude — ĐỌC ĐƠN TRỰC TIẾP TỪ POS, GHI SHEET `pos`) — mỗi bước 1 file, push main
 - Duyên (14/12): "kết nối POS rồi thì mình KHÔNG up doanh số nữa, đọc trực tiếp từ POS, ghi sheet tên là `pos`". Đã chốt qua hỏi đáp: (1) sheet `pos` nằm trong file "DT tổng" gốc (`DT_SS_ID`, cùng file "dữ liệu đơn"); (2) báo cáo CHUYỂN LUÔN sang đọc `pos` (không chờ đối chiếu); (3) kéo đơn POS từ 01/12/2026.
 - KẾ HOẠCH (mỗi bước 1 file, push + HANDOFF): B1 xem MẪU đơn thật từ POS (không đoán tên trường) → B2 bộ ánh xạ đơn POS → các cột A:T của "dữ liệu đơn" (hàm thuần + test) → B3 hàm đồng bộ ghi sheet `pos` (upsert theo mã đơn POS, từ 01/12) + trigger → B4 `readDonChiTiet_` đọc: "dữ liệu đơn" (đơn TRƯỚC 01/12) + `pos` (từ 01/12) để báo cáo tháng cũ không mất; công tắc Script Property để quay về → B5 các chỗ khác đọc sheet đơn (giá POS, dedupe, Supabase `src_row`, lưu trữ, import) rà từng chỗ.
