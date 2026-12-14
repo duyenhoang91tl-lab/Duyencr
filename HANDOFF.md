@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C4 XONG: THẺ "BẮT ĐẦU TRONG 3 BƯỚC" (StartGuide, Play), push main
+- ✅ `StartGuide.kt` bản Play (chuỗi 8 ngôn ngữ ở `i18n/t_guide.py`, 205 key, gen_strings --check OK), hiện ở đầu tab Viết tắt khi Trợ năng CHƯA bật. Nút "Mở Trợ năng" đi qua `askService` → hộp công bố nổi bật `A11yDisclosure` nếu chưa đồng ý (yêu cầu Google Play), KHÔNG mở thẳng cài đặt.
+- Khác bản CRM: bỏ bước "Cho phép cài đặt bị hạn chế" (chỉ với APK cài ngoài Play); tên app lấy từ `app_name`.
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: rà phần còn lại đối chiếu CRM↔Play: PickerGeometry / ScrollTracker / ComicBubbles chỉ đưa nếu có tính năng tương ứng trên Play (dịch màn hình KHÔNG đưa — Duyên chốt). Có thể coi đồng bộ C xong sau khi build xanh.
+
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C3 XONG: NÚT 📋 CHÉP + HỘP "CHÉP NỘI DUNG NÀO?" (Play), push main
 - Duyên chốt: KHÔNG đưa dịch màn hình lên bản Play.
 - ✅ `CopyChooser.kt` (chuỗi lấy từ resources, 8 ngôn ngữ) + nút 📋 Chép trên mỗi thẻ ở MainActivity Play: 1 nội dung chữ → chép thẳng, nhiều → hộp chọn; chép xong ghi nhận "Gần dùng". Chuỗi mới ở `i18n/t_copy.py` (copy_btn, copy_btn_more, copy_which, copied_toast), tái dùng `close`, `content_n`; gen_strings --check OK (199 key).

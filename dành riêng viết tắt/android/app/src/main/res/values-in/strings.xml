@@ -55,6 +55,12 @@
     <string name="gd_input_hint">Ketik di sini (mis. cuaca hari ini indah sekali)</string>
     <string name="gd_copy">📋 Salin</string>
     <string name="gd_result_hint">Hasil terjemahan muncul di sini</string>
+    <string name="guide_title">Mulai dalam 3 langkah</string>
+    <string name="guide_s1">1. Ketuk \"Buka Aksesibilitas\" › pilih \"%1$s\" › nyalakan sakelar › ketuk Izinkan.</string>
+    <string name="guide_s2">2. Buka Zalo / Messenger / Pancake dan ketik singkatan (mis. ch) TANPA menekan spasi — panel templat muncul. Atau ketuk kolom obrolan lalu tombol bulat mengambang untuk menelusuri templat.</string>
+    <string name="guide_s3">Ponsel sering mematikan aplikasi latar (Xiaomi, Oppo, Samsung)? Buka Pengaturan › Baterai › %1$s › pilih \"Tanpa batasan\".</string>
+    <string name="guide_open_a11y">Buka Aksesibilitas</string>
+    <string name="guide_open_info">Buka info aplikasi</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Singkatan</string>
     <string name="tab_translate">Terjemah</string>

@@ -56,6 +56,12 @@
     <string name="gd_input_hint">Type here (e.g. the weather is lovely today)</string>
     <string name="gd_copy">📋 Copy</string>
     <string name="gd_result_hint">The translation appears here</string>
+    <string name="guide_title">Get started in 3 steps</string>
+    <string name="guide_s1">1. Tap \"Open Accessibility\" › choose \"%1$s\" › turn the switch on › tap Allow.</string>
+    <string name="guide_s2">2. Open Zalo / Messenger / Pancake and type your shortcut (e.g. ch) WITHOUT pressing space — the template panel appears. Or tap a chat field, then the round floating button, to browse templates.</string>
+    <string name="guide_s3">Phone kills background apps (Xiaomi, Oppo, Samsung)? Go to Settings › Battery › %1$s › choose \"Unrestricted\".</string>
+    <string name="guide_open_a11y">Open Accessibility</string>
+    <string name="guide_open_info">Open app info</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Shortcuts</string>
     <string name="tab_translate">Translate</string>

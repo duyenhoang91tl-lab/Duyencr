@@ -55,6 +55,12 @@
     <string name="gd_input_hint">Escribe aquí (p. ej. hoy hace un día precioso)</string>
     <string name="gd_copy">📋 Copiar</string>
     <string name="gd_result_hint">La traducción aparece aquí</string>
+    <string name="guide_title">Empieza en 3 pasos</string>
+    <string name="guide_s1">1. Toca \"Abrir Accesibilidad\" › elige \"%1$s\" › activa el interruptor › toca Permitir.</string>
+    <string name="guide_s2">2. Abre Zalo / Messenger / Pancake y escribe tu atajo (p. ej. ch) SIN pulsar espacio: aparece el panel de plantillas. O toca un campo de chat y el botón redondo flotante para explorar plantillas.</string>
+    <string name="guide_s3">¿Tu teléfono cierra apps en segundo plano (Xiaomi, Oppo, Samsung)? Ve a Ajustes › Batería › %1$s › elige \"Sin restricciones\".</string>
+    <string name="guide_open_a11y">Abrir Accesibilidad</string>
+    <string name="guide_open_info">Abrir info de la app</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Atajos</string>
     <string name="tab_translate">Traducir</string>

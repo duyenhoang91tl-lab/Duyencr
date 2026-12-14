@@ -55,6 +55,12 @@
     <string name="gd_input_hint">Gõ vào đây (vd: trời hôm nay đẹp quá)</string>
     <string name="gd_copy">📋 Sao chép</string>
     <string name="gd_result_hint">Kết quả dịch hiện ở đây</string>
+    <string name="guide_title">Bắt đầu trong 3 bước</string>
+    <string name="guide_s1">1. Bấm \"Mở Trợ năng\" › chọn \"%1$s\" › bật công tắc › bấm Cho phép.</string>
+    <string name="guide_s2">2. Mở Zalo / Messenger / Pancake: gõ viết tắt (vd: ch) rồi KHÔNG bấm cách — bảng mẫu hiện ra. Hoặc chạm ô chat và bấm nút tròn nổi để lướt mẫu.</string>
+    <string name="guide_s3">Máy hay tắt app ngầm (Xiaomi, Oppo, Samsung)? Vào Cài đặt › Pin › %1$s › chọn \"Không hạn chế\".</string>
+    <string name="guide_open_a11y">Mở Trợ năng</string>
+    <string name="guide_open_info">Mở thông tin app</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Viết tắt</string>
     <string name="tab_translate">Gõ dịch</string>

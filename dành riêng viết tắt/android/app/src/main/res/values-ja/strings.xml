@@ -55,6 +55,12 @@
     <string name="gd_input_hint">ここに入力（例：今日はいい天気ですね）</string>
     <string name="gd_copy">📋 コピー</string>
     <string name="gd_result_hint">翻訳結果がここに表示されます</string>
+    <string name="guide_title">3ステップで開始</string>
+    <string name="guide_s1">1. 「ユーザー補助を開く」をタップ › 「%1$s」を選択 › スイッチをオン › 許可をタップ。</string>
+    <string name="guide_s2">2. Zalo / Messenger / Pancake を開き、ショートカット（例：ch）をスペースを押さずに入力すると、テンプレートパネルが表示されます。チャット欄をタップして丸いフローティングボタンを押すと、テンプレートを一覧できます。</string>
+    <string name="guide_s3">端末がバックグラウンドアプリを終了しますか（Xiaomi、Oppo、Samsung）？ 設定 › バッテリー › %1$s › 「制限なし」を選択してください。</string>
+    <string name="guide_open_a11y">ユーザー補助を開く</string>
+    <string name="guide_open_info">アプリ情報を開く</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">短縮入力</string>
     <string name="tab_translate">翻訳</string>

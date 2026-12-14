@@ -55,6 +55,12 @@
     <string name="gd_input_hint">Hier tippen (z. B. das Wetter ist heute herrlich)</string>
     <string name="gd_copy">📋 Kopieren</string>
     <string name="gd_result_hint">Die Übersetzung erscheint hier</string>
+    <string name="guide_title">In 3 Schritten starten</string>
+    <string name="guide_s1">1. Tippe auf „Bedienungshilfen öffnen“ › wähle „%1$s“ › Schalter aktivieren › Zulassen.</string>
+    <string name="guide_s2">2. Öffne Zalo / Messenger / Pancake und tippe dein Kürzel (z. B. ch) OHNE Leertaste — das Vorlagen-Panel erscheint. Oder tippe auf ein Chatfeld und dann auf den runden schwebenden Button, um Vorlagen zu durchsuchen.</string>
+    <string name="guide_s3">Dein Handy beendet Hintergrund-Apps (Xiaomi, Oppo, Samsung)? Einstellungen › Akku › %1$s › „Unbeschränkt“ wählen.</string>
+    <string name="guide_open_a11y">Bedienungshilfen öffnen</string>
+    <string name="guide_open_info">App-Info öffnen</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Kürzel</string>
     <string name="tab_translate">Übersetzen</string>

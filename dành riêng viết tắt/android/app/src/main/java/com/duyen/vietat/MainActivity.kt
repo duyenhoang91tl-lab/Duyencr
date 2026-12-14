@@ -240,6 +240,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                     }
                 }
             }
+            if (!on) StartGuideCard(ctx, onOpenAccessibility = askService)   // hướng dẫn bật Trợ năng, qua hộp công bố nổi bật khi chưa đồng ý
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })

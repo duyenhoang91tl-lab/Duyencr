@@ -55,6 +55,12 @@
     <string name="gd_input_hint">Saisissez ici (ex. : il fait très beau aujourd\'hui)</string>
     <string name="gd_copy">📋 Copier</string>
     <string name="gd_result_hint">La traduction apparaît ici</string>
+    <string name="guide_title">Démarrer en 3 étapes</string>
+    <string name="guide_s1">1. Appuyez sur « Ouvrir Accessibilité » › choisissez « %1$s » › activez l\'interrupteur › appuyez sur Autoriser.</string>
+    <string name="guide_s2">2. Ouvrez Zalo / Messenger / Pancake et tapez votre raccourci (ex. ch) SANS appuyer sur espace : le panneau de modèles apparaît. Ou touchez un champ de discussion puis le bouton rond flottant pour parcourir les modèles.</string>
+    <string name="guide_s3">Votre téléphone ferme les applis en arrière-plan (Xiaomi, Oppo, Samsung) ? Allez dans Paramètres › Batterie › %1$s › choisissez « Sans restriction ».</string>
+    <string name="guide_open_a11y">Ouvrir Accessibilité</string>
+    <string name="guide_open_info">Ouvrir infos de l\'appli</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Raccourcis</string>
     <string name="tab_translate">Traduire</string>
