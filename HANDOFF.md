@@ -2,8 +2,9 @@
 - Duyên: CH Play muốn có thư viện cho đội nhóm cùng dùng → Google Sheet + Apps Script riêng của trưởng nhóm, app đọc qua "Kết nối máy chủ".
 - ĐÃ XONG:
   - ✅ Bước 1: `thu-vien-nhom/Code.gs`.
-- ĐANG LÀM: bước 2
-- ⏭ BƯỚC KẾ TIẾP: tools/test-play-team-lib.js
+  - ✅ Bước 2: test Node xanh.
+- ĐANG LÀM: bước 3
+- ⏭ BƯỚC KẾ TIẾP: thu-vien-nhom/HUONG-DAN.md
 
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
