@@ -196,7 +196,8 @@
 - DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
 - ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
 - ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
-- ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
+- ✅ Bước 3 (Sync.kt + MainActivity.kt CrmDialog): `Crm.myProposals(c, tên CS)` (GET vietTatProposals&by=, tối đa 30 dòng) + nút "📨 Đề xuất của tôi" trong hộp thoại "Cập nhật viết tắt" (☁ CRM): hiện từng đề xuất "abbr — mục mới/sửa mục chung — ⏳ chờ duyệt / ✅ đã duyệt / ❌ bị từ chối: lý do"; hộp thoại cuộn được. Chờ workflow Build Android biên dịch xanh + Duyên cài APK thử: tạo mục mới → 📨 Đề xuất → admin thấy ở khối "Đề xuất mục chung chờ duyệt" trên CRM → ☁ CRM → "Đề xuất của tôi".
+- Bước 1-2 đã BUILD XANH (Build Android VietTat trên 46e81772 và c1e78ffe).
 - Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
 
 
