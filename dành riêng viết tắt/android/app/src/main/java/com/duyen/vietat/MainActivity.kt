@@ -424,6 +424,8 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(if (s.id.isEmpty()) stringResource(R.string.snip_add_title) else if (crm) stringResource(R.string.snip_server_title) else stringResource(R.string.snip_edit_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             TextButton(onDone) { Text(stringResource(R.string.close)) }
+            // Nút Lưu cũng đặt ở thanh TRÊN: trên một số máy (cử chỉ điều hướng) cửa sổ Dialog toàn màn hình bị tràn xuống dưới thanh điều hướng nên thanh dưới bị cắt mất nút Lưu.
+            Button({ doSave() }) { Text(stringResource(R.string.save)) }
         }
         HorizontalDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -498,7 +500,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
             }
         }
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).navigationBarsPadding().padding(bottom = 24.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text(stringResource(R.string.delete)) }
             Spacer(Modifier.weight(1f))
             TextButton(onDone) { Text(stringResource(R.string.cancel)) }

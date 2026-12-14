@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ M1: hộp Thêm/Sửa viết tắt — thêm nút Lưu vào thanh TRÊN (cạnh Đóng) và đệm thêm cho thanh dưới (navigationBarsPadding + 24dp)
+- ⏭ Duyên cài APK mới (Actions) kiểm hộp Thêm viết tắt: Lưu phải thấy ở thanh trên; nếu thanh dưới vẫn bị cắt báo mình. Rồi quay video Trợ năng theo SUBMIT-GUIDE
+
 ## 2026-12-14 (phiên Claude — SỬA TEST ĐỎ DO HÀM TB ĐƠN MỚI + BÁO CÁO B ĐỌC THẲNG SHEET `pos`) — BƯỚC 1 XONG, đang làm bước 2
 - DUYÊN: "báo cáo B pos đã API rồi thì lấy trực tiếp từ sheet ghi pos API (hoặc đẩy từ POS về) chứ".
 - ✅ BƯỚC 1 (tools/test-pos-month-adjust-ui.js): test này đỏ `_srCompanyTb_ is not defined` — LỖI DO MÌNH (hàm TB đơn thống nhất 14/12 thêm vào js/11 nhưng harness test chỉ nạp danh sách hàm cố định). NGUYÊN NHÂN GỐC: harness trích từng hàm theo tên → hàm mới mà `_srRenderB` gọi phải thêm vào danh sách. Đã thêm 9 hàm; test xanh; quét toàn bộ tools/test-*.js: không còn test nào đỏ vì hàm TB mới.
