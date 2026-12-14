@@ -99,3 +99,6 @@ Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo
 - **Không có so với CRM (Duyên chốt 12/12: không làm)**: 🧊 Khách cần chăm (điểm khách trên toàn bộ danh sách, cần dữ liệu CRM đầy đủ), 📊 Doanh số. Zalo AI đã có bản song song (`extension-zalo/zalo-meo-ai.js`, khối SHARED giống hệt — `tools/test-meo-sync.js`). Ô "Hỏi AI" trong panel đã dùng chung `PkMenh` + tra tồn kho.
 - Khối `ENV` (gọi dữ liệu, SĐT, CS) là phần riêng; khối `SHARED` KHÔNG sửa tay ở bản Zalo, chép nguyên từ file này.
 - Test: `node tools/test-pk-meo-ai.js` (cần `npm i --no-save jsdom`), `node tools/test-pk-menh-sync.js`, `node tools/test-meo-sync.js`.
+
+### Zalo AI: mẫu tin theo KHỐI + tệp đính kèm (2026-12-14, B5a/B5b)
+- Định dạng (chung CRM/Pancake/Zalo): mỗi KHỐI = 1 dòng `content`; khối nhiều dòng lưu bằng U+2028; khối CHỈ có tệp = 1 dòng U+200B; tệp ở `extra.blocks[i] = { k, i:[url ảnh], f:[{n,u,m}] }`. Zalo: `zaiTplInsert_` (zalo-content.js) ≈ `tplInsert_` (pancake-content.js) — sửa logic bên nào thì sửa cả bên kia. Test: `node tools/test-zai-tpl-insert.js` (+ `test-pk-tpl-insert.js` bên Pancake). Zalo CHƯA có trình soạn khối nên chặn sửa mẫu có đính kèm.
