@@ -9,8 +9,9 @@
   - ✅ Bước 2: `test/ComboTest.kt` chạy JVM xanh.
   - ✅ Bước 3: `ComboStore.kt`.
   - ✅ Bước 4: `Data.kt` giữ ảnh combo, sao lưu kèm combos.json (StoreOverrideTest chạy JVM xanh).
-- ĐANG LÀM: bước 5
-- ⏭ BƯỚC KẾ TIẾP: test/run-store-test.sh
+  - ✅ Bước 5: `test/run-store-test.sh` thêm 2 file mới.
+- ĐANG LÀM: bước 6
+- ⏭ BƯỚC KẾ TIẾP: strings.xml 8 ngôn ngữ
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
