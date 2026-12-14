@@ -4,7 +4,7 @@
 - ĐÃ XONG:
   - ✅ Bước 1 (gas_v13.js + gas/*.gs): 4 action POST cần token + role admin: `posKeyStatus` / `posKeySave` / `posKeyDelete` / `posKeyTest` (thử key vừa gõ chưa lưu: trả danh sách shop + số biến thể SP; nhiều shop thì `needShop`). Test `tools/test-pos-key.js` (25 ca; phá thử: bỏ kiểm tra admin → 7 ca đỏ, lộ key trong lỗi → 2 đỏ, không xoá cache → 2 đỏ). split-gas --check khớp 100%.
   - ✅ Bước 2 (web): nút "🔌 Kết nối POS (API key)" trong ⚙️ Tác vụ dữ liệu (CHỈ admin thấy: `openSettingsModal` ở js/01 bật/tắt `#poskeybtn`) → mở hộp thoại: ô key (password), ô mã shop, Thử kết nối (hiện tên shop + số biến thể; nhiều shop thì bấm chọn), Lưu, Xoá. Code ở `js/109-pos-key.js` = module NẠP KHI CẦN `poskey` (thẻ `type="text/lazy"` trong index.html, JS nén vẫn 897/900 KB). Test `tools/test-pos-key-ui.js` (24 ca, thêm vào CI deploy-web; phá thử: bỏ thoát HTML → 2 đỏ, nút luôn hiện → 2 đỏ, ô key thành text → 2 đỏ). check-health, build-dist, test-dist-hash, measure-load --check, test-lazy-js đều qua.
-- ĐANG LÀM: chờ workflow deploy-gas + deploy-web xanh.
+- ĐANG LÀM: không. deploy-gas (77ed4d5c) và deploy-web (8f3d710b) đã XANH (kiểm qua API ngày 14/12). Duyên chưa thử nhập key thật trên web.
 - DUYÊN LÀM SAU KHI XANH: Ctrl+F5 → đăng nhập admin → ⚙️ Tác vụ dữ liệu → 🔌 Kết nối POS → dán API key → Thử kết nối → Lưu. (Không cần vào Apps Script đặt Script Property nữa.)
 - ⏭ BƯỚC KẾ TIẾP: 3) CHUYỂN DỮ LIỆU thật POS→CRM (đơn hàng): cần Duyên chốt đơn từ POS nên ghi vào sheet nào / thay hay song song với cách đọc đơn POS hiện có (`readPosLastPrices_`, sheet đơn POS) — Claude chưa tự quyết vì đụng báo cáo doanh thu.
 
