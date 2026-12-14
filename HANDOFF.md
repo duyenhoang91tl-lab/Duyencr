@@ -1,9 +1,31 @@
+## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
+- LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
+- ✅ B1 hạ tầng: `js/00-lazy.js` (LazyJs.load/stub/isLoaded) + thẻ trong index.html (đứng đầu các file js); `tools/measure-load.js` + `tools/test-budget.js` chỉ tính file tải ngay (thẻ `type="text/lazy"` tính riêng); test `tools/test-lazy-js.js` (11 ca; phá thử: bỏ cache nạp / bỏ thử lại / bỏ chống lặp → đỏ hoặc treo) và thêm vào CI deploy-web. Nâng trần indexBytes 165.000→170.000 (index.html đã 166.948 do phiên khác trước khi thêm thẻ). Chưa tách module nào nên JS nén vẫn 897 KB.
+- KẾ HOẠCH (script phân tích: nhóm file ít "cửa vào" nhất, mỗi bước 1 module, mỗi bước push): B2 đối soát kế toán (js/61-recon-export + 102–105, 95 KB, cửa vào: openKtRecon_, exportReconAll_ — `_ktAllowed_`/`_reconAllowed_` ở lại nạp ngay); B3 đơn các kênh (js/100-a…f + 101, 98 KB; cửa vào openKenhFlowConfig, openOrderStatusFlow, _knOpenDetail); B4 kho (js/46, 46 KB, openKhoModal); B5 AMIS (106–107, 24 KB; amisExportOpen, amisCan_ dùng đồng bộ → xem kỹ); B6 thư viện SP (js/94, 32 KB; plibOpen/plibSearch/plibPreload ở js/69).
+- ⏭ VIỆC KẾ TIẾP: B2.
+
+
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 1/5: TARGET API 36) — CODE XONG, CHƯA BIÊN DỊCH
+- Duyên chốt (14/12): (1) nâng API 36 — làm; (2) workflow .aab + khoá ký + tài khoản Play — **DUYÊN TỰ LÀM**; (3) manifest/tên app tiếng Anh; (4) thông báo đồng ý + phiếu khai báo + kịch bản video; (5) trang chính sách riêng tư.
+- ✅ Bước 1: AGP 8.5.2 → 8.10.1, compileSdk/targetSdk 34 → 36, versionCode 51 / 1.50, `android.suppressUnsupportedCompileSdk=36` (dự phòng), Gradle 8.7 → 8.11.1 ở `build-android.yml` + `check-android.yml` (2 workflow kia đã dùng 8.11.1). Kotlin 1.9.24 + Compose compiler 1.5.14 GIỮ NGUYÊN (đổi sang Kotlin 2 phải đổi plugin Compose — để dành).
+- ĐÃ RÀ TAY thay đổi hành vi API 35/36: tràn viền bắt buộc → `MainActivity` đã `systemBarsPadding()+imePadding()`; Back dự đoán (36) → CrmWeb dùng `BackHandler` (đúng chuẩn), không có onBackPressed/KEYCODE_BACK; cửa sổ nổi dùng TYPE_ACCESSIBILITY_OVERLAY/TYPE_APPLICATION_OVERLAY; FGS mediaProjection đã khai đủ. Giữ RECORD_AUDIO (app GHI ÂM thật ở MainActivity/CrmWeb).
+- ⚠️ CHƯA biên dịch: phiên này không có Android SDK/Maven. Push main sẽ chạy workflow "Build Android VietTat" — **Duyên/phiên sau xem xanh chưa**; đỏ thì đọc Annotations (lỗi hay gặp: AGP/Kotlin không khớp → thử AGP 8.9.1; hoặc thư viện androidx đòi AGP mới hơn).
+- ➡️ BƯỚC KẾ TIẾP: 3) manifest + đổi tên app tiếng Anh; 4) màn đồng ý + phiếu khai báo + kịch bản video; 5) trang chính sách riêng tư.
+
 ## 2026-12-14 (phiên Claude — APP ANDROID CÓ ĐỀ XUẤT MỤC CHUNG NHƯ CRM VIẾT TẮT) — ĐANG LÀM, 3 BƯỚC (push main mỗi bước), CHỜ build Android
 - DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
 - ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
 - ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
 - ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
 - Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
+
+
+## 2026-12-14 (phiên Claude — RÀ SOÁT APP VIẾT TẮT: LÊN CH PLAY / iOS?) — BƯỚC 1/6 XONG (chỉ tài liệu, không đổi code app)
+- Duyên hỏi: app Viết Tắt đẩy CH Play được không, có đẩy được iOS không. Kết quả ở `docs/ANDROID-VIETTAT-CHPLAY-IOS.md`.
+- KẾT LUẬN: CH Play làm được nhưng phải sửa trước: (1) targetSdk 34 → 36 (bắt buộc từ 31/08/2026), (2) build .aab ký bằng khoá riêng trong GitHub Secrets + Play App Signing (khoá hiện tại công khai trong repo), (3) chính sách riêng tư + Data safety, (4) tên app "Duyên CRM" lệch chức năng. RỦI RO LỚN NHẤT: Trợ năng (ExpanderService) — cần thông báo đồng ý trong app + Phiếu khai báo + video; có thể bị từ chối. Dịch màn hình cần khai foreground service mediaProjection. iOS: KHÔNG port được (không có API tương đương); chỉ làm được app riêng dạng bàn phím tuỳ chỉnh (Swift, cần Mac + Apple Developer) hoặc dùng PWA web CRM.
+- ĐANG LÀM: không. CHƯA biên dịch/thử gì trên Android (không có Android SDK ở phiên này).
+- ➡️ BƯỚC KẾ TIẾP (mỗi bước 1 file, push main): 1) build.gradle.kts target 36 + nâng thư viện; 2) workflow build-android-play.yml (.aab, secrets); 3) manifest/strings (đổi tên, bỏ RECORD_AUDIO nếu thừa); 4) màn đồng ý nổi bật trước khi mở Trợ năng; 5) trang chính sách riêng tư. Duyên cần quyết: tài khoản Play cá nhân hay tổ chức (cá nhân thường phải thử nghiệm kín ~12 người/14 ngày) và có muốn làm bàn phím iOS không.
 
 ## 2026-12-11 (phiên Claude — ÁP TÌM NHIỀU TỪ CHO CÁC APP VIẾT TẮT) — BƯỚC 2/3 XONG: APP ANDROID `android-viettat`, push main
 - PHÁT HIỆN: app Android chính ĐÃ có tìm nhiều từ từ phiên trước — tab Viết tắt dùng `SnipFilter.searchScore` (AND, bỏ dấu, tách dấu cách/chấm/phẩy, khớp viết tắt xếp lên đầu; MainActivity.kt ~dòng 188) và bảng chọn `Picker.kt:458` dùng `SnipFilter.matches` (AND). Dòng `contains(q)` mình thấy lúc đầu nằm ở BẢN SAO RIÊNG `dành riêng viết tắt/android/` (xem dưới).

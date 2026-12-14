@@ -42,7 +42,7 @@ Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đ�
 Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
 
 ## Build
-Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
+Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.11.1 + JDK 17, AGP 8.10.1, compileSdk/targetSdk 36).
 
 ## Dùng trên iPhone / không muốn cài APK
 Mở web CRM bằng Chrome (Android) hoặc Safari (iPhone) → menu → **Thêm vào màn hình chính / Cài đặt ứng dụng**. CRM đã có manifest + biểu tượng nên mở như app (không thanh địa chỉ).

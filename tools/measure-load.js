@@ -11,11 +11,16 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const BUDGET = { jsGzKB: 900, cssGzKB: 70, maxFileGzKB: 60 };
 const dist = process.env.DIST_DIR || path.join(__dirname, '..', 'dist');
 function sizes(dir, ext) { const d = path.join(dist, dir); if (!fs.existsSync(d)) return []; return fs.readdirSync(d).filter(f => f.endsWith(ext)).map(f => { const b = fs.readFileSync(path.join(d, f)); return { f, min: b.length, gz: zlib.gzipSync(b, { level: 6 }).length }; }); }
-const js = sizes('js', '.js'), css = sizes('css', '.css');
+const jsAll = sizes('js', '.js'), css = sizes('css', '.css');
+// 14/12/2026: file đánh dấu <script type="text/lazy" data-lazy="…"> trong dist/index.html KHÔNG tải lúc mở trang (nạp khi bấm, js/00-lazy.js) → ngân sách JS chỉ tính file TẢI NGAY; file nạp-khi-cần in riêng.
+const idxHtml = fs.existsSync(path.join(dist, 'index.html')) ? fs.readFileSync(path.join(dist, 'index.html'), 'utf8') : '';
+const lazySet = new Set(); for (const m of idxHtml.matchAll(/<script\b[^>]*>/g)) { const f = /\bsrc="js\/([^"?#]+)/.exec(m[0]); if (f && /\btype="text\/lazy"/.test(m[0])) lazySet.add(f[1]); }
+const js = jsAll.filter(x => !lazySet.has(x.f)), jsLazy = jsAll.filter(x => lazySet.has(x.f));
 if (!js.length) { console.log('Chưa có dist/js — chạy node tools/build-dist.js trước.'); process.exit(2); }
 const kb = n => Math.round(n / 1024), sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
 const jsGz = kb(sum(js, 'gz')), cssGz = kb(sum(css, 'gz')), top = js.slice().sort((a, b) => b.gz - a.gz);
 console.log('JS : ' + js.length + ' file · ' + jsGz + ' KB gzip · ' + kb(sum(js, 'min')) + ' KB sau nén');
+if (jsLazy.length) console.log('JS nạp khi cần (KHÔNG tính vào ngân sách): ' + jsLazy.length + ' file · ' + kb(sum(jsLazy, 'gz')) + ' KB gzip');
 console.log('CSS: ' + css.length + ' file · ' + cssGz + ' KB gzip');
 console.log('Nặng nhất:'); top.slice(0, 8).forEach(x => console.log('  ' + String(kb(x.gz)).padStart(4) + ' KB gz  ' + x.f));
 const src = path.join(__dirname, '..', 'js'); let iv = 0, vis = 0;
