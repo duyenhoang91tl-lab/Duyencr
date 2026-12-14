@@ -142,6 +142,6 @@ global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null }
     ok(/autoon/.test(src) && /id=\\?"poskey-autobody/.test(src) && /posSyncStatus/.test(src), 'man hinh co khu "Tu dong bo" + goi posSyncStatus');
     ok(/posKeyHtml_\(\{ configured: true/.test('posKeyHtml_({ configured: true') && /poskey-autobody/.test(M.posKeyHtml_({ configured: true, masked: 'x', shopId: '1' })) && !/poskey-autobody/.test(M.posKeyHtml_({ configured: false, masked: '', shopId: '' })), 'khu tu dong bo chi hien khi da cai key');
     ok(/if \(r && r\.ok && r\.configured\) loadAuto\(\);/.test(src) && /if \(act === 'autoon' \|\| act === 'autooff'\)/.test(src) && /posKeyAutoStep_\(act, gs, fetch,/.test(src), 'man hinh tu nap trang thai khi da cai key + nut Bat/Tat noi dung ham posKeyAutoStep_');
-    ok(/109-pos-key\.js\?v=20261214c/.test(idx), 'index.html doi ?v= de may khach tai ban moi'); }
+    ok(/109-pos-key\.js\?v=\d{8}[a-z]/.test(idx), 'index.html co ?v= cho 109-pos-key.js (gia tri cu the do workflow kiem ?v= theo noi dung lo; khong khoa cung de moi lan sua file khong lam do test)'); }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-KEY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
