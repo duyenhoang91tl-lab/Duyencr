@@ -179,4 +179,12 @@
     <string name="drive_bad_link">Invalid Google Drive link</string>
     <string name="drive_fail">Could not download. Share the file as \'Anyone with the link\' and make sure it is an image.</string>
     <string name="drive_hint">Paste a Google Drive link of a photo (shared as \'Anyone with the link\').</string>
+    <string name="combo_title">Combos</string>
+    <string name="combo_add">+ New combo</string>
+    <string name="combo_name">Combo name</string>
+    <string name="combo_text">Intro text (items, price…)</string>
+    <string name="combo_template">Follow-up message (optional)</string>
+    <string name="combo_from_snippet">+ From saved messages</string>
+    <string name="combo_empty">No combos yet. Add one in the app: ⋮ → Combos.</string>
+    <string name="combo_back">← Back</string>
 </resources>
