@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Lien Google Drive invalide</string>
     <string name="drive_fail">Téléchargement impossible. Partagez le fichier avec « Tous les utilisateurs disposant du lien » ; ce doit être une image.</string>
     <string name="drive_hint">Collez le lien Google Drive d\'une photo (partagée avec « Tous les utilisateurs disposant du lien »).</string>
+    <string name="combo_title">Combos</string>
+    <string name="combo_add">+ Nouveau combo</string>
+    <string name="combo_name">Nom du combo</string>
+    <string name="combo_text">Texte (articles, prix…)</string>
+    <string name="combo_template">Message complémentaire (facultatif)</string>
+    <string name="combo_from_snippet">+ Depuis les messages enregistrés</string>
+    <string name="combo_empty">Aucun combo. Créez-en un dans l\'appli : ⋮ → Combos.</string>
+    <string name="combo_back">← Retour</string>
 </resources>
