@@ -1,3 +1,11 @@
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS TRÊN CRM: BƯỚC 1/3 XONG = BACKEND)
+- DUYÊN YÊU CẦU: trên CRM xem được danh sách đơn giống trên POS (đã kết nối API).
+- Cách làm: đọc THẲNG API POS theo trang (không phụ thuộc sheet `pos`, không cần POS_SOURCE, chỉ đọc).
+- ✅ ĐÃ XONG bước 1: `gas_v13.js` (+ gas/*.gs) action POST **`posOrdersList`** {token, page, pageSize, from, to, status, search, sort} → {ok, shop, total, totalPages, page, orders[]}; chỉ admin (có SĐT/địa chỉ khách). Test `tools/test-pos-orders-list.js`.
+- ĐANG LÀM: bước 2.
+- ⏭ KẾ TIẾP: bước 2 = `js/110-pos-orders.js` (màn danh sách đơn: lọc ngày/trạng thái/tìm, phân trang, mở chi tiết); bước 3 = gắn vào menu (`js/29-sidenav.js`, stub lazy, index.html).
+- Ghi nhận (ngoài phạm vi, chưa sửa): `tools/test-pos-month-adjust-ui.js` đang đỏ sẵn (`_srCompanyTb_ is not defined` — khung test chưa nạp hàm mới của js/11).
+
 ## 2026-12-14 (phiên Claude — TB ĐƠN: THẺ MỤC 1 BÁO CÁO B + BÁO CÁO A VỀ CÙNG QUY TẮC) — push main (chỉ WEB, KHÔNG đụng GAS)
 - DUYÊN: "mục 1 giữ cách tính y như 2 3; báo cáo A cũng tính vậy đi" (tiếp bước ngay bên dưới).
 - NGUYÊN NHÂN GỐC: thẻ "Trung bình đơn" mục 1 B = giá trị ÷ totalOrders và thẻ/bảng Báo cáo A dùng trungBinhDon của backend (÷ đơn chia) nên vẫn lệch mục 2/3.
