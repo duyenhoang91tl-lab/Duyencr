@@ -19138,6 +19138,7 @@ function sbBlobStatus_() {
     if (o.row) o.ageSec = age(o.row);
     if (o.acl) o.aclAgeSec = age(o.acl);   // Worker chi tra donPhones khi co ban quyen 'acl' con tuoi (sbPublishAcl_)
   } catch (e) { o.rowErr = String(e && e.message || e).slice(0, 200); }   // vi du chua ap schema muc 10
+  try { o.heartbeat = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'sbNhipTimTick_'; }).length; } catch (eT) { o.heartbeatErr = String(eT && eT.message || eT).slice(0, 120); }   // 0 = chua cai nhip tim 5 phut -> ban sao het han sau ~20 phut
   return o;
 }
 // Bat/tat tu web (can adminKey, xem action sbBlobSet) hoac tu Editor. Bat = dat cong tac + tinh va ghi NGAY 1 ban (mat ~7s).
@@ -19146,9 +19147,10 @@ function sbBlobSet_(on) {
   var pr = PropertiesService.getScriptProperties(), t0 = Date.now();
   if (on) {
     pr.setProperty('SB_BLOB_DON', 'on');
+    var hbRes; try { hbRes = installSbHeartbeatTrigger_(); } catch (eH) { hbRes = 'LOI cai nhip tim: ' + String(eH && eH.message || eH).slice(0, 160); }   // idempotent; nhip tim 5 phut moi tu lam moi ban sao + acl (truoc day phai chay sbNhipTimCaiTrigger trong Editor)
     var aclRes; try { aclRes = sbPublishAcl_(); } catch (eA) { aclRes = { ok: false, reason: String(eA && eA.message || eA).slice(0, 200) }; }   // Worker can ban quyen 'acl' moi duoc tra donPhones
     var res = sbBlobTick_(true);
-    return { on: true, publish: res, acl: aclRes, ms: Date.now() - t0, status: sbBlobStatus_() };
+    return { on: true, publish: res, acl: aclRes, trigger: hbRes, ms: Date.now() - t0, status: sbBlobStatus_() };
   }
   var was = sbBlobOn_();
   pr.setProperty('SB_BLOB_DON', 'on');   // tam bat de sbBlobDrop_ goi duoc mang, roi tat

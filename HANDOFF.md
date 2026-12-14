@@ -1,3 +1,35 @@
+## 2026-12-11 (phiên Claude — DỊCH MÀN HÌNH PLAY: ẢNH CỬA HÀNG) — push main
+- ✅ `dich-man-hinh-play/store/assets/icon-512.png` (512×512) + `feature-1024x500.png` (ảnh bìa, tiêu đề EN + dòng VI) — vẽ bằng Python/PIL (hình 2 bong bóng 文 / A, nền xanh). Đã xem lại ảnh bìa: chữ không bị cắt.
+- ➡️ CÒN THIẾU cho Play: ảnh chụp màn hình điện thoại (≥2, chụp từ máy thật), video minh chứng mediaProjection, điền `[[...]]` chính sách, keystore + Secrets. Icon launcher trong app (res/mipmap-*) chưa đổi theo hình mới — làm bước sau nếu Duyên muốn đồng bộ.
+
+## 2026-12-11 (phiên Claude — TỐI ƯU DỄ DÙNG APP VIẾT TẮT CRM) — BƯỚC 3/3 XONG: FORM THÊM/SỬA GỌN (web, Ctrl+F5), push main
+- ✅ B3: index.html — form ➕ Thêm / ✏️ Sửa viết tắt: hiện sẵn **Viết tắt + Chung/Của tôi** rồi tới **Nội dung** (trước đây Từ khoá + cả hàng Thư mục/Chọn thư mục/Phạm vi/chip chen giữa, đẩy Nội dung xuống dưới — NGUYÊN NHÂN GỐC "nhiều ô, rối"). **Từ khoá + Thư mục (ô nhập, 📂 chọn/tạo, chip có sẵn)** gom vào mục gập `#vt-f-more` "🏷 Từ khoá & 📂 thư mục", mặc định ĐÓNG, kèm dòng tóm tắt `#vt-f-moresum` ("— 📂 Nhẫn › Kim Cát · 🏷 3 từ khoá" / "(không bắt buộc)"). Ảnh & ghi âm vẫn là mục gập riêng (có từ trước). Dòng cảnh báo trùng viết tắt/từ khoá để NGOÀI mục gập nên luôn thấy. GIỮ nguyên mọi id → vtSave/vtOpenForm/vtClone không đổi logic.
+- js/57-viettat.js (`?v=20261211c`): hàm mới `vtMoreSum()` gọi khi mở form, nhân bản, chọn chip/cây thư mục, "Lưu & thêm tiếp", và `oninput` ô từ khoá/thư mục.
+- Test: tools/test-viettat-formmore.js (14 ca; thử phá: không cập nhật tóm tắt / mở sẵn mục gập / chip không cập nhật → đều bị bắt); 11 test viettat/mt-abbr cũ + check-health xanh.
+- TỔNG KẾT 3 BƯỚC (Duyên chọn a, b, d): B1 thanh công cụ gọn (ô tìm + Thêm lên hàng trên, lọc xuống hàng nhỏ, đếm N/M mẫu, ✕ xoá tìm) · B2 tìm nhiều từ + xếp khớp viết tắt lên đầu · B3 form gọn. CHỈ web CRM (mục ⌨️ Viết tắt); chưa đổi extension / app điện thoại / Android.
+- VIỆC KẾ TIẾP (tuỳ Duyên): (1) xem thực tế trên máy + điện thoại rồi báo chỗ chưa vừa; (2) áp tìm nhiều từ cho app điện thoại viettat.html và extension; (3) bộ viết tắt Hiền Tour (data/viet_tat_can_xac_nhan.xlsx) vẫn chờ Duyên chọn quy ước tên (dấu chấm hay dạng [số sale][MÃ]).
+
+## 2026-12-02 (phiên Claude — ⚡ NÚT BẬT TỰ CÀI NHỊP TIM: BỎ HẲN NHU CẦU APPS SCRIPT EDITOR) — XONG (GAS tự deploy + web js/59 ?v=20261202b)
+- NGUYÊN NHÂN GỐC: bản sao `donPhones`/`acl` chỉ tự làm mới nếu trigger nhịp tim `sbNhipTimTick_` (5 phút) đã cài — việc đó trước đây cần chạy `sbNhipTimCaiTrigger` trong Editor (cần máy tính); chưa cài ⇒ bản sao hết hạn ~20 phút và Worker về GAS (an toàn nhưng không nhanh).
+- ✅ ĐÃ LÀM: `sbBlobSet_(true)` gọi `installSbHeartbeatTrigger_()` (idempotent, không tạo trùng; lỗi cài KHÔNG làm hỏng việc bật — trả `trigger:"LOI …"`); `sbBlobStatus_()` thêm `heartbeat` (số trigger) / `heartbeatErr`. Giao diện ⚡ hiện "Nhịp tim 5 phút: đã cài / ⚠ CHƯA cài — bấm Bật" và kết quả cài. Tắt KHÔNG gỡ nhịp tim (còn dùng cho `sb_state`, `acl`, `orgOverviewWarm_`, `reportsWarmTick_`). Test GAS 40 kiểm, giao diện 31 kiểm (thử phá ⇒ đỏ).
+- ⚠️ CHƯA XÁC NHẬN trên GAS thật: web app chạy dưới tài khoản chủ nên tạo trigger được nếu scope `script.scriptapp` đã cấp (đã cấp nếu Duyên từng chạy `sbNhipTimCaiTrigger`/các trigger khác trong Editor). Nếu "Bật" báo `LOI cai nhip tim: …Authorization…` ⇒ chỉ lúc đó mới cần 1 lần chạy hàm trong Editor.
+- [ ] **VIỆC KẾ TIẾP:** Duyên bấm ⚡ Xem → Bật → Đo thử và gửi kết quả. Sau đó mở rộng `sb_blob` sang `orders` / `cskhDuyenLite` (lời gọi nặng còn lại); cần đo kích thước và cách huỷ khi sửa đơn/khách.
+
+## 2026-12-12 (phiên Claude — APP VIẾT TẮT: DỊCH MÀN HÌNH CHỮ DỄ ĐỌC, TƯƠNG PHẢN CAO) — push main
+- DUYÊN: phần dịch màn hình cho chữ dễ đọc hơn, tương phản cao.
+- NGUYÊN NHÂN GỐC còn khó đọc: nền ô dịch vẫn pha ~8% màu ảnh (ngả màu, ~15-20:1) nên trên ảnh nhiều màu chưa "đã mắt"; chữ bị co tới 9dp để chạy theo ô gốc nhỏ; ô dịch không có viền nên lẫn vào nền trang.
+- ✅ TranslateColors.DARK_PERCENT 8 → 0 (nền đen tuyền + chữ trắng đậm = 21:1, tối đa WCAG); ScreenTranslateOverlay: cỡ chữ tối thiểu 9dp → 11dp (ô tự giãn chiều cao khi cần) + viền trắng 1,5dp quanh ô. Test: TranslateColorsTest cập nhật 2 ca theo nền đen tuyền; tools/test-viettat-translate-contrast.js xanh (kém nhất 21.0:1).
+- ⚠ Overlay.kt (vẽ) chưa biên dịch ở sandbox → chờ workflow Build Android xanh. Nếu 11dp làm ô dịch chồng nhau quá nhiều, hạ minSize về 10dp (2 chỗ `val minSize` trong ScreenTranslateOverlay.kt).
+- ⏭ VIỆC KẾ TIẾP: Duyên cài APK mới thử dịch màn hình ở trang nhiều chữ (Taobao…) → báo nếu chữ chồng nhau hoặc viền chưa ưng.
+
+## 2026-12-02 (phiên Claude — 🩺 CHẨN ĐOÁN: SỬA BÁO ĐỘNG GIẢ "0 KHÁCH → LỖI PHÍA TRANG") — XONG (web, js/59-conn-diag.js ?v=20261202a)
+- TRIỆU CHỨNG (báo cáo của Duyên 02/12 01:13, 4G 1,5 Mbps): "Dữ liệu trong bộ nhớ allCustomers=0" + gợi ý cuối "Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang".
+- NGUYÊN NHÂN GỐC (báo động giả, KHÔNG phải lỗi trang): `_cdRun` chụp trạng thái ở ĐẦU (lúc trang mới mở 0,7 s, các request getSettings/users/donPhones còn "đang chờ") rồi đo ~15–20 s trên 4G yếu, cuối cùng vẫn dùng ảnh chụp cũ để kết luận. Báo cáo cho thấy `customers` qua Worker 200 · rows=9404 bình thường.
+- ✅ ĐÃ SỬA: gợi ý đọc LẠI số khách hiện tại (`liveN`) và số request còn chờ (`pend`): có khách ⇒ "bình thường"; còn chờ ⇒ "CHƯA kết luận, đợi ~30 s rồi bấm lại"; hết chờ mà vẫn 0 ⇒ mới báo lỗi thật. Test `tools/test-conn-diag-boost.js` +3 kiểm (25 kiểm; thử phá 2 nhánh ⇒ đỏ); `test-conn-diag.js` cũ PASS.
+- 📊 SỐ ĐO RÚT RA (cùng báo cáo): `ping` qua Worker 2,7–2,9 s, `count` 4,4–6,3 s (Apps Script nền tảng chậm, không phụ thuộc dữ liệu) ⇒ mọi lời gọi còn đi Apps Script đều ≥2,7 s trên mạng này; `priceCatalogFlat` qua Worker HIT 55–60 ms. ⇒ cách tăng tốc thật là đưa thêm action sang đường Worker/Supabase (đã có `donPhones` ở nút ⚡; Duyên CHƯA gửi kết quả bấm ⚡ Bật/Đo thử).
+- ℹ️ Môi trường: thư mục làm việc của phiên bị reset giữa chừng (mất bản sửa chưa commit — đã làm lại). Phiên sau: commit sớm.
+- [ ] **VIỆC KẾ TIẾP:** Duyên bấm ⚡ Xem → Bật → Đo thử trong 🩺 và gửi kết quả; sau đó mở rộng `sb_blob` sang `orders`/`cskhDuyenLite`, và cho nút ⚡ cài nhịp tim.
+
 ## 2026-12-13 (phiên Claude — VIẾT TẮT: ĐƠN GIẢN HOÁ MÀN TRA GIÁ / ĐƠN MẪU) — XONG code, CHỜ deploy web xanh
 - DUYÊN: xác nhận 3 giả định (Tổng đơn chưa gồm ship; giảm tiền nhập theo nghìn; ship mặc định 40k) → "đúng rồi"; yêu cầu tiếp tục tối ưu, đơn giản hoá màn hình.
 - ĐÃ LÀM (chỉ `viettat.html`; app Android dùng chung mã nên tự có): bỏ nhãn Giá/SL/Giảm trong hàng SP (thay bằng placeholder), ô Giá POS nhãn ngắn (giải thích đưa vào title), nhãn "Quà tặng" thành placeholder, bỏ tiêu đề "Xem trước", gộp quà/khách/freeship/xem trước vào khối `#gi-opts` — CHỈ HIỆN khi đã có SP. Giữ nguyên phần phiên khác thêm (ô sửa tên SP `data-k=label`, nút Combo, Kiểm tra kho, Mệnh).
