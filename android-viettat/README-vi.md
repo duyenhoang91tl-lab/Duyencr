@@ -1,4 +1,4 @@
-# Duyên CRM (Android) — CRM + gõ tắt trên điện thoại
+# Text Shortcut (Android, trước đây "Duyên CRM") — CRM + gõ tắt trên điện thoại
 
 App gồm các tab (CRM · Viết tắt · 💰 Tra giá · ✍ Gõ dịch):
 - **CRM**: chạy web CRM ngay trong app (đăng nhập giữ nguyên, nút Back quay lại, chọn file để nhập, **đính kèm như Claude: 📷 Máy ảnh / 🖼 Ảnh / 📁 Tệp / 🎙 Ghi âm mới / 🎵 chọn file ghi âm** (hiện khi bấm ô tải tệp của CRM, tự lọc theo loại tệp ô đó cho phép; chọn được nhiều tệp nếu ô cho phép), xuất Excel qua bảng chia sẻ của Android). Mọi tính năng mới của CRM có ngay, không cần cài lại app.
@@ -8,7 +8,7 @@ Gõ từ viết tắt/từ khoá trong bất kỳ ô chat nào (Zalo, Messenger,
 (tab Zalo AI → ⌨️ Viết tắt): mục CHUNG của team + mục RIÊNG của bạn. App chỉ ĐỌC; muốn thêm/sửa thì sửa trên CRM rồi bấm **☁ CRM** trong app để cập nhật.
 
 ## Cài đặt
-1. Tải **VietTat.apk** (tên file giữ nguyên, app hiện tên **Duyên CRM**) ở trang Release `viettat-latest` của repo (hoặc mục Artifacts của lần chạy "Build Android VietTat") → mở file trên điện thoại → cho phép "Cài từ nguồn không rõ".
+1. Tải **VietTat.apk** (tên file giữ nguyên, app hiện tên **Text Shortcut** (đổi 14/12/2026 để lên CH Play; trước đây "Duyên CRM")) ở trang Release `viettat-latest` của repo (hoặc mục Artifacts của lần chạy "Build Android VietTat") → mở file trên điện thoại → cho phép "Cài từ nguồn không rõ".
 2. Mở app, vào tab **CRM** đăng nhập như bình thường. **Không cần nhập gì thêm**: kết nối CRM đã mặc định, app tự lấy tên CS từ tài khoản đang đăng nhập rồi tự tải kho Viết tắt (mục CHUNG + mục RIÊNG của bạn) mỗi lần mở app; bấm **☁ CRM** khi muốn cập nhật ngay.
 3. Bấm **Bật dịch vụ "Viết Tắt" trong Trợ năng** → bật dịch vụ. (Android sẽ cảnh báo vì dịch vụ Trợ năng đọc được ô gõ — app chỉ dùng để nhận diện từ viết tắt.)
 4. Mở ô chat, gõ viết tắt → hiện **màn chọn to**: cuộn xem hết chữ + hình; **bấm 1 lần = chọn/bỏ chọn** (chọn được nhiều cái 1 lúc), **bấm đúp vào hình = phóng to xem full, bấm đúp lần nữa = thu nhỏ**; cuối màn có ✕ Đóng · Chia sẻ · Chèn. *Chèn*: chữ nối bằng xuống dòng vào ô chat; 1 hình thì dán thẳng, nhiều hình/ghi âm thì mở bảng chia sẻ của Android (Android không dán được nhiều hình cùng lúc). *Chia sẻ*: luôn mở bảng chia sẻ. Biến: `{ngày} {ngày mai} {giờ} {thứ} {tên} {tên khách}`.
@@ -42,7 +42,7 @@ Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đ�
 Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
 
 ## Build
-Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.7 + JDK 17).
+Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.11.1 + JDK 17, AGP 8.10.1, compileSdk/targetSdk 36).
 
 ## Dùng trên iPhone / không muốn cài APK
 Mở web CRM bằng Chrome (Android) hoặc Safari (iPhone) → menu → **Thêm vào màn hình chính / Cài đặt ứng dụng**. CRM đã có manifest + biểu tượng nên mở như app (không thanh địa chỉ).

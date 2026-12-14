@@ -342,7 +342,7 @@ class ExpanderService : AccessibilityService() {
         }
         if (uris.isEmpty()) { say("Không tìm thấy file"); return }
         val allImg = media.all { kindOf(it) == "img" }
-        if (uris.size < media.size) say("Thiếu ${media.size - uris.size} file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại", 9000)
+        if (uris.size < media.size) say("Thiếu ${media.size - uris.size} file chưa có trên máy → mở app Text Shortcut, bấm ☁ Đồng bộ rồi thử lại", 9000)
         // Đúng 1 hình + "Chèn" → dán thẳng vào ô chat. Ghi âm/tệp lẫn vào, hoặc bấm "Chia sẻ" → bảng chia sẻ Android.
         if (allImg && !share && uris.size == 1) { pasteImages(uris, 0, n); return }
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
@@ -359,7 +359,7 @@ class ExpanderService : AccessibilityService() {
         Thread {
             val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
             val auds = media.filter { kindOf(it) == "aud" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
-            if (imgs.size + auds.size < media.size) say("Thiếu ${media.size - imgs.size - auds.size} file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại", 9000)
+            if (imgs.size + auds.size < media.size) say("Thiếu ${media.size - imgs.size - auds.size} file chưa có trên máy → mở app Text Shortcut, bấm ☁ Đồng bộ rồi thử lại", 9000)
             val okImg = saveMedia(imgs, true); val okAud = saveMedia(auds, false)
             ui.post {
                 if (okImg == 0) { say("Không lưu được hình vào Thư viện"); return@post }

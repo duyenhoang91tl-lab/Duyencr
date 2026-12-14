@@ -53,7 +53,7 @@ object Diag {
         val crm = Store.snippets.count { Store.isCrm(it.id) }
         val sb = StringBuilder("ℹ Bản app: $BUILD\n")
         sb.append(if (connectedAt > 0L) "✅ Dịch vụ Trợ năng đang chạy (kết nối lúc ${t(connectedAt)})"
-                  else "❌ Dịch vụ Trợ năng CHƯA chạy → vào Cài đặt > Trợ năng > \"Viết Tắt\": bật (nếu đang bật thì TẮT rồi BẬT lại; Xiaomi: bật Tự khởi động + Pin \"Không hạn chế\" cho Duyên CRM)")
+                  else "❌ Dịch vụ Trợ năng CHƯA chạy → vào Cài đặt > Trợ năng > \"Text Shortcut\": bật (nếu đang bật thì TẮT rồi BẬT lại; Xiaomi: bật Tự khởi động + Pin \"Không hạn chế\" cho Text Shortcut)")
         sb.append("\n")
         sb.append(if (total == 0) "❌ Trên máy chưa có mục viết tắt nào → bấm ☁ CRM để tải về (cần đúng Tên CS)"
                   else "✅ Mục viết tắt trên máy: $total (từ CRM $crm, tự tạo ${total - crm})")

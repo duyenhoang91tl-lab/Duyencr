@@ -11,8 +11,8 @@ function fnSrc(name) {
   let d = 0; for (let j = src.indexOf('{', i); j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) return src.slice(i, j + 1); }
   throw new Error('khong khop ngoac ' + name);
 }
-const NAMES = ['escHtml', 'zaiFold_', 'zaiRankTpls_', 'zaiTplLines_', 'isMyOpenTplZai_', '_zaiTplStatus_', 'fillTplGroupSelectZai_', 'renderMsgTemplateRowsZai_', 'loadMsgTemplatesZai_', 'doPriceSearchZai_', 'renderPriceRowsZai_', '_zaiAiFallbackHint_'];
-const chunk = "let _zaiMsgTemplates = [], _zaiMsgTplGroups = [], _currentCS = 'Mai', _zaiStonePref = ''; const GAS_URL = 'https://gas.test/exec';\n" +
+const NAMES = ['escHtml', 'zaiFold_', 'zaiRankTpls_', 'zaiTplLines_', 'zaiTplText_', '_zaiTplMeta_', 'zaiTplFill_', 'zaiTplLeftVars_', 'zaiTplCtx_', 'zaiTplBlockFiles_', 'zaiTplAttBadge_', '_zaiGetTplFile_', 'zaiTplAttach_', 'zaiTplInsert_', 'isMyOpenTplZai_', '_zaiTplStatus_', 'fillTplGroupSelectZai_', 'renderMsgTemplateRowsZai_', 'loadMsgTemplatesZai_', 'doPriceSearchZai_', 'renderPriceRowsZai_', '_zaiAiFallbackHint_'];
+const chunk = "const _zaiTplFileCache_ = new Map(); const _currentPhone = ''; const findZaloComposeInput_ = () => null; const _zaiPasteFiles_ = () => false; let _zaiMsgTemplates = [], _zaiMsgTplGroups = [], _currentCS = 'Mai', _zaiStonePref = ''; const GAS_URL = 'https://gas.test/exec';\n" +
   "const escAttrZai_ = (s) => escHtml(s).replace(/\"/g, '&quot;').replace(/'/g, '&#39;'); const _zaiTplFlashProxy_ = {}; const fillZaloInput_ = () => {}; const openTplFormZai_ = () => {}; const deleteTplZai_ = () => {};\n" +
   NAMES.map(fnSrc).join('\n') + "\nreturn { doPriceSearchZai_, renderPriceRowsZai_, loadMsgTemplatesZai_, renderMsgTemplateRowsZai_, fillTplGroupSelectZai_, _zaiAiFallbackHint_, getTpls: () => _zaiMsgTemplates };";
 const T = [

@@ -79,13 +79,13 @@
   // Nhóm menu mẹ -> các mục con (theo data-bar-id). Mục chưa khai báo vẫn hiện, dồn vào nhóm "Khác".
   var GROUPS = [
     { k:'ov',  t:'🏠 Tổng quan',           ids:['act:notif','overview'] },
-    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
+    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','posorders','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
     { k:'sc',  t:'💬 Social',               ids:['tab-chat','tab-teamchat','tab-media','plib'] },
     { k:'kho', t:'📦 Kho',                 ids:['act:kho'] },
     { k:'tv',  t:'🧰 Tác vụ',               ids:['tab-zaloai','act:bc','act:bct','act:bcstat','act:futpl','act:bday','act:conndiag'] },
     { k:'rp',  t:'📊 Báo cáo',              ids:['dailybrief','dashboard','salesreport','commclose','topsp','pancake','kpipancake','mktchecklist','act:fureport','act:teamai'] },
     { k:'cs',  t:'🔀 Cài đặt chia số',      ids:['act:assign','act:autoassign','act:assignhist','act:leadassign','act:leadreport'] },
-    { k:'tm',  t:'👥 Cài đặt team',         ids:['team','act:salematch','act:pancakemap','act:ordersale','act:splitextra','act:acct'] },
+    { k:'tm',  t:'👥 Cài đặt team',         ids:['team','act:salematch','act:pancakemap','act:poskey','act:ordersale','act:splitextra','act:acct'] },
     { k:'up',  t:'📤 Up data',              ids:['uploaddata','act:upload','act:sync','act:fullsync','act:dup'] },
     // 🎨 Giao diện & trợ giúp: tuỳ chọn CÁ NHÂN dùng được ở mọi vai trò, tách khỏi ⚙ Settings (chỉ còn cấu hình quản trị) để người mới không phải lục trong 17 mục.
     // PHẢI đứng TRƯỚC 'st': mục chưa khai báo dồn vào nhóm CUỐI ("Khác", xem gOf) nên Settings phải luôn là nhóm cuối.
@@ -108,6 +108,7 @@
     profile:    { t:'🪪 Hồ sơ nhân viên', f:'openProfileModal' },
     salematch:  { t:'🔗 Khớp sale', f:'openSaleMatchModal', admin:true },
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
+    poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
     ordersale:  { t:'📌 Ép sale theo đơn', f:'openOrderSaleOvrModal', admin:true },
     splitextra: { t:'🧮 Chia đơn theo KT (bổ sung)', f:'openAcctExtraModal', admin:true },
     acct:       { t:'🔑 Tài khoản đăng nhập', f:'openAcctModal', admin:true },
@@ -139,6 +140,7 @@
     cfield:     { t:'➕ Trường tự tạo', f:'openCustomFieldsModal', admin:true },
     clear:      { t:'🧹 Xóa data trên máy', f:'clearData', admin:true }
   };
+  if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
   function runAct(k){

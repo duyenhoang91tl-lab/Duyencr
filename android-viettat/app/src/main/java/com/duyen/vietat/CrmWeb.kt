@@ -461,7 +461,7 @@ fun CrmWebScreen(crm: CrmWeb) {
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Duyên CRM", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Text Shortcut", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (crm.logs.isNotEmpty()) TextButton({ showLog = true }) { Text("⚠ ${crm.logs.size} lỗi") }
             TextButton({ crm.error = null; crm.web.reload() }) { Text("↻ Tải lại") }
         }

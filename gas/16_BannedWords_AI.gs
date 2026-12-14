@@ -614,6 +614,123 @@ function aiKeyTest_(data) {
   return jsonOut_({ ok: false, provider: c.id, personal: !!pv.personal, error: 'Key khong dung duoc (' + (m ? 'ma ' + m[0] : 'loi ket noi') + ').' });
 }
 
+// ─── API KEY POS (Pancake POS) — chi ADMIN nhap trong web (Duyen 2026-12-14: "tao muc dien api key de chuyen du lieu tu POS qua CRM") ───
+// Luu o Script Property POS_API_KEY (+ POS_SHOP_ID tuy chon) — CUNG cho ma posCatalog_ da doc, KHONG de lo qua Settings/getSetting.
+// 4 action POST, deu CAN token dang nhap VA role admin: posKeyStatus (chi tra da che + shopId), posKeySave, posKeyDelete, posKeyTest.
+// Key POS KHONG BAO GIO tra nguyen ve client; moi thong bao loi di qua _posApiClean_ (loi UrlFetchApp co the kem URL chua key).
+function _posKeyAdmin_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
+  if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi duoc cai API key POS.', code: 'FORBIDDEN' }) };
+  return { user: u };
+}
+function _posKeyValid_(k) { return k.length >= 10 && k.length <= 200 && !/\s/.test(k); }
+function _posKeyClearCache_() { try { CacheService.getScriptCache().remove(POS_CATALOG_CACHE_ + '_n'); } catch (e) {} }
+function posKeyStatus_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  return jsonOut_({ ok: true, configured: !!key, masked: key ? _maskKey_(key) : '', shopId: String(pr.getProperty('POS_SHOP_ID') || '').trim() });
+}
+function posKeySave_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var key = String(data.key == null ? '' : data.key).trim(), shop = String(data.shopId == null ? '' : data.shopId).trim();
+  if (!_posKeyValid_(key)) return jsonOut_({ error: 'Key khong hop le (10-200 ky tu, khong co khoang trang).' });
+  if (shop && !/^[A-Za-z0-9_-]{1,40}$/.test(shop)) return jsonOut_({ error: 'Ma shop khong hop le.' });
+  var pr = PropertiesService.getScriptProperties();
+  pr.setProperty('POS_API_KEY', key);
+  if (shop) pr.setProperty('POS_SHOP_ID', shop); else pr.deleteProperty('POS_SHOP_ID');
+  _posKeyClearCache_();
+  return jsonOut_({ ok: true, masked: _maskKey_(key), shopId: shop });
+}
+function posKeyDelete_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  pr.deleteProperty('POS_API_KEY'); pr.deleteProperty('POS_SHOP_ID');
+  _posKeyClearCache_();
+  return jsonOut_({ ok: true });
+}
+// Thu ket noi: key vua go (chua luu) hoac key da luu. Tra danh sach shop key nay thay (de chon POS_SHOP_ID) + so bien the san pham cua shop duoc chon. Khong ghi gi.
+function posKeyTest_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  var key = String(data.key == null ? '' : data.key).trim() || String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return jsonOut_({ ok: false, error: 'Chua co key de thu.' });
+  if (!_posKeyValid_(key)) return jsonOut_({ ok: false, error: 'Key khong hop le (10-200 ky tu, khong co khoang trang).' });
+  var want = String(data.shopId == null ? pr.getProperty('POS_SHOP_ID') || '' : data.shopId).trim();
+  try {
+    var d = _posApiJson_(UrlFetchApp.fetch(POS_API_BASE_ + '/shops?api_key=' + encodeURIComponent(key), { muteHttpExceptions: true }));
+    var shops = ((d && (d.shops || d.data)) || []).map(function (x) { return { id: String(x.id), name: String(x.name || '') }; });
+    if (!shops.length) return jsonOut_({ ok: false, error: 'Key hop le nhung khong thay shop nao.' });
+    var shop = want ? shops.filter(function (x) { return x.id === want; })[0] : (shops.length === 1 ? shops[0] : null);
+    var out = { ok: true, shops: shops, needShop: !shop };
+    if (want && !shop) { out.ok = false; out.error = 'Khong thay shop ' + want + ' trong key nay.'; return jsonOut_(out); }
+    if (shop) {
+      out.shop = shop;
+      try {
+        var v = _posApiJson_(UrlFetchApp.fetch(POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/products/variations?api_key=' + encodeURIComponent(key) + '&page_size=1&page_number=1', { muteHttpExceptions: true }));
+        var tot = Number(v.total_entries); if (!(tot >= 0)) tot = Number(v.total_pages);
+        if (tot >= 0) out.variations = tot;
+      } catch (e2) { out.variationsError = _posApiClean_(e2 && e2.message || e2); }
+    }
+    return jsonOut_(out);
+  } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+
+// ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
+// nen KHONG doan ten truong: action nay goi thu GET /shops/{id}/orders voi vai kieu tham so ngay, tra ve CAU TRUC (duong dan truong + kieu) va 1-2 don
+// mau da che SDT/ten khach de doi chieu truoc khi viet bo anh xa sang cot A:T cua sheet "pos". KHONG ghi gi, khong tra key.
+function _posMaskStr_(k, v) {
+  var s = String(v);
+  if (/phone|sdt|mobile/i.test(k)) return s.length > 4 ? s.substring(0, 3) + '***' + s.slice(-2) : '***';
+  if (/name|address|email|note|comment|recipient|receiver/i.test(k) && typeof v === 'string') return s.length > 3 ? s.substring(0, 2) + '***' : '***';
+  return s.length > 120 ? s.substring(0, 120) + '...' : s;
+}
+// Duyet doi tuong: tra { paths: {'a.b[].c': 'kieu'}, sample: ban sao da che }. Ham thuan.
+function _posShapeOf_(obj) {
+  var paths = {};
+  function kind(v) { return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }
+  function walk(v, path, key, depth) {
+    var k = kind(v);
+    if (k === 'object' && depth < 5) { var o = {}; Object.keys(v).forEach(function (kk) { o[kk] = walk(v[kk], path ? path + '.' + kk : kk, kk, depth + 1); }); paths[path || '$'] = 'object'; return o; }
+    if (k === 'array') { paths[path] = 'array[' + v.length + ']'; return v.slice(0, 2).map(function (x) { return walk(x, path + '[]', key, depth + 1); }); }
+    paths[path] = k;
+    return k === 'string' ? _posMaskStr_(key, v) : (/phone|sdt/i.test(key) ? _posMaskStr_(key, v) : v);
+  }
+  var sample = walk(obj, '', '', 0);
+  return { paths: paths, sample: sample };
+}
+function posOrdersProbe_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return jsonOut_({ ok: false, error: 'Chua cai API key POS.' });
+  try {
+    var shop = _posShop_(key, String(pr.getProperty('POS_SHOP_ID') || '').trim());
+    var from = String(data.from || '2026-12-01').slice(0, 10), to = String(data.to || '').slice(0, 10) || from;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.' });
+    var t0 = Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000), t1 = Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000);
+    var base = POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&page_size=3&page_number=1';
+    // THEO TAI LIEU CHINH THUC (order.pancake.vn/developers/api — Orders): loc theo thoi gian CHI co tac dung khi kem updateStatus (inserted_at = luc tao don, updated_at = luc sua gan nhat) + startDateTime/endDateTime (epoch giay).
+    var variants = [
+      { name: 'updateStatus=inserted_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=inserted_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
+      { name: 'updateStatus=updated_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=updated_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
+      { name: 'khong loc ngay', q: '' }
+    ];
+    var tries = variants.map(function (v) {
+      var out = { variant: v.name };
+      try {
+        var resp = UrlFetchApp.fetch(base + v.q, { muteHttpExceptions: true }), code = resp.getResponseCode();
+        out.http = code;
+        if (code !== 200) return out;
+        var d = JSON.parse(resp.getContentText()), list = d.data || d.orders || [];
+        out.topKeys = Object.keys(d); out.total = d.total_entries != null ? d.total_entries : (d.total != null ? d.total : null); out.totalPages = d.total_pages != null ? d.total_pages : null; out.count = list.length;
+        if (list.length) { var sh = _posShapeOf_(list[0]); out.paths = sh.paths; out.sample = sh.sample; if (list[1]) out.sample2 = _posShapeOf_(list[1]).sample; }
+      } catch (e) { out.error = _posApiClean_(e && e.message || e); }
+      return out;
+    });
+    return jsonOut_({ ok: true, shop: shop.name, shopId: String(shop.id), from: from, to: to, tries: tries });
+  } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+
 // ─── Goi Claude (Anthropic Messages API) ───
 function _aiAnthropic_(prov, sys, userMsg) {
   try {

@@ -6,7 +6,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const zsrc = fs.readFileSync(path.join(__dirname, '..', 'extension-zalo', 'zalo-content.js'), 'utf8');
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
-const help = ['zaiFold_', 'zaiRankTpls_', 'isMyOpenTplZai_', 'zaiTplLines_', 'renderMsgTemplateRowsZai_'].map(n => fnSrc(zsrc, n)).join('\n');
+const help = ['zaiFold_', 'zaiRankTpls_', 'isMyOpenTplZai_', 'zaiTplLines_'].concat(['zaiTplText_', '_zaiTplMeta_', 'zaiTplFill_', 'zaiTplLeftVars_', 'zaiTplCtx_', 'zaiTplBlockFiles_', 'zaiTplAttBadge_', '_zaiGetTplFile_', 'zaiTplAttach_', 'zaiTplInsert_'], ['renderMsgTemplateRowsZai_']).map(n => (/^(_zaiGetTplFile_|zaiTplAttach_|zaiTplInsert_)$/.test(n) ? 'async ' : '') + fnSrc(zsrc, n)).join('\n');   // + ham khoi/chen mau (B5 2026-12-11)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TPLS = [
   { id: 'a1', title: 'Chao khach', content: 'Em chào chị Lan ạ\nChị có khỏe không?\n\n  Em tư vấn chị nhẫn nhé  ', product: 'Nhẫn', nhom: 'Nhẫn', status: 'approved', createdBy: 'Admin' },
@@ -20,7 +20,7 @@ const TPLS = [
   const clip = [], filled = []; let status = '';
   w.navigator.clipboard = { writeText: async t => { clip.push(t); } };
   const f = new w.Function('escHtml', 'escAttrZai_', '_currentCS', 'fillZaloInput_', '_zaiTplStatus_', '_zaiTplFlashProxy_', 'navigator', 'confirm', 'openTplFormZai_', '_zaiTplCall_', 'loadMsgTemplatesZai_',
-    'let _zaiMsgTemplates = [];\n' + help + '\nreturn { set: (l) => { _zaiMsgTemplates = l; }, render: renderMsgTemplateRowsZai_, lines: zaiTplLines_ };');
+    'const _zaiTplFileCache_ = new Map(); const _currentPhone = ""; const findZaloComposeInput_ = () => null; const _zaiPasteFiles_ = () => false; let _zaiMsgTemplates = [];\n' + help + '\nreturn { set: (l) => { _zaiMsgTemplates = l; }, render: renderMsgTemplateRowsZai_, lines: zaiTplLines_ };');
   const S = f(esc, esc, 'Hoa', (t, btn) => filled.push(t), t => { status = t; }, {}, w.navigator, () => true, () => {}, async () => ({ ok: true }), () => {});
   S.set(TPLS); S.render();
   const box = w.document.getElementById('zai-tpl-result');

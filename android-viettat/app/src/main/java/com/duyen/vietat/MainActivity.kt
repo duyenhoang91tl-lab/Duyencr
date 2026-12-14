@@ -168,7 +168,7 @@ fun App(crm: CrmWeb) {
     var trGuide by remember { mutableStateOf(false) }   // hộp hướng dẫn lần đầu Dịch màn hình
     val startTranslate0 = {
         if (!Settings.canDrawOverlays(ctx)) {
-            Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Viết Tắt rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Text Shortcut rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
         } else if (ScreenTranslateService.running) ScreenTranslateService.stop(ctx)
         else projLauncher.launch((ctx.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent())
@@ -204,6 +204,14 @@ fun App(crm: CrmWeb) {
         SnipUsageStore.touch(ctx, sn.id)
         Toast.makeText(ctx, "Đã chép nội dung", Toast.LENGTH_SHORT).show()
     }
+    // Thông báo nổi bật + đồng ý (Google Play) TRƯỚC khi đưa người dùng sang Cài đặt › Trợ năng để BẬT dịch vụ. Chỉ các nút "bật" qua cổng này; mở cài đặt để tắt/gỡ nút thì không cần.
+    var a11yConsent by remember { mutableStateOf(false) }
+    fun openAccessibilityGated() {
+        if (AccessibilityConsentPrefs.accepted(ctx)) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } else { a11yConsent = true }
+    }
+    if (a11yConsent) AccessibilityConsentDialog(
+        onAccept = { AccessibilityConsentPrefs.accept(ctx); a11yConsent = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        onCancel = { a11yConsent = false })
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
@@ -212,7 +220,7 @@ fun App(crm: CrmWeb) {
         }) { Text("+ Thêm viết tắt") }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!on) StartGuideCard(ctx)   // người mới: hướng dẫn 3 bước (tìm mục Viết Tắt, gỡ "Cài đặt bị hạn chế", gõ xong không bấm cách)
+            if (!on) StartGuideCard(ctx, onOpenAccessibility = { openAccessibilityGated() })   // người mới: hướng dẫn 3 bước (tìm mục Viết Tắt, gỡ "Cài đặt bị hạn chế", gõ xong không bấm cách)
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer)) {
                 Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -221,7 +229,7 @@ fun App(crm: CrmWeb) {
                         Text(if (on) "Gõ viết tắt ở ô chat (gõ xong KHÔNG bấm cách) hoặc bấm nút tròn để lướt mẫu" else "Làm theo hướng dẫn phía trên để bật", style = MaterialTheme.typography.bodySmall)
                         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
-                    if (!on) Button({ ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Bật") }
+                    if (!on) Button({ openAccessibilityGated() }) { Text("Bật") }
                     Box {
                         IconButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
                         DropdownMenu(menu, { menu = false }) {
@@ -245,7 +253,7 @@ fun App(crm: CrmWeb) {
                                 val detail = if (Build.VERSION.SDK_INT >= 31)
                                     Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME, android.content.ComponentName(ctx, ExpanderService::class.java).flattenToString())
                                 else Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                Toast.makeText(ctx, "Ở trang này: bấm «Lối tắt» (Shortcut) rồi TẮT «Nút Trợ năng» cho Viết Tắt. Nếu không thấy: Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt.", Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, "Ở trang này: bấm «Lối tắt» (Shortcut) rồi TẮT «Nút Trợ năng» cho Text Shortcut. Nếu không thấy: Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Text Shortcut.", Toast.LENGTH_LONG).show()
                                 runCatching { ctx.startActivity(detail) }.onFailure { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                             })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
@@ -594,11 +602,29 @@ fun CrmDialog(onDone: () -> Unit, onSave: () -> Unit) {
     val ctx = LocalContext.current
     val p = Crm.prefs(ctx)
     var name by remember { mutableStateOf(Crm.name(ctx)) }
+    var mine by remember { mutableStateOf<List<String>?>(null) }   // "Đề xuất của tôi": null = chưa tải
+    var mineErr by remember { mutableStateOf("") }
+    var mineBusy by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = onDone, title = { Text("Cập nhật viết tắt") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Nhập đúng tên CS của bạn (giống tên trong CRM) để thấy cả mục viết tắt riêng của bạn. Mục chung của team luôn có.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Tên CS của bạn") }, modifier = Modifier.fillMaxWidth())
+                // 📨 ĐỀ XUẤT CỦA TÔI (2026-12-14): xem đề xuất mục chung đã gửi (nút 📨 Đề xuất ở form sửa/thêm) đang chờ / đã duyệt / bị từ chối.
+                TextButton({
+                    if (name.isBlank() || mineBusy) return@TextButton
+                    mineBusy = true; mineErr = ""
+                    val by = name.trim()
+                    kotlin.concurrent.thread {
+                        val (err, lines) = Crm.myProposals(ctx, by)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { mineBusy = false; mineErr = err; mine = if (err.isEmpty()) lines else null }
+                    }
+                }, enabled = name.isNotBlank() && !mineBusy) { Text(if (mineBusy) "Đang tải…" else "📨 Đề xuất của tôi") }
+                if (mineErr.isNotEmpty()) Text(mineErr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                mine?.let { l ->
+                    if (l.isEmpty()) Text("Chưa có đề xuất nào.", style = MaterialTheme.typography.bodySmall)
+                    else l.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
             }
         },
         confirmButton = {
