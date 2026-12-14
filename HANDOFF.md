@@ -170,8 +170,8 @@
   • test-price-ai-ui: Pancake thêm `menhAskParsed_`/`pkStockIntent_` (30f6ddc9) ngoài đoạn cắt → giả "không phải câu mệnh/tồn kho" (mệnh/tồn kho đã có test-pk-ask-stock-menh.js).
   • test-plib-ext: GAS thêm `_aiStyleBlock_` (8965826e) vào `_buildAISystemPrompt_` → giả rỗng trong test thư viện SP.
   • KHÔNG phải lỗi (chạy đúng môi trường thì xanh): test-chat-mini (chậm hơn mốc 20s của lượt quét), test-dark-theme (CSS đã được phiên khác cập nhật), test-dist-hash + test-dist-equivalence (cần `npm i terser@5 clean-css@5 jsdom@24` rồi `node tools/build-dist.js` — CI làm sẵn), test-crm-order-pos-tags (cần playwright + trình duyệt).
-  • CÒN ĐỎ CÓ CHỦ Ý — test-budget.js: js 4.212.583/4.200.000 B, css 350.096/350.000, jsGzip 1.344.776/1.340.000, scriptTags 149/147 (đều vượt 0,1–1,4%). CI deploy-web chỉ CẢNH BÁO (`|| echo ::warning::`), cổng cứng là measure-load --check. Nâng trần là quyết định của Duyên (sửa số trong tools/test-budget.js + ghi lý do ở đây) → CHƯA ĐỘNG VÀO.
-- ⏭ VIỆC KẾ TIẾP: Duyên quyết có nâng trần test-budget không (đề xuất ≈ +3%: js 4.330.000, css 360.000, jsGzip 1.380.000, scriptTags 152).
+  • test-budget.js: ĐÃ NÂNG TRẦN 14/12/2026 (Duyên đồng ý): jsBytes 4.200.000→4.350.000, cssBytes 350.000→360.000, jsGzip 1.340.000→1.385.000, scriptTags 147→152 (đo lúc nâng 4.213.891 / 350.096 / 1.345.098 / 149). CI deploy-web chỉ cảnh báo, cổng cứng là measure-load.
+- ⏭ VIỆC KẾ TIẾP: không còn test đỏ do phiên này; việc dài hạn: tách file js ít dùng nạp khi cần thay vì nâng trần tiếp.
 
 ## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
 - DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
