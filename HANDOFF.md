@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C1 XONG: TÌM NHIỀU TỪ KHÔNG DẤU (Play 1.6), push main
+- Đối chiếu app CRM ↔ Play: Play còn thiếu (không cần CRM) = SnipFilter (tìm nhiều từ), SnipUsage/Store (ghim + "Gần dùng"), CopyChooser, QuickBtn (nút nổi), StartGuide, PickerGeometry, ScrollTracker, dịch màn hình (ScreenTranslate*/TranslateColors/Guide), ComicBubbles. Gia/GiaPanel/GiaUrl cần CRM → bỏ.
+- ✅ C1: copy SnipFilter.kt (thuần Kotlin) sang Play + test/SnipFilterTest.kt + run-snipfilter-test.sh; danh sách mẫu của Play dùng SnipFilter.searchScore (gõ "bao gia" ra "báo giá", mẫu khớp viết tắt xếp đầu) thay cho contains thô.
+- ⚠️ Chưa biên dịch/chạy test được (sandbox không có kotlinc); Duyên xem Actions "Build Android VietTat RIENG" xanh.
+- VIỆC KẾ TIẾP: C2 = ghim + "🕘 Gần dùng" (SnipUsage.kt + SnipUsageStore.kt + chip trong MainActivity Play), rồi CopyChooser, StartGuide, QuickBtn. Dịch màn hình/PickerGeometry cần Duyên xác nhận có đưa lên Play không (quyền riêng tư/chính sách Play).
+
 ## 2026-12-14 (phiên Claude C — XÁC NHẬN ĐỘC LẬP B2 ĐỒNG BỘ POS) — chỉ ghi chú, KHÔNG đổi code
 - Phiên C cũng viết B2 song song (lần 3 trùng việc) rồi phát hiện origin/main đã có `posOrderToRow_`/`posSyncPlan_`/trigger → BỎ bản của mình (không push; còn ở nhánh local, không cần giữ). Trước khi bỏ, chạy bộ ~45 ca viết độc lập (ánh xạ: giờ UTC→VN, Thẻ=tags, nguồn=`order_sources_name`, L = sau giảm TRỪ ship, VND100 chia 100, trạng thái số→chữ khớp `POS_EXCLUDED_ORDER_STATUSES_`, đơn xoá bị bỏ, dấu `,`/`;` trong tên SP, vòng khép kín qua `_donConvertRows_`) lên bản B2 của origin/main → **XANH hết** → ánh xạ của 2 phiên độc lập khớp nhau, tăng độ tin cậy.
 - Không còn việc gì cho B2. VIỆC KẾ TIẾP POS vẫn như mục "DUYÊN LÀM" + B5a–d ở trên (phiên đang làm POS giữ; phiên C KHÔNG đụng).
