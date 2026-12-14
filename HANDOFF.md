@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — BÁO CÁO B: TB ĐƠN MỤC 1/2/3 VỀ MỘT CÁCH TÍNH) — push main (chỉ WEB, KHÔNG đụng GAS)
+- DUYÊN YÊU CẦU: mục 1, 2, 3 đang tính trung bình đơn khác nhau → đưa về 1 cách: MKT = doanh thu các đơn ÷ các đơn bán theo page; Sale / bộ phận khác = doanh thu bán được theo sale lên ÷ số đơn bán được theo sale lên; ĐƠN CHIA chỉ dùng tính doanh thu tổng và tỷ lệ chốt.
+- NGUYÊN NHÂN GỐC: mục 1 (bảng Theo Team Sale) và mục 2 (bảng Theo Sale) lấy mẫu số = số đơn CHIA cho từng sale/team (đơn bán chung bị đếm lặp, vd 514) còn thẻ mục 2/3 đã dùng đơn thực theo người tạo (closedReal, vd 310) → cùng 1 người/phòng ra nhiều mức TB.
+- ✅ js/11-fn-srload.js: hàm dùng chung `_srCreatorOrdersMap_/_srCreatorOrdersOf_/_srWithCreatorOrders_/_srWithCreatorOrdersTeam_` (Số đơn + TB đơn = Giá trị ÷ đơn người đó tự lên); áp vào bảng Theo Team Sale (mục 1) và Theo Sale (mục 2, cả biểu đồ); mục 3 + thẻ mục 2 đã đúng từ trước. Thiếu closedReal (dữ liệu cũ) → giữ số đơn cũ của dòng đó. js/11 v=20261214c. Test mới tools/test-b-tb-don-unified.js; toàn bộ test-b-*/test-sr-*/test-closerate-* xanh.
+- ⚠️ CHƯA ĐỔI (hỏi Duyên nếu muốn): (a) thẻ mục 1 "Trung bình đơn" cả công ty vẫn = Giá trị ÷ Số lượng đơn của chính thẻ (totalOrders, đơn thực); (b) mục 4 MKT / mục 5 Page / mục 6 Nguồn đơn giữ TB = giá trị ÷ số đơn của dòng (đúng quy tắc MKT); (c) Báo cáo A, xuất Excel/GAS (`trungBinhDon` ở gas_v13.js) vẫn theo đơn chia.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Báo cáo B kỳ có đơn bán chung: bảng Theo Sale/Theo Team phải ra TB cùng mức với thẻ mục 2/3 (Số đơn nay là đơn sale tự lên, nhỏ hơn số cũ). Báo mình số nào còn lệch để rà tiếp.
+
 ## 2026-12-14 (phiên Claude — BÁO CÁO B: SỐ ĐƠN / TB ĐƠN MỤC 2 LỆCH MỤC 3) — XONG, push main
 - Duyên báo: mục 2 hiện 514 đơn, TB 5.013.438đ; mục 3 cùng Phòng KD hiện 310 đơn, TB 8.312.604đ.
 - NGUYÊN NHÂN GỐC: mục 3 (thẻ Phòng KD chung/_srTeamViewData_/_srTeamCommonData_) đã đổi Số đơn = đơn thực theo NGƯỜI TẠO (Σ closedReal — cùng số "310 đơn" ở thẻ Tỷ lệ chốt TB), còn `_srKdKpiHtml_` (mục 2) vẫn cộng đơn chia cho từng sale (514, đơn bán chung bị đếm lặp) → 2 số đơn + 2 mức TB đơn cho cùng 1 phòng.
