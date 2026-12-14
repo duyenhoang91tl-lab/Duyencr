@@ -124,6 +124,11 @@
     <string name="pk_media">🖼 Fotos / áudio (%1$d)</string>
     <string name="pk_share">Compartilhar</string>
     <string name="pk_insert">Inserir</string>
+    <string name="sort_recent">🕘 Recentes</string>
+    <string name="pin_max">Máximo de %1$d modelos fixados — desafixe um antes</string>
+    <string name="menu_quick_on">⚪ Botão flutuante: LIGADO (toque para desligar)</string>
+    <string name="menu_quick_off">⚪ Botão flutuante: DESLIGADO (toque para ligar)</string>
+    <string name="svc_tap_field">Toque primeiro em uma caixa de chat e depois no botão flutuante</string>
     <string name="svc_copied">Conteúdo copiado — mantenha pressionado o campo do chat › Colar</string>
     <string name="svc_no_file">Arquivo não encontrado</string>
     <string name="svc_missing">Faltam %1$d arquivos neste celular → abra o VietTat, toque em ☁ Atualizar do servidor e tente de novo</string>
@@ -190,7 +195,4 @@
     <string name="cw_errors">⚠ %1$d erros</string>
     <string name="cw_reload_arrow">↻ Recarregar</string>
     <string name="cw_reload">Recarregar</string>
-    <string name="menu_quick_on">⚪ Botão flutuante: LIGADO (toque para desligar)</string>
-    <string name="menu_quick_off">⚪ Botão flutuante: DESLIGADO (toque para ligar)</string>
-    <string name="svc_tap_field">Toque primeiro em uma caixa de chat e depois no botão flutuante</string>
 </resources>

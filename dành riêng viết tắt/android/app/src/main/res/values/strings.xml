@@ -125,6 +125,11 @@
     <string name="pk_media">🖼 Photos / voice (%1$d)</string>
     <string name="pk_share">Share</string>
     <string name="pk_insert">Insert</string>
+    <string name="sort_recent">🕘 Recent</string>
+    <string name="pin_max">Maximum of %1$d pinned templates — unpin one first</string>
+    <string name="menu_quick_on">⚪ Floating button: ON (tap to turn off)</string>
+    <string name="menu_quick_off">⚪ Floating button: OFF (tap to turn on)</string>
+    <string name="svc_tap_field">Tap a chat box first, then tap the floating button</string>
     <string name="svc_copied">Content copied — long-press the chat field › Paste</string>
     <string name="svc_no_file">File not found</string>
     <string name="svc_missing">%1$d files are not on this phone yet → open VietTat, tap ☁ Update from server and try again</string>
@@ -191,7 +196,4 @@
     <string name="cw_errors">⚠ %1$d errors</string>
     <string name="cw_reload_arrow">↻ Reload</string>
     <string name="cw_reload">Reload</string>
-    <string name="menu_quick_on">⚪ Floating button: ON (tap to turn off)</string>
-    <string name="menu_quick_off">⚪ Floating button: OFF (tap to turn on)</string>
-    <string name="svc_tap_field">Tap a chat box first, then tap the floating button</string>
 </resources>

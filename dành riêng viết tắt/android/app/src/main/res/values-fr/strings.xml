@@ -124,6 +124,11 @@
     <string name="pk_media">🖼 Photos / voix (%1$d)</string>
     <string name="pk_share">Partager</string>
     <string name="pk_insert">Insérer</string>
+    <string name="sort_recent">🕘 Récents</string>
+    <string name="pin_max">Maximum de %1$d modèles épinglés — en désépingler un d\'abord</string>
+    <string name="menu_quick_on">⚪ Bouton flottant : ACTIVÉ (touchez pour éteindre)</string>
+    <string name="menu_quick_off">⚪ Bouton flottant : DÉSACTIVÉ (touchez pour activer)</string>
+    <string name="svc_tap_field">Touchez d\'abord un champ de discussion, puis le bouton flottant</string>
     <string name="svc_copied">Contenu copié — appuyez longuement sur le champ de discussion › Coller</string>
     <string name="svc_no_file">Fichier introuvable</string>
     <string name="svc_missing">%1$d fichiers ne sont pas encore sur ce téléphone → ouvrez VietTat, appuyez sur ☁ Mettre à jour depuis le serveur puis réessayez</string>
@@ -190,7 +195,4 @@
     <string name="cw_errors">⚠ %1$d erreurs</string>
     <string name="cw_reload_arrow">↻ Recharger</string>
     <string name="cw_reload">Recharger</string>
-    <string name="menu_quick_on">⚪ Bouton flottant : ACTIVÉ (touchez pour éteindre)</string>
-    <string name="menu_quick_off">⚪ Bouton flottant : DÉSACTIVÉ (touchez pour activer)</string>
-    <string name="svc_tap_field">Touchez d'abord un champ de discussion, puis le bouton flottant</string>
 </resources>

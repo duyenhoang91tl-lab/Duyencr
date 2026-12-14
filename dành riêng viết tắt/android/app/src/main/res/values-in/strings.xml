@@ -124,6 +124,11 @@
     <string name="pk_media">🖼 Foto / suara (%1$d)</string>
     <string name="pk_share">Bagikan</string>
     <string name="pk_insert">Sisipkan</string>
+    <string name="sort_recent">🕘 Terbaru</string>
+    <string name="pin_max">Maksimal %1$d templat disematkan — lepas satu dulu</string>
+    <string name="menu_quick_on">⚪ Tombol mengambang: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_quick_off">⚪ Tombol mengambang: MATI (ketuk untuk menyalakan)</string>
+    <string name="svc_tap_field">Ketuk kolom obrolan dulu, lalu ketuk tombol mengambang</string>
     <string name="svc_copied">Konten disalin — tekan lama kolom chat › Tempel</string>
     <string name="svc_no_file">File tidak ditemukan</string>
     <string name="svc_missing">%1$d file belum ada di ponsel ini → buka VietTat, ketuk ☁ Perbarui dari server lalu coba lagi</string>
@@ -190,7 +195,4 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
-    <string name="menu_quick_on">⚪ Tombol mengambang: AKTIF (ketuk untuk mematikan)</string>
-    <string name="menu_quick_off">⚪ Tombol mengambang: MATI (ketuk untuk menyalakan)</string>
-    <string name="svc_tap_field">Ketuk kolom obrolan dulu, lalu ketuk tombol mengambang</string>
 </resources>

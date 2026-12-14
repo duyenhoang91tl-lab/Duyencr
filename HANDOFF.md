@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C2 XONG: GHIM ★ + "🕘 GẦN DÙNG" (Play), push main
+- ✅ Copy `SnipUsage.kt` + `SnipUsageStore.kt` (+ test `SnipUsageTest.kt`, `run-snipusage-test.sh`) sang `dành riêng viết tắt/android`; `MainActivity` Play: nút ☆/★ trên mỗi thẻ (thẻ ghim tô màu, tối đa 30), chip "🕘 Gần dùng" (chỉ xếp khi không đang tìm; ghim luôn lên đầu); `ExpanderService.markUsed` ghi nhận mẫu khi bấm Chèn/Chia sẻ ở bảng nổi (Play không có nút chép như app CRM nên "dùng" = chèn/chia sẻ).
+- Chuỗi mới `sort_recent`, `pin_max` ở `i18n/t_snip.py` (8 ngôn ngữ), `gen_strings.py --check` OK.
+- NGUYÊN NHÂN GỐC phát hiện thêm: bước NÚT NỔI trước (46fbc566) thêm `menu_quick_on/off`, `svc_tap_field` thẳng vào strings.xml mà KHÔNG vào bảng i18n → ai chạy `gen_strings.py` sẽ MẤT 3 chuỗi và build đỏ (R.string không tồn tại). Đã đưa 3 chuỗi vào `t_snip.py`; strings.xml sinh lại giữ đủ 195 key. QUY ƯỚC: chuỗi mới của bản Play LUÔN thêm vào i18n/t_*.py rồi chạy gen_strings.py, không sửa tay strings.xml.
+- ⚠️ CHƯA biên dịch/chạy test (không có kotlinc/Android SDK): Duyên xem Actions "Build Android VietTat RIENG" xanh; test JVM chạy tay `bash test/run-snipusage-test.sh` khi có kotlinc.
+- VIỆC KẾ TIẾP: C3 = CopyChooser (nút 📋 Chép nhiều nội dung) rồi StartGuide; dịch màn hình/PickerGeometry cần Duyên xác nhận có đưa lên Play không.
+
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).

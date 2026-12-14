@@ -124,6 +124,11 @@
     <string name="pk_media">🖼 Fotos / Sprache (%1$d)</string>
     <string name="pk_share">Teilen</string>
     <string name="pk_insert">Einfügen</string>
+    <string name="sort_recent">🕘 Zuletzt</string>
+    <string name="pin_max">Höchstens %1$d angeheftete Vorlagen — erst eine lösen</string>
+    <string name="menu_quick_on">⚪ Schwebende Taste: AN (zum Ausschalten tippen)</string>
+    <string name="menu_quick_off">⚪ Schwebende Taste: AUS (zum Einschalten tippen)</string>
+    <string name="svc_tap_field">Tippe zuerst auf ein Chatfeld, dann auf die schwebende Taste</string>
     <string name="svc_copied">Inhalt kopiert – halten Sie das Chat-Feld gedrückt › Einfügen</string>
     <string name="svc_no_file">Datei nicht gefunden</string>
     <string name="svc_missing">%1$d Dateien fehlen auf diesem Telefon → öffnen Sie VietTat, tippen Sie auf ☁ Vom Server aktualisieren und versuchen Sie es erneut</string>
@@ -190,7 +195,4 @@
     <string name="cw_errors">⚠ %1$d Fehler</string>
     <string name="cw_reload_arrow">↻ Neu laden</string>
     <string name="cw_reload">Neu laden</string>
-    <string name="menu_quick_on">⚪ Schwebende Taste: AN (zum Ausschalten tippen)</string>
-    <string name="menu_quick_off">⚪ Schwebende Taste: AUS (zum Einschalten tippen)</string>
-    <string name="svc_tap_field">Tippe zuerst auf ein Chatfeld, dann auf die schwebende Taste</string>
 </resources>

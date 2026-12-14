@@ -124,6 +124,11 @@
     <string name="pk_media">🖼 Hình ảnh / ghi âm (%1$d)</string>
     <string name="pk_share">Chia sẻ</string>
     <string name="pk_insert">Chèn</string>
+    <string name="sort_recent">🕘 Gần dùng</string>
+    <string name="pin_max">Đã ghim tối đa %1$d mẫu — bỏ ghim bớt rồi ghim tiếp</string>
+    <string name="menu_quick_on">⚪ Nút nổi: BẬT (bấm để tắt)</string>
+    <string name="menu_quick_off">⚪ Nút nổi: TẮT (bấm để bật)</string>
+    <string name="svc_tap_field">Bấm vào ô chat trước, rồi bấm nút nổi nhé</string>
     <string name="svc_copied">Đã sao chép nội dung — nhấn giữ ô chat > Dán</string>
     <string name="svc_no_file">Không tìm thấy file</string>
     <string name="svc_missing">Thiếu %1$d file chưa có trên máy → mở app Viết Tắt, bấm ☁ Đồng bộ rồi thử lại</string>
@@ -190,7 +195,4 @@
     <string name="cw_errors">⚠ %1$d lỗi</string>
     <string name="cw_reload_arrow">↻ Tải lại</string>
     <string name="cw_reload">Tải lại</string>
-    <string name="menu_quick_on">⚪ Nút nổi: BẬT (bấm để tắt)</string>
-    <string name="menu_quick_off">⚪ Nút nổi: TẮT (bấm để bật)</string>
-    <string name="svc_tap_field">Bấm vào ô chat trước, rồi bấm nút nổi nhé</string>
 </resources>

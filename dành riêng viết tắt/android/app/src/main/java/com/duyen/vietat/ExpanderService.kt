@@ -188,8 +188,8 @@ class ExpanderService : AccessibilityService() {
         // Bảng chọn GỌN: cao tối đa 50% màn hình, nằm TRÊN ô gõ (không che ô gõ), tối thiểu 260dp
         val heightPx = (r.top - dp(24)).coerceIn(dp(260), (sh * 0.5f).toInt())
         val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
-            onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
-            onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
+            onInsert = { sel -> markUsed(hits, sel); applySelection(n, text, word, sel, name, share = false); hide() },
+            onShare = { sel -> markUsed(hits, sel); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
             onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },
             suggestOn = SuggestPrefs.enabled(this),
@@ -209,6 +209,11 @@ class ExpanderService : AccessibilityService() {
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
         }
         wm.addView(box, lp); popup = box
+    }
+
+    /** Ghi nhận mẫu vừa dùng (xếp "🕘 Gần dùng" trong app): mẫu nào có nội dung nằm trong lựa chọn [sel]. */
+    private fun markUsed(hits: List<Snippet>, sel: List<String>) {
+        hits.filter { h -> h.options.any { it in sel } }.forEach { SnipUsageStore.touch(this, it.id) }
     }
 
     /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). */

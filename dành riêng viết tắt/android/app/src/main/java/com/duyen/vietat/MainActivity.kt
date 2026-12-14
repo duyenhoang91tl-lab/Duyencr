@@ -159,7 +159,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
     val doSync = { thread { status = if (Crm.configured(ctx)) Crm.pull(ctx) else ctx.getString(R.string.srv_offline) }; Unit }
-    LaunchedEffect(Unit) { crm.detectName(); doSync() }
+    LaunchedEffect(Unit) { SnipUsageStore.load(ctx); crm.detectName(); doSync() }
     LaunchedEffect(Unit) { while (true) { on = serviceOn(ctx); kotlinx.coroutines.delay(1500) } }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u ->
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
@@ -184,6 +184,12 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     val shown = Store.snippets.filter { selIds == null || it.folderId in selIds }
         .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q) }
         .filter { it.second >= 0 }.sortedByDescending { it.second }.map { it.first }
+        .let { base ->
+            // GHIM luôn lên đầu; "🕘 Gần dùng" xếp theo lần dùng gần nhất (chỉ khi KHÔNG đang tìm — đang tìm thì giữ thứ tự khớp nhất). SnipUsage.order có test JVM.
+            val rank = SnipUsage.order(base.map { it.id }, SnipUsageStore.pinned, SnipUsageStore.used, SnipUsageStore.sortRecent && q.isBlank())
+                .withIndex().associate { it.value to it.index }
+            base.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+        }
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
@@ -251,6 +257,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                         { Text(c.label + " (" + Store.snippets.count { x -> x.folderId in c.ids } + ")", maxLines = 1) })
                 }
             }
+            // Chip sắp xếp "Gần dùng" (ghim ★ luôn lên đầu ở cả hai kiểu).
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(SnipUsageStore.sortRecent, { SnipUsageStore.setSortRecent(ctx, !SnipUsageStore.sortRecent) }, { Text(stringResource(R.string.sort_recent)) })
+            }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
                 Store.deleteFolder(delId); selKey = null; doSync()
@@ -267,11 +277,17 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                     val nAud = s.options.count { kindOf(it) == "aud" }
                     val preview = s.options.firstOrNull { kindOf(it) == null }.orEmpty()
                     // Mục CRM cũng bấm vào xem được ĐỦ nội dung và sửa CÁ NHÂN HOÁ (chỉ trên máy này) — SnippetDialog xử lý theo Store.isCrm(s.id).
-                    Card(onClick = { editing = s }, Modifier.fillMaxWidth()) {
+                    val isPinned = s.id in SnipUsageStore.pinned
+                    Card(onClick = { editing = s }, Modifier.fillMaxWidth(),
+                        colors = if (isPinned) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer) else CardDefaults.cardColors()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(s.abbr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (crmItem) Text(if (Store.isPersonal(s.id)) stringResource(R.string.crm_personal) else stringResource(R.string.crm_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                // ★ Ghim: mẫu ghim luôn nằm đầu danh sách (tối đa SnipUsage.MAX_PINNED).
+                                TextButton({
+                                    if (!SnipUsageStore.togglePin(ctx, s.id)) Toast.makeText(ctx, ctx.getString(R.string.pin_max, SnipUsage.MAX_PINNED), Toast.LENGTH_LONG).show()
+                                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(if (isPinned) "★" else "☆", style = MaterialTheme.typography.titleMedium) }
                             }
                             if (s.keyword.isNotBlank()) Text(s.keyword, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (preview.isNotBlank()) Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
