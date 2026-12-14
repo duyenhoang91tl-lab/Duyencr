@@ -23,6 +23,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.TextView
 
+/**
+ * Công tắc an toàn cho bản Google Play: TẮT = dịch vụ KHÔNG BAO GIỜ tự bấm nút/ảnh của app khác (chính sách Trợ năng của Play dễ coi đó là "thao tác thay người dùng").
+ * Khi tắt, nhiều hình → mở bảng chia sẻ của Android như nút "Chia sẻ" (người dùng tự chọn nơi gửi). Muốn bật lại sau khi Play đã duyệt: đổi thành true.
+ */
+internal const val AUTO_TAP_CHAT_PHOTO_BUTTON = false
+
 class ExpanderService : AccessibilityService() {
     private var popup: View? = null
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -200,7 +206,7 @@ class ExpanderService : AccessibilityService() {
         replaceTail(n, text, word, if (shareText) "" else joined)
         if (media.isEmpty()) return
         // Nhiều hình (+ ghi âm) mà KHÔNG bấm "Chia sẻ" → đưa vào Thư viện máy rồi mở BỘ CHỌN ẢNH của app chat (Zalo…): chọn nhiều ảnh như gửi thường, gửi thẳng vào khung chat đang mở.
-        if (!share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1) {
+        if (AUTO_TAP_CHAT_PHOTO_BUTTON && !share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1) {
             // NGUYÊN NHÂN GỐC "chọn cả chữ lẫn hình → ô tin nhắn trống" (Duyên 16/11): mở bộ chọn ảnh làm app chat xoá/mất ô soạn tin nên chữ vừa chèn biến mất.
             // Nay giữ chữ trong clipboard và tự chèn lại vào ô soạn tin khi quay về app chat.
             val pk = rootInActiveWindow?.packageName?.toString().orEmpty()
