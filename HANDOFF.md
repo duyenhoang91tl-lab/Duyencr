@@ -5,6 +5,14 @@
 - ⏭ VIỆC KẾ TIẾP: B2.
 
 
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 1/5: TARGET API 36) — CODE XONG, CHƯA BIÊN DỊCH
+- Duyên chốt (14/12): (1) nâng API 36 — làm; (2) workflow .aab + khoá ký + tài khoản Play — **DUYÊN TỰ LÀM**; (3) manifest/tên app tiếng Anh; (4) thông báo đồng ý + phiếu khai báo + kịch bản video; (5) trang chính sách riêng tư.
+- ✅ Bước 1: AGP 8.5.2 → 8.10.1, compileSdk/targetSdk 34 → 36, versionCode 51 / 1.50, `android.suppressUnsupportedCompileSdk=36` (dự phòng), Gradle 8.7 → 8.11.1 ở `build-android.yml` + `check-android.yml` (2 workflow kia đã dùng 8.11.1). Kotlin 1.9.24 + Compose compiler 1.5.14 GIỮ NGUYÊN (đổi sang Kotlin 2 phải đổi plugin Compose — để dành).
+- ĐÃ RÀ TAY thay đổi hành vi API 35/36: tràn viền bắt buộc → `MainActivity` đã `systemBarsPadding()+imePadding()`; Back dự đoán (36) → CrmWeb dùng `BackHandler` (đúng chuẩn), không có onBackPressed/KEYCODE_BACK; cửa sổ nổi dùng TYPE_ACCESSIBILITY_OVERLAY/TYPE_APPLICATION_OVERLAY; FGS mediaProjection đã khai đủ. Giữ RECORD_AUDIO (app GHI ÂM thật ở MainActivity/CrmWeb).
+- ⚠️ CHƯA biên dịch: phiên này không có Android SDK/Maven. Push main sẽ chạy workflow "Build Android VietTat" — **Duyên/phiên sau xem xanh chưa**; đỏ thì đọc Annotations (lỗi hay gặp: AGP/Kotlin không khớp → thử AGP 8.9.1; hoặc thư viện androidx đòi AGP mới hơn).
+- ➡️ BƯỚC KẾ TIẾP: 3) manifest + đổi tên app tiếng Anh; 4) màn đồng ý + phiếu khai báo + kịch bản video; 5) trang chính sách riêng tư.
+
 ## 2026-12-14 (phiên Claude — APP ANDROID CÓ ĐỀ XUẤT MỤC CHUNG NHƯ CRM VIẾT TẮT) — ĐANG LÀM, 3 BƯỚC (push main mỗi bước), CHỜ build Android
 - DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
 - ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
