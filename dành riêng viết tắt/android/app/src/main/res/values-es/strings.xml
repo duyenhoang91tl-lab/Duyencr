@@ -186,4 +186,5 @@
     <string name="combo_from_snippet">+ De mensajes guardados</string>
     <string name="combo_empty">Aún no hay combos. Créalos en la app: ⋮ → Combos.</string>
     <string name="combo_back">← Volver</string>
+    <string name="menu_template">Descargar formulario de ejemplo (CSV)</string>
 </resources>

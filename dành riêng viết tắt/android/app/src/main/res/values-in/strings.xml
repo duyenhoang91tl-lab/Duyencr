@@ -186,4 +186,5 @@
     <string name="combo_from_snippet">+ Dari pesan tersimpan</string>
     <string name="combo_empty">Belum ada combo. Buat di aplikasi: ⋮ → Combo.</string>
     <string name="combo_back">← Kembali</string>
+    <string name="menu_template">Unduh formulir contoh (CSV)</string>
 </resources>

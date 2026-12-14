@@ -12,6 +12,7 @@ import java.util.zip.ZipOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
 
 data class Folder(val id: String, val name: String, val updatedAt: Long = 0)
 data class Snippet(val id: String, val folderId: String, val abbr: String, val keyword: String, val options: List<String>, val updatedAt: Long = 0)
@@ -299,7 +300,54 @@ object Store {
             combos?.let { ComboStore.importJson(it) }   // TRƯỚC importJson: save() trong đó sẽ dọn ảnh chưa ai dùng
             return json?.let { importJson(it) } ?: -1
         }
-        return importJson(String(b))
+        val txt = String(b).removePrefix("\uFEFF")
+        if (!txt.trimStart().startsWith("{")) return importCsv(txt)
+        return importJson(txt)
+    }
+
+    /** FORM MẪU (CSV): cột viet_tat, tu_khoa, noi_dung, thu_muc. Nhiều dòng cùng viết tắt + thư mục = nhiều lựa chọn của 1 mẫu. Dấu phân cách , hoặc ; (theo dòng tiêu đề). */
+    const val CSV_TEMPLATE = "viet_tat,tu_khoa,noi_dung,thu_muc\r\nchao,chào xin chào,\"Dạ chào anh/chị ạ, em có thể giúp gì ạ?\",Mẫu\r\nchao,,\"Em chào anh/chị, anh/chị cần em hỗ trợ gì ạ?\",Mẫu\r\ncamon,cảm ơn,Em cảm ơn anh/chị nhiều ạ!,Mẫu\r\n"
+
+    fun parseCsv(t: String): List<List<String>> {
+        val head = t.lineSequence().firstOrNull().orEmpty()
+        val d = if (head.count { it == ';' } > head.count { it == ',' }) ';' else ','
+        val rows = mutableListOf<List<String>>(); var row = mutableListOf<String>(); val f = StringBuilder(); var q = false; var i = 0
+        fun endField() { row.add(f.toString()); f.setLength(0) }
+        fun endRow() { endField(); if (row.any { it.isNotBlank() }) rows.add(row); row = mutableListOf() }
+        while (i < t.length) {
+            val c = t[i]
+            if (q) { if (c == '"') { if (i + 1 < t.length && t[i + 1] == '"') { f.append('"'); i++ } else q = false } else f.append(c) }
+            else when {
+                c == '"' && f.isEmpty() -> q = true
+                c == d -> endField()
+                c == '\n' -> endRow()
+                c == '\r' -> {}
+                else -> f.append(c)
+            }
+            i++
+        }
+        if (f.isNotEmpty() || row.isNotEmpty()) endRow()
+        return rows
+    }
+
+    /** Nhập form CSV; trả về số mẫu mới/được thêm lựa chọn (-1 nếu không có dòng hợp lệ). */
+    fun importCsv(text: String): Int {
+        val rows = parseCsv(text).drop(1)
+        var n = 0; val now = System.currentTimeMillis()
+        for (r in rows) {
+            val abbr = r.getOrNull(0).orEmpty().trim(); val msg = r.getOrNull(2).orEmpty().trim()
+            if (abbr.isEmpty() || msg.isEmpty()) continue
+            val kw = r.getOrNull(1).orEmpty().trim(); val fname = r.getOrNull(3).orEmpty().trim()
+            val fid = if (fname.isEmpty()) folders.first().id else (folders.firstOrNull { it.name.equals(fname, true) }?.id
+                ?: UUID.randomUUID().toString().also { folders += Folder(it, fname, now) })
+            val k = snippets.indexOfFirst { it.folderId == fid && it.abbr.equals(abbr, true) }
+            if (k >= 0) {
+                val o = snippets[k]
+                if (msg !in o.options) { snippets[k] = o.copy(keyword = if (o.keyword.isBlank()) kw else o.keyword, options = o.options + msg, updatedAt = now); n++ }
+            } else { snippets += Snippet(UUID.randomUUID().toString(), fid, abbr, kw, listOf(msg), now); n++ }
+        }
+        if (n > 0) save()
+        return if (n > 0) n else -1
     }
 
     /** Biến có sẵn: vi {ngày} {giờ} {thứ} {ngày mai} · en {date} {time} {weekday} {tomorrow}. Biến khác ({tên khách}...) được giữ lại và bôi đen để gõ đè. */

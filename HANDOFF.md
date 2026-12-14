@@ -1,3 +1,16 @@
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC B XONG: FORM VIẾT TẮT CSV TẢI/ĐƯA LÊN (Play 1.5), push main
+- ✅ Menu bản Play thêm "Tải form mẫu (CSV)" (cột viet_tat, tu_khoa, noi_dung, thu_muc) và mục "Nhập file" nay nhận cả CSV (cùng zip/json cũ). Nhiều dòng cùng viết tắt+thư mục = nhiều lựa chọn; thư mục chưa có thì tự tạo; trùng nội dung thì bỏ qua; dấu , hoặc ; đều được, có ô trong "…" nhiều dòng. Code: Data.kt (CSV_TEMPLATE, parseCsv, importCsv, importAny), MainActivity.kt, chuỗi menu_template ở 8 ngôn ngữ.
+- ⚠️ Chưa biên dịch/chạy thử được (sandbox không có Kotlin); cần Duyên xem Actions "Build Android VietTat RIENG" xanh rồi thử tải form mẫu → điền → nhập.
+- VIỆC KẾ TIẾP: bước C = đối chiếu app chính với Play, liệt kê tính năng không-CRM còn thiếu (PickerGeometry, QuickBtn, StartGuide, SnipFilter/SnipUsage…), xác nhận với Duyên từng cái trước khi làm.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ K1: store/graphics/ — icon-512.png, feature-1024x500-en.png + -vi.png (vẽ tự thiết kế bằng make_graphics.py: bong bóng chat + tia chớp, không dùng logo/thương hiệu nào)
+- ✅ K2: icon launcher mipmap-mdpi…xxxhdpi thay bằng icon mới (cùng hình icon-512 Play để trùng nhau)
+- ⏭ K3: ảnh chụp màn hình phải CHỤP TỪ MÁY THẬT (không làm giả); Duyên: Actions xanh, quay video Trợ năng, nộp Play (bỏ Việt Nam), thu hồi token
+
 ## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
 - ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
 - ➡️ Khi nhận được: thay 3 chỗ trong 1 file (privacy-policy.html), push main, cập nhật HANDOFF. Việc Duyên tự làm (Claude không làm hộ được): ảnh chụp màn hình từ máy thật, video minh chứng, keystore + Secrets VT_*, tạo app trên Play Console.

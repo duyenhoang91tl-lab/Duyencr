@@ -187,4 +187,5 @@
     <string name="combo_from_snippet">+ From saved messages</string>
     <string name="combo_empty">No combos yet. Add one in the app: ⋮ → Combos.</string>
     <string name="combo_back">← Back</string>
+    <string name="menu_template">Download sample form (CSV)</string>
 </resources>
