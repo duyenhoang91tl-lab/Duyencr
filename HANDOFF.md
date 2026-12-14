@@ -3753,4 +3753,5 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 ## 14/12/2026 — COMBO TRONG ĐƠN MẪU: TỰ TÍCH FREESHIP + ĐỔ QUÀ TẶNG SANG Ô "QUÀ TẶNG" — XONG (web `viettat.html`, mở lại trang là có)
 - ✅ `giaAddCombo`: lần thêm ĐẦU của 1 combo: `freeship` → tự tích Freeship; các món `gift` của combo → thêm vào ô Quà tặng (không lặp chữ đã có) thay vì ghi "tặng X" trong tên dòng; thêm lại cùng combo chỉ tăng SL. `tools/test-viettat-gia-combo.js` (15 ca) ĐẠT.
 - ℹ️ `tools/test-viettat-usage.js` đỏ SẴN TRÊN MAIN (không do bước này, đã kiểm bằng git stash) — việc riêng, chưa xử lý.
-- ⏭ BƯỚC 2 (đang làm ngay sau): dọn ngân sách nguồn (JS/CSS/thẻ script vượt trần nhẹ, chỉ cảnh báo).
+- ✅ BƯỚC 2 (ngân sách nguồn): KHÔNG cần làm — phiên khác đã nâng trần ở tools/test-budget.js (js 4,3 MB, gzip 1,37 MB, 150 thẻ); đo lại 14/12: js 4.220.267, gzip 1.346.868, 149 thẻ, index 164.472/165.000, important 108/108 → `test-budget` báo "TẤT CẢ TRONG NGÂN SÁCH". Sát trần (index 100%, important 100%): lần sau thêm gì vào index.html/css có `!important` thì phải bớt chỗ khác hoặc làm thử nạp lười js/12 trước khi nâng.
+- ⏭ VIỆC KẾ: `tools/test-viettat-usage.js` đang đỏ ("chế độ dùng nhiều nhất: không còn tiêu đề thư mục") — chưa rõ do phiên nào, cần xem nếu Duyên báo màn Viết tắt dùng nhiều nhất bị lỗi.
