@@ -1,10 +1,10 @@
 ## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
 - Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
 - ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
-- ⏭ BƯỚC 2: `SnipUsageStore.kt` (SharedPreferences "snipusage": pinned/used/sortRecent; load/save/touch/togglePin, prune theo Store.snippets).
+- ✅ BƯỚC 2 XONG: `SnipUsageStore.kt` (SharedPreferences "snipusage", state Compose: `pinned`, `used`, `sortRecent`; load/togglePin/touch/setSortRecent/prune — prune bỏ qua khi danh sách mẫu còn rỗng để không xoá nhầm lúc chưa nạp). Chưa nối vào giao diện; chưa biên dịch riêng (Android) — bước 4 push main sẽ chạy build.
 - ⏭ BƯỚC 3: `CopyChooser.kt` (hộp chọn nội dung để chép với mẫu nhiều nội dung; chỉ chữ, bỏ ảnh/ghi âm).
 - ⏭ BƯỚC 4: `MainActivity.kt` nối UI: nút 📌 ghim trên thẻ, chip sắp xếp "Gần dùng", 📋 Chép mở hộp chọn khi >1 nội dung + ghi "đã dùng"; bump 1.49; xem build-android xanh.
-- ➡️ VIỆC KẾ TIẾP: bước 2.
+- ➡️ VIỆC KẾ TIẾP: bước 3 (`CopyChooser.kt`).
 
 
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC A XONG: ẢNH TỪ LINK GOOGLE DRIVE (Play 1.4), push main
