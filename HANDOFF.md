@@ -1,3 +1,13 @@
+## 2026-12-14 (phiên Claude — ĐỌC ĐƠN TRỰC TIẾP TỪ POS, GHI SHEET `pos`) — mỗi bước 1 file, push main
+- Duyên (14/12): "kết nối POS rồi thì mình KHÔNG up doanh số nữa, đọc trực tiếp từ POS, ghi sheet tên là `pos`". Đã chốt qua hỏi đáp: (1) sheet `pos` nằm trong file "DT tổng" gốc (`DT_SS_ID`, cùng file "dữ liệu đơn"); (2) báo cáo CHUYỂN LUÔN sang đọc `pos` (không chờ đối chiếu); (3) kéo đơn POS từ 01/12/2026.
+- KẾ HOẠCH (mỗi bước 1 file, push + HANDOFF): B1 xem MẪU đơn thật từ POS (không đoán tên trường) → B2 bộ ánh xạ đơn POS → các cột A:T của "dữ liệu đơn" (hàm thuần + test) → B3 hàm đồng bộ ghi sheet `pos` (upsert theo mã đơn POS, từ 01/12) + trigger → B4 `readDonChiTiet_` đọc: "dữ liệu đơn" (đơn TRƯỚC 01/12) + `pos` (từ 01/12) để báo cáo tháng cũ không mất; công tắc Script Property để quay về → B5 các chỗ khác đọc sheet đơn (giá POS, dedupe, Supabase `src_row`, lưu trữ, import) rà từng chỗ.
+- ⚠️ RỦI RO ĐÃ BIẾT (nói với Duyên): "dữ liệu đơn" có cột chỉnh TAY (Q ghi chú "Ghép cùng đơn", R mã bộ đếm, O trạng thái); Supabase/donPhones (SB_BLOB=1) dựng từ sheet cũ theo `src_row`; đơn `pos` sẽ không vào đó nếu không làm B5. Chuyển nguồn sai = lệch doanh thu ngay.
+- ĐÃ XONG:
+  - ✅ B1 (gas_v13.js + gas/*.gs + js/109-pos-key.js): action POST `posOrdersProbe` (admin, CHỈ ĐỌC): gọi thử GET /shops/{id}/orders với 3 kiểu tham số ngày (epoch `startDateTime/endDateTime`, `start_date/end_date`, không lọc), trả CẤU TRÚC trường + 1–2 đơn mẫu đã che SĐT/tên/ghi chú. Nút "🧪 Xem mẫu đơn POS" trong hộp thoại 🔌 Kết nối POS. Test `tools/test-pos-probe.js` (12 ca; phá thử bỏ che SĐT → 3 ca đỏ) + 2 ca mới ở `test-pos-key-ui.js`. Lý do làm trước: không đọc được tài liệu API đơn hàng từ môi trường dev, key chỉ có trên máy chủ → không đoán tên trường/tham số.
+- ĐANG LÀM: chờ Duyên bấm nút trên web và gửi kết quả.
+- DUYÊN LÀM: sau khi workflow xanh → Ctrl+F5 → ⚙️ Tác vụ dữ liệu → 🔌 Kết nối POS → "🧪 Xem mẫu đơn POS" → bấm vào khung chữ, Ctrl+C, gửi cho Claude (SĐT/tên đã che).
+- ⏭ BƯỚC KẾ TIẾP: B2 (viết bộ ánh xạ theo đúng trường thật của mẫu).
+
 ## 2026-12-14 (phiên Claude — MỤC NHẬP API KEY POS ĐỂ CHUYỂN DỮ LIỆU POS → CRM) — mỗi bước 1 file, push main
 - Duyên: "mình có api của pos rồi, tạo mục điền api key để chuyển dữ liệu từ pos qua crm". POS = Pancake POS (Open API, `POS_API_BASE_`). Trước đó key chỉ đặt tay ở Script Property `POS_API_KEY` (chỉ đọc danh mục SP, `posCatalog_`).
 - THIẾT KẾ: key lưu CHUNG chỗ cũ (Script Property `POS_API_KEY` + `POS_SHOP_ID` tuỳ chọn) nên `posCatalog_` chạy luôn không đổi. Chỉ ADMIN (đang đăng nhập) nhập; key KHÔNG BAO GIỜ trả nguyên về web (chỉ bản che); lỗi đi qua `_posApiClean_` (lỗi UrlFetchApp có thể kèm URL chứa key). KHÔNG qua setSetting chung (ai cũng gọi được).

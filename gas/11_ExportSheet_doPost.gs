@@ -388,6 +388,7 @@ function doPostCore_(e) {
     if (action === 'posKeySave')          return posKeySave_(data);
     if (action === 'posKeyDelete')        return posKeyDelete_(data);
     if (action === 'posKeyTest')          return posKeyTest_(data);
+    if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);

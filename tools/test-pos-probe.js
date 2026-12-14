@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Test XEM MAU DON POS (gas_v13.js: posOrdersProbe_/_posShapeOf_/_posMaskStr_). Chay: node tools/test-pos-probe.js -> "ALL POS-PROBE TESTS PASSED".
+const fs = require('fs'), vm = require('vm'), path = require('path');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
+const root = path.join(__dirname, '..');
+const ORDER = { id: 99, system_id: 123, status: 1, bill_full_name: 'Nguyen Van A', bill_phone_number: '0912345678', note: 'giao gio hanh chinh',
+  tags: [{ name: 'S Lan' }], items: [{ quantity: 2, variation_info: { name: 'Vong', display_id: 'V01', retail_price: 500000 } }], total_price: 1000000, assigning_seller: { name: 'Lan Sale' } };
+function makeEnv(mode) {
+  const env = { calls: [] };
+  const ctx = { console, Date, JSON, Math, Object, Array, String, Number, parseInt, isNaN, encodeURIComponent, Logger: { log() {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => ({ POS_API_KEY: 'KEYSECRET1234567' })[k] || null }) },
+    UrlFetchApp: { fetch: (url) => { env.calls.push(url);
+      if (/\/shops\?/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ success: true, shops: [{ id: 7, name: 'Shop A' }] }) };
+      const filtered = /startDateTime/.test(url), boom = mode === 'boom' && /start_date/.test(url);
+      if (boom) throw new Error('loi mang ' + url);
+      const code = /start_date/.test(url) ? 400 : 200;
+      return { getResponseCode: () => code, getContentText: () => JSON.stringify({ success: true, total_entries: filtered ? 2 : 50, total_pages: 1, data: [ORDER, ORDER] }) }; } },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) } };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
+  ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyen', role: 'admin' } : tok === 'TOK-CS' ? { username: 'lan', role: 'cs' } : null;
+  env.post = d => JSON.parse(vm.runInContext('posOrdersProbe_(' + JSON.stringify(d) + ')', ctx).getContent());
+  env.run = c => vm.runInContext(c, ctx);
+  return env;
+}
+let e = makeEnv();
+ok(e.post({}).code === 'AUTH' && e.post({ token: 'TOK-CS' }).code === 'FORBIDDEN' && e.calls.length === 0, 'chi admin; bi chan thi khong goi POS');
+let r = e.post({ token: 'TOK-ADMIN', from: '2026-12-01', to: '2026-12-14' });
+ok(r.ok && r.shop === 'Shop A' && r.tries.length === 3, 'goi thu 3 kieu tham so ngay');
+ok(r.tries[0].http === 200 && r.tries[0].total === 2 && r.tries[0].count === 2, 'kieu epoch: tra so don + so dong');
+ok(r.tries[1].http === 400 && !r.tries[1].paths, 'kieu start_date bi 400 -> ghi nhan ma, khong vo');
+const T = r.tries[0];
+ok(T.paths['items[]'] === 'object' && T.paths['items[].variation_info.display_id'] === 'string' && T.paths['tags'] === 'array[1]' && T.paths['total_price'] === 'number', 'cau truc: duong dan truong + kieu (ke ca mang long)');
+const dump = JSON.stringify(r);
+ok(dump.indexOf('0912345678') < 0 && dump.indexOf('Nguyen Van A') < 0 && dump.indexOf('giao gio') < 0, 'SDT, ten khach, ghi chu bi che trong mau');
+ok(T.sample.bill_phone_number === '091***78' && T.sample.bill_full_name === 'Ng***', 'dang che: SDT 091***78, ten Ng***');
+ok(dump.indexOf('KEYSECRET1234567') < 0, 'phan hoi khong chua API key');
+e = makeEnv('boom'); r = e.post({ token: 'TOK-ADMIN', from: '2026-12-01' });
+ok(r.ok && /api_key=\*\*\*/.test(r.tries[1].error) && JSON.stringify(r).indexOf('KEYSECRET1234567') < 0, 'loi mang: key trong URL bi che ***');
+ok(e.post({ token: 'TOK-ADMIN', from: '01/12/2026' }).ok === false, 'ngay sai dinh dang bi tu choi');
+ok(/&startDateTime=1764522000&endDateTime=1764608399/.test(makeEnv().run('0') === 0 ? (() => { const x = makeEnv(); x.post({ token: 'TOK-ADMIN', from: '2025-12-01', to: '2025-12-01' }); return x.calls.join(' '); })() : ''), 'epoch tinh theo gio Viet Nam (+7)');
+ok(/action === 'posOrdersProbe'\)\s+return posOrdersProbe_\(data\)/.test(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8')), 'doPost noi action posOrdersProbe');
+console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-PROBE TESTS PASSED'); process.exit(fails ? 1 : 0);

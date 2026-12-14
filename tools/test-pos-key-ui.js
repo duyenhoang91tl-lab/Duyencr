@@ -28,6 +28,11 @@ t = M.posKeyTestText_({ ok: false, error: 'POS API tra ma 401' });
 ok(!t.ok && /401/.test(t.text), 'loi: hien nguyen thong bao tu backend');
 ok(!M.posKeyTestText_(null).ok, 'khong phan hoi -> bao loi');
 
+// 3b) Xem mau don POS: nut chi hien khi da cai key; chu gon co du ma HTTP/duong dan/mau
+ok(/data-poskey="probe"/.test(stOn) && !/data-poskey="probe"/.test(stOff), 'nut Xem mau don chi hien khi da cai key');
+const pt = M.posKeyProbeText_({ shop: 'A', shopId: '7', from: '2026-12-01', to: '2026-12-01', tries: [{ variant: 'epoch', http: 200, total: 2, count: 2, paths: { 'items[]': 'object', total_price: 'number' }, sample: { total_price: 1 } }, { variant: 'start_date', http: 400 }] });
+ok(/epoch → HTTP 200 · tổng 2/.test(pt) && /items\[\]: object/.test(pt) && /MẪU: \{"total_price":1\}/.test(pt) && /start_date → HTTP 400/.test(pt), 'chu gon: HTTP, tong, duong dan truong, mau');
+
 // 4) posKeyCall_: gui token + action, map ma AUTH/FORBIDDEN/unknown action ra tieng Viet
 global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null };
 (async () => {

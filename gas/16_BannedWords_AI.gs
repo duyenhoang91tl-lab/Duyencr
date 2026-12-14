@@ -676,6 +676,60 @@ function posKeyTest_(data) {
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 
+// ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
+// nen KHONG doan ten truong: action nay goi thu GET /shops/{id}/orders voi vai kieu tham so ngay, tra ve CAU TRUC (duong dan truong + kieu) va 1-2 don
+// mau da che SDT/ten khach de doi chieu truoc khi viet bo anh xa sang cot A:T cua sheet "pos". KHONG ghi gi, khong tra key.
+function _posMaskStr_(k, v) {
+  var s = String(v);
+  if (/phone|sdt|mobile/i.test(k)) return s.length > 4 ? s.substring(0, 3) + '***' + s.slice(-2) : '***';
+  if (/name|address|email|note|comment|recipient|receiver/i.test(k) && typeof v === 'string') return s.length > 3 ? s.substring(0, 2) + '***' : '***';
+  return s.length > 120 ? s.substring(0, 120) + '...' : s;
+}
+// Duyet doi tuong: tra { paths: {'a.b[].c': 'kieu'}, sample: ban sao da che }. Ham thuan.
+function _posShapeOf_(obj) {
+  var paths = {};
+  function kind(v) { return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }
+  function walk(v, path, key, depth) {
+    var k = kind(v);
+    if (k === 'object' && depth < 5) { var o = {}; Object.keys(v).forEach(function (kk) { o[kk] = walk(v[kk], path ? path + '.' + kk : kk, kk, depth + 1); }); paths[path || '$'] = 'object'; return o; }
+    if (k === 'array') { paths[path] = 'array[' + v.length + ']'; return v.slice(0, 2).map(function (x) { return walk(x, path + '[]', key, depth + 1); }); }
+    paths[path] = k;
+    return k === 'string' ? _posMaskStr_(key, v) : (/phone|sdt/i.test(key) ? _posMaskStr_(key, v) : v);
+  }
+  var sample = walk(obj, '', '', 0);
+  return { paths: paths, sample: sample };
+}
+function posOrdersProbe_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return jsonOut_({ ok: false, error: 'Chua cai API key POS.' });
+  try {
+    var shop = _posShop_(key, String(pr.getProperty('POS_SHOP_ID') || '').trim());
+    var from = String(data.from || '2026-12-01').slice(0, 10), to = String(data.to || '').slice(0, 10) || from;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.' });
+    var t0 = Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000), t1 = Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000);
+    var base = POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&page_size=3&page_number=1';
+    var variants = [
+      { name: 'startDateTime/endDateTime (epoch giay)', q: '&startDateTime=' + t0 + '&endDateTime=' + t1 },
+      { name: 'start_date/end_date (yyyy-MM-dd)', q: '&start_date=' + from + '&end_date=' + to },
+      { name: 'khong loc ngay', q: '' }
+    ];
+    var tries = variants.map(function (v) {
+      var out = { variant: v.name };
+      try {
+        var resp = UrlFetchApp.fetch(base + v.q, { muteHttpExceptions: true }), code = resp.getResponseCode();
+        out.http = code;
+        if (code !== 200) return out;
+        var d = JSON.parse(resp.getContentText()), list = d.data || d.orders || [];
+        out.topKeys = Object.keys(d); out.total = d.total_entries != null ? d.total_entries : (d.total != null ? d.total : null); out.totalPages = d.total_pages != null ? d.total_pages : null; out.count = list.length;
+        if (list.length) { var sh = _posShapeOf_(list[0]); out.paths = sh.paths; out.sample = sh.sample; if (list[1]) out.sample2 = _posShapeOf_(list[1]).sample; }
+      } catch (e) { out.error = _posApiClean_(e && e.message || e); }
+      return out;
+    });
+    return jsonOut_({ ok: true, shop: shop.name, shopId: String(shop.id), from: from, to: to, tries: tries });
+  } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+
 // ─── Goi Claude (Anthropic Messages API) ───
 function _aiAnthropic_(prov, sys, userMsg) {
   try {

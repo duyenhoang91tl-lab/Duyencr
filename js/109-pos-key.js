@@ -22,6 +22,16 @@ function posKeyTestText_(r) {
   if (typeof r.variations === 'number') t += ' — ' + r.variations + ' biến thể sản phẩm';
   return { ok: true, text: t + '. Bấm Lưu để dùng.' };
 }
+// Gọn kết quả "Xem mẫu đơn POS" thành chữ để sao chép: mỗi kiểu tham số 1 khối (mã HTTP, số đơn, trường), CHỈ kiểu nào có dữ liệu mới kèm mẫu.
+function posKeyProbeText_(r) {
+  var out = ['Shop: ' + r.shop + ' (' + r.shopId + ') · ' + r.from + ' → ' + r.to];
+  (r.tries || []).forEach(function (t) {
+    out.push('', '## ' + t.variant + ' → HTTP ' + (t.http || '?') + (t.error ? ' · LỖI ' + t.error : '') + (t.total != null ? ' · tổng ' + t.total : '') + (t.count != null ? ' · về ' + t.count : ''));
+    if (t.paths) out.push(Object.keys(t.paths).map(function (k) { return k + ': ' + t.paths[k]; }).join('\n'));
+    if (t.sample) out.push('MẪU: ' + JSON.stringify(t.sample));
+  });
+  return out.join('\n');
+}
 function posKeyShopsHtml_(shops, chosen) {
   return (shops || []).map(function (s) {
     var on = String(s.id) === String(chosen);
@@ -37,7 +47,8 @@ function posKeyHtml_(st) {
     + '<label style="font-size:12px;font-weight:600">Mã shop <span style="font-weight:400;color:var(--muted)">(chỉ cần khi key thấy nhiều shop)</span></label><input id="poskey-shop" type="text" autocomplete="off" value="' + posKeyEsc_((st && st.shopId) || '') + '" placeholder="vd: 12345" style="' + inp + ';margin:4px 0 8px">'
     + '<div id="poskey-shops" style="margin-bottom:8px"></div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-poskey="test">🔎 Thử kết nối</button><button type="button" class="btn btn-primary" data-poskey="save">💾 Lưu</button>' + (st && st.configured ? '<button type="button" class="btn" data-poskey="del" style="color:#b91c1c">🗑 Xoá key</button>' : '') + '</div>'
-    + '<div id="poskey-msg" style="font-size:12px;margin-top:10px;min-height:18px"></div>';
+    + (st && st.configured ? '<div style="margin-top:10px"><button type="button" class="btn" data-poskey="probe" title="Chỉ đọc: lấy vài đơn POS từ đầu tháng 12 để xem cấu trúc dữ liệu (SĐT/tên khách đã che)">🧪 Xem mẫu đơn POS</button></div>' : '')
+    + '<div id="poskey-msg" style="font-size:12px;margin-top:10px;min-height:18px"></div><pre id="poskey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
 }
 async function posKeyOpen_() {
   var old = document.getElementById('poskey-ov'); if (old) old.remove();
@@ -60,6 +71,14 @@ async function posKeyOpen_() {
     if (act === 'close') { ov.remove(); return; }
     var shopIn = ov.querySelector('#poskey-shop'), keyIn = ov.querySelector('#poskey-in');
     if (act === 'shop') { shopIn.value = b.getAttribute('data-id'); ov.querySelector('#poskey-shops').innerHTML = posKeyShopsHtml_(ov._shops, shopIn.value); return; }
+    if (act === 'probe') {
+      b.disabled = true; say('Đang lấy mẫu đơn từ POS…', true);
+      var pr = await posKeyCall_(gs, 'posOrdersProbe', {}, fetch); b.disabled = false;
+      var out = ov.querySelector('#poskey-out');
+      if (pr && pr.ok) { say('✓ Đã lấy mẫu (SĐT/tên khách đã che). Bấm vào khung rồi Ctrl+C để sao chép gửi Claude.', true); out.style.display = ''; out.textContent = posKeyProbeText_(pr); }
+      else say((pr && pr.error) || 'Không lấy được mẫu đơn.', false);
+      return;
+    }
     var key = (keyIn.value || '').trim(), shop = (shopIn.value || '').trim();
     if (act === 'save' && !key) { say('Dán API key trước khi bấm Lưu.', false); return; }
     if (act === 'del' && !confirm('Xoá API key POS? Các màn đang dùng danh mục POS sẽ quay về dữ liệu cũ.')) return;
@@ -76,4 +95,4 @@ async function posKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
