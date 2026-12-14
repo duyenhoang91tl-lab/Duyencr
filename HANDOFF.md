@@ -5,6 +5,11 @@
 - ⚠️ Chưa rà: Báo cáo A và mục khác có thẻ "Số đơn" riêng (vd bảng Theo Sale tổng đơn chia đều) — nếu Duyên thấy lệch tiếp thì chụp gửi.
 - VIỆC KẾ TIẾP: Duyên Ctrl+F5 kiểm tra mục 2 = 310 · tiếp bước C đồng bộ Play (xem mục trước).
 
+## 2026-12-14 (phiên Claude — SOẠN ĐƠN: BỎ CHỮ "MẶC ĐỊNH" KHI COPY + GHI CHÚ NHỎ NHÓM SẢN PHẨM) — XONG, push main
+- ĐÃ XONG (Pancake AI `pancake-content.js` + Zalo AI `zalo-content.js`, song song): (1) copy đơn gửi khách bỏ mọi chữ "mặc định" (kể cả "(mặc định)", "Mặc định") ở tên/size/chất liệu/màu/ghi chú thêm; (2) danh sách "Tên sản phẩm" trong Soạn đơn hiện nhãn nhỏ nhóm bên cạnh (vd "nhóm Nhẫn 10k"; nhóm có chữ "nguồn" như "Trang sức nguồn" → "nguồn (Trang sức nguồn)"); (3) dòng trong "Đơn hàng đang tính" cũng hiện ghi chú nhóm (chữ nhỏ xám). Ghi chú CHỈ để đọc: lưu ở `item.nhom`, không đi vào nội dung copy. Test mới `tools/test-order-copy-notes.js` (đã phá thử); sửa `test-cart-ui.js`, `test-builder-ui.js` (nạp thêm hàm ghi chú).
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên reload 2 extension (chrome://extensions) rồi thử Soạn đơn. CHỜ DUYÊN XÁC NHẬN: chữ "nguồn ()" muốn ghi gì trong ngoặc (hiện = tên nhóm); nút "+ Thêm" từ ô tra giá chưa có ghi chú nhóm vì dữ liệu tra giá không mang nhóm — cần thì thêm.
+
 ## 2026-12-14 (phiên Claude — POS: KẾT QUẢ XEM TRƯỚC 01/12 → 14/12 CỦA DUYÊN, ĐÃ ĐỐI CHIẾU) — chưa ghi gì, chờ Duyên bấm Ghi
 - JSON Duyên gửi (`posOrdersSync` dryRun:true, shop "SHOP - PTH", cửa sổ 01/12 00:00 → 14/12 23:59:59 giờ VN): `fetched 1791 = total 1791`, `pages 18`, `partial false` (đọc HẾT 1 lần, KHÔNG cần chia ngày), `beforeFrom 419`, `plan {append 1372, update 0, unchanged 0, cancelled 0, skippedDeleted 0, noId 0, dupOrders 0, dupSheetIds 0}`.
 - ĐỐI CHIẾU (mình tự kiểm): 1791 − 419 = **1372 = plan.append** ✔; 18 trang × 100 ≥ 1791 > 17 × 100 ✔; sheet `pos` còn trống nên update/unchanged = 0 là đúng; không trùng đơn, không thiếu mã đơn. 419 đơn "beforeFrom" = đơn TẠO trước 01/12 nhưng được SỬA trong cửa sổ (lọc theo `updated_at`) → bỏ đúng ý (thuộc sheet "dữ liệu đơn" cũ). Mẫu 3 đơn đầu (M49494/95/96, 01/12 08:22–08:39): SĐT/tên đã che, cột Thẻ = TAG ("thuongBT, Giao không thành"), nguồn "Facebook", giá sau giảm 2.250.000, giá niêm yết 2.500.000, trạng thái Đã gửi/Đã nhận → khớp các quyết định B2 đã duyệt.

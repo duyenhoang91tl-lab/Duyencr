@@ -918,6 +918,7 @@
   padding: 0 3px;
 }
 
+.pk-cart-grp { flex: 1 0 100%; font-size: 10.5px; color: #6b7280; margin: 0 0 2px 24px; }   /* ghi chú nhóm SP — chỉ để đọc, không vào nội dung copy */
 .pk-cart-note {
   flex: 1 0 100%;
   font-size: 10.5px;

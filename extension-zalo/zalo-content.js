@@ -1355,6 +1355,12 @@
     chrome.storage.local.set({ [key]: { items: _zaiCartItems, extra: _zaiCartExtra } });
   }
 
+  // Ghi chú NHỎ để người đọc phân biệt (không vào nội dung copy đơn): nhóm sản phẩm; nhóm "Trang sức nguồn" thêm chữ nguồn.
+  function _zaiGrpNote_(nhom, name) {
+    const n = String(nhom || '').trim();
+    if (!n) return '';
+    return (/nguồn/i.test(n) || /^trang sức nguồn/i.test(String(name || ''))) ? 'nguồn (' + n + ')' : 'nhóm ' + n;
+  }
   function addToCartZai_(item) {
     // Neu Chat lieu la 1 o gom nhieu lua chon danh so chung (vd "1. X 2. Y 3. Z") thi tach rieng
     // thanh danh sach de Sale TICK CHON tung cai (co the chon nhieu) thay vi nhet ca cum cho khach.
@@ -1364,6 +1370,7 @@
       id: 'ci_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       name: item.name || '(chưa đặt tên)',
       note: item.note || '',
+      nhom: item.nhom || '',   // chỉ để HIỂN THỊ ghi chú nhóm trong danh sách đơn, không vào nội dung copy
       noteExtra: item.noteExtra || '', // Ghi chú thêm — CS tự gõ riêng cho sản phẩm này, độc lập với "note"
                                         // nguồn (từ bảng giá) và độc lập với CTKM/giảm giá/tặng quà.
       qty: item.qty || 1,
@@ -1449,12 +1456,14 @@
     const kNum = (n) => Math.round(n / 1000).toLocaleString('vi-VN');
     const k = (n) => kNum(n) + 'k';
     const clean = (str) => sanitizeProductNameZai_(str);
+    // Bỏ chữ "mặc định" khỏi mọi trường khi copy đơn gửi khách (Duyên 2026-12-14) — song song Pancake AI.
+    const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
     const itemLines = t.checked.map((i) => {
-      const name = _zaiSentenceCase_(String(i.name || '').replace(/^trang sức\s+/i, ''));
-      const size = (i.size && i.size !== '(mặc định)') ? ' ' + String(i.size).toLowerCase() : '';
-      const cl = i.chatLieu ? ' chất liệu ' + String(i.chatLieu).toLowerCase() : '';
-      const mau = i.mauSac ? ' màu ' + String(i.mauSac).toLowerCase() : '';
+      const name = _zaiSentenceCase_(noDef(String(i.name || '').replace(/^trang sức\s+/i, '')));
+      const size = noDef(i.size) ? ' ' + noDef(i.size).toLowerCase() : '';
+      const cl = noDef(i.chatLieu) ? ' chất liệu ' + noDef(i.chatLieu).toLowerCase() : '';
+      const mau = noDef(i.mauSac) ? ' màu ' + noDef(i.mauSac).toLowerCase() : '';
       const desc = `${name}${size}${cl}${mau}`;
       const qty = Math.max(1, Number(i.qty) || 1);
       const unit = Number(i.price) || 0;
@@ -1471,7 +1480,7 @@
         priceText = k(total);
       }
       const giftSuffix = (i.promoType === 'gift' && i.promoValue) ? ` + tặng ${i.promoValue}` : '';
-      const noteSuffix = i.noteExtra ? ` (${i.noteExtra})` : '';
+      const noteSuffix = noDef(i.noteExtra) ? ` (${noDef(i.noteExtra)})` : '';
       return clean(`${desc} ${priceText}${giftSuffix}${noteSuffix}`);
     });
 
@@ -1535,6 +1544,7 @@
         <input type="number" class="zai-cart-qty" value="${it.qty}" min="1" title="Số lượng" />
         <input type="number" class="zai-cart-price" value="${_zaiCartExtra.priceInK ? (it.price ? it.price / 1000 : '') : it.price}" min="0" title="${_zaiCartExtra.priceInK ? 'Đơn giá (nghìn đ — gõ 2800 = 2.800.000đ)' : 'Đơn giá (đ)'}" />
         <button class="zai-cart-del" title="Xoá dòng này">✕</button>
+        ${_zaiGrpNote_(it.nhom, it.name) ? `<div class="zai-cart-grp">${escAttrZai_(_zaiGrpNote_(it.nhom, it.name))}</div>` : ''}
         <div class="zai-cart-detail-row">
           ${chatLieuHtml}
           <input type="text" class="zai-cart-mausac" value="${escAttrZai_(it.mauSac || '')}" placeholder="Màu sắc" />
@@ -2052,9 +2062,9 @@
     // nhu '__def__'/'__none__'/index) de khong pha logic cascading phia duoi — Kieu/Size,
     // Chat lieu, Chon muc gia van giu <select> thuong vi it lua chon hon va co gia tri
     // ngam khac voi nhan hien thi.
-    const searchInput = (id, values, curVal, placeholder) =>
+    const searchInput = (id, values, curVal, placeholder, labels) =>
       `<input type="text" id="${id}" list="${id}-dl" autocomplete="off" placeholder="${escAttrZai_(placeholder)}" value="${escAttrZai_(curVal || '')}" />` +
-      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escAttrZai_(v)}"></option>`).join('')}</datalist>`;
+      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escAttrZai_(v)}"${labels && labels[v] ? ` label="${escAttrZai_(labels[v])}"` : ''}></option>`).join('')}</datalist>`;
     let html = '';
     let cand = null;
 
@@ -2075,7 +2085,13 @@
     const names = Object.keys(nameMap).map((f) => nameMap[f]).sort(_zaiVnSort_);
     if (_zaiBld.ten && !nameMap[_zaiItemFold_(_zaiBld.ten)]) _zaiBld.ten = '';
     if (!_zaiBld.ten && names.length === 1) _zaiBld.ten = names[0];
-    html += row(`Tên sản phẩm (${names.length})`, searchInput('zaib-ten', names, _zaiBld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)'));
+    const nameLabels = {};   // nhãn nhỏ cạnh tên trong danh sách gợi ý (label của <option>), không đổi giá trị chọn, không vào copy đơn
+    names.forEach((nm) => {
+      const f = _zaiItemFold_(nm), gs = [...new Set(pool2.filter((it) => _zaiItemNames_(it).some((x) => _zaiItemFold_(x) === f)).map((it) => it.n).filter(Boolean))];
+      const note = gs.slice(0, 2).map((g) => _zaiGrpNote_(g, nm)).join(' · ');
+      if (note) nameLabels[nm] = note;
+    });
+    html += row(`Tên sản phẩm (${names.length})`, searchInput('zaib-ten', names, _zaiBld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)', nameLabels));
 
     if (_zaiBld.ten) {
       const tf = _zaiItemFold_(_zaiBld.ten);
@@ -2189,6 +2205,7 @@
         price: (Number(_zaiBld.priceK) || 0) * 1000,
         chatLieu: cand.c || '',
         mauSac: [_zaiBld.mau, _zaiBld.dam].filter(Boolean).join(' '),
+        nhom: cand.n || _zaiBld.nhom || '',
         size: cand.s || '',
         qty,
         promoType: type,
