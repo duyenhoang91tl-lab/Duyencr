@@ -1,3 +1,11 @@
+## 2026-12-14 (phiên Claude — MỤC NHẬP API KEY POS ĐỂ CHUYỂN DỮ LIỆU POS → CRM) — mỗi bước 1 file, push main
+- Duyên: "mình có api của pos rồi, tạo mục điền api key để chuyển dữ liệu từ pos qua crm". POS = Pancake POS (Open API, `POS_API_BASE_`). Trước đó key chỉ đặt tay ở Script Property `POS_API_KEY` (chỉ đọc danh mục SP, `posCatalog_`).
+- THIẾT KẾ: key lưu CHUNG chỗ cũ (Script Property `POS_API_KEY` + `POS_SHOP_ID` tuỳ chọn) nên `posCatalog_` chạy luôn không đổi. Chỉ ADMIN (đang đăng nhập) nhập; key KHÔNG BAO GIỜ trả nguyên về web (chỉ bản che); lỗi đi qua `_posApiClean_` (lỗi UrlFetchApp có thể kèm URL chứa key). KHÔNG qua setSetting chung (ai cũng gọi được).
+- ĐÃ XONG:
+  - ✅ Bước 1 (gas_v13.js + gas/*.gs): 4 action POST cần token + role admin: `posKeyStatus` / `posKeySave` / `posKeyDelete` / `posKeyTest` (thử key vừa gõ chưa lưu: trả danh sách shop + số biến thể SP; nhiều shop thì `needShop`). Test `tools/test-pos-key.js` (25 ca; phá thử: bỏ kiểm tra admin → 7 ca đỏ, lộ key trong lỗi → 2 đỏ, không xoá cache → 2 đỏ). split-gas --check khớp 100%.
+- ĐANG LÀM: bước 2.
+- ⏭ BƯỚC KẾ TIẾP: 2) giao diện web (file nạp-khi-cần `js/107-pos-key.js`, vì JS nén đã sát trần 900 KB) + nút cho admin; 3) CHUYỂN DỮ LIỆU thật POS→CRM (đơn hàng): cần Duyên chốt đơn từ POS nên ghi vào sheet nào / thay hay song song với cách đọc đơn POS hiện có (`readPosLastPrices_`, sheet đơn POS) — Claude chưa tự quyết vì đụng báo cáo doanh thu.
+
 ## 2026-12-14 (phiên Claude — THƯ VIỆN ĐỘI NHÓM CHO BẢN CH PLAY) — mỗi bước 1 file, push main
 - Duyên: CH Play muốn có thư viện cho đội nhóm cùng dùng → Google Sheet + Apps Script riêng của trưởng nhóm, app đọc qua "Kết nối máy chủ".
 - ĐÃ XONG:
