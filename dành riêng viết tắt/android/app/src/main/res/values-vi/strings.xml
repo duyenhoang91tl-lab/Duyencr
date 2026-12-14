@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Link Google Drive không hợp lệ</string>
     <string name="drive_fail">Không tải được. Hãy chia sẻ tệp ở chế độ \'Bất kỳ ai có liên kết\' và chắc chắn đó là ảnh.</string>
     <string name="drive_hint">Dán link Google Drive của ảnh (đã chia sẻ \'Bất kỳ ai có liên kết\').</string>
+    <string name="combo_title">Combo</string>
+    <string name="combo_add">+ Thêm combo</string>
+    <string name="combo_name">Tên combo</string>
+    <string name="combo_text">Chữ combo (món, giá…)</string>
+    <string name="combo_template">Mẫu tin kèm theo (không bắt buộc)</string>
+    <string name="combo_from_snippet">+ Lấy từ mẫu tin có sẵn</string>
+    <string name="combo_empty">Chưa có combo. Tạo trong app: ⋮ → Combo.</string>
+    <string name="combo_back">← Quay lại</string>
 </resources>
