@@ -105,5 +105,43 @@ global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null }
   const ctx2 = { console, document: {}, fetch: null }; vm.createContext(ctx2);
   vm.runInContext(fs.readFileSync(path.join(root, 'js/109-pos-key.js'), 'utf8'), ctx2);
   ok(typeof ctx2.posKeyOpen_ === 'function', 'script thuong dinh nghia posKeyOpen_ (LazyJs goi duoc)');
+  // 7) B3c: TU DONG DONG BO — trang thai + bat/tat
+  { const base = { ok: true, configured: true, trigger: false, triggerKnown: true, everyMinutes: 10, last: 0, lastVN: '', tick: null, sourceOn: false, from: '2026-12-01', rows: 0 };
+    let t = M.posKeyAutoText_(base).join('\n');
+    ok(/Chưa bật tự đồng bộ/.test(t) && /Chưa đồng bộ lần nào/.test(t) && /01\/12\/2026/.test(t) && /CHƯA dùng sheet pos/.test(t), 'trang thai ban dau: tat, chua dong bo, bao cao chua dung sheet pos: ' + t);
+    const on = Object.assign({}, base, { trigger: true, last: 1, lastVN: '14/12/2026 12:00', rows: 120, sourceOn: true, tick: { t: '2026-12-14T05:00:00.000Z', ok: true, appended: 3, updated: 1 } });
+    t = M.posKeyAutoText_(on).join('\n');
+    ok(/Đang TỰ đồng bộ mỗi 10 phút/.test(t) && /14\/12\/2026 12:00/.test(t) && /ghi mới 3, cập nhật 1/.test(t) && /120 dòng/.test(t) && /ĐANG đọc đơn từ sheet pos/.test(t), 'dang bat: hien moc, lan chay gan nhat (gio VN 12:00), 120 dong, bao cao dang dung sheet pos: ' + t);
+    ok(/Lần chạy gần nhất 14\/12\/2026 12:00/.test(t), 'gio lan chay gan nhat doi UTC → gio VN (05:00Z = 12:00)');
+    ok(/LỖI — hong/.test(M.posKeyAutoText_(Object.assign({}, on, { tick: { t: '2026-12-14T05:00:00Z', ok: false, error: 'hong' } })).join('\n')), 'tick loi → hien LOI + noi dung');
+    ok(/bận/.test(M.posKeyAutoText_(Object.assign({}, on, { tick: { t: '2026-12-14T05:00:00Z', ok: false, busy: true, error: 'x' } })).join('\n')) && !/LỖI/.test(M.posKeyAutoText_(Object.assign({}, on, { tick: { t: '2026-12-14T05:00:00Z', ok: false, busy: true, error: 'x' } })).join('\n')), 'tick ban → noi "ban", khong bao LOI do');
+    ok(/còn dở/.test(M.posKeyAutoText_(Object.assign({}, on, { tick: { t: '2026-12-14T05:00:00Z', ok: true, partial: true } })).join('\n')), 'tick partial → bao con do');
+    ok(/Không tải được/.test(M.posKeyAutoText_({ ok: false }).join('')) && M.posKeyAutoText_({ ok: false, error: 'FORBIDDEN-x' })[0] === 'FORBIDDEN-x', 'loi tai trang thai → hien dung loi');
+    ok(/\?/.test(M.posKeyAutoText_(Object.assign({}, base, { triggerKnown: false }))[0]), 'khong doc duoc trigger → hien dau ?, khong noi tat/bat');
+    // nut: dang tat → Bat; dang bat → Tat; loi → khong nut; chen HTML → thoat
+    ok(/data-poskey="autoon"/.test(M.posKeyAutoHtml_(base)) && !/autooff/.test(M.posKeyAutoHtml_(base)), 'dang tat → chi nut Bat');
+    ok(/data-poskey="autooff"/.test(M.posKeyAutoHtml_(on)) && !/autoon/.test(M.posKeyAutoHtml_(on)), 'dang bat → chi nut Tat');
+    ok(!/data-poskey/.test(M.posKeyAutoHtml_({ ok: false, error: 'x' })), 'loi → khong hien nut bat/tat');
+    ok(M.posKeyAutoHtml_(Object.assign({}, on, { tick: { t: '2026-12-14T05:00:00Z', ok: false, error: '<img onerror=x>' } })).indexOf('<img') < 0, 'noi dung loi co the chen HTML → da thoat');
+    ok(/data-poskey="autoon"/.test(M.posKeyAutoHtml_(Object.assign({}, base, { triggerKnown: false }))), 'khong doc duoc trigger → van cho thu Bat');
+    // bat/tat
+    const calls = []; const fk = (resp) => async (u, o) => { calls.push(JSON.parse(o.body)); return { json: async () => resp }; };
+    let r = await M.posKeyAutoStep_('autoon', 'http://gs', fk(Object.assign({}, on)), () => false);
+    ok(r.cancelled === true && calls.length === 0, 'bat ma khong xac nhan → KHONG goi may chu');
+    r = await M.posKeyAutoStep_('autoon', 'http://gs', fk(Object.assign({}, on)), () => true);
+    ok(r.say.ok && calls.length === 1 && calls[0].action === 'posSyncTrigger' && calls[0].on === true && r.ss.trigger === true, 'xac nhan → goi posSyncTrigger on:true');
+    r = await M.posKeyAutoStep_('autooff', 'http://gs', fk(Object.assign({}, base)), () => false);
+    ok(r.say.ok && calls[1].on === false && !r.cancelled, 'tat KHONG can xac nhan (an toan) → goi on:false');
+    r = await M.posKeyAutoStep_('autoon', 'http://gs', fk(Object.assign({}, base)), () => true);
+    ok(r.say.ok === false && /posSyncCaiTrigger/.test(r.say.text), 'may chu tra trigger:false sau khi bat → bao loi + huong dan, khong noi da bat');
+    r = await M.posKeyAutoStep_('autoon', 'http://gs', fk({ ok: false, error: 'Khong bat/tat duoc trigger tu web' }), () => true);
+    ok(r.say.ok === false && /Khong bat\/tat duoc/.test(r.say.text) && r.ss === null, 'may chu bao loi → hien loi that');
+    r = await M.posKeyAutoStep_('autoon', 'http://gs', fk({ ok: false, code: 'FORBIDDEN', error: 'x' }), () => true);
+    ok(r.say.ok === false && /Chỉ admin/.test(r.say.text), 'khong phai admin → bao chi admin');
+    const src = fs.readFileSync(path.join(root, 'js/109-pos-key.js'), 'utf8');
+    ok(/autoon/.test(src) && /id=\\?"poskey-autobody/.test(src) && /posSyncStatus/.test(src), 'man hinh co khu "Tu dong bo" + goi posSyncStatus');
+    ok(/posKeyHtml_\(\{ configured: true/.test('posKeyHtml_({ configured: true') && /poskey-autobody/.test(M.posKeyHtml_({ configured: true, masked: 'x', shopId: '1' })) && !/poskey-autobody/.test(M.posKeyHtml_({ configured: false, masked: '', shopId: '' })), 'khu tu dong bo chi hien khi da cai key');
+    ok(/if \(r && r\.ok && r\.configured\) loadAuto\(\);/.test(src) && /if \(act === 'autoon' \|\| act === 'autooff'\)/.test(src) && /posKeyAutoStep_\(act, gs, fetch,/.test(src), 'man hinh tu nap trang thai khi da cai key + nut Bat/Tat noi dung ham posKeyAutoStep_');
+    ok(/109-pos-key\.js\?v=20261214c/.test(idx), 'index.html doi ?v= de may khach tai ban moi'); }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-KEY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

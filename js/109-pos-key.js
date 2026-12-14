@@ -74,6 +74,34 @@ async function posKeySyncStep_(state, act, inputs, gs, fetchFn, confirmFn, busyF
   var ns = { from: from, to: to, lastDry: dryRun, nextPage: sr.partial ? sr.nextPage : null, dry: dryRun ? { from: from, to: to } : null };
   return { state: ns, say: { text: posKeySyncText_(sr), ok: true }, json: JSON.stringify(sr, null, 2), enableGo: !!ns.dry, showNext: !!sr.partial };
 }
+// ===== B3c: TỰ ĐỒNG BỘ (trigger 10 phút) — trạng thái + bật/tắt. Backend: posSyncStatus / posSyncTrigger (admin). =====
+function posKeyVn_(iso) { var ms = Date.parse(iso); if (!isFinite(ms)) return ''; var d = new Date(ms + 7 * 3600000).toISOString(); return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + ' ' + d.slice(11, 16); }
+// Trạng thái tự đồng bộ → các dòng chữ (thuần, test được). ss = kết quả action posSyncStatus.
+function posKeyAutoText_(ss) {
+  if (!ss || !ss.ok) return [(ss && ss.error) || 'Không tải được trạng thái tự đồng bộ.'];
+  var out = [];
+  out.push(!ss.triggerKnown ? '? Không đọc được trạng thái tự đồng bộ từ máy chủ.' : ss.trigger ? '● Đang TỰ đồng bộ mỗi ' + (ss.everyMinutes || 10) + ' phút.' : '○ Chưa bật tự đồng bộ (mặc định tắt).');
+  out.push(ss.last ? 'Đã đồng bộ tới ' + ss.lastVN + ' (giờ VN).' : 'Chưa đồng bộ lần nào — lần chạy đầu sẽ đọc từ ' + String(ss.from || '').split('-').reverse().join('/') + '.');
+  var t = ss.tick;
+  if (t) out.push('Lần chạy gần nhất ' + posKeyVn_(t.t) + ': ' + (t.ok ? 'xong — ghi mới ' + (t.appended || 0) + ', cập nhật ' + (t.updated || 0) + (t.partial ? ' (còn dở, lần sau chạy tiếp)' : '') + '.' : t.busy ? 'bận (đang có thao tác ghi khác), lần sau thử lại.' : 'LỖI — ' + (t.error || 'không rõ') + '.'));
+  out.push('Sheet "pos": ' + (ss.rows || 0) + ' dòng. ' + (ss.sourceOn ? 'Báo cáo ĐANG đọc đơn từ sheet pos (POS_SOURCE=1).' : 'Báo cáo CHƯA dùng sheet pos (POS_SOURCE chưa bật).'));
+  return out;
+}
+function posKeyAutoHtml_(ss) {
+  var txt = posKeyAutoText_(ss).map(function (l) { return posKeyEsc_(l); }).join('<br>');
+  var btn = '';
+  if (ss && ss.ok) btn = ss.triggerKnown && ss.trigger ? '<button type="button" class="btn" data-poskey="autooff">⏹ Tắt tự đồng bộ</button>' : '<button type="button" class="btn btn-primary" data-poskey="autoon">⏱ Bật tự đồng bộ (mỗi ' + (ss.everyMinutes || 10) + ' phút)</button>';
+  return '<div style="font-size:12px;line-height:1.5;color:var(--muted)">' + txt + '</div>' + (btn ? '<div style="margin-top:6px">' + btn + '</div>' : '');
+}
+// Bật/tắt trigger. Bật phải được xác nhận; thiếu quyền trên máy chủ → báo lỗi (có hướng dẫn chạy posSyncCaiTrigger trong Editor).
+async function posKeyAutoStep_(act, gs, fetchFn, confirmFn) {
+  var on = act === 'autoon';
+  if (on && confirmFn && !confirmFn()) return { cancelled: true };
+  var r = await posKeyCall_(gs, 'posSyncTrigger', { on: on }, fetchFn);
+  if (!r || !r.ok) return { ss: null, say: { text: (r && r.error) || 'Không bật/tắt được tự đồng bộ.', ok: false } };
+  if (on && !r.trigger) return { ss: r, say: { text: 'Chưa bật được tự đồng bộ — thử lại hoặc chạy hàm posSyncCaiTrigger trong Apps Script Editor.', ok: false } };
+  return { ss: r, say: { text: on ? '✓ Đã bật tự đồng bộ mỗi ' + (r.everyMinutes || 10) + ' phút.' : '✓ Đã tắt tự đồng bộ.', ok: true } };
+}
 function posKeyShopsHtml_(shops, chosen) {
   return (shops || []).map(function (s) {
     var on = String(s.id) === String(chosen);
@@ -93,7 +121,8 @@ function posKeyHtml_(st) {
     + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🔄 Đồng bộ đơn POS → sheet "pos"</div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="poskey-from" type="date" value="2026-12-01" style="' + inp + ';width:auto"><span>→</span><input id="poskey-to" type="date" value="' + posKeyYmdToday_() + '" style="' + inp + ';width:auto"></div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-poskey="syncdry" title="Chỉ đọc từ POS và so với sheet, KHÔNG ghi gì">🧪 Xem trước (không ghi)</button><button type="button" class="btn btn-primary" data-poskey="syncgo" disabled title="Mở sau khi Xem trước đúng khoảng ngày này">✅ Ghi vào sheet pos</button><button type="button" class="btn" data-poskey="synctiep" style="display:none">⏭ Chạy tiếp</button></div>'
-      + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Xem trước KHÔNG ghi gì. Ghi chỉ chạy sau khi đã Xem trước đúng khoảng ngày. Sheet "pos" chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1.</div></div>' : '')
+      + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Xem trước KHÔNG ghi gì. Ghi chỉ chạy sau khi đã Xem trước đúng khoảng ngày. Sheet "pos" chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1.</div>'
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">⏱ Tự đồng bộ</div><div id="poskey-autobody" style="font-size:12px;color:var(--muted)">Đang tải trạng thái…</div></div></div>' : '')
     + '<div id="poskey-msg" style="font-size:12px;margin-top:10px;min-height:18px;white-space:pre-line;line-height:1.5"></div><pre id="poskey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
 }
 async function posKeyOpen_() {
@@ -108,7 +137,9 @@ async function posKeyOpen_() {
   async function load(keepMsg) {
     var r = await posKeyCall_(gs, 'posKeyStatus', {}, fetch);
     body.innerHTML = (r && r.ok) ? posKeyHtml_(r) : '<div style="color:#b91c1c">' + posKeyEsc_((r && r.error) || 'Không tải được trạng thái.') + '</div>';
+    if (r && r.ok && r.configured) loadAuto();
   }
+  async function loadAuto() { var box = ov.querySelector('#poskey-autobody'); if (!box) return; var ar = await posKeyCall_(gs, 'posSyncStatus', {}, fetch); var b2 = ov.querySelector('#poskey-autobody'); if (b2) b2.innerHTML = posKeyAutoHtml_(ar); }
   ov.addEventListener('click', async function (e) {
     if (e.target === ov) { ov.remove(); return; }
     var b = e.target.closest && e.target.closest('[data-poskey]'); if (!b) return;
@@ -135,6 +166,15 @@ async function posKeyOpen_() {
       if (sres.json) { var so = ov.querySelector('#poskey-out'); so.style.display = ''; so.textContent = sres.json; var goB = ov.querySelector('[data-poskey="syncgo"]'), nxB = ov.querySelector('[data-poskey="synctiep"]'); if (goB) goB.disabled = !sres.enableGo; if (nxB) nxB.style.display = sres.showNext ? '' : 'none'; }
       return;
     }
+    if (act === 'autoon' || act === 'autooff') {
+      b.disabled = true; say('Đang xử lý…', true);
+      var ar = await posKeyAutoStep_(act, gs, fetch, function () { return confirm('Bật tự đồng bộ đơn POS mỗi 10 phút?\n\nLần chạy đầu sẽ đọc đơn POS từ ngày bắt đầu (01/12) tới hiện tại và ghi vào sheet "pos" — nên bấm "Xem trước" ở trên trước.\n(Sheet pos chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1.)'); });
+      b.disabled = false;
+      if (ar.cancelled) { say('', true); return; }
+      say(ar.say.text, ar.say.ok);
+      var ab = ov.querySelector('#poskey-autobody'); if (ab && ar.ss) ab.innerHTML = posKeyAutoHtml_(ar.ss);
+      return;
+    }
     var key = (keyIn.value || '').trim(), shop = (shopIn.value || '').trim();
     if (act === 'save' && !key) { say('Dán API key trước khi bấm Lưu.', false); return; }
     if (act === 'del' && !confirm('Xoá API key POS? Các màn đang dùng danh mục POS sẽ quay về dữ liệu cũ.')) return;
@@ -151,4 +191,4 @@ async function posKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { posKeySyncStep_, posKeySyncText_, posKeySyncCheck_, posKeyYmdToday_, posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { posKeyAutoText_, posKeyAutoHtml_, posKeyAutoStep_, posKeyVn_, posKeySyncStep_, posKeySyncText_, posKeySyncCheck_, posKeyYmdToday_, posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
