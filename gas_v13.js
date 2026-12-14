@@ -6151,6 +6151,23 @@ function posSyncTrigger_(data) {
   catch (err) { return jsonOut_({ ok: false, error: 'Khong bat/tat duoc trigger tu web (thieu quyen Apps Script). Mo Apps Script Editor, chon ham ' + (data.on === true ? 'posSyncCaiTrigger' : 'posSyncGoTrigger') + ' roi bam Run.' }); }
   var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
 }
+// ── CONG TAC ADMIN: BAO CAO DOC DON TU SHEET 'pos' (POS API) — Duyen 14/12/2026: "bao cao B pos da API roi thi lay truc tiep tu sheet ghi pos API" ──
+// Truoc day phai tu vao Script Properties de dat POS_SOURCE=1. Nay bat/tat ngay tren web (POST posSourceSet {token, on:true|false, from?:'yyyy-MM-dd'}).
+// CHOT AN TOAN: chi cho BAT khi sheet 'pos' DA CO don (rong → tu choi, tranh bao cao mat doanh thu tu POS_FROM). TAT = xoa POS_SOURCE → bao cao ve nguon cu NHU CU. Cache don tu doi theo cong tac (donChiTiet_v4_mode).
+function posSourceSet_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  try {
+    var pr = PropertiesService.getScriptProperties(), msg;
+    if (data && data.on === true) {
+      var rows = posSyncStatusInfo_().rows;
+      if (!(rows > 0)) return jsonOut_({ ok: false, error: 'Sheet "pos" chua co don nao — bam "Ghi vao sheet pos" (hoac bat tu dong bo) truoc, roi moi bat.' });
+      pr.setProperty('POS_SOURCE', '1');
+      if (data.from != null && /^\d{4}-\d{2}-\d{2}$/.test(String(data.from))) pr.setProperty('POS_FROM', String(data.from));
+      msg = 'Da BAT: bao cao doc don tu sheet pos (tu ' + _posSourceCfg_().from + ').';
+    } else { pr.deleteProperty('POS_SOURCE'); msg = 'Da TAT: bao cao doc don nhu cu (sheet "du lieu don").'; }
+    var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
+  } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
 // ── DANH SACH DON GIONG POS (Duyen 14/12/2026) — doc THANG API POS theo trang, KHONG ghi/doc sheet. Action admin POST posOrdersList. Test: tools/test-pos-orders-list.js ──
 var POS_LIST_PAGE_SIZE_ = 30;
 var POS_LIST_SORTS_ = ['inserted_at_desc', 'inserted_at_asc', 'last_updated_order_desc', 'order_valuation_desc', 'order_valuation_asc'];
@@ -9772,6 +9789,7 @@ function doPostCore_(e) {
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
     if (action === 'posSyncTrigger')      return posSyncTrigger_(data);  // B3c: bat/tat trigger dinh ky (admin)
+    if (action === 'posSourceSet')        return posSourceSet_(data);    // cong tac: bao cao doc don tu sheet pos (admin)
     if (action === 'posOrdersList')       return posOrdersList_(data);   // danh sach don giong POS (admin, chi doc)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
