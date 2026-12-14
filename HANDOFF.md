@@ -2,8 +2,9 @@
 - Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
 - ĐÃ XONG:
   - ✅ Bước 1: `Combo.kt` (mô hình + logic thuần).
-- ĐANG LÀM: bước 2 test
-- ⏭ BƯỚC KẾ TIẾP: test/ComboTest.kt
+  - ✅ Bước 2: `test/ComboTest.kt` chạy JVM xanh.
+- ĐANG LÀM: bước 3
+- ⏭ BƯỚC KẾ TIẾP: ComboStore.kt (lưu combos.json)
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
