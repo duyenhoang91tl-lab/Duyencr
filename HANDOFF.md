@@ -1,3 +1,7 @@
+## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
+- ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
+- ➡️ Khi nhận được: thay 3 chỗ trong 1 file (privacy-policy.html), push main, cập nhật HANDOFF. Việc Duyên tự làm (Claude không làm hộ được): ảnh chụp màn hình từ máy thật, video minh chứng, keystore + Secrets VT_*, tạo app trên Play Console.
+
 ## 2026-12-14 (phiên Claude — COMBO CỤC BỘ CHO BẢN CH PLAY) — mỗi bước 1 file, push main
 - Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
 - ĐÃ XONG:
