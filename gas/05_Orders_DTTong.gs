@@ -143,7 +143,7 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy, perf) {   // p
   if (by === 'saleban') {
     // Moi sale ghi o "Sale ban" duoc tinh 1 don (don nhieu sale tinh cho tung sale, nhu bang "Theo Sale ban"); don khong co sale -> "(chua gan sale)".
     // Ten POS khac Pancake (vd thuydinh95 / thuydinh1995) duoc gop trong _srCloseRateSections_ (khoa cung 1 nguoi + gop ten mo coi).
-    for (i = 0; i < inRange.length; i++) norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: inRange[i].saleBan ? String(inRange[i].saleBan).trim() : '' });
+    for (i = 0; i < inRange.length; i++) norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: inRange[i].saleBan ? String(inRange[i].saleBan).trim() : '', creatorRaw: inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : '' });
     return bang(norm);
   }
   // 'nguoitao': don tinh cho dung 1 sale = NGUOI TAO (cot B DT TONG). Nguoi tao khong phai sale (khong co trong Pancake/Danh sach Sale, ke ca ten khac cung nguoi)
@@ -158,7 +158,7 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy, perf) {   // p
   try { Object.keys(readSaleDirectory_().byName || {}).forEach(function(k) { known[foldFn(k)] = 1; }); } catch (e2) {}
   for (i = 0; i < inRange.length; i++) {
     var creator = inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : '';
-    norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (creator && known[foldFn(creator)]) ? creator : '' });
+    norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (creator && known[foldFn(creator)]) ? creator : '', creatorRaw: creator });
   }
   moc('ghepTen');
   return bang(norm);
