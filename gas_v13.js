@@ -3979,10 +3979,10 @@ var DON_COL_GHICHU = 16;    // cot Q (thu 17) trong "dữ liệu đơn"
 // Cot S (thu 19) "Tiền trả trước" (KT yeu cau 2026-11-03): CHI doc them o readDonChiTiet_ (DON_CHITIET_WIDTH van 17 de khong doi khoa dedup/nhap file/Supabase).
 // Cot R (thu 18) "mã bộ đếm" (Duyen 2026-11-29) = MA DON CO DINH, dung lam khoa chot ky hoa hong (7c). CHI doc o _donConvertRows_ (khong doi DON_CHITIET_WIDTH).
 var DON_COL_MABODEM = 17;
-var DON_COL_TRATRUOC = 18;
+var DON_COL_TRATRUOC = -1;   // 11/12/2026: HET cot "Tien tra truoc" — Duyen xac nhan cot S gio la GIA NIEM YET tung SP (don gia tu T don sang S). -1 = khong doc (tienTraTruoc luon 0); doc S lam tra truoc se bien gia niem yet cua don 1 SP thanh tien tra truoc -> tru nham doanh thu don Bao hanh.
 // Cot T (thu 20) "Đơn giá" (Duyen 2026-11-05) = GIA NIEM YET truoc giam cua tung san pham (cung thu tu voi cot Ma san pham ';' / So luong ','). CHI doc o readDonChiTiet_ (DON_CHITIET_WIDTH van 17).
-var DON_COL_DONGIA = 19;
-var POS_COL_DONGIA_ = 18;   // cot S — DON GIA tung SP (vd "5550000 ;0 ;0") DUNG CHO TIM GIA POS (Hoi AI / Tao don / combo). Duyen xac nhan 11/12/2026: gia chuan o cot S, KHONG phai T. (giaNiemYet bao cao van doc DON_COL_DONGIA — xem HANDOFF)
+var DON_COL_DONGIA = 18;   // 11/12/2026: cot S (truoc la T) — Duyen xac nhan
+var POS_COL_DONGIA_ = DON_COL_DONGIA;   // cot S — DON GIA tung SP (vd "5550000 ;0 ;0") DUNG CHO TIM GIA POS (Hoi AI / Tao don / combo). Duyen xac nhan 11/12/2026: gia chuan o cot S, KHONG phai T. (giaNiemYet bao cao van doc DON_COL_DONGIA — xem HANDOFF)
 
 
 // ─── DT TỔNG = nguon "don hang" CHUAN MOI (thay the hoan toan OrderData21_22..26 cu) ───
@@ -5859,8 +5859,8 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
       marketer:      r[13] ? String(r[13]).trim() : '',
       ghiChu:        r[DON_COL_GHICHU] ? String(r[DON_COL_GHICHU]) : '', // cot Q — ghi chu don ("Ghép cùng đơn" + ma bo dem)
       maBoDem:       r[DON_COL_MABODEM] ? String(r[DON_COL_MABODEM]).trim() : '', // cot R — ma don co dinh (khoa chot ky hoa hong 7c); '' neu thieu
-      tienTraTruoc:  _normMoney_(r[DON_COL_TRATRUOC]),   // cot S — tien khach da chuyen khoan truoc (0 neu sheet khong co cot S / doc tu Supabase)
-      giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot T — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
+      tienTraTruoc:  DON_COL_TRATRUOC >= 0 ? _normMoney_(r[DON_COL_TRATRUOC]) : 0,   // hien KHONG co cot tra truoc (DON_COL_TRATRUOC = -1)
+      giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot S — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
     } });
   }
   return { items: items, lastNgay: lastNgayTaoDon };
