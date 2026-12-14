@@ -35,6 +35,7 @@ object Store {
 
     fun init(c: Context) {
         if (file != null) return
+        ComboStore.init(c.filesDir)   // TRƯỚC mọi lần save(): cleanup() cần biết ảnh nào thuộc combo
         file = File(c.filesDir, "data.json")
         val firstRun = !file!!.exists()   // lần đầu cài: chưa có data.json → nạp vài mục MẪU để người dùng mới thấy ngay cách dùng (bản độc lập không có kho CRM để tải về)
         runCatching { parse(file!!.readText(), true) }
@@ -263,12 +264,17 @@ object Store {
 
     private fun cleanup() {
         val used = snippets.flatMap { it.options }.filter { kindOf(it) != null }.map { mediaNameOf(it) }.toSet()
-        mediaDir.listFiles()?.forEach { if (it.name !in used) it.delete() }
+        val combo = ComboStore.usedMedia()   // null = chưa đọc được combos.json → giữ mọi ảnh combo
+        mediaDir.listFiles()?.forEach {
+            val keep = it.name in used || (if (combo == null) it.name.startsWith(ComboOpts.PREFIX) else it.name in combo)
+            if (!keep) it.delete()
+        }
     }
 
     fun exportZip(out: OutputStream) {
         ZipOutputStream(out).use { z ->
             z.putNextEntry(ZipEntry("data.json")); z.write(toJson().toByteArray()); z.closeEntry()
+            z.putNextEntry(ZipEntry("combos.json")); z.write(ComboStore.toJson().toByteArray()); z.closeEntry()
             mediaDir.listFiles()?.forEach { f ->
                 z.putNextEntry(ZipEntry("media/${f.name}")); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
             }
@@ -279,15 +285,18 @@ object Store {
     fun importAny(b: ByteArray): Int {
         if (b.size > 1 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte()) {
             var json: String? = null
+            var combos: String? = null
             ZipInputStream(b.inputStream()).use { z ->
                 var e = z.nextEntry
                 while (e != null) {
                     if (e.name == "data.json") json = String(z.readBytes())
+                    else if (e.name == "combos.json") combos = String(z.readBytes())
                     else if (e.name.startsWith("media/") && !e.isDirectory)
                         File(mediaDir, File(e.name).name).outputStream().use { z.copyTo(it) }
                     e = z.nextEntry
                 }
             }
+            combos?.let { ComboStore.importJson(it) }   // TRƯỚC importJson: save() trong đó sẽ dọn ảnh chưa ai dùng
             return json?.let { importJson(it) } ?: -1
         }
         return importJson(String(b))

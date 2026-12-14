@@ -11,5 +11,5 @@ package androidx.compose.runtime
 class SnapshotStateList<T> : java.util.ArrayList<T>()
 fun <T> mutableStateListOf(vararg e: T): SnapshotStateList<T> { val l = SnapshotStateList<T>(); l.addAll(e); return l }
 KT
-"$KT/bin/kotlinc" -jvm-target 17 -cp "$OUT/json:$AJAR" -d "$OUT/out" "$SRC/Data.kt" "$HERE/StoreOverrideTest.kt" "$OUT/stubs/Compose.kt" 2>&1 | grep -v '^warning:' || true
+"$KT/bin/kotlinc" -jvm-target 17 -cp "$OUT/json:$AJAR" -d "$OUT/out" "$SRC/Data.kt" "$SRC/Combo.kt" "$SRC/ComboStore.kt" "$HERE/StoreOverrideTest.kt" "$OUT/stubs/Compose.kt" 2>&1 | grep -v '^warning:' || true
 java -cp "$OUT/out:$OUT/json:$KT/lib/kotlin-stdlib.jar:$AJAR" StoreOverrideTestKt
