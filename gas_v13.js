@@ -5857,26 +5857,61 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
   return { items: items, lastNgay: lastNgayTaoDon };
 }
 
-// ── Doc toan bo sheet "dữ liệu đơn" thanh mang object ──
-// Doc sheet "dữ liệu đơn" (nguon Bao cao B — Pos), co CACHE ngan (90s) vi day la sheet lon
-// (hang nghin dong) chi de DOC (CRM khong bao gio ghi vao sheet nay — du lieu vao tu Base/Pos
-// dong bo rieng), nen cache ngan giup Bao cao B/thay doi bo loc khong phai doc lai toan bo
-// sheet moi lan bam Loc — tang toc ro ret ma van cap nhat du lieu moi trong vong <=90s.
-function readDonChiTiet_() {
-  var cached = _cacheGetBig_('donChiTiet_v4'); // v4: giu dong thieu ngay/khach co ma bo dem o cot Q + ke thua ngay
-  if (cached) { try { return JSON.parse(cached); } catch (eParse) {} }
-
-  var ss = getDTSS_();
-  var sh = ss.getSheetByName(DON_CHITIET_SHEET);
+// ── Doc toan bo sheet don thanh mang object (nguon Bao cao B — Pos): "dữ liệu đơn" (+ sheet 'pos' khi bat POS_SOURCE) ──
+// ── NGUON DON TU POS API (Duyen 14/12/2026: "ket noi POS roi thi KHONG up doanh so nua, doc truc tiep tu POS, ghi sheet ten la pos") — B4 ──
+// Sheet 'pos' (cung file DT goc, cung bo cuc cot A:T voi "du lieu don") do buoc B3 ghi tu API POS. Cong tac Script Property:
+//   POS_SOURCE = '1' → bao cao doc "du lieu don" cho don TRUOC POS_FROM (mac dinh 2026-12-01) + sheet 'pos' cho don TU POS_FROM (de bao cao thang cu khong mat).  Khac '1' / trong → chi doc "du lieu don" NHU CU (mac dinh TAT).
+// posRow cua don trong sheet 'pos' = so dong + POS_ROW_OFFSET_ (1.000.000) vi posRow dang lam KHOA DUY NHAT cua don o rat nhieu noi (doi soat, thuong, chia quay...): 2 sheet cung so dong se gop nham don.
+var POS_ORDERS_SHEET = 'pos';
+var POS_ROW_OFFSET_ = 1000000;
+function _posSourceCfg_() {
+  // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
+  try {
+    var pr = PropertiesService.getScriptProperties();
+    var on = String(pr.getProperty('POS_SOURCE') || '').trim() === '1';
+    var from = String(pr.getProperty('POS_FROM') || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) from = '2026-12-01';
+    return { on: on, from: from };
+  } catch (e) { return { on: false, from: '2026-12-01' }; }
+}
+// 'dd/MM/yyyy[ ...]' -> so yyyymmdd (0 neu khong doc duoc)
+function _donYmdNum_(s) {
+  var m = String(s == null ? '' : s).match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : 0;
+}
+function _donReadSheetItems_(sheetName, rowOffset) {
+  var sh = getDTSS_().getSheetByName(sheetName);
   if (!sh) return [];
   var last = sh.getLastRow();
   if (last < 2) return [];
   var vals = sh.getRange(2, 1, last - 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:T (S = Tiền trả trước, T = Đơn giá niêm yết)
   var conv = _donConvertRows_(vals, 2, '');
-  // posRow = so dong THAT trong sheet "dữ liệu đơn" (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day
-  // (khong sua _donConvertRows_ dung chung voi Supabase backfill). Cache cu <=90s chua co posRow thi chi hien trong tam.
-  var out = conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow; return o; });
-  try { _cachePutBig_('donChiTiet_v4', JSON.stringify(out), DON_CACHE_TTL_); } catch (eCache) {}
+  // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
+  return conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName; return o; });
+}
+// Gop 2 nguon: "du lieu don" chi giu don co ngay < fromYmd (hoac khong doc duoc ngay); 'pos' chi giu don co ngay >= fromYmd (hoac khong doc duoc ngay — khong bo am tham doanh thu). Khong don nao vao CA HAI nguon.
+function _donMergeBySource_(oldRows, posRows, fromYmd) {
+  var oldKept = (oldRows || []).filter(function (r) { var n = _donYmdNum_(r.ngayTaoDon); return n === 0 || n < fromYmd; });
+  var posKept = (posRows || []).filter(function (r) { var n = _donYmdNum_(r.ngayTaoDon); return n === 0 || n >= fromYmd; });
+  return oldKept.concat(posKept);
+}
+// Doc toan bo sheet don thanh mang object (nguon Bao cao B — Pos), co CACHE (DON_CACHE_TTL_) vi day la sheet lon (hang nghin dong).
+// Cache KHONG ghi gi them khi tat POS_SOURCE (key 'donChiTiet_v4' nhu cu); them key 'donChiTiet_v4_mode' de doi cong tac co hieu luc NGAY (khac mode → bo cache cu).
+function readDonChiTiet_() {
+  var cfg = _posSourceCfg_(), mode = cfg.on ? ('pos:' + cfg.from) : '';
+  var cm = '';
+  try { cm = CacheService.getScriptCache().get('donChiTiet_v4_mode') || ''; } catch (eM) {}
+  var cached = (cm === mode) ? _cacheGetBig_('donChiTiet_v4') : null; // v4: giu dong thieu ngay/khach co ma bo dem o cot Q + ke thua ngay
+  if (cached) { try { return JSON.parse(cached); } catch (eParse) {} }
+
+  var out = _donReadSheetItems_(DON_CHITIET_SHEET, 0);
+  if (cfg.on) {
+    var posItems = _donReadSheetItems_(POS_ORDERS_SHEET, POS_ROW_OFFSET_);
+    // AN TOAN: sheet 'pos' chua co / rong (B3 chua chay hoac API loi) → GIU NGUYEN toan bo "du lieu don", khong cat don tu POS_FROM tro di (tranh mat doanh thu).
+    if (posItems.length) out = _donMergeBySource_(out, posItems, _donYmdNum_(cfg.from.slice(8, 10) + '/' + cfg.from.slice(5, 7) + '/' + cfg.from.slice(0, 4)));
+  }
+  if (!out.length) return out;
+  try { _cachePutBig_('donChiTiet_v4', JSON.stringify(out), DON_CACHE_TTL_); CacheService.getScriptCache().put('donChiTiet_v4_mode', mode, DON_CACHE_TTL_); } catch (eCache) {}
   return out;
 }
 
