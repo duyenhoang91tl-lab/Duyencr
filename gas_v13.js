@@ -11932,7 +11932,7 @@ function buildKpiReport_(from, to, saleFilter) {
     var tongTT = info.tongTT || 0;
     var sdtMangVe = info.sdtMangVe || 0;
     var tagInfo = pTag.byPage[pid];
-    var tagFunnel = _tagFunnelRates_(tagInfo || {}, tongTT, sdtMangVe, dt.orders);
+    var tagFunnel = _tagFunnelRates_(tagInfo || {}, tongTT, sdtMangVe, dt.ordersTb || 0);   // L5 (chot) CHI dem don CO doanh thu — bo don BH 0d (Duyen 14/12/2026)
     return {
       pageId: pid, pageName: info.pageName || pid, kenhBan: kenhBan,
       mapped: !!kenhBan,
@@ -12059,12 +12059,12 @@ function buildKpiReport_(from, to, saleFilter) {
   // ve 1 Kenh ban thi moi dong Page deu hien tron so cua kenh do (dung khi xem tung dong),
   // nhung cong lai se bi nhan doi -> tong phai gom theo kenh.
   var seenKenh = {}, dupKenh = {};
-  var totalDonHang = 0, totalDoanhThu = 0, totalDonHangForRate = 0;
+  var totalDonHang = 0, totalDoanhThu = 0, totalDonHangForRate = 0, totalDonTinhTb = 0;
   byPage.forEach(function(r) {
     if (!r.mapped) return;
     if (seenKenh[r.kenhBan]) { dupKenh[r.kenhBan] = true; return; }
     seenKenh[r.kenhBan] = true;
-    totalDonHang += r.donHang; totalDoanhThu += r.doanhThu; totalDonHangForRate += r.donHangForRate;
+    totalDonHang += r.donHang; totalDoanhThu += r.doanhThu; totalDonHangForRate += r.donHangForRate; totalDonTinhTb += r.donTinhTb || 0;
   });
   var duplicateChannels = Object.keys(dupKenh);
   if (duplicateChannels.length) {
@@ -12092,7 +12092,7 @@ function buildKpiReport_(from, to, saleFilter) {
   });
   // Phe do L1-L7 toan he thong: dung tong tag da gom san o buildPancakeTagReport_ (pTag.totals),
   // mau so tongTT/sdtMangVe la tong cong tat ca Page trong ky (khong phai cong ty le tung Page).
-  var tagFunnelTotal = _tagFunnelRates_(pTag.totals, totalTongTT, totalSdtMangVe, totalDonHang);
+  var tagFunnelTotal = _tagFunnelRates_(pTag.totals, totalTongTT, totalSdtMangVe, totalDonTinhTb);   // L5 tong: khong dem don BH 0d
   moc_('soatNguonDuLieu');
   perf.tong = Date.now() - tStart_;
   perf.soDonDtTong = orders.length; perf.soDonTrongKy = ordersDetail.length;
