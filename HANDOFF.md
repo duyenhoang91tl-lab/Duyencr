@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 3/3 XONG = ĐÃ GẮN VÀO MENU) — XONG, chờ Duyên thử
+- ✅ `index.html` nạp js/110; `js/29-sidenav.js` thêm `posorders` vào nhóm Hồ sơ (cạnh "Đơn CRM"). Mục "Đơn POS (chỉ xem)" cũ trong tab Đơn hàng giữ nguyên.
+- ĐÃ KIỂM: test-pos-orders-list, test-pos-orders-ui, check-health, chụp thử giao diện 1200px/390px bằng dữ liệu giả. CHƯA thử với API POS thật.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Menu → Hồ sơ → 🛒 Đơn POS trực tiếp → so vài đơn với POS (số tiền cần thu, trạng thái, lọc ngày/trạng thái, tìm SĐT). Có thể làm thêm nếu Duyên muốn: cho vai trò khác xem, số đơn trên từng trạng thái.
+
 ## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 2/3 XONG = FILE MÀN HÌNH)
 - ✅ ĐÃ XONG bước 2: `js/110-pos-orders.js` — tab "🛒 Đơn POS trực tiếp" (chỉ admin): lọc trạng thái/ngày/tìm/sắp xếp, phân trang 30 đơn, bấm đơn xem chi tiết, mở hồ sơ khách; dạng thẻ trên điện thoại. Test `tools/test-pos-orders-ui.js`. CHƯA gắn vào index.html nên chưa hiện.
 - ĐANG LÀM: bước 3.
