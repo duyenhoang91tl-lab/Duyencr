@@ -5864,6 +5864,80 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
 // posRow cua don trong sheet 'pos' = so dong + POS_ROW_OFFSET_ (1.000.000) vi posRow dang lam KHOA DUY NHAT cua don o rat nhieu noi (doi soat, thuong, chia quay...): 2 sheet cung so dong se gop nham don.
 var POS_ORDERS_SHEET = 'pos';
 var POS_ROW_OFFSET_ = 1000000;
+
+// ── B2: CHUYEN 1 DON POS (JSON API) → 1 DONG sheet 'pos' (bo cuc A:S cua "du lieu don") — Duyen 14/12/2026. THUAN (khong doc/ghi sheet) → test duoc: tools/test-pos-order-row.js ──
+// Ket qua khop dung cach _donConvertRows_ doc: [0]STT [1]Ngay [2]The(sale) [3]Khach [4]SDT [5]? [6]? [7]Nguon don [8]San pham(',') [9]Ma SP(';') [10]So luong(',') [11]Gia tri sau giam [12]COD
+// [13]Marketer [14]Trang thai [15]? [16]Ghi chu(Q) [17]Ma bo dem(R) [18]Don gia niem yet(S, dang "5550000 ;0 ;0"). Cot 0/5/6/15/17 de TRONG (chua ro nghia/khong co o POS; B3 dien STT; ma bo dem R do he thong khac cap).
+// QUYET DINH DANG CHO DUYEN XAC NHAN bang cach so 1 don that voi sheet cu (ghi o HANDOFF/kb 20): (a) "The" = ten cac TAG cua don (mac dinh) — opts.saleFrom='seller' → assigning_seller.name;
+// (b) "Nguon don" = order_sources_name; (c) "Gia tri sau giam" = total_price_after_sub_discount TRU phi ship (opts.shipInRevenue=true → giu ca ship).
+var POS_STATUS_TEXT_ = { 0: 'Mới', 17: 'Chờ xác nhận', 11: 'Nhập lại hàng', 12: 'Chờ in', 13: 'Đã in', 20: 'Đã mua', 1: 'Đã xác nhận', 8: 'Đóng gói', 9: 'Chờ lấy hàng', 2: 'Đã gửi', 3: 'Đã nhận', 16: 'Đã thu tiền', 4: 'Đang hoàn', 15: 'Hoàn một phần', 5: 'Đã hoàn', 6: 'Hủy đơn', 7: 'Mới xoá' };
+var POS_STATUS_DELETED_ = 7;   // don "Moi xoa": khong phai don ban that → posOrderToRow_ danh dau skip (B3 khong ghi)
+// Tien API la so nguyen theo don vi luu: order_currency 'VND100' (hoac ket thuc 100) = nhan 100 → chia 100.
+function _posMoney_(v, currency) {
+  var n = Number(v); if (!isFinite(n)) return 0;
+  if (/100$/.test(String(currency || ''))) n = n / 100;
+  return Math.round(n);
+}
+// Gio API la UTC (kb 20) → doi sang gio VN, dang "dd/MM/yyyy HH:mm". Chuoi co mui gio ro (Z/+07:00) thi theo mui gio do.
+function _posVnDateTime_(iso) {
+  var str = String(iso == null ? '' : iso).trim(); if (!str) return '';
+  var m = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/); if (!m) return '';
+  var t;
+  if (/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(str)) { t = new Date(str).getTime(); if (isNaN(t)) return ''; }
+  else t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  var d = new Date(t + VN_OFFSET_MS), p2 = function(x) { return String(x).padStart(2, '0'); };
+  return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
+}
+function posOrderToRow_(o, opts) {
+  opts = opts || {}; o = o || {};
+  var cur = o.order_currency, items = Array.isArray(o.items) ? o.items : [];
+  var clean = function(x, sep) { return String(x == null ? '' : x).replace(sep, ' ').replace(/\s+/g, ' ').trim(); };   // dau phay/cham phay trong ten lam LECH so luong khi tach → thay bang khoang trang
+  var names = [], codes = [], qtys = [], prices = [];
+  items.forEach(function(it) {
+    var vi = (it && it.variation_info) || {};
+    names.push(clean(vi.name, /,/g));
+    codes.push(clean(vi.product_display_id || vi.display_id, /;/g));
+    qtys.push(String(Number(it && it.quantity) || 0));
+    prices.push(String(_posMoney_(vi.retail_price, cur)));
+  });
+  var sale;
+  if (opts.saleFrom === 'seller') sale = String((o.assigning_seller && o.assigning_seller.name) || '').trim();
+  else sale = (Array.isArray(o.tags) ? o.tags : []).map(function(t) { return String((t && t.name) || '').trim(); }).filter(Boolean).join(', ');
+  var after, hasAfter = o.total_price_after_sub_discount != null;
+  after = _posMoney_(hasAfter ? o.total_price_after_sub_discount : (Number(o.total_price) || 0) - (Number(o.total_discount) || 0), cur);
+  if (hasAfter && !opts.shipInRevenue) after = Math.max(0, after - _posMoney_(o.shipping_fee, cur));
+  var st = Number(o.status);
+  var stText = POS_STATUS_TEXT_.hasOwnProperty(st) ? POS_STATUS_TEXT_[st] : String(o.status_name || (o.status == null ? '' : 'Trạng thái ' + o.status));
+  var mk = o.marketer; mk = (mk && typeof mk === 'object') ? mk.name : mk;
+  var sh = o.shipping_address || {}, cu = o.customer || {};
+  var row = [
+    '',                                                                                  // A STT (B3 dien)
+    _posVnDateTime_(o.inserted_at),                                                      // B Ngay tao don (gio VN)
+    sale,                                                                                // C The (sale)
+    String(o.bill_full_name || sh.full_name || cu.name || '').trim(),                    // D Khach hang
+    String(o.bill_phone_number || sh.phone_number || (cu.phone_numbers && cu.phone_numbers[0]) || '').trim(),   // E SDT
+    '', '',                                                                              // F, G chua ro
+    String(o.order_sources_name || '').trim(),                                           // H Nguon don
+    names.join(', '),                                                                    // I San pham
+    codes.join('; '),                                                                    // J Ma san pham
+    qtys.join(', '),                                                                     // K So luong
+    after,                                                                               // L Gia tri sau giam
+    _posMoney_(o.cod, cur),                                                              // M COD
+    String(mk || '').trim(),                                                             // N Marketer
+    stText,                                                                              // O Trang thai
+    '',                                                                                  // P chua ro
+    String(o.note || ''),                                                                // Q Ghi chu don
+    '',                                                                                  // R Ma bo dem (khong lay tu POS)
+    prices.join(' ;')                                                                    // S Don gia niem yet tung SP
+  ];
+  return { row: row, skip: st === POS_STATUS_DELETED_, id: String(o.id || ''), systemId: o.system_id == null ? '' : o.system_id, status: st };
+}
+// Nhieu don → mang dong (bo don "moi xoa"). Giu thu tu.
+function posOrdersToRows_(orders, opts) {
+  var out = [];
+  (orders || []).forEach(function(o) { var r = posOrderToRow_(o, opts); if (!r.skip) out.push(r.row); });
+  return out;
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
