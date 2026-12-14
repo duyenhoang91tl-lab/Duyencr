@@ -61,6 +61,8 @@
     <string name="guide_s3">Máy hay tắt app ngầm (Xiaomi, Oppo, Samsung)? Vào Cài đặt › Pin › %1$s › chọn \"Không hạn chế\".</string>
     <string name="guide_open_a11y">Mở Trợ năng</string>
     <string name="guide_open_info">Mở thông tin app</string>
+    <string name="lang_menu">🌐 Ngôn ngữ</string>
+    <string name="lang_title">Chọn ngôn ngữ</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Viết tắt</string>
     <string name="tab_translate">Gõ dịch</string>

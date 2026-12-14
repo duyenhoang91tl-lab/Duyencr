@@ -61,6 +61,8 @@
     <string name="guide_s3">O celular encerra apps em segundo plano (Xiaomi, Oppo, Samsung)? Vá em Configurações › Bateria › %1$s › escolha \"Sem restrições\".</string>
     <string name="guide_open_a11y">Abrir Acessibilidade</string>
     <string name="guide_open_info">Abrir info do app</string>
+    <string name="lang_menu">🌐 Idioma</string>
+    <string name="lang_title">Escolher idioma</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Atalhos</string>
     <string name="tab_translate">Traduzir</string>

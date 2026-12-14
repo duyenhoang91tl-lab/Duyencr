@@ -61,6 +61,8 @@
     <string name="guide_s3">¿Tu teléfono cierra apps en segundo plano (Xiaomi, Oppo, Samsung)? Ve a Ajustes › Batería › %1$s › elige \"Sin restricciones\".</string>
     <string name="guide_open_a11y">Abrir Accesibilidad</string>
     <string name="guide_open_info">Abrir info de la app</string>
+    <string name="lang_menu">🌐 Idioma</string>
+    <string name="lang_title">Elegir idioma</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Atajos</string>
     <string name="tab_translate">Traducir</string>

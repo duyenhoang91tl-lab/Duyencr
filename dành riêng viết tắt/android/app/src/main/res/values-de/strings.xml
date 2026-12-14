@@ -61,6 +61,8 @@
     <string name="guide_s3">Dein Handy beendet Hintergrund-Apps (Xiaomi, Oppo, Samsung)? Einstellungen › Akku › %1$s › „Unbeschränkt“ wählen.</string>
     <string name="guide_open_a11y">Bedienungshilfen öffnen</string>
     <string name="guide_open_info">App-Info öffnen</string>
+    <string name="lang_menu">🌐 Sprache</string>
+    <string name="lang_title">Sprache wählen</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Kürzel</string>
     <string name="tab_translate">Übersetzen</string>

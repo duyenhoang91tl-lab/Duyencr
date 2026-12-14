@@ -61,6 +61,8 @@
     <string name="guide_s3">Ponsel sering mematikan aplikasi latar (Xiaomi, Oppo, Samsung)? Buka Pengaturan › Baterai › %1$s › pilih \"Tanpa batasan\".</string>
     <string name="guide_open_a11y">Buka Aksesibilitas</string>
     <string name="guide_open_info">Buka info aplikasi</string>
+    <string name="lang_menu">🌐 Bahasa</string>
+    <string name="lang_title">Pilih bahasa</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Singkatan</string>
     <string name="tab_translate">Terjemah</string>

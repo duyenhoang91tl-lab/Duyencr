@@ -62,6 +62,8 @@
     <string name="guide_s3">Phone kills background apps (Xiaomi, Oppo, Samsung)? Go to Settings › Battery › %1$s › choose \"Unrestricted\".</string>
     <string name="guide_open_a11y">Open Accessibility</string>
     <string name="guide_open_info">Open app info</string>
+    <string name="lang_menu">🌐 Language</string>
+    <string name="lang_title">Choose language</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Shortcuts</string>
     <string name="tab_translate">Translate</string>

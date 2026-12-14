@@ -31,6 +31,14 @@ internal const val AUTO_TAP_CHAT_PHOTO_BUTTON = false
 
 class ExpanderService : AccessibilityService() {
     private var popup: View? = null
+    // Chuỗi theo ngôn ngữ người dùng chọn trong app (mặc định tiếng Anh), đọc lại mỗi lần để đổi ngôn ngữ có hiệu lực ngay.
+    private var resCode = ""; private var resCache: android.content.res.Resources? = null
+    override fun getResources(): android.content.res.Resources {
+        val b = try { baseContext } catch (_: Throwable) { null } ?: return super.getResources()
+        val c = LangPrefs.code(b)
+        if (c != resCode || resCache == null) { resCache = LangPrefs.resources(b); resCode = c }
+        return resCache!!
+    }
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
 
     override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis(); onFocusEvent() }

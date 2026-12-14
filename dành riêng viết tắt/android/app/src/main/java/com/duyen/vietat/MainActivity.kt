@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +48,8 @@ object EditRequest {
 class MainActivity : ComponentActivity() {
     companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
     private lateinit var crm: CrmWeb
+    // Ngôn ngữ giao diện do người dùng chọn (mặc định tiếng Anh) — xem LangPrefs.kt.
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(LangPrefs.wrap(newBase)) }
     private fun readEdit(i: Intent?) {
         if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
             EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
@@ -154,6 +157,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     val appPrefs = ctx.getSharedPreferences("app", 0)
     var showDisc by remember { mutableStateOf(!appPrefs.getBoolean("a11yConsent", false) && !serviceOn(ctx)) }
     var showServer by remember { mutableStateOf(false) }
+    var showLang by remember { mutableStateOf(false) }
     val askService: () -> Unit = {
         if (appPrefs.getBoolean("a11yConsent", false)) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } else { showDisc = true }
     }
@@ -235,6 +239,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             DropdownMenuItem({ Text(stringResource(R.string.menu_privacy)) }, { menu = false; runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ctx.getString(R.string.privacy_url)))) } })
                             // Hộp chẩn đoán (tiếng Việt, cho nhà phát triển) chỉ hiện ở bản debug — bản phát hành trên Play không có.
                             if ((ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) DropdownMenuItem({ Text("🩺 Diagnostics") }, { menu = false; diag = true })
+                            DropdownMenuItem({ Text(stringResource(R.string.lang_menu)) }, { menu = false; showLang = true })
                             if (on) DropdownMenuItem({ Text(stringResource(R.string.menu_a11y)) }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
                     }
@@ -313,6 +318,26 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         }
     }
     copyChoose?.let { cs -> CopyChooserDialog(cs, onPick = { t -> doCopy(cs, t); copyChoose = null }, onDismiss = { copyChoose = null }) }
+    if (showLang) {
+        val cur = LangPrefs.code(ctx)
+        AlertDialog(onDismissRequest = { showLang = false },
+            title = { Text(stringResource(R.string.lang_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LangPrefs.LANGS.forEach { (code, name) ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            showLang = false
+                            if (code != cur) { LangPrefs.set(ctx, code); (ctx as? android.app.Activity)?.recreate() }
+                        }.padding(vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(code == cur, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ showLang = false }) { Text(stringResource(R.string.close)) } })
+    }
     if (diag) DiagDialog { diag = false }
     if (showCombos) ComboScreen { showCombos = false }
     if (showDisc) A11yDisclosure(

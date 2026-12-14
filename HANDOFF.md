@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — BẢN PLAY: NGÔN NGỮ MẶC ĐỊNH TIẾNG ANH + CHỌN NGÔN NGỮ TRONG APP) — CODE XONG, CHƯA BIÊN DỊCH
+- Duyên yêu cầu: mặc định English, có mục chọn ngôn ngữ/quốc gia cho người dùng. NGUYÊN NHÂN GỐC: app theo ngôn ngữ máy nên khi Duyên quay video Trợ năng thì hộp công bố hiện tiếng Việt, người duyệt Google đọc tiếng Anh.
+- ✅ `LangPrefs.kt` (mặc định `en`, KHÔNG theo ngôn ngữ máy; 8 ngôn ngữ kèm cờ nước: 🇺🇸 en, 🇻🇳 vi, 🇪🇸 es, 🇧🇷 pt-BR, 🇫🇷 fr, 🇩🇪 de, 🇯🇵 ja, 🇮🇩 id; lưu SharedPreferences "app" khoá `lang`). `MainActivity.attachBaseContext` bọc ngôn ngữ; menu ⋮ › 🌐 Language mở hộp chọn (radio) rồi `recreate()`. `ExpanderService.getResources()` đọc lại ngôn ngữ mỗi lần → bảng chọn nổi/toast của dịch vụ đổi ngay, không cần tắt bật dịch vụ. Chuỗi `lang_menu`, `lang_title` ở `i18n/t_lang.py` (207 key, check OK).
+- Lưu ý: tên dịch vụ trong Cài đặt › Trợ năng (`svc_label`) do HỆ THỐNG hiển thị theo ngôn ngữ MÁY, không theo lựa chọn trong app. Quay video: đặt ngôn ngữ máy English để cả phần hệ thống cũng tiếng Anh.
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: build xanh → Duyên quay lại video (gỡ app Viết Tắt cũ icon CRM, ngôn ngữ máy English, bỏ đoạn chính sách/nhiều hình, thêm demo ô mật khẩu + tắt dịch vụ).
+
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C4 XONG: THẺ "BẮT ĐẦU TRONG 3 BƯỚC" (StartGuide, Play), push main
 - ✅ `StartGuide.kt` bản Play (chuỗi 8 ngôn ngữ ở `i18n/t_guide.py`, 205 key, gen_strings --check OK), hiện ở đầu tab Viết tắt khi Trợ năng CHƯA bật. Nút "Mở Trợ năng" đi qua `askService` → hộp công bố nổi bật `A11yDisclosure` nếu chưa đồng ý (yêu cầu Google Play), KHÔNG mở thẳng cài đặt.
 - Khác bản CRM: bỏ bước "Cho phép cài đặt bị hạn chế" (chỉ với APK cài ngoài Play); tên app lấy từ `app_name`.

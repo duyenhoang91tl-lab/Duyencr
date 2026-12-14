@@ -61,6 +61,8 @@
     <string name="guide_s3">Votre téléphone ferme les applis en arrière-plan (Xiaomi, Oppo, Samsung) ? Allez dans Paramètres › Batterie › %1$s › choisissez « Sans restriction ».</string>
     <string name="guide_open_a11y">Ouvrir Accessibilité</string>
     <string name="guide_open_info">Ouvrir infos de l\'appli</string>
+    <string name="lang_menu">🌐 Langue</string>
+    <string name="lang_title">Choisir la langue</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Raccourcis</string>
     <string name="tab_translate">Traduire</string>
