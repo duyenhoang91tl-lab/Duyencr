@@ -190,4 +190,7 @@
     <string name="cw_errors">⚠ %1$d lỗi</string>
     <string name="cw_reload_arrow">↻ Tải lại</string>
     <string name="cw_reload">Tải lại</string>
+    <string name="menu_quick_on">⚪ Nút nổi: BẬT (bấm để tắt)</string>
+    <string name="menu_quick_off">⚪ Nút nổi: TẮT (bấm để bật)</string>
+    <string name="svc_tap_field">Bấm vào ô chat trước, rồi bấm nút nổi nhé</string>
 </resources>

@@ -190,4 +190,7 @@
     <string name="cw_errors">⚠ %1$d erros</string>
     <string name="cw_reload_arrow">↻ Recarregar</string>
     <string name="cw_reload">Recarregar</string>
+    <string name="menu_quick_on">⚪ Botão flutuante: LIGADO (toque para desligar)</string>
+    <string name="menu_quick_off">⚪ Botão flutuante: DESLIGADO (toque para ligar)</string>
+    <string name="svc_tap_field">Toque primeiro em uma caixa de chat e depois no botão flutuante</string>
 </resources>

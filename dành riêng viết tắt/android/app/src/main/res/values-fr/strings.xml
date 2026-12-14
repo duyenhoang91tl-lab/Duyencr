@@ -190,4 +190,7 @@
     <string name="cw_errors">⚠ %1$d erreurs</string>
     <string name="cw_reload_arrow">↻ Recharger</string>
     <string name="cw_reload">Recharger</string>
+    <string name="menu_quick_on">⚪ Bouton flottant : ACTIVÉ (touchez pour éteindre)</string>
+    <string name="menu_quick_off">⚪ Bouton flottant : DÉSACTIVÉ (touchez pour activer)</string>
+    <string name="svc_tap_field">Touchez d'abord un champ de discussion, puis le bouton flottant</string>
 </resources>

@@ -191,4 +191,7 @@
     <string name="cw_errors">⚠ %1$d errors</string>
     <string name="cw_reload_arrow">↻ Reload</string>
     <string name="cw_reload">Reload</string>
+    <string name="menu_quick_on">⚪ Floating button: ON (tap to turn off)</string>
+    <string name="menu_quick_off">⚪ Floating button: OFF (tap to turn on)</string>
+    <string name="svc_tap_field">Tap a chat box first, then tap the floating button</string>
 </resources>

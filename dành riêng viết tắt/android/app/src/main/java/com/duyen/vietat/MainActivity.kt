@@ -141,6 +141,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
             EditRequest.pending = null
         }
     }
+    var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi
     var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
@@ -204,6 +205,9 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                         IconButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
                         DropdownMenu(menu, { menu = false }) {
                             if (Crm.configured(ctx)) DropdownMenuItem({ Text(stringResource(R.string.menu_sync)) }, { menu = false; crm.detectName(); doSync() })
+                            DropdownMenuItem({ Text(stringResource(if (quick) R.string.menu_quick_on else R.string.menu_quick_off)) }, {
+                                menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
+                            })
                             DropdownMenuItem({ Text(stringResource(if (suggest) R.string.menu_suggest_on else R.string.menu_suggest_off)) }, {
                                 menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
                             })

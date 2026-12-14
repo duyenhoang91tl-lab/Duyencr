@@ -4232,3 +4232,9 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - 🧪 `tools/test-b-src32.js` (19 ca) ĐẠT; sửa `test-b-six-sections.js` (thứ tự 1,2,3.1,3.2,4…7). Toàn bộ test-b-*, test-pos*, 6 cổng deploy-web đạt; ngân sách nguồn trong trần (190 thẻ, 156 file js).
 - ⚠️ CHƯA thử với dữ liệu thật: Duyên mở Báo cáo B → cuộn xuống mục 3.2, so doanh thu từng Sale với 3.1 (3.2 phải ≤ 3.1; chênh = doanh thu các nguồn bị loại, ghi ở dòng "Đã loại N đơn…"). Nếu tên nguồn trong dữ liệu ghi khác (vd có tiền tố) → admin dùng "+ Thêm" đúng chữ hiển thị ở danh sách tích.
 - ⏭ KẾ TIẾP (nếu Duyên muốn): áp 3.2 cho cả bảng "Theo Sale" mục 1 / xuất Sheet; hiện chỉ mục 3.2 trong màn hình, nút xuất Sheet vẫn xuất 3.1.
+
+## 14/12/2026 (tối) — BẢN PLAY RIÊNG (`dành riêng viết tắt/android/`): BƯỚC 1 NÚT NỔI — XONG (chưa biên dịch; CI build-android-rieng.yml kiểm)
+- Duyên yêu cầu mang 4 tính năng của CRM viết tắt sang bản Play: (1) nút nổi, (2) hàng thư mục mẫu ở trên, (3) tìm theo nội dung/phạm vi, (4) tạo chủ đề (từ khoá).
+- ✅ Bước 1 nút nổi: `QuickBtn.kt` (logic thuần, chép từ bản chính) + `QuickBtnPrefs.kt` + `ExpanderService.kt` (showBtn/hideBtn/openBrowse: luôn hiện, kéo được, bấm = mở bảng lướt toàn bộ mẫu, chèn = nối vào cuối ô chat) + `accessibility_config.xml` (thêm typeViewFocused|typeWindowStateChanged) + menu ⋮ bật/tắt "Nút nổi" trong MainActivity + 3 chuỗi mới (menu_quick_on/off, svc_tap_field) đủ 8 ngôn ngữ. Test logic: `test/QuickBtnTest.kt` + `run-quickbtn-test.sh` (cần kotlinc).
+- ⚠️ Bản Play: bảng lướt dùng Picker cũ (chưa có ô tìm/phân trang như bản chính) — danh sách dài sẽ chỉ cuộn.
+- ⏭ BƯỚC KẾ: (2) hàng chip thư mục ở đầu danh sách App() trong MainActivity.kt (lọc theo `selKey`, nút "thư mục mới" dùng FolderTree); (3) chọn phạm vi tìm (tất cả/nội dung/chủ đề/thư mục/mã) trong `SnipFilter.searchScore`; (4) UI tạo/sửa chủ đề (từ khoá) — SnippetDialog đã có ô `kw`, cần chọn nhanh từ chủ đề có sẵn.

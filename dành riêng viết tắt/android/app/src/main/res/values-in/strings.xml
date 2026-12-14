@@ -190,4 +190,7 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
+    <string name="menu_quick_on">⚪ Tombol mengambang: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_quick_off">⚪ Tombol mengambang: MATI (ketuk untuk menyalakan)</string>
+    <string name="svc_tap_field">Ketuk kolom obrolan dulu, lalu ketuk tombol mengambang</string>
 </resources>

@@ -190,4 +190,7 @@
     <string name="cw_errors">⚠ %1$d Fehler</string>
     <string name="cw_reload_arrow">↻ Neu laden</string>
     <string name="cw_reload">Neu laden</string>
+    <string name="menu_quick_on">⚪ Schwebende Taste: AN (zum Ausschalten tippen)</string>
+    <string name="menu_quick_off">⚪ Schwebende Taste: AUS (zum Einschalten tippen)</string>
+    <string name="svc_tap_field">Tippe zuerst auf ein Chatfeld, dann auf die schwebende Taste</string>
 </resources>

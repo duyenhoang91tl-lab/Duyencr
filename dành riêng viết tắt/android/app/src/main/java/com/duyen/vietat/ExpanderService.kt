@@ -33,11 +33,12 @@ class ExpanderService : AccessibilityService() {
     private var popup: View? = null
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
 
-    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis() }
+    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis(); onFocusEvent() }
 
     private var lastText = ""
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) { onFocusEvent(); return }   // nút nổi: hiện/ẩn theo cửa sổ đang mở
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
         val pkg = e.packageName?.toString().orEmpty()
@@ -98,6 +99,83 @@ class ExpanderService : AccessibilityService() {
         return all.filter { it.r.top >= 0 && it.r.top < h && it.s.lowercase() !in bad && it.s.length in 2..60 && it.s.any { c -> c.isLetter() } }
             .sortedWith(compareBy<T>({ it.desc }, { it.r.top / 40 }, { it.r.left }))
             .firstOrNull { !(it.desc && it.click) }?.s
+    }
+
+    // ───────────── NÚT NỔI (bản Play): luôn hiện, KÉO ĐƯỢC, BẤM = mở bảng lướt toàn bộ mẫu rồi chèn/nối vào ô chat đang focus ─────────────
+    private var btn: View? = null
+
+    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null }
+
+    private fun onFocusEvent() {
+        if (!QuickBtnPrefs.enabled(this)) { hideBtn(); return }
+        if (popup != null) return
+        val ap = rootInActiveWindow?.packageName?.toString()
+        if (ap == packageName) hideBtn() else if (btn == null) showBtn()
+    }
+
+    private fun showBtn() {
+        if (btn != null || !QuickBtnPrefs.enabled(this)) return
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val size = dp(48); val margin = dp(8); val minTop = dp(80)
+        val start = QuickBtnPrefs.pos(this) ?: QuickBtn.defaultPos(dm.widthPixels, dm.heightPixels, size, margin)
+        val pos = QuickBtn.clampPos(start.first, start.second, dm.widthPixels, dm.heightPixels, size, margin, minTop)
+        val iv = ImageView(this)
+        iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
+        iv.contentDescription = getString(R.string.app_name)
+        iv.setPadding(dp(6), dp(6), dp(6), dp(6))
+        iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF2FFFFFF.toInt()); setStroke(dp(1), 0x33000000) }
+        iv.elevation = dp(4).toFloat()
+        val lp = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = pos.first; y = pos.second }
+        var sx = 0; var sy = 0; var ox = 0; var oy = 0; var drag = false
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        iv.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { sx = ev.rawX.toInt(); sy = ev.rawY.toInt(); ox = lp.x; oy = lp.y; drag = false; true }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX.toInt() - sx; val dy = ev.rawY.toInt() - sy
+                    if (!drag && QuickBtn.isDrag(dx, dy, slop)) drag = true
+                    if (drag) {
+                        val m = resources.displayMetrics
+                        val p = QuickBtn.clampPos(ox + dx, oy + dy, m.widthPixels, m.heightPixels, size, margin, minTop)
+                        lp.x = p.first; lp.y = p.second
+                        runCatching { wm.updateViewLayout(v, lp) }
+                    }
+                    true
+                }
+                android.view.MotionEvent.ACTION_UP -> { if (drag) QuickBtnPrefs.setPos(this, lp.x, lp.y) else openBrowse(); true }
+                else -> true
+            }
+        }
+        wm.addView(iv, lp)
+        btn = iv
+    }
+
+    /** Bấm nút nổi: tìm ô gõ đang focus (không có thì ô gõ nhìn thấy đầu tiên), mở bảng lướt; chèn = NỐI vào cuối ô chat. */
+    private fun openBrowse() {
+        val root = rootInActiveWindow
+        val n = root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable && !it.isPassword } ?: root?.let { findEditable(it) }
+        if (n == null) { say(getString(R.string.svc_tap_field), 3500); return }
+        val pkg = n.packageName?.toString().orEmpty()
+        runCatching { n.refresh() }
+        val text = QuickBtn.currentText(n.text, n.isShowingHintText)
+        try { show(n, text, "", Store.snippets, findName()) }
+        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
+    }
+
+    private fun findEditable(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var found: AccessibilityNodeInfo? = null
+        fun walk(x: AccessibilityNodeInfo?, depth: Int) {
+            if (x == null || found != null || depth > 30) return
+            if (x.isEditable && !x.isPassword && x.isVisibleToUser) { found = x; return }
+            for (i in 0 until x.childCount) walk(x.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return found
     }
 
     /** Màn chọn TO (Picker): cuộn, chọn nhiều chữ + hình, bấm đúp hình để phóng/thu. Không giới hạn số lựa chọn như popup cũ (≤8). */
@@ -544,5 +622,5 @@ class ExpanderService : AccessibilityService() {
 
     private fun hide() { popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
     override fun onInterrupt() = hide()
-    override fun onDestroy() { Diag.connectedAt = 0L; hide(); super.onDestroy() }
+    override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }
