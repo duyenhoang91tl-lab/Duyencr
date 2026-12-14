@@ -275,7 +275,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         onDismiss = { pickFolder = false })
     if (newFolder) {
         // Thư mục con: gõ "Mẹ › Con" (đang đứng trong 1 thư mục tự tạo thì điền sẵn tên mẹ). Cây dựng từ tên nên không đổi dữ liệu/đồng bộ.
-        var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("CRM")) node.key + " › " else "") }
+        var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("☁")) node.key + " › " else "") }
         AlertDialog(onDismissRequest = { newFolder = false }, title = { Text(stringResource(R.string.folder_new_title)) },
             text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.folder_name_label)) },
                 supportingText = { Text(stringResource(R.string.folder_sub_hint)) }) },
@@ -437,7 +437,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_btn)) }
                 OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text(stringResource(R.string.abbr_label)) })
                 OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text(stringResource(R.string.kw_label)) })
-                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "CRM"), style = MaterialTheme.typography.bodySmall)
+                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "☁"), style = MaterialTheme.typography.bodySmall)
                 else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
                     Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: stringResource(R.string.folder_default)) + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

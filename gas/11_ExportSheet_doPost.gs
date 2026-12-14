@@ -384,6 +384,15 @@ function doPostCore_(e) {
     if (action === 'aiKeySave')           return aiKeySave_(data);
     if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
     if (action === 'aiKeyTest')           return aiKeyTest_(data);
+    if (action === 'posKeyStatus')        return posKeyStatus_(data);
+    if (action === 'posKeySave')          return posKeySave_(data);
+    if (action === 'posKeyDelete')        return posKeyDelete_(data);
+    if (action === 'posKeyTest')          return posKeyTest_(data);
+    if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
+    if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
+    if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
+    if (action === 'posSyncTrigger')      return posSyncTrigger_(data);  // B3c: bat/tat trigger dinh ky (admin)
+    if (action === 'posOrdersList')       return posOrdersList_(data);   // danh sach don giong POS (admin, chi doc)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);

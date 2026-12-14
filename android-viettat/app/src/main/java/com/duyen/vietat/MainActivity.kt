@@ -168,7 +168,7 @@ fun App(crm: CrmWeb) {
     var trGuide by remember { mutableStateOf(false) }   // hộp hướng dẫn lần đầu Dịch màn hình
     val startTranslate0 = {
         if (!Settings.canDrawOverlays(ctx)) {
-            Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Viết Tắt rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Bật \"Hiển thị trên ứng dụng khác\" cho Text Shortcut rồi quay lại bấm lần nữa", Toast.LENGTH_LONG).show()
             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
         } else if (ScreenTranslateService.running) ScreenTranslateService.stop(ctx)
         else projLauncher.launch((ctx.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager).createScreenCaptureIntent())
@@ -245,7 +245,7 @@ fun App(crm: CrmWeb) {
                                 val detail = if (Build.VERSION.SDK_INT >= 31)
                                     Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME, android.content.ComponentName(ctx, ExpanderService::class.java).flattenToString())
                                 else Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                Toast.makeText(ctx, "Ở trang này: bấm «Lối tắt» (Shortcut) rồi TẮT «Nút Trợ năng» cho Viết Tắt. Nếu không thấy: Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Viết Tắt.", Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, "Ở trang này: bấm «Lối tắt» (Shortcut) rồi TẮT «Nút Trợ năng» cho Text Shortcut. Nếu không thấy: Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Text Shortcut.", Toast.LENGTH_LONG).show()
                                 runCatching { ctx.startActivity(detail) }.onFailure { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                             })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
