@@ -55,14 +55,15 @@ function _kpiPtsScore_(metrics, actuals) {
   });
   return { points: Math.round(pts * 100) / 100, items: items, weightSum: ws };
 }
-var KPIPTS_GET_ACTIONS_ = { kpiPointsGet: 1 };
+var KPIPTS_GET_ACTIONS_ = { kpiPointsGet: 1, kpiPointsReport: 1 };
 var KPIPTS_POST_ACTIONS_ = { kpiPointsSave: 1 };
 function kpiPointsDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
+    if (action === 'kpiPointsReport') return jsonOut_(kpiPointsReport_(a.user, p && p.period, p && p.dept));
     var cfg = _kpiPtsCfgParse_(getSetting_('kpiPointsConfig')), role = String(a.user.role || '').toLowerCase(), mine = _kpiFold_(a.user.team || '');
     var deps = {}; Object.keys(cfg.departments).forEach(function (d) { deps[d] = { metrics: cfg.departments[d].metrics, canEdit: _kpiPtsCanEdit_(a.user, d) }; });
-    return jsonOut_({ ok: true, departments: deps, myTeam: String(a.user.team || ''), canCreate: role === 'admin' || (role === 'leader' && !!mine) });
+    return jsonOut_({ ok: true, departments: deps, myTeam: String(a.user.team || ''), canCreate: role === 'admin' || (role === 'leader' && !!mine), sources: Object.keys(KPIPTS_SOURCES_).map(function (k) { return { key: k, label: KPIPTS_SOURCES_[k].label }; }) });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc chi tieu KPI: ' + (err && err.message || err) }); }
 }
 function kpiPointsDoPost_(action, d) {
@@ -76,5 +77,32 @@ function kpiPointsDoPost_(action, d) {
       return jsonOut_({ ok: true, dept: r.dept, metrics: r.cfg.departments[r.dept].metrics });
     });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi luu chi tieu KPI: ' + (err && err.message || err) }); }
+}
+
+// ── Bước B2a: GHÉP CHỈ TIÊU → SỐ LIỆU THẬT + BÁO CÁO ĐIỂM THEO BỘ PHẬN (GET kpiPointsReport) ──
+// Số liệu từng người lấy từ buildTeamMetrics_ (cùng nguồn Tổng quan/Báo cáo G). Chỉ tiêu có `key` ngoài danh mục dưới đây → 0 điểm + báo `unknownKeys` (không đoán nguồn).
+// "Càng thấp càng tốt" (đơn thất bại…) CHƯA hỗ trợ vì công thức min(đạt ÷ định mức, trần) chỉ đúng cho chỉ tiêu càng cao càng tốt → không đưa vào danh mục.
+// tylechot cùng đơn vị với báo cáo (số %, vd 2,5 = 2,5%) → định mức nhập cùng đơn vị. "Tỷ lệ bán lại" chưa có số liệu theo từng sale → chưa có trong danh mục.
+var KPIPTS_SOURCES_ = {
+  doanhthu: { field: 'revenue', label: 'Doanh thu (đ)' }, sodon: { field: 'orders', label: 'Số đơn' }, pctkpi: { field: 'pct', label: '% đạt KPI bậc' },
+  tylechot: { field: 'tyLeChot', label: 'Tỷ lệ chốt (%)' }, tuongtac: { field: 'tongTT', label: 'Số tương tác' }, sdtmangve: { field: 'sdtMangVe', label: 'SĐT mang về' }, khachmoi: { field: 'careLeads', label: 'Khách CS thêm mới' }
+};
+function _kpiPtsActualsOf_(person) {
+  var a = {}; Object.keys(KPIPTS_SOURCES_).forEach(function (k) { var v = person ? person[KPIPTS_SOURCES_[k].field] : null; if (v !== null && v !== undefined && v !== '' && isFinite(Number(v))) a[k] = Number(v); });
+  return a;
+}
+function kpiPointsReport_(user, period, dept) {
+  var ym = /^\d{4}-\d{2}$/.test(String(period || '')) ? String(period) : _kpiPeriodOf_(_vnYmd_(new Date()));
+  var cfg = _kpiPtsCfgParse_(getSetting_('kpiPointsConfig')), dn = null;
+  Object.keys(cfg.departments).forEach(function (d) { if (dn === null && _kpiFold_(d) === _kpiFold_(dept)) dn = d; });
+  if (dn === null) return { ok: false, error: 'Bo phan chua co chi tieu KPI.' };
+  var metrics = cfg.departments[dn].metrics, unknown = metrics.filter(function (m) { return !KPIPTS_SOURCES_[m.key]; }).map(function (m) { return m.key; });
+  var tm = buildTeamMetrics_(_ymFirstDay_(ym), _ymLastDay_(ym), null), seeAll = _kpiPtsCanEdit_(user, dn), mine = _kpiMyNames_(user).map(_kpiFold_), f = _kpiFold_(dn);
+  var rows = (tm.list || []).filter(function (p) {
+    if (_kpiFold_(p.dept) !== f && _kpiFold_(p.deptKey) !== f) return false;
+    return seeAll || mine.indexOf(_kpiFold_(p.name)) >= 0;
+  }).map(function (p) { var sc = _kpiPtsScore_(metrics, _kpiPtsActualsOf_(p)); return { name: p.name, points: sc.points, items: sc.items }; })
+    .sort(function (x, y) { return y.points - x.points; });
+  return { ok: true, period: ym, dept: dn, metrics: metrics, unknownKeys: unknown, canSeeAll: seeAll, rows: rows, warnings: tm.warnings || [] };
 }
 
