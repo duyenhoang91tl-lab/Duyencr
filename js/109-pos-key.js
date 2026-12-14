@@ -32,6 +32,48 @@ function posKeyProbeText_(r) {
   });
   return out.join('\n');
 }
+// ── ĐỒNG BỘ ĐƠN POS → sheet "pos" (B3c, Duyên 14/12/2026): xem trước (dryRun, KHÔNG ghi) rồi mới ghi ──
+function posKeyYmdToday_() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+// Kiểm tra khoảng ngày trước khi gọi backend (thuần): '' = hợp lệ, ngược lại là câu báo lỗi.
+function posKeySyncCheck_(from, to) {
+  var re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(String(from || '')) || !re.test(String(to || ''))) return 'Chọn đủ "Từ ngày" và "Đến ngày".';
+  var a = Date.parse(from + 'T00:00:00Z'), b = Date.parse(to + 'T00:00:00Z');
+  if (!isFinite(a) || !isFinite(b)) return 'Ngày không hợp lệ.';
+  if (b < a) return '"Đến ngày" phải sau hoặc bằng "Từ ngày".';
+  if ((b - a) / 86400000 > 45) return 'Chọn tối đa 45 ngày mỗi lần (chia nhỏ ra cho nhẹ).';
+  return '';
+}
+// Gọn kết quả posOrdersSync thành vài dòng dễ đọc (thuần, test được). Số liệu lấy NGUYÊN từ backend, không tự tính.
+function posKeySyncText_(r) {
+  if (!r || !r.ok) return (r && r.error) || 'Không đồng bộ được.';
+  var n = function (x) { return Array.isArray(x) ? x.length : (Number(x) || 0); }, pl = r.plan || {}, w = r.written;
+  var out = [(r.dryRun ? '🧪 XEM TRƯỚC — CHƯA ghi gì vào sheet' : '✅ ĐÃ GHI vào sheet "pos"') + (r.shop ? ' · shop ' + r.shop : '') + (r.mode ? ' · chế độ ' + r.mode : '')];
+  out.push('Đọc từ POS: ' + (r.fetched || 0) + (r.total != null ? '/' + r.total : '') + ' đơn' + (r.pages != null ? ' (' + r.pages + ' trang)' : ''));
+  out.push('Kế hoạch: thêm mới ' + n(pl.append) + ' · cập nhật ' + n(pl.update) + ' · không đổi ' + n(pl.unchanged) + ' · hủy ' + n(pl.cancelled));
+  var skip = []; if (r.beforeFrom) skip.push('trước ngày bắt đầu POS: ' + r.beforeFrom); if (n(pl.skippedDeleted)) skip.push('đơn xoá chưa có: ' + n(pl.skippedDeleted)); if (n(pl.noId)) skip.push('thiếu mã đơn: ' + n(pl.noId));
+  if (skip.length) out.push('Bỏ qua: ' + skip.join(' · '));
+  var warn = []; if (n(pl.dupOrders)) warn.push('trùng đơn trong API: ' + n(pl.dupOrders)); if (n(pl.dupSheetIds)) warn.push('trùng mã trong sheet: ' + n(pl.dupSheetIds));
+  if (warn.length) out.push('⚠ ' + warn.join(' · '));
+  if (w) out.push('Đã ghi: thêm ' + (w.appended || 0) + ' · cập nhật ' + (w.updated || 0) + (w.deferred ? ' · hoãn ' + w.deferred + ' (bấm Ghi lần nữa để làm nốt)' : ''));
+  if (r.partial) out.push('⚠ CHƯA HẾT: POS còn trang tiếp (trang ' + r.nextPage + ') — bấm "⏭ Chạy tiếp".');
+  else if (r.dryRun) out.push('Số liệu hợp lý? Bấm "✅ Ghi vào sheet pos" (chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1).');
+  return out.join('\n');
+}
+// Một bước của luồng đồng bộ (thuần + gọi backend qua fetchFn, test được). state = ov._sync trước đó. CHỐT AN TOÀN: chỉ GHI khi đã XEM TRƯỚC đúng khoảng ngày; ghi xong phải xem trước lại.
+async function posKeySyncStep_(state, act, inputs, gs, fetchFn, confirmFn, busyFn) {
+  var sy = state || {}, cont = act === 'synctiep', wr = act === 'syncgo';
+  var from = cont ? sy.from : String((inputs && inputs.from) || '').trim(), to = cont ? sy.to : String((inputs && inputs.to) || '').trim();
+  var bad = posKeySyncCheck_(from, to); if (bad) return { state: sy, say: { text: bad, ok: false } };
+  if (wr && !(sy.dry && sy.dry.from === from && sy.dry.to === to)) return { state: sy, say: { text: 'Bấm "Xem trước" đúng khoảng ngày này trước khi ghi.', ok: false } };
+  var dryRun = cont ? !!sy.lastDry : !wr;
+  if (!dryRun && confirmFn && !confirmFn(from, to)) return { state: sy, cancelled: true };
+  if (busyFn) busyFn(dryRun);
+  var sr = await posKeyCall_(gs, 'posOrdersSync', { dryRun: dryRun, from: from, to: to, page: cont ? sy.nextPage : undefined }, fetchFn);
+  if (!sr || !sr.ok) return { state: sy, say: { text: (sr && sr.error) || 'Không đồng bộ được.', ok: false } };
+  var ns = { from: from, to: to, lastDry: dryRun, nextPage: sr.partial ? sr.nextPage : null, dry: dryRun ? { from: from, to: to } : null };
+  return { state: ns, say: { text: posKeySyncText_(sr), ok: true }, json: JSON.stringify(sr, null, 2), enableGo: !!ns.dry, showNext: !!sr.partial };
+}
 function posKeyShopsHtml_(shops, chosen) {
   return (shops || []).map(function (s) {
     var on = String(s.id) === String(chosen);
@@ -48,7 +90,11 @@ function posKeyHtml_(st) {
     + '<div id="poskey-shops" style="margin-bottom:8px"></div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-poskey="test">🔎 Thử kết nối</button><button type="button" class="btn btn-primary" data-poskey="save">💾 Lưu</button>' + (st && st.configured ? '<button type="button" class="btn" data-poskey="del" style="color:#b91c1c">🗑 Xoá key</button>' : '') + '</div>'
     + (st && st.configured ? '<div style="margin-top:10px"><button type="button" class="btn" data-poskey="probe" title="Chỉ đọc: lấy vài đơn POS từ đầu tháng 12 để xem cấu trúc dữ liệu (SĐT/tên khách đã che)">🧪 Xem mẫu đơn POS</button></div>' : '')
-    + '<div id="poskey-msg" style="font-size:12px;margin-top:10px;min-height:18px"></div><pre id="poskey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
+    + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🔄 Đồng bộ đơn POS → sheet "pos"</div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="poskey-from" type="date" value="2026-12-01" style="' + inp + ';width:auto"><span>→</span><input id="poskey-to" type="date" value="' + posKeyYmdToday_() + '" style="' + inp + ';width:auto"></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-poskey="syncdry" title="Chỉ đọc từ POS và so với sheet, KHÔNG ghi gì">🧪 Xem trước (không ghi)</button><button type="button" class="btn btn-primary" data-poskey="syncgo" disabled title="Mở sau khi Xem trước đúng khoảng ngày này">✅ Ghi vào sheet pos</button><button type="button" class="btn" data-poskey="synctiep" style="display:none">⏭ Chạy tiếp</button></div>'
+      + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Xem trước KHÔNG ghi gì. Ghi chỉ chạy sau khi đã Xem trước đúng khoảng ngày. Sheet "pos" chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1.</div></div>' : '')
+    + '<div id="poskey-msg" style="font-size:12px;margin-top:10px;min-height:18px;white-space:pre-line;line-height:1.5"></div><pre id="poskey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
 }
 async function posKeyOpen_() {
   var old = document.getElementById('poskey-ov'); if (old) old.remove();
@@ -79,6 +125,16 @@ async function posKeyOpen_() {
       else say((pr && pr.error) || 'Không lấy được mẫu đơn.', false);
       return;
     }
+    if (act === 'syncdry' || act === 'syncgo' || act === 'synctiep') {
+      var sres = await posKeySyncStep_(ov._sync, act, { from: (ov.querySelector('#poskey-from') || {}).value, to: (ov.querySelector('#poskey-to') || {}).value }, gs, fetch,
+        function (f, t) { return confirm('Ghi đơn POS từ ' + f + ' đến ' + t + ' vào sheet "pos"?\n(Chưa ảnh hưởng báo cáo cho tới khi bật POS_SOURCE=1.)'); },
+        function (dry) { b.disabled = true; say(dry ? 'Đang đọc đơn từ POS (xem trước, chưa ghi)… có thể mất vài chục giây.' : 'Đang ghi đơn vào sheet pos…', true); });
+      b.disabled = false; ov._sync = sres.state;
+      if (sres.cancelled) { say('', true); return; }
+      say(sres.say.text, sres.say.ok);
+      if (sres.json) { var so = ov.querySelector('#poskey-out'); so.style.display = ''; so.textContent = sres.json; var goB = ov.querySelector('[data-poskey="syncgo"]'), nxB = ov.querySelector('[data-poskey="synctiep"]'); if (goB) goB.disabled = !sres.enableGo; if (nxB) nxB.style.display = sres.showNext ? '' : 'none'; }
+      return;
+    }
     var key = (keyIn.value || '').trim(), shop = (shopIn.value || '').trim();
     if (act === 'save' && !key) { say('Dán API key trước khi bấm Lưu.', false); return; }
     if (act === 'del' && !confirm('Xoá API key POS? Các màn đang dùng danh mục POS sẽ quay về dữ liệu cũ.')) return;
@@ -95,4 +151,4 @@ async function posKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { posKeySyncStep_, posKeySyncText_, posKeySyncCheck_, posKeyYmdToday_, posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
