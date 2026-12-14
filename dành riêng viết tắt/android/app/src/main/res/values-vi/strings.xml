@@ -187,4 +187,6 @@
     <string name="combo_empty">Chưa có combo. Tạo trong app: ⋮ → Combo.</string>
     <string name="combo_back">← Quay lại</string>
     <string name="menu_template">Tải form mẫu (CSV)</string>
+    <string name="menu_suggest_on">💡 Gợi ý khi gõ: BẬT (bấm để tắt)</string>
+    <string name="menu_suggest_off">💡 Gợi ý khi gõ: TẮT (bấm để bật)</string>
 </resources>
