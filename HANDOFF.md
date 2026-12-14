@@ -11,8 +11,9 @@
   - ✅ Bước 5 (t_web.py): chữ tiếng Việt CRM → thư viện nhóm.
   - ✅ Bước 6: `values-vi/strings.xml` sinh lại.
   - ✅ Bước 7: `Data.kt` (test Store xanh + thử mục chỉ có ảnh).
-- ĐANG LÀM: bước 8
-- ⏭ BƯỚC KẾ TIẾP: MainActivity.kt
+  - ✅ Bước 8: `MainActivity.kt`.
+- ĐANG LÀM: bước 9
+- ⏭ BƯỚC KẾ TIẾP: build.gradle.kts tăng bản
 
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
