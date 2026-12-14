@@ -733,8 +733,8 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
       marketer:      r[13] ? String(r[13]).trim() : '',
       ghiChu:        r[DON_COL_GHICHU] ? String(r[DON_COL_GHICHU]) : '', // cot Q — ghi chu don ("Ghép cùng đơn" + ma bo dem)
       maBoDem:       r[DON_COL_MABODEM] ? String(r[DON_COL_MABODEM]).trim() : '', // cot R — ma don co dinh (khoa chot ky hoa hong 7c); '' neu thieu
-      tienTraTruoc:  _normMoney_(r[DON_COL_TRATRUOC]),   // cot S — tien khach da chuyen khoan truoc (0 neu sheet khong co cot S / doc tu Supabase)
-      giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot T — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
+      tienTraTruoc:  DON_COL_TRATRUOC >= 0 ? _normMoney_(r[DON_COL_TRATRUOC]) : 0,   // hien KHONG co cot tra truoc (DON_COL_TRATRUOC = -1)
+      giaNiemYet:    _donListPriceTotal_(r[DON_COL_DONGIA], r[10])   // cot S — tong gia niem yet truoc giam (0 neu khong co/khong doc duoc)
     } });
   }
   return { items: items, lastNgay: lastNgayTaoDon };

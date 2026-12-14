@@ -57,11 +57,16 @@ ok(g(B, 'minhanh99') === 800000 && B.bhPrepaid.count === 0, 'tien tra truoc 0 / 
 // 7) Ten nguon go khac dau/hoa-thuong van nhan ra
 B = run([don('BH6T10/2026', 'minhanh99', 1000000, 'BẢO HÀNH', 300000)]);
 ok(g(B, 'minhanh99') === 700000, 'nguon "BẢO HÀNH" viet hoa van tru');
-// 8) Cot S doc tu sheet: _donConvertRows_ lay r[18]
-const row = new Array(19).fill(''); row[1] = '02/10/2026'; row[2] = 'minhanh99'; row[3] = 'K'; row[7] = 'Bảo hành'; row[11] = 3930000; row[18] = '2.175.000'; row[16] = 'BH1T10/2026';
+// 8) 11/12/2026 Duyen xac nhan: cot S (index 18) gio la DON GIA / GIA NIEM YET tung SP (khong con cot "Tien tra truoc"):
+//    _donConvertRows_ KHONG doc S lam tienTraTruoc (neu doc, don Bao hanh 1 SP bi tru nham ca gia niem yet vao doanh thu) ma doc S lam giaNiemYet.
+const row = new Array(19).fill(''); row[1] = '02/10/2026'; row[2] = 'minhanh99'; row[3] = 'K'; row[7] = 'Bảo hành'; row[11] = 3930000; row[10] = '1'; row[18] = '2.175.000'; row[16] = 'BH1T10/2026';
 const conv = J(vm.runInContext('_donConvertRows_', ctx)([row], 2, ''));
-ok(conv.items[0].obj.tienTraTruoc === 2175000, '_donConvertRows_ doc cot S (index 18), chuoi "2.175.000" -> 2175000');
-const row17 = row.slice(0, 17); ok(J(vm.runInContext('_donConvertRows_', ctx)([row17], 2, '')).items[0].obj.tienTraTruoc === 0, 'sheet chi co A:Q (khong cot S): tienTraTruoc = 0, khong loi');
+ok(conv.items[0].obj.tienTraTruoc === 0, '_donConvertRows_: cot S KHONG con la tien tra truoc (= 0)');
+ok(conv.items[0].obj.giaNiemYet === 2175000, '_donConvertRows_: cot S la gia niem yet tung SP (2.175.000)');
+// don that Duyen dan 09/12/2026: 3 SP, SL "1 ,1 ,2001", S "5550000 ;0 ;0"
+const real = new Array(19).fill(''); real[1] = '09/12/2026'; real[2] = ''; real[3] = 'c liên'; real[7] = 'Quầy Hào Nam'; real[8] = 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10 ,COMBO TAM LỘC ,HƯƠNG TRẦM'; real[10] = '1 ,1 ,2001'; real[11] = 5550000; real[14] = 'Đã nhận'; real[16] = 'TT CK'; real[17] = 'M50468'; real[18] = '5550000 ;0 ;0';
+const rc = J(vm.runInContext('_donConvertRows_', ctx)([real], 2, '')).items[0].obj;
+ok(rc.giaNiemYet === 5550000 && rc.tienTraTruoc === 0, 'don that 09/12: giaNiemYet = 5.550.000 (tu cot S), tienTraTruoc = 0');
 // 9) tach don: cong tien tra truoc cac phan
 const realMerge = fs.readFileSync(path.join(__dirname, '..', 'gas_v13.js'), 'utf8'); const mctx = Object.assign({}, ctx); vm.createContext(mctx); vm.runInContext(realMerge.slice(realMerge.indexOf('var TACH_DON_RE_SRC_'), realMerge.indexOf('// ── DON QUAY HAO NAM CO GAN THE SALE')) + '\nfunction _donHasExcludedStatus_(){return false;} function normPhone_(x){return String(x);} function parseVNDate_(x){return new Date(2026,9,2);} function _normTxt_(x){return String(x).toLowerCase();} function _isNumericTag_(x){return /^\\d+$/.test(x);}', mctx);
 const m = J(vm.runInContext('_mergeTachDon_', mctx)([Object.assign(don('254T10/2026/1 TÁCH', 'minhanh99', 1000000, 'Bảo hành', 100000), { soDienThoai: '0911111111' }), Object.assign(don('254T10/2026/2', 'minhanh99', 2000000, 'Bảo hành', 200000), { soDienThoai: '0911111111' })]));
