@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Link do Google Drive inválido</string>
     <string name="drive_fail">Não foi possível baixar. Compartilhe o arquivo com «Qualquer pessoa com o link» e verifique se é uma imagem.</string>
     <string name="drive_hint">Cole o link do Google Drive de uma foto (compartilhada com «Qualquer pessoa com o link»).</string>
+    <string name="combo_title">Combos</string>
+    <string name="combo_add">+ Novo combo</string>
+    <string name="combo_name">Nome do combo</string>
+    <string name="combo_text">Texto (itens, preço…)</string>
+    <string name="combo_template">Mensagem extra (opcional)</string>
+    <string name="combo_from_snippet">+ De mensagens salvas</string>
+    <string name="combo_empty">Nenhum combo ainda. Crie no app: ⋮ → Combos.</string>
+    <string name="combo_back">← Voltar</string>
 </resources>
