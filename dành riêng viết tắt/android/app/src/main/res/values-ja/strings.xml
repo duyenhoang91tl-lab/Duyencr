@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Google ドライブのリンクが正しくありません</string>
     <string name="drive_fail">ダウンロードできませんでした。「リンクを知っている全員」で共有された画像か確認してください。</string>
     <string name="drive_hint">写真の Google ドライブのリンクを貼り付けてください（「リンクを知っている全員」で共有）。</string>
+    <string name="combo_title">セット</string>
+    <string name="combo_add">+ セットを追加</string>
+    <string name="combo_name">セット名</string>
+    <string name="combo_text">本文（商品・価格など）</string>
+    <string name="combo_template">追加メッセージ（任意）</string>
+    <string name="combo_from_snippet">+ 保存済みメッセージから</string>
+    <string name="combo_empty">セットがありません。アプリの ⋮ → セット で作成してください。</string>
+    <string name="combo_back">← 戻る</string>
 </resources>
