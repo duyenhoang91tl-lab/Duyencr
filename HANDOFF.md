@@ -21,8 +21,9 @@
   - ✅ Bước 7: `ComboScreen.kt`.
   - ✅ Bước 8: `MainActivity.kt` có menu ⋮ → 🎁 Combo.
   - ✅ Bước 9: `Picker.kt` (🎁 Combo, ✕ nút tròn, bỏ chữ Chưa chọn).
-- ĐANG LÀM: bước 10
-- ⏭ BƯỚC KẾ TIẾP: ComboScreen.kt (ô tìm combo)
+  - ✅ Bước 10: `ComboScreen.kt` thêm ô tìm.
+- ĐANG LÀM: bước 11
+- ⏭ BƯỚC KẾ TIẾP: app/build.gradle.kts (1.5 / versionCode 6)
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).

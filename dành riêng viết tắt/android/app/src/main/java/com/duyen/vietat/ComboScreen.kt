@@ -47,9 +47,11 @@ fun ComboScreen(onDone: () -> Unit) {
 
 @Composable
 private fun ComboList(onEdit: (Combo) -> Unit) {
+    var q by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ onEdit(Combo(UUID.randomUUID().toString(), "", "", "", emptyList())) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.combo_add)) }
-        ComboStore.combos.forEach { c ->
+        if (ComboStore.combos.size > 3) OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("🔍") })
+        ComboStore.combos.filter { ComboOpts.matches(it, q) }.forEach { c ->
             Card(onClick = { onEdit(c) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(c.name, style = MaterialTheme.typography.titleMedium)
