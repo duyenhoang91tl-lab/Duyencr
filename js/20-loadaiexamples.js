@@ -496,6 +496,7 @@ function closeMsgTemplateForm() {
 // Nhảy sang ⌨️ Viết tắt, lọc theo mã.
 function mtOpenVietTat(abbr) {
   var q = document.getElementById('vt-search'), sec = document.getElementById('vt-section');
+  var by = document.getElementById('vt-search-by'); if (by) by.value = abbr ? 'code' : '';
   if (q) { q.value = abbr || ''; if (typeof vtRender === 'function') { try { vtRender(); } catch (e) {} } }
   if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

@@ -20,7 +20,7 @@
     <string name="srv_invalid">Las direcciones deben empezar por https://</string>
     <string name="srv_saved">Guardado</string>
     <string name="srv_offline">Modo sin conexión: se usan los atajos guardados en este teléfono.</string>
-    <string name="disc_body">VietTat necesita tu permiso para usar el Servicio de accesibilidad de Android.\n\nPara qué: para que puedas escribir un atajo en cualquier app de chat e insertar al instante el texto, las fotos o las notas de voz que guardaste.\n\nQué hace el servicio:\n• Lee el texto del campo en el que escribes, solo para compararlo con tus atajos. Los campos de contraseña se ignoran.\n• Detecta qué app está en pantalla y, cuando eliges enviar fotos, mira la pantalla para encontrar el botón de fotos de la app de chat.\n• Inserta o pega el contenido que elegiste y, solo después de que pulses Insertar o Enviar en VietTat, toca el botón de fotos de la app de chat.\n\nQué NO hace:\n• No guarda, registra ni sube lo que escribes ni lo que hay en tu pantalla. (Unos pocos caracteres recientes se conservan solo en la memoria para la autocomprobación en pantalla y se descartan al cerrar la app.)\n• No comparte datos con nosotros ni con terceros.\n• Tus atajos se quedan en tu teléfono, salvo que decidas conectar tu propio servidor en Ajustes.\n\nPuedes desactivar el servicio en cualquier momento en Ajustes › Accesibilidad.</string>
+    <string name="disc_body">VietTat necesita tu permiso para usar el Servicio de accesibilidad de Android.\n\nPara qué: para que puedas escribir un atajo en cualquier app de chat e insertar al instante el texto, las fotos o las notas de voz que guardaste.\n\nQué hace el servicio:\n• Lee el texto del campo en el que escribes, solo para compararlo con tus atajos. Los campos de contraseña se ignoran.\n• Detecta qué app está en pantalla, solo para saber dónde insertar tu contenido.\n• Inserta o pega el contenido que elegiste, solo después de que lo elijas en VietTat. Nunca pulsa botones ni controles de otras apps por ti.\n\nQué NO hace:\n• No guarda, registra ni sube lo que escribes ni lo que hay en tu pantalla. (Unos pocos caracteres recientes se conservan solo en la memoria para la autocomprobación en pantalla y se descartan al cerrar la app.)\n• No comparte datos con nosotros ni con terceros.\n• Tus atajos se quedan en tu teléfono, salvo que decidas conectar tu propio servidor en Ajustes.\n\nPuedes desactivar el servicio en cualquier momento en Ajustes › Accesibilidad.</string>
     <string name="kind_img">🖼 Foto</string>
     <string name="kind_aud">🎤 Nota de voz</string>
     <string name="gd_title">✍ Escribir y traducir</string>
@@ -174,6 +174,8 @@
     <string name="cw_errors">⚠ %1$d errores</string>
     <string name="cw_reload_arrow">↻ Recargar</string>
     <string name="cw_reload">Recargar</string>
-    <string name="menu_suggest_on">💡 Sugerencias: SÍ (toca para desactivar)</string>
-    <string name="menu_suggest_off">💡 Sugerencias: NO (toca para activar)</string>
+    <string name="add_image_drive">+ Foto desde enlace de Google Drive</string>
+    <string name="drive_bad_link">Enlace de Google Drive no válido</string>
+    <string name="drive_fail">No se pudo descargar. Comparte el archivo con «Cualquier persona con el enlace» y que sea una imagen.</string>
+    <string name="drive_hint">Pega el enlace de Google Drive de una foto (compartida con «Cualquier persona con el enlace»).</string>
 </resources>

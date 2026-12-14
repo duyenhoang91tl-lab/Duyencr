@@ -444,19 +444,23 @@ function topFolders() {
   S.snaps.forEach(function (s) { var t = nPath(s.nhom).split('/')[0]; if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
   return out.sort(function (a, b) { return a.localeCompare(b, 'vi'); });
 }
-function matches(s, q) {
-  if (!inNhom(s.nhom, S.nhom)) return false;
-  if (S.code || S.sale) { var p = parseAbbr(s.abbr); if (S.code && p.code !== S.code) return false; if (S.sale && p.sale !== S.sale) return false; }
-  if (!q) return true;
-  var f = fold(q);
+// 2026-12-11: gõ NHIỀU TỪ (cách nhau dấu cách / chấm / phẩy) → mỗi từ phải khớp theo luật cũ (viết tắt / từ khoá / tên ảnh / nội dung), mẫu phải khớp ĐỦ các từ. 1 từ = đúng như trước.
+function qToks(q) { return fold(q).split(/[\s.,;]+/).filter(Boolean); }
+function matchTok(s, f) {
   if (fold(s.abbr).indexOf(f) === 0) return true;
   if (f.length >= 2 && fold(s.abbr).indexOf(f) >= 0) return true;   // gõ "tv" ra cả 2TVlackim… (mã nằm sau số sale)
   if (String(s.keyword || '').split(',').some(function (k) { k = fold(k); return k && k.indexOf(f) === 0; })) return true;
   if (f.length >= 3 && (s.images || []).concat(s.audios || []).some(function (im) { return fold(im.name).indexOf(f) >= 0; })) return true;   // tìm theo TÊN ẢNH / GHI ÂM đính kèm
   return f.length >= 3 && (s.options || []).some(function (o) { return fold(o).indexOf(f) >= 0; });
 }
-// đúng viết tắt lên đầu, rồi viết tắt bắt đầu bằng chữ đang gõ, rồi khớp từ khoá/nội dung
-function rank(s, q) { if (!q) return 3; var f = fold(q), a = fold(s.abbr); return a === f ? 0 : (a.indexOf(f) === 0 ? 1 : 2); }
+function matches(s, q) {
+  if (!inNhom(s.nhom, S.nhom)) return false;
+  if (S.code || S.sale) { var p = parseAbbr(s.abbr); if (S.code && p.code !== S.code) return false; if (S.sale && p.sale !== S.sale) return false; }
+  if (!q) return true;
+  var t = qToks(q); return !t.length || t.every(function (f) { return matchTok(s, f); });
+}
+// đúng viết tắt lên đầu, rồi viết tắt bắt đầu bằng chữ đang gõ, rồi khớp từ khoá/nội dung (nhiều từ: cộng điểm từng từ, thấp = lên trước)
+function rank(s, q) { var t = qToks(q); if (!t.length) return 3; var a = fold(s.abbr); return t.reduce(function (r, f) { return r + (a === f ? 0 : (a.indexOf(f) === 0 ? 1 : 2)); }, 0); }
 
 // ── danh sách mục ──
 function render() {
@@ -1227,14 +1231,22 @@ var CB_MAX_IMG = 6, CB_IMG_WAIT = 6000;
 // Giá combo (priceVnd, ĐỒNG) vào thẳng it.price; tên dòng = "Combo … gồm: 2x A, B, tặng C" (label sửa được như mọi dòng khác).
 function giaComboLabel(r) {
   var nm = String(r.name || r.code || '').trim(), head = /^combo\b/i.test(nm) ? nm : 'Combo ' + nm;
-  var parts = (r.items || []).filter(function (it) { return it && it.name; }).map(function (it) { return (it.gift ? 'tặng ' : '') + (!it.gift && Number(it.qty) > 1 ? it.qty + 'x ' : '') + it.name; });
+  // Quà tặng của combo KHÔNG ghi vào tên dòng mà đổ sang ô "Quà tặng" (giaAddCombo) → đơn mẫu đúng dạng "Quà tặng: …" như đơn thường.
+  var parts = (r.items || []).filter(function (it) { return it && it.name && !it.gift; }).map(function (it) { return (Number(it.qty) > 1 ? it.qty + 'x ' : '') + it.name; });
   return head + (parts.length ? ' gồm: ' + parts.join(', ') : '');
 }
 function giaAddCombo(code) {
   var r = CB.rows.filter(function (x) { return x.code === code; })[0]; if (!r) { toast('Không thấy combo này — mở lại danh sách'); return false; }
   var lb = giaComboLabel(r), hit = GI.items.filter(function (e) { return e.comboCode === code; })[0];
   if (hit) hit.qty = Math.floor(giaInt(hit.qty)) + 1;
-  else GI.items.push({ name: String(r.name || r.code), note: '', label: lb, comboCode: code, qty: 1, price: Math.round(Number(r.priceVnd) || 0), discType: 'amt', discValue: '' });
+  else {
+    GI.items.push({ name: String(r.name || r.code), note: '', label: lb, comboCode: code, qty: 1, price: Math.round(Number(r.priceVnd) || 0), discType: 'amt', discValue: '' });
+    // combo có freeship → tự tích Freeship; có quà tặng → thêm vào ô Quà tặng (không lặp nếu đã có sẵn chữ đó). Chỉ làm lần thêm ĐẦU của combo (thêm lại chỉ tăng SL).
+    if (r.freeship) { GI.freeShip = true; $('gi-free').checked = true; }
+    var gifts = (r.items || []).filter(function (it) { return it && it.gift && it.name; }).map(function (it) { return (Number(it.qty) > 1 ? it.qty + 'x ' : '') + it.name; });
+    if (gifts.length) { var cur = String($('gi-gift').value || '').trim(), add = gifts.filter(function (g) { return fold(cur).indexOf(fold(g)) < 0; }).join(', ');
+      if (add) { GI.gift = cur ? cur + ', ' + add : add; $('gi-gift').value = GI.gift; } }
+  }
   giaDrawItems(); giaPreview(); toast('Đã thêm combo vào đơn mẫu'); return true;
 }
 function cbFmt(n) { return (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }

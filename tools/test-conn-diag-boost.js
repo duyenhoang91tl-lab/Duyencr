@@ -78,6 +78,27 @@ const STATUS_OK = { on: true, gen: '3', err: null, configured: true, row: { key:
   let n = 0; t = boot(() => { n++; return { status: 200, body: STATUS_OK }; }, { key: 'K' }); t.w.eval('openConnDiag()'); await sleep(30); n = 0;
   t.d.getElementById('cd-b-st').click(); t.d.getElementById('cd-b-st').click(); await sleep(80);
   ok(t.calls.filter((c) => /sbBlobStatus/.test(c.url)).length === 1, 'bam nhanh 2 lan chi gui 1 yeu cau');
+  // 11) nhip tim: hien trang thai + ket qua cai tu dong
+  s = fmt(Object.assign({}, STATUS_OK, { heartbeat: 0 })); ok(/Nhịp tim 5 phút.*CHƯA cài — bấm “Bật”/.test(s), 'dinh dang: chua cai nhip tim -> nhac bam Bat');
+  s = fmt(Object.assign({}, STATUS_OK, { heartbeat: 1 })); ok(/Nhịp tim 5 phút.*đã cài/.test(s) && !/CHƯA cài/.test(s), 'dinh dang: da cai nhip tim');
+  s = fmt(Object.assign({}, STATUS_OK, { heartbeatErr: 'Authorization required' })); ok(/không kiểm tra được \(Authorization required\)/.test(s), 'dinh dang: khong doc duoc trigger -> noi ro');
+  s = fmt({ on: true, publish: { ok: true, bytes: 2000000 }, trigger: 'Da tao trigger sbNhipTimTick_ chay moi 5 phut.', status: STATUS_OK }); ok(/⏱ Da tao trigger/.test(s), 'ket qua Bat: bao da tao trigger nhip tim');
+  s = fmt({ on: true, publish: { ok: true, bytes: 2000000 }, trigger: 'LOI cai nhip tim: khong du quyen', status: STATUS_OK }); ok(/⚠ LOI cai nhip tim: khong du quyen/.test(s), 'ket qua Bat: loi cai nhip tim hien ro');
+  s = fmt({ on: false, status: { on: false, configured: true } }); ok(/Đã tắt và huỷ bản sao/.test(s) && !/⏱/.test(s), 'ket qua Tat: khong co dong trigger');
+  // 10) goi y 0 khach: dung SO KHACH HIEN TAI, khong dung anh chup luc dau (bao dong gia tren 4G cham)
+  {
+    const mk = (cust) => { const b = boot((u) => ({ status: 200, body: { rows: [{}, {}] } }), { key: 'K' }); b.w.eval('var customerMap = {}; var cskhData = {}; var _autoSyncFailCount = 0; var _careSince = ""; var _cskhFailCount = 0; allCustomers = ' + JSON.stringify(cust)); return b; };
+    let b = mk([]);
+    // gia lap: luc chup anh dau 0 khach, ngay sau do trang tai xong (da co 3 khach) truoc buoc ket luan
+    b.w.eval("var __first = true; var __orig = _cdState; _cdState = function(){ var r = __orig(); if (__first) { __first = false; allCustomers = [{},{},{}]; } return r; };");
+    const rep = await b.w.eval('_cdRun(false, document.createElement("pre"))');
+    ok(/bây giờ đã có 3 khách/.test(rep) && !/bộ nhớ trang vẫn 0 khách/.test(rep), 'luc dau 0 khach, cuoi da co khach -> KHONG bao loi phia trang');
+    b = mk([]); b.w.eval("_gsNetLog.push({ t: Date.now(), a: 'donPhones' });");
+    const rep2 = await b.w.eval('_cdRun(false, document.createElement("pre"))');
+    ok(/Trang vẫn đang tải \(1 yêu cầu còn chờ/.test(rep2) && !/bộ nhớ trang vẫn 0 khách/.test(rep2), 'con request cho + 0 khach -> chua ket luan');
+    b = mk([]); const rep3 = await b.w.eval('_cdRun(false, document.createElement("pre"))');
+    ok(/bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang/.test(rep3), 'het cho ma van 0 khach -> van bao loi that');
+  }
   if (fails) { console.error(fails + ' test FAIL'); process.exit(1); }
   console.log('ALL CONN DIAG BOOST TESTS PASSED');
 })();

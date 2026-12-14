@@ -76,5 +76,17 @@ fun main() {
     check("dropdown: 'phuong' ra 3 Phương Anh", SnipFilter.filterItems(dd, "phuong").map { it.first } == listOf("3"))
     check("dropdown: không khớp → rỗng", SnipFilter.filterItems(dd, "zzz").isEmpty())
 
+    // searchScore: tìm nhiều từ, không dấu, khớp viết tắt xếp trước
+    val SS = SnipFilter::searchScore
+    check("ss rỗng = 0", SS("1BGnhan", "báo giá nhẫn", listOf("Dạ giá nhẫn ạ"), "  ") == 0)
+    check("ss không dấu: 'bao gia' ra 'báo giá'", SS("1BGnhan", "báo giá nhẫn", listOf("x"), "bao gia") > 0)
+    check("ss thiếu 1 từ → -1", SS("1BGnhan", "báo giá nhẫn", listOf("x"), "bao vong") == -1)
+    check("ss từ nằm ở nội dung vẫn khớp", SS("ch", "", listOf("Dạ em chào chị"), "chao") > 0)
+    check("ss phân tách chấm/phẩy", SS("1BGnhan", "báo giá", listOf("x"), "gia,nhan") > 0)
+    check("ss viết tắt đúng > khớp từ khoá", SS("nhan", "", listOf("x"), "nhan") > SS("zz", "nhan", listOf("x"), "nhan"))
+    check("ss bỏ số đầu: 1nhan khớp đúng nhan = 100", SS("1nhan", "", listOf("x"), "nhan") == 100)
+    check("ss khớp tiền tố > khớp giữa", SS("nhankim", "", listOf("x"), "nhan") > SS("kimnhan", "", listOf("x"), "nhan"))
+    check("ss đ = d", SS("dg", "đơn giá", listOf("x"), "don gia") > 0)
+
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }

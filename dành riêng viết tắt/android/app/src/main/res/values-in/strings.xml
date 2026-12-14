@@ -20,7 +20,7 @@
     <string name="srv_invalid">Alamat harus diawali dengan https://</string>
     <string name="srv_saved">Tersimpan</string>
     <string name="srv_offline">Mode offline — menggunakan singkatan yang tersimpan di ponsel ini.</string>
-    <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar dan — saat Anda memilih mengirim foto — melihat layar untuk menemukan tombol foto aplikasi chat.\n• Menyisipkan atau menempel konten yang Anda pilih, dan hanya setelah Anda mengetuk Sisipkan atau Kirim di VietTat, mengetuk tombol foto aplikasi chat.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
+    <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar, hanya untuk tahu di mana konten dapat disisipkan.\n• Menyisipkan atau menempel konten yang Anda pilih, hanya setelah Anda memilihnya di VietTat. Tidak pernah mengetuk tombol atau kontrol aplikasi lain untuk Anda.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
     <string name="kind_img">🖼 Foto</string>
     <string name="kind_aud">🎤 Rekaman suara</string>
     <string name="gd_title">✍ Ketik &amp; terjemahkan</string>
@@ -174,6 +174,8 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
-    <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
-    <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
+    <string name="add_image_drive">+ Foto dari tautan Google Drive</string>
+    <string name="drive_bad_link">Tautan Google Drive tidak valid</string>
+    <string name="drive_fail">Gagal mengunduh. Bagikan berkas untuk \'Siapa saja yang memiliki link\' dan pastikan berupa gambar.</string>
+    <string name="drive_hint">Tempel tautan Google Drive foto (dibagikan untuk \'Siapa saja yang memiliki link\').</string>
 </resources>
