@@ -5,6 +5,14 @@
 - ĐANG LÀM: B3b.
 - ⏭ B3b (bước kế): (1) `posFetchOrders_` — gọi `GET /shops/{id}/orders` với `updateStatus=updated_at` + `startDateTime/endDateTime` (epoch giây), `page_size` lớn, đọc hết `total_pages`, 429/5xx thử lại 1-2-4-8s, giới hạn thời gian ~4 phút (chưa xong → trả `partial` + trang kế); (2) `posSyncOrders_` (action admin `posOrdersSync`, mặc định `dryRun:true` chỉ báo số liệu; `dryRun:false` mới ghi) — đọc sheet `pos` (tự tạo + tiêu đề nếu chưa có), `posSyncPlan_`, ghi bằng `setValues` (cột văn bản đặt định dạng `@` để SĐT không mất số 0 và ngày không bị Sheets tự đổi thành Date), khoá `LockService`, xoá cache `donChiTiet_v4_n/don_phones_v6_n/don_daily_v1_n`; (3) sau đó: nút bấm ở mục "Kết nối POS" + trigger định kỳ (B3c).
 
+## 2026-12-14 (phiên Claude — KHÔNG TÍNH ĐƠN BẢO HÀNH 0Đ VÀO TỶ LỆ CHỐT) — XONG, push main
+- ĐÃ KIỂM toàn bộ đường tính tỷ lệ chốt trong gas_v13.js: phần LỚN đã loại `bhZero` từ trước — `tyLeChot` Page/Sale/MKT/chung (buildKpiReport_ qua `donHangForRate`), Báo cáo B tỷ lệ chốt (`_srCloseRateSectionsFromBase_` ~4069), checklist MKT (`baseOrdersForRate` ~18296), Tổng quan/thưởng (~13820, ~20403, ~26829).
+- ✅ LỖ HỔNG ĐÃ VÁ (`gas_v13.js` + gas/*.gs, split-gas --check khớp): **phễu tag L5 ("chốt" = đơn thật / tương tác)** ở báo cáo KPI Pancake vẫn đếm đơn BH 0đ (`_tagFunnelRates_(…, dt.orders)` và tổng `totalDonHang`) → nay dùng `dt.ordersTb` / `totalDonTinhTb` (đơn CÓ doanh thu). Cột "Đơn" và `totalDonHang` vẫn gồm đơn BH 0đ (chỉ hiển thị).
+- Test `tools/test-kpi-page-avg.js` thêm: L5 Page = 2 (2%), L5 tổng = 2 (2%), tyLeChotChung = 2%, totalDonHang vẫn 4; phá thử (quay về dt.orders) → test đỏ. test-metrics / sale-match-reports / close-rate-base / org-reuse-b / org-timing / diag-sodon / closerate-diag / a-ng-counted / b-ng-counted đạt.
+- CHƯA ĐỤNG (không thấy dùng bhZero, chưa rõ có cần): `closeRatePancake: ratio(cr.orders, pk.tongTT)` ở màn Hồ sơ cá nhân (~24995, `cr.orders` = đơn do người đó tạo trên Base) — nếu Duyên thấy số ở Hồ sơ sale lệch thì báo, mình kiểm riêng.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Deploy GAS xanh → xem lại phễu L5 / tỷ lệ chốt Page ở KPI Pancake; xác nhận Hồ sơ cá nhân.
+
 ## 2026-12-14 (phiên Claude — TB ĐƠN PAGE CHỈ CHIA CHO ĐƠN CÓ DOANH THU, Duyên chọn phương án A) — XONG, push main
 - ✅ `gas_v13.js` (+ gas/*.gs, split-gas --check khớp) `buildKpiReport_`: thêm `ordersTb` (đơn KHÔNG `bhZero`) cho từng kênh; `byPage[].trungBinhDon = doanhThu / donTinhTb` (trước: / donHang gồm cả đơn BH 0đ nên HT 3 bị kéo xuống 3.765.000); `byPage[].donTinhTb` mới; `byMkt` cùng mẫu số (cộng theo tỷ lệ share). KHÔNG đổi: `donHang` (vẫn gồm đơn BH 0đ), `tyLeChot`, bySale/saleGroups (Sale giữ nguyên cách tính).
 - Test mới `tools/test-kpi-page-avg.js` (4 đơn: 4tr + 6tr + 2 đơn BH 0đ → TB Page/MKT = 5.000.000, đơn=4, tỷ lệ chốt không đổi; phá thử mẫu số cũ → test đỏ). test-metrics / sale-match-reports / close-rate-base / org-reuse-b / org-timing / diag-sodon đạt.
