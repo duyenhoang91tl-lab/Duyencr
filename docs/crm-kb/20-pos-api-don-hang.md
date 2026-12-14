@@ -28,3 +28,6 @@ Dòng hàng `items[]`: `quantity`, `variation_id`, `product_id`, `discount_each_
 - Cột "Giá trị sau giảm giá" ↔ `total_price` hay `total_price - total_discount…`? Đơn nhiều dòng hàng → sheet cũ có 1 dòng/đơn (SP nối `;`)? B2 phải tái tạo ĐÚNG dạng đó (tên SP/mã SP/số lượng/đơn giá nối bằng dấu `,`/`;`).
 - Mã đơn duy nhất để upsert: `id` (số) hay `system_id`/`display_id`? Khuyến nghị `id` — xác nhận trên mẫu.
 - Đơn hủy/hoàn: API có trả `status` 6/5 thật không và `include_removed` có cần không?
+
+## B2 — ánh xạ đơn POS → dòng A:T
+Xem code `posOrderToRow_` trong gas_v13.js (phiên khác làm, Duyên đã duyệt: Thẻ = tags, giá sau giảm = `total_price_after_sub_discount` TRỪ phí ship, cột T = mã đơn POS làm khoá upsert) và HANDOFF mục B2/B3. (Bảng ánh xạ cũ ở đây bị gỡ vì lệch bản chính thức.)

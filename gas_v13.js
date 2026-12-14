@@ -6151,6 +6151,76 @@ function posSyncTrigger_(data) {
   catch (err) { return jsonOut_({ ok: false, error: 'Khong bat/tat duoc trigger tu web (thieu quyen Apps Script). Mo Apps Script Editor, chon ham ' + (data.on === true ? 'posSyncCaiTrigger' : 'posSyncGoTrigger') + ' roi bam Run.' }); }
   var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
 }
+// ── DANH SACH DON GIONG POS (Duyen 14/12/2026) — doc THANG API POS theo trang, KHONG ghi/doc sheet. Action admin POST posOrdersList. Test: tools/test-pos-orders-list.js ──
+var POS_LIST_PAGE_SIZE_ = 30;
+var POS_LIST_SORTS_ = ['inserted_at_desc', 'inserted_at_asc', 'last_updated_order_desc', 'order_valuation_desc', 'order_valuation_asc'];
+// Ghep query (THUAN). data: { page, pageSize, from, to (yyyy-MM-dd gio VN), status (so), search, sort }. Tra { query, page, size } hoac { error }.
+function _posListQuery_(data) {
+  data = data || {};
+  var page = Math.max(1, Math.floor(Number(data.page)) || 1);
+  var size = Math.min(100, Math.max(10, Math.floor(Number(data.pageSize)) || POS_LIST_PAGE_SIZE_));
+  var sort = POS_LIST_SORTS_.indexOf(String(data.sort)) >= 0 ? String(data.sort) : POS_LIST_SORTS_[0];
+  var q = ['page_size=' + size, 'page_number=' + page, 'option_sort=' + sort];
+  var from = String(data.from || ''), to = String(data.to || ''), re = /^\d{4}-\d{2}-\d{2}$/;
+  if (from || to) {
+    if ((from && !re.test(from)) || (to && !re.test(to))) return { error: 'Ngay phai dang yyyy-MM-dd.' };
+    var a = Math.floor(new Date((from || to) + 'T00:00:00+07:00').getTime() / 1000), b = Math.floor(new Date((to || from) + 'T23:59:59+07:00').getTime() / 1000);
+    if (!(b >= a)) return { error: 'Khoang ngay khong hop le.' };
+    q.push('updateStatus=inserted_at', 'startDateTime=' + a, 'endDateTime=' + b);   // loc thoi gian chi co tac dung khi kem updateStatus
+  }
+  var st = data.status;
+  if (st !== '' && st != null) {
+    if (!POS_STATUS_TEXT_.hasOwnProperty(Number(st))) return { error: 'Trang thai khong hop le.' };
+    q.push('filter_status[]=' + Number(st));
+  }
+  var search = String(data.search || '').trim().slice(0, 80);
+  if (search) q.push('search=' + encodeURIComponent(search));
+  return { query: q.join('&'), page: page, size: size };
+}
+// 1 don API → ban gon cho web (THUAN).
+function _posListItem_(o) {
+  o = o || {};
+  var cur = o.order_currency, m = function (v) { return _posMoney_(v, cur); };
+  var nm = function (x) { return String((x && typeof x === 'object' ? x.name : x) || '').trim(); };
+  var sh = o.shipping_address || {}, cu = o.customer || {}, pt = o.partner || {}, st = Number(o.status);
+  return {
+    id: String(o.id == null ? '' : o.id),
+    created: _posVnDateTime_(o.inserted_at),
+    updated: _posVnDateTime_(o.updated_at),
+    status: st,
+    statusText: POS_STATUS_TEXT_.hasOwnProperty(st) ? POS_STATUS_TEXT_[st] : String(o.status_name || ''),
+    name: String(o.bill_full_name || sh.full_name || cu.name || '').trim(),
+    phone: String(o.bill_phone_number || sh.phone_number || (cu.phone_numbers && cu.phone_numbers[0]) || '').trim(),
+    address: String(sh.full_address || '').trim(),
+    items: (Array.isArray(o.items) ? o.items : []).map(function (it) {
+      var v = (it && it.variation_info) || {};
+      return { name: nm(v), code: String(v.product_display_id || v.display_id || ''), qty: Number(it && it.quantity) || 0, price: m(v.retail_price), gift: !!(it && it.is_bonus_product) };
+    }),
+    total: m(o.total_price), discount: m(o.total_discount), ship: m(o.shipping_fee),
+    due: m(o.total_price_after_sub_discount != null ? o.total_price_after_sub_discount : (Number(o.total_price) || 0) - (Number(o.total_discount) || 0)),
+    cod: m(o.cod), prepaid: m((Number(o.cash) || 0) + (Number(o.transfer_money) || 0)),
+    source: nm(o.order_sources_name),
+    tags: (Array.isArray(o.tags) ? o.tags : []).map(nm).filter(Boolean),
+    seller: nm(o.assigning_seller), care: nm(o.assigning_care), creator: nm(o.creator), marketer: nm(o.marketer),
+    note: String(o.note || ''), notePrint: String(o.note_print || ''),
+    carrier: nm(pt.partner_name), tracking: String(pt.extend_code || ''), shipStatus: String(pt.partner_status || '')
+  };
+}
+function _posListCore_(data, o) {   // o: { sleep } — khong kiem quyen (ham goi phai kiem)
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return { ok: false, error: 'Chua cai API key POS.' };
+  var lq = _posListQuery_(data);
+  if (lq.error) return { ok: false, error: lq.error };
+  var shop = _posShop_(key, String(pr.getProperty('POS_SHOP_ID') || '').trim());
+  var d = _posGetJsonRetry_(POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&' + lq.query, o && o.sleep);
+  var list = (d && (d.data || d.orders)) || [];
+  return { ok: true, shop: shop.name, page: lq.page, pageSize: lq.size, total: d && d.total_entries != null ? Number(d.total_entries) : list.length, totalPages: d && d.total_pages != null ? Number(d.total_pages) : 1, orders: list.map(_posListItem_) };
+}
+function posOrdersList_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin
+  try { return jsonOut_(_posListCore_(data, {})); }
+  catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
@@ -9702,6 +9772,7 @@ function doPostCore_(e) {
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
     if (action === 'posSyncTrigger')      return posSyncTrigger_(data);  // B3c: bat/tat trigger dinh ky (admin)
+    if (action === 'posOrdersList')       return posOrdersList_(data);   // danh sach don giong POS (admin, chi doc)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);

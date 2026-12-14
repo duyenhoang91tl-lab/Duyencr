@@ -2675,8 +2675,92 @@
   }
 
   // Tach mau thanh tung DOAN: moi dong (xuong dong) = 1 tin nhan rieng (giong Pancake AI: tplLines_).
-  function zaiTplLines_(content) {
-    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  function zaiTplLines_(content) {   // mỗi khối = 1 dòng content; khối nhiều dòng lưu bằng U+2028 → trả về xuống dòng thật
+    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/\u2028/g, '\n'));
+  }
+  // ── Mẫu tin theo KHỐI (song song Pancake AI: tplText_/tplFill_/tplBlockFiles_/tplInsert_ — B5 2026-12-11, Duyên chốt làm) ──
+  // Khối CHỈ có tệp lưu 1 dòng U+200B (content thẳng hàng với extra.blocks); tệp của khối i ở t.extra.blocks[i] = { k:''|'address', i:[url ảnh], f:[{n,u,m}] }.
+  function zaiTplText_(content) { return String(content || '').replace(/\u2028/g, '\n').split('\n').filter((l) => !/^\u200b+$/.test(l.trim())).join('\n'); }
+  function _zaiTplMeta_(x) {
+    x = x || {};
+    return { k: x.k === 'address' ? 'address' : '',
+      i: (Array.isArray(x.i) ? x.i : []).map((u) => String(u || '')).filter(Boolean).slice(0, 4),
+      f: (Array.isArray(x.f) ? x.f : []).map((f) => ({ n: String((f && f.n) || ''), u: String((f && f.u) || ''), m: String((f && f.m) || '') })).filter((f) => f.u).slice(0, 6) };
+  }
+  // Biến: {tên khách} (thiếu tên → "anh/chị"), {sđt}, {tên CS} (thiếu dữ liệu → GIỮ NGUYÊN biến để CS thấy và sửa trước khi gửi).
+  function zaiTplFill_(text, c) {
+    c = c || {};
+    const name = String(c.name || '').trim(), phone = String(c.phone || '').trim(), cs = String(c.cs || '').trim();
+    return String(text || '')
+      .replace(/\{\s*(?:tên khách|ten khach|tên|ten)\s*\}/gi, () => name || 'anh/chị')
+      .replace(/\{\s*(?:sđt|sdt|số điện thoại|so dien thoai)\s*\}/gi, (m) => phone || m)
+      .replace(/\{\s*(?:tên cs|ten cs|cs)\s*\}/gi, (m) => cs || m);
+  }
+  function zaiTplLeftVars_(text) { return String(text || '').match(/\{\s*(?:sđt|sdt|số điện thoại|so dien thoai|tên cs|ten cs|cs)\s*\}/gi) || []; }
+  function zaiTplCtx_() { const n = document.getElementById('zai-name-input'); return { name: n ? String(n.value || '').trim() : '', phone: _currentPhone || '', cs: _currentCS || '' }; }
+  function zaiTplBlockFiles_(t, idxs) {   // tệp đính kèm của các khối idxs (đúng thứ tự): [{u,n,m,img}]
+    const bl = (t && t.extra && Array.isArray(t.extra.blocks)) ? t.extra.blocks : [], out = [];
+    (idxs || []).forEach((i) => { const m = _zaiTplMeta_(bl[i]); m.i.forEach((u, j) => out.push({ u, n: 'anh-' + (i + 1) + '-' + (j + 1), m: 'image/jpeg', img: true })); m.f.forEach((f) => out.push({ u: f.u, n: f.n, m: f.m, img: false })); });
+    return out;
+  }
+  function zaiTplAttBadge_(t, idxs) {   // huy hiệu 🖼/🎙/📎; rỗng nếu không có
+    const fs = zaiTplBlockFiles_(t, idxs); if (!fs.length) return '';
+    const ni = fs.filter((x) => x.img).length, na = fs.filter((x) => !x.img && /^audio\//i.test(x.m)).length, nf = fs.length - ni - na;
+    return ' <span class="zai-tpl-att">' + [ni ? '🖼 ' + ni : '', na ? '🎙 ' + na : '', nf ? '📎 ' + nf : ''].filter(Boolean).join(' · ') + '</span>';
+  }
+  const _zaiTplFileCache_ = new Map();
+  async function _zaiGetTplFile_(it) {   // lấy byte tệp đính kèm của mẫu qua GAS (action templateFile) — Zalo không có service worker nên gọi thẳng
+    const mm = /[?&]id=([A-Za-z0-9_-]{15,})/.exec(String((it && it.u) || ''));
+    if (!mm) throw new Error('Link tệp không hợp lệ.');
+    const id = mm[1];
+    if (_zaiTplFileCache_.has(id)) return _zaiTplFileCache_.get(id);
+    if (!GAS_URL) throw new Error('Chưa cài đặt URL GAS. Nhấn ⚙.');
+    const res = await fetch(GAS_URL + (GAS_URL.includes('?') ? '&' : '?') + 'action=templateFile&id=' + encodeURIComponent(id), { redirect: 'follow' });
+    const d = await res.json();
+    if (d.error || d.ok === false) throw new Error(/unknown action|templateFile/i.test(String(d.error || '')) ? String(d.error) + ' (GAS chưa lên bản có tệp đính kèm của mẫu — chờ deploy xong rồi thử lại)' : (d.error || 'Không lấy được tệp.'));
+    if (!d.base64) throw new Error('Máy chủ không trả dữ liệu tệp.');
+    const bin = atob(d.base64), u8 = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    const mime = d.mimeType || it.m || 'application/octet-stream';
+    let name = String(d.name || it.n || ('tep-' + id.slice(0, 6)));
+    if (!/\.[A-Za-z0-9]{2,5}$/.test(name)) name += '.' + (({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'audio/aac': 'aac', 'application/pdf': 'pdf' })[mime] || 'bin');
+    const f = new File([u8], name, { type: mime });
+    if (_zaiTplFileCache_.size >= 20) _zaiTplFileCache_.delete(_zaiTplFileCache_.keys().next().value);
+    _zaiTplFileCache_.set(id, f); return f;
+  }
+  // Đính tệp vào ô chat Zalo: ẢNH dán bằng sự kiện paste (cùng cách "combo kèm ảnh"); audio/PDF/tệp khác thả (drop) vào khung soạn — nếu Zalo chưa nhận thì báo rõ để CS tự kéo thả.
+  async function zaiTplAttach_(items) {
+    const box = findZaloComposeInput_();
+    if (!box) { _zaiTplStatus_('⚠ Chưa thấy ô chat — mở cuộc chat (bấm vào ô soạn tin) rồi chèn lại để đính ' + items.length + ' tệp.'); return { ok: 0, fail: items.length }; }
+    _zaiTplStatus_('Đang lấy ' + items.length + ' tệp đính kèm…');
+    const got = await Promise.all(items.map((it) => _zaiGetTplFile_(it).then((f) => ({ f, img: !!it.img || /^image\//i.test(f.type) }), (e) => ({ err: String((e && e.message) || e) }))));
+    const okL = got.filter((x) => x.f), errs = got.filter((x) => x.err).map((x) => x.err);
+    if (!okL.length) { _zaiTplStatus_('⚠ Không lấy được tệp đính kèm — ' + errs[0]); return { ok: 0, fail: errs.length }; }
+    const imgs = okL.filter((x) => x.img).map((x) => x.f), others = okL.filter((x) => !x.img).map((x) => x.f);
+    let pasted = 0, dropped = 0;
+    if (imgs.length && _zaiPasteFiles_(imgs)) pasted = imgs.length;
+    try {
+      if (others.length) {
+        const dt = new DataTransfer(); others.forEach((f) => dt.items.add(f));
+        const tg = box.closest('form') || box.parentElement || box;
+        ['dragenter', 'dragover', 'drop'].forEach((tp) => tg.dispatchEvent(new DragEvent(tp, { bubbles: true, cancelable: true, dataTransfer: dt })));
+        dropped = others.length;
+      }
+    } catch (e) {}
+    _zaiTplStatus_((pasted ? '✅ Đã dán ' + pasted + ' ảnh vào ô chat' : '') + (pasted && dropped ? ' · ' : '') + (dropped ? 'Đã thả ' + dropped + ' tệp/audio vào khung soạn (nếu Zalo chưa nhận: kéo thả hoặc bấm 📎 của Zalo)' : '') + (errs.length ? ' · lỗi ' + errs.length + ' tệp' : '') + ' — kiểm tra rồi tự bấm Gửi.');
+    return { ok: okL.length, fail: errs.length, pasted, dropped };
+  }
+  // Chèn mẫu t (cả mẫu, hoặc chỉ khối thứ `only`): chữ + biến + tệp đính kèm của các khối đó. Không tự gửi.
+  async function zaiTplInsert_(t, only, btn) {
+    if (!t) return;
+    const blocks = zaiTplLines_(t.content), idxs = (typeof only === 'number') ? [only] : blocks.map((_, i) => i);
+    const raw = (typeof only === 'number') ? (blocks[only] || '') : zaiTplText_(t.content);
+    const text = zaiTplFill_(/^\u200b+$/.test(String(raw).trim()) ? '' : raw, zaiTplCtx_());
+    if (text.trim()) fillZaloInput_(text, btn);
+    const files = zaiTplBlockFiles_(t, idxs);
+    if (files.length) await zaiTplAttach_(files);
+    const left = zaiTplLeftVars_(text);
+    if (left.length) _zaiTplStatus_('⚠ Còn biến chưa có dữ liệu (' + [...new Set(left)].join(', ') + ') trong tin — sửa lại trước khi gửi.');
   }
   function renderMsgTemplateRowsZai_() {
     const box = document.getElementById('zai-tpl-result');
@@ -2692,7 +2776,8 @@
       const chips = (t.nhom ? `<span class="zai-ctkm-field" title="${t.nhomAuto ? 'Hệ thống tự phân loại theo tên sản phẩm / nội dung' : 'Nhóm sản phẩm do người soạn chọn'}">🗂 ${escHtml(t.nhom)}${t.nhomAuto ? ' · tự phân loại' : ''}</span> ` : '') + String(t.product || '').split(/[,;|\n]/).map((x) => x.trim()).filter(Boolean).map((p) => `<span class="zai-ctkm-field">📦 ${escHtml(p)}</span>`).join(' ')
         + (t.topic ? ` <span class="zai-ctkm-field">💬 ${escHtml(t.topic)}</span>` : '')
         + String(t.tags || '').split(',').map((x) => x.trim()).filter(Boolean).map((tg) => ` <span class="zai-ctkm-field">#${escHtml(tg)}</span>`).join('');
-      const preview = t.content.length > 160 ? t.content.slice(0, 160) + '…' : t.content;
+      const _tx = zaiTplText_(t.content), _att = zaiTplAttBadge_(t, zaiTplLines_(t.content).map((_, i) => i));
+      const preview = _tx.trim() ? (_tx.length > 160 ? _tx.slice(0, 160) + '…' : _tx) : (_att ? '(chỉ có đính kèm)' : '');
       const mine = isMyOpenTplZai_(t);
       const others = !mine && t.status === 'pending';   // 21/10/2026: CS xem duoc ca mau CHUA DUYET cua nguoi khac (tham khao) — AI chi hoc mau DA DUYET
       const badge = others ? `<div style="color:#92400e;font-size:11px">⏳ Chưa duyệt${t.createdBy ? ' — ' + escHtml(t.createdBy) + ' đề xuất' : ''} (tham khảo, chờ admin duyệt)</div>` : !mine ? '' : (t.status === 'rejected'
@@ -2700,7 +2785,7 @@
         : '<div style="color:#92400e;font-size:11px">⏳ Chờ quản lý duyệt — chưa dùng được cho người khác</div>');
       return `<div class="zai-ctkm-item zai-tpl-item" data-tid="${escAttrZai_(t.id)}" title="Bấm để dán vào ô chat">` +
         `<div class="zai-ctkm-title">${escHtml(t.title)}</div>` + badge +
-        `<div>${escHtml(preview)}</div>` +
+        `<div>${escHtml(preview)}${_att}</div>` +
         (chips ? `<div style="margin-top:3px">${chips}</div>` : '') +
         `<div class="zai-tpl-acts"><button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-cid="${escAttrZai_(t.id)}" title="Copy nguyên cả mẫu (cả đoạn dài)">📋 Copy cả câu</button>` +
         `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-iid="${escAttrZai_(t.id)}" title="Chèn nguyên cả mẫu vào ô chat">➡ Chèn cả câu</button>` +
@@ -2708,7 +2793,7 @@
         (mine ? `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-eid="${escAttrZai_(t.id)}">✏️ Sửa</button><button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-did="${escAttrZai_(t.id)}">🗑 Xoá</button>` : '') +
         `</div>` +
         (zaiTplLines_(t.content).length > 1 ? `<div class="zai-tpl-lines" data-lbox="${escAttrZai_(t.id)}" style="display:none">` + zaiTplLines_(t.content).map((ln, k) =>
-          `<div class="zai-tpl-line"><span class="zai-tpl-line-txt">${escHtml(ln)}</span>` +
+          `<div class="zai-tpl-line"><span class="zai-tpl-line-txt">${/^\u200b+$/.test(ln.trim()) ? '(chỉ có đính kèm)' : escHtml(ln)}${zaiTplAttBadge_(t, [k])}</span>` +
           `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-lc="${escAttrZai_(t.id)}|${k}" title="Copy đoạn này (1 tin nhắn)">📋 Copy đoạn</button>` +
           `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-li="${escAttrZai_(t.id)}|${k}" title="Chèn đoạn này vào ô chat">➡ Chèn</button></div>`).join('') + `</div>` : '') +
         `</div>`;
@@ -2717,7 +2802,7 @@
       el.addEventListener('click', (e) => {
         if (e.target.closest('button') || e.target.closest('.zai-tpl-lines')) return; // bam nut / vung tung doan thi khong chen ca mau vao o chat
         const t = _zaiMsgTemplates.find((x) => x.id === el.dataset.tid);
-        if (t) fillZaloInput_(t.content, _zaiTplFlashProxy_); // dan vao o chat Zalo (khong tu gui); phan hoi hien o dong trang thai cua muc
+        if (t) zaiTplInsert_(t, undefined, _zaiTplFlashProxy_); // dan vao o chat Zalo (khong tu gui); phan hoi hien o dong trang thai cua muc
       });
     });
     box.querySelectorAll('[data-cid]').forEach((b) => b.addEventListener('click', (e) => {
@@ -2725,13 +2810,13 @@
       const t = _zaiMsgTemplates.find((x) => x.id === b.dataset.cid);
       if (!t) return;
       const done = () => { const old = b.textContent; b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); };
-      navigator.clipboard.writeText(t.content).then(done).catch(() => _zaiTplStatus_('Không copy được — bấm vào thẻ để dán thẳng vào ô chat.'));
+      navigator.clipboard.writeText(zaiTplFill_(zaiTplText_(t.content), zaiTplCtx_())).then(done).catch(() => _zaiTplStatus_('Không copy được — bấm vào thẻ để dán thẳng vào ô chat.'));
     }));
     const zLineOf_ = (key) => { const [id, k] = String(key).split('|'); const t = _zaiMsgTemplates.find((x) => x.id === id); return t ? (zaiTplLines_(t.content)[Number(k)] || '') : ''; };
     box.querySelectorAll('[data-iid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const t = _zaiMsgTemplates.find((x) => x.id === b.dataset.iid);
-      if (t) fillZaloInput_(t.content, b);
+      if (t) zaiTplInsert_(t, undefined, b);
     }));
     box.querySelectorAll('[data-ltog]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2740,11 +2825,11 @@
     }));
     box.querySelectorAll('[data-lc]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
-      const ln = zLineOf_(b.dataset.lc); if (!ln) return;
+      const ln = zaiTplFill_(zLineOf_(b.dataset.lc), zaiTplCtx_()); if (!ln || /^\u200b+$/.test(ln.trim())) { _zaiTplStatus_('Đoạn này chỉ có đính kèm — dùng nút ➡ Chèn để dán ảnh/tệp vào ô chat.'); return; }
       const done = () => { const old = b.textContent; b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); };
       navigator.clipboard.writeText(ln).then(done).catch(() => _zaiTplStatus_('Không copy được — dùng nút ➡ Chèn để dán thẳng vào ô chat.'));
     }));
-    box.querySelectorAll('[data-li]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const ln = zLineOf_(b.dataset.li); if (ln) fillZaloInput_(ln, b); }));
+    box.querySelectorAll('[data-li]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const [id, k] = String(b.dataset.li).split('|'), t = _zaiMsgTemplates.find((x) => x.id === id); if (t) zaiTplInsert_(t, Number(k), b); }));
     box.querySelectorAll('[data-eid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       openTplFormZai_(_zaiMsgTemplates.find((x) => x.id === b.dataset.eid) || null);
@@ -2777,6 +2862,8 @@
   // Mau cua CS luon "Cho duyet"; AI CHI hoc mau DA DUYET. Nhom de trong = server tu phan loai (nhom gui '' ), khong dien san nhom tu phan loai khi sua.
   function openTplFormZai_(t) {
     const host = document.getElementById('zai-tpl-form');
+    // Mẫu có ĐÍNH KÈM / khối nhiều dòng: ô soạn ở Zalo chỉ có chữ phẳng → sửa ở đây sẽ làm lệch khối ↔ tệp. Để CRM/Pancake AI (có trình soạn khối) sửa.
+    if (t && (zaiTplBlockFiles_(t, zaiTplLines_(t.content).map((_, i) => i)).length || /\u2028|\u200b/.test(String(t.content || '')))) { _zaiTplStatus_('Mẫu này có đính kèm hoặc khối nhiều dòng — sửa ở CRM hoặc Pancake AI (Zalo chưa có trình soạn khối) để không làm lệch tệp.'); return; }
     if (!_currentCS) { _zaiTplStatus_('Chọn tên CS của bạn trước (ô tên CS ở trên) để tạo mẫu.'); return; }
     host.innerHTML = `
       <div class="zai-tpl-form-box">
@@ -3136,7 +3223,7 @@
   }
   function _zaiTplCardHtml_(t) {
     _zaiPickTpls.push(t);
-    const i = _zaiPickTpls.length - 1, c = String(t.content || '');
+    const i = _zaiPickTpls.length - 1, c = zaiTplText_(t.content);
     return '<div style="margin:4px 0;padding:6px 8px;background:#fff;border:1px solid #bfdbfe;border-radius:6px">' +
       '<div style="font-weight:700;font-size:11.5px;color:#1e3a8a">💬 ' + escHtml(t.title || '') + (t.topic ? ' <span style="font-weight:400;color:#6b7280">· ' + escHtml(t.topic) + '</span>' : '') + '</div>' +
       '<div style="font-size:11.5px;white-space:pre-wrap;margin:3px 0;color:#111827">' + escHtml(c.length > 220 ? c.slice(0, 220) + '…' : c) + '</div>' +
@@ -3167,11 +3254,11 @@
     flash('✓ Đã dán — đọc lại rồi bấm Gửi');
   }
   function _zaiBindTplBtns_(box) {
-    box.querySelectorAll('[data-zai-tpl-fill]').forEach(b => b.addEventListener('click', () => { const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-fill')]; if (t) fillZaloInput_(t.content, b); }));
+    box.querySelectorAll('[data-zai-tpl-fill]').forEach(b => b.addEventListener('click', () => { const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-fill')]; if (t) zaiTplInsert_(t, undefined, b); }));
     box.querySelectorAll('[data-zai-tpl-copy]').forEach(b => b.addEventListener('click', () => {
       const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-copy')]; if (!t) return;
       const old = b.getAttribute('data-old') || b.textContent; b.setAttribute('data-old', old);
-      navigator.clipboard.writeText(t.content).then(() => { b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); }).catch(() => { b.textContent = 'Không copy được'; });
+      navigator.clipboard.writeText(zaiTplFill_(zaiTplText_(t.content), zaiTplCtx_())).then(() => { b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); }).catch(() => { b.textContent = 'Không copy được'; });
     }));
   }
 

@@ -275,14 +275,7 @@ function _reconBuildWorkbook_(plan){
   return wb;
 }
 
-// ── Nút "📗 Excel đối soát (B+E+G+L+N)" ở menu Tác vụ của Báo cáo B ──────────────────────────────────────────────────────────
-// Chỉ hiện cho người xem được CẢ E, G, L, N (admin luôn được): file gộp có hoa hồng/thưởng nên không mở cho người không có quyền xem các báo cáo đó.
-function _reconAllowed_(){
-  if (typeof _srIsAdmin === 'function' && _srIsAdmin()) return true;
-  if (typeof _srItems_ !== 'function') return false;
-  var items = _srItems_(), need = ['E', 'G', 'L', 'N'];
-  return need.every(function(code){ var it = items.filter(function(x){ return x[0] === code; })[0]; return !!it && !it[2]; });
-}
+// ── Nút "📗 Excel đối soát (B+E+G+L+N)" ở menu Tác vụ của Báo cáo B ── (`_reconAllowed_` kiểm quyền hiện nút nằm ở js/60-kt-recon-stub.js, nạp ngay; file này nạp khi bấm) ──
 var _reconBusy_ = false;
 async function exportReconAll_(){
   if (_reconBusy_){ toast('Đang tải dữ liệu cho file đối soát — chờ xong rồi bấm lại.'); return; }

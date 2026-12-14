@@ -179,9 +179,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     // Thư mục mẹ/con dạng cây (xem FolderTree.kt): chọn mẹ = lọc cả con cháu.
     val node = selKey?.let { FolderTree.index(FolderTree.build(Store.folders))[it] }
     val selIds = node?.ids?.toSet()
-    val shown = Store.snippets.filter { x ->
-        (selIds == null || x.folderId in selIds) && (q.isBlank() || listOf(x.abbr, x.keyword).plus(x.options).any { it.contains(q, true) })
-    }
+    // Tìm NHIỀU TỪ, không phân biệt dấu/hoa thường (gõ "bao gia" ra "báo giá"); mẫu khớp VIẾT TẮT xếp lên đầu (SnipFilter.searchScore — đồng bộ với app CRM).
+    val shown = Store.snippets.filter { selIds == null || it.folderId in selIds }
+        .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q) }
+        .filter { it.second >= 0 }.sortedByDescending { it.second }.map { it.first }
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
