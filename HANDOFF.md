@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — APP VIẾT TẮT ANDROID: TAB VIẾT TẮT GỌN + TÌM THÔNG MINH + CHÉP NHANH) — v1.48, push main
+- DUYÊN CHỌN nâng cấp: tab Viết tắt (tìm kiếm, sắp xếp, thao tác nhanh) + giao diện chung (chữ rõ, menu gọn).
+- ✅ TÌM: trước chỉ `contains` đúng chuỗi (có dấu, 1 cụm) → NGUYÊN NHÂN GỐC gõ "bao gia" không ra "báo giá". Nay `SnipFilter.searchScore`: nhiều từ (cách bằng dấu cách/chấm/phẩy), không dấu/hoa thường, phải đủ mọi từ ở viết tắt/từ khoá/nội dung chữ; khớp VIẾT TẮT xếp lên đầu (cùng điểm như web CRM `_vtScore`). Test SnipFilterTest +9 ca, phá thử 3 chỗ đều bị bắt.
+- ✅ GỌN: thẻ trạng thái bớt chữ; nút "Dịch màn hình" to full-width → chip cùng hàng với thư mục; "+ Thư mục/Đổi tên/Xoá" gom vào menu 📂; "✕ Bỏ lọc" khi đang lọc thư mục; menu ⋮ chia 3 nhóm bằng đường kẻ; ô tìm có gợi ý "gõ không dấu cũng được"; chữ nội dung mẫu to hơn. Mỗi thẻ có nút **📋 Chép** (chép nội dung chữ đầu, không cần mở hộp sửa).
+- Chưa làm (nếu Duyên muốn): chép theo lựa chọn nội dung (mẫu nhiều nội dung), ghim mẫu hay dùng, sắp xếp theo dùng gần nhất. Gõ dịch (tab ✍) chưa đổi.
+- ➡️ VIỆC KẾ TIẾP: xem workflow build-android xanh; Duyên cài 1.48 thử tìm "bao gia", nút 📋 Chép, menu 📂; báo chỗ chưa vừa.
+
 ## 2026-12-11 (phiên Claude — DỊCH MÀN HÌNH PLAY: ẢNH CỬA HÀNG) — push main
 - ✅ `dich-man-hinh-play/store/assets/icon-512.png` (512×512) + `feature-1024x500.png` (ảnh bìa, tiêu đề EN + dòng VI) — vẽ bằng Python/PIL (hình 2 bong bóng 文 / A, nền xanh). Đã xem lại ảnh bìa: chữ không bị cắt.
 - ➡️ CÒN THIẾU cho Play: ảnh chụp màn hình điện thoại (≥2, chụp từ máy thật), video minh chứng mediaProjection, điền `[[...]]` chính sách, keystore + Secrets. Icon launcher trong app (res/mipmap-*) chưa đổi theo hình mới — làm bước sau nếu Duyên muốn đồng bộ.

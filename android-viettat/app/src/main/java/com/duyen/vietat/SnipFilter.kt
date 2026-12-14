@@ -79,6 +79,26 @@ object SnipFilter {
 
     fun filter(rows: List<Row>, qr: Query): List<Row> = rows.filter { matches(it, qr) }
 
+    /**
+     * TÌM Ở TAB VIẾT TẮT (Duyên 12/2026, giống tìm thông minh của web CRM): gõ NHIỀU TỪ (cách nhau dấu cách/chấm/phẩy), không phân biệt dấu/hoa thường,
+     * mẫu phải chứa ĐỦ các từ ở viết tắt / từ khoá / nội dung. Trả -1 nếu không khớp; còn lại là điểm — khớp VIẾT TẮT điểm cao nhất (xếp lên đầu).
+     * Ô tìm trống → 0 (giữ nguyên thứ tự).
+     */
+    fun searchScore(abbr: String, keyword: String, texts: List<String>, q: String): Int {
+        val toks = fold(q).split(Regex("[\\s.,;]+")).filter { it.isNotEmpty() }
+        if (toks.isEmpty()) return 0
+        val a = fold(abbr); val a2 = a.replace(Regex("^\\d+"), ""); val k = fold(keyword); val body = fold(texts.joinToString(" "))
+        var sc = 0
+        for (t in toks) {
+            val inAbbr = a.contains(t); val inKey = k.contains(t); val inBody = body.contains(t)
+            if (!inAbbr && !inKey && !inBody) return -1
+            if (a == t || a2 == t) sc += 100 else if (a2.startsWith(t)) sc += 60 else if (inAbbr) sc += 40
+            if (inKey) sc += 20
+            if (inBody) sc += 1
+        }
+        return sc
+    }
+
     /** Ô tìm TRONG dropdown (CS / Chủ đề): lọc (giá trị, nhãn) theo nhãn, không dấu + không phân biệt hoa thường; ô trống = giữ nguyên. */
     fun filterItems(items: List<Pair<String, String>>, q: String): List<Pair<String, String>> {
         val f = fold(q).trim()
