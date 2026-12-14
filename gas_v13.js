@@ -5864,6 +5864,98 @@ function _donConvertRows_(vals, firstRow, lastNgay) {
 // posRow cua don trong sheet 'pos' = so dong + POS_ROW_OFFSET_ (1.000.000) vi posRow dang lam KHOA DUY NHAT cua don o rat nhieu noi (doi soat, thuong, chia quay...): 2 sheet cung so dong se gop nham don.
 var POS_ORDERS_SHEET = 'pos';
 var POS_ROW_OFFSET_ = 1000000;
+
+// ═══ B2 (14/12/2026) — ANH XA 1 DON POS API → 1 DONG A:T cua sheet 'pos' (cung bo cuc "du lieu don") ═══
+// Doi chieu voi MAU DON THAT Duyen gui 14/12 (kb docs/crm-kb/20-pos-api-don-hang.md) va voi cach _donConvertRows_ doc tung cot. Ham THUAN (khong dung sheet/mang) — B3 se goi roi ghi.
+// Bo cuc cot (A=0): B ngay tao (dd/MM/yyyy, GIO VN) · C The (= tags[].name noi bang ", " — tag la ten dang nhap sale + tag trang thai; assigning_seller/creator la CHU SHOP nhap don, KHONG phai sale an doanh so;
+// don quay khong tag = "chua gan sale") · D khach · E SDT (chi so, 0xxxxxxxxx) · H nguon don · I ten SP (", ") · J ma SP ("; ") · K so luong (", ") · L gia tri sau giam gia · M COD · N marketer · O trang thai (CHU, khop
+// POS_EXCLUDED_ORDER_STATUSES_) · Q ghi chu (note: ma bo dem dang "8T12/2026") · R MA DON POS (id, vd "M49578"; don quay dang M44756) · S gia niem yet tung SP ("; ", qua tang/bonus = 0) · A F G P T de TRONG
+// (A = STT do B3 dien; F/G/P/T khong noi nao doc). Cot B/E PHAI dinh dang van ban '@' khi ghi (tranh Sheets tu doi dd/MM thanh ngay My va xoa so 0 dau SDT).
+// 2 diem CHUA CHAC (mau da che ten) → tach thanh ham rieng + cong tac, B3 doi chieu pos vs "du lieu don" 01–14/12 roi chot: (1) L = total_price_after_sub_discount (da gom phi ship) hay tru ship (Script Property POS_VALUE_MODE='goods');
+// (2) "Nguon don" = order_sources_name ("Quầy Hào Nam", "Bảo hành") hoac "<nen tang> / <ten page> (<page_id>)" khi don co page_id.
+var POS_STATUS_TEXT_ = { '0': 'Mới', '17': 'Chờ xác nhận', '11': 'Chờ hàng', '12': 'Chờ in', '13': 'Đã in', '1': 'Đã xác nhận', '8': 'Đang đóng hàng', '9': 'Chờ chuyển hàng', '2': 'Đã gửi hàng', '3': 'Đã nhận', '16': 'Đã thu tiền', '4': 'Đang hoàn', '15': 'Hoàn một phần', '5': 'Đã hoàn', '6': 'Hủy đơn', '7': 'Hủy đơn' };
+function _posNum_(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+// Tien POS la so nguyen theo don vi luu: VND = dung so; "VND100" = nhan 100 → chia 100 (neu quen: doanh thu sai gap 100 lan).
+function _posDivisor_(o) { return String((o && o.order_currency) || '').toUpperCase() === 'VND100' ? 100 : 1; }
+function _posMoney_(v, div) { var n = _posNum_(v); return Math.round(div > 1 ? n / div : n); }
+// Gio API la UTC KHONG hau to ("2026-12-01T09:51:56.998423") → +7 gio VN. Co hau to Z / +hh:mm thi theo hau to.
+function _posVn_(iso) {
+  var t = String(iso == null ? '' : iso).trim(), m = t.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return null;
+  var ms = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(t) ? Date.parse(t) : Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  if (!isFinite(ms)) return null;
+  var d = new Date(ms + 7 * 3600000);
+  return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() };
+}
+function _posPhone_(raw) {
+  var d = String(raw == null ? '' : raw).replace(/\D/g, '');
+  if (/^84\d{9}$/.test(d)) d = '0' + d.slice(2);
+  return d;
+}
+function _posStatusText_(st) { var k = String(st == null ? '' : st); return POS_STATUS_TEXT_[k] || (k === '' ? '' : 'Trạng thái ' + k); }
+function _posNguonDon_(o) {
+  var name = String((o && o.order_sources_name) || '').trim(), acc = String((o && o.account_name) || '').trim(), pid = o && o.page_id ? String(o.page_id).trim() : '';
+  if (pid && acc) return (name ? name + ' / ' : '') + acc + ' (' + pid + ')';
+  return name || acc;
+}
+// Gia tri sau giam gia cua don: total_price_after_sub_discount (mau 14/12: = tong hang − giam gia tung SP + phi ship; 3/3 don khop). Thieu truong → cong thuc du phong y het.
+function _posOrderValue_(o, div, mode) {
+  var ship = _posMoney_(o.shipping_fee, div), v;
+  if (o.total_price_after_sub_discount != null) v = _posMoney_(o.total_price_after_sub_discount, div);
+  else {
+    var itemDisc = 0; (o.items || []).forEach(function(it) { itemDisc += _posMoney_(it && it.total_discount, div); });
+    v = _posMoney_(o.total_price, div) - itemDisc - _posMoney_(o.total_discount, div) + ship;
+  }
+  if (mode === 'goods') v -= ship;
+  return Math.max(0, v);
+}
+function posOrderToRow_(o, opts) {
+  o = o || {}; opts = opts || {};
+  var warn = [], div = _posDivisor_(o), cur = String(o.order_currency || '').toUpperCase();
+  if (cur && cur !== 'VND' && cur !== 'VND100') warn.push('Tiền tệ lạ "' + cur + '" — coi như VND');
+  var vn = _posVn_(o.inserted_at);
+  if (!vn) warn.push('Thiếu/sai inserted_at');
+  var names = [], codes = [], qtys = [], prices = [];
+  (o.items || []).forEach(function(it) {
+    it = it || {}; var vi = it.variation_info || {};
+    names.push(String(vi.name || '').replace(/[,\r\n]+/g, ' ').replace(/\s+/g, ' ').trim());
+    codes.push(String(vi.product_display_id || vi.display_id || '').replace(/[;\r\n]+/g, ' ').trim());
+    qtys.push(String(_posNum_(it.quantity)));
+    prices.push(it.is_bonus_product ? 0 : _posMoney_(vi.retail_price, div));
+  });
+  if (!names.length) warn.push('Đơn không có sản phẩm');
+  var tags = (o.tags || []).map(function(t) { return t && t.name ? String(t.name).trim() : ''; }).filter(Boolean);
+  var sh = o.shipping_address || {}, cust = o.customer || {};
+  var row = []; for (var i = 0; i < 20; i++) row.push('');
+  row[1] = vn ? String(vn.d).padStart(2, '0') + '/' + String(vn.mo).padStart(2, '0') + '/' + vn.y : '';
+  row[2] = tags.join(', ');
+  row[3] = String(o.bill_full_name || sh.full_name || cust.name || '').trim();
+  row[4] = _posPhone_(o.bill_phone_number || sh.phone_number || (cust.phone_numbers && cust.phone_numbers[0]) || '');
+  row[7] = _posNguonDon_(o);
+  row[8] = names.join(', ');
+  row[9] = codes.join('; ');
+  row[10] = qtys.join(', ');
+  row[11] = _posOrderValue_(o, div, opts.valueMode === 'goods' ? 'goods' : 'after_sub');
+  row[12] = _posMoney_(o.cod, div);
+  row[13] = o.marketer && o.marketer.name ? String(o.marketer.name).trim() : '';
+  row[14] = _posStatusText_(o.status);
+  row[16] = String(o.note == null ? '' : o.note).trim();
+  row[17] = String(o.id == null ? '' : o.id).trim();
+  row[18] = prices.join('; ');
+  if (!row[17]) warn.push('Thiếu id đơn (cột R) — không upsert được');
+  if (!row[4]) warn.push('Không có SĐT');
+  return { row: row, id: row[17], systemId: o.system_id == null ? '' : o.system_id, updatedAt: String(o.updated_at || ''), hm: vn ? String(vn.h).padStart(2, '0') + ':' + String(vn.mi).padStart(2, '0') : '', warnings: warn };
+}
+// Nhieu don → cac dong; trung id (cung don o 2 trang/2 lan goi) giu ban updated_at MOI NHAT. Tra { rows:[{row,...}], dup: so don trung bi bo }.
+function posOrdersToRows_(orders, opts) {
+  var byId = {}, order = [], dup = 0;
+  (orders || []).forEach(function(o) {
+    var r = posOrderToRow_(o, opts), k = r.id || ('#' + order.length);
+    if (byId[k]) { dup++; if (r.updatedAt > byId[k].updatedAt) byId[k] = r; return; }
+    byId[k] = r; order.push(k);
+  });
+  return { rows: order.map(function(k) { return byId[k]; }), dup: dup };
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
