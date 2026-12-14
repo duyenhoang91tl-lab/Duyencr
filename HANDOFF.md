@@ -6,6 +6,7 @@
   - ✅ Bước 3: `HUONG-DAN.md`.
   - ✅ Bước 4: `i18n/t_extra.py` — gen_strings.py nay sinh ra đúng 189 chuỗi, lệch 0.
   - ✅ Bước 5 (t_sync.py): chữ tiếng Việt CRM → thư viện nhóm.
+  - ✅ Bước 5 (t_core.py): chữ tiếng Việt CRM → thư viện nhóm.
 - ĐANG LÀM: bước 5
 - ⏭ BƯỚC KẾ TIẾP: các bảng còn lại + values-vi
 
