@@ -182,12 +182,12 @@ object Store {
         for (i in 0 until a.length()) {
             val j = a.getJSONObject(i)
             val oa = j.optJSONArray("options") ?: continue
-            val abbr = j.optString("abbr").trim(); if (abbr.isEmpty() || oa.length() == 0) continue
+            val abbr = j.optString("abbr").trim(); if (abbr.isEmpty()) continue
             val mine = j.optString("scope") == "me"
             val nhom = j.optString("nhom").trim()
             val label = nhom.split('/').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" › ")
             val fid = if (mine) (if (nhom.isEmpty()) "crm_me" else "crm_me_" + nhom) else "crm_team_" + nhom
-            val fname = if (mine) "CRM · Của tôi" + (if (label.isEmpty()) "" else " · " + label) else "CRM · " + label.ifEmpty { "Chung" }
+            val fname = if (mine) "☁ 👤" + (if (label.isEmpty()) "" else " " + label) else "☁ " + label.ifEmpty { "Team" }
             if (fresh.none { it.id == fid }) fresh += Folder(fid, fname, 1)
             // Ảnh của mục CRM (2026-10-25): CRM lưu tham chiếu file Drive [{id,name}] → Sync.Crm.pull đã tải về thành file crm_<id>.<đuôi>; ở đây nối vào cuối danh sách
             // lựa chọn dưới dạng [[img:tên_file]] như ảnh tự tạo trên máy (ảnh chưa tải được thì bỏ qua, lần cập nhật sau thử lại).
@@ -196,6 +196,7 @@ object Store {
             val auds = j.optJSONArray("audios")?.let { aa -> (0 until aa.length()).mapNotNull { k -> audFiles[aa.optJSONObject(k)?.optString("id").orEmpty()]?.let { f -> "[[aud:$f]]" } } } ?: emptyList()
             val base = Snippet("crm_" + j.optString("id", abbr), fid, abbr, j.optString("keyword"),
                 (0 until oa.length()).map { oa.getString(it) } + imgs + auds, j.optLong("updatedAt", 1))
+            if (base.options.isEmpty()) continue   // không có chữ và ảnh/ghi âm chưa tải được → bỏ, lần sau thử lại
             seen += base.id
             // Bản cá nhân hoá (nếu có) đè nội dung chung; giữ thư mục của CRM. Hình/ghi âm CRM đã nằm trong options của bản cá nhân hoá (cùng tên file crm_<id>.<đuôi>).
             val ov = overrides[base.id]
