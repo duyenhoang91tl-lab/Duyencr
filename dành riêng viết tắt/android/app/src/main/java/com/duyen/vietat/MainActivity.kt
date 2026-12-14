@@ -235,6 +235,22 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.n_items, shown.size), style = MaterialTheme.typography.labelMedium)
             }
+            // Hàng CHIP THƯ MỤC ở trên (như CRM): bấm 1 chip = lọc ngay; chọn thư mục mẹ thì hiện thêm hàng chip thư mục con.
+            val tree = FolderTree.build(Store.folders)
+            val rootNode = selKey?.let { k -> tree.firstOrNull { it.key == k.substringBefore(FolderTree.SEP) } }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { FilterChip(selKey == null, { selKey = null }, { Text(stringResource(R.string.all_folders) + " (" + Store.snippets.size + ")") }) }
+                items(tree) { t ->
+                    FilterChip(rootNode === t, { selKey = t.key }, { Text(t.label + " (" + Store.snippets.count { x -> x.folderId in t.ids } + ")", maxLines = 1) })
+                }
+            }
+            if (rootNode != null && rootNode.kids.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { FilterChip(selKey == rootNode.key, { selKey = rootNode.key }, { Text(stringResource(R.string.all_folders)) }) }
+                items(rootNode.kids.values.toList()) { c ->
+                    FilterChip(selKey != null && (selKey == c.key || selKey!!.startsWith(c.key + FolderTree.SEP)), { selKey = c.key },
+                        { Text(c.label + " (" + Store.snippets.count { x -> x.folderId in c.ids } + ")", maxLines = 1) })
+                }
+            }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
                 Store.deleteFolder(delId); selKey = null; doSync()

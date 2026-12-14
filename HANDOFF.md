@@ -4238,3 +4238,7 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ✅ Bước 1 nút nổi: `QuickBtn.kt` (logic thuần, chép từ bản chính) + `QuickBtnPrefs.kt` + `ExpanderService.kt` (showBtn/hideBtn/openBrowse: luôn hiện, kéo được, bấm = mở bảng lướt toàn bộ mẫu, chèn = nối vào cuối ô chat) + `accessibility_config.xml` (thêm typeViewFocused|typeWindowStateChanged) + menu ⋮ bật/tắt "Nút nổi" trong MainActivity + 3 chuỗi mới (menu_quick_on/off, svc_tap_field) đủ 8 ngôn ngữ. Test logic: `test/QuickBtnTest.kt` + `run-quickbtn-test.sh` (cần kotlinc).
 - ⚠️ Bản Play: bảng lướt dùng Picker cũ (chưa có ô tìm/phân trang như bản chính) — danh sách dài sẽ chỉ cuộn.
 - ⏭ BƯỚC KẾ: (2) hàng chip thư mục ở đầu danh sách App() trong MainActivity.kt (lọc theo `selKey`, nút "thư mục mới" dùng FolderTree); (3) chọn phạm vi tìm (tất cả/nội dung/chủ đề/thư mục/mã) trong `SnipFilter.searchScore`; (4) UI tạo/sửa chủ đề (từ khoá) — SnippetDialog đã có ô `kw`, cần chọn nhanh từ chủ đề có sẵn.
+
+## 14/12/2026 (tối) — BẢN PLAY: BƯỚC 2 HÀNG CHIP THƯ MỤC Ở TRÊN — XONG (chưa biên dịch; CI build-android-rieng.yml kiểm)
+- ✅ `MainActivity.kt` App(): thêm LazyRow chip (Tất cả + thư mục gốc, kèm số mẫu) dưới ô tìm; chọn thư mục mẹ → hiện hàng chip con. Dùng lại `selKey`/`FolderTree` nên nút "📁 ▾" + "thư mục mới" cũ vẫn chạy đồng bộ.
+- ⏭ BƯỚC KẾ: (3) chọn phạm vi tìm (tất cả/nội dung/chủ đề/thư mục/mã) — sửa `SnipFilter.searchScore` hoặc lọc trước khi gọi, thêm test; (4) tạo chủ đề: chọn nhanh từ khoá có sẵn trong SnippetDialog.
