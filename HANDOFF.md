@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — TB ĐƠN: THẺ MỤC 1 BÁO CÁO B + BÁO CÁO A VỀ CÙNG QUY TẮC) — push main (chỉ WEB, KHÔNG đụng GAS)
+- DUYÊN: "mục 1 giữ cách tính y như 2 3; báo cáo A cũng tính vậy đi" (tiếp bước ngay bên dưới).
+- NGUYÊN NHÂN GỐC: thẻ "Trung bình đơn" mục 1 B = giá trị ÷ totalOrders và thẻ/bảng Báo cáo A dùng trungBinhDon của backend (÷ đơn chia) nên vẫn lệch mục 2/3.
+- ✅ js/11-fn-srload.js: `_srCompanyTb_(giaTri, saleCloseRate, fallback)` = giá trị ÷ Σ đơn người tạo (closedReal). B mục 1: thẻ TB dùng nó. Báo cáo A: thẻ TB (mục 1), bảng Theo Team Sale, bảng Theo Sale (kèm biểu đồ) dùng cùng `_srWithCreatorOrders_/_srWithCreatorOrdersTeam_` như B. Thiếu closedReal → giữ cách cũ. js/11 v=20261214d. Test tools/test-b-tb-don-unified.js mở rộng; test-b-*/test-sr-*/test-closerate-* xanh.
+- ⚠️ Thẻ "Số lượng đơn" mục 1 (totalOrders) GIỮ NGUYÊN, nên có thể ≠ mẫu số TB (Σ đơn người tạo) — nếu Duyên muốn thẻ cũng hiện Σ đơn người tạo thì đổi tiếp. Mục 4/5/6 (MKT/Page/Nguồn/Kênh), Excel/GAS `trungBinhDon` chưa đổi.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → so TB mục 1 / 2 / 3 của B và Báo cáo A phải khớp nhau; báo số lệch (nếu có) và cho biết có đổi "Số lượng đơn" ở thẻ mục 1 không.
+
 ## 2026-12-14 (phiên Claude — BÁO CÁO B: TB ĐƠN MỤC 1/2/3 VỀ MỘT CÁCH TÍNH) — push main (chỉ WEB, KHÔNG đụng GAS)
 - DUYÊN YÊU CẦU: mục 1, 2, 3 đang tính trung bình đơn khác nhau → đưa về 1 cách: MKT = doanh thu các đơn ÷ các đơn bán theo page; Sale / bộ phận khác = doanh thu bán được theo sale lên ÷ số đơn bán được theo sale lên; ĐƠN CHIA chỉ dùng tính doanh thu tổng và tỷ lệ chốt.
 - NGUYÊN NHÂN GỐC: mục 1 (bảng Theo Team Sale) và mục 2 (bảng Theo Sale) lấy mẫu số = số đơn CHIA cho từng sale/team (đơn bán chung bị đếm lặp, vd 514) còn thẻ mục 2/3 đã dùng đơn thực theo người tạo (closedReal, vd 310) → cùng 1 người/phòng ra nhiều mức TB.

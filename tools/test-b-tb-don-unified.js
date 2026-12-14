@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/../js/11-fn-srload.js','utf8');
 function fnSrc(n){const i=src.indexOf('function '+n+'(');assert(i>=0,'thieu '+n);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]=='{')d++;else if(src[k]=='}'){d--;if(!d)return src.slice(i,k+1);}}}
 const ctx=vm.createContext({});
-vm.runInContext(['_srTeamFold_','_srTeamNameSet_','_srCreatorOrdersMap_','_srCreatorOrdersOf_','_srApplyCreatorOrders_','_srWithCreatorOrders_','_srWithCreatorOrdersTeam_'].map(fnSrc).join('\n'),ctx);
+vm.runInContext(['_srTeamFold_','_srTeamNameSet_','_srCreatorOrdersMap_','_srCreatorOrdersOf_','_srApplyCreatorOrders_','_srWithCreatorOrders_','_srWithCreatorOrdersTeam_','_srRealClosed_','_srCompanyTb_'].map(fnSrc).join('\n'),ctx);
 const close=[{name:'An',closedReal:100},{name:'Bình',closedReal:50},{name:'Chi',closedReal:20}];
 const map=ctx._srCreatorOrdersMap_(close);
 // Theo Sale: đơn chia (orders 150) KHÔNG phải mẫu số; mẫu số = đơn tự lên (100)
@@ -18,6 +18,13 @@ assert.strictEqual(t[0].orders,150);assert.strictEqual(t[0].trungBinhDon,10000);
 assert.strictEqual(r[0].trungBinhDon,t[0].trungBinhDon);
 // dữ liệu cũ (không closedReal) → map rỗng → không đổi
 assert.deepStrictEqual(ctx._srWithCreatorOrders_([{name:'An',orders:3,giaTri:9}],ctx._srCreatorOrdersMap_([{name:'An',closed:3}])),[{name:'An',orders:3,giaTri:9}]);
+// Cả công ty (mục 1 B + thẻ A): giá trị ÷ Σ đơn người tạo (170), không phải totalOrders (214)
+assert.strictEqual(ctx._srCompanyTb_(1700000,close,214),10000);
+assert.strictEqual(ctx._srCompanyTb_(1700000,[{name:'An',held:1,closed:5}],214),Math.round(1700000/214),'thiếu closedReal → mẫu số cũ');
+assert(/var bTb = _srCompanyTb_\(kpiAll_\.giaTri/.test(src),'mục 1 B chưa dùng');
+assert(/_srCompanyTb_\(d\.totalGiaTri, d\.saleCloseRate/.test(src),'thẻ A chưa dùng');
+assert(/teamRows = _srWithCreatorOrdersTeam_\(teamRows/.test(src),'A Theo Team chưa dùng');
+assert(/saleRows = _srWithCreatorOrders_\(saleRows, _srCreatorOrdersMap_\(d\.saleCloseRate\)\);   \/\/ Số đơn \+ TB đơn = đơn sale tự lên \(đơn chia chỉ để tính doanh thu\/tỷ lệ chốt\)\n/.test(src),'A Theo Sale chưa dùng');
 // code thật phải gọi các hàm này ở mục 1 và mục 2
 assert(/bTeamRows = _srWithCreatorOrdersTeam_\(bTeamRows/.test(src),'mục 1 chưa dùng');
 assert(/saleRows = _srWithCreatorOrders_\(saleRows/.test(src),'mục 2 chưa dùng');
