@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 2/3 XONG = FILE MÀN HÌNH)
+- ✅ ĐÃ XONG bước 2: `js/110-pos-orders.js` — tab "🛒 Đơn POS trực tiếp" (chỉ admin): lọc trạng thái/ngày/tìm/sắp xếp, phân trang 30 đơn, bấm đơn xem chi tiết, mở hồ sơ khách; dạng thẻ trên điện thoại. Test `tools/test-pos-orders-ui.js`. CHƯA gắn vào index.html nên chưa hiện.
+- ĐANG LÀM: bước 3.
+- ⏭ KẾ TIẾP: thẻ <script> trong `index.html` + id `posorders` trong nhóm Hồ sơ ở `js/29-sidenav.js`.
+
 ## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS TRÊN CRM: BƯỚC 1/3 XONG = BACKEND)
 - DUYÊN YÊU CẦU: trên CRM xem được danh sách đơn giống trên POS (đã kết nối API).
 - Cách làm: đọc THẲNG API POS theo trang (không phụ thuộc sheet `pos`, không cần POS_SOURCE, chỉ đọc).
