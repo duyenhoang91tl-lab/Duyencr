@@ -13,8 +13,9 @@
   - ✅ Bước 7: `Data.kt` (test Store xanh + thử mục chỉ có ảnh).
   - ✅ Bước 8: `MainActivity.kt`.
   - ✅ Bước 9: bản 1.7.
-- ĐANG LÀM: chờ CI
-- ⏭ BƯỚC KẾ TIẾP: xem "Build Android VietTat RIENG" xanh
+  - ✅ Build RIENG XANH ở 6f791e22 (bản 1.7). CHƯA thử trên máy thật / Apps Script thật (mới test giả lập).
+- ĐANG LÀM: không
+- ⏭ BƯỚC KẾ TIẾP: Duyên làm theo thu-vien-nhom/HUONG-DAN.md, cài APK 1.7, thử tải thư viện. Lưu ý: chuỗi giao diện sửa trong android/i18n/t_*.py rồi chạy gen_strings.py, không sửa tay strings.xml. Combo chưa chia sẻ qua thư viện.
 
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
