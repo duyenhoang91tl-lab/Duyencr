@@ -1,4 +1,10 @@
-<<<<<<< HEAD
+## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
+- DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
+- ✅ BƯỚC 6 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): `DON_COL_DONGIA` 19→**18** (S); `POS_COL_DONGIA_ = DON_COL_DONGIA`; `DON_COL_TRATRUOC` 18→**-1** (không còn cột trả trước → `tienTraTruoc` = 0). Lý do: nếu vẫn đọc S làm trả trước thì đơn BẢO HÀNH 1 SP (S = "5550000") bị `_bhPrepaidDeduct_` trừ nhầm cả giá niêm yết vào doanh thu sale.
+- Test: `tools/test-bh-prepaid.js` ca 8 đổi (S = giaNiemYet, tienTraTruoc = 0) + ca ĐƠN THẬT 09/12 (giaNiemYet 5.550.000); POS (diag/price/fallback/products-flat/price-ask/combo), report-speed, supabase-read/orders/dual, a/b-ng-counted, kd-team-scope, stuck-orders, check-health đạt.
+- ⚠ ẢNH HƯỞNG BÁO CÁO (cần Duyên xem): (1) đơn Bảo hành KHÔNG còn bị trừ tiền trả trước (trước đó trừ theo S) → doanh thu sale các đơn BH có thể TĂNG so với trước; (2) `giaNiemYet`/"giá trị trước giảm" nay có số thật từ S (trước = 0 vì đọc T trống). Nếu "tiền trả trước" thật ra vẫn còn ở cột khác → báo cột để đặt lại `DON_COL_TRATRUOC`.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Duyên Ctrl+F5, thử "viên mãn" (Tạo đơn + Hỏi AI giá; cache 10 phút) và xem báo cáo đơn Bảo hành; (2) Duyên báo cột "tiền trả trước" (nếu còn); (3) quyết định xoá hẳn đường giá cột L (`POS_FALLBACK_L_` đang tắt).
 ## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
 - Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
 - ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
@@ -7,15 +13,6 @@
 - ⏭ BƯỚC 4: `MainActivity.kt` nối UI: nút 📌 ghim trên thẻ, chip sắp xếp "Gần dùng", 📋 Chép mở hộp chọn khi >1 nội dung + ghi "đã dùng"; bump 1.49; xem build-android xanh.
 - ➡️ VIỆC KẾ TIẾP: bước 3 (`CopyChooser.kt`).
 
-=======
-## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
-- DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
-- ✅ BƯỚC 6 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): `DON_COL_DONGIA` 19→**18** (S); `POS_COL_DONGIA_ = DON_COL_DONGIA`; `DON_COL_TRATRUOC` 18→**-1** (không còn cột trả trước → `tienTraTruoc` = 0). Lý do: nếu vẫn đọc S làm trả trước thì đơn BẢO HÀNH 1 SP (S = "5550000") bị `_bhPrepaidDeduct_` trừ nhầm cả giá niêm yết vào doanh thu sale.
-- Test: `tools/test-bh-prepaid.js` ca 8 đổi (S = giaNiemYet, tienTraTruoc = 0) + ca ĐƠN THẬT 09/12 (giaNiemYet 5.550.000); POS (diag/price/fallback/products-flat/price-ask/combo), report-speed, supabase-read/orders/dual, a/b-ng-counted, kd-team-scope, stuck-orders, check-health đạt.
-- ⚠ ẢNH HƯỞNG BÁO CÁO (cần Duyên xem): (1) đơn Bảo hành KHÔNG còn bị trừ tiền trả trước (trước đó trừ theo S) → doanh thu sale các đơn BH có thể TĂNG so với trước; (2) `giaNiemYet`/"giá trị trước giảm" nay có số thật từ S (trước = 0 vì đọc T trống). Nếu "tiền trả trước" thật ra vẫn còn ở cột khác → báo cột để đặt lại `DON_COL_TRATRUOC`.
-- ĐANG LÀM: không.
-- ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Duyên Ctrl+F5, thử "viên mãn" (Tạo đơn + Hỏi AI giá; cache 10 phút) và xem báo cáo đơn Bảo hành; (2) Duyên báo cột "tiền trả trước" (nếu còn); (3) quyết định xoá hẳn đường giá cột L (`POS_FALLBACK_L_` đang tắt).
->>>>>>> da3f3093 (GAS: cot S = gia niem yet tung SP (DON_COL_DONGIA 19->18), bo doc S lam tien tra truoc (DON_COL_TRATRUOC=-1). VIEC TIEP: Duyen kiem tra bao cao don Bao hanh + thu 'vien man'; bao cot tra truoc neu con)
 
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC A XONG: ẢNH TỪ LINK GOOGLE DRIVE (Play 1.4), push main
 - Duyên yêu cầu: CH Play luôn có tính năng như app CRM (trừ phần liên kết CRM), cho lấy ảnh viết tắt từ link Google Drive và tải/đưa form viết tắt lên.
