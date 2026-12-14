@@ -1,3 +1,9 @@
+## 2026-12-10 (phiên Claude — VIẾT TẮT: NHÂN VIÊN ĐỀ XUẤT MỤC CHUNG, ADMIN DUYỆT HÀNG LOẠT TRÊN CRM) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
+- DUYÊN ĐỒNG Ý hướng: nhân viên gửi đề xuất mục chung → admin duyệt hàng loạt (giống mẫu tin). Mục 4 trong tin Duyên ("app android gộp cho mình") CHƯA RÕ ý — đã hỏi lại, chưa làm.
+- HIỆN CÓ SẴN (phiên 17/11): backend GAS vietTatPropose / vietTatProposals / vietTatDecide (+ thông báo chuông kind 'vtpropose'); app Android có "Đề xuất của tôi". CRM WEB CHƯA CÓ UI nào cho đề xuất (không js nào gọi).
+- ✅ Bước 1 (GAS): action `vietTatDecideMany` {ids[], decision approve|reject, note} → `vietTatDecideMany_`: gọi vietTatDecide_ từng đề xuất (giữ khoá/áp đích/xoá thông báo), 1 cái lỗi không đổ cả lô (trả `failed:[{id,error}]`), tối đa 100, chỉ admin theo token. Test `tools/test-viettat-decide-many-gas.js` (8 ca, mutation bỏ kiểm tra quyền); split-gas --check khớp.
+- ⏭ Bước 2: CRM web (js/57-viettat.js + index.html): khối "📝 Đề xuất chờ duyệt" cho admin (lọc chờ duyệt, ô tích, chọn tất cả, Duyệt/Từ chối đã chọn); Bước 3: nhân viên: ô "Phạm vi" có "Chung — gửi admin duyệt" + danh sách "Đề xuất của tôi" (trạng thái).
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
 - Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
 - ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
