@@ -1,6 +1,6 @@
-/* 🔌 NHẬP API KEY POS (Pancake POS) — chỉ ADMIN. File NẠP KHI CẦN (module "poskey", xem docs/crm-kb/15): chỉ tải khi bấm nút "🔌 Kết nối POS" trong ⚙️ Tác vụ dữ liệu.
+/* 🔌 NHẬP API KEY POS (Pancake POS) — chỉ ADMIN. File NẠP KHI CẦN (module "poskey", xem docs/crm-kb/15): chỉ tải khi bấm mục "🔌 Kết nối POS (API key)" ở menu trái → Cài đặt team.
  * Backend: gas_v13.js posKeyStatus_/posKeySave_/posKeyDelete_/posKeyTest_ (POST, cần token + role admin). Key KHÔNG bao giờ trả về web — chỉ bản che.
- * Gỡ = xoá file này + thẻ text/lazy + nút #poskeybtn trong index.html + 1 dòng trong openSettingsModal (js/01). Test: tools/test-pos-key-ui.js */
+ * Gỡ = xoá file này + thẻ text/lazy trong index.html + act:poskey + stub ở js/29-sidenav.js. Test: tools/test-pos-key-ui.js */
 function posKeyEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function posKeyTok_() { try { return localStorage.getItem('ome_sess_token') || ''; } catch (e) { return ''; } }
 async function posKeyCall_(gs, action, body, fetchFn) {

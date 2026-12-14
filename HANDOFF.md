@@ -5,7 +5,8 @@
 - ĐÃ XONG:
   - ✅ B1 (gas_v13.js + gas/*.gs + js/109-pos-key.js): action POST `posOrdersProbe` (admin, CHỈ ĐỌC): gọi thử GET /shops/{id}/orders với 3 kiểu tham số ngày (epoch `startDateTime/endDateTime`, `start_date/end_date`, không lọc), trả CẤU TRÚC trường + 1–2 đơn mẫu đã che SĐT/tên/ghi chú. Nút "🧪 Xem mẫu đơn POS" trong hộp thoại 🔌 Kết nối POS. Test `tools/test-pos-probe.js` (12 ca; phá thử bỏ che SĐT → 3 ca đỏ) + 2 ca mới ở `test-pos-key-ui.js`. Lý do làm trước: không đọc được tài liệu API đơn hàng từ môi trường dev, key chỉ có trên máy chủ → không đoán tên trường/tham số.
 - ĐANG LÀM: chờ Duyên bấm nút trên web và gửi kết quả.
-- DUYÊN LÀM: sau khi workflow xanh → Ctrl+F5 → ⚙️ Tác vụ dữ liệu → 🔌 Kết nối POS → "🧪 Xem mẫu đơn POS" → bấm vào khung chữ, Ctrl+C, gửi cho Claude (SĐT/tên đã che).
+- DUYÊN LÀM: sau khi workflow xanh → Ctrl+F5 → menu trái → Cài đặt team → 🔌 Kết nối POS (API key) → "🧪 Xem mẫu đơn POS" → bấm vào khung chữ, Ctrl+C, gửi cho Claude (SĐT/tên đã che).
+- ĐÍNH CHÍNH (14/12 10:20): nút lúc đầu đặt trong modal "⚙️ Tác vụ dữ liệu" nhưng modal đó KHÔNG có chỗ nào mở (openSettingsModal không ai gọi) → admin không thấy. Đã chuyển sang mục menu trái (Cài đặt team → 🔌 Kết nối POS), gỡ nút mồ côi; test `test-pos-key-ui.js` + `test-sidenav-groups.js` cập nhật (phá thử bỏ stub / bỏ admin → đỏ).
 - ⏭ BƯỚC KẾ TIẾP: B2 (viết bộ ánh xạ theo đúng trường thật của mẫu).
 
 ## 2026-12-14 (phiên Claude — MỤC NHẬP API KEY POS ĐỂ CHUYỂN DỮ LIỆU POS → CRM) — mỗi bước 1 file, push main
@@ -13,9 +14,9 @@
 - THIẾT KẾ: key lưu CHUNG chỗ cũ (Script Property `POS_API_KEY` + `POS_SHOP_ID` tuỳ chọn) nên `posCatalog_` chạy luôn không đổi. Chỉ ADMIN (đang đăng nhập) nhập; key KHÔNG BAO GIỜ trả nguyên về web (chỉ bản che); lỗi đi qua `_posApiClean_` (lỗi UrlFetchApp có thể kèm URL chứa key). KHÔNG qua setSetting chung (ai cũng gọi được).
 - ĐÃ XONG:
   - ✅ Bước 1 (gas_v13.js + gas/*.gs): 4 action POST cần token + role admin: `posKeyStatus` / `posKeySave` / `posKeyDelete` / `posKeyTest` (thử key vừa gõ chưa lưu: trả danh sách shop + số biến thể SP; nhiều shop thì `needShop`). Test `tools/test-pos-key.js` (25 ca; phá thử: bỏ kiểm tra admin → 7 ca đỏ, lộ key trong lỗi → 2 đỏ, không xoá cache → 2 đỏ). split-gas --check khớp 100%.
-  - ✅ Bước 2 (web): nút "🔌 Kết nối POS (API key)" trong ⚙️ Tác vụ dữ liệu (CHỈ admin thấy: `openSettingsModal` ở js/01 bật/tắt `#poskeybtn`) → mở hộp thoại: ô key (password), ô mã shop, Thử kết nối (hiện tên shop + số biến thể; nhiều shop thì bấm chọn), Lưu, Xoá. Code ở `js/109-pos-key.js` = module NẠP KHI CẦN `poskey` (thẻ `type="text/lazy"` trong index.html, JS nén vẫn 897/900 KB). Test `tools/test-pos-key-ui.js` (24 ca, thêm vào CI deploy-web; phá thử: bỏ thoát HTML → 2 đỏ, nút luôn hiện → 2 đỏ, ô key thành text → 2 đỏ). check-health, build-dist, test-dist-hash, measure-load --check, test-lazy-js đều qua.
+  - ✅ Bước 2 (web): mục "🔌 Kết nối POS (API key)" ở menu trái, nhóm "Cài đặt team" (CHỈ admin thấy: `act:poskey` ở js/29-sidenav.js, stub `LazyJs.stub`) → mở hộp thoại: ô key (password), ô mã shop, Thử kết nối (hiện tên shop + số biến thể; nhiều shop thì bấm chọn), Lưu, Xoá. Code ở `js/109-pos-key.js` = module NẠP KHI CẦN `poskey` (thẻ `type="text/lazy"` trong index.html, JS nén vẫn 897/900 KB). Test `tools/test-pos-key-ui.js` (24 ca, thêm vào CI deploy-web; phá thử: bỏ thoát HTML → 2 đỏ, nút luôn hiện → 2 đỏ, ô key thành text → 2 đỏ). check-health, build-dist, test-dist-hash, measure-load --check, test-lazy-js đều qua.
 - ĐANG LÀM: không. deploy-gas (77ed4d5c) và deploy-web (8f3d710b) đã XANH (kiểm qua API ngày 14/12). Duyên chưa thử nhập key thật trên web.
-- DUYÊN LÀM SAU KHI XANH: Ctrl+F5 → đăng nhập admin → ⚙️ Tác vụ dữ liệu → 🔌 Kết nối POS → dán API key → Thử kết nối → Lưu. (Không cần vào Apps Script đặt Script Property nữa.)
+- DUYÊN LÀM SAU KHI XANH: Ctrl+F5 → đăng nhập admin → menu trái → Cài đặt team → 🔌 Kết nối POS (API key) → dán API key → Thử kết nối → Lưu. (Không cần vào Apps Script đặt Script Property nữa.)
 - ⏭ BƯỚC KẾ TIẾP: 3) CHUYỂN DỮ LIỆU thật POS→CRM (đơn hàng): cần Duyên chốt đơn từ POS nên ghi vào sheet nào / thay hay song song với cách đọc đơn POS hiện có (`readPosLastPrices_`, sheet đơn POS) — Claude chưa tự quyết vì đụng báo cáo doanh thu.
 
 ## 2026-12-14 (phiên Claude — THƯ VIỆN ĐỘI NHÓM CHO BẢN CH PLAY) — mỗi bước 1 file, push main

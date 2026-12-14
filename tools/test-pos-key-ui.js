@@ -52,16 +52,17 @@ global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null }
   ok(!r.ok && /mang/.test(r.error), 'loi mang -> bao loi, khong nem ra ngoai');
 
   // 5) day dien trong index.html: nut an mac dinh, the lazy co, KHONG phai the script thuong (khong tinh vao tran JS)
-  ok(/id="poskeybtn" style="display:none"/.test(idx), 'nut #poskeybtn an mac dinh');
+  const sn = fs.readFileSync(path.join(root, 'js/29-sidenav.js'), 'utf8');
+  ok(/poskey:\s*\{[^\n]*f:'posKeyOpen_', admin:true/.test(sn), 'muc menu act:poskey goi posKeyOpen_ va CHI admin');
+  ok(/'act:pancakemap','act:poskey'/.test(sn), 'act:poskey nam trong nhom Cai dat team');
+  ok(/LazyJs\.stub\('poskey', \['posKeyOpen_'\]\)/.test(sn), 'stub nap-khi-can posKeyOpen_ o js/29');
   ok(/<script type="text\/lazy" data-lazy="poskey" src="js\/109-pos-key\.js\?v=[^"]+"><\/script>/.test(idx), 'the text/lazy poskey tro dung js/109-pos-key.js');
   ok(!/<script src="js\/109-pos-key\.js/.test(idx), 'KHONG nap ngay (tranh vuot tran 900 KB)');
-  ok(/LazyJs\.load\('poskey'\)\.then\(function\(\)\{posKeyOpen_\(\)\}\)/.test(idx), 'nut goi LazyJs.load roi posKeyOpen_');
-  const s1 = fs.readFileSync(path.join(root, 'js/01-fn-splitmulti.js'), 'utf8');
-  const m = s1.match(/function openSettingsModal\(\)[^\n]*/)[0];
-  const run = (user) => { const els = { 'settings-modal': { classList: { add() {} } }, poskeybtn: { style: { display: 'none' } } };
-    const ctx = { document: { getElementById: id => els[id] }, currentUser: user }; vm.createContext(ctx); vm.runInContext(m + ';openSettingsModal();', ctx); return els.poskeybtn.style.display; };
-  ok(run({ role: 'admin' }) === '', 'admin mo Tac vu du lieu -> hien nut POS');
-  ok(run({ role: 'cs' }) === 'none' && run(null) === 'none', 'cs / chua dang nhap -> nut POS van an');
+  ok(!/poskeybtn/.test(idx), 'khong con nut mo coi trong modal Tac vu du lieu (modal nay khong ai mo)');
+  // stub that su: bam muc -> LazyJs.load('poskey') roi goi ham that
+  const ctxS = { window: {}, document: {}, console }; ctxS.window = ctxS; ctxS.LazyJs = { stub: (n, fns) => { ctxS.__stub = [n, fns]; } };
+  vm.createContext(ctxS); vm.runInContext("if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);", ctxS);
+  ok(ctxS.__stub && ctxS.__stub[0] === 'poskey' && ctxS.__stub[1][0] === 'posKeyOpen_', 'dong stub chay dung khi LazyJs co mat');
   // 6) vm: file chay duoc nhu script thuong, dinh nghia hai ham cua vao
   const ctx2 = { console, document: {}, fetch: null }; vm.createContext(ctx2);
   vm.runInContext(fs.readFileSync(path.join(root, 'js/109-pos-key.js'), 'utf8'), ctx2);
