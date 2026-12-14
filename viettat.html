@@ -444,19 +444,23 @@ function topFolders() {
   S.snaps.forEach(function (s) { var t = nPath(s.nhom).split('/')[0]; if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
   return out.sort(function (a, b) { return a.localeCompare(b, 'vi'); });
 }
-function matches(s, q) {
-  if (!inNhom(s.nhom, S.nhom)) return false;
-  if (S.code || S.sale) { var p = parseAbbr(s.abbr); if (S.code && p.code !== S.code) return false; if (S.sale && p.sale !== S.sale) return false; }
-  if (!q) return true;
-  var f = fold(q);
+// 2026-12-11: gõ NHIỀU TỪ (cách nhau dấu cách / chấm / phẩy) → mỗi từ phải khớp theo luật cũ (viết tắt / từ khoá / tên ảnh / nội dung), mẫu phải khớp ĐỦ các từ. 1 từ = đúng như trước.
+function qToks(q) { return fold(q).split(/[\s.,;]+/).filter(Boolean); }
+function matchTok(s, f) {
   if (fold(s.abbr).indexOf(f) === 0) return true;
   if (f.length >= 2 && fold(s.abbr).indexOf(f) >= 0) return true;   // gõ "tv" ra cả 2TVlackim… (mã nằm sau số sale)
   if (String(s.keyword || '').split(',').some(function (k) { k = fold(k); return k && k.indexOf(f) === 0; })) return true;
   if (f.length >= 3 && (s.images || []).concat(s.audios || []).some(function (im) { return fold(im.name).indexOf(f) >= 0; })) return true;   // tìm theo TÊN ẢNH / GHI ÂM đính kèm
   return f.length >= 3 && (s.options || []).some(function (o) { return fold(o).indexOf(f) >= 0; });
 }
-// đúng viết tắt lên đầu, rồi viết tắt bắt đầu bằng chữ đang gõ, rồi khớp từ khoá/nội dung
-function rank(s, q) { if (!q) return 3; var f = fold(q), a = fold(s.abbr); return a === f ? 0 : (a.indexOf(f) === 0 ? 1 : 2); }
+function matches(s, q) {
+  if (!inNhom(s.nhom, S.nhom)) return false;
+  if (S.code || S.sale) { var p = parseAbbr(s.abbr); if (S.code && p.code !== S.code) return false; if (S.sale && p.sale !== S.sale) return false; }
+  if (!q) return true;
+  var t = qToks(q); return !t.length || t.every(function (f) { return matchTok(s, f); });
+}
+// đúng viết tắt lên đầu, rồi viết tắt bắt đầu bằng chữ đang gõ, rồi khớp từ khoá/nội dung (nhiều từ: cộng điểm từng từ, thấp = lên trước)
+function rank(s, q) { var t = qToks(q); if (!t.length) return 3; var a = fold(s.abbr); return t.reduce(function (r, f) { return r + (a === f ? 0 : (a.indexOf(f) === 0 ? 1 : 2)); }, 0); }
 
 // ── danh sách mục ──
 function render() {
