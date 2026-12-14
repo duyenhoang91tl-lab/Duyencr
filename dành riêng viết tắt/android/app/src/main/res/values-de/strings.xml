@@ -187,4 +187,6 @@
     <string name="combo_empty">Noch keine Combos. In der App anlegen: ⋮ → Combos.</string>
     <string name="combo_back">← Zurück</string>
     <string name="menu_template">Beispielformular laden (CSV)</string>
+    <string name="menu_suggest_on">💡 Vorschläge: AN (zum Ausschalten tippen)</string>
+    <string name="menu_suggest_off">💡 Vorschläge: AUS (zum Einschalten tippen)</string>
 </resources>

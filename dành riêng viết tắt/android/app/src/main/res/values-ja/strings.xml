@@ -187,4 +187,6 @@
     <string name="combo_empty">セットがありません。アプリの ⋮ → セット で作成してください。</string>
     <string name="combo_back">← 戻る</string>
     <string name="menu_template">サンプルフォームをダウンロード（CSV）</string>
+    <string name="menu_suggest_on">💡 候補表示：オン（タップでオフ）</string>
+    <string name="menu_suggest_off">💡 候補表示：オフ（タップでオン）</string>
 </resources>

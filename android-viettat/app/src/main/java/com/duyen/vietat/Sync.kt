@@ -84,6 +84,32 @@ object Crm {
         return SnipFilter.sanitizeSales(m)
     }
 
+    /** GỬI ĐỀ XUẤT mục CHUNG lên CRM (GAS vietTatPropose, 2026-12-14; giống nút "Gửi đề xuất" ở CRM web): admin duyệt xong cả team dùng được.
+     *  targetId rỗng = đề xuất mục MỚI; có id (vd "crm_vt_ab12") = đề xuất SỬA mục chung đó. Chỉ gửi được CHỮ (hình/ghi âm bỏ). Gọi trên luồng NỀN.
+     *  Trả "" nếu gửi được, ngược lại là câu báo lỗi để hiện cho người dùng. */
+    fun propose(c: Context, abbr: String, keyword: String, nhom: String, options: List<String>, targetId: String): String {
+        return try {
+            val texts = options.filter { it.isNotBlank() && kindOf(it) == null }
+            if (texts.isEmpty()) return "Cần ít nhất 1 nội dung chữ để đề xuất."
+            val body = JSONObject().put("action", "vietTatPropose").put("by", name(c)).put("abbr", abbr).put("keyword", keyword)
+                .put("nhom", nhom).put("options", JSONArray(texts)).put("targetId", targetId)
+            val bytes = body.toString().toByteArray(Charsets.UTF_8)
+            val con = URL(url(c)).openConnection() as HttpURLConnection
+            con.requestMethod = "POST"; con.connectTimeout = 15000; con.readTimeout = 60000; con.instanceFollowRedirects = true
+            con.doOutput = true; con.setRequestProperty("Content-Type", "text/plain;charset=utf-8"); con.setFixedLengthStreamingMode(bytes.size)
+            con.outputStream.use { it.write(bytes) }
+            val code = con.responseCode
+            val txt = (if (code < 400) con.inputStream else con.errorStream)?.use { String(it.readBytes()) }.orEmpty()
+            con.disconnect()
+            val j = JSONObject(txt)
+            when {
+                j.optString("error").isNotEmpty() -> j.optString("error")
+                j.optBoolean("ok") -> ""
+                else -> "CRM chưa nhận đề xuất (mã $code)"
+            }
+        } catch (e: Exception) { "Lỗi gửi đề xuất: ${e.message}" }
+    }
+
     /** Tải 1 tệp CRM (Drive) về thư mục media dưới tên crm_<id>.<đuôi>; đã có thì dùng lại, không tải lại. Trả về tên file hoặc null nếu lỗi.
      *  action = vietTatImage (ảnh) hoặc vietTatAudio (tệp ghi âm đính kèm, 2026-11-14); khác nhau ở cách chọn đuôi file. */
     /** Lý do tải lỗi gần nhất (2026-12-09): trước đây chỉ đếm "N hình lỗi", không biết do quá 3MB / chưa chia sẻ Drive / tên CS không khớp / mạng. */

@@ -4,6 +4,35 @@
 - KẾ HOẠCH (script phân tích: nhóm file ít "cửa vào" nhất, mỗi bước 1 module, mỗi bước push): B2 đối soát kế toán (js/61-recon-export + 102–105, 95 KB, cửa vào: openKtRecon_, exportReconAll_ — `_ktAllowed_`/`_reconAllowed_` ở lại nạp ngay); B3 đơn các kênh (js/100-a…f + 101, 98 KB; cửa vào openKenhFlowConfig, openOrderStatusFlow, _knOpenDetail); B4 kho (js/46, 46 KB, openKhoModal); B5 AMIS (106–107, 24 KB; amisExportOpen, amisCan_ dùng đồng bộ → xem kỹ); B6 thư viện SP (js/94, 32 KB; plibOpen/plibSearch/plibPreload ở js/69).
 - ⏭ VIỆC KẾ TIẾP: B2.
 
+
+## 2026-12-14 (phiên Claude — APP ANDROID CÓ ĐỀ XUẤT MỤC CHUNG NHƯ CRM VIẾT TẮT) — ĐANG LÀM, 3 BƯỚC (push main mỗi bước), CHỜ build Android
+- DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
+- ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
+- ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
+- ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
+- Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
+
+
+## 2026-12-14 (phiên Claude — RÀ SOÁT APP VIẾT TẮT: LÊN CH PLAY / iOS?) — BƯỚC 1/6 XONG (chỉ tài liệu, không đổi code app)
+- Duyên hỏi: app Viết Tắt đẩy CH Play được không, có đẩy được iOS không. Kết quả ở `docs/ANDROID-VIETTAT-CHPLAY-IOS.md`.
+- KẾT LUẬN: CH Play làm được nhưng phải sửa trước: (1) targetSdk 34 → 36 (bắt buộc từ 31/08/2026), (2) build .aab ký bằng khoá riêng trong GitHub Secrets + Play App Signing (khoá hiện tại công khai trong repo), (3) chính sách riêng tư + Data safety, (4) tên app "Duyên CRM" lệch chức năng. RỦI RO LỚN NHẤT: Trợ năng (ExpanderService) — cần thông báo đồng ý trong app + Phiếu khai báo + video; có thể bị từ chối. Dịch màn hình cần khai foreground service mediaProjection. iOS: KHÔNG port được (không có API tương đương); chỉ làm được app riêng dạng bàn phím tuỳ chỉnh (Swift, cần Mac + Apple Developer) hoặc dùng PWA web CRM.
+- ĐANG LÀM: không. CHƯA biên dịch/thử gì trên Android (không có Android SDK ở phiên này).
+- ➡️ BƯỚC KẾ TIẾP (mỗi bước 1 file, push main): 1) build.gradle.kts target 36 + nâng thư viện; 2) workflow build-android-play.yml (.aab, secrets); 3) manifest/strings (đổi tên, bỏ RECORD_AUDIO nếu thừa); 4) màn đồng ý nổi bật trước khi mở Trợ năng; 5) trang chính sách riêng tư. Duyên cần quyết: tài khoản Play cá nhân hay tổ chức (cá nhân thường phải thử nghiệm kín ~12 người/14 ngày) và có muốn làm bàn phím iOS không.
+
+## 2026-12-11 (phiên Claude — ÁP TÌM NHIỀU TỪ CHO CÁC APP VIẾT TẮT) — BƯỚC 2/3 XONG: APP ANDROID `android-viettat`, push main
+- PHÁT HIỆN: app Android chính ĐÃ có tìm nhiều từ từ phiên trước — tab Viết tắt dùng `SnipFilter.searchScore` (AND, bỏ dấu, tách dấu cách/chấm/phẩy, khớp viết tắt xếp lên đầu; MainActivity.kt ~dòng 188) và bảng chọn `Picker.kt:458` dùng `SnipFilter.matches` (AND). Dòng `contains(q)` mình thấy lúc đầu nằm ở BẢN SAO RIÊNG `dành riêng viết tắt/android/` (xem dưới).
+- ✅ Chỉ còn LỆCH NHỎ đã sửa: `SnipFilter.matches` (bảng chọn) tách từ chỉ bằng khoảng trắng, nên "kim.tui", "bao,gia" bị coi là 1 từ → không ra; nay tách bằng `[\s.,;]+` giống searchScore. Chuỗi toàn dấu câu ("...") coi như chưa tìm. Test JVM `android-viettat/test/SnipFilterTest.kt` thêm 4 ca (chạy `bash android-viettat/test/run-snipfilter-test.sh` với kotlinc 1.9.24 tải từ github.com/JetBrains/kotlin/releases vào /tmp/kt); phá thử (trả lại `\s+`) → 3 ca SAI; chạy lại SnipFilter + Combo test + test-android-multi-pick đều qua. Cần BUILD APK MỚI (workflow build-android chạy khi push main) rồi cài lại để có hiệu lực.
+- CHƯA LÀM — BẢN SAO RIÊNG `dành riêng viết tắt/android/` (độc lập, để đăng CH Play, KHÔNG dùng chung mã): MainActivity.kt dòng ~178 vẫn `contains(q, true)` từng chuỗi nguyên cụm, chưa có searchScore. Chờ Duyên quyết có nâng cấp bản này không (sao `SnipFilter.searchScore` + gọi như android-viettat).
+- VIỆC KẾ TIẾP: bước 3 = 2 extension (extension-zalo/zalo-viettat.js, extension-pancake/pancake-viettat.js — bảng gõ `\`; nhớ reload extension). Rồi (nếu Duyên muốn) bản sao riêng.
+
+## 2026-12-11 (phiên Claude — DỌN CODE RÁC: GỠ HẲN ĐƯỜNG GIÁ CỘT L) — BƯỚC 7 XONG, push main
+- Gốc 5.950k đã được phiên khác xử lý (đơn BẢO HÀNH "BH198T11/2026 bù đt" bị loại bằng `_posIsWarrantySource_`), nên đường giá cột L (phương án dự phòng mình thêm ở bước 2, đã tắt) thành code chết → GỠ.
+- ✅ `gas_v13.js` (+ gas/*.gs): bỏ `POS_FALLBACK_L_`, tham số `opt/fallbackL`, cờ `f`, khóa cache `pos_last_price_v6fb`; `_posLastPricesFromRows_(vals)`, `readPosLastPrices_()` không còn tham số; posProductsFlat không trả `f`; Hỏi AI chỉ ghi "giá đơn POS gần nhất"; posDiag bỏ nhánh cột L (vẫn trả `L_sauGiam`/`S_donGia`/`T` để chẩn đoán).
+- ✅ `js/99-d-crm-order.js` (`?v` bump): bỏ nhãn "giá SAU GIẢM". Test: xoá `tools/test-pos-fallback-l.js` → thay bằng `tools/test-pos-price-col-s.js` (đơn thật 09/12 = 5.550.000; cột S trống/lệch số SP thì KHÔNG đoán; khẳng định không còn đường cột L); bỏ ca nhãn trong test-crm-order-pos-pick. Đạt: pos-price-col-s/diag/price/products-flat/price-ask, combo-tab, crm-order(+pos-pick), bh-prepaid, split-gas --check, check-health.
+- ĐÃ QUÉT, KHÔNG THẤY RÁC: không file .bak/.orig/.tmp/.log trong git; 149 file js đều được index.html/tool tham chiếu (0 file mồ côi).
+- CÒN LẠI (CHƯA XOÁ — cần Duyên quyết, đụng báo cáo): `DON_COL_TRATRUOC = -1` + `tienTraTruoc`/`_bhPrepaidDeduct_`/`_mergeTachDon_` cộng trả trước giờ luôn 0 (chết nếu sheet không còn cột trả trước) — xoá cả logic Bảo hành-trả-trước chỉ khi Duyên xác nhận cột này không còn.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Deploy GAS + web xanh → Ctrl+F5 thử "viên mãn" (Tạo đơn + Hỏi AI giá); Duyên chốt có xoá logic trả trước không; muốn dọn thêm khu vực nào (nói rõ module).
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC B XONG: FORM VIẾT TẮT CSV TẢI/ĐƯA LÊN (Play 1.5), push main
 - ✅ Menu bản Play thêm "Tải form mẫu (CSV)" (cột viet_tat, tu_khoa, noi_dung, thu_muc) và mục "Nhập file" nay nhận cả CSV (cùng zip/json cũ). Nhiều dòng cùng viết tắt+thư mục = nhiều lựa chọn; thư mục chưa có thì tự tạo; trùng nội dung thì bỏ qua; dấu , hoặc ; đều được, có ô trong "…" nhiều dòng. Code: Data.kt (CSV_TEMPLATE, parseCsv, importCsv, importAny), MainActivity.kt, chuỗi menu_template ở 8 ngôn ngữ.
 - ⚠️ Chưa biên dịch/chạy thử được (sandbox không có Kotlin); cần Duyên xem Actions "Build Android VietTat RIENG" xanh rồi thử tải form mẫu → điền → nhập.
@@ -42,8 +71,17 @@
   - ✅ Bước 9: `Picker.kt` (🎁 Combo, ✕ nút tròn, bỏ chữ Chưa chọn).
   - ✅ Bước 10: `ComboScreen.kt` thêm ô tìm.
   - ✅ Bước 11: bản 1.5 (versionCode 6).
-- ĐANG LÀM: chờ CI build
-- ⏭ BƯỚC KẾ TIẾP: xem workflow "Build Android VietTat RIENG" xanh, rồi Duyên cài thử
+  - ✅ Sửa build 1/8: trả lại chuỗi menu_suggest_on/off `values` (J3 xoá nhầm).
+  - ✅ Sửa build 2/8: trả lại chuỗi menu_suggest_on/off `values-vi` (J3 xoá nhầm).
+  - ✅ Sửa build 3/8: trả lại chuỗi menu_suggest_on/off `values-es` (J3 xoá nhầm).
+  - ✅ Sửa build 4/8: trả lại chuỗi menu_suggest_on/off `values-in` (J3 xoá nhầm).
+  - ✅ Sửa build 5/8: trả lại chuỗi menu_suggest_on/off `values-pt-rBR` (J3 xoá nhầm).
+  - ✅ Sửa build 6/8: trả lại chuỗi menu_suggest_on/off `values-fr` (J3 xoá nhầm).
+  - ✅ Sửa build 7/8: trả lại chuỗi menu_suggest_on/off `values-de` (J3 xoá nhầm).
+  - ✅ Sửa build 8/8: trả lại chuỗi menu_suggest_on/off `values-ja` (J3 xoá nhầm).
+  - ✅ Bản 1.6 (versionCode 7) — 1.5 đã dùng cho form CSV.
+- ĐANG LÀM: chờ CI
+- ⏭ BƯỚC KẾ TIẾP: xem "Build Android VietTat RIENG" xanh
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).

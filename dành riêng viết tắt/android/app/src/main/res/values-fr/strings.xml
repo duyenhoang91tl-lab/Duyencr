@@ -187,4 +187,6 @@
     <string name="combo_empty">Aucun combo. Créez-en un dans l\'appli : ⋮ → Combos.</string>
     <string name="combo_back">← Retour</string>
     <string name="menu_template">Télécharger le formulaire modèle (CSV)</string>
+    <string name="menu_suggest_on">💡 Suggestions : OUI (touchez pour désactiver)</string>
+    <string name="menu_suggest_off">💡 Suggestions : NON (touchez pour activer)</string>
 </resources>
