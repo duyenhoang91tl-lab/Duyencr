@@ -43,6 +43,15 @@ ok(X('sinh năm 2099') === null && X('31/02/1990') === null, 'năm tương lai /
 p = X('em sinh 1980\n---\nchị cho em hỏi giá\n---\nem nhầm, sinh 1992'); ok(p && p.year === 1992, 'nhiều tin: lấy lần nhắc GẦN NHẤT');
 p = X('sinh 1980\n---\n15/03/1990'); ok(p && p.year === 1990 && p.hasDate, 'nhiều tin: ngày sinh mới hơn thắng năm cũ');
 
+
+// 3b) ngày bằng chữ + chốt "ngày gần đây cần từ khoá"
+const NOW = new Date().getFullYear();
+p = X('em sinh 15 tháng 3 năm 1990 ạ'); ok(p && p.year === 1990 && p.month === 3 && p.day === 15 && p.hasDate, 'ngày bằng chữ "15 tháng 3 năm 1990"');
+ok(X('15 thang 3 nam 1992').day === 15 && X('sinh 5 thg 3 1992').month === 3, 'ngày chữ không dấu / viết tắt');
+ok(X(`chuyển khoản ngày 12/12/${NOW}`) === null && X(`hẹn giao 5/1/${NOW - 1}`) === null && X(`giao ngày 3 tháng 2 năm ${NOW}`) === null, 'ngày giao dịch năm nay/năm ngoái KHÔNG bị hiểu là ngày sinh');
+ok(X(`bé sinh ngày 12/12/${NOW - 1}`) && X(`bé sinh ngày 12/12/${NOW - 1}`).year === NOW - 1 && X(`con em sinh 3 tháng 2 năm ${NOW}`) && X(`con em sinh 3 tháng 2 năm ${NOW}`).year === NOW, 'bé sinh gần đây vẫn nhận khi khách nói "sinh"');
+ok(X(`12/12/${NOW - 5}`) && X(`12/12/${NOW - 5}`).year === NOW - 5 && X('15/03/1990').year === 1990, 'ngày cũ hơn 2 năm nhận luôn không cần từ khoá');
+ok(X(`còn hàng không ạ 12/12/${NOW}`) === null, '"còn" không bị coi là từ khoá bé/con');
 // 4) quét đúng phần tin khách (không quét tin của shop)
 const P1 = 'BOT: Dạ chị cho em xin năm sinh 1970 ạ\n[TN khách]\nem sinh 1990 nhé\n[Giọng văn] thân thiện';
 const P2 = 'Shop: chào chị năm sinh 1970\nKhách: em sinh 15/03/1990\nShop: dạ ok\nKhách: cho em hỏi giá';

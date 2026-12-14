@@ -33,7 +33,8 @@ ok(h.indexOf('Mệnh ' + r90.hanh) >= 0 && h.indexOf(r90.napAm) >= 0 && /âm l�
 h = w.ask('sinh 15/01/1990 hợp màu gì'); ok(/trước Tết nên tính năm âm 1989/.test(h) && w.__msgs.length === 0, '15/01/1990 (trước Tết 27/01) → tính năm âm 1989 — điều chỉ năm dương không làm được');
 h = w.ask('1995'); ok(/Mệnh Hỏa/.test(h) && /sinh năm 1995/.test(h) && /cần ngày sinh để biết trước\/sau Tết/.test(h) && w.__msgs.length === 0, 'chỉ gõ năm 1995 → Mệnh Hỏa (đúng nạp âm), nhắc cần ngày sinh');
 h = w.ask('sinh năm 1985 mệnh gì'); ok(/Mệnh /.test(h) && !/MENH-NAM-CU/.test(h) && w.__msgs.length === 0, '"sinh năm 1985 mệnh gì" → dùng PkMenh mới (không rơi về hàm năm cũ)');
-h = w.ask('15 tháng 3 năm 1990'); ok(/Mệnh /.test(h) && /sinh năm 1990/.test(h) && /cần ngày sinh/.test(h), 'ngày viết chữ "15 tháng 3 năm 1990": thư viện chung chỉ đọc ngày dạng số → vẫn ra mệnh theo NĂM + nhắc gõ 15/03/1990 (giới hạn chung với CRM/Mèo AI)');
+h = w.ask('15 tháng 3 năm 1990'); ok(/Mệnh Thổ/.test(h) && /Lộ Bàng Thổ/.test(h) && /sinh 15\/3\/1990/.test(h) && /Đã tính theo ngày sinh/.test(h) && !/cần ngày sinh/.test(h) && w.__msgs.length === 0, 'ngày viết chữ "15 tháng 3 năm 1990" (thư viện chung đã đọc được từ 2026-12-14) → ra mệnh THEO NGÀY SINH như gõ 15/03/1990, không gọi AI/GAS');
+h = w.ask('nhẫn bạc 15 tháng 3 năm 1990'); ok(w.__msgs.length >= 1 && w.__msgs[w.__msgs.length - 1].type === 'ASK_PRICE', 'có tên SP kèm ngày viết chữ → vẫn hỏi GIÁ (không bị coi là hỏi mệnh)');
 h = w.ask('giá nhẫn bạc 2020'); ok(w.__msgs.length === 1 && w.__msgs[0].type === 'ASK_PRICE', '"giá nhẫn bạc 2020" → vẫn hỏi GIÁ (không hiểu 2020 là năm sinh)');
 h = w.ask('nhẫn bạc 15/03/1990'); ok(w.__msgs.length === 1 && w.__msgs[0].type === 'ASK_PRICE', 'có tên SP kèm ngày → không bị coi là hỏi mệnh');
 // ── TỒN KHO ──
