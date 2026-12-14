@@ -5,8 +5,9 @@
   - ✅ Bước 2: test Node xanh.
   - ✅ Bước 3: `HUONG-DAN.md`.
   - ✅ Bước 4: `i18n/t_extra.py` — gen_strings.py nay sinh ra đúng 189 chuỗi, lệch 0.
+  - ✅ Bước 5 (t_sync.py): chữ tiếng Việt CRM → thư viện nhóm.
 - ĐANG LÀM: bước 5
-- ⏭ BƯỚC KẾ TIẾP: bảng dịch t_*.py: đổi chữ CRM → Nhóm ở mục kết nối/đồng bộ
+- ⏭ BƯỚC KẾ TIẾP: các bảng còn lại + values-vi
 
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
