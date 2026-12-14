@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Ungültiger Google-Drive-Link</string>
     <string name="drive_fail">Download fehlgeschlagen. Datei für „Jeder mit dem Link“ freigeben; es muss ein Bild sein.</string>
     <string name="drive_hint">Google-Drive-Link eines Fotos einfügen (für „Jeder mit dem Link“ freigegeben).</string>
+    <string name="combo_title">Combos</string>
+    <string name="combo_add">+ Neues Combo</string>
+    <string name="combo_name">Name des Combos</string>
+    <string name="combo_text">Text (Artikel, Preis…)</string>
+    <string name="combo_template">Zusatznachricht (optional)</string>
+    <string name="combo_from_snippet">+ Aus gespeicherten Nachrichten</string>
+    <string name="combo_empty">Noch keine Combos. In der App anlegen: ⋮ → Combos.</string>
+    <string name="combo_back">← Zurück</string>
 </resources>
