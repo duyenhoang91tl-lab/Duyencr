@@ -3740,3 +3740,8 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ✅ `giaDesc` (viettat.html): bỏ "(mặc định)" (ở tên và ở note), bỏ đoạn note đã có trong tên (so không dấu). `tools/test-viettat-gia-desc.js` (5 ca) ĐẠT, mọi `test-viettat*.js` đạt. Chỉ ảnh hưởng dòng thêm MỚI (dòng đã sửa tay trong ô tên giữ nguyên).
 - ⏭ Chưa làm (cần Duyên nói rõ): bỏ "mẫu v"/"tiền" trong tên (đó là tên thật trong bảng giá — Duyên đã tự sửa tay ở ảnh); muốn ẩn luôn "size 1" thì báo.
 - ✅ 13/12 (thêm): ẨN HẲN mục size khỏi dòng đơn mẫu gửi khách (Duyên: "ẩn cả mục size đi"). `giaDesc` bỏ cụm "size N", đoạn trùng `it.sz` (cột size bảng giá, kể cả dạng "5 li", "1 vòng đơn" không có chữ "size"); `giaAdd` lưu `sz` riêng nhưng khoá gộp dòng vẫn gồm size (khác size/khác giá không bị gộp nhầm). Đã sửa test-viettat-gia.js (dòng 3 không còn "5 li") + test-viettat-gia-desc.js. Muốn hiện lại size: bỏ filter trong `giaDesc`.
+
+## 14/12/2026 — COMBO TRONG ĐƠN MẪU: TỰ TÍCH FREESHIP + ĐỔ QUÀ TẶNG SANG Ô "QUÀ TẶNG" — XONG (web `viettat.html`, mở lại trang là có)
+- ✅ `giaAddCombo`: lần thêm ĐẦU của 1 combo: `freeship` → tự tích Freeship; các món `gift` của combo → thêm vào ô Quà tặng (không lặp chữ đã có) thay vì ghi "tặng X" trong tên dòng; thêm lại cùng combo chỉ tăng SL. `tools/test-viettat-gia-combo.js` (15 ca) ĐẠT.
+- ℹ️ `tools/test-viettat-usage.js` đỏ SẴN TRÊN MAIN (không do bước này, đã kiểm bằng git stash) — việc riêng, chưa xử lý.
+- ⏭ BƯỚC 2 (đang làm ngay sau): dọn ngân sách nguồn (JS/CSS/thẻ script vượt trần nhẹ, chỉ cảnh báo).

@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CAT = [{ n: 'Nhẫn', t: 'Nhẫn kim cát', m: '', c: 'Vàng 10k', s: '', p: 5850 }];
 const ROWS = [
   { code: 'CB1', name: 'Combo lắc bốn lá', priceVnd: 1299000, price: 1299, active: true, usable: true, statusLabel: '✅ Đang áp dụng', keywords: 'bốn lá', note: '', start: '', end: '', ship: 0, freeship: false, ctkmCodes: [], template: '', images: [], itemsText: 'Lắc bốn lá, Vòng tay', items: [{ name: 'Lắc bốn lá', qty: 2, price: 600000 }, { name: 'Vòng tay', qty: 1, price: 400000 }, { name: 'Túi quà', qty: 1, price: 0, gift: true }] },
+  { code: 'CB3', name: 'Combo free', priceVnd: 2000000, price: 2000, active: true, usable: true, statusLabel: '✅ Đang áp dụng', keywords: '', note: '', start: '', end: '', ship: 0, freeship: true, ctkmCodes: [], template: '', images: [], itemsText: 'Nhẫn', items: [{ name: 'Nhẫn', qty: 1, price: 2000000 }] },
   { code: 'CB2', name: 'Combo tắt', priceVnd: 500000, price: 500, active: false, usable: false, statusLabel: '⛔ Đã tắt', keywords: '', note: '', start: '', end: '', ship: 0, freeship: false, ctkmCodes: [], template: '', images: [], itemsText: 'x', items: [] }
 ];
 setTimeout(() => { console.log('FAIL: test treo'); process.exit(1); }, 40000).unref();
@@ -30,8 +31,11 @@ setTimeout(() => { console.log('FAIL: test treo'); process.exit(1); }, 40000).un
   click($('gi-res').querySelector('[data-cbuse]')); await sleep(30);
   ok($('gi-q').value === '' && w.GI.items.length === 1 && w.GI.items[0].price === 1299000, '3) chạm combo → thêm 1 dòng, giá 1.299.000đ, xoá ô tìm');
   const t = $('gi-out').textContent;
-  ok(/1\. Combo lắc bốn lá gồm: 2x Lắc bốn lá, Vòng tay, tặng Túi quà 1\.299k/.test(t), '3b) đơn mẫu: tên combo + thành phần + quà tặng + giá: ' + t.replace(/\n/g, ' | '));
-  ok(/Tổng đơn: 1\.299k/.test(t), '3c) tổng đơn đúng');
+  ok(/1\. Combo lắc bốn lá gồm: 2x Lắc bốn lá, Vòng tay 1\.299k/.test(t) && /Quà tặng: Túi quà/.test(t), '3b) đơn mẫu: tên combo + thành phần + giá; quà tặng sang dòng "Quà tặng:": ' + t.replace(/\n/g, ' | '));
+  ok(/Tổng đơn: 1\.299k/.test(t) && $('gi-gift').value === 'Túi quà' && !$('gi-free').checked, '3c) tổng đơn đúng; ô Quà tặng = "Túi quà"; combo không freeship → không tích');
+  w.GI.freeShip = false; type($('gi-q'), 'combo free'); click($('gi-res').querySelector('[data-cbuse="CB3"]')); await sleep(30);
+  ok($('gi-free').checked && w.GI.freeShip && /freeship/.test($('gi-out').textContent), '3d) combo có freeship → tự tích Freeship, đơn ghi "freeship"');
+  w.GI.items = w.GI.items.filter((e) => e.comboCode !== 'CB3'); w.GI.freeShip = false; $('gi-free').checked = false;
   // nút Combo → chế độ chọn
   click($('gi-cbpick')); await sleep(60);
   ok(!$('cbw-wrap').hidden && /Chọn combo/.test($('cbw-title').textContent), '4) bấm 🎁 Combo → danh sách combo chế độ Chọn');
@@ -39,7 +43,7 @@ setTimeout(() => { console.log('FAIL: test treo'); process.exit(1); }, 40000).un
   ok(!!$('cbw-new'), '4c) vẫn có ➕ Tạo combo mới');
   ok(w.document.body.classList.contains('cb-pick'), '4d) body.cb-pick bật (để hiện nút Đóng ở chế độ giaonly)');
   click($('cbw-body').querySelector('[data-use="CB1"]')); await sleep(30);
-  ok($('cbw-wrap').hidden && !w.document.body.classList.contains('cb-pick') && w.GI.items.length === 1 && w.GI.items[0].qty === 2, '5) ➕ Thêm → đóng về Tra giá, cùng combo thêm lần 2 thì tăng SL (không tạo dòng trùng)');
+  ok($('cbw-wrap').hidden && !w.document.body.classList.contains('cb-pick') && w.GI.items.length === 1 && w.GI.items[0].qty === 2 && $('gi-gift').value === 'Túi quà', '5) ➕ Thêm → đóng về Tra giá, cùng combo thêm lần 2 thì tăng SL (không tạo dòng trùng)');
   ok(!$('gia-wrap').hidden && w.document.body.classList.contains('lock'), '5b) màn Tra giá vẫn mở, vẫn khoá cuộn nền');
   click($('gi-cbpick')); await sleep(40); click($('cbw-new')); await sleep(40);
   ok(!!$('cbf-name'), '6) từ danh sách chọn bấm ➕ Tạo combo mới → mở form tạo');
