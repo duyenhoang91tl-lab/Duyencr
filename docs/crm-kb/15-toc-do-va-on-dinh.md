@@ -17,3 +17,9 @@ Công cụ: `node tools/measure-load.js [--check]` (cần build trước). CI ch
 
 ## Việc có thể làm tiếp (cần số đo trình duyệt thật — Chrome DevTools › Performance / Lighthouse trên bản Cloudflare)
 Thời gian từ mở trang đến bấm được; thời gian phân tích JS; kích thước dữ liệu khách tải mỗi lần (137.558 KH — xem `loadData`/phân trang ở js/05, js/16); render bảng khách dài (ảo hóa danh sách).
+
+## NẠP KHI CẦN (lazy-load) — làm từ 14/12/2026 (Duyên: "tách file đi")
+Lý do: JS nén đã 896/900 KB (cổng cứng `measure-load --check` chặn deploy) mà trang nạp ngay mọi chức năng, kể cả chức năng ít ai mở (đối soát kế toán, đơn các kênh, kho…).
+- **Cơ chế** (`js/00-lazy.js`, test `tools/test-lazy-js.js`, chạy trong CI deploy-web): thẻ `<script type="text/lazy" data-lazy="TÊN" src="js/x.js">` — trình duyệt KHÔNG tải thẻ type lạ; `build-dist` vẫn đóng dấu `?v=<băm>` cho `src` nên cache immutable đúng. `LazyJs.stub('TÊN', ['hàmVàoCửa'])` (đặt ở 1 file stub nhỏ nạp ngay) tạo hàm giả: lần gọi đầu nạp mọi thẻ của module theo đúng thứ tự rồi gọi hàm THẬT với cùng tham số + `this`. Lỗi mạng → toast, bấm lại tự thử lại.
+- **Điều kiện tách 1 module an toàn** (kiểm bằng script phân tích: tên định nghĩa ở nhóm file mà file KHÁC/index.html còn dùng): chỉ ít "cửa vào" kiểu mở màn / xuất file (hàm giả trả Promise nên KHÔNG dùng cho hàm trả giá trị dùng ngay — vd `_ktAllowed_` phải ở lại file nạp ngay); không có tác dụng phụ lúc nạp (setInterval, DOMContentLoaded, tự gắn vào DOM/menu); hàm thật khai báo `function tên(){}` cấp file.
+- **Đo**: `measure-load.js` và `test-budget.js` chỉ tính file TẢI NGAY, in riêng phần "nạp khi cần". Không tách được: js/11–14 (14 file khác dùng chung hàm), mascot/sakura (DOMContentLoaded + nhãn dùng đồng bộ ở sidenav), team-bonus/thi đua (HTML dựng đồng bộ trong báo cáo js/11, js/12).
