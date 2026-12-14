@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude — ĐƠN POS TRỰC TIẾP: SỬA DEPLOY WEB NÉN ĐỎ) — push main
+- NGUYÊN NHÂN GỐC: nạp js/110 ngay lúc mở trang làm JS 902 > 900 KB gzip (`measure-load --check` chặn deploy-web ở 20b78218, 29022ed1).
+- ✅ Chuyển js/110 sang NẠP KHI CẦN (module `posorders`, stub + mục `act:posorders` ở js/29, chỉ admin) → 897 KB, chạy đủ các bước kiểm tra của deploy-web ở máy đều đạt. Còn dư rất ít (3 KB): tính năng mới nên nạp khi cần.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Menu → Hồ sơ → 🛒 Đơn POS trực tiếp → so vài đơn với POS thật. (F5 lại thì bấm mục menu lần nữa.)
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 5/5: TRANG CHÍNH SÁCH RIÊNG TƯ) — XONG phần soạn
 - ✅ `docs/privacy-policy.html` (VN + EN, khớp code: Trợ năng bỏ qua ô mật khẩu, không gửi chữ gõ, dịch màn hình on-device, mạng chỉ cho mẫu/tên CS/ghi âm đính kèm).
 - ⚠️ Duyên cần: (a) điền email liên hệ ở 2 chỗ `[ĐIỀN EMAIL LIÊN HỆ]`/`[CONTACT EMAIL]`; (b) đăng file lên URL công khai (vd GitHub Pages hoặc trang riêng) rồi dán URL vào Play Console › App content › Privacy policy.

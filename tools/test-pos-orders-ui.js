@@ -11,9 +11,10 @@ const ORDER = { id: 'M49578', created: '02/12/2026 01:30', status: 3, statusText
     document: { getElementById: id => els[id] || null }, fetch: async (u, o) => { calls.push(JSON.parse(o.body)); return { json: async () => reply }; } };
   ctx.registerExtraTab = (id, label) => { ctx._EXTRA_TABS[id] = { label }; };
   vm.createContext(ctx); vm.runInContext(SRC, ctx);
-  ctx._polSyncTab(); ok(!ctx._EXTRA_TABS.posorders, 'chua dang nhap -> khong co tab');
-  ctx._authAccount = { role: 'sale' }; ctx._polSyncTab(); ok(!ctx._EXTRA_TABS.posorders, 'sale -> khong co tab');
-  ctx._authAccount = { role: 'admin' }; ctx._polSyncTab(); ok(!!ctx._EXTRA_TABS.posorders, 'admin -> co tab');
+  let went = ''; ctx.switchTab = t => { went = t; }; ctx.document.querySelector = () => ({});
+  ctx.polOpen_(); ok(!ctx._EXTRA_TABS.posorders && !went, 'chua dang nhap -> khong mo');
+  ctx._authAccount = { role: 'sale' }; ctx.polOpen_(); ok(!ctx._EXTRA_TABS.posorders && !went, 'sale -> khong mo');
+  ctx._authAccount = { role: 'admin' }; ctx.polOpen_(); ok(!!ctx._EXTRA_TABS.posorders && went === 'posorders', 'admin -> tao tab va chuyen toi');
   els['pol-list'] = { innerHTML: '' };
   await ctx._polLoad();
   ok(calls[0].action === 'posOrdersList' && calls[0].token === 'TOK' && calls[0].page === 1, 'goi dung action + token');
@@ -32,6 +33,9 @@ const ORDER = { id: 'M49578', created: '02/12/2026 01:30', status: 3, statusText
   await p1; await p2; ok(ctx._pol.data.orders[0].id === 'MOI', 'bo ket qua den tre');
   ctx.fetch = async () => ({ json: async () => ({ code: 'FORBIDDEN', error: 'x' }) }); await ctx._polLoad();
   ok(/Chỉ admin/.test(els['pol-list'].innerHTML), 'bao loi quyen');
-  ctx._authAccount = { role: 'sale' }; ctx._polSyncTab(); ok(!ctx._EXTRA_TABS.posorders && ctx._pol.data === null, 'doi tai khoan -> go tab, xoa don');
+  ctx._authAccount = { role: 'sale' }; ctx._polCleanup(); ok(!ctx._EXTRA_TABS.posorders && ctx._pol.data === null, 'doi tai khoan -> go tab, xoa don');
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), nav = rd('js/29-sidenav.js');
+  ok(/type="text\/lazy" data-lazy="posorders" src="js\/110-pos-orders\.js/.test(rd('index.html')), 'index.html nap khi can');
+  ok(nav.includes("LazyJs.stub('posorders', ['polOpen_'])") && nav.includes("'act:posorders'") && /posorders:\s+\{[^}]*f:'polOpen_', admin:true/.test(nav), 'menu + stub trong js/29');
   console.log(fails ? fails + ' FAIL' : 'ALL POS-ORDERS-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
