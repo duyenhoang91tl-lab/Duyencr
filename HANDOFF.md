@@ -1,3 +1,11 @@
+## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
+- Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
+- ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
+- ⏭ BƯỚC 2: `SnipUsageStore.kt` (SharedPreferences "snipusage": pinned/used/sortRecent; load/save/touch/togglePin, prune theo Store.snippets).
+- ⏭ BƯỚC 3: `CopyChooser.kt` (hộp chọn nội dung để chép với mẫu nhiều nội dung; chỉ chữ, bỏ ảnh/ghi âm).
+- ⏭ BƯỚC 4: `MainActivity.kt` nối UI: nút 📌 ghim trên thẻ, chip sắp xếp "Gần dùng", 📋 Chép mở hộp chọn khi >1 nội dung + ghi "đã dùng"; bump 1.49; xem build-android xanh.
+- ➡️ VIỆC KẾ TIẾP: bước 2.
+
 ## 2026-12-14 (phiên Claude — 🔮 MỆNH: ĐỌC NGÀY VIẾT CHỮ + CHỐT NGÀY GIAO DỊCH; XÁC NHẬN BƯỚC 3b ĐÃ XONG) — XONG, push main
 - XÁC NHẬN: Bước 3b (extension Pancake/Zalo hiện nạp âm + nhận ngày sinh) đã được các phiên khác làm xong từ 11–12/12 (`ai-menh-tinh.js` ở 2 extension = bản sao nguyên văn js/79 + `window.PkMenh`, Mèo AI, ô "Hỏi AI" Pancake `menhAskParsed_`). Phiên này KHÔNG làm lại; chỉ kiểm chứng: 4 bản sao (web, GAS, Pancake, Zalo) giống hệt từng ký tự, mọi test mệnh xanh. GAS deploy-gas lần trước (381fdd53) XANH.
 - NGUYÊN NHÂN GỐC cần sửa (giới hạn đã ghi ở HANDOFF 12/12): `menhParse_` chỉ đọc ngày dạng SỐ → khách gõ "15 tháng 3 năm 1990" chỉ ra mệnh theo NĂM, không tính âm lịch/trước-sau Tết. ✅ `menhParse_` (js/79-b) nay đọc thêm "15 tháng 3 năm 1990" / "15 thg 3, 1990" / "15 thang 3 nam 1990" (có dấu hoặc không, chữ HOA; ngày chữ sai như 31 tháng 2 → rơi về chỉ lấy năm; thiếu ngày hoặc thiếu năm → không bịa). Chép NGUYÊN VĂN sang: GAS (khối `BEGIN/END menh-lib`), `extension-pancake/ai-menh-tinh.js`, `extension-zalo/ai-menh-tinh.js` (cách sync: thay phần giữa BEGIN/END bằng cả file js/79 — test-pk-menh-sync + test-menh-gas ép giống hệt).
