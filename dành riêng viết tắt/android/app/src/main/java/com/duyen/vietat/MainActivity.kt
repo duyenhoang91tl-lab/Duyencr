@@ -164,6 +164,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
             .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.toast_exported), Toast.LENGTH_SHORT).show() }
     }
+    val templater = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { u ->
+        if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { it.write(("\uFEFF" + Store.CSV_TEMPLATE).toByteArray()) } }
+            .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.toast_exported), Toast.LENGTH_SHORT).show() }
+    }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val t = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
@@ -175,9 +179,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     // Thư mục mẹ/con dạng cây (xem FolderTree.kt): chọn mẹ = lọc cả con cháu.
     val node = selKey?.let { FolderTree.index(FolderTree.build(Store.folders))[it] }
     val selIds = node?.ids?.toSet()
-    val shown = Store.snippets.filter { x ->
-        (selIds == null || x.folderId in selIds) && (q.isBlank() || listOf(x.abbr, x.keyword).plus(x.options).any { it.contains(q, true) })
-    }
+    // Tìm NHIỀU TỪ, không phân biệt dấu/hoa thường (gõ "bao gia" ra "báo giá"); mẫu khớp VIẾT TẮT xếp lên đầu (SnipFilter.searchScore — đồng bộ với app CRM).
+    val shown = Store.snippets.filter { selIds == null || it.folderId in selIds }
+        .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q) }
+        .filter { it.second >= 0 }.sortedByDescending { it.second }.map { it.first }
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
@@ -204,6 +209,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             })
                             DropdownMenuItem({ Text("🎁 " + stringResource(R.string.combo_title)) }, { menu = false; showCombos = true })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_export)) }, { menu = false; exporter.launch("viettat-backup.zip") })
+                            DropdownMenuItem({ Text(stringResource(R.string.menu_template)) }, { menu = false; templater.launch("viettat-form-mau.csv") })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_import)) }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })
                             // Play yêu cầu người duyệt thấy được đường MỞ LẠI màn công bố (video khai báo Trợ năng: đồng ý, từ chối, và cách gọi lại).
@@ -270,7 +276,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         onDismiss = { pickFolder = false })
     if (newFolder) {
         // Thư mục con: gõ "Mẹ › Con" (đang đứng trong 1 thư mục tự tạo thì điền sẵn tên mẹ). Cây dựng từ tên nên không đổi dữ liệu/đồng bộ.
-        var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("CRM")) node.key + " › " else "") }
+        var name by remember { mutableStateOf(if (node != null && !node.key.startsWith("☁")) node.key + " › " else "") }
         AlertDialog(onDismissRequest = { newFolder = false }, title = { Text(stringResource(R.string.folder_new_title)) },
             text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.folder_name_label)) },
                 supportingText = { Text(stringResource(R.string.folder_sub_hint)) }) },
@@ -432,7 +438,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_btn)) }
                 OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text(stringResource(R.string.abbr_label)) })
                 OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text(stringResource(R.string.kw_label)) })
-                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "CRM"), style = MaterialTheme.typography.bodySmall)
+                if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "☁"), style = MaterialTheme.typography.bodySmall)
                 else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
                     Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: stringResource(R.string.folder_default)) + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

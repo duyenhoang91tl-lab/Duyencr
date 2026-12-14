@@ -53,6 +53,10 @@ fun main() {
     check("tìm theo từ khoá + nội dung (cả 2 mẫu có bao+gia)", SnipFilter.filter(rows, Query(q = "bao gia")).map { it.abbr } == listOf("1BGgia", "2XLdat"))
     check("tìm 'đặt'→dat", SnipFilter.filter(rows, Query(q = "bảo lưu")).map { it.abbr } == listOf("2XLdat"))
     check("danh sách thư mục", SnipFilter.folders(rows) == listOf("Chung", "Túi tiền", "Ví"))
+    check("bảng chọn: 'kim.tui' (chấm) = 2 từ", SnipFilter.filter(rows, Query(q = "kim.tui")).size == 2)
+    check("bảng chọn: 'bao, gia' (phẩy + cách) = 2 từ", SnipFilter.filter(rows, Query(q = "bao, gia")).map { it.abbr } == listOf("1BGgia", "2XLdat"))
+    check("bảng chọn: 'kim;bao;luu' thiếu 1 từ → rỗng", SnipFilter.filter(rows, Query(q = "kim;bao;luu")).isEmpty())
+    check("bảng chọn: chỉ dấu câu '...' coi như chưa tìm", SnipFilter.filter(rows, Query(q = "...")).size == 4)
     check("q chỉ khoảng trắng không active", !Query(q = "  ").active)
 
     // phân trang "Xem thêm" (chế độ lướt): 40 mẫu đầu, mỗi lần bấm thêm 40

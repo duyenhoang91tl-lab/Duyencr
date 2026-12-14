@@ -48,7 +48,7 @@ const SNIP = [
   w.vtSetSort('used');
   ok(ls.getItem('vt_sort') === 'used' && $('vt-sort').value === 'used', 'doi sap xep -> nho lua chon trong localStorage + select dong bo');
   ok(order() === 'cc,bb,aa', 'sap giam dan theo luot dung (c3, b1, a0): ' + order());
-  ok(!/🗂/.test($('vt-list').textContent.replace(/🗂 Theo thư mục/g, '')) && !$('vt-list').querySelector('[data-vtn="fold"]'), 'che do dung nhieu nhat: khong con tieu de thu muc (danh sach phang)');
+  ok(!/🗂/.test($('vt-list').textContent.replace(/🗂 Theo thư mục/g, '').replace(/🗂 Chọn thư mục ▾/g, '')   /* nút "Chọn thư mục" trên từng mục (đổi thư mục) cũng dùng 🗂 — không phải tiêu đề thư mục */) && !$('vt-list').querySelector('[data-vtn="fold"]'), 'che do dung nhieu nhat: khong con tieu de thu muc (danh sach phang)');
   ok(/🔥 ×3/.test($('vt-list').textContent) && /🔥 ×1/.test($('vt-list').textContent) && /—/.test($('vt-list').textContent), 'hien huy hieu so luot (x3, x1, "—" neu chua dung)');
   ok(/Nhom Y/.test($('vt-list').textContent) && /Nhom X › Con/.test($('vt-list').textContent), 'danh sach phang van ghi ro thu muc cua tung muc');
   ok(!$('vt-list').querySelector('[data-vtr]'), 'che do dung nhieu nhat: an chip gan day (thua)');

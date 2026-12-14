@@ -29,7 +29,7 @@ fun TranslateGuideDialog(onContinue: () -> Unit, onCancel: () -> Unit) {
         title = { Text("🌐 Dịch màn hình — dùng lần đầu") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("1. Máy sẽ hỏi quyền \"Hiển thị trên ứng dụng khác\": bật cho Viết Tắt rồi bấm quay lại, bấm \"Dịch màn hình\" thêm lần nữa.", style = MaterialTheme.typography.bodySmall)
+                Text("1. Máy sẽ hỏi quyền \"Hiển thị trên ứng dụng khác\": bật cho Text Shortcut rồi bấm quay lại, bấm \"Dịch màn hình\" thêm lần nữa.", style = MaterialTheme.typography.bodySmall)
                 Text("2. Máy hỏi quyền chụp màn hình: chọn \"Toàn bộ màn hình\" (hoặc chỉ app cần dịch, vd Taobao) rồi bấm Bắt đầu.", style = MaterialTheme.typography.bodySmall)
                 Text("3. Mở app cần dịch, bấm nút nổi \"Dịch\": chữ dịch hiện đè lên màn hình. \"Xoá\" để bỏ bản dịch, \"Tắt\" để dừng.", style = MaterialTheme.typography.bodySmall)
                 Text("Lần đầu dùng mỗi ngôn ngữ cần có mạng để tải gói dịch (~30MB).", style = MaterialTheme.typography.labelSmall)

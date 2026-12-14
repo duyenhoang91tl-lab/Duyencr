@@ -675,8 +675,15 @@ function srPickTeam(teamId, saleField, domId){
 function _srPageTotals_(scbp, rowsOverride){
   var rate = function(c,h){ return h ? Math.round(c / h * 1000) / 10 : 0; };
   var rows = rowsOverride || scbp.rows || [];
-  var pg = scbp.pages.map(function(p){ var c = 0, h = 0; rows.forEach(function(r){ var x = r.perPage && r.perPage[p.kenhBan]; if (x && x.held){ c += Number(x.closed)||0; h += Number(x.held)||0; } }); return { closed:c, held:h, rate:rate(c,h) }; });
-  var ac = 0, ah = 0; rows.forEach(function(r){ if (r.total){ ac += Number(r.total.closed)||0; ah += Number(r.total.held)||0; } });
+  // ĐƠN THỰC (Duyên 2026-12-14): tỷ lệ chốt của PAGE / của TEAM trên page = đơn thực (người tạo, mỗi đơn 1 lần) ÷ tương tác; chỉ từng ô cá nhân của sale mới tính đơn chia.
+  var real = function(x){ return (x.closedReal !== undefined && x.closedReal !== null) ? Number(x.closedReal) : Number(x.closed); };
+  var pr = (!rowsOverride && scbp.pageReal) ? scbp.pageReal : null;
+  var pg = scbp.pages.map(function(p){
+    if (pr && pr[p.kenhBan]) { var q = pr[p.kenhBan]; return { closed: Number(q.closed)||0, held: Number(q.held)||0, rate: rate(Number(q.closed)||0, Number(q.held)||0) }; }
+    var c = 0, h = 0; rows.forEach(function(r){ var x = r.perPage && r.perPage[p.kenhBan]; if (x && x.held){ c += real(x)||0; h += Number(x.held)||0; } }); return { closed:c, held:h, rate:rate(c,h) }; });
+  var ac = 0, ah = 0;
+  if (pr) pg.forEach(function(t){ ac += t.closed; ah += t.held; });
+  else rows.forEach(function(r){ if (r.total){ ac += real(r.total)||0; ah += Number(r.total.held)||0; } });
   return { pages: pg, all: { closed:ac, held:ah, rate:rate(ac,ah) } };
 }
 // TLC RIÊNG TỪNG PHÒNG KD (Duyên 2026-12-11: "tlc chia theo PKD 1, PKD 2"): Phòng KD 1 / KD 2 = team trong tab Quản lý Team (_SR_TEAMVIEW_DEFS_, _srTeamFind_).
@@ -903,9 +910,67 @@ function _srCloseRateByKenh_(){ return _srCloseRateGroups_(_srCustKenh_, HIDDEN_
 
 // Tỷ lệ chốt TRUNG BÌNH CHUNG = tổng đơn chốt ÷ tổng tương tác Pancake của các dòng có tương tác — CÙNG công thức với dòng "Trung bình" của biểu đồ
 // bên dưới (không phụ thuộc ô tìm nhanh). Đưa lên cụm thẻ tổng đầu báo cáo (Duyên yêu cầu 2026-10-16). Chỉ có khi báo cáo đã nạp được tương tác Pancake (saleCloseRateFrom).
+// ĐƠN THỰC (Duyên 2026-12-14): từ số chốt của 1 nhóm người, lấy số đơn do chính họ TẠO (closedReal, mỗi đơn 1 lần) — cộng `closed` sẽ đếm trùng đơn bán chung.
+// Chỉ tỷ lệ chốt CÁ NHÂN của từng sale mới tính cả đơn chia (r.closed). Dữ liệu cũ chưa có closedReal → rơi về closed.
+function _srRealClosed_(rows){
+  var list = (rows || []).filter(function(r){ return r; });
+  var has = list.length > 0 && list.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; });
+  return list.reduce(function(a, r){ return a + (Number(has ? r.closedReal : r.closed) || 0); }, 0);
+}
+// ── TRUNG BÌNH ĐƠN THỐNG NHẤT CHO BÁO CÁO B (Duyên 2026-12-14: "mục 1 2 3 đang tính trung bình đơn khác nhau, đưa về cùng 1 cách") ──
+// QUY TẮC DUY NHẤT: TB đơn = doanh thu ÷ số đơn, trong đó
+//  · Sale / team / phòng ban: doanh thu bán được của sale đó ÷ số đơn do CHÍNH sale đó lên (người tạo = closedReal của d.saleCloseRate);
+//  · MKT: doanh thu các đơn ÷ các đơn bán theo page (số đơn thật, không chia).
+// ĐƠN CHIA chỉ dùng để tính DOANH THU TỔNG và TỶ LỆ CHỐT — KHÔNG dùng làm mẫu số TB đơn.
+// NGUYÊN NHÂN GỐC lệch: mục 1 (Theo Team) và mục 2 (Theo Sale) lấy mẫu số = số đơn CHIA cho từng sale/team (đơn bán chung bị đếm lặp, vd 514) còn thẻ mục 2/3 đã dùng đơn thực theo người tạo (vd 310).
+// Thiếu closedReal (dữ liệu cũ) → giữ nguyên số đơn cũ của dòng đó (không đoán).
+function _srCreatorOrdersMap_(closeRows){
+  var m = {};
+  (closeRows || []).forEach(function(r){
+    if (!r || r.closedReal === undefined || r.closedReal === null) return;
+    var k = _srTeamFold_(r.name); m[k] = (m[k] || 0) + (Number(r.closedReal) || 0);
+  });
+  return m;
+}
+function _srCreatorOrdersOf_(map, name){   // số đơn người này tự lên (gộp cả tên khác của cùng 1 người); null = không có dữ liệu
+  if (!map) return null;
+  var keys = [_srTeamFold_(name)];
+  try { ((typeof _personAliases === 'function' ? _personAliases(name) : []) || []).forEach(function(a){ keys.push(_srTeamFold_(a)); }); } catch (e) {}
+  var seen = {}, has = false, n = 0;
+  keys.forEach(function(k){ if (seen[k]) return; seen[k] = 1; if (Object.prototype.hasOwnProperty.call(map, k)){ has = true; n += map[k]; } });
+  return has ? n : null;
+}
+function _srApplyCreatorOrders_(row, n){   // bản sao của dòng với Số đơn = đơn tự lên, TB đơn = Giá trị ÷ Số đơn đó
+  var c = {}; for (var k in row) c[k] = row[k];
+  c.ordersShared = row.orders; c.orders = n; c.trungBinhDon = n ? Math.round((Number(row.giaTri) || 0) / n) : 0;
+  return c;
+}
+function _srWithCreatorOrders_(rows, map){   // dòng THEO SALE
+  return (rows || []).map(function(r){ var n = r ? _srCreatorOrdersOf_(map, r.name) : null; return n == null ? r : _srApplyCreatorOrders_(r, n); });
+}
+function _srWithCreatorOrdersTeam_(rows, map, teamsArr){   // dòng THEO TEAM: Σ đơn tự lên của thành viên team (cùng tập tên với mục 3)
+  return (rows || []).map(function(r){
+    if (!r) return r;
+    var key = _srTeamFold_(r.name);
+    var t = (teamsArr || []).filter(function(x){ return x && _srTeamFold_(x.name) === key; })[0];
+    if (!t) return r;
+    var set = _srTeamNameSet_(t), has = false, n = 0;
+    Object.keys(map || {}).forEach(function(k){ if (set[k]){ has = true; n += map[k]; } });
+    return has ? _srApplyCreatorOrders_(r, n) : r;
+  });
+}
+// TB đơn CẢ CÔNG TY / cả phòng = giá trị ÷ Σ đơn người tạo (closedReal) — cùng quy tắc mục 2/3 (Duyên 2026-12-14: "mục 1 giữ y như 2 3; báo cáo A cũng vậy"). Thiếu closedReal → mẫu số cũ (fallbackOrders).
+function _srCompanyTb_(giaTri, closeRows, fallbackOrders){
+  var rows = (closeRows || []).filter(function(r){ return r && (Number(r.held) > 0 || Number(r.closed) > 0 || Number(r.closedReal) > 0); });
+  var ord = Number(fallbackOrders) || 0;
+  if (rows.length && rows.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) ord = _srRealClosed_(rows);
+  return ord ? Math.round((Number(giaTri) || 0) / ord) : 0;
+}
 function _srCloseRateAvg_(rows){
   var held = 0, closed = 0;
-  (rows||[]).forEach(function(r){ if (r && r.held > 0){ held += r.held; closed += (r.closed||0); } });
+  var withHeld = (rows||[]).filter(function(r){ return r && r.held > 0; });
+  withHeld.forEach(function(r){ held += r.held; });
+  closed = (typeof _srRealClosed_ === 'function') ? _srRealClosed_(withHeld) : withHeld.reduce(function(x, r){ return x + (r.closed||0); }, 0);
   return { held: held, closed: closed, avg: held ? Math.round(closed/held*1000)/10 : 0, has: held > 0 };
 }
 function _srCloseRateKpiCard_(d){
@@ -923,7 +988,7 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded, opts){
   if (!filtered.length) return '<div style="color:var(--muted);text-align:center;padding:20px;font-size:12px">Không có dữ liệu để tính tỷ lệ chốt</div>';
   filtered.sort(function(a,b){ return b.closeRate-a.closeRate; });
   var totHeld = filtered.reduce(function(s,r){return s+r.held;},0);
-  var totClosed = filtered.reduce(function(s,r){return s+r.closed;},0);
+  var totClosed = (typeof _srRealClosed_ === 'function') ? _srRealClosed_(filtered) : filtered.reduce(function(s,r){return s+r.closed;},0);   // dòng TB TOÀN TEAM = đơn thực ÷ tương tác (không cộng đơn chia); từng người bên dưới vẫn tính đơn chia
   var avgRate = totHeld ? Math.round(totClosed/totHeld*1000)/10 : 0;   // 1 chữ số thập phân, cùng độ chính xác với từng dòng (333/39781 = 0.8%, không làm tròn thành 1%)
   // Dong co DON nhung 0 tuong tac Pancake (thuong la 2 ten khac nhau cua cung 1 nguoi chua duoc lien ket) khong ve duoc thanh cot
   // (khong co mau so) — truoc day bi AN im lang nen don cua ho 'bien mat' khoi bieu do. Nay liet ke ro de biet ma lien ket.
@@ -1137,7 +1202,7 @@ function _srRenderA(d){
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(d.totalCoc)+'</div><div class="kpi-label">Tổng tiền đã cọc/CK (tham khảo)</div></div>' +
     (d.totalGiaTriChenh ? '<div class="kpi-card"><div class="kpi-val">'+_srMoney(d.totalGiaTriChenh)+'</div><div class="kpi-label">Trong đó: chênh lệch đơn đổi</div></div>' : '') +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('aAll','')+'><div class="kpi-val" style="color:#16a34a">'+_srMoney(d.totalGiaTri)+'</div><div class="kpi-label"><b>Tổng đơn (doanh thu, ko ship)</b></div></div>' +
-    '<div class="kpi-card"><div class="kpi-val">'+_srMoney(d.trungBinhDon)+'</div><div class="kpi-label">Trung bình đơn (Tổng đơn ÷ số đơn)</div></div>' +
+    '<div class="kpi-card"><div class="kpi-val">'+_srMoney(_srCompanyTb_(d.totalGiaTri, d.saleCloseRate, d.totalOrders) || d.trungBinhDon)+'</div><div class="kpi-label">Trung bình đơn (Doanh thu ÷ đơn sale tự lên)</div></div>' +
     _srCloseRateKpiCard_(dKd_) +
     '</div>' +
     '<div style="font-size:11px;color:var(--muted);margin:-10px 0 10px">Tổng đơn = cộng dồn "Tổng giá trị đơn hàng" (không ship) của TỪNG đơn + phần "Giá trị chênh lệch" của riêng các đơn đổi hàng — đây mới là số doanh thu chuẩn để đối chiếu, không phải cột Cọc.</div>' +
@@ -1150,6 +1215,7 @@ function _srRenderA(d){
     _SR_COLTH_ROWSFN_['aTeam'] = function(){ return (_srState.dataA && _srState.dataA.byTeamSale) || []; };
     _SR_COLTH_GETTER_['aTeam'] = { name: function(r){ return r.name; } };
     var teamRows = _srApplyColFilters_(d.byTeamSale||[], 'aTeam', _SR_COLTH_GETTER_['aTeam']).filter(function(t){ return !_srState.teamSearch || t.name.toLowerCase().indexOf(_srState.teamSearch.toLowerCase())!==-1; });
+    teamRows = _srWithCreatorOrdersTeam_(teamRows, _srCreatorOrdersMap_(d.saleCloseRate), (typeof teams !== 'undefined') ? teams : []);   // TB đơn thống nhất như Báo cáo B
     var teamHtml = '<div class="dash-section-title">Theo Team Sale'+_srViewToggleHtml('aTeamView')+'</div>';
     teamHtml += '<input type="text" placeholder="🔍 Tìm nhanh theo tên team..." value="'+esc(_srState.teamSearch)+'" oninput="_srState.teamSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
     if (_srState.aTeamView === 'table'){
@@ -1178,8 +1244,9 @@ function _srRenderA(d){
   _SR_COLTH_ROWSFN_['aSale'] = function(){ return (_srState.dataA && _srState.dataA.bySale) || []; };
   _SR_COLTH_GETTER_['aSale'] = { name: function(r){ return r.name; } };
   var saleRows = _srApplyColFilters_(_srKdScopeRows_(_srKeepSelectedSales_(d.bySale||[], _srState.sale)), 'aSale', _SR_COLTH_GETTER_['aSale']).filter(function(s){ return !_srState.saleSearch || s.name.toLowerCase().indexOf(_srState.saleSearch.toLowerCase())!==-1; });
+  saleRows = _srWithCreatorOrders_(saleRows, _srCreatorOrdersMap_(d.saleCloseRate));   // Số đơn + TB đơn = đơn sale tự lên (đơn chia chỉ để tính doanh thu/tỷ lệ chốt)
   var saleHtml = '<div class="dash-section-title">Theo Sale bán <span class="sr-sub">'+
-    (_srState.byCreator ? '(tính trọn vẹn cho người tạo đơn — không chia đều)' : '(số đơn giữ nguyên — tiền chia đều cho số sale/đơn)')+
+    (_srState.byCreator ? '(tính trọn vẹn cho người tạo đơn — không chia đều)' : '(Giá trị = phần của sale, đơn chia tính vào doanh thu · Số đơn & TB đơn = đơn sale tự lên)')+
     '</span>'+_srViewToggleHtml('aSaleView')+'</div>';
   saleHtml += '<input type="text" placeholder="🔍 Tìm nhanh theo tên sale..." value="'+esc(_srState.saleSearch)+'" oninput="_srState.saleSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
   if (_srState.aSaleView === 'table'){
@@ -1690,10 +1757,11 @@ function _srDistinctOrdersOf_(d, rows){
 function _srTeamViewData_(teamsArr, saleRows, closeRows, dOrders){
   return _SR_TEAMVIEW_DEFS_.map(function(def){
     var t = _srTeamFind_(teamsArr, def), set = _srTeamNameSet_(t);
-    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0; }) : [];
+    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0 || Number(r.closedReal) > 0; }) : [];
     var orders = sRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0), giaTri = sRows.reduce(function(a, r){ return a + (Number(r.giaTri) || 0); }, 0);
     var dOrd = dOrders ? _srDistinctOrdersOf_(dOrders, sRows) : null; if (dOrd != null) orders = dOrd;   // số đơn thực (không trùng), chỉ khi caller truyền d
-    var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    var closed = _srRealClosed_(cRows), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    if (cRows.length && cRows.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) orders = closed;   // Số đơn của team = đơn thực theo NGƯỜI TẠO (Duyên 2026-12-14)
     return { def: def, team: t, saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
       closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
   });
@@ -1716,7 +1784,8 @@ function _srTeamCommonData_(data, d){
     orders = 0;
     d.orders.forEach(function(o){ var sh = _srOrderShares_(o, 'adj'); for (var i = 0; i < sh.length; i++){ if (set[_srTeamFold_(sh[i].name)]){ orders++; break; } } });
   }
-  var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+  var closed = _srRealClosed_(cRows), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+  if (cRows.length && cRows.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) orders = closed;   // đơn thực theo NGƯỜI TẠO
   return { def: _SR_TEAMVIEW_COMMON_, team: found.length ? { name: _SR_TEAMVIEW_COMMON_.label, leader: '', members: [] } : null,
     saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
     closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
@@ -1829,6 +1898,10 @@ function _srKdKpiHtml_(d, dKd, kdRows){
     ord = 0;
     d.orders.forEach(function(o){ var sh = _srOrderShares_(o, 'adj'); for (var i = 0; i < sh.length; i++){ if (set[sh[i].name]){ ord++; break; } } });
   }
+  // NGUYÊN NHÂN GỐC (Duyên 2026-12-14, ảnh 514 vs 310): mục 3 (thẻ Phòng KD chung) đã đổi Số đơn = đơn thực theo NGƯỜI TẠO (Σ closedReal, cùng số với 'Tỷ lệ chốt TB 310 đơn'),
+  // còn mục 2 vẫn đếm theo đơn chia cho sale (ra 514) nên cùng 1 phòng hiện 2 số đơn + 2 mức Trung bình đơn. Nay mục 2 dùng đúng cùng quy tắc với mục 3.
+  var cRows_ = ((dKd && dKd.saleCloseRate) || []).filter(function(r){ return r && (Number(r.held) > 0 || Number(r.closed) > 0 || Number(r.closedReal) > 0); });
+  if (cRows_.length && cRows_.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) ord = _srRealClosed_(cRows_);
   var tb = ord ? Math.round(gt / ord) : 0;
   return '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + fmt(ord) + '</div><div class="kpi-label"><b>Số đơn Phòng Kinh doanh</b></div></div>' +
@@ -1901,7 +1974,7 @@ function _srRenderB(d){
   var storeAll_ = (typeof _srStoreForBOk_ === 'function' && _srStoreForBOk_()) ? (allMode_ ? _srState.dataBStoreAll : _srState.dataBStore) : null;
   var bSaleMergedAll_ = allMode_ ? _srMergeStoreIntoBySale_(dAll_.bySale||[], storeAll_) : bSaleMerged_;
   var kpiAll_ = allMode_ ? _srBKpiForSaleFilter_(dAll_, bSaleMergedAll_.rows, [], false, bSaleMergedAll_.storeTotal) : kpi_;
-  var bTb = kpiAll_.orders ? Math.round(kpiAll_.giaTri/kpiAll_.orders) : 0;
+  var bTb = _srCompanyTb_(kpiAll_.giaTri, dAll_.saleCloseRate, kpiAll_.orders);   // cùng quy tắc mục 2/3: giá trị ÷ đơn người tạo
   var pAdj = d.posAdjust || null;   // Chốt tháng Pos: GAS giữ doanh thu CHUẨN, chỉ trả thêm phần trừ hoàn/hủy tháng trước (gas_v13.js applyPosMonthAdjustToReportB_) → hiện ở khối riêng dưới bảng Theo Sale
   var html = _srPosAdjustBannerHtml_(pAdj) + _srSecBanner_('1','🏢 Tổng kết cả công ty', allMode_ ? 'toàn bộ đơn, MỌI sale — không bị bộ lọc Sale giới hạn (các bộ lọc khác vẫn áp dụng) · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake' : 'toàn bộ đơn trong bộ lọc, mọi sale · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake') + '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+fmt(dAll_.totalOrders)+'</div><div class="kpi-label"><b>Số lượng đơn</b></div></div>' +
@@ -1917,6 +1990,7 @@ function _srRenderB(d){
       _SR_COLTH_GETTER_['bTeam'] = { name: function(r){ return r.name; } };
       var bTeamBase_ = (typeof _srMergeStoreIntoByTeam_ === 'function' && storeAll_) ? _srMergeStoreIntoByTeam_(dAll_.byTeamSale||[], storeAll_).rows : (dAll_.byTeamSale||[]);   // Pos + phần Sale 30% đơn quầy theo team (cùng nguồn với Theo Sale)
       var bTeamRows = _srApplyColFilters_(bTeamBase_, 'bTeam', _SR_COLTH_GETTER_['bTeam']).filter(function(t){ return !_srState.bTeamSearch || t.name.toLowerCase().indexOf(_srState.bTeamSearch.toLowerCase())!==-1; });
+      bTeamRows = _srWithCreatorOrdersTeam_(bTeamRows, _srCreatorOrdersMap_(dAll_.saleCloseRate), (typeof teams !== 'undefined') ? teams : []);   // TB đơn thống nhất (xem _srCreatorOrdersMap_)
       try {   // chẩn đoán lệch thẻ ↔ bảng Team (chỉ hiện khi lệch); lỗi ở đây KHÔNG được làm hỏng báo cáo
         var _sumOf = function(a, k){ return (a || []).reduce(function(t, r){ return t + (Number(r && r[k]) || 0); }, 0); };
         var _stTeam = (typeof _srMergeStoreIntoByTeam_ === 'function' && storeAll_) ? _srMergeStoreIntoByTeam_([], storeAll_).storeTotal : 0;
@@ -1947,7 +2021,8 @@ function _srRenderB(d){
   _SR_COLTH_ROWSFN_['bSale'] = function(){ return (_srState.dataB && _srState.dataB.bySale) || []; };
   _SR_COLTH_GETTER_['bSale'] = { name: function(s){ return s.name; } };
   var saleRows = _srApplyColFilters_(_srKdTeamScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale)), 'bSale', _SR_COLTH_GETTER_['bSale']).filter(function(s){ return !_srState.bSaleSearch || (s.name||'').toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
-  var saleHtmlB_ = '<div class="dash-section-title">Theo Sale <span class="sr-sub">(tiền chia đều cho số sale/đơn, số đơn giữ nguyên)</span>'+_srViewToggleHtml('bSaleView')+'</div>';
+  saleRows = _srWithCreatorOrders_(saleRows, _srCreatorOrdersMap_(d.saleCloseRate));   // Số đơn + TB đơn = đơn sale tự lên (đơn chia chỉ để tính doanh thu/tỷ lệ chốt)
+  var saleHtmlB_ = '<div class="dash-section-title">Theo Sale <span class="sr-sub">(Giá trị = phần của sale, đơn chia tính vào doanh thu · Số đơn & TB đơn = đơn sale tự lên)</span>'+_srViewToggleHtml('bSaleView')+'</div>';
   saleHtmlB_ += '<input type="text" placeholder="🔍 Tìm nhanh theo tên sale..." value="'+esc(_srState.bSaleSearch)+'" oninput="_srState.bSaleSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
   if (_srState.bSaleView === 'table'){
     saleHtmlB_ += '<table class="dash-table"><thead><tr>'+_srColTh_('bSale','name','Sale',_SR_COLTH_ROWSFN_['bSale'],_SR_COLTH_GETTER_['bSale'].name)+'<th class="r">Số đơn</th><th class="r">Giá trị sau giảm giá</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
@@ -1962,7 +2037,7 @@ function _srRenderB(d){
       saleHtmlB_ += _srTotalRowHtml_(bSTotCells); }
     saleHtmlB_ += '</tbody></table>';
   } else {
-    saleHtmlB_ += _srChartSvg(saleRows, 'name', 'giaTri', _srState.bSaleView, true, 'orders', { ordersLabel: 'Tổng số đơn', ordersTotal: _srDistinctOrdersOf_(d, saleRows), ordersHint: 'Tổng số đơn = số đơn thực (đơn bán chung nhiều sale chỉ tính 1). Số đơn từng người trong bảng vẫn tính đủ cho mỗi người tham gia.' });
+    saleHtmlB_ += _srChartSvg(saleRows, 'name', 'giaTri', _srState.bSaleView, true, 'orders', { ordersLabel: 'Tổng số đơn', ordersTotal: saleRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0), ordersHint: 'Số đơn = đơn mỗi sale tự lên (người tạo); đơn chia chỉ dùng để tính doanh thu tổng và tỷ lệ chốt.' });
   }
   // Tỷ lệ chốt theo Sale — đặt bên cạnh "Theo Sale", cùng công thức/hàm dùng chung với Báo cáo A.
   var bSaleCloseNote = d.saleCloseRateFrom ? ' — tính từ '+esc(d.saleCloseRateFrom) : '';
