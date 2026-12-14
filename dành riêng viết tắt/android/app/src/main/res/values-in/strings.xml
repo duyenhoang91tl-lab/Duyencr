@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Salin</string>
+    <string name="copy_btn_more">📋 Salin ▾</string>
+    <string name="copy_which">Salin teks yang mana?  %1$s</string>
+    <string name="copied_toast">Tersalin</string>
     <string name="app_name">VietTat – Pintasan Teks</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">Menampilkan popup berisi teks, foto, atau rekaman suara tersimpan saat Anda mengetik singkatan Anda sendiri agar dapat disisipkan dengan cepat. Layanan hanya membaca kolom yang Anda ketik untuk mencocokkan singkatan; tidak menyimpan atau mengirimkannya ke mana pun.</string>

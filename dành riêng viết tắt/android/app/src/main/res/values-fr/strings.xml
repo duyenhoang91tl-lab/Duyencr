@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Copier</string>
+    <string name="copy_btn_more">📋 Copier ▾</string>
+    <string name="copy_which">Copier quel texte ?  %1$s</string>
+    <string name="copied_toast">Copié</string>
     <string name="app_name">VietTat – Raccourcis de texte</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">Affiche une fenêtre avec vos textes, photos ou messages vocaux enregistrés lorsque vous saisissez l\'un de vos raccourcis, pour les insérer rapidement. Il lit le champ de saisie uniquement pour comparer vos raccourcis ; il ne le stocke ni ne l\'envoie nulle part.</string>

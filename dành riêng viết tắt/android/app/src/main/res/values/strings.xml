@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Copy</string>
+    <string name="copy_btn_more">📋 Copy ▾</string>
+    <string name="copy_which">Copy which text?  %1$s</string>
+    <string name="copied_toast">Copied</string>
     <string name="app_name">VietTat – Text Shortcuts</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">Shows a popup with your saved text, photos or voice clips when you type one of your own shortcuts, so you can insert it quickly. It reads the text field you are typing in only to match your shortcuts; it does not store or send it anywhere.</string>

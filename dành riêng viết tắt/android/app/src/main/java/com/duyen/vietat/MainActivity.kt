@@ -190,6 +190,14 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                 .withIndex().associate { it.value to it.index }
             base.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
         }
+    var copyChoose by remember { mutableStateOf<Snippet?>(null) }   // mẫu nhiều nội dung đang chọn nội dung để chép
+    // Chép 1 nội dung ra bộ nhớ tạm (ký hiệu {tên}… giữ nguyên chữ) + ghi nhận "đã dùng" để xếp Gần dùng.
+    val doCopy = { sn: Snippet, text: String ->
+        (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+            .setPrimaryClip(android.content.ClipData.newPlainText("VietTat", text))
+        SnipUsageStore.touch(ctx, sn.id)
+        Toast.makeText(ctx, ctx.getString(R.string.copied_toast), Toast.LENGTH_SHORT).show()
+    }
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
             // Mục mới KHÔNG được rơi vào thư mục CRM (bị xoá mỗi lần ☁ CRM) → về "default" nếu đang đứng trong thư mục CRM.
@@ -278,6 +286,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                     val preview = s.options.firstOrNull { kindOf(it) == null }.orEmpty()
                     // Mục CRM cũng bấm vào xem được ĐỦ nội dung và sửa CÁ NHÂN HOÁ (chỉ trên máy này) — SnippetDialog xử lý theo Store.isCrm(s.id).
                     val isPinned = s.id in SnipUsageStore.pinned
+                    val texts = copyableTexts(s)
                     Card(onClick = { editing = s }, Modifier.fillMaxWidth(),
                         colors = if (isPinned) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer) else CardDefaults.cardColors()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -288,6 +297,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                                 TextButton({
                                     if (!SnipUsageStore.togglePin(ctx, s.id)) Toast.makeText(ctx, ctx.getString(R.string.pin_max, SnipUsage.MAX_PINNED), Toast.LENGTH_LONG).show()
                                 }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(if (isPinned) "★" else "☆", style = MaterialTheme.typography.titleMedium) }
+                                // Chép nhanh (không cần mở hộp sửa) để dán vào ô chat. 1 nội dung → chép thẳng; nhiều nội dung → hỏi chép cái nào.
+                                if (texts.isNotEmpty()) TextButton({
+                                    if (texts.size == 1) doCopy(s, texts[0]) else copyChoose = s
+                                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(stringResource(if (texts.size > 1) R.string.copy_btn_more else R.string.copy_btn)) }
                             }
                             if (s.keyword.isNotBlank()) Text(s.keyword, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (preview.isNotBlank()) Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -298,6 +311,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
             }
         }
     }
+    copyChoose?.let { cs -> CopyChooserDialog(cs, onPick = { t -> doCopy(cs, t); copyChoose = null }, onDismiss = { copyChoose = null }) }
     if (diag) DiagDialog { diag = false }
     if (showCombos) ComboScreen { showCombos = false }
     if (showDisc) A11yDisclosure(

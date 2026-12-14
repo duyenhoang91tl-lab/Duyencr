@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Chép</string>
+    <string name="copy_btn_more">📋 Chép ▾</string>
+    <string name="copy_which">Chép nội dung nào?  %1$s</string>
+    <string name="copied_toast">Đã chép nội dung</string>
     <string name="app_name">Viết Tắt</string>
     <string name="svc_label">Viết Tắt</string>
     <string name="svc_desc">Hiện popup chọn nội dung (chữ, hình, ghi âm) đã lưu khi bạn gõ viết tắt của chính mình để chèn nhanh. Dịch vụ chỉ đọc ô bạn đang gõ để khớp viết tắt, không lưu và không gửi đi đâu.</string>

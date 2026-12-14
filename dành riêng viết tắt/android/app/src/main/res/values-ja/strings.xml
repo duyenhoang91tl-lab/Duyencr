@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 コピー</string>
+    <string name="copy_btn_more">📋 コピー ▾</string>
+    <string name="copy_which">どのテキストをコピーしますか？  %1$s</string>
+    <string name="copied_toast">コピーしました</string>
     <string name="app_name">VietTat – テキスト短縮入力</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">自分で登録した短縮入力を入力すると、保存したテキスト・写真・音声をポップアップで表示し、すばやく挿入できます。入力欄の読み取りは短縮入力の照合にのみ使用し、保存や送信は行いません。</string>

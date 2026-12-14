@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C3 XONG: NÚT 📋 CHÉP + HỘP "CHÉP NỘI DUNG NÀO?" (Play), push main
+- Duyên chốt: KHÔNG đưa dịch màn hình lên bản Play.
+- ✅ `CopyChooser.kt` (chuỗi lấy từ resources, 8 ngôn ngữ) + nút 📋 Chép trên mỗi thẻ ở MainActivity Play: 1 nội dung chữ → chép thẳng, nhiều → hộp chọn; chép xong ghi nhận "Gần dùng". Chuỗi mới ở `i18n/t_copy.py` (copy_btn, copy_btn_more, copy_which, copied_toast), tái dùng `close`, `content_n`; gen_strings --check OK (199 key).
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: C4 = StartGuide (thẻ hướng dẫn bật Trợ năng) cho bản Play; PickerGeometry/ScrollTracker/ComicBubbles chỉ đưa nếu gắn với tính năng đã có trên Play.
+
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C2 XONG: GHIM ★ + "🕘 GẦN DÙNG" (Play), push main
 - ✅ Copy `SnipUsage.kt` + `SnipUsageStore.kt` (+ test `SnipUsageTest.kt`, `run-snipusage-test.sh`) sang `dành riêng viết tắt/android`; `MainActivity` Play: nút ☆/★ trên mỗi thẻ (thẻ ghim tô màu, tối đa 30), chip "🕘 Gần dùng" (chỉ xếp khi không đang tìm; ghim luôn lên đầu); `ExpanderService.markUsed` ghi nhận mẫu khi bấm Chèn/Chia sẻ ở bảng nổi (Play không có nút chép như app CRM nên "dùng" = chèn/chia sẻ).
 - Chuỗi mới `sort_recent`, `pin_max` ở `i18n/t_snip.py` (8 ngôn ngữ), `gen_strings.py --check` OK.

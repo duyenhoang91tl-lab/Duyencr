@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Copiar</string>
+    <string name="copy_btn_more">📋 Copiar ▾</string>
+    <string name="copy_which">Copiar qual texto?  %1$s</string>
+    <string name="copied_toast">Copiado</string>
     <string name="app_name">VietTat – Atalhos de texto</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">Mostra uma janela com seus textos, fotos ou áudios salvos quando você digita um de seus próprios atalhos, para inserir rapidamente. Lê o campo em que você digita apenas para comparar com seus atalhos; não armazena nem envia para lugar nenhum.</string>

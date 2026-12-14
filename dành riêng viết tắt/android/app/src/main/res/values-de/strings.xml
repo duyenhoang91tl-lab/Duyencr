@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
+    <string name="copy_btn">📋 Kopieren</string>
+    <string name="copy_btn_more">📋 Kopieren ▾</string>
+    <string name="copy_which">Welchen Text kopieren?  %1$s</string>
+    <string name="copied_toast">Kopiert</string>
     <string name="app_name">VietTat – Textkürzel</string>
     <string name="svc_label">VietTat</string>
     <string name="svc_desc">Zeigt ein Popup mit Ihren gespeicherten Texten, Fotos oder Sprachnachrichten, wenn Sie eines Ihrer eigenen Kürzel eingeben, damit Sie sie schnell einfügen können. Er liest das Eingabefeld nur, um Ihre Kürzel abzugleichen; nichts wird gespeichert oder irgendwohin gesendet.</string>
