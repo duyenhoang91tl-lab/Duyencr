@@ -3,8 +3,9 @@
 - ĐÃ XONG:
   - ✅ Bước 1: `thu-vien-nhom/Code.gs`.
   - ✅ Bước 2: test Node xanh.
-- ĐANG LÀM: bước 3
-- ⏭ BƯỚC KẾ TIẾP: thu-vien-nhom/HUONG-DAN.md
+  - ✅ Bước 3: `HUONG-DAN.md`.
+- ĐANG LÀM: bước 4
+- ⏭ BƯỚC KẾ TIẾP: android/i18n/t_extra.py (đưa chuỗi thêm tay vào bảng dịch)
 
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1 xong)
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
