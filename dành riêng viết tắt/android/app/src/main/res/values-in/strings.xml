@@ -174,4 +174,8 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
+    <string name="add_image_drive">+ Foto dari tautan Google Drive</string>
+    <string name="drive_bad_link">Tautan Google Drive tidak valid</string>
+    <string name="drive_fail">Gagal mengunduh. Bagikan berkas untuk \'Siapa saja yang memiliki link\' dan pastikan berupa gambar.</string>
+    <string name="drive_hint">Tempel tautan Google Drive foto (dibagikan untuk \'Siapa saja yang memiliki link\').</string>
 </resources>

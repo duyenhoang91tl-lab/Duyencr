@@ -175,4 +175,8 @@
     <string name="cw_errors">⚠ %1$d errors</string>
     <string name="cw_reload_arrow">↻ Reload</string>
     <string name="cw_reload">Reload</string>
+    <string name="add_image_drive">+ Photo from Google Drive link</string>
+    <string name="drive_bad_link">Invalid Google Drive link</string>
+    <string name="drive_fail">Could not download. Share the file as \'Anyone with the link\' and make sure it is an image.</string>
+    <string name="drive_hint">Paste a Google Drive link of a photo (shared as \'Anyone with the link\').</string>
 </resources>

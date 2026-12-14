@@ -174,4 +174,8 @@
     <string name="cw_errors">⚠ エラー %1$d 件</string>
     <string name="cw_reload_arrow">↻ 再読み込み</string>
     <string name="cw_reload">再読み込み</string>
+    <string name="add_image_drive">+ Google ドライブのリンクから写真を追加</string>
+    <string name="drive_bad_link">Google ドライブのリンクが正しくありません</string>
+    <string name="drive_fail">ダウンロードできませんでした。「リンクを知っている全員」で共有された画像か確認してください。</string>
+    <string name="drive_hint">写真の Google ドライブのリンクを貼り付けてください（「リンクを知っている全員」で共有）。</string>
 </resources>
