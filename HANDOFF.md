@@ -1,3 +1,72 @@
+## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
+- ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
+- ➡️ Khi nhận được: thay 3 chỗ trong 1 file (privacy-policy.html), push main, cập nhật HANDOFF. Việc Duyên tự làm (Claude không làm hộ được): ảnh chụp màn hình từ máy thật, video minh chứng, keystore + Secrets VT_*, tạo app trên Play Console.
+
+## 2026-12-14 (phiên Claude — COMBO CỤC BỘ CHO BẢN CH PLAY) — mỗi bước 1 file, push main
+- Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
+- ĐÃ XONG:
+  - ✅ Bước 1: `Combo.kt` (mô hình + logic thuần).
+  - ✅ Bước 2: `test/ComboTest.kt` chạy JVM xanh.
+  - ✅ Bước 3: `ComboStore.kt`.
+  - ✅ Bước 4: `Data.kt` giữ ảnh combo, sao lưu kèm combos.json (StoreOverrideTest chạy JVM xanh).
+  - ✅ Bước 5: `test/run-store-test.sh` thêm 2 file mới.
+  - ✅ Bước 6.1: chuỗi `values`.
+  - ✅ Bước 6.2: chuỗi `values-vi`.
+  - ✅ Bước 6.3: chuỗi `values-es`.
+  - ✅ Bước 6.4: chuỗi `values-in`.
+  - ✅ Bước 6.5: chuỗi `values-pt-rBR`.
+  - ✅ Bước 6.6: chuỗi `values-fr`.
+  - ✅ Bước 6.7: chuỗi `values-de`.
+  - ✅ Bước 6.8: chuỗi `values-ja`.
+  - ✅ Bước 7: `ComboScreen.kt`.
+  - ✅ Bước 8: `MainActivity.kt` có menu ⋮ → 🎁 Combo.
+  - ✅ Bước 9: `Picker.kt` (🎁 Combo, ✕ nút tròn, bỏ chữ Chưa chọn).
+  - ✅ Bước 10: `ComboScreen.kt` thêm ô tìm.
+  - ✅ Bước 11: bản 1.5 (versionCode 6).
+- ĐANG LÀM: chờ CI build
+- ⏭ BƯỚC KẾ TIẾP: xem workflow "Build Android VietTat RIENG" xanh, rồi Duyên cài thử
+
+## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
+- DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
+- ✅ BƯỚC 6 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): `DON_COL_DONGIA` 19→**18** (S); `POS_COL_DONGIA_ = DON_COL_DONGIA`; `DON_COL_TRATRUOC` 18→**-1** (không còn cột trả trước → `tienTraTruoc` = 0). Lý do: nếu vẫn đọc S làm trả trước thì đơn BẢO HÀNH 1 SP (S = "5550000") bị `_bhPrepaidDeduct_` trừ nhầm cả giá niêm yết vào doanh thu sale.
+- Test: `tools/test-bh-prepaid.js` ca 8 đổi (S = giaNiemYet, tienTraTruoc = 0) + ca ĐƠN THẬT 09/12 (giaNiemYet 5.550.000); POS (diag/price/fallback/products-flat/price-ask/combo), report-speed, supabase-read/orders/dual, a/b-ng-counted, kd-team-scope, stuck-orders, check-health đạt.
+- ⚠ ẢNH HƯỞNG BÁO CÁO (cần Duyên xem): (1) đơn Bảo hành KHÔNG còn bị trừ tiền trả trước (trước đó trừ theo S) → doanh thu sale các đơn BH có thể TĂNG so với trước; (2) `giaNiemYet`/"giá trị trước giảm" nay có số thật từ S (trước = 0 vì đọc T trống). Nếu "tiền trả trước" thật ra vẫn còn ở cột khác → báo cột để đặt lại `DON_COL_TRATRUOC`.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Duyên Ctrl+F5, thử "viên mãn" (Tạo đơn + Hỏi AI giá; cache 10 phút) và xem báo cáo đơn Bảo hành; (2) Duyên báo cột "tiền trả trước" (nếu còn); (3) quyết định xoá hẳn đường giá cột L (`POS_FALLBACK_L_` đang tắt).
+
+## 2026-12-01 (phiên Claude — SỬA ĐƠN CRM, BƯỚC 2/3: BACKEND SỬA ĐƠN + THÔNG BÁO + KHÔNG ĐỒNG Ý + CẤP CAO QUYẾT) — XONG backend (GAS; CẦN DEPLOY GAS). Giao diện = bước 3/3 CHƯA LÀM
+- Quy tắc Duyên chốt 1/12: trưởng team sửa được đơn (thêm/bớt SP, thêm/bớt sale…); AI tác động vào đơn → thông báo TẤT CẢ người liên quan; người nhận bấm thông báo → "Không đồng ý" → CẤP CAO HƠN (admin, trưởng phòng trở lên) quyết.
+- ✅ `gas_v13.js` (→ `gas/35_CrmOrder.gs`, `split-gas --check` OK 41 file). **Sheet mới `Sửa đơn CRM`** (tự tạo lúc có lần sửa đầu): mỗi lần sửa 1 dòng — ảnh chụp TRƯỚC/SAU (JSON), tóm tắt, người sửa + cấp, danh sách người liên quan, phản hồi, trạng thái `applied` → `disputed` (có người phản đối) → `upheld` (cấp trên giữ) / `reverted` (cấp trên hoàn lại), điểm tích trước/sau.
+  - **`crmOrderEdit` (POST)** `{orderId, order:{chỉ các trường cần đổi}, note}`: ai sửa được = admin; trưởng phòng/trưởng nhóm CHỈ đơn trong phạm vi của họ (cùng `_crmCanSee_`); sale/CS/CEO(viewer) KHÔNG. Chỉ sửa khi đơn ở Mới / Đã xác nhận / Đang giao (Đã giao/Hủy/Hoàn đã chốt tiền/kho → từ chối). KHÔNG đổi được SĐT khách (điểm/kho gắn theo SĐT). Sửa được: sản phẩm, sale/NV chăm sóc/marketer/thẻ, người đóng gói, thông tin khách, địa chỉ, giảm giá đơn, ship, phụ thu, đã CK, ghi chú… (`CRM_EDIT_KEYS_`); chuẩn hoá + kiểm đúng như lúc tạo (SĐT, số, trần, CK thừa). Không đổi gì → `unchanged`, không ghi sổ.
+  - Hệ quả trong cùng 1 khoá: **kho** (đơn đã trừ kho: trả theo đơn cũ rồi trừ theo đơn mới; lỗi kho → giữ nguyên đơn cũ), **điểm đã dùng giữ nguyên** (tổng mới không được thấp hơn số tiền đã giảm bằng điểm → từ chối `code:POINTS`), **điểm tích của đơn tính lại** theo tổng mới (sửa tại chỗ dòng `earn|crm|<mã đơn>`; đơn thử [TEST]/đã thu hồi điểm → bỏ qua).
+  - **Thông báo** (sheet `Notifications`, `refType:'crmorder'`, `refId`=mã đơn, `refId2`=mã sửa; kind `crmorder_edit` / `crmorder_dispute` / `crmorder_decide` / `crmorder_status`): người liên quan = người tạo đơn + người ứng tên Sale/NV chăm sóc/Marketer (TRƯỚC và SAU khi sửa, nên người bị bớt cũng được báo) + trưởng team của họ; trừ người tác động. **Đổi trạng thái đơn cũng báo** (người tạo đã được báo riêng khi Duyệt/Hủy nên không báo trùng).
+  - **`crmOrderEditRespond` (POST)** `{editId, decision:'agree'|'disagree', note}`: chỉ người LIÊN QUAN (không phải người sửa); không đồng ý BẮT BUỘC ghi lý do → trạng thái `disputed` + báo cấp quyết + người sửa; ai đổi ý sang đồng ý hết → quay về `applied`; bấm lại cùng ý kiến không báo lại.
+  - **`crmOrderEditDecide` (POST)** `{editId, decision:'keep'|'revert', note}`: chỉ khi `disputed`. Ai quyết được: **cấp CAO HƠN người sửa** — admin quyết mọi đơn; trưởng phòng quyết đơn do trưởng nhóm sửa NẾU đơn trong phạm vi phòng; đơn do trưởng phòng sửa → chỉ admin; đơn do admin sửa → admin KHÁC (không tự quyết). CEO (viewer) không quyết. `revert` (bắt buộc ghi lý do) áp lại ảnh chụp TRƯỚC (kho + điểm tích tính lại như một lần sửa) — chặn nếu đơn đã sang trạng thái không sửa hoặc ĐÃ CÓ lần sửa tiếp sau đó (hoàn lại lần mới nhất trước; so theo THỨ TỰ DÒNG vì 2 lần sửa cùng mili-giây có giờ bằng nhau).
+  - **`crmOrderEdits` (GET)** `{orderId}`: lịch sử sửa mới → cũ + cờ của người đang xem (`canEdit` ở cấp đơn; mỗi lần sửa có `canRespond`, `canDecide`, `myResponse`). Người ngoài (không xem được đơn, không liên quan) → FORBIDDEN.
+- 🧪 `node tools/test-crm-order-edit.js` xanh (~70 kiểm tra: quyền sửa theo vai trò/phạm vi, thêm/bớt SP + sale, tiền, kho, điểm, phản hồi, cấp quyết, hoàn lại, chặn hoàn lại, thông báo đúng người, đổi trạng thái). Đã thử làm hỏng 8 chỗ (ai cũng quyết / bỏ phạm vi sửa / không trả kho cũ / không tính lại điểm / bỏ chặn điểm đã dùng / không ghi nhận phản đối / bỏ chặn hoàn lại sau khi sửa tiếp / báo cả người sửa) → đỏ cả 8. Toàn bộ test đơn CRM, điểm, kho, dark-theme, budget, write-guard xanh; check-health 0 lỗi.
+- ⚠ GIẢ ĐỊNH chờ Duyên xác nhận: (1) **người tạo đơn (sale) KHÔNG tự sửa** đơn của mình sau khi lưu (chỉ trưởng nhóm/trưởng phòng/admin, đúng lời Duyên); (2) trưởng phòng chỉ sửa/quyết đơn trong phạm vi phòng; "trưởng phòng trở lên" = admin + trưởng phòng (CEO là vai trò chỉ xem nên KHÔNG quyết); (3) sửa là ÁP DỤNG NGAY rồi mới báo (không chờ đồng ý trước); (4) điểm tích giảm xuống dưới điểm đã dùng có thể làm số dư năm âm — chưa xử lý.
+- ⏳ **DUYÊN CẦN LÀM:** deploy GAS (Actions `deploy-gas` xanh). CHƯA có giao diện nên chưa thấy gì trên web.
+- [ ] **VIỆC KẾ TIẾP — BƯỚC 3/3 (web):** (a) 🧾 Đơn CRM → chi tiết đơn: nút "✏️ Sửa đơn" (hiện khi `canEdit`) mở form sửa (SP thêm/bớt, sale, địa chỉ…) gọi `crmOrderEdit`; khối "Lịch sử sửa" từ `crmOrderEdits` với nút Đồng ý / Không đồng ý (lý do) khi `canRespond` và Giữ / Hoàn lại khi `canDecide`; (b) chuông 🔔 (`js/39-fn-notify.js`): nhận kind `crmorder_edit|dispute|decide|status` → bấm mở tab 🧾 Đơn CRM đúng đơn + cuộn tới lịch sử sửa.
+
+## 2026-12-10 (phiên Claude — VIẾT TẮT: NHÂN VIÊN ĐỀ XUẤT MỤC CHUNG, ADMIN DUYỆT HÀNG LOẠT TRÊN CRM) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
+- DUYÊN ĐỒNG Ý hướng: nhân viên gửi đề xuất mục chung → admin duyệt hàng loạt (giống mẫu tin). Mục 4 trong tin Duyên ("app android gộp cho mình") CHƯA RÕ ý — đã hỏi lại, chưa làm.
+- HIỆN CÓ SẴN (phiên 17/11): backend GAS vietTatPropose / vietTatProposals / vietTatDecide (+ thông báo chuông kind 'vtpropose'); app Android có "Đề xuất của tôi". CRM WEB CHƯA CÓ UI nào cho đề xuất (không js nào gọi).
+- ✅ Bước 1 (GAS): action `vietTatDecideMany` {ids[], decision approve|reject, note} → `vietTatDecideMany_`: gọi vietTatDecide_ từng đề xuất (giữ khoá/áp đích/xoá thông báo), 1 cái lỗi không đổ cả lô (trả `failed:[{id,error}]`), tối đa 100, chỉ admin theo token. Test `tools/test-viettat-decide-many-gas.js` (8 ca, mutation bỏ kiểm tra quyền); split-gas --check khớp.
+- ✅ Bước 2 (CRM web, js/57-viettat.js + index.html, v=20261210a): khối "📝 Đề xuất mục chung chờ duyệt (N)" trong mục Viết tắt — CHỈ admin thấy và chỉ khi có đề xuất chờ: danh sách (người đề xuất, mới/sửa, thư mục, nội dung rút gọn, "Hiện tại" của mục gốc, cảnh báo ⚠ mục gốc đã đổi / không còn), ô tích từng cái, "Chọn tất cả N đề xuất chờ duyệt", "✅ Duyệt đã chọn" (xác nhận) / "❌ Từ chối đã chọn" (hỏi lý do) → 1 lần gọi vietTatDecideMany, báo lỗi từng cái; ô "hiện cả đã xử lý". Nạp lại sau mỗi loadVietTat (tối đa 1 lần/20 giây). Test `tools/test-viettat-propose-ui.js` (jsdom, 11 ca, đã mutation); form/same/clone/crm/quick/tree/keywords/group + check-health xanh.
+- ⚠ PHÁT HIỆN (KHÔNG do phiên này): `tools/test-viettat-usage.js` ĐANG ĐỎ từ trước ("chế độ dùng nhiều nhất: không còn tiêu đề thư mục") — kiểm bằng git stash: lỗi có sẵn trên origin/main, nhiều khả năng từ phiên làm chip lọc mã/sale (12/10) hoặc gom trùng. Chưa sửa; cần phiên khác xem.
+- ✅ Bước 3 (CRM web, js/57-viettat.js + index.html, v=20261210b): NHÂN VIÊN (không phải admin): ô Phạm vi có "👥 Chung — gửi admin duyệt" (không còn bị khoá); chọn Chung → hiện ghi chú vàng + nút "📨 Gửi đề xuất" → vietTatPropose (chỉ chữ; hình/ghi âm của mục chung giữ nguyên), KHÔNG gọi saveVietTat; mục Chung có nút "📝 Đề xuất sửa" (kèm targetId); khối "📨 Đề xuất của tôi" (chờ duyệt / đã duyệt / bị từ chối + lý do). Mục RIÊNG vẫn lưu thẳng; admin vẫn lưu thẳng mục chung. Bỏ qua gom trùng tuitien1 khi gửi đề xuất (admin tự quyết khi duyệt). Test `test-viettat-propose-ui.js` mở rộng (21 ca, mutation bắt được), `test-viettat-crm.js` cập nhật ca cũ "nhân viên không chọn được Chung" (quy tắc ĐÃ ĐỔI theo yêu cầu Duyên).
+- ⏭ VIỆC KẾ TIẾP: Duyên thử: nhân viên tạo mục Chung → admin thấy khối "📝 Đề xuất…" → Chọn tất cả → Duyệt; Ctrl+F5. Chờ Duyên giải thích mục 4 ("app android gộp cho mình") + sửa test-viettat-usage.js đang đỏ từ trước.
+
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
+- Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
+- ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
+- ✅ BƯỚC 2 XONG: `SnipUsageStore.kt` (SharedPreferences "snipusage", state Compose: `pinned`, `used`, `sortRecent`; load/togglePin/touch/setSortRecent/prune — prune bỏ qua khi danh sách mẫu còn rỗng để không xoá nhầm lúc chưa nạp). Chưa nối vào giao diện; chưa biên dịch riêng (Android) — bước 4 push main sẽ chạy build.
+- ✅ BƯỚC 3 XONG: `CopyChooser.kt` — `copyableTexts(s)` (chỉ nội dung chữ, bỏ ảnh/ghi âm/trống) + `CopyChooserDialog(s, onPick, onDismiss)` (mỗi nội dung 1 thẻ bấm là chép). Chưa nối giao diện.
+- ✅ BƯỚC 4 XONG (v1.49): MainActivity nối giao diện — thẻ có ☆/★ ghim (nền đậm hơn khi ghim; tối đa 30 → báo), chip "🕘 Gần dùng" (xếp theo lần chép gần nhất; ghim luôn đầu; đang gõ tìm thì giữ thứ tự khớp nhất), nút 📋 Chép: mẫu 1 nội dung chép thẳng, nhiều nội dung "📋 Chép ▾" mở hộp chọn; mỗi lần chép ghi "đã dùng". Hàng chip thứ 2 (cuộn ngang) chứa Gần dùng + Dịch màn hình. KHÔNG tự prune ghim/đã dùng: replaceCrm xoá rồi nạp lại mục crm_* nên prune lúc đó có thể xoá nhầm ghim CRM (id ổn định nên giữ nguyên an toàn; có trần 30/300).
+- ➡️ VIỆC KẾ TIẾP: xem workflow build-android xanh; Duyên cài 1.49 thử ★ ghim, 🕘 Gần dùng, 📋 Chép ▾ ở mẫu nhiều nội dung. Ghim/đã dùng chỉ lưu trên máy (không đồng bộ giữa các máy).
+
+
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC A XONG: ẢNH TỪ LINK GOOGLE DRIVE (Play 1.4), push main
 - Duyên yêu cầu: CH Play luôn có tính năng như app CRM (trừ phần liên kết CRM), cho lấy ảnh viết tắt từ link Google Drive và tải/đưa form viết tắt lên.
 - ✅ Bước A: hộp sửa mẫu của bản Play có nút "+ Ảnh từ link Google Drive" (MainActivity.kt, SnippetDialog): lấy id từ link (/d/<id> hoặc ?id=<id>), tải uc?export=download&id=… trên luồng nền vào Store.mediaDir, thêm [[img:tên]]. Tệp phải chia sẻ "Bất kỳ ai có liên kết" và là ảnh, nếu không báo lỗi. 4 chuỗi mới ở đủ 8 ngôn ngữ.
@@ -144,8 +213,8 @@
   • test-price-ai-ui: Pancake thêm `menhAskParsed_`/`pkStockIntent_` (30f6ddc9) ngoài đoạn cắt → giả "không phải câu mệnh/tồn kho" (mệnh/tồn kho đã có test-pk-ask-stock-menh.js).
   • test-plib-ext: GAS thêm `_aiStyleBlock_` (8965826e) vào `_buildAISystemPrompt_` → giả rỗng trong test thư viện SP.
   • KHÔNG phải lỗi (chạy đúng môi trường thì xanh): test-chat-mini (chậm hơn mốc 20s của lượt quét), test-dark-theme (CSS đã được phiên khác cập nhật), test-dist-hash + test-dist-equivalence (cần `npm i terser@5 clean-css@5 jsdom@24` rồi `node tools/build-dist.js` — CI làm sẵn), test-crm-order-pos-tags (cần playwright + trình duyệt).
-  • CÒN ĐỎ CÓ CHỦ Ý — test-budget.js: js 4.212.583/4.200.000 B, css 350.096/350.000, jsGzip 1.344.776/1.340.000, scriptTags 149/147 (đều vượt 0,1–1,4%). CI deploy-web chỉ CẢNH BÁO (`|| echo ::warning::`), cổng cứng là measure-load --check. Nâng trần là quyết định của Duyên (sửa số trong tools/test-budget.js + ghi lý do ở đây) → CHƯA ĐỘNG VÀO.
-- ⏭ VIỆC KẾ TIẾP: Duyên quyết có nâng trần test-budget không (đề xuất ≈ +3%: js 4.330.000, css 360.000, jsGzip 1.380.000, scriptTags 152).
+  • test-budget.js: ĐÃ NÂNG TRẦN 14/12/2026 (Duyên đồng ý): jsBytes 4.200.000→4.350.000, cssBytes 350.000→360.000, jsGzip 1.340.000→1.385.000, scriptTags 147→152 (đo lúc nâng 4.213.891 / 350.096 / 1.345.098 / 149). CI deploy-web chỉ cảnh báo, cổng cứng là measure-load.
+- ⏭ VIỆC KẾ TIẾP: không còn test đỏ do phiên này; việc dài hạn: tách file js ít dùng nạp khi cần thay vì nâng trần tiếp.
 
 ## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
 - DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.

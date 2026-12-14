@@ -46,7 +46,7 @@ async function boot(o) {
   // nhan vien: muc chung khong sua duoc
   const U = await boot({ admin: false }); U.w.switchTab('zaloai'); await sleep(20);
   ok(U.$('vt-list').querySelectorAll('button[title="Sửa"]').length === 1, 'nhan vien chi sua/xoa duoc muc RIENG cua minh');
-  U.w.vtOpenForm(); ok(U.$('vt-f-scope').querySelector('option[value="team"]').disabled === true && U.$('vt-f-scope').value === 'me', 'nhan vien khong chon duoc "Chung"');
+  U.w.vtOpenForm(); ok(U.$('vt-f-scope').querySelector('option[value="team"]').disabled === false && /gửi admin duyệt/.test(U.$('vt-f-scope').querySelector('option[value="team"]').textContent) && U.$('vt-f-scope').value === 'me', 'nhan vien: mac dinh "Cua toi"; "Chung" = GUI DE XUAT cho admin duyet (2026-12-10, khong con bi khoa)');
 
   // them moi (admin)
   E.w.vtOpenForm(); ok(E.$('vt-form-wrap').style.display === 'block' && E.$('vt-f-opts').children.length === 1, 'mo form them moi voi 1 o noi dung');

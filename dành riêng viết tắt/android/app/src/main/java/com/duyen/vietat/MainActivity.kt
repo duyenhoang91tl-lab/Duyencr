@@ -147,6 +147,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var diag by remember { mutableStateOf(false) }
+    var showCombos by remember { mutableStateOf(false) }
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Google Play: phải CÔNG BỐ NỔI BẬT + xin đồng ý trước khi đưa người dùng tới Cài đặt Trợ năng (lần đầu mở app tự hiện nếu chưa đồng ý và dịch vụ chưa bật).
     val appPrefs = ctx.getSharedPreferences("app", 0)
@@ -201,6 +202,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             DropdownMenuItem({ Text(stringResource(if (suggest) R.string.menu_suggest_on else R.string.menu_suggest_off)) }, {
                                 menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
                             })
+                            DropdownMenuItem({ Text("🎁 " + stringResource(R.string.combo_title)) }, { menu = false; showCombos = true })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_export)) }, { menu = false; exporter.launch("viettat-backup.zip") })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_import)) }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })
@@ -255,6 +257,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         }
     }
     if (diag) DiagDialog { diag = false }
+    if (showCombos) ComboScreen { showCombos = false }
     if (showDisc) A11yDisclosure(
         onAgree = { appPrefs.edit().putBoolean("a11yConsent", true).apply(); showDisc = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
         onDecline = { showDisc = false; Toast.makeText(ctx, ctx.getString(R.string.disc_declined), Toast.LENGTH_LONG).show() })

@@ -178,4 +178,12 @@
     <string name="drive_bad_link">Tautan Google Drive tidak valid</string>
     <string name="drive_fail">Gagal mengunduh. Bagikan berkas untuk \'Siapa saja yang memiliki link\' dan pastikan berupa gambar.</string>
     <string name="drive_hint">Tempel tautan Google Drive foto (dibagikan untuk \'Siapa saja yang memiliki link\').</string>
+    <string name="combo_title">Combo</string>
+    <string name="combo_add">+ Combo baru</string>
+    <string name="combo_name">Nama combo</string>
+    <string name="combo_text">Teks combo (barang, harga…)</string>
+    <string name="combo_template">Pesan tambahan (opsional)</string>
+    <string name="combo_from_snippet">+ Dari pesan tersimpan</string>
+    <string name="combo_empty">Belum ada combo. Buat di aplikasi: ⋮ → Combo.</string>
+    <string name="combo_back">← Kembali</string>
 </resources>

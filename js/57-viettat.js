@@ -295,7 +295,7 @@ function loadVietTat(force) {
   _vtSt.loading = fetch(gsUrl + sep + 'action=vietTat', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.error) throw new Error(d.error);
     _vtSt.list = (d && Array.isArray(d.snippets)) ? d.snippets : []; _vtSt.canTeam = !!(d && d.canTeam); _vtSt.me = (d && d.me) || ''; _vtSt.saleMap = (d && d.saleMap && typeof d.saleMap === 'object' && !Array.isArray(d.saleMap)) ? d.saleMap : null; _vtSt.at = Date.now(); _vtSt.err = '';
-  }).catch(function (e) { _vtSt.err = String((e && e.message) || e); }).then(function () { _vtSt.loading = null; vtRender(); if (!_vtSt.err && (!_vtUsagePulled || Object.keys(_vtPending()).length)) vtSyncUsage(); });
+  }).catch(function (e) { _vtSt.err = String((e && e.message) || e); }).then(function () { _vtSt.loading = null; vtRender(); vtPropLoad(); if (!_vtSt.err && (!_vtUsagePulled || Object.keys(_vtPending()).length)) vtSyncUsage(); });
   return _vtSt.loading;
 }
 
@@ -443,6 +443,7 @@ function vtRender() {
         // MỘT khung nút duy nhất (2026-11-16): trước đây 3 khung riêng (📄 / ⌨️ Sửa viết tắt / ✏️🗑) tự xuống dòng riêng lẻ nên trên điện thoại hẹp 📄 ở góc trên còn ✏️🗑 tụt xuống dòng dưới căn trái (ảnh chụp Chromium 360px).
         '<div class="vt-acts" style="display:flex;gap:6px;flex:0 0 auto;margin-left:auto"><button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtClone(this.dataset.vtId)" title="Nhân bản: tạo mục mới từ nội dung này (sửa rồi bấm Lưu)">📄</button>' +
         (!can && _vtCanEditAbbr(s) ? '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtEditTplAbbr(this.dataset.vtId)" title="Sửa viết tắt của mẫu này (nội dung sửa ở 📚 Quản lý mẫu)">⌨️ Sửa viết tắt</button>' : '') +
+        (!can && !s.fromTpl && s.scope === 'team' ? '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtOpenForm(this.dataset.vtId)" title="Mục chung: gửi đề xuất sửa để admin duyệt">📝 Đề xuất sửa</button>' : '') +
         (can ? '<button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtOpenForm(this.dataset.vtId)" title="Sửa">✏️</button><button class="btn sm vt-act" data-vt-id="' + _vtEsc(s.id) + '" onclick="vtDelete(this.dataset.vtId)" title="Xoá">🗑</button>' : '') + '</div>' +
         '</div>';
     }).join('');
@@ -520,6 +521,11 @@ function vtAddAddressReq() {
   if (lt && !lt.value.trim()) { lt.value = _VT_ADDR_TEXT; _vtOptRenumber(); lt.focus(); vtAbbrCheck(); return; }
   vtAddOpt(_VT_ADDR_TEXT); vtAbbrCheck();
 }
+function vtScopeNote() {   // báo "sẽ gửi đề xuất" khi nhân viên (không phải admin) chọn phạm vi Chung
+  var sc = document.getElementById('vt-f-scope'), pn = document.getElementById('vt-f-propnote'); if (!sc || !pn) return;
+  pn.style.display = (!_vtSt.canTeam && sc.value === 'team') ? 'block' : 'none';
+  var b = document.getElementById('vt-f-save-btn'); if (b) b.textContent = (!_vtSt.canTeam && sc.value === 'team') ? '📨 Gửi đề xuất' : 'Lưu';
+}
 function vtOpenForm(id) {
   var s = id ? _vtSt.list.find(function (x) { return x.id === id; }) : null;
   if (s && s.fromTpl) { if (_vtCanEditAbbr(s)) { vtEditTplAbbr(id); return; } alert('Mục này lấy từ Mẫu tin đã duyệt — sửa ở 📚 Quản lý mẫu (tab Zalo AI). Chỉ admin hoặc người tạo mẫu mới đổi được viết tắt.'); return; }
@@ -531,8 +537,9 @@ function vtOpenForm(id) {
   document.getElementById('vt-f-keyword').value = s ? (s.keyword || '') : '';
   document.getElementById('vt-f-nhom').value = s ? (s.nhom || '') : '';
   var sc = document.getElementById('vt-f-scope');
-  sc.querySelector('option[value="team"]').disabled = !_vtSt.canTeam;
+  var to = sc.querySelector('option[value="team"]'); to.disabled = false; to.textContent = _vtSt.canTeam ? '👥 Chung (cả team)' : '👥 Chung — gửi admin duyệt';   // nhân viên: Chung = GỬI ĐỀ XUẤT (2026-12-10)
   sc.value = s ? s.scope : 'me'; sc.disabled = !!s;   // không đổi chung <-> riêng khi sửa (server cũng chặn)
+  vtScopeNote();
   _vtDraftImgs = s && s.images ? s.images.map(function (x) { return { id: x.id, name: x.name, opt: x.opt || 0 }; }) : [];
   var il = document.getElementById('vt-f-imglinks'); if (il) il.value = '';
   var im = document.getElementById('vt-f-imgmsg'); if (im) im.textContent = '';
@@ -808,6 +815,7 @@ async function vtSave(again) {
     var kwEl = document.getElementById('vt-f-keyword'), kws = (kwEl.value || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean);
     if (!kws.some(function (k) { return _vtFold(k) === _vtFold(base); }) && base.length >= 2) { kws.push(base); kwEl.value = kws.join(', ').slice(0, 200); }
   }
+  if (document.getElementById('vt-f-scope').value === 'team' && !_vtSt.canTeam) { await _vtPropose(abbr, opts, again); return; }
   var btn = document.getElementById('vt-f-save-btn'); btn.disabled = true; btn.textContent = 'Đang lưu...';
   try {
     var optOf = _vtMediaOptMap(), snippet = { id: document.getElementById('vt-f-id').value || undefined, abbr: abbr, keyword: (document.getElementById('vt-f-keyword').value || '').trim(),
@@ -823,6 +831,21 @@ async function vtSave(again) {
   vtCloseForm(); if (typeof toast === 'function') toast('✓ Đã lưu viết tắt "' + abbr + '"' + (grouped ? ' (gom vào thư mục ' + keepNhom.split('/').join(' › ') + ')' : ''));
   var ld = loadVietTat(true);
   if (again === true) { await ld; vtOpenForm(); document.getElementById('vt-f-nhom').value = keepNhom; vtMoreSum(); var sc = document.getElementById('vt-f-scope'); if (!sc.querySelector('option[value="' + keepScope + '"]').disabled) sc.value = keepScope; vtRenderChips(); }
+}
+// NHÂN VIÊN: Lưu mục "Chung" = GỬI ĐỀ XUẤT (vietTatPropose, chỉ chữ) → admin duyệt hàng loạt ở khối "Đề xuất mục chung chờ duyệt". Sửa mục chung đang mở thì kèm targetId.
+async function _vtPropose(abbr, opts, again) {
+  var btn = document.getElementById('vt-f-save-btn'), tid = document.getElementById('vt-f-id').value || '', d;
+  btn.disabled = true; btn.textContent = 'Đang gửi...';
+  try {
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'vietTatPropose', by: _vtSt.me || '', abbr: abbr, keyword: (document.getElementById('vt-f-keyword').value || '').trim(), nhom: (document.getElementById('vt-f-nhom').value || '').trim(), options: opts, targetId: tid }) });
+    d = await r.json();
+    if (d && d.error) { alert('Lỗi: ' + d.error); return; }
+  } catch (e) { alert('Lỗi kết nối, thử lại.'); return; }
+  finally { btn.disabled = false; vtScopeNote(); }
+  var keepNhom = (document.getElementById('vt-f-nhom').value || '').trim();
+  vtCloseForm(); if (typeof toast === 'function') toast('📨 Đã gửi đề xuất "' + abbr + '" cho admin duyệt' + (d && d.updatedExisting ? ' (cập nhật đề xuất cũ)' : '') + (d && d.strippedMedia ? ' · hình/ghi âm không gửi được, giữ nguyên' : ''));
+  vtPropLoad(true);
+  if (again === true) { vtOpenForm(); document.getElementById('vt-f-nhom').value = keepNhom; document.getElementById('vt-f-scope').value = 'team'; vtScopeNote(); vtRenderChips(); }
 }
 // Chuyển các mục cùng từ gốc (tuitien, tuitien1...) CHƯA có thư mục vào thư mục chung của nhóm; chỉ mục mình sửa được, lỗi từng mục thì bỏ qua.
 async function _vtMoveSiblings(base, nhom, newId) {
@@ -1084,6 +1107,80 @@ async function vtSaleSave() {
     say('✓ Đã lưu ' + Object.keys(map).length + ' mã sale. Extension/app cập nhật ở lần nạp danh sách kế tiếp.');
   } catch (e) { say('Lỗi lưu: ' + String((e && e.message) || e), true); }
   finally { if (btn) btn.disabled = false; }
+}
+
+// ---------- ĐỀ XUẤT MỤC CHUNG: ADMIN DUYỆT HÀNG LOẠT (2026-12-10) ----------
+// Nhân viên gửi đề xuất (GAS vietTatPropose) → admin thấy khối "📝 Đề xuất mục chung chờ duyệt": ô tích, chọn tất cả, ✅ Duyệt / ❌ Từ chối đã chọn (1 lần gọi vietTatDecideMany).
+var _vtProp = { items: [], admin: false, sel: {}, at: 0 };
+function vtPropLoad(force) {
+  if (typeof gsUrl === 'undefined' || !gsUrl) return Promise.resolve();
+  if (!force && _vtProp.at && Date.now() - _vtProp.at < 20000) return Promise.resolve();
+  _vtProp.at = Date.now();
+  var sep = gsUrl.indexOf('?') >= 0 ? '&' : '?';
+  return fetch(gsUrl + sep + 'action=vietTatProposals', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.error) { _vtProp.items = []; _vtProp.admin = false; }
+    else { _vtProp.items = (d && Array.isArray(d.items)) ? d.items : []; _vtProp.admin = !!(d && d.admin); }
+  }).catch(function () { _vtProp.items = []; _vtProp.admin = false; }).then(function () { vtPropRender(); });
+}
+function _vtPropPend() { return _vtProp.items.filter(function (p) { return p.status === 'pending'; }); }
+function _vtPropBrief(o) { var t = (o && o[0]) ? String(o[0]) : ''; t = t.replace(/\s+/g, ' ').trim(); return (t.length > 140 ? t.slice(0, 140) + '…' : t) + ((o || []).length > 1 ? '  (+' + ((o || []).length - 1) + ' nội dung nữa)' : ''); }
+function _vtMyPropRender() {
+  var mb = document.getElementById('vt-myprop-box'), ml = document.getElementById('vt-myprop-list'); if (!mb || !ml) return;
+  var mine = _vtProp.admin ? [] : _vtProp.items.slice(0, 20);
+  mb.style.display = mine.length ? 'block' : 'none';
+  ml.innerHTML = mine.map(function (p) {
+    var st = p.status === 'approved' ? '<span style="color:#16a34a">✅ đã duyệt</span>' : p.status === 'rejected' ? '<span style="color:#dc2626">❌ bị từ chối' + (p.note ? ': ' + _vtEsc(p.note) : '') + '</span>' : '<span style="color:#b45309">⏳ chờ duyệt</span>';
+    return '<div style="overflow-wrap:anywhere"><b>' + _vtEsc(p.abbr) + '</b> · ' + (p.kind === 'new' ? 'mục mới' : 'sửa mục chung') + ' · ' + st + '</div>';
+  }).join('');
+}
+function vtPropRender() {
+  _vtMyPropRender();
+  var box = document.getElementById('vt-prop-box'); if (!box) return;
+  var pend = _vtPropPend(), hist = !!(document.getElementById('vt-prop-hist') || {}).checked;
+  Object.keys(_vtProp.sel).forEach(function (id) { if (!pend.some(function (p) { return p.id === id; })) delete _vtProp.sel[id]; });
+  var show = _vtProp.admin && (pend.length || (hist && _vtProp.items.length));
+  box.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  var list = hist ? _vtProp.items : pend;
+  var ti = document.getElementById('vt-prop-title'); if (ti) ti.textContent = '📝 Đề xuất mục chung chờ duyệt (' + pend.length + ')';
+  var bar = document.getElementById('vt-prop-bar'); if (bar) bar.style.display = pend.length ? 'flex' : 'none';
+  var n = Object.keys(_vtProp.sel).length;
+  var all = document.getElementById('vt-prop-all'); if (all) all.checked = pend.length > 0 && pend.every(function (p) { return _vtProp.sel[p.id]; });
+  var allt = document.getElementById('vt-prop-allt'); if (allt) allt.textContent = 'Chọn tất cả ' + pend.length + ' đề xuất chờ duyệt';
+  var nt = document.getElementById('vt-prop-n'); if (nt) nt.textContent = n ? 'Đã chọn ' + n : 'Chưa chọn đề xuất nào';
+  ['vt-prop-ok', 'vt-prop-no'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = !n; });
+  var host = document.getElementById('vt-prop-list'); if (!host) return;
+  host.innerHTML = list.map(function (p) {
+    var pending = p.status === 'pending', kind = p.kind === 'new' ? '➕ Mục chung MỚI' : '✏️ Sửa mục chung';
+    var warn = p.targetMissing ? ' <span style="color:#dc2626">· mục gốc không còn (chỉ từ chối được)</span>' : (p.conflict ? ' <span style="color:#b45309">· ⚠ mục gốc đã đổi sau khi đề xuất</span>' : '');
+    var st = pending ? '' : ' <span style="color:' + (p.status === 'approved' ? '#16a34a' : '#dc2626') + '">· ' + (p.status === 'approved' ? 'đã duyệt' : 'đã từ chối' + (p.note ? ': ' + _vtEsc(p.note) : '')) + (p.decidedBy ? ' (' + _vtEsc(p.decidedBy) + ')' : '') + '</span>';
+    return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px">' +
+      (pending ? '<input type="checkbox" class="vt-prop-cb" style="margin-top:3px;width:16px;height:16px" data-id="' + _vtEsc(p.id) + '"' + (_vtProp.sel[p.id] ? ' checked' : '') + ' onchange="vtPropSel(this.dataset.id,this.checked)">' : '<span style="width:16px"></span>') +
+      '<div style="min-width:0;flex:1"><div style="font-size:11.5px;color:var(--muted)">' + kind + ' · <b>' + _vtEsc(p.proposer || '?') + '</b>' + (p.createdAt ? ' · ' + _vtEsc(String(p.createdAt).slice(0, 10)) : '') + warn + st + '</div>' +
+      '<div style="font-weight:700;margin:2px 0;overflow-wrap:anywhere">' + _vtEsc(p.abbr) + (p.nhom ? ' <span style="font-weight:400;color:var(--muted)">📁 ' + _vtEsc(String(p.nhom).split('/').join(' › ')) + '</span>' : '') + '</div>' +
+      '<div style="overflow-wrap:anywhere">' + _vtEsc(_vtPropBrief(p.options)) + '</div>' +
+      (p.kind !== 'new' && p.target ? '<div style="font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere">Hiện tại (' + _vtEsc(p.target.abbr || '') + '): ' + _vtEsc(_vtPropBrief(p.target.options)) + '</div>' : '') +
+      '</div></div>';
+  }).join('');
+}
+function vtPropSel(id, on) { if (on) _vtProp.sel[id] = 1; else delete _vtProp.sel[id]; vtPropRender(); }
+function vtPropAll(on) { _vtPropPend().forEach(function (p) { if (on) _vtProp.sel[p.id] = 1; else delete _vtProp.sel[p.id]; }); vtPropRender(); }
+async function vtPropDo(decision) {
+  var ids = Object.keys(_vtProp.sel); if (!ids.length) return;
+  var note = '', msg = document.getElementById('vt-prop-msg');
+  if (decision === 'reject') { note = prompt('Lý do từ chối ' + ids.length + ' đề xuất (người đề xuất sẽ thấy):', ''); if (note === null) return; }
+  else if (typeof uiConfirm === 'function' && !(await uiConfirm('Duyệt ' + ids.length + ' đề xuất đã chọn? Cả team dùng được ngay.'))) return;
+  var d;
+  try {
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'vietTatDecideMany', ids: ids, decision: decision, note: note }) });
+    d = await r.json();
+    if (d && d.error) { if (msg) { msg.style.color = '#dc2626'; msg.textContent = d.error; } return; }
+  } catch (e) { if (msg) { msg.style.color = '#dc2626'; msg.textContent = 'Lỗi kết nối, thử lại.'; } return; }
+  (d.ids || []).forEach(function (id) { delete _vtProp.sel[id]; });
+  var fl = d.failed || [];
+  if (msg) { msg.style.color = fl.length ? '#b45309' : '#16a34a'; msg.textContent = '✓ ' + (decision === 'approve' ? 'Đã duyệt ' : 'Đã từ chối ') + (d.done || 0) + ' đề xuất' + (fl.length ? ' · ' + fl.length + ' lỗi: ' + fl.slice(0, 3).map(function (x) { return x.error; }).join(' | ') : ''); }
+  if (typeof toast === 'function') toast((decision === 'approve' ? '✓ Đã duyệt ' : '✓ Đã từ chối ') + (d.done || 0) + ' đề xuất');
+  await vtPropLoad(true); loadVietTat(true);
 }
 
 // ---------- LỌC THEO MÃ VIẾT TẮT + SALE (2026-12-10; giống bảng \ của Pancake AI và app Viết Tắt) ----------
