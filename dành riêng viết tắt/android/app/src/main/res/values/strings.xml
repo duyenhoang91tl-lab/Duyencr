@@ -24,6 +24,21 @@
     <string name="privacy_url" translatable="false" formatted="false">https://duyenhoang91tl-lab.github.io/Duyencr/d%C3%A0nh%20ri%C3%AAng%20vi%E1%BA%BFt%20t%E1%BA%AFt/store/privacy-policy.html</string>
     <string name="kind_img">🖼 Photo</string>
     <string name="kind_aud">🎤 Voice clip</string>
+    <string name="add_image_drive">+ Photo from Google Drive link</string>
+    <string name="drive_bad_link">Invalid Google Drive link</string>
+    <string name="drive_fail">Could not download. Share the file as \'Anyone with the link\' and make sure it is an image.</string>
+    <string name="drive_hint">Paste a Google Drive link of a photo (shared as \'Anyone with the link\').</string>
+    <string name="combo_title">Combos</string>
+    <string name="combo_add">+ New combo</string>
+    <string name="combo_name">Combo name</string>
+    <string name="combo_text">Intro text (items, price…)</string>
+    <string name="combo_template">Follow-up message (optional)</string>
+    <string name="combo_from_snippet">+ From saved messages</string>
+    <string name="combo_empty">No combos yet. Add one in the app: ⋮ → Combos.</string>
+    <string name="combo_back">← Back</string>
+    <string name="menu_template">Download sample form (CSV)</string>
+    <string name="menu_suggest_on">💡 Suggestions: ON (tap to turn off)</string>
+    <string name="menu_suggest_off">💡 Suggestions: OFF (tap to turn on)</string>
     <string name="gd_title">✍ Type &amp; translate</string>
     <string name="gd_copied">Copied</string>
     <string name="gd_translating">Translating…</string>
@@ -128,6 +143,7 @@
     <string name="svc_caption_copied">Text copied. If the receiving app does not include it, paste it into the message</string>
     <string name="svc_text_copied_paste">Text copied — long-press the chat field › Paste if you don\'t see it</string>
     <string name="svc_text_copied">Text copied — long-press the chat field › Paste</string>
+    <string name="svc_saved_pick">%1$d photos saved to the VietTat album — tap the photo button in the chat app and choose the first %1$d photos</string>
     <string name="sy_bad_code">Invalid sync code (at least 16 characters)</string>
     <string name="sy_srv_err">Server error (%1$d)</string>
     <string name="sy_done">Synced (↑%1$d ↓%2$d)</string>
@@ -175,19 +191,4 @@
     <string name="cw_errors">⚠ %1$d errors</string>
     <string name="cw_reload_arrow">↻ Reload</string>
     <string name="cw_reload">Reload</string>
-    <string name="add_image_drive">+ Photo from Google Drive link</string>
-    <string name="drive_bad_link">Invalid Google Drive link</string>
-    <string name="drive_fail">Could not download. Share the file as \'Anyone with the link\' and make sure it is an image.</string>
-    <string name="drive_hint">Paste a Google Drive link of a photo (shared as \'Anyone with the link\').</string>
-    <string name="combo_title">Combos</string>
-    <string name="combo_add">+ New combo</string>
-    <string name="combo_name">Combo name</string>
-    <string name="combo_text">Intro text (items, price…)</string>
-    <string name="combo_template">Follow-up message (optional)</string>
-    <string name="combo_from_snippet">+ From saved messages</string>
-    <string name="combo_empty">No combos yet. Add one in the app: ⋮ → Combos.</string>
-    <string name="combo_back">← Back</string>
-    <string name="menu_template">Download sample form (CSV)</string>
-    <string name="menu_suggest_on">💡 Suggestions: ON (tap to turn off)</string>
-    <string name="menu_suggest_off">💡 Suggestions: OFF (tap to turn on)</string>
 </resources>

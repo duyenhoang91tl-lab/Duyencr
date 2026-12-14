@@ -206,7 +206,10 @@ class ExpanderService : AccessibilityService() {
         replaceTail(n, text, word, if (shareText) "" else joined)
         if (media.isEmpty()) return
         // Nhiều hình (+ ghi âm) mà KHÔNG bấm "Chia sẻ" → đưa vào Thư viện máy rồi mở BỘ CHỌN ẢNH của app chat (Zalo…): chọn nhiều ảnh như gửi thường, gửi thẳng vào khung chat đang mở.
-        if (AUTO_TAP_CHAT_PHOTO_BUTTON && !share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1) {
+        val multiImg = !share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1
+        // Tự bấm nút ảnh đang TẮT (AUTO_TAP_CHAT_PHOTO_BUTTON): vẫn lưu hình vào album VietTat để người dùng tự bấm nút ảnh của app chat và chọn — không bấm hộ.
+        if (multiImg && !AUTO_TAP_CHAT_PHOTO_BUTTON) { saveForManualPick(media); return }
+        if (AUTO_TAP_CHAT_PHOTO_BUTTON && multiImg) {
             // NGUYÊN NHÂN GỐC "chọn cả chữ lẫn hình → ô tin nhắn trống" (Duyên 16/11): mở bộ chọn ảnh làm app chat xoá/mất ô soạn tin nên chữ vừa chèn biến mất.
             // Nay giữ chữ trong clipboard và tự chèn lại vào ô soạn tin khi quay về app chat.
             val pk = rootInActiveWindow?.packageName?.toString().orEmpty()
@@ -231,6 +234,20 @@ class ExpanderService : AccessibilityService() {
      * vào khung chat; bảng chia sẻ chung thì bắt chọn lại người nhận. Cách làm: lưu các hình (đúng thứ tự, hình 1 mới nhất → nằm đầu danh sách) vào album "VietTat" của Thư viện,
      * ghi âm vào Tải xuống/VietTat, rồi BẤM HỘ nút ảnh của app chat → hiện bộ chọn nhiều ảnh quen thuộc của chính Zalo (tick, "Gửi (n)") và gửi vào đúng cuộc trò chuyện đang mở.
      */
+    /** Lưu hình vào album "VietTat" (ghi âm vào Tải xuống/VietTat) rồi chỉ HIỆN hướng dẫn; không tự bấm gì trong app khác. */
+    private fun saveForManualPick(media: List<String>) {
+        Thread {
+            val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
+            val auds = media.filter { kindOf(it) == "aud" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
+            if (imgs.size + auds.size < media.size) say(getString(R.string.svc_missing, media.size - imgs.size - auds.size), 9000)
+            val okImg = saveMedia(imgs, true); val okAud = saveMedia(auds, false)
+            ui.post {
+                if (okImg == 0) { say(getString(R.string.svc_gallery_fail)); return@post }
+                say(getString(R.string.svc_saved_pick, okImg) + (if (okAud > 0) getString(R.string.svc_audio_note, okAud) else ""), 10000)
+            }
+        }.start()
+    }
+
     private fun sendViaChatGallery(media: List<String>) {
         Thread {
             val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }

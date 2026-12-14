@@ -3,7 +3,8 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ M1: hộp Thêm/Sửa viết tắt — thêm nút Lưu vào thanh TRÊN (cạnh Đóng) và đệm thêm cho thanh dưới (navigationBarsPadding + 24dp)
-- ⏭ Duyên cài APK mới (Actions) kiểm hộp Thêm viết tắt: Lưu phải thấy ở thanh trên; nếu thanh dưới vẫn bị cắt báo mình. Rồi quay video Trợ năng theo SUBMIT-GUIDE
+- ✅ M2: ExpanderService — khi tắt tự bấm nút ảnh, nhiều hình vẫn được LƯU vào album VietTat (ghi âm → Tải xuống/VietTat) và hiện hướng dẫn tự bấm nút ảnh; thêm svc_saved_pick (8 ngôn ngữ, 190 key)
+- ⏭ Duyên cài APK mới thử chọn viết tắt nhiều hình (nút Chèn): hình phải vào Thư viện › album VietTat; sau đó quay video Trợ năng theo SUBMIT-GUIDE
 
 ## 2026-12-14 (phiên Claude — SỬA TEST ĐỎ DO HÀM TB ĐƠN MỚI + BÁO CÁO B ĐỌC THẲNG SHEET `pos`) — BƯỚC 1 XONG, đang làm bước 2
 - DUYÊN: "báo cáo B pos đã API rồi thì lấy trực tiếp từ sheet ghi pos API (hoặc đẩy từ POS về) chứ".
