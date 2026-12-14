@@ -9419,6 +9419,7 @@ function doPostCore_(e) {
     if (action === 'saveVietTat')           return saveVietTat_(data.snippet || data, _tplCaller_(data.token, data.ek, data.by));
     if (action === 'vietTatPropose')        return vietTatPropose_(data, _tplCaller_(data.token, data.ek, data.by));   // gửi đề xuất sửa/thêm mục chung → báo admin duyệt
     if (action === 'vietTatDecide')         return vietTatDecide_(data, _tplCaller_(data.token, '', ''));              // CHỈ admin (theo token phiên): approve / reject
+    if (action === 'vietTatDecideMany')     return vietTatDecideMany_(data, _tplCaller_(data.token, '', ''));          // duyệt / từ chối HÀNG LOẠT (CHỈ admin theo token phiên)
     if (action === 'deleteVietTat')         return deleteVietTat_(data.id, _tplCaller_(data.token, data.ek, data.by));
     if (action === 'vietTatUsage')          return jsonOut_(vietTatUsage_(data, _tplCaller_(data.token, data.ek, data.by)));   // dong bo so luot dung Viet tat giua cac may (cong don delta, tra ve tong cua rieng nguoi goi)
     if (action === 'vietTatUploadImage')    return jsonOut_(vietTatUploadImage_(data, _tplCaller_(data.token, data.ek, data.by)));   // CRM: tai 1 anh tu may len Drive (chon nhieu anh -> goi lan luot)
@@ -29243,6 +29244,25 @@ function vietTatDecide_(d, caller) {
     _vpNotifClear_(p.id);   // đã xử lý (ở CRM hoặc Pancake AI) → thông báo của MỌI admin chuyển "đã đọc"
     return jsonOut_({ ok: true, id: p.id, status: st, applied: applied });
   } finally { try { lock.releaseLock(); } catch (e9) {} }
+}
+// DUYET / TU CHOI HANG LOAT de xuat viet tat (2026-12-10, Duyen: nhan vien gui de xuat muc chung, admin tich chon duyet 1 loat).
+// Moi de xuat van di qua vietTatDecide_ (khoa, kiem tra quyen, ap vao dich, xoa thong bao) nen hanh vi y het duyet tung cai; 1 cai loi KHONG dung ca lo.
+function vietTatDecideMany_(d, caller) {
+  if (!caller || !caller.priv) return jsonOut_({ error: 'Chỉ admin mới duyệt được đề xuất viết tắt.', code: 'FORBIDDEN' });
+  d = d || {};
+  var decision = String(d.decision || '').toLowerCase();
+  if (decision !== 'approve' && decision !== 'reject') return jsonOut_({ error: 'decision phải là approve hoặc reject' });
+  var seen = {}, ids = [];
+  (Array.isArray(d.ids) ? d.ids : []).forEach(function (x) { x = String(x == null ? '' : x).trim(); if (x && !seen[x]) { seen[x] = 1; ids.push(x); } });
+  if (!ids.length) return jsonOut_({ error: 'Chưa chọn đề xuất nào' });
+  if (ids.length > 100) return jsonOut_({ error: 'Mỗi lần tối đa 100 đề xuất' });
+  var done = [], failed = [];
+  ids.forEach(function (id) {
+    var obj = null;
+    try { obj = JSON.parse(vietTatDecide_({ id: id, decision: decision, note: d.note }, caller).getContent()); } catch (e) { obj = { error: String((e && e.message) || e) }; }
+    if (obj && obj.ok) done.push(id); else failed.push({ id: id, error: String((obj && obj.error) || 'Không rõ lỗi') });
+  });
+  return jsonOut_({ ok: true, status: decision === 'approve' ? 'approved' : 'rejected', done: done.length, ids: done, failed: failed });
 }
 // Áp đề xuất đã duyệt vào đích. Trả {applied} hoặc {error}.
 function _vpApply_(p, decider) {
