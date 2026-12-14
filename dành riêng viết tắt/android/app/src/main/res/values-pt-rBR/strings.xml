@@ -174,4 +174,8 @@
     <string name="cw_errors">⚠ %1$d erros</string>
     <string name="cw_reload_arrow">↻ Recarregar</string>
     <string name="cw_reload">Recarregar</string>
+    <string name="add_image_drive">+ Foto por link do Google Drive</string>
+    <string name="drive_bad_link">Link do Google Drive inválido</string>
+    <string name="drive_fail">Não foi possível baixar. Compartilhe o arquivo com «Qualquer pessoa com o link» e verifique se é uma imagem.</string>
+    <string name="drive_hint">Cole o link do Google Drive de uma foto (compartilhada com «Qualquer pessoa com o link»).</string>
 </resources>

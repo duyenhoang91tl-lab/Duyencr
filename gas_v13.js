@@ -4084,7 +4084,7 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy, perf) {   // p
   if (by === 'saleban') {
     // Moi sale ghi o "Sale ban" duoc tinh 1 don (don nhieu sale tinh cho tung sale, nhu bang "Theo Sale ban"); don khong co sale -> "(chua gan sale)".
     // Ten POS khac Pancake (vd thuydinh95 / thuydinh1995) duoc gop trong _srCloseRateSections_ (khoa cung 1 nguoi + gop ten mo coi).
-    for (i = 0; i < inRange.length; i++) norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: inRange[i].saleBan ? String(inRange[i].saleBan).trim() : '' });
+    for (i = 0; i < inRange.length; i++) norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: inRange[i].saleBan ? String(inRange[i].saleBan).trim() : '', creatorRaw: inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : '' });
     return bang(norm);
   }
   // 'nguoitao': don tinh cho dung 1 sale = NGUOI TAO (cot B DT TONG). Nguoi tao khong phai sale (khong co trong Pancake/Danh sach Sale, ke ca ten khac cung nguoi)
@@ -4099,7 +4099,7 @@ function _srCloseRateSectionsFromBase_(filters, preRows, forceBy, perf) {   // p
   try { Object.keys(readSaleDirectory_().byName || {}).forEach(function(k) { known[foldFn(k)] = 1; }); } catch (e2) {}
   for (i = 0; i < inRange.length; i++) {
     var creator = inRange[i].nguoiTao ? String(inRange[i].nguoiTao).trim() : '';
-    norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (creator && known[foldFn(creator)]) ? creator : '' });
+    norm.push({ kenhBan: inRange[i].kenhBan, dateStr: inRange[i].ngayTao, saleBanRaw: (creator && known[foldFn(creator)]) ? creator : '', creatorRaw: creator });
   }
   moc('ghepTen');
   return bang(norm);
@@ -5981,7 +5981,7 @@ function _srCloseRateSections_(normRows, filters) {
     personKey = _salePersonKeyWithOrphanFold_(_salePersonKeyFn_(), anchorNames, orderNamesAll);
   }
   if (hasAnyPkData) {
-    var closeOrdersBySale = {}, orderDisp = {};
+    var closeOrdersBySale = {}, closeRealBySale = {}, orderDisp = {};
     for (var ci = 0; ci < normRows.length; ci++) {
       var mc = normRows[ci];
       var mcDt = parseVNDate_(mc.dateStr);
@@ -5996,6 +5996,8 @@ function _srCloseRateSections_(normRows, filters) {
         closeOrdersBySale[pk] = (closeOrdersBySale[pk] || 0) + 1;
         if (!orderDisp[pk]) orderDisp[pk] = sn;
       });
+      // DON THUC (Duyen 2026-12-14): moi don chi +1 cho DUNG NGUOI TAO, khong chia cho sale dong ban — dung cho ty le chot cua Team / Page (ty le tung sale van tinh ca don chia)
+      if (mc.creatorRaw) { var pkCr = personKey(mc.creatorRaw); closeRealBySale[pkCr] = (closeRealBySale[pkCr] || 0) + 1; if (!orderDisp[pkCr]) orderDisp[pkCr] = mc.creatorRaw; }
     }
     var pInt2 = buildPancakeReport_(filters.dateFrom, filters.dateTo, 'equal');
     var closeAgg = {};
@@ -6022,10 +6024,13 @@ function _srCloseRateSections_(normRows, filters) {
       if (!closeAgg[k]) closeAgg[k] = { name: orderDisp[k], tongTT: 0, orders: 0, khMoi: 0, khCu: 0, ttAll: 0, dayMap: {} };
       closeAgg[k].orders += closeOrdersBySale[k];
     });
+    Object.keys(closeRealBySale).forEach(function(k) {
+      if (closeAgg[k]) closeAgg[k].real = closeRealBySale[k];   // nguoi tao khong co dong (khong phai sale) -> bo qua, khong sinh dong moi
+    });
     saleCloseRate = Object.keys(closeAgg).map(function(k) {
       var r = closeAgg[k];
       var days = Object.keys(r.dayMap).length, kh2 = r.khMoi + r.khCu;
-      return { name: r.name, held: Math.round(r.tongTT * 100) / 100, closed: r.orders,
+      return { name: r.name, held: Math.round(r.tongTT * 100) / 100, closed: r.orders, closedReal: r.real || 0,   // closedReal = don do chinh nguoi nay TAO (khong tinh don chia)
                closeRate: r.tongTT ? Math.round(r.orders / r.tongTT * 1000) / 10 : 0,
                // Cot phu (Duyen yeu cau 2026-10-26): % tuong tac la KHACH MOI / KHACH CU (tren khMoi+khCu), so khach tuong tac TB moi ngay (ngay co tuong tac)
                khMoi: Math.round(r.khMoi * 100) / 100, khCu: Math.round(r.khCu * 100) / 100, days: days,
@@ -6090,7 +6095,7 @@ function _srCloseRateSections_(normRows, filters) {
         });
       }
     }
-    var closedBySaleKenh = {};
+    var closedBySaleKenh = {}, closedRealBySaleKenh = {};
     for (var cpi = 0; cpi < normRows.length; cpi++) {
       var mcp = normRows[cpi];
       var mcpDt = parseVNDate_(mcp.dateStr);
@@ -6105,31 +6110,39 @@ function _srCloseRateSections_(normRows, filters) {
         var key2 = pkS2 + '|||' + kenhP;
         closedBySaleKenh[key2] = (closedBySaleKenh[key2] || 0) + 1;
       });
+      if (mcp.creatorRaw) { var pkC = personKeyP(mcp.creatorRaw); if (!pgDisp[pkC]) pgDisp[pkC] = mcp.creatorRaw; var keyC = pkC + '|||' + kenhP; closedRealBySaleKenh[keyC] = (closedRealBySaleKenh[keyC] || 0) + 1; }
     }
     var pagesList = Object.keys(pageInfoByKenh).map(function(k){ return pageInfoByKenh[k]; })
       .sort(function(a,b){ return a.pageName.localeCompare(b.pageName,'vi'); });
     var rowsMap = {};
     function ensureRow(k) { // k da la khoa 'cung 1 nguoi' (xem personKeyP o tren)
-      if (!rowsMap[k]) rowsMap[k] = { name: pgDisp[k] || k, perPage: {}, totalHeld: 0, totalClosed: 0 };
+      if (!rowsMap[k]) rowsMap[k] = { name: pgDisp[k] || k, perPage: {}, totalHeld: 0, totalClosed: 0, totalReal: 0 };
       return rowsMap[k];
     }
     Object.keys(ttBySaleKenh).forEach(function(key) {
       var parts = key.split('|||'), sn = parts[0], kn = parts[1];
       var r = ensureRow(sn);
       var held = ttBySaleKenh[key] || 0, closed = closedBySaleKenh[key] || 0;
-      r.perPage[kn] = { held: Math.round(held*100)/100, closed: closed, rate: held ? Math.round(closed/held*1000)/10 : 0 };
-      r.totalHeld += held; r.totalClosed += closed;
+      r.perPage[kn] = { held: Math.round(held*100)/100, closed: closed, closedReal: closedRealBySaleKenh[key] || 0, rate: held ? Math.round(closed/held*1000)/10 : 0 };
+      r.totalHeld += held; r.totalClosed += closed; r.totalReal += closedRealBySaleKenh[key] || 0;
     });
     Object.keys(closedBySaleKenh).forEach(function(key) {
       var parts = key.split('|||'), sn = parts[0], kn = parts[1];
       var r = ensureRow(sn);
-      if (!r.perPage[kn]) { r.perPage[kn] = { held: 0, closed: closedBySaleKenh[key], rate: 0 }; r.totalClosed += closedBySaleKenh[key]; }
+      if (!r.perPage[kn]) { r.perPage[kn] = { held: 0, closed: closedBySaleKenh[key], closedReal: closedRealBySaleKenh[key] || 0, rate: 0 }; r.totalClosed += closedBySaleKenh[key]; r.totalReal += closedRealBySaleKenh[key] || 0; }
+    });
+    Object.keys(closedRealBySaleKenh).forEach(function(key) {   // nguoi tao CO dong nhung o Page nay chua co o nao -> them o de cong don thuc (khong sinh dong moi cho nguoi khong phai sale)
+      var parts = key.split('|||'), r = rowsMap[parts[0]], kn = parts[1];
+      if (r && !r.perPage[kn]) { r.perPage[kn] = { held: 0, closed: 0, closedReal: closedRealBySaleKenh[key], rate: 0 }; r.totalReal += closedRealBySaleKenh[key]; }
     });
     saleCloseByPage.pages = pagesList;
+    // Ty le chot CUA PAGE = don THUC (moi don 1 lan) / tuong tac cua Page — lay tu bang Kenh (cung nguon, khong cong don chia)
+    saleCloseByPage.pageReal = {};
+    kenhCloseRate.forEach(function(kr) { saleCloseByPage.pageReal[kr.name] = { held: kr.held, closed: kr.closed, rate: kr.closeRate }; });
     saleCloseByPage.rows = Object.keys(rowsMap).map(function(k) {
       var r = rowsMap[k];
       return { name: r.name, perPage: r.perPage,
-        total: { held: Math.round(r.totalHeld*100)/100, closed: r.totalClosed,
+        total: { held: Math.round(r.totalHeld*100)/100, closed: r.totalClosed, closedReal: r.totalReal,
                  rate: r.totalHeld ? Math.round(r.totalClosed/r.totalHeld*1000)/10 : 0 } };
     });
   }

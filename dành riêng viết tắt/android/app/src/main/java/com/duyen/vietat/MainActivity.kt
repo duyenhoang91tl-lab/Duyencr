@@ -318,6 +318,42 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         us.forEach { u -> runCatching { opts.add("[[img:${copyIn(u, "jpg")}]]") }.onFailure { bad++ } }
         if (bad > 0) Toast.makeText(ctx, ctx.getString(R.string.bad_images, bad), Toast.LENGTH_SHORT).show()
     }
+    // Ảnh từ link Google Drive (tệp phải chia sẻ "Bất kỳ ai có liên kết"): lấy id tệp rồi tải qua uc?export=download về Store.mediaDir.
+    var driveDlg by remember { mutableStateOf(false) }
+    var driveLink by remember { mutableStateOf("") }
+    var driveBusy by remember { mutableStateOf(false) }
+    fun driveId(l: String): String? =
+        Regex("/d/([A-Za-z0-9_-]{10,})").find(l)?.groupValues?.get(1) ?: Regex("[?&]id=([A-Za-z0-9_-]{10,})").find(l)?.groupValues?.get(1)
+    fun fetchDrive(link: String) {
+        val id = driveId(link.trim())
+        if (id == null) { Toast.makeText(ctx, ctx.getString(R.string.drive_bad_link), Toast.LENGTH_LONG).show(); return }
+        driveBusy = true
+        thread {
+            val name = runCatching {
+                val c = java.net.URL("https://drive.google.com/uc?export=download&id=$id").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
+                if (c.responseCode != 200) error("http ${c.responseCode}")
+                val mime = (c.contentType ?: "").substringBefore(';').trim().lowercase()
+                if (!mime.startsWith("image/")) error("not image")
+                val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
+                val n = "${UUID.randomUUID()}.$ext"
+                c.inputStream.use { i -> File(Store.mediaDir, n).outputStream().use { o -> i.copyTo(o) } }
+                n
+            }.getOrNull()
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                driveBusy = false
+                if (name != null) { opts.add("[[img:$name]]"); driveDlg = false; driveLink = "" }
+                else Toast.makeText(ctx, ctx.getString(R.string.drive_fail), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    if (driveDlg) AlertDialog(
+        onDismissRequest = { if (!driveBusy) driveDlg = false },
+        title = { Text(stringResource(R.string.add_image_drive)) },
+        text = { OutlinedTextField(driveLink, { driveLink = it }, singleLine = true, enabled = !driveBusy, placeholder = { Text("https://drive.google.com/file/d/…") }, supportingText = { Text(stringResource(R.string.drive_hint)) }) },
+        confirmButton = { TextButton({ fetchDrive(driveLink) }, enabled = !driveBusy && driveLink.isNotBlank()) { Text(if (driveBusy) "…" else stringResource(R.string.save)) } },
+        dismissButton = { TextButton({ driveDlg = false }, enabled = !driveBusy) { Text(stringResource(R.string.cancel)) } }
+    )
     val pickAud = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { us ->
         var bad = 0
         us.forEach { u -> runCatching { opts.add("[[aud:${copyIn(u, "m4a")}]]") }.onFailure { bad++ } }
@@ -436,6 +472,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
 
                 Text(stringResource(R.string.images_title, imgIdx.size), style = MaterialTheme.typography.titleSmall)
                 OutlinedButton({ pickImg.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_image)) }
+                OutlinedButton({ driveDlg = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_image_drive)) }
                 imgIdx.forEach { i -> mediaRow(i, opts[i]) }
 
                 Text(stringResource(R.string.audio_title, audIdx.size), style = MaterialTheme.typography.titleSmall)
