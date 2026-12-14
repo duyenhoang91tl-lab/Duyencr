@@ -158,7 +158,7 @@ async function _coPosLoad(){
   _coCat.pos = [];
   try {
     var r = await fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=posProductsFlat', { redirect:'follow' }), d = await r.json();
-    if (d && d.ok && Array.isArray(d.items)) _coCat.pos = d.items.filter(function(x){ return x && x.n && Number(x.p) > 0; }).map(function(x){ return { t:String(x.n), m:'', c:'', s:'', mau:'', p:0, pos:true, code:String(x.c || ''), vnd:Math.round(Number(x.p)), date:String(x.d || ''), sauGiam:!!x.f, _w:_coWords(String(x.n) + ' ' + String(x.c || '')) }; });
+    if (d && d.ok && Array.isArray(d.items)) _coCat.pos = d.items.filter(function(x){ return x && x.n && Number(x.p) > 0; }).map(function(x){ return { t:String(x.n), m:'', c:'', s:'', mau:'', p:0, pos:true, code:String(x.c || ''), vnd:Math.round(Number(x.p)), date:String(x.d || ''), _w:_coWords(String(x.n) + ' ' + String(x.c || '')) }; });
   } catch(e){ _coCat.pos = []; }
 }
 // Danh mục THẬT của Pancake POS (GAS posCatalog, cần POS_API_KEY): có thì dùng thay SP suy từ đơn và xếp TRƯỚC bảng giá. Chưa đặt khoá/lỗi → như cũ.
@@ -215,7 +215,7 @@ function _coPickRender(){
   var warn = _coCat.liveErr ? '<div style="font-size:12px;color:#b45309;padding:4px 6px">' + _coEsc(_coCat.liveErr) + '</div>' : '';
   box.innerHTML = !String(_coPick.q).trim() ? '' : warn + ( !out.length ? '<div style="font-size:12px;color:var(--muted);padding:6px">Không có sản phẩm khớp — có thể bấm "Thêm dòng tay".</div>' :
     out.map(function(x, i){
-      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + (x.sauGiam ? 'giá SAU GIẢM đơn POS' : 'giá đơn POS') + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [(_coMatOptions(x.c) ? _coMatOptions(x.c).length + ' chất liệu để chọn' : x.c), x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
+      var sub = x.live ? [x.code, x.attr].filter(Boolean).join(' · ') : x.pos ? (x.code ? x.code + ' · ' : '') + 'giá đơn POS' + (x.date ? ' ' + x.date.split('-').reverse().join('/') : '') : [(_coMatOptions(x.c) ? _coMatOptions(x.c).length + ' chất liệu để chọn' : x.c), x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · '), pr = x.pos ? x.vnd : _coKToVnd(x.p);
       return '<div onclick="_coPickAdd(' + i + ')" style="cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:4px">' +
         '<span style="font-size:13px"><b>' + _coEsc(x.t || x.m) + '</b>' + (sub ? ' <span style="color:var(--muted)">· ' + _coEsc(sub) + '</span>' : '') + _coStoneHtml(x, i) + '</span>' +
         '<span style="font-size:12px;font-weight:700;color:#c03960;white-space:nowrap">' + (pr ? _coVnd(pr) : 'chưa có giá') + '</span></div>';

@@ -1,3 +1,11 @@
+## 2026-12-11 (phiên Claude — DỌN CODE RÁC: GỠ HẲN ĐƯỜNG GIÁ CỘT L) — BƯỚC 7 XONG, push main
+- Gốc 5.950k đã được phiên khác xử lý (đơn BẢO HÀNH "BH198T11/2026 bù đt" bị loại bằng `_posIsWarrantySource_`), nên đường giá cột L (phương án dự phòng mình thêm ở bước 2, đã tắt) thành code chết → GỠ.
+- ✅ `gas_v13.js` (+ gas/*.gs): bỏ `POS_FALLBACK_L_`, tham số `opt/fallbackL`, cờ `f`, khóa cache `pos_last_price_v6fb`; `_posLastPricesFromRows_(vals)`, `readPosLastPrices_()` không còn tham số; posProductsFlat không trả `f`; Hỏi AI chỉ ghi "giá đơn POS gần nhất"; posDiag bỏ nhánh cột L (vẫn trả `L_sauGiam`/`S_donGia`/`T` để chẩn đoán).
+- ✅ `js/99-d-crm-order.js` (`?v` bump): bỏ nhãn "giá SAU GIẢM". Test: xoá `tools/test-pos-fallback-l.js` → thay bằng `tools/test-pos-price-col-s.js` (đơn thật 09/12 = 5.550.000; cột S trống/lệch số SP thì KHÔNG đoán; khẳng định không còn đường cột L); bỏ ca nhãn trong test-crm-order-pos-pick. Đạt: pos-price-col-s/diag/price/products-flat/price-ask, combo-tab, crm-order(+pos-pick), bh-prepaid, split-gas --check, check-health.
+- ĐÃ QUÉT, KHÔNG THẤY RÁC: không file .bak/.orig/.tmp/.log trong git; 149 file js đều được index.html/tool tham chiếu (0 file mồ côi).
+- CÒN LẠI (CHƯA XOÁ — cần Duyên quyết, đụng báo cáo): `DON_COL_TRATRUOC = -1` + `tienTraTruoc`/`_bhPrepaidDeduct_`/`_mergeTachDon_` cộng trả trước giờ luôn 0 (chết nếu sheet không còn cột trả trước) — xoá cả logic Bảo hành-trả-trước chỉ khi Duyên xác nhận cột này không còn.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Deploy GAS + web xanh → Ctrl+F5 thử "viên mãn" (Tạo đơn + Hỏi AI giá); Duyên chốt có xoá logic trả trước không; muốn dọn thêm khu vực nào (nói rõ module).
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC B XONG: FORM VIẾT TẮT CSV TẢI/ĐƯA LÊN (Play 1.5), push main
 - ✅ Menu bản Play thêm "Tải form mẫu (CSV)" (cột viet_tat, tu_khoa, noi_dung, thu_muc) và mục "Nhập file" nay nhận cả CSV (cùng zip/json cũ). Nhiều dòng cùng viết tắt+thư mục = nhiều lựa chọn; thư mục chưa có thì tự tạo; trùng nội dung thì bỏ qua; dấu , hoặc ; đều được, có ô trong "…" nhiều dòng. Code: Data.kt (CSV_TEMPLATE, parseCsv, importCsv, importAny), MainActivity.kt, chuỗi menu_template ở 8 ngôn ngữ.
 - ⚠️ Chưa biên dịch/chạy thử được (sandbox không có Kotlin); cần Duyên xem Actions "Build Android VietTat RIENG" xanh rồi thử tải form mẫu → điền → nhập.
