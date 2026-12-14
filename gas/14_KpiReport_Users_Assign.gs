@@ -72,8 +72,9 @@ function buildKpiReport_(from, to, saleFilter) {
     }
     var page = o.source || '(chưa có kênh)';
     var dKeyOrder = normOrderDate_(o.orderDate);
-    if (!byPageOrders[page]) byPageOrders[page] = { orders: 0, revenue: 0 };
+    if (!byPageOrders[page]) byPageOrders[page] = { orders: 0, revenue: 0, ordersTb: 0 };
     byPageOrders[page].orders += 1;
+    if (!o.bhZero) byPageOrders[page].ordersTb += 1;   // mau so TB don: chi don CO doanh thu (don BH khong doanh thu 0d keo TB xuong) — dong bo ty le chot, Duyen chon A 14/12/2026
     byPageOrders[page].revenue += Number(o.revenue) || 0;
     if (!o.bhZero) {   // đơn BH không doanh thu không tính vào tỷ lệ chốt
       if (!ordersByKenhDate[page]) ordersByKenhDate[page] = {};
@@ -129,7 +130,7 @@ function buildKpiReport_(from, to, saleFilter) {
   var byPage = Object.keys(pageInfo).map(function(pid) {
     var info = pageInfo[pid];
     var kenhBan = pageMap[pid] || '';
-    var dt = kenhBan && byPageOrders[kenhBan] ? byPageOrders[kenhBan] : { orders: 0, revenue: 0 };
+    var dt = kenhBan && byPageOrders[kenhBan] ? byPageOrders[kenhBan] : { orders: 0, revenue: 0, ordersTb: 0 };
     // Ty le chot: CHI dem don trong dung nhung ngay Page nay THUC SU co du lieu tuong tac
     // Pancake (datesByPage[pid]) — khong dung ca khoang ngay nhu donHang/doanhThu hien thi.
     var trackedDatesPage = datesByPage[pid] || {};
@@ -137,7 +138,7 @@ function buildKpiReport_(from, to, saleFilter) {
     var tongTT = info.tongTT || 0;
     var sdtMangVe = info.sdtMangVe || 0;
     var tagInfo = pTag.byPage[pid];
-    var tagFunnel = _tagFunnelRates_(tagInfo || {}, tongTT, sdtMangVe, dt.orders);
+    var tagFunnel = _tagFunnelRates_(tagInfo || {}, tongTT, sdtMangVe, dt.ordersTb || 0);   // L5 (chot) CHI dem don CO doanh thu — bo don BH 0d (Duyen 14/12/2026)
     return {
       pageId: pid, pageName: info.pageName || pid, kenhBan: kenhBan,
       mapped: !!kenhBan,
@@ -145,7 +146,8 @@ function buildKpiReport_(from, to, saleFilter) {
       donHang: dt.orders, doanhThu: dt.revenue, // giu nguyen tren CA khoang ngay (khong doi)
       donHangForRate: dtRate.orders, // chi dung noi bo cho tu so Ty le chot (cascade sang MKT/tong)
       tyLeChot: tongTT ? Math.round(dtRate.orders / tongTT * 1000) / 10 : 0, // % — CHI tinh tren ngay co Pancake
-      trungBinhDon: dt.orders ? Math.round(dt.revenue / dt.orders) : 0,
+      donTinhTb: dt.ordersTb || 0,   // so don CO doanh thu (mau so TB don; donHang van gom ca don BH 0d)
+      trungBinhDon: dt.ordersTb ? Math.round(dt.revenue / dt.ordersTb) : 0,
       tag: tagFunnel // { counts:{L1..L7}, rates:{L1..L7} } — xem cong thuc o _tagFunnelRates_
     };
   });
@@ -234,27 +236,27 @@ function buildKpiReport_(from, to, saleFilter) {
   var mktTeamsK = readMktTeams_();
   var pwK = _mktPageWeights_(mktTeamsK);
   var mktAgg = {};
-  mktTeamsK.forEach(function(t) { mktAgg[t.id] = { id: t.id, name: t.name, color: t.color, pages: [], tongTT: 0, sdtMangVe: 0, donHang: 0, doanhThu: 0, donHangForRate: 0 }; });
+  mktTeamsK.forEach(function(t) { mktAgg[t.id] = { id: t.id, name: t.name, color: t.color, pages: [], tongTT: 0, sdtMangVe: 0, donHang: 0, doanhThu: 0, donHangForRate: 0, donTinhTb: 0 }; });
   var seenKenhM = {};
   byPage.forEach(function(r) {
     var ws = pwK[r.pageId] || [{ id: '_none', name: '(chưa gán MKT)', w: 1 }];
     var countKenh = r.mapped && !seenKenhM[r.kenhBan];
     if (r.mapped) seenKenhM[r.kenhBan] = true;
     ws.forEach(function(x) {
-      if (!mktAgg[x.id]) mktAgg[x.id] = { id: x.id, name: x.name, color: '', pages: [], tongTT: 0, sdtMangVe: 0, donHang: 0, doanhThu: 0, donHangForRate: 0 };
+      if (!mktAgg[x.id]) mktAgg[x.id] = { id: x.id, name: x.name, color: '', pages: [], tongTT: 0, sdtMangVe: 0, donHang: 0, doanhThu: 0, donHangForRate: 0, donTinhTb: 0 };
       var g = mktAgg[x.id];
       g.pages.push(r.pageName + (x.w < 1 ? ' (' + Math.round(x.w * 100) + '%)' : ''));
       g.tongTT += r.tongTT * x.w; g.sdtMangVe += r.sdtMangVe * x.w;
-      if (countKenh) { g.donHang += r.donHang * x.w; g.doanhThu += r.doanhThu * x.w; g.donHangForRate += r.donHangForRate * x.w; }
+      if (countKenh) { g.donHang += r.donHang * x.w; g.doanhThu += r.doanhThu * x.w; g.donHangForRate += r.donHangForRate * x.w; g.donTinhTb += (r.donTinhTb || 0) * x.w; }
     });
   });
   var byMkt = Object.keys(mktAgg).map(function(k) {
     var g = mktAgg[k];
     g.tongTT = Math.round(g.tongTT * 100) / 100; g.sdtMangVe = Math.round(g.sdtMangVe * 100) / 100;
     g.tyLeChot = g.tongTT ? Math.round(g.donHangForRate / g.tongTT * 1000) / 10 : 0; // CHI tinh tren ngay co Pancake (theo tung page cong lai)
-    g.trungBinhDon = g.donHang ? Math.round(g.doanhThu / g.donHang) : 0;
+    g.trungBinhDon = g.donTinhTb ? Math.round(g.doanhThu / g.donTinhTb) : 0;
     g.donHang = Math.round(g.donHang * 100) / 100; g.doanhThu = Math.round(g.doanhThu);
-    delete g.donHangForRate;
+    delete g.donHangForRate; delete g.donTinhTb;
     return g;
   }).filter(function(g) { return g.id !== '_none' || g.pages.length; })
     .sort(function(a, b) { return b.doanhThu - a.doanhThu; });
@@ -263,12 +265,12 @@ function buildKpiReport_(from, to, saleFilter) {
   // ve 1 Kenh ban thi moi dong Page deu hien tron so cua kenh do (dung khi xem tung dong),
   // nhung cong lai se bi nhan doi -> tong phai gom theo kenh.
   var seenKenh = {}, dupKenh = {};
-  var totalDonHang = 0, totalDoanhThu = 0, totalDonHangForRate = 0;
+  var totalDonHang = 0, totalDoanhThu = 0, totalDonHangForRate = 0, totalDonTinhTb = 0;
   byPage.forEach(function(r) {
     if (!r.mapped) return;
     if (seenKenh[r.kenhBan]) { dupKenh[r.kenhBan] = true; return; }
     seenKenh[r.kenhBan] = true;
-    totalDonHang += r.donHang; totalDoanhThu += r.doanhThu; totalDonHangForRate += r.donHangForRate;
+    totalDonHang += r.donHang; totalDoanhThu += r.doanhThu; totalDonHangForRate += r.donHangForRate; totalDonTinhTb += r.donTinhTb || 0;
   });
   var duplicateChannels = Object.keys(dupKenh);
   if (duplicateChannels.length) {
@@ -296,7 +298,7 @@ function buildKpiReport_(from, to, saleFilter) {
   });
   // Phe do L1-L7 toan he thong: dung tong tag da gom san o buildPancakeTagReport_ (pTag.totals),
   // mau so tongTT/sdtMangVe la tong cong tat ca Page trong ky (khong phai cong ty le tung Page).
-  var tagFunnelTotal = _tagFunnelRates_(pTag.totals, totalTongTT, totalSdtMangVe, totalDonHang);
+  var tagFunnelTotal = _tagFunnelRates_(pTag.totals, totalTongTT, totalSdtMangVe, totalDonTinhTb);   // L5 tong: khong dem don BH 0d
   moc_('soatNguonDuLieu');
   perf.tong = Date.now() - tStart_;
   perf.soDonDtTong = orders.length; perf.soDonTrongKy = ordersDetail.length;
