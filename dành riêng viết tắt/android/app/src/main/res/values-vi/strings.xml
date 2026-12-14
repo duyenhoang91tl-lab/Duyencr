@@ -186,4 +186,5 @@
     <string name="combo_from_snippet">+ Lấy từ mẫu tin có sẵn</string>
     <string name="combo_empty">Chưa có combo. Tạo trong app: ⋮ → Combo.</string>
     <string name="combo_back">← Quay lại</string>
+    <string name="menu_template">Tải form mẫu (CSV)</string>
 </resources>
