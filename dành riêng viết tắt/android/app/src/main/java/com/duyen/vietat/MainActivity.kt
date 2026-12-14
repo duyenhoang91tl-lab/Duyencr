@@ -164,6 +164,10 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
             .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.toast_exported), Toast.LENGTH_SHORT).show() }
     }
+    val templater = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { u ->
+        if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { it.write(("\uFEFF" + Store.CSV_TEMPLATE).toByteArray()) } }
+            .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.toast_exported), Toast.LENGTH_SHORT).show() }
+    }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val t = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
@@ -204,6 +208,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             })
                             DropdownMenuItem({ Text("🎁 " + stringResource(R.string.combo_title)) }, { menu = false; showCombos = true })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_export)) }, { menu = false; exporter.launch("viettat-backup.zip") })
+                            DropdownMenuItem({ Text(stringResource(R.string.menu_template)) }, { menu = false; templater.launch("viettat-form-mau.csv") })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_import)) }, { menu = false; importer.launch(arrayOf("application/json", "text/*", "*/*")) })
                             DropdownMenuItem({ Text(stringResource(R.string.menu_server)) }, { menu = false; showServer = true })
                             // Play yêu cầu người duyệt thấy được đường MỞ LẠI màn công bố (video khai báo Trợ năng: đồng ý, từ chối, và cách gọi lại).

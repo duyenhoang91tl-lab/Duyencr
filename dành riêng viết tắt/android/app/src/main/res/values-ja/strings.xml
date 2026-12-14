@@ -186,4 +186,5 @@
     <string name="combo_from_snippet">+ 保存済みメッセージから</string>
     <string name="combo_empty">セットがありません。アプリの ⋮ → セット で作成してください。</string>
     <string name="combo_back">← 戻る</string>
+    <string name="menu_template">サンプルフォームをダウンロード（CSV）</string>
 </resources>

@@ -186,4 +186,5 @@
     <string name="combo_from_snippet">+ Aus gespeicherten Nachrichten</string>
     <string name="combo_empty">Noch keine Combos. In der App anlegen: ⋮ → Combos.</string>
     <string name="combo_back">← Zurück</string>
+    <string name="menu_template">Beispielformular laden (CSV)</string>
 </resources>

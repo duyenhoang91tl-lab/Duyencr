@@ -675,8 +675,15 @@ function srPickTeam(teamId, saleField, domId){
 function _srPageTotals_(scbp, rowsOverride){
   var rate = function(c,h){ return h ? Math.round(c / h * 1000) / 10 : 0; };
   var rows = rowsOverride || scbp.rows || [];
-  var pg = scbp.pages.map(function(p){ var c = 0, h = 0; rows.forEach(function(r){ var x = r.perPage && r.perPage[p.kenhBan]; if (x && x.held){ c += Number(x.closed)||0; h += Number(x.held)||0; } }); return { closed:c, held:h, rate:rate(c,h) }; });
-  var ac = 0, ah = 0; rows.forEach(function(r){ if (r.total){ ac += Number(r.total.closed)||0; ah += Number(r.total.held)||0; } });
+  // ĐƠN THỰC (Duyên 2026-12-14): tỷ lệ chốt của PAGE / của TEAM trên page = đơn thực (người tạo, mỗi đơn 1 lần) ÷ tương tác; chỉ từng ô cá nhân của sale mới tính đơn chia.
+  var real = function(x){ return (x.closedReal !== undefined && x.closedReal !== null) ? Number(x.closedReal) : Number(x.closed); };
+  var pr = (!rowsOverride && scbp.pageReal) ? scbp.pageReal : null;
+  var pg = scbp.pages.map(function(p){
+    if (pr && pr[p.kenhBan]) { var q = pr[p.kenhBan]; return { closed: Number(q.closed)||0, held: Number(q.held)||0, rate: rate(Number(q.closed)||0, Number(q.held)||0) }; }
+    var c = 0, h = 0; rows.forEach(function(r){ var x = r.perPage && r.perPage[p.kenhBan]; if (x && x.held){ c += real(x)||0; h += Number(x.held)||0; } }); return { closed:c, held:h, rate:rate(c,h) }; });
+  var ac = 0, ah = 0;
+  if (pr) pg.forEach(function(t){ ac += t.closed; ah += t.held; });
+  else rows.forEach(function(r){ if (r.total){ ac += real(r.total)||0; ah += Number(r.total.held)||0; } });
   return { pages: pg, all: { closed:ac, held:ah, rate:rate(ac,ah) } };
 }
 // TLC RIÊNG TỪNG PHÒNG KD (Duyên 2026-12-11: "tlc chia theo PKD 1, PKD 2"): Phòng KD 1 / KD 2 = team trong tab Quản lý Team (_SR_TEAMVIEW_DEFS_, _srTeamFind_).
@@ -903,9 +910,18 @@ function _srCloseRateByKenh_(){ return _srCloseRateGroups_(_srCustKenh_, HIDDEN_
 
 // Tỷ lệ chốt TRUNG BÌNH CHUNG = tổng đơn chốt ÷ tổng tương tác Pancake của các dòng có tương tác — CÙNG công thức với dòng "Trung bình" của biểu đồ
 // bên dưới (không phụ thuộc ô tìm nhanh). Đưa lên cụm thẻ tổng đầu báo cáo (Duyên yêu cầu 2026-10-16). Chỉ có khi báo cáo đã nạp được tương tác Pancake (saleCloseRateFrom).
+// ĐƠN THỰC (Duyên 2026-12-14): từ số chốt của 1 nhóm người, lấy số đơn do chính họ TẠO (closedReal, mỗi đơn 1 lần) — cộng `closed` sẽ đếm trùng đơn bán chung.
+// Chỉ tỷ lệ chốt CÁ NHÂN của từng sale mới tính cả đơn chia (r.closed). Dữ liệu cũ chưa có closedReal → rơi về closed.
+function _srRealClosed_(rows){
+  var list = (rows || []).filter(function(r){ return r; });
+  var has = list.length > 0 && list.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; });
+  return list.reduce(function(a, r){ return a + (Number(has ? r.closedReal : r.closed) || 0); }, 0);
+}
 function _srCloseRateAvg_(rows){
   var held = 0, closed = 0;
-  (rows||[]).forEach(function(r){ if (r && r.held > 0){ held += r.held; closed += (r.closed||0); } });
+  var withHeld = (rows||[]).filter(function(r){ return r && r.held > 0; });
+  withHeld.forEach(function(r){ held += r.held; });
+  closed = (typeof _srRealClosed_ === 'function') ? _srRealClosed_(withHeld) : withHeld.reduce(function(x, r){ return x + (r.closed||0); }, 0);
   return { held: held, closed: closed, avg: held ? Math.round(closed/held*1000)/10 : 0, has: held > 0 };
 }
 function _srCloseRateKpiCard_(d){
@@ -923,7 +939,7 @@ function _srCloseRateBarHtml_(rows, searchTerm, unitLabel, excluded, opts){
   if (!filtered.length) return '<div style="color:var(--muted);text-align:center;padding:20px;font-size:12px">Không có dữ liệu để tính tỷ lệ chốt</div>';
   filtered.sort(function(a,b){ return b.closeRate-a.closeRate; });
   var totHeld = filtered.reduce(function(s,r){return s+r.held;},0);
-  var totClosed = filtered.reduce(function(s,r){return s+r.closed;},0);
+  var totClosed = (typeof _srRealClosed_ === 'function') ? _srRealClosed_(filtered) : filtered.reduce(function(s,r){return s+r.closed;},0);   // dòng TB TOÀN TEAM = đơn thực ÷ tương tác (không cộng đơn chia); từng người bên dưới vẫn tính đơn chia
   var avgRate = totHeld ? Math.round(totClosed/totHeld*1000)/10 : 0;   // 1 chữ số thập phân, cùng độ chính xác với từng dòng (333/39781 = 0.8%, không làm tròn thành 1%)
   // Dong co DON nhung 0 tuong tac Pancake (thuong la 2 ten khac nhau cua cung 1 nguoi chua duoc lien ket) khong ve duoc thanh cot
   // (khong co mau so) — truoc day bi AN im lang nen don cua ho 'bien mat' khoi bieu do. Nay liet ke ro de biet ma lien ket.
@@ -1690,10 +1706,11 @@ function _srDistinctOrdersOf_(d, rows){
 function _srTeamViewData_(teamsArr, saleRows, closeRows, dOrders){
   return _SR_TEAMVIEW_DEFS_.map(function(def){
     var t = _srTeamFind_(teamsArr, def), set = _srTeamNameSet_(t);
-    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0; }) : [];
+    var sRows = t ? _srTeamPick_(saleRows, set) : [], cRows = t ? _srTeamPick_(closeRows, set).filter(function(r){ return Number(r.held) > 0 || Number(r.closed) > 0 || Number(r.closedReal) > 0; }) : [];
     var orders = sRows.reduce(function(a, r){ return a + (Number(r.orders) || 0); }, 0), giaTri = sRows.reduce(function(a, r){ return a + (Number(r.giaTri) || 0); }, 0);
     var dOrd = dOrders ? _srDistinctOrdersOf_(dOrders, sRows) : null; if (dOrd != null) orders = dOrd;   // số đơn thực (không trùng), chỉ khi caller truyền d
-    var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    var closed = _srRealClosed_(cRows), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+    if (cRows.length && cRows.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) orders = closed;   // Số đơn của team = đơn thực theo NGƯỜI TẠO (Duyên 2026-12-14)
     return { def: def, team: t, saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
       closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };
   });
@@ -1716,7 +1733,8 @@ function _srTeamCommonData_(data, d){
     orders = 0;
     d.orders.forEach(function(o){ var sh = _srOrderShares_(o, 'adj'); for (var i = 0; i < sh.length; i++){ if (set[_srTeamFold_(sh[i].name)]){ orders++; break; } } });
   }
-  var closed = cRows.reduce(function(a, r){ return a + (Number(r.closed) || 0); }, 0), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+  var closed = _srRealClosed_(cRows), held = cRows.reduce(function(a, r){ return a + (Number(r.held) || 0); }, 0);
+  if (cRows.length && cRows.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) orders = closed;   // đơn thực theo NGƯỜI TẠO
   return { def: _SR_TEAMVIEW_COMMON_, team: found.length ? { name: _SR_TEAMVIEW_COMMON_.label, leader: '', members: [] } : null,
     saleRows: sRows, closeRows: cRows, orders: orders, giaTri: giaTri, tb: orders ? Math.round(giaTri / orders) : 0,
     closed: closed, held: held, rate: held ? Math.round(closed / held * 1000) / 10 : 0 };

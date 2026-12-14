@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-14 (phiên Claude — B5a+B5b: ZALO AI CHÈN MẪU TIN CÓ KHỐI + TỆP ĐÍNH KÈM) — push main
 - ✅ `extension-zalo/zalo-content.js` (+ `.css` huy hiệu `.zai-tpl-att`): Zalo nay HIỂU định dạng khối của mẫu tin tạo ở CRM/Pancake: `zaiTplLines_` (U+2028 → xuống dòng trong khối), `zaiTplText_` (bỏ khối chỉ-tệp U+200B), `zaiTplFill_` (biến {tên khách}/{sđt}/{tên CS}; thiếu dữ liệu → giữ biến + cảnh báo), `zaiTplBlockFiles_/zaiTplAttBadge_` (🖼🎙📎 ở thẻ và từng đoạn), `zaiTplInsert_(t, only, btn)` = chèn chữ (đã thay biến) + tệp đính kèm: ảnh DÁN (`_zaiPasteFiles_`), audio/PDF THẢ vào khung soạn; tệp tải qua GAS `action=templateFile&id=` GỌI THẲNG (không cần service worker; cache 20 tệp). Cả 4 điểm chèn (bấm thẻ, ➡ Chèn cả câu, ➡ Chèn đoạn, gợi ý theo sản phẩm) + 2 chỗ copy đã dùng hàm mới, KHÔNG còn chèn/copy thẳng `t.content`.
 - ✅ Chặn sửa: `openTplFormZai_` TỪ CHỐI mở form khi mẫu có đính kèm hoặc khối nhiều dòng (báo "sửa ở CRM hoặc Pancake AI") — ô soạn Zalo chỉ có chữ phẳng, sửa sẽ làm lệch khối ↔ tệp (B5c mới làm trình soạn khối).
@@ -5,6 +6,41 @@
 - ⚠ CHƯA thử Zalo Web thật: việc THẢ tệp audio/PDF vào Zalo Web có thể không được nhận (giống Pancake: khi đó báo rõ để CS kéo thả) — Duyên thử thật rồi báo.
 - ⚠ KHÔNG do phiên này: `node tools/test-budget.js` đỏ ở `indexBytes` 166.948 > trần 165.000 (đã đỏ sẵn ở main trước thay đổi này; do index.html phình) — phiên đụng index.html cần nâng trần hoặc gọn bớt.
 - ⏭ CÒN LẠI (gap trong tools/ext-parity-allow.json): (B5c) trình soạn khối + tải tệp lên cho Zalo (`uploadTemplateImage`) — lớn (cổng toàn bộ `openTplForm_` của Pancake, ~200 dòng) và cần quyết có cần soạn mẫu có đính kèm NGAY TRÊN Zalo không (đang soạn ở CRM/Pancake được); (B4) admin duyệt ở Zalo.
+=======
+## 2026-12-14 (phiên Claude — APP ANDROID CÓ ĐỀ XUẤT MỤC CHUNG NHƯ CRM VIẾT TẮT) — ĐANG LÀM, 3 BƯỚC (push main mỗi bước), CHỜ build Android
+- DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
+- ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
+- ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
+- ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
+- Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
+
+## 2026-12-11 (phiên Claude — ÁP TÌM NHIỀU TỪ CHO CÁC APP VIẾT TẮT) — BƯỚC 2/3 XONG: APP ANDROID `android-viettat`, push main
+- PHÁT HIỆN: app Android chính ĐÃ có tìm nhiều từ từ phiên trước — tab Viết tắt dùng `SnipFilter.searchScore` (AND, bỏ dấu, tách dấu cách/chấm/phẩy, khớp viết tắt xếp lên đầu; MainActivity.kt ~dòng 188) và bảng chọn `Picker.kt:458` dùng `SnipFilter.matches` (AND). Dòng `contains(q)` mình thấy lúc đầu nằm ở BẢN SAO RIÊNG `dành riêng viết tắt/android/` (xem dưới).
+- ✅ Chỉ còn LỆCH NHỎ đã sửa: `SnipFilter.matches` (bảng chọn) tách từ chỉ bằng khoảng trắng, nên "kim.tui", "bao,gia" bị coi là 1 từ → không ra; nay tách bằng `[\s.,;]+` giống searchScore. Chuỗi toàn dấu câu ("...") coi như chưa tìm. Test JVM `android-viettat/test/SnipFilterTest.kt` thêm 4 ca (chạy `bash android-viettat/test/run-snipfilter-test.sh` với kotlinc 1.9.24 tải từ github.com/JetBrains/kotlin/releases vào /tmp/kt); phá thử (trả lại `\s+`) → 3 ca SAI; chạy lại SnipFilter + Combo test + test-android-multi-pick đều qua. Cần BUILD APK MỚI (workflow build-android chạy khi push main) rồi cài lại để có hiệu lực.
+- CHƯA LÀM — BẢN SAO RIÊNG `dành riêng viết tắt/android/` (độc lập, để đăng CH Play, KHÔNG dùng chung mã): MainActivity.kt dòng ~178 vẫn `contains(q, true)` từng chuỗi nguyên cụm, chưa có searchScore. Chờ Duyên quyết có nâng cấp bản này không (sao `SnipFilter.searchScore` + gọi như android-viettat).
+- VIỆC KẾ TIẾP: bước 3 = 2 extension (extension-zalo/zalo-viettat.js, extension-pancake/pancake-viettat.js — bảng gõ `\`; nhớ reload extension). Rồi (nếu Duyên muốn) bản sao riêng.
+
+## 2026-12-11 (phiên Claude — DỌN CODE RÁC: GỠ HẲN ĐƯỜNG GIÁ CỘT L) — BƯỚC 7 XONG, push main
+- Gốc 5.950k đã được phiên khác xử lý (đơn BẢO HÀNH "BH198T11/2026 bù đt" bị loại bằng `_posIsWarrantySource_`), nên đường giá cột L (phương án dự phòng mình thêm ở bước 2, đã tắt) thành code chết → GỠ.
+- ✅ `gas_v13.js` (+ gas/*.gs): bỏ `POS_FALLBACK_L_`, tham số `opt/fallbackL`, cờ `f`, khóa cache `pos_last_price_v6fb`; `_posLastPricesFromRows_(vals)`, `readPosLastPrices_()` không còn tham số; posProductsFlat không trả `f`; Hỏi AI chỉ ghi "giá đơn POS gần nhất"; posDiag bỏ nhánh cột L (vẫn trả `L_sauGiam`/`S_donGia`/`T` để chẩn đoán).
+- ✅ `js/99-d-crm-order.js` (`?v` bump): bỏ nhãn "giá SAU GIẢM". Test: xoá `tools/test-pos-fallback-l.js` → thay bằng `tools/test-pos-price-col-s.js` (đơn thật 09/12 = 5.550.000; cột S trống/lệch số SP thì KHÔNG đoán; khẳng định không còn đường cột L); bỏ ca nhãn trong test-crm-order-pos-pick. Đạt: pos-price-col-s/diag/price/products-flat/price-ask, combo-tab, crm-order(+pos-pick), bh-prepaid, split-gas --check, check-health.
+- ĐÃ QUÉT, KHÔNG THẤY RÁC: không file .bak/.orig/.tmp/.log trong git; 149 file js đều được index.html/tool tham chiếu (0 file mồ côi).
+- CÒN LẠI (CHƯA XOÁ — cần Duyên quyết, đụng báo cáo): `DON_COL_TRATRUOC = -1` + `tienTraTruoc`/`_bhPrepaidDeduct_`/`_mergeTachDon_` cộng trả trước giờ luôn 0 (chết nếu sheet không còn cột trả trước) — xoá cả logic Bảo hành-trả-trước chỉ khi Duyên xác nhận cột này không còn.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Deploy GAS + web xanh → Ctrl+F5 thử "viên mãn" (Tạo đơn + Hỏi AI giá); Duyên chốt có xoá logic trả trước không; muốn dọn thêm khu vực nào (nói rõ module).
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC B XONG: FORM VIẾT TẮT CSV TẢI/ĐƯA LÊN (Play 1.5), push main
+- ✅ Menu bản Play thêm "Tải form mẫu (CSV)" (cột viet_tat, tu_khoa, noi_dung, thu_muc) và mục "Nhập file" nay nhận cả CSV (cùng zip/json cũ). Nhiều dòng cùng viết tắt+thư mục = nhiều lựa chọn; thư mục chưa có thì tự tạo; trùng nội dung thì bỏ qua; dấu , hoặc ; đều được, có ô trong "…" nhiều dòng. Code: Data.kt (CSV_TEMPLATE, parseCsv, importCsv, importAny), MainActivity.kt, chuỗi menu_template ở 8 ngôn ngữ.
+- ⚠️ Chưa biên dịch/chạy thử được (sandbox không có Kotlin); cần Duyên xem Actions "Build Android VietTat RIENG" xanh rồi thử tải form mẫu → điền → nhập.
+- VIỆC KẾ TIẾP: bước C = đối chiếu app chính với Play, liệt kê tính năng không-CRM còn thiếu (PickerGeometry, QuickBtn, StartGuide, SnipFilter/SnipUsage…), xác nhận với Duyên từng cái trước khi làm.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ K1: store/graphics/ — icon-512.png, feature-1024x500-en.png + -vi.png (vẽ tự thiết kế bằng make_graphics.py: bong bóng chat + tia chớp, không dùng logo/thương hiệu nào)
+- ✅ K2: icon launcher mipmap-mdpi…xxxhdpi thay bằng icon mới (cùng hình icon-512 Play để trùng nhau)
+- ⏭ K3: ảnh chụp màn hình phải CHỤP TỪ MÁY THẬT (không làm giả); Duyên: Actions xanh, quay video Trợ năng, nộp Play (bỏ Việt Nam), thu hồi token
+>>>>>>> origin/main
 
 ## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
 - ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
@@ -28,8 +64,15 @@
   - ✅ Bước 6.8: chuỗi `values-ja`.
   - ✅ Bước 7: `ComboScreen.kt`.
   - ✅ Bước 8: `MainActivity.kt` có menu ⋮ → 🎁 Combo.
-- ĐANG LÀM: bước 9
-- ⏭ BƯỚC KẾ TIẾP: Picker.kt (nút 🎁 trong bảng chọn, ✕ dạng nút, bỏ chữ Chưa chọn)
+  - ✅ Bước 9: `Picker.kt` (🎁 Combo, ✕ nút tròn, bỏ chữ Chưa chọn).
+  - ✅ Bước 10: `ComboScreen.kt` thêm ô tìm.
+  - ✅ Bước 11: bản 1.5 (versionCode 6).
+  - ✅ Sửa build 1/8: trả lại chuỗi menu_suggest_on/off `values` (J3 xoá nhầm).
+  - ✅ Sửa build 2/8: trả lại chuỗi menu_suggest_on/off `values-vi` (J3 xoá nhầm).
+  - ✅ Sửa build 3/8: trả lại chuỗi menu_suggest_on/off `values-es` (J3 xoá nhầm).
+  - ✅ Sửa build 4/8: trả lại chuỗi menu_suggest_on/off `values-in` (J3 xoá nhầm).
+- ĐANG LÀM: sửa build đỏ
+- ⏭ BƯỚC KẾ TIẾP: khôi phục chuỗi file tiếp theo (4/8)
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
@@ -77,6 +120,12 @@
 - ✅ Bước A: hộp sửa mẫu của bản Play có nút "+ Ảnh từ link Google Drive" (MainActivity.kt, SnippetDialog): lấy id từ link (/d/<id> hoặc ?id=<id>), tải uc?export=download&id=… trên luồng nền vào Store.mediaDir, thêm [[img:tên]]. Tệp phải chia sẻ "Bất kỳ ai có liên kết" và là ảnh, nếu không báo lỗi. 4 chuỗi mới ở đủ 8 ngôn ngữ.
 - ⚠️ Kotlin KHÔNG biên dịch được trong sandbox; đã soát cân ngoặc + XML. Duyên xem Actions "Build Android VietTat RIENG" xanh (không có tag để tôi tự kiểm).
 - VIỆC KẾ TIẾP: bước B = form viết tắt tải về/đưa lên (Play đã có xuất zip + nhập json/zip; thêm file mẫu/CSV nếu Duyên muốn), bước C = các tính năng không-CRM còn thiếu so với app chính (xác nhận từng cái).
+## 2026-12-14 (phiên Claude — TỶ LỆ CHỐT: ĐƠN THỰC CHO TEAM/PAGE, BƯỚC 2/2: GIAO DIỆN) — XONG, push main
+- ĐÃ XONG (js/11-fn-srload.js): `_srRealClosed_` — Team/Phòng Kinh doanh: "Số đơn", "Tỷ lệ chốt TB", dòng "TB TOÀN TEAM", KPI TB Báo cáo A = Σ closedReal (đơn do người tạo); tiêu đề cột Page + dòng PKD trên Page dùng pageReal / closedReal. Tỷ lệ từng sale (thanh + ô sale×page) GIỮ nguyên (có đơn chia). Dữ liệu cache cũ chưa có closedReal → tự rơi về `closed` (không vỡ). Test mới: tools/test-real-orders-team-page.js, tools/test-close-rate-real-orders.js (backend).
+- LƯU Ý: "Số đơn" của team nay = đơn Base tạo trong vùng ngày có dữ liệu Pancake (cùng nguồn với tỷ lệ chốt), không phải số đơn Pos; doanh thu giữ nguyên nên "TB đơn" = doanh thu ÷ đơn thực.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, đợi deploy-gas xanh, bấm Lọc lại (cache vài phút) rồi đối chiếu: Phòng KD chung phải = KD1 + KD2 trừ trùng; ô Page = đơn thực ÷ tương tác. Nếu muốn "Số đơn" lấy theo đơn Pos/ngày tạo thay vì vùng Pancake thì báo mình.
+
 ## 2026-12-14 (phiên Claude — 🔮 MỆNH: ĐỌC NGÀY VIẾT CHỮ + CHỐT NGÀY GIAO DỊCH; XÁC NHẬN BƯỚC 3b ĐÃ XONG) — XONG, push main
 - XÁC NHẬN: Bước 3b (extension Pancake/Zalo hiện nạp âm + nhận ngày sinh) đã được các phiên khác làm xong từ 11–12/12 (`ai-menh-tinh.js` ở 2 extension = bản sao nguyên văn js/79 + `window.PkMenh`, Mèo AI, ô "Hỏi AI" Pancake `menhAskParsed_`). Phiên này KHÔNG làm lại; chỉ kiểm chứng: 4 bản sao (web, GAS, Pancake, Zalo) giống hệt từng ký tự, mọi test mệnh xanh. GAS deploy-gas lần trước (381fdd53) XANH.
 - NGUYÊN NHÂN GỐC cần sửa (giới hạn đã ghi ở HANDOFF 12/12): `menhParse_` chỉ đọc ngày dạng SỐ → khách gõ "15 tháng 3 năm 1990" chỉ ra mệnh theo NĂM, không tính âm lịch/trước-sau Tết. ✅ `menhParse_` (js/79-b) nay đọc thêm "15 tháng 3 năm 1990" / "15 thg 3, 1990" / "15 thang 3 nam 1990" (có dấu hoặc không, chữ HOA; ngày chữ sai như 31 tháng 2 → rơi về chỉ lấy năm; thiếu ngày hoặc thiếu năm → không bịa). Chép NGUYÊN VĂN sang: GAS (khối `BEGIN/END menh-lib`), `extension-pancake/ai-menh-tinh.js`, `extension-zalo/ai-menh-tinh.js` (cách sync: thay phần giữa BEGIN/END bằng cả file js/79 — test-pk-menh-sync + test-menh-gas ép giống hệt).
@@ -3854,3 +3903,7 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 - ℹ️ `tools/test-viettat-usage.js` đỏ SẴN TRÊN MAIN (không do bước này, đã kiểm bằng git stash) — việc riêng, chưa xử lý.
 - ✅ BƯỚC 2 (ngân sách nguồn): KHÔNG cần làm — phiên khác đã nâng trần ở tools/test-budget.js (js 4,3 MB, gzip 1,37 MB, 150 thẻ); đo lại 14/12: js 4.220.267, gzip 1.346.868, 149 thẻ, index 164.472/165.000, important 108/108 → `test-budget` báo "TẤT CẢ TRONG NGÂN SÁCH". Sát trần (index 100%, important 100%): lần sau thêm gì vào index.html/css có `!important` thì phải bớt chỗ khác hoặc làm thử nạp lười js/12 trước khi nâng.
 - ⏭ VIỆC KẾ: `tools/test-viettat-usage.js` đang đỏ ("chế độ dùng nhiều nhất: không còn tiêu đề thư mục") — chưa rõ do phiên nào, cần xem nếu Duyên báo màn Viết tắt dùng nhiều nhất bị lỗi.
+
+## 14/12/2026 (bước 2) — SỬA test-viettat-usage.js ĐỎ — XONG
+- NGUYÊN NHÂN GỐC: test kiểm "chế độ dùng nhiều nhất: không còn tiêu đề thư mục" bằng cách tìm emoji 🗂 trong danh sách; phiên khác thêm nút "🗂 Chọn thư mục ▾" trên từng mục (đổi thư mục) nên emoji này xuất hiện hợp lệ → test đỏ dù giao diện đúng (không có `[data-vtn="fold"]`). Đã loại chữ nút đó khỏi phép kiểm; mọi `test-viettat*.js` đạt. Không đổi code app.
+- Ngân sách nguồn: đã trong trần (xem mục 14/12 phía trên). ĐANG LÀM: không. BƯỚC KẾ: chờ Duyên giao việc mới.

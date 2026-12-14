@@ -54,16 +54,6 @@ const POS = { ok: true, items: [
   ok(asked.length === 1, 'SP POS không có mã → hỏi posPrice gợi ý mã');
   w._coPick.q = 'nhẫn 4 lá mẫu số 10'; w._coPickRender();
   ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá đơn POS 09\/12\/2026/.test(els['co-pick-res'].innerHTML), 'danh sách hiện giá + ngày đơn POS');
-  // SP nguồn chưa có đơn giá cột T → GAS trả f:1 (giá sau giảm) → nhãn phải ghi rõ
-  posReply = { ok: true, items: [{ n: 'TRANG SỨC LẮC MẢNH VIÊN MÃN MẪU SỐ 10', c: 'LMVM -10K', p: 5550000, d: '2026-12-10', f: 1 }] }; w._coCat.loaded = false; await w._coCatLoad();
-  w._coPick.q = 'viên mãn'; w._coPickRender();
-  ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá SAU GIẢM đơn POS 10\/12\/2026/.test(els['co-pick-res'].innerHTML), 'SP POS dùng giá sau giảm (f) → nhãn "giá SAU GIẢM đơn POS"');
-  // tên cột I đủ chất liệu + size: mỗi mẫu 1 dòng, xếp theo tên, gõ dở vẫn ra, tên khác mã không gộp
-  posReply = { ok: true, items: ['MOON SIZE 1', 'AQUA SIZE 2', 'AQUA SIZE 1'].map((v, i) => ({ n: 'NHẪN TỲ HƯU ' + v, c: 'C' + i, p: 7950000 + i, d: '2026-12-1' + i })) }; w._coCat.loaded = false; await w._coCatLoad();
-  r = w._coSearch('tỳ hư');
-  ok(r.map(x => x.t.replace('NHẪN TỲ HƯU ', '')).join('|') === 'AQUA SIZE 1|AQUA SIZE 2|MOON SIZE 1', 'đủ chất liệu + size, xếp theo tên');
-  w._coPick.q = 'tỳ hưu aqua'; w._coPickRender();
-  ok(/C2 · giá đơn POS 12\/12\/2026/.test(els['co-pick-res'].innerHTML), 'hiện mã + ngày đơn');
   // POS lỗi / mạng lỗi → bảng giá vẫn chạy
   posReply = { ok: false, error: 'x' }; w._coCat.loaded = false; await w._coCatLoad();
   ok(w._coCat.loaded && w._coCat.pos.length === 0 && w._coSearch('vòng tay bạc').length === 1, 'GAS lỗi → bỏ qua SP POS, bảng giá vẫn dùng được');

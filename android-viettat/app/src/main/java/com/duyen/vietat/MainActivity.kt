@@ -381,6 +381,9 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     val opts = remember { s.options.toMutableStateList() }
     var rec by remember { mutableStateOf<MediaRecorder?>(null) }
     var recName by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    // ĐỀ XUẤT MỤC CHUNG (2026-12-14, như CRM web): mục MỚI hoặc mục CHUNG của team từ CRM → gửi đề xuất cho admin duyệt (cả team dùng). Mục riêng/cá nhân hoá không cần.
+    val canPropose = s.id.isEmpty() || (crm && !personal && s.folderId.startsWith("crm_team"))
 
     fun copyIn(u: android.net.Uri, def: String): String {
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(ctx.contentResolver.getType(u)) ?: def
@@ -433,6 +436,26 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { player?.let { p -> runCatching { p.stop() }; p.release() } } }
 
+    fun doPropose() {
+        if (sending) return
+        val a = abbr.trim()
+        if (a.isEmpty() || a.any { it.isWhitespace() } || a.length > 30) { Toast.makeText(ctx, "Viết tắt phải là 1 từ (không khoảng trắng, tối đa 30 ký tự).", Toast.LENGTH_LONG).show(); return }
+        val texts = opts.filter { it.isNotBlank() && kindOf(it) == null }
+        if (texts.isEmpty()) { Toast.makeText(ctx, "Cần ít nhất 1 nội dung chữ để đề xuất (hình/ghi âm không gửi được).", Toast.LENGTH_LONG).show(); return }
+        val fname = Store.folders.firstOrNull { it.id == folder }?.name.orEmpty()
+        val nhom = if (folder == "default" || folder.startsWith("crm_")) "" else FolderTree.segs(fname).joinToString("/")
+        val target = if (crm) s.id else ""
+        val kwv = kw.trim()
+        sending = true
+        kotlin.concurrent.thread {
+            val msg = Crm.propose(ctx, a, kwv, nhom, texts, target)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                sending = false
+                if (msg.isEmpty()) { Toast.makeText(ctx, "📨 Đã gửi đề xuất \"" + a + "\" cho admin duyệt", Toast.LENGTH_LONG).show(); onDone() }
+                else Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     fun doSave() {
         if (rec != null) stopRec()
         var n = Snippet(s.id.ifEmpty { UUID.randomUUID().toString() }, folder, abbr.trim(), kw.trim(), opts.filter { it.isNotBlank() }.let { l -> l.filter { kindOf(it) == null } + l.filter { kindOf(it) == "img" } + l.filter { kindOf(it) == "aud" } }, System.currentTimeMillis())
@@ -546,6 +569,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text("Xoá") }
             Spacer(Modifier.weight(1f))
+            if (canPropose) TextButton({ doPropose() }, enabled = !sending) { Text(if (sending) "Đang gửi…" else "📨 Đề xuất") }
             TextButton(onDone) { Text("Huỷ") }
             Button({ doSave() }) { Text("Lưu") }
         }
