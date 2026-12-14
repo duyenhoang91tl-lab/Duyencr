@@ -5,6 +5,14 @@
 - ⚠ ẢNH HƯỞNG BÁO CÁO (cần Duyên xem): (1) đơn Bảo hành KHÔNG còn bị trừ tiền trả trước (trước đó trừ theo S) → doanh thu sale các đơn BH có thể TĂNG so với trước; (2) `giaNiemYet`/"giá trị trước giảm" nay có số thật từ S (trước = 0 vì đọc T trống). Nếu "tiền trả trước" thật ra vẫn còn ở cột khác → báo cột để đặt lại `DON_COL_TRATRUOC`.
 - ĐANG LÀM: không.
 - ⏭ VIỆC KẾ TIẾP: (1) Deploy GAS xanh → Duyên Ctrl+F5, thử "viên mãn" (Tạo đơn + Hỏi AI giá; cache 10 phút) và xem báo cáo đơn Bảo hành; (2) Duyên báo cột "tiền trả trước" (nếu còn); (3) quyết định xoá hẳn đường giá cột L (`POS_FALLBACK_L_` đang tắt).
+
+## 2026-12-10 (phiên Claude — VIẾT TẮT: NHÂN VIÊN ĐỀ XUẤT MỤC CHUNG, ADMIN DUYỆT HÀNG LOẠT TRÊN CRM) — ĐANG LÀM, CHIA BƯỚC (push main mỗi bước)
+- DUYÊN ĐỒNG Ý hướng: nhân viên gửi đề xuất mục chung → admin duyệt hàng loạt (giống mẫu tin). Mục 4 trong tin Duyên ("app android gộp cho mình") CHƯA RÕ ý — đã hỏi lại, chưa làm.
+- HIỆN CÓ SẴN (phiên 17/11): backend GAS vietTatPropose / vietTatProposals / vietTatDecide (+ thông báo chuông kind 'vtpropose'); app Android có "Đề xuất của tôi". CRM WEB CHƯA CÓ UI nào cho đề xuất (không js nào gọi).
+- ✅ Bước 1 (GAS): action `vietTatDecideMany` {ids[], decision approve|reject, note} → `vietTatDecideMany_`: gọi vietTatDecide_ từng đề xuất (giữ khoá/áp đích/xoá thông báo), 1 cái lỗi không đổ cả lô (trả `failed:[{id,error}]`), tối đa 100, chỉ admin theo token. Test `tools/test-viettat-decide-many-gas.js` (8 ca, mutation bỏ kiểm tra quyền); split-gas --check khớp.
+- ⏭ Bước 2: CRM web (js/57-viettat.js + index.html): khối "📝 Đề xuất chờ duyệt" cho admin (lọc chờ duyệt, ô tích, chọn tất cả, Duyệt/Từ chối đã chọn); Bước 3: nhân viên: ô "Phạm vi" có "Chung — gửi admin duyệt" + danh sách "Đề xuất của tôi" (trạng thái).
+
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT ANDROID: GHIM + DÙNG GẦN NHẤT + CHÉP THEO LỰA CHỌN) — KẾ HOẠCH 4 BƯỚC (mỗi bước 1 file, push main)
 - Duyên yêu cầu: ghim mẫu hay dùng, xếp theo mẫu dùng gần nhất, chọn nội dung nào để chép với mẫu có nhiều nội dung.
 - ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
