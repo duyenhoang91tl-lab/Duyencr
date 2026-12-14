@@ -5,7 +5,7 @@
 //<<< BEGIN js/79-b-menh-tinh.js
 // 🔮 TÍNH MỆNH (ngũ hành) từ NĂM SINH hoặc NGÀY THÁNG NĂM SINH — Duyên 2026-12-10.
 // Thư viện thuần (không DOM, không mạng): CRM web dùng cho nút "🔮 Tính mệnh" ở Trợ lý AI (con mèo); bản sao cho extension Pancake/Zalo nằm ở bước sau.
-//   menhParse_(text)            → { year, month, day, hasDate } | null   (đọc "1990", "sinh năm 1990", "15/03/1990", "15-3-1990", "1990-03-15")
+//   menhParse_(text)            → { year, month, day, hasDate } | null   (đọc "1990", "sinh năm 1990", "15/03/1990", "15-3-1990", "1990-03-15", "15 tháng 3 năm 1990")
 //   menhTinh_(year, month, day) → { ok, ... } (month/day tuỳ chọn)
 //   menhReply_(r, opts)         → câu trả lời khách sẵn gửi (opts.xungHo mặc định "anh/chị")
 //   menhIso_(parsed)            → 'YYYY-MM-DD' từ kết quả menhParse_ (rỗng nếu chỉ có năm)
@@ -98,6 +98,10 @@ function menhParse_(text){
   var m = t.match(/(?:^|[^0-9])(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?![0-9])/);   // yyyy-mm-dd
   if (m && menhValidDate_(+m[3], +m[2], +m[1])) return { year: +m[1], month: +m[2], day: +m[3], hasDate: true };
   m = t.match(/(?:^|[^0-9])(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?![0-9])/);          // dd/mm/yyyy (kiểu Việt Nam)
+  if (m && menhValidDate_(+m[1], +m[2], +m[3])) return { year: +m[3], month: +m[2], day: +m[1], hasDate: true };
+  // "15 tháng 3 năm 1990" / "15 thg 3, 1990" / "15 thang 3 nam 1990" (có dấu hoặc không dấu; khách Việt hay gõ kiểu chữ)
+  var f = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+  m = f.match(/(?:^|[^0-9])(\d{1,2})\s*(?:thang|thg)\s*(\d{1,2})\s*[,\-]?\s*(?:nam\s*)?((?:19|20)\d{2})(?![0-9])/);
   if (m && menhValidDate_(+m[1], +m[2], +m[3])) return { year: +m[3], month: +m[2], day: +m[1], hasDate: true };
   m = t.match(/(?:^|[^0-9])((?:19|20)\d{2})(?![0-9])/);                                    // chỉ năm
   if (m && +m[1] >= 1900 && +m[1] <= 2100) return { year: +m[1], month: 0, day: 0, hasDate: false };

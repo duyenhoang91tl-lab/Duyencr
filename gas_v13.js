@@ -14973,6 +14973,10 @@ function menhParse_(text){
   if (m && menhValidDate_(+m[3], +m[2], +m[1])) return { year: +m[1], month: +m[2], day: +m[3], hasDate: true };
   m = t.match(/(?:^|[^0-9])(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?![0-9])/);          // dd/mm/yyyy (kiểu Việt Nam)
   if (m && menhValidDate_(+m[1], +m[2], +m[3])) return { year: +m[3], month: +m[2], day: +m[1], hasDate: true };
+  // "15 tháng 3 năm 1990" / "15 thg 3, 1990" / "15 thang 3 nam 1990" (có dấu hoặc không dấu; khách Việt hay gõ kiểu chữ)
+  var f = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+  m = f.match(/(?:^|[^0-9])(\d{1,2})\s*(?:thang|thg)\s*(\d{1,2})\s*[,\-]?\s*(?:nam\s*)?((?:19|20)\d{2})(?![0-9])/);
+  if (m && menhValidDate_(+m[1], +m[2], +m[3])) return { year: +m[3], month: +m[2], day: +m[1], hasDate: true };
   m = t.match(/(?:^|[^0-9])((?:19|20)\d{2})(?![0-9])/);                                    // chỉ năm
   if (m && +m[1] >= 1900 && +m[1] <= 2100) return { year: +m[1], month: 0, day: 0, hasDate: false };
   return null;
@@ -15035,7 +15039,10 @@ function _menhExtract_(text) {
     var p = menhParse_(raw);
     if (!p || p.year > now) continue;
     var f = _menhFold_(raw);
-    var ok = p.hasDate
+    // Ngày ĐẦY ĐỦ nhưng rơi vào năm nay/năm ngoái ("chuyển khoản ngày 12/12/2026", "hẹn giao 5/1/2026") dễ là ngày giao dịch, KHÔNG phải ngày sinh → chỉ nhận khi có từ khoá sinh/tuổi/mệnh/sn/ns/bé
+    // (bé sinh gần đây vẫn nhận nếu khách nói "bé sinh …"); ngày sinh cũ hơn 2 năm nhận luôn không cần từ khoá.
+    var kw = /\b(?:sinh|tuoi|menh|sn|ns|be)\b/.test(f);
+    var ok = (p.hasDate && (p.year < now - 1 || kw))
       || /^\D{0,3}(?:19|20)\d{2}\D{0,3}$/.test(f)
       || /\b(?:sinh|tuoi|menh|sn|ns)\b\D{0,16}(?:19|20)\d{2}(?!\d)/.test(f)
       || /(?:^|\D)(?:19|20)\d{2}\D{0,12}\b(?:sinh|tuoi|menh)\b/.test(f);

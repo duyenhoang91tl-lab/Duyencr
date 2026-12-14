@@ -67,6 +67,18 @@ p = P('15.03.1990'); ok(p.day === 15 && p.month === 3, 'dd.mm.yyyy');
 ok(P('31/02/1990') && P('31/02/1990').hasDate === false && P('31/02/1990').year === 1990, 'ngày sai → rơi về chỉ lấy năm');
 ok(P('SĐT 0912345678') === null && P('số lượng 3 hộp') === null && P('') === null && P(null) === null, 'số điện thoại / chữ không có năm → null');
 ok(P('mã 123456') === null && P('năm 20245') === null, 'số dài không bị nhận nhầm là năm');
+
+// 8b) Khách gõ NGÀY BẰNG CHỮ ("15 tháng 3 năm 1990"), có dấu / không dấu / viết tắt
+{ const W = (s, y, m, d) => { const q = P(s); return q && q.year === y && q.month === m && q.day === d && q.hasDate === true; };
+  ok(W('em sinh 15 tháng 3 năm 1990 ạ', 1990, 3, 15), '"15 tháng 3 năm 1990"');
+  ok(W('ngày 5 tháng 03 năm 1992', 1992, 3, 5) && W('15 thang 3 nam 1990', 1990, 3, 15), 'không dấu / số 0 đứng đầu');
+  ok(W('15 thg 3 1990', 1990, 3, 15) && W('15 tháng 3, 1990', 1990, 3, 15) && W('1 THÁNG 1 NĂM 2000', 2000, 1, 1), 'viết tắt "thg", dấu phẩy, chữ HOA');
+  ok(W('mình sinh 4 tháng 2 năm 2000', 2000, 2, 4), 'đặt trong câu (04/02/2000 → trước Tết)');
+  ['31 tháng 2 năm 1990', '20 tháng 13 năm 1990', '0 tháng 3 năm 1990'].forEach(s => { const q = P(s); ok(q && q.year === 1990 && q.hasDate === false, 'ngày chữ sai → rơi về chỉ lấy năm: ' + s); });
+  const q1 = P('tháng 3 năm 1990'); ok(q1 && q1.year === 1990 && q1.hasDate === false, 'thiếu ngày → chỉ lấy năm');
+  ok(P('giao ngày 15 tháng 3') === null && P('đặt 3 tháng 5 cái') === null, 'ngày chữ không có năm → null (không bịa)');
+  ok(J('menhTinh_(2000,2,4).canChi') === 'Kỷ Mão' && J('menhIso_(menhParse_("4 tháng 2 năm 2000"))') === '2000-02-04', 'ngày chữ đi tiếp được vào menhTinh_/menhIso_');
+}
 // 9) Câu gửi khách
 const rep = J('menhReply_(menhTinh_(1990,3,15))');
 ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.includes('mệnh Thổ – Lộ Bàng Thổ') && rep.includes('Màu tương hợp') && rep.includes('vàng, nâu') && rep.includes('Màu tương sinh') && rep.includes('đỏ, hồng, tím') && rep.includes('Màu nên tránh') && rep.includes('xanh lá cây') && !rep.includes('Tết'), 'câu gửi khách đủ mệnh + 3 nhóm màu (có ngày sinh → không nhắc Tết)');
