@@ -2727,7 +2727,7 @@
       { type: 'FETCH_FOLLOWUP_SUGGESTION', payload: { phone: r.phone, status: r.status, note: r.schedHenNote } },
       (resp) => {
         if (!resp?.ok) { setStatus(resp?.error || PK_API_ERR); return; }
-        renderSuggestions({ suggestions: [resp.data.suggestion], provider: resp.data.provider });
+        renderSuggestions({ suggestions: [resp.data.suggestion], provider: resp.data.provider, bannedHits: resp.data.bannedHits, rewritten: resp.data.rewritten });
         setStatus('Nhớ tự mở đúng đoạn chat của ' + r.phone + ' trên Pancake trước khi bấm gợi ý để chèn.');
       }
     );
@@ -5161,12 +5161,29 @@
       insertBtn.addEventListener("click", () => insertReply(ta.value));
       btnRow.appendChild(insertBtn);
       box.innerHTML = `<div class="pk-opener-label">${escapeHtml(r.angle.label)}</div>`;
+      appendBannedNote_(box, r);   // từ cấm còn sót / AI đã tự viết lại
       box.appendChild(ta);
       box.appendChild(btnRow);
       sug.appendChild(box);
     });
 
     btn.disabled = false; btn.textContent = "💬 Tạo 3 câu mở đầu đa dạng (mua hàng + chat)";
+  }
+
+  // Cảnh báo TỪ CẤM (GAS quét lại câu AI viết cho khách): bannedHits = từ cấm CÒN SÓT (không có từ thay thế → CS phải sửa trước khi gửi);
+  // rewritten = AI đã tự viết lại 1 lần để tránh từ cấm (chỉ báo cho biết). Không có cờ nào → không hiện gì.
+  function bannedNote_(d) {
+    if (d && Array.isArray(d.bannedHits) && d.bannedHits.length) return { warn: true, text: "⚠ Còn từ cấm trong câu này: " + d.bannedHits.join(", ") + " — hãy sửa trước khi gửi." };
+    if (d && d.rewritten) return { warn: false, text: "✓ AI đã tự viết lại để tránh từ cấm." };
+    return null;
+  }
+  function appendBannedNote_(parent, d) {
+    const n = bannedNote_(d); if (!n) return;
+    const el = document.createElement("div");
+    el.className = "pk-ai-banned-note";
+    el.style.cssText = "margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;" + (n.warn ? "background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-weight:600" : "background:#ecfdf5;border:1px solid #a7f3d0;color:#047857");
+    el.textContent = n.text;
+    parent.appendChild(el);
   }
 
   function renderSuggestions(data) {
@@ -5183,6 +5200,7 @@
     let statusMsg = `${list.length} gợi ý${data.provider ? " (nguồn: " + data.provider + ")" : ""}:`;
     if (data.imageSkipped) statusMsg += ` (⚠️ ảnh "${data.imageSkipped.name}" khớp nhưng >3MB nên bị bỏ qua)`;
     setStatus(statusMsg);
+    appendBannedNote_(box, data);   // từ cấm còn sót / AI đã tự viết lại
     list.forEach((text) => {
       const wrap = document.createElement("div");
       wrap.className = "pk-ai-sug-wrap";

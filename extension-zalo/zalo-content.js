@@ -3678,6 +3678,17 @@
     { key:'connect', label:'✨ Khơi gợi trò chuyện',    instr:'Mở đầu bằng 1 câu hỏi mở hoặc chia sẻ nhỏ (ưu đãi mới, mẹo dùng sản phẩm, hỏi thăm dịp gần đây) để khơi gợi khách phản hồi, tạo cảm giác gần gũi cá nhân.' }
   ];
 
+  // Cảnh báo TỪ CẤM (GAS quét lại câu AI viết cho khách): bannedHits = từ cấm CÒN SÓT (CS phải sửa trước khi gửi); rewritten = AI đã tự viết lại để tránh từ cấm. Không có cờ → không hiện gì.
+  function bannedNote_(d) {
+    if (d && Array.isArray(d.bannedHits) && d.bannedHits.length) return { warn: true, text: '⚠ Còn từ cấm trong câu này: ' + d.bannedHits.join(', ') + ' — hãy sửa trước khi gửi.' };
+    if (d && d.rewritten) return { warn: false, text: '✓ AI đã tự viết lại để tránh từ cấm.' };
+    return null;
+  }
+  function appendBannedNote_(parent, d) {
+    const n = bannedNote_(d); if (!n) return;
+    addEl(parent, 'div', { className: 'zai-banned-note', textContent: n.text, style: 'margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;' + (n.warn ? 'background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-weight:600' : 'background:#ecfdf5;border:1px solid #a7f3d0;color:#047857') });
+  }
+
   // Goi AI qua GAS — TUAN TU + tu retry khi Groq bao 429 (rate limit theo token/phut).
   // Groq tra ve "Please try again in X.XXs" -> doi dung X giay roi thu lai (toi da 2 lan).
   async function _aiCall_(prompt) {
@@ -3730,7 +3741,7 @@
           ' Ngắn gọn, tự nhiên, tiếng Việt, không giống mẫu quảng cáo.';
         const data = await _aiCall_(prompt);
         if (data.error) results.push({ angle, error: data.error });
-        else results.push({ angle, prompt, text: (data.text||'').trim() });
+        else results.push({ angle, prompt, text: (data.text||'').trim(), bannedHits: data.bannedHits, rewritten: data.rewritten });
       }
 
       sug.innerHTML='';
@@ -3739,6 +3750,7 @@
         const box = addEl(sug,'div',{style:'border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-top:6px;background:#fafafa'});
         addEl(box,'div',{style:'font-size:11px;font-weight:600;color:#374151;margin-bottom:4px',textContent:r.angle.label});
         if (r.error) { addEl(box,'div',{className:'zai-error',style:'display:block',textContent:'Lỗi: '+r.error}); return; }
+        appendBannedNote_(box, r);   // từ cấm còn sót / AI đã tự viết lại
         const ta = addEl(box,'textarea',{rows:3});
         ta.style.cssText='width:100%;box-sizing:border-box;font-size:12px;padding:7px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;font-family:inherit';
         ta.value = r.text;
@@ -3781,6 +3793,7 @@
       const text = (data.text||'').trim();
       sug.innerHTML='';
       addEl(sug,'div',{className:'zai-section-label',textContent:'💡 Gợi ý — sửa nếu cần rồi copy/lưu'});
+      appendBannedNote_(sug, data);   // từ cấm còn sót / AI đã tự viết lại
 
       const ta = addEl(sug,'textarea',{id:'zai-sug-edit', rows:4});
       ta.style.cssText='width:100%;box-sizing:border-box;font-size:12px;padding:8px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;margin-top:4px;font-family:inherit';

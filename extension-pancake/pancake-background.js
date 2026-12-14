@@ -1104,7 +1104,8 @@ async function callAI_(cfg, prompt, withProducts) {
     return await _callAiDirect_(cfg.aiProvider, cfg.aiApiKey, cfg.aiModel, prompt);
   }
   const data = await callAiWithRetry_(cfg.gasUrl, prompt, withProducts);
-  return { text: data.text, provider: data.provider, image: data.image || null, imageSkipped: data.imageSkipped || null };
+  // bannedHits/rewritten: cờ TỪ CẤM do GAS trả (callAI_ quét lại câu AI) — chuyển tiếp để content.js cảnh báo CS; AI riêng (gọi thẳng nhà cung cấp) không qua GAS nên không có cờ.
+  return { text: data.text, provider: data.provider, image: data.image || null, imageSkipped: data.imageSkipped || null, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Dung cho nut "🔍 Kiem tra Key" trong trang Options — CHI goi truc tiep provider CS vua chon
@@ -1171,7 +1172,8 @@ async function handleFetchSuggestion(payload) {
     suggestion: (data.text || "").trim(),
     provider: data.provider,
     image: data.image || null,
-    imageSkipped: data.imageSkipped || null
+    imageSkipped: data.imageSkipped || null,
+    bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten
   };
 }
 
@@ -1243,7 +1245,7 @@ async function handleFetchOpener(payload) {
 
   const withProducts = payload?.withProducts !== undefined ? payload.withProducts : !!cfg.useProducts;
   const data = await callAI_(cfg, prompt, withProducts);
-  return { suggestion: (data.text || "").trim(), provider: data.provider };
+  return { suggestion: (data.text || "").trim(), provider: data.provider, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Danh sach nhac hen hom nay cho 1 CS — action:'reminders' (GET, chi doc, khong ghi gi).
@@ -1328,7 +1330,7 @@ async function handleFetchFollowUpSuggestion(payload) {
     `Soạn 1 tin nhắn hỏi thăm/follow-up chủ động, ngắn gọn, thân thiện, tiếng Việt tự nhiên để chủ động nhắn cho khách này hôm nay.`;
 
   const data = await callAI_(cfg, prompt, !!cfg.useProducts);
-  return { suggestion: (data.text || "").trim(), provider: data.provider };
+  return { suggestion: (data.text || "").trim(), provider: data.provider, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Tra cuu bang gia theo tu khoa — action:'priceSearch' (GET, chi doc). Backend tu tim
