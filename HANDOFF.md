@@ -3,6 +3,8 @@
 - ✅ Chuyển js/110 sang NẠP KHI CẦN (module `posorders`, stub + mục `act:posorders` ở js/29, chỉ admin) → 897 KB, chạy đủ các bước kiểm tra của deploy-web ở máy đều đạt. Còn dư rất ít (3 KB): tính năng mới nên nạp khi cần.
 - ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Menu → Hồ sơ → 🛒 Đơn POS trực tiếp → so vài đơn với POS thật. (F5 lại thì bấm mục menu lần nữa.)
 
+## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1, B2 xong)
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 5/5: TRANG CHÍNH SÁCH RIÊNG TƯ) — XONG phần soạn
 - ✅ `docs/privacy-policy.html` (VN + EN, khớp code: Trợ năng bỏ qua ô mật khẩu, không gửi chữ gõ, dịch màn hình on-device, mạng chỉ cho mẫu/tên CS/ghi âm đính kèm).
 - ⚠️ Duyên cần: (a) điền email liên hệ ở 2 chỗ `[ĐIỀN EMAIL LIÊN HỆ]`/`[CONTACT EMAIL]`; (b) đăng file lên URL công khai (vd GitHub Pages hoặc trang riêng) rồi dán URL vào Play Console › App content › Privacy policy.
@@ -216,7 +218,8 @@
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
 - ✅ B1 hạ tầng: `js/00-lazy.js` (LazyJs.load/stub/isLoaded) + thẻ trong index.html (đứng đầu các file js); `tools/measure-load.js` + `tools/test-budget.js` chỉ tính file tải ngay (thẻ `type="text/lazy"` tính riêng); test `tools/test-lazy-js.js` (11 ca; phá thử: bỏ cache nạp / bỏ thử lại / bỏ chống lặp → đỏ hoặc treo) và thêm vào CI deploy-web. Nâng trần indexBytes 165.000→170.000 (index.html đã 166.948 do phiên khác trước khi thêm thẻ). Chưa tách module nào nên JS nén vẫn 897 KB.
 - KẾ HOẠCH (script phân tích: nhóm file ít "cửa vào" nhất, mỗi bước 1 module, mỗi bước push): B2 đối soát kế toán (js/61-recon-export + 102–105, 95 KB, cửa vào: openKtRecon_, exportReconAll_ — `_ktAllowed_`/`_reconAllowed_` ở lại nạp ngay); B3 đơn các kênh (js/100-a…f + 101, 98 KB; cửa vào openKenhFlowConfig, openOrderStatusFlow, _knOpenDetail); B4 kho (js/46, 46 KB, openKhoModal); B5 AMIS (106–107, 24 KB; amisExportOpen, amisCan_ dùng đồng bộ → xem kỹ); B6 thư viện SP (js/94, 32 KB; plibOpen/plibSearch/plibPreload ở js/69).
-- ⏭ VIỆC KẾ TIẾP: B2.
+- ✅ B2 ĐỐI SOÁT KẾ TOÁN: `js/60-kt-recon-stub.js` (nhỏ, nạp ngay) giữ 2 hàm kiểm quyền `_reconAllowed_` + `_ktAllowed_` (js/13 gọi ĐỒNG BỘ để quyết định hiện nút → không stub được; đã GỠ khỏi js/61 và js/104 để không trùng hàm) + `LazyJs.stub('kt-recon', ['openKtRecon_','exportReconAll_'])`; 5 file js/61, 102, 103, 105, 104 thành thẻ `type="text/lazy" data-lazy="kt-recon"` (đúng thứ tự cũ). Kết quả đo: JS nén 897 → 871 KB gz (−26 KB gz, −106 KB nguồn); trần 900. Test mới `tools/test-lazy-modules.js` (nạp file thật từng module đúng thứ tự, mọi cửa vào bị ghi đè bằng hàm thật, và CHỐNG QUÊN CỬA VÀO: tên do file lazy định nghĩa mà file khác còn gọi mà chưa stub → đỏ; phá thử 2 lần → đỏ; lỗi của chính test lúc viết: ghép thẻ thiếu </script> nên chỉ nạp 1/5 file — đã sửa + thêm kiểm số file) + vào CI; sửa test-kt-recon-ui và test-recon-export nạp thêm stub. Chưa thử bấm trên trình duyệt thật: Duyên mở Báo cáo B → Tác vụ → "🧾 Đối soát kế toán" và "📗 Excel đối soát" (admin) — lần đầu hơi trễ ~1 giây để nạp file, các lần sau tức thì.
+- ⏭ VIỆC KẾ TIẾP: B3 đơn các kênh (js/100-a…f + 101).
 
 
 

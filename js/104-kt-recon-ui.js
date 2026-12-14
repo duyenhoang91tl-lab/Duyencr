@@ -7,7 +7,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 var _ktState = { kt: null, res: null, fileName: '', busy: false, dateFrom: '', dateTo: '', crmWarn: [] };
 
-function _ktAllowed_(){ try { return typeof _srIsAdmin === 'function' && !!_srIsAdmin(); } catch (e){ return false; } }
+// _ktAllowed_ (kiểm quyền admin) nằm ở js/60-kt-recon-stub.js (nạp ngay) vì js/13 gọi đồng bộ để hiện nút; file này nạp khi bấm.
 function _ktEsc_(s){ return (typeof esc === 'function') ? esc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function(m){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
 function _ktFmt_(n){ return (typeof fmt === 'function') ? fmt(Math.round(Number(n) || 0)) : String(Math.round(Number(n) || 0)); }
 
