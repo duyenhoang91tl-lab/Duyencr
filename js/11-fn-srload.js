@@ -1847,6 +1847,10 @@ function _srKdKpiHtml_(d, dKd, kdRows){
     ord = 0;
     d.orders.forEach(function(o){ var sh = _srOrderShares_(o, 'adj'); for (var i = 0; i < sh.length; i++){ if (set[sh[i].name]){ ord++; break; } } });
   }
+  // NGUYÊN NHÂN GỐC (Duyên 2026-12-14, ảnh 514 vs 310): mục 3 (thẻ Phòng KD chung) đã đổi Số đơn = đơn thực theo NGƯỜI TẠO (Σ closedReal, cùng số với 'Tỷ lệ chốt TB 310 đơn'),
+  // còn mục 2 vẫn đếm theo đơn chia cho sale (ra 514) nên cùng 1 phòng hiện 2 số đơn + 2 mức Trung bình đơn. Nay mục 2 dùng đúng cùng quy tắc với mục 3.
+  var cRows_ = ((dKd && dKd.saleCloseRate) || []).filter(function(r){ return r && (Number(r.held) > 0 || Number(r.closed) > 0 || Number(r.closedReal) > 0); });
+  if (cRows_.length && cRows_.every(function(r){ return r.closedReal !== undefined && r.closedReal !== null; })) ord = _srRealClosed_(cRows_);
   var tb = ord ? Math.round(gt / ord) : 0;
   return '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #6d28d9"><div class="kpi-val" style="color:#6d28d9">' + fmt(ord) + '</div><div class="kpi-label"><b>Số đơn Phòng Kinh doanh</b></div></div>' +

@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — BÁO CÁO B: SỐ ĐƠN / TB ĐƠN MỤC 2 LỆCH MỤC 3) — XONG, push main
+- Duyên báo: mục 2 hiện 514 đơn, TB 5.013.438đ; mục 3 cùng Phòng KD hiện 310 đơn, TB 8.312.604đ.
+- NGUYÊN NHÂN GỐC: mục 3 (thẻ Phòng KD chung/_srTeamViewData_/_srTeamCommonData_) đã đổi Số đơn = đơn thực theo NGƯỜI TẠO (Σ closedReal — cùng số "310 đơn" ở thẻ Tỷ lệ chốt TB), còn `_srKdKpiHtml_` (mục 2) vẫn cộng đơn chia cho từng sale (514, đơn bán chung bị đếm lặp) → 2 số đơn + 2 mức TB đơn cho cùng 1 phòng.
+- ✅ Sửa: `_srKdKpiHtml_` dùng cùng quy tắc (Σ closedReal khi mọi dòng đều có closedReal, lọc held/closed/closedReal>0 như mục 3); thiếu closedReal thì giữ cách cũ. js/11 v=20261214b. Test mới tools/test-b-kd-kpi-orders.js (phá thử bắt được); test team-view/page-head/quick-layout/chart-real-orders vẫn xanh; check-health 0 lỗi.
+- ⚠️ Chưa rà: Báo cáo A và mục khác có thẻ "Số đơn" riêng (vd bảng Theo Sale tổng đơn chia đều) — nếu Duyên thấy lệch tiếp thì chụp gửi.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5 kiểm tra mục 2 = 310 · tiếp bước C đồng bộ Play (xem mục trước).
+
 ## 2026-12-14 (phiên Claude — POS: KẾT QUẢ XEM TRƯỚC 01/12 → 14/12 CỦA DUYÊN, ĐÃ ĐỐI CHIẾU) — chưa ghi gì, chờ Duyên bấm Ghi
 - JSON Duyên gửi (`posOrdersSync` dryRun:true, shop "SHOP - PTH", cửa sổ 01/12 00:00 → 14/12 23:59:59 giờ VN): `fetched 1791 = total 1791`, `pages 18`, `partial false` (đọc HẾT 1 lần, KHÔNG cần chia ngày), `beforeFrom 419`, `plan {append 1372, update 0, unchanged 0, cancelled 0, skippedDeleted 0, noId 0, dupOrders 0, dupSheetIds 0}`.
 - ĐỐI CHIẾU (mình tự kiểm): 1791 − 419 = **1372 = plan.append** ✔; 18 trang × 100 ≥ 1791 > 17 × 100 ✔; sheet `pos` còn trống nên update/unchanged = 0 là đúng; không trùng đơn, không thiếu mã đơn. 419 đơn "beforeFrom" = đơn TẠO trước 01/12 nhưng được SỬA trong cửa sổ (lọc theo `updated_at`) → bỏ đúng ý (thuộc sheet "dữ liệu đơn" cũ). Mẫu 3 đơn đầu (M49494/95/96, 01/12 08:22–08:39): SĐT/tên đã che, cột Thẻ = TAG ("thuongBT, Giao không thành"), nguồn "Facebook", giá sau giảm 2.250.000, giá niêm yết 2.500.000, trạng thái Đã gửi/Đã nhận → khớp các quyết định B2 đã duyệt.
