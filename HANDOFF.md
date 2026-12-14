@@ -4,7 +4,8 @@
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ J1: ExpanderService.kt — công tắc AUTO_TAP_CHAT_PHOTO_BUTTON = false: dịch vụ không còn tự bấm nút ảnh của app chat; nhiều hình → mở bảng chia sẻ Android (như nút Chia sẻ). Đổi true để bật lại
 - ✅ J2: điền thông tin nhà phát triển vào 8 trang pháp lý (Grace Dory · duyenhoang91.tl@gmail.com · Vietnam · luật điều chỉnh Vietnam, giữ quyền người tiêu dùng bắt buộc của nước người dùng); fill-legal --check sạch
-- ⏭ J3: sửa 2 gạch đầu dòng công bố Trợ năng (disc_body 8 ngôn ngữ + 8 trang pháp lý) cho khớp việc không còn tự bấm nút ảnh; rồi Duyên: Actions xanh, quay video khai báo, tạo icon/ảnh, nộp Play (loại Việt Nam khỏi Countries), thu hồi token
+- ✅ J3: công bố Trợ năng (disc_body 8 ngôn ngữ, sinh lại strings.xml) + 8 trang pháp lý bỏ câu "tìm/bấm nút ảnh của app chat" cho khớp việc đã tắt tự bấm; chk.py 7 trang OK, fill-legal --check sạch; PLAY-LISTING mục 6 ghi trạng thái đã tắt
+- ⏭ Duyên: (1) xem Actions build-android-rieng xanh (2) quay video khai báo Trợ năng (3) tạo icon 512, ảnh bìa, ảnh chụp (4) tài khoản Play + Trader status, chọn nước (bỏ Việt Nam) (5) thu hồi token PAT; nhờ người bản ngữ rà bản dịch
 
 ## 2026-12-14 (phiên Claude — ĐỐI CHIẾU PATCH "pancake-mau-tin" + ZIP extension-pancake CỦA DUYÊN VỚI REPO) — KẾT LUẬN: REPO KHÔNG THIẾU GÌ, KHÔNG CẦN ÁP PATCH (Duyên chỉ cần cài lại extension bản mới)
 - ĐỀ BÀI Duyên: gửi `pancake-mau-tin.patch` (5/12) + `extension-pancake_1.zip` + ảnh cửa sổ "Sửa câu trả lời nhanh", nhờ xem Pancake còn thiếu gì thì cập nhật.
