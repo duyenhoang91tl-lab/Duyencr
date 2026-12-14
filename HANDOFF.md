@@ -65,8 +65,9 @@
   - ✅ Sửa build 6/8: trả lại chuỗi menu_suggest_on/off `values-fr` (J3 xoá nhầm).
   - ✅ Sửa build 7/8: trả lại chuỗi menu_suggest_on/off `values-de` (J3 xoá nhầm).
   - ✅ Sửa build 8/8: trả lại chuỗi menu_suggest_on/off `values-ja` (J3 xoá nhầm).
-- ĐANG LÀM: sửa build đỏ
-- ⏭ BƯỚC KẾ TIẾP: build.gradle.kts (1.6)
+  - ✅ Bản 1.6 (versionCode 7) — 1.5 đã dùng cho form CSV.
+- ĐANG LÀM: chờ CI
+- ⏭ BƯỚC KẾ TIẾP: xem "Build Android VietTat RIENG" xanh
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
