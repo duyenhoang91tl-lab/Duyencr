@@ -1,11 +1,10 @@
-<<<<<<< HEAD
 ## 2026-12-14 (phiên Claude — AI KEY FREE: HIỆN CẢNH BÁO TỪ CẤM TRÊN PANCAKE AI + ZALO AI) — XONG, push main
 - KIỂM TRA TRƯỚC KHI LÀM: các việc còn lại của hàng đợi AI key free đã được phiên khác làm xong từ 10–12/12 (2c admin chọn nhà/thứ tự/model trong dock "⚙ Cài đặt AI cho cả team", 4B server chặn ghi nếu không phải admin, KB 19, nút Kiểm tra từng key `aiKeyTest`). Việc THẬT SỰ còn trống: không có dòng nào ở web/extension dùng cờ `bannedHits`/`rewritten` GAS trả (Bước 3) → CS không biết câu AI còn từ cấm.
 - NGUYÊN NHÂN GỐC: `pancake-background.js` làm RƠI cờ — `callAI_`/`handleFetchSuggestion`/mở đầu/follow-up chỉ trả `text/provider/image`; Zalo nhận đủ `data` nhưng không hiển thị. ✅ Sửa: background Pancake chuyển tiếp `bannedHits` (chỉ nhận mảng không rỗng) + `rewritten` ở 4 nơi; `bannedNote_`/`appendBannedNote_` ở `pancake-content.js` và `zalo-content.js`: còn từ cấm → khối ĐỎ "⚠ Còn từ cấm trong câu này: … — hãy sửa trước khi gửi"; chỉ rewritten → khối XANH "✓ AI đã tự viết lại để tránh từ cấm"; câu sạch → không hiện gì. Áp cho: gợi ý trả lời, 3 câu mở đầu, follow-up (Pancake) và gợi ý phản hồi, 3 câu mở đầu (Zalo). Extension Pancake + Zalo → v2026.12.14.2.
 - PHẠM VI CỐ Ý: (a) AI RIÊNG của CS (gọi thẳng nhà cung cấp, không qua GAS) không có cờ — chưa quét tại máy; (b) kịch bản gửi hàng loạt Zalo (`VARIANT_DELIM`, 3 phiên bản) chưa hiện cảnh báo; (c) CRM web không có luồng AI trả lời khách nên không đổi. Nếu cần (a)/(b) báo mình.
 - 🧪 `tools/test-banned-hits-ui.js` (32 ca: hàm cảnh báo của cả 2 extension với DOM giả, background chạy thật qua `callAI_` + `handleFetchSuggestion` kể cả AI riêng, 7 điểm nối giao diện). Phá thử 13 kiểu (làm rơi cờ ở từng nơi, bỏ hiển thị, bỏ truyền cờ follow-up/opener, không kiểm kiểu mảng, từ cấm không đỏ, bỏ rewritten) đều bị bắt. test-menh*/pk-*/ai-*, check-ext-parity, check-health, split-gas xanh. docs/crm-kb/02 cập nhật.
 - ⏭ VIỆC KẾ TIẾP (Duyên): reload extension Pancake + Zalo (v2026.12.14.2). Thử: thêm 1 từ cấm vào bảng Từ cấm (chưa điền "thay thế"), nhờ khách hỏi đúng chủ đề → nếu AI vẫn dùng sẽ thấy khối đỏ. Hàng đợi AI key free: KHÔNG còn việc code bắt buộc.
-=======
+
 ## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
 - DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
@@ -319,7 +318,6 @@
 - ✅ K1: store/graphics/ — icon-512.png, feature-1024x500-en.png + -vi.png (vẽ tự thiết kế bằng make_graphics.py: bong bóng chat + tia chớp, không dùng logo/thương hiệu nào)
 - ✅ K2: icon launcher mipmap-mdpi…xxxhdpi thay bằng icon mới (cùng hình icon-512 Play để trùng nhau)
 - ⏭ K3: ảnh chụp màn hình phải CHỤP TỪ MÁY THẬT (không làm giả); Duyên: Actions xanh, quay video Trợ năng, nộp Play (bỏ Việt Nam), thu hồi token
->>>>>>> origin/main
 
 ## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
 - ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
