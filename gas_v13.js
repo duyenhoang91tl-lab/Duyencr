@@ -5938,6 +5938,59 @@ function posOrdersToRows_(orders, opts) {
   (orders || []).forEach(function(o) { var r = posOrderToRow_(o, opts); if (!r.skip) out.push(r.row); });
   return out;
 }
+
+// ── B3a: KE HOACH GHI sheet 'pos' (HAM THUAN, khong doc/ghi sheet) — Duyen 14/12/2026. Test: tools/test-pos-sync-plan.js ──
+// sheetRows = cac dong HIEN CO cua sheet 'pos' (A:T, bo dong tieu de; phan tu 0 = dong so 2). Cot T (chi so 19) = MA DON POS (order.id, vd "M49578") = KHOA UPSERT.
+// Cot T nam NGOAI vung doc cua bao cao (A:S) nen khong anh huong bao cao. orders = mang don API. Tra:
+//  { appends: [dong 20 cot moi, da gan STT cot A], updates: [{ rowNo (so dong THAT, 1-based), row (20 cot day du) }], unchanged, cancelled: [rowNo da dat "Huy don"], skippedDeleted, noId, dupSheetIds, dupOrders }
+// QUY TAC: (1) don da co (theo cot T) → chi GHI cot B..Q va S khi GIA TRI DOI (so khop sau khi chuan hoa chuoi); KHONG BAO GIO dung toi cot A (STT) va cot R (ma bo dem) → chay lai nhieu lan khong doi gi.
+// (2) don moi → noi cuoi, STT = (STT lon nhat dang co) + 1, sap theo gio tao tang dan. (3) don "Moi xoa" (status 7): chua co trong sheet thi BO QUA; da co thi dat cot O = "Hủy đơn" (KHONG xoa dong — posRow la khoa duy nhat o nhieu noi, xoa dong lam lech).
+// (4) cung 1 don xuat hien 2 lan trong ket qua API (du lieu doi giua cac trang) → lay ban co updated_at moi hon.
+var POS_COL_ORDERID_ = 19;     // cot T
+var POS_SHEET_WIDTH_ = 20;     // A:T
+function _posCellKey_(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+function posSyncPlan_(sheetRows, orders, opts) {
+  sheetRows = sheetRows || []; orders = orders || [];
+  var out = { appends: [], updates: [], unchanged: 0, cancelled: [], skippedDeleted: 0, noId: 0, dupSheetIds: 0, dupOrders: 0 };
+  var idRow = {}, maxStt = 0;
+  for (var i = 0; i < sheetRows.length; i++) {
+    var r = sheetRows[i] || [], id = _posCellKey_(r[POS_COL_ORDERID_]), stt = Number(r[0]);
+    if (isFinite(stt) && stt > maxStt && r[0] !== '' && r[0] != null) maxStt = stt;
+    if (!id) continue;
+    if (idRow.hasOwnProperty(id)) { out.dupSheetIds++; continue; }   // trung trong sheet: giu dong DAU
+    idRow[id] = i;
+  }
+  // gop trung trong ket qua API (giu ban moi hon theo updated_at; bang nhau → ban sau)
+  var byId = {}, order = [];
+  orders.forEach(function(o) {
+    var id = _posCellKey_(o && o.id);
+    if (!id) { out.noId++; return; }
+    if (byId.hasOwnProperty(id)) { out.dupOrders++; if (String(o.updated_at || '') >= String(byId[id].updated_at || '')) byId[id] = o; return; }
+    byId[id] = o; order.push(id);
+  });
+  var list = order.map(function(id) { return byId[id]; });
+  list.sort(function(a, b) { var x = String(a.inserted_at || ''), y = String(b.inserted_at || ''); return x < y ? -1 : x > y ? 1 : 0; });   // on dinh: bang nhau giu thu tu API
+  var CMP = []; for (var c = 1; c <= 16; c++) CMP.push(c); CMP.push(18);   // cot so sanh: B..Q va S (khong A, R, T)
+  list.forEach(function(o) {
+    var conv = posOrderToRow_(o, opts), id = conv.id;
+    var at = idRow.hasOwnProperty(id) ? idRow[id] : -1;
+    if (conv.skip) {   // "Moi xoa"
+      if (at < 0) { out.skippedDeleted++; return; }
+      var old0 = sheetRows[at].slice(); while (old0.length < POS_SHEET_WIDTH_) old0.push('');
+      if (_posCellKey_(old0[14]) === POS_STATUS_TEXT_[6]) { out.unchanged++; return; }
+      old0[14] = POS_STATUS_TEXT_[6]; out.updates.push({ rowNo: at + 2, row: old0 }); out.cancelled.push(at + 2); return;
+    }
+    var nr = conv.row.slice(); nr[POS_COL_ORDERID_] = id;
+    if (at < 0) { nr[0] = ++maxStt; out.appends.push(nr); idRow[id] = sheetRows.length + out.appends.length - 1; return; }
+    var old = sheetRows[at].slice(); while (old.length < POS_SHEET_WIDTH_) old.push('');
+    var diff = false;
+    CMP.forEach(function(k) { if (_posCellKey_(old[k]) !== _posCellKey_(nr[k])) diff = true; });
+    if (!diff) { out.unchanged++; return; }
+    var merged = nr.slice(); merged[0] = old[0]; merged[17] = old[17];   // giu STT + ma bo dem
+    out.updates.push({ rowNo: at + 2, row: merged });
+  });
+  return out;
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
