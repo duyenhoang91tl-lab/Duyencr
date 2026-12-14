@@ -3,7 +3,8 @@
 - LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
 - ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
 - ✅ K1: store/graphics/ — icon-512.png, feature-1024x500-en.png + -vi.png (vẽ tự thiết kế bằng make_graphics.py: bong bóng chat + tia chớp, không dùng logo/thương hiệu nào)
-- ⏭ K2: thay icon launcher mipmap-* bằng icon mới (48/72/96/144/192); K3: ảnh chụp màn hình phải CHỤP TỪ MÁY THẬT (không làm giả); Duyên: Actions xanh, quay video Trợ năng, nộp Play (bỏ Việt Nam), thu hồi token
+- ✅ K2: icon launcher mipmap-mdpi…xxxhdpi thay bằng icon mới (cùng hình icon-512 Play để trùng nhau)
+- ⏭ K3: ảnh chụp màn hình phải CHỤP TỪ MÁY THẬT (không làm giả); Duyên: Actions xanh, quay video Trợ năng, nộp Play (bỏ Việt Nam), thu hồi token
 
 ## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
 - ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
