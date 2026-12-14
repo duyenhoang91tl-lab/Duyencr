@@ -24,13 +24,13 @@ import java.io.File
  * Bảng chọn nội dung GỌN kiểu bảng chọn ảnh của Android/Google Photos (Duyên yêu cầu 2026-10-27):
  *  - chữ: thẻ gọn (tối đa 3 dòng); hình + ghi âm: LƯỚI 3 cột ô vuông nhỏ, dấu tích tròn ở góc trên trái;
  *  - chạm = chọn / bỏ chọn, chọn NHIỀU chữ + nhiều hình cùng lúc; NHẤN GIỮ một hình = xem to (chạm để đóng);
- *  - thanh nổi phía dưới: ✕ đóng · "Đã chọn n" · Chia sẻ · Chèn;
+ *  - thanh nổi phía dưới: ✕ đóng · "Đã chọn n" · Chia sẻ · Chèn; nút 🎁 ở hàng tiêu đề = ghép combo tạo trên máy;
  *  - cao tối đa ~50% màn hình (do ExpanderService quyết định qua [heightPx]); tự đổi sáng/tối theo hệ thống.
  * Chỉ dựng giao diện; việc chèn/gửi do [onInsert]/[onShare] (ExpanderService) làm, nhận các lựa chọn đã chọn theo đúng thứ tự trong danh sách.
  */
 class Picker(
     private val ctx: Context,
-    private val options: List<String>,
+    base: List<String>,
     private val name: String?,
     private val heightPx: Int,
     private val onInsert: (List<String>) -> Unit,
@@ -57,6 +57,9 @@ class Picker(
     private val cBar = if (dark) 0xFF38383B.toInt() else 0xFFECEAF0.toInt()
     private val cTint = if (dark) 0xFF2B3A55.toInt() else 0xFFDCE8FE.toInt()
 
+    /** Danh sách đang hiện = mẫu tin khớp viết tắt, cộng thêm combo người dùng chọn bằng nút 🎁. */
+    private var options: List<String> = base
+    private lateinit var list: LinearLayout
     private val selected = LinkedHashSet<Int>()
     private val frames = HashMap<Int, View>()
     private val marks = HashMap<Int, TextView>()
@@ -100,8 +103,8 @@ class Picker(
     private fun refresh() {
         val n = selected.size
         title.text = if (name != null) ctx.getString(R.string.pk_customer, Store.given(name)) else ctx.getString(R.string.pk_multi)
-        count.text = if (n == 0) ctx.getString(R.string.pk_none) else ctx.getString(R.string.pk_n, n)
-        count.setTextColor(if (n == 0) cSub else cText)
+        count.text = if (n == 0) "" else ctx.getString(R.string.pk_n, n)
+        count.setTextColor(cText)
         btnShare.alpha = if (n == 0) 0.4f else 1f
         btnInsert.alpha = if (n == 0) 0.4f else 1f
         for ((i, v) in frames) {
@@ -170,19 +173,8 @@ class Picker(
         return f
     }
 
-    fun build(): View {
-        val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
-        round(root, 20)
-
-        val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(View(ctx).apply { background = box(0x55888888, 0x55888888, 0, 2) },
-            LinearLayout.LayoutParams(dp(36), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) })
-        title = TextView(ctx).apply {
-            textSize = 13f; setTextColor(cSub); setPadding(dp(16), dp(8), dp(16), dp(4))
-        }
-        col.addView(title)
-
-        val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(2), dp(10), dp(84)) }
+    private fun fillList() {
+        list.removeAllViews(); frames.clear(); marks.clear(); tiles.clear()
         fun header(t: String) = TextView(ctx).apply { text = t; textSize = 13f; setTextColor(cSub); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(4), dp(8), dp(4), dp(2)) }
         val textIdx = options.indices.filter { kindOf(options[it]) == null }
         val mediaIdx = options.indices.filter { kindOf(options[it]) != null }
@@ -196,6 +188,53 @@ class Picker(
             idx.forEachIndexed { c, i -> row.addView(tile(i, options[i], cell, c)) }
             list.addView(row)
         }
+    }
+
+    /** Lớp phủ danh sách combo; chạm 1 combo = đưa chữ + mẫu tin + ảnh lên đầu danh sách và tích sẵn (mục đã tích trước đó giữ nguyên). */
+    private fun showCombos(root: FrameLayout) {
+        val panel = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(12)) }
+        val scroll = ScrollView(ctx).apply { setBackgroundColor(cBg); elevation = 10 * d; isClickable = true; addView(panel) }
+        fun row(t: String, onTap: () -> Unit) = TextView(ctx).apply {
+            text = t; textSize = 15f; setTextColor(cText); background = box(cCard, cLine, 1, 12)
+            setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { onTap() }
+            layoutParams = LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(6) }
+        }
+        panel.addView(row(ctx.getString(R.string.combo_back)) { root.removeView(scroll) })
+        if (ComboStore.combos.isEmpty()) panel.addView(TextView(ctx).apply {
+            text = ctx.getString(R.string.combo_empty); textSize = 14f; setTextColor(cSub); setPadding(dp(4), dp(12), dp(4), dp(4))
+        })
+        ComboStore.combos.forEach { c ->
+            panel.addView(row("🎁 " + c.name + if (c.images.isEmpty()) "" else "  ·  🖼 " + c.images.size) {
+                val items = ComboOpts.options(c).filter { kindOf(it) == null || File(pathOf(it)).exists() }
+                val (all, on) = ComboOpts.merge(items, options, selectedOptions())
+                options = all; selected.clear(); selected.addAll(on)
+                root.removeView(scroll); fillList(); refresh()
+            })
+        }
+        root.addView(scroll, FrameLayout.LayoutParams(MP, MP))
+    }
+
+    fun build(): View {
+        val root = FrameLayout(ctx).apply { background = box(cBg, cBg, 0, 20); elevation = 12 * d }
+        round(root, 20)
+
+        val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(View(ctx).apply { background = box(0x55888888, 0x55888888, 0, 2) },
+            LinearLayout.LayoutParams(dp(36), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) })
+        title = TextView(ctx).apply {
+            textSize = 13f; setTextColor(cSub); setPadding(dp(16), dp(8), dp(16), dp(4))
+        }
+        val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(title, LinearLayout.LayoutParams(0, WC, 1f))
+        head.addView(TextView(ctx).apply {
+            text = "🎁 " + ctx.getString(R.string.combo_title); textSize = 14f; setTextColor(cAccent); typeface = Typeface.DEFAULT_BOLD
+            background = box(cCard, cLine, 1, 18); setPadding(dp(12), dp(7), dp(12), dp(7))
+            setOnClickListener { showCombos(root) }
+        }, LinearLayout.LayoutParams(WC, WC).apply { rightMargin = dp(10); topMargin = dp(4) })
+        col.addView(head)
+
+        list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(2), dp(10), dp(84)) }
+        fillList()
         col.addView(ScrollView(ctx).apply { addView(list) }, LinearLayout.LayoutParams(MP, 0, 1f))
         root.addView(col, FrameLayout.LayoutParams(MP, MP))
 
@@ -205,7 +244,8 @@ class Picker(
             setPadding(dp(6), dp(6), dp(8), dp(6))
         }
         bar.addView(TextView(ctx).apply {
-            text = "✕"; textSize = 20f; setTextColor(cText); gravity = Gravity.CENTER
+            text = "✕"; textSize = 18f; setTextColor(cText); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+            background = box(cCard, cLine, 1, 22); elevation = 2 * d
             setOnClickListener { onClose() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         count = TextView(ctx).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD }
