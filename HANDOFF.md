@@ -59,8 +59,9 @@
   - ✅ Bước 11: bản 1.5 (versionCode 6).
   - ✅ Sửa build 1/8: trả lại chuỗi menu_suggest_on/off `values` (J3 xoá nhầm).
   - ✅ Sửa build 2/8: trả lại chuỗi menu_suggest_on/off `values-vi` (J3 xoá nhầm).
+  - ✅ Sửa build 3/8: trả lại chuỗi menu_suggest_on/off `values-es` (J3 xoá nhầm).
 - ĐANG LÀM: sửa build đỏ
-- ⏭ BƯỚC KẾ TIẾP: khôi phục chuỗi file tiếp theo (2/8)
+- ⏭ BƯỚC KẾ TIẾP: khôi phục chuỗi file tiếp theo (3/8)
 
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
