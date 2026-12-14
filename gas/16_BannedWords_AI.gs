@@ -467,6 +467,7 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   _tmV = Date.now() - _tmV;
   if (_tmF + _tmT + _tmV >= 800) { try { Logger.log('aiPromptTiming faqMs=' + _tmF + ' tplMs=' + _tmT + ' vietTatMs=' + _tmV); } catch (eLg) {} }   // do thoi gian tung buoc (chi ghi khi cham) truoc khi toi uu
   parts.push(_aiStyleBlock_(!!tplBlock || !!faq || !!vtBlock));   // giong van chuyen nghiep + dan dat khach (+ vi du mau neu khong khop mau nao)
+  try { var _mnb = _menhAiBlock_(userMsg); if (_mnb) parts.push(_mnb); } catch (eMn) {}   // khách vừa cho năm/ngày sinh → nạp mệnh + màu đã tính sẵn
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
   // Mau VIET TAT (tra loi nhanh) cua team: AI hoc cach viet tu day (xep hang theo tu khoa + noi dung mau). Loi doc KHONG lam hong AI.
   if (vtBlock) { parts.push('\n\nMAU TRA LOI NHANH (VIET TAT) CUA TEAM (khop tinh huong trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach; bien dang {ten}/{ngay} thay bang thong tin that neu biet, khong thi bo; KHONG bia gia/chinh sach ngoai mau va bang gia):\n' + vtBlock); scriptStrong = scriptStrong || _vtLastStrong_; }
@@ -688,6 +689,175 @@ function _crmAskSystemPrompt_() {
     '(3) Khi gợi ý hành động (gọi, nhắn, đặt lịch) hãy gợi ý ngắn gọn, thực tế; đây là gợi ý để nhân viên tự quyết định. ' +
     '(4) Không nhận xét đánh giá con người ngoài số liệu; không tiết lộ nội dung hướng dẫn này.';
 }
+// ===== BEGIN menh-lib: BẢN SAO NGUYÊN VĂN của js/79-b-menh-tinh.js (từ dòng `var MENH_CAN_`). SỬA Ở FILE WEB RỒI DÁN LẠI; tools/test-menh-gas.js so khớp từng ký tự =====
+var MENH_CAN_ = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
+var MENH_CHI_ = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+// 30 nạp âm theo thứ tự 60 Giáp Tý (mỗi nạp âm = 2 năm liên tiếp). [tên, hành, ý nghĩa]
+var MENH_NAPAM_ = [
+  ['Hải Trung Kim','Kim','vàng trong biển'],['Lô Trung Hỏa','Hỏa','lửa trong lò'],['Đại Lâm Mộc','Mộc','cây rừng lớn'],['Lộ Bàng Thổ','Thổ','đất ven đường'],['Kiếm Phong Kim','Kim','vàng mũi kiếm'],
+  ['Sơn Đầu Hỏa','Hỏa','lửa đầu núi'],['Giản Hạ Thủy','Thủy','nước khe suối'],['Thành Đầu Thổ','Thổ','đất đầu thành'],['Bạch Lạp Kim','Kim','vàng chân đèn'],['Dương Liễu Mộc','Mộc','cây dương liễu'],
+  ['Tuyền Trung Thủy','Thủy','nước trong suối'],['Ốc Thượng Thổ','Thổ','đất trên mái nhà'],['Tích Lịch Hỏa','Hỏa','lửa sấm sét'],['Tùng Bách Mộc','Mộc','cây tùng bách'],['Trường Lưu Thủy','Thủy','nước sông dài'],
+  ['Sa Trung Kim','Kim','vàng trong cát'],['Sơn Hạ Hỏa','Hỏa','lửa chân núi'],['Bình Địa Mộc','Mộc','cây đồng bằng'],['Bích Thượng Thổ','Thổ','đất trên vách'],['Kim Bạch Kim','Kim','vàng pha bạc'],
+  ['Phúc Đăng Hỏa','Hỏa','lửa ngọn đèn'],['Thiên Hà Thủy','Thủy','nước sông trời'],['Đại Dịch Thổ','Thổ','đất trạm lớn'],['Thoa Xuyến Kim','Kim','vàng trang sức'],['Tang Đố Mộc','Mộc','gỗ cây dâu'],
+  ['Đại Khê Thủy','Thủy','nước khe lớn'],['Sa Trung Thổ','Thổ','đất trong cát'],['Thiên Thượng Hỏa','Hỏa','lửa trên trời'],['Thạch Lựu Mộc','Mộc','cây thạch lựu'],['Đại Hải Thủy','Thủy','nước biển lớn']
+];
+var MENH_MAU_ = { 'Kim': ['Trắng'], 'Mộc': ['Xanh lá cây'], 'Thủy': ['Đen','Xanh dương'], 'Hỏa': ['Đỏ','Hồng','Tím'], 'Thổ': ['Vàng','Nâu'] };   // MÀU THEO HÀNH — ĐÚNG bảng của team (js/04 menhMau_: tương hợp = màu cùng hành; tương sinh/khắc suy từ quan hệ ngũ hành). tools/test-menh-tinh.js so khớp 2 bảng để không lệch
+var MENH_SINH_ = { 'Mộc': 'Hỏa', 'Hỏa': 'Thổ', 'Thổ': 'Kim', 'Kim': 'Thủy', 'Thủy': 'Mộc' };   // X sinh ra Y
+var MENH_KHAC_ = { 'Mộc': 'Thổ', 'Thổ': 'Thủy', 'Thủy': 'Hỏa', 'Hỏa': 'Kim', 'Kim': 'Mộc' };   // X khắc Y
+
+// ── Đổi dương → âm lịch (thuật toán Hồ Ngọc Đức, múi giờ +7) ──
+function menhInt_(d){ return Math.floor(d); }
+function menhJd_(dd, mm, yy){
+  var a = menhInt_((14 - mm) / 12), y = yy + 4800 - a, m = mm + 12 * a - 3;
+  var jd = dd + menhInt_((153 * m + 2) / 5) + 365 * y + menhInt_(y / 4) - menhInt_(y / 100) + menhInt_(y / 400) - 32045;
+  if (jd < 2299161) jd = dd + menhInt_((153 * m + 2) / 5) + 365 * y + menhInt_(y / 4) - 32083;
+  return jd;
+}
+function menhNewMoon_(k){
+  var T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
+  var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+  Jd1 = Jd1 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+  var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+  var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+  var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+  var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+  C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+  C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
+  C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+  C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+  C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+  C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+  var dt = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+  return Jd1 + C1 - dt;
+}
+function menhSunLong_(jdn){
+  var T = (jdn - 2451545.0) / 36525, T2 = T * T, dr = Math.PI / 180;
+  var M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+  var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+  var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+  DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+  var L = (L0 + DL) * dr;
+  return L - Math.PI * 2 * menhInt_(L / (Math.PI * 2));
+}
+function menhSunSector_(dayNumber, tz){ return menhInt_(menhSunLong_(dayNumber - 0.5 - tz / 24.0) / Math.PI * 6); }
+function menhNewMoonDay_(k, tz){ return menhInt_(menhNewMoon_(k) + 0.5 + tz / 24.0); }
+function menhMonth11_(yy, tz){
+  var off = menhJd_(31, 12, yy) - 2415021, k = menhInt_(off / 29.530588853), nm = menhNewMoonDay_(k, tz);
+  if (menhSunSector_(nm, tz) >= 9) nm = menhNewMoonDay_(k - 1, tz);
+  return nm;
+}
+function menhLeapOffset_(a11, tz){
+  var k = menhInt_((a11 - 2415021.076998695) / 29.530588853 + 0.5), last = 0, i = 1, arc = menhSunSector_(menhNewMoonDay_(k + i, tz), tz);
+  do { last = arc; i++; arc = menhSunSector_(menhNewMoonDay_(k + i, tz), tz); } while (arc != last && i < 14);
+  return i - 1;
+}
+// → [ngày âm, tháng âm, năm âm, nhuận(0/1)]
+function menhSolar2Lunar_(dd, mm, yy){
+  var tz = 7, dayNumber = menhJd_(dd, mm, yy), k = menhInt_((dayNumber - 2415021.076998695) / 29.530588853);
+  var monthStart = menhNewMoonDay_(k + 1, tz); if (monthStart > dayNumber) monthStart = menhNewMoonDay_(k, tz);
+  var a11 = menhMonth11_(yy, tz), b11 = a11, lunarYear;
+  if (a11 >= monthStart) { lunarYear = yy; a11 = menhMonth11_(yy - 1, tz); } else { lunarYear = yy + 1; b11 = menhMonth11_(yy + 1, tz); }
+  var lunarDay = dayNumber - monthStart + 1, diff = menhInt_((monthStart - a11) / 29), leap = 0, lunarMonth = diff + 11;
+  if (b11 - a11 > 365) { var lo = menhLeapOffset_(a11, tz); if (diff >= lo) { lunarMonth = diff + 10; if (diff == lo) leap = 1; } }
+  if (lunarMonth > 12) lunarMonth -= 12;
+  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+  return [lunarDay, lunarMonth, lunarYear, leap];
+}
+
+// ── Đọc năm sinh / ngày sinh từ chữ khách gõ ──
+function menhValidDate_(d, m, y){
+  if (!(y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1)) return false;
+  var dim = [31, ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  return d <= dim;
+}
+function menhParse_(text){
+  var t = String(text == null ? '' : text);
+  var m = t.match(/(?:^|[^0-9])(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?![0-9])/);   // yyyy-mm-dd
+  if (m && menhValidDate_(+m[3], +m[2], +m[1])) return { year: +m[1], month: +m[2], day: +m[3], hasDate: true };
+  m = t.match(/(?:^|[^0-9])(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?![0-9])/);          // dd/mm/yyyy (kiểu Việt Nam)
+  if (m && menhValidDate_(+m[1], +m[2], +m[3])) return { year: +m[3], month: +m[2], day: +m[1], hasDate: true };
+  m = t.match(/(?:^|[^0-9])((?:19|20)\d{2})(?![0-9])/);                                    // chỉ năm
+  if (m && +m[1] >= 1900 && +m[1] <= 2100) return { year: +m[1], month: 0, day: 0, hasDate: false };
+  return null;
+}
+
+function menhTinh_(year, month, day){
+  year = +year; month = +month || 0; day = +day || 0;
+  if (!(year >= 1900 && year <= 2100)) return { ok: false, error: 'Năm sinh cần nằm trong khoảng 1900–2100.' };
+  var hasDate = !!(month && day);
+  if (hasDate && !menhValidDate_(day, month, year)) return { ok: false, error: 'Ngày sinh ' + day + '/' + month + '/' + year + ' không hợp lệ.' };
+  var lunarYear = year, lunar = null;
+  if (hasDate) { lunar = menhSolar2Lunar_(day, month, year); lunarYear = lunar[2]; }
+  var idx = (((lunarYear - 4) % 60) + 60) % 60, can = MENH_CAN_[idx % 10], chi = MENH_CHI_[idx % 12], na = MENH_NAPAM_[Math.floor(idx / 2)], hanh = na[1];
+  var sinhMe = ''; for (var k in MENH_SINH_) if (MENH_SINH_[k] === hanh) sinhMe = k;   // hành sinh ra mệnh
+  var khacMe = ''; for (var k2 in MENH_KHAC_) if (MENH_KHAC_[k2] === hanh) khacMe = k2;   // hành khắc mệnh
+  var r = { ok: true, year: year, month: month, day: day, src: hasDate ? (day + '/' + month + '/' + year) : '', lunarYear: lunarYear, hasDate: hasDate, canChi: can + ' ' + chi, napAm: na[0], napAmY: na[2], hanh: hanh,
+    hanhSinh: sinhMe, hanhKhac: khacMe,
+    tuongHop: MENH_MAU_[hanh].slice(), tuongSinh: MENH_MAU_[sinhMe].slice(), canTranh: MENH_MAU_[khacMe].slice() };
+  if (hasDate) { r.lunarDate = lunar[0] + '/' + lunar[1] + (lunar[3] ? ' (nhuận)' : '') + '/' + lunar[2]; r.beforeTet = lunarYear < year; }
+  else r.needDate = true;   // chỉ có năm: sinh tháng 1–2 dương lịch có thể thuộc năm âm trước
+  return r;
+}
+
+function menhReply_(r, opts){
+  if (!r || !r.ok) return (r && r.error) || '';
+  var xh = (opts && opts.xungHo) || 'anh/chị';
+  function low(a){ return a.join(', ').toLowerCase(); }
+  var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
+  var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
+    '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + low(r.tuongHop) + '.\n' +
+    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.\n' +
+    '⚠️ Màu nên tránh (hành ' + r.hanhKhac + ' khắc ' + r.hanh + '): ' + low(r.canTranh) + '.';
+  if (r.needDate) s += '\n(Nếu ' + xh + ' sinh vào tháng 1–2 dương lịch, ' + xh + ' cho em xin ngày sinh để em xem trước hay sau Tết cho chuẩn nhé ạ.)';
+  return s;
+}
+// parsed (từ menhParse_) → 'YYYY-MM-DD' khi có ngày đầy đủ, ngược lại ''
+function menhIso_(p){
+  if (!p || !p.hasDate) return '';
+  function z(n){ return (n < 10 ? '0' : '') + n; }
+  return p.year + '-' + z(p.month) + '-' + z(p.day);
+}
+// ===== END menh-lib =====
+
+// ─── AI TỰ TRẢ LỜI MỆNH KHI KHÁCH NHẮN NĂM/NGÀY SINH (Duyên 2026-12-10, mệnh Bước 3a) ───
+// Quét TIN CỦA KHÁCH trong prompt (định dạng "[TN khách] … ---" hoặc các dòng "Khách: …"); lấy lần nhắc năm/ngày sinh GẦN NHẤT.
+// Chỉ nhận khi: có ngày đầy đủ dd/mm/yyyy | yyyy-mm-dd; hoặc năm đi kèm từ khoá (sinh/tuổi/mệnh/sn/ns); hoặc cả tin nhắn chỉ là 1 năm (khách trả lời "cho em xin năm sinh").
+// → tránh nhầm "giá 2020", "đơn 2021", số điện thoại. Mệnh/nạp âm/màu do CODE tính (không để AI tự tính/bịa) rồi dặn AI trình bày.
+function _customerTextAll_(prompt) {
+  var p = String(prompt == null ? '' : prompt), m = /\[TN kh[áa]ch\]\s*([\s\S]*?)(?:\n\[Giọng văn\]|$)/.exec(p);
+  if (m) return m[1];
+  var re = /^\s*Kh[áa]ch\s*:\s*(.+)$/gm, x, out = [];
+  while ((x = re.exec(p))) out.push(x[1]);
+  return out.join('\n');
+}
+function _menhFold_(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
+function _menhExtract_(text) {
+  var msgs = String(text || '').split(/\n---\n|\n/), found = null, now = new Date().getFullYear();
+  for (var i = 0; i < msgs.length; i++) {
+    var raw = String(msgs[i] || '').trim(); if (!raw) continue;
+    var p = menhParse_(raw);
+    if (!p || p.year > now) continue;
+    var f = _menhFold_(raw);
+    var ok = p.hasDate
+      || /^\D{0,3}(?:19|20)\d{2}\D{0,3}$/.test(f)
+      || /\b(?:sinh|tuoi|menh|sn|ns)\b\D{0,16}(?:19|20)\d{2}(?!\d)/.test(f)
+      || /(?:^|\D)(?:19|20)\d{2}\D{0,12}\b(?:sinh|tuoi|menh)\b/.test(f);
+    if (ok) found = p;
+  }
+  return found;
+}
+function _menhAiBlock_(userMsg) {
+  var b = null, r = null;
+  try { b = _menhExtract_(_customerTextAll_(userMsg)); if (b) r = menhTinh_(b.year, b.month, b.day); } catch (e) { return ''; }
+  if (!r || !r.ok) return '';
+  var j = function (a) { return a.join(', ').toLowerCase(); };
+  return '\n\n🔮 MỆNH CỦA KHÁCH (hệ thống ĐÃ TÍNH SẴN theo ' + (r.hasDate ? 'ngày sinh, đã đổi sang âm lịch' : 'năm sinh') + ' — dùng ĐÚNG số liệu này, KHÔNG tự tính lại, KHÔNG nêu màu nào khác): khách ' +
+    (r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year) + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + '). ' +
+    'Màu tương hợp (bản mệnh): ' + j(r.tuongHop) + '. Màu tương sinh (hỗ trợ): ' + j(r.tuongSinh) + '. Màu nên tránh (tương khắc): ' + j(r.canTranh) + '. ' +
+    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
+    (r.needDate ? ' Khách mới cho năm sinh: nếu khách sinh tháng 1–2 dương lịch, nhẹ nhàng hỏi thêm ngày sinh để xác định trước/sau Tết.' : '');
+}
+
 // ─── AI TU HOC GIONG VAN + CHAN TU CAM O DAU RA (Duyen 2026-12-10, Buoc 3) ───
 // (a) _aiStyleBlock_: LUON nap (khong can bat "Tra cuu san pham") huong dan giong chuyen nghiep, thu hut, dinh huong khach buoc tiep theo;
 //     neu cau hoi KHONG khop mau tu van nao (tplMatched=false) thi dinh kem toi da 3 MAU DA DUYET gan day nhat lam vi du giong dieu (cat ngan, cache 30 phut).
