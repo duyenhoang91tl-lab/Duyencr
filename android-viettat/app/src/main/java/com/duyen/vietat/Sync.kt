@@ -110,6 +110,33 @@ object Crm {
         } catch (e: Exception) { "Lỗi gửi đề xuất: ${e.message}" }
     }
 
+    /** "ĐỀ XUẤT CỦA TÔI" (2026-12-14): đọc trạng thái các đề xuất mục chung mình đã gửi (GAS vietTatProposals, theo Tên CS). Gọi trên luồng NỀN.
+     *  Trả (câu báo lỗi, danh sách dòng): lỗi rỗng = OK; mỗi dòng "abbr — mục mới/sửa mục chung — ⏳ chờ duyệt / ✅ đã duyệt / ❌ bị từ chối: lý do". */
+    fun myProposals(c: Context, byName: String): Pair<String, List<String>> {
+        return try {
+            val u = url(c)
+            val full = u + (if (u.contains('?')) "&" else "?") + "action=vietTatProposals&by=" + URLEncoder.encode(byName.trim(), "UTF-8")
+            val con = URL(full).openConnection() as HttpURLConnection
+            con.requestMethod = "GET"; con.connectTimeout = 15000; con.readTimeout = 60000; con.instanceFollowRedirects = true
+            val code = con.responseCode
+            val txt = (if (code < 400) con.inputStream else con.errorStream)?.use { String(it.readBytes()) }.orEmpty()
+            con.disconnect()
+            val j = JSONObject(txt)
+            if (j.optString("error").isNotEmpty()) return j.optString("error") to emptyList()
+            val arr = j.optJSONArray("items") ?: JSONArray()
+            val lines = (0 until minOf(arr.length(), 30)).map { i ->
+                val o = arr.getJSONObject(i)
+                val st = when (o.optString("status")) {
+                    "approved" -> "✅ đã duyệt"
+                    "rejected" -> "❌ bị từ chối" + o.optString("note").let { n -> if (n.isNotEmpty()) ": $n" else "" }
+                    else -> "⏳ chờ duyệt"
+                }
+                o.optString("abbr") + " — " + (if (o.optString("kind") == "new") "mục mới" else "sửa mục chung") + " — " + st
+            }
+            "" to lines
+        } catch (e: Exception) { ("Lỗi tải đề xuất: " + e.message) to emptyList() }
+    }
+
     /** Tải 1 tệp CRM (Drive) về thư mục media dưới tên crm_<id>.<đuôi>; đã có thì dùng lại, không tải lại. Trả về tên file hoặc null nếu lỗi.
      *  action = vietTatImage (ảnh) hoặc vietTatAudio (tệp ghi âm đính kèm, 2026-11-14); khác nhau ở cách chọn đuôi file. */
     /** Lý do tải lỗi gần nhất (2026-12-09): trước đây chỉ đếm "N hình lỗi", không biết do quá 3MB / chưa chia sẻ Drive / tên CS không khớp / mạng. */

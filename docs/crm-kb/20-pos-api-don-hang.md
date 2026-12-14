@@ -29,25 +29,5 @@ Dòng hàng `items[]`: `quantity`, `variation_id`, `product_id`, `discount_each_
 - Mã đơn duy nhất để upsert: `id` (số) hay `system_id`/`display_id`? Khuyến nghị `id` — xác nhận trên mẫu.
 - Đơn hủy/hoàn: API có trả `status` 6/5 thật không và `include_removed` có cần không?
 
-## B2 — ĐÃ ÁNH XẠ (14/12/2026, `posOrderToRow_` trong gas_v13.js, test `tools/test-pos-order-map.js`)
-Đối chiếu MẪU ĐƠN THẬT Duyên gửi 14/12 (3 đơn: M49578, M49577, M50905) với cách `_donConvertRows_` đọc từng cột. Dòng sinh ra = 20 cột A:T:
-
-| Cột | Nội dung | Lấy từ API | Chắc? |
-|---|---|---|---|
-| A | STT | (B3 điền = dòng − 1) | — |
-| B | Ngày tạo `dd/MM/yyyy` giờ VN | `inserted_at` (UTC) + 7 giờ | chắc |
-| C | Thẻ | `tags[].name` nối `, ` (tag sale + tag trạng thái "Chưa đối soát") | **khá chắc** — tag `id 93` có ở cả 2 đơn của 1 sale; đơn quầy không tag = "chưa gán sale" (đúng dòng "Quầy Hào Nam không gắn sale" của báo cáo). `assigning_seller`/`creator` = chủ shop nhập đơn, KHÔNG phải sale |
-| D, E | Khách, SĐT | `bill_full_name`, `bill_phone_number` (chỉ số, +84→0) | chắc |
-| H | Nguồn đơn | `order_sources_name` ("Quầy Hào Nam"); có `page_id` thì `<tên> / <account_name> (<page_id>)` | **CHƯA chắc** |
-| I, J, K | Tên SP, Mã SP, SL | `items[].variation_info.name` (`, `), `product_display_id` (`; `), `quantity` (`, `) | mã SP: khá chắc |
-| L | Giá trị sau giảm giá | `total_price_after_sub_discount` (= tổng hàng − giảm từng SP + phí ship, 3/3 đơn khớp) | **CHƯA chắc có gồm ship không** (công tắc `POS_VALUE_MODE='goods'` = trừ ship) |
-| M | COD | `cod` | chắc |
-| N | Marketer | `marketer.name` | chắc (mẫu đều null) |
-| O | Trạng thái (CHỮ) | số → chữ: 6 và 7 → "Hủy đơn", 5 → "Đã hoàn", 4 → "Đang hoàn" (cả 4 bị loại khỏi doanh số như cũ), 15 "Hoàn một phần" (KHÔNG loại — như cũ, cần Duyên xác nhận), 3 "Đã nhận"… | chắc phần loại trừ |
-| Q | Ghi chú | `note` (mã bộ đếm kiểu `NG8T12/2026`) | chắc |
-| R | Mã đơn | `id` ("M49578", dạng quầy "M44756") | chắc |
-| S | Đơn giá niêm yết từng SP (`; `) | `variation_info.retail_price`, quà tặng (`is_bonus_product`) = 0 | chắc |
-| F G P T | để trống | không nơi nào đọc | — |
-
-Tiền: `order_currency='VND100'` → chia 100. Ghi sheet (B3): cột B và E PHẢI định dạng văn bản `@` (tránh Sheets đổi `01/12` thành ngày Mỹ và xoá số 0 đầu SĐT).
-**Cách chốt 2 điểm chưa chắc:** B3 làm công cụ đối chiếu `pos` ↔ "dữ liệu đơn" cho 01–14/12 theo mã bộ đếm trong ghi chú; lệch cột H/L ở đâu thì chỉnh `_posNguonDon_`/`POS_VALUE_MODE` rồi mới bật `POS_SOURCE`.
+## B2 — ánh xạ đơn POS → dòng A:T
+Xem code `posOrderToRow_` trong gas_v13.js (phiên khác làm, Duyên đã duyệt: Thẻ = tags, giá sau giảm = `total_price_after_sub_discount` TRỪ phí ship, cột T = mã đơn POS làm khoá upsert) và HANDOFF mục B2/B3. (Bảng ánh xạ cũ ở đây bị gỡ vì lệch bản chính thức.)

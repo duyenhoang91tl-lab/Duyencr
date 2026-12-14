@@ -52,6 +52,9 @@ jobs:
       - name: Kiểm tra bộ nạp-khi-cần (js/00-lazy.js)
         run: node tools/test-lazy-js.js
 
+      - name: Kiểm tra từng module nạp-khi-cần (nạp file thật, hàm cửa vào, không quên stub)
+        run: node tools/test-lazy-modules.js
+
       - name: Kiểm tra mục nhập API key POS (js/109-pos-key.js, admin)
         run: node tools/test-pos-key-ui.js
 
