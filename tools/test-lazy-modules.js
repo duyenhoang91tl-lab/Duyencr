@@ -22,18 +22,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const loaded = [];
   w.HTMLHeadElement.prototype.appendChild = function (n) { if (n && n.tagName === 'SCRIPT' && n.src) { const f = new URL(n.src).pathname.slice(1); loaded.push(f); setTimeout(() => { try { w.eval(fs.readFileSync(path.join(root, f), 'utf8')); n.onload && n.onload(); } catch (e) { errs.push(f + ': ' + e.message); n.onerror && n.onerror(e); } }, 1); return n; } return realAppend.call(this, n); };
   w.eval(fs.readFileSync(path.join(root, 'js/00-lazy.js'), 'utf8'));
-  const reg = {}; const origStub = w.LazyJs.stub; w.LazyJs.stub = (m, fns) => { (reg[m] = reg[m] || []).push(...fns); origStub(m, fns); };
+  // Đăng ký stub đọc TĨNH từ mọi file nạp ngay (stub có thể nằm trong file stub riêng *-stub.js hoặc 1 dòng trong file khác, vd js/29-sidenav.js): LazyJs.stub('tên', ['hàm1', 'hàm2'])
+  const reg = {}, staticReg = {};
+  for (const t of eagerTags) { const f = src(t); if (!fs.existsSync(path.join(root, f))) continue; const code = fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+    for (const m of code.matchAll(/LazyJs\.stub\(\s*'([^']+)'\s*,\s*\[([^\]]*)\]/g)) (staticReg[m[1]] = staticReg[m[1]] || []).push(...[...m[2].matchAll(/'([^']+)'/g)].map(x => x[1])); }
+  const origStub = w.LazyJs.stub; w.LazyJs.stub = (m, fns) => { (reg[m] = reg[m] || []).push(...fns); origStub(m, fns); };
   stubs.forEach(f => w.eval(fs.readFileSync(path.join(root, f), 'utf8')));
-  ok(stubs.length >= Object.keys(mods).length, 'mỗi module có file stub nạp ngay (*-stub.js): ' + stubs.join(', '));
+  Object.keys(mods).forEach(n => ok((staticReg[n] || []).length > 0, '[' + n + '] có lệnh LazyJs.stub(\'' + n + '\', [...]) trong file nạp ngay: ' + (staticReg[n] || []).join(', ')));
   for (const [name, files] of Object.entries(mods)) {
-    ok(Array.isArray(reg[name]) && reg[name].length > 0, '[' + name + '] stub đăng ký ≥1 hàm cửa vào: ' + (reg[name] || []).join(', '));
-    (reg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && w[fn].__lazyStub === name, '[' + name + '] ' + fn + ' lúc đầu là hàm giả'));
+    (reg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && w[fn].__lazyStub === name, '[' + name + '] ' + fn + ' lúc đầu là hàm giả'));   // chỉ kiểm động với stub nằm trong file *-stub.js (chạy được riêng)
     // file lazy phải nằm SAU stub trong index (stub có trước khi người dùng bấm) — thẻ lazy không chạy lúc mở trang nên thứ tự chỉ cần cùng trang; kiểm đủ file tồn tại
     files.forEach(f => ok(fs.existsSync(path.join(root, f)), '[' + name + '] file tồn tại: ' + f));
     await w.LazyJs.load(name).catch(e => errs.push('load ' + name + ': ' + e.message)); await sleep(5);
     ok(loaded.length === files.length && JSON.stringify(loaded) === JSON.stringify(files), '[' + name + '] đã tải ĐÚNG ' + files.length + ' file theo đúng thứ tự thẻ: ' + loaded.join(', ')); loaded.length = 0;
     ok(w.LazyJs.isLoaded(name), '[' + name + '] nạp đủ ' + files.length + ' file thật không lỗi' + (errs.length ? ' — LỖI: ' + errs.join(' | ') : ''));
-    (reg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && !w[fn].__lazyStub, '[' + name + '] ' + fn + ' đã được HÀM THẬT ghi đè sau khi nạp'));
+    (staticReg[name] || []).forEach(fn => ok(typeof w[fn] === 'function' && !w[fn].__lazyStub, '[' + name + '] ' + fn + ' có HÀM THẬT (do file lazy định nghĩa) sau khi nạp'));
   }
   // CHỐNG QUÊN CỬA VÀO: tên toàn cục do file lazy định nghĩa mà file khác (nạp ngay HOẶC module lazy khác HOẶC index.html) còn gọi → bắt buộc là hàm cửa vào đã stub.
   // (Nếu quên: người dùng bấm → ReferenceError vì module chưa nạp.) Chỉ xét tên ≥4 ký tự; bỏ comment để câu chữ giải thích không gây báo nhầm.
@@ -46,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const D = new Set(); files.forEach(f => defsOf(read(f)).forEach(n => D.add(n)));
     const others = eagerSrc.concat(Object.entries(mods).filter(([n]) => n !== name).flatMap(([n, fl]) => fl.map(f => [f, read(f)]))).concat([['index.html', inline]]);
     const missing = [];
-    for (const n of D) { if (n.length < 4 || (reg[name] || []).includes(n)) continue; const re = new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])'); const users = others.filter(([, t]) => re.test(t)).map(([f]) => f); if (users.length) missing.push(n + ' ← ' + users.slice(0, 3).join(', ')); }
+    for (const n of D) { if (n.length < 4 || (staticReg[name] || []).includes(n)) continue; const re = new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])'); const users = others.filter(([, t]) => re.test(t)).map(([f]) => f); if (users.length) missing.push(n + ' ← ' + users.slice(0, 3).join(', ')); }
     ok(missing.length === 0, '[' + name + '] mọi tên được file ngoài module gọi đều là cửa vào đã stub' + (missing.length ? ' — THIẾU STUB: ' + missing.join(' ; ') : ''));
   }
   ok(toasts.length === 0, 'không có toast lỗi nào trong quá trình nạp: ' + toasts.join(' | '));
