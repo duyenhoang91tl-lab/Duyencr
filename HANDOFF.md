@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô "CÀI ĐẶT NGUỒN THI ĐUA" HIỆN TÊN PAGE KÈM MÃ) — XONG, push main
+- Duyên yêu cầu: danh sách nguồn chỉ hiện mã số (107712617321796...) nên không biết tích loại nguồn nào. NGUYÊN NHÂN GỐC: cột "Nguồn đơn" của nhiều đơn chỉ chứa ID Page; ô cài đặt in nguyên chuỗi đó, không tra tên.
+- ✅ `js/99-n-b-src32.js`: `_bs32PageNameOf_` tra tên theo ID từ `_pkState.serverPages` (Page Pancake đã nạp) rồi tới `d.saleCloseByPage.pages`; `_bs32LoadPageNames_` tự tải danh sách Page 1 lần rồi vẽ lại. Hiện "**Tên Page** (mã)"; nguồn đã là chữ giữ nguyên; mã không có trong danh sách Page → vẫn chỉ hiện mã.
+- ✅ Chỉ đổi phần HIỂN THỊ; khoá lưu/so khớp vẫn là chuỗi gốc nên danh sách đã lưu không đổi. `tools/test-b-src32.js` thêm 6 ca (phá thử: bỏ tra tên → test đỏ). index.html: `?v=20261214b`.
+- ⚠️ Mã chưa từng có trong báo cáo Pancake đã nạp (vd 308016153 nếu không phải ID Page) sẽ chưa có tên; muốn có thì nạp báo cáo tương tác Pancake của Page đó.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở Báo cáo B mục 3.2 xem tên đã hiện đủ chưa; mã nào còn trống thì báo để thêm cách tra.
+
 ## 2026-12-14 (phiên Claude — BẢN PLAY: CỔNG CHẶN SỬA TAY strings.xml / QUY TẮC i18n) — XONG, push main
 - Duyên chốt quy tắc: chuỗi chỉ sửa ở `android/i18n/t_*.py`, rồi chạy `gen_strings.py`; KHÔNG sửa tay `strings.xml`.
 - NGUYÊN NHÂN GỐC cần cổng: bước nút nổi từng thêm 3 chuỗi thẳng vào strings.xml → sinh lại làm MẤT chúng, build đỏ. Trước đây chỉ có `--check` (đủ ngôn ngữ) nhưng KHÔNG so với file trên đĩa.

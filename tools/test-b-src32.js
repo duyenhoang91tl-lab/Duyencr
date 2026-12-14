@@ -36,6 +36,16 @@ ok(r0.exOrders === 0 && r0.rows[0].giaTri === 34e6 && r0.d.orders.length === 4, 
 ok(/checkbox/.test(P({ orders })) && /đơn kỳ này/.test(P({ orders })) && (P({ orders }).match(/ checked/g) || []).length === 6, 'admin: ô cài đặt có checkbox, tích sẵn đúng 6 nguồn mặc định');
 vm.runInContext("currentUser={role:'staff'}", ctx);
 ok(P({ orders }) === '', 'KHÔNG phải admin → không hiện ô cài đặt');
+// ── Hiện TÊN Page kèm mã (Duyên 2026-12-14: chỉ có ID thì không biết bấm loại nguồn nào) ──
+vm.runInContext("currentUser={role:'admin'}; var _pkState={pageMapLoaded:true,serverPages:[{pageId:'107712617321796',pageName:'Hiền Tour Shop'}]}", ctx);
+const PN = vm.runInContext('_bs32PageNameOf_', ctx);
+ok(PN('107712617321796') === 'Hiền Tour Shop', 'mã số có trong danh sách Page → ra tên Page');
+ok(PN('Facebook / Abc (107712617321796)') === 'Hiền Tour Shop', 'chuỗi dạng "Nền tảng / Tên (ID)" → tra theo ID cuối chuỗi');
+ok(PN('999') === '' && PN('Cửa hàng Hiền Tour') === '', 'mã lạ / nguồn đã là chữ → không có tên phụ (giữ nguyên như cũ)');
+ok(PN('308016153', { saleCloseByPage: { pages: [{ pageId: '308016153', pageName: 'Page Từ Báo Cáo' }] } }) === 'Page Từ Báo Cáo', 'không có trong serverPages → lấy tên từ d.saleCloseByPage.pages');
+const html2 = P({ orders: [{ nguonDon: '107712617321796' }] });
+ok(html2.indexOf('<b>Hiền Tour Shop</b>') >= 0 && html2.indexOf('(107712617321796)') >= 0, 'ô cài đặt hiện CẢ tên đậm lẫn mã trong ngoặc');
+ok(html2.indexOf('Cửa hàng Hiền Tour') >= 0, 'nguồn chữ vẫn hiện bình thường');
 const gas = read('gas_v13.js');
 ok(/_ADMIN_ONLY_SETTING_KEYS_ = \{[^}]*bSrcExclude32: 1/.test(gas) && /key.*BSRC32_KEY|BSRC32_KEY = 'bSrcExclude32'/.test(read('js/99-n-b-src32.js')), 'GAS: key bSrcExclude32 nằm trong _ADMIN_ONLY_SETTING_KEYS_ (chỉ admin ghi setSetting) và khớp key phía client');
 const rd = read('js/11-fn-srload.js'), ix = read('index.html');

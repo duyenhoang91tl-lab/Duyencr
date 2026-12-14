@@ -86,6 +86,27 @@ function _bs32Add_(){
   _bs32Save_(_bs32List_().concat([v]));
 }
 
+// Tên hiển thị cho 1 nguồn: nguồn là mã số (ID Page Pancake) thì tra tên Page trong danh sách Page đã nạp (_pkState.serverPages) và trong d.saleCloseByPage.pages;
+// nguồn đã là chữ (vd "Cửa hàng Hiền Tour") thì không cần tên phụ. Không tìm ra → '' (chỉ hiện mã như cũ). Duyên yêu cầu 2026-12-14: chỉ có mã thì không biết bấm loại nguồn nào.
+function _bs32PageNameOf_(src, d){
+  var t = String(src == null ? '' : src).trim(); if (!t) return '';
+  var m = t.match(/^\d+$/) ? t : ((t.match(/\((\d+)\)\s*$/) || [])[1] || ''); if (!m) return '';
+  try {
+    var sp = (typeof _pkState !== 'undefined' && _pkState && _pkState.serverPages) || [];
+    for (var i = 0; i < sp.length; i++) if (String(sp[i].pageId) === m && sp[i].pageName) return String(sp[i].pageName);
+    var pg = (d && d.saleCloseByPage && d.saleCloseByPage.pages) || [];
+    for (var j = 0; j < pg.length; j++) if (String(pg[j].pageId) === m && pg[j].pageName) return String(pg[j].pageName);
+  } catch (e) {}
+  return '';
+}
+var _bs32PagesAsked = false;
+function _bs32LoadPageNames_(){   // tải danh sách Page 1 lần rồi vẽ lại để tên hiện ra
+  if (_bs32PagesAsked || typeof _pkLoadPageMap !== 'function') return;
+  if (typeof _pkState !== 'undefined' && _pkState && _pkState.pageMapLoaded) return;
+  _bs32PagesAsked = true;
+  Promise.resolve(_pkLoadPageMap()).then(_bs32Rerender_).catch(function(){ _bs32PagesAsked = false; });
+}
+
 // Ô cài đặt (CHỈ admin): mọi nguồn có trong dữ liệu đang xem + các nguồn đang loại (kể cả khi kỳ này không có đơn) — tích = LOẠI khỏi mục 3.2.
 function _bs32PanelHtml_(d){
   var admin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
@@ -96,10 +117,12 @@ function _bs32PanelHtml_(d){
   list.forEach(function(s){ var k = _bs32Fold_(s); if (!name[k]) name[k] = s; });
   var keys = Object.keys(name).sort(function(a, b){ return (setEx[b] ? 1 : 0) - (setEx[a] ? 1 : 0) || (cnt[b] || 0) - (cnt[a] || 0) || (name[a] < name[b] ? -1 : 1); });
   var esc_ = (typeof esc === 'function') ? esc : function(x){ return String(x); };
+  _bs32LoadPageNames_();
   var rows = keys.map(function(k){
+    var pn = _bs32PageNameOf_(name[k], d);
     return '<label style="display:flex;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px">' +
       '<input type="checkbox"' + (setEx[k] ? ' checked' : '') + ' onchange="_bs32Toggle_(\'' + encodeURIComponent(name[k]).replace(/'/g, '%27') + '\',this.checked)">' +
-      '<span style="flex:1;word-break:break-all">' + esc_(name[k]) + '</span><span class="sr-sub">' + (cnt[k] ? cnt[k] + ' đơn kỳ này' : 'không có đơn kỳ này') + '</span></label>';
+      '<span style="flex:1;word-break:break-all">' + (pn ? '<b>' + esc_(pn) + '</b> <span class="sr-sub">(' + esc_(name[k]) + ')</span>' : esc_(name[k])) + '</span><span class="sr-sub">' + (cnt[k] ? cnt[k] + ' đơn kỳ này' : 'không có đơn kỳ này') + '</span></label>';
   }).join('');
   return '<details style="margin:10px 0 18px;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface)">' +
     '<summary style="cursor:pointer;font-weight:700">⚙ Cài đặt nguồn thi đua — nguồn bị LOẠI khỏi doanh thu mục 3.2 (' + list.length + ' nguồn)</summary>' +
