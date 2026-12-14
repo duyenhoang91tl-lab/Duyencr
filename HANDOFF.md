@@ -1,5 +1,10 @@
 ## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1, B2 xong)
 
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 5/5: TRANG CHÍNH SÁCH RIÊNG TƯ) — XONG phần soạn
+- ✅ `docs/privacy-policy.html` (VN + EN, khớp code: Trợ năng bỏ qua ô mật khẩu, không gửi chữ gõ, dịch màn hình on-device, mạng chỉ cho mẫu/tên CS/ghi âm đính kèm).
+- ⚠️ Duyên cần: (a) điền email liên hệ ở 2 chỗ `[ĐIỀN EMAIL LIÊN HỆ]`/`[CONTACT EMAIL]`; (b) đăng file lên URL công khai (vd GitHub Pages hoặc trang riêng) rồi dán URL vào Play Console › App content › Privacy policy.
+- ➡️ VIỆC KẾ TIẾP (Duyên tự làm): workflow .aab + khoá ký + Play App Signing, quay video theo `docs/CHPLAY-PHIEU-KHAI-BAO.md`, điền Data safety, đủ tester nếu là tài khoản cá nhân. Phiên sau: nếu build Android đỏ thì đọc Annotations rồi sửa.
+
 ## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 4/5: MÀN ĐỒNG Ý + PHIẾU KHAI BÁO + KỊCH BẢN VIDEO) — CODE XONG, CHƯA BIÊN DỊCH
 - NGUYÊN NHÂN GỐC: app dùng AccessibilityService không phải để trợ năng nên Google Play bắt buộc thông báo nổi bật + đồng ý chủ động TRONG APP trước khi mở Cài đặt › Trợ năng, cộng phiếu Permissions Declaration + video.
 - ✅ `AccessibilityConsent.kt` (hộp thoại VN+EN, nhớ theo VERSION); nối vào nút "Bật" + `StartGuideCard` (tham số `onOpenAccessibility`, mặc định như cũ). Menu "Mở cài đặt Trợ năng" khi đã bật không qua cổng. versionCode 53 / 1.52.
