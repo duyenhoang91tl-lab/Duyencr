@@ -390,6 +390,8 @@ function doPostCore_(e) {
     if (action === 'posKeyTest')          return posKeyTest_(data);
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
+    if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
+    if (action === 'posSyncTrigger')      return posSyncTrigger_(data);  // B3c: bat/tat trigger dinh ky (admin)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);

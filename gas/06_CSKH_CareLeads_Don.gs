@@ -979,6 +979,61 @@ function posDongBoDon() {
   try { var r = _posSyncCore_({ dryRun: false }); Logger.log(JSON.stringify(r)); return r; }
   catch (err) { var m = _posApiClean_(err && err.message || err); Logger.log('posDongBoDon loi: ' + m); return { ok: false, error: m }; }
 }
+// ===== B3c: TU DONG DONG BO DON POS (trigger dinh ky) + nut bam o muc "Ket noi POS" =====
+// Trigger goi posDongBoTick_ moi POS_SYNC_TICK_MINUTES_ phut → _posSyncCore_ (dinh ky: tu POS_SYNC_LAST − 10 phut; lan dau: tu POS_FROM). Idempotent (chay lap khong doi gi) nen an toan khi 2 lan chay cham nhau.
+// KHONG nem loi ra ngoai (trigger loi lien tuc bi Google gui mail canh bao); ket qua ghi vao Script Property POS_SYNC_TICK de man hinh hien "lan chay gan nhat".
+var POS_SYNC_TICK_MINUTES_ = 10;
+var POS_SYNC_TICK_MAX_MS_ = 200000;   // trigger toi da 6 phut: chua ~3 phut doc API, phan con lai de ghi sheet
+function _posDongBoTickRun_(o) {
+  o = o || {};
+  var pr = PropertiesService.getScriptProperties(), t0 = (o.clock ? o.clock() : Date.now()), log = { t: new Date(t0).toISOString() };
+  try {
+    var r = _posSyncCore_({ dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    log.ok = !!r.ok;
+    if (r.ok) { log.mode = r.mode; log.fetched = r.fetched; log.partial = !!r.partial; log.appended = r.written ? r.written.appended : 0; log.updated = r.written ? r.written.updated : 0; }
+    else { log.error = String(r.error || '').slice(0, 200); log.busy = /thao tac ghi khac/.test(log.error); }
+  } catch (err) { log.ok = false; log.error = String(_posApiClean_(err && err.message || err)).slice(0, 200); }
+  log.ms = (o.clock ? o.clock() : Date.now()) - t0;
+  try { pr.setProperty('POS_SYNC_TICK', JSON.stringify(log)); } catch (e) {}
+  return log;
+}
+function posDongBoTick_() { return _posDongBoTickRun_({}); }   // ham trigger goi (khong nhan tham so tu event)
+function installPosSyncTrigger_() {
+  var ex = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'posDongBoTick_'; });
+  if (ex.length) return 'Trigger "posDongBoTick_" da ton tai (' + ex.length + '), khong tao them.';
+  ScriptApp.newTrigger('posDongBoTick_').timeBased().everyMinutes(POS_SYNC_TICK_MINUTES_).create();
+  return 'Da tao trigger posDongBoTick_ chay moi ' + POS_SYNC_TICK_MINUTES_ + ' phut.';
+}
+function removePosSyncTrigger_() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'posDongBoTick_') { ScriptApp.deleteTrigger(t); n++; } });
+  return 'Da go ' + n + ' trigger posDongBoTick_.';
+}
+function posSyncCaiTrigger() { Logger.log(installPosSyncTrigger_()); }   // chay tay trong Apps Script Editor (du phong neu nut tren web bao thieu quyen)
+function posSyncGoTrigger() { Logger.log(removePosSyncTrigger_()); }
+function _posVnText_(sec) { if (!(sec > 0)) return ''; var d = new Date(sec * 1000 + 7 * 3600000).toISOString(); return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + ' ' + d.slice(11, 16); }
+// Trang thai cho man hinh (khong chua key): trigger co dang bat, moc dong bo, lan chay gan nhat, cong tac POS_SOURCE, so dong sheet pos.
+function posSyncStatusInfo_() {
+  var pr = PropertiesService.getScriptProperties(), cfg = _posSourceCfg_(), n = -1, trigErr = '';
+  try { n = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'posDongBoTick_'; }).length; } catch (e) { trigErr = 'Khong doc duoc danh sach trigger tu web.'; }
+  var last = Number(pr.getProperty('POS_SYNC_LAST')), tick = null, rows = 0;
+  try { tick = JSON.parse(pr.getProperty('POS_SYNC_TICK') || 'null'); } catch (e2) {}
+  try { var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET); rows = sh ? Math.max(0, sh.getLastRow() - 1) : 0; } catch (e3) {}
+  return { ok: true, configured: !!String(pr.getProperty('POS_API_KEY') || '').trim(), trigger: n > 0, triggerKnown: n >= 0, triggerError: trigErr, everyMinutes: POS_SYNC_TICK_MINUTES_,
+    last: last > 0 ? last : 0, lastVN: _posVnText_(last), tick: tick, sourceOn: cfg.on, from: cfg.from, rows: rows };
+}
+// Action admin (POST posSyncStatus {token}) va (POST posSyncTrigger {token, on:true|false}).
+function posSyncStatus_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  try { return jsonOut_(posSyncStatusInfo_()); } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+function posSyncTrigger_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  var msg = '';
+  try { msg = data.on === true ? installPosSyncTrigger_() : removePosSyncTrigger_(); }
+  catch (err) { return jsonOut_({ ok: false, error: 'Khong bat/tat duoc trigger tu web (thieu quyen Apps Script). Mo Apps Script Editor, chon ham ' + (data.on === true ? 'posSyncCaiTrigger' : 'posSyncGoTrigger') + ' roi bam Run.' }); }
+  var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
