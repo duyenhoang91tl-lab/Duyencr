@@ -1,3 +1,11 @@
+## 2026-12-14 (phiên Claude — COMBO CỤC BỘ CHO BẢN CH PLAY) — mỗi bước 1 file, push main
+- Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
+- ĐÃ XONG:
+  - ✅ Bước 1: `Combo.kt` (mô hình + logic thuần).
+  - ✅ Bước 2: `test/ComboTest.kt` chạy JVM xanh.
+- ĐANG LÀM: bước 3
+- ⏭ BƯỚC KẾ TIẾP: ComboStore.kt (lưu combos.json)
+
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
 - ✅ BƯỚC 6 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): `DON_COL_DONGIA` 19→**18** (S); `POS_COL_DONGIA_ = DON_COL_DONGIA`; `DON_COL_TRATRUOC` 18→**-1** (không còn cột trả trước → `tienTraTruoc` = 0). Lý do: nếu vẫn đọc S làm trả trước thì đơn BẢO HÀNH 1 SP (S = "5550000") bị `_bhPrepaidDeduct_` trừ nhầm cả giá niêm yết vào doanh thu sale.
@@ -20,8 +28,8 @@
 - ✅ BƯỚC 1 XONG: `SnipUsage.kt` (logic thuần: order ghim-lên-đầu/gần-nhất, touch cắt 300, togglePin tối đa 30, prune, mã hoá lưu chuỗi) + `test/SnipUsageTest.kt` + `run-snipusage-test.sh` (25 ca xanh; phá thử 3 chỗ — đảo chiều gần nhất, cắt nhầm mục mới, ghim theo thứ tự ghim thay vì thứ tự gốc — đều bị bắt). Khoá = Snippet.id (CRM "crm_<id>" ổn định).
 - ✅ BƯỚC 2 XONG: `SnipUsageStore.kt` (SharedPreferences "snipusage", state Compose: `pinned`, `used`, `sortRecent`; load/togglePin/touch/setSortRecent/prune — prune bỏ qua khi danh sách mẫu còn rỗng để không xoá nhầm lúc chưa nạp). Chưa nối vào giao diện; chưa biên dịch riêng (Android) — bước 4 push main sẽ chạy build.
 - ✅ BƯỚC 3 XONG: `CopyChooser.kt` — `copyableTexts(s)` (chỉ nội dung chữ, bỏ ảnh/ghi âm/trống) + `CopyChooserDialog(s, onPick, onDismiss)` (mỗi nội dung 1 thẻ bấm là chép). Chưa nối giao diện.
-- ⏭ BƯỚC 4: `MainActivity.kt` nối UI: nút 📌 ghim trên thẻ, chip sắp xếp "Gần dùng", 📋 Chép mở hộp chọn khi >1 nội dung + ghi "đã dùng"; bump 1.49; xem build-android xanh.
-- ➡️ VIỆC KẾ TIẾP: bước 4 (nối MainActivity.kt: 📌 ghim, chip sắp xếp, 📋 Chép dùng hộp chọn, touch; bump 1.49).
+- ✅ BƯỚC 4 XONG (v1.49): MainActivity nối giao diện — thẻ có ☆/★ ghim (nền đậm hơn khi ghim; tối đa 30 → báo), chip "🕘 Gần dùng" (xếp theo lần chép gần nhất; ghim luôn đầu; đang gõ tìm thì giữ thứ tự khớp nhất), nút 📋 Chép: mẫu 1 nội dung chép thẳng, nhiều nội dung "📋 Chép ▾" mở hộp chọn; mỗi lần chép ghi "đã dùng". Hàng chip thứ 2 (cuộn ngang) chứa Gần dùng + Dịch màn hình. KHÔNG tự prune ghim/đã dùng: replaceCrm xoá rồi nạp lại mục crm_* nên prune lúc đó có thể xoá nhầm ghim CRM (id ổn định nên giữ nguyên an toàn; có trần 30/300).
+- ➡️ VIỆC KẾ TIẾP: xem workflow build-android xanh; Duyên cài 1.49 thử ★ ghim, 🕘 Gần dùng, 📋 Chép ▾ ở mẫu nhiều nội dung. Ghim/đã dùng chỉ lưu trên máy (không đồng bộ giữa các máy).
 
 
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC A XONG: ẢNH TỪ LINK GOOGLE DRIVE (Play 1.4), push main
@@ -164,8 +172,8 @@
   • test-price-ai-ui: Pancake thêm `menhAskParsed_`/`pkStockIntent_` (30f6ddc9) ngoài đoạn cắt → giả "không phải câu mệnh/tồn kho" (mệnh/tồn kho đã có test-pk-ask-stock-menh.js).
   • test-plib-ext: GAS thêm `_aiStyleBlock_` (8965826e) vào `_buildAISystemPrompt_` → giả rỗng trong test thư viện SP.
   • KHÔNG phải lỗi (chạy đúng môi trường thì xanh): test-chat-mini (chậm hơn mốc 20s của lượt quét), test-dark-theme (CSS đã được phiên khác cập nhật), test-dist-hash + test-dist-equivalence (cần `npm i terser@5 clean-css@5 jsdom@24` rồi `node tools/build-dist.js` — CI làm sẵn), test-crm-order-pos-tags (cần playwright + trình duyệt).
-  • CÒN ĐỎ CÓ CHỦ Ý — test-budget.js: js 4.212.583/4.200.000 B, css 350.096/350.000, jsGzip 1.344.776/1.340.000, scriptTags 149/147 (đều vượt 0,1–1,4%). CI deploy-web chỉ CẢNH BÁO (`|| echo ::warning::`), cổng cứng là measure-load --check. Nâng trần là quyết định của Duyên (sửa số trong tools/test-budget.js + ghi lý do ở đây) → CHƯA ĐỘNG VÀO.
-- ⏭ VIỆC KẾ TIẾP: Duyên quyết có nâng trần test-budget không (đề xuất ≈ +3%: js 4.330.000, css 360.000, jsGzip 1.380.000, scriptTags 152).
+  • test-budget.js: ĐÃ NÂNG TRẦN 14/12/2026 (Duyên đồng ý): jsBytes 4.200.000→4.350.000, cssBytes 350.000→360.000, jsGzip 1.340.000→1.385.000, scriptTags 147→152 (đo lúc nâng 4.213.891 / 350.096 / 1.345.098 / 149). CI deploy-web chỉ cảnh báo, cổng cứng là measure-load.
+- ⏭ VIỆC KẾ TIẾP: không còn test đỏ do phiên này; việc dài hạn: tách file js ít dùng nạp khi cần thay vì nâng trần tiếp.
 
 ## 2026-12-12 (phiên Claude — VIẾT TẮT: KHO / SỬA TÊN SP / FREESHIP / NÚT ✕) — push main
 - DUYÊN: trong màn nút nổi thêm ô kiểm tra kho; sửa được tên SP đã chọn để copy cho khách; bỏ chữ "Chưa chọn", ✕ dạng nút; (ảnh chụp) freeship chỉ 1 ô tích, không tích = +40k.
