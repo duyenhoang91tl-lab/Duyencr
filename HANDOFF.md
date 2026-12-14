@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 2/3 XONG = FILE MÀN HÌNH)
+- ✅ ĐÃ XONG bước 2: `js/110-pos-orders.js` — tab "🛒 Đơn POS trực tiếp" (chỉ admin): lọc trạng thái/ngày/tìm/sắp xếp, phân trang 30 đơn, bấm đơn xem chi tiết, mở hồ sơ khách; dạng thẻ trên điện thoại. Test `tools/test-pos-orders-ui.js`. CHƯA gắn vào index.html nên chưa hiện.
+- ĐANG LÀM: bước 3.
+- ⏭ KẾ TIẾP: thẻ <script> trong `index.html` + id `posorders` trong nhóm Hồ sơ ở `js/29-sidenav.js`.
+
 ## 2026-12-14 (phiên Claude — B5a+B5b: ZALO AI CHÈN MẪU TIN CÓ KHỐI + TỆP ĐÍNH KÈM) — push main
 - ✅ `extension-zalo/zalo-content.js` (+ `.css` huy hiệu `.zai-tpl-att`): Zalo nay HIỂU định dạng khối của mẫu tin tạo ở CRM/Pancake: `zaiTplLines_` (U+2028 → xuống dòng trong khối), `zaiTplText_` (bỏ khối chỉ-tệp U+200B), `zaiTplFill_` (biến {tên khách}/{sđt}/{tên CS}; thiếu dữ liệu → giữ biến + cảnh báo), `zaiTplBlockFiles_/zaiTplAttBadge_` (🖼🎙📎 ở thẻ và từng đoạn), `zaiTplInsert_(t, only, btn)` = chèn chữ (đã thay biến) + tệp đính kèm: ảnh DÁN (`_zaiPasteFiles_`), audio/PDF THẢ vào khung soạn; tệp tải qua GAS `action=templateFile&id=` GỌI THẲNG (không cần service worker; cache 20 tệp). Cả 4 điểm chèn (bấm thẻ, ➡ Chèn cả câu, ➡ Chèn đoạn, gợi ý theo sản phẩm) + 2 chỗ copy đã dùng hàm mới, KHÔNG còn chèn/copy thẳng `t.content`.
 - ✅ Chặn sửa: `openTplFormZai_` TỪ CHỐI mở form khi mẫu có đính kèm hoặc khối nhiều dòng (báo "sửa ở CRM hoặc Pancake AI") — ô soạn Zalo chỉ có chữ phẳng, sửa sẽ làm lệch khối ↔ tệp (B5c mới làm trình soạn khối).
