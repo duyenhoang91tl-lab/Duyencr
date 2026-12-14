@@ -1,3 +1,10 @@
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ L1: store/SUBMIT-GUIDE.md — hướng dẫn nộp Play từng bước (bật GitHub Pages cho URL chính sách, tài khoản/closed test, App content, khai Trợ năng + kịch bản video, quốc gia bỏ VN, DSA, tải AAB)
+- ⏭ Duyên làm theo SUBMIT-GUIDE: Actions xanh → bật Pages → quay video → ảnh chụp thật → nộp; gửi mình log nếu build đỏ hoặc Play hỏi thêm
+
 ## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C1 XONG: TÌM NHIỀU TỪ KHÔNG DẤU (Play 1.6), push main
 - Đối chiếu app CRM ↔ Play: Play còn thiếu (không cần CRM) = SnipFilter (tìm nhiều từ), SnipUsage/Store (ghim + "Gần dùng"), CopyChooser, QuickBtn (nút nổi), StartGuide, PickerGeometry, ScrollTracker, dịch màn hình (ScreenTranslate*/TranslateColors/Guide), ComicBubbles. Gia/GiaPanel/GiaUrl cần CRM → bỏ.
 - ✅ C1: copy SnipFilter.kt (thuần Kotlin) sang Play + test/SnipFilterTest.kt + run-snipfilter-test.sh; danh sách mẫu của Play dùng SnipFilter.searchScore (gõ "bao gia" ra "báo giá", mẫu khớp viết tắt xếp đầu) thay cho contains thô.
