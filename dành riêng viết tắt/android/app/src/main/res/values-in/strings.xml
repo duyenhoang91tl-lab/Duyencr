@@ -187,4 +187,6 @@
     <string name="combo_empty">Belum ada combo. Buat di aplikasi: ⋮ → Combo.</string>
     <string name="combo_back">← Kembali</string>
     <string name="menu_template">Unduh formulir contoh (CSV)</string>
+    <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
 </resources>
