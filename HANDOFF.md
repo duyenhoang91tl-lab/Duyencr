@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude — BẢN PLAY: ẢNH ĐẦU TRANG EN ĐỔI TÊN "SmartExpand") — XONG, push main
+- Duyên chốt tên app trên Play là **SmartExpand**. Đã sinh lại `store/graphics/feature-1024x500-en.png` (tiêu đề SmartExpand, chữ 60px cho khỏi chạm khung chat) qua `make_graphics.py`. Icon 512 không có chữ nên giữ nguyên; ảnh VI (`feature-1024x500-vi.png`) CHƯA đổi.
+- ⚠️ CHƯA đổi tên trong app: `app_name`/`svc_label` và các chuỗi trong `android/i18n/t_*.py` vẫn là "VietTat" (và README-vi.md). Muốn tên trong app + trang cửa hàng khớp nhau thì đổi ở `t_*.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml).
+- VIỆC KẾ TIẾP: Duyên quyết có đổi "VietTat" → "SmartExpand" trong app và ảnh VI không.
+
 ## 2026-12-14 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô "CÀI ĐẶT NGUỒN THI ĐUA" HIỆN TÊN PAGE KÈM MÃ) — XONG, push main
 - Duyên yêu cầu: danh sách nguồn chỉ hiện mã số (107712617321796...) nên không biết tích loại nguồn nào. NGUYÊN NHÂN GỐC: cột "Nguồn đơn" của nhiều đơn chỉ chứa ID Page; ô cài đặt in nguyên chuỗi đó, không tra tên.
 - ✅ `js/99-n-b-src32.js`: `_bs32PageNameOf_` tra tên theo ID từ `_pkState.serverPages` (Page Pancake đã nạp) rồi tới `d.saleCloseByPage.pages`; `_bs32LoadPageNames_` tự tải danh sách Page 1 lần rồi vẽ lại. Hiện "**Tên Page** (mã)"; nguồn đã là chữ giữ nguyên; mã không có trong danh sách Page → vẫn chỉ hiện mã.
