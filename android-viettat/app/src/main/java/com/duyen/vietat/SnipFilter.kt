@@ -69,7 +69,7 @@ object SnipFilter {
         if (qr.code.isNotEmpty() && p.code != qr.code) return false
         if (qr.sale.isNotEmpty() && p.sale != qr.sale) return false
         if (qr.folder.isNotEmpty() && topFolder(r.folder) != qr.folder) return false
-        val toks = fold(qr.q).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val toks = fold(qr.q).split(Regex("[\\s.,;]+")).filter { it.isNotEmpty() }   // 12/2026: cùng cách tách với searchScore — "kim.tui", "bao,gia" cũng là 2 từ
         if (toks.isNotEmpty()) {
             val t = fold((listOf(r.abbr, r.keyword, r.folder) + r.texts).joinToString(" "))
             if (!toks.all { t.contains(it) }) return false
