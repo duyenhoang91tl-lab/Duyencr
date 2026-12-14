@@ -1037,9 +1037,23 @@
 
 #pk-cart-actions {
   display: flex;
+  flex-wrap: wrap;   /* 2 hàng: Sao chép đơn (cả hàng) / Mệnh · Kho · Chỉ số · Xoá hết */
   gap: 6px;
   margin-top: 8px;
 }
+
+#pk-cart-meo-menh, #pk-cart-meo-kho, #pk-cart-meo-chiso {
+  flex: 1;
+  font-size: 11.5px;
+  padding: 6px 0;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #3730a3;
+  white-space: nowrap;
+}
+#pk-cart-meo-menh:hover, #pk-cart-meo-kho:hover, #pk-cart-meo-chiso:hover { background: #e0e7ff; }
 
 #pk-cart-copy, #pk-cart-clear {
   flex: 1;
@@ -1050,7 +1064,7 @@
   border: none;
 }
 
-#pk-cart-copy { background: #db2777; color: #fff; }
+#pk-cart-copy { flex: 1 1 100%; background: #db2777; color: #fff; }   /* cả hàng đầu */
 #pk-cart-copy:hover { background: #be185d; }
 #pk-cart-clear { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
 #pk-cart-clear:hover { background: #e5e7eb; }

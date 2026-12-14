@@ -198,7 +198,7 @@
   #tk-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 0; }
   #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
-  #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden] { display:none; }
+  #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden], #gi-opts[hidden] { display:none; }
   body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close { display:none !important; }
   /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
   #mh-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
@@ -213,7 +213,7 @@
   #mh-out .chip { display:inline-flex; align-items:center; gap:4px; margin:2px 10px 2px 0; white-space:nowrap; }
   #mh-out .chip i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid #9ca3af; }
   #mh-out .err { color:#dc2626; margin-top:12px; } #mh-out .hint { color:var(--muted); font-size:13px; margin-top:12px; }
-  #gi-out { white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
+  #gi-out { margin-top:10px !important; white-space:pre-wrap; word-break:break-word; font:14px/1.5 -apple-system,system-ui,sans-serif; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #pk-body { flex:1; overflow:auto; padding:10px 14px; } #pk .pf { display:flex; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } #pk .pf .btn { flex:1; padding:13px; }
   .pk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .pk-c { position:relative; border:2px solid var(--line); border-radius:10px; padding:3px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .pk-c img { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:7px; } .pk-c.on { border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); } .pk-c.off { opacity:.4; }
@@ -283,7 +283,7 @@
   <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><button type="button" class="btn" id="gi-close">✕ Đóng</button></div>
   <div class="gb">
     <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-    <label class="gchk"><input type="checkbox" id="gi-pos"> Giá POS (chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất)</label>
+    <label class="gchk" title="Chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất"><input type="checkbox" id="gi-pos"> Giá POS</label>
     <div id="gi-res"></div>
     <button type="button" class="btn" id="gi-cbpick" style="width:100%;margin-top:8px">🎁 Combo — chọn mẫu giá combo / tạo combo mới</button>
     <div class="gsec">📦 Kiểm tra kho</div>
@@ -291,12 +291,13 @@
     <pre id="tk-out" hidden></pre>
     <div class="gsec">🧾 Đơn mẫu gửi khách</div>
     <div id="gi-items"></div>
-    <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách vào đơn mẫu</label>
+    <div id="gi-opts" hidden>
+    <label class="gchk"><input type="checkbox" id="gi-cust"> Ghi tên + SĐT khách</label>
     <div id="gi-custbox" hidden><input id="gi-name" type="text" placeholder="Tên khách" autocomplete="off"><input id="gi-phone" type="tel" placeholder="SĐT khách" autocomplete="off"></div>
-    <label>Quà tặng (không bắt buộc)</label><input id="gi-gift" type="text" placeholder="vd: 1 combo ba món trị giá 390k" autocomplete="off">
+    <input id="gi-gift" type="text" placeholder="Quà tặng (vd: 1 combo ba món trị giá 390k)" autocomplete="off" style="margin-top:8px">
     <label class="gchk"><input type="checkbox" id="gi-free"> Freeship</label>
-    <div class="gsec">📋 Xem trước</div>
     <pre id="gi-out"></pre>
+    </div>
   </div>
   <div class="gf"><button type="button" class="btn" id="gi-clear">Xoá đơn</button><button type="button" class="btn pri" id="gi-copy">📋 Sao chép đơn mẫu</button></div>
 </div>
@@ -1092,16 +1093,18 @@ function giaAdd(i, stone) {
   $('gi-q').value = ''; giaDrawRes(); giaDrawItems(); giaPreview(); toast('Đã thêm vào đơn mẫu');
 }
 function giaDrawItems() {
-  $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm phía trên rồi chạm để thêm.</div>' : GI.items.map(function (it, i) {
+  $('gi-items').innerHTML = !GI.items.length ? '<div class="hint" style="font-size:12.5px;color:var(--muted)">Chưa có sản phẩm — gõ tên ở ô tìm rồi chạm để thêm vào đơn mẫu.</div>' : GI.items.map(function (it, i) {
     return '<div class="gi" data-i="' + i + '"><div class="gt"><textarea data-k="label" rows="2" aria-label="Tên sản phẩm (sửa được)">' + esc(it.label != null ? it.label : giaDesc(it)) + '</textarea><button type="button" class="lnk" data-del="' + i + '" aria-label="Xoá">✕</button></div>' +
-      '<div class="gr"><div><label>Giá (k)</label><input data-k="price" type="text" inputmode="numeric" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
-      '<div style="max-width:70px"><label>SL</label><input data-k="qty" type="text" inputmode="numeric" value="' + esc(it.qty) + '"></div>' +
-      '<div><label>Giảm</label><div class="gd"><input data-k="discValue" type="text" inputmode="decimal" value="' + esc(it.discValue) + '" placeholder="0"><select data-k="discType"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div></div>';
+      '<div class="gr"><div><input data-k="price" type="text" inputmode="numeric" aria-label="Giá (k)" placeholder="Giá (k)" value="' + (it.price ? Math.round(it.price / 1000) : '') + '"></div>' +
+      '<div style="max-width:58px"><input data-k="qty" type="text" inputmode="numeric" aria-label="Số lượng" placeholder="SL" value="' + esc(it.qty) + '"></div>' +
+      '<div class="gd"><input data-k="discValue" type="text" inputmode="decimal" aria-label="Giảm" placeholder="Giảm" value="' + esc(it.discValue) + '"><select data-k="discType" aria-label="Đơn vị giảm"><option value="amt"' + (it.discType === 'pct' ? '' : ' selected') + '>k</option><option value="pct"' + (it.discType === 'pct' ? ' selected' : '') + '>%</option></select></div></div></div>';
   }).join('');
 }
+
 function giaPreview() {
   var t = giaText(giaState());
   $('gi-out').textContent = t || 'Chưa có sản phẩm nào trong đơn mẫu.';
+  $('gi-opts').hidden = !GI.items.length;   // chưa có SP thì ẩn quà/khách/freeship/xem trước cho màn gọn
   $('gi-copy').disabled = !t;
 }
 function giaOpen() {

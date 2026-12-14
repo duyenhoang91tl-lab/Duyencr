@@ -269,7 +269,14 @@ async function _cdRun(deep, pre) {
   if (t1.ok && !t3.ok) tips.push('count được nhưng customers thì không: ' + (t3.json && t3.json.error ? 'máy chủ báo lỗi "' + t3.json.error + '" (kiểm tra đăng nhập/quyền).' : 'phản hồi quá chậm/quá lớn hoặc bị cắt giữa chừng (xem thời gian & dung lượng ở trên).'));
   if (/KHÔNG có token/.test(out[0])) tips.push('Chưa có token đăng nhập trên máy này → đăng nhập lại.');
   if (/ĐÃ HẾT HẠN/.test(out[0])) tips.push('Phiên đăng nhập đã hết hạn → đăng nhập lại.');
-  if (t1.ok && t3.ok && /allCustomers=0/.test(out[0])) tips.push('Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang (gửi nguyên báo cáo này cho mình).');
+  // NGUYÊN NHÂN GỐC báo động giả: ảnh chụp trạng thái (out[0]) lấy ở ĐẦU, còn các phép đo mất ~15-20 s trên 4G yếu → trang vừa mở thì lúc chụp allCustomers=0 và request còn "đang chờ", nhưng gợi ý cuối vẫn kết luận "lỗi xử lý phía trang". Nay đọc LẠI số khách hiện tại + số request còn chờ.
+  var liveN = -1; try { liveN = (allCustomers || []).length; } catch (eN) {}
+  var pend = 0; try { pend = _gsNetLog.filter(function (r) { return r && r.st === undefined && !r.err && r.ms == null; }).length; } catch (eP) {}
+  if (t1.ok && t3.ok && /allCustomers=0/.test(out[0])) {
+    if (liveN > 0) tips.push('Lúc bắt đầu đo trang chưa tải xong (0 khách), nhưng bây giờ đã có ' + liveN + ' khách → bình thường, không có lỗi xử lý phía trang.');
+    else if (liveN === 0 && pend > 0) tips.push('Trang vẫn đang tải (' + pend + ' yêu cầu còn chờ phản hồi, mạng chậm) → CHƯA kết luận được. Đợi khoảng 30 giây rồi bấm “Kiểm tra đầy đủ” lại; nếu lúc đó vẫn 0 khách mới là lỗi.');
+    else if (liveN === 0) tips.push('Máy chủ trả dữ liệu bình thường nhưng bộ nhớ trang vẫn 0 khách → lỗi xử lý phía trang (gửi nguyên báo cáo này cho mình).');
+  }
   if (tw0 && !tw0.ok) tips.push('Worker KHÔNG trả lời ping → Worker đang hỏng/hết hạn mức; CRM sẽ lùi về Apps Script (chậm). Xem dòng "Worker từng bị bỏ" ở trên để biết lỗi gì.');
   if (tw0 && tw0.ok && tw2 && /no-valid-token/i.test(tw2.line)) tips.push('W1/W2 báo BYPASS:no-valid-token: phiên đăng nhập hết hạn/không có token nên Worker không cache — đăng nhập lại rồi chạy lại.');
   else if (tw0 && tw0.ok && tw2 && !/cache=(HIT|SWR)/i.test(tw2.line)) tips.push('Worker sống nhưng priceCatalogFlat lần 2 KHÔNG phải HIT → Worker không giữ được cache; gửi mình dòng W1/W2.');
@@ -286,9 +293,12 @@ function _cdBoostFmt_(d) {
   if (d.error) return '⚠ Máy chủ báo lỗi: ' + d.error;
   var st = d.status || d, L = [];
   if (d.status && d.on === true) L.push(d.publish && d.publish.ok ? '✅ Đã bật và ghi bản sao (' + _cdFmtBytes_(d.publish.bytes) + (d.ms ? ', mất ' + Math.round(d.ms / 1000) + ' giây' : '') + ').' : '⚠ Đã bật công tắc nhưng CHƯA ghi được bản sao: ' + ((d.publish && (d.publish.reason || d.publish.skipped)) || 'không rõ lý do'));
-  else if (d.status && d.on === false) L.push('⏹ Đã tắt và huỷ bản sao — mọi lời gọi đi Apps Script như cũ.');
+  if (d.status && d.on === true && d.trigger) L.push(/^LOI/i.test(d.trigger) ? '⚠ ' + d.trigger : '⏱ ' + d.trigger);
+  if (d.status && d.on === false) L.push('⏹ Đã tắt và huỷ bản sao — mọi lời gọi đi Apps Script như cũ.');
   L.push('Công tắc: ' + (st.on ? 'BẬT' : 'TẮT') + ' · Supabase: ' + (st.configured ? 'đã cấu hình' : '⚠ CHƯA cấu hình'));
   L.push('Bản sao danh sách đơn: ' + (st.row ? (st.row.ok ? 'dùng được' : 'đã huỷ (đợi làm mới ≤5 phút)') + ' · ' + _cdFmtBytes_(st.row.n_bytes) + ' · cách đây ' + _cdFmtAge_(st.ageSec) : 'chưa có' + (st.rowErr ? ' (' + st.rowErr + ')' : '')));
+  if (typeof st.heartbeat === 'number') L.push('Nhịp tim 5 phút (tự làm mới bản sao): ' + (st.heartbeat > 0 ? 'đã cài' : '⚠ CHƯA cài — bấm “Bật” để cài tự động'));
+  else if (st.heartbeatErr) L.push('Nhịp tim: không kiểm tra được (' + st.heartbeatErr + ')');
   L.push('Bản quyền (acl): ' + (st.acl ? (st.acl.ok ? 'ok' : 'đã huỷ') + ' · cách đây ' + _cdFmtAge_(st.aclAgeSec) : 'chưa có — Worker sẽ chưa dùng bản sao'));
   if (st.err) L.push('Lỗi gần nhất: ' + st.err);
   if (st.on && st.row && st.row.ok && st.acl && st.acl.ok) L.push('→ Sẵn sàng: bấm “Đo thử” — dòng cache phải là NATIVE-BLOB.');

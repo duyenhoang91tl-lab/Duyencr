@@ -8,8 +8,9 @@ package com.duyen.vietat
  * (11/12/2026: DARK_PERCENT 20 → 8 + chữ ĐẬM ở Overlay.) Mọi màu nguồn cho tương phản ≥ 12:1 (chuẩn WCAG AAA là 7:1). Hàm thuần Int ARGB, không phụ thuộc android.graphics → test được trên JVM.
  */
 object TranslateColors {
-    /** Giữ bao nhiêu % độ sáng của màu lấy từ ảnh (8 → tối đa ~20/255, gần đen; trước 20 → xám ~51 vẫn nhạt, Duyên 11/12/2026 xin tăng tương phản). Đổi số này thì chạy lại tools/test-viettat-translate-contrast.js. */
-    const val DARK_PERCENT = 8
+    /** 12/12/2026 (Duyên xin chữ dễ đọc hơn, tương phản cao): 8 → 0 = nền ĐEN TUYỀN + chữ trắng = 21:1 (tối đa theo WCAG; trước ~15-20:1, nền vẫn ngả màu ảnh nên trên ảnh nhiều màu chữ vẫn chưa "đã mắt"). Overlay thêm viền trắng quanh ô + cỡ chữ tối thiểu 11dp.
+     *  Lịch sử: Giữ bao nhiêu % độ sáng của màu lấy từ ảnh (8 → tối đa ~20/255, gần đen; trước 20 → xám ~51 vẫn nhạt, Duyên 11/12/2026 xin tăng tương phản). Đổi số này thì chạy lại tools/test-viettat-translate-contrast.js. */
+    const val DARK_PERCENT = 0
 
     /** Màu chữ dịch: trắng đặc. */
     val FG: Int = 0xFFFFFFFF.toInt()
