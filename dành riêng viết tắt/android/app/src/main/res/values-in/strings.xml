@@ -5,8 +5,8 @@
     <string name="copy_btn_more">📋 Salin ▾</string>
     <string name="copy_which">Salin teks yang mana?  %1$s</string>
     <string name="copied_toast">Tersalin</string>
-    <string name="app_name">VietTat – Pintasan Teks</string>
-    <string name="svc_label">VietTat</string>
+    <string name="app_name">SmartExpand</string>
+    <string name="svc_label">SmartExpand</string>
     <string name="svc_desc">Menampilkan popup berisi teks, foto, atau rekaman suara tersimpan saat Anda mengetik singkatan Anda sendiri agar dapat disisipkan dengan cepat. Layanan hanya membaca kolom yang Anda ketik untuk mencocokkan singkatan; tidak menyimpan atau mengirimkannya ke mana pun.</string>
     <string name="disc_title">Izin Aksesibilitas</string>
     <string name="disc_agree">Setuju dan lanjutkan</string>
@@ -15,7 +15,7 @@
     <string name="menu_server">Koneksi server (opsional)</string>
     <string name="menu_privacy">Kebijakan privasi</string>
     <string name="srv_title">Koneksi server (opsional)</string>
-    <string name="srv_help">VietTat berfungsi sepenuhnya offline dengan singkatan yang tersimpan di ponsel Anda. Jika Anda memiliki server singkatan sendiri, masukkan alamatnya di sini (hanya https). Kosongkan keduanya untuk tetap offline.</string>
+    <string name="srv_help">SmartExpand berfungsi sepenuhnya offline dengan singkatan yang tersimpan di ponsel Anda. Jika Anda memiliki server singkatan sendiri, masukkan alamatnya di sini (hanya https). Kosongkan keduanya untuk tetap offline.</string>
     <string name="srv_sync_label">Alamat sinkronisasi (https://…)</string>
     <string name="srv_web_label">Alamat halaman web untuk tab Web (https://…)</string>
     <string name="srv_name_label">Nama Anda di server</string>
@@ -24,7 +24,7 @@
     <string name="srv_invalid">Alamat harus diawali dengan https://</string>
     <string name="srv_saved">Tersimpan</string>
     <string name="srv_offline">Mode offline — menggunakan singkatan yang tersimpan di ponsel ini.</string>
-    <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar, hanya untuk tahu di mana konten dapat disisipkan.\n• Menyisipkan atau menempel konten yang Anda pilih, hanya setelah Anda memilihnya di VietTat. Tidak pernah mengetuk tombol atau kontrol aplikasi lain untuk Anda.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
+    <string name="disc_body">SmartExpand memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar, hanya untuk tahu di mana konten dapat disisipkan.\n• Menyisipkan atau menempel konten yang Anda pilih, hanya setelah Anda memilihnya di SmartExpand. Tidak pernah mengetuk tombol atau kontrol aplikasi lain untuk Anda.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
     <string name="kind_img">🖼 Foto</string>
     <string name="kind_aud">🎤 Rekaman suara</string>
     <string name="add_image_drive">+ Foto dari tautan Google Drive</string>
@@ -70,8 +70,8 @@
     <string name="toast_imported">%1$d item diimpor</string>
     <string name="toast_bad_file">File tidak valid</string>
     <string name="add_snippet">+ Tambah singkatan</string>
-    <string name="svc_on">● VietTat aktif</string>
-    <string name="svc_off">○ Layanan VietTat nonaktif</string>
+    <string name="svc_on">● SmartExpand aktif</string>
+    <string name="svc_off">○ Layanan SmartExpand nonaktif</string>
     <string name="svc_on_hint">Ketik singkatan Anda di aplikasi chat mana pun…</string>
     <string name="svc_off_hint">Aktifkan di Pengaturan › Aksesibilitas agar singkatan berfungsi</string>
     <string name="enable">Aktifkan</string>
@@ -143,7 +143,7 @@
     <string name="svc_tap_field">Ketuk kolom obrolan dulu, lalu ketuk tombol mengambang</string>
     <string name="svc_copied">Konten disalin — tekan lama kolom chat › Tempel</string>
     <string name="svc_no_file">File tidak ditemukan</string>
-    <string name="svc_missing">%1$d file belum ada di ponsel ini → buka VietTat, ketuk ☁ Perbarui dari server lalu coba lagi</string>
+    <string name="svc_missing">%1$d file belum ada di ponsel ini → buka SmartExpand, ketuk ☁ Perbarui dari server lalu coba lagi</string>
     <string name="svc_gallery_fail">Tidak dapat menyimpan foto ke Galeri</string>
     <string name="svc_pick_n">Pilih %1$d foto teratas dalam daftar (album VietTat) lalu ketuk Kirim</string>
     <string name="svc_tap_photo">Ketuk tombol FOTO di aplikasi chat, lalu pilih %1$d foto teratas dalam daftar (album VietTat)</string>
@@ -182,7 +182,7 @@
     <string name="cw_no_audio_pick">Tidak dapat membuka pemilih audio</string>
     <string name="cw_no_camera">Perangkat ini tidak memiliki aplikasi kamera</string>
     <string name="cw_cam_fail">Tidak dapat membuka kamera: %1$s</string>
-    <string name="cw_need_mic">Izin mikrofon diperlukan untuk merekam (Pengaturan → Aplikasi → VietTat → Izin)</string>
+    <string name="cw_need_mic">Izin mikrofon diperlukan untuk merekam (Pengaturan → Aplikasi → SmartExpand → Izin)</string>
     <string name="cw_rec_fail">Tidak dapat memulai rekaman: %1$s</string>
     <string name="cw_rec_time">● Merekam…  %1$02d:%2$02d</string>
     <string name="cw_rec_title">🎙 Rekam</string>

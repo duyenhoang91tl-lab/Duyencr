@@ -5,8 +5,8 @@
     <string name="copy_btn_more">📋 Copy ▾</string>
     <string name="copy_which">Copy which text?  %1$s</string>
     <string name="copied_toast">Copied</string>
-    <string name="app_name">VietTat – Text Shortcuts</string>
-    <string name="svc_label">VietTat</string>
+    <string name="app_name">SmartExpand</string>
+    <string name="svc_label">SmartExpand</string>
     <string name="svc_desc">Shows a popup with your saved text, photos or voice clips when you type one of your own shortcuts, so you can insert it quickly. It reads the text field you are typing in only to match your shortcuts; it does not store or send it anywhere.</string>
     <string name="disc_title">Accessibility permission</string>
     <string name="disc_agree">Agree and continue</string>
@@ -15,7 +15,7 @@
     <string name="menu_server">Server connection (optional)</string>
     <string name="menu_privacy">Privacy policy</string>
     <string name="srv_title">Server connection (optional)</string>
-    <string name="srv_help">VietTat works fully offline with the shortcuts stored on your phone. If you run your own shortcut server, enter its addresses here (https only). Leave both empty to stay offline.</string>
+    <string name="srv_help">SmartExpand works fully offline with the shortcuts stored on your phone. If you run your own shortcut server, enter its addresses here (https only). Leave both empty to stay offline.</string>
     <string name="srv_sync_label">Sync address (https://…)</string>
     <string name="srv_web_label">Web page address for the Web tab (https://…)</string>
     <string name="srv_name_label">Your name on the server</string>
@@ -24,7 +24,7 @@
     <string name="srv_invalid">Addresses must start with https://</string>
     <string name="srv_saved">Saved</string>
     <string name="srv_offline">Offline mode — using the shortcuts stored on this phone.</string>
-    <string name="disc_body">VietTat needs your permission to use Android\'s Accessibility Service.\n\nWhy: so you can type a shortcut in any chat app and instantly insert the saved text, photos or voice clips you choose.\n\nWhat the service does:\n• Reads the text of the field you are typing in, only to match it with your shortcuts. Password fields are ignored.\n• Reads which app is on screen, only to know where your content can be inserted.\n• Inserts or pastes the content you selected, only after you choose it in VietTat. It never taps buttons or controls in other apps for you.\n\nWhat it does NOT do:\n• It does not save, log or upload what you type or what is on your screen. (A few recent characters are kept in memory only for the on-screen self-check and are discarded when the app closes.)\n• It does not share data with us or any third party.\n• Your shortcuts stay on your phone, unless you choose to connect your own server in Settings.\n\nYou can turn the service off at any time in Settings › Accessibility.</string>
+    <string name="disc_body">SmartExpand needs your permission to use Android\'s Accessibility Service.\n\nWhy: so you can type a shortcut in any chat app and instantly insert the saved text, photos or voice clips you choose.\n\nWhat the service does:\n• Reads the text of the field you are typing in, only to match it with your shortcuts. Password fields are ignored.\n• Reads which app is on screen, only to know where your content can be inserted.\n• Inserts or pastes the content you selected, only after you choose it in SmartExpand. It never taps buttons or controls in other apps for you.\n\nWhat it does NOT do:\n• It does not save, log or upload what you type or what is on your screen. (A few recent characters are kept in memory only for the on-screen self-check and are discarded when the app closes.)\n• It does not share data with us or any third party.\n• Your shortcuts stay on your phone, unless you choose to connect your own server in Settings.\n\nYou can turn the service off at any time in Settings › Accessibility.</string>
     <string name="privacy_url" translatable="false" formatted="false">https://duyenhoang91tl-lab.github.io/Duyencr/d%C3%A0nh%20ri%C3%AAng%20vi%E1%BA%BFt%20t%E1%BA%AFt/store/privacy-policy.html</string>
     <string name="kind_img">🖼 Photo</string>
     <string name="kind_aud">🎤 Voice clip</string>
@@ -71,8 +71,8 @@
     <string name="toast_imported">Imported %1$d items</string>
     <string name="toast_bad_file">Invalid file</string>
     <string name="add_snippet">+ Add shortcut</string>
-    <string name="svc_on">● VietTat is on</string>
-    <string name="svc_off">○ VietTat service is off</string>
+    <string name="svc_on">● SmartExpand is on</string>
+    <string name="svc_off">○ SmartExpand service is off</string>
     <string name="svc_on_hint">Type your shortcuts in any chat app…</string>
     <string name="svc_off_hint">Turn it on in Settings › Accessibility so shortcuts work</string>
     <string name="enable">Turn on</string>
@@ -144,7 +144,7 @@
     <string name="svc_tap_field">Tap a chat box first, then tap the floating button</string>
     <string name="svc_copied">Content copied — long-press the chat field › Paste</string>
     <string name="svc_no_file">File not found</string>
-    <string name="svc_missing">%1$d files are not on this phone yet → open VietTat, tap ☁ Update from server and try again</string>
+    <string name="svc_missing">%1$d files are not on this phone yet → open SmartExpand, tap ☁ Update from server and try again</string>
     <string name="svc_gallery_fail">Could not save the photo to the Gallery</string>
     <string name="svc_pick_n">Select the first %1$d photos in the list (VietTat album), then tap Send</string>
     <string name="svc_tap_photo">Tap the chat app\'s PHOTO button, then select the first %1$d photos in the list (VietTat album)</string>
@@ -183,7 +183,7 @@
     <string name="cw_no_audio_pick">Could not open the audio picker</string>
     <string name="cw_no_camera">No camera app on this device</string>
     <string name="cw_cam_fail">Could not open the camera: %1$s</string>
-    <string name="cw_need_mic">Microphone permission is required to record (Settings → Apps → VietTat → Permissions)</string>
+    <string name="cw_need_mic">Microphone permission is required to record (Settings → Apps → SmartExpand → Permissions)</string>
     <string name="cw_rec_fail">Could not start recording: %1$s</string>
     <string name="cw_rec_time">● Recording…  %1$02d:%2$02d</string>
     <string name="cw_rec_title">🎙 Record</string>

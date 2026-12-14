@@ -6,7 +6,7 @@
 - Tài khoản nhà phát triển Google Play (phí đăng ký một lần; cần xác minh danh tính/địa chỉ theo quốc gia bạn chọn). Tài khoản **cá nhân** mới thường phải chạy **thử nghiệm kín (closed testing) với số người thử tối thiểu trong 14 ngày liên tục** trước khi xin lên bản chính thức — kiểm tra con số hiện hành trong Console.
 - Tạo app: ngôn ngữ mặc định **English (United States)**, thêm bản dịch cho **7 ngôn ngữ còn lại: vi, es-419/es-ES, pt-BR, fr-FR, de-DE, ja-JP, id** (mô tả từng ngôn ngữ ở `store/LISTINGS.md`; chuỗi trong app đã có đủ 8 ngôn ngữ); loại **App**, miễn phí.
 - `applicationId` = `com.duyen.smartexpand` (đổi trong `android/app/build.gradle.kts` **trước** khi tạo app trên Play; sau đó không đổi được).
-- Mỗi bản phát hành: tăng `versionCode`; tải **AAB** (workflow "Build Android VietTat RIENG" → chạy tay → artifact `VietTatRieng-release-aab`); bật **Play App Signing**.
+- Mỗi bản phát hành: tăng `versionCode`; tải **AAB** (workflow "Build Android VietTat RIENG" → chạy tay → artifact `SmartExpand-release-aab`); bật **Play App Signing**.
 
 ## 2. Thông tin cửa hàng
 **Danh mục:** Productivity (Năng suất). **Thẻ:** keyboard shortcuts, text expander, quick replies.

@@ -1,3 +1,11 @@
+## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI TÊN TRONG APP "VietTat/Viết Tắt" → "SmartExpand") — XONG code, CHƯA BIÊN DỊCH
+- Duyên yêu cầu: app Viết Tắt bản riêng khi tải về/cài hiển thị tên chuẩn **SmartExpand**.
+- NGUYÊN NHÂN GỐC: tên hiển thị lấy từ `app_name`/`svc_label` (và nhiều chuỗi nhắc tên app) trong `android/i18n/t_*.py`, vẫn là "VietTat"/"Viết Tắt". Đã đổi ở `t_core.py`, `t_main.py`, `t_svc.py`, `t_web.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml). `--check` + `--verify` xanh; `tools/test-play-i18n-sync.js` xanh (4 phá thử đều bắt được).
+- `app_name` = "SmartExpand" cho cả 8 ngôn ngữ (bỏ phần mô tả "– Text Shortcuts").
+- GIỮ NGUYÊN có chủ ý: tên album/thư mục "VietTat" (Pictures/VietTat, Download/VietTat — mã còn dùng, đổi sẽ lệch ảnh cũ), `rootProject.name`, package/namespace, tên workflow. Tên artifact CI đổi thành `SmartExpand-debug-apk` / `SmartExpand-release-aab`; cập nhật README-vi.md + store/PLAY-LISTING.md.
+- Không đụng app cũ `android-viettat/` (vẫn "Text Shortcuts") và ảnh cửa hàng VI.
+- VIỆC KẾ TIẾP: chờ build-android-rieng xanh → tải `SmartExpand-debug-apk` cài thử xem tên dưới icon; Duyên quyết có làm lại ảnh VI `feature-1024x500-vi.png` không; rồi khoá ký + 4 Secrets → .aab.
+
 ## 2026-12-14 (phiên Claude — BẢN PLAY: ẢNH ĐẦU TRANG EN ĐỔI TÊN "SmartExpand") — XONG, push main
 - Duyên chốt tên app trên Play là **SmartExpand**. Đã sinh lại `store/graphics/feature-1024x500-en.png` (tiêu đề SmartExpand, chữ 60px cho khỏi chạm khung chat) qua `make_graphics.py`. Icon 512 không có chữ nên giữ nguyên; ảnh VI (`feature-1024x500-vi.png`) CHƯA đổi.
 - ⚠️ CHƯA đổi tên trong app: `app_name`/`svc_label` và các chuỗi trong `android/i18n/t_*.py` vẫn là "VietTat" (và README-vi.md). Muốn tên trong app + trang cửa hàng khớp nhau thì đổi ở `t_*.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml).

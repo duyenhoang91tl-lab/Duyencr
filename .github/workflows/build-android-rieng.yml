@@ -46,7 +46,7 @@ jobs:
           echo "::error title=Loi build Android RIENG::${msg}"
       - uses: actions/upload-artifact@v4
         with:
-          name: VietTatRieng-debug-apk
+          name: SmartExpand-debug-apk
           path: 'dành riêng viết tắt/android/app/build/outputs/apk/debug/app-debug.apk'
       - name: Build AAB release ký (chỉ khi bấm chạy tay + đã có Secrets)
         if: github.event_name == 'workflow_dispatch'
@@ -63,5 +63,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: VietTatRieng-release-aab
+          name: SmartExpand-release-aab
           path: 'dành riêng viết tắt/android/app/build/outputs/bundle/release/app-release.aab'

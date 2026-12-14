@@ -5,8 +5,8 @@
     <string name="copy_btn_more">📋 Copiar ▾</string>
     <string name="copy_which">¿Qué texto copiar?  %1$s</string>
     <string name="copied_toast">Copiado</string>
-    <string name="app_name">VietTat – Atajos de texto</string>
-    <string name="svc_label">VietTat</string>
+    <string name="app_name">SmartExpand</string>
+    <string name="svc_label">SmartExpand</string>
     <string name="svc_desc">Muestra una ventana con tu texto, fotos o notas de voz guardados cuando escribes uno de tus propios atajos, para insertarlos rápido. Solo lee el campo en el que escribes para comparar tus atajos; no lo guarda ni lo envía a ningún sitio.</string>
     <string name="disc_title">Permiso de accesibilidad</string>
     <string name="disc_agree">Aceptar y continuar</string>
@@ -15,7 +15,7 @@
     <string name="menu_server">Conexión a servidor (opcional)</string>
     <string name="menu_privacy">Política de privacidad</string>
     <string name="srv_title">Conexión a servidor (opcional)</string>
-    <string name="srv_help">VietTat funciona totalmente sin conexión con los atajos guardados en tu teléfono. Si tienes tu propio servidor de atajos, introduce aquí sus direcciones (solo https). Deja ambas vacías para seguir sin conexión.</string>
+    <string name="srv_help">SmartExpand funciona totalmente sin conexión con los atajos guardados en tu teléfono. Si tienes tu propio servidor de atajos, introduce aquí sus direcciones (solo https). Deja ambas vacías para seguir sin conexión.</string>
     <string name="srv_sync_label">Dirección de sincronización (https://…)</string>
     <string name="srv_web_label">Dirección de la página web para la pestaña Web (https://…)</string>
     <string name="srv_name_label">Tu nombre en el servidor</string>
@@ -24,7 +24,7 @@
     <string name="srv_invalid">Las direcciones deben empezar por https://</string>
     <string name="srv_saved">Guardado</string>
     <string name="srv_offline">Modo sin conexión: se usan los atajos guardados en este teléfono.</string>
-    <string name="disc_body">VietTat necesita tu permiso para usar el Servicio de accesibilidad de Android.\n\nPara qué: para que puedas escribir un atajo en cualquier app de chat e insertar al instante el texto, las fotos o las notas de voz que guardaste.\n\nQué hace el servicio:\n• Lee el texto del campo en el que escribes, solo para compararlo con tus atajos. Los campos de contraseña se ignoran.\n• Detecta qué app está en pantalla, solo para saber dónde insertar tu contenido.\n• Inserta o pega el contenido que elegiste, solo después de que lo elijas en VietTat. Nunca pulsa botones ni controles de otras apps por ti.\n\nQué NO hace:\n• No guarda, registra ni sube lo que escribes ni lo que hay en tu pantalla. (Unos pocos caracteres recientes se conservan solo en la memoria para la autocomprobación en pantalla y se descartan al cerrar la app.)\n• No comparte datos con nosotros ni con terceros.\n• Tus atajos se quedan en tu teléfono, salvo que decidas conectar tu propio servidor en Ajustes.\n\nPuedes desactivar el servicio en cualquier momento en Ajustes › Accesibilidad.</string>
+    <string name="disc_body">SmartExpand necesita tu permiso para usar el Servicio de accesibilidad de Android.\n\nPara qué: para que puedas escribir un atajo en cualquier app de chat e insertar al instante el texto, las fotos o las notas de voz que guardaste.\n\nQué hace el servicio:\n• Lee el texto del campo en el que escribes, solo para compararlo con tus atajos. Los campos de contraseña se ignoran.\n• Detecta qué app está en pantalla, solo para saber dónde insertar tu contenido.\n• Inserta o pega el contenido que elegiste, solo después de que lo elijas en SmartExpand. Nunca pulsa botones ni controles de otras apps por ti.\n\nQué NO hace:\n• No guarda, registra ni sube lo que escribes ni lo que hay en tu pantalla. (Unos pocos caracteres recientes se conservan solo en la memoria para la autocomprobación en pantalla y se descartan al cerrar la app.)\n• No comparte datos con nosotros ni con terceros.\n• Tus atajos se quedan en tu teléfono, salvo que decidas conectar tu propio servidor en Ajustes.\n\nPuedes desactivar el servicio en cualquier momento en Ajustes › Accesibilidad.</string>
     <string name="kind_img">🖼 Foto</string>
     <string name="kind_aud">🎤 Nota de voz</string>
     <string name="add_image_drive">+ Foto desde enlace de Google Drive</string>
@@ -70,8 +70,8 @@
     <string name="toast_imported">Se importaron %1$d elementos</string>
     <string name="toast_bad_file">Archivo no válido</string>
     <string name="add_snippet">+ Añadir atajo</string>
-    <string name="svc_on">● VietTat está activado</string>
-    <string name="svc_off">○ El servicio VietTat está desactivado</string>
+    <string name="svc_on">● SmartExpand está activado</string>
+    <string name="svc_off">○ El servicio SmartExpand está desactivado</string>
     <string name="svc_on_hint">Escribe tus atajos en cualquier app de chat…</string>
     <string name="svc_off_hint">Actívalo en Ajustes › Accesibilidad para que funcionen los atajos</string>
     <string name="enable">Activar</string>
@@ -143,7 +143,7 @@
     <string name="svc_tap_field">Toca primero un cuadro de chat y luego el botón flotante</string>
     <string name="svc_copied">Contenido copiado: mantén pulsado el campo del chat › Pegar</string>
     <string name="svc_no_file">Archivo no encontrado</string>
-    <string name="svc_missing">Faltan %1$d archivos en este teléfono → abre VietTat, pulsa ☁ Actualizar desde el servidor e inténtalo de nuevo</string>
+    <string name="svc_missing">Faltan %1$d archivos en este teléfono → abre SmartExpand, pulsa ☁ Actualizar desde el servidor e inténtalo de nuevo</string>
     <string name="svc_gallery_fail">No se pudo guardar la foto en la Galería</string>
     <string name="svc_pick_n">Selecciona las primeras %1$d fotos de la lista (álbum VietTat) y pulsa Enviar</string>
     <string name="svc_tap_photo">Pulsa el botón de FOTOS de la app de chat y selecciona las primeras %1$d fotos de la lista (álbum VietTat)</string>
@@ -182,7 +182,7 @@
     <string name="cw_no_audio_pick">No se pudo abrir el selector de audio</string>
     <string name="cw_no_camera">Este dispositivo no tiene app de cámara</string>
     <string name="cw_cam_fail">No se pudo abrir la cámara: %1$s</string>
-    <string name="cw_need_mic">Se necesita permiso de micrófono para grabar (Ajustes → Apps → VietTat → Permisos)</string>
+    <string name="cw_need_mic">Se necesita permiso de micrófono para grabar (Ajustes → Apps → SmartExpand → Permisos)</string>
     <string name="cw_rec_fail">No se pudo iniciar la grabación: %1$s</string>
     <string name="cw_rec_time">● Grabando…  %1$02d:%2$02d</string>
     <string name="cw_rec_title">🎙 Grabar</string>

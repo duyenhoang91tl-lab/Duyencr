@@ -5,8 +5,8 @@
     <string name="copy_btn_more">📋 Copier ▾</string>
     <string name="copy_which">Copier quel texte ?  %1$s</string>
     <string name="copied_toast">Copié</string>
-    <string name="app_name">VietTat – Raccourcis de texte</string>
-    <string name="svc_label">VietTat</string>
+    <string name="app_name">SmartExpand</string>
+    <string name="svc_label">SmartExpand</string>
     <string name="svc_desc">Affiche une fenêtre avec vos textes, photos ou messages vocaux enregistrés lorsque vous saisissez l\'un de vos raccourcis, pour les insérer rapidement. Il lit le champ de saisie uniquement pour comparer vos raccourcis ; il ne le stocke ni ne l\'envoie nulle part.</string>
     <string name="disc_title">Autorisation d\'accessibilité</string>
     <string name="disc_agree">Accepter et continuer</string>
@@ -15,7 +15,7 @@
     <string name="menu_server">Connexion à un serveur (facultatif)</string>
     <string name="menu_privacy">Politique de confidentialité</string>
     <string name="srv_title">Connexion à un serveur (facultatif)</string>
-    <string name="srv_help">VietTat fonctionne entièrement hors ligne avec les raccourcis stockés sur votre téléphone. Si vous disposez de votre propre serveur de raccourcis, saisissez ses adresses ici (https uniquement). Laissez les deux champs vides pour rester hors ligne.</string>
+    <string name="srv_help">SmartExpand fonctionne entièrement hors ligne avec les raccourcis stockés sur votre téléphone. Si vous disposez de votre propre serveur de raccourcis, saisissez ses adresses ici (https uniquement). Laissez les deux champs vides pour rester hors ligne.</string>
     <string name="srv_sync_label">Adresse de synchronisation (https://…)</string>
     <string name="srv_web_label">Adresse de la page web pour l\'onglet Web (https://…)</string>
     <string name="srv_name_label">Votre nom sur le serveur</string>
@@ -24,7 +24,7 @@
     <string name="srv_invalid">Les adresses doivent commencer par https://</string>
     <string name="srv_saved">Enregistré</string>
     <string name="srv_offline">Mode hors ligne — les raccourcis stockés sur ce téléphone sont utilisés.</string>
-    <string name="disc_body">VietTat a besoin de votre autorisation pour utiliser le service d\'accessibilité d\'Android.\n\nObjectif : vous permettre de saisir un raccourci dans n\'importe quelle application de messagerie et d\'insérer aussitôt le texte, les photos ou les messages vocaux que vous avez enregistrés.\n\nCe que fait le service :\n• Il lit le texte du champ dans lequel vous écrivez, uniquement pour le comparer à vos raccourcis. Les champs de mot de passe sont ignorés.\n• Détecte quelle application est à l\'écran, uniquement pour savoir où insérer votre contenu.\n• Insère ou colle le contenu que vous avez choisi, seulement après votre choix dans VietTat. Il n\'appuie jamais à votre place sur des boutons ou commandes d\'autres applications.\n\nCe qu\'il ne fait PAS :\n• Il n\'enregistre, ne journalise et ne transmet ni ce que vous saisissez ni le contenu de votre écran. (Quelques derniers caractères sont conservés en mémoire uniquement pour l\'auto-vérification à l\'écran et sont effacés à la fermeture de l\'application.)\n• Il ne partage aucune donnée avec nous ni avec des tiers.\n• Vos raccourcis restent sur votre téléphone, sauf si vous choisissez de connecter votre propre serveur dans les Paramètres.\n\nVous pouvez désactiver le service à tout moment dans Paramètres › Accessibilité.</string>
+    <string name="disc_body">SmartExpand a besoin de votre autorisation pour utiliser le service d\'accessibilité d\'Android.\n\nObjectif : vous permettre de saisir un raccourci dans n\'importe quelle application de messagerie et d\'insérer aussitôt le texte, les photos ou les messages vocaux que vous avez enregistrés.\n\nCe que fait le service :\n• Il lit le texte du champ dans lequel vous écrivez, uniquement pour le comparer à vos raccourcis. Les champs de mot de passe sont ignorés.\n• Détecte quelle application est à l\'écran, uniquement pour savoir où insérer votre contenu.\n• Insère ou colle le contenu que vous avez choisi, seulement après votre choix dans SmartExpand. Il n\'appuie jamais à votre place sur des boutons ou commandes d\'autres applications.\n\nCe qu\'il ne fait PAS :\n• Il n\'enregistre, ne journalise et ne transmet ni ce que vous saisissez ni le contenu de votre écran. (Quelques derniers caractères sont conservés en mémoire uniquement pour l\'auto-vérification à l\'écran et sont effacés à la fermeture de l\'application.)\n• Il ne partage aucune donnée avec nous ni avec des tiers.\n• Vos raccourcis restent sur votre téléphone, sauf si vous choisissez de connecter votre propre serveur dans les Paramètres.\n\nVous pouvez désactiver le service à tout moment dans Paramètres › Accessibilité.</string>
     <string name="kind_img">🖼 Photo</string>
     <string name="kind_aud">🎤 Message vocal</string>
     <string name="add_image_drive">+ Photo depuis un lien Google Drive</string>
@@ -70,8 +70,8 @@
     <string name="toast_imported">%1$d éléments importés</string>
     <string name="toast_bad_file">Fichier non valide</string>
     <string name="add_snippet">+ Ajouter un raccourci</string>
-    <string name="svc_on">● VietTat est activé</string>
-    <string name="svc_off">○ Le service VietTat est désactivé</string>
+    <string name="svc_on">● SmartExpand est activé</string>
+    <string name="svc_off">○ Le service SmartExpand est désactivé</string>
     <string name="svc_on_hint">Saisissez vos raccourcis dans n\'importe quelle application de messagerie…</string>
     <string name="svc_off_hint">Activez-le dans Paramètres › Accessibilité pour que les raccourcis fonctionnent</string>
     <string name="enable">Activer</string>
@@ -143,7 +143,7 @@
     <string name="svc_tap_field">Touchez d\'abord un champ de discussion, puis le bouton flottant</string>
     <string name="svc_copied">Contenu copié — appuyez longuement sur le champ de discussion › Coller</string>
     <string name="svc_no_file">Fichier introuvable</string>
-    <string name="svc_missing">%1$d fichiers ne sont pas encore sur ce téléphone → ouvrez VietTat, appuyez sur ☁ Mettre à jour depuis le serveur puis réessayez</string>
+    <string name="svc_missing">%1$d fichiers ne sont pas encore sur ce téléphone → ouvrez SmartExpand, appuyez sur ☁ Mettre à jour depuis le serveur puis réessayez</string>
     <string name="svc_gallery_fail">Impossible d\'enregistrer la photo dans la Galerie</string>
     <string name="svc_pick_n">Sélectionnez les %1$d premières photos de la liste (album VietTat) puis appuyez sur Envoyer</string>
     <string name="svc_tap_photo">Appuyez sur le bouton PHOTO de l\'application de messagerie, puis sélectionnez les %1$d premières photos de la liste (album VietTat)</string>
@@ -182,7 +182,7 @@
     <string name="cw_no_audio_pick">Impossible d\'ouvrir le sélecteur audio</string>
     <string name="cw_no_camera">Aucune application photo sur cet appareil</string>
     <string name="cw_cam_fail">Impossible d\'ouvrir l\'appareil photo : %1$s</string>
-    <string name="cw_need_mic">L\'autorisation du microphone est nécessaire pour enregistrer (Paramètres → Applications → VietTat → Autorisations)</string>
+    <string name="cw_need_mic">L\'autorisation du microphone est nécessaire pour enregistrer (Paramètres → Applications → SmartExpand → Autorisations)</string>
     <string name="cw_rec_fail">Impossible de démarrer l\'enregistrement : %1$s</string>
     <string name="cw_rec_time">● Enregistrement…  %1$02d:%2$02d</string>
     <string name="cw_rec_title">🎙 Enregistrer</string>

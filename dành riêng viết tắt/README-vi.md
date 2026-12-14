@@ -10,7 +10,7 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 | Tab CRM | luôn hiện | chỉ hiện khi tự nhập địa chỉ web (tên "Web") |
 | Lần đầu mở | màn trống/tải CRM | có **công bố Trợ năng** (Đồng ý/Không) + 3 mục viết tắt mẫu theo ngôn ngữ máy |
 | Ngôn ngữ | tiếng Việt | **8 ngôn ngữ** (EN mặc định, vi, es, pt-BR, fr, de, ja, id) cho toàn bộ giao diện; chính sách pháp lý 8 ngôn ngữ ở `store/legal/` |
-| Tên hiển thị | Duyên CRM | EN "VietTat – Text Shortcuts" / VI "Viết Tắt" |
+| Tên hiển thị | Duyên CRM | **SmartExpand** (mọi ngôn ngữ; sửa ở `android/i18n/t_core.py` → `app_name`/`svc_label`) |
 | Khóa ký | khóa debug công khai trong repo | **không có khóa trong repo**; release ký bằng khóa của bạn qua GitHub Secrets |
 | targetSdk / compileSdk | 34 | **36** (Play bắt buộc API 36 từ 31/8/2026) |
 | Sao lưu / mạng | mặc định | `allowBackup=false`, cấm HTTP thường; chế độ soi lỗi WebView chỉ ở bản debug |
@@ -40,7 +40,7 @@ Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ 
 ## Đăng lên CH Play
 1. **Tạo khóa tải lên (1 lần, giữ kỹ — mất là rất phiền):** `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. **GitHub → Settings → Secrets and variables → Actions → New repository secret**, tạo 4 secret: `VT_KEYSTORE_BASE64` (kết quả `base64 -w0 upload.jks`), `VT_KEYSTORE_PASSWORD`, `VT_KEY_ALIAS` (vd `upload`), `VT_KEY_PASSWORD`.
-3. **Actions → Build Android VietTat RIENG → Run workflow** → tải artifact **VietTatRieng-release-aab** (`app-release.aab`).
+3. **Actions → Build Android VietTat RIENG → Run workflow** → tải artifact **SmartExpand-release-aab** (`app-release.aab`).
 4. Play Console: tạo app mới (cần tài khoản nhà phát triển) → tải AAB lên → bật **Play App Signing**.
 5. **Chính sách Play cần chuẩn bị (app dùng dịch vụ Trợ năng — Play xét kỹ):**
    - Khai báo **"Sử dụng API AccessibilityService"** trong Play Console + video demo ngắn cho thấy app chỉ đọc ô gõ để nhận diện viết tắt và chèn nội dung bạn chọn.
