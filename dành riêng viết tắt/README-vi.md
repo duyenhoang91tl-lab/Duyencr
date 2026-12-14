@@ -54,3 +54,8 @@ Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ 
 - Cân nhắc **tắt tính năng tự bấm nút ảnh** của app chat ở bản Play đầu tiên (rủi ro bị từ chối cao nhất, xem `store/PLAY-LISTING.md` mục 6).
 - Chốt `applicationId`, tạo khóa upload + 4 Secrets, làm đồ hoạ (icon 512, ảnh bìa, ảnh chụp), quay video khai báo Trợ năng.
 - Bản web/PWA `viettat.html` KHÔNG được nhân bản vào đây (chỉ app Android).
+
+## Quy tắc chuỗi giao diện (BẮT BUỘC)
+- Mọi chuỗi giao diện sửa/thêm ở bảng dịch `android/i18n/t_*.py` (mỗi key đủ 8 ngôn ngữ: en, vi, es, pt, fr, de, ja, id). **KHÔNG sửa tay `strings.xml`** — file đó TỰ SINH, sửa tay sẽ bị ghi đè hoặc lệch nguồn (đã từng làm mất 3 chuỗi nút nổi và gây build đỏ).
+- Sau khi sửa bảng dịch chạy: `python3 android/i18n/gen_strings.py` (sinh lại) rồi `python3 android/i18n/gen_strings.py --check` (đủ ngôn ngữ, khớp %1$s/%1$d) và `--verify` (strings.xml khớp 100% bảng dịch).
+- CI "Build Android VietTat RIENG" chạy `--check` + `--verify` trước khi build: lệch là ĐỎ ngay. Test: `node tools/test-play-i18n-sync.js` (có phá thử).

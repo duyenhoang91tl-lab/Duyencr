@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — BẢN PLAY: CỔNG CHẶN SỬA TAY strings.xml / QUY TẮC i18n) — XONG, push main
+- Duyên chốt quy tắc: chuỗi chỉ sửa ở `android/i18n/t_*.py`, rồi chạy `gen_strings.py`; KHÔNG sửa tay `strings.xml`.
+- NGUYÊN NHÂN GỐC cần cổng: bước nút nổi từng thêm 3 chuỗi thẳng vào strings.xml → sinh lại làm MẤT chúng, build đỏ. Trước đây chỉ có `--check` (đủ ngôn ngữ) nhưng KHÔNG so với file trên đĩa.
+- ✅ `gen_strings.py --verify` (strings.xml 8 ngôn ngữ phải bằng bản sinh; báo rõ key nào lệch). ✅ CI `build-android-rieng.yml` chạy `--check` + `--verify` TRƯỚC khi build. ✅ `tools/test-play-i18n-sync.js` (repo thật xanh; 4 phá thử đều bị bắt: thêm tay, xoá, sửa chữ, thiếu ngôn ngữ). ✅ Quy tắc ghi ở `dành riêng viết tắt/README-vi.md`.
+- Quy trình làm việc Duyên đặt: bước nhỏ, push ngay sau mỗi file/chức năng, cập nhật HANDOFF sau mỗi push, file lớn thì NÓI TRƯỚC để chia nhỏ.
+- VIỆC KẾ TIẾP: build xanh → khoá ký + 4 Secrets → .aab → tạo app Play (store/SUBMIT-GUIDE.md).
+
 ## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI applicationId → `com.duyen.smartexpand`) — XONG code, CHƯA BIÊN DỊCH
 - Duyên yêu cầu đổi `com.duyen.vietatriengtu` → `com.duyen.smartexpand` (CHƯA đăng lần nào lên Play nên đổi được; SAU KHI tạo app trên Play Console thì KHÔNG đổi được nữa).
 - NGUYÊN NHÂN GỐC/PHẠM VI: chỉ `defaultConfig.applicationId` đổi; `namespace` (package mã nguồn `com.duyen.vietat`) GIỮ NGUYÊN nên không phải đổi file .kt. Đã grep: không có chuỗi package cứng trong mã; FileProvider dùng `${applicationId}.files` và code dùng `packageName` nên tự theo. Đã sửa chữ ở README-vi.md và store/PLAY-LISTING.md.
