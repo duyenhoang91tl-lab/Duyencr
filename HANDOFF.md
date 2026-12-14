@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI applicationId → `com.duyen.smartexpand`) — XONG code, CHƯA BIÊN DỊCH
+- Duyên yêu cầu đổi `com.duyen.vietatriengtu` → `com.duyen.smartexpand` (CHƯA đăng lần nào lên Play nên đổi được; SAU KHI tạo app trên Play Console thì KHÔNG đổi được nữa).
+- NGUYÊN NHÂN GỐC/PHẠM VI: chỉ `defaultConfig.applicationId` đổi; `namespace` (package mã nguồn `com.duyen.vietat`) GIỮ NGUYÊN nên không phải đổi file .kt. Đã grep: không có chuỗi package cứng trong mã; FileProvider dùng `${applicationId}.files` và code dùng `packageName` nên tự theo. Đã sửa chữ ở README-vi.md và store/PLAY-LISTING.md.
+- ⚠️ Máy đã cài bản cũ (`com.duyen.vietatriengtu`) sẽ coi đây là app KHÁC: gỡ bản cũ trước khi quay video/thử (tránh 2 mục Trợ năng).
+- VIỆC KẾ TIẾP: build xanh → tạo khoá + 4 Secrets → Run workflow lấy .aab → tạo app Play (theo store/SUBMIT-GUIDE.md).
+
 ## 2026-12-14 (phiên Claude — BẢN PLAY: NGÔN NGỮ MẶC ĐỊNH TIẾNG ANH + CHỌN NGÔN NGỮ TRONG APP) — CODE XONG, CHƯA BIÊN DỊCH
 - Duyên yêu cầu: mặc định English, có mục chọn ngôn ngữ/quốc gia cho người dùng. NGUYÊN NHÂN GỐC: app theo ngôn ngữ máy nên khi Duyên quay video Trợ năng thì hộp công bố hiện tiếng Việt, người duyệt Google đọc tiếng Anh.
 - ✅ `LangPrefs.kt` (mặc định `en`, KHÔNG theo ngôn ngữ máy; 8 ngôn ngữ kèm cờ nước: 🇺🇸 en, 🇻🇳 vi, 🇪🇸 es, 🇧🇷 pt-BR, 🇫🇷 fr, 🇩🇪 de, 🇯🇵 ja, 🇮🇩 id; lưu SharedPreferences "app" khoá `lang`). `MainActivity.attachBaseContext` bọc ngôn ngữ; menu ⋮ › 🌐 Language mở hộp chọn (radio) rồi `recreate()`. `ExpanderService.getResources()` đọc lại ngôn ngữ mỗi lần → bảng chọn nổi/toast của dịch vụ đổi ngay, không cần tắt bật dịch vụ. Chuỗi `lang_menu`, `lang_title` ở `i18n/t_lang.py` (207 key, check OK).

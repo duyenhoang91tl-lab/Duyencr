@@ -5,7 +5,7 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 ## Khác app cũ (đã chỉnh sẵn)
 | Mục | App cũ (`android-viettat/`) | Bản riêng (thư mục này) |
 |---|---|---|
-| applicationId | `com.duyen.vietat` | `com.duyen.vietatriengtu` (**đổi trong `android/app/build.gradle.kts` TRƯỚC khi tạo app trên Play** — không đổi được sau) |
+| applicationId | `com.duyen.vietat` | `com.duyen.smartexpand` (**đổi trong `android/app/build.gradle.kts` TRƯỚC khi tạo app trên Play** — không đổi được sau) |
 | Máy chủ | ghi cứng CRM Duyên (Apps Script + Worker) | **không có địa chỉ nào trong mã**; chạy **offline**, máy chủ là tuỳ chọn (menu ⋮ › Kết nối máy chủ, chỉ https) |
 | Tab CRM | luôn hiện | chỉ hiện khi tự nhập địa chỉ web (tên "Web") |
 | Lần đầu mở | màn trống/tải CRM | có **công bố Trợ năng** (Đồng ý/Không) + 3 mục viết tắt mẫu theo ngôn ngữ máy |
