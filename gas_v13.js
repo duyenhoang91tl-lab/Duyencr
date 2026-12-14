@@ -5991,6 +5991,111 @@ function posSyncPlan_(sheetRows, orders, opts) {
   });
   return out;
 }
+
+// ── B3b: DOC DON TU API POS (phan trang, thu lai 429/5xx) + GHI SHEET 'pos' — Duyen 14/12/2026. Test: tools/test-pos-sync-io.js ──
+// Mac dinh DRY-RUN (chi bao so lieu, KHONG ghi). Ghi that khi dryRun === false. Khong dong toi sheet "du lieu don".
+// Cua so thoi gian dung updateStatus=updated_at (don doi trang thai/huy/hoan sau nay cung duoc keo ve). Don tao TRUOC POS_FROM (mac dinh 2026-12-01) bi bo (thuoc ve sheet "du lieu don" cu).
+var POS_ORDERS_PAGE_SIZE_ = 100;      // page_size: tai lieu khuyen dung lon; neu API tu choi thi giam o day
+var POS_SYNC_MAX_MS_ = 240000;        // toi da ~4 phut doc API / lan (GAS gioi han 6 phut); chua het → partial + nextPage
+var POS_SYNC_MAX_UPDATES_ = 400;      // toi da so dong CAP NHAT ghi / lan (moi dong 1 lenh setValues)
+var POS_SYNC_OVERLAP_SEC_ = 600;      // lan chay dinh ky lui lai 10 phut de khong lo don sat moc
+var POS_SHEET_HEADERS_ = ['STT', 'Ngày tạo đơn', 'Thẻ', 'Khách hàng', 'SĐT', '', '', 'Nguồn đơn', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Giá trị sau giảm giá', 'COD', 'Marketer', 'Trạng thái', '', 'Ghi chú đơn', 'Mã bộ đếm', 'Đơn giá', 'Mã đơn POS'];
+// GET co thu lai: 429 / 5xx → cho 1-2-4-8 giay (toi da 4 lan thu lai). Loi khac → nem loi (_posApiJson_). sleepFn de test.
+function _posGetJsonRetry_(url, sleepFn) {
+  var sleep = sleepFn || function(ms) { Utilities.sleep(ms); };
+  for (var attempt = 0; ; attempt++) {
+    var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), code = resp.getResponseCode();
+    if ((code === 429 || code >= 500) && attempt < 4) { sleep(1000 << attempt); continue; }
+    if (code === 429 || code >= 500) throw new Error('POS API tra ma ' + code + ' sau ' + (attempt + 1) + ' lan thu');
+    return _posApiJson_(resp);
+  }
+}
+// Doc don theo cua so [startEpoch, endEpoch] (giay) tu trang opts.page (mac dinh 1). Tra { orders, total, totalPages, pages, partial, nextPage }.
+function posFetchOrders_(key, shopId, startEpoch, endEpoch, opts) {
+  opts = opts || {};
+  var clock = opts.clock || function() { return Date.now(); }, t0 = clock(), maxMs = opts.maxMs || POS_SYNC_MAX_MS_;
+  var size = opts.pageSize || POS_ORDERS_PAGE_SIZE_, page = Math.max(1, Number(opts.page) || 1), orders = [], total = null, totalPages = null, pages = 0;
+  var base = POS_API_BASE_ + '/shops/' + encodeURIComponent(shopId) + '/orders?api_key=' + encodeURIComponent(key) + '&updateStatus=updated_at&startDateTime=' + startEpoch + '&endDateTime=' + endEpoch + '&page_size=' + size + (opts.includeRemoved === false ? '' : '&include_removed=1');
+  for (;;) {
+    var d = _posGetJsonRetry_(base + '&page_number=' + page, opts.sleep), list = (d && (d.data || d.orders)) || [];
+    pages++;
+    if (d && d.total_entries != null) total = d.total_entries;
+    if (d && d.total_pages != null) totalPages = d.total_pages;
+    for (var i = 0; i < list.length; i++) orders.push(list[i]);
+    var more = totalPages != null ? page < totalPages : list.length >= size;
+    if (!list.length || !more) return { orders: orders, total: total, totalPages: totalPages, pages: pages, partial: false, nextPage: 0 };
+    page++;
+    if (clock() - t0 > maxMs) return { orders: orders, total: total, totalPages: totalPages, pages: pages, partial: true, nextPage: page };
+  }
+}
+function _posOrderYmd_(o) {   // ngay tao don theo gio VN 'yyyy-MM-dd' ('' neu khong doc duoc)
+  var m = String(_posVnDateTime_(o && o.inserted_at)).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+}
+function _posEnsureSheet_(ss) {
+  var sh = ss.getSheetByName(POS_ORDERS_SHEET);
+  if (!sh) { sh = ss.insertSheet(POS_ORDERS_SHEET); sh.getRange(1, 1, 1, POS_SHEET_WIDTH_).setValues([POS_SHEET_HEADERS_]); return sh; }
+  if (sh.getMaxColumns() < POS_SHEET_WIDTH_) sh.insertColumnsAfter(sh.getMaxColumns(), POS_SHEET_WIDTH_ - sh.getMaxColumns());
+  if (!String(sh.getRange(1, POS_SHEET_WIDTH_).getValue() || '').trim()) sh.getRange(1, POS_SHEET_WIDTH_).setValue(POS_SHEET_HEADERS_[POS_SHEET_WIDTH_ - 1]);
+  return sh;
+}
+// Cot van ban (B..K, N..T) dat dinh dang '@' TRUOC khi ghi: SDT khong mat so 0, ngay "dd/MM/yyyy HH:mm" khong bi Sheets doi thanh Date. A, L, M giu so.
+function _posFmtTextCols_(sh, row, n) { sh.getRange(row, 2, n, 10).setNumberFormat('@'); sh.getRange(row, 14, n, 7).setNumberFormat('@'); }
+function _posSyncCore_(o) {   // o: { dryRun, from, to, page, includeRemoved, clock, sleep, maxMs, pageSize }. Khong kiem quyen (ham goi phai kiem).
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return { ok: false, error: 'Chua cai API key POS.' };
+  var dry = o.dryRun !== false, cfg = _posSourceCfg_();
+  var shop = _posShop_(key, String(pr.getProperty('POS_SHOP_ID') || '').trim());
+  var nowSec = Math.floor((o.clock ? o.clock() : Date.now()) / 1000), startSec, endSec, mode;
+  if (o.from) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.from)) || (o.to && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.to)))) return { ok: false, error: 'Ngay phai dang yyyy-MM-dd.' };
+    startSec = Math.floor(new Date(o.from + 'T00:00:00+07:00').getTime() / 1000); endSec = Math.floor(new Date((o.to || o.from) + 'T23:59:59+07:00').getTime() / 1000); mode = 'tay';
+  } else {
+    var last = Number(pr.getProperty('POS_SYNC_LAST'));
+    startSec = (isFinite(last) && last > 0) ? Math.max(0, last - POS_SYNC_OVERLAP_SEC_) : Math.floor(new Date(cfg.from + 'T00:00:00+07:00').getTime() / 1000);
+    endSec = nowSec; mode = (isFinite(last) && last > 0) ? 'dinh ky' : 'lan dau';
+  }
+  var got = posFetchOrders_(key, shop.id, startSec, endSec, { page: o.page, includeRemoved: o.includeRemoved, clock: o.clock, sleep: o.sleep, maxMs: o.maxMs, pageSize: o.pageSize });
+  var fromNum = Number(cfg.from.replace(/-/g, '')), beforeFrom = 0;
+  var orders = got.orders.filter(function(x) { var y = _posOrderYmd_(x); if (y && Number(y.replace(/-/g, '')) < fromNum) { beforeFrom++; return false; } return true; });
+  var ss = getDTSS_(), sh = dry ? ss.getSheetByName(POS_ORDERS_SHEET) : _posEnsureSheet_(ss);
+  var rows = [];
+  if (sh && sh.getLastRow() >= 2) rows = sh.getRange(2, 1, sh.getLastRow() - 1, POS_SHEET_WIDTH_).getValues();
+  var plan = posSyncPlan_(rows, orders, {});
+  var res = { ok: true, dryRun: dry, mode: mode, shop: shop.name, window: { from: new Date(startSec * 1000).toISOString(), to: new Date(endSec * 1000).toISOString() },
+    fetched: got.orders.length, total: got.total, pages: got.pages, partial: got.partial, nextPage: got.nextPage, beforeFrom: beforeFrom,
+    plan: { append: plan.appends.length, update: plan.updates.length, unchanged: plan.unchanged, cancelled: plan.cancelled.length, skippedDeleted: plan.skippedDeleted, noId: plan.noId, dupOrders: plan.dupOrders, dupSheetIds: plan.dupSheetIds },
+    sample: plan.appends.slice(0, 3).map(function(r) { var c = r.slice(); c[3] = _posMaskStr_('name', c[3]); c[4] = _posMaskStr_('phone', c[4]); c[16] = ''; return c; }) };
+  if (dry) return res;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Dang co thao tac ghi khac, thu lai sau it phut.' };
+  try {
+    var written = 0, deferred = 0, ups = plan.updates.slice(0, POS_SYNC_MAX_UPDATES_);
+    deferred = plan.updates.length - ups.length;
+    ups.forEach(function(u) { _posFmtTextCols_(sh, u.rowNo, 1); sh.getRange(u.rowNo, 1, 1, POS_SHEET_WIDTH_).setValues([u.row]); written++; });
+    if (plan.appends.length) {
+      var start = Math.max(sh.getLastRow(), 1) + 1;
+      if (sh.getMaxRows() < start + plan.appends.length - 1) sh.insertRowsAfter(sh.getMaxRows(), start + plan.appends.length - 1 - sh.getMaxRows());
+      _posFmtTextCols_(sh, start, plan.appends.length);
+      sh.getRange(start, 1, plan.appends.length, POS_SHEET_WIDTH_).setValues(plan.appends);
+    }
+    res.written = { updated: written, appended: plan.appends.length, deferred: deferred };
+    if (written || plan.appends.length) { try { CacheService.getScriptCache().removeAll(['donChiTiet_v4_n', 'don_phones_v6_n', 'don_daily_v1_n']); sbBlobDrop_('donPhones'); } catch (ec) {} }
+    if (mode !== 'tay' && !got.partial && !deferred) pr.setProperty('POS_SYNC_LAST', String(endSec));   // chi tien moc khi DA XONG het cua so
+  } finally { lock.releaseLock(); }
+  return res;
+}
+// Action admin (POST posOrdersSync {token, dryRun?:false, from?, to?, page?}). Mac dinh dryRun.
+function posSyncOrders_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  try { return jsonOut_(_posSyncCore_({ dryRun: data.dryRun === false ? false : true, from: data.from ? String(data.from).slice(0, 10) : '', to: data.to ? String(data.to).slice(0, 10) : '', page: data.page, includeRemoved: data.includeRemoved })); }
+  catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+// Chay tay trong Apps Script Editor (hoac gan trigger dinh ky — B3c): dong bo thang, ghi log ket qua. Khong tra key.
+function posDongBoDon() {
+  try { var r = _posSyncCore_({ dryRun: false }); Logger.log(JSON.stringify(r)); return r; }
+  catch (err) { var m = _posApiClean_(err && err.message || err); Logger.log('posDongBoDon loi: ' + m); return { ok: false, error: m }; }
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
@@ -9539,6 +9644,7 @@ function doPostCore_(e) {
     if (action === 'posKeyDelete')        return posKeyDelete_(data);
     if (action === 'posKeyTest')          return posKeyTest_(data);
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
+    if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──
     if (action === 'saveBroadcast')        return saveBroadcast_(data.broadcast || data);
