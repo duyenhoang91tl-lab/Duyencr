@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m
 const src = read('js/11-fn-srload.js');
 function fnSrc(n) { const i = src.indexOf('function ' + n + '('); assert(i >= 0, 'thieu ' + n); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] == '{') d++; else if (src[k] == '}') { d--; if (!d) return src.slice(i, k + 1); } } }
 const defs = src.slice(src.indexOf('var _SR_TEAMVIEW_DEFS_'), src.indexOf('function _srTeamFold_'));
-const names = ['_srTeamFold_', '_srTeamFind_', '_srTeamNameSet_', '_srTeamPick_', '_srTeamViewData_', '_srKdInScope_', '_srKdScopeRows_', '_srKdScopeData_', '_srKdTeamScopeRows_', '_srKdTeamScopeData_'];
+const names = ['_srTeamFold_', '_srTeamFind_', '_srTeamNameSet_', '_srTeamPick_', '_srRealClosed_','_srTeamViewData_', '_srKdInScope_', '_srKdScopeRows_', '_srKdScopeData_', '_srKdTeamScopeRows_', '_srKdTeamScopeData_'];
 const ctx = vm.createContext({ _srState: {}, _personAliases: () => [] });
 vm.runInContext(defs + names.map(fnSrc).join('\n'), ctx);
 ctx.teams = [{ name: 'Phòng KD 1', leader: 'Duyên', members: ['saleA', 'saleB'] }, { name: 'Phòng KD 2', leader: 'Tâm', members: ['saleB', 'saleC'] }, { name: 'Team khác', leader: '', members: ['saleZ'] }];
