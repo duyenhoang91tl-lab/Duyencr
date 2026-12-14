@@ -1,3 +1,8 @@
+## 2026-12-14 (phiên Claude C — XÁC NHẬN ĐỘC LẬP B2 ĐỒNG BỘ POS) — chỉ ghi chú, KHÔNG đổi code
+- Phiên C cũng viết B2 song song (lần 3 trùng việc) rồi phát hiện origin/main đã có `posOrderToRow_`/`posSyncPlan_`/trigger → BỎ bản của mình (không push; còn ở nhánh local, không cần giữ). Trước khi bỏ, chạy bộ ~45 ca viết độc lập (ánh xạ: giờ UTC→VN, Thẻ=tags, nguồn=`order_sources_name`, L = sau giảm TRỪ ship, VND100 chia 100, trạng thái số→chữ khớp `POS_EXCLUDED_ORDER_STATUSES_`, đơn xoá bị bỏ, dấu `,`/`;` trong tên SP, vòng khép kín qua `_donConvertRows_`) lên bản B2 của origin/main → **XANH hết** → ánh xạ của 2 phiên độc lập khớp nhau, tăng độ tin cậy.
+- Không còn việc gì cho B2. VIỆC KẾ TIẾP POS vẫn như mục "DUYÊN LÀM" + B5a–d ở trên (phiên đang làm POS giữ; phiên C KHÔNG đụng).
+- ĐANG LÀM: không.
+
 ## 2026-12-14 (phiên Claude B — PHỐI HỢP: TRÙNG VIỆC B2 ĐỒNG BỘ POS) — chỉ ghi chú, KHÔNG đổi code
 - Duyên gửi mẫu đơn cho 2 phiên → phiên B (mình) làm B2 trùng phiên kia (họ đã đi tới B3c: kéo đơn, kế hoạch ghi, trigger 10 phút, nút Xem trước→Ghi). PHIÊN B BỎ HẲN code + test B2 của mình (`tools/test-pos-order-map.js`, KHÔNG push), GIỮ `posOrderToRow_`/`posSyncPlan_`… của phiên kia làm NGUỒN DUY NHẤT.
 - Mình khác họ ở 2 chỗ và HỌ ĐÚNG: (1) cột L mình mặc định GỒM phí ship (2.290.000 cho M49578) — Duyên duyệt 2.250.000 = TRỪ ship → bản của họ đúng; (2) cột R mình điền `id` đơn, họ để trống và dùng cột T làm khoá upsert (tránh đụng cột R "mã bộ đếm" của báo cáo/thưởng) — hợp lý hơn.
