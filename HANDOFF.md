@@ -1,3 +1,10 @@
+## 2026-12-14 (phiên Claude — COMBO CỤC BỘ CHO BẢN CH PLAY) — mỗi bước 1 file, push main
+- Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
+- ĐÃ XONG:
+  - ✅ Bước 1: `Combo.kt` (mô hình + logic thuần).
+- ĐANG LÀM: bước 2 test
+- ⏭ BƯỚC KẾ TIẾP: test/ComboTest.kt
+
 ## 2026-12-11 (phiên Claude — CỘT S = GIÁ NIÊM YẾT TỪNG SP: ĐỒNG BỘ CẢ BÁO CÁO) — BƯỚC 6, push main
 - DUYÊN XÁC NHẬN: cột S của "dữ liệu đơn" = giá niêm yết từng SP. Suy luận (CHƯA hỏi lại): cột "Tiền trả trước" cũ (S, KT 03/11) đã bị bỏ và "Đơn giá" (T, 05/11) dồn sang S → T hiện luôn trống (khớp posDiag + đơn mẫu 09/12).
 - ✅ BƯỚC 6 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): `DON_COL_DONGIA` 19→**18** (S); `POS_COL_DONGIA_ = DON_COL_DONGIA`; `DON_COL_TRATRUOC` 18→**-1** (không còn cột trả trước → `tienTraTruoc` = 0). Lý do: nếu vẫn đọc S làm trả trước thì đơn BẢO HÀNH 1 SP (S = "5550000") bị `_bhPrepaidDeduct_` trừ nhầm cả giá niêm yết vào doanh thu sale.
