@@ -47,8 +47,8 @@ function _ntAgo(iso){
   return new Date(t).toLocaleDateString('vi-VN');
 }
 // Sự kiện quy trình công việc: kind = task_assign | task_turn | task_request | task_decision | task_done (js/44-fn-taskflow.js, GAS _notifyTaskEvent_)
-function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k.indexOf('ticket_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'crmbrief' || k === 'crmorder' || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
-function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', ticket_assign:'🎫', ticket_done:'✅', ticket_overdue:'⚠️', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_done:'✅', kenh_comment:'💬', kenh_mention:'💬', crmbrief:'📝', crmorder:'🧾' })[it.kind] || '🔔'; }
+function _ntIsTaskEvt(it){ var k = String((it && it.kind) || ''); return k.indexOf('task_') === 0 || k.indexOf('kenh_') === 0 || k.indexOf('ticket_') === 0 || k === 'chatviolation' || k === 'tplpending' || k === 'crmbrief' || k.indexOf('crmorder') === 0 || k === 'resale'; }   // resale = KH mua lại ở sale khác (GAS _rbNotify_): text là câu hoàn chỉnh   // chatviolation = cảnh báo giám sát chat (GAS _cvNotify_): text là câu hoàn chỉnh
+function _ntTaskIcon(it){ return ({ task_assign:'📌', task_turn:'➡️', task_request:'✋', task_decision:'⚖️', task_done:'🏁', ticket_assign:'🎫', ticket_done:'✅', ticket_overdue:'⚠️', chatviolation:'⚠️' , tplpending:'📝', resale:'🔁', kenh_task:'📦', kenh_done:'✅', kenh_comment:'💬', kenh_mention:'💬', crmbrief:'📝', crmorder:'🧾', crmorder_edit:'✏️', crmorder_dispute:'🚫', crmorder_decide:'⚖️', crmorder_status:'🔄' })[it.kind] || '🔔'; }
 function _ntWhere(it){
   if (it.kind === 'note') return 'trong ghi chú khách ' + (it.refId || '');
   if (it.kind === 'khthread') return 'trong thảo luận về khách ' + (it.refId || '');
