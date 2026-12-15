@@ -1,7 +1,7 @@
 # Mã bốc thăm — TÁCH BƯỚC để giao từng bước cho Claude (bản free, ngữ cảnh ngắn)
 
-Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a, B2b và B3a ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
-Còn **10 bước nhỏ** (B3b → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
+Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a, B2b, B3a và B3b ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
+Còn **9 bước nhỏ** (B4a → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
 
 ## Đoạn mở đầu dán KÈM MỌI BƯỚC
 ```
@@ -28,13 +28,13 @@ Test `tools/test-lucky-create.js` với sheet giả (tham khảo cách giả l�
 Mục tiêu: `luckyMatch_(batches, posOrders, opts)` — batches: các lô `cho` (phone, orderDate, các mã); posOrders: dòng đơn POS (phone, ngày, trạng thái, dòng sản phẩm {code,name,qty}); opts: `graceDays` (mặc định 1), `rules`, `bonusMap`, `todayYmd`. Luật: đơn khớp khi cùng SĐT (chuẩn hoá) và ngày đơn nằm trong [orderDate, orderDate + graceDays NGÀY LÀM VIỆC] (T7/CN không tính ngày làm việc nên đơn tối T7/CN → T2 vẫn khớp); bỏ đơn có trạng thái hủy/hoàn (dùng `_donHasExcludedStatus_`); số mã active = min(số mã trong lô, `luckyCountLines_(dòng đơn).total`); mã active theo thứ tự idx; mã dư giữ `cho`; quá hạn mà vẫn `cho` → `huy` (ghi lý do); đơn đã gắn mã rồi không gắn lần 2 (idempotent); đơn sau đó bị hủy/hoàn → mã `active` quay về `huy`. Trả danh sách thay đổi {code,status,posOrderId,note}.
 Test `tools/test-lucky-match.js`: đơn cùng ngày, 17h+ hôm sau, tối T7 → T2, hủy/hoàn, sai SĐT, chạy lại 2 lần không đổi, quota (lô 5, đơn đủ 3), quá hạn; phá thử.
 
-## B3b — Chạy kích hoạt + action xem danh sách
+## B3b — Chạy kích hoạt + action xem danh sách — ✅ XONG 16/12
 Mục tiêu: `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + sheet `pos` (hàm đọc đơn có sẵn: tham khảo `readDonChiTiet_`, `_posSheetTail_`), gọi `luckyMatch_`, ghi lại cột status/posOrderId/activatedAt (dưới Lock). Gắn vào `_posDongBoTickRun_` (sau khi đồng bộ POS, bọc try/catch — lỗi mã bốc thăm KHÔNG được làm hỏng tick POS). Settings `luckyGraceDays` (admin ghi qua setSetting, mặc định 1, 1–5) và `luckyRules`. Thêm action đọc `luckyList {token, month?, phone?, status?}` (đăng nhập, ai cũng xem) và `luckyActivateNow {token}` (chỉ admin). Test `tools/test-lucky-activate.js` (có cả ca tick POS vẫn chạy khi lỗi mã bốc thăm).
 
-## B4a — CRM web: form tạo mã + Copy
+## B4a — CRM web: form tạo mã + Copy — ✅ XONG 16/12
 Mục tiêu: tab "🎁 Mã bốc thăm" trong CRM web. LƯU Ý dung lượng JS đang sát ngưỡng 900 KB gzip → tạo file `js/NNN-lucky.js` nạp khi mở tab (xem cách `LazyJs` ở các tab "Đơn các kênh"/"Đối soát": grep `LazyJs.tab` / `registerExtraTab`), chạy `tools/measure-load.js` kiểm ngưỡng. Form: SĐT, ngày (mặc định hôm nay), số mã 1–5; bấm Tạo → hiện mã + nút "Copy câu gửi khách" (dùng `text` từ server). Báo lỗi trùng lô rõ ràng. Tăng `?v=` trong index.html. Test theo mẫu test-pos-key-ui.js / test-lazy-modules.
 
-## B4b — CRM web: danh sách theo dõi + cài đặt
+## B4b — CRM web: danh sách theo dõi + cài đặt — ✅ XONG 16/12
 Mục tiêu: trong tab trên thêm danh sách (gọi `luckyList`): lọc tháng/sale/trạng thái/SĐT; màu: active xanh, cho vàng, huy xám; cột: mã, khách, SĐT, ngày, sale, đơn POS. Admin: ô cài `luckyGraceDays` (1–5) + bảng `luckyRules` (tối đa/đơn, chuỗi 3/5, từ khoá bỏ) + nút "Kích hoạt ngay". Test UI cùng kiểu B4a.
 
 ## B5a — Pancake AI: nút tạo mã
@@ -43,17 +43,17 @@ Mục tiêu: extension-pancake: mục "🎁 Mã bốc thăm" (thêm vào dropdow
 ## B5b — Zalo AI + Viết tắt web
 Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`) và cho trang Viết tắt web (`viettat.html`). Hai extension phải cùng hành vi (parity).
 
-## B6 — App Android Viết tắt
+## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)
 Mục tiêu: android-viettat: hộp thoại "Mã bốc thăm" (SĐT, ngày mặc định hôm nay, số mã, nút Tạo, nút Copy) mở từ chỗ đang mở hộp thoại CRM (xem `CrmWeb.kt`, `Picker.kt`). Không có Android SDK → dựa workflow "Build Android"/"Check Android VietTat" trên GitHub; tăng versionCode/versionName; cập nhật README-vi.md. Giao cho phiên có công cụ build nếu có.
 
 ## B7 — Cuối tháng: in + bốc thăm
 Mục tiêu: trong tab, mục "Cuối tháng": chọn tháng → danh sách mã `active` (in được: nút Ctrl+P, mỗi mã 1 ô, SĐT che); nút "Bốc thăm" chọn N mã ngẫu nhiên (ghi `trung` + thời điểm + người bốc vào sheet "Lịch sử bốc thăm", không bốc lại mã đã trúng). Chỉ admin. Test: không bốc trùng, chỉ bốc active.
 
-## B8a — Backend tra cứu công khai `luckyPublic`
+## B8a — Backend tra cứu công khai `luckyPublic` — ✅ XONG 15/12 (GET `?action=luckyPublic&phone=` / `&list=1`; 20 lượt/10 phút khoá chung; test tools/test-lucky-public.js)
 Mục tiêu: action GET/POST KHÔNG cần token: `luckyPublic {phone}` (phải đủ ≥9 số) → số mã + từng mã + trạng thái của đúng SĐT đó; `luckyPublic {list:1}` → danh sách khách tham gia: tên, SĐT che 3 số cuối (09xxxxxx***), mã che 5 ký tự cuối (`T12-K*****`), CHỈ mã active. Chặn lạm dụng: giới hạn lần tra theo cache (vd 20 lần/10 phút/ khoá chung), không lộ SĐT/tên đầy đủ ngoài kết quả tra đúng SĐT, không trả lỗi chi tiết. Test kiểm che dữ liệu + giới hạn tần suất + phá thử (bỏ che → đỏ).
 
-## B8b — Trang tra cứu cho khách
+## B8b — Trang tra cứu cho khách — ✅ XONG 15/12 (luckyview.html; test tools/test-lucky-view.js; đã thêm vào build-dist + deploy-web)
 Mục tiêu: file riêng `luckyview.html` (nhẹ, không nạp JS CRM, giao diện điện thoại) gọi `luckyPublic`: ô nhập SĐT, hiện "Bạn có N mã" và danh sách mã; tab danh sách khách tham gia (đã che). Hướng dẫn Duyên lấy link để gửi khách. Kiểm deploy-web có phục vụ file này.
 
-## B9 — Soát tổng + tài liệu
+## B9 — Soát tổng + tài liệu — ⏳ MỘT PHẦN 16/12 (7 test lucky + pos-sync + demo-scope xanh, split-gas khớp, docs/crm-kb/21 đã cập nhật); CÒN: sau B4a→B7 + 3–5 ca đơn thật của Duyên (danh sách ca ở docs/crm-kb/21)
 Chạy toàn bộ `tools/test-lucky-*.js` + test liên quan; thử với 3–5 ca đơn thật Duyên đưa (đơn 17h+, tối T7); ghi docs/crm-kb (quy tắc + cách chỉnh luật); cập nhật Project knowledge nếu cần; HANDOFF.

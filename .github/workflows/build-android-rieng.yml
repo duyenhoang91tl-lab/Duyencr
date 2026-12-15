@@ -41,6 +41,10 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Build release không ký (kiểm R8 thu gọn/làm rối không làm hỏng build)
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a build.log
       - name: Đưa lỗi biên dịch lên Annotations
         if: failure()
         run: |
