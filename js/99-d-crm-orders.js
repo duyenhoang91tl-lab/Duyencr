@@ -23,11 +23,11 @@ function _croVnd(n){ n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') +
 function _croFold(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); }
 // createdAt = mili-giây (server) → "dd/mm/yyyy hh:mm" giờ máy người xem.
 function _croDmyHm(ts){ var n = Number(ts); if (!n) return ''; var d = new Date(n); if (isNaN(d.getTime())) return ''; return _croPad(d.getDate()) + '/' + _croPad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + _croPad(d.getHours()) + ':' + _croPad(d.getMinutes()); }
-// Lọc phía client theo ô tìm: mã đơn, tên/SĐT khách, người nhận, sale, thẻ, người tạo, tên sản phẩm/mã SP.
+// Lọc phía client theo ô tìm: mã đơn (kể cả MÃ ĐƠN POS dạng M49578 và MÃ BỘ ĐẾM), tên/SĐT khách, người nhận, sale, thẻ, người tạo, tên sản phẩm/mã SP.
 function _croFiltered(orders, q){
   var f = _croFold(q); if (!f) return (orders || []).slice();
   return (orders || []).filter(function(o){
-    var hay = [o.orderId, o.custName, o.phone, o.recvName, o.recvPhone, o.saleName, o.tags, o.createdBy, o.status, o.nguon, o.marketer, o.orderCode].concat((o.items || []).map(function(i){ return (i.name || '') + ' ' + (i.code || ''); })).join(' ');
+    var hay = [o.orderId, o.custName, o.phone, o.recvName, o.recvPhone, o.saleName, o.tags, o.createdBy, o.status, o.nguon, o.marketer, o.orderCode, o.posId, o.maBoDem].concat((o.items || []).map(function(i){ return (i.name || '') + ' ' + (i.code || ''); })).join(' ');
     return _croFold(hay).indexOf(f) > -1;
   });
 }
@@ -362,7 +362,7 @@ function _croPosDetailHtml(o){
     _croPosItemsHtml(o.items) + '<div style="margin-top:8px">' + _croPosMoneyHtml(o) + '</div>' +
     '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">' +
     _croBlock('Khách hàng', _croKv('Tên', o.custName) + _croKv('SĐT', o.phone)) +
-    _croBlock('Đơn POS', _croKv('Mã đơn', o.orderCode) + _croKv('Ngày tạo', _croYmdToDmy(o.date) || o.dateRaw) + _croKv('Trạng thái', o.status) + _croKv('Nguồn', o.nguon) + _croKv('Sale', o.saleName) + _croKv('Marketer', o.marketer) + _croKv('Dòng trong sheet', o.posRow)) +
+    _croBlock('Đơn POS', _croKv('Mã đơn', o.orderCode) + _croKv('Mã bộ đếm', o.maBoDem) + _croKv('Ngày tạo', _croYmdToDmy(o.date) || o.dateRaw) + _croKv('Trạng thái', o.status) + _croKv('Nguồn', o.nguon) + _croKv('Sale', o.saleName) + _croKv('Marketer', o.marketer) + _croKv('Dòng trong sheet', Number(o.posRow) >= 1000000 ? (Number(o.posRow) - 1000000) + ' (sheet pos)' : o.posRow)) +
     '</div>' + (o.note ? '<div style="margin-top:8px;font-size:12px"><b>Ghi chú:</b> ' + _croEsc(o.note) + '</div>' : '') + '</div>';
 }
 function _croPosCardHtml(o, open){
@@ -454,7 +454,7 @@ function _croRender(){
     '<span style="font-size:12px;color:var(--muted)">đến</span><input type="date" class="ml-q" style="max-width:150px;flex:none" value="' + _croEsc(_cro.to) + '" onchange="_croSetDate(\'to\',this.value)">' +
     btn('Hôm nay', 'today') + btn('7 ngày', '7d') + btn('Tháng này', 'month') + btn('Tất cả', 'all') + '<button class="btn sm" onclick="_croLoad()">↻ Làm mới</button>' + (!pos && typeof amisExportOpen === 'function' && typeof amisCan_ === 'function' && amisCan_() ? '<button class="btn sm" onclick="amisExportOpen()" title="Xuất các đơn đang hiện ra file mẫu AMIS của kế toán">📤 Xuất HĐ AMIS</button>' : '') + '</div>' +
     (_cro.phone ? '<div class="ml-bar"><span style="font-size:12px">Chỉ đơn của khách <b>' + _croEsc(_cro.phone) + '</b></span><button class="btn sm" onclick="_croClearPhone()">✕ Bỏ lọc khách</button></div>' : '') +
-    '<div class="ml-bar"><input id="cro-q" class="ml-q" placeholder="' + (pos ? 'Tìm mã đơn, tên/SĐT khách, sale, nguồn, sản phẩm…' : 'Tìm mã đơn, tên/SĐT khách, sale, sản phẩm…') + '" value="' + _croEsc(_cro.q) + '" oninput="_croSetQ(this.value)"></div>' +
+    '<div class="ml-bar"><input id="cro-q" class="ml-q" placeholder="' + (pos ? 'Tìm mã đơn POS (M…), mã bộ đếm, tên/SĐT khách, sale, sản phẩm…' : 'Tìm mã đơn, tên/SĐT khách, sale, sản phẩm…') + '" value="' + _croEsc(_cro.q) + '" oninput="_croSetQ(this.value)"></div>' +
     '<div id="cro-list">' + _croListHtml() + '</div></div>';
 }
 function _croClearPhone(){ _cro.phone = ''; _cro.page = 1; _croLoad(); }
