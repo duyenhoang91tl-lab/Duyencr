@@ -251,6 +251,7 @@ function doPostCore_(e) {
     if (KHD_POST_ACTIONS_[action] === 1) return khdDoPost_(action, data);   // thao luan khach (noi bo)
     if (SPLIT_POST_ACTIONS_[action] === 1) return splitDoPost_(action, data);   // xuat bao cao M (don chia) ra Sheet: Admin
     if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);
+    if (LUCKY_POST_ACTIONS_[action] === 1) return luckyDoPost_(action, data);   // Ma boc tham: tao ma (token web / khoa extension)
     if (TICKET_POST_ACTIONS_[action] === 1) return ticketDoPost_(action, data);   // Ticket: tao / dong (token)
     if (COMMCLOSE_POST_ACTIONS_[action] === 1) return commCloseDoPost_(action, data);   // chot ky hoa hong: xem truoc / luu (token, admin)
     if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);

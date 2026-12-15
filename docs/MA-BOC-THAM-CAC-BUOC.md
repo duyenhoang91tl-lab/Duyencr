@@ -1,7 +1,7 @@
 # Mã bốc thăm — TÁCH BƯỚC để giao từng bước cho Claude (bản free, ngữ cảnh ngắn)
 
-Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1 và B2a ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
-Còn **12 bước nhỏ** (B2b → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
+Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a và B2b ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
+Còn **11 bước nhỏ** (B3a → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
 
 ## Đoạn mở đầu dán KÈM MỌI BƯỚC
 ```
@@ -20,7 +20,7 @@ Sau mỗi bước Duyên nhớ: Ctrl+F5 (web) / reload extension / chờ deploy-
 Mục tiêu: `luckyGenCodes_(existingSet, n, month, rng)` trong gas_v13.js (cuối file, cạnh `luckyCountLines_`). Mã `T<tháng>-` + 6 ký tự từ bảng `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (bỏ I,O,0,1). Ví dụ `T12-K7M2QX`. Không trùng `existingSet` và không trùng nhau trong lô; n từ 1–10; rng tiêm vào được để test. Trả mảng mã.
 Test `tools/test-lucky-gen.js`: đúng định dạng, không trùng, tránh tập có sẵn, n sai → lỗi, đụng độ nhiều (rng cố định) vẫn ra đủ; phá thử.
 
-## B2b — Action tạo mã `luckyCreate` + sheet "Mã bốc thăm"
+## B2b — Action tạo mã `luckyCreate` + sheet "Mã bốc thăm" — ✅ XONG 15/12
 Mục tiêu: action POST `luckyCreate {token, phone, date, n, name?, saleName?}` (đăng ký trong doPost + bảng quyền gần dòng `pancake: {…}` / `zalo: {…}` để 2 extension gọi được; người gọi nhận bằng `_tplCaller_`). Sheet "Mã bốc thăm" (file CRM chính, tạo nếu thiếu) cột: `code | phone | name | saleName | orderDate | batchId | idx | createdAt | createdBy | status | posOrderId | activatedAt | month | note`. Status ban đầu `cho`. Chuẩn hoá SĐT (0/84, chỉ số), date yyyy-MM-dd, n 1–10. Chống tạo trùng lô: cùng SĐT + cùng ngày đã có mã `cho`/`active` → trả `{ok:false, code:'DUP', existing:[…]}` (admin có cờ `force:true`). Ghi dưới `LockService`, đọc mã cũ để gọi `luckyGenCodes_`. Trả `{ok, batchId, codes[], text}` — `text` đúng câu: "Em gửi chị {n} mã bốc thăm trúng thưởng sau nhé:\n1. {mã}\n2. {mã}…\nChúc chị may mắn và mang về giải thưởng cao nhất."
 Test `tools/test-lucky-create.js` với sheet giả (tham khảo cách giả lập ở tools/test-pos-sync-io.js): SĐT sai, n sai, lô trùng, force, 2 lượt cùng lúc không trùng mã, ghi đúng cột.
 

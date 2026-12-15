@@ -1,3 +1,11 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B2b: ACTION luckyCreate + SHEET "Mã bốc thăm") — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyCreate_` / `luckyDoPost_`, sheet "Mã bốc thăm" (14 cột đúng đặc tả, tạo nếu thiếu, status đầu `cho`). Đăng ký: `LUCKY_POST_ACTIONS_` (doPostCore_), `NTL_ACTIONS_`, `EXT_ALLOWED_` zalo + pancake. Người gọi = `_tplCaller_` (token web > khoá extension > ẩn danh bị từ chối AUTH).
+- Kiểm: SĐT `^0\d{9,10}$` sau `normPhone_` (PHONE), ngày yyyy-MM-dd thật (DATE), n nguyên 1–10 (N). Trùng lô: cùng SĐT + ngày đã có mã `cho`/`active` → `{ok:false, code:'DUP', existing:[…]}`; `force:true` CHỈ có tác dụng với admin (sale/extension gửi force vẫn DUP). Đọc mã cũ + gọi `luckyGenCodes_` + ghi nằm TRỌN trong một `LockService` (nhả cả khi lỗi; không lấy được khoá → BUSY, không ghi). Lỗi nội bộ chỉ trả `code:'ERR'`, không lộ chi tiết.
+- Trả `{ok, batchId, codes[], text}`; `text` đúng câu mẫu. `saleName` mặc định = tên người gọi; extension: tên lấy từ `userName`/`saleName` tự khai (B5 phải gửi `ek` + `userName`).
+- Ô ngày đặt định dạng text; vẫn đọc được nếu ai đó làm Sheets đổi sang Date (`_luckyCellYmd_`).
+- 🧪 `tools/test-lucky-create.js` (~45 ca); phá thử 9 kiểu (bỏ kiểm admin cho force, bỏ chặn trùng, không truyền mã cũ, bỏ khoá, không nhả khoá, bỏ chặn ẩn danh, active không tính trùng, ô ngày Date, n tới 99) đều đỏ. count/gen/entrypoints/ticket/demo-scope xanh; split-gas --check khớp 100%.
+- ⏭ VIỆC KẾ TIẾP: B3a `luckyMatch_` (hàm thuần khớp lô ↔ đơn POS) theo docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh (action chỉ dùng được sau deploy). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B2a: HÀM SINH MÃ) — XONG, push main
 - ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyGenCodes_(existing, n, month, rng)` → mã `T<tháng>-` + 6 ký tự (bỏ I,O,0,1), n 1–10, không trùng mã cũ (không phân biệt hoa/thường) và không trùng trong lô; chặn lặp vô hạn (5000 lần); `rng` tiêm được để test.
 - 🧪 `tools/test-lucky-gen.js` (15 ca); phá thử 4 kiểu (bỏ tránh trùng, thêm I/O/0/1, phân biệt hoa thường, n tới 99) đều đỏ. count + entrypoints xanh.

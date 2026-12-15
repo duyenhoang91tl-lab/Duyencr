@@ -127,3 +127,68 @@ function luckyGenCodes_(existing, n, month, rng) {
   }
   return out;
 }
+
+// ═══════════ MÃ BỐC THĂM — B2b: ACTION luckyCreate + SHEET "Mã bốc thăm" ═══════════
+// Sale (web CRM / Pancake AI / Zalo AI) nhập SĐT + ngày + số mã khi CHƯA có đơn → sinh mã trạng thái `cho`. Kích hoạt theo đơn POS ở B3.
+// Người gọi: _tplCaller_ (token web > khoá extension > ẩn danh). Ẩn danh bị từ chối. Admin (role admin) mới được force:true tạo thêm lô trùng.
+var SH_LUCKY_ = 'Mã bốc thăm';
+var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1 };
+// ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
+function _luckyCellYmd_(v) {
+  if (v instanceof Date) return _vnYmd_(v);
+  var s = String(v == null ? '' : v).trim(), m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+}
+// yyyy-MM-dd thật (loại 2026-02-31); trả chuỗi chuẩn hoặc ''
+function _luckyNormYmd_(s) {
+  var m = String(s == null ? '' : s).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]), t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return '';
+  return m[0];
+}
+function _luckyText_(codes) {
+  var lines = ['Em gửi chị ' + codes.length + ' mã bốc thăm trúng thưởng sau nhé:'];
+  codes.forEach(function (c, i) { lines.push((i + 1) + '. ' + c); });
+  lines.push('Chúc chị may mắn và mang về giải thưởng cao nhất.');
+  return lines.join('\n');
+}
+function luckyCreate_(d) {
+  try {
+    d = d || {};
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
+    var phone = normPhone_(String(d.phone || ''));
+    if (!/^0\d{9,10}$/.test(phone)) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
+    var date = _luckyNormYmd_(d.date);
+    if (!date) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.', code: 'DATE' });
+    var nRaw = Number(d.n), n = Math.floor(nRaw);
+    if (!(nRaw === n && n >= 1 && n <= 10)) return jsonOut_({ ok: false, error: 'So ma phai tu 1 den 10.', code: 'N' });
+    var force = d.force === true && who.priv === true;
+    var lock = LockService.getScriptLock();
+    try { lock.waitLock(15000); } catch (e) { return jsonOut_({ ok: false, error: 'He thong ban, thu lai.', code: 'BUSY' }); }
+    try {
+      var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+      var existingCodes = vals.map(function (r) { return String(r[0] || ''); }), dup = [];
+      vals.forEach(function (r) {
+        var st = String(r[9] || '').trim().toLowerCase();
+        if (normPhone_(String(r[1] || '')) === phone && _luckyCellYmd_(r[4]) === date && (st === 'cho' || st === 'active')) dup.push(String(r[0]));
+      });
+      if (dup.length && !force) return jsonOut_({ ok: false, error: 'Khach nay da co ' + dup.length + ' ma cho ngay ' + date + '.', code: 'DUP', existing: dup });
+      var codes = luckyGenCodes_(existingCodes, n, Number(date.slice(5, 7)));
+      var now = new Date(), batchId = 'LB' + Utilities.formatDate(now, 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100));
+      var name = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), sale = String(d.saleName || who.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      var month = date.slice(0, 7), iso = now.toISOString();
+      var rows = codes.map(function (c, i) { return [c, phone, name, sale, date, batchId, i + 1, iso, who.name || '', 'cho', '', '', month, force && dup.length ? 'force: them lo khi da co ' + dup.length + ' ma' : '']; });
+      var rng = sh.getRange(last + 1, 1, rows.length, LUCKY_HEADERS_.length);
+      if (rng.setNumberFormat) rng.setNumberFormat('@');   // giữ nguyên SĐT 0xxx, ngày yyyy-MM-dd, mã dạng chữ (không bị Sheets tự đổi kiểu)
+      rng.setValues(rows);
+      return jsonOut_({ ok: true, batchId: batchId, codes: codes, text: _luckyText_(codes) });
+    } finally { try { lock.releaseLock(); } catch (e2) {} }
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi tao ma boc tham.', code: 'ERR' }); }
+}
+function luckyDoPost_(action, d) {
+  if (action === 'luckyCreate') return luckyCreate_(d);
+  return jsonOut_({ ok: false, error: 'Action khong hop le.' });
+}
