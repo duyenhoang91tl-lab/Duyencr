@@ -372,3 +372,91 @@ function luckyActivateAction_(d) {
 }
 // Chạy tay trong Apps Script Editor (hàm có dấu _ ở cuối bị ẩn khỏi danh sách chọn): khớp mã bốc thăm với đơn POS ngay, xem kết quả ở Logger.
 function luckyKichHoatNgay() { Logger.log(JSON.stringify(luckyActivateRun_({}))); }
+
+// ═══════════ MÃ BỐC THĂM — B8a: TRA CỨU CÔNG KHAI `luckyPublic` (GET, KHÔNG token, chỉ đọc) ═══════════
+// 1) luckyPublic?phone=… : khách nhập ĐỦ SĐT (≥9 số, khớp CHÍNH XÁC, không khớp một phần) → số mã + từng mã + trạng thái (cho/active/huy) của ĐÚNG SĐT đó.
+// 2) luckyPublic?list=1 : danh sách khách tham gia — CHỈ mã `active`, tên rút gọn (N. T. Hà), SĐT che 3 số cuối (0966238***), mã che 5 ký tự cuối (T12-K*****). Cache 5 phút → không đọc sheet mỗi lượt.
+// Chặn lạm dụng: tra theo SĐT bị giới hạn 20 lượt/10 phút cho TOÀN HỆ THỐNG (khoá chung — không có danh tính người gọi để tách riêng; đổi lại khách thật có thể gặp LIMIT lúc bị dò, thử lại sau).
+// Lỗi chỉ trả code (BAD/LIMIT/ERR) + câu chung, không lộ chi tiết. Không bao giờ ghi/tạo sheet.
+var LUCKY_PUBLIC_GET_ACTIONS_ = { luckyPublic: 1 };
+var LUCKY_PUB_LIMIT_ = 20, LUCKY_PUB_WINDOW_S_ = 600, LUCKY_PUB_LIST_TTL_ = 300, LUCKY_PUB_LIST_MAX_ = 1000;
+function _luckyMaskPhone_(p) { p = String(p == null ? '' : p).replace(/\D/g, ''); return p.length > 3 ? p.slice(0, -3) + '***' : '***'; }
+function _luckyMaskCode_(c) { c = String(c == null ? '' : c); return c.length > 5 ? c.slice(0, -5) + '*****' : '*****'; }
+// tên: chữ đầu các từ đứng trước + tên gọi (từ cuối) giữ nguyên; tên 1 từ → chữ đầu + ***; trống → "Khách"
+function _luckyMaskName_(n) {
+  var w = String(n == null ? '' : n).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!w.length) return 'Khách';
+  if (w.length === 1) return w[0].charAt(0) + '***';
+  return w.slice(0, -1).map(function (x) { return x.charAt(0) + '.'; }).join(' ') + ' ' + w[w.length - 1];
+}
+// vals: mảng dòng sheet theo LUCKY_HEADERS_ → [{code, phone, name, status}] (bỏ dòng thiếu mã/SĐT)
+function _luckyPubRows_(vals) {
+  var out = [];
+  (vals || []).forEach(function (r) {
+    var code = String(r[0] == null ? '' : r[0]).trim(), phone = normPhone_(String(r[1] == null ? '' : r[1]));
+    if (!code || !phone) return;
+    out.push({ code: code, phone: phone, name: String(r[2] == null ? '' : r[2]), status: String(r[9] == null ? '' : r[9]).trim().toLowerCase() });
+  });
+  return out;
+}
+// Tra đúng 1 SĐT. Trả null nếu SĐT không đủ ≥9 số. Không trả tên/SĐT, chỉ mã + trạng thái.
+function luckyPublicLookup_(vals, phoneRaw) {
+  var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
+  if (digits.length < 9) return null;
+  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0;
+  _luckyPubRows_(vals).forEach(function (r) {
+    if (r.phone !== phone) return;
+    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy') return;
+    codes.push({ code: r.code, status: r.status });
+    if (r.status === 'active') active++;
+  });
+  return { n: codes.length, active: active, codes: codes };
+}
+// Danh sách khách tham gia: CHỈ mã active, đã che. Nhóm theo SĐT (thứ tự xuất hiện đầu tiên), cắt LUCKY_PUB_LIST_MAX_ khách.
+function luckyPublicList_(vals) {
+  var by = {}, order = [], totalCodes = 0;
+  _luckyPubRows_(vals).forEach(function (r) {
+    if (r.status !== 'active') return;
+    var g = by[r.phone];
+    if (!g) { g = by[r.phone] = { name: '', codes: [] }; order.push(r.phone); }
+    if (!g.name && r.name) g.name = r.name;
+    g.codes.push(_luckyMaskCode_(r.code)); totalCodes++;
+  });
+  var items = order.slice(0, LUCKY_PUB_LIST_MAX_).map(function (ph) {
+    return { name: _luckyMaskName_(by[ph].name), phone: _luckyMaskPhone_(ph), codes: by[ph].codes };
+  });
+  return { total: order.length, totalCodes: totalCodes, truncated: order.length > items.length, items: items };
+}
+// Giới hạn tần suất theo cửa sổ cố định, khoá chung. Lỗi cache → từ chối (an toàn hơn cho phép dò).
+function _luckyPubRateOk_(cache, nowMs) {
+  try {
+    var key = 'lucky_pub_rl_' + Math.floor(nowMs / (LUCKY_PUB_WINDOW_S_ * 1000)), n = Number(cache.get(key)) || 0;
+    if (n >= LUCKY_PUB_LIMIT_) return false;
+    cache.put(key, String(n + 1), LUCKY_PUB_WINDOW_S_ + 60);
+    return true;
+  } catch (e) { return false; }
+}
+function _luckyPubReadVals_() {
+  var sh = getCrmSS_().getSheetByName(SH_LUCKY_);   // KHÔNG dùng getSheet_ (hàm đó tạo sheet nếu thiếu — action công khai không được ghi gì)
+  if (!sh) return [];
+  var last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+}
+function luckyPublic_(p) {
+  try {
+    p = p || {};
+    var cache = CacheService.getScriptCache();
+    if (String(p.list || '') === '1') {
+      var raw = null; try { raw = cache.get('lucky_pub_list_v1'); } catch (e0) {}
+      if (raw) { try { return jsonOut_(JSON.parse(raw)); } catch (e1) {} }
+      var out = Object.assign({ ok: true }, luckyPublicList_(_luckyPubReadVals_()));
+      try { cache.put('lucky_pub_list_v1', JSON.stringify(out), LUCKY_PUB_LIST_TTL_); } catch (e2) {}
+      return jsonOut_(out);
+    }
+    var digits = String(p.phone == null ? '' : p.phone).replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 15) return jsonOut_({ ok: false, code: 'BAD', error: 'Yeu cau khong hop le.' });
+    if (!_luckyPubRateOk_(cache, Date.now())) return jsonOut_({ ok: false, code: 'LIMIT', error: 'Ban tra cuu qua nhieu, thu lai sau it phut.' });
+    var res = luckyPublicLookup_(_luckyPubReadVals_(), p.phone);
+    return jsonOut_({ ok: true, n: res.n, active: res.active, codes: res.codes });
+  } catch (err) { return jsonOut_({ ok: false, code: 'ERR', error: 'Loi he thong.' }); }
+}

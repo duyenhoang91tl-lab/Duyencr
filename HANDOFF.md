@@ -8,6 +8,35 @@
 - ⚠ Lưu ý cho B7: mã `trung` (đã trúng) hiện KHÔNG tính vào hạn mức đơn (luckyMatch_ chỉ đếm `active`) và không được đọc vào lô — B7 cần đảm bảo bốc xong không làm đơn được gắn thêm mã.
 - ⏭ VIỆC KẾ TIẾP: B4a (CRM web: tab "🎁 Mã bốc thăm" — form tạo mã + Copy; file js/NNN-lucky.js nạp lười, chạy tools/measure-load.js) theo docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh; chưa cần bật gì thêm (kích hoạt chạy theo tick POS có sẵn). ĐANG LÀM: không.
 
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: XÁC NHẬN CI + BẢN 1.8 LÊN PLAY CONSOLE)
+- ✅ build-android-rieng.yml (push + chạy tay) trên e152e412 đều XANH, gồm bước assembleRelease → R8 không làm hỏng build.
+- ✅ Duyên đã đưa AAB 9 (1.8) vào bản phát hành thử nghiệm kín; màn "Xem trước và xác nhận" chỉ còn 1 CẢNH BÁO (thiếu tệp biểu tượng gỡ lỗi gốc/native debug symbols) — không chặn phát hành. Không cần quay về bản 8 (1.7): 1.7 chưa bật R8 nên không giải quyết cảnh báo "Tối ưu hoá mã DEX".
+- ⏭ VIỆC KẾ TIẾP: Duyên bấm Lưu → Tổng quan xuất bản → Gửi đi xem xét; sau đó cài bản release thử 3 việc (CRM tải file, dịch ML Kit, viết tắt trợ năng). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: BẬT R8) — push main, CHỜ CI + Duyên thử bản release
+- Nguyên nhân gốc: Play Console cảnh báo "Tối ưu hoá mã DEX: Thấp", làm rối 0% vì `isMinifyEnabled = false` trong `dành riêng viết tắt/android/app/build.gradle.kts` (app com.duyen.smartexpand).
+- ✅ Bật `isMinifyEnabled` + `isShrinkResources`, thêm `app/proguard-rules.pro` (giữ `CrmWeb$Bridge` @JavascriptInterface vì trang gọi AndroidDl.save/report theo tên; giữ số dòng cho báo lỗi). Tăng versionCode 8→9, versionName 1.7→1.8 (Play không nhận trùng mã).
+- ✅ Workflow build-android-rieng.yml thêm bước `assembleRelease` mỗi lần push để biết R8 có làm hỏng build không (CHƯA chạy được gradle trong sandbox).
+- ⚠ Chưa thử trên máy: sau khi tải AAB mới, cài bản release và thử (1) tab CRM bấm tải file (Bridge), (2) gõ dịch ML Kit, (3) viết tắt bằng trợ năng. Lỗi lạ chỉ ở bản release = thiếu keep rule.
+- ⏭ VIỆC KẾ TIẾP: kiểm workflow xanh → Duyên chạy tay workflow để lấy AAB 1.8 → tải lên Play. App dich-man-hinh-play (com.duyen.dichmanhinh) cũng đang `isMinifyEnabled = false`, sẽ bị cảnh báo y hệt — chưa sửa, chờ Duyên đồng ý. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B9 MỘT PHẦN: SOÁT + TÀI LIỆU) — XONG phần làm được, push main
+- ✅ B9 chỉ làm được PHẦN soát/tài liệu vì B3b → B8b chưa xong (B9 phải làm cuối). Đã chạy cả 5 test `tools/test-lucky-*.js` (count/create/gen/match/public): TẤT CẢ XANH; `node tools/split-gas.js --check` khớp 100% (41 file).
+- ✅ Thêm `docs/crm-kb/21-ma-boc-tham.md`: bảng hàm/action đã có, việc chưa làm, quy tắc chỉnh luật, lưu ý khi sửa.
+- ⚠ Chưa thử với đơn thật (17h+, tối T7) vì chưa có B3b chạy trên sheet; Duyên đưa 3–5 ca đơn thật khi tới B9 đầy đủ.
+- ⚠ Chưa kiểm run deploy-gas (API GitHub không trả danh sách run khi gọi không token).
+- ⏭ VIỆC KẾ TIẾP: B3b `luckyActivateRun_` (+ `luckyList`/`luckyActivateNow`) rồi các bước sau theo docs/MA-BOC-THAM-CAC-BUOC.md; B9 đầy đủ làm cuối. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B8a: ACTION CÔNG KHAI `luckyPublic`) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyPublic_(p)` — GET KHÔNG token, chỉ đọc, route ngay sau `ping` trong `doGet` (trước mọi cổng token/demo/quyền), khai báo `LUCKY_PUBLIC_GET_ACTIONS_`. KHÔNG nằm trong `LUCKY_POST_ACTIONS_`/NTL_ACTIONS_/EXT_ALLOWED_.
+  - `?action=luckyPublic&phone=…`: cần ≥9 số, khớp CHÍNH XÁC sau `normPhone_` (không khớp một phần) → `{ok, n, active, codes:[{code,status}]}` (status cho/active/huy, mã đầy đủ vì là chính khách tra; không trả tên/SĐT/sale).
+  - `?action=luckyPublic&list=1`: CHỈ mã `active`, nhóm theo SĐT → `{ok,total,totalCodes,truncated,items:[{name:'N. T. Hà', phone:'0966238***', codes:['T12-K*****']}]}`; tối đa 1000 khách; cache 5 phút (`lucky_pub_list_v1`) nên không đọc sheet mỗi lượt.
+  - Giới hạn tần suất: 20 lượt tra SĐT / 10 phút, KHOÁ CHUNG toàn hệ thống (không có danh tính người gọi). Hệ quả cần biết: lúc bị dò, khách thật cũng gặp `code:'LIMIT'` → thử lại sau vài phút. Yêu cầu sai định dạng (BAD) không tiêu hao hạn mức; danh sách không bị tính. Cache lỗi → từ chối (an toàn). Đếm không nguyên tử khi nhiều request cùng lúc (có thể lệch vài lượt, chấp nhận).
+  - Lỗi chỉ trả `code` BAD/LIMIT/ERR + câu chung. KHÔNG bao giờ ghi/tạo sheet (đọc bằng `getSheetByName`, không `getSheet_`).
+- 🧪 `tools/test-lucky-public.js` (31 ca) + phá thử 14 kiểu (bỏ che mã/SĐT/tên, danh sách nhận mã chờ, khớp một phần, bỏ giới hạn, tạo sheet khi thiếu, SĐT ngắn, bỏ cache, cache lỗi cho qua, bỏ route, BAD tiêu hao hạn mức, lộ tên khi tra SĐT, bỏ cắt 1000) đều đỏ. Các test lucky/entrypoints/demo-scope xanh; split-gas --check khớp 100%.
+- ⚠ Lưu ý thứ tự: B8a đọc sheet "Mã bốc thăm" theo cột status; mã chỉ thành `active` sau B3b (chưa làm) nên hiện danh sách công khai sẽ rỗng cho tới khi B3b chạy.
+- ⏭ VIỆC KẾ TIẾP: B8b `luckyview.html` (trang khách, gọi `luckyPublic`; cần kiểm deploy-web có phục vụ file này) — hoặc quay lại B3b theo đúng thứ tự trong docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh. ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B3a: HÀM KHỚP LÔ ↔ ĐƠN POS) — XONG, push main
 - ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyMatch_(batches, posOrders, opts)` (hàm thuần, chưa đọc sheet) + `_luckyAddWorkDays_`. Đơn khớp khi cùng SĐT (chuẩn hoá 0/84) + ngày đơn ∈ [orderDate, orderDate + graceDays NGÀY LÀM VIỆC] (T6/T7/CN + 1 = T2) + không hủy/hoàn (`_donHasExcludedStatus_`). Số mã active/đơn ≤ `luckyCountLines_(dòng đơn).total`, DÙNG CHUNG cho mọi lô (kể cả mã đã active từ trước); mã `cho` gắn theo idx vào đơn sớm nhất còn hạn mức, mã dư giữ `cho`, quá hạn (todayYmd > hạn) → `huy` kèm lý do; mã `active` mà đơn gắn bị hủy/hoàn → `huy`; đơn gắn mã không còn trong danh sách đọc → KHÔNG đụng (tránh huy oan khi chưa tải đủ đơn). Trả CHỈ các thay đổi `[{code,status,posOrderId,note}]`; chạy lại ra `[]` (idempotent); không sửa dữ liệu vào.
 - Hình dạng đầu vào cho B3b: batches = `[{batchId, phone, orderDate, codes:[{code, idx, status, posOrderId}]}]` — PHẢI truyền cả mã active/huy của lô (để tính hạn mức + phát hiện đơn hủy); posOrders = `[{id, phone, date:'yyyy-MM-dd', status, lines:[{code,name,qty}]}]`; opts = `{graceDays (1–5, sai → 1), rules, bonusMap, todayYmd}`. Mã `huy`/`trung` không bao giờ bị đổi lại.
