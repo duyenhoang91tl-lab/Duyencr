@@ -501,6 +501,7 @@
             <option value="tpl">📚 Tạo mẫu lưu sẵn / Mẫu tư vấn</option>
             <option value="stats">📊 Doanh số & hoa hồng của tôi</option>
             <option value="assign">📋 Data được chia (0)</option>
+            <option value="lucky">🎁 Mã bốc thăm</option>
           </select>
           <button type="button" id="pk-menu-close" title="Tắt mục đang mở" style="display:none">✕ Tắt</button>
           </div>
@@ -543,6 +544,13 @@
                 <button id="pk-assign-refresh" title="Tải lại">🔄 Tải lại</button>
               </div>
               <div id="pk-assign-list"></div>
+            </div>
+            <div id="pk-lucky-body" style="display:none">
+              <div class="pk-lucky-row"><label for="pk-lucky-phone">SĐT khách</label><input type="text" id="pk-lucky-phone" inputmode="tel" placeholder="0912345678" autocomplete="off" /></div>
+              <div class="pk-lucky-row"><label for="pk-lucky-date">Ngày đặt</label><input type="date" id="pk-lucky-date" /></div>
+              <div class="pk-lucky-row"><label for="pk-lucky-n">Số mã (1–10)</label><input type="number" id="pk-lucky-n" min="1" max="10" step="1" value="1" /></div>
+              <button type="button" id="pk-lucky-go">🎁 Tạo mã</button>
+              <div id="pk-lucky-out"></div>
             </div>
             <div id="pk-img-body" style="display:none">
               <input type="text" id="pk-img-q" placeholder="Gõ tên sản phẩm (VD: tỷ hưu, nhẫn, charm) — có thể bỏ trống các mục dưới" autocomplete="off" />
@@ -839,6 +847,8 @@
       panelEl.querySelector("#pk-tpl-body").style.display = v === "tpl" ? "block" : "none";
       panelEl.querySelector("#pk-stats-body").style.display = v === "stats" ? "block" : "none";
       panelEl.querySelector("#pk-assign-body").style.display = v === "assign" ? "block" : "none";
+      panelEl.querySelector("#pk-lucky-body").style.display = v === "lucky" ? "block" : "none";
+      if (v === "lucky") initLuckyTab_();
       if (v === "rem") loadReminders_();
       if (v === "ctkm" && !_ctkmLoadedOnce) { _ctkmLoadedOnce = true; doCtkmSearch_(); } // mo tab la nap luon toan bo CTKM, khoi phai go gi cung thay ngay
       if (v === "img") initImgSearch_();
@@ -2819,6 +2829,69 @@
       }
     };
     pump();
+  }
+
+  // ── 🎁 MÃ BỐC THĂM (B5a, 2026-12-15): sale tạo mã cho khách ngay trên Pancake — gọi GAS luckyCreate qua background (LUCKY_CREATE) ──
+  // Mã chỉ ĐƯỢC KÍCH HOẠT khi có đơn POS đúng khách + trong hạn (backend lo); ở đây chỉ tạo mã + hiện câu gửi khách.
+  function _luckyTodayVN_() {
+    try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+    catch (e) { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+  }
+  // Chuẩn hoá SĐT về 0xxxxxxxxx (bỏ ký tự lạ; +84/84 → 0) — khớp normPhone_ + kiểm của backend (^0\d{9,10}$)
+  function _luckyPhone_(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+    return d;
+  }
+  // '' = hợp lệ; ngược lại là câu báo lỗi tiếng Việt cho sale (backend vẫn kiểm lại, đây chỉ để khỏi gọi mạng vô ích)
+  function _luckyCheck_(phone, date, n, cs) {
+    if (!cs) return 'Chọn "CS đang dùng" ở đầu panel trước (để ghi tên sale tạo mã).';
+    if (!/^0\d{9,10}$/.test(_luckyPhone_(phone))) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+    const k = Number(n);
+    if (!(Number.isInteger(k) && k >= 1 && k <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+    return '';
+  }
+  // Gọn phản hồi của background thành {ok, text, codes, error}: text = câu gửi khách; lỗi DUP kèm mã đã có
+  function _luckyMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tạo được mã.' };
+    const d = resp.data || {};
+    if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
+    if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
+    return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+  }
+  function initLuckyTab_() {
+    const ph = panelEl?.querySelector('#pk-lucky-phone'), dt = panelEl?.querySelector('#pk-lucky-date'), go = panelEl?.querySelector('#pk-lucky-go');
+    if (!ph || !dt || !go) return;
+    if (!go.dataset.bound) { go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreate_); }
+    if (_currentPhone) ph.value = _currentPhone;          // khách đang mở → tự điền; chưa có thì để sale gõ
+    if (!dt.value) dt.value = _luckyTodayVN_();
+  }
+  function doLuckyCreate_() {
+    const out = panelEl?.querySelector('#pk-lucky-out'), go = panelEl?.querySelector('#pk-lucky-go');
+    if (!out || !go) return;
+    const phone = _luckyPhone_(panelEl.querySelector('#pk-lucky-phone').value), date = panelEl.querySelector('#pk-lucky-date').value, n = panelEl.querySelector('#pk-lucky-n').value;
+    const cs = (panelEl.querySelector('#pk-cs-sel')?.value) || settings?.csName || '';
+    const bad = _luckyCheck_(phone, date, n, cs);
+    if (bad) { out.textContent = ''; const e = document.createElement('div'); e.className = 'pk-lucky-err'; e.textContent = '⚠ ' + bad; out.appendChild(e); return; }
+    go.disabled = true; out.textContent = '⏳ Đang tạo mã...';
+    safeSendMessage_({ type: 'LUCKY_CREATE', payload: { phone, date, n: Number(n), saleName: cs } }, (resp) => {
+      go.disabled = false;
+      const r = _luckyMsg_(resp);
+      out.textContent = '';
+      if (!r.ok) {
+        const e = document.createElement('div'); e.className = 'pk-lucky-err'; e.textContent = '⚠ ' + r.error; out.appendChild(e);
+        if (r.dup && r.existing.length) { const x = document.createElement('div'); x.className = 'pk-lucky-codes'; x.textContent = 'Mã đã có: ' + r.existing.join(', '); out.appendChild(x); }
+        return;
+      }
+      const pre = document.createElement('pre'); pre.className = 'pk-lucky-text'; pre.textContent = r.text; out.appendChild(pre);
+      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'pk-lucky-copy'; cp.textContent = '📋 Copy câu gửi khách';
+      cp.addEventListener('click', () => { try { navigator.clipboard.writeText(r.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
+      out.appendChild(cp);
+      const note = document.createElement('div'); note.className = 'pk-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
+    });
   }
 
   function initAssignTab_() {

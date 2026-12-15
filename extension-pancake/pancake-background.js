@@ -442,6 +442,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Mã bốc thăm (B5a, 2026-12-15): sale nhập SĐT + ngày + số mã trên Pancake → GAS luckyCreate (khoá extension `ek` + src tự gắn ở lớp fetch chung; userName/saleName = tên CS đang dùng).
+  // KHÔNG dùng _postGas_ vì nó NÉM LỖI khi data.error — ở đây cần giữ nguyên {ok:false, code:'DUP', existing:[…]} để panel hiện mã đã có. KHÔNG bao giờ gửi force (chỉ admin ở CRM web).
+  if (msg?.type === "LUCKY_CREATE") {
+    handleLuckyCreate(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   if (msg?.type === "SAVE_MESSAGE_TEMPLATE") {
     handleSaveMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1558,6 +1567,19 @@ async function _postGas_(body) {
 // Chua dang nhap / token het han -> khong kem token, mau van vao 'Cho duyet' nhu truoc (khong loi).
 async function _apprTokenField_() {
   try { const a = await _apprGet_(); return a && a.token ? { token: a.token } : {}; } catch (_) { return {}; }
+}
+async function handleLuckyCreate(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const cs = String(p?.saleName || "").trim();
+  const body = { action: "luckyCreate", phone: String(p?.phone || ""), date: String(p?.date || ""), n: Number(p?.n), name: String(p?.name || ""), saleName: cs, userName: cs };
+  let res;
+  try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  const data = await res.json();
+  if (!data) throw new Error("GAS không trả lời.");
+  return data;
 }
 async function handleSaveMessageTemplate(t) {
   return _postGas_({ action: "saveMessageTemplate", ...(await _apprTokenField_()), template: {
