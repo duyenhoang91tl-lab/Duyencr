@@ -1,3 +1,8 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: CẬP NHẬT KẾ HOẠCH THEO TRẢ LỜI CỦA DUYÊN) — CHỈ KẾ HOẠCH, CHƯA CODE
+- Duyên chốt: tối đa 5 mã/đơn tính theo sản phẩm (chuỗi 3 = 2 mã, chuỗi 5 = 3 mã, chuỗi mix = 1 sp, nhẫn 1, lắc tay 1, mặt cổ 1, dây chuyền vàng 0; bảng luật admin cài được); nhiều đơn nhiều ngày không giới hạn mã; hạn khớp POS +1 ngày (admin chỉnh 2–3); chỉ cần đúng khách + ngày (không bắt đúng sale); mã tiền tố tháng `T12-xxxxxx`; câu mẫu gửi khách; mọi người/khách xem được → tab tra cứu công khai (SĐT che 3 số cuối, mã che 5 ký tự cuối), làm SAU nếu dễ.
+- ✅ `docs/KE-HOACH-MA-BOC-THAM.md` thêm mục 7–10 (quyết định, tab công khai + rủi ro lộ dữ liệu, thứ tự B1–B8, 3 câu cần xác nhận).
+- ⏭ VIỆC KẾ TIẾP: Duyên trả lời 3 câu mục 10 (số mã tự tính từ đơn Base? bảng từ khoá sản phẩm? tra cứu SĐT công khai?) → làm B1 (hàm tính số mã + test). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — KẾ HOẠCH "MÃ BỐC THĂM TRÚNG THƯỞNG") — CHỈ LÊN KẾ HOẠCH, CHƯA CODE
 - Duyên: sale nhập SĐT + ngày + số mã → CRM sinh mã không trùng, ghi sheet riêng; mã chỉ active khi có đơn POS tương ứng (cho phép POS trễ: sau 17h → hôm sau, T7/CN → T2); cuối tháng in để bốc thăm; tạo được từ app Viết tắt, web Viết tắt, CRM, Pancake AI.
 - ✅ `docs/KE-HOACH-MA-BOC-THAM.md`: sheet "Mã bốc thăm" (cột + trạng thái cho/active/huy/trung), luật khớp đơn POS, 7 bước B1–B7 (backend sinh mã → backend kích hoạt gắn tick POS → CRM web → Viết tắt web/Pancake/Zalo → Android → báo cáo/bốc thăm → soát), rủi ro, 6 câu hỏi.

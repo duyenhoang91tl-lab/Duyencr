@@ -1,6 +1,6 @@
 # Kế hoạch: MÃ BỐC THĂM TRÚNG THƯỞNG (sale tạo mã cho khách, active khi có đơn POS)
 
-Trạng thái: CHỈ LÊN KẾ HOẠCH (15/12/2026), chưa code. Chờ Duyên chốt các câu hỏi mục 6.
+Trạng thái: CHỈ LÊN KẾ HOẠCH (15/12/2026), chưa code. Duyên đã trả lời 6 câu hỏi (mục 7) — mục 7 GHI ĐÈ các đề xuất mặc định ở mục 3/6 nếu lệch.
 
 ## 1. Yêu cầu (theo lời Duyên)
 - Sale nhập SĐT khách + ngày + số mã quà (vd 3) → CRM tự sinh đúng ngần ấy mã KHÔNG trùng nhau; sale copy gửi khách.
@@ -45,3 +45,35 @@ Cột: `code | phone | name | saleName | orderDate(ngày sale lập đơn, yyyy-
 4. Một khách mua nhiều đơn nhiều ngày: mỗi ngày sale tạo mã riêng, hay 1 khách/tháng chỉ nhận 1 lô?
 5. Định dạng mã: 6 ký tự ngẫu nhiên (K7M2QX) hay có tiền tố tháng (T12-K7M2)? Cần gửi kèm câu mẫu nào cho khách?
 6. Ai được xem toàn bộ sheet / bốc thăm: chỉ admin hay cả team?
+
+## 7. QUYẾT ĐỊNH CỦA DUYÊN (15/12 19:42) — thắng mọi đề xuất phía trên
+1. SỐ MÃ TÍNH THEO SẢN PHẨM CỦA ĐƠN (không phải sale tự nhập tuỳ ý), tối đa 5 mã/đơn:
+   - Bảng luật cài được (admin, Settings `luckyRules`): từ khoá sản phẩm → số mã. Có danh sách "không tính" (vd dây chuyền vàng = 0 mã).
+   - Vòng chuỗi: tính theo SỐ CHUỖI — chuỗi 3 = 2 mã, chuỗi 5 = 3 mã. Vòng chuỗi mix nhiều món trên cùng vòng = chỉ 1 sản phẩm (tính theo số chuỗi).
+   - Món khác cộng riêng: vd vòng chuỗi 5 (3) + nhẫn (1) + lắc tay (1) = 5 mã; mặt cổ = 1 mã (dây chuyền vàng = 0). Vượt 5 → cắt còn 5.
+   - Khách mua nhiều đơn/nhiều ngày: nhiều lô, KHÔNG giới hạn tổng số mã.
+2. Hạn khớp POS mặc định +1 ngày (admin chỉnh 2 hoặc 3 trong Settings `luckyGraceDays`). Điều kiện active: đơn POS đúng khách (SĐT) + đúng ngày sale đã điền (±1 ngày theo hạn trên). KHÔNG bắt buộc đúng sale.
+3. Mã có tiền tố tháng: `T12-` + 6 ký tự (vd T12-K7M2QX). Câu sale gửi khách (nút "Copy"): "Em gửi chị {n} mã bốc thăm trúng thưởng sau nhé: 1. {mã} 2. {mã} … Chúc chị may mắn và mang về giải thưởng cao nhất."
+4. AI cũng xem được: mọi người xem được, kể cả KHÁCH → thêm TAB RIÊNG công khai trên web CRM (link gửi được cho khách), xem mục 8.
+
+## 8. TAB "TRA CỨU MÃ BỐC THĂM" CÔNG KHAI (làm SAU, chỉ làm nếu dễ — Duyên cho phép bỏ qua)
+- Trang/tab riêng, không cần đăng nhập, link gửi được cho khách.
+- Tra theo SĐT hoặc theo mã → khách thấy mình có bao nhiêu mã (và từng mã, trạng thái active/chờ).
+- Danh sách khách tham gia: Tên khách + SĐT che 3 số cuối + mã che 5 ký tự cuối (vd T12-K*****). Chỉ mã active hiện trong danh sách.
+- Rủi ro cần chặn: (a) action công khai chỉ trả dữ liệu đã che, không lộ SĐT/tên đầy đủ; (b) tra theo SĐT phải nhập ĐỦ số và giới hạn tần suất (chống dò từng số); (c) tra theo mã chỉ trả đúng khách đó, không liệt kê; (d) không dùng token admin; cache ngắn để không nặng GAS.
+- Vì web CRM đang yêu cầu đăng nhập và sát ngưỡng dung lượng → đề xuất 1 file trang riêng `luckyview.html` (nhẹ, không nạp JS CRM) + action GAS công khai `luckyPublic` (đọc-chỉ).
+
+## 9. KẾ HOẠCH CẬP NHẬT (thứ tự làm)
+- B1 `luckyRules` + hàm thuần `luckyCount_(items, rules)` (luật chuỗi 3/5, mix = 1 sp, cắt 5, danh sách không tính, mặt cổ) + test đúng các ví dụ Duyên (chuỗi 5 + nhẫn + lắc tay = 5; dây chuyền vàng = 0; mặt cổ = 1) + phá thử.
+- B2 Backend sinh mã (`luckyCreate`): nhận SĐT + ngày → TỰ lấy đơn Base của khách đúng ngày để tính số mã (sale xem/đổi sản phẩm trong đơn nếu cần), sinh `T12-xxxxxx` không trùng, ghi sheet "Mã bốc thăm".
+- B3 Kích hoạt theo đơn POS (`luckyMatch_`, hạn `luckyGraceDays` mặc định 1, gắn tick 10 phút; đơn hủy/hoàn → hủy mã).
+- B4 CRM web: form + Copy theo câu mẫu + danh sách theo dõi (lazy file).
+- B5 Viết tắt web + Pancake AI (+Zalo nếu muốn) dùng chung API B2.
+- B6 App Android Viết tắt (hộp thoại tạo mã + Copy).
+- B7 Cuối tháng: in danh sách + bốc thăm ngẫu nhiên có lưu lịch sử.
+- B8 (tuỳ chọn) Tab/trang tra cứu công khai mục 8.
+
+## 10. Còn cần Duyên xác nhận (ít, có thể làm trước theo mặc định)
+1. Số mã tự tính từ ĐƠN BASE của khách ngày đó (sale chỉ nhập SĐT + ngày) — đúng ý chưa? Nếu đơn Base chưa có thì sale chọn sản phẩm tay.
+2. Bảng luật khởi đầu: nêu giúp danh sách từ khoá (vòng chuỗi 3/5/…, nhẫn, lắc tay, mặt cổ, dây chuyền vàng, các sản phẩm khác muốn tính hoặc bỏ). Em sẽ đưa bảng mặc định để chị sửa.
+3. Tra cứu theo SĐT trên trang công khai: cho khách thấy ĐỦ mã của mình khi nhập đúng SĐT (kèm giới hạn tần suất) — ok không?
