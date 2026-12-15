@@ -1,3 +1,9 @@
+## 2026-12-14 (phiên Claude — ĐƠN POS RA MENU CHÍNH, đổi tên "Đơn POS") — XONG, push main
+- DUYÊN YÊU CẦU: đưa ra menu chính, tên chỉ "Đơn POS". ✅ `js/29-sidenav.js`: nhóm `pos` (direct) ngang hàng 🏠 Tổng quan / 👤 Hồ sơ, nằm giữa Tổng quan và Hồ sơ; bấm là mở thẳng, không xổ nhóm con; chỉ admin; đang ở màn thì sáng thanh trái; tab thật bị ẩn khỏi menu nhưng nút "← Quay lại" vẫn về được. `js/110` đổi nhãn "🛒 Đơn POS". Test `tools/test-sidenav-posorders.js`.
+- NGUYÊN NHÂN GỐC lỗi nhỏ của bản trước: mục nằm trong Hồ sơ nhưng tab thật `posorders` chưa khai báo nhóm → sau khi mở sẽ rơi xuống nhóm cuối (Settings). Nay gom vào nhóm direct.
+- Lưu ý đặt tên: trong tab Đơn hàng vẫn còn mục cũ "Đơn POS (chỉ xem)" (đọc sheet đã export) — dễ nhầm với mục menu mới (đọc thẳng POS).
+- ⏭ VIỆC KẾ TIẾP (Duyên): Ctrl+F5 → thấy "🛒 Đơn POS" ở menu, bấm thử, so vài đơn với POS thật.
+
 ## 2026-12-16 (phiên Claude — SỬA test-ntl ĐỎ TRÊN MAIN: route `luckyList` thiếu dòng tường minh) — push main
 - Phiên này lại làm B2b trùng (main đã có `luckyCreate_` từ phiên khác) → BỎ bản mình (nhánh local `backup-b2b-mine`, không push). Trong lúc chạy test trên main phát hiện **`tools/test-ntl.js` ĐỎ**: "action khong ton tai trong code: luckyList".
 - NGUYÊN NHÂN GỐC: B3b đăng ký `luckyList` trong `NTL_ACTIONS_` nhưng route GET đi qua bảng tra `LUCKY_GET_ACTIONS_[action] === 1` — test-ntl yêu cầu mọi action trong `NTL_ACTIONS_` phải có dòng `action === '<tên>'` trong code (để không ghi tên action ma).
