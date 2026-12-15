@@ -1,7 +1,7 @@
 # Mã bốc thăm — TÁCH BƯỚC để giao từng bước cho Claude (bản free, ngữ cảnh ngắn)
 
-Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a và B2b ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
-Còn **11 bước nhỏ** (B3a → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
+Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a, B2b và B3a ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
+Còn **10 bước nhỏ** (B3b → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
 
 ## Đoạn mở đầu dán KÈM MỌI BƯỚC
 ```
@@ -24,7 +24,7 @@ Test `tools/test-lucky-gen.js`: đúng định dạng, không trùng, tránh t�
 Mục tiêu: action POST `luckyCreate {token, phone, date, n, name?, saleName?}` (đăng ký trong doPost + bảng quyền gần dòng `pancake: {…}` / `zalo: {…}` để 2 extension gọi được; người gọi nhận bằng `_tplCaller_`). Sheet "Mã bốc thăm" (file CRM chính, tạo nếu thiếu) cột: `code | phone | name | saleName | orderDate | batchId | idx | createdAt | createdBy | status | posOrderId | activatedAt | month | note`. Status ban đầu `cho`. Chuẩn hoá SĐT (0/84, chỉ số), date yyyy-MM-dd, n 1–10. Chống tạo trùng lô: cùng SĐT + cùng ngày đã có mã `cho`/`active` → trả `{ok:false, code:'DUP', existing:[…]}` (admin có cờ `force:true`). Ghi dưới `LockService`, đọc mã cũ để gọi `luckyGenCodes_`. Trả `{ok, batchId, codes[], text}` — `text` đúng câu: "Em gửi chị {n} mã bốc thăm trúng thưởng sau nhé:\n1. {mã}\n2. {mã}…\nChúc chị may mắn và mang về giải thưởng cao nhất."
 Test `tools/test-lucky-create.js` với sheet giả (tham khảo cách giả lập ở tools/test-pos-sync-io.js): SĐT sai, n sai, lô trùng, force, 2 lượt cùng lúc không trùng mã, ghi đúng cột.
 
-## B3a — Hàm khớp lô với đơn POS (hàm thuần)
+## B3a — Hàm khớp lô với đơn POS (hàm thuần) — ✅ XONG 15/12
 Mục tiêu: `luckyMatch_(batches, posOrders, opts)` — batches: các lô `cho` (phone, orderDate, các mã); posOrders: dòng đơn POS (phone, ngày, trạng thái, dòng sản phẩm {code,name,qty}); opts: `graceDays` (mặc định 1), `rules`, `bonusMap`, `todayYmd`. Luật: đơn khớp khi cùng SĐT (chuẩn hoá) và ngày đơn nằm trong [orderDate, orderDate + graceDays NGÀY LÀM VIỆC] (T7/CN không tính ngày làm việc nên đơn tối T7/CN → T2 vẫn khớp); bỏ đơn có trạng thái hủy/hoàn (dùng `_donHasExcludedStatus_`); số mã active = min(số mã trong lô, `luckyCountLines_(dòng đơn).total`); mã active theo thứ tự idx; mã dư giữ `cho`; quá hạn mà vẫn `cho` → `huy` (ghi lý do); đơn đã gắn mã rồi không gắn lần 2 (idempotent); đơn sau đó bị hủy/hoàn → mã `active` quay về `huy`. Trả danh sách thay đổi {code,status,posOrderId,note}.
 Test `tools/test-lucky-match.js`: đơn cùng ngày, 17h+ hôm sau, tối T7 → T2, hủy/hoàn, sai SĐT, chạy lại 2 lần không đổi, quota (lô 5, đơn đủ 3), quá hạn; phá thử.
 

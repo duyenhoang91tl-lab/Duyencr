@@ -192,3 +192,72 @@ function luckyDoPost_(action, d) {
   if (action === 'luckyCreate') return luckyCreate_(d);
   return jsonOut_({ ok: false, error: 'Action khong hop le.' });
 }
+
+// ═══════════ MÃ BỐC THĂM — B3a: KHỚP LÔ VỚI ĐƠN POS (hàm thuần, chưa đọc sheet) ═══════════
+// Cộng n NGÀY LÀM VIỆC (T2–T6; T7/CN không tính) vào ngày yyyy-MM-dd. VD thứ 6 + 1 = thứ 2; thứ 7 + 1 = thứ 2. Không đổi múi giờ (tính trên ngày lịch thuần, UTC).
+function _luckyAddWorkDays_(ymd, n) {
+  var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  var t = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))), left = Math.max(0, Math.floor(Number(n)) || 0);
+  while (left > 0) {
+    t = new Date(t.getTime() + 86400000);
+    var wd = t.getUTCDay();
+    if (wd !== 0 && wd !== 6) left--;
+  }
+  return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0');
+}
+// batches: [{batchId, phone, orderDate:'yyyy-MM-dd', codes:[{code, idx, status:'cho'|'active'|'huy'|…, posOrderId}]}] (nên truyền CẢ mã active/huy của lô để tính hạn mức đơn và phát hiện đơn bị hủy).
+// posOrders: [{id, phone, date:'yyyy-MM-dd', status:'Trạng thái đơn', lines:[{code,name,qty}]}].
+// opts: { graceDays (mặc định 1, kẹp 1–5), rules (raw/đã parse), bonusMap, todayYmd }.
+// Trả mảng THAY ĐỔI [{code, status, posOrderId, note}] — chỉ mã có đổi; chạy lại với kết quả đã áp dụng thì ra []. Không sửa dữ liệu đầu vào.
+// Luật: đơn khớp khi cùng SĐT + ngày đơn ∈ [orderDate, orderDate + graceDays ngày làm việc] + không bị hủy/hoàn (_donHasExcludedStatus_); số mã active của 1 đơn ≤ luckyCountLines_(dòng đơn).total (tính chung cho mọi lô, kể cả mã đã active từ trước);
+// mã `cho` gắn theo thứ tự idx vào đơn sớm nhất còn hạn mức; mã dư giữ `cho`, hết hạn (todayYmd > hạn) vẫn `cho` → `huy`; mã `active` mà đơn gắn bị hủy/hoàn → `huy` (đơn không còn trong posOrders thì KHÔNG đụng).
+function luckyMatch_(batches, posOrders, opts) {
+  opts = opts || {};
+  var g = Math.floor(Number(opts.graceDays)); if (!(g >= 1 && g <= 5)) g = 1;
+  var R = luckyRulesParse_(opts.rules), map = opts.bonusMap || {}, today = _luckyNormYmd_(opts.todayYmd) || '';
+  var changes = [];
+  // 1) chuẩn hoá đơn POS, tính hạn mức
+  var orders = [], byId = {};
+  (posOrders || []).forEach(function (o) {
+    if (!o) return;
+    var id = String(o.id == null ? '' : o.id).trim(), ph = normPhone_(String(o.phone || '')), date = _luckyCellYmd_(o.date);
+    if (!id || !ph || !date) return;
+    var ord = { id: id, phone: ph, date: date, excluded: _donHasExcludedStatus_(o.status), quota: 0, used: 0 };
+    if (!ord.excluded) ord.quota = luckyCountLines_(o.lines || [], map, R).total;
+    orders.push(ord); byId[id] = ord;
+  });
+  orders.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+  var bs = (batches || []).filter(Boolean).map(function (b) {
+    return { b: b, phone: normPhone_(String(b.phone || '')), date: _luckyCellYmd_(b.orderDate) };
+  }).filter(function (x) { return x.phone && x.date; });
+  // 2) mã active mà đơn bị hủy/hoàn → huy; mã active còn hiệu lực tính vào hạn mức đơn
+  bs.forEach(function (x) {
+    (x.b.codes || []).forEach(function (c) {
+      if (String(c.status || '').trim().toLowerCase() !== 'active') return;
+      var o = byId[String(c.posOrderId == null ? '' : c.posOrderId).trim()];
+      if (!o) return;
+      if (o.excluded) { changes.push({ code: c.code, status: 'huy', posOrderId: String(c.posOrderId), note: 'don POS ' + o.id + ' bi huy/hoan' }); return; }
+      o.used++;
+    });
+  });
+  // 3) gắn mã `cho` — lô cũ trước, trong lô theo idx
+  bs.sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : String(p.b.batchId || '') < String(q.b.batchId || '') ? -1 : String(p.b.batchId || '') > String(q.b.batchId || '') ? 1 : 0; });
+  bs.forEach(function (x) {
+    var end = _luckyAddWorkDays_(x.date, g);
+    var pending = (x.b.codes || []).filter(function (c) { return String(c.status || '').trim().toLowerCase() === 'cho'; })
+      .sort(function (p, q) { return (Number(p.idx) || 0) - (Number(q.idx) || 0); });
+    if (!pending.length) return;
+    var cands = orders.filter(function (o) { return !o.excluded && o.phone === x.phone && o.date >= x.date && o.date <= end; });
+    cands.forEach(function (o) {
+      while (pending.length && o.used < o.quota) {
+        var c = pending.shift(); o.used++;
+        changes.push({ code: c.code, status: 'active', posOrderId: o.id, note: 'khop don POS ' + o.id + ' ngay ' + o.date });
+      }
+    });
+    if (pending.length && today && today > end) {
+      pending.forEach(function (c) { changes.push({ code: c.code, status: 'huy', posOrderId: '', note: 'qua han ' + end + ': khong du don POS khop' }); });
+    }
+  });
+  return changes;
+}
