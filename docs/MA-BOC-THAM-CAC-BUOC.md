@@ -55,5 +55,5 @@ Mục tiêu: action GET/POST KHÔNG cần token: `luckyPublic {phone}` (phải �
 ## B8b — Trang tra cứu cho khách — ✅ XONG 15/12 (luckyview.html; test tools/test-lucky-view.js; đã thêm vào build-dist + deploy-web)
 Mục tiêu: file riêng `luckyview.html` (nhẹ, không nạp JS CRM, giao diện điện thoại) gọi `luckyPublic`: ô nhập SĐT, hiện "Bạn có N mã" và danh sách mã; tab danh sách khách tham gia (đã che). Hướng dẫn Duyên lấy link để gửi khách. Kiểm deploy-web có phục vụ file này.
 
-## B9 — Soát tổng + tài liệu
+## B9 — Soát tổng + tài liệu — ⏳ MỘT PHẦN 16/12 (7 test lucky + pos-sync + demo-scope xanh, split-gas khớp, docs/crm-kb/21 đã cập nhật); CÒN: sau B4a→B7 + 3–5 ca đơn thật của Duyên (danh sách ca ở docs/crm-kb/21)
 Chạy toàn bộ `tools/test-lucky-*.js` + test liên quan; thử với 3–5 ca đơn thật Duyên đưa (đơn 17h+, tối T7); ghi docs/crm-kb (quy tắc + cách chỉnh luật); cập nhật Project knowledge nếu cần; HANDOFF.
