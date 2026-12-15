@@ -771,6 +771,24 @@ function _posVnDateTime_(iso) {
   var d = new Date(t + VN_OFFSET_MS), p2 = function(x) { return String(x).padStart(2, '0'); };
   return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
 }
+// "Nguon don" day du dang "Nen tang / Ten Page (ID)" (vd "Facebook / Phạm Thu Hiền - Hiền Tour (595079630356410)", "Zalo / ZALO CSKH UP CŨ (1536024054)") — Duyen 2026-12-15.
+// NGUYEN NHAN GOC: truoc day chi lay order_sources_name nen don Pos chi ghi "Facebook" (khong biet Page nao) → bao cao B muc 3.2 khong loai duoc page da loai (tinh chung het).
+// Ten Page = account_name (du phong page.name / account.name); ID = account (so/chuoi) hoac page_id (du phong page.id / account.id). Khong co Page → giu nguyen order_sources_name nhu cu
+// (don quay / go tay: "Quầy Hào Nam", "Fb Phạm Thu Hiền"). Khop dung quy uoc _extractPageIdFromNguonDon_ (ID o cuoi, trong ngoac) va _extractPageNameFromNguonDon_ (sau dau "/").
+function _posNguonDon_(o) {
+  o = o || {};
+  var src = String(o.order_sources_name || '').trim();
+  var pick = function(x) { return (x && typeof x === 'object') ? x : null; };
+  var acc = pick(o.account), pg = pick(o.page);
+  var name = String(o.account_name || (acc && acc.name) || (pg && pg.name) || '').trim();
+  var idv = (acc ? acc.id : o.account); if (idv == null || idv === '') idv = o.page_id; if ((idv == null || idv === '') && pg) idv = pg.id;
+  var id = String(idv == null ? '' : idv).trim();
+  if (!/^\d+$/.test(id)) id = '';   // chi nhan ID dang so (ID Page) — chuoi khac (ten) khong dua vao ngoac
+  if (!name && !id) return src;
+  var tail = (name || '') + (id ? (name ? ' ' : '') + '(' + id + ')' : '');
+  if (name && src && _normTxt_(name) === _normTxt_(src) && !id) return src;
+  return src ? src + ' / ' + tail : tail;
+}
 function posOrderToRow_(o, opts) {
   opts = opts || {}; o = o || {};
   var cur = o.order_currency, items = Array.isArray(o.items) ? o.items : [];
@@ -800,7 +818,7 @@ function posOrderToRow_(o, opts) {
     String(o.bill_full_name || sh.full_name || cu.name || '').trim(),                    // D Khach hang
     String(o.bill_phone_number || sh.phone_number || (cu.phone_numbers && cu.phone_numbers[0]) || '').trim(),   // E SDT
     '', '',                                                                              // F, G chua ro
-    String(o.order_sources_name || '').trim(),                                           // H Nguon don
+    _posNguonDon_(o),                                                                    // H Nguon don (day du "Nen tang / Ten Page (ID)" neu API co account)
     names.join(', '),                                                                    // I San pham
     codes.join('; '),                                                                    // J Ma san pham
     qtys.join(', '),                                                                     // K So luong

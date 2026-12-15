@@ -1,3 +1,11 @@
+## 2026-12-15 (phiên Claude — POS: CỘT "NGUỒN ĐƠN" LẤY ĐẦY ĐỦ "NỀN TẢNG / TÊN PAGE (ID)") — XONG code, push main
+- Duyên chỉ ra: API Pos chỉ ghi nguồn "Facebook", không kèm Page cụ thể + ID nên báo cáo (mục 3.2) tính chung hết. NGUYÊN NHÂN GỐC: `posOrderToRow_` cột H chỉ lấy `order_sources_name`.
+- ✅ `gas_v13.js`: thêm `_posNguonDon_` → "Facebook / Tên Page (ID)" (đúng dạng sheet cũ: "Facebook / Phạm Thu Hiền - Hiền Tour (595079630356410)", "Zalo / ZALO CSKH UP CŨ (1536024054)"). Tên Page = `account_name` (dự phòng `page.name`/`account.name`); ID = `account` hoặc `page_id` (dự phòng `page.id`/`account.id`), chỉ nhận ID dạng số. Không có thông tin Page (đơn quầy, gõ tay "Quầy Hào Nam", "Fb Phạm Thu Hiền") → giữ nguyên như cũ. Khớp `_extractPageIdFromNguonDon_`/`_extractPageNameFromNguonDon_` nên mục 3.2 + kênh bán tự nhận.
+- ✅ `tools/test-pos-order-row.js` thêm 10 ca (phá thử: trả lại cách cũ → 8 ca đỏ); mọi `tools/test-pos-*.js` + `test-b-src32.js` xanh; split-gas --check khớp 100%.
+- ⚠️ TÊN TRƯỜNG API CHƯA XÁC MINH BẰNG MẪU THẬT (kb 20 vẫn ghi "cần mẫu thật"): tôi đoán `account`/`account_name`/`page_id`. Nếu sau sync nguồn vẫn chỉ "Facebook" → bấm 🧪 Xem mẫu đơn POS, gửi JSON 1 đơn Facebook để chỉnh đúng tên trường.
+- Đơn đã sync trước đó: lần sync kế tiếp tự ghi lại cột H khi giá trị đổi (H nằm trong cột so sánh), trong cửa sổ updated_at của sync; đơn cũ hơn cửa sổ cần chạy backfill.
+- VIỆC KẾ TIẾP: workflow deploy-gas xanh → Duyên chạy sync Pos (hoặc chờ trigger) → xem cột Nguồn đơn có "Facebook / Tên (ID)" chưa → Ctrl+F5 xem mục 3.2.
+
 ## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô CÀI ĐẶT HIỆN CẢ TÊN KÊNH + ID) — XONG, push main
 - Duyên yêu cầu: phần chọn nguồn loại phải hiện cả ID lẫn tên kênh để tìm cho dễ. NGUYÊN NHÂN GỐC: ô chỉ hiện tên khi tra được trong danh sách Page đã nạp; nguồn chỉ là ID thì chỉ thấy dãy số, và 1 nguồn có thể hiện 2 dòng (mục ID + đơn "Tên (ID)").
 - ✅ `js/99-n-b-src32.js`: `_bs32Parts_`/`_bs32Label_` lấy tên từ chính chuỗi "Nền tảng / Tên (ID)", danh sách Page, hoặc đơn khác cùng ID → dòng hiện **Tên kênh** · ID: …; chưa biết tên thì hiện "ID: … (chưa biết tên kênh)". Gộp các dòng cùng nguồn thành 1 (nhóm theo ID, không có ID thì theo tên). Dòng tự tích nếu khớp danh sách loại theo ID/tên; bỏ tích gỡ luôn mục ID tương ứng. Dòng ghi chú đầu mục 3.2 cũng hiện "Tên (ID)".
