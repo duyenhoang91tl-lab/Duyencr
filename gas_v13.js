@@ -6171,10 +6171,15 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   if (!sh) return [];
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:T (S = Tiền trả trước, T = Đơn giá niêm yết)
+  var isPos = sheetName === POS_ORDERS_SHEET;   // sheet 'pos' co them cot T (chi so 19) = MA DON POS (vd M49578) — khoa upsert cua dong bo; sheet "du lieu don" cu KHONG doc cot T
+  var vals = sh.getRange(2, 1, last - 1, isPos ? Math.min(POS_SHEET_WIDTH_, sh.getMaxColumns()) : Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:S (S = Don gia niem yet)
   var conv = _donConvertRows_(vals, 2, '');
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
-  return conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName; return o; });
+  return conv.items.map(function (it) {
+    var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    return o;
+  });
 }
 // Gop 2 nguon: "du lieu don" chi giu don co ngay < fromYmd (hoac khong doc duoc ngay); 'pos' chi giu don co ngay >= fromYmd (hoac khong doc duoc ngay — khong bo am tham doanh thu). Khong don nao vao CA HAI nguon.
 function _donMergeBySource_(oldRows, posRows, fromYmd) {
@@ -30571,18 +30576,28 @@ function _posOrderToView_(r) {
   var dt = parseVNDate_(r.ngayTaoDon), it = _posOrderItems_(r), sales = _donSaleNamesFromThe_(r.theSale);
   var total = Number(r.giaTriSauGiam) || 0, list = Number(r.giaNiemYet) || 0, q = 0;
   it.items.forEach(function (x) { q += x.qty; });
-  var mCode = /\bM\d{4,7}\b/.exec(String(r.ghiChu || ''));
-  return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: mCode ? mCode[0] : '', date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
+  var mCode = /\bM\d{4,7}\b/.exec(String(r.ghiChu || '')), posId = String(r.posId || '').trim();   // posId = cot T sheet 'pos' (ma don POS that); don cu chi co ma trong ghi chu
+  return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: posId || (mCode ? mCode[0] : ''), posId: posId, maBoDem: String(r.maBoDem || '').trim(), date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
     custName: String(r.khachHang || ''), phone: normPhone_(String(r.soDienThoai || '')), saleName: sales.join(', '), marketer: String(r.marketer || ''), nguon: String(r.nguonDon || ''),
     status: String(r.trangThai || ''), items: it.items, itemCount: it.items.length, qty: q, lineMismatch: it.lineMismatch, productRaw: String(r.sanPham || ''),
     listTotal: list, discount: list > 0 ? Math.max(0, list - total) : 0, total: total, cod: Number(r.cod) || 0, paid: Number(r.tienTraTruoc) || 0, note: String(r.ghiChu || '') };
+}
+// Nguon cua man "Don POS" (CHI XEM): giong nguon bao cao khi bat POS_SOURCE (don cu truoc POS_FROM + don sheet 'pos' tu POS_FROM) — nhung KHONG phu thuoc cong tac, de Duyen tra doi chieu (vd M49578) TRUOC khi bat. Khong doi bao cao.
+function _posViewSource_() {
+  var rows = readDonChiTiet_(), cfg = _posSourceCfg_();
+  if (cfg.on) return rows;   // da gop theo POS_SOURCE
+  try {
+    var pi = _donReadSheetItems_(POS_ORDERS_SHEET, POS_ROW_OFFSET_);
+    if (!pi.length) return rows;
+    return _donMergeBySource_(rows, pi, _donYmdNum_(cfg.from.slice(8, 10) + '/' + cfg.from.slice(5, 7) + '/' + cfg.from.slice(0, 4)));
+  } catch (e) { return rows; }
 }
 function posOrderDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
     var from = _crmStr_(p && p.from, 10), to = _crmStr_(p && p.to, 10), limit = Math.max(1, Math.min(500, parseInt(p && p.limit, 10) || 100));
-    var rows = [], src = readDonChiTiet_();
+    var rows = [], src = _posViewSource_();
     for (var i = 0; i < src.length; i++) {
       var r = src[i];
       if (ph && normPhone_(String(r.soDienThoai || '')) !== ph) continue;

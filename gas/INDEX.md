@@ -172,6 +172,6 @@ Tìm nhanh: `node tools/split-gas.js --where <tên hàm>`
 - Hằng/biến: `CRMSTAGE_SECTION_`, `SH_KENH_ORDER_`, `KENH_ORDER_HEADERS_`, `KENH_LOG_HEADERS_`, `KENH_TASK_HEADERS_`, `KENH_CMT_HEADERS_`, `KENH_STAGES_`, `KENH_FINAL_`, `KENH_PHAN_LOAI_`, `KENH_GET_ACTIONS_`, `KENH_POST_ACTIONS_`, `KENH_FILE_MAX_BYTES_`, `KENH_FILE_MIME_`, `KENH_BOARD_LIMIT_`
 
 ## 36b_PosOrders.gs
-- Hàm: `_posSplit_`, `_posOrderItems_`, `_posOrderToView_`, `posOrderDoGet_`
+- Hàm: `_posSplit_`, `_posOrderItems_`, `_posOrderToView_`, `_posViewSource_`, `posOrderDoGet_`
 - Hằng/biến: `POSORDER_SECTION_`, `POS_ORDER_GET_ACTIONS_`
 
