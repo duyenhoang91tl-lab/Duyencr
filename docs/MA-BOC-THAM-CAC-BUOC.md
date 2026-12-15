@@ -52,7 +52,7 @@ Mục tiêu: trong tab, mục "Cuối tháng": chọn tháng → danh sách mã 
 ## B8a — Backend tra cứu công khai `luckyPublic` — ✅ XONG 15/12 (GET `?action=luckyPublic&phone=` / `&list=1`; 20 lượt/10 phút khoá chung; test tools/test-lucky-public.js)
 Mục tiêu: action GET/POST KHÔNG cần token: `luckyPublic {phone}` (phải đủ ≥9 số) → số mã + từng mã + trạng thái của đúng SĐT đó; `luckyPublic {list:1}` → danh sách khách tham gia: tên, SĐT che 3 số cuối (09xxxxxx***), mã che 5 ký tự cuối (`T12-K*****`), CHỈ mã active. Chặn lạm dụng: giới hạn lần tra theo cache (vd 20 lần/10 phút/ khoá chung), không lộ SĐT/tên đầy đủ ngoài kết quả tra đúng SĐT, không trả lỗi chi tiết. Test kiểm che dữ liệu + giới hạn tần suất + phá thử (bỏ che → đỏ).
 
-## B8b — Trang tra cứu cho khách
+## B8b — Trang tra cứu cho khách — ✅ XONG 15/12 (luckyview.html; test tools/test-lucky-view.js; đã thêm vào build-dist + deploy-web)
 Mục tiêu: file riêng `luckyview.html` (nhẹ, không nạp JS CRM, giao diện điện thoại) gọi `luckyPublic`: ô nhập SĐT, hiện "Bạn có N mã" và danh sách mã; tab danh sách khách tham gia (đã che). Hướng dẫn Duyên lấy link để gửi khách. Kiểm deploy-web có phục vụ file này.
 
 ## B9 — Soát tổng + tài liệu
