@@ -79,7 +79,7 @@
   // Nhóm menu mẹ -> các mục con (theo data-bar-id). Mục chưa khai báo vẫn hiện, dồn vào nhóm "Khác".
   var GROUPS = [
     { k:'ov',  t:'🏠 Tổng quan',           ids:['act:notif','overview'] },
-    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','act:posorders','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
+    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','act:posorders','act:lucky','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
     { k:'sc',  t:'💬 Social',               ids:['tab-chat','tab-teamchat','tab-media','plib'] },
     { k:'kho', t:'📦 Kho',                 ids:['act:kho'] },
     { k:'tv',  t:'🧰 Tác vụ',               ids:['tab-zaloai','act:bc','act:bct','act:bcstat','act:futpl','act:bday','act:conndiag'] },
@@ -110,6 +110,7 @@
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
     poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
     posorders:  { t:'🛒 Đơn POS trực tiếp', f:'polOpen_', admin:true },
+    lucky:      { t:'🎁 Mã bốc thăm', f:'luckyOpen_' },   // module nạp-khi-cần js/111-lucky.js (stub ở dưới); mọi tài khoản đăng nhập
     ordersale:  { t:'📌 Ép sale theo đơn', f:'openOrderSaleOvrModal', admin:true },
     splitextra: { t:'🧮 Chia đơn theo KT (bổ sung)', f:'openAcctExtraModal', admin:true },
     acct:       { t:'🔑 Tài khoản đăng nhập', f:'openAcctModal', admin:true },
@@ -142,6 +143,7 @@
     clear:      { t:'🧹 Xóa data trên máy', f:'clearData', admin:true }
   };
   if (window.LazyJs) LazyJs.stub('posorders', ['polOpen_']);
+  if (window.LazyJs) LazyJs.stub('lucky', ['luckyOpen_']);   // bấm mục 🎁 → nạp js/111-lucky.js rồi mở tab
   if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
