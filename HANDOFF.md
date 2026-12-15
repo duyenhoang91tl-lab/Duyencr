@@ -1,3 +1,10 @@
+## 2026-12-16 (phiên Claude — CHẨN ĐOÁN "COMMIT 8606d7c KHÔNG DEPLOY ĐƯỢC") — ĐÃ ĐƯỢC SỬA TỪ TRƯỚC (commit e078dc0); chỉ xác nhận + ghi chú
+- Duyên báo `8606d7c` ("POS: công tắc trên web cho Báo cáo B đọc đơn trực tiếp từ sheet pos") không deploy được. Kiểm bằng GitHub API: với `8606d7c` thì **GAS xanh, Pages xanh, "Deploy web nén lên Cloudflare" ĐỎ** ở bước 8 **"Kiểm tra mục nhập API key POS (js/109-pos-key.js, admin)"** → các bước nén/deploy bị `skipped`.
+- NGUYÊN NHÂN GỐC: `tools/test-pos-key-ui.js` từng KHOÁ CỨNG giá trị `?v=20261214c` của `js/109-pos-key.js` trong index.html; commit `8606d7c` đổi thành `?v=20261214d` nên test đỏ và workflow dừng TRƯỚC bước nén + deploy. Code web không lỗi. Commit `e078dc0` ("Sửa lỗi deploy web: test-pos-key-ui khoá cứng ?v=…") đã sửa: test chỉ còn kiểm CÓ `?v=` (nội dung do `test-dist-hash` kiểm).
+- ✅ XÁC NHẬN hiện tại: `deploy-web` các bản mới nhất (`0e11419`, `020bc70`, … ) đều **success**; `deploy-gas` bản `020bc70` success. `node tools/test-pos-key-ui.js` chạy local = ALL PASSED. KHÔNG cần sửa code thêm.
+- 📌 BÀI HỌC: đừng khoá cứng `?v=` trong test (mỗi lần sửa file sẽ làm đỏ CI). Khi thấy deploy đỏ: gọi API `actions/runs/<id>/jobs` xem bước nào `failure`, rồi chạy đúng lệnh của bước đó ở local (đọc trong `.github/workflows/deploy-web.yml`).
+- ⚠ Phiên này mất lần nữa môi trường làm việc giữa chừng → bản **tab 🎯 Điểm KPI (B2b) chưa push đã MẤT**; sẽ dựng lại (nay có `LazyJs` nạp khi cần nên không làm nặng trang).
+
 ## 2026-12-16 (phiên Claude — SỬA test-ntl ĐỎ TRÊN MAIN: route `luckyList` thiếu dòng tường minh) — push main
 - Phiên này lại làm B2b trùng (main đã có `luckyCreate_` từ phiên khác) → BỎ bản mình (nhánh local `backup-b2b-mine`, không push). Trong lúc chạy test trên main phát hiện **`tools/test-ntl.js` ĐỎ**: "action khong ton tai trong code: luckyList".
 - NGUYÊN NHÂN GỐC: B3b đăng ký `luckyList` trong `NTL_ACTIONS_` nhưng route GET đi qua bảng tra `LUCKY_GET_ACTIONS_[action] === 1` — test-ntl yêu cầu mọi action trong `NTL_ACTIONS_` phải có dòng `action === '<tên>'` trong code (để không ghi tên action ma).
