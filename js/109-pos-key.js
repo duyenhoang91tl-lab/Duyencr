@@ -30,6 +30,12 @@ function posKeyProbeText_(r) {
     if (t.paths) out.push(Object.keys(t.paths).map(function (k) { return k + ': ' + t.paths[k]; }).join('\n'));
     if (t.sample) out.push('MẪU: ' + JSON.stringify(t.sample));
   });
+  var g = r.nguon;
+  if (g) {
+    out.push('', '## TÓM TẮT NGUỒN ĐƠN (tối đa 100 đơn) ' + (g.error ? '· LỖI ' + g.error : '→ HTTP ' + (g.http || '?') + ' · về ' + (g.n != null ? g.n : '?') + (g.total != null ? '/' + g.total : '')));
+    if (g.byNguon) out.push('Số đơn CÓ giá trị từng trường, theo nguồn:', Object.keys(g.byNguon).map(function (k) { return '  ' + k + ': ' + JSON.stringify(g.byNguon[k]); }).join('\n'));
+    if (g.rows && g.rows.length) out.push('Đơn mẫu (ưu tiên nguồn không phải Tiktok):', g.rows.map(function (x) { return '  ' + JSON.stringify(x); }).join('\n'));
+  }
   return out.join('\n');
 }
 // ── ĐỒNG BỘ ĐƠN POS → sheet "pos" (B3c, Duyên 14/12/2026): xem trước (dryRun, KHÔNG ghi) rồi mới ghi ──

@@ -32,6 +32,8 @@ ok(!M.posKeyTestText_(null).ok, 'khong phan hoi -> bao loi');
 ok(/data-poskey="probe"/.test(stOn) && !/data-poskey="probe"/.test(stOff), 'nut Xem mau don chi hien khi da cai key');
 const pt = M.posKeyProbeText_({ shop: 'A', shopId: '7', from: '2026-12-01', to: '2026-12-01', tries: [{ variant: 'epoch', http: 200, total: 2, count: 2, paths: { 'items[]': 'object', total_price: 'number' }, sample: { total_price: 1 } }, { variant: 'start_date', http: 400 }] });
 ok(/epoch → HTTP 200 · tổng 2/.test(pt) && /items\[\]: object/.test(pt) && /MẪU: \{"total_price":1\}/.test(pt) && /start_date → HTTP 400/.test(pt), 'chu gon: HTTP, tong, duong dan truong, mau');
+const pt2 = M.posKeyProbeText_({ shop: 'A', shopId: '7', from: 'a', to: 'b', tries: [], nguon: { http: 200, n: 3, total: 84, byNguon: { Facebook: { n: 2, account: 1 } }, rows: [{ id: 'M1', src: 'Facebook', account: '595079630356410' }] } });
+ok(/TÓM TẮT NGUỒN ĐƠN/.test(pt2) && /về 3\/84/.test(pt2) && /Facebook: \{"n":2,"account":1\}/.test(pt2) && /"account":"595079630356410"/.test(pt2), 'probe text: co muc TOM TAT NGUON (dem truong + don mau)');
 
 
 // 3c) DONG BO DON POS: khoang ngay, cau tom tat, luong xem truoc -> ghi (chot an toan)
