@@ -1,3 +1,10 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B9 MỘT PHẦN: SOÁT + TÀI LIỆU) — XONG phần làm được, push main
+- ✅ B9 chỉ làm được PHẦN soát/tài liệu vì B3b → B8b chưa xong (B9 phải làm cuối). Đã chạy cả 5 test `tools/test-lucky-*.js` (count/create/gen/match/public): TẤT CẢ XANH; `node tools/split-gas.js --check` khớp 100% (41 file).
+- ✅ Thêm `docs/crm-kb/21-ma-boc-tham.md`: bảng hàm/action đã có, việc chưa làm, quy tắc chỉnh luật, lưu ý khi sửa.
+- ⚠ Chưa thử với đơn thật (17h+, tối T7) vì chưa có B3b chạy trên sheet; Duyên đưa 3–5 ca đơn thật khi tới B9 đầy đủ.
+- ⚠ Chưa kiểm run deploy-gas (API GitHub không trả danh sách run khi gọi không token).
+- ⏭ VIỆC KẾ TIẾP: B3b `luckyActivateRun_` (+ `luckyList`/`luckyActivateNow`) rồi các bước sau theo docs/MA-BOC-THAM-CAC-BUOC.md; B9 đầy đủ làm cuối. ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B8a: ACTION CÔNG KHAI `luckyPublic`) — XONG, push main
 - ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyPublic_(p)` — GET KHÔNG token, chỉ đọc, route ngay sau `ping` trong `doGet` (trước mọi cổng token/demo/quyền), khai báo `LUCKY_PUBLIC_GET_ACTIONS_`. KHÔNG nằm trong `LUCKY_POST_ACTIONS_`/NTL_ACTIONS_/EXT_ALLOWED_.
   - `?action=luckyPublic&phone=…`: cần ≥9 số, khớp CHÍNH XÁC sau `normPhone_` (không khớp một phần) → `{ok, n, active, codes:[{code,status}]}` (status cho/active/huy, mã đầy đủ vì là chính khách tra; không trả tên/SĐT/sale).
