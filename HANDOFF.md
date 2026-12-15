@@ -1,3 +1,8 @@
+## 2026-12-16 (phiên Claude — SMARTEXPAND: RÀ "DỊCH MÀN HÌNH") — chỉ dọn chú thích, push main
+- Duyên bảo bỏ Dịch màn hình khỏi app SmartExpand (com.duyen.smartexpand). KIỂM: bản Play KHÔNG có sẵn chức năng này (không MediaProjection, không OCR/text-recognition, không quyền chụp màn hình/nút nổi; chỉ ML Kit translate + language-id cho tab Gõ dịch). Chỉ còn 2 dòng chú thích nhắc tới nó (GoDich.kt, app/build.gradle.kts) → đã sửa lời. Không đổi logic, không đổi version.
+- Nếu Duyên muốn bỏ cả tab "Gõ dịch" thì báo riêng (sẽ cần bỏ ML Kit, giảm cỡ app).
+- ⏭ VIỆC KẾ TIẾP: như mục R8 phía dưới (kiểm workflow build-android-rieng xanh → chạy tay lấy AAB 1.8 → thử bản release → đăng Play). ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B4a: CRM WEB TAB "🎁 Mã bốc thăm" — FORM TẠO MÃ + COPY) — XONG, push main
 - ✅ `js/111-lucky.js` (module NẠP KHI CẦN, thẻ `text/lazy data-lazy="lucky"` trong index.html, `?v=20261216a`): tab "🎁 Mã bốc thăm" cho MỌI tài khoản đã đăng nhập (không cần admin). Form: SĐT, tên khách (không bắt buộc), ngày (mặc định hôm nay giờ VN), số mã 1–5 → POST `luckyCreate` (token `ome_sess_token`) → hiện mã + nút "📋 Copy câu gửi khách" (copy ĐÚNG `text` server trả; clipboard bị chặn → dùng `execCommand`, vẫn lỗi thì báo rõ).
 - Báo lỗi dễ hiểu theo `code`: DUP (nêu số mã đã có + ngày; sale thường KHÔNG có nút tạo thêm, admin có nút "Tạo thêm lô" gửi `force:true`), PHONE, DATE, N, AUTH, BUSY; mất mạng → nhắc xem lại trước khi tạo lần nữa. Bấm "Tạo mã" 2 lần liên tiếp chỉ gửi 1 yêu cầu. Escape HTML mọi chỗ hiển thị.
