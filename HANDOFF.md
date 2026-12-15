@@ -4,6 +4,13 @@
 - Lưu ý đặt tên: trong tab Đơn hàng vẫn còn mục cũ "Đơn POS (chỉ xem)" (đọc sheet đã export) — dễ nhầm với mục menu mới (đọc thẳng POS).
 - ⏭ VIỆC KẾ TIẾP (Duyên): Ctrl+F5 → thấy "🛒 Đơn POS" ở menu, bấm thử, so vài đơn với POS thật.
 
+## 2026-12-16 (phiên Claude — CHẨN ĐOÁN "COMMIT 8606d7c KHÔNG DEPLOY ĐƯỢC") — ĐÃ ĐƯỢC SỬA TỪ TRƯỚC (commit e078dc0); chỉ xác nhận + ghi chú
+- Duyên báo `8606d7c` ("POS: công tắc trên web cho Báo cáo B đọc đơn trực tiếp từ sheet pos") không deploy được. Kiểm bằng GitHub API: với `8606d7c` thì **GAS xanh, Pages xanh, "Deploy web nén lên Cloudflare" ĐỎ** ở bước 8 **"Kiểm tra mục nhập API key POS (js/109-pos-key.js, admin)"** → các bước nén/deploy bị `skipped`.
+- NGUYÊN NHÂN GỐC: `tools/test-pos-key-ui.js` từng KHOÁ CỨNG giá trị `?v=20261214c` của `js/109-pos-key.js` trong index.html; commit `8606d7c` đổi thành `?v=20261214d` nên test đỏ và workflow dừng TRƯỚC bước nén + deploy. Code web không lỗi. Commit `e078dc0` ("Sửa lỗi deploy web: test-pos-key-ui khoá cứng ?v=…") đã sửa: test chỉ còn kiểm CÓ `?v=` (nội dung do `test-dist-hash` kiểm).
+- ✅ XÁC NHẬN hiện tại: `deploy-web` các bản mới nhất (`0e11419`, `020bc70`, … ) đều **success**; `deploy-gas` bản `020bc70` success. `node tools/test-pos-key-ui.js` chạy local = ALL PASSED. KHÔNG cần sửa code thêm.
+- 📌 BÀI HỌC: đừng khoá cứng `?v=` trong test (mỗi lần sửa file sẽ làm đỏ CI). Khi thấy deploy đỏ: gọi API `actions/runs/<id>/jobs` xem bước nào `failure`, rồi chạy đúng lệnh của bước đó ở local (đọc trong `.github/workflows/deploy-web.yml`).
+- ⚠ Phiên này mất lần nữa môi trường làm việc giữa chừng → bản **tab 🎯 Điểm KPI (B2b) chưa push đã MẤT**; sẽ dựng lại (nay có `LazyJs` nạp khi cần nên không làm nặng trang).
+
 ## 2026-12-16 (phiên Claude — SỬA test-ntl ĐỎ TRÊN MAIN: route `luckyList` thiếu dòng tường minh) — push main
 - Phiên này lại làm B2b trùng (main đã có `luckyCreate_` từ phiên khác) → BỎ bản mình (nhánh local `backup-b2b-mine`, không push). Trong lúc chạy test trên main phát hiện **`tools/test-ntl.js` ĐỎ**: "action khong ton tai trong code: luckyList".
 - NGUYÊN NHÂN GỐC: B3b đăng ký `luckyList` trong `NTL_ACTIONS_` nhưng route GET đi qua bảng tra `LUCKY_GET_ACTIONS_[action] === 1` — test-ntl yêu cầu mọi action trong `NTL_ACTIONS_` phải có dòng `action === '<tên>'` trong code (để không ghi tên action ma).
@@ -38,6 +45,15 @@
 - 🧪 `tools/test-lucky-activate.js` (~60 ca): đọc dòng pos, kích hoạt/idempotent, hết hạn có đệm, đơn hủy, vùng đọc đuôi, khoá, Settings, tick POS (lỗi lucky không hỏng tick; không chạy khi sync lỗi/partial), luckyList, luckyActivateNow, route doGet/doPost; phá thử 17 kiểu đều đỏ. Các test lucky/pos-sync/demo-scope/entrypoints khác xanh; split-gas --check khớp 100%.
 - ⚠ Lưu ý cho B7: mã `trung` (đã trúng) hiện KHÔNG tính vào hạn mức đơn (luckyMatch_ chỉ đếm `active`) và không được đọc vào lô — B7 cần đảm bảo bốc xong không làm đơn được gắn thêm mã.
 - ⏭ VIỆC KẾ TIẾP: B4a (CRM web: tab "🎁 Mã bốc thăm" — form tạo mã + Copy; file js/NNN-lucky.js nạp lười, chạy tools/measure-load.js) theo docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh; chưa cần bật gì thêm (kích hoạt chạy theo tick POS có sẵn). ĐANG LÀM: không.
+
+## 2026-12-16 (phiên Claude — PANCAKE AI: THÊM VIẾT TẮT TRỰC TIẾP TỪ BẢNG `\`) — XONG, push main
+- Duyên yêu cầu: ở màn viết tắt khi gọi (gõ `\` trong ô chat Pancake) phải thêm được viết tắt luôn, không phải mở CRM. NGUYÊN NHÂN GỐC: bảng `\` chỉ có nút ✏️ SỬA từng dòng; tạo mới chỉ có ở CRM → Zalo AI → ⌨️ Viết tắt.
+- ✅ `extension-pancake/pancake-viettat.js`: nút "➕ Thêm viết tắt" ở đầu bảng `\` (và link ở dòng "Không có viết tắt nào khớp") → hộp tạo mới tái dùng hộp sửa (`openNew`/`addOpt`/`saveNew`): ký tự viết tắt (1 từ ≤30, chặn bắt đầu bằng phím gọi bảng, chặn trùng mẫu RIÊNG của mình — trùng mẫu CHUNG vẫn cho vì là bản riêng), 1–10 ô nội dung, từ khoá, thư mục. Điền sẵn chữ đang gõ sau `\` nếu chưa trùng hệt mẫu nào.
+- Luôn là mục RIÊNG (`scope:'me'`, `id:''`) qua `VIETTAT_SAVE` → `handleSaveVietTat` → `saveVietTat_` có sẵn: KHÔNG sửa GAS/background, không cần deploy-gas. Ảnh/ghi âm vẫn thêm ở CRM. Dính từ cấm → server từ chối, hộp giữ chữ và đánh dấu đúng ô (đã tính số "nội dung N" của server theo danh sách bỏ ô trống). Muốn mẫu cho cả team → admin thêm ở CRM.
+- Đổi nhỏ: hộp ✏️ sửa đọc ô thư mục theo `input[data-r="nhom"]` (trước là `input.fd` — sẽ nhầm ô khi hộp có nhiều input).
+- 🧪 `tools/test-viettat-ext-new.js` (26 ca, cần jsdom) + 7 phá thử (scope team, bỏ chặn trùng, bỏ chặn phím gọi, bỏ trần 10 ô, không bỏ ô trống, bỏ điền sẵn, bỏ bắt buộc viết tắt) đều đỏ. 10 test viết tắt/Pancake liên quan vẫn xanh.
+- ⚠ Cần Duyên: reload extension Pancake AI trong chrome://extensions, F5 trang Pancake, bật Viết tắt, gõ `\` → thấy "➕ Thêm viết tắt" ở góc phải đầu bảng; thử thêm 1 mẫu rồi gõ lại `\` kiểm có mẫu mới.
+- ⏭ VIỆC KẾ TIẾP: tuỳ Duyên — thêm đính kèm ảnh ngay trong hộp (hiện phải qua CRM) hoặc làm tương tự cho Zalo AI. Các việc Mã bốc thăm (B3b…) ở các mục trên vẫn chờ. ĐANG LÀM: không.
 
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B8b: TRANG KHÁCH `luckyview.html`) — XONG, push main
 - ✅ `luckyview.html` (file riêng ở gốc repo, nhẹ, không nạp JS/CSS CRM, không storage/token, `noindex`, theme sáng/tối, giao diện điện thoại): tab "Mã của tôi" (nhập ĐỦ SĐT ≥9 số → "Bạn có N mã" + từng mã kèm nhãn Đã kích hoạt / Chờ đơn hàng / Đã hủy) và tab "Danh sách tham gia" (tải 1 lần khi bấm tab, có ô tìm không dấu theo tên/SĐT đã che). Gọi `GET …/exec?action=luckyPublic&phone=…` và `&list=1` (B8a). Mọi chuỗi từ server đều escape; lỗi BAD/LIMIT/ERR/mạng chỉ hiện câu thân thiện (không lộ chi tiết); chặn bấm/Enter đôi. SĐT <9 số không gọi server.
@@ -315,7 +331,7 @@
 - ⚠ LƯU Ý CHO PHIÊN ĐANG LÀM PHẦN TÁCH FILE/BÁO CÁO: `node tools/test-pos-month-adjust-ui.js` ĐỎ SẴN trên origin/main (`render: _srCompanyTb_ is not defined`) — không do phiên B; có vẻ hàm vừa bị tách sang file nạp-khi-cần nhưng test chưa nạp file đó. Phiên B không sửa (không phải phần của mình).
 - ĐANG LÀM: không.
 
-## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1, B2, B3 xong)
+## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1–B4 xong)
 
 ## 2026-12-14 (phiên Claude — ĐƠN POS TRỰC TIẾP: SỬA DEPLOY WEB NÉN ĐỎ) — push main
 - NGUYÊN NHÂN GỐC: nạp js/110 ngay lúc mở trang làm JS 902 > 900 KB gzip (`measure-load --check` chặn deploy-web ở 20b78218, 29022ed1).
@@ -544,7 +560,8 @@
 - KẾ HOẠCH (script phân tích: nhóm file ít "cửa vào" nhất, mỗi bước 1 module, mỗi bước push): B2 đối soát kế toán (js/61-recon-export + 102–105, 95 KB, cửa vào: openKtRecon_, exportReconAll_ — `_ktAllowed_`/`_reconAllowed_` ở lại nạp ngay); B3 đơn các kênh (js/100-a…f + 101, 98 KB; cửa vào openKenhFlowConfig, openOrderStatusFlow, _knOpenDetail); B4 kho (js/46, 46 KB, openKhoModal); B5 AMIS (106–107, 24 KB; amisExportOpen, amisCan_ dùng đồng bộ → xem kỹ); B6 thư viện SP (js/94, 32 KB; plibOpen/plibSearch/plibPreload ở js/69).
 - ✅ B2 ĐỐI SOÁT KẾ TOÁN: `js/60-kt-recon-stub.js` (nhỏ, nạp ngay) giữ 2 hàm kiểm quyền `_reconAllowed_` + `_ktAllowed_` (js/13 gọi ĐỒNG BỘ để quyết định hiện nút → không stub được; đã GỠ khỏi js/61 và js/104 để không trùng hàm) + `LazyJs.stub('kt-recon', ['openKtRecon_','exportReconAll_'])`; 5 file js/61, 102, 103, 105, 104 thành thẻ `type="text/lazy" data-lazy="kt-recon"` (đúng thứ tự cũ). Kết quả đo: JS nén 897 → 871 KB gz (−26 KB gz, −106 KB nguồn); trần 900. Test mới `tools/test-lazy-modules.js` (nạp file thật từng module đúng thứ tự, mọi cửa vào bị ghi đè bằng hàm thật, và CHỐNG QUÊN CỬA VÀO: tên do file lazy định nghĩa mà file khác còn gọi mà chưa stub → đỏ; phá thử 2 lần → đỏ; lỗi của chính test lúc viết: ghép thẻ thiếu </script> nên chỉ nạp 1/5 file — đã sửa + thêm kiểm số file) + vào CI; sửa test-kt-recon-ui và test-recon-export nạp thêm stub. Chưa thử bấm trên trình duyệt thật: Duyên mở Báo cáo B → Tác vụ → "🧾 Đối soát kế toán" và "📗 Excel đối soát" (admin) — lần đầu hơi trễ ~1 giây để nạp file, các lần sau tức thì.
 - ✅ B3 ĐƠN CÁC KÊNH: `js/99-kenh-stub.js` (nạp ngay): `LazyJs.tab('kenh','kenhboard','📦 Đơn các kênh')` + `LazyJs.stub('kenh',['openKenhFlowConfig','openOrderStatusFlow','_knOpenDetail'])`; 7 file js/100-a…f + 101 thành thẻ lazy. Cần thêm `LazyJs.tab` vào js/00-lazy.js vì tab tự đăng ký lúc nạp (`registerExtraTab('kenhboard', …)` ở cuối js/100-a): tab vẫn hiện sẵn trên thanh tab, mở lần đầu mới nạp 98 KB. Test: test-lazy-js +4 ca tab; test-lazy-modules đọc tĩnh LazyJs.stub/tab từ MỌI file nạp ngay (phiên khác đã dùng bộ nạp cho module `poskey` đặt stub trong js/29 → test giờ bao cả module đó); 18 test-kenh-* vẫn xanh. Phá thử: quên stub _knOpenDetail → đỏ; bỏ điều kiện chống lặp tab → treo (bị timeout chặn).
-- ⏭ VIỆC KẾ TIẾP: B4 kho (js/46, openKhoModal).
+- ✅ B4 TAB COMBO: `js/92-combo-stub.js` (`LazyJs.tab('combo','combo','🎁 Combo')`); js/93-combo-tab.js (56 KB) thành thẻ lazy. Không hàm nào của js/93 được file khác gọi (tên `_cb` ở js/48-fn-medialib là biến cục bộ trong IIFE — không liên quan). 6 test combo xanh; test-lazy-modules xanh. Đo: JS tải ngay 839 KB gz (trần 900), nạp khi cần 15 file · 78 KB gz.
+- ⏭ VIỆC KẾ TIẾP: B5 kho (js/46, openKhoModal; `_tk` ở js/14, js/59 là biến cục bộ).
 
 
 
