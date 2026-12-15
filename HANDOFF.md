@@ -1,3 +1,10 @@
+## 2026-12-15 (phiên Claude — POS: TỰ ĐỘNG VÁ 718 ĐƠN CŨ ĐỂ SỐ THỦY Ở MỤC 3.2 ĐÚNG) — XONG code, push main
+- Duyên: "số của Thủy vẫn sai, 3 page chính không thể chạy 200tr, chỉ vài chục". NGUYÊN NHÂN GỐC (còn lại sau sửa 3.2 ở mục dưới): bộ lọc đã khớp theo ID, nhưng ~718 đơn cũ trong sheet `pos` còn cột H "Nguồn đơn" = "Facebook" (chưa có "Tên Page (ID)") vì lượt tự đồng bộ chỉ quét cửa sổ `POS_SYNC_LAST − 10 phút`, không bao giờ chạm đơn cũ → không có ID để loại → doanh thu page đã tích vẫn bị tính cho Thủy.
+- ✅ `_posDongBoTickRun_` (gas_v13.js, gas/*.gs khớp 100%): đã có mốc đồng bộ thì VÁ ĐƠN CŨ 1 lần — mỗi tick quét POS_FROM → hôm nay (ghi thật, tối đa 400 cập nhật/lần) đến khi hết đơn hoãn rồi đặt `POS_BACKFILL_NGUON=done`; tối đa 12 lần (`POS_BACKFILL_TRY`), lỗi API không tính lần. Sau đó tick trở lại dịch kỳ bình thường. Chưa có mốc (cài mới) → không vá (lần đầu đã quét từ POS_FROM).
+- 🧪 test-pos-sync-trigger +ca vá (xong→done, tick sau dịch kỳ, lỗi không tính, quá 12 lần thôi); phá thử 2 kiểu (không đặt done / bỏ giới hạn 12) đều đỏ. sync-io/plan/source-read/switch/entrypoints xanh.
+- ⏭ VIỆC KẾ TIẾP: sau deploy-gas xanh, ~20-30 phút (2-3 tick) đơn cũ tự có "(ID)" → Duyên Ctrl+F5 → Báo cáo B 3.2 xem lại số Thủy. Muốn nhanh: 🔌 Kết nối POS → Ghi vào sheet pos (01/12→hôm nay) 2 lần. Kiểm: Xem trước phải ra `nguonDoi: 0`. Nếu số vẫn lệch thì gửi vài giá trị "Nguồn đơn" của đơn Thủy. Vẫn cần Duyên tích đúng page cần loại trong ⚙ Cài đặt nguồn thi đua (loại theo ID).
+- ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — POS: XÁC NHẬN "GHI TỰ ĐỘNG" ĐÃ BẬT; BỎ B2 TRÙNG) — XONG, chỉ ghi chú
 - Duyên: "bật ghi tự động luôn nhé". KIỂM TRA: màn hình 🔌 Kết nối POS báo "Đang TỰ đồng bộ mỗi 10 phút… ghi mới 4, cập nhật 3… POS_SOURCE=1" → trigger `posDongBoTick_` chạy `_posSyncCore_({dryRun:false})` (GHI THẬT, không phải xem trước) và báo cáo đã đọc từ sheet `pos`. Không cần sửa code.
 - Lưu ý: lượt tự động chỉ quét cửa sổ từ `POS_SYNC_LAST − 10 phút` nên KHÔNG tự sửa 718 đơn cũ còn nguồn "Facebook" (chưa có "(ID)"). Việc đó vẫn cần Duyên bấm "Ghi vào sheet pos" khoảng 01/12→hôm nay (2 lần, mỗi lần ≤400 cập nhật).

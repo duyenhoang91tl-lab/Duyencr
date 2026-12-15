@@ -1019,7 +1019,15 @@ function _posDongBoTickRun_(o) {
   o = o || {};
   var pr = PropertiesService.getScriptProperties(), t0 = (o.clock ? o.clock() : Date.now()), log = { t: new Date(t0).toISOString() };
   try {
-    var r = _posSyncCore_({ dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    // VA DON CU (1 lan): don cu nam NGOAI cua so dinh ky nen cot H 'Nguon don' cu ("Facebook", chua co "(ID)") khong bao gio duoc sua → bao cao 3.2 khong loai duoc page theo ID.
+    // Chua xong thi moi tick quet lai tu POS_FROM → hom nay (idempotent, toi da POS_SYNC_MAX_UPDATES_ cap nhat/lan) cho toi khi het 'hoan' (deferred) roi danh dau xong; toi da 12 lan de khong lap vo han.
+    var bfDone = String(pr.getProperty('POS_BACKFILL_NGUON') || ''), bfTry = Number(pr.getProperty('POS_BACKFILL_TRY')) || 0, bf = (bfDone !== 'done' && bfTry < 12 && Number(pr.getProperty('POS_SYNC_LAST')) > 0);   // chua tung dong bo (khong co moc) → lan dau da quet tu POS_FROM, khong co don cu de va
+    var cfgBf = _posSourceCfg_(), todayVN = new Date(t0 + 7 * 3600000).toISOString().slice(0, 10);
+    var r = _posSyncCore_(bf ? { dryRun: false, from: cfgBf.from, to: todayVN, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep } : { dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    if (bf) {
+      log.backfill = true;
+      if (r.ok) { try { pr.setProperty('POS_BACKFILL_TRY', String(bfTry + 1)); if (!r.partial && !(r.written && r.written.deferred)) { pr.setProperty('POS_BACKFILL_NGUON', 'done'); log.backfillDone = true; } } catch (eb) {} }
+    }
     log.ok = !!r.ok;
     if (r.ok) { log.mode = r.mode; log.fetched = r.fetched; log.partial = !!r.partial; log.appended = r.written ? r.written.appended : 0; log.updated = r.written ? r.written.updated : 0; }
     else { log.error = String(r.error || '').slice(0, 200); log.busy = /thao tac ghi khac/.test(log.error); }
