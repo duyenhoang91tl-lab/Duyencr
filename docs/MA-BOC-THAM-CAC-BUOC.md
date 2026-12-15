@@ -34,7 +34,7 @@ Mục tiêu: `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + sheet `pos` 
 ## B4a — CRM web: form tạo mã + Copy — ✅ XONG 16/12
 Mục tiêu: tab "🎁 Mã bốc thăm" trong CRM web. LƯU Ý dung lượng JS đang sát ngưỡng 900 KB gzip → tạo file `js/NNN-lucky.js` nạp khi mở tab (xem cách `LazyJs` ở các tab "Đơn các kênh"/"Đối soát": grep `LazyJs.tab` / `registerExtraTab`), chạy `tools/measure-load.js` kiểm ngưỡng. Form: SĐT, ngày (mặc định hôm nay), số mã 1–5; bấm Tạo → hiện mã + nút "Copy câu gửi khách" (dùng `text` từ server). Báo lỗi trùng lô rõ ràng. Tăng `?v=` trong index.html. Test theo mẫu test-pos-key-ui.js / test-lazy-modules.
 
-## B4b — CRM web: danh sách theo dõi + cài đặt
+## B4b — CRM web: danh sách theo dõi + cài đặt — ✅ XONG 16/12
 Mục tiêu: trong tab trên thêm danh sách (gọi `luckyList`): lọc tháng/sale/trạng thái/SĐT; màu: active xanh, cho vàng, huy xám; cột: mã, khách, SĐT, ngày, sale, đơn POS. Admin: ô cài `luckyGraceDays` (1–5) + bảng `luckyRules` (tối đa/đơn, chuỗi 3/5, từ khoá bỏ) + nút "Kích hoạt ngay". Test UI cùng kiểu B4a.
 
 ## B5a — Pancake AI: nút tạo mã
