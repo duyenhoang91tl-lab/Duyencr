@@ -19,11 +19,24 @@ function _bs32List_(){ return Array.isArray(BSRC32_EXCLUDED) ? BSRC32_EXCLUDED :
 // Trừ khỏi saleRows (hàng Theo Sale của B) + d.saleCloseRate phần của các đơn thuộc nguồn bị loại.
 // Doanh thu đơn chia cho từng sale theo ĐÚNG cách báo cáo đang chia (_srOrderShares_(o,'adj')); phần Chia quầy (không phải đơn Pos) không bị đụng.
 // Trả { rows, d, exOrders, exGiaTri, exBySrc }: d = bản sao d với orders đã lọc + saleCloseRate đã trừ số đơn (Số đơn team = Σ closedReal nên cũng phải trừ).
+// Các khoá để so 1 "Nguồn đơn" với danh sách loại. NGUYÊN NHÂN GỐC lỗi "page đã loại vẫn bị tính" (Duyên 2026-12-15, vd Nguyễn Thủy 200tr trong khi page HT3 chỉ 20-30tr):
+// trước đây chỉ so NGUYÊN CHUỖI, mà cột "Nguồn đơn" của đa số đơn có dạng "Facebook / Tên Page (ID)" còn danh sách loại lưu riêng ID (vd 107712617321796) → không khớp → đơn không bị trừ.
+// Nay khớp theo: chuỗi đầy đủ · ID Page cuối chuỗi "(…)" hoặc cả chuỗi là số · tên Page (bỏ tiền tố "Nền tảng /" và hậu tố "(ID)") — cùng cách GAS tách (_extractPageIdFromNguonDon_ / _extractPageNameFromNguonDon_).
+function _bs32Keys_(nguon){
+  var t = String(nguon == null ? '' : nguon).trim(), out = [];
+  if (!t) return out;
+  out.push(_bs32Fold_(t));
+  var m = t.match(/\((\d+)\)\s*$/); if (m) out.push(m[1]);
+  var nm = t.replace(/\(\d+\)\s*$/, '').trim(), sl = nm.indexOf('/'); if (sl !== -1) nm = nm.slice(sl + 1).trim();
+  if (nm) out.push(_bs32Fold_(nm));
+  return out;
+}
+function _bs32IsExcluded_(nguon, set){ var ks = _bs32Keys_(nguon); for (var i = 0; i < ks.length; i++) if (set[ks[i]]) return true; return false; }
 function _bs32Adjust_(d, saleRows, excluded){
   var set = {}; _bs32Norm_(excluded).forEach(function(s){ set[_bs32Fold_(s)] = 1; });
   var orders = (d && d.orders) || [], kept = [], by = {}, exOrders = 0, exGiaTri = 0, exBySrc = {};
   orders.forEach(function(o){
-    if (!set[_bs32Fold_(o && o.nguonDon)]){ kept.push(o); return; }
+    if (!_bs32IsExcluded_(o && o.nguonDon, set)){ kept.push(o); return; }
     exOrders++; exGiaTri += Number(o.giaTriSauGiam) || 0;
     var sk = String(o.nguonDon).trim(); exBySrc[sk] = (exBySrc[sk] || 0) + 1;
     _srOrderShares_(o, 'adj').forEach(function(x){

@@ -46,6 +46,17 @@ ok(PN('308016153', { saleCloseByPage: { pages: [{ pageId: '308016153', pageName:
 const html2 = P({ orders: [{ nguonDon: '107712617321796' }] });
 ok(html2.indexOf('<b>Hiền Tour Shop</b>') >= 0 && html2.indexOf('(107712617321796)') >= 0, 'ô cài đặt hiện CẢ tên đậm lẫn mã trong ngoặc');
 ok(html2.indexOf('Cửa hàng Hiền Tour') >= 0, 'nguồn chữ vẫn hiện bình thường');
+// ── Lỗi Duyên báo 2026-12-15: nguồn dạng "Facebook / Tên Page (ID)" không khớp danh sách chỉ có ID → page đã loại vẫn bị tính (Nguyễn Thủy 200tr, HT3 chỉ 20-30tr) ──
+const ordT = [
+  { nguonDon: 'Facebook / Page Loại A (107712617321796)', saleThe: 'Thủy', giaTriSauGiam: 100e6, cod: 0 },
+  { nguonDon: 'Facebook / Page Loại B (503073659823687)', saleThe: 'Thủy', giaTriSauGiam: 80e6, cod: 0 },
+  { nguonDon: 'Facebook / Hiền Tour HT3 (555000111)', saleThe: 'Thủy', giaTriSauGiam: 25e6, cod: 0 },
+  { nguonDon: 'Facebook / Cửa hàng Hiền Tour', saleThe: 'Thủy', giaTriSauGiam: 10e6, cod: 0 }];
+const rowT = [{ name: 'Thủy', giaTri: 215e6, orders: 4, cod: 0 }];
+const rt = A({ orders: ordT, saleCloseRate: [] }, rowT, DEF);
+ok(rt.exOrders === 3 && rt.exGiaTri === 190e6, 'nguồn "Nền tảng / Tên (ID)" khớp theo ID cuối chuỗi + theo tên "Cửa hàng Hiền Tour" → loại 3 đơn 190tr');
+ok(rt.rows[0].giaTri === 25e6 && rt.rows[0].orders === 1, 'Thủy chỉ còn 25tr của page HT3 (được tính), không còn 215tr: ' + JSON.stringify(rt.rows[0]));
+ok(A({ orders: [{ nguonDon: 'Facebook / HT3 (1077126173217960)', saleThe: 'Thủy', giaTriSauGiam: 5e6 }], saleCloseRate: [] }, rowT, DEF).exOrders === 0, 'ID dài hơn/khác 1 chữ số KHÔNG bị khớp nhầm');
 const gas = read('gas_v13.js');
 ok(/_ADMIN_ONLY_SETTING_KEYS_ = \{[^}]*bSrcExclude32: 1/.test(gas) && /key.*BSRC32_KEY|BSRC32_KEY = 'bSrcExclude32'/.test(read('js/99-n-b-src32.js')), 'GAS: key bSrcExclude32 nằm trong _ADMIN_ONLY_SETTING_KEYS_ (chỉ admin ghi setSetting) và khớp key phía client');
 const rd = read('js/11-fn-srload.js'), ix = read('index.html');

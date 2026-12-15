@@ -1,3 +1,10 @@
+## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: PAGE ĐÃ LOẠI VẪN BỊ TÍNH DOANH THU) — XONG, push main
+- Duyên báo: mục 3.2 đã tích loại nguồn nhưng vd Nguyễn Thủy chạy page HT3 chỉ 20-30tr mà báo cáo vẫn ra ~200tr (là doanh thu các page đã loại). NGUYÊN NHÂN GỐC: `_bs32Adjust_` so NGUYÊN CHUỖI "Nguồn đơn" với danh sách loại; cột này của đa số đơn có dạng "Facebook / Tên Page (ID)" còn danh sách loại lưu riêng ID → không khớp → đơn không bị trừ.
+- ✅ `js/99-n-b-src32.js`: thêm `_bs32Keys_` / `_bs32IsExcluded_` — khớp theo chuỗi đầy đủ · ID Page cuối "(…)" (hoặc cả chuỗi là số) · tên Page (bỏ "Nền tảng /" và "(ID)"), cùng cách GAS tách. `tools/test-b-src32.js` thêm 3 ca đúng ví dụ Thủy (phá thử: bỏ khớp ID → test đỏ). index.html `?v=20261215a`. Mục 3.1 không đổi.
+- ⚠️ Chưa kiểm với dữ liệu thật (không truy cập được CRM). Nếu Ctrl+F5 mà số vẫn lệch: gửi 1-2 giá trị "Nguồn đơn" thật của đơn Thủy còn bị tính để xem định dạng khác.
+- ⚠️ Ô cài đặt vẫn chỉ tích sẵn theo chuỗi gốc trong danh sách (chưa đổi, đúng phạm vi yêu cầu).
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, xem lại số Thủy ở 3.2.
+
 ## 2026-12-15 (phiên Claude — BẢN PLAY: ĐỔI TÊN "VietTat/Viết Tắt" → "SmartExpand" Ở TRANG CHÍNH SÁCH + TÀI LIỆU CỬA HÀNG) — ĐANG LÀM, bước 1/3 xong
 - Duyên yêu cầu: mọi chỗ của bản Play còn ghi VietTat/Viết Tắt phải thành SmartExpand. NGUYÊN NHÂN GỐC: lần đổi trước (14/12) chỉ đổi chuỗi trong app; trang chính sách công khai (URL dán vào Play Console) và tài liệu cửa hàng vẫn ghi tên cũ, nên người duyệt Google thấy tên lệch với app.
 - ✅ Bước 1: `store/privacy-policy.html` + `store/legal/{vi,es,pt-BR,fr,de,ja,id}.html`: tên app → SmartExpand, bỏ đoạn "(còn hiển thị là Viết Tắt / VietTat – Text Shortcuts)". GIỮ NGUYÊN `Pictures/VietTat`, `Downloads/VietTat` vì là tên thư mục THẬT mã còn dùng (ExpanderService.kt) — chính sách phải mô tả đúng.
