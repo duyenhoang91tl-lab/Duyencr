@@ -1,3 +1,11 @@
+## 2026-12-16 (phiên Claude — SỬA test-ntl ĐỎ TRÊN MAIN: route `luckyList` thiếu dòng tường minh) — push main
+- Phiên này lại làm B2b trùng (main đã có `luckyCreate_` từ phiên khác) → BỎ bản mình (nhánh local `backup-b2b-mine`, không push). Trong lúc chạy test trên main phát hiện **`tools/test-ntl.js` ĐỎ**: "action khong ton tai trong code: luckyList".
+- NGUYÊN NHÂN GỐC: B3b đăng ký `luckyList` trong `NTL_ACTIONS_` nhưng route GET đi qua bảng tra `LUCKY_GET_ACTIONS_[action] === 1` — test-ntl yêu cầu mọi action trong `NTL_ACTIONS_` phải có dòng `action === '<tên>'` trong code (để không ghi tên action ma).
+- SỬA (không đổi hành vi): doGet `if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);` (gas_v13.js + gas/*.gs khớp 100%). Phá thử: bỏ vế `action === 'luckyList'` → test-ntl đỏ lại. test-ntl, test-enforce, test-lucky-{gen,count,create,match,activate,public,view} xanh.
+- QUY ƯỚC nhớ: action nào ĐƯA VÀO `NTL_ACTIONS_` thì phải có đúng chuỗi `action === 'tên'` trong code (route qua bảng tra `XXX_GET_ACTIONS_` KHÔNG đủ) — hoặc đừng đưa vào `NTL_ACTIONS_` nếu tự kiểm token như plib/mlib/khd.
+- ĐANG LÀM: không. ➡️ VIỆC KẾ TIẾP: như các mục trên (B4a tab "🎁 Mã bốc thăm"). Trước khi làm bước nào nhớ `git pull` + đọc HANDOFF (đã trùng việc nhiều lần).
+
+
 ## 2026-12-14 (phiên Claude — TRA ĐƯỢC MÃ ĐƠN POS (M49578) + MÃ BỘ ĐẾM Ở MÀN "ĐƠN POS") — XONG code, CHỜ deploy-gas + deploy-web xanh
 - DUYÊN: tra M49578 ở màn Đơn POS không ra → yêu cầu tìm được cả mã đơn POS / mã bộ đếm POS.
 - NGUYÊN NHÂN GỐC (2 lớp): (1) màn Đơn POS đọc `readDonChiTiet_()` — chỉ có sheet `pos` khi đã bật `POS_SOURCE=1`; chưa bật thì đơn mới đồng bộ (M49578) hoàn toàn không có trong danh sách. (2) Dù có, mã đơn POS nằm ở **cột T** sheet `pos` mà `_donReadSheetItems_` chỉ đọc A:S, nên `orderCode` chỉ lấy được mã `M…` nếu tình cờ có trong ghi chú; mã bộ đếm (cột R) có đọc nhưng không đưa vào view/ô tìm.
