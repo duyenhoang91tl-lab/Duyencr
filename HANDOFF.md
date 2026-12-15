@@ -1,3 +1,8 @@
+## 2026-12-15 (phiên Claude — "XEM MẪU ĐƠN POS": ĐƯA TÓM TẮT NGUỒN LÊN ĐẦU VĂN BẢN) — XONG, push main
+- Duyên gửi lại mẫu 🧪: vẫn đơn Tiktok ngày 01/12 (account/page_id/conversation_id = null) và file bị CẮT ở đúng 20.000 ký tự nên mục "TÓM TẮT NGUỒN ĐƠN" (đặt cuối) không tới được. NGUYÊN NHÂN GỐC: khối tóm tắt nằm sau ~390 dòng đường dẫn + mẫu dài.
+- ✅ `posKeyProbeText_` (js/109-pos-key.js): đưa mục tóm tắt lên NGAY SAU dòng Shop. Test cộng thêm ca có 400 trường + mẫu 15.000 ký tự: tóm tắt phải nằm trong 120 ký tự đầu (phá thử đưa về cuối → đỏ). index.html `?v=20261215c`.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5 → chọn khoảng ngày CÓ ĐƠN FACEBOOK (vd 10/12 → hôm nay) → 🧪 Xem mẫu đơn POS → gửi vài dòng đầu "TÓM TẮT NGUỒN ĐƠN" → chốt trường Page.
+
 ## 2026-12-15 (phiên Claude — POS: XÁC MINH TRƯỜNG PAGE CỦA API; THÊM TÓM TẮT NGUỒN VÀO "XEM MẪU ĐƠN POS") — XONG, push main
 - Duyên gửi mẫu 🧪: đơn M49578 (nguồn Tiktok) có `account: null`, `page_id: null`, `conversation_id: null`, `ads_source: null`; `account_name` là chuỗi (giá trị bị che); `order_sources` là chuỗi. → Với đơn Tiktok API KHÔNG có ID Page. CHƯA biết đơn FACEBOOK có không (mẫu chỉ lấy 3 đơn đầu, và bị cắt ở ~20.000 ký tự).
 - ✅ `posOrdersProbe_` trả thêm `nguon` (hàm `_posNguonSummary_`, 100 đơn): theo từng nguồn, SỐ ĐƠN CÓ giá trị ở account / account_name / page_id / conversation_id / post_id / ads_source + 12 đơn mẫu (ưu tiên không phải Tiktok). Không chứa tên/SĐT khách. `posKeyProbeText_` hiện mục "TÓM TẮT NGUỒN ĐƠN" ở cuối (ngắn, không bị cắt). Test: test-pos-probe.js (+5), test-pos-key-ui.js (+1); phá thử bỏ `nguon` → đỏ.
