@@ -110,6 +110,42 @@ object Crm {
         } catch (e: Exception) { "Lỗi gửi đề xuất: ${e.message}" }
     }
 
+    /** Kết quả tạo mã bốc thăm: err rỗng = OK (codes + text dùng để gửi khách). */
+    class LuckyResult(val err: String, val codes: List<String> = emptyList(), val text: String = "")
+
+    /** TẠO MÃ BỐC THĂM (GAS luckyCreate, B6 2026-12-15): token là phiên đăng nhập CRM lấy từ tab CRM (CrmWeb.readToken) — CHỈ giữ trong bộ nhớ, không lưu, không ghi log.
+     *  Gọi trên luồng NỀN. Mọi lỗi (mạng, đăng nhập, trùng lô…) trả về trong err bằng câu tiếng Việt. */
+    fun luckyCreate(c: Context, token: String, phone: String, date: String, n: Int, customerName: String): LuckyResult {
+        val bad = LuckyLogic.validate(phone, date, n)
+        if (bad.isNotEmpty()) return LuckyResult(bad)
+        if (token.isBlank()) return LuckyResult(LuckyLogic.errorText("AUTH", "", date, emptyList()))
+        return try {
+            val body = JSONObject().put("action", "luckyCreate").put("token", token).put("phone", LuckyLogic.normPhone(phone))
+                .put("date", date).put("n", n).put("name", customerName.trim()).put("saleName", name(c))
+            val bytes = body.toString().toByteArray(Charsets.UTF_8)
+            val con = URL(url(c)).openConnection() as HttpURLConnection
+            con.requestMethod = "POST"; con.connectTimeout = 15000; con.readTimeout = 60000; con.instanceFollowRedirects = true
+            con.doOutput = true; con.setRequestProperty("Content-Type", "text/plain;charset=utf-8"); con.setFixedLengthStreamingMode(bytes.size)
+            con.outputStream.use { it.write(bytes) }
+            val code = con.responseCode
+            val txt = (if (code < 400) con.inputStream else con.errorStream)?.use { String(it.readBytes()) }.orEmpty()
+            con.disconnect()
+            if (txt.trimStart().startsWith("<")) return LuckyResult("Máy chủ CRM trả trang lỗi (mã $code) — thử lại sau vài phút.")
+            val j = JSONObject(txt)
+            if (j.optBoolean("ok")) {
+                val arr = j.optJSONArray("codes") ?: JSONArray()
+                val codes = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotEmpty() }
+                val text = j.optString("text")
+                if (codes.isEmpty() || text.isEmpty()) LuckyResult("CRM trả kết quả thiếu mã — kiểm tra lại trên CRM trước khi gửi khách.") else LuckyResult("", codes, text)
+            } else {
+                val ex = j.optJSONArray("existing")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+                LuckyResult(LuckyLogic.errorText(j.optString("code"), j.optString("error"), date, ex))
+            }
+        } catch (e: java.net.UnknownHostException) { LuckyResult("Không kết nối được mạng — kiểm tra Wi-Fi/4G rồi thử lại.")
+        } catch (e: java.net.SocketTimeoutException) { LuckyResult("Mạng chậm nên chưa tạo xong — KHÔNG bấm tạo lại ngay: mở CRM xem khách đã có mã chưa.")
+        } catch (e: Exception) { LuckyResult("Lỗi tạo mã: ${e.message}") }
+    }
+
     /** "ĐỀ XUẤT CỦA TÔI" (2026-12-14): đọc trạng thái các đề xuất mục chung mình đã gửi (GAS vietTatProposals, theo Tên CS). Gọi trên luồng NỀN.
      *  Trả (câu báo lỗi, danh sách dòng): lỗi rỗng = OK; mỗi dòng "abbr — mục mới/sửa mục chung — ⏳ chờ duyệt / ✅ đã duyệt / ❌ bị từ chối: lý do". */
     fun myProposals(c: Context, byName: String): Pair<String, List<String>> {
