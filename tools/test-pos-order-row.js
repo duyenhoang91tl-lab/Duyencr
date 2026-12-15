@@ -71,4 +71,17 @@ eq([o.sanPham, o.maSanPham, o.soLuong, o.giaTriSauGiam, o.cod, o.ghiChu, o.giaNi
 const back2 = JSON.parse(JSON.stringify(call('_donConvertRows_', [c], 2, ''))).items[0].obj;
 eq([back2.giaNiemYet, back2.soLuong], [6150000, '1, 1'], 'don combo: tong gia niem yet = 6.150.000');
 const dt = call('parseVNDate_', r[1]); ok(dt && call('_vnYmd_', dt) === '2026-12-01', 'parseVNDate_ doc duoc "dd/MM/yyyy HH:mm" → 2026-12-01');
+// 3. Nguon don day du "Nen tang / Ten Page (ID)" (Duyen 2026-12-15: Pos chi ghi "Facebook" → muc 3.2 khong loai duoc page)
+const NG = (extra) => R(Object.assign({}, M50905, { order_sources_name: 'Facebook' }, extra)).row[7];
+eq(NG({ account: '595079630356410', account_name: 'Phạm Thu Hiền - Hiền Tour' }), 'Facebook / Phạm Thu Hiền - Hiền Tour (595079630356410)', 'account + account_name → "Facebook / Ten Page (ID)"');
+eq(NG({ account: 1536024054, account_name: 'ZALO CSKH UP CŨ', order_sources_name: 'Zalo' }), 'Zalo / ZALO CSKH UP CŨ (1536024054)', 'ID dang so (number) + nguon Zalo');
+eq(NG({ page_id: '222991174701465', account_name: 'Hiền Phạm- Hiền Tour' }), 'Facebook / Hiền Phạm- Hiền Tour (222991174701465)', 'khong co account → dung page_id');
+eq(NG({ account: { id: '123456', name: 'Page X' } }), 'Facebook / Page X (123456)', 'account dang object {id,name}');
+eq(NG({}), 'Facebook', 'khong co thong tin Page → giu nguyen "Facebook" nhu cu');
+eq(NG({ account_name: 'Quầy Hào Nam', order_sources_name: 'Quầy Hào Nam' }), 'Quầy Hào Nam', 'ten Page trung nguon, khong co ID → khong lap');
+eq(NG({ account: 'abc', account_name: '' }), 'Facebook', 'account khong phai ID so va khong co ten → bo qua');
+eq(NG({ account: '595079630356410' }), 'Facebook / (595079630356410)', 'chi co ID, khong co ten → "Facebook / (ID)" (van khop theo ID)');
+eq(call('_extractPageIdFromNguonDon_', NG({ account: '595079630356410', account_name: 'A - B' })), '595079630356410', 'ham tach ID Page cua GAS doc duoc ID tu chuoi moi');
+eq(call('_extractPageNameFromNguonDon_', NG({ account: '595079630356410', account_name: 'A - B' })), 'A - B', 'ham tach ten Page cua GAS doc duoc ten tu chuoi moi');
+
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-ORDER-ROW TESTS PASSED'); process.exit(fails ? 1 : 0);

@@ -4,6 +4,357 @@
 - ĐÃ LÀM: GAS `_donReadSheetItems_` — riêng sheet `pos` đọc đủ A:T và gắn `posId` (cột T; sheet "dữ liệu đơn" cũ KHÔNG đọc T vì T cũ là dữ liệu khác); `_posOrderToView_` thêm `posId`, `maBoDem`, `orderCode` = mã POS thật (cột T) ưu tiên hơn mã trong ghi chú; mới `_posViewSource_()` — nguồn của màn Đơn POS (CHỈ XEM) luôn gộp như khi bật POS_SOURCE (đơn cũ trước `POS_FROM` + đơn sheet `pos` từ `POS_FROM`) nên tra đối chiếu được TRƯỚC khi bật công tắc; **không đổi báo cáo/hoa hồng** (chúng vẫn theo POS_SOURCE). Bật POS_SOURCE rồi thì dùng đúng nguồn đã gộp (không gộp lần 2). Web `js/99-d-crm-orders.js` (?v=20261214a): ô tìm gồm mã đơn POS + mã bộ đếm (không phân biệt hoa thường, gõ `49578` cũng ra), gợi ý ô tìm mới, chi tiết hiện "Mã bộ đếm", "Dòng trong sheet" bỏ offset 1.000.000.
 - 🧪 `tools/test-pos-orders-codes.js` (mới, ~25 ca) + phá thử 9 kiểu → đều đỏ. 55 test liên quan đọc đơn/Đơn POS, check-health, split-gas --check đều đạt.
 - ➡️ DUYÊN LÀM: chờ deploy xanh → Ctrl+F5 → Đơn POS → gõ `M49578` (hoặc mã bộ đếm). Nếu vẫn không ra: sheet `pos` chưa có đơn đó → Kết nối POS → Xem trước/Ghi (khoảng ngày có đơn M49578) rồi tìm lại; hoặc đơn ở ngày TRƯỚC `POS_FROM` (01/12) thì nằm ở sheet "dữ liệu đơn" cũ (khi đó tìm theo mã trong ghi chú / SĐT). Rồi tiếp B3c bước 3 (đối chiếu số).
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM: BỎ B2b TRÙNG, GIỮ BẢN CÓ TRÊN MAIN) — chỉ ghi chú
+- Phiên khác đã làm B2b/B3a/B3b/B8a trước và push main; bản B2b của phiên này (nhánh local `backup-b2b-mine`, chưa push) TRÙNG nên bỏ. NGUYÊN NHÂN GỐC: Duyên giao các bước cho nhiều phiên song song, mỗi phiên tự đọc "VIỆC KẾ TIẾP" tại thời điểm khác nhau → phải `git pull` và đọc HANDOFF TRƯỚC khi bắt đầu bước.
+- So sánh nhanh: bản trên main đã đủ (quyền Zalo/Pancake, chặn trùng lô, force chỉ admin, câu gửi khách). 2 điểm bản bỏ đi chặt hơn, KHÔNG bắt buộc: (1) sale thường tối đa `luckyRules.maxPerOrder` (5) mã/lô — main hiện cho 1–10 cho mọi người; (2) ngày lập đơn chỉ trong 35 ngày trước → ngày mai (chống gõ nhầm năm) — main chưa chặn. Nếu Duyên muốn thì làm riêng 1 bước nhỏ.
+- ⏭ VIỆC KẾ TIẾP: B4a (CRM web tab "🎁 Mã bốc thăm"). ĐANG LÀM: không.
+
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B3b: CHẠY KÍCH HOẠT + ACTION luckyList / luckyActivateNow) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + ĐUÔI sheet `pos` (A:T, cột T = mã đơn POS), gọi `luckyMatch_`, ghi cột J status / K posOrderId / L activatedAt / N note (note nối thêm, không ghi đè) — toàn bộ nằm trong MỘT LockService (nhả cả khi lỗi). Hàm thuần: `luckyActivatePlan_`, `_luckyBatchesFromRows_`, `_luckyPosOrdersFromRows_`, `_luckyPosDateYmd_`.
+- ✅ Gắn vào `_posDongBoTickRun_` (bọc try/catch, kết quả vào `POS_SYNC_TICK.lucky`). CHỈ chạy khi đồng bộ POS `ok` và KHÔNG `partial`.
+- ✅ Action: GET `luckyList {token, month?, phone?, status?}` (ai đăng nhập cũng xem; trả rows mới nhất trước, counts, isAdmin, graceDays, rules; demo KHÔNG gọi được) và POST `luckyActivateNow {token}` (chỉ admin). Đăng ký `LUCKY_GET_ACTIONS_`, `LUCKY_POST_ACTIONS_`, `NTL_ACTIONS_`, `doGetCore_`; extension KHÔNG có quyền 2 action này. Hàm chạy tay trong Editor: `luckyKichHoatNgay`.
+- Settings: `luckyGraceDays` (1–5, mặc định 1), `luckyRules` (JSON) — đọc bằng getSetting_; admin ghi qua setSetting (UI ở B4b).
+- 🛡 NGUYÊN TẮC AN TOÀN (đã test): sheet pos thiếu/rỗng/thiếu cột T → bỏ qua, KHÔNG huy mã; chỉ đọc 4000 dòng cuối pos (`LUCKY_POS_TAIL_`) — lô có ngày ≤ ngày sớm nhất đọc được bị bỏ qua (không huy oan); `todayYmd` truyền cho luckyMatch_ = HÔM QUA giờ VN (đơn tối ngày cuối hạn có thể về pos sau nửa đêm).
+- 🧪 `tools/test-lucky-activate.js` (~60 ca): đọc dòng pos, kích hoạt/idempotent, hết hạn có đệm, đơn hủy, vùng đọc đuôi, khoá, Settings, tick POS (lỗi lucky không hỏng tick; không chạy khi sync lỗi/partial), luckyList, luckyActivateNow, route doGet/doPost; phá thử 17 kiểu đều đỏ. Các test lucky/pos-sync/demo-scope/entrypoints khác xanh; split-gas --check khớp 100%.
+- ⚠ Lưu ý cho B7: mã `trung` (đã trúng) hiện KHÔNG tính vào hạn mức đơn (luckyMatch_ chỉ đếm `active`) và không được đọc vào lô — B7 cần đảm bảo bốc xong không làm đơn được gắn thêm mã.
+- ⏭ VIỆC KẾ TIẾP: B4a (CRM web: tab "🎁 Mã bốc thăm" — form tạo mã + Copy; file js/NNN-lucky.js nạp lười, chạy tools/measure-load.js) theo docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh; chưa cần bật gì thêm (kích hoạt chạy theo tick POS có sẵn). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B8b: TRANG KHÁCH `luckyview.html`) — XONG, push main
+- ✅ `luckyview.html` (file riêng ở gốc repo, nhẹ, không nạp JS/CSS CRM, không storage/token, `noindex`, theme sáng/tối, giao diện điện thoại): tab "Mã của tôi" (nhập ĐỦ SĐT ≥9 số → "Bạn có N mã" + từng mã kèm nhãn Đã kích hoạt / Chờ đơn hàng / Đã hủy) và tab "Danh sách tham gia" (tải 1 lần khi bấm tab, có ô tìm không dấu theo tên/SĐT đã che). Gọi `GET …/exec?action=luckyPublic&phone=…` và `&list=1` (B8a). Mọi chuỗi từ server đều escape; lỗi BAD/LIMIT/ERR/mạng chỉ hiện câu thân thiện (không lộ chi tiết); chặn bấm/Enter đôi. SĐT <9 số không gọi server.
+- ✅ Deploy: `tools/build-dist.js` copy `luckyview.html` vào dist; `.github/workflows/deploy-web.yml` thêm path `luckyview.html` + bước chạy `tools/test-lucky-view.js`. (Trước đó filter chỉ có `viettat*` nên đổi file này sẽ KHÔNG deploy.) GitHub Pages cũng phục vụ file này.
+- 🧪 `tools/test-lucky-view.js` (jsdom, 29 ca) + phá thử 9 kiểu (bỏ escape, SĐT ngắn gọi server, bỏ busy, tải danh sách ngay, đổi tab tải lại, lộ lỗi server, nút không mở lại, tìm không bỏ dấu, gửi SĐT nguyên dạng) đều đỏ (1 kiểu lọt lần đầu → đã thêm ca Enter 2 lần). check-health + các test lucky xanh.
+- 🔗 LINK GỬI KHÁCH (sau khi deploy-web xanh): `https://duyen-crm-web.<tài-khoản-cloudflare>.workers.dev/luckyview.html` (hoặc tên miền Cloudflare Duyên đang dùng cho web CRM, thêm `/luckyview.html`); bản dự phòng GitHub Pages: `https://duyenhoang91tl-lab.github.io/Duyencr/luckyview.html` (nếu Pages đang bật). Mở thử trên điện thoại trước khi gửi khách.
+- ℹ Danh sách công khai chỉ hiện mã đã `active` (B3b — phiên khác đã làm xong, chạy theo tick POS), nên chỉ có dữ liệu sau khi deploy-gas xanh và có đơn POS khớp. Link GAS trong trang là URL cố định như viettat.html; nếu đổi deployment GAS phải sửa hằng `GAS` trong file.
+- ⏭ VIỆC KẾ TIẾP: B4a (CRM web tab "🎁 Mã bốc thăm" — form tạo mã + Copy; B3b đã xong trên main). Cần Duyên: chờ deploy-web xanh rồi mở thử link luckyview.html trên điện thoại. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: XÁC NHẬN CI + BẢN 1.8 LÊN PLAY CONSOLE)
+- ✅ build-android-rieng.yml (push + chạy tay) trên e152e412 đều XANH, gồm bước assembleRelease → R8 không làm hỏng build.
+- ✅ Duyên đã đưa AAB 9 (1.8) vào bản phát hành thử nghiệm kín; màn "Xem trước và xác nhận" chỉ còn 1 CẢNH BÁO (thiếu tệp biểu tượng gỡ lỗi gốc/native debug symbols) — không chặn phát hành. Không cần quay về bản 8 (1.7): 1.7 chưa bật R8 nên không giải quyết cảnh báo "Tối ưu hoá mã DEX".
+- ⏭ VIỆC KẾ TIẾP: Duyên bấm Lưu → Tổng quan xuất bản → Gửi đi xem xét; sau đó cài bản release thử 3 việc (CRM tải file, dịch ML Kit, viết tắt trợ năng). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: BẬT R8) — push main, CHỜ CI + Duyên thử bản release
+- Nguyên nhân gốc: Play Console cảnh báo "Tối ưu hoá mã DEX: Thấp", làm rối 0% vì `isMinifyEnabled = false` trong `dành riêng viết tắt/android/app/build.gradle.kts` (app com.duyen.smartexpand).
+- ✅ Bật `isMinifyEnabled` + `isShrinkResources`, thêm `app/proguard-rules.pro` (giữ `CrmWeb$Bridge` @JavascriptInterface vì trang gọi AndroidDl.save/report theo tên; giữ số dòng cho báo lỗi). Tăng versionCode 8→9, versionName 1.7→1.8 (Play không nhận trùng mã).
+- ✅ Workflow build-android-rieng.yml thêm bước `assembleRelease` mỗi lần push để biết R8 có làm hỏng build không (CHƯA chạy được gradle trong sandbox).
+- ⚠ Chưa thử trên máy: sau khi tải AAB mới, cài bản release và thử (1) tab CRM bấm tải file (Bridge), (2) gõ dịch ML Kit, (3) viết tắt bằng trợ năng. Lỗi lạ chỉ ở bản release = thiếu keep rule.
+- ⏭ VIỆC KẾ TIẾP: kiểm workflow xanh → Duyên chạy tay workflow để lấy AAB 1.8 → tải lên Play. App dich-man-hinh-play (com.duyen.dichmanhinh) cũng đang `isMinifyEnabled = false`, sẽ bị cảnh báo y hệt — chưa sửa, chờ Duyên đồng ý. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B9 MỘT PHẦN: SOÁT + TÀI LIỆU) — XONG phần làm được, push main
+- ✅ B9 chỉ làm được PHẦN soát/tài liệu vì B3b → B8b chưa xong (B9 phải làm cuối). Đã chạy cả 5 test `tools/test-lucky-*.js` (count/create/gen/match/public): TẤT CẢ XANH; `node tools/split-gas.js --check` khớp 100% (41 file).
+- ✅ Thêm `docs/crm-kb/21-ma-boc-tham.md`: bảng hàm/action đã có, việc chưa làm, quy tắc chỉnh luật, lưu ý khi sửa.
+- ⚠ Chưa thử với đơn thật (17h+, tối T7) vì chưa có B3b chạy trên sheet; Duyên đưa 3–5 ca đơn thật khi tới B9 đầy đủ.
+- ⚠ Chưa kiểm run deploy-gas (API GitHub không trả danh sách run khi gọi không token).
+- ⏭ VIỆC KẾ TIẾP: B3b `luckyActivateRun_` (+ `luckyList`/`luckyActivateNow`) rồi các bước sau theo docs/MA-BOC-THAM-CAC-BUOC.md; B9 đầy đủ làm cuối. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B8a: ACTION CÔNG KHAI `luckyPublic`) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyPublic_(p)` — GET KHÔNG token, chỉ đọc, route ngay sau `ping` trong `doGet` (trước mọi cổng token/demo/quyền), khai báo `LUCKY_PUBLIC_GET_ACTIONS_`. KHÔNG nằm trong `LUCKY_POST_ACTIONS_`/NTL_ACTIONS_/EXT_ALLOWED_.
+  - `?action=luckyPublic&phone=…`: cần ≥9 số, khớp CHÍNH XÁC sau `normPhone_` (không khớp một phần) → `{ok, n, active, codes:[{code,status}]}` (status cho/active/huy, mã đầy đủ vì là chính khách tra; không trả tên/SĐT/sale).
+  - `?action=luckyPublic&list=1`: CHỈ mã `active`, nhóm theo SĐT → `{ok,total,totalCodes,truncated,items:[{name:'N. T. Hà', phone:'0966238***', codes:['T12-K*****']}]}`; tối đa 1000 khách; cache 5 phút (`lucky_pub_list_v1`) nên không đọc sheet mỗi lượt.
+  - Giới hạn tần suất: 20 lượt tra SĐT / 10 phút, KHOÁ CHUNG toàn hệ thống (không có danh tính người gọi). Hệ quả cần biết: lúc bị dò, khách thật cũng gặp `code:'LIMIT'` → thử lại sau vài phút. Yêu cầu sai định dạng (BAD) không tiêu hao hạn mức; danh sách không bị tính. Cache lỗi → từ chối (an toàn). Đếm không nguyên tử khi nhiều request cùng lúc (có thể lệch vài lượt, chấp nhận).
+  - Lỗi chỉ trả `code` BAD/LIMIT/ERR + câu chung. KHÔNG bao giờ ghi/tạo sheet (đọc bằng `getSheetByName`, không `getSheet_`).
+- 🧪 `tools/test-lucky-public.js` (31 ca) + phá thử 14 kiểu (bỏ che mã/SĐT/tên, danh sách nhận mã chờ, khớp một phần, bỏ giới hạn, tạo sheet khi thiếu, SĐT ngắn, bỏ cache, cache lỗi cho qua, bỏ route, BAD tiêu hao hạn mức, lộ tên khi tra SĐT, bỏ cắt 1000) đều đỏ. Các test lucky/entrypoints/demo-scope xanh; split-gas --check khớp 100%.
+- ⚠ Lưu ý thứ tự: B8a đọc sheet "Mã bốc thăm" theo cột status; mã chỉ thành `active` sau B3b (chưa làm) nên hiện danh sách công khai sẽ rỗng cho tới khi B3b chạy.
+- ⏭ VIỆC KẾ TIẾP: B8b `luckyview.html` (trang khách, gọi `luckyPublic`; cần kiểm deploy-web có phục vụ file này) — hoặc quay lại B3b theo đúng thứ tự trong docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B3a: HÀM KHỚP LÔ ↔ ĐƠN POS) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyMatch_(batches, posOrders, opts)` (hàm thuần, chưa đọc sheet) + `_luckyAddWorkDays_`. Đơn khớp khi cùng SĐT (chuẩn hoá 0/84) + ngày đơn ∈ [orderDate, orderDate + graceDays NGÀY LÀM VIỆC] (T6/T7/CN + 1 = T2) + không hủy/hoàn (`_donHasExcludedStatus_`). Số mã active/đơn ≤ `luckyCountLines_(dòng đơn).total`, DÙNG CHUNG cho mọi lô (kể cả mã đã active từ trước); mã `cho` gắn theo idx vào đơn sớm nhất còn hạn mức, mã dư giữ `cho`, quá hạn (todayYmd > hạn) → `huy` kèm lý do; mã `active` mà đơn gắn bị hủy/hoàn → `huy`; đơn gắn mã không còn trong danh sách đọc → KHÔNG đụng (tránh huy oan khi chưa tải đủ đơn). Trả CHỈ các thay đổi `[{code,status,posOrderId,note}]`; chạy lại ra `[]` (idempotent); không sửa dữ liệu vào.
+- Hình dạng đầu vào cho B3b: batches = `[{batchId, phone, orderDate, codes:[{code, idx, status, posOrderId}]}]` — PHẢI truyền cả mã active/huy của lô (để tính hạn mức + phát hiện đơn hủy); posOrders = `[{id, phone, date:'yyyy-MM-dd', status, lines:[{code,name,qty}]}]`; opts = `{graceDays (1–5, sai → 1), rules, bonusMap, todayYmd}`. Mã `huy`/`trung` không bao giờ bị đổi lại.
+- 🧪 `tools/test-lucky-match.js` (~60 ca: cùng ngày, hôm sau, T6/T7→T2, 4 trạng thái hủy/hoàn, sai SĐT, 84/0, quota, quota chung nhiều lô, đơn bị hủy sau, quá hạn, idempotent, không sửa đầu vào, rules/bonusMap); phá thử 12 kiểu (bỏ lọc hủy/hoàn, quota vô hạn, T7/CN tính ngày, bỏ lọc SĐT, nhận đơn trước ngày, hạn dùng >=, mã active cũ không tính quota, không huy khi đơn hủy, idx đảo, không huy quá hạn, grace không kẹp, đơn vắng → huy) đều đỏ. Các test lucky/demo-scope/ticket/entrypoints khác xanh; split-gas --check khớp 100%.
+- ⏭ VIỆC KẾ TIẾP: B3b `luckyActivateRun_()` (đọc sheet "Mã bốc thăm" + sheet pos, gọi `luckyMatch_`, ghi status/posOrderId/activatedAt dưới Lock, gắn vào `_posDongBoTickRun_` bọc try/catch) + action `luckyList` / `luckyActivateNow` + Settings `luckyGraceDays`/`luckyRules` (xem docs/MA-BOC-THAM-CAC-BUOC.md). Cần Duyên: chờ deploy-gas xanh. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B2b: ACTION luckyCreate + SHEET "Mã bốc thăm") — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyCreate_` / `luckyDoPost_`, sheet "Mã bốc thăm" (14 cột đúng đặc tả, tạo nếu thiếu, status đầu `cho`). Đăng ký: `LUCKY_POST_ACTIONS_` (doPostCore_), `NTL_ACTIONS_`, `EXT_ALLOWED_` zalo + pancake. Người gọi = `_tplCaller_` (token web > khoá extension > ẩn danh bị từ chối AUTH).
+- Kiểm: SĐT `^0\d{9,10}$` sau `normPhone_` (PHONE), ngày yyyy-MM-dd thật (DATE), n nguyên 1–10 (N). Trùng lô: cùng SĐT + ngày đã có mã `cho`/`active` → `{ok:false, code:'DUP', existing:[…]}`; `force:true` CHỈ có tác dụng với admin (sale/extension gửi force vẫn DUP). Đọc mã cũ + gọi `luckyGenCodes_` + ghi nằm TRỌN trong một `LockService` (nhả cả khi lỗi; không lấy được khoá → BUSY, không ghi). Lỗi nội bộ chỉ trả `code:'ERR'`, không lộ chi tiết.
+- Trả `{ok, batchId, codes[], text}`; `text` đúng câu mẫu. `saleName` mặc định = tên người gọi; extension: tên lấy từ `userName`/`saleName` tự khai (B5 phải gửi `ek` + `userName`).
+- Ô ngày đặt định dạng text; vẫn đọc được nếu ai đó làm Sheets đổi sang Date (`_luckyCellYmd_`).
+- 🧪 `tools/test-lucky-create.js` (~45 ca); phá thử 9 kiểu (bỏ kiểm admin cho force, bỏ chặn trùng, không truyền mã cũ, bỏ khoá, không nhả khoá, bỏ chặn ẩn danh, active không tính trùng, ô ngày Date, n tới 99) đều đỏ. count/gen/entrypoints/ticket/demo-scope xanh; split-gas --check khớp 100%.
+- ⏭ VIỆC KẾ TIẾP: B3a `luckyMatch_` (hàm thuần khớp lô ↔ đơn POS) theo docs/MA-BOC-THAM-CAC-BUOC.md. Cần Duyên: chờ deploy-gas xanh (action chỉ dùng được sau deploy). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B2a: HÀM SINH MÃ) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyGenCodes_(existing, n, month, rng)` → mã `T<tháng>-` + 6 ký tự (bỏ I,O,0,1), n 1–10, không trùng mã cũ (không phân biệt hoa/thường) và không trùng trong lô; chặn lặp vô hạn (5000 lần); `rng` tiêm được để test.
+- 🧪 `tools/test-lucky-gen.js` (15 ca); phá thử 4 kiểu (bỏ tránh trùng, thêm I/O/0/1, phân biệt hoa thường, n tới 99) đều đỏ. count + entrypoints xanh.
+- ⏭ VIỆC KẾ TIẾP: B2b `luckyCreate` (action + sheet "Mã bốc thăm", dùng hàm này, chặn trùng lô, trả câu gửi khách). Chi tiết docs/MA-BOC-THAM-CAC-BUOC.md. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: TÁCH BƯỚC CHO CLAUDE FREE) — CHỈ TÀI LIỆU
+- Duyên: tách phần còn lại thành các bước nhỏ để giao từng bước cho Claude bản free. ✅ `docs/MA-BOC-THAM-CAC-BUOC.md`: đoạn mở đầu dán kèm + 14 bước (B2a, B2b, B3a, B3b, B4a, B4b, B5a, B5b, B6, B7, B8a, B8b, B9 + B1 đã xong), mỗi bước có mục tiêu/file/test.
+- ⏭ VIỆC KẾ TIẾP: Duyên giao B2a (hoặc bảo phiên này làm tiếp). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B1: HÀM TÍNH SỐ MÃ TỪ SẢN PHẨM ĐƠN) — XONG B1, push main
+- Duyên chốt: sale nhập SĐT + ngày + số mã khi CHƯA có đơn; mã chỉ active khi có đơn POS; quà/bi vàng loại như chương trình thưởng; tra cứu công khai theo SĐT OK.
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyRulesParse_` (Settings `luckyRules`: tối đa 5/đơn, chuỗi 3=2 mã, 5=3 mã, từ khoá bỏ "dây chuyền vàng"), `luckyCountLines_(lines, map, rules)` dùng lại `_bcLineCls_` (skip/gift = 0). Chưa có action/sheet — chỉ hàm thuần dùng ở B3 (kích hoạt).
+- 🧪 `tools/test-lucky-count.js` 20 ca đúng ví dụ Duyên (chuỗi 5+nhẫn+lắc tay=5, mặt cổ=1, dây chuyền vàng=0, vòng mix=1, quà/bi vàng=0); phá thử 5 kiểu đều đỏ. gas-run-entrypoints xanh.
+- Giả định cần Duyên xem: vòng mix nhiều dòng = 1 vòng (lấy cao nhất); chuỗi 4 = 2 mã, ≥6 = 3 mã; vòng không ghi số chuỗi = 1 mã. Chi tiết docs/KE-HOACH-MA-BOC-THAM.md mục 11–12.
+- ⏭ VIỆC KẾ TIẾP: B2 action `luckyCreate` (sinh `T12-xxxxxx` không trùng, sheet "Mã bốc thăm"). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: CẬP NHẬT KẾ HOẠCH THEO TRẢ LỜI CỦA DUYÊN) — CHỈ KẾ HOẠCH, CHƯA CODE
+- Duyên chốt: tối đa 5 mã/đơn tính theo sản phẩm (chuỗi 3 = 2 mã, chuỗi 5 = 3 mã, chuỗi mix = 1 sp, nhẫn 1, lắc tay 1, mặt cổ 1, dây chuyền vàng 0; bảng luật admin cài được); nhiều đơn nhiều ngày không giới hạn mã; hạn khớp POS +1 ngày (admin chỉnh 2–3); chỉ cần đúng khách + ngày (không bắt đúng sale); mã tiền tố tháng `T12-xxxxxx`; câu mẫu gửi khách; mọi người/khách xem được → tab tra cứu công khai (SĐT che 3 số cuối, mã che 5 ký tự cuối), làm SAU nếu dễ.
+- ✅ `docs/KE-HOACH-MA-BOC-THAM.md` thêm mục 7–10 (quyết định, tab công khai + rủi ro lộ dữ liệu, thứ tự B1–B8, 3 câu cần xác nhận).
+- ⏭ VIỆC KẾ TIẾP: Duyên trả lời 3 câu mục 10 (số mã tự tính từ đơn Base? bảng từ khoá sản phẩm? tra cứu SĐT công khai?) → làm B1 (hàm tính số mã + test). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — KẾ HOẠCH "MÃ BỐC THĂM TRÚNG THƯỞNG") — CHỈ LÊN KẾ HOẠCH, CHƯA CODE
+- Duyên: sale nhập SĐT + ngày + số mã → CRM sinh mã không trùng, ghi sheet riêng; mã chỉ active khi có đơn POS tương ứng (cho phép POS trễ: sau 17h → hôm sau, T7/CN → T2); cuối tháng in để bốc thăm; tạo được từ app Viết tắt, web Viết tắt, CRM, Pancake AI.
+- ✅ `docs/KE-HOACH-MA-BOC-THAM.md`: sheet "Mã bốc thăm" (cột + trạng thái cho/active/huy/trung), luật khớp đơn POS, 7 bước B1–B7 (backend sinh mã → backend kích hoạt gắn tick POS → CRM web → Viết tắt web/Pancake/Zalo → Android → báo cáo/bốc thăm → soát), rủi ro, 6 câu hỏi.
+- ⏭ VIỆC KẾ TIẾP: Duyên trả lời 6 câu hỏi cuối tài liệu (nhất là: hạn khớp đơn, có bắt đúng sale không, số mã có theo giá trị đơn không) → làm B1. ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — BẢN CH PLAY: LẦN ĐẦU CHẠY TEST KOTLIN THẬT + ĐƯA VÀO CI) — XONG, push main
+- Duyên bảo "tiếp làm tiếp handoff app CH Play". KIỂM TRA: đồng bộ C1–C4 (SnipFilter, ghim★/Gần dùng, CopyChooser, StartGuide) đã do phiên khác làm xong ở bản Play; workflow "Build Android VietTat RIENG" XANH ở commit mới nhất (4d45f5da) → code Compose biên dịch được. Còn trống: các mục C chỉ ghi "chưa biên dịch/chạy test (không có kotlinc)" → TEST KOTLIN CỦA BẢN PLAY CHƯA TỪNG CHẠY, và CI chỉ build APK chứ không chạy test.
+- ✅ Tìm cách có kotlinc trong sandbox: tải `kotlin-compiler-2.0.21.zip` từ GitHub releases (github.com được phép) + `apt-get update && apt-get install openjdk-21-jdk-headless` (có `javac`; archive.ubuntu.com được phép) + stub `android.content.Context` + `org.json` từ codeload.github.com/stleary/JSON-java. KẾT QUẢ: cả 6 bộ test của bản Play XANH lần đầu (Combo, GoDich, QuickBtn, SnipFilter, SnipUsage, StoreOverride).
+- NGUYÊN NHÂN GỐC lỗi môi trường (để phiên sau khỏi dò lại): thư mục "dành riêng viết tắt" có chữ tiếng Việt mà JVM mặc định locale POSIX → `InvalidPathException … unmappable characters` → kotlinc văng `ExceptionInInitializerError` (nhìn dòng `Caused by`), và các `run-*.sh` giấu lỗi biên dịch bằng `grep -v warning || true` nên chỉ thấy "ClassNotFoundException …TestKt". Cách sửa: `LC_ALL=C.UTF-8 JAVA_OPTS="-Dsun.jnu.encoding=UTF-8 -Dfile.encoding=UTF-8"`.
+- ✅ File mới ở `dành riêng viết tắt/android/test/`: `run-combo-test.sh` (ComboTest.kt trước đó không có script chạy) + `run-all.sh` (đặt UTF-8, tự tải kotlinc/org.json, dựng stub, chạy MỌI `run-*.sh`, đỏ nếu exit≠0 hoặc có dòng FAIL/❌, thoát 1). Phá thử runner 6 kiểu (đảo chiều "gần nhất" ở SnipUsage, lỗi biên dịch ở SnipFilter, 2 lỗi logic ở Combo…) đều đỏ đúng bộ, khôi phục thì 6/6 xanh. `build-android-rieng.yml` thêm bước chạy `bash test/run-all.sh` TRƯỚC khi build APK (test đỏ → build đỏ); README-vi.md có mục hướng dẫn.
+- RÀ PHẦN CÒN LẠI (đối chiếu CRM↔Play): `PickerGeometry`/`ScrollTracker`/`ComicBubbles` KHÔNG đưa sang Play: ScrollTracker/ComicBubbles gắn với dịch màn hình (Duyên chốt KHÔNG đưa); PickerGeometry là sửa bảng chọn nổi cao ~92% — HANDOFF 12/12 ghi bản Play CỐ Ý giữ bảng gọn 50% (`ExpanderService.show`: `heightPx = (r.top − 24dp).coerceIn(260dp, 50% màn)`), nên KHÔNG đổi khi Duyên chưa yêu cầu. Gia/GiaPanel/GiaUrl cần CRM → bỏ. ⇒ ĐỒNG BỘ C COI NHƯ XONG.
+- ⏭ VIỆC KẾ TIẾP: xem Actions "Build Android VietTat RIENG" xanh (lần đầu có bước test; nếu đỏ ở bước Test → đọc log, thường do tải kotlinc/org.json). Duyên cài APK debug (artifact SmartExpand-debug-apk) thử ★ ghim, 🕘 Gần dùng, 📋 Chép ▾, thẻ Bắt đầu, nút nổi. Nếu muốn bảng chọn nổi cao như bản chính (PickerGeometry) thì báo — mình chép sang (đã có test JVM sẵn ở android-viettat/test/PickerGeometryTest.kt).
+
+## 2026-12-15 (phiên Claude — POS: TỰ ĐỘNG VÁ 718 ĐƠN CŨ ĐỂ SỐ THỦY Ở MỤC 3.2 ĐÚNG) — XONG code, push main
+- Duyên: "số của Thủy vẫn sai, 3 page chính không thể chạy 200tr, chỉ vài chục". NGUYÊN NHÂN GỐC (còn lại sau sửa 3.2 ở mục dưới): bộ lọc đã khớp theo ID, nhưng ~718 đơn cũ trong sheet `pos` còn cột H "Nguồn đơn" = "Facebook" (chưa có "Tên Page (ID)") vì lượt tự đồng bộ chỉ quét cửa sổ `POS_SYNC_LAST − 10 phút`, không bao giờ chạm đơn cũ → không có ID để loại → doanh thu page đã tích vẫn bị tính cho Thủy.
+- ✅ `_posDongBoTickRun_` (gas_v13.js, gas/*.gs khớp 100%): đã có mốc đồng bộ thì VÁ ĐƠN CŨ 1 lần — mỗi tick quét POS_FROM → hôm nay (ghi thật, tối đa 400 cập nhật/lần) đến khi hết đơn hoãn rồi đặt `POS_BACKFILL_NGUON=done`; tối đa 12 lần (`POS_BACKFILL_TRY`), lỗi API không tính lần. Sau đó tick trở lại dịch kỳ bình thường. Chưa có mốc (cài mới) → không vá (lần đầu đã quét từ POS_FROM).
+- 🧪 test-pos-sync-trigger +ca vá (xong→done, tick sau dịch kỳ, lỗi không tính, quá 12 lần thôi); phá thử 2 kiểu (không đặt done / bỏ giới hạn 12) đều đỏ. sync-io/plan/source-read/switch/entrypoints xanh.
+- ⏭ VIỆC KẾ TIẾP: sau deploy-gas xanh, ~20-30 phút (2-3 tick) đơn cũ tự có "(ID)" → Duyên Ctrl+F5 → Báo cáo B 3.2 xem lại số Thủy. Muốn nhanh: 🔌 Kết nối POS → Ghi vào sheet pos (01/12→hôm nay) 2 lần. Kiểm: Xem trước phải ra `nguonDoi: 0`. Nếu số vẫn lệch thì gửi vài giá trị "Nguồn đơn" của đơn Thủy. Vẫn cần Duyên tích đúng page cần loại trong ⚙ Cài đặt nguồn thi đua (loại theo ID).
+- ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — POS: XÁC NHẬN "GHI TỰ ĐỘNG" ĐÃ BẬT; BỎ B2 TRÙNG) — XONG, chỉ ghi chú
+- Duyên: "bật ghi tự động luôn nhé". KIỂM TRA: màn hình 🔌 Kết nối POS báo "Đang TỰ đồng bộ mỗi 10 phút… ghi mới 4, cập nhật 3… POS_SOURCE=1" → trigger `posDongBoTick_` chạy `_posSyncCore_({dryRun:false})` (GHI THẬT, không phải xem trước) và báo cáo đã đọc từ sheet `pos`. Không cần sửa code.
+- Lưu ý: lượt tự động chỉ quét cửa sổ từ `POS_SYNC_LAST − 10 phút` nên KHÔNG tự sửa 718 đơn cũ còn nguồn "Facebook" (chưa có "(ID)"). Việc đó vẫn cần Duyên bấm "Ghi vào sheet pos" khoảng 01/12→hôm nay (2 lần, mỗi lần ≤400 cập nhật).
+- Phiên này có bản B2 riêng (nhánh local `backup-b2-duplicate`, chưa push) TRÙNG với B2–B5 của phiên khác → bỏ, giữ bản trên main. NGUYÊN NHÂN GỐC: mẫu đơn gửi cho nhiều phiên cùng lúc.
+- ⏭ VIỆC KẾ TIẾP: Duyên bấm Ghi 2 lần rồi chạy lại Xem trước (kỳ vọng nguonDoi 0). ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — POS: XÁC MINH "ID PAGE Ở TRƯỜNG `account`" BẰNG DRY-RUN THẬT) — XONG, chỉ tài liệu
+- Duyên chạy dry-run 01/12 → 15/12 (1.868 đơn) và dán kết quả `nguonId`. KẾT LUẬN: **ID Page ở trường `account`** (Facebook 643/643, Zalo 96/96 đơn có; tên ở `account_name`). Code `_posNguonDon_` ĐÃ lấy đúng (ưu tiên `account.id` → `account` → `page_id` → `page.id`) nên KHÔNG cần sửa code. Nguồn không có ID: "Quầy Hào Nam" 320, "Fb Phạm Thu Hiền" 111, "Kênh Dược" 12, "CSKH Tâm" 1, Tiktok 21, "Bảo hành" 222/232, "Hiền Tour - Kênh chính chủ" 8/9 (nguồn nhập tay/quầy/Tiktok) → chỉ loại được theo TÊN nguồn, không có ID chuẩn.
+- Dry-run: `append 0`, `update 718`, `unchanged 729`, `nguonDoi 718` → sheet `pos` đã có đơn nhưng cột H mới chỉ "Facebook" (chưa có "(ID)"); cả 718 cập nhật đều là đổi cột Nguồn đơn. `beforeFrom 421` = đơn trước 01/12 giờ VN bị bỏ đúng ý.
+- Cập nhật `docs/crm-kb/20-pos-api-don-hang.md` (mục "ĐÃ XÁC MINH … ID PAGE Ở ĐÂU"; bỏ chỗ ghi "chưa xác minh").
+- ⏭ VIỆC KẾ TIẾP (Duyên): 🔌 Kết nối POS → cùng khoảng ngày 01/12 → hôm nay → "✅ Ghi vào sheet pos" — mỗi lần tối đa 400 cập nhật, kết quả báo "hoãn N" thì bấm Ghi LẦN NỮA (718 đơn = 2 lần) → chạy lại xem trước, kỳ vọng `nguonDoi: 0`. Việc này CHƯA ảnh hưởng báo cáo cho tới khi bật `POS_SOURCE=1`. Sau đó B5-2 (Supabase/donPhones) rồi mới bật `POS_SOURCE`.
+- ĐANG LÀM: không.
+
+## 2026-12-15 (phiên Claude — POS: "ID PAGE NẰM Ở ĐÂU" — CHẨN ĐOÁN `nguonId` TRONG KẾT QUẢ ĐỒNG BỘ + B5-1) — XONG code, CHƯA PUSH (thiếu token)
+- Duyên hỏi: ID nằm ở đâu để Báo cáo B loại đơn THEO PAGE bằng ID chuẩn, không phải loại theo sale (sale chạy nhiều page → mất cả doanh thu page còn lại). Duyên dán kết quả dry-run đồng bộ POS (654 đơn, 304 cập nhật, `sample: []`).
+- KẾT LUẬN KIỂM TRA CODE (main hiện tại): (1) ID Page chỉ có ở cột **H "Nguồn đơn"** dạng "Facebook / Tên Page (ID)"; Báo cáo B 3.2 tách bằng `_extractPageIdFromNguonDon_` (số trong ngoặc cuối) + `_bs32Keys_` (khớp cả chuỗi · ID · tên) — nên chỉ cần cột H đúng là loại chuẩn theo Page, KHÔNG cần theo sale. (2) Với đơn từ API POS, ID do `_posNguonDon_` lấy theo thứ tự `account.id` → `account` → `page_id` → `page.id` (chỉ nhận số). Mẫu thật Duyên gửi: đơn TIKTOK có `account/page_id/conversation_id = null` → Tiktok KHÔNG có ID Page. (3) CHƯA CÓ MẪU THẬT cho đơn FACEBOOK nên chưa biết API có trả ID không và ở trường nào. Phần dry-run Duyên dán chỉ có số lượng (`sample` chỉ hiện đơn THÊM MỚI, lần này 0 đơn thêm) nên không trả lời được câu "ID ở đâu".
+- ✅ Thêm vào kết quả đồng bộ (dry-run VÀ ghi thật): **`nguonId`** — theo từng nguồn (Facebook/Tiktok/…): số đơn, `coID`, `khongID`, và `tuTruong` = ID lấy từ trường API nào (account/account.id/page_id/page.id); `vdCoID` (≤6 ví dụ cột H có ID + trường nguồn), `vdKhongID` (≤6 ví dụ không ID, ghi có tên page hay không). KHÔNG chứa tên/SĐT khách/key. **`plan.nguonDoi`** = số đơn sẽ ĐỔI cột Nguồn đơn (trong 304 cập nhật). Refactor nhỏ `_posNguonIdPick_` (trả `{id, from}`), `_posNguonDon_` dùng lại — hành vi giữ nguyên (test-pos-order-row xanh).
+- ✅ B5-1 (đã làm trước, nằm chung lần push này): `_posSheetTail_` — `readPosLastPrices_` + `_posNameCodeList_` đọc thêm sheet `pos` khi `POS_SOURCE='1'` (giá "Tạo đơn"/tên-mã SP mới).
+- 🧪 test-pos-sync-io +12 ca (57 tổng): nguonId đúng số đơn/trường nguồn, không lộ SĐT/tên/key, nguonDoi đổi/không đổi, `_posNguonIdPick_` ưu tiên. Phá thử 4 kiểu (bỏ page_id / bỏ nguonId / nguonDoi luôn 0 / lộ SĐT) đều đỏ. test-pos-order-row, probe, source-read (27), b-src32, pos-key-ui, supabase-read xanh; split-gas khớp 100%.
+- ⏭ VIỆC KẾ TIẾP (Duyên): sau khi deploy-gas xanh → Ctrl+F5 → 🔌 Kết nối POS → chọn khoảng ngày CÓ ĐƠN FACEBOOK (vd 10/12 → hôm nay) → bấm đồng bộ **xem trước** → gửi cho Claude đoạn **`nguonId`** + dòng `plan` (vài chục dòng, không lộ khách). Từ đó: (a) nếu Facebook `coID` > 0 → ID đã có, chạy đồng bộ thật để ghi lại cột H cho các đơn cũ (nguonDoi cho biết bao nhiêu) rồi Ctrl+F5 xem mục 3.2; (b) nếu Facebook `khongID` = hết nhưng `coTen` = true → API chỉ trả TÊN page: mục 3.2 đã khớp theo tên (an toàn nhưng cần tên đúng chính tả) — hoặc tra ID từ Pancake qua `conversation_id`/SĐT; (c) nếu không có cả tên → xem thêm trường `conversation_id`/`ads_source`.
+- Chưa làm: B5-2 (Supabase/donPhones), bật `POS_SOURCE`.
+
+## 2026-12-14 (phiên Claude — POS API: B5-1 GIÁ POS "TẠO ĐƠN" + TÊN-MÃ SP ĐỌC CẢ SHEET `pos`) — XONG, push main (B2/B3 vẫn CHỜ mẫu đơn POS)
+- Duyên: "tiếp b4". B4 đã xong ở mục dưới → làm tiếp phần KHÔNG cần tên trường: B5 (rà các chỗ đọc sheet đơn theo công tắc `POS_SOURCE`). Vẫn chưa có mẫu đơn POS từ Duyên nên B2/B3 chưa làm.
+- KẾT QUẢ RÀ SOÁT (gas_v13.js): 29 hàm đọc đơn qua `readDonChiTiet_` (báo cáo A/B/E/F, `_donPhonesBuild_`/`getDon*ByPhone_`, `buildTopProducts_`, `loyaltySync_`…) ĐÃ TỰ theo công tắc từ B4. Còn các hàm đọc THẲNG sheet "dữ liệu đơn": `readPosLastPrices_` (giá POS lần gần nhất, Tạo đơn/Hỏi AI giá), `_posNameCodeList_` (tên-mã SP cho tồn kho), `posDiag_`, import/dedupe (`doImportSheetRows*`, `_impPosCleanup_`, `dedupePosNow_`, `onChangeDedupTrigger_`), `archiveOldOrders_`, Supabase `_sbOrderDef_` (sync sheet → bảng `don_chi_tiet`, khoá `src_row`).
+- ✅ B5-1 (gas_v13.js + gas/*.gs khớp 100%): hàm mới `_posSheetTail_(c0, nc, maxRows)` — đọc N dòng CUỐI sheet `pos`, CHỈ khi `POS_SOURCE='1'` (tắt/không có sheet/rỗng/lỗi → `[]`). Dùng ở `readPosLastPrices_` và `_posNameCodeList_`; khoá cache thêm hậu tố `_pos` khi bật nên đổi công tắc có hiệu lực ngay. NGUYÊN NHÂN GỐC: khi bật công tắc, đơn mới (từ 01/12) chỉ nằm ở sheet `pos` nên 2 hàm này đọc sheet cũ sẽ KHÔNG BAO GIỜ thấy giá/tên SP mới → "Tạo đơn" hiện giá cũ.
+- 🧪 `tools/test-pos-source-read.js` +9 ca (tổng 27): giá TẮT/BẬT (lấy giá MỚI NHẤT từ pos 1.200.000 thay 1.000.000, SP chỉ có ở pos), chưa có sheet pos giữ giá cũ, đổi công tắc cập nhật cache ngay, tên-mã SP, `_posSheetTail_` (rỗng/tắt/giới hạn dòng/cột). Harness `getRange` nay cắt đúng (hàng, cột). Phá thử 4 kiểu (bỏ nối pos ở giá / cache không tách chế độ / bỏ nối ở tên-mã / đọc cả khi TẮT) → 3/2/2/4 ca đỏ.
+- ⚠️ VẪN CHƯA theo công tắc (B5 còn lại — ĐỪNG bật `POS_SOURCE` ở sản xuất trước khi xong): (a) **Supabase/`donPhones` (SB_BLOB=1)**: bảng `don_chi_tiet` dựng từ sheet cũ theo `src_row` → bật công tắc thì tra cứu theo SĐT qua Worker/Supabase không có đơn từ `pos` (hai nơi lệch nhau) — cần quyết định: đồng bộ thêm sheet `pos` vào Supabase (src_row có offset 1.000.000 như posRow) hay tạm tắt SB_BLOB; (b) `posDiag_` (chẩn đoán), import/dedupe/archive: chỉ làm việc trên "dữ liệu đơn" (đúng ý: Duyên không up doanh số nữa; archive/dedupe cho sheet `pos` nên làm sau khi B3 có dữ liệu thật).
+- ĐANG LÀM: không. CHỜ Duyên gửi mẫu đơn POS (🧪 Xem mẫu đơn POS ở Cài đặt team → 🔌 Kết nối POS).
+- ⏭ BƯỚC KẾ TIẾP: B2 (ánh xạ theo mẫu thật) → B3 (ghi sheet `pos`) → B5-2 (Supabase/donPhones, quyết định ở mục (a)) → bật `POS_SOURCE='1'`, đối chiếu số báo cáo B tháng 12 với cách cũ.
+
+## 2026-12-15 (phiên Claude — "XEM MẪU ĐƠN POS": ĐƯA TÓM TẮT NGUỒN LÊN ĐẦU VĂN BẢN) — XONG, push main
+- Duyên gửi lại mẫu 🧪: vẫn đơn Tiktok ngày 01/12 (account/page_id/conversation_id = null) và file bị CẮT ở đúng 20.000 ký tự nên mục "TÓM TẮT NGUỒN ĐƠN" (đặt cuối) không tới được. NGUYÊN NHÂN GỐC: khối tóm tắt nằm sau ~390 dòng đường dẫn + mẫu dài.
+- ✅ `posKeyProbeText_` (js/109-pos-key.js): đưa mục tóm tắt lên NGAY SAU dòng Shop. Test cộng thêm ca có 400 trường + mẫu 15.000 ký tự: tóm tắt phải nằm trong 120 ký tự đầu (phá thử đưa về cuối → đỏ). index.html `?v=20261215c`.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5 → chọn khoảng ngày CÓ ĐƠN FACEBOOK (vd 10/12 → hôm nay) → 🧪 Xem mẫu đơn POS → gửi vài dòng đầu "TÓM TẮT NGUỒN ĐƠN" → chốt trường Page.
+
+## 2026-12-15 (phiên Claude — POS: XÁC MINH TRƯỜNG PAGE CỦA API; THÊM TÓM TẮT NGUỒN VÀO "XEM MẪU ĐƠN POS") — XONG, push main
+- Duyên gửi mẫu 🧪: đơn M49578 (nguồn Tiktok) có `account: null`, `page_id: null`, `conversation_id: null`, `ads_source: null`; `account_name` là chuỗi (giá trị bị che); `order_sources` là chuỗi. → Với đơn Tiktok API KHÔNG có ID Page. CHƯA biết đơn FACEBOOK có không (mẫu chỉ lấy 3 đơn đầu, và bị cắt ở ~20.000 ký tự).
+- ✅ `posOrdersProbe_` trả thêm `nguon` (hàm `_posNguonSummary_`, 100 đơn): theo từng nguồn, SỐ ĐƠN CÓ giá trị ở account / account_name / page_id / conversation_id / post_id / ads_source + 12 đơn mẫu (ưu tiên không phải Tiktok). Không chứa tên/SĐT khách. `posKeyProbeText_` hiện mục "TÓM TẮT NGUỒN ĐƠN" ở cuối (ngắn, không bị cắt). Test: test-pos-probe.js (+5), test-pos-key-ui.js (+1); phá thử bỏ `nguon` → đỏ.
+- `_posNguonDon_` (cột H) GIỮ NGUYÊN: dùng account/page_id nếu có; nếu API không trả ID thì chỉ thêm "Nguồn / account_name" (nếu có), không ra "(ID)".
+- ⚠️ NẾU đơn Facebook cũng không có ID Page: phương án dự phòng = tra Page từ Pancake (Supabase pk_conversations) theo SĐT/`conversation_id`, hoặc dùng `account_name` làm khoá loại (mục 3.2 đã khớp theo TÊN Page).
+- VIỆC KẾ TIẾP: workflow deploy-gas xanh → Duyên bấm lại 🧪 Xem mẫu đơn POS (từ ngày có đơn Facebook, vd 2026-12-10) → gửi mục "TÓM TẮT NGUỒN ĐƠN" → chốt trường Page → đồng bộ lại đơn cũ.
+
+## 2026-12-15 (phiên Claude — POS: CỘT "NGUỒN ĐƠN" LẤY ĐẦY ĐỦ "NỀN TẢNG / TÊN PAGE (ID)") — XONG code, push main
+- Duyên chỉ ra: API Pos chỉ ghi nguồn "Facebook", không kèm Page cụ thể + ID nên báo cáo (mục 3.2) tính chung hết. NGUYÊN NHÂN GỐC: `posOrderToRow_` cột H chỉ lấy `order_sources_name`.
+- ✅ `gas_v13.js`: thêm `_posNguonDon_` → "Facebook / Tên Page (ID)" (đúng dạng sheet cũ: "Facebook / Phạm Thu Hiền - Hiền Tour (595079630356410)", "Zalo / ZALO CSKH UP CŨ (1536024054)"). Tên Page = `account_name` (dự phòng `page.name`/`account.name`); ID = `account` hoặc `page_id` (dự phòng `page.id`/`account.id`), chỉ nhận ID dạng số. Không có thông tin Page (đơn quầy, gõ tay "Quầy Hào Nam", "Fb Phạm Thu Hiền") → giữ nguyên như cũ. Khớp `_extractPageIdFromNguonDon_`/`_extractPageNameFromNguonDon_` nên mục 3.2 + kênh bán tự nhận.
+- ✅ `tools/test-pos-order-row.js` thêm 10 ca (phá thử: trả lại cách cũ → 8 ca đỏ); mọi `tools/test-pos-*.js` + `test-b-src32.js` xanh; split-gas --check khớp 100%.
+- ⚠️ TÊN TRƯỜNG API CHƯA XÁC MINH BẰNG MẪU THẬT (kb 20 vẫn ghi "cần mẫu thật"): tôi đoán `account`/`account_name`/`page_id`. Nếu sau sync nguồn vẫn chỉ "Facebook" → bấm 🧪 Xem mẫu đơn POS, gửi JSON 1 đơn Facebook để chỉnh đúng tên trường.
+- Đơn đã sync trước đó: lần sync kế tiếp tự ghi lại cột H khi giá trị đổi (H nằm trong cột so sánh), trong cửa sổ updated_at của sync; đơn cũ hơn cửa sổ cần chạy backfill.
+- VIỆC KẾ TIẾP: workflow deploy-gas xanh → Duyên chạy sync Pos (hoặc chờ trigger) → xem cột Nguồn đơn có "Facebook / Tên (ID)" chưa → Ctrl+F5 xem mục 3.2.
+
+## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô CÀI ĐẶT HIỆN CẢ TÊN KÊNH + ID) — XONG, push main
+- Duyên yêu cầu: phần chọn nguồn loại phải hiện cả ID lẫn tên kênh để tìm cho dễ. NGUYÊN NHÂN GỐC: ô chỉ hiện tên khi tra được trong danh sách Page đã nạp; nguồn chỉ là ID thì chỉ thấy dãy số, và 1 nguồn có thể hiện 2 dòng (mục ID + đơn "Tên (ID)").
+- ✅ `js/99-n-b-src32.js`: `_bs32Parts_`/`_bs32Label_` lấy tên từ chính chuỗi "Nền tảng / Tên (ID)", danh sách Page, hoặc đơn khác cùng ID → dòng hiện **Tên kênh** · ID: …; chưa biết tên thì hiện "ID: … (chưa biết tên kênh)". Gộp các dòng cùng nguồn thành 1 (nhóm theo ID, không có ID thì theo tên). Dòng tự tích nếu khớp danh sách loại theo ID/tên; bỏ tích gỡ luôn mục ID tương ứng. Dòng ghi chú đầu mục 3.2 cũng hiện "Tên (ID)".
+- ✅ `tools/test-b-src32.js` thêm 7 ca (phá thử 2 lần: bỏ tích theo khớp, bỏ gộp dòng → test đỏ). index.html `?v=20261215b`.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở ⚙ Cài đặt nguồn thi đua kiểm tên + ID đã đủ chưa; nguồn nào còn "chưa biết tên kênh" thì nạp báo cáo Pancake của Page đó.
+
+## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: PAGE ĐÃ LOẠI VẪN BỊ TÍNH DOANH THU) — XONG, push main
+- Duyên báo: mục 3.2 đã tích loại nguồn nhưng vd Nguyễn Thủy chạy page HT3 chỉ 20-30tr mà báo cáo vẫn ra ~200tr (là doanh thu các page đã loại). NGUYÊN NHÂN GỐC: `_bs32Adjust_` so NGUYÊN CHUỖI "Nguồn đơn" với danh sách loại; cột này của đa số đơn có dạng "Facebook / Tên Page (ID)" còn danh sách loại lưu riêng ID → không khớp → đơn không bị trừ.
+- ✅ `js/99-n-b-src32.js`: thêm `_bs32Keys_` / `_bs32IsExcluded_` — khớp theo chuỗi đầy đủ · ID Page cuối "(…)" (hoặc cả chuỗi là số) · tên Page (bỏ "Nền tảng /" và "(ID)"), cùng cách GAS tách. `tools/test-b-src32.js` thêm 3 ca đúng ví dụ Thủy (phá thử: bỏ khớp ID → test đỏ). index.html `?v=20261215a`. Mục 3.1 không đổi.
+- ⚠️ Chưa kiểm với dữ liệu thật (không truy cập được CRM). Nếu Ctrl+F5 mà số vẫn lệch: gửi 1-2 giá trị "Nguồn đơn" thật của đơn Thủy còn bị tính để xem định dạng khác.
+- ⚠️ Ô cài đặt vẫn chỉ tích sẵn theo chuỗi gốc trong danh sách (chưa đổi, đúng phạm vi yêu cầu).
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, xem lại số Thủy ở 3.2.
+
+## 2026-12-15 (phiên Claude — BẢN PLAY: ĐỔI TÊN "VietTat/Viết Tắt" → "SmartExpand" Ở TRANG CHÍNH SÁCH + TÀI LIỆU CỬA HÀNG) — ĐANG LÀM, bước 1/3 xong
+- Duyên yêu cầu: mọi chỗ của bản Play còn ghi VietTat/Viết Tắt phải thành SmartExpand. NGUYÊN NHÂN GỐC: lần đổi trước (14/12) chỉ đổi chuỗi trong app; trang chính sách công khai (URL dán vào Play Console) và tài liệu cửa hàng vẫn ghi tên cũ, nên người duyệt Google thấy tên lệch với app.
+- ✅ Bước 1: `store/privacy-policy.html` + `store/legal/{vi,es,pt-BR,fr,de,ja,id}.html`: tên app → SmartExpand, bỏ đoạn "(còn hiển thị là Viết Tắt / VietTat – Text Shortcuts)". GIỮ NGUYÊN `Pictures/VietTat`, `Downloads/VietTat` vì là tên thư mục THẬT mã còn dùng (ExpanderService.kt) — chính sách phải mô tả đúng.
+- ⚠️ Chưa đổi dòng "Last updated: 4 December 2026" (8 ngôn ngữ, định dạng khác nhau) — đổi khi chốt nộp.
+- VIỆC KẾ TIẾP: bước 2 store/LISTINGS.md + PLAY-LISTING.md + SUBMIT-GUIDE.md (tiêu đề Play ≤30 ký tự); bước 3 README-vi.md, thu-vien-nhom/, ảnh đầu trang VI (make_graphics.py). Giữ có chủ ý: tên workflow "Build Android VietTat RIENG", package com.duyen.vietat, rootProject.name, album VietTat.
+
+## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI TÊN TRONG APP "VietTat/Viết Tắt" → "SmartExpand") — XONG code, CHƯA BIÊN DỊCH
+- Duyên yêu cầu: app Viết Tắt bản riêng khi tải về/cài hiển thị tên chuẩn **SmartExpand**.
+- NGUYÊN NHÂN GỐC: tên hiển thị lấy từ `app_name`/`svc_label` (và nhiều chuỗi nhắc tên app) trong `android/i18n/t_*.py`, vẫn là "VietTat"/"Viết Tắt". Đã đổi ở `t_core.py`, `t_main.py`, `t_svc.py`, `t_web.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml). `--check` + `--verify` xanh; `tools/test-play-i18n-sync.js` xanh (4 phá thử đều bắt được).
+- `app_name` = "SmartExpand" cho cả 8 ngôn ngữ (bỏ phần mô tả "– Text Shortcuts").
+- GIỮ NGUYÊN có chủ ý: tên album/thư mục "VietTat" (Pictures/VietTat, Download/VietTat — mã còn dùng, đổi sẽ lệch ảnh cũ), `rootProject.name`, package/namespace, tên workflow. Tên artifact CI đổi thành `SmartExpand-debug-apk` / `SmartExpand-release-aab`; cập nhật README-vi.md + store/PLAY-LISTING.md.
+- Không đụng app cũ `android-viettat/` (vẫn "Text Shortcuts") và ảnh cửa hàng VI.
+- VIỆC KẾ TIẾP: chờ build-android-rieng xanh → tải `SmartExpand-debug-apk` cài thử xem tên dưới icon; Duyên quyết có làm lại ảnh VI `feature-1024x500-vi.png` không; rồi khoá ký + 4 Secrets → .aab.
+
+## 2026-12-14 (phiên Claude — BẢN PLAY: ẢNH ĐẦU TRANG EN ĐỔI TÊN "SmartExpand") — XONG, push main
+- Duyên chốt tên app trên Play là **SmartExpand**. Đã sinh lại `store/graphics/feature-1024x500-en.png` (tiêu đề SmartExpand, chữ 60px cho khỏi chạm khung chat) qua `make_graphics.py`. Icon 512 không có chữ nên giữ nguyên; ảnh VI (`feature-1024x500-vi.png`) CHƯA đổi.
+- ⚠️ CHƯA đổi tên trong app: `app_name`/`svc_label` và các chuỗi trong `android/i18n/t_*.py` vẫn là "VietTat" (và README-vi.md). Muốn tên trong app + trang cửa hàng khớp nhau thì đổi ở `t_*.py` rồi chạy `gen_strings.py` (KHÔNG sửa tay strings.xml).
+- VIỆC KẾ TIẾP: Duyên quyết có đổi "VietTat" → "SmartExpand" trong app và ảnh VI không.
+
+## 2026-12-14 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô "CÀI ĐẶT NGUỒN THI ĐUA" HIỆN TÊN PAGE KÈM MÃ) — XONG, push main
+- Duyên yêu cầu: danh sách nguồn chỉ hiện mã số (107712617321796...) nên không biết tích loại nguồn nào. NGUYÊN NHÂN GỐC: cột "Nguồn đơn" của nhiều đơn chỉ chứa ID Page; ô cài đặt in nguyên chuỗi đó, không tra tên.
+- ✅ `js/99-n-b-src32.js`: `_bs32PageNameOf_` tra tên theo ID từ `_pkState.serverPages` (Page Pancake đã nạp) rồi tới `d.saleCloseByPage.pages`; `_bs32LoadPageNames_` tự tải danh sách Page 1 lần rồi vẽ lại. Hiện "**Tên Page** (mã)"; nguồn đã là chữ giữ nguyên; mã không có trong danh sách Page → vẫn chỉ hiện mã.
+- ✅ Chỉ đổi phần HIỂN THỊ; khoá lưu/so khớp vẫn là chuỗi gốc nên danh sách đã lưu không đổi. `tools/test-b-src32.js` thêm 6 ca (phá thử: bỏ tra tên → test đỏ). index.html: `?v=20261214b`.
+- ⚠️ Mã chưa từng có trong báo cáo Pancake đã nạp (vd 308016153 nếu không phải ID Page) sẽ chưa có tên; muốn có thì nạp báo cáo tương tác Pancake của Page đó.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở Báo cáo B mục 3.2 xem tên đã hiện đủ chưa; mã nào còn trống thì báo để thêm cách tra.
+
+## 2026-12-14 (phiên Claude — BẢN PLAY: CỔNG CHẶN SỬA TAY strings.xml / QUY TẮC i18n) — XONG, push main
+- Duyên chốt quy tắc: chuỗi chỉ sửa ở `android/i18n/t_*.py`, rồi chạy `gen_strings.py`; KHÔNG sửa tay `strings.xml`.
+- NGUYÊN NHÂN GỐC cần cổng: bước nút nổi từng thêm 3 chuỗi thẳng vào strings.xml → sinh lại làm MẤT chúng, build đỏ. Trước đây chỉ có `--check` (đủ ngôn ngữ) nhưng KHÔNG so với file trên đĩa.
+- ✅ `gen_strings.py --verify` (strings.xml 8 ngôn ngữ phải bằng bản sinh; báo rõ key nào lệch). ✅ CI `build-android-rieng.yml` chạy `--check` + `--verify` TRƯỚC khi build. ✅ `tools/test-play-i18n-sync.js` (repo thật xanh; 4 phá thử đều bị bắt: thêm tay, xoá, sửa chữ, thiếu ngôn ngữ). ✅ Quy tắc ghi ở `dành riêng viết tắt/README-vi.md`.
+- Quy trình làm việc Duyên đặt: bước nhỏ, push ngay sau mỗi file/chức năng, cập nhật HANDOFF sau mỗi push, file lớn thì NÓI TRƯỚC để chia nhỏ.
+- VIỆC KẾ TIẾP: build xanh → khoá ký + 4 Secrets → .aab → tạo app Play (store/SUBMIT-GUIDE.md).
+
+## 2026-12-14 (phiên Claude — BẢN PLAY: ĐỔI applicationId → `com.duyen.smartexpand`) — XONG code, CHƯA BIÊN DỊCH
+- Duyên yêu cầu đổi `com.duyen.vietatriengtu` → `com.duyen.smartexpand` (CHƯA đăng lần nào lên Play nên đổi được; SAU KHI tạo app trên Play Console thì KHÔNG đổi được nữa).
+- NGUYÊN NHÂN GỐC/PHẠM VI: chỉ `defaultConfig.applicationId` đổi; `namespace` (package mã nguồn `com.duyen.vietat`) GIỮ NGUYÊN nên không phải đổi file .kt. Đã grep: không có chuỗi package cứng trong mã; FileProvider dùng `${applicationId}.files` và code dùng `packageName` nên tự theo. Đã sửa chữ ở README-vi.md và store/PLAY-LISTING.md.
+- ⚠️ Máy đã cài bản cũ (`com.duyen.vietatriengtu`) sẽ coi đây là app KHÁC: gỡ bản cũ trước khi quay video/thử (tránh 2 mục Trợ năng).
+- VIỆC KẾ TIẾP: build xanh → tạo khoá + 4 Secrets → Run workflow lấy .aab → tạo app Play (theo store/SUBMIT-GUIDE.md).
+
+## 2026-12-14 (phiên Claude — BẢN PLAY: NGÔN NGỮ MẶC ĐỊNH TIẾNG ANH + CHỌN NGÔN NGỮ TRONG APP) — CODE XONG, CHƯA BIÊN DỊCH
+- Duyên yêu cầu: mặc định English, có mục chọn ngôn ngữ/quốc gia cho người dùng. NGUYÊN NHÂN GỐC: app theo ngôn ngữ máy nên khi Duyên quay video Trợ năng thì hộp công bố hiện tiếng Việt, người duyệt Google đọc tiếng Anh.
+- ✅ `LangPrefs.kt` (mặc định `en`, KHÔNG theo ngôn ngữ máy; 8 ngôn ngữ kèm cờ nước: 🇺🇸 en, 🇻🇳 vi, 🇪🇸 es, 🇧🇷 pt-BR, 🇫🇷 fr, 🇩🇪 de, 🇯🇵 ja, 🇮🇩 id; lưu SharedPreferences "app" khoá `lang`). `MainActivity.attachBaseContext` bọc ngôn ngữ; menu ⋮ › 🌐 Language mở hộp chọn (radio) rồi `recreate()`. `ExpanderService.getResources()` đọc lại ngôn ngữ mỗi lần → bảng chọn nổi/toast của dịch vụ đổi ngay, không cần tắt bật dịch vụ. Chuỗi `lang_menu`, `lang_title` ở `i18n/t_lang.py` (207 key, check OK).
+- Lưu ý: tên dịch vụ trong Cài đặt › Trợ năng (`svc_label`) do HỆ THỐNG hiển thị theo ngôn ngữ MÁY, không theo lựa chọn trong app. Quay video: đặt ngôn ngữ máy English để cả phần hệ thống cũng tiếng Anh.
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: build xanh → Duyên quay lại video (gỡ app Viết Tắt cũ icon CRM, ngôn ngữ máy English, bỏ đoạn chính sách/nhiều hình, thêm demo ô mật khẩu + tắt dịch vụ).
+
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C4 XONG: THẺ "BẮT ĐẦU TRONG 3 BƯỚC" (StartGuide, Play), push main
+- ✅ `StartGuide.kt` bản Play (chuỗi 8 ngôn ngữ ở `i18n/t_guide.py`, 205 key, gen_strings --check OK), hiện ở đầu tab Viết tắt khi Trợ năng CHƯA bật. Nút "Mở Trợ năng" đi qua `askService` → hộp công bố nổi bật `A11yDisclosure` nếu chưa đồng ý (yêu cầu Google Play), KHÔNG mở thẳng cài đặt.
+- Khác bản CRM: bỏ bước "Cho phép cài đặt bị hạn chế" (chỉ với APK cài ngoài Play); tên app lấy từ `app_name`.
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: rà phần còn lại đối chiếu CRM↔Play: PickerGeometry / ScrollTracker / ComicBubbles chỉ đưa nếu có tính năng tương ứng trên Play (dịch màn hình KHÔNG đưa — Duyên chốt). Có thể coi đồng bộ C xong sau khi build xanh.
+
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C3 XONG: NÚT 📋 CHÉP + HỘP "CHÉP NỘI DUNG NÀO?" (Play), push main
+- Duyên chốt: KHÔNG đưa dịch màn hình lên bản Play.
+- ✅ `CopyChooser.kt` (chuỗi lấy từ resources, 8 ngôn ngữ) + nút 📋 Chép trên mỗi thẻ ở MainActivity Play: 1 nội dung chữ → chép thẳng, nhiều → hộp chọn; chép xong ghi nhận "Gần dùng". Chuỗi mới ở `i18n/t_copy.py` (copy_btn, copy_btn_more, copy_which, copied_toast), tái dùng `close`, `content_n`; gen_strings --check OK (199 key).
+- ⚠️ CHƯA biên dịch (không có SDK): Duyên xem Actions "Build Android VietTat RIENG".
+- VIỆC KẾ TIẾP: C4 = StartGuide (thẻ hướng dẫn bật Trợ năng) cho bản Play; PickerGeometry/ScrollTracker/ComicBubbles chỉ đưa nếu gắn với tính năng đã có trên Play.
+
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C2 XONG: GHIM ★ + "🕘 GẦN DÙNG" (Play), push main
+- ✅ Copy `SnipUsage.kt` + `SnipUsageStore.kt` (+ test `SnipUsageTest.kt`, `run-snipusage-test.sh`) sang `dành riêng viết tắt/android`; `MainActivity` Play: nút ☆/★ trên mỗi thẻ (thẻ ghim tô màu, tối đa 30), chip "🕘 Gần dùng" (chỉ xếp khi không đang tìm; ghim luôn lên đầu); `ExpanderService.markUsed` ghi nhận mẫu khi bấm Chèn/Chia sẻ ở bảng nổi (Play không có nút chép như app CRM nên "dùng" = chèn/chia sẻ).
+- Chuỗi mới `sort_recent`, `pin_max` ở `i18n/t_snip.py` (8 ngôn ngữ), `gen_strings.py --check` OK.
+- NGUYÊN NHÂN GỐC phát hiện thêm: bước NÚT NỔI trước (46fbc566) thêm `menu_quick_on/off`, `svc_tap_field` thẳng vào strings.xml mà KHÔNG vào bảng i18n → ai chạy `gen_strings.py` sẽ MẤT 3 chuỗi và build đỏ (R.string không tồn tại). Đã đưa 3 chuỗi vào `t_snip.py`; strings.xml sinh lại giữ đủ 195 key. QUY ƯỚC: chuỗi mới của bản Play LUÔN thêm vào i18n/t_*.py rồi chạy gen_strings.py, không sửa tay strings.xml.
+- ⚠️ CHƯA biên dịch/chạy test (không có kotlinc/Android SDK): Duyên xem Actions "Build Android VietTat RIENG" xanh; test JVM chạy tay `bash test/run-snipusage-test.sh` khi có kotlinc.
+- VIỆC KẾ TIẾP: C3 = CopyChooser (nút 📋 Chép nhiều nội dung) rồi StartGuide; dịch màn hình/PickerGeometry cần Duyên xác nhận có đưa lên Play không.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ M1: hộp Thêm/Sửa viết tắt — thêm nút Lưu vào thanh TRÊN (cạnh Đóng) và đệm thêm cho thanh dưới (navigationBarsPadding + 24dp)
+- ✅ M2: ExpanderService — khi tắt tự bấm nút ảnh, nhiều hình vẫn được LƯU vào album VietTat (ghi âm → Tải xuống/VietTat) và hiện hướng dẫn tự bấm nút ảnh; thêm svc_saved_pick (8 ngôn ngữ, 190 key)
+- ⏭ Duyên cài APK mới thử chọn viết tắt nhiều hình (nút Chèn): hình phải vào Thư viện › album VietTat; sau đó quay video Trợ năng theo SUBMIT-GUIDE
+
+## 2026-12-14 (phiên Claude — SỬA TEST ĐỎ DO HÀM TB ĐƠN MỚI + BÁO CÁO B ĐỌC THẲNG SHEET `pos`) — BƯỚC 1 XONG, đang làm bước 2
+- DUYÊN: "báo cáo B pos đã API rồi thì lấy trực tiếp từ sheet ghi pos API (hoặc đẩy từ POS về) chứ".
+- ✅ BƯỚC 1 (tools/test-pos-month-adjust-ui.js): test này đỏ `_srCompanyTb_ is not defined` — LỖI DO MÌNH (hàm TB đơn thống nhất 14/12 thêm vào js/11 nhưng harness test chỉ nạp danh sách hàm cố định). NGUYÊN NHÂN GỐC: harness trích từng hàm theo tên → hàm mới mà `_srRenderB` gọi phải thêm vào danh sách. Đã thêm 9 hàm; test xanh; quét toàn bộ tools/test-*.js: không còn test nào đỏ vì hàm TB mới.
+- ✅ BƯỚC 2 XONG (gas_v13.js + gas/*.gs khớp 100% — deploy-gas tự đưa lên; js/109-pos-key.js v=20261214d, nạp khi cần nên không đụng ngân sách nén): action admin `posSourceSet` {on, from?} + nút trong 🔌 Kết nối POS (khối ⏱ Tự đồng bộ): "📊 Cho Báo cáo B đọc đơn từ sheet pos" / "⏪ Báo cáo về nguồn cũ". Trước đây phải tự vào Script Properties đặt `POS_SOURCE=1`. CHỐT AN TOÀN: sheet `pos` chưa có đơn → máy chủ TỪ CHỐI bật (không mất doanh thu từ POS_FROM); nút bật chỉ hiện khi sheet có dòng; bật phải xác nhận; tắt = xoá POS_SOURCE → về nguồn cũ NHƯ CŨ; không phải admin → FORBIDDEN. 🧪 tools/test-pos-source-switch.js (17 ca; bỏ chốt "sheet rỗng" → 2 ca đỏ); toàn bộ tools/test-pos-*.js xanh, split-gas --check khớp.
+- DUYÊN LÀM: (1) chờ deploy-gas xanh → Ctrl+F5 → Cài đặt team → 🔌 Kết nối POS; (2) nếu sheet `pos` đã có đơn (đã "Ghi vào sheet pos" + so M49578 đúng) → bấm "📊 Cho Báo cáo B đọc đơn từ sheet pos" → mở Báo cáo B tháng 12 so với số cũ; lệch thì bấm ⏪ tắt và báo mình. Đơn TRƯỚC 01/12 vẫn đọc từ "dữ liệu đơn" (POS_FROM).
+- ⚠️ Khi BẬT, báo cáo B/E/F/G, thưởng, chia quầy… (qua `readDonChiTiet_`) đã đọc `pos`; nhưng tra khách theo SĐT / hạng KH / Supabase (`donPhones`), giá POS, lưu trữ, import tay VẪN đọc sheet cũ → đơn mới từ 01/12 chưa vào các chỗ đó (B5).
+- ĐANG LÀM: không.
+- ⏭ KẾ TIẾP: B5a (3 hàm đọc giá/tồn kho POS) → B5b (Supabase `donPhones` từ `pos`, src_row offset) → B5c lưu trữ → B5d import tay (Duyên chốt còn dùng không).
+
+## 2026-12-14 (phiên Claude — SỬA LỖI DEPLOY WEB: Deploy web nén lên Cloudflare ĐỎ ở commit 8606d7c3) — push main
+- NGUYÊN NHÂN GỐC: bước "Kiểm tra mục nhập API key POS" (`tools/test-pos-key-ui.js` dòng 145) khoá cứng `109-pos-key.js?v=20261214c`; commit 8606d7c3 sửa js/109-pos-key.js và đúng quy trình đã đổi ?v= trong index.html thành `20261214d` nên test đỏ → workflow dừng, các bước sau (nén, kiểm hash, deploy Cloudflare) bị bỏ qua. Code web KHÔNG lỗi; deploy-gas của commit đó vẫn xanh.
+- ĐÃ SỬA: test chỉ kiểm có `?v=<8 số><chữ>` (việc ?v= đúng theo nội dung do `test-dist-hash.js` trong workflow kiểm), đã phá thử (bỏ ?v= → test đỏ). Đã chạy thử local toàn bộ các bước còn lại của deploy-web: check-health, test-lazy-js/modules, build-dist, test-dist-hash, measure-load --check, test-dist-equivalence, test-ui-dialogs, test-write-guard, cú pháp dist — đều xanh.
+- ⏭ VIỆC KẾ TIẾP: xác nhận run "Deploy web nén lên Cloudflare" của commit này xanh. BÀI HỌC: đừng khoá cứng chuỗi ?v= trong test (mỗi lần sửa file lại đổi).
+
+## 2026-12-14 (phiên Claude — AI KEY FREE: HIỆN CẢNH BÁO TỪ CẤM TRÊN PANCAKE AI + ZALO AI) — XONG, push main
+- KIỂM TRA TRƯỚC KHI LÀM: các việc còn lại của hàng đợi AI key free đã được phiên khác làm xong từ 10–12/12 (2c admin chọn nhà/thứ tự/model trong dock "⚙ Cài đặt AI cho cả team", 4B server chặn ghi nếu không phải admin, KB 19, nút Kiểm tra từng key `aiKeyTest`). Việc THẬT SỰ còn trống: không có dòng nào ở web/extension dùng cờ `bannedHits`/`rewritten` GAS trả (Bước 3) → CS không biết câu AI còn từ cấm.
+- NGUYÊN NHÂN GỐC: `pancake-background.js` làm RƠI cờ — `callAI_`/`handleFetchSuggestion`/mở đầu/follow-up chỉ trả `text/provider/image`; Zalo nhận đủ `data` nhưng không hiển thị. ✅ Sửa: background Pancake chuyển tiếp `bannedHits` (chỉ nhận mảng không rỗng) + `rewritten` ở 4 nơi; `bannedNote_`/`appendBannedNote_` ở `pancake-content.js` và `zalo-content.js`: còn từ cấm → khối ĐỎ "⚠ Còn từ cấm trong câu này: … — hãy sửa trước khi gửi"; chỉ rewritten → khối XANH "✓ AI đã tự viết lại để tránh từ cấm"; câu sạch → không hiện gì. Áp cho: gợi ý trả lời, 3 câu mở đầu, follow-up (Pancake) và gợi ý phản hồi, 3 câu mở đầu (Zalo). Extension Pancake + Zalo → v2026.12.14.2.
+- PHẠM VI CỐ Ý: (a) AI RIÊNG của CS (gọi thẳng nhà cung cấp, không qua GAS) không có cờ — chưa quét tại máy; (b) kịch bản gửi hàng loạt Zalo (`VARIANT_DELIM`, 3 phiên bản) chưa hiện cảnh báo; (c) CRM web không có luồng AI trả lời khách nên không đổi. Nếu cần (a)/(b) báo mình.
+- 🧪 `tools/test-banned-hits-ui.js` (32 ca: hàm cảnh báo của cả 2 extension với DOM giả, background chạy thật qua `callAI_` + `handleFetchSuggestion` kể cả AI riêng, 7 điểm nối giao diện). Phá thử 13 kiểu (làm rơi cờ ở từng nơi, bỏ hiển thị, bỏ truyền cờ follow-up/opener, không kiểm kiểu mảng, từ cấm không đỏ, bỏ rewritten) đều bị bắt. test-menh*/pk-*/ai-*, check-ext-parity, check-health, split-gas xanh. docs/crm-kb/02 cập nhật.
+- ⏭ VIỆC KẾ TIẾP (Duyên): reload extension Pancake + Zalo (v2026.12.14.2). Thử: thêm 1 từ cấm vào bảng Từ cấm (chưa điền "thay thế"), nhờ khách hỏi đúng chủ đề → nếu AI vẫn dùng sẽ thấy khối đỏ. Hàng đợi AI key free: KHÔNG còn việc code bắt buộc.
+
+## 2026-12-04 (phiên Claude — BẢN QUỐC TẾ "dành riêng viết tắt": ≥8 ngôn ngữ + điều khoản + cam kết) — ĐANG LÀM, từng bước 1 file, push sau mỗi file
+- DUYÊN YÊU CẦU: xem luật quốc tế, làm bản quốc tế dịch ≥6 quốc gia, thêm điều khoản/cam kết cần thiết. Chọn 8 ngôn ngữ: en, vi, es, pt-BR, fr, de, ja, id (phủ US/UK/AU/CA, VN, ES/MX/LatAm, BR, FR/CA, DE/AT/CH, JP, ID).
+- LUẬT ĐÃ ĐỐI CHIẾU: GDPR + UK GDPR, CCPA/CPRA (+luật bang Mỹ), LGPD (Brazil), PIPEDA (Canada), Privacy Act (Úc), APPI (Nhật), UU PDP 27/2022 (Indonesia), luật BVDLCN Việt Nam; Google Play User Data policy (chính sách phải có thông tin nhà phát triển + đầu mối liên hệ, link trong app + Console, không PDF) và khai báo TRADER EU/UK (tài khoản mới: ngay khi tạo; cũ hạn 01/02/2027; SĐT/địa chỉ hiện công khai với trader cá nhân từ 01/03/2027).
+- ⚠️ BẢN DỊCH do AI viết, chưa có người bản ngữ/luật sư duyệt; văn bản tiếng Anh là bản gốc (có điều khoản ghi rõ). Điều khoản/chính sách chứa 3 chỗ phải điền trước khi nộp Play: `[[DEVELOPER_NAME]]`, `[[CONTACT_EMAIL]]`, `[[DEVELOPER_COUNTRY]]` (+ `[[GOVERNING_LAW]]`) — script `store/fill-legal.py` sẽ điền và báo còn sót.
+- ✅ L1: store/SUBMIT-GUIDE.md — hướng dẫn nộp Play từng bước (bật GitHub Pages cho URL chính sách, tài khoản/closed test, App content, khai Trợ năng + kịch bản video, quốc gia bỏ VN, DSA, tải AAB)
+- ⏭ Duyên làm theo SUBMIT-GUIDE: Actions xanh → bật Pages → quay video → ảnh chụp thật → nộp; gửi mình log nếu build đỏ hoặc Play hỏi thêm
+
+## 2026-12-14 (phiên Claude — ĐỒNG BỘ BẢN CH PLAY) — BƯỚC C1 XONG: TÌM NHIỀU TỪ KHÔNG DẤU (Play 1.6), push main
+- Đối chiếu app CRM ↔ Play: Play còn thiếu (không cần CRM) = SnipFilter (tìm nhiều từ), SnipUsage/Store (ghim + "Gần dùng"), CopyChooser, QuickBtn (nút nổi), StartGuide, PickerGeometry, ScrollTracker, dịch màn hình (ScreenTranslate*/TranslateColors/Guide), ComicBubbles. Gia/GiaPanel/GiaUrl cần CRM → bỏ.
+- ✅ C1: copy SnipFilter.kt (thuần Kotlin) sang Play + test/SnipFilterTest.kt + run-snipfilter-test.sh; danh sách mẫu của Play dùng SnipFilter.searchScore (gõ "bao gia" ra "báo giá", mẫu khớp viết tắt xếp đầu) thay cho contains thô.
+- ⚠️ Chưa biên dịch/chạy test được (sandbox không có kotlinc); Duyên xem Actions "Build Android VietTat RIENG" xanh.
+- VIỆC KẾ TIẾP: C2 = ghim + "🕘 Gần dùng" (SnipUsage.kt + SnipUsageStore.kt + chip trong MainActivity Play), rồi CopyChooser, StartGuide, QuickBtn. Dịch màn hình/PickerGeometry cần Duyên xác nhận có đưa lên Play không (quyền riêng tư/chính sách Play).
+
+## 2026-12-14 (phiên Claude C — XÁC NHẬN ĐỘC LẬP B2 ĐỒNG BỘ POS) — chỉ ghi chú, KHÔNG đổi code
+- Phiên C cũng viết B2 song song (lần 3 trùng việc) rồi phát hiện origin/main đã có `posOrderToRow_`/`posSyncPlan_`/trigger → BỎ bản của mình (không push; còn ở nhánh local, không cần giữ). Trước khi bỏ, chạy bộ ~45 ca viết độc lập (ánh xạ: giờ UTC→VN, Thẻ=tags, nguồn=`order_sources_name`, L = sau giảm TRỪ ship, VND100 chia 100, trạng thái số→chữ khớp `POS_EXCLUDED_ORDER_STATUSES_`, đơn xoá bị bỏ, dấu `,`/`;` trong tên SP, vòng khép kín qua `_donConvertRows_`) lên bản B2 của origin/main → **XANH hết** → ánh xạ của 2 phiên độc lập khớp nhau, tăng độ tin cậy.
+- Không còn việc gì cho B2. VIỆC KẾ TIẾP POS vẫn như mục "DUYÊN LÀM" + B5a–d ở trên (phiên đang làm POS giữ; phiên C KHÔNG đụng).
+- ĐANG LÀM: không.
+
+## 2026-12-14 (phiên Claude B — PHỐI HỢP: TRÙNG VIỆC B2 ĐỒNG BỘ POS) — chỉ ghi chú, KHÔNG đổi code
+- Duyên gửi mẫu đơn cho 2 phiên → phiên B (mình) làm B2 trùng phiên kia (họ đã đi tới B3c: kéo đơn, kế hoạch ghi, trigger 10 phút, nút Xem trước→Ghi). PHIÊN B BỎ HẲN code + test B2 của mình (`tools/test-pos-order-map.js`, KHÔNG push), GIỮ `posOrderToRow_`/`posSyncPlan_`… của phiên kia làm NGUỒN DUY NHẤT.
+- Mình khác họ ở 2 chỗ và HỌ ĐÚNG: (1) cột L mình mặc định GỒM phí ship (2.290.000 cho M49578) — Duyên duyệt 2.250.000 = TRỪ ship → bản của họ đúng; (2) cột R mình điền `id` đơn, họ để trống và dùng cột T làm khoá upsert (tránh đụng cột R "mã bộ đếm" của báo cáo/thưởng) — hợp lý hơn.
+- Phần của phiên B còn giữ: sửa nút "🧪 Xem mẫu đơn POS" theo tài liệu API (`updateStatus`, commit 84b378b9), kiểm kê B5 (`tools/test-pos-source-readers.js`, 3c615d2f), kb 20 (tài liệu API chính thức: UTC, VND100, rate limit, KHÔNG đặt Allowed IPs cho key). Phát hiện từ mẫu còn đúng: Thẻ = `tags[].name` (tag sale + tag trạng thái); `assigning_seller`/`creator` = chủ shop nhập đơn, KHÔNG phải sale.
+- ⏭ VIỆC KẾ TIẾP của POS vẫn là mục "DUYÊN LÀM" ở trên (Ghi vào sheet pos → so M49578 → bật tự đồng bộ → rồi mới POS_SOURCE=1) + B5a–d (kiểm kê trong `test-pos-source-readers.js`; sửa 3 hàm đọc thẳng / Supabase / lưu trữ để theo sheet `pos` TRƯỚC khi bật POS_SOURCE). Phiên B KHÔNG làm B5 khi chưa hỏi phiên đang làm POS, tránh đạp nhau lần 3.
+- ⚠ LƯU Ý CHO PHIÊN ĐANG LÀM PHẦN TÁCH FILE/BÁO CÁO: `node tools/test-pos-month-adjust-ui.js` ĐỎ SẴN trên origin/main (`render: _srCompanyTb_ is not defined`) — không do phiên B; có vẻ hàm vừa bị tách sang file nạp-khi-cần nhưng test chưa nạp file đó. Phiên B không sửa (không phải phần của mình).
+- ĐANG LÀM: không.
+
+## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1, B2, B3 xong)
+
+## 2026-12-14 (phiên Claude — ĐƠN POS TRỰC TIẾP: SỬA DEPLOY WEB NÉN ĐỎ) — push main
+- NGUYÊN NHÂN GỐC: nạp js/110 ngay lúc mở trang làm JS 902 > 900 KB gzip (`measure-load --check` chặn deploy-web ở 20b78218, 29022ed1).
+- ✅ Chuyển js/110 sang NẠP KHI CẦN (module `posorders`, stub + mục `act:posorders` ở js/29, chỉ admin) → 897 KB, chạy đủ các bước kiểm tra của deploy-web ở máy đều đạt. Còn dư rất ít (3 KB): tính năng mới nên nạp khi cần.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Menu → Hồ sơ → 🛒 Đơn POS trực tiếp → so vài đơn với POS thật. (F5 lại thì bấm mục menu lần nữa.)
+
+## 2026-12-14 (phiên Claude — TÁCH FILE NẠP KHI CẦN, Duyên: "tách file đi") — ĐANG LÀM (B1, B2 xong)
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 5/5: TRANG CHÍNH SÁCH RIÊNG TƯ) — XONG phần soạn
+- ✅ `docs/privacy-policy.html` (VN + EN, khớp code: Trợ năng bỏ qua ô mật khẩu, không gửi chữ gõ, dịch màn hình on-device, mạng chỉ cho mẫu/tên CS/ghi âm đính kèm).
+- ⚠️ Duyên cần: (a) điền email liên hệ ở 2 chỗ `[ĐIỀN EMAIL LIÊN HỆ]`/`[CONTACT EMAIL]`; (b) đăng file lên URL công khai (vd GitHub Pages hoặc trang riêng) rồi dán URL vào Play Console › App content › Privacy policy.
+- ➡️ VIỆC KẾ TIẾP (Duyên tự làm): workflow .aab + khoá ký + Play App Signing, quay video theo `docs/CHPLAY-PHIEU-KHAI-BAO.md`, điền Data safety, đủ tester nếu là tài khoản cá nhân. Phiên sau: nếu build Android đỏ thì đọc Annotations rồi sửa.
+
+## 2026-12-14 (phiên Claude — VIẾT TẮT LÊN CH PLAY, BƯỚC 4/5: MÀN ĐỒNG Ý + PHIẾU KHAI BÁO + KỊCH BẢN VIDEO) — CODE XONG, CHƯA BIÊN DỊCH
+- NGUYÊN NHÂN GỐC: app dùng AccessibilityService không phải để trợ năng nên Google Play bắt buộc thông báo nổi bật + đồng ý chủ động TRONG APP trước khi mở Cài đặt › Trợ năng, cộng phiếu Permissions Declaration + video.
+- ✅ `AccessibilityConsent.kt` (hộp thoại VN+EN, nhớ theo VERSION); nối vào nút "Bật" + `StartGuideCard` (tham số `onOpenAccessibility`, mặc định như cũ). Menu "Mở cài đặt Trợ năng" khi đã bật không qua cổng. versionCode 53 / 1.52.
+- ✅ `docs/CHPLAY-PHIEU-KHAI-BAO.md`: lời giải trình Accessibility, mediaProjection, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, gợi ý Data safety, kịch bản video A/B/C.
+- ⚠️ CHƯA biên dịch (không có Android SDK) — xem workflow "Build Android VietTat" có xanh không.
+- ➡️ VIỆC KẾ TIẾP: bước 5 trang chính sách riêng tư (`docs/privacy-policy.html`) + chỗ đăng URL công khai. Duyên tự làm: workflow .aab + khoá ký + tài khoản Play, quay video, điền Play Console.
+
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 3/3 XONG = ĐÃ GẮN VÀO MENU) — XONG, chờ Duyên thử
+- ✅ `index.html` nạp js/110; `js/29-sidenav.js` thêm `posorders` vào nhóm Hồ sơ (cạnh "Đơn CRM"). Mục "Đơn POS (chỉ xem)" cũ trong tab Đơn hàng giữ nguyên.
+- ĐÃ KIỂM: test-pos-orders-list, test-pos-orders-ui, check-health, chụp thử giao diện 1200px/390px bằng dữ liệu giả. CHƯA thử với API POS thật.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Menu → Hồ sơ → 🛒 Đơn POS trực tiếp → so vài đơn với POS (số tiền cần thu, trạng thái, lọc ngày/trạng thái, tìm SĐT). Có thể làm thêm nếu Duyên muốn: cho vai trò khác xem, số đơn trên từng trạng thái.
+
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS: BƯỚC 2/3 XONG = FILE MÀN HÌNH)
+- ✅ ĐÃ XONG bước 2: `js/110-pos-orders.js` — tab "🛒 Đơn POS trực tiếp" (chỉ admin): lọc trạng thái/ngày/tìm/sắp xếp, phân trang 30 đơn, bấm đơn xem chi tiết, mở hồ sơ khách; dạng thẻ trên điện thoại. Test `tools/test-pos-orders-ui.js`. CHƯA gắn vào index.html nên chưa hiện.
+- ĐANG LÀM: bước 3.
+- ⏭ KẾ TIẾP: thẻ <script> trong `index.html` + id `posorders` trong nhóm Hồ sơ ở `js/29-sidenav.js`.
+
+## 2026-12-14 (phiên Claude — B5a+B5b: ZALO AI CHÈN MẪU TIN CÓ KHỐI + TỆP ĐÍNH KÈM) — push main
+- ✅ `extension-zalo/zalo-content.js` (+ `.css` huy hiệu `.zai-tpl-att`): Zalo nay HIỂU định dạng khối của mẫu tin tạo ở CRM/Pancake: `zaiTplLines_` (U+2028 → xuống dòng trong khối), `zaiTplText_` (bỏ khối chỉ-tệp U+200B), `zaiTplFill_` (biến {tên khách}/{sđt}/{tên CS}; thiếu dữ liệu → giữ biến + cảnh báo), `zaiTplBlockFiles_/zaiTplAttBadge_` (🖼🎙📎 ở thẻ và từng đoạn), `zaiTplInsert_(t, only, btn)` = chèn chữ (đã thay biến) + tệp đính kèm: ảnh DÁN (`_zaiPasteFiles_`), audio/PDF THẢ vào khung soạn; tệp tải qua GAS `action=templateFile&id=` GỌI THẲNG (không cần service worker; cache 20 tệp). Cả 4 điểm chèn (bấm thẻ, ➡ Chèn cả câu, ➡ Chèn đoạn, gợi ý theo sản phẩm) + 2 chỗ copy đã dùng hàm mới, KHÔNG còn chèn/copy thẳng `t.content`.
+- ✅ Chặn sửa: `openTplFormZai_` TỪ CHỐI mở form khi mẫu có đính kèm hoặc khối nhiều dòng (báo "sửa ở CRM hoặc Pancake AI") — ô soạn Zalo chỉ có chữ phẳng, sửa sẽ làm lệch khối ↔ tệp (B5c mới làm trình soạn khối).
+- 🧪 `tools/test-zai-tpl-insert.js` (mới; tải tệp qua GAS giả, ô chat giả, paste/drop; phá thử 5 kiểu đều bị bắt). Sửa harness 4 test cũ cho nạp hàm mới (`test-zalo-tpl-lines/form/price-tpl-split`, `test-tpl-ui` — test này khẳng định HTML Zalo = Pancake nên đã đổi markup cho khớp, huy hiệu class `zai-tpl-att`). Gỡ gap `templateFile` khỏi `ext-parity-allow.json` (parity xanh). Manifest Zalo bump.
+- ⚠ CHƯA thử Zalo Web thật: việc THẢ tệp audio/PDF vào Zalo Web có thể không được nhận (giống Pancake: khi đó báo rõ để CS kéo thả) — Duyên thử thật rồi báo.
+- ⚠ KHÔNG do phiên này: `node tools/test-budget.js` đỏ ở `indexBytes` 166.948 > trần 165.000 (đã đỏ sẵn ở main trước thay đổi này; do index.html phình) — phiên đụng index.html cần nâng trần hoặc gọn bớt.
+- ⏭ CÒN LẠI (gap trong tools/ext-parity-allow.json): (B5c) trình soạn khối + tải tệp lên cho Zalo (`uploadTemplateImage`) — lớn (cổng toàn bộ `openTplForm_` của Pancake, ~200 dòng) và cần quyết có cần soạn mẫu có đính kèm NGAY TRÊN Zalo không (đang soạn ở CRM/Pancake được); (B4) admin duyệt ở Zalo.
+
+## 2026-12-14 (phiên Claude — DANH SÁCH ĐƠN GIỐNG POS TRÊN CRM: BƯỚC 1/3 XONG = BACKEND)
+- DUYÊN YÊU CẦU: trên CRM xem được danh sách đơn giống trên POS (đã kết nối API).
+- Cách làm: đọc THẲNG API POS theo trang (không phụ thuộc sheet `pos`, không cần POS_SOURCE, chỉ đọc).
+- ✅ ĐÃ XONG bước 1: `gas_v13.js` (+ gas/*.gs) action POST **`posOrdersList`** {token, page, pageSize, from, to, status, search, sort} → {ok, shop, total, totalPages, page, orders[]}; chỉ admin (có SĐT/địa chỉ khách). Test `tools/test-pos-orders-list.js`.
+- ĐANG LÀM: bước 2.
+- ⏭ KẾ TIẾP: bước 2 = `js/110-pos-orders.js` (màn danh sách đơn: lọc ngày/trạng thái/tìm, phân trang, mở chi tiết); bước 3 = gắn vào menu (`js/29-sidenav.js`, stub lazy, index.html).
+- Ghi nhận (ngoài phạm vi, chưa sửa): `tools/test-pos-month-adjust-ui.js` đang đỏ sẵn (`_srCompanyTb_ is not defined` — khung test chưa nạp hàm mới của js/11).
+
+## 2026-12-14 (phiên Claude — TB ĐƠN: THẺ MỤC 1 BÁO CÁO B + BÁO CÁO A VỀ CÙNG QUY TẮC) — push main (chỉ WEB, KHÔNG đụng GAS)
+- DUYÊN: "mục 1 giữ cách tính y như 2 3; báo cáo A cũng tính vậy đi" (tiếp bước ngay bên dưới).
+- NGUYÊN NHÂN GỐC: thẻ "Trung bình đơn" mục 1 B = giá trị ÷ totalOrders và thẻ/bảng Báo cáo A dùng trungBinhDon của backend (÷ đơn chia) nên vẫn lệch mục 2/3.
+- ✅ js/11-fn-srload.js: `_srCompanyTb_(giaTri, saleCloseRate, fallback)` = giá trị ÷ Σ đơn người tạo (closedReal). B mục 1: thẻ TB dùng nó. Báo cáo A: thẻ TB (mục 1), bảng Theo Team Sale, bảng Theo Sale (kèm biểu đồ) dùng cùng `_srWithCreatorOrders_/_srWithCreatorOrdersTeam_` như B. Thiếu closedReal → giữ cách cũ. js/11 v=20261214d. Test tools/test-b-tb-don-unified.js mở rộng; test-b-*/test-sr-*/test-closerate-* xanh.
+- ⚠️ Thẻ "Số lượng đơn" mục 1 (totalOrders) GIỮ NGUYÊN, nên có thể ≠ mẫu số TB (Σ đơn người tạo) — nếu Duyên muốn thẻ cũng hiện Σ đơn người tạo thì đổi tiếp. Mục 4/5/6 (MKT/Page/Nguồn/Kênh), Excel/GAS `trungBinhDon` chưa đổi.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → so TB mục 1 / 2 / 3 của B và Báo cáo A phải khớp nhau; báo số lệch (nếu có) và cho biết có đổi "Số lượng đơn" ở thẻ mục 1 không.
+
+## 2026-12-14 (phiên Claude — BÁO CÁO B: TB ĐƠN MỤC 1/2/3 VỀ MỘT CÁCH TÍNH) — push main (chỉ WEB, KHÔNG đụng GAS)
+- DUYÊN YÊU CẦU: mục 1, 2, 3 đang tính trung bình đơn khác nhau → đưa về 1 cách: MKT = doanh thu các đơn ÷ các đơn bán theo page; Sale / bộ phận khác = doanh thu bán được theo sale lên ÷ số đơn bán được theo sale lên; ĐƠN CHIA chỉ dùng tính doanh thu tổng và tỷ lệ chốt.
+- NGUYÊN NHÂN GỐC: mục 1 (bảng Theo Team Sale) và mục 2 (bảng Theo Sale) lấy mẫu số = số đơn CHIA cho từng sale/team (đơn bán chung bị đếm lặp, vd 514) còn thẻ mục 2/3 đã dùng đơn thực theo người tạo (closedReal, vd 310) → cùng 1 người/phòng ra nhiều mức TB.
+- ✅ js/11-fn-srload.js: hàm dùng chung `_srCreatorOrdersMap_/_srCreatorOrdersOf_/_srWithCreatorOrders_/_srWithCreatorOrdersTeam_` (Số đơn + TB đơn = Giá trị ÷ đơn người đó tự lên); áp vào bảng Theo Team Sale (mục 1) và Theo Sale (mục 2, cả biểu đồ); mục 3 + thẻ mục 2 đã đúng từ trước. Thiếu closedReal (dữ liệu cũ) → giữ số đơn cũ của dòng đó. js/11 v=20261214c. Test mới tools/test-b-tb-don-unified.js; toàn bộ test-b-*/test-sr-*/test-closerate-* xanh.
+- ⚠️ CHƯA ĐỔI (hỏi Duyên nếu muốn): (a) thẻ mục 1 "Trung bình đơn" cả công ty vẫn = Giá trị ÷ Số lượng đơn của chính thẻ (totalOrders, đơn thực); (b) mục 4 MKT / mục 5 Page / mục 6 Nguồn đơn giữ TB = giá trị ÷ số đơn của dòng (đúng quy tắc MKT); (c) Báo cáo A, xuất Excel/GAS (`trungBinhDon` ở gas_v13.js) vẫn theo đơn chia.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Báo cáo B kỳ có đơn bán chung: bảng Theo Sale/Theo Team phải ra TB cùng mức với thẻ mục 2/3 (Số đơn nay là đơn sale tự lên, nhỏ hơn số cũ). Báo mình số nào còn lệch để rà tiếp.
 
 ## 2026-12-14 (phiên Claude — BÁO CÁO B: SỐ ĐƠN / TB ĐƠN MỤC 2 LỆCH MỤC 3) — XONG, push main
 - Duyên báo: mục 2 hiện 514 đơn, TB 5.013.438đ; mục 3 cùng Phòng KD hiện 310 đơn, TB 8.312.604đ.
@@ -11,6 +362,11 @@
 - ✅ Sửa: `_srKdKpiHtml_` dùng cùng quy tắc (Σ closedReal khi mọi dòng đều có closedReal, lọc held/closed/closedReal>0 như mục 3); thiếu closedReal thì giữ cách cũ. js/11 v=20261214b. Test mới tools/test-b-kd-kpi-orders.js (phá thử bắt được); test team-view/page-head/quick-layout/chart-real-orders vẫn xanh; check-health 0 lỗi.
 - ⚠️ Chưa rà: Báo cáo A và mục khác có thẻ "Số đơn" riêng (vd bảng Theo Sale tổng đơn chia đều) — nếu Duyên thấy lệch tiếp thì chụp gửi.
 - VIỆC KẾ TIẾP: Duyên Ctrl+F5 kiểm tra mục 2 = 310 · tiếp bước C đồng bộ Play (xem mục trước).
+
+## 2026-12-14 (phiên Claude — SOẠN ĐƠN: BỎ CHỮ "MẶC ĐỊNH" KHI COPY + GHI CHÚ NHỎ NHÓM SẢN PHẨM) — XONG, push main
+- ĐÃ XONG (Pancake AI `pancake-content.js` + Zalo AI `zalo-content.js`, song song): (1) copy đơn gửi khách bỏ mọi chữ "mặc định" (kể cả "(mặc định)", "Mặc định") ở tên/size/chất liệu/màu/ghi chú thêm; (2) danh sách "Tên sản phẩm" trong Soạn đơn hiện nhãn nhỏ nhóm bên cạnh (vd "nhóm Nhẫn 10k"; nhóm có chữ "nguồn" như "Trang sức nguồn" → "nguồn (Trang sức nguồn)"); (3) dòng trong "Đơn hàng đang tính" cũng hiện ghi chú nhóm (chữ nhỏ xám). Ghi chú CHỈ để đọc: lưu ở `item.nhom`, không đi vào nội dung copy. Test mới `tools/test-order-copy-notes.js` (đã phá thử); sửa `test-cart-ui.js`, `test-builder-ui.js` (nạp thêm hàm ghi chú).
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên reload 2 extension (chrome://extensions) rồi thử Soạn đơn. CHỜ DUYÊN XÁC NHẬN: chữ "nguồn ()" muốn ghi gì trong ngoặc (hiện = tên nhóm); nút "+ Thêm" từ ô tra giá chưa có ghi chú nhóm vì dữ liệu tra giá không mang nhóm — cần thì thêm.
 
 ## 2026-12-14 (phiên Claude — POS: KẾT QUẢ XEM TRƯỚC 01/12 → 14/12 CỦA DUYÊN, ĐÃ ĐỐI CHIẾU) — chưa ghi gì, chờ Duyên bấm Ghi
 - JSON Duyên gửi (`posOrdersSync` dryRun:true, shop "SHOP - PTH", cửa sổ 01/12 00:00 → 14/12 23:59:59 giờ VN): `fetched 1791 = total 1791`, `pages 18`, `partial false` (đọc HẾT 1 lần, KHÔNG cần chia ngày), `beforeFrom 419`, `plan {append 1372, update 0, unchanged 0, cancelled 0, skippedDeleted 0, noId 0, dupOrders 0, dupSheetIds 0}`.
@@ -116,6 +472,12 @@
 - DUYÊN LÀM: Ctrl+F5 → menu trái → Cài đặt team → 🔌 Kết nối POS (API key) → "🧪 Xem mẫu đơn POS" → bấm vào khung chữ, Ctrl+C, gửi cho Claude (SĐT/tên đã che). Chưa cần đặt `POS_SOURCE` (để trống = TẮT).
 - ⏭ BƯỚC KẾ TIẾP: B2 (bộ ánh xạ đơn POS → cột A:T theo ĐÚNG trường trong mẫu, hàm thuần + test) → B3 (đồng bộ ghi sheet `pos`, upsert theo mã đơn, kéo từ 01/12, trigger) → B5 (rà các chỗ ở mục ⚠️) → rồi mới bật `POS_SOURCE='1'` và đối chiếu số báo cáo B tháng 12 với cách cũ.
 
+## 2026-12-14 (phiên Claude — HƯỚNG DẪN CÀI API CHO CRM)
+- DUYÊN YÊU CẦU: "hướng dẫn mình cài API cho CRM". Không đổi code; viết hướng dẫn theo code hiện tại.
+- ✅ XONG: `docs/HUONG-DAN-CAI-API.md` — 3 loại API: (1) API AI (Groq/Gemini/Cerebras… 11 nhà; cách dán "🔑 Key AI của tôi" ở Trợ lý AI / Options extension; key chung của team ở sheet Settings `api*`; `aiProviderOrder`, `aiModel_<nhà>`), (2) `POS_API_KEY` trong Script Properties (danh mục Pancake POS), (3) URL Web App GAS cho extension. Kèm lỗi thường gặp + quy tắc KHÔNG dán key vào chat/repo.
+- ĐANG LÀM: không. Cần Duyên cho biết "API" mình đang hiểu có đúng không (AI / POS / GAS URL / Cloudflare-Supabase) — nếu là loại khác (vd Cloudflare Worker, Supabase, API cho bên thứ 3 gọi vào CRM) thì mình viết tiếp mục đó.
+- ➡️ VIỆC KẾ TIẾP: Duyên làm theo mục 1a (dán key Groq/Gemini → Lưu → Thử) và báo kết quả/lỗi.
+
 ## 2026-12-14 (phiên Claude — ĐỌC ĐƠN TRỰC TIẾP TỪ POS, GHI SHEET `pos`) — mỗi bước 1 file, push main
 - Duyên (14/12): "kết nối POS rồi thì mình KHÔNG up doanh số nữa, đọc trực tiếp từ POS, ghi sheet tên là `pos`". Đã chốt qua hỏi đáp: (1) sheet `pos` nằm trong file "DT tổng" gốc (`DT_SS_ID`, cùng file "dữ liệu đơn"); (2) báo cáo CHUYỂN LUÔN sang đọc `pos` (không chờ đối chiếu); (3) kéo đơn POS từ 01/12/2026.
 - KẾ HOẠCH (mỗi bước 1 file, push + HANDOFF): B1 xem MẪU đơn thật từ POS (không đoán tên trường) → B2 bộ ánh xạ đơn POS → các cột A:T của "dữ liệu đơn" (hàm thuần + test) → B3 hàm đồng bộ ghi sheet `pos` (upsert theo mã đơn POS, từ 01/12) + trigger → B4 `readDonChiTiet_` đọc: "dữ liệu đơn" (đơn TRƯỚC 01/12) + `pos` (từ 01/12) để báo cáo tháng cũ không mất; công tắc Script Property để quay về → B5 các chỗ khác đọc sheet đơn (giá POS, dedupe, Supabase `src_row`, lưu trữ, import) rà từng chỗ.
@@ -160,7 +522,9 @@
 - LÝ DO: JS nén 896/900 KB (cổng cứng measure-load chặn deploy) → thêm gì cũng đỏ. Tách chức năng ít dùng nạp khi bấm. Tài liệu: docs/crm-kb/15-toc-do-va-on-dinh.md (mục "NẠP KHI CẦN").
 - ✅ B1 hạ tầng: `js/00-lazy.js` (LazyJs.load/stub/isLoaded) + thẻ trong index.html (đứng đầu các file js); `tools/measure-load.js` + `tools/test-budget.js` chỉ tính file tải ngay (thẻ `type="text/lazy"` tính riêng); test `tools/test-lazy-js.js` (11 ca; phá thử: bỏ cache nạp / bỏ thử lại / bỏ chống lặp → đỏ hoặc treo) và thêm vào CI deploy-web. Nâng trần indexBytes 165.000→170.000 (index.html đã 166.948 do phiên khác trước khi thêm thẻ). Chưa tách module nào nên JS nén vẫn 897 KB.
 - KẾ HOẠCH (script phân tích: nhóm file ít "cửa vào" nhất, mỗi bước 1 module, mỗi bước push): B2 đối soát kế toán (js/61-recon-export + 102–105, 95 KB, cửa vào: openKtRecon_, exportReconAll_ — `_ktAllowed_`/`_reconAllowed_` ở lại nạp ngay); B3 đơn các kênh (js/100-a…f + 101, 98 KB; cửa vào openKenhFlowConfig, openOrderStatusFlow, _knOpenDetail); B4 kho (js/46, 46 KB, openKhoModal); B5 AMIS (106–107, 24 KB; amisExportOpen, amisCan_ dùng đồng bộ → xem kỹ); B6 thư viện SP (js/94, 32 KB; plibOpen/plibSearch/plibPreload ở js/69).
-- ⏭ VIỆC KẾ TIẾP: B2.
+- ✅ B2 ĐỐI SOÁT KẾ TOÁN: `js/60-kt-recon-stub.js` (nhỏ, nạp ngay) giữ 2 hàm kiểm quyền `_reconAllowed_` + `_ktAllowed_` (js/13 gọi ĐỒNG BỘ để quyết định hiện nút → không stub được; đã GỠ khỏi js/61 và js/104 để không trùng hàm) + `LazyJs.stub('kt-recon', ['openKtRecon_','exportReconAll_'])`; 5 file js/61, 102, 103, 105, 104 thành thẻ `type="text/lazy" data-lazy="kt-recon"` (đúng thứ tự cũ). Kết quả đo: JS nén 897 → 871 KB gz (−26 KB gz, −106 KB nguồn); trần 900. Test mới `tools/test-lazy-modules.js` (nạp file thật từng module đúng thứ tự, mọi cửa vào bị ghi đè bằng hàm thật, và CHỐNG QUÊN CỬA VÀO: tên do file lazy định nghĩa mà file khác còn gọi mà chưa stub → đỏ; phá thử 2 lần → đỏ; lỗi của chính test lúc viết: ghép thẻ thiếu </script> nên chỉ nạp 1/5 file — đã sửa + thêm kiểm số file) + vào CI; sửa test-kt-recon-ui và test-recon-export nạp thêm stub. Chưa thử bấm trên trình duyệt thật: Duyên mở Báo cáo B → Tác vụ → "🧾 Đối soát kế toán" và "📗 Excel đối soát" (admin) — lần đầu hơi trễ ~1 giây để nạp file, các lần sau tức thì.
+- ✅ B3 ĐƠN CÁC KÊNH: `js/99-kenh-stub.js` (nạp ngay): `LazyJs.tab('kenh','kenhboard','📦 Đơn các kênh')` + `LazyJs.stub('kenh',['openKenhFlowConfig','openOrderStatusFlow','_knOpenDetail'])`; 7 file js/100-a…f + 101 thành thẻ lazy. Cần thêm `LazyJs.tab` vào js/00-lazy.js vì tab tự đăng ký lúc nạp (`registerExtraTab('kenhboard', …)` ở cuối js/100-a): tab vẫn hiện sẵn trên thanh tab, mở lần đầu mới nạp 98 KB. Test: test-lazy-js +4 ca tab; test-lazy-modules đọc tĩnh LazyJs.stub/tab từ MỌI file nạp ngay (phiên khác đã dùng bộ nạp cho module `poskey` đặt stub trong js/29 → test giờ bao cả module đó); 18 test-kenh-* vẫn xanh. Phá thử: quên stub _knOpenDetail → đỏ; bỏ điều kiện chống lặp tab → treo (bị timeout chặn).
+- ⏭ VIỆC KẾ TIẾP: B4 kho (js/46, openKhoModal).
 
 
 
@@ -181,7 +545,8 @@
 - DUYÊN: "app android cũng có những cải tiến của app CRM viết tắt". Đối chiếu: Android ĐÃ có gom trùng viết tắt (tuitien1+thư mục), form toàn màn hình, chip mã/sale, sắp xếp dùng nhiều, phân nhóm nhanh, hiện lý do ảnh lỗi (các phiên trước). CÒN THIẾU: GỬI ĐỀ XUẤT mục chung cho admin duyệt (CRM đã có từ 10/12).
 - ✅ Bước 1 (Sync.kt): `Crm.propose(c, abbr, keyword, nhom, options, targetId)` — POST GAS `vietTatPropose` (by = Tên CS), chỉ gửi CHỮ, trả "" nếu OK / câu báo lỗi; gọi trên luồng NỀN. Chưa biên dịch cục bộ (không có kotlinc) → chờ workflow Build Android.
 - ✅ Bước 2 (MainActivity.kt SnippetDialog): nút "📨 Đề xuất" ở thanh dưới khi mục MỚI hoặc mục CRM của TEAM (id crm_…, không cá nhân hoá, thư mục crm_team…) → kiểm tra viết tắt 1 từ + có nội dung chữ → Crm.propose trên kotlin.concurrent.thread, Handler(main) báo Toast + đóng khi gửi được; thư mục tự tạo gửi kèm tên, thư mục CRM/mặc định thì để trống. Chưa biên dịch cục bộ → chờ workflow Build Android.
-- ⏭ Bước 3: "Đề xuất của tôi" (GET vietTatProposals&by=) trong hộp thoại ☁ CRM.
+- ✅ Bước 3 (Sync.kt + MainActivity.kt CrmDialog): `Crm.myProposals(c, tên CS)` (GET vietTatProposals&by=, tối đa 30 dòng) + nút "📨 Đề xuất của tôi" trong hộp thoại "Cập nhật viết tắt" (☁ CRM): hiện từng đề xuất "abbr — mục mới/sửa mục chung — ⏳ chờ duyệt / ✅ đã duyệt / ❌ bị từ chối: lý do"; hộp thoại cuộn được. Chờ workflow Build Android biên dịch xanh + Duyên cài APK thử: tạo mục mới → 📨 Đề xuất → admin thấy ở khối "Đề xuất mục chung chờ duyệt" trên CRM → ☁ CRM → "Đề xuất của tôi".
+- Bước 1-2 đã BUILD XANH (Build Android VietTat trên 46e81772 và c1e78ffe).
 - Không áp: duyệt hàng loạt (chỉ admin, làm trên CRM web), ô tích chèn ảnh sản phẩm (app Android không có mục Tìm ảnh sản phẩm).
 
 
@@ -221,6 +586,17 @@
 ## 2026-12-11 (phiên Claude — CHỜ DUYÊN ĐIỀN THÔNG TIN CHO HỒ SƠ PLAY "DỊCH MÀN HÌNH")
 - ĐANG CHỜ Duyên gửi 3 mục để điền vào `dich-man-hinh-play/store/privacy-policy.html` (và PLAY-LISTING.md): (1) `[[DEVELOPER_NAME]]` tên hiển thị của nhà phát triển (đúng tên tài khoản Play); (2) `[[DEVELOPER_COUNTRY]]` quốc gia; (3) `[[CONTACT_EMAIL]]` email liên hệ công khai. Có thể gửi thêm: địa chỉ https sẽ đăng chính sách (nếu đã có) để ghi vào listing.
 - ➡️ Khi nhận được: thay 3 chỗ trong 1 file (privacy-policy.html), push main, cập nhật HANDOFF. Việc Duyên tự làm (Claude không làm hộ được): ảnh chụp màn hình từ máy thật, video minh chứng, keystore + Secrets VT_*, tạo app trên Play Console.
+
+## 2026-12-01 (phiên Claude — SỬA ĐƠN CRM, BƯỚC 3/3: GIAO DIỆN) — XONG (web: Ctrl+F5; cần GAS bước 2 đã deploy)
+- ✅ **Menu: 🧾 Đơn CRM → bấm mở 1 đơn → cuối chi tiết có khối "✏️ Sửa đơn & lịch sử sửa"** (`js/99-m-crm-order-edit.js`, MỚI, `?v=20261214a`, bọc `_croDetailHtml` của js/99-d-crm-orders.js, nạp sau nó; gỡ = xoá 1 dòng `<script>` + file). Không đụng js/99-d-crm-orders.js (nhiều phiên cùng sửa).
+  - Nút **✏️ Sửa đơn** chỉ hiện khi SERVER trả `canEdit` (admin; trưởng phòng/trưởng nhóm trong phạm vi; đơn Mới/Đã xác nhận/Đang giao). Form: thêm/bớt/sửa sản phẩm (tên/mã · SL · giá; SP cũ giữ mã kho), **Sale** (thêm/bớt: các tên cách nhau dấu phẩy), NV chăm sóc, Marketer, ship, phụ thu, giảm giá đơn (đ), đã CK, ghi chú đơn, lý do sửa. Kiểm trước khi gửi (≥1 SP, SL ≥ 1); lỗi server hiện nguyên văn. Sửa xong áp dụng NGAY + báo "N người liên quan".
+  - **Lịch sử sửa** (mới → cũ): ai sửa, lúc nào, tóm tắt (Thêm SP/Bỏ SP/Sale: A → B/Tổng đơn: x → y), lý do sửa, điểm tích trước/sau, trạng thái (Đã áp dụng / ⚠ có người không đồng ý — chờ cấp trên quyết / ✅ giữ / ↩️ hoàn lại), danh sách ý kiến. Người LIÊN QUAN thấy **👍 Đồng ý / 🚫 Không đồng ý** (không đồng ý BẮT BUỘC ghi lý do); CẤP CAO HƠN thấy **✅ Giữ thay đổi / ↩️ Hoàn lại** (hoàn lại bắt buộc lý do). Banner "👉 Có thay đổi đang chờ bạn". Nút hiện theo cờ `canRespond/canDecide` của server (web không tự suy quyền).
+  - **Chuông 🔔** (`js/39-fn-notify.js` `?v=20261214a`): nhận 4 loại `crmorder_edit ✏️ / crmorder_dispute 🚫 / crmorder_decide ⚖️ / crmorder_status 🔄`; bấm thông báo → mở đúng đơn (nhánh refType `crmorder` → `croOpen` đã có sẵn) → thấy khối phản hồi.
+- 🧪 `node tools/test-crm-order-edit-ui.js` xanh (~40 kiểm tra: tải lịch sử không lặp vô hạn, nút theo cờ server, form, gửi đúng `crmOrderEdit`/`Respond`/`Decide`, lý do bắt buộc, escape HTML, lỗi mạng/server, chuông, thứ tự nạp trong index.html). Đã thử làm hỏng 6 chỗ (bỏ bắt buộc lý do / luôn hiện nút sửa / lặp vô hạn khi tải / cho xoá hết SP / cho SL 0 / giảm giá sai loại) → đỏ cả 6. test-crm-order-edit (GAS), -web, -orders-tab, -orders-stock-web, dark-theme, write-guard xanh; check-health 0 lỗi 0 cảnh báo.
+- ℹ `tools/test-budget.js`: lúc mình bắt đầu bước 3 đang đỏ sẵn trên main (indexBytes 166.948/165.000); sau khi gộp với phiên khác (nâng trần indexBytes lên 170.000, chuyển nhiều script sang nạp lười) thì XANH (indexBytes 168.243/170.000, scriptTags 141/152). Module mình thêm 1 thẻ `<script>` (~90 byte).
+- ⚠ GIẢ ĐỊNH / HẠN CHẾ: (1) form sửa CHƯA có ô sửa địa chỉ/người nhận/SĐT nhận/khách (server đã cho sửa — thêm sau nếu Duyên cần); (2) ô Sale là chữ cách nhau dấu phẩy (chưa có chip/gợi ý như màn Tạo đơn); (3) sale (người tạo đơn) KHÔNG sửa đơn của mình (đúng lời Duyên: chỉ trưởng nhóm/phòng/admin); (4) chưa thử trên trình duyệt thật với GAS thật.
+- ⏳ **DUYÊN CẦN LÀM:** (1) deploy GAS (bước 2) nếu chưa; (2) Ctrl+F5; (3) thử: đăng nhập trưởng nhóm → 🧾 Đơn CRM → mở đơn của nhóm → ✏️ Sửa đơn → thêm 1 SP + thêm 1 sale → Lưu; đăng nhập sale vừa bị liên quan → chuông 🔔 có "✏️ … sửa đơn …" → bấm → 🚫 Không đồng ý (ghi lý do) → đăng nhập trưởng phòng/admin → chuông có "🚫 … KHÔNG ĐỒNG Ý …" → mở đơn → ✅ Giữ hoặc ↩️ Hoàn lại; 
+- [ ] **VIỆC KẾ TIẾP:** thêm địa chỉ/người nhận vào form sửa nếu cần; chip gợi ý tên sale; 4 câu còn mở (viewMonths / đường đi trạng thái / ô điểm thủ công cũ ở hồ sơ khách / sale được tự sửa đơn mình không).
 
 ## 2026-12-14 (phiên Claude — COMBO CỤC BỘ CHO BẢN CH PLAY) — mỗi bước 1 file, push main
 - Duyên: "làm bản ch play". Bản Play chạy offline → combo TẠO/LƯU TRÊN MÁY (không lấy sheet COMBO của CRM).
@@ -4089,3 +4465,22 @@ NGUYÊN NHÂN GỐC: (1) trang web là danh sách thẻ phẳng từng tin, khô
 ## 14/12/2026 (bước 2) — SỬA test-viettat-usage.js ĐỎ — XONG
 - NGUYÊN NHÂN GỐC: test kiểm "chế độ dùng nhiều nhất: không còn tiêu đề thư mục" bằng cách tìm emoji 🗂 trong danh sách; phiên khác thêm nút "🗂 Chọn thư mục ▾" trên từng mục (đổi thư mục) nên emoji này xuất hiện hợp lệ → test đỏ dù giao diện đúng (không có `[data-vtn="fold"]`). Đã loại chữ nút đó khỏi phép kiểm; mọi `test-viettat*.js` đạt. Không đổi code app.
 - Ngân sách nguồn: đã trong trần (xem mục 14/12 phía trên). ĐANG LÀM: không. BƯỚC KẾ: chờ Duyên giao việc mới.
+
+## 14/12/2026 (chiều) — BÁO CÁO B: MỤC 3.1 (team Duyên, Tâm) + MỤC 3.2 (LOẠI DOANH THU MỘT SỐ NGUỒN ĐƠN) — XONG (web; GAS tự deploy bằng Actions)
+- DUYÊN: mục 3 hiện tại đổi thành **3.1 báo cáo tổng hợp team Duyên, Tâm**; thêm **3.2** hiển thị y hệt nhưng LOẠI doanh thu của các đơn thuộc nguồn: 222991174701465, Cửa hàng Hiền Tour, 1298757823330255, 503073659823687, 308016153, 107712617321796; admin tích/bỏ nguồn nào bị loại ở ô "⚙ Cài đặt nguồn thi đua" ngay dưới 3.2.
+- ✅ `js/99-n-b-src32.js` (MỚI, 1 thẻ script sau js/11): `_bs32Adjust_` trừ từng Sale phần giá trị/số đơn/COD của đơn có `nguonDon` trong danh sách (so không dấu/hoa thường; chia đúng theo `_srOrderShares_(o,'adj')` như báo cáo; phần Chia quầy không đụng) + trừ `saleCloseRate` + lọc `d.orders` để Số đơn team/nguồn theo phòng khớp; `_bs32SectionHtml_` dùng lại `_srTeamViewHtml_` (đổi id `sr-teamview-32`, `sr-b-teamquick-32` tránh trùng 3.1); ô cài đặt CHỈ admin thấy (checkbox từng nguồn trong dữ liệu kỳ này + nguồn đang loại, ô "+ Thêm nguồn", nút "↺ Về mặc định"). Lưu server key setting `bSrcExclude32` (JSON mảng); chưa lưu → dùng mặc định 6 nguồn trên.
+- ✅ `js/11-fn-srload.js` (v=20261214e): banner Báo cáo B '3'→'3.1' (CHỈ Báo cáo B; banner '3' ở Báo cáo A giữ nguyên) + banner 3.2 + gọi `_bs32SectionHtml_(d, hàng Theo Sale của 3.1)`.
+- ✅ `gas_v13.js` + `gas/*.gs`: `bSrcExclude32` vào `_ADMIN_ONLY_SETTING_KEYS_` (chỉ admin ghi qua setSetting; ai cũng đọc được để thấy 3.2). Push GAS → Actions tự deploy (không có khối gas-code-v9 nữa).
+- 🧪 `tools/test-b-src32.js` (19 ca) ĐẠT; sửa `test-b-six-sections.js` (thứ tự 1,2,3.1,3.2,4…7). Toàn bộ test-b-*, test-pos*, 6 cổng deploy-web đạt; ngân sách nguồn trong trần (190 thẻ, 156 file js).
+- ⚠️ CHƯA thử với dữ liệu thật: Duyên mở Báo cáo B → cuộn xuống mục 3.2, so doanh thu từng Sale với 3.1 (3.2 phải ≤ 3.1; chênh = doanh thu các nguồn bị loại, ghi ở dòng "Đã loại N đơn…"). Nếu tên nguồn trong dữ liệu ghi khác (vd có tiền tố) → admin dùng "+ Thêm" đúng chữ hiển thị ở danh sách tích.
+- ⏭ KẾ TIẾP (nếu Duyên muốn): áp 3.2 cho cả bảng "Theo Sale" mục 1 / xuất Sheet; hiện chỉ mục 3.2 trong màn hình, nút xuất Sheet vẫn xuất 3.1.
+
+## 14/12/2026 (tối) — BẢN PLAY RIÊNG (`dành riêng viết tắt/android/`): BƯỚC 1 NÚT NỔI — XONG (chưa biên dịch; CI build-android-rieng.yml kiểm)
+- Duyên yêu cầu mang 4 tính năng của CRM viết tắt sang bản Play: (1) nút nổi, (2) hàng thư mục mẫu ở trên, (3) tìm theo nội dung/phạm vi, (4) tạo chủ đề (từ khoá).
+- ✅ Bước 1 nút nổi: `QuickBtn.kt` (logic thuần, chép từ bản chính) + `QuickBtnPrefs.kt` + `ExpanderService.kt` (showBtn/hideBtn/openBrowse: luôn hiện, kéo được, bấm = mở bảng lướt toàn bộ mẫu, chèn = nối vào cuối ô chat) + `accessibility_config.xml` (thêm typeViewFocused|typeWindowStateChanged) + menu ⋮ bật/tắt "Nút nổi" trong MainActivity + 3 chuỗi mới (menu_quick_on/off, svc_tap_field) đủ 8 ngôn ngữ. Test logic: `test/QuickBtnTest.kt` + `run-quickbtn-test.sh` (cần kotlinc).
+- ⚠️ Bản Play: bảng lướt dùng Picker cũ (chưa có ô tìm/phân trang như bản chính) — danh sách dài sẽ chỉ cuộn.
+- ⏭ BƯỚC KẾ: (2) hàng chip thư mục ở đầu danh sách App() trong MainActivity.kt (lọc theo `selKey`, nút "thư mục mới" dùng FolderTree); (3) chọn phạm vi tìm (tất cả/nội dung/chủ đề/thư mục/mã) trong `SnipFilter.searchScore`; (4) UI tạo/sửa chủ đề (từ khoá) — SnippetDialog đã có ô `kw`, cần chọn nhanh từ chủ đề có sẵn.
+
+## 14/12/2026 (tối) — BẢN PLAY: BƯỚC 2 HÀNG CHIP THƯ MỤC Ở TRÊN — XONG (chưa biên dịch; CI build-android-rieng.yml kiểm)
+- ✅ `MainActivity.kt` App(): thêm LazyRow chip (Tất cả + thư mục gốc, kèm số mẫu) dưới ô tìm; chọn thư mục mẹ → hiện hàng chip con. Dùng lại `selKey`/`FolderTree` nên nút "📁 ▾" + "thư mục mới" cũ vẫn chạy đồng bộ.
+- ⏭ BƯỚC KẾ: (3) chọn phạm vi tìm (tất cả/nội dung/chủ đề/thư mục/mã) — sửa `SnipFilter.searchScore` hoặc lọc trước khi gọi, thêm test; (4) tạo chủ đề: chọn nhanh từ khoá có sẵn trong SnippetDialog.

@@ -17,7 +17,7 @@ function declSpan(src, name) {   // function X(){...} | const X = ...; | let X =
 const dd = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return ' @' + i + '\nZALO    ...' + a.slice(Math.max(0, i - 100), i + 200) + '\nPANCAKE ...' + b.slice(Math.max(0, i - 100), i + 200); };
 const escA = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // ---- mã 2 bên ----
-const P_FUNCS = ['_stripVNlocal_', '_hasGoldPlating_', '_applyPromo_', '_lineTotal_', '_cartKey_', 'loadCartForCurrentPhone_', 'saveCart_', 'addToCart_', '_updateCartItem_', '_cartTotals_', '_renderCartTotal_', 'sanitizeProductName_', '_sentenceCase_', '_buildCartSummaryText_', 'renderCart_', 'updateGoldUnitLabel_', '_parseNumberedList_', '_splitTopLevel_'];
+const P_FUNCS = ['_stripVNlocal_', '_hasGoldPlating_', '_applyPromo_', '_lineTotal_', '_cartKey_', 'loadCartForCurrentPhone_', 'saveCart_', '_grpNote_', 'addToCart_', '_updateCartItem_', '_cartTotals_', '_renderCartTotal_', 'sanitizeProductName_', '_sentenceCase_', '_buildCartSummaryText_', 'renderCart_', 'updateGoldUnitLabel_', '_parseNumberedList_', '_splitTopLevel_'];
 const pstate = ['PK_GOLD_KARATS', '_cartItems', '_cartExtra', '_cartLoadedFor', 'PK_SHIP_FEE', 'PRODUCT_NAME_OVERRIDES'].map(n => declSpan(psrc, n)).join('\n');
 let pbind = psrc.slice(psrc.indexOf("panelEl.querySelector('#pk-cart-add-manual')"), psrc.indexOf('    if (IS_PHONGTHUY) {', psrc.indexOf("panelEl.querySelector('#pk-cart-add-manual')")));
 pbind = pbind.split('\n').filter(l => !/#pk-cart-promo-calc/.test(l)).join('\n');

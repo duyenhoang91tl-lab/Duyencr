@@ -771,6 +771,35 @@ function _posVnDateTime_(iso) {
   var d = new Date(t + VN_OFFSET_MS), p2 = function(x) { return String(x).padStart(2, '0'); };
   return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
 }
+// "Nguon don" day du dang "Nen tang / Ten Page (ID)" (vd "Facebook / Phạm Thu Hiền - Hiền Tour (595079630356410)", "Zalo / ZALO CSKH UP CŨ (1536024054)") — Duyen 2026-12-15.
+// NGUYEN NHAN GOC: truoc day chi lay order_sources_name nen don Pos chi ghi "Facebook" (khong biet Page nao) → bao cao B muc 3.2 khong loai duoc page da loai (tinh chung het).
+// Ten Page = account_name (du phong page.name / account.name); ID = account (so/chuoi) hoac page_id (du phong page.id / account.id). Khong co Page → giu nguyen order_sources_name nhu cu
+// (don quay / go tay: "Quầy Hào Nam", "Fb Phạm Thu Hiền"). Khop dung quy uoc _extractPageIdFromNguonDon_ (ID o cuoi, trong ngoac) va _extractPageNameFromNguonDon_ (sau dau "/").
+// ID Page cua don POS + TRUONG API cung cap no (de bao cao chan doan "ID nam o dau"). Thu tu uu tien: account.id → account (so) → page_id → page.id. Chi nhan ID dang so.
+function _posNguonIdPick_(o) {
+  o = o || {};
+  var isObj = function(x) { return x && typeof x === 'object'; };
+  var cands = [['account.id', isObj(o.account) ? o.account.id : null], ['account', isObj(o.account) ? null : o.account], ['page_id', o.page_id], ['page.id', isObj(o.page) ? o.page.id : null]];
+  for (var i = 0; i < cands.length; i++) {
+    var v = cands[i][1]; if (v == null || v === '') continue;
+    var s = String(v).trim();
+    if (/^\d+$/.test(s)) return { id: s, from: cands[i][0] };
+    return { id: '', from: '' };   // truong dau tien co gia tri nhung khong phai so (vd ten) → khong lay ID (giu hanh vi cu)
+  }
+  return { id: '', from: '' };
+}
+function _posNguonDon_(o) {
+  o = o || {};
+  var src = String(o.order_sources_name || '').trim();
+  var pick = function(x) { return (x && typeof x === 'object') ? x : null; };
+  var acc = pick(o.account), pg = pick(o.page);
+  var name = String(o.account_name || (acc && acc.name) || (pg && pg.name) || '').trim();
+  var id = _posNguonIdPick_(o).id;
+  if (!name && !id) return src;
+  var tail = (name || '') + (id ? (name ? ' ' : '') + '(' + id + ')' : '');
+  if (name && src && _normTxt_(name) === _normTxt_(src) && !id) return src;
+  return src ? src + ' / ' + tail : tail;
+}
 function posOrderToRow_(o, opts) {
   opts = opts || {}; o = o || {};
   var cur = o.order_currency, items = Array.isArray(o.items) ? o.items : [];
@@ -800,7 +829,7 @@ function posOrderToRow_(o, opts) {
     String(o.bill_full_name || sh.full_name || cu.name || '').trim(),                    // D Khach hang
     String(o.bill_phone_number || sh.phone_number || (cu.phone_numbers && cu.phone_numbers[0]) || '').trim(),   // E SDT
     '', '',                                                                              // F, G chua ro
-    String(o.order_sources_name || '').trim(),                                           // H Nguon don
+    _posNguonDon_(o),                                                                    // H Nguon don (day du "Nen tang / Ten Page (ID)" neu API co account)
     names.join(', '),                                                                    // I San pham
     codes.join('; '),                                                                    // J Ma san pham
     qtys.join(', '),                                                                     // K So luong
@@ -945,9 +974,11 @@ function _posSyncCore_(o) {   // o: { dryRun, from, to, page, includeRemoved, cl
   var rows = [];
   if (sh && sh.getLastRow() >= 2) rows = sh.getRange(2, 1, sh.getLastRow() - 1, POS_SHEET_WIDTH_).getValues();
   var plan = posSyncPlan_(rows, orders, {});
+  var nguonDoi = 0; plan.updates.forEach(function(u) { var old = rows[u.rowNo - 2]; if (old && String(old[7]) !== String(u.row[7])) nguonDoi++; });   // so don se DOI cot H "Nguon don" (cot 8)
   var res = { ok: true, dryRun: dry, mode: mode, shop: shop.name, window: { from: new Date(startSec * 1000).toISOString(), to: new Date(endSec * 1000).toISOString() },
     fetched: got.orders.length, total: got.total, pages: got.pages, partial: got.partial, nextPage: got.nextPage, beforeFrom: beforeFrom,
-    plan: { append: plan.appends.length, update: plan.updates.length, unchanged: plan.unchanged, cancelled: plan.cancelled.length, skippedDeleted: plan.skippedDeleted, noId: plan.noId, dupOrders: plan.dupOrders, dupSheetIds: plan.dupSheetIds },
+    plan: { nguonDoi: nguonDoi, append: plan.appends.length, update: plan.updates.length, unchanged: plan.unchanged, cancelled: plan.cancelled.length, skippedDeleted: plan.skippedDeleted, noId: plan.noId, dupOrders: plan.dupOrders, dupSheetIds: plan.dupSheetIds },
+    nguonId: _posNguonIdReport_(orders),   // ID Page nam o dau (theo tung nguon) — xem _posNguonIdReport_
     sample: plan.appends.slice(0, 3).map(function(r) { var c = r.slice(); c[3] = _posMaskStr_('name', c[3]); c[4] = _posMaskStr_('phone', c[4]); c[16] = ''; return c; }) };
   if (dry) return res;
   var lock = LockService.getScriptLock();
@@ -988,11 +1019,24 @@ function _posDongBoTickRun_(o) {
   o = o || {};
   var pr = PropertiesService.getScriptProperties(), t0 = (o.clock ? o.clock() : Date.now()), log = { t: new Date(t0).toISOString() };
   try {
-    var r = _posSyncCore_({ dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    // VA DON CU (1 lan): don cu nam NGOAI cua so dinh ky nen cot H 'Nguon don' cu ("Facebook", chua co "(ID)") khong bao gio duoc sua → bao cao 3.2 khong loai duoc page theo ID.
+    // Chua xong thi moi tick quet lai tu POS_FROM → hom nay (idempotent, toi da POS_SYNC_MAX_UPDATES_ cap nhat/lan) cho toi khi het 'hoan' (deferred) roi danh dau xong; toi da 12 lan de khong lap vo han.
+    var bfDone = String(pr.getProperty('POS_BACKFILL_NGUON') || ''), bfTry = Number(pr.getProperty('POS_BACKFILL_TRY')) || 0, bf = (bfDone !== 'done' && bfTry < 12 && Number(pr.getProperty('POS_SYNC_LAST')) > 0);   // chua tung dong bo (khong co moc) → lan dau da quet tu POS_FROM, khong co don cu de va
+    var cfgBf = _posSourceCfg_(), todayVN = new Date(t0 + 7 * 3600000).toISOString().slice(0, 10);
+    var r = _posSyncCore_(bf ? { dryRun: false, from: cfgBf.from, to: todayVN, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep } : { dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    if (bf) {
+      log.backfill = true;
+      if (r.ok) { try { pr.setProperty('POS_BACKFILL_TRY', String(bfTry + 1)); if (!r.partial && !(r.written && r.written.deferred)) { pr.setProperty('POS_BACKFILL_NGUON', 'done'); log.backfillDone = true; } } catch (eb) {} }
+    }
     log.ok = !!r.ok;
     if (r.ok) { log.mode = r.mode; log.fetched = r.fetched; log.partial = !!r.partial; log.appended = r.written ? r.written.appended : 0; log.updated = r.written ? r.written.updated : 0; }
     else { log.error = String(r.error || '').slice(0, 200); log.busy = /thao tac ghi khac/.test(log.error); }
   } catch (err) { log.ok = false; log.error = String(_posApiClean_(err && err.message || err)).slice(0, 200); }
+  // MA BOC THAM B3b: kich hoat ma theo don POS vua dong bo. CHI chay khi dong bo tron ven (ok va khong partial) — don chua ve het ma khop thieu thi ma het han bi huy oan. Loi o day KHONG duoc lam hong tick POS.
+  if (log.ok && !log.partial) {
+    try { var lk = luckyActivateRun_({ clock: o.clock }); log.lucky = { ok: !!lk.ok, changed: lk.changed || 0 }; if (lk.skipped) log.lucky.skipped = lk.skipped; if (lk.busy) log.lucky.busy = true; if (lk.error) log.lucky.error = String(lk.error).slice(0, 100); }
+    catch (eLk) { log.lucky = { ok: false, error: String(eLk && eLk.message || eLk).slice(0, 100) }; }
+  }
   log.ms = (o.clock ? o.clock() : Date.now()) - t0;
   try { pr.setProperty('POS_SYNC_TICK', JSON.stringify(log)); } catch (e) {}
   return log;
@@ -1034,6 +1078,93 @@ function posSyncTrigger_(data) {
   catch (err) { return jsonOut_({ ok: false, error: 'Khong bat/tat duoc trigger tu web (thieu quyen Apps Script). Mo Apps Script Editor, chon ham ' + (data.on === true ? 'posSyncCaiTrigger' : 'posSyncGoTrigger') + ' roi bam Run.' }); }
   var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
 }
+// ── CONG TAC ADMIN: BAO CAO DOC DON TU SHEET 'pos' (POS API) — Duyen 14/12/2026: "bao cao B pos da API roi thi lay truc tiep tu sheet ghi pos API" ──
+// Truoc day phai tu vao Script Properties de dat POS_SOURCE=1. Nay bat/tat ngay tren web (POST posSourceSet {token, on:true|false, from?:'yyyy-MM-dd'}).
+// CHOT AN TOAN: chi cho BAT khi sheet 'pos' DA CO don (rong → tu choi, tranh bao cao mat doanh thu tu POS_FROM). TAT = xoa POS_SOURCE → bao cao ve nguon cu NHU CU. Cache don tu doi theo cong tac (donChiTiet_v4_mode).
+function posSourceSet_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;
+  try {
+    var pr = PropertiesService.getScriptProperties(), msg;
+    if (data && data.on === true) {
+      var rows = posSyncStatusInfo_().rows;
+      if (!(rows > 0)) return jsonOut_({ ok: false, error: 'Sheet "pos" chua co don nao — bam "Ghi vao sheet pos" (hoac bat tu dong bo) truoc, roi moi bat.' });
+      pr.setProperty('POS_SOURCE', '1');
+      if (data.from != null && /^\d{4}-\d{2}-\d{2}$/.test(String(data.from))) pr.setProperty('POS_FROM', String(data.from));
+      msg = 'Da BAT: bao cao doc don tu sheet pos (tu ' + _posSourceCfg_().from + ').';
+    } else { pr.deleteProperty('POS_SOURCE'); msg = 'Da TAT: bao cao doc don nhu cu (sheet "du lieu don").'; }
+    var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
+  } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
+// ── DANH SACH DON GIONG POS (Duyen 14/12/2026) — doc THANG API POS theo trang, KHONG ghi/doc sheet. Action admin POST posOrdersList. Test: tools/test-pos-orders-list.js ──
+var POS_LIST_PAGE_SIZE_ = 30;
+var POS_LIST_SORTS_ = ['inserted_at_desc', 'inserted_at_asc', 'last_updated_order_desc', 'order_valuation_desc', 'order_valuation_asc'];
+// Ghep query (THUAN). data: { page, pageSize, from, to (yyyy-MM-dd gio VN), status (so), search, sort }. Tra { query, page, size } hoac { error }.
+function _posListQuery_(data) {
+  data = data || {};
+  var page = Math.max(1, Math.floor(Number(data.page)) || 1);
+  var size = Math.min(100, Math.max(10, Math.floor(Number(data.pageSize)) || POS_LIST_PAGE_SIZE_));
+  var sort = POS_LIST_SORTS_.indexOf(String(data.sort)) >= 0 ? String(data.sort) : POS_LIST_SORTS_[0];
+  var q = ['page_size=' + size, 'page_number=' + page, 'option_sort=' + sort];
+  var from = String(data.from || ''), to = String(data.to || ''), re = /^\d{4}-\d{2}-\d{2}$/;
+  if (from || to) {
+    if ((from && !re.test(from)) || (to && !re.test(to))) return { error: 'Ngay phai dang yyyy-MM-dd.' };
+    var a = Math.floor(new Date((from || to) + 'T00:00:00+07:00').getTime() / 1000), b = Math.floor(new Date((to || from) + 'T23:59:59+07:00').getTime() / 1000);
+    if (!(b >= a)) return { error: 'Khoang ngay khong hop le.' };
+    q.push('updateStatus=inserted_at', 'startDateTime=' + a, 'endDateTime=' + b);   // loc thoi gian chi co tac dung khi kem updateStatus
+  }
+  var st = data.status;
+  if (st !== '' && st != null) {
+    if (!POS_STATUS_TEXT_.hasOwnProperty(Number(st))) return { error: 'Trang thai khong hop le.' };
+    q.push('filter_status[]=' + Number(st));
+  }
+  var search = String(data.search || '').trim().slice(0, 80);
+  if (search) q.push('search=' + encodeURIComponent(search));
+  return { query: q.join('&'), page: page, size: size };
+}
+// 1 don API → ban gon cho web (THUAN).
+function _posListItem_(o) {
+  o = o || {};
+  var cur = o.order_currency, m = function (v) { return _posMoney_(v, cur); };
+  var nm = function (x) { return String((x && typeof x === 'object' ? x.name : x) || '').trim(); };
+  var sh = o.shipping_address || {}, cu = o.customer || {}, pt = o.partner || {}, st = Number(o.status);
+  return {
+    id: String(o.id == null ? '' : o.id),
+    created: _posVnDateTime_(o.inserted_at),
+    updated: _posVnDateTime_(o.updated_at),
+    status: st,
+    statusText: POS_STATUS_TEXT_.hasOwnProperty(st) ? POS_STATUS_TEXT_[st] : String(o.status_name || ''),
+    name: String(o.bill_full_name || sh.full_name || cu.name || '').trim(),
+    phone: String(o.bill_phone_number || sh.phone_number || (cu.phone_numbers && cu.phone_numbers[0]) || '').trim(),
+    address: String(sh.full_address || '').trim(),
+    items: (Array.isArray(o.items) ? o.items : []).map(function (it) {
+      var v = (it && it.variation_info) || {};
+      return { name: nm(v), code: String(v.product_display_id || v.display_id || ''), qty: Number(it && it.quantity) || 0, price: m(v.retail_price), gift: !!(it && it.is_bonus_product) };
+    }),
+    total: m(o.total_price), discount: m(o.total_discount), ship: m(o.shipping_fee),
+    due: m(o.total_price_after_sub_discount != null ? o.total_price_after_sub_discount : (Number(o.total_price) || 0) - (Number(o.total_discount) || 0)),
+    cod: m(o.cod), prepaid: m((Number(o.cash) || 0) + (Number(o.transfer_money) || 0)),
+    source: nm(o.order_sources_name),
+    tags: (Array.isArray(o.tags) ? o.tags : []).map(nm).filter(Boolean),
+    seller: nm(o.assigning_seller), care: nm(o.assigning_care), creator: nm(o.creator), marketer: nm(o.marketer),
+    note: String(o.note || ''), notePrint: String(o.note_print || ''),
+    carrier: nm(pt.partner_name), tracking: String(pt.extend_code || ''), shipStatus: String(pt.partner_status || '')
+  };
+}
+function _posListCore_(data, o) {   // o: { sleep } — khong kiem quyen (ham goi phai kiem)
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
+  if (!key) return { ok: false, error: 'Chua cai API key POS.' };
+  var lq = _posListQuery_(data);
+  if (lq.error) return { ok: false, error: lq.error };
+  var shop = _posShop_(key, String(pr.getProperty('POS_SHOP_ID') || '').trim());
+  var d = _posGetJsonRetry_(POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&' + lq.query, o && o.sleep);
+  var list = (d && (d.data || d.orders)) || [];
+  return { ok: true, shop: shop.name, page: lq.page, pageSize: lq.size, total: d && d.total_entries != null ? Number(d.total_entries) : list.length, totalPages: d && d.total_pages != null ? Number(d.total_pages) : 1, orders: list.map(_posListItem_) };
+}
+function posOrdersList_(data) {
+  var a = _posKeyAdmin_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin
+  try { return jsonOut_(_posListCore_(data, {})); }
+  catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
+}
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
@@ -1043,6 +1174,18 @@ function _posSourceCfg_() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) from = '2026-12-01';
     return { on: on, from: from };
   } catch (e) { return { on: false, from: '2026-12-01' }; }
+}
+// Doc N dong CUOI cua sheet 'pos' (cot c0..c0+nc-1) CHI khi bat POS_SOURCE — cho cac ham doc THANG sheet don (khong qua readDonChiTiet_): gia POS lan gan nhat (Tao don), danh sach ten-ma SP.
+// TAT / khong co sheet / rong / loi → [] (hanh vi cu). Don moi sau POS_FROM chi nam o sheet 'pos' nen thieu buoc nay thi gia/ten SP moi khong bao gio hien.
+function _posSheetTail_(c0, nc, maxRows) {
+  try {
+    if (!_posSourceCfg_().on) return [];
+    var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET);
+    if (!sh) return [];
+    var last = sh.getLastRow(); if (last < 2) return [];
+    var first = Math.max(2, last - maxRows + 1);
+    return sh.getRange(first, c0, last - first + 1, Math.max(1, Math.min(nc, sh.getMaxColumns() - c0 + 1))).getValues();
+  } catch (e) { return []; }
 }
 // 'dd/MM/yyyy[ ...]' -> so yyyymmdd (0 neu khong doc duoc)
 function _donYmdNum_(s) {

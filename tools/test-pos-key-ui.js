@@ -32,6 +32,10 @@ ok(!M.posKeyTestText_(null).ok, 'khong phan hoi -> bao loi');
 ok(/data-poskey="probe"/.test(stOn) && !/data-poskey="probe"/.test(stOff), 'nut Xem mau don chi hien khi da cai key');
 const pt = M.posKeyProbeText_({ shop: 'A', shopId: '7', from: '2026-12-01', to: '2026-12-01', tries: [{ variant: 'epoch', http: 200, total: 2, count: 2, paths: { 'items[]': 'object', total_price: 'number' }, sample: { total_price: 1 } }, { variant: 'start_date', http: 400 }] });
 ok(/epoch → HTTP 200 · tổng 2/.test(pt) && /items\[\]: object/.test(pt) && /MẪU: \{"total_price":1\}/.test(pt) && /start_date → HTTP 400/.test(pt), 'chu gon: HTTP, tong, duong dan truong, mau');
+const longPaths = {}; for (let i = 0; i < 400; i++) longPaths['truong' + i] = 'string';
+const pt2 = M.posKeyProbeText_({ shop: 'A', shopId: '7', from: 'a', to: 'b', tries: [{ variant: 'epoch', http: 200, paths: longPaths, sample: { a: 'x'.repeat(15000) } }], nguon: { http: 200, n: 3, total: 84, byNguon: { Facebook: { n: 2, account: 1 } }, rows: [{ id: 'M1', src: 'Facebook', account: '595079630356410' }] } });
+ok(/TÓM TẮT NGUỒN ĐƠN/.test(pt2) && /về 3\/84/.test(pt2) && /Facebook: \{"n":2,"account":1\}/.test(pt2) && /"account":"595079630356410"/.test(pt2), 'probe text: co muc TOM TAT NGUON (dem truong + don mau)');
+ok(pt2.indexOf('TÓM TẮT NGUỒN ĐƠN') < 120, 'TOM TAT NGUON nam o DAU van ban (khong bi cat khi sao chep >20.000 ky tu)');
 
 
 // 3c) DONG BO DON POS: khoang ngay, cau tom tat, luong xem truoc -> ghi (chot an toan)
@@ -142,6 +146,6 @@ global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null }
     ok(/autoon/.test(src) && /id=\\?"poskey-autobody/.test(src) && /posSyncStatus/.test(src), 'man hinh co khu "Tu dong bo" + goi posSyncStatus');
     ok(/posKeyHtml_\(\{ configured: true/.test('posKeyHtml_({ configured: true') && /poskey-autobody/.test(M.posKeyHtml_({ configured: true, masked: 'x', shopId: '1' })) && !/poskey-autobody/.test(M.posKeyHtml_({ configured: false, masked: '', shopId: '' })), 'khu tu dong bo chi hien khi da cai key');
     ok(/if \(r && r\.ok && r\.configured\) loadAuto\(\);/.test(src) && /if \(act === 'autoon' \|\| act === 'autooff'\)/.test(src) && /posKeyAutoStep_\(act, gs, fetch,/.test(src), 'man hinh tu nap trang thai khi da cai key + nut Bat/Tat noi dung ham posKeyAutoStep_');
-    ok(/109-pos-key\.js\?v=20261214c/.test(idx), 'index.html doi ?v= de may khach tai ban moi'); }
+    ok(/109-pos-key\.js\?v=\d{8}[a-z]/.test(idx), 'index.html co ?v= cho 109-pos-key.js (gia tri cu the do workflow kiem ?v= theo noi dung lo; khong khoa cung de moi lan sua file khong lam do test)'); }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-KEY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

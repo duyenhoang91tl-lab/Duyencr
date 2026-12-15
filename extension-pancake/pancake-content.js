@@ -2727,7 +2727,7 @@
       { type: 'FETCH_FOLLOWUP_SUGGESTION', payload: { phone: r.phone, status: r.status, note: r.schedHenNote } },
       (resp) => {
         if (!resp?.ok) { setStatus(resp?.error || PK_API_ERR); return; }
-        renderSuggestions({ suggestions: [resp.data.suggestion], provider: resp.data.provider });
+        renderSuggestions({ suggestions: [resp.data.suggestion], provider: resp.data.provider, bannedHits: resp.data.bannedHits, rewritten: resp.data.rewritten });
         setStatus('Nhớ tự mở đúng đoạn chat của ' + r.phone + ' trên Pancake trước khi bấm gợi ý để chèn.');
       }
     );
@@ -4429,9 +4429,9 @@
     // nhu '__def__'/'__none__'/index) de khong pha logic cascading phia duoi — Kieu/Size,
     // Chat lieu, Chon muc gia van giu <select> thuong vi it lua chon hon va co gia tri
     // ngam khac voi nhan hien thi.
-    const searchInput = (id, values, curVal, placeholder) =>
+    const searchInput = (id, values, curVal, placeholder, labels) =>
       `<input type="text" id="${id}" list="${id}-dl" autocomplete="off" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(curVal || '')}" />` +
-      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('')}</datalist>`;
+      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escapeHtml(v)}"${labels && labels[v] ? ` label="${escapeHtml(labels[v])}"` : ''}></option>`).join('')}</datalist>`;
     let html = '';
     let cand = null;
 
@@ -4452,7 +4452,13 @@
     const names = Object.keys(nameMap).map((f) => nameMap[f]).sort(_vnSort_);
     if (_bld.ten && !nameMap[_fold_(_bld.ten)]) _bld.ten = '';
     if (!_bld.ten && names.length === 1) _bld.ten = names[0];
-    html += row(`Tên sản phẩm (${names.length})`, searchInput('pkb-ten', names, _bld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)'));
+    const nameLabels = {};   // nhãn nhỏ cạnh tên trong danh sách gợi ý (label của <option> — không đổi giá trị chọn, không vào copy đơn)
+    names.forEach((nm) => {
+      const f = _fold_(nm), gs = [...new Set(pool2.filter((it) => _itemNames_(it).some((x) => _fold_(x) === f)).map((it) => it.n).filter(Boolean))];
+      const note = gs.slice(0, 2).map((g) => _grpNote_(g, nm)).join(' · ');
+      if (note) nameLabels[nm] = note;
+    });
+    html += row(`Tên sản phẩm (${names.length})`, searchInput('pkb-ten', names, _bld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)', nameLabels));
 
     if (_bld.ten) {
       const tf = _fold_(_bld.ten);
@@ -4566,6 +4572,7 @@
         price: (Number(_bld.priceK) || 0) * 1000,
         chatLieu: cand.c || '',
         mauSac: [_bld.mau, _bld.dam].filter(Boolean).join(' '),
+        nhom: cand.n || _bld.nhom || '',
         size: cand.s || '',
         qty,
         promoType: type,
@@ -4609,6 +4616,12 @@
     chrome.storage.local.set({ [key]: { items: _cartItems, extra: _cartExtra } });
   }
 
+  // Ghi chú NHỎ để người đọc phân biệt (không bao giờ đưa vào nội dung copy đơn): nhóm sản phẩm; nhóm "Trang sức nguồn" thêm chữ nguồn.
+  function _grpNote_(nhom, name) {
+    const n = String(nhom || '').trim();
+    if (!n) return '';
+    return (/nguồn/i.test(n) || /^trang sức nguồn/i.test(String(name || ''))) ? 'nguồn (' + n + ')' : 'nhóm ' + n;
+  }
   function addToCart_(item) {
     // Neu Chat lieu la 1 o gom nhieu lua chon danh so chung (vd "1. X 2. Y 3. Z") thi tach rieng
     // thanh danh sach de Sale TICK CHON tung cai (co the chon nhieu) thay vi nhet ca cum cho khach.
@@ -4618,6 +4631,7 @@
       id: 'ci_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       name: item.name || '(chưa đặt tên)',
       note: item.note || '',
+      nhom: item.nhom || '',   // chỉ để HIỂN THỊ ghi chú nhóm trong danh sách đơn, không vào nội dung copy
       noteExtra: item.noteExtra || '', // Ghi chú thêm — CS tự gõ riêng cho sản phẩm này, độc lập với "note"
                                         // nguồn (từ bảng giá) và độc lập với CTKM/giảm giá/tặng quà.
       qty: item.qty || 1,
@@ -4679,6 +4693,7 @@
         <input type="number" class="pk-cart-qty" value="${it.qty}" min="1" title="Số lượng" />
         <input type="number" class="pk-cart-price" value="${_cartExtra.priceInK ? (it.price ? it.price / 1000 : '') : it.price}" min="0" title="${_cartExtra.priceInK ? 'Đơn giá (nghìn đ — gõ 2800 = 2.800.000đ)' : 'Đơn giá (đ)'}" />
         <button class="pk-cart-del" title="Xoá dòng này">✕</button>
+        ${_grpNote_(it.nhom, it.name) ? `<div class="pk-cart-grp">${escapeHtml(_grpNote_(it.nhom, it.name))}</div>` : ''}
         <div class="pk-cart-detail-row">
           ${chatLieuHtml}
           <div class="pk-cart-vang-row" style="${_hasGoldPlating_(it) ? '' : 'display:none'}">
@@ -4940,13 +4955,15 @@
     const kNum = (n) => Math.round(n / 1000).toLocaleString('vi-VN');
     const k = (n) => kNum(n) + 'k';
     const clean = (str) => sanitizeProductName_(str);
+    // Bỏ chữ "mặc định" (kể cả "(mặc định)", "Mặc định") khỏi mọi trường khi copy đơn gửi khách (Duyên 2026-12-14) — chữ này chỉ là nhãn nội bộ của danh sách.
+    const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
     const itemLines = t.checked.map((i) => {
-      const name = _sentenceCase_(String(i.name || '').replace(/^trang sức\s+/i, ''));
-      const size = (i.size && i.size !== '(mặc định)') ? ' ' + String(i.size).toLowerCase() : '';
-      const cl = i.chatLieu ? ' chất liệu ' + String(i.chatLieu).toLowerCase() : '';
+      const name = _sentenceCase_(noDef(String(i.name || '').replace(/^trang sức\s+/i, '')));
+      const size = noDef(i.size) ? ' ' + noDef(i.size).toLowerCase() : '';
+      const cl = noDef(i.chatLieu) ? ' chất liệu ' + noDef(i.chatLieu).toLowerCase() : '';
       const vang = (i.vangTuoi && _hasGoldPlating_(i)) ? ' vàng ' + String(i.vangTuoi).toLowerCase() : '';
-      const mau = i.mauSac ? ' màu ' + String(i.mauSac).toLowerCase() : '';
+      const mau = noDef(i.mauSac) ? ' màu ' + noDef(i.mauSac).toLowerCase() : '';
       const desc = `${name}${size}${cl}${vang}${mau}`;
       const qty = Math.max(1, Number(i.qty) || 1);
       const unit = Number(i.price) || 0;
@@ -4963,7 +4980,7 @@
         priceText = k(total);
       }
       const giftSuffix = (i.promoType === 'gift' && i.promoValue) ? ` + tặng ${i.promoValue}` : '';
-      const noteSuffix = i.noteExtra ? ` (${i.noteExtra})` : '';
+      const noteSuffix = noDef(i.noteExtra) ? ` (${noDef(i.noteExtra)})` : '';
       return clean(`${desc} ${priceText}${giftSuffix}${noteSuffix}`);
     });
 
@@ -5161,12 +5178,29 @@
       insertBtn.addEventListener("click", () => insertReply(ta.value));
       btnRow.appendChild(insertBtn);
       box.innerHTML = `<div class="pk-opener-label">${escapeHtml(r.angle.label)}</div>`;
+      appendBannedNote_(box, r);   // từ cấm còn sót / AI đã tự viết lại
       box.appendChild(ta);
       box.appendChild(btnRow);
       sug.appendChild(box);
     });
 
     btn.disabled = false; btn.textContent = "💬 Tạo 3 câu mở đầu đa dạng (mua hàng + chat)";
+  }
+
+  // Cảnh báo TỪ CẤM (GAS quét lại câu AI viết cho khách): bannedHits = từ cấm CÒN SÓT (không có từ thay thế → CS phải sửa trước khi gửi);
+  // rewritten = AI đã tự viết lại 1 lần để tránh từ cấm (chỉ báo cho biết). Không có cờ nào → không hiện gì.
+  function bannedNote_(d) {
+    if (d && Array.isArray(d.bannedHits) && d.bannedHits.length) return { warn: true, text: "⚠ Còn từ cấm trong câu này: " + d.bannedHits.join(", ") + " — hãy sửa trước khi gửi." };
+    if (d && d.rewritten) return { warn: false, text: "✓ AI đã tự viết lại để tránh từ cấm." };
+    return null;
+  }
+  function appendBannedNote_(parent, d) {
+    const n = bannedNote_(d); if (!n) return;
+    const el = document.createElement("div");
+    el.className = "pk-ai-banned-note";
+    el.style.cssText = "margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;" + (n.warn ? "background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-weight:600" : "background:#ecfdf5;border:1px solid #a7f3d0;color:#047857");
+    el.textContent = n.text;
+    parent.appendChild(el);
   }
 
   function renderSuggestions(data) {
@@ -5183,6 +5217,7 @@
     let statusMsg = `${list.length} gợi ý${data.provider ? " (nguồn: " + data.provider + ")" : ""}:`;
     if (data.imageSkipped) statusMsg += ` (⚠️ ảnh "${data.imageSkipped.name}" khớp nhưng >3MB nên bị bỏ qua)`;
     setStatus(statusMsg);
+    appendBannedNote_(box, data);   // từ cấm còn sót / AI đã tự viết lại
     list.forEach((text) => {
       const wrap = document.createElement("div");
       wrap.className = "pk-ai-sug-wrap";

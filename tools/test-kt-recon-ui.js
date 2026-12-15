@@ -9,7 +9,8 @@ function run(menuSrc, indexSrc){
     _srIsAdmin: () => admin, esc: s => String(s), fmt: n => String(n || 0), currentUser: { name: 'Ad' }, _srState: {},
     XLSX: { utils: { book_new: () => ({ s: [] }), aoa_to_sheet: rows => ({ rows }), book_append_sheet: (wb, ws, n) => wb.s.push(n) }, writeFile: (wb, name) => { written = [wb, name]; } } };
   vm.createContext(ctx);
-  ['js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/105-kt-bonus-sheets.js', 'js/61-recon-export.js', 'js/104-kt-recon-ui.js'].forEach(f => vm.runInContext(R(f), ctx));
+  ctx.LazyJs = { stub: () => {} };   // js/60-kt-recon-stub.js: 2 ham kiem quyen (nap ngay) + khai bao ham gia; 5 file duoi day nap khi bam
+  ['js/60-kt-recon-stub.js', 'js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/105-kt-bonus-sheets.js', 'js/61-recon-export.js', 'js/104-kt-recon-ui.js'].forEach(f => vm.runInContext(R(f), ctx));
   // Stub chuc nang cua cac file khac: dan sale + engine thuong Bao cao G
   ctx._srGEligible_ = n => ctx.ktFold_(n) === 'mai ninh' || ctx.ktFold_(n) === 'ninhnga99';
   ctx._cfgAliasesOf = n => ctx.ktFold_(n) === 'mai ninh' || ctx.ktFold_(n) === 'ninhnga99' ? ['Mai Ninh', 'ninhnga99'] : [n];
@@ -37,6 +38,11 @@ function run(menuSrc, indexSrc){
     assert.ok(/openKtRecon_\(\)/.test(menuSrc) && /_ktAllowed_/.test(menuSrc), 'nut menu phai co trong js/13');
     ['js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/104-kt-recon-ui.js', 'js/105-kt-bonus-sheets.js'].forEach(f => assert.ok(indexSrc.indexOf(f) > 0, 'index.html thieu ' + f));
     assert.ok(indexSrc.indexOf('js/61-recon-export.js') < indexSrc.indexOf('js/104-kt-recon-ui.js'), '104 phai nap sau 61');
+    // nap-khi-can: 5 file nang la the type="text/lazy" (khong tai luc mo trang), stub nho nap NGAY truoc chung, va khong con ham trung giua stub va file nang
+    ['js/61-recon-export.js', 'js/102-kt-recon-core.js', 'js/103-kt-recon-sheets.js', 'js/105-kt-bonus-sheets.js', 'js/104-kt-recon-ui.js'].forEach(f => assert.ok(new RegExp('<script type="text/lazy" data-lazy="kt-recon" src="' + f.replace(/[.\/]/g, '\\$&') + '\\?v=').test(indexSrc), f + ' phai la the lazy module kt-recon'));
+    assert.ok(/<script src="js\/60-kt-recon-stub\.js\?v=/.test(indexSrc) && indexSrc.indexOf('js/60-kt-recon-stub.js') < indexSrc.indexOf('js/61-recon-export.js'), 'stub nap ngay, dung truoc file lazy');
+    assert.ok(indexSrc.indexOf('js/00-lazy.js') < indexSrc.indexOf('js/60-kt-recon-stub.js'), 'bo nap 00-lazy truoc stub');
+    ['js/61-recon-export.js', 'js/104-kt-recon-ui.js'].forEach(f => assert.ok(!/function _(?:recon|kt)Allowed_\(/.test(R(f)), f + ' khong duoc dinh nghia lai ham kiem quyen (da o stub)'));
     return true;
   })();
 }
