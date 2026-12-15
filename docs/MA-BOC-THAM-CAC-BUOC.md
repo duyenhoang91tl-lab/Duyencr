@@ -49,7 +49,7 @@ Mục tiêu: android-viettat: hộp thoại "Mã bốc thăm" (SĐT, ngày mặc
 ## B7 — Cuối tháng: in + bốc thăm
 Mục tiêu: trong tab, mục "Cuối tháng": chọn tháng → danh sách mã `active` (in được: nút Ctrl+P, mỗi mã 1 ô, SĐT che); nút "Bốc thăm" chọn N mã ngẫu nhiên (ghi `trung` + thời điểm + người bốc vào sheet "Lịch sử bốc thăm", không bốc lại mã đã trúng). Chỉ admin. Test: không bốc trùng, chỉ bốc active.
 
-## B8a — Backend tra cứu công khai `luckyPublic`
+## B8a — Backend tra cứu công khai `luckyPublic` — ✅ XONG 15/12 (GET `?action=luckyPublic&phone=` / `&list=1`; 20 lượt/10 phút khoá chung; test tools/test-lucky-public.js)
 Mục tiêu: action GET/POST KHÔNG cần token: `luckyPublic {phone}` (phải đủ ≥9 số) → số mã + từng mã + trạng thái của đúng SĐT đó; `luckyPublic {list:1}` → danh sách khách tham gia: tên, SĐT che 3 số cuối (09xxxxxx***), mã che 5 ký tự cuối (`T12-K*****`), CHỈ mã active. Chặn lạm dụng: giới hạn lần tra theo cache (vd 20 lần/10 phút/ khoá chung), không lộ SĐT/tên đầy đủ ngoài kết quả tra đúng SĐT, không trả lỗi chi tiết. Test kiểm che dữ liệu + giới hạn tần suất + phá thử (bỏ che → đỏ).
 
 ## B8b — Trang tra cứu cho khách
