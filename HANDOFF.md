@@ -1,3 +1,10 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B1: HÀM TÍNH SỐ MÃ TỪ SẢN PHẨM ĐƠN) — XONG B1, push main
+- Duyên chốt: sale nhập SĐT + ngày + số mã khi CHƯA có đơn; mã chỉ active khi có đơn POS; quà/bi vàng loại như chương trình thưởng; tra cứu công khai theo SĐT OK.
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyRulesParse_` (Settings `luckyRules`: tối đa 5/đơn, chuỗi 3=2 mã, 5=3 mã, từ khoá bỏ "dây chuyền vàng"), `luckyCountLines_(lines, map, rules)` dùng lại `_bcLineCls_` (skip/gift = 0). Chưa có action/sheet — chỉ hàm thuần dùng ở B3 (kích hoạt).
+- 🧪 `tools/test-lucky-count.js` 20 ca đúng ví dụ Duyên (chuỗi 5+nhẫn+lắc tay=5, mặt cổ=1, dây chuyền vàng=0, vòng mix=1, quà/bi vàng=0); phá thử 5 kiểu đều đỏ. gas-run-entrypoints xanh.
+- Giả định cần Duyên xem: vòng mix nhiều dòng = 1 vòng (lấy cao nhất); chuỗi 4 = 2 mã, ≥6 = 3 mã; vòng không ghi số chuỗi = 1 mã. Chi tiết docs/KE-HOACH-MA-BOC-THAM.md mục 11–12.
+- ⏭ VIỆC KẾ TIẾP: B2 action `luckyCreate` (sinh `T12-xxxxxx` không trùng, sheet "Mã bốc thăm"). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: CẬP NHẬT KẾ HOẠCH THEO TRẢ LỜI CỦA DUYÊN) — CHỈ KẾ HOẠCH, CHƯA CODE
 - Duyên chốt: tối đa 5 mã/đơn tính theo sản phẩm (chuỗi 3 = 2 mã, chuỗi 5 = 3 mã, chuỗi mix = 1 sp, nhẫn 1, lắc tay 1, mặt cổ 1, dây chuyền vàng 0; bảng luật admin cài được); nhiều đơn nhiều ngày không giới hạn mã; hạn khớp POS +1 ngày (admin chỉnh 2–3); chỉ cần đúng khách + ngày (không bắt đúng sale); mã tiền tố tháng `T12-xxxxxx`; câu mẫu gửi khách; mọi người/khách xem được → tab tra cứu công khai (SĐT che 3 số cuối, mã che 5 ký tự cuối), làm SAU nếu dễ.
 - ✅ `docs/KE-HOACH-MA-BOC-THAM.md` thêm mục 7–10 (quyết định, tab công khai + rủi ro lộ dữ liệu, thứ tự B1–B8, 3 câu cần xác nhận).

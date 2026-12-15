@@ -77,3 +77,13 @@ Cột: `code | phone | name | saleName | orderDate(ngày sale lập đơn, yyyy-
 1. Số mã tự tính từ ĐƠN BASE của khách ngày đó (sale chỉ nhập SĐT + ngày) — đúng ý chưa? Nếu đơn Base chưa có thì sale chọn sản phẩm tay.
 2. Bảng luật khởi đầu: nêu giúp danh sách từ khoá (vòng chuỗi 3/5/…, nhẫn, lắc tay, mặt cổ, dây chuyền vàng, các sản phẩm khác muốn tính hoặc bỏ). Em sẽ đưa bảng mặc định để chị sửa.
 3. Tra cứu theo SĐT trên trang công khai: cho khách thấy ĐỦ mã của mình khi nhập đúng SĐT (kèm giới hạn tần suất) — ok không?
+
+## 11. CHỐT LẦN 3 (15/12 19:49) — thắng mọi mục trước nếu lệch
+- LUỒNG: sale đang chat, CHƯA lập đơn → nhập SĐT + ngày + SỐ MÃ (sale tự ghi) → CRM sinh mã (trạng thái `cho`) → sale gửi khách → khách xác nhận → sale lên đơn → đơn POS lên thì mã mới ACTIVE. KHÔNG tra đơn Base để tính số mã lúc tạo.
+- Số mã ĐƯỢC PHÉP của đơn tính từ SẢN PHẨM ĐƠN POS lúc kích hoạt (B1 `luckyCountLines_`); mã active tối đa = số được phép (lô 5 mã nhưng đơn chỉ đủ 3 → 3 mã active, 2 mã giữ `cho`/`huy` theo hạn). Quà/bi vàng/dịch vụ = 0 mã — dùng ĐÚNG phân loại chương trình thưởng (`_bcLineCls_`, map `bonusProductMap`).
+- Tra cứu công khai theo SĐT: OK (kèm giới hạn tần suất).
+- Giả định đã cài trong B1 (xin Duyên xem lại): nhiều dòng "vòng" trong 1 đơn = 1 vòng mix (lấy dòng cao nhất, không cộng); charm đi kèm vòng = 0; chuỗi 1–2 = 1 mã, 3–4 = 2 mã, 5 trở lên = 3 mã; vòng không ghi số chuỗi = 1 mã; "dây chuyền vàng" bỏ qua theo từ khoá (Settings `luckyRules.skipKeywords`).
+
+## 12. TIẾN ĐỘ
+- ✅ B1 xong (15/12): `luckyCountLines_`/`luckyRulesParse_` trong gas_v13.js + `tools/test-lucky-count.js` (20 ca, phá thử 5 kiểu đều đỏ).
+- ⏭ B2: action `luckyCreate` (SĐT + ngày + số mã → sinh `T12-xxxxxx`, ghi sheet "Mã bốc thăm").

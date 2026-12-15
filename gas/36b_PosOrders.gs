@@ -55,3 +55,52 @@ function posOrderDoGet_(action, p) {
     return jsonOut_({ ok: true, scope: sc.level, total: rows.length, orders: rows.slice(0, limit) });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc don POS: ' + (err && err.message || err) }); }
 }
+
+// ═══════════ MÃ BỐC THĂM TRÚNG THƯỞNG — B1: SỐ MÃ TÍNH TỪ SẢN PHẨM CỦA ĐƠN (Duyên 15/12/2026) ═══════════
+// Kế hoạch: docs/KE-HOACH-MA-BOC-THAM.md. Sale nhập SĐT + ngày + SỐ MÃ khi CHƯA có đơn; khi đơn POS lên, số mã ĐƯỢC PHÉP của đơn = luckyCountLines_(dòng đơn POS) → mã active tối đa bằng số này.
+// Tái dùng ĐÚNG phân loại của chương trình thưởng (_bcLineCls_/_bcGuess_, map Settings 'bonusProductMap'): skip (bi vàng, dây thép, dịch vụ…) và gift (quà/combo/bảo hành…) = 0 mã.
+// Luật (Settings 'luckyRules', admin chỉnh): tối đa 5 mã/đơn; vòng chuỗi theo SỐ CHUỖI (3 → 2 mã, 5 → 3 mã); nhiều dòng vòng trong 1 đơn = 1 vòng mix (lấy dòng cao nhất); charm đi kèm vòng = 0;
+// sản phẩm khác = 1 mã/cái (nhẫn, lắc tay, mặt cổ…); từ khoá bỏ riêng (mặc định "dây chuyền vàng") = 0.
+var LUCKY_DEFAULT_RULES_ = { maxPerOrder: 5, chuoi: { '1': 1, '2': 1, '3': 2, '4': 2, '5': 3 }, chuoiMore: 3, vongUnknown: 1, skipKeywords: ['day chuyen vang'] };
+function luckyRulesParse_(raw) {
+  var D = LUCKY_DEFAULT_RULES_, r = { maxPerOrder: D.maxPerOrder, chuoi: {}, chuoiMore: D.chuoiMore, vongUnknown: D.vongUnknown, skipKeywords: D.skipKeywords.slice() }, o = null;
+  Object.keys(D.chuoi).forEach(function (k) { r.chuoi[k] = D.chuoi[k]; });
+  try { o = typeof raw === 'string' ? JSON.parse(raw || 'null') : raw; } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return r;
+  var n = function (v, lo, hi, d) { v = Math.floor(Number(v)); return (isFinite(v) && v >= lo && v <= hi) ? v : d; };
+  r.maxPerOrder = n(o.maxPerOrder, 1, 50, r.maxPerOrder); r.chuoiMore = n(o.chuoiMore, 0, 50, r.chuoiMore); r.vongUnknown = n(o.vongUnknown, 0, 50, r.vongUnknown);
+  if (o.chuoi && typeof o.chuoi === 'object') Object.keys(o.chuoi).forEach(function (k) { if (/^\d{1,2}$/.test(k)) { var v = n(o.chuoi[k], 0, 50, -1); if (v >= 0) r.chuoi[String(Number(k))] = v; } });
+  if (Array.isArray(o.skipKeywords)) r.skipKeywords = o.skipKeywords.map(function (x) { return _bcFold_(x); }).filter(Boolean);
+  return r;
+}
+function _luckyChuoiN_(name) {   // "Vòng chuỗi 5" / "5 chuỗi" / "chuoi5" → 5; không có → 0
+  var t = _bcFold_(name), m = /(\d{1,2})\s*chuoi/.exec(t) || /chuoi\s*(\d{1,2})/.exec(t);
+  return m ? Number(m[1]) : 0;
+}
+// lines: [{code, name, qty}]; map: bonusProductMap (hoặc {}); rules: luckyRulesParse_ đã chuẩn hoá (hoặc raw). Trả { total, capped, max, detail:[{name,qty,cls,codes,why}] }.
+function luckyCountLines_(lines, map, rules) {
+  var R = (rules && rules.chuoi && rules.skipKeywords) ? rules : luckyRulesParse_(rules), det = [], hasVong = false, vongBest = -1, vongIdx = -1, sum = 0;
+  (lines || []).forEach(function (l) { if (_luckyIsVong_(l, map, R)) hasVong = true; });
+  (lines || []).forEach(function (l) {
+    var name = String((l && l.name) || ''), qty = Math.max(0, Math.floor(Number(l && l.qty)) || 0) || ((l && l.qty === undefined) ? 1 : 0), f = _bcFold_(name), d = { name: name, qty: qty, cls: '', codes: 0, why: '' };
+    det.push(d);
+    if (!qty) { d.cls = 'zero'; d.why = 'so luong 0'; return; }
+    var skipKw = R.skipKeywords.some(function (k) { return k && f.indexOf(k) >= 0; });
+    var cls = _bcLineCls_(l && l.code, name, map || {}).cls; d.cls = skipKw ? 'skip' : cls;
+    if (skipKw) { d.why = 'tu khoa bo'; return; }
+    if (cls === 'skip' || cls === 'gift') { d.why = cls === 'gift' ? 'qua tang' : 'khong tinh (bi vang/dich vu…)'; return; }
+    if (cls === 'charm') { if (hasVong) { d.why = 'charm di kem vong'; return; } d.codes = qty; d.why = 'charm le'; sum += d.codes; return; }
+    if (cls === 'vong') {
+      var n = _luckyChuoiN_(name), per = n ? (R.chuoi[String(n)] != null ? R.chuoi[String(n)] : R.chuoiMore) : R.vongUnknown;
+      d.codes = per * qty; d.why = n ? ('vong chuoi ' + n + ' = ' + per + '/cai') : 'vong khong ro so chuoi';
+      if (d.codes > vongBest) { if (vongIdx >= 0) det[vongIdx].why += ' (vong mix: chi tinh 1 vong, dong nay thua)'; vongBest = d.codes; vongIdx = det.length - 1; }
+      return;
+    }
+    d.codes = qty; d.why = 'san pham 1 ma/cai'; sum += d.codes;
+  });
+  // vòng mix: chỉ tính dòng vòng cao nhất
+  det.forEach(function (d, i) { if (d.cls === 'vong') { if (i === vongIdx) sum += d.codes; else { d.why += ' (vong mix: tinh 1 vong)'; d.codes = 0; } } });
+  var total = Math.min(sum, R.maxPerOrder);
+  return { total: total, capped: sum > R.maxPerOrder, max: R.maxPerOrder, detail: det };
+}
+function _luckyIsVong_(l, map, R) { var name = String((l && l.name) || ''); var f = _bcFold_(name); if (R.skipKeywords.some(function (k) { return k && f.indexOf(k) >= 0; })) return false; return _bcLineCls_(l && l.code, name, map || {}).cls === 'vong'; }
