@@ -31,7 +31,7 @@ Test `tools/test-lucky-match.js`: đơn cùng ngày, 17h+ hôm sau, tối T7 →
 ## B3b — Chạy kích hoạt + action xem danh sách — ✅ XONG 16/12
 Mục tiêu: `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + sheet `pos` (hàm đọc đơn có sẵn: tham khảo `readDonChiTiet_`, `_posSheetTail_`), gọi `luckyMatch_`, ghi lại cột status/posOrderId/activatedAt (dưới Lock). Gắn vào `_posDongBoTickRun_` (sau khi đồng bộ POS, bọc try/catch — lỗi mã bốc thăm KHÔNG được làm hỏng tick POS). Settings `luckyGraceDays` (admin ghi qua setSetting, mặc định 1, 1–5) và `luckyRules`. Thêm action đọc `luckyList {token, month?, phone?, status?}` (đăng nhập, ai cũng xem) và `luckyActivateNow {token}` (chỉ admin). Test `tools/test-lucky-activate.js` (có cả ca tick POS vẫn chạy khi lỗi mã bốc thăm).
 
-## B4a — CRM web: form tạo mã + Copy
+## B4a — CRM web: form tạo mã + Copy — ✅ XONG 16/12
 Mục tiêu: tab "🎁 Mã bốc thăm" trong CRM web. LƯU Ý dung lượng JS đang sát ngưỡng 900 KB gzip → tạo file `js/NNN-lucky.js` nạp khi mở tab (xem cách `LazyJs` ở các tab "Đơn các kênh"/"Đối soát": grep `LazyJs.tab` / `registerExtraTab`), chạy `tools/measure-load.js` kiểm ngưỡng. Form: SĐT, ngày (mặc định hôm nay), số mã 1–5; bấm Tạo → hiện mã + nút "Copy câu gửi khách" (dùng `text` từ server). Báo lỗi trùng lô rõ ràng. Tăng `?v=` trong index.html. Test theo mẫu test-pos-key-ui.js / test-lazy-modules.
 
 ## B4b — CRM web: danh sách theo dõi + cài đặt
@@ -43,7 +43,7 @@ Mục tiêu: extension-pancake: mục "🎁 Mã bốc thăm" (thêm vào dropdow
 ## B5b — Zalo AI + Viết tắt web
 Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`) và cho trang Viết tắt web (`viettat.html`). Hai extension phải cùng hành vi (parity).
 
-## B6 — App Android Viết tắt
+## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)
 Mục tiêu: android-viettat: hộp thoại "Mã bốc thăm" (SĐT, ngày mặc định hôm nay, số mã, nút Tạo, nút Copy) mở từ chỗ đang mở hộp thoại CRM (xem `CrmWeb.kt`, `Picker.kt`). Không có Android SDK → dựa workflow "Build Android"/"Check Android VietTat" trên GitHub; tăng versionCode/versionName; cập nhật README-vi.md. Giao cho phiên có công cụ build nếu có.
 
 ## B7 — Cuối tháng: in + bốc thăm
