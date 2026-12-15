@@ -1,3 +1,8 @@
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM: BỎ B2b TRÙNG, GIỮ BẢN CÓ TRÊN MAIN) — chỉ ghi chú
+- Phiên khác đã làm B2b/B3a/B3b/B8a trước và push main; bản B2b của phiên này (nhánh local `backup-b2b-mine`, chưa push) TRÙNG nên bỏ. NGUYÊN NHÂN GỐC: Duyên giao các bước cho nhiều phiên song song, mỗi phiên tự đọc "VIỆC KẾ TIẾP" tại thời điểm khác nhau → phải `git pull` và đọc HANDOFF TRƯỚC khi bắt đầu bước.
+- So sánh nhanh: bản trên main đã đủ (quyền Zalo/Pancake, chặn trùng lô, force chỉ admin, câu gửi khách). 2 điểm bản bỏ đi chặt hơn, KHÔNG bắt buộc: (1) sale thường tối đa `luckyRules.maxPerOrder` (5) mã/lô — main hiện cho 1–10 cho mọi người; (2) ngày lập đơn chỉ trong 35 ngày trước → ngày mai (chống gõ nhầm năm) — main chưa chặn. Nếu Duyên muốn thì làm riêng 1 bước nhỏ.
+- ⏭ VIỆC KẾ TIẾP: B4a (CRM web tab "🎁 Mã bốc thăm"). ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B3b: CHẠY KÍCH HOẠT + ACTION luckyList / luckyActivateNow) — XONG, push main
 - ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + ĐUÔI sheet `pos` (A:T, cột T = mã đơn POS), gọi `luckyMatch_`, ghi cột J status / K posOrderId / L activatedAt / N note (note nối thêm, không ghi đè) — toàn bộ nằm trong MỘT LockService (nhả cả khi lỗi). Hàm thuần: `luckyActivatePlan_`, `_luckyBatchesFromRows_`, `_luckyPosOrdersFromRows_`, `_luckyPosDateYmd_`.
 - ✅ Gắn vào `_posDongBoTickRun_` (bọc try/catch, kết quả vào `POS_SYNC_TICK.lucky`). CHỈ chạy khi đồng bộ POS `ok` và KHÔNG `partial`.
