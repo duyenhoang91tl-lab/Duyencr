@@ -1,3 +1,8 @@
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: XÁC NHẬN CI + BẢN 1.8 LÊN PLAY CONSOLE)
+- ✅ build-android-rieng.yml (push + chạy tay) trên e152e412 đều XANH, gồm bước assembleRelease → R8 không làm hỏng build.
+- ✅ Duyên đã đưa AAB 9 (1.8) vào bản phát hành thử nghiệm kín; màn "Xem trước và xác nhận" chỉ còn 1 CẢNH BÁO (thiếu tệp biểu tượng gỡ lỗi gốc/native debug symbols) — không chặn phát hành. Không cần quay về bản 8 (1.7): 1.7 chưa bật R8 nên không giải quyết cảnh báo "Tối ưu hoá mã DEX".
+- ⏭ VIỆC KẾ TIẾP: Duyên bấm Lưu → Tổng quan xuất bản → Gửi đi xem xét; sau đó cài bản release thử 3 việc (CRM tải file, dịch ML Kit, viết tắt trợ năng). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: BẬT R8) — push main, CHỜ CI + Duyên thử bản release
 - Nguyên nhân gốc: Play Console cảnh báo "Tối ưu hoá mã DEX: Thấp", làm rối 0% vì `isMinifyEnabled = false` trong `dành riêng viết tắt/android/app/build.gradle.kts` (app com.duyen.smartexpand).
 - ✅ Bật `isMinifyEnabled` + `isShrinkResources`, thêm `app/proguard-rules.pro` (giữ `CrmWeb$Bridge` @JavascriptInterface vì trang gọi AndroidDl.save/report theo tên; giữ số dòng cho báo lỗi). Tăng versionCode 8→9, versionName 1.7→1.8 (Play không nhận trùng mã).
