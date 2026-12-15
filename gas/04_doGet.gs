@@ -17,6 +17,7 @@ function doGet(e) {
   if (MLIB_GET_ACTIONS_[action] === 1) return mlibDoGet_(action, p);   // thu vien anh/ghi am/mau tin: tu kiem token
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
+  if (LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);   // Ma boc tham: danh sach (token, ai dang nhap cung xem)
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
   if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);

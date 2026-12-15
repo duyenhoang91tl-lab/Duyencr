@@ -1,7 +1,7 @@
 # Mã bốc thăm — TÁCH BƯỚC để giao từng bước cho Claude (bản free, ngữ cảnh ngắn)
 
-Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a, B2b và B3a ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
-Còn **10 bước nhỏ** (B3b → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
+Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1, B2a, B2b, B3a và B3b ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
+Còn **9 bước nhỏ** (B4a → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
 
 ## Đoạn mở đầu dán KÈM MỌI BƯỚC
 ```
@@ -28,7 +28,7 @@ Test `tools/test-lucky-create.js` với sheet giả (tham khảo cách giả l�
 Mục tiêu: `luckyMatch_(batches, posOrders, opts)` — batches: các lô `cho` (phone, orderDate, các mã); posOrders: dòng đơn POS (phone, ngày, trạng thái, dòng sản phẩm {code,name,qty}); opts: `graceDays` (mặc định 1), `rules`, `bonusMap`, `todayYmd`. Luật: đơn khớp khi cùng SĐT (chuẩn hoá) và ngày đơn nằm trong [orderDate, orderDate + graceDays NGÀY LÀM VIỆC] (T7/CN không tính ngày làm việc nên đơn tối T7/CN → T2 vẫn khớp); bỏ đơn có trạng thái hủy/hoàn (dùng `_donHasExcludedStatus_`); số mã active = min(số mã trong lô, `luckyCountLines_(dòng đơn).total`); mã active theo thứ tự idx; mã dư giữ `cho`; quá hạn mà vẫn `cho` → `huy` (ghi lý do); đơn đã gắn mã rồi không gắn lần 2 (idempotent); đơn sau đó bị hủy/hoàn → mã `active` quay về `huy`. Trả danh sách thay đổi {code,status,posOrderId,note}.
 Test `tools/test-lucky-match.js`: đơn cùng ngày, 17h+ hôm sau, tối T7 → T2, hủy/hoàn, sai SĐT, chạy lại 2 lần không đổi, quota (lô 5, đơn đủ 3), quá hạn; phá thử.
 
-## B3b — Chạy kích hoạt + action xem danh sách
+## B3b — Chạy kích hoạt + action xem danh sách — ✅ XONG 16/12
 Mục tiêu: `luckyActivateRun_()` đọc sheet "Mã bốc thăm" + sheet `pos` (hàm đọc đơn có sẵn: tham khảo `readDonChiTiet_`, `_posSheetTail_`), gọi `luckyMatch_`, ghi lại cột status/posOrderId/activatedAt (dưới Lock). Gắn vào `_posDongBoTickRun_` (sau khi đồng bộ POS, bọc try/catch — lỗi mã bốc thăm KHÔNG được làm hỏng tick POS). Settings `luckyGraceDays` (admin ghi qua setSetting, mặc định 1, 1–5) và `luckyRules`. Thêm action đọc `luckyList {token, month?, phone?, status?}` (đăng nhập, ai cũng xem) và `luckyActivateNow {token}` (chỉ admin). Test `tools/test-lucky-activate.js` (có cả ca tick POS vẫn chạy khi lỗi mã bốc thăm).
 
 ## B4a — CRM web: form tạo mã + Copy
