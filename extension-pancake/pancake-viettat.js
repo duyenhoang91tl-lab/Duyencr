@@ -6,6 +6,7 @@
 // ẢNH KÈM (2026-10-25): mục có `images` (ID ảnh Drive có sẵn, chọn ở CRM) → chèn chữ XONG thì lấy byte từng ảnh qua background (GET_VIETTAT_IMAGE) rồi dán TẤT CẢ vào ô chat
 //   bằng 1 sự kiện paste (DataTransfer nhiều file). Nếu Pancake không nhận paste giả → hiện thanh "Ảnh chưa hiện?" để copy từng ảnh vào clipboard rồi Ctrl+V.
 // Nhóm: `nhom` dạng "Túi tiền/Cổ" hiện dưới dạng "Túi tiền › Cổ" ngay trong dòng gợi ý.
+// THÊM MỚI TẠI CHỖ (2026-12-15): bảng \ có nút "➕ Thêm viết tắt" → hộp tạo viết tắt RIÊNG (chữ + từ khoá + thư mục), lưu qua VIETTAT_SAVE (id rỗng).
 // KHÔNG tự gửi tin: chỉ chèn chữ/ảnh vào ô soạn, CS đọc lại rồi tự bấm Gửi.
 (function () {
   'use strict';
@@ -255,7 +256,7 @@
   }
   function listHtml(st) {
     const more = st.all.length - st.rows.length;
-    return st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm hoặc lọc thêm</div>' : '') : '<div class="qe">Không có viết tắt nào khớp</div>';
+    return st.rows.length ? st.rows.map((s, i) => rowHtml(s, i, st.name)).join('') + (more > 0 ? '<div class="qm">…còn ' + more + ' mục nữa — gõ thêm hoặc lọc thêm</div>' : '') : '<div class="qe">Không có viết tắt nào khớp · <a data-new="1">➕ Thêm viết tắt mới</a></div>';
   }
   function applyFilter(st) {
     st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX); st.idx = 0;
@@ -286,7 +287,7 @@
       '.q .ms{display:flex;align-items:center;gap:8px;min-width:0}.q .ms span.tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}' +
       '.q .im{position:relative;flex:none;width:30px;height:30px;border-radius:6px;overflow:hidden;background:#d8dbe2;font-size:13px;text-align:center;line-height:30px}.q .im img{width:100%;height:100%;object-fit:cover;display:block}.q .im b{position:absolute;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;line-height:1;padding:2px 3px;border-radius:5px 0 0 0}' +
       '.q .ed button{all:unset;cursor:pointer;width:28px;height:28px;line-height:28px;text-align:center;border-radius:6px;font-size:14px}.q .ed button:hover{background:#d2e3fc}' +
-      '.q .qm{padding:7px 14px;font-size:12px;color:#888;text-align:center}.q .qe{padding:14px;color:#888;text-align:center}' +
+      '.q .qm{padding:7px 14px;font-size:12px;color:#888;text-align:center}.q .qe{padding:14px;color:#888;text-align:center}.q .qe a{color:#1a73e8;cursor:pointer}' +
       '.qt{position:fixed;display:none;width:300px;max-height:60vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px 14px;font:14px/1.45 system-ui;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 24px #0006;pointer-events:none}' +
       '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .qk{border-color:#333;background:#2a2a2a}.q .qf,.q .qw{border-color:#333}.q .qs{background:#1b1b1b;color:#eee;border-color:#555}.q .qk span.lg:hover,.q .qf span.lg:hover{background:#2b3a55}.q .qf span.lg{border-color:#444}.q .qf span.lg b{background:#444;color:#eee}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
     root.appendChild(css);
@@ -297,6 +298,7 @@
       e.preventDefault();   // giữ con trỏ trong ô chat
       const fl = e.target.closest ? e.target.closest('[data-f]') : null;
       if (fl) { setFlt(fl.dataset.f, fl.dataset.v); return; }
+      if (e.target.closest && e.target.closest('[data-new]')) { openNew(state && !fltActive() ? state.q : ''); return; }   // ➕ Thêm viết tắt (điền sẵn chữ đang gõ sau \ nếu chưa lọc)
       const ed = e.target.closest ? e.target.closest('[data-ed]') : null;
       if (ed) { const sn = state && state.rows && state.rows[+ed.dataset.ed]; if (sn) openEditor(sn); return; }
       const r = e.target.closest ? e.target.closest('.r') : null;
@@ -330,7 +332,7 @@
     if (qfltQ !== st.q) qflt = { code: '', sale: '', folder: '', q: '' };   // gõ chữ mới sau \ → bỏ lọc cũ, chữ gõ quyết định
     st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX);
     const left = st.uses ? (st.name ? 'Khách: <b>' + esc(given(st.name)) + '</b> ' : 'Chưa thấy tên khách ') + '<a id="pk">✎ chọn tên</a>' : 'Gõ thêm để lọc · Tab chèn · ↑↓ · Esc';
-    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' + legendHtml() + filterBarHtml() +
+    qbox.innerHTML = '<div class="qh"><span>' + left + '</span><span><a data-new="1" title="Tạo viết tắt riêng ngay tại đây, không cần mở CRM">➕ Thêm viết tắt</a> · <a id="pkm">🗂 Chọn nhiều + ảnh</a> · <b>Mẫu trả lời nhanh</b></span></div>' + legendHtml() + filterBarHtml() +
       '<div class="qc"><span>STT</span><span>Ký tự tắt</span><span>Chủ đề</span><span>Tin nhắn</span><span></span></div><div class="ql"></div>';
     qbox.style.display = 'flex';
     applyFilter(st);
@@ -373,7 +375,7 @@
     ebox.addEventListener('mousedown', (e) => e.stopPropagation());
     ebox.addEventListener('click', (e) => {
       const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
-      if (b.dataset.a === 'x') closeEditor(); else if (b.dataset.a === 'ok') saveEditor('me'); else if (b.dataset.a === 'team') saveEditor(estate && estate.admin ? 'team' : 'both'); else if (b.dataset.a === 'revert') revertEditor();
+      if (b.dataset.a === 'x') closeEditor(); else if (b.dataset.a === 'ok') (estate && estate.isNew ? saveNew() : saveEditor('me')); else if (b.dataset.a === 'more') addOpt(); else if (b.dataset.a === 'team') saveEditor(estate && estate.admin ? 'team' : 'both'); else if (b.dataset.a === 'revert') revertEditor();
     });
   }
   function closeEditor() { estate = null; if (ebox) { ebox.style.display = 'none'; ebox.innerHTML = ''; } }
@@ -414,11 +416,65 @@
     }));
     const t0 = ebox.querySelector('textarea'); if (t0) { t0.focus(); t0.setSelectionRange(t0.value.length, t0.value.length); }
   }
+  // ---------- THÊM VIẾT TẮT MỚI NGAY TỪ BẢNG \ (Duyên yêu cầu 2026-12-15) ----------
+  // Nút "➕ Thêm viết tắt" ở đầu bảng \ (và ở dòng "Không có viết tắt nào khớp") → hộp tạo mới. LUÔN là mục RIÊNG của CS (scope 'me', id rỗng → server tạo mới qua saveVietTat_;
+  // KHÔNG cần sửa GAS). Muốn cả team dùng → admin thêm ở CRM. Ảnh/ghi âm đính kèm thêm ở CRM (hộp này chỉ chữ). Dính từ cấm → server từ chối, giữ nguyên chữ đang gõ.
+  const NEW_OPT_MAX = 10;   // = giới hạn server (slice(0,10))
+  function openNew(prefill) {
+    ui(); hide();
+    const pf = String(prefill || '').trim();
+    const ab = pf && /^\S{1,30}$/.test(pf) && !snippets.some((s) => String(s.abbr).toLowerCase() === pf.toLowerCase()) ? pf : '';   // chữ đã gõ sau \ mà chưa có mẫu nào trùng hệt → điền sẵn
+    estate = { s: { id: '', abbr: ab, keyword: '', nhom: '', scope: 'me', options: [''] }, isNew: true, busy: false, admin: false };
+    ebox.innerHTML = '<div class="ec"><h3>➕ Thêm viết tắt mới</h3><div class="em">Viết tắt <b>riêng của bạn</b> — lưu xong dùng ngay, chỉ bạn thấy. Muốn cả team dùng thì nhờ admin thêm ở CRM → Viết tắt. Ảnh / ghi âm đính kèm thêm ở CRM.</div>' +
+      '<label>Ký tự viết tắt (1 từ, không khoảng trắng, tối đa 30 ký tự)</label><input class="fd" data-r="abbr" value="' + esc(ab) + '" maxlength="30" placeholder="vd: 1TCchung5" spellcheck="false" autocomplete="off">' +
+      '<label>Nội dung</label><div data-r="opts"><textarea data-i="0" placeholder="Nội dung sẽ chèn vào ô chat (giữ được biến {tên}, {ngày}…)" spellcheck="false"></textarea></div>' +
+      '<button type="button" data-a="more" style="margin-top:8px">+ Thêm nội dung nữa</button>' +
+      '<label>Từ khoá (tuỳ chọn, cách nhau dấu phẩy)</label><input class="fd" data-r="kw" placeholder="vd: chào, xin chào" spellcheck="false" autocomplete="off">' +
+      '<label>Thư mục / chủ đề (tuỳ chọn)</label><input class="fd" data-r="nhom" list="vt-folders" placeholder="vd: Túi tiền/Cổ — gõ tên mới = tạo thư mục mới" spellcheck="false" autocomplete="off"><datalist id="vt-folders">' + folderPaths().map((f) => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
+      '<div class="er" data-r="err"></div><div class="ba"><button type="button" data-a="x">Hủy</button><button type="button" class="p" data-a="ok">Lưu viết tắt</button></div></div>';
+    ebox.style.display = 'flex';
+    const f0 = ebox.querySelector(ab ? 'textarea' : 'input[data-r="abbr"]'); if (f0) f0.focus();
+  }
+  function addOpt() {
+    const E = estate; if (!E || !E.isNew || E.busy) return;
+    const c = ebox.querySelector('[data-r="opts"]'), n = c.querySelectorAll('textarea').length;
+    if (n >= NEW_OPT_MAX) return;
+    const t = ebox.ownerDocument.createElement('textarea'); t.dataset.i = String(n); t.placeholder = 'Nội dung ' + (n + 1); t.spellcheck = false; t.style.marginTop = '8px';
+    c.appendChild(t); t.focus();
+  }
+  function saveNew() {
+    const E = estate; if (!E || !E.isNew || E.busy) return;
+    const tas = [...ebox.querySelectorAll('textarea')], vals = tas.map((t) => t.value.replace(/\s+$/, ''));
+    const abbr = (ebox.querySelector('input[data-r="abbr"]').value || '').trim(), kw = (ebox.querySelector('input[data-r="kw"]').value || '').trim().slice(0, 200), nhom = normNhom(ebox.querySelector('input[data-r="nhom"]').value);
+    const err = ebox.querySelector('[data-r="err"]'), okb = ebox.querySelector('[data-a="ok"]');
+    const fail = (m, bad) => { err.innerHTML = m; err.style.display = 'block'; tas.forEach((t, i) => t.classList.toggle('bad', bad === i)); };
+    tas.forEach((t) => t.classList.remove('bad')); err.style.display = 'none';
+    if (!abbr) return fail('Nhập ký tự viết tắt.');
+    if (/\s/.test(abbr) || abbr.length > 30) return fail('Viết tắt phải là 1 từ (không có khoảng trắng, tối đa 30 ký tự).');
+    if (abbr.startsWith(TRIG)) return fail('Viết tắt không được bắt đầu bằng phím gọi bảng (<b>' + esc(TRIG) + '</b>) — bảng sẽ không tìm thấy.');
+    const dup = snippets.find((s) => !isTeam(s) && String(s.abbr).toLowerCase() === abbr.toLowerCase());
+    if (dup) return fail('Bạn đã có viết tắt <b>' + esc(dup.abbr) + '</b> rồi — bấm ✏️ ở dòng đó trong bảng để sửa, hoặc đặt ký tự khác.');
+    const first = vals.findIndex((v) => v.trim());
+    if (first < 0) return fail('Nội dung không được để trống.', 0);
+    const options = vals.filter((v) => v.trim()), nonEmpty = vals.map((v, i) => (v.trim() ? i : -1)).filter((i) => i >= 0);   // server đánh số "nội dung N" theo danh sách đã bỏ ô trống → đổi về đúng ô
+    const old = okb.textContent; E.busy = true; okb.disabled = true; okb.textContent = 'Đang lưu…';
+    const done = (r) => {
+      if (!estate || estate !== E) return;
+      E.busy = false; okb.disabled = false; okb.textContent = old;
+      if (!r || !r.ok) { const m = String((r && r.error) || 'Không lưu được — thử lại sau.'); const nm = /nội dung (\d+)/i.exec(m), bad = /từ cấm/i.test(m) ? (nm ? (nonEmpty[+nm[1] - 1] != null ? nonEmpty[+nm[1] - 1] : first) : first) : -1; return fail(esc(m), bad); }
+      closeEditor(); refresh(true);
+      toast('✅ Đã thêm viết tắt "' + abbr + '" — chỉ bạn thấy · gõ ' + TRIG + abbr + ' để dùng');
+    };
+    try {
+      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: '', abbr, keyword: kw, nhom, scope: 'me', fromTpl: false, updatedAt: '', as: 'me', options, images: [], audios: [] } },
+        (r) => done(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r));
+    } catch (_) { done({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
+  }
   // kind: 'me' = lưu bản riêng (mục riêng: sửa tại chỗ; mục chung: tạo bản riêng ghi đè) · 'both' = bản riêng + gửi đề xuất admin · 'team' = admin áp dụng thẳng cho cả team.
   function saveEditor(kind) {
     const E = estate; if (!E || E.busy) return;
     const tas = [...ebox.querySelectorAll('textarea')], vals = tas.map((t) => t.value.replace(/\s+$/, ''));
-    const fd = ebox.querySelector('input.fd'), nhomNew = normNhom(fd ? fd.value : E.s.nhom);
+    const fd = ebox.querySelector('input[data-r="nhom"]'), nhomNew = normNhom(fd ? fd.value : E.s.nhom);
     const err = ebox.querySelector('[data-r="err"]'), okb = ebox.querySelector('[data-a="ok"]'), tb = ebox.querySelector('[data-a="team"]');
     const fail = (m, bad) => { err.innerHTML = m; err.style.display = 'block'; tas.forEach((t, i) => t.classList.toggle('bad', bad === i)); };
     tas.forEach((t) => t.classList.remove('bad')); err.style.display = 'none';
