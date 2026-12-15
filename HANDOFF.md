@@ -1,3 +1,7 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: TÁCH BƯỚC CHO CLAUDE FREE) — CHỈ TÀI LIỆU
+- Duyên: tách phần còn lại thành các bước nhỏ để giao từng bước cho Claude bản free. ✅ `docs/MA-BOC-THAM-CAC-BUOC.md`: đoạn mở đầu dán kèm + 14 bước (B2a, B2b, B3a, B3b, B4a, B4b, B5a, B5b, B6, B7, B8a, B8b, B9 + B1 đã xong), mỗi bước có mục tiêu/file/test.
+- ⏭ VIỆC KẾ TIẾP: Duyên giao B2a (hoặc bảo phiên này làm tiếp). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B1: HÀM TÍNH SỐ MÃ TỪ SẢN PHẨM ĐƠN) — XONG B1, push main
 - Duyên chốt: sale nhập SĐT + ngày + số mã khi CHƯA có đơn; mã chỉ active khi có đơn POS; quà/bi vàng loại như chương trình thưởng; tra cứu công khai theo SĐT OK.
 - ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyRulesParse_` (Settings `luckyRules`: tối đa 5/đơn, chuỗi 3=2 mã, 5=3 mã, từ khoá bỏ "dây chuyền vàng"), `luckyCountLines_(lines, map, rules)` dùng lại `_bcLineCls_` (skip/gift = 0). Chưa có action/sheet — chỉ hàm thuần dùng ở B3 (kích hoạt).
