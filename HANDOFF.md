@@ -1,3 +1,9 @@
+## 2026-12-15 (phiên Claude — POS: XÁC NHẬN "GHI TỰ ĐỘNG" ĐÃ BẬT; BỎ B2 TRÙNG) — XONG, chỉ ghi chú
+- Duyên: "bật ghi tự động luôn nhé". KIỂM TRA: màn hình 🔌 Kết nối POS báo "Đang TỰ đồng bộ mỗi 10 phút… ghi mới 4, cập nhật 3… POS_SOURCE=1" → trigger `posDongBoTick_` chạy `_posSyncCore_({dryRun:false})` (GHI THẬT, không phải xem trước) và báo cáo đã đọc từ sheet `pos`. Không cần sửa code.
+- Lưu ý: lượt tự động chỉ quét cửa sổ từ `POS_SYNC_LAST − 10 phút` nên KHÔNG tự sửa 718 đơn cũ còn nguồn "Facebook" (chưa có "(ID)"). Việc đó vẫn cần Duyên bấm "Ghi vào sheet pos" khoảng 01/12→hôm nay (2 lần, mỗi lần ≤400 cập nhật).
+- Phiên này có bản B2 riêng (nhánh local `backup-b2-duplicate`, chưa push) TRÙNG với B2–B5 của phiên khác → bỏ, giữ bản trên main. NGUYÊN NHÂN GỐC: mẫu đơn gửi cho nhiều phiên cùng lúc.
+- ⏭ VIỆC KẾ TIẾP: Duyên bấm Ghi 2 lần rồi chạy lại Xem trước (kỳ vọng nguonDoi 0). ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — POS: XÁC MINH "ID PAGE Ở TRƯỜNG `account`" BẰNG DRY-RUN THẬT) — XONG, chỉ tài liệu
 - Duyên chạy dry-run 01/12 → 15/12 (1.868 đơn) và dán kết quả `nguonId`. KẾT LUẬN: **ID Page ở trường `account`** (Facebook 643/643, Zalo 96/96 đơn có; tên ở `account_name`). Code `_posNguonDon_` ĐÃ lấy đúng (ưu tiên `account.id` → `account` → `page_id` → `page.id`) nên KHÔNG cần sửa code. Nguồn không có ID: "Quầy Hào Nam" 320, "Fb Phạm Thu Hiền" 111, "Kênh Dược" 12, "CSKH Tâm" 1, Tiktok 21, "Bảo hành" 222/232, "Hiền Tour - Kênh chính chủ" 8/9 (nguồn nhập tay/quầy/Tiktok) → chỉ loại được theo TÊN nguồn, không có ID chuẩn.
 - Dry-run: `append 0`, `update 718`, `unchanged 729`, `nguonDoi 718` → sheet `pos` đã có đơn nhưng cột H mới chỉ "Facebook" (chưa có "(ID)"); cả 718 cập nhật đều là đổi cột Nguồn đơn. `beforeFrom 421` = đơn trước 01/12 giờ VN bị bỏ đúng ý.
