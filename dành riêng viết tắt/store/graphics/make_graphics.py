@@ -12,14 +12,14 @@ def icon_svg(size, rounded=False):
 <path d="M136 120h240a40 40 0 0 1 40 40v130a40 40 0 0 1-40 40H250l-82 64v-64h-32a40 40 0 0 1-40-40V160a40 40 0 0 1 40-40z" fill="#fff"/>
 <path d="M276 148 190 280h62l-18 84 94-136h-64z" fill="#0E7490"/>
 </svg>'''
-COPY = {'en': ('VietTat', 'Type a shortcut. Send the full reply.', ['hi', 'Hello {name}! How can I help you today?']),
+COPY = {'en': ('SmartExpand', 'Type a shortcut. Send the full reply.', ['hi', 'Hello {name}! How can I help you today?']),
         'vi': ('Viết Tắt', 'Gõ viết tắt. Gửi trọn câu trả lời.', ['ch', 'Chào {tên} 😊 Mình có thể giúp gì cho bạn ạ?'])}
 def feature_html(lang):
     t, sub, (ab, full) = COPY[lang]
     return f'''<html><body style="margin:0;width:1024px;height:500px;font-family:'Roboto','DejaVu Sans',sans-serif;background:linear-gradient(120deg,#0B4F63 0%,#0E7490 45%,#14B8A6 100%);display:flex;align-items:center;overflow:hidden;position:relative">
 <div style="position:absolute;right:-120px;top:-140px;width:520px;height:520px;border-radius:50%;background:rgba(255,255,255,.07)"></div>
 <div style="margin-left:70px;width:150px;height:150px;border-radius:34px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.28)">{icon_svg(150)}</div>
-<div style="margin-left:40px;color:#fff;max-width:420px"><div style="font-size:72px;font-weight:700;line-height:1">{t}</div><div style="font-size:28px;margin-top:16px;opacity:.95;line-height:1.25">{sub}</div></div>
+<div style="margin-left:40px;color:#fff;max-width:420px"><div style="font-size:60px;font-weight:700;line-height:1">{t}</div><div style="font-size:28px;margin-top:16px;opacity:.95;line-height:1.25">{sub}</div></div>
 <div style="position:absolute;right:56px;top:120px;width:300px">
 <div style="background:rgba(255,255,255,.18);border-radius:18px;padding:14px 18px;color:#fff;font-size:24px;margin-left:60px;text-align:right">{ab}</div>
 <div style="margin:12px 0;color:#fff;font-size:30px;text-align:center">↓</div>

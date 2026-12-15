@@ -699,6 +699,24 @@ function _posShapeOf_(obj) {
   var sample = walk(obj, '', '', 0);
   return { paths: paths, sample: sample };
 }
+// Tom tat GON cac truong "Nguon don" cua toi da 100 don (Duyen 2026-12-15: mau 1 don Tiktok cho thay account=null, page_id=null → can biet don FACEBOOK co ID Page o truong nao).
+// Tra: { n, byNguon: {order_sources_name: {n, account, account_name, page_id, conversation_id, post_id, ads_source}} (so don CO gia tri tung truong), rows: toi da 12 dong mau uu tien nguon KHONG phai Tiktok }.
+// Chi gom truong ve nguon/Page (ten Page khong phai du lieu ca nhan) — KHONG co ten/SDT khach.
+function _posNguonSummary_(url) {
+  var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), code = resp.getResponseCode();
+  if (code !== 200) return { http: code };
+  var d = JSON.parse(resp.getContentText()), list = d.data || d.orders || [], F = ['account', 'account_name', 'page_id', 'conversation_id', 'post_id', 'ads_source'];
+  var has = function(v) { return v !== null && v !== undefined && v !== '' && !(typeof v === 'object' && !Object.keys(v).length); };
+  var by = {}, rows = [];
+  list.forEach(function(o) {
+    var src = String((o && o.order_sources_name) || '(trong)'), b = by[src] || (by[src] = { n: 0 });
+    b.n++; F.forEach(function(f) { if (has(o[f])) b[f] = (b[f] || 0) + 1; });
+  });
+  var pick = function(o) { var r = { id: String(o.id || ''), src: String(o.order_sources_name || ''), order_sources: o.order_sources == null ? null : o.order_sources }; F.forEach(function(f) { r[f] = has(o[f]) ? (typeof o[f] === 'object' ? JSON.stringify(o[f]).slice(0, 120) : String(o[f]).slice(0, 120)) : null; }); return r; };
+  list.filter(function(o) { return !/tiktok/i.test(String(o && o.order_sources_name || '')); }).slice(0, 12).forEach(function(o) { rows.push(pick(o)); });
+  if (rows.length < 12) list.filter(function(o) { return /tiktok/i.test(String(o && o.order_sources_name || '')); }).slice(0, 12 - rows.length).forEach(function(o) { rows.push(pick(o)); });
+  return { http: 200, n: list.length, total: d.total_entries != null ? d.total_entries : null, byNguon: by, rows: rows };
+}
 function posOrdersProbe_(data) {
   var a = _posKeyAdmin_(data); if (a.err) return a.err;
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
@@ -709,9 +727,10 @@ function posOrdersProbe_(data) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.' });
     var t0 = Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000), t1 = Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000);
     var base = POS_API_BASE_ + '/shops/' + encodeURIComponent(shop.id) + '/orders?api_key=' + encodeURIComponent(key) + '&page_size=3&page_number=1';
+    // THEO TAI LIEU CHINH THUC (order.pancake.vn/developers/api — Orders): loc theo thoi gian CHI co tac dung khi kem updateStatus (inserted_at = luc tao don, updated_at = luc sua gan nhat) + startDateTime/endDateTime (epoch giay).
     var variants = [
-      { name: 'startDateTime/endDateTime (epoch giay)', q: '&startDateTime=' + t0 + '&endDateTime=' + t1 },
-      { name: 'start_date/end_date (yyyy-MM-dd)', q: '&start_date=' + from + '&end_date=' + to },
+      { name: 'updateStatus=inserted_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=inserted_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
+      { name: 'updateStatus=updated_at + startDateTime/endDateTime (epoch giay)', q: '&updateStatus=updated_at&startDateTime=' + t0 + '&endDateTime=' + t1 },
       { name: 'khong loc ngay', q: '' }
     ];
     var tries = variants.map(function (v) {
@@ -726,7 +745,9 @@ function posOrdersProbe_(data) {
       } catch (e) { out.error = _posApiClean_(e && e.message || e); }
       return out;
     });
-    return jsonOut_({ ok: true, shop: shop.name, shopId: String(shop.id), from: from, to: to, tries: tries });
+    var nguon = null;
+    try { nguon = _posNguonSummary_(base.replace('page_size=3', 'page_size=100') + '&updateStatus=inserted_at&startDateTime=' + t0 + '&endDateTime=' + t1); } catch (en) { nguon = { error: _posApiClean_(en && en.message || en) }; }
+    return jsonOut_({ ok: true, shop: shop.name, shopId: String(shop.id), from: from, to: to, tries: tries, nguon: nguon });
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 

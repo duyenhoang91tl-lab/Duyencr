@@ -4,6 +4,7 @@
  *   1) index.html: đổi <script src="js/x.js"> của module thành <script type="text/lazy" data-lazy="TEN" src="js/x.js"> — trình duyệt KHÔNG tải thẻ type lạ;
  *      tools/build-dist.js vẫn đóng dấu ?v=<băm nội dung> cho src nên file nạp sau vẫn cache immutable đúng.
  *   2) file stub nhỏ (nạp ngay) gọi LazyJs.stub('TEN', ['hàmVàoCửa1', 'hàmVàoCửa2']): mỗi tên thành hàm giả → lần gọi đầu nạp module (đúng thứ tự thẻ) rồi gọi hàm THẬT với cùng tham số.
+ *   Tab (registerExtraTab) nạp khi cần: LazyJs.tab('TEN', 'idTab', 'nhãn') ở file stub; module gọi lại registerExtraTab('idTab', …) như cũ.
  *   LƯU Ý: hàm giả trả Promise → CHỈ stub hàm "mở màn/xuất file" (không ai dùng giá trị trả về). Hàm trả giá trị dùng ngay (vd _ktAllowed_) phải giữ ở file nạp ngay.
  * Hàm thật phải khai báo dạng `function tên(){}` ở cấp file (ghi đè được hàm giả). Lỗi mạng: báo toast, lần bấm sau tự thử lại. */
 (function () {
@@ -48,5 +49,20 @@
       window[fn] = s;
     });
   }
-  window.LazyJs = { load: load, stub: stub, isLoaded: function (name) { return !!(mods[name] && mods[name].done); } };
+  // Tab bổ sung (registerExtraTab, js/40) nạp khi cần: đăng ký tab NGAY (nút ở thanh tab + khung) với hàm vẽ giả; lần mở đầu nạp module — module phải gọi lại
+  // registerExtraTab(tabId, …) (như trước khi tách) để thay hàm vẽ thật — rồi chạy hàm vẽ thật. Các lần mở sau gọi thẳng hàm thật (không qua đây).
+  function tab(name, tabId, label) {
+    if (typeof registerExtraTab !== 'function') { console.error('LazyJs.tab: js/40 (registerExtraTab) chưa nạp'); return; }
+    var stubRender = function () {
+      var before = _EXTRA_TABS[tabId];
+      return load(name).then(function () {
+        var t = _EXTRA_TABS[tabId];
+        if (!t || t === before || t.render === stubRender) throw new Error('Module ' + name + ' không đăng ký lại tab ' + tabId);
+        try { t.render(); } catch (e) { console.warn('[tab ' + tabId + ']', e); }
+      }).catch(function (e) { warn('Không mở được chức năng (' + name + '): ' + (e && e.message || e) + ' — kiểm tra mạng rồi bấm lại.'); });
+    };
+    stubRender.__lazyStub = name;
+    registerExtraTab(tabId, label, stubRender);
+  }
+  window.LazyJs = { load: load, stub: stub, tab: tab, isLoaded: function (name) { return !!(mods[name] && mods[name].done); } };
 })();
