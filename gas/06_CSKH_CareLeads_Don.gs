@@ -1197,10 +1197,15 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   if (!sh) return [];
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:T (S = Tiền trả trước, T = Đơn giá niêm yết)
+  var isPos = sheetName === POS_ORDERS_SHEET;   // sheet 'pos' co them cot T (chi so 19) = MA DON POS (vd M49578) — khoa upsert cua dong bo; sheet "du lieu don" cu KHONG doc cot T
+  var vals = sh.getRange(2, 1, last - 1, isPos ? Math.min(POS_SHEET_WIDTH_, sh.getMaxColumns()) : Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:S (S = Don gia niem yet)
   var conv = _donConvertRows_(vals, 2, '');
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
-  return conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName; return o; });
+  return conv.items.map(function (it) {
+    var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    return o;
+  });
 }
 // Gop 2 nguon: "du lieu don" chi giu don co ngay < fromYmd (hoac khong doc duoc ngay); 'pos' chi giu don co ngay >= fromYmd (hoac khong doc duoc ngay — khong bo am tham doanh thu). Khong don nao vao CA HAI nguon.
 function _donMergeBySource_(oldRows, posRows, fromYmd) {
