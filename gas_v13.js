@@ -30818,3 +30818,26 @@ function luckyCountLines_(lines, map, rules) {
   return { total: total, capped: sum > R.maxPerOrder, max: R.maxPerOrder, detail: det };
 }
 function _luckyIsVong_(l, map, R) { var name = String((l && l.name) || ''); var f = _bcFold_(name); if (R.skipKeywords.some(function (k) { return k && f.indexOf(k) >= 0; })) return false; return _bcLineCls_(l && l.code, name, map || {}).cls === 'vong'; }
+
+// ═══════════ MÃ BỐC THĂM — B2a: SINH MÃ (hàm thuần) ═══════════
+// Mã = "T" + tháng (1–12, không đệm 0) + "-" + 6 ký tự; bảng ký tự bỏ I, O, 0, 1 cho dễ đọc/gõ. VD "T12-K7M2QX".
+// existing: mảng hoặc object (khoá = mã) các mã ĐÃ CÓ trong sheet — so sánh KHÔNG phân biệt hoa/thường. month: 1–12. rng: () => [0,1) (mặc định Math.random, tiêm để test).
+var LUCKY_CODE_CHARS_ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function luckyGenCodes_(existing, n, month, rng) {
+  n = Math.floor(Number(n)); month = Math.floor(Number(month));
+  if (!(n >= 1 && n <= 10)) throw new Error('So ma phai tu 1 den 10.');
+  if (!(month >= 1 && month <= 12)) throw new Error('Thang khong hop le.');
+  var rand = typeof rng === 'function' ? rng : Math.random, used = {};
+  if (Array.isArray(existing)) existing.forEach(function (c) { used[String(c).toUpperCase()] = 1; });
+  else if (existing && typeof existing === 'object') Object.keys(existing).forEach(function (c) { used[String(c).toUpperCase()] = 1; });
+  var out = [], tries = 0, prefix = 'T' + month + '-';
+  while (out.length < n) {
+    if (++tries > 5000) throw new Error('Khong sinh duoc ma khong trung (thu 5000 lan).');
+    var s = '';
+    for (var i = 0; i < 6; i++) { var k = Math.floor(rand() * LUCKY_CODE_CHARS_.length); if (!(k >= 0)) k = 0; s += LUCKY_CODE_CHARS_.charAt(Math.min(k, LUCKY_CODE_CHARS_.length - 1)); }
+    var code = prefix + s;
+    if (used[code]) continue;
+    used[code] = 1; out.push(code);
+  }
+  return out;
+}

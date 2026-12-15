@@ -1,7 +1,7 @@
 # Mã bốc thăm — TÁCH BƯỚC để giao từng bước cho Claude (bản free, ngữ cảnh ngắn)
 
-Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1 ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_` trong gas_v13.js, test tools/test-lucky-count.js).
-Còn **14 bước nhỏ** (B2a → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
+Đọc trước: `docs/KE-HOACH-MA-BOC-THAM.md` (đặc tả, mục 7, 11 thắng nếu lệch). B1 và B2a ĐÃ XONG (`luckyCountLines_`, `luckyRulesParse_`, `luckyGenCodes_(existing, n, month, rng)` trong gas_v13.js; test tools/test-lucky-count.js, test-lucky-gen.js).
+Còn **12 bước nhỏ** (B2b → B9). Mỗi bước = 1 lần giao việc = 1 push. Làm ĐÚNG THỨ TỰ (bước sau dùng kết quả bước trước).
 
 ## Đoạn mở đầu dán KÈM MỌI BƯỚC
 ```
@@ -16,7 +16,7 @@ Commit message ghi NGUYÊN NHÂN GỐC + VIỆC TIẾP. Không sửa thư mục 
 Sau mỗi bước Duyên nhớ: Ctrl+F5 (web) / reload extension / chờ deploy-gas xanh.
 
 ---
-## B2a — Hàm sinh mã (hàm thuần)
+## B2a — Hàm sinh mã (hàm thuần) — ✅ XONG 15/12
 Mục tiêu: `luckyGenCodes_(existingSet, n, month, rng)` trong gas_v13.js (cuối file, cạnh `luckyCountLines_`). Mã `T<tháng>-` + 6 ký tự từ bảng `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (bỏ I,O,0,1). Ví dụ `T12-K7M2QX`. Không trùng `existingSet` và không trùng nhau trong lô; n từ 1–10; rng tiêm vào được để test. Trả mảng mã.
 Test `tools/test-lucky-gen.js`: đúng định dạng, không trùng, tránh tập có sẵn, n sai → lỗi, đụng độ nhiều (rng cố định) vẫn ra đủ; phá thử.
 

@@ -1,3 +1,8 @@
+## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B2a: HÀM SINH MÃ) — XONG, push main
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `luckyGenCodes_(existing, n, month, rng)` → mã `T<tháng>-` + 6 ký tự (bỏ I,O,0,1), n 1–10, không trùng mã cũ (không phân biệt hoa/thường) và không trùng trong lô; chặn lặp vô hạn (5000 lần); `rng` tiêm được để test.
+- 🧪 `tools/test-lucky-gen.js` (15 ca); phá thử 4 kiểu (bỏ tránh trùng, thêm I/O/0/1, phân biệt hoa thường, n tới 99) đều đỏ. count + entrypoints xanh.
+- ⏭ VIỆC KẾ TIẾP: B2b `luckyCreate` (action + sheet "Mã bốc thăm", dùng hàm này, chặn trùng lô, trả câu gửi khách). Chi tiết docs/MA-BOC-THAM-CAC-BUOC.md. ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM: TÁCH BƯỚC CHO CLAUDE FREE) — CHỈ TÀI LIỆU
 - Duyên: tách phần còn lại thành các bước nhỏ để giao từng bước cho Claude bản free. ✅ `docs/MA-BOC-THAM-CAC-BUOC.md`: đoạn mở đầu dán kèm + 14 bước (B2a, B2b, B3a, B3b, B4a, B4b, B5a, B5b, B6, B7, B8a, B8b, B9 + B1 đã xong), mỗi bước có mục tiêu/file/test.
 - ⏭ VIỆC KẾ TIẾP: Duyên giao B2a (hoặc bảo phiên này làm tiếp). ĐANG LÀM: không.
