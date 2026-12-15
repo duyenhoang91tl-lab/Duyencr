@@ -87,8 +87,8 @@ async function _bs32Save_(list){
   } catch (e) { if (typeof toast === 'function') toast('❌ Lưu cài đặt nguồn lỗi: ' + e.message); }
 }
 function _bs32Toggle_(enc, on){
-  var name = decodeURIComponent(enc), k = _bs32Fold_(name);
-  var cur = _bs32List_().filter(function(s){ return _bs32Fold_(s) !== k; });
+  var name = decodeURIComponent(enc), k = _bs32Fold_(name), ks = _bs32Keys_(name);
+  var cur = _bs32List_().filter(function(s){ if (_bs32Fold_(s) === k) return false; var o = _bs32Keys_(s); for (var i = 0; i < o.length; i++) if (ks.indexOf(o[i]) !== -1) return false; return true; });
   if (on) cur.push(name);
   _bs32Save_(cur);
 }
@@ -112,6 +112,19 @@ function _bs32PageNameOf_(src, d){
   } catch (e) {}
   return '';
 }
+// Tên + ID hiển thị cho ô cài đặt (Duyên 2026-12-15: "hiện cả ID, tên kênh để tìm cho dễ"). Tên lấy từ chính chuỗi nguồn ("Nền tảng / Tên (ID)"), không thì tra Page, không thì tìm đơn khác có cùng ID.
+function _bs32Parts_(src, d){
+  var t = String(src == null ? '' : src).trim(), id = '', name = '';
+  var m = t.match(/\((\d+)\)\s*$/);
+  if (/^\d+$/.test(t)) id = t; else if (m) id = m[1];
+  if (!/^\d+$/.test(t)){ name = t.replace(/\(\d+\)\s*$/, '').trim(); var sl = name.indexOf('/'); if (sl !== -1) name = name.slice(sl + 1).trim(); }
+  if (!name && id){
+    name = _bs32PageNameOf_(t, d);
+    if (!name){ var os = (d && d.orders) || []; for (var i = 0; i < os.length && !name; i++){ var g = String((os[i] && os[i].nguonDon) || ''), mm = g.match(/\((\d+)\)\s*$/); if (mm && mm[1] === id){ var nn = g.replace(/\(\d+\)\s*$/, '').trim(), s2 = nn.indexOf('/'); if (s2 !== -1) nn = nn.slice(s2 + 1).trim(); name = nn; } } }
+  }
+  return { name: name, id: id };
+}
+function _bs32Label_(src, d){ var p = _bs32Parts_(src, d); return p.name && p.id ? p.name + ' (' + p.id + ')' : (p.name || p.id || String(src)); }
 var _bs32PagesAsked = false;
 function _bs32LoadPageNames_(){   // tải danh sách Page 1 lần rồi vẽ lại để tên hiện ra
   if (_bs32PagesAsked || typeof _pkLoadPageMap !== 'function') return;
@@ -128,14 +141,25 @@ function _bs32PanelHtml_(d){
   var cnt = {}, name = {};
   ((d && d.orders) || []).forEach(function(o){ var t = String((o && o.nguonDon) || '').trim(); if (!t) return; var k = _bs32Fold_(t); cnt[k] = (cnt[k] || 0) + 1; if (!name[k]) name[k] = t; });
   list.forEach(function(s){ var k = _bs32Fold_(s); if (!name[k]) name[k] = s; });
-  var keys = Object.keys(name).sort(function(a, b){ return (setEx[b] ? 1 : 0) - (setEx[a] ? 1 : 0) || (cnt[b] || 0) - (cnt[a] || 0) || (name[a] < name[b] ? -1 : 1); });
+  // Gộp các dòng cùng 1 nguồn (vd mục "107712617321796" trong danh sách loại và đơn "Facebook / Tên (107712617321796)") thành 1 dòng: nhóm theo ID, không có ID thì theo tên; giữ chuỗi có đủ tên + ID làm đại diện.
+  var grp = {};
+  Object.keys(name).forEach(function(k){
+    var pp0 = _bs32Parts_(name[k], d), gk = pp0.id ? 'id:' + pp0.id : 'nm:' + _bs32Fold_(pp0.name || name[k]), g = grp[gk];
+    var hasName = /[^\d\s]/.test(String(name[k]).replace(/\(\d+\)\s*$/, ''));
+    if (!g) grp[gk] = { k: k, hasName: hasName, cnt: cnt[k] || 0 };
+    else { g.cnt += cnt[k] || 0; if (hasName && !g.hasName){ g.k = k; g.hasName = true; } }
+  });
+  var cnt2 = {}, name2 = {};
+  Object.keys(grp).forEach(function(gk){ var g = grp[gk]; cnt2[g.k] = g.cnt; name2[g.k] = name[g.k]; });
+  cnt = cnt2; name = name2;
+  var keys = Object.keys(name).sort(function(a, b){ return (_bs32IsExcluded_(name[b], setEx) ? 1 : 0) - (_bs32IsExcluded_(name[a], setEx) ? 1 : 0) || (cnt[b] || 0) - (cnt[a] || 0) || (name[a] < name[b] ? -1 : 1); });
   var esc_ = (typeof esc === 'function') ? esc : function(x){ return String(x); };
   _bs32LoadPageNames_();
   var rows = keys.map(function(k){
-    var pn = _bs32PageNameOf_(name[k], d);
+    var pp = _bs32Parts_(name[k], d), pn = pp.name, isEx = _bs32IsExcluded_(name[k], setEx);
     return '<label style="display:flex;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px">' +
-      '<input type="checkbox"' + (setEx[k] ? ' checked' : '') + ' onchange="_bs32Toggle_(\'' + encodeURIComponent(name[k]).replace(/'/g, '%27') + '\',this.checked)">' +
-      '<span style="flex:1;word-break:break-all">' + (pn ? '<b>' + esc_(pn) + '</b> <span class="sr-sub">(' + esc_(name[k]) + ')</span>' : esc_(name[k])) + '</span><span class="sr-sub">' + (cnt[k] ? cnt[k] + ' đơn kỳ này' : 'không có đơn kỳ này') + '</span></label>';
+      '<input type="checkbox"' + (isEx ? ' checked' : '') + ' onchange="_bs32Toggle_(\'' + encodeURIComponent(name[k]).replace(/'/g, '%27') + '\',this.checked)">' +
+      '<span style="flex:1;word-break:break-all">' + (pn ? '<b>' + esc_(pn) + '</b>' + (pp.id ? ' <span class="sr-sub">· ID: ' + esc_(pp.id) + '</span>' : '') : (pp.id ? '<span class="sr-sub">ID: </span><b>' + esc_(pp.id) + '</b> <span class="sr-sub">(chưa biết tên kênh)</span>' : esc_(name[k]))) + '</span><span class="sr-sub">' + (cnt[k] ? cnt[k] + ' đơn kỳ này' : 'không có đơn kỳ này') + '</span></label>';
   }).join('');
   return '<details style="margin:10px 0 18px;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface)">' +
     '<summary style="cursor:pointer;font-weight:700">⚙ Cài đặt nguồn thi đua — nguồn bị LOẠI khỏi doanh thu mục 3.2 (' + list.length + ' nguồn)</summary>' +
@@ -152,7 +176,7 @@ function _bs32SectionHtml_(d, saleRows){
   if (!list.length) return '<div class="sr-empty sr-empty-lg">Chưa chọn nguồn nào để loại — mục 3.2 đang bằng mục 3.1. ' + (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin' ? 'Tích nguồn ở ô cài đặt bên dưới.' : 'Liên hệ admin.') + '</div>' + _bs32PanelHtml_(d);
   var a = _bs32Adjust_(d, saleRows, list);
   var money = (typeof _srMoney === 'function') ? _srMoney : function(n){ return String(n); };
-  var note = '<div class="sr-sub guide-text" style="margin-bottom:6px">Đã loại <b>' + a.exOrders + '</b> đơn (giá trị sau giảm ' + money(a.exGiaTri) + ') thuộc nguồn: ' + (list.join(', ')) + '. Doanh thu, số đơn, COD và tỷ lệ chốt của từng Sale ở dưới đã trừ phần này (phần Chia quầy giữ nguyên).</div>';
+  var note = '<div class="sr-sub guide-text" style="margin-bottom:6px">Đã loại <b>' + a.exOrders + '</b> đơn (giá trị sau giảm ' + money(a.exGiaTri) + ') thuộc nguồn: ' + list.map(function(x){ return _bs32Label_(x, d); }).join(', ') + '. Doanh thu, số đơn, COD và tỷ lệ chốt của từng Sale ở dưới đã trừ phần này (phần Chia quầy giữ nguyên).</div>';
   var view = _srTeamViewHtml_(a.d, a.rows).replace('id="sr-teamview"', 'id="sr-teamview-32"').replace('id="sr-b-teamquick"', 'id="sr-b-teamquick-32"');   // tránh trùng id với mục 3.1
   return note + view + _bs32PanelHtml_(d);
 }

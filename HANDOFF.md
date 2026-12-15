@@ -1,3 +1,9 @@
+## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: Ô CÀI ĐẶT HIỆN CẢ TÊN KÊNH + ID) — XONG, push main
+- Duyên yêu cầu: phần chọn nguồn loại phải hiện cả ID lẫn tên kênh để tìm cho dễ. NGUYÊN NHÂN GỐC: ô chỉ hiện tên khi tra được trong danh sách Page đã nạp; nguồn chỉ là ID thì chỉ thấy dãy số, và 1 nguồn có thể hiện 2 dòng (mục ID + đơn "Tên (ID)").
+- ✅ `js/99-n-b-src32.js`: `_bs32Parts_`/`_bs32Label_` lấy tên từ chính chuỗi "Nền tảng / Tên (ID)", danh sách Page, hoặc đơn khác cùng ID → dòng hiện **Tên kênh** · ID: …; chưa biết tên thì hiện "ID: … (chưa biết tên kênh)". Gộp các dòng cùng nguồn thành 1 (nhóm theo ID, không có ID thì theo tên). Dòng tự tích nếu khớp danh sách loại theo ID/tên; bỏ tích gỡ luôn mục ID tương ứng. Dòng ghi chú đầu mục 3.2 cũng hiện "Tên (ID)".
+- ✅ `tools/test-b-src32.js` thêm 7 ca (phá thử 2 lần: bỏ tích theo khớp, bỏ gộp dòng → test đỏ). index.html `?v=20261215b`.
+- VIỆC KẾ TIẾP: Duyên Ctrl+F5, mở ⚙ Cài đặt nguồn thi đua kiểm tên + ID đã đủ chưa; nguồn nào còn "chưa biết tên kênh" thì nạp báo cáo Pancake của Page đó.
+
 ## 2026-12-15 (phiên Claude — BÁO CÁO B MỤC 3.2: PAGE ĐÃ LOẠI VẪN BỊ TÍNH DOANH THU) — XONG, push main
 - Duyên báo: mục 3.2 đã tích loại nguồn nhưng vd Nguyễn Thủy chạy page HT3 chỉ 20-30tr mà báo cáo vẫn ra ~200tr (là doanh thu các page đã loại). NGUYÊN NHÂN GỐC: `_bs32Adjust_` so NGUYÊN CHUỖI "Nguồn đơn" với danh sách loại; cột này của đa số đơn có dạng "Facebook / Tên Page (ID)" còn danh sách loại lưu riêng ID → không khớp → đơn không bị trừ.
 - ✅ `js/99-n-b-src32.js`: thêm `_bs32Keys_` / `_bs32IsExcluded_` — khớp theo chuỗi đầy đủ · ID Page cuối "(…)" (hoặc cả chuỗi là số) · tên Page (bỏ "Nền tảng /" và "(ID)"), cùng cách GAS tách. `tools/test-b-src32.js` thêm 3 ca đúng ví dụ Thủy (phá thử: bỏ khớp ID → test đỏ). index.html `?v=20261215a`. Mục 3.1 không đổi.

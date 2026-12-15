@@ -44,7 +44,7 @@ ok(PN('Facebook / Abc (107712617321796)') === 'Hiền Tour Shop', 'chuỗi dạn
 ok(PN('999') === '' && PN('Cửa hàng Hiền Tour') === '', 'mã lạ / nguồn đã là chữ → không có tên phụ (giữ nguyên như cũ)');
 ok(PN('308016153', { saleCloseByPage: { pages: [{ pageId: '308016153', pageName: 'Page Từ Báo Cáo' }] } }) === 'Page Từ Báo Cáo', 'không có trong serverPages → lấy tên từ d.saleCloseByPage.pages');
 const html2 = P({ orders: [{ nguonDon: '107712617321796' }] });
-ok(html2.indexOf('<b>Hiền Tour Shop</b>') >= 0 && html2.indexOf('(107712617321796)') >= 0, 'ô cài đặt hiện CẢ tên đậm lẫn mã trong ngoặc');
+ok(html2.indexOf('<b>Hiền Tour Shop</b>') >= 0 && html2.indexOf('ID: 107712617321796') >= 0, 'ô cài đặt hiện CẢ tên kênh đậm lẫn ID');
 ok(html2.indexOf('Cửa hàng Hiền Tour') >= 0, 'nguồn chữ vẫn hiện bình thường');
 // ── Lỗi Duyên báo 2026-12-15: nguồn dạng "Facebook / Tên Page (ID)" không khớp danh sách chỉ có ID → page đã loại vẫn bị tính (Nguyễn Thủy 200tr, HT3 chỉ 20-30tr) ──
 const ordT = [
@@ -57,6 +57,20 @@ const rt = A({ orders: ordT, saleCloseRate: [] }, rowT, DEF);
 ok(rt.exOrders === 3 && rt.exGiaTri === 190e6, 'nguồn "Nền tảng / Tên (ID)" khớp theo ID cuối chuỗi + theo tên "Cửa hàng Hiền Tour" → loại 3 đơn 190tr');
 ok(rt.rows[0].giaTri === 25e6 && rt.rows[0].orders === 1, 'Thủy chỉ còn 25tr của page HT3 (được tính), không còn 215tr: ' + JSON.stringify(rt.rows[0]));
 ok(A({ orders: [{ nguonDon: 'Facebook / HT3 (1077126173217960)', saleThe: 'Thủy', giaTriSauGiam: 5e6 }], saleCloseRate: [] }, rowT, DEF).exOrders === 0, 'ID dài hơn/khác 1 chữ số KHÔNG bị khớp nhầm');
+// ── 2026-12-15: ô cài đặt hiện tên kênh + ID để tìm cho dễ; tích/bỏ tích theo khớp ID/tên ──
+vm.runInContext("_pkState={pageMapLoaded:true,serverPages:[]}", ctx);   // không có danh sách Page → tên phải lấy từ chính đơn
+const PT = vm.runInContext('_bs32Parts_', ctx), LB = vm.runInContext('_bs32Label_', ctx);
+ok(JSON.stringify(PT('Facebook / Page Loại A (107712617321796)')) === JSON.stringify({ name: 'Page Loại A', id: '107712617321796' }), 'chuỗi "Nền tảng / Tên (ID)" → tách đủ tên + ID');
+const dT = { orders: [{ nguonDon: 'Facebook / Hiền Tour HT3 (555000111)' }] };
+ok(JSON.stringify(PT('555000111', dT)) === JSON.stringify({ name: 'Hiền Tour HT3', id: '555000111' }), 'nguồn chỉ là ID → tìm tên từ đơn khác cùng ID');
+ok(LB('555000111', dT) === 'Hiền Tour HT3 (555000111)' && LB('Cửa hàng Hiền Tour') === 'Cửa hàng Hiền Tour' && LB('777') === '777', 'nhãn: tên (ID) / chỉ tên / chỉ ID khi chưa biết tên');
+const html3 = P({ orders: [{ nguonDon: 'Facebook / Page Loại A (107712617321796)' }, { nguonDon: 'Facebook / Hiền Tour HT3 (555000111)' }] });
+ok(html3.indexOf('<b>Page Loại A</b>') >= 0 && html3.indexOf('ID: 107712617321796') >= 0, 'ô cài đặt: "Page Loại A" hiện tên + ID');
+ok(/type="checkbox" checked onchange="[^"]*"><span[^>]*><b>Page Loại A<\/b>/.test(html3) && /type="checkbox" onchange="[^"]*"><span[^>]*><b>Hiền Tour HT3<\/b>/.test(html3), 'Page Loại A tự tích (khớp ID trong danh sách loại), HT3 không tích', html3);
+ok((html3.match(/<b>Page Loại A<\/b>/g) || []).length === 1 && html3.indexOf('1 đơn kỳ này') >= 0, 'mục ID trong danh sách loại + đơn "Tên (ID)" gộp thành 1 dòng (không trùng), đếm đơn đúng');
+vm.runInContext("BSRC32_EXCLUDED=null; _bs32Save_=function(l){ BSRC32_EXCLUDED=l; };", ctx);
+vm.runInContext("_bs32Toggle_(encodeURIComponent('Facebook / Page Loại A (107712617321796)'), false)", ctx);
+ok(L().indexOf('107712617321796') === -1 && L().length === 5, 'bỏ tích "Tên (ID)" → gỡ luôn mục ID trong danh sách (không bị tích lại)');
 const gas = read('gas_v13.js');
 ok(/_ADMIN_ONLY_SETTING_KEYS_ = \{[^}]*bSrcExclude32: 1/.test(gas) && /key.*BSRC32_KEY|BSRC32_KEY = 'bSrcExclude32'/.test(read('js/99-n-b-src32.js')), 'GAS: key bSrcExclude32 nằm trong _ADMIN_ONLY_SETTING_KEYS_ (chỉ admin ghi setSetting) và khớp key phía client');
 const rd = read('js/11-fn-srload.js'), ix = read('index.html');
