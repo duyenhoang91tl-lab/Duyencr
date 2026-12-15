@@ -1,3 +1,8 @@
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B3b: BỎ BẢN TRÙNG, GIỮ `luckyActivateRun_` CỦA PHIÊN KHÁC) — chỉ ghi chú
+- Phiên khác đã push B3b (`luckyActivateRun_`/`luckyActivatePlan_`/`luckyList_`/`luckyActivateNow`) lên main trước; bản của phiên này TRÙNG nên không đẩy lên (lần thứ 3 hai phiên cùng làm một bước song song: phải `git fetch` + đọc HANDOFF.md ngay trước khi code).
+- Đã chạy thử các ca bổ sung của phiên này lên bản trên main: các khác biệt đều là chủ ý thiết kế của bản main (sheet pos trống → skipped, todayYmd = hôm qua). MỘT ĐIỂM CẦN XỬ LÝ Ở B7: `_luckyBatchesFromRows_` chỉ lấy mã `cho`/`active`, nên mã `trung` KHÔNG chiếm hạn mức đơn → mã `cho` khác của cùng SĐT có thể bị gắn thêm vào đơn mà mã đã trúng đang giữ (vượt `luckyCountLines_`). Khi làm B7 (đánh dấu trúng) phải đưa mã `trung` vào `luckyMatch_` như `active` (nhưng không bao giờ đổi trạng thái của nó) và thêm test.
+- ⏭ VIỆC KẾ TIẾP: B4b. Nên hỏi Duyên phiên nào đang làm để khỏi trùng. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B4a: BỎ BẢN TRÙNG, GIỮ `js/111-lucky.js` CỦA PHIÊN KHÁC) — chỉ ghi chú
 - Phiên khác đã làm B4a (js/111-lucky.js + mục menu 🎁) và push main trước; bản của phiên này (tab `luckytab`, js/99-o-lucky-*) TRÙNG nên đã gỡ, không để lại gì. NGUYÊN NHÂN GỐC: lần thứ 2 hai phiên cùng đọc "VIỆC KẾ TIẾP" rồi làm song song → trước khi code phải `git pull` ngay trước bước, và nhắn Duyên nếu thấy bước đang có phiên khác.
 - ⏭ VIỆC KẾ TIẾP: B4b (danh sách luckyList + cài đặt, trong tab của js/111-lucky.js) — nên hỏi Duyên phiên nào làm để khỏi trùng. ĐANG LÀM: không.
