@@ -702,6 +702,18 @@ function _posShapeOf_(obj) {
 // Tom tat GON cac truong "Nguon don" cua toi da 100 don (Duyen 2026-12-15: mau 1 don Tiktok cho thay account=null, page_id=null → can biet don FACEBOOK co ID Page o truong nao).
 // Tra: { n, byNguon: {order_sources_name: {n, account, account_name, page_id, conversation_id, post_id, ads_source}} (so don CO gia tri tung truong), rows: toi da 12 dong mau uu tien nguon KHONG phai Tiktok }.
 // Chi gom truong ve nguon/Page (ten Page khong phai du lieu ca nhan) — KHONG co ten/SDT khach.
+// Bao cao "ID Page nam o dau" cho ket qua dong bo/dry-run (KHONG chua ten/SDT khach): theo tung nguon don → so don co ID trong cot H, ID lay tu truong API nao, so don khong co ID; + vai gia tri cot H mau (page la tai san shop, khong phai du lieu khach).
+function _posNguonIdReport_(orders) {
+  var by = {}, ex = [], exNo = [];
+  (orders || []).forEach(function(o) {
+    var src = String((o && o.order_sources_name) || '(trong)'), b = by[src] || (by[src] = { don: 0, coID: 0, khongID: 0, tuTruong: {} });
+    var pk = _posNguonIdPick_(o), h = _posNguonDon_(o);
+    b.don++;
+    if (pk.id) { b.coID++; b.tuTruong[pk.from] = (b.tuTruong[pk.from] || 0) + 1; if (ex.length < 6 && !/tiktok/i.test(src)) ex.push({ nguon: src, cotH: h, idTu: pk.from }); }
+    else { b.khongID++; if (exNo.length < 6) exNo.push({ nguon: src, cotH: h, coTen: !!String((o && (o.account_name || (o.page && o.page.name))) || '').trim() }); }
+  });
+  return { theoNguon: by, vdCoID: ex, vdKhongID: exNo };
+}
 function _posNguonSummary_(url) {
   var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), code = resp.getResponseCode();
   if (code !== 200) return { http: code };

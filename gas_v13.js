@@ -5893,15 +5893,26 @@ function _posVnDateTime_(iso) {
 // NGUYEN NHAN GOC: truoc day chi lay order_sources_name nen don Pos chi ghi "Facebook" (khong biet Page nao) → bao cao B muc 3.2 khong loai duoc page da loai (tinh chung het).
 // Ten Page = account_name (du phong page.name / account.name); ID = account (so/chuoi) hoac page_id (du phong page.id / account.id). Khong co Page → giu nguyen order_sources_name nhu cu
 // (don quay / go tay: "Quầy Hào Nam", "Fb Phạm Thu Hiền"). Khop dung quy uoc _extractPageIdFromNguonDon_ (ID o cuoi, trong ngoac) va _extractPageNameFromNguonDon_ (sau dau "/").
+// ID Page cua don POS + TRUONG API cung cap no (de bao cao chan doan "ID nam o dau"). Thu tu uu tien: account.id → account (so) → page_id → page.id. Chi nhan ID dang so.
+function _posNguonIdPick_(o) {
+  o = o || {};
+  var isObj = function(x) { return x && typeof x === 'object'; };
+  var cands = [['account.id', isObj(o.account) ? o.account.id : null], ['account', isObj(o.account) ? null : o.account], ['page_id', o.page_id], ['page.id', isObj(o.page) ? o.page.id : null]];
+  for (var i = 0; i < cands.length; i++) {
+    var v = cands[i][1]; if (v == null || v === '') continue;
+    var s = String(v).trim();
+    if (/^\d+$/.test(s)) return { id: s, from: cands[i][0] };
+    return { id: '', from: '' };   // truong dau tien co gia tri nhung khong phai so (vd ten) → khong lay ID (giu hanh vi cu)
+  }
+  return { id: '', from: '' };
+}
 function _posNguonDon_(o) {
   o = o || {};
   var src = String(o.order_sources_name || '').trim();
   var pick = function(x) { return (x && typeof x === 'object') ? x : null; };
   var acc = pick(o.account), pg = pick(o.page);
   var name = String(o.account_name || (acc && acc.name) || (pg && pg.name) || '').trim();
-  var idv = (acc ? acc.id : o.account); if (idv == null || idv === '') idv = o.page_id; if ((idv == null || idv === '') && pg) idv = pg.id;
-  var id = String(idv == null ? '' : idv).trim();
-  if (!/^\d+$/.test(id)) id = '';   // chi nhan ID dang so (ID Page) — chuoi khac (ten) khong dua vao ngoac
+  var id = _posNguonIdPick_(o).id;
   if (!name && !id) return src;
   var tail = (name || '') + (id ? (name ? ' ' : '') + '(' + id + ')' : '');
   if (name && src && _normTxt_(name) === _normTxt_(src) && !id) return src;
@@ -6081,9 +6092,11 @@ function _posSyncCore_(o) {   // o: { dryRun, from, to, page, includeRemoved, cl
   var rows = [];
   if (sh && sh.getLastRow() >= 2) rows = sh.getRange(2, 1, sh.getLastRow() - 1, POS_SHEET_WIDTH_).getValues();
   var plan = posSyncPlan_(rows, orders, {});
+  var nguonDoi = 0; plan.updates.forEach(function(u) { var old = rows[u.rowNo - 2]; if (old && String(old[7]) !== String(u.row[7])) nguonDoi++; });   // so don se DOI cot H "Nguon don" (cot 8)
   var res = { ok: true, dryRun: dry, mode: mode, shop: shop.name, window: { from: new Date(startSec * 1000).toISOString(), to: new Date(endSec * 1000).toISOString() },
     fetched: got.orders.length, total: got.total, pages: got.pages, partial: got.partial, nextPage: got.nextPage, beforeFrom: beforeFrom,
-    plan: { append: plan.appends.length, update: plan.updates.length, unchanged: plan.unchanged, cancelled: plan.cancelled.length, skippedDeleted: plan.skippedDeleted, noId: plan.noId, dupOrders: plan.dupOrders, dupSheetIds: plan.dupSheetIds },
+    plan: { nguonDoi: nguonDoi, append: plan.appends.length, update: plan.updates.length, unchanged: plan.unchanged, cancelled: plan.cancelled.length, skippedDeleted: plan.skippedDeleted, noId: plan.noId, dupOrders: plan.dupOrders, dupSheetIds: plan.dupSheetIds },
+    nguonId: _posNguonIdReport_(orders),   // ID Page nam o dau (theo tung nguon) — xem _posNguonIdReport_
     sample: plan.appends.slice(0, 3).map(function(r) { var c = r.slice(); c[3] = _posMaskStr_('name', c[3]); c[4] = _posMaskStr_('phone', c[4]); c[16] = ''; return c; }) };
   if (dry) return res;
   var lock = LockService.getScriptLock();
@@ -15356,6 +15369,18 @@ function _posShapeOf_(obj) {
 // Tom tat GON cac truong "Nguon don" cua toi da 100 don (Duyen 2026-12-15: mau 1 don Tiktok cho thay account=null, page_id=null → can biet don FACEBOOK co ID Page o truong nao).
 // Tra: { n, byNguon: {order_sources_name: {n, account, account_name, page_id, conversation_id, post_id, ads_source}} (so don CO gia tri tung truong), rows: toi da 12 dong mau uu tien nguon KHONG phai Tiktok }.
 // Chi gom truong ve nguon/Page (ten Page khong phai du lieu ca nhan) — KHONG co ten/SDT khach.
+// Bao cao "ID Page nam o dau" cho ket qua dong bo/dry-run (KHONG chua ten/SDT khach): theo tung nguon don → so don co ID trong cot H, ID lay tu truong API nao, so don khong co ID; + vai gia tri cot H mau (page la tai san shop, khong phai du lieu khach).
+function _posNguonIdReport_(orders) {
+  var by = {}, ex = [], exNo = [];
+  (orders || []).forEach(function(o) {
+    var src = String((o && o.order_sources_name) || '(trong)'), b = by[src] || (by[src] = { don: 0, coID: 0, khongID: 0, tuTruong: {} });
+    var pk = _posNguonIdPick_(o), h = _posNguonDon_(o);
+    b.don++;
+    if (pk.id) { b.coID++; b.tuTruong[pk.from] = (b.tuTruong[pk.from] || 0) + 1; if (ex.length < 6 && !/tiktok/i.test(src)) ex.push({ nguon: src, cotH: h, idTu: pk.from }); }
+    else { b.khongID++; if (exNo.length < 6) exNo.push({ nguon: src, cotH: h, coTen: !!String((o && (o.account_name || (o.page && o.page.name))) || '').trim() }); }
+  });
+  return { theoNguon: by, vdCoID: ex, vdKhongID: exNo };
+}
 function _posNguonSummary_(url) {
   var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), code = resp.getResponseCode();
   if (code !== 200) return { http: code };
