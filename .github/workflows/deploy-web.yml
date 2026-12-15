@@ -15,6 +15,7 @@ on:
       - 'sw.js'
       - 'icon-*.png'
       - 'viettat*'
+      - 'luckyview.html'
       - 'tools/build-dist.js'
       - 'tools/test-dist-equivalence.js'
       - 'cloudflare-web/**'
@@ -48,6 +49,9 @@ jobs:
 
       - name: Kiểm tra sức khoẻ web (file thiếu, nạp trùng, thiếu ?v=, hàm trùng, cú pháp)
         run: node tools/check-health.js
+
+      - name: Kiểm tra trang tra cứu mã bốc thăm cho khách (luckyview.html)
+        run: node tools/test-lucky-view.js
 
       - name: Kiểm tra bộ nạp-khi-cần (js/00-lazy.js)
         run: node tools/test-lazy-js.js

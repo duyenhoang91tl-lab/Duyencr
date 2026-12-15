@@ -2755,7 +2755,7 @@ var NTL_ACTIONS_ = {
   saveOrders:1, patchOrder:1, deleteOrder:1, deleteDuplicateOrders:1, replaceOrders:1, importSheetRows:1, importBaseSource:1, archiveOrders:1,
   setOrderCareCS:1, setOrderCareCSBatch:1, saveAssign:1, saveAssignHistory:1, toggleAssignDone:1, deleteAssign:1,
   saveTask:1, deleteTask:1, saveTaskComment:1, taskFlows:1, taskRequests:1, saveTaskFlow:1, deleteTaskFlow:1, taskAdvance:1, taskRequestDecide:1, taskReassign:1, notifications:1, notifRead:1, notifMention:1, roleConfig:1, saveRoleConfig:1, saveTeams:1, saveMktTeams:1, saveSaleGroups:1, saveCareStatus:1,
-  luckyCreate:1,
+  luckyCreate:1, luckyList:1, luckyActivateNow:1,
   broadcastMark:1, saveBroadcast:1, broadcastCancel:1, broadcastSetStatus:1, saveFollowUpTemplates:1, saveAudit:1
 };
 function _ntlKey_() { return 'ntl_' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd'); }
@@ -3338,6 +3338,7 @@ function doGet(e) {
   // ping (28/11/2026): trả lời NGAY, KHÔNG mở Sheet nào, KHÔNG đọc Script Properties — để ĐO độ trễ thuần của Apps Script (so với `count` mở 2 bảng tính ≈3,9 s đo từ máy Duyên).
   // NGUYÊN NHÂN GỐC cần có: doGetCore_ luôn `getCrmSS_()` (mở bảng tính) trước MỌI action nên không biết 3,9 s là do mở Sheet hay do nền tảng Apps Script. Hai hướng xử lý khác nhau hoàn toàn.
   if (action === 'ping') return jsonOut_({ ok: true, ver: PK_GAS_VER_, t: Date.now() });
+  if (LUCKY_PUBLIC_GET_ACTIONS_[action] === 1) return luckyPublic_(p);   // Ma boc tham: tra cuu CONG KHAI (khong token, chi tra du lieu da che / dung SDT, co gioi han tan suat)
   if (action === 'ntlReport') return _adminKeyOk_(p.adminKey) ? jsonOut_(_ntlReport_()) : jsonOut_({ error: 'Can khoa quan tri (adminKey).' });
   if (action === 'getSetting' && _isSensitiveSettingKey_(p.key)) return jsonOut_({ value: null });
   if (action === 'getGasSource' && !_adminKeyOk_(p.adminKey)) return jsonOut_({ error: 'Can khoa quan tri (adminKey) de lay ma nguon GAS.' });
@@ -3351,6 +3352,7 @@ function doGet(e) {
   if (MLIB_GET_ACTIONS_[action] === 1) return mlibDoGet_(action, p);   // thu vien anh/ghi am/mau tin: tu kiem token
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
+  if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);   // Ma boc tham: danh sach (token, ai dang nhap cung xem)
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
   if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);
@@ -6151,6 +6153,11 @@ function _posDongBoTickRun_(o) {
     if (r.ok) { log.mode = r.mode; log.fetched = r.fetched; log.partial = !!r.partial; log.appended = r.written ? r.written.appended : 0; log.updated = r.written ? r.written.updated : 0; }
     else { log.error = String(r.error || '').slice(0, 200); log.busy = /thao tac ghi khac/.test(log.error); }
   } catch (err) { log.ok = false; log.error = String(_posApiClean_(err && err.message || err)).slice(0, 200); }
+  // MA BOC THAM B3b: kich hoat ma theo don POS vua dong bo. CHI chay khi dong bo tron ven (ok va khong partial) — don chua ve het ma khop thieu thi ma het han bi huy oan. Loi o day KHONG duoc lam hong tick POS.
+  if (log.ok && !log.partial) {
+    try { var lk = luckyActivateRun_({ clock: o.clock }); log.lucky = { ok: !!lk.ok, changed: lk.changed || 0 }; if (lk.skipped) log.lucky.skipped = lk.skipped; if (lk.busy) log.lucky.busy = true; if (lk.error) log.lucky.error = String(lk.error).slice(0, 100); }
+    catch (eLk) { log.lucky = { ok: false, error: String(eLk && eLk.message || eLk).slice(0, 100) }; }
+  }
   log.ms = (o.clock ? o.clock() : Date.now()) - t0;
   try { pr.setProperty('POS_SYNC_TICK', JSON.stringify(log)); } catch (e) {}
   return log;
@@ -6311,10 +6318,15 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   if (!sh) return [];
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:T (S = Tiền trả trước, T = Đơn giá niêm yết)
+  var isPos = sheetName === POS_ORDERS_SHEET;   // sheet 'pos' co them cot T (chi so 19) = MA DON POS (vd M49578) — khoa upsert cua dong bo; sheet "du lieu don" cu KHONG doc cot T
+  var vals = sh.getRange(2, 1, last - 1, isPos ? Math.min(POS_SHEET_WIDTH_, sh.getMaxColumns()) : Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:S (S = Don gia niem yet)
   var conv = _donConvertRows_(vals, 2, '');
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
-  return conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName; return o; });
+  return conv.items.map(function (it) {
+    var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    return o;
+  });
 }
 // Gop 2 nguon: "du lieu don" chi giu don co ngay < fromYmd (hoac khong doc duoc ngay); 'pos' chi giu don co ngay >= fromYmd (hoac khong doc duoc ngay — khong bo am tham doanh thu). Khong don nao vao CA HAI nguon.
 function _donMergeBySource_(oldRows, posRows, fromYmd) {
@@ -30746,18 +30758,28 @@ function _posOrderToView_(r) {
   var dt = parseVNDate_(r.ngayTaoDon), it = _posOrderItems_(r), sales = _donSaleNamesFromThe_(r.theSale);
   var total = Number(r.giaTriSauGiam) || 0, list = Number(r.giaNiemYet) || 0, q = 0;
   it.items.forEach(function (x) { q += x.qty; });
-  var mCode = /\bM\d{4,7}\b/.exec(String(r.ghiChu || ''));
-  return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: mCode ? mCode[0] : '', date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
+  var mCode = /\bM\d{4,7}\b/.exec(String(r.ghiChu || '')), posId = String(r.posId || '').trim();   // posId = cot T sheet 'pos' (ma don POS that); don cu chi co ma trong ghi chu
+  return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: posId || (mCode ? mCode[0] : ''), posId: posId, maBoDem: String(r.maBoDem || '').trim(), date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
     custName: String(r.khachHang || ''), phone: normPhone_(String(r.soDienThoai || '')), saleName: sales.join(', '), marketer: String(r.marketer || ''), nguon: String(r.nguonDon || ''),
     status: String(r.trangThai || ''), items: it.items, itemCount: it.items.length, qty: q, lineMismatch: it.lineMismatch, productRaw: String(r.sanPham || ''),
     listTotal: list, discount: list > 0 ? Math.max(0, list - total) : 0, total: total, cod: Number(r.cod) || 0, paid: Number(r.tienTraTruoc) || 0, note: String(r.ghiChu || '') };
+}
+// Nguon cua man "Don POS" (CHI XEM): giong nguon bao cao khi bat POS_SOURCE (don cu truoc POS_FROM + don sheet 'pos' tu POS_FROM) — nhung KHONG phu thuoc cong tac, de Duyen tra doi chieu (vd M49578) TRUOC khi bat. Khong doi bao cao.
+function _posViewSource_() {
+  var rows = readDonChiTiet_(), cfg = _posSourceCfg_();
+  if (cfg.on) return rows;   // da gop theo POS_SOURCE
+  try {
+    var pi = _donReadSheetItems_(POS_ORDERS_SHEET, POS_ROW_OFFSET_);
+    if (!pi.length) return rows;
+    return _donMergeBySource_(rows, pi, _donYmdNum_(cfg.from.slice(8, 10) + '/' + cfg.from.slice(5, 7) + '/' + cfg.from.slice(0, 4)));
+  } catch (e) { return rows; }
 }
 function posOrderDoGet_(action, p) {
   try {
     var a = _khoAuth_(p); if (a.err) return a.err;
     var sc = _crmScopeFor_(a.user), ph = p && p.phone ? normPhone_(String(p.phone)) : '';
     var from = _crmStr_(p && p.from, 10), to = _crmStr_(p && p.to, 10), limit = Math.max(1, Math.min(500, parseInt(p && p.limit, 10) || 100));
-    var rows = [], src = readDonChiTiet_();
+    var rows = [], src = _posViewSource_();
     for (var i = 0; i < src.length; i++) {
       var r = src[i];
       if (ph && normPhone_(String(r.soDienThoai || '')) !== ph) continue;
@@ -30849,7 +30871,8 @@ function luckyGenCodes_(existing, n, month, rng) {
 // Người gọi: _tplCaller_ (token web > khoá extension > ẩn danh). Ẩn danh bị từ chối. Admin (role admin) mới được force:true tạo thêm lô trùng.
 var SH_LUCKY_ = 'Mã bốc thăm';
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
-var LUCKY_POST_ACTIONS_ = { luckyCreate: 1 };
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1 };
+var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
 // ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
 function _luckyCellYmd_(v) {
   if (v instanceof Date) return _vnYmd_(v);
@@ -30906,6 +30929,7 @@ function luckyCreate_(d) {
 }
 function luckyDoPost_(action, d) {
   if (action === 'luckyCreate') return luckyCreate_(d);
+  if (action === 'luckyActivateNow') return luckyActivateAction_(d);
   return jsonOut_({ ok: false, error: 'Action khong hop le.' });
 }
 
@@ -30976,4 +31000,201 @@ function luckyMatch_(batches, posOrders, opts) {
     }
   });
   return changes;
+}
+
+// ═══════════ MÃ BỐC THĂM — B3b: CHẠY KÍCH HOẠT (đọc sheet "Mã bốc thăm" + sheet 'pos', gọi luckyMatch_, ghi lại) + action luckyList / luckyActivateNow ═══════════
+// Chạy ngay sau mỗi lượt đồng bộ POS (_posDongBoTickRun_) và khi admin bấm "Kích hoạt ngay". Toàn bộ đọc + ghi nằm trong MỘT LockService (cùng khoá với luckyCreate).
+// AN TOÀN: (1) sheet pos trống/thiếu cột T → KHÔNG làm gì (không được huy mã vì "không thấy đơn"); (2) chỉ đọc LUCKY_POS_TAIL_ dòng cuối của pos — lô cũ hơn vùng đọc bị bỏ qua (không huy oan);
+// (3) todayYmd truyền cho luckyMatch_ = HÔM QUA (giờ VN): đơn tối ngày cuối hạn có thể chỉ về sheet pos sau nửa đêm, tránh huy oan mã vừa hết hạn.
+var LUCKY_POS_TAIL_ = 4000;
+// ô ngày sheet pos: 'dd/MM/yyyy HH:mm' (chuỗi) hoặc Date; trả yyyy-MM-dd hoặc ''
+function _luckyPosDateYmd_(v) {
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : _vnYmd_(v);
+  var m = String(v == null ? '' : v).match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return _luckyCellYmd_(v);
+}
+// vals = dòng sheet "Mã bốc thăm" (bỏ tiêu đề; phần tử 0 = dòng 2). Chỉ lấy mã cho/active. Trả { batches (đúng hình dạng luckyMatch_), rowOf: {code → chỉ số trong vals} }.
+function _luckyBatchesFromRows_(vals) {
+  var by = {}, order = [], rowOf = {};
+  (vals || []).forEach(function (r, i) {
+    var code = String(r[0] == null ? '' : r[0]).trim(), st = String(r[9] == null ? '' : r[9]).trim().toLowerCase();
+    var ph = normPhone_(String(r[1] == null ? '' : r[1])), date = _luckyCellYmd_(r[4]);
+    if (!code || !ph || !date || (st !== 'cho' && st !== 'active')) return;
+    var bid = String(r[5] == null ? '' : r[5]).trim() || (ph + '|' + date), b = by[bid];
+    if (!b) { b = by[bid] = { batchId: bid, phone: ph, orderDate: date, codes: [] }; order.push(bid); }
+    b.codes.push({ code: code, idx: Number(r[6]) || 0, status: st, posOrderId: String(r[10] == null ? '' : r[10]).trim() });
+    rowOf[code] = i;
+  });
+  return { batches: order.map(function (k) { return by[k]; }), rowOf: rowOf };
+}
+// vals = dòng sheet pos (A:T). Cột T (POS_COL_ORDERID_) = mã đơn POS. Tên SP tách ',', mã SP tách ';', số lượng tách ','. Dòng thiếu mã đơn / ngày / SĐT → bỏ.
+function _luckyPosOrdersFromRows_(vals) {
+  var out = [];
+  (vals || []).forEach(function (r) {
+    var id = String(r[POS_COL_ORDERID_] == null ? '' : r[POS_COL_ORDERID_]).trim(); if (!id) return;
+    var date = _luckyPosDateYmd_(r[1]), ph = normPhone_(String(r[4] == null ? '' : r[4]));
+    if (!date || !ph) return;
+    var nm = String(r[8] == null ? '' : r[8]), names = nm.split(','), codes = String(r[9] == null ? '' : r[9]).split(';'), qtys = String(r[10] == null ? '' : r[10]).split(','), lines = [];
+    var n = nm.trim() ? Math.max(names.length, qtys.length) : 0;
+    for (var i = 0; i < n; i++) lines.push({ code: String(codes[i] || '').trim(), name: String(names[i] || '').trim(), qty: Number(String(qtys[i] || '').trim()) || 0 });
+    out.push({ id: id, phone: ph, date: date, status: String(r[14] == null ? '' : r[14]).trim(), lines: lines });
+  });
+  return out;
+}
+// HÀM THUẦN: batchVals + posVals (+ opts: graceDays, rules, bonusMap, todayYmd, partialPos) → { changes, rowOf, orders, batches }.
+// partialPos = true khi chỉ đọc ĐUÔI sheet pos: lô có orderDate <= ngày sớm nhất đọc được bị bỏ (chưa chắc đã thấy đủ đơn của ngày đó).
+function luckyActivatePlan_(batchVals, posVals, opts) {
+  opts = opts || {};
+  var B = _luckyBatchesFromRows_(batchVals), orders = _luckyPosOrdersFromRows_(posVals), batches = B.batches;
+  if (opts.partialPos) {
+    var minD = orders.reduce(function (m, o) { return (!m || o.date < m) ? o.date : m; }, '');
+    batches = minD ? batches.filter(function (b) { return b.orderDate > minD; }) : [];
+  }
+  var changes = luckyMatch_(batches, orders, { graceDays: opts.graceDays, rules: opts.rules, bonusMap: opts.bonusMap, todayYmd: opts.todayYmd });
+  return { changes: changes, rowOf: B.rowOf, orders: orders.length, batches: batches.length };
+}
+// Đọc + khớp + ghi (cột J status, K posOrderId, L activatedAt, N note). Trả { ok, changed, active, huy, skipped?, busy?, ms }. Không ném lỗi ra ngoài cho lỗi khoá.
+function luckyActivateRun_(o) {
+  o = o || {};
+  var t0 = o.clock ? o.clock() : Date.now(), res = { ok: true, changed: 0, active: 0, huy: 0 };
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (eL) { return { ok: false, busy: true, error: 'BUSY', changed: 0 }; }
+  try {
+    var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow();
+    if (last < 2) { res.skipped = 'no-codes'; return res; }
+    var vals = sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+    var anyOpen = vals.some(function (r) { var st = String(r[9] == null ? '' : r[9]).trim().toLowerCase(); return st === 'cho' || st === 'active'; });
+    if (!anyOpen) { res.skipped = 'no-open-codes'; return res; }
+    var ps = getDTSS_().getSheetByName(POS_ORDERS_SHEET), pl = ps ? ps.getLastRow() : 0;
+    if (pl < 2 || ps.getMaxColumns() < POS_SHEET_WIDTH_) { res.skipped = 'no-pos'; return res; }
+    var first = Math.max(2, pl - LUCKY_POS_TAIL_ + 1), pv = ps.getRange(first, 1, pl - first + 1, POS_SHEET_WIDTH_).getValues();
+    var now = o.now || new Date(), iso = now.toISOString(), yday = _vnYmd_(new Date(now.getTime() - 86400000));
+    var plan = luckyActivatePlan_(vals, pv, { graceDays: Math.floor(Number(getSetting_('luckyGraceDays'))), rules: getSetting_('luckyRules'), bonusMap: _csJsonSetting_('bonusProductMap', {}), todayYmd: yday, partialPos: first > 2 });
+    plan.changes.forEach(function (c) {
+      var i = plan.rowOf[c.code]; if (i === undefined) return;
+      var row = vals[i], rowNo = i + 2, act = c.status === 'active', note = String(row[13] == null ? '' : row[13]).trim();
+      sh.getRange(rowNo, 10, 1, 3).setValues([[c.status, c.posOrderId || '', act ? iso : String(row[11] == null ? '' : row[11])]]);
+      sh.getRange(rowNo, 14, 1, 1).setValues([[((note ? note + ' | ' : '') + c.note).slice(0, 300)]]);
+      res.changed++; if (act) res.active++; else if (c.status === 'huy') res.huy++;
+    });
+  } finally { try { lock.releaseLock(); } catch (e2) {} }
+  res.ms = (o.clock ? o.clock() : Date.now()) - t0;
+  return res;
+}
+// Action GET luckyList {token, month?:'yyyy-MM', phone?, status?} — ai đăng nhập cũng xem (tài khoản demo KHÔNG nằm trong DEMO_VIEW_GET_ nên bị chặn: có SĐT thật).
+function luckyList_(p) {
+  try {
+    p = p || {};
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var month = /^\d{4}-\d{2}$/.test(String(p.month || '')) ? String(p.month) : '', ph = normPhone_(String(p.phone || '')), want = String(p.status || '').trim().toLowerCase();
+    var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues(), counts = {}, rows = [];
+    vals.forEach(function (r) {
+      var o = { code: String(r[0] || ''), phone: normPhone_(String(r[1] || '')), name: String(r[2] || ''), saleName: String(r[3] || ''), orderDate: _luckyCellYmd_(r[4]), batchId: String(r[5] || ''), idx: Number(r[6]) || 0,
+        createdAt: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ''), createdBy: String(r[8] || ''), status: String(r[9] || '').trim().toLowerCase(), posOrderId: String(r[10] || ''),
+        activatedAt: r[11] instanceof Date ? r[11].toISOString() : String(r[11] || ''), month: String(r[12] || '').trim() || _luckyCellYmd_(r[4]).slice(0, 7), note: String(r[13] || '') };
+      if (!o.code || (month && o.month !== month) || (ph && o.phone !== ph) || (want && o.status !== want)) return;
+      counts[o.status] = (counts[o.status] || 0) + 1; rows.push(o);
+    });
+    rows.reverse();
+    return jsonOut_({ ok: true, isAdmin: a.user.role === 'admin', graceDays: (function () { var g = Math.floor(Number(getSetting_('luckyGraceDays'))); return (g >= 1 && g <= 5) ? g : 1; })(), rules: luckyRulesParse_(getSetting_('luckyRules')), total: rows.length, counts: counts, rows: rows.slice(0, 2000) });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc ma boc tham.', code: 'ERR' }); }
+}
+// Action POST luckyActivateNow {token} — CHỈ admin. Chạy khớp ngay (không đợi tick POS).
+function luckyActivateAction_(d) {
+  try {
+    var a = _khoAuth_(d || {}); if (a.err) return a.err;
+    if (a.user.role !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin.', code: 'FORBIDDEN' });
+    return jsonOut_(luckyActivateRun_({}));
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi kich hoat ma boc tham.', code: 'ERR' }); }
+}
+// Chạy tay trong Apps Script Editor (hàm có dấu _ ở cuối bị ẩn khỏi danh sách chọn): khớp mã bốc thăm với đơn POS ngay, xem kết quả ở Logger.
+function luckyKichHoatNgay() { Logger.log(JSON.stringify(luckyActivateRun_({}))); }
+
+// ═══════════ MÃ BỐC THĂM — B8a: TRA CỨU CÔNG KHAI `luckyPublic` (GET, KHÔNG token, chỉ đọc) ═══════════
+// 1) luckyPublic?phone=… : khách nhập ĐỦ SĐT (≥9 số, khớp CHÍNH XÁC, không khớp một phần) → số mã + từng mã + trạng thái (cho/active/huy) của ĐÚNG SĐT đó.
+// 2) luckyPublic?list=1 : danh sách khách tham gia — CHỈ mã `active`, tên rút gọn (N. T. Hà), SĐT che 3 số cuối (0966238***), mã che 5 ký tự cuối (T12-K*****). Cache 5 phút → không đọc sheet mỗi lượt.
+// Chặn lạm dụng: tra theo SĐT bị giới hạn 20 lượt/10 phút cho TOÀN HỆ THỐNG (khoá chung — không có danh tính người gọi để tách riêng; đổi lại khách thật có thể gặp LIMIT lúc bị dò, thử lại sau).
+// Lỗi chỉ trả code (BAD/LIMIT/ERR) + câu chung, không lộ chi tiết. Không bao giờ ghi/tạo sheet.
+var LUCKY_PUBLIC_GET_ACTIONS_ = { luckyPublic: 1 };
+var LUCKY_PUB_LIMIT_ = 20, LUCKY_PUB_WINDOW_S_ = 600, LUCKY_PUB_LIST_TTL_ = 300, LUCKY_PUB_LIST_MAX_ = 1000;
+function _luckyMaskPhone_(p) { p = String(p == null ? '' : p).replace(/\D/g, ''); return p.length > 3 ? p.slice(0, -3) + '***' : '***'; }
+function _luckyMaskCode_(c) { c = String(c == null ? '' : c); return c.length > 5 ? c.slice(0, -5) + '*****' : '*****'; }
+// tên: chữ đầu các từ đứng trước + tên gọi (từ cuối) giữ nguyên; tên 1 từ → chữ đầu + ***; trống → "Khách"
+function _luckyMaskName_(n) {
+  var w = String(n == null ? '' : n).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!w.length) return 'Khách';
+  if (w.length === 1) return w[0].charAt(0) + '***';
+  return w.slice(0, -1).map(function (x) { return x.charAt(0) + '.'; }).join(' ') + ' ' + w[w.length - 1];
+}
+// vals: mảng dòng sheet theo LUCKY_HEADERS_ → [{code, phone, name, status}] (bỏ dòng thiếu mã/SĐT)
+function _luckyPubRows_(vals) {
+  var out = [];
+  (vals || []).forEach(function (r) {
+    var code = String(r[0] == null ? '' : r[0]).trim(), phone = normPhone_(String(r[1] == null ? '' : r[1]));
+    if (!code || !phone) return;
+    out.push({ code: code, phone: phone, name: String(r[2] == null ? '' : r[2]), status: String(r[9] == null ? '' : r[9]).trim().toLowerCase() });
+  });
+  return out;
+}
+// Tra đúng 1 SĐT. Trả null nếu SĐT không đủ ≥9 số. Không trả tên/SĐT, chỉ mã + trạng thái.
+function luckyPublicLookup_(vals, phoneRaw) {
+  var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
+  if (digits.length < 9) return null;
+  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0;
+  _luckyPubRows_(vals).forEach(function (r) {
+    if (r.phone !== phone) return;
+    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy') return;
+    codes.push({ code: r.code, status: r.status });
+    if (r.status === 'active') active++;
+  });
+  return { n: codes.length, active: active, codes: codes };
+}
+// Danh sách khách tham gia: CHỈ mã active, đã che. Nhóm theo SĐT (thứ tự xuất hiện đầu tiên), cắt LUCKY_PUB_LIST_MAX_ khách.
+function luckyPublicList_(vals) {
+  var by = {}, order = [], totalCodes = 0;
+  _luckyPubRows_(vals).forEach(function (r) {
+    if (r.status !== 'active') return;
+    var g = by[r.phone];
+    if (!g) { g = by[r.phone] = { name: '', codes: [] }; order.push(r.phone); }
+    if (!g.name && r.name) g.name = r.name;
+    g.codes.push(_luckyMaskCode_(r.code)); totalCodes++;
+  });
+  var items = order.slice(0, LUCKY_PUB_LIST_MAX_).map(function (ph) {
+    return { name: _luckyMaskName_(by[ph].name), phone: _luckyMaskPhone_(ph), codes: by[ph].codes };
+  });
+  return { total: order.length, totalCodes: totalCodes, truncated: order.length > items.length, items: items };
+}
+// Giới hạn tần suất theo cửa sổ cố định, khoá chung. Lỗi cache → từ chối (an toàn hơn cho phép dò).
+function _luckyPubRateOk_(cache, nowMs) {
+  try {
+    var key = 'lucky_pub_rl_' + Math.floor(nowMs / (LUCKY_PUB_WINDOW_S_ * 1000)), n = Number(cache.get(key)) || 0;
+    if (n >= LUCKY_PUB_LIMIT_) return false;
+    cache.put(key, String(n + 1), LUCKY_PUB_WINDOW_S_ + 60);
+    return true;
+  } catch (e) { return false; }
+}
+function _luckyPubReadVals_() {
+  var sh = getCrmSS_().getSheetByName(SH_LUCKY_);   // KHÔNG dùng getSheet_ (hàm đó tạo sheet nếu thiếu — action công khai không được ghi gì)
+  if (!sh) return [];
+  var last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+}
+function luckyPublic_(p) {
+  try {
+    p = p || {};
+    var cache = CacheService.getScriptCache();
+    if (String(p.list || '') === '1') {
+      var raw = null; try { raw = cache.get('lucky_pub_list_v1'); } catch (e0) {}
+      if (raw) { try { return jsonOut_(JSON.parse(raw)); } catch (e1) {} }
+      var out = Object.assign({ ok: true }, luckyPublicList_(_luckyPubReadVals_()));
+      try { cache.put('lucky_pub_list_v1', JSON.stringify(out), LUCKY_PUB_LIST_TTL_); } catch (e2) {}
+      return jsonOut_(out);
+    }
+    var digits = String(p.phone == null ? '' : p.phone).replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 15) return jsonOut_({ ok: false, code: 'BAD', error: 'Yeu cau khong hop le.' });
+    if (!_luckyPubRateOk_(cache, Date.now())) return jsonOut_({ ok: false, code: 'LIMIT', error: 'Ban tra cuu qua nhieu, thu lai sau it phut.' });
+    var res = luckyPublicLookup_(_luckyPubReadVals_(), p.phone);
+    return jsonOut_({ ok: true, n: res.n, active: res.active, codes: res.codes });
+  } catch (err) { return jsonOut_({ ok: false, code: 'ERR', error: 'Loi he thong.' }); }
 }
