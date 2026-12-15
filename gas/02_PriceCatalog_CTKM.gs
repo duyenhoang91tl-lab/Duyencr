@@ -858,7 +858,7 @@ function _posLastPricesFromRows_(vals) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_() {
-  var ck = 'pos_last_price_v6';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
+  var ck = 'pos_last_price_v6' + (_posSourceCfg_().on ? '_pos' : '');   // v3 12/12/2026: doi khoa gop ma -> bo cache cu; '_pos' = che do doc them sheet 'pos' (doi cong tac co hieu luc ngay)
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
@@ -869,6 +869,7 @@ function readPosLastPrices_() {
   // Sheet that co 2 khoi: hang 2.. la don MOI -> CU (09/12 xuong 13/11), cuoi sheet la don append. Chi quet 8000 dong cuoi se bo khoi dau -> quet them POS_PRICE_HEAD_ROWS_ dong dau (khong trung vung cuoi).
   var headEnd = Math.min(first - 1, POS_PRICE_HEAD_ROWS_ + 1);
   if (headEnd >= 2) vals = sh.getRange(2, 1, headEnd - 1, nc).getValues().concat(vals);
+  vals = vals.concat(_posSheetTail_(1, nc, POS_PRICE_MAX_ROWS_));   // B5: don tu POS API (sheet 'pos') — chi khi bat POS_SOURCE; ham chon don MOI NHAT theo ngay nen thu tu noi khong anh huong
   var out = _posLastPricesFromRows_(vals);
   try { _cachePutBig_(ck, JSON.stringify(out), 600); } catch (e) {}
   return out;

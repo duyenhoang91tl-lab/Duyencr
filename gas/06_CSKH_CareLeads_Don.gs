@@ -757,6 +757,18 @@ function _posSourceCfg_() {
     return { on: on, from: from };
   } catch (e) { return { on: false, from: '2026-12-01' }; }
 }
+// Doc N dong CUOI cua sheet 'pos' (cot c0..c0+nc-1) CHI khi bat POS_SOURCE — cho cac ham doc THANG sheet don (khong qua readDonChiTiet_): gia POS lan gan nhat (Tao don), danh sach ten-ma SP.
+// TAT / khong co sheet / rong / loi → [] (hanh vi cu). Don moi sau POS_FROM chi nam o sheet 'pos' nen thieu buoc nay thi gia/ten SP moi khong bao gio hien.
+function _posSheetTail_(c0, nc, maxRows) {
+  try {
+    if (!_posSourceCfg_().on) return [];
+    var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET);
+    if (!sh) return [];
+    var last = sh.getLastRow(); if (last < 2) return [];
+    var first = Math.max(2, last - maxRows + 1);
+    return sh.getRange(first, c0, last - first + 1, Math.max(1, Math.min(nc, sh.getMaxColumns() - c0 + 1))).getValues();
+  } catch (e) { return []; }
+}
 // 'dd/MM/yyyy[ ...]' -> so yyyymmdd (0 neu khong doc duoc)
 function _donYmdNum_(s) {
   var m = String(s == null ? '' : s).match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);

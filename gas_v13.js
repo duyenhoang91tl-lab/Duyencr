@@ -1115,7 +1115,7 @@ function _posLastPricesFromRows_(vals) {
   return Object.keys(best).map(function (k) { return best[k]; });
 }
 function readPosLastPrices_() {
-  var ck = 'pos_last_price_v6';   // v3 12/12/2026: doi khoa gop ma -> bo cache cu
+  var ck = 'pos_last_price_v6' + (_posSourceCfg_().on ? '_pos' : '');   // v3 12/12/2026: doi khoa gop ma -> bo cache cu; '_pos' = che do doc them sheet 'pos' (doi cong tac co hieu luc ngay)
   var cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET);
@@ -1126,6 +1126,7 @@ function readPosLastPrices_() {
   // Sheet that co 2 khoi: hang 2.. la don MOI -> CU (09/12 xuong 13/11), cuoi sheet la don append. Chi quet 8000 dong cuoi se bo khoi dau -> quet them POS_PRICE_HEAD_ROWS_ dong dau (khong trung vung cuoi).
   var headEnd = Math.min(first - 1, POS_PRICE_HEAD_ROWS_ + 1);
   if (headEnd >= 2) vals = sh.getRange(2, 1, headEnd - 1, nc).getValues().concat(vals);
+  vals = vals.concat(_posSheetTail_(1, nc, POS_PRICE_MAX_ROWS_));   // B5: don tu POS API (sheet 'pos') — chi khi bat POS_SOURCE; ham chon don MOI NHAT theo ngay nen thu tu noi khong anh huong
   var out = _posLastPricesFromRows_(vals);
   try { _cachePutBig_(ck, JSON.stringify(out), 600); } catch (e) {}
   return out;
@@ -5873,6 +5874,18 @@ function _posSourceCfg_() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) from = '2026-12-01';
     return { on: on, from: from };
   } catch (e) { return { on: false, from: '2026-12-01' }; }
+}
+// Doc N dong CUOI cua sheet 'pos' (cot c0..c0+nc-1) CHI khi bat POS_SOURCE — cho cac ham doc THANG sheet don (khong qua readDonChiTiet_): gia POS lan gan nhat (Tao don), danh sach ten-ma SP.
+// TAT / khong co sheet / rong / loi → [] (hanh vi cu). Don moi sau POS_FROM chi nam o sheet 'pos' nen thieu buoc nay thi gia/ten SP moi khong bao gio hien.
+function _posSheetTail_(c0, nc, maxRows) {
+  try {
+    if (!_posSourceCfg_().on) return [];
+    var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET);
+    if (!sh) return [];
+    var last = sh.getLastRow(); if (last < 2) return [];
+    var first = Math.max(2, last - maxRows + 1);
+    return sh.getRange(first, c0, last - first + 1, Math.max(1, Math.min(nc, sh.getMaxColumns() - c0 + 1))).getValues();
+  } catch (e) { return []; }
 }
 // 'dd/MM/yyyy[ ...]' -> so yyyymmdd (0 neu khong doc duoc)
 function _donYmdNum_(s) {
@@ -23476,12 +23489,12 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
 // ── TEN SP POS → MA HANG → TON KHO (Duyen 11/12/2026: "bang ton kho co ma SP, ten SP khop ma tren POS thi go ten phai ra") ──
 // Doc sheet "du lieu don" (N dong cuoi): cot I = ten SP (cach nhau dau phay), cot J = ma SP (cach nhau dau ;). Chi ghep khi SO TEN = SO MA (khong doan). Cache 10 phut.
 function _posNameCodeList_() {
-  var ck = 'pos_name_code_v1', cached = _cacheGetBig_(ck);
+  var ck = 'pos_name_code_v1' + (_posSourceCfg_().on ? '_pos' : ''), cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET); if (!sh) return [];
   var last = sh.getLastRow(); if (last < 2) return [];
   var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues(), seen = {}, out = [];
+  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues().concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_)), seen = {}, out = [];   // + sheet 'pos' khi bat POS_SOURCE (B5)
   for (var i = 0; i < vals.length; i++) {
     var names = splitMulti_(vals[i][0] ? String(vals[i][0]) : '', ','), codes = splitMulti_(vals[i][1] ? String(vals[i][1]) : '', ';');
     if (!names.length || names.length !== codes.length) continue;
