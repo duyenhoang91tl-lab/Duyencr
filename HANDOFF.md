@@ -1,3 +1,10 @@
+## 2026-12-16 (phiên Claude — SỬA test-ntl ĐỎ TRÊN MAIN: route `luckyList` thiếu dòng tường minh) — push main
+- Phiên này lại làm B2b trùng (main đã có `luckyCreate_` từ phiên khác) → BỎ bản mình (nhánh local `backup-b2b-mine`, không push). Trong lúc chạy test trên main phát hiện **`tools/test-ntl.js` ĐỎ**: "action khong ton tai trong code: luckyList".
+- NGUYÊN NHÂN GỐC: B3b đăng ký `luckyList` trong `NTL_ACTIONS_` nhưng route GET đi qua bảng tra `LUCKY_GET_ACTIONS_[action] === 1` — test-ntl yêu cầu mọi action trong `NTL_ACTIONS_` phải có dòng `action === '<tên>'` trong code (để không ghi tên action ma).
+- SỬA (không đổi hành vi): doGet `if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);` (gas_v13.js + gas/*.gs khớp 100%). Phá thử: bỏ vế `action === 'luckyList'` → test-ntl đỏ lại. test-ntl, test-enforce, test-lucky-{gen,count,create,match,activate,public,view} xanh.
+- QUY ƯỚC nhớ: action nào ĐƯA VÀO `NTL_ACTIONS_` thì phải có đúng chuỗi `action === 'tên'` trong code (route qua bảng tra `XXX_GET_ACTIONS_` KHÔNG đủ) — hoặc đừng đưa vào `NTL_ACTIONS_` nếu tự kiểm token như plib/mlib/khd.
+- ĐANG LÀM: không. ➡️ VIỆC KẾ TIẾP: như các mục trên (B4a tab "🎁 Mã bốc thăm"). Trước khi làm bước nào nhớ `git pull` + đọc HANDOFF (đã trùng việc nhiều lần).
+
 ## 2026-12-16 (phiên Claude — MÃ BỐC THĂM: BỎ B2b TRÙNG, GIỮ BẢN CÓ TRÊN MAIN) — chỉ ghi chú
 - Phiên khác đã làm B2b/B3a/B3b/B8a trước và push main; bản B2b của phiên này (nhánh local `backup-b2b-mine`, chưa push) TRÙNG nên bỏ. NGUYÊN NHÂN GỐC: Duyên giao các bước cho nhiều phiên song song, mỗi phiên tự đọc "VIỆC KẾ TIẾP" tại thời điểm khác nhau → phải `git pull` và đọc HANDOFF TRƯỚC khi bắt đầu bước.
 - So sánh nhanh: bản trên main đã đủ (quyền Zalo/Pancake, chặn trùng lô, force chỉ admin, câu gửi khách). 2 điểm bản bỏ đi chặt hơn, KHÔNG bắt buộc: (1) sale thường tối đa `luckyRules.maxPerOrder` (5) mã/lô — main hiện cho 1–10 cho mọi người; (2) ngày lập đơn chỉ trong 35 ngày trước → ngày mai (chống gõ nhầm năm) — main chưa chặn. Nếu Duyên muốn thì làm riêng 1 bước nhỏ.
