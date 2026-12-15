@@ -150,6 +150,7 @@ fun App(crm: CrmWeb) {
     var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi Viết Tắt ở ô chat (bấm = lướt mẫu)
     var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ (tắt = chỉ khi gõ đúng viết tắt)
     var diag by remember { mutableStateOf(false) }
+    var lucky by remember { mutableStateOf(false) }   // 🎁 Mã bốc thăm (B6)
     var on by remember { mutableStateOf(serviceOn(ctx)) }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
     val doSync = { thread { status = Crm.pull(ctx) }; Unit }
@@ -256,6 +257,7 @@ fun App(crm: CrmWeb) {
                                 Toast.makeText(ctx, "Ở trang này: bấm «Lối tắt» (Shortcut) rồi TẮT «Nút Trợ năng» cho Text Shortcut. Nếu không thấy: Cài đặt › Hỗ trợ tiếp cận › Nút Trợ năng › bỏ chọn Text Shortcut.", Toast.LENGTH_LONG).show()
                                 runCatching { ctx.startActivity(detail) }.onFailure { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                             })
+                            DropdownMenuItem({ Text("🎁 Mã bốc thăm") }, { menu = false; lucky = true })
                             DropdownMenuItem({ Text("🩺 Kiểm tra gõ tắt") }, { menu = false; diag = true })
                             if (on) DropdownMenuItem({ Text("Mở cài đặt Trợ năng") }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
@@ -331,6 +333,7 @@ fun App(crm: CrmWeb) {
         onContinue = { TranslateGuidePrefs.markSeen(ctx); trGuide = false; startTranslate0() },
         onCancel = { trGuide = false })
     if (diag) DiagDialog { diag = false }
+    if (lucky) LuckyDialog(crm) { lucky = false }
     copyChoose?.let { cs -> CopyChooserDialog(cs, onPick = { t -> doCopy(cs, t); copyChoose = null }, onDismiss = { copyChoose = null }) }
     editing?.let { SnippetDialog(it) { editing = null; doSync() } }
     if (pickFolder) FolderTreeDialog("Chọn thư mục", Store.folders, selKey, true,
