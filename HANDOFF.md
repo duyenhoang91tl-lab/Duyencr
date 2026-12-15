@@ -1,3 +1,8 @@
+## 2026-12-15 (phiên Claude — KẾ HOẠCH "MÃ BỐC THĂM TRÚNG THƯỞNG") — CHỈ LÊN KẾ HOẠCH, CHƯA CODE
+- Duyên: sale nhập SĐT + ngày + số mã → CRM sinh mã không trùng, ghi sheet riêng; mã chỉ active khi có đơn POS tương ứng (cho phép POS trễ: sau 17h → hôm sau, T7/CN → T2); cuối tháng in để bốc thăm; tạo được từ app Viết tắt, web Viết tắt, CRM, Pancake AI.
+- ✅ `docs/KE-HOACH-MA-BOC-THAM.md`: sheet "Mã bốc thăm" (cột + trạng thái cho/active/huy/trung), luật khớp đơn POS, 7 bước B1–B7 (backend sinh mã → backend kích hoạt gắn tick POS → CRM web → Viết tắt web/Pancake/Zalo → Android → báo cáo/bốc thăm → soát), rủi ro, 6 câu hỏi.
+- ⏭ VIỆC KẾ TIẾP: Duyên trả lời 6 câu hỏi cuối tài liệu (nhất là: hạn khớp đơn, có bắt đúng sale không, số mã có theo giá trị đơn không) → làm B1. ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — BẢN CH PLAY: LẦN ĐẦU CHẠY TEST KOTLIN THẬT + ĐƯA VÀO CI) — XONG, push main
 - Duyên bảo "tiếp làm tiếp handoff app CH Play". KIỂM TRA: đồng bộ C1–C4 (SnipFilter, ghim★/Gần dùng, CopyChooser, StartGuide) đã do phiên khác làm xong ở bản Play; workflow "Build Android VietTat RIENG" XANH ở commit mới nhất (4d45f5da) → code Compose biên dịch được. Còn trống: các mục C chỉ ghi "chưa biên dịch/chạy test (không có kotlinc)" → TEST KOTLIN CỦA BẢN PLAY CHƯA TỪNG CHẠY, và CI chỉ build APK chứ không chạy test.
 - ✅ Tìm cách có kotlinc trong sandbox: tải `kotlin-compiler-2.0.21.zip` từ GitHub releases (github.com được phép) + `apt-get update && apt-get install openjdk-21-jdk-headless` (có `javac`; archive.ubuntu.com được phép) + stub `android.content.Context` + `org.json` từ codeload.github.com/stleary/JSON-java. KẾT QUẢ: cả 6 bộ test của bản Play XANH lần đầu (Combo, GoDich, QuickBtn, SnipFilter, SnipUsage, StoreOverride).
