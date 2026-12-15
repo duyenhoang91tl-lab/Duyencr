@@ -1,3 +1,10 @@
+## 2026-12-15 (phiên Claude — SMARTEXPAND CH PLAY: BẬT R8) — push main, CHỜ CI + Duyên thử bản release
+- Nguyên nhân gốc: Play Console cảnh báo "Tối ưu hoá mã DEX: Thấp", làm rối 0% vì `isMinifyEnabled = false` trong `dành riêng viết tắt/android/app/build.gradle.kts` (app com.duyen.smartexpand).
+- ✅ Bật `isMinifyEnabled` + `isShrinkResources`, thêm `app/proguard-rules.pro` (giữ `CrmWeb$Bridge` @JavascriptInterface vì trang gọi AndroidDl.save/report theo tên; giữ số dòng cho báo lỗi). Tăng versionCode 8→9, versionName 1.7→1.8 (Play không nhận trùng mã).
+- ✅ Workflow build-android-rieng.yml thêm bước `assembleRelease` mỗi lần push để biết R8 có làm hỏng build không (CHƯA chạy được gradle trong sandbox).
+- ⚠ Chưa thử trên máy: sau khi tải AAB mới, cài bản release và thử (1) tab CRM bấm tải file (Bridge), (2) gõ dịch ML Kit, (3) viết tắt bằng trợ năng. Lỗi lạ chỉ ở bản release = thiếu keep rule.
+- ⏭ VIỆC KẾ TIẾP: kiểm workflow xanh → Duyên chạy tay workflow để lấy AAB 1.8 → tải lên Play. App dich-man-hinh-play (com.duyen.dichmanhinh) cũng đang `isMinifyEnabled = false`, sẽ bị cảnh báo y hệt — chưa sửa, chờ Duyên đồng ý. ĐANG LÀM: không.
+
 ## 2026-12-15 (phiên Claude — MÃ BỐC THĂM B9 MỘT PHẦN: SOÁT + TÀI LIỆU) — XONG phần làm được, push main
 - ✅ B9 chỉ làm được PHẦN soát/tài liệu vì B3b → B8b chưa xong (B9 phải làm cuối). Đã chạy cả 5 test `tools/test-lucky-*.js` (count/create/gen/match/public): TẤT CẢ XANH; `node tools/split-gas.js --check` khớp 100% (41 file).
 - ✅ Thêm `docs/crm-kb/21-ma-boc-tham.md`: bảng hàm/action đã có, việc chưa làm, quy tắc chỉnh luật, lưu ý khi sửa.
