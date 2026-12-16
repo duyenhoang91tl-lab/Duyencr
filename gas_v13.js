@@ -145,7 +145,7 @@ var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page','source',
 
 // ─── HELPERS ───────────────────────────────────────────────────
 function getSheet_(name, headers) {
-  var ss = getCrmSS_();
+  var ss = (name === SH_LUCKY_ || name === SH_LUCKY_DRAW_) ? getLuckySS_() : getCrmSS_();   // Mã bốc thăm + Lịch sử bốc thăm nằm ở FILE RIÊNG (LUCKY_SS_ID)
   var sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0 && headers) sh.appendRow(headers);
@@ -30886,6 +30886,23 @@ function luckyGenCodes_(existing, n, month, rng) {
 // Sale (web CRM / Pancake AI / Zalo AI) nhập SĐT + ngày + số mã khi CHƯA có đơn → sinh mã trạng thái `cho`. Kích hoạt theo đơn POS ở B3.
 // Người gọi: _tplCaller_ (token web > khoá extension > ẩn danh). Ẩn danh bị từ chối. Admin (role admin) mới được force:true tạo thêm lô trùng.
 var SH_LUCKY_ = 'Mã bốc thăm';
+// FILE GOOGLE SHEET RIÊNG chỉ để lưu mã bốc thăm (Duyên 16/12/2026: "mã bốc thăm chỉ lưu sheet này thôi") — để mọi người theo dõi mà không phải mở file CRM chính.
+// Cần: tài khoản chạy Apps Script (chủ Web App) có quyền CHỈNH SỬA file này. Muốn đổi file khác: sửa 1 dòng ID rồi deploy lại.
+var LUCKY_SS_ID = '1WSlVLzH_PKaNJBwif_Pe2xYyxFBiNyIkGAE7LBm5d-U';
+function getLuckySS_() { return _rptMemo_('ss:lucky', function () { return SpreadsheetApp.openById(LUCKY_SS_ID); }); }
+// CHẠY TAY 1 LẦN trong Apps Script Editor nếu trước đây đã lỡ tạo mã ở file CRM chính: chép 2 sheet "Mã bốc thăm" + "Lịch sử bốc thăm" sang file riêng
+// (chỉ chép khi sheet đích còn TRỐNG, không bao giờ ghi đè; không xoá bản cũ). Xem kết quả ở Logger.
+function luckyChuyenSangSheetMoi() {
+  var out = {};
+  [[SH_LUCKY_, LUCKY_HEADERS_], [SH_LUCKY_DRAW_, LUCKY_DRAW_HEADERS_]].forEach(function (x) {
+    var old = getCrmSS_().getSheetByName(x[0]), dst = getSheet_(x[0], x[1]);
+    if (!old || old.getLastRow() < 2) { out[x[0]] = 'khong co du lieu cu'; return; }
+    if (dst.getLastRow() >= 2) { out[x[0]] = 'bo qua: sheet moi da co du lieu'; return; }
+    var n = old.getLastRow() - 1, vals = old.getRange(2, 1, n, x[1].length).getValues();
+    var rg = dst.getRange(2, 1, n, x[1].length); rg.setNumberFormat('@'); rg.setValues(vals); out[x[0]] = 'da chep ' + n + ' dong';
+  });
+  Logger.log(JSON.stringify(out)); return out;
+}
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
 var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1 };
 var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
@@ -31193,7 +31210,7 @@ function _luckyPubRateOk_(cache, nowMs) {
   } catch (e) { return false; }
 }
 function _luckyPubReadVals_() {
-  var sh = getCrmSS_().getSheetByName(SH_LUCKY_);   // KHÔNG dùng getSheet_ (hàm đó tạo sheet nếu thiếu — action công khai không được ghi gì)
+  var sh = getLuckySS_().getSheetByName(SH_LUCKY_);   // KHÔNG dùng getSheet_ (hàm đó tạo sheet nếu thiếu — action công khai không được ghi gì)
   if (!sh) return [];
   var last = sh.getLastRow();
   return last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();

@@ -1,3 +1,11 @@
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM LƯU Ở FILE GOOGLE SHEET RIÊNG) — XONG, push main
+- Duyên: "mã bốc thăm chỉ lưu sheet này thôi" → file `1WSlVLzH_PKaNJBwif_Pe2xYyxFBiNyIkGAE7LBm5d-U` (https://docs.google.com/spreadsheets/d/1WSlVLzH_PKaNJBwif_Pe2xYyxFBiNyIkGAE7LBm5d-U/edit).
+- ✅ gas_v13.js (+ gas/*.gs khớp 100%): `LUCKY_SS_ID` + `getLuckySS_()`; `getSheet_` định tuyến 2 sheet `Mã bốc thăm` và `Lịch sử bốc thăm` sang file riêng (mọi sheet khác vẫn ở file CRM) → luckyCreate/luckyList/luckyDraw/luckyActivateRun_ không phải sửa; `luckyPublic` (đọc-chỉ) cũng đọc file riêng. Hàm chạy tay `luckyChuyenSangSheetMoi()` (Editor) chép dữ liệu cũ từ file CRM sang file mới NẾU file mới còn trống, không xoá/ghi đè.
+- NGUYÊN NHÂN GỐC cách làm: mọi code lucky đều đi qua `getSheet_(SH_LUCKY_…)` nên chỉ cần định tuyến ở 1 chỗ; không đụng test cũ.
+- 🧪 `tools/test-lucky-ss.js` (10 ca) + 8 test lucky/entrypoints khác xanh; phá thử 4 kiểu (không định tuyến, lịch sử ở file cũ, public đọc file cũ, chuyển đè dữ liệu) đều đỏ.
+- ⚠ CẦN DUYÊN: (1) đảm bảo tài khoản Google chủ Web App Apps Script có quyền CHỈNH SỬA file sheet mới (nếu không, tạo mã báo lỗi); (2) sau deploy-gas xanh, tạo thử 1 mã rồi mở file mới: sẽ tự có tab "Mã bốc thăm" (+ "Lịch sử bốc thăm" sau lần bốc đầu); (3) nếu trước đây đã tạo mã thật ở file CRM chính: Apps Script Editor chạy `luckyChuyenSangSheetMoi` 1 lần.
+- ⏭ VIỆC KẾ TIẾP: B7b UI bốc thăm + in, B7c cho mã `trung` hiện ở luckyview, B9 đơn thật. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — TÊN MIỀN RIÊNG CHO TRANG KHÁCH `luckyview.html`) — XONG phần repo, CHỜ Duyên kiểm Settings → Pages
 - Duyên mua `phamthuhien.com`, đã tạo DNS (CNAME) cho tên miền phụ `bocthammayman.phamthuhien.com` → `duyenhoang91tl-lab.github.io`. Link gửi khách: `https://bocthammayman.phamthuhien.com/luckyview.html` (bỏ tiền tố `/Duyencr/` vì tên miền riêng phục vụ từ gốc).
 - ✅ Thêm file `CNAME` (gốc repo) = `bocthammayman.phamthuhien.com` (GitHub Pages bản branch/main đọc file này để đặt Custom domain). Sandbox KHÔNG kiểm được DNS/Pages (proxy chặn) nên chưa xác minh.
