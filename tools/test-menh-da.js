@@ -22,7 +22,7 @@ for (const h of Object.keys(YEAR)) {
   const other = Object.keys(BAN).filter((k) => k !== h && k !== SINH[h]).flatMap((k) => BAN[k]);
   ok(other.every((n) => !t.includes('• ' + n + ':')), h + ': KHÔNG liệt kê ý nghĩa đá của hành khác');
 }
-ok(sb.menhDaReply_(sb.menhTinh_(1990)).startsWith('Với mệnh của anh/chị thì'), 'mặc định xưng hô anh/chị');
+ok(sb.menhDaReply_(sb.menhTinh_(1990)).startsWith('Với mệnh của chị thì'), 'mặc định xưng hô chị (không còn anh/chị)');
 ok(sb.menhDaReply_(null) === '' && sb.menhDaReply_({ ok: false }) === '', 'mệnh lỗi → rỗng');
 // hỏi ý nghĩa
 const H = (q) => sb.menhDaHoi_(q).map((x) => x.ten);
@@ -44,6 +44,15 @@ ok(!/Sự trầm ổn|Sự tươi mới|9 vòng/.test(sb.menhDaReply_(sb.menhTin
 const yn = sb.menhDaYNghia_(sb.menhDaHoi_('ý nghĩa ngọc cẩm thạch và topaz'), { xungHo: 'chị' });
 ok(/^Dạ chị ơi/.test(yn) && /Ngọc cẩm thạch \(ngọc không kén mệnh\): Tượng trưng cho phú quý/.test(yn) && /Topaz \(đá hợp mệnh Thủy\)/.test(yn), 'câu trả lời ý nghĩa: ngọc không kén mệnh, đá ghi rõ hợp mệnh nào');
 ok(sb.menhDaYNghia_([]) === '', 'danh sách rỗng → rỗng');
+// Duyên 2026-12-17: Mèo AI Pancake + CRM chỉ gọi khách là "chị", xưng "em" — KHÔNG anh/chị (câu mệnh, gợi ý đá, ý nghĩa đá/ngọc)
+{
+  const ym = sb.menhDaYNghia_(sb.menhDaHoi_('ý nghĩa thạch anh tóc vàng và ngọc bích'));
+  ok(ym.startsWith('Dạ chị ơi, em gửi chị ý nghĩa ạ:') && !/\banh\b/.test(ym.replace(/thạch anh|"anh cả"/gi, '')), 'hỏi ý nghĩa đá/ngọc: mặc định "Dạ chị ơi, em gửi chị…", không có anh/chị');
+  let bad = 0;
+  for (let y = 1950; y <= 2010; y++) { const r = sb.menhTinh_(y); const t = sb.menhReply_(r) + '\n' + sb.menhDaReply_(r); if (/anh\/chị|\bDạ anh\b|của anh\b|\banh đeo/.test(t) || !/^Dạ chị /.test(t)) bad++; }
+  ok(bad === 0, 'câu mệnh + gợi ý đá của 61 năm sinh đều xưng chị/em, không anh/chị');
+  ok(/^Dạ anh sinh/.test(sb.menhReply_(sb.menhTinh_(1990), { xungHo: 'anh' })), 'vẫn cho sale CHỌN xưng "anh" thủ công khi khách là nam');
+}
 ok(/tỳ hưu/.test(sb.menhDaLuuY_(sb.menhDaHoi_('ý nghĩa tourmaline vàng'))) && sb.menhDaLuuY_(sb.menhDaHoi_('ý nghĩa ruby')) === '', 'lưu ý tỳ hưu/hồ ly CHỈ hiện khi nhắc tourmaline (cho sale)');
 // bản sao trong 2 extension export đủ
 for (const d of ['extension-pancake', 'extension-zalo']) {

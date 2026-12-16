@@ -810,7 +810,7 @@ function proMenhCompute_(raw, xungHo){
   var r = menhTinh_(p.year, p.month, p.day);
   if (!r.ok) return { ok:false, error:r.error };
   var warn = (!p.hasDate && /\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/.test(txt)) ? 'Ngày tháng không hợp lệ nên mình tính theo năm ' + p.year + '.' : '';
-  return { ok:true, warn:warn, html:menhBoxHtml(String(p.year), menhIso_(p)), reply:menhReply_(r, { xungHo: xungHo || 'anh/chị' }), da:(typeof menhDaReply_==='function' ? menhDaReply_(r, { xungHo: xungHo || 'anh/chị' }) : '') };
+  return { ok:true, warn:warn, html:menhBoxHtml(String(p.year), menhIso_(p)), reply:menhReply_(r, { xungHo: xungHo || 'chị' }), da:(typeof menhDaReply_==='function' ? menhDaReply_(r, { xungHo: xungHo || 'chị' }) : '') };
 }
 function proMenhOpen_(){
   var old = document.getElementById('pro-menh'); if (old) old.remove();
@@ -821,7 +821,7 @@ function proMenhOpen_(){
     + '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="font-size:15px">🔮 Tính mệnh</b><span style="flex:1"></span><button type="button" data-menh="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div>'
     + '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Nhập <b>năm sinh</b> hoặc <b>ngày tháng năm sinh</b> của khách. Có ngày sinh đầy đủ thì tính theo âm lịch (đúng cả người sinh trước Tết).</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pro-menh-in" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1990 hoặc 15/03/1990" style="flex:1;min-width:150px;' + inp + '">'
-    + '<select id="pro-menh-xh" style="' + inp + '" title="Cách xưng hô trong câu gửi khách"><option>anh/chị</option><option>anh</option><option>chị</option><option>bạn</option></select>'
+    + '<select id="pro-menh-xh" style="' + inp + '" title="Cách xưng hô trong câu gửi khách"><option>chị</option><option>anh</option><option>bạn</option></select>'
     + '<button type="button" data-menh="go" class="btn primary">Tính</button></div>'
     + '<div id="pro-menh-out" style="margin-top:10px;font-size:12.5px;line-height:1.6"></div>'
     + '<div id="pro-menh-act" style="display:none;margin-top:8px"><div style="font-size:11.5px;color:var(--muted);margin-bottom:3px">Câu gửi khách (sửa được):</div>'
