@@ -431,11 +431,12 @@ function buildDonDaily_(days) {
 // (5 map theo SDT) gan nhu chac chan THAT BAI AM THAM -> khong bao gio duoc cache. Nay doc 1 LAN roi truyen rows vao 5 ham, va cache qua _cachePutBig_ (chia manh)
 // TTL DON_CACHE_TTL_ (600s) bang dung TTL cua 'donChiTiet_v4' (xoa cung luc, xem 'don_phones_v6_n').
 function _donPhonesBuild_() {
-  var cachedDP = _cacheGetBig_('don_phones_v6');
+  var modeDP = _posModeStr_();
+  var cachedDP = _cacheModeOk_('don_phones_v6', modeDP) ? _cacheGetBig_('don_phones_v6') : null;   // B5-2: cache theo che do POS_SOURCE
   if (cachedDP) { try { return JSON.parse(cachedDP); } catch (ec) {} }
   var rowsDP = readDonChiTiet_();
   var resDP = { phones: readDonPhones_(rowsDP), saleByPhone: getDonSaleByPhone_(rowsDP), orderCountByPhone: getDonOrderCountByPhone_(rowsDP), lastDateByPhone: getDonLastDateByPhone_(rowsDP), statsByPhone: getDonStatsByPhone_(rowsDP) };
-  try { _cachePutBig_('don_phones_v6', JSON.stringify(resDP), DON_CACHE_TTL_); } catch (ec) {}
+  try { _cachePutBig_('don_phones_v6', JSON.stringify(resDP), DON_CACHE_TTL_); _cacheModePut_('don_phones_v6', modeDP); } catch (ec) {}
   return resDP;
 }
 function readDonPhones_(rows) {
@@ -1161,10 +1162,14 @@ function _posListCore_(data, o) {   // o: { sleep } — khong kiem quyen (ham go
   return { ok: true, shop: shop.name, page: lq.page, pageSize: lq.size, total: d && d.total_entries != null ? Number(d.total_entries) : list.length, totalPages: d && d.total_pages != null ? Number(d.total_pages) : 1, orders: list.map(_posListItem_) };
 }
 function posOrdersList_(data) {
-  var a = _posKeyAdmin_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin
+  var a = _posAdminOnly_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin (moi admin; KHONG gioi han duyenht — chi muc API key moi gioi han)
   try { return jsonOut_(_posListCore_(data, {})); }
   catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
+// Chuoi che do nguon don ('' = TAT; 'pos:<POS_FROM>' = BAT) — gan vao cac cache doc lai tu readDonChiTiet_ de DOI CONG TAC co hieu luc NGAY (khong cho het han cache).
+function _posModeStr_() { var c = _posSourceCfg_(); return c.on ? ('pos:' + c.from) : ''; }
+function _cacheModeOk_(key, mode) { var cm = ''; try { cm = CacheService.getScriptCache().get(key + '_mode') || ''; } catch (e) {} return cm === mode; }
+function _cacheModePut_(key, mode) { try { CacheService.getScriptCache().put(key + '_mode', mode, DON_CACHE_TTL_); } catch (e) {} }
 function _posSourceCfg_() {
   // Doc cau hinh LOI (Script Properties hong/khong co) → TAT (nhu cu), tuyet doi khong lam hong bao cao.
   try {
@@ -1216,10 +1221,8 @@ function _donMergeBySource_(oldRows, posRows, fromYmd) {
 // Doc toan bo sheet don thanh mang object (nguon Bao cao B — Pos), co CACHE (DON_CACHE_TTL_) vi day la sheet lon (hang nghin dong).
 // Cache KHONG ghi gi them khi tat POS_SOURCE (key 'donChiTiet_v4' nhu cu); them key 'donChiTiet_v4_mode' de doi cong tac co hieu luc NGAY (khac mode → bo cache cu).
 function readDonChiTiet_() {
-  var cfg = _posSourceCfg_(), mode = cfg.on ? ('pos:' + cfg.from) : '';
-  var cm = '';
-  try { cm = CacheService.getScriptCache().get('donChiTiet_v4_mode') || ''; } catch (eM) {}
-  var cached = (cm === mode) ? _cacheGetBig_('donChiTiet_v4') : null; // v4: giu dong thieu ngay/khach co ma bo dem o cot Q + ke thua ngay
+  var cfg = _posSourceCfg_(), mode = _posModeStr_();
+  var cached = _cacheModeOk_('donChiTiet_v4', mode) ? _cacheGetBig_('donChiTiet_v4') : null; // v4: giu dong thieu ngay/khach co ma bo dem o cot Q + ke thua ngay
   if (cached) { try { return JSON.parse(cached); } catch (eParse) {} }
 
   var out = _donReadSheetItems_(DON_CHITIET_SHEET, 0);
@@ -1229,7 +1232,7 @@ function readDonChiTiet_() {
     if (posItems.length) out = _donMergeBySource_(out, posItems, _donYmdNum_(cfg.from.slice(8, 10) + '/' + cfg.from.slice(5, 7) + '/' + cfg.from.slice(0, 4)));
   }
   if (!out.length) return out;
-  try { _cachePutBig_('donChiTiet_v4', JSON.stringify(out), DON_CACHE_TTL_); CacheService.getScriptCache().put('donChiTiet_v4_mode', mode, DON_CACHE_TTL_); } catch (eCache) {}
+  try { _cachePutBig_('donChiTiet_v4', JSON.stringify(out), DON_CACHE_TTL_); _cacheModePut_('donChiTiet_v4', mode); } catch (eCache) {}
   return out;
 }
 
