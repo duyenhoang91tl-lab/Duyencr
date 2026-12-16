@@ -828,7 +828,7 @@ var MSG_TPL_STATUS_ = { approved: 1, pending: 1, rejected: 1 };
 
 // Danh tinh nguoi goi: token phien web (that, doc vai tro tu sheet Users) > khoa extension (chi biet la extension, TEN tu khai) > an danh.
 // Nhan vien (khong phai admin/manager) chi duoc DE XUAT mau (status=pending); chi admin/manager moi duyet duoc.
-function _tplCaller_(token, ek, nameHint) {
+function _tplCaller_(token, ek, nameHint, src) {
   var c = { role: 'anon', name: '', priv: false, via: 'none' };
   var su = null;
   try { su = token ? _sessUser_(token) : null; } catch (e) { su = null; }
@@ -837,7 +837,7 @@ function _tplCaller_(token, ek, nameHint) {
     c.priv = MSG_TPL_APPROVER_ROLES_.indexOf(c.role) >= 0; c.via = 'web';
     return c;
   }
-  var who = _extKeyWho_(ek);
+  var who = arguments.length >= 4 ? _extKeyWho_(ek, src) : _extKeyWho_(ek);
   c.via = (who === 'zalo' || who === 'pancake') ? 'ext' : 'none';
   c.role = c.via === 'ext' ? 'ext' : 'anon';
   c.name = String(nameHint || '').trim().slice(0, 60);

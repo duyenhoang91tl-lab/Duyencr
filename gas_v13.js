@@ -2815,18 +2815,32 @@ function _extKeyRotate_(which) {
   PropertiesService.getScriptProperties().setProperty('extApiKeys', JSON.stringify(ks));
   return ks;
 }
+// KHOA MAC DINH (Duyen 17/12/2026): khoa dung san, LUON duoc chap nhan them (khoa ngau nhien da phat van dung nhu cu) — extension khong can nhap khoa.
+// LUU Y BAO MAT: khoa nay nam trong repo/extension nen ai cung biet = chi con tac dung dau nguon, khong bao ve that. Tat bang Settings extDefaultKeyOff = 1/true/yes/on (khong can deploy lai).
+// Khoa mac dinh chi hop le khi request tu khai src = zalo | pancake (src khac/rong -> 'sai'); goi _extKeyWho_(ek) KHONG co tham so src (cho cu) -> coi la 'zalo' (chi de biet la extension).
+var EXT_DEFAULT_KEY_ = '11223344';
+function _extDefaultKeyOn_() {
+  var off = ''; try { off = String(getSetting_('extDefaultKeyOff') || '').trim().toLowerCase(); } catch (e) { off = ''; }
+  return !(off === '1' || off === 'true' || off === 'yes' || off === 'on');
+}
 // '' = khong gui khoa; 'sai' = gui nhung khong khop khoa nao; 'zalo' / 'pancake' = khop khoa cua extension do (so sanh hang thoi gian).
-function _extKeyWho_(ek) {
+function _extKeyWho_(ek, src) {
   ek = String(ek || '');
   if (!ek) return '';
-  var ks = _extKeys_();
-  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) return EXT_KEY_NAMES_[i]; }
+  var ks = _extKeys_(), hit = [], sh = String(src || '').trim().toLowerCase();
+  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) hit.push(EXT_KEY_NAMES_[i]); }
+  if (_secEq_(ek, EXT_DEFAULT_KEY_) && _extDefaultKeyOn_()) {
+    if (arguments.length < 2) { if (!hit.length) hit = ['zalo']; }
+    else if ((sh === 'zalo' || sh === 'pancake') && hit.indexOf(sh) < 0) hit.push(sh);   // ke ca khi khoa da luu cua extension kia trung 11223344
+  }
+  if (hit.length) return hit.indexOf(sh) >= 0 ? sh : hit[0];
   return 'sai';
 }
 function xemKhoaExtension() {
   var ks = _extKeyEnsure_();
   Logger.log('Khoa Duyen AI - Zalo   : ' + ks.zalo);
   Logger.log('Khoa Duyen AI - Pancake: ' + ks.pancake);
+  Logger.log('Khoa MAC DINH (luon duoc chap nhan, extension khong can nhap): ' + EXT_DEFAULT_KEY_ + ' — tat bang Settings extDefaultKeyOff = 1.');
   Logger.log('Dan tung khoa vao trang Cai dat (Options) cua dung extension, o "Khoa truy cap CRM". Doi khoa: chay doiKhoaZalo / doiKhoaPancake.');
   return ks;
 }
@@ -2881,7 +2895,7 @@ function _enforceCheck_(action, token, ek, src) {
   var m = _enfModes_();
   if (!m.web && !m.zalo && !m.pancake && !m.other) return null;
   if (token && _sessVerify_(token)) return null;
-  var who = _extKeyWho_(ek);
+  var who = _extKeyWho_(ek, src);
   if (who === 'zalo' || who === 'pancake') {
     if (!m[who]) return null;
     return EXT_ALLOWED_[who][action] === 1 ? null : { error: 'Khoa extension nay khong duoc phep thao tac "' + action + '".', code: 'FORBIDDEN' };
@@ -3328,7 +3342,7 @@ function _ntlNote_(method, action, token, src, ek) {
     action = String(action || '');
     if (!NTL_ACTIONS_[action]) return;
     var tokOk = !!(token && _sessVerify_(token));
-    var who = tokOk ? '' : _extKeyWho_(ek);
+    var who = tokOk ? '' : _extKeyWho_(ek, src);
     var cache = CacheService.getScriptCache();
     var key = _ntlKey_(), raw = cache.get(key), m = {};
     if (raw) { try { m = JSON.parse(raw) || {}; } catch (e0) { m = {}; } }
@@ -17544,7 +17558,7 @@ var MSG_TPL_STATUS_ = { approved: 1, pending: 1, rejected: 1 };
 
 // Danh tinh nguoi goi: token phien web (that, doc vai tro tu sheet Users) > khoa extension (chi biet la extension, TEN tu khai) > an danh.
 // Nhan vien (khong phai admin/manager) chi duoc DE XUAT mau (status=pending); chi admin/manager moi duyet duoc.
-function _tplCaller_(token, ek, nameHint) {
+function _tplCaller_(token, ek, nameHint, src) {
   var c = { role: 'anon', name: '', priv: false, via: 'none' };
   var su = null;
   try { su = token ? _sessUser_(token) : null; } catch (e) { su = null; }
@@ -17553,7 +17567,7 @@ function _tplCaller_(token, ek, nameHint) {
     c.priv = MSG_TPL_APPROVER_ROLES_.indexOf(c.role) >= 0; c.via = 'web';
     return c;
   }
-  var who = _extKeyWho_(ek);
+  var who = arguments.length >= 4 ? _extKeyWho_(ek, src) : _extKeyWho_(ek);
   c.via = (who === 'zalo' || who === 'pancake') ? 'ext' : 'none';
   c.role = c.via === 'ext' ? 'ext' : 'anon';
   c.name = String(nameHint || '').trim().slice(0, 60);
@@ -27149,7 +27163,7 @@ function coachBuildResult_(rules, rows, ctx) {
 function chatCoach_(e) {
   var p = (e && e.parameter) || {}, su = p.token ? _sessUser_(p.token) : null, who = '';
   if (su) { if (String(su.role || '') === 'demo') return jsonOut_({ ok: false, error: 'Tài khoản test không dùng được.' }); who = 'web'; }
-  else { var ek = _extKeyWho_(p.ek); if (ek === 'pancake' || ek === 'zalo') who = ek; else return jsonOut_({ ok: false, code: 'AUTH', error: 'Cần đăng nhập hoặc khóa extension hợp lệ.' }); }
+  else { var ek = _extKeyWho_(p.ek, p.src); if (ek === 'pancake' || ek === 'zalo') who = ek; else return jsonOut_({ ok: false, code: 'AUTH', error: 'Cần đăng nhập hoặc khóa extension hợp lệ.' }); }
   var conv = String(p.conv || '').trim(); if (!conv) return jsonOut_({ ok: false, error: 'Thiếu conv.' });
   try {
     var ci = (sb_('GET', 'pk_conversations?select=id,page_id,customer_name,customer_phone&id=eq.' + _pkEnc_(conv) + '&limit=1').json || [])[0];
@@ -31000,7 +31014,7 @@ function _luckyExtNoKey_(d) {
 function luckyCreate_(d) {
   try {
     d = d || {};
-    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName, d.src);
     if (who.via === 'none') who = _luckyExtNoKey_(d) || who;   // Pancake/Zalo AI khong can khoa (xem _luckyExtNoKey_)
     if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
     var phone = normPhone_(String(d.phone || ''));

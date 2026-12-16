@@ -205,7 +205,7 @@ function _luckyExtNoKey_(d) {
 function luckyCreate_(d) {
   try {
     d = d || {};
-    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName, d.src);
     if (who.via === 'none') who = _luckyExtNoKey_(d) || who;   // Pancake/Zalo AI khong can khoa (xem _luckyExtNoKey_)
     if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
     var phone = normPhone_(String(d.phone || ''));

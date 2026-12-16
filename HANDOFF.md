@@ -1,3 +1,11 @@
+## 2026-12-17 (phiên Claude — KHOÁ EXTENSION MẶC ĐỊNH 11223344) — BƯỚC 1/2 (SERVER) XONG, push main
+- DUYÊN YÊU CẦU: cài mặc định khoá extension là **11223344**.
+- ✅ BƯỚC 1 (`gas_v13.js` + gas/*.gs, split-gas --check khớp): hằng `EXT_DEFAULT_KEY_ = '11223344'` — khoá dựng sẵn, **luôn được chấp nhận thêm** (khoá ngẫu nhiên đã phát vẫn dùng như cũ, KHÔNG phải chạy lệnh nào). `_extKeyWho_(ek, src)` nay nhận `src`: khoá mặc định chỉ hợp lệ khi request tự khai **src = zalo | pancake** (src khác/rỗng/web → 'sai'); gọi cũ không truyền src → coi là extension (zalo). Truyền `src` ở các chỗ phân biệt được: `_enforceCheck_`, `_ntlNote_`, `_tplCaller_` (+ `luckyCreate_`), `chatCoach_`. **Công tắc tắt**: Settings `extDefaultKeyOff` = 1/true/yes/on (không cần deploy lại). `xemKhoaExtension` in thêm dòng khoá mặc định.
+- Test mới `tools/test-ext-default-key.js` (src/hoa-thường/khoảng trắng, khoá sai, khoá cũ còn dùng, công tắc tắt, khoá đã lưu trùng 11223344, cổng enforce, `_tplCaller_`); phá thử 6 chỗ → đều đỏ. test-enforce / test-ntl / test-lucky-create / lucky-activate / msgtpl / chat-coach đạt.
+- ⚠ BẢO MẬT (Duyên đã biết/chấp nhận): 11223344 nằm trong repo công khai + extension → ai cũng biết → chỉ còn là "dấu nguồn", KHÔNG bảo vệ thật (đặc biệt khi sau này BẬT cổng nguồn zalo/pancake: ai gửi src=pancake + khoá này vẫn qua các action trong `EXT_ALLOWED_`). Muốn khoá thật: đặt `extDefaultKeyOff` = 1 và dùng khoá riêng từ `xemKhoaExtension`.
+- ĐANG LÀM: bước 2.
+- ⏭ VIỆC KẾ TIẾP: (2) extension tự dùng 11223344 khi chưa nhập khoá (extension-pancake/pancake-background.js, extension-zalo/zalo-content.js + trang Cài đặt zalo hiện sẵn) + tăng version manifest; sau đó Duyên deploy GAS + nạp lại extension.
+
 ## 2026-12-17 (phiên Claude — PANCAKE AI KHÔNG CẦN KHOÁ) — BƯỚC 3/3 (VERSION + DOCS) XONG, push main — HOÀN TẤT CHUỖI
 - ✅ BƯỚC 3: `extension-pancake/manifest.json` version 2026.12.17.1→**2026.12.17.2**, `extension-zalo/manifest.json` 2026.12.16.3→**2026.12.17.1** (Chrome nhận bản có thông báo mới); `docs/SECURITY-PLAN.md` ghi đường không khoá + rủi ro còn lại + cách đóng (`luckyRequireKey`).
 - TÓM TẮT CHUỖI: server (`_luckyExtNoKey_`, bước 1, 476024e1) → thông báo client (bước 2, 2e069f9e) → version/docs (bước 3). Test: lucky-create 60 ok (phá thử 8 chỗ đều đỏ), pancake/zalo/viettat-lucky, lucky-ui, lucky-list-ui.
