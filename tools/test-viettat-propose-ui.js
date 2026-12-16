@@ -27,6 +27,22 @@ async function boot(admin) {
   ok(t.cbs().length === 3 && !/cu</.test(t.$('vt-prop-list').textContent.replace('tuitien', '')), 'mặc định chỉ liệt kê CHỜ DUYỆT (đã duyệt ẩn), mỗi cái có ô tích');
   ok(/mục gốc đã đổi/.test(t.$('vt-prop-list').textContent) && /Hiện tại/.test(t.$('vt-prop-list').textContent), 'đề xuất sửa: cảnh báo mục gốc đã đổi + hiện nội dung hiện tại');
   ok(t.$('vt-prop-ok').disabled, 'chưa chọn → Duyệt tắt');
+  {   // Xem đầy đủ nội dung đề xuất trước khi duyệt (2026-12-16)
+    const d = await boot(true); await d.w.vtPropLoad(true);
+    const dai = 'Dòng một ' + 'x'.repeat(200) + '\nDòng hai <b>KẾT</b>';
+    const it = d.w.eval('_vtProp.items'), p2 = it.find((x) => x.id === 'p2'), p3 = it.find((x) => x.id === 'p3'), keep = [p2.options, p3.target.options];
+    p2.options = [dai, 'Nội dung phụ cuối']; p3.target.options = ['Giá cũ ' + 'y'.repeat(200) + ' HẾT']; d.w.vtPropRender();
+    const list = () => d.$('vt-prop-list'), more = (id) => list().querySelector('.vt-prop-more[data-id="' + id + '"]');
+    ok(!/KẾT|Nội dung phụ cuối/.test(list().textContent), 'mặc định: chỉ hiện rút gọn');
+    more('p2').click();
+    ok(list().textContent.includes(dai) && /Nội dung phụ cuối/.test(list().textContent), 'bấm Xem đầy đủ → đủ mọi nội dung, giữ xuống dòng');
+    ok(!list().querySelector('b b') && ![...list().querySelectorAll('b')].some((b) => b.textContent === 'KẾT'), 'nội dung đầy đủ được escape');
+    d.w.vtPropSel('p1', true); ok(/Nội dung phụ cuối/.test(list().textContent) && /Thu gọn/.test(more('p2').textContent), 'tích ô chọn → vẫn mở');
+    more('p3').click(); ok(/HẾT/.test(list().textContent), 'đề xuất sửa: xem đủ cả bản hiện tại');
+    more('p2').click(); ok(!/Nội dung phụ cuối/.test(list().textContent), 'bấm Thu gọn → rút gọn lại');
+    list().querySelector('.vt-prop-brief[data-id="p2"]').click(); ok(/Nội dung phụ cuối/.test(list().textContent), 'bấm vào dòng rút gọn cũng mở');
+    ok(!d.posts.length, 'xem nội dung không gửi gì lên server'); p2.options = keep[0]; p3.target.options = keep[1];
+  }
   t.w.vtPropAll(true); ok(t.cbs().every((c) => c.checked) && /Đã chọn 3/.test(t.$('vt-prop-n').textContent), 'Chọn tất cả → 3');
   t.cbs()[1].checked = false; t.cbs()[1].dispatchEvent(new t.w.Event('change')); ok(/Đã chọn 2/.test(t.$('vt-prop-n').textContent), 'bỏ tích 1 → 2');
   await t.w.vtPropDo('approve'); const p = t.posts.find((x) => x.action === 'vietTatDecideMany');
