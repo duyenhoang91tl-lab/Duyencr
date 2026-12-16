@@ -133,10 +133,8 @@ function menhReply_(r, opts){
   var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
   var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
     '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + low(r.tuongHop) + '.\n' +
-    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.\n' +
-    '⚠️ Màu nên tránh (hành ' + r.hanhKhac + ' khắc ' + r.hanh + '): ' + low(r.canTranh) + '.';
-  if (r.needDate) s += '\n(Nếu ' + xh + ' sinh vào tháng 1–2 dương lịch, ' + xh + ' cho em xin ngày sinh để em xem trước hay sau Tết cho chuẩn nhé ạ.)';
-  return s;
+    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.';
+  return s;   // 2026-12-17 (Duyên): câu gửi khách KHÔNG còn dòng "Màu nên tránh" và dòng xin ngày sinh / trước-sau Tết
 }
 // parsed (từ menhParse_) → 'YYYY-MM-DD' khi có ngày đầy đủ, ngược lại ''
 function menhIso_(p){
