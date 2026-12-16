@@ -165,6 +165,8 @@ document.getElementById("save").addEventListener("click", () => {
     if (v.vtAt) say("Đã có " + (v.vtData || []).length + " mục (cập nhật " + new Date(v.vtAt).toLocaleString("vi-VN") + ")");
   });
   on.addEventListener("change", () => chrome.storage.local.set({ vtOn: on.checked }));
+  const kw = document.getElementById("vtKw");   // 💡 Gợi ý khi gõ (mặc định BẬT)
+  if (kw) { chrome.storage.local.get({ vtKw: true }, (v) => { kw.checked = v.vtKw !== false; }); kw.addEventListener("change", () => chrome.storage.local.set({ vtKw: kw.checked })); }
   // Phím gọi viết tắt (riêng từng máy, lưu ngay): 1-2 ký tự không phải chữ/số/khoảng trắng, không phải "/" (trùng mẫu nhanh gốc Pancake)
   const kin = document.getElementById("vtKey"), kst = document.getElementById("vtKeyStatus"), kdef = document.getElementById("vtKeyDefault");
   if (kin) {

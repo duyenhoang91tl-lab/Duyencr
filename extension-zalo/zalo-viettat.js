@@ -21,7 +21,7 @@
     return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + (l.ome_ext_key ? '&ek=' + encodeURIComponent(l.ome_ext_key) : ''), by: String(l.ome_current_cs || '') };
   }   // 2026-12-09: 5 phút → 1 phút — ảnh/nội dung vừa thêm ở CRM phải hiện nhanh, không đợi 5 phút
   let lastNudge = 0;
-  let snippets = [], enabled = true, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
+  let snippets = [], enabled = true, kwOn = true, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
   // PHÍM GỌI BẢNG (2026-12-08, Duyên): mỗi máy tự đặt (storage.local `vtKey`, mặc định \) — 1-2 ký tự KHÔNG phải chữ/số/khoảng trắng, và KHÔNG được là "/" (trùng mẫu trả lời nhanh gốc của Zalo).
   let TRIG = '\\';
   const cleanKey = (k) => { k = String(k == null ? '' : k).trim(); return /^[^\p{L}\p{N}\s/]{1,2}$/u.test(k) ? k : '\\'; };
@@ -47,10 +47,10 @@
 
   // ---------- nạp dữ liệu ----------
   async function loadLocal() {
-    const v = await sget('local', { vtData: [], vtOn: true, vtPicks: {}, vtSaleMap: null, vtKey: '\\' });
+    const v = await sget('local', { vtData: [], vtOn: true, vtPicks: {}, vtSaleMap: null, vtKey: '\\', vtKw: true });
     TRIG = cleanKey(v.vtKey);   // phím gọi bảng riêng từng máy
     saleMap = (v.vtSaleMap && typeof v.vtSaleMap === 'object' && Object.keys(v.vtSaleMap).length) ? v.vtSaleMap : Object.assign({}, SALE_DEFAULT);
-    snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn !== false; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
+    snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn !== false; kwOn = v.vtKw !== false; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
     if (!enabled) hide();
   }
   async function refresh(force) {
@@ -65,7 +65,7 @@
   }
   loadLocal().then(() => refresh(false));
   safe(() => chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap || ch.vtKey)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
+    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap || ch.vtKey || ch.vtKw)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
     if (area === 'local' && ch.ome_current_cs) refresh(true);   // đổi CS → mục riêng của người khác phải nạp lại
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
@@ -84,7 +84,7 @@
   function match(w) {
     const lw = w.toLowerCase(), fw = fold(w);
     return snippets.filter((s) => String(s.abbr).toLowerCase() === lw ||
-      (w.length >= 2 && String(s.keyword || '').split(',').some((k) => { k = fold(k.trim()); return k && k.startsWith(fw); })));
+      (kwOn && w.length >= 2 && String(s.keyword || '').split(',').some((k) => { k = fold(k.trim()); return k && k.startsWith(fw); })));   // 💡 Gợi ý khi gõ (vtKw): BẬT = từ khoá cũng gợi ý; TẮT = chỉ khi gõ ĐÚNG viết tắt (giống app Android)
   }
   // Gõ kiểu \viết-tắt (2026-12-08, Duyên yêu cầu): ký tự \ + viết tắt → bảng xem trước giống danh sách "Mẫu trả lời nhanh" của Zalo.
   // Xếp hạng: trùng hệt viết tắt → bắt đầu bằng → từ khoá bắt đầu bằng → chứa trong viết tắt. Chỉ "\" (chưa gõ gì) = hiện tất cả.

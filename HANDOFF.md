@@ -5,6 +5,14 @@
 - ⚠ Đỏ SẴN trước phiên này (không sửa): `test-narrow-cards` (khung nút vt-acts).
 
 
+## 2026-12-16 (phiên Claude — CÔNG TẮC "💡 GỢI Ý KHI GÕ" CHO PANCAKE AI + ZALO AI + CRM) — XONG, push main
+- YÊU CẦU Duyên: app viết tắt / Pancake AI / CRM đều có nút bật-tắt gợi ý; bật thì khi chat hiện gợi ý, tắt thì không. ĐÃ ĐỌC: app Android viết tắt ĐÃ CÓ công tắc này (SuggestPrefs, 12/12) → làm cho web cùng nghĩa: BẬT (mặc định, hành vi cũ) = gõ chữ trùng TỪ KHOÁ cũng hiện mẫu; TẮT = chỉ hiện khi gõ ĐÚNG viết tắt (và bảng `\` vẫn dùng được). Công tắc tổng "⌨ Gõ tắt" cũ giữ nguyên.
+- ✅ Pancake AI: nút `💡 Gợi ý: Bật/Tắt` cạnh nút ⌨ trên panel + ô tick ở Cài đặt (storage.local `vtKw`, mặc định BẬT, có hiệu lực NGAY không cần tải lại trang). Sửa `pancake-viettat.js` (`kwOn` trong `match`).
+- ✅ Zalo AI: `zalo-viettat.js` sinh lại bằng `node tools/derive-zalo-viettat.js` (đã --check khớp) + ô tick trong Cài đặt Zalo (zalo-options). Zalo không có nút trên panel (chưa có nút ⌨ ở đó).
+- ✅ CRM: ô tick "💡 Gợi ý khi gõ" ngay dưới ô "⌨️ Bật gõ tắt" ở mục Viết tắt (localStorage `ome_vt_crm_kw`, `'0'` = tắt, riêng từng máy), `_vtMatch` (js/57) theo công tắc.
+- 🧪 Thêm ca vào `test-viettat-ext.js` (+ `test-viettat-zalo.js` sinh theo) và `test-viettat-crm.js`; phá thử bỏ `kwOn` → test đỏ cả CRM lẫn Pancake. Các test viettat/ext/pk/zai khác không đổi (3 file đỏ là loại chạy song song mới đỏ/đã đỏ sẵn: mkt-extra-ui, viettat-ext-edit; pk-tpl-modal chạy riêng xanh).
+- ⏭ VIỆC KẾ TIẾP: Duyên reload extension (chrome://extensions) + Ctrl+F5 CRM rồi thử. HỎI DUYÊN: nếu ý là nút TẮT HẲN mọi gợi ý khi chat thì dùng nút "⌨ Gõ tắt" (đã có); còn nút "💡 Gợi ý" chỉ tắt gợi ý theo từ khoá như app Android — báo mình nếu muốn gộp/đổi nghĩa. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — SALE TỰ ĐỔI MẬT KHẨU TRONG HỒ SƠ NHÂN VIÊN)
 - Nguyên nhân gốc: chỉ admin đổi được mật khẩu (saveUsers cần token admin), sale không tự đổi được.
 - ✅ BƯỚC 1 — máy chủ: `changeMyPassword_` trong gas_v13.js (+ gas/*.gs khớp). Tài khoản lấy từ token phiên, phải đúng mật khẩu hiện tại (chung bộ đếm sai 5 lần/10 phút), mật khẩu mới ≥8 ký tự, khác cũ, không chứa tên đăng nhập; tài khoản test bị chặn; ghi AuditLog. `tools/test-change-password.js` 16 ca.

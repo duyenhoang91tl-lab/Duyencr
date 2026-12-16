@@ -69,6 +69,16 @@ async function boot(opts) {
 
   E.typeTA(ta, 'gia'); ok(JSON.stringify(E.popup()) === JSON.stringify(['Giá nhẫn bạc từ 500k']), 'tu khoa khong dau "gia" khop "giá, bảng giá"');
   E.typeTA(ta, 'bang'); ok(E.popup() && E.popup().length === 1, 'tu khoa thu 2 "bảng giá" khop dau tu "bang"');
+  // 💡 GỢI Ý KHI GÕ (vtKw, Duyên 2026-12-16): TẮT = từ khoá không gợi ý, chỉ khi gõ ĐÚNG viết tắt; bật lại ngay không cần tải lại trang
+  E.w.chrome.storage.local.set({ vtKw: false }); await sleep(30);
+  E.typeTA(ta, 'gia'); ok(E.popup() === null, 'Gợi ý TẮT: gõ từ khoá "gia" KHÔNG hiện gợi ý');
+  E.typeTA(ta, 'gb'); ok(E.popup() && E.popup()[0] === 'Giá nhẫn bạc từ 500k', 'Gợi ý TẮT: gõ ĐÚNG viết tắt "gb" vẫn hiện mẫu');
+  E.w.chrome.storage.local.set({ vtKw: true }); await sleep(30);
+  E.typeTA(ta, 'gia'); ok(E.popup() && E.popup().length === 1, 'Gợi ý BẬT lại: từ khoá "gia" lại hiện (có hiệu lực ngay)');
+  const KW = await boot({ local: { vtKw: false } }), tk = KW.w.document.getElementById('t'); KW.typeTA(tk, 'gia');
+  ok(KW.popup() === null, 'khởi động với vtKw=false: từ khoá không gợi ý');
+  const KD = await boot(), tkd = KD.w.document.getElementById('t'); KD.typeTA(tkd, 'gia');
+  ok(KD.popup() !== null, 'chưa từng đặt vtKw: mặc định BẬT (hành vi cũ)');
   E.typeTA(ta, 'g'); ok(E.popup() === null, 'tu khoa chi 1 ky tu khong goi y (chi khop viet tat day du)');
   E.typeTA(ta, 'ch '); ok(E.popup() === null, 'sau dau cach khong goi y nua');
   E.typeTA(ta, 'xyz'); ok(E.popup() === null, 'khong khop -> khong popup');
