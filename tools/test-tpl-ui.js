@@ -10,7 +10,7 @@ const zsrc = fs.readFileSync(path.join(__dirname, '..', 'extension-zalo', 'zalo-
 const psrc = fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'pancake-content.js'), 'utf8');
 function fnSrc(src, name) { const i = src.indexOf('function ' + name); if (i < 0) throw new Error('khong thay ' + name); let d = 0, k = src.indexOf('{', i); for (let m = k; m < src.length; m++) { if (src[m] === '{') d++; else if (src[m] === '}') { d--; if (d === 0) return src.slice(i, m + 1); } } }
 const zchunk = zsrc.slice(zsrc.indexOf('  let _zaiMsgTemplates = []'), zsrc.indexOf('  // ── DOANH SO & HOA HONG CUA TOI'));
-const zhelp = /const ZAI_API_ERR = [^\n]*;/.exec(zsrc)[0] + '\n' + fnSrc(zsrc, '_zaiApiErr_') + '\n' + fnSrc(zsrc, 'zaiFold_') + '\n' + fnSrc(zsrc, 'zaiRankTpls_') + '\nconst _currentPhone = ""; const findZaloComposeInput_ = () => null; const _zaiPasteFiles_ = () => false;\n';   // + stub cho ham chen mau (B5; ham that nam trong zchunk) + chuan hoa loi API (_zaiTplCall_ goi _zaiApiErr_)
+const zhelp = /const ZAI_API_ERR = [^\n]*;/.exec(zsrc)[0] + '\n' + fnSrc(zsrc, '_zaiApiErr_') + '\n' + fnSrc(zsrc, 'zaiFold_') + '\n' + fnSrc(zsrc, 'zaiRankTpls_') + '\nconst _zaiVnSort_ = (a, b) => String(a).localeCompare(String(b), "vi"); const _currentPhone = ""; const findZaloComposeInput_ = () => null; const _zaiPasteFiles_ = () => false;\n';   // + stub cho ham chen mau (B5; ham that nam trong zchunk) + chuan hoa loi API (_zaiTplCall_ goi _zaiApiErr_)
 const phelp = ['_stripVNlocal_', 'isMyOpenTpl_', 'tplLines_', 'tplBlocks_', 'blocksToContent_', 'tplText_', '_tplMeta_', 'tplFill_', 'tplLeftVars_', 'tplBlockFiles_', 'tplAttBadge_', 'tplCtx_', 'tplOut_', 'rankMsgTemplates_', 'renderMsgTemplateRows_', 'openTplForm_', 'loadMsgTemplates_', 'fillTplGroupSelect_'].map(n => fnSrc(psrc, n)).join('\n') + '\n' + fnSrc(psrc, 'ensureTplCatalog_') + '\nconst _fold_ = (s) => _stripVNlocal_(String(s || \'\').normalize(\'NFC\')).replace(/\\s+/g, \' \').trim();\nconst _vnSort_ = (a, b) => String(a).localeCompare(String(b), \'vi\', { numeric: true });\nconst _itemNames_ = (it) => { const o = []; if (it.t) o.push(it.t); if (it.m && _fold_(it.m) !== _fold_(it.t)) o.push(it.m); return o; };\nlet _imgFlatItems = null, _imgFlatLoading = false;\n' + fnSrc(psrc, '_getTplFile_') + '\nconst _slashGetChatBox_ = () => null;\nasync ' + fnSrc(psrc, 'tplAttach_') + '\nasync ' + fnSrc(psrc, 'tplInsert_') + '\n';
 const esc1 = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const esc2 = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,14 +54,14 @@ const body = S => S.box.innerHTML;
 (async () => {
   for (const mk of [zalo, pancake]) {
     const S = mk('Hoa'), N = S.name;
-    // Pancake: tạo/sửa mẫu là CỬA SỔ NỔI y như Pancake chính (05/12/2026); Zalo AI vẫn form cũ trong panel → 2 bộ chọn riêng
-    const PK = N === 'Pancake', doc = S.w.document;
-    const SEL = { title: '#pk-tplm-title', product: '#pk-tplm-product', content: 'textarea[data-ta="0"]', tags: '#pk-tplm-tags', topic: '#pk-tplm-topic', save: '#pk-tplm-save', cancel: '#pk-tplm-cancel' };
-    const F = id => PK ? doc.querySelector(SEL[id]) : S.host.querySelector('#' + S.pre + id);
-    const setF = (id, v) => { const e = F(id); e.value = v; if (PK) e.dispatchEvent(new S.w.Event('input', { bubbles: true })); };
-    const msg = () => PK ? (doc.querySelector('#pk-tplm-err') || { textContent: '' }).textContent : S.status();
-    const closed = () => PK ? !doc.querySelector('#pk-tplm-ovl') : S.host.innerHTML === '';
-    const formTitle = () => PK ? ((doc.querySelector('.pk-tplm-title') || {}).textContent || '') : S.host.textContent;
+    // Tạo/sửa mẫu = CỬA SỔ NỔI nhiều khối ở CẢ 2 bên (Pancake 05/12/2026; Zalo B5c 14/12/2026, sinh từ Pancake) → cùng bộ chọn, chỉ khác tiền tố pk-/zai-
+    const doc = S.w.document, PX = N === 'Pancake' ? 'pk-tplm' : 'zai-tplm';
+    const SEL = { title: '#' + PX + '-title', product: '#' + PX + '-product', content: 'textarea[data-ta="0"]', tags: '#' + PX + '-tags', topic: '#' + PX + '-topic', save: '#' + PX + '-save', cancel: '#' + PX + '-cancel' };
+    const F = id => doc.querySelector(SEL[id]);
+    const setF = (id, v) => { const e = F(id); e.value = v; e.dispatchEvent(new S.w.Event('input', { bubbles: true })); };
+    const msg = () => (doc.querySelector('#' + PX + '-err') || { textContent: '' }).textContent;
+    const closed = () => !doc.querySelector('#' + PX + '-ovl');
+    const formTitle = () => ((doc.querySelector('.' + PX + '-title') || {}).textContent || '');
     S.setTpls(TPLS);
     // render
     S.q.value = ''; S.render();
@@ -98,9 +98,11 @@ const body = S => S.box.innerHTML;
     setF('content', 'x'); F('save').click(); ok(/Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống/.test(msg()), N + ': thieu nhom/SP/tinh huong -> nhac'); setF('content', '');
     setF('title', '  Tiêu đề mới '); setF('content', ' Nội dung mới '); setF('product', 'Nhẫn'); setF('topic', 'Hỏi giá'); setF('tags', 'a, b');
     S.env.calls.length = 0; S.env.reply = { ok: false, error: 'Server bận' }; F('save').click(); await sleep(20);
-    ok(!F('save').disabled && (N === 'Zalo' ? /^Lỗi API$/ : /Server bận/).test(PK ? msg() : S.status()) && F('title'), N + ': gui loi -> mo lai nut, giu form, thong bao');
+    ok(!F('save').disabled && (N === 'Zalo' ? /^Lỗi API$/ : /Server bận/).test(msg()) && F('title'), N + ': gui loi -> mo lai nut, giu form, thong bao');
     S.env.calls.length = 0; S.env.reply = { ok: true }; F('save').click(); await sleep(30);
-    ok(JSON.stringify(S.env.calls[0]) === JSON.stringify({ action: 'saveMessageTemplate', template: { id: '', title: 'Tiêu đề mới', content: 'Nội dung mới', tags: 'a, b', product: 'Nhẫn', nhom: '', topic: 'Hỏi giá', createdBy: 'Hoa' } }), N + ': payload gui dung (da trim): ' + JSON.stringify(S.env.calls[0]));
+    const c0 = JSON.parse(JSON.stringify(S.env.calls[0])), ex0 = c0.template && c0.template.extra; if (c0.template) { delete c0.template.extra; delete c0.template.abbr; }   // abbr/extra (đính kèm theo khối) kiểm riêng bên dưới
+    ok(JSON.stringify(c0) === JSON.stringify({ action: 'saveMessageTemplate', template: { id: '', title: 'Tiêu đề mới', content: 'Nội dung mới', tags: 'a, b', product: 'Nhẫn', nhom: '', topic: 'Hỏi giá', createdBy: 'Hoa' } }), N + ': payload gui dung (da trim): ' + JSON.stringify(S.env.calls[0]));
+    ok(!ex0 || JSON.stringify(ex0) === '{"blocks":[{"k":"","i":[],"f":[]}]}', N + ': extra = 1 khoi, khong dinh kem: ' + JSON.stringify(ex0));
     ok(closed() && /Đã lưu mẫu \(chờ duyệt\)/.test(S.status()) && S.env.calls.some(c => c.GET), N + ': gui OK -> dong form, thong bao, tai lai');
     // sua mau co san -> gui kem id
     S.form(TPLS[2]); await sleep(5); S.env.calls.length = 0; F('save').click(); await sleep(30); ok(S.env.calls[0].template.id === 't3' && S.env.calls[0].template.createdBy === 'Hoa', N + ': sua -> gui kem id mau');
@@ -116,9 +118,9 @@ const body = S => S.box.innerHTML;
   for (const S of [Z, P]) S.setTpls(TPLS);
   for (const q of ['', 'nhan', 'ho tro', 'Tỷ hưu', 'bao hanh', 'khong co gi', 'nhẫn bạc']) { Z.q.value = q; P.q.value = q; Z.render(); P.render();
     ok(Z.norm(Z.box.innerHTML) === P.norm(P.box.innerHTML), 'HTML 2 ben GIONG HET voi q="' + q + '":\nZALO    ' + Z.norm(Z.box.innerHTML).slice(0, 900) + '\nPANCAKE ' + P.norm(P.box.innerHTML).slice(0, 900)); }
-  // Form 2 bên KHÔNG còn giống nhau (Pancake = cửa sổ nổi như Pancake chính, Zalo AI giữ form trong panel) — chỉ kiểm Pancake mở đúng cửa sổ điền sẵn
+  // Form 2 bên đều là cửa sổ nổi (Zalo sinh từ Pancake) — kiểm cả 2 mở đúng cửa sổ điền sẵn
   Z.host.innerHTML = ''; P.host.innerHTML = ''; Z.form(TPLS[1]); P.form(TPLS[1]); await sleep(5);
-  ok(P.w.document.querySelector('#pk-tplm-ovl') && P.host.innerHTML === '' && Z.host.querySelector('#zai-tpl-f-title'), 'Pancake mo cua so noi (khong con form trong panel); Zalo van form cu');
+  ok(P.w.document.querySelector('#pk-tplm-ovl') && P.host.innerHTML === '' && Z.w.document.querySelector('#zai-tplm-ovl') && Z.host.innerHTML === '', 'CA 2 ben mo CUA SO NOI nhieu khoi (khong con form trong panel)');
   // ── rieng Zalo: tai danh sach, loi, chua cai URL ──
   const Z1 = zalo('Hoa Binh'); await Z1.load(); await sleep(10);
   ok(Z1.env.calls[0].GET === 'https://gas.test/exec?action=messageTemplates&by=' + encodeURIComponent('Hoa Binh') && Z1.box.querySelectorAll('[data-tid]').length === 5, 'Zalo: GET messageTemplates kem by=<CS> (de thay mau cua minh cho duyet)');

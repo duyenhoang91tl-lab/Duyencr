@@ -1040,3 +1040,73 @@ textarea {
 .zai-img-tick input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
 .zai-img-bar { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; margin-top: 6px; background: #fff; border-top: 1px solid #e5e7eb; }
 .zai-img-bar button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* <<ZAI-TPLFORM-CSS-BEGIN>> — SINH TỰ ĐỘNG từ .pk-tplm* của pancake-content.css (tools/derive-zalo-tplform.js) — ĐỪNG sửa tay */
+.zai-tplm-ovl { position: fixed; inset: 0; z-index: 2147483647; background: rgba(17, 24, 39, .45); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.zai-tplm-ovl *, .zai-tplm-ovl *::before, .zai-tplm-ovl *::after { box-sizing: border-box; }
+.zai-tplm { width: 680px; max-width: 100%; max-height: 92vh; display: flex; flex-direction: column; background: #fff; color: #1f2937; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); overflow: hidden; }
+.zai-tplm-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+.zai-tplm-title { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.zai-tplm-x { border: 0; background: transparent; font-size: 20px; line-height: 1; color: #374151; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.zai-tplm-x:hover { background: #f3f4f6; }
+.zai-tplm-body { padding: 0 20px 12px; overflow-y: auto; flex: 1 1 auto; }
+.zai-tplm-note { font-size: 12px; color: #6b7280; margin: 0 0 10px; }
+.zai-tplm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-bottom: 6px; }
+.zai-tplm-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #6b7280; }
+.zai-tplm-f input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; color: #111827; background: #fff; }
+.zai-tplm-f input:focus, .zai-tplm-blk textarea:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
+.zai-tplm-hint { font-size: 11.5px; color: #047857; min-height: 16px; margin-bottom: 6px; }
+.zai-tplm-blk { background: #eceef2; border-radius: 10px; padding: 10px 14px 14px; margin: 0 0 14px; border: 2px solid transparent; }
+.zai-tplm-blk.is-over { border-color: #60a5fa; }
+.zai-tplm-blk-h { display: flex; align-items: center; gap: 6px; color: #6b7280; font-size: 14px; margin-bottom: 8px; }
+.zai-tplm-grip { cursor: grab; letter-spacing: -2px; font-size: 15px; user-select: none; padding: 0 4px; color: #9ca3af; }
+.zai-tplm-chev, .zai-tplm-del { border: 0; background: transparent; cursor: pointer; font-size: 14px; color: #4b5563; padding: 2px 6px; border-radius: 6px; line-height: 1.2; }
+.zai-tplm-chev:hover, .zai-tplm-del:hover { background: #dfe2e8; }
+.zai-tplm-blk-t { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zai-tplm-blk-b { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px 6px; }
+.zai-tplm-blk.is-collapsed .zai-tplm-blk-b { display: none; }
+.zai-tplm-blk.is-collapsed { padding-bottom: 8px; }
+.zai-tplm-blk.is-collapsed .zai-tplm-blk-h { margin-bottom: 0; }
+.zai-tplm-blk textarea { display: block; width: 100%; min-height: 78px; max-height: 360px; resize: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; line-height: 1.5; color: #111827; background: transparent; }
+.zai-tplm-blk textarea:focus { outline: none; }
+.zai-tplm-cnt { text-align: right; font-size: 11px; color: #9ca3af; min-height: 14px; }
+.zai-tplm-dashed { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1px dashed #93c5fd; background: #fff; color: #1d4ed8; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; margin-bottom: 6px; }
+.zai-tplm-dashed:hover { background: #eff6ff; }
+.zai-tplm-err { color: #b91c1c; font-size: 12.5px; min-height: 16px; margin-top: 4px; }
+.zai-tplm-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid #e5e7eb; background: #fff; }
+.zai-tplm-btn { padding: 9px 18px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-size: 14px; cursor: pointer; }
+.zai-tplm-btn:hover { background: #f3f4f6; }
+.zai-tplm-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+.zai-tplm-btn.primary:hover { background: #1d4ed8; }
+.zai-tplm-btn:disabled { opacity: .6; cursor: default; }
+@media (max-width: 560px) { .zai-tplm-grid { grid-template-columns: 1fr; } }
+/* ── S2.2: hàng biểu tượng trong khối + đính kèm (ảnh thu nhỏ, chip tệp/audio), yêu cầu địa chỉ, menu biến ── */
+.zai-tplm-tools { display: flex; align-items: center; gap: 4px; padding-top: 4px; }
+.zai-tplm-tool { position: relative; border: 0; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; color: #6b7280; padding: 6px 8px; border-radius: 8px; }
+.zai-tplm-tool:hover { background: #eef2f7; color: #111827; }
+.zai-tplm-tool[data-tool="var"] { font-size: 14px; font-weight: 600; letter-spacing: 1px; }
+.zai-tplm-badge { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; }
+.zai-tplm-tools .zai-tplm-cnt { margin-left: auto; }
+.zai-tplm-atts { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.zai-tplm-blk.is-collapsed .zai-tplm-atts { display: none; }
+.zai-tplm-ths { display: flex; flex-wrap: wrap; gap: 8px; }
+.zai-tplm-th { position: relative; width: 78px; height: 78px; border-radius: 10px; overflow: hidden; background: #d1d5db; }
+.zai-tplm-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zai-tplm-th-x { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 26px; background: #e5e7eb; }
+.zai-tplm-rm { border: 0; background: rgba(17, 24, 39, .65); color: #fff; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; line-height: 20px; padding: 0; cursor: pointer; }
+.zai-tplm-th .zai-tplm-rm { position: absolute; top: 4px; right: 4px; }
+.zai-tplm-rm:hover { background: #dc2626; }
+.zai-tplm-chip { display: flex; align-items: center; gap: 10px; max-width: 360px; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 10px; }
+.zai-tplm-chip.is-pend { opacity: .7; border-style: dashed; }
+.zai-tplm-chip-ic { display: inline-flex; width: 36px; height: 36px; flex: 0 0 36px; align-items: center; justify-content: center; border-radius: 8px; background: #f3f4f6; font-size: 18px; }
+.zai-tplm-chip-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.zai-tplm-chip-t b { font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zai-tplm-chip-t small { font-size: 11.5px; color: #9ca3af; }
+.zai-tplm-addrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.zai-tplm-dashed:disabled { opacity: .5; cursor: default; background: #f9fafb; }
+.zai-tplm-blk.is-addr { background: #e8f1fb; }
+.zai-tplm-blk.is-addr .zai-tplm-blk-t { color: #1d4ed8; font-weight: 600; }
+.zai-tplm-varmenu { position: fixed; z-index: 2; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); padding: 4px; display: flex; flex-direction: column; min-width: 140px; }
+.zai-tplm-varmenu button { border: 0; background: transparent; text-align: left; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; color: #111827; cursor: pointer; }
+.zai-tplm-varmenu button:hover { background: #eff6ff; }
+/* <<ZAI-TPLFORM-CSS-END>> */
