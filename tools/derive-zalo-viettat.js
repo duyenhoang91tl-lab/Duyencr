@@ -83,7 +83,7 @@ rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạ
   }
 
   function openEditor(s) {`);
-rep("chrome.runtime.sendMessage(", "zaiBg(", 5);
+rep("chrome.runtime.sendMessage(", "zaiBg(", 6);
 s = s.split('Pancake AI').join('Zalo AI').split('Pancake/Messenger').join('Zalo Web').split('Pancake').join('Zalo');
 s = '// zalo-viettat.js — VIẾT TẮT trong ô chat Zalo Web (2026-10-25). *** FILE TỰ SINH — KHÔNG SỬA TAY: sửa extension-pancake/pancake-viettat.js rồi chạy `node tools/derive-zalo-viettat.js` ***\n' +
   '// Dẫn xuất cơ học từ pancake-viettat.js (quy tắc song song Zalo AI ⇄ Pancake AI). Khác: gọi THẲNG GAS như zalo-content.js (không có background), tên CS/URL/khóa đọc từ chrome.storage.local của Zalo AI, id panel Zalo AI.' + s.slice(s.indexOf('\n'));
