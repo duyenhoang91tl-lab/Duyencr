@@ -6284,7 +6284,7 @@ function _posListCore_(data, o) {   // o: { sleep } — khong kiem quyen (ham go
   return { ok: true, shop: shop.name, page: lq.page, pageSize: lq.size, total: d && d.total_entries != null ? Number(d.total_entries) : list.length, totalPages: d && d.total_pages != null ? Number(d.total_pages) : 1, orders: list.map(_posListItem_) };
 }
 function posOrdersList_(data) {
-  var a = _posKeyAdmin_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin
+  var a = _posAdminOnly_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin (moi admin; KHONG gioi han duyenht — chi muc API key moi gioi han)
   try { return jsonOut_(_posListCore_(data, {})); }
   catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
@@ -15313,6 +15313,13 @@ function aiKeyTest_(data) {
 // Key POS KHONG BAO GIO tra nguyen ve client; moi thong bao loi di qua _posApiClean_ (loi UrlFetchApp co the kem URL chua key).
 // CHI DUY NHAT tai khoan POS_KEY_OWNER_ ('duyenht', Duyen chot 15/12/2026: "phan api key chi admin duyenht co quyen thay va sua") — admin khac cung bi chan. Ap cho TOAN BO muc Ket noi POS (key/thu/xem mau/dong bo/tu dong bo) vi cung 1 man hinh + cung 1 nhom action.
 var POS_KEY_OWNER_ = 'duyenht';
+// Chot "chi admin" (KHONG gioi han duyenht) cho cac man POS KHONG cham toi key: vd danh sach don POS (menu Don POS, doc API bang key phia may chu, khong tra key).
+function _posAdminOnly_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
+  if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi xem duoc don POS.', code: 'FORBIDDEN' }) };
+  return { user: u };
+}
 function _posKeyAdmin_(data) {
   var u = _aiKeyUser_(data);
   if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
@@ -23967,10 +23974,9 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
 function _posNameCodeList_() {
   var ck = 'pos_name_code_v1' + (_posSourceCfg_().on ? '_pos' : ''), cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
-  var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET); if (!sh) return [];
-  var last = sh.getLastRow(); if (last < 2) return [];
-  var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues().concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_)), seen = {}, out = [];   // + sheet 'pos' khi bat POS_SOURCE (B5)
+  var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET), vals = [], seen = {}, out = [];
+  if (sh && sh.getLastRow() >= 2) { var last = sh.getLastRow(), first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1); vals = sh.getRange(first, 9, last - first + 1, 2).getValues(); }   // sheet cu rong/khong co → KHONG thoat som, van doc sheet pos
+  vals = vals.concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_));   // + sheet 'pos' khi bat POS_SOURCE (B5)
   for (var i = 0; i < vals.length; i++) {
     var names = splitMulti_(vals[i][0] ? String(vals[i][0]) : '', ','), codes = splitMulti_(vals[i][1] ? String(vals[i][1]) : '', ';');
     if (!names.length || names.length !== codes.length) continue;

@@ -45,11 +45,14 @@ ok(eo.post('posKeyStatus_', { token: 'TOK-ADMIN' }).configured === true, 'duyenh
 
 // 1c) TINH: moi route POS (key/thu/xem mau/dong bo/tu dong bo) deu di qua _posKeyAdmin_ — them route moi ma quen chot thi test do
 const SRC_ = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
-const gated = ['posSyncOrders_', 'posSyncStatus_', 'posSyncTrigger_', 'posKeyStatus_', 'posKeySave_', 'posKeyDelete_', 'posKeyTest_', 'posOrdersProbe_'];
+const gated = ['posSyncOrders_', 'posSyncStatus_', 'posSyncTrigger_', 'posSourceSet_', 'posKeyStatus_', 'posKeySave_', 'posKeyDelete_', 'posKeyTest_', 'posOrdersProbe_'];
 gated.forEach(n => ok(new RegExp('function ' + n + '\\(data\\) \\{\\s*var a = _posKeyAdmin_\\(data\\); if \\(a\\.err\\) return a\\.err;').test(SRC_), n + ': dong dau goi _posKeyAdmin_ (chot duyenht)'));
-const routes = (SRC_.match(/if \(action === 'pos(?:Key|Sync|OrdersProbe|OrdersSync)\w*'\)\s*return (\w+)\(/g) || []).map(x => x.match(/return (\w+)\(/)[1]);
+const routes = (SRC_.match(/if \(action === 'pos(?:Key|Sync|OrdersProbe|OrdersSync|Source)\w*'\)\s*return (\w+)\(/g) || []).map(x => x.match(/return (\w+)\(/)[1]);
 ok(routes.length === gated.length && routes.every(n => gated.indexOf(n) >= 0), 'moi action pos(Key|Sync|OrdersProbe|OrdersSync) deu tro vao 1 trong ' + gated.length + ' ham co chot: ' + routes.join(','));
 ok(/var POS_KEY_OWNER_ = 'duyenht';/.test(SRC_), 'chu so huu muc Ket noi POS = duyenht');
+ok(/function posOrdersList_\(data\) \{\s*var a = _posAdminOnly_\(data\);/.test(SRC_), 'man Don POS (danh sach don) chi can admin, KHONG bi khoa theo duyenht');
+const aoBody = SRC_.slice(SRC_.indexOf('function _posAdminOnly_'), SRC_.indexOf('function _posKeyAdmin_'));
+ok(aoBody.length > 50 && /role !== 'admin'/.test(aoBody) && !/POS_KEY_OWNER_/.test(aoBody), '_posAdminOnly_ chi kiem admin, khong dung POS_KEY_OWNER_');
 
 // 2) luu: validate, luu dung Script Property, xoa cache, KHONG tra key nguyen
 let r = e.post('posKeySave_', { token: 'TOK-ADMIN', key: 'ngan' });

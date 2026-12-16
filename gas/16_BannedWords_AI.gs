@@ -620,6 +620,13 @@ function aiKeyTest_(data) {
 // Key POS KHONG BAO GIO tra nguyen ve client; moi thong bao loi di qua _posApiClean_ (loi UrlFetchApp co the kem URL chua key).
 // CHI DUY NHAT tai khoan POS_KEY_OWNER_ ('duyenht', Duyen chot 15/12/2026: "phan api key chi admin duyenht co quyen thay va sua") — admin khac cung bi chan. Ap cho TOAN BO muc Ket noi POS (key/thu/xem mau/dong bo/tu dong bo) vi cung 1 man hinh + cung 1 nhom action.
 var POS_KEY_OWNER_ = 'duyenht';
+// Chot "chi admin" (KHONG gioi han duyenht) cho cac man POS KHONG cham toi key: vd danh sach don POS (menu Don POS, doc API bang key phia may chu, khong tra key).
+function _posAdminOnly_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
+  if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi xem duoc don POS.', code: 'FORBIDDEN' }) };
+  return { user: u };
+}
 function _posKeyAdmin_(data) {
   var u = _aiKeyUser_(data);
   if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };

@@ -1162,7 +1162,7 @@ function _posListCore_(data, o) {   // o: { sleep } — khong kiem quyen (ham go
   return { ok: true, shop: shop.name, page: lq.page, pageSize: lq.size, total: d && d.total_entries != null ? Number(d.total_entries) : list.length, totalPages: d && d.total_pages != null ? Number(d.total_pages) : 1, orders: list.map(_posListItem_) };
 }
 function posOrdersList_(data) {
-  var a = _posKeyAdmin_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin
+  var a = _posAdminOnly_(data); if (a.err) return a.err;   // co SDT/dia chi khach → chi admin (moi admin; KHONG gioi han duyenht — chi muc API key moi gioi han)
   try { return jsonOut_(_posListCore_(data, {})); }
   catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
