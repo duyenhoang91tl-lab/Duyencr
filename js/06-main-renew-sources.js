@@ -186,7 +186,11 @@ function _srItems_() {
 // Báo cáo N (Tính đơn thuần) = CHẾ ĐỘ XEM của Báo cáo B: dùng chung dữ liệu salesReportB + thanh lọc + bộ lọc đã lưu của B nên _srState.sub vẫn là 'B', chỉ thêm cờ _srState.bView === 'pure'.
 // Mã báo cáo hiển thị/cấu hình (A–N) tính qua _srCurCode_(); chuyển báo cáo qua _srApplySub_(mã) (N -> sub 'B' + bView 'pure'; mã khác xóa cờ).
 function _srCurCode_() { return _srState.sub === 'BD' ? 'G' : ((_srState.sub === 'B' && _srState.bView === 'pure') ? 'N' : _srState.sub); }
-function _srApplySub_(code) { if (code === 'N') { _srState.sub = 'B'; _srState.bView = 'pure'; } else { _srState.sub = code; _srState.bView = ''; } }
+function _srApplySub_(code) {
+  var wasB = _srState.sub === 'B', toB = (code === 'B' || code === 'N');   // Duyên 2026-12-15: vào B = Tháng này (xem _srBSetMonth_ ở js/11)
+  if (toB && !wasB) { if (_srState.sub === 'A' && typeof _srBEnterFromA_ === 'function') _srBEnterFromA_(); else if (typeof _srBSetMonth_ === 'function') _srBSetMonth_(); }
+  else if (!toB && wasB && code === 'A' && typeof _srBLeaveToA_ === 'function') _srBLeaveToA_();
+  if (code === 'N') { _srState.sub = 'B'; _srState.bView = 'pure'; } else { _srState.sub = code; _srState.bView = ''; } }
 // Người không phải admin đang đứng ở báo cáo bị ẩn => chuyển sang báo cáo bật đầu tiên. Trả true nếu đã đổi.
 function _srEnsureSubAllowed_() {
   if (typeof _srIsAdmin === 'function' && _srIsAdmin()) return false;
