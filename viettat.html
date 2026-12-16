@@ -180,6 +180,17 @@
   #gia-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
   #gia-wrap .gf { display:flex; gap:8px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bar); }
   #gia-wrap .gf .btn { padding:13px 12px; } #gia-wrap .gf .pri { flex:1; }
+  /* ===== 🎁 MÃ BỐC THĂM (B5b, 2026-12-16): tạo mã cho khách ngay trong app Viết tắt ===== */
+  #lk-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #lk-wrap[hidden] { display:none; }
+  #lk-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #lk-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #lk-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  #lk-wrap input { width:100%; box-sizing:border-box; font-size:16px; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; }
+  #lk-wrap #lk-go, #lk-wrap #lk-loginbtn { width:100%; margin-top:14px; padding:13px 12px; }
+  #lk-out { margin-top:14px; font-size:14px; }
+  #lk-out pre { white-space:pre-wrap; margin:0 0 8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); font-family:inherit; user-select:all; -webkit-user-select:all; }
+  #lk-out .err { color:#b91c1c; margin-bottom:6px; } #lk-out .codes { word-break:break-all; margin-bottom:6px; } #lk-out .note { margin-top:8px; font-size:12px; color:var(--muted); }
   #gia-wrap label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   #gia-wrap label.gchk { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--txt); margin:10px 0 2px; }
   #gia-wrap input:not([type=checkbox]), #gia-wrap select { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; }
@@ -227,7 +238,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="lkbtn">🎁 Mã bốc thăm</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div id="fchips"></div>
@@ -278,6 +289,25 @@
   <div class="gh"><b id="cbw-title">🎁 Combo</b><button type="button" class="btn" id="cbw-close">✕ Đóng</button></div>
   <div class="gb" id="cbw-body"></div>
   <div class="gf" id="cbw-foot" hidden><button type="button" class="btn" id="cbw-cancel">← Danh sách</button><button type="button" class="btn pri" id="cbw-save">💾 Lưu combo lên CRM</button></div>
+</div>
+<div id="lk-wrap" hidden>
+  <div class="gh"><b>🎁 Mã bốc thăm</b><button type="button" class="btn" id="lk-close">✕ Đóng</button></div>
+  <div class="gb">
+    <div id="lk-login" hidden>
+      <div class="hint">Đăng nhập tài khoản CRM để tạo mã (chỉ lưu phiên, không lưu mật khẩu).</div>
+      <label for="lk-u">Tài khoản</label><input id="lk-u" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="lk-p">Mật khẩu</label><input id="lk-p" type="password" autocomplete="current-password">
+      <button type="button" class="btn pri" id="lk-loginbtn">Đăng nhập</button>
+    </div>
+    <div id="lk-form">
+      <label for="lk-phone">SĐT khách</label><input id="lk-phone" type="tel" inputmode="tel" placeholder="0912345678" autocomplete="off">
+      <label for="lk-date">Ngày đặt</label><input id="lk-date" type="date">
+      <label for="lk-n">Số mã (1–10)</label><input id="lk-n" type="number" inputmode="numeric" min="1" max="10" step="1" value="1">
+      <div class="hint">Tạo cho: <b id="lk-who"></b></div>
+      <button type="button" class="btn pri" id="lk-go">🎁 Tạo mã</button>
+    </div>
+    <div id="lk-out"></div>
+  </div>
 </div>
 <div id="gia-wrap" hidden>
   <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><button type="button" class="btn" id="gi-close">✕ Đóng</button></div>
@@ -1118,6 +1148,84 @@ function giaOpen() {
 function giaClose() { $('gia-wrap').hidden = true; document.body.classList.remove('lock'); }
 $('giabtn').addEventListener('click', function () { closeLayers(); giaOpen(); });
 $('gi-close').addEventListener('click', giaClose);
+// ── 🎁 MÃ BỐC THĂM (B5b, 2026-12-16): giống Pancake AI / Zalo AI. 4 hàm thuần dưới đây GIỐNG HỆT extension (tools/test-viettat-lucky.js so từng chữ).
+// Web không có khoá extension nên gọi luckyCreate bằng TOKEN đăng nhập CRM (pkToken); hết hạn/chưa có → hiện ô đăng nhập. KHÔNG bao giờ gửi cờ ghi đè lô trùng (chỉ admin ở CRM).
+function _luckyTodayVN_() {
+  try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+  catch (e) { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+}
+// Chuẩn hoá SĐT về 0xxxxxxxxx (bỏ ký tự lạ; +84/84 → 0) — khớp normPhone_ + kiểm của backend (^0\d{9,10}$)
+function _luckyPhone_(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+  return d;
+}
+// '' = hợp lệ; ngược lại là câu báo lỗi tiếng Việt cho sale (backend vẫn kiểm lại, đây chỉ để khỏi gọi mạng vô ích)
+function _luckyCheck_(phone, date, n, cs) {
+  if (!cs) return 'Chọn "CS đang dùng" ở đầu panel trước (để ghi tên sale tạo mã).';
+  if (!/^0\d{9,10}$/.test(_luckyPhone_(phone))) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+  const k = Number(n);
+  if (!(Number.isInteger(k) && k >= 1 && k <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+  return '';
+}
+// Gọn phản hồi của background thành {ok, text, codes, error}: text = câu gửi khách; lỗi DUP kèm mã đã có
+function _luckyMsg_(resp) {
+  if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tạo được mã.' };
+  const d = resp.data || {};
+  if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
+  if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
+  if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+  if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
+  return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+}
+function lkErr(t) { var out = $('lk-out'); out.textContent = ''; var e = document.createElement('div'); e.className = 'err'; e.textContent = '⚠ ' + t; out.appendChild(e); }
+function lkLogin(show) { $('lk-login').hidden = !show; $('lk-form').hidden = !!show; }
+function lkOpen() {
+  $('lk-wrap').hidden = false; document.body.classList.add('lock');
+  $('lk-who').textContent = S.name || '(chưa đặt tên CS)';
+  if (!$('lk-date').value) $('lk-date').value = _luckyTodayVN_();
+  lkLogin(!pkToken()); $('lk-out').textContent = '';
+}
+function lkClose() { $('lk-wrap').hidden = true; document.body.classList.remove('lock'); }
+async function lkGo() {
+  var out = $('lk-out'), go = $('lk-go'), phone = _luckyPhone_($('lk-phone').value), date = $('lk-date').value, n = $('lk-n').value, cs = S.name || '';
+  var bad = _luckyCheck_(phone, date, n, cs);
+  if (bad) { lkErr(bad); return; }
+  if (!pkToken()) { lkLogin(true); lkErr('Đăng nhập CRM để tạo mã.'); return; }
+  go.disabled = true; out.textContent = '⏳ Đang tạo mã...';
+  var resp;
+  try {
+    var r = await fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'luckyCreate', token: pkToken(), phone: phone, date: date, n: Number(n), name: '', saleName: cs, userName: cs }) });
+    resp = { ok: true, data: await r.json() };
+  } catch (e) { resp = { ok: false, error: 'Không gọi được GAS: ' + ((e && e.message) || e) }; }
+  go.disabled = false;
+  if (resp.ok && resp.data && resp.data.code === 'AUTH') { ls('vt_token', ''); lkLogin(true); lkErr('Phiên đăng nhập đã hết hạn — đăng nhập lại CRM.'); return; }
+  var m = _luckyMsg_(resp);
+  out.textContent = '';
+  if (!m.ok) {
+    lkErr(m.error);
+    if (m.dup && m.existing.length) { var x = document.createElement('div'); x.className = 'codes'; x.textContent = 'Mã đã có: ' + m.existing.join(', '); out.appendChild(x); }
+    return;
+  }
+  var pre = document.createElement('pre'); pre.textContent = m.text; out.appendChild(pre);
+  var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn pri'; cp.style.width = '100%'; cp.textContent = '📋 Copy câu gửi khách';
+  cp.addEventListener('click', function () { try { navigator.clipboard.writeText(m.text).then(function () { cp.textContent = '✓ Đã copy'; }, function () { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
+  out.appendChild(cp);
+  var note = document.createElement('div'); note.className = 'note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
+}
+$('lkbtn').addEventListener('click', function () { closeLayers(); lkOpen(); });
+$('lk-close').addEventListener('click', lkClose);
+$('lk-go').addEventListener('click', lkGo);
+$('lk-loginbtn').addEventListener('click', async function () {
+  var u = $('lk-u').value.trim(), p = $('lk-p').value; if (!u || !p) { toast('Nhập đủ tài khoản và mật khẩu'); return; }
+  var btn = $('lk-loginbtn'); btn.disabled = true;
+  try {
+    var r = await fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'webLogin', username: u, password: p }) }), d = await r.json();
+    if (!d || !d.ok || !d.token) { toast((d && d.error) || 'Đăng nhập không được'); btn.disabled = false; return; }
+    ls('vt_token', d.token); $('lk-p').value = ''; btn.disabled = false; lkLogin(false); $('lk-out').textContent = '';
+  } catch (x) { toast('Lỗi kết nối, thử lại'); btn.disabled = false; }
+});
 // ── 🔮 Mệnh & chỉ số (Duyên 12/12/2026: "check mệnh + chỉ số ngay trên trợ năng, giống tra giá") ──
 // Dùng CHUNG thư viện với CRM/Pancake: js/79-b-menh-tinh.js (menhParse_/menhTinh_/menhReply_) + js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_).
 var MH_SW = { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' };

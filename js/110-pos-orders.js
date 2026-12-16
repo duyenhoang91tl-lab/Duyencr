@@ -1,6 +1,6 @@
 // js/110-pos-orders.js — "Đơn POS trực tiếp": danh sách đơn giống trên Pancake POS, đọc THẲNG API POS qua action GAS posOrdersList (chỉ đọc, chỉ admin).
 // Khác mục "Đơn POS (chỉ xem)" trong tab Đơn hàng (js/99): mục đó đọc sheet "dữ liệu đơn" đã export; màn này đọc đơn đang có trên POS lúc bấm.
-// Nạp SAU js/40 (registerExtraTab). Gỡ = xoá dòng <script> trong index.html + id 'posorders' trong js/29. Test: tools/test-pos-orders-ui.js
+// NẠP KHI CẦN (module "posorders", docs/crm-kb/15): chỉ tải khi admin bấm mục menu. Gỡ = xoá thẻ text/lazy trong index.html + act:posorders + stub ở js/29 + file này. Test: tools/test-pos-orders-ui.js
 var _pol = { page: 1, status: '', from: '', to: '', search: '', sort: 'inserted_at_desc', data: null, loading: false, err: '', open: '', seq: 0 };
 var _POL_STATUS = [['', 'Tất cả'], [0, 'Mới'], [17, 'Chờ xác nhận'], [11, 'Nhập lại hàng'], [20, 'Đã mua'], [1, 'Đã xác nhận'], [12, 'Chờ in'], [13, 'Đã in'], [8, 'Đóng gói'], [9, 'Chờ lấy hàng'], [2, 'Đã gửi'], [3, 'Đã nhận'], [16, 'Đã thu tiền'], [4, 'Đang hoàn'], [15, 'Hoàn một phần'], [5, 'Đã hoàn'], [6, 'Hủy đơn'], [7, 'Mới xoá']];
 function _polEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -67,7 +67,7 @@ function _polShellHtml() {
   var chips = _POL_STATUS.map(function (s) { return '<button class="btn sm' + (String(_pol.status) === String(s[0]) ? ' primary' : '') + '" data-pol="status" data-v="' + s[0] + '">' + s[1] + '</button>'; }).join('');
   var sorts = [['inserted_at_desc', 'Mới tạo trước'], ['inserted_at_asc', 'Cũ trước'], ['last_updated_order_desc', 'Mới cập nhật'], ['order_valuation_desc', 'Giá trị cao'], ['order_valuation_asc', 'Giá trị thấp']]
     .map(function (s) { return '<option value="' + s[0] + '"' + (_pol.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('');
-  return '<style>' + _POL_CSS + '</style><div class="pol"><h2>🛒 Đơn POS trực tiếp</h2><div class="pol-sub">Đơn đang có trên Pancake POS, chỉ xem. Bấm một đơn để xem chi tiết.</div>' +
+  return '<style>' + _POL_CSS + '</style><div class="pol"><h2>🛒 Đơn POS</h2><div class="pol-sub">Đơn đang có trên Pancake POS, chỉ xem. Bấm một đơn để xem chi tiết.</div>' +
     '<div class="pol-chips">' + chips + '</div>' +
     '<div class="ml-bar"><input id="pol-q" class="ml-q" placeholder="Tìm SĐT, tên khách, ghi chú…" value="' + _polEsc(_pol.search) + '"><button class="btn sm primary" data-pol="find">Tìm</button>' +
     '<span class="pol-sub">Từ</span><input type="date" id="pol-from" class="ml-q" style="max-width:150px;flex:none" value="' + _polEsc(_pol.from) + '"><span class="pol-sub">đến</span><input type="date" id="pol-to" class="ml-q" style="max-width:150px;flex:none" value="' + _polEsc(_pol.to) + '">' +
@@ -119,18 +119,19 @@ function _polRender() {
   }
   w.innerHTML = _polShellHtml();
 }
-// Chỉ admin thấy mục này: đăng ký khi đã đăng nhập admin; đổi sang tài khoản khác thì gỡ tab + xoá đơn đang giữ trên máy.
+// Mục menu chỉ hiện cho admin (js/29). Bấm mục → polOpen_ tạo tab rồi chuyển tới. Đổi sang tài khoản khác thì gỡ tab + xoá đơn đang giữ trên máy.
 function _polIsAdmin() {
   try { return !!((typeof _authAccount !== 'undefined' && _authAccount && _authAccount.role === 'admin') || (typeof _bootstrapAdmin !== 'undefined' && _bootstrapAdmin)); } catch (e) { return false; }
 }
-function _polSyncTab() {
-  if (typeof registerExtraTab !== 'function' || typeof _EXTRA_TABS === 'undefined') return;
-  if (_polIsAdmin()) {
-    if (!_EXTRA_TABS.posorders) registerExtraTab('posorders', '🛒 Đơn POS trực tiếp', function () { _polRender(); if (!_pol.data && !_pol.loading) _polLoad(); });
-  } else if (_EXTRA_TABS.posorders) {
-    delete _EXTRA_TABS.posorders;
-    _pol.data = null; _pol.open = ''; _pol.search = ''; _pol.seq++; _pol.loading = false;
-    ['v9tab-posorders', 'tab-posorders'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
-  }
+function polOpen_() {
+  if (!_polIsAdmin() || typeof registerExtraTab !== 'function') return;
+  if (!_EXTRA_TABS.posorders) registerExtraTab('posorders', '🛒 Đơn POS', function () { _polRender(); if (!_pol.data && !_pol.loading) _polLoad(); });
+  switchTab('posorders', document.querySelector('[data-bar-id="posorders"]') || document.createElement('div'));
 }
-if (typeof setInterval === 'function') setInterval(_polSyncTab, 3000);
+function _polCleanup() {
+  if (_polIsAdmin() || typeof _EXTRA_TABS === 'undefined' || !_EXTRA_TABS.posorders) return;
+  delete _EXTRA_TABS.posorders;
+  _pol.data = null; _pol.open = ''; _pol.search = ''; _pol.seq++; _pol.loading = false;
+  ['v9tab-posorders', 'tab-posorders'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+}
+if (typeof setInterval === 'function') setInterval(_polCleanup, 3000);

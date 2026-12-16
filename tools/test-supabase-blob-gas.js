@@ -86,7 +86,7 @@ ok(props.SB_BLOB_DON === 'off' && net.calls.some(c => c.method === 'PATCH' && c.
 reset(); ctx.sbBlobDonBat(); ok(props.SB_BLOB_DON === 'on' && net.calls.some(c => c.method === 'POST'), 'sbBlobDonBat: bat + ghi 1 ban ngay');
 
 // 11) TINH TOAN: _donPhonesBuild_ dung cache GAS neu co, khong thi doc 1 lan + dung 5 ham; action donPhones dung chung ham do
-const ctx2 = { _cacheGetBig_: () => null, _cachePutBig_: (k, s) => { ctx2.put = [k, s]; }, DON_CACHE_TTL_: 600, readDonChiTiet_: () => { ctx2.reads = (ctx2.reads || 0) + 1; return ['R']; },
+const ctx2 = { _posModeStr_: () => '', _cacheModeOk_: () => true, _cacheModePut_: () => {}, _cacheGetBig_: () => null, _cachePutBig_: (k, s) => { ctx2.put = [k, s]; }, DON_CACHE_TTL_: 600, readDonChiTiet_: () => { ctx2.reads = (ctx2.reads || 0) + 1; return ['R']; },
   readDonPhones_: r => ['p'], getDonSaleByPhone_: r => ({ s: 1 }), getDonOrderCountByPhone_: r => ({ c: 1 }), getDonLastDateByPhone_: r => ({ d: 1 }), getDonStatsByPhone_: r => ({ t: 1 }) };
 vm.createContext(ctx2); vm.runInContext(fnSrc('_donPhonesBuild_'), ctx2);
 let out = ctx2._donPhonesBuild_();

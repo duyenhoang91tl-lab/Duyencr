@@ -2049,8 +2049,13 @@ function _srRenderB(d){
     '<div class="sr-col-md">'+saleCloseHtmlB_+'</div>'+
     '</div>';
   html += _srPosAdjustBlockHtml_(pAdj, bSaleMerged_.rows);   // đã chốt tháng trước: báo cáo ĐƠN hoàn/hủy tháng trước NGAY DƯỚI bảng Theo Sale (chỉ liệt kê); không thì trả '' (B giữ như thường)
-  html += _srSecBanner_('3','🏢 Tổng kết Phòng Kinh doanh · Phòng KD 1 · Phòng KD 2','Phòng KD 1 = Duyên (Team Thủy · văn phòng, offline) · Phòng KD 2 = chị Tâm (Team Huyền · sale online) · doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + lead lấy từ tab Quản lý Team');
+  html += _srSecBanner_('3.1','🏢 Báo cáo tổng hợp team Duyên, Tâm · Phòng KD 1 · Phòng KD 2','Phòng KD 1 = Duyên (Team Thủy · văn phòng, offline) · Phòng KD 2 = chị Tâm (Team Huyền · sale online) · doanh thu + tỷ lệ chốt từng người và cả phòng · thành viên + lead lấy từ tab Quản lý Team');
   html += _srTeamViewHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));   // luôn hiện (Duyên 2026-12-04: Báo cáo B theo 6 phần) — 2 team nhỏ Thủy/Huyền
+  // Mục 3.2 (Duyên 2026-12-14): y hệt 3.1 nhưng TRỪ doanh thu/số đơn/COD của các đơn thuộc "Nguồn thi đua" bị loại (admin tích ở ô cài đặt ngay dưới mục 3.2) — js/99-n-b-src32.js
+  if (typeof _bs32SectionHtml_ === 'function'){
+    html += _srSecBanner_('3.2','🏢 Báo cáo tổng hợp team Duyên, Tâm — đã loại doanh thu một số nguồn đơn','giống mục 3.1 nhưng trừ doanh thu của các nguồn đơn không tính thi đua · admin chỉnh trong ô ⚙ Cài đặt nguồn thi đua');
+    html += _bs32SectionHtml_(d, _srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale));
+  }
   if (_srIsAdmin()){
   html += _srSecBanner_('4','📣 Tổng kết theo MKT','lấy từ cột Marketer trên từng đơn');
       // Theo MKT — lay truc tiep tu cot "Marketer" co san tren tung dong cua Bao cao B (don gian

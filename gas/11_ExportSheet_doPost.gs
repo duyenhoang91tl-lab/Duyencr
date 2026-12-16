@@ -251,6 +251,7 @@ function doPostCore_(e) {
     if (KHD_POST_ACTIONS_[action] === 1) return khdDoPost_(action, data);   // thao luan khach (noi bo)
     if (SPLIT_POST_ACTIONS_[action] === 1) return splitDoPost_(action, data);   // xuat bao cao M (don chia) ra Sheet: Admin
     if (LOYALTY_POST_ACTIONS_[action] === 1) return loyaltyDoPost_(action, data);
+    if (LUCKY_POST_ACTIONS_[action] === 1) return luckyDoPost_(action, data);   // Ma boc tham: tao ma (token web / khoa extension)
     if (TICKET_POST_ACTIONS_[action] === 1) return ticketDoPost_(action, data);   // Ticket: tao / dong (token)
     if (COMMCLOSE_POST_ACTIONS_[action] === 1) return commCloseDoPost_(action, data);   // chot ky hoa hong: xem truoc / luu (token, admin)
     if (KPICOMMIT_POST_ACTIONS_[action] === 1) return kpiCommitDoPost_(action, data);
@@ -392,6 +393,7 @@ function doPostCore_(e) {
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
     if (action === 'posSyncTrigger')      return posSyncTrigger_(data);  // B3c: bat/tat trigger dinh ky (admin)
+    if (action === 'posSourceSet')        return posSourceSet_(data);    // cong tac: bao cao doc don tu sheet pos (admin)
     if (action === 'posOrdersList')       return posOrdersList_(data);   // danh sach don giong POS (admin, chi doc)
     if (action === 'priceQa')             return jsonOut_(priceQa_(data.q || data.prompt, data.token));   // Pancake AI: nhan vien hoi gia, tra loi van ngan
     // ── BROADCAST: tao/cap nhat 1 chien dich gui tin hang loat ──

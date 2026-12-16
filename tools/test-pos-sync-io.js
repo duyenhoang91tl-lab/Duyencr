@@ -132,4 +132,31 @@ const NOW = Date.UTC(2026, 11, 14, 5, 0, 0);   // 14/12/2026 12:00 VN
   const e2 = makeEnv({ pages: [{ code: 401, body: {} }] }); o = e2.json(e2.call('posSyncOrders_', { token: 'ADMIN' })); ok(o.ok === false && /401/.test(o.error) && !JSON.stringify(o).includes(KEY), 'API loi → bao loi, KHONG lo key'); }
 { const e = makeEnv({ pages: [page([mkOrder('M1')], 1)] }); const r = e.call('posDongBoDon'); ok(r.ok && r.written && r.written.appended === 1, 'posDongBoDon (chay tay/trigger) ghi that');
   ok(/action === 'posOrdersSync'\)\s+return posSyncOrders_\(data\)/.test(SRC), 'doPost co action posOrdersSync'); }
+// ── 12. "ID Page nam o dau": nguonId trong ket qua dong bo (khong lo ten/SDT khach) + nguonDoi (so don se doi cot H) ──
+{ const fb = (id, over) => mkOrder(id, Object.assign({ order_sources_name: 'Facebook' }, over));
+  const orders = [fb('M1', { account: '595079630356410', account_name: 'Pham Thu Hien - Hien Tour' }), fb('M2', { page_id: 1536024054, account_name: 'Page Hai' }), fb('M3', { account_name: 'Page Ba' }),
+    mkOrder('M4'), fb('M5', { page: { id: 777, name: 'P4' } }), fb('M6', { account: { id: 888, name: 'P5' } }), fb('M7', { account: 'ten-khong-phai-so', page_id: 999, account_name: 'Tên chữ' })];
+  const e = makeEnv({ pages: [page(orders, 1)] });
+  const r = e.call('_posSyncCore_', { clock: () => NOW });
+  const F = r.nguonId.theoNguon.Facebook, T = r.nguonId.theoNguon.Tiktok;
+  eq([F.don, F.coID, F.khongID], [6, 4, 2], 'Facebook: 6 don, 4 co ID Page, 2 khong ID (M3 chi co ten; M7 truong dau la chu → khong lay ID, giu hanh vi cu)');
+  eq(F.tuTruong, { account: 1, page_id: 1, 'page.id': 1, 'account.id': 1 }, 'ID lay tu truong API nao: account / page_id / page.id / account.id (moi loai 1 don)');
+  eq([T.don, T.coID, T.khongID], [1, 0, 1], 'Tiktok: 1 don, khong ID');
+  ok(r.nguonId.vdCoID.length === 4 && r.nguonId.vdCoID[0].cotH === 'Facebook / Pham Thu Hien - Hien Tour (595079630356410)' && r.nguonId.vdCoID[0].idTu === 'account', 'vi du co ID: cot H dung dang "Facebook / Ten (ID)" + truong nguon');
+  ok(r.nguonId.vdKhongID.some(x => x.nguon === 'Facebook' && x.coTen === true) && r.nguonId.vdKhongID.some(x => x.nguon === 'Tiktok' && x.coTen === false), 'vi du khong ID: ghi ro don co ten page nhung thieu ID / don Tiktok khong co gi');
+  const js = JSON.stringify(r.nguonId); ok(!js.includes('0901234567') && !js.includes('Nguyen Van A') && !js.includes(KEY), 'nguonId KHONG chua SDT / ten khach / key');
+  // doi cot H: ghi that voi don CHUA co ID, roi dry-run lai khi API da tra ID → nguonDoi = 1
+  const e2 = makeEnv({ pages: [page([fb('M1', {})], 1)] });
+  e2.call('_posSyncCore_', { dryRun: false, clock: () => NOW });
+  e2.pages = [page([fb('M1', { account: '555000111', account_name: 'Page Moi' })], 1)];
+  const r2 = e2.call('_posSyncCore_', { clock: () => NOW });
+  eq([r2.plan.update, r2.plan.nguonDoi, r2.plan.append], [1, 1, 0], 'don da ghi (Nguon = "Facebook") nay API tra them ID → 1 cap nhat va dung 1 don doi cot Nguon don');
+  const e3 = makeEnv({ pages: [page([fb('M1', {})], 1)] });
+  e3.call('_posSyncCore_', { dryRun: false, clock: () => NOW });
+  const r3 = e3.call('_posSyncCore_', { clock: () => NOW });
+  eq([r3.plan.update, r3.plan.nguonDoi, r3.plan.unchanged], [0, 0, 1], 'khong doi gi → nguonDoi 0');
+  // chon ID: hanh vi _posNguonDon_ khong doi sau khi tach _posNguonIdPick_
+  eq(e.call('_posNguonDon_', fb('X', { account: '123', account_name: 'A' })), 'Facebook / A (123)', '_posNguonDon_ van ra "Facebook / A (123)"');
+  eq(e.call('_posNguonIdPick_', { account: { id: '', name: 'x' }, page_id: '42' }), { id: '42', from: 'page_id' }, 'account.id rong → roi xuong page_id');
+}
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-SYNC-IO TESTS PASSED'); process.exit(fails ? 1 : 0);

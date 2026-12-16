@@ -60,7 +60,7 @@
     var prev;
     while ((prev = navStack.pop())){
       var el = findTab(prev.key);
-      if (el && !el.classList.contains('sn-hide') && el.style.display !== 'none'){
+      if (el && (!el.classList.contains('sn-hide') || el.classList.contains('sn-direct')) && el.style.display !== 'none'){
         navSkip = prev.key; setTimeout(function(){ navSkip = null; }, 600);
         el.click(); navShow(); return;
       }
@@ -79,7 +79,9 @@
   // Nhóm menu mẹ -> các mục con (theo data-bar-id). Mục chưa khai báo vẫn hiện, dồn vào nhóm "Khác".
   var GROUPS = [
     { k:'ov',  t:'🏠 Tổng quan',           ids:['act:notif','overview'] },
-    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','posorders','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
+    // 🛒 Đơn POS: mục MENU CHÍNH (ngang hàng các nhóm), bấm là mở thẳng màn — không xổ nhóm con. direct = id tác vụ cần chạy. Chỉ admin (act admin) nên nhóm tự ẩn với người khác.
+    { k:'pos', t:'🛒 Đơn POS',              ids:['act:posorders','posorders'], direct:'posorders' },
+    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','act:lucky','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
     { k:'sc',  t:'💬 Social',               ids:['tab-chat','tab-teamchat','tab-media','plib'] },
     { k:'kho', t:'📦 Kho',                 ids:['act:kho'] },
     { k:'tv',  t:'🧰 Tác vụ',               ids:['tab-zaloai','act:bc','act:bct','act:bcstat','act:futpl','act:bday','act:conndiag'] },
@@ -108,7 +110,9 @@
     profile:    { t:'🪪 Hồ sơ nhân viên', f:'openProfileModal' },
     salematch:  { t:'🔗 Khớp sale', f:'openSaleMatchModal', admin:true },
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
-    poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
+    poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true, owner:'duyenht' },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
+    posorders:  { t:'🛒 Đơn POS', f:'polOpen_', admin:true },
+    lucky:      { t:'🎁 Mã bốc thăm', f:'luckyOpen_' },   // module nạp-khi-cần js/111-lucky.js (stub ở dưới); mọi tài khoản đăng nhập
     ordersale:  { t:'📌 Ép sale theo đơn', f:'openOrderSaleOvrModal', admin:true },
     splitextra: { t:'🧮 Chia đơn theo KT (bổ sung)', f:'openAcctExtraModal', admin:true },
     acct:       { t:'🔑 Tài khoản đăng nhập', f:'openAcctModal', admin:true },
@@ -140,11 +144,16 @@
     cfield:     { t:'➕ Trường tự tạo', f:'openCustomFieldsModal', admin:true },
     clear:      { t:'🧹 Xóa data trên máy', f:'clearData', admin:true }
   };
+  if (window.LazyJs) LazyJs.stub('posorders', ['polOpen_']);
+  if (window.LazyJs) LazyJs.stub('lucky', ['luckyOpen_']);   // bấm mục 🎁 → nạp js/111-lucky.js rồi mở tab
   if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
+  // owner:'x' = CHỈ tài khoản đăng nhập có username x thấy/chạy (Duyên 15/12/2026: API key POS chỉ duyenht). Chốt thật nằm ở máy chủ (_posKeyAdmin_); đây chỉ ẩn giao diện.
+  function isOwnerOk(a){ try { if (!a || !a.owner) return true; return typeof _authAccount!=='undefined' && !!_authAccount && String(_authAccount.username||'').trim().toLowerCase() === String(a.owner).toLowerCase(); } catch(e){ return false; } }
   function runAct(k){
     var a = ACTS[k]; if (!a) return;
+    if (!isOwnerOk(a)) { try { if (typeof toast === 'function') toast('Mục này chỉ dành cho tài khoản ' + a.owner + '.'); } catch(e){} return; }
     setOpen(false);
     if (a.click) { var inp = document.getElementById(a.click); if (inp) inp.click(); return; }
     try {
@@ -168,8 +177,8 @@
       var h = t.querySelector('.sn-gh[data-k="'+g.k+'"]');
       if (!h){
         h = document.createElement('div'); h.className = 'sn-gh'; h.setAttribute('data-k', g.k);
-        h.innerHTML = '<span>'+g.t+'</span><span class="sn-car" aria-hidden="true"></span>'; // dấu +/− vẽ bằng CSS (không dùng ký tự mũi tên)
-        h.addEventListener('click', function(e){ e.stopPropagation(); closed[g.k] = !closed[g.k]; try{localStorage.setItem('sn_closed', JSON.stringify(closed));}catch(x){} layout(); });
+        h.innerHTML = '<span>'+g.t+'</span>' + (g.direct ? '' : '<span class="sn-car" aria-hidden="true"></span>'); // dấu +/− vẽ bằng CSS (không dùng ký tự mũi tên)
+        h.addEventListener('click', function(e){ e.stopPropagation(); if (g.direct) { runAct(g.direct); return; } closed[g.k] = !closed[g.k]; try{localStorage.setItem('sn_closed', JSON.stringify(closed));}catch(x){} layout(); });
         t.appendChild(h);
       }
       h.style.order = String(gi*100);
@@ -187,9 +196,9 @@
       var r = gOf('act:'+k), g = GROUPS[r.g];
       el.setAttribute('data-sn-g', g.k);
       el.style.order = String(r.g*100 + 1 + r.j);
-      var ok = !demo && (!ACTS[k].lead || (typeof currentUser!=='undefined' && currentUser && currentUser.role==='leader' && !isAdm())) && (!ACTS[k].admin || isAdm()) && (isAdm() || ACTS[k].admin || ACTS[k].open || typeof _featAllowed !== 'function' || _featAllowed('act:' + k));   // phân quyền theo vai trò/bộ phận (js/40)
+      var ok = !demo && (!ACTS[k].lead || (typeof currentUser!=='undefined' && currentUser && currentUser.role==='leader' && !isAdm())) && (!ACTS[k].admin || isAdm()) && isOwnerOk(ACTS[k]) && (isAdm() || ACTS[k].admin || ACTS[k].open || typeof _featAllowed !== 'function' || _featAllowed('act:' + k));   // phân quyền theo vai trò/bộ phận (js/40)
       if (ok) cnt[g.k] = (cnt[g.k]||0) + 1;
-      el.classList.toggle('sn-hide', !ok || (!!closed[g.k]));
+      el.classList.toggle('sn-hide', !ok || (!!closed[g.k]) || !!g.direct);   // nhóm direct: chính tiêu đề là nút bấm, mục con luôn ẩn
     });
     t.querySelectorAll('.tab[data-bar-id]').forEach(function(el){
       var id = el.getAttribute('data-bar-id');
@@ -202,13 +211,15 @@
       // "Quá hạn" đã gộp vào màn "Lịch chăm sóc" (công tắc Theo tuần | Quá hạn) -> ẩn mục riêng, TRỪ khi tài khoản chỉ được cấp quyền Quá hạn mà không có Lịch chăm sóc
       var _mergedOver = (id === 'tab-overdue') && (typeof _tabAllowedForUser !== 'function' || _tabAllowedForUser('tab-schedule'));
       if (_mergedOver) hid = true;
-      if (!hid) cnt[g.k] = (cnt[g.k]||0) + 1;
-      el.classList.toggle('sn-hide', !!closed[g.k] || _mergedOver);
+      if (!hid && !g.direct) cnt[g.k] = (cnt[g.k]||0) + 1;
+      el.classList.toggle('sn-hide', !!closed[g.k] || _mergedOver || !!g.direct);
+      el.classList.toggle('sn-direct', !!g.direct);
     });
     GROUPS.forEach(function(g){
       var h = t.querySelector('.sn-gh[data-k="'+g.k+'"]');
       h.style.display = cnt[g.k] ? '' : 'none';          // nhóm rỗng (do phân quyền) -> ẩn luôn tiêu đề
       h.classList.toggle('sn-closed', !!closed[g.k]);
+      if (g.direct) h.style.boxShadow = (activeG === g.k) ? 'inset 3px 0 0 currentColor' : '';   // đang ở màn này thì sáng thanh bên trái
     });
   }
   function init(){

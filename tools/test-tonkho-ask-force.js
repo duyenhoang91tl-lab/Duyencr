@@ -8,10 +8,10 @@ const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); }
 const fnSrc = n => { const i = SRC.indexOf('function ' + n + '('); if (i < 0) throw new Error('thieu ham ' + n); let j = SRC.indexOf('\n}\n', i); return SRC.slice(i, j + 3); };
 const helpers = ['splitMulti_', '_stripVN_', '_posWordsOf_', '_posTokens_', '_posAllHit_'].map(fnSrc).join('\n');
 const code = helpers + '\n' + SRC.slice(SRC.indexOf('var TKAI_MAX_ ='), SRC.indexOf('function _tkAiAnswer_(q, force')) + '\n' + fnSrc('_tkAiAnswer_') + '\n' + fnSrc('_tkAiStripIntent_') + '\n' + fnSrc('_tkAiLookup_') + '\n' + fnSrc('_tkLinkNorm_') + '\n' + fnSrc('_tonkhoCode_');
-let posRows = [], stock = [];
+let posRows = [], stock = [], posSrcOn = false, posTail = [];   // posTail: dong cua sheet 'pos' (cot I,J) khi bat POS_SOURCE
 const ctx = { Logger: { log() {} }, DON_CHITIET_SHEET: 'dữ liệu đơn', POS_PRICE_MAX_ROWS_: 8000,
   getDTSS_: () => ({ getSheetByName: () => ({ getLastRow: () => posRows.length + 1, getRange: (r, c, nr) => ({ getValues: () => posRows.slice(r - 2, r - 2 + nr) }) }) }),
-  _cacheGetBig_: () => null, _cachePutBig_: () => {}, _tkLinkAuto_: () => {}, TKLINK_AUTO_QUAY_: 1, TKLINK_AUTO_: 2,
+  _cacheGetBig_: () => null, _cachePutBig_: () => {}, _posSourceCfg_: () => ({ on: posSrcOn }), _posSheetTail_: () => (posSrcOn ? posTail : []), _tkLinkAuto_: () => {}, TKLINK_AUTO_QUAY_: 1, TKLINK_AUTO_: 2,
   readKho_: () => [{ id: 'K1', name: 'KHO SẢN XUẤT', active: true }, { id: 'K2', name: 'KHO QUẦY', active: true }, { id: 'K3', name: 'KHO CHÍNH', active: true }], readTonKho_: () => stock.map(x => ({ khoId: x[3] || 'K1', maHang: x[0], tenHang: x[1], ton: x[2] })) };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const run = (fn, ...a) => { ctx.__a = a; return vm.runInContext(fn + '(...__a)', ctx); };
@@ -39,6 +39,14 @@ a = run('_tkAiAnswer_', 'sản phẩm không tồn tại xyz', true);
 ok(/chưa (xác định|tìm thấy)/.test(a) && /mặt hàng/.test(a), '2d) không có gì khớp + force → báo rõ chưa tìm thấy (không để trống): ' + a);
 a = run('_tkAiAnswer_', 'SP LỆCH SỐ LƯỢNG', true);
 ok(!/ONLYONE/.test(a), '2e) dòng POS lệch số tên/số mã không được ghép bừa');
+// 2f) Khi BAT POS_SOURCE: don tu 01/12 nam o sheet "pos" (khong con o "du lieu don") → ten SP phai doc duoc tu sheet pos (phien khac them _posSheetTail_)
+stock = [['NTHTL-LT-SIZE 1', 'NTHTL-LT-SIZE 1', 4, 'K1']];
+posRows = []; posTail = [['TRANG SỨC NHẪN TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 'NTHTL-LT-SIZE 1']];
+posSrcOn = false; ok(!/Size 1: 4/.test(run('_tkAiAnswer_', 'Nhẫn tỳ hưu thiên lộc', true)), '2f-1) tat POS_SOURCE: ten chi co o sheet pos → chua ghep duoc (dung nhu cu)');
+posSrcOn = true; a = run('_tkAiAnswer_', 'Nhẫn tỳ hưu thiên lộc', true);
+ok(/Size 1: 4/.test(a), '2f-2) bat POS_SOURCE: doc them sheet pos → ghep ten SP → ma → ton: ' + a);
+posSrcOn = false; posTail = [];
+
 // --- 3) TRINH BAY DE DOC (force): moi kho 1 khoi, moi size 1 dong, co tong; kieu cu (khong force) KHONG doi ---
 stock = [['CTHTL-AQ-0', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 1, 'K2'], ['CTHTL-TOUR-0', 'CHARM TỲ HƯU THIÊN LỘC TOUR SIZE 0', 2, 'K2'], ['CTHTL-AQ-1', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 1', 1, 'K2'], ['CTHTL-LT-1', 'CHARM TỲ HƯU THIÊN LỘC LAM THỦY SIZE 1', 12, 'K1'], ['CTHTL-AQ-0S', 'CHARM TỲ HƯU THIÊN LỘC AQUA SIZE 0', 6, 'K1'], ['CTHTL-OUT-2', 'CHARM TỲ HƯU THIÊN LỘC MOON SIZE 2', 0, 'K1'], ['CTHTL-CH-3', 'CHARM TỲ HƯU THIÊN LỘC SAPHIA SIZE 3', 5, 'K3']];
 posRows = [];

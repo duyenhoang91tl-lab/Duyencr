@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +48,8 @@ object EditRequest {
 class MainActivity : ComponentActivity() {
     companion object { const val EXTRA_EDIT_ID = "edit_id"; const val EXTRA_EDIT_ABBR = "edit_abbr" }
     private lateinit var crm: CrmWeb
+    // Ngôn ngữ giao diện do người dùng chọn (mặc định tiếng Anh) — xem LangPrefs.kt.
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(LangPrefs.wrap(newBase)) }
     private fun readEdit(i: Intent?) {
         if (i != null && i.hasExtra(EXTRA_EDIT_ID)) {
             EditRequest.pending = i.getStringExtra(EXTRA_EDIT_ID).orEmpty() to i.getStringExtra(EXTRA_EDIT_ABBR).orEmpty()
@@ -141,6 +144,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
             EditRequest.pending = null
         }
     }
+    var quick by remember { mutableStateOf(QuickBtnPrefs.enabled(ctx)) }   // nút nổi
     var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
@@ -153,12 +157,13 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     val appPrefs = ctx.getSharedPreferences("app", 0)
     var showDisc by remember { mutableStateOf(!appPrefs.getBoolean("a11yConsent", false) && !serviceOn(ctx)) }
     var showServer by remember { mutableStateOf(false) }
+    var showLang by remember { mutableStateOf(false) }
     val askService: () -> Unit = {
         if (appPrefs.getBoolean("a11yConsent", false)) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } else { showDisc = true }
     }
     // Đọc kho Viết tắt của CRM (chung + của tôi) — kết nối mặc định, không còn hộp cài đặt; tên CS tự lấy từ tài khoản đăng nhập CRM.
     val doSync = { thread { status = if (Crm.configured(ctx)) Crm.pull(ctx) else ctx.getString(R.string.srv_offline) }; Unit }
-    LaunchedEffect(Unit) { crm.detectName(); doSync() }
+    LaunchedEffect(Unit) { SnipUsageStore.load(ctx); crm.detectName(); doSync() }
     LaunchedEffect(Unit) { while (true) { on = serviceOn(ctx); kotlinx.coroutines.delay(1500) } }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u ->
         if (u != null) runCatching { ctx.contentResolver.openOutputStream(u)?.use { Store.exportZip(it) } }
@@ -179,8 +184,23 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     // Thư mục mẹ/con dạng cây (xem FolderTree.kt): chọn mẹ = lọc cả con cháu.
     val node = selKey?.let { FolderTree.index(FolderTree.build(Store.folders))[it] }
     val selIds = node?.ids?.toSet()
-    val shown = Store.snippets.filter { x ->
-        (selIds == null || x.folderId in selIds) && (q.isBlank() || listOf(x.abbr, x.keyword).plus(x.options).any { it.contains(q, true) })
+    // Tìm NHIỀU TỪ, không phân biệt dấu/hoa thường (gõ "bao gia" ra "báo giá"); mẫu khớp VIẾT TẮT xếp lên đầu (SnipFilter.searchScore — đồng bộ với app CRM).
+    val shown = Store.snippets.filter { selIds == null || it.folderId in selIds }
+        .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q) }
+        .filter { it.second >= 0 }.sortedByDescending { it.second }.map { it.first }
+        .let { base ->
+            // GHIM luôn lên đầu; "🕘 Gần dùng" xếp theo lần dùng gần nhất (chỉ khi KHÔNG đang tìm — đang tìm thì giữ thứ tự khớp nhất). SnipUsage.order có test JVM.
+            val rank = SnipUsage.order(base.map { it.id }, SnipUsageStore.pinned, SnipUsageStore.used, SnipUsageStore.sortRecent && q.isBlank())
+                .withIndex().associate { it.value to it.index }
+            base.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+        }
+    var copyChoose by remember { mutableStateOf<Snippet?>(null) }   // mẫu nhiều nội dung đang chọn nội dung để chép
+    // Chép 1 nội dung ra bộ nhớ tạm (ký hiệu {tên}… giữ nguyên chữ) + ghi nhận "đã dùng" để xếp Gần dùng.
+    val doCopy = { sn: Snippet, text: String ->
+        (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+            .setPrimaryClip(android.content.ClipData.newPlainText("VietTat", text))
+        SnipUsageStore.touch(ctx, sn.id)
+        Toast.makeText(ctx, ctx.getString(R.string.copied_toast), Toast.LENGTH_SHORT).show()
     }
     Scaffold(floatingActionButton = {
         ExtendedFloatingActionButton(onClick = {
@@ -203,6 +223,9 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                         IconButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
                         DropdownMenu(menu, { menu = false }) {
                             if (Crm.configured(ctx)) DropdownMenuItem({ Text(stringResource(R.string.menu_sync)) }, { menu = false; crm.detectName(); doSync() })
+                            DropdownMenuItem({ Text(stringResource(if (quick) R.string.menu_quick_on else R.string.menu_quick_off)) }, {
+                                menu = false; quick = !quick; QuickBtnPrefs.set(ctx, quick)
+                            })
                             DropdownMenuItem({ Text(stringResource(if (suggest) R.string.menu_suggest_on else R.string.menu_suggest_off)) }, {
                                 menu = false; suggest = !suggest; SuggestPrefs.set(ctx, suggest)
                             })
@@ -216,11 +239,13 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                             DropdownMenuItem({ Text(stringResource(R.string.menu_privacy)) }, { menu = false; runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ctx.getString(R.string.privacy_url)))) } })
                             // Hộp chẩn đoán (tiếng Việt, cho nhà phát triển) chỉ hiện ở bản debug — bản phát hành trên Play không có.
                             if ((ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) DropdownMenuItem({ Text("🩺 Diagnostics") }, { menu = false; diag = true })
+                            DropdownMenuItem({ Text(stringResource(R.string.lang_menu)) }, { menu = false; showLang = true })
                             if (on) DropdownMenuItem({ Text(stringResource(R.string.menu_a11y)) }, { menu = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
                         }
                     }
                 }
             }
+            if (!on) StartGuideCard(ctx, onOpenAccessibility = askService)   // hướng dẫn bật Trợ năng, qua hộp công bố nổi bật khi chưa đồng ý
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })
@@ -229,6 +254,26 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                 AssistChip({ newFolder = true }, { Text(stringResource(R.string.new_folder_chip)) })
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.n_items, shown.size), style = MaterialTheme.typography.labelMedium)
+            }
+            // Hàng CHIP THƯ MỤC ở trên (như CRM): bấm 1 chip = lọc ngay; chọn thư mục mẹ thì hiện thêm hàng chip thư mục con.
+            val tree = FolderTree.build(Store.folders)
+            val rootNode = selKey?.let { k -> tree.firstOrNull { it.key == k.substringBefore(FolderTree.SEP) } }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { FilterChip(selKey == null, { selKey = null }, { Text(stringResource(R.string.all_folders) + " (" + Store.snippets.size + ")") }) }
+                items(tree) { t ->
+                    FilterChip(rootNode === t, { selKey = t.key }, { Text(t.label + " (" + Store.snippets.count { x -> x.folderId in t.ids } + ")", maxLines = 1) })
+                }
+            }
+            if (rootNode != null && rootNode.kids.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { FilterChip(selKey == rootNode.key, { selKey = rootNode.key }, { Text(stringResource(R.string.all_folders)) }) }
+                items(rootNode.kids.values.toList()) { c ->
+                    FilterChip(selKey != null && (selKey == c.key || selKey!!.startsWith(c.key + FolderTree.SEP)), { selKey = c.key },
+                        { Text(c.label + " (" + Store.snippets.count { x -> x.folderId in c.ids } + ")", maxLines = 1) })
+                }
+            }
+            // Chip sắp xếp "Gần dùng" (ghim ★ luôn lên đầu ở cả hai kiểu).
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(SnipUsageStore.sortRecent, { SnipUsageStore.setSortRecent(ctx, !SnipUsageStore.sortRecent) }, { Text(stringResource(R.string.sort_recent)) })
             }
             val delId = node?.folderId
             if (delId != null && delId != "default" && !Store.isCrm(delId)) TextButton({
@@ -246,11 +291,22 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                     val nAud = s.options.count { kindOf(it) == "aud" }
                     val preview = s.options.firstOrNull { kindOf(it) == null }.orEmpty()
                     // Mục CRM cũng bấm vào xem được ĐỦ nội dung và sửa CÁ NHÂN HOÁ (chỉ trên máy này) — SnippetDialog xử lý theo Store.isCrm(s.id).
-                    Card(onClick = { editing = s }, Modifier.fillMaxWidth()) {
+                    val isPinned = s.id in SnipUsageStore.pinned
+                    val texts = copyableTexts(s)
+                    Card(onClick = { editing = s }, Modifier.fillMaxWidth(),
+                        colors = if (isPinned) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer) else CardDefaults.cardColors()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(s.abbr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (crmItem) Text(if (Store.isPersonal(s.id)) stringResource(R.string.crm_personal) else stringResource(R.string.crm_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                // ★ Ghim: mẫu ghim luôn nằm đầu danh sách (tối đa SnipUsage.MAX_PINNED).
+                                TextButton({
+                                    if (!SnipUsageStore.togglePin(ctx, s.id)) Toast.makeText(ctx, ctx.getString(R.string.pin_max, SnipUsage.MAX_PINNED), Toast.LENGTH_LONG).show()
+                                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(if (isPinned) "★" else "☆", style = MaterialTheme.typography.titleMedium) }
+                                // Chép nhanh (không cần mở hộp sửa) để dán vào ô chat. 1 nội dung → chép thẳng; nhiều nội dung → hỏi chép cái nào.
+                                if (texts.isNotEmpty()) TextButton({
+                                    if (texts.size == 1) doCopy(s, texts[0]) else copyChoose = s
+                                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(stringResource(if (texts.size > 1) R.string.copy_btn_more else R.string.copy_btn)) }
                             }
                             if (s.keyword.isNotBlank()) Text(s.keyword, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (preview.isNotBlank()) Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -260,6 +316,27 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
                 }
             }
         }
+    }
+    copyChoose?.let { cs -> CopyChooserDialog(cs, onPick = { t -> doCopy(cs, t); copyChoose = null }, onDismiss = { copyChoose = null }) }
+    if (showLang) {
+        val cur = LangPrefs.code(ctx)
+        AlertDialog(onDismissRequest = { showLang = false },
+            title = { Text(stringResource(R.string.lang_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LangPrefs.LANGS.forEach { (code, name) ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            showLang = false
+                            if (code != cur) { LangPrefs.set(ctx, code); (ctx as? android.app.Activity)?.recreate() }
+                        }.padding(vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(code == cur, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ showLang = false }) { Text(stringResource(R.string.close)) } })
     }
     if (diag) DiagDialog { diag = false }
     if (showCombos) ComboScreen { showCombos = false }
@@ -423,6 +500,8 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(if (s.id.isEmpty()) stringResource(R.string.snip_add_title) else if (crm) stringResource(R.string.snip_server_title) else stringResource(R.string.snip_edit_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             TextButton(onDone) { Text(stringResource(R.string.close)) }
+            // Nút Lưu cũng đặt ở thanh TRÊN: trên một số máy (cử chỉ điều hướng) cửa sổ Dialog toàn màn hình bị tràn xuống dưới thanh điều hướng nên thanh dưới bị cắt mất nút Lưu.
+            Button({ doSave() }) { Text(stringResource(R.string.save)) }
         }
         HorizontalDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -497,7 +576,7 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
             }
         }
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).navigationBarsPadding().padding(bottom = 24.dp), horizontalArrangement = Arrangement.End, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (s.id.isNotEmpty() && !crm) TextButton({ Store.deleteSnippet(s.id); onDone() }) { Text(stringResource(R.string.delete)) }
             Spacer(Modifier.weight(1f))
             TextButton(onDone) { Text(stringResource(R.string.cancel)) }

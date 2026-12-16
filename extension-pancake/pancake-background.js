@@ -442,6 +442,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Mã bốc thăm (B5a, 2026-12-15): sale nhập SĐT + ngày + số mã trên Pancake → GAS luckyCreate (khoá extension `ek` + src tự gắn ở lớp fetch chung; userName/saleName = tên CS đang dùng).
+  // KHÔNG dùng _postGas_ vì nó NÉM LỖI khi data.error — ở đây cần giữ nguyên {ok:false, code:'DUP', existing:[…]} để panel hiện mã đã có. KHÔNG bao giờ gửi force (chỉ admin ở CRM web).
+  if (msg?.type === "LUCKY_CREATE") {
+    handleLuckyCreate(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   if (msg?.type === "SAVE_MESSAGE_TEMPLATE") {
     handleSaveMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1104,7 +1113,8 @@ async function callAI_(cfg, prompt, withProducts) {
     return await _callAiDirect_(cfg.aiProvider, cfg.aiApiKey, cfg.aiModel, prompt);
   }
   const data = await callAiWithRetry_(cfg.gasUrl, prompt, withProducts);
-  return { text: data.text, provider: data.provider, image: data.image || null, imageSkipped: data.imageSkipped || null };
+  // bannedHits/rewritten: cờ TỪ CẤM do GAS trả (callAI_ quét lại câu AI) — chuyển tiếp để content.js cảnh báo CS; AI riêng (gọi thẳng nhà cung cấp) không qua GAS nên không có cờ.
+  return { text: data.text, provider: data.provider, image: data.image || null, imageSkipped: data.imageSkipped || null, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Dung cho nut "🔍 Kiem tra Key" trong trang Options — CHI goi truc tiep provider CS vua chon
@@ -1171,7 +1181,8 @@ async function handleFetchSuggestion(payload) {
     suggestion: (data.text || "").trim(),
     provider: data.provider,
     image: data.image || null,
-    imageSkipped: data.imageSkipped || null
+    imageSkipped: data.imageSkipped || null,
+    bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten
   };
 }
 
@@ -1243,7 +1254,7 @@ async function handleFetchOpener(payload) {
 
   const withProducts = payload?.withProducts !== undefined ? payload.withProducts : !!cfg.useProducts;
   const data = await callAI_(cfg, prompt, withProducts);
-  return { suggestion: (data.text || "").trim(), provider: data.provider };
+  return { suggestion: (data.text || "").trim(), provider: data.provider, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Danh sach nhac hen hom nay cho 1 CS — action:'reminders' (GET, chi doc, khong ghi gi).
@@ -1328,7 +1339,7 @@ async function handleFetchFollowUpSuggestion(payload) {
     `Soạn 1 tin nhắn hỏi thăm/follow-up chủ động, ngắn gọn, thân thiện, tiếng Việt tự nhiên để chủ động nhắn cho khách này hôm nay.`;
 
   const data = await callAI_(cfg, prompt, !!cfg.useProducts);
-  return { suggestion: (data.text || "").trim(), provider: data.provider };
+  return { suggestion: (data.text || "").trim(), provider: data.provider, bannedHits: Array.isArray(data.bannedHits) && data.bannedHits.length ? data.bannedHits : null, rewritten: !!data.rewritten };
 }
 
 // Tra cuu bang gia theo tu khoa — action:'priceSearch' (GET, chi doc). Backend tu tim
@@ -1556,6 +1567,19 @@ async function _postGas_(body) {
 // Chua dang nhap / token het han -> khong kem token, mau van vao 'Cho duyet' nhu truoc (khong loi).
 async function _apprTokenField_() {
   try { const a = await _apprGet_(); return a && a.token ? { token: a.token } : {}; } catch (_) { return {}; }
+}
+async function handleLuckyCreate(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const cs = String(p?.saleName || "").trim();
+  const body = { action: "luckyCreate", phone: String(p?.phone || ""), date: String(p?.date || ""), n: Number(p?.n), name: String(p?.name || ""), saleName: cs, userName: cs };
+  let res;
+  try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  const data = await res.json();
+  if (!data) throw new Error("GAS không trả lời.");
+  return data;
 }
 async function handleSaveMessageTemplate(t) {
   return _postGas_({ action: "saveMessageTemplate", ...(await _apprTokenField_()), template: {

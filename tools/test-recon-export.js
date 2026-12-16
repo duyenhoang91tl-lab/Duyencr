@@ -70,6 +70,7 @@ vm.runInContext(['_srExportBLabel_', '_srBuildExportB_', '_srBuildExportBSheets_
 vm.runInContext("var SALE_CHANNEL_PERIODS = {}; var _cfgByAlias = function(m, n) { return m && m[n]; };", w);
 vm.runInContext(['_scpNorm_', '_scpListOf_', '_saleChannelOn_'].map(n => fnSrc(j62, n)).join('\n'), w);
 vm.runInContext(['_incomeIsTrialProgram_', '_computeSaleIncome_', '_incomeExportRows_', '_srStorePhonesText_'].map(n => fnSrc(j63, n)).join('\n') + '\n' + j63.match(/var _INCOME_GROUPS_ = [^\n]*/)[0], w);
+w.LazyJs = { stub() {} }; vm.runInContext(R('js/60-kt-recon-stub.js'), w);   // _reconAllowed_ nam o stub nap ngay (js/60), file xuat nap khi bam
 vm.runInContext(j61, w);
 const info = { dateFrom: '2026-10-01', dateTo: '2026-10-31', filters: ['Sale: anhtrinh1995'], at: 'luc test', ymd: '2026-11-02', user: 'Duyen', admin: true };
 
