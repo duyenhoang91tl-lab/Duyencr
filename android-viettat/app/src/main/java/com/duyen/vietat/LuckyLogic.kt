@@ -10,10 +10,11 @@ import java.time.LocalDate
 object LuckyLogic {
     const val MAX_N = 5          // hộp thoại chỉ cho chọn 1–5 (cùng form CRM web); server vẫn nhận tới 10
 
-    /** Chuẩn hoá SĐT: bỏ mọi ký tự không phải số, 84xxxxxxxxx → 0xxxxxxxxx. Không hợp lệ → "". */
+    /** Chuẩn hoá SĐT: bỏ mọi ký tự không phải số, 84xxxxxxxxx → 0xxxxxxxxx, 9 số bắt đầu 3–9 → thêm 0 đầu (giống `normPhone_` ở GAS). Không hợp lệ → "". */
     fun normPhone(raw: String): String {
         var d = raw.filter { it.isDigit() }
         if (d.startsWith("84") && d.length in 11..12) d = "0" + d.substring(2)
+        if (d.length == 9 && d[0] in '3'..'9') d = "0$d"   // gõ thiếu số 0 đầu (912345678) — GAS normPhone_ cũng nhận, nên app không được chặn trước
         return if (Regex("^0\\d{9,10}$").matches(d)) d else ""
     }
 
@@ -23,7 +24,8 @@ object LuckyLogic {
         return try { LocalDate.parse(s); true } catch (e: Exception) { false }
     }
 
-    fun todayYmd(): String = LocalDate.now().toString()
+    fun todayYmd(now: java.time.Instant = java.time.Instant.now()): String =
+        now.atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate().toString()   // theo GIỜ VIỆT NAM (máy đặt múi giờ khác vẫn ra đúng ngày của shop); `now` truyền vào để test cố định
 
     /** Trả câu báo lỗi (rỗng = hợp lệ) — kiểm tra TRƯỚC khi gọi mạng cho khỏi tốn 1 lượt. */
     fun validate(phone: String, date: String, n: Int): String = when {
