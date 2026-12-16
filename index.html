@@ -810,6 +810,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 .tplhub-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 12px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}
 .tplhub-nav button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface2,#f6f7f9);color:inherit;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .tplhub-nav button.on{background:var(--accent,#1e66f5);color:#fff;border-color:transparent}
+.tplhub-sub{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}.tplhub-sub button{border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:12.5px;padding:4px 11px;border-radius:8px;cursor:pointer}.tplhub-sub button.on{background:var(--surface2,#f6f7f9);border-color:var(--accent,#1e66f5);font-weight:700}
 .tplhub-badge{display:none;margin-left:4px;background:#f59e0b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
 .tplhub-nav button.on .tplhub-badge{background:#fff;color:#b45309}
 .mt-f-card{background:var(--surface,#fff);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:10px}
@@ -822,9 +823,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 </style>
         <div id="tplhub-nav" class="tplhub-nav" role="tablist" aria-label="Mẫu tin nhắn">
           <button type="button" data-pane="suggest" onclick="tplHubShow('suggest')">💬 Gợi ý nhanh</button>
-          <button type="button" data-pane="tpl" onclick="tplHubShow('tpl')">📚 Mẫu tin nhắn <span id="tplhub-b-tpl" class="tplhub-badge"></span></button>
-          <button type="button" data-pane="vt" onclick="tplHubShow('vt')">⌨️ Viết tắt</button>
+          <button type="button" data-pane="lib" onclick="tplHubShow('lib')">📚 Mẫu tin &amp; viết tắt <span id="tplhub-b-tpl" class="tplhub-badge"></span></button>
           <button type="button" data-pane="ai" onclick="tplHubShow('ai')">🧠 AI đã học</button>
+        </div>
+        <div id="tplhub-sub" class="tplhub-sub" style="display:none" role="tablist" aria-label="Mẫu tin và viết tắt">
+          <button type="button" data-sub="vt" onclick="tplHubShow('vt')">⌨️ Danh sách (viết tắt + mẫu đã duyệt)</button>
+          <button type="button" data-sub="tpl" onclick="tplHubShow('tpl')">📋 Quản lý &amp; duyệt mẫu <span id="tplhub-b-sub" class="tplhub-badge"></span></button>
         </div>
         <div class="tplhub-pane" data-pane="suggest">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -1511,7 +1515,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
 <script src="js/19-opentiertooltip.js?v=20261126a"></script>
 
-<script src="js/20-loadaiexamples.js?v=20261210b"></script>
+<script src="js/20-loadaiexamples.js?v=20261217a"></script>
 
 <!-- ═══ BROADCAST COMPOSE MODAL (Gửi tin hàng loạt qua Zalo AI extension) ═══ -->
 <div id="bc-compose-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">

@@ -1,3 +1,10 @@
+## 2026-12-17 (phiên Claude — GỘP "MẪU TIN NHẮN" + "VIẾT TẮT" THÀNH 1 MỤC: BƯỚC 1/3 XONG = GỘP MỤC)
+- DUYÊN YÊU CẦU: gom mẫu tin nhắn và viết tắt thành 1 mục; mục chưa phân loại thì sale/admin phân loại thư mục sau; mục Sale cũng dạng dropdown; sale mới tạo có thư mục tương ứng ngoài 6 sale gốc (có thêm "test 123" và nhân viên mới).
+- ✅ BƯỚC 1: tab Zalo AI chỉ còn 3 mục chính: 💬 Gợi ý nhanh · 📚 Mẫu tin & viết tắt · 🧠 AI đã học. Trong mục gộp có công tắc nhỏ: ⌨️ Danh sách (viết tắt + mẫu đã duyệt) | 📋 Quản lý & duyệt mẫu (badge chờ duyệt ở cả 2 nút). `js/20-loadaiexamples.js` (`tplHubShow('vt'|'tpl')` cũ vẫn chạy), `index.html`, `tools/test-tplhub-ui.js` (đã phá thử 2 kiểu, đều đỏ). Không đổi backend.
+- ĐANG LÀM: bước 2. ⏭ KẾ TIẾP: bước 2 = hàng chip "Sale" (js/57-viettat.js `vtChipsRender`) đổi thành DROPDOWN, danh sách = 6 sale gốc (vtSaleMap) + tài khoản sale đang hoạt động chưa có mã (gồm "test 123"); bước 3 = sale mới tạo tự có thư mục/mã tương ứng + phân loại mục chưa có thư mục.
+- ⚠ Đỏ SẴN trước phiên này (không sửa): `test-narrow-cards` (khung nút vt-acts).
+
+
 ## 2026-12-16 (phiên Claude — SALE TỰ ĐỔI MẬT KHẨU TRONG HỒ SƠ NHÂN VIÊN)
 - Nguyên nhân gốc: chỉ admin đổi được mật khẩu (saveUsers cần token admin), sale không tự đổi được.
 - ✅ BƯỚC 1 — máy chủ: `changeMyPassword_` trong gas_v13.js (+ gas/*.gs khớp). Tài khoản lấy từ token phiên, phải đúng mật khẩu hiện tại (chung bộ đếm sai 5 lần/10 phút), mật khẩu mới ≥8 ký tự, khác cũ, không chứa tên đăng nhập; tài khoản test bị chặn; ghi AuditLog. `tools/test-change-password.js` 16 ca.
