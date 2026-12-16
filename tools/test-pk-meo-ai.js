@@ -48,9 +48,28 @@ function boot(handler) {
     ok(/Chỉ có năm sinh/.test(L), 'chỉ có năm → nhắc cần ngày sinh nếu sinh tháng 1–2');
     ok(sent.length === 0, 'tính mệnh chạy TẠI CHỖ, không gửi gì cho background');
     $('[data-copy]').click(); await tick();
-    ok(copied.length === 1 && /Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && /tương hợp[^.]*vàng, nâu/i.test(copied[0]) && /nên tránh[^.]*xanh lá cây/i.test(copied[0]), 'Copy câu gửi khách: nạp âm + màu theo bảng team');
+    ok(copied.length === 1 && /Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && /tương hợp[^.]*vàng, nâu/i.test(copied[0]) && !/nên tránh/i.test(copied[0]), 'Copy câu gửi khách: nạp âm + màu tương hợp/sinh theo bảng team (từ 17/12 KHÔNG còn dòng nên tránh)');
     ok(!/xám|ghi|bạc/.test(copied[0]), 'câu gửi khách KHÔNG lẫn màu mặc định của js/79 (xám/ghi/bạc) — khớp thẻ hiển thị');
     ok(/Đã copy/.test($('[data-copy]').textContent), 'nút đổi thành "✓ Đã copy"');
+
+    // 💎 Gợi ý đá ngọc theo mệnh (Duyên 2026-12-17): hiện trong thẻ + nút Copy RIÊNG (không lẫn câu mệnh)
+    ok(/Gợi ý đá ngọc/.test(logText()) && /Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet/.test(logText()), 'Mệnh Thổ: thẻ hiện gợi ý đá ngọc (tương sinh = đá hành Hỏa)');
+    ok($$('[data-copy2]').length === 1 && /Copy gợi ý đá ngọc/.test($('[data-copy2]').textContent), 'có nút "💎 Copy gợi ý đá ngọc" RIÊNG');
+    copied.length = 0; $('[data-copy2]').click(); await tick();
+    ok(copied.length === 1 && /^Với mệnh của anh\/chị thì em khuyên mình nên lựa chọn màu đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc anh\/chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng\./.test(copied[0]) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(copied[0]) && !/Lộ Bàng Thổ/.test(copied[0]) && !/tỳ hưu/.test(copied[0]), 'Copy gợi ý đá ngọc: đúng câu mẫu Duyên, KHÔNG lẫn câu mệnh/lưu ý tỳ hưu');
+    ok(/Đã copy/.test($('[data-copy2]').textContent), 'nút đá ngọc đổi thành "✓ Đã copy"');
+
+    // 💎 Hỏi Ý NGHĨA đá/ngọc ở MỌI chế độ: tra bảng tại chỗ, không gọi mạng
+    {
+      const n0 = sent.length;
+      await type('ý nghĩa thạch anh tóc vàng là gì'); const b = $$('.pk-meo-m.b').pop().textContent;
+      ok(/Thạch anh tóc vàng \(đá hợp mệnh Thổ\)/.test(b) && /thăng tiến trong công việc/.test(b) && sent.length === n0, 'hỏi ý nghĩa thạch anh tóc vàng → trả lời từ bảng, không gọi mạng');
+      await type('ý nghĩa tourmaline xanh'); const b2 = $$('.pk-meo-m.b').pop().textContent;
+      copied.length = 0; $$('[data-copy]').pop().click(); await tick();
+      ok(/tỳ hưu, hồ ly/.test(b2) && copied.length === 1 && !/tỳ hưu|hồ ly/.test(copied[0]) && /Tourmaline xanh/.test(copied[0]), 'tourmaline: sale thấy lưu ý tỳ hưu/hồ ly, bản COPY gửi khách không có');
+      await type('ngọc bích có tác dụng gì'); ok(/Ngọc bích \(ngọc không kén mệnh\)/.test($$('.pk-meo-m.b').pop().textContent), 'ngọc bích: ghi rõ không kén mệnh');
+      await type('ý nghĩa hắc nguyệt quang'); ok(/mệnh nào cũng đeo được/.test($$('.pk-meo-m.b').pop().textContent) && !/đá hợp mệnh/.test($$('.pk-meo-m.b').pop().textContent), 'hắc nguyệt quang: mệnh nào cũng đeo được, không bịa ý nghĩa');
+    }
     await type('04/02/2000'); ok(/Kỷ Mão/.test(logText()) && /trước Tết/.test(logText()) && /Đã tính theo ngày sinh/.test(logText()), '04/02/2000 → Kỷ Mão, nói rõ trước Tết (âm lịch)');
     await type('05/02/2000'); ok(/Canh Thìn/.test($$('.pk-meo-m.b').pop().textContent), '05/02/2000 → Canh Thìn');
     await type('khách sinh ngày 15/03/1985 nhé'); ok(/Hải Trung Kim/.test($$('.pk-meo-m.b').pop().textContent), 'câu có chữ xung quanh: 15/03/1985 → Hải Trung Kim');
@@ -211,7 +230,7 @@ function boot(handler) {
     try { assert.deepStrictEqual(JSON.parse(JSON.stringify(t.w.PkMeo.SW)), JSON.parse(JSON.stringify(SWc))); ok(true, 'màu chấm swatch = js/04 menhSwatch_'); } catch (e) { ok(false, 'swatch lệch js/04'); }
     const low = (a) => a.map((v) => v.toLowerCase()).join(', '), YR = { Kim: 1984, 'Mộc': 1988, 'Thủy': 1996, 'Hỏa': 1995, 'Thổ': 1990 };
     Object.keys(YR).forEach((h) => { const r = t.w.PkMenh.tinh(YR[h]), tx = t.w.PkMenh.reply(r), T = t.w.PkMeo.MAU[h];
-      ok(r.hanh === h && tx.includes('hợp (bản mệnh ' + h + '): ' + low(T.hop) + '.') && tx.includes(': ' + low(T.sinh) + '.') && tx.includes(': ' + low(T.khac) + '.'), 'câu gửi khách mệnh ' + h + ' = đúng màu bảng team'); });
+      ok(r.hanh === h && tx.includes('hợp (bản mệnh ' + h + '): ' + low(T.hop) + '.') && tx.includes(': ' + low(T.sinh) + '.') && !tx.includes(low(T.khac) + '.'), 'câu gửi khách mệnh ' + h + ' = đúng màu bảng team (hợp + sinh, không có dòng tránh)'); });
     const m = JSON.parse(read('extension-pancake/manifest.json'));
     m.content_scripts.forEach((g, i) => { const a = g.js.indexOf('ai-menh-tinh.js'), c = g.js.indexOf('pancake-content.js'), e = g.js.indexOf('pancake-meo-ai.js'); ok(a >= 0 && a < e && c >= 0 && c < e, 'nhóm ' + i + ': pancake-meo-ai.js nạp SAU ai-menh-tinh.js và pancake-content.js'); });
   }

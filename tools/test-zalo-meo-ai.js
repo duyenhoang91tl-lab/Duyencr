@@ -26,7 +26,26 @@ function boot(route, store) {
     ok(!!$('#pk-meo-fab') && $$('.pk-meo-modes button').length === 5, 'có nút mèo + 5 chế độ');
     $('#pk-meo-fab').click(); $('[data-mode="menh"]').click(); await type('15/03/1990');
     ok(/Mệnh Thổ – Lộ Bàng Thổ/.test(logText()) && /Canh Ngọ/.test(logText()) && calls.length === 0, 'Zalo: 15/03/1990 → Lộ Bàng Thổ, tính tại chỗ (không gọi mạng)');
-    $('[data-copy]').click(); await tick(); ok(/Lộ Bàng Thổ/.test(copied[0]) && /nên tránh[^.]*xanh lá cây/i.test(copied[0]), 'Copy câu gửi khách đúng');
+    $('[data-copy]').click(); await tick(); ok(/Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && !/nên tránh/i.test(copied[0]), 'Copy câu gửi khách đúng (hợp + sinh, từ 17/12 không còn dòng tránh)');
+
+    // 💎 Gợi ý đá ngọc theo mệnh (Duyên 2026-12-17): hiện trong thẻ + nút Copy RIÊNG (không lẫn câu mệnh)
+    ok(/Gợi ý đá ngọc/.test(logText()) && /Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet/.test(logText()), 'Mệnh Thổ: thẻ hiện gợi ý đá ngọc (tương sinh = đá hành Hỏa)');
+    ok($$('[data-copy2]').length === 1 && /Copy gợi ý đá ngọc/.test($('[data-copy2]').textContent), 'có nút "💎 Copy gợi ý đá ngọc" RIÊNG');
+    copied.length = 0; $('[data-copy2]').click(); await tick();
+    ok(copied.length === 1 && /^Với mệnh của anh\/chị thì em khuyên mình nên lựa chọn màu đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc anh\/chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng\./.test(copied[0]) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(copied[0]) && !/Lộ Bàng Thổ/.test(copied[0]) && !/tỳ hưu/.test(copied[0]), 'Copy gợi ý đá ngọc: đúng câu mẫu Duyên, KHÔNG lẫn câu mệnh/lưu ý tỳ hưu');
+    ok(/Đã copy/.test($('[data-copy2]').textContent), 'nút đá ngọc đổi thành "✓ Đã copy"');
+
+    // 💎 Hỏi Ý NGHĨA đá/ngọc ở MỌI chế độ: tra bảng tại chỗ, không gọi mạng
+    {
+      const n0 = calls.length;
+      await type('ý nghĩa thạch anh tóc vàng là gì'); const b = t.last();
+      ok(/Thạch anh tóc vàng \(đá hợp mệnh Thổ\)/.test(b) && /thăng tiến trong công việc/.test(b) && calls.length === n0, 'hỏi ý nghĩa thạch anh tóc vàng → trả lời từ bảng, không gọi mạng');
+      await type('ý nghĩa tourmaline xanh'); const b2 = t.last();
+      copied.length = 0; $$('[data-copy]').pop().click(); await tick();
+      ok(/tỳ hưu, hồ ly/.test(b2) && copied.length === 1 && !/tỳ hưu|hồ ly/.test(copied[0]) && /Tourmaline xanh/.test(copied[0]), 'tourmaline: sale thấy lưu ý tỳ hưu/hồ ly, bản COPY gửi khách không có');
+      await type('ngọc bích có tác dụng gì'); ok(/Ngọc bích \(ngọc không kén mệnh\)/.test(t.last()), 'ngọc bích: ghi rõ không kén mệnh');
+      await type('ý nghĩa hắc nguyệt quang'); ok(/mệnh nào cũng đeo được/.test(t.last()) && !/đá hợp mệnh/.test(t.last()), 'hắc nguyệt quang: mệnh nào cũng đeo được, không bịa ý nghĩa');
+    }
     await type('04/02/2000'); ok(/Kỷ Mão/.test(logText()), '04/02/2000 → Kỷ Mão (âm lịch)');
     $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'đóng khung');
     $('#pk-meo-fab').dispatchEvent(new t.w.MouseEvent('pointerdown', { clientX: 10, clientY: 10, bubbles: true })); $('#pk-meo-fab').dispatchEvent(new t.w.MouseEvent('pointermove', { clientX: 90, clientY: 60, bubbles: true })); $('#pk-meo-fab').dispatchEvent(new t.w.MouseEvent('pointerup', { clientX: 90, clientY: 60, bubbles: true }));

@@ -127,11 +127,18 @@
     const t = MAU[r.hanh];
     const sub = r.hasDate ? 'sinh ' + r.src + ' · năm ' + r.canChi + (r.lunarDate ? ' · âm lịch ' + r.lunarDate : '') + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + r.canChi;
     const foot = r.hasDate ? 'Đã tính theo ngày sinh (đổi sang âm lịch).' : 'Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch cần ngày sinh để biết trước/sau Tết.';
+    const daFull = safe(() => (P.daReply ? P.daReply(r) : ''), ''), daSen = String(daFull).split('\n\n💎')[0];   // 💎 gợi ý đá ngọc theo mệnh (Duyên 2026-12-17): hiện trong thẻ + nút Copy RIÊNG
     const html = '<div class="pk-meo-menh"><div class="pk-meo-mh">Mệnh ' + esc(r.hanh) + ' – <span class="pk-meo-na">' + esc(r.napAm) + '</span> <small>(' + esc(r.napAmY) + ')</small></div>'
       + '<div class="pk-meo-ms">' + esc(sub) + '</div>'
       + '<div><b>Tương sinh:</b> ' + chips(t.sinh) + '</div><div><b>Tương hợp:</b> ' + chips(t.hop) + '</div><div><b>Tương khắc (nên tránh):</b> ' + chips(t.khac) + '</div>'
-      + '<div class="pk-meo-mf">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. ' + esc(foot) + '</div></div>';
-    return { html: html, copy: menhReply_(r), provider: 'Bảng mệnh (âm lịch + nạp âm, tra trực tiếp, không dùng AI)' };
+      + (daSen ? '<div class="pk-meo-mf"><b>💎 Gợi ý đá ngọc</b> (nút Copy riêng bên dưới): ' + esc(daSen) + '</div>' : '') + '<div class="pk-meo-mf">Ưu tiên tương sinh trước, sau đó tương hợp; tránh màu tương khắc. Ngọc &amp; Trầm hương không kén mệnh. ' + esc(foot) + '</div></div>';
+    return { html: html, copy2: daFull, copy: menhReply_(r), provider: 'Bảng mệnh (âm lịch + nạp âm, tra trực tiếp, không dùng AI)' };
+  }
+
+  // 💎 Hỏi Ý NGHĨA đá/ngọc ("ý nghĩa thạch anh tóc vàng", "ngọc bích có tác dụng gì") — tra bảng team chốt (js/79), KHÔNG dùng AI. Tourmaline có thêm lưu ý tỳ hưu/hồ ly CHỈ hiện cho sale (không nằm trong nội dung copy gửi khách).
+  function runDaNgoc_(list) {
+    const P = window.PkMenh, txt = P.daYNghia(list), luu = safe(() => P.daLuuY(list), '');
+    return { text: txt + (luu ? '\n⚠ ' + luu : ''), copy: txt, provider: 'Bảng đá ngọc của team (tra trực tiếp, không dùng AI)' };
   }
 
   // ═══════════ CHẾ ĐỘ 💰 GIÁ SẢN PHẨM ═══════════
@@ -316,7 +323,7 @@
     const el = dock.querySelector('.pk-meo-log');
     el.innerHTML = (S.log.length ? '' : '<div class="pk-meo-hint">' + esc(mode().hint || '') + '</div>') + S.log.map((m, mi) => {
       if (m.role === 'user') return '<div class="pk-meo-m u">' + esc(m.text) + '</div>';
-      const acts = (m.copy ? '<button type="button" data-copy="' + mi + '">📋 ' + (m.copied || 'Copy câu gửi khách') + '</button>' : '') + (m.chips || []).map((c, ci) => '<button type="button" data-chip="' + mi + ':' + ci + '">' + esc(c.label) + '</button>').join('');
+      const acts = (m.copy ? '<button type="button" data-copy="' + mi + '">📋 ' + (m.copied || 'Copy câu gửi khách') + '</button>' : '') + (m.copy2 ? '<button type="button" data-copy2="' + mi + '">💎 ' + (m.copied2 || 'Copy gợi ý đá ngọc') + '</button>' : '') + (m.chips || []).map((c, ci) => '<button type="button" data-chip="' + mi + ':' + ci + '">' + esc(c.label) + '</button>').join('');
       return '<div class="pk-meo-m b">' + (m.html ? m.html : '<div class="pk-meo-t">' + esc(m.text) + '</div>') + (m.note ? '<div class="pk-meo-note">' + esc(m.note) + '</div>' : '')
         + (acts ? '<div class="pk-meo-act">' + acts + '</div>' : '') + (m.provider ? '<div class="pk-meo-by">' + esc(m.provider) + '</div>' : '') + '</div>';
     }).join('');
@@ -336,13 +343,14 @@
     if (m.id !== 'menh' && !m.noMenh && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
     S.log.push({ role: 'user', text: q || m.label }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
     let out;
-    try { out = await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }
+    const daL = (!looksLikeMenh_(q) && window.PkMenh && window.PkMenh.daHoi) ? safe(() => window.PkMenh.daHoi(q), []) : [];   // hỏi ý nghĩa đá/ngọc ở MỌI chế độ → tra bảng, không đi hỏi giá/AI
+    try { out = daL.length ? runDaNgoc_(daL) : await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }
     if (seq !== S.seq) return;   // đã đổi chế độ / hỏi câu khác trong lúc chờ
     S.log[S.log.length - 1] = Object.assign({ role: 'bot' }, out || { text: '' }); S.busy = false; renderLog_();
   }
 
-  function copyText_(text, mi) {
-    const done = (msg) => { if (S.log[mi]) { S.log[mi].copied = msg; renderLog_(); } };
+  function copyText_(text, mi, key) {
+    const done = (msg) => { if (S.log[mi]) { S.log[mi][key || 'copied'] = msg; renderLog_(); } };
     try { navigator.clipboard.writeText(text).then(() => done('✓ Đã copy'), () => done('Không copy được')); } catch (e) { done('Không copy được'); }
   }
 
@@ -384,13 +392,14 @@
       + '<div class="pk-meo-in"><input type="text" autocomplete="off" spellcheck="false" /><button type="button" data-send="1">Gửi</button></div>';
     document.body.appendChild(fab); document.body.appendChild(dock);
     dock.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-x],[data-mode],[data-sug],[data-chip],[data-copy],[data-send]'); if (!t) return;
+      const t = e.target.closest('[data-x],[data-mode],[data-sug],[data-chip],[data-copy],[data-copy2],[data-send]'); if (!t) return;
       if (t.hasAttribute('data-x')) return setOpen(false);
       if (t.hasAttribute('data-mode')) return setMode(t.getAttribute('data-mode'));
       if (t.hasAttribute('data-sug')) return ask(t.getAttribute('data-sug'));
       if (t.hasAttribute('data-send')) { const i = dock.querySelector('input'); const v = i.value; i.value = ''; return ask(v); }
       if (t.hasAttribute('data-chip')) { const [mi, ci] = t.getAttribute('data-chip').split(':').map(Number); const c = S.log[mi] && S.log[mi].chips && S.log[mi].chips[ci]; return c && ask(c.q, c.mode); }
       if (t.hasAttribute('data-copy')) { const mi = +t.getAttribute('data-copy'); return copyText_(S.log[mi].copy, mi); }
+      if (t.hasAttribute('data-copy2')) { const mi = +t.getAttribute('data-copy2'); return copyText_(S.log[mi].copy2, mi, 'copied2'); }   // 💎 gợi ý đá ngọc: copy RIÊNG khỏi câu mệnh
     });
     const inp = dock.querySelector('input');
     ['keydown', 'keyup', 'keypress'].forEach((k) => inp.addEventListener(k, (e) => e.stopPropagation()));   // không cho phím tắt của Pancake/Messenger ăn mất chữ gõ
