@@ -33,7 +33,8 @@ ok(m.ok && m.codes.length === 2 && m.text === 'Em gửi chị 2 mã' && m.batchI
 m = M({ ok: true, data: { ok: false, code: 'DUP', error: 'Khach nay da co 2 ma cho ngay 2026-12-15.', existing: ['T12-AAAAAA', 'T12-BBBBBB'] } });
 ok(!m.ok && m.dup === true && m.existing.length === 2 && /nhờ admin/.test(m.error), 'DUP: giữ mã đã có + hướng dẫn nhờ admin (không cho force)');
 m = M({ ok: true, data: { ok: false, code: 'AUTH', error: 'x' } });
-ok(!m.ok && /Khoá extension/.test(m.error), 'AUTH: nhắc nhập khoá extension');
+ok(!m.ok && /CS đang dùng/.test(m.error) && /Khoá extension/.test(m.error), 'AUTH: nhắc chọn đúng CS đang dùng (tài khoản CRM đang hoạt động) trước, khoá extension chỉ là gợi ý phụ (Pancake không cần khoá — Duyên 17/12)');
+ok(!/^Extension chưa được cấp khoá/.test(m.error), 'AUTH: không còn kết luận sai "chưa được cấp khoá"');
 m = M({ ok: true, data: { ok: false, code: 'BUSY', error: 'x' } });
 ok(!m.ok && /bận/.test(m.error), 'BUSY: báo bận');
 m = M({ ok: true, data: { ok: false, code: 'PHONE', error: 'SDT khong hop le.' } });
