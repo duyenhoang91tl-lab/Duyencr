@@ -70,6 +70,11 @@ rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạ
     catch (e) { if (as === 'both') return { mode: 'saved-me', note: 'chưa gửi được đề xuất: ' + String((e && e.message) || e) }; throw e; }
     return { mode: as === 'both' ? 'saved-me-proposed' : 'proposed' };
   }
+  async function zaiUpload(p) {   // tải ảnh / ghi âm lên Drive (VIETTAT_UPLOAD) — như handleUploadVietTat ở pancake-background.js
+    p = p || {}; const c = await zaiCtx(); if (!c.by) throw new Error(NO_BY); if (!p.base64) throw new Error('Tệp rỗng.');
+    const d = await zaiPost(c, { action: p.kind === 'img' ? 'vietTatUploadImage' : 'vietTatUploadAudio', by: c.by, name: String(p.name || ''), mimeType: String(p.mimeType || ''), base64: String(p.base64) });
+    if (!d || !d.id) throw new Error((d && d.error) || 'tải lên thất bại'); return { id: d.id, name: d.name || String(p.name || '') };
+  }
   async function zaiDelete(p) {
     const c = await zaiCtx(), id = String((p && p.id) || '');
     if (!c.by) throw new Error(NO_BY);
@@ -78,12 +83,12 @@ rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạ
   }
   function zaiBg(msg, cb) {   // thay chrome.runtime.sendMessage của Pancake (cùng dạng trả lời { ok, data | error })
     const t = msg && msg.type;
-    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
+    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_UPLOAD' ? zaiUpload(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
     run.then((data) => cb({ ok: true, data }), (e) => cb({ ok: false, error: String((e && e.message) || e) }));
   }
 
   function openEditor(s) {`);
-rep("chrome.runtime.sendMessage(", "zaiBg(", 6);
+rep("chrome.runtime.sendMessage(", "zaiBg(", 7);
 s = s.split('Pancake AI').join('Zalo AI').split('Pancake/Messenger').join('Zalo Web').split('Pancake').join('Zalo');
 s = '// zalo-viettat.js — VIẾT TẮT trong ô chat Zalo Web (2026-10-25). *** FILE TỰ SINH — KHÔNG SỬA TAY: sửa extension-pancake/pancake-viettat.js rồi chạy `node tools/derive-zalo-viettat.js` ***\n' +
   '// Dẫn xuất cơ học từ pancake-viettat.js (quy tắc song song Zalo AI ⇄ Pancake AI). Khác: gọi THẲNG GAS như zalo-content.js (không có background), tên CS/URL/khóa đọc từ chrome.storage.local của Zalo AI, id panel Zalo AI.' + s.slice(s.indexOf('\n'));

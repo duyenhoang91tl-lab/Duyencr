@@ -501,6 +501,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === "VIETTAT_UPLOAD") {
+    handleUploadVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Viet tat — "Dung lai ban chung": xoa BAN RIENG (ghi de muc chung) cua chinh minh.
   if (msg?.type === "VIETTAT_DELETE") {
     handleDeleteVietTat(msg.payload)
@@ -1670,6 +1677,18 @@ async function handleSaveVietTat(p) {
   if (!appr) return { mode: as === "both" ? "saved-me-proposed" : "proposed" };
   try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
   catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
+}
+// Viet tat — TAI ANH / GHI AM len Drive tu hop "Them viet tat" (2026-12-16): dung action CRM san co vietTatUploadImage / vietTatUploadAudio (can ten CS = by).
+async function handleUploadVietTat(p) {
+  p = p || {};
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim();
+  if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  const img = p.kind === "img";
+  if (!p.base64) throw new Error("Tệp rỗng.");
+  const d = await _postGas_({ action: img ? "vietTatUploadImage" : "vietTatUploadAudio", by, name: String(p.name || ""), mimeType: String(p.mimeType || ""), base64: String(p.base64) });
+  if (!d || !d.id) throw new Error((d && d.error) || "tải lên thất bại");
+  return { id: d.id, name: d.name || String(p.name || "") };
 }
 async function handleDeleteVietTat(p) {
   const settings = await chrome.storage.sync.get(null);

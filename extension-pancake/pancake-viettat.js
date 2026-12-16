@@ -369,6 +369,7 @@
       '.e button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 16px;border:1px solid #1a73e8;background:#fff;color:#1a73e8}.e button.p{background:#1a73e8;color:#fff}.e button:disabled{opacity:.55;cursor:default}' +
       '.e input.fd{width:100%;box-sizing:border-box;font:14px system-ui;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}.e .ba{flex-wrap:wrap}.e .rv{margin-right:auto;font-size:12.5px;padding:7px 10px;border-color:#bbb;color:#555}.q .mine{display:inline-block;margin-right:4px;color:#e08a00;font-size:12px}' +
       '@media(prefers-color-scheme:dark){.e .ec{background:#222;color:#eee}.e .em,.e label{color:#bbb}.e textarea,.e input.fd{background:#1b1b1b;color:#eee;border-color:#555}.e textarea.bad{background:#3a1f1f}.e button{background:#222}.e button.p{background:#1a73e8}}';
+    css.textContent += '.e .at{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px}.e .at span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.e .at button{padding:2px 8px}';
     root.appendChild(css);
     ebox = document.createElement('div'); ebox.className = 'e'; root.appendChild(ebox);
     ['keydown', 'keyup', 'keypress'].forEach((t) => ebox.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') closeEditor(); }));
@@ -376,7 +377,11 @@
     ebox.addEventListener('click', (e) => {
       const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
       if (b.dataset.a === 'x') closeEditor(); else if (b.dataset.a === 'ok') (estate && estate.isNew ? saveNew() : saveEditor('me')); else if (b.dataset.a === 'more') addOpt(); else if (b.dataset.a === 'team') saveEditor(estate && estate.admin ? 'team' : 'both'); else if (b.dataset.a === 'revert') revertEditor();
+      else if (b.dataset.a === 'nf-child') askFolder(true); else if (b.dataset.a === 'nf-root') askFolder(false);
+      else if (b.dataset.a === 'pick-img') { const i = ebox.querySelector('input[data-r="imgf"]'); if (i) i.click(); } else if (b.dataset.a === 'pick-aud') { const i = ebox.querySelector('input[data-r="audf"]'); if (i) i.click(); }
+      else if (b.dataset.a === 'rm-img' || b.dataset.a === 'rm-aud') { const E = estate; if (E && !E.up) { (b.dataset.a === 'rm-img' ? E.imgs : E.auds).splice(+b.dataset.i, 1); renderAtt(E); } }
     });
+    ebox.addEventListener('change', (e) => { const t = e.target; if (!t || !t.dataset || !estate || !estate.isNew) return; if (t.dataset.r === 'imgf' || t.dataset.r === 'audf') { const files = Array.prototype.slice.call(t.files || []); t.value = ''; attachFiles(estate, files, t.dataset.r === 'imgf' ? 'img' : 'aud'); } });
   }
   function closeEditor() { estate = null; if (ebox) { ebox.style.display = 'none'; ebox.innerHTML = ''; } }
   // Quy ước (Duyên 2026-12-09): sale sửa = bản RIÊNG của sale (chỉ mình thấy, mẫu gốc team giữ nguyên với người khác); muốn cả team dùng → gửi admin duyệt (admin đã đăng nhập: áp dụng ngay).
@@ -424,16 +429,77 @@
     ui(); hide();
     const pf = String(prefill || '').trim();
     const ab = pf && /^\S{1,30}$/.test(pf) && !snippets.some((s) => String(s.abbr).toLowerCase() === pf.toLowerCase()) ? pf : '';   // chữ đã gõ sau \ mà chưa có mẫu nào trùng hệt → điền sẵn
-    estate = { s: { id: '', abbr: ab, keyword: '', nhom: '', scope: 'me', options: [''] }, isNew: true, busy: false, admin: false };
-    ebox.innerHTML = '<div class="ec"><h3>➕ Thêm viết tắt mới</h3><div class="em">Viết tắt <b>riêng của bạn</b> — lưu xong dùng ngay, chỉ bạn thấy. Muốn cả team dùng thì nhờ admin thêm ở CRM → Viết tắt. Ảnh / ghi âm đính kèm thêm ở CRM.</div>' +
+    estate = { s: { id: '', abbr: ab, keyword: '', nhom: '', scope: 'me', options: [''] }, isNew: true, busy: false, admin: false, imgs: [], auds: [], up: 0 };
+    ebox.innerHTML = '<div class="ec"><h3>➕ Thêm viết tắt mới</h3><div class="em">Viết tắt <b>riêng của bạn</b> — lưu xong dùng ngay, chỉ bạn thấy. Muốn cả team dùng thì nhờ admin thêm ở CRM → Viết tắt. Có thể đính kèm <b>ảnh</b> và <b>ghi âm</b> ngay bên dưới.</div>' +
       '<label>Ký tự viết tắt (1 từ, không khoảng trắng, tối đa 30 ký tự)</label><input class="fd" data-r="abbr" value="' + esc(ab) + '" maxlength="30" placeholder="vd: 1TCchung5" spellcheck="false" autocomplete="off">' +
       '<label>Nội dung</label><div data-r="opts"><textarea data-i="0" placeholder="Nội dung sẽ chèn vào ô chat (giữ được biến {tên}, {ngày}…)" spellcheck="false"></textarea></div>' +
       '<button type="button" data-a="more" style="margin-top:8px">+ Thêm nội dung nữa</button>' +
       '<label>Từ khoá (tuỳ chọn, cách nhau dấu phẩy)</label><input class="fd" data-r="kw" placeholder="vd: chào, xin chào" spellcheck="false" autocomplete="off">' +
       '<label>Thư mục / chủ đề (tuỳ chọn)</label><input class="fd" data-r="nhom" list="vt-folders" placeholder="vd: Túi tiền/Cổ — gõ tên mới = tạo thư mục mới" spellcheck="false" autocomplete="off"><datalist id="vt-folders">' + folderPaths().map((f) => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" data-a="nf-child">＋ Thư mục con</button><button type="button" data-a="nf-root">＋ Thư mục mẹ mới</button></div>' +
+      '<label>Đính kèm (tuỳ chọn): ảnh, ghi âm</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="pick-img">📷 Chọn ảnh</button><button type="button" data-a="pick-aud">🎤 Chọn ghi âm</button></div>' +
+      '<input type="file" data-r="imgf" accept="image/*" multiple style="display:none"><input type="file" data-r="audf" accept="audio/*,.m4a,.mp3,.aac,.wav,.ogg,.opus,.amr,.3gp" multiple style="display:none">' +
+      '<div data-r="att"></div><div class="em" data-r="attmsg" style="margin:4px 0 0"></div>' +
       '<div class="er" data-r="err"></div><div class="ba"><button type="button" data-a="x">Hủy</button><button type="button" class="p" data-a="ok">Lưu viết tắt</button></div></div>';
     ebox.style.display = 'flex';
     const f0 = ebox.querySelector(ab ? 'textarea' : 'input[data-r="abbr"]'); if (f0) f0.focus();
+  }
+  // ---- ĐÍNH KÈM ẢNH / GHI ÂM + TẠO THƯ MỤC trong hộp "Thêm viết tắt" (Duyên 2026-12-16). Tải lên qua action CRM sẵn có vietTatUploadImage / vietTatUploadAudio (Drive), lưu id vào mục riêng như ở CRM. ----
+  const NEW_IMG_MAX = 20, NEW_AUD_MAX = 10, IMG_SIDE = 1600, IMG_BYTES = 3 * 1024 * 1024, AUD_BYTES = 10 * 1024 * 1024;
+  const isImgF = (f) => /^image\//i.test(f.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name || '');
+  const isAudF = (f) => /^audio\//i.test(f.type || '') || /\.(mp3|m4a|aac|wav|ogg|oga|opus|amr|3gp|webm|flac)$/i.test(f.name || '');
+  const blobB64 = (b) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const t = String(fr.result || ''), k = t.indexOf(','); res(k >= 0 ? t.slice(k + 1) : ''); }; fr.onerror = () => rej(new Error('không đọc được tệp')); fr.readAsDataURL(b); });
+  function loadImgEl(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('không đọc được ảnh')); }; im.src = u; }); }
+  async function compressImg(file) {   // cạnh dài ≤1600px, JPEG ~0.82 (như CRM); GIF/HEIC không giải mã được thì gửi nguyên nếu ≤3MB
+    const base = String(file.name || 'anh').replace(/\.[A-Za-z0-9]{1,5}$/, '') || 'anh';
+    if (/gif/i.test(file.type || '') || /\.gif$/i.test(file.name || '')) { if (file.size > IMG_BYTES) throw new Error('GIF quá lớn (tối đa 3MB)'); return { blob: file, name: file.name || (base + '.gif'), mime: 'image/gif' }; }
+    try {
+      const im = await loadImgEl(file), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; if (!w || !h) throw new Error('không đọc được ảnh');
+      const k = Math.min(1, IMG_SIDE / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      const blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('không nén được ảnh'))), 'image/jpeg', 0.82)); c.width = c.height = 0;
+      if (blob.size > IMG_BYTES) throw new Error('ảnh vẫn quá lớn sau khi nén');
+      return { blob, name: base + '.jpg', mime: 'image/jpeg' };
+    } catch (e) { if (/^image\/(jpeg|png|webp)$/i.test(file.type || '') && file.size <= IMG_BYTES) return { blob: file, name: file.name || (base + '.jpg'), mime: String(file.type).toLowerCase() }; throw e; }
+  }
+  function uploadViet(body) {   // tải lên qua background (Pancake) / thẳng GAS (Zalo) — trả { id, name } hoặc ném lỗi
+    return new Promise((res, rej) => { try { chrome.runtime.sendMessage({ type: 'VIETTAT_UPLOAD', payload: body }, (r) => { if (chrome.runtime.lastError) return rej(new Error('mất kết nối extension — tải lại trang (F5)')); if (r && r.ok && r.data) res(r.data); else rej(new Error((r && r.error) || 'tải lên thất bại')); }); } catch (e) { rej(e); } });
+  }
+  function renderAtt(E) {
+    if (!ebox || estate !== E) return;
+    const box = ebox.querySelector('[data-r="att"]'); if (!box) return;
+    box.innerHTML = E.imgs.map((x, i) => '<div class="at">📷 <span>' + esc(x.name) + '</span><button type="button" data-a="rm-img" data-i="' + i + '">✕</button></div>').join('') + E.auds.map((x, i) => '<div class="at">🎤 <span>' + esc(x.name) + '</span><button type="button" data-a="rm-aud" data-i="' + i + '">✕</button></div>').join('');
+  }
+  async function attachFiles(E, files, kind) {
+    if (!E || estate !== E || !files.length) return;
+    const say = (t) => { const m = ebox && estate === E ? ebox.querySelector('[data-r="attmsg"]') : null; if (m) m.textContent = t; };
+    if (E.up > 0) return say('Đang tải, đợi xong rồi chọn thêm nhé.');
+    const img = kind === 'img', ok = img ? files.filter(isImgF) : files.filter(isAudF), skipped = files.length - ok.length, list = img ? E.imgs : E.auds, max = img ? NEW_IMG_MAX : NEW_AUD_MAX;
+    if (!ok.length) return say(img ? 'Các tệp đã chọn không phải ảnh.' : 'Các tệp đã chọn không phải tệp ghi âm / âm thanh.');
+    const room = max - list.length; if (room <= 0) return say('Tối đa ' + max + (img ? ' ảnh' : ' tệp ghi âm') + ' mỗi mục.');
+    const pick = ok.slice(0, room), c = {};
+    E.up = pick.length; let okN = 0; const errs = [];
+    for (let n = 0; n < pick.length; n++) {
+      const f = pick[n]; say('Đang tải ' + (n + 1) + '/' + pick.length + '…');
+      try {
+        let body;
+        if (img) { const r = await compressImg(f); body = { kind: 'img', name: r.name, mimeType: r.mime, base64: await blobB64(r.blob) }; }
+        else { if (f.size > AUD_BYTES) throw new Error('quá lớn (tối đa 10MB)'); body = { kind: 'aud', name: f.name || ('ghiam_' + Date.now()), mimeType: f.type || '', base64: await blobB64(f) }; }
+        const d = await uploadViet(body); if (!d || !d.id) throw new Error((d && d.error) || 'tải lên thất bại');
+        if (estate !== E) return; if (!list.some((x) => x.id === d.id)) { list.push({ id: d.id, name: d.name || f.name }); okN++; renderAtt(E); }
+      } catch (e) { errs.push((f.name || 'tệp') + ': ' + String((e && e.message) || e)); }
+    }
+    if (estate !== E) return; E.up = 0;
+    say((okN ? 'Đã tải ' + okN + (img ? ' ảnh' : ' ghi âm') + '. ' : 'Không tải được tệp nào. ') + (errs.length ? errs.slice(0, 2).join(' | ') + ' ' : '') + (skipped ? 'Bỏ qua ' + skipped + ' tệp sai loại. ' : '') + (ok.length > room ? 'Bỏ qua ' + (ok.length - room) + ' tệp vượt giới hạn.' : ''));
+  }
+  function askFolder(child) {   // ＋ Thư mục con / mẹ: điền đường dẫn vào ô Thư mục, thư mục được tạo khi bấm Lưu
+    const fd = ebox.querySelector('input[data-r="nhom"]'); if (!fd) return;
+    const parent = child ? normNhom(fd.value) : '';
+    if (child && !parent) return alert('Chọn/gõ thư mục mẹ trong ô "Thư mục / chủ đề" trước, rồi bấm ＋ Thư mục con.');
+    if (parent.split('/').length >= 3) return alert('Tối đa 3 cấp thư mục.');
+    const nm = prompt(parent ? 'Tên thư mục con trong "' + parent.split('/').join(' › ') + '":' : 'Tên thư mục mẹ mới:'); if (nm == null) return;
+    const t = String(nm).replace(/\s+/g, ' ').trim(); if (!t) return; if (/[\/\\>]/.test(t)) return alert('Tên thư mục không được chứa dấu / \\ hoặc >.');
+    fd.value = normNhom(parent ? parent + '/' + t : t); toast('Thư mục "' + fd.value.split('/').join(' › ') + '" sẽ được tạo khi bấm Lưu viết tắt');
   }
   function addOpt() {
     const E = estate; if (!E || !E.isNew || E.busy) return;
@@ -454,6 +520,7 @@
     if (abbr.startsWith(TRIG)) return fail('Viết tắt không được bắt đầu bằng phím gọi bảng (<b>' + esc(TRIG) + '</b>) — bảng sẽ không tìm thấy.');
     const dup = snippets.find((s) => !isTeam(s) && String(s.abbr).toLowerCase() === abbr.toLowerCase());
     if (dup) return fail('Bạn đã có viết tắt <b>' + esc(dup.abbr) + '</b> rồi — bấm ✏️ ở dòng đó trong bảng để sửa, hoặc đặt ký tự khác.');
+    if (E.up > 0) return fail('Đang tải ảnh / ghi âm — đợi tải xong rồi bấm Lưu.');
     const first = vals.findIndex((v) => v.trim());
     if (first < 0) return fail('Nội dung không được để trống.', 0);
     const options = vals.filter((v) => v.trim()), nonEmpty = vals.map((v, i) => (v.trim() ? i : -1)).filter((i) => i >= 0);   // server đánh số "nội dung N" theo danh sách đã bỏ ô trống → đổi về đúng ô
@@ -466,7 +533,7 @@
       toast('✅ Đã thêm viết tắt "' + abbr + '" — chỉ bạn thấy · gõ ' + TRIG + abbr + ' để dùng');
     };
     try {
-      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: '', abbr, keyword: kw, nhom, scope: 'me', fromTpl: false, updatedAt: '', as: 'me', options, images: [], audios: [] } },
+      chrome.runtime.sendMessage({ type: 'VIETTAT_SAVE', payload: { id: '', abbr, keyword: kw, nhom, scope: 'me', fromTpl: false, updatedAt: '', as: 'me', options, images: E.imgs.map((x) => ({ id: x.id, name: x.name, opt: 0 })), audios: E.auds.map((x) => ({ id: x.id, name: x.name, opt: 0 })) } },
         (r) => done(chrome.runtime.lastError ? { ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' } : r));
     } catch (_) { done({ ok: false, error: 'Không kết nối được extension — tải lại trang (F5) rồi thử lại.' }); }
   }

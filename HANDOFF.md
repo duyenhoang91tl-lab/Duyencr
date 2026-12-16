@@ -1,3 +1,11 @@
+## 2026-12-16 (phiên Claude — HỘP "➕ THÊM VIẾT TẮT" Ở EXTENSION: TẠO THƯ MỤC MỚI + ĐÍNH KÈM ẢNH/GHI ÂM) — BƯỚC 1+2/3 XONG
+- DUYÊN YÊU CẦU: ở phần thêm viết tắt (thư mục sale) tạo được thư mục mới; phần thêm nội dung đính kèm được file, ảnh, ghi âm.
+- Nguyên nhân gốc: hộp thêm mới ở extension chỉ có chữ (ảnh/ghi âm phải vào CRM), và chỉ gõ tên thư mục tự do, không có nút tạo thư mục.
+- ✅ `extension-pancake/pancake-viettat.js`: nút ＋ Thư mục con / ＋ Thư mục mẹ mới (tối đa 3 cấp), nút 📷 Chọn ảnh (nén 1600px JPEG như CRM) và 🎤 Chọn ghi âm (≤10MB), danh sách đính kèm có ✕, chặn Lưu khi đang tải; lưu `images/audios [{id,name,opt:0}]`. Tải lên qua tin nhắn mới `VIETTAT_UPLOAD` → `handleUploadVietTat` (pancake-background.js) → action GAS sẵn có `vietTatUploadImage/Audio` (KHÔNG đổi GAS).
+- ✅ Zalo AI: `zalo-viettat.js` là file SINH TỰ ĐỘNG — sửa ở `tools/derive-zalo-viettat.js` (thêm `zaiUpload`) rồi chạy derive; `--check` khớp.
+- Test: `tools/test-viettat-ext-new.js` thêm ca thư mục/đính kèm/chặn lưu/background (mutation bắt được 3/5, 2 cái còn lại tương đương). Mọi test-viettat* xanh.
+- ⏭ VIỆC KẾ TIẾP: (3) đính kèm TỆP TÀI LIỆU (PDF/Word…) cần thêm trường `files` ở backend viết tắt + hiển thị/gửi — chưa làm, chờ Duyên xác nhận cần thật. Duyên reload extension (chrome://extensions) rồi thử gõ `\` → ➕ Thêm viết tắt.
+
 ## 2026-12-17 (phiên Claude — GỘP MẪU TIN + VIẾT TẮT: BƯỚC 3/3 XONG = GÁN MÃ CHO NHÂN VIÊN MỚI) — chờ Duyên xác nhận
 - ✅ BƯỚC 3: khối admin "🏷 Gán mã sale" (mục Viết tắt) có nút "👥 Thêm nhân viên chưa có mã (N)": điền sẵn dòng cho tài khoản đang hoạt động chưa có mã (test 123, nhân viên mới…) với SỐ TRỐNG nhỏ nhất (7, 8…), admin kiểm lại rồi bấm Lưu (vẫn dùng `setSetting vtSaleMap`, không đổi backend). Sau khi lưu, nhân viên đó thành 1 mục có số trong dropdown Sale (lọc theo số đầu ký tự tắt như 6 sale gốc). `js/57-viettat.js` `?v=20261217b`, test `tools/test-viettat-crm-salemap.js` (+8 ca, phá thử 2 kiểu đều đỏ); 55 test viết tắt khác xanh.
 - ĐÃ XONG CẢ 3 BƯỚC: (1) gộp mục, (2) dropdown Sale + nhân viên chưa có mã, (3) gán mã. Sale mới tạo xuất hiện trong dropdown ngay (theo tài khoản CRM); muốn có SỐ như 6 sale gốc thì admin bấm nút trên + Lưu.
