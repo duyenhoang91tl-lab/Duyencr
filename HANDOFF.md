@@ -1,3 +1,7 @@
+## 2026-12-16 (phiên Claude — SỬA ĐỘ TƯƠNG PHẢN CHỮ TRÊN NỀN, `luckyview.html`) — XONG, push main
+- ✅ Chữ chân trang ("Chúc bạn may mắn…" + dòng liên hệ) trước màu kem trên nền đào nhạt → khó đọc (Duyên chụp màn hình). Nay màu đỏ đậm trên nền sáng, kem trên nền tối (theme tối). Thanh tab và khối giải thưởng đổi nền đỏ sẫm bán trong suốt để chữ trắng luôn rõ dù nền chuyển từ đỏ sang cam/đào. Test lucky-view xanh.
+- ⏭ VIỆC KẾ TIẾP: Duyên xem lại trên điện thoại sau deploy-web xanh (còn chữ nào chìm nền thì chụp báo); duyệt mảng `PRIZES`; rồi B4b. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — GIAO DIỆN TẾT CHO TRANG KHÁCH `luckyview.html`) — XONG, push main
 - ✅ `luckyview.html` thiết kế lại theo ảnh mẫu Duyên đưa (đỏ–vàng Tết, tiêu đề "BỐC THĂM MAY MẮN", đèn lồng + lấp lánh bằng SVG/CSS thuần): khối "Giải thưởng may mắn" 4 thẻ, tab vàng, ô tra cứu, mỗi mã là một "vé" (nhãn MÃ BỐC THĂM + trạng thái ở cuống vé), banner "🎉 Chúc mừng" khi có mã đã kích hoạt, mục "Cách tham gia bốc thăm", chân trang chúc may mắn. Giữ nguyên toàn bộ logic/ID cũ (tra SĐT, danh sách đã che, chống bấm 2 lần); vẫn 1 file, KHÔNG nạp tài nguyên ngoài, có theme tối + tắt hoạt ảnh khi máy yêu cầu.
 - ⚠ CẦN DUYỆT: 4 mức giải (50K/30K/20K/10K cho đơn từ 999K/399K/299K/199K) lấy TỪ ẢNH MẪU. Sửa mảng `PRIZES` ở đầu phần script (đặt `[]` thì ẩn cả khối). Câu "Cách tham gia" (nhận mã → chờ đơn → kích hoạt → bốc thăm cuối tháng) viết theo kế hoạch hiện có, Duyên đọc lại cho đúng thể lệ thật.

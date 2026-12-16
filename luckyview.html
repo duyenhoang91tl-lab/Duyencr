@@ -23,7 +23,7 @@ body{min-height:100vh;color:var(--tx);background:linear-gradient(180deg,var(--bg
 .ribbon{position:relative;display:inline-block;background:linear-gradient(180deg,var(--gold1),var(--gold2));color:var(--red2);font-weight:800;font-size:13px;letter-spacing:.6px;padding:5px 16px;border-radius:6px;box-shadow:0 2px 0 var(--red2)}
 h1{position:relative;margin:10px 0 4px;font-size:clamp(26px,8vw,38px);line-height:1.08;font-weight:900;letter-spacing:.5px;color:#fff;text-transform:uppercase;text-shadow:0 2px 0 var(--red2),0 4px 0 rgba(0,0,0,.25),0 0 18px rgba(255,200,60,.55)}
 .sub{position:relative;color:#ffe9c2;text-align:center;font-size:14.5px;margin:0 0 4px}
-.glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:12px;margin:12px 0;box-shadow:0 6px 18px rgba(80,0,0,.25)}
+.glass{background:rgba(122,6,6,.35);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:12px;margin:12px 0;box-shadow:0 6px 18px rgba(80,0,0,.25)}
 .glass h2{margin:0 0 10px;text-align:center;font-size:15px;color:#fff;letter-spacing:.8px;text-transform:uppercase;text-shadow:0 1px 0 var(--red2)}
 .prizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pz{background:linear-gradient(180deg,#fffdf6,#ffe2b3);border:2px solid #fff;border-radius:16px;overflow:hidden;box-shadow:0 3px 0 rgba(142,7,7,.35)}
@@ -31,7 +31,7 @@ h1{position:relative;margin:10px 0 4px;font-size:clamp(26px,8vw,38px);line-heigh
 .pz-s{font-size:12px;font-weight:800;line-height:1.05;color:#b45309;text-align:left;font-style:italic}
 .pz-v{font-size:clamp(34px,11vw,48px);font-weight:900;line-height:1;color:#d11a0a;letter-spacing:-1px;text-shadow:0 2px 0 #fff,0 3px 0 rgba(142,7,7,.3)}
 .pz-b{background:linear-gradient(180deg,#d41212,var(--red2));color:#fff;text-align:center;font-weight:800;font-size:12.5px;padding:5px 4px;margin:0 8px 8px;border-radius:99px}
-.tabs{display:flex;gap:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:4px;margin:14px 0 12px}
+.tabs{display:flex;gap:6px;background:rgba(122,6,6,.55);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:4px;margin:14px 0 12px}
 .tabs button{flex:1;border:0;background:transparent;color:#fff;font:inherit;font-weight:700;padding:11px 6px;border-radius:10px;cursor:pointer}
 .tabs button.on{background:linear-gradient(180deg,var(--gold1),var(--gold2));color:var(--red2);box-shadow:0 2px 0 var(--red2)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(80,0,0,.18)}
@@ -67,8 +67,9 @@ details{background:var(--card);border:1px solid var(--bd);border-radius:14px;pad
 summary{cursor:pointer;font-weight:800;color:var(--red)}
 @media (prefers-color-scheme:dark){summary{color:var(--gold1)}}
 details ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}details li{margin:4px 0}
-.foot{text-align:center;color:#fff3dc;font-weight:700;font-size:14px;margin:18px 0 0;text-shadow:0 1px 0 rgba(90,5,5,.5)}
-.foot small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.foot{text-align:center;color:var(--red2);font-weight:800;font-size:15px;margin:20px 0 0;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.foot small{display:block;font-weight:600;font-size:13.5px;color:#7a2a14;margin-top:3px}
+@media (prefers-color-scheme:dark){.foot{color:#ffe9c2;text-shadow:0 1px 2px rgba(0,0,0,.6)}.foot small{color:#e8c9b0}}
 @media (prefers-reduced-motion:reduce){.spark,.lan{animation:none}}
 [hidden]{display:none!important}
 </style>
