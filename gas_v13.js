@@ -2707,6 +2707,36 @@ function _upgradePwHash_(username, newHash) {
     }
   } catch (e) {}
 }
+// Nhan vien TU doi mat khau cua CHINH MINH (2026-12-16). Ten tai khoan lay tu token phien (KHONG tin username client gui len);
+// phai dung mat khau hien tai (dung chung bo dem sai 5 lan / 10 phut cua dang nhap); chi ghi 1 o passHash, khong dung saveUsers_ (cua admin).
+function changeMyPassword_(d) {
+  d = d || {};
+  var me = _sessUser_(d.token);
+  if (!me) return jsonOut_({ ok: false, code: 'AUTH', error: 'Phiên đăng nhập đã hết — đăng nhập lại rồi đổi mật khẩu.' });
+  if (me.role === 'demo') return jsonOut_({ ok: false, code: 'FORBIDDEN', error: 'Tài khoản test không đổi được mật khẩu.' });
+  var oldPw = String(d.oldPassword || ''), newPw = String(d.newPassword || '');
+  if (!oldPw || !newPw) return jsonOut_({ ok: false, error: 'Nhập đủ mật khẩu hiện tại và mật khẩu mới.' });
+  if (newPw.length < 8 || newPw.length > 100) return jsonOut_({ ok: false, error: 'Mật khẩu mới phải từ 8 đến 100 ký tự.' });
+  if (newPw === oldPw) return jsonOut_({ ok: false, error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+  var un = String(me.username || '').trim().toLowerCase();
+  if (un.length >= 3 && newPw.toLowerCase().indexOf(un) >= 0) return jsonOut_({ ok: false, error: 'Mật khẩu mới không được chứa tên đăng nhập.' });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return jsonOut_({ ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' });
+  try {
+    var chk = _checkLogin_(me.username, oldPw);
+    if (chk.error) return jsonOut_({ ok: false, error: /Sai tài khoản/.test(chk.error) ? 'Mật khẩu hiện tại không đúng.' : chk.error });
+    var sh = getCrmSS_().getSheetByName(SH_USER);
+    var col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < col.length; i++) {
+      if (String(col[i][0]).trim().toLowerCase() !== un) continue;
+      sh.getRange(i + 2, 2).setValue(_pwHash_(newPw, _PW_SALT_));
+      SpreadsheetApp.flush();
+      _auditCfg_([['users', '', me.username + ': tự đổi mật khẩu']]);
+      return jsonOut_({ ok: true });
+    }
+    return jsonOut_({ ok: false, error: 'Không tìm thấy tài khoản.' });
+  } finally { lock.releaseLock(); }
+}
 // Dung chung cho verifyLogin_ (extension) va webLogin_ (web). Tra {acct} hoac {error}.
 function _checkLogin_(username, password) {
   var uname = String(username || '').trim().toLowerCase();
@@ -9827,6 +9857,7 @@ function doPostCore_(e) {
     if (action === 'pkChatTag') return pkChatTag_(data);
     if (action === 'pkChatRead') return pkChatRead_(data);
     if (action === 'profileSave') return profileSave_(data);
+    if (action === 'changeMyPassword') return changeMyPassword_(data);
     if (action === 'salarySaveWorkdays') return salarySaveWorkdays_(data);
     if (action === 'splitFeedbackSave') return jsonOut_(saveSplitFeedback_(data));   // Sale phan hoi o Chi tiet don chia (Bao cao M)
     if (action === 'saveRoleConfig') return saveRoleConfig_(data.config, data.token);
