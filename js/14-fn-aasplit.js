@@ -804,7 +804,8 @@ async function _upParse_(it){
 
 async function _upAddFiles(fileList){
   var files = Array.prototype.slice.call(fileList || []);
-  if (!files.length || _upState.busy) return;
+  if (!files.length) return;
+  if (_upState.busy){ toast('⏳ Đang lưu lượt trước — đợi xong rồi kéo thả tiếp nhé.'); return; }   // trước đây im lặng bỏ qua; nay tự lưu nên dễ gặp → báo rõ
   // đã lưu xong hết lượt trước → bắt đầu danh sách mới
   if (_upState.items.length && _upState.items.every(function(i){ return i.status === 'done'; })) _upState.items = [];
   var added = [];
@@ -820,6 +821,18 @@ async function _upAddFiles(fileList){
     await _upParse_(added[i]);
     renderUploadDataTab();
   }
+  _upAutoSave_();   // Duyên 2026-12-15: up xong là TỰ LƯU, không cần bấm "Lưu tất cả"
+}
+// ── Duyên 2026-12-15: "mình up là tự lưu chứ không cần bấm thêm" ──
+// NGUYÊN NHÂN GỐC: sau khi đọc xong file còn phải bấm "💾 Lưu tất cả" → hay quên, file nằm đó chưa lên CRM.
+// Cách làm: đọc xong TẤT CẢ file đang chờ (không còn 'parsing') thì tự gọi _upSaveAll() với các file 'ready' (đã nhận ra loại). File chưa nhận ra loại ('unknown') KHÔNG tự lưu —
+// chờ người dùng chọn loại (chọn xong cũng tự lưu, xem _upSetKind). Nút "Lưu tất cả" giữ lại để lưu lại file bị lỗi/chưa lưu. Đang lưu thì không chạy chồng.
+function _upAutoSave_(){
+  if (_upState.busy) return false;
+  if (_upState.items.some(function(i){ return i.status === 'parsing'; })) return false;   // còn file đang đọc → đợi đọc xong hết rồi lưu 1 lượt
+  if (!_upState.items.some(function(i){ return i.status === 'ready'; })) return false;
+  _upSaveAll();
+  return true;
 }
 
 async function _upSetKind(id, kind){
@@ -827,6 +840,7 @@ async function _upSetKind(id, kind){
   if (!it || _upState.busy) return;
   it.kind = kind; renderUploadDataTab();
   await _upParse_(it); renderUploadDataTab();
+  _upAutoSave_();   // chọn loại file xong cũng tự lưu (Duyên 2026-12-15)
 }
 function _upRemove(id){ if (_upState.busy) return; _upState.items = _upState.items.filter(function(x){ return x.id !== id; }); renderUploadDataTab(); }
 function _upClear(){ if (_upState.busy) return; _upState.items = []; renderUploadDataTab(); }
@@ -967,7 +981,7 @@ function renderUploadDataTab(){
     html += '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
       + '<button class="btn primary" ' + (busy || !readyN ? 'disabled' : '') + ' onclick="_upSaveAll()">' + (busy ? '⏳ Đang lưu…' : '💾 Lưu tất cả (' + readyN + ' file)') + '</button>'
       + '<button class="btn sm secondary" ' + (busy ? 'disabled' : '') + ' onclick="_upClear()">Xoá danh sách</button>'
-      + '<span style="font-size:11.5px;color:var(--muted)">Lưu lần lượt từng file; file lỗi không làm hỏng các file còn lại.</span></div>';
+      + '<span style="font-size:11.5px;color:var(--muted)">Up xong <b>tự lưu</b> (không cần bấm). Nút Lưu chỉ để lưu lại file lỗi/chưa lưu. Lưu lần lượt từng file; file lỗi không làm hỏng các file còn lại.</span></div>';
   }
   html += '<details style="margin-top:20px;font-size:12px;color:var(--muted)"><summary style="cursor:pointer">Lấy file ở đâu?</summary>'
     + '<ul style="margin:8px 0 0 18px;line-height:1.7">'
