@@ -37,7 +37,7 @@ var _LK_CSS = '.lk{padding:14px 18px;max-width:980px}.lk-form{max-width:560px}.l
   '.lk-tw{overflow-x:auto}.lk-t{border-collapse:collapse;width:100%;font-size:13px}.lk-t th,.lk-t td{padding:6px 8px;border-bottom:1px solid var(--border-md);text-align:left;white-space:nowrap}' +
   '.lk-st-active{background:#e6f6ea;color:#15693a}.lk-st-cho{background:#fff6d6;color:#7a5b00}.lk-st-huy{background:#ececec;color:#666}.lk-st-trung{background:#e3eeff;color:#1d4f9c}' +
   '.lk-adm{margin-top:18px;padding:12px;border:1px solid var(--border-md);border-radius:8px;max-width:560px}.lk-adm h3{font-size:15px;margin:0 0 6px}@media(max-width:768px){.lk{padding:10px}}' +
-  '.lk-end,.lk-draw,.lk-win,.lk-hist{margin-top:14px}.lk-end h3,.lk-draw h4,.lk-win h4{margin:0 0 6px}.lk-ck{display:flex!important;align-items:center;gap:8px;font-weight:400!important}.lk-ck input{width:auto}' +
+  '.lk-end,.lk-draw,.lk-win,.lk-hist,.lk-mark{margin-top:14px}.lk-mark h4{margin:0 0 6px}.lk-mark textarea{width:100%;font:inherit;padding:8px 10px}.lk-end h3,.lk-draw h4,.lk-win h4{margin:0 0 6px}.lk-ck{display:flex!important;align-items:center;gap:8px;font-weight:400!important}.lk-ck input{width:auto}' +
   '.lk-warn{background:var(--tn-bg,#fef3c7);color:var(--tn,#92400e)}.lk-win{border:2px solid var(--green,#15803d);border-radius:10px;padding:10px}.lk-hd{margin:6px 0}.lk-hd summary{cursor:pointer;font-size:13px}' +
   '.lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}.lk-cell{border:1px dashed var(--border-md,#bbb);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:14px}.lk-cell span{font-size:12px;color:var(--muted)}.lk-prh{font-weight:700;margin-top:10px}' +
   '@media print{body *{visibility:hidden!important}#lk-print,#lk-print *{visibility:visible!important}#lk-print{position:absolute;left:0;top:0;width:100%}.lk-cell{break-inside:avoid;border:1px solid #444;color:#000}.lk-cell span{color:#000}}';
@@ -85,7 +85,7 @@ async function _lkCopy() {
 function _lkOnClick(ev) {
   var el = ev.target.closest ? ev.target.closest('[data-lk]') : null; if (!el) return;
   var a = el.getAttribute('data-lk');
-  if (a === 'create') _lkCreate(false); else if (a === 'force') _lkCreate(true); else if (a === 'copy') _lkCopy(); else if (a === 'reload') _lkLoadList(); else if (a === 'savecfg') _lkSaveCfg(); else if (a === 'activate') _lkActivate(); else if (a === 'end-load') _lkEndLoad(); else if (a === 'end-print') _lkEndPrint(); else if (a === 'draw-ask') _lkDrawAsk(); else if (a === 'draw-cancel') _lkDrawCancel(); else if (a === 'draw-go') _lkDrawGo(); else if (a === 'hist-load') _lkHistLoad();
+  if (a === 'create') _lkCreate(false); else if (a === 'force') _lkCreate(true); else if (a === 'copy') _lkCopy(); else if (a === 'reload') _lkLoadList(); else if (a === 'savecfg') _lkSaveCfg(); else if (a === 'activate') _lkActivate(); else if (a === 'end-load') _lkEndLoad(); else if (a === 'end-print') _lkEndPrint(); else if (a === 'draw-ask') _lkDrawAsk(); else if (a === 'draw-cancel') _lkDrawCancel(); else if (a === 'draw-go') _lkDrawGo(); else if (a === 'hist-load') _lkHistLoad(); else if (a === 'mark-ask') _lkMarkAsk(); else if (a === 'mark-cancel') _lkMarkCancel(); else if (a === 'mark-go') _lkMarkGo();
 }
 
 // ───────── B4b: DANH SÁCH THEO DÕI + CÀI ĐẶT (admin) ─────────
@@ -196,12 +196,13 @@ async function _lkActivate() {
 // ───────── B7b: CUỐI THÁNG — IN MÃ + BỐC THĂM + LỊCH SỬ (CHỈ admin; server kiểm lại role) ─────────
 // Danh sách in = GET luckyList (status=active, theo tháng) — SĐT che 3 số cuối, mỗi mã 1 ô (Ctrl+P/nút In: chỉ in vùng #lk-print). Bốc = POST luckyDraw (xác nhận 2 bước,
 // gửi ĐÚNG số liệu đã xác nhận). Lịch sử = GET luckyDrawHistory. Mất mạng khi bốc → KHÔNG tự thử lại (có thể server đã bốc) → nhắc xem Lịch sử trước.
-function _lkDrNew() { return { month: _lkToday().slice(0, 7), codes: null, total: 0, load: false, err: '', count: 1, prize: '', uniq: false, confirm: null, busy: false, res: null, derr: '', hist: null, hbusy: false, herr: '' }; }
+function _lkDrNew() { return { month: _lkToday().slice(0, 7), codes: null, total: 0, load: false, err: '', count: 1, prize: '', uniq: false, confirm: null, busy: false, res: null, derr: '', hist: null, hbusy: false, herr: '', mk: { text: '', prize: '', confirm: null, busy: false, res: null, err: '' } }; }
 _lk.dr = _lkDrNew();
 function _lkMaskPhone(p) { var d = String(p || '').replace(/\D/g, ''); return d.length > 3 ? d.slice(0, -3) + '***' : d; }
 function _lkMonthLabel(m) { var x = String(m || '').match(/^(\d{4})-(\d{2})$/); return x ? x[2] + '/' + x[1] : String(m || ''); }
 function _lkEndRead() {
   var D = _lk.dr, v = function (id) { var e = document.getElementById(id); return e ? e : null; };
+  if (!D.mk.confirm) { var mt = v('lk-m-text'), mp = v('lk-m-prize'); if (mt) D.mk.text = String(mt.value || ''); if (mp) D.mk.prize = String(mp.value || ''); }
   if (D.confirm) return;   // đang chờ xác nhận: giữ số liệu đã chốt
   var c = v('lk-e-count'), p = v('lk-e-prize'), u = v('lk-e-uniq');
   if (c) D.count = c.value; if (p) D.prize = String(p.value || ''); if (u) D.uniq = !!u.checked;
@@ -221,6 +222,46 @@ function _lkWinnersHtml(ws, full) {
   return '<div class="lk-tw"><table class="lk-t"><thead><tr><th>Giải</th><th>Mã</th><th>Khách</th><th>SĐT</th><th>Sale</th><th>Đơn POS</th></tr></thead><tbody>' + (ws || []).map(function (w) {
     return '<tr><td>' + _lkEsc(w.rank) + '</td><td><b>' + _lkEsc(w.code) + '</b></td><td>' + _lkEsc(w.name) + '</td><td>' + _lkEsc(full ? w.phone : _lkMaskPhone(w.phone)) + '</td><td>' + _lkEsc(w.saleName) + '</td><td>' + _lkEsc(w.posOrderId) + '</td></tr>';
   }).join('') + '</tbody></table></div>';
+}
+// B7d — Đã bốc GIẤY: admin dán mã trúng → luckyMarkWon (tất cả hoặc không) → khách thấy "Trúng thưởng" trên trang tra cứu.
+function _lkMarkCodes(text) { var seen = {}, out = []; String(text || '').split(/[\s,;]+/).forEach(function (x) { var c = x.trim().toUpperCase(); if (c && !seen[c]) { seen[c] = 1; out.push(c); } }); return out; }
+function _lkMarkErr(d) {
+  var c = d && d.code;
+  if (c === 'INVALID') return 'Chưa đánh dấu mã nào. Sửa các mã sau rồi gửi lại: ' + (d.bad || []).map(function (b) { return b.code + ' (' + ({ 'khong co': 'không có trong hệ thống', 'da trung': 'đã trúng rồi', 'chua kich hoat': 'chưa kích hoạt', }[b.why] || 'không hợp lệ') + ')'; }).join(', ') + '.';
+  if (c === 'EMPTY') return 'Chưa nhập mã nào.';
+  if (c === 'COUNT') return 'Tối đa 100 mã mỗi lần.';
+  if (c === 'FORBIDDEN') return 'Chỉ admin mới được đánh dấu trúng.';
+  if (c === 'AUTH') return 'Phiên đăng nhập hết hạn — đăng nhập lại rồi xem Lịch sử bốc thăm trước khi gửi lại.';
+  if (c === 'BUSY') return 'Hệ thống đang bận, thử lại sau ít giây.';
+  return 'Không đánh dấu được. Xem Lịch sử bốc thăm để chắc chắn chưa đánh dấu, rồi thử lại.';
+}
+function _lkMarkHtml() {
+  var M = _lk.dr.mk, cf = M.confirm, h = '<div class="lk-mark"><h4>✍️ Đã bốc giấy? Nhập mã trúng</h4><div class="lk-sub">In danh sách, bốc giấy xong thì dán các mã trúng vào đây (mỗi dòng 1 mã, theo thứ tự giải). Khách tra cứu sẽ thấy “Trúng thưởng”. Chỉ đánh dấu được mã đang Active.</div>' +
+    '<div class="lk-f"><label>Mã trúng<textarea id="lk-m-text" rows="4" autocomplete="off" placeholder="T12-ABC123&#10;T12-XYZ789"' + (cf ? ' disabled' : '') + '>' + _lkEsc(M.text) + '</textarea></label>' +
+    '<label>Tên giải (không bắt buộc)<input id="lk-m-prize" maxlength="60" autocomplete="off" value="' + _lkEsc(M.prize) + '"' + (cf ? ' disabled' : '') + '></label>';
+  if (cf) h += '<div class="lk-msg lk-warn">Đánh dấu <b>' + cf.codes.length + '</b> mã TRÚNG' + (cf.prize ? ' “' + _lkEsc(cf.prize) + '”' : '') + ': ' + _lkEsc(cf.codes.join(', ')) + '. Khách sẽ thấy “Trúng thưởng” trên trang tra cứu và việc này <b>KHÔNG hoàn tác được</b> trên giao diện.</div>' +
+    '<button class="btn primary" data-lk="mark-go"' + (M.busy ? ' disabled' : '') + '>✅ Xác nhận đánh dấu</button> <button class="btn" data-lk="mark-cancel"' + (M.busy ? ' disabled' : '') + '>Hủy</button>';
+  else h += '<button class="btn primary" data-lk="mark-ask">Đánh dấu trúng…</button>';
+  h += '</div>' + (M.busy ? '<div class="lk-msg">Đang đánh dấu…</div>' : '') + (M.err ? '<div class="lk-msg lk-err">' + _lkEsc(M.err) + '</div>' : '');
+  if (M.res) h += '<div class="lk-win"><h4>✅ Đã đánh dấu ' + M.res.marked.length + ' mã trúng' + (M.res.prize ? ' — ' + _lkEsc(M.res.prize) : '') + '</h4><div class="lk-tw"><table class="lk-t"><thead><tr><th>Giải</th><th>Mã</th><th>Khách</th><th>SĐT</th></tr></thead><tbody>' + M.res.marked.map(function (w) { return '<tr><td>' + _lkEsc(w.rank) + '</td><td><b>' + _lkEsc(w.code) + '</b></td><td>' + _lkEsc(w.name) + '</td><td>' + _lkEsc(w.phone) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h + '</div>';
+}
+function _lkMarkAsk() {
+  var M = _lk.dr.mk; _lkEndRead(); M.err = ''; M.res = null; var codes = _lkMarkCodes(M.text);
+  if (!codes.length) { M.err = _lkMarkErr({ code: 'EMPTY' }); _lkRenderEnd(); return; }
+  if (codes.length > 100) { M.err = _lkMarkErr({ code: 'COUNT' }); _lkRenderEnd(); return; }
+  M.confirm = { codes: codes, prize: String(M.prize || '').trim().slice(0, 60) }; _lkRenderEnd();
+}
+function _lkMarkCancel() { _lk.dr.mk.confirm = null; _lkRenderEnd(); }
+async function _lkMarkGo() {
+  var M = _lk.dr.mk, cf = M.confirm; if (!cf || M.busy) return;   // chặn bấm 2 lần
+  M.busy = true; M.err = ''; _lkRenderEnd();
+  try {
+    var d = (await _lkPost({ action: 'luckyMarkWon', codes: cf.codes, prize: cf.prize })) || {};
+    if (d.ok && Array.isArray(d.marked)) { M.res = d; M.text = ''; M.confirm = null; _lk.dr.hist = null; _lk.dr.codes = null; M.cleared = true; }
+    else { M.err = _lkMarkErr(d); M.confirm = null; }
+  } catch (e) { M.err = 'Mất kết nối — CÓ THỂ máy chủ đã đánh dấu. Mở “Lịch sử bốc thăm” để kiểm tra TRƯỚC khi gửi lại.'; M.confirm = null; }
+  M.busy = false; var cl = !!M.cleared; M.cleared = false; _lkRenderEnd(cl);   // vừa xoá ô nhập → vẽ lại KHÔNG đọc ô cũ (nếu đọc, chữ cũ sẽ hiện lại)
 }
 function _lkEndHtml() {
   var d0 = _lk.list.data; if (!d0 || !d0.isAdmin) return '';   // server quyết định ai là admin
@@ -245,13 +286,14 @@ function _lkEndHtml() {
     }
   }
   if (D.res) h += '<div class="lk-win"><h4>🎉 Kết quả bốc thăm' + (D.res.prize ? ' — ' + _lkEsc(D.res.prize) : '') + '</h4><div class="lk-sub">Tháng ' + _lkEsc(_lkMonthLabel(D.res.month)) + ' · ' + _lkEsc(D.res.winners.length) + ' giải / ' + _lkEsc(D.res.poolSize) + ' mã · ' + _lkEsc(D.res.drawnAt) + ' · bởi ' + _lkEsc(D.res.drawnBy) + '</div>' + _lkWinnersHtml(D.res.winners, true) + '</div>';
+  h += _lkMarkHtml();
   h += '<div class="lk-hist"><button class="btn sm" data-lk="hist-load"' + (D.hbusy ? ' disabled' : '') + '>📜 Lịch sử bốc thăm' + (D.month ? ' (tháng ' + _lkEsc(ml) + ')' : '') + '</button>';
   if (D.hbusy) h += '<div class="lk-msg">Đang tải…</div>';
   if (D.herr) h += '<div class="lk-msg lk-err">' + _lkEsc(D.herr) + '</div>';
   if (D.hist) h += D.hist.length ? D.hist.map(function (g) { return '<details class="lk-hd"><summary>' + _lkEsc(g.drawnAt) + ' · ' + _lkEsc(g.winners.length) + ' giải' + (g.prize ? ' “' + _lkEsc(g.prize) + '”' : '') + ' · ' + _lkEsc(g.drawnBy) + ' · tháng ' + _lkEsc(_lkMonthLabel(g.month)) + '</summary>' + _lkWinnersHtml(g.winners, true) + '</details>'; }).join('') : '<div class="lk-msg">Chưa có lượt bốc thăm nào trong tháng này.</div>';
   return h + '</div></div>';
 }
-function _lkRenderEnd() { _lkEndRead(); var e = document.getElementById('lk-end'); if (e) e.innerHTML = _lkEndHtml(); }
+function _lkRenderEnd(noRead) { if (!noRead) _lkEndRead(); var e = document.getElementById('lk-end'); if (e) e.innerHTML = _lkEndHtml(); }
 function _lkEndMonthChanged() {   // đổi tháng → bỏ danh sách/xác nhận/kết quả cũ (tránh bốc nhầm tháng)
   var e = document.getElementById('lk-e-month'), m = e ? String(e.value || '') : '';
   var keep = { count: _lk.dr.count, prize: _lk.dr.prize, uniq: _lk.dr.uniq }; _lk.dr = Object.assign(_lkDrNew(), keep); _lk.dr.month = /^\d{4}-\d{2}$/.test(m) ? m : _lkToday().slice(0, 7); _lkRenderEnd();

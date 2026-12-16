@@ -2785,7 +2785,7 @@ var NTL_ACTIONS_ = {
   saveOrders:1, patchOrder:1, deleteOrder:1, deleteDuplicateOrders:1, replaceOrders:1, importSheetRows:1, importBaseSource:1, archiveOrders:1,
   setOrderCareCS:1, setOrderCareCSBatch:1, saveAssign:1, saveAssignHistory:1, toggleAssignDone:1, deleteAssign:1,
   saveTask:1, deleteTask:1, saveTaskComment:1, taskFlows:1, taskRequests:1, saveTaskFlow:1, deleteTaskFlow:1, taskAdvance:1, taskRequestDecide:1, taskReassign:1, notifications:1, notifRead:1, notifMention:1, roleConfig:1, saveRoleConfig:1, saveTeams:1, saveMktTeams:1, saveSaleGroups:1, saveCareStatus:1,
-  luckyCreate:1, luckyList:1, luckyActivateNow:1, luckyDraw:1, luckyDrawHistory:1,
+  luckyCreate:1, luckyList:1, luckyActivateNow:1, luckyDraw:1, luckyMarkWon:1, luckyDrawHistory:1,
   broadcastMark:1, saveBroadcast:1, broadcastCancel:1, broadcastSetStatus:1, saveFollowUpTemplates:1, saveAudit:1
 };
 function _ntlKey_() { return 'ntl_' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd'); }
@@ -30969,7 +30969,7 @@ function luckyChuyenSangSheetMoi() {
   Logger.log(JSON.stringify(out)); return out;
 }
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
-var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1, luckyByPhone: 1 };
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1, luckyMarkWon: 1, luckyByPhone: 1 };
 var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
 // ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
 function _luckyCellYmd_(v) {
@@ -31051,6 +31051,7 @@ function luckyDoPost_(action, d) {
   if (action === 'luckyByPhone') return luckyByPhone_(d);
   if (action === 'luckyActivateNow') return luckyActivateAction_(d);
   if (action === 'luckyDraw') return luckyDraw_(d);
+  if (action === 'luckyMarkWon') return luckyMarkWon_(d);
   return jsonOut_({ ok: false, error: 'Action khong hop le.' });
 }
 
@@ -31410,6 +31411,54 @@ function luckyDraw_(d) {
       return jsonOut_({ ok: true, drawId: drawId, month: month, poolSize: pick.pool, drawnBy: who, drawnAt: when, prize: prize, winners: pick.winners.map(function (w, i) { return { rank: i + 1, code: w.code, phone: w.phone, name: w.name, saleName: w.saleName, posOrderId: w.posOrderId }; }) });
     } finally { try { lock.releaseLock(); } catch (e2) {} }
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi boc tham.', code: 'ERR' }); }
+}
+
+// ═══════════ MÃ BỐC THĂM — B7d: ĐÁNH DẤU MÃ TRÚNG THỦ CÔNG (bốc GIẤY) — action luckyMarkWon, CHỈ admin ═══════════
+// NGUYÊN NHÂN GỐC: Duyên in danh sách mã ra rồi bốc giấy → hệ thống không biết ai trúng → khách tra trên luckyview không thấy "Trúng thưởng". Admin dán các mã trúng → mã `active` đổi sang `trung`, ghi "Lịch sử bốc thăm" (drawId M…, poolSize 0 = bốc ngoài hệ thống).
+// TẤT CẢ HOẶC KHÔNG: có mã gõ sai / không phải `active` thì KHÔNG đổi mã nào, trả danh sách mã lỗi để sửa rồi gửi lại (tránh đánh dấu nửa chừng).
+function luckyMarkParse_(raw) {
+  var parts = (Array.isArray(raw) ? raw.join('\n') : String(raw == null ? '' : raw)).split(/[\s,;]+/), seen = {}, out = [];
+  parts.forEach(function (p) { var c = String(p).trim().toUpperCase(); if (c && !seen[c]) { seen[c] = 1; out.push(c); } });
+  return out;
+}
+// Hàm thuần: vals = các dòng sheet "Mã bốc thăm" → { ok, picks:[{rowIdx,code,phone,name,saleName,posOrderId,month}] } hoặc { ok:false, code, bad:[{code,why}] }.
+function luckyMarkPick_(vals, codes) {
+  if (!codes || !codes.length) return { ok: false, code: 'EMPTY', error: 'Chua co ma nao.' };
+  if (codes.length > LUCKY_DRAW_MAX_) return { ok: false, code: 'COUNT', error: 'Toi da ' + LUCKY_DRAW_MAX_ + ' ma moi lan.' };
+  var by = {};
+  (vals || []).forEach(function (r, i) { var c = String(r[0] == null ? '' : r[0]).trim().toUpperCase(); if (c && !by[c]) by[c] = { r: r, i: i }; });
+  var picks = [], bad = [];
+  codes.forEach(function (c) {
+    var h = by[c]; if (!h) { bad.push({ code: c, why: 'khong co' }); return; }
+    var st = String(h.r[9] == null ? '' : h.r[9]).trim().toLowerCase();
+    if (st !== 'active') { bad.push({ code: c, why: st === 'trung' ? 'da trung' : (st === 'cho' ? 'chua kich hoat' : 'khong hop le (' + (st || 'trong') + ')') }); return; }
+    picks.push({ rowIdx: h.i, code: String(h.r[0]).trim(), phone: normPhone_(String(h.r[1] == null ? '' : h.r[1])), name: String(h.r[2] == null ? '' : h.r[2]), saleName: String(h.r[3] == null ? '' : h.r[3]), posOrderId: String(h.r[10] == null ? '' : h.r[10]), month: String(h.r[12] == null ? '' : h.r[12]).trim() || _luckyCellYmd_(h.r[4]).slice(0, 7) });
+  });
+  if (bad.length) return { ok: false, code: 'INVALID', error: 'Co ma khong danh dau duoc.', bad: bad };
+  return { ok: true, picks: picks };
+}
+function luckyMarkWon_(d) {
+  try {
+    d = d || {};
+    var a = _khoAuth_(d); if (a.err) return a.err;
+    if (a.user.role !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin duoc danh dau trung.', code: 'FORBIDDEN' });
+    var codes = luckyMarkParse_(d.codes), prize = String(d.prize || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    var lock = LockService.getScriptLock();
+    try { lock.waitLock(20000); } catch (e) { return jsonOut_({ ok: false, error: 'He thong ban, thu lai.', code: 'BUSY' }); }
+    try {
+      var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+      var pick = luckyMarkPick_(vals, codes); if (!pick.ok) return jsonOut_(pick);
+      var now = new Date(), drawId = 'M' + Utilities.formatDate(now, 'GMT+7', 'yyMMddHHmmss'), who = String(a.user.name || a.user.username || 'admin'), when = Utilities.formatDate(now, 'GMT+7', 'yyyy-MM-dd HH:mm:ss');
+      var hist = getSheet_(SH_LUCKY_DRAW_, LUCKY_DRAW_HEADERS_), hrows = pick.picks.map(function (w, i) { return [drawId, when, who, w.month, 0, i + 1, w.code, w.phone, w.name, w.saleName, w.posOrderId, prize]; });
+      var hr = hist.getRange(hist.getLastRow() + 1, 1, hrows.length, LUCKY_DRAW_HEADERS_.length); if (hr.setNumberFormat) hr.setNumberFormat('@'); hr.setValues(hrows);   // ghi lịch sử TRƯỚC (như luckyDraw_)
+      pick.picks.forEach(function (w, i) {
+        var row = w.rowIdx + 2, oldNote = String(vals[w.rowIdx][13] == null ? '' : vals[w.rowIdx][13]);
+        sh.getRange(row, 10).setValue('trung');
+        sh.getRange(row, 14).setValue((oldNote ? oldNote + ' | ' : '') + 'trung ' + drawId + ' (boc giay) giai ' + (i + 1) + (prize ? ' (' + prize + ')' : '') + ' ' + when + ' boi ' + who);
+      });
+      return jsonOut_({ ok: true, drawId: drawId, drawnBy: who, drawnAt: when, prize: prize, marked: pick.picks.map(function (w, i) { return { rank: i + 1, code: w.code, phone: w.phone, name: w.name, month: w.month }; }) });
+    } finally { try { lock.releaseLock(); } catch (e2) {} }
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi danh dau trung.', code: 'ERR' }); }
 }
 // GET luckyDrawHistory {token, month?} — CHỈ admin. Trả các lượt bốc (mới nhất trước), nhóm theo drawId.
 function luckyDrawHistory_(p) {

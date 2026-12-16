@@ -29,3 +29,9 @@ Mã `trung` (đã trúng) CHIẾM hạn mức đơn như `active` (`_luckyBatche
 ## Cần nhớ khi sửa
 - Hàm lucky dùng chung `normPhone_`, `_donHasExcludedStatus_`: grep nơi gọi trước khi sửa.
 - Sửa gas_v13.js → `node tools/split-gas.js` rồi `--check`; chờ deploy-gas xanh.
+
+## B7d — Bốc GIẤY → đánh dấu trúng thủ công (17/12/2026)
+- Duyên có thể in danh sách mã active (tab "🎁 Mã bốc thăm" → "Cuối tháng" → In) rồi **bốc giấy**; bốc xong dán các mã trúng vào ô "✍️ Đã bốc giấy? Nhập mã trúng" (mỗi dòng 1 mã, theo thứ tự giải, tên giải tuỳ chọn) → xác nhận → POST `luckyMarkWon {token, codes[], prize?}` (**chỉ admin**, extension KHÔNG gọi được).
+- **Tất cả hoặc không**: có mã gõ sai / không có / còn `cho` / đã `trung` / `huy` → `INVALID` kèm lý do từng mã, KHÔNG đổi mã nào. Mã hợp lệ (đang `active`) → `trung`, ghi chú dòng mã "(boc giay)", ghi sheet "Lịch sử bốc thăm" (drawId `M…`, poolSize 0 = bốc ngoài hệ thống) TRƯỚC rồi mới đổi trạng thái; chạy trong LockService, tối đa 100 mã/lần. Khách tra trên luckyview thấy nhãn "🎉 Trúng thưởng" (B7c).
+- Không có thao tác "bỏ trúng" trên giao diện (nhầm mã → sửa tay cột `status` về `active` trong sheet "Mã bốc thăm"; dòng lịch sử vẫn còn để đối chiếu).
+- Test: `tools/test-lucky-mark.js` (backend), `tools/test-lucky-mark-ui.js` (giao diện).

@@ -237,6 +237,7 @@ html[data-theme="dark"] #qs-input::placeholder{color:var(--muted)!important}
 html[data-theme="dark"] #boot-splash i{border-top-color:var(--border-md)!important}
 html[data-theme="dark"] .ev-spin{color:#a992dd!important}
 html[data-theme="dark"] .tplhub-nav button{background:var(--surface2,var(--surface2))!important}
+html[data-theme="dark"] .tplhub-sub button.on{background:var(--surface2,var(--surface2))!important}
 html[data-theme="dark"] .tplhub-nav button.on .tplhub-badge{background:var(--surface)!important;color:#edb082!important}
 html[data-theme="dark"] .mt-f-card{background:var(--surface,var(--surface))!important}
 html[data-theme="dark"] .mt-f-warn{background:var(--surface2)!important;border-color:#653434!important;color:#ea8686!important}
