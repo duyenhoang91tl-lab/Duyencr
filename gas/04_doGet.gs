@@ -182,9 +182,10 @@ function doGetCore_(e) {
       var daysDD = Math.floor(Number(e && e.parameter && e.parameter.days));
       if (!(daysDD >= 1)) daysDD = 90;
       if (daysDD > 400) daysDD = 400;
-      if (daysDD === 90) { var cachedDD = _cacheGetBig_('don_daily_v1'); if (cachedDD) { try { return jsonOut_(JSON.parse(cachedDD)); } catch(ecDD) {} } }
+      var modeDD = _posModeStr_();
+      if (daysDD === 90) { var cachedDD = _cacheModeOk_('don_daily_v1', modeDD) ? _cacheGetBig_('don_daily_v1') : null; if (cachedDD) { try { return jsonOut_(JSON.parse(cachedDD)); } catch(ecDD) {} } }
       var resDD = buildDonDaily_(daysDD);
-      if (daysDD === 90) { try { _cachePutBig_('don_daily_v1', JSON.stringify(resDD), DON_CACHE_TTL_); } catch(ecDD2) {} }
+      if (daysDD === 90) { try { _cachePutBig_('don_daily_v1', JSON.stringify(resDD), DON_CACHE_TTL_); _cacheModePut_('don_daily_v1', modeDD); } catch(ecDD2) {} }
       return jsonOut_(resDD);
     }
     // CHAN DOAN (chi doc, khong ghi): don POS cua 1 ngay (+ loc theo 1 sale trong the) de doi chieu voi Danh sach KH cua CRM — xem donDayDiag_ + js/86-pos-diag.js.
