@@ -17960,16 +17960,31 @@ function vietTatSaleMap_() {
   }
   return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
+// TAI KHOAN DUNG CHUNG (Duyen 16/12/2026: "tk test123 la tk cho nv dung chung nen ai cung xem duoc"): viet tat CA NHAN cua cac tai khoan nay moi nguoi DA DANG NHAP (web/extension/app) deu XEM duoc.
+// CHI XEM: sua/xoa van chi nguoi dung chinh tai khoan do (saveVietTat_ kiem _vtSame_(owner, caller.name)). Them tai khoan dung chung: Script Property VT_SHARED_OWNERS = "test123,ten_khac" (dau , ; hoac xuong dong).
+var VT_SHARED_OWNERS_ = ['test123'];
+function _vtIsSharedOwner_(owner) {
+  var k = _vtKey_(owner); if (!k) return false;
+  var list = VT_SHARED_OWNERS_.slice();
+  try { var p = PropertiesService.getScriptProperties().getProperty('VT_SHARED_OWNERS'); if (p) list = list.concat(String(p).split(/[,;\n]+/)); } catch (e) {}
+  for (var i = 0; i < list.length; i++) if (_vtKey_(list[i]) === k) return true;
+  return false;
+}
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
+  var loggedIn = !!(caller && caller.role && caller.role !== 'anon');   // da dang nhap (web) hoac extension co khoa; an danh thi KHONG
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
       if (!vals[i][0]) continue;
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
-      if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
-      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
+      var mine = o.scope === 'me' && _vtSame_(o.owner, caller && caller.name);
+      if (o.scope === 'me' && !mine) {
+        if (loggedIn && _vtIsSharedOwner_(o.owner)) o.shared = true;   // tai khoan dung chung: hien cho moi nguoi (chi xem)
+        else continue;                                                  // muc rieng nguoi khac: khong tra ve
+      }
+      if (mine && o.baseId) { hidden[o.baseId] = 1; nHidden++; }      // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay (chi ban rieng CUA MINH)
       out.push(o);
     }
   }
