@@ -1,0 +1,5 @@
+# -*- coding: utf-8 -*-
+# Nhóm: lưu hình vào album để người dùng tự chọn gửi (ExpanderService.kt).
+ROWS = {
+    'svc_saved_pick': {'en': '%1$d photos saved to the VietTat album — tap the photo button in the chat app and choose the first %1$d photos', 'vi': 'Đã lưu %1$d hình vào album VietTat — bấm nút ảnh của app chat rồi chọn %1$d hình đầu danh sách', 'es': '%1$d fotos guardadas en el álbum VietTat: pulsa el botón de fotos de la app de chat y elige las primeras %1$d fotos', 'pt': '%1$d fotos salvas no álbum VietTat — toque no botão de fotos do app de chat e escolha as primeiras %1$d fotos', 'fr': "%1$d photos enregistrées dans l'album VietTat — appuyez sur le bouton photo de l'application de messagerie et choisissez les %1$d premières", 'de': '%1$d Fotos im Album VietTat gespeichert – tippen Sie in der Chat-App auf die Foto-Schaltfläche und wählen Sie die ersten %1$d Fotos', 'ja': '%1$d 枚の写真を VietTat アルバムに保存しました — チャットアプリの写真ボタンをタップし、先頭の %1$d 枚を選んでください', 'id': '%1$d foto disimpan di album VietTat — ketuk tombol foto di aplikasi chat dan pilih %1$d foto teratas'},
+}

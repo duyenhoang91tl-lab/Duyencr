@@ -1,0 +1,31 @@
+# 21 — Mã bốc thăm (trạng thái + quy tắc) — cập nhật 16/12/2026
+
+Đặc tả: `docs/KE-HOACH-MA-BOC-THAM.md` (thắng nếu lệch). Các bước: `docs/MA-BOC-THAM-CAC-BUOC.md`.
+
+## Đã có trong gas_v13.js (test: tools/test-lucky-*.js, 7 file đều xanh 16/12)
+| Bước | Hàm / action | Ghi chú |
+|---|---|---|
+| B1 | `luckyCountLines_`, `luckyRulesParse_` | đếm mã tối đa theo dòng sản phẩm của đơn |
+| B2a | `luckyGenCodes_(existing,n,month,rng)` | mã `T<tháng>-` + 6 ký tự, bỏ I/O/0/1 |
+| B2b | POST `luckyCreate` + sheet "Mã bốc thăm" (14 cột) | status đầu `cho`; trùng lô (cùng SĐT+ngày) → `DUP`, `force` chỉ admin; ghi dưới LockService |
+| B3a | `luckyMatch_` (hàm thuần) | khớp lô ↔ đơn POS; hạn = ngày đặt + `graceDays` NGÀY LÀM VIỆC (T6/T7/CN → T2); đơn hủy/hoàn → mã `huy`; chạy lại ra `[]` |
+| B8a | GET công khai `luckyPublic` | `phone=` (≥9 số, khớp chính xác) hoặc `list=1` (chỉ `active`, che tên/SĐT/mã); 20 lượt/10 phút khoá chung |
+| B3b | `luckyActivateRun_` (+ `luckyActivatePlan_`, `_luckyBatchesFromRows_`, `_luckyPosOrdersFromRows_`) | gắn vào tick POS `_posDongBoTickRun_` (chỉ khi sync `ok`, không `partial`); đọc ĐUÔI sheet `pos` (4000 dòng, cột T = mã đơn POS); ghi J status / K posOrderId / L activatedAt / N note dưới LockService; pos thiếu/rỗng → bỏ qua, KHÔNG huỷ mã |
+| B3b | GET `luckyList`, POST `luckyActivateNow` (admin) | `luckyList` ai đăng nhập cũng xem (demo không gọi được); extension KHÔNG có quyền 2 action này; chạy tay trong Editor: `luckyKichHoatNgay` |
+| B8b | `luckyview.html` | trang khách tra theo SĐT + danh sách đã che; không nạp JS/CSS CRM; có trong build-dist + deploy-web |
+
+## CHƯA làm (theo thứ tự)
+B4a/B4b (CRM web: tab "🎁 Mã bốc thăm" + form + cài luật) → B5a/B5b (extension Zalo/Pancake, viết tắt) → B6 (Android) → B7 (bốc thăm, chỉ admin) → **B9 đầy đủ** (làm cuối).
+Hệ quả hiện tại: mã đã có đường kích hoạt theo tick POS nhưng CHƯA có giao diện tạo mã trên web (B4a), nên chưa mã nào được sale tạo ngoài gọi API.
+⚠ Mã `trung` (đã trúng) hiện không tính vào hạn mức đơn → B7 phải đảm bảo bốc xong không làm đơn được gắn thêm mã.
+⚠ Chưa bắt buộc (cân nhắc): sale thường tối đa `luckyRules.maxPerOrder` mã/lô (main đang cho 1–10); chặn ngày lập đơn ngoài 35 ngày trước → ngày mai.
+
+## B9 đầy đủ — cần Duyên đưa trước khi chốt
+3–5 ca đơn thật: (1) đơn đặt 17h+ trước ngày nghỉ, (2) đơn tối thứ 7 (hạn rơi sang T2), (3) đơn bị hủy/hoàn sau khi đã active, (4) đơn có quà/bi vàng (loại khỏi đếm), (5) một SĐT tạo 2 lô cùng ngày (phải báo DUP). Mỗi ca: SĐT, ngày đặt, sản phẩm, mã đơn POS, kết quả mong đợi → đưa vào `tools/test-lucky-*.js`.
+
+## Cách chỉnh luật (B3b đã xong; giao diện chỉnh ở B4b, tạm ghi qua setSetting/Settings)
+`luckyGraceDays` (1–5, sai → 1) và `luckyRules` (tối đa/đơn, chuỗi 3/5, từ khoá bỏ) nằm ở sheet Settings; mã `huy`/`trung` không bao giờ bị đổi lại.
+
+## Cần nhớ khi sửa
+- Hàm lucky dùng chung `normPhone_`, `_donHasExcludedStatus_`: grep nơi gọi trước khi sửa.
+- Sửa gas_v13.js → `node tools/split-gas.js` rồi `--check`; chờ deploy-gas xanh.

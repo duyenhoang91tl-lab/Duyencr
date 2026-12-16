@@ -116,6 +116,14 @@ class CrmWeb(private val act: Activity, private val startUrl: (() -> String)? = 
         }
     }
 
+    /** Token phiên đăng nhập CRM (localStorage "ome_sess_token") để gọi GAS luckyCreate. Chỉ trả về cho người gọi, KHÔNG lưu/ghi log. Chưa đăng nhập → "". Gọi trên luồng chính. */
+    fun readToken(cb: (String) -> Unit) {
+        web.evaluateJavascript("(function(){try{return localStorage.getItem('ome_sess_token')||'';}catch(e){return '';}})()") { r ->
+            val t = try { org.json.JSONTokener(r ?: "null").nextValue()?.toString()?.trim().orEmpty() } catch (e: Exception) { "" }
+            cb(if (t == "null") "" else t)
+        }
+    }
+
     fun onChooserResult(code: Int, data: Intent?) { val h = resultHandler; resultHandler = null; h?.invoke(code, data) }
     fun onPermResult(ok: Boolean) { val h = permHandler; permHandler = null; h?.invoke(ok) }
 

@@ -263,7 +263,8 @@
       { v: 'ctkm', label: '🎁 Tra cứu khuyến mãi' },
       { v: 'img', label: '🖼 Tìm ảnh sản phẩm' },
       { v: 'tpl', label: '📚 Tạo mẫu lưu sẵn / Mẫu tư vấn' },
-      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' }
+      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' },
+      { v: 'lucky', label: '🎁 Mã bốc thăm' }
     ].forEach(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.label; menuSel.appendChild(op); });
     menuWrap.appendChild(menuSel);
     const menuContent = document.createElement('div');
@@ -341,6 +342,17 @@
     statsBody.id = 'zai-stats-body';
     statsBody.style.display = 'none';
     menuContent.appendChild(statsBody);
+    // 🎁 Mã bốc thăm (B5b) — giống Pancake AI: SĐT (tự điền) + ngày đặt (hôm nay) + số mã → "Tạo mã" → câu gửi khách + Copy
+    const luckyBody = document.createElement('div');
+    luckyBody.id = 'zai-lucky-body';
+    luckyBody.style.display = 'none';
+    luckyBody.innerHTML =
+      '<div class="zai-lucky-row"><label for="zai-lucky-phone">SĐT khách</label><input type="text" id="zai-lucky-phone" inputmode="tel" placeholder="0912345678" autocomplete="off" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-date">Ngày đặt</label><input type="date" id="zai-lucky-date" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-n">Số mã (1–10)</label><input type="number" id="zai-lucky-n" min="1" max="10" step="1" value="1" /></div>' +
+      '<button type="button" class="zai-btn zai-btn-primary zai-btn-sm" id="zai-lucky-go" style="width:100%">🎁 Tạo mã</button>' +
+      '<div id="zai-lucky-out"></div>';
+    menuContent.appendChild(luckyBody);
     ctkmBody.querySelector('#zai-ctkm-btn').addEventListener('click', doCtkmSearchZai_);
     ctkmBody.querySelector('#zai-ctkm-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doCtkmSearchZai_(); });
 
@@ -348,6 +360,8 @@
       const v = menuSel.value;
       ctkmBody.style.display = v === 'ctkm' ? 'block' : 'none';
       statsBody.style.display = v === 'stats' ? 'block' : 'none';
+      luckyBody.style.display = v === 'lucky' ? 'block' : 'none';
+      if (v === 'lucky') initLuckyTabZai_();
       imgBody.style.display = v === 'img' ? 'block' : 'none';
       if (v === 'img') initImgSearchZai_();
       tplBody.style.display = v === 'tpl' ? 'block' : 'none';
@@ -1355,6 +1369,12 @@
     chrome.storage.local.set({ [key]: { items: _zaiCartItems, extra: _zaiCartExtra } });
   }
 
+  // Ghi chú NHỎ để người đọc phân biệt (không vào nội dung copy đơn): nhóm sản phẩm; nhóm "Trang sức nguồn" thêm chữ nguồn.
+  function _zaiGrpNote_(nhom, name) {
+    const n = String(nhom || '').trim();
+    if (!n) return '';
+    return (/nguồn/i.test(n) || /^trang sức nguồn/i.test(String(name || ''))) ? 'nguồn (' + n + ')' : 'nhóm ' + n;
+  }
   function addToCartZai_(item) {
     // Neu Chat lieu la 1 o gom nhieu lua chon danh so chung (vd "1. X 2. Y 3. Z") thi tach rieng
     // thanh danh sach de Sale TICK CHON tung cai (co the chon nhieu) thay vi nhet ca cum cho khach.
@@ -1364,6 +1384,7 @@
       id: 'ci_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       name: item.name || '(chưa đặt tên)',
       note: item.note || '',
+      nhom: item.nhom || '',   // chỉ để HIỂN THỊ ghi chú nhóm trong danh sách đơn, không vào nội dung copy
       noteExtra: item.noteExtra || '', // Ghi chú thêm — CS tự gõ riêng cho sản phẩm này, độc lập với "note"
                                         // nguồn (từ bảng giá) và độc lập với CTKM/giảm giá/tặng quà.
       qty: item.qty || 1,
@@ -1449,12 +1470,14 @@
     const kNum = (n) => Math.round(n / 1000).toLocaleString('vi-VN');
     const k = (n) => kNum(n) + 'k';
     const clean = (str) => sanitizeProductNameZai_(str);
+    // Bỏ chữ "mặc định" khỏi mọi trường khi copy đơn gửi khách (Duyên 2026-12-14) — song song Pancake AI.
+    const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
     const itemLines = t.checked.map((i) => {
-      const name = _zaiSentenceCase_(String(i.name || '').replace(/^trang sức\s+/i, ''));
-      const size = (i.size && i.size !== '(mặc định)') ? ' ' + String(i.size).toLowerCase() : '';
-      const cl = i.chatLieu ? ' chất liệu ' + String(i.chatLieu).toLowerCase() : '';
-      const mau = i.mauSac ? ' màu ' + String(i.mauSac).toLowerCase() : '';
+      const name = _zaiSentenceCase_(noDef(String(i.name || '').replace(/^trang sức\s+/i, '')));
+      const size = noDef(i.size) ? ' ' + noDef(i.size).toLowerCase() : '';
+      const cl = noDef(i.chatLieu) ? ' chất liệu ' + noDef(i.chatLieu).toLowerCase() : '';
+      const mau = noDef(i.mauSac) ? ' màu ' + noDef(i.mauSac).toLowerCase() : '';
       const desc = `${name}${size}${cl}${mau}`;
       const qty = Math.max(1, Number(i.qty) || 1);
       const unit = Number(i.price) || 0;
@@ -1471,7 +1494,7 @@
         priceText = k(total);
       }
       const giftSuffix = (i.promoType === 'gift' && i.promoValue) ? ` + tặng ${i.promoValue}` : '';
-      const noteSuffix = i.noteExtra ? ` (${i.noteExtra})` : '';
+      const noteSuffix = noDef(i.noteExtra) ? ` (${noDef(i.noteExtra)})` : '';
       return clean(`${desc} ${priceText}${giftSuffix}${noteSuffix}`);
     });
 
@@ -1535,6 +1558,7 @@
         <input type="number" class="zai-cart-qty" value="${it.qty}" min="1" title="Số lượng" />
         <input type="number" class="zai-cart-price" value="${_zaiCartExtra.priceInK ? (it.price ? it.price / 1000 : '') : it.price}" min="0" title="${_zaiCartExtra.priceInK ? 'Đơn giá (nghìn đ — gõ 2800 = 2.800.000đ)' : 'Đơn giá (đ)'}" />
         <button class="zai-cart-del" title="Xoá dòng này">✕</button>
+        ${_zaiGrpNote_(it.nhom, it.name) ? `<div class="zai-cart-grp">${escAttrZai_(_zaiGrpNote_(it.nhom, it.name))}</div>` : ''}
         <div class="zai-cart-detail-row">
           ${chatLieuHtml}
           <input type="text" class="zai-cart-mausac" value="${escAttrZai_(it.mauSac || '')}" placeholder="Màu sắc" />
@@ -2052,9 +2076,9 @@
     // nhu '__def__'/'__none__'/index) de khong pha logic cascading phia duoi — Kieu/Size,
     // Chat lieu, Chon muc gia van giu <select> thuong vi it lua chon hon va co gia tri
     // ngam khac voi nhan hien thi.
-    const searchInput = (id, values, curVal, placeholder) =>
+    const searchInput = (id, values, curVal, placeholder, labels) =>
       `<input type="text" id="${id}" list="${id}-dl" autocomplete="off" placeholder="${escAttrZai_(placeholder)}" value="${escAttrZai_(curVal || '')}" />` +
-      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escAttrZai_(v)}"></option>`).join('')}</datalist>`;
+      `<datalist id="${id}-dl">${values.map((v) => `<option value="${escAttrZai_(v)}"${labels && labels[v] ? ` label="${escAttrZai_(labels[v])}"` : ''}></option>`).join('')}</datalist>`;
     let html = '';
     let cand = null;
 
@@ -2075,7 +2099,13 @@
     const names = Object.keys(nameMap).map((f) => nameMap[f]).sort(_zaiVnSort_);
     if (_zaiBld.ten && !nameMap[_zaiItemFold_(_zaiBld.ten)]) _zaiBld.ten = '';
     if (!_zaiBld.ten && names.length === 1) _zaiBld.ten = names[0];
-    html += row(`Tên sản phẩm (${names.length})`, searchInput('zaib-ten', names, _zaiBld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)'));
+    const nameLabels = {};   // nhãn nhỏ cạnh tên trong danh sách gợi ý (label của <option>), không đổi giá trị chọn, không vào copy đơn
+    names.forEach((nm) => {
+      const f = _zaiItemFold_(nm), gs = [...new Set(pool2.filter((it) => _zaiItemNames_(it).some((x) => _zaiItemFold_(x) === f)).map((it) => it.n).filter(Boolean))];
+      const note = gs.slice(0, 2).map((g) => _zaiGrpNote_(g, nm)).join(' · ');
+      if (note) nameLabels[nm] = note;
+    });
+    html += row(`Tên sản phẩm (${names.length})`, searchInput('zaib-ten', names, _zaiBld.ten, '— Chọn — (gõ để tìm hoặc bấm chọn)', nameLabels));
 
     if (_zaiBld.ten) {
       const tf = _zaiItemFold_(_zaiBld.ten);
@@ -2189,6 +2219,7 @@
         price: (Number(_zaiBld.priceK) || 0) * 1000,
         chatLieu: cand.c || '',
         mauSac: [_zaiBld.mau, _zaiBld.dam].filter(Boolean).join(' '),
+        nhom: cand.n || _zaiBld.nhom || '',
         size: cand.s || '',
         qty,
         promoType: type,
@@ -2658,8 +2689,92 @@
   }
 
   // Tach mau thanh tung DOAN: moi dong (xuong dong) = 1 tin nhan rieng (giong Pancake AI: tplLines_).
-  function zaiTplLines_(content) {
-    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  function zaiTplLines_(content) {   // mỗi khối = 1 dòng content; khối nhiều dòng lưu bằng U+2028 → trả về xuống dòng thật
+    return String(content || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((x) => x.replace(/\u2028/g, '\n'));
+  }
+  // ── Mẫu tin theo KHỐI (song song Pancake AI: tplText_/tplFill_/tplBlockFiles_/tplInsert_ — B5 2026-12-11, Duyên chốt làm) ──
+  // Khối CHỈ có tệp lưu 1 dòng U+200B (content thẳng hàng với extra.blocks); tệp của khối i ở t.extra.blocks[i] = { k:''|'address', i:[url ảnh], f:[{n,u,m}] }.
+  function zaiTplText_(content) { return String(content || '').replace(/\u2028/g, '\n').split('\n').filter((l) => !/^\u200b+$/.test(l.trim())).join('\n'); }
+  function _zaiTplMeta_(x) {
+    x = x || {};
+    return { k: x.k === 'address' ? 'address' : '',
+      i: (Array.isArray(x.i) ? x.i : []).map((u) => String(u || '')).filter(Boolean).slice(0, 4),
+      f: (Array.isArray(x.f) ? x.f : []).map((f) => ({ n: String((f && f.n) || ''), u: String((f && f.u) || ''), m: String((f && f.m) || '') })).filter((f) => f.u).slice(0, 6) };
+  }
+  // Biến: {tên khách} (thiếu tên → "anh/chị"), {sđt}, {tên CS} (thiếu dữ liệu → GIỮ NGUYÊN biến để CS thấy và sửa trước khi gửi).
+  function zaiTplFill_(text, c) {
+    c = c || {};
+    const name = String(c.name || '').trim(), phone = String(c.phone || '').trim(), cs = String(c.cs || '').trim();
+    return String(text || '')
+      .replace(/\{\s*(?:tên khách|ten khach|tên|ten)\s*\}/gi, () => name || 'anh/chị')
+      .replace(/\{\s*(?:sđt|sdt|số điện thoại|so dien thoai)\s*\}/gi, (m) => phone || m)
+      .replace(/\{\s*(?:tên cs|ten cs|cs)\s*\}/gi, (m) => cs || m);
+  }
+  function zaiTplLeftVars_(text) { return String(text || '').match(/\{\s*(?:sđt|sdt|số điện thoại|so dien thoai|tên cs|ten cs|cs)\s*\}/gi) || []; }
+  function zaiTplCtx_() { const n = document.getElementById('zai-name-input'); return { name: n ? String(n.value || '').trim() : '', phone: _currentPhone || '', cs: _currentCS || '' }; }
+  function zaiTplBlockFiles_(t, idxs) {   // tệp đính kèm của các khối idxs (đúng thứ tự): [{u,n,m,img}]
+    const bl = (t && t.extra && Array.isArray(t.extra.blocks)) ? t.extra.blocks : [], out = [];
+    (idxs || []).forEach((i) => { const m = _zaiTplMeta_(bl[i]); m.i.forEach((u, j) => out.push({ u, n: 'anh-' + (i + 1) + '-' + (j + 1), m: 'image/jpeg', img: true })); m.f.forEach((f) => out.push({ u: f.u, n: f.n, m: f.m, img: false })); });
+    return out;
+  }
+  function zaiTplAttBadge_(t, idxs) {   // huy hiệu 🖼/🎙/📎; rỗng nếu không có
+    const fs = zaiTplBlockFiles_(t, idxs); if (!fs.length) return '';
+    const ni = fs.filter((x) => x.img).length, na = fs.filter((x) => !x.img && /^audio\//i.test(x.m)).length, nf = fs.length - ni - na;
+    return ' <span class="zai-tpl-att">' + [ni ? '🖼 ' + ni : '', na ? '🎙 ' + na : '', nf ? '📎 ' + nf : ''].filter(Boolean).join(' · ') + '</span>';
+  }
+  const _zaiTplFileCache_ = new Map();
+  async function _zaiGetTplFile_(it) {   // lấy byte tệp đính kèm của mẫu qua GAS (action templateFile) — Zalo không có service worker nên gọi thẳng
+    const mm = /[?&]id=([A-Za-z0-9_-]{15,})/.exec(String((it && it.u) || ''));
+    if (!mm) throw new Error('Link tệp không hợp lệ.');
+    const id = mm[1];
+    if (_zaiTplFileCache_.has(id)) return _zaiTplFileCache_.get(id);
+    if (!GAS_URL) throw new Error('Chưa cài đặt URL GAS. Nhấn ⚙.');
+    const res = await fetch(GAS_URL + (GAS_URL.includes('?') ? '&' : '?') + 'action=templateFile&id=' + encodeURIComponent(id), { redirect: 'follow' });
+    const d = await res.json();
+    if (d.error || d.ok === false) throw new Error(/unknown action|templateFile/i.test(String(d.error || '')) ? String(d.error) + ' (GAS chưa lên bản có tệp đính kèm của mẫu — chờ deploy xong rồi thử lại)' : (d.error || 'Không lấy được tệp.'));
+    if (!d.base64) throw new Error('Máy chủ không trả dữ liệu tệp.');
+    const bin = atob(d.base64), u8 = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    const mime = d.mimeType || it.m || 'application/octet-stream';
+    let name = String(d.name || it.n || ('tep-' + id.slice(0, 6)));
+    if (!/\.[A-Za-z0-9]{2,5}$/.test(name)) name += '.' + (({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'audio/aac': 'aac', 'application/pdf': 'pdf' })[mime] || 'bin');
+    const f = new File([u8], name, { type: mime });
+    if (_zaiTplFileCache_.size >= 20) _zaiTplFileCache_.delete(_zaiTplFileCache_.keys().next().value);
+    _zaiTplFileCache_.set(id, f); return f;
+  }
+  // Đính tệp vào ô chat Zalo: ẢNH dán bằng sự kiện paste (cùng cách "combo kèm ảnh"); audio/PDF/tệp khác thả (drop) vào khung soạn — nếu Zalo chưa nhận thì báo rõ để CS tự kéo thả.
+  async function zaiTplAttach_(items) {
+    const box = findZaloComposeInput_();
+    if (!box) { _zaiTplStatus_('⚠ Chưa thấy ô chat — mở cuộc chat (bấm vào ô soạn tin) rồi chèn lại để đính ' + items.length + ' tệp.'); return { ok: 0, fail: items.length }; }
+    _zaiTplStatus_('Đang lấy ' + items.length + ' tệp đính kèm…');
+    const got = await Promise.all(items.map((it) => _zaiGetTplFile_(it).then((f) => ({ f, img: !!it.img || /^image\//i.test(f.type) }), (e) => ({ err: String((e && e.message) || e) }))));
+    const okL = got.filter((x) => x.f), errs = got.filter((x) => x.err).map((x) => x.err);
+    if (!okL.length) { _zaiTplStatus_('⚠ Không lấy được tệp đính kèm — ' + errs[0]); return { ok: 0, fail: errs.length }; }
+    const imgs = okL.filter((x) => x.img).map((x) => x.f), others = okL.filter((x) => !x.img).map((x) => x.f);
+    let pasted = 0, dropped = 0;
+    if (imgs.length && _zaiPasteFiles_(imgs)) pasted = imgs.length;
+    try {
+      if (others.length) {
+        const dt = new DataTransfer(); others.forEach((f) => dt.items.add(f));
+        const tg = box.closest('form') || box.parentElement || box;
+        ['dragenter', 'dragover', 'drop'].forEach((tp) => tg.dispatchEvent(new DragEvent(tp, { bubbles: true, cancelable: true, dataTransfer: dt })));
+        dropped = others.length;
+      }
+    } catch (e) {}
+    _zaiTplStatus_((pasted ? '✅ Đã dán ' + pasted + ' ảnh vào ô chat' : '') + (pasted && dropped ? ' · ' : '') + (dropped ? 'Đã thả ' + dropped + ' tệp/audio vào khung soạn (nếu Zalo chưa nhận: kéo thả hoặc bấm 📎 của Zalo)' : '') + (errs.length ? ' · lỗi ' + errs.length + ' tệp' : '') + ' — kiểm tra rồi tự bấm Gửi.');
+    return { ok: okL.length, fail: errs.length, pasted, dropped };
+  }
+  // Chèn mẫu t (cả mẫu, hoặc chỉ khối thứ `only`): chữ + biến + tệp đính kèm của các khối đó. Không tự gửi.
+  async function zaiTplInsert_(t, only, btn) {
+    if (!t) return;
+    const blocks = zaiTplLines_(t.content), idxs = (typeof only === 'number') ? [only] : blocks.map((_, i) => i);
+    const raw = (typeof only === 'number') ? (blocks[only] || '') : zaiTplText_(t.content);
+    const text = zaiTplFill_(/^\u200b+$/.test(String(raw).trim()) ? '' : raw, zaiTplCtx_());
+    if (text.trim()) fillZaloInput_(text, btn);
+    const files = zaiTplBlockFiles_(t, idxs);
+    if (files.length) await zaiTplAttach_(files);
+    const left = zaiTplLeftVars_(text);
+    if (left.length) _zaiTplStatus_('⚠ Còn biến chưa có dữ liệu (' + [...new Set(left)].join(', ') + ') trong tin — sửa lại trước khi gửi.');
   }
   function renderMsgTemplateRowsZai_() {
     const box = document.getElementById('zai-tpl-result');
@@ -2675,7 +2790,8 @@
       const chips = (t.nhom ? `<span class="zai-ctkm-field" title="${t.nhomAuto ? 'Hệ thống tự phân loại theo tên sản phẩm / nội dung' : 'Nhóm sản phẩm do người soạn chọn'}">🗂 ${escHtml(t.nhom)}${t.nhomAuto ? ' · tự phân loại' : ''}</span> ` : '') + String(t.product || '').split(/[,;|\n]/).map((x) => x.trim()).filter(Boolean).map((p) => `<span class="zai-ctkm-field">📦 ${escHtml(p)}</span>`).join(' ')
         + (t.topic ? ` <span class="zai-ctkm-field">💬 ${escHtml(t.topic)}</span>` : '')
         + String(t.tags || '').split(',').map((x) => x.trim()).filter(Boolean).map((tg) => ` <span class="zai-ctkm-field">#${escHtml(tg)}</span>`).join('');
-      const preview = t.content.length > 160 ? t.content.slice(0, 160) + '…' : t.content;
+      const _tx = zaiTplText_(t.content), _att = zaiTplAttBadge_(t, zaiTplLines_(t.content).map((_, i) => i));
+      const preview = _tx.trim() ? (_tx.length > 160 ? _tx.slice(0, 160) + '…' : _tx) : (_att ? '(chỉ có đính kèm)' : '');
       const mine = isMyOpenTplZai_(t);
       const others = !mine && t.status === 'pending';   // 21/10/2026: CS xem duoc ca mau CHUA DUYET cua nguoi khac (tham khao) — AI chi hoc mau DA DUYET
       const badge = others ? `<div style="color:#92400e;font-size:11px">⏳ Chưa duyệt${t.createdBy ? ' — ' + escHtml(t.createdBy) + ' đề xuất' : ''} (tham khảo, chờ admin duyệt)</div>` : !mine ? '' : (t.status === 'rejected'
@@ -2683,7 +2799,7 @@
         : '<div style="color:#92400e;font-size:11px">⏳ Chờ quản lý duyệt — chưa dùng được cho người khác</div>');
       return `<div class="zai-ctkm-item zai-tpl-item" data-tid="${escAttrZai_(t.id)}" title="Bấm để dán vào ô chat">` +
         `<div class="zai-ctkm-title">${escHtml(t.title)}</div>` + badge +
-        `<div>${escHtml(preview)}</div>` +
+        `<div>${escHtml(preview)}${_att}</div>` +
         (chips ? `<div style="margin-top:3px">${chips}</div>` : '') +
         `<div class="zai-tpl-acts"><button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-cid="${escAttrZai_(t.id)}" title="Copy nguyên cả mẫu (cả đoạn dài)">📋 Copy cả câu</button>` +
         `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-iid="${escAttrZai_(t.id)}" title="Chèn nguyên cả mẫu vào ô chat">➡ Chèn cả câu</button>` +
@@ -2691,7 +2807,7 @@
         (mine ? `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-eid="${escAttrZai_(t.id)}">✏️ Sửa</button><button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-did="${escAttrZai_(t.id)}">🗑 Xoá</button>` : '') +
         `</div>` +
         (zaiTplLines_(t.content).length > 1 ? `<div class="zai-tpl-lines" data-lbox="${escAttrZai_(t.id)}" style="display:none">` + zaiTplLines_(t.content).map((ln, k) =>
-          `<div class="zai-tpl-line"><span class="zai-tpl-line-txt">${escHtml(ln)}</span>` +
+          `<div class="zai-tpl-line"><span class="zai-tpl-line-txt">${/^\u200b+$/.test(ln.trim()) ? '(chỉ có đính kèm)' : escHtml(ln)}${zaiTplAttBadge_(t, [k])}</span>` +
           `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-lc="${escAttrZai_(t.id)}|${k}" title="Copy đoạn này (1 tin nhắn)">📋 Copy đoạn</button>` +
           `<button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" data-li="${escAttrZai_(t.id)}|${k}" title="Chèn đoạn này vào ô chat">➡ Chèn</button></div>`).join('') + `</div>` : '') +
         `</div>`;
@@ -2700,7 +2816,7 @@
       el.addEventListener('click', (e) => {
         if (e.target.closest('button') || e.target.closest('.zai-tpl-lines')) return; // bam nut / vung tung doan thi khong chen ca mau vao o chat
         const t = _zaiMsgTemplates.find((x) => x.id === el.dataset.tid);
-        if (t) fillZaloInput_(t.content, _zaiTplFlashProxy_); // dan vao o chat Zalo (khong tu gui); phan hoi hien o dong trang thai cua muc
+        if (t) zaiTplInsert_(t, undefined, _zaiTplFlashProxy_); // dan vao o chat Zalo (khong tu gui); phan hoi hien o dong trang thai cua muc
       });
     });
     box.querySelectorAll('[data-cid]').forEach((b) => b.addEventListener('click', (e) => {
@@ -2708,13 +2824,13 @@
       const t = _zaiMsgTemplates.find((x) => x.id === b.dataset.cid);
       if (!t) return;
       const done = () => { const old = b.textContent; b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); };
-      navigator.clipboard.writeText(t.content).then(done).catch(() => _zaiTplStatus_('Không copy được — bấm vào thẻ để dán thẳng vào ô chat.'));
+      navigator.clipboard.writeText(zaiTplFill_(zaiTplText_(t.content), zaiTplCtx_())).then(done).catch(() => _zaiTplStatus_('Không copy được — bấm vào thẻ để dán thẳng vào ô chat.'));
     }));
     const zLineOf_ = (key) => { const [id, k] = String(key).split('|'); const t = _zaiMsgTemplates.find((x) => x.id === id); return t ? (zaiTplLines_(t.content)[Number(k)] || '') : ''; };
     box.querySelectorAll('[data-iid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const t = _zaiMsgTemplates.find((x) => x.id === b.dataset.iid);
-      if (t) fillZaloInput_(t.content, b);
+      if (t) zaiTplInsert_(t, undefined, b);
     }));
     box.querySelectorAll('[data-ltog]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2723,11 +2839,11 @@
     }));
     box.querySelectorAll('[data-lc]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
-      const ln = zLineOf_(b.dataset.lc); if (!ln) return;
+      const ln = zaiTplFill_(zLineOf_(b.dataset.lc), zaiTplCtx_()); if (!ln || /^\u200b+$/.test(ln.trim())) { _zaiTplStatus_('Đoạn này chỉ có đính kèm — dùng nút ➡ Chèn để dán ảnh/tệp vào ô chat.'); return; }
       const done = () => { const old = b.textContent; b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); };
       navigator.clipboard.writeText(ln).then(done).catch(() => _zaiTplStatus_('Không copy được — dùng nút ➡ Chèn để dán thẳng vào ô chat.'));
     }));
-    box.querySelectorAll('[data-li]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const ln = zLineOf_(b.dataset.li); if (ln) fillZaloInput_(ln, b); }));
+    box.querySelectorAll('[data-li]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const [id, k] = String(b.dataset.li).split('|'), t = _zaiMsgTemplates.find((x) => x.id === id); if (t) zaiTplInsert_(t, Number(k), b); }));
     box.querySelectorAll('[data-eid]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       openTplFormZai_(_zaiMsgTemplates.find((x) => x.id === b.dataset.eid) || null);
@@ -2760,6 +2876,8 @@
   // Mau cua CS luon "Cho duyet"; AI CHI hoc mau DA DUYET. Nhom de trong = server tu phan loai (nhom gui '' ), khong dien san nhom tu phan loai khi sua.
   function openTplFormZai_(t) {
     const host = document.getElementById('zai-tpl-form');
+    // Mẫu có ĐÍNH KÈM / khối nhiều dòng: ô soạn ở Zalo chỉ có chữ phẳng → sửa ở đây sẽ làm lệch khối ↔ tệp. Để CRM/Pancake AI (có trình soạn khối) sửa.
+    if (t && (zaiTplBlockFiles_(t, zaiTplLines_(t.content).map((_, i) => i)).length || /\u2028|\u200b/.test(String(t.content || '')))) { _zaiTplStatus_('Mẫu này có đính kèm hoặc khối nhiều dòng — sửa ở CRM hoặc Pancake AI (Zalo chưa có trình soạn khối) để không làm lệch tệp.'); return; }
     if (!_currentCS) { _zaiTplStatus_('Chọn tên CS của bạn trước (ô tên CS ở trên) để tạo mẫu.'); return; }
     host.innerHTML = `
       <div class="zai-tpl-form-box">
@@ -3119,7 +3237,7 @@
   }
   function _zaiTplCardHtml_(t) {
     _zaiPickTpls.push(t);
-    const i = _zaiPickTpls.length - 1, c = String(t.content || '');
+    const i = _zaiPickTpls.length - 1, c = zaiTplText_(t.content);
     return '<div style="margin:4px 0;padding:6px 8px;background:#fff;border:1px solid #bfdbfe;border-radius:6px">' +
       '<div style="font-weight:700;font-size:11.5px;color:#1e3a8a">💬 ' + escHtml(t.title || '') + (t.topic ? ' <span style="font-weight:400;color:#6b7280">· ' + escHtml(t.topic) + '</span>' : '') + '</div>' +
       '<div style="font-size:11.5px;white-space:pre-wrap;margin:3px 0;color:#111827">' + escHtml(c.length > 220 ? c.slice(0, 220) + '…' : c) + '</div>' +
@@ -3150,11 +3268,11 @@
     flash('✓ Đã dán — đọc lại rồi bấm Gửi');
   }
   function _zaiBindTplBtns_(box) {
-    box.querySelectorAll('[data-zai-tpl-fill]').forEach(b => b.addEventListener('click', () => { const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-fill')]; if (t) fillZaloInput_(t.content, b); }));
+    box.querySelectorAll('[data-zai-tpl-fill]').forEach(b => b.addEventListener('click', () => { const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-fill')]; if (t) zaiTplInsert_(t, undefined, b); }));
     box.querySelectorAll('[data-zai-tpl-copy]').forEach(b => b.addEventListener('click', () => {
       const t = _zaiPickTpls[+b.getAttribute('data-zai-tpl-copy')]; if (!t) return;
       const old = b.getAttribute('data-old') || b.textContent; b.setAttribute('data-old', old);
-      navigator.clipboard.writeText(t.content).then(() => { b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); }).catch(() => { b.textContent = 'Không copy được'; });
+      navigator.clipboard.writeText(zaiTplFill_(zaiTplText_(t.content), zaiTplCtx_())).then(() => { b.textContent = '✅ Đã copy'; setTimeout(() => { b.textContent = old; }, 1200); }).catch(() => { b.textContent = 'Không copy được'; });
     }));
   }
 
@@ -3678,6 +3796,17 @@
     { key:'connect', label:'✨ Khơi gợi trò chuyện',    instr:'Mở đầu bằng 1 câu hỏi mở hoặc chia sẻ nhỏ (ưu đãi mới, mẹo dùng sản phẩm, hỏi thăm dịp gần đây) để khơi gợi khách phản hồi, tạo cảm giác gần gũi cá nhân.' }
   ];
 
+  // Cảnh báo TỪ CẤM (GAS quét lại câu AI viết cho khách): bannedHits = từ cấm CÒN SÓT (CS phải sửa trước khi gửi); rewritten = AI đã tự viết lại để tránh từ cấm. Không có cờ → không hiện gì.
+  function bannedNote_(d) {
+    if (d && Array.isArray(d.bannedHits) && d.bannedHits.length) return { warn: true, text: '⚠ Còn từ cấm trong câu này: ' + d.bannedHits.join(', ') + ' — hãy sửa trước khi gửi.' };
+    if (d && d.rewritten) return { warn: false, text: '✓ AI đã tự viết lại để tránh từ cấm.' };
+    return null;
+  }
+  function appendBannedNote_(parent, d) {
+    const n = bannedNote_(d); if (!n) return;
+    addEl(parent, 'div', { className: 'zai-banned-note', textContent: n.text, style: 'margin:4px 0;padding:6px 8px;border-radius:6px;font-size:12px;' + (n.warn ? 'background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-weight:600' : 'background:#ecfdf5;border:1px solid #a7f3d0;color:#047857') });
+  }
+
   // Goi AI qua GAS — TUAN TU + tu retry khi Groq bao 429 (rate limit theo token/phut).
   // Groq tra ve "Please try again in X.XXs" -> doi dung X giay roi thu lai (toi da 2 lan).
   async function _aiCall_(prompt) {
@@ -3730,7 +3859,7 @@
           ' Ngắn gọn, tự nhiên, tiếng Việt, không giống mẫu quảng cáo.';
         const data = await _aiCall_(prompt);
         if (data.error) results.push({ angle, error: data.error });
-        else results.push({ angle, prompt, text: (data.text||'').trim() });
+        else results.push({ angle, prompt, text: (data.text||'').trim(), bannedHits: data.bannedHits, rewritten: data.rewritten });
       }
 
       sug.innerHTML='';
@@ -3739,6 +3868,7 @@
         const box = addEl(sug,'div',{style:'border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-top:6px;background:#fafafa'});
         addEl(box,'div',{style:'font-size:11px;font-weight:600;color:#374151;margin-bottom:4px',textContent:r.angle.label});
         if (r.error) { addEl(box,'div',{className:'zai-error',style:'display:block',textContent:'Lỗi: '+r.error}); return; }
+        appendBannedNote_(box, r);   // từ cấm còn sót / AI đã tự viết lại
         const ta = addEl(box,'textarea',{rows:3});
         ta.style.cssText='width:100%;box-sizing:border-box;font-size:12px;padding:7px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;font-family:inherit';
         ta.value = r.text;
@@ -3781,6 +3911,7 @@
       const text = (data.text||'').trim();
       sug.innerHTML='';
       addEl(sug,'div',{className:'zai-section-label',textContent:'💡 Gợi ý — sửa nếu cần rồi copy/lưu'});
+      appendBannedNote_(sug, data);   // từ cấm còn sót / AI đã tự viết lại
 
       const ta = addEl(sug,'textarea',{id:'zai-sug-edit', rows:4});
       ta.style.cssText='width:100%;box-sizing:border-box;font-size:12px;padding:8px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;margin-top:4px;font-family:inherit';
@@ -4056,6 +4187,77 @@
         body: JSON.stringify({phone, schedHen:'', schedHenNote:''})
       });
     } catch(e) {}
+  }
+
+  // ── 🎁 MÃ BỐC THĂM (B5a/B5b, 2026-12-15): sale tạo mã cho khách ngay trên Zalo — gọi GAS luckyCreate trực tiếp (fetch đã tự gắn src=zalo + khoá extension ek) — 4 hàm thuần DƯỚI ĐÂY GIỐNG HỆT pancake-content.js (tools/test-zalo-lucky.js so từng chữ) ──
+  // Mã chỉ ĐƯỢC KÍCH HOẠT khi có đơn POS đúng khách + trong hạn (backend lo); ở đây chỉ tạo mã + hiện câu gửi khách.
+  function _luckyTodayVN_() {
+    try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+    catch (e) { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+  }
+  // Chuẩn hoá SĐT về 0xxxxxxxxx (bỏ ký tự lạ; +84/84 → 0) — khớp normPhone_ + kiểm của backend (^0\d{9,10}$)
+  function _luckyPhone_(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+    return d;
+  }
+  // '' = hợp lệ; ngược lại là câu báo lỗi tiếng Việt cho sale (backend vẫn kiểm lại, đây chỉ để khỏi gọi mạng vô ích)
+  function _luckyCheck_(phone, date, n, cs) {
+    if (!cs) return 'Chọn "CS đang dùng" ở đầu panel trước (để ghi tên sale tạo mã).';
+    if (!/^0\d{9,10}$/.test(_luckyPhone_(phone))) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+    const k = Number(n);
+    if (!(Number.isInteger(k) && k >= 1 && k <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+    return '';
+  }
+  // Gọn phản hồi của background thành {ok, text, codes, error}: text = câu gửi khách; lỗi DUP kèm mã đã có
+  function _luckyMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tạo được mã.' };
+    const d = resp.data || {};
+    if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
+    if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
+    return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+  }
+  function initLuckyTabZai_() {
+    const ph = document.getElementById('zai-lucky-phone'), dt = document.getElementById('zai-lucky-date'), go = document.getElementById('zai-lucky-go');
+    if (!ph || !dt || !go) return;
+    if (!go.dataset.bound) { go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreateZai_); }
+    const pin = document.getElementById('zai-phone-input');
+    const cur = _currentPhone || (pin && pin.value) || '';    // khách đang mở → tự điền; chưa có thì để sale gõ
+    if (cur) ph.value = cur;
+    if (!dt.value) dt.value = _luckyTodayVN_();
+  }
+  async function doLuckyCreateZai_() {
+    const out = document.getElementById('zai-lucky-out'), go = document.getElementById('zai-lucky-go');
+    if (!out || !go) return;
+    const phone = _luckyPhone_(document.getElementById('zai-lucky-phone').value), date = document.getElementById('zai-lucky-date').value, n = document.getElementById('zai-lucky-n').value;
+    const cs = _currentCS || '';
+    const showErr = (t) => { out.textContent = ''; const e = document.createElement('div'); e.className = 'zai-lucky-err'; e.textContent = '⚠ ' + t; out.appendChild(e); return e; };
+    const bad = _luckyCheck_(phone, date, n, cs);
+    if (bad) { showErr(bad); return; }
+    if (!GAS_URL) { showErr('Chưa cấu hình URL Web App GAS (trang Cài đặt extension).'); return; }
+    go.disabled = true; out.textContent = '⏳ Đang tạo mã...';
+    let resp;
+    try {
+      // KHÔNG bao giờ gửi cờ ghi đè lô trùng (chỉ admin làm ở CRM web). userName/saleName = CS đang dùng.
+      const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'luckyCreate', phone, date, n: Number(n), name: '', saleName: cs, userName: cs }), headers: { 'Content-Type': 'text/plain' } });
+      resp = { ok: true, data: await r.json() };
+    } catch (e) { resp = { ok: false, error: 'Không gọi được GAS: ' + (e && e.message || e) }; }
+    go.disabled = false;
+    const m = _luckyMsg_(resp);
+    out.textContent = '';
+    if (!m.ok) {
+      showErr(m.error);
+      if (m.dup && m.existing.length) { const x = document.createElement('div'); x.className = 'zai-lucky-codes'; x.textContent = 'Mã đã có: ' + m.existing.join(', '); out.appendChild(x); }
+      return;
+    }
+    const pre = document.createElement('pre'); pre.className = 'zai-lucky-text'; pre.textContent = m.text; out.appendChild(pre);
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'zai-btn zai-btn-secondary zai-btn-sm'; cp.textContent = '📋 Copy câu gửi khách';
+    cp.addEventListener('click', () => { try { navigator.clipboard.writeText(m.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
+    out.appendChild(cp);
+    const note = document.createElement('div'); note.className = 'zai-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
   }
 
   function renderReminderPanel_(reminders) {

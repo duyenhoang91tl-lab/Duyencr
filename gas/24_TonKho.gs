@@ -1111,12 +1111,12 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
 // ── TEN SP POS → MA HANG → TON KHO (Duyen 11/12/2026: "bang ton kho co ma SP, ten SP khop ma tren POS thi go ten phai ra") ──
 // Doc sheet "du lieu don" (N dong cuoi): cot I = ten SP (cach nhau dau phay), cot J = ma SP (cach nhau dau ;). Chi ghep khi SO TEN = SO MA (khong doan). Cache 10 phut.
 function _posNameCodeList_() {
-  var ck = 'pos_name_code_v1', cached = _cacheGetBig_(ck);
+  var ck = 'pos_name_code_v1' + (_posSourceCfg_().on ? '_pos' : ''), cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
   var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET); if (!sh) return [];
   var last = sh.getLastRow(); if (last < 2) return [];
   var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues(), seen = {}, out = [];
+  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues().concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_)), seen = {}, out = [];   // + sheet 'pos' khi bat POS_SOURCE (B5)
   for (var i = 0; i < vals.length; i++) {
     var names = splitMulti_(vals[i][0] ? String(vals[i][0]) : '', ','), codes = splitMulti_(vals[i][1] ? String(vals[i][1]) : '', ';');
     if (!names.length || names.length !== codes.length) continue;

@@ -12,6 +12,7 @@ const ctx = { esc: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replac
   _srTotalRowHtml_: cells => '<tr class="tot">' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>', _srCloseRateKpiCard_: () => '', _srSecBanner_: (n, t) => '<div class="sec">' + n + '. ' + t + '</div>', _srKdKpiHtml_: () => '', _srTeamViewHtml_: () => '', _srCloseRateBarHtml_: () => '',
   _SR_COLTH_ROWSFN_: {}, _SR_COLTH_GETTER_: {}, _srNoDataHtml_: () => 'NODATA', _srMergeStoreIntoBySale_: function(rows){ return { rows: rows, storeTotal: 0 }; }, _srPosMonthPanelHtml_: () => '', _srBaseCheckPanelHtml_: () => '', _srChartSvg: () => 'CHART' };
 vm.createContext(ctx);
+vm.runInContext(['_srTeamFold_','_srTeamNameSet_','_srRealClosed_','_srCreatorOrdersMap_','_srCreatorOrdersOf_','_srApplyCreatorOrders_','_srWithCreatorOrders_','_srWithCreatorOrdersTeam_','_srCompanyTb_'].map(fnSrc).join('\n'), ctx);   // hàm TB đơn thống nhất (14/12) mà _srRenderB gọi
 vm.runInContext(fnSrc('_srKdScopeRows_') + '\n' + fnSrc('_srKdScopeData_') + '\n' + fnSrc('_srKdTeamScopeRows_') + '\n' + fnSrc('_srKdTeamScopeData_') + '\n' + fnSrc('_srKdNoteHtml_') + '\n' + fnSrc('_srPosAdjustBannerHtml_') + '\n' + fnSrc('_srPosAdjustBlockHtml_') + '\n' + fnSrc('_srBKpiForSaleFilter_') + '\n' + fnSrc('_srRenderB'), ctx);
 let h;
 const base = { totalOrders: 10, totalGiaTri: 1200000, totalCod: 0, bySale: [

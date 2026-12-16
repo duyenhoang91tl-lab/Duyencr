@@ -28,7 +28,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Tab "Gõ dịch" (Duyên 08/12/2026): gõ 1 câu → tự nhận ngôn ngữ → dịch sang ngôn ngữ chọn ở dropdown (như Google Dịch) → nút Sao chép kết quả.
- * Dịch bằng ML Kit Translate TRÊN MÁY (cùng thư viện với Dịch màn hình; lần đầu mỗi ngôn ngữ cần mạng tải gói ~30MB, sau đó dùng offline).
+ * Dịch bằng ML Kit Translate TRÊN MÁY (lần đầu mỗi ngôn ngữ cần mạng tải gói ~30MB, sau đó dùng offline).
  * Ngôn ngữ đích được nhớ cho lần mở sau. Logic chọn (nhận diện/ trùng ngôn ngữ/ giới hạn) ở GoDichLogic.kt (có test JVM).
  */
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->

@@ -27,15 +27,33 @@ def check():
             for l in need:
                 if l in v and fmt_args(v[l]) != fmt_args(v['en']): print('LỆCH tham số', k, l, fmt_args(v[l]), fmt_args(v['en'])); bad += 1
     return bad
+def render(l):
+    out = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->', '<resources>']
+    for k, v in ROWS.items():
+        if l in v: out.append('    <string name="%s"%s>%s</string>' % (k, ' translatable="false" formatted="false"' if k in NOTRANSLATE else '', esc(v[l])))
+    out.append('</resources>')
+    return '\n'.join(out) + '\n'
+def verify():
+    """Mọi strings.xml trên đĩa PHẢI đúng bằng bản sinh từ t_*.py. Lệch = có người sửa tay strings.xml (sẽ bị ghi đè/mất ở lần sinh sau) hoặc quên cập nhật bảng dịch."""
+    bad = 0
+    for l, d in LANGS.items():
+        f = os.path.join(RES, d, 'strings.xml')
+        have = open(f, encoding='utf-8').read() if os.path.exists(f) else ''
+        want = render(l)
+        if have == want: continue
+        bad += 1
+        hk = set(re.findall(r'<string name="([^"]+)"', have)); wk = set(re.findall(r'<string name="([^"]+)"', want))
+        print('LỆCH', d + '/strings.xml:', 'có trong xml nhưng KHÔNG có trong bảng dịch:', sorted(hk - wk) or '-', '| có trong bảng dịch nhưng thiếu trong xml:', sorted(wk - hk) or '-', '| (nếu cả hai "-" thì nội dung chữ khác nhau)')
+    if bad: print('=> Sửa ở i18n/t_*.py rồi chạy: python3 android/i18n/gen_strings.py  (KHÔNG sửa tay strings.xml)')
+    return bad
 if __name__ == '__main__':
     bad = check()
     if bad: sys.exit('Có %d lỗi' % bad)
     if '--check' in sys.argv: print('OK: %d key × %d ngôn ngữ' % (len(ROWS), len(LANGS))); sys.exit(0)
+    if '--verify' in sys.argv:
+        if verify(): sys.exit(1)
+        print('OK: strings.xml khớp 100%% với bảng dịch (%d key × %d ngôn ngữ)' % (len(ROWS), len(LANGS))); sys.exit(0)
     for l, d in LANGS.items():
         os.makedirs(os.path.join(RES, d), exist_ok=True)
-        out = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->', '<resources>']
-        for k, v in ROWS.items():
-            if l in v: out.append('    <string name="%s"%s>%s</string>' % (k, ' translatable="false" formatted="false"' if k in NOTRANSLATE else '', esc(v[l])))
-        out.append('</resources>')
-        open(os.path.join(RES, d, 'strings.xml'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+        open(os.path.join(RES, d, 'strings.xml'), 'w', encoding='utf-8').write(render(l))
     print('Đã ghi', len(LANGS), 'file strings.xml,', len(ROWS), 'key')

@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TỰ SINH từ android/i18n/t_*.py bằng i18n/gen_strings.py — KHÔNG sửa tay file này. -->
 <resources>
-    <string name="app_name">VietTat – Pintasan Teks</string>
-    <string name="svc_label">VietTat</string>
+    <string name="copy_btn">📋 Salin</string>
+    <string name="copy_btn_more">📋 Salin ▾</string>
+    <string name="copy_which">Salin teks yang mana?  %1$s</string>
+    <string name="copied_toast">Tersalin</string>
+    <string name="app_name">SmartExpand</string>
+    <string name="svc_label">SmartExpand</string>
     <string name="svc_desc">Menampilkan popup berisi teks, foto, atau rekaman suara tersimpan saat Anda mengetik singkatan Anda sendiri agar dapat disisipkan dengan cepat. Layanan hanya membaca kolom yang Anda ketik untuk mencocokkan singkatan; tidak menyimpan atau mengirimkannya ke mana pun.</string>
     <string name="disc_title">Izin Aksesibilitas</string>
     <string name="disc_agree">Setuju dan lanjutkan</string>
@@ -11,7 +15,7 @@
     <string name="menu_server">Koneksi server (opsional)</string>
     <string name="menu_privacy">Kebijakan privasi</string>
     <string name="srv_title">Koneksi server (opsional)</string>
-    <string name="srv_help">VietTat berfungsi sepenuhnya offline dengan singkatan yang tersimpan di ponsel Anda. Jika Anda memiliki server singkatan sendiri, masukkan alamatnya di sini (hanya https). Kosongkan keduanya untuk tetap offline.</string>
+    <string name="srv_help">SmartExpand berfungsi sepenuhnya offline dengan singkatan yang tersimpan di ponsel Anda. Jika Anda memiliki server singkatan sendiri, masukkan alamatnya di sini (hanya https). Kosongkan keduanya untuk tetap offline.</string>
     <string name="srv_sync_label">Alamat sinkronisasi (https://…)</string>
     <string name="srv_web_label">Alamat halaman web untuk tab Web (https://…)</string>
     <string name="srv_name_label">Nama Anda di server</string>
@@ -20,9 +24,24 @@
     <string name="srv_invalid">Alamat harus diawali dengan https://</string>
     <string name="srv_saved">Tersimpan</string>
     <string name="srv_offline">Mode offline — menggunakan singkatan yang tersimpan di ponsel ini.</string>
-    <string name="disc_body">VietTat memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar, hanya untuk tahu di mana konten dapat disisipkan.\n• Menyisipkan atau menempel konten yang Anda pilih, hanya setelah Anda memilihnya di VietTat. Tidak pernah mengetuk tombol atau kontrol aplikasi lain untuk Anda.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
+    <string name="disc_body">SmartExpand memerlukan izin Anda untuk menggunakan Layanan Aksesibilitas Android.\n\nTujuan: agar Anda dapat mengetik singkatan di aplikasi chat mana pun dan langsung menyisipkan teks, foto, atau rekaman suara yang Anda simpan.\n\nYang dilakukan layanan:\n• Membaca teks pada kolom yang sedang Anda ketik, hanya untuk dicocokkan dengan singkatan Anda. Kolom kata sandi diabaikan.\n• Mengetahui aplikasi mana yang tampil di layar, hanya untuk tahu di mana konten dapat disisipkan.\n• Menyisipkan atau menempel konten yang Anda pilih, hanya setelah Anda memilihnya di SmartExpand. Tidak pernah mengetuk tombol atau kontrol aplikasi lain untuk Anda.\n\nYang TIDAK dilakukan layanan:\n• Tidak menyimpan, mencatat, atau mengunggah apa yang Anda ketik maupun isi layar Anda. (Beberapa karakter terakhir hanya disimpan di memori untuk pemeriksaan mandiri di layar dan dibuang saat aplikasi ditutup.)\n• Tidak membagikan data kepada kami atau pihak ketiga mana pun.\n• Singkatan Anda tetap di ponsel Anda, kecuali Anda memilih menghubungkan server Anda sendiri di Pengaturan.\n\nAnda dapat mematikan layanan kapan saja di Pengaturan › Aksesibilitas.</string>
     <string name="kind_img">🖼 Foto</string>
     <string name="kind_aud">🎤 Rekaman suara</string>
+    <string name="add_image_drive">+ Foto dari tautan Google Drive</string>
+    <string name="drive_bad_link">Tautan Google Drive tidak valid</string>
+    <string name="drive_fail">Gagal mengunduh. Bagikan berkas untuk \'Siapa saja yang memiliki link\' dan pastikan berupa gambar.</string>
+    <string name="drive_hint">Tempel tautan Google Drive foto (dibagikan untuk \'Siapa saja yang memiliki link\').</string>
+    <string name="combo_title">Combo</string>
+    <string name="combo_add">+ Combo baru</string>
+    <string name="combo_name">Nama combo</string>
+    <string name="combo_text">Teks combo (barang, harga…)</string>
+    <string name="combo_template">Pesan tambahan (opsional)</string>
+    <string name="combo_from_snippet">+ Dari pesan tersimpan</string>
+    <string name="combo_empty">Belum ada combo. Buat di aplikasi: ⋮ → Combo.</string>
+    <string name="combo_back">← Kembali</string>
+    <string name="menu_template">Unduh formulir contoh (CSV)</string>
+    <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
     <string name="gd_title">✍ Ketik &amp; terjemahkan</string>
     <string name="gd_copied">Disalin</string>
     <string name="gd_translating">Menerjemahkan…</string>
@@ -36,6 +55,14 @@
     <string name="gd_input_hint">Ketik di sini (mis. cuaca hari ini indah sekali)</string>
     <string name="gd_copy">📋 Salin</string>
     <string name="gd_result_hint">Hasil terjemahan muncul di sini</string>
+    <string name="guide_title">Mulai dalam 3 langkah</string>
+    <string name="guide_s1">1. Ketuk \"Buka Aksesibilitas\" › pilih \"%1$s\" › nyalakan sakelar › ketuk Izinkan.</string>
+    <string name="guide_s2">2. Buka Zalo / Messenger / Pancake dan ketik singkatan (mis. ch) TANPA menekan spasi — panel templat muncul. Atau ketuk kolom obrolan lalu tombol bulat mengambang untuk menelusuri templat.</string>
+    <string name="guide_s3">Ponsel sering mematikan aplikasi latar (Xiaomi, Oppo, Samsung)? Buka Pengaturan › Baterai › %1$s › pilih \"Tanpa batasan\".</string>
+    <string name="guide_open_a11y">Buka Aksesibilitas</string>
+    <string name="guide_open_info">Buka info aplikasi</string>
+    <string name="lang_menu">🌐 Bahasa</string>
+    <string name="lang_title">Pilih bahasa</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Singkatan</string>
     <string name="tab_translate">Terjemah</string>
@@ -43,8 +70,8 @@
     <string name="toast_imported">%1$d item diimpor</string>
     <string name="toast_bad_file">File tidak valid</string>
     <string name="add_snippet">+ Tambah singkatan</string>
-    <string name="svc_on">● VietTat aktif</string>
-    <string name="svc_off">○ Layanan VietTat nonaktif</string>
+    <string name="svc_on">● SmartExpand aktif</string>
+    <string name="svc_off">○ Layanan SmartExpand nonaktif</string>
     <string name="svc_on_hint">Ketik singkatan Anda di aplikasi chat mana pun…</string>
     <string name="svc_off_hint">Aktifkan di Pengaturan › Aksesibilitas agar singkatan berfungsi</string>
     <string name="enable">Aktifkan</string>
@@ -109,9 +136,14 @@
     <string name="pk_media">🖼 Foto / suara (%1$d)</string>
     <string name="pk_share">Bagikan</string>
     <string name="pk_insert">Sisipkan</string>
+    <string name="sort_recent">🕘 Terbaru</string>
+    <string name="pin_max">Maksimal %1$d templat disematkan — lepas satu dulu</string>
+    <string name="menu_quick_on">⚪ Tombol mengambang: AKTIF (ketuk untuk mematikan)</string>
+    <string name="menu_quick_off">⚪ Tombol mengambang: MATI (ketuk untuk menyalakan)</string>
+    <string name="svc_tap_field">Ketuk kolom obrolan dulu, lalu ketuk tombol mengambang</string>
     <string name="svc_copied">Konten disalin — tekan lama kolom chat › Tempel</string>
     <string name="svc_no_file">File tidak ditemukan</string>
-    <string name="svc_missing">%1$d file belum ada di ponsel ini → buka VietTat, ketuk ☁ Perbarui dari server lalu coba lagi</string>
+    <string name="svc_missing">%1$d file belum ada di ponsel ini → buka SmartExpand, ketuk ☁ Perbarui dari server lalu coba lagi</string>
     <string name="svc_gallery_fail">Tidak dapat menyimpan foto ke Galeri</string>
     <string name="svc_pick_n">Pilih %1$d foto teratas dalam daftar (album VietTat) lalu ketuk Kirim</string>
     <string name="svc_tap_photo">Ketuk tombol FOTO di aplikasi chat, lalu pilih %1$d foto teratas dalam daftar (album VietTat)</string>
@@ -127,6 +159,7 @@
     <string name="svc_caption_copied">Teks disalin. Jika aplikasi penerima tidak menyertakannya, tempel ke pesan</string>
     <string name="svc_text_copied_paste">Teks disalin — tekan lama kolom chat › Tempel jika belum terlihat</string>
     <string name="svc_text_copied">Teks disalin — tekan lama kolom chat › Tempel</string>
+    <string name="svc_saved_pick">%1$d foto disimpan di album VietTat — ketuk tombol foto di aplikasi chat dan pilih %1$d foto teratas</string>
     <string name="sy_bad_code">Kode sinkronisasi tidak valid (minimal 16 karakter)</string>
     <string name="sy_srv_err">Kesalahan server (%1$d)</string>
     <string name="sy_done">Tersinkron (↑%1$d ↓%2$d)</string>
@@ -149,7 +182,7 @@
     <string name="cw_no_audio_pick">Tidak dapat membuka pemilih audio</string>
     <string name="cw_no_camera">Perangkat ini tidak memiliki aplikasi kamera</string>
     <string name="cw_cam_fail">Tidak dapat membuka kamera: %1$s</string>
-    <string name="cw_need_mic">Izin mikrofon diperlukan untuk merekam (Pengaturan → Aplikasi → VietTat → Izin)</string>
+    <string name="cw_need_mic">Izin mikrofon diperlukan untuk merekam (Pengaturan → Aplikasi → SmartExpand → Izin)</string>
     <string name="cw_rec_fail">Tidak dapat memulai rekaman: %1$s</string>
     <string name="cw_rec_time">● Merekam…  %1$02d:%2$02d</string>
     <string name="cw_rec_title">🎙 Rekam</string>
@@ -174,19 +207,4 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
-    <string name="add_image_drive">+ Foto dari tautan Google Drive</string>
-    <string name="drive_bad_link">Tautan Google Drive tidak valid</string>
-    <string name="drive_fail">Gagal mengunduh. Bagikan berkas untuk \'Siapa saja yang memiliki link\' dan pastikan berupa gambar.</string>
-    <string name="drive_hint">Tempel tautan Google Drive foto (dibagikan untuk \'Siapa saja yang memiliki link\').</string>
-    <string name="combo_title">Combo</string>
-    <string name="combo_add">+ Combo baru</string>
-    <string name="combo_name">Nama combo</string>
-    <string name="combo_text">Teks combo (barang, harga…)</string>
-    <string name="combo_template">Pesan tambahan (opsional)</string>
-    <string name="combo_from_snippet">+ Dari pesan tersimpan</string>
-    <string name="combo_empty">Belum ada combo. Buat di aplikasi: ⋮ → Combo.</string>
-    <string name="combo_back">← Kembali</string>
-    <string name="menu_template">Unduh formulir contoh (CSV)</string>
-    <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
-    <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
 </resources>

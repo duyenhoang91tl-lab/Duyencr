@@ -31,13 +31,22 @@ internal const val AUTO_TAP_CHAT_PHOTO_BUTTON = false
 
 class ExpanderService : AccessibilityService() {
     private var popup: View? = null
+    // Chuỗi theo ngôn ngữ người dùng chọn trong app (mặc định tiếng Anh), đọc lại mỗi lần để đổi ngôn ngữ có hiệu lực ngay.
+    private var resCode = ""; private var resCache: android.content.res.Resources? = null
+    override fun getResources(): android.content.res.Resources {
+        val b = try { baseContext } catch (_: Throwable) { null } ?: return super.getResources()
+        val c = LangPrefs.code(b)
+        if (c != resCode || resCache == null) { resCache = LangPrefs.resources(b); resCode = c }
+        return resCache!!
+    }
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
 
-    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis() }
+    override fun onServiceConnected() { Store.init(this); Diag.connectedAt = System.currentTimeMillis(); onFocusEvent() }
 
     private var lastText = ""
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) { onFocusEvent(); return }   // nút nổi: hiện/ẩn theo cửa sổ đang mở
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return
         val pkg = e.packageName?.toString().orEmpty()
@@ -100,6 +109,83 @@ class ExpanderService : AccessibilityService() {
             .firstOrNull { !(it.desc && it.click) }?.s
     }
 
+    // ───────────── NÚT NỔI (bản Play): luôn hiện, KÉO ĐƯỢC, BẤM = mở bảng lướt toàn bộ mẫu rồi chèn/nối vào ô chat đang focus ─────────────
+    private var btn: View? = null
+
+    private fun hideBtn() { btn?.let { runCatching { wm.removeView(it) } }; btn = null }
+
+    private fun onFocusEvent() {
+        if (!QuickBtnPrefs.enabled(this)) { hideBtn(); return }
+        if (popup != null) return
+        val ap = rootInActiveWindow?.packageName?.toString()
+        if (ap == packageName) hideBtn() else if (btn == null) showBtn()
+    }
+
+    private fun showBtn() {
+        if (btn != null || !QuickBtnPrefs.enabled(this)) return
+        val dm = resources.displayMetrics
+        fun dp(v: Int) = (v * dm.density).toInt()
+        val size = dp(48); val margin = dp(8); val minTop = dp(80)
+        val start = QuickBtnPrefs.pos(this) ?: QuickBtn.defaultPos(dm.widthPixels, dm.heightPixels, size, margin)
+        val pos = QuickBtn.clampPos(start.first, start.second, dm.widthPixels, dm.heightPixels, size, margin, minTop)
+        val iv = ImageView(this)
+        iv.setImageDrawable(applicationInfo.loadIcon(packageManager))
+        iv.contentDescription = getString(R.string.app_name)
+        iv.setPadding(dp(6), dp(6), dp(6), dp(6))
+        iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF2FFFFFF.toInt()); setStroke(dp(1), 0x33000000) }
+        iv.elevation = dp(4).toFloat()
+        val lp = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = pos.first; y = pos.second }
+        var sx = 0; var sy = 0; var ox = 0; var oy = 0; var drag = false
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        iv.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { sx = ev.rawX.toInt(); sy = ev.rawY.toInt(); ox = lp.x; oy = lp.y; drag = false; true }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX.toInt() - sx; val dy = ev.rawY.toInt() - sy
+                    if (!drag && QuickBtn.isDrag(dx, dy, slop)) drag = true
+                    if (drag) {
+                        val m = resources.displayMetrics
+                        val p = QuickBtn.clampPos(ox + dx, oy + dy, m.widthPixels, m.heightPixels, size, margin, minTop)
+                        lp.x = p.first; lp.y = p.second
+                        runCatching { wm.updateViewLayout(v, lp) }
+                    }
+                    true
+                }
+                android.view.MotionEvent.ACTION_UP -> { if (drag) QuickBtnPrefs.setPos(this, lp.x, lp.y) else openBrowse(); true }
+                else -> true
+            }
+        }
+        wm.addView(iv, lp)
+        btn = iv
+    }
+
+    /** Bấm nút nổi: tìm ô gõ đang focus (không có thì ô gõ nhìn thấy đầu tiên), mở bảng lướt; chèn = NỐI vào cuối ô chat. */
+    private fun openBrowse() {
+        val root = rootInActiveWindow
+        val n = root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable && !it.isPassword } ?: root?.let { findEditable(it) }
+        if (n == null) { say(getString(R.string.svc_tap_field), 3500); return }
+        val pkg = n.packageName?.toString().orEmpty()
+        runCatching { n.refresh() }
+        val text = QuickBtn.currentText(n.text, n.isShowingHintText)
+        try { show(n, text, "", Store.snippets, findName()) }
+        catch (ex: Exception) { Diag.note(pkg, text, "KHÔNG hiện được bảng lướt: ${ex.javaClass.simpleName} ${ex.message.orEmpty()}") }
+    }
+
+    private fun findEditable(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var found: AccessibilityNodeInfo? = null
+        fun walk(x: AccessibilityNodeInfo?, depth: Int) {
+            if (x == null || found != null || depth > 30) return
+            if (x.isEditable && !x.isPassword && x.isVisibleToUser) { found = x; return }
+            for (i in 0 until x.childCount) walk(x.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return found
+    }
+
     /** Màn chọn TO (Picker): cuộn, chọn nhiều chữ + hình, bấm đúp hình để phóng/thu. Không giới hạn số lựa chọn như popup cũ (≤8). */
     private fun show(n: AccessibilityNodeInfo, text: String, word: String, hits: List<Snippet>, name: String?) {
         hide()
@@ -110,8 +196,8 @@ class ExpanderService : AccessibilityService() {
         // Bảng chọn GỌN: cao tối đa 50% màn hình, nằm TRÊN ô gõ (không che ô gõ), tối thiểu 260dp
         val heightPx = (r.top - dp(24)).coerceIn(dp(260), (sh * 0.5f).toInt())
         val picker = Picker(this, hits.flatMap { it.options }, name, heightPx,
-            onInsert = { sel -> applySelection(n, text, word, sel, name, share = false); hide() },
-            onShare = { sel -> applySelection(n, text, word, sel, name, share = true); hide() },
+            onInsert = { sel -> markUsed(hits, sel); applySelection(n, text, word, sel, name, share = false); hide() },
+            onShare = { sel -> markUsed(hits, sel); applySelection(n, text, word, sel, name, share = true); hide() },
             onClose = { hide() },
             onEdit = { sn -> openEditor(sn?.id.orEmpty(), if (sn == null) word else ""); hide() },
             suggestOn = SuggestPrefs.enabled(this),
@@ -131,6 +217,11 @@ class ExpanderService : AccessibilityService() {
             y = (sh - r.top + dp(8)).coerceAtLeast(dp(80))
         }
         wm.addView(box, lp); popup = box
+    }
+
+    /** Ghi nhận mẫu vừa dùng (xếp "🕘 Gần dùng" trong app): mẫu nào có nội dung nằm trong lựa chọn [sel]. */
+    private fun markUsed(hits: List<Snippet>, sel: List<String>) {
+        hits.filter { h -> h.options.any { it in sel } }.forEach { SnipUsageStore.touch(this, it.id) }
     }
 
     /** Mở app ở hộp sửa mẫu: [id] rỗng = thêm mới (điền sẵn [abbr] đang gõ). */
@@ -206,7 +297,10 @@ class ExpanderService : AccessibilityService() {
         replaceTail(n, text, word, if (shareText) "" else joined)
         if (media.isEmpty()) return
         // Nhiều hình (+ ghi âm) mà KHÔNG bấm "Chia sẻ" → đưa vào Thư viện máy rồi mở BỘ CHỌN ẢNH của app chat (Zalo…): chọn nhiều ảnh như gửi thường, gửi thẳng vào khung chat đang mở.
-        if (AUTO_TAP_CHAT_PHOTO_BUTTON && !share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1) {
+        val multiImg = !share && Build.VERSION.SDK_INT >= 29 && media.any { kindOf(it) == "img" } && media.size > 1
+        // Tự bấm nút ảnh đang TẮT (AUTO_TAP_CHAT_PHOTO_BUTTON): vẫn lưu hình vào album VietTat để người dùng tự bấm nút ảnh của app chat và chọn — không bấm hộ.
+        if (multiImg && !AUTO_TAP_CHAT_PHOTO_BUTTON) { saveForManualPick(media); return }
+        if (AUTO_TAP_CHAT_PHOTO_BUTTON && multiImg) {
             // NGUYÊN NHÂN GỐC "chọn cả chữ lẫn hình → ô tin nhắn trống" (Duyên 16/11): mở bộ chọn ảnh làm app chat xoá/mất ô soạn tin nên chữ vừa chèn biến mất.
             // Nay giữ chữ trong clipboard và tự chèn lại vào ô soạn tin khi quay về app chat.
             val pk = rootInActiveWindow?.packageName?.toString().orEmpty()
@@ -231,6 +325,20 @@ class ExpanderService : AccessibilityService() {
      * vào khung chat; bảng chia sẻ chung thì bắt chọn lại người nhận. Cách làm: lưu các hình (đúng thứ tự, hình 1 mới nhất → nằm đầu danh sách) vào album "VietTat" của Thư viện,
      * ghi âm vào Tải xuống/VietTat, rồi BẤM HỘ nút ảnh của app chat → hiện bộ chọn nhiều ảnh quen thuộc của chính Zalo (tick, "Gửi (n)") và gửi vào đúng cuộc trò chuyện đang mở.
      */
+    /** Lưu hình vào album "VietTat" (ghi âm vào Tải xuống/VietTat) rồi chỉ HIỆN hướng dẫn; không tự bấm gì trong app khác. */
+    private fun saveForManualPick(media: List<String>) {
+        Thread {
+            val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
+            val auds = media.filter { kindOf(it) == "aud" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
+            if (imgs.size + auds.size < media.size) say(getString(R.string.svc_missing, media.size - imgs.size - auds.size), 9000)
+            val okImg = saveMedia(imgs, true); val okAud = saveMedia(auds, false)
+            ui.post {
+                if (okImg == 0) { say(getString(R.string.svc_gallery_fail)); return@post }
+                say(getString(R.string.svc_saved_pick, okImg) + (if (okAud > 0) getString(R.string.svc_audio_note, okAud) else ""), 10000)
+            }
+        }.start()
+    }
+
     private fun sendViaChatGallery(media: List<String>) {
         Thread {
             val imgs = media.filter { kindOf(it) == "img" }.map { File(Store.mediaDir, mediaNameOf(it)) }.filter { it.exists() }
@@ -527,5 +635,5 @@ class ExpanderService : AccessibilityService() {
 
     private fun hide() { popup?.let { runCatching { wm.removeView(it) } }; popup = null; lastText = "" }
     override fun onInterrupt() = hide()
-    override fun onDestroy() { Diag.connectedAt = 0L; hide(); super.onDestroy() }
+    override fun onDestroy() { Diag.connectedAt = 0L; hide(); hideBtn(); super.onDestroy() }
 }
