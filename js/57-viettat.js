@@ -1111,7 +1111,7 @@ async function vtSaleSave() {
 
 // ---------- ĐỀ XUẤT MỤC CHUNG: ADMIN DUYỆT HÀNG LOẠT (2026-12-10) ----------
 // Nhân viên gửi đề xuất (GAS vietTatPropose) → admin thấy khối "📝 Đề xuất mục chung chờ duyệt": ô tích, chọn tất cả, ✅ Duyệt / ❌ Từ chối đã chọn (1 lần gọi vietTatDecideMany).
-var _vtProp = { items: [], admin: false, sel: {}, at: 0 };
+var _vtProp = { items: [], admin: false, sel: {}, open: {}, at: 0 };
 function vtPropLoad(force) {
   if (typeof gsUrl === 'undefined' || !gsUrl) return Promise.resolve();
   if (!force && _vtProp.at && Date.now() - _vtProp.at < 20000) return Promise.resolve();
@@ -1124,6 +1124,15 @@ function vtPropLoad(force) {
 }
 function _vtPropPend() { return _vtProp.items.filter(function (p) { return p.status === 'pending'; }); }
 function _vtPropBrief(o) { var t = (o && o[0]) ? String(o[0]) : ''; t = t.replace(/\s+/g, ' ').trim(); return (t.length > 140 ? t.slice(0, 140) + '…' : t) + ((o || []).length > 1 ? '  (+' + ((o || []).length - 1) + ' nội dung nữa)' : ''); }
+// Bấm "Xem đầy đủ" (hoặc bấm vào dòng rút gọn) → hiện TRỌN mọi nội dung, giữ xuống dòng; trạng thái mở giữ nguyên khi vẽ lại (vd lúc tích ô chọn).
+function _vtPropFull(o) {
+  var a = o || [];
+  return a.map(function (t, i) {
+    return (a.length > 1 ? '<div style="font-size:11px;color:var(--muted);margin-top:4px">Nội dung ' + (i + 1) + '/' + a.length + '</div>' : '') +
+      '<div style="white-space:pre-wrap;overflow-wrap:anywhere">' + _vtEsc(t) + '</div>';
+  }).join('');
+}
+function vtPropToggle(id) { if (_vtProp.open[id]) delete _vtProp.open[id]; else _vtProp.open[id] = 1; vtPropRender(); }
 function _vtMyPropRender() {
   var mb = document.getElementById('vt-myprop-box'), ml = document.getElementById('vt-myprop-list'); if (!mb || !ml) return;
   var mine = _vtProp.admin ? [] : _vtProp.items.slice(0, 20);
@@ -1151,15 +1160,18 @@ function vtPropRender() {
   ['vt-prop-ok', 'vt-prop-no'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = !n; });
   var host = document.getElementById('vt-prop-list'); if (!host) return;
   host.innerHTML = list.map(function (p) {
-    var pending = p.status === 'pending', kind = p.kind === 'new' ? '➕ Mục chung MỚI' : '✏️ Sửa mục chung';
+    var open = !!_vtProp.open[p.id], pending = p.status === 'pending', kind = p.kind === 'new' ? '➕ Mục chung MỚI' : '✏️ Sửa mục chung';
     var warn = p.targetMissing ? ' <span style="color:#dc2626">· mục gốc không còn (chỉ từ chối được)</span>' : (p.conflict ? ' <span style="color:#b45309">· ⚠ mục gốc đã đổi sau khi đề xuất</span>' : '');
     var st = pending ? '' : ' <span style="color:' + (p.status === 'approved' ? '#16a34a' : '#dc2626') + '">· ' + (p.status === 'approved' ? 'đã duyệt' : 'đã từ chối' + (p.note ? ': ' + _vtEsc(p.note) : '')) + (p.decidedBy ? ' (' + _vtEsc(p.decidedBy) + ')' : '') + '</span>';
     return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px">' +
       (pending ? '<input type="checkbox" class="vt-prop-cb" style="margin-top:3px;width:16px;height:16px" data-id="' + _vtEsc(p.id) + '"' + (_vtProp.sel[p.id] ? ' checked' : '') + ' onchange="vtPropSel(this.dataset.id,this.checked)">' : '<span style="width:16px"></span>') +
       '<div style="min-width:0;flex:1"><div style="font-size:11.5px;color:var(--muted)">' + kind + ' · <b>' + _vtEsc(p.proposer || '?') + '</b>' + (p.createdAt ? ' · ' + _vtEsc(String(p.createdAt).slice(0, 10)) : '') + warn + st + '</div>' +
       '<div style="font-weight:700;margin:2px 0;overflow-wrap:anywhere">' + _vtEsc(p.abbr) + (p.nhom ? ' <span style="font-weight:400;color:var(--muted)">📁 ' + _vtEsc(String(p.nhom).split('/').join(' › ')) + '</span>' : '') + '</div>' +
-      '<div style="overflow-wrap:anywhere">' + _vtEsc(_vtPropBrief(p.options)) + '</div>' +
-      (p.kind !== 'new' && p.target ? '<div style="font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere">Hiện tại (' + _vtEsc(p.target.abbr || '') + '): ' + _vtEsc(_vtPropBrief(p.target.options)) + '</div>' : '') +
+      (open
+        ? (p.keyword ? '<div style="font-size:11px;color:var(--muted)">Từ khoá: ' + _vtEsc(p.keyword) + '</div>' : '') + _vtPropFull(p.options)
+        : '<div class="vt-prop-brief" data-id="' + _vtEsc(p.id) + '" onclick="vtPropToggle(this.dataset.id)" title="Bấm để xem đầy đủ" style="cursor:pointer;overflow-wrap:anywhere">' + _vtEsc(_vtPropBrief(p.options)) + '</div>') +
+      (p.kind !== 'new' && p.target ? '<div style="font-size:11px;color:var(--muted);margin-top:' + (open ? '8px;border-top:1px dashed var(--border);padding-top:6px' : '2px') + ';overflow-wrap:anywhere">Hiện tại (' + _vtEsc(p.target.abbr || '') + '):' + (open ? _vtPropFull(p.target.options) : ' ' + _vtEsc(_vtPropBrief(p.target.options))) + '</div>' : '') +
+      '<button type="button" class="btn sm vt-prop-more" data-id="' + _vtEsc(p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="vtPropToggle(this.dataset.id)" style="margin-top:6px">' + (open ? '▲ Thu gọn' : '👁 Xem đầy đủ') + '</button>' +
       '</div></div>';
   }).join('');
 }
