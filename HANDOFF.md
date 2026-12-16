@@ -1,3 +1,9 @@
+## 2026-12-17 (phiên Claude — PANCAKE AI KHÔNG CẦN KHOÁ) — BƯỚC 3/3 (VERSION + DOCS) XONG, push main — HOÀN TẤT CHUỖI
+- ✅ BƯỚC 3: `extension-pancake/manifest.json` version 2026.12.17.1→**2026.12.17.2**, `extension-zalo/manifest.json` 2026.12.16.3→**2026.12.17.1** (Chrome nhận bản có thông báo mới); `docs/SECURITY-PLAN.md` ghi đường không khoá + rủi ro còn lại + cách đóng (`luckyRequireKey`).
+- TÓM TẮT CHUỖI: server (`_luckyExtNoKey_`, bước 1, 476024e1) → thông báo client (bước 2, 2e069f9e) → version/docs (bước 3). Test: lucky-create 60 ok (phá thử 8 chỗ đều đỏ), pancake/zalo/viettat-lucky, lucky-ui, lucky-list-ui.
+- ĐANG LÀM: không.
+- ⏭ VIỆC KẾ TIẾP (Duyên làm): (1) Deploy GAS mới (nút "Đồng bộ mã GAS mới nhất" → Deploy New version) — KHÔNG deploy thì Pancake AI vẫn báo AUTH; (2) nạp lại extension Pancake/Zalo (chrome://extensions → Tải lại) để có version mới; (3) thử tạo mã bốc thăm ở Pancake AI, chọn đúng "CS đang dùng"; (4) cổng nguồn `pancake` đang TẮT — nếu bật thì request không khoá bị chặn trước luckyCreate_ (cần xử lý riêng).
+
 ## 2026-12-17 (phiên Claude — PANCAKE AI KHÔNG CẦN KHOÁ) — BƯỚC 2/3 (THÔNG BÁO LỖI CLIENT) XONG, push main
 - ✅ BƯỚC 2: thông báo AUTH khi tạo mã bốc thăm ở 3 nơi — `extension-pancake/pancake-content.js`, `extension-zalo/zalo-content.js`, `viettat.html` — đổi từ "Extension chưa được cấp khoá…" (kết luận SAI vì giờ không cần khoá) thành "Chưa xác nhận được người tạo mã — chọn đúng \"CS đang dùng\" ở đầu panel (tài khoản CRM đang hoạt động). Vẫn lỗi thì nhờ admin kiểm tra tài khoản, hoặc nhập \"Khoá extension\" ở trang Cài đặt." `viettat-sw.js` V `viettat-v8`→`v9` để máy cài PWA nhận bản mới.
 - Test: `tools/test-pancake-lucky.js` ca AUTH đổi (nhắc "CS đang dùng", không còn "chưa được cấp khoá"); phá thử (trả thông báo cũ) → đỏ. pancake/zalo/viettat-lucky, lucky-create, lucky-ui, lucky-list-ui, check-health đạt.
