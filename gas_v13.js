@@ -18036,7 +18036,7 @@ function readVietTat_(caller) {
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
-  try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  try { Array.prototype.push.apply(out, _vtFromTemplates_(out, caller)); } catch (eTpl) {}
   if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
@@ -18046,6 +18046,7 @@ function readVietTat_(caller) {
 // Muc co fromTpl:true: client KHONG sua/xoa tai Viet tat (sua o Quan ly mau). Viet tat tu sheet VietTat luon THANG khi trung (khong bi mau de len).
 // Viet tat = tieu de mau bo dau/khoang trang (toi da 30 ky tu); tu khoa gom tieu de, chu cai dau, san pham, chu de, tag, tung tu — go mot phan dau cung ra (client khop theo tien to).
 var VIETTAT_TPL_MAX = 300, VIETTAT_TPL_NHOM = 'Mẫu tin';
+var VIETTAT_TPL_NHOM_PENDING = 'Mẫu tin chờ duyệt';
 // 2026-11-14 (Duyen: "dua muc tin nhan mau dung duoc tai ung dung viet tat"): MAC DINH lay MOI mau DA DUYET (cua bat ky ai).
 // Dat true de quay lai pham vi cu: chi mau do ADMIN dang hoat dong tao.
 var VIETTAT_TPL_ONLY_ADMIN = false;
@@ -18077,7 +18078,10 @@ function _vtTplKeyword_(t) {
   });
   return out.join(',');
 }
-function _vtFromTemplates_(existing) {
+// 16/12/2026 (Duyen: "cho nhan vien van duoc day mau len CRM binh thuong, nv vao tk cua minh deu xem duoc"): NV DA DANG NHAP (web / extension co khoa) thay ca mau tin CHO DUYET trong Viet tat,
+// de vao thu muc rieng "Mau tin cho duyet" + co pending:true, xep SAU mau da duyet (khong chiem viet tat cua mau da duyet, khong day mau da duyet ra khoi gioi han VIETTAT_TPL_MAX). An danh: chi mau da duyet. Mau bi tu choi: khong hien.
+function _vtFromTemplates_(existing, caller) {
+  var seePending = !!(caller && caller.role && caller.role !== 'anon');
   var admins = VIETTAT_TPL_ONLY_ADMIN ? _vtAdminKeys_() : null;
   if (admins && !Object.keys(admins).length) return [];
   var sh = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS), last = sh.getLastRow();
@@ -18086,14 +18090,15 @@ function _vtFromTemplates_(existing) {
   for (var i = 0; i < vals.length; i++) {
     if (!vals[i][0]) continue;
     var t = _tplRowToObj_(vals[i]);
-    if (t.status !== 'approved' || !String(t.content || '').trim()) continue;
+    if (!(t.status === 'approved' || (seePending && t.status === 'pending')) || !String(t.content || '').trim()) continue;
+    t._pending = t.status === 'pending';
     if (admins && !admins[_vtKey_(t.createdBy)]) continue;
     var d = t.updatedAt || t.createdAt, ms = d ? new Date(d).getTime() : 0;
     t._ms = isNaN(ms) ? 0 : ms;
     items.push(t);
   }
   // Mau co viet tat do nguoi soan dat dung truoc: giu cho ten da chon, mau tu suy ra tu tieu de khong chiem mat (con lai: moi nhat truoc).
-  items.sort(function (a, b) { var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
+  items.sort(function (a, b) { if (a._pending !== b._pending) return a._pending ? 1 : -1; var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
   var used = {}, out = [];
   (existing || []).forEach(function (o) { var k = _vtKey_(o.abbr); if (k) used[k] = 1; });   // used[] theo _vtKey_ (bo dau/hoa thuong) de 'BaoHanh' va 'baohanh' khong trung
   items.slice(0, VIETTAT_TPL_MAX).forEach(function (t) {
@@ -18106,9 +18111,9 @@ function _vtFromTemplates_(existing) {
     used[_vtKey_(abbr)] = 1;
     var imgs = [];
     (Array.isArray(t.images) ? t.images : []).forEach(function (u, k) { var id = _vtTplImgId_(u); if (id && imgs.length < VIETTAT_MAX_IMAGES) imgs.push({ id: id, name: 'anh' + (k + 1) }); });
-    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_(VIETTAT_TPL_NHOM + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
+    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_((t._pending ? VIETTAT_TPL_NHOM_PENDING : VIETTAT_TPL_NHOM) + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
                options: [String(t.content).trim().slice(0, 4000)], images: imgs, audios: [], scope: 'team', owner: '', createdBy: String(t.createdBy || ''), updatedAt: t._ms,
-               fromTpl: true, tplId: String(t.id) });
+               fromTpl: true, tplId: String(t.id), pending: !!t._pending });
   });
   return out;
 }
