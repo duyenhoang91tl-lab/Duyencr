@@ -1,7 +1,10 @@
 ## 2026-12-16 (phiên Claude — SALE TỰ ĐỔI MẬT KHẨU TRONG HỒ SƠ NHÂN VIÊN)
 - Nguyên nhân gốc: chỉ admin đổi được mật khẩu (saveUsers cần token admin), sale không tự đổi được.
 - ✅ BƯỚC 1 — máy chủ: `changeMyPassword_` trong gas_v13.js (+ gas/*.gs khớp). Tài khoản lấy từ token phiên, phải đúng mật khẩu hiện tại (chung bộ đếm sai 5 lần/10 phút), mật khẩu mới ≥8 ký tự, khác cũ, không chứa tên đăng nhập; tài khoản test bị chặn; ghi AuditLog. `tools/test-change-password.js` 16 ca.
-- ⏭ ĐANG LÀM / BƯỚC KẾ: bước 2 — mục "Cài đặt cá nhân" trong `js/47-staff-profile.js`.
+- ✅ BƯỚC 2 — web: Hồ sơ nhân viên (🪪) có mục "⚙ Cài đặt cá nhân → 🔑 Đổi mật khẩu" (`js/47-staff-profile.js`, `?v=20261216e`). Chỉ hiện ở hồ sơ của chính mình, ẩn với tài khoản test; chặn mật khẩu yếu bằng `_pwWeak_`. `tools/test-change-password-ui.js` 17 ca; đã xem ảnh khổ 390px.
+- ⚠ Lưu ý: đổi mật khẩu KHÔNG đăng xuất các máy đang đăng nhập (token sống tối đa 7 ngày). Sale quên mật khẩu cũ → admin đặt lại như trước.
+- ⚠ Thấy khi chạy `build-dist`: nó sinh lại `css/99-dark-auto.css` lệch 2 dòng so với bản trên main (có từ trước, không sửa).
+- ĐANG LÀM: không. ⏭ VIỆC KẾ TIẾP: chờ deploy-gas + deploy-web xanh, Duyên Ctrl+F5 rồi thử đổi mật khẩu bằng 1 tài khoản sale.
 
 ## 2026-12-16 (phiên Claude — ADMIN DUYỆT VIẾT TẮT: BẤM XEM ĐẦY ĐỦ NỘI DUNG) — XONG, push main
 - Nguyên nhân gốc: khối "📝 Đề xuất mục chung chờ duyệt" (tab Zalo AI trên web) chỉ hiện 140 ký tự của nội dung đầu + "(+N nội dung nữa)".
