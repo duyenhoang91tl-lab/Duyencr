@@ -609,6 +609,7 @@ var _v9PrevSwitchTab = switchTab;
 var _activeV9Tab = 'list';
 switchTab = function(tab, el){
   if (tab === 'dailybrief' && !_dbStandalone){ _dbOpenStandalone(); return; } // Bao cao ngay = trang rieng
+  var _prevTabV9 = _activeV9Tab;
   _v9PrevSwitchTab(tab, el);
   _activeV9Tab = tab;
   // Bộ lọc KH (sidebar) chỉ dành cho tab Danh sách KH → các tab khác ẩn đi để không bị kẹt màn bên trái (nhất là điện thoại)
@@ -621,7 +622,11 @@ switchTab = function(tab, el){
   else if (tab === 'team') renderTeamTab();
   else if (tab === 'audit') renderAuditTab();
   else if (tab === 'uploaddata') renderUploadDataTab();
-  else if (tab === 'salesreport') renderSalesReportTab();
+  else if (tab === 'salesreport') {
+    // Duyên 2026-12-15: mở tab Báo cáo từ tab khác mà đang ở Báo cáo B → mặc định Tháng này (đổi ngày thì tải lại số)
+    if (_prevTabV9 !== 'salesreport' && _srState.sub === 'B' && typeof _srBSetMonth_ === 'function' && _srBSetMonth_()) _srLoad(true);
+    else renderSalesReportTab();
+  }
   else if (tab === 'pancake') renderPancakeTab();
   else if (tab === 'kpipancake') renderKpiPancakeTab();
   else if (tab === 'mktchecklist') renderMktChecklistTab();

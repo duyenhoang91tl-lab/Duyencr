@@ -7,12 +7,17 @@ JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), { runScripts: 'dangerou
   beforeParse(w) { const m = {}; try { Object.defineProperty(w, 'localStorage', { configurable: true, value: { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, clear: () => { for (const k in m) delete m[k]; } } }); } catch (e) {} w.fetch = () => Promise.reject(new Error('offline')); } }).then(dom => setTimeout(() => {
   const w = dom.window, d = w.document, vis = n => [...d.querySelectorAll('.tplhub-pane')].filter(p => p.style.display !== 'none').map(p => p.dataset.pane).join();
   const pn = [...d.querySelectorAll('.tplhub-pane')].map(p => p.dataset.pane).sort().join();
-  ok(pn === 'ai,suggest,tpl,vt', '4 khối đã gắn nhãn pane: ' + pn);
-  ok(typeof w.tplHubShow === 'function' && d.querySelectorAll('#tplhub-nav button').length === 4, 'có thanh 4 tab con');
-  ok(vis() === 'suggest', 'mặc định chỉ hiện Gợi ý nhanh (hiện: ' + vis() + ')');
-  w.tplHubShow('vt'); ok(vis() === 'vt' && d.querySelector('#tplhub-nav button.on').dataset.pane === 'vt', 'bấm Viết tắt → chỉ hiện Viết tắt');
-  ok(w.localStorage.getItem('ome_tplhub_pane') === 'vt', 'nhớ khối vừa dùng');
-  w.tplHubShow('tpl'); ok(vis() === 'tpl', 'Mẫu tin nhắn');
+  const sub = () => d.getElementById('tplhub-sub').style.display;
+  ok(pn === 'ai,suggest,tpl,vt', '4 khối vẫn có nhãn pane: ' + pn);
+  ok(typeof w.tplHubShow === 'function' && d.querySelectorAll('#tplhub-nav button').length === 3, 'thanh chính còn 3 mục (Gợi ý · Mẫu tin & viết tắt · AI đã học)');
+  ok(/Mẫu tin & viết tắt/.test(d.querySelector('#tplhub-nav [data-pane=lib]').textContent), 'có MỘT mục "Mẫu tin & viết tắt"');
+  ok(vis() === 'suggest' && sub() === 'none', 'mặc định chỉ hiện Gợi ý nhanh, chưa hiện công tắc con (hiện: ' + vis() + ')');
+  w.tplHubShow('lib'); ok(vis() === 'vt' && sub() !== 'none' && d.querySelector('#tplhub-nav button.on').dataset.pane === 'lib', 'bấm mục gộp → hiện danh sách viết tắt + công tắc con');
+  w.tplHubShow('tpl'); ok(vis() === 'tpl' && d.querySelector('#tplhub-sub button.on').dataset.sub === 'tpl' && d.querySelector('#tplhub-nav button.on').dataset.pane === 'lib', 'công tắc con → Quản lý & duyệt mẫu, nút chính vẫn là mục gộp');
+  ok(w.localStorage.getItem('ome_tplhub_pane') === 'lib' && w.localStorage.getItem('ome_tplhub_sub') === 'tpl', 'nhớ mục gộp và khối con vừa dùng');
+  w.tplHubShow('ai'); ok(vis() === 'ai' && sub() === 'none', 'sang AI đã học → ẩn công tắc con');
+  w.tplHubShow('lib'); ok(vis() === 'tpl', 'quay lại mục gộp → nhớ khối con (Quản lý & duyệt mẫu)');
+  w.tplHubShow('vt'); ok(vis() === 'vt', "tplHubShow('vt') cũ vẫn mở đúng khối Viết tắt");
   w.tplHubShow('xyz'); ok(vis() === 'suggest', 'tên lạ → về Gợi ý nhanh');
   // id cũ còn nguyên
   ['mt-form-wrap','mt-f-id','mt-f-title','mt-f-product','mt-f-group','mt-f-topic','mt-f-tags','mt-f-abbr-info','mt-f-content','mt-f-imgs','mt-f-img-previews','mt-f-img-btn','mt-f-img-status','mt-f-save-btn','mt-form-hint','mt-list','mt-suggest','mt-bulk','mt-search','mt-status-filter','mt-group-filter','vt-section','vt-list'].forEach(id => { if (!d.getElementById(id)) { bad++; console.log('FAIL thiếu id', id); } });

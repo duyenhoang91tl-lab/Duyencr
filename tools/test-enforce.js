@@ -17,8 +17,8 @@ const ctx = {
 vm.createContext(ctx);
 const mapSrc = src.slice(src.indexOf('var NTL_ACTIONS_ ='), src.indexOf('function _ntlKey_'));
 const encSrc = src.slice(src.indexOf('var EXT_ALLOWED_ ='), src.indexOf('function _enfModes_'));
-vm.runInContext(mapSrc + encSrc + 'var ENF_SOURCES_ = ["web","zalo","pancake","other"]; var EXT_KEY_NAMES_ = ["zalo","pancake"];\n' +
-  fn('_secEq_') + fn('_extKeys_') + fn('_extKeyNew_') + fn('_extKeyEnsure_') + fn('_extKeyWho_') + fn('_enfModes_') + fn('_enfSet_') + fn('_srcBucket_') + fn('_enforceCheck_') + fn('xemTrangThaiChan') +
+vm.runInContext(mapSrc + encSrc + 'var ENF_SOURCES_ = ["web","zalo","pancake","other"]; var EXT_KEY_NAMES_ = ["zalo","pancake"]; var EXT_DEFAULT_KEY_ = "11223344";\n' +
+  fn('_extDefaultKeyOn_') + fn('_secEq_') + fn('_extKeys_') + fn('_extKeyNew_') + fn('_extKeyEnsure_') + fn('_extKeyWho_') + fn('_enfModes_') + fn('_enfSet_') + fn('_srcBucket_') + fn('_enforceCheck_') + fn('xemTrangThaiChan') +
   fn('batChanWeb') + fn('tatChanWeb') + fn('batChanZalo') + fn('tatChanZalo') + fn('batChanPancake') + fn('tatChanPancake') + fn('batChanKhac') + fn('tatChanKhac') + fn('xemBiMatPhien') +
   `var _sessSecret_ = function(){ return ${JSON.stringify(secret)}; };\n` + fn('_sessSign_') + fn('_sessVerify_'), ctx);
 const mk = (u, e) => { const b = b64u(JSON.stringify({ u, e })); return b + '.' + b64u(crypto.createHmac('sha256', secret).update(b).digest()); };

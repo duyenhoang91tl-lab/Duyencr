@@ -87,4 +87,37 @@ ok(rowsOf().filter(x => x[1] === '0988888885').every(x => x[2] === 'Chị Lan'),
 ok(ctx.LUCKY_POST_ACTIONS_.luckyCreate === 1 && ctx.NTL_ACTIONS_.luckyCreate === 1 && ctx.EXT_ALLOWED_.zalo.luckyCreate === 1 && ctx.EXT_ALLOWED_.pancake.luckyCreate === 1, 'đã đăng ký NTL_ACTIONS_, EXT_ALLOWED_ (zalo + pancake), LUCKY_POST_ACTIONS_');
 const viaPost = J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'luckyCreate', token: 'ad', phone: '0912345678', date: '2026-12-15', n: 2 }) } }));
 ok(viaPost.ok && viaPost.codes.length === 2, 'doPost định tuyến luckyCreate');
+
+// ── Pancake AI / Zalo AI KHÔNG cần khoá extension (Duyên 17/12): src=pancake|zalo + tên CS là tài khoản ĐANG HOẠT ĐỘNG ──
+{
+  const usersSh = mkSheet(); usersSh.getDataRange = () => ({ getValues: () => usersSh.rows.map(r => r.slice()) });
+  const U = (username, name, active, names) => [username, '', 'cs', name, 'Team A', active, names ? JSON.stringify(names) : '', '', 'online', '', '', ''];
+  usersSh.rows = [['username', 'passHash', 'role', 'name', 'team', 'active', 'names', 'perms', 'saleType', 'startDate', 'joinDate', 'viewMonths'], U('duyenht', 'Duyên HT', true, ['Duyên', 'dht']), U('hoa', 'Hoa Nguyễn', true, null), U('nghi', 'Nghi', false, null)];
+  sheets[ctx.SH_USER] = usersSh;
+  let strict = null; const realGet = ctx.getSetting_; ctx.getSetting_ = k => (k === 'luckyRequireKey' ? strict : realGet(k));
+  const nk = (o, i) => call(Object.assign({ src: 'pancake', phone: '09777000' + String(10 + (i || 0)), date: '2026-12-17', n: 2 }, o));
+  let x = nk({ userName: 'duyenht', saleName: 'duyenht' }, 1);
+  ok(x.ok && x.codes.length === 2, 'KHÔNG khoá: src=pancake + tên là username đang hoạt động → tạo được');
+  ok(rowsOf().filter(y => y[1] === '0977700011').every(y => y[8] === 'Duyên HT' && y[3] === 'duyenht'), 'createdBy = tên chuẩn trong CRM (Duyên HT); cột sale = tên CS panel gửi');
+  ok(nk({ userName: 'DUYÊN' }, 2).ok && nk({ userName: 'dht' }, 3).ok && nk({ userName: 'Duyên HT' }, 4).ok && nk({ userName: '  hoa   nguyễn ' }, 5).ok, 'khớp bí danh / họ tên / hoa-thường / dư khoảng trắng');
+  ok(call({ src: 'zalo', userName: 'hoa', phone: '0977700020', date: '2026-12-17', n: 1 }).ok, 'src=zalo cũng được');
+  ok(nk({ userName: 'Người lạ' }, 6).code === 'AUTH' && nk({ userName: '' }, 7).code === 'AUTH' && nk({}, 8).code === 'AUTH', 'tên không có trong CRM / rỗng / thiếu → AUTH');
+  ok(nk({ userName: 'nghi' }, 9).code === 'AUTH' && nk({ userName: 'Nghi' }, 9).code === 'AUTH', 'tài khoản ĐÃ KHOÁ (active=false) → AUTH');
+  ok(nk({ userName: 'duyenht', src: '' }, 10).code === 'AUTH' && nk({ userName: 'duyenht', src: 'web' }, 10).code === 'AUTH' && nk({ userName: 'duyenht', src: 'other' }, 10).code === 'AUTH', 'không phải extension (src rỗng/web/other) → vẫn AUTH: web chỉ vào bằng token');
+  x = nk({ userName: 'duyenht', ek: 'khoa-sai-cu' }, 11); ok(x.ok, 'khoá cũ/SAI trong máy bị BỎ QUA (không cần khoá nên không phạt người đã lỡ nhập sai)');
+  x = nk({ userName: 'duyenht' }, 1); ok(x.code === 'DUP' && x.existing.length === 2, 'chống trùng lô vẫn chạy với đường không khoá');
+  x = nk({ userName: 'duyenht', force: true }, 1); ok(x.code === 'DUP', 'KHÔNG khoá + force:true → vẫn DUP (priv=false, chỉ admin ghi đè)');
+  const nUsers = rowsOf().length; nk({ userName: 'Người lạ' }, 12); ok(rowsOf().length === nUsers, 'bị từ chối thì KHÔNG ghi dòng nào');
+  // công tắc chặt: Settings luckyRequireKey
+  ['1', 'true', 'YES', ' on '].forEach(v => { strict = v; ok(nk({ userName: 'duyenht' }, 13).code === 'AUTH', 'luckyRequireKey=' + JSON.stringify(v) + ' → bắt buộc token/khoá, đường không khoá đóng lại'); });
+  strict = '1'; ok(call({ ek: 'PK', userName: 'Sale Pancake', phone: '0977700030', date: '2026-12-17', n: 1 }).ok && call({ token: 's1', phone: '0977700031', date: '2026-12-17', n: 1 }).ok, 'chế độ chặt: khoá hợp lệ và token vẫn dùng được');
+  ['0', 'false', '', null].forEach(v => { strict = v; ok(nk({ userName: 'duyenht' }, 14 + (v === '0' ? 0 : v === 'false' ? 1 : v === '' ? 2 : 3)).ok, 'luckyRequireKey=' + JSON.stringify(v) + ' → không chặt, vào bình thường'); });
+  strict = null;
+  // đường doPost thật (cổng nguồn mặc định TẮT): không token, không ek
+  const viaPostNk = J(ctx.doPost({ postData: { contents: JSON.stringify({ src: 'pancake', action: 'luckyCreate', saleName: 'duyenht', userName: 'duyenht', phone: '0977700040', date: '2026-12-17', n: 1 }) } }));
+  ok(viaPostNk.ok && viaPostNk.codes.length === 1, 'doPost: src=pancake, KHÔNG ek, KHÔNG token → tạo được');
+  const viaPostBad = J(ctx.doPost({ postData: { contents: JSON.stringify({ src: 'pancake', action: 'luckyCreate', saleName: 'khong-ai', phone: '0977700041', date: '2026-12-17', n: 1 }) } }));
+  ok(!viaPostBad.ok && viaPostBad.code === 'AUTH', 'doPost: tên không có trong CRM → AUTH');
+  ctx.getSetting_ = realGet; delete sheets[ctx.SH_USER];
+}
 if (fails) { console.log(fails + ' FAIL'); process.exit(1); } console.log('ALL LUCKY-CREATE TESTS PASSED');
