@@ -828,7 +828,7 @@ var MSG_TPL_STATUS_ = { approved: 1, pending: 1, rejected: 1 };
 
 // Danh tinh nguoi goi: token phien web (that, doc vai tro tu sheet Users) > khoa extension (chi biet la extension, TEN tu khai) > an danh.
 // Nhan vien (khong phai admin/manager) chi duoc DE XUAT mau (status=pending); chi admin/manager moi duyet duoc.
-function _tplCaller_(token, ek, nameHint) {
+function _tplCaller_(token, ek, nameHint, src) {
   var c = { role: 'anon', name: '', priv: false, via: 'none' };
   var su = null;
   try { su = token ? _sessUser_(token) : null; } catch (e) { su = null; }
@@ -837,7 +837,7 @@ function _tplCaller_(token, ek, nameHint) {
     c.priv = MSG_TPL_APPROVER_ROLES_.indexOf(c.role) >= 0; c.via = 'web';
     return c;
   }
-  var who = _extKeyWho_(ek);
+  var who = arguments.length >= 4 ? _extKeyWho_(ek, src) : _extKeyWho_(ek);
   c.via = (who === 'zalo' || who === 'pancake') ? 'ext' : 'none';
   c.role = c.via === 'ext' ? 'ext' : 'anon';
   c.name = String(nameHint || '').trim().slice(0, 60);
@@ -1290,22 +1290,37 @@ function vietTatSaleMap_() {
   }
   return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
+// TAI KHOAN DUNG CHUNG (Duyen 16/12/2026: "tk test123 la tk cho nv dung chung nen ai cung xem duoc"): viet tat CA NHAN cua cac tai khoan nay moi nguoi DA DANG NHAP (web/extension/app) deu XEM duoc.
+// CHI XEM: sua/xoa van chi nguoi dung chinh tai khoan do (saveVietTat_ kiem _vtSame_(owner, caller.name)). Them tai khoan dung chung: Script Property VT_SHARED_OWNERS = "test123,ten_khac" (dau , ; hoac xuong dong).
+var VT_SHARED_OWNERS_ = ['test123'];
+function _vtIsSharedOwner_(owner) {
+  var k = _vtKey_(owner); if (!k) return false;
+  var list = VT_SHARED_OWNERS_.slice();
+  try { var p = PropertiesService.getScriptProperties().getProperty('VT_SHARED_OWNERS'); if (p) list = list.concat(String(p).split(/[,;\n]+/)); } catch (e) {}
+  for (var i = 0; i < list.length; i++) if (_vtKey_(list[i]) === k) return true;
+  return false;
+}
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
+  var loggedIn = !!(caller && caller.role && caller.role !== 'anon');   // da dang nhap (web) hoac extension co khoa; an danh thi KHONG
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
       if (!vals[i][0]) continue;
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
-      if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
-      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
+      var mine = o.scope === 'me' && _vtSame_(o.owner, caller && caller.name);
+      if (o.scope === 'me' && !mine) {
+        if (loggedIn && _vtIsSharedOwner_(o.owner)) o.shared = true;   // tai khoan dung chung: hien cho moi nguoi (chi xem)
+        else continue;                                                  // muc rieng nguoi khac: khong tra ve
+      }
+      if (mine && o.baseId) { hidden[o.baseId] = 1; nHidden++; }      // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay (chi ban rieng CUA MINH)
       out.push(o);
     }
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
-  try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  try { Array.prototype.push.apply(out, _vtFromTemplates_(out, caller)); } catch (eTpl) {}
   if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
@@ -1315,6 +1330,7 @@ function readVietTat_(caller) {
 // Muc co fromTpl:true: client KHONG sua/xoa tai Viet tat (sua o Quan ly mau). Viet tat tu sheet VietTat luon THANG khi trung (khong bi mau de len).
 // Viet tat = tieu de mau bo dau/khoang trang (toi da 30 ky tu); tu khoa gom tieu de, chu cai dau, san pham, chu de, tag, tung tu — go mot phan dau cung ra (client khop theo tien to).
 var VIETTAT_TPL_MAX = 300, VIETTAT_TPL_NHOM = 'Mẫu tin';
+var VIETTAT_TPL_NHOM_PENDING = 'Mẫu tin chờ duyệt';
 // 2026-11-14 (Duyen: "dua muc tin nhan mau dung duoc tai ung dung viet tat"): MAC DINH lay MOI mau DA DUYET (cua bat ky ai).
 // Dat true de quay lai pham vi cu: chi mau do ADMIN dang hoat dong tao.
 var VIETTAT_TPL_ONLY_ADMIN = false;
@@ -1346,7 +1362,10 @@ function _vtTplKeyword_(t) {
   });
   return out.join(',');
 }
-function _vtFromTemplates_(existing) {
+// 16/12/2026 (Duyen: "cho nhan vien van duoc day mau len CRM binh thuong, nv vao tk cua minh deu xem duoc"): NV DA DANG NHAP (web / extension co khoa) thay ca mau tin CHO DUYET trong Viet tat,
+// de vao thu muc rieng "Mau tin cho duyet" + co pending:true, xep SAU mau da duyet (khong chiem viet tat cua mau da duyet, khong day mau da duyet ra khoi gioi han VIETTAT_TPL_MAX). An danh: chi mau da duyet. Mau bi tu choi: khong hien.
+function _vtFromTemplates_(existing, caller) {
+  var seePending = !!(caller && caller.role && caller.role !== 'anon');
   var admins = VIETTAT_TPL_ONLY_ADMIN ? _vtAdminKeys_() : null;
   if (admins && !Object.keys(admins).length) return [];
   var sh = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS), last = sh.getLastRow();
@@ -1355,14 +1374,15 @@ function _vtFromTemplates_(existing) {
   for (var i = 0; i < vals.length; i++) {
     if (!vals[i][0]) continue;
     var t = _tplRowToObj_(vals[i]);
-    if (t.status !== 'approved' || !String(t.content || '').trim()) continue;
+    if (!(t.status === 'approved' || (seePending && t.status === 'pending')) || !String(t.content || '').trim()) continue;
+    t._pending = t.status === 'pending';
     if (admins && !admins[_vtKey_(t.createdBy)]) continue;
     var d = t.updatedAt || t.createdAt, ms = d ? new Date(d).getTime() : 0;
     t._ms = isNaN(ms) ? 0 : ms;
     items.push(t);
   }
   // Mau co viet tat do nguoi soan dat dung truoc: giu cho ten da chon, mau tu suy ra tu tieu de khong chiem mat (con lai: moi nhat truoc).
-  items.sort(function (a, b) { var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
+  items.sort(function (a, b) { if (a._pending !== b._pending) return a._pending ? 1 : -1; var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
   var used = {}, out = [];
   (existing || []).forEach(function (o) { var k = _vtKey_(o.abbr); if (k) used[k] = 1; });   // used[] theo _vtKey_ (bo dau/hoa thuong) de 'BaoHanh' va 'baohanh' khong trung
   items.slice(0, VIETTAT_TPL_MAX).forEach(function (t) {
@@ -1375,9 +1395,9 @@ function _vtFromTemplates_(existing) {
     used[_vtKey_(abbr)] = 1;
     var imgs = [];
     (Array.isArray(t.images) ? t.images : []).forEach(function (u, k) { var id = _vtTplImgId_(u); if (id && imgs.length < VIETTAT_MAX_IMAGES) imgs.push({ id: id, name: 'anh' + (k + 1) }); });
-    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_(VIETTAT_TPL_NHOM + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
+    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_((t._pending ? VIETTAT_TPL_NHOM_PENDING : VIETTAT_TPL_NHOM) + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
                options: [String(t.content).trim().slice(0, 4000)], images: imgs, audios: [], scope: 'team', owner: '', createdBy: String(t.createdBy || ''), updatedAt: t._ms,
-               fromTpl: true, tplId: String(t.id) });
+               fromTpl: true, tplId: String(t.id), pending: !!t._pending });
   });
   return out;
 }

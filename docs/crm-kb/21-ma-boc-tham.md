@@ -17,7 +17,7 @@
 ## CHƯA làm (theo thứ tự)
 B4a/B4b (CRM web: tab "🎁 Mã bốc thăm" + form + cài luật) → B5a/B5b (extension Zalo/Pancake, viết tắt) → B6 (Android) → B7 (bốc thăm, chỉ admin) → **B9 đầy đủ** (làm cuối).
 Hệ quả hiện tại: mã đã có đường kích hoạt theo tick POS nhưng CHƯA có giao diện tạo mã trên web (B4a), nên chưa mã nào được sale tạo ngoài gọi API.
-⚠ Mã `trung` (đã trúng) hiện không tính vào hạn mức đơn → B7 phải đảm bảo bốc xong không làm đơn được gắn thêm mã.
+Mã `trung` (đã trúng) CHIẾM hạn mức đơn như `active` (`_luckyBatchesFromRows_` + `luckyMatch_` không bao giờ đổi trạng thái của nó) nên bốc xong không có đơn nào bị gắn thêm mã. Khách tra `luckyPublic` thấy mã `trung` (nhãn 🏆 Trúng thưởng) + trường `won`; danh sách khách tham gia vẫn giữ mã đó (đã che, không đánh dấu trúng) — B7c.
 ⚠ Chưa bắt buộc (cân nhắc): sale thường tối đa `luckyRules.maxPerOrder` mã/lô (main đang cho 1–10); chặn ngày lập đơn ngoài 35 ngày trước → ngày mai.
 
 ## B9 đầy đủ — cần Duyên đưa trước khi chốt

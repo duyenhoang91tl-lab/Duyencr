@@ -2815,18 +2815,32 @@ function _extKeyRotate_(which) {
   PropertiesService.getScriptProperties().setProperty('extApiKeys', JSON.stringify(ks));
   return ks;
 }
+// KHOA MAC DINH (Duyen 17/12/2026): khoa dung san, LUON duoc chap nhan them (khoa ngau nhien da phat van dung nhu cu) — extension khong can nhap khoa.
+// LUU Y BAO MAT: khoa nay nam trong repo/extension nen ai cung biet = chi con tac dung dau nguon, khong bao ve that. Tat bang Settings extDefaultKeyOff = 1/true/yes/on (khong can deploy lai).
+// Khoa mac dinh chi hop le khi request tu khai src = zalo | pancake (src khac/rong -> 'sai'); goi _extKeyWho_(ek) KHONG co tham so src (cho cu) -> coi la 'zalo' (chi de biet la extension).
+var EXT_DEFAULT_KEY_ = '11223344';
+function _extDefaultKeyOn_() {
+  var off = ''; try { off = String(getSetting_('extDefaultKeyOff') || '').trim().toLowerCase(); } catch (e) { off = ''; }
+  return !(off === '1' || off === 'true' || off === 'yes' || off === 'on');
+}
 // '' = khong gui khoa; 'sai' = gui nhung khong khop khoa nao; 'zalo' / 'pancake' = khop khoa cua extension do (so sanh hang thoi gian).
-function _extKeyWho_(ek) {
+function _extKeyWho_(ek, src) {
   ek = String(ek || '');
   if (!ek) return '';
-  var ks = _extKeys_();
-  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) return EXT_KEY_NAMES_[i]; }
+  var ks = _extKeys_(), hit = [], sh = String(src || '').trim().toLowerCase();
+  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) hit.push(EXT_KEY_NAMES_[i]); }
+  if (_secEq_(ek, EXT_DEFAULT_KEY_) && _extDefaultKeyOn_()) {
+    if (arguments.length < 2) { if (!hit.length) hit = ['zalo']; }
+    else if ((sh === 'zalo' || sh === 'pancake') && hit.indexOf(sh) < 0) hit.push(sh);   // ke ca khi khoa da luu cua extension kia trung 11223344
+  }
+  if (hit.length) return hit.indexOf(sh) >= 0 ? sh : hit[0];
   return 'sai';
 }
 function xemKhoaExtension() {
   var ks = _extKeyEnsure_();
   Logger.log('Khoa Duyen AI - Zalo   : ' + ks.zalo);
   Logger.log('Khoa Duyen AI - Pancake: ' + ks.pancake);
+  Logger.log('Khoa MAC DINH (luon duoc chap nhan, extension khong can nhap): ' + EXT_DEFAULT_KEY_ + ' — tat bang Settings extDefaultKeyOff = 1.');
   Logger.log('Dan tung khoa vao trang Cai dat (Options) cua dung extension, o "Khoa truy cap CRM". Doi khoa: chay doiKhoaZalo / doiKhoaPancake.');
   return ks;
 }
@@ -2881,7 +2895,7 @@ function _enforceCheck_(action, token, ek, src) {
   var m = _enfModes_();
   if (!m.web && !m.zalo && !m.pancake && !m.other) return null;
   if (token && _sessVerify_(token)) return null;
-  var who = _extKeyWho_(ek);
+  var who = _extKeyWho_(ek, src);
   if (who === 'zalo' || who === 'pancake') {
     if (!m[who]) return null;
     return EXT_ALLOWED_[who][action] === 1 ? null : { error: 'Khoa extension nay khong duoc phep thao tac "' + action + '".', code: 'FORBIDDEN' };
@@ -3328,7 +3342,7 @@ function _ntlNote_(method, action, token, src, ek) {
     action = String(action || '');
     if (!NTL_ACTIONS_[action]) return;
     var tokOk = !!(token && _sessVerify_(token));
-    var who = tokOk ? '' : _extKeyWho_(ek);
+    var who = tokOk ? '' : _extKeyWho_(ek, src);
     var cache = CacheService.getScriptCache();
     var key = _ntlKey_(), raw = cache.get(key), m = {};
     if (raw) { try { m = JSON.parse(raw) || {}; } catch (e0) { m = {}; } }
@@ -6246,7 +6260,8 @@ function posSourceSet_(data) {
       if (data.from != null && /^\d{4}-\d{2}-\d{2}$/.test(String(data.from))) pr.setProperty('POS_FROM', String(data.from));
       msg = 'Da BAT: bao cao doc don tu sheet pos (tu ' + _posSourceCfg_().from + ').';
     } else { pr.deleteProperty('POS_SOURCE'); msg = 'Da TAT: bao cao doc don nhu cu (sheet "du lieu don").'; }
-    var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
+    var swap = _posSourceAfterSwitch_({});   // B5-2b: xoa them don_products_v1 / srptOptions_v3 + huy/dang lai ban sao donPhones (truoc day nut web chi doi cong tac)
+    var st = posSyncStatusInfo_(); st.message = msg; st.cache = swap.cache; st.blob = swap.blob; return jsonOut_(st);
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 // ── DANH SACH DON GIONG POS (Duyen 14/12/2026) — doc THANG API POS theo trang, KHONG ghi/doc sheet. Action admin POST posOrdersList. Test: tools/test-pos-orders-list.js ──
@@ -6333,6 +6348,63 @@ function _posSourceCfg_() {
     return { on: on, from: from };
   } catch (e) { return { on: false, from: '2026-12-01' }; }
 }
+// ── BAT / TAT nguon don POS an toan (chay tay trong Apps Script Editor: chon ham → Run → xem Execution log) — Duyen 15/12/2026 (B5-2b) ──
+// Cache doc lai tu readDonChiTiet_ ma KHONG tu theo che do (don_products_v1, srptOptions_v3) + cache da theo che do (cho sach) + ban sao donPhones tren Supabase deu bi xoa/lam moi → khong con so cu.
+var POS_SWITCH_CACHE_KEYS_ = ['donChiTiet_v4_n', 'don_phones_v6_n', 'don_daily_v1_n', 'don_products_v1_n', 'srptOptions_v3'];
+// Sau khi DOI cong tac (nut tren web posSourceSet_ HOAC Editor posSourceApply_): xoa cac cache don + huy/dang lai ban sao donPhones tren Supabase. Khong nem loi.
+function _posSourceAfterSwitch_(info) {
+  info = info || {};
+  try { CacheService.getScriptCache().removeAll(POS_SWITCH_CACHE_KEYS_); info.cache = 'da xoa'; } catch (e) { info.cache = 'loi xoa cache: ' + String(e && e.message || e).slice(0, 120); }
+  try { info.blob = sbBlobOn_() ? (sbBlobDrop_('donPhones') ? 'da huy ban sao donPhones' : 'huy ban sao that bai (xem SB_BLOB_ERR)') : 'ban sao Supabase dang TAT (khong can)'; } catch (e2) { info.blob = 'loi: ' + String(e2 && e2.message || e2).slice(0, 120); }
+  try { if (sbBlobOn_()) info.blobDang = sbBlobTick_(true); } catch (e3) { info.blobDang = 'loi dang lai: ' + String(e3 && e3.message || e3).slice(0, 120); }
+  return info;
+}
+// Ban dung cho Editor (chay tay): posSourceBat / posSourceTat. KHAC posSourceSet_(data) la action web (can token admin).
+function posSourceApply_(on) {
+  var pr = PropertiesService.getScriptProperties(), before = _posSourceCfg_(), info = { ok: true, truoc: before.on ? 'BAT' : 'TAT' };
+  if (on) {
+    var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+    info.posRows = n;
+    // CHOT AN TOAN: khong co don nao o sheet 'pos' thi KHONG bat (bat roi bao cao van dung "du lieu don" nhung se gay hieu nham "da chuyen xong").
+    if (n < 1) return { ok: false, error: "Sheet 'pos' chua co don nao — vao Cai dat team > Ket noi POS > Ghi vao sheet pos truoc, roi moi bat.", posRows: n };
+    pr.setProperty('POS_SOURCE', '1');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(pr.getProperty('POS_FROM') || '').trim())) pr.setProperty('POS_FROM', '2026-12-01');
+  } else {
+    pr.setProperty('POS_SOURCE', '0');
+  }
+  var cfg = _posSourceCfg_(); info.sau = cfg.on ? 'BAT' : 'TAT'; info.tuNgay = cfg.from;
+  return _posSourceAfterSwitch_(info);
+}
+function posSourceBat() { Logger.log(JSON.stringify(posSourceApply_(true))); }
+function posSourceTat() { Logger.log(JSON.stringify(posSourceApply_(false))); }
+// DOI CHIEU truoc khi bat: tu POS_FROM tro di, so "du lieu don" (cu) voi sheet 'pos' (API) theo TUNG NGAY (so dong don + tong gia tri sau giam) va liet ke don chi co o 1 ben (khoa = ngay|SDT|gia tri; SDT che). Chi DOC, khong ghi.
+function posSourceDoiChieu_(opts) {
+  opts = opts || {};
+  var cfg = _posSourceCfg_(), from = String(opts.from || cfg.from);
+  var fromNum = _donYmdNum_(from.slice(8, 10) + '/' + from.slice(5, 7) + '/' + from.slice(0, 4));
+  var oldI = _donReadSheetItems_(DON_CHITIET_SHEET, 0), posI = _donReadSheetItems_(POS_ORDERS_SHEET, POS_ROW_OFFSET_);
+  var day = {}, keys = { cu: {}, pos: {} }, tot = { cu: { don: 0, tien: 0 }, pos: { don: 0, tien: 0 } };
+  var add = function (side, r) {
+    var n = _donYmdNum_(r.ngayTaoDon); if (!n || n < fromNum) return;
+    var tien = Number(r.giaTriSauGiam) || 0, d = day[n] || (day[n] = { cu: { don: 0, tien: 0 }, pos: { don: 0, tien: 0 } });
+    d[side].don++; d[side].tien += tien; tot[side].don++; tot[side].tien += tien;
+    var k = n + '|' + normPhone_(String(r.soDienThoai || '')) + '|' + tien;
+    (keys[side][k] = keys[side][k] || []).push(1);
+  };
+  oldI.forEach(function (r) { add('cu', r); }); posI.forEach(function (r) { add('pos', r); });
+  var lech = Object.keys(day).map(function (n) { var d = day[n]; return { ngay: String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, '$3/$2/$1'), cu: d.cu, pos: d.pos, lechDon: d.pos.don - d.cu.don, lechTien: d.pos.tien - d.cu.tien, _n: Number(n) }; })
+    .filter(function (x) { return x.lechDon !== 0 || x.lechTien !== 0; })
+    .sort(function (a, b) { return Math.abs(b.lechTien) - Math.abs(a.lechTien); });
+  var only = function (a, b, label) {
+    var out = [], c = 0;
+    Object.keys(a).forEach(function (k) { var extra = a[k].length - ((b[k] || []).length); if (extra > 0) { c += extra; if (out.length < 8) { var p = k.split('|'); out.push({ ngay: p[0].replace(/^(\d{4})(\d{2})(\d{2})$/, '$3/$2/$1'), sdt: _posMaskStr_('phone', p[1]), tien: Number(p[2]), soDon: extra }); } } });
+    return { tong: c, vd: out };
+  };
+  return { ok: true, tuNgay: from, sheetCu: oldI.length, sheetPos: posI.length, tong: tot, lechTong: { don: tot.pos.don - tot.cu.don, tien: tot.pos.tien - tot.cu.tien },
+    ngayLech: lech.length, topNgayLech: lech.slice(0, 15).map(function (x) { delete x._n; return x; }),
+    chiCoOCu: only(keys.cu, keys.pos), chiCoOPos: only(keys.pos, keys.cu) };
+}
+function posSourceDoiChieu() { Logger.log(JSON.stringify(posSourceDoiChieu_(), null, 1)); }
 // Doc N dong CUOI cua sheet 'pos' (cot c0..c0+nc-1) CHI khi bat POS_SOURCE — cho cac ham doc THANG sheet don (khong qua readDonChiTiet_): gia POS lan gan nhat (Tao don), danh sach ten-ma SP.
 // TAT / khong co sheet / rong / loi → [] (hanh vi cu). Don moi sau POS_FROM chi nam o sheet 'pos' nen thieu buoc nay thi gia/ten SP moi khong bao gio hien.
 function _posSheetTail_(c0, nc, maxRows) {
@@ -17544,7 +17616,7 @@ var MSG_TPL_STATUS_ = { approved: 1, pending: 1, rejected: 1 };
 
 // Danh tinh nguoi goi: token phien web (that, doc vai tro tu sheet Users) > khoa extension (chi biet la extension, TEN tu khai) > an danh.
 // Nhan vien (khong phai admin/manager) chi duoc DE XUAT mau (status=pending); chi admin/manager moi duyet duoc.
-function _tplCaller_(token, ek, nameHint) {
+function _tplCaller_(token, ek, nameHint, src) {
   var c = { role: 'anon', name: '', priv: false, via: 'none' };
   var su = null;
   try { su = token ? _sessUser_(token) : null; } catch (e) { su = null; }
@@ -17553,7 +17625,7 @@ function _tplCaller_(token, ek, nameHint) {
     c.priv = MSG_TPL_APPROVER_ROLES_.indexOf(c.role) >= 0; c.via = 'web';
     return c;
   }
-  var who = _extKeyWho_(ek);
+  var who = arguments.length >= 4 ? _extKeyWho_(ek, src) : _extKeyWho_(ek);
   c.via = (who === 'zalo' || who === 'pancake') ? 'ext' : 'none';
   c.role = c.via === 'ext' ? 'ext' : 'anon';
   c.name = String(nameHint || '').trim().slice(0, 60);
@@ -18006,22 +18078,37 @@ function vietTatSaleMap_() {
   }
   return n ? out : JSON.parse(JSON.stringify(VT_SALE_DEFAULT_));
 }
+// TAI KHOAN DUNG CHUNG (Duyen 16/12/2026: "tk test123 la tk cho nv dung chung nen ai cung xem duoc"): viet tat CA NHAN cua cac tai khoan nay moi nguoi DA DANG NHAP (web/extension/app) deu XEM duoc.
+// CHI XEM: sua/xoa van chi nguoi dung chinh tai khoan do (saveVietTat_ kiem _vtSame_(owner, caller.name)). Them tai khoan dung chung: Script Property VT_SHARED_OWNERS = "test123,ten_khac" (dau , ; hoac xuong dong).
+var VT_SHARED_OWNERS_ = ['test123'];
+function _vtIsSharedOwner_(owner) {
+  var k = _vtKey_(owner); if (!k) return false;
+  var list = VT_SHARED_OWNERS_.slice();
+  try { var p = PropertiesService.getScriptProperties().getProperty('VT_SHARED_OWNERS'); if (p) list = list.concat(String(p).split(/[,;\n]+/)); } catch (e) {}
+  for (var i = 0; i < list.length; i++) if (_vtKey_(list[i]) === k) return true;
+  return false;
+}
 function readVietTat_(caller) {
   var sh = getSheet_(SH_VIETTAT, VIETTAT_HEADERS), last = sh.getLastRow(), out = [], hidden = {}, nHidden = 0;
+  var loggedIn = !!(caller && caller.role && caller.role !== 'anon');   // da dang nhap (web) hoac extension co khoa; an danh thi KHONG
   if (last >= 2) {
     var vals = sh.getRange(2, 1, last - 1, VIETTAT_HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) {
       if (!vals[i][0]) continue;
       var o = _vtRowToObj_(vals[i]);
       if (!o.abbr || !o.options.length) continue;
-      if (o.scope === 'me' && !_vtSame_(o.owner, caller && caller.name)) continue;   // muc rieng nguoi khac: khong tra ve
-      if (o.scope === 'me' && o.baseId) { hidden[o.baseId] = 1; nHidden++; }          // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay
+      var mine = o.scope === 'me' && _vtSame_(o.owner, caller && caller.name);
+      if (o.scope === 'me' && !mine) {
+        if (loggedIn && _vtIsSharedOwner_(o.owner)) o.shared = true;   // tai khoan dung chung: hien cho moi nguoi (chi xem)
+        else continue;                                                  // muc rieng nguoi khac: khong tra ve
+      }
+      if (mine && o.baseId) { hidden[o.baseId] = 1; nHidden++; }      // ban rieng ghi de muc chung baseId -> an muc chung goc voi nguoi nay (chi ban rieng CUA MINH)
       out.push(o);
     }
   }
   // Mau tin cua ADMIN (da duyet) cung dung duoc nhu muc Viet tat CHUNG (2026-11-14, Duyen: "mau tin cua duyenht dung duoc trong ung dung viet tat").
   // Loi doc mau KHONG duoc lam hong Viet tat -> bo qua im lang.
-  try { Array.prototype.push.apply(out, _vtFromTemplates_(out)); } catch (eTpl) {}
+  try { Array.prototype.push.apply(out, _vtFromTemplates_(out, caller)); } catch (eTpl) {}
   if (nHidden) out = out.filter(function (o) { return !(o.scope === 'team' && hidden[o.id]); });
   return out;
 }
@@ -18031,6 +18118,7 @@ function readVietTat_(caller) {
 // Muc co fromTpl:true: client KHONG sua/xoa tai Viet tat (sua o Quan ly mau). Viet tat tu sheet VietTat luon THANG khi trung (khong bi mau de len).
 // Viet tat = tieu de mau bo dau/khoang trang (toi da 30 ky tu); tu khoa gom tieu de, chu cai dau, san pham, chu de, tag, tung tu — go mot phan dau cung ra (client khop theo tien to).
 var VIETTAT_TPL_MAX = 300, VIETTAT_TPL_NHOM = 'Mẫu tin';
+var VIETTAT_TPL_NHOM_PENDING = 'Mẫu tin chờ duyệt';
 // 2026-11-14 (Duyen: "dua muc tin nhan mau dung duoc tai ung dung viet tat"): MAC DINH lay MOI mau DA DUYET (cua bat ky ai).
 // Dat true de quay lai pham vi cu: chi mau do ADMIN dang hoat dong tao.
 var VIETTAT_TPL_ONLY_ADMIN = false;
@@ -18062,7 +18150,10 @@ function _vtTplKeyword_(t) {
   });
   return out.join(',');
 }
-function _vtFromTemplates_(existing) {
+// 16/12/2026 (Duyen: "cho nhan vien van duoc day mau len CRM binh thuong, nv vao tk cua minh deu xem duoc"): NV DA DANG NHAP (web / extension co khoa) thay ca mau tin CHO DUYET trong Viet tat,
+// de vao thu muc rieng "Mau tin cho duyet" + co pending:true, xep SAU mau da duyet (khong chiem viet tat cua mau da duyet, khong day mau da duyet ra khoi gioi han VIETTAT_TPL_MAX). An danh: chi mau da duyet. Mau bi tu choi: khong hien.
+function _vtFromTemplates_(existing, caller) {
+  var seePending = !!(caller && caller.role && caller.role !== 'anon');
   var admins = VIETTAT_TPL_ONLY_ADMIN ? _vtAdminKeys_() : null;
   if (admins && !Object.keys(admins).length) return [];
   var sh = getSheet_(SH_MSG_TPL, MSG_TPL_HEADERS), last = sh.getLastRow();
@@ -18071,14 +18162,15 @@ function _vtFromTemplates_(existing) {
   for (var i = 0; i < vals.length; i++) {
     if (!vals[i][0]) continue;
     var t = _tplRowToObj_(vals[i]);
-    if (t.status !== 'approved' || !String(t.content || '').trim()) continue;
+    if (!(t.status === 'approved' || (seePending && t.status === 'pending')) || !String(t.content || '').trim()) continue;
+    t._pending = t.status === 'pending';
     if (admins && !admins[_vtKey_(t.createdBy)]) continue;
     var d = t.updatedAt || t.createdAt, ms = d ? new Date(d).getTime() : 0;
     t._ms = isNaN(ms) ? 0 : ms;
     items.push(t);
   }
   // Mau co viet tat do nguoi soan dat dung truoc: giu cho ten da chon, mau tu suy ra tu tieu de khong chiem mat (con lai: moi nhat truoc).
-  items.sort(function (a, b) { var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
+  items.sort(function (a, b) { if (a._pending !== b._pending) return a._pending ? 1 : -1; var ea = a.abbr ? 0 : 1, eb = b.abbr ? 0 : 1; return ea !== eb ? ea - eb : b._ms - a._ms; });
   var used = {}, out = [];
   (existing || []).forEach(function (o) { var k = _vtKey_(o.abbr); if (k) used[k] = 1; });   // used[] theo _vtKey_ (bo dau/hoa thuong) de 'BaoHanh' va 'baohanh' khong trung
   items.slice(0, VIETTAT_TPL_MAX).forEach(function (t) {
@@ -18091,9 +18183,9 @@ function _vtFromTemplates_(existing) {
     used[_vtKey_(abbr)] = 1;
     var imgs = [];
     (Array.isArray(t.images) ? t.images : []).forEach(function (u, k) { var id = _vtTplImgId_(u); if (id && imgs.length < VIETTAT_MAX_IMAGES) imgs.push({ id: id, name: 'anh' + (k + 1) }); });
-    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_(VIETTAT_TPL_NHOM + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
+    out.push({ id: 'tpl_' + t.id, nhom: _vtNhom_((t._pending ? VIETTAT_TPL_NHOM_PENDING : VIETTAT_TPL_NHOM) + (t.nhom ? '/' + t.nhom : '')), abbr: abbr, keyword: _vtTplKeyword_(t),
                options: [String(t.content).trim().slice(0, 4000)], images: imgs, audios: [], scope: 'team', owner: '', createdBy: String(t.createdBy || ''), updatedAt: t._ms,
-               fromTpl: true, tplId: String(t.id) });
+               fromTpl: true, tplId: String(t.id), pending: !!t._pending });
   });
   return out;
 }
@@ -27129,7 +27221,7 @@ function coachBuildResult_(rules, rows, ctx) {
 function chatCoach_(e) {
   var p = (e && e.parameter) || {}, su = p.token ? _sessUser_(p.token) : null, who = '';
   if (su) { if (String(su.role || '') === 'demo') return jsonOut_({ ok: false, error: 'Tài khoản test không dùng được.' }); who = 'web'; }
-  else { var ek = _extKeyWho_(p.ek); if (ek === 'pancake' || ek === 'zalo') who = ek; else return jsonOut_({ ok: false, code: 'AUTH', error: 'Cần đăng nhập hoặc khóa extension hợp lệ.' }); }
+  else { var ek = _extKeyWho_(p.ek, p.src); if (ek === 'pancake' || ek === 'zalo') who = ek; else return jsonOut_({ ok: false, code: 'AUTH', error: 'Cần đăng nhập hoặc khóa extension hợp lệ.' }); }
   var conv = String(p.conv || '').trim(); if (!conv) return jsonOut_({ ok: false, error: 'Thiếu conv.' });
   try {
     var ci = (sb_('GET', 'pk_conversations?select=id,page_id,customer_name,customer_phone&id=eq.' + _pkEnc_(conv) + '&limit=1').json || [])[0];
@@ -30935,7 +31027,7 @@ function luckyChuyenSangSheetMoi() {
   Logger.log(JSON.stringify(out)); return out;
 }
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
-var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1 };
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1, luckyByPhone: 1 };
 var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
 // ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
 function _luckyCellYmd_(v) {
@@ -30957,10 +31049,31 @@ function _luckyText_(codes) {
   lines.push('Chúc chị may mắn và mang về giải thưởng cao nhất.');
   return lines.join('\n');
 }
+// Pancake AI / Zalo AI KHONG can khoa extension (Duyen 17/12/2026): request tu extension (src=pancake|zalo) khong token, khong khoa hop le
+// van tao ma duoc NEU ten CS panel gui (userName/saleName) la 1 tai khoan CRM DANG HOAT DONG (khop username / ho ten / bi danh `names`, khong phan biet hoa-thuong, du khoang trang).
+// Khong dung duong nay cho web (src rong/web/other chi vao bang token), khong cap quyen admin (priv=false nen force chi admin). Cong tac cuc bo: Settings luckyRequireKey = 1/true/yes/on -> bat buoc token/khoa nhu cu.
+function _luckyExtNoKey_(d) {
+  var src = String((d && d.src) || '').trim().toLowerCase();
+  if (src !== 'pancake' && src !== 'zalo') return null;
+  var req = ''; try { req = String(getSetting_('luckyRequireKey') || '').trim().toLowerCase(); } catch (e0) { req = ''; }
+  if (req === '1' || req === 'true' || req === 'yes' || req === 'on') return null;
+  var fold = function (x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var nm = fold((d && (d.userName || d.saleName)) || '');
+  if (!nm) return null;
+  var us = []; try { us = _chatActiveUsers_(); } catch (e1) { us = []; }
+  for (var i = 0; i < us.length; i++) {
+    var u = us[i], cands = [u.username, u.name].concat(Array.isArray(u.names) ? u.names : []);
+    for (var j = 0; j < cands.length; j++) {
+      if (fold(cands[j]) === nm) return { role: 'ext', name: String(u.name || u.username || '').replace(/\s+/g, ' ').trim().slice(0, 60), priv: false, via: 'ext-nokey' };
+    }
+  }
+  return null;
+}
 function luckyCreate_(d) {
   try {
     d = d || {};
-    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName, d.src);
+    if (who.via === 'none') who = _luckyExtNoKey_(d) || who;   // Pancake/Zalo AI khong can khoa (xem _luckyExtNoKey_)
     if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
     var phone = normPhone_(String(d.phone || ''));
     if (!/^0\d{9,10}$/.test(phone)) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
@@ -30993,9 +31106,41 @@ function luckyCreate_(d) {
 }
 function luckyDoPost_(action, d) {
   if (action === 'luckyCreate') return luckyCreate_(d);
+  if (action === 'luckyByPhone') return luckyByPhone_(d);
   if (action === 'luckyActivateNow') return luckyActivateAction_(d);
   if (action === 'luckyDraw') return luckyDraw_(d);
   return jsonOut_({ ok: false, error: 'Action khong hop le.' });
+}
+
+// ═══════════ MÃ BỐC THĂM — B5c: TRA MÃ THEO SĐT CHO NHÂN VIÊN (extension Pancake/Zalo, web) ═══════════
+// NGUYÊN NHÂN GỐC tách khỏi luckyPublic: luckyPublic là action CÔNG KHAI dùng chung hạn mức 20 lượt/10 phút cho cả hệ thống (để khách tự tra) — nhân viên bấm nhiều sẽ làm KHÁCH bị chặn "quá nhiều lượt";
+// và nó chỉ trả mã + trạng thái. Action này chỉ cho người có token web / khoá extension, KHÔNG dùng chung hạn mức công khai, trả thêm ngày đặt + sale tạo + mã đơn POS, kể cả mã `trung` (đã trúng).
+// HÀM THUẦN: vals = dòng sheet "Mã bốc thăm" (theo LUCKY_HEADERS_). Trả null nếu SĐT sai; ngược lại { n, active, cho, huy, trung, codes:[{code,status,date,saleName,posOrderId}] } mới nhất trước, tối đa 50 mã.
+function luckyLookupByPhone_(vals, phoneRaw) {
+  var phone = normPhone_(String(phoneRaw == null ? '' : phoneRaw));
+  if (!/^0\d{9,10}$/.test(phone)) return null;
+  var out = { n: 0, active: 0, cho: 0, huy: 0, trung: 0, codes: [] }, all = [];
+  (vals || []).forEach(function (r, i) {
+    var code = String(r[0] == null ? '' : r[0]).trim();
+    if (!code || normPhone_(String(r[1] == null ? '' : r[1])) !== phone) return;
+    var st = String(r[9] == null ? '' : r[9]).trim().toLowerCase();
+    if (st !== 'cho' && st !== 'active' && st !== 'huy' && st !== 'trung') return;
+    all.push({ i: i, code: code, status: st, date: _luckyCellYmd_(r[4]), saleName: String(r[3] == null ? '' : r[3]), posOrderId: String(r[10] == null ? '' : r[10]) });
+  });
+  all.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.i - a.i; });   // ngày đặt mới nhất trước; cùng ngày: dòng sau (tạo sau) lên trước
+  all.forEach(function (c) { out.n++; out[c.status]++; });
+  out.codes = all.slice(0, 50).map(function (c) { return { code: c.code, status: c.status, date: c.date, saleName: c.saleName, posOrderId: c.posOrderId }; });
+  return out;
+}
+function luckyByPhone_(d) {
+  try {
+    d = d || {};
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
+    var res = luckyLookupByPhone_(_luckyPubReadVals_(), d.phone);   // _luckyPubReadVals_ KHÔNG tạo sheet nếu thiếu (tra cứu không được ghi gì)
+    if (!res) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
+    return jsonOut_(Object.assign({ ok: true }, res));
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi tra ma boc tham.', code: 'ERR' }); }
 }
 
 // ═══════════ MÃ BỐC THĂM — B3a: KHỚP LÔ VỚI ĐƠN POS (hàm thuần, chưa đọc sheet) ═══════════
@@ -31207,20 +31352,20 @@ function _luckyPubRows_(vals) {
 function luckyPublicLookup_(vals, phoneRaw) {
   var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
   if (digits.length < 9) return null;
-  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0;
+  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0, won = 0;
   _luckyPubRows_(vals).forEach(function (r) {
     if (r.phone !== phone) return;
-    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy') return;
+    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy' && r.status !== 'trung') return;   // 'trung' (B7c): mã đã được bốc trúng — khách PHẢI thấy, không được biến mất khỏi kết quả tra
     codes.push({ code: r.code, status: r.status });
-    if (r.status === 'active') active++;
+    if (r.status === 'active') active++; else if (r.status === 'trung') won++;
   });
-  return { n: codes.length, active: active, codes: codes };
+  return { n: codes.length, active: active, won: won, codes: codes };
 }
 // Danh sách khách tham gia: CHỈ mã active, đã che. Nhóm theo SĐT (thứ tự xuất hiện đầu tiên), cắt LUCKY_PUB_LIST_MAX_ khách.
 function luckyPublicList_(vals) {
   var by = {}, order = [], totalCodes = 0;
   _luckyPubRows_(vals).forEach(function (r) {
-    if (r.status !== 'active') return;
+    if (r.status !== 'active' && r.status !== 'trung') return;   // mã đã trúng (B7c) vẫn nằm trong danh sách khách tham gia (đã che như mã khác, không đánh dấu trúng)
     var g = by[r.phone];
     if (!g) { g = by[r.phone] = { name: '', codes: [] }; order.push(r.phone); }
     if (!g.name && r.name) g.name = r.name;
@@ -31261,7 +31406,7 @@ function luckyPublic_(p) {
     if (digits.length < 9 || digits.length > 15) return jsonOut_({ ok: false, code: 'BAD', error: 'Yeu cau khong hop le.' });
     if (!_luckyPubRateOk_(cache, Date.now())) return jsonOut_({ ok: false, code: 'LIMIT', error: 'Ban tra cuu qua nhieu, thu lai sau it phut.' });
     var res = luckyPublicLookup_(_luckyPubReadVals_(), p.phone);
-    return jsonOut_({ ok: true, n: res.n, active: res.active, codes: res.codes });
+    return jsonOut_({ ok: true, n: res.n, active: res.active, won: res.won, codes: res.codes });
   } catch (err) { return jsonOut_({ ok: false, code: 'ERR', error: 'Loi he thong.' }); }
 }
 

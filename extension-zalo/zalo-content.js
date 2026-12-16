@@ -29,10 +29,11 @@
   // 'ome_ext_key') de GAS ghi log biet nguon goi. Hien CHUA chan gi. Khong dung ten `key` vi getSetting&key=... da dung.
   (function () {
     const _origFetch = window.fetch.bind(window);
-    let EXT_KEY = '';
+    const DEFAULT_EXT_KEY = '11223344';   // khoa mac dinh (Duyen 17/12/2026): chua nhap khoa rieng o Cai dat thi dung khoa nay
+    let EXT_KEY = DEFAULT_EXT_KEY;
     try {
-      chrome.storage.local.get(['ome_ext_key'], (r) => { EXT_KEY = (r && r.ome_ext_key) || ''; });
-      chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || ''; });
+      chrome.storage.local.get(['ome_ext_key'], (r) => { EXT_KEY = (r && r.ome_ext_key) || DEFAULT_EXT_KEY; });
+      chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || DEFAULT_EXT_KEY; });
     } catch (e) {}
     window.fetch = function (u, o) {
       try {
@@ -4419,7 +4420,7 @@
     const d = resp.data || {};
     if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
     if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
-    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Chưa xác nhận được người tạo mã — chọn đúng "CS đang dùng" ở đầu panel (tài khoản CRM đang hoạt động). Vẫn lỗi thì nhờ admin kiểm tra tài khoản, hoặc nhập "Khoá extension" ở trang Cài đặt.' };
     if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
     return { ok: false, error: String(d.error || 'Không tạo được mã.') };
   }

@@ -46,7 +46,7 @@ Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`)
 ## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)
 Mục tiêu: android-viettat: hộp thoại "Mã bốc thăm" (SĐT, ngày mặc định hôm nay, số mã, nút Tạo, nút Copy) mở từ chỗ đang mở hộp thoại CRM (xem `CrmWeb.kt`, `Picker.kt`). Không có Android SDK → dựa workflow "Build Android"/"Check Android VietTat" trên GitHub; tăng versionCode/versionName; cập nhật README-vi.md. Giao cho phiên có công cụ build nếu có.
 
-## B7 — Cuối tháng: in + bốc thăm — B7a (backend) ✅ XONG 16/12: `luckyDraw` (POST, admin) + `luckyDrawHistory` (GET, admin) + sheet "Lịch sử bốc thăm"; còn B7b (UI trong tab CRM: chọn tháng, in danh sách mã active, nút Bốc thăm, xem lịch sử) và B7c (mã `trung` hiển thị đúng ở luckyPublic/luckyview)
+## B7 — Cuối tháng: in + bốc thăm — B7a (backend) ✅ XONG 16/12: `luckyDraw` (POST, admin) + `luckyDrawHistory` (GET, admin) + sheet "Lịch sử bốc thăm"; B7b (UI trong tab CRM: chọn tháng, in danh sách mã active, nút Bốc thăm, xem lịch sử) ✅ XONG 17/12; B7c (mã `trung` hiển thị đúng ở luckyPublic/luckyview) ✅ XONG 17/12
 Mục tiêu: trong tab, mục "Cuối tháng": chọn tháng → danh sách mã `active` (in được: nút Ctrl+P, mỗi mã 1 ô, SĐT che); nút "Bốc thăm" chọn N mã ngẫu nhiên (ghi `trung` + thời điểm + người bốc vào sheet "Lịch sử bốc thăm", không bốc lại mã đã trúng). Chỉ admin. Test: không bốc trùng, chỉ bốc active.
 
 ## B8a — Backend tra cứu công khai `luckyPublic` — ✅ XONG 15/12 (GET `?action=luckyPublic&phone=` / `&list=1`; 20 lượt/10 phút khoá chung; test tools/test-lucky-public.js)

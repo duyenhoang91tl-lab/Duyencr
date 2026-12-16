@@ -933,6 +933,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             <div id="vt-sale-rows"></div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
               <button type="button" class="btn sm" onclick="vtSaleAdd()">+ Thêm mã</button>
+              <button type="button" class="btn sm" id="vt-sale-staff" style="display:none" onclick="vtSaleAddStaff()" title="Điền sẵn dòng cho nhân viên đang hoạt động chưa có mã (tài khoản test, nhân viên mới) với số trống kế tiếp — kiểm lại rồi bấm Lưu">👥 Thêm nhân viên chưa có mã</button>
               <button type="button" class="btn sm primary" id="vt-sale-save" onclick="vtSaleSave()">Lưu</button>
               <button type="button" class="btn sm" onclick="vtSaleReset()" title="Về 1 Ngà, 2 Thủy, 3 Phương Anh, 4 Thương, 5 Nguyệt, 6 Ngọc">↺ Về mặc định</button>
               <span id="vt-sale-msg" style="font-size:11px;color:var(--muted)"></span>
@@ -1096,7 +1097,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/03-fn-refreshopendptab.js?v=20261210m"></script>
 <script src="js/04-fn-synczalophonesettingsfromgas.js?v=20261210m"></script>
 <script src="js/05-fn-saveeditphone.js?v=20261201a"></script>
-<script src="js/06-main-renew-sources.js?v=20261128k1"></script>
+<script src="js/06-main-renew-sources.js?v=20261215a"></script>
 
 <!-- ASSIGN DATA MODAL -->
 <div class="assign-modal-overlay" id="assign-modal">
@@ -1176,12 +1177,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/08-fn-invalidatefiltercache.js?v=20261211a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261211e"></script>
-<script src="js/11-fn-srload.js?v=20261214e"></script><script src="js/99-n-b-src32.js?v=20261215b"></script><!-- Báo cáo B mục 3.2: loại nguồn thi đua -->
+<script src="js/11-fn-srload.js?v=20261215a"></script><script src="js/99-n-b-src32.js?v=20261215b"></script><!-- Báo cáo B mục 3.2: loại nguồn thi đua -->
 <script src="js/12-fn-rendersalesreporttabe.js?v=20261205c"></script>
 <script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261205c"></script>
-<script src="js/14-fn-aasplit.js?v=20261204q1"></script>
+<script src="js/14-fn-aasplit.js?v=20261215a"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
-<script src="js/16-main-currentuser.js?v=20261205b"></script>
+<script src="js/16-main-currentuser.js?v=20261215a"></script>
 
 <!-- CARE STATUS MANAGER MODAL -->
 <div class="modal-overlay" id="care-status-modal" style="display:none;align-items:flex-start;justify-content:center;padding-top:40px;z-index:700">
@@ -1943,7 +1944,7 @@ function openBcLogModal(phone){
 <script src="js/55-fn-shell.js?v=20261019c"></script>
 <script src="js/56-fn-qrpills.js?v=20261126a"></script>
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
-<script src="js/57-viettat.js?v=20261216a"></script>
+<script src="js/57-viettat.js?v=20261217c"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
 <script src="js/59-conn-diag.js?v=20261202b"></script>
 <script src="js/59-report-drill.js?v=20261209c"></script>

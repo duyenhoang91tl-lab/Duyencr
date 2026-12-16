@@ -160,7 +160,7 @@ function luckyChuyenSangSheetMoi() {
   Logger.log(JSON.stringify(out)); return out;
 }
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
-var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1 };
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1, luckyByPhone: 1 };
 var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
 // ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
 function _luckyCellYmd_(v) {
@@ -182,10 +182,31 @@ function _luckyText_(codes) {
   lines.push('Chúc chị may mắn và mang về giải thưởng cao nhất.');
   return lines.join('\n');
 }
+// Pancake AI / Zalo AI KHONG can khoa extension (Duyen 17/12/2026): request tu extension (src=pancake|zalo) khong token, khong khoa hop le
+// van tao ma duoc NEU ten CS panel gui (userName/saleName) la 1 tai khoan CRM DANG HOAT DONG (khop username / ho ten / bi danh `names`, khong phan biet hoa-thuong, du khoang trang).
+// Khong dung duong nay cho web (src rong/web/other chi vao bang token), khong cap quyen admin (priv=false nen force chi admin). Cong tac cuc bo: Settings luckyRequireKey = 1/true/yes/on -> bat buoc token/khoa nhu cu.
+function _luckyExtNoKey_(d) {
+  var src = String((d && d.src) || '').trim().toLowerCase();
+  if (src !== 'pancake' && src !== 'zalo') return null;
+  var req = ''; try { req = String(getSetting_('luckyRequireKey') || '').trim().toLowerCase(); } catch (e0) { req = ''; }
+  if (req === '1' || req === 'true' || req === 'yes' || req === 'on') return null;
+  var fold = function (x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var nm = fold((d && (d.userName || d.saleName)) || '');
+  if (!nm) return null;
+  var us = []; try { us = _chatActiveUsers_(); } catch (e1) { us = []; }
+  for (var i = 0; i < us.length; i++) {
+    var u = us[i], cands = [u.username, u.name].concat(Array.isArray(u.names) ? u.names : []);
+    for (var j = 0; j < cands.length; j++) {
+      if (fold(cands[j]) === nm) return { role: 'ext', name: String(u.name || u.username || '').replace(/\s+/g, ' ').trim().slice(0, 60), priv: false, via: 'ext-nokey' };
+    }
+  }
+  return null;
+}
 function luckyCreate_(d) {
   try {
     d = d || {};
-    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName, d.src);
+    if (who.via === 'none') who = _luckyExtNoKey_(d) || who;   // Pancake/Zalo AI khong can khoa (xem _luckyExtNoKey_)
     if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
     var phone = normPhone_(String(d.phone || ''));
     if (!/^0\d{9,10}$/.test(phone)) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
@@ -218,9 +239,41 @@ function luckyCreate_(d) {
 }
 function luckyDoPost_(action, d) {
   if (action === 'luckyCreate') return luckyCreate_(d);
+  if (action === 'luckyByPhone') return luckyByPhone_(d);
   if (action === 'luckyActivateNow') return luckyActivateAction_(d);
   if (action === 'luckyDraw') return luckyDraw_(d);
   return jsonOut_({ ok: false, error: 'Action khong hop le.' });
+}
+
+// ═══════════ MÃ BỐC THĂM — B5c: TRA MÃ THEO SĐT CHO NHÂN VIÊN (extension Pancake/Zalo, web) ═══════════
+// NGUYÊN NHÂN GỐC tách khỏi luckyPublic: luckyPublic là action CÔNG KHAI dùng chung hạn mức 20 lượt/10 phút cho cả hệ thống (để khách tự tra) — nhân viên bấm nhiều sẽ làm KHÁCH bị chặn "quá nhiều lượt";
+// và nó chỉ trả mã + trạng thái. Action này chỉ cho người có token web / khoá extension, KHÔNG dùng chung hạn mức công khai, trả thêm ngày đặt + sale tạo + mã đơn POS, kể cả mã `trung` (đã trúng).
+// HÀM THUẦN: vals = dòng sheet "Mã bốc thăm" (theo LUCKY_HEADERS_). Trả null nếu SĐT sai; ngược lại { n, active, cho, huy, trung, codes:[{code,status,date,saleName,posOrderId}] } mới nhất trước, tối đa 50 mã.
+function luckyLookupByPhone_(vals, phoneRaw) {
+  var phone = normPhone_(String(phoneRaw == null ? '' : phoneRaw));
+  if (!/^0\d{9,10}$/.test(phone)) return null;
+  var out = { n: 0, active: 0, cho: 0, huy: 0, trung: 0, codes: [] }, all = [];
+  (vals || []).forEach(function (r, i) {
+    var code = String(r[0] == null ? '' : r[0]).trim();
+    if (!code || normPhone_(String(r[1] == null ? '' : r[1])) !== phone) return;
+    var st = String(r[9] == null ? '' : r[9]).trim().toLowerCase();
+    if (st !== 'cho' && st !== 'active' && st !== 'huy' && st !== 'trung') return;
+    all.push({ i: i, code: code, status: st, date: _luckyCellYmd_(r[4]), saleName: String(r[3] == null ? '' : r[3]), posOrderId: String(r[10] == null ? '' : r[10]) });
+  });
+  all.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.i - a.i; });   // ngày đặt mới nhất trước; cùng ngày: dòng sau (tạo sau) lên trước
+  all.forEach(function (c) { out.n++; out[c.status]++; });
+  out.codes = all.slice(0, 50).map(function (c) { return { code: c.code, status: c.status, date: c.date, saleName: c.saleName, posOrderId: c.posOrderId }; });
+  return out;
+}
+function luckyByPhone_(d) {
+  try {
+    d = d || {};
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
+    var res = luckyLookupByPhone_(_luckyPubReadVals_(), d.phone);   // _luckyPubReadVals_ KHÔNG tạo sheet nếu thiếu (tra cứu không được ghi gì)
+    if (!res) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
+    return jsonOut_(Object.assign({ ok: true }, res));
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi tra ma boc tham.', code: 'ERR' }); }
 }
 
 // ═══════════ MÃ BỐC THĂM — B3a: KHỚP LÔ VỚI ĐƠN POS (hàm thuần, chưa đọc sheet) ═══════════
@@ -432,20 +485,20 @@ function _luckyPubRows_(vals) {
 function luckyPublicLookup_(vals, phoneRaw) {
   var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
   if (digits.length < 9) return null;
-  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0;
+  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0, won = 0;
   _luckyPubRows_(vals).forEach(function (r) {
     if (r.phone !== phone) return;
-    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy') return;
+    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy' && r.status !== 'trung') return;   // 'trung' (B7c): mã đã được bốc trúng — khách PHẢI thấy, không được biến mất khỏi kết quả tra
     codes.push({ code: r.code, status: r.status });
-    if (r.status === 'active') active++;
+    if (r.status === 'active') active++; else if (r.status === 'trung') won++;
   });
-  return { n: codes.length, active: active, codes: codes };
+  return { n: codes.length, active: active, won: won, codes: codes };
 }
 // Danh sách khách tham gia: CHỈ mã active, đã che. Nhóm theo SĐT (thứ tự xuất hiện đầu tiên), cắt LUCKY_PUB_LIST_MAX_ khách.
 function luckyPublicList_(vals) {
   var by = {}, order = [], totalCodes = 0;
   _luckyPubRows_(vals).forEach(function (r) {
-    if (r.status !== 'active') return;
+    if (r.status !== 'active' && r.status !== 'trung') return;   // mã đã trúng (B7c) vẫn nằm trong danh sách khách tham gia (đã che như mã khác, không đánh dấu trúng)
     var g = by[r.phone];
     if (!g) { g = by[r.phone] = { name: '', codes: [] }; order.push(r.phone); }
     if (!g.name && r.name) g.name = r.name;
@@ -486,7 +539,7 @@ function luckyPublic_(p) {
     if (digits.length < 9 || digits.length > 15) return jsonOut_({ ok: false, code: 'BAD', error: 'Yeu cau khong hop le.' });
     if (!_luckyPubRateOk_(cache, Date.now())) return jsonOut_({ ok: false, code: 'LIMIT', error: 'Ban tra cuu qua nhieu, thu lai sau it phut.' });
     var res = luckyPublicLookup_(_luckyPubReadVals_(), p.phone);
-    return jsonOut_({ ok: true, n: res.n, active: res.active, codes: res.codes });
+    return jsonOut_({ ok: true, n: res.n, active: res.active, won: res.won, codes: res.codes });
   } catch (err) { return jsonOut_({ ok: false, code: 'ERR', error: 'Loi he thong.' }); }
 }
 

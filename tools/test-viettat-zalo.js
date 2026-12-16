@@ -301,6 +301,7 @@ async function boot(opts) {
     const OFF = await boot({ local: { vtOn: false } }), to = OFF.w.document.getElementById('t'); OFF.typeTA(to, '\\ch');
     ok(!OFF.w.document.getElementById('zai-viettat-host'), 'gõ tắt TẮT: \\ch khong hien bang');
   }
+  E = await boot({ stale: true, cs: 'Hoa Binh', local: { ome_ext_key: '' } }); ok(/&src=zalo&ek=11223344$/.test(E.calls.msgs[0].url), 'chua nhap khoa -> dung khoa mac dinh 11223344: ' + E.calls.msgs[0].url);
   E = await boot({ stale: true, cs: 'Hoa Binh' }); ok(/^https:\/\/gas\.test\/exec\?action=vietTat&by=Hoa%20Binh&src=zalo&ek=ek_1$/.test(E.calls.msgs[0].url), 'goi THANG GAS: action=vietTat&by=<CS>&src=zalo&ek=<khoa>: ' + E.calls.msgs[0].url);
 console.log(bad ? ('\n' + bad + ' LOI') : '\nALL VIETTAT-ZALO TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

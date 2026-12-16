@@ -246,6 +246,18 @@ function _srSubSelectHtml_(){
   if (_srIsAdmin()) body += '<optgroup label="⚙ Quản trị">' + opt(['J','📤 Nhập dữ liệu Base/Pos']) + '</optgroup>';
   return '<select onchange="_srSetSub(this.value)" title="Chọn báo cáo" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-weight:600;font-size:13px;max-width:100%">' + body + '</select>';
 }
+// ── Duyên 2026-12-15: BÁO CÁO B VÀO LÀ MẶC ĐỊNH LỌC "THÁNG NÀY" (mỗi lần vào B, không chỉ lần đầu trong phiên) ──
+// NGUYÊN NHÂN GỐC: A và B DÙNG CHUNG dateFrom/dateTo; cờ bAutoMonthDone_ chỉ đặt tháng này đúng 1 lần/phiên nên sang B sau khi xem A (hoặc vào lại B) vẫn mang khoảng ngày cũ/rỗng.
+// Cách làm: vào B từ báo cáo khác (đổi báo cáo con hoặc mở tab Báo cáo từ tab khác) → đặt Tháng này. Vào B từ A thì CẤT khoảng ngày của A, rời B về A trả lại (A không bị đổi ngày ngoài ý muốn).
+// Trong lúc đang ở B, người dùng đổi ngày thoải mái — không bị ép lại. Trả true nếu khoảng ngày thật sự đổi (để tải lại số).
+function _srBSetMonth_(){
+  var r = (typeof _pkQuickRange === 'function') ? _pkQuickRange('thisMonth') : null; if (!r) return false;
+  var ch = (_srState.dateFrom !== r.from || _srState.dateTo !== r.to || _srState.dateQuick !== 'thisMonth');
+  _srState.dateFrom = r.from; _srState.dateTo = r.to; _srState.dateQuick = 'thisMonth'; _srState.bAutoMonthDone_ = true;
+  return ch;
+}
+function _srBEnterFromA_(){ _srState.aRangeSaved_ = { from: _srState.dateFrom, to: _srState.dateTo, quick: _srState.dateQuick }; return _srBSetMonth_(); }
+function _srBLeaveToA_(){ var s = _srState.aRangeSaved_; if (!s) return false; _srState.dateFrom = s.from; _srState.dateTo = s.to; _srState.dateQuick = s.quick; _srState.aRangeSaved_ = null; return true; }
 function _srSetSub(sub){ _srApplySub_(sub); _srLoad(true); }   // duong XEM: duoc dung bo nho dem 60s (xem _srLoad)
 function _srSetField(key, val){ _srState[key] = val; }
 // Bo loc nhanh khoang ngay dung chung cho A/D/E cua Bao cao doanh so — quickKey la ten field

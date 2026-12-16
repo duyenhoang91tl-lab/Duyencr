@@ -16,7 +16,7 @@ rep("{ vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null,", "{ vtData: [], v
 rep("enabled = v.vtOn === true;", "enabled = v.vtOn !== false;");
 rep("const STALE_MS = 60 * 1000;", "const STALE_MS = 60 * 1000;\n  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';   // = DEFAULT_GAS_URL của zalo-content.js\n" +
   "  // URL GAS kèm src=zalo + khóa extension `ek` (giống wrapper fetch của zalo-content.js) + by=<CS đang dùng>\n" +
-  "  async function gasUrl(q) {\n    const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });\n    const gas = l.ome_gas_url || DEFAULT_GAS_URL;\n    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + (l.ome_ext_key ? '&ek=' + encodeURIComponent(l.ome_ext_key) : ''), by: String(l.ome_current_cs || '') };\n  }");
+  "  async function gasUrl(q) {\n    const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });\n    const gas = l.ome_gas_url || DEFAULT_GAS_URL;\n    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + '&ek=' + encodeURIComponent(l.ome_ext_key || '11223344'), by: String(l.ome_current_cs || '') };\n  }");
 between('  async function refresh(force) {', '  loadLocal().then(() => refresh(false));',
 `  async function refresh(force) {
     if (!enabled || fetching) return; fetching = true;   // tắt → không gọi GAS
@@ -43,7 +43,7 @@ between("    const resp = await new Promise((res) => { try { chrome.runtime.send
 // Chưa có đăng nhập admin ở Zalo → mẫu chung / mẫu tin luôn đi đường ĐỀ XUẤT (admin duyệt ở CRM hoặc Pancake AI); bản riêng lưu ngay.
 rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạy thẳng tới GAS ----------
   const NO_BY = 'Chưa biết bạn là ai — chọn Tên CS trong panel Zalo AI rồi thử lại.';
-  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '' }; }
+  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '11223344' }; }
   async function zaiPost(c, body) {
     const res = await fetch(c.url, { method: 'POST', body: JSON.stringify(Object.assign({ src: 'zalo', ek: c.ek }, body)), headers: { 'Content-Type': 'text/plain' } });
     const d = await res.json(); if (d && d.error) throw new Error(d.error); return d;
@@ -70,6 +70,11 @@ rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạ
     catch (e) { if (as === 'both') return { mode: 'saved-me', note: 'chưa gửi được đề xuất: ' + String((e && e.message) || e) }; throw e; }
     return { mode: as === 'both' ? 'saved-me-proposed' : 'proposed' };
   }
+  async function zaiUpload(p) {   // tải ảnh / ghi âm lên Drive (VIETTAT_UPLOAD) — như handleUploadVietTat ở pancake-background.js
+    p = p || {}; const c = await zaiCtx(); if (!c.by) throw new Error(NO_BY); if (!p.base64) throw new Error('Tệp rỗng.');
+    const d = await zaiPost(c, { action: p.kind === 'img' ? 'vietTatUploadImage' : 'vietTatUploadAudio', by: c.by, name: String(p.name || ''), mimeType: String(p.mimeType || ''), base64: String(p.base64) });
+    if (!d || !d.id) throw new Error((d && d.error) || 'tải lên thất bại'); return { id: d.id, name: d.name || String(p.name || '') };
+  }
   async function zaiDelete(p) {
     const c = await zaiCtx(), id = String((p && p.id) || '');
     if (!c.by) throw new Error(NO_BY);
@@ -78,12 +83,12 @@ rep("  function openEditor(s) {", `  // ---------- ZALO AI: lệnh "nền" chạ
   }
   function zaiBg(msg, cb) {   // thay chrome.runtime.sendMessage của Pancake (cùng dạng trả lời { ok, data | error })
     const t = msg && msg.type;
-    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
+    const run = t === 'VIETTAT_SAVE' ? zaiSave(msg.payload) : t === 'VIETTAT_UPLOAD' ? zaiUpload(msg.payload) : t === 'VIETTAT_DELETE' ? zaiDelete(msg.payload) : t === 'APPROVER_STATUS' ? Promise.resolve({ loggedIn: false }) : Promise.reject(new Error('Lệnh không hỗ trợ ở Zalo AI'));
     run.then((data) => cb({ ok: true, data }), (e) => cb({ ok: false, error: String((e && e.message) || e) }));
   }
 
   function openEditor(s) {`);
-rep("chrome.runtime.sendMessage(", "zaiBg(", 6);
+rep("chrome.runtime.sendMessage(", "zaiBg(", 7);
 s = s.split('Pancake AI').join('Zalo AI').split('Pancake/Messenger').join('Zalo Web').split('Pancake').join('Zalo');
 s = '// zalo-viettat.js — VIẾT TẮT trong ô chat Zalo Web (2026-10-25). *** FILE TỰ SINH — KHÔNG SỬA TAY: sửa extension-pancake/pancake-viettat.js rồi chạy `node tools/derive-zalo-viettat.js` ***\n' +
   '// Dẫn xuất cơ học từ pancake-viettat.js (quy tắc song song Zalo AI ⇄ Pancake AI). Khác: gọi THẲNG GAS như zalo-content.js (không có background), tên CS/URL/khóa đọc từ chrome.storage.local của Zalo AI, id panel Zalo AI.' + s.slice(s.indexOf('\n'));
@@ -111,7 +116,7 @@ trep("ok(E.popup() === null, 'MAC DINH (chua tung bat) -> TAT, khong goi y');", 
 trep("ok(E.calls.msgs.length === 0, 'MAC DINH TAT -> khong goi GAS (GET_VIETTAT)');", "ok(E.calls.msgs.some((m) => m.type === 'GET_VIETTAT'), 'MAC DINH BAT (Zalo) -> du lieu cu thi nap lai tu GAS');");
 trep("ALL VIETTAT-EXT TESTS PASSED", "ALL VIETTAT-ZALO TESTS PASSED");
 { const k = t.lastIndexOf("console.log(bad ?"); if (k < 0) throw new Error('Test: khong thay dong console.log cuoi');
-  t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh' }); ok(/^https:\\/\\/gas\\.test\\/exec\\?action=vietTat&by=Hoa%20Binh&src=zalo&ek=ek_1$/.test(E.calls.msgs[0].url), 'goi THANG GAS: action=vietTat&by=<CS>&src=zalo&ek=<khoa>: ' + E.calls.msgs[0].url);\n" + t.slice(k); }
+  t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh' }); ok(/^https:\\/\\/gas\\.test\\/exec\\?action=vietTat&by=Hoa%20Binh&src=zalo&ek=ek_1$/.test(E.calls.msgs[0].url), 'goi THANG GAS: action=vietTat&by=<CS>&src=zalo&ek=<khoa>: ' + E.calls.msgs[0].url);\n" + t.slice(k); t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh', local: { ome_ext_key: '' } }); ok(/&src=zalo&ek=11223344$/.test(E.calls.msgs[0].url), 'chua nhap khoa -> dung khoa mac dinh 11223344: ' + E.calls.msgs[0].url);\n" + t.slice(k); }
 t = t.replace(/^(#!.*\n)?/, (m) => (m || '') + '// *** FILE TU SINH tu tools/test-viettat-ext.js bang `node tools/derive-zalo-viettat.js` — KHONG sua tay ***\n');
 t = t.split('Pancake AI').join('Zalo AI');
 

@@ -25,6 +25,7 @@ async function boot(o) {
   return { w, msgs, ta, sr, type, md, click, ed: () => sr().querySelector('.e'), vis: () => sr() && sr().querySelector('.e').style.display === 'flex', tableVis: () => sr() && sr().querySelector('.q').style.display === 'flex',
     newBtn: () => sr().querySelector('.q [data-new]'), f: (r) => sr().querySelector('.e [data-r="' + r + '"]'), saves: () => msgs.filter((m) => m.type === 'VIETTAT_SAVE') };
 }
+const bgSrc2 = (() => { const i = bg.indexOf('async function handleUploadVietTat'); let d = 0, k = bg.indexOf('{', i); for (let m = k; m < bg.length; m++) { if (bg[m] === '{') d++; else if (bg[m] === '}' && --d === 0) return bg.slice(i, m + 1); } })();
 const bgSrc = (() => { const i = bg.indexOf('async function handleSaveVietTat'); let d = 0, k = bg.indexOf('{', i); for (let m = k; m < bg.length; m++) { if (bg[m] === '{') d++; else if (bg[m] === '}' && --d === 0) return bg.slice(i, m + 1); } })();
 (async () => {
   // ---- mở hộp từ bảng \
@@ -83,6 +84,41 @@ const bgSrc = (() => { const i = bg.indexOf('async function handleSaveVietTat');
   // ---- hộp ✏️ SỬA vẫn chạy (không bị đổi selector thư mục)
   E = await boot(); E.type('\\'); E.md(E.sr().querySelector('.q [data-ed]')); E.f('nhom').value = 'Thu/Muc'; E.click(E.ed().querySelector('[data-a="ok"]')); await sleep(30);
   ok(E.saves()[0] && E.saves()[0].payload.id === 'vt_me1' && E.saves()[0].payload.nhom === 'Thu/Muc', 'hộp ✏️ sửa vẫn đọc đúng ô thư mục');
+  // ---- THƯ MỤC MỚI (nút ＋) + ĐÍNH KÈM ảnh/ghi âm (2026-12-16)
+  let n = 0; E = await boot({ reply: (m) => m.type === 'VIETTAT_UPLOAD' ? { ok: true, data: { id: 'drv_' + (++n) + 'x'.repeat(16), name: m.payload.name } } : null });
+  E.type('\\'); E.md(E.newBtn());
+  const ba = (a) => E.ed().querySelector('[data-a="' + a + '"]'), attIn = (r) => E.ed().querySelector('input[data-r="' + r + '"]');
+  ok(ba('nf-child') && ba('nf-root') && ba('pick-img') && ba('pick-aud') && attIn('imgf') && attIn('audf'), 'hộp mới có nút ＋ thư mục con/mẹ + chọn ảnh + chọn ghi âm');
+  let ans = 'Con'; E.w.prompt = () => ans; E.w.alert = () => {};
+  E.f('nhom').value = ''; E.click(ba('nf-child')); ok(E.f('nhom').value === '', 'thư mục con khi chưa chọn mẹ → không tạo');
+  ans = 'Mẹ mới'; E.click(ba('nf-root')); ok(E.f('nhom').value === 'Mẹ mới', '＋ Thư mục mẹ mới → điền vào ô thư mục');
+  ans = 'Con'; E.click(ba('nf-child')); ok(E.f('nhom').value === 'Mẹ mới/Con', '＋ Thư mục con → mẹ/con');
+  ans = 'Cháu'; E.click(ba('nf-child')); ans = 'Chắt'; E.click(ba('nf-child')); ok(E.f('nhom').value === 'Mẹ mới/Con/Cháu', 'tối đa 3 cấp');
+  ans = 'a/b'; E.f('nhom').value = 'M'; E.click(ba('nf-child')); ok(E.f('nhom').value === 'M', 'tên có dấu / → từ chối');
+  const mkFile = (name, type, size) => new E.w.File([new Uint8Array(size || 10)], name, { type });
+  const pickFiles = async (r, files) => { const i = attIn(r); Object.defineProperty(i, 'files', { value: files, configurable: true }); i.dispatchEvent(new E.w.Event('change', { bubbles: true })); await sleep(150); };
+  await pickFiles('audf', [mkFile('hello.m4a', 'audio/mp4'), mkFile('x.txt', 'text/plain')]);
+  ok(/Bỏ qua 1/.test(E.ed().querySelector('[data-r="attmsg"]').textContent), 'báo bỏ qua tệp sai loại');
+  await pickFiles('imgf', [mkFile('a.gif', 'image/gif')]);
+  const ups = E.msgs.filter((m) => m.type === 'VIETTAT_UPLOAD');
+  ok(ups.length === 2 && ups[0].payload.kind === 'aud' && ups[1].payload.kind === 'img' && ups[0].payload.base64 && ups[1].payload.name === 'a.gif', 'chọn ghi âm + ảnh → 2 lần tải (tệp .txt bị bỏ qua)');
+  ok(E.ed().querySelectorAll('.at').length === 2, 'hiện 2 dòng đính kèm');
+  E.click(E.ed().querySelector('[data-a="rm-aud"]')); ok(E.ed().querySelectorAll('.at').length === 1, 'bấm ✕ bỏ ghi âm');
+  E.f('abbr').value = 'dk1'; E.ed().querySelector('textarea').value = 'nd'; E.f('nhom').value = 'Mẹ mới/Con'; E.click(ba('ok')); await sleep(30);
+  const svAtt = E.saves()[0] && E.saves()[0].payload;
+  ok(svAtt && svAtt.nhom === 'Mẹ mới/Con' && svAtt.images.length === 1 && svAtt.images[0].id === 'drv_2' + 'x'.repeat(16) && svAtt.images[0].opt === 0 && svAtt.audios.length === 0, 'lưu: thư mục mới + images[{id,name,opt:0}] đúng; ghi âm đã bỏ không gửi');
+  // đang tải → không cho lưu
+  E = await boot({ reply: (m) => m.type === 'VIETTAT_UPLOAD' ? null : null }); E.type('\\'); E.md(E.newBtn());
+  E.ed().querySelector('input[data-r="abbr"]').value = 'dk2'; E.ed().querySelector('textarea').value = 'nd';
+  E.w.chrome.runtime.sendMessage = (m, cb) => { E.msgs.push(m); if (m.type === 'VIETTAT_UPLOAD') setTimeout(() => cb({ ok: true, data: { id: 'z'.repeat(20), name: 'q' } }), 200); else setTimeout(() => cb({ ok: true, data: { mode: 'saved' } }), 0); };
+  const fi = E.ed().querySelector('input[data-r="audf"]'); Object.defineProperty(fi, 'files', { value: [new E.w.File([new Uint8Array(5)], 'q.m4a', { type: 'audio/mp4' })], configurable: true }); fi.dispatchEvent(new E.w.Event('change', { bubbles: true })); await sleep(40);
+  E.click(E.ed().querySelector('[data-a="ok"]')); ok(!E.saves().length && /Đang tải/.test(E.f('err').textContent), 'đang tải tệp → bấm Lưu bị chặn');
+  await sleep(300); E.click(E.ed().querySelector('[data-a="ok"]')); await sleep(30); ok(E.saves().length === 1 && E.saves()[0].payload.audios.length === 1, 'tải xong → lưu được, kèm ghi âm');
+  // background: tải lên
+  const upc = []; const fu = new Function('chrome', '_postGas_', bgSrc2 + '; return handleUploadVietTat;')({ storage: { sync: { get: async () => ({ csName: 'Lan' }) } } }, async (b) => { upc.push(b); return { ok: true, id: 'IDDRIVE1234567890', name: 'n.m4a' }; });
+  const ur = await fu({ kind: 'aud', name: 'n.m4a', mimeType: 'audio/mp4', base64: 'QUJD' }); ok(ur.id === 'IDDRIVE1234567890' && upc[0].action === 'vietTatUploadAudio' && upc[0].by === 'Lan' && upc[0].base64 === 'QUJD', 'background: kind aud → vietTatUploadAudio kèm by');
+  await fu({ kind: 'img', name: 'a.jpg', mimeType: 'image/jpeg', base64: 'QUJD' }); ok(upc[1].action === 'vietTatUploadImage', 'background: kind img → vietTatUploadImage');
+  let er = ''; try { await new Function('chrome', '_postGas_', bgSrc2 + '; return handleUploadVietTat;')({ storage: { sync: { get: async () => ({}) } } }, async () => ({}))({ kind: 'img', base64: 'x' }); } catch (e) { er = e.message; } ok(/Chưa biết bạn là ai/.test(er), 'background: chưa có tên CS → báo lỗi');
   // ---- background: id rỗng + scope me → saveVietTat tạo mới (không baseId, không đề xuất)
   const calls = []; const f = new Function('chrome', '_postGas_', '_apprGet_', bgSrc + '; return handleSaveVietTat;')({ storage: { sync: { get: async () => ({ csName: 'Lan' }) } } }, async (b) => { calls.push(b); return { ok: true, id: 'vt_new' }; }, async () => null);
   const r = await f({ id: '', abbr: 'a1', keyword: '', nhom: 'X', scope: 'me', fromTpl: false, as: 'me', options: ['n'], images: [], audios: [] });
