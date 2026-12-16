@@ -40,7 +40,7 @@ Mục tiêu: trong tab trên thêm danh sách (gọi `luckyList`): lọc tháng/
 ## B5a — Pancake AI: nút tạo mã — ✅ XONG 16/12
 Mục tiêu: extension-pancake: mục "🎁 Mã bốc thăm" (thêm vào dropdown `#pk-menu-sel`): SĐT tự lấy từ khách đang mở, ngày hôm nay, số mã → gọi `luckyCreate` qua `pancake-background.js` (message mới, giữ URL GAS ở background) → hiện mã + Copy câu. Dùng `/Đặt lại` mặc định như cũ. Nhắc reload extension. Không đụng extension/.
 
-## B5b — Zalo AI + Viết tắt web
+## B5b — Zalo AI + Viết tắt web — ✅ XONG 16/12
 Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`) và cho trang Viết tắt web (`viettat.html`). Hai extension phải cùng hành vi (parity).
 
 ## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)

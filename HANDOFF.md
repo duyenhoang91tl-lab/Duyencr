@@ -1,3 +1,9 @@
+## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B5b-2: TRANG VIẾT TẮT WEB CÓ "🎁 MÃ BỐC THĂM") — XONG, push main → B5b HOÀN TẤT
+- ✅ `viettat.html`: menu ⋮ có "🎁 Mã bốc thăm" → panel toàn màn hình (SĐT, ngày đặt = hôm nay giờ VN, số mã 1–10, "Tạo mã" → câu gửi khách + "📋 Copy"). KHÁC extension: web KHÔNG có khoá extension nên gọi `luckyCreate` bằng TOKEN đăng nhập CRM (`pkToken()`, chung với combo/ảnh Drive); chưa có/hết hạn token (code AUTH) → xoá `vt_token` + hiện ô đăng nhập (webLogin, chỉ lưu token). `saleName`/`userName` = tên CS (`S.name`). DUP hiện mã đã có + "nhờ admin"; không gửi cờ ghi đè.
+- NGUYÊN NHÂN GỐC cách làm: parity 3 nơi (Pancake/Zalo/web) → 4 hàm thuần giống hệt; `tools/test-viettat-lucky.js` so từng chữ web ↔ Pancake ↔ Zalo (sửa 1 nơi quên nơi khác = test đỏ). Phá thử 5 kiểu đều đỏ. Chạy thử THẬT bằng Chromium + GAS giả: tạo mã OK / DUP / AUTH (hiện đăng nhập, xoá token) đều đúng, không lỗi JS.
+- viettat-sw.js ưu tiên mạng nên KHÔNG cần đổi phiên bản cache; Duyên chỉ cần mở lại trang (kéo làm mới).
+- ⏭ VIỆC KẾ TIẾP: B6 (theo docs/MA-BOC-THAM-CAC-BUOC.md; xem các bước còn lại), B9 soát cuối. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — MÃ BỐC THĂM B5b-1: ZALO AI CÓ MỤC "🎁 MÃ BỐC THĂM") — XONG, push main
 - ✅ extension-zalo (v2026.12.16.1): mục `🎁 Mã bốc thăm` trong menu `#zai-menu-sel`, y hệt Pancake AI: SĐT tự điền (khách đang mở), ngày hôm nay (giờ VN), số mã 1–10 → "🎁 Tạo mã" → gọi GAS `luckyCreate` TRỰC TIẾP (Zalo không có service worker; `fetch` đã được vá tự gắn `src=zalo` + khoá `ek`) với `userName`/`saleName` = CS đang dùng (`_currentCS`) → câu gửi khách + "📋 Copy câu gửi khách". DUP hiện mã đã có + "nhờ admin"; không bao giờ gửi cờ ghi đè.
 - NGUYÊN NHÂN GỐC cách làm: parity bắt buộc cùng hành vi → 4 hàm thuần (`_luckyTodayVN_`/`_luckyPhone_`/`_luckyCheck_`/`_luckyMsg_`) SAO NGUYÊN VĂN từ Pancake; `tools/test-zalo-lucky.js` so từng chữ với pancake-content.js nên sửa 1 bên mà quên bên kia là test đỏ.
