@@ -83,5 +83,17 @@ async function boot(handler, mut) {
   ok(!/Chúc mừng/.test(s.d.getElementById('res').textContent), 'chưa có mã active → không chúc mừng');
   ok(/prefers-reduced-motion/.test(html) && /<details>/.test(html) && /Cách tham gia/.test(html), 'có tắt hoạt ảnh khi người dùng yêu cầu + hướng dẫn tham gia');
 
+  // B7c: mã đã bốc TRÚNG
+  s = await boot(() => ({ ok: true, n: 3, active: 1, won: 1, codes: [{ code: 'T12-WINAAA', status: 'trung' }, { code: 'T12-ACTBBB', status: 'active' }, { code: 'T12-CHOCCC', status: 'cho' }] }));
+  s.d.getElementById('ph').value = '0966238929'; s.d.getElementById('go').click(); await tick();
+  res = s.d.getElementById('res');
+  ok(res.querySelector('.win.won') && /TRÚNG THƯỞNG/.test(res.querySelector('.win.won').textContent) && /1 mã đã TRÚNG/.test(res.textContent), 'có mã trúng → khung chúc mừng trúng thưởng (số mã đúng)');
+  ok(res.querySelector('.t-trung') && /Trúng thưởng/.test(res.querySelector('.t-trung').textContent) && res.querySelectorAll('.code').length === 3, 'mã trúng có nhãn 🏆 Trúng thưởng, vẫn hiện đủ 3 mã');
+  ok(res.querySelectorAll('.win').length === 2 && /1 mã đã kích hoạt/.test(res.textContent), 'mã active còn lại vẫn có banner kích hoạt riêng (won không đếm vào active)');
+  s = await boot(() => ({ ok: true, n: 1, active: 1, codes: [{ code: 'T12-ACTBBB', status: 'active' }] }));   // server cũ chưa có won
+  s.d.getElementById('ph').value = '0966238929'; s.d.getElementById('go').click(); await tick();
+  ok(!s.d.querySelector('#res .win.won') && !/TRÚNG THƯỞNG/.test(s.d.getElementById('res').textContent), 'không có won (server cũ) / won=0 → không báo trúng thưởng');
+  ok(/\.t-trung\{[^}]*color:#5a0505/.test(html), 'nhãn trúng có màu chữ tối trên nền vàng (đọc được cả chế độ tối)');
+
   console.log(fails ? '\n' + fails + ' FAILED' : '\nALL LUCKY-VIEW TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
