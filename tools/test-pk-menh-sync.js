@@ -15,7 +15,7 @@ ok(P && ['parse', 'tinh', 'reply', 'iso'].every((k) => typeof P[k] === 'function
 const r90 = P.tinh(1990); ok(r90.ok && r90.napAm === 'Lộ Bàng Thổ' && r90.hanh === 'Thổ' && r90.canChi === 'Canh Ngọ', tag + '1990 = Canh Ngọ · Lộ Bàng Thổ · Thổ');
 ok(P.tinh(2000, 2, 4).canChi === 'Kỷ Mão' && P.tinh(2000, 2, 5).canChi === 'Canh Thìn', tag + 'ranh giới Tết: 04/02/2000 = Kỷ Mão, 05/02/2000 = Canh Thìn (âm lịch)');
 const pp = P.parse('khách sinh 15/03/1990 nhé'); ok(pp && pp.year === 1990 && pp.month === 3 && pp.day === 15 && P.iso(pp) === '1990-03-15', tag + 'parse + iso: 15/03/1990');
-const rp = P.reply(r90); ok(/Lộ Bàng Thổ/.test(rp) && /tương hợp/i.test(rp) && /tương sinh/i.test(rp) && /nên tránh/i.test(rp), tag + 'câu gửi khách có nạp âm + hợp/sinh/tránh');
+const rp = P.reply(r90); ok(/Lộ Bàng Thổ/.test(rp) && /tương hợp/i.test(rp) && /tương sinh/i.test(rp) && !/nên tránh|xin ngày sinh|Tết/i.test(rp), tag + 'câu gửi khách có nạp âm + hợp/sinh, KHÔNG còn dòng tránh / xin ngày sinh');
 ok(P.tinh(1850).ok === false, tag + 'năm ngoài 1900–2100 bị từ chối');
 // manifest: nạp file TRƯỚC pancake-content.js ở cả Pancake lẫn Messenger
 const m = JSON.parse(read(dir + '/manifest.json')), main = dir === 'extension-zalo' ? 'zalo-content.js' : 'pancake-content.js';

@@ -25,8 +25,8 @@ ok(R(mk(false), 'proMenhYear_("sinh 1990")') === '1990' && R(mk(false), 'proMenh
 
 // 3) proMenhCompute_
 let r = J(C, 'proMenhCompute_("1990")');
-ok(r.ok && /Mệnh Thổ – <span[^>]*>Lộ Bàng Thổ/.test(r.html) && r.reply.startsWith('Dạ anh/chị sinh năm 1990 (năm Canh Ngọ) thuộc mệnh Thổ – Lộ Bàng Thổ') && /xin ngày sinh/.test(r.reply) && !r.warn, '1990 → Lộ Bàng Thổ, câu gửi khách xưng anh/chị, nhắc xin ngày sinh');
-ok(/Màu tương hợp[^\n]*vàng, nâu/.test(r.reply) && /Màu tương sinh[^\n]*đỏ, hồng, tím/.test(r.reply) && /Màu nên tránh[^\n]*xanh lá cây/.test(r.reply), 'câu gửi khách có đủ 3 nhóm màu (tương hợp / tương sinh / nên tránh)');
+ok(r.ok && /Mệnh Thổ – <span[^>]*>Lộ Bàng Thổ/.test(r.html) && r.reply.startsWith('Dạ anh/chị sinh năm 1990 (năm Canh Ngọ) thuộc mệnh Thổ – Lộ Bàng Thổ') && !/xin ngày sinh|Tết/.test(r.reply) && !r.warn, '1990 → Lộ Bàng Thổ, câu gửi khách xưng anh/chị, KHÔNG còn dòng xin ngày sinh');
+ok(/Màu tương hợp[^\n]*vàng, nâu/.test(r.reply) && /Màu tương sinh[^\n]*đỏ, hồng, tím/.test(r.reply) && !/Màu nên tránh|xanh lá/.test(r.reply), 'câu gửi khách có 2 nhóm màu (tương hợp / tương sinh), KHÔNG còn dòng nên tránh');
 r = J(C, 'proMenhCompute_(" 04/02/2000 ","chị")');
 ok(r.ok && /Thành Đầu Thổ/.test(r.html) && /trước Tết/.test(r.html) && r.reply.startsWith('Dạ chị sinh ngày 4/2/2000') && !/xin ngày sinh/.test(r.reply), '04/02/2000 → trước Tết: Thành Đầu Thổ; xưng chị; không xin ngày sinh nữa');
 r = J(C, 'proMenhCompute_("05/02/2000")'); ok(/Bạch Lạp Kim/.test(r.html) && /Mệnh Kim/.test(r.html), '05/02/2000 → Bạch Lạp Kim');

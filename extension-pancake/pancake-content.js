@@ -806,21 +806,21 @@
       _setCollapseBtnIcon_(collapsed);
       try { chrome.storage.local.set({ pkPanelCollapsed: collapsed }); } catch (e) {}
     });
-    // Nút bật/tắt GÕ TẮT (mặc định tắt) — lưu vtOn ở storage.local, pancake-viettat.js nghe storage.onChanged nên có hiệu lực ngay, không cần tải lại trang
+    // Nút bật/tắt GÕ TẮT (mặc định BẬT từ 2026-12-16) — lưu vtOn ở storage.local, pancake-viettat.js nghe storage.onChanged nên có hiệu lực ngay, không cần tải lại trang
     (function () {
       const b = panelEl.querySelector("#pk-vt-toggle"); if (!b) return;
       const paint = (on) => { b.classList.toggle("pk-vt-on", !!on); b.classList.toggle("pk-vt-off", !on); b.textContent = on ? "⌨ Gõ tắt: Bật" : "⌨ Gõ tắt: Tắt"; b.title = on ? "Gõ tắt đang BẬT. Bấm để tắt" : "Gõ tắt đang TẮT. Bấm để bật (gõ viết tắt → Tab chèn nội dung)"; };
-      try { chrome.storage.local.get({ vtOn: false }, (v) => paint(v && v.vtOn === true)); } catch (e) {}
+      try { chrome.storage.local.get({ vtOn: true }, (v) => paint(!(v && v.vtOn === false))); } catch (e) {}
       b.addEventListener("click", (e) => { e.stopPropagation(); const on = !b.classList.contains("pk-vt-on"); paint(on); try { chrome.storage.local.set({ vtOn: on }); } catch (er) {} });
-      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtOn) paint(ch.vtOn.newValue === true); }); } catch (e) {}
+      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtOn) paint(ch.vtOn.newValue !== false); }); } catch (e) {}
     })();
-    // Nút 💡 GỢI Ý khi gõ (Duyên 2026-12-16): BẬT = gõ từ khoá cũng hiện gợi ý; TẮT = chỉ hiện khi gõ đúng viết tắt. Lưu vtKw ở storage.local (mặc định BẬT), pancake-viettat.js nghe onChanged nên có hiệu lực ngay.
+    // Nút 💡 GỢI Ý khi gõ (Duyên 2026-12-16): BẬT = gõ từ khoá cũng hiện gợi ý; TẮT = chỉ hiện khi gõ đúng viết tắt. Lưu vtKw ở storage.local (mặc định TẮT từ 2026-12-16), pancake-viettat.js nghe onChanged nên có hiệu lực ngay.
     (function () {
       const b = panelEl.querySelector("#pk-vt-kw"); if (!b) return;
       const paint = (on) => { b.classList.toggle("pk-vt-on", !!on); b.classList.toggle("pk-vt-off", !on); b.textContent = on ? "💡 Gợi ý: Bật" : "💡 Gợi ý: Tắt"; b.title = on ? "Gợi ý khi gõ đang BẬT (gõ từ khoá cũng hiện mẫu). Bấm để tắt" : "Gợi ý khi gõ đang TẮT (phải gõ đúng viết tắt mới hiện mẫu). Bấm để bật"; };
-      try { chrome.storage.local.get({ vtKw: true }, (v) => paint(!(v && v.vtKw === false))); } catch (e) {}
+      try { chrome.storage.local.get({ vtKw: false }, (v) => paint(v && v.vtKw === true)); } catch (e) {}
       b.addEventListener("click", (e) => { e.stopPropagation(); const on = !b.classList.contains("pk-vt-on"); paint(on); try { chrome.storage.local.set({ vtKw: on }); } catch (er) {} });
-      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtKw) paint(ch.vtKw.newValue !== false); }); } catch (e) {}
+      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtKw) paint(ch.vtKw.newValue === true); }); } catch (e) {}
     })();
     panelEl.querySelector("#pk-ai-settings").addEventListener("click", () => {
       // content script khong co quyen goi thang chrome.runtime.openOptionsPage() — nho background mo ho.
