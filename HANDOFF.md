@@ -1,3 +1,9 @@
+## 2026-12-16 (phiên Claude — TRA MÃ BỐC THĂM TRONG PANCAKE AI, bước 1/2: backend) — XONG, push main
+- ✅ GAS: action POST `luckyByPhone` (token web hoặc khoá extension) → `{ok,n,active,cho,huy,trung,codes:[{code,status,date,saleName,posOrderId}]}` mới nhất trước, tối đa 50 mã, khớp SĐT chính xác. Hàm thuần `luckyLookupByPhone_`, đọc bằng `_luckyPubReadVals_` (không tạo sheet, không ghi gì). Test `tools/test-lucky-byphone.js` (14 ca, phá thử 4 kiểu đều đỏ); split-gas khớp 100%.
+- NGUYÊN NHÂN GỐC không dùng `luckyPublic`: nó là action công khai, hạn mức CHUNG 20 lượt/10 phút cho cả hệ thống → sale bấm nhiều sẽ làm KHÁCH bị chặn; và nó không trả ngày đặt/sale/đơn POS/mã đã trúng.
+- 🔄 ĐANG LÀM: bước 2/2 — nút "🔎 Tra mã" trong mục "🎁 Mã bốc thăm" của Pancake AI (message `LUCKY_BY_PHONE`, handler riêng giữ nguyên `code`).
+- ⏭ VIỆC KẾ TIẾP: bước 2 (Pancake) → làm tương tự Zalo AI (hoặc ghi gap `luckyByPhone` trong ext-parity-allow) → B6 → B9 soát cuối. Cần Duyên: kiểm tab Actions xem deploy-gas xanh.
+
 ## 2026-12-16 (phiên Claude — SỬA derive-zalo-viettat.js + PUSH B5c) — XONG, push main
 - ✅ B5c (trình soạn khối mẫu tin cho Zalo) ĐÃ LÊN main (mục 2026-12-14 bên dưới). Gộp xung đột manifest/CSS/HANDOFF với phiên khác (giữ cả 2 bên).
 - ✅ `node tools/derive-zalo-viettat.js --check` đang LỖI sau khi Pancake thêm 1 chỗ `chrome.runtime.sendMessage` (nay 6 chỗ: GET_VIETTAT + 5 chỗ `APPROVER_STATUS/VIETTAT_SAVE/VIETTAT_DELETE`, đều do shim `zaiBg` trong derive xử lý) → đổi số chỗ thay 5→6, sinh lại `zalo-viettat.js` + `test-viettat-zalo.js` (Zalo theo kịp bản Pancake mới), mọi test Viết tắt Zalo/Pancake đạt, parity xanh. Manifest Zalo 2026.12.16.3. LƯU Ý cho phiên sau: khi sửa số `sendMessage` ở pancake-viettat.js nhớ đổi số này trong derive (script báo "Khong khop N lan").
