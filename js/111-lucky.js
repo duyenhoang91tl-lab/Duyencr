@@ -212,4 +212,54 @@ function _lkCleanup() {
   delete _EXTRA_TABS.lucky; _lk.res = null; _lk.err = ''; _lk.phone = ''; _lk.name = ''; _lk.busy = false; _lk.list = { data: null, err: '', busy: false }; _lk.admMsg = ''; _lk.lf = { month: _lkToday().slice(0, 7), status: '', q: '' };
   ['v9tab-lucky', 'tab-lucky'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
 }
-if (typeof setInterval === 'function') setInterval(_lkCleanup, 3000);
+function _lkhCleanup() {   // đăng xuất → xoá mã/SĐT còn hiện ở ô nhanh trang chủ (người đăng nhập sau không được thấy)
+  if (_lkLoggedIn() || !(_lkh.res || _lkh.err || _lkh.busy)) return;
+  _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkh.busy = false;
+  var pe = document.getElementById('lkh-phone'); if (pe) pe.value = '';
+  _lkhRender();
+}
+if (typeof setInterval === 'function') { setInterval(_lkCleanup, 3000); setInterval(_lkhCleanup, 3000); }
+
+// ───────── Ô NHANH Ở TRANG CHỦ (Duyên 16/12): vào CRM là thấy ô "🎁 Mã bốc thăm" ngay đầu Danh sách KH — nhập SĐT + số mã → Tạo mã → Copy câu gửi khách ─────────
+// HTML ô (id lkh-*) nằm tĩnh trong index.html; phần xử lý nằm ở module nạp-khi-cần này (stub trong js/29: luckyHomeCreate_ / luckyHomeCopy_ / luckyHomeClear_) → bấm lần đầu mới tải. Ngày = hôm nay (giờ VN); muốn chọn ngày/tên khách thì dùng tab 🎁 đầy đủ.
+var _lkh = { busy: false, err: '', dup: false, res: null, copied: false };
+function _lkhResHtml() {
+  if (_lkh.err) return '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.err) + (_lkh.dup && _lkIsAdmin() ? ' <button class="btn sm" onclick="luckyHomeCreate_(true)">Tạo thêm lô</button>' : '') + '</div>';
+  if (_lkh.busy) return '<div class="lkh-msg">Đang tạo mã…</div>';
+  var r = _lkh.res; if (!r) return '';
+  var codes = (r.codes || []).map(function (c) { return '<b class="lkh-code">' + _lkEsc(c) + '</b>'; }).join(' ');
+  return '<div class="lkh-ok"><div class="lkh-sub">Đã tạo ' + (r.codes || []).length + ' mã (chờ — tự active khi đơn lên POS): ' + codes + '</div>' +
+    '<pre class="lkh-text">' + _lkEsc(r.text) + '</pre>' +
+    '<button class="btn primary sm" onclick="luckyHomeCopy_()">' + (_lkh.copied ? '✓ Đã copy' : '📋 Copy câu gửi khách') + '</button> <button class="btn sm" onclick="luckyHomeClear_()">✕ Đóng</button></div>';
+}
+function _lkhRender() {
+  var e = document.getElementById('lkh-res'); if (e) e.innerHTML = _lkhResHtml();
+  var b = document.getElementById('lkh-go'); if (b) b.disabled = !!_lkh.busy;
+}
+async function luckyHomeCreate_(force) {
+  if (_lkh.busy) return;   // chặn bấm 2 lần liên tiếp
+  var pe = document.getElementById('lkh-phone'), ne = document.getElementById('lkh-n');
+  var phone = String(pe && pe.value || '').trim(), n = Number(ne && ne.value) || 3;
+  _lkh.err = ''; _lkh.dup = false; _lkh.res = null; _lkh.copied = false;
+  if (!/^\+?[\d\s.\-()]{9,}$/.test(phone) || phone.replace(/\D/g, '').length < 9) { _lkh.err = _lkErrText({ code: 'PHONE' }); _lkhRender(); return; }
+  if (!(n >= 1 && n <= 5)) { _lkh.err = _lkErrText({ code: 'N' }); _lkhRender(); return; }
+  var date = _lkToday();
+  _lkh.busy = true; _lkhRender();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('Chưa cấu hình địa chỉ GAS.');
+    var body = { action: 'luckyCreate', token: _lkTok(), phone: phone, date: date, n: n }; if (force === true) body.force = true;
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) }), d = await r.json();
+    if (d && d.ok && Array.isArray(d.codes) && d.codes.length) { _lkh.res = d; if (pe) pe.value = ''; _lk.list.data = null; }   // xong → xoá ô SĐT (tránh bấm tạo lại trùng), danh sách tab đầy đủ sẽ tải lại
+    else { _lkh.err = _lkErrText(d || {}, date); _lkh.dup = !!(d && d.code === 'DUP'); }
+  } catch (e) { _lkh.err = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (chưa chắc đã tạo được mã — xem lại danh sách trước khi tạo lần nữa).'; }
+  _lkh.busy = false; _lkhRender();
+}
+async function luckyHomeCopy_() {
+  var t = _lkh.res && _lkh.res.text; if (!t) return;
+  var done = false;
+  try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); done = true; } } catch (e) {}
+  if (!done) { try { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); done = !!document.execCommand('copy'); ta.remove(); } catch (e2) {} }
+  if (done) { _lkh.copied = true; } else { _lkh.err = 'Không copy được tự động — bấm giữ vào câu trên để chọn rồi copy.'; }
+  _lkhRender();
+}
+function luckyHomeClear_() { _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkhRender(); }
