@@ -82,4 +82,20 @@ ok(g.ok && g.n === 1, 'doGet?action=luckyPublic chạy KHÔNG cần token');
 ok(J(ctx.doGet({ parameter: { action: 'luckyPublic', list: '1' } })).ok, 'doGet list=1 không cần token');
 ok(ctx.LUCKY_PUBLIC_GET_ACTIONS_.luckyPublic === 1 && !ctx.LUCKY_POST_ACTIONS_.luckyPublic, 'luckyPublic là action GET, không lọt vào POST tạo mã');
 
+// ── B7c: mã đã bốc TRÚNG (`trung`) — khách phải thấy mã của mình, danh sách khách vẫn giữ mã (đã che)
+{ const keep = data.slice();
+  data = keep.concat([mk('T12-WINAAA', '0966238929', 'Nguyễn Thu Hà', 'trung'), mk('T12-WINBBB', '0955000111', 'Phạm Mai', 'trung'), mk('T12-ACTBBB', '0955000111', 'Phạm Mai', 'active')]);
+  reset();
+  let t = pub({ phone: '0966238929' });
+  ok(t.ok && t.n === 5 && t.active === 2 && t.won === 1, 'tra SĐT: mã trúng CÓ trong kết quả (n=5, active=2, won=1): ' + JSON.stringify({ n: t.n, a: t.active, w: t.won }));
+  ok(t.codes.some(c => c.code === 'T12-WINAAA' && c.status === 'trung'), 'mã trúng trả kèm status trung');
+  ok(!JSON.stringify(t).includes('Nguyễn') && !JSON.stringify(t).includes('Hoa'), 'có mã trúng vẫn không lộ tên/sale');
+  t = pub({ phone: '0955000111' }); ok(t.n === 2 && t.active === 1 && t.won === 1, 'khách có 1 active + 1 trúng: n=2, won=1');
+  t = pub({ phone: '0911222333' }); ok(t.won === 0, 'khách không trúng → won=0');
+  reset(); const L = pub({ list: '1' }), lt = JSON.stringify(L);
+  ok(L.total === 4 && L.totalCodes === 7, 'danh sách: 4 khách / 7 mã (mã trúng vẫn nằm trong danh sách): ' + L.total + '/' + L.totalCodes);
+  ok(lt.includes('T12-W*****') && !lt.includes('T12-WINAAA') && !lt.includes('trung'), 'mã trúng trong danh sách đã che + KHÔNG đánh dấu trúng công khai');
+  data = keep; reset();
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL LUCKY-PUBLIC TESTS PASSED'); process.exit(fails ? 1 : 0);

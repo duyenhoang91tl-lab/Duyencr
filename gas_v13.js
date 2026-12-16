@@ -31294,20 +31294,20 @@ function _luckyPubRows_(vals) {
 function luckyPublicLookup_(vals, phoneRaw) {
   var digits = String(phoneRaw == null ? '' : phoneRaw).replace(/\D/g, '');
   if (digits.length < 9) return null;
-  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0;
+  var phone = normPhone_(String(phoneRaw)), codes = [], active = 0, won = 0;
   _luckyPubRows_(vals).forEach(function (r) {
     if (r.phone !== phone) return;
-    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy') return;
+    if (r.status !== 'cho' && r.status !== 'active' && r.status !== 'huy' && r.status !== 'trung') return;   // 'trung' (B7c): mã đã được bốc trúng — khách PHẢI thấy, không được biến mất khỏi kết quả tra
     codes.push({ code: r.code, status: r.status });
-    if (r.status === 'active') active++;
+    if (r.status === 'active') active++; else if (r.status === 'trung') won++;
   });
-  return { n: codes.length, active: active, codes: codes };
+  return { n: codes.length, active: active, won: won, codes: codes };
 }
 // Danh sách khách tham gia: CHỈ mã active, đã che. Nhóm theo SĐT (thứ tự xuất hiện đầu tiên), cắt LUCKY_PUB_LIST_MAX_ khách.
 function luckyPublicList_(vals) {
   var by = {}, order = [], totalCodes = 0;
   _luckyPubRows_(vals).forEach(function (r) {
-    if (r.status !== 'active') return;
+    if (r.status !== 'active' && r.status !== 'trung') return;   // mã đã trúng (B7c) vẫn nằm trong danh sách khách tham gia (đã che như mã khác, không đánh dấu trúng)
     var g = by[r.phone];
     if (!g) { g = by[r.phone] = { name: '', codes: [] }; order.push(r.phone); }
     if (!g.name && r.name) g.name = r.name;
@@ -31348,7 +31348,7 @@ function luckyPublic_(p) {
     if (digits.length < 9 || digits.length > 15) return jsonOut_({ ok: false, code: 'BAD', error: 'Yeu cau khong hop le.' });
     if (!_luckyPubRateOk_(cache, Date.now())) return jsonOut_({ ok: false, code: 'LIMIT', error: 'Ban tra cuu qua nhieu, thu lai sau it phut.' });
     var res = luckyPublicLookup_(_luckyPubReadVals_(), p.phone);
-    return jsonOut_({ ok: true, n: res.n, active: res.active, codes: res.codes });
+    return jsonOut_({ ok: true, n: res.n, active: res.active, won: res.won, codes: res.codes });
   } catch (err) { return jsonOut_({ ok: false, code: 'ERR', error: 'Loi he thong.' }); }
 }
 
