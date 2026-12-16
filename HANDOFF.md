@@ -1,3 +1,8 @@
+## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — BƯỚC 2/3 XONG: GAS AI, push main
+- ✅ `gas_v13.js` (+ gas/*.gs khớp 100%): `_menhAiBlock_` dặn AI trả THÊM đoạn gợi ý đá ngọc đúng câu mẫu (`_menhDaSentence_`, KHÔNG kèm ý nghĩa từng đá cho đỡ nặng prompt); `_daNgocAiBlock_` — khách hỏi Ý NGHĨA đá/ngọc (chỉ xét tin khách MỚI NHẤT) → nạp nội dung team chốt vào prompt HỆ THỐNG, kèm lưu ý tỳ hưu/hồ ly cho tourmaline (dặn AI KHÔNG nói với khách). Nối ngay sau `_menhAiBlock_` trong dựng prompt.
+- 🧪 `tools/test-menh-gas.js` thêm mục 7 (8 ý) + phá thử 4 kiểu (xét mọi tin, không nối prompt, kèm ý nghĩa vào khối mệnh, bỏ lưu ý tỳ hưu) đều đỏ.
+- ⏭ VIỆC KẾ TIẾP: Bước 3 giao diện (js/38 CRM Trợ lý AI nút "📋 Copy gợi ý đá ngọc" riêng + hỏi ý nghĩa đá; Mèo AI Pancake/Zalo `runMenh_` + hỏi ý nghĩa; viettat.html). ĐANG LÀM: Bước 3. Deploy GAS do workflow deploy-gas — kiểm tra xanh sau push.
+
 ## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC THEO MỆNH + Ý NGHĨA ĐÁ NGỌC) — BƯỚC 1/3 XONG: THƯ VIỆN (js/79 + GAS + 2 extension), push main
 - Duyên yêu cầu: ngoài câu trả lời mệnh, AI trả thêm 1 mục "gợi ý đá ngọc" (sale copy RIÊNG); hỏi ý nghĩa từng đá/ngọc thì Mèo AI cũng trả lời.
 - ✅ `js/79-b-menh-tinh.js` (nguồn duy nhất) thêm: `menhDaReply_(r,{xungHo})` = câu mẫu Duyên ("Với mệnh của … nên lựa chọn màu đá tương sinh … hoặc đeo màu đá tương hợp … Hoặc đeo ngọc sẽ không kén mệnh … Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ") + ý nghĩa từng đá được gợi ý + 3 ngọc + dòng "Hắc nguyệt quang, Opal, Tourmaline mệnh nào cũng đeo được"; `menhDaHoi_/menhDaTim_/menhDaYNghia_` (nhận câu hỏi ý nghĩa, gõ không dấu/sai chính tả), `menhDaLuuY_` (lưu ý Tourmaline KHÔNG dùng với tỳ hưu/hồ ly — CHỈ cho sale, không nằm trong câu gửi khách).

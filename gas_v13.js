@@ -15264,7 +15264,8 @@ function _buildAISystemPrompt_(userMsg, withProducts) {
   _tmV = Date.now() - _tmV;
   if (_tmF + _tmT + _tmV >= 800) { try { Logger.log('aiPromptTiming faqMs=' + _tmF + ' tplMs=' + _tmT + ' vietTatMs=' + _tmV); } catch (eLg) {} }   // do thoi gian tung buoc (chi ghi khi cham) truoc khi toi uu
   parts.push(_aiStyleBlock_(!!tplBlock || !!faq || !!vtBlock));   // giong van chuyen nghiep + dan dat khach (+ vi du mau neu khong khop mau nao)
-  try { var _mnb = _menhAiBlock_(userMsg); if (_mnb) parts.push(_mnb); } catch (eMn) {}   // khách vừa cho năm/ngày sinh → nạp mệnh + màu đã tính sẵn
+  try { var _mnb = _menhAiBlock_(userMsg); if (_mnb) parts.push(_mnb); } catch (eMn) {}
+  try { var _dnb = _daNgocAiBlock_(userMsg); if (_dnb) parts.push(_dnb); } catch (eDn) {}   // khách hỏi ý nghĩa đá/ngọc → nạp nội dung đã chốt   // khách vừa cho năm/ngày sinh → nạp mệnh + màu đã tính sẵn
   if (tplBlock) parts.push('\n\nMAU TU VAN DA DUYET CUA TEAM (khop san pham/nhom trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach va KHONG bia gia/thong tin ngoai bang gia):\n' + tplBlock);
   // Mau VIET TAT (tra loi nhanh) cua team: AI hoc cach viet tu day (xep hang theo tu khoa + noi dung mau). Loi doc KHONG lam hong AI.
   if (vtBlock) { parts.push('\n\nMAU TRA LOI NHANH (VIET TAT) CUA TEAM (khop tinh huong trong yeu cau — hoc theo GIONG DIEU, cach xung ho, cach chia y; KHONG copy nguyen van, dieu chinh cho hop khach; bien dang {ten}/{ngay} thay bang thong tin that neu biet, khong thi bo; KHONG bia gia/chinh sach ngoai mau va bang gia):\n' + vtBlock); scriptStrong = scriptStrong || _vtLastStrong_; }
@@ -15896,6 +15897,22 @@ function _menhExtract_(text) {
   }
   return found;
 }
+// 💎 Đoạn gợi ý đá ngọc (câu mẫu của Duyên) — chỉ phần câu, không kèm ý nghĩa từng đá (đỡ nặng prompt). Lỗi → ''.
+function _menhDaSentence_(r) {
+  try { return String(menhDaReply_(r) || '').split('\n\n💎')[0]; } catch (e) { return ''; }
+}
+// 💎 Khách HỎI Ý NGHĨA đá/ngọc (tin khách mới nhất) → nạp đúng nội dung team chốt để AI trả lời, KHÔNG tự bịa. Không khớp → ''.
+function _daNgocAiBlock_(userMsg) {
+  var list = [];
+  try {
+    var lines = String(_customerTextAll_(userMsg) || '').split(/\n---\n|\n/).map(function (x) { return String(x || '').trim(); }).filter(String);
+    if (!lines.length) return '';
+    list = menhDaHoi_(lines[lines.length - 1]);
+  } catch (e) { return ''; }
+  if (!list || !list.length) return '';
+  return '\n\n💎 KHÁCH ĐANG HỎI Ý NGHĨA ĐÁ/NGỌC — dùng ĐÚNG nội dung team đã chốt dưới đây (diễn đạt tự nhiên, KHÔNG thêm công dụng khác, KHÔNG hứa chắc về tài lộc/sức khỏe). Ngọc không kén mệnh; đá thì theo mệnh khách (nếu chưa biết mệnh, nhẹ nhàng hỏi năm sinh): ' +
+    menhDaYNghia_(list) + (menhDaLuuY_(list) ? '\n' + menhDaLuuY_(list) + ' (chỉ để bạn biết, KHÔNG nói với khách)' : '');
+}
 function _menhAiBlock_(userMsg) {
   var b = null, r = null;
   try { b = _menhExtract_(_customerTextAll_(userMsg)); if (b) r = menhTinh_(b.year, b.month, b.day); } catch (e) { return ''; }
@@ -15904,7 +15921,7 @@ function _menhAiBlock_(userMsg) {
   return '\n\n🔮 MỆNH CỦA KHÁCH (hệ thống ĐÃ TÍNH SẴN theo ' + (r.hasDate ? 'ngày sinh, đã đổi sang âm lịch' : 'năm sinh') + ' — dùng ĐÚNG số liệu này, KHÔNG tự tính lại, KHÔNG nêu màu nào khác): khách ' +
     (r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year) + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + '). ' +
     'Màu tương hợp (bản mệnh): ' + j(r.tuongHop) + '. Màu tương sinh (hỗ trợ): ' + j(r.tuongSinh) + '. Màu nên tránh (tương khắc): ' + j(r.canTranh) + '. ' +
-    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
+    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. ĐÁ NGỌC (Duyên chốt): sau phần màu, trả lời THÊM 1 đoạn gợi ý đá ngọc đúng mẫu sau (đổi "anh/chị" theo cách xưng hô đang dùng, GIỮ NGUYÊN tên đá, không thêm bớt đá): "' + _menhDaSentence_(r) + '" Chỉ nêu ý nghĩa từng đá khi khách hỏi. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
     (r.needDate ? ' Khách mới cho năm sinh: nếu khách sinh tháng 1–2 dương lịch, nhẹ nhàng hỏi thêm ngày sinh để xác định trước/sau Tết.' : '');
 }
 

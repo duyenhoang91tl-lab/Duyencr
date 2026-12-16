@@ -75,4 +75,20 @@ env = makeEnv(['ok']); env.out(env.run(`callAI_({prompt:${JSON.stringify('Khách
 ok(!/MỆNH CỦA KHÁCH/.test(JSON.stringify(env.calls[0])), 'callAI_: câu thường không có khối mệnh (không làm nặng prompt)');
 env = makeEnv(['ok']); env.run("_crmAskSystemPrompt_ = function(){ return 'CRM'; }"); env.out(env.run(`callAI_({prompt:${JSON.stringify('Khách: sinh 1990')}, crmAsk:true})`));
 ok(!/MỆNH CỦA KHÁCH/.test(JSON.stringify(env.calls[0])), 'crmAsk (hỏi nội bộ CRM) không nạp khối mệnh');
+
+// 7) 💎 đá ngọc (Duyên 2026-12-17): khối mệnh có câu mẫu gợi ý đá ngọc; khách hỏi ý nghĩa đá/ngọc → nạp nội dung đã chốt
+ok(/ĐÁ NGỌC/.test(blk) && /đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc anh\/chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng/.test(blk) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(blk), 'khối mệnh GAS: có câu mẫu gợi ý đá ngọc (Thổ 1990: tương sinh = đá Hỏa, tương hợp = đá Thổ)');
+ok(!/Ý nghĩa:|Sắc vàng ấm áp của Citrine/.test(blk), 'khối mệnh GAS: KHÔNG kèm ý nghĩa từng đá (đỡ nặng prompt)');
+const DB = t => E.run(`_daNgocAiBlock_(${JSON.stringify(t)})`);
+let db = DB('Khách: ý nghĩa của thạch anh tóc vàng là gì shop');
+ok(/KHÁCH ĐANG HỎI Ý NGHĨA/.test(db) && /Thạch anh tóc vàng \(đá hợp mệnh Thổ\): Được ví như dòng đá/.test(db) && !/tỳ hưu/.test(db), 'khối ý nghĩa: nạp đúng nội dung thạch anh tóc vàng, không có lưu ý tỳ hưu');
+db = DB('Khách: ý nghĩa tourmaline xanh');
+ok(/tỳ hưu, hồ ly/.test(db) && /KHÔNG nói với khách/.test(db), 'khối ý nghĩa: tourmaline → có lưu ý tỳ hưu/hồ ly cho AI, dặn KHÔNG nói với khách');
+ok(DB('Khách: cho em hỏi giá nhẫn ruby') === '' && DB('Khách: chào shop') === '' && DB('') === '', 'khối ý nghĩa: hỏi giá / chào → rỗng');
+ok(DB('Khách: ý nghĩa ngọc bích\nKhách: cho em hỏi giá') === '', 'chỉ xét TIN KHÁCH MỚI NHẤT (hỏi ý nghĩa cũ rồi hỏi giá → không nạp)');
+env = makeEnv(['ok']); env.out(env.run(`callAI_({prompt:${JSON.stringify('Khách: ý nghĩa của ngọc cẩm thạch là gì')}})`));
+const sys7 = env.calls[0].messages.filter(m => m.role === 'system').map(m => m.content).join(''), usr7 = env.calls[0].messages.filter(m => m.role === 'user').map(m => m.content).join('');
+ok(/Ngọc cẩm thạch \(ngọc không kén mệnh\): Tượng trưng cho phú quý/.test(sys7) && !/Tượng trưng cho phú quý/.test(usr7), 'callAI_: ý nghĩa ngọc được nạp vào prompt HỆ THỐNG');
+env = makeEnv(['ok']); env.out(env.run(`callAI_({prompt:${JSON.stringify('Khách: cho em hỏi giá')}})`));
+ok(!/KHÁCH ĐANG HỎI Ý NGHĨA/.test(JSON.stringify(env.calls[0])), 'callAI_: câu thường không nạp khối đá ngọc');
 console.log('\nALL MENH-GAS TESTS PASSED');
