@@ -264,6 +264,7 @@ fun App(crm: CrmWeb) {
                     }
                 }
             }
+            LuckyQuickCard(crm, onMore = { lucky = true })   // 🎁 Mã bốc thăm hiện sẵn đầu tab (Duyên 17/12); "Chọn ngày / tên ›" mở hộp đầy đủ
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text("Tìm viết tắt, từ khoá, nội dung (gõ không dấu cũng được)") },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })
