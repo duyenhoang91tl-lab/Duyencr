@@ -1,3 +1,8 @@
+## 2026-12-17 (phiên Claude — MÃ BỐC THĂM B7c: MÃ `trung` HIỂN THỊ ĐÚNG Ở `luckyPublic` + `luckyview.html`) — ĐANG LÀM (2 bước)
+- LỖI TÌM THẤY: `luckyPublicLookup_` bỏ qua mã `trung` (chỉ nhận cho/active/huy) nên khách trúng thưởng tra SĐT thấy mã đã trúng BIẾN MẤT; `luckyPublicList_` chỉ lấy `active` nên mã đã bốc rơi khỏi danh sách khách tham gia. `luckyview.html` cũng chưa có nhãn cho `trung`.
+- KẾ HOẠCH: BƯỚC 1 = backend (gas_v13.js: lookup trả thêm `won` + mã `trung`; list giữ mã `trung`) + test-lucky-public; BƯỚC 2 = luckyview.html (nhãn + lời chúc mừng trúng thưởng) + test-lucky-view. Mỗi bước push riêng.
+- ĐANG LÀM: bước 1. Phiên khác đừng làm trùng B7c.
+
 ## 2026-12-17 (phiên Claude — KHOÁ EXTENSION MẶC ĐỊNH 11223344) — BƯỚC 2/2 (EXTENSION) XONG, push main — HOÀN TẤT CHUỖI
 - ✅ BƯỚC 2: extension tự dùng **11223344** khi chưa nhập khoá riêng (khoá nhập ở Cài đặt vẫn được ưu tiên): `extension-pancake/pancake-background.js` (`DEFAULT_EXT_KEY`, gắn `ek` cho mọi request tới GAS), `extension-zalo/zalo-content.js` (cùng cách), `extension-zalo/zalo-options.js` (gọi vietTat ở trang Cài đặt), ô nhập khoá ở 2 trang Cài đặt hiện gợi ý "để trống = dùng khoá mặc định 11223344". `extension-zalo/zalo-viettat.js` là file SINH TỰ ĐỘNG từ pancake-viettat.js → sửa ở `tools/derive-zalo-viettat.js` rồi chạy `node tools/derive-zalo-viettat.js` (đã chạy, `--check` khớp); thêm ca test "chưa nhập khoá → ek=11223344" vào test sinh ra (`tools/test-viettat-zalo.js`), phá thử bỏ mặc định → test đỏ. test-viettat-zalo / zalo-edit / zalo-lucky / pancake-lucky / viettat-lucky đạt.
 - Version: extension-pancake 2026.12.17.2→**.3**, extension-zalo 2026.12.17.1→**.2** (Chrome nhận bản mới).
