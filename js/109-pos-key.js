@@ -2,6 +2,8 @@
  * Backend: gas_v13.js posKeyStatus_/posKeySave_/posKeyDelete_/posKeyTest_ (POST, cần token + role admin). Key KHÔNG bao giờ trả về web — chỉ bản che.
  * Gỡ = xoá file này + thẻ text/lazy trong index.html + act:poskey + stub ở js/29-sidenav.js. Test: tools/test-pos-key-ui.js */
 function posKeyEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+var POS_KEY_OWNER_WEB_ = 'duyenht';
+function posKeyOwnerOk_() { try { return typeof _authAccount !== 'undefined' && !!_authAccount && String(_authAccount.username || '').trim().toLowerCase() === POS_KEY_OWNER_WEB_; } catch (e) { return false; } }
 function posKeyTok_() { try { return localStorage.getItem('ome_sess_token') || ''; } catch (e) { return ''; } }
 async function posKeyCall_(gs, action, body, fetchFn) {
   if (!gs) return { ok: false, error: 'Chưa kết nối Google Sheets (chưa có link GAS).' };
@@ -9,7 +11,7 @@ async function posKeyCall_(gs, action, body, fetchFn) {
     var r = await fetchFn(gs, { method: 'POST', redirect: 'follow', body: JSON.stringify(Object.assign({ action: action, token: posKeyTok_() }, body || {})) });
     var d = await r.json();
     if (d && d.code === 'AUTH') return { ok: false, error: 'Phiên đăng nhập hết hạn — đăng nhập lại rồi thử lại.' };
-    if (d && d.code === 'FORBIDDEN') return { ok: false, error: 'Chỉ admin mới được cài API key POS.' };
+    if (d && d.code === 'FORBIDDEN') return { ok: false, error: (d.error && /duyenht/.test(String(d.error))) ? 'Mục Kết nối POS chỉ dành cho tài khoản duyenht.' : 'Chỉ admin mới được cài API key POS.' };
     if (d && /unknown action/i.test(String(d.error || ''))) return { ok: false, error: 'Backend GAS chưa lên bản có mục POS — chờ deploy xong (tab Actions) rồi thử lại.' };
     return d || { ok: false, error: 'Không có phản hồi.' };
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
@@ -129,6 +131,8 @@ async function posKeyOpen_() {
   var old = document.getElementById('poskey-ov'); if (old) old.remove();
   var isAdmin = typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
   if (!isAdmin) { if (typeof toast === 'function') toast('Chỉ admin mới được cài API key POS.'); return; }
+  // CHỈ tài khoản duyenht (Duyên 15/12/2026). Chốt thật ở máy chủ (_posKeyAdmin_); đây là lớp thứ hai để hộp thoại không mở nhầm.
+  if (!posKeyOwnerOk_()) { if (typeof toast === 'function') toast('Mục Kết nối POS chỉ dành cho tài khoản duyenht.'); return; }
   var ov = document.createElement('div'); ov.id = 'poskey-ov';
   ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
   ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:460px;width:100%;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:15px">🔌 Kết nối POS (Pancake)</b><span style="flex:1"></span><button type="button" data-poskey="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div><div id="poskey-body">Đang tải…</div></div>';
@@ -191,4 +195,4 @@ async function posKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { posKeyAutoText_, posKeyAutoHtml_, posKeyAutoStep_, posKeyVn_, posKeySyncStep_, posKeySyncText_, posKeySyncCheck_, posKeyYmdToday_, posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { posKeyOwnerOk_, posKeyAutoText_, posKeyAutoHtml_, posKeyAutoStep_, posKeyVn_, posKeySyncStep_, posKeySyncText_, posKeySyncCheck_, posKeyYmdToday_, posKeyProbeText_, posKeyEsc_, posKeyCall_, posKeyTestText_, posKeyShopsHtml_, posKeyHtml_ };

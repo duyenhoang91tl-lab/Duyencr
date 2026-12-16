@@ -16,7 +16,7 @@ function makeEnv(props, shops) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) } };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
-  ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyen', role: 'admin' } : tok === 'TOK-CS' ? { username: 'lan', role: 'cs' } : null;
+  ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyenht', role: 'admin' } : tok === 'TOK-ADMIN2' ? { username: 'ngoc', role: 'admin' } : tok === 'TOK-OWNER-CASE' ? { username: '  DuyenHT ', role: 'admin' } : tok === 'TOK-CS' ? { username: 'lan', role: 'cs' } : null;
   env.run = c => vm.runInContext(c, ctx);
   env.post = (fn, d) => JSON.parse(env.run(fn + '(' + JSON.stringify(d) + ')').getContent());
   return env;
@@ -32,6 +32,24 @@ let e = makeEnv({});
   ok(r.code === 'FORBIDDEN', f + ': role cs -> FORBIDDEN');
 });
 ok(!('POS_API_KEY' in e.props) && e.calls.length === 0, 'bi chan thi khong ghi key va khong goi POS');
+
+// 1b) CHI tai khoan duyenht (Duyen chot 15/12/2026): admin KHAC cung bi chan o ca 4 action, khong ghi key, khong goi POS, khong lo key da luu
+const eo = makeEnv({ POS_API_KEY: KEY, POS_SHOP_ID: '7' });
+['posKeyStatus_', 'posKeySave_', 'posKeyDelete_', 'posKeyTest_'].forEach(f => {
+  const r2 = eo.post(f, { token: 'TOK-ADMIN2', key: 'zzzzzzzzzzzzzzzzzzzz1234' });
+  ok(r2.code === 'FORBIDDEN' && /duyenht/.test(r2.error) && JSON.stringify(r2).indexOf(KEY) < 0 && !('masked' in r2), f + ': admin khac (ngoc) -> FORBIDDEN, khong lo key');
+});
+ok(eo.props.POS_API_KEY === KEY && eo.props.POS_SHOP_ID === '7' && eo.calls.length === 0, 'admin khac KHONG sua/xoa duoc key da luu va khong goi POS');
+ok(eo.post('posKeyStatus_', { token: 'TOK-OWNER-CASE' }).ok === true, 'duyenht viet hoa/thua khoang trang van duoc (so khop khong phan biet hoa thuong)');
+ok(eo.post('posKeyStatus_', { token: 'TOK-ADMIN' }).configured === true, 'duyenht xem duoc trang thai key');
+
+// 1c) TINH: moi route POS (key/thu/xem mau/dong bo/tu dong bo) deu di qua _posKeyAdmin_ — them route moi ma quen chot thi test do
+const SRC_ = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
+const gated = ['posSyncOrders_', 'posSyncStatus_', 'posSyncTrigger_', 'posKeyStatus_', 'posKeySave_', 'posKeyDelete_', 'posKeyTest_', 'posOrdersProbe_'];
+gated.forEach(n => ok(new RegExp('function ' + n + '\\(data\\) \\{\\s*var a = _posKeyAdmin_\\(data\\); if \\(a\\.err\\) return a\\.err;').test(SRC_), n + ': dong dau goi _posKeyAdmin_ (chot duyenht)'));
+const routes = (SRC_.match(/if \(action === 'pos(?:Key|Sync|OrdersProbe|OrdersSync)\w*'\)\s*return (\w+)\(/g) || []).map(x => x.match(/return (\w+)\(/)[1]);
+ok(routes.length === gated.length && routes.every(n => gated.indexOf(n) >= 0), 'moi action pos(Key|Sync|OrdersProbe|OrdersSync) deu tro vao 1 trong ' + gated.length + ' ham co chot: ' + routes.join(','));
+ok(/var POS_KEY_OWNER_ = 'duyenht';/.test(SRC_), 'chu so huu muc Ket noi POS = duyenht');
 
 // 2) luu: validate, luu dung Script Property, xoa cache, KHONG tra key nguyen
 let r = e.post('posKeySave_', { token: 'TOK-ADMIN', key: 'ngan' });

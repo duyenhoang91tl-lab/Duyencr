@@ -15152,10 +15152,13 @@ function aiKeyTest_(data) {
 // Luu o Script Property POS_API_KEY (+ POS_SHOP_ID tuy chon) — CUNG cho ma posCatalog_ da doc, KHONG de lo qua Settings/getSetting.
 // 4 action POST, deu CAN token dang nhap VA role admin: posKeyStatus (chi tra da che + shopId), posKeySave, posKeyDelete, posKeyTest.
 // Key POS KHONG BAO GIO tra nguyen ve client; moi thong bao loi di qua _posApiClean_ (loi UrlFetchApp co the kem URL chua key).
+// CHI DUY NHAT tai khoan POS_KEY_OWNER_ ('duyenht', Duyen chot 15/12/2026: "phan api key chi admin duyenht co quyen thay va sua") — admin khac cung bi chan. Ap cho TOAN BO muc Ket noi POS (key/thu/xem mau/dong bo/tu dong bo) vi cung 1 man hinh + cung 1 nhom action.
+var POS_KEY_OWNER_ = 'duyenht';
 function _posKeyAdmin_(data) {
   var u = _aiKeyUser_(data);
   if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
   if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi duoc cai API key POS.', code: 'FORBIDDEN' }) };
+  if (String(u.username || '').trim().toLowerCase() !== POS_KEY_OWNER_) return { err: jsonOut_({ error: 'Muc Ket noi POS (API key) chi tai khoan ' + POS_KEY_OWNER_ + ' duoc xem va sua.', code: 'FORBIDDEN' }) };
   return { user: u };
 }
 function _posKeyValid_(k) { return k.length >= 10 && k.length <= 200 && !/\s/.test(k); }

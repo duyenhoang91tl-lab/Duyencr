@@ -108,7 +108,7 @@
     profile:    { t:'🪪 Hồ sơ nhân viên', f:'openProfileModal' },
     salematch:  { t:'🔗 Khớp sale', f:'openSaleMatchModal', admin:true },
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
-    poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
+    poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true, owner:'duyenht' },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
     ordersale:  { t:'📌 Ép sale theo đơn', f:'openOrderSaleOvrModal', admin:true },
     splitextra: { t:'🧮 Chia đơn theo KT (bổ sung)', f:'openAcctExtraModal', admin:true },
     acct:       { t:'🔑 Tài khoản đăng nhập', f:'openAcctModal', admin:true },
@@ -143,8 +143,11 @@
   if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
+  // owner:'x' = CHỈ tài khoản đăng nhập có username x thấy/chạy (Duyên 15/12/2026: API key POS chỉ duyenht). Chốt thật nằm ở máy chủ (_posKeyAdmin_); đây chỉ ẩn giao diện.
+  function isOwnerOk(a){ try { if (!a || !a.owner) return true; return typeof _authAccount!=='undefined' && !!_authAccount && String(_authAccount.username||'').trim().toLowerCase() === String(a.owner).toLowerCase(); } catch(e){ return false; } }
   function runAct(k){
     var a = ACTS[k]; if (!a) return;
+    if (!isOwnerOk(a)) { try { if (typeof toast === 'function') toast('Mục này chỉ dành cho tài khoản ' + a.owner + '.'); } catch(e){} return; }
     setOpen(false);
     if (a.click) { var inp = document.getElementById(a.click); if (inp) inp.click(); return; }
     try {
@@ -187,7 +190,7 @@
       var r = gOf('act:'+k), g = GROUPS[r.g];
       el.setAttribute('data-sn-g', g.k);
       el.style.order = String(r.g*100 + 1 + r.j);
-      var ok = !demo && (!ACTS[k].lead || (typeof currentUser!=='undefined' && currentUser && currentUser.role==='leader' && !isAdm())) && (!ACTS[k].admin || isAdm()) && (isAdm() || ACTS[k].admin || ACTS[k].open || typeof _featAllowed !== 'function' || _featAllowed('act:' + k));   // phân quyền theo vai trò/bộ phận (js/40)
+      var ok = !demo && (!ACTS[k].lead || (typeof currentUser!=='undefined' && currentUser && currentUser.role==='leader' && !isAdm())) && (!ACTS[k].admin || isAdm()) && isOwnerOk(ACTS[k]) && (isAdm() || ACTS[k].admin || ACTS[k].open || typeof _featAllowed !== 'function' || _featAllowed('act:' + k));   // phân quyền theo vai trò/bộ phận (js/40)
       if (ok) cnt[g.k] = (cnt[g.k]||0) + 1;
       el.classList.toggle('sn-hide', !ok || (!!closed[g.k]));
     });

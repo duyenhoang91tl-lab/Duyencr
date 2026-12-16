@@ -47,6 +47,19 @@ ok(/ĐÃ GHI/.test(st1) && /thêm 120 · cập nhật 3 · hoãn 5/.test(st1), '
 ok(M.posKeySyncText_({ ok: false, error: 'Chua cai API key POS.' }) === 'Chua cai API key POS.' && /Không đồng bộ/.test(M.posKeySyncText_(null)), 'loi backend hien nguyen van');
 ok(/data-poskey="syncdry"/.test(stOn) && /data-poskey="syncgo"[^>]*disabled/.test(stOn) && /id="poskey-from"[^>]*value="2026-12-01"/.test(stOn) && !/data-poskey="syncdry"/.test(stOff), 'khu dong bo chi hien khi da cai key; nut Ghi tat san; tu ngay mac dinh 01/12');
 
+// 3d) CHI duyenht (15/12/2026): lop giao dien — chot that o may chu (test-pos-key.js)
+const setAcct = a => { global._authAccount = a; };
+setAcct({ username: 'duyenht', role: 'admin' }); ok(M.posKeyOwnerOk_() === true, 'duyenht -> duoc');
+setAcct({ username: '  DuyenHT ', role: 'admin' }); ok(M.posKeyOwnerOk_() === true, 'duyenht viet hoa/thua khoang trang -> duoc');
+setAcct({ username: 'ngoc', role: 'admin' }); ok(M.posKeyOwnerOk_() === false, 'admin khac -> KHONG');
+setAcct({ username: 'duyenht2', role: 'admin' }); ok(M.posKeyOwnerOk_() === false, 'ten gan giong (duyenht2) -> KHONG (so khop nguyen ven)');
+setAcct(null); ok(M.posKeyOwnerOk_() === false, 'chua dang nhap / admin khoi tao khong co username -> KHONG');
+delete global._authAccount;
+const sn = fs.readFileSync(path.join(root, 'js/29-sidenav.js'), 'utf8');
+ok(/poskey:\s*\{[^}]*admin:true, owner:'duyenht'/.test(sn), 'sidenav: muc poskey co owner:duyenht');
+ok(/&& isOwnerOk\(ACTS\[k\]\) &&/.test(sn) && /if \(!isOwnerOk\(a\)\) \{/.test(sn), 'sidenav: an muc VA chan runAct khi khong phai chu');
+ok(/if \(!posKeyOwnerOk_\(\)\)/.test(fs.readFileSync(path.join(root, 'js/109-pos-key.js'), 'utf8')), 'hop thoai tu chan lan nua');
+
 // 4) posKeyCall_: gui token + action, map ma AUTH/FORBIDDEN/unknown action ra tieng Viet
 global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null };
 (async () => {
@@ -142,6 +155,6 @@ global.localStorage = { getItem: k => k === 'ome_sess_token' ? 'TOK123' : null }
     ok(/autoon/.test(src) && /id=\\?"poskey-autobody/.test(src) && /posSyncStatus/.test(src), 'man hinh co khu "Tu dong bo" + goi posSyncStatus');
     ok(/posKeyHtml_\(\{ configured: true/.test('posKeyHtml_({ configured: true') && /poskey-autobody/.test(M.posKeyHtml_({ configured: true, masked: 'x', shopId: '1' })) && !/poskey-autobody/.test(M.posKeyHtml_({ configured: false, masked: '', shopId: '' })), 'khu tu dong bo chi hien khi da cai key');
     ok(/if \(r && r\.ok && r\.configured\) loadAuto\(\);/.test(src) && /if \(act === 'autoon' \|\| act === 'autooff'\)/.test(src) && /posKeyAutoStep_\(act, gs, fetch,/.test(src), 'man hinh tu nap trang thai khi da cai key + nut Bat/Tat noi dung ham posKeyAutoStep_');
-    ok(/109-pos-key\.js\?v=20261214c/.test(idx), 'index.html doi ?v= de may khach tai ban moi'); }
+    ok(/109-pos-key\.js\?v=20261215a/.test(idx), 'index.html doi ?v= de may khach tai ban moi'); }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL POS-KEY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
