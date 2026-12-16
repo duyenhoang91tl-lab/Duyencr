@@ -29,10 +29,11 @@
   // 'ome_ext_key') de GAS ghi log biet nguon goi. Hien CHUA chan gi. Khong dung ten `key` vi getSetting&key=... da dung.
   (function () {
     const _origFetch = window.fetch.bind(window);
-    let EXT_KEY = '';
+    const DEFAULT_EXT_KEY = '11223344';   // khoa mac dinh (Duyen 17/12/2026): chua nhap khoa rieng o Cai dat thi dung khoa nay
+    let EXT_KEY = DEFAULT_EXT_KEY;
     try {
-      chrome.storage.local.get(['ome_ext_key'], (r) => { EXT_KEY = (r && r.ome_ext_key) || ''; });
-      chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || ''; });
+      chrome.storage.local.get(['ome_ext_key'], (r) => { EXT_KEY = (r && r.ome_ext_key) || DEFAULT_EXT_KEY; });
+      chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || DEFAULT_EXT_KEY; });
     } catch (e) {}
     window.fetch = function (u, o) {
       try {

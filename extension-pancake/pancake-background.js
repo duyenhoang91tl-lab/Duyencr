@@ -10,12 +10,13 @@
 (function () {
   const _origFetch = self.fetch.bind(self);
   const GAS_HOST_RE = /^https:\/\/(script\.google\.com|script\.googleusercontent\.com|[^/]*\.workers\.dev)\//;
-  let EXT_KEY = "";
+  const DEFAULT_EXT_KEY = "11223344";   // khoa mac dinh (Duyen 17/12/2026): chua nhap khoa rieng o Cai dat thi dung khoa nay
+  let EXT_KEY = DEFAULT_EXT_KEY;
   // Service worker MV3 co the vua khoi dong lai: cho doc khoa xong roi moi goi (chi voi URL GAS), tranh request dau tien mat khoa.
   const keyReady = new Promise((res) => {
-    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || ""; res(); }); } catch (e) { res(); }
+    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || DEFAULT_EXT_KEY; res(); }); } catch (e) { res(); }
   });
-  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || ""; }); } catch (e) {}
+  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || DEFAULT_EXT_KEY; }); } catch (e) {}
   self.fetch = function (u, o) {
     if (typeof u !== "string" || !GAS_HOST_RE.test(u)) return _origFetch(u, o);
     return keyReady.then(() => {

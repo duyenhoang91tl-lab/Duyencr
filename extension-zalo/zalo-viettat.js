@@ -18,7 +18,7 @@
   async function gasUrl(q) {
     const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });
     const gas = l.ome_gas_url || DEFAULT_GAS_URL;
-    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + (l.ome_ext_key ? '&ek=' + encodeURIComponent(l.ome_ext_key) : ''), by: String(l.ome_current_cs || '') };
+    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + '&ek=' + encodeURIComponent(l.ome_ext_key || '11223344'), by: String(l.ome_current_cs || '') };
   }   // 2026-12-09: 5 phút → 1 phút — ảnh/nội dung vừa thêm ở CRM phải hiện nhanh, không đợi 5 phút
   let lastNudge = 0;
   let snippets = [], enabled = true, picks = {}, state = null, host = null, box = null, tbox = null, fbox = null, fetching = false;
@@ -407,7 +407,7 @@
   const normNhom = (t) => String(t == null ? '' : t).split(/[\/\\>]+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3).join('/').slice(0, 100);
   // ---------- ZALO AI: lệnh "nền" chạy thẳng tới GAS ----------
   const NO_BY = 'Chưa biết bạn là ai — chọn Tên CS trong panel Zalo AI rồi thử lại.';
-  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '' }; }
+  async function zaiCtx() { const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' }); return { url: l.ome_gas_url || DEFAULT_GAS_URL, by: String(l.ome_current_cs || '').trim(), ek: l.ome_ext_key || '11223344' }; }
   async function zaiPost(c, body) {
     const res = await fetch(c.url, { method: 'POST', body: JSON.stringify(Object.assign({ src: 'zalo', ek: c.ek }, body)), headers: { 'Content-Type': 'text/plain' } });
     const d = await res.json(); if (d && d.error) throw new Error(d.error); return d;
