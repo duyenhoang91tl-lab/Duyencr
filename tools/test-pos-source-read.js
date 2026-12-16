@@ -85,6 +85,39 @@ ok(e.run('_posSheetTail_(1, 20, 100)').length === 0, '_posSheetTail_: TAT → []
 e = makeEnv({ POS_SOURCE: '1' }, { 'dữ liệu đơn': POLD, 'pos': PPOS });
 ok(e.run('_posSheetTail_(1, 20, 1)').length === 1 && e.run('_posSheetTail_(9, 2, 100)')[0].length === 2, '_posSheetTail_: gioi han so dong cuoi + dung cot/so cot yeu cau');
 
+// 8) B5-2a: donPhones (blob/Worker) + tra don theo SDT theo cong tac; cache donPhones/donDaily doi cong tac co hieu luc NGAY
+const OLDQ = [row('28/11/2026', 'anh', '0900000001', 1000000), row('02/12/2026', 'anh', '0900000003', 3000000)];
+const POSQ = [row('02/12/2026', 'anh', '0900000003', 3000000), row('05/12/2026', 'bich', '0900000005', 5000000)];
+const phonesOf = x => x.phones.slice().sort().join();
+const setSw = (en, on) => en.run("PropertiesService.getScriptProperties = function(){ return { getProperty: function(k){ return k==='POS_SOURCE' ? '" + (on ? '1' : '0') + "' : null; } }; };");
+e = makeEnv({}, { 'dữ liệu đơn': OLDQ, 'pos': POSQ });
+e.run("getSetting_ = function(){ return null; };");
+let dp = JSON.parse(JSON.stringify(e.run('_donPhonesBuild_()')));
+ok(phonesOf(dp) === '0900000001,0900000003', 'donPhones TAT: chi SDT cua sheet cu');
+setSw(e, true);
+dp = JSON.parse(JSON.stringify(e.run('_donPhonesBuild_()')));
+ok(phonesOf(dp) === '0900000001,0900000003,0900000005', 'donPhones: vua BAT cong tac → NGAY co SDT 0900000005 (chi co o sheet pos), khong cho het han cache');
+setSw(e, false);
+dp = JSON.parse(JSON.stringify(e.run('_donPhonesBuild_()')));
+ok(phonesOf(dp) === '0900000001,0900000003', 'donPhones: TAT lai → ve nhu cu ngay');
+// tra don theo SDT: BAT → doc Sheets gop 2 nguon (thay don chi co o pos); Supabase KHONG duoc goi
+let sbCalls = 0;
+e = makeEnv({}, { 'dữ liệu đơn': OLDQ, 'pos': POSQ });
+e.run("getSetting_ = function(){ return null; }; _sbOrdReadGate_ = function(){ return true; }; sb_ = function(){ __sbCalls++; return { json: [{ src_row: 2, ngay_tao_don: '28/11/2026', phone: '0900000001', nguon_don: 'Facebook', the_sale: 'anh', san_pham: 'Nhan', marketer: '', gia_tri_sau_giam: 1000000 }] }; };");
+e.run('var __sbCalls = 0;');
+let sbr = e.run("sbReadDonByPhone_('0900000001')");
+ok(Array.isArray(sbr) && sbr.length === 1 && e.run('__sbCalls') === 1, 'TAT: sbReadDonByPhone_ van doc Supabase nhu cu (1 lan goi)');
+setSw(e, true);
+sbr = e.run("sbReadDonByPhone_('0900000001')");
+ok(sbr === undefined && e.run('__sbCalls') === 1, 'BAT: sbReadDonByPhone_ → undefined (doc Sheets), KHONG goi Supabase them');
+const fd = JSON.parse(JSON.stringify(e.run("findDonRowsByPhone_('0900000005')")));
+ok(fd.length === 1 && fd[0].date === '05/12/2026' && fd[0].value === 5000000, 'BAT: findDonRowsByPhone_ thay don chi co o sheet pos (SDT ...005, 5.000.000)');
+const fd3 = JSON.parse(JSON.stringify(e.run("findDonRowsByPhone_('0900000003')")));
+ok(fd3.length === 1 && fd3[0].date === '02/12/2026', 'BAT: don 02/12 (SDT ...003) co o ca 2 sheet nhung chi 1 don (lay ban pos)');
+ok(e.run("_posModeStr_()") === 'pos:2026-12-01' && (setSw(e, false), e.run('_posModeStr_()') === ''), '_posModeStr_: BAT = "pos:<POS_FROM>", TAT = ""');
+const srcAll = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
+ok(/modeDD = _posModeStr_\(\)/.test(srcAll) && /cachedDD = _cacheModeOk_\('don_daily_v1', modeDD\)/.test(srcAll) && /_cacheModePut_\('don_daily_v1', modeDD\)/.test(srcAll), 'donDaily 90 ngay cung cache theo che do (ca doc lan ghi)');
+
 // 6) Ma nguon: khong con 2 ban doc sheet trong readDonChiTiet_ + cong tac mac dinh TAT
 const src = fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8');
 ok(/=== '1'/.test(src.slice(src.indexOf('function _posSourceCfg_'), src.indexOf('function _posSourceCfg_') + 400)), 'cong tac chi bat khi POS_SOURCE dung bang "1" (mac dinh TAT)');
