@@ -6,6 +6,13 @@
 - ⚠ Thấy khi chạy `build-dist`: nó sinh lại `css/99-dark-auto.css` lệch 2 dòng so với bản trên main (có từ trước, không sửa).
 - ĐANG LÀM: không. ⏭ VIỆC KẾ TIẾP: chờ deploy-gas + deploy-web xanh, Duyên Ctrl+F5 rồi thử đổi mật khẩu bằng 1 tài khoản sale.
 
+## 2026-12-16 (phiên Claude — HỒ SƠ NHÂN VIÊN: ADMIN CÓ THÊM "DANH SÁCH HỒ SƠ NHÂN VIÊN") — XONG, push main (chỉ web, Ctrl+F5)
+- YÊU CẦU Duyên: admin vào phần Hồ sơ nhân viên thì có thêm mục bên dưới → bấm ra danh sách nhân viên → bấm 1 người ra mục cài hồ sơ y như cá nhân.
+- ✅ Menu 👤 Hồ sơ: dưới "🪪 Hồ sơ nhân viên" có thêm "👥 Danh sách hồ sơ nhân viên" (`ACTS.stafflist`, `admin:true` → chỉ admin thấy; js/29). Bấm → `openStaffListModal` (js/47): màn đầy đủ, ô tìm không dấu (tên / tài khoản / team / vai trò), mỗi dòng = chữ cái đầu + họ tên chuẩn + tài khoản · team + vai trò + "✓ Đã có hồ sơ"/"Chưa điền hồ sơ" (theo hồ sơ chuẩn js/97); bỏ tài khoản demo + đã khoá; xếp admin → quản lý → leader → sale.
+- ✅ Bấm 1 người = mở ĐÚNG màn hồ sơ cá nhân (`openProfileModal(username)`: họ tên/SĐT/email/Facebook, tên theo từng hệ thống, đổi mật khẩu… như cũ; server vẫn kiểm quyền thật). "← Quay lại" trong hồ sơ trở về danh sách (cờ `_spBackToList`; mở hồ sơ cá nhân bình thường thì KHÔNG bật danh sách).
+- 🧪 `tools/test-staff-list-ui.js` (jsdom, 11 ca; phá thử: bỏ chặn admin / bỏ cờ quay lại → đỏ; chạy 4 lần liên tiếp ổn định). test-staff-profile-ui/-names-ui/-directory-team/-short-names, lazy, check-health, measure-load --check, dist-* đều xanh. Lưu ý: `test-budget` ĐỎ sẵn từ trước (indexBytes 170664/170000) — workflow chỉ cảnh báo, không chặn; nên tách bớt khỏi index.html khi rảnh.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, đăng nhập admin → ☰ Menu → 👤 Hồ sơ → "👥 Danh sách hồ sơ nhân viên". Nếu muốn mục này cũng xuất hiện cho Quản lý (xem hộ theo phòng) thì báo. ĐANG LÀM: không.
+
 ## 2026-12-16 (phiên Claude — ADMIN DUYỆT VIẾT TẮT: BẤM XEM ĐẦY ĐỦ NỘI DUNG) — XONG, push main
 - Nguyên nhân gốc: khối "📝 Đề xuất mục chung chờ duyệt" (tab Zalo AI trên web) chỉ hiện 140 ký tự của nội dung đầu + "(+N nội dung nữa)".
 - ✅ `js/57-viettat.js`: nút "👁 Xem đầy đủ" (hoặc bấm vào dòng rút gọn) → hiện mọi nội dung, giữ xuống dòng, từ khoá, và bản HIỆN TẠI đầy đủ (đề xuất sửa); "▲ Thu gọn"; tích ô chọn không làm đóng lại. Không đổi backend.

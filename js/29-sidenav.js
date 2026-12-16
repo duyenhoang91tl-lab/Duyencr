@@ -81,7 +81,7 @@
     { k:'ov',  t:'🏠 Tổng quan',           ids:['act:notif','overview'] },
     // 🛒 Đơn POS: mục MENU CHÍNH (ngang hàng các nhóm), bấm là mở thẳng màn — không xổ nhóm con. direct = id tác vụ cần chạy. Chỉ admin (act admin) nên nhóm tự ẩn với người khác.
     { k:'pos', t:'🛒 Đơn POS',              ids:['act:posorders','posorders'], direct:'posorders' },
-    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','act:lucky','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
+    { k:'kh',  t:'👤 Hồ sơ',                ids:['tab-kh','crmbriefs','taodon','crmorders','act:lucky','ticket','kenhboard','care2','stageboard','combo','tab-schedule','tab-overdue','tab-mydata','tab-task','act:profile','act:stafflist'] },   // gộp hồ sơ khách hàng + hồ sơ nhân viên
     { k:'sc',  t:'💬 Social',               ids:['tab-chat','tab-teamchat','tab-media','plib'] },
     { k:'kho', t:'📦 Kho',                 ids:['act:kho'] },
     { k:'tv',  t:'🧰 Tác vụ',               ids:['tab-zaloai','act:bc','act:bct','act:bcstat','act:futpl','act:bday','act:conndiag'] },
@@ -108,6 +108,7 @@
     kho:        { t:'📦 Tồn kho', f:'openKhoModal' },
     conndiag:   { t:'🩺 Chẩn đoán kết nối', f:'openConnDiag' },
     profile:    { t:'🪪 Hồ sơ nhân viên', f:'openProfileModal' },
+    stafflist:  { t:'👥 Danh sách hồ sơ nhân viên', f:'openStaffListModal', admin:true },   // chỉ admin: ra danh sách nhân viên → bấm 1 người mở đúng màn hồ sơ như hồ sơ cá nhân (js/47)
     salematch:  { t:'🔗 Khớp sale', f:'openSaleMatchModal', admin:true },
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
     poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true, owner:'duyenht' },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)

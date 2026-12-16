@@ -120,7 +120,7 @@
     });
     return ov;
   }
-  function close(){ pwReset(); var ov = document.getElementById('sp-overlay'); if (ov) ov.classList.remove('open'); document.documentElement.classList.remove('sp-lock'); }
+  function close(){ var back = window._spBackToList; window._spBackToList = false; pwReset(); var ov = document.getElementById('sp-overlay'); if (ov) ov.classList.remove('open'); document.documentElement.classList.remove('sp-lock'); if (back && typeof window.openStaffListModal === 'function') window.openStaffListModal(); }
   function money(n){ return (n === null || n === undefined) ? '—' : fmt(Math.round(n)) + 'đ'; }
   function pct(n){ return (n === null || n === undefined || !isFinite(n)) ? '—' : (Math.round(n * 10) / 10) + '%'; }
   function card(icon, label, val, sub){ return '<div class="sp-card"><div class="sp-cl">' + icon + ' ' + e(label) + '</div><div class="sp-cv">' + val + '</div><div class="sp-cs">' + sub + '</div></div>'; }
@@ -271,6 +271,54 @@
     if (!myUser()){ toastS('Hãy đăng nhập bằng tài khoản của bạn để dùng hồ sơ.'); return; }
     var ov = ensure(); ov.classList.add('open'); document.documentElement.classList.add('sp-lock');
     load(typeof username === 'string' && username ? username : (S.username || myUser()));
+  };
+  // ── DANH SÁCH HỒ SƠ NHÂN VIÊN (chỉ admin; Duyên 2026-12-16): ra danh sách tài khoản, bấm 1 người → mở ĐÚNG màn hồ sơ như hồ sơ cá nhân (xem/sửa hộ); ← Quay lại trong hồ sơ trở về danh sách ──
+  var SL = { q:'' };
+  var ROLE_VN = { admin:'Admin', manager:'Quản lý', leader:'Leader', cs:'Sale / CS' }, ROLE_ORD = { admin:0, manager:1, leader:2, cs:3 };
+  function slFold(x){ return foldN(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }   // tìm không dấu
+  function slRows(q){
+    var list = (typeof accounts !== 'undefined' && Array.isArray(accounts)) ? accounts : [], k = slFold(q);
+    return list.filter(function(a){ return a && a.username && a.active !== false && a.role !== 'demo'; }).map(function(a){
+      var full = (typeof window._staffDisplayOf === 'function' && window._staffDisplayOf(a.username)) || '';
+      return { u:a.username, name:full || a.name || a.username, hasProfile:!!full, role:a.role || '', team:a.team || '' };
+    }).filter(function(r){ return !k || slFold(r.u + ' ' + r.name + ' ' + r.team + ' ' + (ROLE_VN[r.role] || r.role)).indexOf(k) > -1; })
+      .sort(function(x, y){ var d = (ROLE_ORD[x.role] == null ? 9 : ROLE_ORD[x.role]) - (ROLE_ORD[y.role] == null ? 9 : ROLE_ORD[y.role]); return d || String(x.name).localeCompare(String(y.name), 'vi'); });
+  }
+  function slHtml(){
+    var rows = slRows(SL.q), h = '';
+    h += '<div class="sl-bar"><input id="sl-q" class="sp-in" type="search" placeholder="Tìm theo tên, tài khoản, team…" value="' + e(SL.q) + '" autocomplete="off"><span class="sp-mu">' + rows.length + ' người</span></div>';
+    if (!rows.length) return h + '<div class="sp-mu" style="padding:18px">Không có nhân viên phù hợp.</div>';
+    h += '<div class="sl-list">' + rows.map(function(r){
+      return '<button type="button" class="sl-row" data-u="' + e(r.u) + '"><span class="sp-av sl-av">' + initials(r.name) + '</span>' +
+        '<span class="sl-main"><b>' + e(r.name) + '</b><span class="sp-mu">' + e(r.u) + (r.team ? ' · ' + e(r.team) : '') + '</span></span>' +
+        '<span class="sl-role">' + e(ROLE_VN[r.role] || r.role) + '</span>' +
+        '<span class="sl-st' + (r.hasProfile ? ' ok' : '') + '">' + (r.hasProfile ? '✓ Đã có hồ sơ' : 'Chưa điền hồ sơ') + '</span></button>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function slEnsure(){
+    var ov = document.getElementById('sl-overlay'); if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'sl-overlay'; ov.className = 'sp-overlay';
+    ov.innerHTML = '<div class="sp-box" role="dialog" aria-modal="true" aria-label="Danh sách hồ sơ nhân viên"><div class="sp-head"><button type="button" class="btn secondary sm" id="sl-close" aria-label="Quay lại">← Quay lại</button><b>👥 Danh sách hồ sơ nhân viên</b><span class="sp-sp"></span></div><div class="sp-body" id="sl-body"></div></div>';
+    document.body.appendChild(ov);
+    document.getElementById('sl-close').addEventListener('click', slClose);
+    document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ov.classList.contains('open')) slClose(); });
+    ov.addEventListener('input', function(ev){
+      if (!ev.target || ev.target.id !== 'sl-q') return;
+      SL.q = ev.target.value; var pos = ev.target.selectionStart, body = document.getElementById('sl-body'); body.innerHTML = slHtml();
+      var q = document.getElementById('sl-q'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} }
+    });
+    ov.addEventListener('click', function(ev){
+      var r = ev.target.closest ? ev.target.closest('.sl-row') : null; if (!r) return;
+      slClose(true); window._spBackToList = true; window.openProfileModal(r.getAttribute('data-u'));
+    });
+    return ov;
+  }
+  function slClose(keepLock){ var ov = document.getElementById('sl-overlay'); if (ov) ov.classList.remove('open'); if (keepLock !== true) document.documentElement.classList.remove('sp-lock'); }
+  window.openStaffListModal = function(){
+    var r = role(); if (r !== 'admin'){ toastS('Chỉ admin xem được danh sách hồ sơ nhân viên.'); return; }   // server vẫn kiểm quyền thật khi mở từng hồ sơ
+    var ov = slEnsure(); SL.q = ''; document.getElementById('sl-body').innerHTML = slHtml();
+    ov.classList.add('open'); document.documentElement.classList.add('sp-lock');
   };
   window._spCustStats = custStats;   // dùng cho test
   window._spSplitNames = splitNames;  // dùng cho test
