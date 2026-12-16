@@ -23,6 +23,7 @@
   let qflt = { code: '', sale: '', folder: '', q: '' }, qfltQ = null;   // bộ lọc bảng \ (mã viết tắt / sale / thư mục / tìm nội dung)
   const SALE_DEFAULT = { 1: 'Ngà', 2: 'Thủy', 3: 'Phương Anh', 4: 'Thương', 5: 'Nguyệt', 6: 'Ngọc' };
   let saleMap = Object.assign({}, SALE_DEFAULT);   // số đầu ký tự tắt → tên sale; admin gán ở CRM (storage.local vtSaleMap), chưa có thì dùng mặc định
+  let mySale = {};   // 2026-12-17: tên sale do CHÍNH người dùng tự thêm trên máy này (storage.local vtMySale): mã SỐ (vd 7) hoặc CHỮ thường không dấu (vd ha) → tên
   const imgUrl = new Map();                      // id ảnh → blob URL hiển thị trong màn chọn
   const COARSE = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (_) { return false; } })();   // màn cảm ứng (điện thoại) → mở thẳng màn chọn lớn
   const IMG_WORKERS = 4, IMG_CACHE_MAX = 60;   // 4 ảnh cùng lúc; nhớ tối đa 60 ảnh (1 mục có thể có 50)
@@ -30,6 +31,8 @@
 
   // chrome.* ném lỗi "Extension context invalidated" sau khi reload extension → bọc để trang không bị lỗi
   const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
+  const MYSALE_MAX = 10, MYSALE_ID = /^(\d{1,3}|[a-z]{1,6})$/;
+  function cleanMySale(o) { const r = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, MYSALE_MAX).forEach((k) => { const n = String(o[k] == null ? '' : o[k]).replace(/\s+/g, ' ').trim().slice(0, 30); if (MYSALE_ID.test(k) && n) r[k] = n; }); return r; }
   const sget = (area, keys) => safe(() => new Promise((res) => chrome.storage[area].get(keys, (v) => res(v || {}))), Promise.resolve({}));
 
   const fold = (s) => String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -39,9 +42,10 @@
 
   // ---------- nạp dữ liệu ----------
   async function loadLocal() {
-    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null, vtKey: '\\', vtKw: true });
+    const v = await sget('local', { vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null, vtMySale: null, vtKey: '\\', vtKw: true });
     TRIG = cleanKey(v.vtKey);   // phím gọi bảng riêng từng máy
     saleMap = (v.vtSaleMap && typeof v.vtSaleMap === 'object' && Object.keys(v.vtSaleMap).length) ? v.vtSaleMap : Object.assign({}, SALE_DEFAULT);
+    mySale = cleanMySale(v.vtMySale);
     snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn === true; kwOn = v.vtKw !== false; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
     if (!enabled) hide();
   }
@@ -60,7 +64,7 @@
   }
   loadLocal().then(() => refresh(false));
   safe(() => chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap || ch.vtKey || ch.vtKw)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
+    if (area === 'local' && (ch.vtData || ch.vtOn || ch.vtPicks || ch.vtSaleMap || ch.vtMySale || ch.vtKey || ch.vtKw)) loadLocal().then(() => { if (ch.vtOn && enabled) refresh(false); });
     if (area === 'sync' && ch.csName) refresh(true);   // đổi CS → mục riêng của người khác phải nạp lại
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
@@ -228,7 +232,14 @@
   // ---------- LỌC BẢNG (Duyên yêu cầu 2026-12-09): bấm mã (XL…) / tên sale / thư mục sản phẩm / gõ tìm nội dung ----------
   // Ký tự tắt = [số sale][MÃ viết hoa][chữ thường…] vd 1TCchung5 = sale 1 + TC; 2CTeam → C (mã dài nhất khớp tiền tố trong dãy chữ HOA). Không theo quy ước (vd "ch") → không có mã/sale.
   const CODES = LEGEND.map((k) => k[0]).sort((a, b) => b.length - a.length);
-  function parseAbbr(abbr) { const m = /^(\d+)?([A-Z]*)/.exec(String(abbr || '')), run = m[2] || ''; return { sale: m[1] || '', code: CODES.find((c) => run.startsWith(c)) || '' }; }
+  // Ký tự tắt = [mã sale][MÃ HOA][chữ thường…]: mã sale là SỐ đứng đầu (1TCchung5) HOẶC mã CHỮ thường do sale tự thêm (haTCchao → sale "ha", mã TC; sau mã chữ phải là chữ HOA để không nhầm với ký tự tắt thường như "hang").
+  const letterSaleIds = () => Object.keys(Object.assign({}, mySale, saleMap)).filter((k) => /^[a-z]+$/.test(k)).sort((a, b) => b.length - a.length);
+  function parseAbbr(abbr) {
+    abbr = String(abbr || ''); let sale = '', rest = abbr; const m = /^(\d+)/.exec(abbr);
+    if (m) { sale = m[1]; rest = abbr.slice(m[1].length); }
+    else { const lid = letterSaleIds().find((id) => abbr.startsWith(id) && /^[A-Z]/.test(abbr.slice(id.length))); if (lid) { sale = lid; rest = abbr.slice(lid.length); } }
+    const run = /^[A-Z]*/.exec(rest)[0]; return { sale: sale, code: CODES.find((c) => run.startsWith(c)) || '' };
+  }
   const topFolder = (nhom) => String(nhom || '').split('/').filter(Boolean)[0] || '';
   const fltActive = () => !!(qflt.code || qflt.sale || qflt.folder || qflt.q.trim());
   const snipText = (s) => fold([s.abbr, s.keyword, s.nhom].concat(s.options || []).join(' '));
@@ -247,11 +258,24 @@
   }
   const chip = (f, v, inner, title) => '<span class="lg" data-f="' + f + '" data-v="' + esc(v) + '" title="' + esc(title || '') + '">' + inner + '</span>';
   const legendHtml = () => '<div class="qk">' + LEGEND.map((k) => chip('code', k[0], '<b style="background:' + k[2] + '">' + esc(k[0]) + '</b>' + esc(k[1]), k[0] + ' — ' + k[1] + ' (bấm để lọc)')).join('') + '</div>';
+  const opt = (v, l, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(l) + '</option>';
+  const isMine = (id) => id in mySale && !(id in saleMap);
+  function saleList() {   // [[mã, tên]]: sale gốc/admin gán trước (số tăng dần), rồi tên sale tự thêm
+    const all = Object.assign({}, mySale, saleMap), srt = (a, b) => (+a - +b) || a.localeCompare(b);
+    return Object.keys(saleMap).sort(srt).concat(Object.keys(mySale).filter((k) => !(k in saleMap)).sort(srt)).map((id) => [id, all[id]]);
+  }
+  const saleOptsHtml = () => { const l = saleList(); return opt('', 'Tất cả sale', !qflt.sale) + l.map((x) => opt(x[0], x[0] + ' · ' + x[1] + (isMine(x[0]) ? ' (của tôi)' : ''), qflt.sale === x[0])).join('') + (qflt.sale && !l.some((x) => x[0] === qflt.sale) ? opt(qflt.sale, qflt.sale, true) : '') + opt('__add', '➕ Thêm tên của mình…', false); };
+  // Thư mục TƯƠNG ỨNG với sale + mã đang chọn: chỉ liệt kê thư mục (cấp 1) có mẫu của sale đó + mẫu chung cả team (đúng điều kiện lọc), kèm số mẫu.
+  function folderList() {
+    const m = new Map();
+    snippets.forEach((x) => { const p = parseAbbr(x.abbr); if (qflt.code && p.code !== qflt.code) return; if (qflt.sale && p.sale && p.sale !== qflt.sale) return; const f = topFolder(x.nhom); if (f) m.set(f, (m.get(f) || 0) + 1); });
+    return [...m].sort((a, b) => a[0].localeCompare(b[0], 'vi'));
+  }
+  const folderOptsHtml = () => { const l = folderList(); return opt('', 'Tất cả thư mục', !qflt.folder) + l.map((x) => opt(x[0], x[0] + ' (' + x[1] + ')', qflt.folder === x[0])).join('') + (qflt.folder && !l.some((x) => x[0] === qflt.folder) ? opt(qflt.folder, qflt.folder, true) : ''); };
   function filterBarHtml() {
-    const ids = Object.keys(saleMap).sort((a, b) => (+a - +b) || a.localeCompare(b));
-    const folders = [...new Set(snippets.map((s) => topFolder(s.nhom)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-    return '<div class="qf"><span class="lb">Sale</span>' + ids.map((id) => chip('sale', id, '<b>' + esc(id) + '</b>' + esc(saleMap[id]), 'Mẫu của sale ' + saleMap[id] + ' + mẫu chung cả team')).join('') + '</div>' +
-      (folders.length ? '<div class="qf"><span class="lb">Thư mục</span>' + folders.map((f) => chip('folder', f, esc(f), 'Thư mục ' + f)).join('') + '<span class="lg rn" data-f="rename" data-v="" style="display:none" title="Đổi tên thư mục đang chọn — chỉ áp dụng cho BẢN RIÊNG của bạn">✏️ Đổi tên</span></div>' : '') +
+    const hasFolders = snippets.some((x) => topFolder(x.nhom));
+    return '<div class="qf"><span class="lb">Sale</span><select class="qsel" data-f="sale" title="Lọc theo sale (mẫu của sale đó + mẫu chung cả team). Chọn ➕ để thêm tên của mình kèm mã số hoặc chữ">' + saleOptsHtml() + '</select><span class="lg dl" data-f="delsale" data-v="" style="display:' + (isMine(qflt.sale) ? '' : 'none') + '" title="Xoá tên bạn đã thêm (các mẫu không bị xoá)">🗑 Xoá tên này</span></div>' +
+      (hasFolders ? '<div class="qf"><span class="lb">Thư mục</span><select class="qsel" data-f="folder" title="Thư mục sản phẩm — chỉ hiện thư mục có mẫu của sale/mã đang chọn">' + folderOptsHtml() + '</select><span class="lg rn" data-f="rename" data-v="" style="display:none" title="Đổi tên thư mục đang chọn — chỉ áp dụng cho BẢN RIÊNG của bạn">✏️ Đổi tên</span></div>' : '') +
       '<div class="qw"><input class="qs" type="search" placeholder="🔍 Tìm trong nội dung mẫu (vd: kim túi)" value="' + esc(qflt.q) + '" autocomplete="off" spellcheck="false"><span class="qn"></span><a data-f="clear" data-v="">✕ Bỏ lọc</a></div>';
   }
   function listHtml(st) {
@@ -260,7 +284,9 @@
   }
   function applyFilter(st) {
     st.all = filterHits(st); st.rows = st.all.slice(0, ROWS_MAX); st.idx = 0;
-    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else if (f === 'rename') e.style.display = qflt.folder ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
+    qbox.querySelectorAll('[data-f]').forEach((e) => { const f = e.dataset.f; if (e.tagName === 'SELECT') return; if (f === 'delsale') e.style.display = isMine(qflt.sale) ? '' : 'none'; else if (f === 'clear') e.style.display = fltActive() ? '' : 'none'; else if (f === 'rename') e.style.display = qflt.folder ? '' : 'none'; else e.classList.toggle('on', qflt[f] === e.dataset.v); });
+    const ss = qbox.querySelector('select[data-f="sale"]'); if (ss) ss.innerHTML = saleOptsHtml();
+    const fs = qbox.querySelector('select[data-f="folder"]'); if (fs) fs.innerHTML = folderOptsHtml();   // thư mục tương ứng với sale/mã vừa chọn
     const n = qbox.querySelector('.qn'); if (n) n.textContent = fltActive() ? st.all.length + ' mẫu' : '';
     const l = qbox.querySelector('.ql'); if (l) { l.innerHTML = listHtml(st); l.scrollTop = 0; }
     wireThumbs(); setRow(0, false);
@@ -268,9 +294,37 @@
   function setFlt(f, v) {
     const st = state; if (!st || !st.table) return;
     if (f === 'rename') return renameFolder(qflt.folder);
+    if (f === 'delsale') return delMySale();
     if (f === 'clear') { qflt = { code: '', sale: '', folder: '', q: '' }; const i = qbox.querySelector('.qs'); if (i) i.value = ''; }
     else qflt[f] = qflt[f] === v ? '' : v;
-    qfltQ = st.q; applyFilter(st);
+    fixFolder(); qfltQ = st.q; applyFilter(st);
+  }
+  function fixFolder() { if (qflt.folder && !folderList().some((x) => x[0] === qflt.folder)) qflt.folder = ''; }   // đổi sale/mã → thư mục đang chọn không còn mẫu thì bỏ chọn
+  function setSel(f, v) {   // dropdown Sale / Thư mục
+    const st = state; if (!st || !st.table) return;
+    if (f === 'sale' && v === '__add') return addMySale();
+    if (f !== 'sale' && f !== 'folder') return;
+    qflt[f] = v; if (f === 'sale') fixFolder(); qfltQ = st.q; applyFilter(st);
+  }
+  const saveMySale = () => safe(() => chrome.storage.local.set({ vtMySale: mySale }));
+  function addMySale() {   // ➕ Thêm tên của mình: tên + mã SỐ (vd 7) hoặc CHỮ thường không dấu (vd ha); chỉ lưu trên máy này
+    const st = state; if (!st || !st.table) return;
+    const back = () => { applyFilter(st); };   // hủy → dropdown về lựa chọn cũ
+    const name = String(prompt('Tên của bạn (vd: Hạnh):', '') || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!name) return back();
+    const used = new Set(Object.keys(Object.assign({}, mySale, saleMap))); let next = 1; while (used.has(String(next))) next++;
+    const raw = prompt('Mã của bạn: SỐ (vd ' + next + ') hoặc CHỮ thường không dấu (vd ha).\nKý tự tắt của bạn bắt đầu bằng mã này, vd ' + next + 'TCchao hoặc haTCchao.', String(next));
+    if (raw == null) return back();
+    const id = fold(raw).replace(/\s+/g, '');
+    if (!MYSALE_ID.test(id)) { alert('Mã chỉ gồm SỐ (tối đa 3 chữ số) hoặc CHỮ không dấu (tối đa 6 chữ). Chưa lưu.'); return back(); }
+    if (id in saleMap) { alert('Mã "' + id + '" đã là của ' + saleMap[id] + ' (admin gán). Chọn mã khác.'); return back(); }
+    if (!(id in mySale) && Object.keys(mySale).length >= MYSALE_MAX) { alert('Tối đa ' + MYSALE_MAX + ' tên. Hãy xoá bớt tên cũ (chọn tên đó rồi bấm 🗑).'); return back(); }
+    mySale[id] = name; saveMySale(); qflt.sale = id; fixFolder(); qfltQ = st.q; applyFilter(st); toast('Đã thêm sale "' + name + '" mã ' + id + ' — đặt ký tự tắt bắt đầu bằng ' + id);
+  }
+  function delMySale() {
+    const st = state, id = qflt.sale; if (!st || !st.table || !isMine(id)) return;
+    if (!confirm('Xoá tên "' + mySale[id] + '" (mã ' + id + ') khỏi danh sách sale của bạn? Các mẫu viết tắt KHÔNG bị xoá.')) return;
+    delete mySale[id]; saveMySale(); qflt.sale = ''; fixFolder(); qfltQ = st.q; applyFilter(st);
   }
   function tableUi(root) {
     const css = document.createElement('style');
@@ -290,11 +344,14 @@
       '.q .qm{padding:7px 14px;font-size:12px;color:#888;text-align:center}.q .qe{padding:14px;color:#888;text-align:center}.q .qe a{color:#1a73e8;cursor:pointer}' +
       '.qt{position:fixed;display:none;width:300px;max-height:60vh;overflow:hidden;background:#1f2430;color:#fff;border-radius:10px;padding:12px 14px;font:14px/1.45 system-ui;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 24px #0006;pointer-events:none}' +
       '@media(prefers-color-scheme:dark){.q{background:#222;color:#eee;border-color:#444}.q .qh,.q .qc{border-color:#333;color:#aaa}.q .qk{border-color:#333;background:#2a2a2a}.q .qf,.q .qw{border-color:#333}.q .qs{background:#1b1b1b;color:#eee;border-color:#555}.q .qk span.lg:hover,.q .qf span.lg:hover{background:#2b3a55}.q .qf span.lg{border-color:#444}.q .qf span.lg b{background:#444;color:#eee}.q .r{border-color:#2d2d2d}.q .r.a,.q .r:hover{background:#2b3a55}.q .n{color:#999}}';
+    css.textContent += '.q .qf select.qsel{flex:0 1 auto;min-width:0;max-width:300px;font:12px system-ui;padding:3px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;color:#111;cursor:pointer}.q .qf select.qsel:focus{border-color:#1a73e8;outline:none}.q .qf span.lg.dl{color:#d93025}' +
+      '@media(prefers-color-scheme:dark){.q .qf select.qsel{background:#1b1b1b;color:#eee;border-color:#555}}';
     root.appendChild(css);
     qbox = document.createElement('div'); qbox.className = 'q'; root.appendChild(qbox);
     qtip = document.createElement('div'); qtip.className = 'qt'; root.appendChild(qtip);
     qbox.addEventListener('mousedown', (e) => {
       if (e.target.classList && e.target.classList.contains('qs')) return;   // ô tìm nội dung: cho nhận con trỏ để gõ
+      if (e.target.closest && e.target.closest('select.qsel')) return;   // dropdown Sale/Thư mục: để trình duyệt tự mở
       e.preventDefault();   // giữ con trỏ trong ô chat
       const fl = e.target.closest ? e.target.closest('[data-f]') : null;
       if (fl) { setFlt(fl.dataset.f, fl.dataset.v); return; }
@@ -304,8 +361,9 @@
       const r = e.target.closest ? e.target.closest('.r') : null;
       if (r) chooseRow(+r.dataset.i); else if (e.target.id === 'pk') pick(); else if (e.target.id === 'pkm' && state && state.rows && state.rows[state.idx]) openPicker({ ...state, hits: [state.rows[state.idx]] });
     });
+    qbox.addEventListener('change', (e) => { const t = e.target; if (t.classList && t.classList.contains('qsel') && state && state.table) setSel(t.dataset.f, t.value); });
     qbox.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('qs') && state && state.table) { qflt.q = e.target.value; qfltQ = state.q; applyFilter(state); } });
-    ['keydown', 'keyup', 'keypress'].forEach((t) => qbox.addEventListener(t, (e) => { if (e.target.classList && e.target.classList.contains('qs')) e.stopPropagation(); }));   // gõ trong ô tìm không lọt ra phím tắt của trang
+    ['keydown', 'keyup', 'keypress'].forEach((t) => qbox.addEventListener(t, (e) => { if (e.target.classList && (e.target.classList.contains('qs') || e.target.classList.contains('qsel'))) e.stopPropagation(); }));   // gõ trong ô tìm không lọt ra phím tắt của trang
     qbox.addEventListener('mouseover', (e) => { const r = e.target.closest ? e.target.closest('.r') : null; if (r && state && state.table && +r.dataset.i !== state.idx) setRow(+r.dataset.i, false); });
   }
   function rowHtml(s, i, name) {
@@ -811,6 +869,7 @@
   addEventListener('keydown', (e) => {
     if (!state) return;
     if (e.key === 'Escape') return hide();
+    const t0 = e.composedPath ? e.composedPath()[0] : e.target; if (t0 && t0.classList && t0.classList.contains('qsel')) return;   // đang chọn trong dropdown: ↑↓/Tab là của dropdown
     if (pstate) return;   // màn chọn lớn đang mở: chỉ dùng chuột/cảm ứng
     if (state.table) {    // bảng \viết-tắt: Tab / Alt+1…8 chèn, ↑↓ đổi dòng (KHÔNG bắt Enter: Enter là gửi tin)
       if (e.key === 'Tab' || (e.altKey && /^[1-8]$/.test(e.key))) { e.preventDefault(); e.stopPropagation(); chooseRow(e.key === 'Tab' ? state.idx : +e.key - 1); }

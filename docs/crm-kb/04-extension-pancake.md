@@ -105,3 +105,10 @@ Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo
 
 ### Zalo AI: trình soạn KHỐI mẫu tin (2026-12-14, B5c)
 - `zaiTplBlockForm_(t, host)` trong zalo-content.js là bản SINH của `openTplForm_` (Pancake): sửa trình soạn ở pancake-content.js (+ css `.pk-tplm*`) rồi chạy `node tools/derive-zalo-tplform.js` (sinh cả CSS `.zai-tplm*` và `tools/test-zai-tplform.js`). Tên hàm phụ của Zalo được thay tự động (`escHtml`, `_zaiTplCall_`, `_zaiTplCatalog_`, `zaiEnsureTplCatalog_`…); nếu Pancake đổi mốc quan trọng, script báo lỗi rõ chỗ cần cập nhật. Tải tệp: `_zaiTplCall_('UPLOAD_TEMPLATE_FILE')` → GAS `uploadTemplateImage`.
+
+### Pancake AI + Zalo AI: bảng `\` — Sale & Thư mục là DROPDOWN, sale tự thêm tên (2026-12-17)
+- `extension-pancake/pancake-viettat.js` (Zalo sinh tự động bằng `node tools/derive-zalo-viettat.js`): hàng chip Sale/Thư mục → 2 `<select class="qsel">`. Sale: Tất cả · sale gốc/admin gán (`vtSaleMap`) · tên sale TỰ THÊM (`storage.local.vtMySale` {mã: tên}, riêng từng máy, tối đa 10) · "➕ Thêm tên của mình…". Mã tự thêm = SỐ (≤3 chữ số) hoặc CHỮ thường không dấu (≤6); trùng mã admin gán thì admin thắng.
+- Ký tự tắt của sale chữ: `haTCchao` = sale `ha` + mã TC (sau mã chữ PHẢI là chữ HOA để `hangtay` không bị nhầm thành của `ha`) — `parseAbbr`.
+- Dropdown Thư mục chỉ liệt kê thư mục cấp 1 CÓ mẫu của sale + mã đang chọn (kèm số mẫu); đổi sale/mã làm thư mục đang chọn không còn tương ứng → tự bỏ chọn (`fixFolder`). Mousedown/phím ↑↓ trên `<select>` KHÔNG bị bảng chặn (nếu không dropdown không mở được).
+- Test: `tools/test-viettat-ext-saledrop.js` (phá thử 17 kiểu đều đỏ), `test-viettat-ext-filter.js`, `test-viettat-ext-edit.js`, `test-viettat-zalo-edit.js`. Cần `jsdom` (`NODE_PATH`).
+- Chưa làm: đồng bộ tên sale tự thêm lên server (hiện chỉ lưu máy này); web CRM đã có dropdown Sale riêng (`js/57-viettat.js`).
