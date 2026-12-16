@@ -1,3 +1,9 @@
+## 2026-12-17 (phiên Claude — GỘP MẪU TIN + VIẾT TẮT: BƯỚC 2/3 XONG = SALE THÀNH DROPDOWN)
+- ✅ BƯỚC 2: hàng chip "Sale" ở mục Viết tắt (`js/57-viettat.js`, `?v=20261217a`) đổi thành DROPDOWN "Sale": Tất cả · 6 sale gốc (mã 1–6 từ bảng admin gán `vtSaleMap`, lọc theo SỐ đầu ký tự tắt) · nhóm "Nhân viên chưa có mã" = tài khoản ĐANG HOẠT ĐỘNG chưa có tên trong bảng mã, không phải admin/CEO/trưởng phòng/quản lý (gồm tài khoản test như "test 123", nhân viên mới, trưởng team) → lọc theo mục họ tạo/làm chủ (`owner`/`createdBy`). Hàng chip Mã (TC/TV/…) giữ nguyên. Không đổi backend. Test `tools/test-viettat-crm-chips.js` (19+ ca, phá thử 3 kiểu đều đỏ) + 55 test viết tắt khác đều xanh.
+- Giới hạn đã biết: mục RIÊNG của người khác không tải về máy người xem (server chỉ trả mục riêng của chính họ), nên admin chọn nhân viên mới chỉ thấy mục CHUNG do người đó tạo/đề xuất được duyệt; để lọc theo số như 6 sale gốc, admin gán mã số cho nhân viên đó ở khối "Mã sale".
+- ĐANG LÀM: bước 3. ⏭ KẾ TIẾP: bước 3 = khối admin "Mã sale" tự liệt kê nhân viên mới chưa có mã kèm số trống kế tiếp (admin bấm Lưu 1 lần) + nút "🗂 Chọn thư mục" cho cả mục chưa phân loại của kho mẫu tin; chờ Duyên xác nhận cách hiểu "thư mục của sale".
+
+
 ## 2026-12-17 (phiên Claude — GỘP "MẪU TIN NHẮN" + "VIẾT TẮT" THÀNH 1 MỤC: BƯỚC 1/3 XONG = GỘP MỤC)
 - DUYÊN YÊU CẦU: gom mẫu tin nhắn và viết tắt thành 1 mục; mục chưa phân loại thì sale/admin phân loại thư mục sau; mục Sale cũng dạng dropdown; sale mới tạo có thư mục tương ứng ngoài 6 sale gốc (có thêm "test 123" và nhân viên mới).
 - ✅ BƯỚC 1: tab Zalo AI chỉ còn 3 mục chính: 💬 Gợi ý nhanh · 📚 Mẫu tin & viết tắt · 🧠 AI đã học. Trong mục gộp có công tắc nhỏ: ⌨️ Danh sách (viết tắt + mẫu đã duyệt) | 📋 Quản lý & duyệt mẫu (badge chờ duyệt ở cả 2 nút). `js/20-loadaiexamples.js` (`tplHubShow('vt'|'tpl')` cũ vẫn chạy), `index.html`, `tools/test-tplhub-ui.js` (đã phá thử 2 kiểu, đều đỏ). Không đổi backend.
