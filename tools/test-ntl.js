@@ -20,7 +20,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 // _sessVerify_ that, nhung bi mat lay tu bien test (khong dung Script Properties)
-vm.runInContext(mapSrc + '\n' + fn('_ntlKey_') + fn('_secEq_') + 'var EXT_KEY_NAMES_ = ["zalo", "pancake"];' + fn('_extKeys_') + fn('_extKeyNew_') + fn('_extKeyEnsure_') + fn('_extKeyRotate_') + fn('_extKeyWho_') + fn('xemKhoaExtension') + fn('_ntlNote_') + fn('_ntlReport_') +
+vm.runInContext(mapSrc + '\n' + fn('_ntlKey_') + fn('_secEq_') + 'var EXT_KEY_NAMES_ = ["zalo", "pancake"]; var EXT_DEFAULT_KEY_ = "11223344";' + fn('_extDefaultKeyOn_') + fn('_extKeys_') + fn('_extKeyNew_') + fn('_extKeyEnsure_') + fn('_extKeyRotate_') + fn('_extKeyWho_') + fn('xemKhoaExtension') + fn('_ntlNote_') + fn('_ntlReport_') +
   `var _sessSecret_ = function(){ return ${JSON.stringify(secret)}; };\n` + fn('_sessSign_') + fn('_sessVerify_'), ctx);
 const mk = (u, e) => { const b = b64u(JSON.stringify({ u, e })); return b + '.' + b64u(crypto.createHmac('sha256', secret).update(b).digest()); };
 const good = mk('duyen', Date.now() + 1e6), expired = mk('duyen', Date.now() - 1);

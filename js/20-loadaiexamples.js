@@ -320,7 +320,7 @@ function tplChatToggle(composeId, textareaId) {
 }
 
 function _tplUpdateBadge() {
-  try { var hb = document.getElementById('tplhub-b-tpl'); if (hb) { var pn = (_msgTplCanApprove && _msgTplPending > 0) ? _msgTplPending : 0; hb.textContent = pn || ''; hb.style.display = pn ? 'inline-block' : 'none'; } } catch (e) {}
+  try { var pn = (_msgTplCanApprove && _msgTplPending > 0) ? _msgTplPending : 0; ['tplhub-b-tpl', 'tplhub-b-sub'].forEach(function (bid) { var hb = document.getElementById(bid); if (hb) { hb.textContent = pn || ''; hb.style.display = pn ? 'inline-block' : 'none'; } }); } catch (e) {}
   var el = document.getElementById('mt-pending-badge');
   if (!el) return;
   if (_msgTplCanApprove && _msgTplPending > 0) { el.style.display = ''; el.textContent = '⏳ ' + _msgTplPending + ' mẫu chờ duyệt'; }
@@ -780,19 +780,26 @@ function zaiHideError() {
 // 1) Tab Zalo AI trước đây xếp dọc 4 khối dài (Gợi ý · Mẫu tin nhắn · Viết tắt · AI đã học) → nay chia 4 tab con, mỗi lần chỉ hiện 1 khối (nhớ khối vừa dùng).
 //    Chỉ ẩn/hiện bằng class .tplhub-pane + data-pane: KHÔNG đổi id/hàm của các khối cũ. JS lỗi → tất cả khối vẫn hiện như cũ.
 // 2) Form tạo mẫu gọn 3 thẻ + kiểm tra từ cấm ngay khi gõ (nguồn: action getKnowledge → bannedWords, cache 30 phút) + tự lấy tiêu đề.
-var _TPLHUB_KEY = 'ome_tplhub_pane', _TPLHUB_PANES = ['suggest', 'tpl', 'vt', 'ai'];
+// 2026-12-17 (Duyên: "gom mẫu tin nhắn và viết tắt thành 1 mục"): nút 'lib' = MỘT mục "Mẫu tin & viết tắt"; bên trong có công tắc nhỏ giữa 2 khối cũ
+// ('vt' = danh sách viết tắt, đã gồm cả mẫu đã duyệt; 'tpl' = quản lý & duyệt mẫu). tplHubShow('vt'|'tpl') cũ vẫn chạy: mở mục gộp ở đúng khối đó.
+var _TPLHUB_KEY = 'ome_tplhub_pane', _TPLHUB_SUB_KEY = 'ome_tplhub_sub', _TPLHUB_PANES = ['suggest', 'lib', 'ai'], _tplHubSub = 'vt';
 function tplHubShow(name, noSave) {
+  if (name === 'vt' || name === 'tpl') { _tplHubSub = name; name = 'lib'; }
   if (_TPLHUB_PANES.indexOf(name) < 0) name = 'suggest';
-  var ps = document.querySelectorAll('.tplhub-pane'), bs = document.querySelectorAll('#tplhub-nav button'), i;
-  for (i = 0; i < ps.length; i++) ps[i].style.display = (ps[i].getAttribute('data-pane') === name) ? '' : 'none';
+  var ps = document.querySelectorAll('.tplhub-pane'), bs = document.querySelectorAll('#tplhub-nav button'), ss = document.querySelectorAll('#tplhub-sub button'), i;
+  for (i = 0; i < ps.length; i++) { var pn = ps[i].getAttribute('data-pane'); ps[i].style.display = (name === 'lib' ? pn === _tplHubSub : pn === name) ? '' : 'none'; }
   for (i = 0; i < bs.length; i++) { var on = bs[i].getAttribute('data-pane') === name; bs[i].classList.toggle('on', on); bs[i].setAttribute('aria-selected', on ? 'true' : 'false'); }
-  if (!noSave) { try { localStorage.setItem(_TPLHUB_KEY, name); } catch (e) {} }
-  if (name === 'tpl' && (!_msgTplLoadedAt || Date.now() - _msgTplLoadedAt > 60000)) { try { loadMsgTemplates(); } catch (e) {} }
+  var sb = document.getElementById('tplhub-sub'); if (sb) sb.style.display = name === 'lib' ? '' : 'none';
+  for (i = 0; i < ss.length; i++) { var so = ss[i].getAttribute('data-sub') === _tplHubSub; ss[i].classList.toggle('on', so); ss[i].setAttribute('aria-selected', so ? 'true' : 'false'); }
+  if (!noSave) { try { localStorage.setItem(_TPLHUB_KEY, name); localStorage.setItem(_TPLHUB_SUB_KEY, _tplHubSub); } catch (e) {} }
+  if (name === 'lib' && _tplHubSub === 'tpl' && (!_msgTplLoadedAt || Date.now() - _msgTplLoadedAt > 60000)) { try { loadMsgTemplates(); } catch (e) {} }
   return name;
 }
 function tplHubInit() {
   if (!document.getElementById('tplhub-nav')) return;
-  var saved = ''; try { saved = localStorage.getItem(_TPLHUB_KEY) || ''; } catch (e) {}
+  var saved = '', sv = ''; try { saved = localStorage.getItem(_TPLHUB_KEY) || ''; sv = localStorage.getItem(_TPLHUB_SUB_KEY) || ''; } catch (e) {}
+  if (saved === 'vt' || saved === 'tpl') { sv = saved; saved = 'lib'; }   // giá trị lưu từ bản cũ (4 tab con)
+  _tplHubSub = sv === 'tpl' ? 'tpl' : 'vt';
   tplHubShow(saved, true);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tplHubInit); else tplHubInit();

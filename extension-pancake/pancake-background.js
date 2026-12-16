@@ -10,12 +10,13 @@
 (function () {
   const _origFetch = self.fetch.bind(self);
   const GAS_HOST_RE = /^https:\/\/(script\.google\.com|script\.googleusercontent\.com|[^/]*\.workers\.dev)\//;
-  let EXT_KEY = "";
+  const DEFAULT_EXT_KEY = "11223344";   // khoa mac dinh (Duyen 17/12/2026): chua nhap khoa rieng o Cai dat thi dung khoa nay
+  let EXT_KEY = DEFAULT_EXT_KEY;
   // Service worker MV3 co the vua khoi dong lai: cho doc khoa xong roi moi goi (chi voi URL GAS), tranh request dau tien mat khoa.
   const keyReady = new Promise((res) => {
-    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || ""; res(); }); } catch (e) { res(); }
+    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || DEFAULT_EXT_KEY; res(); }); } catch (e) { res(); }
   });
-  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || ""; }); } catch (e) {}
+  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || DEFAULT_EXT_KEY; }); } catch (e) {}
   self.fetch = function (u, o) {
     if (typeof u !== "string" || !GAS_HOST_RE.test(u)) return _origFetch(u, o);
     return keyReady.then(() => {
@@ -496,6 +497,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Viet tat — SUA mau tra loi nhanh tu bang \ (nut ✏️). Muc RIENG -> luu ngay; muc CHUNG / mau tin CRM -> de xuat cho admin duyet (admin da dang nhap -> luu ngay). Dinh TU CAM -> server tu choi (loi tieng Viet tra ve nguyen van).
   if (msg?.type === "VIETTAT_SAVE") {
     handleSaveVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  if (msg?.type === "VIETTAT_UPLOAD") {
+    handleUploadVietTat(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
@@ -1670,6 +1678,18 @@ async function handleSaveVietTat(p) {
   if (!appr) return { mode: as === "both" ? "saved-me-proposed" : "proposed" };
   try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
   catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
+}
+// Viet tat — TAI ANH / GHI AM len Drive tu hop "Them viet tat" (2026-12-16): dung action CRM san co vietTatUploadImage / vietTatUploadAudio (can ten CS = by).
+async function handleUploadVietTat(p) {
+  p = p || {};
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim();
+  if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  const img = p.kind === "img";
+  if (!p.base64) throw new Error("Tệp rỗng.");
+  const d = await _postGas_({ action: img ? "vietTatUploadImage" : "vietTatUploadAudio", by, name: String(p.name || ""), mimeType: String(p.mimeType || ""), base64: String(p.base64) });
+  if (!d || !d.id) throw new Error((d && d.error) || "tải lên thất bại");
+  return { id: d.id, name: d.name || String(p.name || "") };
 }
 async function handleDeleteVietTat(p) {
   const settings = await chrome.storage.sync.get(null);

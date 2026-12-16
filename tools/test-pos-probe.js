@@ -18,13 +18,14 @@ function makeEnv(mode, orders) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) } };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'gas_v13.js'), 'utf8'), ctx, { filename: 'gas_v13.js' });
-  ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyen', role: 'admin' } : tok === 'TOK-CS' ? { username: 'lan', role: 'cs' } : null;
+  ctx._sessUser_ = tok => tok === 'TOK-ADMIN' ? { username: 'duyenht', role: 'admin' } : tok === 'TOK-ADMIN2' ? { username: 'ngoc', role: 'admin' } : tok === 'TOK-CS' ? { username: 'lan', role: 'cs' } : null;
   env.post = d => JSON.parse(vm.runInContext('posOrdersProbe_(' + JSON.stringify(d) + ')', ctx).getContent());
   env.run = c => vm.runInContext(c, ctx);
   return env;
 }
 let e = makeEnv();
 ok(e.post({}).code === 'AUTH' && e.post({ token: 'TOK-CS' }).code === 'FORBIDDEN' && e.calls.length === 0, 'chi admin; bi chan thi khong goi POS');
+ok(e.post({ token: 'TOK-ADMIN2' }).code === 'FORBIDDEN' && e.calls.length === 0, 'admin khac duyenht cung bi chan, khong goi POS');
 let r = e.post({ token: 'TOK-ADMIN', from: '2026-12-01', to: '2026-12-14' });
 ok(r.ok && r.shop === 'Shop A' && r.tries.length === 3, 'goi thu 3 kieu tham so ngay');
 ok(r.tries[0].http === 200 && r.tries[0].total === 2 && r.tries[0].count === 2, 'kieu epoch: tra so don + so dong');

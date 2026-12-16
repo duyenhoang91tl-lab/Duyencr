@@ -1113,10 +1113,9 @@ function _tkAiGrouped_(items, q, pretty, bold) {   // bold (chi co nghia khi pre
 function _posNameCodeList_() {
   var ck = 'pos_name_code_v1' + (_posSourceCfg_().on ? '_pos' : ''), cached = _cacheGetBig_(ck);
   if (cached) { try { return JSON.parse(cached); } catch (e0) {} }
-  var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET); if (!sh) return [];
-  var last = sh.getLastRow(); if (last < 2) return [];
-  var first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1);
-  var vals = sh.getRange(first, 9, last - first + 1, 2).getValues().concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_)), seen = {}, out = [];   // + sheet 'pos' khi bat POS_SOURCE (B5)
+  var sh = getDTSS_().getSheetByName(DON_CHITIET_SHEET), vals = [], seen = {}, out = [];
+  if (sh && sh.getLastRow() >= 2) { var last = sh.getLastRow(), first = Math.max(2, last - POS_PRICE_MAX_ROWS_ + 1); vals = sh.getRange(first, 9, last - first + 1, 2).getValues(); }   // sheet cu rong/khong co → KHONG thoat som, van doc sheet pos
+  vals = vals.concat(_posSheetTail_(9, 2, POS_PRICE_MAX_ROWS_));   // + sheet 'pos' khi bat POS_SOURCE (B5)
   for (var i = 0; i < vals.length; i++) {
     var names = splitMulti_(vals[i][0] ? String(vals[i][0]) : '', ','), codes = splitMulti_(vals[i][1] ? String(vals[i][1]) : '', ';');
     if (!names.length || names.length !== codes.length) continue;
