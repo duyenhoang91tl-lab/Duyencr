@@ -11,6 +11,7 @@ const KNOWN = {
   readPosLastPrices_:   ['READ', 'giá POS cuối (quét cột I tên SP + S đơn giá, 60.000 dòng) — gọi bởi posPrice_, posProductsFlat_, _posAskFallback_ (Hỏi AI giá / Tạo đơn)'],
   _posNameCodeList_:    ['READ', 'danh sách tên/mã SP từ cột I/J — gọi bởi _tkAiPosMatch_ (tồn kho AI)'],
   posDiag_:             ['READ', 'chẩn đoán SP nguồn (admin) — chỉ cần khi debug'],
+  posSourceDoiChieu_:   ['READ', 'ĐỐI CHIẾU cố ý đọc CẢ "dữ liệu đơn" lẫn sheet pos (so từng ngày trước khi bật POS_SOURCE) — chỉ đọc, chạy tay trong Editor (B5-2b)'],
   _sbOrderDef_:         ['SB', 'định nghĩa Supabase don_chi_tiet (conflict src_row) — sbBackfillOrders_/sbCompareOrders_/sbSyncOrders_ → donPhones SB_BLOB=1'],
   archiveOldOrders_:    ['ARCHIVE', 'lưu trữ đơn cũ (doGetCore_/doPostCore_)'],
   doImportSheetRows_:   ['WRITE', 'import thủ công ghi vào "dữ liệu đơn"'],

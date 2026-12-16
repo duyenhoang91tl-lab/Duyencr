@@ -6260,7 +6260,8 @@ function posSourceSet_(data) {
       if (data.from != null && /^\d{4}-\d{2}-\d{2}$/.test(String(data.from))) pr.setProperty('POS_FROM', String(data.from));
       msg = 'Da BAT: bao cao doc don tu sheet pos (tu ' + _posSourceCfg_().from + ').';
     } else { pr.deleteProperty('POS_SOURCE'); msg = 'Da TAT: bao cao doc don nhu cu (sheet "du lieu don").'; }
-    var st = posSyncStatusInfo_(); st.message = msg; return jsonOut_(st);
+    var swap = _posSourceAfterSwitch_({});   // B5-2b: xoa them don_products_v1 / srptOptions_v3 + huy/dang lai ban sao donPhones (truoc day nut web chi doi cong tac)
+    var st = posSyncStatusInfo_(); st.message = msg; st.cache = swap.cache; st.blob = swap.blob; return jsonOut_(st);
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 // ── DANH SACH DON GIONG POS (Duyen 14/12/2026) — doc THANG API POS theo trang, KHONG ghi/doc sheet. Action admin POST posOrdersList. Test: tools/test-pos-orders-list.js ──
@@ -6347,6 +6348,63 @@ function _posSourceCfg_() {
     return { on: on, from: from };
   } catch (e) { return { on: false, from: '2026-12-01' }; }
 }
+// ── BAT / TAT nguon don POS an toan (chay tay trong Apps Script Editor: chon ham → Run → xem Execution log) — Duyen 15/12/2026 (B5-2b) ──
+// Cache doc lai tu readDonChiTiet_ ma KHONG tu theo che do (don_products_v1, srptOptions_v3) + cache da theo che do (cho sach) + ban sao donPhones tren Supabase deu bi xoa/lam moi → khong con so cu.
+var POS_SWITCH_CACHE_KEYS_ = ['donChiTiet_v4_n', 'don_phones_v6_n', 'don_daily_v1_n', 'don_products_v1_n', 'srptOptions_v3'];
+// Sau khi DOI cong tac (nut tren web posSourceSet_ HOAC Editor posSourceApply_): xoa cac cache don + huy/dang lai ban sao donPhones tren Supabase. Khong nem loi.
+function _posSourceAfterSwitch_(info) {
+  info = info || {};
+  try { CacheService.getScriptCache().removeAll(POS_SWITCH_CACHE_KEYS_); info.cache = 'da xoa'; } catch (e) { info.cache = 'loi xoa cache: ' + String(e && e.message || e).slice(0, 120); }
+  try { info.blob = sbBlobOn_() ? (sbBlobDrop_('donPhones') ? 'da huy ban sao donPhones' : 'huy ban sao that bai (xem SB_BLOB_ERR)') : 'ban sao Supabase dang TAT (khong can)'; } catch (e2) { info.blob = 'loi: ' + String(e2 && e2.message || e2).slice(0, 120); }
+  try { if (sbBlobOn_()) info.blobDang = sbBlobTick_(true); } catch (e3) { info.blobDang = 'loi dang lai: ' + String(e3 && e3.message || e3).slice(0, 120); }
+  return info;
+}
+// Ban dung cho Editor (chay tay): posSourceBat / posSourceTat. KHAC posSourceSet_(data) la action web (can token admin).
+function posSourceApply_(on) {
+  var pr = PropertiesService.getScriptProperties(), before = _posSourceCfg_(), info = { ok: true, truoc: before.on ? 'BAT' : 'TAT' };
+  if (on) {
+    var sh = getDTSS_().getSheetByName(POS_ORDERS_SHEET), n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+    info.posRows = n;
+    // CHOT AN TOAN: khong co don nao o sheet 'pos' thi KHONG bat (bat roi bao cao van dung "du lieu don" nhung se gay hieu nham "da chuyen xong").
+    if (n < 1) return { ok: false, error: "Sheet 'pos' chua co don nao — vao Cai dat team > Ket noi POS > Ghi vao sheet pos truoc, roi moi bat.", posRows: n };
+    pr.setProperty('POS_SOURCE', '1');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(pr.getProperty('POS_FROM') || '').trim())) pr.setProperty('POS_FROM', '2026-12-01');
+  } else {
+    pr.setProperty('POS_SOURCE', '0');
+  }
+  var cfg = _posSourceCfg_(); info.sau = cfg.on ? 'BAT' : 'TAT'; info.tuNgay = cfg.from;
+  return _posSourceAfterSwitch_(info);
+}
+function posSourceBat() { Logger.log(JSON.stringify(posSourceApply_(true))); }
+function posSourceTat() { Logger.log(JSON.stringify(posSourceApply_(false))); }
+// DOI CHIEU truoc khi bat: tu POS_FROM tro di, so "du lieu don" (cu) voi sheet 'pos' (API) theo TUNG NGAY (so dong don + tong gia tri sau giam) va liet ke don chi co o 1 ben (khoa = ngay|SDT|gia tri; SDT che). Chi DOC, khong ghi.
+function posSourceDoiChieu_(opts) {
+  opts = opts || {};
+  var cfg = _posSourceCfg_(), from = String(opts.from || cfg.from);
+  var fromNum = _donYmdNum_(from.slice(8, 10) + '/' + from.slice(5, 7) + '/' + from.slice(0, 4));
+  var oldI = _donReadSheetItems_(DON_CHITIET_SHEET, 0), posI = _donReadSheetItems_(POS_ORDERS_SHEET, POS_ROW_OFFSET_);
+  var day = {}, keys = { cu: {}, pos: {} }, tot = { cu: { don: 0, tien: 0 }, pos: { don: 0, tien: 0 } };
+  var add = function (side, r) {
+    var n = _donYmdNum_(r.ngayTaoDon); if (!n || n < fromNum) return;
+    var tien = Number(r.giaTriSauGiam) || 0, d = day[n] || (day[n] = { cu: { don: 0, tien: 0 }, pos: { don: 0, tien: 0 } });
+    d[side].don++; d[side].tien += tien; tot[side].don++; tot[side].tien += tien;
+    var k = n + '|' + normPhone_(String(r.soDienThoai || '')) + '|' + tien;
+    (keys[side][k] = keys[side][k] || []).push(1);
+  };
+  oldI.forEach(function (r) { add('cu', r); }); posI.forEach(function (r) { add('pos', r); });
+  var lech = Object.keys(day).map(function (n) { var d = day[n]; return { ngay: String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, '$3/$2/$1'), cu: d.cu, pos: d.pos, lechDon: d.pos.don - d.cu.don, lechTien: d.pos.tien - d.cu.tien, _n: Number(n) }; })
+    .filter(function (x) { return x.lechDon !== 0 || x.lechTien !== 0; })
+    .sort(function (a, b) { return Math.abs(b.lechTien) - Math.abs(a.lechTien); });
+  var only = function (a, b, label) {
+    var out = [], c = 0;
+    Object.keys(a).forEach(function (k) { var extra = a[k].length - ((b[k] || []).length); if (extra > 0) { c += extra; if (out.length < 8) { var p = k.split('|'); out.push({ ngay: p[0].replace(/^(\d{4})(\d{2})(\d{2})$/, '$3/$2/$1'), sdt: _posMaskStr_('phone', p[1]), tien: Number(p[2]), soDon: extra }); } } });
+    return { tong: c, vd: out };
+  };
+  return { ok: true, tuNgay: from, sheetCu: oldI.length, sheetPos: posI.length, tong: tot, lechTong: { don: tot.pos.don - tot.cu.don, tien: tot.pos.tien - tot.cu.tien },
+    ngayLech: lech.length, topNgayLech: lech.slice(0, 15).map(function (x) { delete x._n; return x; }),
+    chiCoOCu: only(keys.cu, keys.pos), chiCoOPos: only(keys.pos, keys.cu) };
+}
+function posSourceDoiChieu() { Logger.log(JSON.stringify(posSourceDoiChieu_(), null, 1)); }
 // Doc N dong CUOI cua sheet 'pos' (cot c0..c0+nc-1) CHI khi bat POS_SOURCE — cho cac ham doc THANG sheet don (khong qua readDonChiTiet_): gia POS lan gan nhat (Tao don), danh sach ten-ma SP.
 // TAT / khong co sheet / rong / loi → [] (hanh vi cu). Don moi sau POS_FROM chi nam o sheet 'pos' nen thieu buoc nay thi gia/ten SP moi khong bao gio hien.
 function _posSheetTail_(c0, nc, maxRows) {
