@@ -182,10 +182,31 @@ function _luckyText_(codes) {
   lines.push('Chúc chị may mắn và mang về giải thưởng cao nhất.');
   return lines.join('\n');
 }
+// Pancake AI / Zalo AI KHONG can khoa extension (Duyen 17/12/2026): request tu extension (src=pancake|zalo) khong token, khong khoa hop le
+// van tao ma duoc NEU ten CS panel gui (userName/saleName) la 1 tai khoan CRM DANG HOAT DONG (khop username / ho ten / bi danh `names`, khong phan biet hoa-thuong, du khoang trang).
+// Khong dung duong nay cho web (src rong/web/other chi vao bang token), khong cap quyen admin (priv=false nen force chi admin). Cong tac cuc bo: Settings luckyRequireKey = 1/true/yes/on -> bat buoc token/khoa nhu cu.
+function _luckyExtNoKey_(d) {
+  var src = String((d && d.src) || '').trim().toLowerCase();
+  if (src !== 'pancake' && src !== 'zalo') return null;
+  var req = ''; try { req = String(getSetting_('luckyRequireKey') || '').trim().toLowerCase(); } catch (e0) { req = ''; }
+  if (req === '1' || req === 'true' || req === 'yes' || req === 'on') return null;
+  var fold = function (x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var nm = fold((d && (d.userName || d.saleName)) || '');
+  if (!nm) return null;
+  var us = []; try { us = _chatActiveUsers_(); } catch (e1) { us = []; }
+  for (var i = 0; i < us.length; i++) {
+    var u = us[i], cands = [u.username, u.name].concat(Array.isArray(u.names) ? u.names : []);
+    for (var j = 0; j < cands.length; j++) {
+      if (fold(cands[j]) === nm) return { role: 'ext', name: String(u.name || u.username || '').replace(/\s+/g, ' ').trim().slice(0, 60), priv: false, via: 'ext-nokey' };
+    }
+  }
+  return null;
+}
 function luckyCreate_(d) {
   try {
     d = d || {};
     var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName);
+    if (who.via === 'none') who = _luckyExtNoKey_(d) || who;   // Pancake/Zalo AI khong can khoa (xem _luckyExtNoKey_)
     if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
     var phone = normPhone_(String(d.phone || ''));
     if (!/^0\d{9,10}$/.test(phone)) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
