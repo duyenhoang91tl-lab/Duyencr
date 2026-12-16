@@ -37,10 +37,10 @@ Mục tiêu: tab "🎁 Mã bốc thăm" trong CRM web. LƯU Ý dung lượng JS 
 ## B4b — CRM web: danh sách theo dõi + cài đặt — ✅ XONG 16/12
 Mục tiêu: trong tab trên thêm danh sách (gọi `luckyList`): lọc tháng/sale/trạng thái/SĐT; màu: active xanh, cho vàng, huy xám; cột: mã, khách, SĐT, ngày, sale, đơn POS. Admin: ô cài `luckyGraceDays` (1–5) + bảng `luckyRules` (tối đa/đơn, chuỗi 3/5, từ khoá bỏ) + nút "Kích hoạt ngay". Test UI cùng kiểu B4a.
 
-## B5a — Pancake AI: nút tạo mã
+## B5a — Pancake AI: nút tạo mã — ✅ XONG 16/12
 Mục tiêu: extension-pancake: mục "🎁 Mã bốc thăm" (thêm vào dropdown `#pk-menu-sel`): SĐT tự lấy từ khách đang mở, ngày hôm nay, số mã → gọi `luckyCreate` qua `pancake-background.js` (message mới, giữ URL GAS ở background) → hiện mã + Copy câu. Dùng `/Đặt lại` mặc định như cũ. Nhắc reload extension. Không đụng extension/.
 
-## B5b — Zalo AI + Viết tắt web
+## B5b — Zalo AI + Viết tắt web — ✅ XONG 16/12
 Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`) và cho trang Viết tắt web (`viettat.html`). Hai extension phải cùng hành vi (parity).
 
 ## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)

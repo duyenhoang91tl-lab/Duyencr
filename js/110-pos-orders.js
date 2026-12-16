@@ -67,7 +67,7 @@ function _polShellHtml() {
   var chips = _POL_STATUS.map(function (s) { return '<button class="btn sm' + (String(_pol.status) === String(s[0]) ? ' primary' : '') + '" data-pol="status" data-v="' + s[0] + '">' + s[1] + '</button>'; }).join('');
   var sorts = [['inserted_at_desc', 'Mới tạo trước'], ['inserted_at_asc', 'Cũ trước'], ['last_updated_order_desc', 'Mới cập nhật'], ['order_valuation_desc', 'Giá trị cao'], ['order_valuation_asc', 'Giá trị thấp']]
     .map(function (s) { return '<option value="' + s[0] + '"' + (_pol.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('');
-  return '<style>' + _POL_CSS + '</style><div class="pol"><h2>🛒 Đơn POS trực tiếp</h2><div class="pol-sub">Đơn đang có trên Pancake POS, chỉ xem. Bấm một đơn để xem chi tiết.</div>' +
+  return '<style>' + _POL_CSS + '</style><div class="pol"><h2>🛒 Đơn POS</h2><div class="pol-sub">Đơn đang có trên Pancake POS, chỉ xem. Bấm một đơn để xem chi tiết.</div>' +
     '<div class="pol-chips">' + chips + '</div>' +
     '<div class="ml-bar"><input id="pol-q" class="ml-q" placeholder="Tìm SĐT, tên khách, ghi chú…" value="' + _polEsc(_pol.search) + '"><button class="btn sm primary" data-pol="find">Tìm</button>' +
     '<span class="pol-sub">Từ</span><input type="date" id="pol-from" class="ml-q" style="max-width:150px;flex:none" value="' + _polEsc(_pol.from) + '"><span class="pol-sub">đến</span><input type="date" id="pol-to" class="ml-q" style="max-width:150px;flex:none" value="' + _polEsc(_pol.to) + '">' +
@@ -125,7 +125,7 @@ function _polIsAdmin() {
 }
 function polOpen_() {
   if (!_polIsAdmin() || typeof registerExtraTab !== 'function') return;
-  if (!_EXTRA_TABS.posorders) registerExtraTab('posorders', '🛒 Đơn POS trực tiếp', function () { _polRender(); if (!_pol.data && !_pol.loading) _polLoad(); });
+  if (!_EXTRA_TABS.posorders) registerExtraTab('posorders', '🛒 Đơn POS', function () { _polRender(); if (!_pol.data && !_pol.loading) _polLoad(); });
   switchTab('posorders', document.querySelector('[data-bar-id="posorders"]') || document.createElement('div'));
 }
 function _polCleanup() {

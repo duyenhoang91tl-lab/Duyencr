@@ -1404,6 +1404,8 @@ function sbReadOrdersByPhone_(ph) {
 // Dung cot da chuyen doi san luc dong bo (ngay_tao_don da ke thua ngay dong tren — khong the dung lai tu raw cua rieng dong nay).
 function sbReadDonByPhone_(ph) {
   try {
+    // B5-2 (POS API): bang Supabase don_chi_tiet chi phan chieu sheet "du lieu don" (khoa src_row) — KHONG co don tu sheet 'pos'. Bat POS_SOURCE thi doc Sheets (readDonChiTiet_ da gop 2 nguon), dung doc Supabase.
+    if (_posSourceCfg_().on) return undefined;
     if (!_sbOrdReadGate_('don')) return undefined;
     var rows = sb_('GET', 'don_chi_tiet?select=src_row,ngay_tao_don,phone,nguon_don,the_sale,san_pham,marketer,gia_tri_sau_giam&archived=eq.false&phone=eq.' +
       encodeURIComponent(ph) + '&order=src_row.asc&limit=' + SB_PAGE_).json;
