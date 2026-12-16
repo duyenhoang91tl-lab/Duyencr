@@ -36,21 +36,40 @@ function boot(route, store) {
   {
     const route = (u, o) => { const b = o && o.body ? JSON.parse(o.body) : {}; return b.q === 'nhẫn bạc' ? { ok: true, found: true, text: 'Nhẫn bạc: 500k', provider: 'Gemini' } : b.q === 'xyz' ? { ok: true, found: false, suggestions: ['A', 'B'] } : b.q === 'cũ' ? { ok: false, error: 'unknown action priceQa' } : b.q === 'mạng' ? new Error('net') : { ok: true, found: false }; };
     const t = boot(route, { ome_user_auth: { token: 'USERTK' }, ome_admin_auth: { token: 'ADMINTK' } }); const { $, $$, type, logText, calls, copied } = t; $('#pk-meo-fab').click();
-    await type('nhẫn bạc'); const c = calls[0], b = JSON.parse(c.opts ? '{}' : c.opt.body);
+    const posts = () => calls.filter((x) => x.opt && x.opt.method === 'POST');   // bảng giá (GET priceCatalogFlat) không về → hỏi AI bằng POST priceQa
+    await type('nhẫn bạc'); const c = posts()[0], b = JSON.parse(c.opt.body);
+    ok(/action=priceCatalogFlat/.test(calls[0].url) && !calls[0].opt.method, 'thử tải bảng giá trước (GET priceCatalogFlat), không được → hỏi AI');
     ok(c.url === GAS && c.opt.method === 'POST' && b.action === 'priceQa' && b.q === 'nhẫn bạc' && b.token === 'USERTK', 'POST priceQa tới ome_gas_url, kèm token phiên CRM (ome_user_auth ưu tiên)');
     ok(/Nhẫn bạc: 500k/.test(logText()) && /AI: Gemini/.test(logText()), 'hiện giá + nhà AI');
     $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn bạc: 500k', 'Copy giá');
-    await type('xyz'); ok($$('[data-chip]').length === 2, 'không thấy → chip gợi ý'); $$('[data-chip]')[1].click(); await tick(); ok(JSON.parse(calls[calls.length - 1].opt.body).q === 'B', 'bấm chip hỏi lại "B"');
+    await type('xyz'); ok($$('[data-chip]').length === 2, 'không thấy → chip gợi ý'); $$('[data-chip]')[1].click(); await tick(); ok(JSON.parse(posts()[posts().length - 1].opt.body).q === 'B', 'bấm chip hỏi lại "B"');
     await type('cũ'); ok(/chờ deploy xong/.test(t.last()), 'GAS cũ chưa có priceQa → nhắc chờ deploy');
     await type('mạng'); ok(/Không gọi được GAS: net/.test(t.last()), 'mất mạng → ⚠ Không gọi được GAS');
     await type('sinh năm 1990'); ok(/Lộ Bàng Thổ/.test(t.last()), 'ở tab Giá: "sinh năm 1990" tự ra mệnh');
   }
+  // 2a. 💰 giá — tra bảng giá y như ô chọn sản phẩm khi Tạo đơn CRM (GET priceCatalogFlat, không dùng AI)
+  {
+    const ITEMS = [{ t: 'Nhẫn bạc trơn', m: '', n: 'Nhẫn', c: 'Bạc 925', s: 'Size 12', p: 500, sp: 0, r: 0 }, { t: 'Vòng tay thạch anh', m: '', n: 'Vòng', c: '1. Aqua 2. Citrin: vàng, cam', s: '', p: 1200, sp: 1500, r: 1800 }];
+    const t = boot((u) => /action=priceCatalogFlat/.test(u) ? { ok: true, count: 2, items: ITEMS } : { ok: true, found: false }); const { $, $$, type, logText, calls, copied } = t; $('#pk-meo-fab').click();
+    await type('nhan bac');
+    ok(calls.length === 1 && calls[0].url === GAS + '?action=priceCatalogFlat' && !calls[0].opt.method, 'GET priceCatalogFlat tới ome_gas_url, KHÔNG gọi AI (POST)');
+    ok(/Nhẫn bạc trơn/.test(logText()) && /Bạc 925/.test(logText()) && /Size 12/.test(logText()) && /500\.000đ/.test(logText()), 'gõ không dấu vẫn ra; giá nghìn ×1000');
+    await type('vong thach anh'); ok(calls.length === 1, 'bảng giá chỉ tải 1 lần');
+    ok(/3 chất liệu để chọn/.test(logText()) && /Saphia\s*1\.500\.000đ/.test(logText()) && /Ruby\s*1\.800\.000đ/.test(logText()), 'nhiều chất liệu → đếm lựa chọn; có giá đá Saphia/Ruby');
+    await type('nhẫn vàng'); ok(/Không có sản phẩm khớp/.test(t.last()), 'mọi từ gõ phải có trong dòng — không khớp thì báo');
+    $$('[data-copy]').pop(); await type('nhan bac'); $$('[data-copy]').pop().click(); await tick(); ok(copied.pop() === 'Nhẫn bạc trơn · Bạc 925 · Size 12: 500.000đ', 'Copy đúng dòng giá');
+  }
+  {
+    const t = boot((u) => /action=priceCatalogFlat/.test(u) ? { ok: false, error: 'chưa có sheet giá' } : { ok: true, found: true, text: 'Nhẫn bạc: 500k', provider: 'Gemini' }); t.$('#pk-meo-fab').click();
+    await t.type('nhẫn bạc'); ok(/Nhẫn bạc: 500k/.test(t.last()) && /AI: Gemini/.test(t.last()), 'GAS lỗi bảng giá → quay về hỏi AI (priceQa) như cũ');
+    const n = boot(() => ({}), { ome_gas_url: '' }); n.$('#pk-meo-fab').click(); await n.type('nhẫn bạc'); ok(/Nhấn ⚙/.test(n.last()) && n.calls.length === 0, 'chưa có link GAS → báo \"Nhấn ⚙\", không gọi mạng');
+  }
   // 3. token: admin / hết hạn / không có
   {
-    const mk = (store) => { const t = boot(() => ({ ok: true, found: true, text: 'x' }), store); t.$('#pk-meo-fab').click(); return t; };
-    let t = mk({ ome_admin_auth: { token: 'ADM' } }); await t.type('a'); ok(JSON.parse(t.calls[0].opt.body).token === 'ADM', 'không có phiên user → dùng token admin');
-    t = mk({ ome_user_auth: { token: 'OLD', expiresAt: Date.now() - 1000 }, ome_admin_auth: { token: 'ADM' } }); await t.type('a'); ok(JSON.parse(t.calls[0].opt.body).token === 'ADM', 'token user hết hạn → bỏ qua, dùng admin');
-    t = mk({}); await t.type('a'); ok(!('token' in JSON.parse(t.calls[0].opt.body)), 'không đăng nhập → không gửi token (backend dùng key chung)');
+    const mk = (store) => { const t = boot(() => ({ ok: true, found: true, text: 'x' }), store); t.$('#pk-meo-fab').click(); t.posts = () => t.calls.filter((x) => x.opt && x.opt.method === 'POST'); return t; };
+    let t = mk({ ome_admin_auth: { token: 'ADM' } }); await t.type('a'); ok(JSON.parse(t.posts()[0].opt.body).token === 'ADM', 'không có phiên user → dùng token admin');
+    t = mk({ ome_user_auth: { token: 'OLD', expiresAt: Date.now() - 1000 }, ome_admin_auth: { token: 'ADM' } }); await t.type('a'); ok(JSON.parse(t.posts()[0].opt.body).token === 'ADM', 'token user hết hạn → bỏ qua, dùng admin');
+    t = mk({}); await t.type('a'); ok(!('token' in JSON.parse(t.posts()[0].opt.body)), 'không đăng nhập → không gửi token (backend dùng key chung)');
   }
   // 4. 📦 tồn kho
   {

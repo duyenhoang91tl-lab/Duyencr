@@ -35,6 +35,11 @@
         if (!d || d.ok === false || d.error) { const err = String((d && (d.error || d.message)) || 'Lỗi GAS không rõ'); throw new Error(/unknown action|priceQa/i.test(err) ? err + " (GAS chưa lên bản có 'Hỏi AI về giá' — chờ deploy xong rồi thử lại)" : err); }
         return { ok: true, data: { found: !!d.found, text: d.text || '', provider: d.provider || '', aiError: d.aiError || '', suggestions: Array.isArray(d.suggestions) ? d.suggestions : [] } };
       }
+      if (msg.type === 'PRICE_CATALOG') {   // bảng giá phẳng như ô chọn sản phẩm khi Tạo đơn CRM (GAS priceCatalogFlat, GAS tự cache 10 phút)
+        const d = await gasGet_('action=priceCatalogFlat');
+        if (!d || d.ok === false || d.error || !Array.isArray(d.items)) throw new Error(String((d && (d.error || d.message)) || 'Chưa tải được bảng giá.'));
+        return { ok: true, data: { items: d.items } };
+      }
       if (msg.type === 'ASK_STOCK') {
         const q = String(p.q || '').trim().slice(0, 200); if (!q) throw new Error('Thiếu câu hỏi.');
         const d = await gasGet_('action=tonKhoAsk&force=1&q=' + encodeURIComponent(q));
@@ -130,7 +135,65 @@
   }
 
   // ═══════════ CHẾ ĐỘ 💰 GIÁ SẢN PHẨM ═══════════
+  // Duyên 2026-12-17: "mục check giá y như phần tạo đơn trên CRM". Tra Y HỆT ô chọn sản phẩm ở Tạo đơn CRM (js/99-d-crm-order.js):
+  // tải bảng giá (GAS priceCatalogFlat, giá NGHÌN đồng → ×1000 nếu <100000), tìm KHÔNG DẤU, mọi từ gõ phải có trong tên/chất liệu/size/nhóm/màu,
+  // tối đa 12 dòng, mỗi dòng: tên · (n chất liệu để chọn | chất liệu) · size · màu + giá + nút giá đá Saphia/Ruby. Không tải được bảng giá → quay về hỏi AI (priceQa) như cũ.
+  const cfold = (s) => { try { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g, '').replace(/[đĐðÐ]/g, 'd').toLowerCase(); } catch (_) { return String(s == null ? '' : s).toLowerCase(); } };
+  const words = (s) => ' ' + cfold(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const kToVnd = (n) => { n = Math.round(Number(n) || 0); return n > 0 && n < 100000 ? n * 1000 : n; };
+  const vnd = (n) => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; };
+  const matSplit = (str, ch) => { const out = []; let d = 0, cur = ''; String(str).split('').forEach((c) => { if (c === '(' || c === '[') d++; else if ((c === ')' || c === ']') && d > 0) d--; if (c === ch && d === 0) { out.push(cur); cur = ''; } else cur += c; }); out.push(cur); return out; };
+  function matOptions(str) {   // COPY _coMatOptions của js/99-d-crm-order.js: ô "Chất liệu" nhét nhiều lựa chọn ("1. Aqua 2. Citrin: vàng, cam …")
+    str = String(str || '').trim(); if (!str) return null;
+    const re = /(\d+)\.\s*/g, marks = []; let m, groups = null;
+    while ((m = re.exec(str))) marks.push({ idx: m.index, num: Number(m[1]), end: re.lastIndex });
+    if (marks.length >= 2 && marks.every((k, i) => k.num === i + 1)) groups = marks.map((k, i) => str.slice(k.end, i + 1 < marks.length ? marks[i + 1].idx : str.length).trim()).filter(Boolean);
+    else if (/\r?\n|;|\|/.test(str)) groups = str.split(/\r?\n|;|\|/);
+    if (!groups) return null;
+    const out = [], seen = {}, clean = (x) => String(x).replace(/\s+/g, ' ').trim();
+    const add = (t) => { t = clean(t); const k = t.toLowerCase(); if (t && !seen[k]) { seen[k] = 1; out.push(t); } };
+    groups.forEach((g) => {
+      g = clean(g).replace(/^\d{1,2}\.\s+/, ''); if (!g) return;
+      const colon = matSplit(g, ':');
+      if (colon.length >= 2 && clean(colon[0]) && clean(colon[0]).indexOf(',') === -1) {
+        const kids = matSplit(colon.slice(1).join(':'), ',').map(clean).filter(Boolean);
+        if (kids.length) kids.forEach((c) => add(clean(colon[0]) + ': ' + c)); else add(colon[0]);
+      } else matSplit(g, ',').forEach(add);
+    });
+    return out.length >= 2 ? out : null;
+  }
+  const CAT = { at: 0, items: null };
+  async function loadCat_() {   // tải 1 lần, nhớ 10 phút (GAS cũng cache 10 phút); lỗi → null (không ném)
+    if (CAT.items && Date.now() - CAT.at < 600000) return CAT.items;
+    const resp = await send({ type: 'PRICE_CATALOG' });
+    const items = resp && resp.ok && resp.data && Array.isArray(resp.data.items) ? resp.data.items : null;
+    if (!items) return null;
+    CAT.items = items.map((x) => { x._w = words([x.t, x.m, x.n, x.c, x.s, x.mau].join(' ')); return x; }); CAT.at = Date.now();
+    return CAT.items;
+  }
+  function searchCat_(items, q) {   // y hệt _coSearch (phần bảng giá): mọi từ gõ phải có trong dòng, tối đa 12
+    const toks = words(q).trim().split(' ').filter(Boolean), out = [];
+    if (!toks.length) return out;
+    for (let i = 0; i < items.length && out.length < 12; i++) { const x = items[i]; if (toks.every((t) => x._w.indexOf(t) >= 0)) out.push(x); }
+    return out;
+  }
+  const STONES = [['sp', 'Saphia'], ['r', 'Ruby']];
+  function priceRow_(x) {
+    const mats = matOptions(x.c), sub = [mats ? mats.length + ' chất liệu để chọn' : x.c, x.s, x.mau].filter((v) => v && String(v).trim()).join(' · '), pr = kToVnd(x.p);
+    const stones = STONES.filter((s) => Number(x[s[0]]) > 0).map((s) => ({ name: s[1], vnd: kToVnd(x[s[0]]) }));
+    return { name: String(x.t || x.m || ''), sub: sub, price: pr, stones: stones, mats: mats };
+  }
   async function runPrice_(q) {
+    const items = await loadCat_();
+    if (!items) return runPriceAi_(q);   // chưa tải được bảng giá → hỏi AI như bản cũ
+    const rows = searchCat_(items, q).map(priceRow_);
+    if (!rows.length) return { text: 'Không có sản phẩm khớp trong bảng giá. Gõ rõ TÊN sản phẩm (kèm chất liệu / size nếu có), mỗi từ cách nhau dấu cách.' };
+    const html = '<div class="pk-meo-pl">' + rows.map((r) => '<div class="pk-meo-pr"><span class="pk-meo-pn"><b>' + esc(r.name) + '</b>' + (r.sub ? ' <span class="pk-meo-ps">· ' + esc(r.sub) + '</span>' : '')
+      + r.stones.map((s) => '<span class="pk-meo-pst">' + esc(s.name) + ' <b>' + esc(vnd(s.vnd)) + '</b></span>').join('') + '</span><span class="pk-meo-pp">' + (r.price ? esc(vnd(r.price)) : 'chưa có giá') + '</span></div>').join('') + '</div>';
+    const copy = rows.map((r) => r.name + (r.mats ? ' (' + r.mats.join(', ') + ')' : r.sub ? ' · ' + r.sub : '') + ': ' + (r.price ? vnd(r.price) : 'chưa có giá') + r.stones.map((s) => ' · ' + s.name + ' ' + vnd(s.vnd)).join('')).join('\n');
+    return { html: html, copy: copy, provider: 'Giá lấy trực tiếp từ bảng giá DANH_MUC (như ô chọn sản phẩm khi Tạo đơn CRM)' + (rows.length >= 12 ? ' · hiện 12 dòng đầu — gõ thêm chữ để lọc' : '') };
+  }
+  async function runPriceAi_(q) {
     const resp = await send({ type: 'ASK_PRICE', payload: { q: q } });
     if (!resp) return { text: '⚠ Không gọi được extension — tải lại trang ' + ENV.page + ' (Ctrl+F5) rồi thử lại.' };
     if (!resp.ok) return { text: '⚠ ' + (resp.error || 'Lỗi không rõ') };
@@ -214,7 +277,7 @@
     { id: 'rem', label: '⏰ Nhắc hẹn hôm nay', ph: 'Bấm Gửi để xem danh sách…', run: runReminders_, noMenh: true, emptyOk: true, sug: ['Xem nhắc hẹn hôm nay'],
       hint: 'Danh sách khách có lịch hẹn HÔM NAY / quá hạn của CS đang chọn trong panel. Bấm vào số điện thoại để mở hồ sơ.' },
     { id: 'price', label: '💰 Giá sản phẩm', ph: 'Hỏi giá sản phẩm… (vd: nhẫn bạc trơn size 12)', run: runPrice_, sug: ['nhẫn bạc trơn size 12', 'vòng tay thạch anh'],
-      hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để hỏi GIÁ. Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
+      hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để xem GIÁ — tra y như ô chọn sản phẩm khi Tạo đơn trên CRM (không dấu cũng được, mỗi từ cách nhau dấu cách). Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
     { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
@@ -242,6 +305,7 @@
       + '.pk-meo-act button,.pk-meo-sug button{border:1px solid #d1d5db;background:#fff;border-radius:12px;padding:2px 8px;font-size:12px;cursor:pointer}.pk-meo-sug{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px 0}'
       + '.pk-meo-in{display:flex;gap:6px;padding:8px}.pk-meo-in input{flex:1;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:13px;color:#111827;background:#fff}.pk-meo-in button{border:0;background:#2563eb;color:#fff;border-radius:8px;padding:0 12px;cursor:pointer}'
       + '.pk-meo-menh{font-size:12px;line-height:1.6}.pk-meo-mh{font-weight:700;color:#2563eb}.pk-meo-mh small{font-weight:400;color:#6b7280}.pk-meo-na{color:#7c3aed}.pk-meo-ms{color:#6b7280;margin-bottom:2px}.pk-meo-mf{color:#9ca3af;font-size:10px}'
+      + '.pk-meo-pl{display:flex;flex-direction:column;gap:4px;min-width:250px}.pk-meo-pr{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;background:#fff}.pk-meo-pn{font-size:12px}.pk-meo-ps{color:#6b7280}.pk-meo-pst{display:block;margin-top:3px;font-size:11px;color:#374151}.pk-meo-pst b{color:#c03960}.pk-meo-pp{font-size:12px;font-weight:700;color:#c03960;white-space:nowrap}'
       + '.pk-meo-sw{display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap}.pk-meo-sw i{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}';
     document.head.appendChild(st);
   }

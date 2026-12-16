@@ -60,7 +60,8 @@ function boot(handler) {
   }
   // ── 3. 💰 Giá ──
   {
-    const t = boot((m) => m.payload.q === 'nhẫn bạc'
+    const t = boot((m) => m.type === 'PRICE_CATALOG' ? { ok: false, error: 'GAS chưa trả bảng giá' }   // bảng giá chưa tải được → Mèo hỏi AI (priceQa) như bản cũ
+      : m.payload.q === 'nhẫn bạc'
       ? { ok: true, data: { found: true, text: 'Nhẫn bạc trơn: 500.000đ', provider: 'Gemini' } }
       : m.payload.q === 'xyz' ? { ok: true, data: { found: false, suggestions: ['Nhẫn bạc A', 'Nhẫn bạc B'] } }
       : m.payload.q === 'lỗi' ? { ok: false, error: 'GAS không phản hồi' }
@@ -69,7 +70,7 @@ function boot(handler) {
     const { $, $$, type, logText, copied, sent } = t;
     $('#pk-meo-fab').click();
     await type('nhẫn bạc');
-    ok(sent.length === 1 && sent[0].type === 'ASK_PRICE' && sent[0].payload.q === 'nhẫn bạc', 'gửi ASK_PRICE {q}');
+    ok(sent.length === 2 && sent[0].type === 'PRICE_CATALOG' && sent[1].type === 'ASK_PRICE' && sent[1].payload.q === 'nhẫn bạc', 'thử tải bảng giá trước; không được → gửi ASK_PRICE {q}');
     ok(/Nhẫn bạc trơn: 500\.000đ/.test(logText()) && /AI: Gemini/.test(logText()) && /bảng giá DANH_MUC/.test(logText()), 'hiện giá + nguồn + nhà AI');
     $('[data-copy]').click(); await tick(); ok(copied.pop() === 'Nhẫn bạc trơn: 500.000đ', 'Copy đúng nội dung giá');
     await type('xyz'); ok(/Chưa tìm thấy sản phẩm/.test(logText()) && $$('[data-chip]').length === 2, 'không thấy → gợi ý 2 chip tên sản phẩm');
@@ -80,8 +81,38 @@ function boot(handler) {
     const n = sent.length;
     await type('sinh năm 1990'); ok(sent.length === n && /Lộ Bàng Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá: "sinh năm 1990" tự tra MỆNH (không hỏi giá)');
     await type('15/03/1990'); ok(sent.length === n && /Mệnh Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá: gõ riêng ngày sinh → tự tra mệnh');
-    await type('giá nhẫn bạc 2020'); ok(sent.length === n + 1 && sent[sent.length - 1].payload.q === 'giá nhẫn bạc 2020', '"giá nhẫn bạc 2020" vẫn đi HỎI GIÁ (không nhầm năm sinh)');
+    await type('giá nhẫn bạc 2020'); ok(sent.length === n + 2 && sent[sent.length - 1].payload.q === 'giá nhẫn bạc 2020', '"giá nhẫn bạc 2020" vẫn đi HỎI GIÁ (không nhầm năm sinh)');
     await type('<img src=x onerror=alert(1)>'); ok(!t.w.document.querySelector('.pk-meo-log img') && /<img/.test($$('.pk-meo-m.u').pop().textContent), 'chữ khách gõ được escape, không chèn thẻ HTML (XSS)');
+  }
+  // ── 3a. 💰 Giá — tra bảng giá y như ô chọn sản phẩm khi Tạo đơn CRM ──
+  {
+    const ITEMS = [
+      { t: 'Nhẫn bạc trơn', m: '', n: 'Nhẫn', c: 'Bạc 925', s: 'Size 12', p: 500, sp: 0, r: 0 },
+      { t: 'Vòng tay thạch anh', m: '', n: 'Vòng', c: '1. Aqua xanh biển 2. Citrin: vàng mỡ gà, cam 3. Thạch anh hồng', s: '', p: 1200, sp: 1500, r: 1800 },
+      { t: 'Mặt dây đá', m: '', n: 'Mặt', c: 'Đá', s: '', p: 120000, sp: 0, r: 0 },
+      { t: 'Nhẫn chưa niêm yết', m: '', n: 'Nhẫn', c: '', s: '', p: 0, sp: 0, r: 0 },
+      { t: '<b>x</b> độc', m: '', n: '', c: '', s: '', p: 10, sp: 0, r: 0 }
+    ].concat(Array.from({ length: 15 }, (_, i) => ({ t: 'Lắc tay ' + i, m: '', n: 'Lắc', c: '', s: '', p: 100 + i, sp: 0, r: 0 })));
+    const t = boot((m) => m.type === 'PRICE_CATALOG' ? { ok: true, data: { items: JSON.parse(JSON.stringify(ITEMS)) } } : null);
+    const { $, $$, type, logText, copied, sent } = t; $('#pk-meo-fab').click();
+    const rows = () => $$('.pk-meo-m.b').pop().querySelectorAll('.pk-meo-pr').length;   // số dòng của câu trả lời CUỐI (nhật ký giữ các câu cũ)
+    ok(/y như ô chọn sản phẩm khi Tạo đơn/.test($('.pk-meo-hint').textContent), 'hướng dẫn nói rõ tra y như Tạo đơn CRM');
+    await type('nhan bac tron');
+    ok(sent.length === 1 && sent[0].type === 'PRICE_CATALOG', 'tải bảng giá (PRICE_CATALOG), KHÔNG gọi AI');
+    ok(/Nhẫn bạc trơn/.test(logText()) && /Bạc 925/.test(logText()) && /Size 12/.test(logText()) && /500\.000đ/.test(logText()), 'gõ KHÔNG DẤU vẫn ra; giá nghìn ×1000 = 500.000đ; có chất liệu + size');
+    ok(rows() === 1, 'một dòng khớp = một dòng kết quả');
+    await type('vong tay thach anh');
+    ok(sent.length === 1, 'bảng giá chỉ tải 1 lần (hỏi tiếp dùng bản đã nhớ)');
+    ok(/4 chất liệu để chọn/.test(logText()) && !/1\. Aqua/.test(logText()), 'ô chất liệu nhiều lựa chọn → \"4 chất liệu để chọn\" (không đổ cả cụm)');
+    ok(/Saphia\s*1\.500\.000đ/.test(logText()) && /Ruby\s*1\.800\.000đ/.test(logText()) && /1\.200\.000đ/.test(logText()), 'có giá đá Saphia / Ruby + giá mặc định');
+    await type('mặt dây'); ok(/120\.000đ/.test(logText()), 'giá ≥ 100000 coi là đồng đầy đủ (không nhân 1000)');
+    await type('nhẫn chưa'); ok(/chưa có giá/.test(logText()), 'giá 0 → \"chưa có giá\"');
+    await type('nhẫn vàng'); ok(/Không có sản phẩm khớp/.test(logText()) && rows() === 0, 'MỌI từ gõ phải có trong dòng: \"nhẫn vàng\" không khớp gì');
+    await type('lắc tay'); ok(rows() === 12 && /12 dòng đầu/.test(logText()), 'tối đa 12 dòng như Tạo đơn + nhắc gõ thêm chữ để lọc');
+    await type('độc'); ok(!t.w.document.querySelector('.pk-meo-log b b, .pk-meo-pr b > b') && /<b>x<\/b> độc/.test(logText()), 'tên sản phẩm được escape (không chèn HTML)');
+    await type('vong tay thach anh'); $$('[data-copy]').pop().click(); await tick();
+    ok(/^Vòng tay thạch anh \(Aqua xanh biển, Citrin: vàng mỡ gà, Citrin: cam, Thạch anh hồng\): 1\.200\.000đ · Saphia 1\.500\.000đ · Ruby 1\.800\.000đ$/.test(copied.pop()), 'Copy: tên + các chất liệu + giá + giá đá');
+    await type('sinh năm 1990'); ok(sent.length === 1 && /Lộ Bàng Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá vẫn tự nhận câu hỏi mệnh');
   }
   // ── 3b. 📦 Tồn kho ──
   {
