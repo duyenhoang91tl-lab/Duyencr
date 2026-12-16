@@ -1020,11 +1020,24 @@ function _posDongBoTickRun_(o) {
   o = o || {};
   var pr = PropertiesService.getScriptProperties(), t0 = (o.clock ? o.clock() : Date.now()), log = { t: new Date(t0).toISOString() };
   try {
-    var r = _posSyncCore_({ dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    // VA DON CU (1 lan): don cu nam NGOAI cua so dinh ky nen cot H 'Nguon don' cu ("Facebook", chua co "(ID)") khong bao gio duoc sua → bao cao 3.2 khong loai duoc page theo ID.
+    // Chua xong thi moi tick quet lai tu POS_FROM → hom nay (idempotent, toi da POS_SYNC_MAX_UPDATES_ cap nhat/lan) cho toi khi het 'hoan' (deferred) roi danh dau xong; toi da 12 lan de khong lap vo han.
+    var bfDone = String(pr.getProperty('POS_BACKFILL_NGUON') || ''), bfTry = Number(pr.getProperty('POS_BACKFILL_TRY')) || 0, bf = (bfDone !== 'done' && bfTry < 12 && Number(pr.getProperty('POS_SYNC_LAST')) > 0);   // chua tung dong bo (khong co moc) → lan dau da quet tu POS_FROM, khong co don cu de va
+    var cfgBf = _posSourceCfg_(), todayVN = new Date(t0 + 7 * 3600000).toISOString().slice(0, 10);
+    var r = _posSyncCore_(bf ? { dryRun: false, from: cfgBf.from, to: todayVN, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep } : { dryRun: false, maxMs: POS_SYNC_TICK_MAX_MS_, clock: o.clock, sleep: o.sleep });
+    if (bf) {
+      log.backfill = true;
+      if (r.ok) { try { pr.setProperty('POS_BACKFILL_TRY', String(bfTry + 1)); if (!r.partial && !(r.written && r.written.deferred)) { pr.setProperty('POS_BACKFILL_NGUON', 'done'); log.backfillDone = true; } } catch (eb) {} }
+    }
     log.ok = !!r.ok;
     if (r.ok) { log.mode = r.mode; log.fetched = r.fetched; log.partial = !!r.partial; log.appended = r.written ? r.written.appended : 0; log.updated = r.written ? r.written.updated : 0; }
     else { log.error = String(r.error || '').slice(0, 200); log.busy = /thao tac ghi khac/.test(log.error); }
   } catch (err) { log.ok = false; log.error = String(_posApiClean_(err && err.message || err)).slice(0, 200); }
+  // MA BOC THAM B3b: kich hoat ma theo don POS vua dong bo. CHI chay khi dong bo tron ven (ok va khong partial) — don chua ve het ma khop thieu thi ma het han bi huy oan. Loi o day KHONG duoc lam hong tick POS.
+  if (log.ok && !log.partial) {
+    try { var lk = luckyActivateRun_({ clock: o.clock }); log.lucky = { ok: !!lk.ok, changed: lk.changed || 0 }; if (lk.skipped) log.lucky.skipped = lk.skipped; if (lk.busy) log.lucky.busy = true; if (lk.error) log.lucky.error = String(lk.error).slice(0, 100); }
+    catch (eLk) { log.lucky = { ok: false, error: String(eLk && eLk.message || eLk).slice(0, 100) }; }
+  }
   log.ms = (o.clock ? o.clock() : Date.now()) - t0;
   try { pr.setProperty('POS_SYNC_TICK', JSON.stringify(log)); } catch (e) {}
   return log;
@@ -1189,10 +1202,15 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   if (!sh) return [];
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:T (S = Tiền trả trước, T = Đơn giá niêm yết)
+  var isPos = sheetName === POS_ORDERS_SHEET;   // sheet 'pos' co them cot T (chi so 19) = MA DON POS (vd M49578) — khoa upsert cua dong bo; sheet "du lieu don" cu KHONG doc cot T
+  var vals = sh.getRange(2, 1, last - 1, isPos ? Math.min(POS_SHEET_WIDTH_, sh.getMaxColumns()) : Math.min(Math.max(DON_CHITIET_WIDTH, DON_COL_DONGIA + 1), sh.getMaxColumns())).getValues();   // A:S (S = Don gia niem yet)
   var conv = _donConvertRows_(vals, 2, '');
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
-  return conv.items.map(function (it) { var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName; return o; });
+  return conv.items.map(function (it) {
+    var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    return o;
+  });
 }
 // Gop 2 nguon: "du lieu don" chi giu don co ngay < fromYmd (hoac khong doc duoc ngay); 'pos' chi giu don co ngay >= fromYmd (hoac khong doc duoc ngay — khong bo am tham doanh thu). Khong don nao vao CA HAI nguon.
 function _donMergeBySource_(oldRows, posRows, fromYmd) {

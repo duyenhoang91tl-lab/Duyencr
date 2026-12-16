@@ -29,8 +29,17 @@ const adm = { token: 'ADMIN' };
   eq(e.sheets.pos.rows.length, 3, "sheet 'pos' co tieu de + 2 dong");
   ok(Number(e.props.POS_SYNC_LAST) === Math.floor(NOW / 1000), 'tien moc POS_SYNC_LAST khi doc xong het cua so');
   eq(log(e).appended, 2, 'ket qua luu o POS_SYNC_TICK');
-  const r2 = tick(e); ok(r2.ok && r2.mode === 'dinh ky' && r2.appended === 0 && r2.updated === 0, 'tick lan 2 (dinh ky) khong doi gi (idempotent): ' + JSON.stringify(r2));
+  tick(e); /* tick 2 = va don cu 1 lan (da co moc) */ const r2 = tick(e); ok(r2.ok && r2.mode === 'dinh ky' && r2.appended === 0 && r2.updated === 0, 'tick lan 2 (dinh ky) khong doi gi (idempotent): ' + JSON.stringify(r2));
   ok(!/KEYSECRET/.test(JSON.stringify(e.props.POS_SYNC_TICK)), 'ket qua tick khong lo key'); }
+// ── 1b. Va don cu 1 lan (nguon don doi) ──
+{ const e = withTriggers(makeEnv({ pages: [page([mkOrder('M1')], 1)], props: { POS_SYNC_LAST: String(Math.floor(NOW / 1000) - 3600) } }));
+  const r = tick(e);
+  ok(r.backfill === true && r.backfillDone === true && e.props.POS_BACKFILL_NGUON === 'done', 'tick dau: va don cu tu POS_FROM, xong het → danh dau done: ' + JSON.stringify(r));
+  const r2 = tick(e); ok(!r2.backfill && r2.mode === 'dinh ky', 'sau khi done: tick tro lai dinh ky binh thuong: ' + JSON.stringify(r2));
+  const e2 = withTriggers(makeEnv({ pages: [{ code: 500, body: {} }], props: { POS_SYNC_LAST: String(Math.floor(NOW / 1000) - 3600) } })); tick(e2);
+  ok(e2.props.POS_BACKFILL_NGUON !== 'done' && !e2.props.POS_BACKFILL_TRY, 'API loi → KHONG danh dau done, khong tinh lan thu'); 
+  const e3 = withTriggers(makeEnv({ pages: [page([mkOrder('M1')], 1)], props: { POS_BACKFILL_TRY: '12', POS_SYNC_LAST: String(Math.floor(NOW / 1000) - 3600) } })); const r3 = tick(e3);
+  ok(!r3.backfill && r3.mode === 'dinh ky', 'da thu 12 lan → thoi va, chay dinh ky binh thuong'); }
 // ── 2. Tick khong bao gio nem loi ──
 { const e = withTriggers(makeEnv({ pages: [{ code: 500, body: {} }] })); let thrown = false, r; try { r = tick(e); } catch (x) { thrown = true; }
   ok(!thrown && r.ok === false && /500/.test(r.error), 'API loi 5xx → tick KHONG nem loi, ghi loi vao log: ' + (r && r.error));

@@ -263,7 +263,8 @@
       { v: 'ctkm', label: '🎁 Tra cứu khuyến mãi' },
       { v: 'img', label: '🖼 Tìm ảnh sản phẩm' },
       { v: 'tpl', label: '📚 Tạo mẫu lưu sẵn / Mẫu tư vấn' },
-      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' }
+      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' },
+      { v: 'lucky', label: '🎁 Mã bốc thăm' }
     ].forEach(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.label; menuSel.appendChild(op); });
     menuWrap.appendChild(menuSel);
     const menuContent = document.createElement('div');
@@ -341,6 +342,17 @@
     statsBody.id = 'zai-stats-body';
     statsBody.style.display = 'none';
     menuContent.appendChild(statsBody);
+    // 🎁 Mã bốc thăm (B5b) — giống Pancake AI: SĐT (tự điền) + ngày đặt (hôm nay) + số mã → "Tạo mã" → câu gửi khách + Copy
+    const luckyBody = document.createElement('div');
+    luckyBody.id = 'zai-lucky-body';
+    luckyBody.style.display = 'none';
+    luckyBody.innerHTML =
+      '<div class="zai-lucky-row"><label for="zai-lucky-phone">SĐT khách</label><input type="text" id="zai-lucky-phone" inputmode="tel" placeholder="0912345678" autocomplete="off" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-date">Ngày đặt</label><input type="date" id="zai-lucky-date" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-n">Số mã (1–10)</label><input type="number" id="zai-lucky-n" min="1" max="10" step="1" value="1" /></div>' +
+      '<button type="button" class="zai-btn zai-btn-primary zai-btn-sm" id="zai-lucky-go" style="width:100%">🎁 Tạo mã</button>' +
+      '<div id="zai-lucky-out"></div>';
+    menuContent.appendChild(luckyBody);
     ctkmBody.querySelector('#zai-ctkm-btn').addEventListener('click', doCtkmSearchZai_);
     ctkmBody.querySelector('#zai-ctkm-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doCtkmSearchZai_(); });
 
@@ -348,6 +360,8 @@
       const v = menuSel.value;
       ctkmBody.style.display = v === 'ctkm' ? 'block' : 'none';
       statsBody.style.display = v === 'stats' ? 'block' : 'none';
+      luckyBody.style.display = v === 'lucky' ? 'block' : 'none';
+      if (v === 'lucky') initLuckyTabZai_();
       imgBody.style.display = v === 'img' ? 'block' : 'none';
       if (v === 'img') initImgSearchZai_();
       tplBody.style.display = v === 'tpl' ? 'block' : 'none';
@@ -4173,6 +4187,77 @@
         body: JSON.stringify({phone, schedHen:'', schedHenNote:''})
       });
     } catch(e) {}
+  }
+
+  // ── 🎁 MÃ BỐC THĂM (B5a/B5b, 2026-12-15): sale tạo mã cho khách ngay trên Zalo — gọi GAS luckyCreate trực tiếp (fetch đã tự gắn src=zalo + khoá extension ek) — 4 hàm thuần DƯỚI ĐÂY GIỐNG HỆT pancake-content.js (tools/test-zalo-lucky.js so từng chữ) ──
+  // Mã chỉ ĐƯỢC KÍCH HOẠT khi có đơn POS đúng khách + trong hạn (backend lo); ở đây chỉ tạo mã + hiện câu gửi khách.
+  function _luckyTodayVN_() {
+    try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+    catch (e) { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+  }
+  // Chuẩn hoá SĐT về 0xxxxxxxxx (bỏ ký tự lạ; +84/84 → 0) — khớp normPhone_ + kiểm của backend (^0\d{9,10}$)
+  function _luckyPhone_(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+    return d;
+  }
+  // '' = hợp lệ; ngược lại là câu báo lỗi tiếng Việt cho sale (backend vẫn kiểm lại, đây chỉ để khỏi gọi mạng vô ích)
+  function _luckyCheck_(phone, date, n, cs) {
+    if (!cs) return 'Chọn "CS đang dùng" ở đầu panel trước (để ghi tên sale tạo mã).';
+    if (!/^0\d{9,10}$/.test(_luckyPhone_(phone))) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+    const k = Number(n);
+    if (!(Number.isInteger(k) && k >= 1 && k <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+    return '';
+  }
+  // Gọn phản hồi của background thành {ok, text, codes, error}: text = câu gửi khách; lỗi DUP kèm mã đã có
+  function _luckyMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tạo được mã.' };
+    const d = resp.data || {};
+    if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
+    if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
+    return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+  }
+  function initLuckyTabZai_() {
+    const ph = document.getElementById('zai-lucky-phone'), dt = document.getElementById('zai-lucky-date'), go = document.getElementById('zai-lucky-go');
+    if (!ph || !dt || !go) return;
+    if (!go.dataset.bound) { go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreateZai_); }
+    const pin = document.getElementById('zai-phone-input');
+    const cur = _currentPhone || (pin && pin.value) || '';    // khách đang mở → tự điền; chưa có thì để sale gõ
+    if (cur) ph.value = cur;
+    if (!dt.value) dt.value = _luckyTodayVN_();
+  }
+  async function doLuckyCreateZai_() {
+    const out = document.getElementById('zai-lucky-out'), go = document.getElementById('zai-lucky-go');
+    if (!out || !go) return;
+    const phone = _luckyPhone_(document.getElementById('zai-lucky-phone').value), date = document.getElementById('zai-lucky-date').value, n = document.getElementById('zai-lucky-n').value;
+    const cs = _currentCS || '';
+    const showErr = (t) => { out.textContent = ''; const e = document.createElement('div'); e.className = 'zai-lucky-err'; e.textContent = '⚠ ' + t; out.appendChild(e); return e; };
+    const bad = _luckyCheck_(phone, date, n, cs);
+    if (bad) { showErr(bad); return; }
+    if (!GAS_URL) { showErr('Chưa cấu hình URL Web App GAS (trang Cài đặt extension).'); return; }
+    go.disabled = true; out.textContent = '⏳ Đang tạo mã...';
+    let resp;
+    try {
+      // KHÔNG bao giờ gửi cờ ghi đè lô trùng (chỉ admin làm ở CRM web). userName/saleName = CS đang dùng.
+      const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'luckyCreate', phone, date, n: Number(n), name: '', saleName: cs, userName: cs }), headers: { 'Content-Type': 'text/plain' } });
+      resp = { ok: true, data: await r.json() };
+    } catch (e) { resp = { ok: false, error: 'Không gọi được GAS: ' + (e && e.message || e) }; }
+    go.disabled = false;
+    const m = _luckyMsg_(resp);
+    out.textContent = '';
+    if (!m.ok) {
+      showErr(m.error);
+      if (m.dup && m.existing.length) { const x = document.createElement('div'); x.className = 'zai-lucky-codes'; x.textContent = 'Mã đã có: ' + m.existing.join(', '); out.appendChild(x); }
+      return;
+    }
+    const pre = document.createElement('pre'); pre.className = 'zai-lucky-text'; pre.textContent = m.text; out.appendChild(pre);
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'zai-btn zai-btn-secondary zai-btn-sm'; cp.textContent = '📋 Copy câu gửi khách';
+    cp.addEventListener('click', () => { try { navigator.clipboard.writeText(m.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
+    out.appendChild(cp);
+    const note = document.createElement('div'); note.className = 'zai-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
   }
 
   function renderReminderPanel_(reminders) {

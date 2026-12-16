@@ -32,6 +32,8 @@ jobs:
         run: |
           python3 i18n/gen_strings.py --check
           python3 i18n/gen_strings.py --verify
+      - name: Test logic Kotlin (JVM) — mọi test/run-*.sh, không cần Android SDK (test/run-all.sh tự tải kotlinc)
+        run: bash test/run-all.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
@@ -39,6 +41,10 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Build release không ký (kiểm R8 thu gọn/làm rối không làm hỏng build)
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a build.log
       - name: Đưa lỗi biên dịch lên Annotations
         if: failure()
         run: |

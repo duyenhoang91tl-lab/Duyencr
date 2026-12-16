@@ -41,6 +41,13 @@ Khi Trợ năng chưa bật, đầu tab **Viết tắt** hiện thẻ "Bắt đ�
 ## 🌐 Lần đầu dùng Dịch màn hình (từ bản 1.37)
 Lần đầu bấm ⋮ › "🌐 Dịch màn hình" hiện hộp giải thích 3 việc: bật quyền "Hiển thị trên ứng dụng khác", chọn "Toàn bộ màn hình" (hoặc đúng app cần dịch) khi máy hỏi quyền chụp màn hình, rồi bấm nút nổi **Dịch** ở app cần dịch (**Xoá** bỏ bản dịch, **Tắt** dừng). Chỉ hiện 1 lần.
 
+## 🎁 Mã bốc thăm (từ bản 1.53, 2026-12-15)
+Menu ⋮ › **🎁 Mã bốc thăm**: nhập **SĐT khách** (+ tên khách nếu muốn), **ngày** (mặc định hôm nay, dạng năm-tháng-ngày) và **số mã** (1–5) → bấm **Tạo mã** → CRM sinh mã (vd `T12-K7M2QX`) → bấm **Copy câu gửi khách** rồi dán vào chat.
+- Cần **đăng nhập CRM ở tab CRM** trước (app dùng chính phiên đăng nhập đó để gọi CRM; không lưu mật khẩu/token ở đâu cả). Chưa đăng nhập → hộp báo mở tab CRM.
+- Mã chỉ **có hiệu lực khi khách có đơn POS** (CRM tự khớp) — hộp này chỉ TẠO mã. Cùng SĐT + cùng ngày đã có mã chờ → báo trùng lô, không tạo thêm (cần thêm thì nhờ admin).
+- Mạng chậm báo "chưa tạo xong" thì KHÔNG bấm tạo lại ngay — mở CRM xem khách đã có mã chưa.
+- Test phần kiểm tra đầu vào: `android-viettat/test/run-lucky-test.sh` (cần kotlinc ≥ 1.9, như các test khác).
+
 ## Build
 Tự động bằng GitHub Actions (`.github/workflows/build-android.yml`). Tự build trên máy: Android Studio mở thư mục này (hoặc `gradle assembleDebug` với Gradle 8.11.1 + JDK 17, AGP 8.10.1, compileSdk/targetSdk 36).
 
