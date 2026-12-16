@@ -145,7 +145,7 @@
     clear:      { t:'🧹 Xóa data trên máy', f:'clearData', admin:true }
   };
   if (window.LazyJs) LazyJs.stub('posorders', ['polOpen_']);
-  if (window.LazyJs) LazyJs.stub('lucky', ['luckyOpen_']);   // bấm mục 🎁 → nạp js/111-lucky.js rồi mở tab
+  if (window.LazyJs) LazyJs.stub('lucky', ['luckyOpen_', 'luckyHomeCreate_', 'luckyHomeCopy_', 'luckyHomeClear_']);   // bấm mục 🎁 hoặc bấm ô nhanh ở trang chủ → nạp js/111-lucky.js rồi chạy
   if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
