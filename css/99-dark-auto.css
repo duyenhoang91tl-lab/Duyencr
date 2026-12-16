@@ -248,6 +248,7 @@ html[data-theme="dark"] [style*="background:#d1d5db;" i],html[data-theme="dark"]
 html[data-theme="dark"] [style*="background:#dbeafe;" i],html[data-theme="dark"] [style$="background:#dbeafe" i]{background:#18293f!important}
 html[data-theme="dark"] [style*="background:#dcfce7;" i],html[data-theme="dark"] [style$="background:#dcfce7" i]{background:#183f25!important}
 html[data-theme="dark"] [style*="background:#e0e7ff;" i],html[data-theme="dark"] [style$="background:#e0e7ff" i]{background:#18213f!important}
+html[data-theme="dark"] [style*="background:#eafaf1;" i],html[data-theme="dark"] [style$="background:#eafaf1" i]{background:var(--surface2)!important}
 html[data-theme="dark"] [style*="background:#ede9fe;" i],html[data-theme="dark"] [style$="background:#ede9fe" i]{background:var(--surface3)!important}
 html[data-theme="dark"] [style*="background:#eef6f0;" i],html[data-theme="dark"] [style$="background:#eef6f0" i]{background:var(--surface2)!important}
 html[data-theme="dark"] [style*="background:#eff6ff;" i],html[data-theme="dark"] [style$="background:#eff6ff" i]{background:var(--surface2)!important}
@@ -291,6 +292,7 @@ html[data-theme="dark"] [style*="border-top:1px solid #eee;" i],html[data-theme=
 html[data-theme="dark"] [style*="border-top:1px solid var(--border,#e5e3dc);" i],html[data-theme="dark"] [style$="border-top:1px solid var(--border,#e5e3dc)" i]{border-top-color:var(--border-md)!important}
 html[data-theme="dark"] [style*="border-top:1px solid var(--border,#eee);" i],html[data-theme="dark"] [style$="border-top:1px solid var(--border,#eee)" i]{border-top-color:var(--border-md)!important}
 html[data-theme="dark"] [style*="border:1.5px solid #fed7aa;" i],html[data-theme="dark"] [style$="border:1.5px solid #fed7aa" i]{border-color:#654e34!important}
+html[data-theme="dark"] [style*="border:1px solid #b7e4c7;" i],html[data-theme="dark"] [style$="border:1px solid #b7e4c7" i]{border-color:#346545!important}
 html[data-theme="dark"] [style*="border:1px solid #bbf7d0;" i],html[data-theme="dark"] [style$="border:1px solid #bbf7d0" i]{border-color:#346545!important}
 html[data-theme="dark"] [style*="border:1px solid #bfdbfe;" i],html[data-theme="dark"] [style$="border:1px solid #bfdbfe" i]{border-color:#344a65!important}
 html[data-theme="dark"] [style*="border:1px solid #d1d5db;" i],html[data-theme="dark"] [style$="border:1px solid #d1d5db" i]{border-color:var(--border-md)!important}

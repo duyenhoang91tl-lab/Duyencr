@@ -4,7 +4,7 @@ android {
     // ⚠️ applicationId KHÔNG đổi được sau khi đã đăng lần đầu lên Play Console — đổi ở đây TRƯỚC khi tạo app trên Play nếu muốn tên khác.
     namespace = "com.duyen.vietat"
     compileSdk = 36
-    defaultConfig { applicationId = "com.duyen.smartexpand"; minSdk = 26; targetSdk = 36; versionCode = 8; versionName = "1.7" }
+    defaultConfig { applicationId = "com.duyen.smartexpand"; minSdk = 26; targetSdk = 36; versionCode = 9; versionName = "1.8" }
     // KÝ RELEASE (CH Play): đọc từ biến môi trường do GitHub Secrets đưa vào (xem README-vi.md). Không có biến => bản release không ký (chỉ debug dùng được).
     // KHÔNG đặt khóa/mật khẩu trong repo. Bản debug dùng khóa debug mặc định của Android (không dùng khóa công khai của app cũ).
     signingConfigs {
@@ -18,7 +18,10 @@ android {
     }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            // R8: thu gọn + làm rối mã (Play Console báo "Tối ưu hoá mã DEX: Thấp, làm rối 0%" khi để false). Quy tắc riêng ở proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (!System.getenv("VT_KEYSTORE_PATH").isNullOrEmpty()) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -34,7 +37,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.core:core-ktx:1.13.1")
     // GÕ DỊCH (Duyên 08/12/2026): dịch câu gõ ngay trên máy (ML Kit Translate: gói ngôn ngữ tải 1 lần ~30MB/ngôn ngữ, sau đó dùng offline) + tự nhận ngôn ngữ đang gõ.
-    // Cùng phiên bản với app CRM (android-viettat/). Chỉ có tab Gõ dịch, KHÔNG có Dịch màn hình (cần quyền chụp màn hình — chưa đưa vào bản Play).
+    // Cùng phiên bản với app CRM (android-viettat/). Bản Play chỉ có tab Gõ dịch (không có chức năng dịch màn hình).
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
 }
