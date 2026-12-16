@@ -10,6 +10,7 @@ const m = html.match(/<div id="vt-section"[\s\S]*?<div id="vt-list"[^>]*><\/div>
 async function boot(o) {
   const dom = new JSDOM('<!doctype html><body>' + m[0] + '</body>', { runScripts: 'outside-only', url: 'https://crm.test/', pretendToBeVisual: true });
   const w = dom.window, calls = [];
+  if (o.accs) w.accounts = o.accs;
   w.gsUrl = 'https://gas.test/exec'; w.toast = () => {}; w.alert = () => {}; w.confirm = () => true;
   w.fetch = async (u, init) => {
     if (init && init.body) { calls.push(JSON.parse(init.body)); return { json: async () => (o.saveResp || { ok: true }) }; }
@@ -44,5 +45,20 @@ async function boot(o) {
   ok(/Chi admin/.test(E.$('vt-sale-msg').textContent) && E.$('vt-sale-save').disabled === false, 'server từ chối (không phải admin) → hiện lỗi, nút Lưu mở lại');
   E = await boot({ admin: false });
   ok(E.$('vt-sale-box').style.display === 'none', 'nhân viên KHÔNG thấy ô gán mã sale');
+  // Nhân viên mới / tài khoản test chưa có mã: nút điền sẵn dòng với số trống kế tiếp (chưa lưu), rồi admin bấm Lưu.
+  const ACC = [{ username: 'admin', name: 'Duyên', role: 'admin' }, { username: 'nga', name: 'Ngà', role: 'cs' }, { username: 't123', name: 'test 123', role: 'demo' }, { username: 'hanh', name: 'Hạnh', role: 'cs' }, { username: 'cu', name: 'Đã nghỉ', role: 'cs', active: false }];
+  E = await boot({ admin: true, accs: ACC });
+  ok(E.$('vt-sale-staff').style.display !== 'none' && /\(2\)/.test(E.$('vt-sale-staff').textContent), 'có nút thêm nhân viên chưa có mã, đếm đúng 2 (test 123, Hạnh; bỏ admin/Ngà đã có mã/đã nghỉ)');
+  const nCalls0 = E.calls.length;
+  ok(E.w.vtSaleAddStaff() === 2, 'bấm nút → thêm 2 dòng');
+  ok(JSON.stringify(E.rows().slice(6)) === JSON.stringify([['7', 'Hạnh'], ['8', 'test 123']]), 'số trống kế tiếp 7, 8, tên theo thứ tự chữ cái: ' + JSON.stringify(E.rows().slice(6)));
+  ok(E.$('vt-sale-staff').style.display === 'none', 'thêm xong → ẩn nút (không thêm trùng)');
+  ok(E.calls.length === nCalls0, 'chưa lưu gì lên server khi mới điền sẵn');
+  await E.w.vtSaleSave(); const c2 = E.calls[E.calls.length - 1];
+  ok(c2.action === 'setSetting' && c2.key === 'vtSaleMap' && JSON.parse(c2.value)['8'] === 'test 123' && JSON.parse(c2.value)['7'] === 'Hạnh', 'bấm Lưu → vtSaleMap có 7 Hạnh, 8 test 123');
+  E = await boot({ admin: true, accs: ACC, saleMap: { 1: 'Ngà', 2: 'Hạnh', 9: 'test 123' } });
+  ok(E.$('vt-sale-staff').style.display === 'none', 'đã có mã đủ → không hiện nút');
+  E = await boot({ admin: false, accs: ACC });
+  ok(E.$('vt-sale-box').style.display === 'none', 'không phải admin → khối gán mã ẩn');
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-CRM-SALEMAP TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

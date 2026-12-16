@@ -1081,6 +1081,31 @@ function vtSaleRender() {
   if (!_vtSt.canTeam) return;
   var map = _vtSt.saleMap || _VT_SALE_DEFAULT, sig = JSON.stringify(map), box = document.getElementById('vt-sale-rows');
   if (box && box.getAttribute('data-sig') !== sig) { _vtSaleFill(map); box.setAttribute('data-sig', sig); }   // chỉ vẽ lại khi dữ liệu server đổi → gõ dở không bị xoá khi tìm/lọc danh sách
+  _vtSaleStaffBtn();
+}
+// Nhân viên đang hoạt động CHƯA có dòng nào trong form (so theo tên, bỏ dấu) — nguồn: tài khoản CRM. Dòng đang gõ dở cũng tính là đã có.
+function _vtSaleFormNames() { return Array.prototype.map.call(document.querySelectorAll('#vt-sale-rows .vt-sale-name'), function (e) { return e.value; }); }
+function _vtSaleStaffTodo() {
+  var m = {}; _vtSaleFormNames().forEach(function (n, i) { if (String(n).trim()) m[i] = n; });
+  return _vtExtraSales(typeof accounts !== 'undefined' ? accounts : [], m);
+}
+function _vtSaleStaffBtn() {
+  var b = document.getElementById('vt-sale-staff'); if (!b) return;
+  var n = _vtSaleStaffTodo().length; b.style.display = n ? '' : 'none'; b.textContent = '👥 Thêm nhân viên chưa có mã (' + n + ')';
+}
+// Thêm dòng cho từng nhân viên chưa có mã với SỐ TRỐNG nhỏ nhất (1–99); chưa lưu gì — admin kiểm lại rồi bấm Lưu.
+function vtSaleAddStaff() {
+  var box = document.getElementById('vt-sale-rows'), msg = document.getElementById('vt-sale-msg'); if (!box) return;
+  var todo = _vtSaleStaffTodo(), used = {}, added = 0, full = false;
+  Array.prototype.forEach.call(box.querySelectorAll('.vt-sale-num'), function (e) { var n = parseInt(e.value, 10); if (n > 0) used[n] = 1; });
+  todo.forEach(function (x) {
+    var n = 1; while (used[n] && n < 100) n++;
+    if (n > 99) { full = true; return; }
+    used[n] = 1; box.insertAdjacentHTML('beforeend', _vtSaleRow(String(n), x.name)); added++;
+  });
+  _vtSaleStaffBtn();
+  if (msg) { msg.style.color = full ? '#dc2626' : 'var(--muted)'; msg.textContent = full ? 'Hết số trống (1–99).' : '✓ Đã thêm ' + added + ' nhân viên — kiểm số rồi bấm Lưu để áp dụng.'; }
+  return added;
 }
 function vtSaleAdd() { var box = document.getElementById('vt-sale-rows'); if (!box) return; box.insertAdjacentHTML('beforeend', _vtSaleRow('', '')); var r = box.querySelectorAll('.vt-sale-num'); if (r.length && r[r.length - 1].focus) r[r.length - 1].focus(); }
 function vtSaleReset() { _vtSaleFill(_VT_SALE_DEFAULT); var m = document.getElementById('vt-sale-msg'); if (m) { m.style.color = 'var(--muted)'; m.textContent = 'Đã điền lại bảng mặc định — bấm Lưu để áp dụng.'; } }
