@@ -8,7 +8,7 @@ let a=X.proMenhAnswer_('1990');
 ok(/năm Canh Ngọ/.test(a.text)&&/MỆNH THỔ/.test(a.text)&&/Lộ Bàng Thổ/.test(a.text),'gõ 1990 → Canh Ngọ, mệnh Thổ, Lộ Bàng Thổ');
 ok(/Màu tương hợp/.test(a.text)&&/Màu tương sinh/.test(a.text)&&/Màu nên tránh/.test(a.text),'có đủ 3 dòng màu hợp / sinh / tránh');
 ok(/cần ngày sinh đầy đủ/.test(a.text),'chỉ có năm → nhắc cần ngày sinh (trước/sau Tết)');
-ok(a.chips.length===1&&a.chips[0].kind==='copy'&&/^Dạ anh\/chị sinh năm 1990/.test(a.chips[0].text),'có nút Copy câu gửi khách: "Dạ anh/chị sinh năm 1990…"');
+ok(a.chips.length===2&&a.chips[0].kind==='copy'&&/^Dạ anh\/chị sinh năm 1990/.test(a.chips[0].text),'có nút Copy câu gửi khách: "Dạ anh/chị sinh năm 1990…" (+ nút 💎 Copy gợi ý đá ngọc riêng từ 17/12)');
 ok(a.chips[0].text===X.menhReply_(X.menhTinh_(1990)),'câu gửi khách = menhReply_ của js/79 (không viết lại)');
 a=X.proMenhAnswer_('04/02/2000'); let b=X.proMenhAnswer_('05/02/2000');
 ok(/năm Kỷ Mão/.test(a.text)&&/TRƯỚC Tết/.test(a.text)&&/năm Canh Thìn/.test(b.text)&&!/TRƯỚC Tết/.test(b.text),'ngày sinh đầy đủ: 04/02/2000 trước Tết (Kỷ Mão), 05/02/2000 sau Tết (Canh Thìn)');
