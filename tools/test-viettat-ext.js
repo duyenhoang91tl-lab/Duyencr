@@ -24,8 +24,9 @@ async function boot(opts) {
     if (cmd === 'insertLineBreak') { r.deleteContents(); const n = w.document.createTextNode('\n'); r.insertNode(n); r.setStartAfter(n); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); return true; }
     return false;
   };
-  const store = { local: Object.assign({ vtData: opts.noData ? [] : SN, vtOn: true, vtAt: opts.stale ? 0 : Date.now(), vtBy: opts.by === undefined ? '' : opts.by }, opts.local || {}), sync: Object.assign({ csName: '' }, opts.sync || {}) };
-  if (opts.noVtOn) delete store.local.vtOn;   // 2026-11-14: chua tung bat/tat -> phai coi la TAT (mac dinh)
+  const store = { local: Object.assign({ vtData: opts.noData ? [] : SN, vtOn: true, vtKw: true, vtAt: opts.stale ? 0 : Date.now(), vtBy: opts.by === undefined ? '' : opts.by }, opts.local || {}), sync: Object.assign({ csName: '' }, opts.sync || {}) };
+  if (opts.noVtOn) delete store.local.vtOn;   // 2026-12-16: chua tung bat/tat -> coi la BAT (mac dinh moi)
+  if (opts.noVtKw) delete store.local.vtKw;   // 2026-12-16: chua tung dat goi y -> coi la TAT (mac dinh moi)
   const listeners = [];
   const area = (k) => ({ get: (keys, cb) => { const o = {}; if (typeof keys === 'string') keys = [keys]; if (Array.isArray(keys)) keys.forEach((x) => { if (x in store[k]) o[x] = store[k][x]; }); else Object.keys(keys).forEach((x) => { o[x] = x in store[k] ? store[k][x] : keys[x]; }); cb(o); },
     set: (o, cb) => { calls.sets.push(o); const ch = {}; Object.keys(o).forEach((x) => { ch[x] = { newValue: o[x] }; store[k][x] = o[x]; }); listeners.forEach((l) => l(ch, k)); cb && cb(); } });
@@ -71,8 +72,8 @@ async function boot(opts) {
   E.typeTA(ta, 'gia'); ok(E.popup() && E.popup().length === 1, 'Gợi ý BẬT lại: từ khoá "gia" lại hiện (có hiệu lực ngay)');
   const KW = await boot({ local: { vtKw: false } }), tk = KW.w.document.getElementById('t'); KW.typeTA(tk, 'gia');
   ok(KW.popup() === null, 'khởi động với vtKw=false: từ khoá không gợi ý');
-  const KD = await boot(), tkd = KD.w.document.getElementById('t'); KD.typeTA(tkd, 'gia');
-  ok(KD.popup() !== null, 'chưa từng đặt vtKw: mặc định BẬT (hành vi cũ)');
+  const KD = await boot({ noVtKw: true }), tkd = KD.w.document.getElementById('t'); KD.typeTA(tkd, 'gia');
+  ok(KD.popup() === null, 'chưa từng đặt vtKw: mặc định TẮT (đổi 16/12)');
   E.typeTA(ta, 'g'); ok(E.popup() === null, 'tu khoa chi 1 ky tu khong goi y (chi khop viet tat day du)');
   E.typeTA(ta, 'ch '); ok(E.popup() === null, 'sau dau cach khong goi y nua');
   E.typeTA(ta, 'xyz'); ok(E.popup() === null, 'khong khop -> khong popup');
@@ -98,8 +99,8 @@ async function boot(opts) {
 
   // tat / bat
   E = await boot({ local: { vtOn: false } }); E.typeTA(E.w.document.getElementById('t'), 'ch'); ok(E.popup() === null, 'tat trong Cai dat -> khong goi y');
-  E = await boot({ noVtOn: true }); E.typeTA(E.w.document.getElementById('t'), 'ch'); ok(E.popup() === null, 'MAC DINH (chua tung bat) -> TAT, khong goi y');
-  E = await boot({ noVtOn: true, stale: true }); ok(E.calls.msgs.length === 0, 'MAC DINH TAT -> khong goi GAS (GET_VIETTAT)');
+  E = await boot({ noVtOn: true }); E.typeTA(E.w.document.getElementById('t'), 'ch'); ok(E.popup() !== null, 'MAC DINH (chua tung dat vtOn) -> BAT, co goi y');
+  E = await boot({ noVtOn: true, stale: true }); ok(E.calls.msgs.some(m => m && m.type === 'GET_VIETTAT'), 'MAC DINH BAT + du lieu cu -> tu hoi CRM (GET_VIETTAT)');
   E = await boot({ noData: true, stale: true }); E.typeTA(E.w.document.getElementById('t'), 'ch'); ok(E.popup() === null, 'chua co du lieu -> khong goi y, khong loi');
 
   // dong bo

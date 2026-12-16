@@ -12,8 +12,9 @@ function between(startMark, endMark, replacement) { const i = s.indexOf(startMar
 rep('window.__pkVietTatLoaded', 'window.__zaiVietTatLoaded', 2);
 // Zalo AI: gõ tắt MẶC ĐỊNH BẬT (zalo-options.js: vtOn !== false); Pancake AI mặc định TẮT (nút ⌨ Gõ tắt).
 rep('let snippets = [], enabled = false,', 'let snippets = [], enabled = true,');
-rep("{ vtData: [], vtOn: false, vtPicks: {}, vtSaleMap: null,", "{ vtData: [], vtOn: true, vtPicks: {}, vtSaleMap: null,");
-rep("enabled = v.vtOn === true;", "enabled = v.vtOn !== false;");
+// 2026-12-16: Pancake AI đổi mặc định (gõ tắt BẬT, 💡 gợi ý khi gõ TẮT). Zalo AI GIỮ mặc định riêng: gõ tắt BẬT (đã có sẵn ở nguồn), 💡 gợi ý khi gõ BẬT như cũ.
+rep("vtKey: '\\\\', vtKw: false }", "vtKey: '\\\\', vtKw: true }");
+rep("kwOn = v.vtKw === true;", "kwOn = v.vtKw !== false;");
 rep("const STALE_MS = 60 * 1000;", "const STALE_MS = 60 * 1000;\n  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';   // = DEFAULT_GAS_URL của zalo-content.js\n" +
   "  // URL GAS kèm src=zalo + khóa extension `ek` (giống wrapper fetch của zalo-content.js) + by=<CS đang dùng>\n" +
   "  async function gasUrl(q) {\n    const l = await sget('local', { ome_gas_url: '', ome_current_cs: '', ome_ext_key: '' });\n    const gas = l.ome_gas_url || DEFAULT_GAS_URL;\n    return { url: gas + (gas.indexOf('?') >= 0 ? '&' : '?') + q + '&by=' + encodeURIComponent(String(l.ome_current_cs || '')) + '&src=zalo' + '&ek=' + encodeURIComponent(l.ome_ext_key || '11223344'), by: String(l.ome_current_cs || '') };\n  }");
@@ -112,8 +113,8 @@ trep("vtBy: opts.by === undefined ? '' : opts.by }, opts.local || {}), sync: Obj
 trep("E = await boot({ by: 'Hoa cu' });", "E = await boot({ by: 'Hoa cu', cs: 'Hoa' });");
 trep("E.listeners.forEach((l) => l({ csName: { newValue: 'Binh' } }, 'sync'));", "E.listeners.forEach((l) => l({ ome_current_cs: { newValue: 'Binh' } }, 'local'));");
 // Zalo AI mặc định BẬT: đảo 2 ca "mặc định TẮT" của Pancake
-trep("ok(E.popup() === null, 'MAC DINH (chua tung bat) -> TAT, khong goi y');", "ok(E.popup() !== null, 'MAC DINH (chua tung bat) -> BAT (Zalo), co goi y');");
-trep("ok(E.calls.msgs.length === 0, 'MAC DINH TAT -> khong goi GAS (GET_VIETTAT)');", "ok(E.calls.msgs.some((m) => m.type === 'GET_VIETTAT'), 'MAC DINH BAT (Zalo) -> du lieu cu thi nap lai tu GAS');");
+// 2026-12-16: nguồn Pancake đã mặc định BẬT gõ tắt (cùng ý Zalo); chỉ 💡 gợi ý khác nhau (Pancake TẮT, Zalo BẬT như cũ).
+trep("ok(KD.popup() === null, 'chưa từng đặt vtKw: mặc định TẮT (đổi 16/12)');", "ok(KD.popup() !== null, 'chưa từng đặt vtKw: mặc định BẬT (Zalo, hành vi cũ)');");
 trep("ALL VIETTAT-EXT TESTS PASSED", "ALL VIETTAT-ZALO TESTS PASSED");
 { const k = t.lastIndexOf("console.log(bad ?"); if (k < 0) throw new Error('Test: khong thay dong console.log cuoi');
   t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh' }); ok(/^https:\\/\\/gas\\.test\\/exec\\?action=vietTat&by=Hoa%20Binh&src=zalo&ek=ek_1$/.test(E.calls.msgs[0].url), 'goi THANG GAS: action=vietTat&by=<CS>&src=zalo&ek=<khoa>: ' + E.calls.msgs[0].url);\n" + t.slice(k); t = t.slice(0, k) + "  E = await boot({ stale: true, cs: 'Hoa Binh', local: { ome_ext_key: '' } }); ok(/&src=zalo&ek=11223344$/.test(E.calls.msgs[0].url), 'chua nhap khoa -> dung khoa mac dinh 11223344: ' + E.calls.msgs[0].url);\n" + t.slice(k); }

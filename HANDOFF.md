@@ -1,3 +1,10 @@
+## 2026-12-16 (chiều — PANCAKE AI: ĐỔI MẶC ĐỊNH GÕ TẮT BẬT, 💡 GỢI Ý KHI GÕ TẮT) — XONG, push main
+- Duyên yêu cầu: Pancake AI mặc định BẬT gõ tắt, TẮT gợi ý. ✅ `pancake-viettat.js` (`vtOn: true`, `enabled = vtOn !== false`; `vtKw: false`, `kwOn = vtKw === true`), `pancake-content.js` (2 nút ⌨/💡 trên panel đọc cùng mặc định), `pancake-options.js/.html` (ô tick + chú thích).
+- Ai đã TỰ chỉnh (storage có vtOn/vtKw) giữ nguyên; chỉ máy CHƯA TỪNG chỉnh mới đổi: gõ tắt bật, 💡 gợi ý khi gõ tắt (gõ từ khoá không còn hiện mẫu, chỉ gõ ĐÚNG viết tắt hoặc `\`).
+- Zalo AI KHÔNG đổi hành vi (gõ tắt bật, 💡 bật như cũ): `tools/derive-zalo-viettat.js` được sửa để ghi đè `vtKw` thành bật cho bản Zalo; zalo-viettat.js chỉ đổi 1 dòng chú thích. 🧪 test-viettat-ext.js cập nhật theo mặc định mới (+ `noVtKw`); 9 test viết tắt Pancake/Zalo + derive --check xanh.
+- ⚠ Duyên: reload extension Pancake AI trong chrome://extensions + F5 Pancake. Máy nào từng bấm tắt gõ tắt thì phải bấm ⌨ bật lại thủ công (mặc định chỉ áp cho máy chưa chỉnh).
+- ⏭ VIỆC KẾ TIẾP: tuỳ Duyên — (a) B4b Mã bốc thăm (danh sách+cài đặt), (b) bản Play riêng: bước 3 chọn phạm vi tìm + bước 4 tạo chủ đề (xem mục 14/12 tối). ĐANG LÀM: không.
+
 ## 2026-12-17 (phiên Claude — CÂU GỬI KHÁCH "TÍNH MỆNH": BỎ DÒNG "MÀU NÊN TRÁNH" + DÒNG XIN NGÀY SINH) — XONG, push main
 - DUYÊN YÊU CẦU: câu trả lời mệnh (vd sinh 1991 – Tân Mùi – Lộ Bàng Thổ) chỉ giữ mệnh + màu tương hợp + màu tương sinh; bỏ dòng "⚠️ Màu nên tránh…" và dòng "(Nếu anh/chị sinh vào tháng 1–2 dương lịch… xin ngày sinh…)".
 - Nguyên nhân gốc: `menhReply_` có 4 bản sao chép (gas_v13.js, js/79-b-menh-tinh.js, extension-pancake/ai-menh-tinh.js, extension-zalo/ai-menh-tinh.js) — sửa cả 4 (gas/*.gs khớp 100%). Câu 1991 nay đúng nguyên văn 3 dòng, có test so sánh NGUYÊN VĂN (tools/test-menh-tinh.js) + phá thử cho từng bản (đều đỏ). Cập nhật test-pro-dock-menh-btn, test-pk-menh-sync. index.html `js/79…?v=20261217a`; manifest Pancake 2026.12.17.5, Zalo 2026.12.17.4.

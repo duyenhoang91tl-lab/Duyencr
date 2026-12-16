@@ -54,7 +54,7 @@
     TRIG = cleanKey(v.vtKey);   // phím gọi bảng riêng từng máy
     saleMap = (v.vtSaleMap && typeof v.vtSaleMap === 'object' && Object.keys(v.vtSaleMap).length) ? v.vtSaleMap : Object.assign({}, SALE_DEFAULT);
     mySale = cleanMySale(v.vtMySale);
-    snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn !== false; kwOn = v.vtKw !== false; picks = v.vtPicks || {};   /* MẶC ĐỊNH TẮT (2026-11-14): chỉ chạy khi người dùng tự bật */
+    snippets = Array.isArray(v.vtData) ? v.vtData : []; enabled = v.vtOn !== false; kwOn = v.vtKw !== false; picks = v.vtPicks || {};   /* MẶC ĐỊNH BẬT (Duyên đổi 2026-12-16; trước đó tắt từ 2026-11-14): chưa từng chỉnh = bật, người đã tự tắt (vtOn:false trong storage) giữ nguyên */
     if (!enabled) hide();
   }
   async function refresh(force) {

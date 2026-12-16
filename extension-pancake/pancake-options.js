@@ -293,13 +293,13 @@ document.getElementById("saveCrmExtKey").addEventListener("click", () => {
   const on = document.getElementById("vtOn"), btn = document.getElementById("vtSync"), st = document.getElementById("vtStatus");
   if (!on || !btn) return;
   const say = (t, bad) => { st.textContent = t; st.style.color = bad ? "#b91c1c" : "#166534"; };
-  chrome.storage.local.get({ vtOn: false, vtData: [], vtAt: 0 }, (v) => {
-    on.checked = v.vtOn === true;
+  chrome.storage.local.get({ vtOn: true, vtData: [], vtAt: 0 }, (v) => {
+    on.checked = v.vtOn !== false;
     if (v.vtAt) say("Đã có " + (v.vtData || []).length + " mục (cập nhật " + new Date(v.vtAt).toLocaleString("vi-VN") + ")");
   });
   on.addEventListener("change", () => chrome.storage.local.set({ vtOn: on.checked }));
-  const kw = document.getElementById("vtKw");   // 💡 Gợi ý khi gõ (mặc định BẬT)
-  if (kw) { chrome.storage.local.get({ vtKw: true }, (v) => { kw.checked = v.vtKw !== false; }); kw.addEventListener("change", () => chrome.storage.local.set({ vtKw: kw.checked })); }
+  const kw = document.getElementById("vtKw");   // 💡 Gợi ý khi gõ (mặc định TẮT)
+  if (kw) { chrome.storage.local.get({ vtKw: false }, (v) => { kw.checked = v.vtKw === true; }); kw.addEventListener("change", () => chrome.storage.local.set({ vtKw: kw.checked })); }
   // Phím gọi viết tắt (riêng từng máy, lưu ngay): 1-2 ký tự không phải chữ/số/khoảng trắng, không phải "/" (trùng mẫu nhanh gốc Pancake)
   const kin = document.getElementById("vtKey"), kst = document.getElementById("vtKeyStatus"), kdef = document.getElementById("vtKeyDefault");
   if (kin) {
