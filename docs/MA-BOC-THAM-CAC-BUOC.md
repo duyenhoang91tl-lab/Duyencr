@@ -40,13 +40,13 @@ Mục tiêu: trong tab trên thêm danh sách (gọi `luckyList`): lọc tháng/
 ## B5a — Pancake AI: nút tạo mã — ✅ XONG 16/12
 Mục tiêu: extension-pancake: mục "🎁 Mã bốc thăm" (thêm vào dropdown `#pk-menu-sel`): SĐT tự lấy từ khách đang mở, ngày hôm nay, số mã → gọi `luckyCreate` qua `pancake-background.js` (message mới, giữ URL GAS ở background) → hiện mã + Copy câu. Dùng `/Đặt lại` mặc định như cũ. Nhắc reload extension. Không đụng extension/.
 
-## B5b — Zalo AI + Viết tắt web
+## B5b — Zalo AI + Viết tắt web — ✅ XONG 16/12
 Mục tiêu: làm tương tự B5a cho extension-zalo (dropdown `#zai-menu-sel`) và cho trang Viết tắt web (`viettat.html`). Hai extension phải cùng hành vi (parity).
 
 ## B6 — App Android Viết tắt — ✅ XONG 15/12 (làm trước B3b; chờ workflow Android biên dịch + thử máy thật)
 Mục tiêu: android-viettat: hộp thoại "Mã bốc thăm" (SĐT, ngày mặc định hôm nay, số mã, nút Tạo, nút Copy) mở từ chỗ đang mở hộp thoại CRM (xem `CrmWeb.kt`, `Picker.kt`). Không có Android SDK → dựa workflow "Build Android"/"Check Android VietTat" trên GitHub; tăng versionCode/versionName; cập nhật README-vi.md. Giao cho phiên có công cụ build nếu có.
 
-## B7 — Cuối tháng: in + bốc thăm
+## B7 — Cuối tháng: in + bốc thăm — B7a (backend) ✅ XONG 16/12: `luckyDraw` (POST, admin) + `luckyDrawHistory` (GET, admin) + sheet "Lịch sử bốc thăm"; còn B7b (UI trong tab CRM: chọn tháng, in danh sách mã active, nút Bốc thăm, xem lịch sử) và B7c (mã `trung` hiển thị đúng ở luckyPublic/luckyview)
 Mục tiêu: trong tab, mục "Cuối tháng": chọn tháng → danh sách mã `active` (in được: nút Ctrl+P, mỗi mã 1 ô, SĐT che); nút "Bốc thăm" chọn N mã ngẫu nhiên (ghi `trung` + thời điểm + người bốc vào sheet "Lịch sử bốc thăm", không bốc lại mã đã trúng). Chỉ admin. Test: không bốc trùng, chỉ bốc active.
 
 ## B8a — Backend tra cứu công khai `luckyPublic` — ✅ XONG 15/12 (GET `?action=luckyPublic&phone=` / `&list=1`; 20 lượt/10 phút khoá chung; test tools/test-lucky-public.js)

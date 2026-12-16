@@ -6,12 +6,12 @@ let JSDOM; try { ({ JSDOM } = require('jsdom')); } catch (e) { try { ({ JSDOM } 
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
 const html = fs.readFileSync(process.env.LV_FILE || path.join(__dirname, '..', 'luckyview.html'), 'utf8');
 const tick = () => new Promise(r => setTimeout(r, 15));
-async function boot(handler) {
+async function boot(handler, mut) {
   const calls = [];
   const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.com/luckyview.html' });
   const w = dom.window;
   w.fetch = (url) => { calls.push(String(url)); return Promise.resolve({ json: () => Promise.resolve(handler(String(url))) }); };
-  w.eval(Array.from(w.document.scripts).map(s => s.textContent).join('\n'));
+  let code = Array.from(w.document.scripts).map(s => s.textContent).join('\n'); if (mut) code = mut(code); w.eval(code);
   return { w, d: w.document, calls };
 }
 (async () => {
@@ -69,6 +69,19 @@ async function boot(handler) {
   q.value = 'zzz'; q.dispatchEvent(new s.w.Event('input')); ok(/Không có kết quả/.test(s.d.getElementById('list').textContent), 'không khớp → thông báo');
   s = await boot(() => ({ ok: true, total: 0, totalCodes: 0, items: [] })); s.d.getElementById('tab2').click(); await tick(); ok(/Chưa có mã nào/.test(s.d.getElementById('list').textContent), 'danh sách rỗng → thông báo');
   s = await boot(() => ({ ok: true, total: 1, totalCodes: 1, items: [{ name: '<img src=x onerror=1>', phone: '1', codes: ['<i>'] }] })); s.d.getElementById('tab2').click(); await tick(); ok(!s.d.querySelector('#list img') && !s.d.querySelector('#list i'), 'tên/mã trong danh sách được escape');
+
+  // Giao diện Tết (đổi 16/12): khối giải thưởng, banner chúc mừng, vé mã
+  s = await boot(() => ({ ok: true, n: 0, codes: [] }));
+  ok(s.d.querySelectorAll('#prizes .pz').length === 4 && /50K/.test(s.d.getElementById('prizes').textContent) && /999K/.test(s.d.getElementById('prizes').textContent) && !s.d.getElementById('prizeBox').hidden, 'khối giải thưởng hiện 4 thẻ (50K/30K/20K/10K) từ PRIZES');
+  s = await boot(() => ({ ok: true, n: 0, codes: [] }), c => c.replace(/var PRIZES = \[[^\n]*\];/, 'var PRIZES = [];')); ok(s.d.getElementById('prizeBox').hidden, 'PRIZES rỗng → ẩn cả khối giải thưởng');
+  s = await boot(() => ({ ok: true, n: 0, codes: [] }), c => c.replace(/var PRIZES = \[[^\n]*\];/, "var PRIZES = [{ v: '<b>1</b>', min: '<i>2</i>' }];")); ok(!s.d.querySelector('#prizes b') && !s.d.querySelector('#prizes i') && s.d.getElementById('prizes').textContent.includes('<b>1</b>'), 'giá trị giải thưởng được escape');
+  s = await boot(() => ({ ok: true, n: 2, active: 2, codes: [{ code: 'T12-AAAAAA', status: 'active' }, { code: 'T12-BBBBBB', status: 'active' }] }));
+  s.d.getElementById('ph').value = '0966238929'; s.d.getElementById('go').click(); await tick();
+  ok(/Chúc mừng/.test(s.d.getElementById('res').textContent) && /2 mã đã kích hoạt/.test(s.d.getElementById('res').textContent) && s.d.querySelectorAll('#res .code small').length === 2, 'có mã active → banner chúc mừng + mỗi mã là một vé');
+  s = await boot(() => ({ ok: true, n: 1, active: 0, codes: [{ code: 'T12-CCCCCC', status: 'cho' }] }));
+  s.d.getElementById('ph').value = '0966238929'; s.d.getElementById('go').click(); await tick();
+  ok(!/Chúc mừng/.test(s.d.getElementById('res').textContent), 'chưa có mã active → không chúc mừng');
+  ok(/prefers-reduced-motion/.test(html) && /<details>/.test(html) && /Cách tham gia/.test(html), 'có tắt hoạt ảnh khi người dùng yêu cầu + hướng dẫn tham gia');
 
   console.log(fails ? '\n' + fails + ' FAILED' : '\nALL LUCKY-VIEW TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

@@ -145,7 +145,7 @@ var CARE_LEAD_HEADERS = ['phone','name','note','cs','createdAt','page','source',
 
 // ─── HELPERS ───────────────────────────────────────────────────
 function getSheet_(name, headers) {
-  var ss = getCrmSS_();
+  var ss = (name === SH_LUCKY_ || name === SH_LUCKY_DRAW_) ? getLuckySS_() : getCrmSS_();   // Mã bốc thăm + Lịch sử bốc thăm nằm ở FILE RIÊNG (LUCKY_SS_ID)
   var sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0 && headers) sh.appendRow(headers);

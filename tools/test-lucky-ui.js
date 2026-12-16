@@ -54,7 +54,7 @@ let finished = false; process.on('exit', c => { if (!finished && !c) { console.l
   ctx._lk.res = { codes: ['T12-EEEEEE'], text: 't' }; ctx._authAccount = null; ctx._lkCleanup(); ok(!ctx._EXTRA_TABS.lucky && ctx._lk.res === null && ctx._lk.phone === '', 'dang xuat → go tab, xoa ma dang hien');
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), nav = rd('js/29-sidenav.js');
   ok(/type="text\/lazy" data-lazy="lucky" src="js\/111-lucky\.js\?v=\d+[a-z]*"/.test(rd('index.html')), 'index.html nap khi can');
-  ok(nav.includes("LazyJs.stub('lucky', ['luckyOpen_'])") && nav.includes("'act:lucky'") && /lucky:\s+\{[^}]*f:'luckyOpen_' \}/.test(nav) && !/lucky:[^\n]*admin:true/.test(nav), 'menu + stub trong js/29, KHONG gioi han admin');
+  ok(/LazyJs\.stub\('lucky', \['luckyOpen_'(, 'luckyHome\w+_')*\]\)/.test(nav) && nav.includes("'act:lucky'") && /lucky:\s+\{[^}]*f:'luckyOpen_' \}/.test(nav) && !/lucky:[^\n]*admin:true/.test(nav), 'menu + stub trong js/29, KHONG gioi han admin');
   finished = true;
   console.log(fails ? fails + ' FAIL' : 'ALL LUCKY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

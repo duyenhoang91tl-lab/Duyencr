@@ -100,8 +100,8 @@ function source() {
   assert.ok(!/fillZaloInput_\(t\.content/.test(SRC), 'KHÔNG còn chèn thẳng t.content (ký tự ẩn U+2028/U+200B, biến chưa thay) ở bất kỳ chỗ nào');
   assert.ok(!/writeText\(t\.content\)/.test(SRC), 'KHÔNG còn copy thẳng t.content');
   assert.strictEqual((SRC.match(/zaiTplInsert_\(/g) || []).length, 1 + 4, '1 định nghĩa + 4 chỗ gọi (bấm thẻ, ➡ Chèn cả câu, ➡ Chèn đoạn, gợi ý theo sản phẩm)');
-  const guard = SRC.slice(SRC.indexOf('function openTplFormZai_(t)'), SRC.indexOf('function openTplFormZai_(t)') + 900);
-  assert.ok(/zaiTplBlockFiles_\(t/.test(guard) && /u2028\|\\u200b/.test(guard) && /sửa ở CRM hoặc Pancake AI/.test(guard), 'trình soạn Zalo CHẶN sửa mẫu có đính kèm / khối nhiều dòng (tránh lệch khối ↔ tệp)');
-  assert.ok(guard.indexOf('return;') < guard.indexOf('if (!_currentCS)'), 'chặn TRƯỚC khi mở form');
+  const wrap = SRC.slice(SRC.indexOf('function openTplFormZai_(t)'), SRC.indexOf('function openTplFormZai_(t)') + 500);
+  assert.ok(/zaiTplBlockForm_\(t, host\)/.test(wrap) && !/sửa ở CRM hoặc Pancake AI/.test(wrap), 'B5c: Zalo MỞ trình soạn khối cho mọi mẫu (không còn chặn mẫu có đính kèm)');
+  assert.ok(wrap.indexOf('_currentCS') > 0 && wrap.indexOf('_currentCS') < wrap.indexOf('zaiTplBlockForm_(t, host)'), 'vẫn bắt chọn Tên CS trước khi mở');
 }
 (async () => { try { pure(); await flows(); source(); console.log('ALL ZAI-TPL-INSERT TESTS PASSED'); } catch (e) { console.log('FAIL', e.message); console.log(e.stack.split('\n').slice(1, 4).join('\n')); process.exit(1); } })();

@@ -6,7 +6,7 @@
 //  số khách đang giữ + đã kết bạn đếm tại đây từ allCustomers (cùng nguồn danh sách KH).
 // ═══════════════════════════════════════════════════════
 (function(){
-  var S = { username:'', quick:'thisMonth', from:'', to:'', data:null, ov:null, err:'', loading:false, seq:0, opts:null, optsLoading:false };
+  var S = { pw:{ old:'', n1:'', n2:'', show:false, open:false, busy:false, msg:'', ok:false }, username:'', quick:'thisMonth', from:'', to:'', data:null, ov:null, err:'', loading:false, seq:0, opts:null, optsLoading:false };
   function e(s){ return (typeof esc === 'function') ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function role(){ return (typeof currentUser !== 'undefined' && currentUser && currentUser.role) || ''; }
   function myUser(){ return (typeof _authAccount !== 'undefined' && _authAccount && _authAccount.username) || ''; }
@@ -101,22 +101,26 @@
     document.body.appendChild(ov);
     document.getElementById('sp-close').addEventListener('click', close);
     document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') close(); });
-    ov.addEventListener('input', function(ev){ var t = ev.target; if (t && /^sp-nm-/.test(t.id || '')) refreshChips(t.id.slice(6)); });   // gõ tay → chip tự đổi trạng thái chọn
+    ov.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' && ev.target && /^sp-pw-(old|n1|n2)$/.test(ev.target.id || '')){ ev.preventDefault(); changePassword(); } });
+    ov.addEventListener('input', function(ev){ var t = ev.target; if (t && /^sp-nm-/.test(t.id || '')) refreshChips(t.id.slice(6)); if (t && /^sp-pw-(old|n1|n2)$/.test(t.id || '')) S.pw[t.id.slice(6)] = t.value; });   // gõ tay → chip tự đổi trạng thái chọn
     ov.addEventListener('change', function(ev){
       var t = ev.target;
       if (t.id === 'sp-pick') load(t.value);
+      else if (t.id === 'sp-pw-show'){ S.pw.show = t.checked; Array.prototype.forEach.call(ov.querySelectorAll('.sp-pw'), function(i){ i.type = t.checked ? 'text' : 'password'; }); }
       else if (t.id === 'sp-quick'){ S.quick = t.value; if (t.value !== 'custom'){ var r = rangeOf(t.value); S.from = r.from; S.to = r.to; } resetOverview(); render(); }
       else if (t.id === 'sp-from' || t.id === 'sp-to'){ S[t.id === 'sp-from' ? 'from' : 'to'] = t.value; resetOverview(); }
     });
     ov.addEventListener('click', function(ev){
       var t = ev.target.closest ? ev.target : null; if (!t) return;
       if (t.closest('#sp-save')) save();
+      else if (t.closest('#sp-pw-toggle')){ var open = !S.pw.open; pwReset(); S.pw.open = open; render(); }
+      else if (t.closest('#sp-pw-save')) changePassword();
       else if (t.closest('#sp-load-ov')) loadOverview();
       else { var ch = t.closest('.sp-chip'); if (ch) toggleName(ch.getAttribute('data-sys'), ch.getAttribute('data-name')); }   // CHỈ tải kết quả làm việc khi bấm nút (Duyên 26/11: đỡ lag)
     });
     return ov;
   }
-  function close(){ var ov = document.getElementById('sp-overlay'); if (ov) ov.classList.remove('open'); document.documentElement.classList.remove('sp-lock'); }
+  function close(){ var back = window._spBackToList; window._spBackToList = false; pwReset(); var ov = document.getElementById('sp-overlay'); if (ov) ov.classList.remove('open'); document.documentElement.classList.remove('sp-lock'); if (back && typeof window.openStaffListModal === 'function') window.openStaffListModal(); }
   function money(n){ return (n === null || n === undefined) ? '—' : fmt(Math.round(n)) + 'đ'; }
   function pct(n){ return (n === null || n === undefined || !isFinite(n)) ? '—' : (Math.round(n * 10) / 10) + '%'; }
   function card(icon, label, val, sub){ return '<div class="sp-card"><div class="sp-cl">' + icon + ' ' + e(label) + '</div><div class="sp-cv">' + val + '</div><div class="sp-cs">' + sub + '</div></div>'; }
@@ -125,6 +129,43 @@
     return card(icon, label, '<b>' + rk.rank + '</b><span class="sp-of">/' + rk.of + '</span>', e(rk.name || '') + ' · theo doanh thu');
   }
   function initials(s){ s = String(s || '?').trim(); var p = s.split(/\s+/); return e((p.length > 1 ? p[0].charAt(0) + p[p.length - 1].charAt(0) : s.slice(0, 2)).toUpperCase()); }
+  // ── Cài đặt cá nhân (2026-12-16): tự đổi mật khẩu đăng nhập. Chỉ hiện ở hồ sơ CỦA CHÍNH MÌNH; server (changeMyPassword) kiểm quyền thật.
+  // Chữ đang gõ giữ trong S.pw để vẽ lại trang (vd bấm tải kết quả) không làm mất; đóng / mở lại hồ sơ thì xoá sạch.
+  function pwReset(){ S.pw = { old:'', n1:'', n2:'', show:false, open:false, busy:false, msg:'', ok:false }; }
+  function pwHtml(){
+    if (!S.username || S.username !== myUser() || role() === 'demo') return '';
+    var w = S.pw, h = '<div class="sp-sec sp-personal"><div class="sp-st">⚙ Cài đặt cá nhân</div>' +
+      '<button type="button" class="btn secondary sm" id="sp-pw-toggle" aria-expanded="' + w.open + '">🔑 Đổi mật khẩu ' + (w.open ? '▲' : '▼') + '</button>';
+    if (!w.open) return h + (w.msg ? '<div class="sp-mu" id="sp-pw-msg" role="status">' + e(w.msg) + '</div>' : '') + '</div>';
+    var type = w.show ? 'text' : 'password';
+    [['old','Mật khẩu hiện tại','current-password'], ['n1','Mật khẩu mới (ít nhất 8 ký tự)','new-password'], ['n2','Nhập lại mật khẩu mới','new-password']].forEach(function(f){
+      h += '<label class="sp-lb" for="sp-pw-' + f[0] + '">' + f[1] + '</label><input id="sp-pw-' + f[0] + '" class="sp-in sp-pw" type="' + type + '" autocomplete="' + f[2] + '" maxlength="100" value="' + e(w[f[0]]) + '">';
+    });
+    h += '<label class="sp-mu" style="display:block;margin:8px 0"><input type="checkbox" id="sp-pw-show"' + (w.show ? ' checked' : '') + '> Hiện mật khẩu</label>' +
+      '<div class="sp-act"><button type="button" class="btn" id="sp-pw-save"' + (w.busy ? ' disabled' : '') + '>' + (w.busy ? 'Đang đổi…' : '💾 Đổi mật khẩu') + '</button></div>' +
+      '<div id="sp-pw-msg" role="status" style="font-size:12.5px;color:' + (w.ok ? '#16a34a' : '#dc2626') + '">' + e(w.msg) + '</div>';
+    return h + '</div>';
+  }
+  function pwSay(msg){ S.pw.msg = msg; S.pw.ok = false; render(); }
+  function changePassword(){
+    var w = S.pw; if (w.busy) return;
+    if (!w.old || !w.n1 || !w.n2) return pwSay('Hãy nhập đủ 3 ô.');
+    if (w.n1 !== w.n2) return pwSay('Hai lần nhập mật khẩu mới không khớp.');
+    if (w.n1.length < 8) return pwSay('Mật khẩu mới phải có ít nhất 8 ký tự.');
+    if (w.n1 === w.old) return pwSay('Mật khẩu mới phải khác mật khẩu hiện tại.');
+    var weak = (typeof _pwWeak_ === 'function') ? _pwWeak_(w.n1, myUser()) : '';
+    if (weak) return pwSay('Mật khẩu mới ' + weak + ' — hãy chọn mật khẩu khác.');
+    w.busy = true; w.msg = ''; render();
+    fetch(gsUrl, { method:'POST', redirect:'follow', body:JSON.stringify({ action:'changeMyPassword', oldPassword:w.old, newPassword:w.n1 }) })
+      .then(function(r){ return r.json(); }).catch(function(){ return { ok:false, error:'Mất kết nối — chưa rõ đã đổi chưa. Hãy thử đăng nhập bằng mật khẩu mới trước khi đổi lại.' }; })
+      .then(function(r){
+        if (w !== S.pw) return;   // đã đóng / chuyển hồ sơ
+        w.busy = false;
+        if (r && r.ok){ pwReset(); S.pw.ok = true; S.pw.msg = '✓ Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.'; toastS('✓ Đã đổi mật khẩu'); }
+        else { w.ok = false; w.msg = (r && r.error) || 'Đổi mật khẩu không thành công.'; }
+        render();
+      });
+  }
   function render(){
     var body = document.getElementById('sp-body'); if (!body) return;
     var d = S.data, h = '';
@@ -153,6 +194,7 @@
     if (ed) h += '<div class="sp-act"><button type="button" class="btn" id="sp-save">💾 Lưu hồ sơ</button><span class="sp-mu" id="sp-upd">' + (p.updatedAt ? 'Cập nhật lần cuối: ' + e(new Date(p.updatedAt).toLocaleString('vi-VN')) : 'Chưa có hồ sơ — hãy điền và bấm Lưu') + '</span></div>';
     else h += '<div class="sp-act"><span class="sp-mu">' + (p.updatedAt ? 'Cập nhật lần cuối: ' + e(new Date(p.updatedAt).toLocaleString('vi-VN')) : 'Nhân viên chưa cập nhật hồ sơ') + '</span></div>';
     // ── Kết quả làm việc ── (cot phai tren man rong)
+    h += pwHtml();
     var left = h; h = '';
     h += '<div class="sp-sec"><div class="sp-st">📊 Kết quả làm việc</div><div class="sp-rg">' +
       ((typeof _quickRangeSelectHtml === 'function') ? _quickRangeSelectHtml(S.quick, 'void 0').replace('<select ', '<select id="sp-quick" ').replace(/onchange="[^"]*"/, '') : '') +
@@ -201,6 +243,7 @@
     });
   }
   function load(username){
+    pwReset();
     S.username = username || myUser(); S.data = null; S.ov = null; S.err = ''; S.ovErr = ''; S.loading = true; S.opts = null; S.optsLoading = false;
     var r = rangeOf(S.quick); if (S.quick !== 'custom'){ S.from = r.from; S.to = r.to; }
     var seq = ++S.seq; render();
@@ -228,6 +271,54 @@
     if (!myUser()){ toastS('Hãy đăng nhập bằng tài khoản của bạn để dùng hồ sơ.'); return; }
     var ov = ensure(); ov.classList.add('open'); document.documentElement.classList.add('sp-lock');
     load(typeof username === 'string' && username ? username : (S.username || myUser()));
+  };
+  // ── DANH SÁCH HỒ SƠ NHÂN VIÊN (chỉ admin; Duyên 2026-12-16): ra danh sách tài khoản, bấm 1 người → mở ĐÚNG màn hồ sơ như hồ sơ cá nhân (xem/sửa hộ); ← Quay lại trong hồ sơ trở về danh sách ──
+  var SL = { q:'' };
+  var ROLE_VN = { admin:'Admin', manager:'Quản lý', leader:'Leader', cs:'Sale / CS' }, ROLE_ORD = { admin:0, manager:1, leader:2, cs:3 };
+  function slFold(x){ return foldN(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }   // tìm không dấu
+  function slRows(q){
+    var list = (typeof accounts !== 'undefined' && Array.isArray(accounts)) ? accounts : [], k = slFold(q);
+    return list.filter(function(a){ return a && a.username && a.active !== false && a.role !== 'demo'; }).map(function(a){
+      var full = (typeof window._staffDisplayOf === 'function' && window._staffDisplayOf(a.username)) || '';
+      return { u:a.username, name:full || a.name || a.username, hasProfile:!!full, role:a.role || '', team:a.team || '' };
+    }).filter(function(r){ return !k || slFold(r.u + ' ' + r.name + ' ' + r.team + ' ' + (ROLE_VN[r.role] || r.role)).indexOf(k) > -1; })
+      .sort(function(x, y){ var d = (ROLE_ORD[x.role] == null ? 9 : ROLE_ORD[x.role]) - (ROLE_ORD[y.role] == null ? 9 : ROLE_ORD[y.role]); return d || String(x.name).localeCompare(String(y.name), 'vi'); });
+  }
+  function slHtml(){
+    var rows = slRows(SL.q), h = '';
+    h += '<div class="sl-bar"><input id="sl-q" class="sp-in" type="search" placeholder="Tìm theo tên, tài khoản, team…" value="' + e(SL.q) + '" autocomplete="off"><span class="sp-mu">' + rows.length + ' người</span></div>';
+    if (!rows.length) return h + '<div class="sp-mu" style="padding:18px">Không có nhân viên phù hợp.</div>';
+    h += '<div class="sl-list">' + rows.map(function(r){
+      return '<button type="button" class="sl-row" data-u="' + e(r.u) + '"><span class="sp-av sl-av">' + initials(r.name) + '</span>' +
+        '<span class="sl-main"><b>' + e(r.name) + '</b><span class="sp-mu">' + e(r.u) + (r.team ? ' · ' + e(r.team) : '') + '</span></span>' +
+        '<span class="sl-role">' + e(ROLE_VN[r.role] || r.role) + '</span>' +
+        '<span class="sl-st' + (r.hasProfile ? ' ok' : '') + '">' + (r.hasProfile ? '✓ Đã có hồ sơ' : 'Chưa điền hồ sơ') + '</span></button>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function slEnsure(){
+    var ov = document.getElementById('sl-overlay'); if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'sl-overlay'; ov.className = 'sp-overlay';
+    ov.innerHTML = '<div class="sp-box" role="dialog" aria-modal="true" aria-label="Danh sách hồ sơ nhân viên"><div class="sp-head"><button type="button" class="btn secondary sm" id="sl-close" aria-label="Quay lại">← Quay lại</button><b>👥 Danh sách hồ sơ nhân viên</b><span class="sp-sp"></span></div><div class="sp-body" id="sl-body"></div></div>';
+    document.body.appendChild(ov);
+    document.getElementById('sl-close').addEventListener('click', slClose);
+    document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ov.classList.contains('open')) slClose(); });
+    ov.addEventListener('input', function(ev){
+      if (!ev.target || ev.target.id !== 'sl-q') return;
+      SL.q = ev.target.value; var pos = ev.target.selectionStart, body = document.getElementById('sl-body'); body.innerHTML = slHtml();
+      var q = document.getElementById('sl-q'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} }
+    });
+    ov.addEventListener('click', function(ev){
+      var r = ev.target.closest ? ev.target.closest('.sl-row') : null; if (!r) return;
+      slClose(true); window._spBackToList = true; window.openProfileModal(r.getAttribute('data-u'));
+    });
+    return ov;
+  }
+  function slClose(keepLock){ var ov = document.getElementById('sl-overlay'); if (ov) ov.classList.remove('open'); if (keepLock !== true) document.documentElement.classList.remove('sp-lock'); }
+  window.openStaffListModal = function(){
+    var r = role(); if (r !== 'admin'){ toastS('Chỉ admin xem được danh sách hồ sơ nhân viên.'); return; }   // server vẫn kiểm quyền thật khi mở từng hồ sơ
+    var ov = slEnsure(); SL.q = ''; document.getElementById('sl-body').innerHTML = slHtml();
+    ov.classList.add('open'); document.documentElement.classList.add('sp-lock');
   };
   window._spCustStats = custStats;   // dùng cho test
   window._spSplitNames = splitNames;  // dùng cho test

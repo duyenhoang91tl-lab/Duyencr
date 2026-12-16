@@ -17,7 +17,7 @@ const bhConst = (/var BH_ORDER_RE_ = [^\n]*;/.exec(src) || [''])[0];
 const posSrcConst = (/var POS_ORDERS_SHEET = [^\n]*;\nvar POS_ROW_OFFSET_ = [^\n]*;/.exec(src) || [''])[0];   // readDonChiTiet_ (nguon don POS API, B4) dung 2 hang so nay   // _isBhZeroOrder_ (readDTTong_) dung hang so nay
 const NAMES = ['_vnYmdParts_', '_vnMidnight_', 'normPhone_', '_dtCellToVnStr_', '_normMoney_', 'parseVNDate_', 'splitMulti_', '_donConvertRows_', 'dtRowToOrder_',
   '_hiddenPageSaleSets_', '_isDTRowHidden_', '_isNumericTag_', '_donSaleNamesFromThe_', '_donMoneyToken_', '_donListPriceTotal_', '_psheetNoAccent_', '_dtIsExchangeOrder_', '_isBhZeroOrder_', '_dtBlock_', 'readDTTong_', 'readOrdersByPhone_', '_dedupeSameOrders_', '_readOrdersByPhoneSheets_',
-  'findDonRowsByPhone_', 'readDonChiTiet_', '_posSourceCfg_', '_donYmdNum_', '_donReadSheetItems_', '_donMergeBySource_', 'readRemindersToday_', '_remindersFromRows_'];
+  'findDonRowsByPhone_', 'readDonChiTiet_', '_posSourceCfg_', '_posModeStr_', '_cacheModeOk_', '_cacheModePut_', '_donYmdNum_', '_donReadSheetItems_', '_donMergeBySource_', 'readRemindersToday_', '_remindersFromRows_'];
 const code = [consts, bhConst, posSrcConst, 'var _RPT_MEMO_ = null; var VN_OFFSET_MS = 7 * 3600 * 1000; var SH_CARE = "CareData"; function _saleFilterNameSet_(arr) { var o = {}; (arr || []).forEach(function(n) { o[_normTxt_(n)] = true; }); return o; }', NAMES.map(fnSrc).join('\n'), src.slice(src.indexOf('var SB_BATCH_ ='))].join('\n');
 
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };

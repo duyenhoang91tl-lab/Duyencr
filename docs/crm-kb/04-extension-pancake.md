@@ -102,3 +102,6 @@ Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo
 
 ### Zalo AI: mẫu tin theo KHỐI + tệp đính kèm (2026-12-14, B5a/B5b)
 - Định dạng (chung CRM/Pancake/Zalo): mỗi KHỐI = 1 dòng `content`; khối nhiều dòng lưu bằng U+2028; khối CHỈ có tệp = 1 dòng U+200B; tệp ở `extra.blocks[i] = { k, i:[url ảnh], f:[{n,u,m}] }`. Zalo: `zaiTplInsert_` (zalo-content.js) ≈ `tplInsert_` (pancake-content.js) — sửa logic bên nào thì sửa cả bên kia. Test: `node tools/test-zai-tpl-insert.js` (+ `test-pk-tpl-insert.js` bên Pancake). Zalo CHƯA có trình soạn khối nên chặn sửa mẫu có đính kèm.
+
+### Zalo AI: trình soạn KHỐI mẫu tin (2026-12-14, B5c)
+- `zaiTplBlockForm_(t, host)` trong zalo-content.js là bản SINH của `openTplForm_` (Pancake): sửa trình soạn ở pancake-content.js (+ css `.pk-tplm*`) rồi chạy `node tools/derive-zalo-tplform.js` (sinh cả CSS `.zai-tplm*` và `tools/test-zai-tplform.js`). Tên hàm phụ của Zalo được thay tự động (`escHtml`, `_zaiTplCall_`, `_zaiTplCatalog_`, `zaiEnsureTplCatalog_`…); nếu Pancake đổi mốc quan trọng, script báo lỗi rõ chỗ cần cập nhật. Tải tệp: `_zaiTplCall_('UPLOAD_TEMPLATE_FILE')` → GAS `uploadTemplateImage`.

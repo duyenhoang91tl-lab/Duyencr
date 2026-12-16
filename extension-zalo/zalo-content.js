@@ -263,7 +263,8 @@
       { v: 'ctkm', label: '🎁 Tra cứu khuyến mãi' },
       { v: 'img', label: '🖼 Tìm ảnh sản phẩm' },
       { v: 'tpl', label: '📚 Tạo mẫu lưu sẵn / Mẫu tư vấn' },
-      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' }
+      { v: 'stats', label: '📊 Doanh số & hoa hồng của tôi' },
+      { v: 'lucky', label: '🎁 Mã bốc thăm' }
     ].forEach(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.label; menuSel.appendChild(op); });
     menuWrap.appendChild(menuSel);
     const menuContent = document.createElement('div');
@@ -341,6 +342,17 @@
     statsBody.id = 'zai-stats-body';
     statsBody.style.display = 'none';
     menuContent.appendChild(statsBody);
+    // 🎁 Mã bốc thăm (B5b) — giống Pancake AI: SĐT (tự điền) + ngày đặt (hôm nay) + số mã → "Tạo mã" → câu gửi khách + Copy
+    const luckyBody = document.createElement('div');
+    luckyBody.id = 'zai-lucky-body';
+    luckyBody.style.display = 'none';
+    luckyBody.innerHTML =
+      '<div class="zai-lucky-row"><label for="zai-lucky-phone">SĐT khách</label><input type="text" id="zai-lucky-phone" inputmode="tel" placeholder="0912345678" autocomplete="off" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-date">Ngày đặt</label><input type="date" id="zai-lucky-date" /></div>' +
+      '<div class="zai-lucky-row"><label for="zai-lucky-n">Số mã (1–10)</label><input type="number" id="zai-lucky-n" min="1" max="10" step="1" value="1" /></div>' +
+      '<button type="button" class="zai-btn zai-btn-primary zai-btn-sm" id="zai-lucky-go" style="width:100%">🎁 Tạo mã</button>' +
+      '<div id="zai-lucky-out"></div>';
+    menuContent.appendChild(luckyBody);
     ctkmBody.querySelector('#zai-ctkm-btn').addEventListener('click', doCtkmSearchZai_);
     ctkmBody.querySelector('#zai-ctkm-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doCtkmSearchZai_(); });
 
@@ -348,6 +360,8 @@
       const v = menuSel.value;
       ctkmBody.style.display = v === 'ctkm' ? 'block' : 'none';
       statsBody.style.display = v === 'stats' ? 'block' : 'none';
+      luckyBody.style.display = v === 'lucky' ? 'block' : 'none';
+      if (v === 'lucky') initLuckyTabZai_();
       imgBody.style.display = v === 'img' ? 'block' : 'none';
       if (v === 'img') initImgSearchZai_();
       tplBody.style.display = v === 'tpl' ? 'block' : 'none';
@@ -1670,7 +1684,7 @@
   const ZAI_API_ERR = 'Lỗi API';
   function _zaiApiErr_(tag, raw) {
     raw = String(raw || '');
-    if (/GAS_NO_FLAT|GAS_NO_CTKM|GAS_NO_COMBO|Chưa cài đặt URL|Chưa chọn CS|Thiếu link ảnh|ID ảnh không hợp lệ|ảnh combo|Máy chủ không trả dữ liệu ảnh/i.test(raw)) return { ok: false, error: raw };
+    if (/GAS_NO_FLAT|GAS_NO_CTKM|GAS_NO_COMBO|Chưa cài đặt URL|Thiếu dữ liệu tệp|Chưa chọn CS|Thiếu link ảnh|ID ảnh không hợp lệ|ảnh combo|Máy chủ không trả dữ liệu ảnh/i.test(raw)) return { ok: false, error: raw };
     try { console.warn('[Zalo AI] ' + ZAI_API_ERR + ' —', tag, raw); } catch (_) {}
     return { ok: false, error: ZAI_API_ERR, errorRaw: raw };
   }
@@ -2635,9 +2649,15 @@
     try {
       if (!GAS_URL) throw new Error('Chưa cài đặt URL GAS. Nhấn ⚙.');
       const tk = await _zaiAdminTokenField_();
+      if (type === 'UPLOAD_TEMPLATE_FILE' && !String(p?.base64 || '')) throw new Error('Thiếu dữ liệu tệp.');
       const body = type === 'SAVE_MESSAGE_TEMPLATE'
-        ? { action: 'saveMessageTemplate', ...tk, template: { id: p?.id || '', title: p?.title || '', content: p?.content || '', tags: p?.tags || '', product: p?.product || '', nhom: p?.nhom, topic: p?.topic || '', createdBy: p?.createdBy || '' } }
-        : { action: 'deleteMessageTemplate', ...tk, id: p?.id || '', createdBy: p?.createdBy || '' };
+        ? { action: 'saveMessageTemplate', ...tk, template: { id: p?.id || '', title: p?.title || '', content: p?.content || '', tags: p?.tags || '', product: p?.product || '', nhom: p?.nhom, topic: p?.topic || '', createdBy: p?.createdBy || '',
+            ...(typeof p?.abbr === 'string' ? { abbr: p.abbr } : {}),
+            // đính kèm THEO TỪNG KHỐI (ảnh/tệp/audio + yêu cầu địa chỉ) — chỉ gửi khi trình soạn khối có extra; không gửi = server giữ nguyên (giống handleSaveMessageTemplate của Pancake)
+            ...(p && p.extra && typeof p.extra === 'object' ? { extra: p.extra } : {}) } }
+        : type === 'UPLOAD_TEMPLATE_FILE'
+          ? { action: 'uploadTemplateImage', ...tk, imageBase64: String(p.base64), filename: String(p?.name || '').slice(0, 100), mimeType: String(p?.mime || '') }
+          : { action: 'deleteMessageTemplate', ...tk, id: p?.id || '', createdBy: p?.createdBy || '' };
       const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' } });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -2860,81 +2880,278 @@
 
   // Form "TAO MAU LUU SAN" (song song voi Pancake AI): chon NHOM SP (bang gia) va/hoac go TEN SP (co goi y; tu nhan nhom khi ten khop), them mau cau tu van — moi dong = 1 tin.
   // Mau cua CS luon "Cho duyet"; AI CHI hoc mau DA DUYET. Nhom de trong = server tu phan loai (nhom gui '' ), khong dien san nhom tu phan loai khi sua.
-  function openTplFormZai_(t) {
-    const host = document.getElementById('zai-tpl-form');
-    // Mẫu có ĐÍNH KÈM / khối nhiều dòng: ô soạn ở Zalo chỉ có chữ phẳng → sửa ở đây sẽ làm lệch khối ↔ tệp. Để CRM/Pancake AI (có trình soạn khối) sửa.
-    if (t && (zaiTplBlockFiles_(t, zaiTplLines_(t.content).map((_, i) => i)).length || /\u2028|\u200b/.test(String(t.content || '')))) { _zaiTplStatus_('Mẫu này có đính kèm hoặc khối nhiều dòng — sửa ở CRM hoặc Pancake AI (Zalo chưa có trình soạn khối) để không làm lệch tệp.'); return; }
-    if (!_currentCS) { _zaiTplStatus_('Chọn tên CS của bạn trước (ô tên CS ở trên) để tạo mẫu.'); return; }
-    host.innerHTML = `
-      <div class="zai-tpl-form-box">
-        <div class="zai-tpl-form-title">${t ? '✏️ Sửa mẫu lưu sẵn' : '➕ Tạo mẫu lưu sẵn'}</div>
-        <div style="font-size:11px;color:#6b7280;margin-bottom:4px">Chọn <b>nhóm sản phẩm</b> (có sẵn ở bảng giá) hoặc gõ <b>tên sản phẩm</b> — hệ thống tự nhận nhóm. Mẫu của bạn ở trạng thái <b>Chờ duyệt</b>; AI chỉ học sau khi admin duyệt trên CRM.</div>
-        <input type="text" id="zai-tpl-f-nhom" list="zai-tpl-nhom-dl" placeholder="🗂 Nhóm sản phẩm (chọn từ bảng giá hoặc gõ; để trống = hệ thống tự phân loại)" autocomplete="off" />
-        <datalist id="zai-tpl-nhom-dl"></datalist>
-        <input type="text" id="zai-tpl-f-product" list="zai-tpl-prod-dl" placeholder="📦 Tên sản phẩm, cách nhau dấu phẩy (VD: Nhẫn vàng, Lắc tay)" autocomplete="off" />
-        <datalist id="zai-tpl-prod-dl"></datalist>
-        <div id="zai-tpl-f-hint" style="font-size:11px;color:#047857;min-height:14px"></div>
-        <input type="text" id="zai-tpl-f-topic" placeholder="💬 Tình huống / nội dung hội thoại (VD: Khách hỏi giá)" autocomplete="off" />
-        <input type="text" id="zai-tpl-f-title" placeholder="Tiêu đề mẫu (bỏ trống = tự đặt theo sản phẩm + tình huống)" autocomplete="off" />
-        <textarea id="zai-tpl-f-content" rows="6" placeholder="Mẫu câu tư vấn — mỗi dòng (xuống dòng) sẽ là 1 tin nhắn riêng khi gửi cho khách"></textarea>
-        <input type="text" id="zai-tpl-f-tags" placeholder="Tag, cách nhau dấu phẩy (VD: chào hỏi, bảo hành)" autocomplete="off" />
-        <div class="zai-tpl-bar">
-          <button type="button" class="zai-btn zai-btn-primary zai-btn-sm zai-tpl-save" id="zai-tpl-f-save">📨 Lưu mẫu (chờ duyệt)</button>
-          <button type="button" class="zai-btn zai-btn-secondary zai-btn-sm" id="zai-tpl-f-cancel">Huỷ</button>
+  // <<ZAI-TPLFORM-BEGIN>> — SINH TỰ ĐỘNG từ openTplForm_ (pancake-content.js) bằng tools/derive-zalo-tplform.js — ĐỪNG sửa tay
+  const ZAI_TPL_ADDR_DEFAULT_ = 'Chị cho em xin địa chỉ nhận hàng (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) và số điện thoại để em lên đơn ạ 💚';
+  function zaiBlocksToContent_(blocks) {
+    return (blocks || []).map((b) => String(b || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).join('\u2028')).filter(Boolean).join('\n');
+  }
+  function zaiTplBlockForm_(t, host) {
+    host.innerHTML = '';
+    const oldOvl = document.getElementById('zai-tplm-ovl'); if (oldOvl) { if (oldOvl._off) oldOvl._off(); oldOvl.remove(); }
+    const ovl = document.createElement('div');
+    ovl.id = 'zai-tplm-ovl'; ovl.className = 'zai-tplm-ovl';
+    ovl.innerHTML = `
+      <div class="zai-tplm" role="dialog" aria-modal="true" aria-label="${t ? 'Sửa câu trả lời nhanh' : 'Tạo câu trả lời nhanh'}">
+        <div class="zai-tplm-head"><span class="zai-tplm-title">${t ? 'Sửa câu trả lời nhanh' : 'Tạo câu trả lời nhanh'}${t && t.abbr ? ' <b>' + escHtml(t.abbr) + '</b>' : ''}</span><button type="button" class="zai-tplm-x" id="zai-tplm-x" aria-label="Đóng">✕</button></div>
+        <div class="zai-tplm-body">
+          <div class="zai-tplm-note">Mẫu của bạn ở trạng thái <b>Chờ duyệt</b> (admin đăng nhập ở Cài đặt extension thì dùng được ngay); AI chỉ học sau khi admin duyệt.</div>
+          <div class="zai-tplm-grid">
+            <label class="zai-tplm-f"><span>Viết tắt (phím tắt, 1 từ)</span><input type="text" id="zai-tplm-abbr" placeholder="vd: vongngocbich" autocomplete="off" /></label>
+            <label class="zai-tplm-f"><span>Tiêu đề mẫu</span><input type="text" id="zai-tplm-title" placeholder="Bỏ trống = tự đặt theo sản phẩm + tình huống" autocomplete="off" /></label>
+            <label class="zai-tplm-f"><span>Nhóm sản phẩm</span><input type="text" id="zai-tplm-nhom" list="zai-tplm-nhom-dl" placeholder="Chọn từ bảng giá hoặc gõ" autocomplete="off" /></label>
+            <label class="zai-tplm-f"><span>Tên sản phẩm (cách nhau dấu phẩy)</span><input type="text" id="zai-tplm-product" list="zai-tplm-prod-dl" placeholder="VD: Nhẫn vàng, Lắc tay" autocomplete="off" /></label>
+            <label class="zai-tplm-f"><span>Tình huống</span><input type="text" id="zai-tplm-topic" placeholder="VD: Khách hỏi giá" autocomplete="off" /></label>
+            <label class="zai-tplm-f"><span>Tag (cách nhau dấu phẩy)</span><input type="text" id="zai-tplm-tags" placeholder="VD: chào hỏi, bảo hành" autocomplete="off" /></label>
+          </div>
+          <datalist id="zai-tplm-nhom-dl"></datalist><datalist id="zai-tplm-prod-dl"></datalist>
+          <div id="zai-tplm-hint" class="zai-tplm-hint"></div>
+          <div id="zai-tplm-blocks"></div>
+          <div class="zai-tplm-addrow"><button type="button" class="zai-tplm-dashed" id="zai-tplm-addblk">＋ Thêm nội dung</button><button type="button" class="zai-tplm-dashed" id="zai-tplm-addaddr">📍 Thêm yêu cầu địa chỉ</button></div>
+          <div id="zai-tplm-err" class="zai-tplm-err" role="alert"></div>
         </div>
+        <div class="zai-tplm-foot"><button type="button" class="zai-tplm-btn" id="zai-tplm-cancel">Huỷ</button><button type="button" class="zai-tplm-btn primary" id="zai-tplm-save">Lưu mẫu (chờ duyệt)</button></div>
+        <input type="file" id="zai-tplm-in-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+        <input type="file" id="zai-tplm-in-file" accept=".pdf,.zip,.doc,.docx,.xls,.xlsx,application/pdf" multiple hidden />
+        <input type="file" id="zai-tplm-in-aud" accept="audio/*,.aac,.m4a,.mp3,.wav,.ogg" multiple hidden />
       </div>`;
-    const $ = (id) => host.querySelector(id);
-    $('#zai-tpl-f-nhom').value = (t && t.nhom && !t.nhomAuto) ? t.nhom : '';   // nhom tu phan loai KHONG dien san: de trong = tiep tuc tu phan loai
-    $('#zai-tpl-f-product').value = t ? (t.product || '') : '';
-    $('#zai-tpl-f-topic').value = t ? (t.topic || '') : '';
-    $('#zai-tpl-f-title').value = t ? t.title : '';
-    $('#zai-tpl-f-content').value = t ? t.content : '';
-    $('#zai-tpl-f-tags').value = t ? (t.tags || '') : '';
-    $('#zai-tpl-f-nhom').focus();
+    document.body.appendChild(ovl);
+    const $ = (id) => ovl.querySelector(id);
+    $('#zai-tplm-nhom').value = (t && t.nhom && !t.nhomAuto) ? t.nhom : '';   // nhom tu phan loai (server) KHONG dien san: de trong = tiep tuc tu phan loai
+    $('#zai-tplm-product').value = t ? (t.product || '') : '';
+    $('#zai-tplm-topic').value = t ? (t.topic || '') : '';
+    $('#zai-tplm-title').value = t ? t.title : '';
+    $('#zai-tplm-tags').value = t ? (t.tags || '') : '';
+    $('#zai-tplm-abbr').value = t ? (t.abbr || '') : '';
+    // Mỗi khối = { id (ổn định khi kéo/xoá), text, m: đính kèm }; khối thứ N ↔ dòng thứ N của content ↔ extra.blocks[N].
+    let uid = 0;
+    const exB = (t && t.extra && Array.isArray(t.extra.blocks)) ? t.extra.blocks : [];
+    let B = zaiTplLines_(t ? t.content : '').map((x, i) => ({ id: ++uid, text: x.replace(/\u200b/g, ''), m: _zaiTplMeta_(exB[i]) }));
+    if (!B.length) B = [{ id: ++uid, text: '', m: _zaiTplMeta_() }];
+    const collapsed = {}, pend = {}, prev = {};   // pend[id] = [{n,k}] đang tải lên; prev[url] = xem trước cục bộ
+    let dirty = false, dragFrom = -1, upN = 0;
+    const errBox = (m) => { $('#zai-tplm-err').textContent = m || ''; if (m) $('#zai-tplm-err').scrollIntoView?.({ block: 'nearest' }); };
+    const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 78), 360) + 'px'; };
+    const isAud = (m) => /^audio\//i.test(m || '');
+    const attHtml = (b, i) => {
+      const th = b.m.i.map((u, j) => `<div class="zai-tplm-th"><img alt="" src="${escHtml(prev[u] || u)}" /><button type="button" class="zai-tplm-rm" data-rm="${i}:i:${j}" title="Gỡ ảnh">✕</button></div>`).join('');
+      const ch = b.m.f.map((f, j) => `<div class="zai-tplm-chip"><span class="zai-tplm-chip-ic">${isAud(f.m) ? '🎙' : '📎'}</span><span class="zai-tplm-chip-t"><b>${escHtml(f.n || 'tệp')}</b><small>${isAud(f.m) ? 'Audio' : 'Tệp đính kèm'}</small></span><button type="button" class="zai-tplm-rm" data-rm="${i}:f:${j}" title="Gỡ tệp">✕</button></div>`).join('');
+      const pd = (pend[b.id] || []).map((p) => `<div class="zai-tplm-chip is-pend"><span class="zai-tplm-chip-ic">⏳</span><span class="zai-tplm-chip-t"><b>${escHtml(p.n)}</b><small>Đang tải lên…</small></span></div>`).join('');
+      return (th || ch || pd) ? `<div class="zai-tplm-atts">${th ? `<div class="zai-tplm-ths">${th}</div>` : ''}${ch}${pd}</div>` : '';
+    };
+    const badge = (n) => (n ? `<i class="zai-tplm-badge">${n}</i>` : '');
+    const renderBlocks = () => {
+      const box = $('#zai-tplm-blocks');
+      box.innerHTML = B.map((b, i) => {
+        const isAddr = b.m.k === 'address', col = !!collapsed[b.id];
+        const nAud = b.m.f.filter((f) => isAud(f.m)).length, nFile = b.m.f.length - nAud;
+        return `
+        <div class="zai-tplm-blk${col ? ' is-collapsed' : ''}${isAddr ? ' is-addr' : ''}" data-i="${i}">
+          <div class="zai-tplm-blk-h">
+            <span class="zai-tplm-grip" draggable="true" data-grip="${i}" title="Kéo để đổi thứ tự">⋮⋮</span>
+            <button type="button" class="zai-tplm-chev" data-chev="${i}" title="Thu gọn / mở rộng">${col ? '▸' : '▾'}</button>
+            <span class="zai-tplm-blk-t">${isAddr ? '📍 Yêu cầu địa chỉ' : 'Nội dung ' + (i + 1)}${col && b.text.trim() ? ' — ' + escHtml(b.text.trim().split('\n')[0].slice(0, 50)) : ''}</span>
+            ${B.length > 1 ? `<button type="button" class="zai-tplm-del" data-del="${i}" title="Xoá nội dung này">🗑</button>` : ''}
+          </div>
+          <div class="zai-tplm-blk-b">
+            <textarea data-ta="${i}" rows="3" placeholder="${isAddr ? 'Câu xin địa chỉ gửi cho khách…' : 'Nhập nội dung tin nhắn…'}"></textarea>
+            <div class="zai-tplm-tools">
+              <button type="button" class="zai-tplm-tool" data-tool="img" data-i="${i}" title="Thêm ảnh (tối đa 4)">🖼${badge(b.m.i.length)}</button>
+              <button type="button" class="zai-tplm-tool" data-tool="file" data-i="${i}" title="Đính kèm tệp (PDF, Word, Excel, zip)">📎${badge(nFile)}</button>
+              <button type="button" class="zai-tplm-tool" data-tool="aud" data-i="${i}" title="Thêm audio (.aac, .m4a, .mp3…)">🎙${badge(nAud)}</button>
+              <button type="button" class="zai-tplm-tool" data-tool="var" data-i="${i}" title="Chèn biến: tên khách, SĐT, tên CS">{ }</button>
+              <span class="zai-tplm-cnt" data-cnt="${i}"></span>
+            </div>
+          </div>
+          ${attHtml(b, i)}
+        </div>`;
+      }).join('');
+      box.querySelectorAll('textarea[data-ta]').forEach((ta) => {
+        const i = Number(ta.dataset.ta); ta.value = B[i].text; grow(ta);
+        const cnt = box.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
+      });
+      $('#zai-tplm-addaddr').disabled = B.some((b) => b.m.k === 'address');
+    };
+    const bx = $('#zai-tplm-blocks');
+    bx.addEventListener('input', (e) => {
+      const ta = e.target.closest && e.target.closest('textarea[data-ta]'); if (!ta) return;
+      const i = Number(ta.dataset.ta); B[i].text = ta.value; dirty = true; grow(ta); errBox('');
+      const cnt = bx.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length ? ta.value.length + ' ký tự' : '';
+    });
+    // ── Tải tệp đính kèm: ảnh (nén ≤1600px) / PDF·Word·Excel·zip / audio → background → GAS (Drive) → url lưu vào khối
+    const MIME_BY_EXT = { aac: 'audio/aac', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', pdf: 'application/pdf', zip: 'application/zip', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+    const OK_IMG = /^image\/(jpeg|png|webp|gif)$/i;
+    const OK_FILE = /^(audio\/(aac|x-aac|mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|webm)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel))$/i;
+    const mimeOf = (f) => { const t0 = String(f.type || '').toLowerCase(); if (OK_IMG.test(t0) || OK_FILE.test(t0)) return t0; return MIME_BY_EXT[(String(f.name || '').split('.').pop() || '').toLowerCase()] || t0; };
+    const MAX_BYTES = 8 * 1024 * 1024;
+    const prepImage = async (file) => {
+      try {
+        if (typeof createImageBitmap !== 'function' || /gif/i.test(file.type) || file.size < 400 * 1024) return { blob: file, name: file.name, mime: file.type };
+        const bmp = await createImageBitmap(file), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const bl = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
+        if (bl && bl.size < file.size) return { blob: bl, name: String(file.name).replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg' };
+      } catch (_) { /* nén lỗi → gửi ảnh gốc */ }
+      return { blob: file, name: file.name, mime: file.type };
+    };
+    const toB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = () => rej(new Error('Không đọc được tệp.')); r.readAsDataURL(blob); });
+    const addFiles = async (id, kind, list) => {
+      const files = Array.from(list || []); if (!files.length) return;
+      for (const f of files) {
+        let b = B.find((x) => x.id === id); if (!b) return;
+        const mime = mimeOf(f), img = kind === 'img', pn = (pend[id] || []).filter((p) => p.k === (img ? 'i' : 'f')).length;
+        if (img ? !OK_IMG.test(mime) : !OK_FILE.test(mime)) { errBox(img ? 'Ảnh phải là JPG, PNG, WebP hoặc GIF.' : 'Định dạng chưa hỗ trợ: ' + (f.name || mime) + ' (nhận audio, PDF, Word, Excel, zip).'); continue; }
+        if ((img ? b.m.i.length : b.m.f.length) + pn >= (img ? 4 : 6)) { errBox(img ? 'Mỗi nội dung tối đa 4 ảnh.' : 'Mỗi nội dung tối đa 6 tệp đính kèm.'); break; }
+        if (f.size > MAX_BYTES * 3) { errBox('Tệp quá lớn (tối đa 8 MB): ' + f.name); continue; }
+        (pend[id] = pend[id] || []).push({ n: f.name, k: img ? 'i' : 'f' }); upN++; renderBlocks(); errBox('');
+        try {
+          const pr = img ? await prepImage(f) : { blob: f, name: f.name, mime };
+          if (pr.blob.size > MAX_BYTES) throw new Error('Tệp quá lớn (tối đa 8 MB): ' + f.name);
+          const base64 = await toB64(pr.blob);
+          const data = await _zaiTplCall_('UPLOAD_TEMPLATE_FILE', { base64, name: pr.name, mime: pr.mime || mime }).then((resp) => { if (resp && resp.ok && resp.data && resp.data.url) return resp.data; throw new Error((resp && resp.error) || ZAI_API_ERR); });
+          b = B.find((x) => x.id === id);   // khối có thể đã bị xoá/kéo trong lúc tải
+          if (b) {
+            if (img) { b.m.i.push(data.url); try { prev[data.url] = URL.createObjectURL(pr.blob); } catch (_) {} }
+            else b.m.f.push({ n: data.name || pr.name, u: data.url, m: data.mime || pr.mime || mime });
+            dirty = true;
+          }
+        } catch (e) { errBox(String((e && e.message) || e)); }
+        finally { const arr = pend[id] || []; const k = arr.findIndex((p) => p.n === f.name); if (k >= 0) arr.splice(k, 1); upN--; renderBlocks(); }
+      }
+    };
+    const pickInput = { img: '#zai-tplm-in-img', file: '#zai-tplm-in-file', aud: '#zai-tplm-in-aud' };
+    let pickId = 0;
+    Object.keys(pickInput).forEach((k) => $(pickInput[k]).addEventListener('change', (e) => { const inp = e.target, id = pickId; const list = Array.from(inp.files || []); inp.value = ''; addFiles(id, k === 'img' ? 'img' : 'file', list); }));
+    // ── Biến { }: chèn tại con trỏ; khi CS chèn mẫu vào chat sẽ thay bằng dữ liệu khách đang mở
+    const VARS = ['{tên khách}', '{sđt}', '{tên CS}'];
+    const closeVarMenu = () => { const m = ovl.querySelector('.zai-tplm-varmenu'); if (m) m.remove(); };
+    const openVarMenu = (btn, i) => {
+      closeVarMenu();
+      const menu = document.createElement('div'); menu.className = 'zai-tplm-varmenu';
+      menu.innerHTML = VARS.map((v) => `<button type="button" data-var="${escHtml(v)}">${escHtml(v)}</button>`).join('');
+      const r = btn.getBoundingClientRect(); menu.style.left = Math.round(r.left) + 'px'; menu.style.top = Math.round(r.bottom + 4) + 'px';
+      menu.addEventListener('click', (e) => {
+        const o = e.target.closest && e.target.closest('[data-var]'); if (!o) return;
+        const ta = bx.querySelector(`textarea[data-ta="${i}"]`); if (!ta) return;
+        const st = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length, en = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : st, v = o.dataset.var;
+        ta.value = ta.value.slice(0, st) + v + ta.value.slice(en); B[i].text = ta.value; dirty = true; grow(ta); ta.focus(); try { ta.setSelectionRange(st + v.length, st + v.length); } catch (_) {}
+        const cnt = bx.querySelector(`[data-cnt="${i}"]`); if (cnt) cnt.textContent = ta.value.length + ' ký tự';
+        closeVarMenu(); e.stopPropagation();
+      });
+      ovl.appendChild(menu);
+    };
+    ovl.addEventListener('click', (e) => { if (!(e.target.closest && (e.target.closest('.zai-tplm-varmenu') || e.target.closest('[data-tool="var"]')))) closeVarMenu(); });
+    bx.addEventListener('click', (e) => {
+      const c = e.target.closest && e.target.closest('[data-chev]'), d = e.target.closest && e.target.closest('[data-del]'), tl = e.target.closest && e.target.closest('[data-tool]'), rm = e.target.closest && e.target.closest('[data-rm]');
+      if (c) { const i = Number(c.dataset.chev); collapsed[B[i].id] = !collapsed[B[i].id]; renderBlocks(); return; }
+      if (d) {
+        const i = Number(d.dataset.del), b = B[i];
+        if ((b.text.trim() || b.m.i.length || b.m.f.length) && !confirm('Xoá "' + (b.m.k === 'address' ? 'Yêu cầu địa chỉ' : 'Nội dung ' + (i + 1)) + '"?')) return;
+        B.splice(i, 1); dirty = true; renderBlocks(); return;
+      }
+      if (rm) { const [i, kk, j] = rm.dataset.rm.split(':'); const arr = kk === 'i' ? B[Number(i)].m.i : B[Number(i)].m.f; arr.splice(Number(j), 1); dirty = true; renderBlocks(); return; }
+      if (tl) {
+        const i = Number(tl.dataset.i), kind = tl.dataset.tool;
+        if (kind === 'var') { openVarMenu(tl, i); return; }
+        pickId = B[i].id; $(pickInput[kind]).click();
+      }
+    });
+    // IMG lỗi tải (Drive/CSP chặn) → thay bằng ô biểu tượng, không để ảnh vỡ
+    bx.addEventListener('error', (e) => { const im = e.target; if (im && im.tagName === 'IMG') { const sp = document.createElement('span'); sp.className = 'zai-tplm-th-x'; sp.textContent = '🖼'; im.replaceWith(sp); } }, true);
+    // Kéo thả đổi thứ tự khối (kéo ⋮⋮)
+    bx.addEventListener('dragstart', (e) => { const g = e.target.closest && e.target.closest('[data-grip]'); if (!g) return; dragFrom = Number(g.dataset.grip); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (_) {} });
+    bx.addEventListener('dragover', (e) => { if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.zai-tplm-blk'); if (!b) return; e.preventDefault(); bx.querySelectorAll('.zai-tplm-blk').forEach((x) => x.classList.toggle('is-over', x === b && Number(b.dataset.i) !== dragFrom)); });
+    bx.addEventListener('drop', (e) => {
+      if (dragFrom < 0) return; const b = e.target.closest && e.target.closest('.zai-tplm-blk'); if (!b) return; e.preventDefault();
+      const to = Number(b.dataset.i), from = dragFrom; dragFrom = -1;
+      if (to !== from) { const [m] = B.splice(from, 1); B.splice(to, 0, m); dirty = true; }
+      renderBlocks();
+    });
+    bx.addEventListener('dragend', () => { dragFrom = -1; bx.querySelectorAll('.zai-tplm-blk.is-over').forEach((x) => x.classList.remove('is-over')); });
+    $('#zai-tplm-addblk').addEventListener('click', () => { B.push({ id: ++uid, text: '', m: _zaiTplMeta_() }); dirty = true; renderBlocks(); const ta = bx.querySelector(`textarea[data-ta="${B.length - 1}"]`); if (ta) { ta.focus(); ta.scrollIntoView?.({ block: 'nearest' }); } });
+    $('#zai-tplm-addaddr').addEventListener('click', () => {
+      if (B.some((b) => b.m.k === 'address')) { errBox('Mỗi mẫu chỉ có 1 yêu cầu địa chỉ.'); return; }
+      B.push({ id: ++uid, text: ZAI_TPL_ADDR_DEFAULT_, m: _zaiTplMeta_({ k: 'address' }) }); dirty = true; renderBlocks(); errBox('');
+      const ta = bx.querySelector(`textarea[data-ta="${B.length - 1}"]`); if (ta) ta.scrollIntoView?.({ block: 'nearest' });
+    });
+    renderBlocks();
 
+    const close = (force) => {
+      if (!force && (dirty || upN > 0) && !confirm('Bỏ nội dung đang soạn?')) return;
+      document.removeEventListener('keydown', onKey, true); ovl.remove();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
+    document.addEventListener('keydown', onKey, true); ovl._off = () => document.removeEventListener('keydown', onKey, true);
+    $('#zai-tplm-x').addEventListener('click', () => close(false));
+    $('#zai-tplm-cancel').addEventListener('click', () => close(false));
+    ['#zai-tplm-abbr', '#zai-tplm-title', '#zai-tplm-nhom', '#zai-tplm-product', '#zai-tplm-topic', '#zai-tplm-tags'].forEach((id) => $(id).addEventListener('input', () => { dirty = true; errBox(''); }));
+
+    // Goi y nhom / ten SP tu bang gia + tu nhan nhom khi ten SP khop
     const fillLists = () => {
       const items = _zaiTplCatalog_ || [];
-      const nhomVal = $('#zai-tpl-f-nhom').value.trim();
-      const groups = [...new Set(items.map((it) => it.n).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi'));
-      $('#zai-tpl-nhom-dl').innerHTML = groups.map((g) => `<option value="${escAttrZai_(g)}"></option>`).join('');
+      const nhomVal = $('#zai-tplm-nhom').value.trim();
+      const groups = [...new Set(items.map((it) => it.n).filter(Boolean))].sort(_zaiVnSort_);
+      $('#zai-tplm-nhom-dl').innerHTML = groups.map((g) => `<option value="${escHtml(g)}"></option>`).join('');
       const pool = nhomVal && groups.indexOf(nhomVal) >= 0 ? items.filter((it) => it.n === nhomVal) : items;
       const nm = {}; pool.forEach((it) => _zaiItemNames_(it).forEach((n) => { const f = zaiFold_(n); if (!nm[f]) nm[f] = n; }));
-      $('#zai-tpl-prod-dl').innerHTML = Object.keys(nm).map((f) => nm[f]).sort((a, b) => String(a).localeCompare(String(b), 'vi')).slice(0, 400).map((n) => `<option value="${escAttrZai_(n)}"></option>`).join('');
+      $('#zai-tplm-prod-dl').innerHTML = Object.keys(nm).map((f) => nm[f]).sort(_zaiVnSort_).slice(0, 400).map((n) => `<option value="${escHtml(n)}"></option>`).join('');
     };
     const detectGroup = () => {
       const items = _zaiTplCatalog_ || [];
       if (!items.length) return;
-      const toks = $('#zai-tpl-f-product').value.split(/[,;|\n]/).map((x) => zaiFold_(x)).filter(Boolean);
-      if (!toks.length) { $('#zai-tpl-f-hint').textContent = ''; return; }
+      const toks = $('#zai-tplm-product').value.split(/[,;|\n]/).map((x) => zaiFold_(x)).filter(Boolean);
+      if (!toks.length) { $('#zai-tplm-hint').textContent = ''; return; }
       const found = new Set(); let matched = 0;
       toks.forEach((tk) => { const g = items.filter((it) => _zaiItemNames_(it).some((n) => zaiFold_(n) === tk)).map((it) => it.n).filter(Boolean); if (g.length) matched++; g.forEach((x) => found.add(x)); });
-      const gs = [...found], cur = $('#zai-tpl-f-nhom').value.trim();
-      if (gs.length === 1 && !cur) { $('#zai-tpl-f-nhom').value = gs[0]; $('#zai-tpl-f-hint').textContent = '🤖 Đã tự nhận nhóm: ' + gs[0]; }
-      else if (gs.length > 1 && !cur) $('#zai-tpl-f-hint').textContent = '🤖 Sản phẩm thuộc nhiều nhóm (' + gs.slice(0, 3).join(', ') + ') — chọn nhóm ở ô trên nếu muốn.';
-      else if (!matched) $('#zai-tpl-f-hint').textContent = 'Tên này chưa có trong bảng giá — vẫn lưu được, AI sẽ nhận diện theo tên bạn gõ.';
-      else $('#zai-tpl-f-hint').textContent = '';
+      const gs = [...found];
+      const cur = $('#zai-tplm-nhom').value.trim();
+      if (gs.length === 1 && !cur) { $('#zai-tplm-nhom').value = gs[0]; $('#zai-tplm-hint').textContent = '🤖 Đã tự nhận nhóm: ' + gs[0]; }
+      else if (gs.length > 1 && !cur) $('#zai-tplm-hint').textContent = '🤖 Sản phẩm thuộc nhiều nhóm (' + gs.slice(0, 3).join(', ') + ') — chọn nhóm ở ô trên nếu muốn.';
+      else if (!matched) $('#zai-tplm-hint').textContent = 'Tên này chưa có trong bảng giá — vẫn lưu được, AI sẽ nhận diện theo tên bạn gõ.';
+      else $('#zai-tplm-hint').textContent = '';
     };
-    zaiEnsureTplCatalog_(() => { if (!$('#zai-tpl-f-nhom')) return; fillLists(); detectGroup(); });
-    $('#zai-tpl-f-nhom').addEventListener('input', fillLists);
-    $('#zai-tpl-f-product').addEventListener('input', detectGroup);
-    $('#zai-tpl-f-product').addEventListener('change', detectGroup);
-    $('#zai-tpl-f-cancel').addEventListener('click', () => { host.innerHTML = ''; });
-    $('#zai-tpl-f-save').addEventListener('click', () => {
-      const nhom = $('#zai-tpl-f-nhom').value.trim(), product = $('#zai-tpl-f-product').value.trim(), topic = $('#zai-tpl-f-topic').value.trim();
-      const content = $('#zai-tpl-f-content').value.trim();
-      if (!content) { _zaiTplStatus_('Cần nhập nội dung mẫu câu tư vấn.'); return; }
-      if (!nhom && !product && !topic) { _zaiTplStatus_('Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống để AI biết mẫu này dùng cho đâu.'); return; }
-      const title = $('#zai-tpl-f-title').value.trim() || ((product || nhom || 'Mẫu tư vấn') + (topic ? ' — ' + topic : ''));
-      const btn = $('#zai-tpl-f-save');
+    zaiEnsureTplCatalog_(() => { if (!document.body.contains(ovl)) return; fillLists(); detectGroup(); });
+    $('#zai-tplm-nhom').addEventListener('input', fillLists);
+    $('#zai-tplm-product').addEventListener('input', detectGroup);
+    $('#zai-tplm-product').addEventListener('change', detectGroup);
+
+    $('#zai-tplm-save').addEventListener('click', () => {
+      const nhom = $('#zai-tplm-nhom').value.trim(), product = $('#zai-tplm-product').value.trim(), topic = $('#zai-tplm-topic').value.trim();
+      const abbr = $('#zai-tplm-abbr').value.trim();
+      if (upN > 0) { errBox('Đang tải tệp lên — đợi xong rồi bấm Lưu.'); return; }
+      // Khối rỗng (không chữ, không đính kèm) bỏ; khối CHỈ có đính kèm lưu bằng 1 dòng "\u200b" để content thẳng hàng với extra.blocks
+      const outB = [], outM = [];
+      B.forEach((b) => {
+        const txt = String(b.text || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+        const has = b.m.i.length > 0 || b.m.f.length > 0;
+        if (!txt && !has) return;
+        outB.push(txt || '\u200b'); outM.push(b.m);
+      });
+      const content = zaiBlocksToContent_(outB);
+      if (!content) { errBox('Cần nhập nội dung ở ít nhất 1 khối "Nội dung" (hoặc đính kèm ảnh/tệp).'); return; }
+      if (/\s/.test(abbr)) { errBox('Viết tắt phải là 1 từ, không có khoảng trắng.'); $('#zai-tplm-abbr').focus(); return; }
+      if (!nhom && !product && !topic) { errBox('Chọn nhóm sản phẩm, gõ tên sản phẩm hoặc nhập tình huống để AI biết mẫu này dùng cho đâu.'); return; }
+      const title = $('#zai-tplm-title').value.trim() || ((product || nhom || 'Mẫu tư vấn') + (topic ? ' — ' + topic : ''));
+      const extra = { blocks: outM.map((m) => ({ k: m.k, i: m.i.slice(), f: m.f.map((f) => ({ n: f.n, u: f.u, m: f.m })) })) };
+      const btn = $('#zai-tplm-save');
       btn.disabled = true; btn.innerText = 'Đang lưu...';
       _zaiTplCall_('SAVE_MESSAGE_TEMPLATE', {
-        id: t ? t.id : '', title, content, tags: $('#zai-tpl-f-tags').value.trim(), product, nhom, topic, createdBy: _currentCS || ''
+        id: t ? t.id : '', title, content, tags: $('#zai-tplm-tags').value.trim(),
+        product, nhom, topic, abbr, extra, createdBy: _currentCS || ''
       }).then((resp) => {
         // Server tra status: 'approved' khi admin da dang nhap o Cai dat extension (kem token) -> dung duoc ngay; con lai 'pending' (cho admin duyet).
-        if (resp?.ok) { host.innerHTML = ''; _zaiTplStatus_(resp.data && resp.data.status === 'approved' ? 'Đã lưu mẫu — dùng được ngay (admin không cần duyệt).' : 'Đã lưu mẫu (chờ duyệt) — admin duyệt xong AI mới học và mọi người dùng như mẫu chuẩn.'); loadMsgTemplatesZai_(); }
-        else { btn.disabled = false; btn.innerText = '📨 Lưu mẫu (chờ duyệt)'; _zaiTplStatus_(resp?.error || ZAI_API_ERR); }
+        if (resp?.ok) { close(true); _zaiTplStatus_(resp.data && resp.data.status === 'approved' ? 'Đã lưu mẫu — dùng được ngay (admin không cần duyệt).' : 'Đã lưu mẫu (chờ duyệt) — admin duyệt xong AI mới học và mọi người dùng như mẫu chuẩn.'); loadMsgTemplatesZai_(); }
+        else { btn.disabled = false; btn.innerText = 'Lưu mẫu (chờ duyệt)'; errBox(resp?.error || ZAI_API_ERR); }
       });
     });
+    setTimeout(() => { const ta = bx.querySelector('textarea[data-ta="0"]'); if (ta && !t) ta.focus(); else $('#zai-tplm-abbr').focus(); }, 30);
+  }
+  // <<ZAI-TPLFORM-END>>
+  // Tạo/sửa mẫu = CỬA SỔ NỔI nhiều khối "Nội dung" (kéo ⋮⋮, thu gọn, ảnh/tệp/audio, yêu cầu địa chỉ, biến { }) — SINH từ Pancake (zaiTplBlockForm_ ở trên).
+  function openTplFormZai_(t) {
+    const host = document.getElementById('zai-tpl-form');
+    if (!_currentCS) { _zaiTplStatus_('Chọn tên CS của bạn trước (ô tên CS ở trên) để tạo mẫu.'); return; }
+    zaiTplBlockForm_(t, host);
   }
 
   // ── DOANH SO & HOA HONG CUA TOI (GAS action=csStats, GET, chi doc) — y het muc "Doanh so & hoa hong cua toi" cua Pancake AI (quy tac song song) ──
@@ -4173,6 +4390,77 @@
         body: JSON.stringify({phone, schedHen:'', schedHenNote:''})
       });
     } catch(e) {}
+  }
+
+  // ── 🎁 MÃ BỐC THĂM (B5a/B5b, 2026-12-15): sale tạo mã cho khách ngay trên Zalo — gọi GAS luckyCreate trực tiếp (fetch đã tự gắn src=zalo + khoá extension ek) — 4 hàm thuần DƯỚI ĐÂY GIỐNG HỆT pancake-content.js (tools/test-zalo-lucky.js so từng chữ) ──
+  // Mã chỉ ĐƯỢC KÍCH HOẠT khi có đơn POS đúng khách + trong hạn (backend lo); ở đây chỉ tạo mã + hiện câu gửi khách.
+  function _luckyTodayVN_() {
+    try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+    catch (e) { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+  }
+  // Chuẩn hoá SĐT về 0xxxxxxxxx (bỏ ký tự lạ; +84/84 → 0) — khớp normPhone_ + kiểm của backend (^0\d{9,10}$)
+  function _luckyPhone_(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+    return d;
+  }
+  // '' = hợp lệ; ngược lại là câu báo lỗi tiếng Việt cho sale (backend vẫn kiểm lại, đây chỉ để khỏi gọi mạng vô ích)
+  function _luckyCheck_(phone, date, n, cs) {
+    if (!cs) return 'Chọn "CS đang dùng" ở đầu panel trước (để ghi tên sale tạo mã).';
+    if (!/^0\d{9,10}$/.test(_luckyPhone_(phone))) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+    const k = Number(n);
+    if (!(Number.isInteger(k) && k >= 1 && k <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+    return '';
+  }
+  // Gọn phản hồi của background thành {ok, text, codes, error}: text = câu gửi khách; lỗi DUP kèm mã đã có
+  function _luckyMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tạo được mã.' };
+    const d = resp.data || {};
+    if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
+    if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
+    return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+  }
+  function initLuckyTabZai_() {
+    const ph = document.getElementById('zai-lucky-phone'), dt = document.getElementById('zai-lucky-date'), go = document.getElementById('zai-lucky-go');
+    if (!ph || !dt || !go) return;
+    if (!go.dataset.bound) { go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreateZai_); }
+    const pin = document.getElementById('zai-phone-input');
+    const cur = _currentPhone || (pin && pin.value) || '';    // khách đang mở → tự điền; chưa có thì để sale gõ
+    if (cur) ph.value = cur;
+    if (!dt.value) dt.value = _luckyTodayVN_();
+  }
+  async function doLuckyCreateZai_() {
+    const out = document.getElementById('zai-lucky-out'), go = document.getElementById('zai-lucky-go');
+    if (!out || !go) return;
+    const phone = _luckyPhone_(document.getElementById('zai-lucky-phone').value), date = document.getElementById('zai-lucky-date').value, n = document.getElementById('zai-lucky-n').value;
+    const cs = _currentCS || '';
+    const showErr = (t) => { out.textContent = ''; const e = document.createElement('div'); e.className = 'zai-lucky-err'; e.textContent = '⚠ ' + t; out.appendChild(e); return e; };
+    const bad = _luckyCheck_(phone, date, n, cs);
+    if (bad) { showErr(bad); return; }
+    if (!GAS_URL) { showErr('Chưa cấu hình URL Web App GAS (trang Cài đặt extension).'); return; }
+    go.disabled = true; out.textContent = '⏳ Đang tạo mã...';
+    let resp;
+    try {
+      // KHÔNG bao giờ gửi cờ ghi đè lô trùng (chỉ admin làm ở CRM web). userName/saleName = CS đang dùng.
+      const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'luckyCreate', phone, date, n: Number(n), name: '', saleName: cs, userName: cs }), headers: { 'Content-Type': 'text/plain' } });
+      resp = { ok: true, data: await r.json() };
+    } catch (e) { resp = { ok: false, error: 'Không gọi được GAS: ' + (e && e.message || e) }; }
+    go.disabled = false;
+    const m = _luckyMsg_(resp);
+    out.textContent = '';
+    if (!m.ok) {
+      showErr(m.error);
+      if (m.dup && m.existing.length) { const x = document.createElement('div'); x.className = 'zai-lucky-codes'; x.textContent = 'Mã đã có: ' + m.existing.join(', '); out.appendChild(x); }
+      return;
+    }
+    const pre = document.createElement('pre'); pre.className = 'zai-lucky-text'; pre.textContent = m.text; out.appendChild(pre);
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'zai-btn zai-btn-secondary zai-btn-sm'; cp.textContent = '📋 Copy câu gửi khách';
+    cp.addEventListener('click', () => { try { navigator.clipboard.writeText(m.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
+    out.appendChild(cp);
+    const note = document.createElement('div'); note.className = 'zai-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
   }
 
   function renderReminderPanel_(reminders) {
