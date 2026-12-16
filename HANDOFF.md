@@ -1,3 +1,9 @@
+## 2026-12-16 (phiên Claude — TRA MÃ BỐC THĂM TRONG PANCAKE AI, bước 1/2: backend) — XONG, push main
+- ✅ GAS: action POST `luckyByPhone` (token web hoặc khoá extension) → `{ok,n,active,cho,huy,trung,codes:[{code,status,date,saleName,posOrderId}]}` mới nhất trước, tối đa 50 mã, khớp SĐT chính xác. Hàm thuần `luckyLookupByPhone_`, đọc bằng `_luckyPubReadVals_` (không tạo sheet, không ghi gì). Test `tools/test-lucky-byphone.js` (14 ca, phá thử 4 kiểu đều đỏ); split-gas khớp 100%.
+- NGUYÊN NHÂN GỐC không dùng `luckyPublic`: nó là action công khai, hạn mức CHUNG 20 lượt/10 phút cho cả hệ thống → sale bấm nhiều sẽ làm KHÁCH bị chặn; và nó không trả ngày đặt/sale/đơn POS/mã đã trúng.
+- 🔄 ĐANG LÀM: bước 2/2 — nút "🔎 Tra mã" trong mục "🎁 Mã bốc thăm" của Pancake AI (message `LUCKY_BY_PHONE`, handler riêng giữ nguyên `code`).
+- ⏭ VIỆC KẾ TIẾP: bước 2 (Pancake) → làm tương tự Zalo AI (hoặc ghi gap `luckyByPhone` trong ext-parity-allow) → B6 → B9 soát cuối. Cần Duyên: kiểm tab Actions xem deploy-gas xanh.
+
 ## 2026-12-17 (phiên Claude — MÃ BỐC THĂM B7c: MÃ `trung` HIỂN THỊ ĐÚNG Ở `luckyPublic` + `luckyview.html`) — XONG 2/2, push main
 - LỖI TÌM THẤY: `luckyPublicLookup_` bỏ qua mã `trung` (chỉ nhận cho/active/huy) nên khách trúng thưởng tra SĐT thấy mã đã trúng BIẾN MẤT; `luckyPublicList_` chỉ lấy `active` nên mã đã bốc rơi khỏi danh sách khách tham gia. `luckyview.html` cũng chưa có nhãn cho `trung`.
 - KẾ HOẠCH: BƯỚC 1 = backend (gas_v13.js: lookup trả thêm `won` + mã `trung`; list giữ mã `trung`) + test-lucky-public; BƯỚC 2 = luckyview.html (nhãn + lời chúc mừng trúng thưởng) + test-lucky-view. Mỗi bước push riêng.
