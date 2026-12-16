@@ -490,6 +490,16 @@
           <button id="pk-link-chat-btn" title="Liên kết đoạn chat ĐANG MỞ với khách này — làm 1 lần để lần sau tự nhận diện dù không đọc được SĐT/khung Sản phẩm order">🔗</button>
           <button id="pk-add-new-btn" title="Mở ngay form thêm khách mới — không cần tra cứu trước, dán SĐT vào form rồi điền và lưu">＋ Thêm KH</button>
         </div>
+        <div id="pk-lucky-body">
+          <div class="pk-lucky-head">🎁 Mã bốc thăm <span class="pk-lucky-hint">(SĐT tự điền từ khách đang mở)</span></div>
+          <div class="pk-lucky-line">
+            <input type="text" id="pk-lucky-phone" inputmode="tel" placeholder="SĐT khách" autocomplete="off" />
+            <input type="number" id="pk-lucky-n" min="1" max="10" step="1" value="1" title="Số mã (1–10)" />
+            <button type="button" id="pk-lucky-go">🎁 Tạo mã</button>
+          </div>
+          <div class="pk-lucky-line"><label for="pk-lucky-date">Ngày đặt</label><input type="date" id="pk-lucky-date" /></div>
+          <div id="pk-lucky-out"></div>
+        </div>
         <div id="pk-menu-wrap">
           <div id="pk-menu-row">
           <select id="pk-menu-sel">
@@ -501,7 +511,6 @@
             <option value="tpl">📚 Tạo mẫu lưu sẵn / Mẫu tư vấn</option>
             <option value="stats">📊 Doanh số & hoa hồng của tôi</option>
             <option value="assign">📋 Data được chia (0)</option>
-            <option value="lucky">🎁 Mã bốc thăm</option>
           </select>
           <button type="button" id="pk-menu-close" title="Tắt mục đang mở" style="display:none">✕ Tắt</button>
           </div>
@@ -544,13 +553,6 @@
                 <button id="pk-assign-refresh" title="Tải lại">🔄 Tải lại</button>
               </div>
               <div id="pk-assign-list"></div>
-            </div>
-            <div id="pk-lucky-body" style="display:none">
-              <div class="pk-lucky-row"><label for="pk-lucky-phone">SĐT khách</label><input type="text" id="pk-lucky-phone" inputmode="tel" placeholder="0912345678" autocomplete="off" /></div>
-              <div class="pk-lucky-row"><label for="pk-lucky-date">Ngày đặt</label><input type="date" id="pk-lucky-date" /></div>
-              <div class="pk-lucky-row"><label for="pk-lucky-n">Số mã (1–10)</label><input type="number" id="pk-lucky-n" min="1" max="10" step="1" value="1" /></div>
-              <button type="button" id="pk-lucky-go">🎁 Tạo mã</button>
-              <div id="pk-lucky-out"></div>
             </div>
             <div id="pk-img-body" style="display:none">
               <input type="text" id="pk-img-q" placeholder="Gõ tên sản phẩm (VD: tỷ hưu, nhẫn, charm) — có thể bỏ trống các mục dưới" autocomplete="off" />
@@ -838,6 +840,7 @@
       setStatus(`🔗 Đã liên kết đoạn chat này với ${_currentPhone} — lần sau tự nhận diện.`);
     });
     panelEl.querySelector("#pk-add-new-btn").addEventListener("click", quickAddNewCustomer_);
+    initLuckyTab_();   // ô 🎁 Mã bốc thăm luôn hiện ngay trong panel (không cần chọn mục menu)
     panelEl.querySelector("#pk-menu-sel").addEventListener("change", (e) => {
       const v = e.target.value;
       panelEl.querySelector("#pk-rem-body").style.display = v === "rem" ? "block" : "none";
@@ -847,8 +850,6 @@
       panelEl.querySelector("#pk-tpl-body").style.display = v === "tpl" ? "block" : "none";
       panelEl.querySelector("#pk-stats-body").style.display = v === "stats" ? "block" : "none";
       panelEl.querySelector("#pk-assign-body").style.display = v === "assign" ? "block" : "none";
-      panelEl.querySelector("#pk-lucky-body").style.display = v === "lucky" ? "block" : "none";
-      if (v === "lucky") initLuckyTab_();
       if (v === "rem") loadReminders_();
       if (v === "ctkm" && !_ctkmLoadedOnce) { _ctkmLoadedOnce = true; doCtkmSearch_(); } // mo tab la nap luon toan bo CTKM, khoi phai go gi cung thay ngay
       if (v === "img") initImgSearch_();
@@ -2862,12 +2863,24 @@
     if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
     return { ok: false, error: String(d.error || 'Không tạo được mã.') };
   }
+  // Ô nhanh luôn hiện (Duyên 17/12): SĐT tự điền theo khách đang mở (trừ khi sale đang tự gõ), ngày mặc định hôm nay (giờ VN), Enter = Tạo mã.
+  function _luckySyncFields_() {
+    const ph = panelEl?.querySelector('#pk-lucky-phone'), dt = panelEl?.querySelector('#pk-lucky-date');
+    if (!ph || !dt) return;
+    if (!ph.dataset.touched && ph.value !== (_currentPhone || '')) ph.value = _currentPhone || '';
+    if (!dt.dataset.touched) { const t = _luckyTodayVN_(); if (dt.value !== t) dt.value = t; }
+  }
   function initLuckyTab_() {
     const ph = panelEl?.querySelector('#pk-lucky-phone'), dt = panelEl?.querySelector('#pk-lucky-date'), go = panelEl?.querySelector('#pk-lucky-go');
     if (!ph || !dt || !go) return;
-    if (!go.dataset.bound) { go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreate_); }
-    if (_currentPhone) ph.value = _currentPhone;          // khách đang mở → tự điền; chưa có thì để sale gõ
-    if (!dt.value) dt.value = _luckyTodayVN_();
+    if (!go.dataset.bound) {
+      go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreate_);
+      ph.addEventListener('input', () => { ph.dataset.touched = ph.value.trim() ? '1' : ''; });
+      dt.addEventListener('change', () => { dt.dataset.touched = '1'; });
+      ph.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLuckyCreate_(); });
+      const tm = setInterval(() => { if (!ph.isConnected) { clearInterval(tm); return; } _luckySyncFields_(); }, 1500);   // khách/ngày đổi → tự cập nhật
+    }
+    _luckySyncFields_();
   }
   function doLuckyCreate_() {
     const out = panelEl?.querySelector('#pk-lucky-out'), go = panelEl?.querySelector('#pk-lucky-go');

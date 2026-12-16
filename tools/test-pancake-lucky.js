@@ -43,8 +43,14 @@ ok(!m.ok && /Không gọi được GAS/.test(m.error), 'lỗi mạng từ backgr
 ok(!M(null).ok && !M(undefined).ok && !M({ ok: true }).ok, 'phản hồi rỗng/thiếu data → không crash, báo lỗi');
 ok(M({ ok: true, data: { ok: true, codes: 'x', text: null } }).codes.length === 0, 'codes sai kiểu → mảng rỗng');
 // ── nối dây: menu / body / background ──
-ok(/<option value="lucky">🎁 Mã bốc thăm<\/option>/.test(src), 'menu có mục lucky');
-ok(/id="pk-lucky-body"/.test(src) && /style\.display = v === "lucky"/.test(src) && /if \(v === "lucky"\) initLuckyTab_\(\)/.test(src), 'body hiện/ẩn + init khi chọn lucky');
+ok(!/<option value="lucky">/.test(src), 'KHÔNG còn nằm trong menu chọn mục (đã hiện sẵn)');
+const iBody = src.indexOf('id="pk-lucky-body"'), iMenu = src.indexOf('id="pk-menu-wrap"');
+ok(iBody > 0 && iMenu > 0 && iBody < iMenu && !/id="pk-lucky-body" style="display:none"/.test(src), 'ô 🎁 nằm TRƯỚC hộp menu và KHÔNG bị ẩn (hiện ngay khi mở panel)');
+ok(/id="pk-lucky-phone"/.test(src) && /id="pk-lucky-n"/.test(src) && /id="pk-lucky-date"/.test(src) && /id="pk-lucky-go"/.test(src) && /id="pk-lucky-out"/.test(src), 'đủ ô SĐT / số mã / ngày / nút Tạo / vùng kết quả');
+ok(!/v === "lucky"/.test(src), 'handler chọn menu không còn nhánh lucky');
+ok(/#pk-add-new-btn"\)\.addEventListener\("click", quickAddNewCustomer_\);\s*\n\s*initLuckyTab_\(\);/.test(src), 'initLuckyTab_() chạy ngay khi dựng panel');
+const initSrc = src.slice(src.indexOf('function _luckySyncFields_'), src.indexOf('function doLuckyCreate_'));
+ok(/ph\.value = _currentPhone/.test(initSrc) && /dataset\.touched/.test(initSrc) && /e\.key === 'Enter'\) doLuckyCreate_/.test(initSrc) && /setInterval\(/.test(initSrc) && /clearInterval/.test(initSrc), 'tự điền SĐT theo khách đang mở (trừ khi đang gõ tay), Enter = tạo, đồng bộ định kỳ và tự dừng khi panel mất');
 ok(/type: 'LUCKY_CREATE'/.test(src) && /msg\?\.type === "LUCKY_CREATE"/.test(bg), 'content gửi LUCKY_CREATE, background xử lý');
 const h = bg.slice(bg.indexOf('async function handleLuckyCreate'), bg.indexOf('async function handleSaveMessageTemplate'));
 ok(/action: "luckyCreate"/.test(h) && /userName: cs/.test(h) && /saleName: cs/.test(h), 'background gửi action luckyCreate kèm userName + saleName');
