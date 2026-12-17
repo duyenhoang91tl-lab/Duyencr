@@ -1,7 +1,7 @@
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
-- ✅ Đã xong: `extension-pancake/ai-menh-tinh.js`: `PkMenh.apply` + `PkMenh.loadContent(fetchFn)` (cache 30 phút); test `tools/test-menh-load.js`.
-- 🔧 Đang làm: cùng hàm cho `extension-zalo/ai-menh-tinh.js`.
-- ⏭ VIỆC KẾ TIẾP: gọi loadContent ở 2 `*-meo-ai.js` → `js/38` → `js/37` (bỏ cache + sửa mô tả) → `viettat.html`.
+- ✅ Đã xong: `ai-menh-tinh.js` của Pancake + Zalo (`PkMenh.loadContent`).
+- 🔧 Đang làm: gọi loadContent ở Mèo AI Pancake/Zalo.
+- ⏭ VIỆC KẾ TIẾP: `js/38` → `js/37` → `viettat.html`.
 
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 2/3 XONG (giao diện CRM), push main
 - ✅ `js/37-fn-configpage.js` (index.html `?v=20261217a`): mục **🔮 Nội dung Mèo AI mệnh** trong ⚙ Cấu hình (chỉ admin thấy tab). Bấm "📥 Mở danh sách" → GET `menhContentGet` → 23 ô sửa ý nghĩa (đá theo hành / ngọc / 3 đá chung), badge "đã sửa", nút ↺ mặc định từng mục + "↺ Về mặc định (tất cả)" (có xác nhận), tối đa 1500 ký tự/mục (chặn trước khi gửi). Lưu = `setSetting menhContentCfg` chỉ gồm mục KHÁC bản mặc định + ghi Nhật ký (cũ → mới), rồi tải lại; mục dính từ cấm hiện dòng đỏ liệt kê từ + ô vẫn giữ bản admin đã gõ để sửa lại. Khối code nằm CUỐI file (tránh các test cắt đoạn theo marker).

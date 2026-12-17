@@ -260,5 +260,20 @@ function menhApplyContent_(cfg){
 }
 //>>> END js/79-b-menh-tinh.js
 
+// ── Nội dung ý nghĩa đá/ngọc do admin sửa (CRM › Cấu hình › 🔮): getKnowledge.menhContent → menhApplyContent_. fetchFn() trả Promise<object getKnowledge | null>.
+// Dùng ngay bản cache (chrome.storage.local 'pkMenhContent'), quá 30 phút mới hỏi lại; lỗi mạng/GAS cũ chưa có trường này = giữ bản đang có.
+async function pkMenhLoadContent_(fetchFn) {
+  var KEY = 'pkMenhContent', TTL = 30 * 60 * 1000, st = null;
+  try { st = await new Promise(function (res) { chrome.storage.local.get([KEY], function (x) { res((x && x[KEY]) || null); }); }); } catch (e) { st = null; }
+  if (st && st.v && typeof st.v === 'object') { try { menhApplyContent_(st.v); } catch (e1) {} if (typeof st.ts === 'number' && Date.now() - st.ts < TTL) return true; }
+  var d = null; try { d = await fetchFn(); } catch (e2) { d = null; }
+  if (d && d.menhContent && typeof d.menhContent === 'object' && !Array.isArray(d.menhContent)) {
+    try { menhApplyContent_(d.menhContent); } catch (e3) { return false; }
+    try { var o = {}; o[KEY] = { ts: Date.now(), v: d.menhContent }; chrome.storage.local.set(o); } catch (e4) {}
+    return true;
+  }
+  return false;
+}
+
 // ── Xuất ra cho các file khác của extension (cùng thế giới content-script) ──
-(function (root) { root.PkMenh = { parse: menhParse_, tinh: menhTinh_, reply: menhReply_, iso: menhIso_, daReply: menhDaReply_, daHoi: menhDaHoi_, daTim: menhDaTim_, daYNghia: menhDaYNghia_, daLuuY: menhDaLuuY_ }; })(typeof window !== 'undefined' ? window : this);
+(function (root) { root.PkMenh = { parse: menhParse_, tinh: menhTinh_, reply: menhReply_, iso: menhIso_, daReply: menhDaReply_, daHoi: menhDaHoi_, daTim: menhDaTim_, daYNghia: menhDaYNghia_, daLuuY: menhDaLuuY_, apply: menhApplyContent_, loadContent: pkMenhLoadContent_ }; })(typeof window !== 'undefined' ? window : this);

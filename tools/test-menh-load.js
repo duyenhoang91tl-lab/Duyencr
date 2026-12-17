@@ -17,6 +17,6 @@ async function ext(name, file) {
   ok(await P.loadContent(f) === true && say() === base, name + ': admin ve mac dinh -> ve ban goc');
 }
 (async () => {
-  await ext('pancake', 'extension-pancake/ai-menh-tinh.js');
+  await ext('pancake', 'extension-pancake/ai-menh-tinh.js'); await ext('zalo', 'extension-zalo/ai-menh-tinh.js');
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL MENH-LOAD TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
