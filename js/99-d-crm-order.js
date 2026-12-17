@@ -255,10 +255,16 @@ function _coMatToggle(i, j){
   it.codeHint = null; if (it.codeSrc === 'pos'){ it.code = ''; it.codeSrc = ''; }
   _coRender();
 }
+function _coMatOpen(i, on){ var it = _co.items[i]; if (it) it.matOpen = !!on; }   // nhớ trạng thái mở/đóng dropdown qua các lần vẽ lại
 function _coMatHtml(it, i){
   if (!it.matOpts) return '';
-  return '<div style="margin:-2px 0 6px;padding:6px 8px;border:1px dashed var(--border);border-radius:8px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Chất liệu — tick loại khách chọn' + (it.matSel.length ? '' : ' <b style="color:#b45309">(chưa chọn)</b>') + '</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">' +
-    it.matOpts.map(function(o, j){ return '<label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') + '</div></div>';
+  // 2026-12-17: DROPDOWN (thay hàng ô tick trải dài): mở ra thấy ĐỦ chất liệu, tick nhiều loại hoặc bỏ qua (không tick cũng được).
+  var sel = it.matSel.length ? _coEsc(it.matSel.join(', ')) : '<span style="color:var(--muted)">Chọn chất liệu (bỏ qua cũng được)…</span>';
+  return '<details' + (it.matOpen ? ' open' : '') + ' ontoggle="_coMatOpen(' + i + ',this.open)" style="margin:-2px 0 6px;border:1px dashed var(--border);border-radius:8px;padding:6px 8px">' +
+    '<summary style="cursor:pointer;font-size:12px;list-style:revert"><b>Chất liệu</b> (' + it.matOpts.length + ' loại): ' + sel + '</summary>' +
+    '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:240px;overflow:auto">' +
+    it.matOpts.map(function(o, j){ return '<label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') +
+    '</div></details>';
 }
 function _coAddItem(it){
   _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
@@ -365,10 +371,11 @@ function _coCodeRender(i){
   var inp = document.getElementById('co-code-' + i); if (inp && document.activeElement !== inp) inp.value = it.code || '';
   var box = document.getElementById('co-code-hint-' + i); if (box) box.innerHTML = _coCodeHintHtml(it, i);
 }
+function _coShowCodes(on){ _co.showCodes = !!on; _coRender(); }   // Mã SP (POS) từng dòng: MẶC ĐỊNH ẨN (Duyên 2026-12-17); vẫn tự tra mã ngầm để trừ kho
 function _coCodeWarn(){
   var box = document.getElementById('co-code-warn'); if (!box) return;
   var n = _coMissingCodes(_co.items);
-  box.innerHTML = n ? '<div style="font-size:12px;color:#b45309;border:1px solid #e0a95a;border-radius:8px;padding:6px 8px;margin-bottom:6px">⚠ ' + n + ' dòng chưa có mã SP — vẫn lưu được đơn, nhưng khi trừ kho đơn sẽ bị <b>GIỮ</b> (không trừ).</div>' : '';
+  box.innerHTML = n ? '<div style="font-size:12px;color:#b45309;border:1px solid #e0a95a;border-radius:8px;padding:6px 8px;margin-bottom:6px">⚠ ' + n + ' dòng chưa có mã SP — vẫn lưu được đơn, nhưng khi trừ kho đơn sẽ bị <b>GIỮ</b> (không trừ).' + (_co.showCodes ? '' : ' <button type="button" class="btn sm" style="padding:1px 8px" onclick="_coShowCodes(true)">🏷 Hiện mã SP</button>') + '</div>' : (_co.showCodes ? '' : '');
 }
 // ── Địa chỉ nhận hàng: MỚI (từ 01/07/2025: 34 tỉnh → phường/xã, KHÔNG còn quận/huyện) hoặc CŨ (63 tỉnh → quận/huyện → phường/xã) ──
 // Danh mục ở data/vn-address-{new,old}.json (sinh bởi tools/gen-vn-address.js), tải lười khi mở màn / khi tích địa chỉ cũ; tải lỗi → quay về ô gõ tay như trước.
@@ -882,7 +889,7 @@ function _coItemRow(it, i){
   return '<div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px">' +
     '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input value="' + _coEsc(it.name) + '" placeholder="Tên sản phẩm" oninput="_coItemSet(' + i + ',\'name\',this.value)" onchange="_coCodeAsk([_co.items[' + i + ']])" style="' + _coInp + ';font-weight:700">' +
     '<button class="btn sm" title="Xoá dòng" onclick="_coDelItem(' + i + ')">🗑</button></div>' +
-    '<div style="display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>' +
+    '<div style="display:' + (_co.showCodes ? 'flex' : 'none') + ';gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>' +
     (it.comboName ? '<div style="font-size:11px;color:#b5305a;margin:-2px 0 4px">🎁 Combo: ' + _coEsc(it.comboName) + ' — giá đã chia theo giá combo</div>' : '') + '<input value="' + _coEsc(it.note) + '" placeholder="Chất liệu · size · màu / ghi chú dòng" oninput="_coItemSet(' + i + ',\'note\',this.value)" style="' + _coInp + ';margin-bottom:6px">' +
     _coMatHtml(it, i) +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:end">' +
@@ -946,7 +953,7 @@ function _coRender(keepFocus){
     '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-bottom:6px;cursor:pointer" title="Mặc định chỉ hiện giá bảng giá. Tích để thêm SP/giá theo đơn POS trong ' + _CO_POS_DAYS + ' ngày gần nhất (SP đã có ở bảng giá thì vẫn dùng bảng giá)"><input type="checkbox" id="co-pick-pos"' + (_coPick.usePos ? ' checked' : '') + ' onchange="_coPickUsePos(this.checked)"> Giá POS (' + _CO_POS_DAYS + ' ngày gần nhất)</label>' +
     '<div id="co-pick-res"></div><div id="co-cmb" style="margin-bottom:6px"></div>' +
     '<div id="co-items">' + (_co.items.length ? _co.items.map(_coItemRow).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;border:1px dashed var(--border);border-radius:8px;text-align:center">Chưa có sản phẩm — tìm ở trên và bấm vào sản phẩm để thêm.</div>') + '</div>' +
-    '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button>' +
+    '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button> <button type="button" class="btn sm" onclick="_coShowCodes(' + (_co.showCodes ? 'false' : 'true') + ')">' + (_co.showCodes ? '🙈 Ẩn mã SP (POS)' : '🏷 Hiện mã SP (POS)') + '</button>' +
     '<div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:14px 0 2px"><span style="font-size:14px;font-weight:700">📦 Nhận hàng</span>' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +

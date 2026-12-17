@@ -1,3 +1,10 @@
+## 2026-12-17 (TẠO ĐƠN CRM: CHẤT LIỆU THÀNH DROPDOWN + ẨN MÃ SP (POS) MẶC ĐỊNH) — XONG, push main
+- Duyên yêu cầu (kèm ảnh hàng ô tick "Chất liệu — tick loại khách chọn"): ô chất liệu của SP bảng giá nhét nhiều lựa chọn → dropdown liệt kê ĐỦ chất liệu (từ bảng giá đã train), tick được hoặc bỏ qua; phần mã SP (POS) mặc định ẩn.
+- ✅ `js/99-d-crm-order.js` (v=20261217a): `_coMatHtml` đổi hàng ô tick trải dài → `<details>` dropdown (đóng sẵn, tiêu đề ghi các loại đã chọn hoặc "Chọn chất liệu (bỏ qua cũng được)…", mở ra cuộn được); `_coMatOpen` nhớ trạng thái mở qua các lần vẽ lại. Hàng "Mã SP" từng dòng ẨN mặc định (`_co.showCodes` false): VẪN tự tra mã ngầm để trừ kho; nút "🏷 Hiện mã SP (POS)/🙈 Ẩn" cạnh "＋ Thêm dòng tay", và cảnh báo "N dòng chưa có mã SP" có nút "Hiện mã SP" để sửa tay khi thiếu.
+- 🧪 `tools/test-crm-order-material.js` thêm 6 ca (dropdown đóng sẵn, đủ ô tick, nhớ mở/đóng, mã ẩn/hiện); toàn bộ test-crm-order*.js xanh (riêng test-crm-order-pos-tags.js cần playwright — môi trường này không có, không liên quan). Gates deploy-web + measure-load xanh.
+- ⚠ Duyên: Ctrl+F5 CRM web → Tạo đơn → chọn SP có nhiều chất liệu: thấy dropdown; bấm "🏷 Hiện mã SP (POS)" nếu cần xem/sửa mã.
+- ⏭ VIỆC KẾ TIẾP: tuỳ Duyên — B4b Mã bốc thăm; bản Play riêng bước 3–4. Nếu muốn dropdown chất liệu cũng cho dòng thêm tay (chưa có bảng giá) thì làm riêng. ĐANG LÀM: không.
+
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
 - ✅ Đã xong: 2 extension + background + CRM (Trợ lý AI, Cấu hình).
 - 🔧 Đang làm: `viettat.html`.
