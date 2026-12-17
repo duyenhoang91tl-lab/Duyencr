@@ -32,5 +32,17 @@ async function ext(name, file) {
     ok(/function proDockEnsure_\(\)\{[\s\S]{0,200}proMenhContentLoad_\(\)/.test(src), 'web: mo Tro ly AI thi nap');
   }
   ok(/localStorage\.removeItem\('ome_menh_content'\)/.test(R('js/37-fn-configpage.js')), 'cau hinh: luu xong bo cache');
+  {
+    const h = R('viettat.html'), a = h.indexOf('async function mhLoadContent()'), b = h.indexOf('async function giaPosLoad()');
+    const ls = {}; let n = 0, resp = { menhContent: EDIT };
+    const ctx = { GAS: 'http://gas', ls: (k, v) => (v === undefined ? ls[k] || '' : (ls[k] = v)), getJson: async () => { n++; if (resp === 'ERR') throw new Error('net'); return resp; }, window: { addEventListener() {} } };
+    vm.createContext(ctx); vm.runInContext(R('js/79-b-menh-tinh.js') + '\n' + h.slice(a, b), ctx);
+    const say = () => vm.runInContext("menhDaYNghia_(menhDaHoi_('y nghia topaz'))", ctx);
+    await ctx.mhLoadContent(); ok(/admin sửa/.test(say()), 'viettat: ap noi dung'); await ctx.mhLoadContent(); ok(n === 1, 'viettat: trong 30 phut khong hoi lai');
+    ls.vt_menh_content = JSON.stringify({ ts: 1, v: EDIT }); resp = 'ERR'; await ctx.mhLoadContent(); ok(/admin sửa/.test(say()), 'viettat: mang loi -> giu cache');
+    const c2 = Object.assign({}, ctx); vm.createContext(c2); vm.runInContext(R('js/79-b-menh-tinh.js') + '\n' + h.slice(a, b), c2);
+    await c2.mhLoadContent(); ok(/admin sửa/.test(vm.runInContext("menhDaYNghia_(menhDaHoi_('y nghia topaz'))", c2)), 'viettat: mo lai app khi mat mang -> van ap ban cache');
+    ok(/addEventListener\('load', function \(\) \{ mhLoadContent\(\)/.test(h), 'viettat: goi khi tai trang');
+  }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL MENH-LOAD TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
