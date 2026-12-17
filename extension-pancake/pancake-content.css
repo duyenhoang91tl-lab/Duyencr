@@ -1754,6 +1754,7 @@
 #pk-lucky-body .pk-lucky-line input { min-width: 0; padding: 4px 6px; box-sizing: border-box; }
 #pk-lucky-phone { flex: 1 1 auto; }
 #pk-lucky-n { flex: 0 0 52px; width: 52px; }
+#pk-lucky-look { flex: 0 0 auto; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
 #pk-lucky-go { flex: 0 0 auto; padding: 5px 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 #pk-lucky-out { margin-top: 8px; font-size: 12px; }
 #pk-lucky-out .pk-lucky-text { white-space: pre-wrap; margin: 0 0 6px; padding: 6px 8px; border: 1px solid rgba(128,128,128,.35); border-radius: 6px; font-family: inherit; user-select: all; }
@@ -1761,3 +1762,5 @@
 #pk-lucky-out .pk-lucky-codes { word-break: break-all; margin-bottom: 4px; }
 #pk-lucky-out .pk-lucky-copy { padding: 4px 8px; cursor: pointer; }
 #pk-lucky-out .pk-lucky-note { margin-top: 6px; opacity: .7; }
+#pk-lucky-out .pk-lucky-sum { font-weight: 600; margin-bottom: 4px; }
+#pk-lucky-out .pk-lucky-row { padding: 2px 0; border-top: 1px solid rgba(128,128,128,.2); word-break: break-word; }

@@ -497,6 +497,7 @@
             <input type="text" id="pk-lucky-phone" inputmode="tel" placeholder="SĐT khách" autocomplete="off" />
             <input type="number" id="pk-lucky-n" min="1" max="10" step="1" value="1" title="Số mã (1–10)" />
             <button type="button" id="pk-lucky-go">🎁 Tạo mã</button>
+            <button type="button" id="pk-lucky-look" title="Xem các mã khách này đã có (mọi trạng thái)">🔎 Tra mã</button>
           </div>
           <div class="pk-lucky-line"><label for="pk-lucky-date">Ngày đặt</label><input type="date" id="pk-lucky-date" /></div>
           <div id="pk-lucky-out"></div>
@@ -2872,6 +2873,19 @@
     if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
     return { ok: false, error: String(d.error || 'Không tạo được mã.') };
   }
+  // Tra mã (B5c): gọn phản hồi LUCKY_BY_PHONE → {ok, n, counts, rows:[{code, label, date, sale, pos}]}; rows giữ thứ tự backend (mới nhất trước)
+  function _luckyLookMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tra được mã.' };
+    const d = resp.data || {};
+    if (d.ok) {
+      const LB = { cho: 'Chờ đơn hàng', active: 'Đã kích hoạt', huy: 'Đã hủy', trung: 'Đã trúng thưởng' };
+      const rows = (Array.isArray(d.codes) ? d.codes : []).map((c) => ({ code: String(c.code || ''), label: LB[c.status] || String(c.status || ''), date: String(c.date || ''), sale: String(c.saleName || ''), pos: String(c.posOrderId || '') }));
+      return { ok: true, n: Number(d.n) || 0, counts: { cho: Number(d.cho) || 0, active: Number(d.active) || 0, huy: Number(d.huy) || 0, trung: Number(d.trung) || 0 }, rows };
+    }
+    if (d.code === 'AUTH') return { ok: false, error: 'Chưa xác nhận được người tra mã — chọn đúng "CS đang dùng" ở đầu panel (tài khoản CRM đang hoạt động). Vẫn lỗi thì nhờ admin kiểm tra tài khoản, hoặc nhập "Khoá extension" ở trang Cài đặt.' };
+    if (d.code === 'PHONE') return { ok: false, error: 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).' };
+    return { ok: false, error: String(d.error || 'Không tra được mã.') };
+  }
   // Ô nhanh luôn hiện (Duyên 17/12): SĐT tự điền theo khách đang mở (trừ khi sale đang tự gõ), ngày mặc định hôm nay (giờ VN), Enter = Tạo mã.
   function _luckySyncFields_() {
     const ph = panelEl?.querySelector('#pk-lucky-phone'), dt = panelEl?.querySelector('#pk-lucky-date');
@@ -2884,6 +2898,7 @@
     if (!ph || !dt || !go) return;
     if (!go.dataset.bound) {
       go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreate_);
+      panelEl.querySelector('#pk-lucky-look')?.addEventListener('click', doLuckyLook_);
       ph.addEventListener('input', () => { ph.dataset.touched = ph.value.trim() ? '1' : ''; });
       dt.addEventListener('change', () => { dt.dataset.touched = '1'; });
       ph.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLuckyCreate_(); });
@@ -2913,6 +2928,26 @@
       cp.addEventListener('click', () => { try { navigator.clipboard.writeText(r.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
       out.appendChild(cp);
       const note = document.createElement('div'); note.className = 'pk-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
+    });
+  }
+
+  function doLuckyLook_() {
+    const out = panelEl?.querySelector('#pk-lucky-out'), btn = panelEl?.querySelector('#pk-lucky-look');
+    if (!out || !btn) return;
+    const phone = _luckyPhone_(panelEl.querySelector('#pk-lucky-phone').value);
+    const cs = (panelEl.querySelector('#pk-cs-sel')?.value) || settings?.csName || '';
+    const err = (t) => { out.textContent = ''; const e = document.createElement('div'); e.className = 'pk-lucky-err'; e.textContent = '⚠ ' + t; out.appendChild(e); };
+    if (!/^0\d{9,10}$/.test(phone)) { err('SĐT chưa đúng (10–11 số, bắt đầu bằng 0).'); return; }
+    btn.disabled = true; out.textContent = '⏳ Đang tra mã...';
+    safeSendMessage_({ type: 'LUCKY_BY_PHONE', payload: { phone, saleName: cs } }, (resp) => {
+      btn.disabled = false;
+      const r = _luckyLookMsg_(resp);
+      if (!r.ok) { err(r.error); return; }
+      out.textContent = '';
+      const h = document.createElement('div'); h.className = 'pk-lucky-sum';
+      h.textContent = r.n ? ('Khách ' + phone + ' có ' + r.n + ' mã — đã kích hoạt ' + r.counts.active + ', chờ đơn ' + r.counts.cho + ', hủy ' + r.counts.huy + ', trúng ' + r.counts.trung + (r.n > r.rows.length ? ' (hiện ' + r.rows.length + ' mã mới nhất)' : '')) : ('Khách ' + phone + ' chưa có mã nào.');
+      out.appendChild(h);
+      r.rows.forEach((x) => { const l = document.createElement('div'); l.className = 'pk-lucky-row'; l.textContent = x.code + ' · ' + x.label + (x.date ? ' · đặt ' + x.date : '') + (x.sale ? ' · ' + x.sale : '') + (x.pos ? ' · đơn ' + x.pos : ''); out.appendChild(l); });
     });
   }
 

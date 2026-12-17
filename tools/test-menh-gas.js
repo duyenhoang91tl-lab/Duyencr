@@ -77,7 +77,8 @@ env = makeEnv(['ok']); env.run("_crmAskSystemPrompt_ = function(){ return 'CRM';
 ok(!/MỆNH CỦA KHÁCH/.test(JSON.stringify(env.calls[0])), 'crmAsk (hỏi nội bộ CRM) không nạp khối mệnh');
 
 // 7) 💎 đá ngọc (Duyên 2026-12-17): khối mệnh có câu mẫu gợi ý đá ngọc; khách hỏi ý nghĩa đá/ngọc → nạp nội dung đã chốt
-ok(/ĐÁ NGỌC/.test(blk) && /đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc anh\/chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng/.test(blk) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(blk), 'khối mệnh GAS: có câu mẫu gợi ý đá ngọc (Thổ 1990: tương sinh = đá Hỏa, tương hợp = đá Thổ)');
+ok(/ĐÁ NGỌC/.test(blk) && /đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng/.test(blk) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(blk), 'khối mệnh GAS: có câu mẫu gợi ý đá ngọc (Thổ 1990: tương sinh = đá Hỏa, tương hợp = đá Thổ)');
+ok(/Với mệnh của chị thì/.test(blk) && !/"anh\/chị" theo cách/.test(blk) && /KHÔNG dùng "anh\/chị"/.test(blk), 'khối mệnh GAS: xưng em, gọi khách là chị (câu mẫu + lời dặn AI), không còn dặn đổi anh/chị');
 ok(!/Ý nghĩa:|Sắc vàng ấm áp của Citrine/.test(blk), 'khối mệnh GAS: KHÔNG kèm ý nghĩa từng đá (đỡ nặng prompt)');
 const DB = t => E.run(`_daNgocAiBlock_(${JSON.stringify(t)})`);
 let db = DB('Khách: ý nghĩa của thạch anh tóc vàng là gì shop');

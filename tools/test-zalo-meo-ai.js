@@ -32,7 +32,7 @@ function boot(route, store) {
     ok(/Gợi ý đá ngọc/.test(logText()) && /Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet/.test(logText()), 'Mệnh Thổ: thẻ hiện gợi ý đá ngọc (tương sinh = đá hành Hỏa)');
     ok($$('[data-copy2]').length === 1 && /Copy gợi ý đá ngọc/.test($('[data-copy2]').textContent), 'có nút "💎 Copy gợi ý đá ngọc" RIÊNG');
     copied.length = 0; $('[data-copy2]').click(); await tick();
-    ok(copied.length === 1 && /^Với mệnh của anh\/chị thì em khuyên mình nên lựa chọn màu đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc anh\/chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng\./.test(copied[0]) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(copied[0]) && !/Lộ Bàng Thổ/.test(copied[0]) && !/tỳ hưu/.test(copied[0]), 'Copy gợi ý đá ngọc: đúng câu mẫu Duyên, KHÔNG lẫn câu mệnh/lưu ý tỳ hưu');
+    ok(copied.length === 1 && /^Với mệnh của chị thì em khuyên mình nên lựa chọn màu đá tương sinh cho mình là: Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet hoặc chị đeo màu đá tương hợp: Citrine, Tourmaline vàng, Thạch anh khói, Thạch anh tóc vàng\./.test(copied[0]) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(copied[0]) && !/Lộ Bàng Thổ/.test(copied[0]) && !/tỳ hưu/.test(copied[0]), 'Copy gợi ý đá ngọc: đúng câu mẫu Duyên, KHÔNG lẫn câu mệnh/lưu ý tỳ hưu');
     ok(/Đã copy/.test($('[data-copy2]').textContent), 'nút đá ngọc đổi thành "✓ Đã copy"');
 
     // 💎 Hỏi Ý NGHĨA đá/ngọc ở MỌI chế độ: tra bảng tại chỗ, không gọi mạng

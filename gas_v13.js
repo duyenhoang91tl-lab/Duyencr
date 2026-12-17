@@ -15762,7 +15762,7 @@ function menhTinh_(year, month, day){
 
 function menhReply_(r, opts){
   if (!r || !r.ok) return (r && r.error) || '';
-  var xh = (opts && opts.xungHo) || 'anh/chị';
+  var xh = (opts && opts.xungHo) || 'chị';
   function low(a){ return a.join(', ').toLowerCase(); }
   var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
   var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
@@ -15810,10 +15810,10 @@ var MENH_NGOC_ = [
 var MENH_DA_CHUNG_ = [['Hắc nguyệt quang', ['hac nguyet quang'], '• Sự trầm ổn và vững vàng: Sắc sẫm đặc trưng mang lại cảm giác sâu lắng, hỗ trợ tinh thần giữ được sự bình tĩnh và kiên định.\n• Trực giác và sự cân bằng nội tâm: Nhiều người lựa chọn dòng đá này để hỗ trợ lắng nghe trực giác và giữ nhịp cảm xúc hài hòa.\n• Sự bảo vệ năng lượng tích cực: Được ưa chuộng với ý nghĩa hỗ trợ duy trì nguồn năng lượng ổn định khi làm việc hoặc di chuyển.'], ['Opal', ['opal'], '• Sự tươi mới và sáng tạo: Ánh màu biến ảo đặc trưng gắn liền với sự linh hoạt, nguồn cảm hứng và tinh thần cởi mở.\n• Niềm vui và sự lạc quan: Thường được yêu thích vì sắc thái rực rỡ, hỗ trợ mang lại cảm giác nhẹ nhàng, phấn chấn trong cuộc sống.\n• Sự hài hòa trong các mối quan hệ: Nhiều người chọn Opal với mong cầu sự kết nối nhẹ nhàng và gắn bó thêm các mối quan hệ xung quanh.'], ['Tourmaline', ['tourmaline'], 'Tourmaline là dòng đá em Hiền đặc biệt yêu thích và gắn bó suốt hơn một thập kỷ. Em thích không chỉ vì màu sắc hay đường vân riêng biệt mà còn bởi cảm giác nó mang lại khi đeo.\nTourmaline thường được nhắc đến với năng lượng tích cực, sự cân bằng và thuận lợi. Mỗi viên em chọn đều được xem kỹ từ màu, vân đến tổng thể, gần như không viên nào giống hệt nhau nên khi hợp sẽ giống như một món đồ rất riêng.\nĐiều đặc biệt là cảm giác vững tâm khi đeo Tourmaline—như một điểm nhắc bình tĩnh mỗi khi đứng trước quyết định khó. Em hay đeo ở ngón trỏ hoặc ngón giữa; những lúc chuyện không như ý, em nhẹ nhàng xoay trên mặt nhẫn 9 vòng để chậm lại, hít thở, bình tĩnh nhìn nhận. Cuộc sống có lúc lên xuống, đôi khi chỉ cần một điểm tựa nhắc mình đừng vội, đừng loạn rồi sẽ tìm được cách.\nSau hơn một thập kỷ, Tourmaline vẫn luôn là dòng đá em Hiền giữ bên mình: mỗi viên một vẻ, một nét riêng, như người bạn đồng hành qua cả ngày vui lẫn ngày khó trong cuộc sống.']];
 var MENH_DA_LUU_Y_ = 'Lưu ý cho sale: Tourmaline KHÔNG áp dụng với linh vật tỳ hưu, hồ ly.';
 function menhDaNames_(arr){ var o = []; for (var i = 0; i < arr.length; i++) o.push(arr[i][0]); return o; }
-// Gợi ý đá ngọc theo mệnh r (từ menhTinh_) → đoạn gửi khách: câu gợi ý (tương sinh / tương hợp / ngọc) + ý nghĩa từng đá được gợi ý + 3 đá mệnh nào cũng đeo được. opts.xungHo mặc định "anh/chị".
+// Gợi ý đá ngọc theo mệnh r (từ menhTinh_) → đoạn gửi khách: câu gợi ý (tương sinh / tương hợp / ngọc) + ý nghĩa từng đá được gợi ý + 3 đá mệnh nào cũng đeo được. opts.xungHo mặc định "chị".
 function menhDaReply_(r, opts){
   if (!r || !r.ok || !MENH_DA_[r.hanh] || !MENH_DA_[r.hanhSinh]) return '';
-  var xh = (opts && opts.xungHo) || 'anh/chị';
+  var xh = (opts && opts.xungHo) || 'chị';
   var sinh = MENH_DA_[r.hanhSinh], hop = MENH_DA_[r.hanh];
   var ngocNames = menhDaNames_(MENH_NGOC_).map(function(n, i){ return i ? n.charAt(0).toLowerCase() + n.slice(1) : n; });
   var s = 'Với mệnh của ' + xh + ' thì em khuyên mình nên lựa chọn màu đá tương sinh cho mình là: ' + menhDaNames_(sinh).join(', ') + ' hoặc ' + xh + ' đeo màu đá tương hợp: ' + menhDaNames_(hop).join(', ') +
@@ -15849,10 +15849,10 @@ function menhDaHoi_(text){
   if (!/\b(y nghia|nghia la gi|tac dung|cong dung|loi ich|mang lai|hop menh|hop voi menh|la gi|co gi|nghia)\b/.test(f)) return [];
   return menhDaTim_(text);
 }
-// Trả lời ý nghĩa cho danh sách đá/ngọc tìm được (menhDaTim_/menhDaHoi_). opts.xungHo mặc định "anh/chị".
+// Trả lời ý nghĩa cho danh sách đá/ngọc tìm được (menhDaTim_/menhDaHoi_). opts.xungHo mặc định "chị".
 function menhDaYNghia_(list, opts){
   if (!list || !list.length) return '';
-  var xh = (opts && opts.xungHo) || 'anh/chị', out = ['Dạ ' + xh + ' ơi, em gửi ' + xh + ' ý nghĩa ạ:'];
+  var xh = (opts && opts.xungHo) || 'chị', out = ['Dạ ' + xh + ' ơi, em gửi ' + xh + ' ý nghĩa ạ:'];
   list.forEach(function(d){
     if (d.kind === 'ngoc') out.push('💎 ' + d.ten + ' (ngọc không kén mệnh): ' + d.y);
     else if (d.kind === 'chung') out.push('💎 ' + d.ten + ' (mệnh nào cũng đeo được):\n' + d.y);
@@ -15921,7 +15921,7 @@ function _menhAiBlock_(userMsg) {
   return '\n\n🔮 MỆNH CỦA KHÁCH (hệ thống ĐÃ TÍNH SẴN theo ' + (r.hasDate ? 'ngày sinh, đã đổi sang âm lịch' : 'năm sinh') + ' — dùng ĐÚNG số liệu này, KHÔNG tự tính lại, KHÔNG nêu màu nào khác): khách ' +
     (r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year) + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + '). ' +
     'Màu tương hợp (bản mệnh): ' + j(r.tuongHop) + '. Màu tương sinh (hỗ trợ): ' + j(r.tuongSinh) + '. Màu nên tránh (tương khắc): ' + j(r.canTranh) + '. ' +
-    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. ĐÁ NGỌC (Duyên chốt): sau phần màu, trả lời THÊM 1 đoạn gợi ý đá ngọc đúng mẫu sau (đổi "anh/chị" theo cách xưng hô đang dùng, GIỮ NGUYÊN tên đá, không thêm bớt đá): "' + _menhDaSentence_(r) + '" Chỉ nêu ý nghĩa từng đá khi khách hỏi. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
+    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. ĐÁ NGỌC (Duyên chốt): sau phần màu, trả lời THÊM 1 đoạn gợi ý đá ngọc đúng mẫu sau (xưng "em", gọi khách là "chị" — KHÔNG dùng "anh/chị"; GIỮ NGUYÊN tên đá, không thêm bớt đá): "' + _menhDaSentence_(r) + '" Chỉ nêu ý nghĩa từng đá khi khách hỏi. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
     (r.needDate ? ' Khách mới cho năm sinh: nếu khách sinh tháng 1–2 dương lịch, nhẹ nhàng hỏi thêm ngày sinh để xác định trước/sau Tết.' : '');
 }
 
