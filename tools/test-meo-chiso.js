@@ -8,7 +8,7 @@ const tick = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => 
 function boot(side, withLib) {
   const dom = new JSDOM('<!doctype html><body><input id="zai-phone-input" value=""></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: side === 'zalo' ? 'https://chat.zalo.me/' : 'https://pancake.vn/' });
   const w = dom.window, copied = [], sent = [];
-  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
+  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { if (m.type !== 'GET_KNOWLEDGE') sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
   w.fetch = async () => ({ json: async () => ({}) });
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   w.eval(read(side === 'zalo' ? 'extension-zalo/ai-menh-tinh.js' : 'extension-pancake/ai-menh-tinh.js'));

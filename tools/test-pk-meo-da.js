@@ -10,7 +10,7 @@ async function run(meoSrc, menhSrc, isZalo) {
   let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else if (!process.argv.includes('--mutate')) console.log('ok  ', t); };
   const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://pancake.vn/' });
   const w = dom.window, sent = [], copied = [];
-  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
+  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { if (m.type !== 'GET_KNOWLEDGE') sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   w.eval(menhSrc); w.eval(meoSrc);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
