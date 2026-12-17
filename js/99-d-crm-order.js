@@ -275,14 +275,29 @@ function _coMatToggle(i, j){
   _coRender();
 }
 function _coMatOpen(i, on){ var it = _co.items[i]; if (it) it.matOpen = !!on; }   // nhớ trạng thái mở/đóng dropdown qua các lần vẽ lại
+// 2026-12-17: ô TÌM trong dropdown chất liệu — gõ không dấu, mọi từ gõ phải có trong tên chất liệu; ẩn dòng không khớp (tick vẫn giữ khi lọc).
+function _coMatMatch(opt, q){ var t = _coFold(q).split(/\s+/).filter(Boolean), h = _coFold(opt); return t.every(function(x){ return h.indexOf(x) >= 0; }); }
+function _coMatFilter(i, v){   // lọc tại chỗ, KHÔNG vẽ lại (giữ con trỏ đang gõ)
+  var it = _co.items[i]; if (!it || !it.matOpts) return;
+  it.matQ = String(v == null ? '' : v);
+  var box = document.getElementById('co-mat-list-' + i); if (!box) return;
+  var n = 0;
+  Array.prototype.forEach.call(box.children || [], function(el){
+    var o = el.getAttribute && el.getAttribute('data-opt'); if (o == null) return;
+    var hit = _coMatMatch(o, it.matQ); el.style.display = hit ? 'flex' : 'none'; if (hit) n++;
+  });
+  var none = document.getElementById('co-mat-none-' + i); if (none) none.style.display = n ? 'none' : 'block';
+}
 function _coMatHtml(it, i){
   if (!it.matOpts) return '';
   // 2026-12-17: DROPDOWN (thay hàng ô tick trải dài): mở ra thấy ĐỦ chất liệu, tick nhiều loại hoặc bỏ qua (không tick cũng được).
-  var sel = it.matSel.length ? _coEsc(it.matSel.join(', ')) : '<span style="color:var(--muted)">Chọn chất liệu (bỏ qua cũng được)…</span>';
+  var shown = 0, sel = it.matSel.length ? _coEsc(it.matSel.join(', ')) : '<span style="color:var(--muted)">Chọn chất liệu (bỏ qua cũng được)…</span>';
   return '<details' + (it.matOpen ? ' open' : '') + ' ontoggle="_coMatOpen(' + i + ',this.open)" style="margin:-2px 0 6px;border:1px dashed var(--border);border-radius:8px;padding:6px 8px">' +
     '<summary style="cursor:pointer;font-size:12px;list-style:revert"><b>Chất liệu</b> (' + it.matOpts.length + ' loại): ' + sel + '</summary>' +
-    '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:240px;overflow:auto">' +
-    it.matOpts.map(function(o, j){ return '<label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') +
+    '<input type="search" id="co-mat-q-' + i + '" value="' + _coEsc(it.matQ || '') + '" placeholder="🔍 Tìm chất liệu…" aria-label="Tìm chất liệu" autocomplete="off" oninput="_coMatFilter(' + i + ',this.value)" style="' + _coInp + ';margin-top:6px">' +
+    '<div id="co-mat-list-' + i + '" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:240px;overflow:auto">' +
+    it.matOpts.map(function(o, j){ shown += _coMatMatch(o, it.matQ || '') ? 1 : 0; return '<label data-opt="' + _coEsc(o) + '" style="font-size:13px;display:' + (_coMatMatch(o, it.matQ || '') ? 'flex' : 'none') + ';gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') +
+    '<div id="co-mat-none-' + i + '" style="display:' + (shown ? 'none' : 'block') + ';font-size:12px;color:var(--muted)">Không có chất liệu khớp.</div>' +
     '</div></details>';
 }
 // top = true: dòng mới nằm TRÊN CÙNG danh sách (dùng khi chọn từ ô tìm sản phẩm — 2026-12-17); mặc định thêm xuống cuối như cũ. Trả về dòng vừa thêm.
@@ -295,7 +310,11 @@ function _coAddItem(it, top){
 // SP đã có trong đơn mà chọn lại: tăng số lượng và đưa dòng đó lên trên cùng.
 function _coBumpItem(e){
   e.qty = Math.floor(_coNum(e.qty)) + 1;
-  var k = _co.items.indexOf(e); if (k > 0){ _co.items.splice(k, 1); _co.items.unshift(e); }
+  var k = _co.items.indexOf(e);
+  if (k > 0){
+    var blk = [e].concat(_coGiftLines(e));   // quà gắn kèm đi theo SP, vẫn nằm ngay dưới
+    _co.items = blk.concat(_co.items.filter(function(x){ return blk.indexOf(x) < 0; }));
+  }
 }
 function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy giá đá Saphia/Ruby; bỏ trống = giá mặc định
   var x = _coPick.list[i]; if (!x) return;
@@ -319,7 +338,74 @@ function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy gi�
   _coPick.q = '';
   return _coCodeAsk([_coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined }, true)]);
 }
-function _coDelItem(i){ _co.items.splice(i, 1); _coRender(); }
+function _coDelItem(i){
+  var it = _co.items[i];
+  if (it && !it.giftOf && it.ref) _co.items = _co.items.filter(function(g){ return g.giftOf !== it.ref; });   // xoá SP thì xoá luôn quà gắn kèm
+  var k = _co.items.indexOf(it); if (k >= 0) _co.items.splice(k, 1);
+  _coRender();
+}
+// ── QUÀ TẶNG KÈM SẢN PHẨM (Duyên 2026-12-17) ──
+// Mỗi dòng SP có ô tích "🎁 Quà": tích thì hiện dropdown chọn quà + ô ghi tay quà khác. Mỗi quà là 1 dòng 0đ (giftOf = ref của SP) nằm NGAY DƯỚI SP đó,
+// đi chung luồng cũ (lưu đơn, in, tra mã trừ kho). Gợi ý quà: quà ghi tay gần đây (nhớ trong trình duyệt) + quà trong CTKM + quà của combo.
+var _CO_GIFT_RECENT_KEY = 'co_gift_recent_v1';
+function _coGiftRecent(){ try { var a = JSON.parse(localStorage.getItem(_CO_GIFT_RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x.trim(); }).slice(0, 30) : []; } catch(e){ return []; } }
+function _coGiftRemember(name){
+  name = String(name || '').trim(); if (!name) return;
+  try { var k = _coFold(name), a = _coGiftRecent().filter(function(x){ return _coFold(x) !== k; }); a.unshift(name); localStorage.setItem(_CO_GIFT_RECENT_KEY, JSON.stringify(a.slice(0, 30))); } catch(e){}
+}
+function _coGiftOptions(){
+  var out = [], seen = {};
+  var add = function(n){ n = String(n == null ? '' : n).replace(/\s+/g, ' ').trim(); var k = _coFold(n); if (n && !seen[k]){ seen[k] = 1; out.push(n); } };
+  _coGiftRecent().forEach(add);
+  ((typeof _coPromo !== 'undefined' && _coPromo && _coPromo.list) || []).forEach(function(p){ if (p && p.type === 'gift' && p.gift) add(p.gift); });
+  ((typeof _coCmb !== 'undefined' && _coCmb && _coCmb.rows) || []).forEach(function(c){
+    ((c && c.gifts) || []).forEach(function(g){ add(g && (g.gift || g.name)); });
+    ((c && c.items) || []).forEach(function(x){ if (x && x.gift) add(x.name); });
+  });
+  return out;
+}
+function _coGiftLines(it){ return it && it.ref ? _co.items.filter(function(g){ return g.giftOf === it.ref; }) : []; }
+function _coGiftToggle(i, on){
+  var it = _co.items[i]; if (!it || it.giftOf) return;
+  if (on){ it.ref = it.ref || _coNewRef(); it.giftOn = true; if (typeof _coPromoLoad === 'function') try { _coPromoLoad(); } catch(e){} }
+  else { it.giftOn = false; if (it.ref) _co.items = _co.items.filter(function(g){ return g.giftOf !== it.ref; }); }   // bỏ tích = bỏ các quà đã thêm cho SP này
+  _coRender();
+}
+function _coGiftAdd(i, name){
+  var it = _co.items[i]; name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  if (!it || it.giftOf || !name) return;
+  it.ref = it.ref || _coNewRef(); it.giftOn = true;
+  var k = _coFold(name), mine = _coGiftLines(it), dup = mine.filter(function(g){ return _coFold(g.name) === k; })[0];
+  if (dup){ dup.qty = Math.floor(_coNum(dup.qty)) + 1; _coRender(); return; }
+  var g = { code:'', name:name, note:'Quà tặng', qty:1, price:0, discType:'amt', discValue:0, taxPct:0, giftOf: it.ref };
+  _co.items.splice(_co.items.indexOf(it) + 1 + mine.length, 0, g);
+  _coGiftRemember(name); _coRender();
+  return _coCodeAsk([g]);
+}
+function _coGiftPick(i, v){ if (v) return _coGiftAdd(i, v); }   // chọn trong dropdown = thêm luôn
+function _coGiftAddTxt(i){
+  var el = document.getElementById('co-gift-txt-' + i); if (!el) return;
+  var v = String(el.value || '').trim(); if (!v) return;
+  el.value = ''; return _coGiftAdd(i, v);
+}
+function _coGiftKey(ev, i){ if (ev && (ev.key === 'Enter' || ev.keyCode === 13)){ if (ev.preventDefault) ev.preventDefault(); return _coGiftAddTxt(i); } }
+function _coGiftPanelHtml(it, i){
+  var opts = _coGiftOptions(), mine = _coGiftLines(it);
+  return '<div style="margin-top:8px;border-top:1px dashed var(--border);padding-top:6px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">🎁 Quà tặng kèm' + (mine.length ? ' <span style="font-weight:400;color:var(--muted)">(' + mine.length + ' món, xem ngay bên dưới)</span>' : '') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+    '<select id="co-gift-sel-' + i + '" aria-label="Chọn quà" onchange="_coGiftPick(' + i + ',this.value)" style="' + _coInp + ';flex:1 1 180px;width:auto"><option value="">' + (opts.length ? '— Chọn quà từ danh sách —' : '— Chưa có quà trong danh sách, ghi tay bên cạnh —') + '</option>' + opts.map(function(o){ return '<option value="' + _coEsc(o) + '">' + _coEsc(o) + '</option>'; }).join('') + '</select>' +
+    '<input id="co-gift-txt-' + i + '" placeholder="Hoặc ghi quà khác…" autocomplete="off" onkeydown="_coGiftKey(event,' + i + ')" style="' + _coInp + ';flex:1 1 160px;width:auto">' +
+    '<button type="button" class="btn sm" onclick="_coGiftAddTxt(' + i + ')">＋ Thêm quà</button></div></div>';
+}
+function _coGiftRow(it, i){   // dòng quà gọn nằm dưới SP: tên + số lượng + xoá (+ hàng mã SP khi đang bật "Hiện mã SP")
+  return '<div style="margin:-2px 0 6px 16px;border:1px dashed #d98aa6;border-radius:8px;padding:6px 8px;background:rgba(192,57,96,.05)">' +
+    '<div style="display:flex;gap:6px;align-items:center"><span title="Quà tặng kèm" style="font-size:15px">🎁</span><input value="' + _coEsc(it.name) + '" placeholder="Tên quà" oninput="_coItemSet(' + i + ',\'name\',this.value)" onchange="_coCodeAsk([_co.items[' + i + ']])" style="' + _coInp + '">' +
+    '<input type="number" min="1" value="' + _coEsc(it.qty) + '" aria-label="Số lượng quà" oninput="_coItemSet(' + i + ',\'qty\',this.value)" style="' + _coInp + ';width:64px;flex:none">' +
+    '<button type="button" class="btn sm" title="Xoá quà" onclick="_coDelItem(' + i + ')">🗑</button></div>' + _coCodeRowHtml(it, i) + '</div>';
+}
+function _coCodeRowHtml(it, i){
+  return '<div style="display:' + (_co.showCodes ? 'flex' : 'none') + ';gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>';
+}
 function _coItemSet(i, k, v){
   var it = _co.items[i]; if (!it) return;
   if (k === 'code'){ it.code = String(v).trim(); it.codeSrc = it.code ? 'tay' : ''; it.codeHint = null; it.codeState = ''; _coCodeRender(i); _coSummary(); return; }
@@ -585,7 +671,7 @@ function _coPromoEval(){
   if (!_coPromo.list || typeof calcPromo_ !== 'function') return null;
   var c = _coCalc(_coNow()), items = [];
   _co.items.forEach(function(it, i){
-    if (it.promoGift) return;
+    if (it.promoGift || it.giftOf) return;
     var q = Math.max(0, Math.floor(_coNum(it.qty))); if (!q) return;
     items.push({ name: it.name, qty: q, price: ((c.lines[i] || {}).amount || 0) / q });
   });
@@ -633,7 +719,7 @@ function _coPromoResRender(){
   var box = document.getElementById('co-promo-res'); if (!box) return;
   var E = _coEsc, a = _co.promoApplied, h = '';
   var muted = function(t){ return '<div style="font-size:12px;color:var(--muted)">' + t + '</div>'; };
-  var ev = _coPromoEval(), hasItems = _co.items.some(function(it){ return !it.promoGift; });
+  var ev = _coPromoEval(), hasItems = _co.items.some(function(it){ return !it.promoGift && !it.giftOf; });
   if (!ev || !hasItems){ box.innerHTML = muted('Thêm sản phẩm để xem CTKM áp dụng được.'); return; }
   if (ev.applied.length){
     ev.applied.forEach(function(x){
@@ -947,11 +1033,13 @@ function _coSeg(isPct, fnAmt, fnPct){
 function _coDiscType(v){ _co.promoApplied = null; _co.discType = v === 'pct' ? 'pct' : 'amt'; if (_co.discType === 'pct' && _coNum(_co.discValue) > 100) _co.discValue = 100; _coRender(); }
 function _coDiscInput(v){ _co.promoApplied = null; _co.discValue = _coNum(v); _coSummary(); }
 function _coItemRow(it, i){
+  if (it.giftOf) return _coGiftRow(it, i);
   var pct = it.discType === 'pct';
   return '<div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px">' +
     '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input value="' + _coEsc(it.name) + '" placeholder="Tên sản phẩm" oninput="_coItemSet(' + i + ',\'name\',this.value)" onchange="_coCodeAsk([_co.items[' + i + ']])" style="' + _coInp + ';font-weight:700">' +
+    (it.promoGift ? '' : '<label title="Tích để thêm quà tặng kèm sản phẩm này" style="display:inline-flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="co-gift-on-' + i + '"' + (it.giftOn ? ' checked' : '') + ' onchange="_coGiftToggle(' + i + ',this.checked)">🎁 Quà</label>') +
     '<button class="btn sm" title="Xoá dòng" onclick="_coDelItem(' + i + ')">🗑</button></div>' +
-    '<div style="display:' + (_co.showCodes ? 'flex' : 'none') + ';gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>' +
+    _coCodeRowHtml(it, i) +
     (it.comboName ? '<div style="font-size:11px;color:#b5305a;margin:-2px 0 4px">🎁 Combo: ' + _coEsc(it.comboName) + ' — giá đã chia theo giá combo</div>' : '') + '<input value="' + _coEsc(it.note) + '" placeholder="Chất liệu · size · màu / ghi chú dòng" oninput="_coItemSet(' + i + ',\'note\',this.value)" style="' + _coInp + ';margin-bottom:6px">' +
     _coMatHtml(it, i) +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:end">' +
@@ -961,7 +1049,7 @@ function _coItemRow(it, i){
         _coSeg(pct, '_coItemDiscType(' + i + ',\'amt\')', '_coItemDiscType(' + i + ',\'pct\')') + '</span></label>' +
       '<label style="font-size:11px;color:var(--muted)">Thuế (%)<input type="number" min="0" max="100" value="' + (it.taxPct ? _coEsc(it.taxPct) : '') + '" placeholder="0" oninput="_coItemSet(' + i + ',\'taxPct\',this.value)" style="' + _coInp + '"></label>' +
       '<div style="font-size:11px;color:var(--muted)">Thành tiền<div id="co-line-' + i + '" style="font-size:14px;font-weight:700;color:var(--text,inherit)"></div></div>' +
-    '</div></div>';
+    '</div>' + (it.giftOn && !it.promoGift ? _coGiftPanelHtml(it, i) : '') + '</div>';
 }
 function _coSummaryHtml(c){
   var row = function(l, v, b){ return '<div style="display:flex;justify-content:space-between;font-size:13px;' + (b ? 'font-weight:800;font-size:15px;' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
