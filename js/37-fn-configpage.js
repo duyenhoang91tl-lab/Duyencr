@@ -58,6 +58,7 @@ function _cfgRender(){
     _cfgRptHtml_() +
     _cfgResaleHtml_() +
     _cfgBannedHtml_() +
+    _cfgMenhHtml_() +
     '<div class="dash-section" style="margin-top:14px"><div style="font-weight:700;margin-bottom:6px">🤖 Chạy tự động</div><div style="font-size:13px">Lần theo dõi giai đoạn đơn Base gần nhất: <b>' + esc(_cfgFmtTime(_cfg.last)) + '</b></div>' +
     '<div style="font-size:11.5px;color:var(--muted);margin-top:3px">Chạy mỗi giờ trên máy chủ (trong Apps Script chạy <code>ttCaiTrigger</code> một lần để bật). Quá 2 giờ chưa chạy nghĩa là trigger đang tắt.</div></div>';
   var _short =
@@ -320,3 +321,77 @@ switchTab = function(tab, el){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   setInterval(_cfgEnsureTab, 4000);   // tab chỉ tạo khi đã đăng nhập admin; thử lại tới khi có
 })();
+
+// ── 🔮 NỘI DUNG MÈO AI MỆNH (Settings 'menhContentCfg') — admin sửa Ý NGHĨA từng đá/ngọc mà Mèo AI trả lời khách. ──
+// Danh sách tải LƯỜI (bấm nút) từ GET menhContentGet (chỉ admin). Lưu = CHỈ các mục khác bản mặc định. Backend loại mục dính TỪ CẤM (dùng bản mặc định + báo lại ở đây).
+var _cfgMenh = { state: 'idle', items: [], raw: {}, rawStr: '', err: '' };   // state: idle | loading | ready | error
+var _CFG_MENH_KIND_ = { da: 'đá hợp mệnh', ngoc: 'ngọc không kén mệnh', chung: 'mệnh nào cũng đeo được' };
+function _cfgMenhTok_(){ try { return localStorage.getItem('ome_sess_token') || ''; } catch(e){ return ''; } }
+function _cfgMenhNorm_(s){ return String(s == null ? '' : s).replace(/\r\n?/g, '\n').trim(); }
+// Các ô nhập → cfg lưu server: chỉ mục khác bản mặc định (trống / giống mặc định = dùng mặc định).
+function _cfgMenhBuild_(items, values){
+  var out = { da: {}, ngoc: {}, chung: {} };
+  (items || []).forEach(function(it, i){
+    var v = _cfgMenhNorm_((values || [])[i]);
+    if (!v || v === _cfgMenhNorm_(it.macDinh) || !out[it.kind]) return;
+    out[it.kind][it.ten] = v;
+  });
+  return out;
+}
+// Chữ hiển thị trong ô: bản admin đã lưu nhưng bị loại vì từ cấm (để sửa lại) > bản đang dùng.
+function _cfgMenhShown_(it){
+  var saved = (_cfgMenh.raw && _cfgMenh.raw[it.kind] && typeof _cfgMenh.raw[it.kind] === 'object') ? _cfgMenh.raw[it.kind][it.ten] : '';
+  return (it.biCam && it.biCam.length && saved) ? String(saved) : it.hienTai;
+}
+function _cfgMenhHtml_(){
+  var M = _cfgMenh, ta = 'width:100%;min-height:90px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font:inherit;box-sizing:border-box';
+  var head = '<div class="dash-section" style="margin-top:14px"><div style="font-weight:700;margin-bottom:2px">🔮 Nội dung Mèo AI mệnh</div>' +
+    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Sửa phần <b>ý nghĩa</b> từng đá/ngọc mà Mèo AI (và AI soạn trả lời) nói với khách khi khách hỏi. Chỉ mục bạn sửa mới được lưu; để nguyên hoặc bấm ↺ là dùng bản mặc định. Nội dung dính <b>từ cấm</b> sẽ KHÔNG được áp dụng (hệ thống báo lại ngay dưới mục đó). Hiện áp dụng cho AI soạn trả lời; Mèo AI trên web/extension nhận nội dung mới ở bản cập nhật kế tiếp.</div>';
+  if (M.state === 'idle') return head + '<button class="btn" onclick="_cfgMenhLoad()">📥 Mở danh sách đá/ngọc để sửa</button></div>';
+  if (M.state === 'loading') return head + '<div style="font-size:13px">⏳ Đang tải…</div></div>';
+  if (M.state === 'error') return head + '<div style="color:#c0392b;font-size:13px;margin-bottom:6px">⚠ ' + esc(M.err) + '</div><button class="btn" onclick="_cfgMenhLoad()">↻ Thử lại</button></div>';
+  var rows = M.items.map(function(it, i){
+    var tag = _CFG_MENH_KIND_[it.kind] || '', who = it.kind === 'da' ? tag + ' ' + it.hanh : tag;
+    return '<div style="padding:10px 0;border-top:1px solid var(--border)"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><b>💎 ' + esc(it.ten) + '</b><span style="font-size:11.5px;color:var(--muted)">' + esc(who) + '</span>' +
+      (it.suaTay ? '<span style="font-size:11px;background:#e8f5e9;color:#2e7d32;border-radius:10px;padding:1px 8px">đã sửa</span>' : '') +
+      '<button class="btn" style="margin-left:auto;padding:2px 8px;font-size:11.5px" onclick="_cfgMenhResetOne(' + i + ')">↺ mặc định</button></div>' +
+      '<textarea id="cfg-mh-' + i + '" maxlength="1500" style="' + ta + '">' + esc(_cfgMenhShown_(it)) + '</textarea>' +
+      (it.biCam && it.biCam.length ? '<div style="font-size:12px;color:#c0392b;margin-top:3px">⚠ Bản đã lưu dính từ cấm: <b>' + esc(it.biCam.join(', ')) + '</b> → hiện đang dùng bản mặc định. Sửa lại câu rồi lưu.</div>' : '') + '</div>';
+  }).join('');
+  var nSua = M.items.filter(function(it){ return it.suaTay; }).length;
+  return head + '<div style="font-size:12.5px;margin-bottom:4px">' + M.items.length + ' mục · đang dùng bản sửa: <b>' + nSua + '</b></div>' + rows +
+    '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="cfg-mh-save" onclick="_cfgMenhSave()">💾 Lưu nội dung</button>' +
+    '<button class="btn" onclick="_cfgMenhSave(true)">↺ Về mặc định (tất cả)</button><span style="font-size:11.5px;color:var(--muted)">Chỉ Admin lưu được; ghi vào Nhật ký. Mỗi mục tối đa 1500 ký tự.</span></div></div>';
+}
+function _cfgMenhResetOne(i){ var it = _cfgMenh.items[i], el = document.getElementById('cfg-mh-' + i); if (it && el) el.value = it.macDinh; }
+async function _cfgMenhLoad(){
+  _cfgMenh.state = 'loading'; _cfgRender();
+  try {
+    var r = await fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=menhContentGet&token=' + encodeURIComponent(_cfgMenhTok_()), { redirect: 'follow' });
+    var d = await r.json(); if (!d || !d.ok) throw new Error((d && d.error) || 'Không tải được danh sách');
+    _cfgMenh.items = Array.isArray(d.items) ? d.items : []; _cfgMenh.rawStr = String(d.raw || '');
+    try { _cfgMenh.raw = _cfgMenh.rawStr ? JSON.parse(_cfgMenh.rawStr) : {}; } catch(e){ _cfgMenh.raw = {}; }
+    if (!_cfgMenh.raw || typeof _cfgMenh.raw !== 'object') _cfgMenh.raw = {};
+    _cfgMenh.state = 'ready';
+  } catch(e){ _cfgMenh.state = 'error'; _cfgMenh.err = String(e && e.message || e); }
+  _cfgRender();
+}
+async function _cfgMenhSave(reset){
+  var M = _cfgMenh, out = { da: {}, ngoc: {}, chung: {} };
+  if (!reset){
+    var vals = M.items.map(function(it, i){ var el = document.getElementById('cfg-mh-' + i); return el ? el.value : _cfgMenhShown_(it); });
+    var long = vals.map(function(v, i){ return _cfgMenhNorm_(v).length > 1500 ? M.items[i].ten : ''; }).filter(String)[0];
+    if (long){ toast('"' + long + '" dài quá 1500 ký tự — rút gọn rồi lưu'); return; }
+    out = _cfgMenhBuild_(M.items, vals);
+  } else if (!(await uiConfirm('Đưa TẤT CẢ ý nghĩa đá/ngọc về bản mặc định? Các bản bạn đã sửa sẽ mất.'))) return;
+  var btn = document.getElementById('cfg-mh-save'); if (btn){ btn.disabled = true; btn.textContent = '⏳ Đang lưu…'; }
+  try {
+    var newStr = JSON.stringify(out), oldStr = M.rawStr;
+    var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'menhContentCfg', value: newStr }) });
+    var d = await r.json().catch(function(){ return {}; }); if (d && d.error) throw new Error(d.error);
+    if (oldStr !== newStr) fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'saveAudit', rows: [{ timestamp: new Date().toISOString(), user: (currentUser && currentUser.name) || '', action: 'Cấu hình: Nội dung Mèo AI mệnh' + (reset ? ' (về mặc định)' : ''), phone: '', oldValue: oldStr, newValue: newStr }] }) }).catch(function(){});
+    await _cfgMenhLoad();
+    var bad = _cfgMenh.items.filter(function(it){ return it.biCam && it.biCam.length; }).length;
+    toast(oldStr === newStr ? 'Không có thay đổi' : bad ? '⚠ Đã lưu, nhưng ' + bad + ' mục dính từ cấm nên CHƯA áp dụng (xem dòng đỏ)' : '✓ Đã lưu nội dung Mèo AI mệnh');
+  } catch(e){ toast('Lưu lỗi: ' + (e && e.message || e)); _cfgRender(); }
+}
