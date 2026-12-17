@@ -251,6 +251,7 @@ function doGetCore_(e) {
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
     if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
+    if (action === 'spInfo' || action === 'spInfoImage' || action === 'spInfoDiag') return spInfoGet_(action, (e && e.parameter) || {});   // tab THONG TIN SAN PHAM (ten, anh, y nghia, tin nhan mau) — khong can dang nhap, giong plibProduct
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();

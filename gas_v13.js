@@ -3629,6 +3629,7 @@ function doGetCore_(e) {
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
     if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
+    if (action === 'spInfo' || action === 'spInfoImage' || action === 'spInfoDiag') return spInfoGet_(action, (e && e.parameter) || {});   // tab THONG TIN SAN PHAM (ten, anh, y nghia, tin nhan mau) — khong can dang nhap, giong plibProduct
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();
@@ -26139,6 +26140,148 @@ function _plibAiBlock_(userMsg) {
 function plibExtGet_(action, p) {
   try { return jsonOut_(action === 'plibImage' ? plibImage_(p) : plibProduct_(p)); }
   catch (err) { return jsonOut_({ ok: false, error: 'Loi thu vien san pham: ' + (err && err.message || err) }); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  THONG TIN SAN PHAM (tab trong file bang gia PRICE_SS_ID, Duyen gui 2026-12-17: "tich hop Meo AI Pancake, web viettat, app viet tat, CRM")
+//  Tab gid SP_INFO_GID_ (hoac ten tab trong Script Property SP_INFO_SHEET). Dong tieu de nam trong 10 dong dau, TIM THEO TEN COT (bo dau/hoa thuong):
+//   STT | Dong san pham | Gia nhan 1000 d | Hinh Anh | Y nghia nen noi | Cau hoi go mo | Tin nhan mau | Thu muc anh | Khoa an
+//  Dong chi co o cot STT (chu, khong co ten SP) = TIEU DE NHOM (vd "NHOM SAN PHAM CHU LUC 2027") -> gan cho cac dong sau.
+//  GET spInfo (KHONG can dang nhap, giong plibProduct) -> {ok, items:[{row,stt,group,name,priceK,priceText,mean,ask,msg,folder,hid,img}], at}; cache 10 phut (fresh=1 bo cache).
+//  GET spInfoImage&row=&k=&w= -> byte base64 anh thu k cua dong: anh trong o (CellImage / =IMAGE(url)) dung truoc, roi anh trong "Thu muc anh" (chi thu muc GHI TRONG SHEET, client khong tu chon duoc thu muc).
+//  GET spInfoDiag -> moi dong: loai gia tri o Hinh Anh + co thu muc (de kiem tra anh trong o doc duoc khong — CHUA kiem chung tren sheet that).
+// ═══════════════════════════════════════════════════════
+var SP_INFO_GID_ = 2078815751;
+var SP_INFO_CACHE_ = 'spinfo_v1', SP_INFO_TTL_ = 600, SP_INFO_CELL_MAX_ = 6000, SP_INFO_MAX_IMG_ = 30;
+function _spFold_(s) { return _stripVN_(s).replace(/[^a-z0-9]+/g, ' ').trim(); }
+function _spSheet_() {
+  var ss = SpreadsheetApp.openById(PRICE_SS_ID), nm = '';
+  try { nm = String(PropertiesService.getScriptProperties().getProperty('SP_INFO_SHEET') || '').trim(); } catch (e0) {}
+  if (nm) { var s0 = ss.getSheetByName(nm); if (s0) return s0; }
+  var all = ss.getSheets();
+  for (var i = 0; i < all.length; i++) if (Number(all[i].getSheetId()) === SP_INFO_GID_) return all[i];
+  return null;
+}
+// vals = mang 2 chieu (getValues). Tra {hr: chi so dong tieu de (0-based), c:{name,stt,price,img,mean,ask,msg,folder,hid}} hoac null
+function _spHeader_(vals) {
+  for (var r = 0; r < Math.min(vals.length, 10); r++) {
+    var c = {};
+    for (var j = 0; j < vals[r].length; j++) {
+      var f = _spFold_(vals[r][j]);
+      if (!f) continue;
+      if (f === 'stt') c.stt = j;
+      else if (f.indexOf('dong san pham') === 0) c.name = j;
+      else if (f.indexOf('gia') === 0 && c.price === undefined) c.price = j;
+      else if (f.indexOf('hinh anh') === 0) c.img = j;
+      else if (f.indexOf('y nghia') === 0) c.mean = j;
+      else if (f.indexOf('cau hoi') === 0) c.ask = j;
+      else if (f.indexOf('tin nhan') === 0) c.msg = j;
+      else if (f.indexOf('thu muc anh') === 0) c.folder = j;
+      else if (f.indexOf('khoa an') === 0) c.hid = j;
+    }
+    if (c.name !== undefined) return { hr: r, c: c };
+  }
+  return null;
+}
+function _spIsCellImage_(v) { return !!v && typeof v === 'object' && typeof v.getContentUrl === 'function'; }
+function _spImageUrlOf_(v) {   // o co cong thuc =IMAGE("url") (khong phai o anh nhung) -> url
+  var m = /^=\s*IMAGE\s*\(\s*"([^"]+)"/i.exec(String(v || ''));
+  return m ? m[1] : '';
+}
+function _spCap_(v) { v = String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim(); return v.length > SP_INFO_CELL_MAX_ ? v.slice(0, SP_INFO_CELL_MAX_) : v; }
+function _spFolderId_(s) { var m = /\/folders\/([-\w]{10,})/.exec(String(s || '')) || /[?&]id=([-\w]{10,})/.exec(String(s || '')); return m ? m[1] : ''; }
+function spInfoRead_() {
+  var sh = _spSheet_();
+  if (!sh) throw new Error('Khong tim thay tab thong tin san pham (gid ' + SP_INFO_GID_ + ') trong file bang gia — kiem tra tab co bi xoa khong, hoac dat Script Property SP_INFO_SHEET = ten tab.');
+  var rng = sh.getDataRange(), vals = rng.getValues(), hd = _spHeader_(vals);
+  if (!hd) throw new Error('Tab thong tin san pham khong co dong tieu de co cot "Dong san pham".');
+  var c = hd.c, items = [], group = '';
+  for (var r = hd.hr + 1; r < vals.length; r++) {
+    var row = vals[r], name = _spCap_(row[c.name]).replace(/\s*\n\s*/g, ' · ');
+    var stt = c.stt !== undefined ? String(row[c.stt] == null ? '' : row[c.stt]).trim() : '';
+    if (!name) {
+      var others = false;
+      for (var j = 0; j < row.length; j++) if (j !== c.stt && String(row[j] == null ? '' : row[j]).trim()) { others = true; break; }
+      if (stt && !others && !/^\d+$/.test(stt)) group = stt;   // dong tieu de nhom
+      continue;
+    }
+    var pv = c.price !== undefined ? row[c.price] : '', priceK = typeof pv === 'number' ? pv : 0;
+    var imgV = c.img !== undefined ? row[c.img] : '';
+    var folder = c.folder !== undefined ? _spCap_(row[c.folder]) : '';
+    items.push({
+      row: r + 1, stt: /^\d+$/.test(stt) ? Number(stt) : stt, group: group, name: name,
+      priceK: priceK, priceText: typeof pv === 'number' ? '' : _spCap_(pv),
+      mean: c.mean !== undefined ? _spCap_(row[c.mean]) : '', ask: c.ask !== undefined ? _spCap_(row[c.ask]) : '', msg: c.msg !== undefined ? _spCap_(row[c.msg]) : '',
+      folder: /^https?:\/\//i.test(folder) ? folder : '', hid: c.hid !== undefined ? _spCap_(row[c.hid]) : '',
+      img: _spIsCellImage_(imgV) ? 1 : 0
+    });
+  }
+  return { ok: true, items: items, at: new Date().toISOString() };
+}
+function spInfo_(p) {
+  var fresh = String((p && p.fresh) || '') === '1';
+  if (!fresh) { var hit = _cacheGetBig_(SP_INFO_CACHE_); if (hit) { try { var o = JSON.parse(hit); if (o && o.ok) return o; } catch (e0) {} } }
+  var out = spInfoRead_();
+  _cachePutBig_(SP_INFO_CACHE_, JSON.stringify(out), SP_INFO_TTL_);
+  return out;
+}
+function _spBytes_(blobLike) {
+  var mime = String(blobLike.getContentType() || ''), bytes = blobLike.getBytes();
+  if (mime.indexOf('image/') !== 0 || bytes.length > _DRIVE_IMG_MAX_BYTES_) return null;
+  return { base64: Utilities.base64Encode(bytes), mimeType: mime };
+}
+function spInfoImage_(p) {
+  var row = Math.round(Number(p.row) || 0), k = Math.max(0, Math.min(SP_INFO_MAX_IMG_ - 1, Math.round(Number(p.k) || 0)));
+  var w = Math.max(100, Math.min(1600, Math.round(Number(p.w) || 400)));
+  if (row < 2) return { ok: false, error: 'Thieu so dong.' };
+  var sh = _spSheet_(); if (!sh) return { ok: false, error: 'Khong tim thay tab thong tin san pham.' };
+  var hd = _spHeader_(sh.getRange(1, 1, 10, sh.getLastColumn()).getValues());
+  if (!hd || row <= hd.hr + 1) return { ok: false, error: 'Dong khong hop le.' };
+  var c = hd.c, list = [];   // list: {kind:'cell'|'url'|'drive', ...} theo thu tu uu tien
+  if (c.img !== undefined) {
+    var cell = sh.getRange(row, c.img + 1), v = cell.getValue();
+    if (_spIsCellImage_(v)) list.push({ kind: 'cell', v: v });
+    else { var u = _spImageUrlOf_(cell.getFormula ? cell.getFormula() : ''); if (u) list.push({ kind: 'url', url: u }); }
+  }
+  var fid = c.folder !== undefined ? _spFolderId_(sh.getRange(row, c.folder + 1).getValue()) : '';
+  var driveIds = [];
+  if (fid) {
+    try {
+      var it = DriveApp.getFolderById(fid).getFiles();
+      while (it.hasNext() && driveIds.length < SP_INFO_MAX_IMG_) { var f = it.next(); if (String(f.getMimeType() || '').indexOf('image/') === 0) driveIds.push({ id: f.getId(), name: String(f.getName()) }); }
+      driveIds.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+    } catch (e1) { if (!list.length) return { ok: false, error: 'Khong mo duoc thu muc anh tren Drive (chia se thu muc cho tai khoan chay script).' }; }
+  }
+  driveIds.forEach(function (d) { list.push({ kind: 'drive', id: d.id }); });
+  if (!list.length) return { ok: false, code: 'NOIMG', n: 0, error: 'Dong nay chua co anh (o Hinh Anh doc duoc / Thu muc anh).' };
+  if (k >= list.length) return { ok: false, code: 'RANGE', n: list.length, error: 'Khong co anh thu ' + (k + 1) + '.' };
+  var it0 = list[k], img = null;
+  try {
+    if (it0.kind === 'cell') {
+      var res = UrlFetchApp.fetch(it0.v.getContentUrl(), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (res.getResponseCode() === 200) img = _spBytes_(res.getBlob());
+    } else if (it0.kind === 'url') {
+      var res2 = UrlFetchApp.fetch(it0.url, { muteHttpExceptions: true });
+      if (res2.getResponseCode() === 200) img = _spBytes_(res2.getBlob());
+    } else img = _plibThumb_(it0.id, w) || _driveImageBase64_(it0.id);
+  } catch (e2) { img = null; }
+  if (!img) return { ok: false, n: list.length, error: 'Khong doc duoc anh (loi tai hoac qua 3MB).' };
+  return { ok: true, row: row, k: k, n: list.length, base64: img.base64, mimeType: img.mimeType, kind: it0.kind };
+}
+function spInfoDiag_() {
+  var sh = _spSheet_(); if (!sh) return { ok: false, error: 'Khong tim thay tab.' };
+  var vals = sh.getDataRange().getValues(), hd = _spHeader_(vals); if (!hd) return { ok: false, error: 'Khong co dong tieu de.' };
+  var c = hd.c, rows = [];
+  for (var r = hd.hr + 1; r < vals.length && rows.length < 120; r++) {
+    if (!String(vals[r][c.name] || '').trim()) continue;
+    var v = c.img !== undefined ? vals[r][c.img] : '';
+    rows.push({ row: r + 1, imgType: _spIsCellImage_(v) ? 'CellImage' : (v === '' || v == null ? 'empty' : typeof v), folder: c.folder !== undefined && /^https?:/i.test(String(vals[r][c.folder] || '')) ? 1 : 0 });
+  }
+  return { ok: true, sheet: sh.getName(), cols: c, rows: rows };
+}
+function spInfoGet_(action, p) {
+  try { return jsonOut_(action === 'spInfoImage' ? spInfoImage_(p || {}) : action === 'spInfoDiag' ? spInfoDiag_() : spInfo_(p || {})); }
+  catch (err) { return jsonOut_({ ok: false, error: 'Loi thong tin san pham: ' + (err && err.message || err) }); }
 }
 
 // ═══════════════════════════════════════════════════════

@@ -49,3 +49,13 @@ Duyên có thư mục Drive "Hình ảnh theo File Giá" (id mặc định `PLIB
 - Cây thư mục cache 30 phút (khoá `plibxScan_`), thư mục mới trên Drive có thể trễ tới 30 phút.
 - Đánh đổi đã báo Duyên: ai biết URL GAS (nằm trong repo công khai) đều đọc được ảnh + nội dung tư vấn. Muốn khoá lại thì thêm kiểm token ở `plibExtGet_` và đăng nhập trong extension.
 
+
+## Thông tin sản phẩm từ SHEET (17/12/2026, Duyên: "tích hợp Mèo AI Pancake, web viettat, app viết tắt, CRM — tên SP, hình ảnh, ý nghĩa, tin nhắn mẫu")
+Nguồn: tab `gid=2078815751` trong CÙNG file bảng giá (`PRICE_SS_ID`). Cột (tìm theo TÊN cột, bỏ dấu/hoa thường, dòng tiêu đề nằm trong 10 dòng đầu): STT · Dòng sản phẩm · Giá nhân 1000 đ · Hình Ảnh · Ý nghĩa nên nói · Câu hỏi gợi mở · Tin nhắn mẫu · Thư mục ảnh · Khóa ẩn. Dòng chỉ có chữ ở cột STT = tiêu đề NHÓM. Tab bị đổi tên/xoá: đặt Script Property `SP_INFO_SHEET` = tên tab.
+| Action (GET, KHÔNG cần đăng nhập, như plibProduct) | Trả về |
+|---|---|
+| spInfo (`fresh=1` bỏ cache 10 phút) | `items[{row,stt,group,name,priceK,priceText,mean,ask,msg,folder,hid,img}]` (ô ≤6000 ký tự; giá số → `priceK` nghìn đồng, giá chữ → `priceText`) |
+| spInfoImage `row=&k=&w=` | byte base64 ảnh thứ k của dòng: ảnh TRONG Ô (CellImage / `=IMAGE(url)`) trước, rồi ảnh trong "Thư mục ảnh" (chỉ thư mục GHI TRONG SHEET — client không tự chọn thư mục được). `n` = tổng ảnh; `code NOIMG/RANGE` |
+| spInfoDiag | từng dòng: loại giá trị ô Hình Ảnh (`CellImage`/`empty`/…) + có thư mục không |
+- ⚠ **CHƯA kiểm chứng trên sheet thật**: Apps Script có trả `CellImage` cho ảnh trong ô và `getContentUrl()` tải được bằng token OAuth hay không. Sau deploy chạy `…?action=spInfoDiag` — nếu cột `imgType` hiện `empty` cho dòng có ảnh thì ảnh trong ô KHÔNG đọc được, chỉ còn ảnh qua "Thư mục ảnh" (hoặc đổi cột Hình Ảnh sang công thức `=IMAGE("url công khai")`).
+- Test `tools/test-sp-info.js` (bố cục tab giả đúng như bản Duyên gửi).
