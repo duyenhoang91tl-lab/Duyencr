@@ -23,7 +23,7 @@ function boot(route, store) {
   // 1. khung + mệnh (tại chỗ)
   {
     const t = boot(() => ({})); const { $, $$, type, logText, calls, copied } = t;
-    ok(!!$('#pk-meo-fab') && $$('.pk-meo-modes button').length === 5, 'có nút mèo + 5 chế độ');
+    ok(!!$('#pk-meo-fab') && $$('.pk-meo-modes button').length === 6, 'có nút mèo + 6 chế độ');
     $('#pk-meo-fab').click(); $('[data-mode="menh"]').click(); await type('15/03/1990');
     ok(/Mệnh Thổ – Lộ Bàng Thổ/.test(logText()) && /Canh Ngọ/.test(logText()) && calls.length === 0, 'Zalo: 15/03/1990 → Lộ Bàng Thổ, tính tại chỗ (không gọi mạng)');
     $('[data-copy]').click(); await tick(); ok(/Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && !/nên tránh/i.test(copied[0]), 'Copy câu gửi khách đúng (hợp + sinh, từ 17/12 không còn dòng tránh)');

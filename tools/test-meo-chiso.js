@@ -34,7 +34,7 @@ function boot(side, withLib) {
     await type('1992'); ok(/Chưa thấy ngày sinh đầy đủ/.test(last()), 'chỉ có năm → cần ngày sinh đầy đủ');
   }
   { const t = boot('pancake', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0, 'thiếu than-so-hoc.js → chế độ KHÔNG hiện (không hiện nút hỏng)'); }
-  { const t = boot('zalo', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0 && t.modes().length === 5, 'Zalo (chưa có thư viện): vẫn 5 chế độ cũ, không có Chỉ số'); }
+  { const t = boot('zalo', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0 && t.modes().length === 6, 'Zalo (chưa có thư viện): 6 chế độ (có Đá / Mệnh), không có Chỉ số'); }
   { const t = boot('zalo', true); ok(t.modes().indexOf('🔢 Chỉ số') >= 0, 'nếu sau này Zalo nạp than-so-hoc.js → chế độ tự hiện, không cần sửa code'); }
   process.exit(bad ? 1 : 0);
 })();

@@ -4,6 +4,13 @@
 - ⚠ CHƯA kiểm chứng: Apps Script có đọc được **ảnh nằm trong ô** (CellImage) không. Sau khi deploy-gas xanh: mở `<GAS_URL>?action=spInfoDiag` — dòng nào có ảnh mà `imgType`="empty" thì ảnh trong ô không đọc được → khi đó ảnh lấy từ cột "Thư mục ảnh" (có ở ~15 dòng) hoặc đổi cột Hình Ảnh sang `=IMAGE("url")`.
 - ⏭ KẾ HOẠCH (mỗi bước 1 push): **2** viettat.html (web) thêm màn "🛍️ Thông tin SP" (`?sp=1` cho app) · **3** app Android thêm tab WebView giống tab Tra giá (Gia.kt) · **4** CRM: khung thông tin trong Thư viện sản phẩm (js/94) + tab tìm theo sheet · **5** Mèo AI Pancake/Zalo thêm chế độ 🛍️ Thông tin SP (SHARED + ENV: bg message `SP_INFO`/`SP_INFO_IMAGE`). ĐANG LÀM: bước 2.
 
+## 2026-12-17 (phiên Claude — MỤC "💎 ĐÁ / MỆNH" RIÊNG TRONG MÈO AI PANCAKE) — XONG, push main (extension: reload)
+- DUYÊN YÊU CẦU: Pancake AI có mục ý nghĩa đá/mệnh riêng; hỏi được cả mệnh lẫn tên đá; gợi ý đá/ngọc nào thì ý nghĩa đá/ngọc đó nằm ngay bên dưới.
+- Nguyên nhân gốc: ý nghĩa đá chỉ nằm trong nút "Copy gợi ý đá ngọc" của chế độ 🔮 Tính mệnh (màn hình chỉ hiện câu gợi ý, KHÔNG hiện ý nghĩa), còn hỏi tên đá phải gõ kèm chữ "ý nghĩa/tác dụng" ở chế độ bất kỳ → không có chỗ riêng, sale không biết có tính năng.
+- ✅ `extension-pancake/pancake-meo-ai.js` (khối SHARED, chép nguyên sang `extension-zalo/zalo-meo-ai.js` nên Zalo AI cũng có): chế độ mới `💎 Đá / Mệnh` (`runDa_`): gõ năm/ngày sinh → mệnh + câu gợi ý + khối "💎 Ý nghĩa" từng đá/ngọc được gợi ý; gõ tên đá (không cần chữ "ý nghĩa") → ý nghĩa; Copy = nội dung gửi khách; lưu ý tỳ hưu/hồ ly của Tourmaline chỉ hiện cho sale. Nguồn nội dung vẫn là `js/79-b-menh-tinh.js` (không sửa). Chế độ 🔮 Tính mệnh giữ nguyên.
+- Test: `tools/test-pk-meo-da.js` mới (16 ca Pancake + Zalo; `--mutate` 6/6 phá thử bị bắt). Sửa số chế độ 5→6 ở test-zalo-meo-ai, test-meo-chiso; thanh chế độ ở test-pk-meo-ai. Manifest Pancake 2026.12.17.8, Zalo 2026.12.17.6.
+- ⏭ VIỆC KẾ TIẾP: Duyên reload 2 extension (chrome://extensions), mở Mèo AI → "💎 Đá / Mệnh", thử "1990" và "thạch anh tóc vàng". Không đổi GAS/web nên không cần deploy. ĐANG LÀM: không.
+
 ## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — XONG BƯỚC CUỐI: viettat.html nút "💎 Chép đá ngọc", push main
 - ✅ `viettat.html` (màn 🔮 Mệnh & chỉ số, mở ở app Android qua "Mệnh"): thêm nút **"💎 Chép đá ngọc"** cạnh "📋 Chép mệnh" (`mhTextD` = `menhDaReply_`, copy riêng, khoá khi chưa/sai ngày). `test-viettat-menh.js` thêm test + phá thử. Sửa `test-pro-dock-da.js`/`test-viettat-menh.js` theo xưng hô mặc định MỚI "chị" (phiên khác đổi 17/12, commit 519bf80a).
 - LƯU Ý: có phiên khác cũng đã thêm ý nghĩa 3 đá chung (commit 71c81b92) — đã gộp, `MENH_DA_CHUNG_` chỉ còn 1 khai báo, mọi test xanh.

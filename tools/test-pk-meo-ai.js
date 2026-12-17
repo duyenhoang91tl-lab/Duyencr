@@ -25,7 +25,7 @@ function boot(handler) {
   const t = boot(); const { $, $$, w } = t;
   ok(!!$('#pk-meo-fab') && !!$('#pk-meo') && !$('#pk-meo').classList.contains('on'), 'có nút mèo nổi + khung đang ĐÓNG');
   ok($('#pk-meo-fab svg.pk-meo-cat') && $('#pk-meo .pk-meo-h svg'), 'icon mèo ở nút nổi + tiêu đề');
-  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '👤 Khách đang mở|⏰ Nhắc hẹn hôm nay|💰 Giá sản phẩm|📦 Tồn kho|🔮 Tính mệnh', 'thanh chế độ: Khách + Nhắc hẹn + Giá + Tồn kho + Tính mệnh');
+  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '👤 Khách đang mở|⏰ Nhắc hẹn hôm nay|💰 Giá sản phẩm|📦 Tồn kho|🔮 Tính mệnh|💎 Đá / Mệnh', 'thanh chế độ: Khách + Nhắc hẹn + Giá + Tồn kho + Tính mệnh + Đá / Mệnh');
   $('#pk-meo-fab').click(); ok($('#pk-meo').classList.contains('on'), 'bấm nút mèo → MỞ khung');
   ok(/GIÁ/.test($('.pk-meo-hint').textContent), 'chế độ mặc định = Giá, có dòng hướng dẫn');
   $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'bấm × → ĐÓNG');
