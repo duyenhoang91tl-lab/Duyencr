@@ -1,3 +1,9 @@
+## 2026-12-17 (phiên Claude — TRA MÃ BỐC THĂM TRONG PANCAKE AI, bước 2/2) — XONG, push main
+- ✅ Pancake AI: mục "🎁 Mã bốc thăm" có nút "🔎 Tra mã" (dùng ô SĐT hiện có, tự điền theo khách đang mở). Hiện tổng số mã + đã kích hoạt/chờ đơn/hủy/trúng, rồi từng mã: nhãn trạng thái · ngày đặt · sale · đơn POS. Message `LUCKY_BY_PHONE` → `handleLuckyByPhone` (handler riêng như luckyCreate, giữ `code` AUTH/PHONE) → GAS `luckyByPhone` (bước 1). Hàm thuần `_luckyLookMsg_`. Manifest 2026.12.17.7.
+- Test `tools/test-pancake-lucky-look.js` (13 ca; phá thử 4 kiểu đều đỏ); `test-pancake-lucky.js` vẫn xanh. `ext-parity-allow.json`: thêm gap `luckyByPhone` (onlyPancake). Parity còn 2 lệch KHÔNG phải của phiên này: action "p" (zalo-viettat.js) và "img" (pancake-background.js).
+- ⚠ Duyên: reload extension Pancake AI ở chrome://extensions; kiểm tab Actions xem deploy-gas (luckyByPhone) đã xanh — chưa xanh thì nút báo lỗi.
+- ⏭ VIỆC KẾ TIẾP: làm nút Tra mã cho Zalo AI (xoá gap luckyByPhone) → (tuỳ chọn) viettat.html → B6 → B9 soát cuối.
+
 ## 2026-12-17 (phiên Claude — MÈO AI PANCAKE + CRM: CHỈ GỌI KHÁCH LÀ "CHỊ", XƯNG "EM" — XONG 2/2 (WEB + 2 EXTENSION + GAS), push main)
 - DUYÊN YÊU CẦU: Mèo AI Pancake + CRM chỉ gọi khách là chị xưng em, không "anh/chị"; khi hỏi ý nghĩa đá ngọc cũng phản hồi như vậy. (Phần HỎI Ý NGHĨA đá/ngọc đã có từ phiên khác — `menhDaHoi_`/`menhDaYNghia_`, chạy ở mọi chế độ Mèo AI; bước này chỉ đổi cách xưng hô của nó.)
 - NGUYÊN NHÂN GỐC: thư viện mệnh/đá ngọc (`js/79-b-menh-tinh.js`, bản sao `extension-pancake/ai-menh-tinh.js`, `extension-zalo/ai-menh-tinh.js`) đặt mặc định `xungHo = 'anh/chị'` cho 3 hàm: `menhReply_` (câu mệnh), `menhDaReply_` (gợi ý đá), `menhDaYNghia_` (ý nghĩa đá/ngọc); dock CRM `js/38-pro-dock.js` cũng truyền 'anh/chị' + ô chọn xưng hô để "anh/chị" đứng đầu.

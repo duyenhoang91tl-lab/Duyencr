@@ -460,6 +460,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Tra mã bốc thăm (B5c): GAS luckyByPhone (khoá extension `ek` tự gắn ở lớp fetch chung). Handler riêng, giữ nguyên `code` (AUTH/PHONE) cho panel.
+  if (msg?.type === "LUCKY_BY_PHONE") {
+    handleLuckyByPhone(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   if (msg?.type === "SAVE_MESSAGE_TEMPLATE") {
     handleSaveMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -1603,6 +1611,19 @@ async function handleLuckyCreate(p) {
   if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
   const cs = String(p?.saleName || "").trim();
   const body = { action: "luckyCreate", phone: String(p?.phone || ""), date: String(p?.date || ""), n: Number(p?.n), name: String(p?.name || ""), saleName: cs, userName: cs };
+  let res;
+  try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  const data = await res.json();
+  if (!data) throw new Error("GAS không trả lời.");
+  return data;
+}
+async function handleLuckyByPhone(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const cs = String(p?.saleName || "").trim();
+  const body = { action: "luckyByPhone", phone: String(p?.phone || ""), saleName: cs, userName: cs };
   let res;
   try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
   catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
