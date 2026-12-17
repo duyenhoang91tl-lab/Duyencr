@@ -1,3 +1,11 @@
+## 2026-12-17 (phiên Claude — 💡 GỢI Ý KHI GÕ: MẶC ĐỊNH TẮT Ở CẢ ZALO AI) — XONG, push main (extension: reload)
+- DUYÊN YÊU CẦU: gợi ý khi nhắn — bật mới có, mặc định tắt; gọi phím tắt mới hiện.
+- Nguyên nhân gốc: phiên trước (16/12) cố ý để Zalo AI giữ 💡 gợi ý khi gõ (`vtKw`) mặc định BẬT trong khi Pancake đã TẮT → ở Zalo gõ chữ có trong từ khoá là tự bật gợi ý.
+- ✅ Bỏ override riêng của Zalo ở `tools/derive-zalo-viettat.js` → Zalo theo Pancake (`vtKw` mặc định TẮT); `zalo-options.js/html` checkbox "💡 Gợi ý khi gõ" mặc định TẮT. Gõ tắt (`vtOn`) giữ nguyên mặc định BẬT như Duyên đã chọn; phím gọi bảng (`\`) và gõ đúng viết tắt vẫn hiện như cũ.
+- Test: derive --check khớp; mọi test-viettat* + test-*zalo* xanh (ca "vtKw chưa đặt → TẮT" giờ chạy chung cho cả Zalo).
+- ⚠ Máy Zalo đã từng lưu `vtKw=true` vẫn đang bật → vào Cài đặt Zalo AI bỏ tick "💡 Gợi ý khi gõ". (Một bản thử nút "⌨ Gõ tắt" ở header Zalo nằm ở nhánh local `backup-gotat-mine`, KHÔNG push vì trái hướng phiên kia.)
+- ⏭ VIỆC KẾ TIẾP: Duyên reload extension Zalo AI và thử. Còn: nút Tra mã bốc thăm cho Zalo AI; đính kèm tệp tài liệu (PDF/Word) cho viết tắt — chờ Duyên xác nhận.
+
 ## 2026-12-17 (phiên Claude — TRA MÃ BỐC THĂM TRONG PANCAKE AI, bước 2/2) — XONG, push main
 - ✅ Pancake AI: mục "🎁 Mã bốc thăm" có nút "🔎 Tra mã" (dùng ô SĐT hiện có, tự điền theo khách đang mở). Hiện tổng số mã + đã kích hoạt/chờ đơn/hủy/trúng, rồi từng mã: nhãn trạng thái · ngày đặt · sale · đơn POS. Message `LUCKY_BY_PHONE` → `handleLuckyByPhone` (handler riêng như luckyCreate, giữ `code` AUTH/PHONE) → GAS `luckyByPhone` (bước 1). Hàm thuần `_luckyLookMsg_`. Manifest 2026.12.17.7.
 - Test `tools/test-pancake-lucky-look.js` (13 ca; phá thử 4 kiểu đều đỏ); `test-pancake-lucky.js` vẫn xanh. `ext-parity-allow.json`: thêm gap `luckyByPhone` (onlyPancake). Parity còn 2 lệch KHÔNG phải của phiên này: action "p" (zalo-viettat.js) và "img" (pancake-background.js).

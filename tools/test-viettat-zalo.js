@@ -79,7 +79,7 @@ async function boot(opts) {
   const KW = await boot({ local: { vtKw: false } }), tk = KW.w.document.getElementById('t'); KW.typeTA(tk, 'gia');
   ok(KW.popup() === null, 'khởi động với vtKw=false: từ khoá không gợi ý');
   const KD = await boot({ noVtKw: true }), tkd = KD.w.document.getElementById('t'); KD.typeTA(tkd, 'gia');
-  ok(KD.popup() !== null, 'chưa từng đặt vtKw: mặc định BẬT (Zalo, hành vi cũ)');
+  ok(KD.popup() === null, 'chưa từng đặt vtKw: mặc định TẮT (đổi 16/12)');
   E.typeTA(ta, 'g'); ok(E.popup() === null, 'tu khoa chi 1 ky tu khong goi y (chi khop viet tat day du)');
   E.typeTA(ta, 'ch '); ok(E.popup() === null, 'sau dau cach khong goi y nua');
   E.typeTA(ta, 'xyz'); ok(E.popup() === null, 'khong khop -> khong popup');
