@@ -5,6 +5,14 @@
 - ⚠ Duyên: Ctrl+F5 CRM web → Tạo đơn → chọn SP có nhiều chất liệu: thấy dropdown; bấm "🏷 Hiện mã SP (POS)" nếu cần xem/sửa mã.
 - ⏭ VIỆC KẾ TIẾP: tuỳ Duyên — B4b Mã bốc thăm; bản Play riêng bước 3–4. Nếu muốn dropdown chất liệu cũng cho dòng thêm tay (chưa có bảng giá) thì làm riêng. ĐANG LÀM: không.
 
+## 2026-12-17 (phiên Claude — TẠO ĐƠN: SỬA LỖI NÚT "📋 SAO CHÉP ĐƠN GỬI KHÁCH" KHÔNG COPY ĐƯỢC) — push main (chỉ WEB, không đụng GAS)
+- DUYÊN: "fix lỗi ko copy được đơn trong mục tạo đơn" (kèm ảnh nút Sao chép đơn gửi khách ở khung Thanh toán).
+- NGUYÊN NHÂN GỐC: `_coCopyOrder` (js/99-d-crm-order.js) `await mtLoadBanned_()` (gọi mạng GAS lấy "từ cấm", chậm vài giây khi hết cache 30 phút) RỒI MỚI ghi clipboard. Trình duyệt chỉ cho ghi clipboard trong khoảng ngắn sau cú bấm (Safari: ngay lập tức sau `await`) → hết hiệu lực thao tác người dùng → `writeText` và `execCommand('copy')` cùng bị từ chối → "Không sao chép được". Lỗi chập chờn: lúc có cache từ cấm thì chép được, hết cache thì hỏng.
+- ✅ Sửa: dựng bản chép NGAY bằng từ cấm đang có (bộ nhớ/localStorage) rồi GHI clipboard NGAY trong cú bấm bằng `ClipboardItem` nhận Promise (nội dung cuối chờ từ cấm mới tối đa 1,5s mà vẫn giữ quyền ghi); không hỗ trợ/bị từ chối → `writeText` đồng bộ → `execCommand`; vẫn bị chặn → hiện HỘP CHỮ bôi đen sẵn để Ctrl+C; lỗi dựng nội dung thì báo rõ (trước đây nuốt im). js/99-d-crm-order.js v=20261217b (phiên khác đã dùng 20261217a cho chất liệu dropdown — đã gộp cả hai thay đổi).
+- 🧪 tools/test-crm-order-copy-click.js (11 ca: mạng treo vẫn ghi ngay & xong ≤1,5s; áp từ cấm; không ClipboardItem; bị từ chối → rơi về; chặn hết → hộp Ctrl+C, không báo "đã sao chép" sai; đơn rỗng; lỗi dựng). Phá thử về `await mtLoadBanned_()` trước khi ghi → đỏ. Cả bộ tools/test-crm-order-*.js xanh.
+- ⚠️ CHƯA đổi: việc TỰ chép sau khi bấm Lưu đơn (`_coSave`) vẫn dùng đường cũ (sau khi chờ mạng nên hay bị chặn → toast chỉ nút "Sao chép đơn"); nếu Duyên muốn tự chép sau Lưu cũng có hộp Ctrl+C thì báo.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5 → Tạo đơn → thêm SP → bấm "Sao chép đơn gửi khách" → dán thử. Nếu vẫn lỗi: gửi ảnh thông báo hiện ra (hoặc trình duyệt/máy đang dùng) để rà tiếp. POS B5 (donPhones/Supabase…) vẫn như mục bên dưới.
+
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
 - ✅ Đã xong: TOÀN BỘ bước 3/3: 2 extension, background, CRM (Trợ lý AI + Cấu hình), `viettat.html`; test `tools/test-menh-load.js`.
 - 🔧 Đang làm: không.

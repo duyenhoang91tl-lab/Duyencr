@@ -818,14 +818,51 @@ function _coCopyText(o, banned){
   if (c.paid > 0) lines.push(c.due > 0 ? 'Đã chuyển khoản: ' + k(c.paid) + ' · còn lại ' + k(c.due) : 'ĐÃ CHUYỂN FULL');
   return lines.map(function(l){ return _coSanitize(l, banned); }).join('\n');
 }
+// ── Nút "📋 Sao chép đơn gửi khách" (Duyên 2026-12-17: "không copy được đơn trong mục tạo đơn") ──
+// NGUYÊN NHÂN GỐC: bản cũ `await mtLoadBanned_()` (gọi mạng GAS lấy "từ cấm", chậm vài giây khi hết cache 30 phút) RỒI MỚI ghi clipboard. Trình duyệt chỉ cho ghi
+// clipboard trong ~vài giây sau cú bấm (Safari: ngay lập tức sau khi `await`) → hết hiệu lực "thao tác người dùng" → writeText + execCommand đều bị từ chối → báo
+// "Không sao chép được". Nay: (1) dựng bản chép NGAY bằng danh sách từ cấm đang có (bộ nhớ/localStorage), (2) GHI clipboard NGAY trong cú bấm bằng ClipboardItem nhận
+// Promise (nội dung cuối có thể chờ tối đa 1,5 giây để lấy từ cấm mới mà vẫn giữ quyền ghi), (3) trình duyệt không hỗ trợ/từ chối → ghi đồng bộ bản đã có,
+// (4) vẫn không được → hiện HỘP CHỮ đã bôi đen để bấm Ctrl+C thủ công (không bao giờ "bó tay").
+function _coBannedNow(){
+  var b = (typeof _mtBanned !== 'undefined' && _mtBanned) || [];
+  if (!b.length){ try { var c = JSON.parse(localStorage.getItem('ome_mt_banned') || 'null'); if (c && Array.isArray(c.list)) b = c.list; } catch(e){} }
+  return b;
+}
+async function _coWriteNow(text){   // ghi ngay; true = đã vào clipboard
+  try { if (navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; } } catch(e){}
+  try { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { ta.setSelectionRange(0, text.length); } catch(e2){} var okc = document.execCommand('copy'); document.body.removeChild(ta); return !!okc; } catch(e3){ return false; }
+}
+function _coShowCopyBox(text){   // chốt cuối: hộp chữ bôi đen sẵn để Ctrl+C
+  try {
+    var old = document.getElementById('co-copybox'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'co-copybox';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+    ov.innerHTML = '<div style="background:var(--surface,#fff);color:var(--text,#222);border-radius:12px;max-width:460px;width:100%;padding:14px 16px"><div style="font-weight:700;margin-bottom:6px">Trình duyệt chặn tự sao chép — bấm Ctrl+C (hoặc giữ chữ → Sao chép)</div><textarea id="co-copybox-ta" readonly style="width:100%;height:220px;box-sizing:border-box;font-size:13px"></textarea><div style="text-align:right;margin-top:8px"><button class="btn" id="co-copybox-x">Đóng</button></div></div>';
+    document.body.appendChild(ov);
+    var ta = ov.querySelector('#co-copybox-ta'); ta.value = text; ta.focus(); ta.select();
+    ov.querySelector('#co-copybox-x').onclick = function(){ ov.remove(); };
+    return true;
+  } catch(e){ return false; }
+}
 async function _coCopyOrder(){
-  var o = _coNow();
-  try { if (typeof mtLoadBanned_ === 'function') await mtLoadBanned_(); } catch(e){}
-  var text = _coCopyText(o, (typeof _mtBanned !== 'undefined' && _mtBanned) || []);
-  if (!text){ _coNote('Chưa có sản phẩm nào trong đơn để sao chép.'); return; }
+  var o = _coNow(), text0 = '';
+  try { text0 = _coCopyText(o, _coBannedNow()); } catch(e){ _coNote('Không dựng được nội dung đơn để sao chép: ' + (e && e.message || e)); return; }
+  if (!text0){ _coNote('Chưa có sản phẩm nào trong đơn để sao chép.'); return; }
   var done = function(){ if (typeof toast === 'function') toast('📋 Đã sao chép đơn — dán vào khung chat để gửi khách'); };
-  try { await navigator.clipboard.writeText(text); done(); }
-  catch(e){ try { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); } catch(e2){ _coNote('Không sao chép được — hãy thử lại.'); } }
+  // Bản cuối: chờ từ cấm mới nhất tối đa 1,5 giây (không để mất quyền ghi clipboard); lỗi/quá hạn → dùng bản đã dựng.
+  var finalText = function(){
+    var load = Promise.resolve(); try { if (typeof mtLoadBanned_ === 'function') load = Promise.resolve(mtLoadBanned_()).catch(function(){}); } catch(e){}
+    return Promise.race([load, new Promise(function(r){ setTimeout(r, 1500); })]).then(function(){ try { return _coCopyText(o, _coBannedNow()) || text0; } catch(e){ return text0; } });
+  };
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined'){
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': finalText().then(function(t){ return new Blob([t], { type: 'text/plain' }); }) })]);
+      done(); return;
+    }
+  } catch(e){}
+  if (await _coWriteNow(text0)){ done(); return; }
+  if (!_coShowCopyBox(text0)) _coNote('Không sao chép được — hãy thử lại.');
 }
 // In (F4): đơn ĐÃ lưu → in ngay; CHƯA lưu → lưu rồi in. Mở cửa sổ in NGAY lúc bấm (còn trong thao tác của người dùng) rồi mới chờ lưu,
 // nếu không trình duyệt sẽ chặn popup vì đã qua bước chờ mạng. Lưu lỗi (thiếu SĐT/SP…) thì đóng cửa sổ, thông báo lỗi như bấm Lưu.
