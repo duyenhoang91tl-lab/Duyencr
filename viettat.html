@@ -211,6 +211,7 @@
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden], #gi-opts[hidden] { display:none; }
   body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close, body.giaonly #sp-close { display:none !important; }
+  body.giaonly #sp-wrap.back #sp-close { display:inline-block !important; }   /* mở từ nút 🛍️ trong màn Tra giá (app Android: không có menu ⋮) → vẫn phải có nút quay lại */
   /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
   #sp-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
   #sp-wrap[hidden] { display:none; }
@@ -325,7 +326,7 @@
   </div>
 </div>
 <div id="gia-wrap" hidden>
-  <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><button type="button" class="btn" id="gi-close">✕ Đóng</button></div>
+  <div class="gh"><b>💰 Tra giá / Đơn mẫu</b><span><button type="button" class="btn" id="gi-sp">🛍️ Thông tin SP</button> <button type="button" class="btn" id="gi-close">✕ Đóng</button></span></div>
   <div class="gb">
     <input id="gi-q" type="search" placeholder="Gõ tên sản phẩm để tra giá…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <label class="gchk" title="Chỉ thêm SP bảng giá không có, theo đơn POS 10 ngày gần nhất"><input type="checkbox" id="gi-pos"> Giá POS</label>
@@ -1660,10 +1661,11 @@ async function spLoadImg(row) {
   if (got.none) { if (got.code === 'NOIMG') box.style.display = 'none'; else box.textContent = got.err || 'Chưa có ảnh.'; return; }
   box.innerHTML = '<img alt="" src="' + got.src + '">' + (got.n > 1 ? '<div><span class="nv" data-spnav="-1">‹</span>' + (k + 1) + '/' + got.n + '<span class="nv" data-spnav="1">›</span></div>' : '');
 }
-function spOpen() { $('sp-wrap').hidden = false; document.body.classList.add('lock'); spLoad(); spDraw(); setTimeout(function () { try { $('sp-q').focus(); } catch (e) {} }, 150); }
-function spClose() { $('sp-wrap').hidden = true; document.body.classList.remove('lock'); }
+function spOpen(back) { $('sp-wrap').classList.toggle('back', !!back); $('sp-wrap').hidden = false; document.body.classList.add('lock'); spLoad(); spDraw(); setTimeout(function () { try { $('sp-q').focus(); } catch (e) {} }, 150); }
+function spClose() { $('sp-wrap').hidden = true; if ($('gia-wrap').hidden) document.body.classList.remove('lock'); }
 $('spbtn').addEventListener('click', function () { closeLayers(); spOpen(); });
 $('sp-close').addEventListener('click', spClose);
+$('gi-sp').addEventListener('click', function () { spOpen(true); });   // nút 🛍️ trong màn Tra giá (app Android dùng màn này, không có menu ⋮)
 $('sp-q').addEventListener('input', function () { SP.open = 0; spDraw(); });
 $('sp-res').addEventListener('click', function (e) {
   var t = e.target;

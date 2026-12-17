@@ -53,5 +53,12 @@ srv.listen(0, async () => {
   type('phu quy'); rows()[0].querySelector('.rh').click(); await tick(300);
   ok(/chưa có nội dung tư vấn/.test($('sp-res').textContent) && d.querySelector('[data-spimg="7"]').style.display === 'none', 'dòng không có nội dung: báo; không có ảnh (NOIMG) → ẩn khung ảnh');
   rows()[0].querySelector('.rh').click(); ok(!d.querySelector('.sd'), 'bấm lại dòng → thu gọn');
+  // ── Từ màn Tra giá (app Android chỉ có màn này, không có menu ⋮): nút 🛍️ mở màn Thông tin SP, có nút Đóng để quay lại ──
+  w.spClose(); d.body.classList.add('giaonly'); w.giaOpen();
+  ok(!$('gia-wrap').hidden && $('sp-wrap').hidden, 'đang ở màn Tra giá (giaonly)');
+  $('gi-sp').click(); await tick(200);
+  ok(!$('sp-wrap').hidden && $('sp-wrap').classList.contains('back') && w.getComputedStyle($('sp-close')).display !== 'none', 'bấm 🛍️ Thông tin SP trong Tra giá → mở màn SP, nút ✕ Đóng HIỆN (giaonly vẫn quay lại được)');
+  $('sp-close').click(); ok($('sp-wrap').hidden && !$('gia-wrap').hidden && d.body.classList.contains('lock'), 'Đóng → về lại màn Tra giá (vẫn khoá cuộn nền)');
+  w.giaClose(); w.spOpen(false); ok(!$('sp-wrap').classList.contains('back') && w.getComputedStyle($('sp-close')).display === 'none', '?sp=1 (không có Tra giá phía sau): nút Đóng vẫn ẩn như màn Mệnh/Tra giá của app');
   console.log(bad ? 'THAT BAI ' + bad : 'XONG'); srv.close(); dom.window.close(); process.exit(bad ? 1 : 0);
 });
