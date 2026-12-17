@@ -177,14 +177,33 @@ function _coSearchPos(toks){
   return _coCat.pos.filter(function(y){ return toks.every(function(t){ return y._w.indexOf(' ' + t + (/^\d+$/.test(t) ? ' ' : '')) >= 0; }); })
     .sort(function(a, b){ return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 40);
 }
+// 2026-12-17: cùng 1 dòng sản phẩm (cùng tên, các chất liệu/size khác nhau) thì giá NHỎ lên trên (VD dây chuyền vàng: size 8 4.050.000 trước size 1 4.550.000).
+// Các dòng sản phẩm giữ thứ tự xuất hiện đầu tiên trong bảng giá; SP chưa có giá xếp cuối nhóm; giá bằng nhau giữ thứ tự bảng giá.
+var _CO_PICK_MAX = 30;
+function _coSortByPrice(list){
+  var groups = {}, order = [];
+  list.forEach(function(x, i){
+    var key = _coWords(x.t || x.m || '').trim(), g = groups[key];
+    if (!g){ g = groups[key] = []; order.push(key); }
+    g.push({ x: x, i: i });
+  });
+  var pr = function(x){ var v = Number(x.p); return v > 0 ? v : Infinity; };
+  var out = [];
+  order.forEach(function(key){
+    groups[key].sort(function(a, b){ var pa = pr(a.x), pb = pr(b.x); return pa === pb ? a.i - b.i : (pa < pb ? -1 : 1); })
+      .forEach(function(e){ out.push(e.x); });
+  });
+  return out;
+}
 function _coSearch(q){
   var toks = _coWords(q).trim().split(' ').filter(Boolean), out = [];
   if (!toks.length) return out;
-  for (var i = 0; i < _coCat.items.length && out.length < 12; i++){
+  for (var i = 0; i < _coCat.items.length; i++){
     var x = _coCat.items[i], ok = true;
     for (var k = 0; k < toks.length; k++) if (x._w.indexOf(toks[k]) < 0){ ok = false; break; }
     if (ok) out.push(x);
   }
+  out = _coSortByPrice(out).slice(0, _CO_PICK_MAX);
   // Duyên 2026-12-12: BẢNG GIÁ ưu tiên. Giá POS mặc định ẨN; chỉ khi tích ô "Giá POS" mới thêm SP/giá từ đơn POS, và CHỈ đơn trong _CO_POS_DAYS ngày gần nhất.
   // SP POS trùng tên với dòng bảng giá đã ra thì bỏ (bảng giá thắng) — POS chỉ bổ sung SP bảng giá không có.
   if (!_coPick.usePos) return out;
@@ -266,19 +285,26 @@ function _coMatHtml(it, i){
     it.matOpts.map(function(o, j){ return '<label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') +
     '</div></details>';
 }
-function _coAddItem(it){
-  _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
+// top = true: dòng mới nằm TRÊN CÙNG danh sách (dùng khi chọn từ ô tìm sản phẩm — 2026-12-17); mặc định thêm xuống cuối như cũ. Trả về dòng vừa thêm.
+function _coAddItem(it, top){
+  var ni = Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {});
+  if (top) _co.items.unshift(ni); else _co.items.push(ni);
   _coRender();
+  return ni;
+}
+// SP đã có trong đơn mà chọn lại: tăng số lượng và đưa dòng đó lên trên cùng.
+function _coBumpItem(e){
+  e.qty = Math.floor(_coNum(e.qty)) + 1;
+  var k = _co.items.indexOf(e); if (k > 0){ _co.items.splice(k, 1); _co.items.unshift(e); }
 }
 function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy giá đá Saphia/Ruby; bỏ trống = giá mặc định
   var x = _coPick.list[i]; if (!x) return;
   if (x.pos){   // SP nguồn từ đơn POS: giá ĐỒNG (không nhân nghìn), có mã thì điền luôn
     var pn = String(x.t || '');
     var pa = x.attr || '';   // danh mục POS: mỗi mẫu mã là 1 dòng riêng (cùng tên khác mã thì không gộp)
-    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.code || pe.code === x.code)){ pe.qty = Math.floor(_coNum(pe.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.code || pe.code === x.code)){ _coBumpItem(pe); _coPick.q = ''; _coRender(); return; } }
     _coPick.q = '';
-    _coAddItem({ name: pn, note: pa, price: x.vnd, code: x.code || '', codeSrc: x.code ? 'pos' : '' });
-    return _coCodeAsk([_co.items[_co.items.length - 1]]);
+    return _coCodeAsk([_coAddItem({ name: pn, note: pa, price: x.vnd, code: x.code || '', codeSrc: x.code ? 'pos' : '' }, true)]);
   }
   // cùng sản phẩm đã có trong đơn → tăng số lượng thay vì thêm dòng trùng
   var nm = String(x.t || x.m || ''), mats = _coMatOptions(x.c), nt = [mats ? '' : x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · ');
@@ -289,10 +315,9 @@ function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy gi�
     nt = [nt, 'Đá ' + st[1]].filter(Boolean).join(' · ');
     cl = (cl.replace(/sapp?hire|sapp?hia|ruby|rubi/gi, ' ').replace(/\s+/g, ' ').trim() + ' ' + st[1]).trim();
   }
-  if (!mats) for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ e.qty = Math.floor(_coNum(e.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+  if (!mats) for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ _coBumpItem(e); _coPick.q = ''; _coRender(); return; } }
   _coPick.q = '';
-  _coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined });
-  return _coCodeAsk([_co.items[_co.items.length - 1]]);
+  return _coCodeAsk([_coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined }, true)]);
 }
 function _coDelItem(i){ _co.items.splice(i, 1); _coRender(); }
 function _coItemSet(i, k, v){
