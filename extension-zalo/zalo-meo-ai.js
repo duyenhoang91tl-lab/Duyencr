@@ -141,6 +141,27 @@
     return { text: txt + (luu ? '\n⚠ ' + luu : ''), copy: txt, provider: 'Bảng đá ngọc của team (tra trực tiếp, không dùng AI)' };
   }
 
+  // 💎 CHẾ ĐỘ ĐÁ / MỆNH (Duyên 2026-12-17: "cho một mục ý nghĩa đá/mệnh riêng"): 1 ô hỏi được CẢ HAI —
+  //   · gõ năm/ngày sinh → mệnh + câu gợi ý đá ngọc, và BÊN DƯỚI là ý nghĩa của TỪNG đá/ngọc vừa gợi ý (PkMenh.daReply đã gồm khối "💎 Ý nghĩa");
+  //   · gõ tên đá/ngọc ("thạch anh tóc vàng", "ý nghĩa ruby") → ý nghĩa đá đó (không cần từ "ý nghĩa").
+  // Tra bảng team chốt (js/79), KHÔNG dùng AI, không gọi mạng. Nút Copy = đúng nội dung hiển thị (gửi khách).
+  async function runDa_(q) {
+    const P = window.PkMenh; if (!P || !P.daReply || !P.daTim) return { text: '⚠ Chưa nạp bảng đá ngọc — tải lại trang ' + ENV.page + ' (Ctrl+F5) sau khi reload extension.' };
+    const list = safe(() => P.daTim(q), []);
+    if (list.length) return runDaNgoc_(list);
+    const p = P.parse(q);
+    if (p) {
+      const r = P.tinh(p.year, p.hasDate ? p.month : 0, p.hasDate ? p.day : 0);
+      if (!r || !r.ok) return { text: '⚠ ' + ((r && r.error) || 'Không tính được mệnh.') };
+      const da = safe(() => P.daReply(r), '');
+      if (!da) return { text: '⚠ Không có gợi ý đá cho mệnh ' + r.hanh + '.' };
+      const sub = r.hasDate ? 'sinh ' + r.src + ' · năm ' + r.canChi + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + r.canChi + ' (cần ngày sinh nếu sinh tháng 1–2 dương lịch)';
+      const html = '<div class="pk-meo-menh"><div class="pk-meo-mh">Mệnh ' + esc(r.hanh) + ' – <span class="pk-meo-na">' + esc(r.napAm) + '</span></div><div class="pk-meo-ms">' + esc(sub) + '</div><div class="pk-meo-t">' + esc(da) + '</div></div>';
+      return { html: html, copy: da, provider: 'Bảng đá ngọc + mệnh của team (tra trực tiếp, không dùng AI)' };
+    }
+    return { text: 'Gõ NĂM/NGÀY SINH (vd 1990, 15/03/1990) để xem đá hợp mệnh kèm ý nghĩa từng đá, hoặc gõ TÊN đá/ngọc (vd thạch anh tóc vàng, ruby, ngọc bích, opal) để xem ý nghĩa.' };
+  }
+
   // ═══════════ CHẾ ĐỘ 💰 GIÁ SẢN PHẨM ═══════════
   // Duyên 2026-12-17: "mục check giá y như phần tạo đơn trên CRM". Tra Y HỆT ô chọn sản phẩm ở Tạo đơn CRM (js/99-d-crm-order.js):
   // tải bảng giá (GAS priceCatalogFlat, giá NGHÌN đồng → ×1000 nếu <100000), tìm KHÔNG DẤU, mọi từ gõ phải có trong tên/chất liệu/size/nhóm/màu,
@@ -289,6 +310,8 @@
       hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
       hint: 'Điền NĂM SINH hoặc NGÀY THÁNG NĂM SINH của khách → ra mệnh kèm tên nạp âm (vd Lộ Bàng Thổ), màu tương sinh, tương hợp và màu cần tránh. Có ngày sinh thì tính theo âm lịch (sinh trước Tết lấy năm trước).' },
+    { id: 'da', label: '💎 Đá / Mệnh', ph: 'Gõ năm sinh (1990) hoặc tên đá (thạch anh tóc vàng)…', run: runDa_, sug: ['1990', '15/03/1985', 'ý nghĩa thạch anh tóc vàng', 'ngọc bích có tác dụng gì', 'opal'],
+      hint: 'Hỏi ĐÁ / NGỌC / MỆNH trong 1 ô: gõ NĂM hoặc NGÀY SINH → ra mệnh + đá ngọc nên đeo, BÊN DƯỚI có ý nghĩa của từng đá được gợi ý. Hoặc gõ TÊN đá (thạch anh tóc vàng, ruby, ngọc bích, tourmaline…) → xem ý nghĩa. Nội dung do team chốt, không dùng AI; bấm Copy để gửi khách.' },
     { id: 'chiso', label: '🔢 Chỉ số', ph: 'Gõ ngày sinh đầy đủ (vd 15/03/1992)…', run: runChiSo_, noMenh: true, needs: 'chiSoTim_', sug: ['15/03/1992', '29/03/1993'],
       hint: 'Gõ NGÀY SINH đầy đủ để xem CHỈ SỐ: ngày, tháng, năm mỗi cụm cộng về 1 số (chỉ kết quả cuối đường đời / chỉ số năm ra 11, 22, 33, 44 mới giữ), kèm chỉ số đường đời và chỉ số năm.' }
   ].filter((m) => !m.needs || typeof window[m.needs] === 'function');   // mode có cờ needs chỉ hiện khi thư viện tương ứng đã nạp (Zalo chưa có than-so-hoc.js)
@@ -340,10 +363,10 @@
     let m = (modeId && MODES.filter((x) => x.id === modeId)[0]) || mode();
     const q = String(question == null ? '' : question).trim(); if ((!q && !m.emptyOk) || S.busy) return;
     const seq = ++S.seq;
-    if (m.id !== 'menh' && !m.noMenh && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
+    if (m.id !== 'menh' && m.id !== 'da' && !m.noMenh && looksLikeMenh_(q)) m = MODES.filter((x) => x.id === 'menh')[0] || m;   // như CRM: câu chỉ có năm sinh + từ khoá mệnh → tra mệnh, không đi hỏi giá
     S.log.push({ role: 'user', text: q || m.label }); S.log.push({ role: 'bot', text: '⏳' }); S.busy = true; renderLog_();
     let out;
-    const daL = (!looksLikeMenh_(q) && window.PkMenh && window.PkMenh.daHoi) ? safe(() => window.PkMenh.daHoi(q), []) : [];   // hỏi ý nghĩa đá/ngọc ở MỌI chế độ → tra bảng, không đi hỏi giá/AI
+    const daL = (m.id !== 'da' && !looksLikeMenh_(q) && window.PkMenh && window.PkMenh.daHoi) ? safe(() => window.PkMenh.daHoi(q), []) : [];   // hỏi ý nghĩa đá/ngọc ở MỌI chế độ → tra bảng, không đi hỏi giá/AI
     try { out = daL.length ? runDaNgoc_(daL) : await m.run(q); } catch (e) { out = { text: '⚠ ' + ((e && e.message) || e) }; }
     if (seq !== S.seq) return;   // đã đổi chế độ / hỏi câu khác trong lúc chờ
     S.log[S.log.length - 1] = Object.assign({ role: 'bot' }, out || { text: '' }); S.busy = false; renderLog_();
