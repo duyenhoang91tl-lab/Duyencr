@@ -210,8 +210,23 @@
   #tk-out[hidden] { display:none; }
   #gi-items .gr { display:flex; gap:8px; align-items:flex-end; } #gi-items .gr > div { flex:1; min-width:0; } #gi-items .gd { display:flex; gap:6px; } #gi-items .gd select { width:64px; flex:none; padding:10px 6px; }
   #gi-custbox { display:flex; gap:8px; margin-top:6px; } #gi-custbox[hidden], #gi-opts[hidden] { display:none; }
-  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close { display:none !important; }
+  body.giaonly > header, body.giaonly > main, body.giaonly #inst, body.giaonly #fab, body.giaonly #gi-close, body.giaonly:not(.cb-pick) #cbw-close, body.giaonly #mh-close, body.giaonly #sp-close { display:none !important; }
   /* 🔮 Mệnh & chỉ số (?menh=1, nút 🔮 trong bảng chọn của app Android) */
+  #sp-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
+  #sp-wrap[hidden] { display:none; }
+  #sp-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
+  #sp-wrap .gb { flex:1; overflow:auto; padding:12px 14px; -webkit-overflow-scrolling:touch; }
+  #sp-wrap input { width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font-family:inherit; margin-bottom:8px; }
+  #sp-res .gp { font-size:12px; font-weight:700; color:var(--muted); margin:12px 2px 4px; }
+  #sp-res .r { border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:6px; overflow:hidden; }
+  #sp-res .rh { display:flex; justify-content:space-between; gap:8px; padding:10px 12px; cursor:pointer; }
+  #sp-res .rh .t { font-weight:600; font-size:14.5px; } #sp-res .rh .p { font-weight:700; color:#c03960; white-space:nowrap; font-size:13px; text-align:right; }
+  #sp-res .sd { padding:0 12px 12px; border-top:1px solid var(--line); }
+  #sp-res .si { margin:10px 0; text-align:center; font-size:12.5px; color:var(--muted); } #sp-res .si img { max-width:100%; max-height:260px; border-radius:10px; } #sp-res .si img.zoom { max-height:none; }
+  #sp-res .si .nv { display:inline-block; margin:6px 10px 0; padding:2px 12px; border:1px solid var(--line); border-radius:999px; background:var(--bar); color:var(--txt); font-size:15px; }
+  #sp-res .sh { display:flex; justify-content:space-between; align-items:center; margin:12px 0 4px; font-weight:700; font-size:13.5px; }
+  #sp-res .sx { white-space:pre-wrap; font-size:14px; line-height:1.45; padding:8px 10px; border-radius:10px; background:var(--bar); }
+  #sp-res .hint { font-size:12.5px; color:var(--muted); padding:6px 2px; }
   #mh-wrap { position:fixed; inset:0; z-index:50; background:var(--bg,#fff); display:flex; flex-direction:column; }
   #mh-wrap[hidden] { display:none; }
   #mh-wrap .gh { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line); font-size:17px; }
@@ -238,7 +253,7 @@
   <div id="setup" style="display:none"></div>
   <div id="top" style="display:none">
     <div id="stat"><div class="tx"><b id="stat-t">Đang tải…</b><span class="sub" id="stat-s"></span></div><button type="button" id="dots" aria-label="Menu">⋮</button>
-      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="lkbtn">🎁 Mã bốc thăm</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
+      <div id="menu" hidden><button type="button" id="reload">☁ Cập nhật từ CRM</button><button type="button" id="addv">➕ Thêm viết tắt</button><button type="button" id="giabtn">💰 Tra giá / Đơn mẫu</button><button type="button" id="spbtn">🛍️ Thông tin sản phẩm</button><button type="button" id="lkbtn">🎁 Mã bốc thăm</button><button type="button" id="mhbtn">🔮 Mệnh &amp; chỉ số</button><button type="button" id="trbtn">⌨ Thay thế văn bản (iPhone)</button><button type="button" id="chg">✏ Đổi tên CS</button></div></div>
     <div id="qwrap"><input id="q" type="text" placeholder="Tìm viết tắt, từ khoá, nội dung" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qx" aria-label="Xoá">✕</button></div>
     <div class="row chiprow"><div id="nhomWrap"><button type="button" id="nhomBtn">📁 Tất cả ▾</button><div id="nhomPanel" hidden></div></div><span id="cnt"></span><input id="cust" type="text" placeholder="Tên khách ({tên})" autocomplete="off" autocorrect="off" spellcheck="false"></div>
     <div id="fchips"></div>
@@ -330,6 +345,13 @@
     </div>
   </div>
   <div class="gf"><button type="button" class="btn" id="gi-clear">Xoá đơn</button><button type="button" class="btn pri" id="gi-copy">📋 Sao chép đơn mẫu</button></div>
+</div>
+<div id="sp-wrap" hidden>
+  <div class="gh"><b>🛍️ Thông tin sản phẩm</b><button type="button" class="btn" id="sp-close">✕ Đóng</button></div>
+  <div class="gb">
+    <input id="sp-q" type="search" placeholder="Gõ tên sản phẩm (vd: kim cát, tỳ hưu, hồ ly)…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div id="sp-res"></div>
+  </div>
 </div>
 <div id="mh-wrap" hidden>
   <div class="gh"><b>🔮 Mệnh &amp; chỉ số</b><button type="button" class="btn" id="mh-close">✕ Đóng</button></div>
@@ -1581,6 +1603,80 @@ async function cbLogin() {
     ls('vt_token', d.token); CB.login = false; var keep = CB.edit; cbDrawForm(); toast('Đã đăng nhập — bấm Lưu combo lại');
   } catch (x) { toast('Lỗi kết nối, thử lại'); }
 }
+// ═══ 🛍️ THÔNG TIN SẢN PHẨM (Duyên 2026-12-17): lấy từ tab "thông tin sản phẩm" trong file bảng giá (GAS spInfo): tên, giá, ảnh, ý nghĩa nên nói, câu hỏi gợi mở, tin nhắn mẫu ═══
+var SP = { items: null, loading: false, err: '', open: 0, img: {}, k: {} };
+function spEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function spVnd(n) { n = giaKToVnd(n); return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
+async function spLoad() {
+  if (SP.items || SP.loading) return;
+  SP.loading = true; SP.err = ''; spDraw();
+  try {
+    var j = await getJson(GAS + '?action=spInfo', 45000);
+    if (j && j.ok && Array.isArray(j.items)) SP.items = j.items.map(function (x) { x._w = giaWords([x.name, x.group, x.hid].join(' ')); return x; });
+    else SP.err = (j && j.error) || 'Chưa tải được thông tin sản phẩm.';
+  } catch (e) { SP.err = 'Không tải được thông tin sản phẩm: ' + ((e && e.message) || e); }
+  SP.loading = false; spDraw();
+}
+function spSearch(q) {   // mọi từ gõ phải có trong tên/nhóm/khóa; tên bắt đầu bằng cụm gõ xếp trước
+  var toks = giaWords(q).trim().split(' ').filter(Boolean), items = SP.items || [], out = [];
+  if (!toks.length) return items.slice(0, 120);
+  var first = ' ' + toks.join(' ');
+  items.forEach(function (x) { if (toks.every(function (t) { return x._w.indexOf(t) >= 0; })) out.push(x); });
+  out.sort(function (a, b) { return (giaWords(b.name).indexOf(first) === 0 ? 1 : 0) - (giaWords(a.name).indexOf(first) === 0 ? 1 : 0); });
+  return out.slice(0, 60);
+}
+function spSection(icon, title, key, text) {
+  if (!text) return '';
+  return '<div class="sh"><span>' + icon + ' ' + title + '</span><button type="button" class="btn" data-spcopy="' + key + '">📋 Chép</button></div><div class="sx">' + spEsc(text) + '</div>';
+}
+function spDetail(x) {
+  var body = spSection('💬', 'Ý nghĩa nên nói', 'mean', x.mean) + spSection('❓', 'Câu hỏi gợi mở', 'ask', x.ask) + spSection('✉️', 'Tin nhắn mẫu', 'msg', x.msg);
+  if (!body) body = '<div class="hint">Dòng này chưa có nội dung tư vấn trong sheet.</div>';
+  return '<div class="sd"><div class="si" data-spimg="' + x.row + '">⏳ Đang tải ảnh…</div>' + body + '</div>';
+}
+function spDraw() {
+  var res = $('sp-res'); if (!res) return;
+  if (SP.loading) { res.innerHTML = '<div class="hint">⏳ Đang tải thông tin sản phẩm…</div>'; return; }
+  if (SP.err) { res.innerHTML = '<div class="hint">⚠ ' + spEsc(SP.err) + ' <button type="button" class="btn" id="sp-retry">Tải lại</button></div>'; return; }
+  if (!SP.items) { res.innerHTML = ''; return; }
+  var q = $('sp-q').value, list = spSearch(q), h = '', grp = null;
+  if (!list.length) { res.innerHTML = '<div class="hint">Không có sản phẩm khớp. Gõ rõ tên (vd: kim cát, tỳ hưu, hồ ly).</div>'; return; }
+  list.forEach(function (x) {
+    if (!giaWords(q).trim() && x.group !== grp) { grp = x.group; if (grp) h += '<div class="gp">' + spEsc(grp) + '</div>'; }
+    var price = x.priceK > 0 ? spVnd(x.priceK) : spEsc(x.priceText || '').split('\n')[0];
+    h += '<div class="r" data-sprow="' + x.row + '"><div class="rh"><span class="t">' + spEsc(x.name) + '</span><span class="p">' + price + '</span></div>' + (SP.open === x.row ? spDetail(x) : '') + '</div>';
+  });
+  res.innerHTML = h;
+  if (SP.open) spLoadImg(SP.open);
+}
+async function spLoadImg(row) {
+  var box = document.querySelector('[data-spimg="' + row + '"]'); if (!box) return;
+  var k = SP.k[row] || 0, key = row + ':' + k, got = SP.img[key];
+  if (!got) {
+    try { var j = await getJson(GAS + '?action=spInfoImage&row=' + row + '&k=' + k + '&w=500', 30000); got = SP.img[key] = (j && j.ok) ? { src: 'data:' + j.mimeType + ';base64,' + j.base64, n: j.n || 1 } : { none: true, code: j && j.code, err: j && j.error, n: (j && j.n) || 0 }; }
+    catch (e) { got = { none: true, err: 'Chưa tải được ảnh.', n: 0 }; }
+  }
+  box = document.querySelector('[data-spimg="' + row + '"]'); if (!box) return;   // người dùng đã đóng/đổi dòng trong lúc tải
+  if (got.none) { if (got.code === 'NOIMG') box.style.display = 'none'; else box.textContent = got.err || 'Chưa có ảnh.'; return; }
+  box.innerHTML = '<img alt="" src="' + got.src + '">' + (got.n > 1 ? '<div><span class="nv" data-spnav="-1">‹</span>' + (k + 1) + '/' + got.n + '<span class="nv" data-spnav="1">›</span></div>' : '');
+}
+function spOpen() { $('sp-wrap').hidden = false; document.body.classList.add('lock'); spLoad(); spDraw(); setTimeout(function () { try { $('sp-q').focus(); } catch (e) {} }, 150); }
+function spClose() { $('sp-wrap').hidden = true; document.body.classList.remove('lock'); }
+$('spbtn').addEventListener('click', function () { closeLayers(); spOpen(); });
+$('sp-close').addEventListener('click', spClose);
+$('sp-q').addEventListener('input', function () { SP.open = 0; spDraw(); });
+$('sp-res').addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.id === 'sp-retry') { SP.err = ''; spLoad(); return; }
+  var cp = t.closest && t.closest('[data-spcopy]');
+  if (cp) { var x = (SP.items || []).filter(function (i) { return i.row === SP.open; })[0], txt = x ? x[cp.getAttribute('data-spcopy')] : ''; if (txt) copyText(txt).then(function () { toast('Đã sao chép — dán vào ô chat'); }); return; }
+  var nv = t.closest && t.closest('[data-spnav]');
+  if (nv) { var r0 = SP.open, k = (SP.k[r0] || 0) + Number(nv.getAttribute('data-spnav')), cur = SP.img[r0 + ':' + (SP.k[r0] || 0)], n = (cur && cur.n) || 1; SP.k[r0] = (k + n) % n; spLoadImg(r0); return; }
+  if (t.tagName === 'IMG') { t.classList.toggle('zoom'); return; }
+  var row = t.closest && t.closest('[data-sprow]');
+  if (row && !(t.closest && t.closest('.sd'))) { var r1 = Number(row.getAttribute('data-sprow')); SP.open = SP.open === r1 ? 0 : r1; spDraw(); }
+});
+// ?sp=1 (app Android: tab "Thông tin SP"): mở thẳng màn Thông tin sản phẩm.
 S.name = ls('vt_name'); $('cust').value = ls('vt_cust');
 // ?gia=1 (app Android: tab "Tra giá"): bỏ phần viết tắt/đăng nhập tên CS, mở thẳng màn Tra giá / Đơn mẫu — cùng mã với web nên app và web luôn giống nhau.
 if (/[?&]gia=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); giaOpen(); }
@@ -1588,6 +1684,7 @@ if (/[?&]gia=1(&|$)/.test(location.search)) { document.body.classList.add('giaon
 else if (/[?&]combo=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); cbOpen(); }
 // ?menh=1 (app Android: nút 🔮 trong bảng chọn viết tắt): mở thẳng màn Mệnh & chỉ số.
 else if (/[?&]menh=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); mhOpen(); }
+else if (/[?&]sp=1(&|$)/.test(location.search)) { document.body.classList.add('giaonly'); spOpen(); }
 else if (S.name) start(); else showSetup();
 </script>
 </body>
