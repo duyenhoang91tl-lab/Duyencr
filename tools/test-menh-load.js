@@ -19,5 +19,17 @@ async function ext(name, file) {
 (async () => {
   await ext('pancake', 'extension-pancake/ai-menh-tinh.js'); await ext('zalo', 'extension-zalo/ai-menh-tinh.js');
   ok(/menhContent: data\.menhContent \|\| null/.test(R('extension-pancake/pancake-background.js')), 'pancake background chuyen tiep menhContent');
+  {
+    const src = R('js/38-pro-dock.js'), a = src.indexOf('// 💎 Ý nghĩa đá/ngọc admin sửa'), b = src.indexOf('function proDockEnsure_(){');
+    const ls = {}; let n = 0, resp = { menhContent: EDIT };
+    const ctx = { gsUrl: 'http://gas', localStorage: { getItem: k => ls[k] || null, setItem: (k, v) => { ls[k] = v; } }, fetch: async () => { n++; if (resp === 'ERR') throw new Error('net'); return { json: async () => resp }; } };
+    vm.createContext(ctx); vm.runInContext(R('js/79-b-menh-tinh.js') + '\n' + src.slice(a, b), ctx);
+    const say = () => vm.runInContext("menhDaYNghia_(menhDaHoi_('y nghia topaz'))", ctx);
+    ok(await ctx.proMenhContentLoad_() === true && /admin sửa/.test(say()), 'web: ap noi dung');
+    await ctx.proMenhContentLoad_(); ok(n === 1, 'web: trong 30 phut khong hoi lai');
+    ls.ome_menh_content = JSON.stringify({ ts: 1, v: EDIT }); resp = 'ERR';
+    ok(await ctx.proMenhContentLoad_() === false && /admin sửa/.test(say()), 'web: mang loi -> giu cache');
+    ok(/function proDockEnsure_\(\)\{[\s\S]{0,200}proMenhContentLoad_\(\)/.test(src), 'web: mo Tro ly AI thi nap');
+  }
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL MENH-LOAD TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
