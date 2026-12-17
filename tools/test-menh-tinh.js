@@ -85,7 +85,7 @@ ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.inclu
 const rep2 = J('menhReply_(menhTinh_(1990), {xungHo:"chị"})');
 ok(rep2.startsWith('Dạ chị sinh năm 1990') && !rep2.includes('xin ngày sinh') && !rep2.includes('Tết') && !rep2.includes('tránh'), 'chỉ có năm: đổi xưng hô, KHÔNG còn dòng xin ngày sinh / trước-sau Tết / nên tránh (Duyên 2026-12-17)');
 const rep91 = J('menhReply_(menhTinh_(1991))');
-ok(rep91 === 'Dạ chị sinh năm 1991 (năm Tân Mùi) thuộc mệnh Thổ – Lộ Bàng Thổ (đất ven đường) ạ.\n🎨 Màu tương hợp (bản mệnh Thổ): vàng, nâu.\n🌱 Màu tương sinh (hành Hỏa sinh Thổ, hỗ trợ vận may): đỏ, hồng, tím.', 'câu gửi khách 1991 đúng NGUYÊN VĂN 3 dòng Duyên chốt: ' + JSON.stringify(rep91));
+ok(rep91 === 'Dạ chị sinh năm 1991 (năm Tân Mùi) thuộc mệnh Thổ – Lộ Bàng Thổ (đất ven đường) ạ.\n🎨 Màu tương hợp (bản mệnh Thổ): vàng, nâu.\n🌱 Màu tương sinh (hành Hỏa sinh Thổ, hỗ trợ thuận lợi): đỏ, hồng, tím.', 'câu gửi khách 1991 đúng NGUYÊN VĂN 3 dòng Duyên chốt: ' + JSON.stringify(rep91));
 ok(J('menhReply_(menhTinh_(1800))').includes('1900') && J('menhReply_(null)') === '', 'lỗi → trả thông báo / rỗng');
 
 // 10) KHỚP với hộp mệnh có sẵn của team (js/04): cùng bảng màu, cùng hành mọi năm 1900–2100, mọi màu đều có chấm màu
