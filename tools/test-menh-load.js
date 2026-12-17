@@ -18,5 +18,6 @@ async function ext(name, file) {
 }
 (async () => {
   await ext('pancake', 'extension-pancake/ai-menh-tinh.js'); await ext('zalo', 'extension-zalo/ai-menh-tinh.js');
+  ok(/menhContent: data\.menhContent \|\| null/.test(R('extension-pancake/pancake-background.js')), 'pancake background chuyen tiep menhContent');
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL MENH-LOAD TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();

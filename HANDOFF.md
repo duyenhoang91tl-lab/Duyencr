@@ -1,5 +1,5 @@
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
-- ✅ Đã xong: `ai-menh-tinh.js` của Pancake + Zalo (`PkMenh.loadContent`).
+- ✅ Đã xong: `ai-menh-tinh.js` (Pancake + Zalo); `pancake-background.js` chuyển tiếp `menhContent` (trước đó bị rớt).
 - 🔧 Đang làm: gọi loadContent ở Mèo AI Pancake/Zalo.
 - ⏭ VIỆC KẾ TIẾP: `js/38` → `js/37` → `viettat.html`.
 
