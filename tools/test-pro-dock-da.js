@@ -7,8 +7,8 @@ const X = ctx.X;
 // 1) kết quả mệnh có nút Copy gợi ý đá ngọc RIÊNG
 let a = X.proMenhAnswer_('1990');
 ok(a.chips.length === 2 && a.chips[0].label === '📋 Copy câu gửi khách' && a.chips[1].label === '💎 Copy gợi ý đá ngọc', 'mệnh: 2 nút — Copy câu gửi khách + 💎 Copy gợi ý đá ngọc (riêng)');
-ok(a.chips[1].text === X.menhDaReply_(X.menhTinh_(1990)) && !/Lộ Bàng Thổ/.test(a.chips[1].text) && /^Với mệnh của anh\/chị thì em khuyên mình/.test(a.chips[1].text), 'nút đá ngọc copy ĐÚNG câu mẫu (không lẫn câu mệnh)');
-ok(/💎 Gợi ý đá ngọc: Với mệnh của anh\/chị.*Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet/.test(a.text) && !/Ý nghĩa:/.test(a.text), 'khung hiện 1 dòng gợi ý đá ngọc (ý nghĩa chi tiết nằm trong bản copy)');
+ok(a.chips[1].text === X.menhDaReply_(X.menhTinh_(1990)) && !/Lộ Bàng Thổ/.test(a.chips[1].text) && /^Với mệnh của chị thì em khuyên mình/.test(a.chips[1].text), 'nút đá ngọc copy ĐÚNG câu mẫu (không lẫn câu mệnh)');
+ok(/💎 Gợi ý đá ngọc: Với mệnh của chị.*Thạch anh dâu hồng, Ruby, Đá đào hoa, Garnet/.test(a.text) && !/Ý nghĩa:/.test(a.text), 'khung hiện 1 dòng gợi ý đá ngọc (ý nghĩa chi tiết nằm trong bản copy)');
 ok(a.chips[0].text === X.proMenhAnswer_('1990').chips[0].text && !/đá tương sinh/.test(a.chips[0].text), 'câu mệnh gửi khách KHÔNG bị chèn đoạn đá ngọc (copy riêng)');
 a = X.proMenhAnswer_('abc'); ok(!a.chips, 'không có năm sinh → không có nút nào');
 // 2) hộp 🔮: proMenhCompute_ trả thêm da (theo cách xưng hô)

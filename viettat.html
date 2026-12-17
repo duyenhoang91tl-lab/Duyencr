@@ -337,7 +337,7 @@
     <input id="mh-q" type="text" inputmode="text" placeholder="Ngày sinh khách: 15/03/1990 (hoặc chỉ năm 1990)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <div id="mh-out"><div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div></div>
   </div>
-  <div class="gf"><button type="button" class="btn" id="mh-copy-m" disabled>📋 Chép mệnh</button><button type="button" class="btn" id="mh-copy-c" disabled>📋 Chép chỉ số</button></div>
+  <div class="gf"><button type="button" class="btn" id="mh-copy-m" disabled>📋 Chép mệnh</button><button type="button" class="btn" id="mh-copy-d" disabled>💎 Chép đá ngọc</button><button type="button" class="btn" id="mh-copy-c" disabled>📋 Chép chỉ số</button></div>
 </div>
 <div id="pk" hidden>
   <div class="ph"><b>🖼 Chọn ảnh</b><button type="button" class="btn" id="pk-x">✕ Đóng</button></div>
@@ -1229,12 +1229,12 @@ $('lk-loginbtn').addEventListener('click', async function () {
 // ── 🔮 Mệnh & chỉ số (Duyên 12/12/2026: "check mệnh + chỉ số ngay trên trợ năng, giống tra giá") ──
 // Dùng CHUNG thư viện với CRM/Pancake: js/79-b-menh-tinh.js (menhParse_/menhTinh_/menhReply_) + js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_).
 var MH_SW = { 'Vàng':'#f2c200','Nâu':'#8b5a2b','Trắng':'#ffffff','Đen':'#222222','Xanh dương':'#2563eb','Xanh lá cây':'#16a34a','Đỏ':'#dc2626','Hồng':'#ec4899','Tím':'#7c3aed' };
-var mhTextM = '', mhTextC = '';
+var mhTextM = '', mhTextC = '', mhTextD = '';   // mhTextD = 💎 gợi ý đá ngọc theo mệnh (copy riêng, Duyên 17/12/2026)
 function mhEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function mhChips(arr) { return arr.map(function (c) { return '<span class="chip"><i style="background:' + (MH_SW[c] || '#999') + '"></i>' + mhEsc(c) + '</span>'; }).join(''); }
 function mhCalc() {
   var q = $('mh-q').value.trim(), out = $('mh-out');
-  mhTextM = ''; mhTextC = '';
+  mhTextM = ''; mhTextC = ''; mhTextD = '';
   if (typeof menhParse_ !== 'function' || typeof chiSoTim_ !== 'function') { out.innerHTML = '<div class="err">Chưa nạp được thư viện tính mệnh — kiểm tra mạng rồi mở lại.</div>'; }
   else if (!q) { out.innerHTML = '<div class="hint">Gõ ngày sinh đầy đủ để ra cả MỆNH (tính theo âm lịch) và CHỈ SỐ (thần số học). Chỉ gõ năm thì chỉ ra mệnh.</div>'; }
   else {
@@ -1246,6 +1246,7 @@ function mhCalc() {
       if (!r.ok) h = '<div class="err">' + mhEsc(r.error) + '</div>';
       else {
         mhTextM = menhReply_(r);
+        mhTextD = typeof menhDaReply_ === 'function' ? menhDaReply_(r) : '';
         h += '<div class="mc"><div class="big">🔮 Mệnh ' + mhEsc(r.hanh) + ' – ' + mhEsc(r.napAm) + '</div>'
           + '<div class="sub">' + (r.hasDate ? 'sinh ' + mhEsc(r.src) + ' · năm ' + mhEsc(r.canChi) + (r.lunarDate ? ' · âm lịch ' + mhEsc(r.lunarDate) : '') + (r.beforeTet ? ' · trước Tết nên tính năm âm ' + r.lunarYear : '') : 'sinh năm ' + r.year + ' · ' + mhEsc(r.canChi)) + ' (' + mhEsc(r.napAmY || '') + ')</div>'
           + '<div><b>🎨 Tương hợp:</b> ' + mhChips(r.tuongHop) + '</div><div><b>🌱 Tương sinh:</b> ' + mhChips(r.tuongSinh) + '</div><div><b>⚠️ Nên tránh:</b> ' + mhChips(r.canTranh) + '</div>'
@@ -1264,7 +1265,7 @@ function mhCalc() {
     }
     out.innerHTML = h;
   }
-  $('mh-copy-m').disabled = !mhTextM; $('mh-copy-c').disabled = !mhTextC;
+  $('mh-copy-m').disabled = !mhTextM; $('mh-copy-c').disabled = !mhTextC; $('mh-copy-d').disabled = !mhTextD;
 }
 function mhOpen() { $('mh-wrap').hidden = false; document.body.classList.add('lock'); mhCalc(); setTimeout(function () { try { $('mh-q').focus(); } catch (e) {} }, 150); }
 function mhClose() { $('mh-wrap').hidden = true; document.body.classList.remove('lock'); }
@@ -1272,6 +1273,7 @@ $('mhbtn').addEventListener('click', function () { closeLayers(); mhOpen(); });
 $('mh-close').addEventListener('click', mhClose);
 $('mh-q').addEventListener('input', mhCalc);
 $('mh-copy-m').addEventListener('click', function () { if (mhTextM) copyText(mhTextM).then(function () { toast('Đã sao chép mệnh — dán vào ô chat'); }); });
+$('mh-copy-d').addEventListener('click', function () { if (mhTextD) copyText(mhTextD).then(function () { toast('Đã sao chép gợi ý đá ngọc — dán vào ô chat'); }); });
 $('mh-copy-c').addEventListener('click', function () { if (mhTextC) copyText(mhTextC).then(function () { toast('Đã sao chép chỉ số — dán vào ô chat'); }); });
 // 📦 Kiểm tra kho: cùng action tonKhoAsk&force=1 như tab Tồn kho của CRM / extension (chỉ đọc).
 var tkSeq = 0;

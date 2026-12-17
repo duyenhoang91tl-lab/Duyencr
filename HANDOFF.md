@@ -1,3 +1,9 @@
+## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — XONG BƯỚC CUỐI: viettat.html nút "💎 Chép đá ngọc", push main
+- ✅ `viettat.html` (màn 🔮 Mệnh & chỉ số, mở ở app Android qua "Mệnh"): thêm nút **"💎 Chép đá ngọc"** cạnh "📋 Chép mệnh" (`mhTextD` = `menhDaReply_`, copy riêng, khoá khi chưa/sai ngày). `test-viettat-menh.js` thêm test + phá thử. Sửa `test-pro-dock-da.js`/`test-viettat-menh.js` theo xưng hô mặc định MỚI "chị" (phiên khác đổi 17/12, commit 519bf80a).
+- LƯU Ý: có phiên khác cũng đã thêm ý nghĩa 3 đá chung (commit 71c81b92) — đã gộp, `MENH_DA_CHUNG_` chỉ còn 1 khai báo, mọi test xanh.
+- TỔNG KẾT TÍNH NĂNG: câu gợi ý đá ngọc theo mệnh + ý nghĩa đá/ngọc có ở: CRM Trợ lý AI (js/38), Mèo AI Pancake/Zalo, GAS AI (khối mệnh + khối hỏi ý nghĩa), viettat.html. Nguồn duy nhất: js/79-b-menh-tinh.js.
+- ⏭ VIỆC KẾ TIẾP: không còn việc code. Duyên: Ctrl+F5 CRM, reload 2 extension, mở lại app Viết tắt; thử mệnh 1990 + "ý nghĩa thạch anh tóc vàng". Kiểm tra workflow deploy-gas xanh. ĐANG LÀM: không.
+
 ## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — Ý NGHĨA 3 ĐÁ MỆNH NÀO CŨNG ĐEO (Hắc nguyệt quang, Opal, Tourmaline), push main
 - ✅ Duyên gửi lời ý nghĩa → `MENH_DA_CHUNG_` (js/79, chép đồng bộ GAS + 2 extension; index.html `js/79…?v=20261217c`): hỏi ý nghĩa 3 đá này thì trả đúng nội dung (Tourmaline là lời kể của em Hiền, giữ nguyên chữ). KHÔNG nhồi vào câu gợi ý theo mệnh (chỉ khi khách hỏi). Test test-menh-da có phá thử.
 - ⏭ VIỆC KẾ TIẾP: viettat.html thêm nút "💎 Chép đá ngọc" cạnh `mh-copy-m`; kiểm tra workflow deploy-gas xanh. ĐANG LÀM: viettat.html.
