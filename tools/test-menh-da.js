@@ -38,7 +38,9 @@ ok(H('tour Đà Lạt là gì').length === 0, '"tour" du lịch không nhầm to
 ok(H('ý nghĩa của thạch anh').length === 0, '"thạch anh" chung chung (không rõ loại) → không đoán');
 ok(H('chào em').length === 0, 'câu thường không khớp');
 const ls = sb.menhDaHoi_('ý nghĩa hắc nguyệt quang');
-ok(ls.length === 1 && /mệnh nào cũng đeo được/.test(sb.menhDaYNghia_(ls)) && !/hợp mệnh/.test(sb.menhDaYNghia_(ls)), 'hắc nguyệt quang: chỉ nói mệnh nào cũng đeo được, không bịa ý nghĩa');
+ok(ls.length === 1 && /Hắc nguyệt quang \(mệnh nào cũng đeo được\)/.test(sb.menhDaYNghia_(ls)) && /Sự trầm ổn và vững vàng/.test(sb.menhDaYNghia_(ls)) && !/đá hợp mệnh/.test(sb.menhDaYNghia_(ls)), 'hắc nguyệt quang: có ý nghĩa Duyên gửi, ghi mệnh nào cũng đeo được');
+ok(/Sự tươi mới và sáng tạo/.test(sb.menhDaYNghia_(sb.menhDaHoi_('ý nghĩa opal'))) && /xoay trên mặt nhẫn 9 vòng/.test(sb.menhDaYNghia_(sb.menhDaHoi_('ý nghĩa tourmaline'))), 'opal + tourmaline (chung): đúng nội dung Duyên gửi');
+ok(!/Sự trầm ổn|Sự tươi mới|9 vòng/.test(sb.menhDaReply_(sb.menhTinh_(1990))), 'câu gợi ý theo mệnh KHÔNG nhồi ý nghĩa 3 đá chung (chỉ khi khách hỏi)');
 const yn = sb.menhDaYNghia_(sb.menhDaHoi_('ý nghĩa ngọc cẩm thạch và topaz'), { xungHo: 'chị' });
 ok(/^Dạ chị ơi/.test(yn) && /Ngọc cẩm thạch \(ngọc không kén mệnh\): Tượng trưng cho phú quý/.test(yn) && /Topaz \(đá hợp mệnh Thủy\)/.test(yn), 'câu trả lời ý nghĩa: ngọc không kén mệnh, đá ghi rõ hợp mệnh nào');
 ok(sb.menhDaYNghia_([]) === '', 'danh sách rỗng → rỗng');

@@ -1,3 +1,7 @@
+## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — Ý NGHĨA 3 ĐÁ MỆNH NÀO CŨNG ĐEO (Hắc nguyệt quang, Opal, Tourmaline), push main
+- ✅ Duyên gửi lời ý nghĩa → `MENH_DA_CHUNG_` (js/79, chép đồng bộ GAS + 2 extension; index.html `js/79…?v=20261217c`): hỏi ý nghĩa 3 đá này thì trả đúng nội dung (Tourmaline là lời kể của em Hiền, giữ nguyên chữ). KHÔNG nhồi vào câu gợi ý theo mệnh (chỉ khi khách hỏi). Test test-menh-da có phá thử.
+- ⏭ VIỆC KẾ TIẾP: viettat.html thêm nút "💎 Chép đá ngọc" cạnh `mh-copy-m`; kiểm tra workflow deploy-gas xanh. ĐANG LÀM: viettat.html.
+
 ## 2026-12-17 (phiên Claude — GỢI Ý ĐÁ NGỌC) — BƯỚC 3b/3 XONG: CRM WEB TRỢ LÝ AI, push main
 - ✅ `js/38-pro-dock.js` (index.html `?v=20261217a`): Trợ lý AI (con mèo) › 🔮 Tính mệnh: chip **"💎 Copy gợi ý đá ngọc"** riêng cạnh "📋 Copy câu gửi khách"; hộp thoại 🔮 có ô + nút "💎 Sao chép gợi ý đá ngọc" riêng (sửa được, theo xưng hô đã chọn; `proMenhCompute_` trả thêm `da`); `proDaNgocAnswer_` + nhánh đầu `proAiSend_`: hỏi Ý NGHĨA đá/ngọc ở mọi chế độ (trừ 🔢) → tra bảng, không gọi AI; lưu ý tourmaline tỳ hưu/hồ ly chỉ hiện cho sale. Có chốt `typeof` để harness test cũ không nạp hàm mới vẫn chạy.
 - 🧪 `tools/test-pro-dock-da.js` (mới), `test-pro-dock-menh-btn.js` (thêm test nút copy riêng trong hộp thoại, jsdom), `test-pro-dock-menh-mode.js` (nay 2 chip); phá thử 6 kiểu đều đỏ.
