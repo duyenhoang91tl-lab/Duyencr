@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-12-17 (phiên Claude — 💡 GỢI Ý KHI GÕ: MẶC ĐỊNH TẮT Ở CẢ ZALO AI) — XONG, push main (extension: reload)
 - DUYÊN YÊU CẦU: gợi ý khi nhắn — bật mới có, mặc định tắt; gọi phím tắt mới hiện.
 - Nguyên nhân gốc: phiên trước (16/12) cố ý để Zalo AI giữ 💡 gợi ý khi gõ (`vtKw`) mặc định BẬT trong khi Pancake đã TẮT → ở Zalo gõ chữ có trong từ khoá là tự bật gợi ý.
@@ -6,13 +5,12 @@
 - Test: derive --check khớp; mọi test-viettat* + test-*zalo* xanh (ca "vtKw chưa đặt → TẮT" giờ chạy chung cho cả Zalo).
 - ⚠ Máy Zalo đã từng lưu `vtKw=true` vẫn đang bật → vào Cài đặt Zalo AI bỏ tick "💡 Gợi ý khi gõ". (Một bản thử nút "⌨ Gõ tắt" ở header Zalo nằm ở nhánh local `backup-gotat-mine`, KHÔNG push vì trái hướng phiên kia.)
 - ⏭ VIỆC KẾ TIẾP: Duyên reload extension Zalo AI và thử. Còn: nút Tra mã bốc thăm cho Zalo AI; đính kèm tệp tài liệu (PDF/Word) cho viết tắt — chờ Duyên xác nhận.
-=======
+
 ## 2026-12-17 (phiên Claude B — XÁC NHẬN ĐỘC LẬP "PANCAKE AI KHÔNG CẦN KHOÁ") — chỉ ghi chú, KHÔNG đổi code
 - Duyên gửi ảnh lỗi "Extension chưa được cấp khoá" cho 2 phiên cùng lúc → phiên B làm TRÙNG chuỗi sửa (`_luckyExtNoKey_`, công tắc `luckyRequireKey`, câu lỗi AUTH mới ở 3 client, version, docs/SECURITY-PLAN) gần như chữ-đối-chữ với phiên kia → BỎ bản của phiên B (không push; còn ở nhánh local `mine-nokey`), giữ bản trên main làm NGUỒN DUY NHẤT.
 - KIỂM CHỨNG ĐỘC LẬP: chạy bộ test viết riêng của phiên B (60 ca: tên username/alias/hoa-thường/dư khoảng trắng, src zalo, tên lạ/rỗng/thiếu, tài khoản đã khoá, src rỗng/web/other, khoá cũ/sai bị bỏ qua, DUP + `force` vẫn bị chặn, bị từ chối thì không ghi dòng, công tắc `1/true/YES/on` bật – `0/false/rỗng/null` tắt, token + khoá hợp lệ vẫn dùng ở chế độ chặt, `doPost` thật) lên `gas_v13.js` của origin/main → XANH 60/60; phá thử 14 kiểu trên bản của phiên B đều đỏ → hai cài đặt độc lập cho cùng kết quả, tăng độ tin cậy. Khác biệt duy nhất: bản trên main thêm tham số `src` cho `_tplCaller_`/`_extKeyWho_` (phục vụ nhận diện nguồn) — không ảnh hưởng hành vi này.
 - TRẠNG THÁI TRIỂN KHAI (đã kiểm tra qua API): `deploy-gas` XANH ở faa88ad0 (gồm commit sửa 476024e1); các commit sau đó (8dbfa351…) chỉ đổi extension nên không chạy lại deploy-gas — nghĩa là GAS có `_luckyExtNoKey_` đã lên. Ảnh Duyên gửi là extension v2026.12.17.1 (TRƯỚC khi sửa).
 - ⏭ VIỆC KẾ TIẾP (Duyên): reload extension Pancake (chrome://extensions → Tải lại, bản mới nhất ≥ 2026.12.17.2) rồi bấm 🎁 Tạo mã với "CS đang dùng" đã chọn. Nếu vẫn AUTH: tên CS không khớp tài khoản đang hoạt động trong Quản lý tài khoản, hoặc cổng nguồn `pancake` đang bật (HANDOFF mục trên). Phiên sau KHÔNG làm lại việc này.
->>>>>>> origin/main
 
 ## 2026-12-17 (phiên Claude — TRA MÃ BỐC THĂM TRONG PANCAKE AI, bước 2/2) — XONG, push main
 - ✅ Pancake AI: mục "🎁 Mã bốc thăm" có nút "🔎 Tra mã" (dùng ô SĐT hiện có, tự điền theo khách đang mở). Hiện tổng số mã + đã kích hoạt/chờ đơn/hủy/trúng, rồi từng mã: nhãn trạng thái · ngày đặt · sale · đơn POS. Message `LUCKY_BY_PHONE` → `handleLuckyByPhone` (handler riêng như luckyCreate, giữ `code` AUTH/PHONE) → GAS `luckyByPhone` (bước 1). Hàm thuần `_luckyLookMsg_`. Manifest 2026.12.17.7.
