@@ -2780,6 +2780,7 @@ function webLogin_(d) {
 //  dem gan dung khi nhieu request cung luc. Xem: GET action=ntlReport&adminKey=... hoac chay ham xemLogKhongToken trong Editor.
 // ═══════════════════════════════════════════════════════════════
 var NTL_ACTIONS_ = {
+  menhContentGet:1,
   customers:1, lookup:1, donOrdersByPhone:1, cskhDetail:1, reminders:1, tasks:1, taskComments:1,
   save:1, saveSingle:1, saveBatch:1, syncZaloFriendStatus:1, addCareLead:1, applyCustomerNameGuesses:1, dedupeCare:1,
   saveOrders:1, patchOrder:1, deleteOrder:1, deleteDuplicateOrders:1, replaceOrders:1, importSheetRows:1, importBaseSource:1, archiveOrders:1,
@@ -3398,6 +3399,7 @@ function doGet(e) {
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (action === 'luckyDrawHistory') return luckyDrawHistory_(p);   // Ma boc tham B7: lich su boc tham (token, admin)
   if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);   // Ma boc tham: danh sach (token, ai dang nhap cung xem)
+  if (action === 'menhContentGet') return menhContentGet_(p);   // Meo AI menh: noi dung y nghia da/ngoc admin sua (token, admin)
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
   if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);
@@ -4650,7 +4652,7 @@ function _bizRules_() {
 
 // Cac KHOA CAU HINH moi (2026-11) CHI ADMIN duoc ghi qua setSetting — truoc day khong nam trong danh sach chan nen tai khoan nao dang nhap cung sua duoc
 // (VD tu bat 'kpiCommitConfig.requireApproval=false' de cam ket khong can duyet, hoac doi nguoi duoc giao/bao tre o 'ticketConfig').
-var _ADMIN_ONLY_SETTING_KEYS_ = { ticketConfig: 1, kpiCommitConfig: 1, loyaltyConfig: 1, loyaltyBenefits: 1, kpiPointsConfig: 1, bSrcExclude32: 1, luckyGraceDays: 1, luckyRules: 1 };   // luckyGraceDays/luckyRules (Ma boc tham B4b): chi admin ghi qua setSetting; kpiPointsConfig: chi ghi qua action kpiPointsSave (leader chi sua bo phan cua minh); bSrcExclude32: nguon don bi LOAI khoi Bao cao B muc 3.2 (Duyen 14/12/2026) - chi admin ghi, ai cung doc duoc
+var _ADMIN_ONLY_SETTING_KEYS_ = { ticketConfig: 1, kpiCommitConfig: 1, loyaltyConfig: 1, loyaltyBenefits: 1, kpiPointsConfig: 1, bSrcExclude32: 1, menhContentCfg: 1, luckyGraceDays: 1, luckyRules: 1 };   // luckyGraceDays/luckyRules (Ma boc tham B4b): chi admin ghi qua setSetting; kpiPointsConfig: chi ghi qua action kpiPointsSave (leader chi sua bo phan cua minh); bSrcExclude32: nguon don bi LOAI khoi Bao cao B muc 3.2 (Duyen 14/12/2026) - chi admin ghi, ai cung doc duoc
 // Ghi bizRules = doi cach tinh tien hoa hong/doanh thu cua ca cong ty => BAT BUOC token phien cua ADMIN (khac cac setting thuong: khong token
 // van qua duoc cho extension cu). Extension khong bao gio ghi key nay; web luon tu gan token (js/06 fetch wrapper).
 function _bizRulesWriteDenied_(token) {
@@ -15866,6 +15868,33 @@ function menhDaLuuY_(list){
   for (var i = 0; list && i < list.length; i++) if (/^Tourmaline/.test(list[i].ten)) return MENH_DA_LUU_Y_;
   return '';
 }
+
+// ── Admin sửa Ý NGHĨA đá/ngọc (Settings 'menhContentCfg') ──
+// cfg = { da:{'Tên đá':'ý nghĩa'}, ngoc:{...}, chung:{...} } (server đã lọc từ cấm + tên lạ rồi mới đưa xuống). Áp lên BẢN MẶC ĐỊNH (chụp lần đầu) nên gọi lại nhiều lần/đổi cfg đều đúng; cfg rỗng = về mặc định. Tên so khớp không phân biệt hoa thường/dấu. Trả số mục đã áp.
+var MENH_SNAP_ = null;
+function menhSnap_(){ if (!MENH_SNAP_) MENH_SNAP_ = JSON.stringify({ da: MENH_DA_, ngoc: MENH_NGOC_, chung: MENH_DA_CHUNG_ }); return JSON.parse(MENH_SNAP_); }
+// Danh mục BẢN MẶC ĐỊNH: [{kind:'da'|'ngoc'|'chung', ten, hanh ('' nếu ngọc/chung), y}] — để màn admin liệt kê + đối chiếu.
+function menhCatalog_(){
+  var s = menhSnap_(), out = [];
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ out.push({ kind: 'da', ten: d[0], hanh: h, y: d[1] }); }); });
+  s.ngoc.forEach(function(g){ out.push({ kind: 'ngoc', ten: g[0], hanh: '', y: g[1].join(' ') }); });
+  s.chung.forEach(function(g){ out.push({ kind: 'chung', ten: g[0], hanh: '', y: g[2] }); });
+  return out;
+}
+function menhApplyContent_(cfg){
+  var s = menhSnap_(), n = 0; cfg = cfg || {};
+  function pick(sec, ten){
+    var m = cfg[sec]; if (!m || typeof m !== 'object') return '';
+    var f = menhDaFold_(ten);
+    for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k) && menhDaFold_(k) === f) return String(m[k] == null ? '' : m[k]).trim().slice(0, 1500);
+    return '';
+  }
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ var t = pick('da', d[0]); if (t) { d[1] = t; n++; } }); });
+  s.ngoc.forEach(function(g){ var t = pick('ngoc', g[0]); if (t) { g[1] = [t]; n++; } });
+  s.chung.forEach(function(g){ var t = pick('chung', g[0]); if (t) { g[2] = t; n++; } });
+  MENH_DA_ = s.da; MENH_NGOC_ = s.ngoc; MENH_DA_CHUNG_ = s.chung;
+  return n;
+}
 // ===== END menh-lib =====
 
 // ─── AI TỰ TRẢ LỜI MỆNH KHI KHÁCH NHẮN NĂM/NGÀY SINH (Duyên 2026-12-10, mệnh Bước 3a) ───
@@ -15900,12 +15929,12 @@ function _menhExtract_(text) {
 }
 // 💎 Đoạn gợi ý đá ngọc (câu mẫu của Duyên) — chỉ phần câu, không kèm ý nghĩa từng đá (đỡ nặng prompt). Lỗi → ''.
 function _menhDaSentence_(r) {
-  try { return String(menhDaReply_(r) || '').split('\n\n💎')[0]; } catch (e) { return ''; }
+  try { _menhContentEnsure_(); return String(menhDaReply_(r) || '').split('\n\n💎')[0]; } catch (e) { return ''; }
 }
 // 💎 Khách HỎI Ý NGHĨA đá/ngọc (tin khách mới nhất) → nạp đúng nội dung team chốt để AI trả lời, KHÔNG tự bịa. Không khớp → ''.
 function _daNgocAiBlock_(userMsg) {
   var list = [];
-  try {
+  try { _menhContentEnsure_();
     var lines = String(_customerTextAll_(userMsg) || '').split(/\n---\n|\n/).map(function (x) { return String(x || '').trim(); }).filter(String);
     if (!lines.length) return '';
     list = menhDaHoi_(lines[lines.length - 1]);
@@ -17609,7 +17638,7 @@ function getMessengerKnowledge_() {
     if (!cannedData[c][1]) continue;
     canned.push({ nhom: cannedData[c][0], id: cannedData[c][1], label: cannedData[c][2], text: cannedData[c][3] });
   }
-  return { ok: true, menhTable: menhTable, canned: canned, bannedWords: readBannedWords_() };
+  return { ok: true, menhTable: menhTable, canned: canned, bannedWords: readBannedWords_(), menhContent: _menhContentForClient_() };
 }
 
 // ─── MAU AI DA HOC (AIContext, type = combo_template) — do CS bam "Luu de AI hoc" tren Pancake/Zalo ───
@@ -31781,4 +31810,46 @@ function luckyDrawHistory_(p) {
     order.reverse();
     return jsonOut_({ ok: true, draws: order.map(function (k) { return by[k]; }) });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc lich su boc tham.', code: 'ERR' }); }
+}
+
+// ═══════════ MEO AI MENH: ADMIN SUA Y NGHIA DA/NGOC (Settings 'menhContentCfg') ═══════════
+// Yeu cau Duyen 2026-12-17: cau tra loi menh/da ngoc truoc day hard-code trong js/79-b-menh-tinh.js; nay admin sua duoc tren CRM (buoc 2 = giao dien).
+// JSON luu: { da:{'Ten da':'y nghia'}, ngoc:{...}, chung:{...} }. DOC: chi giu ten co that (menhCatalog_), cat 1500 ky tu, va LOAI MUC DINH TU CAM (bo quet cvDetect_ cua backend — noi duy nhat chan, nen sua tay kieu nao cung khong lot tu cam) -> muc bi loai dung ban mac dinh + bao trong 'rejected'.
+function menhContentCfg_() {
+  var raw = null, out = { da: {}, ngoc: {}, chung: {}, rejected: [] };
+  try { var t = getSetting_('menhContentCfg'); if (t) raw = JSON.parse(t); } catch (e) { raw = null; }
+  if (!raw || typeof raw !== 'object') return out;
+  var cat = menhCatalog_(), comp = null; try { comp = _cvBannedCompiled_(); } catch (e2) { comp = null; }
+  ['da', 'ngoc', 'chung'].forEach(function (sec) {
+    var m = raw[sec]; if (!m || typeof m !== 'object') return;
+    Object.keys(m).forEach(function (k) {
+      var f = menhDaFold_(k), hit = null;
+      cat.forEach(function (c) { if (c.kind === sec && menhDaFold_(c.ten) === f) hit = c; });
+      if (!hit) return;
+      var txt = String(m[k] == null ? '' : m[k]).replace(/\r\n?/g, '\n').trim().slice(0, 1500);
+      if (!txt) return;
+      var bad = []; try { bad = cvDetect_(txt, comp).map(function (x) { return x.raw; }); } catch (e3) { bad = []; }
+      if (bad.length) { out.rejected.push({ kind: sec, ten: hit.ten, tu: bad }); return; }
+      out[sec][hit.ten] = txt;
+    });
+  });
+  return out;
+}
+function _menhContentForClient_() { try { var c = menhContentCfg_(); return { da: c.da, ngoc: c.ngoc, chung: c.chung }; } catch (e) { return { da: {}, ngoc: {}, chung: {} }; } }
+var _menhContentApplied_ = false;
+function _menhContentEnsure_() { if (_menhContentApplied_) return; _menhContentApplied_ = true; try { menhApplyContent_(_menhContentForClient_()); } catch (e) {} }
+// menhContentGet {token}: chi admin. items = moi da/ngoc: macDinh (ban goc trong code), hienTai (dang dung), suaTay (co ban admin sua duoc dung), biCam (tu cam khien ban sua bi bo).
+function menhContentGet_(p) {
+  try {
+    p = p || {};
+    var u = null; try { u = p.token ? _sessUser_(p.token) : null; } catch (e) { u = null; }
+    if (!u) return jsonOut_({ ok: false, error: 'Can dang nhap.', code: 'AUTH' });
+    if (String(u.role || '') !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin moi duoc xem/sua noi dung Meo AI.', code: 'FORBIDDEN' });
+    var cfg = menhContentCfg_(), items = menhCatalog_().map(function (c) {
+      var cur = (cfg[c.kind] || {})[c.ten], rej = cfg.rejected.filter(function (r) { return r.kind === c.kind && r.ten === c.ten; })[0];
+      return { kind: c.kind, ten: c.ten, hanh: c.hanh, macDinh: c.y, hienTai: cur || c.y, suaTay: !!cur, biCam: rej ? rej.tu : [] };
+    });
+    var rawTxt = ''; try { rawTxt = getSetting_('menhContentCfg') || ''; } catch (e2) {}
+    return jsonOut_({ ok: true, items: items, raw: rawTxt });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc noi dung Meo AI.', code: 'ERR' }); }
 }

@@ -231,6 +231,33 @@ function menhDaLuuY_(list){
   for (var i = 0; list && i < list.length; i++) if (/^Tourmaline/.test(list[i].ten)) return MENH_DA_LUU_Y_;
   return '';
 }
+
+// ── Admin sửa Ý NGHĨA đá/ngọc (Settings 'menhContentCfg') ──
+// cfg = { da:{'Tên đá':'ý nghĩa'}, ngoc:{...}, chung:{...} } (server đã lọc từ cấm + tên lạ rồi mới đưa xuống). Áp lên BẢN MẶC ĐỊNH (chụp lần đầu) nên gọi lại nhiều lần/đổi cfg đều đúng; cfg rỗng = về mặc định. Tên so khớp không phân biệt hoa thường/dấu. Trả số mục đã áp.
+var MENH_SNAP_ = null;
+function menhSnap_(){ if (!MENH_SNAP_) MENH_SNAP_ = JSON.stringify({ da: MENH_DA_, ngoc: MENH_NGOC_, chung: MENH_DA_CHUNG_ }); return JSON.parse(MENH_SNAP_); }
+// Danh mục BẢN MẶC ĐỊNH: [{kind:'da'|'ngoc'|'chung', ten, hanh ('' nếu ngọc/chung), y}] — để màn admin liệt kê + đối chiếu.
+function menhCatalog_(){
+  var s = menhSnap_(), out = [];
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ out.push({ kind: 'da', ten: d[0], hanh: h, y: d[1] }); }); });
+  s.ngoc.forEach(function(g){ out.push({ kind: 'ngoc', ten: g[0], hanh: '', y: g[1].join(' ') }); });
+  s.chung.forEach(function(g){ out.push({ kind: 'chung', ten: g[0], hanh: '', y: g[2] }); });
+  return out;
+}
+function menhApplyContent_(cfg){
+  var s = menhSnap_(), n = 0; cfg = cfg || {};
+  function pick(sec, ten){
+    var m = cfg[sec]; if (!m || typeof m !== 'object') return '';
+    var f = menhDaFold_(ten);
+    for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k) && menhDaFold_(k) === f) return String(m[k] == null ? '' : m[k]).trim().slice(0, 1500);
+    return '';
+  }
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ var t = pick('da', d[0]); if (t) { d[1] = t; n++; } }); });
+  s.ngoc.forEach(function(g){ var t = pick('ngoc', g[0]); if (t) { g[1] = [t]; n++; } });
+  s.chung.forEach(function(g){ var t = pick('chung', g[0]); if (t) { g[2] = t; n++; } });
+  MENH_DA_ = s.da; MENH_NGOC_ = s.ngoc; MENH_DA_CHUNG_ = s.chung;
+  return n;
+}
 //>>> END js/79-b-menh-tinh.js
 
 // ── Xuất ra cho các file khác của extension (cùng thế giới content-script) ──

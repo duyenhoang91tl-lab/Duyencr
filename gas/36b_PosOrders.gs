@@ -668,3 +668,45 @@ function luckyDrawHistory_(p) {
     return jsonOut_({ ok: true, draws: order.map(function (k) { return by[k]; }) });
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc lich su boc tham.', code: 'ERR' }); }
 }
+
+// ═══════════ MEO AI MENH: ADMIN SUA Y NGHIA DA/NGOC (Settings 'menhContentCfg') ═══════════
+// Yeu cau Duyen 2026-12-17: cau tra loi menh/da ngoc truoc day hard-code trong js/79-b-menh-tinh.js; nay admin sua duoc tren CRM (buoc 2 = giao dien).
+// JSON luu: { da:{'Ten da':'y nghia'}, ngoc:{...}, chung:{...} }. DOC: chi giu ten co that (menhCatalog_), cat 1500 ky tu, va LOAI MUC DINH TU CAM (bo quet cvDetect_ cua backend — noi duy nhat chan, nen sua tay kieu nao cung khong lot tu cam) -> muc bi loai dung ban mac dinh + bao trong 'rejected'.
+function menhContentCfg_() {
+  var raw = null, out = { da: {}, ngoc: {}, chung: {}, rejected: [] };
+  try { var t = getSetting_('menhContentCfg'); if (t) raw = JSON.parse(t); } catch (e) { raw = null; }
+  if (!raw || typeof raw !== 'object') return out;
+  var cat = menhCatalog_(), comp = null; try { comp = _cvBannedCompiled_(); } catch (e2) { comp = null; }
+  ['da', 'ngoc', 'chung'].forEach(function (sec) {
+    var m = raw[sec]; if (!m || typeof m !== 'object') return;
+    Object.keys(m).forEach(function (k) {
+      var f = menhDaFold_(k), hit = null;
+      cat.forEach(function (c) { if (c.kind === sec && menhDaFold_(c.ten) === f) hit = c; });
+      if (!hit) return;
+      var txt = String(m[k] == null ? '' : m[k]).replace(/\r\n?/g, '\n').trim().slice(0, 1500);
+      if (!txt) return;
+      var bad = []; try { bad = cvDetect_(txt, comp).map(function (x) { return x.raw; }); } catch (e3) { bad = []; }
+      if (bad.length) { out.rejected.push({ kind: sec, ten: hit.ten, tu: bad }); return; }
+      out[sec][hit.ten] = txt;
+    });
+  });
+  return out;
+}
+function _menhContentForClient_() { try { var c = menhContentCfg_(); return { da: c.da, ngoc: c.ngoc, chung: c.chung }; } catch (e) { return { da: {}, ngoc: {}, chung: {} }; } }
+var _menhContentApplied_ = false;
+function _menhContentEnsure_() { if (_menhContentApplied_) return; _menhContentApplied_ = true; try { menhApplyContent_(_menhContentForClient_()); } catch (e) {} }
+// menhContentGet {token}: chi admin. items = moi da/ngoc: macDinh (ban goc trong code), hienTai (dang dung), suaTay (co ban admin sua duoc dung), biCam (tu cam khien ban sua bi bo).
+function menhContentGet_(p) {
+  try {
+    p = p || {};
+    var u = null; try { u = p.token ? _sessUser_(p.token) : null; } catch (e) { u = null; }
+    if (!u) return jsonOut_({ ok: false, error: 'Can dang nhap.', code: 'AUTH' });
+    if (String(u.role || '') !== 'admin') return jsonOut_({ ok: false, error: 'Chi admin moi duoc xem/sua noi dung Meo AI.', code: 'FORBIDDEN' });
+    var cfg = menhContentCfg_(), items = menhCatalog_().map(function (c) {
+      var cur = (cfg[c.kind] || {})[c.ten], rej = cfg.rejected.filter(function (r) { return r.kind === c.kind && r.ten === c.ten; })[0];
+      return { kind: c.kind, ten: c.ten, hanh: c.hanh, macDinh: c.y, hienTai: cur || c.y, suaTay: !!cur, biCam: rej ? rej.tu : [] };
+    });
+    var rawTxt = ''; try { rawTxt = getSetting_('menhContentCfg') || ''; } catch (e2) {}
+    return jsonOut_({ ok: true, items: items, raw: rawTxt });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc noi dung Meo AI.', code: 'ERR' }); }
+}
