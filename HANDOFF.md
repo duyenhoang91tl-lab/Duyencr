@@ -1,3 +1,8 @@
+## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
+- ✅ Đã xong: `extension-pancake/ai-menh-tinh.js`: `PkMenh.apply` + `PkMenh.loadContent(fetchFn)` (cache 30 phút); test `tools/test-menh-load.js`.
+- 🔧 Đang làm: cùng hàm cho `extension-zalo/ai-menh-tinh.js`.
+- ⏭ VIỆC KẾ TIẾP: gọi loadContent ở 2 `*-meo-ai.js` → `js/38` → `js/37` (bỏ cache + sửa mô tả) → `viettat.html`.
+
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 2/3 XONG (giao diện CRM), push main
 - ✅ `js/37-fn-configpage.js` (index.html `?v=20261217a`): mục **🔮 Nội dung Mèo AI mệnh** trong ⚙ Cấu hình (chỉ admin thấy tab). Bấm "📥 Mở danh sách" → GET `menhContentGet` → 23 ô sửa ý nghĩa (đá theo hành / ngọc / 3 đá chung), badge "đã sửa", nút ↺ mặc định từng mục + "↺ Về mặc định (tất cả)" (có xác nhận), tối đa 1500 ký tự/mục (chặn trước khi gửi). Lưu = `setSetting menhContentCfg` chỉ gồm mục KHÁC bản mặc định + ghi Nhật ký (cũ → mới), rồi tải lại; mục dính từ cấm hiện dòng đỏ liệt kê từ + ô vẫn giữ bản admin đã gõ để sửa lại. Khối code nằm CUỐI file (tránh các test cắt đoạn theo marker).
 - 🧪 `tools/test-cfg-menh-ui.js` (mới, 25 ca); `test-config-hub.js` sửa: cắt đúng đoạn HTML mục mới trước khi so "y hệt bản cũ" + thêm ca kiểm tra mục có mặt; phá thử 9 kiểu UI + bỏ mục khỏi render đều đỏ. `css/99-dark-auto.css` sinh lại bằng `node tools/gen-dark-theme.js` (màu mục mới; test-dark-theme xanh, bump `?v=20261217a`). LƯU Ý: 4 test ĐỎ SẴN trên main (không do phiên này): test-budget, test-crm-order-pos-tags, test-dist-equivalence, test-dist-hash — cần phiên khác xem. Chưa chạy `measure-load` (cần `node tools/build-dist.js` trước).
