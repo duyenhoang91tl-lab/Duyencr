@@ -1,7 +1,7 @@
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 3/3 (nơi nhận nội dung)
-- ✅ Đã xong: 2 extension + background + CRM (Trợ lý AI, Cấu hình).
-- 🔧 Đang làm: `viettat.html`.
-- ⏭ VIỆC KẾ TIẾP: kiểm tra deploy xanh.
+- ✅ Đã xong: TOÀN BỘ bước 3/3: 2 extension, background, CRM (Trợ lý AI + Cấu hình), `viettat.html`; test `tools/test-menh-load.js`.
+- 🔧 Đang làm: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên: reload 2 extension, Ctrl+F5 CRM, sửa thử 1 mục rồi hỏi Mèo AI. Chờ quyết: sửa `handleGetKnowledge` để chuyển cả `bannedWords`. `test-dist-equivalence`, `test-dist-hash` vẫn đỏ.
 
 ## 2026-12-17 (phiên Claude — ADMIN SỬA NỘI DUNG MÈO AI MỆNH) — BƯỚC 2/3 XONG (giao diện CRM), push main
 - ✅ `js/37-fn-configpage.js` (index.html `?v=20261217a`): mục **🔮 Nội dung Mèo AI mệnh** trong ⚙ Cấu hình (chỉ admin thấy tab). Bấm "📥 Mở danh sách" → GET `menhContentGet` → 23 ô sửa ý nghĩa (đá theo hành / ngọc / 3 đá chung), badge "đã sửa", nút ↺ mặc định từng mục + "↺ Về mặc định (tất cả)" (có xác nhận), tối đa 1500 ký tự/mục (chặn trước khi gửi). Lưu = `setSetting menhContentCfg` chỉ gồm mục KHÁC bản mặc định + ghi Nhật ký (cũ → mới), rồi tải lại; mục dính từ cấm hiện dòng đỏ liệt kê từ + ô vẫn giữ bản admin đã gõ để sửa lại. Khối code nằm CUỐI file (tránh các test cắt đoạn theo marker).
