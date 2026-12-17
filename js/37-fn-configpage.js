@@ -346,7 +346,7 @@ function _cfgMenhShown_(it){
 function _cfgMenhHtml_(){
   var M = _cfgMenh, ta = 'width:100%;min-height:90px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font:inherit;box-sizing:border-box';
   var head = '<div class="dash-section" style="margin-top:14px"><div style="font-weight:700;margin-bottom:2px">🔮 Nội dung Mèo AI mệnh</div>' +
-    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Sửa phần <b>ý nghĩa</b> từng đá/ngọc mà Mèo AI (và AI soạn trả lời) nói với khách khi khách hỏi. Chỉ mục bạn sửa mới được lưu; để nguyên hoặc bấm ↺ là dùng bản mặc định. Nội dung dính <b>từ cấm</b> sẽ KHÔNG được áp dụng (hệ thống báo lại ngay dưới mục đó). Hiện áp dụng cho AI soạn trả lời; Mèo AI trên web/extension nhận nội dung mới ở bản cập nhật kế tiếp.</div>';
+    '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Sửa phần <b>ý nghĩa</b> từng đá/ngọc mà Mèo AI (và AI soạn trả lời) nói với khách khi khách hỏi. Chỉ mục bạn sửa mới được lưu; để nguyên hoặc bấm ↺ là dùng bản mặc định. Nội dung dính <b>từ cấm</b> sẽ KHÔNG được áp dụng (hệ thống báo lại ngay dưới mục đó). Áp dụng cho AI soạn trả lời, Trợ lý AI trên CRM, Mèo AI Pancake/Zalo và app Viết tắt; nội dung mới được lấy khi mở lại trang, chậm nhất sau khoảng 30 phút (CRM trên máy vừa lưu: tải lại trang là có).</div>';
   if (M.state === 'idle') return head + '<button class="btn" onclick="_cfgMenhLoad()">📥 Mở danh sách đá/ngọc để sửa</button></div>';
   if (M.state === 'loading') return head + '<div style="font-size:13px">⏳ Đang tải…</div></div>';
   if (M.state === 'error') return head + '<div style="color:#c0392b;font-size:13px;margin-bottom:6px">⚠ ' + esc(M.err) + '</div><button class="btn" onclick="_cfgMenhLoad()">↻ Thử lại</button></div>';
@@ -390,6 +390,7 @@ async function _cfgMenhSave(reset){
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'menhContentCfg', value: newStr }) });
     var d = await r.json().catch(function(){ return {}; }); if (d && d.error) throw new Error(d.error);
     if (oldStr !== newStr) fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'saveAudit', rows: [{ timestamp: new Date().toISOString(), user: (currentUser && currentUser.name) || '', action: 'Cấu hình: Nội dung Mèo AI mệnh' + (reset ? ' (về mặc định)' : ''), phone: '', oldValue: oldStr, newValue: newStr }] }) }).catch(function(){});
+    try { localStorage.removeItem('ome_menh_content'); } catch(e){}   // bỏ cache Trợ lý AI trên máy này → tải lại trang là lấy bản mới
     await _cfgMenhLoad();
     var bad = _cfgMenh.items.filter(function(it){ return it.biCam && it.biCam.length; }).length;
     toast(oldStr === newStr ? 'Không có thay đổi' : bad ? '⚠ Đã lưu, nhưng ' + bad + ' mục dính từ cấm nên CHƯA áp dụng (xem dòng đỏ)' : '✓ Đã lưu nội dung Mèo AI mệnh');

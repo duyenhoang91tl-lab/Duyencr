@@ -31,5 +31,6 @@ async function ext(name, file) {
     ok(await ctx.proMenhContentLoad_() === false && /admin sửa/.test(say()), 'web: mang loi -> giu cache');
     ok(/function proDockEnsure_\(\)\{[\s\S]{0,200}proMenhContentLoad_\(\)/.test(src), 'web: mo Tro ly AI thi nap');
   }
+  ok(/localStorage\.removeItem\('ome_menh_content'\)/.test(R('js/37-fn-configpage.js')), 'cau hinh: luu xong bo cache');
   console.log(fails ? '\n' + fails + ' FAIL' : '\nALL MENH-LOAD TESTS PASSED'); process.exit(fails ? 1 : 0);
 })();
