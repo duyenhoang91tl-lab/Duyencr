@@ -9966,6 +9966,7 @@ function doPostCore_(e) {
     if (action === 'baseKeySave')         return baseKeySave_(data);
     if (action === 'baseKeyDelete')       return baseKeyDelete_(data);
     if (action === 'baseKeyTest')         return baseKeyTest_(data);
+    if (action === 'baseJobsProbe')       return baseJobsProbe_(data);   // xem mau job Base (chi doc, duyenht)
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
@@ -15560,6 +15561,66 @@ function baseKeyTest_(data) {
     if (list) { out.workflows = list.length; out.names = list.slice(0, 20).map(function (w) { return { id: String((w && w.id) || ''), name: String((w && w.name) || '').substring(0, 80) }; }); }
     return jsonOut_(out);
   } catch (err) { return jsonOut_({ ok: false, host: host, error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }); }
+}
+
+// ─── XEM MAU JOB BASE (chi doc, chi duyenht) — Duyen 2026-12-18: gui anh tai lieu Postman (endpoint co, NHUNG phan hoi mau khong co) nen KHONG doan ten truong.
+// Goi thu workflows/get → (chon luong) workflow/stages + workflow/jobs (limit nho) + job/get + job/custom.table cua job dau, tra CAU TRUC (duong dan truong + kieu) va 1-2 mau da che
+// (chuoi bi che tru khoa dang id/trang thai/ngay/tien) de viet bo anh xa sang cot sheet "DT TONG ". KHONG ghi gi, khong tra key.
+function _baseCall_(host, key, path, params) {
+  var p = { access_token: key }; Object.keys(params || {}).forEach(function (k) { p[k] = params[k]; });
+  try {
+    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, path), { method: 'post', payload: p, muteHttpExceptions: true }), code = resp.getResponseCode(), txt = resp.getContentText();
+    if (code !== 200) return { http: code, error: 'Base tra ma ' + code };
+    var j; try { j = JSON.parse(txt); } catch (e) { return { http: code, error: 'Khong phai JSON' }; }
+    return { http: code, json: j };
+  } catch (err) { return { error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }; }
+}
+// Che mau: giu so, boolean, null; chuoi chi giu khi khoa la id/trang thai/ngay gio/tien (va khong giong so dien thoai), con lai → 2 ky tu dau + ***. Ham thuan.
+function _baseMaskSample_(v, key, depth) {
+  if (depth > 6) return '...';
+  if (Array.isArray(v)) return v.slice(0, 2).map(function (x) { return _baseMaskSample_(x, key, depth + 1); });
+  if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = _baseMaskSample_(v[k], k, depth + 1); }); return o; }
+  if (typeof v !== 'string') return v;
+  var keep = /(^|_)(id|hid|type|key|status|stage|kind|code|date|time|since|deadline|finish|created|updated|color|icon|gia|tien|coc|value|amount|price|total)(_|$)/i.test(String(key || ''));
+  if (keep && !/phone|sdt|mobile/i.test(String(key || '')) && v.length <= 60) return v;
+  return v.length > 2 ? v.substring(0, 2) + '***' : '***';
+}
+function _baseShape_(j) { var sh = _posShapeOf_(_baseMaskSample_(j, '', 0)), keys = Object.keys(sh.paths), paths = {}; keys.slice(0, 150).forEach(function (k) { paths[k] = sh.paths[k]; }); return { paths: paths, pathsCut: keys.length > 150 ? keys.length : 0, sample: sh.sample }; }
+// Mang dau tien (sau toi da 3 cap) co phan tu la doi tuong co `id` — vi dinh dang phan hoi chua xac nhan. Tra mang hoac null.
+function _baseFindList_(d, depth) {
+  if (!d || typeof d !== 'object' || (depth || 0) > 3) return null;
+  if (Array.isArray(d)) return (d.length && d[0] && typeof d[0] === 'object' && d[0].id != null) ? d : null;
+  var ks = Object.keys(d);
+  for (var i = 0; i < ks.length; i++) { var r = _baseFindList_(d[ks[i]], (depth || 0) + 1); if (r) return r; }
+  return null;
+}
+function baseJobsProbe_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var wf = String(data.workflowId == null ? '' : data.workflowId).trim();
+  if (wf && !/^\d{1,12}$/.test(wf)) return jsonOut_({ ok: false, error: 'Ma luong khong hop le (chi so).' });
+  var lim = Math.max(1, Math.min(5, parseInt(data.limit, 10) || 3));
+  var out = { ok: true, host: host };
+  var w = _baseCall_(host, key, 'workflows/get', {});
+  if (w.error) return jsonOut_({ ok: false, host: host, error: w.error });
+  var wl = _baseFindList_(w.json, 0) || [];
+  out.workflows = wl.slice(0, 50).map(function (x) { return { id: String(x.id), name: String(x.name || '').substring(0, 80) }; });
+  if (!wf) { out.need = 'workflowId'; out.shape = { workflows: _baseShape_(w.json) }; return jsonOut_(out); }
+  out.workflowId = wf; out.calls = {};
+  var st = _baseCall_(host, key, 'workflow/stages', { id: wf });
+  out.calls.stages = st.error ? { error: st.error } : _baseShape_(st.json);
+  var jb = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: lim });
+  out.calls.jobs = jb.error ? { error: jb.error } : _baseShape_(jb.json);
+  var list = jb.json ? _baseFindList_(jb.json, 0) : null, first = list && list[0] ? String(list[0].id) : '';
+  out.jobsFound = list ? list.length : 0;
+  if (first && /^\d{1,15}$/.test(first)) {
+    var g = _baseCall_(host, key, 'job/get', { id: first });
+    out.calls.jobGet = g.error ? { error: g.error } : _baseShape_(g.json);
+    var c = _baseCall_(host, key, 'job/custom.table', { id: first });
+    out.calls.jobCustomTable = c.error ? { error: c.error } : _baseShape_(c.json);
+  }
+  return jsonOut_(out);
 }
 
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,

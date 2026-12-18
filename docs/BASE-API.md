@@ -9,7 +9,15 @@
   - Địa chỉ dạng `https://workflow.<domain-công-ty>/extapi/v1/...` (ví dụ đã xác nhận: `job/next`, `job/backward`, `workflow/get`, `workflows/get`).
   - Gọi bằng **POST**, body `application/x-www-form-urlencoded`, bắt buộc có `access_token` (token của app Workflow).
   - Giá trị trường tuỳ biến gửi dạng `custom_<tên-trường>` (ví dụ `custom_gia_tri_don_hang`).
-- **Chưa xác nhận được** (trang Postman nạp bằng JavaScript, mình không đọc được nội dung): endpoint **liệt kê/lấy chi tiết job** và danh sách trường trả về. Bạn mở link Workflow ở trên, tìm request lấy danh sách job (hoặc job theo luồng/giai đoạn), chụp ảnh hoặc dán URL + tham số cho mình trước khi viết code.
+- **Endpoint đã xác nhận qua ảnh Postman (Duyên gửi 18/12/2026)** — tất cả POST, body urlencoded, có `access_token`, host `https://workflow.{{domain}}/extapi/v1/`:
+  - `workflows/get` (tuỳ chọn `page_id`) — danh sách luồng.
+  - `workflow/stages` (`id` = id luồng, bắt buộc) — các giai đoạn của luồng.
+  - **`workflow/jobs`** — **danh sách job của 1 luồng**: `id` (id luồng, bắt buộc), tuỳ chọn `page_id` (phân trang theo id), `stage_id`, `q`, `status` (`active|done|failed|overdue`), `limit` (mặc định 20, tối đa 500), `created_from/created_to`, `deadline_from/deadline_to`, `finish_from/finish_to` (dd/mm/yyyy, cho job done/failed), `updated_from/updated_to`, `created_by`, `assignee`. → dùng `updated_from` để lấy job đổi gần đây.
+  - `job/get` (`id`) — thông tin job + luồng, todos, activities, files, giai đoạn.
+  - `job/custom.table` (`id`) — job + luồng + giai đoạn + bảng trường tuỳ biến.
+  - `job/post/load` (`id`, `last_id`), `job/comment/load` (`hid`, `method`, `position`) — bài đăng / bình luận của job.
+  - `job/create`, `job/edit` — GHI dữ liệu thật (trường tuỳ biến gửi dạng `custom_<khoá>`, ngày `custom_<khoá>-date` dd/mm/yyyy, giờ `custom_<khoá>-time` H:i). Chưa dùng.
+- **Vẫn chưa biết**: HÌNH DẠNG phản hồi (ảnh không có phần Example Response) → tên trường job/trường tuỳ biến. Cách lấy: web "Kết nối Base" → nút "🧪 Xem mẫu job Base" (action `baseJobsProbe`, chỉ đọc, dữ liệu khách đã che) rồi gửi kết quả cho Claude.
 
 ## 2. Lấy access token
 Trong Base: vào cài đặt của app Workflow (hoặc Base Account → ứng dụng/API) và tạo token cho app Workflow (tên mục có thể khác theo gói). Token này **cho quyền đọc/sửa job** → coi như mật khẩu:
