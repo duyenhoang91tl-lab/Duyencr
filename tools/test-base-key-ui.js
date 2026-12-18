@@ -44,6 +44,10 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
   ok(/1 thêm mới/.test(pv.text) && /1 đã có \(cập nhật\)/.test(pv.text) && /1 thất bại/.test(pv.text) && /1 thiếu SĐT/.test(pv.text) && /1 thiếu tiền/.test(pv.text) && !/bỏ qua/.test(pv.text), 'Xem trước: tổng hợp chỉ nêu mục > 0');
   ok(/1\. \[them moi\] id 901 \(984T12\/2026\).*090\*\*\*78.*Facebook.*sale ngoc.*1500000/.test(pv.text) && /2\. \[cap nhat\] id 902.*không SĐT.*kênh —.*chưa có tiền/.test(pv.text), 'Xem trước: từng dòng đủ hành động/id/SĐT che/kênh/sale/tiền; thiếu → "không SĐT"/"—"/"chưa có tiền"');
   ok(/Cảnh báo \(1\)/.test(pv.text) && /- 902: Khong co SDT/.test(pv.text) && /CHƯA ghi gì/.test(pv.text), 'Xem trước: có cảnh báo + câu nhắc chưa ghi');
+  pv = M.baseKeyPreviewText_({ ok: true, workflowId: '12747', summary: { moi: 1 }, rows: [{ id: '1', hanhDong: 'them moi', phanLoai: 'Cọc trước', coc: 5000000, giaTriDon: 10000000, chenh: -500000 }, { id: '2', hanhDong: 'them moi', phanLoai: 'Thu COD', coc: 0, giaTriDon: 300000, chenh: '' }, { id: '3', hanhDong: 'them moi', phanLoai: '', coc: '', giaTriDon: '', chenh: '' }] });
+  ok(/1\. .*Cọc trước · cọc 5000000 · tổng 10000000 · chênh -500000/.test(pv.text), 'Xem trước: hiện phân loại, cọc, tổng, chênh (âm giữ nguyên)');
+  ok(/2\. .*Thu COD · cọc 0 · tổng 300000$/m.test(pv.text), 'Xem trước: cọc 0 vẫn hiện; chênh rỗng thì ẩn');
+  ok(/3\. .*· chưa có tiền$/m.test(pv.text) && !/3\. .*cọc/.test(pv.text), 'Xem trước: không phân loại/cọc/chênh → chỉ ghi "chưa có tiền"');
   pv = M.baseKeyPreviewText_({ ok: true, workflowId: '15444', days: 3, fromPos: true, fetched: 0, summary: {}, rows: [] });
   ok(/đơn QUẦY lấy từ POS/.test(pv.text) && /không có job nào/.test(pv.text), 'Xem trước: luồng POS có cảnh báo bỏ qua; rỗng → "không có job nào"');
   pv = M.baseKeyPreviewText_({ ok: true, workflowId: '1', summary: {}, fetched: 40, rows: Array.from({ length: 35 }, (_, i) => ({ id: String(i), hanhDong: 'them moi', giaTriDon: 1 })), warnings: Array.from({ length: 15 }, (_, i) => ({ id: String(i), w: 'w' })) });

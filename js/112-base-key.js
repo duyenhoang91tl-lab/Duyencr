@@ -65,7 +65,7 @@ function baseKeyPreviewText_(r) {
   var rows = r.rows || [];
   rows.slice(0, 30).forEach(function (x, i) {
     out.push((i + 1) + '. [' + (x.hanhDong || '?') + '] id ' + (x.id || '?') + (x.maBoDem ? ' (' + x.maBoDem + ')' : '') + ' · ' + (x.ngayTao || '?') + ' · ' + (x.sdt || 'không SĐT') + ' · ' + (x.trangThai || '?') + (x.giaiDoan ? ' / ' + x.giaiDoan : '')
-      + ' · kênh ' + (x.kenhBan || '—') + ' · sale ' + (x.saleBan || '—') + ' · ' + (x.giaTriDon === '' || x.giaTriDon == null ? 'chưa có tiền' : x.giaTriDon));
+      + ' · kênh ' + (x.kenhBan || '—') + ' · sale ' + (x.saleBan || '—') + (x.phanLoai ? ' · ' + x.phanLoai : '') + (x.coc === '' || x.coc == null ? '' : ' · cọc ' + x.coc) + ' · ' + (x.giaTriDon === '' || x.giaTriDon == null ? 'chưa có tiền' : 'tổng ' + x.giaTriDon) + (x.chenh === '' || x.chenh == null ? '' : ' · chênh ' + x.chenh));
   });
   if (rows.length > 30) out.push('… (còn ' + (rows.length - 30) + ' dòng, chỉ hiện 30)');
   var w = r.warnings || [];
