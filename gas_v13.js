@@ -9967,6 +9967,7 @@ function doPostCore_(e) {
     if (action === 'baseKeyDelete')       return baseKeyDelete_(data);
     if (action === 'baseKeyTest')         return baseKeyTest_(data);
     if (action === 'baseJobsProbe')       return baseJobsProbe_(data);   // xem mau job Base (chi doc, duyenht)
+    if (action === 'baseOrdersPreview')   return baseOrdersPreview_(data);   // B3a: xem truoc don Base → dong DT TONG (chi doc, duyenht; CHUA ghi sheet)
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
@@ -15675,6 +15676,92 @@ function baseJobsProbe_(data) {
     out.briefs[stt] = q.error ? { error: q.error } : (ql || []).slice(0, 2).map(_baseJobBrief_);
   });
   return jsonOut_(out);
+}
+
+// ─── B3a (Duyen 2026-12-18): ANH XA JOB BASE → DONG SHEET "DT TONG " (A..U) + XEM TRUOC (chi doc, chi duyenht). CHUA GHI sheet (B3b se ghi).
+// Dua tren MAU THAT luong 15444 (BAN HANG TAI QUAY): name = SDT; title "Tong gia tri don hang (ko ship): 17,730,000 ₫"; content = san pham (HTML); form.tong_gia_tri_don_hang_ko_ship = gia tri don (int);
+// creator_username = nguoi tao (nhan vien quay); status "0" dang chay / "10" xong / "-10" that bai; since/finish_at = unix giay; counter_code = ma bo dem. Luong 12747 (DON CAC KENH): kenh_ban + sale o form;
+// san pham/coc/gia tri chua xac nhan nen de TRONG + canh bao — khong doan. Ham thuan, khong goi mang.
+var BASE_DT_WIDTH_ = 21;   // cot A..U
+function _baseUnixToVn_(v) {   // unix giay → 'dd/MM/yyyy HH:mm' gio VN (UTC+7); rong / 0 / sai → ''
+  var n = Number(v); if (!(n > 0)) return '';
+  var d = new Date((n + 7 * 3600) * 1000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  return p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
+}
+function _baseHtmlText_(s, max) {   // HTML noi dung job → van ban thuong (giu xuong dong), toi da max ky tu
+  var t = String(s == null ? '' : s).replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#0*39;|&apos;/gi, "'").replace(/&amp;/gi, '&')
+    .replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return t.length > (max || 500) ? t.substring(0, max || 500) : t;
+}
+function _baseFormField_(j, id) {
+  var f = (j && Array.isArray(j.form) ? j.form : []).filter(function (x) { return x && String(x.id) === id; })[0];
+  return f || null;
+}
+function _baseFormText_(j, id) { var f = _baseFormField_(j, id); if (!f) return ''; var v = (f.display != null && String(f.display).trim() !== '') ? f.display : f.value; return String(v == null ? '' : v).trim(); }
+function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so (EXCLUDED_ORDER_STATUSES_); job o giai doan cuoi nhung status "0" van la Dang chay
+  j = j || {}; var st = String(j.status == null ? '' : j.status).trim(), state = String(j.state || '').toLowerCase(), meta = String((j.stage_export || {}).metatype || '').toLowerCase(), of = j.on_failed || {};
+  if (st === '-10' || /^fa/.test(state) || /^fa/.test(meta) || String(of.failed_name || '').trim()) return 'Thất bại';
+  if (st === '10' || state === 'done') return 'Hoàn thành';
+  return 'Đang chạy';
+}
+// Tra { row: [21 o A..U], warns: [..] }. ctx: { kenhByFlow: {wfId: 'ten kenh'} (Settings baseKenhByFlow, tuy chon), workflowId }.
+function baseJobToDtRow_(j, ctx) {
+  j = j || {}; ctx = ctx || {}; var warns = [], dd = j.data || {}, se = j.stage_export || {};
+  var nm = String(j.name == null ? '' : j.name).trim(), phone = /^[\d\s.+\-]{9,16}$/.test(nm) ? normPhone_(nm) : '';
+  if (phone.length < 9) { phone = ''; warns.push('khong co SDT (truong name khong phai so dien thoai)'); }
+  var money = '', mf = _baseFormField_(j, 'tong_gia_tri_don_hang_ko_ship');
+  if (mf && /^\d+$/.test(String(mf.value == null ? '' : mf.value).trim())) money = Number(String(mf.value).trim());
+  else {
+    var tm = String(j.title == null ? '' : j.title).match(/:\s*([\d.,]{3,})/);
+    if (tm) { money = Number(tm[1].replace(/[.,]/g, '')); warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)'); }
+    else warns.push('khong tim thay gia tri don');
+  }
+  var kenh = _baseFormText_(j, 'kenh_ban');
+  if (!kenh) kenh = String((ctx.kenhByFlow || {})[String(ctx.workflowId || '')] || '').trim();
+  if (!kenh) warns.push('kenh ban trong (luong khong co truong kenh_ban; co the dat Settings baseKenhByFlow)');
+  var sale = _baseFormText_(j, 'sale'), creator = String(j.creator_username == null ? '' : j.creator_username).trim();
+  if (!sale && creator) { sale = creator; warns.push('sale = nguoi tao (luong khong co truong sale)'); }
+  var prod = _baseHtmlText_(j.content, 500);
+  var row = [
+    _baseUnixToVn_(j.since), creator, String(j.username == null ? '' : j.username).trim(), phone, '', '',
+    String(se.name || '').trim(), _baseStatusText_(j), '', '', _baseUnixToVn_(j.finish_at), '',
+    kenh, sale, prod, '', '', money, '', String(j.id == null ? '' : j.id).trim(), String(dd.counter_code || j.counter_code || '').trim()
+  ];
+  if (!row[19]) warns.push('job khong co id');
+  if (!row[6]) warns.push('khong biet giai doan (khong co stage_export.name)');
+  return { row: row, warns: warns };
+}
+function _baseMaskPhone_(p) { p = String(p || ''); return p.length >= 9 ? p.substring(0, 4) + '***' + p.slice(-3) : ''; }
+function baseOrdersPreview_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var wf = String(data.workflowId == null ? '' : data.workflowId).trim();
+  if (!/^\d{1,12}$/.test(wf)) return jsonOut_({ ok: false, error: 'Can ma luong (chi so), vd 15444.' });
+  var days = Math.max(1, Math.min(31, parseInt(data.days, 10) || 3)), lim = Math.max(1, Math.min(100, parseInt(data.limit, 10) || 30));
+  var vn = new Date(Date.now() + 7 * 3600 * 1000 - (days - 1) * 86400000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  var from = p2(vn.getUTCDate()) + '/' + p2(vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear();
+  var r = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: lim, updated_from: from });
+  if (r.error) return jsonOut_({ ok: false, host: host, error: r.error });
+  var list = _baseFindList_(r.json, 0) || [];
+  var kenhByFlow = {}; try { kenhByFlow = JSON.parse(String(getSetting_('baseKenhByFlow') || '{}')) || {}; } catch (e) { kenhByFlow = {}; }
+  var have = {};
+  try {
+    var sh = getDTSS_().getSheetByName(DT_TONG_SHEET), last = sh ? sh.getLastRow() : 0;
+    if (last >= 2) sh.getRange(2, 20, last - 1, 1).getValues().forEach(function (x) { var id = String(x[0] == null ? '' : x[0]).trim(); if (id) have[id] = 1; });
+  } catch (eS) {}
+  var sum = { moi: 0, daCo: 0, thatBai: 0, khongSdt: 0, khongTien: 0 }, rows = [], warnList = [];
+  list.slice(0, lim).forEach(function (j) {
+    var m = baseJobToDtRow_(j, { kenhByFlow: kenhByFlow, workflowId: wf }), rw = m.row, exists = !!have[rw[19]];
+    if (exists) sum.daCo++; else sum.moi++;
+    if (rw[7] === 'Thất bại') sum.thatBai++;
+    if (!rw[3]) sum.khongSdt++;
+    if (rw[17] === '') sum.khongTien++;
+    rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], giaTriDon: rw[17], hanhDong: exists ? 'cap nhat' : 'them moi' });
+    m.warns.forEach(function (w) { if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
+  });
+  return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });
 }
 
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
