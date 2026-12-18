@@ -53,7 +53,7 @@ ok(r.ok && urls(e).join() === 'workflows/get,workflow/stages,workflow/jobs,job/g
 const P = n => e.calls.find(c => c.url.endsWith(n)).opts.payload;
 ok(P('workflow/stages').id === '5' && P('workflow/jobs').id === '5' && P('workflow/jobs').limit === 3, 'stages/jobs dung id luong, limit mac dinh 3');
 ok(P('job/get').id === '777' && P('job/custom.table').id === '777', 'job/get va custom.table dung id job dau tien tim thay');
-ok(e.calls.every(c => c.opts.method === 'post' && c.opts.payload.access_token === KEY && c.url.indexOf(KEY) < 0 && c.opts.muteHttpExceptions === true), 'moi lan goi: POST, khoa trong body, khong trong URL');
+ok(e.calls.every(c => c.opts.method === 'post' && c.opts.payload.access_token_v2 === KEY && c.url.indexOf(KEY) < 0 && c.opts.muteHttpExceptions === true), 'moi lan goi: POST, khoa trong body, khong trong URL');
 ok(r.jobsFound === 2 && r.calls.jobs.paths['jobs'] === 'array[2]' && 'jobs[].custom_gia_tri_don_hang' in r.calls.jobs.paths, 'tra duong dan truong (ke ca truong tuy bien) cua danh sach job');
 ok(Object.keys(e.props).join() === Object.keys(CFG).join() && e.props.BASE_API_KEY === KEY, 'khong ghi/doi Script Properties');
 

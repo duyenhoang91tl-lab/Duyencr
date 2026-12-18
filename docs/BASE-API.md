@@ -19,6 +19,12 @@
   - `job/create`, `job/edit` — GHI dữ liệu thật (trường tuỳ biến gửi dạng `custom_<khoá>`, ngày `custom_<khoá>-date` dd/mm/yyyy, giờ `custom_<khoá>-time` H:i). Chưa dùng.
 - **Vẫn chưa biết**: HÌNH DẠNG phản hồi (ảnh không có phần Example Response) → tên trường job/trường tuỳ biến. Cách lấy: web "Kết nối Base" → nút "🧪 Xem mẫu job Base" (action `baseJobsProbe`, chỉ đọc, dữ liệu khách đã che) rồi gửi kết quả cho Claude.
 
+## 1b. TOKEN V2 — PHẢI GỬI BẰNG KEY `access_token_v2` (xác nhận qua tài liệu HDSD Access Token v2 của Base, Duyên gửi 18/12/2026)
+- Từ 31/12/2025 Base chỉ cấp token v2; token v1 hết hiệu lực hết Quý II/2026. Token v2 tạo ở https://account.base.vn/tokensv2 (chỉ tài khoản Owner): Thêm token ứng dụng → chọn **Ứng dụng = Workflow**, chọn Phạm vi (scope), Hiển thị → Sao chép API Key.
+- Gọi API: body urlencoded phải dùng key **`access_token_v2`** (KHÔNG phải `access_token`). Gửi token v2 vào key `access_token` → Base báo `access_token_invalid_2`.
+- Bảng mã lỗi: `access_token_v2_not_found` (api bắt buộc v2 mà không thấy key v2) · `access_token_v2_expired` (vừa hết hạn, trong ~2 phút đầu) · `access_token_v2_invalid_3` (hết hạn từ lúc lưu / đã xoá / token ứng dụng khác / không tồn tại / bị vô hiệu hoá) · `access_token_v2_invalid_1` (rỗng hoặc sai cú pháp) · `access_token_v2_insufficient_scopes` (thiếu phạm vi).
+- CRM: `_baseAuthKey_()` = `access_token_v2`; `_baseErrMsg_` dịch các mã trên ra tiếng Việt; `_baseApiClean_` che cả `access_token_v2=…`.
+
 ## 2. Lấy access token
 Trong Base: vào cài đặt của app Workflow (hoặc Base Account → ứng dụng/API) và tạo token cho app Workflow (tên mục có thể khác theo gói). Token này **cho quyền đọc/sửa job** → coi như mật khẩu:
 - KHÔNG dán vào chat, không commit vào GitHub, không ghi vào sheet `Settings` (action `getSetting` đọc được qua link Web App).

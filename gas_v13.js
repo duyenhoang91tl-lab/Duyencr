@@ -15514,8 +15514,21 @@ function _baseHostNorm_(s) {
   return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) ? h : '';
 }
 function _baseApiUrl_(host, path) { return 'https://' + host + '/extapi/v1/' + path; }
+// Base access token v2 (tu 31/12/2025 Base chi cap v2; v1 het han het Quy II/2026): PHAI truyen bang key access_token_v2. Truyen vao key access_token → Base bao access_token_invalid_2.
+function _baseAuthKey_() { return 'access_token_v2'; }
+// Dich ma loi Base (theo tai lieu HDSD Access Token v2) ra cau tieng Viet de Duyen biet phai lam gi. Ma la → '' (giu nguyen cau Base da che key).
+function _baseErrMsg_(raw) {
+  var m = String(raw == null ? '' : raw);
+  if (/access_token_invalid_2/.test(m)) return 'Base bao access_token_invalid_2: key duoc gui sai kieu (token v2 phai gui bang access_token_v2). Neu van thay loi nay sau ban cap nhat, bao Claude.';
+  if (/access_token_v2_not_found/.test(m)) return 'Base bao access_token_v2_not_found: Base khong nhan duoc token v2.';
+  if (/access_token_v2_expired/.test(m)) return 'Token v2 vua het han. Vao account.base.vn/tokensv2 tao token moi (ung dung Workflow) roi dan lai.';
+  if (/access_token_v2_invalid_3/.test(m)) return 'Token v2 khong dung duoc: da het han/bi xoa/bi tat, KHONG TON TAI, hoac la token cua ung dung khac (phai chon ung dung Workflow). Kiem tra lai o account.base.vn/tokensv2.';
+  if (/access_token_v2_invalid_1/.test(m)) return 'Chuoi dan vao khong phai token v2 (rong hoac sai dinh dang). Dan lai API Key lay bang nut Hien thi → Sao chep o account.base.vn/tokensv2.';
+  if (/access_token_v2_insufficient_scopes/.test(m)) return 'Token v2 thieu pham vi (scope) quyen. Sua token o account.base.vn/tokensv2, them quyen doc cho ung dung Workflow.';
+  return '';
+}
 function _baseApiClean_(s, key) {
-  var t = String(s == null ? '' : s).replace(/access_token=[^&\s'"]+/g, 'access_token=***');
+  var t = String(s == null ? '' : s).replace(/access_token(_v2)?=[^&\s'"]+/g, 'access_token$1=***');
   if (key && String(key).length >= 10) t = t.split(String(key)).join('***');
   return t;
 }
@@ -15550,12 +15563,12 @@ function baseKeyTest_(data) {
   if (!_baseKeyValid_(key)) return jsonOut_({ ok: false, error: 'Key khong hop le (10-300 ky tu, khong co khoang trang).' });
   if (!host) return jsonOut_({ ok: false, error: hostIn ? 'Ten mien Base khong hop le (vd workflow.congty.com).' : 'Chua co ten mien Base.' });
   try {
-    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, 'workflows/get'), { method: 'post', payload: { access_token: key }, muteHttpExceptions: true });
+    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, 'workflows/get'), { method: 'post', payload: (function () { var pl = {}; pl[_baseAuthKey_()] = key; return pl; })(), muteHttpExceptions: true });
     var code = resp.getResponseCode();
     if (code !== 200) return jsonOut_({ ok: false, host: host, error: 'Base tra ma ' + code + (code === 401 || code === 403 || code === 404 ? ' (kiem tra lai key va ten mien)' : '') + '.' });
     var d; try { d = JSON.parse(resp.getContentText()); } catch (pe) { return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu khong phai JSON (kiem tra lai ten mien).' }); }
     if (!d || typeof d !== 'object') return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu la.' });
-    if (d.code === 0 || d.code === '0') return jsonOut_({ ok: false, host: host, error: 'Base bao loi: ' + _baseApiClean_(String(d.message || d.error || 'khong ro nguyen nhan'), key).substring(0, 200) });
+    if (d.code === 0 || d.code === '0') { var bm = _baseApiClean_(String(d.message || d.error || 'khong ro nguyen nhan'), key).substring(0, 200); return jsonOut_({ ok: false, host: host, error: _baseErrMsg_(bm) || ('Base bao loi: ' + bm) }); }
     var out = { ok: true, host: host, fields: Object.keys(d).slice(0, 12) };
     var list = Array.isArray(d.workflows) ? d.workflows : (d.data && Array.isArray(d.data.workflows) ? d.data.workflows : null);
     if (list) { out.workflows = list.length; out.names = list.slice(0, 20).map(function (w) { return { id: String((w && w.id) || ''), name: String((w && w.name) || '').substring(0, 80) }; }); }
@@ -15567,11 +15580,12 @@ function baseKeyTest_(data) {
 // Goi thu workflows/get → (chon luong) workflow/stages + workflow/jobs (limit nho) + job/get + job/custom.table cua job dau, tra CAU TRUC (duong dan truong + kieu) va 1-2 mau da che
 // (chuoi bi che tru khoa dang id/trang thai/ngay/tien) de viet bo anh xa sang cot sheet "DT TONG ". KHONG ghi gi, khong tra key.
 function _baseCall_(host, key, path, params) {
-  var p = { access_token: key }; Object.keys(params || {}).forEach(function (k) { p[k] = params[k]; });
+  var p = {}; p[_baseAuthKey_()] = key; Object.keys(params || {}).forEach(function (k) { p[k] = params[k]; });
   try {
     var resp = UrlFetchApp.fetch(_baseApiUrl_(host, path), { method: 'post', payload: p, muteHttpExceptions: true }), code = resp.getResponseCode(), txt = resp.getContentText();
     if (code !== 200) return { http: code, error: 'Base tra ma ' + code };
     var j; try { j = JSON.parse(txt); } catch (e) { return { http: code, error: 'Khong phai JSON' }; }
+    if (j && (j.code === 0 || j.code === '0')) { var bm = _baseApiClean_(String(j.message || j.error || 'khong ro nguyen nhan'), key).substring(0, 200); return { http: code, error: _baseErrMsg_(bm) || ('Base bao loi: ' + bm) }; }
     return { http: code, json: j };
   } catch (err) { return { error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }; }
 }

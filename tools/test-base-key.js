@@ -103,16 +103,16 @@ ok(r.ok === false && /Key khong hop le/.test(r.error) && e.calls.length === 0, '
 r = e.post('baseKeyTest_', { token: 'TOK-ADMIN', key: KEY, domain: 'congty.com' });
 const c0 = e.calls[0] || { opts: {} };
 ok(r.ok && r.host === 'workflow.congty.com' && r.workflows === 2 && r.names[0].id === '11' && r.names[0].name === 'DON CAC KENH', 'thu key vua go: ra so luong cong viec + ten');
-ok(c0.url === 'https://workflow.congty.com/extapi/v1/workflows/get' && c0.opts.method === 'post' && c0.opts.payload && c0.opts.payload.access_token === KEY, 'goi dung endpoint workflows/get bang POST, key trong body');
+ok(c0.url === 'https://workflow.congty.com/extapi/v1/workflows/get' && c0.opts.method === 'post' && c0.opts.payload && c0.opts.payload.access_token_v2 === KEY, 'goi dung endpoint workflows/get bang POST, key trong body');
 ok(c0.url.indexOf(KEY) < 0 && c0.opts.muteHttpExceptions === true, 'key KHONG nam trong URL; bat muteHttpExceptions');
 ok(!('BASE_API_KEY' in e.props) && !('BASE_DOMAIN' in e.props) && e.calls.length === 1, 'thu key vua go KHONG luu gi, dung 1 lan goi');
 ok(JSON.stringify(r).indexOf(KEY) < 0 && Array.isArray(r.fields) && r.fields.indexOf('workflows') >= 0, 'tra TEN truong cap 1 de doi chieu, khong lo key');
 // thu key da luu
 e = makeEnv({ BASE_API_KEY: KEY, BASE_DOMAIN: 'workflow.luu.vn' });
 r = e.post('baseKeyTest_', { token: 'TOK-ADMIN' });
-ok(r.ok && e.calls[0].url === 'https://workflow.luu.vn/extapi/v1/workflows/get' && e.calls[0].opts.payload.access_token === KEY, 'thu key + host da luu');
+ok(r.ok && e.calls[0].url === 'https://workflow.luu.vn/extapi/v1/workflows/get' && e.calls[0].opts.payload.access_token_v2 === KEY, 'thu key + host da luu');
 r = e.post('baseKeyTest_', { token: 'TOK-ADMIN', key: 'khac0123456789abcdef', domain: 'moi.com' });
-ok(e.calls[1].url === 'https://workflow.moi.com/extapi/v1/workflows/get' && e.calls[1].opts.payload.access_token === 'khac0123456789abcdef', 'key/ten mien go vao uu tien hon da luu');
+ok(e.calls[1].url === 'https://workflow.moi.com/extapi/v1/workflows/get' && e.calls[1].opts.payload.access_token_v2 === 'khac0123456789abcdef', 'key/ten mien go vao uu tien hon da luu');
 // phan hoi khac nhau
 const T = (reply, domain) => makeEnv({}, reply).post('baseKeyTest_', { token: 'TOK-ADMIN', key: KEY, domain: domain || 'congty.com' });
 r = T(() => ({ code: 401, body: '' }));
@@ -129,6 +129,16 @@ r = T(() => ({ throw: 'Exception: Request failed for https://workflow.congty.com
 ok(r.ok === false && JSON.stringify(r).indexOf(KEY) < 0 && /\*\*\*/.test(r.error), 'loi UrlFetchApp co chua key -> key bi che');
 r = T(() => ({ throw: 'Exception: loi mang khi dung ' + KEY + ' o cuoi' }));
 ok(r.ok === false && JSON.stringify(r).indexOf(KEY) < 0, 'loi UrlFetchApp chua key TRAN (khong co tien to access_token=) van bi che');
+// token v2: PHAI gui bang access_token_v2 (gui access_token → Base bao access_token_invalid_2); ma loi dich ra tieng Viet
+ok(Object.keys(c0.opts.payload).join() === 'access_token_v2' && !('access_token' in c0.opts.payload), 'chi gui key access_token_v2, KHONG gui access_token');
+[['access_token_invalid_2', /access_token_v2/], ['access_token_v2_not_found', /khong nhan duoc/], ['access_token_v2_expired', /het han/], ['access_token_v2_invalid_3', /ung dung khac/], ['access_token_v2_invalid_1', /Hien thi/], ['access_token_v2_insufficient_scopes', /pham vi/]].forEach(function (x) {
+  const rr = T(() => ({ code: 200, body: { code: 0, message: x[0] } }));
+  ok(rr.ok === false && x[1].test(rr.error) && rr.error.indexOf('Base bao loi') < 0, 'dich ma loi ' + x[0]);
+});
+r = T(() => ({ code: 200, body: { code: 0, message: 'access_token_v2=' + KEY + ' la' } }));
+ok(r.ok === false && JSON.stringify(r).indexOf(KEY) < 0, 'ma loi la co lap lai key dang access_token_v2=... → key bi che');
+r = T(() => ({ code: 200, body: { code: 0, message: 'loi la access_token_v2=GIATRIKHAC99999 xx' } }));
+ok(r.ok === false && JSON.stringify(r).indexOf('GIATRIKHAC99999') < 0 && /access_token_v2=\*\*\*/.test(r.error), 'gia tri sau access_token_v2= bi che du KHONG phai key dang luu (regex phu ca _v2)');
 r = T(() => ({ code: 200, body: { code: 1, something: [1] } }));
 ok(r.ok === true && r.workflows === undefined && r.fields.join() === 'code,something', 'phan hoi khong co danh sach cong viec van ok (chua xac nhan dinh dang), liet ke ten truong');
 r = T(() => ({ code: 200, body: { code: 1, data: { workflows: [{ id: 5, name: 'X'.repeat(200) }] } } }));
