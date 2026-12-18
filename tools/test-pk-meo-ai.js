@@ -25,7 +25,7 @@ function boot(handler) {
   const t = boot(); const { $, $$, w } = t;
   ok(!!$('#pk-meo-fab') && !!$('#pk-meo') && !$('#pk-meo').classList.contains('on'), 'có nút mèo nổi + khung đang ĐÓNG');
   ok($('#pk-meo-fab svg.pk-meo-cat') && $('#pk-meo .pk-meo-h svg'), 'icon mèo ở nút nổi + tiêu đề');
-  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '👤 Khách đang mở|⏰ Nhắc hẹn hôm nay|💰 Giá sản phẩm|📦 Tồn kho|🔮 Tính mệnh|💎 Đá / Mệnh', 'thanh chế độ: Khách + Nhắc hẹn + Giá + Tồn kho + Tính mệnh + Đá / Mệnh');
+  ok($$('.pk-meo-modes button').map((b) => b.textContent).join('|') === '👤 Khách đang mở|⏰ Nhắc hẹn hôm nay|💰 Giá sản phẩm|🛍️ Thông tin SP|📦 Tồn kho|🔮 Tính mệnh|💎 Đá / Mệnh', 'thanh chế độ: Khách + Nhắc hẹn + Giá + Thông tin SP + Tồn kho + Tính mệnh + Đá / Mệnh');
   $('#pk-meo-fab').click(); ok($('#pk-meo').classList.contains('on'), 'bấm nút mèo → MỞ khung');
   ok(/GIÁ/.test($('.pk-meo-hint').textContent), 'chế độ mặc định = Giá, có dòng hướng dẫn');
   $('.pk-meo-x').click(); ok(!$('#pk-meo').classList.contains('on'), 'bấm × → ĐÓNG');
@@ -132,6 +132,45 @@ function boot(handler) {
     await type('vong tay thach anh'); $$('[data-copy]').pop().click(); await tick();
     ok(/^Vòng tay thạch anh \(Aqua xanh biển, Citrin: vàng mỡ gà, Citrin: cam, Thạch anh hồng\): 1\.200\.000đ · Saphia 1\.500\.000đ · Ruby 1\.800\.000đ$/.test(copied.pop()), 'Copy: tên + các chất liệu + giá + giá đá');
     await type('sinh năm 1990'); ok(sent.length === 1 && /Lộ Bàng Thổ/.test($$('.pk-meo-m.b').pop().textContent), 'ở chế độ Giá vẫn tự nhận câu hỏi mệnh');
+  }
+  // ── 3c. 🛍️ Thông tin SP — từ sheet (SP_INFO / SP_INFO_IMAGE) ──
+  {
+    const ITEMS = [
+      { row: 5, group: 'NHÓM CHỦ LỰC 2027', name: 'Nhẫn Kim Cát 2027', priceK: 5350, priceText: '', mean: 'Vàng 10K kết hợp ngọc bích.', ask: 'Chị đang muốn mở rộng?', msg: 'Nhẫn Kim Cát 2027 kết hợp 3 biểu tượng…', hid: 'TRANG SỨC NHẪN KIM TIỀN|VẠN LỘC' },
+      { row: 6, group: 'NHÓM CHỦ LỰC 2027', name: 'Lắc Kim Như Ý: · Bạc', priceK: 0, priceText: '2.500.000 (bạc)', mean: 'Dạ, mẫu lắc…', ask: '', msg: 'Dạ, mẫu lắc Kim Như Ý…', hid: '' },
+      { row: 7, group: 'NHÓM TỲ HƯU', name: 'Tỳ hưu <b>x</b>', priceK: 6150, priceText: '', mean: '', ask: '', msg: '', hid: '' }
+    ].concat(Array.from({ length: 4 }, (_, i) => ({ row: 20 + i, group: 'NHÓM LẮC', name: 'Charm vòng ' + i, priceK: 100 + i, priceText: '', mean: 'ý nghĩa ' + i, ask: '', msg: '', hid: '' })));
+    let imgMode = 'ok';
+    const t = boot((m) => m.type === 'SP_INFO' ? { ok: true, data: { items: JSON.parse(JSON.stringify(ITEMS)) } }
+      : m.type === 'SP_INFO_IMAGE' ? { ok: true, data: imgMode === 'none' || m.payload.row === 6 ? { ok: false, code: 'NOIMG', n: 0 } : { ok: true, n: m.payload.row === 5 ? 3 : 1, base64: Buffer.from('IMG' + m.payload.row + '-' + m.payload.k).toString('base64'), mimeType: 'image/png' } } : null);
+    const { $, $$, type, logText, copied, sent } = t; $('#pk-meo-fab').click();
+    t.w.PkMeo.setMode('sp'); await tick();
+    ok(/TÊN · GIÁ · ẢNH/.test($('.pk-meo-hint').textContent), 'chế độ 🛍️: hướng dẫn nói rõ tên · giá · ảnh · ý nghĩa · câu hỏi · tin nhắn mẫu');
+    await type('kim cat'); await tick(60);
+    ok(sent.filter((m) => m.type === 'SP_INFO').length === 1, 'tải SP_INFO (không gọi AI/giá)');
+    ok(/Nhẫn Kim Cát 2027/.test(logText()) && /5\.350\.000đ/.test(logText()) && /Ý nghĩa nên nói/.test(logText()) && /Câu hỏi gợi mở/.test(logText()) && /Tin nhắn mẫu/.test(logText()), 'gõ không dấu "kim cat" → thẻ: tên + giá 5.350.000đ + ý nghĩa + câu hỏi + tin nhắn mẫu');
+    ok(/data:image\/png;base64,/.test($$('.pk-meo-m.b').pop().innerHTML) && /1\/3/.test(logText()), 'có ảnh (SP_INFO_IMAGE) + ‹ 1/3 ›');
+    ok(sent.some((m) => m.type === 'SP_INFO_IMAGE' && m.payload.w === 400), 'xin ảnh cỡ 400px (nhẹ cho khung nhỏ)');
+    ok(sent.some((m) => m.type === 'SP_INFO_IMAGE' && m.payload.row === 5 && m.payload.k === 0), 'xin ảnh dòng 5, ảnh đầu');
+    $$('[data-spnav]')[0].click(); await tick(80);
+    ok(/3\/3/.test(logText()) && sent.some((m) => m.type === 'SP_INFO_IMAGE' && m.payload.row === 5 && m.payload.k === 2), 'bấm ‹ ở ảnh 1 → quay vòng sang ảnh cuối 3/3');
+    $$('[data-spnav]')[1].click(); await tick(80);
+    ok(/1\/3/.test(logText()) && sent.some((m) => m.type === 'SP_INFO_IMAGE' && m.payload.row === 5 && m.payload.k === 0), 'bấm › ở ảnh cuối → quay về ảnh 1');
+    $$('[data-spnav]')[1].click(); await tick(80);
+    ok(/2\/3/.test(logText()), 'bấm › → ảnh thứ 2');
+    $$('[data-spcopy]').filter((b) => /:msg$/.test(b.getAttribute('data-spcopy')))[0].click(); await tick();
+    ok(copied.pop() === 'Nhẫn Kim Cát 2027 kết hợp 3 biểu tượng…' && /Đã copy tin nhắn mẫu/.test(logText()), 'Copy tin nhắn mẫu → đúng nội dung + báo đã copy');
+    $$('[data-spcopy]').filter((b) => /:ask$/.test(b.getAttribute('data-spcopy')))[0].click(); await tick(); ok(copied.pop() === 'Chị đang muốn mở rộng?', 'Copy câu hỏi gợi mở → đúng nội dung');
+    await type('lac kim'); await tick(60);
+    ok(/2\.500\.000 \(bạc\)/.test(logText()) && !$$('.pk-meo-m.b').pop().querySelector('img'), 'giá chữ giữ nguyên; dòng NOIMG → không có ảnh, không có lỗi');
+    await type('ty huu'); await tick(60);
+    ok(/Tỳ hưu &lt;b&gt;x&lt;\/b&gt;/.test($$('.pk-meo-m.b').pop().innerHTML) && !$$('.pk-meo-m.b').pop().querySelector('b b') && /chưa có nội dung tư vấn/.test(logText()), 'tên được escape; dòng chưa có nội dung → báo');
+    await type('charm vong'); await tick(60);
+    ok($$('.pk-meo-m.b').pop().querySelectorAll('.pk-meo-pr').length === 3 && /hiện 3\/4 dòng/.test(logText()), 'nhiều dòng khớp → hiện tối đa 3 + nhắc gõ thêm chữ');
+    await type('xyz'); ok(/Không có sản phẩm khớp/.test(logText()), 'không khớp → báo + gợi ý');
+    ok(sent.filter((m) => m.type === 'SP_INFO').length === 1, 'bảng thông tin chỉ tải 1 lần (nhớ 10 phút)');
+    const t2 = boot((m) => m.type === 'SP_INFO' ? { ok: false, error: 'Khong tim thay tab' } : null); t2.$('#pk-meo-fab').click(); t2.w.PkMeo.setMode('sp'); await tick();
+    await t2.type('kim'); await tick(60); ok(/Khong tim thay tab/.test(t2.logText()), 'GAS lỗi → báo lỗi rõ (không treo)');
   }
   // ── 3b. 📦 Tồn kho ──
   {

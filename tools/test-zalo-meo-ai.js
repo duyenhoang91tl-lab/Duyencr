@@ -23,7 +23,7 @@ function boot(route, store) {
   // 1. khung + mệnh (tại chỗ)
   {
     const t = boot(() => ({})); const { $, $$, type, logText, calls, copied } = t;
-    ok(!!$('#pk-meo-fab') && $$('.pk-meo-modes button').length === 6, 'có nút mèo + 6 chế độ');
+    ok(!!$('#pk-meo-fab') && $$('.pk-meo-modes button').length === 7, 'có nút mèo + 7 chế độ');
     $('#pk-meo-fab').click(); $('[data-mode="menh"]').click(); await type('15/03/1990');
     ok(/Mệnh Thổ – Lộ Bàng Thổ/.test(logText()) && /Canh Ngọ/.test(logText()) && calls.length === 0, 'Zalo: 15/03/1990 → Lộ Bàng Thổ, tính tại chỗ (không gọi mạng)');
     $('[data-copy]').click(); await tick(); ok(/Lộ Bàng Thổ/.test(copied[0]) && /màu tương sinh[^.]*đỏ, hồng, tím/i.test(copied[0]) && !/nên tránh/i.test(copied[0]), 'Copy câu gửi khách đúng (hợp + sinh, từ 17/12 không còn dòng tránh)');
@@ -82,6 +82,19 @@ function boot(route, store) {
     const t = boot((u) => /action=priceCatalogFlat/.test(u) ? { ok: false, error: 'chưa có sheet giá' } : { ok: true, found: true, text: 'Nhẫn bạc: 500k', provider: 'Gemini' }); t.$('#pk-meo-fab').click();
     await t.type('nhẫn bạc'); ok(/Nhẫn bạc: 500k/.test(t.last()) && /AI: Gemini/.test(t.last()), 'GAS lỗi bảng giá → quay về hỏi AI (priceQa) như cũ');
     const n = boot(() => ({}), { ome_gas_url: '' }); n.$('#pk-meo-fab').click(); await n.type('nhẫn bạc'); ok(/Nhấn ⚙/.test(n.last()) && n.calls.length === 0, 'chưa có link GAS → báo \"Nhấn ⚙\", không gọi mạng');
+  }
+  // 2b. 🛍️ Thông tin SP — GET spInfo / spInfoImage trực tiếp (không token, không AI)
+  {
+    const ITEMS = [{ row: 5, group: 'NHÓM', name: 'Nhẫn Kim Cát 2027', priceK: 5350, priceText: '', mean: 'Vàng 10K.', ask: 'Chị muốn?', msg: 'Nhẫn Kim Cát…', hid: '' }, { row: 6, group: '', name: 'Tỳ hưu', priceK: 0, priceText: '6.150.000', mean: '', ask: '', msg: '', hid: '' }];
+    const t = boot((u) => /action=spInfoImage/.test(u) ? (/row=6/.test(u) ? { ok: false, code: 'NOIMG', n: 0 } : { ok: true, n: 1, base64: Buffer.from('IMG').toString('base64'), mimeType: 'image/png' }) : /action=spInfo/.test(u) ? { ok: true, items: ITEMS } : { ok: false });
+    const { $, $$, type, calls, copied, logText } = t; $('#pk-meo-fab').click(); t.w.PkMeo.setMode('sp'); await tick();
+    await type('kim cat'); await tick(80);
+    ok(calls[0].url === GAS + '?action=spInfo' && !calls[0].opt.method && !/token=/.test(calls[0].url), 'GET spInfo tới ome_gas_url, không token, không POST');
+    ok(/Nhẫn Kim Cát 2027/.test(logText()) && /5\.350\.000đ/.test(logText()) && /Ý nghĩa nên nói/.test(logText()) && /Tin nhắn mẫu/.test(logText()), 'thẻ: tên + giá + ý nghĩa + tin nhắn mẫu');
+    ok(calls.some((c) => /action=spInfoImage&row=5&k=0&w=400/.test(c.url)) && /data:image\/png;base64,/.test($$('.pk-meo-m.b').pop().innerHTML), 'xin ảnh qua spInfoImage và hiện ảnh');
+    $$('[data-spcopy]')[2].click(); await tick(); ok(copied.pop() === 'Nhẫn Kim Cát…', 'Copy tin nhắn mẫu đúng nội dung');
+    await type('ty huu'); await tick(80); ok(/6\.150\.000/.test(logText()) && !$$('.pk-meo-m.b').pop().querySelector('img'), 'dòng không ảnh (NOIMG) → không hiện khung ảnh');
+    ok(calls.filter((c) => /action=spInfo$/.test(c.url)).length === 1, 'bảng thông tin chỉ tải 1 lần');
   }
   // 3. token: admin / hết hạn / không có
   {

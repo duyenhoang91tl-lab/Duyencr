@@ -35,6 +35,13 @@
         if (!d || d.ok === false || d.error) { const err = String((d && (d.error || d.message)) || 'Lỗi GAS không rõ'); throw new Error(/unknown action|priceQa/i.test(err) ? err + " (GAS chưa lên bản có 'Hỏi AI về giá' — chờ deploy xong rồi thử lại)" : err); }
         return { ok: true, data: { found: !!d.found, text: d.text || '', provider: d.provider || '', aiError: d.aiError || '', suggestions: Array.isArray(d.suggestions) ? d.suggestions : [] } };
       }
+      if (msg.type === 'SP_INFO' || msg.type === 'SP_INFO_IMAGE') {   // thông tin sản phẩm từ sheet (GAS spInfo / spInfoImage, không cần đăng nhập)
+        const pl = msg.payload || {};
+        const d = msg.type === 'SP_INFO_IMAGE' ? await gasGet_('action=spInfoImage&row=' + encodeURIComponent(pl.row || '') + '&k=' + encodeURIComponent(pl.k || 0) + '&w=' + encodeURIComponent(pl.w || 400)) : await gasGet_('action=spInfo');
+        if (msg.type === 'SP_INFO_IMAGE') return { ok: true, data: d || { ok: false } };
+        if (!d || d.ok === false || d.error || !Array.isArray(d.items)) throw new Error(String((d && (d.error || d.message)) || 'Chưa tải được thông tin sản phẩm.'));
+        return { ok: true, data: { items: d.items } };
+      }
       if (msg.type === 'PRICE_CATALOG') {   // bảng giá phẳng như ô chọn sản phẩm khi Tạo đơn CRM (GAS priceCatalogFlat, GAS tự cache 10 phút)
         const d = await gasGet_('action=priceCatalogFlat');
         if (!d || d.ok === false || d.error || !Array.isArray(d.items)) throw new Error(String((d && (d.error || d.message)) || 'Chưa tải được bảng giá.'));
@@ -300,6 +307,59 @@
   }
 
   // ═══════════ DANH SÁCH CHẾ ĐỘ (thêm chế độ = thêm 1 mục) ═══════════
+  // ═══════════ CHẾ ĐỘ 🛍️ THÔNG TIN SP (Duyên 2026-12-17) ═══════════
+  // Tab "thông tin sản phẩm" trong file bảng giá (GAS spInfo / spInfoImage, KHÔNG cần đăng nhập): TÊN, GIÁ, ẢNH, 💬 Ý nghĩa nên nói, ❓ Câu hỏi gợi mở, ✉️ Tin nhắn mẫu — mỗi khối có nút Copy.
+  // Tìm y như màn 🛍️ của viettat.html / khối trong Thư viện SP của CRM: không dấu, MỌI từ gõ phải có trong tên/nhóm/khóa ẩn, tối đa 3 dòng (gõ thêm chữ để lọc).
+  const SPC = { at: 0, items: null }, SPIMG = {};
+  const spVnd = (k) => { let n = Math.round(Number(k) || 0); if (n > 0 && n < 100000) n *= 1000; return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; };
+  const spWords = (s) => ' ' + fold(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  async function loadSp_() {
+    if (SPC.items && Date.now() - SPC.at < 600000) return SPC.items;
+    const resp = await send({ type: 'SP_INFO' });
+    const items = resp && resp.ok && resp.data && Array.isArray(resp.data.items) ? resp.data.items : null;
+    if (!items) return resp && resp.error ? { error: String(resp.error) } : null;
+    SPC.items = items.map((x) => { x._w = spWords([x.name, x.group, String(x.hid || '').split('|')[0]].join(' ')); return x; }); SPC.at = Date.now();
+    return SPC.items;
+  }
+  function searchSp_(items, q) {
+    const toks = spWords(q).trim().split(' ').filter(Boolean), first = ' ' + toks.join(' '), out = [];
+    if (!toks.length) return out;
+    items.forEach((x) => { if (toks.every((t) => x._w.indexOf(t) >= 0)) out.push(x); });
+    out.sort((a, b) => (spWords(b.name).indexOf(first) === 0 ? 1 : 0) - (spWords(a.name).indexOf(first) === 0 ? 1 : 0));
+    return out;
+  }
+  async function loadSpImg_(row, k) {
+    const st = SPIMG[row];
+    if (st && st.k === k && st.state !== 'err') return;
+    SPIMG[row] = { state: 'loading', k: k, n: (st && st.n) || 0 };
+    const resp = await send({ type: 'SP_INFO_IMAGE', payload: { row: row, k: k, w: 400 } });
+    const d = resp && resp.ok ? resp.data : null;
+    if (d && d.base64) SPIMG[row] = { state: 'ok', k: k, n: d.n || 1, src: 'data:' + d.mimeType + ';base64,' + d.base64 };
+    else SPIMG[row] = { state: d && d.code === 'NOIMG' ? 'none' : 'err', k: k, n: (d && d.n) || 0 };
+    safe(() => renderLog_());
+  }
+  const SPSEC = [['mean', '💬', 'Ý nghĩa nên nói'], ['ask', '❓', 'Câu hỏi gợi mở'], ['msg', '✉️', 'Tin nhắn mẫu']];
+  function spCards_(m, mi) {   // m.sp = [{row,name,group,price,mean,ask,msg}] (chỉ dữ liệu, HTML dựng ở đây để escape một chỗ)
+    return '<div class="pk-meo-pl">' + (m.spMsg ? '<div class="pk-meo-note">' + esc(m.spMsg) + '</div>' : '') + m.sp.map((x, ci) => {
+      const im = SPIMG[x.row] || {};
+      const img = im.state === 'ok' ? '<div class="pk-meo-spi"><img alt="" src="' + im.src + '">' + (im.n > 1 ? '<div><button type="button" data-spnav="' + mi + ':' + ci + ':-1">‹</button> ' + (im.k + 1) + '/' + im.n + ' <button type="button" data-spnav="' + mi + ':' + ci + ':1">›</button></div>' : '') + '</div>'
+        : im.state === 'loading' ? '<div class="pk-meo-ps">⏳ Đang tải ảnh…</div>' : '';
+      const body = SPSEC.map((sc) => x[sc[0]] ? '<div class="pk-meo-sph"><b>' + sc[1] + ' ' + sc[2] + '</b><button type="button" data-spcopy="' + mi + ':' + ci + ':' + sc[0] + '">📋 Copy</button></div><div class="pk-meo-spx">' + esc(x[sc[0]]) + '</div>' : '').join('');
+      return '<div class="pk-meo-pr" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span class="pk-meo-pn"><b>' + esc(x.name) + '</b></span><span class="pk-meo-pp">' + esc(x.price) + '</span></div>'
+        + (x.group ? '<div class="pk-meo-ps">' + esc(x.group) + '</div>' : '') + img + (body || '<div class="pk-meo-ps">Dòng này chưa có nội dung tư vấn trong sheet.</div>') + '</div>';
+    }).join('') + '</div>';
+  }
+  async function runSp_(q) {
+    const items = await loadSp_();
+    if (!items || items.error) return { text: '⚠ ' + ((items && items.error) || 'Chưa tải được thông tin sản phẩm — kiểm tra mạng / link GAS rồi thử lại.') };
+    const hit = searchSp_(items, q);
+    if (!hit.length) return { text: 'Không có sản phẩm khớp trong bảng thông tin. Gõ rõ TÊN (vd: kim cát, tỳ hưu, hồ ly), mỗi từ cách nhau dấu cách.', chips: ['kim cát', 'tỳ hưu', 'hồ ly'].map((x) => ({ label: x, q: x })) };
+    const shown = hit.slice(0, 3);
+    shown.forEach((x) => { loadSpImg_(x.row, 0); });
+    return { sp: shown.map((x) => ({ row: x.row, name: x.name, group: x.group, price: x.priceK > 0 ? spVnd(x.priceK) : String(x.priceText || '').split('\n')[0], mean: x.mean, ask: x.ask, msg: x.msg })),
+      provider: 'Lấy từ tab thông tin sản phẩm (sheet bảng giá)' + (hit.length > 3 ? ' · hiện 3/' + hit.length + ' dòng — gõ thêm chữ để lọc' : '') };
+  }
+
   const MODES = [
     { id: 'customer', label: '👤 Khách đang mở', ph: 'Để trống = khách đang mở, hoặc gõ SĐT…', run: runCustomer_, noMenh: true, emptyOk: true, sug: [],
       hint: 'Xem nhanh hồ sơ KHÁCH ĐANG MỞ: trạng thái, lịch hẹn, ghi chú, mệnh (nếu có ngày sinh) và đơn hàng gần đây. Bấm Gửi để tra khách đang mở, hoặc gõ SĐT khác.' },
@@ -307,6 +367,8 @@
       hint: 'Danh sách khách có lịch hẹn HÔM NAY / quá hạn của CS đang chọn trong panel. Bấm vào số điện thoại để mở hồ sơ.' },
     { id: 'price', label: '💰 Giá sản phẩm', ph: 'Hỏi giá sản phẩm… (vd: nhẫn bạc trơn size 12)', run: runPrice_, sug: ['nhẫn bạc trơn size 12', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm (kèm chất liệu / size nếu có) để xem GIÁ — tra y như ô chọn sản phẩm khi Tạo đơn trên CRM (không dấu cũng được, mỗi từ cách nhau dấu cách). Giá lấy trực tiếp từ bảng giá, không do AI tự nghĩ.' },
+    { id: 'sp', label: '🛍️ Thông tin SP', ph: 'Gõ tên sản phẩm… (vd: kim cát, tỳ hưu, hồ ly)', run: runSp_, noMenh: true, sug: ['kim cát', 'tỳ hưu', 'hồ ly', 'lắc kim như ý'],
+      hint: 'Gõ tên sản phẩm để xem TÊN · GIÁ · ẢNH · 💬 ý nghĩa nên nói · ❓ câu hỏi gợi mở · ✉️ tin nhắn mẫu (lấy từ sheet thông tin sản phẩm), mỗi khối có nút Copy để dán cho khách. Gõ không dấu cũng được; mỗi từ cách nhau dấu cách.' },
     { id: 'stock', label: '📦 Tồn kho', ph: 'Hỏi tồn kho… (vd: nhẫn bạc trơn)', run: runStock_, noMenh: true, sug: ['nhẫn bạc trơn', 'vòng tay thạch anh'],
       hint: 'Gõ tên sản phẩm để xem CÒN HÀNG hay không và còn bao nhiêu (tra từ sheet kho).' },
     { id: 'menh', label: '🔮 Tính mệnh', ph: 'Gõ năm sinh (1990) hoặc ngày sinh (15/03/1990)…', run: runMenh_, sug: ['1990', '15/03/1985', 'sinh năm 1995'],
@@ -336,6 +398,7 @@
       + '.pk-meo-act button,.pk-meo-sug button{border:1px solid #d1d5db;background:#fff;border-radius:12px;padding:2px 8px;font-size:12px;cursor:pointer}.pk-meo-sug{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px 0}'
       + '.pk-meo-in{display:flex;gap:6px;padding:8px}.pk-meo-in input{flex:1;min-width:0;border:1px solid #d1d5db;border-radius:8px;padding:6px 8px;font-size:13px;color:#111827;background:#fff}.pk-meo-in button{border:0;background:#2563eb;color:#fff;border-radius:8px;padding:0 12px;cursor:pointer}'
       + '.pk-meo-menh{font-size:12px;line-height:1.6}.pk-meo-mh{font-weight:700;color:#2563eb}.pk-meo-mh small{font-weight:400;color:#6b7280}.pk-meo-na{color:#7c3aed}.pk-meo-ms{color:#6b7280;margin-bottom:2px}.pk-meo-mf{color:#9ca3af;font-size:10px}'
+      + '.pk-meo-spi{text-align:center;margin:6px 0}.pk-meo-spi img{max-width:100%;max-height:200px;border-radius:8px}.pk-meo-sph{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}.pk-meo-spx{white-space:pre-wrap;font-size:12px;line-height:1.45;padding:5px 7px;border-radius:8px;background:#f3f4f6;max-height:110px;overflow:auto}.pk-meo-sph button,.pk-meo-spi button{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:1px 8px;font-size:11px;cursor:pointer}'
       + '.pk-meo-pl{display:flex;flex-direction:column;gap:4px;min-width:250px}.pk-meo-pr{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;background:#fff}.pk-meo-pn{font-size:12px}.pk-meo-ps{color:#6b7280}.pk-meo-pst{display:block;margin-top:3px;font-size:11px;color:#374151}.pk-meo-pst b{color:#c03960}.pk-meo-pp{font-size:12px;font-weight:700;color:#c03960;white-space:nowrap}'
       + '.pk-meo-sw{display:inline-flex;align-items:center;gap:3px;margin-right:8px;white-space:nowrap}.pk-meo-sw i{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}';
     document.head.appendChild(st);
@@ -348,7 +411,7 @@
     el.innerHTML = (S.log.length ? '' : '<div class="pk-meo-hint">' + esc(mode().hint || '') + '</div>') + S.log.map((m, mi) => {
       if (m.role === 'user') return '<div class="pk-meo-m u">' + esc(m.text) + '</div>';
       const acts = (m.copy ? '<button type="button" data-copy="' + mi + '">📋 ' + (m.copied || 'Copy câu gửi khách') + '</button>' : '') + (m.copy2 ? '<button type="button" data-copy2="' + mi + '">💎 ' + (m.copied2 || 'Copy gợi ý đá ngọc') + '</button>' : '') + (m.chips || []).map((c, ci) => '<button type="button" data-chip="' + mi + ':' + ci + '">' + esc(c.label) + '</button>').join('');
-      return '<div class="pk-meo-m b">' + (m.html ? m.html : '<div class="pk-meo-t">' + esc(m.text) + '</div>') + (m.note ? '<div class="pk-meo-note">' + esc(m.note) + '</div>' : '')
+      return '<div class="pk-meo-m b">' + (m.sp ? spCards_(m, mi) : m.html ? m.html : '<div class="pk-meo-t">' + esc(m.text) + '</div>') + (m.note ? '<div class="pk-meo-note">' + esc(m.note) + '</div>' : '')
         + (acts ? '<div class="pk-meo-act">' + acts + '</div>' : '') + (m.provider ? '<div class="pk-meo-by">' + esc(m.provider) + '</div>' : '') + '</div>';
     }).join('');
     el.scrollTop = el.scrollHeight;
@@ -416,13 +479,17 @@
       + '<div class="pk-meo-in"><input type="text" autocomplete="off" spellcheck="false" /><button type="button" data-send="1">Gửi</button></div>';
     document.body.appendChild(fab); document.body.appendChild(dock);
     dock.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-x],[data-mode],[data-sug],[data-chip],[data-copy],[data-copy2],[data-send]'); if (!t) return;
+      const t = e.target.closest('[data-x],[data-mode],[data-sug],[data-chip],[data-copy],[data-copy2],[data-spcopy],[data-spnav],[data-send]'); if (!t) return;
       if (t.hasAttribute('data-x')) return setOpen(false);
       if (t.hasAttribute('data-mode')) return setMode(t.getAttribute('data-mode'));
       if (t.hasAttribute('data-sug')) return ask(t.getAttribute('data-sug'));
       if (t.hasAttribute('data-send')) { const i = dock.querySelector('input'); const v = i.value; i.value = ''; return ask(v); }
       if (t.hasAttribute('data-chip')) { const [mi, ci] = t.getAttribute('data-chip').split(':').map(Number); const c = S.log[mi] && S.log[mi].chips && S.log[mi].chips[ci]; return c && ask(c.q, c.mode); }
       if (t.hasAttribute('data-copy')) { const mi = +t.getAttribute('data-copy'); return copyText_(S.log[mi].copy, mi); }
+      if (t.hasAttribute('data-spcopy')) { const [mi, ci, key] = t.getAttribute('data-spcopy').split(':'); const x = S.log[+mi] && S.log[+mi].sp && S.log[+mi].sp[+ci]; const sc = SPSEC.filter((z) => z[0] === key)[0]; if (!x || !sc || !x[key]) return;
+        const done = (msg) => { if (S.log[+mi]) { S.log[+mi].spMsg = msg; renderLog_(); } };
+        try { navigator.clipboard.writeText(x[key]).then(() => done('✓ Đã copy ' + sc[2].toLowerCase() + ' — dán vào ô chat'), () => done('Không copy được')); } catch (e) { done('Không copy được'); } return; }
+      if (t.hasAttribute('data-spnav')) { const [mi, ci, dir] = t.getAttribute('data-spnav').split(':').map(Number); const x = S.log[mi] && S.log[mi].sp && S.log[mi].sp[ci]; const im = x && SPIMG[x.row]; if (im && im.n > 1) loadSpImg_(x.row, (im.k + dir + im.n) % im.n); return; }
       if (t.hasAttribute('data-copy2')) { const mi = +t.getAttribute('data-copy2'); return copyText_(S.log[mi].copy2, mi, 'copied2'); }   // 💎 gợi ý đá ngọc: copy RIÊNG khỏi câu mệnh
     });
     const inp = dock.querySelector('input');

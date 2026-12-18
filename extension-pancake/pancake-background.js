@@ -150,6 +150,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Mèo AI 🛍️: thông tin sản phẩm từ sheet (GAS spInfo / spInfoImage — không cần đăng nhập, xem handleSpInfo)
+  if (msg?.type === "SP_INFO" || msg?.type === "SP_INFO_IMAGE") {
+    handleSpInfo(msg.type, msg.payload || {})
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   // Mèo AI 💰: bảng giá phẳng y như ô chọn sản phẩm khi Tạo đơn trên CRM (xem handleGetPriceCatalog)
   if (msg?.type === "PRICE_CATALOG") {
     handleGetPriceCatalog()
@@ -1380,6 +1388,23 @@ async function handleGetPrice(payload) {
   const data = await res.json();
   if (data.error) throw new Error(data.error);
   return { rows: data.rows || [], total: data.total || 0 };
+}
+
+// Thong tin san pham tu SHEET cho Mèo AI 🛍️ — GAS action:'spInfo' (danh sach) / 'spInfoImage' (byte 1 anh: row, k, w). Chi doc, khong can token.
+async function handleSpInfo(type, payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const qs = type === "SP_INFO_IMAGE"
+    ? "action=spInfoImage&row=" + encodeURIComponent(payload.row || "") + "&k=" + encodeURIComponent(payload.k || 0) + "&w=" + encodeURIComponent(payload.w || 400)
+    : "action=spInfo";
+  let data;
+  try { data = await (await fetch(cfg.gasUrl + sep + qs, { redirect: "follow" })).json(); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (type === "SP_INFO_IMAGE") return data || { ok: false };   // NOIMG/RANGE la ket qua binh thuong, de client xu ly
+  if (!data || data.ok === false || data.error || !Array.isArray(data.items)) throw new Error(String((data && (data.error || data.message)) || "Chưa tải được thông tin sản phẩm."));
+  return { items: data.items };
 }
 
 // Bang gia PHANG cho Mèo AI 💰 — GAS action:'priceCatalogFlat' (GET, chi doc; GAS cache 10 phut). Cung nguon voi o chon san pham khi Tao don tren CRM.
