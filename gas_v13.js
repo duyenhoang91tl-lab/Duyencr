@@ -9969,6 +9969,7 @@ function doPostCore_(e) {
     if (action === 'baseKeyTest')         return baseKeyTest_(data);
     if (action === 'baseJobsProbe')       return baseJobsProbe_(data);   // xem mau job Base (chi doc, duyenht)
     if (action === 'baseOrdersPreview')   return baseOrdersPreview_(data);   // B3a: xem truoc don Base → dong DT TONG (chi doc, duyenht; CHUA ghi sheet)
+    if (action === 'baseOrdersImport')    return baseOrdersImport_(data);   // B3c: ghi don Base -> DT TONG (duyenht; mac dinh dryRun; bo qua luong POS)
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
@@ -15804,6 +15805,44 @@ function baseOrdersPreview_(data) {
     m.warns.forEach(function (w) { if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
   });
   return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fromPos: fromPos, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });
+}
+
+// ─── B3c: GHI don Base -> sheet "DT TONG " (Duyen 2026-12-18). CHI duyenht. MAC DINH CHI XEM TRUOC (dryRun) — ghi that phai gui dryRun:false ro rang.
+// Dung lai DUNG duong nhap file (doImportSheetRows_ 'base'): khu trung theo ID don (cot T), khoa script, KHONG bao gio ghi o trong de o cu,
+// ghi nhat ky cac o da doi + lan nhap (hoan tac duoc o muc Nhat ky nhap), xoa cache/danh dau Supabase. Luong lay tu POS (15444) bi TU CHOI de khong tinh doanh thu 2 lan.
+// Khong co key/token trong ket qua. Don khong co id (cot T) bi bo qua + dem (khong ghi dong khong khop duoc khi chay lai).
+function baseOrdersImport_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var wf = String(data.workflowId == null ? '' : data.workflowId).trim();
+  if (!/^\d{1,12}$/.test(wf)) return jsonOut_({ ok: false, error: 'Can ma luong (chi so), vd 12747.' });
+  if (baseFlowFromPos_(wf)) return jsonOut_({ ok: false, fromPos: true, error: 'Luong ' + wf + ' lay don tu POS — khong ghi tu Base (tranh tinh doanh thu 2 lan).' });
+  var days = Math.max(1, Math.min(31, parseInt(data.days, 10) || 3)), lim = Math.max(1, Math.min(500, parseInt(data.limit, 10) || 100));
+  var dry = data.dryRun !== false;
+  var vn = new Date(Date.now() + 7 * 3600 * 1000 - (days - 1) * 86400000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  var from = p2(vn.getUTCDate()) + '/' + p2(vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear();
+  var r = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: lim, updated_from: from });
+  if (r.error) return jsonOut_({ ok: false, host: host, error: r.error });
+  var list = (_baseFindList_(r.json, 0) || []).slice(0, lim);
+  var kenhByFlow = {}; try { kenhByFlow = JSON.parse(String(getSetting_('baseKenhByFlow') || '{}')) || {}; } catch (e) { kenhByFlow = {}; }
+  var rows = [], noId = 0, noTien = 0, noSdt = 0, failed = 0;
+  list.forEach(function (j) {
+    var rw = baseJobToDtRow_(j, { kenhByFlow: kenhByFlow, workflowId: wf }).row;
+    if (!rw[19]) { noId++; return; }
+    if (rw[17] === '') noTien++;
+    if (!rw[3]) noSdt++;
+    if (rw[7] === 'Thất bại') failed++;
+    rows.push(rw);
+  });
+  var total = (r.json && r.json.total_items) == null ? '' : String(r.json.total_items);
+  var meta = { host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fetched: list.length, totalItems: total, truncated: total !== '' && Number(total) > list.length, skippedNoId: noId, khongTien: noTien, khongSdt: noSdt, thatBai: failed, dryRun: dry };
+  if (!rows.length) { meta.ok = true; meta.written = 0; meta.wouldWrite = 0; return jsonOut_(meta); }
+  var res; try { res = JSON.parse(doImportSheetRows_('base', rows, dry, true, _impWho_(data.token)).getContent()); } catch (eI) { return jsonOut_({ ok: false, error: 'Khong doc duoc ket qua ghi: ' + eI }); }
+  if (res.error) { meta.ok = false; meta.error = res.error; return jsonOut_(meta); }
+  Object.keys(res).forEach(function (k) { meta[k] = res[k]; });
+  meta.ok = true; meta.dryRun = dry;
+  return jsonOut_(meta);
 }
 
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
