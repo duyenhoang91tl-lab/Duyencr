@@ -83,6 +83,20 @@ m = E0.map(JOB({ form: [], title: '' })); ok(m.row[17] === '' && m.warns.some(w 
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }], title: 'Tổng giá trị đơn hàng (ko ship): 1,000 ₫' })); ok(m.row[17] === 95000, 'trường form thắng title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '' }], title: 'Tổng giá trị đơn hàng (ko ship): 5,000,000 ₫' })); ok(m.row[17] === 5000000, 'trường form rỗng → lấy từ title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '0' }] })); ok(m.row[17] === 0 && !m.warns.some(w => /gia tri don/.test(w)), 'giá trị đơn 0đ (đơn bảo hành/quà) ghi đúng 0, không rơi sang title');
+// 12747 (xem trước 18/12/2026): title có SĐT sau ":" bị lấy nhầm làm tiền (vd 339445573)
+m = E0.map(JOB({ form: [], name: '0339445573', title: 'Khách: 0339445573' })); ok(m.row[17] === '' && m.warns.some(w => /giong SDT/.test(w)), 'title chỉ có SĐT (đúng SĐT job) → KHÔNG lấy làm tiền, ô trống + cảnh báo');
+m = E0.map(JOB({ form: [], name: '0339445573', title: 'SĐT: 0339.445.573' })); ok(m.row[17] === '', 'SĐT có dấu chấm trong title → bỏ');
+m = E0.map(JOB({ form: [], name: '0339445573', title: 'SĐT: 339445573' })); ok(m.row[17] === '', 'SĐT mất số 0 đầu trong title → bỏ');
+m = E0.map(JOB({ form: [], name: '0912345678', title: 'Người nhận: 0987654321' })); ok(m.row[17] === '', 'số giống SĐT nhưng KHÁC SĐT job (người nhận) → vẫn bỏ');
+m = E0.map(JOB({ form: [], name: '0912345678', title: 'SĐT: 0912345678 | Tổng: 2.250.000 ₫' })); ok(m.row[17] === 2250000 && m.warns.some(w => /lay tu title/.test(w)), 'SĐT đứng trước, tiền đứng sau → lấy đúng tiền 2.250.000');
+m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 500000' })); ok(m.row[17] === 500000, 'tiền 6 chữ số không dấu vẫn nhận');
+m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 1500000000' })); ok(m.row[17] === 1500000000, 'tiền lớn 10 chữ số KHÔNG bắt đầu 0 / 84 vẫn nhận (không nhầm SĐT)');
+m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 100912345678' })); ok(m.row[17] === 100912345678, 'số 12 chữ số dù trùng 9 số cuối SĐT vẫn là tiền (chỉ bỏ số dài 9–11 chữ số)');
+m = E0.map(JOB({ form: [], name: 'Nguyễn A', title: 'x: 0912345678' })); ok(m.row[17] === '', 'job không có SĐT hợp lệ: số dạng SĐT 0xxxxxxxxx vẫn bị bỏ');
+m = E0.map(JOB({ form: [], title: 'Tổng: 7,550' })); ok(m.row[17] === 7550 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền < 10.000đ giữ nguyên số nhưng cảnh báo "nhỏ bất thường"');
+m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '5000' }] })); ok(m.row[17] === 5000 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền từ form < 10.000đ cũng cảnh báo');
+m = E0.map(JOB({})); ok(!m.warns.some(w => /nho bat thuong/.test(w)), 'tiền bình thường (17.730.000) không cảnh báo nhỏ');
+m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '0' }] })); ok(!m.warns.some(w => /nho bat thuong/.test(w)), '0đ không cảnh báo nhỏ');
 // mã bộ đếm
 ok(E0.map(JOB({ data: {}, counter_code: 'X1' })).row[20] === 'X1' && E0.map(JOB({ data: { counter_code: 'D1' }, counter_code: 'X1' })).row[20] === 'D1' && E0.map(JOB({ data: null, counter_code: '' })).row[20] === '', 'mã bộ đếm: data.counter_code ưu tiên, rồi counter_code, rồi rỗng');
 // luồng 12747

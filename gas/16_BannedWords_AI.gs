@@ -903,6 +903,20 @@ function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so
   if (st === '10' || state === 'done') return 'Hoàn thành';
   return 'Đang chạy';
 }
+// Duyen 2026-12-18 (xem truoc luong 12747): title khong co "Tong gia tri don hang" ma co SDT sau dau ":" → tien bi lay nham = SDT (vd 339445573). Quet MOI so sau ":" va BO so trung SDT cua job / dang SDT (9-11 chu so khong dau phan cach, bat dau 0 hoac 84).
+// Tra { money: so | '', skippedPhone: bool }. Ham thuan.
+function _baseMoneyFromTitle_(title, phone) {
+  var t = String(title == null ? '' : title), re = /:\s*([\d.,]{3,})/g, m, ph = String(phone || '').replace(/\D/g, ''), skipped = false;
+  while ((m = re.exec(t)) !== null) {
+    var raw = m[1].replace(/[.,]+$/, ''), digits = raw.replace(/[.,]/g, '');
+    if (digits.length < 3) continue;
+    var isPhone = (ph.length >= 9 && digits.length >= 9 && digits.length <= 11 && ph.slice(-9) === digits.slice(-9))
+      || (/^[\d]+$/.test(raw) && /^(0|84)[35789]\d{8}$/.test(digits));
+    if (isPhone) { skipped = true; continue; }
+    return { money: Number(digits), skippedPhone: skipped };
+  }
+  return { money: '', skippedPhone: skipped };
+}
 // Tra { row: [21 o A..U], warns: [..] }. ctx: { kenhByFlow: {wfId: 'ten kenh'} (Settings baseKenhByFlow, tuy chon), workflowId }.
 function baseJobToDtRow_(j, ctx) {
   j = j || {}; ctx = ctx || {}; var warns = [], dd = j.data || {}, se = j.stage_export || {};
@@ -911,10 +925,11 @@ function baseJobToDtRow_(j, ctx) {
   var money = '', mf = _baseFormField_(j, 'tong_gia_tri_don_hang_ko_ship');
   if (mf && /^\d+$/.test(String(mf.value == null ? '' : mf.value).trim())) money = Number(String(mf.value).trim());
   else {
-    var tm = String(j.title == null ? '' : j.title).match(/:\s*([\d.,]{3,})/);
-    if (tm) { money = Number(tm[1].replace(/[.,]/g, '')); warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)'); }
-    else warns.push('khong tim thay gia tri don');
+    var tm = _baseMoneyFromTitle_(j.title, phone);
+    if (tm.money !== '') { money = tm.money; warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)'); }
+    else warns.push(tm.skippedPhone ? 'khong tim thay gia tri don (title chi co so giong SDT, da bo)' : 'khong tim thay gia tri don');
   }
+  if (money !== '' && money > 0 && money < 10000) warns.push('gia tri don nho bat thuong (<10.000d), kiem tra lai: ' + money);
   var kenh = _baseFormText_(j, 'kenh_ban');
   if (!kenh) kenh = String(Object.assign({}, BASE_KENH_DEFAULT_, ctx.kenhByFlow || {})[String(ctx.workflowId || '')] || '').trim();
   if (!kenh) warns.push('kenh ban trong (luong khong co truong kenh_ban; co the dat Settings baseKenhByFlow)');
