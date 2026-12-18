@@ -1,0 +1,111 @@
+/* 🔗 GÁN API BASE (Base.vn Workflow) — chỉ tài khoản duyenht. File NẠP KHI CẦN (module "basekey", xem docs/crm-kb/15): chỉ tải khi bấm mục "🔗 Kết nối Base (API)" ở menu trái → Cài đặt team.
+ * Backend: gas_v13.js baseKeyStatus_/baseKeySave_/baseKeyDelete_/baseKeyTest_/baseJobsProbe_ (POST, cần token + role admin + username duyenht). Khoá KHÔNG bao giờ trả về web — chỉ bản che.
+ * Mới ở bước B2: giữ khoá + thử kết nối + xem mẫu job (chỉ đọc). CHƯA đọc đơn vào CRM (bước B3, chờ mẫu phản hồi). Test: tools/test-base-key-ui.js
+ * Gỡ = xoá file này + thẻ text/lazy trong index.html + act:basekey + stub ở js/29-sidenav.js. */
+function baseKeyEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+var BASE_KEY_OWNER_WEB_ = 'duyenht';
+function baseKeyOwnerOk_() { try { return typeof _authAccount !== 'undefined' && !!_authAccount && String(_authAccount.username || '').trim().toLowerCase() === BASE_KEY_OWNER_WEB_; } catch (e) { return false; } }
+function baseKeyTok_() { try { return localStorage.getItem('ome_sess_token') || ''; } catch (e) { return ''; } }
+async function baseKeyCall_(gs, action, body, fetchFn) {
+  if (!gs) return { ok: false, error: 'Chưa kết nối Google Sheets (chưa có link GAS).' };
+  try {
+    var r = await fetchFn(gs, { method: 'POST', redirect: 'follow', body: JSON.stringify(Object.assign({ action: action, token: baseKeyTok_() }, body || {})) });
+    var d = await r.json();
+    if (d && d.code === 'AUTH') return { ok: false, error: 'Phiên đăng nhập hết hạn — đăng nhập lại rồi thử lại.' };
+    if (d && d.code === 'FORBIDDEN') return { ok: false, error: (d.error && /duyenht/.test(String(d.error))) ? 'Mục Kết nối Base chỉ dành cho tài khoản duyenht.' : 'Chỉ admin mới được cài API Base.' };
+    if (d && /unknown action/i.test(String(d.error || ''))) return { ok: false, error: 'Backend GAS chưa lên bản có mục Base — chờ deploy xong (tab Actions) rồi thử lại.' };
+    return d || { ok: false, error: 'Không có phản hồi.' };
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+// Câu mô tả kết quả "Thử kết nối" (thuần, test được).
+function baseKeyTestText_(r) {
+  if (!r || !r.ok) return { ok: false, text: (r && r.error) || 'Không kết nối được.' };
+  var t = '✓ Kết nối được ' + (r.host || 'Base');
+  if (typeof r.workflows === 'number') {
+    t += ' — ' + r.workflows + ' luồng công việc';
+    if (r.names && r.names.length) t += ': ' + r.names.slice(0, 8).map(function (x) { return x.name + ' (mã ' + x.id + ')'; }).join(', ') + (r.workflows > 8 ? '…' : '');
+  } else if (r.fields && r.fields.length) t += ' (phản hồi có các trường: ' + r.fields.join(', ') + ')';
+  return { ok: true, text: t + '. Bấm Lưu để dùng.' };
+}
+// Gọn kết quả "Xem mẫu job" thành chữ để sao chép gửi Claude: mỗi lệnh gọi 1 khối (đường dẫn trường + mẫu đã che). Thuần, test được.
+function baseKeyProbeText_(r) {
+  var out = ['Host: ' + (r.host || '?') + (r.workflowId ? ' · luồng ' + r.workflowId : '')];
+  if (r.workflows && r.workflows.length) out.push('Luồng: ' + r.workflows.map(function (x) { return x.name + ' (mã ' + x.id + ')'; }).join(' | '));
+  var blocks = []; if (r.shape && r.shape.workflows) blocks.push(['workflows/get', r.shape.workflows]);
+  var C = r.calls || {}, names = { stages: 'workflow/stages', jobs: 'workflow/jobs', jobGet: 'job/get', jobCustomTable: 'job/custom.table' };
+  Object.keys(names).forEach(function (k) { if (C[k]) blocks.push([names[k], C[k]]); });
+  if (r.workflowId) out.push('Số job tìm thấy ở lần gọi workflow/jobs: ' + (r.jobsFound || 0));
+  blocks.forEach(function (b) {
+    var c = b[1]; out.push('', '## ' + b[0] + (c.error ? ' · LỖI ' + c.error : ''));
+    if (c.paths) out.push(Object.keys(c.paths).map(function (k) { return k + ': ' + c.paths[k]; }).join('\n') + (c.pathsCut ? '\n… (cắt, tổng ' + c.pathsCut + ' trường)' : ''));
+    if (c.sample !== undefined) out.push('MẪU: ' + JSON.stringify(c.sample));
+  });
+  return out.join('\n');
+}
+function baseKeyWfHtml_(list) {
+  if (!list || !list.length) return '';
+  return '<div style="font-size:12px;margin:6px 0 4px">Bấm chọn luồng muốn xem mẫu:</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + list.map(function (w) { return '<button type="button" class="btn" data-basekey="wf" data-id="' + baseKeyEsc_(w.id) + '">' + baseKeyEsc_(w.name || ('Luồng ' + w.id)) + ' · ' + baseKeyEsc_(w.id) + '</button>'; }).join('') + '</div>';
+}
+function baseKeyHtml_(st) {
+  var sub = st && st.configured ? '<span style="color:#047857">● Đã cài key: <code>' + baseKeyEsc_(st.masked) + '</code>' + (st.host ? ' · ' + baseKeyEsc_(st.host) : '') + '</span>' : '<span style="color:var(--muted)">○ Chưa cài key</span>';
+  var inp = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px';
+  return '<div style="font-size:12px;margin-bottom:8px">' + sub + '</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Dùng <b>access token của app Workflow</b> (Base). Key chỉ lưu trên máy chủ (Apps Script), không hiện lại sau khi lưu. Ở bước này CRM mới <b>giữ key + thử kết nối + xem mẫu job</b>; chưa đọc đơn vào CRM.</div>'
+    + '<label style="font-size:12px;font-weight:600">Access token Base (Workflow)</label><input id="basekey-in" type="password" autocomplete="off" spellcheck="false" placeholder="' + (st && st.configured ? 'Để trống = giữ key đang lưu (chỉ Thử)' : 'Dán access token vào đây') + '" style="' + inp + ';margin:4px 0 10px">'
+    + '<label style="font-size:12px;font-weight:600">Tên miền Base <span style="font-weight:400;color:var(--muted)">(vd congty.com — tự thêm "workflow." phía trước)</span></label><input id="basekey-host" type="text" autocomplete="off" value="' + baseKeyEsc_((st && st.host) || '') + '" placeholder="vd: congty.com" style="' + inp + ';margin:4px 0 8px">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-basekey="test">🔎 Thử kết nối</button><button type="button" class="btn btn-primary" data-basekey="save">💾 Lưu</button>' + (st && st.configured ? '<button type="button" class="btn" data-basekey="del" style="color:#b91c1c">🗑 Xoá key</button>' : '') + '</div>'
+    + '<div id="basekey-wfs"></div>'
+    + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🧪 Xem mẫu job Base (chỉ đọc)</div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="basekey-wf" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã luồng (để trống = liệt kê luồng)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="probe" title="Chỉ đọc: lấy vài job của luồng để xem cấu trúc dữ liệu (tên/SĐT khách đã che)">🧪 Xem mẫu</button></div>'
+      + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Chưa biết mã luồng thì để trống rồi bấm Xem mẫu: hiện danh sách luồng để bấm chọn (luồng "ĐƠN CÁC KÊNH"). Kết quả sao chép gửi Claude để viết bộ đọc đơn.</div></div>' : '')
+    + '<div id="basekey-msg" style="font-size:12px;margin-top:10px;white-space:pre-wrap;word-break:break-word"></div>'
+    + '<pre id="basekey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
+}
+async function baseKeyOpen_() {
+  var old = document.getElementById('basekey-ov'); if (old) old.remove();
+  var isAdmin = typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
+  if (!isAdmin) { if (typeof toast === 'function') toast('Chỉ admin mới được cài API Base.'); return; }
+  // CHỈ tài khoản duyenht. Chốt thật ở máy chủ (_baseKeyAdmin_); đây là lớp thứ hai để hộp thoại không mở nhầm.
+  if (!baseKeyOwnerOk_()) { if (typeof toast === 'function') toast('Mục Kết nối Base chỉ dành cho tài khoản duyenht.'); return; }
+  var ov = document.createElement('div'); ov.id = 'basekey-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:12px;max-width:460px;width:100%;max-height:calc(var(--vh,1vh)*88);overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:15px">🔗 Kết nối Base (API)</b><span style="flex:1"></span><button type="button" data-basekey="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div><div id="basekey-body">Đang tải…</div></div>';
+  document.body.appendChild(ov);
+  var gs = typeof gsUrl !== 'undefined' ? gsUrl : '', body = ov.querySelector('#basekey-body');
+  async function load() {
+    var r = await baseKeyCall_(gs, 'baseKeyStatus', {}, fetch);
+    body.innerHTML = (r && r.ok) ? baseKeyHtml_(r) : '<div style="color:#b91c1c">' + baseKeyEsc_((r && r.error) || 'Không tải được trạng thái.') + '</div>';
+  }
+  async function probe(b, wf) {
+    var say = function (t, ok) { var m = ov.querySelector('#basekey-msg'); if (m) { m.style.color = ok ? '#047857' : '#b91c1c'; m.textContent = t; } };
+    b.disabled = true; say('Đang lấy mẫu job từ Base…', true);
+    var pr = await baseKeyCall_(gs, 'baseJobsProbe', wf ? { workflowId: wf } : {}, fetch); b.disabled = false;
+    var out = ov.querySelector('#basekey-out'), box = ov.querySelector('#basekey-wfs');
+    if (pr && pr.ok) {
+      if (pr.need === 'workflowId') { say('✓ Kết nối được. Chọn luồng ở dưới (hoặc nhập mã luồng) rồi bấm Xem mẫu.', true); if (box) box.innerHTML = baseKeyWfHtml_(pr.workflows); }
+      else say('✓ Đã lấy mẫu (tên/SĐT khách đã che). Bấm vào khung rồi Ctrl+C để sao chép gửi Claude.', true);
+      out.style.display = ''; out.textContent = baseKeyProbeText_(pr);
+    } else say((pr && pr.error) || 'Không lấy được mẫu job.', false);
+  }
+  ov.addEventListener('click', async function (e) {
+    if (e.target === ov) { ov.remove(); return; }
+    var b = e.target.closest && e.target.closest('[data-basekey]'); if (!b) return;
+    var act = b.getAttribute('data-basekey');
+    var say = function (t, ok) { var m = ov.querySelector('#basekey-msg'); if (m) { m.style.color = ok ? '#047857' : '#b91c1c'; m.textContent = t; } };
+    if (act === 'close') { ov.remove(); return; }
+    if (act === 'wf') { var wi = ov.querySelector('#basekey-wf'); if (wi) wi.value = b.getAttribute('data-id'); await probe(b, b.getAttribute('data-id')); return; }
+    if (act === 'probe') { await probe(b, String((ov.querySelector('#basekey-wf') || {}).value || '').trim()); return; }
+    var key = (ov.querySelector('#basekey-in').value || '').trim(), host = (ov.querySelector('#basekey-host').value || '').trim();
+    if (act === 'save' && !key) { say('Dán access token trước khi bấm Lưu.', false); return; }
+    if (act === 'save' && !host) { say('Nhập tên miền Base trước khi bấm Lưu.', false); return; }
+    if (act === 'del' && !confirm('Xoá API Base? CRM sẽ quay về nhập đơn Base bằng tay.')) return;
+    b.disabled = true; say('Đang xử lý…', true);
+    var r = await baseKeyCall_(gs, act === 'test' ? 'baseKeyTest' : act === 'save' ? 'baseKeySave' : 'baseKeyDelete', { key: key, domain: host }, fetch);
+    b.disabled = false;
+    if (act === 'test') { var t = baseKeyTestText_(r); say(t.text, t.ok); return; }
+    if (r && r.ok) { await load(); say(act === 'save' ? '✓ Đã lưu. Bấm "Thử kết nối" để kiểm tra lại.' : '✓ Đã xoá key.', true); }
+    else say((r && r.error) || 'Không thực hiện được.', false);
+  });
+  load();
+}
+if (typeof module !== 'undefined') module.exports = { baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyWfHtml_, baseKeyHtml_ };

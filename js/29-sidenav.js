@@ -87,7 +87,7 @@
     { k:'tv',  t:'🧰 Tác vụ',               ids:['tab-zaloai','act:bc','act:bct','act:bcstat','act:futpl','act:bday','act:conndiag'] },
     { k:'rp',  t:'📊 Báo cáo',              ids:['dailybrief','dashboard','salesreport','commclose','topsp','pancake','kpipancake','mktchecklist','act:fureport','act:teamai'] },
     { k:'cs',  t:'🔀 Cài đặt chia số',      ids:['act:assign','act:autoassign','act:assignhist','act:leadassign','act:leadreport'] },
-    { k:'tm',  t:'👥 Cài đặt team',         ids:['team','act:salematch','act:pancakemap','act:poskey','act:ordersale','act:splitextra','act:acct'] },
+    { k:'tm',  t:'👥 Cài đặt team',         ids:['team','act:salematch','act:pancakemap','act:poskey','act:basekey','act:ordersale','act:splitextra','act:acct'] },
     { k:'up',  t:'📤 Up data',              ids:['uploaddata','act:upload','act:sync','act:fullsync','act:dup'] },
     // 🎨 Giao diện & trợ giúp: tuỳ chọn CÁ NHÂN dùng được ở mọi vai trò, tách khỏi ⚙ Settings (chỉ còn cấu hình quản trị) để người mới không phải lục trong 17 mục.
     // PHẢI đứng TRƯỚC 'st': mục chưa khai báo dồn vào nhóm CUỐI ("Khác", xem gOf) nên Settings phải luôn là nhóm cuối.
@@ -112,6 +112,7 @@
     salematch:  { t:'🔗 Khớp sale', f:'openSaleMatchModal', admin:true },
     pancakemap: { t:'🔗 Khớp tên Pancake', f:'openPancakeNameMapModal', admin:true },
     poskey:     { t:'🔌 Kết nối POS (API key)', f:'posKeyOpen_', admin:true, owner:'duyenht' },   // module nạp-khi-cần js/109-pos-key.js (stub ở dưới)
+    basekey:    { t:'🔗 Kết nối Base (API)', f:'baseKeyOpen_', admin:true, owner:'duyenht' },   // module nạp-khi-cần js/112-base-key.js (stub ở dưới); chỉ duyenht
     posorders:  { t:'🛒 Đơn POS', f:'polOpen_', admin:true },
     lucky:      { t:'🎁 Mã bốc thăm', f:'luckyOpen_' },   // module nạp-khi-cần js/111-lucky.js (stub ở dưới); mọi tài khoản đăng nhập
     ordersale:  { t:'📌 Ép sale theo đơn', f:'openOrderSaleOvrModal', admin:true },
@@ -147,7 +148,8 @@
   };
   if (window.LazyJs) LazyJs.stub('posorders', ['polOpen_']);
   if (window.LazyJs) LazyJs.stub('lucky', ['luckyOpen_', 'luckyHomeCreate_', 'luckyHomeCopy_', 'luckyHomeClear_']);   // bấm mục 🎁 hoặc bấm ô nhanh ở trang chủ → nạp js/111-lucky.js rồi chạy
-  if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
+  if (window.LazyJs) LazyJs.stub('poskey', ['posKeyOpen_']);
+  if (window.LazyJs) LazyJs.stub('basekey', ['baseKeyOpen_']);   // bấm mục 🔗 → nạp js/112-base-key.js rồi mở hộp thoại   // bấm mục 🔌 → nạp js/109-pos-key.js rồi mở hộp thoại
   window._SN_GROUPS = GROUPS; window._SN_ACTS = ACTS;   // cho trang Phân quyền (js/40-fn-rolesettings.js) liệt kê hạng mục
   function isAdm(){ try { return (typeof _authAccount!=='undefined' && _authAccount && _authAccount.role==='admin') || (typeof _bootstrapAdmin!=='undefined' && _bootstrapAdmin); } catch(e){ return false; } }
   // owner:'x' = CHỈ tài khoản đăng nhập có username x thấy/chạy (Duyên 15/12/2026: API key POS chỉ duyenht). Chốt thật nằm ở máy chủ (_posKeyAdmin_); đây chỉ ẩn giao diện.

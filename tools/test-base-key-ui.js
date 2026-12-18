@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// Test UI gán API Base (js/112-base-key.js, nạp khi cần). Chạy: NODE_PATH=<nơi cài jsdom> node tools/test-base-key-ui.js -> "ALL BASE-KEY-UI TESTS PASSED".
+const fs = require('fs'), vm = require('vm'), path = require('path');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
+const root = path.join(__dirname, '..');
+const M = require(path.join(root, 'js/112-base-key.js'));
+const SRC = fs.readFileSync(path.join(root, 'js/112-base-key.js'), 'utf8'), IDX = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), SN = fs.readFileSync(path.join(root, 'js/29-sidenav.js'), 'utf8');
+
+// 1) thuần
+ok(M.baseKeyEsc_('<a href="x">\'&') === '&lt;a href=&quot;x&quot;&gt;&#39;&amp;', 'baseKeyEsc_ thoát HTML');
+let st = M.baseKeyHtml_({ ok: true, configured: true, masked: 'abc***789', host: 'workflow.congty.com' }), st0 = M.baseKeyHtml_({ ok: true, configured: false, masked: '', host: '' });
+ok(/abc\*\*\*789/.test(st) && /workflow\.congty\.com/.test(st) && /data-basekey="del"/.test(st) && /data-basekey="probe"/.test(st) && /id="basekey-wf"/.test(st), 'đã cài: hiện bản che + host + nút Xoá + khu Xem mẫu');
+ok(/Chưa cài key/.test(st0) && !/data-basekey="del"/.test(st0) && !/data-basekey="probe"/.test(st0) && !/id="basekey-wf"/.test(st0), 'chưa cài: không có nút Xoá / Xem mẫu');
+ok(/type="password"/.test(st) && !/value="[^"]*abc123/.test(st), 'ô key là password, không điền sẵn key');
+ok(M.baseKeyHtml_({ ok: true, configured: true, masked: '<img onerror=x>', host: '"><script>' }).indexOf('<img') < 0 && M.baseKeyHtml_({ ok: true, configured: true, masked: 'x', host: '"><script>' }).indexOf('"><script>') < 0, 'bản che/host chứa HTML → đã thoát');
+let t = M.baseKeyTestText_({ ok: true, host: 'workflow.a.com', workflows: 2, names: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }, { id: '6', name: 'Khác' }] });
+ok(t.ok && /workflow\.a\.com/.test(t.text) && /2 luồng/.test(t.text) && /ĐƠN CÁC KÊNH \(mã 5\)/.test(t.text), 'Thử OK: ghi host, số luồng, tên + mã');
+t = M.baseKeyTestText_({ ok: true, host: 'h', fields: ['code', 'data'] });
+ok(t.ok && /code, data/.test(t.text), 'Thử OK nhưng không có danh sách luồng: liệt kê tên trường');
+t = M.baseKeyTestText_({ ok: true, host: 'h', workflows: 12, names: Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: 'L' + i })) });
+ok(/L7 \(mã 7\)…/.test(t.text) && !/L8/.test(t.text), 'quá 8 luồng → cắt + dấu …');
+ok(!M.baseKeyTestText_({ ok: false, error: 'Base trả mã 401' }).ok && /401/.test(M.baseKeyTestText_({ ok: false, error: 'Base trả mã 401' }).text) && !M.baseKeyTestText_(null).ok, 'Thử lỗi → báo đúng lỗi');
+const probe = { ok: true, host: 'workflow.a.com', workflowId: '5', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], jobsFound: 2, calls: { stages: { paths: { stages: 'array[2]', 'stages[].id': 'number' }, sample: { stages: [{ id: 31 }] } }, jobs: { error: 'Base trả mã 403' }, jobGet: { paths: { job: 'object' }, pathsCut: 300, sample: { job: { id: 777 } } } } };
+let pt = M.baseKeyProbeText_(probe);
+ok(/luồng 5/.test(pt) && /Số job tìm thấy.*2/.test(pt) && /## workflow\/stages/.test(pt) && /stages\[\]\.id: number/.test(pt) && /MẪU: \{"stages":\[\{"id":31\}\]\}/.test(pt), 'Xem mẫu: có khối từng lệnh gọi + đường dẫn + mẫu');
+ok(/## workflow\/jobs · LỖI Base trả mã 403/.test(pt) && /## job\/get/.test(pt) && /cắt, tổng 300/.test(pt) && !/## job\/custom\.table/.test(pt), 'Xem mẫu: lệnh lỗi ghi LỖI; cắt ghi rõ; lệnh không có thì bỏ qua');
+pt = M.baseKeyProbeText_({ ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'A' }, { id: '6', name: 'B' }], shape: { workflows: { paths: { workflows: 'array[2]' }, sample: {} } } });
+ok(/A \(mã 5\) \| B \(mã 6\)/.test(pt) && /## workflows\/get/.test(pt) && !/Số job/.test(pt), 'Chưa chọn luồng: liệt kê luồng + khối workflows/get, không có dòng số job');
+const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' }]);
+ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồng 6/.test(wf) && M.baseKeyWfHtml_([]) === '' && M.baseKeyWfHtml_(null) === '', 'nút chọn luồng: thoát HTML, tên rỗng có nhãn, rỗng thì không vẽ');
+
+// 2) baseKeyCall_
+(async () => {
+  const mk = (obj) => async () => ({ json: async () => obj });
+  let r = await M.baseKeyCall_('', 'baseKeyStatus', {}, mk({}));
+  ok(!r.ok && /Chưa kết nối/.test(r.error), 'không có link GAS → báo');
+  r = await M.baseKeyCall_('http://gas', 'baseKeyStatus', {}, mk({ error: 'x', code: 'AUTH' })); ok(/hết hạn/.test(r.error), 'AUTH → báo hết phiên');
+  r = await M.baseKeyCall_('http://gas', 'baseKeyStatus', {}, mk({ error: 'Muc Ket noi Base (API) chi tai khoan duyenht duoc xem', code: 'FORBIDDEN' })); ok(/duyenht/.test(r.error), 'FORBIDDEN (duyenht) → nói rõ chỉ duyenht');
+  r = await M.baseKeyCall_('http://gas', 'baseKeyStatus', {}, mk({ error: 'Chi admin', code: 'FORBIDDEN' })); ok(/Chỉ admin/.test(r.error), 'FORBIDDEN (admin) → chỉ admin');
+  r = await M.baseKeyCall_('http://gas', 'baseKeyStatus', {}, mk({ error: 'Unknown action: baseKeyStatus' })); ok(/chưa lên bản/.test(r.error), 'chưa deploy → nhắc chờ deploy');
+  r = await M.baseKeyCall_('http://gas', 'baseKeyStatus', {}, async () => { throw new Error('mạng'); }); ok(!r.ok && /mạng/.test(r.error), 'mất mạng → báo lỗi');
+  let sent = null; await M.baseKeyCall_('http://gas', 'baseKeySave', { key: 'K', domain: 'd.com' }, async (u, o) => { sent = JSON.parse(o.body); return { json: async () => ({ ok: true }) }; });
+  ok(sent && sent.action === 'baseKeySave' && sent.key === 'K' && sent.domain === 'd.com' && 'token' in sent, 'gửi action + body + token');
+
+  // 3) đấu nối tĩnh
+  ok(/basekey:\s*\{[^\n]*f:'baseKeyOpen_', admin:true, owner:'duyenht'/.test(SN), 'menu act:basekey: gọi baseKeyOpen_, admin + owner duyenht');
+  ok(/'act:poskey','act:basekey'/.test(SN), 'act:basekey nằm trong nhóm Cài đặt team');
+  ok(/LazyJs\.stub\('basekey', \['baseKeyOpen_'\]\)/.test(SN), 'stub nạp-khi-cần baseKeyOpen_ ở js/29');
+  ok(/<script type="text\/lazy" data-lazy="basekey" src="js\/112-base-key\.js\?v=\d{8}[a-z]"><\/script>/.test(IDX) && !/<script src="js\/112-base-key\.js/.test(IDX), 'thẻ text/lazy basekey đúng, KHÔNG nạp ngay');
+  ok(/if \(!baseKeyOwnerOk_\(\)\)/.test(SRC) && /BASE_KEY_OWNER_WEB_ = 'duyenht'/.test(SRC), 'hộp thoại tự chặn lần nữa (chỉ duyenht)');
+  ok(/deploy-web\.yml/.test('deploy-web.yml') && /test-base-key-ui\.js/.test(fs.readFileSync(path.join(root, '.github/workflows/deploy-web.yml'), 'utf8')), 'workflow deploy-web chạy test này');
+  const c2 = { console, document: {}, fetch: null }; vm.createContext(c2); vm.runInContext(SRC, c2);
+  ok(typeof c2.baseKeyOpen_ === 'function', 'script thường định nghĩa baseKeyOpen_ (LazyJs gọi được)');
+
+  // 4) luồng bấm nút với jsdom (nếu có)
+  let JSDOM = null; try { JSDOM = require('jsdom').JSDOM; } catch (e) {}
+  if (!JSDOM) console.log('skip luồng bấm nút (không có jsdom; CI có)');
+  else {
+    const mkWin = (user, handler) => {
+      const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://x.test/', runScripts: 'outside-only' }), w = dom.window, calls = [], toasts = [];
+      w.toast = m => toasts.push(m); w.gsUrl = 'http://gas'; w.currentUser = { role: 'admin' }; w._authAccount = user; w.localStorage.setItem('ome_sess_token', 'TOK');
+      w.confirm = () => true; w.confirmAns = true;
+      w.fetch = async (u, o) => { const b = JSON.parse(o.body); calls.push(b); return { json: async () => handler(b) }; };
+      w.eval(SRC); return { w, calls, toasts };
+    };
+    const tick = () => new Promise(r => setTimeout(r, 15));
+    const H = b => b.action === 'baseKeyStatus' ? { ok: true, configured: true, masked: 'abc***789', host: 'workflow.a.com' }
+      : b.action === 'baseKeyTest' ? { ok: true, host: 'workflow.a.com', workflows: 1, names: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }] }
+      : b.action === 'baseKeySave' ? { ok: true, masked: 'x***y', host: 'workflow.a.com' }
+      : b.action === 'baseKeyDelete' ? { ok: true }
+      : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
+      : { ok: false };
+    // admin khác → không mở, không gọi máy chủ
+    let E = mkWin({ username: 'ngoc' }, H); await E.w.baseKeyOpen_(); await tick();
+    ok(!E.w.document.getElementById('basekey-ov') && E.calls.length === 0 && E.toasts.length === 1 && /duyenht/.test(E.toasts[0]), 'admin khác (ngoc): không mở hộp thoại, không gọi máy chủ');
+    E = mkWin({ username: ' DuyenHT ' }, H); E.w.currentUser = { role: 'cs' }; await E.w.baseKeyOpen_(); await tick();
+    ok(!E.w.document.getElementById('basekey-ov') && E.calls.length === 0, 'không phải admin: không mở');
+    E = mkWin({ username: ' DuyenHT ' }, H); await E.w.baseKeyOpen_(); await tick();
+    const ov = () => E.w.document.getElementById('basekey-ov'), q = s => ov().querySelector(s), click = s => { q(s).click(); return tick(); };
+    ok(ov() && E.calls[0].action === 'baseKeyStatus' && E.calls[0].token === 'TOK' && /abc\*\*\*789/.test(q('#basekey-body').textContent), 'duyenht (viết hoa/thừa khoảng trắng): mở + tải trạng thái');
+    // Lưu: thiếu key / thiếu host → không gọi
+    q('#basekey-host').value = ''; q('#basekey-in').value = ''; await click('[data-basekey="save"]');
+    ok(/Dán access token/.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu key → báo, không gọi máy chủ');
+    q('#basekey-in').value = 'KEYKEYKEYKEY1'; q('#basekey-host').value = ''; await click('[data-basekey="save"]');
+    ok(/tên miền/i.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu tên miền → báo, không gọi máy chủ');
+    q('#basekey-host').value = 'a.com'; await click('[data-basekey="save"]'); await tick();
+    const sv = E.calls.find(c => c.action === 'baseKeySave');
+    ok(sv && sv.key === 'KEYKEYKEYKEY1' && sv.domain === 'a.com' && /Đã lưu/.test(q('#basekey-msg').textContent), 'Lưu đủ → gọi baseKeySave kèm key + domain, báo đã lưu');
+    ok(q('#basekey-in').value === '', 'sau khi Lưu, ô key được vẽ lại (không còn giữ key trên màn hình)');
+    // Thử
+    q('#basekey-in').value = 'KEYKEYKEYKEY2'; await click('[data-basekey="test"]');
+    ok(/Kết nối được/.test(q('#basekey-msg').textContent) && /ĐƠN CÁC KÊNH/.test(q('#basekey-msg').textContent), 'Thử → hiện luồng tìm thấy');
+    // Xem mẫu: để trống → liệt kê luồng; bấm luồng → gọi với workflowId
+    q('#basekey-wf').value = ''; await click('[data-basekey="probe"]');
+    const p1 = E.calls.filter(c => c.action === 'baseJobsProbe');
+    ok(p1.length === 1 && !('workflowId' in p1[0]) && q('[data-basekey="wf"]') && q('#basekey-out').style.display !== 'none', 'Xem mẫu trống → không gửi workflowId, hiện nút chọn luồng + khung kết quả');
+    await click('[data-basekey="wf"]');
+    const p2 = E.calls.filter(c => c.action === 'baseJobsProbe');
+    ok(p2.length === 2 && p2[1].workflowId === '5' && q('#basekey-wf').value === '5' && /Đã lấy mẫu/.test(q('#basekey-msg').textContent), 'bấm luồng → gọi lại kèm workflowId=5, điền ô mã luồng');
+    // Xoá: có xác nhận
+    E.w.confirm = () => false; const n0 = E.calls.length; await click('[data-basekey="del"]');
+    ok(E.calls.length === n0, 'Xoá mà không xác nhận → không gọi máy chủ');
+    E.w.confirm = () => true; await click('[data-basekey="del"]'); await tick();
+    ok(E.calls.some(c => c.action === 'baseKeyDelete'), 'Xoá có xác nhận → gọi baseKeyDelete');
+    await click('[data-basekey="close"]'); ok(!ov(), 'nút × đóng hộp thoại');
+  }
+  console.log(fails ? '\n' + fails + ' FAIL' : '\nALL BASE-KEY-UI TESTS PASSED'); process.exit(fails ? 1 : 0);
+})();
