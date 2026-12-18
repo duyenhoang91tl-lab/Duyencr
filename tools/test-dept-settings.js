@@ -26,7 +26,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  t('không phải admin → chặn, không mở trang',!c.$('dp-page')&&c.S.toasts.slice(-1)[0].includes('Chỉ Admin'));
  // mở: đọc thẳng từ máy chủ, KHÔNG cần Tổng quan
  c=mk();await c.w.openDeptSettings();
- t('mở được khi Tổng quan CHƯA tải (_ov.data=null) — đọc từ máy chủ',!!c.$('dp-page').classList.contains('open')&&c.S.gets.length===2);
+ t('mở được khi Tổng quan CHƯA tải (_ov.data=null) — đọc từ máy chủ',!!c.$('dp-page').classList.contains('open')&&c.S.gets.length===3);
  t('hiện 2 phòng đúng từ máy chủ + có 3 mục nav',c.$('dp-page').querySelectorAll('.dpg-row').length===2&&c.$('dp-page').querySelectorAll('.rs-navbtn').length===3);
  t('nút Lưu ở thanh trên, ban đầu tắt (chưa sửa gì)',c.$('dp-save').disabled===true&&c.$('dp-dirty').style.display==='none');
  t('lần đọc có tham số chống cache _t=',c.S.gets.every(u=>/[?&]_t=\d+/.test(u)));
@@ -34,8 +34,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  c.w.eval("_dpRoomLabel(1,'Nhân sự')");
  t('sửa tên phòng → hiện "Chưa lưu" + bật nút Lưu',c.$('dp-dirty').style.display===''&&c.$('dp-save').disabled===false);
  await c.w.eval('_dpSave()');
- t('lưu OK: ghi đúng 2 key (deptList rồi saleDepts)',c.S.posts.map(p=>p.key).join()==='deptList,saleDepts');
- t('lưu OK: đã ĐỌC LẠI xác nhận (có GET sau POST) và báo xanh',c.S.gets.length===4&&/Đã lưu và xác nhận/.test(c.$('dp-okbar').textContent)&&c.$('dp-okbar').style.display!=='none');
+ t('lưu OK: ghi đúng 3 key (deptList, saleDepts, deptRoles)',c.S.posts.map(p=>p.key).join()==='deptList,saleDepts,deptRoles');
+ t('lưu OK: đã ĐỌC LẠI xác nhận (có GET sau POST) và báo xanh',c.S.gets.length===6&&/Đã lưu và xác nhận/.test(c.$('dp-okbar').textContent)&&c.$('dp-okbar').style.display!=='none');
  t('lưu OK: biến DEPT_LIST cập nhật + làm mới Tổng quan 1 lần + hết "chưa lưu"',c.w.eval('DEPT_LIST.map(g=>g.label).join()')==='Sale,Nhân sự'&&c.S.ovCalls===1&&c.$('dp-save').disabled===true);
  t('nội dung lưu đúng trên máy chủ',JSON.parse(c.S.store.deptList)[1].label==='Nhân sự');
  // lỗi: máy chủ trả HTML (trước đây bị nuốt thành "lưu OK")
@@ -172,6 +172,35 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   c.w.eval("window._pkOrigNameOf_=function(){return ''}; _dpRender()");
   t('không có tên Pancake → giữ tên chính cũ (yennth)',rows().includes('yennth')&&!rows().includes('Yến Pancake'));
  }
+ }
+  // ── CHỨC VỤ + THÀNH VIÊN PHÒNG (Duyên 2026-12-18) ──
+ {
+  const c=mk();await c.w.openDeptSettings();
+  c.w.eval("_dpToggleRoom('sale')");
+  t('bấm 👥 Thành viên → hiện ô thêm người + bảng chức vụ của phòng',!!c.$('dp-add-sale')&&c.$('dp-page').querySelectorAll('.dpg-members select[data-p]').length===1);
+  c.$('dp-add-sale').value='Binh';c.w.eval("_dpAddToRoom('sale')");
+  t('thêm Binh vào phòng Sale → phòng có 2 người',c.w.eval("_dpCount('sale')")===2&&c.$('dp-page').querySelectorAll('.dpg-members select[data-p]').length===2);
+  c.$('dp-add-sale').value='khongco';c.w.eval("_dpAddToRoom('sale')");
+  t('tên không có trong danh sách → không thêm, báo toast',c.w.eval("_dpCount('sale')")===2&&/Không tìm thấy/.test(c.S.toasts.slice(-1)[0]));
+  c.w.eval("_dpSetRole('An','truong'); _dpSetRole('Binh','pho')");
+  t('đặt An = Trưởng phòng, Binh = Phó phòng → dòng tóm tắt hiện đúng',/Trưởng phòng: An · Phó phòng: Binh/.test(c.$('dp-page').textContent)||/Trưởng phòng: An/.test(c.w.eval("_dpRoleSummary_('sale')")));
+  c.w.eval("_dpSetRole('Binh','leader')");
+  t('chức vụ đổi được (Phó → Leader)',c.w.eval("_dpRoleSummary_('sale')")==='Trưởng phòng: An · Leader: Binh');
+  await c.w.eval('_dpSave()');
+  const rolesSaved=JSON.parse(c.S.store.deptRoles||'{}');
+  t('lưu: deptRoles ghi đúng {An:truong, Binh:leader} và đã đọc lại xác nhận',rolesSaved.An==='truong'&&rolesSaved.Binh==='leader'&&Object.keys(rolesSaved).length===2&&/2 người có chức vụ/.test(c.$('dp-okbar').textContent));
+  c.w.eval("_dpRemoveFromRoom('Binh')");
+  t('bỏ Binh khỏi phòng → mất cả phòng lẫn chức vụ',c.w.eval("_dpCount('sale')")===1&&!c.w.eval("_dp.roles.Binh"));
+  await c.w.eval('_dpSave()');
+  t('lưu lại: deptRoles chỉ còn An',Object.keys(JSON.parse(c.S.store.deptRoles)).join()==='An');
+  // chức vụ của người KHÔNG còn trong phòng nào không được lưu
+  c.w.eval("_dp.roles.Ghost='pho'; _dpMarkDirty()"); await c.w.eval('_dpSave()');
+  t('chức vụ mồ côi (người không thuộc phòng) bị loại khi lưu',Object.keys(JSON.parse(c.S.store.deptRoles)).join()==='An');
+  // mục Từng người: cột chức vụ, đổi phòng về trống thì xoá chức vụ
+  c.w.eval("_dpSetSec('people')");
+  t('mục Từng người có select chức vụ cho người đã có phòng',c.$('dp-people-list').querySelectorAll('select[data-p]').length>=1);
+  c.w.eval("_dpSetPerson('An','')");
+  t('bỏ phòng của An ở mục Từng người → xoá luôn chức vụ',!c.w.eval("_dp.roles.An"));
  }
 console.log('\n'+ok+' OK, '+bad+' FAIL');process.exit(bad?1:0);
 })();
