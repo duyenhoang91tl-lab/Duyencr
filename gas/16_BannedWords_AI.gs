@@ -1285,7 +1285,7 @@ function _daNgocAiBlock_(userMsg) {
     list = menhDaHoi_(lines[lines.length - 1]);
   } catch (e) { return ''; }
   if (!list || !list.length) return '';
-  return '\n\n💎 KHÁCH ĐANG HỎI Ý NGHĨA ĐÁ/NGỌC — dùng ĐÚNG nội dung team đã chốt dưới đây (diễn đạt tự nhiên, KHÔNG thêm công dụng khác, KHÔNG hứa chắc về tài lộc/sức khỏe). Ngọc không kén mệnh; đá thì theo mệnh khách (nếu chưa biết mệnh, nhẹ nhàng hỏi năm sinh): ' +
+  return '\n\n💎 KHÁCH ĐANG HỎI Ý NGHĨA ĐÁ/NGỌC — dùng ĐÚNG nội dung team đã chốt dưới đây (diễn đạt tự nhiên, KHÔNG thêm công dụng khác, KHÔNG hứa hẹn bất kỳ kết quả cụ thể nào). Ngọc không kén mệnh; đá thì theo mệnh khách (nếu chưa biết mệnh, nhẹ nhàng hỏi năm sinh): ' +
     menhDaYNghia_(list) + (menhDaLuuY_(list) ? '\n' + menhDaLuuY_(list) + ' (chỉ để bạn biết, KHÔNG nói với khách)' : '');
 }
 function _menhAiBlock_(userMsg) {
@@ -1296,7 +1296,7 @@ function _menhAiBlock_(userMsg) {
   return '\n\n🔮 MỆNH CỦA KHÁCH (hệ thống ĐÃ TÍNH SẴN theo ' + (r.hasDate ? 'ngày sinh, đã đổi sang âm lịch' : 'năm sinh') + ' — dùng ĐÚNG số liệu này, KHÔNG tự tính lại, KHÔNG nêu màu nào khác): khách ' +
     (r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year) + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + '). ' +
     'Màu tương hợp (bản mệnh): ' + j(r.tuongHop) + '. Màu tương sinh (hỗ trợ): ' + j(r.tuongSinh) + '. Màu nên tránh (tương khắc): ' + j(r.canTranh) + '. ' +
-    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. ĐÁ NGỌC (Duyên chốt): sau phần màu, trả lời THÊM 1 đoạn gợi ý đá ngọc đúng mẫu sau (xưng "em", gọi khách là "chị" — KHÔNG dùng "anh/chị"; GIỮ NGUYÊN tên đá, không thêm bớt đá): "' + _menhDaSentence_(r) + '" Chỉ nêu ý nghĩa từng đá khi khách hỏi. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa chắc về tài lộc hay sức khỏe.' +
+    'CÁCH TRẢ LỜI: nói rõ khách mệnh gì kèm tên nạp âm, rồi nêu đủ 3 nhóm màu (tương hợp, tương sinh, nên tránh) bằng lời tự nhiên, sau đó gợi ý chọn sản phẩm theo màu hợp/sinh. Ngọc và Trầm hương không kén mệnh. ĐÁ NGỌC (Duyên chốt): sau phần màu, trả lời THÊM 1 đoạn gợi ý đá ngọc đúng mẫu sau (xưng "em", gọi khách là "chị" — KHÔNG dùng "anh/chị"; GIỮ NGUYÊN tên đá, không thêm bớt đá): "' + _menhDaSentence_(r) + '" Chỉ nêu ý nghĩa từng đá khi khách hỏi. Đây là phong thủy dân gian để tham khảo, KHÔNG hứa hẹn bất kỳ kết quả cụ thể nào.' +
     (r.needDate ? ' Khách mới cho năm sinh: nếu khách sinh tháng 1–2 dương lịch, nhẹ nhàng hỏi thêm ngày sinh để xác định trước/sau Tết.' : '');
 }
 
