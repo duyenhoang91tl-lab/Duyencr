@@ -687,6 +687,77 @@ function posKeyTest_(data) {
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 
+// ─── API BASE (Base.vn Workflow) — chi tai khoan BASE_KEY_OWNER_ (= duyenht) gan trong web (Duyen 2026-12-18: "cai de duyenht gan api base, CRM doc so tu Base y nhu POS") ───
+// Luu o Script Properties BASE_API_KEY (access_token cua app Workflow) + BASE_DOMAIN (host goi API, vd "workflow.congty.com"; go "congty.com" thi tu them "workflow."). KHONG de lo qua Settings/getSetting.
+// BUOC 1 (khoi nay): giu key + thu ket noi bang endpoint DA XAC NHAN trong tai lieu Base (POST /extapi/v1/workflows/get, body form, access_token). CHUA co code doc danh sach job:
+// endpoint lay danh sach job + ten truong tra ve CHUA xac nhan (xem docs/BASE-API.md) → KHONG doan, cho Duyen gui request mau tu Postman roi moi viet buoc 2.
+// 4 action POST (baseKeyStatus/Save/Delete/Test), deu CAN token + admin + dung tai khoan duyenht (cung chot voi _posKeyAdmin_). Key KHONG bao gio tra nguyen ve client; moi thong bao loi qua _baseApiClean_.
+var BASE_KEY_OWNER_ = POS_KEY_OWNER_;
+function _baseKeyAdmin_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
+  if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi duoc cai API Base.', code: 'FORBIDDEN' }) };
+  if (String(u.username || '').trim().toLowerCase() !== BASE_KEY_OWNER_) return { err: jsonOut_({ error: 'Muc Ket noi Base (API) chi tai khoan ' + BASE_KEY_OWNER_ + ' duoc xem va sua.', code: 'FORBIDDEN' }) };
+  return { user: u };
+}
+function _baseKeyValid_(k) { return k.length >= 10 && k.length <= 300 && !/\s/.test(k); }
+// Chuan hoa host: bo giao thuc/duong dan/cong, chu thuong, tu them "workflow." neu thieu; ten mien khong hop le → '' (chan nhap linh tinh vi key se duoc gui toi host nay).
+function _baseHostNorm_(s) {
+  var h = String(s == null ? '' : s).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '');
+  if (!h) return '';
+  if (h.indexOf('workflow.') !== 0) h = 'workflow.' + h;
+  return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) ? h : '';
+}
+function _baseApiUrl_(host, path) { return 'https://' + host + '/extapi/v1/' + path; }
+function _baseApiClean_(s, key) {
+  var t = String(s == null ? '' : s).replace(/access_token=[^&\s'"]+/g, 'access_token=***');
+  if (key && String(key).length >= 10) t = t.split(String(key)).join('***');
+  return t;
+}
+function baseKeyStatus_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim();
+  return jsonOut_({ ok: true, configured: !!key, masked: key ? _maskKey_(key) : '', host: String(pr.getProperty('BASE_DOMAIN') || '').trim() });
+}
+function baseKeySave_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var key = String(data.key == null ? '' : data.key).trim(), host = _baseHostNorm_(data.domain);
+  if (!_baseKeyValid_(key)) return jsonOut_({ error: 'Key khong hop le (10-300 ky tu, khong co khoang trang).' });
+  if (!host) return jsonOut_({ error: 'Ten mien Base khong hop le (vd workflow.congty.com).' });
+  var pr = PropertiesService.getScriptProperties();
+  pr.setProperty('BASE_API_KEY', key); pr.setProperty('BASE_DOMAIN', host);
+  return jsonOut_({ ok: true, masked: _maskKey_(key), host: host });
+}
+function baseKeyDelete_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  pr.deleteProperty('BASE_API_KEY'); pr.deleteProperty('BASE_DOMAIN');
+  return jsonOut_({ ok: true });
+}
+// Thu ket noi: key/ten mien vua go (chua luu) hoac da luu. Chi DOC (workflows/get), khong ghi gi. Dinh dang phan hoi chua xac nhan → doc khoan dung, tra them danh sach TEN truong cap 1 (khong gia tri) de doi chieu.
+function baseKeyTest_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  var key = String(data.key == null ? '' : data.key).trim() || String(pr.getProperty('BASE_API_KEY') || '').trim();
+  var hostIn = String(data.domain == null ? '' : data.domain).trim();
+  var host = hostIn ? _baseHostNorm_(hostIn) : String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key) return jsonOut_({ ok: false, error: 'Chua co key de thu.' });
+  if (!_baseKeyValid_(key)) return jsonOut_({ ok: false, error: 'Key khong hop le (10-300 ky tu, khong co khoang trang).' });
+  if (!host) return jsonOut_({ ok: false, error: hostIn ? 'Ten mien Base khong hop le (vd workflow.congty.com).' : 'Chua co ten mien Base.' });
+  try {
+    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, 'workflows/get'), { method: 'post', payload: { access_token: key }, muteHttpExceptions: true });
+    var code = resp.getResponseCode();
+    if (code !== 200) return jsonOut_({ ok: false, host: host, error: 'Base tra ma ' + code + (code === 401 || code === 403 || code === 404 ? ' (kiem tra lai key va ten mien)' : '') + '.' });
+    var d; try { d = JSON.parse(resp.getContentText()); } catch (pe) { return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu khong phai JSON (kiem tra lai ten mien).' }); }
+    if (!d || typeof d !== 'object') return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu la.' });
+    if (d.code === 0 || d.code === '0') return jsonOut_({ ok: false, host: host, error: 'Base bao loi: ' + _baseApiClean_(String(d.message || d.error || 'khong ro nguyen nhan'), key).substring(0, 200) });
+    var out = { ok: true, host: host, fields: Object.keys(d).slice(0, 12) };
+    var list = Array.isArray(d.workflows) ? d.workflows : (d.data && Array.isArray(d.data.workflows) ? d.data.workflows : null);
+    if (list) { out.workflows = list.length; out.names = list.slice(0, 20).map(function (w) { return { id: String((w && w.id) || ''), name: String((w && w.name) || '').substring(0, 80) }; }); }
+    return jsonOut_(out);
+  } catch (err) { return jsonOut_({ ok: false, host: host, error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }); }
+}
+
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
 // nen KHONG doan ten truong: action nay goi thu GET /shops/{id}/orders voi vai kieu tham so ngay, tra ve CAU TRUC (duong dan truong + kieu) va 1-2 don
 // mau da che SDT/ten khach de doi chieu truoc khi viet bo anh xa sang cot A:T cua sheet "pos". KHONG ghi gi, khong tra key.

@@ -390,6 +390,10 @@ function doPostCore_(e) {
     if (action === 'posKeySave')          return posKeySave_(data);
     if (action === 'posKeyDelete')        return posKeyDelete_(data);
     if (action === 'posKeyTest')          return posKeyTest_(data);
+    if (action === 'baseKeyStatus')       return baseKeyStatus_(data);   // API Base (Workflow): chi duyenht, key o Script Properties
+    if (action === 'baseKeySave')         return baseKeySave_(data);
+    if (action === 'baseKeyDelete')       return baseKeyDelete_(data);
+    if (action === 'baseKeyTest')         return baseKeyTest_(data);
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)
