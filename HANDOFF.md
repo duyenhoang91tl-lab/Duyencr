@@ -1,3 +1,10 @@
+## 2026-12-18 (API BASE B3a-2: DUYÊN CHỐT 4 CÂU → KÊNH "QUẦY" MẶC ĐỊNH + LUỒNG 15444 LẤY TỪ POS, KHÔNG GHI TỪ BASE) — XONG, push main (chỉ GAS + tài liệu)
+- Duyên trả lời: (1) cột B/C = **username Base** (đúng cách đang ghi); (2) H = **Đang chạy / Hoàn thành / Thất bại** (đúng); (3) luồng 15444 là nguồn **"Quầy"** (không ghi "(cửa hàng)"); (4) **đơn quầy 15444 lấy từ POS là được** → không đọc từ Base để khỏi tính doanh thu 2 lần.
+- ✅ `gas_v13.js` (+ gas/*.gs khớp 100%): `BASE_KENH_DEFAULT_ = {'15444':'Quầy'}` (Settings `baseKenhByFlow` vẫn đè được; job có trường `kenh_ban` thì dùng trường đó); `BASE_POS_FLOWS_` + `baseFlowFromPos_(wf)`; `baseOrdersPreview` trả `fromPos` + `hanhDong: "bo qua (lay tu POS)"` + `summary.boQua` cho luồng 15444 (không đếm vào thêm mới/cập nhật). B3c (ghi thật) PHẢI bỏ qua mọi luồng `baseFlowFromPos_`.
+- 🧪 `test-base-orders.js` thêm ~8 ca (kênh mặc định, không "(cửa hàng)", Settings đè, 15444 là nguồn POS, 12747 không, xem trước đếm đúng); phá thử 8 kiểu đều đỏ. test-base-*, entrypoints, demo-scope, ntl xanh; split-gas khớp 100%.
+- ⚠ Duyên gửi lại file thứ 3 nhưng vẫn là mẫu luồng **15444** (3 file trùng nhau). Luồng cần đọc từ Base thật sự chỉ còn **12747 (ĐƠN CÁC KÊNH)** → vẫn CẦN mẫu của luồng này: web "Xem mẫu job Base" → nhập/bấm luồng **12747** → copy mục "TÓM TẮT JOB" (đầu khung).
+- ⏭ VIỆC KẾ TIẾP: **B3b (web)** nút "👁 Xem trước đơn Base" trong `js/112-base-key.js`; **B3c** ghi upsert theo id cột T (bỏ luồng từ POS) qua đường `importSheetRows`; **B4** công tắc báo cáo + đối chiếu số. ĐANG LÀM: B3b.
+
 ## 2026-12-18 (phiên Claude — PHÒNG BAN: CHUYỂN THÀNH VIÊN TỪ PHÒNG A SANG PHÒNG B) — XONG, push main (web: Ctrl+F5)
 - DUYÊN YÊU CẦU: vào mục thành viên của phòng thì admin phân chức vụ và chuyển người từ phòng A sang phòng B luôn. (Phân chức vụ đã có từ 2 bước trước của phiên khác — phiên này chỉ thêm phần CHUYỂN PHÒNG.)
 - Nguyên nhân gốc: bảng thành viên chỉ có "chức vụ" và "✕ bỏ khỏi phòng"; muốn sang phòng khác phải ✕ rồi vào phòng kia gõ tên, hoặc đổi ở mục "Từng người". Thêm vào phòng khác thì ghi đè phòng nhưng chức vụ cũ (Trưởng phòng ở phòng A) vẫn dính sang phòng B.

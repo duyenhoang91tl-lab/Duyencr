@@ -15683,6 +15683,10 @@ function baseJobsProbe_(data) {
 // creator_username = nguoi tao (nhan vien quay); status "0" dang chay / "10" xong / "-10" that bai; since/finish_at = unix giay; counter_code = ma bo dem. Luong 12747 (DON CAC KENH): kenh_ban + sale o form;
 // san pham/coc/gia tri chua xac nhan nen de TRONG + canh bao — khong doan. Ham thuan, khong goi mang.
 var BASE_DT_WIDTH_ = 21;   // cot A..U
+// Duyen 2026-12-18: luong 15444 (BAN HANG TAI QUAY) la nguon "Quầy" (khong ghi "(cua hang)"); don quay LAY TU POS nen KHONG ghi tu Base (tranh tinh doanh thu 2 lan) — B3c bo qua luong nay.
+var BASE_KENH_DEFAULT_ = { '15444': 'Quầy' };   // Settings baseKenhByFlow de len mac dinh nay
+var BASE_POS_FLOWS_ = { '15444': 1 };
+function baseFlowFromPos_(wf) { return BASE_POS_FLOWS_[String(wf == null ? '' : wf).trim()] === 1; }
 function _baseUnixToVn_(v) {   // unix giay → 'dd/MM/yyyy HH:mm' gio VN (UTC+7); rong / 0 / sai → ''
   var n = Number(v); if (!(n > 0)) return '';
   var d = new Date((n + 7 * 3600) * 1000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
@@ -15718,7 +15722,7 @@ function baseJobToDtRow_(j, ctx) {
     else warns.push('khong tim thay gia tri don');
   }
   var kenh = _baseFormText_(j, 'kenh_ban');
-  if (!kenh) kenh = String((ctx.kenhByFlow || {})[String(ctx.workflowId || '')] || '').trim();
+  if (!kenh) kenh = String(Object.assign({}, BASE_KENH_DEFAULT_, ctx.kenhByFlow || {})[String(ctx.workflowId || '')] || '').trim();
   if (!kenh) warns.push('kenh ban trong (luong khong co truong kenh_ban; co the dat Settings baseKenhByFlow)');
   var sale = _baseFormText_(j, 'sale'), creator = String(j.creator_username == null ? '' : j.creator_username).trim();
   if (!sale && creator) { sale = creator; warns.push('sale = nguoi tao (luong khong co truong sale)'); }
@@ -15751,17 +15755,17 @@ function baseOrdersPreview_(data) {
     var sh = getDTSS_().getSheetByName(DT_TONG_SHEET), last = sh ? sh.getLastRow() : 0;
     if (last >= 2) sh.getRange(2, 20, last - 1, 1).getValues().forEach(function (x) { var id = String(x[0] == null ? '' : x[0]).trim(); if (id) have[id] = 1; });
   } catch (eS) {}
-  var sum = { moi: 0, daCo: 0, thatBai: 0, khongSdt: 0, khongTien: 0 }, rows = [], warnList = [];
+  var fromPos = baseFlowFromPos_(wf), sum = { moi: 0, daCo: 0, boQua: 0, thatBai: 0, khongSdt: 0, khongTien: 0 }, rows = [], warnList = [];
   list.slice(0, lim).forEach(function (j) {
     var m = baseJobToDtRow_(j, { kenhByFlow: kenhByFlow, workflowId: wf }), rw = m.row, exists = !!have[rw[19]];
-    if (exists) sum.daCo++; else sum.moi++;
+    if (fromPos) sum.boQua++; else if (exists) sum.daCo++; else sum.moi++;
     if (rw[7] === 'Thất bại') sum.thatBai++;
     if (!rw[3]) sum.khongSdt++;
     if (rw[17] === '') sum.khongTien++;
-    rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], giaTriDon: rw[17], hanhDong: exists ? 'cap nhat' : 'them moi' });
+    rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], giaTriDon: rw[17], hanhDong: fromPos ? 'bo qua (lay tu POS)' : (exists ? 'cap nhat' : 'them moi') });
     m.warns.forEach(function (w) { if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
   });
-  return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });
+  return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fromPos: fromPos, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });
 }
 
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,

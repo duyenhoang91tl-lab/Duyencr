@@ -63,7 +63,11 @@ ok(R[6] === 'Done' && R[7] === 'Đang chạy' && R[10] === '', 'G giai đoạn =
 ok(R[14] === 'VÒNG CỔ HỔ LY ĐƠN (CK COC/50k)', 'O sản phẩm = nội dung (bỏ HTML, chưa tách phân loại/cọc)');
 ok(R[17] === 17730000 && R[19] === '3709242' && R[20] === 'QUAY357T12/2026', 'R giá trị đơn = trường tong_gia_tri_don_hang_ko_ship (số), T id job, U mã bộ đếm');
 ok(R[4] === '' && R[5] === '' && R[8] === '' && R[9] === '' && R[11] === '' && R[15] === '' && R[16] === '' && R[18] === '', 'cột chưa xác nhận (E,F,I,J,L,P,Q,S) để TRỐNG, không đoán');
-ok(R[13] === 'kimthuy2k2' && m.warns.some(w => /sale = nguoi tao/.test(w)) && m.warns.some(w => /kenh ban trong/.test(w)), 'luồng không có trường sale → N = người tạo + cảnh báo; không có kênh → M trống + cảnh báo');
+ok(R[12] === 'Quầy' && !m.warns.some(w => /kenh ban trong/.test(w)), 'luồng 15444: M (nguồn) = "Quầy" mặc định, KHÔNG ghi "(cửa hàng)"');
+ok(R[13] === 'kimthuy2k2' && m.warns.some(w => /sale = nguoi tao/.test(w)), 'luồng không có trường sale → N = người tạo + cảnh báo');
+m = E0.map(JOB(), { workflowId: '99' }); ok(m.row[12] === '' && m.warns.some(w => /kenh ban trong/.test(w)), 'luồng khác không có trường kênh → M trống + cảnh báo');
+m = E0.map(JOB(), { workflowId: '15444', kenhByFlow: { '15444': 'Cửa hàng' } }); ok(m.row[12] === 'Cửa hàng', 'Settings baseKenhByFlow đè mặc định');
+ok(E0.fn("baseFlowFromPos_('15444')") === true && E0.fn("baseFlowFromPos_(15444)") === true && E0.fn("baseFlowFromPos_('12747')") === false && E0.fn("baseFlowFromPos_('')") === false && E0.fn("baseFlowFromPos_(null)") === false, 'chỉ luồng 15444 là nguồn POS (bỏ qua khi ghi từ Base); 12747/rỗng không');
 // xong
 m = E0.map(JOB({ status: '10', state: 'done', finish_at: '1797578987', username: 'hoa.cs' }), { workflowId: '15444' });
 ok(m.row[7] === 'Hoàn thành' && m.row[10] === '18/12/2026 14:29' && m.row[2] === 'hoa.cs', 'job xong: Hoàn thành + thời gian HT + người được giao');
@@ -113,12 +117,14 @@ const ymd = pl.updated_from.split('/'), dFrom = Date.UTC(+ymd[2], +ymd[1] - 1, +
 ok(Math.round((dToday - dFrom) / 864e5) === 2, 'days=3 → từ 2 ngày trước (gồm hôm nay), giờ VN');
 ok(r.fetched === 1 && r.totalItems === '342' && r.rows.length === 1 && r.rows[0].id === '3709242' && r.rows[0].giaTriDon === 17730000 && r.rows[0].kenhBan === 'Bán tại quầy' && r.rows[0].ngayTao === '18/12/2026 15:08', 'trả dòng đã ánh xạ (kênh từ Settings)');
 ok(r.rows[0].sdt === '0912***678' && JSON.stringify(r).indexOf('0912345678') < 0, 'SĐT trong kết quả xem trước bị che giữa');
-ok(r.rows[0].hanhDong === 'them moi' && r.summary.moi === 1 && r.summary.daCo === 0, 'id chưa có ở cột T → "them moi"');
+ok(r.fromPos === true && r.rows[0].hanhDong === 'bo qua (lay tu POS)' && r.summary.boQua === 1 && r.summary.moi === 0 && r.summary.daCo === 0, 'luồng 15444: xem trước ghi rõ "bỏ qua (lấy từ POS)", không đếm là thêm mới');
+e = makeEnv(CFG, { sheetIds: ['3709241', 'x'] }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
+ok(r.fromPos === false && r.rows[0].hanhDong === 'them moi' && r.summary.moi === 1 && r.summary.boQua === 0 && r.rows[0].kenhBan === '', 'luồng 12747: id chưa có ở cột T → "them moi"; không có kênh mặc định');
 ok(JSON.stringify(r).indexOf(KEY) < 0, 'kết quả không lộ khoá API');
 ok(e.writes === 0, 'KHÔNG ghi gì (sheet / Script Properties)');
 // đã có / tổng hợp
 e = makeEnv(CFG, { sheetIds: ['3709242', '999'], reply: () => ({ code: 200, body: { code: 1, jobs: [JOB(), JOB({ id: '3709241', name: 'khach le', form: [], title: '', status: '-10', state: 'failed' }), JOB({ id: '3709240' })] } }) });
-r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '15444' });
+r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.rows.map(x => x.hanhDong).join() === 'cap nhat,them moi,them moi' && r.summary.daCo === 1 && r.summary.moi === 2, 'id đã có ở cột T → "cap nhat", còn lại "them moi"');
 ok(r.summary.thatBai === 1 && r.summary.khongSdt === 1 && r.summary.khongTien === 1, 'tổng hợp: số thất bại / không SĐT / không giá trị');
 ok(r.warnings.some(w => w.id === '3709241' && /SDT/.test(w.w)) && r.warnings.length >= 3, 'liệt kê cảnh báo theo id job');
