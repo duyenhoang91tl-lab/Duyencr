@@ -2,6 +2,12 @@
 // Test tab "Thư viện sản phẩm" (js/94-plib-tab.js). Chạy: node tools/test-plib-tab.js -> "ALL PLIB TAB TESTS PASSED".
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ok = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } };
+const spCalls = []; let spFail = false; const SPITEMS = [
+  { row: 5, group: 'NHÓM CHỦ LỰC', name: 'Nhẫn Kim Tiền Vạn Lộc', priceK: 5350, priceText: '', mean: 'Vàng 10K kết hợp ngọc bích.', ask: 'Chị đang muốn mở rộng?', msg: 'Nhẫn Kim Tiền kết hợp 3 biểu tượng…', hid: 'Nhẫn Kim Tiền|VẠN LỘC' },
+  { row: 6, group: '', name: 'Vòng cuốn Nam Bích', priceK: 0, priceText: '1.050.000', mean: '', ask: '', msg: '', hid: '' },
+  { row: 12, group: 'NHÓM KHÁC', name: 'Mẫu số 12', priceK: 100, priceText: '', mean: 'Chỉ khớp qua khóa ẩn', ask: '', msg: '', hid: 'Nhẫn Kim Tiền|Y' },
+  { row: 13, group: '', name: 'Mặt dây số 5', priceK: 100, priceText: '', mean: 'Khớp 1 từ qua khóa ẩn', ask: '', msg: '', hid: 'CHARM|SIZE 1' },
+  { row: 9, group: 'NHÓM KHÁC', name: 'Charm lạ <i>x</i>', priceK: 850, priceText: '', mean: 'Ý nghĩa charm', ask: '', msg: '', hid: '' } ];
 const wrap = { innerHTML: '' }; const calls = [], bodies = []; let counts = {}, folder = [], uploadN = 0; const imgCalls = [];
 let scanReply = { ok: true, rootName: 'Hình ảnh theo File Giá', folders: [ { id: 'GRPNHAN00001', name: 'Nhẫn', path: 'Nhẫn' }, { id: 'FOLDKIMTIEN1', name: 'Nhẫn Kim Tiền', path: 'Nhẫn / Nhẫn Kim Tiền' }, { id: 'FOLDNAMBICH1', name: 'Nam Bich Gold', path: 'Vòng / Nam Bich Gold' }, { id: 'GRPCOMBO0001', name: 'Combo', path: 'Combo' }, { id: 'FOLDTET000001', name: 'Tết 2026 nhẫn + vòng', path: 'Combo / Tết 2026 nhẫn + vòng' }, { id: 'FOLDLONELY001', name: 'Mẫu lạ', path: 'Mẫu lạ' } ], links: {} };
 const ctx = { console, Date, JSON, Math, String, Number, Array, Object, setTimeout, clearTimeout, encodeURIComponent, Promise,
@@ -23,6 +29,8 @@ const ctx = { console, Date, JSON, Math, String, Number, Array, Object, setTimeo
     if (/action=plibFolderImages/.test(url)) { const id = decodeURIComponent(/folderId=([^&]*)/.exec(url)[1]); imgCalls.push(id); return j(id === 'BADBADBAD001' ? { ok: false, error: 'Khong co quyen' } : { ok: true, items: [ { fileId: 'DF1', name: 'a.jpg', url: 'https://drive.google.com/file/d/DF1/view' }, { fileId: 'DF2', name: 'b.jpg', url: 'https://drive.google.com/file/d/DF2/view' } ], more: false }); }
     if (/action=plibList&key=/.test(url)) { const k = ctx._plKey(decodeURIComponent(/key=([^&]*)/.exec(url)[1])); return j({ ok: true, items: folder, n: folder.length, max: 50, me: 'a', admin: false, info: { text: (counts[k] || {}).info || '', by: 'ad', at: '2026-11-18T01:00:00Z' } }); }
     if (/action=plibList/.test(url)) return j({ ok: true, counts, max: 50, me: 'a', admin: false });
+    if (/action=spInfoImage/.test(url)) { spCalls.push(url); const row = +/row=(\d+)/.exec(url)[1], k = +/k=(\d+)/.exec(url)[1]; return j(row === 9 ? { ok: false, code: 'NOIMG', n: 0 } : { ok: true, row, k, n: row === 5 ? 2 : 1, base64: Buffer.from('IMG' + row + '-' + k).toString('base64'), mimeType: 'image/png' }); }
+    if (/action=spInfo/.test(url)) { spCalls.push(url); return j(spFail ? { ok: false, error: 'Khong tim thay tab' } : { ok: true, items: SPITEMS }); }
     return j({ ok: false });
   } };
 vm.createContext(ctx);
@@ -137,6 +145,37 @@ const run = s => vm.runInContext(s, ctx);
   run('_pl.cur = null; _pl.loadedCat = false'); await run('_plEnsureData(true)'); run('_plRender()');
   ok(/owner@x.com/.test(wrap.innerHTML), 'lỗi quyền hiện ở màn danh sách kèm email cần chia sẻ');
   ok(run('_pl.src.loaded') && run('_pl.prods.length') > 0, 'lỗi quét Drive không chặn danh sách sản phẩm');
+  // ── 🛍️ Thông tin từ SHEET sản phẩm (spInfo / spInfoImage) ──
+  const tick = ms => new Promise(r => setTimeout(r, ms || 30));
+  run('_pl.cur = null; _plSp.items = null; _plSp.img = {}; _plSp.sel = {}; _plSp.err = ""'); spCalls.length = 0; folder = [];
+  await run("plibOpen('Nhẫn Kim Tiền', 'Nhẫn')"); await tick(120);
+  ok(spCalls.filter(u => /action=spInfo(?!Image)/.test(u)).length === 1 && !/token=/.test(spCalls[0]), 'mở sản phẩm → tải spInfo 1 lần, KHÔNG gửi token');
+  ok(/Thông tin từ bảng sản phẩm/.test(wrap.innerHTML) && /Nhẫn Kim Tiền Vạn Lộc/.test(wrap.innerHTML) && /5\.350\.000đ/.test(wrap.innerHTML), 'khớp dòng sheet theo Khóa ẩn (Nhẫn Kim Tiền|VẠN LỘC): tên + giá 5.350.000đ');
+  ok(/Ý nghĩa nên nói/.test(wrap.innerHTML) && /Câu hỏi gợi mở/.test(wrap.innerHTML) && /Tin nhắn mẫu/.test(wrap.innerHTML) && /Vàng 10K kết hợp ngọc bích/.test(wrap.innerHTML), 'hiện ý nghĩa nên nói / câu hỏi gợi mở / tin nhắn mẫu');
+  ok(/src="data:image\/png;base64,/.test(wrap.innerHTML) && /1\/2/.test(wrap.innerHTML), 'hiện ảnh (spInfoImage) + ‹ 1/2 ›');
+  ok(!/Vòng cuốn Nam Bích<\/b>/.test(wrap.innerHTML), 'dòng không liên quan không hiện');
+  ok(/Mẫu số 12/.test(wrap.innerHTML) && /Chỉ khớp qua khóa ẩn/.test(wrap.innerHTML), 'dòng tên khác hẳn nhưng Khóa ẩn = tên SP vẫn khớp (không chỉ khớp theo tên dòng)');
+  run('_plSpNav(5, 1)'); await tick(60); ok(/2\/2/.test(wrap.innerHTML) && spCalls.some(u => /row=5&k=1/.test(u)), 'bấm › → ảnh thứ 2');
+  let copied = []; ctx.navigator = { clipboard: { writeText: x => { copied.push(x); return Promise.resolve(); } } };
+  run("_plSpCopy(5, 'msg')"); await tick(); ok(copied[0] === 'Nhẫn Kim Tiền kết hợp 3 biểu tượng…', 'Chép tin nhắn mẫu đúng nội dung');
+  run("_plSpCopy(5, 'ask')"); await tick(); ok(copied[1] === 'Chị đang muốn mở rộng?', 'Chép câu hỏi gợi mở đúng nội dung');
+  run("_plSpCopy(6, 'msg')"); await tick(); ok(copied.length === 2, 'ô trống thì không chép gì');
+  await run("plibOpen('Charm', '')"); await tick(100);
+  ok(/Mặt dây số 5/.test(wrap.innerHTML) && /Khớp 1 từ qua khóa ẩn/.test(wrap.innerHTML), 'tên SP 1 từ: chỉ Khóa ẩn (CHARM|SIZE 1) mới khớp được dòng "Mặt dây số 5"');
+  // sản phẩm KHÔNG có dòng khớp → thông báo + ô tìm tay, chọn thêm được
+  await run("plibOpen('Mẫu lạ', '')"); await tick(100);
+  ok(spCalls.filter(u => /action=spInfo(?!Image)/.test(u)).length === 1, 'mở sản phẩm thứ 2 → dùng bản sheet đã nhớ, KHÔNG tải lại spInfo');
+  ok(/Chưa có dòng nào khớp/.test(wrap.innerHTML) && /pl-sp-q/.test(wrap.innerHTML), 'không khớp → báo + ô tìm trong sheet');
+  ok(run("_plSpSearch('charm la').map(x => x.row).join()") === '9' && run("_plSpSearch('xyz').length") === 0 && run("_plSpSearch('charm vong').length") === 0, 'tìm tay không dấu, mọi từ phải khớp');
+  run('_plSpPick(9)'); await tick(100);
+  ok(/Charm lạ &lt;i&gt;x&lt;\/i&gt;/.test(wrap.innerHTML) && !/<i>x<\/i>/.test(wrap.innerHTML) && /Ý nghĩa charm/.test(wrap.innerHTML), 'chọn tay dòng 9: hiện, tên được escape (không chèn HTML)');
+  ok(run('_plSp.img[9].state') === 'none' && !/Đang tải ảnh|Chưa tải được ảnh/.test(wrap.innerHTML), 'dòng NOIMG → state none, không hiện khung/lỗi ảnh');
+  // lỗi tải sheet
+  run('_pl.cur = null; _plSp.items = null; _plSp.img = {}'); spFail = true;
+  await run("plibOpen('Nhẫn Kim Tiền', 'Nhẫn')"); await tick(120);
+  ok(/Khong tim thay tab/.test(wrap.innerHTML) && /Tải lại/.test(wrap.innerHTML) && /Ý nghĩa/.test(wrap.innerHTML) === /Ý nghĩa/.test(wrap.innerHTML), 'sheet lỗi → báo lỗi + nút Tải lại, khung 📝 cũ vẫn hiện');
+  ok(/Thêm thông tin|Chưa có thông tin|Tải ảnh lên/.test(wrap.innerHTML), 'lỗi sheet KHÔNG làm hỏng phần ảnh/thông tin cũ');
+  spFail = false;
   run("_pl.cur=null; _pl.admin=false");
   console.log('ALL PLIB TAB TESTS PASSED');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
