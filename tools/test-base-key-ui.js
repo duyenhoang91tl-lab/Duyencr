@@ -34,6 +34,23 @@ const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' 
 ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồng 6/.test(wf) && M.baseKeyWfHtml_([]) === '' && M.baseKeyWfHtml_(null) === '', 'nút chọn luồng: thoát HTML, tên rỗng có nhãn, rỗng thì không vẽ');
 
 // 2) baseKeyCall_
+// B3b: xem trước đơn Base
+{
+  const PV = { ok: true, workflowId: '12747', days: 3, updatedFrom: '16/12/2026', fetched: 3, totalItems: '40', summary: { moi: 1, daCo: 1, boQua: 0, thatBai: 1, khongSdt: 1, khongTien: 1 },
+    rows: [{ id: '901', maBoDem: '984T12/2026', ngayTao: '18/12/2026 09:00', sdt: '090***78', giaiDoan: 'Done', trangThai: 'Hoàn thành', kenhBan: 'Facebook', saleBan: 'ngoc', giaTriDon: 1500000, hanhDong: 'them moi' },
+      { id: '902', ngayTao: '18/12/2026 10:00', sdt: '', trangThai: 'Thất bại', kenhBan: '', saleBan: '', giaTriDon: '', hanhDong: 'cap nhat' }], warnings: [{ id: '902', w: 'Khong co SDT' }] };
+  let pv = M.baseKeyPreviewText_(PV);
+  ok(pv.ok && /Luồng 12747 · 3 ngày/.test(pv.text) && /lấy 3 job \/ tổng 40/.test(pv.text), 'Xem trước: dòng đầu ghi luồng, số ngày, số job');
+  ok(/1 thêm mới/.test(pv.text) && /1 đã có \(cập nhật\)/.test(pv.text) && /1 thất bại/.test(pv.text) && /1 thiếu SĐT/.test(pv.text) && /1 thiếu tiền/.test(pv.text) && !/bỏ qua/.test(pv.text), 'Xem trước: tổng hợp chỉ nêu mục > 0');
+  ok(/1\. \[them moi\] id 901 \(984T12\/2026\).*090\*\*\*78.*Facebook.*sale ngoc.*1500000/.test(pv.text) && /2\. \[cap nhat\] id 902.*không SĐT.*kênh —.*chưa có tiền/.test(pv.text), 'Xem trước: từng dòng đủ hành động/id/SĐT che/kênh/sale/tiền; thiếu → "không SĐT"/"—"/"chưa có tiền"');
+  ok(/Cảnh báo \(1\)/.test(pv.text) && /- 902: Khong co SDT/.test(pv.text) && /CHƯA ghi gì/.test(pv.text), 'Xem trước: có cảnh báo + câu nhắc chưa ghi');
+  pv = M.baseKeyPreviewText_({ ok: true, workflowId: '15444', days: 3, fromPos: true, fetched: 0, summary: {}, rows: [] });
+  ok(/đơn QUẦY lấy từ POS/.test(pv.text) && /không có job nào/.test(pv.text), 'Xem trước: luồng POS có cảnh báo bỏ qua; rỗng → "không có job nào"');
+  pv = M.baseKeyPreviewText_({ ok: true, workflowId: '1', summary: {}, fetched: 40, rows: Array.from({ length: 35 }, (_, i) => ({ id: String(i), hanhDong: 'them moi', giaTriDon: 1 })), warnings: Array.from({ length: 15 }, (_, i) => ({ id: String(i), w: 'w' })) });
+  ok(/30\. \[/.test(pv.text) && !/31\. \[/.test(pv.text) && /còn 5 dòng/.test(pv.text) && /còn 3 cảnh báo/.test(pv.text), 'Xem trước: cắt 30 dòng + 12 cảnh báo, ghi rõ phần còn lại');
+  ok(!M.baseKeyPreviewText_({ ok: false, error: 'Can ma luong' }).ok && /Can ma luong/.test(M.baseKeyPreviewText_({ ok: false, error: 'Can ma luong' }).text) && !M.baseKeyPreviewText_(null).ok, 'Xem trước lỗi/null → báo đúng lỗi');
+  ok(/data-basekey="preview"/.test(st) && /id="basekey-days"/.test(st) && !/data-basekey="preview"/.test(st0), 'nút Xem trước chỉ hiện khi đã cài key');
+}
 (async () => {
   const mk = (obj) => async () => ({ json: async () => obj });
   let r = await M.baseKeyCall_('', 'baseKeyStatus', {}, mk({}));
@@ -72,6 +89,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
       : b.action === 'baseKeyTest' ? { ok: true, host: 'workflow.a.com', workflows: 1, names: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }] }
       : b.action === 'baseKeySave' ? { ok: true, masked: 'x***y', host: 'workflow.a.com' }
       : b.action === 'baseKeyDelete' ? { ok: true }
+      : b.action === 'baseOrdersPreview' ? (globalThis.__pvFail ? { ok: false, error: 'Chua gan API Base (key + ten mien).' } : { ok: true, workflowId: b.workflowId, days: b.days, updatedFrom: '16/12/2026', fetched: 1, summary: { moi: 1 }, rows: [{ id: '9', hanhDong: 'them moi', giaTriDon: 5 }], warnings: [] })
       : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
       : { ok: false };
     // admin khác → không mở, không gọi máy chủ
@@ -101,6 +119,20 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     await click('[data-basekey="wf"]');
     const p2 = E.calls.filter(c => c.action === 'baseJobsProbe');
     ok(p2.length === 2 && p2[1].workflowId === '5' && q('#basekey-wf').value === '5' && /Đã lấy mẫu/.test(q('#basekey-msg').textContent), 'bấm luồng → gọi lại kèm workflowId=5, điền ô mã luồng');
+    // Xem trước đơn Base (B3b)
+    q('#basekey-wf').value = ''; let n1 = E.calls.length; await click('[data-basekey="preview"]');
+    ok(E.calls.length === n1 && /mã luồng/i.test(q('#basekey-msg').textContent), 'Xem trước thiếu mã luồng → báo, không gọi máy chủ');
+    q('#basekey-wf').value = '12x'; n1 = E.calls.length; await click('[data-basekey="preview"]');
+    ok(E.calls.length === n1, 'Xem trước mã luồng không phải số → không gọi máy chủ');
+    q('#basekey-wf').value = '12747'; q('#basekey-days').value = '99'; await click('[data-basekey="preview"]');
+    let pc = E.calls.filter(c => c.action === 'baseOrdersPreview');
+    ok(pc.length === 1 && pc[0].workflowId === '12747' && pc[0].days === 3 && pc[0].limit === 30 && pc[0].token === 'TOK', 'Xem trước: gọi baseOrdersPreview kèm luồng + token; số ngày ngoài 1–31 → về 3');
+    ok(/Xem trước xong/.test(q('#basekey-msg').textContent) && /Luồng 12747/.test(q('#basekey-out').textContent) && q('#basekey-out').style.display !== 'none', 'Xem trước: hiện kết quả vào khung');
+    q('#basekey-days').value = '7'; await click('[data-basekey="preview"]');
+    pc = E.calls.filter(c => c.action === 'baseOrdersPreview'); ok(pc.length === 2 && pc[1].days === 7, 'Xem trước: số ngày 7 được giữ');
+    globalThis.__pvFail = true; await click('[data-basekey="preview"]');
+    ok(/Chua gan API/.test(q('#basekey-msg').textContent), 'Xem trước lỗi máy chủ → hiện đúng lỗi');
+    globalThis.__pvFail = false;
     // Xoá: có xác nhận
     E.w.confirm = () => false; const n0 = E.calls.length; await click('[data-basekey="del"]');
     ok(E.calls.length === n0, 'Xoá mà không xác nhận → không gọi máy chủ');
