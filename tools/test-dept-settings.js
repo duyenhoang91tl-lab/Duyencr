@@ -202,5 +202,32 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   c.w.eval("_dpSetPerson('An','')");
   t('bỏ phòng của An ở mục Từng người → xoá luôn chức vụ',!c.w.eval("_dp.roles.An"));
  }
+  // ── TEAM: thêm/bỏ thành viên + leader (Duyên 2026-12-18) ──
+ {
+  const c=mk();c.w.eval("window.__pushed=0;window.__ls=[];window.pushTeamsToGS=function(){window.__pushed++};window.saveLS=function(k,v){window.__ls.push(k)};");
+  await c.w.openDeptSettings();c.w.eval("_dpSetSec('teams')");
+  c.w.eval("_dpToggleTeam(0)");
+  t('mục Team: bấm Thành viên → hiện ô thêm người + bảng vai trò',!!c.$('dp-tadd-0')&&/Thành viên/.test(c.$('dp-page').textContent));
+  c.$('dp-tadd-0').value='Chi';c.w.eval("_dpAddToTeam(0)");
+  t('thêm Chi vào Team A (nháp) → team có 3 người, chưa ghi team thật',c.w.eval("_dpTeamAll_(_dpTeams()[0]).length")===3&&c.w.eval("teams[0].members.length")===2);
+  c.w.eval("_dpSetTeamLeader(0,'An')");
+  t('đặt An làm leader → leader=An, An không còn trong members',c.w.eval("_dp.tm[0].leader==='An'&&_dp.tm[0].members.indexOf('An')===-1&&_dpTeamAll_(_dpTeams()[0]).length===3"));
+  c.w.eval("_dpSetTeamLeader(0,'Binh')");
+  t('đổi leader sang Binh → An thành thành viên',c.w.eval("_dp.tm[0].leader==='Binh'&&_dp.tm[0].members.indexOf('An')!==-1"));
+  c.w.eval("_dpRemoveFromTeam(0,'Chi')");
+  t('bỏ Chi khỏi team',c.w.eval("_dpTeamAll_(_dpTeams()[0]).join()")==='Binh,An');
+  t('lưu nút Lưu bật khi chỉ sửa team (chưa sửa phòng)',c.$('dp-save').disabled===false);
+  c.w.eval("_dpAssignTeam(0,'hr')");
+  t('gán team vào phòng gồm cả leader',c.w.eval("_dp.map.An==='hr'&&_dp.map.Binh==='hr'"));
+  await c.w.eval('_dpSave()');
+  t('lưu: team thật cập nhật leader/members + gọi saveLS & pushTeamsToGS đúng 1 lần',c.w.eval("teams[0].leader==='Binh'&&teams[0].members.join()==='An'")&&c.w.eval("__pushed")===1&&c.w.eval("__ls.join()")==='ome_teams');
+  t('lưu: báo xanh có số team đổi',/1 team đổi thành viên/.test(c.$('dp-okbar').textContent));
+  await c.w.eval('_dpSave()');
+  t('lưu lần 2 không sửa gì thêm → không đẩy team nữa',c.w.eval("__pushed")===1);
+  // bỏ thay đổi (đóng không lưu) → team thật không bị đổi
+  const d=mk();d.w.eval("window.pushTeamsToGS=function(){window.__p=1};window.saveLS=function(){}");await d.w.openDeptSettings();
+  d.w.eval("_dp.tm[0].members.push('Zed'); _dp.tmDirty=true");d.w.eval("closeDeptSettings(true)");
+  t('đóng bỏ thay đổi → team thật y nguyên, không đẩy máy chủ',d.w.eval("teams[0].members.join()")==='An,Binh'&&d.w.eval("window.__p")===undefined);
+ }
 console.log('\n'+ok+' OK, '+bad+' FAIL');process.exit(bad?1:0);
 })();

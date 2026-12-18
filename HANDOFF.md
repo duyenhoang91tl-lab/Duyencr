@@ -1,3 +1,8 @@
+## 2026-12-18 (phiên Claude — PHÒNG BAN: BƯỚC 2/2 XONG = MỤC TEAM THÊM/BỎ THÀNH VIÊN + LEADER) — push main (web: Ctrl+F5)
+- ✅ BƯỚC 2 `js/35-fn-deptsettings.js` (`?v=20261218b`): mục "👥 Gán theo team" thành "👥 Team": mỗi team có nút "▸ 👥 Thành viên" → ô gõ tên thêm người (thêm cả các tên khác của cùng 1 người), ✕ bỏ khỏi team, "đặt làm leader"/"bỏ leader". Sửa trên BẢN NHÁP (`_dp.tm`); bấm 💾 Lưu phòng mới ghi vào team thật (`teams[].leader/members`, saveLS + `pushTeamsToGS` → action saveTeams có sẵn), đóng không lưu thì team thật y nguyên. "Gán vào phòng" giờ gán cả leader. Không đổi GAS.
+- Test `test-dept-settings.js` 81/81 (+11 ca team; phá thử 5 kiểu, bắt 4 — kiểu còn lại chỉ là tối ưu bỏ qua so sánh trùng). `test-dept-frame.js` 1 ca "thân hàm không đổi so với HEAD" đỏ TRƯỚC commit (cố ý, đổi _dpSave/_dpAssignTeam), xanh sau commit.
+- ĐANG LÀM: không. ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, vào Cài đặt → Phòng ban thử: mở 👥 Thành viên của 1 phòng, đặt Trưởng phòng/Phó phòng/Leader, lưu, mở lại xem còn. Chức vụ (`deptRoles`) hiện chỉ lưu + hiển thị ở trang này — nếu Duyên muốn Tổng quan/phân quyền theo trưởng phòng thì làm bước sau (báo lại).
+
 ## 2026-12-18 (phiên Claude — PHÒNG BAN: THÀNH VIÊN + CHỨC VỤ TRƯỞNG PHÒNG / PHÓ PHÒNG / LEADER) — BƯỚC 1/2 XONG, push main (web: Ctrl+F5)
 - DUYÊN YÊU CẦU: mục Phòng ban cài được danh sách phòng gồm những ai, ai là trưởng phòng / leader / phó phòng; mục theo team cũng cài được team có những ai.
 - Nguyên nhân gốc: trang chỉ có tên phòng + gán phòng cho người; không có nơi thêm/bỏ người trong phòng nhìn theo phòng, và không lưu chức vụ.
