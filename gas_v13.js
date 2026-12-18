@@ -15725,33 +15725,36 @@ function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so
   if (st === '10' || state === 'done') return 'Hoàn thành';
   return 'Đang chạy';
 }
-// Duyen 2026-12-18 (xem truoc luong 12747): title khong co "Tong gia tri don hang" ma co SDT sau dau ":" → tien bi lay nham = SDT (vd 339445573). Quet MOI so sau ":" va BO so trung SDT cua job / dang SDT (9-11 chu so khong dau phan cach, bat dau 0 hoac 84).
-// Tra { money: so | '', skippedPhone: bool }. Ham thuan.
-function _baseMoneyFromTitle_(title, phone) {
-  var t = String(title == null ? '' : title), re = /:\s*([\d.,]{3,})/g, m, ph = String(phone || '').replace(/\D/g, ''), skipped = false;
-  while ((m = re.exec(t)) !== null) {
-    var raw = m[1].replace(/[.,]+$/, ''), digits = raw.replace(/[.,]/g, '');
-    if (digits.length < 3) continue;
-    var isPhone = (ph.length >= 9 && digits.length >= 9 && digits.length <= 11 && ph.slice(-9) === digits.slice(-9))
-      || (/^[\d]+$/.test(raw) && /^(0|84)[35789]\d{8}$/.test(digits));
-    if (isPhone) { skipped = true; continue; }
-    return { money: Number(digits), skippedPhone: skipped };
+// Duyen 2026-12-18: gia dung la dong "Tong gia tri don hang (ko ship): <so>" — chi nhan dung NHAN nay (khong lay so bat ky sau dau ":" vi title 12747 con co dong "Gia tri coc...: <so>", SDT...).
+// Tra so (0 hop le) hoac ''. Ham thuan.
+function _baseMoneyFromTitle_(title) {
+  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([\d][\d.,]*)/i.exec(t);
+  if (!m) return '';
+  var d = m[1].replace(/[.,]/g, ''); return d ? Number(d) : '';
+}
+// Duyen 2026-12-18: "so dien thoai lay o Ten nhiem vu" (= name cua job). name co the la SDT thuan hoac "Ten- SDT" → lay cum so dang SDT VN (0xxxxxxxxx / 84xxxxxxxxx, 10 so, cho phep dau cach . -). Tra { phone, fromText }. Ham thuan.
+function _basePhoneFromName_(nm) {
+  nm = String(nm == null ? '' : nm).trim();
+  if (/^[\d\s.+\-]{9,16}$/.test(nm)) return { phone: normPhone_(nm), fromText: false };
+  var re = /\d[\d\s.\-]*\d/g, m;
+  while ((m = re.exec(nm)) !== null) {
+    var d = m[0].replace(/\D/g, ''); if (/^84\d{9}$/.test(d)) d = '0' + d.slice(2);
+    if (/^0\d{9}$/.test(d)) return { phone: d, fromText: true };
   }
-  return { money: '', skippedPhone: skipped };
+  return { phone: '', fromText: false };
 }
 // Tra { row: [21 o A..U], warns: [..] }. ctx: { kenhByFlow: {wfId: 'ten kenh'} (Settings baseKenhByFlow, tuy chon), workflowId }.
 function baseJobToDtRow_(j, ctx) {
   j = j || {}; ctx = ctx || {}; var warns = [], dd = j.data || {}, se = j.stage_export || {};
-  var nm = String(j.name == null ? '' : j.name).trim(), phone = /^[\d\s.+\-]{9,16}$/.test(nm) ? normPhone_(nm) : '';
-  if (phone.length < 9) { phone = ''; warns.push('khong co SDT (truong name khong phai so dien thoai)'); }
-  // Luong 15444: form.tong_gia_tri_don_hang_ko_ship. Luong 12747 (mau that 18/12/2026): form.tong_so_tien_can_thanh_toan = tong gia tri don (CRM \"Tao don kenh\" cung quy tac coc <= tong, tru \"Thanh toan toan bo\"), gia_tri_coc_don_hang = coc, gia_tri_chenh_cua_don_doi = chenh don doi, phan_loai, san_pham_order = san pham.
-  var money = _baseFormInt_(j, 'tong_gia_tri_don_hang_ko_ship');
-  if (money === '' || money < 0) money = _baseFormInt_(j, 'tong_so_tien_can_thanh_toan');
-  if (money !== '' && money < 0) money = '';
+  var pn = _basePhoneFromName_(j.name), phone = pn.phone;
+  if (phone.length < 9) { phone = ''; warns.push('khong co SDT (Ten nhiem vu khong co so dien thoai)'); }
+  else if (pn.fromText) warns.push('SDT tach tu Ten nhiem vu (ten co ca chu)');
+  // Gia dung (Duyen chot 18/12/2026) = "Tong gia tri don hang (ko ship)": form.tong_gia_tri_don_hang_ko_ship (15444), roi dong cung ten trong title. KHONG dung tong_so_tien_can_thanh_toan (12747) lam gia don.
+  var money = _baseFormInt_(j, 'tong_gia_tri_don_hang_ko_ship'); if (money !== '' && money < 0) money = '';
   if (money === '') {
-    var tm = _baseMoneyFromTitle_(j.title, phone);
-    if (tm.money !== '') { money = tm.money; warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)'); }
-    else warns.push(tm.skippedPhone ? 'khong tim thay gia tri don (title chi co so giong SDT, da bo)' : 'khong tim thay gia tri don');
+    money = _baseMoneyFromTitle_(j.title);
+    if (money !== '') warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)');
+    else warns.push('khong tim thay gia tri don (khong co dong "Tong gia tri don hang (ko ship)")');
   }
   if (money !== '' && money > 0 && money < 10000) warns.push('gia tri don nho bat thuong (<10.000d), kiem tra lai: ' + money);
   var kenh = _baseFormText_(j, 'kenh_ban');

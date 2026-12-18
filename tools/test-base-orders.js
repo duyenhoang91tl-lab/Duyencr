@@ -74,48 +74,55 @@ ok(m.row[7] === 'Hoàn thành' && m.row[10] === '18/12/2026 14:29' && m.row[2] =
 // SĐT
 ok(E0.map(JOB({ name: '84912345678' })).row[3] === '0912345678', 'SĐT dạng 84… → 0…');
 ok(E0.map(JOB({ name: '0912 345 678' })).row[3] === '0912345678', 'SĐT có khoảng trắng → chuẩn hoá');
-m = E0.map(JOB({ name: 'Nguyễn Văn A' })); ok(m.row[3] === '' && m.warns.some(w => /khong co SDT/.test(w)), 'name là tên người (không phải SĐT) → không lấy làm SĐT + cảnh báo');
+m = E0.map(JOB({ name: 'Nguyễn Văn A' })); ok(m.row[3] === '' && m.warns.some(w => /khong co SDT/.test(w)), 'name là tên người, không có số → không có SĐT + cảnh báo');
 ok(E0.map(JOB({ name: '12345' })).row[3] === '', 'chuỗi số quá ngắn không phải SĐT');
-m = E0.map(JOB({ name: 'Khách 0912345678 mua nhẫn' })); ok(m.row[3] === '' && m.warns.some(w => /khong co SDT/.test(w)), 'name lẫn chữ + số: KHÔNG tự trích SĐT (chỉ nhận name là số điện thoại thuần), có cảnh báo để Duyên kiểm tra');
+m = E0.map(JOB({ name: 'Khách 0912345678 mua nhẫn' })); ok(m.row[3] === '0912345678' && m.warns.some(w => /tach tu Ten nhiem vu/.test(w)), 'name lẫn chữ + số: tách SĐT từ Tên nhiệm vụ (Duyên chốt 18/12/2026) + cảnh báo');
 // tiền
 m = E0.map(JOB({ form: [] })); ok(m.row[17] === 17730000 && m.warns.some(w => /lay tu title/.test(w)), 'không có trường tiền → lấy từ title (bỏ dấu phẩy ngăn nghìn) + cảnh báo');
 m = E0.map(JOB({ form: [], title: '' })); ok(m.row[17] === '' && m.warns.some(w => /khong tim thay gia tri don/.test(w)), 'không có tiền ở đâu → ô trống + cảnh báo (không ghi 0)');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }], title: 'Tổng giá trị đơn hàng (ko ship): 1,000 ₫' })); ok(m.row[17] === 95000, 'trường form thắng title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '' }], title: 'Tổng giá trị đơn hàng (ko ship): 5,000,000 ₫' })); ok(m.row[17] === 5000000, 'trường form rỗng → lấy từ title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '0' }] })); ok(m.row[17] === 0 && !m.warns.some(w => /gia tri don/.test(w)), 'giá trị đơn 0đ (đơn bảo hành/quà) ghi đúng 0, không rơi sang title');
-// 12747 — MẪU THẬT (TÓM TẮT JOB 18/12/2026; dữ liệu GIẢ): form có phan_loai, gia_tri_coc_don_hang, tong_so_tien_can_thanh_toan, gia_tri_chenh_cua_don_doi, san_pham_order
+// 12747 — MẪU THẬT (TÓM TẮT JOB 18/12/2026; dữ liệu GIẢ). Duyên chốt: giá đúng = "Tổng giá trị đơn hàng (ko ship)" (KHÔNG phải tong_so_tien_can_thanh_toan); SĐT lấy ở "Tên nhiệm vụ" (name).
 const F12 = (o) => [{ id: 'kenh_ban', type: 'select', value: 'Fb Phạm Thu Hiền' }, { id: 'sale', type: 'select-m', value: 'ninhnga99' }, { id: 'hinh_anh_chuyen_khoan', type: 'file', value: '' },
   { id: 'san_pham_order', type: 'textarea', value: 'Nhẫn vàng 9999\nSize 12\nĐ/c: Hà Nội' }, { id: 'phan_loai', type: 'select', value: 'Cọc trước' }, { id: 'gia_tri_coc_don_hang', type: 'int', value: '5000000' },
-  { id: 'tong_so_tien_can_thanh_toan', type: 'int', value: '10000000' }, { id: 'gia_tri_chenh_cua_don_doi', type: 'int', value: '' }].map(f => Object.assign(f, o && f.id in o ? { value: o[f.id] } : {}));
-const J12 = (o, fo) => JOB(Object.assign({ id: '3711011', name: '0339445573', title: 'Kênh bán: Fb Phạm Thu Hiền • Sale bán: ninhnga99 • Sản phẩm order: 0339445573 Nhẫn', content: '', form: F12(fo), creator_username: 'ninhnga99', username: 'Hapham1987', stage_export: { id: '88757', name: 'Phân loại đơn', metatype: 'active' }, data: { counter_code: '987T12/2026' } }, o || {}));
+  { id: 'tong_so_tien_can_thanh_toan', type: 'int', value: '9999999' }, { id: 'gia_tri_chenh_cua_don_doi', type: 'int', value: '' }].map(f => Object.assign(f, o && f.id in o ? { value: o[f.id] } : {}));
+const T12 = (n) => 'Kênh bán: Fb Phạm Thu Hiền • Sale bán: ninhnga99 • Sản phẩm order: 0339445573 Nhẫn\nGiá trị cọc đơn hàng (số tiền ck): 5,000,000 ₫' + (n == null ? '' : '\nTổng giá trị đơn hàng (ko ship): ' + n + ' ₫');
+const J12 = (o, fo) => JOB(Object.assign({ id: '3711011', name: '0339445573', title: T12('10,000,000'), content: '', form: F12(fo), creator_username: 'ninhnga99', username: 'Hapham1987', stage_export: { id: '88757', name: 'Phân loại đơn', metatype: 'active' }, data: { counter_code: '987T12/2026' } }, o || {}));
 m = E0.map(J12(), { workflowId: '12747' });
-ok(m.row[15] === 'Cọc trước' && m.row[16] === 5000000 && m.row[17] === 10000000 && m.row[18] === '', '12747: P=phân loại, Q=cọc, R=tổng tiền (tong_so_tien_can_thanh_toan), S=chênh rỗng → ""');
-ok(!m.warns.some(w => /lay tu title|gia tri don/.test(w)) && m.row[3] === '0339445573', '12747: có trường tiền → KHÔNG dùng title, không còn lấy SĐT làm tiền');
+ok(m.row[15] === 'Cọc trước' && m.row[16] === 5000000 && m.row[17] === 10000000 && m.row[18] === '', '12747: P=phân loại, Q=cọc (form), R=dòng "Tổng giá trị đơn hàng (ko ship)" trong title, S=chênh rỗng → ""');
+ok(m.row[17] !== 9999999 && m.warns.some(w => /lay tu title/.test(w)), '12747: KHÔNG dùng tong_so_tien_can_thanh_toan làm giá đơn (dù form có)');
+ok(m.row[17] !== 5000000, '12747: không lấy nhầm số tiền cọc trong title làm giá đơn');
 ok(m.row[14] === 'Nhẫn vàng 9999\nSize 12\nĐ/c: Hà Nội', '12747: sản phẩm (O) lấy từ san_pham_order (giữ xuống dòng), không phải content');
 m = E0.map(J12({ content: '<p>Ghi chú: khách đổi size</p>' }), { workflowId: '12747' }); ok(/Nhẫn vàng/.test(m.row[14]) && !/Ghi chú/.test(m.row[14]), '12747: content (ghi chú) không đè san_pham_order');
-m = E0.map(J12({}, { phan_loai: 'Thanh toán toàn bộ', gia_tri_coc_don_hang: '3340000', tong_so_tien_can_thanh_toan: '3300000' }), { workflowId: '12747' });
+m = E0.map(J12({ title: T12('3,300,000') }, { phan_loai: 'Thanh toán toàn bộ', gia_tri_coc_don_hang: '3340000' }), { workflowId: '12747' });
 ok(m.row[16] === 3340000 && m.row[17] === 3300000 && !m.warns.some(w => /coc lon hon/.test(w)), 'Thanh toán toàn bộ: cọc > tổng là hợp lệ (mẫu job 979) → không cảnh báo');
-m = E0.map(J12({}, { gia_tri_coc_don_hang: '6000000', tong_so_tien_can_thanh_toan: '5000000' }), { workflowId: '12747' }); ok(m.warns.some(w => /coc lon hon tong.*Cọc trước/.test(w)), 'Cọc trước mà cọc > tổng → cảnh báo (cùng quy tắc form Tạo đơn kênh), vẫn giữ số');
-m = E0.map(J12({}, { phan_loai: 'Thu COD', gia_tri_coc_don_hang: '0', tong_so_tien_can_thanh_toan: '300000' }), { workflowId: '12747' }); ok(m.row[15] === 'Thu COD' && m.row[16] === 0 && m.row[17] === 300000, 'Thu COD: cọc 0 ghi đúng 0 (không để trống), tổng 300.000');
+m = E0.map(J12({ title: T12('5,000,000') }, { gia_tri_coc_don_hang: '6000000' }), { workflowId: '12747' }); ok(m.row[17] === 5000000 && m.warns.some(w => /coc lon hon tong.*Cọc trước/.test(w)), 'Cọc trước mà cọc > tổng → cảnh báo (cùng quy tắc form Tạo đơn kênh), vẫn giữ số');
+m = E0.map(J12({ title: T12('300,000') }, { phan_loai: 'Thu COD', gia_tri_coc_don_hang: '0' }), { workflowId: '12747' }); ok(m.row[15] === 'Thu COD' && m.row[16] === 0 && m.row[17] === 300000, 'Thu COD: cọc 0 ghi đúng 0 (không để trống), tổng 300.000');
 m = E0.map(J12({}, { gia_tri_chenh_cua_don_doi: '-500000' }), { workflowId: '12747' }); ok(m.row[18] === -500000, 'chênh đơn đổi ÂM được giữ (-500.000)');
 m = E0.map(J12({}, { gia_tri_chenh_cua_don_doi: '250000' }), { workflowId: '12747' }); ok(m.row[18] === 250000, 'chênh đơn đổi dương 250.000');
-m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '0', gia_tri_coc_don_hang: '0' }), { workflowId: '12747' }); ok(m.row[17] === 0 && m.row[16] === 0 && !m.warns.some(w => /gia tri don/.test(w)), 'tổng 0 / cọc 0 (job mới tiếp nhận) ghi 0, không cảnh báo thiếu tiền');
-m = E0.map(J12({ form: F12().concat([{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '777000' }]) }), { workflowId: '12747' }); ok(m.row[17] === 777000, 'có cả 2 trường tiền → tong_gia_tri_don_hang_ko_ship thắng');
-m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '' }), { workflowId: '12747' }); ok(m.row[17] === '' && m.warns.some(w => /gia tri don/.test(w)), 'tổng rỗng và title không có số tiền → ô trống + cảnh báo');
-m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '-5' }), { workflowId: '12747' }); ok(m.row[17] === '', 'tổng âm không hợp lệ → không ghi');
+m = E0.map(J12({ title: T12('0') }, { gia_tri_coc_don_hang: '0' }), { workflowId: '12747' }); ok(m.row[17] === 0 && m.row[16] === 0 && !m.warns.some(w => /khong tim thay gia tri don|nho bat thuong/.test(w)), 'tổng 0đ (đơn bảo hành/quà) ghi 0, không cảnh báo thiếu/nhỏ');
+m = E0.map(J12({ title: T12(null) }), { workflowId: '12747' }); ok(m.row[17] === '' && m.warns.some(w => /khong tim thay gia tri don/.test(w)), 'title chỉ có dòng cọc, không có dòng "Tổng giá trị đơn hàng (ko ship)" → ô TRỐNG + cảnh báo (không lấy cọc / tong_so_tien)');
+m = E0.map(J12({ title: T12('7.600.000') }), { workflowId: '12747' }); ok(m.row[17] === 7600000, 'số có dấu chấm ngăn nghìn: 7.600.000');
+m = E0.map(J12({ title: 'Tổng giá trị đơn hàng (có ship): 9,000,000 ₫' }), { workflowId: '12747' }); ok(m.row[17] === '', 'nhãn "(có ship)" không phải giá đúng → không lấy');
+m = E0.map(J12({ title: 'tong gia tri don hang (ko ship) 4,500,000' }), { workflowId: '12747' }); ok(m.row[17] === 4500000, 'nhãn không dấu / thiếu dấu ":" vẫn nhận');
+m = E0.map(J12({ form: F12().concat([{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '777000' }]) }), { workflowId: '12747' }); ok(m.row[17] === 777000 && !m.warns.some(w => /lay tu title/.test(w)), 'có trường form tong_gia_tri_don_hang_ko_ship → thắng title');
+m = E0.map(J12({ title: T12('7,550') }), { workflowId: '12747' }); ok(m.row[17] === 7550 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền < 10.000đ giữ số nhưng cảnh báo "nhỏ bất thường"');
+m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '5000' }] })); ok(m.row[17] === 5000 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền từ form < 10.000đ cũng cảnh báo');
+m = E0.map(JOB({})); ok(!m.warns.some(w => /nho bat thuong/.test(w)), 'tiền bình thường (17.730.000) không cảnh báo nhỏ');
 m = E0.map(J12(), { workflowId: '12747' }); ok(m.row[12] === 'Fb Phạm Thu Hiền' && m.row[13] === 'ninhnga99' && m.row[20] === '987T12/2026' && m.row[6] === 'Phân loại đơn' && m.row[7] === 'Đang chạy', '12747: kênh/sale/mã bộ đếm/giai đoạn/trạng thái vẫn đúng');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }] }), { workflowId: '15444' }); ok(m.row[15] === '' && m.row[16] === '' && m.row[18] === '' && /VÒNG CỔ/.test(m.row[14]), 'luồng 15444 không đổi: P/Q/S trống, sản phẩm từ content');
-// 12747 (xem trước 18/12/2026): title có SĐT sau ":" bị lấy nhầm làm tiền (vd 339445573)
-m = E0.map(JOB({ form: [], name: '0339445573', title: 'Khách: 0339445573' })); ok(m.row[17] === '' && m.warns.some(w => /giong SDT/.test(w)), 'title chỉ có SĐT (đúng SĐT job) → KHÔNG lấy làm tiền, ô trống + cảnh báo');
-m = E0.map(JOB({ form: [], name: '0339445573', title: 'SĐT: 0339.445.573' })); ok(m.row[17] === '', 'SĐT có dấu chấm trong title → bỏ');
-m = E0.map(JOB({ form: [], name: '0339445573', title: 'SĐT: 339445573' })); ok(m.row[17] === '', 'SĐT mất số 0 đầu trong title → bỏ');
-m = E0.map(JOB({ form: [], name: '0912345678', title: 'Người nhận: 0987654321' })); ok(m.row[17] === '', 'số giống SĐT nhưng KHÁC SĐT job (người nhận) → vẫn bỏ');
-m = E0.map(JOB({ form: [], name: '0912345678', title: 'SĐT: 0912345678 | Tổng: 2.250.000 ₫' })); ok(m.row[17] === 2250000 && m.warns.some(w => /lay tu title/.test(w)), 'SĐT đứng trước, tiền đứng sau → lấy đúng tiền 2.250.000');
-m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 500000' })); ok(m.row[17] === 500000, 'tiền 6 chữ số không dấu vẫn nhận');
-m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 1500000000' })); ok(m.row[17] === 1500000000, 'tiền lớn 10 chữ số KHÔNG bắt đầu 0 / 84 vẫn nhận (không nhầm SĐT)');
-m = E0.map(JOB({ form: [], name: '0912345678', title: 'Tổng: 100912345678' })); ok(m.row[17] === 100912345678, 'số 12 chữ số dù trùng 9 số cuối SĐT vẫn là tiền (chỉ bỏ số dài 9–11 chữ số)');
-m = E0.map(JOB({ form: [], name: 'Nguyễn A', title: 'x: 0912345678' })); ok(m.row[17] === '', 'job không có SĐT hợp lệ: số dạng SĐT 0xxxxxxxxx vẫn bị bỏ');
-m = E0.map(JOB({ form: [], title: 'Tổng: 7,550' })); ok(m.row[17] === 7550 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền < 10.000đ giữ nguyên số nhưng cảnh báo "nhỏ bất thường"');
+m = E0.map(J12({ title: 'Tổng giá trị đơn hàng (ko ship):' })); ok(m.row[17] === '' && m.warns.some(w => /khong tim thay gia tri don/.test(w)), 'có nhãn nhưng không có số → ô trống + cảnh báo (không lỗi)');
+m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '-5000' }], title: '' })); ok(m.row[17] === '', 'tiền âm trong form không hợp lệ → không ghi');
+// SĐT lấy ở "Tên nhiệm vụ" (name)
+m = E0.map(J12({ name: 'A Aaaa- 0339445573' }), { workflowId: '12747' }); ok(m.row[3] === '0339445573' && m.warns.some(w => /tach tu Ten nhiem vu/.test(w)), 'name dạng "Tên- SĐT" → tách SĐT cuối tên + ghi chú cảnh báo');
+m = E0.map(J12({ name: 'Nguyễn Văn A 0339 445 573 mua nhẫn' })); ok(m.row[3] === '0339445573', 'SĐT có dấu cách giữa tên chữ vẫn tách được');
+m = E0.map(J12({ name: 'Chị Hoa 84339445573' })); ok(m.row[3] === '0339445573', 'SĐT dạng 84… trong tên → 0…');
+m = E0.map(J12({ name: 'Mã 123456789012345 lô' })); ok(m.row[3] === '' && m.warns.some(w => /khong co SDT/.test(w)), 'dãy số dài không phải SĐT (15 chữ số) → không tách');
+m = E0.map(J12({ name: 'Khách 0912345678 và 0987654321' })); ok(m.row[3] === '0912345678', 'tên có 2 SĐT → lấy số đầu tiên');
+m = E0.map(J12({ name: 'Khách 09123456789' })); ok(m.row[3] === '' && m.warns.some(w => /khong co SDT/.test(w)), 'dãy 11 chữ số (không phải SĐT 10 số) → không tách');
+m = E0.map(J12({ name: '0339445573' })); ok(m.row[3] === '0339445573' && !m.warns.some(w => /tach tu Ten nhiem vu/.test(w)), 'name là SĐT thuần → không cảnh báo tách');
+m = E0.map(JOB({ form: [], title: 'Tổng giá trị đơn hàng (ko ship): 7,550' })); ok(m.row[17] === 7550 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền < 10.000đ giữ nguyên số nhưng cảnh báo "nhỏ bất thường"');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '5000' }] })); ok(m.row[17] === 5000 && m.warns.some(w => /nho bat thuong/.test(w)), 'tiền từ form < 10.000đ cũng cảnh báo');
 m = E0.map(JOB({})); ok(!m.warns.some(w => /nho bat thuong/.test(w)), 'tiền bình thường (17.730.000) không cảnh báo nhỏ');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '0' }] })); ok(!m.warns.some(w => /nho bat thuong/.test(w)), '0đ không cảnh báo nhỏ');
