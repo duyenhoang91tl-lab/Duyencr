@@ -4,15 +4,16 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), cp = requi
 const ROOT = path.join(__dirname, '..'); const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let fail = 0; const t = (c, m) => { if (c) console.log('ok   ' + m); else { fail++; console.log('FAIL ' + m); } };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NAMES = ['_dpStatsInner_', '_dpStatsHtml_', '_dpCntHtml_', '_dpRoomsHtml', '_dpCount', '_dpNames', '_dpTeams', '_dpOpts', '_dpGroups_', '_dpRoomOfGroup_', '_dpIsAssigned_'];
+const NAMES = ['_dpStatsInner_', '_dpStatsHtml_', '_dpCntHtml_', '_dpRoomsHtml', '_dpCount', '_dpNames', '_dpTeams', '_dpOpts', '_dpGroups_', '_dpRoomOfGroup_', '_dpIsAssigned_', '_dpRoleSummary_', '_dpRoomMembers_', '_dpRoleOfGroup_', '_dpRoomMembersHtml_', '_dpRoleOpts_'];
+const NEWONLY = 1;
 function fn(src, name) { const i = src.indexOf('function ' + name + '('); if (i < 0) return ''; let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } return ''; }
 function load(src, withKit, dp) {
   const ctx = { console, esc, teams: [], accounts: [], document: { readyState: 'complete', addEventListener() {}, getElementById: () => null }, location: { search: '' } };
   ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext((withKit ? R('js/68-ui-kit.js') + '\n' : '') + 'var _dp=' + JSON.stringify(dp) + ';\n' + NAMES.map(n => fn(src, n)).join('\n'), ctx); return ctx;
+  vm.runInContext((withKit ? R('js/68-ui-kit.js') + '\n' : '') + 'var _DP_ROLES=[["truong","Trưởng phòng"],["pho","Phó phòng"],["leader","Leader"]];var _DP_RANK={truong:0,pho:1,leader:2};var _dp=' + JSON.stringify(dp) + ';\n' + NAMES.map(n => fn(src, n)).join('\n'), ctx); return ctx;
 }
 const NEW = R('js/35-fn-deptsettings.js');
-const DP = { list: [{ key: 'a', label: 'Sale' }, { key: 'b', label: 'Kế toán' }, { key: 'c', label: '  ' }], map: { 'Hà': 'a', 'Minh': 'a', 'Lan': 'b', 'Ghost': 'zzz' }, q: '' };
+const DP = { list: [{ key: 'a', label: 'Sale' }, { key: 'b', label: 'Kế toán' }, { key: 'c', label: '  ' }], map: { 'Hà': 'a', 'Minh': 'a', 'Lan': 'b', 'Ghost': 'zzz' }, q: '', roles: {}, open: {} };
 const A = load(NEW, true, DP), B = load(NEW, false, DP);
 const st = A._dpStatsInner_();
 t(/Số phòng/.test(st) && /Đã gán phòng/.test(st) && /Chưa phân phòng/.test(st), 'có js/68: 3 thẻ số');
