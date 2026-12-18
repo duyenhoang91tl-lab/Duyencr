@@ -15608,6 +15608,40 @@ function _baseFindList_(d, depth) {
   for (var i = 0; i < ks.length; i++) { var r = _baseFindList_(d[ks[i]], (depth || 0) + 1); if (r) return r; }
   return null;
 }
+// B3a (Duyen 2026-12-18): mau job Base cho thay tien/san pham/SDT KHONG nam o truong rieng (form chi co kenh_ban, sale) → nam trong name/title/content (van ban tu do).
+// De biet DINH DANG ma khong lo du lieu khach: che "hinh dang" — chu so → 9, chu cai → a/A (giu khoang trang/dau cau/xuong dong); GIU nhan (truoc dau ':', ngan, khong co so)
+// va cac tu khoa mau pho thong (Kenh, Tong, San pham...). Ham thuan, khong ghi gi.
+var _BASE_KEEP_WORDS_ = 'kênh kenh sale sản phẩm san pham tổng tong giá gia trị tri cọc coc mã ma đơn don khách khach hàng hang địa dia chỉ chi sđt sdt ship cod tên ten ghi chú chu thanh toán toan đã da chưa chua loại loai số so lượng luong size nhẫn nhan vòng vong lắc lac dây day mặt mat phí phi vnđ vnd đ chuyển khoản chuyen khoan tiền tien mặt hoàn bảo hành quà qua nguồn nguon bán ban quầy quay cửa hàng';
+function _baseTextShape_(s, maxLines) {
+  var t = String(s == null ? '' : s).replace(/<\s*br\s*\/?\s*>|<\/?\s*(p|div|li|tr|h\d)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#0?39;/g, "'");
+  var keep = {}; _BASE_KEEP_WORDS_.split(' ').forEach(function (w) { if (w) keep[w] = 1; });
+  function mk(x) { var o = ''; for (var i = 0; i < x.length; i++) { var ch = x.charAt(i); if (/[0-9]/.test(ch)) o += '9'; else if (ch.toLowerCase() !== ch.toUpperCase()) o += (ch === ch.toLowerCase() ? 'a' : 'A'); else o += ch; } return o; }
+  function tok(x) { return x.split(' ').map(function (w) { var core = w.replace(/^[^\wÀ-ỹ]+|[^\wÀ-ỹ]+$/g, '').toLowerCase(); return keep[core] ? w : mk(w); }).join(' '); }
+  var lines = t.split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x; }).slice(0, maxLines || 25);
+  return lines.map(function (ln) {
+    var i = ln.indexOf(':'), out;
+    var lab = i > 0 ? ln.substring(0, i) : '', lw = lab.split(' '), nameLike = lw.length >= 2 && lw.every(function (w) { return /^[A-ZÀ-Ỹ]/.test(w); });   // "Nguyễn Thị Hoa:" (moi chu viet hoa) la ten nguoi, khong phai nhan mau
+    if (i > 0 && i <= 30 && !/[0-9]/.test(lab) && lw.length <= 4 && !nameLike) out = ln.substring(0, i) + ':' + (ln.length > i + 1 ? ' ' + tok(ln.substring(i + 1).trim()) : '');
+    else out = tok(ln);
+    return out.length > 90 ? out.substring(0, 90) + '…' : out;
+  });
+}
+// Tom tat 1 job: cac truong can de anh xa sang cot DT TONG (id, trang thai, giai doan, ngay tao/hoan thanh, ma bo dem, ly do huy, nguoi tao/giao, truong form) + hinh dang van ban name/title/content.
+// Truong form kieu chon/so giu nguyen gia tri (kenh, sale, tien); kieu khac chi tra hinh dang. Ham thuan.
+function _baseJobBrief_(j) {
+  j = j || {}; var se = j.stage_export || {}, of = j.on_failed || {}, dd = j.data || {}, st = j.stats || {};
+  var form = (Array.isArray(j.form) ? j.form : []).slice(0, 20).map(function (x) {
+    x = x || {}; var t = String(x.type || ''), o = { id: String(x.id || '').substring(0, 60), type: t.substring(0, 20) };
+    if (/^(select|select-m|int|number|float|money|radio|checkbox)$/i.test(t)) o.value = String(x.value == null ? '' : x.value).substring(0, 80); else o.shape = _baseTextShape_(x.value, 3);
+    return o;
+  });
+  return { id: String(j.id == null ? '' : j.id).substring(0, 20), status: String(j.status == null ? '' : j.status).substring(0, 10), state: String(j.state == null ? '' : j.state).substring(0, 20),
+    stage: String(se.name || '').substring(0, 60), stageMeta: String(se.metatype || '').substring(0, 20), created: String(j.since == null ? '' : j.since).substring(0, 20), finish: String(j.finish_at == null ? '' : j.finish_at).substring(0, 20),
+    counter: String(dd.counter_code || j.counter_code || '').substring(0, 30), failed: String(of.failed_name || '').substring(0, 60),
+    creator: String(j.creator_username || '').substring(0, 40), assignee: String(j.username || '').substring(0, 40), files: st.files == null ? null : st.files,
+    name: _baseTextShape_(j.name, 2), title: _baseTextShape_(j.title, 3), content: _baseTextShape_(j.content, 25), form: form };
+}
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
@@ -15634,6 +15668,12 @@ function baseJobsProbe_(data) {
     var c = _baseCall_(host, key, 'job/custom.table', { id: first });
     out.calls.jobCustomTable = c.error ? { error: c.error } : _baseShape_(c.json);
   }
+  // B3a: tom tat job (hinh dang van ban da che) — lan goi dau (khong loc) + them 2 job moi trang thai done/failed de thay gia tri status/state/finish/ly do huy.
+  out.briefs = { all: list ? list.slice(0, lim).map(_baseJobBrief_) : [] };
+  ['done', 'failed'].forEach(function (stt) {
+    var q = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: 2, status: stt }), ql = q.json ? _baseFindList_(q.json, 0) : null;
+    out.briefs[stt] = q.error ? { error: q.error } : (ql || []).slice(0, 2).map(_baseJobBrief_);
+  });
   return jsonOut_(out);
 }
 

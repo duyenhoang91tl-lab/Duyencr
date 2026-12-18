@@ -26,6 +26,10 @@ ok(/luồng 5/.test(pt) && /Số job tìm thấy.*2/.test(pt) && /## workflow\/s
 ok(/## workflow\/jobs · LỖI Base trả mã 403/.test(pt) && /## job\/get/.test(pt) && /cắt, tổng 300/.test(pt) && !/## job\/custom\.table/.test(pt), 'Xem mẫu: lệnh lỗi ghi LỖI; cắt ghi rõ; lệnh không có thì bỏ qua');
 pt = M.baseKeyProbeText_({ ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'A' }, { id: '6', name: 'B' }], shape: { workflows: { paths: { workflows: 'array[2]' }, sample: {} } } });
 ok(/A \(mã 5\) \| B \(mã 6\)/.test(pt) && /## workflows\/get/.test(pt) && !/Số job/.test(pt), 'Chưa chọn luồng: liệt kê luồng + khối workflows/get, không có dòng số job');
+// B3a: tóm tắt job
+pt = M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5', jobsFound: 1, briefs: { all: [{ id: '7', counter: '984T12/2026', content: ['Mã đơn: AA99999'] }], done: [], failed: { error: 'Token v2 thieu pham vi' } } });
+ok(/## TÓM TẮT JOB/.test(pt) && /Job mới nhất \(1 job\)/.test(pt) && /\{"id":"7","counter":"984T12\/2026","content":\["Mã đơn: AA99999"\]\}/.test(pt) && /Job đã xong \(status=done\) \(0 job\)/.test(pt) && /Job thất bại \(status=failed\): LỖI Token v2 thieu pham vi/.test(pt), 'Xem mẫu: có mục TÓM TẮT JOB (từng nhóm, lỗi ghi LỖI, rỗng ghi 0 job)');
+ok(!/TÓM TẮT JOB/.test(M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5' })), 'Không có briefs → không có mục tóm tắt');
 const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' }]);
 ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồng 6/.test(wf) && M.baseKeyWfHtml_([]) === '' && M.baseKeyWfHtml_(null) === '', 'nút chọn luồng: thoát HTML, tên rỗng có nhãn, rỗng thì không vẽ');
 

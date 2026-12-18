@@ -35,6 +35,16 @@ function baseKeyProbeText_(r) {
   var C = r.calls || {}, names = { stages: 'workflow/stages', jobs: 'workflow/jobs', jobGet: 'job/get', jobCustomTable: 'job/custom.table' };
   Object.keys(names).forEach(function (k) { if (C[k]) blocks.push([names[k], C[k]]); });
   if (r.workflowId) out.push('Số job tìm thấy ở lần gọi workflow/jobs: ' + (r.jobsFound || 0));
+  if (r.briefs) {   // B3a: tóm tắt job — chữ → a/A, số → 9 (nhãn + từ khoá mẫu giữ lại) để biết định dạng name/title/content mà không lộ dữ liệu khách
+    out.push('', '## TÓM TẮT JOB (đã che: chữ → a/A, số → 9; kiểm tra lại trước khi gửi)');
+    var names2 = { all: 'Job mới nhất', done: 'Job đã xong (status=done)', failed: 'Job thất bại (status=failed)' };
+    Object.keys(names2).forEach(function (g) {
+      var v = r.briefs[g]; if (v === undefined) return;
+      if (v && v.error) { out.push('— ' + names2[g] + ': LỖI ' + v.error); return; }
+      out.push('— ' + names2[g] + ' (' + (v ? v.length : 0) + ' job):');
+      (v || []).forEach(function (b) { out.push(JSON.stringify(b)); });
+    });
+  }
   blocks.forEach(function (b) {
     var c = b[1]; out.push('', '## ' + b[0] + (c.error ? ' · LỖI ' + c.error : ''));
     if (c.paths) out.push(Object.keys(c.paths).map(function (k) { return k + ': ' + c.paths[k]; }).join('\n') + (c.pathsCut ? '\n… (cắt, tổng ' + c.pathsCut + ' trường)' : ''));

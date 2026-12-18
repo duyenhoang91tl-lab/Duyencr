@@ -49,7 +49,7 @@ ok(urls(e).join() === 'workflows/get', 'chi goi workflows/get');
 // chon luong: 5 lan goi dung thu tu, dung tham so, khoa trong body
 e = makeEnv(CFG);
 r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', workflowId: '5' });
-ok(r.ok && urls(e).join() === 'workflows/get,workflow/stages,workflow/jobs,job/get,job/custom.table', 'goi du 5 endpoint theo thu tu: ' + urls(e).join());
+ok(r.ok && urls(e).join() === 'workflows/get,workflow/stages,workflow/jobs,job/get,job/custom.table,workflow/jobs,workflow/jobs', 'goi du endpoint theo thu tu (5 + 2 lan loc done/failed): ' + urls(e).join());
 const P = n => e.calls.find(c => c.url.endsWith(n)).opts.payload;
 ok(P('workflow/stages').id === '5' && P('workflow/jobs').id === '5' && P('workflow/jobs').limit === 3, 'stages/jobs dung id luong, limit mac dinh 3');
 ok(P('job/get').id === '777' && P('job/custom.table').id === '777', 'job/get va custom.table dung id job dau tien tim thay');
@@ -60,7 +60,7 @@ ok(Object.keys(e.props).join() === Object.keys(CFG).join() && e.props.BASE_API_K
 // che du lieu ca nhan
 const dump = JSON.stringify(r);
 ok(dump.indexOf(KEY) < 0, 'khong lo key');
-['Nguyen Van A', '0912345678', 'Hang Bac', 'lan.cs'].forEach(x => ok(dump.indexOf(x) < 0, 'mau da che: khong con "' + x + '"'));
+['Nguyen Van A', '0912345678', 'Hang Bac'].forEach(x => ok(dump.indexOf(x) < 0, 'mau da che: khong con "' + x + '"'));
 ok(/"status":"active"/.test(dump) && /"stage_id":31/.test(dump) && /"id":777/.test(dump), 'giu lai id/trang thai/giai doan de doi chieu');
 ok(/"custom_gia_tri_don_hang":"4550000"/.test(dump) && /"coc":500000/.test(dump), 'giu gia tri tien (khoa gia/coc) de doi chieu cot gia tri don');
 ok(/"created":"2026-12-01 10:00:00"/.test(dump), 'giu ngay gio');
@@ -96,5 +96,36 @@ ok(e.run("_baseMaskSample_({sdt_value:'0912345678', phone_id:'0988111222', gia_v
 ok(e.run("_baseFindList_({a:{b:[{id:1},{id:2}]}}, 0).length") === 2, '_baseFindList_ tim mang long trong 2 cap');
 ok(e.run("_baseFindList_({a:[1,2],b:[]}, 0)") === null && e.run("_baseFindList_(null, 0)") === null, '_baseFindList_ khong co → null');
 const deep = "{a:{b:{c:{d:[{id:1}]}}}}"; ok(e.run("_baseFindList_(" + deep + ", 0)") === null, '_baseFindList_ gioi han do sau 3');
+
+// ── B3a: hinh dang van ban + tom tat job (biet dinh dang name/title/content ma khong lo du lieu khach)
+const SH = (v, n) => JSON.parse(makeEnv(CFG).run('JSON.stringify(_baseTextShape_(' + JSON.stringify(v) + ',' + (n || 25) + '))'));
+let sh = SH('<p>Mã đơn: DH12345</p><p>Khách: Nguyễn Văn An - 0912345678</p><p>Sản phẩm: Nhẫn vàng 9999 x1</p><br>Tổng: 17.730.000đ<div>&nbsp;Địa chỉ: 12 Hàng Bạc, Hà Nội</div>');
+ok(sh.length === 5 && sh[0] === 'Mã đơn: AA99999' && sh[3] === 'Tổng: 99.999.999a', 'tach dong theo the HTML, giu nhan, so → 9, chu → a/A: ' + JSON.stringify(sh));
+const shj = JSON.stringify(sh);
+['Nguyễn', 'Văn', '0912345678', '12345', 'Hàng Bạc', 'Hà Nội', '17.730.000'].forEach(x => ok(shj.indexOf(x) < 0, 'hinh dang khong con "' + x + '"'));
+ok(sh[2].indexOf('Sản phẩm: Nhẫn') === 0, 'tu khoa mau (San pham, Nhan) duoc giu: ' + sh[2]);
+ok(JSON.stringify(SH('0912345678', 2)) === '["9999999999"]', 'SDT tran (name) → 9999999999, giu do dai');
+ok(SH('Nguyễn Thị Hoa: 5 triệu')[0].indexOf('Nguyễn') < 0, 'nhan la ten rieng nhieu tu van bi che neu khong nam trong tu khoa mau');
+ok(SH('Số điện thoại 0912345678: x')[0].indexOf('0912345678') < 0, 'so trong nhan → khong giu nhan, khong lo so');
+ok(SH('a\n\n  \nb\nc\nd', 2).length === 2 && SH(null).length === 0 && SH('').length === 0, 'gioi han so dong, rong → []');
+ok(SH('x'.repeat(300))[0].length <= 91, 'cat dong dai');
+const BR = j => JSON.parse(makeEnv(CFG).run('JSON.stringify(_baseJobBrief_(' + JSON.stringify(j) + '))'));
+const b1 = BR({ id: '3709242', status: '-10', state: 'failed', stage_export: { name: 'Failed', metatype: 'failed' }, since: '1797440400', finish_at: '1797575179', data: { counter_code: '984T12/2026' }, on_failed: { failed_name: 'Khách hủy đơn' },
+  creator_username: 'menbui2002', username: 'thuy1995', stats: { files: 3 }, name: '0912345678', title: 'Tổng giá trị 17.730.000', content: '<p>Khách: An 0912345678</p>',
+  form: [{ id: 'kenh_ban', type: 'select', value: 'Fb Phạm Thu Hiền' }, { id: 'sale', type: 'select-m', value: 'a, b' }, { id: 'tong', type: 'int', value: '17730000' }, { id: 'ghi_chu', type: 'text', value: 'Giao cho An 0912345678' }] });
+ok(b1.id === '3709242' && b1.status === '-10' && b1.state === 'failed' && b1.stage === 'Failed' && b1.created === '1797440400' && b1.finish === '1797575179' && b1.counter === '984T12/2026' && b1.failed === 'Khách hủy đơn', 'brief: id/status/state/giai doan/ngay/ma bo dem/ly do huy giu nguyen');
+ok(b1.creator === 'menbui2002' && b1.assignee === 'thuy1995' && b1.files === 3, 'brief: nguoi tao/giao (username nhan vien) giu de anh xa');
+ok(b1.form[0].value === 'Fb Phạm Thu Hiền' && b1.form[2].value === '17730000' && b1.form[3].value === undefined && JSON.stringify(b1.form[3].shape).indexOf('0912345678') < 0, 'brief form: select/int giu gia tri; text chi tra hinh dang');
+ok(b1.name[0] === '9999999999' && JSON.stringify(b1).indexOf('0912345678') < 0, 'brief: SDT khach khong lo o name/content/form');
+const bE = BR({}); ok(bE.id === '' && bE.files === null && Array.isArray(bE.form) && bE.form.length === 0 && bE.content.length === 0, 'brief job rong → khong loi');
+e = makeEnv(CFG); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', workflowId: '5' });
+const jc = e.calls.filter(c => /workflow\/jobs/.test(c.url)).map(c => c.opts.payload);
+ok(jc.length === 3 && jc[0].status === undefined && jc[1].status === 'done' && jc[1].limit === 2 && jc[2].status === 'failed', 'goi workflow/jobs 3 lan: khong loc, done, failed (limit 2)');
+ok(r.briefs && r.briefs.all.length === 2 && Array.isArray(r.briefs.done) && Array.isArray(r.briefs.failed) && r.briefs.all[0].id === '777', 'probe tra briefs all/done/failed');
+const dump2 = JSON.stringify(r);
+['Nguyen Van A', '0912345678', 'Hang Bac', 'HD12345'].forEach(x => ok(dump2.indexOf(x) < 0, 'probe sau B3a van khong lo "' + x + '"'));
+e = makeEnv(CFG, (url, opts) => /workflow\/jobs/.test(url) && (opts.payload || {}).status ? { code: 200, body: { code: 0, message: 'access_token_v2_insufficient_scopes' } } : defaultReply(url, opts));
+r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', workflowId: '5' });
+ok(r.ok && r.briefs.done.error && /pham vi/.test(r.briefs.done.error) && r.briefs.all.length === 2, 'loi o lan loc done/failed → bao trong briefs, khong lam hong ca lenh');
 
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL BASE-PROBE TESTS PASSED'); process.exit(fails ? 1 : 0);
