@@ -133,7 +133,7 @@ function menhReply_(r, opts){
   var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
   var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
     '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + low(r.tuongHop) + '.\n' +
-    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.';
+    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ thuận lợi): ' + low(r.tuongSinh) + '.';
   return s;   // 2026-12-17 (Duyên): câu gửi khách KHÔNG còn dòng "Màu nên tránh" và dòng xin ngày sinh / trước-sau Tết
 }
 // parsed (từ menhParse_) → 'YYYY-MM-DD' khi có ngày đầy đủ, ngược lại ''
@@ -155,7 +155,7 @@ var MENH_DA_ = {
           ['Tourmaline xanh', 'Tourmaline xanh mang ý nghĩa cân bằng, vững tâm và mang năng lượng mạnh mẽ, giúp người đeo đưa ra quyết định sáng suốt trong cuộc sống.', ['tourmaline xanh', 'tour xanh']]],
   'Thủy': [['Aquamarine', 'Sắc xanh biển trong trẻo của Aquamarine gắn liền với sự thanh mát, bình tâm và khả năng giao tiếp hài hòa, hỗ trợ người đeo giữ được sự điềm tĩnh.', ['aquamarine', 'aqua']],
            ['Thạch anh tóc đen', 'Thạch anh tóc đen mang sắc thái trầm ổn, tượng trưng cho sự vững vàng và hỗ trợ bảo vệ nguồn năng lượng tích cực, giúp tinh thần tập trung và kiên định hơn.', ['thach anh toc den']],
-           ['Topaz', 'Topaz được nhiều người yêu thích với ý nghĩa mang lại sự sáng suốt, thuận lợi trong công việc và hỗ trợ thu hút những điều tốt đẹp.', ['topaz']],
+           ['Topaz', 'Topaz được nhiều người yêu thích với ý nghĩa đem đến sự sáng suốt, thuận lợi trong công việc và hỗ trợ thu hút những điều tốt đẹp.', ['topaz']],
            ['Sapphire', 'Thuộc nhóm đá quý cao cấp, Sapphire tượng trưng cho sự điềm tĩnh, trí tuệ và sự gắn kết bền lâu, thường được chọn cho các mong cầu về sự nghiệp và sự vững vàng.', ['sapphire', 'saphire', 'sapphia', 'saphia']]],
   'Hỏa': [['Thạch anh dâu hồng', 'Sắc hồng nhẹ nhàng của thạch anh dâu hồng gắn liền với sự ấm áp, dịu dàng, hỗ trợ các mối quan hệ gần gũi, gia đạo hòa thuận và sự cởi mở trong giao tiếp.', ['thach anh dau hong']],
           ['Ruby', 'Là dòng đá quý nổi bật với sắc đỏ rực rỡ, Ruby tượng trưng cho nhiệt huyết, tình yêu, sự tự tin và ý chí mạnh mẽ, hỗ trợ tinh thần quyết đoán trong công việc.', ['ruby']],
@@ -169,11 +169,11 @@ var MENH_DA_ = {
 // Ngọc: không kén mệnh. [tên, [ý nghĩa 1, ý nghĩa 2], [tên gõ không dấu]]
 var MENH_NGOC_ = [
   ['Ngọc lam thủy', ['Gắn liền với sắc xanh trời và mặt nước, ngọc lam thủy tượng trưng cho sự bình yên, chân thành, kết nối và bảo hộ. Nhiều nền văn hóa cổ đại xem đây là viên đá hộ mệnh giúp xua bớt năng lượng tiêu cực và giữ tinh thần thư thái.', 'Dòng năng lượng của ngọc lam thiên về sự êm dịu, cân bằng cảm xúc và hỗ trợ giao tiếp hài hòa, giúp người đeo điềm tĩnh trước áp lực.'], ['ngoc lam thuy', 'lam thuy', 'ngoc lam']],
-  ['Ngọc cẩm thạch', ['Tượng trưng cho phú quý, sang trọng, vượng khí và sự thuận lợi trong công danh sự nghiệp. Đây là dòng ngọc thường gắn với hình ảnh thịnh vượng và bản lĩnh.', 'Ngọc mang trường khí sắc nét, mạnh mẽ và thúc đẩy sự tự tin, giúp người đeo giữ sự minh mẫn khi đưa ra quyết định hoặc làm ăn, giao thương.'], ['ngoc cam thach', 'cam thach']],
+  ['Ngọc cẩm thạch', ['Tượng trưng cho phú quý, sang trọng, vượng khí và sự thuận lợi trong công danh sự nghiệp. Đây là dòng ngọc thường gắn với hình ảnh sung túc và bản lĩnh.', 'Ngọc mang trường khí sắc nét, mạnh mẽ và thúc đẩy sự tự tin, giúp người đeo giữ sự minh mẫn khi đưa ra quyết định hoặc làm ăn, giao thương.'], ['ngoc cam thach', 'cam thach']],
   ['Ngọc bích', ['Ngọc bích nổi tiếng với sắc xanh trầm ấm hoặc xanh rêu mộc mạc, đại diện cho sự trường thọ, sự bền bỉ và đức hạnh. Trong văn hóa Á Đông, ngọc bích gắn liền với lối sống dưỡng sinh, bồi dưỡng nền tảng lâu dài.', 'Năng lượng của ngọc bích tạo cảm giác ấm áp, ổn định, hợp với người muốn giữ sự an yên, chăm sóc cơ thể.'], ['ngoc bich']]
 ];
 // 3 đá mệnh nào cũng đeo được: [tên, [tên gõ không dấu], ý nghĩa (Duyên gửi 2026-12-17; Tourmaline là lời kể của em Hiền, giữ nguyên)]. Chỉ nêu ý nghĩa khi khách HỎI (không nằm trong câu gợi ý theo mệnh).
-var MENH_DA_CHUNG_ = [['Hắc nguyệt quang', ['hac nguyet quang'], '• Sự trầm ổn và vững vàng: Sắc sẫm đặc trưng mang lại cảm giác sâu lắng, hỗ trợ tinh thần giữ được sự bình tĩnh và kiên định.\n• Trực giác và sự cân bằng nội tâm: Nhiều người lựa chọn dòng đá này để hỗ trợ lắng nghe trực giác và giữ nhịp cảm xúc hài hòa.\n• Sự bảo vệ năng lượng tích cực: Được ưa chuộng với ý nghĩa hỗ trợ duy trì nguồn năng lượng ổn định khi làm việc hoặc di chuyển.'], ['Opal', ['opal'], '• Sự tươi mới và sáng tạo: Ánh màu biến ảo đặc trưng gắn liền với sự linh hoạt, nguồn cảm hứng và tinh thần cởi mở.\n• Niềm vui và sự lạc quan: Thường được yêu thích vì sắc thái rực rỡ, hỗ trợ mang lại cảm giác nhẹ nhàng, phấn chấn trong cuộc sống.\n• Sự hài hòa trong các mối quan hệ: Nhiều người chọn Opal với mong cầu sự kết nối nhẹ nhàng và gắn bó thêm các mối quan hệ xung quanh.'], ['Tourmaline', ['tourmaline'], 'Tourmaline là dòng đá em Hiền đặc biệt yêu thích và gắn bó suốt hơn một thập kỷ. Em thích không chỉ vì màu sắc hay đường vân riêng biệt mà còn bởi cảm giác nó mang lại khi đeo.\nTourmaline thường được nhắc đến với năng lượng tích cực, sự cân bằng và thuận lợi. Mỗi viên em chọn đều được xem kỹ từ màu, vân đến tổng thể, gần như không viên nào giống hệt nhau nên khi hợp sẽ giống như một món đồ rất riêng.\nĐiều đặc biệt là cảm giác vững tâm khi đeo Tourmaline—như một điểm nhắc bình tĩnh mỗi khi đứng trước quyết định khó. Em hay đeo ở ngón trỏ hoặc ngón giữa; những lúc chuyện không như ý, em nhẹ nhàng xoay trên mặt nhẫn 9 vòng để chậm lại, hít thở, bình tĩnh nhìn nhận. Cuộc sống có lúc lên xuống, đôi khi chỉ cần một điểm tựa nhắc mình đừng vội, đừng loạn rồi sẽ tìm được cách.\nSau hơn một thập kỷ, Tourmaline vẫn luôn là dòng đá em Hiền giữ bên mình: mỗi viên một vẻ, một nét riêng, như người bạn đồng hành qua cả ngày vui lẫn ngày khó trong cuộc sống.']];
+var MENH_DA_CHUNG_ = [['Hắc nguyệt quang', ['hac nguyet quang'], '• Sự trầm ổn và vững vàng: Sắc sẫm đặc trưng đem đến cảm giác sâu lắng, hỗ trợ tinh thần giữ được sự bình tĩnh và kiên định.\n• Trực giác và sự cân bằng nội tâm: Nhiều người lựa chọn dòng đá này để hỗ trợ lắng nghe trực giác và giữ nhịp cảm xúc hài hòa.\n• Sự bảo vệ năng lượng tích cực: Được ưa chuộng với ý nghĩa hỗ trợ duy trì nguồn năng lượng ổn định khi làm việc hoặc di chuyển.'], ['Opal', ['opal'], '• Sự tươi mới và sáng tạo: Ánh màu biến ảo đặc trưng gắn liền với sự linh hoạt, nguồn cảm hứng và tinh thần cởi mở.\n• Niềm vui và sự lạc quan: Thường được yêu thích vì sắc thái rực rỡ, hỗ trợ đem đến cảm giác nhẹ nhàng, phấn chấn trong cuộc sống.\n• Sự hài hòa trong các mối quan hệ: Nhiều người chọn Opal với mong cầu sự kết nối nhẹ nhàng và gắn bó thêm các mối quan hệ xung quanh.'], ['Tourmaline', ['tourmaline'], 'Tourmaline là dòng đá em Hiền đặc biệt yêu thích và gắn bó suốt hơn một thập kỷ. Em thích không chỉ vì màu sắc hay đường vân riêng biệt mà còn bởi cảm giác nó đem đến khi đeo.\nTourmaline thường được nhắc đến với năng lượng tích cực, sự cân bằng và thuận lợi. Mỗi viên em chọn đều được xem kỹ từ màu, vân đến tổng thể, gần như không viên nào giống hệt nhau nên khi hợp sẽ giống như một món đồ rất riêng.\nĐiều đặc biệt là cảm giác vững tâm khi đeo Tourmaline—như một điểm nhắc bình tĩnh mỗi khi đứng trước quyết định khó. Em hay đeo ở ngón trỏ hoặc ngón giữa; những lúc chuyện không như ý, em nhẹ nhàng xoay trên mặt nhẫn 9 vòng để chậm lại, hít thở, bình tĩnh nhìn nhận. Cuộc sống có lúc lên xuống, đôi khi chỉ cần một điểm tựa nhắc mình đừng vội, đừng loạn rồi sẽ tìm được cách.\nSau hơn một thập kỷ, Tourmaline vẫn luôn là dòng đá em Hiền giữ bên mình: mỗi viên một vẻ, một nét riêng, như người bạn đồng hành qua cả ngày vui lẫn ngày khó trong cuộc sống.']];
 var MENH_DA_LUU_Y_ = 'Lưu ý cho sale: Tourmaline KHÔNG áp dụng với linh vật tỳ hưu, hồ ly.';
 function menhDaNames_(arr){ var o = []; for (var i = 0; i < arr.length; i++) o.push(arr[i][0]); return o; }
 // Gợi ý đá ngọc theo mệnh r (từ menhTinh_) → đoạn gửi khách: câu gợi ý (tương sinh / tương hợp / ngọc) + ý nghĩa từng đá được gợi ý + 3 đá mệnh nào cũng đeo được. opts.xungHo mặc định "chị".
@@ -231,7 +231,49 @@ function menhDaLuuY_(list){
   for (var i = 0; list && i < list.length; i++) if (/^Tourmaline/.test(list[i].ten)) return MENH_DA_LUU_Y_;
   return '';
 }
+
+// ── Admin sửa Ý NGHĨA đá/ngọc (Settings 'menhContentCfg') ──
+// cfg = { da:{'Tên đá':'ý nghĩa'}, ngoc:{...}, chung:{...} } (server đã lọc từ cấm + tên lạ rồi mới đưa xuống). Áp lên BẢN MẶC ĐỊNH (chụp lần đầu) nên gọi lại nhiều lần/đổi cfg đều đúng; cfg rỗng = về mặc định. Tên so khớp không phân biệt hoa thường/dấu. Trả số mục đã áp.
+var MENH_SNAP_ = null;
+function menhSnap_(){ if (!MENH_SNAP_) MENH_SNAP_ = JSON.stringify({ da: MENH_DA_, ngoc: MENH_NGOC_, chung: MENH_DA_CHUNG_ }); return JSON.parse(MENH_SNAP_); }
+// Danh mục BẢN MẶC ĐỊNH: [{kind:'da'|'ngoc'|'chung', ten, hanh ('' nếu ngọc/chung), y}] — để màn admin liệt kê + đối chiếu.
+function menhCatalog_(){
+  var s = menhSnap_(), out = [];
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ out.push({ kind: 'da', ten: d[0], hanh: h, y: d[1] }); }); });
+  s.ngoc.forEach(function(g){ out.push({ kind: 'ngoc', ten: g[0], hanh: '', y: g[1].join(' ') }); });
+  s.chung.forEach(function(g){ out.push({ kind: 'chung', ten: g[0], hanh: '', y: g[2] }); });
+  return out;
+}
+function menhApplyContent_(cfg){
+  var s = menhSnap_(), n = 0; cfg = cfg || {};
+  function pick(sec, ten){
+    var m = cfg[sec]; if (!m || typeof m !== 'object') return '';
+    var f = menhDaFold_(ten);
+    for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k) && menhDaFold_(k) === f) return String(m[k] == null ? '' : m[k]).trim().slice(0, 1500);
+    return '';
+  }
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ var t = pick('da', d[0]); if (t) { d[1] = t; n++; } }); });
+  s.ngoc.forEach(function(g){ var t = pick('ngoc', g[0]); if (t) { g[1] = [t]; n++; } });
+  s.chung.forEach(function(g){ var t = pick('chung', g[0]); if (t) { g[2] = t; n++; } });
+  MENH_DA_ = s.da; MENH_NGOC_ = s.ngoc; MENH_DA_CHUNG_ = s.chung;
+  return n;
+}
 //>>> END js/79-b-menh-tinh.js
 
+// ── Nội dung ý nghĩa đá/ngọc do admin sửa (CRM › Cấu hình › 🔮): getKnowledge.menhContent → menhApplyContent_. fetchFn() trả Promise<object getKnowledge | null>.
+// Dùng ngay bản cache (chrome.storage.local 'pkMenhContent'), quá 30 phút mới hỏi lại; lỗi mạng/GAS cũ chưa có trường này = giữ bản đang có.
+async function pkMenhLoadContent_(fetchFn) {
+  var KEY = 'pkMenhContent', TTL = 30 * 60 * 1000, st = null;
+  try { st = await new Promise(function (res) { chrome.storage.local.get([KEY], function (x) { res((x && x[KEY]) || null); }); }); } catch (e) { st = null; }
+  if (st && st.v && typeof st.v === 'object') { try { menhApplyContent_(st.v); } catch (e1) {} if (typeof st.ts === 'number' && Date.now() - st.ts < TTL) return true; }
+  var d = null; try { d = await fetchFn(); } catch (e2) { d = null; }
+  if (d && d.menhContent && typeof d.menhContent === 'object' && !Array.isArray(d.menhContent)) {
+    try { menhApplyContent_(d.menhContent); } catch (e3) { return false; }
+    try { var o = {}; o[KEY] = { ts: Date.now(), v: d.menhContent }; chrome.storage.local.set(o); } catch (e4) {}
+    return true;
+  }
+  return false;
+}
+
 // ── Xuất ra cho các file khác của extension (cùng thế giới content-script) ──
-(function (root) { root.PkMenh = { parse: menhParse_, tinh: menhTinh_, reply: menhReply_, iso: menhIso_, daReply: menhDaReply_, daHoi: menhDaHoi_, daTim: menhDaTim_, daYNghia: menhDaYNghia_, daLuuY: menhDaLuuY_ }; })(typeof window !== 'undefined' ? window : this);
+(function (root) { root.PkMenh = { parse: menhParse_, tinh: menhTinh_, reply: menhReply_, iso: menhIso_, daReply: menhDaReply_, daHoi: menhDaHoi_, daTim: menhDaTim_, daYNghia: menhDaYNghia_, daLuuY: menhDaLuuY_, apply: menhApplyContent_, loadContent: pkMenhLoadContent_ }; })(typeof window !== 'undefined' ? window : this);

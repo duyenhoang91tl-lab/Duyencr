@@ -1586,7 +1586,7 @@ async function handleGetKnowledge() {
   });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Lỗi không rõ");
-  return { menhTable: data.menhTable || null, canned: data.canned || [] };
+  return { menhTable: data.menhTable || null, canned: data.canned || [], menhContent: data.menhContent || null };
 }
 
 async function _postGas_(body) {

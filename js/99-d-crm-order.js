@@ -177,14 +177,33 @@ function _coSearchPos(toks){
   return _coCat.pos.filter(function(y){ return toks.every(function(t){ return y._w.indexOf(' ' + t + (/^\d+$/.test(t) ? ' ' : '')) >= 0; }); })
     .sort(function(a, b){ return String(a.t).localeCompare(String(b.t), 'vi', { numeric: true }); }).slice(0, 40);
 }
+// 2026-12-17: cùng 1 dòng sản phẩm (cùng tên, các chất liệu/size khác nhau) thì giá NHỎ lên trên (VD dây chuyền vàng: size 8 4.050.000 trước size 1 4.550.000).
+// Các dòng sản phẩm giữ thứ tự xuất hiện đầu tiên trong bảng giá; SP chưa có giá xếp cuối nhóm; giá bằng nhau giữ thứ tự bảng giá.
+var _CO_PICK_MAX = 30;
+function _coSortByPrice(list){
+  var groups = {}, order = [];
+  list.forEach(function(x, i){
+    var key = _coWords(x.t || x.m || '').trim(), g = groups[key];
+    if (!g){ g = groups[key] = []; order.push(key); }
+    g.push({ x: x, i: i });
+  });
+  var pr = function(x){ var v = Number(x.p); return v > 0 ? v : Infinity; };
+  var out = [];
+  order.forEach(function(key){
+    groups[key].sort(function(a, b){ var pa = pr(a.x), pb = pr(b.x); return pa === pb ? a.i - b.i : (pa < pb ? -1 : 1); })
+      .forEach(function(e){ out.push(e.x); });
+  });
+  return out;
+}
 function _coSearch(q){
   var toks = _coWords(q).trim().split(' ').filter(Boolean), out = [];
   if (!toks.length) return out;
-  for (var i = 0; i < _coCat.items.length && out.length < 12; i++){
+  for (var i = 0; i < _coCat.items.length; i++){
     var x = _coCat.items[i], ok = true;
     for (var k = 0; k < toks.length; k++) if (x._w.indexOf(toks[k]) < 0){ ok = false; break; }
     if (ok) out.push(x);
   }
+  out = _coSortByPrice(out).slice(0, _CO_PICK_MAX);
   // Duyên 2026-12-12: BẢNG GIÁ ưu tiên. Giá POS mặc định ẨN; chỉ khi tích ô "Giá POS" mới thêm SP/giá từ đơn POS, và CHỈ đơn trong _CO_POS_DAYS ngày gần nhất.
   // SP POS trùng tên với dòng bảng giá đã ra thì bỏ (bảng giá thắng) — POS chỉ bổ sung SP bảng giá không có.
   if (!_coPick.usePos) return out;
@@ -255,24 +274,56 @@ function _coMatToggle(i, j){
   it.codeHint = null; if (it.codeSrc === 'pos'){ it.code = ''; it.codeSrc = ''; }
   _coRender();
 }
+function _coMatOpen(i, on){ var it = _co.items[i]; if (it) it.matOpen = !!on; }   // nhớ trạng thái mở/đóng dropdown qua các lần vẽ lại
+// 2026-12-17: ô TÌM trong dropdown chất liệu — gõ không dấu, mọi từ gõ phải có trong tên chất liệu; ẩn dòng không khớp (tick vẫn giữ khi lọc).
+function _coMatMatch(opt, q){ var t = _coFold(q).split(/\s+/).filter(Boolean), h = _coFold(opt); return t.every(function(x){ return h.indexOf(x) >= 0; }); }
+function _coMatFilter(i, v){   // lọc tại chỗ, KHÔNG vẽ lại (giữ con trỏ đang gõ)
+  var it = _co.items[i]; if (!it || !it.matOpts) return;
+  it.matQ = String(v == null ? '' : v);
+  var box = document.getElementById('co-mat-list-' + i); if (!box) return;
+  var n = 0;
+  Array.prototype.forEach.call(box.children || [], function(el){
+    var o = el.getAttribute && el.getAttribute('data-opt'); if (o == null) return;
+    var hit = _coMatMatch(o, it.matQ); el.style.display = hit ? 'flex' : 'none'; if (hit) n++;
+  });
+  var none = document.getElementById('co-mat-none-' + i); if (none) none.style.display = n ? 'none' : 'block';
+}
 function _coMatHtml(it, i){
   if (!it.matOpts) return '';
-  return '<div style="margin:-2px 0 6px;padding:6px 8px;border:1px dashed var(--border);border-radius:8px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Chất liệu — tick loại khách chọn' + (it.matSel.length ? '' : ' <b style="color:#b45309">(chưa chọn)</b>') + '</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">' +
-    it.matOpts.map(function(o, j){ return '<label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') + '</div></div>';
+  // 2026-12-17: DROPDOWN (thay hàng ô tick trải dài): mở ra thấy ĐỦ chất liệu, tick nhiều loại hoặc bỏ qua (không tick cũng được).
+  var shown = 0, sel = it.matSel.length ? _coEsc(it.matSel.join(', ')) : '<span style="color:var(--muted)">Chọn chất liệu (bỏ qua cũng được)…</span>';
+  return '<details' + (it.matOpen ? ' open' : '') + ' ontoggle="_coMatOpen(' + i + ',this.open)" style="margin:-2px 0 6px;border:1px dashed var(--border);border-radius:8px;padding:6px 8px">' +
+    '<summary style="cursor:pointer;font-size:12px;list-style:revert"><b>Chất liệu</b> (' + it.matOpts.length + ' loại): ' + sel + '</summary>' +
+    '<input type="search" id="co-mat-q-' + i + '" value="' + _coEsc(it.matQ || '') + '" placeholder="🔍 Tìm chất liệu…" aria-label="Tìm chất liệu" autocomplete="off" oninput="_coMatFilter(' + i + ',this.value)" style="' + _coInp + ';margin-top:6px">' +
+    '<div id="co-mat-list-' + i + '" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:240px;overflow:auto">' +
+    it.matOpts.map(function(o, j){ shown += _coMatMatch(o, it.matQ || '') ? 1 : 0; return '<label data-opt="' + _coEsc(o) + '" style="font-size:13px;display:' + (_coMatMatch(o, it.matQ || '') ? 'flex' : 'none') + ';gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (it.matSel.indexOf(o) >= 0 ? ' checked' : '') + ' onchange="_coMatToggle(' + i + ',' + j + ')">' + _coEsc(o) + '</label>'; }).join('') +
+    '<div id="co-mat-none-' + i + '" style="display:' + (shown ? 'none' : 'block') + ';font-size:12px;color:var(--muted)">Không có chất liệu khớp.</div>' +
+    '</div></details>';
 }
-function _coAddItem(it){
-  _co.items.push(Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {}));
+// top = true: dòng mới nằm TRÊN CÙNG danh sách (dùng khi chọn từ ô tìm sản phẩm — 2026-12-17); mặc định thêm xuống cuối như cũ. Trả về dòng vừa thêm.
+function _coAddItem(it, top){
+  var ni = Object.assign({ code:'', name:'', note:'', qty:1, price:0, discType:'amt', discValue:0, taxPct:0 }, it || {});
+  if (top) _co.items.unshift(ni); else _co.items.push(ni);
   _coRender();
+  return ni;
+}
+// SP đã có trong đơn mà chọn lại: tăng số lượng và đưa dòng đó lên trên cùng.
+function _coBumpItem(e){
+  e.qty = Math.floor(_coNum(e.qty)) + 1;
+  var k = _co.items.indexOf(e);
+  if (k > 0){
+    var blk = [e].concat(_coGiftLines(e));   // quà gắn kèm đi theo SP, vẫn nằm ngay dưới
+    _co.items = blk.concat(_co.items.filter(function(x){ return blk.indexOf(x) < 0; }));
+  }
 }
 function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy giá đá Saphia/Ruby; bỏ trống = giá mặc định
   var x = _coPick.list[i]; if (!x) return;
   if (x.pos){   // SP nguồn từ đơn POS: giá ĐỒNG (không nhân nghìn), có mã thì điền luôn
     var pn = String(x.t || '');
     var pa = x.attr || '';   // danh mục POS: mỗi mẫu mã là 1 dòng riêng (cùng tên khác mã thì không gộp)
-    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.code || pe.code === x.code)){ pe.qty = Math.floor(_coNum(pe.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+    for (var q = 0; q < _co.items.length; q++){ var pe = _co.items[q]; if (pe.name === pn && pe.note === pa && (!x.code || pe.code === x.code)){ _coBumpItem(pe); _coPick.q = ''; _coRender(); return; } }
     _coPick.q = '';
-    _coAddItem({ name: pn, note: pa, price: x.vnd, code: x.code || '', codeSrc: x.code ? 'pos' : '' });
-    return _coCodeAsk([_co.items[_co.items.length - 1]]);
+    return _coCodeAsk([_coAddItem({ name: pn, note: pa, price: x.vnd, code: x.code || '', codeSrc: x.code ? 'pos' : '' }, true)]);
   }
   // cùng sản phẩm đã có trong đơn → tăng số lượng thay vì thêm dòng trùng
   var nm = String(x.t || x.m || ''), mats = _coMatOptions(x.c), nt = [mats ? '' : x.c, x.s, x.mau].filter(function(v){ return v && String(v).trim(); }).join(' · ');
@@ -283,12 +334,78 @@ function _coPickAdd(i, stone){   // stone (tuỳ chọn): 'sp' | 'r' = lấy gi�
     nt = [nt, 'Đá ' + st[1]].filter(Boolean).join(' · ');
     cl = (cl.replace(/sapp?hire|sapp?hia|ruby|rubi/gi, ' ').replace(/\s+/g, ' ').trim() + ' ' + st[1]).trim();
   }
-  if (!mats) for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ e.qty = Math.floor(_coNum(e.qty)) + 1; _coPick.q = ''; _coRender(); return; } }
+  if (!mats) for (var k = 0; k < _co.items.length; k++){ var e = _co.items[k]; if (e.name === nm && e.note === nt){ _coBumpItem(e); _coPick.q = ''; _coRender(); return; } }
   _coPick.q = '';
-  _coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined });
-  return _coCodeAsk([_co.items[_co.items.length - 1]]);
+  return _coCodeAsk([_coAddItem({ name: nm, note: nt, price: _coKToVnd(price), posQ: { t: String(x.t || ''), m: String(x.m || ''), c: cl, s: String(x.s || '') }, matOpts: mats, matSel: mats ? [] : undefined, noteBase: mats ? nt : undefined }, true)]);
 }
-function _coDelItem(i){ _co.items.splice(i, 1); _coRender(); }
+function _coDelItem(i){
+  var it = _co.items[i];
+  if (it && !it.giftOf && it.ref) _co.items = _co.items.filter(function(g){ return g.giftOf !== it.ref; });   // xoá SP thì xoá luôn quà gắn kèm
+  var k = _co.items.indexOf(it); if (k >= 0) _co.items.splice(k, 1);
+  _coRender();
+}
+// ── QUÀ TẶNG KÈM SẢN PHẨM (Duyên 2026-12-17) ──
+// Mỗi dòng SP có ô tích "🎁 Quà": tích thì hiện dropdown chọn quà + ô ghi tay quà khác. Mỗi quà là 1 dòng 0đ (giftOf = ref của SP) nằm NGAY DƯỚI SP đó,
+// đi chung luồng cũ (lưu đơn, in, tra mã trừ kho). Gợi ý quà: quà ghi tay gần đây (nhớ trong trình duyệt) + quà trong CTKM + quà của combo.
+var _CO_GIFT_RECENT_KEY = 'co_gift_recent_v1';
+function _coGiftRecent(){ try { var a = JSON.parse(localStorage.getItem(_CO_GIFT_RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x.trim(); }).slice(0, 30) : []; } catch(e){ return []; } }
+function _coGiftRemember(name){
+  name = String(name || '').trim(); if (!name) return;
+  try { var k = _coFold(name), a = _coGiftRecent().filter(function(x){ return _coFold(x) !== k; }); a.unshift(name); localStorage.setItem(_CO_GIFT_RECENT_KEY, JSON.stringify(a.slice(0, 30))); } catch(e){}
+}
+function _coGiftOptions(){
+  var out = [], seen = {};
+  var add = function(n){ n = String(n == null ? '' : n).replace(/\s+/g, ' ').trim(); var k = _coFold(n); if (n && !seen[k]){ seen[k] = 1; out.push(n); } };
+  _coGiftRecent().forEach(add);
+  ((typeof _coPromo !== 'undefined' && _coPromo && _coPromo.list) || []).forEach(function(p){ if (p && p.type === 'gift' && p.gift) add(p.gift); });
+  ((typeof _coCmb !== 'undefined' && _coCmb && _coCmb.rows) || []).forEach(function(c){
+    ((c && c.gifts) || []).forEach(function(g){ add(g && (g.gift || g.name)); });
+    ((c && c.items) || []).forEach(function(x){ if (x && x.gift) add(x.name); });
+  });
+  return out;
+}
+function _coGiftLines(it){ return it && it.ref ? _co.items.filter(function(g){ return g.giftOf === it.ref; }) : []; }
+function _coGiftToggle(i, on){
+  var it = _co.items[i]; if (!it || it.giftOf) return;
+  if (on){ it.ref = it.ref || _coNewRef(); it.giftOn = true; if (typeof _coPromoLoad === 'function') try { _coPromoLoad(); } catch(e){} }
+  else { it.giftOn = false; if (it.ref) _co.items = _co.items.filter(function(g){ return g.giftOf !== it.ref; }); }   // bỏ tích = bỏ các quà đã thêm cho SP này
+  _coRender();
+}
+function _coGiftAdd(i, name){
+  var it = _co.items[i]; name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  if (!it || it.giftOf || !name) return;
+  it.ref = it.ref || _coNewRef(); it.giftOn = true;
+  var k = _coFold(name), mine = _coGiftLines(it), dup = mine.filter(function(g){ return _coFold(g.name) === k; })[0];
+  if (dup){ dup.qty = Math.floor(_coNum(dup.qty)) + 1; _coRender(); return; }
+  var g = { code:'', name:name, note:'Quà tặng', qty:1, price:0, discType:'amt', discValue:0, taxPct:0, giftOf: it.ref };
+  _co.items.splice(_co.items.indexOf(it) + 1 + mine.length, 0, g);
+  _coGiftRemember(name); _coRender();
+  return _coCodeAsk([g]);
+}
+function _coGiftPick(i, v){ if (v) return _coGiftAdd(i, v); }   // chọn trong dropdown = thêm luôn
+function _coGiftAddTxt(i){
+  var el = document.getElementById('co-gift-txt-' + i); if (!el) return;
+  var v = String(el.value || '').trim(); if (!v) return;
+  el.value = ''; return _coGiftAdd(i, v);
+}
+function _coGiftKey(ev, i){ if (ev && (ev.key === 'Enter' || ev.keyCode === 13)){ if (ev.preventDefault) ev.preventDefault(); return _coGiftAddTxt(i); } }
+function _coGiftPanelHtml(it, i){
+  var opts = _coGiftOptions(), mine = _coGiftLines(it);
+  return '<div style="margin-top:8px;border-top:1px dashed var(--border);padding-top:6px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">🎁 Quà tặng kèm' + (mine.length ? ' <span style="font-weight:400;color:var(--muted)">(' + mine.length + ' món, xem ngay bên dưới)</span>' : '') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+    '<select id="co-gift-sel-' + i + '" aria-label="Chọn quà" onchange="_coGiftPick(' + i + ',this.value)" style="' + _coInp + ';flex:1 1 180px;width:auto"><option value="">' + (opts.length ? '— Chọn quà từ danh sách —' : '— Chưa có quà trong danh sách, ghi tay bên cạnh —') + '</option>' + opts.map(function(o){ return '<option value="' + _coEsc(o) + '">' + _coEsc(o) + '</option>'; }).join('') + '</select>' +
+    '<input id="co-gift-txt-' + i + '" placeholder="Hoặc ghi quà khác…" autocomplete="off" onkeydown="_coGiftKey(event,' + i + ')" style="' + _coInp + ';flex:1 1 160px;width:auto">' +
+    '<button type="button" class="btn sm" onclick="_coGiftAddTxt(' + i + ')">＋ Thêm quà</button></div></div>';
+}
+function _coGiftRow(it, i){   // dòng quà gọn nằm dưới SP: tên + số lượng + xoá (+ hàng mã SP khi đang bật "Hiện mã SP")
+  return '<div style="margin:-2px 0 6px 16px;border:1px dashed #d98aa6;border-radius:8px;padding:6px 8px;background:rgba(192,57,96,.05)">' +
+    '<div style="display:flex;gap:6px;align-items:center"><span title="Quà tặng kèm" style="font-size:15px">🎁</span><input value="' + _coEsc(it.name) + '" placeholder="Tên quà" oninput="_coItemSet(' + i + ',\'name\',this.value)" onchange="_coCodeAsk([_co.items[' + i + ']])" style="' + _coInp + '">' +
+    '<input type="number" min="1" value="' + _coEsc(it.qty) + '" aria-label="Số lượng quà" oninput="_coItemSet(' + i + ',\'qty\',this.value)" style="' + _coInp + ';width:64px;flex:none">' +
+    '<button type="button" class="btn sm" title="Xoá quà" onclick="_coDelItem(' + i + ')">🗑</button></div>' + _coCodeRowHtml(it, i) + '</div>';
+}
+function _coCodeRowHtml(it, i){
+  return '<div style="display:' + (_co.showCodes ? 'flex' : 'none') + ';gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>';
+}
 function _coItemSet(i, k, v){
   var it = _co.items[i]; if (!it) return;
   if (k === 'code'){ it.code = String(v).trim(); it.codeSrc = it.code ? 'tay' : ''; it.codeHint = null; it.codeState = ''; _coCodeRender(i); _coSummary(); return; }
@@ -365,10 +482,11 @@ function _coCodeRender(i){
   var inp = document.getElementById('co-code-' + i); if (inp && document.activeElement !== inp) inp.value = it.code || '';
   var box = document.getElementById('co-code-hint-' + i); if (box) box.innerHTML = _coCodeHintHtml(it, i);
 }
+function _coShowCodes(on){ _co.showCodes = !!on; _coRender(); }   // Mã SP (POS) từng dòng: MẶC ĐỊNH ẨN (Duyên 2026-12-17); vẫn tự tra mã ngầm để trừ kho
 function _coCodeWarn(){
   var box = document.getElementById('co-code-warn'); if (!box) return;
   var n = _coMissingCodes(_co.items);
-  box.innerHTML = n ? '<div style="font-size:12px;color:#b45309;border:1px solid #e0a95a;border-radius:8px;padding:6px 8px;margin-bottom:6px">⚠ ' + n + ' dòng chưa có mã SP — vẫn lưu được đơn, nhưng khi trừ kho đơn sẽ bị <b>GIỮ</b> (không trừ).</div>' : '';
+  box.innerHTML = n ? '<div style="font-size:12px;color:#b45309;border:1px solid #e0a95a;border-radius:8px;padding:6px 8px;margin-bottom:6px">⚠ ' + n + ' dòng chưa có mã SP — vẫn lưu được đơn, nhưng khi trừ kho đơn sẽ bị <b>GIỮ</b> (không trừ).' + (_co.showCodes ? '' : ' <button type="button" class="btn sm" style="padding:1px 8px" onclick="_coShowCodes(true)">🏷 Hiện mã SP</button>') + '</div>' : (_co.showCodes ? '' : '');
 }
 // ── Địa chỉ nhận hàng: MỚI (từ 01/07/2025: 34 tỉnh → phường/xã, KHÔNG còn quận/huyện) hoặc CŨ (63 tỉnh → quận/huyện → phường/xã) ──
 // Danh mục ở data/vn-address-{new,old}.json (sinh bởi tools/gen-vn-address.js), tải lười khi mở màn / khi tích địa chỉ cũ; tải lỗi → quay về ô gõ tay như trước.
@@ -553,7 +671,7 @@ function _coPromoEval(){
   if (!_coPromo.list || typeof calcPromo_ !== 'function') return null;
   var c = _coCalc(_coNow()), items = [];
   _co.items.forEach(function(it, i){
-    if (it.promoGift) return;
+    if (it.promoGift || it.giftOf) return;
     var q = Math.max(0, Math.floor(_coNum(it.qty))); if (!q) return;
     items.push({ name: it.name, qty: q, price: ((c.lines[i] || {}).amount || 0) / q });
   });
@@ -601,7 +719,7 @@ function _coPromoResRender(){
   var box = document.getElementById('co-promo-res'); if (!box) return;
   var E = _coEsc, a = _co.promoApplied, h = '';
   var muted = function(t){ return '<div style="font-size:12px;color:var(--muted)">' + t + '</div>'; };
-  var ev = _coPromoEval(), hasItems = _co.items.some(function(it){ return !it.promoGift; });
+  var ev = _coPromoEval(), hasItems = _co.items.some(function(it){ return !it.promoGift && !it.giftOf; });
   if (!ev || !hasItems){ box.innerHTML = muted('Thêm sản phẩm để xem CTKM áp dụng được.'); return; }
   if (ev.applied.length){
     ev.applied.forEach(function(x){
@@ -811,14 +929,51 @@ function _coCopyText(o, banned){
   if (c.paid > 0) lines.push(c.due > 0 ? 'Đã chuyển khoản: ' + k(c.paid) + ' · còn lại ' + k(c.due) : 'ĐÃ CHUYỂN FULL');
   return lines.map(function(l){ return _coSanitize(l, banned); }).join('\n');
 }
+// ── Nút "📋 Sao chép đơn gửi khách" (Duyên 2026-12-17: "không copy được đơn trong mục tạo đơn") ──
+// NGUYÊN NHÂN GỐC: bản cũ `await mtLoadBanned_()` (gọi mạng GAS lấy "từ cấm", chậm vài giây khi hết cache 30 phút) RỒI MỚI ghi clipboard. Trình duyệt chỉ cho ghi
+// clipboard trong ~vài giây sau cú bấm (Safari: ngay lập tức sau khi `await`) → hết hiệu lực "thao tác người dùng" → writeText + execCommand đều bị từ chối → báo
+// "Không sao chép được". Nay: (1) dựng bản chép NGAY bằng danh sách từ cấm đang có (bộ nhớ/localStorage), (2) GHI clipboard NGAY trong cú bấm bằng ClipboardItem nhận
+// Promise (nội dung cuối có thể chờ tối đa 1,5 giây để lấy từ cấm mới mà vẫn giữ quyền ghi), (3) trình duyệt không hỗ trợ/từ chối → ghi đồng bộ bản đã có,
+// (4) vẫn không được → hiện HỘP CHỮ đã bôi đen để bấm Ctrl+C thủ công (không bao giờ "bó tay").
+function _coBannedNow(){
+  var b = (typeof _mtBanned !== 'undefined' && _mtBanned) || [];
+  if (!b.length){ try { var c = JSON.parse(localStorage.getItem('ome_mt_banned') || 'null'); if (c && Array.isArray(c.list)) b = c.list; } catch(e){} }
+  return b;
+}
+async function _coWriteNow(text){   // ghi ngay; true = đã vào clipboard
+  try { if (navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; } } catch(e){}
+  try { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { ta.setSelectionRange(0, text.length); } catch(e2){} var okc = document.execCommand('copy'); document.body.removeChild(ta); return !!okc; } catch(e3){ return false; }
+}
+function _coShowCopyBox(text){   // chốt cuối: hộp chữ bôi đen sẵn để Ctrl+C
+  try {
+    var old = document.getElementById('co-copybox'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'co-copybox';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+    ov.innerHTML = '<div style="background:var(--surface,#fff);color:var(--text,#222);border-radius:12px;max-width:460px;width:100%;padding:14px 16px"><div style="font-weight:700;margin-bottom:6px">Trình duyệt chặn tự sao chép — bấm Ctrl+C (hoặc giữ chữ → Sao chép)</div><textarea id="co-copybox-ta" readonly style="width:100%;height:220px;box-sizing:border-box;font-size:13px"></textarea><div style="text-align:right;margin-top:8px"><button class="btn" id="co-copybox-x">Đóng</button></div></div>';
+    document.body.appendChild(ov);
+    var ta = ov.querySelector('#co-copybox-ta'); ta.value = text; ta.focus(); ta.select();
+    ov.querySelector('#co-copybox-x').onclick = function(){ ov.remove(); };
+    return true;
+  } catch(e){ return false; }
+}
 async function _coCopyOrder(){
-  var o = _coNow();
-  try { if (typeof mtLoadBanned_ === 'function') await mtLoadBanned_(); } catch(e){}
-  var text = _coCopyText(o, (typeof _mtBanned !== 'undefined' && _mtBanned) || []);
-  if (!text){ _coNote('Chưa có sản phẩm nào trong đơn để sao chép.'); return; }
+  var o = _coNow(), text0 = '';
+  try { text0 = _coCopyText(o, _coBannedNow()); } catch(e){ _coNote('Không dựng được nội dung đơn để sao chép: ' + (e && e.message || e)); return; }
+  if (!text0){ _coNote('Chưa có sản phẩm nào trong đơn để sao chép.'); return; }
   var done = function(){ if (typeof toast === 'function') toast('📋 Đã sao chép đơn — dán vào khung chat để gửi khách'); };
-  try { await navigator.clipboard.writeText(text); done(); }
-  catch(e){ try { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); } catch(e2){ _coNote('Không sao chép được — hãy thử lại.'); } }
+  // Bản cuối: chờ từ cấm mới nhất tối đa 1,5 giây (không để mất quyền ghi clipboard); lỗi/quá hạn → dùng bản đã dựng.
+  var finalText = function(){
+    var load = Promise.resolve(); try { if (typeof mtLoadBanned_ === 'function') load = Promise.resolve(mtLoadBanned_()).catch(function(){}); } catch(e){}
+    return Promise.race([load, new Promise(function(r){ setTimeout(r, 1500); })]).then(function(){ try { return _coCopyText(o, _coBannedNow()) || text0; } catch(e){ return text0; } });
+  };
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined'){
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': finalText().then(function(t){ return new Blob([t], { type: 'text/plain' }); }) })]);
+      done(); return;
+    }
+  } catch(e){}
+  if (await _coWriteNow(text0)){ done(); return; }
+  if (!_coShowCopyBox(text0)) _coNote('Không sao chép được — hãy thử lại.');
 }
 // In (F4): đơn ĐÃ lưu → in ngay; CHƯA lưu → lưu rồi in. Mở cửa sổ in NGAY lúc bấm (còn trong thao tác của người dùng) rồi mới chờ lưu,
 // nếu không trình duyệt sẽ chặn popup vì đã qua bước chờ mạng. Lưu lỗi (thiếu SĐT/SP…) thì đóng cửa sổ, thông báo lỗi như bấm Lưu.
@@ -878,11 +1033,13 @@ function _coSeg(isPct, fnAmt, fnPct){
 function _coDiscType(v){ _co.promoApplied = null; _co.discType = v === 'pct' ? 'pct' : 'amt'; if (_co.discType === 'pct' && _coNum(_co.discValue) > 100) _co.discValue = 100; _coRender(); }
 function _coDiscInput(v){ _co.promoApplied = null; _co.discValue = _coNum(v); _coSummary(); }
 function _coItemRow(it, i){
+  if (it.giftOf) return _coGiftRow(it, i);
   var pct = it.discType === 'pct';
   return '<div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px">' +
     '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input value="' + _coEsc(it.name) + '" placeholder="Tên sản phẩm" oninput="_coItemSet(' + i + ',\'name\',this.value)" onchange="_coCodeAsk([_co.items[' + i + ']])" style="' + _coInp + ';font-weight:700">' +
+    (it.promoGift ? '' : '<label title="Tích để thêm quà tặng kèm sản phẩm này" style="display:inline-flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="co-gift-on-' + i + '"' + (it.giftOn ? ' checked' : '') + ' onchange="_coGiftToggle(' + i + ',this.checked)">🎁 Quà</label>') +
     '<button class="btn sm" title="Xoá dòng" onclick="_coDelItem(' + i + ')">🗑</button></div>' +
-    '<div style="display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="co-code-' + i + '" value="' + _coEsc(it.code) + '" placeholder="Mã SP" aria-label="Mã SP" autocomplete="off" oninput="_coItemSet(' + i + ',\'code\',this.value)" style="' + _coInp + ';width:150px;flex:none"><span id="co-code-hint-' + i + '" style="font-size:11px;flex:1 1 180px">' + _coCodeHintHtml(it, i) + '</span></div>' +
+    _coCodeRowHtml(it, i) +
     (it.comboName ? '<div style="font-size:11px;color:#b5305a;margin:-2px 0 4px">🎁 Combo: ' + _coEsc(it.comboName) + ' — giá đã chia theo giá combo</div>' : '') + '<input value="' + _coEsc(it.note) + '" placeholder="Chất liệu · size · màu / ghi chú dòng" oninput="_coItemSet(' + i + ',\'note\',this.value)" style="' + _coInp + ';margin-bottom:6px">' +
     _coMatHtml(it, i) +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:end">' +
@@ -892,7 +1049,7 @@ function _coItemRow(it, i){
         _coSeg(pct, '_coItemDiscType(' + i + ',\'amt\')', '_coItemDiscType(' + i + ',\'pct\')') + '</span></label>' +
       '<label style="font-size:11px;color:var(--muted)">Thuế (%)<input type="number" min="0" max="100" value="' + (it.taxPct ? _coEsc(it.taxPct) : '') + '" placeholder="0" oninput="_coItemSet(' + i + ',\'taxPct\',this.value)" style="' + _coInp + '"></label>' +
       '<div style="font-size:11px;color:var(--muted)">Thành tiền<div id="co-line-' + i + '" style="font-size:14px;font-weight:700;color:var(--text,inherit)"></div></div>' +
-    '</div></div>';
+    '</div>' + (it.giftOn && !it.promoGift ? _coGiftPanelHtml(it, i) : '') + '</div>';
 }
 function _coSummaryHtml(c){
   var row = function(l, v, b){ return '<div style="display:flex;justify-content:space-between;font-size:13px;' + (b ? 'font-weight:800;font-size:15px;' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
@@ -946,7 +1103,7 @@ function _coRender(keepFocus){
     '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-bottom:6px;cursor:pointer" title="Mặc định chỉ hiện giá bảng giá. Tích để thêm SP/giá theo đơn POS trong ' + _CO_POS_DAYS + ' ngày gần nhất (SP đã có ở bảng giá thì vẫn dùng bảng giá)"><input type="checkbox" id="co-pick-pos"' + (_coPick.usePos ? ' checked' : '') + ' onchange="_coPickUsePos(this.checked)"> Giá POS (' + _CO_POS_DAYS + ' ngày gần nhất)</label>' +
     '<div id="co-pick-res"></div><div id="co-cmb" style="margin-bottom:6px"></div>' +
     '<div id="co-items">' + (_co.items.length ? _co.items.map(_coItemRow).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;border:1px dashed var(--border);border-radius:8px;text-align:center">Chưa có sản phẩm — tìm ở trên và bấm vào sản phẩm để thêm.</div>') + '</div>' +
-    '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button>' +
+    '<div id="co-itemsum" style="font-size:12px;color:var(--muted);margin:2px 0 6px"></div><div id="co-code-warn"></div><button class="btn sm" onclick="_coAddItem()">＋ Thêm dòng tay</button> <button type="button" class="btn sm" onclick="_coShowCodes(' + (_co.showCodes ? 'false' : 'true') + ')">' + (_co.showCodes ? '🙈 Ẩn mã SP (POS)' : '🏷 Hiện mã SP (POS)') + '</button>' +
     '<div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:14px 0 2px"><span style="font-size:14px;font-weight:700">📦 Nhận hàng</span>' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="co-addr-old"' + (_co.addrOld ? ' checked' : '') + ' onchange="_coAddrToggle(this.checked)"> Dùng địa chỉ cũ (có Quận/Huyện — trước 01/07/2025)</label></div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">' + (_co.addrOld ? 'Địa chỉ CŨ: Tỉnh/Thành → Quận/Huyện → Phường/Xã (63 tỉnh).' : 'Địa chỉ MỚI (từ 01/07/2025): Tỉnh/Thành → Phường/Xã, không còn Quận/Huyện (34 tỉnh).') + ' Bấm vào ô rồi gõ để tìm.</div>' +

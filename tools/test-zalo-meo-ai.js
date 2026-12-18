@@ -12,7 +12,7 @@ function boot(route, store) {
   const dom = new JSDOM('<!doctype html><body><input id="zai-phone-input" value=""></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://chat.zalo.me/' });
   const w = dom.window, calls = [], stored = [], copied = [], data = Object.assign({ ome_gas_url: GAS, ome_current_cs: 'Hà' }, store || {});
   w.chrome = { runtime: { lastError: null }, storage: { local: { get: (k, cb) => { const o = {}; (Array.isArray(k) ? k : Object.keys(k)).forEach((x) => { if (x in data) o[x] = data[x]; else if (!Array.isArray(k)) o[x] = k[x]; }); cb(o); }, set: (o) => stored.push(o) } } };
-  w.fetch = async (url, opt) => { calls.push({ url, opt }); const r = route(url, opt); if (r instanceof Error) throw r; return { json: async () => r }; };
+  w.fetch = async (url, opt) => { if (!/action=getKnowledge/.test(url)) calls.push({ url, opt }); const r = route(url, opt); if (r instanceof Error) throw r; return { json: async () => r }; };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   w.eval(MENH); w.eval(MEO);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

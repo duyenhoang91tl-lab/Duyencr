@@ -372,7 +372,7 @@
 <div id="pv"><img alt=""></div>
 <audio id="aud" playsinline preload="none"></audio>
 <div id="toast"></div>
-<script src="js/79-b-menh-tinh.js"></script>
+<script src="js/79-b-menh-tinh.js?v=20261217d"></script>
 <script src="js/79-c-than-so-hoc.js"></script>
 <script>
 'use strict';
@@ -1082,6 +1082,13 @@ async function giaLoadBanned() {
   try { var c = JSON.parse(ls('vt_banned') || 'null'); if (c && Array.isArray(c.list)) { GI.banned = c.list; if (Date.now() - c.ts < 1800000) return; } } catch (e) {}
   try { var j = await getJson(GAS + '?action=getKnowledge', 20000); if (j && Array.isArray(j.bannedWords)) { GI.banned = j.bannedWords; ls('vt_banned', JSON.stringify({ ts: Date.now(), list: j.bannedWords })); giaPreview(); } } catch (e) {}
 }
+// 💎 Ý nghĩa đá/ngọc admin sửa (CRM › Cấu hình › 🔮): getKnowledge.menhContent → menhApplyContent_ (cache 30 phút). Lỗi mạng = giữ bản đang có.
+async function mhLoadContent() {
+  if (typeof menhApplyContent_ !== 'function') return;
+  try { var c = JSON.parse(ls('vt_menh_content') || 'null'); if (c && c.v && typeof c.v === 'object') { menhApplyContent_(c.v); if (Date.now() - c.ts < 1800000) return; } } catch (e) {}
+  try { var j = await getJson(GAS + '?action=getKnowledge', 20000); if (j && j.menhContent && typeof j.menhContent === 'object' && !Array.isArray(j.menhContent)) { menhApplyContent_(j.menhContent); ls('vt_menh_content', JSON.stringify({ ts: Date.now(), v: j.menhContent })); } } catch (e) {}
+}
+window.addEventListener('load', function () { mhLoadContent(); });
 async function giaPosLoad() {
   if (GI.posState) return;
   GI.posState = 'loading'; GI.pos = []; giaDrawRes();

@@ -687,6 +687,151 @@ function posKeyTest_(data) {
   } catch (err) { return jsonOut_({ ok: false, error: _posApiClean_(err && err.message || err) }); }
 }
 
+// ─── API BASE (Base.vn Workflow) — chi tai khoan BASE_KEY_OWNER_ (= duyenht) gan trong web (Duyen 2026-12-18: "cai de duyenht gan api base, CRM doc so tu Base y nhu POS") ───
+// Luu o Script Properties BASE_API_KEY (access_token cua app Workflow) + BASE_DOMAIN (host goi API, vd "workflow.congty.com"; go "congty.com" thi tu them "workflow."). KHONG de lo qua Settings/getSetting.
+// BUOC 1 (khoi nay): giu key + thu ket noi bang endpoint DA XAC NHAN trong tai lieu Base (POST /extapi/v1/workflows/get, body form, access_token). CHUA co code doc danh sach job:
+// endpoint lay danh sach job + ten truong tra ve CHUA xac nhan (xem docs/BASE-API.md) → KHONG doan, cho Duyen gui request mau tu Postman roi moi viet buoc 2.
+// 4 action POST (baseKeyStatus/Save/Delete/Test), deu CAN token + admin + dung tai khoan duyenht (cung chot voi _posKeyAdmin_). Key KHONG bao gio tra nguyen ve client; moi thong bao loi qua _baseApiClean_.
+var BASE_KEY_OWNER_ = POS_KEY_OWNER_;
+function _baseKeyAdmin_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };
+  if (u.role !== 'admin') return { err: jsonOut_({ error: 'Chi admin moi duoc cai API Base.', code: 'FORBIDDEN' }) };
+  if (String(u.username || '').trim().toLowerCase() !== BASE_KEY_OWNER_) return { err: jsonOut_({ error: 'Muc Ket noi Base (API) chi tai khoan ' + BASE_KEY_OWNER_ + ' duoc xem va sua.', code: 'FORBIDDEN' }) };
+  return { user: u };
+}
+function _baseKeyValid_(k) { return k.length >= 10 && k.length <= 300 && !/\s/.test(k); }
+// Chuan hoa host: bo giao thuc/duong dan/cong, chu thuong, tu them "workflow." neu thieu; ten mien khong hop le → '' (chan nhap linh tinh vi key se duoc gui toi host nay).
+function _baseHostNorm_(s) {
+  var h = String(s == null ? '' : s).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '');
+  if (!h) return '';
+  if (h.indexOf('workflow.') !== 0) h = 'workflow.' + h;
+  return /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(h) ? h : '';
+}
+function _baseApiUrl_(host, path) { return 'https://' + host + '/extapi/v1/' + path; }
+// Base access token v2 (tu 31/12/2025 Base chi cap v2; v1 het han het Quy II/2026): PHAI truyen bang key access_token_v2. Truyen vao key access_token → Base bao access_token_invalid_2.
+function _baseAuthKey_() { return 'access_token_v2'; }
+// Dich ma loi Base (theo tai lieu HDSD Access Token v2) ra cau tieng Viet de Duyen biet phai lam gi. Ma la → '' (giu nguyen cau Base da che key).
+function _baseErrMsg_(raw) {
+  var m = String(raw == null ? '' : raw);
+  if (/access_token_invalid_2/.test(m)) return 'Base bao access_token_invalid_2: key duoc gui sai kieu (token v2 phai gui bang access_token_v2). Neu van thay loi nay sau ban cap nhat, bao Claude.';
+  if (/access_token_v2_not_found/.test(m)) return 'Base bao access_token_v2_not_found: Base khong nhan duoc token v2.';
+  if (/access_token_v2_expired/.test(m)) return 'Token v2 vua het han. Vao account.base.vn/tokensv2 tao token moi (ung dung Workflow) roi dan lai.';
+  if (/access_token_v2_invalid_3/.test(m)) return 'Token v2 khong dung duoc: da het han/bi xoa/bi tat, KHONG TON TAI, hoac la token cua ung dung khac (phai chon ung dung Workflow). Kiem tra lai o account.base.vn/tokensv2.';
+  if (/access_token_v2_invalid_1/.test(m)) return 'Chuoi dan vao khong phai token v2 (rong hoac sai dinh dang). Dan lai API Key lay bang nut Hien thi → Sao chep o account.base.vn/tokensv2.';
+  if (/access_token_v2_insufficient_scopes/.test(m)) return 'Token v2 thieu pham vi (scope) quyen. Sua token o account.base.vn/tokensv2, them quyen doc cho ung dung Workflow.';
+  return '';
+}
+function _baseApiClean_(s, key) {
+  var t = String(s == null ? '' : s).replace(/access_token(_v2)?=[^&\s'"]+/g, 'access_token$1=***');
+  if (key && String(key).length >= 10) t = t.split(String(key)).join('***');
+  return t;
+}
+function baseKeyStatus_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim();
+  return jsonOut_({ ok: true, configured: !!key, masked: key ? _maskKey_(key) : '', host: String(pr.getProperty('BASE_DOMAIN') || '').trim() });
+}
+function baseKeySave_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var key = String(data.key == null ? '' : data.key).trim(), host = _baseHostNorm_(data.domain);
+  if (!_baseKeyValid_(key)) return jsonOut_({ error: 'Key khong hop le (10-300 ky tu, khong co khoang trang).' });
+  if (!host) return jsonOut_({ error: 'Ten mien Base khong hop le (vd workflow.congty.com).' });
+  var pr = PropertiesService.getScriptProperties();
+  pr.setProperty('BASE_API_KEY', key); pr.setProperty('BASE_DOMAIN', host);
+  return jsonOut_({ ok: true, masked: _maskKey_(key), host: host });
+}
+function baseKeyDelete_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  pr.deleteProperty('BASE_API_KEY'); pr.deleteProperty('BASE_DOMAIN');
+  return jsonOut_({ ok: true });
+}
+// Thu ket noi: key/ten mien vua go (chua luu) hoac da luu. Chi DOC (workflows/get), khong ghi gi. Dinh dang phan hoi chua xac nhan → doc khoan dung, tra them danh sach TEN truong cap 1 (khong gia tri) de doi chieu.
+function baseKeyTest_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties();
+  var key = String(data.key == null ? '' : data.key).trim() || String(pr.getProperty('BASE_API_KEY') || '').trim();
+  var hostIn = String(data.domain == null ? '' : data.domain).trim();
+  var host = hostIn ? _baseHostNorm_(hostIn) : String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key) return jsonOut_({ ok: false, error: 'Chua co key de thu.' });
+  if (!_baseKeyValid_(key)) return jsonOut_({ ok: false, error: 'Key khong hop le (10-300 ky tu, khong co khoang trang).' });
+  if (!host) return jsonOut_({ ok: false, error: hostIn ? 'Ten mien Base khong hop le (vd workflow.congty.com).' : 'Chua co ten mien Base.' });
+  try {
+    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, 'workflows/get'), { method: 'post', payload: (function () { var pl = {}; pl[_baseAuthKey_()] = key; return pl; })(), muteHttpExceptions: true });
+    var code = resp.getResponseCode();
+    if (code !== 200) return jsonOut_({ ok: false, host: host, error: 'Base tra ma ' + code + (code === 401 || code === 403 || code === 404 ? ' (kiem tra lai key va ten mien)' : '') + '.' });
+    var d; try { d = JSON.parse(resp.getContentText()); } catch (pe) { return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu khong phai JSON (kiem tra lai ten mien).' }); }
+    if (!d || typeof d !== 'object') return jsonOut_({ ok: false, host: host, error: 'Base tra ve du lieu la.' });
+    if (d.code === 0 || d.code === '0') { var bm = _baseApiClean_(String(d.message || d.error || 'khong ro nguyen nhan'), key).substring(0, 200); return jsonOut_({ ok: false, host: host, error: _baseErrMsg_(bm) || ('Base bao loi: ' + bm) }); }
+    var out = { ok: true, host: host, fields: Object.keys(d).slice(0, 12) };
+    var list = Array.isArray(d.workflows) ? d.workflows : (d.data && Array.isArray(d.data.workflows) ? d.data.workflows : null);
+    if (list) { out.workflows = list.length; out.names = list.slice(0, 20).map(function (w) { return { id: String((w && w.id) || ''), name: String((w && w.name) || '').substring(0, 80) }; }); }
+    return jsonOut_(out);
+  } catch (err) { return jsonOut_({ ok: false, host: host, error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }); }
+}
+
+// ─── XEM MAU JOB BASE (chi doc, chi duyenht) — Duyen 2026-12-18: gui anh tai lieu Postman (endpoint co, NHUNG phan hoi mau khong co) nen KHONG doan ten truong.
+// Goi thu workflows/get → (chon luong) workflow/stages + workflow/jobs (limit nho) + job/get + job/custom.table cua job dau, tra CAU TRUC (duong dan truong + kieu) va 1-2 mau da che
+// (chuoi bi che tru khoa dang id/trang thai/ngay/tien) de viet bo anh xa sang cot sheet "DT TONG ". KHONG ghi gi, khong tra key.
+function _baseCall_(host, key, path, params) {
+  var p = {}; p[_baseAuthKey_()] = key; Object.keys(params || {}).forEach(function (k) { p[k] = params[k]; });
+  try {
+    var resp = UrlFetchApp.fetch(_baseApiUrl_(host, path), { method: 'post', payload: p, muteHttpExceptions: true }), code = resp.getResponseCode(), txt = resp.getContentText();
+    if (code !== 200) return { http: code, error: 'Base tra ma ' + code };
+    var j; try { j = JSON.parse(txt); } catch (e) { return { http: code, error: 'Khong phai JSON' }; }
+    if (j && (j.code === 0 || j.code === '0')) { var bm = _baseApiClean_(String(j.message || j.error || 'khong ro nguyen nhan'), key).substring(0, 200); return { http: code, error: _baseErrMsg_(bm) || ('Base bao loi: ' + bm) }; }
+    return { http: code, json: j };
+  } catch (err) { return { error: _baseApiClean_(err && err.message || err, key).substring(0, 200) }; }
+}
+// Che mau: giu so, boolean, null; chuoi chi giu khi khoa la id/trang thai/ngay gio/tien (va khong giong so dien thoai), con lai → 2 ky tu dau + ***. Ham thuan.
+function _baseMaskSample_(v, key, depth) {
+  if (depth > 6) return '...';
+  if (Array.isArray(v)) return v.slice(0, 2).map(function (x) { return _baseMaskSample_(x, key, depth + 1); });
+  if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = _baseMaskSample_(v[k], k, depth + 1); }); return o; }
+  if (typeof v !== 'string') return v;
+  var keep = /(^|_)(id|hid|type|key|status|stage|kind|code|date|time|since|deadline|finish|created|updated|color|icon|gia|tien|coc|value|amount|price|total)(_|$)/i.test(String(key || ''));
+  if (keep && !/phone|sdt|mobile/i.test(String(key || '')) && v.length <= 60) return v;
+  return v.length > 2 ? v.substring(0, 2) + '***' : '***';
+}
+function _baseShape_(j) { var sh = _posShapeOf_(_baseMaskSample_(j, '', 0)), keys = Object.keys(sh.paths), paths = {}; keys.slice(0, 150).forEach(function (k) { paths[k] = sh.paths[k]; }); return { paths: paths, pathsCut: keys.length > 150 ? keys.length : 0, sample: sh.sample }; }
+// Mang dau tien (sau toi da 3 cap) co phan tu la doi tuong co `id` — vi dinh dang phan hoi chua xac nhan. Tra mang hoac null.
+function _baseFindList_(d, depth) {
+  if (!d || typeof d !== 'object' || (depth || 0) > 3) return null;
+  if (Array.isArray(d)) return (d.length && d[0] && typeof d[0] === 'object' && d[0].id != null) ? d : null;
+  var ks = Object.keys(d);
+  for (var i = 0; i < ks.length; i++) { var r = _baseFindList_(d[ks[i]], (depth || 0) + 1); if (r) return r; }
+  return null;
+}
+function baseJobsProbe_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var wf = String(data.workflowId == null ? '' : data.workflowId).trim();
+  if (wf && !/^\d{1,12}$/.test(wf)) return jsonOut_({ ok: false, error: 'Ma luong khong hop le (chi so).' });
+  var lim = Math.max(1, Math.min(5, parseInt(data.limit, 10) || 3));
+  var out = { ok: true, host: host };
+  var w = _baseCall_(host, key, 'workflows/get', {});
+  if (w.error) return jsonOut_({ ok: false, host: host, error: w.error });
+  var wl = _baseFindList_(w.json, 0) || [];
+  out.workflows = wl.slice(0, 50).map(function (x) { return { id: String(x.id), name: String(x.name || '').substring(0, 80) }; });
+  if (!wf) { out.need = 'workflowId'; out.shape = { workflows: _baseShape_(w.json) }; return jsonOut_(out); }
+  out.workflowId = wf; out.calls = {};
+  var st = _baseCall_(host, key, 'workflow/stages', { id: wf });
+  out.calls.stages = st.error ? { error: st.error } : _baseShape_(st.json);
+  var jb = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: lim });
+  out.calls.jobs = jb.error ? { error: jb.error } : _baseShape_(jb.json);
+  var list = jb.json ? _baseFindList_(jb.json, 0) : null, first = list && list[0] ? String(list[0].id) : '';
+  out.jobsFound = list ? list.length : 0;
+  if (first && /^\d{1,15}$/.test(first)) {
+    var g = _baseCall_(host, key, 'job/get', { id: first });
+    out.calls.jobGet = g.error ? { error: g.error } : _baseShape_(g.json);
+    var c = _baseCall_(host, key, 'job/custom.table', { id: first });
+    out.calls.jobCustomTable = c.error ? { error: c.error } : _baseShape_(c.json);
+  }
+  return jsonOut_(out);
+}
+
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
 // nen KHONG doan ten truong: action nay goi thu GET /shops/{id}/orders voi vai kieu tham so ngay, tra ve CAU TRUC (duong dan truong + kieu) va 1-2 don
 // mau da che SDT/ten khach de doi chieu truoc khi viet bo anh xa sang cot A:T cua sheet "pos". KHONG ghi gi, khong tra key.
@@ -970,7 +1115,7 @@ function menhReply_(r, opts){
   var who = r.hasDate ? 'sinh ngày ' + r.src : 'sinh năm ' + r.year;
   var s = 'Dạ ' + xh + ' ' + who + ' (năm ' + r.canChi + ') thuộc mệnh ' + r.hanh + ' – ' + r.napAm + ' (' + r.napAmY + ') ạ.\n' +
     '🎨 Màu tương hợp (bản mệnh ' + r.hanh + '): ' + low(r.tuongHop) + '.\n' +
-    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ vận may): ' + low(r.tuongSinh) + '.';
+    '🌱 Màu tương sinh (hành ' + r.hanhSinh + ' sinh ' + r.hanh + ', hỗ trợ thuận lợi): ' + low(r.tuongSinh) + '.';
   return s;   // 2026-12-17 (Duyên): câu gửi khách KHÔNG còn dòng "Màu nên tránh" và dòng xin ngày sinh / trước-sau Tết
 }
 // parsed (từ menhParse_) → 'YYYY-MM-DD' khi có ngày đầy đủ, ngược lại ''
@@ -992,7 +1137,7 @@ var MENH_DA_ = {
           ['Tourmaline xanh', 'Tourmaline xanh mang ý nghĩa cân bằng, vững tâm và mang năng lượng mạnh mẽ, giúp người đeo đưa ra quyết định sáng suốt trong cuộc sống.', ['tourmaline xanh', 'tour xanh']]],
   'Thủy': [['Aquamarine', 'Sắc xanh biển trong trẻo của Aquamarine gắn liền với sự thanh mát, bình tâm và khả năng giao tiếp hài hòa, hỗ trợ người đeo giữ được sự điềm tĩnh.', ['aquamarine', 'aqua']],
            ['Thạch anh tóc đen', 'Thạch anh tóc đen mang sắc thái trầm ổn, tượng trưng cho sự vững vàng và hỗ trợ bảo vệ nguồn năng lượng tích cực, giúp tinh thần tập trung và kiên định hơn.', ['thach anh toc den']],
-           ['Topaz', 'Topaz được nhiều người yêu thích với ý nghĩa mang lại sự sáng suốt, thuận lợi trong công việc và hỗ trợ thu hút những điều tốt đẹp.', ['topaz']],
+           ['Topaz', 'Topaz được nhiều người yêu thích với ý nghĩa đem đến sự sáng suốt, thuận lợi trong công việc và hỗ trợ thu hút những điều tốt đẹp.', ['topaz']],
            ['Sapphire', 'Thuộc nhóm đá quý cao cấp, Sapphire tượng trưng cho sự điềm tĩnh, trí tuệ và sự gắn kết bền lâu, thường được chọn cho các mong cầu về sự nghiệp và sự vững vàng.', ['sapphire', 'saphire', 'sapphia', 'saphia']]],
   'Hỏa': [['Thạch anh dâu hồng', 'Sắc hồng nhẹ nhàng của thạch anh dâu hồng gắn liền với sự ấm áp, dịu dàng, hỗ trợ các mối quan hệ gần gũi, gia đạo hòa thuận và sự cởi mở trong giao tiếp.', ['thach anh dau hong']],
           ['Ruby', 'Là dòng đá quý nổi bật với sắc đỏ rực rỡ, Ruby tượng trưng cho nhiệt huyết, tình yêu, sự tự tin và ý chí mạnh mẽ, hỗ trợ tinh thần quyết đoán trong công việc.', ['ruby']],
@@ -1006,11 +1151,11 @@ var MENH_DA_ = {
 // Ngọc: không kén mệnh. [tên, [ý nghĩa 1, ý nghĩa 2], [tên gõ không dấu]]
 var MENH_NGOC_ = [
   ['Ngọc lam thủy', ['Gắn liền với sắc xanh trời và mặt nước, ngọc lam thủy tượng trưng cho sự bình yên, chân thành, kết nối và bảo hộ. Nhiều nền văn hóa cổ đại xem đây là viên đá hộ mệnh giúp xua bớt năng lượng tiêu cực và giữ tinh thần thư thái.', 'Dòng năng lượng của ngọc lam thiên về sự êm dịu, cân bằng cảm xúc và hỗ trợ giao tiếp hài hòa, giúp người đeo điềm tĩnh trước áp lực.'], ['ngoc lam thuy', 'lam thuy', 'ngoc lam']],
-  ['Ngọc cẩm thạch', ['Tượng trưng cho phú quý, sang trọng, vượng khí và sự thuận lợi trong công danh sự nghiệp. Đây là dòng ngọc thường gắn với hình ảnh thịnh vượng và bản lĩnh.', 'Ngọc mang trường khí sắc nét, mạnh mẽ và thúc đẩy sự tự tin, giúp người đeo giữ sự minh mẫn khi đưa ra quyết định hoặc làm ăn, giao thương.'], ['ngoc cam thach', 'cam thach']],
+  ['Ngọc cẩm thạch', ['Tượng trưng cho phú quý, sang trọng, vượng khí và sự thuận lợi trong công danh sự nghiệp. Đây là dòng ngọc thường gắn với hình ảnh sung túc và bản lĩnh.', 'Ngọc mang trường khí sắc nét, mạnh mẽ và thúc đẩy sự tự tin, giúp người đeo giữ sự minh mẫn khi đưa ra quyết định hoặc làm ăn, giao thương.'], ['ngoc cam thach', 'cam thach']],
   ['Ngọc bích', ['Ngọc bích nổi tiếng với sắc xanh trầm ấm hoặc xanh rêu mộc mạc, đại diện cho sự trường thọ, sự bền bỉ và đức hạnh. Trong văn hóa Á Đông, ngọc bích gắn liền với lối sống dưỡng sinh, bồi dưỡng nền tảng lâu dài.', 'Năng lượng của ngọc bích tạo cảm giác ấm áp, ổn định, hợp với người muốn giữ sự an yên, chăm sóc cơ thể.'], ['ngoc bich']]
 ];
 // 3 đá mệnh nào cũng đeo được: [tên, [tên gõ không dấu], ý nghĩa (Duyên gửi 2026-12-17; Tourmaline là lời kể của em Hiền, giữ nguyên)]. Chỉ nêu ý nghĩa khi khách HỎI (không nằm trong câu gợi ý theo mệnh).
-var MENH_DA_CHUNG_ = [['Hắc nguyệt quang', ['hac nguyet quang'], '• Sự trầm ổn và vững vàng: Sắc sẫm đặc trưng mang lại cảm giác sâu lắng, hỗ trợ tinh thần giữ được sự bình tĩnh và kiên định.\n• Trực giác và sự cân bằng nội tâm: Nhiều người lựa chọn dòng đá này để hỗ trợ lắng nghe trực giác và giữ nhịp cảm xúc hài hòa.\n• Sự bảo vệ năng lượng tích cực: Được ưa chuộng với ý nghĩa hỗ trợ duy trì nguồn năng lượng ổn định khi làm việc hoặc di chuyển.'], ['Opal', ['opal'], '• Sự tươi mới và sáng tạo: Ánh màu biến ảo đặc trưng gắn liền với sự linh hoạt, nguồn cảm hứng và tinh thần cởi mở.\n• Niềm vui và sự lạc quan: Thường được yêu thích vì sắc thái rực rỡ, hỗ trợ mang lại cảm giác nhẹ nhàng, phấn chấn trong cuộc sống.\n• Sự hài hòa trong các mối quan hệ: Nhiều người chọn Opal với mong cầu sự kết nối nhẹ nhàng và gắn bó thêm các mối quan hệ xung quanh.'], ['Tourmaline', ['tourmaline'], 'Tourmaline là dòng đá em Hiền đặc biệt yêu thích và gắn bó suốt hơn một thập kỷ. Em thích không chỉ vì màu sắc hay đường vân riêng biệt mà còn bởi cảm giác nó mang lại khi đeo.\nTourmaline thường được nhắc đến với năng lượng tích cực, sự cân bằng và thuận lợi. Mỗi viên em chọn đều được xem kỹ từ màu, vân đến tổng thể, gần như không viên nào giống hệt nhau nên khi hợp sẽ giống như một món đồ rất riêng.\nĐiều đặc biệt là cảm giác vững tâm khi đeo Tourmaline—như một điểm nhắc bình tĩnh mỗi khi đứng trước quyết định khó. Em hay đeo ở ngón trỏ hoặc ngón giữa; những lúc chuyện không như ý, em nhẹ nhàng xoay trên mặt nhẫn 9 vòng để chậm lại, hít thở, bình tĩnh nhìn nhận. Cuộc sống có lúc lên xuống, đôi khi chỉ cần một điểm tựa nhắc mình đừng vội, đừng loạn rồi sẽ tìm được cách.\nSau hơn một thập kỷ, Tourmaline vẫn luôn là dòng đá em Hiền giữ bên mình: mỗi viên một vẻ, một nét riêng, như người bạn đồng hành qua cả ngày vui lẫn ngày khó trong cuộc sống.']];
+var MENH_DA_CHUNG_ = [['Hắc nguyệt quang', ['hac nguyet quang'], '• Sự trầm ổn và vững vàng: Sắc sẫm đặc trưng đem đến cảm giác sâu lắng, hỗ trợ tinh thần giữ được sự bình tĩnh và kiên định.\n• Trực giác và sự cân bằng nội tâm: Nhiều người lựa chọn dòng đá này để hỗ trợ lắng nghe trực giác và giữ nhịp cảm xúc hài hòa.\n• Sự bảo vệ năng lượng tích cực: Được ưa chuộng với ý nghĩa hỗ trợ duy trì nguồn năng lượng ổn định khi làm việc hoặc di chuyển.'], ['Opal', ['opal'], '• Sự tươi mới và sáng tạo: Ánh màu biến ảo đặc trưng gắn liền với sự linh hoạt, nguồn cảm hứng và tinh thần cởi mở.\n• Niềm vui và sự lạc quan: Thường được yêu thích vì sắc thái rực rỡ, hỗ trợ đem đến cảm giác nhẹ nhàng, phấn chấn trong cuộc sống.\n• Sự hài hòa trong các mối quan hệ: Nhiều người chọn Opal với mong cầu sự kết nối nhẹ nhàng và gắn bó thêm các mối quan hệ xung quanh.'], ['Tourmaline', ['tourmaline'], 'Tourmaline là dòng đá em Hiền đặc biệt yêu thích và gắn bó suốt hơn một thập kỷ. Em thích không chỉ vì màu sắc hay đường vân riêng biệt mà còn bởi cảm giác nó đem đến khi đeo.\nTourmaline thường được nhắc đến với năng lượng tích cực, sự cân bằng và thuận lợi. Mỗi viên em chọn đều được xem kỹ từ màu, vân đến tổng thể, gần như không viên nào giống hệt nhau nên khi hợp sẽ giống như một món đồ rất riêng.\nĐiều đặc biệt là cảm giác vững tâm khi đeo Tourmaline—như một điểm nhắc bình tĩnh mỗi khi đứng trước quyết định khó. Em hay đeo ở ngón trỏ hoặc ngón giữa; những lúc chuyện không như ý, em nhẹ nhàng xoay trên mặt nhẫn 9 vòng để chậm lại, hít thở, bình tĩnh nhìn nhận. Cuộc sống có lúc lên xuống, đôi khi chỉ cần một điểm tựa nhắc mình đừng vội, đừng loạn rồi sẽ tìm được cách.\nSau hơn một thập kỷ, Tourmaline vẫn luôn là dòng đá em Hiền giữ bên mình: mỗi viên một vẻ, một nét riêng, như người bạn đồng hành qua cả ngày vui lẫn ngày khó trong cuộc sống.']];
 var MENH_DA_LUU_Y_ = 'Lưu ý cho sale: Tourmaline KHÔNG áp dụng với linh vật tỳ hưu, hồ ly.';
 function menhDaNames_(arr){ var o = []; for (var i = 0; i < arr.length; i++) o.push(arr[i][0]); return o; }
 // Gợi ý đá ngọc theo mệnh r (từ menhTinh_) → đoạn gửi khách: câu gợi ý (tương sinh / tương hợp / ngọc) + ý nghĩa từng đá được gợi ý + 3 đá mệnh nào cũng đeo được. opts.xungHo mặc định "chị".
@@ -1068,6 +1213,33 @@ function menhDaLuuY_(list){
   for (var i = 0; list && i < list.length; i++) if (/^Tourmaline/.test(list[i].ten)) return MENH_DA_LUU_Y_;
   return '';
 }
+
+// ── Admin sửa Ý NGHĨA đá/ngọc (Settings 'menhContentCfg') ──
+// cfg = { da:{'Tên đá':'ý nghĩa'}, ngoc:{...}, chung:{...} } (server đã lọc từ cấm + tên lạ rồi mới đưa xuống). Áp lên BẢN MẶC ĐỊNH (chụp lần đầu) nên gọi lại nhiều lần/đổi cfg đều đúng; cfg rỗng = về mặc định. Tên so khớp không phân biệt hoa thường/dấu. Trả số mục đã áp.
+var MENH_SNAP_ = null;
+function menhSnap_(){ if (!MENH_SNAP_) MENH_SNAP_ = JSON.stringify({ da: MENH_DA_, ngoc: MENH_NGOC_, chung: MENH_DA_CHUNG_ }); return JSON.parse(MENH_SNAP_); }
+// Danh mục BẢN MẶC ĐỊNH: [{kind:'da'|'ngoc'|'chung', ten, hanh ('' nếu ngọc/chung), y}] — để màn admin liệt kê + đối chiếu.
+function menhCatalog_(){
+  var s = menhSnap_(), out = [];
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ out.push({ kind: 'da', ten: d[0], hanh: h, y: d[1] }); }); });
+  s.ngoc.forEach(function(g){ out.push({ kind: 'ngoc', ten: g[0], hanh: '', y: g[1].join(' ') }); });
+  s.chung.forEach(function(g){ out.push({ kind: 'chung', ten: g[0], hanh: '', y: g[2] }); });
+  return out;
+}
+function menhApplyContent_(cfg){
+  var s = menhSnap_(), n = 0; cfg = cfg || {};
+  function pick(sec, ten){
+    var m = cfg[sec]; if (!m || typeof m !== 'object') return '';
+    var f = menhDaFold_(ten);
+    for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k) && menhDaFold_(k) === f) return String(m[k] == null ? '' : m[k]).trim().slice(0, 1500);
+    return '';
+  }
+  Object.keys(s.da).forEach(function(h){ s.da[h].forEach(function(d){ var t = pick('da', d[0]); if (t) { d[1] = t; n++; } }); });
+  s.ngoc.forEach(function(g){ var t = pick('ngoc', g[0]); if (t) { g[1] = [t]; n++; } });
+  s.chung.forEach(function(g){ var t = pick('chung', g[0]); if (t) { g[2] = t; n++; } });
+  MENH_DA_ = s.da; MENH_NGOC_ = s.ngoc; MENH_DA_CHUNG_ = s.chung;
+  return n;
+}
 // ===== END menh-lib =====
 
 // ─── AI TỰ TRẢ LỜI MỆNH KHI KHÁCH NHẮN NĂM/NGÀY SINH (Duyên 2026-12-10, mệnh Bước 3a) ───
@@ -1102,12 +1274,12 @@ function _menhExtract_(text) {
 }
 // 💎 Đoạn gợi ý đá ngọc (câu mẫu của Duyên) — chỉ phần câu, không kèm ý nghĩa từng đá (đỡ nặng prompt). Lỗi → ''.
 function _menhDaSentence_(r) {
-  try { return String(menhDaReply_(r) || '').split('\n\n💎')[0]; } catch (e) { return ''; }
+  try { _menhContentEnsure_(); return String(menhDaReply_(r) || '').split('\n\n💎')[0]; } catch (e) { return ''; }
 }
 // 💎 Khách HỎI Ý NGHĨA đá/ngọc (tin khách mới nhất) → nạp đúng nội dung team chốt để AI trả lời, KHÔNG tự bịa. Không khớp → ''.
 function _daNgocAiBlock_(userMsg) {
   var list = [];
-  try {
+  try { _menhContentEnsure_();
     var lines = String(_customerTextAll_(userMsg) || '').split(/\n---\n|\n/).map(function (x) { return String(x || '').trim(); }).filter(String);
     if (!lines.length) return '';
     list = menhDaHoi_(lines[lines.length - 1]);

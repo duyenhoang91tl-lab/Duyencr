@@ -40,7 +40,9 @@ function render(c, o) { state(c, o || {}); vm.runInContext('_cfgRender()', c); r
 // 2a) thiếu khuôn → y hệt bản cũ từng ký tự
 if (OLD) {
   for (const o of [{ loaded: false }, { loaded: true, last: 0 }, { loaded: true, last: Date.now() - 60000 }]) {
-    const a = render(load(NEW, false), o), b = render(load(OLD, false), o);
+    // Mục 🔮 Nội dung Mèo AI mệnh (2026-12-17) là phần THÊM chủ ý: cắt đúng đoạn HTML của nó (có mặt = bắt buộc) rồi so phần còn lại với bản cũ.
+    const cn = load(NEW, false), menh = vm.runInContext('_cfgMenhHtml_()', cn), full = render(cn, o), a = full.split(menh).join(''), b = render(load(OLD, false), o);
+    t(full !== a && menh.length > 200, 'mục 🔮 Nội dung Mèo AI mệnh có mặt trong trang Cấu hình');
     t(a === b && a.length > 1000, 'thiếu js/68+76+78: HTML y hệt bản cũ (loaded=' + o.loaded + ', last=' + (o.last ? 'có' : 'không') + ', ' + a.length + ' ký tự)');
   }
 } else console.log('skip so với bản cũ (không có commit 784b347 trong bản clone này)');

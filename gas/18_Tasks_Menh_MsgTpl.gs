@@ -716,7 +716,7 @@ function getMessengerKnowledge_() {
     if (!cannedData[c][1]) continue;
     canned.push({ nhom: cannedData[c][0], id: cannedData[c][1], label: cannedData[c][2], text: cannedData[c][3] });
   }
-  return { ok: true, menhTable: menhTable, canned: canned, bannedWords: readBannedWords_() };
+  return { ok: true, menhTable: menhTable, canned: canned, bannedWords: readBannedWords_(), menhContent: _menhContentForClient_() };
 }
 
 // ─── MAU AI DA HOC (AIContext, type = combo_template) — do CS bam "Luu de AI hoc" tren Pancake/Zalo ───

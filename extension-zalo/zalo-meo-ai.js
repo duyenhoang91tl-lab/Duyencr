@@ -66,7 +66,8 @@
     page: 'Zalo', posKey: 'zaiMeoPos',
     send: zaloSend_,
     phone: () => { const el = document.getElementById('zai-phone-input'); return el ? el.value : ''; },   // ô SĐT của panel Zalo AI
-    cs: async () => String((await store_(['ome_current_cs'])).ome_current_cs || '')                        // CS đang chọn (zalo-content.js lưu ở đây)
+    cs: async () => String((await store_(['ome_current_cs'])).ome_current_cs || ''),                       // CS đang chọn (zalo-content.js lưu ở đây)
+    menhKnowledge: () => gasGet_('action=getKnowledge')
   };
   //>>> ENV
   //<<< SHARED (GIỐNG HỆT extension-zalo/zalo-meo-ai.js — sửa ở đây thì chép nguyên sang đó; tools/test-meo-sync.js đỏ nếu lệch)
@@ -434,6 +435,7 @@
   function init_() {
     if (!document.body) return false;
     safe(() => { const g = {}; g[ENV.posKey] = null; chrome.storage.local.get(g, (v) => { const q = v && v[ENV.posKey]; if (q && typeof q.l === 'number') { S.pos = q; if (fab) placeFab_(); } }); });
+    safe(() => { const P = window.PkMenh; if (P && P.loadContent && ENV.menhKnowledge) P.loadContent(ENV.menhKnowledge); });   // ý nghĩa đá/ngọc admin sửa — nạp nền, lỗi = giữ bản đang có
     build_(); return true;
   }
   if (!init_()) document.addEventListener('DOMContentLoaded', init_, { once: true });

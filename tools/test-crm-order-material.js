@@ -25,7 +25,14 @@ vm.runInContext("_coPickAdd(0)", w);
 ok(vm.runInContext("_co.items.length", w) === 2, 'chất liệu nhiều lựa chọn: thêm lần nữa = dòng mới (để chọn chất liệu khác)');
 // SP chất liệu đơn: như cũ
 vm.runInContext("_coPick.list = [{ t: 'Vòng bạc', c: 'Bạc 925', s: '', mau: '', p: 300 }]; _coPickAdd(0)", w);
-ok(vm.runInContext("_co.items[2].note", w) === 'Bạc 925' && !vm.runInContext("_co.items[2].matOpts", w), 'chất liệu đơn giữ nguyên hành vi cũ');
-const html = vm.runInContext("_coMatHtml(_co.items[0], 0)", w);
-ok(/type="checkbox"/.test(html) && /chưa chọn/.test(html), 'giao diện có ô tick + nhắc chưa chọn');
+ok(vm.runInContext("_co.items[0].note", w) === 'Bạc 925' && !vm.runInContext("_co.items[0].matOpts", w), 'chất liệu đơn giữ nguyên hành vi cũ');
+const html = vm.runInContext("_coMatHtml(_co.items[1], 1)", w);
+ok(/<details/.test(html) && /type="checkbox"/.test(html) && /bỏ qua cũng được/.test(html) && !/ open[ >]/.test(html.split('>')[0] + '>'), 'giao diện là DROPDOWN (details) đóng sẵn + ô tick + ghi "bỏ qua cũng được"');
+ok((html.match(/type="checkbox"/g) || []).length === vm.runInContext("_co.items[1].matOpts.length", w), 'dropdown liệt kê ĐỦ mọi chất liệu');
+vm.runInContext("_co.items[1].matOpen = true", w); ok(/<details open/.test(vm.runInContext("_coMatHtml(_co.items[1], 1)", w)), 'nhớ trạng thái mở dropdown');
+vm.runInContext("_coMatOpen(1, false)", w); ok(!/<details open/.test(vm.runInContext("_coMatHtml(_co.items[1], 1)", w)), 'đóng lại được');
+const rowHtml = vm.runInContext("_coItemRow(_co.items[1], 1)", w);
+ok(/display:none;gap:6px 8px[^"]*"><input id="co-code-1"/.test(rowHtml), 'hàng Mã SP (POS) ẨN mặc định');
+vm.runInContext("_co.showCodes = true", w); ok(/display:flex;gap:6px 8px[^"]*"><input id="co-code-1"/.test(vm.runInContext("_coItemRow(_co.items[1], 1)", w)), 'bật "Hiện mã SP" thì hiện hàng mã');
+vm.runInContext("_co.showCodes = false", w);
 console.log('ALL CRM-ORDER-MATERIAL TESTS PASSED');

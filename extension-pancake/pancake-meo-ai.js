@@ -19,7 +19,8 @@
     // Pancake: mọi cuộc gọi dữ liệu đi qua background (ASK_PRICE / ASK_STOCK / LOOKUP_CUSTOMER / GET_REMINDERS)
     send: (msg) => new Promise((res) => { try { chrome.runtime.sendMessage(msg, (r) => { try { void chrome.runtime.lastError; } catch (_) {} res(r || null); }); } catch (e) { res(null); } }),
     phone: () => { const el = document.querySelector('#pk-ai-phone-input'); return el ? el.value : ''; },   // ô SĐT của panel Pancake
-    cs: async () => { const el = document.querySelector('#pk-cs-sel'); return el ? el.value : ''; }          // CS đang chọn trong panel
+    cs: async () => { const el = document.querySelector('#pk-cs-sel'); return el ? el.value : ''; },         // CS đang chọn trong panel
+    menhKnowledge: async () => { const r = await ENV.send({ type: 'GET_KNOWLEDGE' }); return r && r.ok ? r.data : null; }
   };
   //>>> ENV
   //<<< SHARED (GIỐNG HỆT extension-zalo/zalo-meo-ai.js — sửa ở đây thì chép nguyên sang đó; tools/test-meo-sync.js đỏ nếu lệch)
@@ -387,6 +388,7 @@
   function init_() {
     if (!document.body) return false;
     safe(() => { const g = {}; g[ENV.posKey] = null; chrome.storage.local.get(g, (v) => { const q = v && v[ENV.posKey]; if (q && typeof q.l === 'number') { S.pos = q; if (fab) placeFab_(); } }); });
+    safe(() => { const P = window.PkMenh; if (P && P.loadContent && ENV.menhKnowledge) P.loadContent(ENV.menhKnowledge); });   // ý nghĩa đá/ngọc admin sửa — nạp nền, lỗi = giữ bản đang có
     build_(); return true;
   }
   if (!init_()) document.addEventListener('DOMContentLoaded', init_, { once: true });

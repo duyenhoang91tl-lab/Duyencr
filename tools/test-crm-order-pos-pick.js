@@ -50,7 +50,7 @@ const POS = { ok: true, items: [
   // giá nhỏ: 80.000đ không bị nhân 1000
   w._coPick.list = w._coSearch('charm lẻ giá nhỏ'); ok(w._coPick.list.length === 1, 'tìm charm giá nhỏ');
   await w._coPickAdd(0);
-  ok(w._co.items[1].price === 80000, 'giá POS 80.000đ giữ nguyên (không ×1000)');
+  ok(w._co.items[0].price === 80000 && w._co.items[1].qty === 2, 'giá POS 80.000đ giữ nguyên (không ×1000)');
   ok(asked.length === 1, 'SP POS không có mã → hỏi posPrice gợi ý mã');
   w._coPick.q = 'nhẫn 4 lá mẫu số 10'; w._coPickRender();
   ok(/5\.550\.000/.test(els['co-pick-res'].innerHTML) && /giá đơn POS 09\/12\/2026/.test(els['co-pick-res'].innerHTML), 'danh sách hiện giá + ngày đơn POS');

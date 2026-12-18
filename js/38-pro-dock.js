@@ -472,8 +472,21 @@ function proCatBusy_(on){
   if (lg){ if (on) lg.setAttribute('aria-busy', 'true'); else lg.removeAttribute('aria-busy'); }
 }
 // Dock phải + panel trợ lý
+// 💎 Ý nghĩa đá/ngọc admin sửa (⚙ Cấu hình › 🔮): getKnowledge.menhContent → menhApplyContent_. Cache localStorage 30 phút; lỗi mạng/GAS cũ = giữ bản đang có.
+var _proMenhBusy_ = false;
+function proMenhContentLoad_(){
+  if (typeof menhApplyContent_ !== 'function' || typeof gsUrl === 'undefined' || !gsUrl) return Promise.resolve(false);
+  var c = null; try { c = JSON.parse(localStorage.getItem('ome_menh_content') || 'null'); } catch(e){ c = null; }
+  if (c && c.v && typeof c.v === 'object'){ try { menhApplyContent_(c.v); } catch(e){} if (typeof c.ts === 'number' && Date.now() - c.ts < 1800000) return Promise.resolve(true); }
+  if (_proMenhBusy_) return Promise.resolve(false); _proMenhBusy_ = true;
+  return fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=getKnowledge', { redirect:'follow' }).then(function(r){ return r.json(); }).then(function(d){
+    if (d && d.menhContent && typeof d.menhContent === 'object' && !Array.isArray(d.menhContent)){ menhApplyContent_(d.menhContent); try { localStorage.setItem('ome_menh_content', JSON.stringify({ ts: Date.now(), v: d.menhContent })); } catch(e){} return true; }
+    return false;
+  }).catch(function(){ return false; }).then(function(ok){ _proMenhBusy_ = false; return ok; });
+}
 function proDockEnsure_(){
   if (!proDockOn_() || document.getElementById('pro-dock')) return;
+  try { proMenhContentLoad_(); } catch(e){}
   var dock = document.createElement('div'); dock.id = 'pro-dock';
   dock.innerHTML = '<button type="button" id="pro-dock-ai" title="Trợ lý AI — giữ và kéo để di chuyển, bấm đúp để về chỗ cũ" aria-label="Trợ lý AI">' + proCatIcon_(32) + '</button>';
   document.body.appendChild(dock);

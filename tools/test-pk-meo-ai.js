@@ -10,7 +10,7 @@ const tick = async (n) => { for (let i = 0; i < (n || 4); i++) await new Promise
 function boot(handler) {
   const dom = new JSDOM('<!doctype html><body><div id="page"></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://pancake.vn/' });
   const w = dom.window, sent = [], stored = [], copied = [];
-  w.chrome = { runtime: { lastError: null, sendMessage: (msg, cb) => { sent.push(msg); Promise.resolve(handler ? handler(msg) : null).then((r) => cb && cb(r)); } },
+  w.chrome = { runtime: { lastError: null, sendMessage: (msg, cb) => { if (msg.type !== 'GET_KNOWLEDGE') sent.push(msg); Promise.resolve(handler ? handler(msg) : null).then((r) => cb && cb(r)); } },
     storage: { local: { get: (d, cb) => cb && cb(d), set: (o) => stored.push(o) } } };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   w.eval(MENH); w.eval(MEO);
