@@ -15703,6 +15703,11 @@ function _baseFormField_(j, id) {
   return f || null;
 }
 function _baseFormText_(j, id) { var f = _baseFormField_(j, id); if (!f) return ''; var v = (f.display != null && String(f.display).trim() !== '') ? f.display : f.value; return String(v == null ? '' : v).trim(); }
+function _baseFormInt_(j, id) {   // trường form kiểu số nguyên (có thể âm, vd chênh đơn đổi); rỗng / không phải số → ''
+  var f = _baseFormField_(j, id); if (!f) return '';
+  var v = String(f.value == null ? '' : f.value).trim();
+  return /^-?\d+$/.test(v) ? Number(v) : '';
+}
 function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so (EXCLUDED_ORDER_STATUSES_); job o giai doan cuoi nhung status "0" van la Dang chay
   j = j || {}; var st = String(j.status == null ? '' : j.status).trim(), state = String(j.state || '').toLowerCase(), meta = String((j.stage_export || {}).metatype || '').toLowerCase(), of = j.on_failed || {};
   if (st === '-10' || /^fa/.test(state) || /^fa/.test(meta) || String(of.failed_name || '').trim()) return 'Thất bại';
@@ -15728,9 +15733,11 @@ function baseJobToDtRow_(j, ctx) {
   j = j || {}; ctx = ctx || {}; var warns = [], dd = j.data || {}, se = j.stage_export || {};
   var nm = String(j.name == null ? '' : j.name).trim(), phone = /^[\d\s.+\-]{9,16}$/.test(nm) ? normPhone_(nm) : '';
   if (phone.length < 9) { phone = ''; warns.push('khong co SDT (truong name khong phai so dien thoai)'); }
-  var money = '', mf = _baseFormField_(j, 'tong_gia_tri_don_hang_ko_ship');
-  if (mf && /^\d+$/.test(String(mf.value == null ? '' : mf.value).trim())) money = Number(String(mf.value).trim());
-  else {
+  // Luong 15444: form.tong_gia_tri_don_hang_ko_ship. Luong 12747 (mau that 18/12/2026): form.tong_so_tien_can_thanh_toan = tong gia tri don (CRM \"Tao don kenh\" cung quy tac coc <= tong, tru \"Thanh toan toan bo\"), gia_tri_coc_don_hang = coc, gia_tri_chenh_cua_don_doi = chenh don doi, phan_loai, san_pham_order = san pham.
+  var money = _baseFormInt_(j, 'tong_gia_tri_don_hang_ko_ship');
+  if (money === '' || money < 0) money = _baseFormInt_(j, 'tong_so_tien_can_thanh_toan');
+  if (money !== '' && money < 0) money = '';
+  if (money === '') {
     var tm = _baseMoneyFromTitle_(j.title, phone);
     if (tm.money !== '') { money = tm.money; warns.push('gia tri don lay tu title (khong co truong tong_gia_tri_don_hang_ko_ship)'); }
     else warns.push(tm.skippedPhone ? 'khong tim thay gia tri don (title chi co so giong SDT, da bo)' : 'khong tim thay gia tri don');
@@ -15741,11 +15748,13 @@ function baseJobToDtRow_(j, ctx) {
   if (!kenh) warns.push('kenh ban trong (luong khong co truong kenh_ban; co the dat Settings baseKenhByFlow)');
   var sale = _baseFormText_(j, 'sale'), creator = String(j.creator_username == null ? '' : j.creator_username).trim();
   if (!sale && creator) { sale = creator; warns.push('sale = nguoi tao (luong khong co truong sale)'); }
-  var prod = _baseHtmlText_(j.content, 500);
+  var spo = _baseFormText_(j, 'san_pham_order'), prod = spo ? _baseHtmlText_(spo, 500) : _baseHtmlText_(j.content, 500);   // 12747: san pham o form.san_pham_order (content chi la ghi chu); 15444: content
+  var phanLoai = _baseFormText_(j, 'phan_loai'), coc = _baseFormInt_(j, 'gia_tri_coc_don_hang'), chenh = _baseFormInt_(j, 'gia_tri_chenh_cua_don_doi');
+  if (coc !== '' && money !== '' && coc > money && phanLoai !== 'Thanh toán toàn bộ') warns.push('coc lon hon tong gia tri don (phan loai: ' + (phanLoai || 'trong') + ') — kiem tra lai');
   var row = [
     _baseUnixToVn_(j.since), creator, String(j.username == null ? '' : j.username).trim(), phone, '', '',
     String(se.name || '').trim(), _baseStatusText_(j), '', '', _baseUnixToVn_(j.finish_at), '',
-    kenh, sale, prod, '', '', money, '', String(j.id == null ? '' : j.id).trim(), String(dd.counter_code || j.counter_code || '').trim()
+    kenh, sale, prod, phanLoai, coc, money, chenh, String(j.id == null ? '' : j.id).trim(), String(dd.counter_code || j.counter_code || '').trim()
   ];
   if (!row[19]) warns.push('job khong co id');
   if (!row[6]) warns.push('khong biet giai doan (khong co stage_export.name)');
@@ -15777,7 +15786,7 @@ function baseOrdersPreview_(data) {
     if (rw[7] === 'Thất bại') sum.thatBai++;
     if (!rw[3]) sum.khongSdt++;
     if (rw[17] === '') sum.khongTien++;
-    rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], giaTriDon: rw[17], hanhDong: fromPos ? 'bo qua (lay tu POS)' : (exists ? 'cap nhat' : 'them moi') });
+    rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], phanLoai: rw[15], coc: rw[16], giaTriDon: rw[17], chenh: rw[18], hanhDong: fromPos ? 'bo qua (lay tu POS)' : (exists ? 'cap nhat' : 'them moi') });
     m.warns.forEach(function (w) { if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
   });
   return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fromPos: fromPos, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });

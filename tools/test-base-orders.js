@@ -83,6 +83,28 @@ m = E0.map(JOB({ form: [], title: '' })); ok(m.row[17] === '' && m.warns.some(w 
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }], title: 'Tổng giá trị đơn hàng (ko ship): 1,000 ₫' })); ok(m.row[17] === 95000, 'trường form thắng title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '' }], title: 'Tổng giá trị đơn hàng (ko ship): 5,000,000 ₫' })); ok(m.row[17] === 5000000, 'trường form rỗng → lấy từ title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '0' }] })); ok(m.row[17] === 0 && !m.warns.some(w => /gia tri don/.test(w)), 'giá trị đơn 0đ (đơn bảo hành/quà) ghi đúng 0, không rơi sang title');
+// 12747 — MẪU THẬT (TÓM TẮT JOB 18/12/2026; dữ liệu GIẢ): form có phan_loai, gia_tri_coc_don_hang, tong_so_tien_can_thanh_toan, gia_tri_chenh_cua_don_doi, san_pham_order
+const F12 = (o) => [{ id: 'kenh_ban', type: 'select', value: 'Fb Phạm Thu Hiền' }, { id: 'sale', type: 'select-m', value: 'ninhnga99' }, { id: 'hinh_anh_chuyen_khoan', type: 'file', value: '' },
+  { id: 'san_pham_order', type: 'textarea', value: 'Nhẫn vàng 9999\nSize 12\nĐ/c: Hà Nội' }, { id: 'phan_loai', type: 'select', value: 'Cọc trước' }, { id: 'gia_tri_coc_don_hang', type: 'int', value: '5000000' },
+  { id: 'tong_so_tien_can_thanh_toan', type: 'int', value: '10000000' }, { id: 'gia_tri_chenh_cua_don_doi', type: 'int', value: '' }].map(f => Object.assign(f, o && f.id in o ? { value: o[f.id] } : {}));
+const J12 = (o, fo) => JOB(Object.assign({ id: '3711011', name: '0339445573', title: 'Kênh bán: Fb Phạm Thu Hiền • Sale bán: ninhnga99 • Sản phẩm order: 0339445573 Nhẫn', content: '', form: F12(fo), creator_username: 'ninhnga99', username: 'Hapham1987', stage_export: { id: '88757', name: 'Phân loại đơn', metatype: 'active' }, data: { counter_code: '987T12/2026' } }, o || {}));
+m = E0.map(J12(), { workflowId: '12747' });
+ok(m.row[15] === 'Cọc trước' && m.row[16] === 5000000 && m.row[17] === 10000000 && m.row[18] === '', '12747: P=phân loại, Q=cọc, R=tổng tiền (tong_so_tien_can_thanh_toan), S=chênh rỗng → ""');
+ok(!m.warns.some(w => /lay tu title|gia tri don/.test(w)) && m.row[3] === '0339445573', '12747: có trường tiền → KHÔNG dùng title, không còn lấy SĐT làm tiền');
+ok(m.row[14] === 'Nhẫn vàng 9999\nSize 12\nĐ/c: Hà Nội', '12747: sản phẩm (O) lấy từ san_pham_order (giữ xuống dòng), không phải content');
+m = E0.map(J12({ content: '<p>Ghi chú: khách đổi size</p>' }), { workflowId: '12747' }); ok(/Nhẫn vàng/.test(m.row[14]) && !/Ghi chú/.test(m.row[14]), '12747: content (ghi chú) không đè san_pham_order');
+m = E0.map(J12({}, { phan_loai: 'Thanh toán toàn bộ', gia_tri_coc_don_hang: '3340000', tong_so_tien_can_thanh_toan: '3300000' }), { workflowId: '12747' });
+ok(m.row[16] === 3340000 && m.row[17] === 3300000 && !m.warns.some(w => /coc lon hon/.test(w)), 'Thanh toán toàn bộ: cọc > tổng là hợp lệ (mẫu job 979) → không cảnh báo');
+m = E0.map(J12({}, { gia_tri_coc_don_hang: '6000000', tong_so_tien_can_thanh_toan: '5000000' }), { workflowId: '12747' }); ok(m.warns.some(w => /coc lon hon tong.*Cọc trước/.test(w)), 'Cọc trước mà cọc > tổng → cảnh báo (cùng quy tắc form Tạo đơn kênh), vẫn giữ số');
+m = E0.map(J12({}, { phan_loai: 'Thu COD', gia_tri_coc_don_hang: '0', tong_so_tien_can_thanh_toan: '300000' }), { workflowId: '12747' }); ok(m.row[15] === 'Thu COD' && m.row[16] === 0 && m.row[17] === 300000, 'Thu COD: cọc 0 ghi đúng 0 (không để trống), tổng 300.000');
+m = E0.map(J12({}, { gia_tri_chenh_cua_don_doi: '-500000' }), { workflowId: '12747' }); ok(m.row[18] === -500000, 'chênh đơn đổi ÂM được giữ (-500.000)');
+m = E0.map(J12({}, { gia_tri_chenh_cua_don_doi: '250000' }), { workflowId: '12747' }); ok(m.row[18] === 250000, 'chênh đơn đổi dương 250.000');
+m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '0', gia_tri_coc_don_hang: '0' }), { workflowId: '12747' }); ok(m.row[17] === 0 && m.row[16] === 0 && !m.warns.some(w => /gia tri don/.test(w)), 'tổng 0 / cọc 0 (job mới tiếp nhận) ghi 0, không cảnh báo thiếu tiền');
+m = E0.map(J12({ form: F12().concat([{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '777000' }]) }), { workflowId: '12747' }); ok(m.row[17] === 777000, 'có cả 2 trường tiền → tong_gia_tri_don_hang_ko_ship thắng');
+m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '' }), { workflowId: '12747' }); ok(m.row[17] === '' && m.warns.some(w => /gia tri don/.test(w)), 'tổng rỗng và title không có số tiền → ô trống + cảnh báo');
+m = E0.map(J12({}, { tong_so_tien_can_thanh_toan: '-5' }), { workflowId: '12747' }); ok(m.row[17] === '', 'tổng âm không hợp lệ → không ghi');
+m = E0.map(J12(), { workflowId: '12747' }); ok(m.row[12] === 'Fb Phạm Thu Hiền' && m.row[13] === 'ninhnga99' && m.row[20] === '987T12/2026' && m.row[6] === 'Phân loại đơn' && m.row[7] === 'Đang chạy', '12747: kênh/sale/mã bộ đếm/giai đoạn/trạng thái vẫn đúng');
+m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }] }), { workflowId: '15444' }); ok(m.row[15] === '' && m.row[16] === '' && m.row[18] === '' && /VÒNG CỔ/.test(m.row[14]), 'luồng 15444 không đổi: P/Q/S trống, sản phẩm từ content');
 // 12747 (xem trước 18/12/2026): title có SĐT sau ":" bị lấy nhầm làm tiền (vd 339445573)
 m = E0.map(JOB({ form: [], name: '0339445573', title: 'Khách: 0339445573' })); ok(m.row[17] === '' && m.warns.some(w => /giong SDT/.test(w)), 'title chỉ có SĐT (đúng SĐT job) → KHÔNG lấy làm tiền, ô trống + cảnh báo');
 m = E0.map(JOB({ form: [], name: '0339445573', title: 'SĐT: 0339.445.573' })); ok(m.row[17] === '', 'SĐT có dấu chấm trong title → bỏ');
@@ -132,6 +154,8 @@ ok(Math.round((dToday - dFrom) / 864e5) === 2, 'days=3 → từ 2 ngày trước
 ok(r.fetched === 1 && r.totalItems === '342' && r.rows.length === 1 && r.rows[0].id === '3709242' && r.rows[0].giaTriDon === 17730000 && r.rows[0].kenhBan === 'Bán tại quầy' && r.rows[0].ngayTao === '18/12/2026 15:08', 'trả dòng đã ánh xạ (kênh từ Settings)');
 ok(r.rows[0].sdt === '0912***678' && JSON.stringify(r).indexOf('0912345678') < 0, 'SĐT trong kết quả xem trước bị che giữa');
 ok(r.fromPos === true && r.rows[0].hanhDong === 'bo qua (lay tu POS)' && r.summary.boQua === 1 && r.summary.moi === 0 && r.summary.daCo === 0, 'luồng 15444: xem trước ghi rõ "bỏ qua (lấy từ POS)", không đếm là thêm mới');
+e = makeEnv(CFG, { sheetIds: ['3709241', 'x'], reply: () => ({ code: 200, body: { code: 1, jobs: [J12()] } }) }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
+ok(r.ok === true && r.rows[0].phanLoai === 'Cọc trước' && r.rows[0].coc === 5000000 && r.rows[0].giaTriDon === 10000000 && r.rows[0].chenh === '' && r.summary.khongTien === 0, 'xem trước 12747: trả thêm phân loại / cọc / tổng / chênh');
 e = makeEnv(CFG, { sheetIds: ['3709241', 'x'] }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.fromPos === false && r.rows[0].hanhDong === 'them moi' && r.summary.moi === 1 && r.summary.boQua === 0 && r.rows[0].kenhBan === '', 'luồng 12747: id chưa có ở cột T → "them moi"; không có kênh mặc định');
 ok(JSON.stringify(r).indexOf(KEY) < 0, 'kết quả không lộ khoá API');
