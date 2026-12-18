@@ -229,5 +229,51 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   d.w.eval("_dp.tm[0].members.push('Zed'); _dp.tmDirty=true");d.w.eval("closeDeptSettings(true)");
   t('đóng bỏ thay đổi → team thật y nguyên, không đẩy máy chủ',d.w.eval("teams[0].members.join()")==='An,Binh'&&d.w.eval("window.__p")===undefined);
  }
+  // ── CHUYỂN THÀNH VIÊN TỪ PHÒNG A SANG PHÒNG B (Duyên 2026-12-18) ──
+ {
+  const c=mk();await c.w.openDeptSettings();
+  c.w.eval("_dpToggleRoom('sale'); _dpSetRole('An','truong')");
+  const mv=()=>[...c.$('dp-page').querySelectorAll('.dpg-members select[data-mv]')];
+  t('bảng thành viên có cột "Chuyển sang phòng": mỗi người 1 ô chọn, KHÔNG liệt kê chính phòng đang ở',mv().length===1&&/Chuyển sang phòng/.test(c.$('dp-page').textContent)&&[...mv()[0].options].map(o=>o.textContent).join('|')==='Chuyển sang…|HR');
+  // chọn phòng đích trên giao diện thật
+  c.S.toasts.length=0; mv()[0].value='hr'; mv()[0].dispatchEvent(new c.w.Event('change'));
+  t('chọn HR ở ô chuyển → An sang HR, Sale hết người',c.w.eval("_dp.map.An")==='hr'&&c.w.eval("_dpCount('sale')")===0&&c.w.eval("_dpCount('hr')")===1);
+  t('chuyển phòng → chức vụ cũ (Trưởng phòng ở Sale) bị xoá, về Thành viên',c.w.eval("_dp.roles.An")===undefined&&c.w.eval("_dpRoleSummary_('hr')")==='');
+  t('báo rõ: từ "Sale" sang "HR" + nhắc chức vụ về Thành viên + nhắc Lưu',/Đã chuyển An từ "Sale" sang "HR"/.test(c.S.toasts.slice(-1)[0])&&/chức vụ về Thành viên/.test(c.S.toasts.slice(-1)[0])&&/Lưu phòng/.test(c.S.toasts.slice(-1)[0]));
+  t('phòng đích tự mở ra để thấy người vừa chuyển + hiện "Chưa lưu"',!!c.w.eval("_dp.open.hr")&&c.$('dp-dirty').style.display===''&&c.$('dp-save').disabled===false);
+  t('ở phòng HR, An hiện chức vụ Thành viên và có ô chuyển (về lại Sale)',c.$('dp-page').querySelector('.dpg-members select[data-p="An"]').value===''&&[...c.$('dp-page').querySelector('.dpg-members select[data-mv="An"]').options].map(o=>o.textContent).join('|')==='Chuyển sang…|Sale');
+  await c.w.eval('_dpSave()');
+  t('lưu: saleDepts An=hr, deptRoles không còn An, đọc lại xác nhận',JSON.parse(c.S.store.saleDepts).An==='hr'&&!('An' in JSON.parse(c.S.store.deptRoles||'{}'))&&/Đã lưu và xác nhận/.test(c.$('dp-okbar').textContent));
+  // chuyển người CHƯA phân phòng vào phòng (không có "từ")
+  c.S.toasts.length=0; c.w.eval("_dpMoveToRoom('Binh','sale')");
+  t('người chưa phân phòng → chuyển vào Sale: toast không có "từ", phòng Sale có 1 người',c.w.eval("_dpCount('sale')")===1&&/^Đã chuyển Binh sang "Sale"/.test(c.S.toasts.slice(-1)[0]));
+  // cùng phòng / không chọn = không làm gì
+  c.w.eval("_dpSetRole('Binh','pho')"); c.S.toasts.length=0; const before=c.w.eval("JSON.stringify([_dp.map,_dp.roles])");
+  c.w.eval("_dpMoveToRoom('Binh','sale'); _dpMoveToRoom('Binh','')");
+  t('chuyển vào CHÍNH phòng đang ở hoặc không chọn gì → không đổi gì, giữ chức vụ, không báo "Đã chuyển"',c.w.eval("JSON.stringify([_dp.map,_dp.roles])")===before&&!c.S.toasts.some(m=>/Đã chuyển/.test(m)));
+  // thêm vào phòng khác bằng ô "Thêm" = chuyển phòng
+  if(!c.w.eval("_dp.open.hr")) c.w.eval("_dpToggleRoom('hr')"); c.$('dp-add-hr').value='Binh'; c.S.toasts.length=0; c.w.eval("_dpAddToRoom('hr')");
+  t('gõ tên người ĐANG Ở phòng khác vào ô Thêm của HR → coi là CHUYỂN: sang HR, chức vụ Phó phòng bị xoá, toast "từ Sale sang HR"',c.w.eval("_dp.map.Binh")==='hr'&&c.w.eval("_dp.roles.Binh")===undefined&&/Đã chuyển Binh từ "Sale" sang "HR"/.test(c.S.toasts.slice(-1)[0]));
+  c.w.eval("_dpSetRole('Binh','leader')"); c.$('dp-add-hr').value='Binh'; c.S.toasts.length=0; c.w.eval("_dpAddToRoom('hr')");
+  t('thêm người ĐÃ ở phòng này → báo "đã ở phòng này rồi", giữ nguyên chức vụ',c.w.eval("_dp.roles.Binh")==='leader'&&/Binh đã ở phòng này rồi/.test(c.S.toasts.slice(-1)[0]));
+  // mục Từng người: đổi phòng cũng xoá chức vụ, cập nhật ô chức vụ của ĐÚNG dòng, không vẽ lại cả danh sách
+  c.w.eval("_dpSetSec('people')"); const sel=()=>c.$('dp-page').querySelector('#dp-people-list select[data-p="Binh"]');
+  t('mục Từng người: Binh (HR, Leader) hiện ô chức vụ = Leader',!!sel()&&sel().value==='leader');
+  c.w.document.getElementById('dp-people-list').dataset.mark='1';
+  const rowSel=c.$('dp-page').querySelector('#dp-people-list select[data-n="Binh"]'); rowSel.value='sale'; rowSel.dispatchEvent(new c.w.Event('change'));
+  t('đổi Binh HR → Sale ở mục Từng người: phòng đổi, chức vụ bị xoá',c.w.eval("_dp.map.Binh")==='sale'&&c.w.eval("_dp.roles.Binh")===undefined);
+  t('… ô chức vụ của dòng đó cập nhật về Thành viên, danh sách KHÔNG bị vẽ lại (giữ nguyên phần tử)',sel()&&sel().value===''&&c.$('dp-page').querySelector('#dp-people-list select[data-n="Binh"]')===rowSel&&c.w.document.getElementById('dp-people-list').dataset.mark==='1');
+  // người chưa có phòng được gán lần đầu ở mục Từng người: ô chức vụ xuất hiện
+  c.w.eval("_dpSetPerson('Chi','')"); c.w.eval("_dpPeopleList()");
+  const chiSel=c.$('dp-page').querySelector('#dp-people-list select[data-n="Chi"]'); chiSel.value='sale'; chiSel.dispatchEvent(new c.w.Event('change'));
+  t('gán phòng lần đầu cho người chưa phân phòng: hiện ô chức vụ (Thành viên) ngay ở dòng đó',!!c.$('dp-page').querySelector('#dp-people-list select[data-p="Chi"]')&&c.$('dp-page').querySelector('#dp-people-list select[data-p="Chi"]').value==='');
+  // đổi phòng rồi lưu → payload đúng
+  await c.w.eval('_dpSave()');
+  t('lưu sau nhiều lần chuyển: Binh/Chi ở Sale, An ở HR, không chức vụ lạc phòng',(()=>{const m=JSON.parse(c.S.store.saleDepts),r=JSON.parse(c.S.store.deptRoles||'{}');return m.Binh==='sale'&&m.Chi==='sale'&&m.An==='hr'&&!('Binh' in r)&&!('An' in r);})());
+ }
+  { const d=mk();await d.w.openDeptSettings();
+    t('(mới mở) chưa sửa gì: nút Lưu tắt, không có "Chưa lưu"',d.$('dp-save').disabled===true&&d.$('dp-dirty').style.display==='none');
+    d.w.eval("_dpMoveToRoom('An','hr')");
+    t('chỉ riêng việc chuyển phòng → hiện "Chưa lưu" + bật nút Lưu',d.$('dp-dirty').style.display===''&&d.$('dp-save').disabled===false); }
 console.log('\n'+ok+' OK, '+bad+' FAIL');process.exit(bad?1:0);
 })();
