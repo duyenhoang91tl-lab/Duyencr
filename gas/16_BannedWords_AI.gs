@@ -622,6 +622,16 @@ function aiKeyTest_(data) {
 // CHI DUY NHAT tai khoan POS_KEY_OWNER_ ('duyenht', Duyen chot 15/12/2026: "phan api key chi admin duyenht co quyen thay va sua") — admin khac cung bi chan. Ap cho TOAN BO muc Ket noi POS (key/thu/xem mau/dong bo/tu dong bo) vi cung 1 man hinh + cung 1 nhom action.
 var POS_KEY_OWNER_ = 'duyenht';
 // Chot "chi admin" (KHONG gioi han duyenht) cho cac man POS KHONG cham toi key: vd danh sach don POS (menu Don POS, doc API bang key phia may chu, khong tra key).
+// ===== XUAT EXCEL DANH SACH KHACH HANG — CHI tai khoan POS_KEY_OWNER_ ('duyenht') (Duyen 18/12/2026: "bao cao danh sach khach hang chi minh admin duyenht duoc xuat file excel") =====
+// Web (js/113-kh-export-stub.js) goi khExportCheck TRUOC khi dung file: may chu xac nhan token that + role admin + dung username duyenht (localStorage ome_auth sua tay duoc nen KHONG tin phia web).
+// Khong tra du lieu khach nao — chi {ok:true}; du lieu da nam o trinh duyet (allCustomers) nen day la chot "ai duoc bam xuat", khong phai chot doc du lieu.
+function khExportCheck_(data) {
+  var u = _aiKeyUser_(data);
+  if (!u) return jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' });
+  if (u.role !== 'admin') return jsonOut_({ error: 'Chi admin moi xuat duoc danh sach khach hang.', code: 'FORBIDDEN' });
+  if (String(u.username || '').trim().toLowerCase() !== POS_KEY_OWNER_) return jsonOut_({ error: 'Xuat Excel danh sach khach hang chi tai khoan ' + POS_KEY_OWNER_ + ' duoc phep.', code: 'FORBIDDEN' });
+  return jsonOut_({ ok: true });
+}
 function _posAdminOnly_(data) {
   var u = _aiKeyUser_(data);
   if (!u) return { err: jsonOut_({ error: 'Can dang nhap.', code: 'AUTH' }) };

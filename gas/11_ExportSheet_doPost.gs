@@ -386,6 +386,7 @@ function doPostCore_(e) {
     if (action === 'aiKeySave')           return aiKeySave_(data);
     if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
     if (action === 'aiKeyTest')           return aiKeyTest_(data);
+    if (action === 'khExportCheck')       return khExportCheck_(data);   // chi duyenht xuat Excel danh sach KH (js/114-kh-export.js)
     if (action === 'posKeyStatus')        return posKeyStatus_(data);
     if (action === 'posKeySave')          return posKeySave_(data);
     if (action === 'posKeyDelete')        return posKeyDelete_(data);
