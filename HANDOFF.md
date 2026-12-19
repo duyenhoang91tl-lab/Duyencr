@@ -3,6 +3,14 @@
 - 🔧 Đang làm: không.
 - ⏭ VIỆC KẾ TIẾP: Duyên: mở Báo cáo B (admin), Ctrl+F5, kéo xuống cuối: mục 8–14. Nếu mục 8/9 trống → kiểm tra deploy-gas đã xanh (cần `groups`) và Quầy/CSKH đã gán ở Phân loại Sale. Duyên xác nhận "Boss" = leader team (Tâm, Hưng, Huy, Xoan) — nếu khác (vd boss là nhóm tên riêng) báo để đổi cách gom.
 
+## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY, BƯỚC 2/2: GIAO DIỆN) — XONG, push main (web: Ctrl+F5; GAS tự deploy)
+- ✅ Bộ lọc Báo cáo B (admin): công tắc "👁️ Hiện cả sale/kênh đã ẩn" (state `bShowHidden`, mặc định TẮT) → gửi `showHidden=1` cho 2 request `salesReportB` chính (js/11). LỌC THEO SALE thì backend tự hiện đủ, không cần bật.
+- ✅ Lọc Sale mà không ra đơn: banner vàng đầu Báo cáo B nêu tên đã lọc + "Có phải ý bạn là: …" (bấm tên → lọc lại luôn) hoặc "đã quét N tên sale khác, không có tên gần giống" (`_srSaleFilterEmptyHtml_`, dữ liệu `saleFilterInfo` từ backend).
+- ✅ Lọc theo sale ra doanh thu ĐÃ CHIA (hoangkieu1997 = đơn riêng + phần của đơn chung). Danh sách chọn Sale của B (`saleBOptions`) vốn là mọi tên có đơn trong "dữ liệu đơn" nên đã gồm cả người bị ẩn.
+- 🧪 `tools/test-report-b-sale-filter-ui.js` (đã phá thử) + sửa `test-srb-filter-menu.js` (admin: 10 mục). Bộ test: so với trước khi sửa không thêm file đỏ (các file đỏ còn lại là loại có sẵn/đỏ khi chạy song song).
+- LƯU Ý: mục 2/3 "Phòng Kinh doanh" vẫn CHỈ KD1+KD2 theo thiết kế; muốn xem người khác dùng mục 1 (toàn công ty) / bảng "Theo Sale" hoặc lọc theo tên.
+- ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, đợi deploy-gas xanh, lọc `hoangkieu1997` Báo cáo B kiểm tra; nếu muốn mục 2/3 cũng nới ra toàn công ty thì báo. ĐANG LÀM: không.
+
 ## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY KHÔNG BỊ ẨN, BƯỚC 1/2: BACKEND) — push main
 - LỖI Duyên báo: lọc `hoangkieu1997` ở Báo cáo B ra 0 đơn; muốn xem được từng sale toàn công ty (người phát sinh doanh thu), không chỉ PKD; lọc ra đơn ĐÃ CHIA.
 - NGUYÊN NHÂN GỐC: `buildSalesReportB_` ẩn Sale/Page theo cài đặt admin (`_donHiddenChecker_`, hiddenSales/hiddenChannels) kể cả khi người dùng chủ động lọc đúng tên người bị ẩn → đơn bị loại hết.
