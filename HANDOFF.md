@@ -1,8 +1,9 @@
 ## 2026-12-19 (phiên Claude — SMARTEXPAND: GỠ TAB GÕ DỊCH) — làm theo từng bước nhỏ, mỗi bước push main
 - Duyên: gỡ cả tab "Gõ dịch" (ML Kit) khỏi app SmartExpand (com.duyen.smartexpand, thư mục `dành riêng viết tắt/android`). KHÔNG đụng `LangPrefs.kt` (ngôn ngữ giao diện app — vẫn giữ) và KHÔNG đụng app cũ `android-viettat/` hay `dich-man-hinh-play/`.
 - ✅ Bước 1/5 — MainActivity.kt: bỏ tab ✍ Gõ dịch; thanh tab chỉ hiện khi đã kết nối web CRM (trước đây luôn hiện chỉ để có chỗ bấm sang Gõ dịch). GoDich.kt còn nguyên nhưng không còn ai gọi nên vẫn biên dịch được.
+- ✅ Bước 2/5 — xoá GoDich.kt (màn hình + gọi ML Kit) và 2 thư viện com.google.mlkit:translate, language-id khỏi app/build.gradle.kts (app nhẹ hơn, không còn tải gói ngôn ngữ). Không còn mã nào import com.google.mlkit.
 - ĐANG LÀM: không
-- ➡️ VIỆC KẾ TIẾP: Bước 2: xoá GoDich.kt + bỏ 2 thư viện ML Kit (translate, language-id) trong app/build.gradle.kts. Sau đó: 3 xoá GoDichLogic.kt + test; 4 xoá chuỗi gd_*/tab_translate trong i18n rồi sinh lại strings.xml; 5 README/chú thích + kiểm lần cuối.
+- ➡️ VIỆC KẾ TIẾP: Bước 3: xoá GoDichLogic.kt + test/GoDichLogicTest.kt + test/run-godich-test.sh. Sau đó 4 chuỗi gd_*/tab_translate (i18n), 5 README + kiểm lần cuối.
 
 ## 2026-12-17 (phiên Claude — PHÒNG BAN: HIỆN TEAM THEO PHÒNG + GÁN TEAM VẼ LẠI NGAY) — XONG, push main
 - Duyên báo: gán team vào phòng → "đã lưu" nhưng danh sách team không hiện; vào phòng chỉ có nút xóa. LÚC SỬA phát hiện phiên khác ĐÃ làm phần "thành viên + chức vụ theo phòng" (👥 Thành viên, chuyển phòng, thành viên/leader team) → mình BỎ bản trùng (nhánh local `backup-dept-mine`, không push) và chỉ bổ sung phần còn thiếu trên nền của họ.
