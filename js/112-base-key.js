@@ -115,7 +115,7 @@ async function baseKeyImportStep_(state, act, inputs, gs, fetchFn, confirmFn, bu
   if (wr && !(st.dry && st.dry.wf === wf && st.dry.days === days)) return { state: st, say: { text: 'Bấm "Xem trước ghi" đúng luồng và số ngày này trước khi ghi.', ok: false } };
   if (wr && confirmFn && !confirmFn(wf, days)) return { state: st, cancelled: true };
   if (busyFn) busyFn(!wr);
-  var body = wf === '' ? { days: days, limit: 300, dryRun: !wr } : { workflowId: wf, days: days, limit: 300, dryRun: !wr };   // mã luồng trống = TẤT CẢ luồng đơn
+  var body = wf === '' ? { days: days, limit: 500, dryRun: !wr } : { workflowId: wf, days: days, limit: 500, dryRun: !wr };   // mã luồng trống = TẤT CẢ luồng đơn
   var r = await baseKeyCall_(gs, wf === '' ? 'baseOrdersImportAll' : 'baseOrdersImport', body, fetchFn);
   var t = baseKeyImportText_(r);
   if (!t.ok) return { state: st, say: { text: t.text, ok: false } };

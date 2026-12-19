@@ -1,3 +1,11 @@
+## 2026-12-19 (API BASE: ĐỌC MẪU LUỒNG 11963 + NÂNG GIỚI HẠN GHI WEB 300 → 500) — XONG, push main (WEB: Ctrl+F5; không đụng GAS)
+- Duyên gửi: (1) mẫu luồng **11963 (QT xử lý đơn Bảo hành)**; (2) xem trước 12747 3 ngày: đọc 300/304 → cảnh báo "bị cắt bớt", 2 job thiếu giá, 1 thiếu SĐT, 9 thất bại.
+- PHÁT HIỆN 11963: mọi job (đủ 3 nhóm mới/xong/thất bại) có `title: []`, `content: []`, `form: []` — KHÔNG có giá, kênh, sale, sản phẩm; chỉ có `name` = "Tên + SĐT", mã bộ đếm `BH…T12/2026`, ảnh đính kèm. Nên "104/104 thiếu tiền, thiếu kênh" của luồng này là ĐÚNG THỰC TẾ trên Base chứ không phải bộ đọc sai. (Đơn quản lý bảo hành, không phải đơn bán; DT TỔNG cột U mã bộ đếm đã được báo cáo dùng để nhận đơn BH không doanh thu.)
+- NGUYÊN NHÂN GỐC bị cắt 300/304: nút web gửi `limit: 300` trong khi máy chủ cho tối đa 500/luồng/lần gọi. ✅ `js/112-base-key.js` gửi `limit: 500` (2 chỗ), `?v=20261219c`; `tools/test-base-key-ui.js` cập nhật (phá thử đặt lại 300 → đỏ). base-key-ui, lazy, dist-hash/equivalence, check-health, measure-load xanh.
+- ❓ CẦN DUYÊN QUYẾT: luồng 11963 (bảo hành) có nên GHI vào DT TỔNG không? Nếu KHÔNG: đặt Settings `baseImportFlows` = `12747,10641` (không cần sửa code) hoặc báo để bỏ khỏi mặc định `BASE_IMPORT_FLOWS_`. Nếu CÓ (để đếm đơn BH): chấp nhận dòng không giá/kênh/sale.
+- Luồng 10641 (đơn theo kênh CŨ) chưa có mẫu — 8 job đều thiếu tiền/SĐT/kênh; cần 🔎 Kiểm tra 1 đơn cho 1 job 10641. Job 3711531 (12747) đã kiểm: CRM đọc đúng 3.000.000 (không lỗi).
+- ⏭ VIỆC KẾ TIẾP: chờ Duyên chốt 11963 + mẫu 10641 + 2 mã job 12747 thiếu giá; rồi **B4**. ĐANG LÀM: không.
+
 ## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI — XONG (bước 3/3) — WEB: Ctrl+F5; cần deploy-gas xanh (key `bBossCfg`)
 - ✅ Đã xong: Nối `js/99-q-b-boss.js` vào mục 10 (bảng tổng 4 Boss + chi tiết từng Boss: (a) doanh thu nhân viên, (b) doanh thu theo kênh/page) và mục 14 (lọc Boss gồm team do Boss làm leader + nhân viên kênh Boss). `index.html` nạp q trước p. test-b-groups / b-boss / b-groups-gas, check-health, lazy-modules, dist-equivalence, dist-hash xanh.
 - 🔧 Đang làm: không.

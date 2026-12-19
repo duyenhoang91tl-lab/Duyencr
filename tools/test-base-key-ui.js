@@ -73,7 +73,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     const calls = []; const fk = resp => async (u, o) => { calls.push(JSON.parse(o.body)); return { json: async () => resp }; };
     let conf = 0; const cf = ans => () => { conf++; return ans; };
     let r = await M.baseKeyImportStep_(null, 'impdry', { wf: '', days: '3' }, 'http://gs', fk(Object.assign({}, dry, { allFlows: true })), cf(true));
-    ok(r.say.ok && calls.length === 1 && calls[0].action === 'baseOrdersImportAll' && calls[0].dryRun === true && !('workflowId' in calls[0]) && calls[0].limit === 300 && r.state.dry && r.state.dry.wf === '', 'mã luồng TRỐNG → gọi baseOrdersImportAll (không gửi workflowId), dryRun:true, nhớ phạm vi "tất cả"');
+    ok(r.say.ok && calls.length === 1 && calls[0].action === 'baseOrdersImportAll' && calls[0].dryRun === true && !('workflowId' in calls[0]) && calls[0].limit === 500 && r.state.dry && r.state.dry.wf === '', 'mã luồng TRỐNG → gọi baseOrdersImportAll (không gửi workflowId), dryRun:true, nhớ phạm vi "tất cả"');
     const sAll = r.state;
     r = await M.baseKeyImportStep_(sAll, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && calls.length === 1, 'xem trước TẤT CẢ rồi đổi sang 1 luồng → bị chặn (phải xem trước lại)');
@@ -94,7 +94,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     r = await M.baseKeyImportStep_(null, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && /Xem trước ghi/.test(r.say.text) && calls.length === 0 && conf === 0, 'GHI khi chưa xem trước → bị chặn, không gọi máy chủ, không hỏi xác nhận');
     r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '99' }, 'http://gs', fk(dry), cf(true));
-    ok(r.say.ok && r.enableGo === true && calls.length === 1 && calls[0].action === 'baseOrdersImport' && calls[0].dryRun === true && calls[0].workflowId === '12747' && calls[0].days === 3 && calls[0].limit === 300 && 'token' in calls[0], 'xem trước: dryRun:true, số ngày ngoài 1–31 → 3, mở nút Ghi');
+    ok(r.say.ok && r.enableGo === true && calls.length === 1 && calls[0].action === 'baseOrdersImport' && calls[0].dryRun === true && calls[0].workflowId === '12747' && calls[0].days === 3 && calls[0].limit === 500 && 'token' in calls[0], 'xem trước: dryRun:true, số ngày ngoài 1–31 → 3, mở nút Ghi');
     const s1 = r.state; ok(s1.dry && s1.dry.wf === '12747' && s1.dry.days === 3, 'nhớ đã xem trước đúng luồng + số ngày');
     r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12748', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && calls.length === 1, 'đổi luồng sau khi xem trước → vẫn bị chặn');
