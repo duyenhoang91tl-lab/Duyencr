@@ -1028,7 +1028,8 @@ function baseOrdersPreview_(data) {
     if (!rw[3]) sum.khongSdt++;
     if (rw[17] === '') sum.khongTien++;
     rows.push({ id: rw[19], maBoDem: rw[20], ngayTao: rw[0], nguoiTao: rw[1], giaoCho: rw[2], sdt: _baseMaskPhone_(rw[3]), giaiDoan: rw[6], trangThai: rw[7], thoiGianHT: rw[10], kenhBan: rw[12], saleBan: rw[13], sanPham: rw[14], phanLoai: rw[15], coc: rw[16], giaTriDon: rw[17], chenh: rw[18], hanhDong: fromPos ? 'bo qua (lay tu POS)' : (exists ? 'cap nhat' : 'them moi') });
-    m.warns.forEach(function (w) { if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
+    m.warns.forEach(function (w) { if (/^gia tri don lay tu title/.test(w)) return;   // chi la thong tin (luong 12747 luon doc gia tu title) — khong dua vao danh sach canh bao de khong che canh bao that
+      if (warnList.length < 60) warnList.push({ id: rw[19], w: w }); });
   });
   return jsonOut_({ ok: true, host: host, workflowId: wf, updatedFrom: from, days: days, limit: lim, fromPos: fromPos, fetched: list.length, totalItems: String((r.json && r.json.total_items) == null ? '' : r.json.total_items), summary: sum, rows: rows, warnings: warnList });
 }

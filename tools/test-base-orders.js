@@ -163,6 +163,9 @@ ok(r.rows[0].sdt === '0912***678' && JSON.stringify(r).indexOf('0912345678') < 0
 ok(r.fromPos === true && r.rows[0].hanhDong === 'bo qua (lay tu POS)' && r.summary.boQua === 1 && r.summary.moi === 0 && r.summary.daCo === 0, 'luồng 15444: xem trước ghi rõ "bỏ qua (lấy từ POS)", không đếm là thêm mới');
 e = makeEnv(CFG, { sheetIds: ['3709241', 'x'], reply: () => ({ code: 200, body: { code: 1, jobs: [J12()] } }) }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.ok === true && r.rows[0].phanLoai === 'Cọc trước' && r.rows[0].coc === 5000000 && r.rows[0].giaTriDon === 10000000 && r.rows[0].chenh === '' && r.summary.khongTien === 0, 'xem trước 12747: trả thêm phân loại / cọc / tổng / chênh');
+e = makeEnv(CFG, { sheetIds: ['x'], reply: () => ({ code: 200, body: { code: 1, jobs: [J12(), J12({ id: '3710771', title: T12(null) })] } }) }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
+ok(r.ok === true && r.rows[0].giaTriDon === 10000000 && !r.warnings.some(w => w.id === '3711011'), 'xem trước: giá đọc từ dòng nhãn trong title là cách bình thường của 12747 → KHÔNG đưa vào danh sách cảnh báo');
+ok(r.summary.khongTien === 1 && r.warnings.some(w => w.id === '3710771' && /khong tim thay gia tri don/.test(w.w)) && r.warnings.length === 1, 'xem trước: job thiếu giá vẫn có cảnh báo (và là cảnh báo duy nhất)');
 e = makeEnv(CFG, { sheetIds: ['3709241', 'x'] }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.fromPos === false && r.rows[0].hanhDong === 'them moi' && r.summary.moi === 1 && r.summary.boQua === 0 && r.rows[0].kenhBan === '', 'luồng 12747: id chưa có ở cột T → "them moi"; không có kênh mặc định');
 ok(JSON.stringify(r).indexOf(KEY) < 0, 'kết quả không lộ khoá API');
