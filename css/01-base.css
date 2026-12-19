@@ -20,6 +20,9 @@
 :root{--font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}
 button,input,select,textarea,optgroup{font-family:inherit;}
 table,.num,.stat-n,.kpi-n{font-variant-numeric:tabular-nums;}   /* chữ số cùng bề rộng: cột tiền/đơn/ngày thẳng hàng */
+/* Chặn "kéo xuống là tải lại cả trang" (kéo-để-làm-mới của Chrome/Safari trên điện thoại) và vuốt ngang trackpad = quay lại trang trước trên máy tính.
+   Chỉ áp cho trang gốc (html/body): các khung cuộn bên trong (bảng, danh sách, hồ sơ khách) vẫn cuộn bình thường. Kéo-để-làm-mới làm mất bộ lọc/khách đang mở và nạp lại ~9 MB dữ liệu (Duyên 2026-12-19). */
+html,body{overscroll-behavior-y:none;overscroll-behavior-x:none;}
 body{font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;-webkit-tap-highlight-color:transparent;}
 ::selection{background:var(--green-bg);color:var(--green);}
 
