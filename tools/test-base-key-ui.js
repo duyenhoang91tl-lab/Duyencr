@@ -41,6 +41,13 @@ ok(/## BÌNH LUẬN/.test(ct) && /activities trong job\/get: array, 4 mục/.tes
 ok(/job\/comment\/load \(hid = 7001, lấy từ bài đăng đầu tiên\)/.test(ct) && /LỖI missing param method/.test(ct), 'baseKeyJobText_: comment/load ghi rõ hid lấy từ đâu + LỖI Base (cho biết cần tham số gì)');
 ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: { activities: null, postLoad: { error: 'x' }, commentLoad: { hid: '7', hidFrom: 'maJob', result: { paths: { 'a': 'string' } } } } }));
 ok(/activities trong job\/get: KHÔNG CÓ/.test(ct) && /post\/load[^\n]*\n LỖI x|post\/load \(id = mã job\):\nLỖI x/.test(ct) && /hid = 7, = mã job/.test(ct), 'baseKeyJobText_: không có activities / post/load lỗi / hid = mã job');
+const ptx = M.baseKeyPostsText_({ ok: true, jobId: '9', got: 0, total: '', pages: 1, posts: [] });
+ok(/đọc 0 bài · 1 trang/.test(ptx) && !/tổng theo Base/.test(ptx) && /chưa có bình luận/.test(ptx), 'baseKeyPostsText_: job chưa có bình luận / không biết tổng');
+ok(/⚠ trang sau bị lỗi: mang/.test(M.baseKeyPostsText_({ ok: true, jobId: '9', got: 1, total: 3, pages: 1, partial: true, error: 'mang', posts: [{ at: 'x', username: 'u', text: 't', files: [] }] })), 'baseKeyPostsText_: một phần (trang sau lỗi) → cảnh báo');
+ok(/LỖI x/.test(M.baseKeyPostsText_({ ok: false, error: 'x' })) && /Không có kết quả/.test(M.baseKeyPostsText_(null)), 'baseKeyPostsText_: lỗi / rỗng');
+ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: { activities: null, postLoad: { paths: { 'posts[].id': 'string' } }, postsInfo: { got: 2, total: 6 }, commentLoad: { hid: 'NzAw', hidFrom: 'baiDangCoBinhLuan', result: { error: 'Invalid data' } }, olderPage: { lastId: '7002', count: 2, moi: 1, ids: ['7002', '6500'] } } }));
+ok(/bài đăng đọc được ở trang đầu: 2 \/ tổng theo Base 6/.test(ct) && /hid = NzAw, lấy từ bài đăng có bình luận con/.test(ct) && /trang cũ hơn \(job\/post\/load với last_id = 7002\): 2 bài, trong đó MỚI 1 \(id 7002, 6500\)/.test(ct), 'baseKeyJobText_: số bài đọc/tổng + hid từ bài đăng có bình luận con + trang cũ hơn (số bài mới)');
+ok(/trang cũ hơn[^\n]*LỖI quyen/.test(M.baseKeyJobText_(Object.assign({}, base0, { comments: { activities: null, postLoad: { error: 'x' }, olderPage: { lastId: '1', error: 'quyen' } } }))), 'baseKeyJobText_: trang cũ hơn lỗi → hiện LỖI');
 ok(!/BÌNH LUẬN/.test(M.baseKeyJobText_(base0)), 'baseKeyJobText_: bản cũ không có comments → không in mục bình luận (không đổi hành vi)');
 ok(/LỖI Base khong tra/.test(M.baseKeyJobText_({ ok: false, error: 'Base khong tra ve job' })) && /Không có kết quả/.test(M.baseKeyJobText_(null)), 'baseKeyJobText_: lỗi / rỗng');
 ok(/KHÔNG CÓ/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })) && /LỖI x/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })), 'baseKeyJobText_: thiếu dữ liệu vẫn không lỗi, lỗi so danh sách được ghi');
@@ -163,6 +170,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
       : b.action === 'baseOrdersImportAll' ? { ok: true, allFlows: true, dryRun: b.dryRun !== false, days: b.days, updatedFrom: '17/12/2026', fetched: 9, wouldWrite: 9, written: b.dryRun === false ? 9 : undefined, flows: [{ workflowId: '12747', rows: 5, fetched: 5 }, { workflowId: '10641', rows: 4, fetched: 4 }] }
       : b.action === 'baseOrdersImport' ? { ok: true, dryRun: b.dryRun !== false, workflowId: b.workflowId, days: b.days, updatedFrom: '17/12/2026', fetched: 3, wouldWrite: 3, written: b.dryRun === false ? 3 : undefined }
       : b.action === 'baseJobsProbe' && b.jobId ? { ok: true, id: b.jobId, workflowId: '12747', workflowName: 'ĐƠN CÁC KÊNH', mapped: { giaTriDon: '', coc: '', chenh: '', kenhBan: 'Page HT3', saleBan: 'a', trangThai: 'Đang chạy', giaiDoan: 'GD2', coSdt: true, maBoDem: '1001T12/2026' }, moneySources: { formField: null, titleMoney: '', titleLen: 40, moneyLines: [{ label: 'Tổng số tiền cần thanh toán', value: '3,500,000' }] }, inList: { found: true, titleLen: 10, titleMoney: '', formField: false, mappedGiaTriDon: '' }, warns: ['khong tim thay gia tri don'], titleShape: ['Tổng số tiền cần thanh toán: 9,999,999'], formFields: [] }
+      : b.action === 'baseJobPosts' ? (b.jobId === '404' ? { ok: false, error: 'Base bao loi: Invalid data' } : { ok: true, host: 'h', jobId: b.jobId, got: 2, total: 6, pages: 2, posts: [{ id: '7002', username: 'thuy1995', at: '19/12/2026 10:05', text: 'Chuyển khoản rồi nhé', likes: 1, comments: 2, files: [{ name: 'ck.jpg', image: true, url: 'https://cdn/x.jpg' }, { name: 'a.pdf', image: false, url: '' }] }, { id: '7001', username: 'menbui', at: '17/12/2026 08:00', text: '', likes: 0, comments: 0, files: [] }] })
       : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
       : { ok: false };
     // admin khác → không mở, không gọi máy chủ
@@ -209,6 +217,16 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     const jc = E.calls.filter(c => c.action === 'baseJobsProbe' && c.jobId);
     ok(jc.length === 1 && jc[0].jobId === '3711502' && jc[0].token === 'TOK' && !('workflowId' in jc[0]), 'Kiểm tra đơn: gọi baseJobsProbe kèm jobId (đã cắt khoảng trắng) + token');
     ok(/Đơn Base #3711502/.test(q('#basekey-out').textContent) && /giá trị đơn=TRỐNG/.test(q('#basekey-out').textContent) && /Tổng số tiền cần thanh toán = 3,500,000/.test(q('#basekey-out').textContent) && q('#basekey-out').style.display !== 'none' && /Đã đọc đơn/.test(q('#basekey-msg').textContent), 'Kiểm tra đơn: hiện kết quả vào khung (giá trị đơn trống + các dòng tiền trong title)');
+    // 💬 Xem bình luận (bài đăng) của job
+    q('#basekey-job').value = '37x'; let np = E.calls.length; await click('[data-basekey="jobposts"]');
+    ok(E.calls.length === np && /mã job/i.test(q('#basekey-msg').textContent), 'Xem bình luận: mã job không phải số → báo, không gọi máy chủ');
+    q('#basekey-job').value = ' 3711502 '; await click('[data-basekey="jobposts"]');
+    const jpc = E.calls.filter(c => c.action === 'baseJobPosts');
+    ok(jpc.length === 1 && jpc[0].jobId === '3711502' && jpc[0].token === 'TOK', 'Xem bình luận: gọi baseJobPosts kèm jobId (đã cắt khoảng trắng) + token');
+    const po = q('#basekey-out').textContent;
+    ok(/Bình luận \(bài đăng\) của job #3711502 — đọc 2 \/ tổng theo Base 6 bài · 2 trang/.test(po) && /\[19\/12\/2026 10:05\] thuy1995 · 💬 2 bình luận con \(chưa đọc được\) · 👍 1/.test(po) && /Chuyển khoản rồi nhé/.test(po) && /📎 ck\.jpg \(ảnh\) https:\/\/cdn\/x\.jpg/.test(po) && /📎 a\.pdf\n/.test(po + '\n') && /\(không có chữ\)/.test(po) && /chưa che/.test(po) && /Đã đọc 2 bình luận/.test(q('#basekey-msg').textContent), 'Xem bình luận: hiện người đăng/giờ/nội dung thật/file/số bình luận con + nhắc chưa che');
+    q('#basekey-job').value = '404'; await click('[data-basekey="jobposts"]');
+    ok(/LỖI Base bao loi: Invalid data/.test(q('#basekey-out').textContent) && /Invalid data/.test(q('#basekey-msg').textContent), 'Xem bình luận: Base báo lỗi → hiện lỗi, không treo');
     // Xem trước đơn Base (B3b)
     q('#basekey-wf').value = ''; let n1 = E.calls.length; await click('[data-basekey="preview"]');
     ok(E.calls.length === n1 && /mã luồng/i.test(q('#basekey-msg').textContent), 'Xem trước thiếu mã luồng → báo, không gọi máy chủ');

@@ -122,6 +122,20 @@ async function baseKeyImportStep_(state, act, inputs, gs, fetchFn, confirmFn, bu
   return { state: { dry: wr ? null : { wf: wf, days: days } }, say: { text: t.text, ok: true }, enableGo: !wr };
 }
 // Kiểm tra 1 đơn theo mã job (đơn quét ra không có giá trị đơn nhưng trên Base có): hiện CRM đọc ra gì + nguồn tiền + so với bản trong danh sách. Hàm thuần.
+// 💬 Bình luận (bài đăng) của 1 job — nội dung THẬT, chỉ cho chủ xem (khác khung "Kiểm tra 1 đơn" là bản đã che để gửi đi).
+function baseKeyPostsText_(r) {
+  if (!r) return 'Không có kết quả.';
+  if (!r.ok) return 'LỖI ' + (r.error || 'Không đọc được bình luận.');
+  var o = ['💬 Bình luận (bài đăng) của job #' + r.jobId + ' — đọc ' + (r.got || 0) + (r.total !== '' && r.total != null ? ' / tổng theo Base ' + r.total : '') + ' bài · ' + (r.pages || 1) + ' trang' + (r.partial ? ' · ⚠ trang sau bị lỗi: ' + r.error : ''), '(Nội dung THẬT, chưa che — chỉ để xem, đừng gửi ra ngoài.)', ''];
+  if (!r.posts || !r.posts.length) o.push('Job này chưa có bình luận.');
+  (r.posts || []).forEach(function (p) {
+    o.push('[' + (p.at || '?') + '] ' + (p.username || '?') + (p.comments ? ' · 💬 ' + p.comments + ' bình luận con (chưa đọc được)' : '') + (p.likes ? ' · 👍 ' + p.likes : ''));
+    o.push(p.text || '(không có chữ)');
+    (p.files || []).forEach(function (f) { o.push('📎 ' + f.name + (f.image ? ' (ảnh)' : '') + (f.url ? ' ' + f.url : '')); });
+    o.push('');
+  });
+  return o.join('\n').trim();
+}
 function baseKeyJobText_(r) {
   if (!r) return 'Không có kết quả.';
   if (!r.ok) return 'LỖI ' + (r.error || 'không rõ');
@@ -141,7 +155,9 @@ function baseKeyJobText_(r) {
     o.push('', '## BÌNH LUẬN (chỉ đo hình dạng, đã che)');
     o.push('— activities trong job/get: ' + (cm.activities ? cm.activities.type + ', ' + cm.activities.count + ' mục\n' + shp(cm.activities.shape) : 'KHÔNG CÓ'));
     o.push('— job/post/load (id = mã job):\n' + shp(cm.postLoad));
-    if (cm.commentLoad) o.push('— job/comment/load (hid = ' + (cm.commentLoad.hid || '?') + (cm.commentLoad.hidFrom === 'baiDangDauTien' ? ', lấy từ bài đăng đầu tiên' : ', = mã job') + '):\n' + shp(cm.commentLoad.result));
+    if (cm.postsInfo) o.push('— bài đăng đọc được ở trang đầu: ' + cm.postsInfo.got + (cm.postsInfo.total !== '' && cm.postsInfo.total != null ? ' / tổng theo Base ' + cm.postsInfo.total : ''));
+    if (cm.commentLoad) o.push('— job/comment/load (hid = ' + (cm.commentLoad.hid || '?') + (cm.commentLoad.hidFrom === 'baiDangCoBinhLuan' ? ', lấy từ bài đăng có bình luận con' : cm.commentLoad.hidFrom === 'baiDangDauTien' ? ', lấy từ bài đăng đầu tiên' : ', = mã job') + '):\n' + shp(cm.commentLoad.result));
+    if (cm.olderPage) o.push('— trang cũ hơn (job/post/load với last_id = ' + cm.olderPage.lastId + '): ' + (cm.olderPage.error ? 'LỖI ' + cm.olderPage.error : cm.olderPage.count + ' bài, trong đó MỚI ' + cm.olderPage.moi + (cm.olderPage.ids && cm.olderPage.ids.length ? ' (id ' + cm.olderPage.ids.join(', ') + ')' : '')));
   }
   return o.join('\n');
 }
@@ -178,7 +194,7 @@ function baseKeyHtml_(st, auto) {
     + '<div id="basekey-wfs"></div>'
     + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🧪 Xem mẫu job Base (chỉ đọc)</div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="basekey-wf" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã luồng (để trống = liệt kê luồng)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="probe" title="Chỉ đọc: lấy vài job của luồng để xem cấu trúc dữ liệu (tên/SĐT khách đã che)">🧪 Xem mẫu</button></div>'
-      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="basekey-job" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã job để kiểm tra 1 đơn (vd 3711502)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="jobchk" title="Chỉ đọc: xem CRM đọc đơn này ra sao (giá trị đơn lấy từ đâu), không lộ tên/SĐT khách">🔎 Kiểm tra 1 đơn</button></div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="basekey-job" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã job để kiểm tra 1 đơn (vd 3711502)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="jobchk" title="Chỉ đọc: xem CRM đọc đơn này ra sao (giá trị đơn lấy từ đâu), không lộ tên/SĐT khách">🔎 Kiểm tra 1 đơn</button><button type=\"button\" class=\"btn\" data-basekey=\"jobposts\" title=\"Chỉ đọc: hiện bình luận (bài đăng) của job này trên Base — nội dung thật, chưa che\">💬 Xem bình luận</button></div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><label for="basekey-days" style="font-size:12px">Số ngày gần nhất</label><input id="basekey-days" type="text" inputmode="numeric" autocomplete="off" value="3" style="' + inp + ';width:64px"><button type="button" class="btn" data-basekey="preview" title="Chỉ đọc: đổi job của luồng thành dòng đơn để đối chiếu, CHƯA ghi vào sheet">👁 Xem trước đơn</button></div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-basekey="impdry" title="Chỉ đọc từ Base và so với sheet, KHÔNG ghi gì">🧪 Xem trước ghi (không ghi)</button><button type="button" class="btn btn-primary" data-basekey="impgo" disabled title="Mở sau khi Xem trước ghi đúng luồng + số ngày này">✅ Ghi vào DT TỔNG</button></div>'
       + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Ghi dùng đúng đường nhập file Base: khử trùng theo id, không ghi ô trống đè ô cũ, hoàn tác được ở Nhật ký nhập. <b>Ô mã luồng để TRỐNG = ghi TẤT CẢ luồng đơn</b> (12747, 10641, 11963; đổi ở Settings baseImportFlows). Có mã luồng = chỉ luồng đó. Luồng lấy từ POS (15444) luôn bị loại. Nên 👁 Xem trước đơn và đối chiếu giá/SĐT trước.</div>'
@@ -235,6 +251,14 @@ async function baseKeyOpen_() {
       var jout = ov.querySelector('#basekey-out'); if (jout) { jout.style.display = ''; jout.textContent = baseKeyJobText_(jr); }
       say(jr && jr.ok ? '✓ Đã đọc đơn. Copy khung bên dưới gửi Claude.' : ('✗ ' + ((jr && jr.error) || 'Không đọc được đơn.')), !!(jr && jr.ok)); return;
     }
+    if (act === 'jobposts') {
+      var pid = String((ov.querySelector('#basekey-job') || {}).value || '').trim();
+      if (!/^\d{1,15}$/.test(pid)) { say('Nhập mã job (chỉ số), vd 3711502.', false); return; }
+      b.disabled = true; say('Đang đọc bình luận của job ' + pid + '…', true);
+      var pr = await baseKeyCall_(gs, 'baseJobPosts', { jobId: pid }, fetch); b.disabled = false;
+      var pout = ov.querySelector('#basekey-out'); if (pout) { pout.style.display = ''; pout.textContent = baseKeyPostsText_(pr); }
+      say(pr && pr.ok ? '✓ Đã đọc ' + (pr.got || 0) + ' bình luận (nội dung thật).' : ('✗ ' + ((pr && pr.error) || 'Không đọc được bình luận.')), !!(pr && pr.ok)); return;
+    }
     if (act === 'probe') { await probe(b, String((ov.querySelector('#basekey-wf') || {}).value || '').trim()); return; }
     if (act === 'impdry' || act === 'impgo') {
       var ires = await baseKeyImportStep_(ov._imp, act, { wf: (ov.querySelector('#basekey-wf') || {}).value, days: (ov.querySelector('#basekey-days') || {}).value }, gs, fetch,
@@ -269,4 +293,4 @@ async function baseKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyJobText_, baseKeyWfHtml_, baseKeyHtml_, baseKeyAutoText_, baseKeyAutoHtml_ };
+if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyJobText_, baseKeyPostsText_, baseKeyWfHtml_, baseKeyHtml_, baseKeyAutoText_, baseKeyAutoHtml_ };

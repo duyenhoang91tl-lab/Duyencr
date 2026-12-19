@@ -880,20 +880,69 @@ function _baseJobCheck_(host, key, jid) {
   out.comments = _baseCommentProbe_(host, key, jid, g.json);
   return jsonOut_(out);
 }
-// ─── BINH LUAN CUA JOB (Duyen 2026-12-19: "tren Base co phan binh luan, chuyen tiep len CRM") — BUOC 1: CHI DO HINH DANG (chi doc, da che, KHONG luu gi) ───
-// Tai lieu chi cho biet ten endpoint: job/post/load {id, last_id} va job/comment/load {hid, method, position}; CHUA biet dinh dang phan hoi, y nghia hid, gia tri method/position → KHONG doan.
-// Lay: (1) phan activities trong job/get (co the chua binh luan), (2) job/post/load, (3) job/comment/load voi hid = id bai dang dau tien (neu co) hoac id job. Loi cua Base (neu thieu tham so) cung duoc ghi lai vi no cho biet tham so can gi.
+// ─── BINH LUAN CUA JOB (Duyen 2026-12-19: "tren Base co phan binh luan, chuyen tiep len CRM") ───
+// Buoc 1 (da xong): do hinh dang (chi doc, da che) trong 🔎 Kiem tra 1 don → mau that 3697982 xac nhan dinh dang job/post/load (xem duoi). Buoc 2: doc that bai dang (baseJobPosts). Buoc 3: luu + hien thi tren CRM (cho Duyen chot noi hien thi).
+// HINH DANG DA XAC NHAN tu mau that job 3697982 (Duyen gui 2026-12-19): job/post/load tra { code, message, data:null, origin:{...job, stats:{notes,posts,files,likes}}, posts:[ { id, gid, hid (chuoi base64), user_id, username, since (unix giay), title, content, stats:{likes, comments}, attachments:[{id,fid,type,name,size,image,url,src,download}], type:'post', metatype } ] }.
+// "Binh luan" tren Base = cac `posts` nay (moi lan tra vai bai moi nhat truoc; tong o origin.stats.posts). job/comment/load {hid = hid CUA BAI DANG} la binh luan con cua tung bai (stats.comments) — CHUA biet dinh dang. Ham thuan, khong goi mang.
+function _basePostsFromJson_(j) {
+  var arr = j && Array.isArray(j.posts) ? j.posts : [];
+  return arr.filter(function (x) { return x && x.id != null; }).map(function (p) {
+    var st = p.stats && typeof p.stats === 'object' ? p.stats : {}, at = Array.isArray(p.attachments) ? p.attachments : [];
+    return { id: String(p.id), hid: String(p.hid == null ? '' : p.hid), username: String(p.username || '').substring(0, 60), since: Number(p.since) || 0, at: _baseUnixToVn_(p.since),
+      title: _baseHtmlText_(p.title, 80), text: _baseHtmlText_(p.content, 4000), likes: Number(st.likes) || 0, comments: Number(st.comments) || 0,
+      files: at.slice(0, 10).map(function (a) { a = a || {}; var u = String(a.url || a.src || ''); return { name: String(a.name || '').substring(0, 120), image: !!a.image, size: Number(a.size) || 0, url: /^https:\/\//.test(u) ? u.substring(0, 500) : '' }; }) };
+  });
+}
+function _basePostsTotal_(j) { var s = j && j.origin && j.origin.stats; var n = s ? Number(s.posts) : NaN; return isNaN(n) ? '' : n; }
+var BASE_POST_HID_RE_ = /^[A-Za-z0-9_=-]{4,80}$/;
 function _baseCommentProbe_(host, key, jid, getJson) {
   var out = {}, act = getJson && typeof getJson === 'object' ? getJson.activities : null;
   out.activities = act == null ? null : { type: Array.isArray(act) ? 'array' : typeof act, count: Array.isArray(act) ? act.length : 0, shape: _baseShape_({ activities: Array.isArray(act) ? act.slice(0, 3) : act }) };
   var pl = _baseCall_(host, key, 'job/post/load', { id: jid });
   out.postLoad = pl.error ? { error: pl.error } : _baseShape_(pl.json);
-  var plist = (!pl.error && pl.json) ? _baseFindList_(pl.json, 0) : null, first = plist && plist[0] ? String(plist[0].id) : '';
-  var hid = /^\d{1,18}$/.test(first) ? first : jid;
+  var posts = (!pl.error && pl.json) ? _basePostsFromJson_(pl.json) : [];
+  out.postsInfo = { got: posts.length, total: pl.error ? '' : _basePostsTotal_(pl.json) };
+  // hid cho comment/load = hid CUA BAI DANG (uu tien bai co binh luan con), khong phai id todo/job
+  var pick = posts.filter(function (x) { return x.comments > 0 && BASE_POST_HID_RE_.test(x.hid); })[0] || posts.filter(function (x) { return BASE_POST_HID_RE_.test(x.hid); })[0];
+  var hid = pick ? pick.hid : jid;
   var cl = _baseCall_(host, key, 'job/comment/load', { hid: hid });
-  out.commentLoad = { hid: hid, hidFrom: /^\d{1,18}$/.test(first) ? 'baiDangDauTien' : 'maJob', result: cl.error ? { error: cl.error } : _baseShape_(cl.json) };
+  out.commentLoad = { hid: hid, hidFrom: pick ? (pick.comments > 0 ? 'baiDangCoBinhLuan' : 'baiDangDauTien') : 'maJob', result: cl.error ? { error: cl.error } : _baseShape_(cl.json) };
+  // trang cu hon: last_id = id bai cuoi cung (cu nhat) cua trang dau; chi ghi so luong + id (khong noi dung) de biet phan trang chay the nao
+  var lastId = posts.length ? posts[posts.length - 1].id : '';
+  if (/^\d{1,18}$/.test(lastId)) {
+    var ol = _baseCall_(host, key, 'job/post/load', { id: jid, last_id: lastId });
+    if (ol.error) out.olderPage = { lastId: lastId, error: ol.error };
+    else { var ids = _basePostsFromJson_(ol.json).map(function (x) { return x.id; }), seen = {}; posts.forEach(function (x) { seen[x.id] = 1; }); out.olderPage = { lastId: lastId, count: ids.length, ids: ids.slice(0, 20), moi: ids.filter(function (x) { return !seen[x]; }).length }; }
+  }
   return out;
 }
+// ─── DOC BINH LUAN (bai dang) CUA 1 JOB — chi doc, chi duyenht (dang cho Duyen chot noi hien thi tren CRM de mo cho nguoi khac) ───
+// Phan trang AN TOAN (chua biet last_id la "cu hon" hay "moi hon"): trang dau {id}; trang sau {id, last_id = id bai cuoi}; dung khi khong co id MOI (khu trung theo id) hoac du maxPages/100 bai. Khong goi job/comment/load (chua biet dinh dang).
+function _baseFetchPosts_(host, key, jid, maxPages) {
+  var all = [], seen = {}, pages = 0, total = '', lastId = '', err = '';
+  for (var pg = 0; pg < Math.max(1, maxPages || 5) && all.length < 100; pg++) {
+    var r = _baseCall_(host, key, 'job/post/load', lastId ? { id: jid, last_id: lastId } : { id: jid });
+    if (r.error) { err = r.error; break; }
+    pages++; if (pg === 0) total = _basePostsTotal_(r.json);
+    var got = _basePostsFromJson_(r.json), added = 0;
+    got.forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; all.push(x); added++; } });
+    if (!added) break;
+    lastId = got[got.length - 1].id;
+    if (!/^\d{1,18}$/.test(lastId)) break;
+  }
+  return { posts: all.slice(0, 100), pages: pages, total: total, error: err };
+}
+function baseJobPosts_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var jid = String(data.jobId == null ? '' : data.jobId).trim();
+  if (!/^\d{1,15}$/.test(jid)) return jsonOut_({ ok: false, error: 'Ma job khong hop le (chi so, vd 3711502).' });
+  var r = _baseFetchPosts_(host, key, jid, 5);
+  if (r.error && !r.posts.length) return jsonOut_({ ok: false, host: host, jobId: jid, error: r.error });
+  return jsonOut_({ ok: true, host: host, jobId: jid, got: r.posts.length, total: r.total, pages: r.pages, partial: !!r.error, error: r.error || undefined, posts: r.posts });
+}
+
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
