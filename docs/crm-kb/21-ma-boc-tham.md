@@ -35,3 +35,9 @@ Mã `trung` (đã trúng) CHIẾM hạn mức đơn như `active` (`_luckyBatche
 - **Tất cả hoặc không**: có mã gõ sai / không có / còn `cho` / đã `trung` / `huy` → `INVALID` kèm lý do từng mã, KHÔNG đổi mã nào. Mã hợp lệ (đang `active`) → `trung`, ghi chú dòng mã "(boc giay)", ghi sheet "Lịch sử bốc thăm" (drawId `M…`, poolSize 0 = bốc ngoài hệ thống) TRƯỚC rồi mới đổi trạng thái; chạy trong LockService, tối đa 100 mã/lần. Khách tra trên luckyview thấy nhãn "🎉 Trúng thưởng" (B7c).
 - Không có thao tác "bỏ trúng" trên giao diện (nhầm mã → sửa tay cột `status` về `active` trong sheet "Mã bốc thăm"; dòng lịch sử vẫn còn để đối chiếu).
 - Test: `tools/test-lucky-mark.js` (backend), `tools/test-lucky-mark-ui.js` (giao diện).
+
+## 1 SĐT = 1 khách = 1 tên (Duyên 2026-12-18)
+- `luckyFirstNameMap_(vals)` (thuần): SĐT chuẩn hoá → tên ĐẦU TIÊN khác rỗng trong sheet. `luckyCreate_` luôn lưu tên đó cho lô mới (tên sale nhập khác chỉ ghi vào cột ghi chú + trả `nameNote {kept, ignored}`; web hiện cảnh báo vàng). So sánh tên bỏ hoa/dấu/khoảng trắng. Lô đầu không tên → tên đầu tiên có tên về sau thành "khách đầu".
+- `luckyList_` hiện tên khách đầu cho mọi dòng cùng SĐT (dữ liệu cũ nhiều tên không cần sửa tay).
+- Chống trùng lô KHÔNG phụ thuộc tên: cùng SĐT + cùng ngày còn mã chờ/active → DUP kể cả tên khác. Cùng SĐT, ngày khác vẫn tạo được (đơn ngày khác) nhưng tính cho khách đầu. Lô `huy` (vd quá hạn) không tính là trùng.
+- Test: `tools/test-lucky-onename.js` (21 ca, phá thử 7 kiểu đều đỏ).

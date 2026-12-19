@@ -1454,6 +1454,10 @@
 .pk-hist-note, .pk-hist-empty { font-size: 10.5px; color: #6b7280; padding: 2px 0; }
 .pk-hist-item { padding: 5px 0 5px 8px; margin-bottom: 4px; border-left: 3px solid #d1d5db; background: #fff; border-radius: 4px; }
 .pk-hist-item.pos { border-left-color: #2563eb; }
+.pk-hist-item.base { border-left-color: #f59e0b; }
+.pk-hist-tags .pk-hist-base-tag { background: #fff3e0; color: #b45309; font-weight: 700; }
+.pk-hist-tags .pk-copy { background: #e0f2fe; color: #0369a1; font-weight: 600; cursor: pointer; user-select: all; }
+.pk-hist-tags .pk-ship-none { background: transparent; color: #9ca3af; font-style: italic; }
 .pk-hist-top { display: flex; justify-content: space-between; gap: 6px; color: #374151; }
 .pk-hist-prod { color: #4b5563; margin-top: 2px; white-space: normal; word-break: break-word; }
 .pk-hist-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }

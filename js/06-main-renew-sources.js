@@ -466,6 +466,7 @@ let _dpDirty = false; // true nếu người dùng đang gõ dở trong panel (t
 // Pos la chuan (don len Base da co tren Pos). Don Pos lay LUOI theo SDT qua action=donOrdersByPhone khi CS mo tab Lich su.
 var _posOrdersCache = {};    // phone -> mang don Pos
 var _posOrdersState = {};    // phone -> 'loading' | 'done' | 'fail'
+var _baseOrdersCache = {};   // phone -> mang don Base gan day (donOrdersByPhone.baseOrders) — hien canh don Pos
 // Khối "CSKH-Duyên" ở tab Tổng quan: thông tin khách từ sheet thứ 3 (mỗi dòng 1 khối nếu trùng SĐT).
 // Chỉ hiện trường CÓ giá trị. (Không có CCCD/MST cá nhân — backend không đọc cột đó.)
 // ---- Chi tiet CSKH-Duyen tai LUOI (lazy) -- chi tai khi CS mo ho so 1 khach co trong sheet CSKH-Duyen ----

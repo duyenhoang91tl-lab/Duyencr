@@ -522,13 +522,81 @@ function getDonOrdersByPhone_(phone) {
       status: r.trangThai || '',
       sale: r.theSale || '',
       marketer: r.marketer || '',
-      note: r.ghiChu || ''
+      note: r.ghiChu || '',
+      tracking: r.maVanDon || '',     // ma van don (EMS...) tu sheet pos cot U — chi don Pos moi dong bo moi co
+      carrier: r.donViVC || '',
+      posId: r.posId || ''            // ma don Pos (cot T sheet pos, vd M49578) — de sale tra cuu / noi voi don Base
     });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   return out;
 }
 
+// Duyen 2026-12-19: "cho don Base cung hien thi nhu don Pos de sale theo doi duoc ca don Base va Pos cua khach".
+// Don Base (sheet DT TONG, ghi tu API Base moi 10-15 phut) GAN DAY cua 1 SDT, hinh dang gan giong don Pos (date ISO, product, revenue, source, sale, status) + giai doan/phan loai/id Base.
+// Khong thay don Pos (van o orders) — tra them 'baseOrders' de client tu quyet hien o khoi rieng (khong cong lan tong tien Pos). Ham thuan: orders = mang dtRowToOrder_; days 1..120 (mac dinh 30); nowMs de test.
+function _baseOrdersForDisplay_(orders, days, nowMs) {
+  days = Math.max(1, Math.min(120, parseInt(days, 10) || 30));
+  var cut = _vnYmd_(new Date((nowMs == null ? Date.now() : nowMs) - days * 86400000)), out = [];
+  (orders || []).forEach(function (o) {
+    if (!o) return;
+    var ymd = _dateStrToVnYmd_(o.orderDate || o.date);
+    if (!ymd || ymd < cut) return;
+    out.push({ date: ymd, product: String(o.product || ''), revenue: Number(o.revenue) || 0, source: String(o.source || ''), sale: String(o.cs || ''), status: String(o.status || ''),
+      stage: String(o.note || ''), phanLoai: String(o.productDetail || ''), baseId: String(o.id || ''), creator: String(o.creator || ''), rowIndex: Number(o.rowIndex) || 0, code: String(o.code || '') });
+  });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return out.slice(0, 30);
+}
+function getBaseOrdersByPhone_(phone, days) {
+  try {
+    var list = _baseOrdersForDisplay_(readOrdersByPhone_(phone), days);
+    try {   // ma bo dem (cot U, NGOAI vung A:T) — chi doc dung cac dong dang hien thi (<=30), de noi voi don Pos
+      var sh = getDTSS_().getSheetByName(DT_TONG_SHEET);
+      if (sh && sh.getLastColumn() >= DT_COL_BODEM + 1) list.forEach(function (it) { if (it.rowIndex > 1) { var v = sh.getRange(it.rowIndex, DT_COL_BODEM + 1, 1, 1).getValues(); it.code = String((v && v[0] && v[0][0]) || '').trim(); } });
+    } catch (e2) { try { Logger.log('doc ma bo dem loi (bo qua): ' + e2); } catch (el2) {} }
+    return list;
+  } catch (e) { try { Logger.log('getBaseOrdersByPhone_ loi (bo qua, van tra don Pos): ' + e); } catch (el) {} return []; }
+}
+// Duyen 2026-12-19: "kiem tra duoc ca don Base va Pos tu Pancake AI, don co MA VAN DON cua Pos thi lay duoc ma do". Don Base khong co ma van don — no nam o don Pos tuong ung.
+// Noi don Base ↔ don Pos cua cung 1 SDT: (1) THEO MA BO DEM: ghi chu don Pos co ma bo dem Base (vd "980T09 + 16QT09/2026": so + T + thang, nam tuy chon; khong dinh vao so dai hon "1987T12");
+// (2) du phong THEO TIEN + NGAY: cung gia tri, don Pos tao cung ngay hoac SAU don Base toi da 14 ngay (chon don Pos gan nhat; moi don Pos chi noi 1 don Base). Ham thuan.
+// Moi don Base noi duoc them: pos = { posId, tracking, carrier, status, by: 'ma' | 'tien' }.
+function _baseCodeParts_(code) {
+  var m = /^\s*([A-Za-z]*\d+)\s*T\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?\s*$/i.exec(String(code || ''));
+  return m ? { head: m[1].toUpperCase(), mm: ('0' + m[2]).slice(-2), year: m[3] || '' } : null;
+}
+function _noteHasBaseCode_(note, parts) {
+  if (!parts || !note) return false;
+  var re = new RegExp('(^|[^A-Za-z0-9])' + parts.head + '\\s*T\\s*' + parts.mm + '(?:\\s*\\/\\s*(\\d{4}))?(?![0-9])', 'ig'), m;
+  while ((m = re.exec(String(note).toUpperCase())) !== null) { if (!m[2] || !parts.year || m[2] === parts.year) return true; }
+  return false;
+}
+function _ymdDiffDays_(a, b) {   // b - a, ngay (a, b = 'YYYY-MM-DD')
+  var pa = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a || ''), pb = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || '');
+  if (!pa || !pb) return NaN;
+  return Math.round((Date.UTC(+pb[1], +pb[2] - 1, +pb[3]) - Date.UTC(+pa[1], +pa[2] - 1, +pa[3])) / 86400000);
+}
+function _linkBaseToPos_(base, pos) {
+  base = base || []; pos = pos || [];
+  var usedPos = {};
+  function attach(b, p, by) { usedPos[pos.indexOf(p)] = 1; b.pos = { posId: String(p.posId || ''), tracking: String(p.tracking || ''), carrier: String(p.carrier || ''), status: String(p.status || ''), by: by }; }
+  base.forEach(function (b) {   // (1) theo ma bo dem
+    var parts = _baseCodeParts_(b.code); if (!parts) return;
+    for (var j = 0; j < pos.length; j++) { if (!usedPos[j] && _noteHasBaseCode_(pos[j].note, parts)) { attach(b, pos[j], 'ma'); return; } }
+  });
+  base.forEach(function (b) {   // (2) theo tien + ngay
+    if (b.pos || !(Number(b.revenue) > 0)) return;
+    var best = -1, bestD = 1e9;
+    for (var j = 0; j < pos.length; j++) {
+      if (usedPos[j] || Number(pos[j].revenue) !== Number(b.revenue)) continue;
+      var d = _ymdDiffDays_(b.date, pos[j].date); if (!(d >= 0 && d <= 14)) continue;
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    if (best >= 0) attach(b, pos[best], 'tien');
+  });
+  return base;
+}
 // Danh sach SAN PHAM (ma + ten) co trong "du lieu don" — nguon cho o tim/tick san pham cua Chuong trinh thuong (js/12 modal "Chuong trinh thuong").
 // 3 cot dung 3 dau phan cach KHAC NHAU (xem buildSalesReportB_): ten ',' | ma ';' | so luong ','; ghep theo VI TRI. Ten chi lay khi dong khop so luong
 // ten = so luong ma (dong lech cot thi ten khong chac khop ma -> bo qua ten, van ghi nhan ma). Tra [{code,name,n(so dong don),qty}] sap theo qty giam dan.
@@ -841,7 +909,10 @@ function posOrderToRow_(o, opts) {
     '',                                                                                  // P chua ro
     String(o.note || ''),                                                                // Q Ghi chu don
     '',                                                                                  // R Ma bo dem (khong lay tu POS)
-    prices.join(' ;')                                                                    // S Don gia niem yet tung SP
+    prices.join(' ;'),                                                                   // S Don gia niem yet tung SP
+    '',                                                                                  // T Ma don POS (dien o posSyncPlan_)
+    String((o.partner && o.partner.extend_code) || '').trim(),                           // U Ma van don (EMS/GHTK/...)
+    String((o.partner && o.partner.partner_name) || '').trim()                           // V Don vi van chuyen
   ];
   return { row: row, skip: st === POS_STATUS_DELETED_, id: String(o.id || ''), systemId: o.system_id == null ? '' : o.system_id, status: st };
 }
@@ -860,7 +931,8 @@ function posOrdersToRows_(orders, opts) {
 // (2) don moi → noi cuoi, STT = (STT lon nhat dang co) + 1, sap theo gio tao tang dan. (3) don "Moi xoa" (status 7): chua co trong sheet thi BO QUA; da co thi dat cot O = "Hủy đơn" (KHONG xoa dong — posRow la khoa duy nhat o nhieu noi, xoa dong lam lech).
 // (4) cung 1 don xuat hien 2 lan trong ket qua API (du lieu doi giua cac trang) → lay ban co updated_at moi hon.
 var POS_COL_ORDERID_ = 19;     // cot T
-var POS_SHEET_WIDTH_ = 20;     // A:T
+var POS_SHEET_BASE_WIDTH_ = 20;   // A:T — phan cu (cac ham doc khac nhu ma boc tham chi can den T)
+var POS_SHEET_WIDTH_ = 22;     // A:V — them U = Ma van don (partner.extend_code), V = Don vi van chuyen (partner.partner_name) — Duyen 19/12/2026
 function _posCellKey_(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
 function posSyncPlan_(sheetRows, orders, opts) {
   sheetRows = sheetRows || []; orders = orders || [];
@@ -883,7 +955,7 @@ function posSyncPlan_(sheetRows, orders, opts) {
   });
   var list = order.map(function(id) { return byId[id]; });
   list.sort(function(a, b) { var x = String(a.inserted_at || ''), y = String(b.inserted_at || ''); return x < y ? -1 : x > y ? 1 : 0; });   // on dinh: bang nhau giu thu tu API
-  var CMP = []; for (var c = 1; c <= 16; c++) CMP.push(c); CMP.push(18);   // cot so sanh: B..Q va S (khong A, R, T)
+  var CMP = []; for (var c = 1; c <= 16; c++) CMP.push(c); CMP.push(18); CMP.push(20); CMP.push(21);   // cot so sanh: B..Q, S, U, V (khong A, R, T)
   list.forEach(function(o) {
     var conv = posOrderToRow_(o, opts), id = conv.id;
     var at = idRow.hasOwnProperty(id) ? idRow[id] : -1;
@@ -912,7 +984,7 @@ var POS_ORDERS_PAGE_SIZE_ = 100;      // page_size: tai lieu khuyen dung lon; ne
 var POS_SYNC_MAX_MS_ = 240000;        // toi da ~4 phut doc API / lan (GAS gioi han 6 phut); chua het → partial + nextPage
 var POS_SYNC_MAX_UPDATES_ = 400;      // toi da so dong CAP NHAT ghi / lan (moi dong 1 lenh setValues)
 var POS_SYNC_OVERLAP_SEC_ = 600;      // lan chay dinh ky lui lai 10 phut de khong lo don sat moc
-var POS_SHEET_HEADERS_ = ['STT', 'Ngày tạo đơn', 'Thẻ', 'Khách hàng', 'SĐT', '', '', 'Nguồn đơn', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Giá trị sau giảm giá', 'COD', 'Marketer', 'Trạng thái', '', 'Ghi chú đơn', 'Mã bộ đếm', 'Đơn giá', 'Mã đơn POS'];
+var POS_SHEET_HEADERS_ = ['STT', 'Ngày tạo đơn', 'Thẻ', 'Khách hàng', 'SĐT', '', '', 'Nguồn đơn', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Giá trị sau giảm giá', 'COD', 'Marketer', 'Trạng thái', '', 'Ghi chú đơn', 'Mã bộ đếm', 'Đơn giá', 'Mã đơn POS', 'Mã vận đơn', 'Đơn vị vận chuyển'];
 // GET co thu lai: 429 / 5xx → cho 1-2-4-8 giay (toi da 4 lan thu lai). Loi khac → nem loi (_posApiJson_). sleepFn de test.
 function _posGetJsonRetry_(url, sleepFn) {
   var sleep = sleepFn || function(ms) { Utilities.sleep(ms); };
@@ -949,11 +1021,11 @@ function _posEnsureSheet_(ss) {
   var sh = ss.getSheetByName(POS_ORDERS_SHEET);
   if (!sh) { sh = ss.insertSheet(POS_ORDERS_SHEET); sh.getRange(1, 1, 1, POS_SHEET_WIDTH_).setValues([POS_SHEET_HEADERS_]); return sh; }
   if (sh.getMaxColumns() < POS_SHEET_WIDTH_) sh.insertColumnsAfter(sh.getMaxColumns(), POS_SHEET_WIDTH_ - sh.getMaxColumns());
-  if (!String(sh.getRange(1, POS_SHEET_WIDTH_).getValue() || '').trim()) sh.getRange(1, POS_SHEET_WIDTH_).setValue(POS_SHEET_HEADERS_[POS_SHEET_WIDTH_ - 1]);
+  for (var hc = POS_SHEET_BASE_WIDTH_; hc <= POS_SHEET_WIDTH_; hc++) if (!String(sh.getRange(1, hc).getValue() || '').trim()) sh.getRange(1, hc).setValue(POS_SHEET_HEADERS_[hc - 1]);   // dien tieu de cot T..V neu thieu
   return sh;
 }
 // Cot van ban (B..K, N..T) dat dinh dang '@' TRUOC khi ghi: SDT khong mat so 0, ngay "dd/MM/yyyy HH:mm" khong bi Sheets doi thanh Date. A, L, M giu so.
-function _posFmtTextCols_(sh, row, n) { sh.getRange(row, 2, n, 10).setNumberFormat('@'); sh.getRange(row, 14, n, 7).setNumberFormat('@'); }
+function _posFmtTextCols_(sh, row, n) { sh.getRange(row, 2, n, 10).setNumberFormat('@'); sh.getRange(row, 14, n, 9).setNumberFormat('@'); }
 function _posSyncCore_(o) {   // o: { dryRun, from, to, page, includeRemoved, clock, sleep, maxMs, pageSize }. Khong kiem quyen (ham goi phai kiem).
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
   if (!key) return { ok: false, error: 'Chua cai API key POS.' };
@@ -1266,7 +1338,9 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
   return conv.items.map(function (it) {
     var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
-    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid;
+      var vd = pv && pv.length > 20 && pv[20] != null ? String(pv[20]).trim() : '', dv = pv && pv.length > 21 && pv[21] != null ? String(pv[21]).trim() : '';   // U/V: ma van don + don vi van chuyen (chi gan khi co)
+      if (vd) o.maVanDon = vd; if (dv) o.donViVC = dv; }
     return o;
   });
 }

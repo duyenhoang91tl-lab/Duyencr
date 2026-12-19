@@ -79,6 +79,17 @@ ok(E0.map(JOB({ name: '12345' })).row[3] === '', 'chuỗi số quá ngắn khôn
 m = E0.map(JOB({ name: 'Khách 0912345678 mua nhẫn' })); ok(m.row[3] === '0912345678' && m.warns.some(w => /tach tu Ten nhiem vu/.test(w)), 'name lẫn chữ + số: tách SĐT từ Tên nhiệm vụ (Duyên chốt 18/12/2026) + cảnh báo');
 // tiền
 m = E0.map(JOB({ form: [] })); ok(m.row[17] === 17730000 && m.warns.some(w => /lay tu title/.test(w)), 'không có trường tiền → lấy từ title (bỏ dấu phẩy ngăn nghìn) + cảnh báo');
+// 2026-12-19: đọc cụm số đầy đủ trong dòng "Tổng giá trị đơn hàng (ko ship)" (trước đây "3tr" → 3, "3 000 000" → 3)
+const MT = t => E0.map(JOB({ form: [], title: t })).row[17];
+const LB = 'Tổng giá trị đơn hàng (ko ship): ';
+ok(MT(LB + '3,000,000 ₫') === 3000000 && MT(LB + '3.000.000đ') === 3000000 && MT(LB + '17,730,000 &#8363;') === 17730000 && MT(LB + '95000') === 95000, 'giá: dấu phẩy/chấm ngăn nghìn, ₫/đ, số trần (không đổi hành vi cũ)');
+ok(MT(LB + '3 000 000') === 3000000 && MT(LB + '3 000 000 ₫') === 3000000 && MT(LB + '17 730 000đ') === 17730000, 'giá: nhóm 3 số cách bằng dấu cách ("3 000 000" trước đây ra 3)');
+ok(MT(LB + '3tr') === 3000000 && MT(LB + '3 triệu') === 3000000 && MT(LB + '3,5tr') === 3500000 && MT(LB + '3.5 triệu') === 3500000 && MT(LB + '3trieu') === 3000000, 'giá: hậu tố tr/triệu = ×1.000.000, 3,5tr = 3.500.000');
+ok(MT(LB + '500k') === 500000 && MT(LB + '500 nghìn') === 500000 && MT(LB + '2,5k') === 2500, 'giá: hậu tố k/nghìn = ×1.000');
+ok(MT(LB + '0 ₫') === 0 && MT(LB + '0') === 0, 'giá 0 vẫn ghi 0 (đơn bảo hành/quà)');
+ok(MT(LB + '\n3,000,000') === '' || MT(LB + '\n3,000,000') === 3000000, 'số ở dòng sau nhãn: không lỗi');
+ok(MT(LB + 'trả sau 3,000,000') === '' && MT('Tổng giá trị đơn hàng ko ship: 3,000,000') === '' && MT(LB) === '' && MT('Giá trị cọc: 500,000') === '', 'không đoán: chữ chen trước số / thiếu ngoặc / rỗng / dòng cọc → trống');
+ok(MT('Giá trị cọc: 500,000\n' + LB + '3 000 000\nSĐT: 0912 345 678') === 3000000, 'nhiều dòng: chỉ lấy dòng "ko ship", không dính SĐT hay dòng khác');
 m = E0.map(JOB({ form: [], title: '' })); ok(m.row[17] === '' && m.warns.some(w => /khong tim thay gia tri don/.test(w)), 'không có tiền ở đâu → ô trống + cảnh báo (không ghi 0)');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '95000' }], title: 'Tổng giá trị đơn hàng (ko ship): 1,000 ₫' })); ok(m.row[17] === 95000, 'trường form thắng title');
 m = E0.map(JOB({ form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '' }], title: 'Tổng giá trị đơn hàng (ko ship): 5,000,000 ₫' })); ok(m.row[17] === 5000000, 'trường form rỗng → lấy từ title');
@@ -163,6 +174,9 @@ ok(r.rows[0].sdt === '0912***678' && JSON.stringify(r).indexOf('0912345678') < 0
 ok(r.fromPos === true && r.rows[0].hanhDong === 'bo qua (lay tu POS)' && r.summary.boQua === 1 && r.summary.moi === 0 && r.summary.daCo === 0, 'luồng 15444: xem trước ghi rõ "bỏ qua (lấy từ POS)", không đếm là thêm mới');
 e = makeEnv(CFG, { sheetIds: ['3709241', 'x'], reply: () => ({ code: 200, body: { code: 1, jobs: [J12()] } }) }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.ok === true && r.rows[0].phanLoai === 'Cọc trước' && r.rows[0].coc === 5000000 && r.rows[0].giaTriDon === 10000000 && r.rows[0].chenh === '' && r.summary.khongTien === 0, 'xem trước 12747: trả thêm phân loại / cọc / tổng / chênh');
+e = makeEnv(CFG, { sheetIds: ['x'], reply: () => ({ code: 200, body: { code: 1, jobs: [J12(), J12({ id: '3710771', title: T12(null) })] } }) }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
+ok(r.ok === true && r.rows[0].giaTriDon === 10000000 && !r.warnings.some(w => w.id === '3711011'), 'xem trước: giá đọc từ dòng nhãn trong title là cách bình thường của 12747 → KHÔNG đưa vào danh sách cảnh báo');
+ok(r.summary.khongTien === 1 && r.warnings.some(w => w.id === '3710771' && /khong tim thay gia tri don/.test(w.w)) && r.warnings.length === 1, 'xem trước: job thiếu giá vẫn có cảnh báo (và là cảnh báo duy nhất)');
 e = makeEnv(CFG, { sheetIds: ['3709241', 'x'] }); r = e.post('baseOrdersPreview_', { token: 'TOK-ADMIN', workflowId: '12747' });
 ok(r.fromPos === false && r.rows[0].hanhDong === 'them moi' && r.summary.moi === 1 && r.summary.boQua === 0 && r.rows[0].kenhBan === '', 'luồng 12747: id chưa có ở cột T → "them moi"; không có kênh mặc định');
 ok(JSON.stringify(r).indexOf(KEY) < 0, 'kết quả không lộ khoá API');

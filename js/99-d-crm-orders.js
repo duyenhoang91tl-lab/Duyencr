@@ -27,7 +27,7 @@ function _croDmyHm(ts){ var n = Number(ts); if (!n) return ''; var d = new Date(
 function _croFiltered(orders, q){
   var f = _croFold(q); if (!f) return (orders || []).slice();
   return (orders || []).filter(function(o){
-    var hay = [o.orderId, o.custName, o.phone, o.recvName, o.recvPhone, o.saleName, o.tags, o.createdBy, o.status, o.nguon, o.marketer, o.orderCode, o.posId, o.maBoDem].concat((o.items || []).map(function(i){ return (i.name || '') + ' ' + (i.code || ''); })).join(' ');
+    var hay = [o.orderId, o.custName, o.phone, o.recvName, o.recvPhone, o.saleName, o.tags, o.createdBy, o.status, o.nguon, o.marketer, o.orderCode, o.posId, o.maBoDem, o.tracking, o.carrier].concat((o.items || []).map(function(i){ return (i.name || '') + ' ' + (i.code || ''); })).join(' ');
     return _croFold(hay).indexOf(f) > -1;
   });
 }
@@ -362,7 +362,7 @@ function _croPosDetailHtml(o){
     _croPosItemsHtml(o.items) + '<div style="margin-top:8px">' + _croPosMoneyHtml(o) + '</div>' +
     '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">' +
     _croBlock('Khách hàng', _croKv('Tên', o.custName) + _croKv('SĐT', o.phone)) +
-    _croBlock('Đơn POS', _croKv('Mã đơn', o.orderCode) + _croKv('Mã bộ đếm', o.maBoDem) + _croKv('Ngày tạo', _croYmdToDmy(o.date) || o.dateRaw) + _croKv('Trạng thái', o.status) + _croKv('Nguồn', o.nguon) + _croKv('Sale', o.saleName) + _croKv('Marketer', o.marketer) + _croKv('Dòng trong sheet', Number(o.posRow) >= 1000000 ? (Number(o.posRow) - 1000000) + ' (sheet pos)' : o.posRow)) +
+    _croBlock('Đơn POS', _croKv('Mã đơn', o.orderCode) + _croKv('Mã bộ đếm', o.maBoDem) + _croKv('Mã vận đơn', o.tracking) + _croKv('Đơn vị VC', o.carrier) + _croKv('Ngày tạo', _croYmdToDmy(o.date) || o.dateRaw) + _croKv('Trạng thái', o.status) + _croKv('Nguồn', o.nguon) + _croKv('Sale', o.saleName) + _croKv('Marketer', o.marketer) + _croKv('Dòng trong sheet', Number(o.posRow) >= 1000000 ? (Number(o.posRow) - 1000000) + ' (sheet pos)' : o.posRow)) +
     '</div>' + (o.note ? '<div style="margin-top:8px;font-size:12px"><b>Ghi chú:</b> ' + _croEsc(o.note) + '</div>' : '') + '</div>';
 }
 function _croPosCardHtml(o, open){
@@ -374,6 +374,7 @@ function _croPosCardHtml(o, open){
     '<span style="font-size:12px;color:var(--muted)">' + _croEsc(_croYmdToDmy(o.date) || o.dateRaw) + '</span>' +
     '<span style="font-size:12px">' + _croEsc(o.custName || '(chưa có tên)') + ' · ' + _croEsc(o.phone) + '</span>' +
     (o.saleName ? '<span style="font-size:12px;color:var(--muted)">Sale: ' + _croEsc(o.saleName) + '</span>' : '') +
+    (o.tracking ? '<span style="font-size:12px" title="Mã vận đơn (từ POS)">🚚 ' + (o.carrier ? _croEsc(o.carrier) + ': ' : '') + _croEsc(o.tracking) + '</span>' : '') +
     '<span style="margin-left:auto;text-align:right;font-size:12px"><b style="font-size:13px">' + _croVnd(o.total) + '</b>' + (cod > 0 ? ' <span style="color:var(--muted)">· COD ' + _croVnd(cod) + '</span>' : '') + '</span>' +
     '<span style="font-size:11px;color:var(--muted)">' + (open ? '▲' : '▼') + '</span></div>' + (open ? _croPosDetailHtml(o) : '') + '</div>';
 }

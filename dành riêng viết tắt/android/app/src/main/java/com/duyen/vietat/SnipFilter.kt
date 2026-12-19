@@ -84,19 +84,32 @@ object SnipFilter {
      * mẫu phải chứa ĐỦ các từ ở viết tắt / từ khoá / nội dung. Trả -1 nếu không khớp; còn lại là điểm — khớp VIẾT TẮT điểm cao nhất (xếp lên đầu).
      * Ô tìm trống → 0 (giữ nguyên thứ tự).
      */
-    fun searchScore(abbr: String, keyword: String, texts: List<String>, q: String): Int {
+    const val SCOPE_ALL = 0; const val SCOPE_CONTENT = 1; const val SCOPE_TOPIC = 2; const val SCOPE_CODE = 3
+    fun searchScore(abbr: String, keyword: String, texts: List<String>, q: String, scope: Int = SCOPE_ALL): Int {
         val toks = fold(q).split(Regex("[\\s.,;]+")).filter { it.isNotEmpty() }
         if (toks.isEmpty()) return 0
         val a = fold(abbr); val a2 = a.replace(Regex("^\\d+"), ""); val k = fold(keyword); val body = fold(texts.joinToString(" "))
         var sc = 0
         for (t in toks) {
-            val inAbbr = a.contains(t); val inKey = k.contains(t); val inBody = body.contains(t)
+            // scope (12/2026): chọn tìm ở đâu — 0 tất cả, 1 chỉ nội dung, 2 chỉ chủ đề (từ khoá), 3 chỉ mã (viết tắt)
+            val inAbbr = scope != SCOPE_CONTENT && scope != SCOPE_TOPIC && a.contains(t); val inKey = (scope == SCOPE_ALL || scope == SCOPE_TOPIC) && k.contains(t); val inBody = (scope == SCOPE_ALL || scope == SCOPE_CONTENT) && body.contains(t)
             if (!inAbbr && !inKey && !inBody) return -1
             if (a == t || a2 == t) sc += 100 else if (a2.startsWith(t)) sc += 60 else if (inAbbr) sc += 40
             if (inKey) sc += 20
             if (inBody) sc += 1
         }
         return sc
+    }
+
+    /**
+     * CHỦ ĐỀ NHANH (12/2026): gợi ý các chủ đề (từ khoá) ĐÃ CÓ để bấm chọn lại thay vì gõ — không trùng (không phân biệt dấu/hoa thường), bỏ chủ đề trống
+     * và chủ đề đang gõ y hệt, lọc theo chữ đang gõ (không dấu), chủ đề dùng nhiều xếp trước, tối đa [limit].
+     */
+    fun topicSuggestions(keywords: List<String>, typed: String, limit: Int = 12): List<String> {
+        val cnt = LinkedHashMap<String, Int>(); val shown = HashMap<String, String>()
+        for (k0 in keywords) { val k = k0.trim(); if (k.isEmpty()) continue; val f = fold(k); cnt[f] = (cnt[f] ?: 0) + 1; if (f !in shown) shown[f] = k }
+        val t = fold(typed).trim()
+        return cnt.entries.filter { it.key != t && (t.isEmpty() || it.key.contains(t)) }.sortedByDescending { it.value }.take(limit).map { shown[it.key]!! }
     }
 
     /** Ô tìm TRONG dropdown (CS / Chủ đề): lọc (giá trị, nhãn) theo nhãn, không dấu + không phân biệt hoa thường; ô trống = giữ nguyên. */

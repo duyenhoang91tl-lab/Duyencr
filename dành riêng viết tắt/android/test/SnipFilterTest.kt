@@ -81,7 +81,7 @@ fun main() {
     check("dropdown: không khớp → rỗng", SnipFilter.filterItems(dd, "zzz").isEmpty())
 
     // searchScore: tìm nhiều từ, không dấu, khớp viết tắt xếp trước
-    val SS = SnipFilter::searchScore
+    val SS = { a: String, k: String, t: List<String>, q: String -> SnipFilter.searchScore(a, k, t, q) }
     check("ss rỗng = 0", SS("1BGnhan", "báo giá nhẫn", listOf("Dạ giá nhẫn ạ"), "  ") == 0)
     check("ss không dấu: 'bao gia' ra 'báo giá'", SS("1BGnhan", "báo giá nhẫn", listOf("x"), "bao gia") > 0)
     check("ss thiếu 1 từ → -1", SS("1BGnhan", "báo giá nhẫn", listOf("x"), "bao vong") == -1)
@@ -91,6 +91,21 @@ fun main() {
     check("ss bỏ số đầu: 1nhan khớp đúng nhan = 100", SS("1nhan", "", listOf("x"), "nhan") == 100)
     check("ss khớp tiền tố > khớp giữa", SS("nhankim", "", listOf("x"), "nhan") > SS("kimnhan", "", listOf("x"), "nhan"))
     check("ss đ = d", SS("dg", "đơn giá", listOf("x"), "don gia") > 0)
+
+    // phạm vi tìm (12/2026): tất cả / nội dung / chủ đề / mã
+    val sc = { q: String, scope: Int -> SnipFilter.searchScore("1BGnhan", "báo giá", listOf("Dạ em chào chị"), q, scope) }
+    check("scope mặc định = tất cả", SnipFilter.searchScore("1BGnhan", "báo giá", listOf("x"), "bao gia") == sc("bao gia", SnipFilter.SCOPE_ALL))
+    check("scope nội dung: chỉ khớp nội dung", sc("chao", SnipFilter.SCOPE_CONTENT) > 0 && sc("bao", SnipFilter.SCOPE_CONTENT) == -1 && sc("nhan", SnipFilter.SCOPE_CONTENT) == -1)
+    check("scope chủ đề: chỉ khớp từ khoá", sc("gia", SnipFilter.SCOPE_TOPIC) > 0 && sc("chao", SnipFilter.SCOPE_TOPIC) == -1 && sc("nhan", SnipFilter.SCOPE_TOPIC) == -1)
+    check("scope mã: chỉ khớp viết tắt", sc("nhan", SnipFilter.SCOPE_CODE) > 0 && sc("chao", SnipFilter.SCOPE_CODE) == -1 && sc("gia", SnipFilter.SCOPE_CODE) == -1)
+    check("scope + ô tìm trống = 0", sc("", SnipFilter.SCOPE_CODE) == 0)
+
+    // chủ đề nhanh
+    val tk = listOf("Báo giá", "bao gia", "Bảo hành", "", " ", "Báo giá", "Ship")
+    check("chủ đề: gộp không dấu/hoa thường, bỏ trống, dùng nhiều xếp trước", SnipFilter.topicSuggestions(tk, "") == listOf("Báo giá", "Bảo hành", "Ship"))
+    check("chủ đề: lọc theo chữ đang gõ (không dấu)", SnipFilter.topicSuggestions(tk, "bao") == listOf("Báo giá", "Bảo hành"))
+    check("chủ đề: bỏ chủ đề đang gõ y hệt", SnipFilter.topicSuggestions(tk, "ship").isEmpty() && SnipFilter.topicSuggestions(tk, "báo giá") == emptyList<String>())
+    check("chủ đề: giới hạn số lượng", SnipFilter.topicSuggestions((1..30).map { "cd$it" }, "", 5).size == 5)
 
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }

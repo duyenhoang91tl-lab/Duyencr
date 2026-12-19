@@ -30,6 +30,20 @@ ok(/A \(mã 5\) \| B \(mã 6\)/.test(pt) && /## workflows\/get/.test(pt) && !/S�
 pt = M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5', jobsFound: 1, briefs: { all: [{ id: '7', counter: '984T12/2026', content: ['Mã đơn: AA99999'] }], done: [], failed: { error: 'Token v2 thieu pham vi' } } });
 ok(/## TÓM TẮT JOB/.test(pt) && /Job mới nhất \(1 job\)/.test(pt) && /\{"id":"7","counter":"984T12\/2026","content":\["Mã đơn: AA99999"\]\}/.test(pt) && /Job đã xong \(status=done\) \(0 job\)/.test(pt) && /Job thất bại \(status=failed\): LỖI Token v2 thieu pham vi/.test(pt), 'Xem mẫu: có mục TÓM TẮT JOB (từng nhóm, lỗi ghi LỖI, rỗng ghi 0 job)');
 ok(!/TÓM TẮT JOB/.test(M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5' })), 'Không có briefs → không có mục tóm tắt');
+// baseKeyJobText_
+let jt = M.baseKeyJobText_({ ok: true, id: '7', workflowId: '12747', workflowName: 'ĐƠN', mapped: { giaTriDon: 3000000, coc: '', chenh: '', coSdt: false }, moneySources: { formField: { type: 'int', value: '3000000' }, titleMoney: 3000000, titleLen: 20, moneyLines: [] }, inList: { found: false }, warns: ['w1', 'w2'], titleShape: ['A: 9'], formFields: [{ id: 'k' }] });
+ok(/Đơn Base #7 · luồng 12747 \(ĐƠN\)/.test(jt) && /giá trị đơn=3000000/.test(jt) && /có SĐT=KHÔNG/.test(jt) && /tong_gia_tri_don_hang_ko_ship = 3000000 \(int\)/.test(jt) && /KHÔNG CÓ DÒNG NÀO/.test(jt) && /không tìm thấy trong 20 job/.test(jt) && /Cảnh báo: w1 \| w2/.test(jt) && /Hình dạng title/.test(jt), 'baseKeyJobText_: đủ các mục');
+const base0 = { ok: true, id: '7', workflowId: '1', mapped: {}, moneySources: {}, inList: {} };
+const cmt = { activities: { type: 'array', count: 4, shape: { paths: { 'activities[].content': 'string' }, sample: { activities: [{ content: 'aaa 999' }] } } }, postLoad: { paths: { 'posts[].id': 'string', 'posts[].content': 'string' }, sample: { posts: [{ id: '9999' }] } },
+  commentLoad: { hid: '7001', hidFrom: 'baiDangDauTien', result: { error: 'missing param method' } } };
+let ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: cmt }));
+ok(/## BÌNH LUẬN/.test(ct) && /activities trong job\/get: array, 4 mục/.test(ct) && /activities\[\]\.content: string/.test(ct) && /job\/post\/load \(id = mã job\)/.test(ct) && /posts\[\]\.content: string/.test(ct) && /MẪU: /.test(ct), 'baseKeyJobText_: hiện phần BÌNH LUẬN (activities + post/load) kèm hình dạng + mẫu đã che');
+ok(/job\/comment\/load \(hid = 7001, lấy từ bài đăng đầu tiên\)/.test(ct) && /LỖI missing param method/.test(ct), 'baseKeyJobText_: comment/load ghi rõ hid lấy từ đâu + LỖI Base (cho biết cần tham số gì)');
+ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: { activities: null, postLoad: { error: 'x' }, commentLoad: { hid: '7', hidFrom: 'maJob', result: { paths: { 'a': 'string' } } } } }));
+ok(/activities trong job\/get: KHÔNG CÓ/.test(ct) && /post\/load[^\n]*\n LỖI x|post\/load \(id = mã job\):\nLỖI x/.test(ct) && /hid = 7, = mã job/.test(ct), 'baseKeyJobText_: không có activities / post/load lỗi / hid = mã job');
+ok(!/BÌNH LUẬN/.test(M.baseKeyJobText_(base0)), 'baseKeyJobText_: bản cũ không có comments → không in mục bình luận (không đổi hành vi)');
+ok(/LỖI Base khong tra/.test(M.baseKeyJobText_({ ok: false, error: 'Base khong tra ve job' })) && /Không có kết quả/.test(M.baseKeyJobText_(null)), 'baseKeyJobText_: lỗi / rỗng');
+ok(/KHÔNG CÓ/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })) && /LỖI x/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })), 'baseKeyJobText_: thiếu dữ liệu vẫn không lỗi, lỗi so danh sách được ghi');
 const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' }]);
 ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồng 6/.test(wf) && M.baseKeyWfHtml_([]) === '' && M.baseKeyWfHtml_(null) === '', 'nút chọn luồng: thoát HTML, tên rỗng có nhãn, rỗng thì không vẽ');
 
@@ -67,14 +81,29 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     ok(!/NaN|undefined/.test(M.baseKeyImportText_({ ok: true, dryRun: true }).text), 'thiếu số liệu → không in NaN/undefined');
     const calls = []; const fk = resp => async (u, o) => { calls.push(JSON.parse(o.body)); return { json: async () => resp }; };
     let conf = 0; const cf = ans => () => { conf++; return ans; };
-    let r = await M.baseKeyImportStep_(null, 'impdry', { wf: '', days: '3' }, 'http://gs', fk(dry), cf(true));
-    ok(!r.say.ok && /mã luồng/.test(r.say.text) && calls.length === 0, 'thiếu mã luồng → báo, không gọi máy chủ');
+    let r = await M.baseKeyImportStep_(null, 'impdry', { wf: '', days: '3' }, 'http://gs', fk(Object.assign({}, dry, { allFlows: true })), cf(true));
+    ok(r.say.ok && calls.length === 1 && calls[0].action === 'baseOrdersImportAll' && calls[0].dryRun === true && !('workflowId' in calls[0]) && calls[0].limit === 500 && r.state.dry && r.state.dry.wf === '', 'mã luồng TRỐNG → gọi baseOrdersImportAll (không gửi workflowId), dryRun:true, nhớ phạm vi "tất cả"');
+    const sAll = r.state;
+    r = await M.baseKeyImportStep_(sAll, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && calls.length === 1, 'xem trước TẤT CẢ rồi đổi sang 1 luồng → bị chặn (phải xem trước lại)');
+    r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
+    const sOne = r.state; calls.length = 0;
+    r = await M.baseKeyImportStep_(sOne, 'impgo', { wf: '', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && calls.length === 0, 'xem trước 1 luồng rồi đổi sang TẤT CẢ → bị chặn');
+    conf = 0; r = await M.baseKeyImportStep_(sAll, 'impgo', { wf: '', days: '3' }, 'http://gs', fk(Object.assign({}, dry, { allFlows: true, dryRun: false, written: 9 })), cf(true));
+    ok(r.say.ok && conf === 1 && calls.length === 1 && calls[0].action === 'baseOrdersImportAll' && calls[0].dryRun === false && !('workflowId' in calls[0]) && r.state.dry === null, 'ghi TẤT CẢ sau xem trước: baseOrdersImportAll dryRun:false, có xác nhận, xong khoá lại');
+    calls.length = 0; conf = 0;
+    const allTxt = M.baseKeyImportText_({ ok: true, dryRun: true, allFlows: true, days: 3, updatedFrom: '17/12/2026', fetched: 90, wouldWrite: 80, wouldUpdateRows: 2, wouldUpdateCells: 3, skippedExisting: 8, khongTien: 4, khongSdt: 1, khongKenh: 6, thatBai: 2, dupAcrossFlows: 2, skippedPosFlows: ['15444'], truncated: true, totalItems: '', failedFlows: ['11963'],
+      flows: [{ workflowId: '12747', rows: 60, fetched: 60, totalItems: '274', khongTien: 1, khongSdt: 0, khongKenh: 0, thatBai: 2, truncated: true }, { workflowId: '10641', rows: 20, fetched: 20, totalItems: '20', khongTien: 3, khongSdt: 1, khongKenh: 6, thatBai: 0, truncated: false }, { workflowId: '11963', error: 'Base trả mã 500' }] }).text;
+    ok(/TẤT CẢ luồng đơn \(12747, 10641, 11963\)/.test(allTxt) && /12747: 60 dòng · đọc 60\/274 · 1 thiếu tiền · 2 thất bại · BỊ CẮT BỚT/.test(allTxt) && /10641: 20 dòng · đọc 20\/20 · 3 thiếu tiền · 1 thiếu SĐT · 6 thiếu kênh/.test(allTxt) && /11963: ⚠ LỖI Base trả mã 500/.test(allTxt), 'nhiều luồng: liệt kê từng luồng (số dòng, thiếu tiền/SĐT/kênh, thất bại, cắt bớt, lỗi)');
+    ok(/bỏ qua luồng lấy từ POS: 15444/.test(allTxt) && /2 job trùng id giữa các luồng/.test(allTxt) && /Không đọc được luồng 11963.*KHÔNG ghi gì/.test(allTxt) && /6 job thiếu kênh bán/.test(allTxt), 'nhiều luồng: báo luồng POS bị bỏ, id trùng, luồng lỗi (không ghi), thiếu kênh');
+    ok(!/luồng undefined|luồng \?/.test(allTxt) && !/NaN|undefined/.test(allTxt), 'nhiều luồng: không in undefined/NaN');
     r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12x', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && calls.length === 0, 'mã luồng không phải số → không gọi');
     r = await M.baseKeyImportStep_(null, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && /Xem trước ghi/.test(r.say.text) && calls.length === 0 && conf === 0, 'GHI khi chưa xem trước → bị chặn, không gọi máy chủ, không hỏi xác nhận');
     r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '99' }, 'http://gs', fk(dry), cf(true));
-    ok(r.say.ok && r.enableGo === true && calls.length === 1 && calls[0].action === 'baseOrdersImport' && calls[0].dryRun === true && calls[0].workflowId === '12747' && calls[0].days === 3 && calls[0].limit === 300 && 'token' in calls[0], 'xem trước: dryRun:true, số ngày ngoài 1–31 → 3, mở nút Ghi');
+    ok(r.say.ok && r.enableGo === true && calls.length === 1 && calls[0].action === 'baseOrdersImport' && calls[0].dryRun === true && calls[0].workflowId === '12747' && calls[0].days === 3 && calls[0].limit === 500 && 'token' in calls[0], 'xem trước: dryRun:true, số ngày ngoài 1–31 → 3, mở nút Ghi');
     const s1 = r.state; ok(s1.dry && s1.dry.wf === '12747' && s1.dry.days === 3, 'nhớ đã xem trước đúng luồng + số ngày');
     r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12748', days: '3' }, 'http://gs', fk(dry), cf(true));
     ok(!r.say.ok && calls.length === 1, 'đổi luồng sau khi xem trước → vẫn bị chặn');
@@ -125,11 +154,15 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     };
     const tick = () => new Promise(r => setTimeout(r, 15));
     const H = b => b.action === 'baseKeyStatus' ? { ok: true, configured: true, masked: 'abc***789', host: 'workflow.a.com' }
+      : b.action === 'baseAutoStatus' ? { ok: true, configured: true, trigger: !!globalThis.__autoOn, triggerKnown: true, everyMinutes: 10, days: 2, flows: ['12747', '10641'], tick: globalThis.__autoTick || null }
+      : b.action === 'baseAutoTrigger' ? (globalThis.__autoFail ? { ok: false, error: 'thieu quyen' } : (globalThis.__autoOn = b.on === true, { ok: true }))
       : b.action === 'baseKeyTest' ? { ok: true, host: 'workflow.a.com', workflows: 1, names: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }] }
       : b.action === 'baseKeySave' ? { ok: true, masked: 'x***y', host: 'workflow.a.com' }
       : b.action === 'baseKeyDelete' ? { ok: true }
       : b.action === 'baseOrdersPreview' ? (globalThis.__pvFail ? { ok: false, error: 'Chua gan API Base (key + ten mien).' } : { ok: true, workflowId: b.workflowId, days: b.days, updatedFrom: '16/12/2026', fetched: 1, summary: { moi: 1 }, rows: [{ id: '9', hanhDong: 'them moi', giaTriDon: 5 }], warnings: [] })
+      : b.action === 'baseOrdersImportAll' ? { ok: true, allFlows: true, dryRun: b.dryRun !== false, days: b.days, updatedFrom: '17/12/2026', fetched: 9, wouldWrite: 9, written: b.dryRun === false ? 9 : undefined, flows: [{ workflowId: '12747', rows: 5, fetched: 5 }, { workflowId: '10641', rows: 4, fetched: 4 }] }
       : b.action === 'baseOrdersImport' ? { ok: true, dryRun: b.dryRun !== false, workflowId: b.workflowId, days: b.days, updatedFrom: '17/12/2026', fetched: 3, wouldWrite: 3, written: b.dryRun === false ? 3 : undefined }
+      : b.action === 'baseJobsProbe' && b.jobId ? { ok: true, id: b.jobId, workflowId: '12747', workflowName: 'ĐƠN CÁC KÊNH', mapped: { giaTriDon: '', coc: '', chenh: '', kenhBan: 'Page HT3', saleBan: 'a', trangThai: 'Đang chạy', giaiDoan: 'GD2', coSdt: true, maBoDem: '1001T12/2026' }, moneySources: { formField: null, titleMoney: '', titleLen: 40, moneyLines: [{ label: 'Tổng số tiền cần thanh toán', value: '3,500,000' }] }, inList: { found: true, titleLen: 10, titleMoney: '', formField: false, mappedGiaTriDon: '' }, warns: ['khong tim thay gia tri don'], titleShape: ['Tổng số tiền cần thanh toán: 9,999,999'], formFields: [] }
       : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
       : { ok: false };
     // admin khác → không mở, không gọi máy chủ
@@ -140,11 +173,21 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     E = mkWin({ username: ' DuyenHT ' }, H); await E.w.baseKeyOpen_(); await tick();
     const ov = () => E.w.document.getElementById('basekey-ov'), q = s => ov().querySelector(s), click = s => { q(s).click(); return tick(); };
     ok(ov() && E.calls[0].action === 'baseKeyStatus' && E.calls[0].token === 'TOK' && /abc\*\*\*789/.test(q('#basekey-body').textContent), 'duyenht (viết hoa/thừa khoảng trắng): mở + tải trạng thái');
+    // B4-2: khối tự động ghi
+    ok(/Đang tắt/.test(q('#basekey-auto').textContent) && /10 phút/.test(q('#basekey-auto').textContent) && /Chưa có lần chạy/.test(q('#basekey-auto').textContent) && q('[data-basekey="autoon"]') && !q('[data-basekey="autooff"]'), 'tự động: đang tắt, 10 phút, chưa chạy lần nào, có nút Bật');
+    globalThis.__autoFail = true; await click('[data-basekey="autoon"]'); await tick();
+    ok(/thieu quyen/.test(q('#basekey-msg').textContent) && q('[data-basekey="autoon"]'), 'tự động: bật lỗi → báo lỗi, giữ nút Bật');
+    globalThis.__autoFail = false; globalThis.__autoTick = { t: '2026-12-19T03:00:00.000Z', ok: true, unchanged: true, fetched: 4, ms: 900 };
+    await click('[data-basekey="autoon"]'); await tick();
+    const ao = E.calls.filter(c => c.action === 'baseAutoTrigger'); ok(ao.length === 2 && ao[1].on === true && ao[1].token === 'TOK', 'tự động: Bật → baseAutoTrigger on:true kèm token');
+    ok(/ĐANG BẬT/.test(q('#basekey-auto').textContent) && q('[data-basekey="autooff"]') && /bỏ qua ghi/.test(q('#basekey-auto').textContent), 'tự động: tải lại → ĐANG BẬT, nút Tắt, hiện "bỏ qua ghi"');
+    await click('[data-basekey="autooff"]'); await tick(); ok(/Đang tắt/.test(q('#basekey-auto').textContent) && E.calls.filter(c => c.action === 'baseAutoTrigger').pop().on === false, 'tự động: Tắt → on:false, hiện Đang tắt');
+    const N0 = E.calls.length;
     // Lưu: thiếu key / thiếu host → không gọi
     q('#basekey-host').value = ''; q('#basekey-in').value = ''; await click('[data-basekey="save"]');
-    ok(/Dán access token/.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu key → báo, không gọi máy chủ');
+    ok(/Dán access token/.test(q('#basekey-msg').textContent) && E.calls.length === N0, 'Lưu thiếu key → báo, không gọi máy chủ');
     q('#basekey-in').value = 'KEYKEYKEYKEY1'; q('#basekey-host').value = ''; await click('[data-basekey="save"]');
-    ok(/tên miền/i.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu tên miền → báo, không gọi máy chủ');
+    ok(/tên miền/i.test(q('#basekey-msg').textContent) && E.calls.length === N0, 'Lưu thiếu tên miền → báo, không gọi máy chủ');
     q('#basekey-host').value = 'a.com'; await click('[data-basekey="save"]'); await tick();
     const sv = E.calls.find(c => c.action === 'baseKeySave');
     ok(sv && sv.key === 'KEYKEYKEYKEY1' && sv.domain === 'a.com' && /Đã lưu/.test(q('#basekey-msg').textContent), 'Lưu đủ → gọi baseKeySave kèm key + domain, báo đã lưu');
@@ -159,6 +202,13 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     await click('[data-basekey="wf"]');
     const p2 = E.calls.filter(c => c.action === 'baseJobsProbe');
     ok(p2.length === 2 && p2[1].workflowId === '5' && q('#basekey-wf').value === '5' && /Đã lấy mẫu/.test(q('#basekey-msg').textContent), 'bấm luồng → gọi lại kèm workflowId=5, điền ô mã luồng');
+    // Kiểm tra 1 đơn theo mã job
+    q('#basekey-job').value = '37x'; const nj = E.calls.length; await click('[data-basekey="jobchk"]');
+    ok(E.calls.length === nj && /mã job/i.test(q('#basekey-msg').textContent), 'Kiểm tra đơn: mã job không phải số → báo, không gọi máy chủ');
+    q('#basekey-job').value = ' 3711502 '; await click('[data-basekey="jobchk"]');
+    const jc = E.calls.filter(c => c.action === 'baseJobsProbe' && c.jobId);
+    ok(jc.length === 1 && jc[0].jobId === '3711502' && jc[0].token === 'TOK' && !('workflowId' in jc[0]), 'Kiểm tra đơn: gọi baseJobsProbe kèm jobId (đã cắt khoảng trắng) + token');
+    ok(/Đơn Base #3711502/.test(q('#basekey-out').textContent) && /giá trị đơn=TRỐNG/.test(q('#basekey-out').textContent) && /Tổng số tiền cần thanh toán = 3,500,000/.test(q('#basekey-out').textContent) && q('#basekey-out').style.display !== 'none' && /Đã đọc đơn/.test(q('#basekey-msg').textContent), 'Kiểm tra đơn: hiện kết quả vào khung (giá trị đơn trống + các dòng tiền trong title)');
     // Xem trước đơn Base (B3b)
     q('#basekey-wf').value = ''; let n1 = E.calls.length; await click('[data-basekey="preview"]');
     ok(E.calls.length === n1 && /mã luồng/i.test(q('#basekey-msg').textContent), 'Xem trước thiếu mã luồng → báo, không gọi máy chủ');
@@ -188,6 +238,17 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     ic = E.calls.filter(c => c.action === 'baseOrdersImport'); ok(ic.length === 1, 'Ghi không xác nhận → không gọi máy chủ');
     E.w.confirm = () => true; await click('[data-basekey="impgo"]');
     ic = E.calls.filter(c => c.action === 'baseOrdersImport'); ok(ic.length === 2 && ic[1].dryRun === false && /ĐÃ GHI/.test(q('#basekey-out').textContent) && q('[data-basekey="impgo"]').disabled === true, 'Ghi xác nhận → dryRun:false, hiện ĐÃ GHI, khoá nút Ghi lại');
+    // Ghi TẤT CẢ luồng (ô mã luồng trống)
+    q('#basekey-wf').value = ''; q('#basekey-days').value = '3'; let cMsg = ''; E.w.confirm = m => { cMsg = String(m); return true; }; let nA = E.calls.filter(c => c.action === 'baseOrdersImportAll').length;
+    await click('[data-basekey="impdry"]');
+    let ac = E.calls.filter(c => c.action === 'baseOrdersImportAll');
+    ok(ac.length === nA + 1 && ac[ac.length - 1].dryRun === true && !('workflowId' in ac[ac.length - 1]) && q('[data-basekey="impgo"]').disabled === false && /TẤT CẢ luồng đơn \(12747, 10641\)/.test(q('#basekey-out').textContent), 'ô mã luồng trống → Xem trước ghi TẤT CẢ (baseOrdersImportAll), mở nút Ghi, hiện từng luồng');
+    q('#basekey-wf').value = '12747'; q('[data-basekey="impgo"]').disabled = false; await click('[data-basekey="impgo"]');
+    ok(E.calls.filter(c => c.action === 'baseOrdersImportAll').length === nA + 1 && /Xem trước ghi/.test(q('#basekey-msg').textContent), 'đổi sang 1 luồng sau khi xem trước TẤT CẢ → bị chặn');
+    q('#basekey-wf').value = ''; await click('[data-basekey="impgo"]');
+    ac = E.calls.filter(c => c.action === 'baseOrdersImportAll');
+    ok(ac.length === nA + 2 && ac[ac.length - 1].dryRun === false && /ĐÃ GHI/.test(q('#basekey-out').textContent) && q('[data-basekey="impgo"]').disabled === true, 'Ghi TẤT CẢ sau xem trước → dryRun:false, hiện ĐÃ GHI, khoá nút Ghi lại');
+    ok(/TẤT CẢ luồng đơn/.test(cMsg) && /3 ngày/.test(cMsg), 'hộp xác nhận nói rõ ghi TẤT CẢ luồng đơn + số ngày');
     // Xoá: có xác nhận
     E.w.confirm = () => false; const n0 = E.calls.length; await click('[data-basekey="del"]');
     ok(E.calls.length === n0, 'Xoá mà không xác nhận → không gọi máy chủ');

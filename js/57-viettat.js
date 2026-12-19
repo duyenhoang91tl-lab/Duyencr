@@ -1074,13 +1074,29 @@ async function vtImportFile(file) {
 // ---------- GÁN MÃ SALE 1-6 (admin; 2026-12-10) ----------
 // Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5. Bảng số → tên lưu ở Settings key 'vtSaleMap' (GAS: chỉ admin ghi); app Viết Tắt + extension Pancake đọc qua action 'vietTat' (field saleMap) để hiện/lọc theo sale.
 var _VT_SALE_DEFAULT = { '1': 'Ngà', '2': 'Thủy', '3': 'Phương Anh', '4': 'Thương', '5': 'Nguyệt', '6': 'Ngọc' };
+// 2026-12-17 (Duyên: "ngoài số thì mình gán mã cho nhân viên cũng được, ví dụ NA"): MÃ SALE = số 1–2 chữ số HOẶC 1–3 chữ cái HOA. Phải khớp backend `_vtSaleKeyNorm_` (gas_v13.js): mã chữ không được trùng/bắt đầu bằng/là tiền tố của MÃ HOA.
+function _vtSaleKeyNorm(k) {
+  var key = String(k == null ? '' : k).trim();
+  if (/^[0-9]{1,2}$/.test(key)) return String(parseInt(key, 10));
+  if (!/^[A-Za-z]{1,3}$/.test(key)) return '';
+  var up = key.toUpperCase();
+  for (var i = 0; i < _VT_CODES.length; i++) { var c = _VT_CODES[i][0]; if (up.indexOf(c) === 0 || c.indexOf(up) === 0) return ''; }
+  return up;
+}
+// Số tăng dần trước, chữ theo A–Z sau.
+function _vtSaleIds(map) {
+  return Object.keys(map || {}).sort(function (a, b) {
+    var na = /^[0-9]+$/.test(a), nb = /^[0-9]+$/.test(b);
+    if (na && nb) return (+a - +b); if (na) return -1; if (nb) return 1; return a < b ? -1 : a > b ? 1 : 0;
+  });
+}
 function _vtSaleRow(num, name) {
-  return '<div class="vt-sale-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><input class="zai-input vt-sale-num" inputmode="numeric" maxlength="2" placeholder="Số" value="' + _vtEsc(num) + '" style="width:54px;text-align:center">' +
+  return '<div class="vt-sale-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><input class="zai-input vt-sale-num" maxlength="3" placeholder="Mã (1, NA)" value="' + _vtEsc(num) + '" style="width:74px;text-align:center;text-transform:uppercase">' +
     '<input class="zai-input vt-sale-name" maxlength="40" placeholder="Tên sale" value="' + _vtEsc(name) + '" style="flex:1;min-width:120px"><button type="button" class="btn sm" title="Xoá dòng" onclick="this.parentNode.parentNode.removeChild(this.parentNode)">✕</button></div>';
 }
 function _vtSaleFill(map) {
   var box = document.getElementById('vt-sale-rows'); if (!box) return;
-  var ids = Object.keys(map).sort(function (a, b) { return (+a - +b); });
+  var ids = _vtSaleIds(map);
   box.innerHTML = ids.map(function (id) { return _vtSaleRow(id, map[id]); }).join('');
 }
 function vtSaleRender() {
@@ -1123,9 +1139,9 @@ async function vtSaleSave() {
   Array.prototype.forEach.call(document.querySelectorAll('#vt-sale-rows .vt-sale-row'), function (r) {
     var n = (r.querySelector('.vt-sale-num').value || '').trim(), nm = (r.querySelector('.vt-sale-name').value || '').trim();
     if (!n && !nm) return;
-    if (!/^[0-9]{1,2}$/.test(n)) { bad = bad || 'Mã sale phải là số 1–2 chữ số (vd 1, 2, 10).'; return; }
-    if (!nm) { bad = bad || 'Mã ' + n + ' chưa có tên sale.'; return; }
-    var k = String(parseInt(n, 10));
+    var k = _vtSaleKeyNorm(n);
+    if (!k) { bad = bad || (/^[A-Za-z]{1,3}$/.test(n) ? 'Mã chữ "' + n.toUpperCase() + '" dễ đọc nhầm với mã hoá TC, TV, BG, XL, C, G, HD, BH, CS — chọn mã khác (vd NA).' : 'Mã sale là số 1–99 hoặc 1–3 chữ cái (vd 1, 10, NA).'); return; }
+    if (!nm) { bad = bad || 'Mã ' + k + ' chưa có tên sale.'; return; }
     if (map[k] !== undefined) { bad = bad || 'Mã ' + k + ' bị trùng.'; return; }
     map[k] = nm.slice(0, 40);
   });
@@ -1136,7 +1152,7 @@ async function vtSaleSave() {
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'setSetting', key: 'vtSaleMap', value: JSON.stringify(map) }) });
     var d = await r.json();
     if (d && d.error) { say(d.error, true); return; }
-    _vtSt.saleMap = map; var box = document.getElementById('vt-sale-rows'); if (box) box.setAttribute('data-sig', JSON.stringify(map));
+    _vtSt.saleMap = map; _vtSaleFill(map); var box = document.getElementById('vt-sale-rows'); if (box) box.setAttribute('data-sig', JSON.stringify(map));   // nạp lại form theo bảng đã chuẩn hoá (chữ HOA, số rồi chữ)
     say('✓ Đã lưu ' + Object.keys(map).length + ' mã sale. Extension/app cập nhật ở lần nạp danh sách kế tiếp.');
   } catch (e) { say('Lỗi lưu: ' + String((e && e.message) || e), true); }
   finally { if (btn) btn.disabled = false; }
@@ -1231,10 +1247,15 @@ async function vtPropDo(decision) {
 // ---------- LỌC THEO MÃ VIẾT TẮT + SALE (2026-12-10; giống bảng \ của Pancake AI và app Viết Tắt) ----------
 // Ký tự tắt = [số sale][MÃ HOA][chữ thường] vd 1TCchung5; mã dài nhất khớp trước (CS ≠ C). Ký tự tắt không theo quy ước (vd "ch") không có mã/sale.
 var _VT_CODES = [['TC', 'Tiếp cận'], ['TV', 'Tư vấn'], ['BG', 'Báo giá'], ['XL', 'Xử lý từ chối'], ['C', 'Chốt'], ['G', 'Giục chuyển khoản'], ['HD', 'Hướng dẫn đo size'], ['BH', 'Bảo hành'], ['CS', 'Chăm sóc sau mua']];
-function _vtParseAbbr(a) {
-  var m = /^(\d+)?([A-Z]*)/.exec(String(a || '')), run = m[2] || '', best = '';
+// Mã sale CHỮ (NA…) đứng đầu: thử mã chữ dài nhất khớp trước (bảng admin gán), phần còn lại đọc như cũ. sm tuỳ chọn (mặc định bảng đang dùng).
+function _vtParseAbbr(a, sm) {
+  var s = String(a || ''), m = /^(\d+)?([A-Z]*)/.exec(s), sale = m[1] ? String(parseInt(m[1], 10)) : '', run = m[2] || '', best = '';
+  if (!m[1]) {
+    var lk = Object.keys(sm || _vtSt.saleMap || _VT_SALE_DEFAULT).filter(function (k) { return /^[A-Z]{1,3}$/.test(k) && s.indexOf(k) === 0; }).sort(function (x, y) { return y.length - x.length; })[0];
+    if (lk) { sale = lk; run = /^[A-Z]*/.exec(s.slice(lk.length))[0]; }
+  }
   _VT_CODES.forEach(function (c) { if (run.indexOf(c[0]) === 0 && c[0].length > best.length) best = c[0]; });
-  return { sale: m[1] ? String(parseInt(m[1], 10)) : '', code: best };
+  return { sale: sale, code: best };
 }
 // 2026-12-17 (Duyên: "mục sale để dropdown, sale mới tạo có thư mục tương ứng ngoài 6 sale gốc, có cả test 123 và nhân viên mới"):
 // ô Sale = dropdown gồm (1) sale có MÃ SỐ trong bảng admin gán (6 sale gốc: lọc theo số đầu ký tự tắt) + (2) tài khoản nhân viên đang hoạt động CHƯA có mã (gồm tài khoản test, nhân viên mới):
@@ -1265,7 +1286,7 @@ function vtChip(kind, v) { if (kind === 'code') _vtSt.fcode = _vtSt.fcode === v 
 function vtChipsClear() { _vtSt.fcode = ''; _vtSt.fsale = ''; _vtSt.tmax = _VT_STEP; vtRender(); }
 function vtChipsRender() {
   var box = document.getElementById('vt-fchips'); if (!box) return;
-  var sm = _vtSt.saleMap || _VT_SALE_DEFAULT, ids = Object.keys(sm).sort(function (a, b) { return (+a - +b); });
+  var sm = _vtSt.saleMap || _VT_SALE_DEFAULT, ids = _vtSaleIds(sm);
   var extra = _vtExtraSales(typeof accounts !== 'undefined' ? accounts : [], sm);
   var chip = function (kind, v, label, on, title) { return '<button type="button" class="btn sm" data-chip="' + kind + '" data-v="' + _vtEsc(v) + '" title="' + _vtEsc(title || '') + '" onclick="vtChip(\'' + kind + '\',this.getAttribute(\'data-v\'))" style="padding:2px 9px;font-size:12px;' + (on ? 'background:var(--accent,#1e66f5);color:#fff;border-color:transparent' : '') + '">' + label + '</button>'; };
   box.innerHTML = '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><b style="font-size:11.5px;color:var(--muted)">Mã</b>' +

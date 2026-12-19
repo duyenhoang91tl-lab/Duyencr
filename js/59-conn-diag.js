@@ -7,6 +7,23 @@
 // ═══════════════════════════════════════════════════════
 var _gsNetLog = [];
 var _gsEarly = [];   // 45 request ĐẦU TIÊN sau khi tải trang (không bị đẩy ra như _gsNetLog 40 dòng) — để vẽ dòng thời gian lúc mở app (29/11/2026): log cũ chỉ cho biết mỗi lệnh mất bao lâu, KHÔNG cho biết lệnh nào chặn màn đầu.
+// ĐO LUỒNG CHÍNH BỊ ĐỨNG (19/12/2026): bản chẩn đoán của Duyên (4G 1,45 Mbps) cho thấy cả chục lệnh cùng "xong" đúng +10,8 s — có thể do Apps Script xếp hàng
+// HOẶC do điện thoại đang bận dựng ~138k khách (luồng chính đứng nên phản hồi chưa được xử lý). Hai nguyên nhân cần cách sửa khác nhau → ghi nhận các "tác vụ dài" (>50 ms)
+// và mốc vẽ đầu tiên trong 60 s đầu, in vào báo cáo chẩn đoán. Chỉ ĐO, không đổi hành vi. Trình duyệt không hỗ trợ longtask (Safari/Firefox) → báo "không đo được".
+var _cdLong = [], _cdPaint = {}, _cdLongOk = false;
+try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.startTime < 60000 && _cdLong.length < 300) _cdLong.push([Math.round(e.startTime), Math.round(e.duration)]); }); }).observe({ type: 'longtask', buffered: true }); _cdLongOk = true; } catch (e) {}
+try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { _cdPaint[e.name] = Math.round(e.startTime); }); }).observe({ type: 'paint', buffered: true }); } catch (e) {}
+function _cdMainThread() {
+  var f = function (ms) { return (ms / 1000).toFixed(1) + 's'; }, L = [];
+  var p = []; if (_cdPaint['first-paint'] != null) p.push('vẽ đầu tiên +' + f(_cdPaint['first-paint'])); if (_cdPaint['first-contentful-paint'] != null) p.push('nội dung đầu tiên +' + f(_cdPaint['first-contentful-paint']));
+  L.push('  ' + (p.join(' · ') || 'không đo được mốc vẽ'));
+  if (!_cdLongOk) { L.push('  Trình duyệt này không báo "tác vụ dài" → không đo được luồng chính bị đứng (thử Chrome/Android).'); return L.join('\n'); }
+  var tot = 0, mx = [0, 0], big = 0; _cdLong.forEach(function (x) { tot += x[1]; if (x[1] > mx[1]) mx = x; if (x[1] >= 500) big++; });
+  L.push('  Luồng chính bị đứng trong 60 s đầu: ' + _cdLong.length + ' lần (>50ms), tổng ' + f(tot) + ' · dài nhất ' + f(mx[1]) + ' lúc +' + f(mx[0]) + ' · ' + big + ' lần ≥0,5s');
+  var top = _cdLong.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5).sort(function (a, b) { return a[0] - b[0]; });
+  if (top.length) L.push('  5 lần dài nhất: ' + top.map(function (x) { return '+' + f(x[0]) + ' (' + f(x[1]) + ')'; }).join(', '));
+  return L.join('\n');
+}
 // GOP LỜI GỌI TRÙNG (single-flight, 29/11/2026): 2 GET đọc dữ liệu GIỐNG HỆT nhau đang bay cùng lúc → chỉ gửi 1 lần, cả hai nhận bản sao phản hồi.
 // NGUYÊN NHÂN GỐC: log Duyên gửi 29/11 cho thấy lúc mở app `donPhones` bị gọi 2 lần cùng giây (mỗi lần 7,3 s trên Apps Script), `priceCatalogFlat` 2 lần, `getSetting` lặp — mỗi lần Apps Script ~2,5–7 s và các lần chạy song song tranh nhau nên kéo chậm cả cụm.
 // KHÔNG gộp khi: không phải GET, có body, có AbortSignal (một bên hủy sẽ làm hỏng bên kia), cache no-store, action ghi (save/add/delete/set/update…), hoặc _noFb (phép đo chẩn đoán).
@@ -111,11 +128,32 @@ function _gsSetFlush_(gk) {
     }).catch(function () { items.forEach(_gsSetSolo_); });
   });
 }
+// HOÃN LỆNH PHỤ LÚC MỞ APP (20/12/2026). NGUYÊN NHÂN GỐC: bản chẩn đoán 4G 10 Mbps của Duyên (điện thoại chỉ đứng 3,3 s trong 60 s đầu → KHÔNG phải do máy dựng dữ liệu) cho thấy ~27 lệnh Apps Script
+// bắn dồn trong 30 s đầu (mỗi lệnh 3–7 s, đơn lẻ ping cũng 2,2–3,2 s) — các lệnh phụ (kiến thức, thông báo, kênh chat, việc hôm nay, đơn theo ngày, bản đồ page, chiến dịch, chatPoll) tranh chỗ với
+// lệnh đồng bộ khách nên khách tới sau cùng (customers bắt đầu +31 s). Nay: các GET phụ này CHỜ tới khi lần đồng bộ đầu tiên xong (html.ev-boot gỡ) hoặc tối đa 12 s, rồi mới gửi. Không đổi kết quả,
+// chỉ đổi thứ tự. Lệnh có _noFb/signal (phép đo chẩn đoán, có hủy) và mọi POST không bị hoãn. Tắt: localStorage ome_boot_defer=0.
+var _GS_DEFER_ACTS = { getKnowledge: 1, notifications: 1, chatChannels: 1, todayTasks: 1, donDaily: 1, pancakePageMap: 1, broadcastList: 1, chatPoll: 1 };
+var _gsBootOpen = false, _gsBootWait = [], _gsBootT0 = Date.now(), _gsBootMaxMs = 12000;
+function _gsBootIsOpen_() {
+  if (_gsBootOpen) return true;
+  var open = false;
+  try { open = !document.documentElement.classList.contains('ev-boot') || (Date.now() - _gsBootT0) >= _gsBootMaxMs || localStorage.getItem('ome_boot_defer') === '0'; } catch (e) { open = true; }
+  if (open) { _gsBootOpen = true; var w = _gsBootWait; _gsBootWait = []; w.forEach(function (fn) { try { fn(); } catch (e2) {} }); }
+  return _gsBootOpen;
+}
+var _gsBootTimer = setInterval(function () { if (_gsBootIsOpen_()) clearInterval(_gsBootTimer); }, 250);
+function _gsBootShouldDefer_(url, o) {
+  if (_gsBootIsOpen_()) return false;
+  if (o && (o._noFb || o.signal || (o.method && String(o.method).toUpperCase() !== 'GET') || o.body)) return false;
+  var act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '';
+  return !!_GS_DEFER_ACTS[act];
+}
 (function () {
   var f = window.fetch; if (!f) return;
-  window.fetch = function (u, o) {
+  var _gs59Fetch = window.fetch = function (u, o) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     _wkMaybeRecover_();
+    if (typeof gsUrl !== 'undefined' && gsUrl && url.indexOf(gsUrl) === 0 && _gsBootShouldDefer_(url, o)) { var _selfD = this, _argD = arguments; return new Promise(function (res) { _gsBootWait.push(res); }).then(function () { return _gs59Fetch.apply(_selfD, _argD); }); }
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
     if (o && o.body && /"action"\s*:\s*"(set|save|update|delete|add)[A-Za-z]*Setting/i.test(String(o.body))) _gsSetBust_();   // ghi cài đặt → bỏ bộ nhớ nạp trước
     var sk = _gsSetParse_(url, o);
@@ -224,6 +262,7 @@ function _cdState() {
   } catch (e) {}
   var b = document.getElementById('sync-err-banner'); if (b) L.push('Thanh báo lỗi đồng bộ: ' + b.innerText.replace(/\s+/g, ' ').slice(0, 220));
   L.push('Request gần nhất:\n' + _cdFmtLog());
+  L.push('Luồng chính (điện thoại bận hay không) — dùng để phân biệt "Apps Script chậm" với "máy đang dựng dữ liệu":\n' + _cdMainThread());
   L.push('Dòng thời gian mở app (45 request đầu, giây tính từ lúc tải trang):\n' + _cdTimeline());
   return L.join('\n');
 }

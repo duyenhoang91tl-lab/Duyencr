@@ -1,7 +1,7 @@
 // js/111-lucky.js — tab "🎁 Mã bốc thăm" (B4a): sale nhập SĐT + ngày + số mã → GAS luckyCreate sinh mã `T12-xxxxxx` (trạng thái "chờ", chỉ kích hoạt khi có đơn POS) → Copy câu gửi khách.
 // NẠP KHI CẦN (module "lucky"): chỉ tải khi bấm mục menu (không tính vào ngân sách JS 900 KB). Gỡ = xoá thẻ text/lazy trong index.html + act:lucky + stub ở js/29 + file này. Test: tools/test-lucky-ui.js
 // Kế hoạch/đặc tả: docs/KE-HOACH-MA-BOC-THAM.md (mục 7, 11 thắng nếu lệch). Danh sách theo dõi + cài đặt = B4b (file khác / mục thêm sau).
-var _lk = { phone: '', name: '', date: '', n: 3, busy: false, err: '', res: null, copied: false };
+var _lk = { phone: '', name: '', date: '', n: 3, busy: false, err: '', res: null, copied: false, rqRes: null, rq: { reason: '', n: 1, busy: false, err: '' }, rl: { data: null, err: '', busy: false, msg: '', ok: true, last: null } };
 function _lkEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function _lkToday() { return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); }   // ngày giờ Việt Nam
 function _lkIsAdmin() { try { return !!((typeof _authAccount !== 'undefined' && _authAccount && _authAccount.role === 'admin') || (typeof _bootstrapAdmin !== 'undefined' && _bootstrapAdmin)); } catch (e) { return false; } }
@@ -10,7 +10,7 @@ function _lkFmtDate(ymd) { var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d
 // Thông báo lỗi dễ hiểu theo mã lỗi của server (không hiện lỗi kỹ thuật thô).
 function _lkErrText(d, date) {
   var c = d && d.code;
-  if (c === 'DUP') return 'Khách này đã có ' + ((d.existing || []).length || 'mã') + ' mã bốc thăm cho ngày ' + _lkFmtDate(date) + ' (' + (d.existing || []).join(', ') + '). Không tạo thêm để tránh gửi trùng cho khách' + (_lkIsAdmin() ? ' — admin có thể bấm "Tạo thêm lô".' : '; cần tạo thêm thì nhờ admin.');
+  if (c === 'DUP') return 'Khách này đã có ' + ((d.existing || []).length || 'mã') + ' mã bốc thăm cho ngày ' + _lkFmtDate(date) + ' (' + (d.existing || []).join(', ') + '). Không tạo thêm để tránh gửi trùng cho khách' + (_lkIsAdmin() ? ' — admin có thể bấm "Tạo thêm lô".' : '; cần thêm mã (vd khách mua thêm sản phẩm) thì ghi lý do rồi gửi quản lý duyệt ở dưới.');
   if (c === 'PHONE') return 'SĐT chưa đúng. Nhập đủ 10 số (hoặc dạng 84…).';
   if (c === 'DATE') return 'Ngày chưa hợp lệ.';
   if (c === 'N') return 'Số mã phải từ 1 đến 5.';
@@ -19,11 +19,13 @@ function _lkErrText(d, date) {
   return (d && d.error) ? 'Không tạo được mã: ' + d.error : 'Không tạo được mã. Thử lại sau.';
 }
 function _lkResHtml() {
-  if (_lk.err) return '<div class="lk-msg lk-err">' + _lkEsc(_lk.err) + (_lk.dup && _lkIsAdmin() ? ' <button class="btn sm" data-lk="force">Tạo thêm lô</button>' : '') + '</div>';
+  if (_lk.rqRes) return '<div class="lk-ok"><div class="lk-sub">✅ Đã gửi quản lý duyệt (mã yêu cầu ' + _lkEsc(_lk.rqRes.reqId) + '). Quản lý duyệt hay từ chối đều có thông báo ở chuông 🔔; kết quả cũng hiện ở khung "Yêu cầu xin thêm mã" bên dưới.</div></div>';
+  if (_lk.err) return '<div class="lk-msg lk-err">' + _lkEsc(_lk.err) + (_lk.dup && _lkIsAdmin() ? ' <button class="btn sm" data-lk="force">Tạo thêm lô</button>' : '') + '</div>' + (_lk.dup && !_lkIsAdmin() ? _lkRqBoxHtml() : '');
   if (_lk.busy) return '<div class="lk-msg">Đang tạo mã…</div>';
   var r = _lk.res; if (!r) return '';
   var codes = (r.codes || []).map(function (c, i) { return '<div class="lk-code"><span class="lk-i">' + (i + 1) + '</span><b>' + _lkEsc(c) + '</b></div>'; }).join('');
-  return '<div class="lk-ok"><div class="lk-sub">Đã tạo ' + (r.codes || []).length + ' mã (trạng thái chờ — tự kích hoạt khi đơn lên POS):</div>' + codes +
+  var nn = r.nameNote && r.nameNote.kept ? '<div class="lk-msg lk-warn">SĐT này đã là khách <b>' + _lkEsc(r.nameNote.kept) + '</b> — mã được tính cho khách đầu (tên bạn nhập "' + _lkEsc(r.nameNote.ignored) + '" không dùng). 1 SĐT chỉ tính 1 khách, 1 tên.</div>' : '';
+  return '<div class="lk-ok">' + nn + '<div class="lk-sub">Đã tạo ' + (r.codes || []).length + ' mã (trạng thái chờ — tự kích hoạt khi đơn lên POS):</div>' + codes +
     '<pre class="lk-text" id="lk-text">' + _lkEsc(r.text) + '</pre>' +
     '<button class="btn primary" data-lk="copy">' + (_lk.copied ? '✓ Đã copy' : '📋 Copy câu gửi khách') + '</button></div>';
 }
@@ -49,7 +51,7 @@ function _lkShellHtml() {
     '<label>Ngày lên đơn<input id="lk-date" type="date" value="' + _lkEsc(_lk.date || _lkToday()) + '"></label>' +
     '<label>Số mã<select id="lk-n">' + opts + '</select></label>' +
     '<button class="btn primary" data-lk="create"' + (_lk.busy ? ' disabled' : '') + '>Tạo mã</button></div>' +
-    '<div id="lk-res">' + _lkResHtml() + '</div></div>' + _lkListShellHtml() + '<div id="lk-admin"></div><div id="lk-end"></div></div>';
+    '<div id="lk-res">' + _lkResHtml() + '</div></div>' + '<div id="lk-rq-panel">' + _lkRqPanelHtml() + '</div>' + _lkListShellHtml() + '<div id="lk-admin"></div><div id="lk-end"></div></div>';
 }
 function _lkRenderRes() { var e = document.getElementById('lk-res'); if (e) e.innerHTML = _lkResHtml(); var b = document.querySelector ? document.querySelector('[data-lk="create"]') : null; if (b) b.disabled = !!_lk.busy; }
 function _lkReadInputs() {
@@ -58,7 +60,7 @@ function _lkReadInputs() {
 }
 async function _lkCreate(force) {
   if (_lk.busy) return;   // chặn bấm 2 lần liên tiếp
-  _lkReadInputs(); _lk.err = ''; _lk.dup = false; _lk.res = null; _lk.copied = false;
+  _lkReadInputs(); _lk.err = ''; _lk.dup = false; _lk.res = null; _lk.copied = false; _lk.rqRes = null; _lk.rq.err = '';
   if (!/^\+?[\d\s.\-()]{9,}$/.test(_lk.phone) || _lk.phone.replace(/\D/g, '').length < 9) { _lk.err = _lkErrText({ code: 'PHONE' }); _lkRenderRes(); return; }
   if (!(_lk.n >= 1 && _lk.n <= 5)) { _lk.err = _lkErrText({ code: 'N' }); _lkRenderRes(); return; }
   _lk.busy = true; _lkRenderRes();
@@ -85,7 +87,95 @@ async function _lkCopy() {
 function _lkOnClick(ev) {
   var el = ev.target.closest ? ev.target.closest('[data-lk]') : null; if (!el) return;
   var a = el.getAttribute('data-lk');
-  if (a === 'create') _lkCreate(false); else if (a === 'force') _lkCreate(true); else if (a === 'copy') _lkCopy(); else if (a === 'reload') _lkLoadList(); else if (a === 'savecfg') _lkSaveCfg(); else if (a === 'activate') _lkActivate(); else if (a === 'end-load') _lkEndLoad(); else if (a === 'end-print') _lkEndPrint(); else if (a === 'draw-ask') _lkDrawAsk(); else if (a === 'draw-cancel') _lkDrawCancel(); else if (a === 'draw-go') _lkDrawGo(); else if (a === 'hist-load') _lkHistLoad(); else if (a === 'mark-ask') _lkMarkAsk(); else if (a === 'mark-cancel') _lkMarkCancel(); else if (a === 'mark-go') _lkMarkGo();
+  if (a === 'create') _lkCreate(false); else if (a === 'force') _lkCreate(true); else if (a === 'copy') _lkCopy(); else if (a === 'reload') _lkLoadList(); else if (a === 'savecfg') _lkSaveCfg(); else if (a === 'activate') _lkActivate(); else if (a === 'end-load') _lkEndLoad(); else if (a === 'end-print') _lkEndPrint(); else if (a === 'draw-ask') _lkDrawAsk(); else if (a === 'draw-cancel') _lkDrawCancel(); else if (a === 'draw-go') _lkDrawGo(); else if (a === 'hist-load') _lkHistLoad(); else if (a === 'mark-ask') _lkMarkAsk(); else if (a === 'mark-cancel') _lkMarkCancel(); else if (a === 'mark-go') _lkMarkGo(); else if (a === 'rq-send') _lkRqSend(); else if (a === 'rq-ok') _lkRqDecide(el.getAttribute('data-id'), 'approve'); else if (a === 'rq-no') _lkRqDecide(el.getAttribute('data-id'), 'reject'); else if (a === 'rq-reload') _lkRqLoad(); else if (a === 'rq-copy') _lkRqCopy(el.getAttribute('data-codes')); else if (a === 'rq-copytext') _lkRqCopy(_lk.rl.last && _lk.rl.last.text);
+}
+
+// ───────── B6 (Duyên 2026-12-19): LÔ ĐÃ TỒN TẠI → GỬI QUẢN LÝ DUYỆT ─────────
+// Khách cùng SĐT + ngày mua thêm (đơn 2–3 / thêm sản phẩm) → luckyCreate báo DUP. Sale KHÔNG tự tạo thêm: ghi LÝ DO (≥5 ký tự) → POST luckyRequest → thông báo MỌI admin (chuông 🔔).
+// Admin duyệt (POST luckyDecide approve, sửa được số mã) → MỚI sinh lô mã mới + báo người gửi; từ chối → không sinh mã. Khung "Yêu cầu xin thêm mã": admin thấy tất cả + Duyệt/Từ chối; sale chỉ thấy của mình (GET luckyReqList).
+var _LK_RQ_ST = { cho_duyet: ['Chờ duyệt', 'lk-st-cho'], duyet: ['Đã duyệt', 'lk-st-active'], tu_choi: ['Từ chối', 'lk-st-huy'] };
+function _lkRqErr(d) {
+  var c = d && d.code;
+  if (c === 'REASON') return 'Ghi lý do xin thêm mã (ít nhất 5 ký tự), vd: mua thêm 1 nhẫn.';
+  if (c === 'NODUP') return 'Khách này chưa có mã ngày đó — bấm "Tạo mã" bình thường, không cần duyệt.';
+  if (c === 'AUTH') return 'Phiên đăng nhập hết hạn — đăng nhập lại rồi thử lại.';
+  if (c === 'BUSY') return 'Hệ thống đang bận, thử lại sau ít giây.';
+  if (c === 'PHONE' || c === 'DATE' || c === 'N') return _lkErrText(d, _lk.date);
+  return (d && d.error) ? 'Không gửi được yêu cầu: ' + d.error : 'Không gửi được yêu cầu. Thử lại sau.';
+}
+function _lkRqBoxHtml() {
+  var q = _lk.rq, opts = [1, 2, 3, 4, 5].map(function (i) { return '<option value="' + i + '"' + (Number(q.n) === i ? ' selected' : '') + '>' + i + ' mã</option>'; }).join('');
+  return '<div class="lk-adm" style="margin-top:10px"><h3>📨 Xin quản lý duyệt thêm mã</h3><div class="lk-f"><label>Lý do (bắt buộc)<input id="lk-rq-reason" maxlength="200" autocomplete="off" placeholder="vd: khách mua thêm 1 nhẫn" value="' + _lkEsc(q.reason) + '"></label>' +
+    '<label>Số mã xin thêm<select id="lk-rq-n">' + opts + '</select></label><button class="btn primary" data-lk="rq-send"' + (q.busy ? ' disabled' : '') + '>' + (q.busy ? 'Đang gửi…' : '📨 Gửi quản lý duyệt') + '</button></div>' +
+    (q.err ? '<div class="lk-msg lk-err">' + _lkEsc(q.err) + '</div>' : '') + '</div>';
+}
+async function _lkRqSend() {
+  var q = _lk.rq; if (q.busy) return;
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value) : ''; };
+  q.reason = v('lk-rq-reason').replace(/\s+/g, ' ').trim(); q.n = Number(v('lk-rq-n')) || 1; q.err = '';
+  if (q.reason.length < 5) { q.err = _lkRqErr({ code: 'REASON' }); _lkRenderRes(); return; }
+  q.busy = true; _lkRenderRes();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('no gas');
+    var d = await _lkPost({ action: 'luckyRequest', phone: _lk.phone, date: _lk.date, n: q.n, name: _lk.name, reason: q.reason });
+    if (d && d.ok) { _lk.rqRes = d; _lk.err = ''; _lk.dup = false; q.reason = ''; _lk.rl.data = null; }
+    else q.err = _lkRqErr(d || {});
+  } catch (e) { q.err = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (xem khung "Yêu cầu xin thêm mã" trước khi gửi lần nữa).'; }
+  q.busy = false; _lkRenderRes();
+  if (_lk.rqRes && !_lk.rl.data) _lkRqLoad();
+}
+function _lkRqRowHtml(r, isAdmin) {
+  var st = _LK_RQ_ST[r.status] || [r.status, ''], pend = r.status === 'cho_duyet';
+  var nSel = [1, 2, 3, 4, 5].map(function (i) { return '<option value="' + i + '"' + (Number(r.n) === i ? ' selected' : '') + '>' + i + '</option>'; }).join('');
+  var act = '';
+  if (isAdmin && pend) act = '<input id="lk-rq-note-' + _lkEsc(r.reqId) + '" maxlength="200" placeholder="ghi chú (không bắt buộc)" style="width:150px"> <select id="lk-rq-dn-' + _lkEsc(r.reqId) + '" title="Số mã duyệt">' + nSel + '</select> ' +
+    '<button class="btn sm primary" data-lk="rq-ok" data-id="' + _lkEsc(r.reqId) + '">Duyệt</button> <button class="btn sm" data-lk="rq-no" data-id="' + _lkEsc(r.reqId) + '">Từ chối</button>';
+  else if (r.status === 'duyet' && r.codes) act = _lkEsc(r.codes) + ' <button class="btn sm" data-lk="rq-copy" data-codes="' + _lkEsc(r.codes) + '">📋 Copy mã</button>';
+  else if (r.status === 'tu_choi' && r.decideNote) act = 'Lý do từ chối: ' + _lkEsc(r.decideNote);
+  return '<tr><td><span class="lk-chip ' + st[1] + '">' + _lkEsc(st[0]) + '</span></td><td>' + _lkEsc(r.name || '—') + '<br><small>' + _lkEsc(r.phone) + '</small></td><td>' + _lkEsc(_lkFmtDate(r.date)) + '</td><td>' + _lkEsc(r.n) + '</td><td>' + _lkEsc(r.saleName || r.createdBy) + '</td><td style="white-space:normal;min-width:140px">' + _lkEsc(r.reason) + '</td><td style="white-space:normal">' + act + '</td></tr>';
+}
+function _lkRqPanelHtml() {
+  var R = _lk.rl, d = R.data;
+  var head = '<div class="lk-list"><h3>📨 Yêu cầu xin thêm mã <button class="btn sm" data-lk="rq-reload">↻</button></h3>';
+  var msg = R.msg ? '<div class="lk-msg' + (R.ok ? '' : ' lk-err') + '">' + _lkEsc(R.msg) + (R.last && R.last.text ? '<pre class="lk-text">' + _lkEsc(R.last.text) + '</pre><button class="btn sm" data-lk="rq-copytext">📋 Copy câu gửi khách</button>' : '') + '</div>' : '';
+  if (R.busy && !d) return head + '<div class="lk-sub">Đang tải…</div></div>';
+  if (R.err) return head + '<div class="lk-msg lk-err">' + _lkEsc(R.err) + '</div></div>';
+  if (!d) return '';
+  if (!d.rows || !d.rows.length) return head + msg + '<div class="lk-sub">Chưa có yêu cầu nào.</div></div>';
+  var c = d.counts || {};
+  var chips = ['cho_duyet', 'duyet', 'tu_choi'].map(function (k) { return '<span class="lk-chip ' + _LK_RQ_ST[k][1] + '">' + _LK_RQ_ST[k][0] + ': ' + (Number(c[k]) || 0) + '</span>'; }).join(' ');
+  return head + msg + '<div class="lk-chips">' + chips + '</div><div class="lk-tw"><table class="lk-t"><thead><tr><th>Trạng thái</th><th>Khách</th><th>Ngày</th><th>Mã</th><th>Sale</th><th>Lý do</th><th></th></tr></thead><tbody>' + d.rows.map(function (r) { return _lkRqRowHtml(r, !!d.isAdmin); }).join('') + '</tbody></table></div></div>';
+}
+function _lkRqRender() { var e = document.getElementById('lk-rq-panel'); if (e) e.innerHTML = _lkRqPanelHtml(); }
+async function _lkRqLoad() {
+  var R = _lk.rl; if (R.busy) return; R.busy = true; R.err = ''; _lkRqRender();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('no gas');
+    var r = await fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=luckyReqList&token=' + encodeURIComponent(_lkTok()), { redirect: 'follow' }), d = await r.json();
+    if (d && d.ok) { if (!Array.isArray(d.rows)) d.rows = []; R.data = d; }
+    else { R.data = null; R.err = (d && d.code === 'AUTH') ? 'Phiên đăng nhập hết hạn — đăng nhập lại rồi tải lại.' : 'Không tải được yêu cầu xin thêm mã' + ((d && d.error && d.code !== 'ERR') ? ': ' + d.error : '.') + ' (nếu vừa cập nhật, đợi deploy GAS xong rồi tải lại).'; }
+  } catch (e) { R.data = null; R.err = 'Không kết nối được máy chủ để tải yêu cầu. Bấm ↻ để thử lại.'; }
+  R.busy = false; _lkRqRender();
+}
+async function _lkRqDecide(reqId, decision) {
+  var R = _lk.rl; if (R.busy || !reqId) return;
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value) : ''; };
+  var body = { action: 'luckyDecide', reqId: reqId, decision: decision, note: v('lk-rq-note-' + reqId).replace(/\s+/g, ' ').trim() };
+  if (decision === 'approve') { var n = Number(v('lk-rq-dn-' + reqId)); if (n >= 1) body.n = n; }
+  R.busy = true; R.msg = ''; R.last = null;
+  try {
+    var d = await _lkPost(body);
+    if (d && d.ok) { R.ok = true; R.msg = decision === 'approve' ? '✅ Đã duyệt — tạo ' + ((d.codes || []).length || '') + ' mã mới (' + (d.codes || []).join(', ') + '). Người gửi đã được báo.' : '✅ Đã từ chối yêu cầu. Người gửi đã được báo.'; R.last = decision === 'approve' ? d : null; _lk.list.data = null; }
+    else { R.ok = false; R.msg = (d && d.code === 'DONE') ? 'Yêu cầu này đã được xử lý trước đó — bấm ↻ để xem trạng thái mới.' : (d && d.code === 'PERM') ? 'Chỉ quản lý/admin được duyệt.' : (d && d.code === 'AUTH') ? 'Phiên đăng nhập hết hạn — đăng nhập lại rồi thử lại.' : 'Không xử lý được: ' + ((d && d.error) || 'lỗi không rõ') + '.'; }
+  } catch (e) { R.ok = false; R.msg = 'Không kết nối được máy chủ — chưa biết đã duyệt chưa, bấm ↻ để kiểm tra trước khi bấm lại.'; }
+  R.busy = false; R.data = null; await _lkRqLoad(); if (!_lk.list.data) _lkLoadList();
+}
+async function _lkRqCopy(text) {   // text: "A,B,C" (mã) → mỗi mã 1 dòng; hoặc câu gửi khách nguyên văn
+  var t = String(text || ''); if (t.indexOf('\n') < 0) t = t.split(',').map(function (x) { return x.trim(); }).filter(Boolean).join('\n');
+  var done = false;
+  try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); done = true; } } catch (e) {}
+  if (!done) { try { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); done = !!document.execCommand('copy'); ta.remove(); } catch (e2) {} }
+  _lk.rl.ok = done; _lk.rl.msg = done ? '📋 Đã copy.' : 'Không copy được tự động — bấm giữ vào chữ để chọn rồi copy.'; _lkRqRender();
 }
 
 // ───────── B4b: DANH SÁCH THEO DÕI + CÀI ĐẶT (admin) ─────────
@@ -351,6 +441,7 @@ function _lkRender() {
   if (!_lk.date) _lk.date = _lkToday();
   w.innerHTML = _lkShellHtml(); _lkRenderAdmin(); _lkRenderEnd();
   if (!_lk.list.data && !_lk.list.busy) _lkLoadList();
+  if (!_lk.rl.data && !_lk.rl.busy) _lkRqLoad();
 }
 // Mục menu cho MỌI tài khoản đã đăng nhập (js/29). Bấm → luckyOpen_ tạo tab rồi chuyển tới. Đổi/thoát tài khoản thì gỡ tab và xoá mã đang hiện trên máy.
 function luckyOpen_() {
@@ -373,15 +464,33 @@ if (typeof setInterval === 'function') { setInterval(_lkCleanup, 3000); setInter
 
 // ───────── Ô NHANH Ở TRANG CHỦ (Duyên 16/12): vào CRM là thấy ô "🎁 Mã bốc thăm" ngay đầu Danh sách KH — nhập SĐT + số mã → Tạo mã → Copy câu gửi khách ─────────
 // HTML ô (id lkh-*) nằm tĩnh trong index.html; phần xử lý nằm ở module nạp-khi-cần này (stub trong js/29: luckyHomeCreate_ / luckyHomeCopy_ / luckyHomeClear_) → bấm lần đầu mới tải. Ngày = hôm nay (giờ VN); muốn chọn ngày/tên khách thì dùng tab 🎁 đầy đủ.
-var _lkh = { busy: false, err: '', dup: false, res: null, copied: false };
+var _lkh = { busy: false, err: '', dup: false, res: null, copied: false, rqRes: null, rqBusy: false, rqErr: '', rqReason: '', last: null };   // last = {phone,date,n} của lần tạo vừa bị DUP (để xin duyệt đúng khách)
 function _lkhResHtml() {
-  if (_lkh.err) return '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.err) + (_lkh.dup && _lkIsAdmin() ? ' <button class="btn sm" onclick="luckyHomeCreate_(true)">Tạo thêm lô</button>' : '') + '</div>';
+  if (_lkh.rqRes) return '<div class="lkh-ok"><div class="lkh-sub">✅ Đã gửi quản lý duyệt (mã yêu cầu ' + _lkEsc(_lkh.rqRes.reqId) + '). Duyệt hay từ chối đều có thông báo ở chuông 🔔.</div> <button class="btn sm" onclick="luckyHomeClear_()">✕ Đóng</button></div>';
+  if (_lkh.err) return '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.err) + (_lkh.dup && _lkIsAdmin() ? ' <button class="btn sm" onclick="luckyHomeCreate_(true)">Tạo thêm lô</button>' : '') + '</div>' + (_lkh.dup && !_lkIsAdmin() && _lkh.last ? _lkhRqHtml() : '');
   if (_lkh.busy) return '<div class="lkh-msg">Đang tạo mã…</div>';
   var r = _lkh.res; if (!r) return '';
   var codes = (r.codes || []).map(function (c) { return '<b class="lkh-code">' + _lkEsc(c) + '</b>'; }).join(' ');
   return '<div class="lkh-ok"><div class="lkh-sub">Đã tạo ' + (r.codes || []).length + ' mã (chờ — tự active khi đơn lên POS): ' + codes + '</div>' +
     '<pre class="lkh-text">' + _lkEsc(r.text) + '</pre>' +
     '<button class="btn primary sm" onclick="luckyHomeCopy_()">' + (_lkh.copied ? '✓ Đã copy' : '📋 Copy câu gửi khách') + '</button> <button class="btn sm" onclick="luckyHomeClear_()">✕ Đóng</button></div>';
+}
+function _lkhRqHtml() {   // sale gặp DUP ở ô nhanh trang chủ → ghi lý do + gửi quản lý duyệt (cùng luồng với tab Mã bốc thăm)
+  return '<div class="lkh-rq" style="margin-top:6px"><input id="lkh-rq-reason" maxlength="200" autocomplete="off" placeholder="Lý do xin thêm mã (vd: khách mua thêm 1 nhẫn)" value="' + _lkEsc(_lkh.rqReason) + '" style="min-width:220px"> ' +
+    '<button class="btn primary sm" onclick="luckyHomeRequest_()"' + (_lkh.rqBusy ? ' disabled' : '') + '>' + (_lkh.rqBusy ? 'Đang gửi…' : '📨 Gửi quản lý duyệt') + '</button>' + (_lkh.rqErr ? '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.rqErr) + '</div>' : '') + '</div>';
+}
+async function luckyHomeRequest_() {
+  if (_lkh.rqBusy || !_lkh.last) return;
+  var re = document.getElementById('lkh-rq-reason'); _lkh.rqReason = String(re && re.value || '').replace(/\s+/g, ' ').trim(); _lkh.rqErr = '';
+  if (_lkh.rqReason.length < 5) { _lkh.rqErr = _lkRqErr({ code: 'REASON' }); _lkhRender(); return; }
+  _lkh.rqBusy = true; _lkhRender();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('no gas');
+    var d = await _lkPost({ action: 'luckyRequest', phone: _lkh.last.phone, date: _lkh.last.date, n: _lkh.last.n, reason: _lkh.rqReason });
+    if (d && d.ok) { _lkh.rqRes = d; _lkh.err = ''; _lkh.dup = false; _lkh.rqReason = ''; _lk.rl.data = null; var pe = document.getElementById('lkh-phone'); if (pe) pe.value = ''; }
+    else _lkh.rqErr = _lkRqErr(d || {});
+  } catch (e) { _lkh.rqErr = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (xem tab Mã bốc thăm trước khi gửi lần nữa).'; }
+  _lkh.rqBusy = false; _lkhRender();
 }
 function _lkhRender() {
   var e = document.getElementById('lkh-res'); if (e) e.innerHTML = _lkhResHtml();
@@ -391,7 +500,7 @@ async function luckyHomeCreate_(force) {
   if (_lkh.busy) return;   // chặn bấm 2 lần liên tiếp
   var pe = document.getElementById('lkh-phone'), ne = document.getElementById('lkh-n');
   var phone = String(pe && pe.value || '').trim(), n = Number(ne && ne.value) || 3;
-  _lkh.err = ''; _lkh.dup = false; _lkh.res = null; _lkh.copied = false;
+  _lkh.err = ''; _lkh.dup = false; _lkh.res = null; _lkh.copied = false; _lkh.rqRes = null; _lkh.rqErr = ''; _lkh.last = null;
   if (!/^\+?[\d\s.\-()]{9,}$/.test(phone) || phone.replace(/\D/g, '').length < 9) { _lkh.err = _lkErrText({ code: 'PHONE' }); _lkhRender(); return; }
   if (!(n >= 1 && n <= 5)) { _lkh.err = _lkErrText({ code: 'N' }); _lkhRender(); return; }
   var date = _lkToday();
@@ -401,7 +510,7 @@ async function luckyHomeCreate_(force) {
     var body = { action: 'luckyCreate', token: _lkTok(), phone: phone, date: date, n: n }; if (force === true) body.force = true;
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) }), d = await r.json();
     if (d && d.ok && Array.isArray(d.codes) && d.codes.length) { _lkh.res = d; if (pe) pe.value = ''; _lk.list.data = null; }   // xong → xoá ô SĐT (tránh bấm tạo lại trùng), danh sách tab đầy đủ sẽ tải lại
-    else { _lkh.err = _lkErrText(d || {}, date); _lkh.dup = !!(d && d.code === 'DUP'); }
+    else { _lkh.err = _lkErrText(d || {}, date); _lkh.dup = !!(d && d.code === 'DUP'); if (_lkh.dup) _lkh.last = { phone: phone, date: date, n: n }; }
   } catch (e) { _lkh.err = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (chưa chắc đã tạo được mã — xem lại danh sách trước khi tạo lần nữa).'; }
   _lkh.busy = false; _lkhRender();
 }
@@ -413,4 +522,4 @@ async function luckyHomeCopy_() {
   if (done) { _lkh.copied = true; } else { _lkh.err = 'Không copy được tự động — bấm giữ vào câu trên để chọn rồi copy.'; }
   _lkhRender();
 }
-function luckyHomeClear_() { _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkhRender(); }
+function luckyHomeClear_() { _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkh.rqRes = null; _lkh.rqErr = ''; _lkh.last = null; _lkhRender(); }

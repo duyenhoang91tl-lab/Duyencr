@@ -488,6 +488,7 @@ function _loadPosOrdersForPhone_(phone) {
     .then(function(r){ return r.json(); })
     .then(function(j){
       const rows = (j && j.ok && Array.isArray(j.orders)) ? j.orders : [];
+      _baseOrdersCache[phone] = (j && j.ok && Array.isArray(j.baseOrders)) ? j.baseOrders : [];   // don Base gan day (khoi rieng canh don Pos)
       if (rows.length) { _posOrdersCache[phone] = rows; _posOrdersState[phone] = 'done'; } else { _posOrdersState[phone] = 'fail'; }
     })
     .catch(function(err){ _posOrdersState[phone] = 'fail'; console.warn('pos orders error:', err && err.message); })
@@ -505,7 +506,7 @@ function _renderPosHistoryHtml_(c, rows) {
   const total = rows.reduce(function(sum, o){ return sum + (Number(o.revenue) || 0); }, 0);
   const fmtD = function(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '—'; };
   return `<div class="dp-stitle">Lịch sử đặt hàng · Pos (${rows.length} đơn — ${fmtVND(total)})</div>
-    <div class="guide-text" style="font-size:11px;color:var(--hint);margin:-2px 0 8px">Khách đã có đơn trên Pos nên lịch sử lấy theo Pos (chuẩn); các đơn Base đã nằm trong Pos nên không hiển thị lại.</div>
+    <div class="guide-text" style="font-size:11px;color:var(--hint);margin:-2px 0 8px">Khách đã có đơn trên Pos nên lịch sử lấy theo Pos (chuẩn). Đơn Base gần đây (chưa chắc đã lên Pos) hiện ở khối "Đơn Base" bên dưới để theo dõi.</div>
     ${rows.slice(0,60).map(function(o){
       return `<div class="hist-item" style="border-left:3px solid var(--blue,#2563eb);padding-left:8px">
         <div class="hist-top"><span class="hist-date">${fmtD(o.date)}</span><span class="hist-price">${fmtVND(o.revenue)}</span></div>
@@ -514,10 +515,45 @@ function _renderPosHistoryHtml_(c, rows) {
           ${o.source ? `<span class="htag">${esc(o.source)}</span>` : ''}
           ${o.sale ? `<span class="htag">👤 ${esc(o.sale)}</span>` : ''}
           ${o.status ? `<span class="htag">${esc(o.status)}</span>` : ''}
+          ${_shipTagHtml_(o.carrier, o.tracking)}
           ${o.note ? `<span class="htag">📝 ${esc(String(o.note).substring(0,35))}</span>` : ''}
         </div></div>`;
     }).join('')}
     ${rows.length > 60 ? `<div style="font-size:11px;color:var(--hint);padding:6px 0">… còn ${rows.length - 60} đơn cũ hơn</div>` : ''}`;
+}
+
+// Ma van don Pos: bam = copy (Duyen 2026-12-19). Don Base lay ma qua don Pos tuong ung (GAS _linkBaseToPos_ theo ma bo dem / tien + ngay).
+function _shipTagHtml_(carrier, tracking) {
+  const t = String(tracking || '').trim(); if (!t) return '';
+  const c = String(carrier || '').trim();
+  return `<span class="htag" style="cursor:pointer" data-copy="${esc(t)}" title="Mã vận đơn (từ POS) — bấm để copy" onclick="try{navigator.clipboard.writeText(this.getAttribute('data-copy'));var s=this,o=s.textContent;s.textContent='✓ Đã copy';setTimeout(function(){s.textContent=o},1500)}catch(e){}">🚚 ${c ? esc(c) + ': ' : ''}${esc(t)} 📋</span>`;
+}
+function _basePosTagsHtml_(o) {
+  const p = o && o.pos;
+  if (!p) return `<span class="htag" style="color:var(--hint);font-style:italic">chưa thấy đơn Pos tương ứng</span>`;
+  return `<span class="htag" title="Đơn Pos tương ứng${p.by === 'tien' ? ' (đoán theo tiền + ngày — kiểm tra lại)' : ' (khớp mã bộ đếm)'}">🧾 Pos ${esc(p.posId || '')}${p.by === 'tien' ? ' ~' : ''}</span>`
+    + (p.tracking ? _shipTagHtml_(p.carrier, p.tracking) : `<span class="htag" style="color:var(--hint);font-style:italic">chưa có mã vận đơn</span>`);
+}
+// Don Base GAN DAY (30 ngay) hien canh don Pos de sale theo doi duoc ca 2 (Duyen 2026-12-19). Cung kieu the voi don Pos; KHONG cong vao tong tien Pos.
+function _renderBaseOrdersBlockHtml_(rows) {
+  if (!rows || !rows.length) return '';
+  const fmtD = function(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '—'; };
+  return `<div class="dp-stitle" style="margin-top:14px">Đơn Base · theo dõi (${rows.length} đơn gần đây)</div>
+    <div class="guide-text" style="font-size:11px;color:var(--hint);margin:-2px 0 8px">Đơn tạo trên Base trong 30 ngày qua (tự cập nhật). Đơn đã lên Pos có thể nằm ở cả khối Pos phía trên; tiền ở đây không cộng vào tổng Pos.</div>
+    ${rows.slice(0,30).map(function(o){
+      return `<div class="hist-item" style="border-left:3px solid var(--orange,#e8a04a);padding-left:8px">
+        <div class="hist-top"><span class="hist-date">${fmtD(o.date)}</span><span class="hist-price">${Number(o.revenue) > 0 ? fmtVND(o.revenue) : '—'}</span></div>
+        ${o.product ? `<div class="hist-prod" onclick="_toggleHistProd(this)" title="Bấm để xem đầy đủ sản phẩm">${esc(o.product)}</div>` : ''}
+        <div class="hist-tags">
+          <span class="htag" style="background:#fff3e0;color:#b45309" title="Đơn từ Base">Base</span>
+          ${o.stage ? `<span class="htag" title="Giai đoạn trên Base">📍 ${esc(o.stage)}</span>` : ''}
+          ${o.status ? `<span class="htag">${esc(o.status)}</span>` : ''}
+          ${o.phanLoai ? `<span class="htag">${esc(o.phanLoai)}</span>` : ''}
+          ${o.source ? `<span class="htag">${esc(o.source)}</span>` : ''}
+          ${o.sale ? `<span class="htag">👤 ${esc(o.sale)}</span>` : ''}
+          ${_basePosTagsHtml_(o)}
+        </div></div>`;
+    }).join('')}`;
 }
 
 function renderHistTab(c) {
@@ -575,7 +611,7 @@ function renderHistTab(c) {
       </div>
     </div>
     ${_ptsBoxHtml_(_pts)}
-    ${_posOn ? _renderPosHistoryHtml_(c, _posRows) : `${_posLoading?'<div style="font-size:11px;color:var(--hint);margin-bottom:4px">⏳ đang kiểm tra đơn Pos…</div>':'<div style="font-size:11px;color:var(--hint);margin-bottom:4px">ℹ️ Khách chưa có đơn trên Pos — đang hiển thị lịch sử có trong hệ thống.</div>'}
+    ${_posOn ? _renderPosHistoryHtml_(c, _posRows) + _renderBaseOrdersBlockHtml_(_baseOrdersCache[c.phone]) : `${_posLoading?'<div style="font-size:11px;color:var(--hint);margin-bottom:4px">⏳ đang kiểm tra đơn Pos…</div>':'<div style="font-size:11px;color:var(--hint);margin-bottom:4px">ℹ️ Khách chưa có đơn trên Pos — đang hiển thị lịch sử có trong hệ thống.</div>'}
     <div class="dp-stitle">Lịch sử đặt hàng (${sorted.length} đơn — ${fmtVND(c.orders.reduce((a,x)=>a+(x.revenue||0),0))} tổng · <span style="color:var(--green)">${c.renewOrders} Renew</span>)</div>
     ${sorted.slice(0,60).map((o,si)=>{
       const isRenew   = RENEW_SOURCES.includes(s(o.source).toLowerCase());

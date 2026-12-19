@@ -67,3 +67,10 @@ CRM đã có API qua link Web App (GET `?action=...`, POST JSON `{action:...}`):
 
 ## 1e. Ghi đơn Base vào DT TỔNG (B3c-1)
 Action `baseOrdersImport` (POST, chỉ duyenht) = lấy job như `baseOrdersPreview` rồi gọi `doImportSheetRows_('base', rows, dryRun, true)`. Mặc định xem trước; chỉ `dryRun:false` mới ghi. Luồng POS (15444) bị từ chối. Khử trùng theo ID (cột T); ô trống không ghi đè ô cũ; có nhật ký + hoàn tác như nhập file. Một lần gọi tối đa 500 job (chưa phân trang) — kết quả có `truncated` khi còn job chưa lấy.
+
+## 1f. Tự động ghi đơn Base định kỳ (B4)
+Đơn Base ghi qua API vào CHÍNH sheet `DT TỔNG ` (cùng nơi nhập tay) nên báo cáo tự đọc — không cần công tắc báo cáo riêng. "Công tắc" của B4 = **trigger định kỳ**, mặc định TẮT. Trigger `baseAutoTick_` chạy mỗi 15 phút: lấy các luồng đơn (Settings `baseImportFlows`, bỏ luồng POS) cho `baseAutoDays` ngày gần nhất (Settings, mặc định 2, 1–7), limit 500/luồng, **ghi thật** (khử trùng theo id cột T; chạy lặp/chồng nhau an toàn); 1 luồng lỗi → không ghi gì. Không ném lỗi ra ngoài; kết quả lần chạy gần nhất lưu ở Script Property `BASE_AUTO_TICK` (đọc/ghi qua action `baseAutoStatus` / `baseAutoTrigger`, chỉ `duyenht`). Người ghi trong Nhật ký nhập = "Tự động (Base)" (hoàn tác như nhập tay). Chạy tay trong Apps Script Editor: `baseAutoCaiTrigger` / `baseAutoGoTrigger` / `baseAutoChayNgay`.
+
+## 1g. Bình luận của job (đang đo hình dạng)
+Tài liệu chỉ cho biết tên endpoint `job/post/load` {id, last_id} và `job/comment/load` {hid, method, position}; CHƯA biết hình dạng phản hồi, ý nghĩa `hid`, giá trị `method`/`position`. Bước 1 (Duyên 19/12/2026: "có phần bình luận, chuyển tiếp lên CRM"): 🔎 Kiểm tra 1 đơn thêm mục **BÌNH LUẬN** = hình dạng đã che của `activities` (trong job/get), `job/post/load`, `job/comment/load` (hid = id bài đăng đầu tiên nếu có, không thì mã job; KHÔNG gửi method/position — lỗi của Base nếu thiếu sẽ hiện để biết cần gì). Chỉ đọc, không lưu gì.
+
