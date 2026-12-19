@@ -20,7 +20,8 @@ const R = (code, st, o) => Object.assign({ code, phone: '0966238929', name: 'Ch�
   const body = () => els['lk-list-body'].innerHTML, adm = () => els['lk-admin'].innerHTML;
 
   ctx._lkRender(); await flush();
-  ok(gets.length === 1 && /action=luckyList/.test(gets[0]) && /token=TOK/.test(gets[0]) && /month=\d{4}-\d{2}/.test(gets[0]) && !/status=/.test(gets[0]), 'mở tab → tự gọi luckyList với token + tháng hiện tại (không lọc trạng thái)');
+  const lg = gets.filter(g => /action=luckyList\b(?!Req)/.test(g)); ok(lg.length === 1 && /token=TOK/.test(lg[0]) && /month=\d{4}-\d{2}/.test(lg[0]) && !/status=/.test(lg[0]), 'mở tab → tự gọi luckyList với token + tháng hiện tại (không lọc trạng thái)');
+  ok(gets.filter(g => /action=luckyReqList/.test(g)).length === 1 && gets.length === 2, 'mở tab → thêm đúng 1 lần luckyReqList (khung yêu cầu xin thêm mã)');
   ok(/id="lk-f-month"/.test(wrap.innerHTML) && /id="lk-f-status"/.test(wrap.innerHTML) && /id="lk-f-q"/.test(wrap.innerHTML), 'có bộ lọc tháng / trạng thái / ô tìm');
   let h = body();
   ok(/T12-AAAAAA/.test(h) && /T12-BBBBBB/.test(h) && /T12-CCCCCC/.test(h) && /T12-DDDDDD/.test(h) && /<th>Đơn POS<\/th>/.test(h) && /<td>P9<\/td>/.test(h) && /15\/12\/2026/.test(h), 'bảng đủ cột (mã, khách, SĐT, ngày dd/MM/yyyy, sale, trạng thái, đơn POS)');
