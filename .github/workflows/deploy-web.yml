@@ -65,6 +65,11 @@ jobs:
       - name: Kiểm tra mục gán API Base (js/112-base-key.js, chỉ duyenht)
         run: node tools/test-base-key-ui.js
 
+      - name: Kiểm tra xuất Excel danh sách KH (chỉ duyenht, gộp nguồn, chống trùng)
+        run: |
+          node tools/test-kh-export.js
+          node tools/test-kh-export-ui.js
+
       - name: Cảnh báo ngân sách nguồn (tổng js/css, số thẻ script, !important) — CHỈ CẢNH BÁO, không chặn deploy; cổng chặn cứng là measure-load --check
         run: node tools/test-budget.js || echo "::warning::Ngân sách nguồn vượt trần (xem số đo ở log). Không chặn deploy; cổng cứng là measure-load. Cân nhắc tách file ít dùng."
 
