@@ -15929,12 +15929,15 @@ function _baseOrdersImportAllCore_(o) {   // LOI dung chung: action admin (baseO
   Object.keys(tot).forEach(function (k) { meta[k] = tot[k]; });
   if (failedFlows.length && !dry) { meta.ok = false; meta.error = 'Khong doc duoc luong ' + failedFlows.join(', ') + ' tu Base → KHONG ghi gi (tranh ghi thieu). Thu lai sau.'; return meta; }
   if (!rows.length) { meta.ok = !failedFlows.length || dry; meta.written = 0; meta.wouldWrite = 0; return meta; }
+  var fp = ''; if (o.skipUnchanged && !dry) { try { fp = _baseRowsFp_(rows); if (String(pr.getProperty('BASE_SYNC_FP') || '') === fp) { meta.ok = true; meta.unchanged = true; meta.written = 0; meta.fetched = rows.length; return meta; } } catch (eF) { fp = ''; } }   // du lieu Base KHONG doi so voi lan truoc → bo qua: khong doc sheet, khong khoa, khong xoa cache, khong danh dau Supabase (tiet kiem han muc)
   var res; try { res = JSON.parse(doImportSheetRows_('base', rows, dry, true, o.who).getContent()); } catch (eI) { return { ok: false, error: 'Khong doc duoc ket qua ghi: ' + eI }; }
   if (res.error) { meta.ok = false; meta.error = res.error; return meta; }
   Object.keys(res).forEach(function (k) { meta[k] = res[k]; });
   meta.ok = true; meta.dryRun = dry;
+  if (fp) { try { pr.setProperty('BASE_SYNC_FP', fp); } catch (eP) {} }   // chi luu sau khi ghi THANH CONG (khoa ban/loi → lan sau thu lai)
   return meta;
 }
+function _baseRowsFp_(rows) { var str = JSON.stringify(rows), h = 5381, i; for (i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return str.length + ':' + h; }
 // Doc job cua cac luong tu Base → dong DT TONG (cot A..U). DUNG CHUNG: nut ghi tay (baseOrdersImportAll_) va tick tu dong (_baseSyncCore_). Khong ghi gi.
 function _baseCollectRows_(host, key, flows, from, lim) {
   var kenhByFlow = {}; try { kenhByFlow = JSON.parse(String(getSetting_('baseKenhByFlow') || '{}')) || {}; } catch (e) { kenhByFlow = {}; }
@@ -15970,15 +15973,16 @@ function baseOrdersImportAll_(data) {
 // Don Base ghi qua API vao CHINH sheet "DT TỔNG " (cung cho nhap tay) nen bao cao tu doc duoc — KHONG can cong tac bao cao rieng. Cong tac o day = TRIGGER dinh ky (mac dinh TAT, chi duyenht bat tren web).
 // Moi tick: _baseOrdersImportAllCore_ (tat ca luong don, bo luong POS, ghi that) cho DAY gan nhat (Settings baseAutoDays, mac dinh 2, 1..7) limit 500/luong. Idempotent (khu trung theo id cot T) nen chay lap/chong nhau an toan.
 // 1 luong loi → KHONG ghi gi (loi cua core). KHONG nem loi ra ngoai (trigger loi lien tuc bi Google gui mail canh bao); ket qua ghi vao Script Property BASE_AUTO_TICK de man hinh hien "lan chay gan nhat". Khoa nhap dang ban → log.busy (khong phai loi).
-var BASE_AUTO_TICK_MINUTES_ = 15;
+var BASE_AUTO_TICK_MINUTES_ = 10;   // y het POS (POS_SYNC_TICK_MINUTES_ = 10)
 function _baseAutoDays_() { var n = 0; try { n = parseInt(getSetting_('baseAutoDays'), 10); } catch (e) { n = 0; } return (n >= 1 && n <= 7) ? n : 2; }
 function _baseAutoTickRun_(o) {
   o = o || {};
   var pr = PropertiesService.getScriptProperties(), t0 = (o.clock ? o.clock() : Date.now()), log = { t: new Date(t0).toISOString() };
   try {
-    var r = _baseOrdersImportAllCore_({ days: _baseAutoDays_(), limit: 500, dryRun: false, who: 'Tự động (Base)' });
+    var r = _baseOrdersImportAllCore_({ days: _baseAutoDays_(), limit: 500, dryRun: false, skipUnchanged: true, who: 'Tự động (Base)' });
     log.ok = !!r.ok; log.days = r.days || _baseAutoDays_();
     if (r.ok) {
+      if (r.unchanged) log.unchanged = true;
       log.fetched = r.fetched || 0; log.written = r.written || 0; log.updatedRows = r.updatedRows || 0; log.skippedExisting = r.skippedExisting || 0;
       if (r.truncated) log.truncated = true;
       if (r.khongTien) log.khongTien = r.khongTien;
