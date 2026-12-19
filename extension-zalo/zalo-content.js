@@ -1501,7 +1501,7 @@
     // Bỏ chữ "mặc định" khỏi mọi trường khi copy đơn gửi khách (Duyên 2026-12-14) — song song Pancake AI.
     const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
-    const itemLines = t.checked.map((i) => {
+    const itemLines = t.checked.map((i, idx) => {
       // TÊN CHUẨN (Duyên 2026-12-19): loại + tên ngắn + chất liệu(1) + 10k/14k + số cuốn; mẫu số/size ẩn trừ khi Sale tích — xem ome-ten-chuan.js (song song Pancake).
       // Từ cấm đã được lọc TRONG hàm đó (sanitize).
       const std = _zaiStdOf_(i).text;
@@ -1523,7 +1523,7 @@
       }
       const giftSuffix = (i.promoType === 'gift' && i.promoValue) ? ` + tặng ${i.promoValue}` : '';
       const noteSuffix = noDef(i.noteExtra) ? ` (${noDef(i.noteExtra)})` : '';
-      return clean(`${desc} ${priceText}${giftSuffix}${noteSuffix}`);
+      return clean(`${idx + 1}. ${desc} ${priceText}${giftSuffix}${noteSuffix}`);   // DÒNG ĐÁNH SỐ như đơn mẫu CRM (viettat.html giaText)
     });
 
     const lines = [];
@@ -1536,20 +1536,14 @@
     }
     lines.push(...itemLines);
 
-    // "Tổng sau giảm" = tạm tính đã trừ CTKM từng dòng + giảm giá chung — CHƯA gồm vàng/ship.
+    // DẠNG ĐƠN MẪU CRM (Duyên 2026-12-19 "giống hệt CRM" — viettat.html giaText): dòng đánh số, "Quà tặng: …", rồi 1 dòng
+    // "Tổng đơn: Xk" + " freeship" | " (+ Giá ship Xk)". "Tổng đơn" = tạm tính đã trừ CTKM từng dòng + giảm giá chung, CHƯA gồm vàng/ship.
     const afterDiscount = t.subtotal - t.discountAmt;
-    // Chỉ ghi "Tổng sau giảm" khi THẬT SỰ có giảm giá (giảm giá tổng của đơn, hoặc ít nhất 1
-    // dòng có giảm % / giảm tiền) — nếu không áp dụng giảm nào cả thì đây chỉ là báo giá bình
-    // thường, ghi "Tổng sau giảm" sẽ gây hiểu lầm là có giảm (yêu cầu Duyên).
-    const hasAnyDiscount = t.discountAmt > 0 || t.checked.some((i) =>
-      (i.promoType === 'percent' || i.promoType === 'amount') && Number(i.promoValue) > 0);
-    lines.push(`${hasAnyDiscount ? 'Tổng sau giảm' : 'Báo giá'}: ${k(afterDiscount)}`);
     if (t.gold > 0) lines.push(`Thêm vàng: ${k(t.gold)}`);
-    lines.push(t.ship > 0 ? `Phí ship: ${k(t.ship)}` : 'Freeship');
-    if (_zaiCartExtra.gift) lines.push(clean(`Quà tặng kèm: ${_zaiCartExtra.gift}`));
-    // Chi them dong "Tong cong" khi co vang/ship lam tong cuoi KHAC voi "Tong sau giam" o tren —
-    // tranh lap lai 1 con so y het (nhu vi du cua Duyen: Freeship + khong vang -> khong can dong nay).
-    if (t.total !== afterDiscount) lines.push(`Tổng cộng: ${k(t.total)}`);
+    if (_zaiCartExtra.gift) lines.push(clean(`Quà tặng: ${_zaiCartExtra.gift}`));
+    lines.push(`Tổng đơn: ${k(afterDiscount)}` + (_zaiCartExtra.freeship ? ' freeship' : (t.ship > 0 ? ` (+ Giá ship ${k(t.ship)})` : '')));
+    // Có thêm vàng thì ghi thêm tổng cuối (đã gồm vàng + ship) để khách khỏi tự cộng.
+    if (t.gold > 0) lines.push(`Tổng cộng: ${k(t.total)}`);
     if (_zaiCartExtra.status) lines.push(clean(_zaiCartExtra.status));
 
     return lines.join('\n');
