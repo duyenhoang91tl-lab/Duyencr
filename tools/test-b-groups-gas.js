@@ -31,4 +31,5 @@ c = boot({ saleChannels: 'x', saleGroups: null }, null, null); g = JSON.parse(JS
 const h = src.indexOf("if (action === 'salesReportB') {"), blk = src.slice(h, h + 900);
 ok(/reportBCached_\([^;]*\);[\s\S]*\.groups = _bGroupNames_\(\)/.test(blk), 'salesReportB: groups gắn SAU reportBCached_ (không nằm trong cache)');
 ok(src.indexOf('groups') > 0 && !/_repStore_\([^)]*groups/.test(src), 'groups không được đưa vào _repStore_');
+ok(/_ADMIN_ONLY_SETTING_KEYS_ = \{[^}]*bBossCfg: 1/.test(src), 'GAS: bBossCfg (cấu hình Boss mục 10 Báo cáo B) chỉ admin được ghi');
 console.log(fail ? '\n' + fail + ' FAIL' : '\nALL B-GROUPS-GAS TESTS PASSED'); process.exit(fail ? 1 : 0);

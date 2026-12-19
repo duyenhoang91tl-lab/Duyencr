@@ -1,7 +1,7 @@
-## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — XONG phần web (bước 2/3) — WEB: Ctrl+F5
-- ✅ Đã xong: `js/11-fn-srload.js` (`?v=20261219a`): `_srRenderB` gọi `_bgSectionsHtml_` ở cuối báo cáo B, CHỈ ADMIN, bọc try/catch; `index.html` nạp `js/99-p-b-groups.js`. Số liệu lấy dòng Theo Sale toàn công ty (đã gồm chia quầy), `d.groups` do máy chủ trả. test-b-groups (có kiểm tra đã nối), check-health, lazy-modules, dist-equivalence, dist-hash xanh.
-- 🔧 Đang làm: không.
-- ⏭ VIỆC KẾ TIẾP: Duyên: mở Báo cáo B (admin), Ctrl+F5, kéo xuống cuối: mục 8–14. Nếu mục 8/9 trống → kiểm tra deploy-gas đã xanh (cần `groups`) và Quầy/CSKH đã gán ở Phân loại Sale. Duyên xác nhận "Boss" = leader team (Tâm, Hưng, Huy, Xoan) — nếu khác (vd boss là nhóm tên riêng) báo để đổi cách gom.
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI (bước 1/3 xong)
+- ✅ Đã xong: GAS: key `bBossCfg` chỉ admin ghi (`_ADMIN_ONLY_SETTING_KEYS_`), `gas/*.gs` đồng bộ, test-b-groups-gas. Duyên định nghĩa lại Boss: người tự xây kênh (1–2 page FB), có thể có nhân viên kênh riêng; doanh thu tính theo PAGE bán (sale kênh Boss bán page công ty → tính công ty; sale công ty bán page Boss → tính Boss); báo cáo Boss gồm (a) doanh thu tổng nhân viên Boss quản lý, (b) doanh thu theo kênh = chỉ đơn trên page của Boss (mọi sale đều tính).
+- 🔧 Đang làm: `js/99-q-b-boss.js`: cấu hình (page → Công ty/Boss, nhân viên kênh Boss), tính (a)(b), bảng cài đặt.
+- ⏭ VIỆC KẾ TIẾP: bước 2 module → bước 3 nối vào mục 10 + mục 14. CẦN DUYÊN: gán page cho từng Boss (bảng cài đặt trong mục 10), danh sách nhân viên kênh của Hưng/Huy/Xoan.
 
 ## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY KHÔNG BỊ ẨN, BƯỚC 1/2: BACKEND) — push main
 - LỖI Duyên báo: lọc `hoangkieu1997` ở Báo cáo B ra 0 đơn; muốn xem được từng sale toàn công ty (người phát sinh doanh thu), không chỉ PKD; lọc ra đơn ĐÃ CHIA.
