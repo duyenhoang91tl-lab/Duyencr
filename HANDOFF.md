@@ -1,3 +1,8 @@
+## 2026-12-17 (phiên Claude — MÃ SALE DẠNG CHỮ (VD "NA"): BƯỚC 2/4 XONG = WEB CRM)
+- ✅ BƯỚC 2: `js/57-viettat.js` (`?v=20261217c`) + `index.html`: khối "🏷 Gán mã sale" nhận số 1–99 HOẶC 1–3 chữ cái (gõ thường cũng được → lưu HOA; báo lỗi nếu trùng/dễ nhầm mã hoá TC, TV, BG, XL, C, G, HD, BH, CS); sau khi Lưu form nạp lại bảng đã chuẩn hoá (số tăng dần rồi chữ A–Z). `_vtParseAbbr(abbr, saleMap)` đọc ký tự tắt có mã chữ đứng đầu (NATCchung = sale NA + TC), mã chữ DÀI NHẤT khớp trước (NA thắng N); dropdown Sale xếp số trước chữ sau. Quy tắc mã giữ khớp backend `_vtSaleKeyNorm_`. Test: `test-viettat-crm-salemap.js` (+9 ca), `test-viettat-crm-chips.js` (+5 ca); phá thử 5 kiểu (4 đỏ, 1 tương đương hành vi).
+- ĐANG LÀM: bước 3. ⏭ KẾ TIẾP: bước 3 = `extension-pancake/pancake-viettat.js` (parseAbbr dòng ~231 + sắp xếp chip Sale dòng ~251: hiện `+a - +b` sẽ lỗi với mã chữ); bước 4 = `viettat.html` (parseAbbr dòng ~458, sort dòng ~464) + kiểm app Android `android-viettat`. Cho tới khi làm xong bước 3–4: ký tự tắt có mã chữ vẫn dùng bình thường nhưng NÚT LỌC SALE trên extension/app viết tắt chưa hiểu mã chữ (không lỗi, chỉ không lọc đúng).
+
+
 ## 2026-12-17 (phiên Claude — MÃ SALE DẠNG CHỮ (VD "NA"): BƯỚC 1/4 XONG = BACKEND)
 - DUYÊN YÊU CẦU: ngoài số, admin gán mã chữ cho nhân viên cũng được (VD NA); thư mục sale nằm trong dropdown (= cách làm hiện tại, đã chốt).
 - ✅ BƯỚC 1: `gas_v13.js` (+ gas/*.gs) `vietTatSaleMap_` nhận mã SỐ 1–2 chữ số (như cũ) HOẶC 1–3 CHỮ CÁI (lưu HOA). Hàm thuần mới `_vtSaleKeyNorm_` loại mã dễ đọc nhầm với MÃ HOA (TC, TV, BG, XL, C, G, HD, BH, CS): trùng / bắt đầu bằng / là tiền tố (VD C, T, CA, TCA, B). Test `tools/test-viettat-salemap-gas.js` (+17 ca, phá thử 3 kiểu đều đỏ).

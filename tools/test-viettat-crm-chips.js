@@ -52,5 +52,13 @@ async function boot(saleMap, accs) {
   E.w.vtSaleSel('u:Nguyễn Thị Hạnh'); ok(JSON.stringify(E.abs()) === JSON.stringify(['moi1']), 'chọn Hạnh → mục Hạnh tạo (createdBy)');
   E.w.vtChip('code', 'TC'); ok(/không có mục nào khớp/i.test(E.$('vt-list').textContent), 'nhân viên + mã TC → AND, rỗng');
   E.w.vtChipsClear(); E.w.vtSaleSel('5'); ok(E.abs().length === 0, 'sale 5 chưa có mẫu → rỗng (lọc theo số, không lẫn nhân viên)');
+  // Mã sale CHỮ (NA): hiện trong dropdown sau các số; lọc theo chữ đầu ký tự tắt; mã số cũ không ảnh hưởng.
+  SN.push(mk('11', 'NATCchung', 'Mẫu tiếp cận của Nga'), mk('12', 'NACSsau', 'Mẫu chăm sóc của Nga'), mk('13', 'NHAGgiuc', 'Mẫu giục của Nhã'));
+  E = await boot({ 1: 'Lan', 2: 'Mai', NA: 'Nga', NHA: 'Nhã' });
+  ok(JSON.stringify(E.saleOpts()) === JSON.stringify(['Tất cả sale', '1 Lan', '2 Mai', 'NA Nga', 'NHA Nhã']), 'dropdown: số trước, mã chữ sau: ' + E.saleOpts().join('|'));
+  E.w.vtSaleSel('NA'); ok(JSON.stringify(E.abs().sort()) === JSON.stringify(['NACSsau', 'NATCchung']), 'chọn NA → chỉ mẫu mang mã NA (không lẫn NHA, không lẫn mã số): ' + E.abs().join(','));
+  E.w.vtChip('code', 'TC'); ok(JSON.stringify(E.abs()) === JSON.stringify(['NATCchung']), 'NA + mã TC → NATCchung');
+  E.w.vtChipsClear(); E.w.vtSaleSel('NHA'); ok(JSON.stringify(E.abs()) === JSON.stringify(['NHAGgiuc']), 'chọn NHA (mã dài hơn NA) → chỉ NHAGgiuc');
+  E.w.vtChipsClear(); E.w.vtChip('code', 'G'); ok(E.abs().includes('NHAGgiuc') && E.abs().length === 1, 'lọc mã G thấy mẫu của sale mã chữ');
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-CRM-CHIPS TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

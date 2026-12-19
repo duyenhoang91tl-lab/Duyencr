@@ -34,8 +34,10 @@ async function boot(o) {
   ok(/Đã lưu 7 mã/.test(E.$('vt-sale-msg').textContent), 'báo đã lưu 7 mã');
   E.w.vtRender(); ok(E.rows().length === 7 && E.rows()[0][1] === 'Lan', 'vẽ lại danh sách (tìm/lọc) không làm mất bảng vừa lưu');
   E.w.vtSaleAdd(); E.setRow(7, '8', 'dở dang'); E.w.vtRender(); ok(E.rows().length === 8 && E.rows()[7][1] === 'dở dang', 'đang gõ dở không bị xoá khi vtRender');
-  const n0 = E.calls.length; E.setRow(7, 'ab', 'X'); await E.w.vtSaleSave();
-  ok(E.calls.length === n0 && /số 1–2 chữ số/.test(E.$('vt-sale-msg').textContent), 'mã không phải số → báo lỗi, KHÔNG gửi');
+  const n0 = E.calls.length; E.setRow(7, 'a1', 'X'); await E.w.vtSaleSave();
+  ok(E.calls.length === n0 && /số 1–99 hoặc 1–3 chữ cái/.test(E.$('vt-sale-msg').textContent), 'mã vừa chữ vừa số → báo lỗi, KHÔNG gửi');
+  E.setRow(7, 'tc', 'X'); await E.w.vtSaleSave(); ok(E.calls.length === n0 && /dễ đọc nhầm/.test(E.$('vt-sale-msg').textContent), 'mã chữ trùng mã hoá (TC) → báo lỗi, KHÔNG gửi');
+  E.setRow(7, 'C', 'X'); await E.w.vtSaleSave(); ok(E.calls.length === n0 && /dễ đọc nhầm/.test(E.$('vt-sale-msg').textContent), 'mã chữ C (tiền tố của CS) → báo lỗi');
   E.setRow(7, '1', 'Trùng'); await E.w.vtSaleSave(); ok(E.calls.length === n0 && /trùng/.test(E.$('vt-sale-msg').textContent), 'mã trùng → báo lỗi, không gửi');
   E.setRow(7, '8', ''); await E.w.vtSaleSave(); ok(E.calls.length === n0 && /chưa có tên/.test(E.$('vt-sale-msg').textContent), 'thiếu tên → báo lỗi, không gửi');
   E.w.vtSaleReset(); ok(E.rows().length === 6 && E.rows()[5][1] === 'Ngọc', 'Về mặc định điền lại 6 tên (chưa lưu cho tới khi bấm Lưu)');
@@ -45,6 +47,18 @@ async function boot(o) {
   ok(/Chi admin/.test(E.$('vt-sale-msg').textContent) && E.$('vt-sale-save').disabled === false, 'server từ chối (không phải admin) → hiện lỗi, nút Lưu mở lại');
   E = await boot({ admin: false });
   ok(E.$('vt-sale-box').style.display === 'none', 'nhân viên KHÔNG thấy ô gán mã sale');
+  // MÃ CHỮ (VD NA): admin gõ chữ thường cũng được → lưu HOA; số vẫn lưu như cũ.
+  E = await boot({ admin: true }); E.w.vtSaleAdd(); E.setRow(6, 'na', ' Nga Mới '); E.w.vtSaleAdd(); E.setRow(7, '10', 'Mười');
+  await E.w.vtSaleSave(); const cl = E.calls[E.calls.length - 1], vm2 = JSON.parse(cl.value);
+  ok(vm2.NA === 'Nga Mới' && vm2['10'] === 'Mười' && vm2['1'] === 'Ngà', 'lưu mã chữ "na" → NA (HOA) cùng mã số: ' + cl.value);
+  ok(JSON.stringify(E.rows().map((r) => r[0])) === JSON.stringify(['1', '2', '3', '4', '5', '6', '10', 'NA']), 'sau khi lưu bảng nạp lại chuẩn hoá: số tăng dần trước, chữ A–Z sau: ' + E.rows().map((r) => r[0]).join(','));
+  E.setRow(7, 'NA', 'Nga'); E.w.vtSaleAdd(); E.setRow(8, 'Na', 'Trùng'); await E.w.vtSaleSave(); ok(/trùng/.test(E.$('vt-sale-msg').textContent), '"Na" trùng "NA" (không phân biệt hoa thường) → báo trùng');
+  E = await boot({ admin: true, saleMap: { 1: 'Lan', NA: 'Nga' } });
+  const P = (a) => E.w._vtParseAbbr(a, { 1: 'Lan', NA: 'Nga', NHA: 'Nhã' }), j = (o) => JSON.stringify(o);
+  ok(j(P('NATCchung')) === j({ sale: 'NA', code: 'TC' }) && j(P('NAchung')) === j({ sale: 'NA', code: '' }) && j(P('NACSsau')) === j({ sale: 'NA', code: 'CS' }), 'ký tự tắt NATCchung = sale NA + TC; NACSsau = NA + CS (mã dài nhất khớp trước)');
+  ok(j(P('NHAGgiuc')) === j({ sale: 'NHA', code: 'G' }) && j(P('1TCchung5')) === j({ sale: '1', code: 'TC' }) && j(P('TCchung')) === j({ sale: '', code: 'TC' }) && j(P('ch')) === j({ sale: '', code: '' }), 'NHA (3 chữ) đúng; số cũ và ký tự không sale/không mã vẫn như trước');
+  ok(j(E.w._vtParseAbbr('NATCchung', { 1: 'Lan' })) === j({ sale: '', code: '' }), 'chưa gán mã NA thì NATCchung không bị đọc thành sale');
+  ok(j(E.w._vtParseAbbr('NATCchung', { N: 'En', NA: 'Nga' })) === j({ sale: 'NA', code: 'TC' }) && j(E.w._vtParseAbbr('NXLdat', { N: 'En', NA: 'Nga' })) === j({ sale: 'N', code: 'XL' }), 'mã chữ dài nhất khớp trước (NA thắng N), còn lại N vẫn đúng');
   // Nhân viên mới / tài khoản test chưa có mã: nút điền sẵn dòng với số trống kế tiếp (chưa lưu), rồi admin bấm Lưu.
   const ACC = [{ username: 'admin', name: 'Duyên', role: 'admin' }, { username: 'nga', name: 'Ngà', role: 'cs' }, { username: 't123', name: 'test 123', role: 'demo' }, { username: 'hanh', name: 'Hạnh', role: 'cs' }, { username: 'cu', name: 'Đã nghỉ', role: 'cs', active: false }];
   E = await boot({ admin: true, accs: ACC });
