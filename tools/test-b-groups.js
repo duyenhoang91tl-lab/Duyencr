@@ -83,6 +83,11 @@ const hq = ctx._bgSectionsHtml_(d, rowsB, groups, teams), sq10 = hq.slice(hq.ind
 ok(/DT kênh Boss/.test(sq10) && /Chi tiết Boss Tâm/.test(sq10) && /team: Phòng KD 2/.test(sq10), 'có module Boss: mục 10 hiện báo cáo nhân viên + kênh, kèm team của Boss');
 ctx._bgSetFilter_('boss:tam'); ok(L().indexOf('thuyNTT1991') >= 0 && L().indexOf('hoa_on') >= 0, 'mục 14 lọc Boss Tâm: gồm cả nhân viên kênh Boss (thuyNTT1991) lẫn team KD 2');
 ctx._bgSetFilter_('boss:xoan'); ok(/Chưa có team nào trong Quản lý Team có leader tên "Xoan" và chưa cài nhân viên kênh Boss Xoan/.test(L()), 'Boss chưa có team lẫn nhân viên → ghi chú hướng dẫn');
+// 6c) Có module mục 15 (js/99-r-b-kd-channel.js): báo cáo B có thêm mục 15 KD 1 / KD 2 theo kênh
+vm.runInContext('function _srOrderShares_(o){return o.shares||[];}', ctx);
+vm.runInContext(read('js/99-r-b-kd-channel.js'), ctx);
+const dk = { orders: [{ nguonDon: 'Facebook / HT 3 (999)', shares: [{ name: 'hoa_on', giaTri: 100, cod: 0 }] }] };
+const h15 = ctx._bgSectionsHtml_(dk, rowsB, groups, teams); ok(h15.indexOf('>15. ') >= 0 && /Phòng KD 2/.test(h15.slice(h15.indexOf('>15. '))) && /Kênh công ty \(page công ty\)/.test(h15), 'có module mục 15: báo cáo B hiện mục 15 với KD 1 / KD 2 và bảng theo chủ kênh');
 // 7) Đã nối vào báo cáo B + index.html
 ok(/_srIsAdmin\(\) && typeof _bgSectionsHtml_ === 'function'[\s\S]{0,200}_bgSectionsHtml_\(dAll_, bSaleMergedAll_\.rows/.test(s11), 'js/11: _srRenderB gọi _bgSectionsHtml_ (chỉ admin, dòng toàn công ty, có try/catch)');
 ok(/js\/99-p-b-groups\.js\?v=/.test(read('index.html')), 'index.html nạp js/99-p-b-groups.js');

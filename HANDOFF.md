@@ -9,6 +9,11 @@
 - 🔧 Đang làm: nối vào cuối mục 14 trong `js/99-p-b-groups.js` + `index.html`.
 - ⏭ VIỆC KẾ TIẾP: bước 2 nối (mục 15); Duyên: Ctrl+F5 xem mục 15, báo nếu muốn đổi cách hiện.
 
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — MỤC 15: KD 1 / KD 2 THEO KÊNH — XONG (bước 2/2) — WEB: Ctrl+F5
+- ✅ Đã xong: Nối `js/99-r-b-kd-channel.js` vào cuối Báo cáo B (mục 15, chỉ admin như 8–14): bảng doanh thu theo chủ kênh (Công ty / Boss Tâm·Hưng·Huy·Xoan / page chưa gán), rồi từng phòng KD 1, KD 2: thẻ KPI + bảng sale (Tổng hiện hết + tách theo kênh) + bảng theo page. `index.html` nạp r trước p. test-b-kd-channel, test-b-groups, check-health, lazy-modules, dist-equivalence, dist-hash xanh.
+- 🔧 Đang làm: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên: Ctrl+F5 → Báo cáo B → mục 15. Phải gán page ở ⚙ Cài đặt Boss (mục 10) thì mới tách được kênh Boss; page chưa gán nằm cột "Page chưa gán". Nếu muốn thêm KD chung / lọc theo kênh thì báo.
+
 ## 2026-12-18 (phiên Claude — MÃ BỐC THĂM: 1 SĐT = 1 KHÁCH = 1 TÊN, TÍNH CHO KHÁCH ĐẦU) — XONG, push main
 - DUYÊN YÊU CẦU (kèm ảnh tab "Mã bốc thăm"): sale điền cùng SĐT khác tên vẫn nhập được → chỉ tính 1 khách / 1 tên / 1 SĐT, tính cho khách đầu.
 - Nguyên nhân gốc: `luckyCreate_` lưu nguyên tên sale gõ (mỗi lô một tên) và chỉ chống trùng theo SĐT+ngày+trạng thái chờ/active (lô `huy` quá hạn, hoặc ngày khác → tạo được lô mới với tên khác), nên 1 SĐT ra nhiều "khách" tên khác nhau trong danh sách.

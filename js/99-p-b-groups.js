@@ -155,5 +155,7 @@ function _bgSectionsHtml_(d, rows, groups, teams){
   h += _srSecBanner_('14', '🏢 Danh sách sale toàn công ty', 'tất cả người có đơn · lọc theo các nhóm ở mục 1–13') +
     '<div style="margin-bottom:8px"><label class="sr-sub">Lọc: <select class="sr-input" onchange="_bgSetFilter_(this.value)">' + opts + '</select></label></div>' +
     '<div id="bg-list14">' + _bgList14Html_(d, rows, sets, cur) + '</div>';
+  // Mục 15 (Duyên 2026-12-20): Phòng KD 1 / KD 2 theo kênh — doanh thu thuộc chủ page bán (js/99-r-b-kd-channel.js, cần cài đặt page ở mục 10).
+  if (typeof _bkSectionHtml_ === 'function') h += _srSecBanner_('15', '🛒 Phòng KD 1 / KD 2 theo kênh', 'sale công ty chạy page Boss → tính Boss · sale kênh Boss bán page công ty → tính công ty · cột Tổng hiện hết') + _bkSectionHtml_(d, [{ key: 'kd1', label: 'Phòng KD 1', set: sets.kd1 }, { key: 'kd2', label: 'Phòng KD 2', set: sets.kd2 }]);
   return h;
 }
