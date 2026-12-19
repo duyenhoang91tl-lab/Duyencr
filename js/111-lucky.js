@@ -464,15 +464,33 @@ if (typeof setInterval === 'function') { setInterval(_lkCleanup, 3000); setInter
 
 // ───────── Ô NHANH Ở TRANG CHỦ (Duyên 16/12): vào CRM là thấy ô "🎁 Mã bốc thăm" ngay đầu Danh sách KH — nhập SĐT + số mã → Tạo mã → Copy câu gửi khách ─────────
 // HTML ô (id lkh-*) nằm tĩnh trong index.html; phần xử lý nằm ở module nạp-khi-cần này (stub trong js/29: luckyHomeCreate_ / luckyHomeCopy_ / luckyHomeClear_) → bấm lần đầu mới tải. Ngày = hôm nay (giờ VN); muốn chọn ngày/tên khách thì dùng tab 🎁 đầy đủ.
-var _lkh = { busy: false, err: '', dup: false, res: null, copied: false };
+var _lkh = { busy: false, err: '', dup: false, res: null, copied: false, rqRes: null, rqBusy: false, rqErr: '', rqReason: '', last: null };   // last = {phone,date,n} của lần tạo vừa bị DUP (để xin duyệt đúng khách)
 function _lkhResHtml() {
-  if (_lkh.err) return '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.err) + (_lkh.dup && _lkIsAdmin() ? ' <button class="btn sm" onclick="luckyHomeCreate_(true)">Tạo thêm lô</button>' : '') + '</div>';
+  if (_lkh.rqRes) return '<div class="lkh-ok"><div class="lkh-sub">✅ Đã gửi quản lý duyệt (mã yêu cầu ' + _lkEsc(_lkh.rqRes.reqId) + '). Duyệt hay từ chối đều có thông báo ở chuông 🔔.</div> <button class="btn sm" onclick="luckyHomeClear_()">✕ Đóng</button></div>';
+  if (_lkh.err) return '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.err) + (_lkh.dup && _lkIsAdmin() ? ' <button class="btn sm" onclick="luckyHomeCreate_(true)">Tạo thêm lô</button>' : '') + '</div>' + (_lkh.dup && !_lkIsAdmin() && _lkh.last ? _lkhRqHtml() : '');
   if (_lkh.busy) return '<div class="lkh-msg">Đang tạo mã…</div>';
   var r = _lkh.res; if (!r) return '';
   var codes = (r.codes || []).map(function (c) { return '<b class="lkh-code">' + _lkEsc(c) + '</b>'; }).join(' ');
   return '<div class="lkh-ok"><div class="lkh-sub">Đã tạo ' + (r.codes || []).length + ' mã (chờ — tự active khi đơn lên POS): ' + codes + '</div>' +
     '<pre class="lkh-text">' + _lkEsc(r.text) + '</pre>' +
     '<button class="btn primary sm" onclick="luckyHomeCopy_()">' + (_lkh.copied ? '✓ Đã copy' : '📋 Copy câu gửi khách') + '</button> <button class="btn sm" onclick="luckyHomeClear_()">✕ Đóng</button></div>';
+}
+function _lkhRqHtml() {   // sale gặp DUP ở ô nhanh trang chủ → ghi lý do + gửi quản lý duyệt (cùng luồng với tab Mã bốc thăm)
+  return '<div class="lkh-rq" style="margin-top:6px"><input id="lkh-rq-reason" maxlength="200" autocomplete="off" placeholder="Lý do xin thêm mã (vd: khách mua thêm 1 nhẫn)" value="' + _lkEsc(_lkh.rqReason) + '" style="min-width:220px"> ' +
+    '<button class="btn primary sm" onclick="luckyHomeRequest_()"' + (_lkh.rqBusy ? ' disabled' : '') + '>' + (_lkh.rqBusy ? 'Đang gửi…' : '📨 Gửi quản lý duyệt') + '</button>' + (_lkh.rqErr ? '<div class="lkh-msg lkh-err">' + _lkEsc(_lkh.rqErr) + '</div>' : '') + '</div>';
+}
+async function luckyHomeRequest_() {
+  if (_lkh.rqBusy || !_lkh.last) return;
+  var re = document.getElementById('lkh-rq-reason'); _lkh.rqReason = String(re && re.value || '').replace(/\s+/g, ' ').trim(); _lkh.rqErr = '';
+  if (_lkh.rqReason.length < 5) { _lkh.rqErr = _lkRqErr({ code: 'REASON' }); _lkhRender(); return; }
+  _lkh.rqBusy = true; _lkhRender();
+  try {
+    if (typeof gsUrl === 'undefined' || !gsUrl) throw new Error('no gas');
+    var d = await _lkPost({ action: 'luckyRequest', phone: _lkh.last.phone, date: _lkh.last.date, n: _lkh.last.n, reason: _lkh.rqReason });
+    if (d && d.ok) { _lkh.rqRes = d; _lkh.err = ''; _lkh.dup = false; _lkh.rqReason = ''; _lk.rl.data = null; var pe = document.getElementById('lkh-phone'); if (pe) pe.value = ''; }
+    else _lkh.rqErr = _lkRqErr(d || {});
+  } catch (e) { _lkh.rqErr = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (xem tab Mã bốc thăm trước khi gửi lần nữa).'; }
+  _lkh.rqBusy = false; _lkhRender();
 }
 function _lkhRender() {
   var e = document.getElementById('lkh-res'); if (e) e.innerHTML = _lkhResHtml();
@@ -482,7 +500,7 @@ async function luckyHomeCreate_(force) {
   if (_lkh.busy) return;   // chặn bấm 2 lần liên tiếp
   var pe = document.getElementById('lkh-phone'), ne = document.getElementById('lkh-n');
   var phone = String(pe && pe.value || '').trim(), n = Number(ne && ne.value) || 3;
-  _lkh.err = ''; _lkh.dup = false; _lkh.res = null; _lkh.copied = false;
+  _lkh.err = ''; _lkh.dup = false; _lkh.res = null; _lkh.copied = false; _lkh.rqRes = null; _lkh.rqErr = ''; _lkh.last = null;
   if (!/^\+?[\d\s.\-()]{9,}$/.test(phone) || phone.replace(/\D/g, '').length < 9) { _lkh.err = _lkErrText({ code: 'PHONE' }); _lkhRender(); return; }
   if (!(n >= 1 && n <= 5)) { _lkh.err = _lkErrText({ code: 'N' }); _lkhRender(); return; }
   var date = _lkToday();
@@ -492,7 +510,7 @@ async function luckyHomeCreate_(force) {
     var body = { action: 'luckyCreate', token: _lkTok(), phone: phone, date: date, n: n }; if (force === true) body.force = true;
     var r = await fetch(gsUrl, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) }), d = await r.json();
     if (d && d.ok && Array.isArray(d.codes) && d.codes.length) { _lkh.res = d; if (pe) pe.value = ''; _lk.list.data = null; }   // xong → xoá ô SĐT (tránh bấm tạo lại trùng), danh sách tab đầy đủ sẽ tải lại
-    else { _lkh.err = _lkErrText(d || {}, date); _lkh.dup = !!(d && d.code === 'DUP'); }
+    else { _lkh.err = _lkErrText(d || {}, date); _lkh.dup = !!(d && d.code === 'DUP'); if (_lkh.dup) _lkh.last = { phone: phone, date: date, n: n }; }
   } catch (e) { _lkh.err = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại (chưa chắc đã tạo được mã — xem lại danh sách trước khi tạo lần nữa).'; }
   _lkh.busy = false; _lkhRender();
 }
@@ -504,4 +522,4 @@ async function luckyHomeCopy_() {
   if (done) { _lkh.copied = true; } else { _lkh.err = 'Không copy được tự động — bấm giữ vào câu trên để chọn rồi copy.'; }
   _lkhRender();
 }
-function luckyHomeClear_() { _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkhRender(); }
+function luckyHomeClear_() { _lkh.res = null; _lkh.err = ''; _lkh.dup = false; _lkh.copied = false; _lkh.rqRes = null; _lkh.rqErr = ''; _lkh.last = null; _lkhRender(); }
