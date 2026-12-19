@@ -193,4 +193,8 @@
     <string name="cw_errors">⚠ %1$d lỗi</string>
     <string name="cw_reload_arrow">↻ Tải lại</string>
     <string name="cw_reload">Tải lại</string>
+    <string name="scope_all">Tất cả</string>
+    <string name="scope_content">Nội dung</string>
+    <string name="scope_topic">Chủ đề</string>
+    <string name="scope_code">Mã</string>
 </resources>

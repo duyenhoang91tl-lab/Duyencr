@@ -41,7 +41,7 @@ ok($('srb-menu-panel').style.display==='none','ban đầu menu đóng');
 // 2) Mở → cấp 1 liệt kê đủ các mục (admin)
 click($('srb-menu-btn'));
 let cats=QA('.srb-m-cat .srb-m-t').map(x=>x.textContent);
-ok($('srb-menu-panel').style.display==='block'&&cats.join('|')==='Sale|Team|Nguồn đơn|Marketer|Tình trạng CS|Trạng thái KH|Kết bạn Zalo|Sản phẩm|Nick Zalo','cấp 1: 9 mục (Sale, Team, Nguồn đơn, Marketer, CS, KH, Zalo, Sản phẩm, Nick Zalo)');
+ok($('srb-menu-panel').style.display==='block'&&cats.join('|')==='Sale|Team|Nguồn đơn|Marketer|Tình trạng CS|Trạng thái KH|Kết bạn Zalo|Sản phẩm|Nick Zalo|Hiện cả sale/kênh đã ẩn','cấp 1 (admin): 10 mục (Sale, Team, Nguồn đơn, Marketer, CS, KH, Zalo, Sản phẩm, Nick Zalo, + công tắc Hiện cả sale/kênh đã ẩn)');
 // 3) Cấp 2: mục phẳng — chọn nhiều
 click(QA('.srb-m-cat').find(x=>x.textContent.includes('Nguồn đơn')));
 ok(QA('#srb-menu-list .srb-m-opt').length===3&&Q('.srb-m-head b').textContent==='Nguồn đơn','bấm "Nguồn đơn" → hiện 3 nguồn');
@@ -55,7 +55,7 @@ click(QA('.srb-m-opt').find(x=>x.textContent.includes('Zalo')));
 ok(w.eval('_srState.bNguon').join()==='Hotline','bấm lại → bỏ chọn');
 // 4) Quay lại cấp 1, badge
 click(Q('.srb-m-head a'));
-ok(QA('.srb-m-cat').length===9&&QA('.srb-m-cat').find(x=>x.textContent.includes('Nguồn đơn')).querySelector('.srb-m-badge').textContent==='1','‹ quay lại cấp 1, mục Nguồn đơn có huy hiệu 1');
+ok(QA('.srb-m-cat').length===10&&QA('.srb-m-cat').find(x=>x.textContent.includes('Nguồn đơn')).querySelector('.srb-m-badge').textContent==='1','‹ quay lại cấp 1, mục Nguồn đơn có huy hiệu 1');
 // 5) Cấp 2+3: Tình trạng CS dạng cây (nhóm → mục con)
 click(QA('.srb-m-cat').find(x=>x.textContent.includes('Tình trạng CS')));
 let grps=QA('.srb-m-grp .srb-m-t').map(x=>x.textContent.trim());

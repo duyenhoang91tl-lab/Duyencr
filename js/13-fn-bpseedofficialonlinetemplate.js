@@ -1040,6 +1040,7 @@ function _srbMenuCats_(){
     flatB('zalo', 'Kết bạn Zalo', '💬', 'Tìm trạng thái Zalo...');
     text('sanpham', 'Sản phẩm', '💍', 'bSanPham', 'vd: tỳ hưu, nhẫn 10k', HINT_SP);
     text('nickzalo', 'Nick Zalo', '🔖', 'bNickZalo', 'Tìm nick...', 'Gõ một phần tên nick Zalo');
+    if (_srIsAdmin()) cats.push({ key:'showHidden', label:'Hiện cả sale/kênh đã ẩn', icon:'👁️', type:'toggle', stateKey:'bShowHidden', apply:true, hint:'Bật: xem TOÀN CÔNG TY, kể cả sale/kênh admin đã ẩn trong Cài đặt. (Khi bạn LỌC THEO SALE thì luôn hiện đủ đơn của người đó, không cần bật.)' });
   }
   return cats;
 }

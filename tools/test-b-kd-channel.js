@@ -30,6 +30,8 @@ ok(kd2.orders === 3 && kd2.ordersByOwner.company === 1 && kd2.ordersByOwner.tam 
 ok(kd1.giaTri === 110 && kd1.byOwner.huy === 50 && kd1.byOwner[''] === 60 && kd1.byOwner.company === 0, 'KD 1: 110 (50 page Huy + 60 page chưa gán), chia đơn với KD 2 không mất phần');
 ok(!by(kd1.rowList, 'ChamTN2001') && !by(kd2.rowList, 'ChamTN2001'), 'nhân viên kênh Boss KHÔNG nằm trong bảng KD 1/KD 2 (nhưng doanh thu page công ty của họ vẫn vào chủ kênh Công ty)');
 const pg = kd2.pageList; ok(pg.length === 3 && pg[0].owner === 'huy' && pg[0].giaTri === 300 && pg[0].orders === 1 && pg.some((p) => p.owner === 'company' && p.giaTri === 100) && pg.some((p) => p.owner === 'tam' && p.giaTri === 200), 'bảng theo page của KD 2: đúng chủ, doanh thu, số đơn');
+const dd = { orders: [{ nguonDon: 'Facebook / Page Tâm (111)', shares: [S('huyenmai1990', 10), S('minhquach95', 20)] }] };   // 1 đơn, 2 sale CÙNG phòng KD 2 chia nhau
+const Rd = J(ctx._bkCalc_(dd, cfg, [sets[1]])).depts[0]; ok(Rd.pageList[0].orders === 1 && Rd.orders === 1 && Rd.giaTri === 30, 'đơn chia 2 sale cùng phòng: page đếm 1 đơn (không đếm 2), doanh thu 30');
 const r0 = J(ctx._bkCalc_({}, cfg, sets)); ok(r0.depts[0].giaTri === 0 && r0.depts[0].rowList.length === 0 && r0.owners.company.orders === 0, 'không có đơn → 0, không lỗi');
 const r1 = J(ctx._bkCalc_(d, cfg, [])); ok(r1.depts.length === 0 && r1.owners.tam.giaTri === 700, 'không có phòng nào → vẫn có bảng theo chủ kênh');
 // HTML

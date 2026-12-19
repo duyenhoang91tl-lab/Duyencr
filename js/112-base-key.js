@@ -115,7 +115,7 @@ async function baseKeyImportStep_(state, act, inputs, gs, fetchFn, confirmFn, bu
   if (wr && !(st.dry && st.dry.wf === wf && st.dry.days === days)) return { state: st, say: { text: 'Bấm "Xem trước ghi" đúng luồng và số ngày này trước khi ghi.', ok: false } };
   if (wr && confirmFn && !confirmFn(wf, days)) return { state: st, cancelled: true };
   if (busyFn) busyFn(!wr);
-  var body = wf === '' ? { days: days, limit: 300, dryRun: !wr } : { workflowId: wf, days: days, limit: 300, dryRun: !wr };   // mã luồng trống = TẤT CẢ luồng đơn
+  var body = wf === '' ? { days: days, limit: 500, dryRun: !wr } : { workflowId: wf, days: days, limit: 500, dryRun: !wr };   // mã luồng trống = TẤT CẢ luồng đơn
   var r = await baseKeyCall_(gs, wf === '' ? 'baseOrdersImportAll' : 'baseOrdersImport', body, fetchFn);
   var t = baseKeyImportText_(r);
   if (!t.ok) return { state: st, say: { text: t.text, ok: false } };
@@ -141,7 +141,25 @@ function baseKeyWfHtml_(list) {
   if (!list || !list.length) return '';
   return '<div style="font-size:12px;margin:6px 0 4px">Bấm chọn luồng muốn xem mẫu:</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + list.map(function (w) { return '<button type="button" class="btn" data-basekey="wf" data-id="' + baseKeyEsc_(w.id) + '">' + baseKeyEsc_(w.name || ('Luồng ' + w.id)) + ' · ' + baseKeyEsc_(w.id) + '</button>'; }).join('') + '</div>';
 }
-function baseKeyHtml_(st) {
+// B4-2: khối "Tự động ghi đơn Base" (bật/tắt trigger + lần chạy gần nhất). Backend: baseAutoStatus / baseAutoTrigger (gas_v13.js, chỉ duyenht).
+function baseKeyAutoText_(a) {
+  if (!a || !a.ok) return '✗ ' + ((a && a.error) || 'Không đọc được trạng thái tự động.');
+  var t = a.tick, n = function (x) { return Number(x) || 0; };
+  if (!t) return 'Chưa có lần chạy nào.';
+  var when = ''; try { when = new Date(t.t).toLocaleString('vi-VN'); } catch (e) { when = String(t.t || ''); }
+  if (t.ok === false) return when + ' — ' + (t.busy ? 'khoá nhập đang bận, lần sau thử lại' : 'LỖI: ' + (t.error || '?')) + (t.failedFlows && t.failedFlows.length ? ' (luồng ' + t.failedFlows.join(', ') + ')' : '');
+  if (t.unchanged) return when + ' — Base không có thay đổi, bỏ qua ghi (' + n(t.fetched) + ' đơn đọc, ' + n(t.ms) + 'ms)';
+  return when + ' — ghi mới ' + n(t.written) + ', sửa ' + n(t.updatedRows) + ', đã có ' + n(t.skippedExisting) + ' (' + n(t.fetched) + ' đơn đọc, ' + n(t.ms) + 'ms)' + (t.truncated ? ' · ⚠ đạt giới hạn 500/luồng' : '');
+}
+function baseKeyAutoHtml_(a) {
+  if (!a || !a.ok) return '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:#b91c1c">' + baseKeyEsc_(baseKeyAutoText_(a)) + '</div>';
+  var on = !!a.trigger, st = a.triggerKnown ? (on ? '<span style="color:#047857">● ĐANG BẬT</span>' : '<span style="color:var(--muted)">○ Đang tắt</span>') : '<span style="color:#b45309">? Không đọc được trigger</span>';
+  return '<div id="basekey-auto" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">⏱ Tự động ghi đơn Base (như POS) ' + st + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:6px">Mỗi ' + baseKeyEsc_(a.everyMinutes) + ' phút ghi đơn ' + baseKeyEsc_(a.days) + ' ngày gần nhất của luồng ' + baseKeyEsc_((a.flows || []).join(', ')) + ' vào "DT TỔNG ". Base không đổi thì bỏ qua (không tốn hạn mức).</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (on ? '<button type="button" class="btn" data-basekey="autooff" style="color:#b91c1c">⏹ Tắt tự động</button>' : '<button type="button" class="btn btn-primary" data-basekey="autoon">▶ Bật tự động</button>') + '<button type="button" class="btn" data-basekey="autorefresh">🔄 Làm mới</button></div>'
+    + '<div id="basekey-autotick" style="font-size:11px;margin-top:6px;word-break:break-word">Lần chạy gần nhất: ' + baseKeyEsc_(baseKeyAutoText_(a)) + '</div></div>';
+}
+function baseKeyHtml_(st, auto) {
   var sub = st && st.configured ? '<span style="color:#047857">● Đã cài key: <code>' + baseKeyEsc_(st.masked) + '</code>' + (st.host ? ' · ' + baseKeyEsc_(st.host) : '') + '</span>' : '<span style="color:var(--muted)">○ Chưa cài key</span>';
   var inp = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px';
   return '<div style="font-size:12px;margin-bottom:8px">' + sub + '</div>'
@@ -157,6 +175,7 @@ function baseKeyHtml_(st) {
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-basekey="impdry" title="Chỉ đọc từ Base và so với sheet, KHÔNG ghi gì">🧪 Xem trước ghi (không ghi)</button><button type="button" class="btn btn-primary" data-basekey="impgo" disabled title="Mở sau khi Xem trước ghi đúng luồng + số ngày này">✅ Ghi vào DT TỔNG</button></div>'
       + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Ghi dùng đúng đường nhập file Base: khử trùng theo id, không ghi ô trống đè ô cũ, hoàn tác được ở Nhật ký nhập. <b>Ô mã luồng để TRỐNG = ghi TẤT CẢ luồng đơn</b> (12747, 10641, 11963; đổi ở Settings baseImportFlows). Có mã luồng = chỉ luồng đó. Luồng lấy từ POS (15444) luôn bị loại. Nên 👁 Xem trước đơn và đối chiếu giá/SĐT trước.</div>'
       + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Chưa biết mã luồng thì để trống rồi bấm Xem mẫu: hiện danh sách luồng để bấm chọn (luồng "ĐƠN CÁC KÊNH"). Kết quả sao chép gửi Claude để viết bộ đọc đơn.</div></div>' : '')
+    + (st && st.configured && auto !== undefined ? baseKeyAutoHtml_(auto) : '')
     + '<div id="basekey-msg" style="font-size:12px;margin-top:10px;white-space:pre-wrap;word-break:break-word"></div>'
     + '<pre id="basekey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
 }
@@ -173,7 +192,8 @@ async function baseKeyOpen_() {
   var gs = typeof gsUrl !== 'undefined' ? gsUrl : '', body = ov.querySelector('#basekey-body');
   async function load() {
     var r = await baseKeyCall_(gs, 'baseKeyStatus', {}, fetch);
-    body.innerHTML = (r && r.ok) ? baseKeyHtml_(r) : '<div style="color:#b91c1c">' + baseKeyEsc_((r && r.error) || 'Không tải được trạng thái.') + '</div>';
+    var au = (r && r.ok && r.configured) ? await baseKeyCall_(gs, 'baseAutoStatus', {}, fetch) : undefined;
+    body.innerHTML = (r && r.ok) ? baseKeyHtml_(r, au) : '<div style="color:#b91c1c">' + baseKeyEsc_((r && r.error) || 'Không tải được trạng thái.') + '</div>';
   }
   async function probe(b, wf) {
     var say = function (t, ok) { var m = ov.querySelector('#basekey-msg'); if (m) { m.style.color = ok ? '#047857' : '#b91c1c'; m.textContent = t; } };
@@ -193,6 +213,12 @@ async function baseKeyOpen_() {
     var say = function (t, ok) { var m = ov.querySelector('#basekey-msg'); if (m) { m.style.color = ok ? '#047857' : '#b91c1c'; m.textContent = t; } };
     if (act === 'close') { ov.remove(); return; }
     if (act === 'wf') { var wi = ov.querySelector('#basekey-wf'); if (wi) wi.value = b.getAttribute('data-id'); await probe(b, b.getAttribute('data-id')); return; }
+    if (act === 'autoon' || act === 'autooff' || act === 'autorefresh') {
+      b.disabled = true; say(act === 'autorefresh' ? 'Đang làm mới…' : 'Đang ' + (act === 'autoon' ? 'bật' : 'tắt') + ' tự động…', true);
+      var ar = act === 'autorefresh' ? { ok: true } : await baseKeyCall_(gs, 'baseAutoTrigger', { on: act === 'autoon' }, fetch);
+      if (!ar || !ar.ok) { b.disabled = false; say((ar && ar.error) || 'Không thực hiện được.', false); return; }
+      await load(); say(act === 'autoon' ? '✓ Đã bật: ghi đơn Base tự động.' : act === 'autooff' ? '✓ Đã tắt tự động.' : '✓ Đã làm mới.', true); return;
+    }
     if (act === 'jobchk') {
       var jid = String((ov.querySelector('#basekey-job') || {}).value || '').trim();
       if (!/^\d{1,15}$/.test(jid)) { say('Nhập mã job (chỉ số), vd 3711502.', false); return; }
@@ -235,4 +261,4 @@ async function baseKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyJobText_, baseKeyWfHtml_, baseKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyJobText_, baseKeyWfHtml_, baseKeyHtml_, baseKeyAutoText_, baseKeyAutoHtml_ };

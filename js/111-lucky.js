@@ -23,7 +23,8 @@ function _lkResHtml() {
   if (_lk.busy) return '<div class="lk-msg">Đang tạo mã…</div>';
   var r = _lk.res; if (!r) return '';
   var codes = (r.codes || []).map(function (c, i) { return '<div class="lk-code"><span class="lk-i">' + (i + 1) + '</span><b>' + _lkEsc(c) + '</b></div>'; }).join('');
-  return '<div class="lk-ok"><div class="lk-sub">Đã tạo ' + (r.codes || []).length + ' mã (trạng thái chờ — tự kích hoạt khi đơn lên POS):</div>' + codes +
+  var nn = r.nameNote && r.nameNote.kept ? '<div class="lk-msg lk-warn">SĐT này đã là khách <b>' + _lkEsc(r.nameNote.kept) + '</b> — mã được tính cho khách đầu (tên bạn nhập "' + _lkEsc(r.nameNote.ignored) + '" không dùng). 1 SĐT chỉ tính 1 khách, 1 tên.</div>' : '';
+  return '<div class="lk-ok">' + nn + '<div class="lk-sub">Đã tạo ' + (r.codes || []).length + ' mã (trạng thái chờ — tự kích hoạt khi đơn lên POS):</div>' + codes +
     '<pre class="lk-text" id="lk-text">' + _lkEsc(r.text) + '</pre>' +
     '<button class="btn primary" data-lk="copy">' + (_lk.copied ? '✓ Đã copy' : '📋 Copy câu gửi khách') + '</button></div>';
 }

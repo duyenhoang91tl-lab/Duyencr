@@ -478,13 +478,22 @@ async function loadData(force) {
 var CODES = [['TC', 'Tiếp cận'], ['TV', 'Tư vấn'], ['BG', 'Báo giá'], ['XL', 'Xử lý từ chối'], ['C', 'Chốt'], ['G', 'Giục chuyển khoản'], ['HD', 'Hướng dẫn đo size'], ['BH', 'Bảo hành'], ['CS', 'Chăm sóc sau mua']];
 var SALE_DEFAULT = { 1: 'Ngà', 2: 'Thủy', 3: 'Phương Anh', 4: 'Thương', 5: 'Nguyệt', 6: 'Ngọc' };
 function saleMap() { try { var m = JSON.parse(ls('vt_sale') || 'null'); if (m && typeof m === 'object' && Object.keys(m).length) return m; } catch (e) {} return SALE_DEFAULT; }
+// 2026-12-19: mã sale CHỮ HOA do admin gán (NA, NHA…) đứng đầu ký tự tắt: NATCchung = sale NA + TC; mã chữ dài nhất khớp trước. Danh sách mã chữ nhớ theo bản lưu vt_sale (không parse lại mỗi mẫu).
+var _lkRaw = null, _lkKeys = [];
+function letterSales() {
+  var raw = ls('vt_sale') || '';
+  if (raw !== _lkRaw) { _lkRaw = raw; _lkKeys = Object.keys(saleMap()).filter(function (k) { return /^[A-Z]{1,3}$/.test(k); }).sort(function (x, y) { return y.length - x.length; }); }
+  return _lkKeys;
+}
+function saleIds(sm) { return Object.keys(sm).sort(function (a, b) { var na = /^\d+$/.test(a), nb = /^\d+$/.test(b); return na && nb ? (+a - +b) : na ? -1 : nb ? 1 : (a < b ? -1 : a > b ? 1 : 0); }); }
 function parseAbbr(a) {
-  var m = /^(\d+)?([A-Z]*)/.exec(String(a || '')), run = m[2] || '', best = '';
+  var s = String(a || ''), m = /^(\d+)?([A-Z]*)/.exec(s), sale = m[1] || '', run = m[2] || '', best = '';
+  if (!m[1]) { var lk = letterSales().filter(function (k) { return s.indexOf(k) === 0; })[0]; if (lk) { sale = lk; run = /^[A-Z]*/.exec(s.slice(lk.length))[0]; } }
   CODES.forEach(function (c) { if (run.indexOf(c[0]) === 0 && c[0].length > best.length) best = c[0]; });
-  return { sale: m[1] || '', code: best };
+  return { sale: sale, code: best };
 }
 function fillChips() {
-  var folders = topFolders(), sm = saleMap(), ids = Object.keys(sm).sort(function (a, b) { return (+a - +b) || (a < b ? -1 : 1); });
+  var folders = topFolders(), sm = saleMap(), ids = saleIds(sm);
   var top = S.nhom ? nPath(S.nhom).split('/')[0] : '';   // đang ở thư mục con (Mẹ/Con) → ô chủ đề hiện thư mục cấp 1
   var opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
   $('fchips').innerHTML = '<div class="fr codes"><span class="lb">Mã</span>' + CODES.map(function (c) { return '<button type="button" class="fc' + (S.code === c[0] ? ' on' : '') + '" data-code="' + c[0] + '" title="' + esc(c[1]) + '">' + c[0] + ' ' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
