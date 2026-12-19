@@ -784,15 +784,16 @@ async function handlePosOrders(payload) {
   if (!phone) throw new Error("Không có số điện thoại.");
   const key = cfg.gasUrl + "|" + phone;
   const hit = _posOrdersCache.get(key);
-  if (hit && Date.now() - hit.t < POS_ORDERS_TTL_MS) return { orders: hit.orders };
+  if (hit && Date.now() - hit.t < POS_ORDERS_TTL_MS) return { orders: hit.orders, baseOrders: hit.baseOrders || [] };
   const sep = cfg.gasUrl.includes("?") ? "&" : "?";
   const res = await fetch(cfg.gasUrl + sep + "action=donOrdersByPhone&phone=" + encodeURIComponent(phone), { redirect: "follow" });
   const data = await res.json();
   if (!data || data.ok === false || data.error) throw new Error((data && data.error) || "GAS không trả lịch sử đơn Pos.");
   const orders = Array.isArray(data.orders) ? data.orders : [];
-  _posOrdersCache.set(key, { t: Date.now(), orders });
+  const baseOrders = Array.isArray(data.baseOrders) ? data.baseOrders : [];   // đơn Base gần đây (GAS donOrdersByPhone.baseOrders) — hiện cạnh đơn Pos; server cũ không có → []
+  _posOrdersCache.set(key, { t: Date.now(), orders, baseOrders });
   if (_posOrdersCache.size > 100) _posOrdersCache.delete(_posOrdersCache.keys().next().value);
-  return { orders };
+  return { orders, baseOrders };
 }
 const _lookupCache = new Map();    // "gasUrl|phone" -> { t, data }
 const _lookupInflight = new Map(); // "gasUrl|phone" -> Promise (gop request trung)
