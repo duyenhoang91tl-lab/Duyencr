@@ -54,6 +54,9 @@ eq(T({ name: 'Charm túi tiền', loai: 'Charm' }).text, 'charm túi', 'loai tr�
 eq(T({ name: 'Túi tiền nhỏ', loai: 'Charm' }).text, 'charm túi nhỏ', 'loai chưa có -> thêm lên đầu');
 eq(T({ name: '  Charm   bi  (mặc định)  ' }).text, 'charm bi', 'khoảng trắng thừa');
 eq(T({}).text, '', 'item rỗng không lỗi');
+eq(T({ name: 'Nhẫn tỳ hưu', chatLieu: 'Mặc định' }).text, 'nhẫn tỳ hưu', 'ô chất liệu chỉ có "Mặc định" -> không phải chất liệu');
+eq(T({ name: 'Charm hoa', chatLieu: 'vàng 18k: vàng hồng' }).text, 'charm hoa vàng 18k: vàng hồng', 'chất liệu đã có tuổi vàng -> không lặp 18k');
+eq(T({ name: 'Charm hoa', chatLieu: 'Bạc 925', vang: '14K' }).text, 'charm hoa bạc 925 14k', 'chất liệu không có tuổi vàng -> thêm 14k sau chất liệu');
 eq(T({ name: 'Charm bi mặc định' }).text, 'charm bi', '"mặc định" KHÔNG có ngoặc cũng phải bỏ');
 eq(T({ name: 'Charm bi Mặc Định 10k' }).text, 'charm bi 10k', '"Mặc Định" viết hoa, đứng giữa tên');
 

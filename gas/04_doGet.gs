@@ -61,7 +61,7 @@ function doGetCore_(e) {
     if (action === 'donOrdersByPhone') {
       var phDo = (e && e.parameter && e.parameter.phone) ? String(e.parameter.phone) : '';
       if (!phDo) return jsonOut_({ ok: false, error: 'Thieu phone' });
-      return jsonOut_({ ok: true, orders: getDonOrdersByPhone_(phDo) });
+      return jsonOut_({ ok: true, orders: getDonOrdersByPhone_(phDo), baseOrders: getBaseOrdersByPhone_(phDo, e && e.parameter && e.parameter.baseDays) });   // baseOrders: don Base gan day (khoi rieng — client cu bo qua)
     }
     // cskhDetail: CHI chi tiet CSKH-Duyen cua 1 SDT (Sasum tab Tong quan, lazy khi CS mo ho so).
     // Nhe hon 'lookup' rat nhieu: KHONG doc CareData/Orders, chi findCskhRowsByPhone_ (index SDT + vai dong). Cache 60s theo SDT.

@@ -960,7 +960,14 @@ function _srApplyCreatorOrders_(row, n){   // bản sao của dòng với Số �
   return c;
 }
 function _srWithCreatorOrders_(rows, map){   // dòng THEO SALE
-  return (rows || []).map(function(r){ var n = r ? _srCreatorOrdersOf_(map, r.name) : null; return n == null ? r : _srApplyCreatorOrders_(r, n); });
+  return (rows || []).map(function(r){
+    var n = r ? _srCreatorOrdersOf_(map, r.name) : null;
+    if (n == null) return r;
+    // Duyên 17/12 (Mai, Hoàng Ngọc Anh… "0 đơn" mà có 2–15 triệu): closedReal = đơn do CHÍNH người đó TẠO trong Base (kênh có dữ liệu Pancake) nên người có đơn Pos (đơn do người khác tạo hộ,
+    // đơn chỉ có trên Pos, kênh chưa khớp Page…) ra 0 và ghi đè luôn số đơn thật. n = 0 mà dòng còn đơn → KHÔNG ghi đè: giữ số đơn có tên sale (TB đơn = giá trị ÷ số đó). Dòng 0 đơn thật (chỉ có tiền chia quầy) vẫn 0.
+    if (n === 0 && Number(r.orders) > 0) return r;
+    return _srApplyCreatorOrders_(r, n);
+  });
 }
 function _srWithCreatorOrdersTeam_(rows, map, teamsArr){   // dòng THEO TEAM: Σ đơn tự lên của thành viên team (cùng tập tên với mục 3)
   return (rows || []).map(function(r){
@@ -2045,7 +2052,7 @@ function _srRenderB(d){
   _SR_COLTH_GETTER_['bSale'] = { name: function(s){ return s.name; } };
   var saleRows = _srApplyColFilters_(_srKdTeamScopeRows_(_srKeepSelectedSales_(bSaleMerged_.rows, _srState.bSale)), 'bSale', _SR_COLTH_GETTER_['bSale']).filter(function(s){ return !_srState.bSaleSearch || (s.name||'').toLowerCase().indexOf(_srState.bSaleSearch.toLowerCase())!==-1; });
   saleRows = _srWithCreatorOrders_(saleRows, _srCreatorOrdersMap_(d.saleCloseRate));   // Số đơn + TB đơn = đơn sale tự lên (đơn chia chỉ để tính doanh thu/tỷ lệ chốt)
-  var saleHtmlB_ = '<div class="dash-section-title">Theo Sale <span class="sr-sub">(Giá trị = phần của sale, đơn chia tính vào doanh thu · Số đơn & TB đơn = đơn sale tự lên)</span>'+_srViewToggleHtml('bSaleView')+'</div>';
+  var saleHtmlB_ = '<div class="dash-section-title">Theo Sale <span class="sr-sub">(Giá trị = phần của sale, đơn chia tính vào doanh thu · Số đơn & TB đơn = đơn sale tự lên; sale chưa có đơn tự tạo thì hiện số đơn có tên trên Pos)</span>'+_srViewToggleHtml('bSaleView')+'</div>';
   saleHtmlB_ += '<input type="text" placeholder="🔍 Tìm nhanh theo tên sale..." value="'+esc(_srState.bSaleSearch)+'" oninput="_srState.bSaleSearch=this.value;renderSalesReportTab()" class="sr-input sr-w220">';
   if (_srState.bSaleView === 'table'){
     saleHtmlB_ += '<table class="dash-table"><thead><tr>'+_srColTh_('bSale','name','Sale',_SR_COLTH_ROWSFN_['bSale'],_SR_COLTH_GETTER_['bSale'].name)+'<th class="r">Số đơn</th><th class="r">Giá trị sau giảm giá</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
