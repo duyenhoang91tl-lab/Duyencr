@@ -15923,6 +15923,20 @@ function _baseOrdersImportAllCore_(o) {   // LOI dung chung: action admin (baseO
   if (!flows.length) return { ok: false, error: 'Khong co luong don nao de ghi (kiem tra Settings baseImportFlows).' };
   var vn = new Date(Date.now() + 7 * 3600 * 1000 - (days - 1) * 86400000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
   var from = p2(vn.getUTCDate()) + '/' + p2(vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear();
+  var col = _baseCollectRows_(host, key, flows, from, lim);
+  var rows = col.rows, per = col.per, failedFlows = col.failedFlows, tot = col.tot, anyTrunc = col.anyTrunc;
+  var meta = { host: host, updatedFrom: from, days: days, limit: lim, dryRun: dry, allFlows: true, flows: per, skippedPosFlows: skippedPos, truncated: anyTrunc, failedFlows: failedFlows };
+  Object.keys(tot).forEach(function (k) { meta[k] = tot[k]; });
+  if (failedFlows.length && !dry) { meta.ok = false; meta.error = 'Khong doc duoc luong ' + failedFlows.join(', ') + ' tu Base → KHONG ghi gi (tranh ghi thieu). Thu lai sau.'; return meta; }
+  if (!rows.length) { meta.ok = !failedFlows.length || dry; meta.written = 0; meta.wouldWrite = 0; return meta; }
+  var res; try { res = JSON.parse(doImportSheetRows_('base', rows, dry, true, o.who).getContent()); } catch (eI) { return { ok: false, error: 'Khong doc duoc ket qua ghi: ' + eI }; }
+  if (res.error) { meta.ok = false; meta.error = res.error; return meta; }
+  Object.keys(res).forEach(function (k) { meta[k] = res[k]; });
+  meta.ok = true; meta.dryRun = dry;
+  return meta;
+}
+// Doc job cua cac luong tu Base → dong DT TONG (cot A..U). DUNG CHUNG: nut ghi tay (baseOrdersImportAll_) va tick tu dong (_baseSyncCore_). Khong ghi gi.
+function _baseCollectRows_(host, key, flows, from, lim) {
   var kenhByFlow = {}; try { kenhByFlow = JSON.parse(String(getSetting_('baseKenhByFlow') || '{}')) || {}; } catch (e) { kenhByFlow = {}; }
   var rows = [], seen = {}, per = [], failedFlows = [], tot = { fetched: 0, skippedNoId: 0, dupAcrossFlows: 0, khongTien: 0, khongSdt: 0, khongKenh: 0, thatBai: 0 }, anyTrunc = false;
   flows.forEach(function (wf) {
@@ -15945,15 +15959,7 @@ function _baseOrdersImportAllCore_(o) {   // LOI dung chung: action admin (baseO
     ['fetched', 'skippedNoId', 'khongTien', 'khongSdt', 'khongKenh', 'thatBai'].forEach(function (k) { tot[k] += f[k]; });
     per.push(f);
   });
-  var meta = { host: host, updatedFrom: from, days: days, limit: lim, dryRun: dry, allFlows: true, flows: per, skippedPosFlows: skippedPos, truncated: anyTrunc, failedFlows: failedFlows };
-  Object.keys(tot).forEach(function (k) { meta[k] = tot[k]; });
-  if (failedFlows.length && !dry) { meta.ok = false; meta.error = 'Khong doc duoc luong ' + failedFlows.join(', ') + ' tu Base → KHONG ghi gi (tranh ghi thieu). Thu lai sau.'; return meta; }
-  if (!rows.length) { meta.ok = !failedFlows.length || dry; meta.written = 0; meta.wouldWrite = 0; return meta; }
-  var res; try { res = JSON.parse(doImportSheetRows_('base', rows, dry, true, o.who).getContent()); } catch (eI) { return { ok: false, error: 'Khong doc duoc ket qua ghi: ' + eI }; }
-  if (res.error) { meta.ok = false; meta.error = res.error; return meta; }
-  Object.keys(res).forEach(function (k) { meta[k] = res[k]; });
-  meta.ok = true; meta.dryRun = dry;
-  return meta;
+  return { rows: rows, per: per, failedFlows: failedFlows, tot: tot, anyTrunc: anyTrunc };
 }
 function baseOrdersImportAll_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
