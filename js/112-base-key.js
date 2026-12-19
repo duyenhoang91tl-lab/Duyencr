@@ -1,6 +1,6 @@
 /* 🔗 GÁN API BASE (Base.vn Workflow) — chỉ tài khoản duyenht. File NẠP KHI CẦN (module "basekey", xem docs/crm-kb/15): chỉ tải khi bấm mục "🔗 Kết nối Base (API)" ở menu trái → Cài đặt team.
  * Backend: gas_v13.js baseKeyStatus_/baseKeySave_/baseKeyDelete_/baseKeyTest_/baseJobsProbe_ (POST, cần token + role admin + username duyenht). Khoá KHÔNG bao giờ trả về web — chỉ bản che.
- * Mới ở bước B2: giữ khoá + thử kết nối + xem mẫu job (chỉ đọc). CHƯA đọc đơn vào CRM (bước B3, chờ mẫu phản hồi). Test: tools/test-base-key-ui.js
+ * B2: giữ khoá + thử kết nối + xem mẫu job (chỉ đọc). B3b: nút "👁 Xem trước đơn" (action baseOrdersPreview, chỉ đọc). CHƯA ghi đơn vào CRM (B3c). Test: tools/test-base-key-ui.js
  * Gỡ = xoá file này + thẻ text/lazy trong index.html + act:basekey + stub ở js/29-sidenav.js. */
 function baseKeyEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 var BASE_KEY_OWNER_WEB_ = 'duyenht';
@@ -52,6 +52,27 @@ function baseKeyProbeText_(r) {
   });
   return out.join('\n');
 }
+// B3b: gọn kết quả "Xem trước đơn Base" (action baseOrdersPreview, chỉ đọc) thành chữ để đối chiếu trước khi ghi thật. Thuần, test được.
+function baseKeyPreviewText_(r) {
+  if (!r || !r.ok) return { ok: false, text: (r && r.error) || 'Không xem trước được đơn Base.' };
+  var S = r.summary || {}, out = [];
+  out.push('Luồng ' + (r.workflowId || '?') + ' · ' + (r.days || '?') + ' ngày gần nhất (từ ' + (r.updatedFrom || '?') + ') · lấy ' + (r.fetched || 0) + ' job' + (r.totalItems ? ' / tổng ' + r.totalItems : ''));
+  if (r.fromPos) out.push('⚠ Luồng này là đơn QUẦY lấy từ POS → CRM bỏ qua, không đọc từ Base (tránh tính doanh thu 2 lần).');
+  var sm = [];
+  if (S.moi) sm.push(S.moi + ' thêm mới'); if (S.daCo) sm.push(S.daCo + ' đã có (cập nhật)'); if (S.boQua) sm.push(S.boQua + ' bỏ qua (lấy từ POS)');
+  if (S.thatBai) sm.push(S.thatBai + ' thất bại'); if (S.khongSdt) sm.push(S.khongSdt + ' thiếu SĐT'); if (S.khongTien) sm.push(S.khongTien + ' thiếu tiền');
+  out.push('Tổng hợp: ' + (sm.length ? sm.join(' · ') : 'không có job nào'));
+  var rows = r.rows || [];
+  rows.slice(0, 30).forEach(function (x, i) {
+    out.push((i + 1) + '. [' + (x.hanhDong || '?') + '] id ' + (x.id || '?') + (x.maBoDem ? ' (' + x.maBoDem + ')' : '') + ' · ' + (x.ngayTao || '?') + ' · ' + (x.sdt || 'không SĐT') + ' · ' + (x.trangThai || '?') + (x.giaiDoan ? ' / ' + x.giaiDoan : '')
+      + ' · kênh ' + (x.kenhBan || '—') + ' · sale ' + (x.saleBan || '—') + (x.phanLoai ? ' · ' + x.phanLoai : '') + (x.coc === '' || x.coc == null ? '' : ' · cọc ' + x.coc) + ' · ' + (x.giaTriDon === '' || x.giaTriDon == null ? 'chưa có tiền' : 'tổng ' + x.giaTriDon) + (x.chenh === '' || x.chenh == null ? '' : ' · chênh ' + x.chenh));
+  });
+  if (rows.length > 30) out.push('… (còn ' + (rows.length - 30) + ' dòng, chỉ hiện 30)');
+  var w = r.warnings || [];
+  if (w.length) { out.push('', 'Cảnh báo (' + w.length + '):'); w.slice(0, 12).forEach(function (x) { out.push('- ' + (x.id || '?') + ': ' + x.w); }); if (w.length > 12) out.push('… (còn ' + (w.length - 12) + ' cảnh báo)'); }
+  out.push('', 'Chỉ xem trước — CHƯA ghi gì vào sheet.');
+  return { ok: true, text: out.join('\n') };
+}
 function baseKeyWfHtml_(list) {
   if (!list || !list.length) return '';
   return '<div style="font-size:12px;margin:6px 0 4px">Bấm chọn luồng muốn xem mẫu:</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + list.map(function (w) { return '<button type="button" class="btn" data-basekey="wf" data-id="' + baseKeyEsc_(w.id) + '">' + baseKeyEsc_(w.name || ('Luồng ' + w.id)) + ' · ' + baseKeyEsc_(w.id) + '</button>'; }).join('') + '</div>';
@@ -60,13 +81,14 @@ function baseKeyHtml_(st) {
   var sub = st && st.configured ? '<span style="color:#047857">● Đã cài key: <code>' + baseKeyEsc_(st.masked) + '</code>' + (st.host ? ' · ' + baseKeyEsc_(st.host) : '') + '</span>' : '<span style="color:var(--muted)">○ Chưa cài key</span>';
   var inp = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px';
   return '<div style="font-size:12px;margin-bottom:8px">' + sub + '</div>'
-    + '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Dùng <b>access token v2 của app Workflow</b> (Base): vào account.base.vn/tokensv2 → Thêm token ứng dụng → Ứng dụng <b>Workflow</b> → Hiển thị → Sao chép (token v1 cũ đã hết hạn; KHÔNG dán token GitHub). Key chỉ lưu trên máy chủ (Apps Script), không hiện lại sau khi lưu. Ở bước này CRM mới <b>giữ key + thử kết nối + xem mẫu job</b>; chưa đọc đơn vào CRM.</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Dùng <b>access token v2 của app Workflow</b> (Base): vào account.base.vn/tokensv2 → Thêm token ứng dụng → Ứng dụng <b>Workflow</b> → Hiển thị → Sao chép (token v1 cũ đã hết hạn; KHÔNG dán token GitHub). Key chỉ lưu trên máy chủ (Apps Script), không hiện lại sau khi lưu. Ở bước này CRM mới <b>giữ key + thử kết nối + xem mẫu job + xem trước đơn</b>; chưa ghi đơn vào CRM.</div>'
     + '<label style="font-size:12px;font-weight:600">Access token Base (Workflow)</label><input id="basekey-in" type="password" autocomplete="off" spellcheck="false" placeholder="' + (st && st.configured ? 'Để trống = giữ key đang lưu (chỉ Thử)' : 'Dán access token vào đây') + '" style="' + inp + ';margin:4px 0 10px">'
     + '<label style="font-size:12px;font-weight:600">Tên miền Base <span style="font-weight:400;color:var(--muted)">(vd congty.com — tự thêm "workflow." phía trước)</span></label><input id="basekey-host" type="text" autocomplete="off" value="' + baseKeyEsc_((st && st.host) || '') + '" placeholder="vd: congty.com" style="' + inp + ';margin:4px 0 8px">'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-basekey="test">🔎 Thử kết nối</button><button type="button" class="btn btn-primary" data-basekey="save">💾 Lưu</button>' + (st && st.configured ? '<button type="button" class="btn" data-basekey="del" style="color:#b91c1c">🗑 Xoá key</button>' : '') + '</div>'
     + '<div id="basekey-wfs"></div>'
     + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🧪 Xem mẫu job Base (chỉ đọc)</div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="basekey-wf" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã luồng (để trống = liệt kê luồng)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="probe" title="Chỉ đọc: lấy vài job của luồng để xem cấu trúc dữ liệu (tên/SĐT khách đã che)">🧪 Xem mẫu</button></div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><label for="basekey-days" style="font-size:12px">Số ngày gần nhất</label><input id="basekey-days" type="text" inputmode="numeric" autocomplete="off" value="3" style="' + inp + ';width:64px"><button type="button" class="btn" data-basekey="preview" title="Chỉ đọc: đổi job của luồng thành dòng đơn để đối chiếu, CHƯA ghi vào sheet">👁 Xem trước đơn</button></div>'
       + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Chưa biết mã luồng thì để trống rồi bấm Xem mẫu: hiện danh sách luồng để bấm chọn (luồng "ĐƠN CÁC KÊNH"). Kết quả sao chép gửi Claude để viết bộ đọc đơn.</div></div>' : '')
     + '<div id="basekey-msg" style="font-size:12px;margin-top:10px;white-space:pre-wrap;word-break:break-word"></div>'
     + '<pre id="basekey-out" style="display:none;font-size:11px;max-height:240px;overflow:auto;background:var(--bg,#f6f6f6);padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all"></pre>';
@@ -105,6 +127,15 @@ async function baseKeyOpen_() {
     if (act === 'close') { ov.remove(); return; }
     if (act === 'wf') { var wi = ov.querySelector('#basekey-wf'); if (wi) wi.value = b.getAttribute('data-id'); await probe(b, b.getAttribute('data-id')); return; }
     if (act === 'probe') { await probe(b, String((ov.querySelector('#basekey-wf') || {}).value || '').trim()); return; }
+    if (act === 'preview') {
+      var pwf = String((ov.querySelector('#basekey-wf') || {}).value || '').trim(), pd = parseInt(String((ov.querySelector('#basekey-days') || {}).value || '3').trim(), 10);
+      if (!/^\d{1,12}$/.test(pwf)) { say('Nhập mã luồng (vd 12747) rồi bấm Xem trước đơn.', false); return; }
+      b.disabled = true; say('Đang đọc job từ Base…', true);
+      var pv = await baseKeyCall_(gs, 'baseOrdersPreview', { workflowId: pwf, days: pd >= 1 && pd <= 31 ? pd : 3, limit: 30 }, fetch); b.disabled = false;
+      var pt = baseKeyPreviewText_(pv), po = ov.querySelector('#basekey-out');
+      if (pt.ok) { say('✓ Xem trước xong (SĐT đã che, chưa ghi gì). Bấm vào khung rồi Ctrl+C để sao chép.', true); po.style.display = ''; po.textContent = pt.text; } else say(pt.text, false);
+      return;
+    }
     var key = (ov.querySelector('#basekey-in').value || '').trim(), host = (ov.querySelector('#basekey-host').value || '').trim();
     if (act === 'save' && !key) { say('Dán access token trước khi bấm Lưu.', false); return; }
     if (act === 'save' && !host) { say('Nhập tên miền Base trước khi bấm Lưu.', false); return; }
@@ -118,4 +149,4 @@ async function baseKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyWfHtml_, baseKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyWfHtml_, baseKeyHtml_ };

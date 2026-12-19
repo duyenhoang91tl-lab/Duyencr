@@ -15,7 +15,8 @@ var DEPT_DEFAULT = [
   { key:'ketoan', label:'Kế toán' }, { key:'hr', label:'HR' }, { key:'media', label:'Media' }
 ];
 var DEPT_LIST = DEPT_DEFAULT.slice();   // cập nhật theo d.deptList mỗi lần tải Tổng quan (js/31) — form tài khoản Quản lý (js/15) dùng danh sách này
-var _dp = { list: [], map: {}, q: '', f: '', sec: 'rooms', dirty: false, err: '', ok: '', busy: false, csNames: null };
+var _DP_ROLES = [['truong','Trưởng phòng'],['pho','Phó phòng'],['leader','Leader']];   // chức vụ trong phòng (Duyên 2026-12-18); không chọn = thành viên
+var _dp = { list: [], map: {}, roles: {}, open: {}, tm: null, tmOpen: {}, tmDirty: false, q: '', f: '', sec: 'rooms', dirty: false, err: '', ok: '', busy: false, csNames: null };
 var _DP_SECS = [['rooms', '🏢 Danh sách phòng'], ['teams', '👥 Gán theo team'], ['people', '🧑‍💼 Từng người']];
 
 // ── mạng: có hạn chờ, đọc JSON chặt chẽ (không nuốt lỗi) ──
@@ -52,14 +53,16 @@ async function openDeptSettings(){
   var ov = document.getElementById('dp-page');
   if (!ov){ ov = document.createElement('div'); ov.id = 'dp-page'; ov.className = 'rs-page'; document.body.appendChild(ov); }
   ov.classList.add('open'); document.body.classList.add('rs-open');
-  _dp = { list: [], map: {}, q: '', f: '', sec: 'rooms', dirty: false, err: '', ok: '', busy: false, csNames: null };   // csNames: tên Sale trong đơn, tính lười ở _dpNames
+  _dp = { list: [], map: {}, roles: {}, open: {}, tm: null, tmOpen: {}, tmDirty: false, q: '', f: '', sec: 'rooms', dirty: false, err: '', ok: '', busy: false, csNames: null };   // csNames: tên Sale trong đơn, tính lười ở _dpNames
   ov.innerHTML = '<div class="rs-loading">Đang tải cấu hình phòng…</div>';
   if (!gsUrl){ _dpLoadFail('Chưa kết nối Google Apps Script (chưa có link GAS).'); return; }
   try {
-    var dl = _dpParse(await _dpGet('deptList')), sd = _dpParse(await _dpGet('saleDepts'));
+    var dl = _dpParse(await _dpGet('deptList')), sd = _dpParse(await _dpGet('saleDepts')), rl = _dpParse(await _dpGet('deptRoles'));
     var base = (Array.isArray(dl) && dl.length) ? dl : ((typeof _ov !== 'undefined' && _ov && _ov.data && _ov.data.deptList && _ov.data.deptList.length) ? _ov.data.deptList : DEPT_DEFAULT);
     _dp.list = base.map(function(g){ return { key: g.key, label: g.label }; });
     _dp.map = (sd && typeof sd === 'object' && !Array.isArray(sd)) ? Object.assign({}, sd) : {};
+    try { _dp.tm = (typeof teams !== 'undefined' && Array.isArray(teams)) ? JSON.parse(JSON.stringify(teams)) : null; } catch (eT) { _dp.tm = null; }   // bản NHÁP team: sửa thành viên ở đây, chỉ ghi vào team thật khi bấm Lưu phòng
+    _dp.roles = (rl && typeof rl === 'object' && !Array.isArray(rl)) ? Object.assign({}, rl) : {};
     // Tải Khớp tên Pancake (nếu chưa) để hiện tên gốc theo Pancake — không chặn mở trang, xong thì vẽ lại nếu trang còn mở
     try { if (typeof _pkState !== 'undefined' && !_pkState.nameMapLoaded && typeof _pkLoadNameMap === 'function') Promise.resolve(_pkLoadNameMap()).then(function(){ var o = document.getElementById('dp-page'); if (o && o.classList.contains('open') && !_dp.busy) _dpRender(); }); } catch (e) {}
     _dpRender();
@@ -137,14 +140,74 @@ function _dpRoomOfGroup_(g){
   for (var i = 0; i < g.names.length; i++) if (_dpIsAssigned_(g.names[i])) return _dp.map[g.names[i]];
   return '';
 }
+// Chức vụ của 1 người (ghi cho MỌI tên của người đó, như phòng): '' = thành viên
+function _dpRoleOfGroup_(g){
+  for (var i = 0; i < g.names.length; i++){ var r = (_dp.roles || {})[g.names[i]]; if (r) return r; }
+  return '';
+}
+function _dpRoleOpts_(sel){
+  return '<option value="">Thành viên</option>' + _DP_ROLES.map(function(r){ return '<option value="' + r[0] + '"' + (sel === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('');
+}
+function _dpSetRole(n, role){
+  _dpGroupOf_(n).names.forEach(function(x){ if (role) _dp.roles[x] = role; else delete _dp.roles[x]; });
+  _dpMarkDirty();
+}
+function _dpToggleRoom(key){ _dp.open[key] = !_dp.open[key]; _dpRender(); }
+function _dpRemoveFromRoom(n){   // bỏ người khỏi phòng (cũng bỏ chức vụ)
+  _dpGroupOf_(n).names.forEach(function(x){ delete _dp.map[x]; delete _dp.roles[x]; });
+  _dpMarkDirty(); _dpRender();
+}
+// Tên hiển thị của 1 phòng theo key ('' nếu không có/để trống tên).
+function _dpRoomLabelOf_(key){ var g = _dp.list.filter(function(x){ return x.key === key; })[0]; return g ? String(g.label || '').trim() : ''; }
+// CHUYỂN NGƯỜI SANG PHÒNG KHÁC (Duyên 2026-12-18): ghi phòng mới cho MỌI tên của người đó; chức vụ cũ thuộc phòng cũ nên XOÁ (về Thành viên — chọn lại ở phòng mới nếu cần). Cùng phòng/không chọn = không làm gì. Dùng chung cho: cột "Chuyển sang phòng", ô thêm thành viên, mục Từng người.
+function _dpMoveGroup_(n, key){
+  var g = _dpGroupOf_(n), from = _dpRoomOfGroup_(g);
+  if (!key || from === key) return { moved: false, from: from, name: g.primary };
+  g.names.forEach(function(x){ _dp.map[x] = key; delete _dp.roles[x]; });
+  return { moved: true, from: from, name: g.primary };
+}
+function _dpMovedMsg_(r, key){
+  return 'Đã chuyển ' + r.name + (r.from ? ' từ "' + _dpRoomLabelOf_(r.from) + '"' : '') + ' sang "' + _dpRoomLabelOf_(key) + '" — chức vụ về Thành viên, chọn lại nếu cần. Nhớ bấm 💾 Lưu phòng.';
+}
+function _dpMoveToRoom(n, key){
+  var r = _dpMoveGroup_(n, key); if (!r.moved){ _dpRender(); return; }
+  _dp.open[key] = true; _dpMarkDirty(); _dpRender(); toast(_dpMovedMsg_(r, key));
+}
+function _dpMoveOpts_(exceptKey){
+  return '<option value="">Chuyển sang…</option>' + _dp.list.filter(function(g){ return g.key !== exceptKey && String(g.label || '').trim(); }).map(function(g){ return '<option value="' + esc(g.key) + '">' + esc(g.label) + '</option>'; }).join('');
+}
+function _dpAddToRoom(key){
+  var el = document.getElementById('dp-add-' + key), v = ((el && el.value) || '').trim(); if (!v) return;
+  var low = v.toLowerCase(), hit = _dpNames().filter(function(n){ return n.toLowerCase() === low; })[0];
+  if (!hit){ var part = _dpNames().filter(function(n){ return n.toLowerCase().indexOf(low) !== -1; }); if (part.length === 1) hit = part[0]; }
+  if (!hit){ toast('Không tìm thấy "' + v + '" — gõ đúng tên hoặc thêm người mới ở mục "Từng người"'); return; }
+  var r = _dpMoveGroup_(hit, key);
+  if (!r.moved){ toast(r.name + ' đã ở phòng này rồi'); return; }
+  _dpMarkDirty(); _dpRender(); if (r.from) toast(_dpMovedMsg_(r, key));   // đang ở phòng khác → thêm vào đây = CHUYỂN phòng, báo rõ
+}
+var _DP_RANK = { truong: 0, pho: 1, leader: 2 };
+function _dpRoomMembers_(key){
+  return _dpGroups_().filter(function(g){ return _dpRoomOfGroup_(g) === key; }).sort(function(a, b){
+    var ra = _DP_RANK[_dpRoleOfGroup_(a)], rb = _DP_RANK[_dpRoleOfGroup_(b)]; ra = ra === undefined ? 9 : ra; rb = rb === undefined ? 9 : rb;
+    return ra - rb || a.primary.localeCompare(b.primary, 'vi'); });
+}
+function _dpRoleSummary_(key){   // "Trưởng phòng: A · Phó phòng: B · Leader: C, D" cho hàng phòng
+  var by = {}; _dpRoomMembers_(key).forEach(function(g){ var r = _dpRoleOfGroup_(g); if (r) (by[r] = by[r] || []).push(g.primary); });
+  return _DP_ROLES.filter(function(r){ return by[r[0]]; }).map(function(r){ return r[1] + ': ' + by[r[0]].join(', '); }).join(' · ');
+}
 function _dpSetFilter(v){ _dp.f = v || ''; _dpPeopleList(); }
 function _dpCount(key){   // số NGƯỜI (không phải số tên) đang ở phòng này — cùng nhóm người với danh sách/thẻ số (tên Pancake gốc cũng gộp vào đúng người)
   var c = 0; _dpGroups_().forEach(function(g){ if (_dpRoomOfGroup_(g) === key) c++; });
   return c;
 }
 function _dpTeams(){
-  var t = (typeof teams !== 'undefined' && Array.isArray(teams) && teams.length) ? teams : ((typeof _ov !== 'undefined' && _ov && _ov.data && _ov.data.teams) || []);
-  return t.map(function(x){ return { name: x.name || '(chưa đặt tên)', members: Array.isArray(x.members) ? x.members : [] }; });
+  var t = (_dp.tm && _dp.tm.length) ? _dp.tm : ((typeof teams !== 'undefined' && Array.isArray(teams) && teams.length) ? teams : ((typeof _ov !== 'undefined' && _ov && _ov.data && _ov.data.teams) || []));
+  return t.map(function(x){ return { name: x.name || '(chưa đặt tên)', leader: x.leader || '', members: Array.isArray(x.members) ? x.members : [] }; });
+}
+// Mọi người của team = leader + thành viên (không trùng)
+function _dpTeamAll_(t){
+  var out = [], seen = {}; [t.leader].concat(t.members || []).forEach(function(n){ var k = String(n || '').trim().toLowerCase(); if (k && !seen[k]){ seen[k] = 1; out.push(String(n).trim()); } });
+  return out;
 }
 function _dpNames(){
   var seen = {}, out = [], src = [];
@@ -198,12 +261,29 @@ function _dpRender(){
     '<div class="rs-main">' + msgs + _dpStatsHtml_() + body + '</div></div>';
 }
 function _dpRoomsHtml(){
-  return '<h3>🏢 Danh sách phòng</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Đặt tên phòng, thêm hoặc xóa tuỳ ý. Phòng để trống tên sẽ bị bỏ khi lưu.</div>' +
+  var dl = '<datalist id="dp-names">' + _dpNames().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+  return '<h3>🏢 Danh sách phòng</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Đặt tên phòng, thêm hoặc xóa tuỳ ý. Bấm <b>👥 Thành viên</b> để thêm / bỏ người trong phòng và chọn <b>Trưởng phòng · Phó phòng · Leader</b>. Phòng để trống tên sẽ bị bỏ khi lưu.</div>' + dl +
     _dp.list.map(function(g, i){
-      return '<div class="dpg-row"><input type="text" value="' + esc(g.label) + '" placeholder="Tên phòng" oninput="_dpRoomLabel(' + i + ',this.value)" class="dpg-in">' +
+      var open = !!(_dp.open || {})[g.key], sum = _dpRoleSummary_(g.key);
+      return '<div class="dpg-room"><div class="dpg-row"><input type="text" value="' + esc(g.label) + '" placeholder="Tên phòng" oninput="_dpRoomLabel(' + i + ',this.value)" class="dpg-in">' +
         _dpCntHtml_(_dpCount(g.key)) +
-        '<button class="btn xs danger" onclick="_dpDelRoom(' + i + ')" title="Xóa phòng">🗑</button></div>';
+        '<button class="btn xs secondary" onclick="_dpToggleRoom(this.dataset.k)" data-k="' + esc(g.key) + '">' + (open ? '▾' : '▸') + ' 👥 Thành viên</button>' +
+        '<button class="btn xs danger" onclick="_dpDelRoom(' + i + ')" title="Xóa phòng">🗑</button></div>' +
+        (sum ? '<div class="dpg-sum" style="font-size:12px;color:var(--muted);margin:-2px 0 6px 4px">' + esc(sum) + '</div>' : '') +
+        (open ? _dpRoomMembersHtml_(g) : '') + '</div>';
     }).join('') + '<button class="btn sm secondary" onclick="_dpAddRoom()">＋ Thêm phòng</button>';
+}
+function _dpRoomMembersHtml_(g){
+  var ms = _dpRoomMembers_(g.key);
+  return '<div class="dpg-members" style="margin:0 0 10px 8px;padding:8px;border:1px solid var(--border,#e5e7eb);border-radius:8px">' +
+    '<div class="dpg-bar" style="margin-bottom:6px"><input type="text" id="dp-add-' + esc(g.key) + '" list="dp-names" placeholder="＋ Gõ tên người để thêm vào phòng" class="dpg-in" style="min-width:200px" onkeydown="if(event.key===\'Enter\'){_dpAddToRoom(\'' + esc(g.key) + '\')}">' +
+    '<button class="btn sm" onclick="_dpAddToRoom(\'' + esc(g.key) + '\')">Thêm</button></div>' +
+    (ms.length ? '<table class="dash-table"><thead><tr><th>Tên</th><th style="width:170px">Chức vụ</th><th style="width:190px">Chuyển sang phòng</th><th style="width:44px"></th></tr></thead><tbody>' + ms.map(function(m){
+      return '<tr><td>' + esc(m.primary) + (m.names.length > 1 ? ' <span style="font-size:11px;color:var(--muted)">+ ' + m.names.slice(1).map(esc).join(', ') + '</span>' : '') + '</td>' +
+        '<td><select data-p="' + esc(m.primary) + '" onchange="_dpSetRole(this.dataset.p,this.value);_dpRender()" style="width:160px">' + _dpRoleOpts_(_dpRoleOfGroup_(m)) + '</select></td>' +
+        '<td><select data-mv="' + esc(m.primary) + '" onchange="_dpMoveToRoom(this.dataset.mv,this.value)" style="width:180px" title="Chuyển người này sang phòng khác ngay (chức vụ về Thành viên)">' + _dpMoveOpts_(g.key) + '</select></td>' +
+        '<td><button class="btn xs danger" data-n="' + esc(m.primary) + '" onclick="_dpRemoveFromRoom(this.dataset.n)" title="Bỏ khỏi phòng">✕</button></td></tr>'; }).join('') + '</tbody></table>'
+      : '<div style="font-size:12px;color:var(--muted)">Phòng chưa có ai.</div>') + '</div>';
 }
 function _dpRoomLabel(i, v){ if (_dp.list[i]){ _dp.list[i].label = v; _dpMarkDirty(); } }
 function _dpAddRoom(){ _dp.list.push({ key: 'd' + Date.now(), label: '' }); _dpMarkDirty(); _dpRender(); }
@@ -217,14 +297,78 @@ async function _dpDelRoom(i){
 function _dpTeamsHtml(){
   var ts = _dpTeams();
   if (!ts.length) return '<h3>👥 Gán theo team</h3><div class="dpg-banner">Chưa có team nào. Tạo team ở <b>Cài đặt team</b> rồi quay lại đây (hoặc gán từng người ở mục “Từng người”).</div>';
-  return '<h3>👥 Gán nhanh cả team vào phòng</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Chọn phòng cho team: tất cả thành viên của team được gán vào phòng đó (có thể chỉnh lại từng người ở mục “Từng người”).</div>' +
-    '<table class="dash-table"><thead><tr><th>Team</th><th style="width:70px">Người</th><th style="width:190px">Gán vào phòng</th></tr></thead><tbody>' +
-    ts.map(function(t, i){ return '<tr><td>' + esc(t.name) + '</td><td>' + t.members.length + '</td><td><select onchange="_dpAssignTeam(' + i + ',this.value);this.value=\'\'" style="width:180px">' + _dpOpts('', '— chọn phòng —') + '</select></td></tr>'; }).join('') + '</tbody></table>';
+  var dl = '<datalist id="dp-names">' + _dpNames().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+  return '<h3>👥 Team</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Bấm <b>👥 Thành viên</b> để thêm / bỏ người trong team và chọn <b>Leader</b>. Cột “Gán vào phòng”: chọn phòng cho team thì tất cả thành viên được gán vào phòng đó (chỉnh lại từng người ở mục “Từng người”). Nhớ bấm <b>💾 Lưu phòng</b>.</div>' + dl +
+    '<table class="dash-table"><thead><tr><th>Team</th><th style="width:70px">Người</th><th style="width:130px"></th><th style="width:190px">Gán vào phòng</th></tr></thead><tbody>' +
+    ts.map(function(t, i){
+      var open = !!(_dp.tmOpen || {})[i], all = _dpTeamAll_(t);
+      return '<tr><td>' + esc(t.name) + (t.leader ? ' <span style="font-size:11px;color:var(--muted)">· Leader: ' + esc(t.leader) + '</span>' : '') + '</td><td>' + all.length + '</td>' +
+        '<td><button class="btn xs secondary" onclick="_dpToggleTeam(' + i + ')">' + (open ? '▾' : '▸') + ' 👥 Thành viên</button></td>' +
+        '<td><select onchange="_dpAssignTeam(' + i + ',this.value);this.value=\'\'" style="width:180px">' + _dpOpts('', '— chọn phòng —') + '</select></td></tr>' +
+        (open ? '<tr><td colspan="4">' + _dpTeamMembersHtml_(t, i) + '</td></tr>' : '');
+    }).join('') + '</tbody></table>';
+}
+function _dpTeamMembersHtml_(t, i){
+  var all = _dpTeamAll_(t);
+  return '<div class="dpg-members" style="padding:8px;border:1px solid var(--border,#e5e7eb);border-radius:8px">' +
+    '<div class="dpg-bar" style="margin-bottom:6px"><input type="text" id="dp-tadd-' + i + '" list="dp-names" placeholder="＋ Gõ tên người để thêm vào team" class="dpg-in" style="min-width:200px" onkeydown="if(event.key===\'Enter\'){_dpAddToTeam(' + i + ')}">' +
+    '<button class="btn sm" onclick="_dpAddToTeam(' + i + ')">Thêm</button></div>' +
+    (all.length ? '<table class="dash-table"><thead><tr><th>Tên</th><th style="width:210px">Vai trò</th><th style="width:44px"></th></tr></thead><tbody>' + all.map(function(n){
+      var isL = String(n).toLowerCase() === String(t.leader || '').toLowerCase();
+      return '<tr><td>' + esc(n) + '</td><td>' + (isL ? '<b>⭐ Leader</b> <button class="btn xs secondary" data-t="' + i + '" data-n="' + esc(n) + '" onclick="_dpSetTeamLeader(this.dataset.t,\'\')">bỏ leader</button>'
+          : 'Thành viên <button class="btn xs secondary" data-t="' + i + '" data-n="' + esc(n) + '" onclick="_dpSetTeamLeader(this.dataset.t,this.dataset.n)">đặt làm leader</button>') + '</td>' +
+        '<td><button class="btn xs danger" data-t="' + i + '" data-n="' + esc(n) + '" onclick="_dpRemoveFromTeam(this.dataset.t,this.dataset.n)" title="Bỏ khỏi team">✕</button></td></tr>'; }).join('') + '</tbody></table>'
+      : '<div style="font-size:12px;color:var(--muted)">Team chưa có ai.</div>') + '</div>';
+}
+function _dpTeamDraft_(i){ return _dp.tm && _dp.tm[i] ? _dp.tm[i] : null; }
+function _dpTeamTouch_(){ _dp.tmDirty = true; _dpMarkDirty(); _dpRender(); }
+function _dpToggleTeam(i){ _dp.tmOpen[i] = !_dp.tmOpen[i]; _dpRender(); }
+function _dpAddToTeam(i){
+  var t = _dpTeamDraft_(i); if (!t){ toast('Không sửa được team này'); return; }
+  var el = document.getElementById('dp-tadd-' + i), v = ((el && el.value) || '').trim(); if (!v) return;
+  var low = v.toLowerCase(), hit = _dpNames().filter(function(n){ return n.toLowerCase() === low; })[0];
+  if (!hit){ var part = _dpNames().filter(function(n){ return n.toLowerCase().indexOf(low) !== -1; }); if (part.length === 1) hit = part[0]; }
+  if (!hit){ toast('Không tìm thấy "' + v + '" — gõ đúng tên người'); return; }
+  t.members = t.members || [];
+  var have = {}; _dpTeamAll_(t).forEach(function(n){ have[n.toLowerCase()] = 1; });
+  _dpGroupOf_(hit).names.forEach(function(a){ if (a && !have[String(a).toLowerCase()]){ t.members.push(a); have[String(a).toLowerCase()] = 1; } });   // thêm cả các tên khác của CÙNG 1 người (như tab Team)
+  _dpTeamTouch_();
+}
+function _dpRemoveFromTeam(i, n){
+  var t = _dpTeamDraft_(+i); if (!t) return;
+  var als = _dpGroupOf_(n).names.map(function(x){ return String(x).toLowerCase(); });
+  if (als.indexOf(String(t.leader || '').toLowerCase()) !== -1) t.leader = '';
+  t.members = (t.members || []).filter(function(m){ return als.indexOf(String(m).toLowerCase()) === -1; });
+  _dpTeamTouch_();
+}
+function _dpSetTeamLeader(i, n){
+  var t = _dpTeamDraft_(+i); if (!t) return;
+  if (!n){ if (t.leader){ t.members = t.members || []; if (t.members.indexOf(t.leader) === -1) t.members.push(t.leader); } t.leader = ''; _dpTeamTouch_(); return; }
+  if (t.leader && t.leader !== n && (t.members || []).indexOf(t.leader) === -1){ t.members = t.members || []; t.members.push(t.leader); }   // leader cũ thành thành viên
+  t.members = (t.members || []).filter(function(m){ return m !== n; }); t.leader = n;
+  _dpTeamTouch_();
 }
 function _dpAssignTeam(i, key){
   var t = _dpTeams()[i]; if (!t || !key) return;
-  t.members.forEach(function(n){ _dpGroupOf_(n).names.forEach(function(x){ _dp.map[x] = key; }); });
-  _dpMarkDirty(); _dp.ok = ''; toast('Đã gán ' + t.members.length + ' người của team "' + t.name + '" — nhớ bấm Lưu phòng');
+  var all = _dpTeamAll_(t);
+  all.forEach(function(n){ _dpGroupOf_(n).names.forEach(function(x){ _dp.map[x] = key; }); });
+  _dpMarkDirty(); _dp.ok = ''; toast('Đã gán ' + all.length + ' người của team "' + t.name + '" — nhớ bấm Lưu phòng');
+}
+// Ghi bản nháp team vào team thật (theo id, không có id thì theo vị trí + tên) rồi đẩy lên máy chủ
+function _dpApplyTeams_(){
+  if (!_dp.tmDirty || !_dp.tm || typeof teams === 'undefined' || !Array.isArray(teams)) return false;
+  var n = 0;
+  _dp.tm.forEach(function(d, i){
+    var real = null;
+    if (d.id) real = teams.filter(function(x){ return x.id === d.id; })[0];
+    else if (teams[i] && teams[i].name === d.name) real = teams[i];
+    if (!real) return;
+    if (JSON.stringify([real.leader || '', real.members || []]) === JSON.stringify([d.leader || '', d.members || []])) return;
+    real.leader = d.leader || ''; real.members = (d.members || []).slice(); n++;
+    try { if (typeof logAudit === 'function') logAudit('team', '', '', real.name + ': sửa thành viên/leader (Phòng ban)'); } catch (e) {}
+  });
+  if (n){ try { if (typeof saveLS === 'function') saveLS('ome_teams', teams); } catch (e) {} try { if (typeof pushTeamsToGS === 'function') pushTeamsToGS(); } catch (e) {} }
+  return n;
 }
 function _dpPeopleHtml(){
   return '<h3>🧑‍💼 Từng người</h3>' +
@@ -244,11 +388,11 @@ function _dpPeopleListHtml(){
     return true;
   });
   var head = (f === '_none' ? '<div class=\"dpg-banner\" style=\"margin-bottom:8px\">Đang lọc <b>chưa phân phòng</b>: ' + rows.length + ' người. Chọn phòng ở cột bên phải — người vừa gán vẫn hiện đến khi bạn đổi bộ lọc (để khỏi nhảy dòng), nhớ bấm <b>💾 Lưu phòng</b>.</div>' : '');
-  return head + '<div style=\"max-height:calc(var(--vh,1vh)*60);overflow:auto\"><table class=\"dash-table\"><thead><tr><th>Tên</th><th style=\"width:190px\">Phòng</th></tr></thead><tbody>' +
+  return head + '<div style=\"max-height:calc(var(--vh,1vh)*60);overflow:auto\"><table class=\"dash-table\"><thead><tr><th>Tên</th><th style=\"width:190px\">Phòng</th><th style=\"width:150px\">Chức vụ</th></tr></thead><tbody>' +
     rows.map(function(g){
       var more = g.names.length > 1 ? ' <span style=\"font-size:11px;color:var(--muted)\" title=\"Cùng 1 người — chọn phòng sẽ áp cho tất cả tên này\">+ ' + g.names.slice(1).map(esc).join(', ') + '</span>' : '';
-      return '<tr><td>' + esc(g.primary) + more + '</td><td><select data-n=\"' + esc(g.primary) + '\" onchange=\"_dpSetPerson(this.dataset.n,this.value)\" style=\"width:180px\">' + _dpOpts(_dpRoomOfGroup_(g), '— chưa phân phòng —') + '</select></td></tr>'; }).join('') +
-    (rows.length ? '' : '<tr><td colspan=\"2\" style=\"text-align:center;color:var(--muted);padding:12px\">Không có tên nào khớp</td></tr>') + '</tbody></table></div>';
+      return '<tr><td>' + esc(g.primary) + more + '</td><td><select data-n=\"' + esc(g.primary) + '\" onchange=\"_dpSetPerson(this.dataset.n,this.value)\" style=\"width:180px\">' + _dpOpts(_dpRoomOfGroup_(g), '— chưa phân phòng —') + '</select></td><td>' + (_dpRoomOfGroup_(g) ? '<select data-p=\"' + esc(g.primary) + '\" onchange=\"_dpSetRole(this.dataset.p,this.value)\" style=\"width:140px\">' + _dpRoleOpts_(_dpRoleOfGroup_(g)) + '</select>' : '') + '</td></tr>'; }).join('') +
+    (rows.length ? '' : '<tr><td colspan=\"3\" style=\"text-align:center;color:var(--muted);padding:12px\">Không có tên nào khớp</td></tr>') + '</tbody></table></div>';
 }
 function _dpFilterOpts_(){
   var gs = _dpGroups_(), none = gs.filter(function(g){ return !_dpRoomOfGroup_(g); }).length, f = _dp.f || '';
@@ -258,10 +402,20 @@ function _dpFilterOpts_(){
       return '<option value="' + esc(g.key) + '"' + (f === g.key ? ' selected' : '') + '>' + esc(g.label) + ' (' + _dpCount(g.key) + ')</option>'; }).join('');
 }
 function _dpPeopleList(){ var el = document.getElementById('dp-people-list'); if (el) el.innerHTML = _dpPeopleListHtml(); }
+// Cập nhật ĐÚNG ô Chức vụ của 1 người trong danh sách "Từng người" (chức vụ vừa bị xoá/đổi khi chuyển phòng).
+function _dpRefreshRoleCell_(n){
+  var g = _dpGroupOf_(n), els = document.querySelectorAll('#dp-people-list select[data-n]');
+  Array.prototype.forEach.call(els, function(el){
+    if (el.dataset.n !== g.primary) return;
+    var td = el.parentNode && el.parentNode.parentNode ? el.parentNode.parentNode.lastElementChild : null; if (!td) return;
+    td.innerHTML = _dpRoomOfGroup_(g) ? '<select data-p="' + esc(g.primary) + '" onchange="_dpSetRole(this.dataset.p,this.value)" style="width:140px">' + _dpRoleOpts_(_dpRoleOfGroup_(g)) + '</select>' : '';
+  });
+}
 function _dpSetPerson(n, key){
   // Gán phòng cho NGƯỜI = ghi cho MỌI tên của người đó (báo cáo tra theo tên nào cũng ra đúng phòng); bỏ phòng thì xóa ở mọi tên.
-  _dpGroupOf_(n).names.forEach(function(x){ if (key) _dp.map[x] = key; else delete _dp.map[x]; });
-  _dpMarkDirty();
+  if (key) _dpMoveGroup_(n, key);   // đổi phòng → chức vụ cũ bị xoá (thuộc phòng cũ)
+  else _dpGroupOf_(n).names.forEach(function(x){ delete _dp.map[x]; delete _dp.roles[x]; });
+  _dpMarkDirty(); if (!key) _dpPeopleList(); else _dpRefreshRoleCell_(n);   // đổi phòng: chỉ cập nhật ô Chức vụ của dòng đó (không vẽ lại cả danh sách → khỏi nhảy dòng khi đang lọc)
 }
 function _dpAddPerson(){
   var n = ((document.getElementById('dp-new-name') || {}).value || '').trim(), k = (document.getElementById('dp-new-room') || {}).value;
@@ -280,22 +434,26 @@ async function _dpSave(){
   if (dup){ _dp.err = 'Hai phòng đang trùng tên “' + esc(dup) + '”. Đổi tên một trong hai rồi lưu lại.'; _dpRender(); return; }
   var ok = {}; list.forEach(function(g){ ok[g.key] = true; });
   var map = {}; Object.keys(_dp.map).forEach(function(n){ if (_dp.map[n] && ok[_dp.map[n]]) map[n] = _dp.map[n]; });
+  var roles = {}; Object.keys(_dp.roles || {}).forEach(function(n){ var r = _dp.roles[n]; if (map[n] && _DP_RANK[r] !== undefined) roles[n] = r; });   // chỉ giữ chức vụ của người còn trong 1 phòng
   if (!gsUrl){ _dp.err = 'Chưa kết nối Google Apps Script (chưa có link GAS).'; _dpRender(); return; }
   _dp.busy = true; _dpRender();
   var stage = 'ghi danh sách phòng';
   try {
     await _dpPost('deptList', list);
     stage = 'ghi người thuộc từng phòng'; await _dpPost('saleDepts', map);
+    stage = 'ghi chức vụ (trưởng phòng / phó phòng / leader)'; await _dpPost('deptRoles', roles);
     stage = 'đọc lại để xác nhận';
-    var b1 = _dpParse(await _dpGet('deptList')), b2 = _dpParse(await _dpGet('saleDepts'));
-    if (JSON.stringify(b1) !== JSON.stringify(list) || JSON.stringify(_dpSortKeys(b2 || {})) !== JSON.stringify(_dpSortKeys(map)))
+    var b1 = _dpParse(await _dpGet('deptList')), b2 = _dpParse(await _dpGet('saleDepts')), b3 = _dpParse(await _dpGet('deptRoles'));
+    if (JSON.stringify(b1) !== JSON.stringify(list) || JSON.stringify(_dpSortKeys(b2 || {})) !== JSON.stringify(_dpSortKeys(map)) || JSON.stringify(_dpSortKeys(b3 || {})) !== JSON.stringify(_dpSortKeys(roles)))
       throw new Error('máy chủ báo đã lưu nhưng đọc lại thấy khác. Tải lại trang (Ctrl+F5) rồi kiểm tra lại.');
-    DEPT_LIST = list; _dp.list = list.map(function(g){ return { key: g.key, label: g.label }; }); _dp.map = map; _dp.dirty = false;
-    _dp.ok = '✓ Đã lưu và xác nhận trên máy chủ: ' + list.length + ' phòng, ' + Object.keys(map).length + ' người được gán phòng.';
+    var tmN = 0; try { tmN = _dpApplyTeams_() || 0; } catch (eT) { tmN = 0; }   // ghi thành viên/leader team (nháp → team thật) — sau khi phòng đã lưu & xác nhận
+    _dp.tmDirty = false;
+    DEPT_LIST = list; _dp.list = list.map(function(g){ return { key: g.key, label: g.label }; }); _dp.map = map; _dp.roles = roles; _dp.dirty = false;
+    _dp.ok = '✓ Đã lưu và xác nhận trên máy chủ: ' + list.length + ' phòng, ' + Object.keys(map).length + ' người được gán phòng, ' + Object.keys(roles).length + ' người có chức vụ' + (tmN ? ', ' + tmN + ' team đổi thành viên/leader' : '') + '.';
     toast('✓ Đã lưu phòng');
   } catch (e) {
     var msg = esc(e && e.message || String(e));
-    _dp.err = 'Lỗi ở bước “' + stage + '”: ' + msg + (stage === 'ghi người thuộc từng phòng' ? '<br>Danh sách phòng đã lưu, nhưng việc gán người CHƯA lưu — bấm 💾 Lưu phòng để thử lại.' : '') + '<br><span style="font-size:12px">Bấm 💾 Lưu phòng để thử lại; nếu vẫn lỗi, mở <code>' + esc(gsUrl) + (gsUrl.indexOf('?') > -1 ? '&' : '?') + 'action=count</code> trong tab mới để kiểm tra GAS có phản hồi không.</span>';
+    _dp.err = 'Lỗi ở bước “' + stage + '”: ' + msg + (stage !== 'ghi danh sách phòng' && stage !== 'đọc lại để xác nhận' ? '<br>Danh sách phòng đã lưu, nhưng việc gán người CHƯA lưu — bấm 💾 Lưu phòng để thử lại.' : '') + '<br><span style="font-size:12px">Bấm 💾 Lưu phòng để thử lại; nếu vẫn lỗi, mở <code>' + esc(gsUrl) + (gsUrl.indexOf('?') > -1 ? '&' : '?') + 'action=count</code> trong tab mới để kiểm tra GAS có phản hồi không.</span>';
     _dp.dirty = true;
   } finally { _dp.busy = false; _dpRender(); }
   if (_dp.ok){ try { if (typeof _ovAfterRoomChange === 'function') _ovAfterRoomChange(); } catch (e2) {} }   // làm mới Tổng quan nền; lỗi ở đây KHÔNG được báo thành lỗi lưu
