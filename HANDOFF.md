@@ -1,3 +1,10 @@
+## 2026-12-20 (ĐƠN MẪU PANCAKE + ZALO "GIỐNG HỆT CRM") — XONG, push main (reload extension Pancake + Zalo)
+- Duyên chọn "Giống hệt CRM" (viettat.html `giaText`). `_buildCartSummaryText_` (Pancake) và `_zaiBuildCartSummaryText_` (Zalo), khớp từng ký tự: dòng SP ĐÁNH SỐ "1. … 2. …"; "Quà tặng: …" (trước là "Quà tặng kèm"); gộp thành 1 dòng **"Tổng đơn: Xk freeship"** hoặc **"Tổng đơn: Xk (+ Giá ship 40k)"** (thay cho "Báo giá:/Tổng sau giảm:" + dòng "Freeship"/"Phí ship"). Tên SP vẫn theo tên chuẩn (bước 1–3). Giữ nguyên: tên/SĐT/địa chỉ khách (khi tích), phần giá từng dòng (giảm %, giảm tiền "giảm 30k còn …", "380x2 = 760k"), "+ tặng …", dòng trạng thái cuối.
+- Mục KHÁC CRM (CRM không có): "Thêm vàng: Yk" + "Tổng cộng: Zk" chỉ ghi khi có thêm vàng (để khách khỏi tự cộng vàng + ship). "Tổng đơn" = tạm tính đã trừ CTKM từng dòng + giảm giá chung, CHƯA gồm vàng/ship (đúng nghĩa CRM).
+- Test: `test-cart-ui.js` mục 12 (CẢ 2 BÊN: đánh số, ship, freeship cùng dòng, quà tặng, vàng, trạng thái); phá thử 6 kiểu đều đỏ; 56 test đụng zalo/pancake xanh.
+- ❓ Nếu Duyên muốn "giảm tiền" cũng ghi như CRM ("giảm còn X", bỏ số tiền giảm) thì báo — hiện vẫn giữ "giảm 30k còn …" vì có thêm thông tin.
+- ⏭ VIỆC KẾ TIẾP: Duyên reload 2 extension, thử đơn 7 dòng trong ảnh → so với mẫu; báo dòng nào lệch. Còn mở: "màu sắc" chưa chuẩn hoá; xác nhận sheet "Lưu ý từ cấm" có "nhân duyên". ĐANG LÀM: không.
+
 ## 2026-12-19 (TÊN CHUẨN: KHOÁ CỨNG TỪ "LỘC" TRONG MODULE) — XONG, push main (reload extension Pancake + Zalo)
 - Duyên: "từ lộc là loại rồi" (= "lộc" là từ cấm). NGUYÊN NHÂN GỐC cần sửa: trước đây "tứ lộc / ngũ lộc / ..." chỉ bị bỏ NẾU sheet "Lưu ý từ cấm" nạp được và có đúng cụm đó; sheet chưa nạp (hoặc thiếu cụm) thì chữ "lộc" lọt ra tóm tắt gửi khách.
 - ✅ `ome-ten-chuan.js` (2 bản y hệt Pancake/Zalo): quy tắc CỨNG chạy trước + sau `sanitize`: thiên lộc -> tl, Lộc phúc tình -> lpt, túi tiền -> túi; mọi "lộc" còn lại (tứ lộc, ngũ lộc, phúc lộc, tài lộc, lộc đứng riêng...) bị bỏ cả cụm. `test-ten-chuan.js` 40 ca (+9 ca chạy với sanitize rỗng = sheet chưa nạp); phá thử 4 kiểu đều đỏ; cart-ui/builder-ui/order-copy-notes xanh.

@@ -167,16 +167,33 @@ const ITEMS = [
     chks()[0].checked = true; Q.fire(chks()[0], 'change'); chks()[1].checked = true; Q.fire(chks()[1], 'change');
     ok(chks()[0].checked === false && chks()[1].checked === true && Q.items()[0].chatLieu === 'Cẩm thạch', nm + ': tich o 2 thi o 1 tu bo tich (chi lay 1 chat lieu)');
     ok(row().querySelector('.' + pf + '-ct-row').style.display !== 'none', nm + ': chon cam thach -> hien hang type A/B');
-    ok(/^Charm tỳ hưu tl cẩm thạch 10k 4\.550k$/m.test(Q.summary()), nm + ': chua chon type: van ra chu cam thach: ' + Q.summary());
+    ok(/^1\. Charm tỳ hưu tl cẩm thạch 10k 4\.550k$/m.test(Q.summary()), nm + ': chua chon type: van ra chu cam thach: ' + Q.summary());
     const ct = [...row().querySelectorAll('.' + pf + '-ct-type')]; ct[1].checked = true; Q.fire(ct[1], 'change'); ct[0].checked = true; Q.fire(ct[0], 'change');
     ok(Q.items()[0].camThachType === 'a' && ct[1].checked === false, nm + ': type A/B chon 1, tich A thi bo B');
-    ok(/^Charm tỳ hưu tl cẩm thạch type a 10k 4\.550k$/m.test(Q.summary()) && !/size 1/.test(Q.summary()), nm + ': tom tat: ten chuan, an size mac dinh: ' + Q.summary());
+    ok(/^1\. Charm tỳ hưu tl cẩm thạch type a 10k 4\.550k$/m.test(Q.summary()) && !/size 1/.test(Q.summary()), nm + ': tom tat: ten chuan, an size mac dinh: ' + Q.summary());
     const sz = row().querySelector('.' + pf + '-show-size'); sz.checked = true; Q.fire(sz, 'change');
     ok(/cẩm thạch type a 10k size 1 4\.550k/.test(Q.summary()), nm + ': tich Hien size -> size hien ra: ' + Q.summary());
     // Copy: thieu type cam thach -> van copy nhung canh bao
     ct[0].checked = false; Q.fire(ct[0], 'change'); Q.env.status.length = 0; Q.env.clip.length = 0;
     Q.q('#X-cart-copy').click(); await sleep(20);
     ok(Q.env.clip.length === 1 && Q.env.status.some(t => /⚠ cần xem lại.*type A hoặc B/.test(t)), nm + ': Copy van chay + canh bao thieu type cam thach: ' + JSON.stringify(Q.env.status));
+  }
+  // 12. DANG DON MAU GIONG CRM (viettat.html giaText) — Duyen 19/12: dong danh so, "Qua tang:", 1 dong "Tong don: Xk freeship | (+ Gia ship Xk)" — CA 2 BEN
+  for (const kind of ['pancake', 'zalo']) {
+    const Q = makeSide(kind, '0999000003'); Q.bind(); Q.load(); await sleep(5); Q.env.store = {}; const nm = Q.name;
+    Q.add({ name: 'Mặt cổ túi truyền thống vàng 10k', price: 4250000, qty: 1 });
+    Q.add({ name: 'Dây chuyền vàng 10k size 1', price: 4550000, qty: 1 });
+    const L = () => Q.summary().split('\n');
+    ok(L()[0] === '1. Mặt cổ túi truyền thống 10k 4.250k' && L()[1] === '2. Dây chuyền 10k 4.550k', nm + ': dong danh so 1. 2.: ' + JSON.stringify(L()));
+    ok(L()[2] === 'Tổng đơn: 8.800k (+ Giá ship 40k)' && L().length === 3, nm + ': khong freeship -> "(+ Giá ship 40k)": ' + JSON.stringify(L()));
+    Q.extra().freeship = true;
+    ok(L()[2] === 'Tổng đơn: 8.800k freeship' && !/^Freeship$/m.test(Q.summary()) && !/Báo giá|Tổng sau giảm|Quà tặng kèm/.test(Q.summary()), nm + ': freeship ghi cung dong Tong don: ' + JSON.stringify(L()));
+    Q.extra().gift = 'một bình đá';
+    ok(L()[2] === 'Quà tặng: một bình đá' && L()[3] === 'Tổng đơn: 8.800k freeship', nm + ': "Quà tặng:" nam truoc Tong don: ' + JSON.stringify(L()));
+    Q.extra().gold = 2;
+    ok(L().includes('Thêm vàng: 700k') && L().includes('Tổng cộng: 9.500k'), nm + ': co them vang -> ghi Them vang + Tong cong: ' + JSON.stringify(L()));
+    Q.extra().gold = 0; Q.extra().status = 'ĐÃ CHUYỂN FULL';
+    ok(L()[L().length - 1] === 'ĐÃ CHUYỂN FULL', nm + ': trang thai o cuoi');
   }
   console.log('ALL CART UI TESTS PASSED');
 })().catch(er => { console.error('FAIL (ngoai le): ' + (er && er.stack || er)); process.exit(1); });
