@@ -238,11 +238,13 @@
   // Ký tự tắt = [số sale][MÃ viết hoa][chữ thường…] vd 1TCchung5 = sale 1 + TC; 2CTeam → C (mã dài nhất khớp tiền tố trong dãy chữ HOA). Không theo quy ước (vd "ch") → không có mã/sale.
   const CODES = LEGEND.map((k) => k[0]).sort((a, b) => b.length - a.length);
   // Ký tự tắt = [mã sale][MÃ HOA][chữ thường…]: mã sale là SỐ đứng đầu (1TCchung5) HOẶC mã CHỮ thường do sale tự thêm (haTCchao → sale "ha", mã TC; sau mã chữ phải là chữ HOA để không nhầm với ký tự tắt thường như "hang").
-  const letterSaleIds = () => Object.keys(Object.assign({}, mySale, saleMap)).filter((k) => /^[a-z]+$/.test(k)).sort((a, b) => b.length - a.length);
+  // 2026-12-19 (Duyên: "ngoài số thì mình gán mã cho nhân viên cũng được, ví dụ NA"): admin gán mã CHỮ HOA (NA, NHA…) ở CRM → khớp ngay đầu ký tự tắt (NATCchung = sale NA + TC), không cần chữ HOA kế tiếp vì mã HOA đã là chủ ý.
+  // Mã chữ thường (tự thêm trên máy, vd ha) giữ luật cũ: sau mã phải là chữ HOA để không nhầm "hang…".
+  const letterSaleIds = () => Object.keys(Object.assign({}, mySale, saleMap)).filter((k) => /^[A-Za-z]+$/.test(k)).sort((a, b) => b.length - a.length);
   function parseAbbr(abbr) {
     abbr = String(abbr || ''); let sale = '', rest = abbr; const m = /^(\d+)/.exec(abbr);
     if (m) { sale = m[1]; rest = abbr.slice(m[1].length); }
-    else { const lid = letterSaleIds().find((id) => abbr.startsWith(id) && /^[A-Z]/.test(abbr.slice(id.length))); if (lid) { sale = lid; rest = abbr.slice(lid.length); } }
+    else { const lid = letterSaleIds().find((id) => abbr.startsWith(id) && (id === id.toUpperCase() || /^[A-Z]/.test(abbr.slice(id.length)))); if (lid) { sale = lid; rest = abbr.slice(lid.length); } }
     const run = /^[A-Z]*/.exec(rest)[0]; return { sale: sale, code: CODES.find((c) => run.startsWith(c)) || '' };
   }
   const topFolder = (nhom) => String(nhom || '').split('/').filter(Boolean)[0] || '';
@@ -266,7 +268,7 @@
   const opt = (v, l, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(l) + '</option>';
   const isMine = (id) => id in mySale && !(id in saleMap);
   function saleList() {   // [[mã, tên]]: sale gốc/admin gán trước (số tăng dần), rồi tên sale tự thêm
-    const all = Object.assign({}, mySale, saleMap), srt = (a, b) => (+a - +b) || a.localeCompare(b);
+    const all = Object.assign({}, mySale, saleMap), srt = (a, b) => { const na = /^\d+$/.test(a), nb = /^\d+$/.test(b); return na && nb ? (+a - +b) : na ? -1 : nb ? 1 : a.localeCompare(b); };   // số tăng dần trước, mã chữ A–Z sau
     return Object.keys(saleMap).sort(srt).concat(Object.keys(mySale).filter((k) => !(k in saleMap)).sort(srt)).map((id) => [id, all[id]]);
   }
   const saleOptsHtml = () => { const l = saleList(); return opt('', 'Tất cả sale', !qflt.sale) + l.map((x) => opt(x[0], x[0] + ' · ' + x[1] + (isMine(x[0]) ? ' (của tôi)' : ''), qflt.sale === x[0])).join('') + (qflt.sale && !l.some((x) => x[0] === qflt.sale) ? opt(qflt.sale, qflt.sale, true) : '') + opt('__add', '➕ Thêm tên của mình…', false); };
