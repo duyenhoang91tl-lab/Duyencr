@@ -75,4 +75,7 @@ ok(/Chưa nhận danh sách Quầy\/CSKH từ máy chủ/.test(h2), 'chưa có g
 ok(h2.slice(h2.indexOf('>11. '), h2.indexOf('>12. ')).indexOf('lan_quay') >= 0, 'chưa có groups: Quầy lấy từ SALE_CHANNELS ở trình duyệt');
 // 6) Trống
 const h3 = ctx._bgSectionsHtml_({}, [], groups, []); ok(h3.indexOf('>14. ') >= 0 && /Chưa có ai có đơn/.test(h3), 'không có dòng/không có team → vẫn vẽ đủ mục, không lỗi');
+// 7) Đã nối vào báo cáo B + index.html
+ok(/_srIsAdmin\(\) && typeof _bgSectionsHtml_ === 'function'[\s\S]{0,200}_bgSectionsHtml_\(dAll_, bSaleMergedAll_\.rows/.test(s11), 'js/11: _srRenderB gọi _bgSectionsHtml_ (chỉ admin, dòng toàn công ty, có try/catch)');
+ok(/js\/99-p-b-groups\.js\?v=/.test(read('index.html')), 'index.html nạp js/99-p-b-groups.js');
 console.log(bad ? '\n' + bad + ' FAIL' : '\nALL B-GROUPS TESTS PASSED'); process.exit(bad ? 1 : 0);

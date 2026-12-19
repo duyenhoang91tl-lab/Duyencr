@@ -2152,6 +2152,8 @@ function _srRenderB(d){
       html += '<input type="text" placeholder="🔍 Tìm nhanh theo tên/mã sản phẩm (tìm trên tất cả)..." value="'+esc(_srState.productSearch)+'" oninput="_srState.productSearch=this.value;_bprdRefresh_()" class="sr-input sr-w300">';
       html += '<div id="bprd-body">'+_bprdBodyHtml_(d)+'</div>';
   }
+  // Mục 8–14 (Duyên 2026-12-19): tổng kết + danh sách sale theo Quầy / CSKH / 4 Boss / toàn công ty (js/99-p-b-groups.js). Chỉ admin; lỗi ở đây không làm hỏng các mục trên.
+  if (_srIsAdmin() && typeof _bgSectionsHtml_ === 'function'){ try { html += _bgSectionsHtml_(dAll_, bSaleMergedAll_.rows, d.groups || dAll_.groups || null, (typeof teams !== 'undefined' && teams) ? teams : []); } catch (eBg_){ console.warn('[bao cao B muc 8-14]', eBg_); } }
   if (typeof _tbPanelHtml_ === 'function') html += _tbPanelHtml_();   // Thưởng phạt đội Sale Online + Văn phòng (js/60-team-bonus.js): riêng, không cộng vào các chương trình thưởng công ty
   html += _srBaseCheckPanelHtml_(d);   // Báo cáo check ngược Base (đơn Pos ghép đơn gốc Base) + nút xuất Excel cho kế toán
   // Duyên 2026-11-10: khối 🔒 Chốt tháng Pos & trừ hoàn/hủy KHÔNG còn ở Báo cáo B (B tính bình thường cho nhanh) — đã chuyển sang Báo cáo K — Chốt tháng (js/67-report-k.js).

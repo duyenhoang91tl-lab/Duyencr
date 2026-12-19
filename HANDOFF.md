@@ -1,7 +1,7 @@
-## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — ĐANG LÀM (bước 1/3 xong)
-- ✅ Đã xong: `js/99-p-b-groups.js` (mục 8 tổng kết Quầy · 9 CSKH · 10 bảng 4 Boss Tâm/Hưng/Huy/Xoan · 11 DS Quầy · 12 DS CSKH · 13 DS Quầy+CSKH · 14 DS toàn công ty + ô lọc theo nhóm) + `tools/test-b-groups.js` (phá thử 6 kiểu đều đỏ). Máy chủ đã trả `groups` {quay, cskh} từ trước (`_bGroupNames_`). CHƯA nối vào báo cáo nên chưa thấy gì trên web. Boss = người làm leader của team trong Quản lý Team (khớp theo từ, "Huyền" ≠ "Huy").
-- 🔧 Đang làm: nối vào `_srRenderB` (js/11) + `index.html`.
-- ⏭ VIỆC KẾ TIẾP: nối báo cáo (khối chỉ admin) → check-health/dist → Duyên Ctrl+F5 xem. Duyên xác nhận: "Boss" = leader team có đúng không?
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — XONG phần web (bước 2/3) — WEB: Ctrl+F5
+- ✅ Đã xong: `js/11-fn-srload.js` (`?v=20261219a`): `_srRenderB` gọi `_bgSectionsHtml_` ở cuối báo cáo B, CHỈ ADMIN, bọc try/catch; `index.html` nạp `js/99-p-b-groups.js`. Số liệu lấy dòng Theo Sale toàn công ty (đã gồm chia quầy), `d.groups` do máy chủ trả. test-b-groups (có kiểm tra đã nối), check-health, lazy-modules, dist-equivalence, dist-hash xanh.
+- 🔧 Đang làm: không.
+- ⏭ VIỆC KẾ TIẾP: Duyên: mở Báo cáo B (admin), Ctrl+F5, kéo xuống cuối: mục 8–14. Nếu mục 8/9 trống → kiểm tra deploy-gas đã xanh (cần `groups`) và Quầy/CSKH đã gán ở Phân loại Sale. Duyên xác nhận "Boss" = leader team (Tâm, Hưng, Huy, Xoan) — nếu khác (vd boss là nhóm tên riêng) báo để đổi cách gom.
 
 ## 2026-12-19 (API BASE: KIỂM TRA 1 ĐƠN THEO MÃ JOB — đơn 3711502 quét ra không có giá trị đơn) — XONG công cụ chẩn đoán, push main (GAS + WEB; CHƯA sửa bộ đọc giá vì chưa biết nguyên nhân)
 - Duyên báo: đơn **3711502** quét Base ra kết quả KHÔNG có giá trị đơn, nhưng trên Base có "Tổng giá trị đơn hàng (ko ship)" ≈ 3 triệu (cảnh báo hiện "giá trị đơn lấy từ title (không có trường tong_gia_tri_don_hang_ko_ship)"). Mình KHÔNG thấy được job này nên KHÔNG đoán: `_baseMoneyFromTitle_` chỉ nhận đúng dòng "Tổng giá trị đơn hàng (ko|không ship): <số>".
