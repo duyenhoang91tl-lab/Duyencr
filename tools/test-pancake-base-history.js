@@ -9,7 +9,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const B = (o) => Object.assign({ date: '2026-12-18', product: 'Nhẫn vàng', revenue: 10000000, source: 'Page HT3', sale: 'ninhnga99', status: 'Đang chạy', stage: 'Phân loại đơn', phanLoai: 'Cọc trước' }, o);
 // ── content: khoi Base ──
 const cx = { escapeHtml: esc, _pkFmtMoney_: n => (Math.round(Number(n) || 0)).toLocaleString('vi-VN') + 'đ', _pkIsoToVn_: iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '—'); } };
-vm.createContext(cx); vm.runInContext(fn(ct, 'function _pkBaseRecentHtml_('), cx);
+vm.createContext(cx); ['function _pkShipHtml_(', 'function _pkBasePosHtml_(', 'function _pkBaseRecentHtml_('].forEach(h => vm.runInContext(fn(ct, h), cx));
 cx.R = [B({}), B({ date: '2026-12-10', revenue: 0, product: '<b>x</b>', stage: '', status: '', phanLoai: '', source: '', sale: '' })];
 const h = vm.runInContext('_pkBaseRecentHtml_(R)', cx);
 ok(h.includes('Đơn Base · theo dõi (2 đơn gần đây)') && (h.match(/class="pk-hist-item base"/g) || []).length === 2, 'khoi Base: tieu de + 2 the (class pk-hist-item base)');
