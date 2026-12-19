@@ -80,7 +80,7 @@ const months = ['2026-09', '2026-10', '2026-11'];
 const cold = JSON.parse(JSON.stringify(vm.runInContext("_computeSaleMonthlyRevenue_(['2026-09','2026-10','2026-11'])", ctx)));
 ok(JSON.stringify(cold) === JSON.stringify({ A: { '2026-09': 900, '2026-10': 1000, '2026-11': 1100 } }), 'ket qua thang giong cach cu: ' + JSON.stringify(cold));
 ok(vm.runInContext('__bm.length', ctx) === 3, 'lan dau (nguoi) tinh 3 thang');
-ok(vm.runInContext("__ttl['saleMonthlyRevMo_v1_2026-09'] === 1800 && __ttl['saleMonthlyRevMo_v1_2026-11'] === 300", ctx), 'thang da qua cache 30 phut, thang hien tai 5 phut');
+ok(vm.runInContext("__ttl['saleMonthlyRevMo_v1_2026-09'] === 21600 && __ttl['saleMonthlyRevMo_v1_2026-11'] === 300", ctx), 'thang da qua cache 6 gio, thang hien tai 5 phut');
 // het cache tong (5 phut) nhung cache tung thang con: chi thang hien tai bi tinh lai? -> thang hien tai cache 300 s cung con => 0 lan
 vm.runInContext("delete __store['saleMonthlyRev_v2_2026-09_2026-11']; delete __store['saleMonthlyRevMo_v1_2026-11']; __bm = [];", ctx);
 const warm = JSON.parse(JSON.stringify(vm.runInContext("_computeSaleMonthlyRevenue_(['2026-09','2026-10','2026-11'])", ctx)));

@@ -1767,6 +1767,19 @@
   }
   function _pkFmtMoney_(n) { return (Math.round(Number(n) || 0)).toLocaleString('vi-VN') + 'đ'; }
   function _pkIsoToVn_(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '—'); }
+  // Mã vận đơn (Duyên 2026-12-19): đơn Pos đã có mã vận đơn thì sale phải lấy/copy được; đơn Base lấy qua đơn Pos tương ứng (GAS nối theo mã bộ đếm / tiền+ngày).
+  function _pkShipHtml_(carrier, tracking) {
+    const t = String(tracking || '').trim();
+    if (!t) return '';
+    const c = String(carrier || '').trim();
+    return `<span class="pk-copy" data-copy="${escapeHtml(t)}" title="Bấm để copy mã vận đơn">🚚 ${c ? escapeHtml(c) + ': ' : ''}${escapeHtml(t)} 📋</span>`;
+  }
+  function _pkBasePosHtml_(o) {
+    const p = o && o.pos;
+    if (!p) return `<span class="pk-ship-none">chưa thấy đơn Pos tương ứng</span>`;
+    return `<span title="Đơn Pos tương ứng${p.by === 'tien' ? ' (đoán theo tiền + ngày — kiểm tra lại)' : ' (khớp mã bộ đếm)'}">🧾 Pos ${escapeHtml(p.posId || '')}${p.by === 'tien' ? ' ~' : ''}</span>` +
+      (p.tracking ? _pkShipHtml_(p.carrier, p.tracking) : `<span class="pk-ship-none">chưa có mã vận đơn</span>`);
+  }
   // Lịch sử đơn giống CRM: khách có đơn Pos → lấy theo Pos (chuẩn); chưa có → lấy đơn Base/DT TỔNG
   function _pkHistHtml_(posRows, baseOrders) {
     const useBase = !(posRows && posRows.length);
@@ -1784,6 +1797,8 @@
           (o.source ? `<span>${escapeHtml(o.source)}</span>` : '') +
           (o.sale ? `<span>👤 ${escapeHtml(o.sale)}</span>` : '') +
           (o.status ? `<span>${escapeHtml(o.status)}</span>` : '') +
+          (o.posId && !o.base ? `<span title="Mã đơn Pos">🧾 ${escapeHtml(o.posId)}</span>` : '') +
+          (o.base ? '' : _pkShipHtml_(o.carrier, o.tracking)) +
           (o.note ? `<span>📝 ${escapeHtml(String(o.note).substring(0, 35))}</span>` : '') +
         `</div></div>`).join('') +
       (rows.length > 60 ? `<div class="pk-hist-note">… còn ${rows.length - 60} đơn cũ hơn</div>` : '');
@@ -1802,12 +1817,21 @@
           (o.phanLoai ? `<span>${escapeHtml(o.phanLoai)}</span>` : '') +
           (o.source ? `<span>${escapeHtml(o.source)}</span>` : '') +
           (o.sale ? `<span>👤 ${escapeHtml(o.sale)}</span>` : '') +
+          _pkBasePosHtml_(o) +
         `</div></div>`).join('');
   }
   function _pkBindHistBtn_(box, phone, baseOrders) {
     const btn = box.querySelector('#pk-hist-btn'), out = box.querySelector('#pk-hist-box');
     if (!btn || !out) return;
     let loaded = false;
+    out.addEventListener('click', (ev) => {   // bấm vào mã vận đơn → copy
+      const el = ev.target && ev.target.closest ? ev.target.closest('.pk-copy') : null;
+      if (!el) return;
+      const code = el.getAttribute ? el.getAttribute('data-copy') : (el.dataset && el.dataset.copy);
+      if (!code) return;
+      const old = el.textContent, flash = (m) => { el.textContent = m; setTimeout(() => { el.textContent = old; }, 1500); };
+      try { navigator.clipboard.writeText(code).then(() => flash('✓ Đã copy ' + code)).catch(() => flash('Không copy được')); } catch (e) { flash('Không copy được'); }
+    });
     btn.addEventListener('click', () => {
       if (out.style.display !== 'none') { out.style.display = 'none'; btn.textContent = '📜 Lịch sử đơn'; return; }
       out.style.display = 'block'; btn.textContent = '🔼 Ẩn lịch sử đơn';
@@ -5164,7 +5188,7 @@
     // Bỏ chữ "mặc định" (kể cả "(mặc định)", "Mặc định") khỏi mọi trường khi copy đơn gửi khách (Duyên 2026-12-14) — chữ này chỉ là nhãn nội bộ của danh sách.
     const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
-    const itemLines = t.checked.map((i) => {
+    const itemLines = t.checked.map((i, idx) => {
       // TÊN CHUẨN (Duyên 2026-12-19): loại + tên ngắn + chất liệu(1) + 10k/14k + số cuốn; mẫu số/size ẩn trừ khi Sale tích — xem ome-ten-chuan.js.
       // Từ cấm đã được lọc TRONG hàm đó (sanitize), nên không gọi clean() lần nữa cho phần tên.
       const std = _stdOf_(i).text;
@@ -5186,7 +5210,7 @@
       }
       const giftSuffix = (i.promoType === 'gift' && i.promoValue) ? ` + tặng ${i.promoValue}` : '';
       const noteSuffix = noDef(i.noteExtra) ? ` (${noDef(i.noteExtra)})` : '';
-      return clean(`${desc} ${priceText}${giftSuffix}${noteSuffix}`);
+      return clean(`${idx + 1}. ${desc} ${priceText}${giftSuffix}${noteSuffix}`);   // DÒNG ĐÁNH SỐ như đơn mẫu CRM (viettat.html giaText)
     });
 
     const lines = [];
@@ -5199,20 +5223,14 @@
     }
     lines.push(...itemLines);
 
-    // "Tổng sau giảm" = tạm tính đã trừ CTKM từng dòng + giảm giá chung — CHƯA gồm vàng/ship.
+    // DẠNG ĐƠN MẪU CRM (Duyên 2026-12-19 "giống hệt CRM" — viettat.html giaText): dòng đánh số, "Quà tặng: …", rồi 1 dòng
+    // "Tổng đơn: Xk" + " freeship" | " (+ Giá ship Xk)". "Tổng đơn" = tạm tính đã trừ CTKM từng dòng + giảm giá chung, CHƯA gồm vàng/ship.
     const afterDiscount = t.subtotal - t.discountAmt;
-    // Chỉ ghi "Tổng sau giảm" khi THẬT SỰ có giảm giá (giảm giá tổng của đơn, hoặc ít nhất 1
-    // dòng có giảm % / giảm tiền) — nếu không áp dụng giảm nào cả thì đây chỉ là báo giá bình
-    // thường, ghi "Tổng sau giảm" sẽ gây hiểu lầm là có giảm (yêu cầu Duyên).
-    const hasAnyDiscount = t.discountAmt > 0 || t.checked.some((i) =>
-      (i.promoType === 'percent' || i.promoType === 'amount') && Number(i.promoValue) > 0);
-    lines.push(`${hasAnyDiscount ? 'Tổng sau giảm' : 'Báo giá'}: ${k(afterDiscount)}`);
     if (t.gold > 0) lines.push(`Thêm vàng: ${k(t.gold)}`);
-    lines.push(t.ship > 0 ? `Phí ship: ${k(t.ship)}` : 'Freeship');
-    if (_cartExtra.gift) lines.push(clean(`Quà tặng kèm: ${_cartExtra.gift}`));
-    // Chi them dong "Tong cong" khi co vang/ship lam tong cuoi KHAC voi "Tong sau giam" o tren —
-    // tranh lap lai 1 con so y het (nhu vi du cua Duyen: Freeship + khong vang -> khong can dong nay).
-    if (t.total !== afterDiscount) lines.push(`Tổng cộng: ${k(t.total)}`);
+    if (_cartExtra.gift) lines.push(clean(`Quà tặng: ${_cartExtra.gift}`));
+    lines.push(`Tổng đơn: ${k(afterDiscount)}` + (_cartExtra.freeship ? ' freeship' : (t.ship > 0 ? ` (+ Giá ship ${k(t.ship)})` : '')));
+    // Có thêm vàng thì ghi thêm tổng cuối (đã gồm vàng + ship) để khách khỏi tự cộng.
+    if (t.gold > 0) lines.push(`Tổng cộng: ${k(t.total)}`);
     if (_cartExtra.status) lines.push(clean(_cartExtra.status));
 
     return lines.join('\n');

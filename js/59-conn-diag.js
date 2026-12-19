@@ -128,11 +128,32 @@ function _gsSetFlush_(gk) {
     }).catch(function () { items.forEach(_gsSetSolo_); });
   });
 }
+// HOÃN LỆNH PHỤ LÚC MỞ APP (20/12/2026). NGUYÊN NHÂN GỐC: bản chẩn đoán 4G 10 Mbps của Duyên (điện thoại chỉ đứng 3,3 s trong 60 s đầu → KHÔNG phải do máy dựng dữ liệu) cho thấy ~27 lệnh Apps Script
+// bắn dồn trong 30 s đầu (mỗi lệnh 3–7 s, đơn lẻ ping cũng 2,2–3,2 s) — các lệnh phụ (kiến thức, thông báo, kênh chat, việc hôm nay, đơn theo ngày, bản đồ page, chiến dịch, chatPoll) tranh chỗ với
+// lệnh đồng bộ khách nên khách tới sau cùng (customers bắt đầu +31 s). Nay: các GET phụ này CHỜ tới khi lần đồng bộ đầu tiên xong (html.ev-boot gỡ) hoặc tối đa 12 s, rồi mới gửi. Không đổi kết quả,
+// chỉ đổi thứ tự. Lệnh có _noFb/signal (phép đo chẩn đoán, có hủy) và mọi POST không bị hoãn. Tắt: localStorage ome_boot_defer=0.
+var _GS_DEFER_ACTS = { getKnowledge: 1, notifications: 1, chatChannels: 1, todayTasks: 1, donDaily: 1, pancakePageMap: 1, broadcastList: 1, chatPoll: 1 };
+var _gsBootOpen = false, _gsBootWait = [], _gsBootT0 = Date.now(), _gsBootMaxMs = 12000;
+function _gsBootIsOpen_() {
+  if (_gsBootOpen) return true;
+  var open = false;
+  try { open = !document.documentElement.classList.contains('ev-boot') || (Date.now() - _gsBootT0) >= _gsBootMaxMs || localStorage.getItem('ome_boot_defer') === '0'; } catch (e) { open = true; }
+  if (open) { _gsBootOpen = true; var w = _gsBootWait; _gsBootWait = []; w.forEach(function (fn) { try { fn(); } catch (e2) {} }); }
+  return _gsBootOpen;
+}
+var _gsBootTimer = setInterval(function () { if (_gsBootIsOpen_()) clearInterval(_gsBootTimer); }, 250);
+function _gsBootShouldDefer_(url, o) {
+  if (_gsBootIsOpen_()) return false;
+  if (o && (o._noFb || o.signal || (o.method && String(o.method).toUpperCase() !== 'GET') || o.body)) return false;
+  var act = (url.match(/[?&]action=([A-Za-z0-9_]+)/) || [])[1] || '';
+  return !!_GS_DEFER_ACTS[act];
+}
 (function () {
   var f = window.fetch; if (!f) return;
-  window.fetch = function (u, o) {
+  var _gs59Fetch = window.fetch = function (u, o) {
     var url = typeof u === 'string' ? u : ((u && u.url) || '');
     _wkMaybeRecover_();
+    if (typeof gsUrl !== 'undefined' && gsUrl && url.indexOf(gsUrl) === 0 && _gsBootShouldDefer_(url, o)) { var _selfD = this, _argD = arguments; return new Promise(function (res) { _gsBootWait.push(res); }).then(function () { return _gs59Fetch.apply(_selfD, _argD); }); }
     if (typeof gsUrl === 'undefined' || !gsUrl || url.indexOf(gsUrl) !== 0) return f.apply(this, arguments);
     if (o && o.body && /"action"\s*:\s*"(set|save|update|delete|add)[A-Za-z]*Setting/i.test(String(o.body))) _gsSetBust_();   // ghi cài đặt → bỏ bộ nhớ nạp trước
     var sk = _gsSetParse_(url, o);
