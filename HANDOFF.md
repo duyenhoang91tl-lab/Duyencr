@@ -1,7 +1,7 @@
-## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI (bước 1/3 xong)
-- ✅ Đã xong: GAS: key `bBossCfg` chỉ admin ghi (`_ADMIN_ONLY_SETTING_KEYS_`), `gas/*.gs` đồng bộ, test-b-groups-gas. Duyên định nghĩa lại Boss: người tự xây kênh (1–2 page FB), có thể có nhân viên kênh riêng; doanh thu tính theo PAGE bán (sale kênh Boss bán page công ty → tính công ty; sale công ty bán page Boss → tính Boss); báo cáo Boss gồm (a) doanh thu tổng nhân viên Boss quản lý, (b) doanh thu theo kênh = chỉ đơn trên page của Boss (mọi sale đều tính).
-- 🔧 Đang làm: `js/99-q-b-boss.js`: cấu hình (page → Công ty/Boss, nhân viên kênh Boss), tính (a)(b), bảng cài đặt.
-- ⏭ VIỆC KẾ TIẾP: bước 2 module → bước 3 nối vào mục 10 + mục 14. CẦN DUYÊN: gán page cho từng Boss (bảng cài đặt trong mục 10), danh sách nhân viên kênh của Hưng/Huy/Xoan.
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI (bước 2/3 xong)
+- ✅ Đã xong: GAS key `bBossCfg` (admin) + `js/99-q-b-boss.js`: cấu hình (page → Công ty/Boss, nhân viên kênh Boss; mặc định = 4 page công ty + 8 nhân viên kênh Boss Tâm), tính (a) doanh thu nhân viên (mọi page, tách cột page công ty/Boss/khác) và (b) doanh thu theo kênh Boss (chỉ đơn trên page Boss, mọi sale đều tính; sale kênh Boss bán page công ty KHÔNG vào kênh Boss), bảng ⚙ cài đặt chỉ admin. `tools/test-b-boss.js` (phá thử 8 kiểu đều đỏ). CHƯA nối vào báo cáo.
+- 🔧 Đang làm: nối vào mục 10 (thay bảng theo leader) + mục 14 (lọc Boss) ở `js/99-p-b-groups.js` + `index.html`.
+- ⏭ VIỆC KẾ TIẾP: bước 3 nối; Duyên vào ⚙ Cài đặt Boss gán page cho từng Boss rồi nhập nhân viên kênh Hưng/Huy/Xoan.
 
 ## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY KHÔNG BỊ ẨN, BƯỚC 1/2: BACKEND) — push main
 - LỖI Duyên báo: lọc `hoangkieu1997` ở Báo cáo B ra 0 đơn; muốn xem được từng sale toàn công ty (người phát sinh doanh thu), không chỉ PKD; lọc ra đơn ĐÃ CHIA.
