@@ -260,7 +260,29 @@ function _dpRender(){
     '<div class="rs-note">Phòng ban <b>độc lập</b> với Online / Văn phòng / Thử việc — gán phòng <b>không ảnh hưởng</b> đối tượng thưởng hay các báo cáo khác.<br><br>Chỉnh xong bấm <b>💾 Lưu phòng</b> ở thanh trên.</div></div>' +
     '<div class="rs-main">' + msgs + _dpStatsHtml_() + body + '</div></div>';
 }
+// ── Team đang thuộc phòng nào (Duyên 17/12: gán team vào phòng "đã lưu" mà không thấy team đâu) ──
+// Cùng quy tắc GAS orgOverview_: team thuộc phòng có NHIỀU thành viên của team nhất; hòa → phòng đứng trước trong danh sách; người nhiều tên chỉ đếm 1.
+function _dpTeamInfos_(){
+  var by = {}; _dpGroups_().forEach(function(g){ g.names.forEach(function(n){ by[String(n).trim().toLowerCase()] = g; }); });   // 1 lần/lượt vẽ
+  return _dpTeams().map(function(t, i){
+    var cnt = {}, total = 0, seen = {};
+    _dpTeamAll_(t).forEach(function(n){
+      var g = by[String(n).trim().toLowerCase()] || { names: [n], primary: n }, pk = String(g.primary).trim().toLowerCase(); if (seen[pk]) return; seen[pk] = 1; total++;
+      var r = _dpRoomOfGroup_(g); if (r) cnt[r] = (cnt[r] || 0) + 1;
+    });
+    var best = '', bn = 0; _dp.list.forEach(function(g){ if (String(g.label || '').trim() && cnt[g.key] > bn){ best = g.key; bn = cnt[g.key]; } });
+    return { i: i, name: t.name, key: best, n: bn, total: total, cnt: cnt };
+  });
+}
+function _dpRoomTeamsLine_(key, infos){   // "Team A 2/2 · Team B 1/1" ('' nếu phòng chưa có team)
+  return infos.filter(function(f){ return f.key === key; }).map(function(f){ return f.name + ' ' + f.n + '/' + f.total; }).join(' · ');
+}
+function _dpTeamRoomText_(f){   // "HR 2/3 · Sale 1/3" ('' nếu chưa ai trong team có phòng)
+  var lbl = {}; _dp.list.forEach(function(g){ lbl[g.key] = g.label; });
+  return Object.keys(f.cnt).sort(function(a, b){ return f.cnt[b] - f.cnt[a]; }).map(function(k){ return (lbl[k] || k) + ' ' + f.cnt[k] + '/' + f.total; }).join(' · ');
+}
 function _dpRoomsHtml(){
+  var infos = _dpTeamInfos_();
   var dl = '<datalist id="dp-names">' + _dpNames().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
   return '<h3>🏢 Danh sách phòng</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Đặt tên phòng, thêm hoặc xóa tuỳ ý. Bấm <b>👥 Thành viên</b> để thêm / bỏ người trong phòng và chọn <b>Trưởng phòng · Phó phòng · Leader</b>. Phòng để trống tên sẽ bị bỏ khi lưu.</div>' + dl +
     _dp.list.map(function(g, i){
@@ -270,6 +292,7 @@ function _dpRoomsHtml(){
         '<button class="btn xs secondary" onclick="_dpToggleRoom(this.dataset.k)" data-k="' + esc(g.key) + '">' + (open ? '▾' : '▸') + ' 👥 Thành viên</button>' +
         '<button class="btn xs danger" onclick="_dpDelRoom(' + i + ')" title="Xóa phòng">🗑</button></div>' +
         (sum ? '<div class="dpg-sum" style="font-size:12px;color:var(--muted);margin:-2px 0 6px 4px">' + esc(sum) + '</div>' : '') +
+        (_dpRoomTeamsLine_(g.key, infos) ? '<div class="dpg-sum dpg-tsum" style="font-size:12px;color:var(--muted);margin:-2px 0 6px 4px">👥 ' + esc(_dpRoomTeamsLine_(g.key, infos)) + '</div>' : '') +
         (open ? _dpRoomMembersHtml_(g) : '') + '</div>';
     }).join('') + '<button class="btn sm secondary" onclick="_dpAddRoom()">＋ Thêm phòng</button>';
 }
@@ -298,13 +321,15 @@ function _dpTeamsHtml(){
   var ts = _dpTeams();
   if (!ts.length) return '<h3>👥 Gán theo team</h3><div class="dpg-banner">Chưa có team nào. Tạo team ở <b>Cài đặt team</b> rồi quay lại đây (hoặc gán từng người ở mục “Từng người”).</div>';
   var dl = '<datalist id="dp-names">' + _dpNames().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+  var infos = _dpTeamInfos_();
   return '<h3>👥 Team</h3><div class="guide-text" style="font-size:12px;color:var(--muted);margin-bottom:10px">Bấm <b>👥 Thành viên</b> để thêm / bỏ người trong team và chọn <b>Leader</b>. Cột “Gán vào phòng”: chọn phòng cho team thì tất cả thành viên được gán vào phòng đó (chỉnh lại từng người ở mục “Từng người”). Nhớ bấm <b>💾 Lưu phòng</b>.</div>' + dl +
     '<table class="dash-table"><thead><tr><th>Team</th><th style="width:70px">Người</th><th style="width:130px"></th><th style="width:190px">Gán vào phòng</th></tr></thead><tbody>' +
     ts.map(function(t, i){
-      var open = !!(_dp.tmOpen || {})[i], all = _dpTeamAll_(t);
-      return '<tr><td>' + esc(t.name) + (t.leader ? ' <span style="font-size:11px;color:var(--muted)">· Leader: ' + esc(t.leader) + '</span>' : '') + '</td><td>' + all.length + '</td>' +
+      var open = !!(_dp.tmOpen || {})[i], all = _dpTeamAll_(t), f = infos[i], where = _dpTeamRoomText_(f), cur = f.key && f.n === f.total ? f.key : '';
+      return '<tr><td>' + esc(t.name) + (t.leader ? ' <span style="font-size:11px;color:var(--muted)">· Leader: ' + esc(t.leader) + '</span>' : '') +
+        '<div class="dpg-where" style="font-size:12px;color:var(--muted)">Đang ở phòng: ' + (where ? esc(where) : 'chưa gán') + '</div></td><td>' + all.length + '</td>' +
         '<td><button class="btn xs secondary" onclick="_dpToggleTeam(' + i + ')">' + (open ? '▾' : '▸') + ' 👥 Thành viên</button></td>' +
-        '<td><select onchange="_dpAssignTeam(' + i + ',this.value);this.value=\'\'" style="width:180px">' + _dpOpts('', '— chọn phòng —') + '</select></td></tr>' +
+        '<td><select onchange="_dpAssignTeam(' + i + ',this.value)" style="width:180px">' + _dpOpts(cur, '— chọn phòng —') + '</select></td></tr>' +
         (open ? '<tr><td colspan="4">' + _dpTeamMembersHtml_(t, i) + '</td></tr>' : '');
     }).join('') + '</tbody></table>';
 }
@@ -353,6 +378,7 @@ function _dpAssignTeam(i, key){
   var all = _dpTeamAll_(t);
   all.forEach(function(n){ _dpGroupOf_(n).names.forEach(function(x){ _dp.map[x] = key; }); });
   _dpMarkDirty(); _dp.ok = ''; toast('Đã gán ' + all.length + ' người của team "' + t.name + '" — nhớ bấm Lưu phòng');
+  _dpRender();   // vẽ lại NGAY: dòng "Team:" của phòng + "Đang ở phòng" của team + số người cập nhật (trước đây không vẽ lại → tưởng chưa gán)
 }
 // Ghi bản nháp team vào team thật (theo id, không có id thì theo vị trí + tên) rồi đẩy lên máy chủ
 function _dpApplyTeams_(){
