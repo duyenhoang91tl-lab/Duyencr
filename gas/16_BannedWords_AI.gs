@@ -1037,6 +1037,60 @@ function baseOrdersImport_(data) {
   return jsonOut_(meta);
 }
 
+// ─── GHI DON BASE TU NHIEU LUONG (Duyen 2026-12-19: "neu ghi thi ghi het cac kenh, khong chi 12747") ───
+// Danh sach luong DON BAN: mac dinh 12747 (DON CAC KENH) + 10641 (don theo kenh CU) + 11963 (don bao hanh); doi bang Settings baseImportFlows ("12747,10641"). Luong POS (15444) luon bi loai.
+// Moi luong ap anh xa cua 12747 (baseJobToDtRow_): luong khong co truong gia/SDT thi o de trong + canh bao (khong doan). GOM tat ca dong vao MOT lan nhap (doImportSheetRows_ 'base') → 1 lan nhap, 1 nhat ky, hoan tac 1 lan.
+// An toan: GHI THAT chi khi doc het cac luong khong loi (1 luong loi → khong ghi gi); mac dinh xem truoc; trung id giua cac luong chi giu 1 dong.
+var BASE_IMPORT_FLOWS_ = ['12747', '10641', '11963'];
+function _baseImportFlows_() {
+  var raw = ''; try { raw = String(getSetting_('baseImportFlows') || ''); } catch (e) { raw = ''; }
+  var list = raw.trim() ? raw.split(/[\s,;]+/) : BASE_IMPORT_FLOWS_, out = [], seen = {};
+  list.forEach(function (x) { x = String(x).trim(); if (/^\d{1,12}$/.test(x) && !seen[x]) { seen[x] = 1; out.push(x); } });
+  return out;
+}
+function baseOrdersImportAll_(data) {
+  var a = _baseKeyAdmin_(data); if (a.err) return a.err;
+  var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
+  if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var days = Math.max(1, Math.min(31, parseInt(data.days, 10) || 3)), lim = Math.max(1, Math.min(500, parseInt(data.limit, 10) || 100));
+  var dry = data.dryRun !== false;
+  var all = _baseImportFlows_(), flows = all.filter(function (w) { return !baseFlowFromPos_(w); }), skippedPos = all.filter(function (w) { return baseFlowFromPos_(w); });
+  if (!flows.length) return jsonOut_({ ok: false, error: 'Khong co luong don nao de ghi (kiem tra Settings baseImportFlows).' });
+  var vn = new Date(Date.now() + 7 * 3600 * 1000 - (days - 1) * 86400000), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  var from = p2(vn.getUTCDate()) + '/' + p2(vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear();
+  var kenhByFlow = {}; try { kenhByFlow = JSON.parse(String(getSetting_('baseKenhByFlow') || '{}')) || {}; } catch (e) { kenhByFlow = {}; }
+  var rows = [], seen = {}, per = [], failedFlows = [], tot = { fetched: 0, skippedNoId: 0, dupAcrossFlows: 0, khongTien: 0, khongSdt: 0, khongKenh: 0, thatBai: 0 }, anyTrunc = false;
+  flows.forEach(function (wf) {
+    var r = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: lim, updated_from: from });
+    if (r.error) { failedFlows.push(wf); per.push({ workflowId: wf, error: r.error }); return; }
+    var list = (_baseFindList_(r.json, 0) || []).slice(0, lim), total = (r.json && r.json.total_items) == null ? '' : String(r.json.total_items);
+    var f = { workflowId: wf, fetched: list.length, totalItems: total, truncated: total !== '' && Number(total) > list.length, rows: 0, skippedNoId: 0, khongTien: 0, khongSdt: 0, khongKenh: 0, thatBai: 0 };
+    list.forEach(function (j) {
+      var rw = baseJobToDtRow_(j, { kenhByFlow: kenhByFlow, workflowId: wf }).row;
+      if (!rw[19]) { f.skippedNoId++; return; }
+      if (seen[rw[19]]) { tot.dupAcrossFlows++; return; }
+      seen[rw[19]] = 1;
+      if (rw[17] === '') f.khongTien++;
+      if (!rw[3]) f.khongSdt++;
+      if (!rw[12]) f.khongKenh++;
+      if (rw[7] === 'Thất bại') f.thatBai++;
+      rows.push(rw); f.rows++;
+    });
+    if (f.truncated) anyTrunc = true;
+    ['fetched', 'skippedNoId', 'khongTien', 'khongSdt', 'khongKenh', 'thatBai'].forEach(function (k) { tot[k] += f[k]; });
+    per.push(f);
+  });
+  var meta = { host: host, updatedFrom: from, days: days, limit: lim, dryRun: dry, allFlows: true, flows: per, skippedPosFlows: skippedPos, truncated: anyTrunc, failedFlows: failedFlows };
+  Object.keys(tot).forEach(function (k) { meta[k] = tot[k]; });
+  if (failedFlows.length && !dry) { meta.ok = false; meta.error = 'Khong doc duoc luong ' + failedFlows.join(', ') + ' tu Base → KHONG ghi gi (tranh ghi thieu). Thu lai sau.'; return jsonOut_(meta); }
+  if (!rows.length) { meta.ok = !failedFlows.length || dry; meta.written = 0; meta.wouldWrite = 0; return jsonOut_(meta); }
+  var res; try { res = JSON.parse(doImportSheetRows_('base', rows, dry, true, _impWho_(data.token)).getContent()); } catch (eI) { return jsonOut_({ ok: false, error: 'Khong doc duoc ket qua ghi: ' + eI }); }
+  if (res.error) { meta.ok = false; meta.error = res.error; return jsonOut_(meta); }
+  Object.keys(res).forEach(function (k) { meta[k] = res[k]; });
+  meta.ok = true; meta.dryRun = dry;
+  return jsonOut_(meta);
+}
+
 // ─── XEM MAU DON POS (chi doc, admin) — Duyen 2026-12-14: "doc truc tiep tu POS, ghi sheet pos". Tai lieu API don hang khong doc duoc tu moi truong dev,
 // nen KHONG doan ten truong: action nay goi thu GET /shops/{id}/orders voi vai kieu tham so ngay, tra ve CAU TRUC (duong dan truong + kieu) va 1-2 don
 // mau da che SDT/ten khach de doi chieu truoc khi viet bo anh xa sang cot A:T cua sheet "pos". KHONG ghi gi, khong tra key.
