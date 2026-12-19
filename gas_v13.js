@@ -3444,7 +3444,7 @@ function doGetCore_(e) {
     if (action === 'donOrdersByPhone') {
       var phDo = (e && e.parameter && e.parameter.phone) ? String(e.parameter.phone) : '';
       if (!phDo) return jsonOut_({ ok: false, error: 'Thieu phone' });
-      return jsonOut_({ ok: true, orders: getDonOrdersByPhone_(phDo) });
+      return jsonOut_({ ok: true, orders: getDonOrdersByPhone_(phDo), baseOrders: getBaseOrdersByPhone_(phDo, e && e.parameter && e.parameter.baseDays) });   // baseOrders: don Base gan day (khoi rieng — client cu bo qua)
     }
     // cskhDetail: CHI chi tiet CSKH-Duyen cua 1 SDT (Sasum tab Tong quan, lazy khi CS mo ho so).
     // Nhe hon 'lookup' rat nhieu: KHONG doc CareData/Orders, chi findCskhRowsByPhone_ (index SDT + vai dong). Cache 60s theo SDT.
@@ -5708,6 +5708,25 @@ function getDonOrdersByPhone_(phone) {
   return out;
 }
 
+// Duyen 2026-12-19: "cho don Base cung hien thi nhu don Pos de sale theo doi duoc ca don Base va Pos cua khach".
+// Don Base (sheet DT TONG, ghi tu API Base moi 10-15 phut) GAN DAY cua 1 SDT, hinh dang gan giong don Pos (date ISO, product, revenue, source, sale, status) + giai doan/phan loai/id Base.
+// Khong thay don Pos (van o orders) — tra them 'baseOrders' de client tu quyet hien o khoi rieng (khong cong lan tong tien Pos). Ham thuan: orders = mang dtRowToOrder_; days 1..120 (mac dinh 30); nowMs de test.
+function _baseOrdersForDisplay_(orders, days, nowMs) {
+  days = Math.max(1, Math.min(120, parseInt(days, 10) || 30));
+  var cut = _vnYmd_(new Date((nowMs == null ? Date.now() : nowMs) - days * 86400000)), out = [];
+  (orders || []).forEach(function (o) {
+    if (!o) return;
+    var ymd = _dateStrToVnYmd_(o.orderDate || o.date);
+    if (!ymd || ymd < cut) return;
+    out.push({ date: ymd, product: String(o.product || ''), revenue: Number(o.revenue) || 0, source: String(o.source || ''), sale: String(o.cs || ''), status: String(o.status || ''),
+      stage: String(o.note || ''), phanLoai: String(o.productDetail || ''), baseId: String(o.id || ''), creator: String(o.creator || '') });
+  });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return out.slice(0, 30);
+}
+function getBaseOrdersByPhone_(phone, days) {
+  try { return _baseOrdersForDisplay_(readOrdersByPhone_(phone), days); } catch (e) { try { Logger.log('getBaseOrdersByPhone_ loi (bo qua, van tra don Pos): ' + e); } catch (el) {} return []; }
+}
 // Danh sach SAN PHAM (ma + ten) co trong "du lieu don" — nguon cho o tim/tick san pham cua Chuong trinh thuong (js/12 modal "Chuong trinh thuong").
 // 3 cot dung 3 dau phan cach KHAC NHAU (xem buildSalesReportB_): ten ',' | ma ';' | so luong ','; ghep theo VI TRI. Ten chi lay khi dong khop so luong
 // ten = so luong ma (dong lech cot thi ten khong chac khop ma -> bo qua ten, van ghi nhan ma). Tra [{code,name,n(so dong don),qty}] sap theo qty giam dan.
