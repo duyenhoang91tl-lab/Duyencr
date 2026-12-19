@@ -68,7 +68,11 @@
     s = s.replace(wb('vòng\\s+cuốn(?:\\s+nằm)?(?:\\s+(?:ngang|dọc))?'), ' ');   // mô tả kiểu quấn, không phải số cuốn
     s = s.replace(/(?<![\p{L}\p{N}])\d+\s*viên(?![\p{L}\p{N}]).*$/iu, ' ');   // "4 viên đá mặt trời" (chất liệu do sale tích)
     s = s.replace(/^\s*trang sức\s+/i, '');
-    if (typeof opts.sanitize === 'function') s = opts.sanitize(s);          // từ cấm (túi tiền -> túi, thiên lộc -> TL...)
+    // Quy tắc CỨNG (Duyên 2026-12-19: "lộc" là từ cấm), KHÔNG phụ thuộc sheet "Lưu ý từ cấm" có nạp được hay không:
+    // thiên lộc -> tl, lộc phúc tình -> lpt, túi tiền -> túi; còn lại mọi "lộc" (tứ lộc, ngũ lộc, phúc lộc, tài lộc...) bị BỎ cả cụm.
+    s = s.replace(wb('thiên\\s+lộc'), ' tl ').replace(wb('lộc\\s+phúc\\s+tình'), ' lpt ').replace(wb('túi\\s+tiền'), ' túi ');
+    if (typeof opts.sanitize === 'function') s = opts.sanitize(s);          // từ cấm khác theo sheet (nhân duyên, ...)
+    s = s.replace(wb('(?:(?:tam|tứ|ngũ|lục|thất|bát|cửu|thập|nhị|phúc|tài|phát|đại|vạn)\\s+)?lộc'), ' ');
     s = collapse(norm(s).toLowerCase());
 
     // --- "tròn/dẹt": sale chọn 1 ---

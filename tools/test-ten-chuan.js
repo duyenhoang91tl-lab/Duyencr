@@ -54,6 +54,18 @@ eq(T({ name: 'Charm túi tiền', loai: 'Charm' }).text, 'charm túi', 'loai tr�
 eq(T({ name: 'Túi tiền nhỏ', loai: 'Charm' }).text, 'charm túi nhỏ', 'loai chưa có -> thêm lên đầu');
 eq(T({ name: '  Charm   bi  (mặc định)  ' }).text, 'charm bi', 'khoảng trắng thừa');
 eq(T({}).text, '', 'item rỗng không lỗi');
+// "lộc" là từ cấm: khoá cứng trong module, KHÔNG cần sheet (sanitize rỗng = sheet chưa nạp)
+const N = (item) => chuanHoaTen(item, { sanitize: (v) => v }).text;
+eq(N({ name: 'Charm hoa tứ lộc mặt trời' }), 'charm hoa mặt trời', 'lộc: "tứ lộc" bị bỏ cả cụm dù sheet chưa nạp');
+eq(N({ name: 'Charm lu thống ngũ lộc' }), 'charm lu thống', 'lộc: "ngũ lộc" bị bỏ');
+eq(N({ name: 'Charm tỳ hưu thiên lộc' }), 'charm tỳ hưu tl', 'lộc: thiên lộc -> tl dù sheet chưa nạp');
+eq(N({ name: 'Mặt cổ phúc lộc thọ' }), 'mặt cổ thọ', 'lộc: "phúc lộc" bị bỏ cả cụm');
+eq(N({ name: 'Charm Lộc phúc tình' }), 'charm lpt', 'lộc: Lộc phúc tình -> lpt (không bị cắt thành "phúc tình")');
+eq(N({ name: 'Charm túi tiền' }), 'charm túi', 'túi tiền -> túi dù sheet chưa nạp');
+eq(N({ name: 'Charm lộc' }), 'charm', 'lộc đứng riêng cũng bỏ');
+eq(N({ name: 'Charm Lộc bình' }), 'charm bình', 'lộc viết hoa vẫn bỏ');
+eq(N({ name: 'Charm bi cốc' }), 'charm bi cốc', 'không có lộc -> giữ nguyên (không cắt nhầm trong từ khác)');
+
 eq(T({ name: 'Nhẫn tỳ hưu', chatLieu: 'Mặc định' }).text, 'nhẫn tỳ hưu', 'ô chất liệu chỉ có "Mặc định" -> không phải chất liệu');
 eq(T({ name: 'Charm hoa', chatLieu: 'vàng 18k: vàng hồng' }).text, 'charm hoa vàng 18k: vàng hồng', 'chất liệu đã có tuổi vàng -> không lặp 18k');
 eq(T({ name: 'Charm hoa', chatLieu: 'Bạc 925', vang: '14K' }).text, 'charm hoa bạc 925 14k', 'chất liệu không có tuổi vàng -> thêm 14k sau chất liệu');

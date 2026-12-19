@@ -1,3 +1,9 @@
+## 2026-12-19 (TÊN CHUẨN: KHOÁ CỨNG TỪ "LỘC" TRONG MODULE) — XONG, push main (reload extension Pancake + Zalo)
+- Duyên: "từ lộc là loại rồi" (= "lộc" là từ cấm). NGUYÊN NHÂN GỐC cần sửa: trước đây "tứ lộc / ngũ lộc / ..." chỉ bị bỏ NẾU sheet "Lưu ý từ cấm" nạp được và có đúng cụm đó; sheet chưa nạp (hoặc thiếu cụm) thì chữ "lộc" lọt ra tóm tắt gửi khách.
+- ✅ `ome-ten-chuan.js` (2 bản y hệt Pancake/Zalo): quy tắc CỨNG chạy trước + sau `sanitize`: thiên lộc -> tl, Lộc phúc tình -> lpt, túi tiền -> túi; mọi "lộc" còn lại (tứ lộc, ngũ lộc, phúc lộc, tài lộc, lộc đứng riêng...) bị bỏ cả cụm. `test-ten-chuan.js` 40 ca (+9 ca chạy với sanitize rỗng = sheet chưa nạp); phá thử 4 kiểu đều đỏ; cart-ui/builder-ui/order-copy-notes xanh.
+- ❓ CHƯA LÀM — chờ Duyên trả lời: "chỉnh để phần tạo đơn mẫu trên Pancake AI tương tự như trên CRM". CRM hiện chỉ có "Đơn mẫu" ở viettat.html (Tra giá / Đơn mẫu: dòng đánh số "1. …", "Quà tặng: …", "Tổng đơn: Xk freeship"). Pancake đang copy dòng không đánh số + "Báo giá: / Freeship / Tổng cộng" (mẫu Duyên chốt 9/2026). Cần Duyên chọn: chỉ đánh số dòng, hay đổi cả phần tổng/quà theo CRM, hay ý khác.
+- ⏭ VIỆC KẾ TIẾP: chờ câu trả lời trên rồi sửa `_buildCartSummaryText_` (Pancake) + `_zaiBuildCartSummaryText_` (Zalo, phải khớp từng ký tự — test-cart-ui so 2 bên). ĐANG LÀM: không.
+
 ## 2026-12-18 (phiên Claude — XUẤT EXCEL DANH SÁCH KHÁCH HÀNG: CHỈ duyenht + GOM ĐỦ NGUỒN, CHỐNG TRÙNG) — XONG 3/3, CHỜ DUYÊN THỬ
 
 ## 2026-12-19 (phiên Claude — MÃ BỐC THĂM: LÔ ĐÃ TỒN TẠI → XIN QUẢN LÝ DUYỆT) — BƯỚC 1/3 XONG (backend), đang làm bước 2/3
