@@ -522,7 +522,9 @@ function getDonOrdersByPhone_(phone) {
       status: r.trangThai || '',
       sale: r.theSale || '',
       marketer: r.marketer || '',
-      note: r.ghiChu || ''
+      note: r.ghiChu || '',
+      tracking: r.maVanDon || '',     // ma van don (EMS...) tu sheet pos cot U — chi don Pos moi dong bo moi co
+      carrier: r.donViVC || ''
     });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
@@ -841,7 +843,10 @@ function posOrderToRow_(o, opts) {
     '',                                                                                  // P chua ro
     String(o.note || ''),                                                                // Q Ghi chu don
     '',                                                                                  // R Ma bo dem (khong lay tu POS)
-    prices.join(' ;')                                                                    // S Don gia niem yet tung SP
+    prices.join(' ;'),                                                                   // S Don gia niem yet tung SP
+    '',                                                                                  // T Ma don POS (dien o posSyncPlan_)
+    String((o.partner && o.partner.extend_code) || '').trim(),                           // U Ma van don (EMS/GHTK/...)
+    String((o.partner && o.partner.partner_name) || '').trim()                           // V Don vi van chuyen
   ];
   return { row: row, skip: st === POS_STATUS_DELETED_, id: String(o.id || ''), systemId: o.system_id == null ? '' : o.system_id, status: st };
 }
@@ -860,7 +865,8 @@ function posOrdersToRows_(orders, opts) {
 // (2) don moi → noi cuoi, STT = (STT lon nhat dang co) + 1, sap theo gio tao tang dan. (3) don "Moi xoa" (status 7): chua co trong sheet thi BO QUA; da co thi dat cot O = "Hủy đơn" (KHONG xoa dong — posRow la khoa duy nhat o nhieu noi, xoa dong lam lech).
 // (4) cung 1 don xuat hien 2 lan trong ket qua API (du lieu doi giua cac trang) → lay ban co updated_at moi hon.
 var POS_COL_ORDERID_ = 19;     // cot T
-var POS_SHEET_WIDTH_ = 20;     // A:T
+var POS_SHEET_BASE_WIDTH_ = 20;   // A:T — phan cu (cac ham doc khac nhu ma boc tham chi can den T)
+var POS_SHEET_WIDTH_ = 22;     // A:V — them U = Ma van don (partner.extend_code), V = Don vi van chuyen (partner.partner_name) — Duyen 19/12/2026
 function _posCellKey_(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
 function posSyncPlan_(sheetRows, orders, opts) {
   sheetRows = sheetRows || []; orders = orders || [];
@@ -883,7 +889,7 @@ function posSyncPlan_(sheetRows, orders, opts) {
   });
   var list = order.map(function(id) { return byId[id]; });
   list.sort(function(a, b) { var x = String(a.inserted_at || ''), y = String(b.inserted_at || ''); return x < y ? -1 : x > y ? 1 : 0; });   // on dinh: bang nhau giu thu tu API
-  var CMP = []; for (var c = 1; c <= 16; c++) CMP.push(c); CMP.push(18);   // cot so sanh: B..Q va S (khong A, R, T)
+  var CMP = []; for (var c = 1; c <= 16; c++) CMP.push(c); CMP.push(18); CMP.push(20); CMP.push(21);   // cot so sanh: B..Q, S, U, V (khong A, R, T)
   list.forEach(function(o) {
     var conv = posOrderToRow_(o, opts), id = conv.id;
     var at = idRow.hasOwnProperty(id) ? idRow[id] : -1;
@@ -912,7 +918,7 @@ var POS_ORDERS_PAGE_SIZE_ = 100;      // page_size: tai lieu khuyen dung lon; ne
 var POS_SYNC_MAX_MS_ = 240000;        // toi da ~4 phut doc API / lan (GAS gioi han 6 phut); chua het → partial + nextPage
 var POS_SYNC_MAX_UPDATES_ = 400;      // toi da so dong CAP NHAT ghi / lan (moi dong 1 lenh setValues)
 var POS_SYNC_OVERLAP_SEC_ = 600;      // lan chay dinh ky lui lai 10 phut de khong lo don sat moc
-var POS_SHEET_HEADERS_ = ['STT', 'Ngày tạo đơn', 'Thẻ', 'Khách hàng', 'SĐT', '', '', 'Nguồn đơn', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Giá trị sau giảm giá', 'COD', 'Marketer', 'Trạng thái', '', 'Ghi chú đơn', 'Mã bộ đếm', 'Đơn giá', 'Mã đơn POS'];
+var POS_SHEET_HEADERS_ = ['STT', 'Ngày tạo đơn', 'Thẻ', 'Khách hàng', 'SĐT', '', '', 'Nguồn đơn', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Giá trị sau giảm giá', 'COD', 'Marketer', 'Trạng thái', '', 'Ghi chú đơn', 'Mã bộ đếm', 'Đơn giá', 'Mã đơn POS', 'Mã vận đơn', 'Đơn vị vận chuyển'];
 // GET co thu lai: 429 / 5xx → cho 1-2-4-8 giay (toi da 4 lan thu lai). Loi khac → nem loi (_posApiJson_). sleepFn de test.
 function _posGetJsonRetry_(url, sleepFn) {
   var sleep = sleepFn || function(ms) { Utilities.sleep(ms); };
@@ -949,11 +955,11 @@ function _posEnsureSheet_(ss) {
   var sh = ss.getSheetByName(POS_ORDERS_SHEET);
   if (!sh) { sh = ss.insertSheet(POS_ORDERS_SHEET); sh.getRange(1, 1, 1, POS_SHEET_WIDTH_).setValues([POS_SHEET_HEADERS_]); return sh; }
   if (sh.getMaxColumns() < POS_SHEET_WIDTH_) sh.insertColumnsAfter(sh.getMaxColumns(), POS_SHEET_WIDTH_ - sh.getMaxColumns());
-  if (!String(sh.getRange(1, POS_SHEET_WIDTH_).getValue() || '').trim()) sh.getRange(1, POS_SHEET_WIDTH_).setValue(POS_SHEET_HEADERS_[POS_SHEET_WIDTH_ - 1]);
+  for (var hc = POS_SHEET_BASE_WIDTH_; hc <= POS_SHEET_WIDTH_; hc++) if (!String(sh.getRange(1, hc).getValue() || '').trim()) sh.getRange(1, hc).setValue(POS_SHEET_HEADERS_[hc - 1]);   // dien tieu de cot T..V neu thieu
   return sh;
 }
 // Cot van ban (B..K, N..T) dat dinh dang '@' TRUOC khi ghi: SDT khong mat so 0, ngay "dd/MM/yyyy HH:mm" khong bi Sheets doi thanh Date. A, L, M giu so.
-function _posFmtTextCols_(sh, row, n) { sh.getRange(row, 2, n, 10).setNumberFormat('@'); sh.getRange(row, 14, n, 7).setNumberFormat('@'); }
+function _posFmtTextCols_(sh, row, n) { sh.getRange(row, 2, n, 10).setNumberFormat('@'); sh.getRange(row, 14, n, 9).setNumberFormat('@'); }
 function _posSyncCore_(o) {   // o: { dryRun, from, to, page, includeRemoved, clock, sleep, maxMs, pageSize }. Khong kiem quyen (ham goi phai kiem).
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('POS_API_KEY') || '').trim();
   if (!key) return { ok: false, error: 'Chua cai API key POS.' };
@@ -1266,7 +1272,9 @@ function _donReadSheetItems_(sheetName, rowOffset) {
   // posRow = so dong THAT trong sheet (header o dong 1) — de ke toan do lai tung don (Bao cao L). Chi gan o day (khong sua _donConvertRows_ dung chung voi Supabase backfill).
   return conv.items.map(function (it) {
     var o = it.obj; o.posRow = it.srcRow + (rowOffset || 0); if (rowOffset) o.posSheet = sheetName;
-    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid; }
+    if (isPos) { var pv = vals[it.srcRow - 2], pid = pv && pv.length > 19 && pv[19] != null ? String(pv[19]).trim() : ''; if (pid) o.posId = pid;
+      var vd = pv && pv.length > 20 && pv[20] != null ? String(pv[20]).trim() : '', dv = pv && pv.length > 21 && pv[21] != null ? String(pv[21]).trim() : '';   // U/V: ma van don + don vi van chuyen (chi gan khi co)
+      if (vd) o.maVanDon = vd; if (dv) o.donViVC = dv; }
     return o;
   });
 }

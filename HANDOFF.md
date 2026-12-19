@@ -1,3 +1,9 @@
+## 2026-12-19 (phiên Claude — MÃ VẬN ĐƠN (EMS) TỪ POS → CRM: BƯỚC 1/2 = BACKEND) — push main (cần deploy-gas xanh)
+- DUYÊN YÊU CẦU: lấy mã EMS trên POS vào CRM; phần thông tin khách hàng, nếu đang có đơn đi POS có mã thì cũng lấy được.
+- ✅ BƯỚC 1 `gas_v13.js` (+gas/*.gs khớp 100%): sheet `pos` thêm 2 cột **U = Mã vận đơn** (POS `partner.extend_code`), **V = Đơn vị vận chuyển** (`partner.partner_name`). `POS_SHEET_WIDTH_` 20→22 (giữ `POS_SHEET_BASE_WIDTH_`=20 cho mã bốc thăm, không ảnh hưởng); đồng bộ tự chèn 2 cột + tiêu đề nếu thiếu, so sánh U/V nên đơn cũ được BACKFILL khi nằm trong cửa sổ đồng bộ (mỗi 10 phút kéo đơn mới đổi). `_donReadSheetItems_` gán `maVanDon`/`donViVC`; `getDonOrdersByPhone_` (hồ sơ khách) trả `tracking`/`carrier`; `_posOrderToView_` (màn Đơn POS) cũng có. Không có partner → để trống.
+- Test: `tools/test-pos-tracking.js` (MỚI), `test-pos-sync-plan/io/order-row` cập nhật (22 cột); phá thử 5 kiểu, bắt 4 (kiểu còn lại chỉ là định dạng chữ ô U/V).
+- ⏭ BƯỚC 2 (web): hiện "🚚 EMS: mã" ở thẻ đơn trong hồ sơ khách (`_renderPosHistoryHtml_` js/03) + cột ở tab Đơn POS (js/110/99-d). Duyên: sau deploy-gas xanh bấm "Ghi vào sheet pos" 1–2 lần (hoặc đợi tick 10 phút) để điền mã cho đơn có sẵn; đơn cũ hơn cửa sổ đồng bộ cần chạy lại với khoảng ngày rộng hơn.
+
 ## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — MỤC 15: KD 1 / KD 2 THEO KÊNH (bước 1/2 xong)
 - ✅ Đã xong: `js/99-r-b-kd-channel.js` + `tools/test-b-kd-channel.js` (phá thử 5 kiểu đều đỏ): doanh thu mỗi đơn thuộc CHỦ PAGE bán (cấu hình mục 10): sale KD chạy page Boss → tính Boss; sale kênh Boss bán page công ty → tính page công ty; cột "Tổng" từng sale/phòng hiện HẾT mọi page. CHƯA nối vào báo cáo.
 - 🔧 Đang làm: nối vào cuối mục 14 trong `js/99-p-b-groups.js` + `index.html`.

@@ -12,7 +12,7 @@ const toSheet = (appendRow) => appendRow.slice();   // dong da ghi vao sheet (20
 // 1. Sheet rong → tat ca la don moi, STT tu 1, sap theo gio tao tang dan, cot T = ma don
 let p = plan([], [mk('M3', { inserted_at: '2026-12-03T01:00:00' }), mk('M1', { inserted_at: '2026-12-01T01:00:00' }), mk('M2', { inserted_at: '2026-12-02T01:00:00' })]);
 eq(p.appends.map(r => [r[0], r[19]]), [[1, 'M1'], [2, 'M2'], [3, 'M3']], 'sheet rong: STT 1..3, sap theo gio tao, cot T = ma don');
-ok(p.appends.every(r => r.length === 20) && p.updates.length === 0, 'dong 20 cot, khong co update');
+ok(p.appends.every(r => r.length === 22) && p.updates.length === 0, 'dong 22 cot, khong co update');
 // 2. Idempotent: chay lai voi sheet da co cac dong do → khong doi gi
 const sheet1 = p.appends.map(toSheet);
 let p2 = plan(sheet1, [mk('M1', { inserted_at: '2026-12-01T01:00:00' }), mk('M2', { inserted_at: '2026-12-02T01:00:00' }), mk('M3', { inserted_at: '2026-12-03T01:00:00' })]);
@@ -30,6 +30,14 @@ let q1 = plan(sheet1, [mk('M1', { inserted_at: '2026-12-01T01:00:00', note: 'chi
 eq([q1.updates.length, q1.updates[0] && q1.updates[0].row[16]], [1, 'chi doi ghi chu'], 'chi doi ghi chu (cot Q) → update');
 let s1 = plan(sheet1, [mk('M1', { inserted_at: '2026-12-01T01:00:00', items: [{ quantity: 1, variation_info: { name: 'SP', retail_price: 1200000, product_display_id: 'SP1' } }] })]);
 eq([s1.updates.length, s1.updates[0] && s1.updates[0].row[18]], [1, '1200000'], 'chi doi don gia niem yet (cot S) → update');
+// 3c. MA VAN DON (Duyen 19/12): dong cu chua co U/V, API vua co partner → UPDATE 1 lan (backfill); chay lai → khong doi; doi ma van don → update
+const withTrack = mk('M1', { inserted_at: '2026-12-01T01:00:00', partner: { extend_code: 'EE111VN', partner_name: 'EMS' } });
+let tk = plan(sheet1, [withTrack]);
+eq([tk.updates.length, tk.updates[0] && tk.updates[0].row[20], tk.updates[0] && tk.updates[0].row[21], tk.updates[0] && tk.updates[0].row[0]], [1, 'EE111VN', 'EMS', 1], 'don cu chua co U/V + API co van don → update, giu STT');
+let tk2 = plan(tk.updates.length ? [sheet1[0].map((v, k) => k === 20 ? 'EE111VN' : k === 21 ? 'EMS' : v)] : sheet1, [withTrack]);
+eq([tk2.updates.length, tk2.unchanged], [0, 1], 'da co van don giong nhau → khong update (idempotent)');
+let tk3 = plan([sheet1[0].map((v, k) => k === 20 ? 'EE111VN' : k === 21 ? 'EMS' : v)], [mk('M1', { inserted_at: '2026-12-01T01:00:00', partner: { extend_code: 'EE222VN', partner_name: 'EMS' } })]);
+eq(tk3.updates.length && tk3.updates[0].row[20], 'EE222VN', 'doi ma van don → update');
 // 4. Don moi sau khi sheet co STT lon → STT = max + 1 (khong dung so dong)
 const sheet3 = [Array(20).fill('')]; sheet3[0][0] = 120; sheet3[0][19] = 'M9';
 eq(plan(sheet3, [mk('M10')]).appends[0][0], 121, 'STT moi = STT lon nhat + 1');

@@ -34,7 +34,7 @@ function _posOrderToView_(r) {
   return { source: 'pos', orderId: 'POS-R' + (r.posRow || ''), posRow: r.posRow || 0, orderCode: posId || (mCode ? mCode[0] : ''), posId: posId, maBoDem: String(r.maBoDem || '').trim(), date: dt ? _vnYmd_(dt) : '', dateRaw: String(r.ngayTaoDon || ''),
     custName: String(r.khachHang || ''), phone: normPhone_(String(r.soDienThoai || '')), saleName: sales.join(', '), marketer: String(r.marketer || ''), nguon: String(r.nguonDon || ''),
     status: String(r.trangThai || ''), items: it.items, itemCount: it.items.length, qty: q, lineMismatch: it.lineMismatch, productRaw: String(r.sanPham || ''),
-    listTotal: list, discount: list > 0 ? Math.max(0, list - total) : 0, total: total, cod: Number(r.cod) || 0, paid: Number(r.tienTraTruoc) || 0, note: String(r.ghiChu || '') };
+    listTotal: list, discount: list > 0 ? Math.max(0, list - total) : 0, total: total, cod: Number(r.cod) || 0, paid: Number(r.tienTraTruoc) || 0, note: String(r.ghiChu || ''), tracking: String(r.maVanDon || ''), carrier: String(r.donViVC || '') };
 }
 // Nguon cua man "Don POS" (CHI XEM): giong nguon bao cao khi bat POS_SOURCE (don cu truoc POS_FROM + don sheet 'pos' tu POS_FROM) — nhung KHONG phu thuoc cong tac, de Duyen tra doi chieu (vd M49578) TRUOC khi bat. Khong doi bao cao.
 function _posViewSource_() {
@@ -426,8 +426,8 @@ function luckyActivateRun_(o) {
     var anyOpen = vals.some(function (r) { var st = String(r[9] == null ? '' : r[9]).trim().toLowerCase(); return st === 'cho' || st === 'active'; });
     if (!anyOpen) { res.skipped = 'no-open-codes'; return res; }
     var ps = getDTSS_().getSheetByName(POS_ORDERS_SHEET), pl = ps ? ps.getLastRow() : 0;
-    if (pl < 2 || ps.getMaxColumns() < POS_SHEET_WIDTH_) { res.skipped = 'no-pos'; return res; }
-    var first = Math.max(2, pl - LUCKY_POS_TAIL_ + 1), pv = ps.getRange(first, 1, pl - first + 1, POS_SHEET_WIDTH_).getValues();
+    if (pl < 2 || ps.getMaxColumns() < POS_SHEET_BASE_WIDTH_) { res.skipped = 'no-pos'; return res; }
+    var first = Math.max(2, pl - LUCKY_POS_TAIL_ + 1), pv = ps.getRange(first, 1, pl - first + 1, POS_SHEET_BASE_WIDTH_).getValues();
     var now = o.now || new Date(), iso = now.toISOString(), yday = _vnYmd_(new Date(now.getTime() - 86400000));
     var plan = luckyActivatePlan_(vals, pv, { graceDays: Math.floor(Number(getSetting_('luckyGraceDays'))), rules: getSetting_('luckyRules'), bonusMap: _csJsonSetting_('bonusProductMap', {}), todayYmd: yday, partialPos: first > 2 });
     plan.changes.forEach(function (c) {
