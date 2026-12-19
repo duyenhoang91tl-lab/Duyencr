@@ -1,7 +1,7 @@
-## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — XONG phần web (bước 2/3) — WEB: Ctrl+F5
-- ✅ Đã xong: `js/11-fn-srload.js` (`?v=20261219a`): `_srRenderB` gọi `_bgSectionsHtml_` ở cuối báo cáo B, CHỈ ADMIN, bọc try/catch; `index.html` nạp `js/99-p-b-groups.js`. Số liệu lấy dòng Theo Sale toàn công ty (đã gồm chia quầy), `d.groups` do máy chủ trả. test-b-groups (có kiểm tra đã nối), check-health, lazy-modules, dist-equivalence, dist-hash xanh.
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI — XONG (bước 3/3) — WEB: Ctrl+F5; cần deploy-gas xanh (key `bBossCfg`)
+- ✅ Đã xong: Nối `js/99-q-b-boss.js` vào mục 10 (bảng tổng 4 Boss + chi tiết từng Boss: (a) doanh thu nhân viên, (b) doanh thu theo kênh/page) và mục 14 (lọc Boss gồm team do Boss làm leader + nhân viên kênh Boss). `index.html` nạp q trước p. test-b-groups / b-boss / b-groups-gas, check-health, lazy-modules, dist-equivalence, dist-hash xanh.
 - 🔧 Đang làm: không.
-- ⏭ VIỆC KẾ TIẾP: Duyên: mở Báo cáo B (admin), Ctrl+F5, kéo xuống cuối: mục 8–14. Nếu mục 8/9 trống → kiểm tra deploy-gas đã xanh (cần `groups`) và Quầy/CSKH đã gán ở Phân loại Sale. Duyên xác nhận "Boss" = leader team (Tâm, Hưng, Huy, Xoan) — nếu khác (vd boss là nhóm tên riêng) báo để đổi cách gom.
+- ⏭ VIỆC KẾ TIẾP: DUYÊN LÀM: Báo cáo B → mục 10 → "⚙ Cài đặt Boss": (1) chọn mỗi page là Công ty hay Boss nào (mặc định chỉ 4 page công ty: HT 3, Hiền Phạm Tourmaline, Hiền Tour Shop, Facebook chính), (2) nhập nhân viên kênh của Hưng/Huy/Xoan (Tâm đã có 8 người). Chưa gán page thì phần (b) kênh Boss trống. CHƯA LÀM: báo cáo KD1/KD2 theo kênh (sale công ty chạy page Boss → chỉ tính Boss; sale kênh Boss bán page công ty → chỉ tính page công ty) — chờ Duyên chốt hiển thị.
 
 ## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY, BƯỚC 2/2: GIAO DIỆN) — XONG, push main (web: Ctrl+F5; GAS tự deploy)
 - ✅ Bộ lọc Báo cáo B (admin): công tắc "👁️ Hiện cả sale/kênh đã ẩn" (state `bShowHidden`, mặc định TẮT) → gửi `showHidden=1` cho 2 request `salesReportB` chính (js/11). LỌC THEO SALE thì backend tự hiện đủ, không cần bật.
