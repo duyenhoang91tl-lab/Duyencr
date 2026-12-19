@@ -3153,7 +3153,7 @@ var __viewExtraMemo_ = {}, __viewExtraShared_ = null;
 // Phan DUNG CHUNG cho moi tai khoan (doc Settings 1 lan / lan chay script): ban do ten->nhom Sale (da fold) + danh sach ten nhom "Quay" + phong CSKH.
 function _viewExtraShared_() {
   if (__viewExtraShared_) return __viewExtraShared_;
-  var sh = { chanByFold: {}, names: [] };
+  var sh = { chanByFold: {}, names: [], quay: [], cskh: [] };   // quay / cskh: cung danh sach nhung TACH RIENG (Bao cao B muc 8-15, 18/12/2026) — names van gop ca 2 nhu cu
   try {
     var chan = _csJsonSetting_('saleChannels', {});
     if (!chan || typeof chan !== 'object') chan = {};
@@ -3164,15 +3164,20 @@ function _viewExtraShared_() {
     readSaleGroups_().forEach(function (g) {
       if (/^(kenh)?quay/.test(_foldSaleKey_(g.key)) || /^(kenh)?quay/.test(_foldSaleKey_(g.label))) quayKeys[String(g.key)] = 1;
     });
-    Object.keys(chan).forEach(function (n) { if (quayKeys[String(chan[n])]) add(n); });
+    Object.keys(chan).forEach(function (n) { if (quayKeys[String(chan[n])]) { add(n); var qn = String(n || '').trim(); if (qn && sh.quay.indexOf(qn) < 0) sh.quay.push(qn); } });
     // (b) phong CSKH: key hoac nhan = "cskh"
     var cskhKeys = {};
     readDeptList_().forEach(function (d) { if (_foldSaleKey_(d.key) === 'cskh' || _foldSaleKey_(d.label) === 'cskh') cskhKeys[String(d.key)] = 1; });
     var sd = readSaleDepts_().raw || {};
-    Object.keys(sd).forEach(function (n) { if (cskhKeys[String(sd[n])]) add(n); });
+    Object.keys(sd).forEach(function (n) { if (cskhKeys[String(sd[n])]) { add(n); var cn = String(n || '').trim(); if (cn && sh.cskh.indexOf(cn) < 0) sh.cskh.push(cn); } });
   } catch (e) { Logger.log('_viewExtraShared_: ' + e); }
   __viewExtraShared_ = sh;
   return sh;
+}
+// Bao cao B muc 8-15 (Duyen 18/12/2026): tra danh sach ten sale nhom Quay + phong CSKH (tach rieng) de trinh duyet gom dong bySale. KHONG nam trong cache bao cao (dinh vao ket qua SAU reportBCached_) nen doi cai dat la co hieu luc ngay.
+function _bGroupNames_() {
+  var sh = _viewExtraShared_();
+  return { quay: (sh.quay || []).slice(), cskh: (sh.cskh || []).slice() };
 }
 function _viewExtraNames_(user) {
   var res = { sale: false, names: [] };
@@ -3745,7 +3750,9 @@ function doGetCore_(e) {
     }
     if (action === 'salesReportB') {
       var pB = e.parameter || {};
-      return jsonOut_(reportBCached_(_reportBFilters_(pB), pB.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
+      var resBG = reportBCached_(_reportBFilters_(pB), pB.refresh === '1');
+      try { if (resBG && typeof resBG === 'object') resBG.groups = _bGroupNames_(); } catch (eBG) {}   // muc 8-15 Bao cao B: Quay + CSKH (ngoai cache)
+      return jsonOut_(resBG);   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
     }
     // So lieu ca nhan cua 1 CS cho extension Pancake AI (chi doc) — xem buildCsStats_.
     if (action === 'csStats') {
