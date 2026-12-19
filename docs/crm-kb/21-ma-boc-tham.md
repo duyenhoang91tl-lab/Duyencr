@@ -41,3 +41,9 @@ Mã `trung` (đã trúng) CHIẾM hạn mức đơn như `active` (`_luckyBatche
 - `luckyList_` hiện tên khách đầu cho mọi dòng cùng SĐT (dữ liệu cũ nhiều tên không cần sửa tay).
 - Chống trùng lô KHÔNG phụ thuộc tên: cùng SĐT + cùng ngày còn mã chờ/active → DUP kể cả tên khác. Cùng SĐT, ngày khác vẫn tạo được (đơn ngày khác) nhưng tính cho khách đầu. Lô `huy` (vd quá hạn) không tính là trùng.
 - Test: `tools/test-lucky-onename.js` (21 ca, phá thử 7 kiểu đều đỏ).
+
+## Trang tạo mã tối giản cho CS: `luckycs.html` (20/12/2026)
+- 1 file tĩnh (không nạp tài nguyên ngoài), cùng nơi với `luckyview.html`; CS đăng nhập tài khoản CRM (action `webLogin`), nhập SĐT + ngày đặt + số mã (1–10) → gọi `luckyCreate` bằng token → hiện mã + câu gửi khách + nút Copy; có danh sách các lô đã tạo trong lần mở trang (chỉ trong bộ nhớ, tải lại là mất).
+- Dùng chung khoá `vt_token` với `viettat.html` nên đã đăng nhập bên đó là vào thẳng. KHÔNG lưu mật khẩu. Không có `force`: trùng lô (DUP) chỉ báo + hiện mã đã có, quản lý/admin tạo thêm lô trên CRM.
+- Tên người tạo do server lấy từ token (trang không gửi `saleName`). Test: `tools/test-lucky-cs.js` (chạy trong deploy-web). Đã thêm vào `tools/build-dist.js` + `deploy-web.yml`.
+- Trang khách `luckyview.html` hiện 4 nhãn: **Chờ đơn** (`cho`) · **Đã kích hoạt** (`active`) · **Hủy** (`huy`) · **🏆 Trúng thưởng** (`trung`).

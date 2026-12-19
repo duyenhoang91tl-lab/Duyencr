@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#b30a0a">
+<title>Tạo mã trúng thưởng</title>
+<style>
+:root{--bg:#f6f3ef;--card:#fff;--tx:#2b1d17;--mu:#7a675c;--bd:#e3d7cc;--pri:#b30a0a;--pri2:#8e0707;--in:#fff;--ok:#15803d;--okb:#dcfce7;--no:#b91c1c;--nob:#fee2e2;--wt:#92400e;--wtb:#fef3c7}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1210;--card:#271a16;--tx:#f5e8df;--mu:#b9a396;--bd:#4a3329;--pri:#e04646;--pri2:#b30a0a;--in:#1f1411;--ok:#86efac;--okb:#14391f;--no:#fca5a5;--nob:#4a1414;--wt:#fcd34d;--wtb:#46330d}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:480px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+h1{margin:0;font-size:20px;flex:1}
+.who{font-size:13px;color:var(--mu)}
+.link{background:none;border:0;color:var(--pri);font:inherit;font-size:13px;padding:6px;cursor:pointer;text-decoration:underline}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mu);margin:12px 0 6px}
+label:first-child{margin-top:0}
+input{width:100%;font:inherit;font-size:17px;padding:12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--in);color:var(--tx)}
+input:focus{outline:3px solid var(--pri);outline-offset:1px}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.step{display:flex;align-items:stretch;gap:8px}
+.step button{flex:0 0 52px;font-size:22px;font-weight:700;border:1.5px solid var(--bd);border-radius:10px;background:var(--in);color:var(--tx);cursor:pointer}
+.step input{text-align:center;font-weight:700}
+.btn{width:100%;margin-top:16px;border:0;border-radius:10px;background:var(--pri);color:#fff;font:inherit;font-weight:700;font-size:17px;padding:14px;cursor:pointer}
+.btn:active{background:var(--pri2)}
+.btn:disabled{opacity:.55}
+.btn.sec{background:var(--card);color:var(--pri);border:1.5px solid var(--pri);margin-top:10px}
+.msg{padding:12px;border-radius:10px;font-size:15px;margin-top:12px}
+.msg.err{background:var(--nob);color:var(--no)}
+.msg.inf{background:var(--wtb);color:var(--wt)}
+.msg.ok{background:var(--okb);color:var(--ok);font-weight:700}
+.codes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:17px;letter-spacing:.5px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--pri);color:var(--pri)}
+pre{white-space:pre-wrap;word-break:break-word;margin:10px 0 0;padding:12px;border-radius:10px;background:var(--in);border:1px dashed var(--bd);font:inherit;font-size:15px}
+.note{font-size:13px;color:var(--mu);margin-top:10px}
+h2{margin:0 0 8px;font-size:15px}
+.hist{border-top:1px solid var(--bd);padding:10px 0;display:flex;gap:8px;align-items:center}
+.hist:first-of-type{border-top:0}
+.hist .t{flex:1;min-width:0;font-size:14px}
+.hist .t b{font-family:ui-monospace,Menlo,Consolas,monospace}
+.hist button{flex:0 0 auto;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);border-radius:8px;font:inherit;font-size:13px;padding:6px 10px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+  <header>
+    <h1>🎁 Tạo mã trúng thưởng</h1>
+    <span class="who" id="who"></span>
+    <button type="button" class="link" id="logout" hidden>Thoát</button>
+  </header>
+
+  <form class="card" id="login" hidden>
+    <label for="u">Tài khoản CRM</label>
+    <input id="u" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="p">Mật khẩu</label>
+    <input id="p" type="password" autocomplete="current-password">
+    <button class="btn" id="lgo" type="submit">Đăng nhập</button>
+    <div id="lmsg"></div>
+  </form>
+
+  <div id="main" hidden>
+    <form class="card" id="form">
+      <label for="ph">Số điện thoại khách</label>
+      <input id="ph" type="tel" inputmode="tel" placeholder="09xx xxx xxx" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="dt">Ngày đặt hàng</label>
+          <input id="dt" type="date">
+        </div>
+        <div>
+          <label for="n">Số mã (1–10)</label>
+          <div class="step">
+            <button type="button" id="dn" aria-label="Giảm">−</button>
+            <input id="n" type="number" inputmode="numeric" min="1" max="10" value="1">
+            <button type="button" id="up" aria-label="Tăng">+</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="go" type="submit">Tạo mã</button>
+      <div id="out"></div>
+    </form>
+
+    <div class="card" id="histbox" hidden>
+      <h2>Đã tạo trong lần mở này</h2>
+      <div id="hist"></div>
+    </div>
+    <p class="note">Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn. Khách tra mã tại trang <a href="luckyview.html" target="_blank" rel="noopener">luckyview.html</a>.</p>
+  </div>
+</div>
+
+<script>
+var GAS = 'https://script.google.com/macros/s/AKfycbx3QT6YIzQ7SQEwQPkljVeEdmTSBQQSxtTp2hTFYOeCKB_K4BHcUTSLi54LlmB9q_E6sQ/exec';
+function $(id) { return document.getElementById(id); }
+// Lưu trữ chỉ là tiện ích: có thể bị chặn (cửa sổ ẩn danh…) → bọc try/catch, trang vẫn chạy.
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } }
+// Dùng chung phiên với viettat.html (cùng khoá vt_token) nên đăng nhập ở đó là vào được đây.
+function tok() { var t = ls('vt_token'); if (t) return t; return Number(ls('ome_sess_exp')) > Date.now() ? ls('ome_sess_token') : ''; }
+var USER = ls('lcs_user'), MEM = [];
+
+function today() {
+  try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); }
+  catch (e) { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+}
+function normPhone(raw) {
+  var d = String(raw || '').replace(/\D/g, '');
+  if (d.indexOf('84') === 0 && d.length >= 11) d = '0' + d.slice(2);
+  return d;
+}
+function check(phone, date, n) {
+  if (!/^0\d{9,10}$/.test(phone)) return 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + 'T00:00:00Z'))) return 'Chọn ngày đặt hợp lệ.';
+  if (!(Number.isInteger(n) && n >= 1 && n <= 10)) return 'Số mã phải là số nguyên từ 1 đến 10.';
+  return '';
+}
+function show(logged) {
+  $('login').hidden = logged; $('main').hidden = !logged; $('logout').hidden = !logged;
+  $('who').textContent = logged ? (USER || '') : '';
+  if (logged && !$('dt').value) $('dt').value = today();
+}
+function box(cls, text) { var d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; return d; }
+function setOut(node) { var o = $('out'); o.textContent = ''; if (node) o.appendChild(node); }
+function copy(text, btn, label) {
+  function done(t) { var old = label; btn.textContent = t; setTimeout(function () { btn.textContent = old; }, 1800); }
+  try { navigator.clipboard.writeText(text).then(function () { done('✓ Đã copy'); }, function () { done('Không copy được'); }); }
+  catch (e) { done('Không copy được'); }
+}
+function logout(msg) {
+  ls('vt_token', ''); ls('ome_sess_token', ''); ls('lcs_user', ''); USER = ''; show(false);
+  $('lmsg').textContent = ''; if (msg) $('lmsg').appendChild(box('err', msg));
+}
+
+async function post(body) {
+  var r = await fetch(GAS, { method: 'POST', redirect: 'follow', body: JSON.stringify(body) });
+  return r.json();
+}
+
+$('login').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var u = $('u').value.trim(), p = $('p').value, btn = $('lgo');
+  if (!u || !p) { $('lmsg').textContent = ''; $('lmsg').appendChild(box('err', 'Nhập đủ tài khoản và mật khẩu.')); return; }
+  btn.disabled = true; $('lmsg').textContent = '';
+  try {
+    var d = await post({ action: 'webLogin', username: u, password: p });
+    if (!d || !d.ok || !d.token) { $('lmsg').appendChild(box('err', (d && d.error) || 'Đăng nhập không được.')); btn.disabled = false; return; }
+    ls('vt_token', d.token);
+    USER = (d.user && (d.user.name || d.user.username)) || u; ls('lcs_user', USER);
+    $('p').value = ''; btn.disabled = false; show(true);
+  } catch (e) { $('lmsg').appendChild(box('err', 'Lỗi kết nối, thử lại.')); btn.disabled = false; }
+});
+$('logout').addEventListener('click', function () { logout(''); });
+$('dn').addEventListener('click', function () { var v = parseInt($('n').value, 10) || 1; $('n').value = Math.max(1, v - 1); });
+$('up').addEventListener('click', function () { var v = parseInt($('n').value, 10) || 1; $('n').value = Math.min(10, v + 1); });
+
+function addHist(phone, date, codes, text) {
+  MEM.unshift({ phone: phone, date: date, codes: codes, text: text });
+  var h = $('hist'); h.textContent = '';
+  MEM.forEach(function (m) {
+    var row = document.createElement('div'); row.className = 'hist';
+    var t = document.createElement('div'); t.className = 't';
+    var b = document.createElement('b'); b.textContent = m.phone; t.appendChild(b);
+    t.appendChild(document.createTextNode(' · ' + m.date + ' · ' + m.codes.join(', ')));
+    var c = document.createElement('button'); c.type = 'button'; c.textContent = '📋 Copy';
+    c.addEventListener('click', function () { copy(m.text, c, '📋 Copy'); });
+    row.appendChild(t); row.appendChild(c); h.appendChild(row);
+  });
+  $('histbox').hidden = false;
+}
+
+$('form').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var phone = normPhone($('ph').value), date = $('dt').value, n = Number($('n').value);
+  var bad = check(phone, date, n);
+  if (bad) { setOut(box('err', '⚠ ' + bad)); return; }
+  if (!tok()) { logout('Phiên đăng nhập đã hết — đăng nhập lại.'); return; }
+  var go = $('go'); go.disabled = true; setOut(box('inf', '⏳ Đang tạo mã...'));
+  var d;
+  try { d = await post({ action: 'luckyCreate', token: tok(), phone: phone, date: date, n: n }); }
+  catch (e) { go.disabled = false; setOut(box('err', '⚠ Không kết nối được máy chủ, thử lại.')); return; }
+  go.disabled = false;
+  if (d && d.code === 'AUTH') { logout('Phiên đăng nhập đã hết — đăng nhập lại.'); return; }
+  if (d && d.ok) {
+    var wrap = document.createElement('div');
+    wrap.appendChild(box('ok', '✅ Đã tạo ' + (d.codes || []).length + ' mã cho ' + phone));
+    var cs = document.createElement('div'); cs.className = 'codes';
+    (d.codes || []).forEach(function (c) { var s = document.createElement('span'); s.className = 'chip'; s.textContent = c; cs.appendChild(s); });
+    wrap.appendChild(cs);
+    var pre = document.createElement('pre'); pre.textContent = String(d.text || ''); wrap.appendChild(pre);
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn'; cp.textContent = '📋 Copy câu gửi khách';
+    cp.addEventListener('click', function () { copy(String(d.text || ''), cp, '📋 Copy câu gửi khách'); });
+    wrap.appendChild(cp);
+    var nt = document.createElement('div'); nt.className = 'note'; nt.textContent = 'Trạng thái ban đầu: Chờ đơn. Tự chuyển sang Đã kích hoạt khi có đơn POS đúng khách.'; wrap.appendChild(nt);
+    setOut(wrap);
+    addHist(phone, date, d.codes || [], String(d.text || ''));
+    $('ph').value = ''; $('n').value = 1;
+    return;
+  }
+  var errBox = document.createElement('div');
+  var msg = (d && d.code === 'DUP') ? ((d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ quản lý tạo trên CRM.')
+    : (d && d.code === 'BUSY') ? 'Hệ thống đang bận, thử lại sau vài giây.'
+    : (d && d.error) || 'Không tạo được mã.';
+  errBox.appendChild(box('err', '⚠ ' + msg));
+  if (d && d.code === 'DUP' && d.existing && d.existing.length) {
+    var ex = document.createElement('div'); ex.className = 'codes';
+    d.existing.forEach(function (c) { var s = document.createElement('span'); s.className = 'chip'; s.textContent = c; ex.appendChild(s); });
+    errBox.appendChild(document.createTextNode('Mã đã có:')); errBox.appendChild(ex);
+  }
+  setOut(errBox);
+});
+
+show(!!tok());
+</script>
+</body>
+</html>

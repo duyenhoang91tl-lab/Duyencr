@@ -16,6 +16,7 @@ on:
       - 'icon-*.png'
       - 'viettat*'
       - 'luckyview.html'
+      - 'luckycs.html'
       - 'tools/build-dist.js'
       - 'tools/test-dist-equivalence.js'
       - 'cloudflare-web/**'
@@ -52,6 +53,9 @@ jobs:
 
       - name: Kiểm tra trang tra cứu mã bốc thăm cho khách (luckyview.html)
         run: node tools/test-lucky-view.js
+
+      - name: Kiểm tra trang tạo mã cho CS (luckycs.html)
+        run: node tools/test-lucky-cs.js
 
       - name: Kiểm tra bộ nạp-khi-cần (js/00-lazy.js)
         run: node tools/test-lazy-js.js
