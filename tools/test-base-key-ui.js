@@ -145,6 +145,8 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     };
     const tick = () => new Promise(r => setTimeout(r, 15));
     const H = b => b.action === 'baseKeyStatus' ? { ok: true, configured: true, masked: 'abc***789', host: 'workflow.a.com' }
+      : b.action === 'baseAutoStatus' ? { ok: true, configured: true, trigger: !!globalThis.__autoOn, triggerKnown: true, everyMinutes: 10, days: 2, flows: ['12747', '10641'], tick: globalThis.__autoTick || null }
+      : b.action === 'baseAutoTrigger' ? (globalThis.__autoFail ? { ok: false, error: 'thieu quyen' } : (globalThis.__autoOn = b.on === true, { ok: true }))
       : b.action === 'baseKeyTest' ? { ok: true, host: 'workflow.a.com', workflows: 1, names: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }] }
       : b.action === 'baseKeySave' ? { ok: true, masked: 'x***y', host: 'workflow.a.com' }
       : b.action === 'baseKeyDelete' ? { ok: true }
@@ -162,11 +164,21 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     E = mkWin({ username: ' DuyenHT ' }, H); await E.w.baseKeyOpen_(); await tick();
     const ov = () => E.w.document.getElementById('basekey-ov'), q = s => ov().querySelector(s), click = s => { q(s).click(); return tick(); };
     ok(ov() && E.calls[0].action === 'baseKeyStatus' && E.calls[0].token === 'TOK' && /abc\*\*\*789/.test(q('#basekey-body').textContent), 'duyenht (viết hoa/thừa khoảng trắng): mở + tải trạng thái');
+    // B4-2: khối tự động ghi
+    ok(/Đang tắt/.test(q('#basekey-auto').textContent) && /10 phút/.test(q('#basekey-auto').textContent) && /Chưa có lần chạy/.test(q('#basekey-auto').textContent) && q('[data-basekey="autoon"]') && !q('[data-basekey="autooff"]'), 'tự động: đang tắt, 10 phút, chưa chạy lần nào, có nút Bật');
+    globalThis.__autoFail = true; await click('[data-basekey="autoon"]'); await tick();
+    ok(/thieu quyen/.test(q('#basekey-msg').textContent) && q('[data-basekey="autoon"]'), 'tự động: bật lỗi → báo lỗi, giữ nút Bật');
+    globalThis.__autoFail = false; globalThis.__autoTick = { t: '2026-12-19T03:00:00.000Z', ok: true, unchanged: true, fetched: 4, ms: 900 };
+    await click('[data-basekey="autoon"]'); await tick();
+    const ao = E.calls.filter(c => c.action === 'baseAutoTrigger'); ok(ao.length === 2 && ao[1].on === true && ao[1].token === 'TOK', 'tự động: Bật → baseAutoTrigger on:true kèm token');
+    ok(/ĐANG BẬT/.test(q('#basekey-auto').textContent) && q('[data-basekey="autooff"]') && /bỏ qua ghi/.test(q('#basekey-auto').textContent), 'tự động: tải lại → ĐANG BẬT, nút Tắt, hiện "bỏ qua ghi"');
+    await click('[data-basekey="autooff"]'); await tick(); ok(/Đang tắt/.test(q('#basekey-auto').textContent) && E.calls.filter(c => c.action === 'baseAutoTrigger').pop().on === false, 'tự động: Tắt → on:false, hiện Đang tắt');
+    const N0 = E.calls.length;
     // Lưu: thiếu key / thiếu host → không gọi
     q('#basekey-host').value = ''; q('#basekey-in').value = ''; await click('[data-basekey="save"]');
-    ok(/Dán access token/.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu key → báo, không gọi máy chủ');
+    ok(/Dán access token/.test(q('#basekey-msg').textContent) && E.calls.length === N0, 'Lưu thiếu key → báo, không gọi máy chủ');
     q('#basekey-in').value = 'KEYKEYKEYKEY1'; q('#basekey-host').value = ''; await click('[data-basekey="save"]');
-    ok(/tên miền/i.test(q('#basekey-msg').textContent) && E.calls.length === 1, 'Lưu thiếu tên miền → báo, không gọi máy chủ');
+    ok(/tên miền/i.test(q('#basekey-msg').textContent) && E.calls.length === N0, 'Lưu thiếu tên miền → báo, không gọi máy chủ');
     q('#basekey-host').value = 'a.com'; await click('[data-basekey="save"]'); await tick();
     const sv = E.calls.find(c => c.action === 'baseKeySave');
     ok(sv && sv.key === 'KEYKEYKEYKEY1' && sv.domain === 'a.com' && /Đã lưu/.test(q('#basekey-msg').textContent), 'Lưu đủ → gọi baseKeySave kèm key + domain, báo đã lưu');

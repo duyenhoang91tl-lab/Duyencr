@@ -5,6 +5,10 @@
 - ⏭ VIỆC KẾ TIẾP (Duyên): Ctrl+F5; Menu Zalo AI → "📚 Mẫu tin & viết tắt" → "🏷 Gán mã sale": gõ NA + tên → Lưu; tải lại Pancake AI/Zalo AI ở chrome://extensions; thử gõ viết tắt NATCchung.
 
 
+## 2026-12-19 (BASE B4-2: NÚT BẬT/TẮT TỰ ĐỘNG GHI ĐƠN BASE TRÊN WEB) — XONG, push main
+- `js/112-base-key.js` (v=20261219d): khối "⏱ Tự động ghi đơn Base (như POS)" trong hộp thoại Kết nối Base (chỉ duyenht, chỉ hiện khi đã cài key): trạng thái ĐANG BẬT/Đang tắt, nút ▶ Bật / ⏹ Tắt (gọi `baseAutoTrigger`), 🔄 Làm mới, dòng "Lần chạy gần nhất" (ghi mới/sửa/đã có, hoặc "Base không có thay đổi, bỏ qua ghi", hoặc lỗi/khóa bận). Bật lỗi thiếu quyền → báo lỗi, giữ nút (dự phòng: chạy `baseAutoCaiTrigger` trong Apps Script Editor). Test: tools/test-base-key-ui.js (cần jsdom).
+- ⏭ Việc kế tiếp: Duyên Ctrl+F5 → Kết nối Base → Bật tự động, rồi xem Apps Script → Executions sau 1 ngày (giờ trigger). Còn: Play app bước 3–4; Mã bốc thăm B4b/B5/B7/B9.
+
 ## 2026-12-19 (phiên Claude — MÃ SALE DẠNG CHỮ (VD "NA"): BƯỚC 3/4 XONG = EXTENSION PANCAKE AI + ZALO AI)
 - (Ghi chú: 2 mục 17/12 phía dưới cùng phiên này, ghi nhầm ngày — hôm nay là 19/12.)
 - ✅ BƯỚC 3: `extension-pancake/pancake-viettat.js` đọc mã sale CHỮ HOA do admin gán (NA, NHA…) đứng đầu ký tự tắt (NATCchung = sale NA + TC; mã dài nhất khớp trước); mã chữ thường tự thêm trên máy (`mySale`, vd ha) GIỮ luật cũ (sau mã phải là chữ HOA). Dropdown Sale xếp số tăng dần trước, chữ A–Z sau. `node tools/derive-zalo-viettat.js` sinh lại `extension-zalo/zalo-viettat.js` (--check khớp). Manifest 2 extension → `2026.12.19.1`. Test `tools/test-viettat-ext-saledrop.js` (+6 ca; phá thử: bỏ ngoại lệ chữ HOA / bỏ lọc A–Z đều đỏ; riêng đổi cách sắp xếp là tương đương hành vi). Mọi test viết tắt xanh.
