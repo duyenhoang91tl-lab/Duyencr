@@ -43,7 +43,7 @@ Cả 2 extension gọi chung 1 URL GAS.
 - (Từ 2026-10-11 deploy tự động nên KHÔNG còn bắt buộc nhắc bước này; chỉ cần khi Duyên chủ động muốn nút Copy trả mã mới.)
 
 ## 15 quy tắc bắt buộc khi sửa code (quy tắc 5 = merge-only, xem mục QUY TẮC GIT ở đầu file; quy tắc 14 = chỉ sửa theo yêu cầu mới nhất; quy tắc 15 = song song Zalo AI ⇄ Pancake AI, xem `08-extension-parity.md`)
-1. Luôn clone repo MỚI NHẤT bằng token người dùng gửi trong tin nhắn đó (không dùng lại token cũ). Đọc kỹ file liên quan (view/grep) trước khi sửa.
+1. Luôn clone repo MỚI NHẤT bằng token người dùng gửi. **Trong MỘT phiên làm việc, người dùng đã gửi token thì cứ dùng token đó cho mọi lần clone/pull/push đến hết phiên (Duyên chốt 18/12/2026) — không đòi gửi lại sau mỗi tin nhắn.** Người dùng gửi token MỚI giữa phiên thì dùng token mới. Sang PHIÊN MỚI thì không dùng lại token phiên cũ, chờ người dùng gửi. Đọc kỹ file liên quan (view/grep) trước khi sửa.
 2. Sửa `gas_v13.js` → chạy `split-gas` + `--check`, push; deploy TỰ ĐỘNG, KHÔNG nhắc deploy/đồng bộ mã (mục trên).
 3. Sửa JS/CSS extension → nhắc reload extension.
 4. Trước khi commit luôn syntax-check: `node -c` cho file `.js`; với client Sasum: `for f in js/*.js; do node -c $f; done` (code client đã tách khỏi `index.html` ra `js/`); khối `<script>` inline còn lại trong `index.html` (nhỏ, <40 dòng) check bằng Function constructor trong Node, bỏ qua `type="text/plain"`. Không commit code chưa kiểm tra.
@@ -52,7 +52,7 @@ Cả 2 extension gọi chung 1 URL GAS.
 7. Sửa hàm dùng chung (vd `_srChartSvg`, `_donSaleNamesFromThe_`, `mergeExtFields_`, `_SRB_COMBO_CFG`...) → grep TOÀN BỘ nơi gọi trước.
 8. Trước khi kết luận "không có lỗi": test bằng ví dụ thực tế người dùng đưa (mô phỏng logic bằng Node), không chỉ đọc code.
 9. Không sửa thư mục `extension/`.
-10. Token GitHub người dùng dán: chỉ dùng cho đúng thao tác, KHÔNG lưu đâu cả. Thấy dán nhiều lần → nhắc nhẹ nên revoke/tạo token mới.
+10. Token GitHub người dùng dán: chỉ dùng cho thao tác GitHub của phiên này (clone/pull/push), KHÔNG lưu vào file/memory/tài liệu/git config/remote URL; hết phiên là bỏ. Thấy dán nhiều lần → nhắc nhẹ nên revoke/tạo token mới.
 11. Phát hiện quy ước/lỗi mới đáng nhớ → đề xuất cập nhật đúng file KB.
 12. Làm xong phần nào push ngay phần đó (từng mục nhỏ) kèm việc cần làm tiếp, để phiên khác tiếp tục được.
 13. (Đã thay 2026-10-11) Sửa `gas_v13.js`/`cloudflare/`/`supabase/` → KHÔNG nhắc deploy GAS / Worker / Supabase / đồng bộ mã: đã tự động qua GitHub Actions. Chỉ báo "workflow tự deploy" + Ctrl+F5 nếu đổi web; chỉ nhắc khi workflow đỏ hoặc cần chạy hàm tay. Không còn khối `gas-code-v9`.

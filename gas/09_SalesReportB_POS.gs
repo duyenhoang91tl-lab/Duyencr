@@ -762,7 +762,8 @@ function buildSalesReportB_(filters) {
   // ke VI DU (toi da 30 dong) phia sau.
   var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], gocBiLoaiFull: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
   var _th0 = Date.now();
-  var hiddenB_ = _donHiddenChecker_();
+  var sfSeen_ = saleFilterFold.length ? {} : null, sfSeenN_ = 0;   // ten sale thay tren cac don KHONG khop bo loc (de goi y khi loc khong ra)
+  var hiddenB_ = filters.showHidden ? null : _donHiddenChecker_();   // showHidden (loc theo Sale / cong tac toan cong ty) => KHONG an theo hiddenSales/hiddenChannels
   var ovrSaleMap_ = _orderSaleOvrMap_();
   _pf.hiddenOvrMs = Date.now() - _th0;
   var matched = [];
@@ -860,7 +861,7 @@ function buildSalesReportB_(filters) {
       }
       var hit = false;
       for (var si = 0; si < saleFilterFold.length; si++) { if (salesOnRow.indexOf(saleFilterFold[si]) !== -1) { hit = true; break; } }
-      if (!hit) continue;
+      if (!hit) { if (sfSeenN_ < 4000) { _donSaleNamesFromThe_(effRow.theSale).forEach(function(nm) { if (!sfSeen_[nm]) { sfSeen_[nm] = 1; sfSeenN_++; } }); } continue; }
     }
     // AN theo cai dat admin (hiddenSales/hiddenChannels) — giong Bao cao A: don chi bi an khi MOI sale tren don deu bi an; hoac kenh bi an.
     if (hiddenB_) {
@@ -1096,6 +1097,7 @@ function buildSalesReportB_(filters) {
     acct: acctStats,
     bhPrepaid: bhPrepaid,
     ghepCheck: { count: ghepCheckCount, list: ghepCheck },
+    saleFilterInfo: saleFilterFold.length ? _saleFilterInfo_(saleFilterArr, matched.length, sfSeen_, !!filters.showHidden) : null,
     ghep: (function(){ ghepStats.cotBase = baseIdx ? baseIdx.colIdx : null; ghepStats.loi = ghepErr; ghepStats.msDocBase = ghepMs; ghepStats.ver = 'bodem-u-v3'; ghepStats.dbgBase = _BASE_DETECT_DBG_; return ghepStats; })(), // thong ke ghep don Pos<->Base: donCoMa, daGhep, khongKhopCount/trungDonGocCount (SO THAT, khong gioi han) + khongKhop[]/trungDonGoc[] (toi da 30 VI DU dau tien, dung .xxxCount de hien so luong, KHONG dung .length cua 2 mang nay — da tung bi chan tran am tham o 30)
     orders: (function(){ var _o0 = Date.now(); _pf.truocOrders = _o0 - _pf.t0 - _pf.tong; var _ordersOut = matched.map(function(m){   // do 01/12: posB do ngoai > mốc tong ~5,5 s => do rieng: truocOrders = cac truong truoc 'orders' (ms sau moc tong), dungOrders = dung mang orders
       return {

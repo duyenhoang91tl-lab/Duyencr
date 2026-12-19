@@ -1,158 +1,159 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  BÁO CÁO B — MỤC 8–15 (Duyên 18/12/2026): tổng kết + danh sách TỪNG SALE theo Quầy / CSKH / Boss / toàn công ty.
-//   8 Quầy · 9 CSKH · 10 Boss  = bảng TỔNG KẾT cả nhóm (số đơn, doanh thu, COD…)
-//   11 Quầy · 12 CSKH · 13 Quầy+CSKH · 14 Boss = DANH SÁCH TỪNG SALE trong nhóm
-//   15 Danh sách TOÀN CÔNG TY (mọi người phát sinh đơn) + ô lọc: Toàn công ty · Phòng KD chung/1/2 · Quầy · CSKH · Quầy+CSKH · từng Boss.
-//  Nguồn: dòng bySale TOÀN CÔNG TY (bSaleMergedAll_) + d.orders (đếm đơn KHÔNG trùng) — KHÔNG bị bộ lọc Sale giới hạn, như mục 1. Chỉ admin thấy (như mục 4–7).
-//  Quầy = người trong nhóm Sale "Quầy" (saleChannels) · CSKH = người trong phòng CSKH (saleDepts) — máy chủ trả d.groups {quay,cskh} (ngoài cache); chưa có thì Quầy lấy từ SALE_CHANNELS ở trình duyệt.
-//  BOSS = LEADER của team trong Quản lý Team (Tâm, Hưng, Huy, Xoan): khớp theo TỪ trong tên leader (bỏ dấu) → "Huy" KHÔNG khớp "Huyền"; "Hưng"/"Hùng" cùng "hung" nên có thể nhầm 2 người.
-//  Hàm thuần dựa vào các hàm có sẵn của js/11: _srTeamFold_, _srTeamFind_, _srTeamNameSet_, _srTeamPick_, _srDistinctOrdersOf_, _srSecBanner_, _srMoney, _srTotalRowHtml_, fmt, esc. Test: tools/test-b-groups.js
+//  BÁO CÁO B — MỤC 8–14 (Duyên yêu cầu 2026-12-19): xem doanh thu theo Quầy / CSKH / Boss / toàn công ty.
+//   8  Tổng kết nhóm Quầy            11 Danh sách sale Quầy
+//   9  Tổng kết phòng CSKH           12 Danh sách sale CSKH
+//   10 Tổng kết theo 4 Boss          13 Danh sách Quầy + CSKH (gộp, mỗi người 1 dòng)
+//        (Tâm, Hưng, Huy, Xoan)      14 Danh sách TOÀN CÔNG TY (mọi người có đơn) + ô lọc theo các nhóm của mục 1–13
+//  Nguồn: dòng "Theo Sale" của B (đã gồm chia quầy), d.groups = {quay, cskh} do máy chủ trả (gas_v13.js _bGroupNames_, ngoài cache báo cáo).
+//  "Boss" = người xây kênh/page riêng (Duyên chốt 2026-12-19): nhân viên của Boss = team mà Boss làm leader (khớp theo TỪ: "Huyền" ≠ "Huy") + nhân viên kênh Boss cài ở mục 10 (js/99-q-b-boss.js, cùng nơi tính doanh thu theo page).
+//  Số đơn của 1 nhóm = đơn THỰC không trùng (đơn bán chung nhiều người chỉ đếm 1 lần) khi có d.orders; không có thì cộng từng người.
+//  Thuần tính toán + dựng HTML (test: tools/test-b-groups.js). Được gọi từ _srRenderB (js/11) trong khối chỉ admin.
 // ═══════════════════════════════════════════════════════════════════════════
 var _BG_BOSSES_ = [{ key: 'tam', label: 'Tâm' }, { key: 'hung', label: 'Hưng' }, { key: 'huy', label: 'Huy' }, { key: 'xoan', label: 'Xoan' }];
-var _BG_COLOR_ = { quay: '#b45309', cskh: '#0e7490', boss: '#6d28d9', all: '#047857' };
-var _bgCtx_ = null;   // { rows, d, sets, labels } của lần vẽ gần nhất — để đổi ô lọc mục 15 không phải tải lại báo cáo
-function _bgNum_(v) { return Number(v) || 0; }
-// Các tên (mảng) → tập tên đã bỏ dấu, kèm bí danh cùng người (như _srTeamNameSet_)
-function _bgNameSet_(names) { return _srTeamNameSet_({ leader: '', members: (names || []).slice() }); }
-// Quầy lấy từ cấu hình trình duyệt khi máy chủ chưa trả groups (SALE_CHANNELS: tên→key nhóm; SALE_GROUPS: [{key,label}])
-function _bgQuayFromClient_() {
-  var out = [];
+var _BG_ROWS_CACHE_ = null;   // { d, rows, groups, teams } của lần vẽ gần nhất — để ô lọc mục 14 vẽ lại không cần tải lại báo cáo
+
+function _bgNameSet_(names){
+  var o = {};
+  (names || []).forEach(function(n){
+    if (!n) return;
+    o[_srTeamFold_(n)] = 1;
+    ((typeof _personAliases === 'function' ? _personAliases(n) : []) || []).forEach(function(a){ o[_srTeamFold_(a)] = 1; });
+  });
+  return o;
+}
+function _bgUnion_(){
+  var o = {}; for (var i = 0; i < arguments.length; i++){ var s = arguments[i] || {}; for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = 1; }
+  return o;
+}
+// Leader có chứa TỪ (đã bỏ dấu) = key không? "tran huyen" không chứa từ "huy".
+function _bgLeaderIs_(leader, key){
+  return (' ' + _srTeamFold_(leader).replace(/[^a-z0-9]+/g, ' ') + ' ').indexOf(' ' + key + ' ') >= 0;
+}
+// Quầy khi máy chủ chưa trả groups: lấy từ nhóm sale tên "Quầy" ở trình duyệt (SALE_GROUPS + SALE_CHANNELS).
+function _bgQuayFromChannels_(){
+  var names = [];
   try {
-    var keys = {}; (typeof SALE_GROUPS !== 'undefined' ? SALE_GROUPS : []).forEach(function (g) { var kk = _srTeamFold_(g.key).replace(/\s+/g, ''), kl = _srTeamFold_(g.label).replace(/\s+/g, ''); if (/^(kenh)?quay/.test(kk) || /^(kenh)?quay/.test(kl)) keys[String(g.key)] = 1; });
-    var ch = (typeof SALE_CHANNELS !== 'undefined' && SALE_CHANNELS) || {};
-    Object.keys(ch).forEach(function (n) { if (keys[String(ch[n])]) out.push(n); });
+    var gs = (typeof SALE_GROUPS !== 'undefined' && SALE_GROUPS) || [], ch = (typeof SALE_CHANNELS !== 'undefined' && SALE_CHANNELS) || {};
+    var keys = {}; gs.forEach(function(g){ if (g && /quay/.test(_srTeamFold_(g.label) + ' ' + _srTeamFold_(g.key))) keys[g.key] = 1; });
+    Object.keys(ch).forEach(function(n){ if (keys[ch[n]]) names.push(n); });
   } catch (e) {}
-  return out;
+  return names;
 }
-// Team do boss làm leader: tên leader (bỏ dấu) có ĐÚNG TỪ boss.key
-function _bgBossTeams_(teamsArr, boss) {
-  return (teamsArr || []).filter(function (t) {
-    if (!t || !t.leader) return false;
-    return _srTeamFold_(t.leader).split(/[^a-z0-9]+/).indexOf(boss.key) !== -1;
+function _bgGroupSets_(groups, teams){
+  var g = groups || null, quayNames = g ? (g.quay || []) : _bgQuayFromChannels_(), cskhNames = g ? (g.cskh || []) : [];
+  var quay = _bgNameSet_(quayNames), cskh = _bgNameSet_(cskhNames);
+  var kd = {}, kdAll = {};
+  (typeof _SR_TEAMVIEW_DEFS_ !== 'undefined' ? _SR_TEAMVIEW_DEFS_ : []).forEach(function(def, i){
+    var t = _srTeamFind_(teams, def), set = _srTeamNameSet_(t);
+    kd[i] = set; kdAll = _bgUnion_(kdAll, set);
   });
-}
-// Gom toàn bộ tập tên: { quay, cskh, quayCskh, kd1, kd2, kdAll, boss:{key:{set,teams}} , note }
-function _bgGroupSets_(groups, teamsArr) {
-  var hasSrv = !!(groups && (Array.isArray(groups.quay) || Array.isArray(groups.cskh)));
-  var quayNames = hasSrv && Array.isArray(groups.quay) ? groups.quay : _bgQuayFromClient_();
-  var cskhNames = hasSrv && Array.isArray(groups.cskh) ? groups.cskh : [];
-  var quay = _bgNameSet_(quayNames), cskh = _bgNameSet_(cskhNames), both = {}, k;
-  for (k in quay) both[k] = 1; for (k in cskh) both[k] = 1;
-  var defs = (typeof _SR_TEAMVIEW_DEFS_ !== 'undefined') ? _SR_TEAMVIEW_DEFS_ : [];
-  var t1 = defs[0] ? _srTeamFind_(teamsArr, defs[0]) : null, t2 = defs[1] ? _srTeamFind_(teamsArr, defs[1]) : null;
-  var kd1 = _srTeamNameSet_(t1), kd2 = _srTeamNameSet_(t2), kdAll = {};
-  for (k in kd1) kdAll[k] = 1; for (k in kd2) kdAll[k] = 1;
   var boss = {};
-  _BG_BOSSES_.forEach(function (b) {
-    var ts = _bgBossTeams_(teamsArr, b), set = {};
-    ts.forEach(function (t) { var s = _srTeamNameSet_(t); for (var x in s) set[x] = 1; });
-    boss[b.key] = { set: set, teams: ts };
+  _BG_BOSSES_.forEach(function(b){
+    var ts = (teams || []).filter(function(t){ return t && _bgLeaderIs_(t.leader, b.key); }), teamSet = {};
+    ts.forEach(function(t){ teamSet = _bgUnion_(teamSet, _srTeamNameSet_(t)); });
+    // Nhân viên kênh Boss (cài ở mục 10, js/99-q-b-boss.js) cũng thuộc Boss — chưa có module đó thì chỉ lấy team.
+    var chan = (typeof _bbCfg_ === 'function' && typeof _bbSet_ === 'function') ? _bbSet_((_bbCfg_().staff || {})[b.key]) : {};
+    boss[b.key] = { label: b.label, teams: ts, teamSet: teamSet, set: _bgUnion_(teamSet, chan) };
   });
-  return { quay: quay, cskh: cskh, quayCskh: both, kd1: kd1, kd2: kd2, kdAll: kdAll, boss: boss,
-    note: hasSrv ? '' : 'Chưa nhận danh sách Quầy/CSKH từ máy chủ (chờ deploy-gas xong rồi bấm 🔄 Tải lại): hiện Quầy lấy theo cài đặt trên máy này, CSKH chưa có.' };
+  return { quay: quay, cskh: cskh, quayCskh: _bgUnion_(quay, cskh), kd1: kd[0] || {}, kd2: kd[1] || {}, kdAll: kdAll, boss: boss, haveGroups: !!g };
 }
-function _bgPick_(rows, set) { return _srTeamPick_(rows, set || {}); }
-function _bgSummary_(d, rows) {
+function _bgPick_(rows, set){ return _srTeamPick_(rows, set); }
+// Chỉ người CÓ đơn/doanh thu, doanh thu giảm dần; mỗi người 1 dòng.
+function _bgActive_(rows){
+  var seen = {};
+  return (rows || []).filter(function(r){
+    if (!r) return false; var k = _srTeamFold_(r.name);
+    if (seen[k] || !((Number(r.orders) || 0) > 0 || (Number(r.giaTri) || 0) > 0)) return false;
+    seen[k] = 1; return true;
+  }).sort(function(a, b){ return (Number(b.giaTri) || 0) - (Number(a.giaTri) || 0); });
+}
+function _bgSummary_(d, rows){
   rows = rows || [];
-  var gt = 0, cod = 0, sum = 0;
-  rows.forEach(function (r) { gt += _bgNum_(r.giaTri); cod += _bgNum_(r.cod); sum += _bgNum_(r.orders); });
-  var dist = rows.length ? _srDistinctOrdersOf_(d, rows) : 0, orders = dist == null ? sum : dist;
-  return { sales: rows.length, orders: orders, giaTri: gt, cod: cod, tb: orders ? Math.round(gt / orders) : 0, sumOrders: sum };
+  var sum = function(k){ return rows.reduce(function(a, r){ return a + (Number(r[k]) || 0); }, 0); };
+  var sumOrders = sum('orders'), giaTri = sum('giaTri'), orders = sumOrders;
+  var dist = _srDistinctOrdersOf_(d, rows); if (dist != null) orders = dist;
+  return { sales: rows.length, orders: orders, sumOrders: sumOrders, giaTri: giaTri, cod: sum('cod'), tb: orders ? Math.round(giaTri / orders) : 0 };
 }
-// Chỉ lấy người CÓ phát sinh đơn / doanh thu, xếp doanh thu giảm dần
-function _bgActive_(rows) {
-  return (rows || []).filter(function (r) { return r && (_bgNum_(r.orders) > 0 || _bgNum_(r.giaTri) > 0); }).slice().sort(function (a, b) { return _bgNum_(b.giaTri) - _bgNum_(a.giaTri); });
+function _bgKpiHtml_(title, s, color){
+  var c = color || '#6d28d9', card = function(v, l){ return '<div class="kpi-card" style="border:1.5px solid ' + c + '"><div class="kpi-val" style="color:' + c + '">' + v + '</div><div class="kpi-label"><b>' + l + '</b></div></div>'; };
+  return '<div class="dash-section-title">' + esc(title) + '</div><div class="kpi-grid" style="margin-bottom:16px">' +
+    card(fmt(s.sales), 'Số sale có đơn') + card(fmt(s.orders), 'Số đơn') + card(_srMoney(s.giaTri), 'Doanh thu') + card(_srMoney(s.tb), 'Trung bình/đơn') + card(_srMoney(s.cod), 'COD') + '</div>';
 }
-function _bgShort_(n) { return (typeof _staffShort_ === 'function') ? _staffShort_(n) : n; }
-function _bgKpiHtml_(s, color, label) {
-  var c = color || '#6d28d9';
-  return '<div class="kpi-grid" style="margin-bottom:12px">' +
-    '<div class="kpi-card" style="border:1.5px solid ' + c + '"><div class="kpi-val" style="color:' + c + '">' + fmt(s.orders) + '</div><div class="kpi-label"><b>Số đơn ' + esc(label) + '</b></div></div>' +
-    '<div class="kpi-card" style="border:1.5px solid ' + c + '"><div class="kpi-val" style="color:' + c + '">' + _srMoney(s.giaTri) + '</div><div class="kpi-label"><b>Doanh thu ' + esc(label) + '</b></div></div>' +
-    '<div class="kpi-card"><div class="kpi-val">' + _srMoney(s.tb) + '</div><div class="kpi-label">Trung bình đơn</div></div>' +
-    '<div class="kpi-card"><div class="kpi-val">' + _srMoney(s.cod) + '</div><div class="kpi-label">COD ' + esc(label) + '</div></div>' +
-    '<div class="kpi-card"><div class="kpi-val">' + fmt(s.sales) + '</div><div class="kpi-label">Số sale trong nhóm</div></div></div>';
-}
-// Bảng danh sách từng sale. opts.badges = map(tênĐãFold → [nhãn nhóm]) → thêm cột "Thuộc"
-function _bgTableHtml_(rows, opts) {
-  opts = opts || {};
-  var list = _bgActive_(rows), tot = 0, ordSum = 0, codSum = 0;
-  list.forEach(function (r) { tot += _bgNum_(r.giaTri); ordSum += _bgNum_(r.orders); codSum += _bgNum_(r.cod); });
-  var h = '<table class="dash-table"><thead><tr><th>#</th><th>Sale</th>' + (opts.badges ? '<th>Thuộc</th>' : '') + '<th class="r">Số đơn</th><th class="r">Giá trị sau giảm giá</th><th class="r">% nhóm</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
-  list.forEach(function (r, i) {
-    var gt = _bgNum_(r.giaTri), o = _bgNum_(r.orders), bd = opts.badges ? (opts.badges[_srTeamFold_(r.name)] || []) : null;
-    h += '<tr><td>' + (i + 1) + '</td><td>' + esc(_bgShort_(r.name)) + '</td>' + (bd ? '<td style="font-size:11.5px;color:var(--muted)">' + esc(bd.join(' · ')) + '</td>' : '') +
-      '<td class="r">' + fmt(o) + '</td><td class="r">' + _srMoney(gt) + '</td><td class="r">' + (tot ? (Math.round(gt / tot * 1000) / 10) + '%' : '—') + '</td><td class="r">' + _srMoney(o ? Math.round(gt / o) : 0) + '</td><td class="r">' + _srMoney(_bgNum_(r.cod)) + '</td></tr>';
+function _bgEmpty_(msg){ return '<div class="sr-empty sr-empty-lg">' + msg + '</div>'; }
+// Bảng danh sách: Sale | (Thuộc) | Số đơn | Doanh thu | TB đơn | COD + dòng Tổng (đơn thực không trùng).
+function _bgListHtml_(d, rows, sets, withBelong){
+  var act = _bgActive_(rows);
+  if (!act.length) return _bgEmpty_('Chưa có ai có đơn trong bộ lọc này.');
+  var s = _bgSummary_(d, act), h = '<table class="dash-table"><thead><tr><th>Sale</th>' + (withBelong ? '<th>Thuộc</th>' : '') + '<th class="r">Số đơn</th><th class="r">Doanh thu</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
+  act.forEach(function(r){
+    var o = Number(r.orders) || 0, g = Number(r.giaTri) || 0, k = _srTeamFold_(r.name), bl = '';
+    if (withBelong && sets){
+      var p = []; if (sets.kd1[k]) p.push('KD 1'); if (sets.kd2[k]) p.push('KD 2'); if (sets.quay[k]) p.push('Quầy'); if (sets.cskh[k]) p.push('CSKH');
+      _BG_BOSSES_.forEach(function(b){ if (sets.boss[b.key].set[k]) p.push('Boss ' + b.label); });
+      bl = '<td>' + (p.length ? esc(p.join(' · ')) : '<span class="sr-sub">—</span>') + '</td>';
+    }
+    h += '<tr' + _srDrillAttr_('bSale', r.name) + '><td>' + esc(typeof _staffShort_ === 'function' ? _staffShort_(r.name) : r.name) + '</td>' + bl + '<td class="r">' + fmt(o) + '</td><td class="r">' + _srMoney(g) + '</td><td class="r">' + _srMoney(o ? Math.round(g / o) : 0) + '</td><td class="r">' + _srMoney(r.cod) + '</td></tr>';
   });
-  if (!list.length) return h + '<tr><td colspan="' + (opts.badges ? 8 : 7) + '" class="sr-empty">' + esc(opts.empty || 'Chưa có ai phát sinh đơn trong bộ lọc này') + '</td></tr></tbody></table>';
-  var cells = ['', 'Tổng (' + list.length + ' người)']; if (opts.badges) cells.push('');
-  cells.push(fmt(ordSum), _srMoney(tot), '100%', _srMoney(ordSum ? Math.round(tot / ordSum) : 0), _srMoney(codSum));
-  return h + _srTotalRowHtml_(cells) + '</tbody></table>';
+  var tot = ['Tổng (' + act.length + ' người)']; if (withBelong) tot.push(''); tot.push(fmt(s.orders), _srMoney(s.giaTri), _srMoney(s.tb), _srMoney(s.cod));
+  return h + _srTotalRowHtml_(tot) + '</tbody></table>';
 }
-// Nhãn nhóm của từng người (cho cột "Thuộc" mục 15)
-function _bgBadges_(rows, sets) {
-  var map = {}, add = function (set, label) { (rows || []).forEach(function (r) { var f = _srTeamFold_(r.name); if (set && set[f]) (map[f] = map[f] || []).push(label); }); };
-  add(sets.kd1, 'KD 1'); add(sets.kd2, 'KD 2'); add(sets.quay, 'Quầy'); add(sets.cskh, 'CSKH');
-  _BG_BOSSES_.forEach(function (b) { add(sets.boss[b.key].set, 'Boss ' + b.label); });
-  return map;
+// Mục 10: có module Boss (js/99-q-b-boss.js) → báo cáo theo nhân viên + theo kênh/page; chưa nạp được → bảng cũ theo team.
+function _bgBossSectionHtml_(d, rows, sets){
+  if (typeof _bbSectionBodyHtml_ !== 'function') return _bgBossTableHtml_(d, rows, sets);
+  var ts = {}, tn = {};
+  _BG_BOSSES_.forEach(function(b){ ts[b.key] = sets.boss[b.key].teamSet; tn[b.key] = sets.boss[b.key].teams.map(function(t){ return t.name; }); });
+  return _bbSectionBodyHtml_(d, ts, tn);
 }
-var _BG_FILTERS_ = [['all', 'Toàn công ty'], ['kdAll', 'Phòng KD chung'], ['kd1', 'Phòng KD 1'], ['kd2', 'Phòng KD 2'], ['quay', 'Quầy'], ['cskh', 'CSKH'], ['quayCskh', 'Quầy + CSKH'],
-  ['boss:tam', 'Boss Tâm'], ['boss:hung', 'Boss Hưng'], ['boss:huy', 'Boss Huy'], ['boss:xoan', 'Boss Xoan']];
-function _bgFilterRows_(key, rows, sets) {
+function _bgBossNote_(b){ return 'Chưa có team nào trong Quản lý Team có leader tên "' + esc(b.label) + '" và chưa cài nhân viên kênh Boss ' + esc(b.label) + ' — đặt leader cho team hoặc nhập nhân viên ở ⚙ Cài đặt Boss (mục 10).'; }
+// Bảng tổng kết 4 Boss (mục 10)
+function _bgBossTableHtml_(d, rows, sets){
+  var h = '<table class="dash-table"><thead><tr><th>Boss</th><th>Team</th><th class="r">Số sale có đơn</th><th class="r">Số đơn</th><th class="r">Doanh thu</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
+  var sumG = 0, sumC = 0;
+  _BG_BOSSES_.forEach(function(b){
+    var B = sets.boss[b.key];
+    if (!Object.keys(B.set).length){ h += '<tr><td><b>' + esc(b.label) + '</b></td><td colspan="6" class="sr-sub">' + _bgBossNote_(b) + '</td></tr>'; return; }
+    var act = _bgActive_(_bgPick_(rows, B.set)), s = _bgSummary_(d, act); sumG += s.giaTri; sumC += s.cod;
+    h += '<tr><td><b>' + esc(b.label) + '</b></td><td>' + esc(B.teams.map(function(t){ return t.name; }).join(', ')) + '</td><td class="r">' + fmt(s.sales) + '</td><td class="r">' + fmt(s.orders) + '</td><td class="r">' + _srMoney(s.giaTri) + '</td><td class="r">' + _srMoney(s.tb) + '</td><td class="r">' + _srMoney(s.cod) + '</td></tr>';
+  });
+  return h + '</tbody></table><div class="sr-sub" style="margin-top:6px">Một người ở 2 team của 2 Boss khác nhau sẽ có mặt ở cả 2 dòng, nên không cộng dòng Boss lại thành tổng công ty.</div>';
+}
+// Ô lọc mục 14 — các nhóm của mục 1–13
+function _bgFilterDefs_(sets){
+  var f = [['all', 'Toàn công ty'], ['kdAll', 'Phòng KD (KD 1 + KD 2)'], ['kd1', 'Phòng KD 1'], ['kd2', 'Phòng KD 2'], ['quay', 'Quầy'], ['cskh', 'CSKH'], ['quayCskh', 'Quầy + CSKH']];
+  _BG_BOSSES_.forEach(function(b){ f.push(['boss:' + b.key, 'Boss ' + b.label]); });
+  return f;
+}
+function _bgFilterRows_(rows, sets, key){
   if (!key || key === 'all') return rows || [];
-  if (key.indexOf('boss:') === 0) { var b = sets.boss[key.slice(5)]; return b ? _bgPick_(rows, b.set) : []; }
-  return _bgPick_(rows, sets[key]);
+  if (key.indexOf('boss:') === 0){ var B = sets.boss[key.slice(5)]; return B ? _bgPick_(rows, B.set) : []; }
+  return sets[key] ? _bgPick_(rows, sets[key]) : [];
 }
-function _bgList15Html_(key) {
-  var c = _bgCtx_; if (!c) return '';
-  var rows = _bgFilterRows_(key, c.rows, c.sets), act = _bgActive_(rows), s = _bgSummary_(c.d, act);
-  var lbl = (_BG_FILTERS_.filter(function (x) { return x[0] === key; })[0] || ['', 'Toàn công ty'])[1];
-  var emptyMsg = (key === 'cskh' || key === 'quayCskh') && c.sets.note ? c.sets.note : (key.indexOf('boss:') === 0 && !c.sets.boss[key.slice(5)].teams.length ? 'Chưa có team nào trong Quản lý Team có leader tên "' + lbl.replace('Boss ', '') + '".' : 'Chưa có ai phát sinh đơn trong bộ lọc này');
-  return '<div style="margin:6px 0;color:var(--muted);font-size:12px">' + esc(lbl) + ': <b>' + fmt(act.length) + '</b> người có đơn · Số đơn (không trùng) <b>' + fmt(s.orders) + '</b> · Doanh thu <b>' + _srMoney(s.giaTri) + '</b></div>' +
-    _bgTableHtml_(rows, { badges: c.badges, empty: emptyMsg });
+function _bgList14Html_(d, rows, sets, key){
+  var m = key && key.indexOf('boss:') === 0 ? sets.boss[key.slice(5)] : null;
+  if (m && !Object.keys(m.set).length) return _bgEmpty_(_bgBossNote_(m));
+  var sub = _bgFilterRows_(rows, sets, key);
+  return _bgListHtml_(d, sub, sets, true);
 }
-function _bgSetFilter_(v) {
-  if (typeof _srState !== 'undefined') _srState.bgFilter = v;
-  var el = document.getElementById('bg-list15'); if (el) el.innerHTML = _bgList15Html_(v);
+function _bgSetFilter_(key){
+  if (typeof _srState !== 'undefined') _srState.bgFilter = key;
+  var el = document.getElementById('bg-list14'), c = _BG_ROWS_CACHE_;
+  if (el && c) el.innerHTML = _bgList14Html_(c.d, c.rows, _bgGroupSets_(c.groups, c.teams), key);
 }
-function _bgBossLabel_(b, tm) {
-  var leaders = tm.map(function (t) { return _bgShort_(t.leader); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');
-  return 'Boss ' + b.label + (tm.length ? ' <span style="font-weight:400;font-size:11.5px;color:var(--muted)">· ' + esc(tm.map(function (t) { return t.name; }).join(', ')) + (leaders ? ' · Lead ' + esc(leaders) : '') + '</span>' : '');
-}
-var _BG_NO_BOSS_ = function (b) { return 'Chưa có team nào trong Quản lý Team có leader tên "' + b.label + '" (đặt leader cho team rồi tải lại báo cáo).'; };
-// ── Hàm chính: HTML mục 8–15. d = dữ liệu toàn công ty (dAll_), rows = bSaleMergedAll_.rows, groups = d.groups, teamsArr = teams (Quản lý Team) ──
-function _bgSectionsHtml_(d, rows, groups, teamsArr) {
-  rows = rows || [];
-  var sets = _bgGroupSets_(groups, teamsArr);
-  _bgCtx_ = { rows: rows, d: d, sets: sets, badges: _bgBadges_(rows, sets) };
-  var noteHtml = sets.note ? '<div class="sr-empty" style="margin:0 0 8px;text-align:left">⚠ ' + esc(sets.note) + '</div>' : '';
-  var pickAct = function (set) { return _bgActive_(_bgPick_(rows, set)); };
-  var h = '';
-  // 8–10: TỔNG KẾT
-  var quayRows = pickAct(sets.quay), cskhRows = pickAct(sets.cskh);
-  h += _srSecBanner_('8', '🏪 Tổng kết nhóm Quầy', 'người thuộc nhóm Sale "Quầy" (Cài đặt → Phân loại đội Sale)') + noteHtml + _bgKpiHtml_(_bgSummary_(d, quayRows), _BG_COLOR_.quay, 'Quầy');
-  h += _srSecBanner_('9', '🎧 Tổng kết phòng CSKH', 'người thuộc phòng CSKH (Cài đặt → Phòng ban)') + _bgKpiHtml_(_bgSummary_(d, cskhRows), _BG_COLOR_.cskh, 'CSKH');
-  h += _srSecBanner_('10', '👔 Tổng kết theo Boss', 'Boss = leader của team trong Quản lý Team; gồm leader + mọi thành viên các team đó · đơn bán chung 2 người cùng boss chỉ tính 1');
-  h += '<table class="dash-table"><thead><tr><th>Boss</th><th>Team (leader)</th><th class="r">Số sale</th><th class="r">Số đơn</th><th class="r">Giá trị sau giảm giá</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
-  _BG_BOSSES_.forEach(function (b) {
-    var bi = sets.boss[b.key], act = pickAct(bi.set), s = _bgSummary_(d, act);
-    h += '<tr><td><b>' + esc(b.label) + '</b></td><td style="font-size:12px;color:var(--muted)">' + (bi.teams.length ? esc(bi.teams.map(function (t) { return t.name + (t.leader ? ' (' + _bgShort_(t.leader) + ')' : ''); }).join(', ')) : 'chưa có team nào có leader tên ' + esc(b.label)) + '</td>' +
-      '<td class="r">' + fmt(s.sales) + '</td><td class="r">' + fmt(s.orders) + '</td><td class="r">' + _srMoney(s.giaTri) + '</td><td class="r">' + _srMoney(s.tb) + '</td><td class="r">' + _srMoney(s.cod) + '</td></tr>';
-  });
-  h += '</tbody></table>';
-  // 11–14: DANH SÁCH TỪNG SALE
-  h += _srSecBanner_('11', '🏪 Danh sách sale — Quầy', 'từng người trong nhóm Quầy có phát sinh đơn') + _bgTableHtml_(quayRows, { empty: 'Chưa có ai thuộc nhóm Quầy phát sinh đơn' });
-  h += _srSecBanner_('12', '🎧 Danh sách sale — CSKH', 'từng người trong phòng CSKH có phát sinh đơn') + _bgTableHtml_(cskhRows, { empty: sets.note || 'Chưa có ai thuộc phòng CSKH phát sinh đơn' });
-  h += _srSecBanner_('13', '🏪🎧 Danh sách sale — Quầy + CSKH', 'gộp 2 nhóm (1 người ở cả 2 nhóm chỉ tính 1 lần)') + _bgTableHtml_(pickAct(sets.quayCskh), { empty: sets.note || 'Chưa có ai thuộc Quầy / CSKH phát sinh đơn' });
-  h += _srSecBanner_('14', '👔 Danh sách sale — theo Boss', 'mỗi Boss một bảng: leader + thành viên các team do boss đó làm leader');
-  _BG_BOSSES_.forEach(function (b) {
-    var bi = sets.boss[b.key];
-    h += '<div style="font-weight:700;font-size:14px;color:' + _BG_COLOR_.boss + ';margin:14px 0 6px">' + _bgBossLabel_(b, bi.teams) + '</div>' + _bgTableHtml_(pickAct(bi.set), { empty: bi.teams.length ? 'Chưa có ai trong team của boss ' + b.label + ' phát sinh đơn' : _BG_NO_BOSS_(b) });
-  });
-  // 15: TOÀN CÔNG TY + lọc
-  var cur = (typeof _srState !== 'undefined' && _srState.bgFilter) || 'all';
-  h += _srSecBanner_('15', '🌐 Danh sách toàn công ty', 'tất cả ai có phát sinh đơn · lọc theo nhóm ở ô bên dưới');
-  h += '<div style="margin:0 0 6px">Lọc: <select class="sr-input" onchange="_bgSetFilter_(this.value)">' + _BG_FILTERS_.map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === cur ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>';
-  h += '<div id="bg-list15">' + _bgList15Html_(cur) + '</div>';
+function _bgSectionsHtml_(d, rows, groups, teams){
+  rows = rows || []; d = d || {}; teams = teams || [];
+  _BG_ROWS_CACHE_ = { d: d, rows: rows, groups: groups, teams: teams };
+  var sets = _bgGroupSets_(groups, teams), cur = (typeof _srState !== 'undefined' && _srState.bgFilter) || 'all', h = '';
+  var wait = sets.haveGroups ? '' : '<div class="sr-sub" style="margin-bottom:8px">Chưa nhận danh sách Quầy/CSKH từ máy chủ (chờ deploy-gas xanh, rồi tải lại báo cáo). Quầy tạm lấy theo nhóm "Quầy" ở Phân loại Sale; CSKH để trống.</div>';
+  var quayRows = _bgPick_(rows, sets.quay), cskhRows = _bgPick_(rows, sets.cskh), qcRows = _bgPick_(rows, sets.quayCskh);
+  h += _srSecBanner_('8', '🏪 Tổng kết nhóm Quầy', 'doanh thu + đơn của các sale thuộc nhóm Quầy') + wait + _bgKpiHtml_('Tổng kết nhóm Quầy', _bgSummary_(d, _bgActive_(quayRows)), '#0e7490');
+  h += _srSecBanner_('9', '🎧 Tổng kết phòng CSKH', 'doanh thu + đơn của các sale thuộc phòng CSKH') + _bgKpiHtml_('Tổng kết phòng CSKH', _bgSummary_(d, _bgActive_(cskhRows)), '#9333ea');
+  h += _srSecBanner_('10', '👤 Tổng kết theo Boss', 'Tâm · Hưng · Huy · Xoan — nhân viên Boss quản lý + doanh thu theo kênh (page) của Boss') + _bgBossSectionHtml_(d, rows, sets);
+  h += _srSecBanner_('11', '🏪 Danh sách sale — Quầy', '') + _bgListHtml_(d, quayRows, null, false);
+  h += _srSecBanner_('12', '🎧 Danh sách sale — CSKH', '') + (sets.haveGroups ? '' : wait) + _bgListHtml_(d, cskhRows, null, false);
+  h += _srSecBanner_('13', '🏪🎧 Danh sách sale — Quầy + CSKH', 'gộp 2 nhóm, mỗi người 1 dòng') + _bgListHtml_(d, qcRows, null, false);
+  var opts = _bgFilterDefs_(sets).map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === cur ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('');
+  h += _srSecBanner_('14', '🏢 Danh sách sale toàn công ty', 'tất cả người có đơn · lọc theo các nhóm ở mục 1–13') +
+    '<div style="margin-bottom:8px"><label class="sr-sub">Lọc: <select class="sr-input" onchange="_bgSetFilter_(this.value)">' + opts + '</select></label></div>' +
+    '<div id="bg-list14">' + _bgList14Html_(d, rows, sets, cur) + '</div>';
   return h;
 }

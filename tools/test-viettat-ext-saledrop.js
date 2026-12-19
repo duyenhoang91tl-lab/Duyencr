@@ -106,5 +106,12 @@ async function boot(extra) {
   E.pick('sale', '2'); E.pick('folder', 'Lắc kim'); E.md(E.sr().querySelector('.q [data-f="clear"]')); ok(E.sel('sale').value === '' && E.sel('folder').value === '' && E.abbrs().length === 12, '✕ Bỏ lọc → dropdown về mặc định');
   // nút Đổi tên thư mục theo dropdown
   E.pick('folder', 'Túi tiền'); ok(E.sr().querySelector('.q [data-f="rename"]').style.display !== 'none', 'chọn thư mục → hiện ✏️ Đổi tên');
+  // MÃ SALE CHỮ HOA do admin gán (VD NA, NHA): đọc đầu ký tự tắt, dropdown xếp số trước chữ sau; mã chữ thường tự thêm giữ luật cũ.
+  SN.push(mk('13', 'NATCchung', 'Mẫu tiếp cận của Nga', 'Chào chung'), mk('14', 'NACSsau', 'Mẫu chăm sóc của Nga', 'Chăm sóc'), mk('15', 'NHAGgiuc', 'Mẫu giục của Nhã', 'Sale nhã'), mk('16', 'NAvong', 'Mẫu NA không mã hoá', 'Vòng tay'));
+  E = await boot({ vtSaleMap: { 1: 'Lan', 10: 'Mười', NA: 'Nga', NHA: 'Nhã' } }); E.type('\\');
+  eq(E.opts('sale').slice(0, -1), ['Tất cả sale', '1 · Lan', '10 · Mười', 'NA · Nga', 'NHA · Nhã'], 'dropdown: số tăng dần (1, 10) rồi mã chữ A–Z');
+  E.pick('sale', 'NA'); ok(['NACSsau', 'NATCchung', 'NAvong'].every((a) => E.abbrs().includes(a)) && !E.abbrs().includes('NHAGgiuc') && !E.abbrs().includes('1TCchung5'), 'chọn NA → mẫu của NA (kể cả NAvong không mã hoá), không lẫn NHA hay sale số: ' + E.abbrs().join(','));
+  E.pick('sale', 'NHA'); ok(E.abbrs().includes('NHAGgiuc') && !E.abbrs().includes('NATCchung') && !E.abbrs().includes('NAvong'), 'chọn NHA (mã dài hơn NA) → NHAGgiuc; mẫu của NA (kể cả NAvong) bị loại, không lẫn');
+  E = await boot({ vtSaleMap: { NA: 'Nga' } }); E.type('\\'); E.pick('sale', 'NA'); E.md(E.sr().querySelector('.q [data-f="code"][data-v="TC"]')); eq(E.abbrs().filter((a) => /^NA/.test(a)), ['NATCchung'], 'NA + mã TC → NATCchung');
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-EXT-SALEDROP TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

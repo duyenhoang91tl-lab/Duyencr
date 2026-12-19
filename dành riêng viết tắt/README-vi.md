@@ -16,15 +16,13 @@ Thư mục này là **bản sao độc lập** của app Android "Viết Tắt" 
 | Sao lưu / mạng | mặc định | `allowBackup=false`, cấm HTTP thường; chế độ soi lỗi WebView chỉ ở bản debug |
 | Workflow | `build-android.yml` (đẩy Release `viettat-latest`) | `build-android-rieng.yml` (chỉ Artifacts, **không** đụng Release cũ) |
 | Phiên bản | 1.33 (code 34) | 1.1 (code 2) |
-| Gõ dịch | tab ✍ Gõ dịch + Dịch màn hình (nút nổi) | **có tab ✍ Gõ dịch** (giống hệt bản CRM); **KHÔNG có Dịch màn hình** (cần quyền chụp màn hình/nút nổi, Play xét kỹ) |
+| Gõ dịch / Dịch màn hình | tab ✍ Gõ dịch + Dịch màn hình (nút nổi) | **KHÔNG có cả hai** (đã gỡ 19/12/2026: không còn ML Kit, app nhẹ hơn, không cần mạng tải gói ngôn ngữ) |
 
 Mã Kotlin ở `android/app/src/main/java/com/duyen/vietat/` (giữ package cũ để khỏi đổi 8 file; `applicationId` mới mới là định danh trên Play). Mọi tính năng gõ tắt (chữ/hình/ghi âm, cây thư mục, biến `{tên}`, xuất/nhập file, tự bấm nút ảnh khi gửi nhiều hình) giữ nguyên.
 
-## Tab ✍ Gõ dịch (từ 1.1)
-- Gõ 1 câu → tự nhận ngôn ngữ → dịch sang ngôn ngữ chọn ở dropdown (~21 ngôn ngữ, nhớ lần chọn trước) → nút **📋 Sao chép**. Dịch bằng ML Kit **ngay trên máy**; lần đầu mỗi ngôn ngữ cần mạng tải gói (~30MB), sau đó dùng offline.
-- Thanh tab dưới **luôn hiện**: [🏠 Web — chỉ khi đã nhập địa chỉ web] · ⌨ Viết tắt · ✍ Gõ dịch.
-- Mã: `GoDich.kt` + `GoDichLogic.kt` (cùng nội dung bản CRM); test JVM `android/test/run-godich-test.sh` (cần kotlinc; thư mục tên tiếng Việt thì đặt `LC_ALL=C.UTF-8` và `JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"`).
-- **Khi điền Data safety trên Play:** văn bản gõ ở tab Gõ dịch được xử lý TRÊN MÁY (không gửi đi); mạng chỉ dùng để tải gói ngôn ngữ ML Kit từ Google. Cập nhật `store/PLAY-LISTING.md` + chính sách quyền riêng tư nếu muốn nêu rõ.
+## Thanh tab
+- Thanh tab dưới chỉ hiện khi đã nhập địa chỉ web: 🏠 Web · ⌨ Viết tắt. Chưa kết nối thì chỉ có màn Viết tắt (chạy offline).
+- Gõ dịch đã gỡ hẳn (không còn `GoDich*.kt`, test, chuỗi `gd_*`, thư viện ML Kit). Mạng chỉ còn dùng cho kết nối CRM tuỳ chọn.
 
 ## Tài liệu đăng Play (thư mục `store/`)
 - `store/privacy-policy.html` + `store/legal/*.html` — chính sách quyền riêng tư, điều khoản, cam kết **8 ngôn ngữ**; điền thông tin nhà phát triển bằng `store/fill-legal.py`.
