@@ -549,9 +549,9 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             ➕ Thêm KH / Đơn mới
           </button>
         </div>
-        <button class="btn sm" onclick="exportCSV()">
+        <button class="btn sm" id="kh-csv-btn" style="display:none" title="Chỉ tài khoản duyenht: xuất CSV đúng danh sách khách đang lọc trên màn hình (đủ nguồn + chống trùng: nút 📗 Xuất Excel KH)" onclick="exportCSV()">
           <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Xuất CSV
+          Xuất CSV (đang lọc)
         </button>
       </div>
       <!-- YEAR/MONTH/HOUR FILTER BAR -->

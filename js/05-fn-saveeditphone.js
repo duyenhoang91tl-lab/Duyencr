@@ -163,6 +163,8 @@ document.addEventListener('DOMContentLoaded', function () {
 //  EXPORT + CLEAR
 // ═══════════════════════════════════════════════════════
 function exportCSV() {
+  // 18/12/2026 (Duyên): xuất danh sách khách CHỈ tài khoản duyenht — người khác không xuất được (nút cũ đã ẩn ở index.html; chốt thêm ở đây phòng gọi từ console/phím tắt). Bản đủ nguồn + chống trùng: "📗 Xuất Excel KH" (js/113–114).
+  if (typeof _khxOwnerOk_ !== 'function' || !_khxOwnerOk_()) { if (typeof toast === 'function') toast('Chỉ tài khoản duyenht được xuất danh sách khách hàng.'); return; }
   const _sn=(typeof ssNormQuery_==='function')?ssNormQuery_(document.getElementById('search-input').value):null;   // R5c: cùng cách tìm với bảng (js/69)
   const q=_sn?_sn.q:s(document.getElementById('search-input').value).toLowerCase();
   const csFList=_csFilterListMatch();

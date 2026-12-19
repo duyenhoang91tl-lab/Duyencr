@@ -189,3 +189,10 @@ Báo cáo A có 3 cách đếm khác nhau, KHÔNG phải lỗi: (1) **Số lư�
 - Quầy = nhóm Sale "Quầy" (saleChannels); CSKH = phòng CSKH (saleDepts); máy chủ trả `d.groups {quay,cskh}` NGOÀI cache (`_bGroupNames_`). Boss = LEADER của team trong Quản lý Team (khớp theo TỪ tên, "Huyền" ≠ "Huy"; "Hưng"/"Hùng" cùng "hung") + nhân viên kênh Boss.
 - Tổng kết đếm đơn KHÔNG trùng (đơn bán chung 1 lần); bảng sale hiện số đơn từng người nên tổng dòng có thể lớn hơn. Test: `tools/test-b-groups.js`, `tools/test-b-groups-gas.js`.
 
+## Tab Danh sách KH — Xuất Excel CHỈ duyenht (2026-12-18)
+Duyên chốt: "báo cáo danh sách khách hàng chỉ mình admin duyenht được xuất file excel. gom đủ 3 nguồn chống trùng KH".
+- Nút **📗 Xuất Excel KH** (`#kh-xlsx-btn`, ngay sau "Thêm KH/Đơn mới") chỉ HIỆN cho admin + username `duyenht` (`_khxOwnerOk_`, js/113). Bấm → máy chủ `khExportCheck` (POST, token + admin + duyenht; đóng cửa khi không xác nhận được) → hộp xác nhận → `DanhSachKH_<ngày>.xlsx` 3 sheet (Danh sách KH / Tổng hợp nguồn / SĐT trùng đã gộp). Xuất TOÀN BỘ `allCustomers`, không theo bộ lọc đang xem.
+- **Gom nguồn**: cờ `c.dataSrc` (js/02 buildCustomers): DT tổng (đơn Base) · Chăm sóc (CareData + KH Chăm sóc mới) · Dữ liệu đơn (Pos) · CSKH-Duyên; cột "Nguồn dữ liệu" liệt kê đủ nguồn của từng khách.
+- **Chống trùng**: gộp theo SĐT chuẩn hoá (`normPhone`); giữ đủ thông tin (tên thật, ghi chú, CS, nguồn, nick Zalo…); số đơn & doanh thu lấy bản LỚN NHẤT (không cộng dồn). SĐT hỏng không bị gộp nhầm.
+- Nút CSV cũ nay tên "Xuất CSV (đang lọc)" (`#kh-csv-btn`), cũng chỉ duyenht thấy; `exportCSV` (js/05) tự khoá cho người khác.
+- Code: `js/113-kh-export-stub.js` (nạp ngay) + `js/114-kh-export.js` (nạp khi bấm, module `khexport`), GAS `khExportCheck_`. Test: `tools/test-kh-export.js`, `tools/test-kh-export-ui.js`, `tools/test-kh-export-gas.js`.

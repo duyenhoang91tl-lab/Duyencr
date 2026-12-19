@@ -27,6 +27,16 @@ function page(acct) {
   ok(b.style.display !== 'none' && w.__ident && w.__ident.username === 'duyenht', 'đăng nhập đổi sang duyenht → nút HIỆN ngay, hàm gốc _applyAuthIdentity vẫn chạy');
   w.eval("_authAccount = { username: 'ngoc', role: 'admin' }; _applyAuthIdentity({ username: 'ngoc' });"); ok(b.style.display === 'none', 'đổi lại sang admin khác → nút ẨN lại');
   ok(w.document.querySelectorAll('#kh-xlsx-btn').length === 1, 'chỉ có 1 nút (không tạo lặp)');
+  // nút "Xuất CSV (đang lọc)" cũ: cũng chỉ duyenht thấy
+  const csvPage = acct => { const dom = new JSDOM('<!doctype html><html><body><div><button id="quick-add-btn">➕</button></div><button id="kh-csv-btn" style="display:none">Xuất CSV (đang lọc)</button></body></html>', { url: 'http://x.test/', runScripts: 'outside-only' }); const x = dom.window; x.eval('var _authAccount = ' + JSON.stringify(acct) + '; function _applyAuthIdentity(a) {}'); x.eval(R('js/00-lazy.js')); x.eval(R('js/113-kh-export-stub.js')); return x; };
+  w = csvPage({ username: 'duyenht', role: 'admin' }); await sleep(30); ok(w.document.getElementById('kh-csv-btn').style.display !== 'none', 'nút CSV cũ: duyenht thấy');
+  w = csvPage({ username: 'ngoc', role: 'admin' }); await sleep(30); ok(w.document.getElementById('kh-csv-btn').style.display === 'none', 'nút CSV cũ: admin khác KHÔNG thấy');
+  // exportCSV (js/05) tự khoá: người khác gọi từ console cũng không chạy; duyenht thì chạy tiếp (tới phần dựng file)
+  const j05 = R('js/05-fn-saveeditphone.js'), i0 = j05.indexOf('function exportCSV() {'), i1 = j05.indexOf('\nasync function clearData', i0);
+  const run = owner => { const vm = require('vm'), t = []; const ctx = { toast: m => t.push(m), _khxOwnerOk_: () => owner, get document() { throw new Error('CHAM_VAO_DOM'); } }; vm.createContext(ctx); vm.runInContext(j05.slice(i0, i1), ctx); let err = ''; try { ctx.exportCSV(); } catch (e) { err = e.message; } return { err, t }; };
+  let rr = run(false); ok(rr.err === '' && /duyenht/.test(rr.t[0] || ''), 'exportCSV: người không phải duyenht gọi → báo, dừng ngay (chưa đụng dữ liệu/DOM)');
+  rr = run(true); ok(rr.err !== '' && !rr.t.length, 'exportCSV: duyenht gọi → KHÔNG bị chặn, chạy tiếp vào phần dựng file (ở đây dừng vì sandbox thiếu dữ liệu: ' + rr.err + ')');
+  ok(/id="kh-csv-btn" style="display:none"/.test(R('index.html')) && !/onclick="exportCSV\(\)"[^>]*>\s*<svg[^>]*>[^<]*<path[^>]*><\/svg>\s*Xuất CSV\s*</.test(R('index.html')), 'index.html: nút CSV cũ mặc định ẨN (không còn nút "Xuất CSV" hiện cho mọi người)');
   // index.html
   const idx = R('index.html');
   const iStub = idx.indexOf('js/113-kh-export-stub.js'), iLazy = idx.indexOf('<script type="text/lazy" data-lazy="khexport" src="js/114-kh-export.js');
