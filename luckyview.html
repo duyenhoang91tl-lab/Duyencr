@@ -107,8 +107,9 @@ details ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}details li{margin:
       <summary>Cách tham gia bốc thăm</summary>
       <ol>
         <li>Mua hàng và nhận mã bốc thăm từ nhân viên tư vấn.</li>
-        <li>Mã ở trạng thái “Chờ đơn hàng” sẽ tự chuyển sang “Đã kích hoạt” khi đơn của bạn được ghi nhận.</li>
-        <li>Chỉ các mã đã kích hoạt mới tham gia bốc thăm cuối tháng.</li>
+        <li>Mã ở trạng thái “Chờ đơn” sẽ tự chuyển sang “Đã kích hoạt” khi đơn của bạn được ghi nhận.</li>
+        <li>Chỉ các mã “Đã kích hoạt” mới tham gia bốc thăm cuối tháng.</li>
+        <li>Mã “Hủy” là mã không còn hiệu lực (quá hạn hoặc đơn bị hủy/hoàn). Mã “Trúng thưởng” là mã đã trúng — nhân viên tư vấn sẽ liên hệ để trao quà.</li>
       </ol>
     </details>
   </div>
@@ -137,7 +138,7 @@ function getJson(url, ms) {
   return fetch(url, opt).then(function (r) { return r.json(); }).then(function (j) { clearTimeout(to); return j; }, function (e) { clearTimeout(to); throw e; });
 }
 var TXT = { BAD: 'Số điện thoại chưa đủ hoặc chưa đúng. Vui lòng nhập đầy đủ số điện thoại.', LIMIT: 'Hiện có quá nhiều lượt tra cứu. Vui lòng thử lại sau ít phút.', ERR: 'Hệ thống đang bận. Vui lòng thử lại sau.' };
-var TAGS = { active: ['t-active', 'Đã kích hoạt'], cho: ['t-cho', 'Chờ đơn hàng'], huy: ['t-huy', 'Đã hủy'], trung: ['t-trung', '🏆 Trúng thưởng'] };
+var TAGS = { active: ['t-active', 'Đã kích hoạt'], cho: ['t-cho', 'Chờ đơn'], huy: ['t-huy', 'Hủy'], trung: ['t-trung', '🏆 Trúng thưởng'] };
 var busy = false, listLoaded = false, listItems = [];
 
 // Cơ cấu giải thưởng hiển thị cho khách. SỬA Ở ĐÂY cho đúng chương trình thật (để mảng rỗng [] thì ẩn cả khối).
@@ -169,7 +170,7 @@ function lookup() {
       var t = TAGS[c.status] || ['t-cho', esc(c.status)];
       h += '<div class="code"><div class="cd"><small>MÃ BỐC THĂM</small><b>' + esc(c.code) + '</b></div><div class="st"><span class="tag ' + t[0] + '">' + t[1] + '</span></div></div>';
     });
-    h += '<p class="note">Mã “Chờ đơn hàng” sẽ được kích hoạt khi hệ thống ghi nhận đơn hàng tương ứng của bạn.</p>';
+    h += '<p class="note">Mã “Chờ đơn” sẽ được kích hoạt khi hệ thống ghi nhận đơn hàng tương ứng của bạn.</p>';
     $('res').innerHTML = h;
   }).catch(function () { $('res').innerHTML = '<div class="msg err">' + esc(TXT.ERR) + '</div>'; })
     .then(function () { busy = false; $('go').disabled = false; });

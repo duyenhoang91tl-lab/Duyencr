@@ -34,7 +34,7 @@ async function boot(handler, mut) {
   let res = s.d.getElementById('res');
   ok(s.calls.length === 1 && s.calls[0].includes('action=luckyPublic') && s.calls[0].includes('phone=0966238929'), 'gọi luckyPublic với SĐT chỉ gồm số');
   ok(/Bạn có 3 mã/.test(res.textContent) && res.querySelectorAll('.code').length === 3, 'hiện "Bạn có 3 mã" + 3 dòng');
-  ok(res.querySelector('.t-active') && res.querySelector('.t-cho') && res.querySelector('.t-huy') && /Đã kích hoạt/.test(res.textContent) && /Chờ đơn hàng/.test(res.textContent) && /Đã hủy/.test(res.textContent), 'nhãn trạng thái đúng 3 loại');
+  ok(res.querySelector('.t-active') && res.querySelector('.t-cho') && res.querySelector('.t-huy') && /Đã kích hoạt/.test(res.textContent) && /Chờ đơn/.test(res.textContent) && !/Chờ đơn hàng/.test(res.textContent) && /Hủy/.test(res.textContent) && !/Đã hủy/.test(res.textContent), 'nhãn trạng thái đúng: Chờ đơn / Đã kích hoạt / Hủy');
   ok(!res.querySelector('b b') && res.textContent.includes('<b>'), 'mã chứa HTML được escape, không chèn thẻ');
 
   // không có mã
