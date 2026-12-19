@@ -145,6 +145,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     var suggest by remember { mutableStateOf(SuggestPrefs.enabled(ctx)) }   // gợi ý theo từ khoá khi gõ
     var newFolder by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
+    var scope by remember { mutableStateOf(SnipFilter.SCOPE_ALL) }   // tìm ở: tất cả / nội dung / chủ đề / mã
     var status by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var diag by remember { mutableStateOf(false) }
@@ -183,7 +184,7 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
     val selIds = node?.ids?.toSet()
     // Tìm NHIỀU TỪ, không phân biệt dấu/hoa thường (gõ "bao gia" ra "báo giá"); mẫu khớp VIẾT TẮT xếp lên đầu (SnipFilter.searchScore — đồng bộ với app CRM).
     val shown = Store.snippets.filter { selIds == null || it.folderId in selIds }
-        .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q) }
+        .map { x -> x to SnipFilter.searchScore(x.abbr, x.keyword, x.options.filter { kindOf(it) == null }, q, scope) }
         .filter { it.second >= 0 }.sortedByDescending { it.second }.map { it.first }
         .let { base ->
             // GHIM luôn lên đầu; "🕘 Gần dùng" xếp theo lần dùng gần nhất (chỉ khi KHÔNG đang tìm — đang tìm thì giữ thứ tự khớp nhất). SnipUsage.order có test JVM.
@@ -246,6 +247,11 @@ fun App(crm: CrmWeb, onServerSaved: () -> Unit) {
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp),
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = { if (q.isNotEmpty()) TextButton({ q = "" }) { Text("✕") } })
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(listOf(SnipFilter.SCOPE_ALL to R.string.scope_all, SnipFilter.SCOPE_CONTENT to R.string.scope_content, SnipFilter.SCOPE_TOPIC to R.string.scope_topic, SnipFilter.SCOPE_CODE to R.string.scope_code)) { (v, r) ->
+                    FilterChip(scope == v, { scope = v }, { Text(stringResource(r)) })
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 AssistChip({ pickFolder = true }, { Text("📁 " + (node?.key ?: stringResource(R.string.all_folders)) + " ▾", maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.weight(1f, fill = false))
                 AssistChip({ newFolder = true }, { Text(stringResource(R.string.new_folder_chip)) })

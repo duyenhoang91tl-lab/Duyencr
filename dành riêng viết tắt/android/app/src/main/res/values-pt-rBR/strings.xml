@@ -193,4 +193,8 @@
     <string name="cw_errors">⚠ %1$d erros</string>
     <string name="cw_reload_arrow">↻ Recarregar</string>
     <string name="cw_reload">Recarregar</string>
+    <string name="scope_all">Tudo</string>
+    <string name="scope_content">Conteúdo</string>
+    <string name="scope_topic">Tópico</string>
+    <string name="scope_code">Código</string>
 </resources>

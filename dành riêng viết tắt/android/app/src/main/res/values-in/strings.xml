@@ -193,4 +193,8 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
+    <string name="scope_all">Semua</string>
+    <string name="scope_content">Isi</string>
+    <string name="scope_topic">Topik</string>
+    <string name="scope_code">Kode</string>
 </resources>

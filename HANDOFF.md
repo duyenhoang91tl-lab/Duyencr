@@ -3,6 +3,10 @@
 - "Đối chiếu số" hiện làm bằng 👁 Xem trước (mỗi dòng ghi thêm mới / đã có) và bản chạy thử (dryRun) của ghi tay; CHƯA có báo cáo riêng so tổng tiền DT TỔNG ↔ Base theo ngày. Chỉ làm nếu Duyên cần.
 - ⏭ VIỆC KẾ TIẾP (Duyên): Ctrl+F5 → 🔗 Kết nối Base → ▶ Bật tự động → sau ~15 phút bấm 🔄 xem "Lần chạy gần nhất"; hôm sau xem Apps Script → Executions. Job 3710771 (thiếu giá) xem trên Base. ĐANG LÀM: không.
 
+## 2026-12-19 (APP PLAY "DÀNH RIÊNG VIẾT TẮT" BƯỚC 3/4: CHỌN PHẠM VI TÌM) — XONG, push main; CHƯA BIÊN DỊCH KOTLIN Ở ĐÂY (CI build-android-rieng.yml kiểm)
+- `SnipFilter.searchScore(..., scope)` (SCOPE_ALL/CONTENT/TOPIC/CODE, mặc định tất cả → code cũ không đổi); `MainActivity.kt` thêm hàng chip "Tất cả / Nội dung / Chủ đề / Mã" dưới ô tìm; chuỗi scope_* ở 8 ngôn ngữ; test/SnipFilterTest.kt +5 ca (đổi `SS` từ tham chiếu hàm sang lambda vì có tham số mặc định).
+- ⏭ Kế tiếp: BƯỚC 4 = tạo chủ đề (từ khoá) nhanh trong `SnippetDialog` (MainActivity.kt). Duyên: xem CI Android xanh trước khi cài.
+
 ## 2026-12-19 (API BASE B3d: BỎ NHIỄU "GIÁ LẤY TỪ TITLE" TRONG CẢNH BÁO XEM TRƯỚC) — XONG, push main (chỉ GAS; không cần Ctrl+F5)
 - Duyên xem trước 12747 (3 ngày, tổng 328, hiện 30): **28 "đã có (cập nhật)" + 2 thêm mới** → các đơn đã được ghi vào DT TỔNG từ lần trước; giá/cọc/phân loại hợp lý (vd 3711011: cọc 5tr / tổng 10tr; 3709922 toàn bộ cọc 3,34tr > tổng 3,3tr hợp lệ). Còn **1 thiếu tiền: job 3710771** (nay "Hoàn thành / Done", cọc 0, title không có dòng "Tổng giá trị đơn hàng (ko ship)") — CẦN Duyên mở trên Base xem có giá không; không có thì 0đ là đúng.
 - Nguyên nhân gốc nhiễu: 30 cảnh báo gần như toàn câu "gia tri don lay tu title" — đó là đường đọc BÌNH THƯỜNG của 12747 (không có trường tổng, chỉ có dòng nhãn trong title), nên che mất cảnh báo thật và ăn hết hạn mức 60 dòng.
