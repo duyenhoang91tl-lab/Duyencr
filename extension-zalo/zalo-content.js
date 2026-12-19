@@ -1312,8 +1312,9 @@
       document.getElementById('zai-cart-copy').addEventListener('click', () => {
         const text = _zaiBuildCartSummaryText_();
         if (!text.trim()) { _zaiCartStatus_('Chưa có sản phẩm nào được tick trong đơn.'); return; }
+        const warn = _zaiCartNameWarnings_();   // vd: cẩm thạch chưa chọn type A/B, chưa chọn chất liệu
         navigator.clipboard.writeText(text).then(() => {
-          _zaiCartStatus_('📋 Đã sao chép đơn hàng — dán vào khung chat để gửi khách.');
+          _zaiCartStatus_(warn.length ? '📋 Đã sao chép đơn hàng — ⚠ cần xem lại: ' + warn.join(' · ') : '📋 Đã sao chép đơn hàng — dán vào khung chat để gửi khách.');
         }).catch(() => { _zaiCartStatus_('Không sao chép được, hãy bôi đen và copy thủ công.'); });
       });
       document.getElementById('zai-cart-clear').addEventListener('click', () => {
@@ -1392,6 +1393,9 @@
       price: item.price || 0,
       chatLieu: clOptions ? '' : (item.chatLieu || ''),
       chatLieuOptions: clOptions || null,
+      // TEN CHUAN gui khach (Duyen 2026-12-19, xem ome-ten-chuan.js — song song Pancake AI): mau so / size MAC DINH AN, Sale tich moi hien;
+      // cam thach bat buoc type a|b; "tron/det" chon 1.
+      showMauSo: false, showSize: false, camThachType: '', kieu: '',
       mauSac: item.mauSac || '',
       size: item.size || '',
       promoType: item.promoType || 'none',   // CTKM riêng của dòng: none | amount (k) | percent | gift
@@ -1463,6 +1467,29 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  // Dong co chat lieu la cam thach -> BAT BUOC chon type A hoac B (song song Pancake _needCamThach_).
+  function _zaiNeedCamThach_(it) {
+    return /cẩm\s*thạch/i.test([it.name, it.chatLieu].join(' '));
+  }
+  // Ten con dang "tron/det" (2 lua chon chu cai) -> cho Sale chon 1.
+  function _zaiKieuChoices_(it) {
+    const m = /(?<![\p{L}\p{N}\/])([\p{L}]{2,})\/([\p{L}]{2,})(?![\p{L}\p{N}\/])/u.exec(String(it.name || '').replace(/\([^)]*\)/g, ' '));
+    return m ? [m[1].toLowerCase(), m[2].toLowerCase()] : [];
+  }
+  function _zaiStdOf_(it) {
+    return (globalThis.OmeTenChuan || {}).chuanHoaTen
+      ? globalThis.OmeTenChuan.chuanHoaTen({
+        name: it.name, chatLieu: it.chatLieu, chatLieuOptions: it.chatLieuOptions, vang: '',
+        camThachType: it.camThachType, kieu: it.kieu, size: it.size, showMauSo: it.showMauSo, showSize: it.showSize
+      }, { sanitize: sanitizeProductNameZai_ })
+      : { text: sanitizeProductNameZai_(String(it.name || '')), warnings: [] };   // thieu file (khong nen xay ra) -> tu lui ve ten da loc tu cam
+  }
+  function _zaiCartNameWarnings_() {
+    const out = [];
+    _zaiCartItems.filter((i) => i.checked).forEach((i, n) => { _zaiStdOf_(i).warnings.forEach((w) => out.push('SP ' + (n + 1) + ': ' + w)); });
+    return out;
+  }
+
   function _zaiBuildCartSummaryText_() {
     const t = _zaiCartTotals_();
     if (!t.checked.length) return ''; // chua tick san pham nao -> tra ve rong, nut Sao chep se bao "chua co san pham" thay vi copy 1 don gan nhu trong
@@ -1475,11 +1502,11 @@
     const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
     const itemLines = t.checked.map((i) => {
-      const name = _zaiSentenceCase_(noDef(String(i.name || '').replace(/^trang sức\s+/i, '')));
-      const size = noDef(i.size) ? ' ' + noDef(i.size).toLowerCase() : '';
-      const cl = noDef(i.chatLieu) ? ' chất liệu ' + noDef(i.chatLieu).toLowerCase() : '';
+      // TÊN CHUẨN (Duyên 2026-12-19): loại + tên ngắn + chất liệu(1) + 10k/14k + số cuốn; mẫu số/size ẩn trừ khi Sale tích — xem ome-ten-chuan.js (song song Pancake).
+      // Từ cấm đã được lọc TRONG hàm đó (sanitize).
+      const std = _zaiStdOf_(i).text;
       const mau = noDef(i.mauSac) ? ' màu ' + noDef(i.mauSac).toLowerCase() : '';
-      const desc = `${name}${size}${cl}${mau}`;
+      const desc = `${_zaiSentenceCase_(std)}${mau}`;
       const qty = Math.max(1, Number(i.qty) || 1);
       const unit = Number(i.price) || 0;
       const total = _zaiLineTotal_(i);
@@ -1544,7 +1571,7 @@
       const selectedCl = new Set((it.chatLieu || '').split(',').map((s) => s.trim()).filter(Boolean));
       const chatLieuHtml = (it.chatLieuOptions && it.chatLieuOptions.length)
         ? `<div class="zai-cart-chatlieu-multi">
-            <div class="zai-cl-multi-label">Chất liệu (tick 1 hoặc nhiều):</div>
+            <div class="zai-cl-multi-label">Chất liệu (chọn 1):</div>
             ${it.chatLieuOptions.map((opt) => `
               <label class="zai-cl-opt">
                 <input type="checkbox" class="zai-cl-opt-chk" data-opt="${escAttrZai_(opt)}" ${selectedCl.has(opt) ? 'checked' : ''} />
@@ -1564,6 +1591,18 @@
           ${chatLieuHtml}
           <input type="text" class="zai-cart-mausac" value="${escAttrZai_(it.mauSac || '')}" placeholder="Màu sắc" />
           <input type="text" class="zai-cart-size" value="${escAttrZai_(it.size || '')}" placeholder="Size" />
+        </div>
+        <div class="zai-cart-std-row">
+          <label class="zai-cl-opt" title="Mặc định ẨN khỏi bản gửi khách — tích nếu muốn hiện"><input type="checkbox" class="zai-show-mauso" ${it.showMauSo ? 'checked' : ''} /><span>Hiện mẫu số</span></label>
+          <label class="zai-cl-opt" title="Mặc định ẨN khỏi bản gửi khách — tích nếu muốn hiện"><input type="checkbox" class="zai-show-size" ${it.showSize ? 'checked' : ''} /><span>Hiện size</span></label>
+          <span class="zai-ct-row" style="${_zaiNeedCamThach_(it) ? '' : 'display:none'}">
+            <span class="zai-cl-multi-label">Cẩm thạch:</span>
+            ${['a', 'b'].map((t) => `<label class="zai-cl-opt"><input type="checkbox" class="zai-ct-type" data-t="${t}" ${it.camThachType === t ? 'checked' : ''} /><span>type ${t.toUpperCase()}</span></label>`).join('')}
+          </span>
+          <span class="zai-kieu-row" style="${_zaiKieuChoices_(it).length ? '' : 'display:none'}">
+            <span class="zai-cl-multi-label">Kiểu:</span>
+            <select class="zai-kieu"><option value="">— chọn —</option>${_zaiKieuChoices_(it).map((k) => `<option value="${escAttrZai_(k)}"${it.kieu === k ? ' selected' : ''}>${escAttrZai_(k)}</option>`).join('')}</select>
+          </span>
         </div>
         <div class="zai-cart-promo-row">
           <select class="zai-cart-promotype" title="CTKM riêng cho sản phẩm này">
@@ -1590,6 +1629,8 @@
       chk.addEventListener('change', (e) => {
         const rowEl = e.target.closest('.zai-cart-row');
         const id = rowEl.dataset.id;
+        // Tên chuẩn gửi khách chỉ lấy 1 chất liệu (Duyên 2026-12-19): tích ô nào thì bỏ tích các ô còn lại
+        if (e.target.checked) rowEl.querySelectorAll('.zai-cl-opt-chk').forEach((c) => { if (c !== e.target) c.checked = false; });
         const checkedOpts = [...rowEl.querySelectorAll('.zai-cl-opt-chk:checked')].map((c) => c.dataset.opt);
         _zaiUpdateCartItem_(id, 'chatLieu', checkedOpts.join(', '), true);
         saveCartZai_();
@@ -1639,6 +1680,23 @@
       row.querySelector('.zai-cart-intotaldisc').addEventListener('change', (e) => {
         _zaiUpdateCartItem_(id, 'inTotalDiscount', e.target.checked); saveCartZai_();
       });
+      row.querySelector('.zai-show-mauso').addEventListener('change', (e) => { _zaiUpdateCartItem_(id, 'showMauSo', e.target.checked); });
+      row.querySelector('.zai-show-size').addEventListener('change', (e) => { _zaiUpdateCartItem_(id, 'showSize', e.target.checked); });
+      row.querySelectorAll('.zai-ct-type').forEach((c) => c.addEventListener('change', (e) => {   // chọn 1: tích A thì bỏ B
+        const val = e.target.checked ? e.target.dataset.t : '';
+        row.querySelectorAll('.zai-ct-type').forEach((o) => { o.checked = (o.dataset.t === val); });
+        _zaiUpdateCartItem_(id, 'camThachType', val);
+      }));
+      row.querySelector('.zai-kieu').addEventListener('change', (e) => { _zaiUpdateCartItem_(id, 'kieu', e.target.value); });
+      // Tên / chất liệu đổi -> hiện/ẩn hàng cẩm thạch + kiểu (không render lại để khỏi mất con trỏ)
+      const _refreshStd_ = () => {
+        const it3 = _zaiCartItems.find((x) => x.id === id); if (!it3) return;
+        row.querySelector('.zai-ct-row').style.display = _zaiNeedCamThach_(it3) ? '' : 'none';
+        row.querySelector('.zai-kieu-row').style.display = _zaiKieuChoices_(it3).length ? '' : 'none';
+      };
+      nameEl.addEventListener('input', _refreshStd_);
+      if (chatLieuEl) chatLieuEl.addEventListener('input', _refreshStd_);
+      row.querySelectorAll('.zai-cl-opt-chk').forEach((c) => c.addEventListener('change', _refreshStd_));
       row.querySelector('.zai-cart-del').addEventListener('click', () => {
         _zaiCartItems = _zaiCartItems.filter((x) => x.id !== id);
         saveCartZai_(); renderCartZai_();
