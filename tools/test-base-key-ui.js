@@ -56,6 +56,41 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
   ok(/data-basekey="preview"/.test(st) && /id="basekey-days"/.test(st) && !/data-basekey="preview"/.test(st0), 'nút Xem trước chỉ hiện khi đã cài key');
 }
 (async () => {
+
+  // B3c-2: ghi đơn Base → DT TỔNG
+  { const dry = { ok: true, dryRun: true, workflowId: '12747', days: 3, updatedFrom: '17/12/2026', fetched: 30, totalItems: '30', wouldWrite: 5, wouldUpdateRows: 2, wouldUpdateCells: 7, skippedExisting: 23, khongTien: 1, khongSdt: 2, thatBai: 1, skippedNoId: 0 };
+    let it = M.baseKeyImportText_(dry).text;
+    ok(/XEM TRƯỚC GHI — CHƯA ghi/.test(it) && /thêm mới 5 · cập nhật 2 đơn \(7 ô\) · bỏ qua đã có 23/.test(it) && /1 job thiếu giá trị đơn/.test(it) && /2 job thiếu SĐT/.test(it) && /1 job thất bại/.test(it) && /Bấm "✅ Ghi vào DT TỔNG"/.test(it) && !/job không có id/.test(it), 'Xem trước ghi: nêu thêm/cập nhật/bỏ qua + cảnh báo thiếu tiền/SĐT/thất bại');
+    it = M.baseKeyImportText_(Object.assign({}, dry, { dryRun: false, written: 5, updatedRows: 2, updatedCells: 7, batchId: 'B123', truncated: true, totalItems: '80', fetched: 30, updateOverLimit: true, skippedNoId: 3 })).text;
+    ok(/ĐÃ GHI vào sheet/.test(it) && /thêm 5 · cập nhật 2 đơn \(7 ô\)/.test(it) && /lần nhập B123 \(hoàn tác ở Nhật ký nhập\)/.test(it) && /còn nhiều job hơn số đã đọc \(30\/80\)/.test(it) && /3 job không có id/.test(it) && /vượt giới hạn/.test(it) && !/Bấm "✅ Ghi/.test(it), 'Đã ghi: số liệu thật + mã lần nhập + cảnh báo cắt bớt/không id/vượt giới hạn, không còn gợi ý bấm Ghi');
+    ok(!M.baseKeyImportText_({ ok: false, error: 'Luong 15444 lay don tu POS' }).ok && /POS/.test(M.baseKeyImportText_({ ok: false, error: 'Luong 15444 lay don tu POS' }).text) && !M.baseKeyImportText_(null).ok, 'lỗi máy chủ → hiện đúng lỗi');
+    ok(!/NaN|undefined/.test(M.baseKeyImportText_({ ok: true, dryRun: true }).text), 'thiếu số liệu → không in NaN/undefined');
+    const calls = []; const fk = resp => async (u, o) => { calls.push(JSON.parse(o.body)); return { json: async () => resp }; };
+    let conf = 0; const cf = ans => () => { conf++; return ans; };
+    let r = await M.baseKeyImportStep_(null, 'impdry', { wf: '', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && /mã luồng/.test(r.say.text) && calls.length === 0, 'thiếu mã luồng → báo, không gọi máy chủ');
+    r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12x', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && calls.length === 0, 'mã luồng không phải số → không gọi');
+    r = await M.baseKeyImportStep_(null, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && /Xem trước ghi/.test(r.say.text) && calls.length === 0 && conf === 0, 'GHI khi chưa xem trước → bị chặn, không gọi máy chủ, không hỏi xác nhận');
+    r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '99' }, 'http://gs', fk(dry), cf(true));
+    ok(r.say.ok && r.enableGo === true && calls.length === 1 && calls[0].action === 'baseOrdersImport' && calls[0].dryRun === true && calls[0].workflowId === '12747' && calls[0].days === 3 && calls[0].limit === 300 && 'token' in calls[0], 'xem trước: dryRun:true, số ngày ngoài 1–31 → 3, mở nút Ghi');
+    const s1 = r.state; ok(s1.dry && s1.dry.wf === '12747' && s1.dry.days === 3, 'nhớ đã xem trước đúng luồng + số ngày');
+    r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12748', days: '3' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && calls.length === 1, 'đổi luồng sau khi xem trước → vẫn bị chặn');
+    r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12747', days: '5' }, 'http://gs', fk(dry), cf(true));
+    ok(!r.say.ok && calls.length === 1, 'đổi số ngày sau khi xem trước → vẫn bị chặn');
+    conf = 0; r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(false));
+    ok(r.cancelled === true && calls.length === 1 && conf === 1 && r.state === s1, 'ghi mà không xác nhận → KHÔNG gọi máy chủ, giữ nguyên trạng thái');
+    r = await M.baseKeyImportStep_(s1, 'impgo', { wf: '12747', days: '3' }, 'http://gs', fk(Object.assign({}, dry, { dryRun: false, written: 5 })), cf(true));
+    ok(r.say.ok && calls.length === 2 && calls[1].dryRun === false && r.state.dry === null && r.enableGo === false, 'ghi thật: dryRun:false sau xác nhận; xong phải xem trước lại (khoá nút Ghi)');
+    r = await M.baseKeyImportStep_(s1, 'impdry', { wf: '15444', days: '3' }, 'http://gs', fk({ ok: false, fromPos: true, error: 'Luong 15444 lay don tu POS — khong ghi tu Base' }), cf(true));
+    ok(!r.say.ok && /POS/.test(r.say.text) && r.state === s1, 'luồng POS bị từ chối → báo lỗi, giữ trạng thái cũ (không mở nút Ghi nhầm)');
+    r = await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '3' }, 'http://gs', fk({ ok: false, error: 'x', code: 'FORBIDDEN' }), cf(true));
+    ok(!r.say.ok && r.enableGo === undefined, 'không có quyền → báo lỗi, không mở nút Ghi');
+    const busy = []; await M.baseKeyImportStep_(null, 'impdry', { wf: '12747', days: '3' }, 'http://gs', fk(dry), cf(true), d => busy.push(d));
+    ok(busy.length === 1 && busy[0] === true, 'báo bận: xem trước → dry=true');
+  }
   const mk = (obj) => async () => ({ json: async () => obj });
   let r = await M.baseKeyCall_('', 'baseKeyStatus', {}, mk({}));
   ok(!r.ok && /Chưa kết nối/.test(r.error), 'không có link GAS → báo');
@@ -94,6 +129,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
       : b.action === 'baseKeySave' ? { ok: true, masked: 'x***y', host: 'workflow.a.com' }
       : b.action === 'baseKeyDelete' ? { ok: true }
       : b.action === 'baseOrdersPreview' ? (globalThis.__pvFail ? { ok: false, error: 'Chua gan API Base (key + ten mien).' } : { ok: true, workflowId: b.workflowId, days: b.days, updatedFrom: '16/12/2026', fetched: 1, summary: { moi: 1 }, rows: [{ id: '9', hanhDong: 'them moi', giaTriDon: 5 }], warnings: [] })
+      : b.action === 'baseOrdersImport' ? { ok: true, dryRun: b.dryRun !== false, workflowId: b.workflowId, days: b.days, updatedFrom: '17/12/2026', fetched: 3, wouldWrite: 3, written: b.dryRun === false ? 3 : undefined }
       : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
       : { ok: false };
     // admin khác → không mở, không gọi máy chủ
@@ -137,6 +173,21 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     globalThis.__pvFail = true; await click('[data-basekey="preview"]');
     ok(/Chua gan API/.test(q('#basekey-msg').textContent), 'Xem trước lỗi máy chủ → hiện đúng lỗi');
     globalThis.__pvFail = false;
+    // Ghi đơn Base (B3c-2)
+    ok(q('[data-basekey="impdry"]') && q('[data-basekey="impgo"]').disabled === true, 'nút Ghi khoá sẵn cho tới khi Xem trước ghi');
+    q('#basekey-wf').value = '12747'; q('#basekey-days').value = '3'; let ni = E.calls.length;
+    await click('[data-basekey="impgo"]');
+    ok(E.calls.length === ni, 'bấm Ghi (đang khoá) → không gọi máy chủ');
+    await click('[data-basekey="impdry"]');
+    let ic = E.calls.filter(c => c.action === 'baseOrdersImport');
+    ok(ic.length === 1 && ic[0].dryRun === true && ic[0].workflowId === '12747' && q('[data-basekey="impgo"]').disabled === false && /XEM TRƯỚC GHI/.test(q('#basekey-out').textContent), 'Xem trước ghi → dryRun:true, mở nút Ghi, hiện kết quả');
+    q('#basekey-days').value = '9'; q('[data-basekey="impgo"]').disabled = false; await click('[data-basekey="impgo"]');
+    ok(q('[data-basekey="impgo"]').disabled === false, 'bị chặn → nút Ghi giữ nguyên (không tự khoá làm kẹt luồng)');
+    ic = E.calls.filter(c => c.action === 'baseOrdersImport'); ok(ic.length === 1 && /Xem trước ghi/.test(q('#basekey-msg').textContent), 'đổi số ngày rồi bấm Ghi → bị chặn (phải xem trước lại)');
+    q('#basekey-days').value = '3'; E.w.confirm = () => false; await click('[data-basekey="impgo"]');
+    ic = E.calls.filter(c => c.action === 'baseOrdersImport'); ok(ic.length === 1, 'Ghi không xác nhận → không gọi máy chủ');
+    E.w.confirm = () => true; await click('[data-basekey="impgo"]');
+    ic = E.calls.filter(c => c.action === 'baseOrdersImport'); ok(ic.length === 2 && ic[1].dryRun === false && /ĐÃ GHI/.test(q('#basekey-out').textContent) && q('[data-basekey="impgo"]').disabled === true, 'Ghi xác nhận → dryRun:false, hiện ĐÃ GHI, khoá nút Ghi lại');
     // Xoá: có xác nhận
     E.w.confirm = () => false; const n0 = E.calls.length; await click('[data-basekey="del"]');
     ok(E.calls.length === n0, 'Xoá mà không xác nhận → không gọi máy chủ');
