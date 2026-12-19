@@ -13,7 +13,10 @@
 // SWR (2026-10-10): ban het han thi tra ngay + lam moi nen; request cung luc cung khoa duoc gop thanh 1 lan goi GAS (trong 1 isolate Worker). Goi free: 100.000 request/ngay (tinh ca request trung cache).
 const TTL_SEC = {
   // doc chung, doi thuong xuyen — cache ngan
-  customers: 15, orders: 15, careLeads: 15, cskhDuyenLite: 15,
+  customers: 15, orders: 15, careLeads: 15,
+  // 2026-12-19: cskhDuyenLite (~134k SDT lite {name,tier}, GAS tinh 16-22 s) TTL 15 s -> cua so SWR chi 60 s trong khi may khach chi keo lai moi 10 phut => LAN NAO CUNG "MISS" 16-22 s
+  // (ban chan doan 4G cua Duyen). Nguon nay doi cham va may khach da hien tu IndexedDB truoc nen 150 s la du tuoi; x SWR_FACTOR(4)=600 s = STALE_MAX_SEC: nguoi thu 2 tro di trong 10 phut nhan ngay.
+  cskhDuyenLite: 150,
   // 2026-10-26 (app Android bao 502/404 o cac action NANG): donPhones doc ca sheet "du lieu don" (5 map theo SDT, GIONG HET cho moi nguoi — GAS khong loc theo user)
   // va staffOverview (ho so nhan vien, nang) truoc day khong qua cache nen MOI may moi nhip dong bo deu bat Apps Script tinh lai -> qua tai -> 502/404. Nay co cache + SWR + STALE.
   donPhones: 30, staffOverview: 60,

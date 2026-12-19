@@ -17,7 +17,7 @@ function declSpan(src, name) {   // function X(){...} | const X = ...; | let X =
 const dd = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return ' @' + i + '\nZALO    ...' + a.slice(Math.max(0, i - 100), i + 200) + '\nPANCAKE ...' + b.slice(Math.max(0, i - 100), i + 200); };
 const escA = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // ---- mã 2 bên ----
-const P_FUNCS = ['_stripVNlocal_', '_hasGoldPlating_', '_applyPromo_', '_lineTotal_', '_cartKey_', 'loadCartForCurrentPhone_', 'saveCart_', '_grpNote_', 'addToCart_', '_updateCartItem_', '_cartTotals_', '_renderCartTotal_', 'sanitizeProductName_', '_sentenceCase_', '_buildCartSummaryText_', 'renderCart_', 'updateGoldUnitLabel_', '_parseNumberedList_', '_splitTopLevel_'];
+const P_FUNCS = ['_stripVNlocal_', '_hasGoldPlating_', '_needCamThach_', '_kieuChoices_', '_cartNameWarnings_', '_stdOf_', '_applyPromo_', '_lineTotal_', '_cartKey_', 'loadCartForCurrentPhone_', 'saveCart_', '_grpNote_', 'addToCart_', '_updateCartItem_', '_cartTotals_', '_renderCartTotal_', 'sanitizeProductName_', '_sentenceCase_', '_buildCartSummaryText_', 'renderCart_', 'updateGoldUnitLabel_', '_parseNumberedList_', '_splitTopLevel_'];
 const pstate = ['PK_GOLD_KARATS', '_cartItems', '_cartExtra', '_cartLoadedFor', 'PK_SHIP_FEE', 'PRODUCT_NAME_OVERRIDES'].map(n => declSpan(psrc, n)).join('\n');
 let pbind = psrc.slice(psrc.indexOf("panelEl.querySelector('#pk-cart-add-manual')"), psrc.indexOf('    if (IS_PHONGTHUY) {', psrc.indexOf("panelEl.querySelector('#pk-cart-add-manual')")));
 pbind = pbind.split('\n').filter(l => !/#pk-cart-promo-calc/.test(l)).join('\n');
@@ -30,13 +30,16 @@ const zHtml = '<div id="zai-cart-section">' + zInner + '</div>';
 const normStyle = h => h.replace(/style="([^"]*)"/g, (m, v) => 'style="' + v.replace(/:\s+/g, ':').replace(/;\s*$/, '') + '"');   // jsdom in lai style sau khi JS doi -> chuan hoa cach viet
 const norm = h => normStyle(h).replace(/ci_\d+_\d+/g, 'ci_ID')   // id dong sinh theo thoi gian + ngau nhien
   .replace(/\s*<div class="pk-cart-vang-row"[\s\S]*?<\/div>/g, '')   // 15/11: o tich vang 10K/14K/18K CHI co o Pancake (Duyen 10/11) -> bo khoi so sanh
+  .replace(/\s*<div class="pk-cart-std-row">[\s\S]*?<\/span>\s*<\/div>/g, '')   // TAM THOI (bước 2/3 tên chuẩn 19/12): hàng tích mẫu số/size/type cẩm thạch/kiểu mới có ở Pancake; BƯỚC 3 chép sang Zalo rồi BỎ dòng này
   .replace(/\s*<div id="(?:pk|zai)-cart-msg">[^<]*<\/div>/g, '')   // dong thong bao rieng cua Zalo (Pancake dung thanh trang thai chung)
+  .replace('Chất liệu (chọn 1):', 'Chất liệu (tick 1 hoặc nhiều):')   // TAM THOI buoc 2/3 ten chuan 19/12 — BUOC 3 chep nhan 'chon 1' sang Zalo roi bo dong nay
   .replace(' hoặc Options Pancake AI', '')   // CO Y khac: trang Options cai don gia vang chi co o Pancake AI
   .replace(/\b(?:pk|zai)-/g, 'X-').replace(/ data-ever-opened="1"/g, '').replace(/\s+/g, ' ').replace(/ id="X-cart-msg"><\/div>/g, '></div>');
 
 function makeSide(kind, phone) {
   const z = kind === 'zalo';
   const dom = new JSDOM('<!doctype html><body>' + (z ? zHtml : '<div id="panel">' + pHtml + '</div>') + '</body>', { runScripts: 'outside-only' }), w = dom.window;
+  if (!z) w.eval(fs.readFileSync(path.join(__dirname, '..', 'extension-pancake', 'ome-ten-chuan.js'), 'utf8'));   // Pancake nap ome-ten-chuan.js (manifest) truoc pancake-content.js
   const env = { store: {}, status: [], clip: [], clipFail: false, confirmAns: true, gets: [], goldReply: { value: '350000' } };
   w.chrome = { storage: { local: { get: (keys, cb) => { const o = {}; keys.forEach(k => { if (env.store[k] !== undefined) o[k] = JSON.parse(JSON.stringify(env.store[k])); }); cb(o); }, set: o => { Object.keys(o).forEach(k => { env.store[k] = JSON.parse(JSON.stringify(o[k])); }); } } } };
   w.navigator.clipboard = { writeText: async t => { if (env.clipFail) throw new Error('no'); env.clip.push(t); } };
@@ -76,7 +79,7 @@ const ITEMS = [
   // 2. them dong giong nhau
   for (const S of SIDES) ITEMS.forEach(it => S.add(JSON.parse(JSON.stringify(it))));
   ok(Z.items().length === 5 && Z.items().every((x, i) => x.checked === true && x.id), 'them 5 dong, mac dinh tick');
-  const strip = a => a.map(x => { const y = Object.assign({}, x, { id: 'ID' }); delete y.vangTuoi; return y; })   /* 15/11: vangTuoi (o tich 10K/14K/18K) CHI co o Pancake theo y Duyen 10/11 -> khong so */;
+  const strip = a => a.map(x => { const y = Object.assign({}, x, { id: 'ID' }); delete y.vangTuoi; ['showMauSo', 'showSize', 'camThachType', 'kieu'].forEach(f => delete y[f]); /* TAM THOI buoc 2/3 ten chuan 19/12: 4 truong nay moi co o Pancake; BUOC 3 chep sang Zalo roi bo dong nay */ return y; })   /* 15/11: vangTuoi (o tich 10K/14K/18K) CHI co o Pancake theo y Duyen 10/11 -> khong so */;
   ok(JSON.stringify(strip(Z.items())) === JSON.stringify(strip(P.items())), 'du lieu dong giong het (ke ca tach chat lieu thanh danh sach tick)');
   ok(Z.items()[0].chatLieuOptions.length === 2 && Z.items()[0].chatLieu === '', 'chat lieu danh so -> tach thanh lua chon tick, chua chon gi');
   ok(Z.html() === P.html(), 'HTML sau khi them 5 dong GIONG HET:' + dd(Z.html(), P.html()));
@@ -116,7 +119,9 @@ const ITEMS = [
   ok(JSON.stringify(strip(Z.items())) === JSON.stringify(strip(P.items())), 'cac dong sau khi sua giong het');
   ok(Z.html() === P.html(), 'HTML sau khi sua GIONG HET:' + dd(Z.html(), P.html()));
   const Zt = Z.summary(), Pt = P.summary();
-  ok(Zt === Pt && Zt.length > 50, 'TIN NHAN TONG KET giong het:\nZALO\n' + Zt + '\nPANCAKE\n' + Pt);
+  // TAM THOI (buoc 2/3 ten chuan 19/12): Pancake da dung ten chuan, Zalo chua -> CHUA so 2 ben; kiem tra rieng Pancake. BUOC 3 chep sang Zalo roi KHOI PHUC dong so sanh Zt === Pt o ngay duoi.
+  // ok(Zt === Pt && Zt.length > 50, 'TIN NHAN TONG KET giong het:\nZALO\n' + Zt + '\nPANCAKE\n' + Pt);
+  ok(Pt.length > 50 && /Nhẫn bạc trơn bạc 925 màu trắng 480k/.test(Pt) && !/size 12/.test(Pt) && /Túi tl lpt 100kx3 giảm 30k còn 270k/.test(Pt) && !/mặc định/i.test(Pt), 'TIN NHAN TONG KET Pancake dung ten chuan (an size, ten khong tu cam):\n' + Pt);
   ok(/túi TL lpt/.test(Zt) && !/túi tiền|thiên lộc|Lộc phúc tình/i.test(Zt), 'quy tac doi ten san pham (PRODUCT_NAME_OVERRIDES) ap dung: ' + Zt.split('\n').find(l => /túi/i.test(l)));
   ok(/Chị Lan <x> 0912000001/.test(Zt) && /Địa chỉ: 12 Hàng Bạc, HN/.test(Zt) && /giảm 30k còn/.test(Zt) && !/Vòng phong thủy/i.test(Zt) && /tặng hộp quà cao cấp|tặng vòng nhỏ/.test(Zt), 'noi dung: KH, dia chi, giam k, bo dong khong tick, qua tang');
   // 5. luu/nap theo SDT
@@ -126,7 +131,9 @@ const ITEMS = [
   for (const S of SIDES) { S.setPhone('0988888888'); S.load(); await sleep(5); ok(S.items().length === 0 && S.extra().freeship === false && S.extra().discountType === 'none', S.name + ': doi SDT -> gio rong, extra mac dinh'); }
   ok(Z.html() === P.html(), 'HTML gio rong sau doi SDT GIONG HET:' + dd(Z.html(), P.html()));
   for (const S of SIDES) { S.setPhone('0912000001'); S.load(); await sleep(5); ok(S.items().length === 5 && S.extra().custName === 'Lan <x>', S.name + ': quay lai SDT cu -> nap lai gio'); }
-  ok(Z.summary() === P.summary(), 'tong ket sau khi nap lai giong het');
+  // TAM THOI (buoc 2/3 ten chuan 19/12): Zalo chua dung ten chuan -> BUOC 3 khoi phuc phep so 2 ben:
+  // ok(Z.summary() === P.summary(), 'tong ket sau khi nap lai giong het');
+  ok(P.summary().length > 50, 'tong ket Pancake sau khi nap lai van co noi dung');
   for (const S of SIDES) { S.setPhone(''); S.load(); await sleep(5); S.add({ name: 'X', price: 1000 }); await sleep(5); ok(Object.keys(S.env.store).some(k => /_no_phone_$/.test(k)), S.name + ': chua co SDT -> luu vao khoa _no_phone_'); S.setPhone('0912000001'); S.load(); await sleep(5); }
   // 6. nut Copy / Xoa
   for (const S of SIDES) {
@@ -135,7 +142,9 @@ const ITEMS = [
     S.env.clipFail = true; S.env.status.length = 0; S.q('#X-cart-copy').click(); await sleep(10); S.env.clipFail = false;
     ok(/Không sao chép được/.test(S.env.status.join('|')), S.name + ': Copy loi -> thong bao');
   }
-  ok(Z.env.clip[0] === P.env.clip[0], 'noi dung Copy 2 ben giong het');
+  // TAM THOI (buoc 2/3 ten chuan 19/12) — BUOC 3 khoi phuc phep so 2 ben:
+  // ok(Z.env.clip[0] === P.env.clip[0], 'noi dung Copy 2 ben giong het');
+  ok(P.env.clip[0] === P.summary(), 'noi dung Copy Pancake = ban tom tat');
   for (const S of SIDES) { S.items().forEach(i => { i.checked = false; }); S.env.status.length = 0; S.q('#X-cart-copy').click(); await sleep(5); ok(/Chưa có sản phẩm nào được tick/.test(S.env.status.join('|')) && S.env.clip.length === 1, S.name + ': khong tick gi -> nhac, khong copy'); S.items().forEach(i => { i.checked = true; }); }
   for (const S of SIDES) { S.env.confirmAns = false; S.q('#X-cart-clear').click(); ok(S.items().length === 5, S.name + ': huy xoa -> giu nguyen'); S.env.confirmAns = true; S.q('#X-cart-clear').click(); await sleep(5); ok(S.items().length === 0 && S.extra().custName === '' && S.extra().freeship === false, S.name + ': Xoa het -> gio + extra ve mac dinh'); ok(S.env.store[key(S)].items.length === 0, S.name + ': da luu gio rong'); }
   ok(Z.html() === P.html(), 'HTML sau Xoa het GIONG HET:' + dd(Z.html(), P.html()));
@@ -154,5 +163,21 @@ const ITEMS = [
   // 10. noi vao panel Zalo + menu/cau chu
   ok(/cartSection\.id = 'zai-cart-section'/.test(zsrc) && /bindCartZai_\(\);\s*\/\/ sau khi panel/.test(zsrc) && /loadGoldUnitAmountZai_\(\); startCartWatchZai_\(\)/.test(zsrc), 'Zalo: vung gio hang + gan su kien + khoi tao');
   for (const s of ['Đơn hàng đang tính', 'Nhập giá theo nghìn (k)', '＋ Thêm dòng thủ công', 'Thêm thông tin KH (tên, SĐT, địa chỉ)', '📋 Sao chép đơn hàng', '🗑 Xoá hết', 'Chưa có sản phẩm nào được tick trong đơn.', 'Xoá toàn bộ đơn hàng đang tính cho khách này?']) ok(zsrc.includes(s) && psrc.includes(s), 'cau chu giong nhau: ' + s);
+  // 11. TEN CHUAN (Duyen 19/12): hang tich Pancake — chon 1 chat lieu, type A/B cam thach, hien size
+  { const Q = makeSide('pancake', '0999000002'); Q.env.store = {};
+    Q.add({ name: 'Charm tỳ hưu thiên lộc vàng 10k size 1', chatLieu: '1. Ngọc bích 2. Cẩm thạch', price: 4550000, qty: 1 });
+    const row = () => Q.qa('.X-cart-row')[0];
+    const chks = () => [...row().querySelectorAll('.pk-cl-opt-chk')];
+    ok(chks().length === 2, 'tach chat lieu thanh 2 o tick');
+    chks()[0].checked = true; Q.fire(chks()[0], 'change'); chks()[1].checked = true; Q.fire(chks()[1], 'change');
+    ok(chks()[0].checked === false && chks()[1].checked === true && Q.items()[0].chatLieu === 'Cẩm thạch', 'tich o 2 thi o 1 tu bo tich (chi lay 1 chat lieu)');
+    ok(row().querySelector('.pk-ct-row').style.display !== 'none', 'chon cam thach -> hien hang type A/B');
+    ok(/^Charm tỳ hưu tl cẩm thạch 10k? ?4\.550k$/m.test(Q.summary()) || /^Charm tỳ hưu tl cẩm thạch 4\.550k$/m.test(Q.summary()), 'chua chon type: van ra chu cam thach (kem canh bao khi Copy): ' + Q.summary());
+    const ct = [...row().querySelectorAll('.pk-ct-type')]; ct[1].checked = true; Q.fire(ct[1], 'change'); ct[0].checked = true; Q.fire(ct[0], 'change');
+    ok(Q.items()[0].camThachType === 'a' && ct[1].checked === false, 'type A/B chon 1, tich A thi bo B');
+    ok(/^Charm tỳ hưu tl cẩm thạch type a 10k 4\.550k$/m.test(Q.summary()) && !/size 1/.test(Q.summary()), 'tom tat: ten chuan, an size mac dinh: ' + Q.summary());
+    const sz = row().querySelector('.pk-show-size'); sz.checked = true; Q.fire(sz, 'change');
+    ok(/cẩm thạch type a 10k size 1 4\.550k/.test(Q.summary()), 'tich Hien size -> size hien ra: ' + Q.summary());
+  }
   console.log('ALL CART UI TESTS PASSED');
 })().catch(er => { console.error('FAIL (ngoai le): ' + (er && er.stack || er)); process.exit(1); });

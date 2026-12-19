@@ -42,19 +42,6 @@
     <string name="menu_template">Télécharger le formulaire modèle (CSV)</string>
     <string name="menu_suggest_on">💡 Suggestions : OUI (touchez pour désactiver)</string>
     <string name="menu_suggest_off">💡 Suggestions : NON (touchez pour activer)</string>
-    <string name="gd_title">✍ Saisir et traduire</string>
-    <string name="gd_copied">Copié</string>
-    <string name="gd_translating">Traduction…</string>
-    <string name="gd_unknown">Langue non reconnue pour l\'instant — essayez de saisir davantage</string>
-    <string name="gd_same">Le texte est déjà en %1$s — choisissez une autre langue cible</string>
-    <string name="gd_downloading">Téléchargement du pack de traduction %1$s → %2$s (première fois uniquement, connexion requise)…</string>
-    <string name="gd_detected">Détecté : %1$s</string>
-    <string name="gd_fail">Traduction impossible (vérifiez votre connexion lors du premier téléchargement du pack) : %1$s</string>
-    <string name="gd_error">erreur</string>
-    <string name="gd_translate_to">Traduire en : %1$s  ▾</string>
-    <string name="gd_input_hint">Saisissez ici (ex. : il fait très beau aujourd\'hui)</string>
-    <string name="gd_copy">📋 Copier</string>
-    <string name="gd_result_hint">La traduction apparaît ici</string>
     <string name="guide_title">Démarrer en 3 étapes</string>
     <string name="guide_s1">1. Appuyez sur « Ouvrir Accessibilité » › choisissez « %1$s » › activez l\'interrupteur › appuyez sur Autoriser.</string>
     <string name="guide_s2">2. Ouvrez Zalo / Messenger / Pancake et tapez votre raccourci (ex. ch) SANS appuyer sur espace : le panneau de modèles apparaît. Ou touchez un champ de discussion puis le bouton rond flottant pour parcourir les modèles.</string>
@@ -65,7 +52,6 @@
     <string name="lang_title">Choisir la langue</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Raccourcis</string>
-    <string name="tab_translate">Traduire</string>
     <string name="toast_exported">Fichier exporté</string>
     <string name="toast_imported">%1$d éléments importés</string>
     <string name="toast_bad_file">Fichier non valide</string>
@@ -207,4 +193,8 @@
     <string name="cw_errors">⚠ %1$d erreurs</string>
     <string name="cw_reload_arrow">↻ Recharger</string>
     <string name="cw_reload">Recharger</string>
+    <string name="scope_all">Tout</string>
+    <string name="scope_content">Contenu</string>
+    <string name="scope_topic">Sujet</string>
+    <string name="scope_code">Code</string>
 </resources>

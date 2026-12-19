@@ -22,7 +22,7 @@ const M50905 = { id: 'M50905', system_id: 50905, inserted_at: '2026-12-14T04:38:
 
 // 1. Don co giam gia + ship
 let a = R(M49578); const r = a.row;
-ok(r.length === 19, 'dong dai 19 cot (A:S)');
+ok(r.length === 22, 'dong dai 22 cot (A:V; T de trong, U/V = van don)');
 eq(r[1], '01/12/2026 16:51', 'ngay: UTC 09:51 → gio VN 16:51');
 eq(r[2], 'Linh, Chi Ha', 'The = ten cac tag');
 eq([r[3], r[4], r[7]], ['Do Thi A', '0901234525', 'Tiktok'], 'khach / SDT / nguon don');
@@ -62,7 +62,10 @@ eq(R({ total_price: 1000, total_discount: 100, shipping_fee: 50 }).row[11], 900,
 const f = R({ shipping_address: { full_name: 'B', phone_number: '09' }, customer: { name: 'C', phone_numbers: ['08'] } }).row;
 eq([f[3], f[4]], ['B', '09'], 'khach/SDT du phong tu shipping_address'); eq(R({ customer: { name: 'C', phone_numbers: ['08'] } }).row.slice(3, 5), ['C', '08'], 'rồi tới customer');
 eq(R({ marketer: { name: 'Mkt1' } }).row[13], 'Mkt1', 'marketer dang object lay name');
-eq(R({}).row.length, 19, 'don rong khong loi');
+eq(R({}).row.length, 22, 'don rong khong loi');
+eq([R({}).row[20], R({}).row[21]], ['', ''], 'don khong co partner → U,V rong');
+const RT = R({ id: 'M1', partner: { extend_code: ' EE123456789VN ', partner_name: 'EMS' } }).row;
+eq([RT[19], RT[20], RT[21]], ['', 'EE123456789VN', 'EMS'], 'partner.extend_code → U (cat khoang trang), partner_name → V');
 // 10. VONG KHEP KIN: dong B2 sinh ra → _donConvertRows_ (cach bao cao doc sheet) doc lai DUNG
 const back = JSON.parse(JSON.stringify(call('_donConvertRows_', [r], 2, '')));
 const o = back.items[0].obj;

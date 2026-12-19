@@ -42,19 +42,6 @@
     <string name="menu_template">Unduh formulir contoh (CSV)</string>
     <string name="menu_suggest_on">💡 Saran: AKTIF (ketuk untuk mematikan)</string>
     <string name="menu_suggest_off">💡 Saran: MATI (ketuk untuk menyalakan)</string>
-    <string name="gd_title">✍ Ketik &amp; terjemahkan</string>
-    <string name="gd_copied">Disalin</string>
-    <string name="gd_translating">Menerjemahkan…</string>
-    <string name="gd_unknown">Bahasa belum dikenali — coba ketik lebih banyak</string>
-    <string name="gd_same">Teks sudah dalam %1$s — pilih bahasa lain untuk diterjemahkan</string>
-    <string name="gd_downloading">Mengunduh paket terjemahan %1$s → %2$s (hanya pertama kali, perlu internet)…</string>
-    <string name="gd_detected">Terdeteksi: %1$s</string>
-    <string name="gd_fail">Tidak dapat menerjemahkan (periksa internet saat paket diunduh pertama kali): %1$s</string>
-    <string name="gd_error">galat</string>
-    <string name="gd_translate_to">Terjemahkan ke: %1$s  ▾</string>
-    <string name="gd_input_hint">Ketik di sini (mis. cuaca hari ini indah sekali)</string>
-    <string name="gd_copy">📋 Salin</string>
-    <string name="gd_result_hint">Hasil terjemahan muncul di sini</string>
     <string name="guide_title">Mulai dalam 3 langkah</string>
     <string name="guide_s1">1. Ketuk \"Buka Aksesibilitas\" › pilih \"%1$s\" › nyalakan sakelar › ketuk Izinkan.</string>
     <string name="guide_s2">2. Buka Zalo / Messenger / Pancake dan ketik singkatan (mis. ch) TANPA menekan spasi — panel templat muncul. Atau ketuk kolom obrolan lalu tombol bulat mengambang untuk menelusuri templat.</string>
@@ -65,7 +52,6 @@
     <string name="lang_title">Pilih bahasa</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Singkatan</string>
-    <string name="tab_translate">Terjemah</string>
     <string name="toast_exported">File diekspor</string>
     <string name="toast_imported">%1$d item diimpor</string>
     <string name="toast_bad_file">File tidak valid</string>
@@ -207,4 +193,8 @@
     <string name="cw_errors">⚠ %1$d galat</string>
     <string name="cw_reload_arrow">↻ Muat ulang</string>
     <string name="cw_reload">Muat ulang</string>
+    <string name="scope_all">Semua</string>
+    <string name="scope_content">Isi</string>
+    <string name="scope_topic">Topik</string>
+    <string name="scope_code">Kode</string>
 </resources>

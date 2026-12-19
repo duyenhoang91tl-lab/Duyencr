@@ -26,7 +26,6 @@ FUNCIONES
 • Funciona sin conexión; todo se guarda en tu teléfono
 • Exporta e importa tus atajos como archivo (copia de seguridad o nuevo teléfono)
 • Opcional: conecta tu propio servidor para compartir una lista de equipo (HTTPS)
-• Traducción de texto en el propio dispositivo (pestaña Traducir)
 • Sin anuncios. Sin seguimiento. Sin cuenta.
 
 SERVICIO DE ACCESIBILIDAD — LÉELO
@@ -58,7 +57,6 @@ RECURSOS
 • Funciona offline; tudo fica salvo no seu celular
 • Exporte e importe seus atalhos como arquivo (backup ou novo celular)
 • Opcional: conecte seu próprio servidor para compartilhar uma lista da equipe (HTTPS)
-• Tradução de texto no próprio aparelho (aba Traduzir)
 • Sem anúncios. Sem rastreamento. Sem conta.
 
 SERVIÇO DE ACESSIBILIDADE — LEIA
@@ -90,7 +88,6 @@ FONCTIONNALITÉS
 • Fonctionne hors ligne ; tout est stocké sur votre téléphone
 • Export et import de vos raccourcis en fichier (sauvegarde ou nouveau téléphone)
 • En option : connectez votre propre serveur pour partager une liste d'équipe (HTTPS)
-• Traduction de texte sur l'appareil (onglet Traduire)
 • Sans publicité. Sans suivi. Sans compte.
 
 SERVICE D'ACCESSIBILITÉ — À LIRE
@@ -122,7 +119,6 @@ FUNKTIONEN
 • Funktioniert offline; alles bleibt auf Ihrem Telefon
 • Kürzel als Datei exportieren und importieren (Sicherung oder neues Telefon)
 • Optional: eigenen Server für eine Teamliste verbinden (HTTPS)
-• Textübersetzung direkt auf dem Gerät (Tab Übersetzen)
 • Keine Werbung. Kein Tracking. Kein Konto.
 
 BEDIENUNGSHILFEN-DIENST — BITTE LESEN
@@ -154,7 +150,6 @@ Alle Daten bleiben auf Ihrem Gerät, sofern Sie nicht Ihren eigenen Server verbi
 • オフラインで動作。すべてスマートフォンに保存
 • 短縮入力をファイルでエクスポート／インポート（バックアップや機種変更に）
 • オプション：自分のサーバーに接続してチームのリストを共有（HTTPS）
-• 端末内でのテキスト翻訳（翻訳タブ）
 • 広告なし。トラッキングなし。アカウント不要。
 
 ユーザー補助サービスについて（必ずお読みください）
@@ -186,7 +181,6 @@ FITUR
 • Berfungsi offline; semua tersimpan di ponsel Anda
 • Ekspor dan impor pintasan sebagai file (cadangan atau pindah ponsel)
 • Opsional: hubungkan server Anda sendiri untuk berbagi daftar tim (HTTPS)
-• Terjemahan teks langsung di perangkat (tab Terjemah)
 • Tanpa iklan. Tanpa pelacakan. Tanpa akun.
 
 LAYANAN AKSESIBILITAS — HARAP BACA

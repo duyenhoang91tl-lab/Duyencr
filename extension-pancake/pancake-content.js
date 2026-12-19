@@ -972,8 +972,9 @@
     panelEl.querySelector('#pk-cart-copy').addEventListener('click', () => {
       const text = _buildCartSummaryText_();
       if (!text.trim()) { setStatus('Chưa có sản phẩm nào được tick trong đơn.'); return; }
+      const warn = _cartNameWarnings_();   // vd: cẩm thạch chưa chọn type A/B, chưa chọn chất liệu
       navigator.clipboard.writeText(text).then(() => {
-        setStatus('📋 Đã sao chép đơn hàng — dán vào khung chat để gửi khách.');
+        setStatus(warn.length ? '📋 Đã sao chép đơn hàng — ⚠ cần xem lại: ' + warn.join(' · ') : '📋 Đã sao chép đơn hàng — dán vào khung chat để gửi khách.');
       }).catch(() => { setStatus('Không sao chép được, hãy bôi đen và copy thủ công.'); });
     });
     // 🔮 Mệnh · 📦 Kho · 🔢 Chỉ số sau khi tạo đơn (Duyên 2026-12-12): pancake-meo-order.js tự CHÈN 3 nút (data-meo-order) vào hàng nút này — KHÔNG đưa vào markup vì
@@ -1787,6 +1788,22 @@
         `</div></div>`).join('') +
       (rows.length > 60 ? `<div class="pk-hist-note">… còn ${rows.length - 60} đơn cũ hơn</div>` : '');
   }
+  // Đơn Base GẦN ĐÂY hiện cạnh đơn Pos (Duyên 2026-12-19: sale theo dõi được cả đơn Base và Pos). Cùng kiểu thẻ với đơn Pos; không cộng vào tổng Pos.
+  function _pkBaseRecentHtml_(rows) {
+    if (!Array.isArray(rows) || !rows.length) return '';
+    return `<div class="pk-hist-title" style="margin-top:8px">Đơn Base · theo dõi (${rows.length} đơn gần đây)</div>` +
+      `<div class="pk-hist-note">Đơn tạo trên Base 30 ngày qua; đơn đã lên Pos có thể nằm cả ở khối Pos; tiền ở đây không cộng vào tổng Pos.</div>` +
+      rows.slice(0, 30).map((o) => `<div class="pk-hist-item base">` +
+        `<div class="pk-hist-top"><span>${escapeHtml(_pkIsoToVn_(o.date))}</span><b>${Number(o.revenue) > 0 ? _pkFmtMoney_(o.revenue) : '—'}</b></div>` +
+        (o.product ? `<div class="pk-hist-prod">${escapeHtml(String(o.product))}</div>` : '') +
+        `<div class="pk-hist-tags"><span class="pk-hist-base-tag">Base</span>` +
+          (o.stage ? `<span>📍 ${escapeHtml(o.stage)}</span>` : '') +
+          (o.status ? `<span>${escapeHtml(o.status)}</span>` : '') +
+          (o.phanLoai ? `<span>${escapeHtml(o.phanLoai)}</span>` : '') +
+          (o.source ? `<span>${escapeHtml(o.source)}</span>` : '') +
+          (o.sale ? `<span>👤 ${escapeHtml(o.sale)}</span>` : '') +
+        `</div></div>`).join('');
+  }
   function _pkBindHistBtn_(box, phone, baseOrders) {
     const btn = box.querySelector('#pk-hist-btn'), out = box.querySelector('#pk-hist-box');
     if (!btn || !out) return;
@@ -1803,7 +1820,8 @@
           return;
         }
         loaded = true;
-        out.innerHTML = _pkHistHtml_(resp.data?.orders || [], baseOrders);
+        const posRows = resp.data?.orders || [];
+        out.innerHTML = _pkHistHtml_(posRows, baseOrders) + (posRows.length ? _pkBaseRecentHtml_(resp.data?.baseOrders) : '');   // khách chưa có đơn Pos: danh sách trên đã là đơn Base
       });
     });
   }
@@ -4769,6 +4787,9 @@
       chatLieu: clOptions ? '' : (item.chatLieu || ''),
       chatLieuOptions: clOptions || null,
       vangTuoi: '', // tuoi vang 10K/14K/18K (chi dung khi SP co boc/ma vang)
+      // TEN CHUAN gui khach (Duyen 2026-12-19, xem ome-ten-chuan.js): mau so / size MAC DINH AN, Sale tich moi hien;
+      // cam thach bat buoc type a|b; "tron/det" chon 1.
+      showMauSo: false, showSize: false, camThachType: '', kieu: '',
       mauSac: item.mauSac || '',
       size: item.size || '',
       promoType: item.promoType || 'none',   // CTKM riêng của dòng: none | amount (k) | percent | gift
@@ -4792,6 +4813,30 @@
     return /(boc|ma|gan|dat|co|kem|vien|phu)\s*vang/.test(txt) || /vang\s*(10|14|18|24)\s*k/.test(txt);
   }
 
+  // Dong co chat lieu la cam thach (o chat lieu / lua chon da tich / ten) -> BAT BUOC chon type A hoac B.
+  function _needCamThach_(it) {
+    return /cẩm\s*thạch/i.test([it.name, it.chatLieu].join(' '));
+  }
+  // Ten con dang "tron/det" (2 lua chon chu cai) -> cho Sale chon 1.
+  function _kieuChoices_(it) {
+    const m = /(?<![\p{L}\p{N}\/])([\p{L}]{2,})\/([\p{L}]{2,})(?![\p{L}\p{N}\/])/u.exec(String(it.name || '').replace(/\([^)]*\)/g, ' '));
+    return m ? [m[1].toLowerCase(), m[2].toLowerCase()] : [];
+  }
+  function _cartNameWarnings_() {
+    const out = [];
+    _cartItems.filter((i) => i.checked).forEach((i, n) => { _stdOf_(i).warnings.forEach((w) => out.push('SP ' + (n + 1) + ': ' + w)); });
+    return out;
+  }
+  function _stdOf_(it) {
+    return (globalThis.OmeTenChuan || {}).chuanHoaTen
+      ? globalThis.OmeTenChuan.chuanHoaTen({
+        name: it.name, chatLieu: it.chatLieu, chatLieuOptions: it.chatLieuOptions,
+        vang: (it.vangTuoi && _hasGoldPlating_(it)) ? it.vangTuoi : '',
+        camThachType: it.camThachType, kieu: it.kieu, size: it.size, showMauSo: it.showMauSo, showSize: it.showSize
+      }, { sanitize: sanitizeProductName_ })
+      : { text: sanitizeProductName_(String(it.name || '')), warnings: [] };   // thieu file (khong nen xay ra) -> tu lui ve ten da loc tu cam
+  }
+
   function renderCart_() {
     const section = panelEl.querySelector('#pk-cart-section');
     if (!section) return;
@@ -4808,7 +4853,7 @@
       const selectedCl = new Set((it.chatLieu || '').split(',').map((s) => s.trim()).filter(Boolean));
       const chatLieuHtml = (it.chatLieuOptions && it.chatLieuOptions.length)
         ? `<div class="pk-cart-chatlieu-multi">
-            <div class="pk-cl-multi-label">Chất liệu (tick 1 hoặc nhiều):</div>
+            <div class="pk-cl-multi-label">Chất liệu (chọn 1):</div>
             ${it.chatLieuOptions.map((opt) => `
               <label class="pk-cl-opt">
                 <input type="checkbox" class="pk-cl-opt-chk" data-opt="${escapeHtml(opt)}" ${selectedCl.has(opt) ? 'checked' : ''} />
@@ -4837,6 +4882,18 @@
           <input type="text" class="pk-cart-mausac" value="${escapeHtml(it.mauSac || '')}" placeholder="Màu sắc" />
           <input type="text" class="pk-cart-size" value="${escapeHtml(it.size || '')}" placeholder="Size" />
         </div>
+        <div class="pk-cart-std-row">
+          <label class="pk-cl-opt" title="Mặc định ẨN khỏi bản gửi khách — tích nếu muốn hiện"><input type="checkbox" class="pk-show-mauso" ${it.showMauSo ? 'checked' : ''} /><span>Hiện mẫu số</span></label>
+          <label class="pk-cl-opt" title="Mặc định ẨN khỏi bản gửi khách — tích nếu muốn hiện"><input type="checkbox" class="pk-show-size" ${it.showSize ? 'checked' : ''} /><span>Hiện size</span></label>
+          <span class="pk-ct-row" style="${_needCamThach_(it) ? '' : 'display:none'}">
+            <span class="pk-cl-multi-label">Cẩm thạch:</span>
+            ${['a', 'b'].map((t) => `<label class="pk-cl-opt"><input type="checkbox" class="pk-ct-type" data-t="${t}" ${it.camThachType === t ? 'checked' : ''} /><span>type ${t.toUpperCase()}</span></label>`).join('')}
+          </span>
+          <span class="pk-kieu-row" style="${_kieuChoices_(it).length ? '' : 'display:none'}">
+            <span class="pk-cl-multi-label">Kiểu:</span>
+            <select class="pk-kieu"><option value="">— chọn —</option>${_kieuChoices_(it).map((k) => `<option value="${escapeHtml(k)}"${it.kieu === k ? ' selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+          </span>
+        </div>
         <div class="pk-cart-promo-row">
           <select class="pk-cart-promotype" title="CTKM riêng cho sản phẩm này">
             <option value="none"${(it.promoType || 'none') === 'none' ? ' selected' : ''}>CTKM: không</option>
@@ -4862,6 +4919,8 @@
       chk.addEventListener('change', (e) => {
         const rowEl = e.target.closest('.pk-cart-row');
         const id = rowEl.dataset.id;
+        // Tên chuẩn gửi khách chỉ lấy 1 chất liệu (Duyên 2026-12-19): tích ô nào thì bỏ tích các ô còn lại
+        if (e.target.checked) rowEl.querySelectorAll('.pk-cl-opt-chk').forEach((c) => { if (c !== e.target) c.checked = false; });
         const checkedOpts = [...rowEl.querySelectorAll('.pk-cl-opt-chk:checked')].map((c) => c.dataset.opt);
         _updateCartItem_(id, 'chatLieu', checkedOpts.join(', '), true);
         saveCart_();
@@ -4931,6 +4990,23 @@
       row.querySelector('.pk-cart-intotaldisc').addEventListener('change', (e) => {
         _updateCartItem_(id, 'inTotalDiscount', e.target.checked); saveCart_();
       });
+      row.querySelector('.pk-show-mauso').addEventListener('change', (e) => { _updateCartItem_(id, 'showMauSo', e.target.checked); });
+      row.querySelector('.pk-show-size').addEventListener('change', (e) => { _updateCartItem_(id, 'showSize', e.target.checked); });
+      row.querySelectorAll('.pk-ct-type').forEach((c) => c.addEventListener('change', (e) => {   // chọn 1: tích A thì bỏ B
+        const val = e.target.checked ? e.target.dataset.t : '';
+        row.querySelectorAll('.pk-ct-type').forEach((o) => { o.checked = (o.dataset.t === val); });
+        _updateCartItem_(id, 'camThachType', val);
+      }));
+      row.querySelector('.pk-kieu').addEventListener('change', (e) => { _updateCartItem_(id, 'kieu', e.target.value); });
+      // Tên / chất liệu đổi -> hiện/ẩn hàng cẩm thạch + kiểu (không render lại để khỏi mất con trỏ)
+      const _refreshStd_ = () => {
+        const it3 = _cartItems.find((x) => x.id === id); if (!it3) return;
+        row.querySelector('.pk-ct-row').style.display = _needCamThach_(it3) ? '' : 'none';
+        row.querySelector('.pk-kieu-row').style.display = _kieuChoices_(it3).length ? '' : 'none';
+      };
+      nameEl.addEventListener('input', _refreshStd_);
+      if (chatLieuEl) chatLieuEl.addEventListener('input', _refreshStd_);
+      row.querySelectorAll('.pk-cl-opt-chk').forEach((c) => c.addEventListener('change', _refreshStd_));
       row.querySelector('.pk-cart-del').addEventListener('click', () => {
         _cartItems = _cartItems.filter((x) => x.id !== id);
         saveCart_(); renderCart_();
@@ -5089,12 +5165,11 @@
     const noDef = (v) => String(v == null ? '' : v).replace(/\(?\s*mặc\s+định\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
     const itemLines = t.checked.map((i) => {
-      const name = _sentenceCase_(noDef(String(i.name || '').replace(/^trang sức\s+/i, '')));
-      const size = noDef(i.size) ? ' ' + noDef(i.size).toLowerCase() : '';
-      const cl = noDef(i.chatLieu) ? ' chất liệu ' + noDef(i.chatLieu).toLowerCase() : '';
-      const vang = (i.vangTuoi && _hasGoldPlating_(i)) ? ' vàng ' + String(i.vangTuoi).toLowerCase() : '';
+      // TÊN CHUẨN (Duyên 2026-12-19): loại + tên ngắn + chất liệu(1) + 10k/14k + số cuốn; mẫu số/size ẩn trừ khi Sale tích — xem ome-ten-chuan.js.
+      // Từ cấm đã được lọc TRONG hàm đó (sanitize), nên không gọi clean() lần nữa cho phần tên.
+      const std = _stdOf_(i).text;
       const mau = noDef(i.mauSac) ? ' màu ' + noDef(i.mauSac).toLowerCase() : '';
-      const desc = `${name}${size}${cl}${vang}${mau}`;
+      const desc = `${_sentenceCase_(std)}${mau}`;
       const qty = Math.max(1, Number(i.qty) || 1);
       const unit = Number(i.price) || 0;
       const total = _lineTotal_(i);

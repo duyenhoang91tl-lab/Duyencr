@@ -109,6 +109,12 @@ ok(wrap.innerHTML.includes('Đang tải'), 'hiện đang tải');
   ok(h.includes('Nhẫn A') && h.includes('Vòng B') && h.includes('Tổng giá niêm yết') && h.includes('1.700.000đ') && h.includes('-200.000đ') && h.includes('Giá trị đơn (sau giảm)') && h.includes('Khách đã chuyển trước') && h.includes('Ghép &lt;b&gt;') && !h.includes('Ghép <b>'), 'chi tiết POS: SP, niêm yết, giảm, sau giảm, trả trước, escape ghi chú');
   ok(!h.includes('_croAskStatus') && !h.includes('→ ') && h.includes('chỉ xem') && !h.includes('Cần thu') && !h.includes('Còn thiếu') && !h.includes('Phí vận chuyển'), 'POS: KHÔNG có nút đổi trạng thái, không có khối tiền/ship của đơn CRM');
   ok(!h.includes('không tách chắc'), 'đơn tách khớp: không cảnh báo');
+  { const PT = Object.assign({}, P1, { tracking: 'EE123456789VN', carrier: 'EMS' });
+    h = run('_croPosCardHtml(' + JSON.stringify(PT) + ', false)'); ok(h.includes('🚚 EMS: EE123456789VN'), 'thẻ POS: hiện mã vận đơn + đơn vị VC');
+    h = run('_croPosCardHtml(' + JSON.stringify(PT) + ', true)'); ok(h.includes('Mã vận đơn') && h.includes('EE123456789VN') && h.includes('Đơn vị VC'), 'chi tiết POS: Mã vận đơn + Đơn vị VC');
+    h = run('_croPosCardHtml(' + JSON.stringify(Object.assign({}, P1, { tracking: '<b>x</b>' })) + ', false)'); ok(h.includes('&lt;b&gt;x&lt;/b&gt;') && !h.includes('<b>x</b>'), 'mã vận đơn được escape');
+    h = run('_croPosCardHtml(' + JSON.stringify(P1) + ', false)'); ok(!h.includes('🚚'), 'đơn chưa có mã vận đơn → không hiện 🚚');
+    ok(run('_croFiltered(' + JSON.stringify([PT, P2]) + ', "ee1234")').length === 1, 'tìm theo mã vận đơn'); }
   h = run('_croPosCardHtml(' + JSON.stringify(P2) + ', true)'); ok(h.includes('không tách chắc từng dòng') && h.includes('Dây treo, thân tài') && !h.includes('Tổng giá niêm yết') && !h.includes('Giảm giá'), 'đơn lệch dòng: cảnh báo + chuỗi gốc; không niêm yết thì ẩn dòng niêm yết/giảm');
   // chuyển chế độ → gọi posOrders, danh sách TÁCH RIÊNG
   reply = () => ({ ok: true, scope: 'own', total: 2, orders: [P1, P2] }); run('_croSetMode("pos")');

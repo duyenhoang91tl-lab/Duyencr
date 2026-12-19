@@ -24,7 +24,7 @@ function makeEnv(props, reply) {
   return env;
 }
 const KEY = 'basekey0123456789abcdef0123456789';
-const ACT = ['baseKeyStatus_', 'baseKeySave_', 'baseKeyDelete_', 'baseKeyTest_', 'baseJobsProbe_', 'baseOrdersPreview_'];
+const ACT = ['baseKeyStatus_', 'baseKeySave_', 'baseKeyDelete_', 'baseKeyTest_', 'baseJobsProbe_', 'baseOrdersPreview_', 'baseOrdersImport_', 'baseOrdersImportAll_', 'baseAutoStatus_', 'baseAutoTrigger_'];
 
 // 1) quyen: khong token / khong phai admin → chan ca 4 action, khong ghi gi, khong goi Base
 let e = makeEnv({});

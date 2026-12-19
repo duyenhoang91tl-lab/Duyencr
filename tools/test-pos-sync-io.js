@@ -84,7 +84,7 @@ const NOW = Date.UTC(2026, 11, 14, 5, 0, 0);   // 14/12/2026 12:00 VN
 // ── 5. GHI THAT: tao sheet + tieu de, dinh dang van ban TRUOC khi ghi, STT, cache, moc ──
 { const e = makeEnv({ pages: [page([mkOrder('M1'), mkOrder('M2', { inserted_at: '2026-12-06T03:00:00' })], 1)] });
   const r = e.call('_posSyncCore_', { dryRun: false, clock: () => NOW }); const sh = e.sheets.pos;
-  ok(r.ok && r.written.appended === 2 && r.written.updated === 0, 'ghi 2 don moi'); eq(sh.rows[0].length, 20, 'tieu de 20 cot'); eq(sh.rows[0][19], 'Mã đơn POS', 'T1 = Ma don POS');
+  ok(r.ok && r.written.appended === 2 && r.written.updated === 0, 'ghi 2 don moi'); eq(sh.rows[0].length, 22, 'tieu de 22 cot'); eq([sh.rows[0][20], sh.rows[0][21]], ['Mã vận đơn', 'Đơn vị vận chuyển'], 'U1/V1 = Ma van don / Don vi VC'); eq(sh.rows[0][19], 'Mã đơn POS', 'T1 = Ma don POS');
   eq([sh.rows[1][0], sh.rows[1][19], sh.rows[2][0], sh.rows[2][19]], [1, 'M1', 2, 'M2'], 'STT 1,2 + cot T = ma don');
   eq([sh.rows[1][4], sh.rows[1][11], sh.rows[1][1]], ['0901234567', 1000000, '05/12/2026 10:00'], 'SDT giu so 0, gia sau giam = 1.040.000 − ship 40.000, gio VN');
   const fmtIdx = sh.ops.findIndex(o => o.op === 'fmt'), setIdx = sh.ops.findIndex(o => o.op === 'set' && o.row === 2);
@@ -106,8 +106,8 @@ const NOW = Date.UTC(2026, 11, 14, 5, 0, 0);   // 14/12/2026 12:00 VN
 { const hdr = Array.from({ length: 19 }, (_, i) => 'H' + (i + 1)); const old = makeSheet([hdr]); old.maxCols = 19;
   const e = makeEnv({ posSheet: old, pages: [page(Array.from({ length: 10 }, (_, i) => mkOrder('M' + (i + 1), { inserted_at: '2026-12-05T0' + i + ':00:00' })), 1)] });
   const r = e.call('_posSyncCore_', { dryRun: false, clock: () => NOW });
-  ok(r.ok && old.ops.some(o => o.op === 'insCols' && o.n === 1) && old.maxCols === 20, 'sheet co san thieu cot T → them 1 cot');
-  eq([old.rows[0][19], old.rows[0][0]], ['Mã đơn POS', 'H1'], 'T1 duoc them tieu de, tieu de cu giu nguyen');
+  ok(r.ok && old.ops.some(o => o.op === 'insCols' && o.n === 3) && old.maxCols === 22, 'sheet co san thieu cot T..V → them 3 cot');
+  eq([old.rows[0][19], old.rows[0][20], old.rows[0][0]], ['Mã đơn POS', 'Mã vận đơn', 'H1'], 'T1,U1 duoc them tieu de, tieu de cu giu nguyen');
   ok(old.ops.some(o => o.op === 'insRows') && old.rows.length === 11 && old.rows[10][19] === 'M10' && old.rows[10][0] === 10, '10 don vuot cho trong → them dong, du 10 dong STT 1..10');
   const dr = makeEnv({ posSheet: makeSheet([hdr.concat(['Mã đơn POS'])]), pages: [page([mkOrder('M1')], 1)] }); dr.call('_posSyncCore_', { clock: () => NOW });
   eq(dr.sheets.pos.ops.length, 0, 'dry-run voi sheet co san: khong ghi/khong doi dinh dang gi'); }

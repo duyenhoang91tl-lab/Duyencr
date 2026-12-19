@@ -42,19 +42,6 @@
     <string name="menu_template">サンプルフォームをダウンロード（CSV）</string>
     <string name="menu_suggest_on">💡 候補表示：オン（タップでオフ）</string>
     <string name="menu_suggest_off">💡 候補表示：オフ（タップでオン）</string>
-    <string name="gd_title">✍ 入力して翻訳</string>
-    <string name="gd_copied">コピーしました</string>
-    <string name="gd_translating">翻訳中…</string>
-    <string name="gd_unknown">言語をまだ認識できません — もう少し入力してください</string>
-    <string name="gd_same">入力はすでに%1$sです — 翻訳先に別の言語を選んでください</string>
-    <string name="gd_downloading">翻訳パック %1$s → %2$s をダウンロード中（初回のみ、ネット接続が必要）…</string>
-    <string name="gd_detected">検出：%1$s</string>
-    <string name="gd_fail">翻訳できませんでした（初回のパック取得時はネット接続を確認してください）：%1$s</string>
-    <string name="gd_error">エラー</string>
-    <string name="gd_translate_to">翻訳先：%1$s  ▾</string>
-    <string name="gd_input_hint">ここに入力（例：今日はいい天気ですね）</string>
-    <string name="gd_copy">📋 コピー</string>
-    <string name="gd_result_hint">翻訳結果がここに表示されます</string>
     <string name="guide_title">3ステップで開始</string>
     <string name="guide_s1">1. 「ユーザー補助を開く」をタップ › 「%1$s」を選択 › スイッチをオン › 許可をタップ。</string>
     <string name="guide_s2">2. Zalo / Messenger / Pancake を開き、ショートカット（例：ch）をスペースを押さずに入力すると、テンプレートパネルが表示されます。チャット欄をタップして丸いフローティングボタンを押すと、テンプレートを一覧できます。</string>
@@ -65,7 +52,6 @@
     <string name="lang_title">言語を選択</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">短縮入力</string>
-    <string name="tab_translate">翻訳</string>
     <string name="toast_exported">ファイルをエクスポートしました</string>
     <string name="toast_imported">%1$d 件をインポートしました</string>
     <string name="toast_bad_file">無効なファイルです</string>
@@ -207,4 +193,8 @@
     <string name="cw_errors">⚠ エラー %1$d 件</string>
     <string name="cw_reload_arrow">↻ 再読み込み</string>
     <string name="cw_reload">再読み込み</string>
+    <string name="scope_all">すべて</string>
+    <string name="scope_content">内容</string>
+    <string name="scope_topic">トピック</string>
+    <string name="scope_code">コード</string>
 </resources>
