@@ -30,6 +30,11 @@ ok(/A \(mã 5\) \| B \(mã 6\)/.test(pt) && /## workflows\/get/.test(pt) && !/S�
 pt = M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5', jobsFound: 1, briefs: { all: [{ id: '7', counter: '984T12/2026', content: ['Mã đơn: AA99999'] }], done: [], failed: { error: 'Token v2 thieu pham vi' } } });
 ok(/## TÓM TẮT JOB/.test(pt) && /Job mới nhất \(1 job\)/.test(pt) && /\{"id":"7","counter":"984T12\/2026","content":\["Mã đơn: AA99999"\]\}/.test(pt) && /Job đã xong \(status=done\) \(0 job\)/.test(pt) && /Job thất bại \(status=failed\): LỖI Token v2 thieu pham vi/.test(pt), 'Xem mẫu: có mục TÓM TẮT JOB (từng nhóm, lỗi ghi LỖI, rỗng ghi 0 job)');
 ok(!/TÓM TẮT JOB/.test(M.baseKeyProbeText_({ ok: true, host: 'h', workflowId: '5' })), 'Không có briefs → không có mục tóm tắt');
+// baseKeyJobText_
+let jt = M.baseKeyJobText_({ ok: true, id: '7', workflowId: '12747', workflowName: 'ĐƠN', mapped: { giaTriDon: 3000000, coc: '', chenh: '', coSdt: false }, moneySources: { formField: { type: 'int', value: '3000000' }, titleMoney: 3000000, titleLen: 20, moneyLines: [] }, inList: { found: false }, warns: ['w1', 'w2'], titleShape: ['A: 9'], formFields: [{ id: 'k' }] });
+ok(/Đơn Base #7 · luồng 12747 \(ĐƠN\)/.test(jt) && /giá trị đơn=3000000/.test(jt) && /có SĐT=KHÔNG/.test(jt) && /tong_gia_tri_don_hang_ko_ship = 3000000 \(int\)/.test(jt) && /KHÔNG CÓ DÒNG NÀO/.test(jt) && /không tìm thấy trong 20 job/.test(jt) && /Cảnh báo: w1 \| w2/.test(jt) && /Hình dạng title/.test(jt), 'baseKeyJobText_: đủ các mục');
+ok(/LỖI Base khong tra/.test(M.baseKeyJobText_({ ok: false, error: 'Base khong tra ve job' })) && /Không có kết quả/.test(M.baseKeyJobText_(null)), 'baseKeyJobText_: lỗi / rỗng');
+ok(/KHÔNG CÓ/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })) && /LỖI x/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })), 'baseKeyJobText_: thiếu dữ liệu vẫn không lỗi, lỗi so danh sách được ghi');
 const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' }]);
 ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồng 6/.test(wf) && M.baseKeyWfHtml_([]) === '' && M.baseKeyWfHtml_(null) === '', 'nút chọn luồng: thoát HTML, tên rỗng có nhãn, rỗng thì không vẽ');
 
@@ -130,6 +135,7 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
       : b.action === 'baseKeyDelete' ? { ok: true }
       : b.action === 'baseOrdersPreview' ? (globalThis.__pvFail ? { ok: false, error: 'Chua gan API Base (key + ten mien).' } : { ok: true, workflowId: b.workflowId, days: b.days, updatedFrom: '16/12/2026', fetched: 1, summary: { moi: 1 }, rows: [{ id: '9', hanhDong: 'them moi', giaTriDon: 5 }], warnings: [] })
       : b.action === 'baseOrdersImport' ? { ok: true, dryRun: b.dryRun !== false, workflowId: b.workflowId, days: b.days, updatedFrom: '17/12/2026', fetched: 3, wouldWrite: 3, written: b.dryRun === false ? 3 : undefined }
+      : b.action === 'baseJobsProbe' && b.jobId ? { ok: true, id: b.jobId, workflowId: '12747', workflowName: 'ĐƠN CÁC KÊNH', mapped: { giaTriDon: '', coc: '', chenh: '', kenhBan: 'Page HT3', saleBan: 'a', trangThai: 'Đang chạy', giaiDoan: 'GD2', coSdt: true, maBoDem: '1001T12/2026' }, moneySources: { formField: null, titleMoney: '', titleLen: 40, moneyLines: [{ label: 'Tổng số tiền cần thanh toán', value: '3,500,000' }] }, inList: { found: true, titleLen: 10, titleMoney: '', formField: false, mappedGiaTriDon: '' }, warns: ['khong tim thay gia tri don'], titleShape: ['Tổng số tiền cần thanh toán: 9,999,999'], formFields: [] }
       : b.action === 'baseJobsProbe' ? (b.workflowId ? { ok: true, host: 'h', workflowId: b.workflowId, workflows: [], jobsFound: 0, calls: {} } : { ok: true, host: 'h', need: 'workflowId', workflows: [{ id: '5', name: 'ĐƠN CÁC KÊNH' }], shape: {} })
       : { ok: false };
     // admin khác → không mở, không gọi máy chủ
@@ -159,6 +165,13 @@ ok(/data-basekey="wf" data-id="5"/.test(wf) && wf.indexOf('<b>x') < 0 && /Luồn
     await click('[data-basekey="wf"]');
     const p2 = E.calls.filter(c => c.action === 'baseJobsProbe');
     ok(p2.length === 2 && p2[1].workflowId === '5' && q('#basekey-wf').value === '5' && /Đã lấy mẫu/.test(q('#basekey-msg').textContent), 'bấm luồng → gọi lại kèm workflowId=5, điền ô mã luồng');
+    // Kiểm tra 1 đơn theo mã job
+    q('#basekey-job').value = '37x'; const nj = E.calls.length; await click('[data-basekey="jobchk"]');
+    ok(E.calls.length === nj && /mã job/i.test(q('#basekey-msg').textContent), 'Kiểm tra đơn: mã job không phải số → báo, không gọi máy chủ');
+    q('#basekey-job').value = ' 3711502 '; await click('[data-basekey="jobchk"]');
+    const jc = E.calls.filter(c => c.action === 'baseJobsProbe' && c.jobId);
+    ok(jc.length === 1 && jc[0].jobId === '3711502' && jc[0].token === 'TOK' && !('workflowId' in jc[0]), 'Kiểm tra đơn: gọi baseJobsProbe kèm jobId (đã cắt khoảng trắng) + token');
+    ok(/Đơn Base #3711502/.test(q('#basekey-out').textContent) && /giá trị đơn=TRỐNG/.test(q('#basekey-out').textContent) && /Tổng số tiền cần thanh toán = 3,500,000/.test(q('#basekey-out').textContent) && q('#basekey-out').style.display !== 'none' && /Đã đọc đơn/.test(q('#basekey-msg').textContent), 'Kiểm tra đơn: hiện kết quả vào khung (giá trị đơn trống + các dòng tiền trong title)');
     // Xem trước đơn Base (B3b)
     q('#basekey-wf').value = ''; let n1 = E.calls.length; await click('[data-basekey="preview"]');
     ok(E.calls.length === n1 && /mã luồng/i.test(q('#basekey-msg').textContent), 'Xem trước thiếu mã luồng → báo, không gọi máy chủ');

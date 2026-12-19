@@ -816,7 +816,7 @@ function _baseFindList_(d, depth) {
 // B3a (Duyen 2026-12-18): mau job Base cho thay tien/san pham/SDT KHONG nam o truong rieng (form chi co kenh_ban, sale) → nam trong name/title/content (van ban tu do).
 // De biet DINH DANG ma khong lo du lieu khach: che "hinh dang" — chu so → 9, chu cai → a/A (giu khoang trang/dau cau/xuong dong); GIU nhan (truoc dau ':', ngan, khong co so)
 // va cac tu khoa mau pho thong (Kenh, Tong, San pham...). Ham thuan, khong ghi gi.
-var _BASE_KEEP_WORDS_ = 'kênh kenh sale sản phẩm san pham tổng tong giá gia trị tri cọc coc mã ma đơn don khách khach hàng hang địa dia chỉ chi sđt sdt ship cod tên ten ghi chú chu thanh toán toan đã da chưa chua loại loai số so lượng luong size nhẫn nhan vòng vong lắc lac dây day mặt mat phí phi vnđ vnd đ chuyển khoản chuyen khoan tiền tien mặt hoàn bảo hành quà qua nguồn nguon bán ban quầy quay cửa hàng';
+var _BASE_KEEP_WORDS_ = 'ko cần phải kênh kenh sale sản phẩm san pham tổng tong giá gia trị tri cọc coc mã ma đơn don khách khach hàng hang địa dia chỉ chi sđt sdt ship cod tên ten ghi chú chu thanh toán toan đã da chưa chua loại loai số so lượng luong size nhẫn nhan vòng vong lắc lac dây day mặt mat phí phi vnđ vnd đ chuyển khoản chuyen khoan tiền tien mặt hoàn bảo hành quà qua nguồn nguon bán ban quầy quay cửa hàng';
 function _baseTextShape_(s, maxLines) {
   var t = String(s == null ? '' : s).replace(/<\s*br\s*\/?\s*>|<\/?\s*(p|div|li|tr|h\d)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#0?39;/g, "'");
@@ -827,7 +827,7 @@ function _baseTextShape_(s, maxLines) {
   return lines.map(function (ln) {
     var i = ln.indexOf(':'), out;
     var lab = i > 0 ? ln.substring(0, i) : '', lw = lab.split(' '), nameLike = lw.length >= 2 && lw.every(function (w) { return /^[A-ZÀ-Ỹ]/.test(w); });   // "Nguyễn Thị Hoa:" (moi chu viet hoa) la ten nguoi, khong phai nhan mau
-    if (i > 0 && i <= 30 && !/[0-9]/.test(lab) && lw.length <= 4 && !nameLike) out = ln.substring(0, i) + ':' + (ln.length > i + 1 ? ' ' + tok(ln.substring(i + 1).trim()) : '');
+    if (i > 0 && i <= 45 && !/[0-9]/.test(lab) && lw.length <= 8 && !nameLike) out = ln.substring(0, i) + ':' + (ln.length > i + 1 ? ' ' + tok(ln.substring(i + 1).trim()) : '');
     else out = tok(ln);
     return out.length > 90 ? out.substring(0, 90) + '…' : out;
   });
@@ -847,10 +847,44 @@ function _baseJobBrief_(j) {
     creator: String(j.creator_username || '').substring(0, 40), assignee: String(j.username || '').substring(0, 40), files: st.files == null ? null : st.files,
     name: _baseTextShape_(j.name, 2), title: _baseTextShape_(j.title, 3), content: _baseTextShape_(j.content, 25), form: form };
 }
+// Kiem tra 1 DON theo ma job (Duyen 2026-12-19: don 3711502 quet ra khong co gia tri don nhung tren Base co "Tong gia tri don hang (ko ship)" ~3tr).
+// Goi job/get, cho biet luong nao, truong form + dong title nao chua tien (nhan + so tien — tien khong phai du lieu ca nhan), bo anh xa ra gi, va so voi ban doc tu DANH SACH workflow/jobs
+// (nghi danh sach cat ngan title). Chi doc, khong lo SDT/ten khach. Ham tra jsonOut_.
+function _baseMoneyLines_(title) {
+  var out = []; _baseHtmlText_(title, 4000).split('\n').forEach(function (ln) {
+    var i = ln.indexOf(':'); if (i < 1 || i > 70) return;
+    var lab = ln.substring(0, i).trim(), val = ln.substring(i + 1).trim();
+    if (/[0-9]/.test(lab) || !/(tổng|tong|tiền|tien|giá|gia|cọc|coc|ship|thanh toán|thanh toan|chênh|chenh)/i.test(lab)) return;
+    if (/^[\d.,\s]+(₫|đ|d|vnđ|vnd|&#8363;)?$/i.test(val) || /^[\d.,\s]+/.test(val)) out.push({ label: lab.substring(0, 60), value: val.replace(/[^\d.,\-\s₫đdvnĐ]/g, '').trim().substring(0, 30) });
+  });
+  return out.slice(0, 12);
+}
+function _baseJobCheck_(host, key, jid) {
+  var g = _baseCall_(host, key, 'job/get', { id: jid });
+  if (g.error) return jsonOut_({ ok: false, host: host, error: g.error });
+  var j = g.json && g.json.job;
+  if (!j || typeof j !== 'object') return jsonOut_({ ok: false, host: host, error: 'Base khong tra ve job (ma ' + jid + ') — sai ma hoac token khong co quyen luong nay.' });
+  var wf = String(j.workflow_id || (j.workflow_export || {}).id || ''), m = baseJobToDtRow_(j, { workflowId: wf }), rw = m.row, ff = _baseFormField_(j, 'tong_gia_tri_don_hang_ko_ship');
+  var out = { ok: true, host: host, id: jid, workflowId: wf, workflowName: String((j.workflow_export || {}).name || '').substring(0, 80),
+    mapped: { giaTriDon: rw[17], coc: rw[16], chenh: rw[18], phanLoai: rw[15], kenhBan: rw[12], saleBan: rw[13], trangThai: rw[7], giaiDoan: rw[6], coSdt: !!rw[3], sanPhamDai: String(rw[14] || '').length, maBoDem: rw[20] },
+    moneySources: { formField: ff ? { type: String(ff.type || ''), value: String(ff.value == null ? '' : ff.value).substring(0, 20) } : null, titleMoney: _baseMoneyFromTitle_(j.title), titleLen: String(j.title || '').length, moneyLines: _baseMoneyLines_(j.title) },
+    warns: m.warns.slice(0, 20), titleShape: _baseTextShape_(j.title, 14), formFields: _baseJobBrief_(j).form };
+  // so voi ban trong DANH SACH workflow/jobs (tim theo q = name; neu khong thay thi bao khong thay)
+  var inList = { found: false };
+  if (wf && /^\d{1,12}$/.test(wf) && String(j.name || '').trim()) {
+    var lq = _baseCall_(host, key, 'workflow/jobs', { id: wf, limit: 20, q: String(j.name).trim() }), ll = lq.json ? _baseFindList_(lq.json, 0) : null;
+    if (lq.error) inList.error = lq.error;
+    else (ll || []).forEach(function (x) { if (String(x.id) === jid) { inList = { found: true, titleLen: String(x.title || '').length, titleMoney: _baseMoneyFromTitle_(x.title), formField: !!_baseFormField_(x, 'tong_gia_tri_don_hang_ko_ship'), mappedGiaTriDon: baseJobToDtRow_(x, { workflowId: wf }).row[17] }; } });
+  }
+  out.inList = inList;
+  return jsonOut_(out);
+}
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
   var pr = PropertiesService.getScriptProperties(), key = String(pr.getProperty('BASE_API_KEY') || '').trim(), host = String(pr.getProperty('BASE_DOMAIN') || '').trim();
   if (!key || !host) return jsonOut_({ ok: false, error: 'Chua gan API Base (key + ten mien).' });
+  var jidIn = String(data.jobId == null ? '' : data.jobId).trim();   // kiem tra 1 don theo ma job
+  if (jidIn) { if (!/^\d{1,15}$/.test(jidIn)) return jsonOut_({ ok: false, error: 'Ma job khong hop le (chi so, vd 3711502).' }); return _baseJobCheck_(host, key, jidIn); }
   var wf = String(data.workflowId == null ? '' : data.workflowId).trim();
   if (wf && !/^\d{1,12}$/.test(wf)) return jsonOut_({ ok: false, error: 'Ma luong khong hop le (chi so).' });
   var lim = Math.max(1, Math.min(5, parseInt(data.limit, 10) || 3));
