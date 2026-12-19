@@ -160,8 +160,8 @@ function luckyChuyenSangSheetMoi() {
   Logger.log(JSON.stringify(out)); return out;
 }
 var LUCKY_HEADERS_ = ['code', 'phone', 'name', 'saleName', 'orderDate', 'batchId', 'idx', 'createdAt', 'createdBy', 'status', 'posOrderId', 'activatedAt', 'month', 'note'];
-var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyActivateNow: 1, luckyDraw: 1, luckyMarkWon: 1, luckyByPhone: 1 };
-var LUCKY_GET_ACTIONS_ = { luckyList: 1 };
+var LUCKY_POST_ACTIONS_ = { luckyCreate: 1, luckyRequest: 1, luckyDecide: 1, luckyActivateNow: 1, luckyDraw: 1, luckyMarkWon: 1, luckyByPhone: 1 };
+var LUCKY_GET_ACTIONS_ = { luckyList: 1, luckyReqList: 1 };
 // ô ngày trong sheet có thể là chuỗi yyyy-MM-dd hoặc Date (nếu ai đó đổi định dạng ô) → luôn trả yyyy-MM-dd
 function _luckyCellYmd_(v) {
   if (v instanceof Date) return _vnYmd_(v);
@@ -213,6 +213,31 @@ function luckyFirstNameMap_(vals) {
   });
   return m;
 }
+// Mã đang chờ/active của CÙNG SĐT + CÙNG ngày lên đơn (= lô đã tồn tại).
+function _luckyDupCodes_(vals, phone, date) {
+  var out = [];
+  (vals || []).forEach(function (r) {
+    var st = String(r[9] || '').trim().toLowerCase();
+    if (normPhone_(String(r[1] || '')) === phone && _luckyCellYmd_(r[4]) === date && (st === 'cho' || st === 'active')) out.push(String(r[0]));
+  });
+  return out;
+}
+// Sinh + GHI 1 lô mã (gọi trong LockService). o: {phone,date,n,given,sale,whoName,note}. Tên khách luôn là tên khách ĐẦU của SĐT (xem luckyFirstNameMap_).
+function _luckyAppendBatch_(sh, last, vals, o) {
+  var existingCodes = (vals || []).map(function (r) { return String(r[0] || ''); });
+  var codes = luckyGenCodes_(existingCodes, o.n, Number(o.date.slice(5, 7)));
+  var now = new Date(), batchId = 'LB' + Utilities.formatDate(now, 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100));
+  var given = String(o.given || '').replace(/\s+/g, ' ').trim().slice(0, 80), sale = String(o.sale || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  var firstName = luckyFirstNameMap_(vals)[o.phone] || '', name = firstName || given;   // đã có khách đầu cho SĐT này → luôn dùng tên đó
+  var nameNote = (firstName && given && _luckyFoldName_(firstName) !== _luckyFoldName_(given)) ? { kept: firstName, ignored: given } : null;
+  var month = o.date.slice(0, 7), iso = now.toISOString();
+  var noteTxt = [o.note || '', nameNote ? 'ten nhap "' + nameNote.ignored + '" khac khach dau "' + nameNote.kept + '" -> tinh cho khach dau' : ''].filter(Boolean).join('; ').slice(0, 200);
+  var rows = codes.map(function (c, i) { return [c, o.phone, name, sale, o.date, batchId, i + 1, iso, o.whoName || '', 'cho', '', '', month, noteTxt]; });
+  var rng = sh.getRange(last + 1, 1, rows.length, LUCKY_HEADERS_.length);
+  if (rng.setNumberFormat) rng.setNumberFormat('@');   // giữ nguyên SĐT 0xxx, ngày yyyy-MM-dd, mã dạng chữ (không bị Sheets tự đổi kiểu)
+  rng.setValues(rows);
+  return { batchId: batchId, codes: codes, name: name, nameNote: nameNote };
+}
 function luckyCreate_(d) {
   try {
     d = d || {};
@@ -230,29 +255,147 @@ function luckyCreate_(d) {
     try { lock.waitLock(15000); } catch (e) { return jsonOut_({ ok: false, error: 'He thong ban, thu lai.', code: 'BUSY' }); }
     try {
       var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
-      var existingCodes = vals.map(function (r) { return String(r[0] || ''); }), dup = [];
-      vals.forEach(function (r) {
-        var st = String(r[9] || '').trim().toLowerCase();
-        if (normPhone_(String(r[1] || '')) === phone && _luckyCellYmd_(r[4]) === date && (st === 'cho' || st === 'active')) dup.push(String(r[0]));
-      });
+      var dup = _luckyDupCodes_(vals, phone, date);
       if (dup.length && !force) return jsonOut_({ ok: false, error: 'Khach nay da co ' + dup.length + ' ma cho ngay ' + date + '.', code: 'DUP', existing: dup });
-      var codes = luckyGenCodes_(existingCodes, n, Number(date.slice(5, 7)));
-      var now = new Date(), batchId = 'LB' + Utilities.formatDate(now, 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100));
-      var given = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), sale = String(d.saleName || who.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-      var firstName = luckyFirstNameMap_(vals)[phone] || '', name = firstName || given;   // đã có khách đầu cho SĐT này → luôn dùng tên đó
-      var nameNote = (firstName && given && _luckyFoldName_(firstName) !== _luckyFoldName_(given)) ? { kept: firstName, ignored: given } : null;
-      var month = date.slice(0, 7), iso = now.toISOString();
-      var noteTxt = [force && dup.length ? 'force: them lo khi da co ' + dup.length + ' ma' : '', nameNote ? 'ten nhap "' + nameNote.ignored + '" khac khach dau "' + nameNote.kept + '" -> tinh cho khach dau' : ''].filter(Boolean).join('; ').slice(0, 200);
-      var rows = codes.map(function (c, i) { return [c, phone, name, sale, date, batchId, i + 1, iso, who.name || '', 'cho', '', '', month, noteTxt]; });
-      var rng = sh.getRange(last + 1, 1, rows.length, LUCKY_HEADERS_.length);
-      if (rng.setNumberFormat) rng.setNumberFormat('@');   // giữ nguyên SĐT 0xxx, ngày yyyy-MM-dd, mã dạng chữ (không bị Sheets tự đổi kiểu)
-      rng.setValues(rows);
-      return jsonOut_({ ok: true, batchId: batchId, codes: codes, text: _luckyText_(codes), name: name, nameNote: nameNote });
+      var b = _luckyAppendBatch_(sh, last, vals, { phone: phone, date: date, n: n, given: d.name, sale: d.saleName || who.name, whoName: who.name, note: force && dup.length ? 'force: them lo khi da co ' + dup.length + ' ma' : '' });
+      return jsonOut_({ ok: true, batchId: b.batchId, codes: b.codes, text: _luckyText_(b.codes), name: b.name, nameNote: b.nameNote });
     } finally { try { lock.releaseLock(); } catch (e2) {} }
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi tao ma boc tham.', code: 'ERR' }); }
 }
+// ═══════════ MÃ BỐC THĂM — DUYỆT THÊM MÃ (Duyên 2026-12-19) ═══════════
+// NGUYÊN NHÂN GỐC: khách cùng SĐT + cùng ngày có thể mua 2–3 đơn (hoặc mua thêm sản phẩm sau khi đã có mã) nhưng luckyCreate_ chỉ chặn DUP và chỉ admin "force" được, sale không có đường hợp lệ để xin thêm mã.
+// Luồng: lô ĐÃ TỒN TẠI (DUP) → sale gửi YÊU CẦU kèm LÝ DO (vd "mua thêm 1 nhẫn") → thông báo về mọi tài khoản admin → admin DUYỆT thì MỚI sinh lô mã mới (trạng thái `cho`, tên = khách đầu), TỪ CHỐI thì không sinh mã. Người gửi nhận thông báo kết quả.
+// Sheet "Duyệt mã bốc thăm": reqId, phone, name, saleName, date, n, reason, status(cho_duyet|duyet|tu_choi), createdAt, createdBy, decidedBy, decidedAt, decideNote, batchId, codes.
+var SH_LUCKY_REQ_ = 'Duyệt mã bốc thăm';
+var LUCKY_REQ_HEADERS_ = ['reqId', 'phone', 'name', 'saleName', 'date', 'n', 'reason', 'status', 'createdAt', 'createdBy', 'decidedBy', 'decidedAt', 'decideNote', 'batchId', 'codes'];
+var LUCKY_REQ_ST_ = { cho_duyet: 1, duyet: 1, tu_choi: 1 };
+function _luckyFoldUser_(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().toLowerCase(); }
+// username các tài khoản (đang hoạt động) khớp 1 tên/bí danh; role='admin' → chỉ admin
+function _luckyUsernames_(nameOrNull, adminOnly) {
+  var out = [];
+  try {
+    var users = readUsers_(getCrmSS_().getSheetByName(SH_USER)) || [], key = _luckyFoldUser_(nameOrNull);
+    users.forEach(function (u) {
+      if (!u || u.active === false) return;
+      if (adminOnly && _roleBase_(u.role) !== 'admin') return;
+      if (nameOrNull != null) { var al = [u.name, u.username].concat(u.names || []).map(_luckyFoldUser_); if (!key || al.indexOf(key) < 0) return; }
+      if (out.indexOf(String(u.username)) < 0) out.push(String(u.username));
+    });
+  } catch (e) { out = []; }
+  return out;
+}
+// Thông báo hệ thống (chuông). kind: luckyreq | luckydec; refType 'lucky', refId = reqId. Lỗi thông báo KHÔNG được làm hỏng việc chính.
+function _luckyNotify_(to, fromName, kind, reqId, text) {
+  try {
+    if (!to || !to.length) return 0;
+    var sh = getSheet_(SH_NOTIF, NOTIF_HEADERS), now = new Date().toISOString(), snip = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    var rows = to.map(function (u, i) { return ['nt_' + Date.now() + '_lk' + i + '_' + Math.floor(Math.random() * 1000), String(u), String(fromName || 'Hệ thống'), kind, 'lucky', String(reqId), '', snip, now, '']; });
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEADERS.length).setValues(rows);
+    return rows.length;
+  } catch (e) { return 0; }
+}
+function _luckyDmy_(ymd) { var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + m[1] : String(ymd || ''); }
+function _luckyReqObj_(r) {
+  return { reqId: String(r[0] || ''), phone: normPhone_(String(r[1] || '')), name: String(r[2] || ''), saleName: String(r[3] || ''), date: _luckyCellYmd_(r[4]), n: Number(r[5]) || 0, reason: String(r[6] || ''), status: String(r[7] || '').trim().toLowerCase(),
+    createdAt: r[8] instanceof Date ? r[8].toISOString() : String(r[8] || ''), createdBy: String(r[9] || ''), decidedBy: String(r[10] || ''), decidedAt: r[11] instanceof Date ? r[11].toISOString() : String(r[11] || ''), decideNote: String(r[12] || ''), batchId: String(r[13] || ''), codes: String(r[14] || '') };
+}
+// POST luckyRequest {token|ek, phone, date, n, name, reason}: CHỈ khi lô đã tồn tại (DUP). Lý do bắt buộc (≥5 ký tự). Mỗi (SĐT, ngày) chỉ 1 yêu cầu đang chờ.
+function luckyRequest_(d) {
+  try {
+    d = d || {};
+    var who = _tplCaller_(d.token, d.ek, d.userName || d.saleName, d.src);
+    if (who.via === 'none') who = _luckyExtNoKey_(d) || who;
+    if (who.via === 'none') return jsonOut_({ ok: false, error: 'Can dang nhap hoac khoa extension hop le.', code: 'AUTH' });
+    var phone = normPhone_(String(d.phone || ''));
+    if (!/^0\d{9,10}$/.test(phone)) return jsonOut_({ ok: false, error: 'SDT khong hop le.', code: 'PHONE' });
+    var date = _luckyNormYmd_(d.date);
+    if (!date) return jsonOut_({ ok: false, error: 'Ngay phai dang yyyy-MM-dd.', code: 'DATE' });
+    var nRaw = Number(d.n), n = Math.floor(nRaw);
+    if (!(nRaw === n && n >= 1 && n <= 10)) return jsonOut_({ ok: false, error: 'So ma phai tu 1 den 10.', code: 'N' });
+    var reason = String(d.reason == null ? '' : d.reason).replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (reason.length < 5) return jsonOut_({ ok: false, error: 'Can ghi ly do xin them ma (it nhat 5 ky tu), vd: mua them 1 nhan.', code: 'REASON' });
+    var lock = LockService.getScriptLock();
+    try { lock.waitLock(15000); } catch (e) { return jsonOut_({ ok: false, error: 'He thong ban, thu lai.', code: 'BUSY' }); }
+    try {
+      var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+      var dup = _luckyDupCodes_(vals, phone, date);
+      if (!dup.length) return jsonOut_({ ok: false, error: 'Khach nay chua co ma ngay ' + date + ' — bam Tao ma binh thuong, khong can duyet.', code: 'NODUP' });
+      var rs = getSheet_(SH_LUCKY_REQ_, LUCKY_REQ_HEADERS_), rl = rs.getLastRow(), rv = rl < 2 ? [] : rs.getRange(2, 1, rl - 1, LUCKY_REQ_HEADERS_.length).getValues();
+      for (var i = 0; i < rv.length; i++) { var o0 = _luckyReqObj_(rv[i]); if (o0.phone === phone && o0.date === date && o0.status === 'cho_duyet') return jsonOut_({ ok: false, error: 'Da co yeu cau cho Quan ly duyet cho khach nay ngay ' + date + '.', code: 'PENDING', reqId: o0.reqId }); }
+      var given = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), first = luckyFirstNameMap_(vals)[phone] || '';
+      var sale = String(d.saleName || who.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), now = new Date().toISOString();
+      var reqId = 'LQ' + Utilities.formatDate(new Date(), 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100));
+      var row = [reqId, phone, first || given, sale, date, n, reason, 'cho_duyet', now, who.name || '', '', '', '', '', ''];
+      var rng = rs.getRange(rl + 1, 1, 1, LUCKY_REQ_HEADERS_.length); if (rng.setNumberFormat) rng.setNumberFormat('@'); rng.setValues([row]);
+      var sent = _luckyNotify_(_luckyUsernames_(null, true), who.name || sale, 'luckyreq', reqId, 'xin duyệt thêm ' + n + ' mã bốc thăm cho ' + (first || given || phone) + ' (' + phone + ') ngày ' + _luckyDmy_(date) + ' — lý do: ' + reason);
+      return jsonOut_({ ok: true, reqId: reqId, status: 'cho_duyet', existing: dup, notified: sent });
+    } finally { try { lock.releaseLock(); } catch (e2) {} }
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi gui yeu cau duyet.', code: 'ERR' }); }
+}
+// GET luckyReqList (token): admin thấy tất cả, người khác chỉ thấy yêu cầu của chính mình. Lọc status/phone, mới nhất trước, tối đa 200. KHÔNG tạo sheet.
+function luckyReqList_(p) {
+  try {
+    p = p || {};
+    var a = _khoAuth_(p); if (a.err) return a.err;
+    var isAdmin = _roleBase_(a.user.role) === 'admin', me = [a.user.name, a.user.username].concat(a.user.names || []).map(_luckyFoldUser_).filter(Boolean);
+    var sh = getCrmSS_().getSheetByName(SH_LUCKY_REQ_), last = sh ? sh.getLastRow() : 0;
+    if (!sh || last < 2) return jsonOut_({ ok: true, isAdmin: isAdmin, counts: { cho_duyet: 0, duyet: 0, tu_choi: 0 }, rows: [] });
+    var want = String(p.status || '').trim().toLowerCase(), ph = p.phone ? normPhone_(String(p.phone)) : '', rows = [], counts = { cho_duyet: 0, duyet: 0, tu_choi: 0 };
+    sh.getRange(2, 1, last - 1, LUCKY_REQ_HEADERS_.length).getValues().forEach(function (r) {
+      var o = _luckyReqObj_(r); if (!o.reqId || !LUCKY_REQ_ST_[o.status]) return;
+      if (!isAdmin && me.indexOf(_luckyFoldUser_(o.createdBy)) < 0 && me.indexOf(_luckyFoldUser_(o.saleName)) < 0) return;
+      if (ph && o.phone !== ph) return;
+      counts[o.status]++;
+      if (want && o.status !== want) return;
+      rows.push(o);
+    });
+    rows.reverse();
+    return jsonOut_({ ok: true, isAdmin: isAdmin, counts: counts, total: rows.length, rows: rows.slice(0, 200) });
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi doc yeu cau duyet.', code: 'ERR' }); }
+}
+// POST luckyDecide {token, reqId, decision:'approve'|'reject', note, n?}: CHỈ admin đăng nhập web. Duyệt → sinh lô mã MỚI (không bị DUP chặn) rồi báo người gửi; từ chối → báo người gửi, không sinh mã. Mỗi yêu cầu chỉ xử lý 1 lần.
+function luckyDecide_(d) {
+  try {
+    d = d || {};
+    var su = null; try { su = d.token ? _sessUser_(d.token) : null; } catch (e0) { su = null; }
+    if (!su) return jsonOut_({ ok: false, error: 'Can dang nhap.', code: 'AUTH' });
+    if (_roleBase_(su.role) !== 'admin') return jsonOut_({ ok: false, error: 'Chi quan ly/admin duoc duyet.', code: 'PERM' });
+    var dec = String(d.decision || '').trim().toLowerCase();
+    if (dec !== 'approve' && dec !== 'reject') return jsonOut_({ ok: false, error: 'decision phai la approve hoac reject.', code: 'DECISION' });
+    var reqId = String(d.reqId || '').trim(); if (!reqId) return jsonOut_({ ok: false, error: 'Thieu reqId.', code: 'REQID' });
+    var note = String(d.note == null ? '' : d.note).replace(/\s+/g, ' ').trim().slice(0, 200);
+    var lock = LockService.getScriptLock();
+    try { lock.waitLock(15000); } catch (e) { return jsonOut_({ ok: false, error: 'He thong ban, thu lai.', code: 'BUSY' }); }
+    try {
+      var rs = getCrmSS_().getSheetByName(SH_LUCKY_REQ_), rl = rs ? rs.getLastRow() : 0;
+      if (!rs || rl < 2) return jsonOut_({ ok: false, error: 'Khong thay yeu cau.', code: 'NOTFOUND' });
+      var rv = rs.getRange(2, 1, rl - 1, LUCKY_REQ_HEADERS_.length).getValues(), at = -1;
+      for (var i = 0; i < rv.length; i++) { if (String(rv[i][0]) === reqId) { at = i; break; } }
+      if (at < 0) return jsonOut_({ ok: false, error: 'Khong thay yeu cau.', code: 'NOTFOUND' });
+      var q = _luckyReqObj_(rv[at]);
+      if (q.status !== 'cho_duyet') return jsonOut_({ ok: false, error: 'Yeu cau nay da duoc xu ly (' + q.status + ').', code: 'DONE', status: q.status });
+      var who = su.name || su.username || 'admin', nowIso = new Date().toISOString(), out = { ok: true, reqId: reqId, status: dec === 'approve' ? 'duyet' : 'tu_choi' };
+      var upd = rv[at].slice();
+      if (dec === 'approve') {
+        var nRaw = d.n == null || d.n === '' ? q.n : Number(d.n), n = Math.floor(nRaw);
+        if (!(nRaw === n && n >= 1 && n <= 10)) return jsonOut_({ ok: false, error: 'So ma phai tu 1 den 10.', code: 'N' });
+        var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues();
+        var b = _luckyAppendBatch_(sh, last, vals, { phone: q.phone, date: q.date, n: n, given: q.name, sale: q.saleName, whoName: q.createdBy || who, note: ('duyet them: ' + q.reason).slice(0, 120) });
+        upd[5] = n; upd[7] = 'duyet'; upd[13] = b.batchId; upd[14] = b.codes.join(',');
+        out.batchId = b.batchId; out.codes = b.codes; out.text = _luckyText_(b.codes); out.name = b.name; out.nameNote = b.nameNote;
+      } else { upd[7] = 'tu_choi'; }
+      upd[10] = who; upd[11] = nowIso; upd[12] = note;
+      var rng = rs.getRange(2 + at, 1, 1, LUCKY_REQ_HEADERS_.length); if (rng.setNumberFormat) rng.setNumberFormat('@'); rng.setValues([upd]);
+      var to = _luckyUsernames_(q.createdBy, false); if (!to.length && q.saleName) to = _luckyUsernames_(q.saleName, false);
+      _luckyNotify_(to, who, 'luckydec', reqId, (dec === 'approve' ? 'đã DUYỆT thêm ' + upd[5] + ' mã bốc thăm cho ' : 'đã TỪ CHỐI thêm mã bốc thăm cho ') + (q.name || q.phone) + ' (' + q.phone + ') ngày ' + _luckyDmy_(q.date) + (note ? ' — ' + note : '') + (dec === 'approve' ? ' — mã: ' + b.codes.join(', ') : ''));
+      return jsonOut_(out);
+    } finally { try { lock.releaseLock(); } catch (e2) {} }
+  } catch (err) { return jsonOut_({ ok: false, error: 'Loi duyet ma boc tham.', code: 'ERR' }); }
+}
 function luckyDoPost_(action, d) {
   if (action === 'luckyCreate') return luckyCreate_(d);
+  if (action === 'luckyRequest') return luckyRequest_(d);
+  if (action === 'luckyDecide') return luckyDecide_(d);
   if (action === 'luckyByPhone') return luckyByPhone_(d);
   if (action === 'luckyActivateNow') return luckyActivateAction_(d);
   if (action === 'luckyDraw') return luckyDraw_(d);
