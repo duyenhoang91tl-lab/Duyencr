@@ -26,7 +26,7 @@
   "content_scripts": [
     {
       "matches": ["https://chat.zalo.me/*"],
-      "js": ["zalo-promo.js", "ai-thuvien.js", "ai-menh-tinh.js", "zalo-content.js", "zalo-meo-ai.js", "zalo-viettat.js"],
+      "js": ["zalo-promo.js", "ai-thuvien.js", "ai-menh-tinh.js", "ome-ten-chuan.js", "zalo-content.js", "zalo-meo-ai.js", "zalo-viettat.js"],
       "css": ["zalo-content.css"],
       "run_at": "document_idle"
     }

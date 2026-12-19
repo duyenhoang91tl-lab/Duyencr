@@ -452,7 +452,13 @@ function _luckyAddWorkDays_(ymd, n) {
 // opts: { graceDays (mặc định 1, kẹp 1–5), rules (raw/đã parse), bonusMap, todayYmd }.
 // Trả mảng THAY ĐỔI [{code, status, posOrderId, note}] — chỉ mã có đổi; chạy lại với kết quả đã áp dụng thì ra []. Không sửa dữ liệu đầu vào.
 // Luật: đơn khớp khi cùng SĐT + ngày đơn ∈ [orderDate, orderDate + graceDays ngày làm việc] + không bị hủy/hoàn (_donHasExcludedStatus_); số mã active của 1 đơn ≤ luckyCountLines_(dòng đơn).total (tính chung cho mọi lô, kể cả mã đã active từ trước);
-// mã `cho` gắn theo thứ tự idx vào đơn sớm nhất còn hạn mức; mã dư giữ `cho`, hết hạn (todayYmd > hạn) vẫn `cho` → `huy`; mã `active` mà đơn gắn bị hủy/hoàn → `huy` (đơn không còn trong posOrders thì KHÔNG đụng).
+// mã `cho` gắn theo thứ tự idx; lô thứ k (cùng SĐT+ngày, lô duyệt thêm) ưu tiên đơn POS thứ k rồi mới tới hạn mức dư của đơn trước (POS gộp đơn); mã dư giữ `cho`, hết hạn (todayYmd > hạn) vẫn `cho` → `huy`; mã `active` mà đơn gắn bị hủy/hoàn → `huy` (đơn không còn trong posOrders thì KHÔNG đụng).
+// So sánh mã đơn POS theo (tiền tố chữ, SỐ ở cuối): 'POS-R9' < 'POS-R10', 'M999' < 'M1000'.
+function _luckyIdCmp_(a, b) {
+  var ma = String(a).match(/^(.*?)(\d+)$/), mb = String(b).match(/^(.*?)(\d+)$/);
+  if (ma && mb && ma[1] === mb[1]) { var x = Number(ma[2]), y = Number(mb[2]); if (x !== y) return x < y ? -1 : 1; }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 function luckyMatch_(batches, posOrders, opts) {
   opts = opts || {};
   var g = Math.floor(Number(opts.graceDays)); if (!(g >= 1 && g <= 5)) g = 1;
@@ -468,7 +474,7 @@ function luckyMatch_(batches, posOrders, opts) {
     if (!ord.excluded) ord.quota = luckyCountLines_(o.lines || [], map, R).total;
     orders.push(ord); byId[id] = ord;
   });
-  orders.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+  orders.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : _luckyIdCmp_(a.id, b.id); });   // cùng ngày: theo SỐ THỨ TỰ thật (POS-R9 trước POS-R10)
   var bs = (batches || []).filter(Boolean).map(function (b) {
     return { b: b, phone: normPhone_(String(b.phone || '')), date: _luckyCellYmd_(b.orderDate) };
   }).filter(function (x) { return x.phone && x.date; });
@@ -485,12 +491,17 @@ function luckyMatch_(batches, posOrders, opts) {
   });
   // 3) gắn mã `cho` — lô cũ trước, trong lô theo idx
   bs.sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : String(p.b.batchId || '') < String(q.b.batchId || '') ? -1 : String(p.b.batchId || '') > String(q.b.batchId || '') ? 1 : 0; });
+  // Thứ tự lô cùng SĐT + cùng ngày (lô đầu = 0, lô được Quản lý duyệt thêm = 1, 2…): lô thứ k ưu tiên ĐƠN POS thứ k (đơn base 1 ↔ POS 1, đơn sau ↔ POS kế tiếp).
+  var rankOf = {}, seenRank = {};
+  bs.forEach(function (x) { var k = x.phone + '|' + x.date; rankOf[x.b.batchId == null ? '' : String(x.b.batchId)] = seenRank[k] || 0; seenRank[k] = (seenRank[k] || 0) + 1; });
   bs.forEach(function (x) {
     var end = _luckyAddWorkDays_(x.date, g);
     var pending = (x.b.codes || []).filter(function (c) { return String(c.status || '').trim().toLowerCase() === 'cho'; })
       .sort(function (p, q) { return (Number(p.idx) || 0) - (Number(q.idx) || 0); });
     if (!pending.length) return;
     var cands = orders.filter(function (o) { return !o.excluded && o.phone === x.phone && o.date >= x.date && o.date <= end; });
+    var rk = rankOf[x.b.batchId == null ? '' : String(x.b.batchId)] || 0;
+    if (rk > 0 && cands.length) { rk = Math.min(rk, cands.length); cands = cands.slice(rk).concat(cands.slice(0, rk)); }   // chưa có đơn POS thứ k → còn hạn mức dư của đơn trước (POS gộp đơn) thì dùng, không thì giữ `cho`
     cands.forEach(function (o) {
       while (pending.length && o.used < o.quota) {
         var c = pending.shift(); o.used++;
