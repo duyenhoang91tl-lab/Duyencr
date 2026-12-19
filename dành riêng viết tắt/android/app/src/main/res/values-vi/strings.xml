@@ -42,19 +42,6 @@
     <string name="menu_template">Tải form mẫu (CSV)</string>
     <string name="menu_suggest_on">💡 Gợi ý khi gõ: BẬT (bấm để tắt)</string>
     <string name="menu_suggest_off">💡 Gợi ý khi gõ: TẮT (bấm để bật)</string>
-    <string name="gd_title">✍ Gõ dịch</string>
-    <string name="gd_copied">Đã sao chép</string>
-    <string name="gd_translating">Đang dịch…</string>
-    <string name="gd_unknown">Chưa nhận ra ngôn ngữ đang gõ — thử gõ thêm chữ</string>
-    <string name="gd_same">Câu đang gõ đã là %1$s — chọn ngôn ngữ khác để dịch</string>
-    <string name="gd_downloading">Đang tải gói dịch %1$s → %2$s (chỉ lần đầu, cần mạng)…</string>
-    <string name="gd_detected">Phát hiện: %1$s</string>
-    <string name="gd_fail">Chưa dịch được (kiểm tra mạng lần đầu tải gói): %1$s</string>
-    <string name="gd_error">lỗi</string>
-    <string name="gd_translate_to">Dịch sang: %1$s  ▾</string>
-    <string name="gd_input_hint">Gõ vào đây (vd: trời hôm nay đẹp quá)</string>
-    <string name="gd_copy">📋 Sao chép</string>
-    <string name="gd_result_hint">Kết quả dịch hiện ở đây</string>
     <string name="guide_title">Bắt đầu trong 3 bước</string>
     <string name="guide_s1">1. Bấm \"Mở Trợ năng\" › chọn \"%1$s\" › bật công tắc › bấm Cho phép.</string>
     <string name="guide_s2">2. Mở Zalo / Messenger / Pancake: gõ viết tắt (vd: ch) rồi KHÔNG bấm cách — bảng mẫu hiện ra. Hoặc chạm ô chat và bấm nút tròn nổi để lướt mẫu.</string>
@@ -65,7 +52,6 @@
     <string name="lang_title">Chọn ngôn ngữ</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Viết tắt</string>
-    <string name="tab_translate">Gõ dịch</string>
     <string name="toast_exported">Đã xuất file</string>
     <string name="toast_imported">Đã nhập %1$d mục</string>
     <string name="toast_bad_file">File không hợp lệ</string>

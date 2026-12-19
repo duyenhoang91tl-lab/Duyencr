@@ -3,7 +3,6 @@
 ROWS = {
     'tab_web': {'en': 'Web', 'vi': 'Web', 'es': 'Web', 'pt': 'Web', 'fr': 'Web', 'de': 'Web', 'ja': 'Web', 'id': 'Web'},
     'tab_shortcuts': {'en': 'Shortcuts', 'vi': 'Viết tắt', 'es': 'Atajos', 'pt': 'Atalhos', 'fr': 'Raccourcis', 'de': 'Kürzel', 'ja': '短縮入力', 'id': 'Singkatan'},
-    'tab_translate': {'en': 'Translate', 'vi': 'Gõ dịch', 'es': 'Traducir', 'pt': 'Traduzir', 'fr': 'Traduire', 'de': 'Übersetzen', 'ja': '翻訳', 'id': 'Terjemah'},
     'toast_exported': {'en': 'File exported', 'vi': 'Đã xuất file', 'es': 'Archivo exportado', 'pt': 'Arquivo exportado', 'fr': 'Fichier exporté', 'de': 'Datei exportiert', 'ja': 'ファイルをエクスポートしました', 'id': 'File diekspor'},
     'toast_imported': {'en': 'Imported %1$d items', 'vi': 'Đã nhập %1$d mục', 'es': 'Se importaron %1$d elementos', 'pt': '%1$d itens importados', 'fr': '%1$d éléments importés', 'de': '%1$d Einträge importiert', 'ja': '%1$d 件をインポートしました', 'id': '%1$d item diimpor'},
     'toast_bad_file': {'en': 'Invalid file', 'vi': 'File không hợp lệ', 'es': 'Archivo no válido', 'pt': 'Arquivo inválido', 'fr': 'Fichier non valide', 'de': 'Ungültige Datei', 'ja': '無効なファイルです', 'id': 'File tidak valid'},
