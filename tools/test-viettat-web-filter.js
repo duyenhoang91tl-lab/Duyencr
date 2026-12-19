@@ -49,5 +49,17 @@ const click = (w, sel) => { const e = w.document.querySelector(sel); e.dispatchE
   pick(w, '#selFold', 'Lắc'); ok(JSON.stringify(ab(d)) === JSON.stringify(['2TVlackimvangda1']), 'chọn chủ đề Lắc → chỉ mẫu thư mục Lắc');
   ok(d.getElementById('selFold').value === 'Lắc' && d.getElementById('selFold').classList.contains('on'), 'ô chủ đề giữ giá trị + tô nổi khi đang lọc');
   pick(w, '#selFold', ''); ok(ab(d).length === 8, 'chọn "Tất cả chủ đề" → bỏ lọc');
+  // Mã sale CHỮ HOA (NA, NHA) do admin gán: nằm sau số trong ô chọn CS; lọc đúng đầu ký tự tắt; mã dài nhất khớp trước.
+  SN.push(mk('11', 'NATCchung', 'Mẫu tiếp cận của Nga'), mk('12', 'NACSsau', 'Mẫu chăm sóc của Nga'), mk('13', 'NHAGgiuc', 'Mẫu giục của Nhã'), mk('14', 'NAvong', 'Mẫu NA không mã hoá'));
+  w = boot({ 1: 'Lan', 10: 'Mười', NA: 'Nga', NHA: 'Nhã' }); await sleep(150); d = w.document;
+  ok(JSON.stringify([...d.querySelectorAll('#selSale option')].map((o) => o.textContent)) === JSON.stringify(['👤 Tất cả CS', '1 Lan', '10 Mười', 'NA Nga', 'NHA Nhã']), 'ô chọn CS: số tăng dần rồi mã chữ A–Z');
+  pick(w, '#selSale', 'NA'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NACSsau', 'NATCchung', 'NAvong']), 'chọn NA → mẫu của NA (không lẫn NHA, không lẫn sale số): ' + ab(d).join(','));
+  click(w, '#fchips [data-code="TC"]'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NATCchung']), 'NA + mã TC → NATCchung');
+  click(w, '#fchips [data-code="TC"]'); pick(w, '#selSale', 'NHA'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NHAGgiuc']), 'chọn NHA (dài hơn NA) → chỉ NHAGgiuc');
+  pick(w, '#selSale', ''); click(w, '#fchips [data-code="G"]'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NHAGgiuc']), 'lọc mã G thấy mẫu của sale mã chữ');
+  SN.push(mk('15', 'NXLdat', 'Mẫu XL của En'));
+  w = boot({ N: 'En', NA: 'Nga' }); await sleep(150); d = w.document;
+  pick(w, '#selSale', 'NA'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NACSsau', 'NATCchung', 'NAvong']), 'mã chữ dài nhất khớp trước: NA thắng N (NATCchung không bị đọc thành sale N)');
+  pick(w, '#selSale', 'N'); ok(JSON.stringify(ab(d)) === JSON.stringify(['NHAGgiuc', 'NXLdat']), 'chọn N → NXLdat và NHAGgiuc (NHA chưa là sale trong bảng này → còn tính N): ' + ab(d).join(','));
   console.log(bad ? '\n' + bad + ' FAIL' : '\nALL VIETTAT-WEB-FILTER TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();
