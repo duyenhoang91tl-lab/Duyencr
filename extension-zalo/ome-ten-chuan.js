@@ -85,7 +85,7 @@
     // --- chất liệu: lấy đúng 1 ---
     const optList = (item.chatLieuOptions || []).map(String);
     const picked = norm(item.chatLieu).split(',').map((x) => x.trim()).filter(Boolean)
-      .filter((x) => !/^(?:vàng\s*)?\d+\s*k$/i.test(x));
+      .filter((x) => !/^(?:vàng\s*)?\d+\s*k$/i.test(x) && !/^\(?\s*mặc\s*định\s*\)?$/i.test(x));   // "Mặc định" chỉ là nhãn danh sách, không phải chất liệu
     if (picked.length > 1) warnings.push('đang tích nhiều chất liệu — chỉ lấy "' + picked[0] + '"');
     let chosen = picked[0] || '';
     if (!chosen && optList.length === 1) chosen = optList[0];
@@ -127,7 +127,7 @@
 
     // --- phần đuôi: tuổi vàng, rồi mẫu số / size NẾU sale tích hiện ---
     const tail = [];
-    if (karat) tail.push(karat);
+    if (karat && !(matTxt && matTxt.indexOf(karat) >= 0)) tail.push(karat);   // chất liệu đã tự ghi tuổi vàng (vd "vàng 18k: vàng hồng") thì khỏi lặp
     if (item.showMauSo && mauSo) tail.push('mẫu số ' + mauSo);
     if (item.showSize) {
       let sz = collapse(norm(item.size).toLowerCase().replace(/\(?\s*mặc\s*định\s*\)?/g, ' ').replace(/^size\s*/, '')) || sizeFromName.toLowerCase();
