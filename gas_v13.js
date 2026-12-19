@@ -3445,7 +3445,9 @@ function doGetCore_(e) {
     if (action === 'donOrdersByPhone') {
       var phDo = (e && e.parameter && e.parameter.phone) ? String(e.parameter.phone) : '';
       if (!phDo) return jsonOut_({ ok: false, error: 'Thieu phone' });
-      return jsonOut_({ ok: true, orders: getDonOrdersByPhone_(phDo), baseOrders: getBaseOrdersByPhone_(phDo, e && e.parameter && e.parameter.baseDays) });   // baseOrders: don Base gan day (khoi rieng — client cu bo qua)
+      var posDo = getDonOrdersByPhone_(phDo), baseDo = getBaseOrdersByPhone_(phDo, e && e.parameter && e.parameter.baseDays);
+      try { _linkBaseToPos_(baseDo, posDo); } catch (eLink) { Logger.log('noi don Base-Pos loi (bo qua): ' + eLink); }
+      return jsonOut_({ ok: true, orders: posDo, baseOrders: baseDo });   // baseOrders: don Base gan day (khoi rieng — client cu bo qua)
     }
     // cskhDetail: CHI chi tiet CSKH-Duyen cua 1 SDT (Sasum tab Tong quan, lazy khi CS mo ho so).
     // Nhe hon 'lookup' rat nhieu: KHONG doc CareData/Orders, chi findCskhRowsByPhone_ (index SDT + vai dong). Cache 60s theo SDT.
@@ -5702,7 +5704,8 @@ function getDonOrdersByPhone_(phone) {
       marketer: r.marketer || '',
       note: r.ghiChu || '',
       tracking: r.maVanDon || '',     // ma van don (EMS...) tu sheet pos cot U — chi don Pos moi dong bo moi co
-      carrier: r.donViVC || ''
+      carrier: r.donViVC || '',
+      posId: r.posId || ''            // ma don Pos (cot T sheet pos, vd M49578) — de sale tra cuu / noi voi don Base
     });
   }
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
@@ -5720,13 +5723,59 @@ function _baseOrdersForDisplay_(orders, days, nowMs) {
     var ymd = _dateStrToVnYmd_(o.orderDate || o.date);
     if (!ymd || ymd < cut) return;
     out.push({ date: ymd, product: String(o.product || ''), revenue: Number(o.revenue) || 0, source: String(o.source || ''), sale: String(o.cs || ''), status: String(o.status || ''),
-      stage: String(o.note || ''), phanLoai: String(o.productDetail || ''), baseId: String(o.id || ''), creator: String(o.creator || '') });
+      stage: String(o.note || ''), phanLoai: String(o.productDetail || ''), baseId: String(o.id || ''), creator: String(o.creator || ''), rowIndex: Number(o.rowIndex) || 0, code: String(o.code || '') });
   });
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   return out.slice(0, 30);
 }
 function getBaseOrdersByPhone_(phone, days) {
-  try { return _baseOrdersForDisplay_(readOrdersByPhone_(phone), days); } catch (e) { try { Logger.log('getBaseOrdersByPhone_ loi (bo qua, van tra don Pos): ' + e); } catch (el) {} return []; }
+  try {
+    var list = _baseOrdersForDisplay_(readOrdersByPhone_(phone), days);
+    try {   // ma bo dem (cot U, NGOAI vung A:T) — chi doc dung cac dong dang hien thi (<=30), de noi voi don Pos
+      var sh = getDTSS_().getSheetByName(DT_TONG_SHEET);
+      if (sh && sh.getLastColumn() >= DT_COL_BODEM + 1) list.forEach(function (it) { if (it.rowIndex > 1) { var v = sh.getRange(it.rowIndex, DT_COL_BODEM + 1, 1, 1).getValues(); it.code = String((v && v[0] && v[0][0]) || '').trim(); } });
+    } catch (e2) { try { Logger.log('doc ma bo dem loi (bo qua): ' + e2); } catch (el2) {} }
+    return list;
+  } catch (e) { try { Logger.log('getBaseOrdersByPhone_ loi (bo qua, van tra don Pos): ' + e); } catch (el) {} return []; }
+}
+// Duyen 2026-12-19: "kiem tra duoc ca don Base va Pos tu Pancake AI, don co MA VAN DON cua Pos thi lay duoc ma do". Don Base khong co ma van don — no nam o don Pos tuong ung.
+// Noi don Base ↔ don Pos cua cung 1 SDT: (1) THEO MA BO DEM: ghi chu don Pos co ma bo dem Base (vd "980T09 + 16QT09/2026": so + T + thang, nam tuy chon; khong dinh vao so dai hon "1987T12");
+// (2) du phong THEO TIEN + NGAY: cung gia tri, don Pos tao cung ngay hoac SAU don Base toi da 14 ngay (chon don Pos gan nhat; moi don Pos chi noi 1 don Base). Ham thuan.
+// Moi don Base noi duoc them: pos = { posId, tracking, carrier, status, by: 'ma' | 'tien' }.
+function _baseCodeParts_(code) {
+  var m = /^\s*([A-Za-z]*\d+)\s*T\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?\s*$/i.exec(String(code || ''));
+  return m ? { head: m[1].toUpperCase(), mm: ('0' + m[2]).slice(-2), year: m[3] || '' } : null;
+}
+function _noteHasBaseCode_(note, parts) {
+  if (!parts || !note) return false;
+  var re = new RegExp('(^|[^A-Za-z0-9])' + parts.head + '\\s*T\\s*' + parts.mm + '(?:\\s*\\/\\s*(\\d{4}))?(?![0-9])', 'ig'), m;
+  while ((m = re.exec(String(note).toUpperCase())) !== null) { if (!m[2] || !parts.year || m[2] === parts.year) return true; }
+  return false;
+}
+function _ymdDiffDays_(a, b) {   // b - a, ngay (a, b = 'YYYY-MM-DD')
+  var pa = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a || ''), pb = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || '');
+  if (!pa || !pb) return NaN;
+  return Math.round((Date.UTC(+pb[1], +pb[2] - 1, +pb[3]) - Date.UTC(+pa[1], +pa[2] - 1, +pa[3])) / 86400000);
+}
+function _linkBaseToPos_(base, pos) {
+  base = base || []; pos = pos || [];
+  var usedPos = {};
+  function attach(b, p, by) { usedPos[pos.indexOf(p)] = 1; b.pos = { posId: String(p.posId || ''), tracking: String(p.tracking || ''), carrier: String(p.carrier || ''), status: String(p.status || ''), by: by }; }
+  base.forEach(function (b) {   // (1) theo ma bo dem
+    var parts = _baseCodeParts_(b.code); if (!parts) return;
+    for (var j = 0; j < pos.length; j++) { if (!usedPos[j] && _noteHasBaseCode_(pos[j].note, parts)) { attach(b, pos[j], 'ma'); return; } }
+  });
+  base.forEach(function (b) {   // (2) theo tien + ngay
+    if (b.pos || !(Number(b.revenue) > 0)) return;
+    var best = -1, bestD = 1e9;
+    for (var j = 0; j < pos.length; j++) {
+      if (usedPos[j] || Number(pos[j].revenue) !== Number(b.revenue)) continue;
+      var d = _ymdDiffDays_(b.date, pos[j].date); if (!(d >= 0 && d <= 14)) continue;
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    if (best >= 0) attach(b, pos[best], 'tien');
+  });
+  return base;
 }
 // Danh sach SAN PHAM (ma + ten) co trong "du lieu don" — nguon cho o tim/tick san pham cua Chuong trinh thuong (js/12 modal "Chuong trinh thuong").
 // 3 cot dung 3 dau phan cach KHAC NHAU (xem buildSalesReportB_): ten ',' | ma ';' | so luong ','; ghep theo VI TRI. Ten chi lay khi dong khop so luong
@@ -15737,7 +15786,22 @@ function _baseJobCheck_(host, key, jid) {
     else (ll || []).forEach(function (x) { if (String(x.id) === jid) { inList = { found: true, titleLen: String(x.title || '').length, titleMoney: _baseMoneyFromTitle_(x.title), formField: !!_baseFormField_(x, 'tong_gia_tri_don_hang_ko_ship'), mappedGiaTriDon: baseJobToDtRow_(x, { workflowId: wf }).row[17] }; } });
   }
   out.inList = inList;
+  out.comments = _baseCommentProbe_(host, key, jid, g.json);
   return jsonOut_(out);
+}
+// ─── BINH LUAN CUA JOB (Duyen 2026-12-19: "tren Base co phan binh luan, chuyen tiep len CRM") — BUOC 1: CHI DO HINH DANG (chi doc, da che, KHONG luu gi) ───
+// Tai lieu chi cho biet ten endpoint: job/post/load {id, last_id} va job/comment/load {hid, method, position}; CHUA biet dinh dang phan hoi, y nghia hid, gia tri method/position → KHONG doan.
+// Lay: (1) phan activities trong job/get (co the chua binh luan), (2) job/post/load, (3) job/comment/load voi hid = id bai dang dau tien (neu co) hoac id job. Loi cua Base (neu thieu tham so) cung duoc ghi lai vi no cho biet tham so can gi.
+function _baseCommentProbe_(host, key, jid, getJson) {
+  var out = {}, act = getJson && typeof getJson === 'object' ? getJson.activities : null;
+  out.activities = act == null ? null : { type: Array.isArray(act) ? 'array' : typeof act, count: Array.isArray(act) ? act.length : 0, shape: _baseShape_({ activities: Array.isArray(act) ? act.slice(0, 3) : act }) };
+  var pl = _baseCall_(host, key, 'job/post/load', { id: jid });
+  out.postLoad = pl.error ? { error: pl.error } : _baseShape_(pl.json);
+  var plist = (!pl.error && pl.json) ? _baseFindList_(pl.json, 0) : null, first = plist && plist[0] ? String(plist[0].id) : '';
+  var hid = /^\d{1,18}$/.test(first) ? first : jid;
+  var cl = _baseCall_(host, key, 'job/comment/load', { hid: hid });
+  out.commentLoad = { hid: hid, hidFrom: /^\d{1,18}$/.test(first) ? 'baiDangDauTien' : 'maJob', result: cl.error ? { error: cl.error } : _baseShape_(cl.json) };
+  return out;
 }
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
@@ -15815,9 +15879,14 @@ function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so
 // Duyen 2026-12-18: gia dung la dong "Tong gia tri don hang (ko ship): <so>" — chi nhan dung NHAN nay (khong lay so bat ky sau dau ":" vi title 12747 con co dong "Gia tri coc...: <so>", SDT...).
 // Tra so (0 hop le) hoac ''. Ham thuan.
 function _baseMoneyFromTitle_(title) {
-  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([\d][\d.,]*)/i.exec(t);
+  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([^\n]*)/i.exec(t);
   if (!m) return '';
-  var d = m[1].replace(/[.,]/g, ''); return d ? Number(d) : '';
+  // 2026-12-19: nhan duoc cum so day du: "17,730,000" / "3.000.000" / "3 000 000" (nhom 3 so cach bang dau cach) + hau to "tr/triệu" (x1.000.000), "k/nghìn/ngàn" (x1.000; "3,5tr" = 3.500.000). Truoc day "3tr" → 3 va "3 000 000" → 3 (sai, chi co canh bao <10.000).
+  var r = /^(\d[\d.,]*(?:\s\d{3}(?!\d)[\d.,]*)*)(?:\s*(tri[eệ]u|tr|k|ngh[iì]n|ng[aà]n)(?![A-Za-zÀ-ỹ]))?/i.exec(m[1].trim());
+  if (!r) return '';
+  var raw = r[1].replace(/\s+/g, ''), unit = r[2] ? (/^(k|ngh|ng[aà]n)/i.test(r[2]) ? 1000 : 1000000) : 1;
+  if (unit > 1 && /^\d+[.,]\d{1,2}$/.test(raw)) return Math.round(parseFloat(raw.replace(',', '.')) * unit);
+  var d = raw.replace(/[.,]/g, ''); return d ? Number(d) * unit : '';
 }
 // Duyen 2026-12-18: "so dien thoai lay o Ten nhiem vu" (= name cua job). name co the la SDT thuan hoac "Ten- SDT" → lay cum so dang SDT VN (0xxxxxxxxx / 84xxxxxxxxx, 10 so, cho phep dau cach . -). Tra { phone, fromText }. Ham thuan.
 function _basePhoneFromName_(nm) {

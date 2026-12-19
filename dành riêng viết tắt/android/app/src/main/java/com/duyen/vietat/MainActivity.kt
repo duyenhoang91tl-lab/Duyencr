@@ -519,6 +519,11 @@ fun SnippetDialog(s: Snippet, onDone: () -> Unit) {
                 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_btn)) }
                 OutlinedTextField(abbr, { abbr = it }, singleLine = true, label = { Text(stringResource(R.string.abbr_label)) })
                 OutlinedTextField(kw, { kw = it }, singleLine = true, label = { Text(stringResource(R.string.kw_label)) })
+                // Chủ đề nhanh: bấm 1 chủ đề đã có để dùng lại (gõ tên mới = tạo chủ đề mới ngay)
+                val topics = remember(kw) { SnipFilter.topicSuggestions(Store.snippets.map { it.keyword }, kw) }
+                if (topics.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(topics) { tp -> SuggestionChip({ kw = tp }, { Text(tp, maxLines = 1, overflow = TextOverflow.Ellipsis) }) }
+                }
                 if (crm) Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: "☁"), style = MaterialTheme.typography.bodySmall)
                 else OutlinedButton({ pickFolderDlg = true }, Modifier.fillMaxWidth()) {
                     Text("📁 " + (Store.folders.firstOrNull { it.id == folder }?.name ?: stringResource(R.string.folder_default)) + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)

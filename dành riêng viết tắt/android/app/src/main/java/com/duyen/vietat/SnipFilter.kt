@@ -101,6 +101,17 @@ object SnipFilter {
         return sc
     }
 
+    /**
+     * CHỦ ĐỀ NHANH (12/2026): gợi ý các chủ đề (từ khoá) ĐÃ CÓ để bấm chọn lại thay vì gõ — không trùng (không phân biệt dấu/hoa thường), bỏ chủ đề trống
+     * và chủ đề đang gõ y hệt, lọc theo chữ đang gõ (không dấu), chủ đề dùng nhiều xếp trước, tối đa [limit].
+     */
+    fun topicSuggestions(keywords: List<String>, typed: String, limit: Int = 12): List<String> {
+        val cnt = LinkedHashMap<String, Int>(); val shown = HashMap<String, String>()
+        for (k0 in keywords) { val k = k0.trim(); if (k.isEmpty()) continue; val f = fold(k); cnt[f] = (cnt[f] ?: 0) + 1; if (f !in shown) shown[f] = k }
+        val t = fold(typed).trim()
+        return cnt.entries.filter { it.key != t && (t.isEmpty() || it.key.contains(t)) }.sortedByDescending { it.value }.take(limit).map { shown[it.key]!! }
+    }
+
     /** Ô tìm TRONG dropdown (CS / Chủ đề): lọc (giá trị, nhãn) theo nhãn, không dấu + không phân biệt hoa thường; ô trống = giữ nguyên. */
     fun filterItems(items: List<Pair<String, String>>, q: String): List<Pair<String, String>> {
         val f = fold(q).trim()
