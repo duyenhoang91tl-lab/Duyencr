@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  BÁO CÁO B — MỤC 15 "PHÒNG KD 1 / KD 2 THEO KÊNH" (Duyên chốt 2026-12-20): xem các kênh chạy ra sao.
+//  BÁO CÁO B — MỤC 16 "PHÒNG KD 1 / KD 2 THEO KÊNH" (Duyên chốt 2026-12-20 là mục 15; 21/12 thêm mục 14 = DS sale theo Boss, toàn công ty = 15 → mục này thành 16): xem các kênh chạy ra sao.
 //  Doanh thu mỗi đơn thuộc về CHỦ CỦA PAGE bán (cấu hình ở mục 10, js/99-q-b-boss.js):
 //    · sale phòng KD chạy page Boss → doanh thu tính cho BOSS (không tính vào kênh công ty);
 //    · sale kênh Boss bán page công ty → doanh thu tính cho PAGE CÔNG TY (không tính vào Boss);

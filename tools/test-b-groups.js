@@ -43,10 +43,10 @@ ok(sq.sales === 3 && sq.giaTri === 14000000 && sq.cod === 1000000, 'Quầy: 3 ng
 ok(sq.sumOrders === 14 && sq.orders === 2, 'Quầy: cộng từng người = 14 nhưng đơn THỰC không trùng = 2');
 ok(ctx._bgSummary_({ orders: [] }, q).orders === 14 && ctx._bgSummary_(null, q).orders === 14, 'không có d.orders → cộng số đơn từng người');
 ok(ctx._bgSummary_(d, []).orders === 0 && ctx._bgSummary_(d, []).tb === 0, 'nhóm rỗng → 0, không chia 0');
-// 3) HTML mục 8–14
+// 3) HTML mục 8–15
 const html = ctx._bgSectionsHtml_(d, rows, groups, teams);
-for (let n = 8; n <= 14; n++) ok(html.indexOf('>' + n + '. ') >= 0, 'có banner mục ' + n);
-ok(html.indexOf('>15. ') < 0, 'không có mục 15 (chốt: 14 là danh sách toàn công ty)');
+for (let n = 8; n <= 15; n++) ok(html.indexOf('>' + n + '. ') >= 0, 'có banner mục ' + n);
+ok(html.indexOf('>16. ') < 0, 'không có mục 16 khi chưa nạp module KD theo kênh');
 const sec = (a, b) => html.slice(html.indexOf('>' + a + '. '), b ? html.indexOf('>' + b + '. ') : undefined);
 ok(/Tổng kết nhóm Quầy/.test(sec(8, 9)) && /14\.000\.000₫/.test(sec(8, 9)) && />2</.test(sec(8, 9)), 'mục 8: Quầy doanh thu 14.000.000₫, 2 đơn');
 ok(/phòng CSKH/.test(sec(9, 10)) && /15\.000\.000₫/.test(sec(9, 10)), 'mục 9: CSKH 15.000.000₫ (8tr + 1tr + dual 6tr)');
@@ -56,12 +56,23 @@ ok(/Team Huy A, Team Huy B/.test(sec10), 'mục 10: Huy liệt kê 2 team');
 ok(sec(11, 12).indexOf('lan_quay') >= 0 && sec(11, 12).indexOf('quynh_cs') < 0 && /Tổng \(3 người\)/.test(sec(11, 12)), 'mục 11: Quầy 3 người + Tổng, không lẫn CSKH');
 ok(sec(12, 13).indexOf('quynh_cs') >= 0 && sec(12, 13).indexOf('lan_quay') < 0, 'mục 12: CSKH');
 ok((sec(13, 14).match(/<td>dual<\/td>/g) || []).length === 1 && /Tổng \(5 người\)/.test(sec(13, 14)), 'mục 13: Quầy+CSKH 5 người, "dual" ở cả 2 nhóm chỉ 1 dòng');
-const s14 = sec(14); ok((s14.match(/<option /g) || []).length === 11 && /selected>Toàn công ty/.test(s14), 'mục 14: ô lọc 11 lựa chọn, mặc định Toàn công ty');
-ok(s14.indexOf('<td>zero</td>') < 0 && /Tổng \(12 người\)/.test(s14), 'mục 14: 12 người có đơn ("zero" không có đơn bị loại)');
-ok(/KD 1 · Quầy · CSKH/.test(s14), 'mục 14: cột Thuộc cho thấy nhóm (dual = KD 1 · Quầy · CSKH)');
+// Mục 14 (Duyên chốt 21/12): DS sale từng Boss, mỗi Boss 1 bảng
+const s14 = sec(14, 15);
+ok(/Danh sách sale — theo Boss/.test(s14) && ['Tâm', 'Hưng', 'Huy', 'Xoan'].every((b) => s14.indexOf('Boss ' + b + '</div>') >= 0), 'mục 14: có đủ 4 tiêu đề Boss Tâm / Hưng / Huy / Xoan');
+ok((s14.match(/<table class="dash-table"/g) || []).length === 3, 'mục 14: 3 bảng sale (Tâm, Hưng, Huy); Xoan chưa có team → chỉ ghi chú, không bảng rỗng');
+ok(s14.indexOf('hoa_on') >= 0 && s14.indexOf('nam_vp') >= 0 && s14.indexOf('h2') >= 0 && s14.indexOf('lan_quay') < 0 && s14.indexOf('quynh_cs') < 0, 'mục 14: đúng người từng Boss (không lẫn Quầy/CSKH)');
+ok((s14.match(/>h2</g) || []).length === 1, 'mục 14: "h2" ở 2 team của Huy chỉ 1 dòng');
+ok(/Chưa có team nào trong Quản lý Team có leader tên (?:&quot;|")Xoan/.test(s14), 'mục 14: Xoan ghi chú hướng dẫn');
+ok(s14.indexOf('>x1<') < 0, 'mục 14: người team "Huyền" KHÔNG lẫn vào Boss Huy');
+const s15 = sec(15); ok((s15.match(/<option /g) || []).length === 11 && /selected>Toàn công ty/.test(s15), 'mục 15: ô lọc 11 lựa chọn, mặc định Toàn công ty');
+ok(s15.indexOf('<td>zero</td>') < 0 && /Tổng \(12 người\)/.test(s15), 'mục 15: 12 người có đơn ("zero" không có đơn bị loại)');
+ok(/KD 1 · Quầy · CSKH/.test(s15), 'mục 15: cột Thuộc cho thấy nhóm (dual = KD 1 · Quầy · CSKH)');
 ok(html.indexOf('<img src=x>') < 0 && html.indexOf('&lt;img src=x&gt;') >= 0, 'tên sale chứa HTML được escape (XSS)');
-// 4) Ô lọc mục 14 vẽ lại không cần tải lại báo cáo
-els['bg-list14'] = { innerHTML: '' }; const L = () => els['bg-list14'].innerHTML;
+// 3b) Ô lọc phải TÌM THẤY khối danh sách trong HTML thật: id khối = id mà _bgSetFilter_ gọi getElementById (lỗi đã gặp: HTML còn id cũ bg-list14, test chỉ dùng phần tử giả nên không thấy)
+ok(/id="bg-list15"/.test(html) && !/bg-list14/.test(html), 'HTML mục 15 có id="bg-list15" (khớp _bgSetFilter_), không còn id cũ');
+ok(/getElementById\('bg-list15'\)/.test(read('js/99-p-b-groups.js')), '_bgSetFilter_ tìm đúng id bg-list15');
+// 4) Ô lọc mục 15 vẽ lại không cần tải lại báo cáo
+els['bg-list15'] = { innerHTML: '' }; const L = () => els['bg-list15'].innerHTML;
 ctx._bgSetFilter_('boss:huy'); ok(L().indexOf('h2') >= 0 && L().indexOf('hoa_on') < 0 && ctx._srState.bgFilter === 'boss:huy', 'lọc Boss Huy: chỉ người team Huy, nhớ lựa chọn');
 ctx._bgSetFilter_('boss:xoan'); ok(/Chưa có team nào trong Quản lý Team có leader tên "Xoan"/.test(L()), 'lọc Boss Xoan: báo chưa có team');
 ctx._bgSetFilter_('kd2'); ok(L().indexOf('hoa_on') >= 0 && L().indexOf('mai02') >= 0 && L().indexOf('thuy_a') < 0 && L().indexOf('lan_quay') < 0, 'lọc Phòng KD 2: đúng người');
@@ -74,20 +85,22 @@ const h2 = ctx._bgSectionsHtml_(d, rows, null, teams);
 ok(/Chưa nhận danh sách Quầy\/CSKH từ máy chủ/.test(h2), 'chưa có groups → ghi chú chờ deploy');
 ok(h2.slice(h2.indexOf('>11. '), h2.indexOf('>12. ')).indexOf('lan_quay') >= 0, 'chưa có groups: Quầy lấy từ SALE_CHANNELS ở trình duyệt');
 // 6) Trống
-const h3 = ctx._bgSectionsHtml_({}, [], groups, []); ok(h3.indexOf('>14. ') >= 0 && /Chưa có ai có đơn/.test(h3), 'không có dòng/không có team → vẫn vẽ đủ mục, không lỗi');
-// 6b) Có module Boss (js/99-q-b-boss.js): mục 10 dùng báo cáo theo nhân viên + kênh; mục 14 lọc Boss gồm cả nhân viên kênh Boss
+const h3 = ctx._bgSectionsHtml_({}, [], groups, []); ok(h3.indexOf('>15. ') >= 0 && /Chưa có ai có đơn/.test(h3), 'không có dòng/không có team → vẫn vẽ đủ mục, không lỗi');
+// 6b) Có module Boss (js/99-q-b-boss.js): mục 10 dùng báo cáo theo nhân viên + kênh; mục 15 lọc Boss gồm cả nhân viên kênh Boss
 vm.runInContext([grab(s32, '_bs32Fold_'), grab(s32, '_bs32Keys_')].join('\n') + '\n' + read('js/99-q-b-boss.js'), ctx);
 ctx.currentUser = { role: 'cs' };
 const rowsB = rows.concat([R('thuyNTT1991', 2, 700000)]);
 const hq = ctx._bgSectionsHtml_(d, rowsB, groups, teams), sq10 = hq.slice(hq.indexOf('>10. '), hq.indexOf('>11. '));
 ok(/DT kênh Boss/.test(sq10) && /Chi tiết Boss Tâm/.test(sq10) && /team: Phòng KD 2/.test(sq10), 'có module Boss: mục 10 hiện báo cáo nhân viên + kênh, kèm team của Boss');
-ctx._bgSetFilter_('boss:tam'); ok(L().indexOf('thuyNTT1991') >= 0 && L().indexOf('hoa_on') >= 0, 'mục 14 lọc Boss Tâm: gồm cả nhân viên kênh Boss (thuyNTT1991) lẫn team KD 2');
+ctx._bgSetFilter_('boss:tam'); ok(L().indexOf('thuyNTT1991') >= 0 && L().indexOf('hoa_on') >= 0, 'mục 15 lọc Boss Tâm: gồm cả nhân viên kênh Boss (thuyNTT1991) lẫn team KD 2');
 ctx._bgSetFilter_('boss:xoan'); ok(/Chưa có team nào trong Quản lý Team có leader tên "Xoan" và chưa cài nhân viên kênh Boss Xoan/.test(L()), 'Boss chưa có team lẫn nhân viên → ghi chú hướng dẫn');
-// 6c) Có module mục 15 (js/99-r-b-kd-channel.js): báo cáo B có thêm mục 15 KD 1 / KD 2 theo kênh
+// 6c) Có module KD theo kênh (js/99-r-b-kd-channel.js): báo cáo B có thêm MỤC 16 KD 1 / KD 2 theo kênh (14 = DS sale theo Boss, 15 = toàn công ty)
 vm.runInContext('function _srOrderShares_(o){return o.shares||[];}', ctx);
 vm.runInContext(read('js/99-r-b-kd-channel.js'), ctx);
 const dk = { orders: [{ nguonDon: 'Facebook / HT 3 (999)', shares: [{ name: 'hoa_on', giaTri: 100, cod: 0 }] }] };
-const h15 = ctx._bgSectionsHtml_(dk, rowsB, groups, teams); ok(h15.indexOf('>15. ') >= 0 && /Phòng KD 2/.test(h15.slice(h15.indexOf('>15. '))) && /Kênh công ty \(page công ty\)/.test(h15), 'có module mục 15: báo cáo B hiện mục 15 với KD 1 / KD 2 và bảng theo chủ kênh');
+const h16 = ctx._bgSectionsHtml_(dk, rowsB, groups, teams);
+ok(h16.indexOf('>16. ') >= 0 && /Phòng KD 2/.test(h16.slice(h16.indexOf('>16. '))) && /Kênh công ty \(page công ty\)/.test(h16), 'có module KD theo kênh: báo cáo B hiện MỤC 16 với KD 1 / KD 2 và bảng theo chủ kênh');
+ok(h16.indexOf('>14. ') < h16.indexOf('>15. ') && h16.indexOf('>15. ') < h16.indexOf('>16. '), 'thứ tự mục: 14 (Boss) → 15 (toàn công ty) → 16 (KD theo kênh)');
 // 7) Đã nối vào báo cáo B + index.html
 ok(/_srIsAdmin\(\) && typeof _bgSectionsHtml_ === 'function'[\s\S]{0,200}_bgSectionsHtml_\(dAll_, bSaleMergedAll_\.rows/.test(s11), 'js/11: _srRenderB gọi _bgSectionsHtml_ (chỉ admin, dòng toàn công ty, có try/catch)');
 ok(/js\/99-p-b-groups\.js\?v=/.test(read('index.html')), 'index.html nạp js/99-p-b-groups.js');
