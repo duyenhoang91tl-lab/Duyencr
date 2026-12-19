@@ -5,7 +5,7 @@
 //   10 Tổng kết theo 4 Boss          13 Danh sách Quầy + CSKH (gộp, mỗi người 1 dòng)
 //        (Tâm, Hưng, Huy, Xoan)      14 Danh sách TOÀN CÔNG TY (mọi người có đơn) + ô lọc theo các nhóm của mục 1–13
 //  Nguồn: dòng "Theo Sale" của B (đã gồm chia quầy), d.groups = {quay, cskh} do máy chủ trả (gas_v13.js _bGroupNames_, ngoài cache báo cáo).
-//  "Boss" = người LÀM LEADER của team trong Quản lý Team (khớp theo TỪ trong tên leader: "Huyền" không phải "Huy"). Boss chưa có team → hiện rõ, không lỗi.
+//  "Boss" = người xây kênh/page riêng (Duyên chốt 2026-12-19): nhân viên của Boss = team mà Boss làm leader (khớp theo TỪ: "Huyền" ≠ "Huy") + nhân viên kênh Boss cài ở mục 10 (js/99-q-b-boss.js, cùng nơi tính doanh thu theo page).
 //  Số đơn của 1 nhóm = đơn THỰC không trùng (đơn bán chung nhiều người chỉ đếm 1 lần) khi có d.orders; không có thì cộng từng người.
 //  Thuần tính toán + dựng HTML (test: tools/test-b-groups.js). Được gọi từ _srRenderB (js/11) trong khối chỉ admin.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -49,9 +49,11 @@ function _bgGroupSets_(groups, teams){
   });
   var boss = {};
   _BG_BOSSES_.forEach(function(b){
-    var ts = (teams || []).filter(function(t){ return t && _bgLeaderIs_(t.leader, b.key); }), set = {};
-    ts.forEach(function(t){ set = _bgUnion_(set, _srTeamNameSet_(t)); });
-    boss[b.key] = { label: b.label, teams: ts, set: set };
+    var ts = (teams || []).filter(function(t){ return t && _bgLeaderIs_(t.leader, b.key); }), teamSet = {};
+    ts.forEach(function(t){ teamSet = _bgUnion_(teamSet, _srTeamNameSet_(t)); });
+    // Nhân viên kênh Boss (cài ở mục 10, js/99-q-b-boss.js) cũng thuộc Boss — chưa có module đó thì chỉ lấy team.
+    var chan = (typeof _bbCfg_ === 'function' && typeof _bbSet_ === 'function') ? _bbSet_((_bbCfg_().staff || {})[b.key]) : {};
+    boss[b.key] = { label: b.label, teams: ts, teamSet: teamSet, set: _bgUnion_(teamSet, chan) };
   });
   return { quay: quay, cskh: cskh, quayCskh: _bgUnion_(quay, cskh), kd1: kd[0] || {}, kd2: kd[1] || {}, kdAll: kdAll, boss: boss, haveGroups: !!g };
 }
@@ -95,14 +97,21 @@ function _bgListHtml_(d, rows, sets, withBelong){
   var tot = ['Tổng (' + act.length + ' người)']; if (withBelong) tot.push(''); tot.push(fmt(s.orders), _srMoney(s.giaTri), _srMoney(s.tb), _srMoney(s.cod));
   return h + _srTotalRowHtml_(tot) + '</tbody></table>';
 }
-function _bgBossNote_(b){ return 'Chưa có team nào trong Quản lý Team có leader tên "' + esc(b.label) + '" — đặt leader cho team đó để hiện số liệu.'; }
+// Mục 10: có module Boss (js/99-q-b-boss.js) → báo cáo theo nhân viên + theo kênh/page; chưa nạp được → bảng cũ theo team.
+function _bgBossSectionHtml_(d, rows, sets){
+  if (typeof _bbSectionBodyHtml_ !== 'function') return _bgBossTableHtml_(d, rows, sets);
+  var ts = {}, tn = {};
+  _BG_BOSSES_.forEach(function(b){ ts[b.key] = sets.boss[b.key].teamSet; tn[b.key] = sets.boss[b.key].teams.map(function(t){ return t.name; }); });
+  return _bbSectionBodyHtml_(d, ts, tn);
+}
+function _bgBossNote_(b){ return 'Chưa có team nào trong Quản lý Team có leader tên "' + esc(b.label) + '" và chưa cài nhân viên kênh Boss ' + esc(b.label) + ' — đặt leader cho team hoặc nhập nhân viên ở ⚙ Cài đặt Boss (mục 10).'; }
 // Bảng tổng kết 4 Boss (mục 10)
 function _bgBossTableHtml_(d, rows, sets){
   var h = '<table class="dash-table"><thead><tr><th>Boss</th><th>Team</th><th class="r">Số sale có đơn</th><th class="r">Số đơn</th><th class="r">Doanh thu</th><th class="r">TB đơn</th><th class="r">COD</th></tr></thead><tbody>';
   var sumG = 0, sumC = 0;
   _BG_BOSSES_.forEach(function(b){
     var B = sets.boss[b.key];
-    if (!B.teams.length){ h += '<tr><td><b>' + esc(b.label) + '</b></td><td colspan="6" class="sr-sub">' + _bgBossNote_(b) + '</td></tr>'; return; }
+    if (!Object.keys(B.set).length){ h += '<tr><td><b>' + esc(b.label) + '</b></td><td colspan="6" class="sr-sub">' + _bgBossNote_(b) + '</td></tr>'; return; }
     var act = _bgActive_(_bgPick_(rows, B.set)), s = _bgSummary_(d, act); sumG += s.giaTri; sumC += s.cod;
     h += '<tr><td><b>' + esc(b.label) + '</b></td><td>' + esc(B.teams.map(function(t){ return t.name; }).join(', ')) + '</td><td class="r">' + fmt(s.sales) + '</td><td class="r">' + fmt(s.orders) + '</td><td class="r">' + _srMoney(s.giaTri) + '</td><td class="r">' + _srMoney(s.tb) + '</td><td class="r">' + _srMoney(s.cod) + '</td></tr>';
   });
@@ -121,7 +130,7 @@ function _bgFilterRows_(rows, sets, key){
 }
 function _bgList14Html_(d, rows, sets, key){
   var m = key && key.indexOf('boss:') === 0 ? sets.boss[key.slice(5)] : null;
-  if (m && !m.teams.length) return _bgEmpty_(_bgBossNote_(m));
+  if (m && !Object.keys(m.set).length) return _bgEmpty_(_bgBossNote_(m));
   var sub = _bgFilterRows_(rows, sets, key);
   return _bgListHtml_(d, sub, sets, true);
 }
@@ -138,7 +147,7 @@ function _bgSectionsHtml_(d, rows, groups, teams){
   var quayRows = _bgPick_(rows, sets.quay), cskhRows = _bgPick_(rows, sets.cskh), qcRows = _bgPick_(rows, sets.quayCskh);
   h += _srSecBanner_('8', '🏪 Tổng kết nhóm Quầy', 'doanh thu + đơn của các sale thuộc nhóm Quầy') + wait + _bgKpiHtml_('Tổng kết nhóm Quầy', _bgSummary_(d, _bgActive_(quayRows)), '#0e7490');
   h += _srSecBanner_('9', '🎧 Tổng kết phòng CSKH', 'doanh thu + đơn của các sale thuộc phòng CSKH') + _bgKpiHtml_('Tổng kết phòng CSKH', _bgSummary_(d, _bgActive_(cskhRows)), '#9333ea');
-  h += _srSecBanner_('10', '👤 Tổng kết theo Boss', 'Tâm · Hưng · Huy · Xoan — theo team mà Boss làm leader (Quản lý Team)') + _bgBossTableHtml_(d, rows, sets);
+  h += _srSecBanner_('10', '👤 Tổng kết theo Boss', 'Tâm · Hưng · Huy · Xoan — nhân viên Boss quản lý + doanh thu theo kênh (page) của Boss') + _bgBossSectionHtml_(d, rows, sets);
   h += _srSecBanner_('11', '🏪 Danh sách sale — Quầy', '') + _bgListHtml_(d, quayRows, null, false);
   h += _srSecBanner_('12', '🎧 Danh sách sale — CSKH', '') + (sets.haveGroups ? '' : wait) + _bgListHtml_(d, cskhRows, null, false);
   h += _srSecBanner_('13', '🏪🎧 Danh sách sale — Quầy + CSKH', 'gộp 2 nhóm, mỗi người 1 dòng') + _bgListHtml_(d, qcRows, null, false);

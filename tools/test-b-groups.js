@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const grab = (src, name) => { const i = src.indexOf('function ' + name + '('); if (i < 0) throw new Error('thieu ' + name); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
-const s10 = read('js/10-fn-pkkpipct.js'), s11 = read('js/11-fn-srload.js'), s05 = read('js/05-fn-saveeditphone.js');
+const s10 = read('js/10-fn-pkkpipct.js'), s11 = read('js/11-fn-srload.js'), s05 = read('js/05-fn-saveeditphone.js'), s32 = read('js/99-n-b-src32.js');
 const els = {}; const ctx = { console, Math, Object, Array, String, Number, JSON, parseInt, isNaN, document: { getElementById: (id) => els[id] || null }, _srState: {} };
 vm.createContext(ctx);
 const defs = s11.slice(s11.indexOf('var _SR_TEAMVIEW_DEFS_ ='), s11.indexOf('];', s11.indexOf('var _SR_TEAMVIEW_DEFS_ =')) + 2);
@@ -51,7 +51,7 @@ const sec = (a, b) => html.slice(html.indexOf('>' + a + '. '), b ? html.indexOf(
 ok(/Tổng kết nhóm Quầy/.test(sec(8, 9)) && /14\.000\.000₫/.test(sec(8, 9)) && />2</.test(sec(8, 9)), 'mục 8: Quầy doanh thu 14.000.000₫, 2 đơn');
 ok(/phòng CSKH/.test(sec(9, 10)) && /15\.000\.000₫/.test(sec(9, 10)), 'mục 9: CSKH 15.000.000₫ (8tr + 1tr + dual 6tr)');
 const sec10 = sec(10, 11); ok(['Tâm', 'Hưng', 'Huy', 'Xoan'].every((b) => sec10.indexOf('<b>' + b + '</b>') >= 0), 'mục 10: bảng đủ 4 Boss');
-ok(/chưa có team nào trong Quản lý Team có leader tên "Xoan"|Chưa có team nào trong Quản lý Team có leader tên "Xoan"/.test(sec10), 'mục 10: Xoan ghi rõ chưa có team');
+ok(/hưa có team nào trong Quản lý Team có leader tên "Xoan"/.test(sec10), 'mục 10: Xoan ghi rõ chưa có team');
 ok(/Team Huy A, Team Huy B/.test(sec10), 'mục 10: Huy liệt kê 2 team');
 ok(sec(11, 12).indexOf('lan_quay') >= 0 && sec(11, 12).indexOf('quynh_cs') < 0 && /Tổng \(3 người\)/.test(sec(11, 12)), 'mục 11: Quầy 3 người + Tổng, không lẫn CSKH');
 ok(sec(12, 13).indexOf('quynh_cs') >= 0 && sec(12, 13).indexOf('lan_quay') < 0, 'mục 12: CSKH');
@@ -75,6 +75,14 @@ ok(/Chưa nhận danh sách Quầy\/CSKH từ máy chủ/.test(h2), 'chưa có g
 ok(h2.slice(h2.indexOf('>11. '), h2.indexOf('>12. ')).indexOf('lan_quay') >= 0, 'chưa có groups: Quầy lấy từ SALE_CHANNELS ở trình duyệt');
 // 6) Trống
 const h3 = ctx._bgSectionsHtml_({}, [], groups, []); ok(h3.indexOf('>14. ') >= 0 && /Chưa có ai có đơn/.test(h3), 'không có dòng/không có team → vẫn vẽ đủ mục, không lỗi');
+// 6b) Có module Boss (js/99-q-b-boss.js): mục 10 dùng báo cáo theo nhân viên + kênh; mục 14 lọc Boss gồm cả nhân viên kênh Boss
+vm.runInContext([grab(s32, '_bs32Fold_'), grab(s32, '_bs32Keys_')].join('\n') + '\n' + read('js/99-q-b-boss.js'), ctx);
+ctx.currentUser = { role: 'cs' };
+const rowsB = rows.concat([R('thuyNTT1991', 2, 700000)]);
+const hq = ctx._bgSectionsHtml_(d, rowsB, groups, teams), sq10 = hq.slice(hq.indexOf('>10. '), hq.indexOf('>11. '));
+ok(/DT kênh Boss/.test(sq10) && /Chi tiết Boss Tâm/.test(sq10) && /team: Phòng KD 2/.test(sq10), 'có module Boss: mục 10 hiện báo cáo nhân viên + kênh, kèm team của Boss');
+ctx._bgSetFilter_('boss:tam'); ok(L().indexOf('thuyNTT1991') >= 0 && L().indexOf('hoa_on') >= 0, 'mục 14 lọc Boss Tâm: gồm cả nhân viên kênh Boss (thuyNTT1991) lẫn team KD 2');
+ctx._bgSetFilter_('boss:xoan'); ok(/Chưa có team nào trong Quản lý Team có leader tên "Xoan" và chưa cài nhân viên kênh Boss Xoan/.test(L()), 'Boss chưa có team lẫn nhân viên → ghi chú hướng dẫn');
 // 7) Đã nối vào báo cáo B + index.html
 ok(/_srIsAdmin\(\) && typeof _bgSectionsHtml_ === 'function'[\s\S]{0,200}_bgSectionsHtml_\(dAll_, bSaleMergedAll_\.rows/.test(s11), 'js/11: _srRenderB gọi _bgSectionsHtml_ (chỉ admin, dòng toàn công ty, có try/catch)');
 ok(/js\/99-p-b-groups\.js\?v=/.test(read('index.html')), 'index.html nạp js/99-p-b-groups.js');
