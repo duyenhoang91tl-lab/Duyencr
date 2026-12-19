@@ -12,6 +12,7 @@
 - Duyên bấm 👁 Xem trước 12747 sau B3b-4: giá đã đúng (10.000.000 / 7.600.000 / 3.300.000…), mọi job có SĐT, 30 thêm mới, 1 thất bại, **1 thiếu tiền** (job 3710771: tổng 0, title không có dòng "Tổng giá trị đơn hàng (ko ship)").
 - ✅ `js/112-base-key.js` (`?v=20261218e`): mỗi dòng xem trước thêm phân loại, "cọc X" (0 vẫn hiện), "tổng X" / "chưa có tiền", "chênh X" (âm giữ nguyên; rỗng thì ẩn). Test-base-key-ui +3 ca; phá thử 4 kiểu đều đỏ.
 - ⏭ VIỆC KẾ TIẾP: **B3c** = ghi thật. Đề xuất: action admin `baseOrdersImport` (mặc định dryRun, chỉ luồng 12747, bỏ 15444 vì lấy từ POS), upsert theo id Base ở cột T qua `importSheetRows` (job đã có → cập nhật, chưa có → thêm), có giới hạn số ngày/số job mỗi lần. CẦN Duyên chốt: (1) có ghi cả job "Thất bại" và đang chạy giai đoạn "Tiếp nhận đơn" (tiền có thể còn 0) hay chỉ từ giai đoạn nào; (2) job đang chạy đổi giai đoạn/giá sau này có được cập nhật đè không. Rồi B4 (công tắc báo cáo + đối chiếu số). ĐANG LÀM: chờ Duyên chốt 2 câu trên.
+
 =======
 ## 2026-12-19 (API BASE: ĐỐI CHIẾU XEM TRƯỚC 12747 + KIỂM TRA JOB 10641) — GHI NHẬN, push main (không đổi code)
 - ✅ Kiểm tra 1 đơn **2361861 (luồng 10641, tên "QT xử lý đơn theo kênh (MỚI)")**: CRM đọc đúng giá 5.300.000 (từ title; list và job/get cùng kết quả), cọc 5.340.000, kênh/sale/phân loại đủ → bộ đọc hiện tại xử lý được 10641, không cần sửa.
@@ -120,7 +121,11 @@
 - Nguyên nhân gốc: GAS `baseOrdersPreview` đã trả `phanLoai/coc/giaTriDon/chenh` từ B3b-3/4 nhưng `baseKeyPreviewText_` (js/112) chỉ in kênh/sale/giá nên Duyên không đối chiếu được cọc và chênh ở 👁 Xem trước.
 - ✅ `js/112-base-key.js`: mỗi dòng thêm ` · <phân loại>` (nếu có), ` · cọc N` (cọc 0 VẪN hiện, rỗng thì ẩn), ` · tổng N` (hoặc "chưa có tiền"), ` · chênh N` (âm giữ nguyên, rỗng ẩn). `index.html` js/112 ?v=20261218e. `tools/test-base-key-ui.js` +3 ca (phá thử 3 kiểu → đỏ).
 - ⏭ VIỆC KẾ TIẾP: Duyên Ctrl+F5, bấm 👁 Xem trước luồng 12747 và gửi kết quả (kiểm giá = "Tổng giá trị đơn hàng (ko ship)", SĐT từ tên nhiệm vụ); rồi **B3c** (ghi upsert theo id cột T, bỏ luồng POS) → B4. ĐANG LÀM: không.
->>>>>>> origin/main
+
+## 2026-12-18 (API BASE B3b-5: XEM TRƯỚC HIỆN PHÂN LOẠI / CỌC / TỔNG / CHÊNH) — XONG, push main (web: Ctrl+F5)
+- Duyên bấm 👁 Xem trước 12747 sau B3b-4: giá đã đúng (10.000.000 / 7.600.000 / 3.300.000…), mọi job có SĐT, 30 thêm mới, 1 thất bại, **1 thiếu tiền** (job 3710771: tổng 0, title không có dòng "Tổng giá trị đơn hàng (ko ship)").
+- ✅ `js/112-base-key.js` (`?v=20261218e`): mỗi dòng xem trước thêm phân loại, "cọc X" (0 vẫn hiện), "tổng X" / "chưa có tiền", "chênh X" (âm giữ nguyên; rỗng thì ẩn). Test-base-key-ui +3 ca; phá thử 4 kiểu đều đỏ.
+- ⏭ VIỆC KẾ TIẾP: **B3c** = ghi thật. Đề xuất: action admin `baseOrdersImport` (mặc định dryRun, chỉ luồng 12747, bỏ 15444 vì lấy từ POS), upsert theo id Base ở cột T qua `importSheetRows` (job đã có → cập nhật, chưa có → thêm), có giới hạn số ngày/số job mỗi lần. CẦN Duyên chốt: (1) có ghi cả job "Thất bại" và đang chạy giai đoạn "Tiếp nhận đơn" (tiền có thể còn 0) hay chỉ từ giai đoạn nào; (2) job đang chạy đổi giai đoạn/giá sau này có được cập nhật đè không. Rồi B4 (công tắc báo cáo + đối chiếu số). ĐANG LÀM: chờ Duyên chốt 2 câu trên.
 
 ## 2026-12-18 (API BASE B3b-4: DUYÊN CHỐT — GIÁ = "TỔNG GIÁ TRỊ ĐƠN HÀNG (KO SHIP)", SĐT LẤY Ở TÊN NHIỆM VỤ) — XONG, push main (chỉ GAS + tài liệu; web chưa đổi)
 - Duyên trả lời 2 câu hỏi của B3b-3: (1) **"Tổng giá trị đơn hàng (ko ship)" mới là giá đúng** (không phải `tong_so_tien_can_thanh_toan`); (2) **SĐT lấy ở "Tên nhiệm vụ"** (= `name`).
