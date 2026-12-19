@@ -121,6 +121,22 @@ async function baseKeyImportStep_(state, act, inputs, gs, fetchFn, confirmFn, bu
   if (!t.ok) return { state: st, say: { text: t.text, ok: false } };
   return { state: { dry: wr ? null : { wf: wf, days: days } }, say: { text: t.text, ok: true }, enableGo: !wr };
 }
+// Kiểm tra 1 đơn theo mã job (đơn quét ra không có giá trị đơn nhưng trên Base có): hiện CRM đọc ra gì + nguồn tiền + so với bản trong danh sách. Hàm thuần.
+function baseKeyJobText_(r) {
+  if (!r) return 'Không có kết quả.';
+  if (!r.ok) return 'LỖI ' + (r.error || 'không rõ');
+  var m = r.mapped || {}, ms = r.moneySources || {}, il = r.inList || {}, o = [];
+  o.push('Đơn Base #' + r.id + ' · luồng ' + (r.workflowId || '?') + (r.workflowName ? ' (' + r.workflowName + ')' : ''));
+  o.push('CRM đọc được từ job/get: giá trị đơn=' + (m.giaTriDon === '' || m.giaTriDon == null ? 'TRỐNG' : m.giaTriDon) + ' · cọc=' + (m.coc === '' || m.coc == null ? 'trống' : m.coc) + ' · chênh=' + (m.chenh === '' || m.chenh == null ? 'trống' : m.chenh)
+    + ' · phân loại=' + (m.phanLoai || 'trống') + ' · kênh=' + (m.kenhBan || 'trống') + ' · sale=' + (m.saleBan || 'trống') + ' · trạng thái=' + (m.trangThai || '?') + ' · giai đoạn=' + (m.giaiDoan || '?') + ' · có SĐT=' + (m.coSdt ? 'có' : 'KHÔNG') + ' · mã bộ đếm=' + (m.maBoDem || 'trống'));
+  o.push('Nguồn tiền: trường tong_gia_tri_don_hang_ko_ship = ' + (ms.formField ? ms.formField.value + ' (' + ms.formField.type + ')' : 'KHÔNG CÓ') + ' · đọc từ title = ' + (ms.titleMoney === '' || ms.titleMoney == null ? 'KHÔNG ĐỌC ĐƯỢC' : ms.titleMoney) + ' (title dài ' + (ms.titleLen || 0) + ' ký tự)');
+  o.push('Các dòng có tiền trong title: ' + ((ms.moneyLines || []).length ? (ms.moneyLines || []).map(function (x) { return '[' + x.label + ' = ' + x.value + ']'; }).join(' ') : 'KHÔNG CÓ DÒNG NÀO'));
+  o.push('So với bản trong DANH SÁCH workflow/jobs: ' + (il.error ? 'LỖI ' + il.error : il.found ? 'có trong danh sách · title dài ' + il.titleLen + ' · tiền đọc từ title=' + (il.titleMoney === '' ? 'KHÔNG ĐỌC ĐƯỢC' : il.titleMoney) + ' · có trường form=' + (il.formField ? 'có' : 'không') + ' · giá trị đơn CRM đọc=' + (il.mappedGiaTriDon === '' ? 'TRỐNG' : il.mappedGiaTriDon) : 'không tìm thấy trong 20 job đầu của tìm kiếm theo tên'));
+  if (r.warns && r.warns.length) o.push('Cảnh báo: ' + r.warns.join(' | '));
+  if (r.titleShape && r.titleShape.length) o.push('Hình dạng title (số → 9, chữ lạ → a/A):', r.titleShape.join('\n'));
+  if (r.formFields && r.formFields.length) o.push('Trường form: ' + JSON.stringify(r.formFields));
+  return o.join('\n');
+}
 function baseKeyWfHtml_(list) {
   if (!list || !list.length) return '';
   return '<div style="font-size:12px;margin:6px 0 4px">Bấm chọn luồng muốn xem mẫu:</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + list.map(function (w) { return '<button type="button" class="btn" data-basekey="wf" data-id="' + baseKeyEsc_(w.id) + '">' + baseKeyEsc_(w.name || ('Luồng ' + w.id)) + ' · ' + baseKeyEsc_(w.id) + '</button>'; }).join('') + '</div>';
@@ -136,6 +152,7 @@ function baseKeyHtml_(st) {
     + '<div id="basekey-wfs"></div>'
     + (st && st.configured ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;font-weight:600;margin-bottom:6px">🧪 Xem mẫu job Base (chỉ đọc)</div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="basekey-wf" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã luồng (để trống = liệt kê luồng)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="probe" title="Chỉ đọc: lấy vài job của luồng để xem cấu trúc dữ liệu (tên/SĐT khách đã che)">🧪 Xem mẫu</button></div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="basekey-job" type="text" inputmode="numeric" autocomplete="off" placeholder="Mã job để kiểm tra 1 đơn (vd 3711502)" style="' + inp + ';flex:1;min-width:180px"><button type="button" class="btn" data-basekey="jobchk" title="Chỉ đọc: xem CRM đọc đơn này ra sao (giá trị đơn lấy từ đâu), không lộ tên/SĐT khách">🔎 Kiểm tra 1 đơn</button></div>'
       + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><label for="basekey-days" style="font-size:12px">Số ngày gần nhất</label><input id="basekey-days" type="text" inputmode="numeric" autocomplete="off" value="3" style="' + inp + ';width:64px"><button type="button" class="btn" data-basekey="preview" title="Chỉ đọc: đổi job của luồng thành dòng đơn để đối chiếu, CHƯA ghi vào sheet">👁 Xem trước đơn</button></div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-basekey="impdry" title="Chỉ đọc từ Base và so với sheet, KHÔNG ghi gì">🧪 Xem trước ghi (không ghi)</button><button type="button" class="btn btn-primary" data-basekey="impgo" disabled title="Mở sau khi Xem trước ghi đúng luồng + số ngày này">✅ Ghi vào DT TỔNG</button></div>'
       + '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">Ghi dùng đúng đường nhập file Base: khử trùng theo id, không ghi ô trống đè ô cũ, hoàn tác được ở Nhật ký nhập. <b>Ô mã luồng để TRỐNG = ghi TẤT CẢ luồng đơn</b> (12747, 10641, 11963; đổi ở Settings baseImportFlows). Có mã luồng = chỉ luồng đó. Luồng lấy từ POS (15444) luôn bị loại. Nên 👁 Xem trước đơn và đối chiếu giá/SĐT trước.</div>'
@@ -176,6 +193,14 @@ async function baseKeyOpen_() {
     var say = function (t, ok) { var m = ov.querySelector('#basekey-msg'); if (m) { m.style.color = ok ? '#047857' : '#b91c1c'; m.textContent = t; } };
     if (act === 'close') { ov.remove(); return; }
     if (act === 'wf') { var wi = ov.querySelector('#basekey-wf'); if (wi) wi.value = b.getAttribute('data-id'); await probe(b, b.getAttribute('data-id')); return; }
+    if (act === 'jobchk') {
+      var jid = String((ov.querySelector('#basekey-job') || {}).value || '').trim();
+      if (!/^\d{1,15}$/.test(jid)) { say('Nhập mã job (chỉ số), vd 3711502.', false); return; }
+      b.disabled = true; say('Đang đọc đơn ' + jid + ' từ Base…', true);
+      var jr = await baseKeyCall_(gs, 'baseJobsProbe', { jobId: jid }, fetch); b.disabled = false;
+      var jout = ov.querySelector('#basekey-out'); if (jout) { jout.style.display = ''; jout.textContent = baseKeyJobText_(jr); }
+      say(jr && jr.ok ? '✓ Đã đọc đơn. Copy khung bên dưới gửi Claude.' : ('✗ ' + ((jr && jr.error) || 'Không đọc được đơn.')), !!(jr && jr.ok)); return;
+    }
     if (act === 'probe') { await probe(b, String((ov.querySelector('#basekey-wf') || {}).value || '').trim()); return; }
     if (act === 'impdry' || act === 'impgo') {
       var ires = await baseKeyImportStep_(ov._imp, act, { wf: (ov.querySelector('#basekey-wf') || {}).value, days: (ov.querySelector('#basekey-days') || {}).value }, gs, fetch,
@@ -210,4 +235,4 @@ async function baseKeyOpen_() {
   });
   load();
 }
-if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyWfHtml_, baseKeyHtml_ };
+if (typeof module !== 'undefined') module.exports = { baseKeyImportText_, baseKeyImportStep_, baseKeyOwnerOk_, baseKeyEsc_, baseKeyCall_, baseKeyTestText_, baseKeyProbeText_, baseKeyPreviewText_, baseKeyJobText_, baseKeyWfHtml_, baseKeyHtml_ };
