@@ -21,5 +21,5 @@ ctx.E1 = [O({ orderDate: '19/12/2026 00:30' }), O({ id: 'edge', orderDate: '19/1
 ok(vm.runInContext('_baseOrdersForDisplay_(E1, 30, NOW)', ctx).map(x => x.baseId).join() === '3711011,edge', 'moc 30 ngay tinh theo NGAY gio VN (bao gom ngay moc): 19/11 con, 18/11 bi loai');
 ctx.readOrdersByPhone_ = () => { throw new Error('doc sheet loi'); };
 ok(vm.runInContext('getBaseOrdersByPhone_("0912345678", 30)', ctx).length === 0, 'doc don Base loi → tra [] (khong lam hong ket qua Pos)');
-ok(/baseOrders: getBaseOrdersByPhone_\(phDo/.test(src) && /orders: getDonOrdersByPhone_\(phDo\)/.test(src), 'action donOrdersByPhone van tra orders (Pos) + them baseOrders');
+ok(/baseDo = getBaseOrdersByPhone_\(phDo/.test(src) && /_linkBaseToPos_\(baseDo, posDo\)/.test(src) && /orders: posDo, baseOrders: baseDo/.test(src), 'action donOrdersByPhone van tra orders (Pos) + baseOrders (da noi voi don Pos)');
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL BASE-ORDERS-DISPLAY TESTS PASSED'); process.exit(fails ? 1 : 0);
