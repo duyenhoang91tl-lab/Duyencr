@@ -34,7 +34,11 @@ ok(l.ok === true && l.written === 3 && l.fetched === 3 && l.days === 2 && l.batc
 ok(e.calls.map(c => c.payload.id).join() === '12747,10641,11963' && e.calls.every(c => c.payload.limit === 500 && c.payload.updated_from === vnDay(1) && c.payload.access_token_v2 === KEY && c.url.indexOf(KEY) < 0), 'tick: moi luong limit 500, updated_from = hom qua (2 ngay), khoa trong body');
 ok(e.imports.length === 1 && e.imports[0].dry === false && e.imports[0].sheet === 'base' && e.imports[0].upd === true && e.imports[0].who === 'Tự động (Base)' && e.imports[0].rows.length === 3, 'tick: 1 lan nhap THAT (dryRun=false), sheet base, cap nhat dong cu, nguoi ghi "Tự động (Base)"');
 ok(e.last() && e.last().ok === true && e.last().written === 3 && e.last().t === new Date(1797000000000).toISOString(), 'tick: luu BASE_AUTO_TICK de man hinh hien lan chay gan nhat');
-ok(e.run('baseAutoTick_()').ok === true && e.imports.length === 2, 'ham trigger baseAutoTick_ chay duoc khong tham so');
+ok(e.run('baseAutoTick_()').ok === true && e.imports.length === 1 && e.last().unchanged === true && e.last().written === 0, 'tick lan 2 cung du lieu Base → BO QUA ghi (khong khoa/doc sheet/danh dau Supabase), log.unchanged');
+e.props.BASE_SYNC_FP = 'x'; ok(e.run('baseAutoTick_()').ok === true && e.imports.length === 2 && !e.last().unchanged, 'du lieu doi (dau van tay khac) → ghi lai; ham trigger chay khong tham so');
+ok(e.run('baseAutoTick_()').unchanged === true && e.imports.length === 2, 'sau khi ghi thanh cong van tay duoc luu → tick ke tiep bo qua');
+{ const b = makeEnv(CFG, null, null, () => ({ error: 'Dang xu ly 1 lan nhap khac' })); b.tick(); b.tick(); ok(b.imports.length === 2 && !b.props.BASE_SYNC_FP, 'khoa ban/loi ghi → KHONG luu van tay, lan sau thu lai'); }
+{ const d = makeEnv(CFG); d.run('_baseOrdersImportAllCore_({ days: 2, limit: 500, dryRun: true, skipUnchanged: true })'); d.run('_baseOrdersImportAllCore_({ days: 2, limit: 500, dryRun: true, skipUnchanged: true })'); ok(!d.props.BASE_SYNC_FP && d.imports.length === 2, 'xem truoc (dryRun) khong bao gio bo qua / luu van tay'); }
 // so ngay tu Settings
 for (const [v, want] of [[5, 5], ['7', 7], [1, 1], [0, 2], [8, 2], ['abc', 2], ['', 2], [null, 2], [-3, 2], [2.9, 2]]) { const x = makeEnv(CFG, null, v === null ? {} : { baseAutoDays: v }); x.tick(); ok(x.calls[0].payload.updated_from === vnDay(want - 1) && x.last().days === want, 'baseAutoDays=' + JSON.stringify(v) + ' -> ' + want + ' ngay'); }
 // luong POS bi loai, Settings luong
@@ -63,7 +67,7 @@ e = makeEnv(CFG); l = e.tick(); ok(!('truncated' in l) && !('khongTien' in l), '
 e = makeEnv(CFG, null, null, (dry, rows) => ({ ok: true, written: 0, skippedExisting: rows.length, updatedRows: 0 })); l = e.tick(); ok(l.ok && l.written === 0 && l.skippedExisting === 3, 'lan chay lap: written 0, skippedExisting 3 (log dung)');
 
 // ── trigger ──
-e = makeEnv(CFG); ok(e.run('installBaseAutoTrigger_()').indexOf('Da tao') === 0 && e.created.length === 1 && e.created[0].fn === 'baseAutoTick_' && e.created[0].n === 15, 'cai trigger: baseAutoTick_ moi 15 phut');
+e = makeEnv(CFG); ok(e.run('installBaseAutoTrigger_()').indexOf('Da tao') === 0 && e.created.length === 1 && e.created[0].fn === 'baseAutoTick_' && e.created[0].n === 10, 'cai trigger: baseAutoTick_ moi 10 phut (nhu POS)');
 ok(/da ton tai/.test(e.run('installBaseAutoTrigger_()')) && e.created.length === 1, 'cai lan 2: khong tao them (khong chay doi)');
 e = makeEnv(CFG, null, null, null, [{ fn: 'baseAutoTick_', getHandlerFunction: () => 'baseAutoTick_' }, { fn: 'posDongBoTick_', getHandlerFunction: () => 'posDongBoTick_' }, { fn: 'baseAutoTick_', getHandlerFunction: () => 'baseAutoTick_' }]);
 ok(/Da go 2/.test(e.run('removeBaseAutoTrigger_()')) && e.deleted.join() === 'baseAutoTick_,baseAutoTick_' && e.triggers.length === 1 && e.triggers[0].fn === 'posDongBoTick_', 'go trigger: chi go baseAutoTick_ (2), KHONG dung trigger POS');
@@ -76,7 +80,7 @@ for (const [fn, d] of [['baseAutoStatus_', {}], ['baseAutoTrigger_', { on: true 
   r = e.act(fn, Object.assign({ token: 'TOK-ADMIN2' }, d)); ok(r.code === 'FORBIDDEN' && !e.created.length, fn + ': admin khac duyenht -> FORBIDDEN, khong dong trigger');
 }
 e = makeEnv(CFG, null, null, null, []); e.props.BASE_AUTO_TICK = JSON.stringify({ ok: true, written: 4 });
-let st = e.act('baseAutoStatus_', { token: 'TOK-ADMIN' }); ok(st.ok && st.configured === true && st.trigger === false && st.triggerKnown === true && st.everyMinutes === 15 && st.days === 2 && st.flows.join() === '12747,10641,11963' && st.tick.written === 4, 'status: chua bat trigger, cau hinh du, 15 phut, 2 ngay, 3 luong, lan chay gan nhat');
+let st = e.act('baseAutoStatus_', { token: 'TOK-ADMIN' }); ok(st.ok && st.configured === true && st.trigger === false && st.triggerKnown === true && st.everyMinutes === 10 && st.days === 2 && st.flows.join() === '12747,10641,11963' && st.tick.written === 4, 'status: chua bat trigger, cau hinh du, 15 phut, 2 ngay, 3 luong, lan chay gan nhat');
 ok(JSON.stringify(st).indexOf(KEY) < 0 && JSON.stringify(st).indexOf('workflow.congty') < 0, 'status: KHONG tra khoa/ten mien');
 e = makeEnv(CFG, null, { baseImportFlows: '12747,15444', baseAutoDays: 4 }); st = e.act('baseAutoStatus_', { token: 'TOK-ADMIN' }); ok(st.flows.join() === '12747' && st.days === 4, 'status: luong bo POS + so ngay theo Settings');
 st = makeEnv({}).act('baseAutoStatus_', { token: 'TOK-ADMIN' }); ok(st.ok && st.configured === false, 'status: chua gan API -> configured false');
