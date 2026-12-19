@@ -15815,9 +15815,14 @@ function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so
 // Duyen 2026-12-18: gia dung la dong "Tong gia tri don hang (ko ship): <so>" — chi nhan dung NHAN nay (khong lay so bat ky sau dau ":" vi title 12747 con co dong "Gia tri coc...: <so>", SDT...).
 // Tra so (0 hop le) hoac ''. Ham thuan.
 function _baseMoneyFromTitle_(title) {
-  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([\d][\d.,]*)/i.exec(t);
+  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([^\n]*)/i.exec(t);
   if (!m) return '';
-  var d = m[1].replace(/[.,]/g, ''); return d ? Number(d) : '';
+  // 2026-12-19: nhan duoc cum so day du: "17,730,000" / "3.000.000" / "3 000 000" (nhom 3 so cach bang dau cach) + hau to "tr/triệu" (x1.000.000), "k/nghìn/ngàn" (x1.000; "3,5tr" = 3.500.000). Truoc day "3tr" → 3 va "3 000 000" → 3 (sai, chi co canh bao <10.000).
+  var r = /^(\d[\d.,]*(?:\s\d{3}(?!\d)[\d.,]*)*)(?:\s*(tri[eệ]u|tr|k|ngh[iì]n|ng[aà]n)(?![A-Za-zÀ-ỹ]))?/i.exec(m[1].trim());
+  if (!r) return '';
+  var raw = r[1].replace(/\s+/g, ''), unit = r[2] ? (/^(k|ngh|ng[aà]n)/i.test(r[2]) ? 1000 : 1000000) : 1;
+  if (unit > 1 && /^\d+[.,]\d{1,2}$/.test(raw)) return Math.round(parseFloat(raw.replace(',', '.')) * unit);
+  var d = raw.replace(/[.,]/g, ''); return d ? Number(d) * unit : '';
 }
 // Duyen 2026-12-18: "so dien thoai lay o Ten nhiem vu" (= name cua job). name co the la SDT thuan hoac "Ten- SDT" → lay cum so dang SDT VN (0xxxxxxxxx / 84xxxxxxxxx, 10 so, cho phep dau cach . -). Tra { phone, fromText }. Ham thuan.
 function _basePhoneFromName_(nm) {
