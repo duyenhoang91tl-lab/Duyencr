@@ -1,3 +1,11 @@
+## 2026-12-18 (phiên Claude — MÃ BỐC THĂM: 1 SĐT = 1 KHÁCH = 1 TÊN, TÍNH CHO KHÁCH ĐẦU) — XONG, push main
+- DUYÊN YÊU CẦU (kèm ảnh tab "Mã bốc thăm"): sale điền cùng SĐT khác tên vẫn nhập được → chỉ tính 1 khách / 1 tên / 1 SĐT, tính cho khách đầu.
+- Nguyên nhân gốc: `luckyCreate_` lưu nguyên tên sale gõ (mỗi lô một tên) và chỉ chống trùng theo SĐT+ngày+trạng thái chờ/active (lô `huy` quá hạn, hoặc ngày khác → tạo được lô mới với tên khác), nên 1 SĐT ra nhiều "khách" tên khác nhau trong danh sách.
+- ✅ gas_v13.js: `_luckyFoldName_`, `luckyFirstNameMap_`; `luckyCreate_` dùng tên khách đầu, trả `nameNote {kept, ignored}` + ghi chú truy vết; `luckyList_` hiện tên khách đầu cho mọi dòng cùng SĐT (dữ liệu cũ không cần sửa). js/111-lucky.js: cảnh báo vàng khi tên nhập khác khách đầu (`?v=20261218a`). docs/crm-kb/21 cập nhật. Test mới tools/test-lucky-onename.js (21 ca, phá thử 7 kiểu → đều đỏ); toàn bộ test-lucky-* + entrypoints + ntl + demo-scope xanh; split-gas khớp 100%.
+- GIỮ NGUYÊN: chặn trùng theo SĐT+ngày (không phụ thuộc tên) — cùng SĐT khác ngày vẫn tạo được (đơn ngày khác) nhưng tính cho khách đầu. Extension Pancake/Zalo gọi cùng luckyCreate nên cũng được lock tên, nhưng CHƯA hiện cảnh báo nameNote ở extension (nếu cần báo).
+- ⚠ Chờ deploy-gas xanh rồi Ctrl+F5 thử: nhập lại SĐT 0966238929 với tên khác ở ngày khác → phải ra "tính cho khách đầu (Chị Lan)".
+- ⏭ VIỆC KẾ TIẾP: Duyên thử; B9 mã bốc thăm (3–5 đơn thật). ĐANG LÀM: không.
+
 ## 2026-12-19 (CHUẨN HOÁ TÊN SP KHI SAO CHÉP BÁO GIÁ GỬI KHÁCH — BƯỚC 1/3: HÀM THUẦN + TEST) — XONG, push main (chưa nối vào giỏ hàng nên CHƯA đổi hành vi nào)
 - Yêu cầu của Duyên: tên trong tóm tắt gửi khách phải theo mẫu **[loại SP] [tên ngắn, không từ cấm] [chất liệu] [10k/14k nếu vàng] [số cuốn]**; bỏ chữ "mặc định"; SP nhiều chất liệu (vd ngọc bích / đá mặt trời) thì sale TÍCH 1; cẩm thạch BẮT BUỘC type a/b; "mẫu số N", "N chấu", "size X" mặc định ẨN, sale tích mới hiện; túi tiền -> túi, thiên lộc -> tl.
 - NGUYÊN NHÂN GỐC: `_buildCartSummaryText_` (Pancake) / `_zaiBuildCartSummaryText_` (Zalo) chỉ bỏ chữ "mặc định" và lọc từ cấm, còn lại in nguyên tên bảng giá (kèm mẫu số, size, "vàng 10k", "(ngũ lộc)", "4 viên đá...") nên tên dài và lệch mẫu.

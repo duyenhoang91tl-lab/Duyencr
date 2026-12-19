@@ -202,6 +202,17 @@ function _luckyExtNoKey_(d) {
   }
   return null;
 }
+// 1 SĐT = 1 KHÁCH = 1 TÊN (Duyên 2026-12-18): tên khách là tên của lần nhập ĐẦU TIÊN có tên cho SĐT đó; sale nhập cùng SĐT với tên khác vẫn chỉ tính cho khách đầu (tên mới KHÔNG tạo khách mới / không đổi tên).
+function _luckyFoldName_(x) { return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').replace(/\s+/g, ' ').trim().toLowerCase(); }
+// HÀM THUẦN: vals (dòng sheet theo LUCKY_HEADERS_, thứ tự tạo) → { sđt chuẩn: tên đầu tiên khác rỗng }
+function luckyFirstNameMap_(vals) {
+  var m = {};
+  (vals || []).forEach(function (r) {
+    var ph = normPhone_(String(r[1] == null ? '' : r[1])), nm = String(r[2] == null ? '' : r[2]).replace(/\s+/g, ' ').trim();
+    if (ph && nm && m[ph] === undefined) m[ph] = nm;
+  });
+  return m;
+}
 function luckyCreate_(d) {
   try {
     d = d || {};
@@ -227,13 +238,16 @@ function luckyCreate_(d) {
       if (dup.length && !force) return jsonOut_({ ok: false, error: 'Khach nay da co ' + dup.length + ' ma cho ngay ' + date + '.', code: 'DUP', existing: dup });
       var codes = luckyGenCodes_(existingCodes, n, Number(date.slice(5, 7)));
       var now = new Date(), batchId = 'LB' + Utilities.formatDate(now, 'GMT+7', 'yyMMddHHmmss') + String(Math.floor(Math.random() * 900 + 100));
-      var name = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), sale = String(d.saleName || who.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      var given = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), sale = String(d.saleName || who.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      var firstName = luckyFirstNameMap_(vals)[phone] || '', name = firstName || given;   // đã có khách đầu cho SĐT này → luôn dùng tên đó
+      var nameNote = (firstName && given && _luckyFoldName_(firstName) !== _luckyFoldName_(given)) ? { kept: firstName, ignored: given } : null;
       var month = date.slice(0, 7), iso = now.toISOString();
-      var rows = codes.map(function (c, i) { return [c, phone, name, sale, date, batchId, i + 1, iso, who.name || '', 'cho', '', '', month, force && dup.length ? 'force: them lo khi da co ' + dup.length + ' ma' : '']; });
+      var noteTxt = [force && dup.length ? 'force: them lo khi da co ' + dup.length + ' ma' : '', nameNote ? 'ten nhap "' + nameNote.ignored + '" khac khach dau "' + nameNote.kept + '" -> tinh cho khach dau' : ''].filter(Boolean).join('; ').slice(0, 200);
+      var rows = codes.map(function (c, i) { return [c, phone, name, sale, date, batchId, i + 1, iso, who.name || '', 'cho', '', '', month, noteTxt]; });
       var rng = sh.getRange(last + 1, 1, rows.length, LUCKY_HEADERS_.length);
       if (rng.setNumberFormat) rng.setNumberFormat('@');   // giữ nguyên SĐT 0xxx, ngày yyyy-MM-dd, mã dạng chữ (không bị Sheets tự đổi kiểu)
       rng.setValues(rows);
-      return jsonOut_({ ok: true, batchId: batchId, codes: codes, text: _luckyText_(codes) });
+      return jsonOut_({ ok: true, batchId: batchId, codes: codes, text: _luckyText_(codes), name: name, nameNote: nameNote });
     } finally { try { lock.releaseLock(); } catch (e2) {} }
   } catch (err) { return jsonOut_({ ok: false, error: 'Loi tao ma boc tham.', code: 'ERR' }); }
 }
@@ -433,9 +447,9 @@ function luckyList_(p) {
     p = p || {};
     var a = _khoAuth_(p); if (a.err) return a.err;
     var month = /^\d{4}-\d{2}$/.test(String(p.month || '')) ? String(p.month) : '', ph = normPhone_(String(p.phone || '')), want = String(p.status || '').trim().toLowerCase();
-    var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues(), counts = {}, rows = [];
+    var sh = getSheet_(SH_LUCKY_, LUCKY_HEADERS_), last = sh.getLastRow(), vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, LUCKY_HEADERS_.length).getValues(), counts = {}, rows = [], fnm = luckyFirstNameMap_(vals);   // 1 SĐT = 1 tên (khách đầu)
     vals.forEach(function (r) {
-      var o = { code: String(r[0] || ''), phone: normPhone_(String(r[1] || '')), name: String(r[2] || ''), saleName: String(r[3] || ''), orderDate: _luckyCellYmd_(r[4]), batchId: String(r[5] || ''), idx: Number(r[6]) || 0,
+      var o = { code: String(r[0] || ''), phone: normPhone_(String(r[1] || '')), name: fnm[normPhone_(String(r[1] || ''))] || String(r[2] || ''), saleName: String(r[3] || ''), orderDate: _luckyCellYmd_(r[4]), batchId: String(r[5] || ''), idx: Number(r[6]) || 0,
         createdAt: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ''), createdBy: String(r[8] || ''), status: String(r[9] || '').trim().toLowerCase(), posOrderId: String(r[10] || ''),
         activatedAt: r[11] instanceof Date ? r[11].toISOString() : String(r[11] || ''), month: String(r[12] || '').trim() || _luckyCellYmd_(r[4]).slice(0, 7), note: String(r[13] || '') };
       if (!o.code || (month && o.month !== month) || (ph && o.phone !== ph) || (want && o.status !== want)) return;
