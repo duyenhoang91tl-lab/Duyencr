@@ -1,3 +1,9 @@
+## 2026-12-19 (phiên Claude — MÃ SALE CHỮ (NA) CHO APP ANDROID VIẾT TẮT: BƯỚC B/B XONG = `Sync.kt` + VERSION 1.55) — chờ build Android
+- ✅ B: `Sync.kt` `Crm.saleMap` gọi `SnipFilter.setSales(...)` mỗi lần nạp bảng sale (để `parseAbbr` biết mã chữ khi lọc); `app/build.gradle.kts` versionCode 56 / versionName 1.55. Tổng: ô lọc CS trên app Android giờ có sale mã chữ (NA…) sau các số, lọc đúng ký tự tắt NATCchung.
+- ⚠ Chưa kiểm được ở máy này: Compose/Android (Sync.kt chỉ thêm `.also { SnipFilter.setSales(it) }`). Cần workflow "Build Android VietTat" xanh; Duyên cài APK/AAB mới (1.55) rồi bấm cập nhật danh sách để app nạp bảng sale mới.
+- ĐÃ XONG TOÀN BỘ yêu cầu mã sale chữ: backend, web CRM, extension Pancake+Zalo, viettat.html, app Android.
+
+
 ## 2026-12-19 (phiên Claude — MÃ SALE CHỮ (NA) CHO APP ANDROID VIẾT TẮT: BƯỚC A/B XONG = `SnipFilter.kt`)
 - Duyên: "làm luôn app viết tắt". Máy phiên này tải được Kotlin 1.9.24 (github release → /tmp/kt/kotlinc) nên chạy được `android-viettat/test/run-*.sh`.
 - ✅ A: `SnipFilter.kt`: hàm thuần `saleKeyNorm` (số 1–2 chữ số hoặc 1–3 chữ cái HOA; loại mã dễ nhầm TC/TV/BG/XL/C/G/HD/BH/CS — giống `_vtSaleKeyNorm_` ở GAS), `sanitizeSales` nhận mã chữ (số tăng dần rồi chữ A–Z), `setSales` + `letterSales` (mã chữ dài nhất trước), `parseAbbr(abbr, letters)` đọc NATCchung = sale NA + TC. Test `SnipFilterTest.kt` (+30 ca; phá thử 3 kiểu đều đỏ). Các run-*.sh khác xanh; `run-store-test.sh` đỏ SẴN (ClassNotFound StoreOverrideTestKt — có từ trước, không liên quan).
