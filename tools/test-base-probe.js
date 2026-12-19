@@ -128,4 +128,30 @@ e = makeEnv(CFG, (url, opts) => /workflow\/jobs/.test(url) && (opts.payload || {
 r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', workflowId: '5' });
 ok(r.ok && r.briefs.done.error && /pham vi/.test(r.briefs.done.error) && r.briefs.all.length === 2, 'loi o lan loc done/failed → bao trong briefs, khong lam hong ca lenh');
 
+// ── Kiem tra 1 don theo ma job (don 3711502: quet ra khong co gia tri don)
+const JOBX = { id: '3711502', name: 'Nguyen Van A 0912345678', workflow_id: '12747', workflow_export: { id: '12747', name: 'DON CAC KENH' }, status: '0', state: 'active', stage_export: { name: 'Giai doan 2', metatype: 'active' }, since: '1797581299', creator_username: 'menbui2002', username: 'thuy1995',
+  title: '<p>Tổng giá trị đơn hàng (ko ship): 3,000,000 ₫</p><p>Giá trị cọc: 500,000</p><p>SĐT: 0912345678</p><p>Địa chỉ: 12 Hàng Bạc</p>', content: 'Ghi chu rieng', form: [{ id: 'kenh_ban', type: 'select', value: 'Page HT3' }, { id: 'sale', type: 'select-m', value: 'menbui2002' }], data: { counter_code: '1001T12/2026' } };
+const chkReply = (listTitle) => (url, opts) => /job\/get/.test(url) ? { code: 200, body: { code: 1, job: JOBX } }
+  : /workflow\/jobs/.test(url) ? { code: 200, body: { code: 1, jobs: [Object.assign({}, JOBX, { title: listTitle })] } } : defaultReply(url, opts);
+e = makeEnv(CFG, chkReply('<p>Tổng số tiền cần thanh toán: 3,500,000</p>'));
+r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.ok && r.id === '3711502' && r.workflowId === '12747' && r.workflowName === 'DON CAC KENH', 'kiem tra don: tra ma luong + ten luong');
+ok(urls(e).join() === 'job/get,workflow/jobs' && e.calls[0].opts.payload.id === '3711502' && e.calls[1].opts.payload.q === 'Nguyen Van A 0912345678' && e.calls[1].opts.payload.id === '12747', 'goi job/get roi workflow/jobs (q = name) de so voi ban trong danh sach');
+ok(r.mapped.giaTriDon === 3000000 && r.mapped.coc === '' && r.mapped.kenhBan === 'Page HT3' && r.mapped.saleBan === 'menbui2002' && r.mapped.coSdt === true && r.mapped.maBoDem === '1001T12/2026', 'ket qua anh xa cua job/get: gia tri don 3.000.000 tu title, kenh, sale, ma bo dem');
+ok(r.moneySources.formField === null && r.moneySources.titleMoney === 3000000 && r.moneySources.moneyLines.length === 2 && r.moneySources.moneyLines[0].label === 'Tổng giá trị đơn hàng (ko ship)' && /3,000,000/.test(r.moneySources.moneyLines[0].value) && r.moneySources.moneyLines[1].label === 'Giá trị cọc', 'liet ke dong tien o title (nhan + so tien), khong lay dong SDT/dia chi: ' + JSON.stringify(r.moneySources.moneyLines));
+ok(r.inList.found === true && r.inList.titleMoney === '' && r.inList.mappedGiaTriDon === '' && r.inList.formField === false, 'so voi danh sach: tim thay job nhung title trong danh sach KHONG co dong gia tri don → bat dung loi danh-sach-khac-job/get');
+const dumpC = JSON.stringify(r);
+['0912345678', 'Nguyen Van A', 'Hàng Bạc', 'Hang Bac', KEY].forEach(x => ok(dumpC.indexOf(x) < 0, 'kiem tra don khong lo "' + x + '"'));
+ok(r.warns.some(w => /lay tu title/.test(w)) && r.titleShape.length === 4 && r.titleShape[0].indexOf('Tổng giá trị đơn hàng (ko ship):') === 0 && r.titleShape[0].indexOf('3,000') < 0, 'canh bao + hinh dang title (nhan "ko ship" giu, so che)');
+e = makeEnv(CFG, (url, opts) => /job\/get/.test(url) ? { code: 200, body: { code: 1, job: Object.assign({}, JOBX, { title: 'Khong co tien', form: [{ id: 'tong_gia_tri_don_hang_ko_ship', type: 'int', value: '3000000' }] }) } } : /workflow\/jobs/.test(url) ? { code: 200, body: { code: 0, message: 'access_token_v2_insufficient_scopes' } } : defaultReply(url, opts));
+r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.ok && r.mapped.giaTriDon === 3000000 && r.moneySources.formField.value === '3000000' && r.inList.error && /pham vi/.test(r.inList.error), 'gia tri o truong form van ra; loi o buoc so danh sach chi ghi trong inList');
+e = makeEnv(CFG); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '37; drop' });
+ok(r.ok === false && /Ma job/.test(r.error) && e.calls.length === 0, 'ma job khong phai so → tu choi truoc khi goi Base');
+e = makeEnv(CFG, (url) => /job\/get/.test(url) ? { code: 200, body: { code: 1 } } : { code: 404, body: '' });
+r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '999' });
+ok(r.ok === false && /khong tra ve job/.test(r.error), 'Base khong tra job → bao ro');
+e = makeEnv(CFG); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN2', jobId: '3711502' });
+ok(r.code === 'FORBIDDEN' && e.calls.length === 0, 'kiem tra don van chi duyenht');
+
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL BASE-PROBE TESTS PASSED'); process.exit(fails ? 1 : 0);

@@ -5,7 +5,7 @@
 ## A. Trước khi vào Play Console
 - [ ] **Bản build xanh:** GitHub › tab Actions › "Build Android VietTat RIENG" (lần chạy mới nhất xanh). Đỏ → gửi mình log.
 - [ ] **Trang chính sách có URL công khai** (Play bắt buộc). `privacy_url` trong app trỏ `https://duyenhoang91tl-lab.github.io/Duyencr/…/store/privacy-policy.html` → cần bật **GitHub Pages**: repo › Settings › Pages › Source: Deploy from branch › `main` / `(root)` › Save, đợi ~2 phút rồi mở thử URL (phải thấy trang, có thanh chọn ngôn ngữ). Repo private thì Pages công khai có thể cần gói trả phí — khi đó báo mình, đổi sang nơi lưu khác (vd Cloudflare Pages) và sửa `privacy_url`.
-- [ ] Ảnh chụp màn hình thật (2–8 ảnh/ngôn ngữ, máy thật, tỉ lệ dọc). Gợi ý: danh sách viết tắt · bảng chọn khi gõ tắt · hộp công bố Trợ năng · form sửa · tab Gõ dịch.
+- [ ] Ảnh chụp màn hình thật (2–8 ảnh/ngôn ngữ, máy thật, tỉ lệ dọc). Gợi ý: danh sách viết tắt · bảng chọn khi gõ tắt · hộp công bố Trợ năng · form sửa.
 - [ ] Icon `store/graphics/icon-512.png`, ảnh bìa `feature-1024x500-en.png` (và `-vi.png` cho listing tiếng Việt).
 
 ## B. Tạo tài khoản và app

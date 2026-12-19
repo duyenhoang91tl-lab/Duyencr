@@ -63,3 +63,7 @@ CRM đã có API qua link Web App (GET `?action=...`, POST JSON `{action:...}`):
 - [ ] Bạn gửi: URL + tham số của request "lấy danh sách job" trong Postman Workflow, và 1 ví dụ phản hồi (che SĐT/tên khách).
 - [ ] Bạn tạo access token Workflow và lưu vào Script properties (`BASE_WORKFLOW_TOKEN`, `BASE_DOMAIN`).
 - [ ] Mình viết `gas/NN_BaseSync.gs` (đọc job → upsert `DT TỔNG ` theo id + trigger + log), test bằng dữ liệu giả rồi bạn chạy thử 1 ngày.
+
+
+## 1e. Ghi đơn Base vào DT TỔNG (B3c-1)
+Action `baseOrdersImport` (POST, chỉ duyenht) = lấy job như `baseOrdersPreview` rồi gọi `doImportSheetRows_('base', rows, dryRun, true)`. Mặc định xem trước; chỉ `dryRun:false` mới ghi. Luồng POS (15444) bị từ chối. Khử trùng theo ID (cột T); ô trống không ghi đè ô cũ; có nhật ký + hoàn tác như nhập file. Một lần gọi tối đa 500 job (chưa phân trang) — kết quả có `truncated` khi còn job chưa lấy.

@@ -515,8 +515,6 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 
     <!-- LIST TAB -->
     <div id="tab-list" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
-      <!-- MA BOC THAM (Duyen 16/12): o nhanh NGAY TRANG CHU — vao CRM la thay; xu ly o js/111-lucky.js (nap khi bam, LazyJs stub trong js/29). Go = xoa khoi nay + 3 stub luckyHome* -->
-      <style>.lkh{padding:8px 14px;border-bottom:1px solid var(--border-md);background:var(--surface)}.lkh-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lkh-t{font-weight:700;font-size:14px;white-space:nowrap}.lkh input,.lkh select{padding:7px 10px;font-size:14px}.lkh #lkh-phone{flex:1 1 170px;min-width:150px;max-width:260px}.lkh-more{font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;white-space:nowrap}.lkh-msg{margin-top:8px;padding:10px;border-radius:8px;background:var(--surface2);font-size:13px}.lkh-err{background:var(--red-bg);color:var(--red)}.lkh-ok{margin-top:8px}.lkh-sub{font-size:12px;color:var(--muted);margin-bottom:6px}.lkh-code{display:inline-block;padding:2px 8px;margin:2px;background:var(--surface2);border-radius:6px;font-size:14px}.lkh-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border:1px solid var(--border-md);border-radius:8px;padding:8px;font:inherit;font-size:13px;margin:6px 0}</style>
       <div class="lkh" id="lkh"><div class="lkh-row"><span class="lkh-t">🎁 Mã bốc thăm</span>
         <input id="lkh-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="SĐT khách (09xxxxxxxx)" onkeydown="if(event.key==='Enter')luckyHomeCreate_()">
         <select id="lkh-n" title="Số mã"><option value="1">1 mã</option><option value="2">2 mã</option><option value="3" selected>3 mã</option><option value="4">4 mã</option><option value="5">5 mã</option></select>
@@ -1177,12 +1175,12 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 <script src="js/08-fn-invalidatefiltercache.js?v=20261211a"></script>
 <script src="js/09-fn-deleteteam.js?v=20261128b"></script>
 <script src="js/10-fn-pkkpipct.js?v=20261211e"></script>
-<script src="js/11-fn-srload.js?v=20261215a"></script><script src="js/99-n-b-src32.js?v=20261215b"></script><!-- Báo cáo B mục 3.2: loại nguồn thi đua -->
+<script src="js/11-fn-srload.js?v=20261219c"></script><script src="js/99-n-b-src32.js?v=20261215b"></script><script src="js/99-q-b-boss.js?v=20261219a"></script><script src="js/99-p-b-groups.js?v=20261219b"></script><!-- Báo cáo B mục 8–14: Quầy/CSKH/Boss/toàn công ty --><!-- Báo cáo B mục 3.2: loại nguồn thi đua -->
 <script src="js/12-fn-rendersalesreporttabe.js?v=20261205c"></script>
-<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261205c"></script>
+<script src="js/13-fn-bpseedofficialonlinetemplate.js?v=20261217x"></script>
 <script src="js/14-fn-aasplit.js?v=20261215a"></script>
 <script src="js/15-fn-hidelogin.js?v=20261127b"></script>
-<script src="js/16-main-currentuser.js?v=20261215a"></script>
+<script src="js/16-main-currentuser.js?v=20261217x"></script>
 
 <!-- CARE STATUS MANAGER MODAL -->
 <div class="modal-overlay" id="care-status-modal" style="display:none;align-items:flex-start;justify-content:center;padding-top:40px;z-index:700">
@@ -1384,7 +1382,7 @@ window.addEventListener('load',function(){var s=document.createElement('script')
 </div>
 
 <link rel="stylesheet" href="css/04-style.css?v=20261126a">
-<link rel="stylesheet" href="css/05-sidenav.css?v=20261205a">
+<link rel="stylesheet" href="css/05-sidenav.css?v=20261218d">
 <link rel="stylesheet" href="css/06-pro.css?v=20261211d">
 <link rel="stylesheet" href="css/07-teamchat.css?v=20261115g">
 <link rel="stylesheet" href="css/08-kho.css?v=20261130a">
@@ -1904,7 +1902,7 @@ function openBcLogModal(phone){
 <script src="js/27-fn-bonuscore.js?v=20261203b"></script>
 <script src="js/28-fn-bonusdetail.js?v=20261202f"></script>
 <script src="js/34-fn-todaytasks.js?v=20261126a"></script>
-<script src="js/35-fn-deptsettings.js?v=20261218c"></script>
+<script src="js/35-fn-deptsettings.js?v=20261218d"></script>
 <script src="js/36-fn-homechips.js?v=20261128a"></script>
 <script src="js/37-fn-configpage.js?v=20261217b"></script>
 <script src="js/39-fn-buyfilter.js?v=20261126a"></script>
@@ -1998,7 +1996,7 @@ function openBcLogModal(phone){
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
 <script src="js/99-d-crm-order.js?v=20261217d"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
-<script src="js/99-d-crm-orders.js?v=20261214a"></script><script src="js/99-m-crm-order-edit.js?v=20261214a"></script><!-- sua don CRM 3/3 --><script type="text/lazy" data-lazy="posorders" src="js/110-pos-orders.js?v=20261214c"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><script type="text/lazy" data-lazy="poskey" src="js/109-pos-key.js?v=20261215d"></script><script type="text/lazy" data-lazy="basekey" src="js/112-base-key.js?v=20261218e"></script><!-- NHẬP API KEY POS (admin): nạp khi bấm mục 🔌 Kết nối POS ở menu trái (Cài đặt team, js/29-sidenav.js); gỡ = xoá dòng này + mục act:poskey + stub ở js/29 + file js --><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
+<script src="js/99-d-crm-orders.js?v=20261214a"></script><script src="js/99-m-crm-order-edit.js?v=20261214a"></script><!-- sua don CRM 3/3 --><script type="text/lazy" data-lazy="posorders" src="js/110-pos-orders.js?v=20261214c"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><script type="text/lazy" data-lazy="poskey" src="js/109-pos-key.js?v=20261215d"></script><script type="text/lazy" data-lazy="basekey" src="js/112-base-key.js?v=20261219c"></script><!-- NHẬP API KEY POS (admin): nạp khi bấm mục 🔌 Kết nối POS ở menu trái (Cài đặt team, js/29-sidenav.js); gỡ = xoá dòng này + mục act:poskey + stub ở js/29 + file js --><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
 <script type="text/lazy" data-lazy="lucky" src="js/111-lucky.js?v=20261216c"></script><!-- MA BOC THAM B4a: tab "Ma boc tham" (GAS luckyCreate); nap khi bam menu (LazyJs); go = xoa dong nay + act:lucky + stub trong js/29 + file js -->
 <script src="js/99-kenh-stub.js?v=20261214a"></script><!-- cửa vào Đơn các kênh (nạp ngay); 7 file kenh nạp KHI MỞ tab (LazyJs module kenh) -->
 <script type="text/lazy" data-lazy="kenh" src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
