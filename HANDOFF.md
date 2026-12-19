@@ -6,6 +6,10 @@
 - 🧪 `tools/test-base-orders.js` thêm 8 nhóm ca (định dạng giá, nhiều dòng, không đoán); phá thử 5 kiểu (bỏ hậu tố tr, bỏ nhóm dấu cách, k nhân 1e6, cho chữ chen trước số, bỏ thập phân 3,5tr) đều đỏ. base-orders/import/import-all/probe/key/key-ui, pos-key/probe, ntl, demo-scope xanh; split-gas khớp 100%.
 - ⏭ VIỆC KẾ TIẾP: Duyên vẫn cần chạy **🔎 Kiểm tra 1 đơn** với mã **3711502** (Cài đặt team → 🔗 Kết nối Base) rồi gửi khung kết quả + nhãn gốc dòng 3 triệu trên Base — chỉ khi đó mới chắc đã đúng nguyên nhân hay cần thêm `job/get` cho job thiếu tiền. Sau đó B4.
 
+## 2026-12-19 (APP PLAY "DÀNH RIÊNG VIẾT TẮT" BƯỚC 4/4: CHỦ ĐỀ NHANH) — XONG, push main; CHƯA BIÊN DỊCH KOTLIN Ở ĐÂY (CI build-android-rieng.yml kiểm)
+- `SnipFilter.topicSuggestions(keywords, typed, limit)` (gộp không dấu, dùng nhiều xếp trước, lọc theo chữ đang gõ); `SnippetDialog` (MainActivity.kt) hiện hàng chip chủ đề đã có dưới ô Từ khoá — bấm để dùng lại, gõ tên mới = tạo chủ đề mới. Test/SnipFilterTest.kt +4 ca.
+- Cả 4 tính năng Duyên yêu cầu cho app Play (nút nổi, hàng thư mục, phạm vi tìm, chủ đề nhanh) đã XONG. ⏭ Duyên: xem CI Android xanh rồi cài thử. Còn lại cả dự án: Mã bốc thăm B4b/B5/B7/B9.
+
 ## 2026-12-19 (TÊN CHUẨN: KHOÁ CỨNG TỪ "LỘC" TRONG MODULE) — XONG, push main (reload extension Pancake + Zalo)
 - Duyên: "từ lộc là loại rồi" (= "lộc" là từ cấm). NGUYÊN NHÂN GỐC cần sửa: trước đây "tứ lộc / ngũ lộc / ..." chỉ bị bỏ NẾU sheet "Lưu ý từ cấm" nạp được và có đúng cụm đó; sheet chưa nạp (hoặc thiếu cụm) thì chữ "lộc" lọt ra tóm tắt gửi khách.
 - ✅ `ome-ten-chuan.js` (2 bản y hệt Pancake/Zalo): quy tắc CỨNG chạy trước + sau `sanitize`: thiên lộc -> tl, Lộc phúc tình -> lpt, túi tiền -> túi; mọi "lộc" còn lại (tứ lộc, ngũ lộc, phúc lộc, tài lộc, lộc đứng riêng...) bị bỏ cả cụm. `test-ten-chuan.js` 40 ca (+9 ca chạy với sanitize rỗng = sheet chưa nạp); phá thử 4 kiểu đều đỏ; cart-ui/builder-ui/order-copy-notes xanh.

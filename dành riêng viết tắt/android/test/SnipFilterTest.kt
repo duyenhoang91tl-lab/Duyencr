@@ -100,5 +100,12 @@ fun main() {
     check("scope mã: chỉ khớp viết tắt", sc("nhan", SnipFilter.SCOPE_CODE) > 0 && sc("chao", SnipFilter.SCOPE_CODE) == -1 && sc("gia", SnipFilter.SCOPE_CODE) == -1)
     check("scope + ô tìm trống = 0", sc("", SnipFilter.SCOPE_CODE) == 0)
 
+    // chủ đề nhanh
+    val tk = listOf("Báo giá", "bao gia", "Bảo hành", "", " ", "Báo giá", "Ship")
+    check("chủ đề: gộp không dấu/hoa thường, bỏ trống, dùng nhiều xếp trước", SnipFilter.topicSuggestions(tk, "") == listOf("Báo giá", "Bảo hành", "Ship"))
+    check("chủ đề: lọc theo chữ đang gõ (không dấu)", SnipFilter.topicSuggestions(tk, "bao") == listOf("Báo giá", "Bảo hành"))
+    check("chủ đề: bỏ chủ đề đang gõ y hệt", SnipFilter.topicSuggestions(tk, "ship").isEmpty() && SnipFilter.topicSuggestions(tk, "báo giá") == emptyList<String>())
+    check("chủ đề: giới hạn số lượng", SnipFilter.topicSuggestions((1..30).map { "cd$it" }, "", 5).size == 5)
+
     if (fails == 0) println("TAT CA QUA") else { println("$fails LOI"); System.exit(1) }
 }
