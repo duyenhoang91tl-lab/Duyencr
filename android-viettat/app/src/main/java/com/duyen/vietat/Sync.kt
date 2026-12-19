@@ -81,7 +81,7 @@ object Crm {
         val raw = prefs(c).getString("saleMap", "").orEmpty()
         val m = LinkedHashMap<String, String>()
         try { if (raw.isNotEmpty()) JSONObject(raw).let { o -> o.keys().forEach { k -> m[k] = o.optString(k) } } } catch (e: Exception) { m.clear() }
-        return SnipFilter.sanitizeSales(m)
+        return SnipFilter.sanitizeSales(m).also { SnipFilter.setSales(it) }   // mã chữ (NA…) cần cho parseAbbr khi lọc sale
     }
 
     /** GỬI ĐỀ XUẤT mục CHUNG lên CRM (GAS vietTatPropose, 2026-12-14; giống nút "Gửi đề xuất" ở CRM web): admin duyệt xong cả team dùng được.

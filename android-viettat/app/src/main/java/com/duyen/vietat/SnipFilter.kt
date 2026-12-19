@@ -22,6 +22,7 @@ object SnipFilter {
 
     private val CODES = LEGEND.map { it.first }.sortedByDescending { it.length }
     private val ABBR_RE = Regex("^(\\d+)?([A-Z]*)")
+    private val LETTER_RE = Regex("^[A-Z]{1,3}$")
 
     class Parsed(val sale: String, val code: String)
     /** Một mẫu rút gọn cho việc lọc: [folder] là tên thư mục hiển thị của app (vd "CRM · Túi tiền › Cổ"), [texts] là các lựa chọn chữ (không gồm hình/ghi âm). */
@@ -30,25 +31,53 @@ object SnipFilter {
         val active get() = code.isNotEmpty() || sale.isNotEmpty() || folder.isNotEmpty() || q.isNotBlank()
     }
 
-    fun parseAbbr(abbr: String): Parsed {
+    /**
+     * MÃ SALE CHỮ HOA do admin gán (VD NA, NHA — 12/2026), đã sắp DÀI NHẤT TRƯỚC. Chỉ để đọc ký tự tắt: NATCchung = sale NA + mã TC.
+     * Đặt bởi [setSales] mỗi lần nạp bảng sale (Crm.saleMap); trống = chỉ mã số như cũ.
+     */
+    @Volatile var letterSales: List<String> = emptyList()
+        private set
+    fun setSales(m: Map<String, String>) { letterSales = m.keys.filter { LETTER_RE.matches(it) }.sortedByDescending { it.length } }
+
+    fun parseAbbr(abbr: String, letters: List<String> = letterSales): Parsed {
         val m = ABBR_RE.find(abbr)!!
-        val run = m.groupValues[2]
-        return Parsed(m.groupValues[1].toIntOrNull()?.toString() ?: "", CODES.firstOrNull { run.startsWith(it) } ?: "")
+        var sale = m.groupValues[1].toIntOrNull()?.toString() ?: ""
+        var run = m.groupValues[2]
+        if (m.groupValues[1].isEmpty()) {
+            val lk = letters.firstOrNull { abbr.startsWith(it) }
+            if (lk != null) { sale = lk; run = Regex("^[A-Z]*").find(abbr.substring(lk.length))!!.value }
+        }
+        return Parsed(sale, CODES.firstOrNull { run.startsWith(it) } ?: "")
     }
 
-    /** Lọc bảng gán sale từ CRM (giống vietTatSaleMap_ ở GAS): khoá 1-2 chữ số ("01" = "1", khoá chuẩn thắng), tên cắt 40 ký tự, tối đa 30, xếp theo số; rỗng/hỏng → [SALE_DEFAULT]. */
+    /**
+     * Khoá chuẩn của 1 mã sale (giống _vtSaleKeyNorm_ ở GAS): số 1–2 chữ số (bỏ số 0 đầu) HOẶC 1–3 chữ cái (viết HOA); mã chữ trùng / bắt đầu bằng / là tiền tố của MÃ HOA
+     * (TC, TV, BG, XL, C, G, HD, BH, CS) bị loại vì dễ đọc nhầm. Không hợp lệ → "".
+     */
+    fun saleKeyNorm(k0: String): String {
+        val k = k0.trim()
+        if (Regex("^[0-9]{1,2}$").matches(k)) return k.toInt().toString()
+        if (!Regex("^[A-Za-z]{1,3}$").matches(k)) return ""
+        val up = k.uppercase()
+        return if (CODES.any { up.startsWith(it) || it.startsWith(up) }) "" else up
+    }
+
+    /**
+     * Lọc bảng gán sale từ CRM (giống vietTatSaleMap_ ở GAS): khoá là số 1-2 chữ số ("01" = "1") HOẶC 1-3 chữ cái ("na" = "NA"; xem [saleKeyNorm]), khoá chuẩn thắng,
+     * tên cắt 40 ký tự, tối đa 30, xếp SỐ tăng dần rồi CHỮ A–Z; rỗng/hỏng → [SALE_DEFAULT].
+     */
     fun sanitizeSales(m: Map<String, String>?): Map<String, String> {
         val out = HashMap<String, String>()
         m?.forEach { (k0, v0) ->
-            val k = k0.trim(); val name = v0.trim().take(40)
-            if (Regex("^[0-9]{1,2}$").matches(k) && name.isNotEmpty() && (out.size < 30 || out.containsKey(k.toInt().toString()))) {
-                val norm = k.toInt().toString()
+            val k = k0.trim(); val name = v0.trim().take(40); val norm = saleKeyNorm(k)
+            if (norm.isNotEmpty() && name.isNotEmpty() && (out.size < 30 || out.containsKey(norm))) {
                 if (k != norm && out.containsKey(norm)) return@forEach
                 out[norm] = name
             }
         }
         if (out.isEmpty()) return SALE_DEFAULT
-        return out.entries.sortedBy { it.key.toInt() }.associateTo(LinkedHashMap()) { it.key to it.value }
+        return out.entries.sortedWith(compareBy<Map.Entry<String, String>>({ !it.key[0].isDigit() }, { if (it.key[0].isDigit()) it.key.toInt() else 0 }, { it.key }))
+            .associateTo(LinkedHashMap()) { it.key to it.value }
     }
 
     fun fold(s: String): String = Normalizer.normalize(s.lowercase().replace('đ', 'd'), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")

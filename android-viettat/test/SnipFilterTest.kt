@@ -29,12 +29,43 @@ fun main() {
     // bảng sale admin gán (giống GAS vietTatSaleMap_)
     check("sale: null → mặc định", SnipFilter.sanitizeSales(null) == SnipFilter.SALE_DEFAULT)
     check("sale: rỗng → mặc định", SnipFilter.sanitizeSales(emptyMap()) == SnipFilter.SALE_DEFAULT)
-    check("sale: toàn rác → mặc định", SnipFilter.sanitizeSales(mapOf("a" to "x", "1" to "  ", "123" to "dài")) == SnipFilter.SALE_DEFAULT)
+    check("sale: toàn rác → mặc định", SnipFilter.sanitizeSales(mapOf("@" to "x", "1" to "  ", "123" to "dài", "a b" to "y")) == SnipFilter.SALE_DEFAULT)
     SnipFilter.sanitizeSales(mapOf("7" to " Hạnh ", "1" to "Lan", "2" to "Mai")).let { check("sale: cắt khoảng trắng + xếp theo số", it.keys.toList() == listOf("1", "2", "7") && it["7"] == "Hạnh") }
     SnipFilter.sanitizeSales(linkedMapOf("01" to "Lan", "1" to "Mai")).let { check("sale: khoá chuẩn 1 thắng 01", it.size == 1 && it["1"] == "Mai") }
     SnipFilter.sanitizeSales(linkedMapOf("1" to "Mai", "01" to "Lan")).let { check("sale: khoá chuẩn thắng dù đứng trước", it.size == 1 && it["1"] == "Mai") }
     check("sale: tên cắt 40", SnipFilter.sanitizeSales(mapOf("1" to "x".repeat(100)))["1"]!!.length == 40)
     check("sale: tối đa 30", SnipFilter.sanitizeSales((0..59).associate { it.toString() to "S$it" }).size == 30)
+
+ // MÃ SALE CHỮ (VD NA): khoá chuẩn HOA, số trước chữ sau, loại mã dễ nhầm với mã hoá, mã dài nhất khớp trước
+    check("key: na → NA", SnipFilter.saleKeyNorm("na") == "NA" && SnipFilter.saleKeyNorm(" NHA ") == "NHA" && SnipFilter.saleKeyNorm("01") == "1" && SnipFilter.saleKeyNorm("10") == "10")
+    for (bad in listOf("C", "T", "TC", "TCA", "G", "H", "HD", "B", "BHX", "CS", "CA", "XLA", "x", "BGX", "NAAA", "a1", "@", "", "123"))
+        check("key xấu: $bad", SnipFilter.saleKeyNorm(bad) == "")
+    SnipFilter.sanitizeSales(linkedMapOf("na" to "Nga", "10" to "Mười", "1" to "Lan", "NHA" to " Nhã ", "TC" to "Sai", "C" to "Sai2")).let {
+        check("sale chữ: số trước chữ sau, loại TC/C", it.keys.toList() == listOf("1", "10", "NA", "NHA") && it["NA"] == "Nga" && it["NHA"] == "Nhã")
+    }
+    SnipFilter.sanitizeSales(linkedMapOf("NA" to "Cao", "na" to "Thấp")).let { check("sale chữ: khoá chuẩn NA thắng na", it.size == 1 && it["NA"] == "Cao") }
+    SnipFilter.sanitizeSales(linkedMapOf("na" to "Thấp", "NA" to "Cao")).let { check("sale chữ: khoá chuẩn thắng dù đứng sau", it.size == 1 && it["NA"] == "Cao") }
+    val LET = listOf("NHA", "NA")   // đã sắp dài nhất trước
+    SnipFilter.parseAbbr("NATCchung", LET).let { check("NATCchung → NA + TC", it.sale == "NA" && it.code == "TC") }
+    SnipFilter.parseAbbr("NACSsau", LET).let { check("NACSsau → NA + CS", it.sale == "NA" && it.code == "CS") }
+    SnipFilter.parseAbbr("NAvong", LET).let { check("NAvong → NA, không mã", it.sale == "NA" && it.code == "") }
+    SnipFilter.parseAbbr("NHAGgiuc", LET).let { check("NHAGgiuc → NHA + G (dài nhất trước)", it.sale == "NHA" && it.code == "G") }
+    SnipFilter.parseAbbr("NHAGgiuc", listOf("NA", "NHA")).let { check("không sắp thì sai thứ tự → vẫn phải ra NHA vì NA không phải tiền tố", it.sale == "NHA") }
+    SnipFilter.parseAbbr("NATCchung", listOf("N", "NA").sortedByDescending { it.length }).let { check("NA thắng N", it.sale == "NA" && it.code == "TC") }
+    SnipFilter.parseAbbr("NATCchung", emptyList()).let { check("chưa gán mã NA → không có sale", it.sale == "" && it.code == "") }
+    SnipFilter.parseAbbr("1TCchung5", LET).let { check("mã số cũ không đổi khi có mã chữ", it.sale == "1" && it.code == "TC") }
+    SnipFilter.parseAbbr("TCchung", LET).let { check("TCchung không sale vẫn TC", it.sale == "" && it.code == "TC") }
+    // setSales (trạng thái dùng khi lọc): chỉ nhận mã chữ HOA, dài nhất trước
+    SnipFilter.setSales(linkedMapOf("1" to "Lan", "NA" to "Nga", "NHA" to "Nhã"))
+    check("setSales: chữ dài trước, bỏ số", SnipFilter.letterSales == listOf("NHA", "NA"))
+    check("parseAbbr mặc định dùng letterSales", SnipFilter.parseAbbr("NHATVx").sale == "NHA" && SnipFilter.parseAbbr("NATCx").sale == "NA")
+    val lrows = listOf(Row("NATCchung", "", "Chung", listOf("a")), Row("NACSsau", "", "Chung", listOf("b")), Row("NHAGgiuc", "", "Chung", listOf("c")), Row("1TCx", "", "Chung", listOf("d")))
+    check("lọc sale NA → chỉ mẫu NA", SnipFilter.filter(lrows, Query(sale = "NA")).map { it.abbr }.sorted() == listOf("NACSsau", "NATCchung"))
+    check("lọc sale NHA → chỉ NHAGgiuc", SnipFilter.filter(lrows, Query(sale = "NHA")).map { it.abbr } == listOf("NHAGgiuc"))
+    check("lọc NA + TC → NATCchung", SnipFilter.filter(lrows, Query(sale = "NA", code = "TC")).map { it.abbr } == listOf("NATCchung"))
+    SnipFilter.setSales(linkedMapOf("N" to "En", "NA" to "Nga"))
+    check("setSales N + NA: NATCx → NA (dài nhất trước)", SnipFilter.letterSales == listOf("NA", "N") && SnipFilter.parseAbbr("NATCx").sale == "NA" && SnipFilter.parseAbbr("NXLx").sale == "N")
+    SnipFilter.setSales(emptyMap())
 
     val rows = listOf(
         Row("1TCchung", "", "CRM · Túi tiền", listOf("Chào {tên}, bên em có kim túi tiền ạ")),
