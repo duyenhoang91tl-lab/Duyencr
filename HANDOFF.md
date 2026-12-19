@@ -1,3 +1,9 @@
+## 2026-12-19 (phiên Claude — MÃ VẬN ĐƠN (EMS) TỪ POS → CRM: BƯỚC 2/2 XONG = HIỂN THỊ TRÊN WEB) — push main (web: Ctrl+F5)
+- ✅ BƯỚC 2: hồ sơ khách → tab Lịch sử (Pos): mỗi đơn có chip "🚚 EMS: mã" (`js/03-fn-refreshopendptab.js` `?v=20261219a`); tab 🧾 Đơn POS (`js/99-d-crm-orders.js` `?v=20261219a`): thẻ đơn hiện 🚚, chi tiết thêm "Mã vận đơn" + "Đơn vị VC", ô tìm kiếm tìm được theo mã vận đơn / đơn vị VC. Đơn chưa có mã → không hiện gì.
+- Test: `tools/test-pos-history-tracking.js` (MỚI, phá thử bị bắt), `test-crm-orders-tab.js` +5 ca; check-health 0 lỗi.
+- ⚠ Cache: `donChiTiet_v4` / hồ sơ khách có TTL nên mã mới hiện sau vài phút kể từ lúc sheet pos được ghi. Đơn CŨ chỉ có mã khi đồng bộ POS chạy lại qua chúng (Ghi vào sheet pos với khoảng ngày rộng, hoặc đơn đổi trạng thái).
+- ⏭ VIỆC KẾ TIẾP: Duyên kiểm deploy-gas xanh → Ghi vào sheet pos → mở 1 khách có đơn đi POS xem chip 🚚. Nếu POS trả mã ở trường khác (không phải `partner.extend_code`) thì báo 1 mẫu đơn để đổi nguồn. (Tuỳ chọn) nút bấm sao chép mã / link tra cứu EMS.
+
 ## 2026-12-19 (phiên Claude — MÃ VẬN ĐƠN (EMS) TỪ POS → CRM: BƯỚC 1/2 = BACKEND) — push main (cần deploy-gas xanh)
 - DUYÊN YÊU CẦU: lấy mã EMS trên POS vào CRM; phần thông tin khách hàng, nếu đang có đơn đi POS có mã thì cũng lấy được.
 - ✅ BƯỚC 1 `gas_v13.js` (+gas/*.gs khớp 100%): sheet `pos` thêm 2 cột **U = Mã vận đơn** (POS `partner.extend_code`), **V = Đơn vị vận chuyển** (`partner.partner_name`). `POS_SHEET_WIDTH_` 20→22 (giữ `POS_SHEET_BASE_WIDTH_`=20 cho mã bốc thăm, không ảnh hưởng); đồng bộ tự chèn 2 cột + tiêu đề nếu thiếu, so sánh U/V nên đơn cũ được BACKFILL khi nằm trong cửa sổ đồng bộ (mỗi 10 phút kéo đơn mới đổi). `_donReadSheetItems_` gán `maVanDon`/`donViVC`; `getDonOrdersByPhone_` (hồ sơ khách) trả `tracking`/`carrier`; `_posOrderToView_` (màn Đơn POS) cũng có. Không có partner → để trống.

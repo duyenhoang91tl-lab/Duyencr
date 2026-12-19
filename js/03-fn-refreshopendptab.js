@@ -514,6 +514,7 @@ function _renderPosHistoryHtml_(c, rows) {
           ${o.source ? `<span class="htag">${esc(o.source)}</span>` : ''}
           ${o.sale ? `<span class="htag">👤 ${esc(o.sale)}</span>` : ''}
           ${o.status ? `<span class="htag">${esc(o.status)}</span>` : ''}
+          ${o.tracking ? `<span class="htag" title="Mã vận đơn (từ POS)">🚚 ${o.carrier ? esc(o.carrier) + ': ' : ''}${esc(o.tracking)}</span>` : ''}
           ${o.note ? `<span class="htag">📝 ${esc(String(o.note).substring(0,35))}</span>` : ''}
         </div></div>`;
     }).join('')}
