@@ -8,7 +8,7 @@ const tick = async (n) => { for (let i = 0; i < (n || 12); i++) await new Promis
 function boot(withOrder) {
   const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://pancake.vn/' });
   const w = dom.window, sent = [];
-  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { sent.push(m); Promise.resolve(m.type === 'ASK_STOCK' ? { ok: true, data: { text: 'Còn 3: ' + m.payload.q } } : null).then((r) => cb && cb(r)); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
+  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { if (m.type !== 'GET_KNOWLEDGE') sent.push(m); Promise.resolve(m.type === 'ASK_STOCK' ? { ok: true, data: { text: 'Còn 3: ' + m.payload.q } } : null).then((r) => cb && cb(r)); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: () => Promise.resolve() } });
   ['extension-pancake/ai-menh-tinh.js', 'extension-pancake/than-so-hoc.js', 'extension-pancake/pancake-meo-ai.js'].forEach((f) => w.eval(read(f)));
   if (withOrder !== false) w.eval(read('extension-pancake/pancake-meo-order.js'));
@@ -49,7 +49,7 @@ function boot(withOrder) {
   {  // chèn nút vào hàng nút giỏ hàng + bấm nút → mở mèo
     const dom = new JSDOM('<!doctype html><body><div id="pk-cart-actions"><button id="pk-cart-copy">📋 Sao chép đơn hàng</button><button id="pk-cart-clear">🗑 Xoá hết</button></div></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://pancake.vn/' });
     const w = dom.window, sent = [];
-    w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { sent.push(m); cb && cb(m.type === 'ASK_STOCK' ? { ok: true, data: { text: 'Còn 2' } } : null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
+    w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { if (m.type !== 'GET_KNOWLEDGE') sent.push(m); cb && cb(m.type === 'ASK_STOCK' ? { ok: true, data: { text: 'Còn 2' } } : null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
     Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: () => Promise.resolve() } });
     ['extension-pancake/ai-menh-tinh.js', 'extension-pancake/than-so-hoc.js', 'extension-pancake/pancake-meo-ai.js', 'extension-pancake/pancake-meo-order.js'].forEach((f) => w.eval(read(f)));
     const ids = [...w.document.querySelectorAll('#pk-cart-actions button')].map((b) => b.id);

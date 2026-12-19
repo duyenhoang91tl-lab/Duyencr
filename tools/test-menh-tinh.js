@@ -81,9 +81,11 @@ ok(P('mã 123456') === null && P('năm 20245') === null, 'số dài không bị 
 }
 // 9) Câu gửi khách
 const rep = J('menhReply_(menhTinh_(1990,3,15))');
-ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.includes('mệnh Thổ – Lộ Bàng Thổ') && rep.includes('Màu tương hợp') && rep.includes('vàng, nâu') && rep.includes('Màu tương sinh') && rep.includes('đỏ, hồng, tím') && rep.includes('Màu nên tránh') && rep.includes('xanh lá cây') && !rep.includes('Tết'), 'câu gửi khách đủ mệnh + 3 nhóm màu (có ngày sinh → không nhắc Tết)');
+ok(/sinh ngày 15\/3\/1990/.test(rep) && rep.includes('Canh Ngọ') && rep.includes('mệnh Thổ – Lộ Bàng Thổ') && rep.includes('Màu tương hợp') && rep.includes('vàng, nâu') && rep.includes('Màu tương sinh') && rep.includes('đỏ, hồng, tím') && !rep.includes('Màu nên tránh') && !rep.includes('xanh lá') && !rep.includes('Tết'), 'câu gửi khách đủ mệnh + 2 nhóm màu (hợp, sinh); KHÔNG còn dòng "Màu nên tránh"');
 const rep2 = J('menhReply_(menhTinh_(1990), {xungHo:"chị"})');
-ok(rep2.startsWith('Dạ chị sinh năm 1990') && rep2.includes('xin ngày sinh'), 'chỉ có năm: nhắc xin ngày sinh, đổi xưng hô');
+ok(rep2.startsWith('Dạ chị sinh năm 1990') && !rep2.includes('xin ngày sinh') && !rep2.includes('Tết') && !rep2.includes('tránh'), 'chỉ có năm: đổi xưng hô, KHÔNG còn dòng xin ngày sinh / trước-sau Tết / nên tránh (Duyên 2026-12-17)');
+const rep91 = J('menhReply_(menhTinh_(1991))');
+ok(rep91 === 'Dạ chị sinh năm 1991 (năm Tân Mùi) thuộc mệnh Thổ – Lộ Bàng Thổ (đất ven đường) ạ.\n🎨 Màu tương hợp (bản mệnh Thổ): vàng, nâu.\n🌱 Màu tương sinh (hành Hỏa sinh Thổ, hỗ trợ thuận lợi): đỏ, hồng, tím.', 'câu gửi khách 1991 đúng NGUYÊN VĂN 3 dòng Duyên chốt: ' + JSON.stringify(rep91));
 ok(J('menhReply_(menhTinh_(1800))').includes('1900') && J('menhReply_(null)') === '', 'lỗi → trả thông báo / rỗng');
 
 // 10) KHỚP với hộp mệnh có sẵn của team (js/04): cùng bảng màu, cùng hành mọi năm 1900–2100, mọi màu đều có chấm màu

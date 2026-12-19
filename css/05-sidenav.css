@@ -184,3 +184,16 @@ tr[data-drill]:hover td{background:var(--surface2,#f3f4f6)}
 #cust-suggest .css-p{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
 #cust-suggest .css-s{margin-left:auto;color:var(--hint);font-size:var(--ui-fs-xs);white-space:nowrap;}
 @media (max-width:640px){#cust-suggest .css-i{min-height:44px;}}
+/* Ô nhanh 🎁 Mã bốc thăm ở đầu trang chủ (Danh sách KH) — HTML #lkh trong index.html, xử lý js/111-lucky.js (nạp khi bấm) */
+.lkh{padding:8px 14px;border-bottom:1px solid var(--border-md);background:var(--surface)}
+.lkh-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lkh-t{font-weight:700;font-size:14px;white-space:nowrap}
+.lkh input,.lkh select{padding:7px 10px;font-size:14px}
+.lkh #lkh-phone{flex:1 1 170px;min-width:150px;max-width:260px}
+.lkh-more{font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;white-space:nowrap}
+.lkh-msg{margin-top:8px;padding:10px;border-radius:8px;background:var(--surface2);font-size:13px}
+.lkh-err{background:var(--red-bg);color:var(--red)}
+.lkh-ok{margin-top:8px}
+.lkh-sub{font-size:12px;color:var(--muted);margin-bottom:6px}
+.lkh-code{display:inline-block;padding:2px 8px;margin:2px;background:var(--surface2);border-radius:6px;font-size:14px}
+.lkh-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border:1px solid var(--border-md);border-radius:8px;padding:8px;font:inherit;font-size:13px;margin:6px 0}

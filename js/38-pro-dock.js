@@ -472,8 +472,21 @@ function proCatBusy_(on){
   if (lg){ if (on) lg.setAttribute('aria-busy', 'true'); else lg.removeAttribute('aria-busy'); }
 }
 // Dock phải + panel trợ lý
+// 💎 Ý nghĩa đá/ngọc admin sửa (⚙ Cấu hình › 🔮): getKnowledge.menhContent → menhApplyContent_. Cache localStorage 30 phút; lỗi mạng/GAS cũ = giữ bản đang có.
+var _proMenhBusy_ = false;
+function proMenhContentLoad_(){
+  if (typeof menhApplyContent_ !== 'function' || typeof gsUrl === 'undefined' || !gsUrl) return Promise.resolve(false);
+  var c = null; try { c = JSON.parse(localStorage.getItem('ome_menh_content') || 'null'); } catch(e){ c = null; }
+  if (c && c.v && typeof c.v === 'object'){ try { menhApplyContent_(c.v); } catch(e){} if (typeof c.ts === 'number' && Date.now() - c.ts < 1800000) return Promise.resolve(true); }
+  if (_proMenhBusy_) return Promise.resolve(false); _proMenhBusy_ = true;
+  return fetch(gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + 'action=getKnowledge', { redirect:'follow' }).then(function(r){ return r.json(); }).then(function(d){
+    if (d && d.menhContent && typeof d.menhContent === 'object' && !Array.isArray(d.menhContent)){ menhApplyContent_(d.menhContent); try { localStorage.setItem('ome_menh_content', JSON.stringify({ ts: Date.now(), v: d.menhContent })); } catch(e){} return true; }
+    return false;
+  }).catch(function(){ return false; }).then(function(ok){ _proMenhBusy_ = false; return ok; });
+}
 function proDockEnsure_(){
   if (!proDockOn_() || document.getElementById('pro-dock')) return;
+  try { proMenhContentLoad_(); } catch(e){}
   var dock = document.createElement('div'); dock.id = 'pro-dock';
   dock.innerHTML = '<button type="button" id="pro-dock-ai" title="Trợ lý AI — giữ và kéo để di chuyển, bấm đúp để về chỗ cũ" aria-label="Trợ lý AI">' + proCatIcon_(32) + '</button>';
   document.body.appendChild(dock);
@@ -752,7 +765,20 @@ function proMenhAnswer_(question){
        '\n⚠️ Màu nên tránh (hành ' + r.hanhKhac + ' khắc ' + r.hanh + '): ' + low(r.canTranh);
   if (r.needDate) t += '\n(Chỉ có năm sinh: nếu sinh tháng 1–2 dương lịch, cần ngày sinh đầy đủ dd/mm/yyyy để biết trước hay sau Tết.)';
   var reply = typeof menhReply_ === 'function' ? menhReply_(r) : '';
-  return { role:'bot', text:t, chips: reply ? [{ kind:'copy', label:'📋 Copy câu gửi khách', text:reply }] : [], provider:'Tính mệnh theo âm lịch (tính tại chỗ, không dùng AI)' };
+  var da = typeof menhDaReply_ === 'function' ? menhDaReply_(r) : '';   // 💎 gợi ý đá ngọc theo mệnh (Duyên 2026-12-17): hiện câu gợi ý + nút Copy RIÊNG
+  if (da) t += '\n💎 Gợi ý đá ngọc: ' + da.split('\n\n💎')[0].replace(/\n/g, ' ');
+  var chips = [];
+  if (reply) chips.push({ kind:'copy', label:'📋 Copy câu gửi khách', text:reply });
+  if (da) chips.push({ kind:'copy', label:'💎 Copy gợi ý đá ngọc', text:da });
+  return { role:'bot', text:t, chips: chips, provider:'Tính mệnh theo âm lịch (tính tại chỗ, không dùng AI)' };
+}
+// 💎 Hỏi Ý NGHĨA đá/ngọc ("ý nghĩa thạch anh tóc vàng", "ngọc bích có tác dụng gì"): tra bảng team chốt ở js/79 (menhDaHoi_/menhDaYNghia_), không gọi AI.
+// Trả null nếu câu không phải hỏi ý nghĩa đá/ngọc. Tourmaline có lưu ý tỳ hưu/hồ ly CHỈ hiện cho sale, KHÔNG nằm trong bản copy gửi khách.
+function proDaNgocAnswer_(question){
+  if (typeof menhDaHoi_ !== 'function' || typeof menhDaYNghia_ !== 'function') return null;
+  var list = menhDaHoi_(String(question || '')); if (!list.length) return null;
+  var txt = menhDaYNghia_(list), luu = typeof menhDaLuuY_ === 'function' ? menhDaLuuY_(list) : '';
+  return { role:'bot', text: txt + (luu ? '\n⚠ ' + luu : ''), chips:[{ kind:'copy', label:'📋 Copy ý nghĩa gửi khách', text:txt }], provider:'Bảng đá ngọc của team (tra trực tiếp, không dùng AI)' };
 }
 // ── 🔢 CHỈ SỐ (Duyên 2026-12-10): nhập ngày sinh đầy đủ → 3 cụm ngày/tháng/năm, mỗi cụm cộng về 1 số, giữ 11/22/33/44. Công thức ở js/79-c-than-so-hoc.js (chiSoTim_/chiSoText_); đây chỉ trình bày.
 function proChiSoAnswer_(question){
@@ -797,7 +823,7 @@ function proMenhCompute_(raw, xungHo){
   var r = menhTinh_(p.year, p.month, p.day);
   if (!r.ok) return { ok:false, error:r.error };
   var warn = (!p.hasDate && /\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/.test(txt)) ? 'Ngày tháng không hợp lệ nên mình tính theo năm ' + p.year + '.' : '';
-  return { ok:true, warn:warn, html:menhBoxHtml(String(p.year), menhIso_(p)), reply:menhReply_(r, { xungHo: xungHo || 'anh/chị' }) };
+  return { ok:true, warn:warn, html:menhBoxHtml(String(p.year), menhIso_(p)), reply:menhReply_(r, { xungHo: xungHo || 'chị' }), da:(typeof menhDaReply_==='function' ? menhDaReply_(r, { xungHo: xungHo || 'chị' }) : '') };
 }
 function proMenhOpen_(){
   var old = document.getElementById('pro-menh'); if (old) old.remove();
@@ -808,26 +834,31 @@ function proMenhOpen_(){
     + '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="font-size:15px">🔮 Tính mệnh</b><span style="flex:1"></span><button type="button" data-menh="close" style="border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)" aria-label="Đóng">×</button></div>'
     + '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Nhập <b>năm sinh</b> hoặc <b>ngày tháng năm sinh</b> của khách. Có ngày sinh đầy đủ thì tính theo âm lịch (đúng cả người sinh trước Tết).</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pro-menh-in" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1990 hoặc 15/03/1990" style="flex:1;min-width:150px;' + inp + '">'
-    + '<select id="pro-menh-xh" style="' + inp + '" title="Cách xưng hô trong câu gửi khách"><option>anh/chị</option><option>anh</option><option>chị</option><option>bạn</option></select>'
+    + '<select id="pro-menh-xh" style="' + inp + '" title="Cách xưng hô trong câu gửi khách"><option>chị</option><option>anh</option><option>bạn</option></select>'
     + '<button type="button" data-menh="go" class="btn primary">Tính</button></div>'
     + '<div id="pro-menh-out" style="margin-top:10px;font-size:12.5px;line-height:1.6"></div>'
     + '<div id="pro-menh-act" style="display:none;margin-top:8px"><div style="font-size:11.5px;color:var(--muted);margin-bottom:3px">Câu gửi khách (sửa được):</div>'
     + '<textarea id="pro-menh-reply" rows="8" style="width:100%;box-sizing:border-box;' + inp + ';font-size:12.5px;line-height:1.5"></textarea>'
-    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" data-menh="copy" class="btn primary">📋 Sao chép câu gửi khách</button><span id="pro-menh-msg" style="font-size:11.5px"></span></div></div></div>';
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" data-menh="copy" class="btn primary">📋 Sao chép câu gửi khách</button><span id="pro-menh-msg" style="font-size:11.5px"></span></div></div>'
+    + '<div id="pro-menh-dact" style="display:none;margin-top:10px;border-top:1px dashed var(--border);padding-top:8px"><div style="font-size:11.5px;color:var(--muted);margin-bottom:3px">💎 Gợi ý đá ngọc theo mệnh — copy RIÊNG (sửa được):</div>'
+    + '<textarea id="pro-menh-da" rows="9" style="width:100%;box-sizing:border-box;' + inp + ';font-size:12.5px;line-height:1.5"></textarea>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button type="button" data-menh="copyda" class="btn primary">💎 Sao chép gợi ý đá ngọc</button><span id="pro-menh-dmsg" style="font-size:11.5px"></span></div></div></div>';
   document.body.appendChild(ov);
   var $ = function(id){ return ov.querySelector('#' + id); };
   function go(){
     var r = proMenhCompute_($('pro-menh-in').value, $('pro-menh-xh').value), out = $('pro-menh-out'), act = $('pro-menh-act');
     $('pro-menh-msg').textContent = '';
-    if (!r.ok){ out.innerHTML = '<span style="color:#dc2626">' + proEsc_(r.error) + '</span>'; act.style.display = 'none'; return; }
+    if (!r.ok){ out.innerHTML = '<span style="color:#dc2626">' + proEsc_(r.error) + '</span>'; act.style.display = 'none'; $('pro-menh-dact').style.display = 'none'; return; }
     out.innerHTML = (r.warn ? '<div style="color:#b45309;margin-bottom:4px">⚠ ' + proEsc_(r.warn) + '</div>' : '') + r.html;
     $('pro-menh-reply').value = r.reply; act.style.display = 'block';
+    $('pro-menh-da').value = r.da || ''; $('pro-menh-dact').style.display = r.da ? 'block' : 'none'; $('pro-menh-dmsg').textContent = '';
   }
   ov.onclick = function(e){ var t = e.target; if (!t.closest) return;
     if (t === ov || t.closest('[data-menh="close"]')){ ov.remove(); return; }
     if (t.closest('[data-menh="go"]')){ go(); return; }
-    if (t.closest('[data-menh="copy"]')){
-      var ta = $('pro-menh-reply'), msg = $('pro-menh-msg'), done = function(ok){ msg.style.color = ok ? '#047857' : '#b91c1c'; msg.textContent = ok ? '✓ Đã sao chép — dán vào khung chat' : 'Không sao chép được, hãy bôi đen và Ctrl+C'; };
+    var isDa = !!t.closest('[data-menh="copyda"]');
+    if (isDa || t.closest('[data-menh="copy"]')){
+      var ta = $(isDa ? 'pro-menh-da' : 'pro-menh-reply'), msg = $(isDa ? 'pro-menh-dmsg' : 'pro-menh-msg'), done = function(ok){ msg.style.color = ok ? '#047857' : '#b91c1c'; msg.textContent = ok ? '✓ Đã sao chép — dán vào khung chat' : 'Không sao chép được, hãy bôi đen và Ctrl+C'; };
       try { if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(function(){ done(true); }, function(){ ta.select(); done(document.execCommand && document.execCommand('copy')); }); }
         else { ta.select(); done(document.execCommand && document.execCommand('copy')); } } catch(e2){ done(false); }
     }
@@ -887,6 +918,8 @@ async function proAiSend_(){
     _proDock.log.push({ role:'user', text:question }); q.value = '';
     _proDock.log.push(proChiSoAnswer_(question)); proAiLogRender_(); return;
   }
+  var daAns = (_proDock.mode==='chiso' || typeof proDaNgocAnswer_ !== 'function') ? null : proDaNgocAnswer_(question);   // 💎 hỏi ý nghĩa đá/ngọc ở MỌI chế độ (trừ 🔢): tra bảng, không đi hỏi giá/AI
+  if (daAns){ _proDock.log.push({ role:'user', text:question }); q.value = ''; _proDock.log.push(daAns); proAiLogRender_(); return; }
   if (_proDock.mode==='menh'){   // 🔮 Tính mệnh: tính tại chỗ bằng js/79 (âm lịch), không gọi AI
     _proDock.log.push({ role:'user', text:question }); q.value = '';
     _proDock.log.push(proMenhAnswer_(question)); proAiLogRender_(); return;

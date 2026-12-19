@@ -92,7 +92,6 @@ Bản đọc chính sách Google (đã kiểm tra 03/12/2026): app này **không
 | Âm thanh (ghi âm) | Chỉ ghi khi người dùng bấm Ghi âm, lưu trên máy, **không gửi** cho nhà phát triển |
 | Ảnh/tệp | Người dùng tự chọn bằng bộ chọn hệ thống, lưu trên máy |
 | Quảng cáo / phân tích | Không |
-Tab ✍ Gõ dịch: văn bản xử lý **trên máy** bằng ML Kit; chỉ có mạng khi **tải gói ngôn ngữ** (từ Google, không kèm nội dung gõ). Khai "không thu thập" vẫn đúng theo định nghĩa, nhưng nên nêu trong chính sách (đã có).
 Lưu ý: nếu sau này thêm máy chủ của chính bạn, đăng nhập, phân tích hay quảng cáo → **phải khai báo lại** Data safety và sửa chính sách.
 
 ## 5. Quyền & nội dung khác

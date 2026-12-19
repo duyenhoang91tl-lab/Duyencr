@@ -55,6 +55,8 @@ input:focus{outline:3px solid var(--gold2);outline-offset:1px}
 .code .st{display:flex;align-items:center;padding:0 12px;border-left:2px dashed var(--bd)}
 .tag{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:99px;white-space:nowrap}
 .t-active{background:var(--okb);color:var(--ok)}.t-cho{background:var(--wtb);color:var(--wt)}.t-huy{background:var(--nob);color:var(--no)}
+.t-trung{background:linear-gradient(180deg,var(--gold1),var(--gold2));color:#5a0505}
+.win.won{background:linear-gradient(180deg,var(--gold1),var(--gold2));color:#5a0505;border-color:var(--gold2)}
 .note{color:var(--mu);font-size:13.5px;margin:12px 0 0}
 .row{padding:11px 0;border-top:1px solid var(--bd)}
 .row:first-child{border-top:0}
@@ -135,7 +137,7 @@ function getJson(url, ms) {
   return fetch(url, opt).then(function (r) { return r.json(); }).then(function (j) { clearTimeout(to); return j; }, function (e) { clearTimeout(to); throw e; });
 }
 var TXT = { BAD: 'Số điện thoại chưa đủ hoặc chưa đúng. Vui lòng nhập đầy đủ số điện thoại.', LIMIT: 'Hiện có quá nhiều lượt tra cứu. Vui lòng thử lại sau ít phút.', ERR: 'Hệ thống đang bận. Vui lòng thử lại sau.' };
-var TAGS = { active: ['t-active', 'Đã kích hoạt'], cho: ['t-cho', 'Chờ đơn hàng'], huy: ['t-huy', 'Đã hủy'] };
+var TAGS = { active: ['t-active', 'Đã kích hoạt'], cho: ['t-cho', 'Chờ đơn hàng'], huy: ['t-huy', 'Đã hủy'], trung: ['t-trung', '🏆 Trúng thưởng'] };
 var busy = false, listLoaded = false, listItems = [];
 
 // Cơ cấu giải thưởng hiển thị cho khách. SỬA Ở ĐÂY cho đúng chương trình thật (để mảng rỗng [] thì ẩn cả khối).
@@ -160,7 +162,8 @@ function lookup() {
   getJson(GAS + '?action=luckyPublic&phone=' + encodeURIComponent(digits)).then(function (d) {
     if (!d || !d.ok) { $('res').innerHTML = '<div class="msg err">' + esc(TXT[d && d.code] || TXT.ERR) + '</div>'; return; }
     if (!d.n) { $('res').innerHTML = '<div class="msg inf">Chưa tìm thấy mã bốc thăm nào cho số điện thoại này. Nếu bạn vừa mua hàng, vui lòng thử lại sau hoặc liên hệ nhân viên tư vấn.</div>'; return; }
-    var act = Number(d.active) || 0, h = '<p class="big">Bạn có ' + Number(d.n) + ' mã bốc thăm</p>';
+    var act = Number(d.active) || 0, won = Number(d.won) || 0, h = '<p class="big">Bạn có ' + Number(d.n) + ' mã bốc thăm</p>';
+    if (won > 0) h += '<div class="win won">🏆 Chúc mừng! Bạn có ' + won + ' mã đã TRÚNG THƯỞNG. Vui lòng liên hệ nhân viên tư vấn để nhận quà.</div>';
     if (act > 0) h += '<div class="win">🎉 Chúc mừng! Bạn có ' + act + ' mã đã kích hoạt, sẵn sàng tham gia bốc thăm.</div>';
     (d.codes || []).forEach(function (c) {
       var t = TAGS[c.status] || ['t-cho', esc(c.status)];

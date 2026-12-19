@@ -20,6 +20,7 @@ function doGet(e) {
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (action === 'luckyDrawHistory') return luckyDrawHistory_(p);   // Ma boc tham B7: lich su boc tham (token, admin)
   if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);   // Ma boc tham: danh sach (token, ai dang nhap cung xem)
+  if (action === 'menhContentGet') return menhContentGet_(p);   // Meo AI menh: noi dung y nghia da/ngoc admin sua (token, admin)
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach
   if (COMMCLOSE_GET_ACTIONS_[action] === 1) return commCloseDoGet_(action, p);   // chot ky hoa hong (token, admin): ky da chot
   if (KPICOMMIT_GET_ACTIONS_[action] === 1) return kpiCommitDoGet_(action, p);
@@ -251,6 +252,7 @@ function doGetCore_(e) {
     // Ten SP -> Kieu/Size -> Chat lieu, deu co the bo trong) de tim dung bien the, thay vi chi
     // go ten tu do roi doan dai nhat (de nham khi 1 ten co nhieu Size/Chat lieu khac anh nhau).
     if (action === 'plibProduct' || action === 'plibImage') return plibExtGet_(action, (e && e.parameter) || {});   // thu vien SP cho extension (khong can dang nhap)
+    if (action === 'spInfo' || action === 'spInfoImage' || action === 'spInfoDiag') return spInfoGet_(action, (e && e.parameter) || {});   // tab THONG TIN SAN PHAM (ten, anh, y nghia, tin nhan mau) — khong can dang nhap, giong plibProduct
     if (action === 'productImageFlat') {
       var cacheKeyPIF = 'product_img_flat_v1';
       var cachePIF = CacheService.getScriptCache();
@@ -364,7 +366,9 @@ function doGetCore_(e) {
     }
     if (action === 'salesReportB') {
       var pB = e.parameter || {};
-      return jsonOut_(reportBCached_(_reportBFilters_(pB), pB.refresh === '1'));   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
+      var resBG = reportBCached_(_reportBFilters_(pB), pB.refresh === '1');
+      try { if (resBG && typeof resBG === 'object') resBG.groups = _bGroupNames_(); } catch (eBG) {}   // muc 8-15 Bao cao B: Quay + CSKH (ngoai cache)
+      return jsonOut_(resBG);   // cache 120 s + ban gan nhat 6 gio (tra ngay khi het han) — xem reportBCached_ (ghi chu NGUYEN NHAN GOC cache Bao cao B 2026-11-09/10 chuyen sang day)
     }
     // So lieu ca nhan cua 1 CS cho extension Pancake AI (chi doc) — xem buildCsStats_.
     if (action === 'csStats') {

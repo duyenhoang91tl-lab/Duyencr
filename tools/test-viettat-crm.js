@@ -77,6 +77,13 @@ async function boot(o) {
   E.typeTA(ta, 'ch Thu Hà'); E.key(ta, 'ArrowDown'); E.key(ta, 'Tab'); ok(ta.value === 'Dạ em chào chị Hà ạ', 'ch + ten: ' + JSON.stringify(ta.value));
   E.typeTA(ta, 'gb'); ok(E.popup()[0] === 'Giá nhẫn bạc <b>từ</b> 500k', 'noi dung giu NGUYEN van ban (khong bien thanh HTML) khi chen'); E.key(ta, '1', { altKey: true }); ok(ta.value === 'Giá nhẫn bạc <b>từ</b> 500k', 'Alt+1');
   const popHtml = E.w.document.getElementById('vt-host').shadowRoot.querySelector('.b').innerHTML; E.typeTA(ta, 'gb'); ok(!/<b>từ<\/b>/.test(E.w.document.getElementById('vt-host').shadowRoot.querySelector('.b').innerHTML), 'popup ESCAPE HTML noi dung');
+  // 💡 GỢI Ý KHI GÕ trên CRM (Duyên 2026-12-16): mặc định BẬT; TẮT = từ khoá không gợi ý, gõ ĐÚNG viết tắt vẫn hiện
+  ok(E.w.vtCrmKwOn() === true && E.$('vt-crm-kw') && E.$('vt-crm-kw').checked, 'Gợi ý khi gõ: mặc định BẬT + có ô tick trên mục Viết tắt');
+  E.typeTA(ta, 'gia'); ok(E.popup() && E.popup().length === 1, 'Gợi ý BẬT: gõ từ khoá "gia" hiện mẫu');
+  E.w.vtCrmKwSet(false); ok(E.w.localStorage.getItem('ome_vt_crm_kw') === '0' && E.$('vt-crm-kw').checked === false, 'tắt gợi ý: lưu riêng máy + bỏ tick');
+  E.typeTA(ta, 'gia'); ok(E.popup() === null, 'Gợi ý TẮT: gõ từ khoá "gia" KHÔNG hiện');
+  E.typeTA(ta, 'gb'); ok(E.popup() && E.popup()[0] === 'Giá nhẫn bạc <b>từ</b> 500k', 'Gợi ý TẮT: gõ ĐÚNG viết tắt "gb" vẫn hiện mẫu');
+  E.w.vtCrmKwSet(true); E.typeTA(ta, 'gia'); ok(E.popup() && E.popup().length === 1, 'bật lại: từ khoá lại hiện ngay');
   E.key(ta, 'Escape'); ok(E.popup() === null, 'Esc dong');
   E.typeTA(E.$('off'), 'ch'); ok(E.popup() === null, 'o co data-vt="off" -> khong goi y');
   E.typeTA(E.$('inp'), 'ch'); ok(E.popup() === null, 'o <input> (ten/SDT/tim) khong bi dong vao');

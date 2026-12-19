@@ -49,12 +49,20 @@ function _vtResolve(t, name) {
   return t;
 }
 function _vtMatch(w) {
-  var lw = w.toLowerCase(), fw = _vtFold(w);
+  var lw = w.toLowerCase(), fw = _vtFold(w), kwOn = vtCrmKwOn();
   return _vtSt.list.filter(function (s) {
     return String(s.abbr).toLowerCase() === lw ||
-      (w.length >= 2 && String(s.keyword || '').split(',').some(function (k) { k = _vtFold(k.trim()); return k && k.indexOf(fw) === 0; }));
+      (kwOn && w.length >= 2 && String(s.keyword || '').split(',').some(function (k) { k = _vtFold(k.trim()); return k && k.indexOf(fw) === 0; }));
   });
 }
+// 💡 Gợi ý khi gõ trên CRM (Duyên 2026-12-16): BẬT (mặc định) = gõ từ khoá cũng hiện gợi ý; TẮT = chỉ hiện khi gõ ĐÚNG viết tắt. Lưu riêng từng máy (localStorage ome_vt_crm_kw = '0' là tắt).
+function vtCrmKwOn() { try { return localStorage.getItem('ome_vt_crm_kw') !== '0'; } catch (e) { return true; } }
+function vtCrmKwSet(on) {
+  try { localStorage.setItem('ome_vt_crm_kw', on ? '1' : '0'); } catch (e) {}
+  var cb = document.getElementById('vt-crm-kw'); if (cb) cb.checked = !!on;
+  if (typeof toast === 'function') toast(on ? '💡 Đã BẬT gợi ý khi gõ: gõ từ khoá cũng hiện mẫu' : '💡 Đã TẮT gợi ý khi gõ: phải gõ đúng viết tắt mới hiện mẫu');
+}
+(function () { function sync() { var cb = document.getElementById('vt-crm-kw'); if (cb) cb.checked = vtCrmKwOn(); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync(); })();
 function _vtAnalyze(before) {
   if (!before || /\s$/.test(before)) return null;
   var toks = []; before.replace(/\S+/g, function (m, i) { toks.push([m, i]); return m; });

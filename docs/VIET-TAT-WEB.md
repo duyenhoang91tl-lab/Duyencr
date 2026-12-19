@@ -38,3 +38,6 @@ Quà tặng: 1 combo ba món trị giá 390k
 Tổng đơn: 11.370k (+ Giá ship 40k)      ← tích Freeship thì: "Tổng đơn: 11.370k freeship"
 ```
 Tên + SĐT khách mặc định **ẨN** — tích ô "Ghi tên + SĐT khách" mới ghi (dòng đầu). Giá ship mặc định 40k (nhớ giá trị gõ gần nhất). Từ cấm (sheet "Lưu ý từ cấm", `getKnowledge`) + quy tắc cố định (thiên lộc→TL, túi tiền→túi, Lộc phúc tình→lpt) áp lên mọi dòng như Tạo đơn. Code: khối `GI`/`gia*` trong `viettat.html`; test: `NODE_PATH=<jsdom> node tools/test-viettat-gia.js`. App Android (android-viettat/, bản 1.41) có tab **💰 Tra giá** mở chính trang này ở chế độ `?gia=1` (ẩn phần viết tắt, mở thẳng màn Tra giá) nên web và app dùng chung mã. Bản riêng `dành riêng viết tắt/` chưa có.
+
+## 🛍️ Thông tin sản phẩm (2026-12-17, Duyên yêu cầu)
+Menu ⋮ → **🛍️ Thông tin sản phẩm** (hoặc `viettat.html?sp=1`). Lấy từ tab "thông tin sản phẩm" trong file bảng giá qua GAS `spInfo` / `spInfoImage` (xem docs/crm-kb/13). Gõ không dấu (mọi từ phải khớp tên/nhóm), bấm dòng → ảnh (‹ › khi có nhiều ảnh, chạm ảnh để phóng to) + **💬 Ý nghĩa nên nói** + **❓ Câu hỏi gợi mở** + **✉️ Tin nhắn mẫu**, mỗi khối có nút 📋 Chép. **Trong app Android** (tab 💰 Tra giá dùng chính trang này, không có menu ⋮): bấm nút **🛍️ Thông tin SP** ở đầu màn Tra giá, có nút ✕ Đóng để quay lại — không cần sửa/cài lại app. Test: `node tools/test-viettat-sp.js`.

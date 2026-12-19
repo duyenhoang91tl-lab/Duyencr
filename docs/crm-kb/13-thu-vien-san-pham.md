@@ -49,3 +49,15 @@ Duyên có thư mục Drive "Hình ảnh theo File Giá" (id mặc định `PLIB
 - Cây thư mục cache 30 phút (khoá `plibxScan_`), thư mục mới trên Drive có thể trễ tới 30 phút.
 - Đánh đổi đã báo Duyên: ai biết URL GAS (nằm trong repo công khai) đều đọc được ảnh + nội dung tư vấn. Muốn khoá lại thì thêm kiểm token ở `plibExtGet_` và đăng nhập trong extension.
 
+
+## Thông tin sản phẩm từ SHEET (17/12/2026, Duyên: "tích hợp Mèo AI Pancake, web viettat, app viết tắt, CRM — tên SP, hình ảnh, ý nghĩa, tin nhắn mẫu")
+Nguồn: tab `gid=2078815751` trong CÙNG file bảng giá (`PRICE_SS_ID`). Cột (tìm theo TÊN cột, bỏ dấu/hoa thường, dòng tiêu đề nằm trong 10 dòng đầu): STT · Dòng sản phẩm · Giá nhân 1000 đ · Hình Ảnh · Ý nghĩa nên nói · Câu hỏi gợi mở · Tin nhắn mẫu · Thư mục ảnh · Khóa ẩn. Dòng chỉ có chữ ở cột STT = tiêu đề NHÓM. Tab bị đổi tên/xoá: đặt Script Property `SP_INFO_SHEET` = tên tab.
+| Action (GET, KHÔNG cần đăng nhập, như plibProduct) | Trả về |
+|---|---|
+| spInfo (`fresh=1` bỏ cache 10 phút) | `items[{row,stt,group,name,priceK,priceText,mean,ask,msg,folder,hid,img}]` (ô ≤6000 ký tự; giá số → `priceK` nghìn đồng, giá chữ → `priceText`) |
+| spInfoImage `row=&k=&w=` | byte base64 ảnh thứ k của dòng: ảnh TRONG Ô (CellImage / `=IMAGE(url)`) trước, rồi ảnh trong "Thư mục ảnh" (chỉ thư mục GHI TRONG SHEET — client không tự chọn thư mục được). `n` = tổng ảnh; `code NOIMG/RANGE` |
+| spInfoDiag | từng dòng: loại giá trị ô Hình Ảnh (`CellImage`/`empty`/…) + có thư mục không |
+- ⚠ **CHƯA kiểm chứng trên sheet thật**: Apps Script có trả `CellImage` cho ảnh trong ô và `getContentUrl()` tải được bằng token OAuth hay không. Sau deploy chạy `…?action=spInfoDiag` — nếu cột `imgType` hiện `empty` cho dòng có ảnh thì ảnh trong ô KHÔNG đọc được, chỉ còn ảnh qua "Thư mục ảnh" (hoặc đổi cột Hình Ảnh sang công thức `=IMAGE("url công khai")`).
+- Test `tools/test-sp-info.js` (bố cục tab giả đúng như bản Duyên gửi).
+- **CRM (bước 4)**: trong Thư viện sản phẩm → mở 1 sản phẩm, dưới khung 📝 có khối **🛍️ Thông tin từ bảng sản phẩm (sheet)** (`js/94-plib-tab.js`, `_plSp*`): tên, giá, ảnh (‹ › nhiều ảnh), 💬 Ý nghĩa nên nói, ❓ Câu hỏi gợi mở, ✉️ Tin nhắn mẫu + nút Chép. Khớp dòng sheet ↔ sản phẩm: "Khóa ẩn" (phần trước dấu `|`) = tên SP, hoặc tên dòng = tên SP/tên thương mại, hoặc mọi từ của tên SP (≥2 từ) có trong tên dòng + khóa; tối đa 3 dòng tự khớp; không khớp → ô tìm tay trong sheet. Sheet lỗi chỉ báo trong khối này, không ảnh hưởng ảnh/📝 cũ. Test `tools/test-plib-tab.js` (mục 🛍️).
+- **Mèo AI Pancake + Zalo (bước 5)**: chế độ **🛍️ Thông tin SP** (`pancake-meo-ai.js` khối SHARED → chép nguyên sang `zalo-meo-ai.js`): gõ tên (không dấu, mọi từ phải khớp tên/nhóm/khóa ẩn) → tối đa 3 thẻ: tên · giá · ảnh (‹ › quay vòng) · 💬 ý nghĩa nên nói · ❓ câu hỏi gợi mở · ✉️ tin nhắn mẫu, mỗi khối có Copy riêng. Dữ liệu: Pancake qua background message `SP_INFO` / `SP_INFO_IMAGE` (`handleSpInfo`), Zalo gọi GAS trực tiếp (`zaloSend_`). Nhớ danh sách 10 phút. Test: test-pk-meo-ai (mục 3c), test-zalo-meo-ai (mục 2b).

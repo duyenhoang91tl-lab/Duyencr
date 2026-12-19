@@ -464,6 +464,7 @@
         </div>
         <button id="pk-ai-settings" title="Cài đặt AI cá nhân (dùng key riêng thay vì AI dùng chung)" style="background:rgba(255,255,255,.2);border:none;border-radius:5px;color:#fff;padding:3px 7px;font-size:11px;cursor:pointer;margin-right:6px;white-space:nowrap">⚙ AI</button>
         <button id="pk-vt-toggle" type="button" class="pk-vt-off" title="Gõ tắt trong ô chat — đang TẮT. Bấm để bật (gõ viết tắt → Tab chèn nội dung)">⌨ Gõ tắt: Tắt</button>
+        <button id="pk-vt-kw" type="button" class="pk-vt-on" title="Gợi ý khi gõ đang BẬT. Bấm để tắt">💡 Gợi ý: Bật</button>
         <button id="pk-ai-collapse" title="Thu gọn">—</button>
       </div>
       <div id="pk-ai-body">
@@ -496,6 +497,7 @@
             <input type="text" id="pk-lucky-phone" inputmode="tel" placeholder="SĐT khách" autocomplete="off" />
             <input type="number" id="pk-lucky-n" min="1" max="10" step="1" value="1" title="Số mã (1–10)" />
             <button type="button" id="pk-lucky-go">🎁 Tạo mã</button>
+            <button type="button" id="pk-lucky-look" title="Xem các mã khách này đã có (mọi trạng thái)">🔎 Tra mã</button>
           </div>
           <div class="pk-lucky-line"><label for="pk-lucky-date">Ngày đặt</label><input type="date" id="pk-lucky-date" /></div>
           <div id="pk-lucky-out"></div>
@@ -805,13 +807,21 @@
       _setCollapseBtnIcon_(collapsed);
       try { chrome.storage.local.set({ pkPanelCollapsed: collapsed }); } catch (e) {}
     });
-    // Nút bật/tắt GÕ TẮT (mặc định tắt) — lưu vtOn ở storage.local, pancake-viettat.js nghe storage.onChanged nên có hiệu lực ngay, không cần tải lại trang
+    // Nút bật/tắt GÕ TẮT (mặc định BẬT từ 2026-12-16) — lưu vtOn ở storage.local, pancake-viettat.js nghe storage.onChanged nên có hiệu lực ngay, không cần tải lại trang
     (function () {
       const b = panelEl.querySelector("#pk-vt-toggle"); if (!b) return;
       const paint = (on) => { b.classList.toggle("pk-vt-on", !!on); b.classList.toggle("pk-vt-off", !on); b.textContent = on ? "⌨ Gõ tắt: Bật" : "⌨ Gõ tắt: Tắt"; b.title = on ? "Gõ tắt đang BẬT. Bấm để tắt" : "Gõ tắt đang TẮT. Bấm để bật (gõ viết tắt → Tab chèn nội dung)"; };
-      try { chrome.storage.local.get({ vtOn: false }, (v) => paint(v && v.vtOn === true)); } catch (e) {}
+      try { chrome.storage.local.get({ vtOn: true }, (v) => paint(!(v && v.vtOn === false))); } catch (e) {}
       b.addEventListener("click", (e) => { e.stopPropagation(); const on = !b.classList.contains("pk-vt-on"); paint(on); try { chrome.storage.local.set({ vtOn: on }); } catch (er) {} });
-      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtOn) paint(ch.vtOn.newValue === true); }); } catch (e) {}
+      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtOn) paint(ch.vtOn.newValue !== false); }); } catch (e) {}
+    })();
+    // Nút 💡 GỢI Ý khi gõ (Duyên 2026-12-16): BẬT = gõ từ khoá cũng hiện gợi ý; TẮT = chỉ hiện khi gõ đúng viết tắt. Lưu vtKw ở storage.local (mặc định TẮT từ 2026-12-16), pancake-viettat.js nghe onChanged nên có hiệu lực ngay.
+    (function () {
+      const b = panelEl.querySelector("#pk-vt-kw"); if (!b) return;
+      const paint = (on) => { b.classList.toggle("pk-vt-on", !!on); b.classList.toggle("pk-vt-off", !on); b.textContent = on ? "💡 Gợi ý: Bật" : "💡 Gợi ý: Tắt"; b.title = on ? "Gợi ý khi gõ đang BẬT (gõ từ khoá cũng hiện mẫu). Bấm để tắt" : "Gợi ý khi gõ đang TẮT (phải gõ đúng viết tắt mới hiện mẫu). Bấm để bật"; };
+      try { chrome.storage.local.get({ vtKw: false }, (v) => paint(v && v.vtKw === true)); } catch (e) {}
+      b.addEventListener("click", (e) => { e.stopPropagation(); const on = !b.classList.contains("pk-vt-on"); paint(on); try { chrome.storage.local.set({ vtKw: on }); } catch (er) {} });
+      try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.vtKw) paint(ch.vtKw.newValue === true); }); } catch (e) {}
     })();
     panelEl.querySelector("#pk-ai-settings").addEventListener("click", () => {
       // content script khong co quyen goi thang chrome.runtime.openOptionsPage() — nho background mo ho.
@@ -2859,9 +2869,22 @@
     const d = resp.data || {};
     if (d.ok) return { ok: true, text: String(d.text || ''), codes: Array.isArray(d.codes) ? d.codes : [], batchId: d.batchId || '' };
     if (d.code === 'DUP') return { ok: false, dup: true, existing: Array.isArray(d.existing) ? d.existing : [], error: String(d.error || 'Khách này đã có mã cho ngày này.') + ' Cần thêm lô → nhờ admin tạo trên CRM.' };
-    if (d.code === 'AUTH') return { ok: false, error: 'Extension chưa được cấp khoá — nhập "Khoá extension" ở trang Cài đặt rồi thử lại.' };
+    if (d.code === 'AUTH') return { ok: false, error: 'Chưa xác nhận được người tạo mã — chọn đúng "CS đang dùng" ở đầu panel (tài khoản CRM đang hoạt động). Vẫn lỗi thì nhờ admin kiểm tra tài khoản, hoặc nhập "Khoá extension" ở trang Cài đặt.' };
     if (d.code === 'BUSY') return { ok: false, error: 'Hệ thống đang bận, thử lại sau vài giây.' };
     return { ok: false, error: String(d.error || 'Không tạo được mã.') };
+  }
+  // Tra mã (B5c): gọn phản hồi LUCKY_BY_PHONE → {ok, n, counts, rows:[{code, label, date, sale, pos}]}; rows giữ thứ tự backend (mới nhất trước)
+  function _luckyLookMsg_(resp) {
+    if (!resp || !resp.ok) return { ok: false, error: (resp && resp.error) || 'Không tra được mã.' };
+    const d = resp.data || {};
+    if (d.ok) {
+      const LB = { cho: 'Chờ đơn hàng', active: 'Đã kích hoạt', huy: 'Đã hủy', trung: 'Đã trúng thưởng' };
+      const rows = (Array.isArray(d.codes) ? d.codes : []).map((c) => ({ code: String(c.code || ''), label: LB[c.status] || String(c.status || ''), date: String(c.date || ''), sale: String(c.saleName || ''), pos: String(c.posOrderId || '') }));
+      return { ok: true, n: Number(d.n) || 0, counts: { cho: Number(d.cho) || 0, active: Number(d.active) || 0, huy: Number(d.huy) || 0, trung: Number(d.trung) || 0 }, rows };
+    }
+    if (d.code === 'AUTH') return { ok: false, error: 'Chưa xác nhận được người tra mã — chọn đúng "CS đang dùng" ở đầu panel (tài khoản CRM đang hoạt động). Vẫn lỗi thì nhờ admin kiểm tra tài khoản, hoặc nhập "Khoá extension" ở trang Cài đặt.' };
+    if (d.code === 'PHONE') return { ok: false, error: 'SĐT chưa đúng (10–11 số, bắt đầu bằng 0).' };
+    return { ok: false, error: String(d.error || 'Không tra được mã.') };
   }
   // Ô nhanh luôn hiện (Duyên 17/12): SĐT tự điền theo khách đang mở (trừ khi sale đang tự gõ), ngày mặc định hôm nay (giờ VN), Enter = Tạo mã.
   function _luckySyncFields_() {
@@ -2875,6 +2898,7 @@
     if (!ph || !dt || !go) return;
     if (!go.dataset.bound) {
       go.dataset.bound = '1'; go.addEventListener('click', doLuckyCreate_);
+      panelEl.querySelector('#pk-lucky-look')?.addEventListener('click', doLuckyLook_);
       ph.addEventListener('input', () => { ph.dataset.touched = ph.value.trim() ? '1' : ''; });
       dt.addEventListener('change', () => { dt.dataset.touched = '1'; });
       ph.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLuckyCreate_(); });
@@ -2904,6 +2928,26 @@
       cp.addEventListener('click', () => { try { navigator.clipboard.writeText(r.text).then(() => { cp.textContent = '✓ Đã copy'; }).catch(() => { cp.textContent = 'Không copy được — bôi đen câu trên'; }); } catch (e) { cp.textContent = 'Không copy được — bôi đen câu trên'; } });
       out.appendChild(cp);
       const note = document.createElement('div'); note.className = 'pk-lucky-note'; note.textContent = 'Mã chỉ được kích hoạt khi có đơn POS đúng khách trong hạn.'; out.appendChild(note);
+    });
+  }
+
+  function doLuckyLook_() {
+    const out = panelEl?.querySelector('#pk-lucky-out'), btn = panelEl?.querySelector('#pk-lucky-look');
+    if (!out || !btn) return;
+    const phone = _luckyPhone_(panelEl.querySelector('#pk-lucky-phone').value);
+    const cs = (panelEl.querySelector('#pk-cs-sel')?.value) || settings?.csName || '';
+    const err = (t) => { out.textContent = ''; const e = document.createElement('div'); e.className = 'pk-lucky-err'; e.textContent = '⚠ ' + t; out.appendChild(e); };
+    if (!/^0\d{9,10}$/.test(phone)) { err('SĐT chưa đúng (10–11 số, bắt đầu bằng 0).'); return; }
+    btn.disabled = true; out.textContent = '⏳ Đang tra mã...';
+    safeSendMessage_({ type: 'LUCKY_BY_PHONE', payload: { phone, saleName: cs } }, (resp) => {
+      btn.disabled = false;
+      const r = _luckyLookMsg_(resp);
+      if (!r.ok) { err(r.error); return; }
+      out.textContent = '';
+      const h = document.createElement('div'); h.className = 'pk-lucky-sum';
+      h.textContent = r.n ? ('Khách ' + phone + ' có ' + r.n + ' mã — đã kích hoạt ' + r.counts.active + ', chờ đơn ' + r.counts.cho + ', hủy ' + r.counts.huy + ', trúng ' + r.counts.trung + (r.n > r.rows.length ? ' (hiện ' + r.rows.length + ' mã mới nhất)' : '')) : ('Khách ' + phone + ' chưa có mã nào.');
+      out.appendChild(h);
+      r.rows.forEach((x) => { const l = document.createElement('div'); l.className = 'pk-lucky-row'; l.textContent = x.code + ' · ' + x.label + (x.date ? ' · đặt ' + x.date : '') + (x.sale ? ' · ' + x.sale : '') + (x.pos ? ' · đơn ' + x.pos : ''); out.appendChild(l); });
     });
   }
 

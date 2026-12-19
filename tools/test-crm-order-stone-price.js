@@ -23,9 +23,9 @@ const list = () => [{ t: 'NHẪN TỲ HƯU', c: 'Aqua', s: 'SIZE 1', p: 7950, sp
   ok(it.price === 9950000 && /Đá Saphia/.test(it.note), 'chọn Saphia: đúng giá + mô tả ghi Đá Saphia');
   ok(asked[0][0].c === 'Aqua Saphia' && it.code === '' && it.codeHint.code === 'AQ1', 'mã đơn POS không có chữ Saphia → chỉ gợi ý, không tự điền');
   w._coPick.list = list(); await w._coPickAdd(0, 'r');
-  ok(w._co.items.length === 2 && w._co.items[1].price === 10950000 && /Đá Ruby/.test(w._co.items[1].note), 'chọn Ruby: dòng riêng, giá Ruby');
+  ok(w._co.items.length === 2 && w._co.items[0].price === 10950000 && /Đá Ruby/.test(w._co.items[0].note), 'chọn Ruby: dòng riêng, giá Ruby');
   w._coPick.list = list(); await w._coPickAdd(0);
-  it = w._co.items[2];
+  it = w._co.items[0];
   ok(w._co.items.length === 3 && it.price === 7950000 && !/Saphia|Ruby/.test(it.note) && it.code === 'AQ1', 'bấm dòng như cũ: giá mặc định, tự điền mã');
   w._coPick.list = list(); await w._coPickAdd(0, 'sp');
   ok(w._co.items.length === 3 && w._co.items[0].qty === 2, 'thêm Saphia lần 2 → tăng SL đúng dòng Saphia');

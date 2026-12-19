@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path');
 const code = fs.readFileSync(path.join(__dirname, '..', 'extension-zalo', 'zalo-viettat.js'), 'utf8');
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pickF = (E, v) => { const s = E.sr().querySelector('.q select[data-f="folder"]'); s.value = v; s.dispatchEvent(new E.w.Event('change', { bubbles: true, composed: true })); };   // thư mục là DROPDOWN (2026-12-17)
 const SN = [
   { id: 'vt_me1', abbr: 'riengA', keyword: 'k1', options: ['Chào {tên} ạ', 'Dòng hai'], scope: 'me', nhom: 'TC Chào chung', images: [{ id: 'IMG0123456789ABCDEF', name: 'a.jpg', opt: 1 }], audios: [], updatedAt: 111 },
   { id: 'vt_team1', abbr: 'chungB', keyword: '', options: ['Mẫu chung B'], scope: 'team', nhom: 'TC Chào chung', updatedAt: 222 },
@@ -68,11 +69,16 @@ async function boot(o) {
   E = await boot(); E.type('\\'); E.md(E.btns()[2]); const rv = E.ed().querySelector('[data-a="revert"]'); ok(!!rv, 'bản riêng ghi đè có nút "Dùng lại bản chung"'); E.click(rv); await sleep(40);
   ok(E.posts.length === 1 && E.posts[0].action === 'deleteVietTat' && E.posts[0].id === 'vt_ov1' && E.posts[0].by === 'Lan', 'revert: POST deleteVietTat đúng id + by');
   // đổi tên thư mục: mục riêng sửa tại chỗ, mục chung -> BẢN RIÊNG (as=me), KHÔNG đề xuất cho team
-  E = await boot(); E.type('\\'); E.md(E.sr().querySelector('.q [data-f="folder"][data-v="TC Chào chung"]')); E.w.prompt = () => 'TC Hỏi chung';
+  E = await boot(); E.type('\\'); pickF(E, 'TC Chào chung'); E.w.prompt = () => 'TC Hỏi chung';
   const rn = E.sr().querySelector('.q [data-f="rename"]'); ok(!!rn && rn.style.display !== 'none', 'chọn thư mục → hiện nút ✏️ Đổi tên (Zalo không còn chặn)');
   E.md(rn); await sleep(300);
   const sv = E.posts.filter((x) => x.action === 'saveVietTat');
   ok(sv.length === 3 && E.posts.every((x) => x.action === 'saveVietTat') && sv.every((x) => x.snippet.nhom === 'TC Hỏi chung'), 'đổi tên: 3 POST saveVietTat, thư mục mới, KHÔNG có vietTatPropose (' + E.posts.map((x) => x.action).join(',') + ')');
   ok(sv.some((x) => x.snippet.id === 'vt_me1') && sv.some((x) => x.snippet.baseId === 'vt_team1' && x.snippet.id === ''), 'mục riêng sửa tại chỗ (id), mục chung tạo bản riêng (baseId)');
+  // Sale + Thư mục là DROPDOWN, sale tự thêm tên mình (mã số hoặc chữ) — cùng mã với Pancake (file sinh tự động)
+  E = await boot(); E.type('\\'); const ssel = () => E.sr().querySelector('.q select[data-f="sale"]');
+  ok(!!ssel() && [...ssel().options].some((o) => /Thêm tên của mình/.test(o.textContent)), 'Zalo: dropdown Sale có "➕ Thêm tên của mình…"');
+  let pn = ['Hạnh', 'ha']; E.w.prompt = () => pn.shift(); ssel().value = '__add'; ssel().dispatchEvent(new E.w.Event('change', { bubbles: true, composed: true }));
+  ok(E.store.local.vtMySale && E.store.local.vtMySale.ha === 'Hạnh' && ssel().value === 'ha', 'Zalo: thêm tên + mã chữ "ha" → lưu vtMySale và chọn luôn');
   console.log(bad ? ('\n' + bad + ' LOI') : '\nALL VIETTAT-ZALO-EDIT TESTS PASSED'); process.exit(bad ? 1 : 0);
 })();

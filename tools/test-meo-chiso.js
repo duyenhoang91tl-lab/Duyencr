@@ -8,7 +8,7 @@ const tick = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => 
 function boot(side, withLib) {
   const dom = new JSDOM('<!doctype html><body><input id="zai-phone-input" value=""></body>', { runScripts: 'outside-only', pretendToBeVisual: true, url: side === 'zalo' ? 'https://chat.zalo.me/' : 'https://pancake.vn/' });
   const w = dom.window, copied = [], sent = [];
-  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
+  w.chrome = { runtime: { lastError: null, sendMessage: (m, cb) => { if (m.type !== 'GET_KNOWLEDGE') sent.push(m); cb && cb(null); } }, storage: { local: { get: (d, cb) => cb && cb(d), set: () => {} } } };
   w.fetch = async () => ({ json: async () => ({}) });
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   w.eval(read(side === 'zalo' ? 'extension-zalo/ai-menh-tinh.js' : 'extension-pancake/ai-menh-tinh.js'));
@@ -34,7 +34,7 @@ function boot(side, withLib) {
     await type('1992'); ok(/Chưa thấy ngày sinh đầy đủ/.test(last()), 'chỉ có năm → cần ngày sinh đầy đủ');
   }
   { const t = boot('pancake', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0, 'thiếu than-so-hoc.js → chế độ KHÔNG hiện (không hiện nút hỏng)'); }
-  { const t = boot('zalo', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0 && t.modes().length === 5, 'Zalo (chưa có thư viện): vẫn 5 chế độ cũ, không có Chỉ số'); }
+  { const t = boot('zalo', false); ok(t.modes().indexOf('🔢 Chỉ số') < 0 && t.modes().length === 7 && t.modes().indexOf('🛍️ Thông tin SP') >= 0, 'Zalo (chưa có thư viện): 7 chế độ (có Đá / Mệnh + 🛍️ Thông tin SP), không có Chỉ số'); }
   { const t = boot('zalo', true); ok(t.modes().indexOf('🔢 Chỉ số') >= 0, 'nếu sau này Zalo nạp than-so-hoc.js → chế độ tự hiện, không cần sửa code'); }
   process.exit(bad ? 1 : 0);
 })();

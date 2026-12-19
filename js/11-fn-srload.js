@@ -61,7 +61,8 @@ async function _srLoadInner_(useCache){
       sale: '', nguon: (_srState.bNguon||[]).join(','), marketer: (_srState.bMarketer||[]).join(','),
       sanPham: _srState.bSanPham || '',
       careStatus: (_srState.bCareStatus||[]).join(','), khStatus: (_srState.bKhStatus||[]).join(','),
-      zaloStatus: (_srState.bZaloStatus||[]).join(','), nickZalo: _srState.bNickZalo || ''
+      zaloStatus: (_srState.bZaloStatus||[]).join(','), nickZalo: _srState.bNickZalo || '',
+      showHidden: _srState.bShowHidden ? '1' : ''
     }, UC).catch(function(){ return null; }) : Promise.resolve(null);
     var _pStoreAllB = (_needAllB && _wantStoreB)
       ? _srFetch('storeCaseReport', { dateFrom: _srState.dateFrom, dateTo: _srState.dateTo, sale: '', noAcct: '1' }, UC).catch(function(){ return null; })
@@ -71,7 +72,8 @@ async function _srLoadInner_(useCache){
       sale: (_srState.bSale||[]).join(','), nguon: (_srState.bNguon||[]).join(','), marketer: (_srState.bMarketer||[]).join(','),
       sanPham: _srState.bSanPham || '',
       careStatus: (_srState.bCareStatus||[]).join(','), khStatus: (_srState.bKhStatus||[]).join(','),
-      zaloStatus: (_srState.bZaloStatus||[]).join(','), nickZalo: _srState.bNickZalo || ''
+      zaloStatus: (_srState.bZaloStatus||[]).join(','), nickZalo: _srState.bNickZalo || '',
+      showHidden: _srState.bShowHidden ? '1' : ''
     }, UC);
     // Phan Sale 30% DON QUAY (Bao cao L) gop vao bieu do/bang "Theo Sale" cho du doanh thu sale (Duyen 2026-11-03); loi/thieu quyen KHONG lam hong Bao cao B.
     var _lastErrB = _srState.lastFetchError;   // loi cua chinh B (request store chay song song cung ghi lastFetchError nen chup lai ngay khi B xong)
@@ -246,6 +248,18 @@ function _srSubSelectHtml_(){
   if (_srIsAdmin()) body += '<optgroup label="⚙ Quản trị">' + opt(['J','📤 Nhập dữ liệu Base/Pos']) + '</optgroup>';
   return '<select onchange="_srSetSub(this.value)" title="Chọn báo cáo" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-weight:600;font-size:13px;max-width:100%">' + body + '</select>';
 }
+// ── Duyên 2026-12-15: BÁO CÁO B VÀO LÀ MẶC ĐỊNH LỌC "THÁNG NÀY" (mỗi lần vào B, không chỉ lần đầu trong phiên) ──
+// NGUYÊN NHÂN GỐC: A và B DÙNG CHUNG dateFrom/dateTo; cờ bAutoMonthDone_ chỉ đặt tháng này đúng 1 lần/phiên nên sang B sau khi xem A (hoặc vào lại B) vẫn mang khoảng ngày cũ/rỗng.
+// Cách làm: vào B từ báo cáo khác (đổi báo cáo con hoặc mở tab Báo cáo từ tab khác) → đặt Tháng này. Vào B từ A thì CẤT khoảng ngày của A, rời B về A trả lại (A không bị đổi ngày ngoài ý muốn).
+// Trong lúc đang ở B, người dùng đổi ngày thoải mái — không bị ép lại. Trả true nếu khoảng ngày thật sự đổi (để tải lại số).
+function _srBSetMonth_(){
+  var r = (typeof _pkQuickRange === 'function') ? _pkQuickRange('thisMonth') : null; if (!r) return false;
+  var ch = (_srState.dateFrom !== r.from || _srState.dateTo !== r.to || _srState.dateQuick !== 'thisMonth');
+  _srState.dateFrom = r.from; _srState.dateTo = r.to; _srState.dateQuick = 'thisMonth'; _srState.bAutoMonthDone_ = true;
+  return ch;
+}
+function _srBEnterFromA_(){ _srState.aRangeSaved_ = { from: _srState.dateFrom, to: _srState.dateTo, quick: _srState.dateQuick }; return _srBSetMonth_(); }
+function _srBLeaveToA_(){ var s = _srState.aRangeSaved_; if (!s) return false; _srState.dateFrom = s.from; _srState.dateTo = s.to; _srState.dateQuick = s.quick; _srState.aRangeSaved_ = null; return true; }
 function _srSetSub(sub){ _srApplySub_(sub); _srLoad(true); }   // duong XEM: duoc dung bo nho dem 60s (xem _srLoad)
 function _srSetField(key, val){ _srState[key] = val; }
 // Bo loc nhanh khoang ngay dung chung cho A/D/E cua Bao cao doanh so — quickKey la ten field
@@ -1960,6 +1974,15 @@ function _srNguonLayersHtml_(d, kdRows, teamsArr){
   }).join('') + '</div>';
   return h;
 }
+// Đang lọc Sale mà không ra đơn nào (Duyên 2026-12-17): nói rõ nguyên nhân + gợi ý tên gần giống (server trả saleFilterInfo), thay vì bảng trống khó hiểu.
+function _srSaleFilterEmptyHtml_(d){
+  var i = d && d.saleFilterInfo; if (!i || i.matchedOrders > 0) return '';
+  var ask = (i.asked || []).map(function(n){ return '<b>' + esc(n) + '</b>'; }).join(', ');
+  var sim = (i.similar || []).map(function(n){ return '<a href="javascript:void(0)" onclick="_srPickSaleB_(\'' + String(n).replace(/\\/g,'\\\\').replace(/'/g, "\\'") + '\')" style="font-weight:700;text-decoration:underline">' + esc(n) + '</a>'; }).join(' · ');
+  return '<div style="margin:0 0 12px;padding:10px 14px;border:1.5px solid #f59e0b;background:#fffbeb;border-radius:8px;color:#92400e;font-size:13px">⚠️ Không có đơn nào của ' + ask + ' trong khoảng ngày đã chọn' +
+    (sim ? '.<br>Có phải ý bạn là: ' + sim + ' ?' : ' (đã quét ' + (i.scanned || 0) + ' tên sale khác có đơn trong kỳ, không có tên nào gần giống) — kiểm tra lại khoảng ngày / các bộ lọc khác (nguồn, trạng thái…).') + '</div>';
+}
+function _srPickSaleB_(name){ _srState.bSale = [name]; if (typeof _srApply === 'function') _srApply(); }   // chọn tên gợi ý rồi lọc lại luôn
 function _srRenderB(d){
   if (!d) return _srNoDataHtml_();
   var dKd_ = _srKdTeamScopeData_(d);   // mục 2 chỉ người thuộc team KD 1 + KD 2
@@ -1976,7 +1999,7 @@ function _srRenderB(d){
   var kpiAll_ = allMode_ ? _srBKpiForSaleFilter_(dAll_, bSaleMergedAll_.rows, [], false, bSaleMergedAll_.storeTotal) : kpi_;
   var bTb = _srCompanyTb_(kpiAll_.giaTri, dAll_.saleCloseRate, kpiAll_.orders);   // cùng quy tắc mục 2/3: giá trị ÷ đơn người tạo
   var pAdj = d.posAdjust || null;   // Chốt tháng Pos: GAS giữ doanh thu CHUẨN, chỉ trả thêm phần trừ hoàn/hủy tháng trước (gas_v13.js applyPosMonthAdjustToReportB_) → hiện ở khối riêng dưới bảng Theo Sale
-  var html = _srPosAdjustBannerHtml_(pAdj) + _srSecBanner_('1','🏢 Tổng kết cả công ty', allMode_ ? 'toàn bộ đơn, MỌI sale — không bị bộ lọc Sale giới hạn (các bộ lọc khác vẫn áp dụng) · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake' : 'toàn bộ đơn trong bộ lọc, mọi sale · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake') + '<div class="kpi-grid" style="margin-bottom:16px">' +
+  var html = (typeof _srSaleFilterEmptyHtml_ === 'function' ? _srSaleFilterEmptyHtml_(d) : '') + _srPosAdjustBannerHtml_(pAdj) + _srSecBanner_('1','🏢 Tổng kết cả công ty', allMode_ ? 'toàn bộ đơn, MỌI sale — không bị bộ lọc Sale giới hạn (các bộ lọc khác vẫn áp dụng) · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake' : 'toàn bộ đơn trong bộ lọc, mọi sale · Tỷ lệ chốt TB tính trên mọi tài khoản Pancake') + '<div class="kpi-grid" style="margin-bottom:16px">' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+fmt(dAll_.totalOrders)+'</div><div class="kpi-label"><b>Số lượng đơn</b></div></div>' +
     '<div class="kpi-card" style="border:1.5px solid #16a34a"'+_srDrillAttr_('bAll','')+'><div class="kpi-val" style="color:#16a34a">'+_srMoney(kpiAll_.giaTri)+'</div><div class="kpi-label"><b>Tổng giá trị đơn hàng sau giảm giá</b></div></div>' +
     '<div class="kpi-card"><div class="kpi-val">'+_srMoney(bTb)+'</div><div class="kpi-label">Trung bình đơn</div></div>' +
@@ -2140,6 +2163,8 @@ function _srRenderB(d){
       html += '<input type="text" placeholder="🔍 Tìm nhanh theo tên/mã sản phẩm (tìm trên tất cả)..." value="'+esc(_srState.productSearch)+'" oninput="_srState.productSearch=this.value;_bprdRefresh_()" class="sr-input sr-w300">';
       html += '<div id="bprd-body">'+_bprdBodyHtml_(d)+'</div>';
   }
+  // Mục 8–14 (Duyên 2026-12-19): tổng kết + danh sách sale theo Quầy / CSKH / 4 Boss / toàn công ty (js/99-p-b-groups.js). Chỉ admin; lỗi ở đây không làm hỏng các mục trên.
+  if (_srIsAdmin() && typeof _bgSectionsHtml_ === 'function'){ try { html += _bgSectionsHtml_(dAll_, bSaleMergedAll_.rows, d.groups || dAll_.groups || null, (typeof teams !== 'undefined' && teams) ? teams : []); } catch (eBg_){ console.warn('[bao cao B muc 8-14]', eBg_); } }
   if (typeof _tbPanelHtml_ === 'function') html += _tbPanelHtml_();   // Thưởng phạt đội Sale Online + Văn phòng (js/60-team-bonus.js): riêng, không cộng vào các chương trình thưởng công ty
   html += _srBaseCheckPanelHtml_(d);   // Báo cáo check ngược Base (đơn Pos ghép đơn gốc Base) + nút xuất Excel cho kế toán
   // Duyên 2026-11-10: khối 🔒 Chốt tháng Pos & trừ hoàn/hủy KHÔNG còn ở Báo cáo B (B tính bình thường cho nhanh) — đã chuyển sang Báo cáo K — Chốt tháng (js/67-report-k.js).

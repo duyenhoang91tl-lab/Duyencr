@@ -10,12 +10,13 @@
 (function () {
   const _origFetch = self.fetch.bind(self);
   const GAS_HOST_RE = /^https:\/\/(script\.google\.com|script\.googleusercontent\.com|[^/]*\.workers\.dev)\//;
-  let EXT_KEY = "";
+  const DEFAULT_EXT_KEY = "11223344";   // khoa mac dinh (Duyen 17/12/2026): chua nhap khoa rieng o Cai dat thi dung khoa nay
+  let EXT_KEY = DEFAULT_EXT_KEY;
   // Service worker MV3 co the vua khoi dong lai: cho doc khoa xong roi moi goi (chi voi URL GAS), tranh request dau tien mat khoa.
   const keyReady = new Promise((res) => {
-    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || ""; res(); }); } catch (e) { res(); }
+    try { chrome.storage.local.get(["ome_ext_key"], (r) => { EXT_KEY = (r && r.ome_ext_key) || DEFAULT_EXT_KEY; res(); }); } catch (e) { res(); }
   });
-  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || ""; }); } catch (e) {}
+  try { chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c.ome_ext_key) EXT_KEY = c.ome_ext_key.newValue || DEFAULT_EXT_KEY; }); } catch (e) {}
   self.fetch = function (u, o) {
     if (typeof u !== "string" || !GAS_HOST_RE.test(u)) return _origFetch(u, o);
     return keyReady.then(() => {
@@ -144,6 +145,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Nhan vien hoi AI ve gia -> tra loi van ngan (xem handleAskPrice)
   if (msg?.type === "ASK_PRICE") {
     handleAskPrice(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  // Mèo AI 🛍️: thông tin sản phẩm từ sheet (GAS spInfo / spInfoImage — không cần đăng nhập, xem handleSpInfo)
+  if (msg?.type === "SP_INFO" || msg?.type === "SP_INFO_IMAGE") {
+    handleSpInfo(msg.type, msg.payload || {})
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  // Mèo AI 💰: bảng giá phẳng y như ô chọn sản phẩm khi Tạo đơn trên CRM (xem handleGetPriceCatalog)
+  if (msg?.type === "PRICE_CATALOG") {
+    handleGetPriceCatalog()
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
@@ -451,6 +468,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // Tra mã bốc thăm (B5c): GAS luckyByPhone (khoá extension `ek` tự gắn ở lớp fetch chung). Handler riêng, giữ nguyên `code` (AUTH/PHONE) cho panel.
+  if (msg?.type === "LUCKY_BY_PHONE") {
+    handleLuckyByPhone(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
   if (msg?.type === "SAVE_MESSAGE_TEMPLATE") {
     handleSaveMessageTemplate(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
@@ -496,6 +521,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Viet tat — SUA mau tra loi nhanh tu bang \ (nut ✏️). Muc RIENG -> luu ngay; muc CHUNG / mau tin CRM -> de xuat cho admin duyet (admin da dang nhap -> luu ngay). Dinh TU CAM -> server tu choi (loi tieng Viet tra ve nguyen van).
   if (msg?.type === "VIETTAT_SAVE") {
     handleSaveVietTat(msg.payload)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
+
+  if (msg?.type === "VIETTAT_UPLOAD") {
+    handleUploadVietTat(msg.payload)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;
@@ -1358,6 +1390,36 @@ async function handleGetPrice(payload) {
   return { rows: data.rows || [], total: data.total || 0 };
 }
 
+// Thong tin san pham tu SHEET cho Mèo AI 🛍️ — GAS action:'spInfo' (danh sach) / 'spInfoImage' (byte 1 anh: row, k, w). Chi doc, khong can token.
+async function handleSpInfo(type, payload) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  const qs = type === "SP_INFO_IMAGE"
+    ? "action=spInfoImage&row=" + encodeURIComponent(payload.row || "") + "&k=" + encodeURIComponent(payload.k || 0) + "&w=" + encodeURIComponent(payload.w || 400)
+    : "action=spInfo";
+  let data;
+  try { data = await (await fetch(cfg.gasUrl + sep + qs, { redirect: "follow" })).json(); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (type === "SP_INFO_IMAGE") return data || { ok: false };   // NOIMG/RANGE la ket qua binh thuong, de client xu ly
+  if (!data || data.ok === false || data.error || !Array.isArray(data.items)) throw new Error(String((data && (data.error || data.message)) || "Chưa tải được thông tin sản phẩm."));
+  return { items: data.items };
+}
+
+// Bang gia PHANG cho Mèo AI 💰 — GAS action:'priceCatalogFlat' (GET, chi doc; GAS cache 10 phut). Cung nguon voi o chon san pham khi Tao don tren CRM.
+async function handleGetPriceCatalog() {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const sep = cfg.gasUrl.includes("?") ? "&" : "?";
+  let data;
+  try { data = await (await fetch(cfg.gasUrl + sep + "action=priceCatalogFlat", { redirect: "follow" })).json(); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  if (!data || data.ok === false || data.error || !Array.isArray(data.items)) throw new Error(String((data && (data.error || data.message)) || "Chưa tải được bảng giá."));
+  return { items: data.items };
+}
+
 // Hoi AI ve GIA (van ngan) — GAS action:'priceQa' (POST). Gia luon lay tu bang gia DANH_MUC (backend), AI chi dien dat lai ngan gon;
 // khong tim thay san pham thi backend KHONG goi AI (tra goi y ten); AI loi thi backend tra danh sach gia chinh xac (aiError). Luon di qua GAS
 // (can doc Sheet gia) — KHONG dung AI rieng cua CS (aiProvider/aiApiKey) vi AI rieng khong co du lieu gia.
@@ -1549,7 +1611,7 @@ async function handleGetKnowledge() {
   });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Lỗi không rõ");
-  return { menhTable: data.menhTable || null, canned: data.canned || [] };
+  return { menhTable: data.menhTable || null, canned: data.canned || [], menhContent: data.menhContent || null };
 }
 
 async function _postGas_(body) {
@@ -1574,6 +1636,19 @@ async function handleLuckyCreate(p) {
   if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
   const cs = String(p?.saleName || "").trim();
   const body = { action: "luckyCreate", phone: String(p?.phone || ""), date: String(p?.date || ""), n: Number(p?.n), name: String(p?.name || ""), saleName: cs, userName: cs };
+  let res;
+  try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
+  catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
+  const data = await res.json();
+  if (!data) throw new Error("GAS không trả lời.");
+  return data;
+}
+async function handleLuckyByPhone(p) {
+  const settings = await chrome.storage.sync.get(null);
+  const cfg = { ...DEFAULT_SETTINGS, ...settings };
+  if (!cfg.gasUrl) throw new Error("Chưa cấu hình URL Web App GAS.");
+  const cs = String(p?.saleName || "").trim();
+  const body = { action: "luckyByPhone", phone: String(p?.phone || ""), saleName: cs, userName: cs };
   let res;
   try { res = await fetch(cfg.gasUrl, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } }); }
   catch (e) { throw new Error("Không gọi được GAS: " + e.message); }
@@ -1670,6 +1745,18 @@ async function handleSaveVietTat(p) {
   if (!appr) return { mode: as === "both" ? "saved-me-proposed" : "proposed" };
   try { await _postGas_({ action: "vietTatDecide", token: appr.token, id: r.id, decision: "approve" }); return { mode: "saved" }; }
   catch (e) { return { mode: "proposed", note: "chưa tự duyệt được: " + String(e?.message || e) }; }
+}
+// Viet tat — TAI ANH / GHI AM len Drive tu hop "Them viet tat" (2026-12-16): dung action CRM san co vietTatUploadImage / vietTatUploadAudio (can ten CS = by).
+async function handleUploadVietTat(p) {
+  p = p || {};
+  const settings = await chrome.storage.sync.get(null);
+  const by = String(settings.csName || "").trim();
+  if (!by) throw new Error("Chưa biết bạn là ai — nhập Tên CS trong Cài đặt extension rồi thử lại.");
+  const img = p.kind === "img";
+  if (!p.base64) throw new Error("Tệp rỗng.");
+  const d = await _postGas_({ action: img ? "vietTatUploadImage" : "vietTatUploadAudio", by, name: String(p.name || ""), mimeType: String(p.mimeType || ""), base64: String(p.base64) });
+  if (!d || !d.id) throw new Error((d && d.error) || "tải lên thất bại");
+  return { id: d.id, name: d.name || String(p.name || "") };
 }
 async function handleDeleteVietTat(p) {
   const settings = await chrome.storage.sync.get(null);

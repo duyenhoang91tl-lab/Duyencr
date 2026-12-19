@@ -1331,12 +1331,13 @@ function webLogin_(d) {
 //  dem gan dung khi nhieu request cung luc. Xem: GET action=ntlReport&adminKey=... hoac chay ham xemLogKhongToken trong Editor.
 // ═══════════════════════════════════════════════════════════════
 var NTL_ACTIONS_ = {
+  menhContentGet:1,
   customers:1, lookup:1, donOrdersByPhone:1, cskhDetail:1, reminders:1, tasks:1, taskComments:1,
   save:1, saveSingle:1, saveBatch:1, syncZaloFriendStatus:1, addCareLead:1, applyCustomerNameGuesses:1, dedupeCare:1,
   saveOrders:1, patchOrder:1, deleteOrder:1, deleteDuplicateOrders:1, replaceOrders:1, importSheetRows:1, importBaseSource:1, archiveOrders:1,
   setOrderCareCS:1, setOrderCareCSBatch:1, saveAssign:1, saveAssignHistory:1, toggleAssignDone:1, deleteAssign:1,
   saveTask:1, deleteTask:1, saveTaskComment:1, taskFlows:1, taskRequests:1, saveTaskFlow:1, deleteTaskFlow:1, taskAdvance:1, taskRequestDecide:1, taskReassign:1, notifications:1, notifRead:1, notifMention:1, roleConfig:1, saveRoleConfig:1, saveTeams:1, saveMktTeams:1, saveSaleGroups:1, saveCareStatus:1,
-  luckyCreate:1, luckyList:1, luckyActivateNow:1, luckyDraw:1, luckyDrawHistory:1,
+  luckyCreate:1, luckyList:1, luckyActivateNow:1, luckyDraw:1, luckyMarkWon:1, luckyDrawHistory:1,
   broadcastMark:1, saveBroadcast:1, broadcastCancel:1, broadcastSetStatus:1, saveFollowUpTemplates:1, saveAudit:1
 };
 function _ntlKey_() { return 'ntl_' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd'); }
@@ -1366,18 +1367,32 @@ function _extKeyRotate_(which) {
   PropertiesService.getScriptProperties().setProperty('extApiKeys', JSON.stringify(ks));
   return ks;
 }
+// KHOA MAC DINH (Duyen 17/12/2026): khoa dung san, LUON duoc chap nhan them (khoa ngau nhien da phat van dung nhu cu) — extension khong can nhap khoa.
+// LUU Y BAO MAT: khoa nay nam trong repo/extension nen ai cung biet = chi con tac dung dau nguon, khong bao ve that. Tat bang Settings extDefaultKeyOff = 1/true/yes/on (khong can deploy lai).
+// Khoa mac dinh chi hop le khi request tu khai src = zalo | pancake (src khac/rong -> 'sai'); goi _extKeyWho_(ek) KHONG co tham so src (cho cu) -> coi la 'zalo' (chi de biet la extension).
+var EXT_DEFAULT_KEY_ = '11223344';
+function _extDefaultKeyOn_() {
+  var off = ''; try { off = String(getSetting_('extDefaultKeyOff') || '').trim().toLowerCase(); } catch (e) { off = ''; }
+  return !(off === '1' || off === 'true' || off === 'yes' || off === 'on');
+}
 // '' = khong gui khoa; 'sai' = gui nhung khong khop khoa nao; 'zalo' / 'pancake' = khop khoa cua extension do (so sanh hang thoi gian).
-function _extKeyWho_(ek) {
+function _extKeyWho_(ek, src) {
   ek = String(ek || '');
   if (!ek) return '';
-  var ks = _extKeys_();
-  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) return EXT_KEY_NAMES_[i]; }
+  var ks = _extKeys_(), hit = [], sh = String(src || '').trim().toLowerCase();
+  for (var i = 0; i < EXT_KEY_NAMES_.length; i++) { if (ks[EXT_KEY_NAMES_[i]] && _secEq_(ek, ks[EXT_KEY_NAMES_[i]])) hit.push(EXT_KEY_NAMES_[i]); }
+  if (_secEq_(ek, EXT_DEFAULT_KEY_) && _extDefaultKeyOn_()) {
+    if (arguments.length < 2) { if (!hit.length) hit = ['zalo']; }
+    else if ((sh === 'zalo' || sh === 'pancake') && hit.indexOf(sh) < 0) hit.push(sh);   // ke ca khi khoa da luu cua extension kia trung 11223344
+  }
+  if (hit.length) return hit.indexOf(sh) >= 0 ? sh : hit[0];
   return 'sai';
 }
 function xemKhoaExtension() {
   var ks = _extKeyEnsure_();
   Logger.log('Khoa Duyen AI - Zalo   : ' + ks.zalo);
   Logger.log('Khoa Duyen AI - Pancake: ' + ks.pancake);
+  Logger.log('Khoa MAC DINH (luon duoc chap nhan, extension khong can nhap): ' + EXT_DEFAULT_KEY_ + ' — tat bang Settings extDefaultKeyOff = 1.');
   Logger.log('Dan tung khoa vao trang Cai dat (Options) cua dung extension, o "Khoa truy cap CRM". Doi khoa: chay doiKhoaZalo / doiKhoaPancake.');
   return ks;
 }
@@ -1432,7 +1447,7 @@ function _enforceCheck_(action, token, ek, src) {
   var m = _enfModes_();
   if (!m.web && !m.zalo && !m.pancake && !m.other) return null;
   if (token && _sessVerify_(token)) return null;
-  var who = _extKeyWho_(ek);
+  var who = _extKeyWho_(ek, src);
   if (who === 'zalo' || who === 'pancake') {
     if (!m[who]) return null;
     return EXT_ALLOWED_[who][action] === 1 ? null : { error: 'Khoa extension nay khong duoc phep thao tac "' + action + '".', code: 'FORBIDDEN' };
@@ -1689,7 +1704,7 @@ var __viewExtraMemo_ = {}, __viewExtraShared_ = null;
 // Phan DUNG CHUNG cho moi tai khoan (doc Settings 1 lan / lan chay script): ban do ten->nhom Sale (da fold) + danh sach ten nhom "Quay" + phong CSKH.
 function _viewExtraShared_() {
   if (__viewExtraShared_) return __viewExtraShared_;
-  var sh = { chanByFold: {}, names: [] };
+  var sh = { chanByFold: {}, names: [], quay: [], cskh: [] };   // quay / cskh: cung danh sach nhung TACH RIENG (Bao cao B muc 8-15, 18/12/2026) — names van gop ca 2 nhu cu
   try {
     var chan = _csJsonSetting_('saleChannels', {});
     if (!chan || typeof chan !== 'object') chan = {};
@@ -1700,15 +1715,20 @@ function _viewExtraShared_() {
     readSaleGroups_().forEach(function (g) {
       if (/^(kenh)?quay/.test(_foldSaleKey_(g.key)) || /^(kenh)?quay/.test(_foldSaleKey_(g.label))) quayKeys[String(g.key)] = 1;
     });
-    Object.keys(chan).forEach(function (n) { if (quayKeys[String(chan[n])]) add(n); });
+    Object.keys(chan).forEach(function (n) { if (quayKeys[String(chan[n])]) { add(n); var qn = String(n || '').trim(); if (qn && sh.quay.indexOf(qn) < 0) sh.quay.push(qn); } });
     // (b) phong CSKH: key hoac nhan = "cskh"
     var cskhKeys = {};
     readDeptList_().forEach(function (d) { if (_foldSaleKey_(d.key) === 'cskh' || _foldSaleKey_(d.label) === 'cskh') cskhKeys[String(d.key)] = 1; });
     var sd = readSaleDepts_().raw || {};
-    Object.keys(sd).forEach(function (n) { if (cskhKeys[String(sd[n])]) add(n); });
+    Object.keys(sd).forEach(function (n) { if (cskhKeys[String(sd[n])]) { add(n); var cn = String(n || '').trim(); if (cn && sh.cskh.indexOf(cn) < 0) sh.cskh.push(cn); } });
   } catch (e) { Logger.log('_viewExtraShared_: ' + e); }
   __viewExtraShared_ = sh;
   return sh;
+}
+// Bao cao B muc 8-15 (Duyen 18/12/2026): tra danh sach ten sale nhom Quay + phong CSKH (tach rieng) de trinh duyet gom dong bySale. KHONG nam trong cache bao cao (dinh vao ket qua SAU reportBCached_) nen doi cai dat la co hieu luc ngay.
+function _bGroupNames_() {
+  var sh = _viewExtraShared_();
+  return { quay: (sh.quay || []).slice(), cskh: (sh.cskh || []).slice() };
 }
 function _viewExtraNames_(user) {
   var res = { sale: false, names: [] };
@@ -1879,7 +1899,7 @@ function _ntlNote_(method, action, token, src, ek) {
     action = String(action || '');
     if (!NTL_ACTIONS_[action]) return;
     var tokOk = !!(token && _sessVerify_(token));
-    var who = tokOk ? '' : _extKeyWho_(ek);
+    var who = tokOk ? '' : _extKeyWho_(ek, src);
     var cache = CacheService.getScriptCache();
     var key = _ntlKey_(), raw = cache.get(key), m = {};
     if (raw) { try { m = JSON.parse(raw) || {}; } catch (e0) { m = {}; } }

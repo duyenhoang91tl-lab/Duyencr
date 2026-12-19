@@ -13,13 +13,14 @@ srv.listen(0, async () => {
   const type = v => { $('mh-q').value = v; $('mh-q').dispatchEvent(new w.Event('input', { bubbles: true })); };
   ok(!$('mh-wrap').hidden, '?menh=1 mở thẳng màn Mệnh & chỉ số');
   ok(d.body.classList.contains('giaonly'), '?menh=1 ẩn phần viết tắt (giaonly)');
-  ok($('mh-copy-m').disabled && $('mh-copy-c').disabled, 'chưa gõ gì → 2 nút chép bị khoá');
+  ok($('mh-copy-m').disabled && $('mh-copy-c').disabled && $('mh-copy-d').disabled, 'chưa gõ gì → 3 nút chép bị khoá');
   type('1990');
   let t = $('mh-out').textContent;
   ok(/Mệnh Thổ/.test(t) && /Lộ Bàng Thổ/.test(t), 'năm 1990 → Mệnh Thổ – Lộ Bàng Thổ');
   ok(/Tương hợp/.test(t) && /Nên tránh/.test(t), 'có tương hợp / tương sinh / nên tránh');
   ok(/gõ đủ ngày/.test(t), 'chỉ có năm → nhắc gõ đủ ngày để xem chỉ số');
   ok(!$('mh-copy-m').disabled && $('mh-copy-c').disabled, 'chỉ năm → chép mệnh bật, chép chỉ số khoá');
+  ok(!$('mh-copy-d').disabled && /^Với mệnh của chị thì em khuyên mình nên lựa chọn màu đá tương sinh/.test(w.mhTextD) && !/Lộ Bàng Thổ/.test(w.mhTextD) && /Ngọc bên em có: Ngọc lam thủy, ngọc cẩm thạch, ngọc bích ạ/.test(w.mhTextD), '💎 nút Chép đá ngọc bật, nội dung đúng câu mẫu, tách riêng khỏi câu mệnh');
   type('29/03/1993');
   t = $('mh-out').textContent;
   ok(/Đường đời: 9/.test(t), '29/03/1993 → đường đời 9 (đúng ví dụ Duyên trong js/79-c)');
@@ -27,7 +28,7 @@ srv.listen(0, async () => {
   ok(/âm lịch/.test(t), 'có ngày đầy đủ → hiện ngày âm lịch');
   ok(!$('mh-copy-m').disabled && !$('mh-copy-c').disabled, 'đủ ngày → cả 2 nút chép bật');
   type('04/02/2000'); ok(/Canh Thìn|Kỷ Mão/.test($('mh-out').textContent) && /Kỷ Mão/.test($('mh-out').textContent), '04/02/2000 (trước Tết) → năm Kỷ Mão');
-  type('31/02/1990'); ok(/không hợp lệ|Chưa hiểu/.test($('mh-out').textContent) && $('mh-copy-m').disabled, 'ngày không tồn tại → báo lỗi, khoá nút chép');
+  type('31/02/1990'); ok(/không hợp lệ|Chưa hiểu/.test($('mh-out').textContent) && $('mh-copy-m').disabled && $('mh-copy-d').disabled, 'ngày không tồn tại → báo lỗi, khoá nút chép (cả đá ngọc)');
   type('abc'); ok(/Chưa hiểu/.test($('mh-out').textContent), 'gõ linh tinh → báo chưa hiểu');
   let copied = ''; w.navigator.clipboard = { writeText: x => { copied = x; return Promise.resolve(); } };
   type('15/03/1990'); $('mh-copy-m').click(); await new Promise(r => setTimeout(r, 50));

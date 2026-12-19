@@ -98,7 +98,7 @@ function _plOpenIdx(i){ var f = _pl.shown && _pl.shown[i]; if (f) _plOpenFolder(
 function _plResetInfo(k){ var c = _pl.counts[k] || {}; _pl.info = { text:c.info || '', by:'', at:'' }; _pl.editInfo = false; _pl.draft = _pl.info.text; _pl.infoMsg = '';
   _pl.srcImgs = []; _pl.srcMsg = ''; _pl.pick = false; _pl.pickQ = ''; _pl.srcTok++; if (_pl.cur) _pl.cur.alt = _plAltFor(k); }
 function _plAltFor(k){ try { var l = _plBuildList(); for (var i = 0; i < l.length; i++) if (l[i].key === k) return l[i].alt || ''; } catch(e){} return ''; }
-function _plOpenFolder(f){ _pl.cur = { key:f.key, name:f.name, group:f.group, combo:f.combo }; _pl.items = []; _pl.n = (_pl.counts[f.key] || {}).n || 0; _pl.up = ''; _plResetInfo(f.key); _plLoadFolder(); }
+function _plOpenFolder(f){ _pl.cur = { key:f.key, name:f.name, group:f.group, combo:f.combo }; _pl.items = []; _pl.n = (_pl.counts[f.key] || {}).n || 0; _pl.up = ''; _plResetInfo(f.key); _plLoadFolder(); _plSpEnsure(); }
 function _plBack(){ _pl.cur = null; _pl.up = ''; _plEnsureData(); }
 // Mở thư mục theo tên (dùng cho ô tìm nhanh toàn cục): chuyển sang tab rồi vào thẳng thư mục.
 function plibOpen(name, group){
@@ -106,6 +106,7 @@ function plibOpen(name, group){
   _pl.cur = { key:f.key, name:f.name, group:f.group, combo:f.combo }; _pl.items = []; _pl.n = (_pl.counts[f.key] || {}).n || 0; _pl.up = ''; _plResetInfo(f.key);
   var el = document.querySelector('[data-bar-id="plib"]');
   try { if (typeof switchTab === 'function') switchTab('plib', el); } catch(e){}
+  _plSpEnsure();
   return _plLoadFolder();
 }
 function _plSetQ(v){ _pl.q = v || ''; _pl.hi = 0; clearTimeout(_pl.timer); _pl.timer = setTimeout(_plRender, 150); }
@@ -356,6 +357,94 @@ function _plInfoBox(){
   if (_pl.infoMsg) h += '<div style="font-size:12px;color:' + (/^⚠/.test(_pl.infoMsg) ? '#b91c1c' : '#2b7a4b') + '">' + esc(_pl.infoMsg) + '</div>';
   return h + '</div>';
 }
+// ── 🛍️ Thông tin từ SHEET sản phẩm (Duyên 2026-12-17): tab "thông tin sản phẩm" trong file bảng giá → GAS spInfo / spInfoImage (không cần đăng nhập).
+//    Hiện cạnh khung 📝: TÊN, GIÁ, ẢNH, 💬 Ý nghĩa nên nói, ❓ Câu hỏi gợi mở, ✉️ Tin nhắn mẫu (mỗi khối có nút Chép). Khớp dòng sheet với sản phẩm đang mở:
+//    "Khóa ẩn" (phần trước dấu |) = tên SP, hoặc tên dòng = tên SP / tên thương mại, hoặc mọi từ của tên SP có trong tên dòng+khóa (≥2 từ). Không khớp → ô tìm tay. Không dùng DOM ngoài getElementById (test chạy trong vm).
+var _plSp = { items:null, loading:false, err:'', img:{}, sel:{}, q:'' };
+function _plSpUrl(qs){ return gsUrl + (gsUrl.indexOf('?') < 0 ? '?' : '&') + qs; }
+function _plSpVnd(k){ var n = Math.round(Number(k) || 0); if (n > 0 && n < 100000) n *= 1000; return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ'; }
+function _plSpFind(row){ var it = (_plSp.items || []); for (var i = 0; i < it.length; i++) if (it[i].row === row) return it[i]; return null; }
+function _plSpMatch(){
+  var f = _pl.cur, items = _plSp.items || [], out = [], seen = {};
+  if (!f) return out;
+  var k = _plKey(f.name), alt = _plKey(f.alt || ''), toks = k.split(' ').filter(Boolean);
+  items.forEach(function(x){
+    var hk = _plKey(String(x.hid || '').split('|')[0]), nk = _plKey(x.name), hay = ' ' + nk + ' ' + hk + ' ';
+    var hit = (hk && (hk === k || (alt && hk === alt))) || nk === k || (alt && nk === alt) || (toks.length >= 2 && toks.every(function(t){ return hay.indexOf(' ' + t + ' ') >= 0; }));
+    if (hit && !seen[x.row]){ seen[x.row] = 1; out.push(x); }
+  });
+  out = out.slice(0, 3);
+  (_plSp.sel[f.key] || []).forEach(function(r){ var x = _plSpFind(r); if (x && !seen[r]){ seen[r] = 1; out.push(x); } });
+  return out;
+}
+function _plSpSearch(q){
+  var toks = _plKey(q).split(' ').filter(Boolean), out = [];
+  if (!toks.length) return out;
+  (_plSp.items || []).forEach(function(x){ var hay = ' ' + _plKey(x.name + ' ' + x.group + ' ' + String(x.hid || '').split('|')[0]) + ' '; if (out.length < 8 && toks.every(function(t){ return hay.indexOf(' ' + t + ' ') >= 0; })) out.push(x); });
+  return out;
+}
+async function _plSpEnsure(){
+  if (!_plSp.items && !_plSp.loading){
+    _plSp.loading = true; _plSp.err = ''; _plRender();
+    try {
+      var d = await (await fetch(_plSpUrl('action=spInfo'), { redirect:'follow' })).json();
+      if (d && d.ok && Array.isArray(d.items)) _plSp.items = d.items; else _plSp.err = (d && d.error) || 'Chưa tải được thông tin sản phẩm.';
+    } catch(e){ _plSp.err = 'Không tải được thông tin sản phẩm.'; }
+    _plSp.loading = false; _plRender();
+  }
+  _plSpMatch().forEach(function(x){ _plSpImg(x.row, (_plSp.img[x.row] || {}).k || 0); });
+}
+async function _plSpImg(row, k){
+  var st = _plSp.img[row];
+  if (st && st.k === k && (st.state === 'ok' || st.state === 'loading' || st.state === 'none')) return;
+  _plSp.img[row] = { state:'loading', k:k, n:(st && st.n) || 0, src:'' };
+  try {
+    var d = await (await fetch(_plSpUrl('action=spInfoImage&row=' + row + '&k=' + k + '&w=500'), { redirect:'follow' })).json();
+    if (d && d.ok) _plSp.img[row] = { state:'ok', k:k, n:d.n || 1, src:'data:' + d.mimeType + ';base64,' + d.base64 };
+    else _plSp.img[row] = { state:(d && d.code === 'NOIMG') ? 'none' : 'err', k:k, n:(d && d.n) || 0, src:'', err:(d && d.error) || '' };
+  } catch(e){ _plSp.img[row] = { state:'err', k:k, n:0, src:'', err:'Chưa tải được ảnh.' }; }
+  if (_pl.cur) _plRender();
+}
+function _plSpNav(row, dir){ var st = _plSp.img[row]; if (!st || !(st.n > 1)) return; _plSpImg(row, (st.k + dir + st.n) % st.n); }
+function _plSpPick(row){ var f = _pl.cur; if (!f) return; var l = _plSp.sel[f.key] = _plSp.sel[f.key] || []; if (l.indexOf(row) < 0) l.push(row); _plSp.q = ''; _plRender(); _plSpImg(row, 0); }
+function _plSpQ(v){
+  _plSp.q = v || ''; var el = document.getElementById('pl-sp-res'); if (el) el.innerHTML = _plSpResHtml();
+}
+function _plSpResHtml(){
+  return _plSpSearch(_plSp.q).map(function(x){ return '<button class="btn sm" style="display:block;margin:4px 0;text-align:left" onclick="_plSpPick(' + x.row + ')">' + esc(x.name) + '</button>'; }).join('');
+}
+function _plSpCopy(row, key){
+  var x = _plSpFind(row), t = x ? String(x[key] || '') : ''; if (!t) return;
+  var done = function(){ if (typeof toast === 'function') toast('Đã chép — dán vào ô chat'); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch(e){ done(); }
+}
+function _plSpSec(x, icon, title, key){
+  if (!x[key]) return '';
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="font-size:13px">' + icon + ' ' + title + '</b><button class="btn sm" onclick="_plSpCopy(' + x.row + ',\'' + key + '\')">📋 Chép</button></div>' +
+    '<div style="white-space:pre-wrap;font-size:13px;line-height:1.5;padding:6px 8px;border-radius:8px;background:var(--bar,#f3f4f6)">' + esc(x[key]) + '</div>';
+}
+function _plSpCard(x){
+  var st = _plSp.img[x.row] || {}, price = x.priceK > 0 ? _plSpVnd(x.priceK) : String(x.priceText || '').split('\n')[0];
+  var h = '<div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(x.name) + '</b><span style="color:#c03960;font-weight:700;white-space:nowrap">' + esc(price) + '</span></div>';
+  if (x.group) h += '<div class="ml-m">' + esc(x.group) + '</div>';
+  if (st.state === 'ok') h += '<div style="text-align:center;margin:8px 0"><img alt="" style="max-width:100%;max-height:260px;border-radius:8px" src="' + esc(st.src) + '">' +
+    (st.n > 1 ? '<div><button class="btn sm" onclick="_plSpNav(' + x.row + ',-1)">‹</button> ' + (st.k + 1) + '/' + st.n + ' <button class="btn sm" onclick="_plSpNav(' + x.row + ',1)">›</button></div>' : '') + '</div>';
+  else if (st.state === 'loading') h += '<div class="ml-m">⏳ Đang tải ảnh…</div>';
+  else if (st.state === 'err') h += '<div class="ml-m">' + esc(st.err || 'Chưa tải được ảnh.') + '</div>';
+  var body = _plSpSec(x, '💬', 'Ý nghĩa nên nói', 'mean') + _plSpSec(x, '❓', 'Câu hỏi gợi mở', 'ask') + _plSpSec(x, '✉️', 'Tin nhắn mẫu', 'msg');
+  return h + (body || '<div class="ml-m">Dòng này chưa có nội dung tư vấn trong sheet.</div>') + '</div>';
+}
+function _plSpBox(){
+  var h = '<div class="ml-form" style="margin-bottom:12px"><div style="font-weight:700;font-size:14px">🛍️ Thông tin từ bảng sản phẩm (sheet)</div>';
+  if (_plSp.loading) return h + '<div class="ml-m">⏳ Đang tải…</div></div>';
+  if (_plSp.err) return h + '<div class="ml-m" style="color:#b91c1c">⚠ ' + esc(_plSp.err) + ' <button class="btn sm" onclick="_plSp.err=\'\';_plSpEnsure()">Tải lại</button></div></div>';
+  if (!_plSp.items) return h + '</div>';
+  var rows = _plSpMatch();
+  rows.forEach(function(x){ h += _plSpCard(x); });
+  if (!rows.length) h += '<div class="ml-m">Chưa có dòng nào khớp tên sản phẩm này trong sheet.</div>';
+  h += '<div style="margin-top:8px"><input id="pl-sp-q" class="ml-q" type="search" style="max-width:360px" placeholder="🔍 ' + (rows.length ? 'Xem thêm dòng khác trong sheet…' : 'Tìm dòng trong sheet…') + '" value="' + esc(_plSp.q) + '" oninput="_plSpQ(this.value)"><div id="pl-sp-res">' + _plSpResHtml() + '</div></div>';
+  return h + '</div>';
+}
 // ── Giao diện ──
 function _plFolderCard(f, i){
   var c = _pl.counts[f.key] || {}, n = c.n || 0;
@@ -372,6 +461,7 @@ function _plRenderFolder(){
     '<div style="font-size:17px;font-weight:700">' + (f.combo ? '🎁 ' : '📁 ') + esc(f.name) + '</div>' +
     '<span class="ml-m" style="font-weight:600">' + _pl.n + '/' + _pl.max + ' ảnh</span></div>';
   h += _plInfoBox();
+  h += _plSpBox();
   h += '<div class="ml-bar"><button class="btn primary"' + (full ? ' disabled title="Đã đủ ' + _pl.max + ' ảnh"' : '') + ' onclick="document.getElementById(\'pl-file\').click()">⬆ Tải ảnh lên</button>' +
     '<input id="pl-file" type="file" multiple accept="image/*" style="display:none" onchange="_plUpload(this.files);this.value=\'\'">' +
     '<button class="btn sm" onclick="_plLoadFolder()">↻</button>' +

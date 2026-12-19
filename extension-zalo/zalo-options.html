@@ -27,7 +27,7 @@
   <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
 
   <label>Khóa truy cập CRM (do admin cấp)</label>
-  <input type="password" id="extKey" placeholder="ek_..." autocomplete="off" />
+  <input type="password" id="extKey" placeholder="để trống = dùng khoá mặc định 11223344" autocomplete="off" />
   <div class="hint">Khóa riêng của extension Zalo, admin lấy trong Apps Script (hàm <code>xemKhoaExtension</code>). Không chia sẻ khóa này ra ngoài đội.</div>
 
   <button id="save">Lưu cài đặt</button>
@@ -77,6 +77,7 @@
     Thêm / sửa / xoá viết tắt ở <b>CRM → tab Zalo AI → ⌨️ Viết tắt</b> (dùng chung với Pancake AI). Tự cập nhật mỗi 5 phút.
   </div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="vtOn" /> Bật gõ tắt trên Zalo Web</label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="vtKw" /> 💡 Gợi ý khi gõ <span style="opacity:.7;font-size:12px">(mặc định TẮT — bật thì gõ chữ có trong từ khoá cũng hiện mẫu; TẮT: chỉ hiện khi gõ đúng viết tắt)</span></label>
   <div style="margin-top:10px">
     <label for="vtKey"><b>Phím gọi viết tắt</b> (riêng từng máy):</label>
     <input type="text" id="vtKey" maxlength="2" style="width:56px;text-align:center;font-size:16px" autocomplete="off" />

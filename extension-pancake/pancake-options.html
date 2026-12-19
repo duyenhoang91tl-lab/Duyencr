@@ -28,7 +28,7 @@
   </div>
 
   <label>Khóa truy cập CRM (do admin cấp) — <small>khác với "API Key" của AI bên dưới</small></label>
-  <input type="password" id="crmExtKey" placeholder="ek_..." autocomplete="off" />
+  <input type="password" id="crmExtKey" placeholder="để trống = dùng khoá mặc định 11223344" autocomplete="off" />
   <button id="saveCrmExtKey" type="button">Lưu khóa CRM</button> <span id="crmExtKeySaved"></span>
   <div class="hint">Khóa riêng của extension Pancake, admin lấy trong Apps Script (hàm <code>xemKhoaExtension</code>). Chỉ lưu trên máy này, không đồng bộ qua tài khoản Google.</div>
 
@@ -92,6 +92,7 @@
     Thêm / sửa / xoá viết tắt ở <b>CRM → tab Zalo AI → ⌨️ Viết tắt</b>. Tự cập nhật mỗi 5 phút; bấm nút dưới để cập nhật ngay.
   </div>
   <label class="checkbox-row" style="margin-top:10px"><input type="checkbox" id="vtOn" /> Bật gõ tắt trên Pancake / Messenger <span class="hint">(mặc định TẮT — ai cần mới bật; cũng bật/tắt nhanh được ở nút ⌨ trên panel Pancake AI)</span></label>
+  <label class="checkbox-row" style="margin-top:10px"><input type="checkbox" id="vtKw" /> 💡 Gợi ý khi gõ <span class="hint">(mặc định TẮT — BẬT: gõ chữ có trong từ khoá cũng hiện mẫu. TẮT: chỉ hiện khi gõ ĐÚNG viết tắt. Cũng bật/tắt nhanh ở nút 💡 trên panel)</span></label>
   <div style="margin-top:10px">
     <label for="vtKey"><b>Phím gọi viết tắt</b> (riêng từng máy):</label>
     <input type="text" id="vtKey" maxlength="2" style="width:56px;text-align:center;font-size:16px" autocomplete="off" />

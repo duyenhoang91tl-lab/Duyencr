@@ -386,10 +386,19 @@ function doPostCore_(e) {
     if (action === 'aiKeySave')           return aiKeySave_(data);
     if (action === 'aiKeyDelete')         return aiKeyDelete_(data);
     if (action === 'aiKeyTest')           return aiKeyTest_(data);
+    if (action === 'khExportCheck')       return khExportCheck_(data);   // chi duyenht xuat Excel danh sach KH (js/114-kh-export.js)
     if (action === 'posKeyStatus')        return posKeyStatus_(data);
     if (action === 'posKeySave')          return posKeySave_(data);
     if (action === 'posKeyDelete')        return posKeyDelete_(data);
     if (action === 'posKeyTest')          return posKeyTest_(data);
+    if (action === 'baseKeyStatus')       return baseKeyStatus_(data);   // API Base (Workflow): chi duyenht, key o Script Properties
+    if (action === 'baseKeySave')         return baseKeySave_(data);
+    if (action === 'baseKeyDelete')       return baseKeyDelete_(data);
+    if (action === 'baseKeyTest')         return baseKeyTest_(data);
+    if (action === 'baseJobsProbe')       return baseJobsProbe_(data);   // xem mau job Base (chi doc, duyenht)
+    if (action === 'baseOrdersPreview')   return baseOrdersPreview_(data);   // B3a: xem truoc don Base → dong DT TONG (chi doc, duyenht; CHUA ghi sheet)
+    if (action === 'baseOrdersImport')    return baseOrdersImport_(data);   // B3c: ghi don Base -> DT TONG (duyenht; mac dinh dryRun; bo qua luong POS)
+    if (action === 'baseOrdersImportAll') return baseOrdersImportAll_(data);   // ghi don Base tu NHIEU luong (12747+10641+11963, Settings baseImportFlows) — mac dinh xem truoc, chi duyenht
     if (action === 'posOrdersProbe')      return posOrdersProbe_(data);
     if (action === 'posOrdersSync')       return posSyncOrders_(data);   // B3b: doc don API POS → ghi sheet 'pos' (admin; mac dinh dryRun)
     if (action === 'posSyncStatus')       return posSyncStatus_(data);   // B3c: trang thai dong bo tu dong (admin)

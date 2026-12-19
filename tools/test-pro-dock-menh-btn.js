@@ -25,8 +25,8 @@ ok(R(mk(false), 'proMenhYear_("sinh 1990")') === '1990' && R(mk(false), 'proMenh
 
 // 3) proMenhCompute_
 let r = J(C, 'proMenhCompute_("1990")');
-ok(r.ok && /Mệnh Thổ – <span[^>]*>Lộ Bàng Thổ/.test(r.html) && r.reply.startsWith('Dạ anh/chị sinh năm 1990 (năm Canh Ngọ) thuộc mệnh Thổ – Lộ Bàng Thổ') && /xin ngày sinh/.test(r.reply) && !r.warn, '1990 → Lộ Bàng Thổ, câu gửi khách xưng anh/chị, nhắc xin ngày sinh');
-ok(/Màu tương hợp[^\n]*vàng, nâu/.test(r.reply) && /Màu tương sinh[^\n]*đỏ, hồng, tím/.test(r.reply) && /Màu nên tránh[^\n]*xanh lá cây/.test(r.reply), 'câu gửi khách có đủ 3 nhóm màu (tương hợp / tương sinh / nên tránh)');
+ok(r.ok && /Mệnh Thổ – <span[^>]*>Lộ Bàng Thổ/.test(r.html) && r.reply.startsWith('Dạ chị sinh năm 1990 (năm Canh Ngọ) thuộc mệnh Thổ – Lộ Bàng Thổ') && !/xin ngày sinh|Tết/.test(r.reply) && !r.warn, '1990 → Lộ Bàng Thổ, câu gửi khách xưng chị, KHÔNG còn dòng xin ngày sinh');
+ok(/Màu tương hợp[^\n]*vàng, nâu/.test(r.reply) && /Màu tương sinh[^\n]*đỏ, hồng, tím/.test(r.reply) && !/Màu nên tránh|xanh lá/.test(r.reply), 'câu gửi khách có 2 nhóm màu (tương hợp / tương sinh), KHÔNG còn dòng nên tránh');
 r = J(C, 'proMenhCompute_(" 04/02/2000 ","chị")');
 ok(r.ok && /Thành Đầu Thổ/.test(r.html) && /trước Tết/.test(r.html) && r.reply.startsWith('Dạ chị sinh ngày 4/2/2000') && !/xin ngày sinh/.test(r.reply), '04/02/2000 → trước Tết: Thành Đầu Thổ; xưng chị; không xin ngày sinh nữa');
 r = J(C, 'proMenhCompute_("05/02/2000")'); ok(/Bạch Lạp Kim/.test(r.html) && /Mệnh Kim/.test(r.html), '05/02/2000 → Bạch Lạp Kim');
@@ -49,11 +49,17 @@ $('#pro-menh-xh').value = 'anh'; $('#pro-menh-in').value = '1985'; $('#pro-menh-
 ok(/Hải Trung Kim/.test($('#pro-menh-out').textContent) && $('#pro-menh-reply').value.startsWith('Dạ anh sinh năm 1985'), 'Enter trong ô nhập cũng tính; đổi xưng hô sang "anh"');
 $('#pro-menh-in').value = 'xyz'; click($('[data-menh="go"]'));
 ok(/Chưa thấy năm sinh/.test($('#pro-menh-out').textContent) && $('#pro-menh-act').style.display === 'none', 'nhập sai: báo lỗi và ẩn khu sao chép');
+ok($('#pro-menh-dact').style.display === 'none', 'nhập sai: ẩn luôn ô 💎 gợi ý đá ngọc');
 $('#pro-menh-in').value = '1990'; click($('[data-menh="go"]')); $('#pro-menh-reply').value += '\nEm gửi chị tham khảo nhé'; click($('[data-menh="copy"]'));
 setTimeout(() => {
   ok(copied && copied.includes('Lộ Bàng Thổ') && copied.endsWith('tham khảo nhé') && /Đã sao chép/.test($('#pro-menh-msg').textContent), 'Sao chép lấy đúng nội dung đã sửa trong ô');
-  w.eval('proMenhOpen_()'); ok(w.document.querySelectorAll('#pro-menh').length === 1, 'mở lại không nhân đôi overlay');
-  click($('[data-menh="close"]')); ok(!$('#pro-menh'), 'nút × đóng overlay');
-  w.eval('proMenhOpen_()'); click($('#pro-menh')); ok(!$('#pro-menh'), 'bấm ra ngoài cũng đóng');
-  console.log('\nALL PRO-DOCK-MENH-BTN TESTS PASSED');
+  ok($('#pro-menh-dact').style.display === 'block' && /^Với mệnh của anh thì em khuyên mình/.test($('#pro-menh-da').value) && !/Lộ Bàng Thổ/.test($('#pro-menh-da').value), '💎 ô gợi ý đá ngọc riêng: đúng câu mẫu, xưng hô "anh", không lẫn câu mệnh');
+  $('#pro-menh-da').value += '\nEm gửi anh tham khảo nhé'; copied = null; click($('[data-menh="copyda"]'));
+  setTimeout(() => {
+    ok(copied && copied.startsWith('Với mệnh của anh') && copied.endsWith('tham khảo nhé') && !/Lộ Bàng Thổ/.test(copied) && /Đã sao chép/.test($('#pro-menh-dmsg').textContent), 'nút 💎 Sao chép lấy đúng nội dung ô đá ngọc (đã sửa), báo ở dòng riêng');
+    w.eval('proMenhOpen_()'); ok(w.document.querySelectorAll('#pro-menh').length === 1, 'mở lại không nhân đôi overlay');
+    click($('[data-menh="close"]')); ok(!$('#pro-menh'), 'nút × đóng overlay');
+    w.eval('proMenhOpen_()'); click($('#pro-menh')); ok(!$('#pro-menh'), 'bấm ra ngoài cũng đóng');
+    console.log('\nALL PRO-DOCK-MENH-BTN TESTS PASSED');
+  }, 30);
 }, 30);
