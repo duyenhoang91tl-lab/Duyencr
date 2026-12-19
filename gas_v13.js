@@ -15737,7 +15737,22 @@ function _baseJobCheck_(host, key, jid) {
     else (ll || []).forEach(function (x) { if (String(x.id) === jid) { inList = { found: true, titleLen: String(x.title || '').length, titleMoney: _baseMoneyFromTitle_(x.title), formField: !!_baseFormField_(x, 'tong_gia_tri_don_hang_ko_ship'), mappedGiaTriDon: baseJobToDtRow_(x, { workflowId: wf }).row[17] }; } });
   }
   out.inList = inList;
+  out.comments = _baseCommentProbe_(host, key, jid, g.json);
   return jsonOut_(out);
+}
+// ─── BINH LUAN CUA JOB (Duyen 2026-12-19: "tren Base co phan binh luan, chuyen tiep len CRM") — BUOC 1: CHI DO HINH DANG (chi doc, da che, KHONG luu gi) ───
+// Tai lieu chi cho biet ten endpoint: job/post/load {id, last_id} va job/comment/load {hid, method, position}; CHUA biet dinh dang phan hoi, y nghia hid, gia tri method/position → KHONG doan.
+// Lay: (1) phan activities trong job/get (co the chua binh luan), (2) job/post/load, (3) job/comment/load voi hid = id bai dang dau tien (neu co) hoac id job. Loi cua Base (neu thieu tham so) cung duoc ghi lai vi no cho biet tham so can gi.
+function _baseCommentProbe_(host, key, jid, getJson) {
+  var out = {}, act = getJson && typeof getJson === 'object' ? getJson.activities : null;
+  out.activities = act == null ? null : { type: Array.isArray(act) ? 'array' : typeof act, count: Array.isArray(act) ? act.length : 0, shape: _baseShape_({ activities: Array.isArray(act) ? act.slice(0, 3) : act }) };
+  var pl = _baseCall_(host, key, 'job/post/load', { id: jid });
+  out.postLoad = pl.error ? { error: pl.error } : _baseShape_(pl.json);
+  var plist = (!pl.error && pl.json) ? _baseFindList_(pl.json, 0) : null, first = plist && plist[0] ? String(plist[0].id) : '';
+  var hid = /^\d{1,18}$/.test(first) ? first : jid;
+  var cl = _baseCall_(host, key, 'job/comment/load', { hid: hid });
+  out.commentLoad = { hid: hid, hidFrom: /^\d{1,18}$/.test(first) ? 'baiDangDauTien' : 'maJob', result: cl.error ? { error: cl.error } : _baseShape_(cl.json) };
+  return out;
 }
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;

@@ -136,7 +136,7 @@ const chkReply = (listTitle) => (url, opts) => /job\/get/.test(url) ? { code: 20
 e = makeEnv(CFG, chkReply('<p>Tổng số tiền cần thanh toán: 3,500,000</p>'));
 r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
 ok(r.ok && r.id === '3711502' && r.workflowId === '12747' && r.workflowName === 'DON CAC KENH', 'kiem tra don: tra ma luong + ten luong');
-ok(urls(e).join() === 'job/get,workflow/jobs' && e.calls[0].opts.payload.id === '3711502' && e.calls[1].opts.payload.q === 'Nguyen Van A 0912345678' && e.calls[1].opts.payload.id === '12747', 'goi job/get roi workflow/jobs (q = name) de so voi ban trong danh sach');
+ok(urls(e).slice(0, 2).join() === 'job/get,workflow/jobs' && e.calls[0].opts.payload.id === '3711502' && e.calls[1].opts.payload.q === 'Nguyen Van A 0912345678' && e.calls[1].opts.payload.id === '12747', 'goi job/get roi workflow/jobs (q = name) de so voi ban trong danh sach');
 ok(r.mapped.giaTriDon === 3000000 && r.mapped.coc === '' && r.mapped.kenhBan === 'Page HT3' && r.mapped.saleBan === 'menbui2002' && r.mapped.coSdt === true && r.mapped.maBoDem === '1001T12/2026', 'ket qua anh xa cua job/get: gia tri don 3.000.000 tu title, kenh, sale, ma bo dem');
 ok(r.moneySources.formField === null && r.moneySources.titleMoney === 3000000 && r.moneySources.moneyLines.length === 2 && r.moneySources.moneyLines[0].label === 'Tổng giá trị đơn hàng (ko ship)' && /3,000,000/.test(r.moneySources.moneyLines[0].value) && r.moneySources.moneyLines[1].label === 'Giá trị cọc', 'liet ke dong tien o title (nhan + so tien), khong lay dong SDT/dia chi: ' + JSON.stringify(r.moneySources.moneyLines));
 ok(r.inList.found === true && r.inList.titleMoney === '' && r.inList.mappedGiaTriDon === '' && r.inList.formField === false, 'so voi danh sach: tim thay job nhung title trong danh sach KHONG co dong gia tri don → bat dung loi danh-sach-khac-job/get');
@@ -153,5 +153,42 @@ r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '999' });
 ok(r.ok === false && /khong tra ve job/.test(r.error), 'Base khong tra job → bao ro');
 e = makeEnv(CFG); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN2', jobId: '3711502' });
 ok(r.code === 'FORBIDDEN' && e.calls.length === 0, 'kiem tra don van chi duyenht');
+
+// ── BINH LUAN (Duyen 2026-12-19): buoc 1 = CHI DO HINH DANG job/post/load + job/comment/load + activities; chi doc, da che, khong luu gi
+const CMT = 'Khach Nguyen Van A 0912345678 o 12 Hàng Bạc hoi lai';
+const cmtReply = (o) => (url, opts) => /job\/get/.test(url) ? { code: 200, body: { code: 1, job: JOBX, activities: o.act === undefined ? [{ id: '5', type: 'comment', content: CMT, username: 'thuy1995' }, { id: '6', content: CMT }, { id: '7', content: CMT }, { id: '8', content: CMT }] : o.act } }
+  : /job\/post\/load/.test(url) ? (o.post || { code: 200, body: { code: 1, posts: [{ id: '7001', content: CMT, username: 'thuy1995', since: '1797581299' }, { id: '7002', content: CMT }] } })
+  : /job\/comment\/load/.test(url) ? (o.cmt || { code: 200, body: { code: 1, comments: [{ id: '9', content: CMT, username: 'menbui2002' }] } })
+  : /workflow\/jobs/.test(url) ? { code: 200, body: { code: 1, jobs: [JOBX] } } : defaultReply(url, opts);
+e = makeEnv(CFG, cmtReply({})); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(urls(e).join() === 'job/get,workflow/jobs,job/post/load,job/comment/load', 'kiem tra don: them job/post/load + job/comment/load (chi doc) sau 2 lan goi cu');
+const pc = e.calls.filter(c => /post\/load|comment\/load/.test(c.url));
+ok(pc[0].opts.payload.id === '3711502' && pc[1].opts.payload.hid === '7001' && r.comments.commentLoad.hid === '7001' && r.comments.commentLoad.hidFrom === 'baiDangDauTien', 'post/load nhan id job; comment/load nhan hid = id bai dang dau tien');
+ok(pc.every(c => c.opts.payload.access_token_v2 === KEY && c.url.indexOf(KEY) < 0 && !('method' in c.opts.payload) && !('position' in c.opts.payload)), 'khoa trong body (khong o URL); KHONG doan method/position');
+ok(r.comments.postLoad && r.comments.postLoad.paths && Object.keys(r.comments.postLoad.paths).some(k => /posts/.test(k)) && Object.keys(r.comments.commentLoad.result.paths).some(k => /comments/.test(k)), 'tra HINH DANG (duong dan truong) cua post/load va comment/load');
+ok(r.comments.activities.type === 'array' && r.comments.activities.count === 4, 'activities cua job/get: dem du 4 muc');
+ok(Object.keys(r.comments.activities.shape.paths).some(k => /activities/.test(k)) && JSON.stringify(r.comments.activities.shape.sample).split('hoi lai').length < 3, 'activities: chi lay mau toi da 3 muc');
+const dumpM = JSON.stringify(r); ['0912345678', 'Nguyen Van A', 'Hàng Bạc', 'Hang Bac', KEY].forEach(x => ok(dumpM.indexOf(x) < 0, 'hinh dang binh luan khong lo "' + x + '"'));
+ok(r.ok === true && r.mapped.giaTriDon === 3000000, 'ket qua kiem tra don cu van nguyen (them binh luan khong lam hong)');
+// khong co bai dang → hid = ma job
+e = makeEnv(CFG, cmtReply({ post: { code: 200, body: { code: 1, posts: [] } } })); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(e.calls.filter(c => /comment\/load/.test(c.url))[0].opts.payload.hid === '3711502' && r.comments.commentLoad.hidFrom === 'maJob', 'khong co bai dang → comment/load dung hid = ma job');
+// id bai dang khong phai so → khong dung (an toan)
+e = makeEnv(CFG, cmtReply({ post: { code: 200, body: { code: 1, posts: [{ id: 'x; drop', content: 'a' }] } } })); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(e.calls.filter(c => /comment\/load/.test(c.url))[0].opts.payload.hid === '3711502', 'id bai dang la chu/ky tu la → khong gui, dung ma job');
+// post/load loi → ghi loi, comment/load van thu, ca lenh van ok
+e = makeEnv(CFG, cmtReply({ post: { code: 200, body: { code: 0, message: 'access_token_v2_insufficient_scopes' } } })); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.ok && r.comments.postLoad.error && /pham vi/.test(r.comments.postLoad.error) && r.comments.commentLoad.result.paths && r.mapped.giaTriDon === 3000000, 'post/load loi pham vi → bao trong comments.postLoad, van thu comment/load, ket qua chinh khong hong');
+// comment/load loi (thieu tham so) → ghi lai thong diep Base (cho biet can tham so gi)
+e = makeEnv(CFG, cmtReply({ cmt: { code: 200, body: { code: 0, message: 'missing param method' } } })); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.ok && r.comments.commentLoad.result.error && /method/.test(r.comments.commentLoad.result.error), 'comment/load bao thieu tham so → ghi nguyen thong diep de biet can gi');
+// loi mang chua khoa → khong lo
+e = makeEnv(CFG, (url, opts) => /post\/load/.test(url) ? { throw: 'Request failed access_token_v2=' + KEY } : cmtReply({})(url, opts)); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.ok && JSON.stringify(r).indexOf(KEY) < 0 && r.comments.postLoad.error, 'loi mang o post/load chua khoa → khong lo khoa, khong nem');
+// khong co activities → null
+e = makeEnv(CFG, cmtReply({ act: null })); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN', jobId: '3711502' });
+ok(r.comments.activities === null, 'job/get khong co activities → null');
+// chi duyenht van khong goi gi
+e = makeEnv(CFG, cmtReply({})); r = e.post('baseJobsProbe_', { token: 'TOK-ADMIN2', jobId: '3711502' }); ok(r.code === 'FORBIDDEN' && e.calls.length === 0, 'binh luan: admin khac van khong goi Base');
 
 console.log(fails ? '\n' + fails + ' FAIL' : '\nALL BASE-PROBE TESTS PASSED'); process.exit(fails ? 1 : 0);
