@@ -1,3 +1,10 @@
+## 2026-12-17 (phiên Claude — MÃ SALE DẠNG CHỮ (VD "NA"): BƯỚC 1/4 XONG = BACKEND)
+- DUYÊN YÊU CẦU: ngoài số, admin gán mã chữ cho nhân viên cũng được (VD NA); thư mục sale nằm trong dropdown (= cách làm hiện tại, đã chốt).
+- ✅ BƯỚC 1: `gas_v13.js` (+ gas/*.gs) `vietTatSaleMap_` nhận mã SỐ 1–2 chữ số (như cũ) HOẶC 1–3 CHỮ CÁI (lưu HOA). Hàm thuần mới `_vtSaleKeyNorm_` loại mã dễ đọc nhầm với MÃ HOA (TC, TV, BG, XL, C, G, HD, BH, CS): trùng / bắt đầu bằng / là tiền tố (VD C, T, CA, TCA, B). Test `tools/test-viettat-salemap-gas.js` (+17 ca, phá thử 3 kiểu đều đỏ).
+- ĐANG LÀM: bước 2. ⏭ KẾ TIẾP: bước 2 = web CRM `js/57-viettat.js` (ô nhập mã nhận chữ, parse ký tự tắt theo mã sale dài nhất khớp trước, dropdown sắp xếp, nút "Thêm nhân viên chưa có mã" gợi ý mã); bước 3 = `extension-pancake/pancake-viettat.js`; bước 4 = `viettat.html` (+ kiểm app Android `android-viettat`).
+- ⚠ Cần deploy GAS (workflow deploy-gas tự chạy sau push; kiểm run xanh).
+
+
 ## 2026-12-17 (phiên Claude — GỘP MẪU TIN + VIẾT TẮT: BƯỚC 3/3 XONG = GÁN MÃ CHO NHÂN VIÊN MỚI) — chờ Duyên xác nhận
 - ✅ BƯỚC 3: khối admin "🏷 Gán mã sale" (mục Viết tắt) có nút "👥 Thêm nhân viên chưa có mã (N)": điền sẵn dòng cho tài khoản đang hoạt động chưa có mã (test 123, nhân viên mới…) với SỐ TRỐNG nhỏ nhất (7, 8…), admin kiểm lại rồi bấm Lưu (vẫn dùng `setSetting vtSaleMap`, không đổi backend). Sau khi lưu, nhân viên đó thành 1 mục có số trong dropdown Sale (lọc theo số đầu ký tự tắt như 6 sale gốc). `js/57-viettat.js` `?v=20261217b`, test `tools/test-viettat-crm-salemap.js` (+8 ca, phá thử 2 kiểu đều đỏ); 55 test viết tắt khác xanh.
 - ĐÃ XONG CẢ 3 BƯỚC: (1) gộp mục, (2) dropdown Sale + nhân viên chưa có mã, (3) gán mã. Sale mới tạo xuất hiện trong dropdown ngay (theo tài khoản CRM); muốn có SỐ như 6 sale gốc thì admin bấm nút trên + Lưu.

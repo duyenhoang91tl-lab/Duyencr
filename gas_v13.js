@@ -17988,6 +17988,18 @@ function _vtRowToObj_(r) {
 // ── MA SALE 1-6 CUA "MAU TRA LOI NHANH" (2026-12-09): ky tu tat = [so sale][MA HOA][chu thuong] vd 1TCchung5. Admin gan so -> ten sale, luu Settings key 'vtSaleMap' (JSON {"1":"Nga",...}).
 // Chua gan / hong / rong -> mac dinh 6 ten cu. Tra trong action 'vietTat' (field saleMap) cho app Viet Tat + extension Pancake AI. Ghi key nay = CHI ADMIN (xem danh sach key o doPost).
 var VT_SALE_DEFAULT_ = { '1': 'Ng\u00e0', '2': 'Th\u1ee7y', '3': 'Ph\u01b0\u01a1ng Anh', '4': 'Th\u01b0\u01a1ng', '5': 'Nguy\u1ec7t', '6': 'Ng\u1ecdc' };
+// 2026-12-17 (Duyen: "ngoai so thi minh gan ma cho nhan vien cung duoc, vi du NA"): MA SALE = so 1-2 chu so (nhu cu) HOAC 1-3 chu cai HOA (NA, NHA...).
+// Ma chu KHONG duoc trung / bat dau bang / la tien to cua MA HOA (TC, TV, BG, XL, C, G, HD, BH, CS) vi ky tu tat = [ma sale][MA HOA][chu thuong] se bi doc nham (vd ma "C" hay "T").
+// THUAN: tra khoa chuan (so bo so 0 dau; chu viet HOA) hoac '' neu khong hop le.
+var VT_CODES_ = ['TC', 'TV', 'BG', 'XL', 'C', 'G', 'HD', 'BH', 'CS'];
+function _vtSaleKeyNorm_(k) {
+  var key = String(k == null ? '' : k).trim();
+  if (/^[0-9]{1,2}$/.test(key)) return String(parseInt(key, 10));
+  if (!/^[A-Za-z]{1,3}$/.test(key)) return '';
+  var up = key.toUpperCase();
+  for (var i = 0; i < VT_CODES_.length; i++) { if (up.indexOf(VT_CODES_[i]) === 0 || VT_CODES_[i].indexOf(up) === 0) return ''; }
+  return up;
+}
 function vietTatSaleMap_() {
   var raw = null; try { raw = getSetting_('vtSaleMap'); } catch (e) { raw = null; }
   var m = raw;
@@ -17995,9 +18007,8 @@ function vietTatSaleMap_() {
   var out = {}, n = 0;
   if (m && typeof m === 'object' && !Array.isArray(m)) {
     Object.keys(m).forEach(function (k) {
-      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40);
-      if (/^[0-9]{1,2}$/.test(key) && name && n < 30) {   // "01" va "1" cung la sale 1 (ky tu tat chi co so); khoa chuan "1" luon thang "01" de ket qua khong phu thuoc thu tu khoa
-        var norm = String(parseInt(key, 10));
+      var key = String(k).trim(), name = String(m[k] == null ? '' : m[k]).trim().slice(0, 40), norm = _vtSaleKeyNorm_(key);
+      if (norm && name && n < 30) {   // "01" va "1" cung la sale 1; "na" va "NA" cung la NA; khoa chuan luon thang khoa chua chuan de ket qua khong phu thuoc thu tu khoa
         if (key !== norm && out[norm] !== undefined) return;
         if (out[norm] === undefined) n++;
         out[norm] = name;
