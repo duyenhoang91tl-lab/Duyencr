@@ -112,3 +112,10 @@ Bản Pancake của dock Trợ lý AI trên CRM (`js/38-pro-dock.js`). Nút mèo
 - Dropdown Thư mục chỉ liệt kê thư mục cấp 1 CÓ mẫu của sale + mã đang chọn (kèm số mẫu); đổi sale/mã làm thư mục đang chọn không còn tương ứng → tự bỏ chọn (`fixFolder`). Mousedown/phím ↑↓ trên `<select>` KHÔNG bị bảng chặn (nếu không dropdown không mở được).
 - Test: `tools/test-viettat-ext-saledrop.js` (phá thử 17 kiểu đều đỏ), `test-viettat-ext-filter.js`, `test-viettat-ext-edit.js`, `test-viettat-zalo-edit.js`. Cần `jsdom` (`NODE_PATH`).
 - Chưa làm: đồng bộ tên sale tự thêm lên server (hiện chỉ lưu máy này); web CRM đã có dropdown Sale riêng (`js/57-viettat.js`).
+
+## Nút 🚫 Quét từ cấm (panel Pancake AI) — cách đọc ô soạn tin & tự chẩn đoán (Duyên 2026-12-19)
+- Luồng: content (`scanBannedDraft_`) đọc tin đang soạn (`_readDraftText_`) → background `SCAN_BANNED` → GAS `scanBanned` (`scanBannedText_`, cùng bộ từ cấm + danh sách bỏ qua với Giám sát chat) → hiện đỏ/xanh.
+- `_readDraftText_` thử lần lượt: ô theo selector `replyBox` (nếu trỏ vào khung BỌC NGOÀI thì lấy chữ của textarea/contenteditable bên trong) → ô gõ focus gần nhất → ô đang focus → ô gõ nào trên trang đang có chữ (bỏ ô ẩn, bỏ ô trong panel). `null` = không thấy ô; `''` = ô trống.
+- Nút KHÔNG còn kẹt "Đang quét…": hẹn giờ 20 giây; extension vừa nạp lại → báo F5 ngay; lỗi GAS hiện kèm chi tiết thật (`errorRaw`) thay vì chỉ "Lỗi API"; báo sạch kèm số ký tự đã quét để CS biết nút đã đọc tin. Test: `tools/test-pancake-banned-scan.js`.
+- Giám sát chat phía server (quét hội thoại, báo admin) là chức năng KHÁC: chạy `chanDoanGiamSatChat()` trong Apps Script Editor để biết hỏng ở bước nào (trigger / mốc quét / webhook `pk_messages` / danh sách từ cấm / thông báo).
+

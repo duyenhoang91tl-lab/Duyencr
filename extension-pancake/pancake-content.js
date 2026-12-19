@@ -5747,12 +5747,37 @@
     if (!t || (panelEl && panelEl.contains(t))) return;
     if (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t.type === 'text' || t.type === 'search'))) _lastEditableEl_ = t;
   }, true);
+  // Đọc tin đang soạn. Thứ tự: ô theo selector của Pancake → ô gõ được focus gần nhất → ô đang focus → (cuối cùng) ô gõ nào trên trang đang có chữ.
+  // Selector trỏ vào KHUNG BỌC NGOÀI (không phải ô gõ) thì lấy chữ của ô gõ bên trong (textarea không có innerText → trước đây ra rỗng).
+  // null = không thấy ô nào; '' = thấy ô nhưng trống.
   function _readDraftText_() {
-    let box = null;
-    try { box = _slashGetChatBox_(); } catch (e) { box = null; }
-    if (!box || (panelEl && panelEl.contains(box))) box = (_lastEditableEl_ && document.body.contains(_lastEditableEl_)) ? _lastEditableEl_ : null;
-    if (!box) return null;
-    return (box.tagName === 'TEXTAREA' || box.tagName === 'INPUT') ? (box.value || '') : (box.innerText || box.textContent || '');
+    const inPanel = (el) => !!(el && panelEl && panelEl.contains(el));
+    const EDIT = 'textarea, [contenteditable="true"], [contenteditable=""], input[type="text"], input[type="search"]';
+    const txt = (el) => (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? (el.value || '') : (el.innerText || el.textContent || '');
+    const isEdit = (el) => !!(el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable || (el.getAttribute && /^(true|)$/.test(el.getAttribute('contenteditable') ?? 'x'))));
+    const read = (el, wrapperOk) => {
+      if (!el || inPanel(el) || !document.body.contains(el)) return null;
+      if (isEdit(el)) return txt(el);
+      if (!wrapperOk) return null;
+      const inner = Array.from(el.querySelectorAll(EDIT)).filter((x) => !inPanel(x));
+      if (!inner.length) return txt(el);
+      const vals = inner.map(txt); return vals.find((v) => v.trim()) ?? vals[0];
+    };
+    let box = null; try { box = _slashGetChatBox_(); } catch (e) { box = null; }
+    let seen = false;
+    for (const [el, wrapperOk] of [[box, true], [_lastEditableEl_, false], [document.activeElement, false]]) {
+      const v = read(el, wrapperOk); if (v === null) continue;
+      seen = true; if (v.trim()) return v;
+    }
+    let best = null;
+    document.querySelectorAll(EDIT).forEach((el) => {
+      if (inPanel(el)) return;
+      let hidden = false; try { hidden = el.type === 'hidden' || getComputedStyle(el).display === 'none'; } catch (e) {}
+      if (hidden) return;
+      const v = txt(el); if (v.trim() && (best === null || v.length > best.length)) best = v;
+    });
+    if (best !== null) return best;
+    return seen ? '' : null;
   }
   function _banWarnHtml_(hits) {
     const words = hits.map((h) => '“' + escapeHtml(h.word) + '”').join(', ');
@@ -5763,16 +5788,27 @@
     const out = panelEl?.querySelector('#pk-ban-result'), btn = panelEl?.querySelector('#pk-ban-btn');
     if (!out || !btn) return;
     const show = (cls, html) => { out.className = cls; out.innerHTML = html; out.style.display = ''; };
+    if (typeof _extInvalidated !== 'undefined' && _extInvalidated) { show('pk-ban-info', 'Extension vừa được cập nhật/nạp lại — bấm <b>F5</b> tải lại trang Pancake rồi quét lại.'); return; }
     const text = _readDraftText_();
     if (text === null) { show('pk-ban-info', 'Không tìm thấy ô soạn tin — bấm vào ô trả lời, gõ tin rồi bấm lại.'); return; }
     if (!text.trim()) { show('pk-ban-info', 'Ô trả lời đang trống — gõ tin rồi bấm quét.'); return; }
     btn.disabled = true; const old = btn.textContent; btn.textContent = 'Đang quét…';
+    let finished = false;
+    // Đồng hồ chờ: nếu phản hồi không bao giờ về (extension vừa nạp lại / service worker không trả lời) thì nút KHÔNG được kẹt ở "Đang quét…".
+    const timer = setTimeout(() => {
+      if (finished) return; finished = true; btn.disabled = false; btn.textContent = old;
+      show('pk-ban-info', 'Không nhận được phản hồi sau 20 giây. Bấm <b>F5</b> tải lại trang Pancake rồi quét lại (hay gặp sau khi extension vừa cập nhật).');
+    }, 20000);
     safeSendMessage_({ type: 'SCAN_BANNED', payload: { text } }, (resp) => {
+      if (finished) return; finished = true; clearTimeout(timer);
       btn.disabled = false; btn.textContent = old;
-      if (!resp?.ok) { show('pk-ban-info', 'Không quét được từ cấm: ' + escapeHtml(resp?.error || PK_API_ERR)); return; }
+      if (!resp?.ok) {
+        const raw = resp?.errorRaw && resp.errorRaw !== resp.error ? ' <small>(' + escapeHtml(resp.errorRaw) + ')</small>' : '';   // PK_API_ERR che nguyên nhân thật — kèm chi tiết để biết GAS lỗi gì
+        show('pk-ban-info', 'Không quét được từ cấm: ' + escapeHtml(resp?.error || PK_API_ERR) + raw); return;
+      }
       const hits = resp.data?.hits || [];
       if (hits.length) show('pk-ban-warn', _banWarnHtml_(hits));
-      else show('pk-ban-ok', '✅ Không có từ cấm trong tin đang soạn.');
+      else show('pk-ban-ok', '✅ Không có từ cấm trong tin đang soạn (' + text.trim().length + ' ký tự đã quét).');
     });
   }
 
