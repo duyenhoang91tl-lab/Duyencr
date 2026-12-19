@@ -5,6 +5,20 @@
 - ⚠ BÁO TRƯỚC: bật tự động = cứ 15 phút ghi THẬT vào `DT TỔNG ` (hoàn tác theo từng lần ở Nhật ký nhập). Luồng 10641/11963 chưa có giá/SĐT đầy đủ → dòng thiếu giá = 0 doanh thu (Duyên đã chốt chấp nhận). `truncated` (>500 job/luồng trong 2 ngày) chưa phân trang → sẽ báo trong log.
 - ⏭ VIỆC KẾ TIẾP: **B4-2 (web)** `js/112-base-key.js`: khối "⏱ Tự động ghi đơn Base" (trạng thái bật/tắt, lần chạy gần nhất + kết quả, nút Bật tự động (có xác nhận nói rõ ghi thật mỗi 15 phút) / Tắt). Sau đó: phân trang `page_id` khi >500 job/luồng; đối chiếu số tháng (DT TỔNG vs Base) nếu Duyên cần. Cần Duyên: chờ deploy-gas xanh; CHƯA bật gì. ĐANG LÀM: B4-2.
 
+## 2026-12-17 (phiên Claude — MÃ SALE DẠNG CHỮ (VD "NA"): BƯỚC 1/4 XONG = BACKEND)
+- DUYÊN YÊU CẦU: ngoài số, admin gán mã chữ cho nhân viên cũng được (VD NA); thư mục sale nằm trong dropdown (= cách làm hiện tại, đã chốt).
+- ✅ BƯỚC 1: `gas_v13.js` (+ gas/*.gs) `vietTatSaleMap_` nhận mã SỐ 1–2 chữ số (như cũ) HOẶC 1–3 CHỮ CÁI (lưu HOA). Hàm thuần mới `_vtSaleKeyNorm_` loại mã dễ đọc nhầm với MÃ HOA (TC, TV, BG, XL, C, G, HD, BH, CS): trùng / bắt đầu bằng / là tiền tố (VD C, T, CA, TCA, B). Test `tools/test-viettat-salemap-gas.js` (+17 ca, phá thử 3 kiểu đều đỏ).
+- ĐANG LÀM: bước 2. ⏭ KẾ TIẾP: bước 2 = web CRM `js/57-viettat.js` (ô nhập mã nhận chữ, parse ký tự tắt theo mã sale dài nhất khớp trước, dropdown sắp xếp, nút "Thêm nhân viên chưa có mã" gợi ý mã); bước 3 = `extension-pancake/pancake-viettat.js`; bước 4 = `viettat.html` (+ kiểm app Android `android-viettat`).
+- ⚠ Cần deploy GAS (workflow deploy-gas tự chạy sau push; kiểm run xanh).
+
+
+
+
+## 2026-12-18 (API BASE B3b-5: XEM TRƯỚC HIỆN PHÂN LOẠI / CỌC / TỔNG / CHÊNH) — XONG, push main (web: Ctrl+F5)
+- Duyên bấm 👁 Xem trước 12747 sau B3b-4: giá đã đúng (10.000.000 / 7.600.000 / 3.300.000…), mọi job có SĐT, 30 thêm mới, 1 thất bại, **1 thiếu tiền** (job 3710771: tổng 0, title không có dòng "Tổng giá trị đơn hàng (ko ship)").
+- ✅ `js/112-base-key.js` (`?v=20261218e`): mỗi dòng xem trước thêm phân loại, "cọc X" (0 vẫn hiện), "tổng X" / "chưa có tiền", "chênh X" (âm giữ nguyên; rỗng thì ẩn). Test-base-key-ui +3 ca; phá thử 4 kiểu đều đỏ.
+- ⏭ VIỆC KẾ TIẾP: **B3c** = ghi thật. Đề xuất: action admin `baseOrdersImport` (mặc định dryRun, chỉ luồng 12747, bỏ 15444 vì lấy từ POS), upsert theo id Base ở cột T qua `importSheetRows` (job đã có → cập nhật, chưa có → thêm), có giới hạn số ngày/số job mỗi lần. CẦN Duyên chốt: (1) có ghi cả job "Thất bại" và đang chạy giai đoạn "Tiếp nhận đơn" (tiền có thể còn 0) hay chỉ từ giai đoạn nào; (2) job đang chạy đổi giai đoạn/giá sau này có được cập nhật đè không. Rồi B4 (công tắc báo cáo + đối chiếu số). ĐANG LÀM: chờ Duyên chốt 2 câu trên.
+
 ## 2026-12-19 (API BASE: ĐỐI CHIẾU XEM TRƯỚC 12747 + KIỂM TRA JOB 10641) — GHI NHẬN, push main (không đổi code)
 - ✅ Kiểm tra 1 đơn **2361861 (luồng 10641, tên "QT xử lý đơn theo kênh (MỚI)")**: CRM đọc đúng giá 5.300.000 (từ title; list và job/get cùng kết quả), cọc 5.340.000, kênh/sale/phân loại đủ → bộ đọc hiện tại xử lý được 10641, không cần sửa.
 - ✅ Xem trước 12747 (30 dòng mẫu): Duyên đối chiếu **3711492 = 2.250.000 đúng**; kênh/sale/phân loại/cọc/tổng hợp lý. Chỉ 1 dòng "chưa có tiền" trong 30 dòng: job **3710771** (Đóng hàng, cọc 0, kênh Fb Phạm Thu Hiền) — cần Duyên mở trên Base xem có giá không. Tổng báo 2 job thiếu giá / 1 thiếu SĐT / 8 thất bại.
