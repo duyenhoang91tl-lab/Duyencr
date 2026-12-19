@@ -7234,6 +7234,8 @@ function _todayYm_() {
 // tranh phai quet lai sheet don cho moi lan bam Loc/doi bo loc trong Bao cao F.
 // TOI UU 2026-11-30 (do that: orgOverview kpiSale 94 s ~ 3 thang x ~30 s moi lan chay Bao cao B day du): (1) cache TUNG THANG — thang DA QUA giu 30 phut
 // (it doi), thang hien tai 5 phut nhu cu; (2) known (tuy chon) = {'YYYY-MM': bySale[]} B da tinh san cho DUNG ca thang do -> khong tinh lai. Ket qua KHONG doi.
+// TOI UU 2026-12-20 (do orgOverview that: kpiSale 33 s, trong do doanh thu 3 thang DA QUA ~31 s vi cache 30 phut het la tinh lai ~10 s/thang moi lan nhip tim lam nong): thang da qua giu 6 gio (toi da cua CacheService).
+var SALE_MONTHLY_PAST_TTL_S_ = 21600;
 function _computeSaleMonthlyRevenue_(months, known) {
   var cKey = 'saleMonthlyRev_v2_' + months[0] + '_' + months[months.length - 1];
   try { var cached = _cacheGetBig_(cKey); if (cached) return JSON.parse(cached); } catch (e) {}
@@ -7244,7 +7246,7 @@ function _computeSaleMonthlyRevenue_(months, known) {
     if (!list) {
       var res = buildSalesReportB_({ dateFrom: _ymFirstDay_(ym), dateTo: _ymLastDay_(ym), skipCloseRate: true });   // chi dung bySale
       list = (res.bySale || []).map(function(s) { return { name: s.name, giaTri: s.giaTri }; });
-      try { _cachePutBig_(mKey, JSON.stringify(list), ym < curYm ? 1800 : 300); } catch (e2) {}
+      try { _cachePutBig_(mKey, JSON.stringify(list), ym < curYm ? SALE_MONTHLY_PAST_TTL_S_ : 300); } catch (e2) {}
     }
     list.forEach(function(s) {
       if (!out[s.name]) out[s.name] = {};
