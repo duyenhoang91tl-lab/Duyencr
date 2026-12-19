@@ -43,19 +43,6 @@
     <string name="menu_template">Download sample form (CSV)</string>
     <string name="menu_suggest_on">💡 Suggestions: ON (tap to turn off)</string>
     <string name="menu_suggest_off">💡 Suggestions: OFF (tap to turn on)</string>
-    <string name="gd_title">✍ Type &amp; translate</string>
-    <string name="gd_copied">Copied</string>
-    <string name="gd_translating">Translating…</string>
-    <string name="gd_unknown">Language not recognised yet — try typing more</string>
-    <string name="gd_same">The text is already in %1$s — choose another language to translate to</string>
-    <string name="gd_downloading">Downloading translation pack %1$s → %2$s (first time only, needs internet)…</string>
-    <string name="gd_detected">Detected: %1$s</string>
-    <string name="gd_fail">Could not translate (check your internet the first time the pack downloads): %1$s</string>
-    <string name="gd_error">error</string>
-    <string name="gd_translate_to">Translate to: %1$s  ▾</string>
-    <string name="gd_input_hint">Type here (e.g. the weather is lovely today)</string>
-    <string name="gd_copy">📋 Copy</string>
-    <string name="gd_result_hint">The translation appears here</string>
     <string name="guide_title">Get started in 3 steps</string>
     <string name="guide_s1">1. Tap \"Open Accessibility\" › choose \"%1$s\" › turn the switch on › tap Allow.</string>
     <string name="guide_s2">2. Open Zalo / Messenger / Pancake and type your shortcut (e.g. ch) WITHOUT pressing space — the template panel appears. Or tap a chat field, then the round floating button, to browse templates.</string>
@@ -66,7 +53,6 @@
     <string name="lang_title">Choose language</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Shortcuts</string>
-    <string name="tab_translate">Translate</string>
     <string name="toast_exported">File exported</string>
     <string name="toast_imported">Imported %1$d items</string>
     <string name="toast_bad_file">Invalid file</string>

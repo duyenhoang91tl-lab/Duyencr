@@ -3,8 +3,9 @@
 - ✅ Bước 1/5 — MainActivity.kt: bỏ tab ✍ Gõ dịch; thanh tab chỉ hiện khi đã kết nối web CRM (trước đây luôn hiện chỉ để có chỗ bấm sang Gõ dịch). GoDich.kt còn nguyên nhưng không còn ai gọi nên vẫn biên dịch được.
 - ✅ Bước 2/5 — xoá GoDich.kt (màn hình + gọi ML Kit) và 2 thư viện com.google.mlkit:translate, language-id khỏi app/build.gradle.kts (app nhẹ hơn, không còn tải gói ngôn ngữ). Không còn mã nào import com.google.mlkit.
 - ✅ Bước 3/5 — xoá GoDichLogic.kt (logic thuần của Gõ dịch) + test/GoDichLogicTest.kt + test/run-godich-test.sh. test/run-all.sh tự quét run-*.sh nên không cần sửa; còn 5 bộ test Kotlin (Combo, QuickBtn, SnipFilter, SnipUsage, StoreOverride).
+- ✅ Bước 4/5 — i18n: xoá i18n/t_godich.py (13 chuỗi gd_*) + khoá tab_translate ở t_main.py, sinh lại 8 strings.xml (còn 193 khoá × 8 ngôn ngữ); gen_strings --check và --verify đều OK. Không commit __pycache__ (repo đang theo dõi sẵn, đổi mỗi lần chạy).
 - ĐANG LÀM: không
-- ➡️ VIỆC KẾ TIẾP: Bước 4: xoá i18n/t_godich.py + khoá tab_translate trong i18n/t_main.py rồi chạy python3 i18n/gen_strings.py để sinh lại strings.xml (--check, --verify). Bước 5: README + kiểm lần cuối.
+- ➡️ VIỆC KẾ TIẾP: Bước 5: sửa README-vi.md (bảng so sánh, mục Gõ dịch, danh sách test), store/*.md nếu còn nhắc Gõ dịch + dịch thuật; rồi kiểm lần cuối (grep, run-all.sh nếu tải được kotlinc).
 
 ## 2026-12-17 (phiên Claude — PHÒNG BAN: HIỆN TEAM THEO PHÒNG + GÁN TEAM VẼ LẠI NGAY) — XONG, push main
 - Duyên báo: gán team vào phòng → "đã lưu" nhưng danh sách team không hiện; vào phòng chỉ có nút xóa. LÚC SỬA phát hiện phiên khác ĐÃ làm phần "thành viên + chức vụ theo phòng" (👥 Thành viên, chuyển phòng, thành viên/leader team) → mình BỎ bản trùng (nhánh local `backup-dept-mine`, không push) và chỉ bổ sung phần còn thiếu trên nền của họ.

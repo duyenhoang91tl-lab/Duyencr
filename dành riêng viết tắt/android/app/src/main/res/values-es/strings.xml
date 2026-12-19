@@ -42,19 +42,6 @@
     <string name="menu_template">Descargar formulario de ejemplo (CSV)</string>
     <string name="menu_suggest_on">💡 Sugerencias: SÍ (toca para desactivar)</string>
     <string name="menu_suggest_off">💡 Sugerencias: NO (toca para activar)</string>
-    <string name="gd_title">✍ Escribir y traducir</string>
-    <string name="gd_copied">Copiado</string>
-    <string name="gd_translating">Traduciendo…</string>
-    <string name="gd_unknown">Idioma aún no reconocido: prueba a escribir más</string>
-    <string name="gd_same">El texto ya está en %1$s: elige otro idioma al que traducir</string>
-    <string name="gd_downloading">Descargando el paquete de traducción %1$s → %2$s (solo la primera vez, requiere internet)…</string>
-    <string name="gd_detected">Detectado: %1$s</string>
-    <string name="gd_fail">No se pudo traducir (comprueba tu conexión la primera vez que se descarga el paquete): %1$s</string>
-    <string name="gd_error">error</string>
-    <string name="gd_translate_to">Traducir a: %1$s  ▾</string>
-    <string name="gd_input_hint">Escribe aquí (p. ej. hoy hace un día precioso)</string>
-    <string name="gd_copy">📋 Copiar</string>
-    <string name="gd_result_hint">La traducción aparece aquí</string>
     <string name="guide_title">Empieza en 3 pasos</string>
     <string name="guide_s1">1. Toca \"Abrir Accesibilidad\" › elige \"%1$s\" › activa el interruptor › toca Permitir.</string>
     <string name="guide_s2">2. Abre Zalo / Messenger / Pancake y escribe tu atajo (p. ej. ch) SIN pulsar espacio: aparece el panel de plantillas. O toca un campo de chat y el botón redondo flotante para explorar plantillas.</string>
@@ -65,7 +52,6 @@
     <string name="lang_title">Elegir idioma</string>
     <string name="tab_web">Web</string>
     <string name="tab_shortcuts">Atajos</string>
-    <string name="tab_translate">Traducir</string>
     <string name="toast_exported">Archivo exportado</string>
     <string name="toast_imported">Se importaron %1$d elementos</string>
     <string name="toast_bad_file">Archivo no válido</string>
