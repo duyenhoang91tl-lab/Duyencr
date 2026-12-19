@@ -19,6 +19,7 @@ function doGet(e) {
   if (KHD_GET_ACTIONS_[action] === 1) return khdDoGet_(p);   // thao luan khach (noi bo): tu kiem token
   if (LOYALTY_GET_ACTIONS_[action] === 1) return loyaltyDoGet_(action, p);
   if (action === 'luckyDrawHistory') return luckyDrawHistory_(p);   // Ma boc tham B7: lich su boc tham (token, admin)
+  if (action === 'luckyReqList') return luckyReqList_(p);   // Ma boc tham: yeu cau xin them ma cho Quan ly duyet
   if (action === 'luckyList' || LUCKY_GET_ACTIONS_[action] === 1) return luckyList_(p);   // Ma boc tham: danh sach (token, ai dang nhap cung xem)
   if (action === 'menhContentGet') return menhContentGet_(p);   // Meo AI menh: noi dung y nghia da/ngoc admin sua (token, admin)
   if (TICKET_GET_ACTIONS_[action] === 1) return ticketDoGet_(action, p);   // Ticket (token): danh sach

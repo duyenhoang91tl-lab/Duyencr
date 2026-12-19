@@ -28,7 +28,7 @@ html.ev-boot #empty-view .ev-spin{display:flex}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/00-tokens.css?v=20261114b"><!-- R1: mã thiết kế --ui-* (chỉ thêm biến, chưa đổi giao diện); PHẢI nạp trước 01-base -->
-<link rel="stylesheet" href="css/01-base.css?v=20261211d">
+<link rel="stylesheet" href="css/01-base.css?v=20261219e">
 <link rel="stylesheet" href="css/02-style.css?v=20261126a">
 </head>
 <body>
@@ -549,9 +549,9 @@ window.addEventListener('load',function(){var s=document.createElement('script')
             ➕ Thêm KH / Đơn mới
           </button>
         </div>
-        <button class="btn sm" onclick="exportCSV()">
+        <button class="btn sm" id="kh-csv-btn" style="display:none" title="Chỉ tài khoản duyenht: xuất CSV đúng danh sách khách đang lọc trên màn hình (đủ nguồn + chống trùng: nút 📗 Xuất Excel KH)" onclick="exportCSV()">
           <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Xuất CSV
+          Xuất CSV (đang lọc)
         </button>
       </div>
       <!-- YEAR/MONTH/HOUR FILTER BAR -->
@@ -1919,7 +1919,7 @@ function openBcLogModal(phone){
 <script src="js/34-pro-charts.js?v=20261211d"></script>
 <script src="js/36-pro-home.js?v=20261126a"></script>
 <script src="js/38-pro-dock.js?v=20261217d"></script>
-<script src="js/39-fn-notify.js?v=20261214a"></script>
+<script src="js/39-fn-notify.js?v=20261219a"></script>
 <script src="js/40-fn-rolesettings.js?v=20261126a"></script>
 <script src="js/41-fn-pkchat.js?v=20261116a"></script>
 <script src="js/42-fn-socialchat.js?v=20261116a"></script>
@@ -1944,7 +1944,7 @@ function openBcLogModal(phone){
 <script src="js/59-fn-mobilefit.js?v=20261115g"></script>
 <script src="js/57-viettat.js?v=20261217c"></script>
 <script src="js/58-auto-cust-link.js?v=20261126a"></script>
-<script src="js/59-conn-diag.js?v=20261202b"></script>
+<script src="js/59-conn-diag.js?v=20261219a"></script>
 <script src="js/59-report-drill.js?v=20261209c"></script>
 <script src="js/60-team-bonus.js?v=20261128a"></script>
 <script src="js/60-kt-recon-stub.js?v=20261214a"></script><!-- cửa vào Đối soát (nạp ngay); 5 file dưới nạp KHI BẤM (LazyJs module kt-recon) -->
@@ -1996,8 +1996,9 @@ function openBcLogModal(phone){
 <script src="js/99-c-loyalty-card.js?v=20261130a"></script><!-- Diem tich luy muc 9 buoc 2c: khoi Hang & diem trong ho so khach (tai luoi, goi GAS loyaltyGet/loyaltyRedeem); go = xoa dong nay + file js -->
 <script src="js/99-d-crm-order.js?v=20261217d"></script><!-- Len don tren CRM buoc 2/4: tab "Tao don" (GAS crmOrderSave, sheet rieng "Don CRM"); nap SAU js/40 (registerExtraTab); go = xoa dong nay + id taodon trong js/29 -->
 <script src="js/99-f-crm-order-pick.js?v=20261129e"></script><!-- Tao don: o chon co tim kiem (dropdown / @tag) cho khoi Thong tin don; nap SAU js/99-d-crm-order.js -->
-<script src="js/99-d-crm-orders.js?v=20261219a"></script><script src="js/99-m-crm-order-edit.js?v=20261214a"></script><!-- sua don CRM 3/3 --><script type="text/lazy" data-lazy="posorders" src="js/110-pos-orders.js?v=20261214c"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><script type="text/lazy" data-lazy="poskey" src="js/109-pos-key.js?v=20261215d"></script><script type="text/lazy" data-lazy="basekey" src="js/112-base-key.js?v=20261219d"></script><!-- NHẬP API KEY POS (admin): nạp khi bấm mục 🔌 Kết nối POS ở menu trái (Cài đặt team, js/29-sidenav.js); gỡ = xoá dòng này + mục act:poskey + stub ở js/29 + file js --><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
-<script type="text/lazy" data-lazy="lucky" src="js/111-lucky.js?v=20261218a"></script><!-- MA BOC THAM B4a: tab "Ma boc tham" (GAS luckyCreate); nap khi bam menu (LazyJs); go = xoa dong nay + act:lucky + stub trong js/29 + file js -->
+<script src="js/99-d-crm-orders.js?v=20261219a"></script><script src="js/99-m-crm-order-edit.js?v=20261214a"></script><!-- sua don CRM 3/3 --><script type="text/lazy" data-lazy="posorders" src="js/110-pos-orders.js?v=20261214c"></script><script src="js/106-amis-core.js?v=20261204a"></script><script src="js/107-amis-ui.js?v=20261208a"></script><script src="js/108-quick-actions.js?v=20261209a"></script><script type="text/lazy" data-lazy="poskey" src="js/109-pos-key.js?v=20261215d"></script><script type="text/lazy" data-lazy="basekey" src="js/112-base-key.js?v=20261219e"></script><!-- NHẬP API KEY POS (admin): nạp khi bấm mục 🔌 Kết nối POS ở menu trái (Cài đặt team, js/29-sidenav.js); gỡ = xoá dòng này + mục act:poskey + stub ở js/29 + file js --><!-- PHIM TAT B / Up tren thanh dau + phim tat man hinh chinh (manifest shortcuts); go = xoa dong nay + shortcuts trong manifest --><!-- XUẤT HĐ AMIS: nút ở tab Đơn hàng (admin/kế toán); gỡ = xoá 2 script này + nút trong js/99 --><!-- DON CRM buoc 3/4: tab "Don CRM" liet ke + xem chi tiet (GAS crmOrders); nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id crmorders trong js/29 -->
+<script src="js/113-kh-export-stub.js?v=20261218a"></script><script type="text/lazy" data-lazy="khexport" src="js/114-kh-export.js?v=20261218a"></script>
+<script type="text/lazy" data-lazy="lucky" src="js/111-lucky.js?v=20261219b"></script><!-- MA BOC THAM B4a: tab "Ma boc tham" (GAS luckyCreate); nap khi bam menu (LazyJs); go = xoa dong nay + act:lucky + stub trong js/29 + file js -->
 <script src="js/99-kenh-stub.js?v=20261214a"></script><!-- cửa vào Đơn các kênh (nạp ngay); 7 file kenh nạp KHI MỞ tab (LazyJs module kenh) -->
 <script type="text/lazy" data-lazy="kenh" src="js/100-a-kenh-board.js?v=20261207a"></script><!-- DON CAC KENH B2/8: tab "Don cac kenh" = bang don theo giai doan kieu Base (GAS kenhBoard/kenhMove); chua ham dung chung _kn* cho B3-B6; nap SAU js/40 (registerExtraTab); go = xoa dong nay + file js + id kenhboard trong js/29 -->
 <script type="text/lazy" data-lazy="kenh" src="js/100-b-kenh-create.js?v=20261129b"></script><!-- DON CAC KENH B3/8: hop "Tao nhiem vu moi" (GAS kenhSave); nap SAU js/100-a; go = xoa dong nay + file js -->

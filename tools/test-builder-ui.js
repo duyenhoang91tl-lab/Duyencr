@@ -23,7 +23,7 @@ const norm = h => normStyle(h).replace(/\s*<div class="pk-cart-vang-row"[\s\S]*?
 const P_BLD_CONSTS = ['PK_CTKM_TTL_MS', '_bldBlank_', '_priceOfItem_', '_stoneLabel_'], P_BLD_LETS = ['_flatItems', '_flatMode', '_flatLoading', '_liveTimer', '_ctkmRows', '_ctkmLoading', '_bld', '_showCtkmInfo'];
 const P_BLD_FUNCS = ['_normPriceRow_', '_setBldMsg_', 'initBuilder_', 'loadFlat_', 'loadCtkm_', '_ctkmRowText_', '_ctkmForProduct_', '_liveSearch_', 'renderBuilderDyn_', '_refreshBldTotal_', '_bindBuilder_'];
 const P_CART_FUNCS = ['_applyPromo_', '_lineTotal_', '_cartKey_', 'loadCartForCurrentPhone_', 'saveCart_', 'addToCart_', '_updateCartItem_', '_cartTotals_', '_renderCartTotal_', 'sanitizeProductName_', '_sentenceCase_', '_buildCartSummaryText_', 'renderCart_', 'updateGoldUnitLabel_'];
-const P_HELP = ['_hasGoldPlating_', '_stripVNlocal_', '_fold_', '_vnSort_', '_itemNames_', '_grpNote_', '_parseNumberedList_', '_splitTopLevel_', '_parseMaterialTree_'];
+const P_HELP = ['_needCamThach_', '_kieuChoices_', '_cartNameWarnings_', '_stdOf_', '_hasGoldPlating_', '_stripVNlocal_', '_fold_', '_vnSort_', '_itemNames_', '_grpNote_', '_parseNumberedList_', '_splitTopLevel_', '_parseMaterialTree_'];
 const pstate = ['PK_GOLD_KARATS', '_cartItems', '_cartExtra', '_cartLoadedFor', 'PK_SHIP_FEE', 'PRODUCT_NAME_OVERRIDES'].map(n => declSpan(psrc, n)).join('\n');
 const tabsStart = psrc.indexOf("    panelEl.querySelectorAll('.pk-price-mode-btn').forEach((btn) => {"), tabsEnd = psrc.indexOf("    panelEl.querySelector('#pk-cart-add-manual')");
 const pconsts = ['PK_FLAT_TTL_MS', 'PK_COLOR_OPTS', 'PK_SHADE_OPTS'].map(n => declSpan(psrc, n)).join('\n');

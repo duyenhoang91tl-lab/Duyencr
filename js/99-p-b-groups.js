@@ -10,7 +10,7 @@
 //  Thuần tính toán + dựng HTML (test: tools/test-b-groups.js). Được gọi từ _srRenderB (js/11) trong khối chỉ admin.
 // ═══════════════════════════════════════════════════════════════════════════
 var _BG_BOSSES_ = [{ key: 'tam', label: 'Tâm' }, { key: 'hung', label: 'Hưng' }, { key: 'huy', label: 'Huy' }, { key: 'xoan', label: 'Xoan' }];
-var _BG_ROWS_CACHE_ = null;   // { d, rows, groups, teams } của lần vẽ gần nhất — để ô lọc mục 14 vẽ lại không cần tải lại báo cáo
+var _BG_ROWS_CACHE_ = null;   // { d, rows, groups, teams } của lần vẽ gần nhất — để ô lọc mục 15 vẽ lại không cần tải lại báo cáo
 
 function _bgNameSet_(names){
   var o = {};
@@ -117,7 +117,7 @@ function _bgBossTableHtml_(d, rows, sets){
   });
   return h + '</tbody></table><div class="sr-sub" style="margin-top:6px">Một người ở 2 team của 2 Boss khác nhau sẽ có mặt ở cả 2 dòng, nên không cộng dòng Boss lại thành tổng công ty.</div>';
 }
-// Ô lọc mục 14 — các nhóm của mục 1–13
+// Ô lọc mục 15 — các nhóm của mục 1–14
 function _bgFilterDefs_(sets){
   var f = [['all', 'Toàn công ty'], ['kdAll', 'Phòng KD (KD 1 + KD 2)'], ['kd1', 'Phòng KD 1'], ['kd2', 'Phòng KD 2'], ['quay', 'Quầy'], ['cskh', 'CSKH'], ['quayCskh', 'Quầy + CSKH']];
   _BG_BOSSES_.forEach(function(b){ f.push(['boss:' + b.key, 'Boss ' + b.label]); });
@@ -128,7 +128,7 @@ function _bgFilterRows_(rows, sets, key){
   if (key.indexOf('boss:') === 0){ var B = sets.boss[key.slice(5)]; return B ? _bgPick_(rows, B.set) : []; }
   return sets[key] ? _bgPick_(rows, sets[key]) : [];
 }
-function _bgList14Html_(d, rows, sets, key){
+function _bgListAllHtml_(d, rows, sets, key){
   var m = key && key.indexOf('boss:') === 0 ? sets.boss[key.slice(5)] : null;
   if (m && !Object.keys(m.set).length) return _bgEmpty_(_bgBossNote_(m));
   var sub = _bgFilterRows_(rows, sets, key);
@@ -136,8 +136,8 @@ function _bgList14Html_(d, rows, sets, key){
 }
 function _bgSetFilter_(key){
   if (typeof _srState !== 'undefined') _srState.bgFilter = key;
-  var el = document.getElementById('bg-list14'), c = _BG_ROWS_CACHE_;
-  if (el && c) el.innerHTML = _bgList14Html_(c.d, c.rows, _bgGroupSets_(c.groups, c.teams), key);
+  var el = document.getElementById('bg-list15'), c = _BG_ROWS_CACHE_;
+  if (el && c) el.innerHTML = _bgListAllHtml_(c.d, c.rows, _bgGroupSets_(c.groups, c.teams), key);
 }
 function _bgSectionsHtml_(d, rows, groups, teams){
   rows = rows || []; d = d || {}; teams = teams || [];
@@ -152,10 +152,13 @@ function _bgSectionsHtml_(d, rows, groups, teams){
   h += _srSecBanner_('12', '🎧 Danh sách sale — CSKH', '') + (sets.haveGroups ? '' : wait) + _bgListHtml_(d, cskhRows, null, false);
   h += _srSecBanner_('13', '🏪🎧 Danh sách sale — Quầy + CSKH', 'gộp 2 nhóm, mỗi người 1 dòng') + _bgListHtml_(d, qcRows, null, false);
   var opts = _bgFilterDefs_(sets).map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === cur ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('');
-  h += _srSecBanner_('14', '🏢 Danh sách sale toàn công ty', 'tất cả người có đơn · lọc theo các nhóm ở mục 1–13') +
+  // Mục 14 (Duyên chốt 21/12/2026): danh sách sale CỦA TỪNG BOSS — mỗi Boss 1 bảng (nhân viên Boss quản lý ở mục 10 + thành viên team do Boss làm leader). Toàn công ty dời xuống mục 15.
+  h += _srSecBanner_('14', '👤 Danh sách sale — theo Boss', 'mỗi Boss một bảng · nhân viên kênh Boss (cài ở mục 10) + team do Boss làm leader');
+  _BG_BOSSES_.forEach(function(b){ h += '<div style="font-weight:700;margin:12px 0 6px">Boss ' + esc(b.label) + '</div>' + _bgListAllHtml_(d, rows, sets, 'boss:' + b.key); });
+  h += _srSecBanner_('15', '🏢 Danh sách sale toàn công ty', 'tất cả người có đơn · lọc theo các nhóm ở mục 1–14') +
     '<div style="margin-bottom:8px"><label class="sr-sub">Lọc: <select class="sr-input" onchange="_bgSetFilter_(this.value)">' + opts + '</select></label></div>' +
-    '<div id="bg-list14">' + _bgList14Html_(d, rows, sets, cur) + '</div>';
-  // Mục 15 (Duyên 2026-12-20): Phòng KD 1 / KD 2 theo kênh — doanh thu thuộc chủ page bán (js/99-r-b-kd-channel.js, cần cài đặt page ở mục 10).
-  if (typeof _bkSectionHtml_ === 'function') h += _srSecBanner_('15', '🛒 Phòng KD 1 / KD 2 theo kênh', 'sale công ty chạy page Boss → tính Boss · sale kênh Boss bán page công ty → tính công ty · cột Tổng hiện hết') + _bkSectionHtml_(d, [{ key: 'kd1', label: 'Phòng KD 1', set: sets.kd1 }, { key: 'kd2', label: 'Phòng KD 2', set: sets.kd2 }]);
+    '<div id="bg-list15">' + _bgListAllHtml_(d, rows, sets, cur) + '</div>';
+  // Mục 16 (Duyên chốt 2026-12-20 là "mục 15"; 21/12 thêm mục 14 riêng = DS sale theo Boss, toàn công ty thành 15 nên mục này dời thành 16): Phòng KD 1 / KD 2 theo kênh — doanh thu thuộc chủ page bán (js/99-r-b-kd-channel.js, cần cài đặt page ở mục 10).
+  if (typeof _bkSectionHtml_ === 'function') h += _srSecBanner_('16', '🛒 Phòng KD 1 / KD 2 theo kênh', 'sale công ty chạy page Boss → tính Boss · sale kênh Boss bán page công ty → tính công ty · cột Tổng hiện hết') + _bkSectionHtml_(d, [{ key: 'kd1', label: 'Phòng KD 1', set: sets.kd1 }, { key: 'kd2', label: 'Phòng KD 2', set: sets.kd2 }]);
   return h;
 }

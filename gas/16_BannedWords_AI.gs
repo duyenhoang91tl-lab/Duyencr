@@ -877,7 +877,22 @@ function _baseJobCheck_(host, key, jid) {
     else (ll || []).forEach(function (x) { if (String(x.id) === jid) { inList = { found: true, titleLen: String(x.title || '').length, titleMoney: _baseMoneyFromTitle_(x.title), formField: !!_baseFormField_(x, 'tong_gia_tri_don_hang_ko_ship'), mappedGiaTriDon: baseJobToDtRow_(x, { workflowId: wf }).row[17] }; } });
   }
   out.inList = inList;
+  out.comments = _baseCommentProbe_(host, key, jid, g.json);
   return jsonOut_(out);
+}
+// ─── BINH LUAN CUA JOB (Duyen 2026-12-19: "tren Base co phan binh luan, chuyen tiep len CRM") — BUOC 1: CHI DO HINH DANG (chi doc, da che, KHONG luu gi) ───
+// Tai lieu chi cho biet ten endpoint: job/post/load {id, last_id} va job/comment/load {hid, method, position}; CHUA biet dinh dang phan hoi, y nghia hid, gia tri method/position → KHONG doan.
+// Lay: (1) phan activities trong job/get (co the chua binh luan), (2) job/post/load, (3) job/comment/load voi hid = id bai dang dau tien (neu co) hoac id job. Loi cua Base (neu thieu tham so) cung duoc ghi lai vi no cho biet tham so can gi.
+function _baseCommentProbe_(host, key, jid, getJson) {
+  var out = {}, act = getJson && typeof getJson === 'object' ? getJson.activities : null;
+  out.activities = act == null ? null : { type: Array.isArray(act) ? 'array' : typeof act, count: Array.isArray(act) ? act.length : 0, shape: _baseShape_({ activities: Array.isArray(act) ? act.slice(0, 3) : act }) };
+  var pl = _baseCall_(host, key, 'job/post/load', { id: jid });
+  out.postLoad = pl.error ? { error: pl.error } : _baseShape_(pl.json);
+  var plist = (!pl.error && pl.json) ? _baseFindList_(pl.json, 0) : null, first = plist && plist[0] ? String(plist[0].id) : '';
+  var hid = /^\d{1,18}$/.test(first) ? first : jid;
+  var cl = _baseCall_(host, key, 'job/comment/load', { hid: hid });
+  out.commentLoad = { hid: hid, hidFrom: /^\d{1,18}$/.test(first) ? 'baiDangDauTien' : 'maJob', result: cl.error ? { error: cl.error } : _baseShape_(cl.json) };
+  return out;
 }
 function baseJobsProbe_(data) {
   var a = _baseKeyAdmin_(data); if (a.err) return a.err;
@@ -955,9 +970,14 @@ function _baseStatusText_(j) {   // chi 'Thất bại' co tac dung loai doanh so
 // Duyen 2026-12-18: gia dung la dong "Tong gia tri don hang (ko ship): <so>" — chi nhan dung NHAN nay (khong lay so bat ky sau dau ":" vi title 12747 con co dong "Gia tri coc...: <so>", SDT...).
 // Tra so (0 hop le) hoac ''. Ham thuan.
 function _baseMoneyFromTitle_(title) {
-  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([\d][\d.,]*)/i.exec(t);
+  var t = String(title == null ? '' : title).replace(/&#8363;|&dstrok;/g, ''), m = /t[ổo]ng\s*gi[áa]\s*tr[ịi]\s*[đd][ơo]n\s*h[àa]ng\s*\(\s*(?:ko|kh[ôo]ng)\s*ship\s*\)\s*:?\s*([^\n]*)/i.exec(t);
   if (!m) return '';
-  var d = m[1].replace(/[.,]/g, ''); return d ? Number(d) : '';
+  // 2026-12-19: nhan duoc cum so day du: "17,730,000" / "3.000.000" / "3 000 000" (nhom 3 so cach bang dau cach) + hau to "tr/triệu" (x1.000.000), "k/nghìn/ngàn" (x1.000; "3,5tr" = 3.500.000). Truoc day "3tr" → 3 va "3 000 000" → 3 (sai, chi co canh bao <10.000).
+  var r = /^(\d[\d.,]*(?:\s\d{3}(?!\d)[\d.,]*)*)(?:\s*(tri[eệ]u|tr|k|ngh[iì]n|ng[aà]n)(?![A-Za-zÀ-ỹ]))?/i.exec(m[1].trim());
+  if (!r) return '';
+  var raw = r[1].replace(/\s+/g, ''), unit = r[2] ? (/^(k|ngh|ng[aà]n)/i.test(r[2]) ? 1000 : 1000000) : 1;
+  if (unit > 1 && /^\d+[.,]\d{1,2}$/.test(raw)) return Math.round(parseFloat(raw.replace(',', '.')) * unit);
+  var d = raw.replace(/[.,]/g, ''); return d ? Number(d) * unit : '';
 }
 // Duyen 2026-12-18: "so dien thoai lay o Ten nhiem vu" (= name cua job). name co the la SDT thuan hoac "Ten- SDT" → lay cum so dang SDT VN (0xxxxxxxxx / 84xxxxxxxxx, 10 so, cho phep dau cach . -). Tra { phone, fromText }. Ham thuan.
 function _basePhoneFromName_(nm) {

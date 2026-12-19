@@ -135,6 +135,14 @@ function baseKeyJobText_(r) {
   if (r.warns && r.warns.length) o.push('Cảnh báo: ' + r.warns.join(' | '));
   if (r.titleShape && r.titleShape.length) o.push('Hình dạng title (số → 9, chữ lạ → a/A):', r.titleShape.join('\n'));
   if (r.formFields && r.formFields.length) o.push('Trường form: ' + JSON.stringify(r.formFields));
+  var cm = r.comments;   // BÌNH LUẬN (chỉ đo hình dạng, đã che — chữ → a/A, số → 9): để biết dữ liệu bình luận nằm ở đâu trước khi chuyển lên CRM
+  if (cm) {
+    var shp = function (c) { return c ? (c.error ? 'LỖI ' + c.error : (c.paths ? Object.keys(c.paths).map(function (k) { return k + ': ' + c.paths[k]; }).join('\n') + (c.pathsCut ? '\n… (cắt, tổng ' + c.pathsCut + ' trường)' : '') : '(không có dữ liệu)') + (c.sample !== undefined ? '\nMẪU: ' + JSON.stringify(c.sample) : '')) : '(không có)'; };
+    o.push('', '## BÌNH LUẬN (chỉ đo hình dạng, đã che)');
+    o.push('— activities trong job/get: ' + (cm.activities ? cm.activities.type + ', ' + cm.activities.count + ' mục\n' + shp(cm.activities.shape) : 'KHÔNG CÓ'));
+    o.push('— job/post/load (id = mã job):\n' + shp(cm.postLoad));
+    if (cm.commentLoad) o.push('— job/comment/load (hid = ' + (cm.commentLoad.hid || '?') + (cm.commentLoad.hidFrom === 'baiDangDauTien' ? ', lấy từ bài đăng đầu tiên' : ', = mã job') + '):\n' + shp(cm.commentLoad.result));
+  }
   return o.join('\n');
 }
 function baseKeyWfHtml_(list) {

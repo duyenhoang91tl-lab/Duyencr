@@ -68,7 +68,11 @@
     s = s.replace(wb('vòng\\s+cuốn(?:\\s+nằm)?(?:\\s+(?:ngang|dọc))?'), ' ');   // mô tả kiểu quấn, không phải số cuốn
     s = s.replace(/(?<![\p{L}\p{N}])\d+\s*viên(?![\p{L}\p{N}]).*$/iu, ' ');   // "4 viên đá mặt trời" (chất liệu do sale tích)
     s = s.replace(/^\s*trang sức\s+/i, '');
-    if (typeof opts.sanitize === 'function') s = opts.sanitize(s);          // từ cấm (túi tiền -> túi, thiên lộc -> TL...)
+    // Quy tắc CỨNG (Duyên 2026-12-19: "lộc" là từ cấm), KHÔNG phụ thuộc sheet "Lưu ý từ cấm" có nạp được hay không:
+    // thiên lộc -> tl, lộc phúc tình -> lpt, túi tiền -> túi; còn lại mọi "lộc" (tứ lộc, ngũ lộc, phúc lộc, tài lộc...) bị BỎ cả cụm.
+    s = s.replace(wb('thiên\\s+lộc'), ' tl ').replace(wb('lộc\\s+phúc\\s+tình'), ' lpt ').replace(wb('túi\\s+tiền'), ' túi ');
+    if (typeof opts.sanitize === 'function') s = opts.sanitize(s);          // từ cấm khác theo sheet (nhân duyên, ...)
+    s = s.replace(wb('(?:(?:tam|tứ|ngũ|lục|thất|bát|cửu|thập|nhị|phúc|tài|phát|đại|vạn)\\s+)?lộc'), ' ');
     s = collapse(norm(s).toLowerCase());
 
     // --- "tròn/dẹt": sale chọn 1 ---
@@ -85,7 +89,7 @@
     // --- chất liệu: lấy đúng 1 ---
     const optList = (item.chatLieuOptions || []).map(String);
     const picked = norm(item.chatLieu).split(',').map((x) => x.trim()).filter(Boolean)
-      .filter((x) => !/^(?:vàng\s*)?\d+\s*k$/i.test(x));
+      .filter((x) => !/^(?:vàng\s*)?\d+\s*k$/i.test(x) && !/^\(?\s*mặc\s*định\s*\)?$/i.test(x));   // "Mặc định" chỉ là nhãn danh sách, không phải chất liệu
     if (picked.length > 1) warnings.push('đang tích nhiều chất liệu — chỉ lấy "' + picked[0] + '"');
     let chosen = picked[0] || '';
     if (!chosen && optList.length === 1) chosen = optList[0];
@@ -127,7 +131,7 @@
 
     // --- phần đuôi: tuổi vàng, rồi mẫu số / size NẾU sale tích hiện ---
     const tail = [];
-    if (karat) tail.push(karat);
+    if (karat && !(matTxt && matTxt.indexOf(karat) >= 0)) tail.push(karat);   // chất liệu đã tự ghi tuổi vàng (vd "vàng 18k: vàng hồng") thì khỏi lặp
     if (item.showMauSo && mauSo) tail.push('mẫu số ' + mauSo);
     if (item.showSize) {
       let sz = collapse(norm(item.size).toLowerCase().replace(/\(?\s*mặc\s*định\s*\)?/g, ' ').replace(/^size\s*/, '')) || sizeFromName.toLowerCase();

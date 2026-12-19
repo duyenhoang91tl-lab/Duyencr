@@ -33,6 +33,15 @@ ok(!/TÓM TẮT JOB/.test(M.baseKeyProbeText_({ ok: true, host: 'h', workflowId:
 // baseKeyJobText_
 let jt = M.baseKeyJobText_({ ok: true, id: '7', workflowId: '12747', workflowName: 'ĐƠN', mapped: { giaTriDon: 3000000, coc: '', chenh: '', coSdt: false }, moneySources: { formField: { type: 'int', value: '3000000' }, titleMoney: 3000000, titleLen: 20, moneyLines: [] }, inList: { found: false }, warns: ['w1', 'w2'], titleShape: ['A: 9'], formFields: [{ id: 'k' }] });
 ok(/Đơn Base #7 · luồng 12747 \(ĐƠN\)/.test(jt) && /giá trị đơn=3000000/.test(jt) && /có SĐT=KHÔNG/.test(jt) && /tong_gia_tri_don_hang_ko_ship = 3000000 \(int\)/.test(jt) && /KHÔNG CÓ DÒNG NÀO/.test(jt) && /không tìm thấy trong 20 job/.test(jt) && /Cảnh báo: w1 \| w2/.test(jt) && /Hình dạng title/.test(jt), 'baseKeyJobText_: đủ các mục');
+const base0 = { ok: true, id: '7', workflowId: '1', mapped: {}, moneySources: {}, inList: {} };
+const cmt = { activities: { type: 'array', count: 4, shape: { paths: { 'activities[].content': 'string' }, sample: { activities: [{ content: 'aaa 999' }] } } }, postLoad: { paths: { 'posts[].id': 'string', 'posts[].content': 'string' }, sample: { posts: [{ id: '9999' }] } },
+  commentLoad: { hid: '7001', hidFrom: 'baiDangDauTien', result: { error: 'missing param method' } } };
+let ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: cmt }));
+ok(/## BÌNH LUẬN/.test(ct) && /activities trong job\/get: array, 4 mục/.test(ct) && /activities\[\]\.content: string/.test(ct) && /job\/post\/load \(id = mã job\)/.test(ct) && /posts\[\]\.content: string/.test(ct) && /MẪU: /.test(ct), 'baseKeyJobText_: hiện phần BÌNH LUẬN (activities + post/load) kèm hình dạng + mẫu đã che');
+ok(/job\/comment\/load \(hid = 7001, lấy từ bài đăng đầu tiên\)/.test(ct) && /LỖI missing param method/.test(ct), 'baseKeyJobText_: comment/load ghi rõ hid lấy từ đâu + LỖI Base (cho biết cần tham số gì)');
+ct = M.baseKeyJobText_(Object.assign({}, base0, { comments: { activities: null, postLoad: { error: 'x' }, commentLoad: { hid: '7', hidFrom: 'maJob', result: { paths: { 'a': 'string' } } } } }));
+ok(/activities trong job\/get: KHÔNG CÓ/.test(ct) && /post\/load[^\n]*\n LỖI x|post\/load \(id = mã job\):\nLỖI x/.test(ct) && /hid = 7, = mã job/.test(ct), 'baseKeyJobText_: không có activities / post/load lỗi / hid = mã job');
+ok(!/BÌNH LUẬN/.test(M.baseKeyJobText_(base0)), 'baseKeyJobText_: bản cũ không có comments → không in mục bình luận (không đổi hành vi)');
 ok(/LỖI Base khong tra/.test(M.baseKeyJobText_({ ok: false, error: 'Base khong tra ve job' })) && /Không có kết quả/.test(M.baseKeyJobText_(null)), 'baseKeyJobText_: lỗi / rỗng');
 ok(/KHÔNG CÓ/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })) && /LỖI x/.test(M.baseKeyJobText_({ ok: true, id: '1', mapped: {}, moneySources: {}, inList: { error: 'x' } })), 'baseKeyJobText_: thiếu dữ liệu vẫn không lỗi, lỗi so danh sách được ghi');
 const wf = M.baseKeyWfHtml_([{ id: '5', name: '<b>x</b>' }, { id: '6', name: '' }]);
