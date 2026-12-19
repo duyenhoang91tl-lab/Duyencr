@@ -8251,7 +8251,8 @@ function buildSalesReportB_(filters) {
   // ke VI DU (toi da 30 dong) phia sau.
   var ghepStats = { donCoMa: 0, daGhep: 0, gocBiLoai: 0, gocBiLoaiList: [], gocBiLoaiFull: [], khongKhop: [], khongKhopCount: 0, trungDonGoc: [], trungDonGocCount: 0, ngChuaCapNhat: [], ngChuaCapNhatCount: 0 };
   var _th0 = Date.now();
-  var hiddenB_ = _donHiddenChecker_();
+  var sfSeen_ = saleFilterFold.length ? {} : null, sfSeenN_ = 0;   // ten sale thay tren cac don KHONG khop bo loc (de goi y khi loc khong ra)
+  var hiddenB_ = filters.showHidden ? null : _donHiddenChecker_();   // showHidden (loc theo Sale / cong tac toan cong ty) => KHONG an theo hiddenSales/hiddenChannels
   var ovrSaleMap_ = _orderSaleOvrMap_();
   _pf.hiddenOvrMs = Date.now() - _th0;
   var matched = [];
@@ -8349,7 +8350,7 @@ function buildSalesReportB_(filters) {
       }
       var hit = false;
       for (var si = 0; si < saleFilterFold.length; si++) { if (salesOnRow.indexOf(saleFilterFold[si]) !== -1) { hit = true; break; } }
-      if (!hit) continue;
+      if (!hit) { if (sfSeenN_ < 4000) { _donSaleNamesFromThe_(effRow.theSale).forEach(function(nm) { if (!sfSeen_[nm]) { sfSeen_[nm] = 1; sfSeenN_++; } }); } continue; }
     }
     // AN theo cai dat admin (hiddenSales/hiddenChannels) — giong Bao cao A: don chi bi an khi MOI sale tren don deu bi an; hoac kenh bi an.
     if (hiddenB_) {
@@ -8585,6 +8586,7 @@ function buildSalesReportB_(filters) {
     acct: acctStats,
     bhPrepaid: bhPrepaid,
     ghepCheck: { count: ghepCheckCount, list: ghepCheck },
+    saleFilterInfo: saleFilterFold.length ? _saleFilterInfo_(saleFilterArr, matched.length, sfSeen_, !!filters.showHidden) : null,
     ghep: (function(){ ghepStats.cotBase = baseIdx ? baseIdx.colIdx : null; ghepStats.loi = ghepErr; ghepStats.msDocBase = ghepMs; ghepStats.ver = 'bodem-u-v3'; ghepStats.dbgBase = _BASE_DETECT_DBG_; return ghepStats; })(), // thong ke ghep don Pos<->Base: donCoMa, daGhep, khongKhopCount/trungDonGocCount (SO THAT, khong gioi han) + khongKhop[]/trungDonGoc[] (toi da 30 VI DU dau tien, dung .xxxCount de hien so luong, KHONG dung .length cua 2 mang nay — da tung bi chan tran am tham o 30)
     orders: (function(){ var _o0 = Date.now(); _pf.truocOrders = _o0 - _pf.t0 - _pf.tong; var _ordersOut = matched.map(function(m){   // do 01/12: posB do ngoai > mốc tong ~5,5 s => do rieng: truocOrders = cac truong truoc 'orders' (ms sau moc tong), dungOrders = dung mang orders
       return {
@@ -13888,17 +13890,29 @@ function _repLastAgeMs_(freshKey) {
   try { var o = JSON.parse(last); return o.generatedMs ? Date.now() - o.generatedMs : null; } catch (e) { return null; }
 }
 function _repSplit_(s) { return s ? String(s).split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : []; }
+// Khi DANG LOC Sale: cho client biet loc co ra don khong va, neu khong, ten nao tren don trong ky GAN GIONG (khoi doan: sai chinh ta / ten khac / khong co don trong ky).
+function _saleFilterInfo_(asked, matchedN, seen, showHidden) {
+  var keys = Object.keys(seen || {}), sim = [];
+  (asked || []).forEach(function(a) {
+    var fa = _normTxt_(a); if (!fa) return;
+    keys.forEach(function(nm) { var fn = _normTxt_(nm); if (sim.length < 8 && sim.indexOf(nm) < 0 && fn !== fa && (fn.indexOf(fa) !== -1 || fa.indexOf(fn) !== -1 || (fa.length >= 4 && fn.slice(0, 4) === fa.slice(0, 4)))) sim.push(nm); });
+  });
+  return { asked: asked || [], matchedOrders: matchedN, showHidden: !!showHidden, similar: sim, scanned: keys.length };
+}
 function _reportBFilters_(pB) {
   return { dateFrom: pB.dateFrom || '', dateTo: pB.dateTo || '',
            sale: _repSplit_(pB.sale), nguon: _repSplit_(pB.nguon), marketer: _repSplit_(pB.marketer),
            sanPham: pB.sanPham || '',
            careStatus: _repSplit_(pB.careStatus), khStatus: _repSplit_(pB.khStatus),
            zaloStatus: _repSplit_(pB.zaloStatus), nickZalo: pB.nickZalo || '',
+           // Duyen 2026-12-17: LOC THEO SALE => luon hien du don cua nguoi do KE CA khi ho nam trong hiddenSales (vd hoangkieu1997 loc khong ra); cong tac "Hien ca sale/kenh da an" (showHidden=1) = xem toan cong ty.
+           // NGUYEN NHAN GOC: Bao cao B an Sale/Page theo cai dat admin (_donHiddenChecker_) ke ca khi nguoi dung chu dong loc dung ten nguoi bi an -> 0 don. Chi ap cho Bao cao B tren web (buildSalesReportB_ goi noi bo khac KHONG doi).
+           showHidden: pB.showHidden === '1' || pB.showHidden === 'true' || _repSplit_(pB.sale).length > 0,
            withBaseProduct: true };   // Bao cao check nguoc Base can san pham + kenh cua tung don goc Base (Duyen 2026-11-09); co trong filters nen vao khoa cache luon
 }
 function _reportBKey_(fB) {
   var snapB_ = _readPosSnapshots_();   // dau moc chot vao khoa cache: bam Chot/Chot lai la bang Theo Sale doi NGAY (khong doi het 120s cache cu)
-  return _reportCacheKey_('salesB6_' + Object.keys(snapB_).sort().map(function (k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);
+  return _reportCacheKey_('salesB7_' + Object.keys(snapB_).sort().map(function (k) { return k.slice(2).replace('-', '') + String((snapB_[k] || {}).closedAt || '').replace(/\D/g, ''); }).join('.') + '_', fB);
 }
 function reportBCached_(fB, refresh) {
   var cKeyB = _reportBKey_(fB), served = _repServe_(cKeyB, refresh);

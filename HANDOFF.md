@@ -3,6 +3,14 @@
 - 🔧 Đang làm: không.
 - ⏭ VIỆC KẾ TIẾP: Duyên: mở Báo cáo B (admin), Ctrl+F5, kéo xuống cuối: mục 8–14. Nếu mục 8/9 trống → kiểm tra deploy-gas đã xanh (cần `groups`) và Quầy/CSKH đã gán ở Phân loại Sale. Duyên xác nhận "Boss" = leader team (Tâm, Hưng, Huy, Xoan) — nếu khác (vd boss là nhóm tên riêng) báo để đổi cách gom.
 
+## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY KHÔNG BỊ ẨN, BƯỚC 1/2: BACKEND) — push main
+- LỖI Duyên báo: lọc `hoangkieu1997` ở Báo cáo B ra 0 đơn; muốn xem được từng sale toàn công ty (người phát sinh doanh thu), không chỉ PKD; lọc ra đơn ĐÃ CHIA.
+- NGUYÊN NHÂN GỐC: `buildSalesReportB_` ẩn Sale/Page theo cài đặt admin (`_donHiddenChecker_`, hiddenSales/hiddenChannels) kể cả khi người dùng chủ động lọc đúng tên người bị ẩn → đơn bị loại hết.
+- ✅ gas_v13.js: `_reportBFilters_` thêm `showHidden` (bật khi LỌC THEO SALE hoặc tham số `showHidden=1`); `buildSalesReportB_` bỏ `_donHiddenChecker_` khi showHidden (CHỈ đường web; các nơi gọi nội bộ không đổi); thêm `saleFilterInfo` {asked, matchedOrders, similar[], scanned} để UI gợi ý khi lọc không ra; khoá cache `salesB6_`→`salesB7_`. Doanh thu lọc theo sale = phần ĐÃ CHIA (vd hoangkieu1997 = 1tr đơn riêng + 1tr nửa đơn chung 2tr).
+- 🧪 `tools/test-report-b-hidden-sale-filter.js` (harness GAS thật, đã phá thử) + 13 test GAS liên quan xanh; split-gas khớp.
+- ĐANG LÀM: bước 2 — giao diện (js/11-fn-srload.js + bộ lọc js/13): công tắc admin "Hiện cả sale/kênh đã ẩn" + banner gợi ý khi lọc không ra.
+- ⏭ VIỆC KẾ TIẾP: bước 2; deploy-gas phải xanh rồi mới thử lọc hoangkieu1997 trên web.
+
 ## 2026-12-19 (API BASE: KIỂM TRA 1 ĐƠN THEO MÃ JOB — đơn 3711502 quét ra không có giá trị đơn) — XONG công cụ chẩn đoán, push main (GAS + WEB; CHƯA sửa bộ đọc giá vì chưa biết nguyên nhân)
 - Duyên báo: đơn **3711502** quét Base ra kết quả KHÔNG có giá trị đơn, nhưng trên Base có "Tổng giá trị đơn hàng (ko ship)" ≈ 3 triệu (cảnh báo hiện "giá trị đơn lấy từ title (không có trường tong_gia_tri_don_hang_ko_ship)"). Mình KHÔNG thấy được job này nên KHÔNG đoán: `_baseMoneyFromTitle_` chỉ nhận đúng dòng "Tổng giá trị đơn hàng (ko|không ship): <số>".
 - Giả thuyết cần loại trừ (công cụ dưới sẽ cho biết cái nào đúng): (1) danh sách `workflow/jobs` trả `title` bị cắt ngắn so với `job/get`; (2) đơn thuộc luồng khác (10641/11963) nên nhãn viết khác; (3) tiền nằm ở trường form khác id; (4) nhãn title khác chữ (vd "Tổng số tiền cần thanh toán") nên regex không khớp.
