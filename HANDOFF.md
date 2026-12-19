@@ -1,7 +1,7 @@
-## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — LÀM LẠI MỤC 10 THEO ĐỊNH NGHĨA BOSS MỚI — XONG (bước 3/3) — WEB: Ctrl+F5; cần deploy-gas xanh (key `bBossCfg`)
-- ✅ Đã xong: Nối `js/99-q-b-boss.js` vào mục 10 (bảng tổng 4 Boss + chi tiết từng Boss: (a) doanh thu nhân viên, (b) doanh thu theo kênh/page) và mục 14 (lọc Boss gồm team do Boss làm leader + nhân viên kênh Boss). `index.html` nạp q trước p. test-b-groups / b-boss / b-groups-gas, check-health, lazy-modules, dist-equivalence, dist-hash xanh.
-- 🔧 Đang làm: không.
-- ⏭ VIỆC KẾ TIẾP: DUYÊN LÀM: Báo cáo B → mục 10 → "⚙ Cài đặt Boss": (1) chọn mỗi page là Công ty hay Boss nào (mặc định chỉ 4 page công ty: HT 3, Hiền Phạm Tourmaline, Hiền Tour Shop, Facebook chính), (2) nhập nhân viên kênh của Hưng/Huy/Xoan (Tâm đã có 8 người). Chưa gán page thì phần (b) kênh Boss trống. CHƯA LÀM: báo cáo KD1/KD2 theo kênh (sale công ty chạy page Boss → chỉ tính Boss; sale kênh Boss bán page công ty → chỉ tính page công ty) — chờ Duyên chốt hiển thị.
+## 2026-12-19 (BÁO CÁO B MỤC 8–14: QUẦY / CSKH / BOSS / TOÀN CÔNG TY) — MỤC 15: KD 1 / KD 2 THEO KÊNH (bước 1/2 xong)
+- ✅ Đã xong: `js/99-r-b-kd-channel.js` + `tools/test-b-kd-channel.js` (phá thử 5 kiểu đều đỏ): doanh thu mỗi đơn thuộc CHỦ PAGE bán (cấu hình mục 10): sale KD chạy page Boss → tính Boss; sale kênh Boss bán page công ty → tính page công ty; cột "Tổng" từng sale/phòng hiện HẾT mọi page. CHƯA nối vào báo cáo.
+- 🔧 Đang làm: nối vào cuối mục 14 trong `js/99-p-b-groups.js` + `index.html`.
+- ⏭ VIỆC KẾ TIẾP: bước 2 nối (mục 15); Duyên: Ctrl+F5 xem mục 15, báo nếu muốn đổi cách hiện.
 
 ## 2026-12-17 (phiên Claude — BÁO CÁO B: LỌC THEO SALE / TOÀN CÔNG TY KHÔNG BỊ ẨN, BƯỚC 1/2: BACKEND) — push main
 - LỖI Duyên báo: lọc `hoangkieu1997` ở Báo cáo B ra 0 đơn; muốn xem được từng sale toàn công ty (người phát sinh doanh thu), không chỉ PKD; lọc ra đơn ĐÃ CHIA.
