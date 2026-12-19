@@ -1787,6 +1787,22 @@
         `</div></div>`).join('') +
       (rows.length > 60 ? `<div class="pk-hist-note">… còn ${rows.length - 60} đơn cũ hơn</div>` : '');
   }
+  // Đơn Base GẦN ĐÂY hiện cạnh đơn Pos (Duyên 2026-12-19: sale theo dõi được cả đơn Base và Pos). Cùng kiểu thẻ với đơn Pos; không cộng vào tổng Pos.
+  function _pkBaseRecentHtml_(rows) {
+    if (!Array.isArray(rows) || !rows.length) return '';
+    return `<div class="pk-hist-title" style="margin-top:8px">Đơn Base · theo dõi (${rows.length} đơn gần đây)</div>` +
+      `<div class="pk-hist-note">Đơn tạo trên Base 30 ngày qua; đơn đã lên Pos có thể nằm cả ở khối Pos; tiền ở đây không cộng vào tổng Pos.</div>` +
+      rows.slice(0, 30).map((o) => `<div class="pk-hist-item base">` +
+        `<div class="pk-hist-top"><span>${escapeHtml(_pkIsoToVn_(o.date))}</span><b>${Number(o.revenue) > 0 ? _pkFmtMoney_(o.revenue) : '—'}</b></div>` +
+        (o.product ? `<div class="pk-hist-prod">${escapeHtml(String(o.product))}</div>` : '') +
+        `<div class="pk-hist-tags"><span class="pk-hist-base-tag">Base</span>` +
+          (o.stage ? `<span>📍 ${escapeHtml(o.stage)}</span>` : '') +
+          (o.status ? `<span>${escapeHtml(o.status)}</span>` : '') +
+          (o.phanLoai ? `<span>${escapeHtml(o.phanLoai)}</span>` : '') +
+          (o.source ? `<span>${escapeHtml(o.source)}</span>` : '') +
+          (o.sale ? `<span>👤 ${escapeHtml(o.sale)}</span>` : '') +
+        `</div></div>`).join('');
+  }
   function _pkBindHistBtn_(box, phone, baseOrders) {
     const btn = box.querySelector('#pk-hist-btn'), out = box.querySelector('#pk-hist-box');
     if (!btn || !out) return;
@@ -1803,7 +1819,8 @@
           return;
         }
         loaded = true;
-        out.innerHTML = _pkHistHtml_(resp.data?.orders || [], baseOrders);
+        const posRows = resp.data?.orders || [];
+        out.innerHTML = _pkHistHtml_(posRows, baseOrders) + (posRows.length ? _pkBaseRecentHtml_(resp.data?.baseOrders) : '');   // khách chưa có đơn Pos: danh sách trên đã là đơn Base
       });
     });
   }
